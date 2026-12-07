@@ -1,1 +1,568 @@
-//! rb-comms: stub
+//! rb-comms: field communication for M1 — voice (spoken or shouted), whistle and hand and arm
+//! signals (docs/01-framework.md section 8, docs/02-platoon.md section 3.6).
+//!
+//! Runners are not handled here: the kernel moves the messenger physically. A `Channel::Runner`
+//! message passed to [`FieldComms::emit`] is ignored.
+//!
+//! # Model
+//!
+//! * **Duration.** Voice ~2.5 words/s (shout ~2.0 words/s) from `Content::words()`; whistle
+//!   0.5 s per blast (the code is the number of blasts); hand signal ~1.5 s. If the kernel already
+//!   put a positive `duration_s` on the message (normally from [`expected_duration`]) it is used.
+//! * **Acoustic channels (voice, whistle).** Level at the listener
+//!   `L = L_1m − 20·log10(r) − a·r − B`, with `a` an excess attenuation (air, ground, wind) and
+//!   `B` a penalty when the ground or an opaque wall blocks the line between head heights.
+//!   Masking is the noise field at the listener ([`speech_masking_db`]) power-summed with the
+//!   listener's hearing floor (threshold + gunfire threshold shift + loss from hearing capacity).
+//!   The signal-to-noise margin `m = L − masking` sets the reception probabilities.
+//! * **Voice** — `s = clamp((m − m_lo) / (m_hi − m_lo))`; P(clear) = s² (squared again for a full
+//!   order, which has far more words to lose); P(heard at all) = clamp((m − m_lo + 3) / (m_hi −
+//!   m_lo)); a heard-but-not-clear message is Partial with probability `s`, else Garbled.
+//! * **Whistle** — a tone is detected with much less margin: P(detect) rises linearly from 0 at
+//!   −3 dB to 1 at +3 dB; a detected signal is miscounted (±1 blast) with a probability that grows
+//!   as the margin falls. Only `Content::Code` makes sense on a whistle.
+//! * **Hand signal** — needs line of sight between eye heights, range below ~150 m, and the
+//!   receiver's attention: high if the sender is inside the receiver's watch sector or within
+//!   ~60° of his facing, low otherwise; a suppressed receiver rarely notices; vegetation
+//!   transmittance and the receiver's vision scale it. Only `Content::Command` makes sense.
+//!
+//! # Addressing
+//!
+//! `Person(p)` → p only. `Unit(u)` → members of u and of all its descendant units. `All` →
+//! everyone in reach regardless of side. Signals are physical events, so in reality everyone in
+//! reach perceives an acoustic message (eavesdropping, the enemy hearing shouted orders); in M1
+//! only intended receivers get a delivery — the enemy gets one only for `Addressee::All`.
+//!
+//! # Randomness
+//!
+//! Every draw comes from `Rng::stream(w.seed, &[tag::COMMS, msg.id, receiver])`, so outcomes do
+//! not depend on iteration order and are reproducible.
+use rb_core::c2::{Addressee, Channel, Command, Content, Message, Order, Received, Reception, Report, Task, Trigger};
+use rb_core::events::Event;
+use rb_core::geom::angle_diff;
+use rb_core::ports::{CommsModel, Delivery};
+use rb_core::rng::tag;
+use rb_core::world::{NoiseField, Sound, SoundKind};
+use rb_core::{PersonId, Rng, Time, UnitId, World, V2, V3};
+
+/// Every constant of the model, with grade and source note.
+pub mod params {
+    use rb_core::data::{Grade::*, Param};
+
+    // --- levels at 1 m -----------------------------------------------------------------------
+    pub const VOICE_NORMAL_DB_1M: Param = Param::new(60.0, "dB SPL @1m", D,
+        "normal speech level at 1 m; general speech-intelligibility references (e.g. ANSI S3.5 speech spectra), estimate");
+    pub const VOICE_SHOUT_DB_1M: Param = Param::new(88.0, "dB SPL @1m", D,
+        "shouted speech at 1 m, ~85-90 dB; general speech-level references (e.g. ANSI S3.5), estimate");
+    pub const WHISTLE_DB_1M: Param = Param::new(110.0, "dB SPL @1m", D,
+        "pea whistle blown hard, ~110 dB at 1 m; estimate");
+
+    // --- propagation -------------------------------------------------------------------------
+    pub const EXCESS_ATTEN_DB_PER_M: Param = Param::new(0.005, "dB/m", D,
+        "excess attenuation (air absorption, ground effect, wind) ~0.5 dB per 100 m over open ground; estimate");
+    pub const TERRAIN_BLOCK_DB: Param = Param::new(12.0, "dB", D,
+        "insertion loss when ground or an opaque wall breaks the line between heads (barrier, ~10-15 dB); estimate");
+    pub const IMPULSE_GLIMPSE_DB: Param = Param::new(63.0, "dB", T,
+        "reduction applied to the impulsive part of NoiseField::level_at for tonal/speech masking: corrects the crude \
+         -20 dB per-shot duration factor (peak level of a ~ms impulse vs. a 1 s energy average) and lets listeners \
+         hear between shots; tuned so a squad firefight leaves ~10-25 m reliable shouting range (calibration target, estimate)");
+
+    // --- listener ----------------------------------------------------------------------------
+    pub const HEARING_FLOOR_DB: Param = Param::new(20.0, "dB SPL", D,
+        "speech level needed in silence for good intelligibility by a normal listener (~20 dB SPL); estimate");
+    pub const HEARING_LOSS_DB_AT_ZERO_CAPACITY: Param = Param::new(40.0, "dB", D,
+        "threshold rise when Capacities::hearing = 0 (linear in capacity); estimate");
+
+    // --- voice intelligibility ---------------------------------------------------------------
+    pub const VOICE_MARGIN_LO_DB: Param = Param::new(-3.0, "dB", D,
+        "SNR margin below which speech is practically never understood clearly; shape after speech-intelligibility curves, estimate");
+    pub const VOICE_MARGIN_HI_DB: Param = Param::new(10.0, "dB", D,
+        "SNR margin above which short commands are understood reliably; estimate");
+    pub const VOICE_MARGIN_RELIABLE_DB: Param = Param::new(8.6, "dB", D,
+        "margin giving P(clear) ~0.8 for a short command under this model; for planning");
+    pub const VOICE_WORDS_PER_S: Param = Param::new(2.5, "words/s", D,
+        "deliberate field speech rate (docs/02 section 3.6); estimate");
+    pub const SHOUT_WORDS_PER_S: Param = Param::new(2.0, "words/s", D,
+        "shouted speech is slower and more clipped; estimate");
+
+    // --- whistle -----------------------------------------------------------------------------
+    pub const WHISTLE_S_PER_BLAST: Param = Param::new(0.5, "s", D, "one blast and pause; estimate");
+    pub const WHISTLE_DETECT_LO_DB: Param = Param::new(-3.0, "dB", D,
+        "tonal signal margin at which detection probability is 0 (tones are detected near or below broadband masking); estimate");
+    pub const WHISTLE_DETECT_HI_DB: Param = Param::new(3.0, "dB", D, "margin at which detection is certain; estimate");
+    pub const WHISTLE_MISCOUNT_BASE: Param = Param::new(0.02, "1", D, "blast-count error with a clear signal; estimate");
+    pub const WHISTLE_MISCOUNT_LOW_SNR: Param = Param::new(0.25, "1", D,
+        "additional blast-count error at the detection limit (falls linearly to 0 at +6 dB); estimate");
+
+    // --- hand signals ------------------------------------------------------------------------
+    pub const HAND_SIGNAL_S: Param = Param::new(1.5, "s", D, "time to give one arm-and-hand signal; estimate");
+    pub const HAND_MAX_RANGE_M: Param = Param::new(150.0, "m", D,
+        "range beyond which arm-and-hand signals are not reliably read by day; estimate");
+    pub const HAND_FACING_HALF_ANGLE: Param = Param::new(std::f64::consts::FRAC_PI_3, "rad", D,
+        "sender within ~60 deg of the receiver's facing counts as in view; estimate");
+    pub const HAND_P_ATTENDING: Param = Param::new(0.9, "1", D, "P(noticed) when the receiver looks toward the sender; estimate");
+    pub const HAND_P_SCANNING: Param = Param::new(0.3, "1", D,
+        "P(noticed) when the receiver scans all round (no watch sector) and faces away; estimate");
+    pub const HAND_P_AWAY: Param = Param::new(0.1, "1", D,
+        "P(noticed) per signal when the receiver watches another sector; estimate");
+    pub const HAND_SUPPRESSED_FACTOR: Param = Param::new(0.15, "1", D,
+        "multiplier on P(noticed) when nerve.suppression > 1 (head down); estimate");
+    pub const HAND_MISREAD: Param = Param::new(0.04, "1", D, "P(a seen signal is misread as another); estimate");
+
+    /// All parameters, for the harness's provenance listing.
+    pub fn all() -> Vec<(&'static str, Param)> {
+        vec![
+            ("comms.voice_normal_db_1m", VOICE_NORMAL_DB_1M), ("comms.voice_shout_db_1m", VOICE_SHOUT_DB_1M),
+            ("comms.whistle_db_1m", WHISTLE_DB_1M), ("comms.excess_atten_db_per_m", EXCESS_ATTEN_DB_PER_M),
+            ("comms.terrain_block_db", TERRAIN_BLOCK_DB), ("comms.impulse_glimpse_db", IMPULSE_GLIMPSE_DB),
+            ("comms.hearing_floor_db", HEARING_FLOOR_DB), ("comms.hearing_loss_db_at_zero", HEARING_LOSS_DB_AT_ZERO_CAPACITY),
+            ("comms.voice_margin_lo_db", VOICE_MARGIN_LO_DB), ("comms.voice_margin_hi_db", VOICE_MARGIN_HI_DB),
+            ("comms.voice_margin_reliable_db", VOICE_MARGIN_RELIABLE_DB),
+            ("comms.voice_words_per_s", VOICE_WORDS_PER_S), ("comms.shout_words_per_s", SHOUT_WORDS_PER_S),
+            ("comms.whistle_s_per_blast", WHISTLE_S_PER_BLAST), ("comms.whistle_detect_lo_db", WHISTLE_DETECT_LO_DB),
+            ("comms.whistle_detect_hi_db", WHISTLE_DETECT_HI_DB), ("comms.whistle_miscount_base", WHISTLE_MISCOUNT_BASE),
+            ("comms.whistle_miscount_low_snr", WHISTLE_MISCOUNT_LOW_SNR), ("comms.hand_signal_s", HAND_SIGNAL_S),
+            ("comms.hand_max_range_m", HAND_MAX_RANGE_M), ("comms.hand_facing_half_angle", HAND_FACING_HALF_ANGLE),
+            ("comms.hand_p_attending", HAND_P_ATTENDING), ("comms.hand_p_scanning", HAND_P_SCANNING),
+            ("comms.hand_p_away", HAND_P_AWAY), ("comms.hand_suppressed_factor", HAND_SUPPRESSED_FACTOR),
+            ("comms.hand_misread", HAND_MISREAD),
+        ]
+    }
+}
+use params::*;
+
+// ------------------------------------------------------------------------------------------------
+// Public helpers for planning (doctrine AI) and for the kernel.
+// ------------------------------------------------------------------------------------------------
+
+/// Source level at 1 m (dB SPL) of an acoustic channel; None for silent channels.
+pub fn source_level_db(channel: Channel) -> Option<f64> {
+    match channel {
+        Channel::Voice { shout: false } => Some(VOICE_NORMAL_DB_1M.v()),
+        Channel::Voice { shout: true } => Some(VOICE_SHOUT_DB_1M.v()),
+        Channel::Whistle => Some(WHISTLE_DB_1M.v()),
+        Channel::HandSignal | Channel::Runner { .. } => None,
+    }
+}
+
+/// Number of whistle blasts needed to send `content` (the code is the blast count; anything else
+/// is sent as one blast).
+fn whistle_blasts(content: &Content) -> u8 {
+    match content { Content::Code(n) => (*n).max(1), _ => 1 }
+}
+
+/// Time to transmit `content` on `channel`, s. Runner: 0 (the kernel moves the messenger).
+pub fn expected_duration(content: &Content, channel: Channel) -> f64 {
+    match channel {
+        Channel::Voice { shout } => {
+            let rate = if shout { SHOUT_WORDS_PER_S.v() } else { VOICE_WORDS_PER_S.v() };
+            content.words() as f64 / rate
+        }
+        Channel::Whistle => whistle_blasts(content) as f64 * WHISTLE_S_PER_BLAST.v(),
+        Channel::HandSignal => HAND_SIGNAL_S.v(),
+        Channel::Runner { .. } => 0.0,
+    }
+}
+
+/// Level at distance `r_m` over open ground with no obstruction, dB SPL.
+pub fn open_ground_level_db(level_db_1m: f64, r_m: f64) -> f64 {
+    let r = r_m.max(1.0);
+    level_db_1m - 20.0 * r.log10() - EXCESS_ATTEN_DB_PER_M.v() * r
+}
+
+/// Distance (m) over open, unobstructed ground at which a source of `level_db_1m` exceeds the
+/// masking level `noise_db` by `margin_db`. 0 if not even at 1 m. Use with
+/// [`params::VOICE_MARGIN_RELIABLE_DB`] for "reliably understood"
+/// shouting range, and with [`speech_masking_db`] for the noise.
+pub fn voice_reach_m(level_db_1m: f64, noise_db: f64, margin_db: f64) -> f64 {
+    let f = |r: f64| open_ground_level_db(level_db_1m, r) - noise_db - margin_db;
+    if f(1.0) < 0.0 { return 0.0 }
+    let (mut lo, mut hi) = (1.0f64, 1.0e5f64);
+    if f(hi) >= 0.0 { return hi }
+    for _ in 0..80 {
+        let mid = (lo * hi).sqrt();
+        if f(mid) >= 0.0 { lo = mid } else { hi = mid }
+    }
+    lo
+}
+
+/// Masking level for speech and tonal signals at `p`, dB: the ambient level power-summed with the
+/// impulsive part of `NoiseField::level_at`, reduced by `IMPULSE_GLIMPSE_DB` (see its note).
+pub fn speech_masking_db(noise: &NoiseField, p: V2, t: Time) -> f64 {
+    let total = db_to_pow(noise.level_at(p, t));
+    let ambient = db_to_pow(noise.ambient_db);
+    let impulsive = (total - ambient).max(0.0);
+    let reduced = impulsive * db_to_pow(-IMPULSE_GLIMPSE_DB.v());
+    pow_to_db(ambient + reduced)
+}
+
+fn db_to_pow(db: f64) -> f64 { 10f64.powf(db / 10.0) }
+fn pow_to_db(p: f64) -> f64 { 10.0 * p.max(1e-30).log10() }
+
+// ------------------------------------------------------------------------------------------------
+// The model.
+// ------------------------------------------------------------------------------------------------
+
+#[derive(Clone, Debug)]
+struct InFlight {
+    msg: Message,
+    duration_s: f64,
+    /// MsgSent and the sound have been written to the world.
+    announced: bool,
+}
+
+/// Voice, whistle and hand-signal communication (`CommsModel`).
+#[derive(Clone, Debug, Default)]
+pub struct FieldComms {
+    inflight: Vec<InFlight>,
+}
+
+impl FieldComms {
+    pub fn new() -> Self { Self::default() }
+    /// Number of transmissions still in progress.
+    pub fn in_flight(&self) -> usize { self.inflight.len() }
+}
+
+/// Outcome for one receiver.
+enum Outcome {
+    Got(Reception, Content),
+    Lost(&'static str),
+}
+
+impl CommsModel for FieldComms {
+    fn emit(&mut self, _w: &World, msg: Message) {
+        if matches!(msg.channel, Channel::Runner { .. }) { return } // handled physically by the kernel
+        let duration_s = if msg.duration_s > 0.0 { msg.duration_s } else { expected_duration(&msg.content, msg.channel) };
+        self.inflight.push(InFlight { msg, duration_s, announced: false });
+    }
+
+    fn step(&mut self, w: &mut World, _dt: f64) -> Vec<Delivery> {
+        // 1. Announce new transmissions: the sound enters the noise field and MsgSent is logged.
+        for f in self.inflight.iter_mut().filter(|f| !f.announced) {
+            f.announced = true;
+            let m = &f.msg;
+            if let Some(db) = source_level_db(m.channel) {
+                let kind = if m.channel == Channel::Whistle { SoundKind::Whistle } else { SoundKind::Voice };
+                w.noise.recent.push(Sound { pos: m.origin, db_1m: db, t: m.emitted_at, source: Some(m.sender), kind });
+            }
+            w.log.push(Event::MsgSent { t: m.emitted_at, id: m.id, sender: m.sender, channel: m.channel, summary: summary(m) });
+        }
+        // 2. Complete finished transmissions (in emission order, which is deterministic).
+        let t = w.t;
+        let mut finished = Vec::new();
+        self.inflight.retain(|f| {
+            if f.msg.emitted_at + f.duration_s <= t + 1e-9 { finished.push(f.msg.clone()); false } else { true }
+        });
+        let mut out = Vec::new();
+        for msg in finished { resolve(w, msg, &mut out); }
+        out
+    }
+}
+
+/// Short text for MsgSent, e.g. "Voice shout → Unit(3): Order Move".
+pub fn summary(m: &Message) -> String {
+    let ch = match m.channel {
+        Channel::Voice { shout: true } => "Voice shout".to_string(),
+        Channel::Voice { shout: false } => "Voice".to_string(),
+        Channel::Whistle => "Whistle".to_string(),
+        Channel::HandSignal => "Hand signal".to_string(),
+        Channel::Runner { messenger } => format!("Runner {}", messenger.0),
+    };
+    let to = match m.to {
+        Addressee::Person(p) => format!("Person({})", p.0),
+        Addressee::Unit(u) => format!("Unit({})", u.0),
+        Addressee::All => "All".to_string(),
+    };
+    format!("{ch} → {to}: {}", content_summary(&m.content))
+}
+
+fn content_summary(c: &Content) -> String {
+    match c {
+        Content::Order(o) => format!("Order {}", task_name(&o.task)),
+        Content::Report(r) => {
+            let s = format!("{r:?}");
+            format!("Report {}", s.split([' ', '(', '{']).next().unwrap_or(""))
+        }
+        Content::Command(cmd) => {
+            let s = format!("{cmd:?}");
+            format!("Command {}", s.split([' ', '{']).next().unwrap_or(""))
+        }
+        Content::Code(n) => format!("Code {n}"),
+    }
+}
+
+fn task_name(t: &Task) -> &'static str {
+    match t {
+        Task::Move { .. } => "Move", Task::Halt => "Halt", Task::Defend { .. } => "Defend",
+        Task::SupportByFire { .. } => "SupportByFire", Task::Assault { .. } => "Assault",
+        Task::Suppress { .. } => "Suppress", Task::Withdraw { .. } => "Withdraw", Task::Rally { .. } => "Rally",
+    }
+}
+
+/// Intended receivers (excluding the sender), sorted and deduplicated.
+fn receivers(w: &World, msg: &Message) -> Vec<PersonId> {
+    let mut v = match msg.to {
+        Addressee::Person(p) => vec![p],
+        Addressee::Unit(u) => {
+            let mut v = Vec::new();
+            let mut stack = vec![u];
+            let mut seen: Vec<UnitId> = Vec::new();
+            while let Some(u) = stack.pop() {
+                if seen.contains(&u) || u.0 as usize >= w.units.len() { continue }
+                seen.push(u);
+                let unit = w.unit(u);
+                v.extend(unit.members.iter().copied());
+                stack.extend(unit.children.iter().copied());
+            }
+            v
+        }
+        // Everyone, either side: the enemy can hear a broadcast shout (and in reality any shout).
+        Addressee::All => w.persons.iter().map(|p| p.id).collect(),
+    };
+    v.retain(|&p| p != msg.sender && (p.0 as usize) < w.persons.len());
+    v.sort();
+    v.dedup();
+    v
+}
+
+fn resolve(w: &mut World, msg: Message, out: &mut Vec<Delivery>) {
+    let t = w.t;
+    let sender_ok = (msg.sender.0 as usize) < w.persons.len() && w.person(msg.sender).can_act();
+    if !sender_ok {
+        // Cut off mid-transmission.
+        w.log.push(Event::MsgLost { t, id: msg.id, receiver: None, why: "sender down before finishing" });
+        return;
+    }
+    let broadcast = msg.to == Addressee::All;
+    let rx = receivers(w, &msg);
+    let mut results = Vec::with_capacity(rx.len());
+    for &r in &rx {
+        let mut rng = Rng::stream(w.seed, &[tag::COMMS, msg.id.0, r.0 as u64]);
+        results.push((r, receive(w, &msg, r, &mut rng)));
+    }
+    let mut any = false;
+    for (r, o) in results {
+        match o {
+            Outcome::Got(quality, understood) => {
+                any = true;
+                w.log.push(Event::MsgReceived { t, id: msg.id, receiver: r, quality });
+                out.push(Delivery { receiver: r, received: Received { msg: msg.clone(), at: t, quality, understood } });
+            }
+            // A broadcast is not "lost" on every person on the field; one summary event below.
+            Outcome::Lost(why) => if !broadcast { w.log.push(Event::MsgLost { t, id: msg.id, receiver: Some(r), why }) },
+        }
+    }
+    if broadcast && !any {
+        w.log.push(Event::MsgLost { t, id: msg.id, receiver: None, why: "no one in reach" });
+    }
+}
+
+fn receive(w: &World, msg: &Message, r: PersonId, rng: &mut Rng) -> Outcome {
+    let rp = w.person(r);
+    if !rp.can_act() { return Outcome::Lost("receiver incapacitated") }
+    let sp = w.person(msg.sender);
+    let src = msg.origin.with_z(w.ground_at(msg.origin) + sp.posture.eye_height_m());
+    let dst = rp.eye(w.ground_at(rp.pos));
+    match msg.channel {
+        Channel::Voice { .. } | Channel::Whistle => {
+            let l1 = source_level_db(msg.channel).unwrap_or(0.0);
+            let margin = acoustic_level_db(w, l1, src, dst) - listener_masking_db(w, r);
+            if msg.channel == Channel::Whistle { whistle(msg, margin, rng) } else { voice(msg, margin, rng) }
+        }
+        Channel::HandSignal => hand_signal(w, msg, r, src, dst, rng),
+        Channel::Runner { .. } => Outcome::Lost("runner not handled by comms"),
+    }
+}
+
+/// Level at the listener's head, dB SPL.
+fn acoustic_level_db(w: &World, l1: f64, src: V3, dst: V3) -> f64 {
+    let mut l = open_ground_level_db(l1, src.dist(dst));
+    if w.terrain.sight(src, dst).blocked { l -= TERRAIN_BLOCK_DB.v(); }
+    l
+}
+
+/// Effective masking at the listener: noise field plus his own hearing floor, dB.
+fn listener_masking_db(w: &World, r: PersonId) -> f64 {
+    let p = w.person(r);
+    let noise = speech_masking_db(&w.noise, p.pos, w.t);
+    let hearing = p.body.capacities.hearing.clamp(0.0, 1.0);
+    let floor = HEARING_FLOOR_DB.v() + p.body.hearing_shift_db.max(0.0) + (1.0 - hearing) * HEARING_LOSS_DB_AT_ZERO_CAPACITY.v();
+    pow_to_db(db_to_pow(noise) + db_to_pow(floor))
+}
+
+fn voice(msg: &Message, margin: f64, rng: &mut Rng) -> Outcome {
+    let (lo, hi) = (VOICE_MARGIN_LO_DB.v(), VOICE_MARGIN_HI_DB.v());
+    let s = ((margin - lo) / (hi - lo)).clamp(0.0, 1.0);
+    let mut p_clear = s * s;
+    if matches!(msg.content, Content::Order(_)) { p_clear *= p_clear; } // a full order has many more words to lose
+    let p_heard = ((margin - lo + 3.0) / (hi - lo)).clamp(0.0, 1.0).max(p_clear);
+    let u = rng.f64();
+    if u < p_clear { return Outcome::Got(Reception::Clear, msg.content.clone()) }
+    if u >= p_heard { return Outcome::Lost("masked by noise") }
+    if rng.chance(s) {
+        Outcome::Got(Reception::Partial, partial(&msg.content, rng))
+    } else {
+        Outcome::Got(Reception::Garbled, garble(&msg.content, rng))
+    }
+}
+
+fn whistle(msg: &Message, margin: f64, rng: &mut Rng) -> Outcome {
+    let (lo, hi) = (WHISTLE_DETECT_LO_DB.v(), WHISTLE_DETECT_HI_DB.v());
+    let p_detect = ((margin - lo) / (hi - lo)).clamp(0.0, 1.0);
+    if !rng.chance(p_detect) { return Outcome::Lost("whistle not heard") }
+    let n = match msg.content {
+        Content::Code(n) => n.max(1),
+        // A whistle carries only codes: the kernel should translate commands through the signal
+        // plan first. Anything else is heard as a blast of unknown meaning (code 0).
+        _ => return Outcome::Got(Reception::Garbled, Content::Code(0)),
+    };
+    let p_miscount = WHISTLE_MISCOUNT_BASE.v() + WHISTLE_MISCOUNT_LOW_SNR.v() * ((6.0 - margin) / (6.0 - lo)).clamp(0.0, 1.0);
+    if rng.chance(p_miscount) {
+        let wrong = if n == 1 || rng.chance(0.5) { n.saturating_add(1) } else { n - 1 };
+        Outcome::Got(Reception::Garbled, Content::Code(wrong))
+    } else {
+        Outcome::Got(Reception::Clear, Content::Code(n))
+    }
+}
+
+fn hand_signal(w: &World, msg: &Message, r: PersonId, src: V3, dst: V3, rng: &mut Rng) -> Outcome {
+    let rp = w.person(r);
+    let d = msg.origin.dist(rp.pos);
+    if d > HAND_MAX_RANGE_M.v() { return Outcome::Lost("too far for hand signal") }
+    let sight = w.terrain.sight(dst, src);
+    if sight.blocked { return Outcome::Lost("no line of sight") }
+    let bearing = (msg.origin - rp.pos).angle();
+    let facing_ok = angle_diff(bearing, rp.facing).abs() <= HAND_FACING_HALF_ANGLE.v();
+    let p_att = match rp.watch {
+        _ if facing_ok => HAND_P_ATTENDING.v(),
+        Some((c, half)) if angle_diff(bearing, c).abs() <= half => HAND_P_ATTENDING.v(),
+        Some(_) => HAND_P_AWAY.v(),
+        None => HAND_P_SCANNING.v(),
+    };
+    let mut p = p_att * sight.transmittance.clamp(0.0, 1.0) * rp.body.capacities.vision.clamp(0.0, 1.0);
+    if rp.nerve.suppression > 1.0 { p *= HAND_SUPPRESSED_FACTOR.v(); }
+    if !rng.chance(p) { return Outcome::Lost("signal not seen") }
+    match msg.content {
+        Content::Command(c) => {
+            if rng.chance(HAND_MISREAD.v()) { Outcome::Got(Reception::Garbled, Content::Command(confuse_command(c, rng))) }
+            else { Outcome::Got(Reception::Clear, msg.content.clone()) }
+        }
+        // Arm-waving that is not a drill signal reads at best as "attention, come here".
+        _ => Outcome::Got(Reception::Garbled, Content::Command(Command::OnMe)),
+    }
+}
+
+// ------------------------------------------------------------------------------------------------
+// Loss of detail.
+// ------------------------------------------------------------------------------------------------
+
+/// Partial reception: the gist arrives, one detail does not.
+/// * Order: one of — trigger lost (heard the task, missed "on my signal": executes Now);
+///   fire control lost (fire_at_will reverts to false, the conservative default: hold fire unless
+///   fired upon); or a location misheard (positions displaced, 1 sd 20 m).
+/// * Contact report: position displaced (1 sd 30 m). Enemy bearing: ±0.3 rad (1 sd).
+/// * Other short content is kept as sent.
+fn partial(c: &Content, rng: &mut Rng) -> Content {
+    match c {
+        Content::Order(o) => {
+            let mut o = o.clone();
+            let trigger_lost = o.trigger != Trigger::Now;
+            let k = rng.below(if trigger_lost { 3 } else { 2 });
+            match (k, trigger_lost) {
+                (0, _) if o.fire_at_will => o.fire_at_will = false,
+                (0, _) | (1, _) => jitter_task(&mut o.task, 20.0, rng),
+                _ => o.trigger = Trigger::Now,
+            }
+            Content::Order(o)
+        }
+        Content::Report(Report::Contact { at, count, side, observed_at }) => Content::Report(Report::Contact {
+            at: jitter(*at, 30.0, rng), count: *count, side: *side, observed_at: *observed_at,
+        }),
+        Content::Command(Command::Enemy { bearing }) => Content::Command(Command::Enemy { bearing: bearing + rng.gauss(0.0, 0.3) }),
+        other => other.clone(),
+    }
+}
+
+/// Garbled reception: understood as a different, plausible message.
+/// * Order: the task becomes a plausible confusion (see `confuse_task`), positions displaced
+///   (1 sd 50 m), trigger lost half the time, fire control flipped 30 % of the time.
+/// * Command: a plausible confusion ("cease fire" heard as "fire", etc.).
+/// * Report: numbers and positions corrupted. Code: off by one.
+fn garble(c: &Content, rng: &mut Rng) -> Content {
+    match c {
+        Content::Order(o) => {
+            let mut o: Order = o.clone();
+            o.task = confuse_task(&o.task, rng);
+            jitter_task(&mut o.task, 50.0, rng);
+            if rng.chance(0.5) { o.trigger = Trigger::Now; }
+            if rng.chance(0.3) { o.fire_at_will = !o.fire_at_will; }
+            Content::Order(o)
+        }
+        Content::Command(cmd) => Content::Command(confuse_command(*cmd, rng)),
+        Content::Report(r) => Content::Report(match r {
+            Report::Contact { at, count, side, observed_at } => Report::Contact {
+                at: jitter(*at, 80.0, rng),
+                count: if rng.chance(0.5) { count + 1 } else { count.saturating_sub(1).max(1) },
+                side: *side, observed_at: *observed_at,
+            },
+            Report::Position { at } => Report::Position { at: jitter(*at, 80.0, rng) },
+            Report::Casualties { wounded, killed } => Report::Casualties { wounded: *killed, killed: *wounded },
+            Report::Ammo { .. } => Report::Ammo { fraction: rng.f64() },
+            Report::InPosition => Report::Complete,
+            Report::Complete => Report::InPosition,
+            Report::Ack(id) | Report::Unable(id) => Report::SayAgain(*id),
+            other => other.clone(),
+        }),
+        Content::Code(n) => Content::Code(if *n <= 1 || rng.chance(0.5) { n.saturating_add(1) } else { n - 1 }),
+    }
+}
+
+/// Plausible confusions between drill commands (similar sound or similar arm movement).
+fn confuse_command(c: Command, rng: &mut Rng) -> Command {
+    match c {
+        Command::OpenFire => Command::CeaseFire,
+        Command::CeaseFire => if rng.chance(0.5) { Command::OpenFire } else { Command::ShiftFire },
+        Command::ShiftFire => Command::CeaseFire,
+        Command::Advance => Command::FallBack,
+        Command::FallBack => Command::Advance,
+        Command::GetDown => Command::FollowMe,
+        Command::FollowMe => Command::GetDown,
+        Command::Rally => Command::OnMe,
+        Command::OnMe => Command::Rally,
+        // Left/right confusion: the bearing is mirrored to the other side by a quarter turn.
+        Command::Enemy { bearing } => Command::Enemy { bearing: bearing + if rng.chance(0.5) { 1.0 } else { -1.0 } * std::f64::consts::FRAC_PI_2 },
+    }
+}
+
+/// Plausible confusions between tasks, keeping the place named.
+fn confuse_task(t: &Task, rng: &mut Rng) -> Task {
+    match t {
+        Task::Move { to, .. } => if rng.chance(0.5) { Task::Withdraw { to: *to } } else { Task::Assault { obj: *to } },
+        Task::Halt => Task::Halt,
+        Task::Defend { pos, facing } => Task::SupportByFire { pos: *pos, target: *pos + V2::from_angle(*facing) * 200.0 },
+        Task::SupportByFire { target, .. } => Task::Assault { obj: *target },
+        Task::Assault { obj } => Task::Suppress { target: *obj },
+        Task::Suppress { target } => Task::Assault { obj: *target },
+        Task::Withdraw { to } => Task::Rally { at: *to },
+        Task::Rally { at } => Task::Withdraw { to: *at },
+    }
+}
+
+fn jitter(p: V2, sd: f64, rng: &mut Rng) -> V2 { V2::new(p.x + rng.gauss(0.0, sd), p.y + rng.gauss(0.0, sd)) }
+
+fn jitter_task(t: &mut Task, sd: f64, rng: &mut Rng) {
+    match t {
+        Task::Move { to, .. } | Task::Withdraw { to } => *to = jitter(*to, sd, rng),
+        Task::Defend { pos, .. } => *pos = jitter(*pos, sd, rng),
+        Task::SupportByFire { pos, target } => { *pos = jitter(*pos, sd, rng); *target = jitter(*target, sd, rng); }
+        Task::Assault { obj } => *obj = jitter(*obj, sd, rng),
+        Task::Suppress { target } => *target = jitter(*target, sd, rng),
+        Task::Rally { at } => *at = jitter(*at, sd, rng),
+        Task::Halt => {}
+    }
+}
+
+#[cfg(test)]
+mod fixtures;
+#[cfg(test)]
+mod tests;

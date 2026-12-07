@@ -117,3 +117,37 @@ Policy: a squad is entity-modelled when any enemy is within *max detection range
 - A/B by common random numbers: e.g. same scenario with and without the BAR, with and without whistle signals, with green vs. trained troops.
 - Monte Carlo of 1 000 runs per configuration in minutes on this machine.
 - Event log per run; summary statistics per batch.
+
+## 6. Status (2026-12-07): first integrated build
+
+All models above exist at their first fidelity; the hedgerow scenario (US platoon attacks a German platoon behind a stone wall across ~1 km of open, rolling ground with a crest at 380 m) runs end to end at ~300× real time per core. 51 unit tests; `rb lodcheck` passes on 120 paired seeds.
+
+First batch (120 seeds, trained vs trained, no supporting arms):
+
+| Measure | Median (p10–p90) |
+|---|---|
+| Outcome | defence holds ~90%; defender breaks ~7%; attacker takes the wall ~1% |
+| First shot | 282 s, opened by the MG 42 at ~500 m (doctrinal 600 m in defence) |
+| US / German incapacitated | 8 (4–13) / 5 (1–10) of 41 / 34 |
+| Rounds fired US / German | ~1 000 / ~2 300 |
+| Rounds per enemy hit | US ~200, German ~120 |
+| German hits by weapon | MG 42 ~50%, rifles ~35%, grenades and MP ~15% |
+
+Reading: a lone rifle platoon attacking an MG-armed platoon over 500 m of open ground without mortars or artillery stalls at the crest, which is the qualitative validation target "attacker without fire superiority stalls". The MG 42 dominates German effect as expected. Rounds per hit at platoon level fall in the hundreds; the OR band to check against is still to be sourced (section 4).
+
+A/B on common random numbers (60 seeds): removing the MG 42 cuts German fire by ~60% and raises German losses; attacker success remains ~0% because the US still crosses the open without suppression.
+
+Integration fixes worth remembering:
+
+- Arbitration refuses a shot through a friend within 40 m in the line of fire (removed most fratricide).
+- A garbled order is not adopted; the man follows his leader. Garbling as a confident *wrong* order produced phantom fire missions.
+- Full orders by voice only within reliable reach (≈ 60 m shouted in quiet, 18 m in a firefight); beyond that, runner or walk over.
+
+Known gaps, next iteration:
+
+- Refused acts are invisible to controllers; doctrine should see refusals (e.g. a runner it thought it had sent).
+- Noise field: `NoiseField::level_at` overstates impulse masking (comms compensates with a tuned constant); replace with a proper impulse-to-equivalent-level model and retune.
+- `Terrain::sight` dominates perception cost on hilly ground; add a coarse max-height grid in core.
+- Core requests from the subsystem builds: member roles in `BilletView`, `Wound.dressed`, `Percept::NearMiss.supersonic`, visible weapon class in `Percept::Saw`, contact source in `Contact`, doctrine seed, battle-sight zero per weapon.
+- The US plan does not use the crest as a support position or the hedgerow as a covered approach: terrain analysis in the platoon leader is the next doctrine task.
+- Validation suite: firing-table and Pandolf component checks exist as unit tests; engagement bands need sourced numbers.

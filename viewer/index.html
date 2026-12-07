@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Real Bellum observer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --ink:#e6e3da; --dim:#9a968c; --us:#5b9bd5; --ger:#c8b27a; --hit:#e0533d; --line:#2c3038; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.4 ui-sans-serif, system-ui, sans-serif; display:grid; grid-template-columns: 1fr 360px; height:100vh; }
+  #stage { position:relative; overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; cursor:grab; }
+  aside { background:var(--panel); border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  header { padding:12px 14px; border-bottom:1px solid var(--line); }
+  h1 { font-size:14px; margin:0 0 4px; letter-spacing:.04em; text-transform:uppercase; }
+  .sub { color:var(--dim); font-size:12px; }
+  .controls { display:flex; gap:6px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  button { background:#2a2e36; color:var(--ink); border:1px solid #3a3f49; border-radius:4px; padding:4px 10px; font:inherit; cursor:pointer; }
+  button:hover { background:#343944; }
+  button.on { border-color:var(--ink); }
+  input[type=range] { width:100%; accent-color:var(--ink); }
+  .scrub { padding:6px 14px 10px; border-bottom:1px solid var(--line); }
+  .clock { font-variant-numeric:tabular-nums; font-size:20px; }
+  .tally { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); }
+  .tally div { background:#23262d; border-radius:4px; padding:6px 8px; }
+  .tally b { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .us b { color:var(--us); } .ger b { color:var(--ger); }
+  #log { flex:1; overflow:auto; padding:6px 0; font-size:12px; }
+  #log div { padding:2px 14px; color:var(--dim); }
+  #log div.past { color:var(--ink); }
+  #log div .t { font-variant-numeric:tabular-nums; color:var(--dim); margin-right:6px; }
+  .legend { padding:8px 14px; border-top:1px solid var(--line); color:var(--dim); font-size:11px; line-height:1.6; }
+  .sw { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px; vertical-align:-1px; }
+  #drop { position:absolute; inset:0; display:none; align-items:center; justify-content:center; color:var(--dim); font-size:16px; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas><div id="drop">Drop a replay JSON here, or <input type="file" id="file" accept=".json"></div></div>
+<aside>
+  <header><h1>Real Bellum · observer</h1><div class="sub" id="title">Hedgerow: US rifle platoon attacks a German platoon, 1944. Ground truth view.</div></header>
+  <div class="controls">
+    <button id="play">Play</button>
+    <button data-speed="1">1×</button><button data-speed="4" class="on">4×</button><button data-speed="16">16×</button><button data-speed="64">64×</button>
+    <span style="flex:1"></span><span class="clock" id="clock">0:00</span>
+  </div>
+  <div class="scrub"><input type="range" id="scrub" min="0" max="0" value="0"></div>
+  <div class="tally"><div class="us" id="tus"></div><div class="ger" id="tger"></div></div>
+  <div id="log"></div>
+  <div class="legend">
+    <span class="sw" style="background:var(--us)"></span>US &nbsp; <span class="sw" style="background:var(--ger)"></span>German &nbsp;
+    ring = suppressed, × = down, small = prone, hollow = element (coarse) fidelity.<br>
+    Lines are shots in the last second (aim points, not bullets). Drag to pan, wheel to zoom.
+  </div>
+</aside>
+<script>
+const R = /*REPLAY*/null;
+const cv = document.getElementById('c'), cx = cv.getContext('2d');
+let data = R, fi = 0, playing = false, speed = 4, view = null, bg = null;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function load(d) {
+  data = d; fi = 0;
+  document.getElementById('drop').style.display = 'none';
+  const sc = document.getElementById('scrub'); sc.max = d.frames.length - 1; sc.value = 0;
+  buildBg(); fit(); buildLog(); draw();
+}
+function buildBg() {
+  const t = data.terrain; bg = document.createElement('canvas'); bg.width = t.sx; bg.height = t.sy;
+  const g = bg.getContext('2d'), img = g.createImageData(t.sx, t.sy);
+  let hmin = Infinity, hmax = -Infinity; for (const h of t.height) { hmin = Math.min(hmin, h); hmax = Math.max(hmax, h); }
+  for (let j = 0; j < t.sy; j++) for (let i = 0; i < t.sx; i++) {
+    const k = j * t.sx + i, h = (t.height[k] - hmin) / Math.max(1e-6, hmax - hmin), v = Math.min(1, t.veg[k] * 7);
+    // hillshade from the west
+    const hl = t.height[j * t.sx + Math.max(0, i - 1)], hr = t.height[j * t.sx + Math.min(t.sx - 1, i + 1)];
+    const shade = Math.max(-1, Math.min(1, (hl - hr) * 0.6));
+    let r = 92 + 40 * h + 22 * shade, gg = 98 + 36 * h + 22 * shade, b = 70 + 24 * h + 18 * shade;
+    r = r * (1 - v) + 38 * v; gg = gg * (1 - v) + 62 * v; b = b * (1 - v) + 34 * v;
+    const o = ((t.sy - 1 - j) * t.sx + i) * 4; img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+}
+function fit() {
+  const t = data.terrain, w = cv.clientWidth, h = cv.clientHeight;
+  const s = Math.min(w / t.w, h / t.h) * 0.95;
+  view = { s, ox: (w - t.w * s) / 2, oy: (h - t.h * s) / 2 };
+}
+const X = x => view.ox + x * view.s, Y = y => view.oy + (data.terrain.h - y) * view.s;
+
+function draw() {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.fillStyle = css('--bg'); cx.fillRect(0, 0, w, h);
+  if (!data) return;
+  const t = data.terrain;
+  cx.imageSmoothingEnabled = true;
+  cx.drawImage(bg, X(0), Y(t.h), t.w * view.s, t.h * view.s);
+  for (const [ax, ay, bx, by, m] of t.walls) {
+    cx.strokeStyle = m === 'Hedge' ? '#2f5a2a' : '#cfc8b8'; cx.lineWidth = m === 'Hedge' ? Math.max(3, 1.5 * view.s) : Math.max(2, 0.5 * view.s);
+    cx.beginPath(); cx.moveTo(X(ax), Y(ay)); cx.lineTo(X(bx), Y(by)); cx.stroke();
+  }
+  const f = data.frames[fi];
+  // scale bar
+  cx.fillStyle = css('--ink'); cx.font = '11px ui-sans-serif'; const bar = 100 * view.s;
+  cx.fillRect(16, h - 22, bar, 3); cx.fillText('100 m', 16, h - 28);
+  // shots
+  for (const [st, who, fx, fy, ax, ay, n] of f.shots) {
+    const side = data.persons[who].side;
+    cx.strokeStyle = side === 0 ? 'rgba(120,180,255,.55)' : 'rgba(255,215,140,.55)'; cx.lineWidth = n > 1 ? 1.6 : 0.8;
+    cx.beginPath(); cx.moveTo(X(fx), Y(fy)); cx.lineTo(X(ax), Y(ay)); cx.stroke();
+  }
+  // persons
+  const rr = Math.max(2.2, Math.min(7, view.s * 1.6));
+  f.p.forEach(([x, y, st, nv, po, sup, lod], i) => {
+    const side = data.persons[i].side, col = side === 0 ? css('--us') : css('--ger');
+    const r = po === 2 ? rr * 0.7 : rr;
+    cx.beginPath(); cx.arc(X(x), Y(y), r, 0, 7);
+    if (st >= 2) { cx.strokeStyle = st === 3 ? '#000' : css('--hit'); cx.lineWidth = 1.5; const a = r; cx.beginPath(); cx.moveTo(X(x) - a, Y(y) - a); cx.lineTo(X(x) + a, Y(y) + a); cx.moveTo(X(x) + a, Y(y) - a); cx.lineTo(X(x) - a, Y(y) + a); cx.stroke(); return; }
+    if (lod) { cx.strokeStyle = col; cx.lineWidth = 1.2; cx.stroke(); }
+    else { cx.fillStyle = col; cx.fill(); if (st === 1) { cx.strokeStyle = css('--hit'); cx.lineWidth = 1.2; cx.stroke(); } }
+    if (sup > 0.3) { cx.beginPath(); cx.arc(X(x), Y(y), r + 2 + Math.min(6, sup * 2), 0, 7); cx.strokeStyle = nv >= 2 ? 'rgba(224,83,61,.8)' : 'rgba(255,255,255,.45)'; cx.lineWidth = 1; cx.stroke(); }
+  });
+  // clock, tally
+  const mm = Math.floor(f.t / 60), ss = Math.floor(f.t % 60);
+  document.getElementById('clock').textContent = `${mm}:${String(ss).padStart(2, '0')}`;
+  for (const s of [0, 1]) {
+    let able = 0, wd = 0, down = 0, dead = 0, pin = 0;
+    f.p.forEach((p, i) => { if (data.persons[i].side !== s) return; if (p[2] === 3) dead++; else if (p[2] === 2) down++; else { able++; if (p[2] === 1) wd++; if (p[3] >= 1) pin++; } });
+    document.getElementById(s ? 'tger' : 'tus').innerHTML = `<b>${s ? 'German' : 'US'}</b>${able} able (${wd} lightly wounded, ${pin} pinned or worse)<br>${down} down, ${dead} dead`;
+  }
+  const log = document.getElementById('log').children;
+  for (const d of log) d.classList.toggle('past', +d.dataset.t <= f.t);
+}
+function buildLog() {
+  const el = document.getElementById('log'); el.innerHTML = '';
+  for (const [t, s] of data.events) {
+    const d = document.createElement('div'); d.dataset.t = t;
+    d.innerHTML = `<span class="t">${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}</span>`; d.append(s);
+    d.onclick = () => { fi = Math.max(0, data.frames.findIndex(f => f.t >= t)); document.getElementById('scrub').value = fi; draw(); };
+    el.append(d);
+  }
+  const end = document.createElement('div'); end.className = 'past'; end.textContent = 'Outcome: ' + data.outcome; el.append(end);
+}
+let last = 0, acc = 0;
+function tick(ts) {
+  if (playing && data) {
+    acc += (ts - last) / 1000 * speed;
+    while (acc >= 1 && fi < data.frames.length - 1) { fi++; acc -= 1; }
+    if (fi >= data.frames.length - 1) playing = false, document.getElementById('play').textContent = 'Play';
+    document.getElementById('scrub').value = fi; draw();
+  }
+  last = ts; requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+document.getElementById('play').onclick = e => { playing = !playing; e.target.textContent = playing ? 'Pause' : 'Play'; };
+document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b)); });
+document.getElementById('scrub').oninput = e => { fi = +e.target.value; draw(); };
+let drag = null;
+cv.onmousedown = e => drag = [e.clientX, e.clientY, view.ox, view.oy];
+onmouseup = () => drag = null;
+onmousemove = e => { if (drag && view) { view.ox = drag[2] + e.clientX - drag[0]; view.oy = drag[3] + e.clientY - drag[1]; draw(); } };
+cv.onwheel = e => { if (!view) return; e.preventDefault(); const k = e.deltaY < 0 ? 1.2 : 1 / 1.2, r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; view.ox = mx - (mx - view.ox) * k; view.oy = my - (my - view.oy) * k; view.s *= k; draw(); };
+onresize = () => { if (data) { fit(); draw(); } };
+document.getElementById('file').onchange = e => e.target.files[0].text().then(s => load(JSON.parse(s)));
+if (R) load(R); else document.getElementById('drop').style.display = 'flex';
+</script>
+</body>
+</html>

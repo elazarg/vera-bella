@@ -1,0 +1,44 @@
+//! 1944 data pack: weapons, organisations, signal plans (P5: era is data).
+//!
+//! Values marked grade A are engineering figures as commonly published for these weapons;
+//! they are entered from general references and still need checking against the cited
+//! manuals before calibration (framework section 14). Grade D values are estimates.
+use rb_core::c2::{Command, SignalPlan};
+use rb_core::data::{Catalogue, Grade::*, Param, WeaponClass, WeaponType};
+
+pub fn catalogue() -> Catalogue {
+    let w = |name, class, bullet_kg, mv, bc, disp, cap, rpm, intv, reload, mass, auto, bipod, db| WeaponType {
+        name, class,
+        bullet_kg: Param::new(bullet_kg, "kg", A, "bullet mass, published ammunition data; verify vs TM"),
+        muzzle_v: Param::new(mv, "m/s", A, "muzzle velocity, published; verify vs TM / firing table"),
+        bc_g1: Param::new(bc, "lb/in2", B, "G1 ballistic coefficient, commonly quoted; verify"),
+        dispersion_mrad: Param::new(disp, "mrad", D, "weapon+ammunition dispersion 1 sd, estimate from typical group sizes"),
+        capacity: cap,
+        cyclic_rpm: Param::new(rpm, "rounds/min", A, "cyclic rate, published"),
+        min_interval_s: Param::new(intv, "s", D, "manipulation interval between aimed shots, estimate"),
+        reload_s: Param::new(reload, "s", D, "trained reload time, estimate"),
+        mass_kg: Param::new(mass, "kg", A, "loaded weapon mass, published"),
+        automatic: auto, bipod,
+        report_db: Param::new(db, "dB SPL @1m", D, "muzzle report, estimate for full-power rifle cartridges"),
+    };
+    Catalogue { weapons: vec![
+        w("M1 rifle", WeaponClass::Rifle, 0.00972, 853.0, 0.39, 0.30, 8, 0.0, 0.35, 3.0, 4.9, false, false, 160.0),
+        w("M1 carbine", WeaponClass::Carbine, 0.00713, 600.0, 0.17, 0.60, 15, 0.0, 0.30, 3.0, 2.6, false, false, 152.0),
+        w("M1918A2 BAR", WeaponClass::Lmg, 0.00972, 853.0, 0.39, 0.45, 20, 450.0, 0.5, 4.0, 9.0, true, true, 160.0),
+        w("Kar 98k", WeaponClass::Rifle, 0.0128, 760.0, 0.58, 0.30, 5, 0.0, 1.6, 3.5, 4.1, false, false, 160.0),
+        w("MG 42", WeaponClass::Gpmg, 0.0128, 755.0, 0.58, 0.60, 50, 1200.0, 0.3, 6.0, 11.6, true, true, 162.0),
+        w("MP 40", WeaponClass::Smg, 0.0080, 395.0, 0.15, 1.20, 32, 500.0, 0.25, 3.0, 4.7, true, false, 150.0),
+    ]}
+}
+
+/// Per-round stoppage probability by weapon name (grade D estimates).
+pub fn stoppage_per_round(name: &str) -> f64 {
+    match name { "M1918A2 BAR" => 1.0 / 1500.0, "MG 42" => 1.0 / 2000.0, "MP 40" => 1.0 / 1000.0, _ => 1.0 / 3000.0 }
+}
+
+pub fn us_signals() -> SignalPlan {
+    SignalPlan { whistle: vec![(1, Command::OpenFire), (2, Command::Advance), (3, Command::CeaseFire), (4, Command::ShiftFire), (5, Command::Rally)] }
+}
+pub fn german_signals() -> SignalPlan {
+    SignalPlan { whistle: vec![(1, Command::OpenFire), (2, Command::Advance), (3, Command::CeaseFire), (4, Command::ShiftFire), (5, Command::FallBack)] }
+}

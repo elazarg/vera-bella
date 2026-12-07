@@ -1,0 +1,572 @@
+//! The kernel: one tick of framework section 4.3, arbitration (section 6.2) and the
+//! physical side of runners, grenades and movement. Subsystems are reached only through
+//! the ports in `rb_core::ports` (P8); controllers only through `Controller` (P4).
+use crate::era1944;
+use crate::fidelity::FidelityPolicy;
+use crate::stats::Stats;
+use rb_core::belief::ContactKey;
+use rb_core::body::Consciousness;
+use rb_core::c2::{Addressee, Channel, Content, Message, Received, Reception};
+use rb_core::control::{Act, AimPoint, BilletView, Controller, Observation, SelfView};
+use rb_core::data::WeaponClass;
+use rb_core::events::Event;
+use rb_core::org::{Billet, Echelon, Fidelity};
+use rb_core::person::{Aim, Busy, NerveState, Pace, Posture};
+use rb_core::ports::{BallisticsModel, BodyModel, CommsModel, Percept, RoundOutcome, SensesModel, ShotRequest, Stimulus};
+use rb_core::rng::tag;
+use rb_core::world::{Sound, SoundKind};
+use rb_core::{MsgId, PersonId, Rng, Side, Time, UnitId, World, V2};
+
+/// The swappable subsystem models (P8).
+pub struct Models {
+    pub senses: Box<dyn SensesModel>,
+    pub ballistics: Box<dyn BallisticsModel>,
+    pub body: Box<dyn BodyModel>,
+    pub comms: Box<dyn CommsModel>,
+}
+
+struct PendingGrenade { thrower: PersonId, at: V2, detonate_at: Time }
+
+/// Kernel tuning: periods of the staggered systems (framework section 4.2).
+#[derive(Clone, Debug)]
+pub struct Periods {
+    /// Perception and decision period, ticks.
+    pub perceive: u64,
+    /// Physiology period, ticks.
+    pub physiology: u64,
+    /// Fidelity policy period, ticks.
+    pub fidelity: u64,
+}
+impl Default for Periods { fn default() -> Self { Periods { perceive: 5, physiology: 10, fidelity: 50 } } }
+
+pub struct Sim {
+    pub w: World,
+    pub models: Models,
+    pub controllers: Vec<Box<dyn Controller>>,
+    /// Persons driven by a human seat (the fidelity policy keeps them and their surroundings fine).
+    pub seats: Vec<PersonId>,
+    pub periods: Periods,
+    pub policy: FidelityPolicy,
+    pub stats: Stats,
+    stimuli: Vec<Stimulus>,
+    percepts: Vec<Vec<Percept>>,
+    /// Received since the last perception step (fed to belief integration).
+    inbox_belief: Vec<Vec<Received>>,
+    /// Received since the last decision step (fed to controllers).
+    inbox_ctrl: Vec<Vec<Received>>,
+    grenades: Vec<PendingGrenade>,
+    leaders: Vec<Option<PersonId>>,
+}
+
+/// Movement speed by pace on level open ground for an unloaded man, m/s.
+/// Walk: quick time 120 steps/min × 76 cm; Quick: double time 180 × 91 cm (FM 22-5 cadences; grade A
+/// for drill cadence, grade D as field speeds). Crawl and rush are estimates.
+pub fn base_speed(p: Pace) -> f64 { match p { Pace::Crawl => 0.4, Pace::Walk => 1.5, Pace::Quick => 2.7, Pace::Rush => 4.2 } }
+
+/// Metabolic rate while walking with a load, W (Pandolf, Givoni & Goldman 1977).
+/// m body kg, l load kg, v m/s, grade %, eta terrain factor (1.0 treadmill … 1.5 light brush … 2.1 swamp).
+pub fn pandolf_w(m: f64, l: f64, v: f64, grade_pct: f64, eta: f64) -> f64 {
+    1.5 * m + 2.0 * (m + l) * (l / m).powi(2) + eta * (m + l) * (1.5 * v * v + 0.35 * v * grade_pct)
+}
+
+impl Sim {
+    pub fn new(w: World, models: Models, controllers: Vec<Box<dyn Controller>>) -> Sim {
+        let n = w.persons.len();
+        assert_eq!(controllers.len(), n, "one controller per person");
+        let leaders = (0..w.units.len()).map(|u| w.unit_leader(UnitId(u as u32))).collect();
+        let mut w = w;
+        seed_friend_marks(&mut w);
+        Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
+            stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], grenades: vec![], leaders }
+    }
+
+    /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
+    pub fn seat(&mut self, who: PersonId, c: Box<dyn Controller>) { self.controllers[who.0 as usize] = c; if !self.seats.contains(&who) { self.seats.push(who); } }
+
+    fn rng(&self, tags: &[u64]) -> Rng { Rng::stream(self.w.seed, tags) }
+
+    /// One tick.
+    pub fn step(&mut self) {
+        let dt = self.w.dt;
+        let tick = self.w.tick;
+        self.w.noise.prune(self.w.t);
+
+        if tick % self.periods.fidelity == 0 { crate::fidelity::apply(self); }
+
+        // Comms delivery (every tick).
+        let deliveries = self.models.comms.step(&mut self.w, dt);
+        for d in deliveries { self.deliver(d.receiver, d.received); }
+        self.runners();
+
+        let decide = tick % self.periods.perceive == 0;
+        if decide {
+            let pdt = dt * self.periods.perceive as f64;
+            let stimuli = std::mem::take(&mut self.stimuli);
+            self.models.senses.perceive(&self.w, &stimuli, pdt, &mut self.percepts);
+            self.percepts.resize(self.w.persons.len(), vec![]);
+            let inbox = std::mem::replace(&mut self.inbox_belief, vec![vec![]; self.w.persons.len()]);
+            self.models.senses.integrate(&mut self.w, &self.percepts, &inbox, pdt);
+            self.decide();
+        }
+
+        self.finish_busy();
+        self.movement(dt);
+        self.detonations();
+        self.treatments(dt);
+        if tick % self.periods.physiology == 0 { self.models.body.physiology(&mut self.w, dt * self.periods.physiology as f64); }
+        self.succession();
+        crate::fidelity::element_step(self, dt);
+
+        self.w.tick += 1;
+        self.w.t = self.w.tick as f64 * dt;
+    }
+
+    fn deliver(&mut self, to: PersonId, r: Received) {
+        // Orders reaching a unit leader become the unit's orders of record (for the log only;
+        // a successor does not inherit them unless told).
+        if let Content::Order(o) = &r.understood { self.w.log.push(Event::OrderAccepted { t: self.w.t, who: to, order: o.id }); }
+        self.stats.msgs_received += 1;
+        self.inbox_belief[to.0 as usize].push(r.clone());
+        self.inbox_ctrl[to.0 as usize].push(r);
+    }
+
+    // ---------------------------------------------------------------- decisions
+
+    fn decide(&mut self) {
+        let n = self.w.persons.len();
+        for i in 0..n {
+            let p = &self.w.persons[i];
+            if !p.can_act() { continue }
+            // P9: command is not coarsened. In an Element unit the leader still decides and
+            // speaks; only his body acts are replaced by the element model.
+            let coarse = self.w.unit(p.unit).fidelity != Fidelity::Entity;
+            // A member on an independent task (a runner) is detached from the element.
+            let detached = p.carrying.is_some();
+            if coarse && !detached && self.w.unit_leader(p.unit) != Some(p.id) { continue }
+            let coarse = coarse && !detached;
+            let me = self.self_view(p.id);
+            let billet = self.billet_view(p.id);
+            let acts = {
+                let obs = Observation { t: self.w.t, me: &me, percepts: &self.percepts[i], inbox: &self.inbox_ctrl[i], belief: &self.w.persons[i].belief, billet: &billet, map: &self.w.terrain };
+                self.controllers[i].step(&obs)
+            };
+            self.inbox_ctrl[i].clear();
+            for a in acts {
+                if !coarse { self.apply(p_id(i), a); continue }
+                // The leader's own movement decisions steer the element (decisions are never coarsened).
+                let u = self.w.persons[i].unit;
+                match a {
+                    Act::Say { .. } => self.apply(p_id(i), a),
+                    Act::Move { to, pace } => crate::fidelity::steer(self, u, Some(to), pace),
+                    Act::Stop => crate::fidelity::steer(self, u, None, Pace::Walk),
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    pub fn self_view(&self, id: PersonId) -> SelfView {
+        let p = self.w.person(id);
+        let (class, loaded, spare, cap, stop) = match &p.kit.weapon {
+            Some(ws) => { let wt = self.w.catalogue.weapon(ws.ty); (Some(wt.class), ws.loaded, ws.spare, wt.capacity, ws.stoppage) }
+            None => (None, 0, 0, 0, false),
+        };
+        SelfView { id, side: p.side, pos: p.pos, facing: p.facing, posture: p.posture, moving_to: p.move_to, pace: p.pace, rush_s: p.rush_s,
+            capacities: p.body.capacities, consciousness: p.body.consciousness, wounded: p.body.is_wounded(), bleeding: p.body.total_bleed_ml_s() > 0.05,
+            suppression: p.nerve.suppression, stress: p.nerve.stress, nerve: p.nerve.state, fatigue: p.physio.fatigue,
+            weapon: class, loaded, spare, capacity: cap, stoppage: stop, grenades: p.kit.grenades, busy: p.busy.clone(),
+            aiming: p.aim.as_ref().map(|a| a.at), carrying_message: p.carrying.is_some(), carry_to: p.carrying.as_ref().map(|c| c.1) }
+    }
+
+    pub fn billet_view(&self, id: PersonId) -> BilletView {
+        let w = &self.w;
+        let p = w.person(id);
+        let u = w.unit(p.unit);
+        let leader = w.unit_leader(u.id);
+        let superior = u.parent.and_then(|pu| w.unit_leader(pu));
+        let is_leader = leader == Some(id);
+        // M1 shortcut: a leader knows who currently leads each subordinate unit (truth).
+        let subordinates = u.children.iter().map(|&c| (c, w.unit_leader(c))).collect();
+        let messengers = if is_leader && u.echelon == Echelon::Platoon {
+            u.members.iter().copied().filter(|&m| m != id && w.person(m).billet == Billet::Messenger && w.person(m).can_act() && w.person(m).carrying.is_none()).collect()
+        } else { vec![] };
+        BilletView { unit: u.id, echelon: u.echelon, role: p.billet, is_leader, unit_leader: leader, superior: if is_leader { superior } else { leader },
+            parent_unit: u.parent, subordinates, unit_members: u.members.clone(), formation: u.formation, interval_m: u.interval_m,
+            signals: u.signals.clone(), messengers, proficiency: u.proficiency }
+    }
+
+    // ---------------------------------------------------------------- arbitration
+
+    fn refuse(&mut self, who: PersonId, why: &'static str) {
+        self.stats.refused += 1;
+        *self.stats.refused_by.entry(why).or_default() += 1;
+        if self.w.log.verbose { self.w.log.push(Event::ActRefused { t: self.w.t, who, why }); }
+    }
+
+    fn free(&self, who: PersonId) -> bool { matches!(self.w.person(who).busy, Busy::Free) }
+
+    /// Check an act against body, nerve, skill and authority (section 6.2), then start it.
+    pub fn apply(&mut self, who: PersonId, act: Act) {
+        let t = self.w.t;
+        let p = self.w.person(who);
+        if !p.can_act() { return self.refuse(who, "cannot act") }
+        let nerve = p.nerve.state;
+        match act {
+            Act::Move { to, pace } => {
+                if p.body.capacities.mobility < 0.15 { return self.refuse(who, "immobile") }
+                let to = self.w.terrain.clamp(to);
+                let mut pace = pace;
+                if p.body.capacities.mobility < 0.5 && pace != Pace::Crawl { pace = Pace::Walk; }
+                if nerve == NerveState::Pinned && pace != Pace::Crawl {
+                    // A pinned man will crawl, not get up (unless the move takes him away from the fire).
+                    let away = p.belief.threat_bearing.map_or(false, |b| (to - p.pos).dot(V2::from_angle(b)) < 0.0);
+                    if !away { pace = Pace::Crawl; }
+                }
+                if nerve == NerveState::Shaken {
+                    if let Some(b) = p.belief.threat_bearing { if (to - p.pos).dot(V2::from_angle(b)) > 2.0 { return self.refuse(who, "shaken: will not advance") } }
+                }
+                let need = if pace == Pace::Crawl { Posture::Prone } else { Posture::Standing };
+                let pm = self.w.person_mut(who);
+                pm.move_to = Some(to); pm.pace = pace;
+                if pm.posture != need { self.change_posture(who, need); }
+            }
+            Act::Stop => { let pm = self.w.person_mut(who); pm.move_to = None; pm.vel = V2::ZERO; }
+            Act::Posture(ps) => {
+                if ps == Posture::Standing && nerve == NerveState::Pinned { return self.refuse(who, "pinned: stays down") }
+                if p.posture != ps { self.change_posture(who, ps); let pm = self.w.person_mut(who); if pm.pace != Pace::Crawl || ps != Posture::Prone { pm.move_to = None; } }
+            }
+            Act::Face(a) => { self.w.person_mut(who).facing = a; }
+            Act::Watch(s) => { self.w.person_mut(who).watch = s; }
+            Act::Aim(at) => {
+                let pm = self.w.person_mut(who);
+                if pm.aim.as_ref().map(|a| a.at) != Some(at) { pm.aim = Some(Aim { at, since: t }); }
+            }
+            Act::Fire { at, rounds } => self.fire(who, at, rounds),
+            Act::Reload => {
+                if !self.free(who) { return self.refuse(who, "busy") }
+                let Some(ws) = &p.kit.weapon else { return self.refuse(who, "no weapon") };
+                let wt = self.w.catalogue.weapon(ws.ty);
+                if ws.spare == 0 || ws.loaded >= wt.capacity { return self.refuse(who, "nothing to reload") }
+                let slow = 1.0 + 0.8 * p.nerve.suppression.min(2.0) / 2.0 + (1.0 - p.body.capacities.weapon_handling());
+                let until = t + wt.reload_s.v() * slow;
+                self.w.person_mut(who).busy = Busy::Reloading { until };
+            }
+            Act::ClearStoppage => {
+                if !self.free(who) { return self.refuse(who, "busy") }
+                if !p.kit.weapon.as_ref().map_or(false, |w| w.stoppage) { return self.refuse(who, "no stoppage") }
+                self.w.person_mut(who).busy = Busy::ClearingStoppage { until: t + 4.0 };
+            }
+            Act::ThrowGrenade { at } => {
+                if !self.free(who) { return self.refuse(who, "busy") }
+                if p.kit.grenades == 0 { return self.refuse(who, "no grenades") }
+                let max = if p.posture == Posture::Prone { 18.0 } else { 33.0 } * p.body.capacities.weapon_handling().max(0.3);
+                if at.dist(p.pos) > max { return self.refuse(who, "out of throwing range") }
+                if nerve == NerveState::Broken { return self.refuse(who, "broken") }
+                let side = p.side;
+                let pm = self.w.person_mut(who);
+                pm.kit.grenades -= 1;
+                pm.busy = Busy::Throwing { until: t + 1.5 };
+                // Fuse ~4.5 s from release (US Mk II 4–5 s; German M24 4–5 s; grade A/D).
+                self.grenades.push(PendingGrenade { thrower: who, at, detonate_at: t + 1.5 + 3.5 });
+                self.w.log.push(Event::Grenade { t, thrower: who, at });
+                self.stats.grenades[side.0 as usize] += 1;
+            }
+            Act::Say { channel, to, content } => self.say(who, channel, to, content),
+            Act::Treat(patient) => {
+                if !self.free(who) { return self.refuse(who, "busy") }
+                let pp = self.w.person(patient);
+                if pp.pos.dist(p.pos) > 2.5 { return self.refuse(who, "patient not within reach") }
+                if pp.body.dead || !pp.body.is_wounded() { return self.refuse(who, "nothing to treat") }
+                let pm = self.w.person_mut(who);
+                pm.busy = Busy::Treating { patient, until: t + 60.0 }; pm.move_to = None; pm.vel = V2::ZERO;
+                if pm.posture == Posture::Standing { pm.posture = Posture::Kneeling; }
+            }
+        }
+    }
+
+    fn change_posture(&mut self, who: PersonId, to: Posture) {
+        let t = self.w.t;
+        let p = self.w.person_mut(who);
+        let dur = match (p.posture, to) { (Posture::Prone, Posture::Standing) => 1.5, (_, Posture::Prone) => 1.0, _ => 0.7 };
+        p.posture = to;
+        if matches!(p.busy, Busy::Free) { p.busy = Busy::ChangingPosture { until: t + dur }; }
+    }
+
+    fn fire(&mut self, who: PersonId, at: AimPoint, rounds: u32) {
+        let t = self.w.t;
+        let p = self.w.person(who);
+        if !matches!(p.busy, Busy::Free) { return self.refuse(who, "busy") }
+        let Some(ws) = p.kit.weapon.clone() else { return self.refuse(who, "no weapon") };
+        if ws.stoppage { return self.refuse(who, "stoppage") }
+        if ws.loaded == 0 { return self.refuse(who, "empty") }
+        if p.body.capacities.weapon_handling() < 0.2 { return self.refuse(who, "cannot handle weapon") }
+        if p.moving() && p.pace != Pace::Walk { return self.refuse(who, "cannot fire on the run") }
+        if p.nerve.state == NerveState::Broken { return self.refuse(who, "broken") }
+        let wt = self.w.catalogue.weapon(ws.ty).clone();
+        if t < p.last_shot_t + wt.min_interval_s.v() { return self.refuse(who, "rate of fire") }
+        // Resolve the aim point from belief, never from truth (P3).
+        let (aim2, seen, target) = match at {
+            AimPoint::Area(a) => (a, false, None),
+            AimPoint::Contact(k) => match p.belief.contact(k) { Some(c) => (c.pos, c.visible, Some(k)), None => return self.refuse(who, "unknown contact") },
+        };
+        // A man sees the comrades right in front of his muzzle: no shot through a friend within 40 m (alive or down).
+        {
+            let dir = (aim2 - p.pos).norm();
+            let side = p.side; let range = aim2.dist(p.pos);
+            let blocked = self.w.persons.iter().any(|q| {
+                if q.id == who || q.side != side || q.out_of_action { return false }
+                let d = q.pos - p.pos;
+                if d.len2() > 1600.0 { return false }
+                let along = d.dot(dir);
+                along > -0.3 && along < range && d.cross(dir).abs() < 0.9
+            });
+            if blocked { return self.refuse(who, "friend in line of fire") }
+        }
+        let ground = self.w.ground_at(aim2);
+        // What the shooter sees of a visible target is its posture; otherwise he aims at ground + 0.5 m.
+        let h = match target { Some(ContactKey(k)) if seen && (k as usize) < self.w.persons.len() => self.w.persons[k as usize].posture.top_m() * 0.6, _ => 0.5 };
+        let aim_time = match &p.aim { Some(a) if a.at == at => (t - a.since).max(0.0), _ => 0.0 } * if p.moving() { 0.0 } else { 1.0 };
+        let rounds = if wt.automatic { rounds.clamp(1, ws.loaded) } else { 1 };
+        let req = ShotRequest { shooter: who, aim: aim2.with_z(ground + h), aim_time_s: aim_time, rounds, aimed_at_contact: seen };
+        let mut rng = self.rng(&[tag::BALLISTICS, self.w.tick, who.0 as u64]);
+        let outcomes = self.models.ballistics.fire(&self.w, &req, &mut rng);
+        // Burst duration delays the next trigger pull.
+        let burst_s = if wt.automatic && wt.cyclic_rpm.v() > 0.0 { rounds as f64 * 60.0 / wt.cyclic_rpm.v() } else { 0.0 };
+        let stop_p = era1944::stoppage_per_round(wt.name);
+        let jam = (0..rounds).any(|_| rng.chance(stop_p));
+        let pos = p.pos; let side = p.side;
+        {
+            let pm = self.w.person_mut(who);
+            let w = pm.kit.weapon.as_mut().unwrap();
+            w.loaded -= rounds; if jam { w.stoppage = true; }
+            pm.last_shot_t = t + burst_s;
+            pm.kit.carried_kg -= rounds as f64 * 0.025;
+            pm.nerve.last_fire_t = t;
+            if let Some(a) = &mut pm.aim { if !wt.automatic { a.since = t - 0.3; } } // recover from recoil, keep sight picture
+        }
+        self.w.noise.recent.push(Sound { pos, db_1m: wt.report_db.v(), t, source: Some(who), kind: SoundKind::Shot });
+        self.stimuli.push(Stimulus::Shot { shooter: who, from: pos, class: wt.class, db_1m: wt.report_db.v() });
+        self.w.log.push(Event::Shot { t, shooter: who, rounds, from: pos, aim: aim2 });
+        self.stats.on_shot(side, wt.class, rounds, pos, &self.w, t);
+        self.resolve_rounds(who, pos, wt.class, outcomes, &mut rng);
+    }
+
+    fn resolve_rounds(&mut self, shooter: PersonId, from: V2, class: WeaponClass, outcomes: Vec<RoundOutcome>, rng: &mut Rng) {
+        let t = self.w.t;
+        let side = self.w.person(shooter).side;
+        for o in outcomes {
+            for (victim, miss, supersonic) in o.near {
+                if self.w.log.verbose { self.w.log.push(Event::NearMiss { t, shooter, victim, miss_m: miss }); }
+                self.stimuli.push(Stimulus::NearMiss { shooter, victim, miss_m: miss, supersonic, from });
+                self.stats.near_misses[side.0 as usize] += 1;
+            }
+            if let Some(hit) = o.hit {
+                let victim_side = self.w.person(hit.victim).side;
+                self.w.log.push(Event::Hit { t, shooter, victim: hit.victim, region: hit.region, energy_j: hit.energy_j, range_m: hit.range_m });
+                self.stats.on_hit(side, victim_side, class, hit.range_m);
+                self.stimuli.push(Stimulus::Hit { shooter, victim: hit.victim, region: hit.region });
+                self.models.body.apply_hit(&mut self.w, &hit, rng);
+            }
+        }
+    }
+
+    fn say(&mut self, who: PersonId, channel: Channel, to: Addressee, content: Content) {
+        let t = self.w.t;
+        let id = MsgId(self.w.next_msg); self.w.next_msg += 1;
+        let p = self.w.person(who);
+        if matches!(p.busy, Busy::Speaking { .. } | Busy::Treating { .. }) && !matches!(channel, Channel::Voice { shout: true }) { return self.refuse(who, "busy") }
+        if p.body.consciousness == Consciousness::Impaired && matches!(content, Content::Order(_)) { return self.refuse(who, "too impaired to give orders") }
+        let words = content.words() as f64;
+        let (p_side, p_pos, p_billet, p_unit) = (p.side, p.pos, p.billet, p.unit);
+        let arms = p.body.capacities.arm_left.max(p.body.capacities.arm_right);
+        match channel {
+            Channel::Runner { messenger } => {
+                let m = self.w.person(messenger);
+                if m.billet != Billet::Messenger || m.unit != p_unit { return self.refuse(who, "not my messenger") }
+                if !m.can_act() || m.carrying.is_some() { return self.refuse(who, "messenger unavailable") }
+                if m.pos.dist(p_pos) > 40.0 { return self.refuse(who, "messenger not within call") }
+                let target = match to { Addressee::Person(x) => Some(x), Addressee::Unit(u) => self.w.unit_leader(u), Addressee::All => None };
+                let Some(target) = target else { return self.refuse(who, "no addressee") };
+                // Briefing the runner takes time: verbal order at ~2.5 words/s.
+                let dur = words / 2.5;
+                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                self.w.log.push(Event::MsgSent { t, id, sender: who, channel, summary: format!("runner to {:?}", to) });
+                self.w.person_mut(who).busy = Busy::Speaking { until: t + dur };
+                let mm = self.w.person_mut(messenger);
+                mm.carrying = Some((msg, target)); mm.busy = Busy::Speaking { until: t + dur };
+                self.stats.msgs_sent += 1;
+            }
+            Channel::Whistle => {
+                if !p_billet.is_leader() { return self.refuse(who, "no whistle") }
+                let dur = match content { Content::Code(c) => 0.5 * c as f64, _ => return self.refuse(who, "whistle carries codes only") };
+                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                self.models.comms.emit(&self.w, msg);
+                self.stats.msgs_sent += 1;
+            }
+            Channel::Voice { shout } => {
+                let dur = words / if shout { 2.0 } else { 2.5 };
+                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                self.models.comms.emit(&self.w, msg);
+                let pm = self.w.person_mut(who);
+                if matches!(pm.busy, Busy::Free) { pm.busy = Busy::Speaking { until: t + dur }; }
+                self.stats.msgs_sent += 1;
+            }
+            Channel::HandSignal => {
+                if arms < 0.3 { return self.refuse(who, "cannot signal") }
+                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: 1.5 };
+                self.models.comms.emit(&self.w, msg);
+                self.stats.msgs_sent += 1;
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- continuous processes
+
+    fn finish_busy(&mut self) {
+        let t = self.w.t;
+        for p in self.w.persons.iter_mut() {
+            let done = match p.busy { Busy::Free => false, Busy::Reloading { until } | Busy::ClearingStoppage { until } | Busy::Speaking { until } | Busy::Throwing { until } | Busy::ChangingPosture { until } | Busy::Treating { until, .. } => t >= until };
+            if !p.body.can_act() { p.busy = Busy::Free; p.move_to = None; p.vel = V2::ZERO; continue }
+            if !done { continue }
+            if let Busy::Reloading { .. } = p.busy {
+                if let Some(ws) = &mut p.kit.weapon {
+                    let cap = self.w.catalogue.weapon(ws.ty).capacity;
+                    let n = (cap - ws.loaded).min(ws.spare);
+                    // Clip-fed and stripper-fed rifles reload whole clips; the leftover in the weapon is kept (simplification).
+                    ws.loaded += n; ws.spare -= n;
+                }
+            }
+            if let Busy::ClearingStoppage { .. } = p.busy { if let Some(ws) = &mut p.kit.weapon { ws.stoppage = false; } }
+            p.busy = Busy::Free;
+        }
+    }
+
+    fn movement(&mut self, dt: f64) {
+        let fid: Vec<Fidelity> = self.w.units.iter().map(|u| u.fidelity).collect();
+        for i in 0..self.w.persons.len() {
+            let p = &self.w.persons[i];
+            if fid[p.unit.0 as usize] != Fidelity::Entity && p.carrying.is_none() { continue }
+            let can_move = p.body.can_act() && p.body.capacities.mobility >= 0.15 && !matches!(p.busy, Busy::ChangingPosture { .. } | Busy::Treating { .. } | Busy::Throwing { .. });
+            let Some(dest) = p.move_to.filter(|_| can_move) else {
+                let p = &mut self.w.persons[i]; p.vel = V2::ZERO; p.rush_s = (p.rush_s - dt * 0.5).max(0.0);
+                self.book_energy(i, 0.0, 0.0, dt);
+                continue
+            };
+            let d = dest - p.pos;
+            let dist = d.len();
+            if dist < 0.3 { let p = &mut self.w.persons[i]; p.move_to = None; p.vel = V2::ZERO; continue }
+            let dir = d * (1.0 / dist);
+            let slope = self.w.terrain.slope(p.pos, dir);
+            let (vh, vk) = self.w.terrain.veg_at(p.pos);
+            let veg = if vh > 0.3 { 1.0 / (1.0 + 4.0 * vk) } else { 1.0 };
+            // Tobler-style slope factor normalised to 1 on the flat (grade D adaptation for foot troops).
+            let slope_f = ((-3.5 * (slope + 0.05).abs()).exp() / (-0.175f64).exp()).min(1.0);
+            let load = p.kit.carried_kg;
+            let load_f = (1.0 - 0.008 * (load - 20.0).max(0.0)).clamp(0.5, 1.0);
+            let mut pace = p.pace;
+            // Rushes are bounded by breath and doctrine: after ~5 s of rushing, a man slows unless rested.
+            if pace == Pace::Rush && p.rush_s > 6.0 + 4.0 * (1.0 - p.physio.fatigue) { pace = Pace::Quick; }
+            let fat_f = 1.0 - 0.4 * p.physio.fatigue;
+            let mob = p.body.capacities.mobility;
+            let v = (base_speed(pace) * slope_f * veg * if pace == Pace::Crawl { 1.0 } else { load_f } * fat_f * mob).min(dist / dt);
+            let p = &mut self.w.persons[i];
+            p.vel = dir * v;
+            p.pos = p.pos + p.vel * dt;
+            p.facing = dir.angle();
+            if pace == Pace::Rush { p.rush_s += dt } else { p.rush_s = (p.rush_s - dt * 0.5).max(0.0) }
+            let crawl_mult = if pace == Pace::Crawl { 3.0 } else { 1.0 }; // crawling costs far more per metre
+            self.book_energy(i, v, slope * 100.0, dt * crawl_mult);
+        }
+    }
+
+    /// Energy and fatigue: Pandolf metabolic rate; fatigue fills above a sustainable rate.
+    fn book_energy(&mut self, i: usize, v: f64, grade_pct: f64, dt: f64) {
+        let p = &mut self.w.persons[i];
+        let m = p.physio.mass_kg; let l = p.kit.carried_kg;
+        let watts = pandolf_w(m, l, v, grade_pct.max(0.0), 1.2);
+        p.physio.energy_kj += watts * dt / 1000.0;
+        // Sustainable ~ 450 W for hours (grade D, after common military work-rate guidance);
+        // work above it fills short-term capacity of ~ 120 kJ (T).
+        let excess = (watts - 450.0).max(0.0);
+        p.physio.fatigue = (p.physio.fatigue + excess * dt / 120_000.0).min(1.0);
+    }
+
+    fn runners(&mut self) {
+        let t = self.w.t;
+        for i in 0..self.w.persons.len() {
+            let Some((msg, target)) = self.w.persons[i].carrying.clone() else { continue };
+            if !self.w.persons[i].can_act() {
+                // Message dies with the runner (a written message could be found; not in M1).
+                self.w.persons[i].carrying = None;
+                self.w.log.push(Event::MsgLost { t, id: msg.id, receiver: Some(target), why: "runner down" });
+                self.stats.msgs_lost += 1;
+                continue;
+            }
+            let mut target = target;
+            if !self.w.person(target).can_act() || self.w.person(target).is_casualty() {
+                // Hand to whoever now leads the addressee's unit.
+                match self.w.unit_leader(self.w.person(target).unit) { Some(n) => { target = n; self.w.persons[i].carrying.as_mut().unwrap().1 = n; } None => { self.w.persons[i].carrying = None; continue } }
+            }
+            if self.w.persons[i].pos.dist(self.w.person(target).pos) <= 3.0 && matches!(self.w.persons[i].busy, Busy::Free) {
+                // Verbal relay of a long order may lose detail (grade D: ~10% for a full order).
+                let mut r = self.rng(&[tag::COMMS, msg.id.0, 0xBEEF]);
+                let partial = matches!(msg.content, Content::Order(_)) && r.chance(0.1);
+                let quality = if partial { Reception::Partial } else { Reception::Clear };
+                let rec = Received { msg: msg.clone(), at: t, quality, understood: msg.content.clone() };
+                self.w.log.push(Event::MsgReceived { t, id: msg.id, receiver: target, quality });
+                self.w.persons[i].carrying = None;
+                self.w.persons[i].busy = Busy::Speaking { until: t + msg.duration_s * 0.5 };
+                self.deliver(target, rec);
+            }
+        }
+    }
+
+    fn detonations(&mut self) {
+        let t = self.w.t;
+        let due: Vec<PendingGrenade> = { let (d, k): (Vec<_>, Vec<_>) = std::mem::take(&mut self.grenades).into_iter().partition(|g| g.detonate_at <= t); self.grenades = k; d };
+        for g in due {
+            let mut rng = self.rng(&[tag::BALLISTICS, 0x6E, g.thrower.0 as u64, (g.detonate_at * 10.0) as u64]);
+            let (burst, outcomes) = self.models.ballistics.grenade(&self.w, g.thrower, g.at, &mut rng);
+            self.w.noise.recent.push(Sound { pos: burst, db_1m: 165.0, t, source: Some(g.thrower), kind: SoundKind::Explosion });
+            self.stimuli.push(Stimulus::Blast { at: burst, db_1m: 165.0 });
+            self.resolve_rounds(g.thrower, burst, WeaponClass::Grenade, outcomes, &mut rng);
+        }
+    }
+
+    fn treatments(&mut self, dt: f64) {
+        let pairs: Vec<(PersonId, PersonId)> = self.w.persons.iter().filter_map(|p| match p.busy { Busy::Treating { patient, .. } if p.body.can_act() => Some((p.id, patient)), _ => None }).collect();
+        for (m, pt) in pairs {
+            if self.w.person(m).pos.dist(self.w.person(pt).pos) > 3.0 || self.w.person(pt).body.dead { self.w.person_mut(m).busy = Busy::Free; continue }
+            self.models.body.treat(&mut self.w, m, pt, dt);
+        }
+    }
+
+    fn succession(&mut self) {
+        for u in 0..self.w.units.len() {
+            let now = self.w.unit_leader(UnitId(u as u32));
+            if now != self.leaders[u] {
+                if let Some(n) = now { self.w.log.push(Event::Succession { t: self.w.t, unit: UnitId(u as u32), new_leader: n }); }
+                self.leaders[u] = now;
+            }
+        }
+    }
+
+    pub fn side_able(&self, s: Side) -> usize { self.w.persons.iter().filter(|p| p.side == s && p.can_act() && !p.is_casualty() && p.nerve.state != NerveState::Broken).count() }
+
+    pub fn noise_level_at(&self, p: V2) -> f64 { self.w.noise.level_at(p, self.w.t) }
+}
+
+fn p_id(i: usize) -> PersonId { PersonId(i as u32) }
+
+/// At scenario start every man knows where the members of his platoon are (they formed up together).
+fn seed_friend_marks(w: &mut World) {
+    use rb_core::belief::{FriendMark, FriendStatus};
+    let top = |w: &World, mut u: UnitId| { while let Some(p) = w.unit(u).parent { u = p; } u };
+    let marks: Vec<(UnitId, FriendMark)> = w.persons.iter().map(|p| (top(w, p.unit), FriendMark { who: p.id, pos: p.pos, at: w.t, status: rb_core::belief::FriendStatus::Ok })).collect();
+    let _ = FriendStatus::Ok;
+    for i in 0..w.persons.len() {
+        let mine = top(w, w.persons[i].unit);
+        let me = w.persons[i].id;
+        w.persons[i].belief.friends = marks.iter().filter(|(u, m)| *u == mine && m.who != me).map(|(_, m)| m.clone()).collect();
+    }
+}

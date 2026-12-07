@@ -1,0 +1,384 @@
+use rb_core::belief::Belief;
+use rb_core::body::{Body, Consciousness, Mechanism, Region};
+use rb_core::data::{Catalogue, Grade, Param, WeaponClass, WeaponType, WeaponTypeId};
+use rb_core::events::{Event, EventLog};
+use rb_core::org::Billet;
+use rb_core::person::{Busy, Kit, Nerve, NerveState, Pace, Person, Physio, Posture, Skills, WeaponState};
+use rb_core::ports::{BallisticsModel, BodyModel, Hit, ShotRequest};
+use rb_core::terrain::{Material, Terrain, Wall};
+use rb_core::world::{NoiseField, SideInfo};
+use rb_core::{PersonId, Rng, Side, UnitId, World, V2, V3};
+
+use crate::{flat_fire, PointMassBallistics, RegionalBody};
+
+const M1: WeaponTypeId = WeaponTypeId(0);
+const MG42: WeaponTypeId = WeaponTypeId(1);
+
+fn p(v: f64, unit: &'static str) -> Param { Param::new(v, unit, Grade::D, "test fixture") }
+
+pub fn catalogue() -> Catalogue {
+    Catalogue {
+        weapons: vec![
+            WeaponType {
+                name: "M1 rifle", class: WeaponClass::Rifle,
+                bullet_kg: p(0.0097, "kg"), muzzle_v: p(853.0, "m/s"), bc_g1: p(0.39, "lb/in^2"),
+                dispersion_mrad: p(0.3, "mrad"), capacity: 8, cyclic_rpm: p(0.0, "rpm"),
+                min_interval_s: p(0.5, "s"), reload_s: p(3.0, "s"), mass_kg: p(4.4, "kg"),
+                automatic: false, bipod: false, report_db: p(157.0, "dB"),
+            },
+            WeaponType {
+                name: "MG 42", class: WeaponClass::Gpmg,
+                bullet_kg: p(0.0128, "kg"), muzzle_v: p(755.0, "m/s"), bc_g1: p(0.55, "lb/in^2"),
+                dispersion_mrad: p(0.8, "mrad"), capacity: 50, cyclic_rpm: p(1200.0, "rpm"),
+                min_interval_s: p(0.05, "s"), reload_s: p(6.0, "s"), mass_kg: p(11.6, "kg"),
+                automatic: true, bipod: true, report_db: p(160.0, "dB"),
+            },
+        ],
+    }
+}
+
+pub fn person(id: u32, side: u8, pos: V2, posture: Posture, weapon: Option<WeaponTypeId>) -> Person {
+    Person {
+        id: PersonId(id), name: format!("p{id}"), side: Side(side), unit: UnitId(0), billet: Billet::Rifleman,
+        pos, facing: 0.0, posture, vel: V2::ZERO, move_to: None, pace: Pace::Walk, rush_s: 0.0,
+        body: Body::default(), nerve: Nerve::default(),
+        skills: Skills { hold_mrad: 1.0, fieldcraft: 0.5, leadership: 0.3, training_months: 6.0, combat_days: 0.0 },
+        kit: Kit { weapon: weapon.map(|ty| WeaponState { ty, loaded: 50, spare: 200, stoppage: false }), grenades: 2, carried_kg: 25.0, first_aid_dressings: 1 },
+        physio: Physio { mass_kg: 75.0, energy_kj: 0.0, fatigue: 0.0 },
+        busy: Busy::Free, aim: None, last_shot_t: -1e9, watch: None, belief: Belief::default(), carrying: None, out_of_action: false,
+    }
+}
+
+/// Flat 2000 x 400 m field: person 0 prone with an M1 at (100, 200) facing east,
+/// person 1 standing with an MG 42 at (400, 200) facing west.
+pub fn test_world() -> World {
+    let mut target = person(1, 1, V2::new(400.0, 200.0), Posture::Standing, Some(MG42));
+    target.facing = std::f64::consts::PI;
+    World {
+        t: 0.0, tick: 0, dt: 0.1, seed: 42,
+        terrain: Terrain::flat(2000.0, 400.0, 2.0),
+        catalogue: catalogue(),
+        sides: vec![SideInfo { name: "US".into() }, SideInfo { name: "DE".into() }],
+        persons: vec![person(0, 0, V2::new(100.0, 200.0), Posture::Prone, Some(M1)), target],
+        units: vec![],
+        noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 2.0 },
+        log: EventLog::default(),
+        next_msg: 0,
+    }
+}
+
+fn aim_at(w: &World, shooter: u32, target: u32, aim_time_s: f64, rounds: u32) -> ShotRequest {
+    let t = w.person(PersonId(target));
+    ShotRequest { shooter: PersonId(shooter), aim: t.pos.with_z(t.posture.top_m() * 0.5), aim_time_s, rounds, aimed_at_contact: true }
+}
+
+fn hit_rate(w: &World, req: &ShotRequest, n: u64, victim: u32) -> f64 {
+    let b = PointMassBallistics::new();
+    let mut hits = 0;
+    for i in 0..n {
+        let mut rng = Rng::stream(7, &[i]);
+        for o in b.fire(w, req, &mut rng) {
+            if o.hit.as_ref().is_some_and(|h| h.victim == PersonId(victim)) { hits += 1 }
+        }
+    }
+    hits as f64 / (n as f64 * req.rounds as f64)
+}
+
+#[test]
+fn m2_ball_time_of_flight_and_drop() {
+    let cat = catalogue();
+    let m1 = cat.weapon(M1);
+    let f = flat_fire(m1, 500.0);
+    println!("500 m: tof {:.3} s, drop {:.2} m, v {:.0} m/s", f.tof_s, f.drop_m, f.velocity);
+    assert!((0.6..0.8).contains(&f.tof_s), "tof {}", f.tof_s);
+    assert!((1.8..3.0).contains(&f.drop_m), "drop {}", f.drop_m);
+    assert!((450.0..650.0).contains(&f.velocity), "v {}", f.velocity);
+    // 100 m: about 0.12 s, velocity loss of order 70 m/s.
+    let f1 = flat_fire(m1, 100.0);
+    assert!((0.11..0.13).contains(&f1.tof_s), "tof100 {}", f1.tof_s);
+    assert!((760.0..800.0).contains(&f1.velocity), "v100 {}", f1.velocity);
+    // Step convergence.
+    let fine = crate::ballistics::flat_fire_step(m1, 500.0, 1.0);
+    assert!((fine.tof_s - f.tof_s).abs() / fine.tof_s < 0.005);
+    assert!((fine.drop_m - f.drop_m).abs() / fine.drop_m < 0.01);
+}
+
+#[test]
+fn hit_probability_falls_with_range() {
+    let mut w = test_world();
+    let mut last = 1.0;
+    let mut curve = vec![];
+    for r in [100.0, 200.0, 300.0, 400.0, 500.0, 600.0] {
+        w.persons[1].pos = V2::new(100.0 + r, 200.0);
+        let req = aim_at(&w, 0, 1, 6.0, 1);
+        let ph = hit_rate(&w, &req, 3000, 1);
+        curve.push((r, ph));
+        assert!(ph <= last + 0.03, "not monotone at {r}: {ph} after {last}");
+        last = ph;
+    }
+    println!("P(hit) prone trained vs standing man: {curve:?}");
+    assert!(curve[0].1 > 0.9, "100 m: {}", curve[0].1);
+    assert!(curve[4].1 < 0.4, "500 m: {}", curve[4].1);
+    assert!(curve[5].1 < 0.3, "600 m: {}", curve[5].1);
+}
+
+#[test]
+fn posture_and_suppression_reduce_hits() {
+    let mut w = test_world();
+    w.persons[1].pos = V2::new(400.0, 200.0);
+    let base = hit_rate(&w, &aim_at(&w, 0, 1, 6.0, 1), 2000, 1);
+    // Prone target.
+    let mut wp = w.clone();
+    wp.persons[1].posture = Posture::Prone;
+    let prone = hit_rate(&wp, &aim_at(&wp, 0, 1, 6.0, 1), 2000, 1);
+    // Standing snap shot.
+    let mut ws = w.clone();
+    ws.persons[0].posture = Posture::Standing;
+    let snap = hit_rate(&ws, &aim_at(&ws, 0, 1, 0.3, 1), 2000, 1);
+    // Suppressed and pinned shooter.
+    let mut wsup = w.clone();
+    wsup.persons[0].nerve.suppression = 5.0;
+    wsup.persons[0].nerve.state = NerveState::Pinned;
+    let sup = hit_rate(&wsup, &aim_at(&wsup, 0, 1, 6.0, 1), 2000, 1);
+    println!("300 m: base {base:.3} prone-target {prone:.3} standing-snap {snap:.3} suppressed {sup:.3}");
+    assert!(prone < base * 0.6);
+    assert!(snap < base * 0.4);
+    assert!(sup < base * 0.15);
+}
+
+#[test]
+fn deterministic_for_same_stream() {
+    let mut w = test_world();
+    // MG 42 gunner prone firing a burst at the rifleman.
+    w.persons[1].posture = Posture::Prone;
+    let req = aim_at(&w, 1, 0, 3.0, 20);
+    let b = PointMassBallistics::new();
+    let a = format!("{:?}", b.fire(&w, &req, &mut Rng::stream(1, &[2, 3])));
+    let c = format!("{:?}", PointMassBallistics::new().fire(&w, &req, &mut Rng::stream(1, &[2, 3])));
+    let d = format!("{:?}", b.fire(&w, &req, &mut Rng::stream(1, &[2, 4])));
+    assert_eq!(a, c);
+    assert_ne!(a, d);
+    let g1 = format!("{:?}", b.grenade(&w, PersonId(0), V2::new(120.0, 200.0), &mut Rng::stream(5, &[1])));
+    let g2 = format!("{:?}", b.grenade(&w, PersonId(0), V2::new(120.0, 200.0), &mut Rng::stream(5, &[1])));
+    assert_eq!(g1, g2);
+}
+
+#[test]
+fn near_misses_reported_and_shooter_excluded() {
+    let mut w = test_world();
+    // A file of men near the line of fire, 2..9 m off it, and one 30 m off.
+    for (k, off) in [2.0, 5.0, 9.0, 30.0].iter().enumerate() {
+        w.persons.push(person(2 + k as u32, 1, V2::new(300.0, 200.0 + off), Posture::Standing, None));
+    }
+    w.persons[1].pos = V2::new(400.0, 200.0);
+    w.persons[1].posture = Posture::Prone; // hard to hit: most rounds pass
+    let req = aim_at(&w, 0, 1, 6.0, 1);
+    let b = PointMassBallistics::new();
+    let mut seen = [0u32; 6];
+    let mut supersonic = 0;
+    let mut total_near = 0;
+    for i in 0..200 {
+        for o in b.fire(&w, &req, &mut Rng::stream(3, &[i])) {
+            for (who, miss, sup) in &o.near {
+                assert!(*miss < 10.0);
+                assert_ne!(*who, PersonId(0));
+                if let Some(h) = &o.hit { assert_ne!(h.victim, *who) }
+                seen[who.0 as usize] += 1;
+                total_near += 1;
+                if *sup { supersonic += 1 }
+            }
+        }
+    }
+    println!("near-miss counts by person: {seen:?}");
+    assert_eq!(seen[0], 0);
+    assert!(seen[2] > 170 && seen[3] > 170 && seen[4] > 170);
+    assert_eq!(seen[5], 0);
+    assert!(supersonic as f64 > 0.9 * total_near as f64); // M2 ball still supersonic at 300 m
+}
+
+#[test]
+fn walls_stop_or_slow() {
+    let mut w = test_world();
+    w.persons[1].pos = V2::new(300.0, 200.0);
+    let wall = |m: Material, th: f64| Wall { a: V2::new(290.0, 150.0), b: V2::new(290.0, 250.0), height_m: 2.5, thickness_m: th, material: m };
+    let req = aim_at(&w, 0, 1, 6.0, 1);
+    let open = hit_rate(&w, &req, 500, 1);
+    let mut stone = w.clone();
+    stone.terrain.walls.push(wall(Material::Stone, 0.5));
+    let behind_stone = hit_rate(&stone, &req, 500, 1);
+    let mut hedge = w.clone();
+    hedge.terrain.walls.push(wall(Material::Hedge, 1.0));
+    let behind_hedge = hit_rate(&hedge, &req, 500, 1);
+    println!("open {open:.3} stone {behind_stone:.3} hedge {behind_hedge:.3}");
+    assert_eq!(behind_stone, 0.0);
+    assert!(behind_hedge > 0.7 * open);
+}
+
+#[test]
+fn grenade_lethal_radius_plausible() {
+    let mut w = test_world();
+    w.persons[1].posture = Posture::Standing;
+    let b = PointMassBallistics::new();
+    let body = RegionalBody::new();
+    let n = 2000;
+    let mut table = vec![];
+    for r in [1.5, 3.0, 5.0, 10.0, 20.0] {
+        let (mut hit, mut down) = (0, 0);
+        for i in 0..n {
+            let mut rng = Rng::stream(11, &[r as u64, i]);
+            let at = w.persons[1].pos + V2::new(-r, 0.0);
+            let outs = b.detonate(&w, PersonId(0), at, &mut rng);
+            let mut wi = w.clone();
+            let mut any = false;
+            for o in &outs {
+                if let Some(h) = &o.hit {
+                    if h.victim == PersonId(1) {
+                        any = true;
+                        assert_eq!(h.mechanism, Mechanism::Fragment);
+                        assert!(h.energy_j > 0.0 && h.energy_j <= 400.0);
+                        body.apply_hit(&mut wi, h, &mut rng);
+                    }
+                }
+            }
+            if any { hit += 1 }
+            if wi.persons[1].is_casualty() { down += 1 }
+        }
+        table.push((r, hit as f64 / n as f64, down as f64 / n as f64));
+    }
+    println!("grenade (r, P(hit), P(casualty at once)): {table:?}");
+    assert!(table[0].1 > 0.95 && table[0].2 > 0.6, "1.5 m: {:?}", table[0]);
+    assert!(table[2].1 > 0.4 && table[2].1 < 0.8, "5 m: {:?}", table[2]);
+    assert!(table[3].2 < 0.15, "10 m: {:?}", table[3]);
+    assert_eq!(table[4].1, 0.0);
+    // Thrown grenade: lands within a few metres of a 20 m aim point, never beyond max range.
+    let aim = w.persons[0].pos + V2::new(20.0, 0.0);
+    let mut w2 = w.clone();
+    w2.persons[0].posture = Posture::Standing;
+    let mut err = 0.0;
+    for i in 0..500 {
+        let (land, _) = b.grenade(&w2, PersonId(0), aim, &mut Rng::stream(12, &[i]));
+        err += land.dist(aim);
+    }
+    let mean = err / 500.0;
+    assert!((1.5..6.0).contains(&mean), "mean landing error {mean}");
+    let (far, _) = b.grenade(&w2, PersonId(0), w2.persons[0].pos + V2::new(200.0, 0.0), &mut Rng::stream(13, &[0]));
+    assert!(far.dist(w2.persons[0].pos) < 50.0);
+    // A prone man behind a stone wall is shielded.
+    let mut w3 = w.clone();
+    w3.persons[1].posture = Posture::Prone;
+    w3.terrain.walls.push(Wall { a: V2::new(398.0, 190.0), b: V2::new(398.0, 210.0), height_m: 1.0, thickness_m: 0.5, material: Material::Stone });
+    let outs = b.detonate(&w3, PersonId(0), V2::new(396.0, 200.0), &mut Rng::stream(14, &[0]));
+    assert!(outs.iter().all(|o| o.hit.as_ref().is_none_or(|h| h.victim != PersonId(1))));
+}
+
+fn hit(region: Region, energy_j: f64) -> Hit {
+    Hit { shooter: PersonId(0), victim: PersonId(1), region, mechanism: Mechanism::Bullet, energy_j, velocity: 700.0, range_m: 200.0 }
+}
+
+#[test]
+fn wounds_by_region() {
+    let w0 = test_world();
+    let body = RegionalBody::new();
+    let n = 2000;
+    let mut dead_head = 0;
+    let mut incap_thorax = 0;
+    let mut incap_leg = 0;
+    for i in 0..n {
+        let mut rng = Rng::stream(21, &[i]);
+        let mut w = w0.clone();
+        body.apply_hit(&mut w, &hit(Region::Head, 3000.0), &mut rng);
+        if w.persons[1].body.dead { dead_head += 1 }
+        let mut w = w0.clone();
+        body.apply_hit(&mut w, &hit(Region::Thorax, 3000.0), &mut rng);
+        if w.persons[1].is_casualty() { incap_thorax += 1 }
+        let mut w = w0.clone();
+        body.apply_hit(&mut w, &hit(Region::LegL, 3000.0), &mut rng);
+        if w.persons[1].body.consciousness == Consciousness::Unconscious { incap_leg += 1 }
+        assert!(w.persons[1].body.capacities.mobility < 1.0);
+    }
+    let f = |k: i32| k as f64 / n as f64;
+    println!("head dead {:.2} thorax casualty {:.2} leg unconscious {:.2}", f(dead_head), f(incap_thorax), f(incap_leg));
+    assert!(f(dead_head) > 0.4);
+    assert!(f(incap_thorax) > 0.5);
+    assert!(f(incap_leg) < 0.05);
+    // Events are written.
+    let mut w = w0.clone();
+    body.apply_hit(&mut w, &hit(Region::ArmR, 2500.0), &mut Rng::stream(1, &[1]));
+    assert!(matches!(w.log.events[0], Event::Wounded { who: PersonId(1), region: Region::ArmR, .. }));
+}
+
+#[test]
+fn bleeding_kills_and_dressing_helps_limbs() {
+    let body = RegionalBody::new();
+    // A severe femoral wound, untreated: dies within minutes.
+    let mut w = test_world();
+    w.persons[1].body.wounds.push(rb_core::body::Wound { region: Region::LegL, mechanism: Mechanism::Bullet, ais: 4, bleed_ml_s: 10.0, haemostasis: 0.0, inflicted_at: 0.0, energy_j: 3000.0 });
+    let mut wt = w.clone();
+    let mut t_unc = None;
+    while !w.persons[1].body.dead && w.t < 3600.0 {
+        w.t += 1.0; w.tick += 1;
+        body.physiology(&mut w, 1.0);
+        if t_unc.is_none() && w.persons[1].body.consciousness == Consciousness::Unconscious { t_unc = Some(w.t) }
+    }
+    println!("untreated 10 ml/s: unconscious at {t_unc:?} s, dead at {:?} s", w.persons[1].body.died_at);
+    assert!(w.persons[1].body.dead);
+    let td = w.persons[1].body.died_at.unwrap();
+    assert!((200.0..400.0).contains(&td));
+    assert!(w.log.events.iter().any(|e| matches!(e, Event::Died { who: PersonId(1), .. })));
+
+    // Buddy (person 0) moves up and dresses it.
+    wt.persons[0].pos = wt.persons[1].pos + V2::new(1.0, 0.0);
+    for _ in 0..60 {
+        body.treat(&mut wt, PersonId(0), PersonId(1), 1.0);
+        wt.t += 1.0; wt.tick += 1;
+        body.physiology(&mut wt, 1.0);
+    }
+    let h = wt.persons[1].body.wounds[0].haemostasis;
+    assert!((0.7..=0.8).contains(&h), "haemostasis {h}");
+    assert_eq!(wt.persons[0].kit.first_aid_dressings, 0);
+    assert_eq!(wt.persons[1].kit.first_aid_dressings, 1);
+    // A thorax wound dressed reaches only ~0.2.
+    let mut wt2 = test_world();
+    wt2.persons[0].pos = wt2.persons[1].pos;
+    wt2.persons[1].body.wounds.push(rb_core::body::Wound { region: Region::Thorax, mechanism: Mechanism::Bullet, ais: 4, bleed_ml_s: 10.0, haemostasis: 0.0, inflicted_at: 0.0, energy_j: 3000.0 });
+    for _ in 0..120 { body.treat(&mut wt2, PersonId(0), PersonId(1), 1.0) }
+    assert!(wt2.persons[1].body.wounds[0].haemostasis <= 0.2 + 1e-9);
+}
+
+#[test]
+fn fatigue_recovers_at_rest() {
+    let body = RegionalBody::new();
+    let mut w = test_world();
+    w.persons[0].physio.fatigue = 0.8;
+    w.persons[1].physio.fatigue = 0.8;
+    w.persons[1].vel = V2::new(1.5, 0.0);
+    for _ in 0..240 { body.physiology(&mut w, 1.0) }
+    assert!(w.persons[0].physio.fatigue < 0.15);
+    assert!((w.persons[1].physio.fatigue - 0.8).abs() < 1e-12);
+}
+
+#[test]
+fn mg_burst_beaten_zone_and_speed() {
+    let mut w = test_world();
+    w.persons[1].posture = Posture::Prone;
+    w.persons[0].posture = Posture::Standing;
+    w.persons[0].pos = V2::new(900.0, 200.0); // 500 m from the MG
+    let req = ShotRequest { shooter: PersonId(1), aim: V3::new(900.0, 200.0, 0.875), aim_time_s: 3.0, rounds: 10, aimed_at_contact: true };
+    let b = PointMassBallistics::new();
+    let start = std::time::Instant::now();
+    let mut rounds = 0;
+    let mut hits = 0;
+    let mut near = 0;
+    for i in 0..300 {
+        for o in b.fire(&w, &req, &mut Rng::stream(31, &[i])) {
+            rounds += 1;
+            if o.hit.is_some() { hits += 1 }
+            near += o.near.len();
+        }
+    }
+    let el = start.elapsed();
+    println!("MG 42 at 500 m: {rounds} rounds, {hits} hits, {near} near misses, {:.1} us/round", el.as_secs_f64() * 1e6 / rounds as f64);
+    assert!(hits > 0 && hits < rounds / 2);
+    assert!(near > rounds / 2);
+}
+

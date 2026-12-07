@@ -1,6 +1,6 @@
 # Real Bellum: simulation and control framework
 
-Draft 0.2 · 2026-12-07 (adds P8, P9 and section 13a)
+Draft 0.3 · 2026-12-07 (adds P8, P9, section 13a, calibration method in 14)
 
 This document fixes the era-independent skeleton: what exists in the simulated world, how time advances, how anyone (human or AI) is allowed to influence it, and where logistics and force generation attach. It stops short of the tactical models themselves (ballistics, perception, wounding, drills). Those belong to the next document, the platoon engagement, and must fit the interfaces defined here.
 
@@ -421,6 +421,13 @@ Hysteresis prevents flapping. Refinement happens *before* an interaction can occ
 
 **Consistency.** Coarse models are fitted to Monte Carlo runs of the finer ones and tested against them: the same scenario run at both fidelities must agree on the port's outputs within tolerance. A new refinement is accepted only with that test.
 
+**Rules learned in M1** (each found by the consistency test, `rb lodcheck`):
+
+1. *Decisions are never coarsened.* A coarse unit's leader keeps running his full controller; only body acts are replaced, and his own movement decisions steer the element. An element that reads its orders directly ignores triggers (it marched before the whistle).
+2. *Independent tasks detach.* A member doing something the element does not represent (a runner carrying a message) is simulated individually while his unit stays coarse.
+3. *Coarse dynamics carry the record, not a template.* The element moves its members rigidly; it does not snap them to formation slots, and refinement keeps posture and layout. Otherwise a defensive line collapses into a column on aggregation and stands up on refinement.
+4. *Refinement before interaction* holds by policy distance (800 m refine, 1000 m coarsen, 120 s quiet), checked by the test, not assumed.
+
 **What this is not.** Refinement is not optional detail added for looks. The finer model is the reference; the coarser one is a fitted, tested approximation that exists to make scale affordable.
 
 ## 14. Data and validation
@@ -458,6 +465,13 @@ Validation is automated in three rungs, run as statistical tests over many seeds
 - component: ballistic tables, march rates, energy cost, detection ranges, each against its source;
 - engagement: ammunition expended per casualty, casualty causes and locations, suppression, duration, against operations-research findings;
 - vignette: well-documented small actions re-run many times. The historical result should lie inside the distribution, not necessarily at its centre.
+
+Calibration method for the T parameters. The entity tier is discrete and branching (detections, hits, nerve states, drill phases), so gradients of a run with respect to a parameter are zero almost everywhere, and smoothed estimators over thousands of chained events are biased or noisy. The fine simulation is therefore not differentiated. Instead:
+
+- the T parameters, deliberately few, are calibrated black-box on common random numbers: Bayesian optimisation or CMA-ES on paired seeds, and, because grade C targets are bands, simulation-based inference (ABC) or history matching, giving a posterior over parameters, not a single value;
+- paired finite differences on common random numbers supply sensitivities at low variance;
+- coarse models and emulators (element tier, ledger tier, any future aggregated combat) are fitted *to* Monte Carlo runs of the entity tier; these may be differentiable (parametric curves, small networks, Gaussian processes) and fitted by gradient descent, with the fine simulator as data generator;
+- smooth components (drag, Pandolf, bleeding, detection hazard, analytic hit probability) are calibrated directly against their grade A/B sources.
 
 Fidelity rule: each mechanism is modelled at the lowest fidelity that reproduces its validation target. A point-mass trajectory that matches the firing table is enough. Monte Carlo needs thousands of runs, so the entity tier has a speed budget: a platoon engagement should run at least 100× real time per core, headless.
 

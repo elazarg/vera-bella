@@ -1,0 +1,506 @@
+//! Platoon leader: hasty plan from the company order, issue of orders to the squads by voice
+//! or runner, whistle signals to trigger and shift, re-tasking on reports.
+use std::collections::VecDeque;
+use std::f64::consts::PI;
+
+use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task, Trigger};
+use rb_core::control::{Act, Observation};
+use rb_core::person::{Pace, Posture};
+use rb_core::{PersonId, Time, UnitId, V2};
+
+use crate::individual::{Individual, Sit};
+use crate::util::*;
+use crate::Doctrine;
+
+#[derive(Clone, Debug)]
+struct Issue {
+    unit: UnitId,
+    order: Order,
+    /// Leader the order was handed to (by voice or runner).
+    sent_to: Option<PersonId>,
+    /// Held back until the assault is released (no whistle code in the signal plan).
+    hold: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SchemeKind { Assault, Defend, PassOn }
+
+/// The platoon leader's plan as he holds it.
+#[derive(Clone, Debug)]
+pub struct Scheme {
+    pub kind: SchemeKind,
+    pub obj: V2,
+    pub dir: f64,
+    pub support: Option<UnitId>,
+    pub assault: Vec<UnitId>,
+    pub support_pos: V2,
+    pub advance_code: Option<u8>,
+    pub shift_code: Option<u8>,
+    pub support_ready: bool,
+    pub released_at: Option<Time>,
+    pub whistles_blown: u32,
+    pub shifted: bool,
+    pub consolidated: bool,
+    pub orders_out_at: Option<Time>,
+}
+
+/// The platoon leader layer (also run by whoever succeeds him).
+pub struct PlatoonLeaderPlan {
+    era: Doctrine,
+    order_id: Option<u64>,
+    seq: u32,
+    issues: Vec<Issue>,
+    pub(crate) scheme: Option<Scheme>,
+    messengers_used: Vec<(PersonId, Time)>,
+    pinned: Vec<(UnitId, Time)>,
+    handled_pinned: Vec<(UnitId, Time)>,
+    commands: VecDeque<(UnitId, Command)>,
+    whistles: VecDeque<u8>,
+    pending: Vec<Report>,
+    used_runner: bool,
+}
+
+impl PlatoonLeaderPlan {
+    pub fn new(era: Doctrine) -> PlatoonLeaderPlan {
+        PlatoonLeaderPlan {
+            era,
+            order_id: None,
+            seq: 0,
+            issues: Vec::new(),
+            scheme: None,
+            messengers_used: Vec::new(),
+            pinned: Vec::new(),
+            handled_pinned: Vec::new(),
+            commands: VecDeque::new(),
+            whistles: VecDeque::new(),
+            pending: Vec::new(),
+            used_runner: false,
+        }
+    }
+
+    pub fn scheme(&self) -> Option<&Scheme> { self.scheme.as_ref() }
+
+    fn new_order(&mut self, obs: &Observation, to: UnitId, task: Task, trigger: Trigger) -> Order {
+        self.seq += 1;
+        Order { id: ((obs.me.id.0 as u64) << 32) | self.seq as u64, issuer: obs.me.id, to, task, trigger, fire_at_will: true, issued_at: obs.t }
+    }
+
+    fn push_issue(&mut self, unit: UnitId, order: Order, hold: bool) {
+        self.issues.retain(|i| !(i.unit == unit && i.sent_to.is_none()));
+        self.issues.push(Issue { unit, order, sent_to: None, hold });
+    }
+
+    fn leader_of(obs: &Observation, u: UnitId) -> Option<PersonId> { obs.billet.subordinates.iter().find(|s| s.0 == u).and_then(|s| s.1) }
+
+    fn unit_of(obs: &Observation, p: PersonId) -> Option<UnitId> { obs.billet.subordinates.iter().find(|s| s.1 == Some(p)).map(|s| s.0) }
+
+    pub(crate) fn step(&mut self, obs: &Observation, sit: &Sit, ind: &mut Individual, plan: &mut Plan) {
+        let t = obs.t;
+        let me = obs.me;
+        let order = sit.order.clone();
+        if order.as_ref().map(|o| o.id) != self.order_id {
+            self.order_id = order.as_ref().map(|o| o.id);
+            self.issues.clear();
+            self.scheme = None;
+            if let Some(o) = &order {
+                if trigger_met(o, t, &ind.codes) {
+                    self.make_plan(obs, o);
+                }
+            }
+        } else if self.scheme.is_none() {
+            if let Some(o) = &order {
+                if trigger_met(o, t, &ind.codes) {
+                    self.make_plan(obs, o);
+                }
+            }
+        }
+
+        // reports from the squads
+        for r in ind.reports_in.clone() {
+            let Some(u) = Self::unit_of(obs, r.from) else { continue };
+            match r.report {
+                Report::InPosition => {
+                    if let Some(s) = self.scheme.as_mut() {
+                        if s.support == Some(u) {
+                            s.support_ready = true;
+                        }
+                    }
+                }
+                Report::Pinned => {
+                    self.pinned.retain(|p| p.0 != u);
+                    self.pinned.push((u, t));
+                    self.on_pinned(obs, u);
+                }
+                Report::Complete => {
+                    let assault_unit = self.scheme.as_ref().is_some_and(|s| s.kind == SchemeKind::Assault && s.assault.contains(&u));
+                    if assault_unit {
+                        self.consolidate(obs);
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        // succession below: re-issue to a new acting leader
+        for i in self.issues.iter_mut() {
+            if let (Some(sent), Some(now)) = (i.sent_to, Self::leader_of(obs, i.unit)) {
+                if sent != now {
+                    i.sent_to = None;
+                }
+            }
+        }
+
+        self.release_and_shift(obs);
+
+        // communication: one utterance per step
+        let mut walk_to: Option<V2> = None;
+        if can_say(obs) {
+            if let Some(code) = self.whistles.pop_front() {
+                plan.say(Act::Say { channel: Channel::Whistle, to: Addressee::All, content: Content::Code(code) });
+                plan.note(42, "blowing the whistle signal");
+            } else if let Some(r) = self.next_send(obs, sit, &mut walk_to) {
+                plan.say(r.0);
+                plan.note(42, r.1);
+            }
+        }
+
+        // where the platoon leader places himself
+        if let Some(w) = walk_to {
+            plan.go(w, Pace::Quick, 45, "going to the squad leader to give the order");
+        } else {
+            self.place_self(obs, sit, plan);
+        }
+        let _ = me;
+    }
+
+    fn make_plan(&mut self, obs: &Observation, o: &Order) {
+        let me = obs.me;
+        let subs: Vec<UnitId> = obs.billet.subordinates.iter().map(|s| s.0).collect();
+        let n = subs.len();
+        let advance_code = obs.billet.signals.whistle_code(Command::Advance);
+        let shift_code = obs.billet.signals.whistle_code(Command::ShiftFire);
+        match o.task.clone() {
+            Task::Assault { obj } => {
+                let dir_v = (obj - me.pos).norm();
+                let dir = dir_v.angle();
+                let perp = dir_v.perp();
+                let dist = me.pos.dist(obj);
+                let standoff = self.era.support_standoff_m().min(dist.max(60.0));
+                let cand = |side: f64| obs.map.clamp(obj - dir_v * standoff + perp * (side * 60.0));
+                let mut side = 1.0;
+                let mut spos = cand(1.0);
+                for s in [1.0, -1.0] {
+                    if let Some(c) = obs.map.cover_near(cand(s), obj, 40.0) {
+                        side = s;
+                        spos = c;
+                        break;
+                    }
+                }
+                let support = if n >= 2 {
+                    subs.iter()
+                        .copied()
+                        .enumerate()
+                        .min_by(|(ia, a), (ib, b)| {
+                            let da = Self::leader_of(obs, *a).and_then(|l| obs.belief.friend(l)).map_or(f64::INFINITY, |f| f.pos.dist(spos));
+                            let db = Self::leader_of(obs, *b).and_then(|l| obs.belief.friend(l)).map_or(f64::INFINITY, |f| f.pos.dist(spos));
+                            da.total_cmp(&db).then(ia.cmp(ib))
+                        })
+                        .map(|x| x.1)
+                } else {
+                    None
+                };
+                let assault: Vec<UnitId> = subs.iter().copied().filter(|u| Some(*u) != support).collect();
+                if let Some(su) = support {
+                    let ord = self.new_order(obs, su, Task::SupportByFire { pos: spos, target: obj }, Trigger::Now);
+                    self.push_issue(su, ord, false);
+                }
+                let trigger = match (support, advance_code) {
+                    (Some(_), Some(c)) => Trigger::OnCode(c),
+                    _ => Trigger::Now,
+                };
+                let hold = support.is_some() && advance_code.is_none();
+                for (i, u) in assault.iter().enumerate() {
+                    // lead squad straight at the objective, the next ones onto its far flank
+                    let o_i = obs.map.clamp(obj - perp * (side * 35.0 * i as f64));
+                    let ord = self.new_order(obs, *u, Task::Assault { obj: o_i }, trigger.clone());
+                    self.push_issue(*u, ord, hold);
+                }
+                self.scheme = Some(Scheme {
+                    kind: SchemeKind::Assault,
+                    obj,
+                    dir,
+                    support,
+                    assault,
+                    support_pos: spos,
+                    advance_code,
+                    shift_code,
+                    support_ready: support.is_none(),
+                    released_at: None,
+                    whistles_blown: 0,
+                    shifted: support.is_none(),
+                    consolidated: false,
+                    orders_out_at: None,
+                });
+            }
+            Task::Defend { pos, facing } => {
+                self.defend_line(obs, pos, facing, &subs, 1.0);
+                self.scheme = Some(self.simple_scheme(SchemeKind::Defend, pos, facing));
+            }
+            task => {
+                let p = task_point(&task).unwrap_or(me.pos);
+                let dir = bearing(me.pos, p);
+                let lat = V2::from_angle(dir + PI / 2.0);
+                for (i, u) in subs.iter().enumerate() {
+                    let off = lat * ((i as f64 - (n as f64 - 1.0) / 2.0) * 40.0);
+                    let tk = match task.clone() {
+                        Task::Move { to, formation, pace } => Task::Move { to: obs.map.clamp(to + off), formation, pace },
+                        Task::Withdraw { to } => Task::Withdraw { to: obs.map.clamp(to + off * 0.75) },
+                        Task::SupportByFire { pos, target } => Task::SupportByFire { pos: obs.map.clamp(pos + off * 0.75), target },
+                        other => other,
+                    };
+                    let ord = self.new_order(obs, *u, tk, o.trigger.clone());
+                    self.push_issue(*u, ord, false);
+                }
+                self.scheme = Some(self.simple_scheme(SchemeKind::PassOn, p, dir));
+            }
+        }
+    }
+
+    fn simple_scheme(&self, kind: SchemeKind, obj: V2, dir: f64) -> Scheme {
+        Scheme {
+            kind,
+            obj,
+            dir,
+            support: None,
+            assault: Vec::new(),
+            support_pos: obj,
+            advance_code: None,
+            shift_code: None,
+            support_ready: true,
+            released_at: None,
+            whistles_blown: 0,
+            shifted: true,
+            consolidated: false,
+            orders_out_at: None,
+        }
+    }
+
+    /// Squads abreast along a line, flank squads angled inward so that sectors overlap
+    /// (the BARs / MGs sit on the squad flanks in the individual layer).
+    fn defend_line(&mut self, obs: &Observation, pos: V2, facing: f64, subs: &[UnitId], scale: f64) {
+        let n = subs.len();
+        let lat = V2::from_angle(facing + PI / 2.0);
+        for (i, u) in subs.iter().enumerate() {
+            let s = i as f64 - (n as f64 - 1.0) / 2.0;
+            let p = obs.map.clamp(pos + lat * (s * self.era.squad_frontage_m() * scale));
+            let f = facing - 0.2 * s.signum();
+            let ord = self.new_order(obs, *u, Task::Defend { pos: p, facing: f }, Trigger::Now);
+            self.push_issue(*u, ord, false);
+        }
+    }
+
+    fn consolidate(&mut self, obs: &Observation) {
+        let Some(s) = self.scheme.as_ref() else { return };
+        if s.consolidated || s.kind != SchemeKind::Assault {
+            return;
+        }
+        let (obj, dir) = (s.obj, s.dir);
+        let subs: Vec<UnitId> = obs.billet.subordinates.iter().map(|s| s.0).collect();
+        self.defend_line(obs, obj, dir, &subs, 0.6);
+        if let Some(s) = self.scheme.as_mut() {
+            s.consolidated = true;
+        }
+        self.pending.push(Report::Complete);
+    }
+
+    fn on_pinned(&mut self, obs: &Observation, u: UnitId) {
+        let t = obs.t;
+        if self.handled_pinned.iter().any(|h| h.0 == u && t - h.1 < 60.0) {
+            return;
+        }
+        let Some(s) = self.scheme.clone() else { return };
+        if s.kind != SchemeKind::Assault || s.support == Some(u) {
+            return;
+        }
+        self.handled_pinned.retain(|h| h.0 != u);
+        self.handled_pinned.push((u, t));
+        // shift the base of fire onto whatever holds the pinned squad
+        if let Some(su) = s.support {
+            let lp = Self::leader_of(obs, u).and_then(|l| obs.belief.friend(l)).map(|f| f.pos);
+            if let Some(lp) = lp {
+                let c = obs.belief.hostiles(obs.me.side).filter(|c| c.pos.dist(lp) <= 300.0).min_by(|a, b| a.pos.dist(lp).total_cmp(&b.pos.dist(lp)).then(a.key.0.cmp(&b.key.0)));
+                if let Some(c) = c {
+                    let ord = self.new_order(obs, su, Task::SupportByFire { pos: s.support_pos, target: c.pos }, Trigger::Now);
+                    self.push_issue(su, ord, false);
+                }
+            }
+            self.commands.push_back((su, Command::OpenFire));
+        }
+        // push the other assault squads on
+        for other in s.assault.iter().copied().filter(|o| *o != u) {
+            let pinned = self.pinned.iter().any(|p| p.0 == other && t - p.1 < 60.0);
+            if !pinned {
+                self.commands.push_back((other, Command::Advance));
+            }
+        }
+    }
+
+    fn release_and_shift(&mut self, obs: &Observation) {
+        let t = obs.t;
+        let all_sent = self.issues.iter().all(|i| i.hold || i.sent_to.is_some());
+        let used_runner = self.used_runner;
+        let Some(s) = self.scheme.as_mut() else { return };
+        if all_sent && s.orders_out_at.is_none() {
+            s.orders_out_at = Some(t);
+        }
+        if s.kind != SchemeKind::Assault {
+            return;
+        }
+        if s.released_at.is_none() {
+            if let Some(out) = s.orders_out_at {
+                let timeout = if used_runner { 120.0 } else { 60.0 };
+                let min_wait = if used_runner { 45.0 } else { 15.0 };
+                if t - out >= min_wait && (s.support_ready || t - out >= timeout) {
+                    s.released_at = Some(t);
+                    if let Some(c) = s.advance_code {
+                        self.whistles.push_back(c);
+                        s.whistles_blown = 1;
+                    } else {
+                        for i in self.issues.iter_mut() {
+                            i.hold = false;
+                        }
+                    }
+                }
+            }
+        } else if let (Some(rel), Some(c)) = (s.released_at, s.advance_code) {
+            // a second blast for those who missed the first
+            if s.whistles_blown == 1 && t - rel >= 15.0 {
+                s.whistles_blown = 2;
+                self.whistles.push_back(c);
+            }
+        }
+        if s.released_at.is_some() && !s.shifted {
+            let close = s.assault.iter().any(|u| {
+                obs.billet.subordinates.iter().find(|x| x.0 == *u).and_then(|x| x.1).and_then(|l| obs.belief.friend(l)).is_some_and(|f| f.pos.dist(s.obj) <= 60.0)
+            });
+            if close {
+                s.shifted = true;
+                match (s.shift_code, s.support) {
+                    (Some(c), _) => self.whistles.push_back(c),
+                    (None, Some(su)) => self.commands.push_back((su, Command::ShiftFire)),
+                    _ => {}
+                }
+            }
+        }
+        if s.released_at.is_some() && !s.consolidated {
+            let on_obj = s.assault.iter().any(|u| {
+                obs.billet.subordinates.iter().find(|x| x.0 == *u).and_then(|x| x.1).and_then(|l| obs.belief.friend(l)).is_some_and(|f| f.pos.dist(s.obj) <= 15.0)
+            });
+            if on_obj {
+                self.consolidate(obs);
+            }
+        }
+    }
+
+    fn free_messenger(&self, obs: &Observation) -> Option<PersonId> {
+        let t = obs.t;
+        obs.billet
+            .messengers
+            .iter()
+            .copied()
+            .filter(|&m| m != obs.me.id && !self.messengers_used.iter().any(|u| u.0 == m && t - u.1 < 90.0))
+            .filter(|&m| obs.belief.friend(m).is_none_or(|f| f.status == rb_core::belief::FriendStatus::Ok && f.pos.dist(obs.me.pos) <= 40.0))
+            .min_by_key(|m| self.messengers_used.iter().filter(|u| u.0 == *m).count())
+    }
+
+    /// Channel to a subordinate leader: voice if in reach, else a runner, else none.
+    fn channel_to(&mut self, obs: &Observation, sit: &Sit, leader: PersonId, walk_to: &mut Option<V2>) -> Option<Channel> {
+        let lp = sit.friend_pos(obs, leader);
+        if let Some(ch) = lp.and_then(|p| voice_for(obs.me.pos.dist(p), sit.reach)) {
+            return Some(ch);
+        }
+        if let Some(m) = self.free_messenger(obs) {
+            self.messengers_used.push((m, obs.t));
+            self.used_runner = true;
+            return Some(Channel::Runner { messenger: m });
+        }
+        if walk_to.is_none() {
+            *walk_to = lp;
+        }
+        None
+    }
+
+    fn next_send(&mut self, obs: &Observation, sit: &Sit, walk_to: &mut Option<V2>) -> Option<(Act, &'static str)> {
+        // orders
+        for idx in 0..self.issues.len() {
+            if self.issues[idx].sent_to.is_some() || self.issues[idx].hold {
+                continue;
+            }
+            let Some(leader) = Self::leader_of(obs, self.issues[idx].unit) else { continue };
+            let Some(ch) = self.channel_to(obs, sit, leader, walk_to) else { break };
+            self.issues[idx].sent_to = Some(leader);
+            let why = if matches!(ch, Channel::Runner { .. }) { "sending an order by runner" } else { "giving an order by voice" };
+            return Some((Act::Say { channel: ch, to: Addressee::Person(leader), content: Content::Order(self.issues[idx].order.clone()) }, why));
+        }
+        // drill commands to squad leaders
+        if let Some(&(u, c)) = self.commands.front() {
+            if let Some(leader) = Self::leader_of(obs, u) {
+                if let Some(ch) = self.channel_to(obs, sit, leader, walk_to) {
+                    self.commands.pop_front();
+                    return Some((Act::Say { channel: ch, to: Addressee::Person(leader), content: Content::Command(c) }, "passing a command to a squad leader"));
+                }
+            } else {
+                self.commands.pop_front();
+            }
+        }
+        // reports to company
+        if let (Some(sup), false) = (obs.billet.superior, self.pending.is_empty()) {
+            let sp = sit.friend_pos(obs, sup);
+            let ch = sp.and_then(|p| voice_for(obs.me.pos.dist(p), sit.reach)).or_else(|| {
+                let m = self.free_messenger(obs)?;
+                self.messengers_used.push((m, obs.t));
+                Some(Channel::Runner { messenger: m })
+            });
+            if let Some(ch) = ch {
+                let r = self.pending.remove(0);
+                return Some((Act::Say { channel: ch, to: Addressee::Person(sup), content: Content::Report(r) }, "reporting to company"));
+            }
+        }
+        None
+    }
+
+    fn place_self(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
+        let me = obs.me;
+        let Some(s) = self.scheme.as_ref() else {
+            plan.stay(25, "platoon leader: awaiting orders");
+            if sit.fire_recent {
+                plan.set_posture(25, Posture::Prone);
+            }
+            return;
+        };
+        let dirv = V2::from_angle(s.dir);
+        let spot = match s.kind {
+            SchemeKind::Assault if s.consolidated => s.obj - dirv * 20.0,
+            SchemeKind::Assault if s.released_at.is_some() => {
+                let lead = s.assault.first().and_then(|u| Self::leader_of(obs, *u)).and_then(|l| sit.friend_pos(obs, l));
+                match lead {
+                    Some(lp) => lp - dirv * 35.0,
+                    None => s.support_pos - dirv * 15.0,
+                }
+            }
+            SchemeKind::Assault => s.support_pos - dirv * 15.0,
+            SchemeKind::Defend => s.obj - dirv * 40.0,
+            SchemeKind::PassOn => s.obj - dirv * 30.0,
+        };
+        let spot = obs.map.clamp(spot);
+        if me.pos.dist(spot) > 8.0 {
+            plan.go(spot, if sit.under_fire { Pace::Rush } else { Pace::Quick }, 35, "platoon leader: moving to where he can control the fight");
+        } else {
+            plan.stay(30, "platoon leader: observing and controlling");
+            if sit.fire_recent || sit.hostile_near_m < 600.0 {
+                plan.set_posture(30, Posture::Prone);
+            }
+            plan.watch = Some(Some((s.dir, 0.8)));
+        }
+    }
+}

@@ -1,0 +1,289 @@
+//! Belief update and nerve dynamics.
+use crate::params as k;
+use crate::SYNTH_KEY_BASE;
+use rb_core::belief::{Belief, Contact, ContactKey, FriendMark, FriendStatus};
+use rb_core::c2::{Addressee, Content, Received, Report};
+use rb_core::events::Event;
+use rb_core::geom::angle_diff;
+use rb_core::person::{NerveState, Person};
+use rb_core::ports::Percept;
+use rb_core::{PersonId, Time, World, V2};
+
+/// What the belief step tells the nerve step.
+#[derive(Default)]
+struct Cues {
+    friends_down_near: u32,
+    hostile_fire_near: bool,
+    hit: bool,
+    isolated: bool,
+}
+
+/// Context about a person's surroundings read from the world before mutating them.
+struct Ctx {
+    leader_near: Option<f64>,
+    cohesion: f64,
+    proficiency: f64,
+}
+
+fn new_key(next: &mut u32) -> ContactKey {
+    let k = ContactKey(SYNTH_KEY_BASE | (*next & !SYNTH_KEY_BASE));
+    *next = next.wrapping_add(1);
+    k
+}
+
+/// Inverse-variance fusion of two position estimates (1-sd radii).
+fn fuse(p1: V2, e1: f64, p2: V2, e2: f64) -> (V2, f64) {
+    let w1 = 1.0 / (e1 * e1).max(1e-6);
+    let w2 = 1.0 / (e2 * e2).max(1e-6);
+    let s = w1 + w2;
+    (p1 * (w1 / s) + p2 * (w2 / s), (1.0 / s).sqrt())
+}
+
+pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<Received>], dt: f64, next_key: &mut u32) {
+    let t = w.t;
+    for i in 0..w.persons.len() {
+        if w.persons[i].body.dead { continue }
+        let ctx = context(w, i);
+        let ps: &[Percept] = percepts.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
+        let ib: &[Received] = inbox.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
+        let p = &mut w.persons[i];
+        let cues = if p.can_act() { update_belief(p, ps, ib, t, dt, next_key) } else {
+            Cues { hit: ps.iter().any(|x| matches!(x, Percept::Hit { .. })), ..Cues::default() }
+        };
+        if let Some(e) = update_nerve(p, ps, &cues, &ctx, t, dt) { w.log.push(e); }
+    }
+}
+
+fn context(w: &World, i: usize) -> Ctx {
+    let p = &w.persons[i];
+    let unit = w.units.get(p.unit.0 as usize);
+    let leader_near = unit.and_then(|_| w.unit_leader(p.unit)).and_then(|l| {
+        if l == p.id { return None }
+        let lp = w.person(l);
+        (lp.pos.dist(p.pos) <= k::LEADER_R_M.v()).then_some(lp.skills.leadership.clamp(0.0, 1.0))
+    });
+    Ctx { leader_near, cohesion: unit.map_or(0.5, |u| u.cohesion), proficiency: unit.map_or(0.5, |u| u.proficiency) }
+}
+
+fn upsert_friend(b: &mut Belief, who: PersonId, pos: V2, at: Time, status: Option<FriendStatus>) -> Option<FriendStatus> {
+    match b.friends.iter_mut().find(|f| f.who == who) {
+        Some(f) => {
+            let prev = f.status;
+            f.pos = pos;
+            f.at = at;
+            if let Some(s) = status { f.status = s; }
+            Some(prev)
+        }
+        None => {
+            b.friends.push(FriendMark { who, pos, at, status: status.unwrap_or(FriendStatus::Ok) });
+            None
+        }
+    }
+}
+
+fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f64, next_key: &mut u32) -> Cues {
+    let me = p.pos;
+    let my_side = p.side;
+    let my_id = p.id;
+    let my_unit = p.unit;
+    let b = &mut p.belief;
+    let mut cues = Cues::default();
+    for c in b.contacts.iter_mut() { c.visible = false; }
+
+    for x in ps {
+        match *x {
+            Percept::Saw { key, pos, err_m, side, posture: _, firing, down } => {
+                let idx = b.contacts.iter().position(|c| c.key == key).or_else(|| {
+                    // Merge with a heard-only or reported contact that this sighting explains.
+                    b.contacts.iter().enumerate()
+                        .filter(|(_, c)| c.key.0 & SYNTH_KEY_BASE != 0 && c.pos.dist(pos) < 2.0 * c.err_m.hypot(err_m))
+                        .min_by(|a, b2| a.1.pos.dist(pos).total_cmp(&b2.1.pos.dist(pos)))
+                        .map(|(j, _)| j)
+                });
+                match idx {
+                    Some(j) => {
+                        let c = &mut b.contacts[j];
+                        c.key = key;
+                        c.pos = pos;
+                        c.err_m = err_m;
+                        c.last_seen = t;
+                        c.visible = true;
+                        if side.is_some() { c.side = side; }
+                        if firing { c.last_fired = t; }
+                        c.down = down;
+                        c.heard_only = false;
+                    }
+                    None => b.contacts.push(Contact { key, pos, err_m, last_seen: t, visible: true, side, class: None, last_fired: if firing { t } else { -1e9 }, down, heard_only: false }),
+                }
+            }
+            Percept::SawFriend { who, pos, down } => {
+                let prevs = b.friends.iter().find(|f| f.who == who).map(|f| f.status);
+                let status = if down { Some(FriendStatus::Down) } else if prevs == Some(FriendStatus::Down) { Some(FriendStatus::Ok) } else { None };
+                upsert_friend(b, who, pos, t, status);
+                if down && prevs != Some(FriendStatus::Down) && pos.dist(me) <= k::FRIEND_DOWN_R_M.v() { cues.friends_down_near += 1; }
+            }
+            Percept::HeardShot { bearing, bearing_err, range_est_m, class, key } => {
+                let r = range_est_m.max(1.0);
+                let est = me + V2::from_angle(bearing) * r;
+                let err = (r * (k::RANGE_EST_FACTOR.v().ln())).hypot(r * bearing_err.min(1.4).sin());
+                // Is this a friend firing (a recent friend mark near the estimated bearing/range)?
+                let friendly = key.is_some_and(|kk| b.contact(kk).is_some_and(|c| c.side == Some(my_side)))
+                    || (key.is_none() && b.friends.iter().any(|f| t - f.at < 30.0 && {
+                        let d = f.pos - me; let rf = d.len().max(1.0);
+                        angle_diff(d.angle(), bearing).abs() < 2.0 * bearing_err && (rf / r).ln().abs() < 1.0
+                    }));
+                let near = r < k::HEARD_FIRE_NEAR_M.v();
+                if !friendly {
+                    if near { cues.hostile_fire_near = true; b.under_fire_at = Some(t); }
+                    b.threat_bearing = Some(bearing);
+                    let idx = key.and_then(|kk| b.contacts.iter().position(|c| c.key == kk)).or_else(|| {
+                        b.contacts.iter().enumerate()
+                            .filter(|(_, c)| {
+                                let d = c.pos - me; let rc = d.len().max(1.0);
+                                angle_diff(d.angle(), bearing).abs() < 2.0 * bearing_err + c.err_m / rc && (rc / r).ln().abs() < 2.5f64.ln()
+                            })
+                            .min_by(|a, b2| angle_diff((a.1.pos - me).angle(), bearing).abs().total_cmp(&angle_diff((b2.1.pos - me).angle(), bearing).abs()))
+                            .map(|(j, _)| j)
+                    });
+                    match idx {
+                        Some(j) => {
+                            let c = &mut b.contacts[j];
+                            c.last_fired = t;
+                            if class.is_some() { c.class = class; }
+                            if c.heard_only {
+                                let (np, ne) = fuse(c.pos, c.err_m, est, err);
+                                c.pos = np; c.err_m = ne; c.last_seen = t;
+                            } else if !c.visible && err < c.err_m {
+                                // Sound is newer than a stale sighting.
+                                let (np, ne) = fuse(c.pos, c.err_m, est, err);
+                                c.pos = np; c.err_m = ne;
+                            }
+                        }
+                        None => {
+                            let key = new_key(next_key);
+                            b.contacts.push(Contact { key, pos: est, err_m: err, last_seen: t, visible: false, side: None, class, last_fired: t, down: false, heard_only: true });
+                        }
+                    }
+                }
+            }
+            Percept::NearMiss { from_bearing, .. } => {
+                b.under_fire_at = Some(t);
+                if from_bearing.is_some() { b.threat_bearing = from_bearing; }
+                cues.hostile_fire_near = true;
+            }
+            Percept::Hit { .. } => { b.under_fire_at = Some(t); cues.hit = true; cues.hostile_fire_near = true; }
+            Percept::Blast { dist_m, .. } => { if dist_m < 30.0 { b.under_fire_at = Some(t); cues.hostile_fire_near = true; } }
+        }
+    }
+
+    for r in ib {
+        if r.msg.sender_side != my_side { continue }
+        let sender = r.msg.sender;
+        match &r.understood {
+            Content::Report(rep) => match *rep {
+                Report::Position { at } => { if sender != my_id { upsert_friend(b, sender, at, r.at, None); } }
+                Report::InPosition => { if sender != my_id { upsert_friend(b, sender, r.msg.origin, r.at, Some(FriendStatus::Ok)); } }
+                Report::Pinned => { if sender != my_id { upsert_friend(b, sender, r.msg.origin, r.at, Some(FriendStatus::Pinned)); } }
+                Report::Wounded => { if sender != my_id { upsert_friend(b, sender, r.msg.origin, r.at, Some(FriendStatus::Wounded)); } }
+                Report::Contact { at, count: _, side, observed_at } => {
+                    let err = k::REPORT_ERR_M.v() + k::AGE_ERR_RATE.v() * (t - observed_at).max(0.0);
+                    let idx = b.contacts.iter().enumerate()
+                        .filter(|(_, c)| c.pos.dist(at) < 2.0 * c.err_m.max(err))
+                        .min_by(|a, b2| a.1.pos.dist(at).total_cmp(&b2.1.pos.dist(at)))
+                        .map(|(j, _)| j);
+                    match idx {
+                        Some(j) => {
+                            let c = &mut b.contacts[j];
+                            if !c.visible && observed_at >= c.last_seen - 30.0 {
+                                let (np, ne) = fuse(c.pos, c.err_m, at, err);
+                                c.pos = np; c.err_m = ne; c.last_seen = c.last_seen.max(observed_at);
+                            }
+                            if c.side.is_none() { c.side = side; }
+                        }
+                        None => {
+                            let key = new_key(next_key);
+                            b.contacts.push(Contact { key, pos: at, err_m: err, last_seen: observed_at, visible: false, side, class: None, last_fired: -1e9, down: false, heard_only: false });
+                        }
+                    }
+                }
+                _ => {}
+            },
+            Content::Order(_) if r.quality == rb_core::c2::Reception::Garbled => {}
+            Content::Order(o) => {
+                let mine = match r.msg.to { Addressee::Person(pp) => pp == my_id, Addressee::Unit(u) => u == my_unit, Addressee::All => true };
+                if mine && !b.orders.iter().any(|x| x.id == o.id || (x.to == o.to && x.issued_at > o.issued_at)) {
+                    b.orders.retain(|x| x.to != o.to);
+                    b.orders.push(o.clone());
+                }
+            }
+            _ => {}
+        }
+    }
+
+    // Age and forget.
+    let cap = k::AGE_ERR_CAP_M.v();
+    for c in b.contacts.iter_mut() {
+        if !c.visible && c.last_seen < t { c.err_m = (c.err_m + k::AGE_ERR_RATE.v() * dt).min(cap.max(c.err_m)); }
+    }
+    b.contacts.retain(|c| c.visible || t - c.last_seen <= k::FORGET_S.v());
+
+    cues.isolated = !b.friends.iter().any(|f| f.status != FriendStatus::Down && t - f.at <= k::ISOLATION_AGE_S.v() && f.pos.dist(me) <= k::ISOLATION_R_M.v());
+    cues
+}
+
+fn near_miss_weight(miss_m: f64) -> f64 {
+    (k::NM_REF_M.v() / miss_m.max(0.1)).powf(k::NM_EXP.v()).min(k::NM_CAP.v())
+}
+
+fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time, dt: f64) -> Option<Event> {
+    let tr = (p.skills.training_months / 12.0).clamp(0.0, 1.0);
+    let is_leader = p.billet.is_leader();
+    let lead = if is_leader { p.skills.leadership.clamp(0.0, 1.0) } else { 0.0 };
+
+    // Suppression: decay then add this step's inputs.
+    let mut add = 0.0;
+    for x in ps {
+        match *x {
+            Percept::NearMiss { miss_m, .. } => add += near_miss_weight(miss_m),
+            Percept::Blast { dist_m, .. } => add += (k::BLAST_REF_M.v() / dist_m.max(1.0)).powf(1.5).min(3.0),
+            Percept::Hit { .. } => add += k::HIT_SUPP.v(),
+            _ => {}
+        }
+    }
+    let susceptibility = 1.15 - 0.3 * tr;
+    let n = &mut p.nerve;
+    n.suppression = n.suppression * (-dt / k::SUPP_TAU_S.v()).exp() + add * susceptibility;
+    if add > 0.0 || cues.hostile_fire_near || cues.hit { n.last_fire_t = t; }
+
+    // Stress.
+    let resil = ((1.3 - 0.3 * ctx.cohesion - 0.2 * ctx.proficiency - 0.2 * tr).clamp(0.4, 1.4)) * (1.0 - 0.3 * lead);
+    let under_fire_recent = t - n.last_fire_t < 60.0;
+    let mut rise = k::STRESS_SUPP_RATE.v() * n.suppression;
+    if p.body.is_wounded() { rise += k::STRESS_WOUND_RATE.v(); }
+    if cues.isolated { rise += if under_fire_recent { k::STRESS_ISOLATED_FIRE_RATE.v() } else { k::STRESS_ISOLATED_RATE.v() }; }
+    let mut impulse = k::STRESS_FRIEND_DOWN.v() * cues.friends_down_near as f64;
+    if cues.hit { impulse += k::STRESS_HIT.v(); }
+    let mut fall = 0.0;
+    if t - n.last_fire_t > k::QUIET_S.v() { fall += k::STRESS_QUIET_RATE.v() * (0.5 + 0.5 * ctx.cohesion); }
+    if let Some(l) = ctx.leader_near { fall += k::STRESS_LEADER_RATE.v() * l; }
+    n.stress = (n.stress + resil * (rise * dt + impulse) - fall * dt).clamp(0.0, 1.0);
+
+    if !p.body.can_act() { return None }
+    let from = n.state;
+    let pin_on = k::PIN_ON.v() * (1.0 + 0.3 * lead);
+    let shaken_on = k::SHAKEN_ON.v() + 0.1 * lead;
+    let broken_on = k::BROKEN_ON.v() + 0.05 * lead;
+    let to = if from == NerveState::Broken || n.stress > broken_on {
+        NerveState::Broken
+    } else if n.stress > shaken_on || (from == NerveState::Shaken && n.stress > k::SHAKEN_OFF.v()) {
+        NerveState::Shaken
+    } else if n.suppression > pin_on || (matches!(from, NerveState::Pinned | NerveState::Shaken) && n.suppression > k::PIN_OFF.v()) {
+        NerveState::Pinned
+    } else {
+        NerveState::Steady
+    };
+    if to != from {
+        n.state = to;
+        Some(Event::NerveChange { t, who: p.id, from, to })
+    } else { None }
+}

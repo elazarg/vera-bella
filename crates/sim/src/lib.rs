@@ -1,1 +1,60 @@
-//! rb-sim
+//! rb-sim: the kernel, the fidelity policy, scenarios and the 1944 data pack.
+pub mod era1944;
+pub mod fidelity;
+pub mod kernel;
+pub mod scenario;
+pub mod stats;
+
+pub use kernel::{Models, Sim};
+
+use rb_core::control::Controller;
+use rb_core::World;
+use scenario::{ScenarioConfig, GER, OBJECTIVE, US};
+use stats::{Outcome, RunSummary};
+
+/// The M1 reference models for every port.
+pub fn default_models() -> Models {
+    Models {
+        senses: Box::new(rb_senses::HumanSenses::default()),
+        ballistics: Box::new(rb_effects::PointMassBallistics::default()),
+        body: Box::new(rb_effects::RegionalBody::default()),
+        comms: Box::new(rb_comms::FieldComms::default()),
+    }
+}
+
+/// AI controllers for every person, by side doctrine and billet.
+pub fn default_controllers(w: &World) -> Vec<Box<dyn Controller>> {
+    w.persons.iter().map(|p| {
+        let d = if p.side == US { rb_doctrine::Doctrine::Us1944 } else { rb_doctrine::Doctrine::German1944 };
+        rb_doctrine::controller_for(p.billet, d)
+    }).collect()
+}
+
+/// Check the hedgerow scenario's end conditions.
+pub fn hedgerow_outcome(sim: &Sim, limit: f64) -> Option<Outcome> {
+    let w = &sim.w;
+    let able = |s| sim.side_able(s);
+    let (us0, ger0) = (w.persons.iter().filter(|p| p.side == US).count(), w.persons.iter().filter(|p| p.side == GER).count());
+    let (us, ger) = (able(US), able(GER));
+    if us * 4 < us0 { return Some(Outcome::AttackerBroken) }
+    if ger * 4 < ger0 { return Some(Outcome::DefenderBroken) }
+    let near = |s, r: f64| w.persons.iter().filter(|p| p.side == s && p.can_act() && !p.is_casualty() && p.pos.dist(OBJECTIVE) < r).count();
+    if near(US, 60.0) >= 4 && near(GER, 120.0) == 0 { return Some(Outcome::AttackerTookObjective) }
+    if w.t >= limit { return Some(if near(GER, 150.0) > 0 { Outcome::DefenderHeld } else { Outcome::TimeLimit }) }
+    None
+}
+
+/// Build and run one hedgerow engagement to completion.
+pub fn run_hedgerow(cfg: &ScenarioConfig, terrain: &rb_core::terrain::Terrain, verbose: bool) -> (Sim, RunSummary) {
+    let start = std::time::Instant::now();
+    let mut w = scenario::hedgerow(cfg, terrain);
+    w.log.verbose = verbose;
+    let ctrls = default_controllers(&w);
+    let mut sim = Sim::new(w, default_models(), ctrls);
+    let outcome = loop {
+        sim.step();
+        if sim.w.tick % 10 == 0 { if let Some(o) = hedgerow_outcome(&sim, cfg.time_limit_s) { break o } }
+    };
+    let s = stats::summarise(&sim.w, &sim.stats, outcome, cfg.seed, start.elapsed().as_secs_f64());
+    (sim, s)
+}

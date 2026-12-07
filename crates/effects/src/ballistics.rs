@@ -1,0 +1,685 @@
+//! Point-mass ballistics with G1 drag, aim error, bodies, walls, near misses, hand grenades.
+//!
+//! The horizontal path of a round is a straight ray (no wind, no spin drift at M1), so people
+//! are pre-filtered once per ray by their perpendicular distance to it; only those within the
+//! near-miss radius are tested segment by segment. A ray is re-cast only when a wall
+//! perforation deflects the round.
+use std::sync::{Arc, Mutex};
+
+use rb_core::body::{Consciousness, Mechanism, Region};
+use rb_core::data::{WeaponType, WeaponTypeId};
+use rb_core::geom::V3;
+use rb_core::person::{NerveState, Person, Posture};
+use rb_core::ports::{BallisticsModel, Hit, RoundOutcome, ShotRequest};
+use rb_core::terrain::CrossingKind;
+use rb_core::{PersonId, Rng, World, V2};
+
+use crate::params as P;
+
+/// G1 standard drag coefficient against Mach number (the Ingalls/G1 standard projectile table
+/// as tabulated in common exterior-ballistics software). Grade A as a standard.
+static G1: [(f64, f64); 79] = [
+    (0.00, 0.2629), (0.05, 0.2558), (0.10, 0.2487), (0.15, 0.2413), (0.20, 0.2344), (0.25, 0.2278),
+    (0.30, 0.2214), (0.35, 0.2155), (0.40, 0.2104), (0.45, 0.2061), (0.50, 0.2032), (0.55, 0.2020),
+    (0.60, 0.2034), (0.70, 0.2165), (0.725, 0.2230), (0.75, 0.2313), (0.775, 0.2417), (0.80, 0.2546),
+    (0.825, 0.2706), (0.85, 0.2901), (0.875, 0.3136), (0.90, 0.3415), (0.925, 0.3734), (0.95, 0.4084),
+    (0.975, 0.4448), (1.00, 0.4805), (1.025, 0.5136), (1.05, 0.5427), (1.075, 0.5677), (1.10, 0.5883),
+    (1.125, 0.6053), (1.15, 0.6191), (1.20, 0.6393), (1.25, 0.6518), (1.30, 0.6589), (1.35, 0.6621),
+    (1.40, 0.6625), (1.45, 0.6607), (1.50, 0.6573), (1.55, 0.6528), (1.60, 0.6474), (1.65, 0.6413),
+    (1.70, 0.6347), (1.75, 0.6280), (1.80, 0.6210), (1.85, 0.6141), (1.90, 0.6072), (1.95, 0.6003),
+    (2.00, 0.5934), (2.05, 0.5867), (2.10, 0.5804), (2.15, 0.5743), (2.20, 0.5685), (2.25, 0.5630),
+    (2.30, 0.5577), (2.35, 0.5527), (2.40, 0.5481), (2.45, 0.5438), (2.50, 0.5397), (2.60, 0.5325),
+    (2.70, 0.5264), (2.80, 0.5211), (2.90, 0.5168), (3.00, 0.5133), (3.10, 0.5105), (3.20, 0.5084),
+    (3.30, 0.5067), (3.40, 0.5054), (3.50, 0.5040), (3.60, 0.5030), (3.70, 0.5022), (3.80, 0.5016),
+    (3.90, 0.5010), (4.00, 0.5006), (4.20, 0.4998), (4.40, 0.4995), (4.60, 0.4992), (4.80, 0.4990),
+    (5.00, 0.4988),
+];
+
+/// G1 drag coefficient at a Mach number (linear interpolation).
+pub fn g1_cd(mach: f64) -> f64 {
+    let i = G1.partition_point(|e| e.0 < mach);
+    if i == 0 { return G1[0].1 }
+    if i >= G1.len() { return G1[G1.len() - 1].1 }
+    let (m0, c0) = G1[i - 1];
+    let (m1, c1) = G1[i];
+    c0 + (c1 - c0) * (mach - m0) / (m1 - m0)
+}
+
+/// G1 Cd resampled on a uniform Mach grid (step 0.01, Mach 0..5) for fast lookup.
+fn cd_fast(mach: f64) -> f64 {
+    use std::sync::OnceLock;
+    static TAB: OnceLock<Vec<f64>> = OnceLock::new();
+    let tab = TAB.get_or_init(|| (0..=500).map(|i| g1_cd(i as f64 * 0.01)).collect());
+    let x = (mach * 100.0).clamp(0.0, 499.999);
+    let i = x as usize;
+    let f = x - i as f64;
+    tab[i] + (tab[i + 1] - tab[i]) * f
+}
+
+/// Projectile constants for integration.
+#[derive(Clone, Copy)]
+struct Proj { bc_si: f64, mass: f64 }
+impl Proj {
+    fn of(w: &WeaponType) -> Proj { Proj { bc_si: w.bc_g1.v().max(0.01) * P::BC_LB_IN2_TO_KG_M2.v(), mass: w.bullet_kg.v() } }
+    /// Acceleration (drag + gravity) at velocity v. Drag: a = rho pi Cd(M) / (8 BC) |v| v,
+    /// BC in kg/m^2 (the G1 reference projectile has sectional density 1 lb/in^2, d = 1 in).
+    #[inline]
+    fn acc(&self, v: V3) -> V3 {
+        let s = v.len();
+        let k = P::AIR_DENSITY.v() * std::f64::consts::PI * cd_fast(s / P::SOUND_SPEED.v()) / (8.0 * self.bc_si) * s;
+        V3::new(-k * v.x, -k * v.y, -k * v.z - P::GRAVITY.v())
+    }
+    /// One RK2 (midpoint) step of length dt.
+    #[inline]
+    fn step(&self, p: V3, v: V3, dt: f64) -> (V3, V3) {
+        let a1 = self.acc(v);
+        let vm = v + a1 * (0.5 * dt);
+        let a2 = self.acc(vm);
+        (p + vm * dt, v + a2 * dt)
+    }
+}
+
+/// State of a horizontally launched round at a horizontal range (no terrain).
+#[derive(Clone, Copy, Debug)]
+pub struct FlightPoint {
+    pub range_m: f64,
+    pub tof_s: f64,
+    /// Drop below the bore line, m (positive down).
+    pub drop_m: f64,
+    pub velocity: f64,
+}
+
+/// Fly a round launched horizontally in free air out to `range_m` (firing-table check).
+pub fn flat_fire(w: &WeaponType, range_m: f64) -> FlightPoint {
+    flat_fire_step(w, range_m, P::FLIGHT_STEP.v())
+}
+
+/// As [`flat_fire`] with an explicit step length (for convergence checks).
+pub fn flat_fire_step(w: &WeaponType, range_m: f64, step_m: f64) -> FlightPoint {
+    let pr = Proj::of(w);
+    let mut p = V3::new(0.0, 0.0, 0.0);
+    let mut v = V3::new(w.muzzle_v.v(), 0.0, 0.0);
+    let mut t = 0.0;
+    loop {
+        let s = v.len();
+        let dt = step_m / s.max(1.0);
+        let (p1, v1) = pr.step(p, v, dt);
+        if p1.x >= range_m || s < 1.0 {
+            let f = ((range_m - p.x) / (p1.x - p.x).max(1e-9)).clamp(0.0, 1.0);
+            return FlightPoint { range_m, tof_s: t + f * dt, drop_m: -(p.z + (p1.z - p.z) * f), velocity: (v + (v1 - v) * f).len() };
+        }
+        p = p1; v = v1; t += dt;
+    }
+}
+
+/// Superelevation (rad) and time of flight against range, from one flat flight.
+struct ZeroTable { step: f64, el: Vec<f64>, tof: Vec<f64> }
+impl ZeroTable {
+    fn build(w: &WeaponType) -> ZeroTable {
+        let step = 10.0;
+        let n = (P::MAX_RANGE.v() / step) as usize + 1;
+        let pr = Proj::of(w);
+        let mut el = vec![0.0; n];
+        let mut tof = vec![0.0; n];
+        let (mut p, mut v, mut t) = (V3::new(0.0, 0.0, 0.0), V3::new(w.muzzle_v.v(), 0.0, 0.0), 0.0);
+        let mut i = 1;
+        while i < n {
+            let dt = P::FLIGHT_STEP.v() * 0.5 / v.len().max(1.0);
+            let (p1, v1) = pr.step(p, v, dt);
+            while i < n && p1.x >= i as f64 * step {
+                let r = i as f64 * step;
+                let f = ((r - p.x) / (p1.x - p.x).max(1e-9)).clamp(0.0, 1.0);
+                let drop = -(p.z + (p1.z - p.z) * f);
+                el[i] = (drop / r).atan();
+                tof[i] = t + f * dt;
+                i += 1;
+            }
+            if v1.len() < 1.0 || t > 30.0 {
+                // spent before max range: extend the last value
+                for j in i..n { el[j] = el[i - 1]; tof[j] = tof[i - 1]; }
+                break;
+            }
+            p = p1; v = v1; t += dt;
+        }
+        ZeroTable { step, el, tof }
+    }
+    fn interp(tab: &[f64], step: f64, r: f64) -> f64 {
+        let x = (r / step).clamp(0.0, (tab.len() - 1) as f64);
+        let i = (x.floor() as usize).min(tab.len() - 2);
+        let f = x - i as f64;
+        tab[i] * (1.0 - f) + tab[i + 1] * f
+    }
+    fn el(&self, r: f64) -> f64 { Self::interp(&self.el, self.step, r) }
+    fn tof(&self, r: f64) -> f64 { Self::interp(&self.tof, self.step, r) }
+}
+
+/// A person close enough to the current ray to matter.
+#[derive(Clone, Copy)]
+struct Cand {
+    idx: usize,
+    /// Along-ray coordinate of the body centre, m (from ray origin).
+    s: f64,
+    /// Ray interval inside the body's footprint (s_in > s_out if the ray misses it).
+    s_in: f64,
+    s_out: f64,
+    ground: f64,
+    top: f64,
+    /// Body reference point for near-miss distance (centre of the silhouette).
+    centre: V3,
+}
+
+/// Re-used buffers for one `fire` call.
+#[derive(Default)]
+struct Scratch {
+    cands: Vec<Cand>,
+    /// (person index, closest approach m, velocity there m/s)
+    near: Vec<(usize, f64, f64)>,
+    /// Along-ray positions where the current ray crosses a wall's line (any height).
+    walls: Vec<f64>,
+}
+
+fn lying(p: &Person) -> bool {
+    p.posture == Posture::Prone || p.body.dead || p.body.consciousness == Consciousness::Unconscious
+}
+fn body_top(p: &Person) -> f64 { if lying(p) { P::LYING_HEIGHT.v() } else { p.posture.top_m() } }
+fn body_radius(p: &Person) -> f64 { if p.posture == Posture::Kneeling { P::BODY_RADIUS_KNEELING.v() } else { P::BODY_RADIUS_STANDING.v() } }
+
+/// 2D ray (origin o, unit dir d) against the lying-body box: entry and exit s.
+fn ray_box(o: V2, d: V2, centre: V2, facing: f64) -> (f64, f64) {
+    let a = V2::from_angle(facing);
+    let b = a.perp();
+    let rel = o - centre;
+    let (ou, ow) = (rel.dot(a), rel.dot(b));
+    let (du, dw) = (d.dot(a), d.dot(b));
+    let mut tin = f64::NEG_INFINITY;
+    let mut tout = f64::INFINITY;
+    for (oo, dd, h) in [(ou, du, P::LYING_LENGTH.v() * 0.5), (ow, dw, P::LYING_WIDTH.v() * 0.5)] {
+        if dd.abs() < 1e-12 {
+            if oo.abs() > h { return (1.0, 0.0) }
+        } else {
+            let t1 = (-h - oo) / dd;
+            let t2 = (h - oo) / dd;
+            tin = tin.max(t1.min(t2));
+            tout = tout.min(t1.max(t2));
+        }
+    }
+    (tin, tout)
+}
+
+fn build_walls(w: &World, o: V2, d: V2, s_max: f64, out: &mut Vec<f64>) {
+    out.clear();
+    let far = o + d * s_max;
+    for wl in &w.terrain.walls {
+        if let Some((t, _)) = rb_core::geom::seg_intersect(o, far, wl.a, wl.b) { out.push(t * s_max) }
+    }
+}
+
+fn build_cands(w: &World, shooter: Option<usize>, o: V2, d: V2, s_max: f64, out: &mut Vec<Cand>) {
+    out.clear();
+    let nm = P::NEAR_MISS_RADIUS.v();
+    for (idx, p) in w.persons.iter().enumerate() {
+        if Some(idx) == shooter { continue }
+        let rel = p.pos - o;
+        let s = rel.dot(d);
+        if s < -nm || s > s_max + nm { continue }
+        let lat = d.cross(rel);
+        if lat.abs() >= nm { continue }
+        let ground = w.ground_at(p.pos);
+        let top = body_top(p);
+        let (s_in, s_out) = if lying(p) {
+            ray_box(o, d, p.pos, p.facing)
+        } else {
+            let r = body_radius(p);
+            if lat.abs() < r { let h = (r * r - lat * lat).sqrt(); (s - h, s + h) } else { (1.0, 0.0) }
+        };
+        out.push(Cand { idx, s, s_in, s_out, ground, top, centre: p.pos.with_z(ground + top * 0.5) });
+    }
+}
+
+/// Closest distance from point c to segment ab, and the parameter along ab.
+#[inline]
+fn seg_point(a: V3, b: V3, c: V3) -> (f64, f64) {
+    let ab = b - a;
+    let l2 = ab.dot(ab);
+    let t = if l2 < 1e-12 { 0.0 } else { ((c - a).dot(ab) / l2).clamp(0.0, 1.0) };
+    ((a + ab * t).dist(c), t)
+}
+
+/// Pick the struck region of an upright body from hit height fraction and lateral offset.
+fn region_upright(frac: f64, lat_frac: f64, right: bool, kneeling: bool, rng: &mut Rng) -> Region {
+    // Band tops as a fraction of silhouette height: [legs, pelvis, abdomen, thorax, neck] (estimate).
+    let bands: [f64; 5] = if kneeling { [0.30, 0.38, 0.50, 0.75, 0.80] } else { [0.45, 0.52, 0.62, 0.82, 0.87] };
+    let arm_base = if kneeling { 0.25 } else { 0.12 };
+    let (arm, leg) = if right { (Region::ArmR, Region::LegR) } else { (Region::ArmL, Region::LegL) };
+    let torso_level = frac >= bands[0] && frac < bands[3];
+    if torso_level {
+        let p_arm = arm_base + 0.6 * ((lat_frac - 0.6) / 0.4).clamp(0.0, 1.0);
+        if rng.chance(p_arm) { return arm }
+    }
+    if frac < bands[0] { leg }
+    else if frac < bands[1] { Region::Pelvis }
+    else if frac < bands[2] { Region::Abdomen }
+    else if frac < bands[3] { Region::Thorax }
+    else if frac < bands[4] { Region::Neck }
+    else { Region::Head }
+}
+
+/// Region of a lying body from the along-body coordinate u (0 = crown, 1 = feet).
+fn region_lying(u: f64, right: bool, rng: &mut Rng) -> Region {
+    let (arm, leg) = if right { (Region::ArmR, Region::LegR) } else { (Region::ArmL, Region::LegL) };
+    if u < 0.40 && rng.chance(0.3) { return arm }
+    if u < 0.13 { Region::Head }
+    else if u < 0.17 { Region::Neck }
+    else if u < 0.40 { Region::Thorax }
+    else if u < 0.50 { Region::Abdomen }
+    else if u < 0.60 { Region::Pelvis }
+    else { leg }
+}
+
+/// How much a man's fire departs from aimed fire, 0 (aimed) .. 1 (unaimed).
+fn unaimedness(p: &Person) -> f64 {
+    let s = p.nerve.suppression.max(0.0);
+    let mut u = (s / (s + P::SUPPRESSION_HALF.v()) + P::STRESS_UNAIMED.v() * p.nerve.stress).clamp(0.0, 1.0);
+    match p.nerve.state {
+        NerveState::Steady => {}
+        NerveState::Pinned => u = u.max(P::PINNED_UNAIMED.v()),
+        NerveState::Shaken => u = u.max(P::SHAKEN_UNAIMED.v()),
+        NerveState::Broken => u = 1.0,
+    }
+    u
+}
+
+/// Hold error of a shooter, mrad (1 sd per axis), including the unaimed component.
+fn sigma_hold_mrad(p: &Person, wt: &WeaponType, aim_time_s: f64, u: f64) -> f64 {
+    let mut f = match p.posture {
+        Posture::Prone => if wt.bipod { P::POSTURE_PRONE_BIPOD.v() } else { 1.0 },
+        Posture::Kneeling => P::POSTURE_KNEELING.v(),
+        Posture::Standing => P::POSTURE_STANDING.v(),
+    };
+    if p.posture != Posture::Prone && wt.mass_kg.v() > 8.0 { f *= P::HEAVY_WEAPON_UPRIGHT.v() }
+    if p.vel.len() > P::REST_SPEED.v() { f *= P::MOVING_FACTOR.v() }
+    f *= 1.0 + P::AIM_TIME_EXCESS.v() * (-aim_time_s.max(0.0) / P::AIM_TIME_TAU.v()).exp();
+    f *= 1.0 + P::FATIGUE_FACTOR.v() * p.physio.fatigue.clamp(0.0, 1.0);
+    f *= 1.0 + P::ARM_FACTOR.v() * (1.0 - p.body.capacities.weapon_handling());
+    if p.body.consciousness != Consciousness::Alert { f *= P::IMPAIRED_FACTOR.v() }
+    f *= 1.0 + P::STRESS_HOLD_FACTOR.v() * p.nerve.stress.clamp(0.0, 1.0);
+    let aimed = p.skills.hold_mrad.max(0.05) * f;
+    let unaimed = P::UNAIMED_MRAD.v() * u;
+    (aimed * aimed + unaimed * unaimed).sqrt()
+}
+
+fn burst_step_mrad(p: &Person, wt: &WeaponType) -> f64 {
+    match p.posture {
+        Posture::Prone => if wt.bipod { P::BURST_STEP_BIPOD.v() } else { P::BURST_STEP_PRONE.v() },
+        Posture::Kneeling => P::BURST_STEP_KNEELING.v(),
+        Posture::Standing => P::BURST_STEP_STANDING.v(),
+    }
+}
+
+/// The first ballistics model: point mass with G1 drag. See the crate documentation.
+/// Cached superelevation/TOF table keyed by (weapon id, muzzle velocity bits, BC bits).
+type TableEntry = (WeaponTypeId, u64, u64, Arc<ZeroTable>);
+
+pub struct PointMassBallistics {
+    tables: Mutex<Vec<TableEntry>>,
+}
+
+impl Default for PointMassBallistics { fn default() -> Self { Self::new() } }
+
+impl PointMassBallistics {
+    pub fn new() -> Self { PointMassBallistics { tables: Mutex::new(Vec::new()) } }
+
+    fn table(&self, id: WeaponTypeId, wt: &WeaponType) -> Arc<ZeroTable> {
+        let (mv, bc) = (wt.muzzle_v.v().to_bits(), wt.bc_g1.v().to_bits());
+        let mut g = self.tables.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(t) = g.iter().find(|t| t.0 == id && t.1 == mv && t.2 == bc) { return t.3.clone() }
+        let t = Arc::new(ZeroTable::build(wt));
+        g.push((id, mv, bc, t.clone()));
+        t
+    }
+
+    /// Fly one round from `muzzle` along (azimuth, elevation) and resolve what it meets.
+    #[allow(clippy::too_many_arguments)]
+    fn fly(&self, w: &World, shooter: usize, wt: &WeaponType, muzzle: V3, az: f64, el: f64, rng: &mut Rng, sc: &mut Scratch) -> RoundOutcome {
+        let pr = Proj::of(wt);
+        let nm = P::NEAR_MISS_RADIUS.v();
+        let max_range = P::MAX_RANGE.v();
+        let mut pos = muzzle;
+        let mut vel = V3::new(el.cos() * az.cos(), el.cos() * az.sin(), el.sin()) * wt.muzzle_v.v();
+        let mut o = pos.xy();
+        let mut d = V2::from_angle(az);
+        let mut s_ray = 0.0; // along current ray
+        let mut s_done = 0.0; // horizontal distance flown before the current ray
+        build_cands(w, Some(shooter), o, d, max_range, &mut sc.cands);
+        build_walls(w, o, d, max_range, &mut sc.walls);
+        sc.near.clear();
+        let mut hit: Option<Hit> = None;
+        let end: V3;
+        loop {
+            let speed = vel.len();
+            if speed < P::SPENT_SPEED.v() || s_done + s_ray > max_range || !w.terrain.contains(pos.xy()) { end = pos; break }
+            let s0 = s_ray;
+            // Past everyone: nothing left to hit or pass close to. Only find where the round
+            // comes down (ground at segment ends, 4x longer steps; walls ignored), which is cheap.
+            let clear = sc.cands.iter().all(|c| c.s + nm < s0);
+            let dt = P::FLIGHT_STEP.v() / speed * if clear { 4.0 } else { 1.0 };
+            let (mut p1, mut v1) = pr.step(pos, vel, dt);
+            let ds = (p1.xy() - pos.xy()).len().max(1e-9);
+            if clear {
+                let g1 = w.ground_at(p1.xy());
+                if p1.z < g1 {
+                    let g0 = w.ground_at(pos.xy());
+                    let f = ((pos.z - g0) / ((pos.z - g0) - (p1.z - g1)).max(1e-9)).clamp(0.0, 1.0);
+                    end = pos.lerp(p1, f);
+                    break;
+                }
+                pos = p1; vel = v1; s_ray = s0 + ds;
+                continue;
+            }
+            let mut s1 = s0 + ds;
+            let zat = |s: f64| pos.z + (p1.z - pos.z) * ((s - s0) / ds);
+
+            // Earliest body struck in this segment.
+            let mut body: Option<(f64, usize)> = None;
+            for (ci, c) in sc.cands.iter().enumerate() {
+                if c.s_in > c.s_out || c.s_out < s0 || c.s_in > s1 { continue }
+                let a = c.s_in.max(s0);
+                let b = c.s_out.min(s1);
+                let (za, zb) = (zat(a), zat(b));
+                let top = c.ground + c.top;
+                let sh = if za <= top && za >= c.ground {
+                    Some(a)
+                } else if za > top && zb <= top {
+                    Some(a + (b - a) * (za - top) / (za - zb).max(1e-12))
+                } else if za < c.ground && zb >= c.ground {
+                    Some(a + (b - a) * (c.ground - za) / (zb - za).max(1e-12))
+                } else { None };
+                if let Some(sh) = sh { if body.is_none_or(|(bs, _)| sh < bs) { body = Some((sh, ci)) } }
+            }
+
+            // Terrain and walls before that.
+            let mut stop: Option<V3> = None;
+            let mut redirect = false;
+            // Ask the terrain for exact crossings only if a wall line is in this segment or the
+            // round is at or below ground at either end or the middle (3-point pre-check).
+            let near_ground = {
+                let mid = pos.lerp(p1, 0.5);
+                pos.z <= w.ground_at(pos.xy()) || mid.z <= w.ground_at(mid.xy()) || p1.z <= w.ground_at(p1.xy())
+            };
+            let wall_here = sc.walls.iter().any(|&sw| sw >= s0 - 0.01 && sw <= s1 + 0.01);
+            let crossings = if near_ground || wall_here { w.terrain.crossings(pos, p1) } else { Vec::new() };
+            // Only the first crossing matters: it stops the round, or a perforation truncates
+            // this segment there and the ray is re-cast from the far side.
+            let first = crossings.first().filter(|cr| body.is_none_or(|(bs, _)| s0 + cr.t * ds < bs));
+            if let Some(cr) = first {
+                let s_cr = s0 + cr.t * ds;
+                let at = pos.lerp(p1, cr.t);
+                match cr.kind {
+                    CrossingKind::Ground => stop = Some(at),
+                    CrossingKind::Wall { index, path_thickness_m } => {
+                        let v_here = vel + (v1 - vel) * cr.t;
+                        let e = 0.5 * pr.mass * v_here.dot(v_here);
+                        let stop_m = w.terrain.walls[index].material.stop_thickness_m() * e / P::STOP_REF_ENERGY.v();
+                        if path_thickness_m >= stop_m { stop = Some(at) } else {
+                        let lost = path_thickness_m / stop_m;
+                        let k = (1.0 - lost).max(0.0).sqrt();
+                        // Deflect the residual velocity and restart the ray from the far face.
+                        let sd = P::PEN_DEFLECT_MRAD.v() * 1e-3 * lost;
+                        let (h0, sp) = (v_here.xy().len(), v_here.len() * k);
+                        let az2 = v_here.y.atan2(v_here.x) + rng.gauss(0.0, sd);
+                        let el2 = v_here.z.atan2(h0) + rng.gauss(0.0, sd);
+                        v1 = V3::new(el2.cos() * az2.cos(), el2.cos() * az2.sin(), el2.sin()) * sp;
+                        // Restart just past the wall's centre line so it is not crossed again.
+                        p1 = at + v1 * (0.01 / sp.max(1e-9));
+                        s1 = s_cr;
+                        body = None;
+                        redirect = true;
+                        }
+                    }
+                }
+            }
+
+            let s_end = if let Some(st) = stop { s0 + (st.xy() - pos.xy()).len() } else if let Some((bs, _)) = body { bs } else { s1 };
+            let seg_end = if let Some(st) = stop { st } else if let Some((bs, _)) = body { let f = (bs - s0) / ds; pos.lerp(p1, f) } else { p1 };
+
+            // Near misses along [pos, seg_end].
+            for c in &sc.cands {
+                if c.s < s0 - nm || c.s > s_end + nm { continue }
+                let (dist, t) = seg_point(pos, seg_end, c.centre);
+                if dist >= nm { continue }
+                let vh = (vel + (v1 - vel) * (t * (s_end - s0) / ds).clamp(0.0, 1.0)).len();
+                match sc.near.iter_mut().find(|n| n.0 == c.idx) {
+                    Some(n) => if dist < n.1 { n.1 = dist; n.2 = vh },
+                    None => sc.near.push((c.idx, dist, vh)),
+                }
+            }
+
+            if let Some(st) = stop { end = st; break }
+            if let Some((bs, ci)) = body {
+                let c = sc.cands[ci];
+                let f = (bs - s0) / ds;
+                let at = pos.lerp(p1, f);
+                let v_hit = (vel + (v1 - vel) * f).len();
+                let victim = &w.persons[c.idx];
+                let rel = at.xy() - victim.pos;
+                let right_v = V2::from_angle(victim.facing - std::f64::consts::FRAC_PI_2);
+                let right = rel.dot(right_v) > 0.0;
+                let region = if lying(victim) {
+                    let half = P::LYING_LENGTH.v() * 0.5;
+                    let u = ((half - rel.dot(V2::from_angle(victim.facing))) / (2.0 * half)).clamp(0.0, 1.0);
+                    region_lying(u, right, rng)
+                } else {
+                    let frac = ((at.z - c.ground) / c.top).clamp(0.0, 1.0);
+                    let lat_frac = (rel.len() / body_radius(victim)).clamp(0.0, 1.0);
+                    region_upright(frac, lat_frac, right, victim.posture == Posture::Kneeling, rng)
+                };
+                hit = Some(Hit {
+                    shooter: PersonId(shooter as u32),
+                    victim: victim.id,
+                    region,
+                    mechanism: Mechanism::Bullet,
+                    energy_j: 0.5 * pr.mass * v_hit * v_hit,
+                    velocity: v_hit,
+                    range_m: s_done + bs,
+                });
+                end = at;
+                break;
+            }
+            pos = p1;
+            vel = v1;
+            if redirect {
+                s_done += s1;
+                s_ray = 0.0;
+                o = pos.xy();
+                d = vel.xy().norm();
+                build_cands(w, Some(shooter), o, d, (max_range - s_done).max(0.0), &mut sc.cands);
+                build_walls(w, o, d, (max_range - s_done).max(0.0), &mut sc.walls);
+            } else {
+                s_ray = s1;
+            }
+        }
+        let victim = hit.as_ref().map(|h| h.victim.0 as usize);
+        let near = sc.near.iter()
+            .filter(|n| Some(n.0) != victim && n.1 < nm)
+            .map(|n| (PersonId(n.0 as u32), n.1, n.2 > P::SOUND_SPEED.v()))
+            .collect();
+        RoundOutcome { hit, end: Some(end), near }
+    }
+
+    /// Fragments of a grenade bursting at `at` (ground point). Public for tests and for
+    /// other explosive sources of similar size.
+    pub fn detonate(&self, w: &World, thrower: PersonId, at: V2, rng: &mut Rng) -> Vec<RoundOutcome> {
+        let burst = at.with_z(w.ground_at(at) + P::BURST_HEIGHT.v());
+        let mut summary = RoundOutcome { hit: None, end: Some(burst), near: Vec::new() };
+        let mut out = Vec::new();
+        let rmax = P::FRAG_RADIUS.v();
+        for p in &w.persons {
+            if p.pos.dist(at) > rmax { continue }
+            let g = w.ground_at(p.pos);
+            let top = body_top(p);
+            let centre = p.pos.with_z(g + top * 0.5);
+            let r = burst.dist(centre).max(0.5);
+            if r > rmax { continue }
+            let sight = w.terrain.sight(burst, centre);
+            let mut hits = 0;
+            if !sight.blocked {
+                let to_burst = at - p.pos;
+                let cos_d = if to_burst.len() > 1e-6 { to_burst.norm().dot(V2::from_angle(p.facing)) } else { 0.0 };
+                let area = if lying(p) {
+                    let sin_d = (1.0 - cos_d * cos_d).max(0.0).sqrt();
+                    (P::LYING_LENGTH.v() * sin_d + P::LYING_WIDTH.v() * cos_d.abs()) * P::LYING_HEIGHT.v() * 0.9
+                } else { p.posture.frontal_area_m2() };
+                let lambda = (P::FRAG_COUNT.v() * area / (4.0 * std::f64::consts::PI * r * r) * sight.transmittance).min(50.0);
+                hits = poisson(lambda, rng);
+                let weights = frag_weights(p, cos_d);
+                for _ in 0..hits {
+                    let m = P::FRAG_MASS_MEDIAN.v() * rng.gauss(0.0, P::FRAG_MASS_LOGSD.v()).exp();
+                    let decay = P::FRAG_DECAY_M.v() * (m / P::FRAG_MASS_MEDIAN.v()).cbrt();
+                    let v = P::FRAG_V0.v() * (-r / decay).exp();
+                    let e = (0.5 * m * v * v).clamp(1.0, P::FRAG_E_MAX.v());
+                    out.push(RoundOutcome {
+                        hit: Some(Hit {
+                            shooter: thrower, victim: p.id, region: pick_region(&weights, rng), mechanism: Mechanism::Fragment,
+                            energy_j: e, velocity: (2.0 * e / m).sqrt(), range_m: r,
+                        }),
+                        end: Some(centre),
+                        near: Vec::new(),
+                    });
+                }
+            }
+            if hits == 0 && r <= P::BLAST_NEAR.v() { summary.near.push((p.id, r, false)) }
+        }
+        out.insert(0, summary);
+        out
+    }
+}
+
+/// Knuth's Poisson sampler (lambda is capped at 50 by the caller).
+fn poisson(lambda: f64, rng: &mut Rng) -> u32 {
+    if lambda <= 0.0 { return 0 }
+    let l = (-lambda).exp();
+    let mut k = 0;
+    let mut p = 1.0;
+    loop {
+        p *= rng.f64();
+        if p <= l || k >= 200 { return k }
+        k += 1;
+    }
+}
+
+/// Region weights for fragment hits, in Region::ALL order (grade D estimates of presented area).
+fn frag_weights(p: &Person, cos_d: f64) -> [f64; 9] {
+    if lying(p) {
+        if cos_d > 0.7 { [0.30, 0.04, 0.20, 0.04, 0.02, 0.15, 0.15, 0.05, 0.05] }
+        else if cos_d < -0.7 { [0.04, 0.01, 0.08, 0.05, 0.15, 0.04, 0.04, 0.30, 0.29] }
+        else { [0.08, 0.02, 0.20, 0.12, 0.10, 0.08, 0.08, 0.16, 0.16] }
+    } else if p.posture == Posture::Kneeling {
+        [0.12, 0.03, 0.25, 0.12, 0.06, 0.10, 0.10, 0.11, 0.11]
+    } else {
+        [0.09, 0.02, 0.20, 0.12, 0.07, 0.08, 0.08, 0.17, 0.17]
+    }
+}
+
+fn pick_region(wts: &[f64; 9], rng: &mut Rng) -> Region {
+    let total: f64 = wts.iter().sum();
+    let mut x = rng.f64() * total;
+    for (i, &wt) in wts.iter().enumerate() {
+        if x < wt { return Region::ALL[i] }
+        x -= wt;
+    }
+    Region::ALL[8]
+}
+
+impl BallisticsModel for PointMassBallistics {
+    fn fire(&self, w: &World, req: &ShotRequest, rng: &mut Rng) -> Vec<RoundOutcome> {
+        let si = req.shooter.0 as usize;
+        let Some(shooter) = w.persons.get(si) else { return Vec::new() };
+        let Some(ws) = shooter.kit.weapon.as_ref() else { return Vec::new() };
+        if req.rounds == 0 { return Vec::new() }
+        let wt = w.catalogue.weapon(ws.ty);
+        let zt = self.table(ws.ty, wt);
+        let g0 = w.ground_at(shooter.pos);
+        let muzzle = shooter.pos.with_z(g0 + (shooter.posture.eye_height_m() - P::MUZZLE_BELOW_EYE.v()).max(0.2));
+        let dxy = req.aim.xy() - muzzle.xy();
+        let range = dxy.len().max(1.0);
+        let az0 = dxy.y.atan2(dxy.x);
+        let el_los = (req.aim.z - muzzle.z).atan2(range);
+        let u = unaimedness(shooter);
+
+        // Range estimate -> sight setting / holdover (vertical error growing with range).
+        let sd_re = (P::RANGE_EST_BASE.v() - P::RANGE_EST_SKILL.v() * shooter.skills.fieldcraft.clamp(0.0, 1.0)) * (1.0 + u);
+        let r_est = range * rng.gauss(0.0, sd_re).exp();
+        let sight_el = if r_est > P::BATTLE_SIGHT_MAX.v() && u < 0.5 { zt.el(r_est) } else { zt.el(P::BATTLE_SIGHT_ZERO.v()) };
+
+        // Lead error against a moving target near the aim point.
+        let mut sd_lead = 0.0;
+        if req.aimed_at_contact {
+            let tgt = w.persons.iter().enumerate()
+                .filter(|(i, p)| *i != si && p.pos.dist(req.aim.xy()) < P::LEAD_MATCH_RADIUS.v())
+                .min_by(|a, b| a.1.pos.dist(req.aim.xy()).total_cmp(&b.1.pos.dist(req.aim.xy())));
+            if let Some((_, t)) = tgt {
+                let v_perp = dxy.norm().cross(t.vel).abs();
+                sd_lead = P::LEAD_ERROR_FRAC.v() * v_perp * zt.tof(range) / range;
+            }
+        }
+        let sd_w = wt.dispersion_mrad.v() * 1e-3;
+        let mut sc = Scratch::default();
+        let mut out = Vec::with_capacity(req.rounds as usize);
+        if wt.automatic && req.rounds > 1 {
+            // One aim error for the burst, a random walk per round, weapon dispersion per round.
+            let sd_aim = ((sigma_hold_mrad(shooter, wt, req.aim_time_s, u) * 1e-3).powi(2) + sd_lead * sd_lead).sqrt();
+            let (bh, bv) = (rng.gauss(0.0, sd_aim), rng.gauss(0.0, sd_aim));
+            let step = burst_step_mrad(shooter, wt) * 1e-3 * (1.0 + u);
+            let (mut wh, mut wv) = (0.0, 0.0);
+            for k in 0..req.rounds {
+                if k > 0 {
+                    wh += rng.gauss(0.0, step);
+                    wv += rng.gauss(P::BURST_CLIMB.v() * step, step);
+                }
+                let az = az0 + bh + wh + rng.gauss(0.0, sd_w);
+                let el = el_los + sight_el + bv + wv + rng.gauss(0.0, sd_w);
+                out.push(self.fly(w, si, wt, muzzle, az, el, rng, &mut sc));
+            }
+        } else {
+            for k in 0..req.rounds {
+                let t_aim = if k == 0 { req.aim_time_s } else { wt.min_interval_s.v() };
+                let sd_h = sigma_hold_mrad(shooter, wt, t_aim, u) * 1e-3;
+                let sd = (sd_h * sd_h + sd_w * sd_w + sd_lead * sd_lead).sqrt();
+                let az = az0 + rng.gauss(0.0, sd);
+                let el = el_los + sight_el + rng.gauss(0.0, sd);
+                out.push(self.fly(w, si, wt, muzzle, az, el, rng, &mut sc));
+            }
+        }
+        out
+    }
+
+    fn grenade(&self, w: &World, thrower: PersonId, at: V2, rng: &mut Rng) -> (V2, Vec<RoundOutcome>) {
+        let p = w.person(thrower);
+        let caps = &p.body.capacities;
+        let posture_f = match p.posture { Posture::Standing => 1.0, Posture::Kneeling => P::GRENADE_KNEELING.v(), Posture::Prone => P::GRENADE_PRONE.v() };
+        let max = P::GRENADE_MAX_RANGE.v() * posture_f * (0.3 + 0.7 * caps.arm_left.max(caps.arm_right).clamp(0.0, 1.0));
+        let d = at - p.pos;
+        let target = if d.len() > max { p.pos + d.norm() * max } else { at };
+        let dist = target.dist(p.pos);
+        let u = unaimedness(p);
+        let skill = (0.5 + 0.5 * p.skills.hold_mrad).clamp(0.5, 3.0);
+        let sd = P::GRENADE_ERR_FRAC.v() * dist + P::GRENADE_ERR_BASE.v() * skill + P::GRENADE_ERR_UNAIMED.v() * u;
+        let mut land = target + V2::new(rng.gauss(0.0, sd), rng.gauss(0.0, sd));
+        // A tall wall in the way stops the throw; the grenade drops on the thrower's side.
+        let g0 = w.ground_at(p.pos);
+        let mut first: Option<f64> = None;
+        for wl in &w.terrain.walls {
+            if let Some((t, uu)) = rb_core::geom::seg_intersect(p.pos, land, wl.a, wl.b) {
+                let top = w.ground_at(wl.a.lerp(wl.b, uu)) + wl.height_m;
+                if top - g0 > P::GRENADE_WALL_BLOCK.v() && first.is_none_or(|f| t < f) { first = Some(t) }
+            }
+        }
+        if let Some(t) = first {
+            let full = land - p.pos;
+            let back = (full.len() * t - 1.0).max(0.0);
+            land = p.pos + full.norm() * back;
+        }
+        let land = w.terrain.clamp(land);
+        (land, self.detonate(w, thrower, land, rng))
+    }
+}
