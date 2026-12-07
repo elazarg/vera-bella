@@ -411,7 +411,17 @@ impl HumanSenses {
                         tau
                     }
                 };
-                let Some(mut tau) = tau else { self.tracks[idx] = None; continue };
+                let Some(mut tau) = tau else {
+                    // A tracked man who drops out of sight as he falls hit is seen to go down: the
+                    // observer was watching him (P4: perceived, not omniscient — a man who ducks
+                    // unhurt is merely lost from view).
+                    if tracked && down {
+                        let err = k::POS_ERR_BASE_M.v() + k::POS_ERR_RANGE_FRAC.v() * r;
+                        out[o].push(Percept::Saw { key: ContactKey(t as u32), pos: tgt.pos, err_m: err, side: None, posture, firing: false, down: true, class: None });
+                    }
+                    self.tracks[idx] = None;
+                    continue
+                };
                 // Smoke is never cached: clouds drift and grow every step.
                 if !w.smoke.is_empty() {
                     let aim = tgt.pos.with_z(tgt.ground + k::AIM_HEIGHT_FRAC.v() * posture.top_m());

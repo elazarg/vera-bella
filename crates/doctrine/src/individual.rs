@@ -9,7 +9,7 @@ use rb_core::belief::{ContactKey, FriendStatus};
 use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task};
 use rb_core::control::{Act, AimPoint, Observation};
 use rb_core::data::WeaponClass;
-use rb_core::geom::angle_diff;
+use rb_core::geom::{angle_diff, point_segment};
 use rb_core::org::{Billet, Echelon, Formation};
 use rb_core::person::{Busy, NerveState, Pace, Posture};
 use rb_core::ports::Percept;
@@ -158,6 +158,9 @@ pub struct Individual {
     reach_fails: Vec<(PersonId, u32)>,
     stand_refused_until: Time,
     fire_refused: Option<(AimPoint, Time)>,
+    /// My prepared fighting position (foxhole) in a defence, once found: (place, posture).
+    prepared: Option<(V2, Posture)>,
+    prepared_checked: bool,
 }
 
 impl Individual {
@@ -195,6 +198,8 @@ impl Individual {
             reach_fails: Vec::new(),
             stand_refused_until: -1e9,
             fire_refused: None,
+            prepared: None,
+            prepared_checked: false,
         }
     }
 
@@ -310,7 +315,7 @@ impl Individual {
             self.held.remove(0);
         }
 
-        let order = current_order(bv, &[&b.orders, &self.held]);
+        let order = current_order(bv, &[&b.orders, &self.held], t, &self.codes);
         let oid = order.as_ref().map(|o| o.id);
         if oid != self.order_id {
             self.order_id = oid;
@@ -562,14 +567,37 @@ impl Individual {
         }
     }
 
+    /// Consolidation (FM 7-10, 1942: reorganize on the objective, using the enemy's own
+    /// positions): if the objective lies on a linear work (trench parapet, bank, wall), the line
+    /// is laid along it and each man takes the near side of it as cover; else a line across the
+    /// attack direction.
     fn consolidate(&mut self, obs: &Observation, plan: &mut Plan, obj: V2, k: usize, d: f64) {
-        let facing = self.attack_dir.unwrap_or(obs.me.facing);
+        let mut facing = self.attack_dir.unwrap_or(obs.me.facing);
+        let fwd = V2::from_angle(facing);
+        let work = obs
+            .map
+            .walls
+            .iter()
+            .filter(|w| w.height_m >= 0.5 && w.a.dist(w.b) >= 10.0)
+            .filter(|w| point_segment(obj, w.a, w.b).0 <= 6.0 && (w.b - w.a).norm().perp().dot(fwd).abs() >= 0.5)
+            .min_by(|a, b| point_segment(obj, a.a, a.b).0.total_cmp(&point_segment(obj, b.a, b.b).0));
+        if let Some(w) = work {
+            let n = (w.b - w.a).norm().perp();
+            facing = if n.dot(fwd) >= 0.0 { n.angle() } else { (-n).angle() };
+        }
         let slot = to_world(obj, facing, formation_offset(Formation::Line, k, d));
-        if obs.me.pos.dist(slot) > 2.0 {
-            plan.go(slot, Pace::Quick, 40, "consolidate: taking a place on the objective");
+        let (spot, posture) = if work.is_some() {
+            let (s, p, _) = fighting_spot(obs.map, slot, facing, COVER_SNAP_M);
+            (s, p)
+        } else {
+            (slot, Posture::Prone)
+        };
+        if obs.me.pos.dist(spot) > 2.0 {
+            plan.go(spot, Pace::Quick, 40, "consolidate: taking a place on the objective");
         } else {
             plan.stay(40, "consolidate: holding the objective");
-            plan.set_posture(40, Posture::Prone);
+            plan.set_posture(40, posture);
+            self.fight_posture = Some(posture);
         }
         plan.watch = Some(Some((facing, 0.8)));
     }
@@ -651,9 +679,29 @@ impl Individual {
         pos + lat * off(j)
     }
 
-    /// My fighting position for a defence or support-by-fire task: my place on the line (or by
-    /// the gun), snapped behind a wall facing the enemy if one is within a few metres.
+    /// My prepared position (foxhole) for a defence of `pos`: found where I stand when my first
+    /// defence order begins (a man already dug in), then kept for as long as the ordered position stays within reach of it
+    /// (a fresh order re-siting the squad line does not pull a man out of his hole).
+    pub(crate) fn prepared_for(&mut self, obs: &Observation, sit: &Sit, pos: V2, facing: f64) -> Option<(V2, Posture)> {
+        if !matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Defend { .. })) {
+            return None;
+        }
+        if !self.prepared_checked {
+            self.prepared_checked = true;
+            if let Some(posture) = prepared_position(obs.map, obs.me.pos, facing) {
+                self.prepared = Some((obs.me.pos, posture));
+            }
+        }
+        self.prepared.filter(|(p, _)| p.dist(pos) <= POSITION_REACH_M + self.era.squad_frontage_m())
+    }
+
+    /// My fighting position for a defence or support-by-fire task: my prepared position if I
+    /// have one, else my place on the line (or by the gun), snapped behind a wall facing the
+    /// enemy if one is within a few metres.
     fn fighting_position(&mut self, obs: &Observation, sit: &Sit, pos: V2, facing: f64, frontage: f64) -> (V2, Posture, &'static str) {
+        if let Some((spot, posture)) = self.prepared_for(obs, sit, pos, facing) {
+            return (spot, posture, "in my prepared fighting position");
+        }
         let roles = self.roles(obs);
         if let Some(gunner) = self.my_gunner(obs, &roles, self.role, obs.me.id) {
             if let Some(gp) = sit.friend_pos(obs, gunner) {
@@ -830,6 +878,15 @@ impl Individual {
                 }
             }
             Team::Manoeuvre | Team::Hq => {
+                // Bound straight ahead in my own lane (parallel to the attack direction), keeping
+                // the interval to my neighbours, not toward the objective point: rushes aimed at
+                // one point converge and bunch the line at the assault position (FM 7-10, 1942:
+                // the squad advances keeping its intervals; grade C).
+                let lane = self.attack_dir.map(V2::from_angle).filter(|_| matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Assault { .. })));
+                let (dir_v, dist) = match lane {
+                    Some(u) => (u, (obj - me.pos).dot(u).max(0.0).max(dist - 30.0)),
+                    None => ((obj - me.pos).norm(), dist),
+                };
                 if dist <= ASSAULT_POSITION_M {
                     plan.stay(70, "fire and movement: at the assault position, waiting for the assault");
                     plan.set_posture(70, Posture::Prone);
@@ -841,7 +898,7 @@ impl Individual {
                     let dest = match self.bound_dest {
                         Some((ph, dst)) if ph == phase => dst,
                         _ => {
-                            let dst = me.pos + (obj - me.pos).norm() * BOUND_M.min(dist - ASSAULT_POSITION_M + 5.0);
+                            let dst = me.pos + dir_v * BOUND_M.min(dist - ASSAULT_POSITION_M + 5.0);
                             self.bound_dest = Some((phase, dst));
                             dst
                         }
@@ -874,13 +931,15 @@ impl Individual {
             return;
         }
         let medic = self.role == Billet::Medic;
-        if obs.billet.is_leader && !medic {
-            return; // leaders lead; aid is for the men and the medic
-        }
-        if !medic && sit.heavy {
-            return;
-        }
-        let radius = if medic { 80.0 } else { 5.0 };
+        // Behind cover toward the threat (a parapet, bank or wall he can lie against): FM 21-11
+        // (1944), First Aid for Soldiers, teaches self-aid lying in cover — sulfa and the first
+        // aid dressing — and aid to a comrade beside you in the same cover (grade B, manual).
+        let threat_dir = sit.threat_bearing.unwrap_or(me.facing);
+        let covered = |p: V2| prepared_position(obs.map, p, threat_dir).is_some();
+        let in_cover = covered(me.pos);
+        let leader = obs.billet.is_leader && !medic; // leaders lead; aid is for the men and the medic
+        let pinned_down = !medic && sit.heavy;
+        let radius = if medic { 80.0 } else if pinned_down { 2.0 } else { 5.0 };
         let limit = if medic { 180.0 } else { 60.0 };
         let mut cands = sit.friends_down.clone();
         if medic {
@@ -891,9 +950,12 @@ impl Individual {
             }
         }
         let treated = |who: PersonId, tr: &[(PersonId, f64)]| tr.iter().find(|x| x.0 == who).map_or(0.0, |x| x.1);
+        let buddy_ok = !leader && (!pinned_down || in_cover);
         let best = cands
             .iter()
+            .filter(|_| buddy_ok)
             .filter(|(who, p)| *who != me.id && p.dist(me.pos) <= radius && treated(*who, &self.treated) < limit)
+            .filter(|(_, p)| !pinned_down || covered(*p) || p.dist(me.pos) <= 1.5)
             .min_by(|a, b| a.1.dist(me.pos).total_cmp(&b.1.dist(me.pos)).then(a.0.cmp(&b.0)))
             .copied();
         if let Some((who, pos)) = best {
@@ -914,9 +976,12 @@ impl Individual {
             }
             return;
         }
-        if me.bleeding && !sit.under_fire && treated(me.id, &self.treated) < 60.0 {
+        if me.bleeding && (!sit.under_fire || in_cover) && treated(me.id, &self.treated) < 60.0 {
             plan.treat = Some(me.id);
             plan.stay(46, "self-aid: dressing my own wound");
+            if sit.under_fire {
+                plan.set_posture(46, Posture::Prone);
+            }
             match self.treated.iter_mut().find(|x| x.0 == me.id) {
                 Some(x) => x.1 += dt,
                 None => self.treated.push((me.id, dt)),
@@ -1040,8 +1105,12 @@ impl Individual {
         let open_r = self.era.open_range_m(class, defending);
         // Fire control. An order without fire at will means: hold fire until the enemy is at
         // close range, or I am fired upon, or the leader gives "open fire" (voice or whistle).
+        // "Fired upon" means effective fire on me (a hit, several near misses at once, or heavy
+        // suppression), not stray rounds or area fire raking the line: fire is withheld to keep
+        // the positions concealed until it can be decisive (FM 7-10, 1942, defence: fire control;
+        // grade C), and that reason lapses once the enemy is plainly hitting my position.
         let at_will = sit.order.as_ref().is_none_or(|o| o.fire_at_will);
-        if !at_will && self.fire_perm.is_none() && sit.under_fire {
+        if !at_will && self.fire_perm.is_none() && sit.under_fire && sit.heavy {
             self.fire_perm = Some(true); // the fire fight has begun
         }
         let holding = !at_will && self.fire_perm != Some(true);
@@ -1288,7 +1357,11 @@ impl Individual {
                 }
             }
         }
-        if let Some((p, _)) = posture {
+        // A throw is made from the posture he is in (the throw was planned for its reach) and he
+        // goes down after it: a posture change first would make him busy and the kernel would
+        // refuse the throw ("busy"), every step, so smoke was never thrown.
+        let throwing = me.busy == Busy::Free && (plan.grenade.is_some() || plan.smoke.is_some());
+        if let Some((p, _)) = posture.filter(|_| !throwing) {
             let refused = p == Posture::Standing && t < self.stand_refused_until;
             if p != me.posture && !refused && !matches!(me.busy, Busy::ChangingPosture { .. }) {
                 acts.push(Act::Posture(p));

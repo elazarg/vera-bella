@@ -149,6 +149,17 @@ pub const STRESS_SUPP_RATE: Param = Param::new(0.003, "1/s", Grade::T, "~2 min p
 pub const STRESS_WOUND_RATE: Param = Param::new(0.001, "1/s", Grade::T, "wounded man's fear grows");
 pub const STRESS_ISOLATED_FIRE_RATE: Param = Param::new(0.0015, "1/s", Grade::T, "alone under fire");
 pub const STRESS_ISOLATED_RATE: Param = Param::new(0.0003, "1/s", Grade::T, "alone, quiet");
+/// Protection: a man behind a parapet facing the threat (foxhole, bank, wall) that he can drop
+/// behind accumulates stress from suppression at PROTECTED_STRESS_K of the rate in the open.
+/// Grade T, qualitative support only: men in good holes held under heavy small-arms fire
+/// (docs/03 V1: the I&R platoon in log-covered foxholes held through three assaults); Stouffer et
+/// al., The American Soldier vol. 2 (1949), ch. 2, report fear rising with felt helplessness and
+/// exposure rather than with the noise of fire as such (unverified page). Value tuned, not measured.
+pub const PROTECTED_STRESS_K: Param = Param::new(0.35, "1", Grade::T, "estimate; dug-in men tolerate suppression longer");
+/// Least parapet height that counts as protection, m (a man lying behind it is covered: prone
+/// top 0.35 m), and how far his body may be from its near face, m.
+pub const PROTECT_MIN_H_M: Param = Param::new(0.45, "m", Grade::D, "covers a prone man");
+pub const PROTECT_REACH_M: Param = Param::new(1.0, "m", Grade::D, "lying against the parapet");
 /// Stress impulses: friend seen going down within 30 m; own hit.
 pub const STRESS_FRIEND_DOWN: Param = Param::new(0.08, "1", Grade::T, "casualty seen nearby");
 pub const FRIEND_DOWN_R_M: Param = Param::new(30.0, "m", Grade::D, "nearby");

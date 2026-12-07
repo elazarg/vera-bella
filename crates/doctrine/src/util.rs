@@ -62,21 +62,25 @@ pub(crate) fn task_point(t: &Task) -> Option<V2> {
 }
 
 /// The order in force for me: the latest addressed to my unit, else to my parent unit.
-pub(crate) fn current_order(b: &BilletView, sources: &[&[Order]]) -> Option<Order> {
-    let mut best: Option<(u8, Time, u64, &Order)> = None;
+/// An order whose trigger has not yet fired (a pre-loaded "on the signal, shift fire") does not
+/// displace an active one: it is current only if no active order is held (the unit then waits
+/// for its signal).
+pub(crate) fn current_order(b: &BilletView, sources: &[&[Order]], t: Time, codes: &[(u8, Time)]) -> Option<Order> {
+    let mut best: Option<(bool, u8, Time, u64, &Order)> = None;
     for list in sources {
         for o in list.iter() {
             let prio = if o.to == b.unit { 2 } else if Some(o.to) == b.parent_unit { 1 } else { continue };
+            let active = trigger_met(o, t, codes);
             let better = match best {
                 None => true,
-                Some((p, t, i, _)) => prio > p || (prio == p && (o.issued_at > t || (o.issued_at == t && o.id > i))),
+                Some((a, p, ti, i, _)) => (active && !a) || (active == a && (prio > p || (prio == p && (o.issued_at > ti || (o.issued_at == ti && o.id > i))))),
             };
             if better {
-                best = Some((prio, o.issued_at, o.id, o));
+                best = Some((active, prio, o.issued_at, o.id, o));
             }
         }
     }
-    best.map(|b| b.3.clone())
+    best.map(|b| b.4.clone())
 }
 
 /// Has the order's trigger fired, given the whistle codes heard?
@@ -166,6 +170,29 @@ pub(crate) fn fighting_spot(map: &Terrain, slot: V2, facing: f64, radius: f64) -
         }
     }
     (map.clamp(slot), Posture::Prone, false)
+}
+
+/// Is `p` a prepared fighting position facing `facing`: a parapet (a wall facing the enemy, as
+/// used for foxholes and dug-in positions) within 1.5 m in front of it? Returns the posture
+/// to fight from (kneeling behind 0.6–1.2 m, prone behind anything lower).
+/// FM 7-10 (1942) and FM 21-100: in a prepared defence each man has his own foxhole, sited in
+/// advance with his sector of fire; he stays in it and does not move to a new place on a fresh
+/// order unless told to (grade C, doctrine text).
+pub(crate) fn prepared_position(map: &Terrain, p: V2, facing: f64) -> Option<Posture> {
+    let fwd = V2::from_angle(facing);
+    let mut best: Option<(f64, f64)> = None;
+    for w in &map.walls {
+        let (d, u) = point_segment(p, w.a, w.b);
+        let n = (w.b - w.a).norm().perp();
+        let on = w.a.lerp(w.b, u);
+        if n.dot(fwd).abs() < 0.7 || d > 1.5 || (on - p).dot(fwd) <= 0.0 {
+            continue;
+        }
+        if best.is_none_or(|(bd, _)| d < bd) {
+            best = Some((d, w.height_m));
+        }
+    }
+    best.map(|(_, h)| if (0.6..=1.2).contains(&h) { Posture::Kneeling } else { Posture::Prone })
 }
 
 /// Where a smoke grenade should land to screen the line of sight from `threat` to `screen`

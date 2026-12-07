@@ -386,7 +386,13 @@ impl SquadLeaderDrill {
             self.set_phase(Phase::Occupy, t);
         }
         // the leader's own fighting position: the centre of the line, behind a wall if one is close
-        let (spot, posture, _) = fighting_spot(obs.map, pos, facing, 8.0);
+        let (spot, posture) = match ind.prepared_for(obs, sit, pos, facing) {
+            Some(x) => x,
+            None => {
+                let (s, p, _) = fighting_spot(obs.map, pos, facing, 8.0);
+                (s, p)
+            }
+        };
         if self.phase == Phase::Occupy {
             if me.pos.dist(spot) > 6.0 {
                 plan.go(spot, Pace::Quick, 40, if support { "support by fire: moving to the support position" } else { "defend: moving to the position" });
@@ -421,7 +427,8 @@ impl SquadLeaderDrill {
             plan.face = Some(facing);
         }
         // holding fire: the leader opens it when the enemy reaches close range or fires on us
-        if !fire_at_will && !self.opened_fire && (sit.under_fire || sit.hostile_near_m <= CLOSE_RANGE_M) {
+        // (effective fire on us, as in the individual layer: not stray rounds or area fire)
+        if !fire_at_will && !self.opened_fire && ((sit.under_fire && sit.heavy) || sit.hostile_near_m <= CLOSE_RANGE_M) {
             self.opened_fire = true;
             if let Some(tg) = &sit.target {
                 self.shout(Command::Enemy { bearing: bearing(me.pos, tg.pos) });
@@ -526,16 +533,13 @@ impl SquadLeaderDrill {
     fn smoke(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
         let me = obs.me;
         let t = obs.t;
-        let dbg = |w: &str| if std::env::var("SMOKEDBG").is_ok() && sit.last_fire_age <= 5.0 { eprintln!("SMOKEDBG {}", w); };
-        if me.smoke_grenades == 0 { dbg("none"); return; }
-        if t - self.last_smoke < SMOKE_INTERVAL_S { dbg("interval"); return; }
-        if me.busy != rb_core::person::Busy::Free { dbg("busy"); return; }
-        if plan.grenade.is_some() { dbg("grenade"); return; }
-        if matches!(me.nerve, NerveState::Pinned | NerveState::Broken) { dbg("pinned"); return; }
-        if sit.last_fire_age > 5.0 {
+        if me.smoke_grenades == 0 || t - self.last_smoke < SMOKE_INTERVAL_S || me.busy != rb_core::person::Busy::Free || plan.grenade.is_some() {
             return;
         }
-        let Some(threat) = sit.threat else { dbg("nothreat"); return };
+        if matches!(me.nerve, NerveState::Pinned | NerveState::Broken) || sit.last_fire_age > 5.0 {
+            return;
+        }
+        let Some(threat) = sit.threat else { return };
         let td = threat.dist(me.pos);
         if !(40.0..=800.0).contains(&td) {
             return;
@@ -576,9 +580,7 @@ impl SquadLeaderDrill {
                 screen = p;
             }
         }
-        if why.is_none() { dbg("nowhy"); }
         if let Some(w) = why {
-            dbg("THROW");
             let at = smoke_point(me.pos, screen, threat, obs.wind, max_throw);
             plan.smoke = Some(at);
             plan.stay(78, w);

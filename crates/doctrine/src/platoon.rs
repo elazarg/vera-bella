@@ -598,7 +598,17 @@ impl PlatoonLeaderPlan {
     }
 
     fn next_send(&mut self, obs: &Observation, sit: &Sit, walk_to: &mut Option<V2>) -> Option<(Act, &'static str)> {
-        // orders
+        // orders: first to every squad leader within voice reach, so that an order waiting on
+        // a runner or a walk to a distant squad does not hold up the ones he can give at once
+        for idx in 0..self.issues.len() {
+            if self.issues[idx].sent_to.is_some() || self.issues[idx].hold {
+                continue;
+            }
+            let Some(leader) = Self::leader_of(obs, self.issues[idx].unit) else { continue };
+            let Some(ch) = sit.friend_pos(obs, leader).and_then(|p| voice_for(obs.me.pos.dist(p), sit.reach)) else { continue };
+            self.issues[idx].sent_to = Some(leader);
+            return Some((Act::Say { channel: ch, to: Addressee::Person(leader), content: Content::Order(self.issues[idx].order.clone()) }, "giving an order by voice"));
+        }
         for idx in 0..self.issues.len() {
             if self.issues[idx].sent_to.is_some() || self.issues[idx].hold {
                 continue;

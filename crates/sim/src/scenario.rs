@@ -359,8 +359,13 @@ pub fn lanzerath_terrain() -> Terrain {
     for j in 0..t.ny { for i in 0..t.nx {
         let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
         let k = j * t.nx + i;
-        // A low fold south of the road (y ≈ 110) hides the assembly area from the ridge.
-        let fold = 3.5 * (-((y - 110.0) / 30.0).powi(2)).exp();
+        // A low fold south of the road (y ≈ 110) hides the assembly area from the ridge. 5 m: the
+        // least height whose dead ground (seen from a kneeling man on the ridge 9 m up and ~320 m
+        // away) covers a standing man to ~200 m behind the crest, so the platoons form up unseen
+        // and are first seen coming over it at ~320 m. Historically the attackers formed up in and
+        // behind Lanzerath village and its road ditches, out of sight of the ridge (docs/03 V1);
+        // the fold stands in for that dead ground (grade T: terrain sketch, not survey).
+        let fold = 5.0 * (-((y - 110.0) / 30.0).powi(2)).exp();
         t.height_m[k] = (9.0 * ((y - 180.0) / 240.0).clamp(0.0, 1.0) + fold + 0.6 * (x / 70.0).sin()) as f32;
         if y > 420.0 { t.veg_height_m[k] = 14.0; t.veg_extinction[k] = 0.10; } // pines
         if x > 420.0 && y < 200.0 { t.veg_height_m[k] = 6.0; t.veg_extinction[k] = 0.3; } // village edge (no building model yet)
@@ -376,24 +381,28 @@ pub fn lanzerath(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     let q_us = Quality { hold_mrad: 0.8, training_months: 10.0, proficiency: 0.7, cohesion: 0.7 }; // I&R platoon: picked men (grade D)
     let q_fj = Quality { hold_mrad: 1.1, training_months: 3.0, proficiency: 0.35, cohesion: 0.4 }; // 9th FJ Regt: newly raised, ex-Luftwaffe personnel (grade D, docs/03 V1)
     let mut fj_platoons = vec![];
+    let mut squad_sectors = vec![];
     let us;
     {
         let mut b = Builder::new(&mut w);
         let sig = era1944::us_signals();
         us = b.unit("I&R Platoon", US, Echelon::Platoon, None, sig.clone(), q_us);
         let edge_y = 424.0;
-        // 18 men + 4-man FO team (docs/03 V1). Weapons: M1 rifles and carbines, 2 BAR, 1 light MG.
+        // 18 men + 4-man FO team = 22 (docs/03 V1): HQ of 4 and three squads of 6. Weapons: M1
+        // rifles and carbines, 2 BAR, 1 light MG. The HQ starts where the platoon leader's drill
+        // places him in a defence (40 m behind the line), so nobody has to move at the start.
         let hq = [(Billet::PlatoonLeader, "M1 carbine", 90), (Billet::PlatoonSergeant, "M1 rifle", 150), (Billet::Messenger, "M1 rifle", 120), (Billet::Rifleman, "M1 carbine", 90)];
-        for (i, (bt, wp, sp)) in hq.into_iter().enumerate() { b.person(us, bt, wp, sp, 3, V2::new(250.0 + i as f64 * 5.0, edge_y + 12.0), std::f64::consts::FRAC_PI_2, q_us); }
+        for (i, (bt, wp, sp)) in hq.into_iter().enumerate() { b.person(us, bt, wp, sp, 3, V2::new(252.0 + i as f64 * 5.0, edge_y + 40.0), std::f64::consts::FRAC_PI_2, q_us); }
         let squads: [&[(Billet, &str, u32)]; 3] = [
             &[(Billet::SquadLeader, "M1 rifle", 150), (Billet::AutoRifleman, "M1918A2 BAR", 400), (Billet::AsstAutoRifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 carbine", 90)],
             &[(Billet::SquadLeader, "M1 rifle", 150), (Billet::MgGunner, "M1919A4", 1250), (Billet::MgAssistant, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 carbine", 90)],
-            &[(Billet::SquadLeader, "M1 rifle", 150), (Billet::AutoRifleman, "M1918A2 BAR", 400), (Billet::AsstAutoRifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 carbine", 90)],
+            &[(Billet::SquadLeader, "M1 rifle", 150), (Billet::AutoRifleman, "M1918A2 BAR", 400), (Billet::AsstAutoRifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 carbine", 90)],
         ];
         for (s, roster) in squads.iter().enumerate() {
             let sq = b.unit(&format!("{} Squad", ["1st", "2nd", "3rd"][s]), US, Echelon::Squad, Some(us), sig.clone(), q_us);
             b.w.unit_mut(sq).formation = Formation::Line;
             let x0 = 130.0 + s as f64 * 92.0;
+            squad_sectors.push((sq, V2::new(x0 + (roster.len() - 1) as f64 * 6.5, edge_y + 2.0)));
             for (i, (bt, wp, sp)) in roster.iter().enumerate() {
                 let pos = V2::new(x0 + i as f64 * 13.0, edge_y + 2.0);
                 b.person(sq, *bt, wp, *sp, 4, pos, std::f64::consts::FRAC_PI_2, q_us);
@@ -418,7 +427,18 @@ pub fn lanzerath(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     }
     for p in w.persons.iter_mut() { p.posture = if p.side == US { Posture::Kneeling } else { Posture::Prone }; }
     // Bouck's platoon held fire until the attackers reached the wire ~100 m out (docs/03 V1).
-    give_order(&mut w, us, Task::Defend { pos: V2::new(260.0, 426.0), facing: -std::f64::consts::FRAC_PI_2 }, false);
+    // The position had been occupied since 11 Dec: every man had been briefed on his squad's
+    // sector and on the fire order before the attack, so the orders are in each man's belief
+    // from the start (without them a man holds no order and fires at will).
+    let south = -std::f64::consts::FRAC_PI_2;
+    give_order(&mut w, us, Task::Defend { pos: V2::new(260.0, 426.0), facing: south }, false);
+    let po = w.unit(us).orders[0].clone();
+    for m in w.unit(us).members.clone() { if !w.person(m).belief.orders.iter().any(|x| x.id == po.id) { w.person_mut(m).belief.orders.push(po.clone()); } }
+    for (sq, centre) in squad_sectors {
+        give_order(&mut w, sq, Task::Defend { pos: centre, facing: south }, false);
+        let o = w.unit(sq).orders[0].clone();
+        for m in w.unit(sq).members.clone() { if !w.person(m).belief.orders.iter().any(|x| x.id == o.id) { w.person_mut(m).belief.orders.push(o.clone()); } }
+    }
     for (k, u) in fj_platoons.into_iter().enumerate() {
         let obj = V2::new([200.0, 320.0, 160.0, 360.0][k], 424.0);
         give_order(&mut w, u, Task::Assault { obj }, true);

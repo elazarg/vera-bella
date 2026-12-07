@@ -671,3 +671,17 @@ fn shaken_men_recover_over_minutes_faster_with_leader() {
     assert!((60.0..=600.0).contains(&rec_alone), "recovers over minutes: {rec_alone}");
     assert!(rec_led < 0.8 * rec_alone, "{rec_led} vs {rec_alone}");
 }
+
+#[test]
+fn a_man_behind_a_parapet_toward_the_threat_counts_as_protected() {
+    let mut p = person(0, 0, 0, V2::new(100.0, 100.0), Posture::Prone);
+    p.facing = std::f64::consts::FRAC_PI_2; // facing +y
+    let mut w = world(1, vec![p], vec![unit(0, 0, vec![0])]);
+    assert!(!crate::integrate::protected(&w, &w.persons[0]), "open ground");
+    // parapet 0.9 m in front, 1 m thick, 0.8 m high
+    w.terrain.walls.push(Wall { a: V2::new(99.0, 100.9), b: V2::new(101.0, 100.9), height_m: 0.8, thickness_m: 1.0, material: Material::Earth });
+    assert!(crate::integrate::protected(&w, &w.persons[0]));
+    // the same wall behind him gives no protection from the front
+    w.persons[0].facing = -std::f64::consts::FRAC_PI_2;
+    assert!(!crate::integrate::protected(&w, &w.persons[0]));
+}

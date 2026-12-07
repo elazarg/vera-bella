@@ -1054,7 +1054,10 @@ fn no_more_treating_a_comrade_the_kernel_says_needs_nothing() {
     assert!(!acts.iter().any(|a| matches!(a, Act::Treat(_))), "{acts:?}");
 }
 
-fn defender_engages(fire_at_will: bool, enemy_y: f64, fired_on: bool, open_fire: bool) -> bool {
+fn defender_engages(fire_at_will: bool, enemy_y: f64, fired_on: bool, open_fire: bool) -> bool { defender_engages_n(fire_at_will, enemy_y, if fired_on { 2 } else { 0 }, open_fire) }
+
+/// As `defender_engages`, with `near` supersonic near misses at 2 m this step.
+fn defender_engages_n(fire_at_will: bool, enemy_y: f64, near: usize, open_fire: bool) -> bool {
     let fx = Fx::new();
     let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
     let billet = squad_billet(Billet::Rifleman, false);
@@ -1069,12 +1072,10 @@ fn defender_engages(fire_at_will: bool, enemy_y: f64, fired_on: bool, open_fire:
     let slot = first_move(&fx.step(c.as_mut(), 9.0, &me, &[], &[], &belief, &billet)).expect("to my place on the line");
     me.pos = slot;
     belief.contacts.push(enemy(7, V2::new(slot.x, enemy_y), 10.0, true, false));
-    let percepts = if fired_on {
+    if near > 0 {
         belief.under_fire_at = Some(10.0);
-        vec![Percept::NearMiss { miss_m: 2.0, from_bearing: None, supersonic: true }]
-    } else {
-        vec![]
-    };
+    }
+    let percepts = vec![Percept::NearMiss { miss_m: 2.0, from_bearing: None, supersonic: true }; near];
     let inbox = if open_fire { vec![heard(5, 10, 10.0, Content::Command(Command::OpenFire))] } else { vec![] };
     let acts = fx.step(c.as_mut(), 10.0, &me, &percepts, &inbox, &belief, &billet);
     assert!(moves(&acts).is_empty(), "{acts:?}");
@@ -1086,7 +1087,8 @@ fn hold_fire_until_close_range_fired_upon_or_ordered() {
     assert!(defender_engages(true, 550.0, false, false), "fire at will: opens at the doctrinal range");
     assert!(!defender_engages(false, 550.0, false, false), "hold fire at 250 m");
     assert!(defender_engages(false, 420.0, false, false), "enemy at 120 m: close range");
-    assert!(defender_engages(false, 550.0, true, false), "fired upon");
+    assert!(defender_engages(false, 550.0, true, false), "fired upon (effective fire: several near misses)");
+    assert!(!defender_engages_n(false, 550.0, 1, false), "one stray round does not release the hold");
     assert!(defender_engages(false, 550.0, false, true), "the leader's 'open fire'");
 }
 
@@ -1214,4 +1216,33 @@ fn platoon_leader_passes_hold_fire_down_to_the_squads() {
         }
     }
     assert_eq!(out, vec![false; 3]);
+}
+
+#[test]
+fn a_man_in_his_foxhole_stays_in_it_when_the_line_is_resited() {
+    // A foxhole ring (as in the Lanzerath vignette) 40 m to the side of the ordered position:
+    // the man stays in it instead of walking to a computed place on the line.
+    let mut fx = Fx::new();
+    let hole = V2::new(540.0, 300.0);
+    let r = 0.9;
+    for (a, b, th) in [((-r, r), (r, r), 1.0), ((-r, -r), (-r, r), 0.6), ((r, -r), (r, r), 0.6), ((-r, -r), (r, -r), 0.6)] {
+        fx.map.walls.push(Wall { a: hole + V2::new(a.0, a.1), b: hole + V2::new(b.0, b.1), height_m: 0.8, thickness_m: th, material: Material::Earth });
+    }
+    let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut me = me_at(12, hole, Some(WeaponClass::Rifle));
+    me.posture = Posture::Kneeling;
+    let mut belief = Belief::default();
+    let mut o = order(5, 1, Task::Defend { pos: V2::new(500.0, 300.0), facing: std::f64::consts::FRAC_PI_2 }, Trigger::Now);
+    o.fire_at_will = false;
+    belief.orders.push(o);
+    belief.friends.push(friend(10, V2::new(500.0, 300.0), 10.0, FriendStatus::Ok));
+    for i in 0..6 {
+        let acts = fx.step(c.as_mut(), 9.0 + i as f64, &me, &[], &[], &belief, &billet);
+        assert!(moves(&acts).is_empty(), "left his hole: {acts:?}");
+    }
+    // without the hole the same order sends him to his place on the line
+    let fx2 = Fx::new();
+    let mut c2 = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    assert!(first_move(&fx2.step(c2.as_mut(), 9.0, &me, &[], &[], &belief, &billet)).is_some());
 }

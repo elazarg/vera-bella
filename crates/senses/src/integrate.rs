@@ -25,6 +25,8 @@ struct Ctx {
     leader_near: Option<f64>,
     cohesion: f64,
     proficiency: f64,
+    /// Behind a parapet facing the threat (foxhole, bank, wall), within reach.
+    protected: bool,
 }
 
 fn new_key(next: &mut u32) -> ContactKey {
@@ -95,7 +97,20 @@ fn context(w: &World, i: usize, ralliers: &[Rallier]) -> Ctx {
         let heard = reach.get_or_insert_with(|| rally_voice_reach_m(w, p.pos)).max(k::RALLY_TOUCH_M.v());
         if d <= heard { leader_near = Some(l); }
     }
-    Ctx { leader_near, cohesion: unit.map_or(0.5, |u| u.cohesion), proficiency: unit.map_or(0.5, |u| u.proficiency) }
+    Ctx { leader_near, cohesion: unit.map_or(0.5, |u| u.cohesion), proficiency: unit.map_or(0.5, |u| u.proficiency), protected: protected(w, p) }
+}
+
+/// Is the man behind a parapet toward the threat he believes in (or toward his front if he
+/// knows of none): a wall at least PROTECT_MIN_H_M high, facing that direction, whose near face
+/// is within PROTECT_REACH_M of him? He can drop behind it whenever rounds come in.
+pub(crate) fn protected(w: &World, p: &Person) -> bool {
+    let dir = V2::from_angle(p.belief.threat_bearing.unwrap_or(p.facing));
+    w.terrain.walls.iter().any(|wl| {
+        if wl.height_m < k::PROTECT_MIN_H_M.v() { return false }
+        let (d, u) = rb_core::geom::point_segment(p.pos, wl.a, wl.b);
+        let n = (wl.b - wl.a).norm().perp();
+        n.dot(dir).abs() >= 0.7 && (wl.a.lerp(wl.b, u) - p.pos).dot(dir) > 0.0 && d - 0.5 * wl.thickness_m <= k::PROTECT_REACH_M.v()
+    })
 }
 
 fn upsert_friend(b: &mut Belief, who: PersonId, pos: V2, at: Time, status: Option<FriendStatus>) -> Option<FriendStatus> {
@@ -250,7 +265,11 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
             Content::Order(o) => {
                 let mine = match r.msg.to { Addressee::Person(pp) => pp == my_id, Addressee::Unit(u) => u == my_unit, Addressee::All => true };
                 if mine && !b.orders.iter().any(|x| x.id == o.id || (x.to == o.to && x.issued_at > o.issued_at)) {
-                    b.orders.retain(|x| x.to != o.to);
+                    // A new order replaces earlier ones to the same unit, except that an order
+                    // pre-loaded for a later signal leaves the active (Now) order in force
+                    // until its trigger fires (doctrine picks the current one).
+                    let preload = !matches!(o.trigger, rb_core::c2::Trigger::Now);
+                    b.orders.retain(|x| x.to != o.to || (preload && matches!(x.trigger, rb_core::c2::Trigger::Now)));
                     b.orders.push(o.clone());
                 }
             }
@@ -302,7 +321,10 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     // Stress.
     let resil = ((1.3 - 0.3 * ctx.cohesion - 0.2 * ctx.proficiency - 0.2 * tr).clamp(0.4, 1.4)) * (1.0 - 0.3 * lead);
     let under_fire_recent = t - n.last_fire_t < 60.0;
-    let mut rise = k::STRESS_SUPP_RATE.v() * n.suppression;
+    // Fear tracks felt vulnerability: rounds cracking over a man in a hole frighten him less
+    // than the same fire in the open (section 3.5; PROTECTED_STRESS_K).
+    let cover = if ctx.protected { k::PROTECTED_STRESS_K.v() } else { 1.0 };
+    let mut rise = k::STRESS_SUPP_RATE.v() * n.suppression * cover;
     if p.body.is_wounded() { rise += k::STRESS_WOUND_RATE.v(); }
     if cues.isolated { rise += if under_fire_recent { k::STRESS_ISOLATED_FIRE_RATE.v() } else { k::STRESS_ISOLATED_RATE.v() }; }
     let mut impulse = k::STRESS_FRIEND_DOWN.v() * cues.friends_down_near as f64;

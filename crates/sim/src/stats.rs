@@ -89,15 +89,6 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
     for i in 0..2 { sides[i].rounds = stats.rounds[i].iter().sum(); sides[i].hits = stats.hits[i].iter().sum(); }
     let _ = w.log.events.iter().filter(|e| matches!(e, Event::Died { .. })).count();
     let (mut men_hit, mut men_hit_killed, mut regions) = (0, 0, [0u32; 9]);
-    if std::env::var("RB_DIAG").is_ok() {
-        for p in &w.persons {
-            let b = &p.body;
-            if b.wounds.is_empty() { continue }
-            let t0 = b.wounds.iter().map(|x| x.inflicted_at).fold(f64::INFINITY, f64::min);
-            let ws: Vec<String> = b.wounds.iter().map(|x| format!("{:?}/{:?}/a{}/b{:.1}/h{:.2}/d{}/t{:.0}", x.region, x.mechanism, x.ais, x.bleed_ml_s, x.haemostasis, x.dressed as u8, x.inflicted_at - t0)).collect();
-            eprintln!("DIAG dead={} dt={:.0} loss={:.2} end={:.0} cons={:?} {}", b.dead as u8, b.died_at.map_or(-1.0, |d| d - t0), b.blood_loss_fraction(), w.t - t0, b.consciousness, ws.join(" "));
-        }
-    }
     for p in &w.persons {
         if p.body.wounds.is_empty() { continue }
         men_hit += 1;
