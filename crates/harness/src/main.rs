@@ -125,6 +125,7 @@ fn report(name: &str, rs: &[RunSummary]) {
     line("acts refused", &|r| r.stats.refused as f64);
     line("fratricide hits (US)", &|r| r.stats.fratricide_hits[0] as f64);
     line("fratricide hits (German)", &|r| r.stats.fratricide_hits[1] as f64);
+    println!("  fratricide by weapon per run: {}", (0..7).filter_map(|c| { let h: f64 = rs.iter().map(|r| r.stats.fratricide_by_class[c] as f64).sum::<f64>() / n; (h > 0.0).then(|| format!("{} {:.1}", CLASS_NAMES[c], h)) }).collect::<Vec<_>>().join(", "));
     let mut why: BTreeMap<&str, u64> = BTreeMap::new();
     for r in rs { for (k, v) in &r.stats.refused_by { *why.entry(k).or_default() += v; } }
     let mut why: Vec<_> = why.into_iter().collect(); why.sort_by(|a, b| b.1.cmp(&a.1));

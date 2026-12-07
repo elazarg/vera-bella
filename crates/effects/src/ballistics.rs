@@ -671,7 +671,10 @@ impl BallisticsModel for PointMassBallistics {
         let wt = w.catalogue.weapon(ws.ty);
         let zt = self.table(ws.ty, wt);
         let g0 = w.ground_at(shooter.pos);
-        let muzzle = shooter.pos.with_z(g0 + (shooter.posture.eye_height_m() - P::MUZZLE_BELOW_EYE.v()).max(0.2));
+        // The muzzle is ~0.7 m in front of the eye (rifle length plus arm), so a body lying beside or
+        // behind the shooter cannot be "hit" at the start of the path (grade D geometry).
+        let fwd = (req.aim.xy() - shooter.pos).norm();
+        let muzzle = (shooter.pos + fwd * 0.7).with_z(g0 + (shooter.posture.eye_height_m() - P::MUZZLE_BELOW_EYE.v()).max(0.2));
         let dxy = req.aim.xy() - muzzle.xy();
         let range = dxy.len().max(1.0);
         let az0 = dxy.y.atan2(dxy.x);

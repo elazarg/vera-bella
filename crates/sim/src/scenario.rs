@@ -395,8 +395,12 @@ pub fn lanzerath(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
             for (i, (bt, wp, sp)) in roster.iter().enumerate() {
                 let pos = V2::new(x0 + i as f64 * 13.0, edge_y + 2.0);
                 b.person(sq, *bt, wp, *sp, 4, pos, std::f64::consts::FRAC_PI_2, q_us);
-                // Log-covered foxhole: a man kneeling in it shows head and shoulders above the parapet.
-                b.w.terrain.walls.push(Wall { a: pos + V2::new(-0.8, -0.9), b: pos + V2::new(0.8, -0.9), height_m: 0.8, thickness_m: 1.0, material: Material::Earth });
+                // Foxhole: there is no pit in the terrain model, so the hole is a ring of earth around the man
+                // (1 m thick in front, 0.6 m at the sides and rear). Kneeling, he shows head and shoulders.
+                let r = 0.9;
+                for (da, db, th) in [((-r, -r), (r, -r), 1.0), ((-r, -r), (-r, r), 0.6), ((r, -r), (r, r), 0.6), ((-r, r), (r, r), 0.6)] {
+                    b.w.terrain.walls.push(Wall { a: pos + V2::new(da.0, da.1), b: pos + V2::new(db.0, db.1), height_m: 0.8, thickness_m: th, material: Material::Earth });
+                }
             }
         }
         // German paratroop platoons, formed up behind the road ditch.

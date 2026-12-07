@@ -290,6 +290,17 @@ impl Sim {
                 let max = if p.posture == Posture::Prone { 18.0 } else { 33.0 } * p.body.capacities.weapon_handling().max(0.3);
                 if at.dist(p.pos) > max { return self.refuse(who, "out of throwing range") }
                 if nerve == NerveState::Broken { return self.refuse(who, "broken") }
+                // No grenade where he can see a comrade within its danger radius (~10 m casualty radius,
+                // docs/03 §4 grade D) of the aim point: men within 40 m of him are seen; others by belief.
+                // Fragments reach ~15 m (rb-effects); a man (or comrade) closer than that to the burst needs
+                // cover between himself and it (a wall or bank, checked as a sight line from the burst).
+                let danger = 15.0;
+                let g_at = self.w.ground_at(at);
+                let exposed = |q: &rb_core::person::Person, w: &World| q.pos.dist(at) < danger && !w.terrain.sight(at.with_z(g_at + 0.3), q.pos.with_z(w.ground_at(q.pos) + q.posture.top_m() * 0.6)).blocked;
+                if exposed(p, &self.w) { return self.refuse(who, "too close to throw without cover") }
+                let near_friend = self.w.persons.iter().any(|q| q.id != who && q.side == p.side && q.can_act() && q.pos.dist(p.pos) < 40.0 && exposed(q, &self.w))
+                    || p.belief.friends.iter().any(|f| f.pos.dist(at) < danger * 0.8 && self.w.person(f.who).can_act());
+                if near_friend { return self.refuse(who, "friend near grenade target") }
                 let side = p.side;
                 let pm = self.w.person_mut(who);
                 pm.kit.grenades -= 1;
@@ -358,7 +369,13 @@ impl Sim {
                 let along = d.dot(dir);
                 along > -0.3 && along < range && d.cross(dir).abs() < 0.9
             });
-            if blocked { return self.refuse(who, "friend in line of fire") }
+            // Farther out he goes by where he believes his comrades are (friend marks), with a wider margin.
+            let believed = p.belief.friends.iter().any(|f| {
+                let d = f.pos - p.pos;
+                let along = d.dot(dir);
+                along > 40.0 && along < range + 10.0 && d.cross(dir).abs() < 1.5 + 0.01 * along && self.w.person(f.who).can_act()
+            });
+            if blocked || believed { return self.refuse(who, "friend in line of fire") }
         }
         let ground = self.w.ground_at(aim2);
         // What the shooter sees of a visible target is its posture; otherwise he aims at ground + 0.5 m.
