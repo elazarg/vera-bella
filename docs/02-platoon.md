@@ -151,3 +151,47 @@ Known gaps, next iteration:
 - Core requests from the subsystem builds: member roles in `BilletView`, `Wound.dressed`, `Percept::NearMiss.supersonic`, visible weapon class in `Percept::Saw`, contact source in `Contact`, doctrine seed, battle-sight zero per weapon.
 - The US plan does not use the crest as a support position or the hedgerow as a covered approach: terrain analysis in the platoon leader is the next doctrine task.
 - Validation suite: firing-table and Pandolf component checks exist as unit tests; engagement bands need sourced numbers.
+
+## 7. Status, round 2 (2026-12-07)
+
+**Scenarios.** `rb batch --scenario all` covers five scenarios, so calibration is not fitted to one map:
+
+| Scenario | Description |
+|---|---|
+| hedgerow | Open ground and a stone wall |
+| bocage | 180 × 200 m fields; earth banks topped with hedges that block sight (optical depth 2.5 /m); firing ports and gates are cut through them |
+| counterattack | Germans attack a crest held by the US |
+| lanzerath | Vignette V1: 22 US in foxholes against four FJ platoons in two waves |
+| meeting | Meeting engagement |
+
+**Validation.** `rb validate` checks the docs/03 §4 bands over every scenario. Results after this round:
+- In band: wound-region shares; hits within 200 yd.
+- Misses:
+  - killed per man hit: 0.44 against a band of 0.18–0.40;
+  - hits within 300 yd: 0.77 against ≥ 0.80;
+  - rounds per hit: 70 against 75–300;
+  - Lanzerath attacker-to-defender loss ratio: about 1 against ≥ 4.
+
+**Mechanisms added**
+- Smoke: Gaussian puffs with Beer–Lambert attenuation; FieldSmoke supports HC, WP and Nb 39.
+- Leader rally, and recognising a weapon by sight.
+- Gap-aware hearing.
+- Perception about 6× faster.
+- Terrain analysis for support positions and covered routes (doctrine `ground.rs`).
+- Defensive slots spread across the facing and snapped to walls.
+- Hold-fire orders.
+- Feedback when an act is refused.
+- Eavesdropping rules.
+- Voice reach derived from the noise level.
+
+**Fratricide fixes.** Fratricide was 7–25 hits per run in the bocage. The causes:
+- the ray started at the eye, so a comrade lying alongside got hit at 0 m;
+- grenades were thrown with friends inside the 15 m fragment radius.
+
+The muzzle now sits 0.7 m forward, and a throw is refused if a comrade, or the thrower, is exposed to the burst. A friend-in-line check uses where the shooter believes his friends are. Fratricide is now about 1–2 per side per run.
+
+**Open issues**
+- Smoke is never thrown in practice.
+- Foxholes are rings of walls because the terrain has no pits.
+- The Lanzerath assembly area is visible from the ridge.
+- Lethality is too high.

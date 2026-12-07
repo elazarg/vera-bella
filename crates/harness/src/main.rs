@@ -232,7 +232,7 @@ fn main() {
             let hits: f64 = every.iter().map(|r| (r.sides[0].hits + r.sides[1].hits) as f64).sum();
             band("rounds per hit, all scenarios", rounds / hits.max(1.0), 75.0, 300.0, "Rowland via secondary, unverified (D)");
             for (name, rs) in &all {
-                let att_win = rs.iter().filter(|r| r.outcome == Outcome::AttackerTookObjective).count() as f64 / rs.len() as f64;
+                let att_win = rs.iter().filter(|r| matches!(r.outcome, Outcome::AttackerTookObjective | Outcome::DefenderBroken)).count() as f64 / rs.len() as f64;
                 let sc = rb_sim::scenario::find(name).unwrap();
                 let (ai, di) = if sc.attacker == rb_sim::scenario::US { (0, 1) } else { (1, 0) };
                 let att_loss: f64 = rs.iter().map(|r| r.sides[ai].incapacitated as f64).sum::<f64>() / rs.len() as f64;

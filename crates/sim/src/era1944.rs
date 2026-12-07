@@ -30,6 +30,10 @@ pub fn catalogue() -> Catalogue {
         w("MG 42", WeaponClass::Gpmg, 0.0128, 755.0, 0.58, 0.60, 50, 1200.0, 0.3, 6.0, 11.6, true, true, 162.0, 200.0),
         w("M1919A4", WeaponClass::Gpmg, 0.00972, 853.0, 0.39, 0.45, 250, 450.0, 0.3, 8.0, 14.0, true, true, 162.0, 275.0),
         w("MP 40", WeaponClass::Smg, 0.0080, 395.0, 0.15, 1.20, 32, 500.0, 0.25, 3.0, 4.7, true, false, 150.0, 100.0),
+        // .45 ACP M1911 ball, 230 gr (14.9 g) at ~280 m/s (TM 9-1215 / TM 9-1904 ammunition data; BC
+        // ~0.16 G1 commonly quoted); M1A1 cyclic ~700 rpm, 20- or 30-round box (30 here, the usual
+        // airborne load in 1944); ~4.8 kg empty + ~0.7 kg loaded 30-rd magazine (FM 23-40, 1942/1944).
+        w("M1A1 Thompson", WeaponClass::Smg, 0.0149, 280.0, 0.16, 1.20, 30, 700.0, 0.25, 3.0, 5.5, true, false, 155.0, 90.0),
     ]}
 }
 

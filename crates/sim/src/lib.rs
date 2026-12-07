@@ -4,6 +4,7 @@ pub mod fidelity;
 pub mod kernel;
 pub mod scenario;
 pub mod stats;
+pub mod vignettes;
 
 pub use kernel::{Models, Sim};
 

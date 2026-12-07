@@ -239,6 +239,8 @@ pub fn registry() -> Vec<Scenario> {
             terrain: crest_terrain, build: counterattack, kind: Kind::Attack, attacker: GER, objective: CREST_OBJ },
         Scenario { name: "lanzerath", summary: "Lanzerath ridge, 16 Dec 1944 (docs/03 V1): a US I&R platoon in foxholes at a wood edge meets frontal assaults by German paratroop platoons across open pasture",
             terrain: lanzerath_terrain, build: lanzerath, kind: Kind::Attack, attacker: GER, objective: LANZERATH_OBJ },
+        Scenario { name: "brecourt", summary: "Brécourt Manor, 6 Jun 1944 (docs/03 V2): 13 men of E Co. 506th PIR, two M1919s as a base of fire, assault along a trench held by ~53 Germans at a 105 mm battery",
+            terrain: crate::vignettes::brecourt_terrain, build: crate::vignettes::brecourt, kind: Kind::Attack, attacker: US, objective: crate::vignettes::BRECOURT_OBJ },
         Scenario { name: "meeting", summary: "Both platoons advance along a valley with copses and walls and meet",
             terrain: crest_terrain, build: meeting, kind: Kind::Meeting, attacker: US, objective: V2 { x: 300.0, y: 800.0 } },
     ]

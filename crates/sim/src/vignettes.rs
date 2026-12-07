@@ -1,0 +1,160 @@
+//! Historical vignettes beyond the generic scenarios (docs/03-sources-and-vignettes.md).
+//
+// ------------------------------------------------------------------ Brécourt Manor (vignette V2)
+//
+// Sources (docs/03 V2): Winters, *Beyond Band of Brothers* (2006); Ambrose, *Band of Brothers*
+// (1992); S.L.A. Marshall's interview with Winters (reported in both); Wikipedia "Brécourt Manor
+// assault" for the casualty infobox. No German record found. Grade: medium for the US side (one
+// principal witness), D for German strength (Winters' estimate) and for every distance below
+// (no source gives distances between the guns or from the base of fire to the trench).
+//
+// Modelled:
+// - Terrain: bocage fields (Doubler 1988 field and bank dimensions, docs/03 section 3). The German
+//   position is a trench along the south side of an E-W hedgerow; the trench (an improved drainage
+//   ditch) is two parallel low earth walls 2.5 m apart, because the terrain has no pits. Four gun
+//   pits (sandbag rings) along the trench, 60 m apart (unverified). A N-S hedgerow meets the gun
+//   hedgerow 30 m west of the trench's western end: the covered approach used by the assault.
+//   The US line of departure is the next E-W hedgerow ~215 m south (distance grade D, chosen so
+//   that the base of fire falls within the doctrine's 200–600 m support band); opposite the gun
+//   field it is a bare bank without hedge, so that the base of fire can see the trench over it
+//   (the doctrine's support-position search does not use firing ports cut through a hedge).
+// - US: Winters and 12 men of E Co., 506th PIR (13): two M1919A4 teams as a base of fire, an
+//   assault team with three M1A1 Thompsons and M1 rifles, 4 grenades a man. One platoon order,
+//   Task::Assault on gun 1; the platoon leader's own plan (doctrine) places the MG section as the
+//   base of fire and sends the assault team along the covered route.
+// - German: ~53 men: a battery HQ, four gun sections of artillerymen (rifles, leader with MP 40)
+//   at the guns, and an infantry Gruppe with the MG 42 at the western end. Quality green to
+//   average; the guns themselves never fire at the attackers (as in the sources).
+//
+// Not modelled: TNT demolition of the guns (objective only), Lt Speirs' reinforcement (~5 men of
+// D Co.) and gun 4, the MG fire from the manor buildings that ended the action, German movement
+// between the trench and the manor, wire, the HBO-style "minutes" timeline. Time is compressed:
+// the historical action lasted ~2–3 h; here the scenario limit is the configured time limit
+// (30 min by default) and outcomes are compared, not durations.
+//
+// Win condition (Kind::Attack, objective gun 1 at x = 215): no able German within 120 m of the
+// objective and 4 attackers within 60 m, i.e. the infantry and guns 1–3 cleared, which matches
+// what Winters' group took before Speirs arrived.
+// Check (harness `validate`): attacker success likely; US losses small (historically 4 killed,
+// 2 wounded of ~13–18) against German losses several times larger (~20 killed, 12 captured).
+use crate::era1944;
+use crate::scenario::*;
+use rb_core::c2::Task;
+use rb_core::org::{Billet, Echelon, Formation};
+use rb_core::person::Posture;
+use rb_core::terrain::{Material, Terrain, Wall};
+use rb_core::world::World;
+use rb_core::V2;
+use std::f64::consts::FRAC_PI_2;
+
+/// Trench centre line (y) and its western and eastern ends (x).
+const TRENCH_Y: f64 = 296.2;
+const TRENCH_X0: f64 = 122.0;
+const TRENCH_X1: f64 = 420.0;
+/// Gun pits, west to east.
+const GUNS_X: [f64; 4] = [215.0, 275.0, 335.0, 395.0];
+/// The scenario objective: gun 1.
+pub const BRECOURT_OBJ: V2 = V2 { x: 215.0, y: TRENCH_Y };
+
+/// 440 × 420 m of bocage. y runs north (towards the manor), x east.
+pub fn brecourt_terrain() -> Terrain {
+    let mut t = Terrain::flat(440.0, 420.0, 4.0);
+    for j in 0..t.ny { for i in 0..t.nx {
+        let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
+        let k = j * t.nx + i;
+        t.height_m[k] = (0.003 * y + 0.5 * (x / 80.0).sin() * (y / 120.0).cos()) as f32;
+        // Brécourt Manor grounds north of the gun field (no buildings in the terrain model yet).
+        if (280.0..400.0).contains(&x) && y > 385.0 { t.veg_height_m[k] = 8.0; t.veg_extinction[k] = 0.3; }
+    }}
+    let bank = |t: &mut Terrain, a: V2, b: V2| {
+        // Hedgerow bank (Doubler 1988: 3–15 ft high incl. vegetation; earth base 1–4 ft thick).
+        t.walls.push(Wall { a, b, height_m: 1.0, thickness_m: 1.8, material: Material::Earth });
+        t.walls.push(Wall { a, b, height_m: 2.8, thickness_m: 1.5, material: Material::Hedge });
+    };
+    bank(&mut t, V2::new(10.0, 300.0), V2::new(430.0, 300.0)); // gun hedgerow
+    // US line of departure: a hedgerow, thinned to a bare bank opposite the gun field (where the
+    // base of fire can see the trench over it).
+    bank(&mut t, V2::new(10.0, 80.0), V2::new(150.0, 80.0));
+    bank(&mut t, V2::new(330.0, 80.0), V2::new(430.0, 80.0));
+    t.walls.push(Wall { a: V2::new(150.0, 80.0), b: V2::new(330.0, 80.0), height_m: 0.8, thickness_m: 1.5, material: Material::Earth });
+    bank(&mut t, V2::new(110.0, 80.0), V2::new(110.0, 300.0)); // the covered approach
+    bank(&mut t, V2::new(430.0, 10.0), V2::new(430.0, 410.0));
+    bank(&mut t, V2::new(10.0, 10.0), V2::new(10.0, 410.0));
+    // Trench: south parapet and north lip, 0.8 m above ground, 2.5 m apart.
+    for y in [TRENCH_Y - 1.25, TRENCH_Y + 1.25] {
+        t.walls.push(Wall { a: V2::new(TRENCH_X0, y), b: V2::new(TRENCH_X1, y), height_m: 0.8, thickness_m: 0.8, material: Material::Earth });
+    }
+    // Gun pits: a sandbag ring ~7 m across on the field side of each gun, open to the trench.
+    for gx in GUNS_X {
+        let c = V2::new(gx, TRENCH_Y - 5.0);
+        for (a, b) in [((-3.5, -3.0), (3.5, -3.0)), ((-3.5, -3.0), (-3.5, 3.0)), ((3.5, -3.0), (3.5, 3.0))] {
+            t.walls.push(Wall { a: c + V2::new(a.0, a.1), b: c + V2::new(b.0, b.1), height_m: 1.0, thickness_m: 0.9, material: Material::Earth });
+        }
+    }
+    // Gates: one in each hedgerow corner used by the approach, and the gun hedgerow's farm gate.
+    t.cut_gaps(Material::Hedge, &[V2::new(90.0, 80.0), V2::new(110.0, 280.0), V2::new(60.0, 300.0)], 4.0);
+    t
+}
+
+pub fn brecourt(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
+    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    // E Co. 506th: trained since 1942, first action but well above line average (grade D).
+    let q_us = Quality { hold_mrad: 0.75, training_months: 20.0, proficiency: 0.75, cohesion: 0.8 };
+    // Battery gunners: green as infantry; the infantry Gruppe average (grade D; unit uncertain, docs/03 V2).
+    let q_arty = Quality { hold_mrad: 1.3, training_months: 4.0, proficiency: 0.35, cohesion: 0.45 };
+    let q_inf = Quality { hold_mrad: 1.0, training_months: 6.0, proficiency: 0.5, cohesion: 0.5 };
+    let north = FRAC_PI_2;
+    let south = -FRAC_PI_2;
+    let (us, ger);
+    {
+        let mut b = Builder::new(&mut w);
+        let sig = if cfg.no_whistles { Default::default() } else { era1944::us_signals() };
+        us = b.unit("E Co. (Winters)", US, Echelon::Platoon, None, sig.clone(), q_us);
+        b.person(us, Billet::PlatoonLeader, "M1 rifle", 150, 4, V2::new(115.0, 48.0), north, q_us);
+        // Base of fire: two M1919A4 teams (Toye/Plesha and Liebgott/Petty in Winters' account).
+        let mg = b.unit("MG section", US, Echelon::Squad, Some(us), sig.clone(), q_us);
+        b.w.unit_mut(mg).formation = Formation::Line;
+        let mg_roster = [(Billet::SquadLeader, "M1 rifle", 150), (Billet::MgGunner, "M1919A4", 750), (Billet::MgAssistant, "M1 rifle", 120), (Billet::MgGunner, "M1919A4", 750), (Billet::MgAssistant, "M1 rifle", 120)];
+        for (i, (bt, wp, sp)) in mg_roster.into_iter().enumerate() {
+            let j = b.jitter(1.0);
+            b.person(mg, bt, wp, sp, 4, V2::new(105.0 + i as f64 * 6.0, 55.0) + j, north, q_us);
+        }
+        // Assault team: Compton, Guarnere, Malarkey, Toye's mates; Thompsons and rifles.
+        let asl = b.unit("Assault team", US, Echelon::Squad, Some(us), sig, q_us);
+        b.w.unit_mut(asl).formation = Formation::Column;
+        let asl_roster = [(Billet::SquadLeader, "M1A1 Thompson", 180), (Billet::AsstSquadLeader, "M1 rifle", 150), (Billet::Rifleman, "M1A1 Thompson", 180), (Billet::Rifleman, "M1A1 Thompson", 180), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150)];
+        for (i, (bt, wp, sp)) in asl_roster.into_iter().enumerate() {
+            let j = b.jitter(1.0);
+            b.person(asl, bt, wp, sp, 4, V2::new(85.0 - i as f64 * 4.0, 55.0 - i as f64 * 2.0) + j, north, q_us);
+        }
+
+        // German: battery HQ, infantry Gruppe at the western end, four gun sections.
+        let gsig = if cfg.no_whistles { Default::default() } else { era1944::german_signals() };
+        ger = b.unit("Batterie", GER, Echelon::Platoon, None, gsig.clone(), q_arty);
+        for (i, (bt, wp, sp)) in [(Billet::PlatoonLeader, "MP 40", 160), (Billet::Messenger, "Kar 98k", 60), (Billet::Messenger, "Kar 98k", 60)].into_iter().enumerate() {
+            b.person(ger, bt, wp, sp, 2, V2::new(270.0 + i as f64 * 4.0, TRENCH_Y), south, q_arty);
+        }
+        let section = |b: &mut Builder, name: &str, x0: f64, roster: &[(Billet, &str, u32)], q: Quality| {
+            let u = b.unit(name, GER, Echelon::Squad, Some(ger), gsig.clone(), q);
+            b.w.unit_mut(u).formation = Formation::Line;
+            for (i, (bt, wp, sp)) in roster.iter().enumerate() {
+                let x = x0 + (i as f64 - (roster.len() as f64 - 1.0) / 2.0) * 5.5;
+                b.person(u, *bt, wp, *sp, 3, V2::new(x, TRENCH_Y), south, q);
+            }
+        };
+        let inf: Vec<(Billet, &str, u32)> = vec![(Billet::SquadLeader, "MP 40", 160), (Billet::MgGunner, "MG 42", 1200), (Billet::MgAssistant, "Kar 98k", 60), (Billet::MgAmmo, "Kar 98k", 60), (Billet::AsstSquadLeader, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60)];
+        section(&mut b, "Infanteriegruppe", 155.0, &inf, q_inf);
+        let gun: Vec<(Billet, &str, u32)> = std::iter::once((Billet::SquadLeader, "MP 40", 96)).chain(std::iter::once((Billet::AsstSquadLeader, "Kar 98k", 45))).chain(std::iter::repeat_n((Billet::Rifleman, "Kar 98k", 45), 8)).collect();
+        for (k, gx) in GUNS_X.iter().enumerate() {
+            section(&mut b, &format!("Geschütz {}", k + 1), *gx, &gun, q_arty);
+        }
+    }
+    for p in w.persons.iter_mut() { p.posture = Posture::Kneeling; }
+    give_order(&mut w, us, Task::Assault { obj: BRECOURT_OBJ }, true);
+    // The platoon order places the five sections 60 m apart along the trench (doctrine's frontage),
+    // centred on gun 2's neighbour so that they sit at x = 155 (MG 42), 215, 275, 335, 395.
+    // Fire held until the enemy is close or fires: the battery did not see the approach and the
+    // US base of fire opened the action (docs/03 V2 timeline).
+    give_order(&mut w, ger, Task::Defend { pos: V2::new(275.0, TRENCH_Y), facing: south }, false);
+    w
+}

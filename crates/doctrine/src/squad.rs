@@ -526,13 +526,16 @@ impl SquadLeaderDrill {
     fn smoke(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
         let me = obs.me;
         let t = obs.t;
-        if me.smoke_grenades == 0 || t - self.last_smoke < SMOKE_INTERVAL_S || me.busy != rb_core::person::Busy::Free || plan.grenade.is_some() {
+        let dbg = |w: &str| if std::env::var("SMOKEDBG").is_ok() && sit.last_fire_age <= 5.0 { eprintln!("SMOKEDBG {}", w); };
+        if me.smoke_grenades == 0 { dbg("none"); return; }
+        if t - self.last_smoke < SMOKE_INTERVAL_S { dbg("interval"); return; }
+        if me.busy != rb_core::person::Busy::Free { dbg("busy"); return; }
+        if plan.grenade.is_some() { dbg("grenade"); return; }
+        if matches!(me.nerve, NerveState::Pinned | NerveState::Broken) { dbg("pinned"); return; }
+        if sit.last_fire_age > 5.0 {
             return;
         }
-        if matches!(me.nerve, NerveState::Pinned | NerveState::Broken) || sit.last_fire_age > 5.0 {
-            return;
-        }
-        let Some(threat) = sit.threat else { return };
+        let Some(threat) = sit.threat else { dbg("nothreat"); return };
         let td = threat.dist(me.pos);
         if !(40.0..=800.0).contains(&td) {
             return;
@@ -573,7 +576,9 @@ impl SquadLeaderDrill {
                 screen = p;
             }
         }
+        if why.is_none() { dbg("nowhy"); }
         if let Some(w) = why {
+            dbg("THROW");
             let at = smoke_point(me.pos, screen, threat, obs.wind, max_throw);
             plan.smoke = Some(at);
             plan.stay(78, w);
