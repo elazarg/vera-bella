@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Real Bellum observer</title>
+<meta name="claude:search" content="An observer replay of a simulated 1944 infantry platoon engagement, seen top-down on a hillshaded map. Play, pause, scrub and zoom to watch soldiers move, take cover, fire and fall, with an event log beside the map. Resembles a wargame or real-time-strategy replay viewer.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --bg:#14161a; --panel:#1d2026; --ink:#e6e3da; --dim:#9a968c; --us:#5b9bd5; --ger:#c8b27a; --hit:#e0533d; --line:#2c3038; }
@@ -162,7 +163,17 @@ onmousemove = e => { if (drag && view) { view.ox = drag[2] + e.clientX - drag[0]
 cv.onwheel = e => { if (!view) return; e.preventDefault(); const k = e.deltaY < 0 ? 1.2 : 1 / 1.2, r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; view.ox = mx - (mx - view.ox) * k; view.oy = my - (my - view.oy) * k; view.s *= k; draw(); };
 onresize = () => { if (data) { fit(); draw(); } };
 document.getElementById('file').onchange = e => e.target.files[0].text().then(s => load(JSON.parse(s)));
-if (R) load(R); else document.getElementById('drop').style.display = 'flex';
+if (R) load(R);
+else {
+  const drop = document.getElementById('drop');
+  drop.style.display = 'flex'; drop.firstChild.textContent = 'Loading replay… ';
+  fetch('replay.json').then(async r => {
+    if (!r.ok) throw new Error(r.status);
+    const rd = r.body.getReader(); let got = 0, parts = [];
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; drop.firstChild.textContent = `Loading replay… ${(got / 1048576).toFixed(1)} MB `; }
+    load(JSON.parse(await new Blob(parts).text()));
+  }).catch(() => { drop.firstChild.textContent = 'Drop a replay JSON here, or '; });
+}
 </script>
 </body>
 </html>
