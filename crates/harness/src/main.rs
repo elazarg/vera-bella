@@ -242,6 +242,14 @@ fn main() {
                     band("lanzerath: frontal assaults fail", 1.0 - att_win, 0.8, 1.0, "docs/03 V1: three frontal attacks failed");
                     band("lanzerath: attacker/defender losses", att_loss / def_loss.max(0.1), 4.0, 100.0, "docs/03 V1: Wijers 92 German vs ~15 US over the whole day");
                 }
+                if name == "brecourt" {
+                    // Time compressed: the action took ~2–3 h; the scenario runs to the time limit
+                    // (30 min default), so only the outcome and loss levels are compared.
+                    band("brecourt: attacker takes the position", att_win, 0.5, 1.0, "docs/03 V2: guns 1-3 taken by Winters' group (one witness, medium)");
+                    band("brecourt: US incapacitated (of 13)", att_loss, 2.0, 8.0, "docs/03 V2: 4 killed, 2 wounded of 13-18");
+                    band("brecourt: German incapacitated (of 53)", def_loss, 15.0, 40.0, "docs/03 V2: ~20 killed, 12 captured (Wikipedia infobox, D)");
+                    band("brecourt: defender/attacker losses", def_loss / att_loss.max(0.1), 2.0, 15.0, "docs/03 V2: ~32 German vs 6 US");
+                }
             }
         }
         "lodcheck" => {

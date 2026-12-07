@@ -298,11 +298,19 @@ fn region_upright(frac: f64, lat_frac: f64, right: bool, kneeling: bool, rng: &m
 }
 
 /// Region of a lying body from the along-body coordinate u (0 = crown, 1 = feet).
-fn region_lying(u: f64, right: bool, rng: &mut Rng) -> Region {
+/// `lat` is the absolute lateral offset of the strike from the body axis, m.
+fn region_lying(u: f64, lat: f64, right: bool, rng: &mut Rng) -> Region {
     let (arm, leg) = if right { (Region::ArmR, Region::LegR) } else { (Region::ArmL, Region::LegL) };
+    if u < 0.13 {
+        // Head end of the box: only the central strip is head (helmeted head ~0.28 m wide);
+        // either side are the shoulders and the arms of a man firing or lying with elbows out.
+        // Before this split every head-end strike outside the 30 % arm draw was a head hit,
+        // which made head ~27 % of all hits (vs ~20 % derived from Reister 1973). Grade D.
+        if lat > P::LYING_HEAD_HALF_WIDTH.v() { return if rng.chance(0.6) { arm } else { Region::Thorax } }
+        return Region::Head;
+    }
     if u < 0.40 && rng.chance(0.3) { return arm }
-    if u < 0.13 { Region::Head }
-    else if u < 0.17 { Region::Neck }
+    if u < 0.17 { Region::Neck }
     else if u < 0.40 { Region::Thorax }
     else if u < 0.50 { Region::Abdomen }
     else if u < 0.60 { Region::Pelvis }
@@ -500,7 +508,7 @@ impl PointMassBallistics {
                 let region = if lying(victim) {
                     let half = P::LYING_LENGTH.v() * 0.5;
                     let u = ((half - rel.dot(V2::from_angle(victim.facing))) / (2.0 * half)).clamp(0.0, 1.0);
-                    region_lying(u, right, rng)
+                    region_lying(u, rel.dot(right_v).abs(), right, rng)
                 } else {
                     let frac = ((at.z - c.ground) / c.top).clamp(0.0, 1.0);
                     let lat_frac = (rel.len() / body_radius(victim)).clamp(0.0, 1.0);

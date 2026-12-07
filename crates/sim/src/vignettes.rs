@@ -18,28 +18,42 @@
 //   that the base of fire falls within the doctrine's 200–600 m support band); opposite the gun
 //   field it is a bare bank without hedge, so that the base of fire can see the trench over it
 //   (the doctrine's support-position search does not use firing ports cut through a hedge).
-// - US: Winters and 12 men of E Co., 506th PIR (13): two M1919A4 teams as a base of fire, an
-//   assault team with three M1A1 Thompsons and M1 rifles, 4 grenades a man. One platoon order,
-//   Task::Assault on gun 1; the platoon leader's own plan (doctrine) places the MG section as the
-//   base of fire and sends the assault team along the covered route.
+// - US: Winters and 12 men of E Co., 506th PIR (13): two M1919A4 teams as a base of fire behind
+//   the bank ~220 m from the trench, an assault team (three M1A1 Thompsons, M1 rifles) with
+//   Winters at the attack position behind the N-S hedgerow ~70 m from the western end; 4 grenades
+//   a man. The scenario opens after Winters' reconnaissance with both teams in place. Orders go
+//   straight to the teams: SupportByFire on the trench at gun 1 (east of the entry point, so the
+//   assault is not in the beaten zone), Assault on the western end 60 s later. Not the platoon
+//   leader's own plan: with the teams 170 m apart and no runner it walks him across the open
+//   field to brief the base of fire before the assault team (see doctrine requests below).
 // - German: ~53 men: a battery HQ, four gun sections of artillerymen (rifles, leader with MP 40)
-//   at the guns, and an infantry Gruppe with the MG 42 at the western end. Quality green to
-//   average; the guns themselves never fire at the attackers (as in the sources).
+//   at the guns, and an infantry Gruppe with the MG 42 at the western end. Quality green
+//   (gunners) to average (infantry); fire held until the enemy is within 150 m or fires (the
+//   battery did not see the approach); the guns never fire at the attackers (as in the sources).
 //
 // Not modelled: TNT demolition of the guns (objective only), Lt Speirs' reinforcement (~5 men of
 // D Co.) and gun 4, the MG fire from the manor buildings that ended the action, German movement
-// between the trench and the manor, wire, the HBO-style "minutes" timeline. Time is compressed:
-// the historical action lasted ~2–3 h; here the scenario limit is the configured time limit
-// (30 min by default) and outcomes are compared, not durations.
+// between the trench and the manor, prisoners (surrender is "broken"), the approach march. Time
+// is compressed: the action lasted ~2–3 h; here it runs to the configured time limit (30 min by
+// default) and outcomes and losses are compared, not durations.
 //
-// Win condition (Kind::Attack, objective gun 1 at x = 215): no able German within 120 m of the
-// objective and 4 attackers within 60 m, i.e. the infantry and guns 1–3 cleared, which matches
-// what Winters' group took before Speirs arrived.
+// Win condition (Kind::Attack, objective the western end of the trench at x = 150): 4 attackers
+// within 60 m and no able German within 120 m, i.e. the infantry Gruppe, gun 1 and the western
+// half of gun 2's section cleared. Historically Winters' group cleared guns 1–3; without a
+// trench-clearing drill (below) the assault does not roll east, so the objective is the entry.
 // Check (harness `validate`): attacker success likely; US losses small (historically 4 killed,
 // 2 wounded of ~13–18) against German losses several times larger (~20 killed, 12 captured).
+// Sensitivity (docs/03 V2 "validation use"): replacing the two M1919s with rifles cuts attacker
+// success from ~22% to ~5% (60 seeds each, 2026-12-07).
+//
+// Doctrine gaps this vignette exposes (not fixed here): no trench clearing (roll along a trench
+// by bounds with grenades after the entry); consolidation sends the assault team beyond the
+// objective (north of the hedgerow) instead of holding the trench; assault teams bunch at the
+// objective (one grenade can hit 4–5 men); no shift of supporting fire without the platoon plan;
+// the platoon leader issues orders in list order and blocks on an unreachable squad.
 use crate::era1944;
 use crate::scenario::*;
-use rb_core::c2::Task;
+use rb_core::c2::{Task, Trigger};
 use rb_core::org::{Billet, Echelon, Formation};
 use rb_core::person::Posture;
 use rb_core::terrain::{Material, Terrain, Wall};
@@ -51,10 +65,13 @@ use std::f64::consts::FRAC_PI_2;
 const TRENCH_Y: f64 = 296.2;
 const TRENCH_X0: f64 = 122.0;
 const TRENCH_X1: f64 = 420.0;
+/// The assault team moves when the base of fire has been firing this long, s (grade D).
+const ASSAULT_AT_S: f64 = 60.0;
 /// Gun pits, west to east.
 const GUNS_X: [f64; 4] = [215.0, 275.0, 335.0, 395.0];
-/// The scenario objective: gun 1.
-pub const BRECOURT_OBJ: V2 = V2 { x: 215.0, y: TRENCH_Y };
+/// The scenario objective: the western end of the trench (MG 42 position), where the assault
+/// entered.
+pub const BRECOURT_OBJ: V2 = V2 { x: 150.0, y: TRENCH_Y };
 
 /// 440 × 420 m of bocage. y runs north (towards the manor), x east.
 pub fn brecourt_terrain() -> Terrain {
@@ -105,27 +122,30 @@ pub fn brecourt(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     let q_inf = Quality { hold_mrad: 1.0, training_months: 6.0, proficiency: 0.5, cohesion: 0.5 };
     let north = FRAC_PI_2;
     let south = -FRAC_PI_2;
-    let (us, ger);
+    let (mg, asl, ger);
     {
         let mut b = Builder::new(&mut w);
         let sig = if cfg.no_whistles { Default::default() } else { era1944::us_signals() };
-        us = b.unit("E Co. (Winters)", US, Echelon::Platoon, None, sig.clone(), q_us);
-        b.person(us, Billet::PlatoonLeader, "M1 rifle", 150, 4, V2::new(115.0, 48.0), north, q_us);
-        // Base of fire: two M1919A4 teams (Toye/Plesha and Liebgott/Petty in Winters' account).
-        let mg = b.unit("MG section", US, Echelon::Squad, Some(us), sig.clone(), q_us);
+        let us = b.unit("E Co. (Winters)", US, Echelon::Platoon, None, sig.clone(), q_us);
+        // The scenario opens after Winters' reconnaissance: the MG teams are behind the bank
+        // facing the trench, Winters and the assault team at the attack position behind the
+        // N-S hedgerow, ~70 m from the western end of the trench (docs/03 V2 timeline).
+        b.person(us, Billet::PlatoonLeader, "M1 rifle", 150, 4, V2::new(92.0, 228.0), north, q_us);
+        // Base of fire: two M1919A4 teams (gunner + assistant) and their section leader; ~3 belts a gun (D).
+        mg = b.unit("MG section", US, Echelon::Squad, Some(us), sig.clone(), q_us);
         b.w.unit_mut(mg).formation = Formation::Line;
         let mg_roster = [(Billet::SquadLeader, "M1 rifle", 150), (Billet::MgGunner, "M1919A4", 750), (Billet::MgAssistant, "M1 rifle", 120), (Billet::MgGunner, "M1919A4", 750), (Billet::MgAssistant, "M1 rifle", 120)];
         for (i, (bt, wp, sp)) in mg_roster.into_iter().enumerate() {
             let j = b.jitter(1.0);
-            b.person(mg, bt, wp, sp, 4, V2::new(105.0 + i as f64 * 6.0, 55.0) + j, north, q_us);
+            b.person(mg, bt, wp, sp, 4, V2::new(163.0 + i as f64 * 6.0, 77.5) + j * 0.3, north, q_us);
         }
-        // Assault team: Compton, Guarnere, Malarkey, Toye's mates; Thompsons and rifles.
-        let asl = b.unit("Assault team", US, Echelon::Squad, Some(us), sig, q_us);
+        // Assault team: Thompsons and rifles (Lt Compton's group in Winters' account).
+        asl = b.unit("Assault team", US, Echelon::Squad, Some(us), sig, q_us);
         b.w.unit_mut(asl).formation = Formation::Column;
         let asl_roster = [(Billet::SquadLeader, "M1A1 Thompson", 180), (Billet::AsstSquadLeader, "M1 rifle", 150), (Billet::Rifleman, "M1A1 Thompson", 180), (Billet::Rifleman, "M1A1 Thompson", 180), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150)];
         for (i, (bt, wp, sp)) in asl_roster.into_iter().enumerate() {
             let j = b.jitter(1.0);
-            b.person(asl, bt, wp, sp, 4, V2::new(85.0 - i as f64 * 4.0, 55.0 - i as f64 * 2.0) + j, north, q_us);
+            b.person(asl, bt, wp, sp, 4, V2::new(97.0 - (i % 2) as f64 * 4.0, 240.0 - i as f64 * 4.0) + j, north, q_us);
         }
 
         // German: battery HQ, infantry Gruppe at the western end, four gun sections.
@@ -150,9 +170,17 @@ pub fn brecourt(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
         }
     }
     for p in w.persons.iter_mut() { p.posture = Posture::Kneeling; }
-    give_order(&mut w, us, Task::Assault { obj: BRECOURT_OBJ }, true);
-    // The platoon order places the five sections 60 m apart along the trench (doctrine's frontage),
-    // centred on gun 2's neighbour so that they sit at x = 155 (MG 42), 215, 275, 335, 395.
+    // Orders as Winters gave them (docs/03 V2): the MG teams open on the trench; once they have
+    // fire on it the assault team goes in at the western end. Given straight to the two teams,
+    // because the platoon leader's own plan would walk him across the open field to brief the
+    // base of fire first (see the doctrine notes in the module header).
+    give_order(&mut w, mg, Task::SupportByFire { pos: V2::new(175.0, 78.6), target: V2::new(GUNS_X[0], TRENCH_Y) }, true);
+    give_order(&mut w, asl, Task::Assault { obj: BRECOURT_OBJ }, true);
+    let l = w.unit_leader(asl).unwrap();
+    for o in w.person_mut(l).belief.orders.iter_mut() { o.trigger = Trigger::AtTime(ASSAULT_AT_S); }
+    for o in w.unit_mut(asl).orders.iter_mut() { o.trigger = Trigger::AtTime(ASSAULT_AT_S); }
+    // The battery order: the platoon leader's defend_line puts the five sections 60 m apart along
+    // the trench (doctrine frontage), centred on gun 2, i.e. at x = 155 (MG 42), 215, 275, 335, 395.
     // Fire held until the enemy is close or fires: the battery did not see the approach and the
     // US base of fire opened the action (docs/03 V2 timeline).
     give_order(&mut w, ger, Task::Defend { pos: V2::new(275.0, TRENCH_Y), facing: south }, false);

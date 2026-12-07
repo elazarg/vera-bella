@@ -25,6 +25,7 @@ pub const BODY_RADIUS_KNEELING: Param = Param::new(0.25, "m", Grade::D, "cylinde
 pub const LYING_LENGTH: Param = Param::new(1.7, "m", Grade::D, "length of the box standing for a lying body (estimate)");
 pub const LYING_WIDTH: Param = Param::new(0.5, "m", Grade::D, "width of the lying-body box (estimate)");
 pub const LYING_HEIGHT: Param = Param::new(0.35, "m", Grade::D, "height of the lying-body box (equals Posture::Prone top)");
+pub const LYING_HEAD_HALF_WIDTH: Param = Param::new(0.14, "m", Grade::D, "half width of the head strip at the head end of the lying box; strikes further out are shoulder or arm (M1 helmet ~0.28 m wide; estimate)");
 pub const MUZZLE_BELOW_EYE: Param = Param::new(0.05, "m", Grade::D, "bore line below the eye when aiming (estimate)");
 
 // ---- Aim error ------------------------------------------------------------------------------
@@ -158,7 +159,7 @@ pub fn all() -> Vec<(&'static str, Param)> {
     list!(
         GRAVITY, AIR_DENSITY, SOUND_SPEED, BC_LB_IN2_TO_KG_M2,
         FLIGHT_STEP, MAX_RANGE, SPENT_SPEED, NEAR_MISS_RADIUS, BODY_RADIUS_STANDING, BODY_RADIUS_KNEELING,
-        LYING_LENGTH, LYING_WIDTH, LYING_HEIGHT, MUZZLE_BELOW_EYE,
+        LYING_LENGTH, LYING_WIDTH, LYING_HEIGHT, LYING_HEAD_HALF_WIDTH, MUZZLE_BELOW_EYE,
         POSTURE_PRONE_BIPOD, POSTURE_KNEELING, POSTURE_STANDING, HEAVY_WEAPON_UPRIGHT, MOVING_FACTOR,
         AIM_TIME_EXCESS, AIM_TIME_TAU, FATIGUE_FACTOR, ARM_FACTOR, IMPAIRED_FACTOR, STRESS_HOLD_FACTOR,
         UNAIMED_MRAD, SUPPRESSION_HALF, STRESS_UNAIMED, PINNED_UNAIMED, SHAKEN_UNAIMED,

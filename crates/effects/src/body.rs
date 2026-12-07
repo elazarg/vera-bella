@@ -26,8 +26,17 @@ fn class(r: Region) -> Class {
 }
 
 /// P(AIS = 1..6) for a full-power rifle bullet (~3 kJ). Grade D estimate.
+///
+/// Head row (grade C/D, revised): "head" here is the whole head including the face and scalp,
+/// as in Reister's tables, where face wounds are as common as head wounds among the wounded
+/// (Reister 1973 T45: head 7.4 %, face 7.6 % of non-fatal wounds). Only a perforating brain
+/// or brainstem wound is unsurvivable; facial, scalp, tangential and helmet-deflected hits are
+/// mostly AIS 2-4. Target: about 0.45-0.5 of rifle head hits dead within the engagement,
+/// derived from Reister's regional shares (head ~40 % of KIA vs ~15 % of WIA at ~0.22 KIA
+/// per hit gives a pre-aid-station case fatality of ~0.45 for head hits, all agents; rifle
+/// bullets somewhat above). The previous row (0.80 AIS 5-6) gave ~0.70 dead per head hit.
 const AIS_BULLET: [[f64; 6]; 7] = [
-    [0.00, 0.05, 0.05, 0.10, 0.25, 0.55], // head
+    [0.05, 0.12, 0.18, 0.13, 0.12, 0.40], // head (incl. face, scalp)
     [0.00, 0.10, 0.20, 0.20, 0.25, 0.25], // neck
     [0.00, 0.05, 0.30, 0.35, 0.25, 0.05], // thorax
     [0.00, 0.05, 0.35, 0.35, 0.22, 0.03], // abdomen
@@ -46,12 +55,23 @@ const AIS_FRAG: [[f64; 6]; 7] = [
     [0.35, 0.45, 0.17, 0.03, 0.00, 0.00],
 ];
 /// Bleeding band (ml/s, sampled log-uniformly) by class and AIS 1..6. Grade D estimate.
+///
+/// Torso and neck AIS 4 (revised, grade D): AIS 4 ("severe") must stay clearly less lethal
+/// than AIS 5 ("critical"); the AIS mortality ladder rises steeply from 4 to 5 (Baker et al.,
+/// J Trauma 1974, ISS paper). Bleeding fast enough to reach class IV loss in 2-7 min is
+/// named-vessel bleeding and belongs to AIS 5. Lung parenchyma bleeds at low (pulmonary)
+/// pressure and is mostly self-limiting: most penetrating chest wounds need only a chest tube,
+/// and "massive" haemothorax is >1500 ml (ATLS). Liver/spleen/mesenteric AIS 4 injuries kill
+/// over tens of minutes to hours, not minutes (WWII abdominal wounded often reached surgery
+/// alive hours later). So AIS 4 torso/neck bands are set to reach ~55 % loss in roughly
+/// 8-25 min instead of 3-9 min. The old bands (thorax 5-15, abdomen 3-12, pelvis 5-15,
+/// neck 5-20 ml/s) killed ~62 % of single AIS 4 torso hits within a median 8 min.
 const BLEED: [[(f64, f64); 6]; 7] = [
     [(0.02, 0.2), (0.2, 1.0), (0.5, 2.0), (1.0, 3.0), (2.0, 5.0), (5.0, 20.0)],
-    [(0.02, 0.2), (0.3, 1.0), (1.0, 5.0), (5.0, 20.0), (15.0, 40.0), (30.0, 80.0)],
-    [(0.02, 0.2), (0.3, 1.0), (1.0, 5.0), (5.0, 15.0), (15.0, 30.0), (30.0, 80.0)],
-    [(0.02, 0.2), (0.3, 1.0), (1.0, 4.0), (3.0, 12.0), (10.0, 25.0), (25.0, 60.0)],
-    [(0.02, 0.2), (0.3, 1.0), (2.0, 6.0), (5.0, 15.0), (10.0, 30.0), (30.0, 60.0)],
+    [(0.02, 0.2), (0.3, 1.0), (1.0, 5.0), (2.0, 8.0), (15.0, 40.0), (30.0, 80.0)],
+    [(0.02, 0.2), (0.3, 1.0), (1.0, 5.0), (2.0, 6.0), (15.0, 30.0), (30.0, 80.0)],
+    [(0.02, 0.2), (0.3, 1.0), (1.0, 4.0), (1.5, 6.0), (10.0, 25.0), (25.0, 60.0)],
+    [(0.02, 0.2), (0.3, 1.0), (2.0, 6.0), (2.0, 8.0), (10.0, 30.0), (30.0, 60.0)],
     [(0.02, 0.2), (0.2, 1.0), (1.0, 5.0), (5.0, 15.0), (10.0, 20.0), (10.0, 20.0)],
     [(0.02, 0.2), (0.2, 1.0), (1.0, 5.0), (5.0, 15.0), (10.0, 25.0), (10.0, 25.0)],
 ];
