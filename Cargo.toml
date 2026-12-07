@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+
+[workspace.dependencies]
+rb-core = { path = "crates/core" }
+rb-effects = { path = "crates/effects" }
+rb-senses = { path = "crates/senses" }
+rb-comms = { path = "crates/comms" }
+rb-doctrine = { path = "crates/doctrine" }
+rb-sim = { path = "crates/sim" }
+
+[profile.release]
+debug = false
+opt-level = 3

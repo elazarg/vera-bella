@@ -1,0 +1,11 @@
+[package]
+name = "rb-sim"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+rb-core.workspace = true
+rb-effects.workspace = true
+rb-senses.workspace = true
+rb-comms.workspace = true
+rb-doctrine.workspace = true

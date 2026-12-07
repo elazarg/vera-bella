@@ -1,0 +1,7 @@
+[package]
+name = "rb-effects"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+rb-core.workspace = true

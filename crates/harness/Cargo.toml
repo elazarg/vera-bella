@@ -1,0 +1,12 @@
+[package]
+name = "rb-harness"
+edition.workspace = true
+version.workspace = true
+
+[[bin]]
+name = "rb"
+path = "src/main.rs"
+
+[dependencies]
+rb-core.workspace = true
+rb-sim.workspace = true

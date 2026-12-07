@@ -1,0 +1,75 @@
+//! Body record: wounds and the functional capacities they leave. No hit points (P1).
+use crate::Time;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Region { Head, Neck, Thorax, Abdomen, Pelvis, ArmL, ArmR, LegL, LegR }
+
+impl Region {
+    pub const ALL: [Region; 9] = [Region::Head, Region::Neck, Region::Thorax, Region::Abdomen, Region::Pelvis, Region::ArmL, Region::ArmR, Region::LegL, Region::LegR];
+    pub fn is_limb(self) -> bool { matches!(self, Region::ArmL | Region::ArmR | Region::LegL | Region::LegR) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mechanism { Bullet, Fragment, Blunt, Blade }
+
+#[derive(Clone, Debug)]
+pub struct Wound {
+    pub region: Region,
+    pub mechanism: Mechanism,
+    /// Abbreviated Injury Scale style severity, 1 (minor) .. 6 (unsurvivable).
+    pub ais: u8,
+    /// Bleeding rate, ml/s, before treatment.
+    pub bleed_ml_s: f64,
+    /// Fraction of bleeding stopped by treatment so far, 0..1.
+    pub haemostasis: f64,
+    pub inflicted_at: Time,
+    /// Kinetic energy delivered, J (for analysis).
+    pub energy_j: f64,
+}
+
+/// What the body can still do, each 0 (none) .. 1 (unimpaired).
+#[derive(Clone, Copy, Debug)]
+pub struct Capacities {
+    pub mobility: f64,
+    pub arm_left: f64,
+    pub arm_right: f64,
+    pub vision: f64,
+    pub hearing: f64,
+}
+impl Default for Capacities {
+    fn default() -> Self { Capacities { mobility: 1.0, arm_left: 1.0, arm_right: 1.0, vision: 1.0, hearing: 1.0 } }
+}
+impl Capacities {
+    /// Ability to operate a two-handed weapon.
+    pub fn weapon_handling(&self) -> f64 { (self.arm_left.min(self.arm_right) * 0.6 + self.arm_left.max(self.arm_right) * 0.4).clamp(0.0, 1.0) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Consciousness { Alert, Impaired, Unconscious }
+
+#[derive(Clone, Debug)]
+pub struct Body {
+    /// Normal blood volume, ml.
+    pub blood_volume_ml: f64,
+    /// Current circulating blood, ml.
+    pub blood_ml: f64,
+    pub wounds: Vec<Wound>,
+    pub capacities: Capacities,
+    pub consciousness: Consciousness,
+    pub dead: bool,
+    pub died_at: Option<Time>,
+    /// Hearing threshold shift from gunfire, dB (temporary deafness).
+    pub hearing_shift_db: f64,
+}
+impl Default for Body {
+    fn default() -> Self {
+        Body { blood_volume_ml: 5000.0, blood_ml: 5000.0, wounds: vec![], capacities: Capacities::default(), consciousness: Consciousness::Alert, dead: false, died_at: None, hearing_shift_db: 0.0 }
+    }
+}
+impl Body {
+    pub fn blood_loss_fraction(&self) -> f64 { 1.0 - self.blood_ml / self.blood_volume_ml }
+    pub fn total_bleed_ml_s(&self) -> f64 { self.wounds.iter().map(|w| w.bleed_ml_s * (1.0 - w.haemostasis)).sum() }
+    /// Physically able to act at all.
+    pub fn can_act(&self) -> bool { !self.dead && self.consciousness != Consciousness::Unconscious }
+    pub fn is_wounded(&self) -> bool { !self.wounds.is_empty() }
+}
