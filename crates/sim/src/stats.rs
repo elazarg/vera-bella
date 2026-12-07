@@ -14,6 +14,8 @@ pub struct Stats {
     pub hits: [[u64; 7]; 2],
     pub fratricide_hits: [u64; 2],
     pub fratricide_by_class: [u64; 7],
+    /// Rounds and fragments that struck men already down (not counted as hits).
+    pub hits_on_casualties: u64,
     pub grenades: [u64; 2],
     pub smoke: [u64; 2],
     pub near_misses: [u64; 2],

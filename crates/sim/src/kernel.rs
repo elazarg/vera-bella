@@ -409,6 +409,9 @@ impl Sim {
     fn resolve_rounds(&mut self, shooter: PersonId, from: V2, class: WeaponClass, outcomes: Vec<RoundOutcome>, rng: &mut Rng) {
         let t = self.w.t;
         let side = self.w.person(shooter).side;
+        // Statistics count a man hit once per detonation (fragments), and not at all once he is already
+        // a casualty: the field measures (rounds per hit, Hitchman) count men struck, not wounds on bodies.
+        let mut counted: Vec<PersonId> = Vec::new();
         for o in outcomes {
             for (victim, miss, supersonic) in o.near {
                 if self.w.log.verbose { self.w.log.push(Event::NearMiss { t, shooter, victim, miss_m: miss }); }
@@ -418,7 +421,9 @@ impl Sim {
             if let Some(hit) = o.hit {
                 let victim_side = self.w.person(hit.victim).side;
                 self.w.log.push(Event::Hit { t, shooter, victim: hit.victim, region: hit.region, energy_j: hit.energy_j, range_m: hit.range_m });
-                self.stats.on_hit(side, victim_side, class, hit.range_m);
+                let already_down = self.w.person(hit.victim).is_casualty() || !self.w.person(hit.victim).can_act();
+                let dup = class == WeaponClass::Grenade && counted.contains(&hit.victim);
+                if already_down { self.stats.hits_on_casualties += 1 } else if !dup { self.stats.on_hit(side, victim_side, class, hit.range_m); counted.push(hit.victim); }
                 self.stimuli.push(Stimulus::Hit { shooter, victim: hit.victim, region: hit.region });
                 self.models.body.apply_hit(&mut self.w, &hit, rng);
             }
