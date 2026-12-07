@@ -5,12 +5,17 @@ use std::f64::consts::PI;
 
 use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task, Trigger};
 use rb_core::control::{Act, Observation};
+use rb_core::org::{Billet, Formation};
 use rb_core::person::{Pace, Posture};
 use rb_core::{PersonId, Time, UnitId, V2};
 
-use crate::individual::{Individual, Sit};
+use crate::ground::Ground;
+use crate::individual::{Individual, Sit, ASSAULT_POSITION_M};
 use crate::util::*;
 use crate::Doctrine;
+
+/// Longest time an assault squad is given for one leg of its covered approach, s.
+const STAGE_TIMEOUT_S: f64 = 240.0;
 
 #[derive(Clone, Debug)]
 struct Issue {
@@ -20,6 +25,17 @@ struct Issue {
     sent_to: Option<PersonId>,
     /// Held back until the assault is released (no whistle code in the signal plan).
     hold: bool,
+}
+
+/// An assault squad moving to its attack / assault position on a covered approach before the
+/// assault order: the waypoints still to go, and the assault order's objective.
+#[derive(Clone, Debug)]
+struct Stage {
+    unit: UnitId,
+    waypoints: VecDeque<V2>,
+    obj: V2,
+    /// When the current leg was ordered.
+    since: Time,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,6 +58,8 @@ pub struct Scheme {
     pub shifted: bool,
     pub consolidated: bool,
     pub orders_out_at: Option<Time>,
+    /// Covered approach of each assault squad (attack / assault positions), if any.
+    pub routes: Vec<(UnitId, Vec<V2>)>,
 }
 
 /// The platoon leader layer (also run by whoever succeeds him).
@@ -58,6 +76,9 @@ pub struct PlatoonLeaderPlan {
     whistles: VecDeque<u8>,
     pending: Vec<Report>,
     used_runner: bool,
+    staging: Vec<Stage>,
+    /// Fire control of the order in force (passed on to the squads).
+    fire_at_will: bool,
 }
 
 impl PlatoonLeaderPlan {
@@ -75,6 +96,57 @@ impl PlatoonLeaderPlan {
             whistles: VecDeque::new(),
             pending: Vec::new(),
             used_runner: false,
+            staging: Vec::new(),
+            fire_at_will: true,
+        }
+    }
+
+    /// Acts the kernel refused. An order whose runner was refused (not within call, unavailable)
+    /// or that could not be said is marked unsent, so that it goes again by voice, another
+    /// runner or on foot; the refused messenger is not called again for a while. Commands,
+    /// whistle signals and reports are queued again.
+    pub(crate) fn on_refused(&mut self, obs: &Observation) {
+        let t = obs.t;
+        for (act, why) in &obs.me.refused {
+            let Act::Say { channel, to, content } = act else { continue };
+            if let Channel::Runner { messenger } = channel {
+                self.messengers_used.retain(|m| m.0 != *messenger);
+                self.messengers_used.push((*messenger, t));
+            }
+            match content {
+                Content::Order(o) => {
+                    for i in self.issues.iter_mut().filter(|i| i.order.id == o.id) {
+                        i.sent_to = None;
+                    }
+                    if let Some(s) = self.scheme.as_mut() {
+                        s.orders_out_at = None;
+                    }
+                }
+                Content::Command(c) => {
+                    if let Addressee::Person(p) = to {
+                        if let Some(u) = Self::unit_of(obs, *p) {
+                            self.commands.push_front((u, *c));
+                        }
+                    }
+                }
+                Content::Code(code) => {
+                    if *why == "no whistle" {
+                        // no whistle: pass the meaning by word to the squads concerned
+                        if let (Some(cmd), Some(s)) = (obs.billet.signals.whistle_meaning(*code), self.scheme.as_ref()) {
+                            let units: Vec<UnitId> = match cmd {
+                                Command::ShiftFire => s.support.into_iter().collect(),
+                                _ => s.assault.clone(),
+                            };
+                            for u in units {
+                                self.commands.push_back((u, cmd));
+                            }
+                        }
+                    } else {
+                        self.whistles.push_front(*code);
+                    }
+                }
+                Content::Report(r) => self.pending.insert(0, r.clone()),
+            }
         }
     }
 
@@ -82,7 +154,9 @@ impl PlatoonLeaderPlan {
 
     fn new_order(&mut self, obs: &Observation, to: UnitId, task: Task, trigger: Trigger) -> Order {
         self.seq += 1;
-        Order { id: ((obs.me.id.0 as u64) << 32) | self.seq as u64, issuer: obs.me.id, to, task, trigger, fire_at_will: true, issued_at: obs.t }
+        // fire control passes down as received from company
+        let fire_at_will = self.fire_at_will;
+        Order { id: ((obs.me.id.0 as u64) << 32) | self.seq as u64, issuer: obs.me.id, to, task, trigger, fire_at_will, issued_at: obs.t }
     }
 
     fn push_issue(&mut self, unit: UnitId, order: Order, hold: bool) {
@@ -126,11 +200,19 @@ impl PlatoonLeaderPlan {
                         }
                     }
                 }
+                Report::Pinned if self.staging.iter().any(|s| s.unit == u) => {
+                    // pinned on the approach: no more detours, it assaults from where it is
+                    if let Some(st) = self.staging.iter_mut().find(|s| s.unit == u) {
+                        st.waypoints.clear();
+                    }
+                    self.next_stage(obs, u);
+                }
                 Report::Pinned => {
                     self.pinned.retain(|p| p.0 != u);
                     self.pinned.push((u, t));
                     self.on_pinned(obs, u);
                 }
+                Report::Complete if self.staging.iter().any(|s| s.unit == u) => self.next_stage(obs, u),
                 Report::Complete => {
                     let assault_unit = self.scheme.as_ref().is_some_and(|s| s.kind == SchemeKind::Assault && s.assault.contains(&u));
                     if assault_unit {
@@ -150,13 +232,15 @@ impl PlatoonLeaderPlan {
             }
         }
 
+        self.check_staging(obs);
         self.release_and_shift(obs);
 
         // communication: one utterance per step
         let mut walk_to: Option<V2> = None;
         if can_say(obs) {
             if let Some(code) = self.whistles.pop_front() {
-                plan.say(Act::Say { channel: Channel::Whistle, to: Addressee::All, content: Content::Code(code) });
+                // addressed to my platoon: other platoons in earshot know it is not theirs
+                plan.say(Act::Say { channel: Channel::Whistle, to: Addressee::Unit(obs.billet.unit), content: Content::Code(code) });
                 plan.note(42, "blowing the whistle signal");
             } else if let Some(r) = self.next_send(obs, sit, &mut walk_to) {
                 plan.say(r.0);
@@ -174,6 +258,7 @@ impl PlatoonLeaderPlan {
     }
 
     fn make_plan(&mut self, obs: &Observation, o: &Order) {
+        self.fire_at_will = o.fire_at_will;
         let me = obs.me;
         let subs: Vec<UnitId> = obs.billet.subordinates.iter().map(|s| s.0).collect();
         let n = subs.len();
@@ -185,30 +270,30 @@ impl PlatoonLeaderPlan {
                 let dir = dir_v.angle();
                 let perp = dir_v.perp();
                 let dist = me.pos.dist(obj);
-                let standoff = self.era.support_standoff_m().min(dist.max(60.0));
-                let cand = |side: f64| obs.map.clamp(obj - dir_v * standoff + perp * (side * 60.0));
-                let mut side = 1.0;
-                let mut spos = cand(1.0);
-                for s in [1.0, -1.0] {
-                    if let Some(c) = obs.map.cover_near(cand(s), obj, 40.0) {
-                        side = s;
-                        spos = c;
-                        break;
-                    }
-                }
+                let leader_pos = |u: UnitId| Self::leader_of(obs, u).and_then(|l| obs.belief.friend(l)).map(|f| f.pos);
+                // base of fire: the squad with the strongest automatic weapons still in action
+                // (MG 42 > BAR), ties to the order of the squads
                 let support = if n >= 2 {
-                    subs.iter()
-                        .copied()
-                        .enumerate()
-                        .min_by(|(ia, a), (ib, b)| {
-                            let da = Self::leader_of(obs, *a).and_then(|l| obs.belief.friend(l)).map_or(f64::INFINITY, |f| f.pos.dist(spos));
-                            let db = Self::leader_of(obs, *b).and_then(|l| obs.belief.friend(l)).map_or(f64::INFINITY, |f| f.pos.dist(spos));
-                            da.total_cmp(&db).then(ia.cmp(ib))
-                        })
-                        .map(|x| x.1)
+                    subs.iter().copied().enumerate().max_by(|(ia, a), (ib, b)| Self::fire_power(obs, *a).cmp(&Self::fire_power(obs, *b)).then(ib.cmp(ia))).map(|x| x.1)
                 } else {
                     None
                 };
+                // terrain: what the objective sees, where the base of fire sees it from, which
+                // approach is covered
+                let mut pts: Vec<V2> = vec![me.pos];
+                pts.extend(subs.iter().filter_map(|u| leader_pos(*u)));
+                let ground = Ground::survey(obs.map, obj, &pts, 250.0);
+                let fallback_spos = || {
+                    let standoff = self.era.support_standoff_m().min(dist.max(60.0));
+                    let cand = |side: f64| obs.map.clamp(obj - dir_v * standoff + perp * (side * 60.0));
+                    [1.0, -1.0].iter().find_map(|s| obs.map.cover_near(cand(*s), obj, 40.0)).unwrap_or_else(|| cand(1.0))
+                };
+                let spos = match support {
+                    Some(su) => ground.support_position(leader_pos(su).unwrap_or(me.pos), me.pos).map_or_else(fallback_spos, |x| x.0),
+                    None => fallback_spos(),
+                };
+                // the assault goes in on the side away from the base of fire
+                let side = if (spos - me.pos).dot(perp) >= 0.0 { 1.0 } else { -1.0 };
                 let assault: Vec<UnitId> = subs.iter().copied().filter(|u| Some(*u) != support).collect();
                 if let Some(su) = support {
                     let ord = self.new_order(obs, su, Task::SupportByFire { pos: spos, target: obj }, Trigger::Now);
@@ -219,11 +304,25 @@ impl PlatoonLeaderPlan {
                     _ => Trigger::Now,
                 };
                 let hold = support.is_some() && advance_code.is_none();
+                let mut routes = Vec::new();
+                self.staging.clear();
                 for (i, u) in assault.iter().enumerate() {
                     // lead squad straight at the objective, the next ones onto its far flank
                     let o_i = obs.map.clamp(obj - perp * (side * 35.0 * i as f64));
-                    let ord = self.new_order(obs, *u, Task::Assault { obj: o_i }, trigger.clone());
-                    self.push_issue(*u, ord, hold);
+                    let from = leader_pos(*u).unwrap_or(me.pos);
+                    let route = if support.is_some() { ground.assault_route(from, o_i, ASSAULT_POSITION_M + 20.0) } else { Vec::new() };
+                    if route.is_empty() {
+                        let ord = self.new_order(obs, *u, Task::Assault { obj: o_i }, trigger.clone());
+                        self.push_issue(*u, ord, hold);
+                    } else {
+                        // covered approach: move to the attack position first, assault from there
+                        let mut wps: VecDeque<V2> = route.iter().copied().collect();
+                        let first = wps.pop_front().unwrap_or(o_i);
+                        let ord = self.new_order(obs, *u, Task::Move { to: first, formation: Formation::Column, pace: Pace::Quick }, Trigger::Now);
+                        self.push_issue(*u, ord, false);
+                        self.staging.push(Stage { unit: *u, waypoints: wps, obj: o_i, since: obs.t });
+                        routes.push((*u, route));
+                    }
                 }
                 self.scheme = Some(Scheme {
                     kind: SchemeKind::Assault,
@@ -240,6 +339,7 @@ impl PlatoonLeaderPlan {
                     shifted: support.is_none(),
                     consolidated: false,
                     orders_out_at: None,
+                    routes,
                 });
             }
             Task::Defend { pos, facing } => {
@@ -282,6 +382,68 @@ impl PlatoonLeaderPlan {
             shifted: true,
             consolidated: false,
             orders_out_at: None,
+            routes: Vec::new(),
+        }
+    }
+
+    /// Weight of a squad's automatic weapons still in action: MG 42 = 2, BAR = 1 each.
+    fn fire_power(obs: &Observation, u: UnitId) -> u32 {
+        obs.billet.subordinate_roles.iter().find(|x| x.0 == u).map_or(0, |(_, roles)| {
+            roles.iter().map(|r| match r {
+                Billet::MgGunner => 2,
+                Billet::AutoRifleman => 1,
+                _ => 0,
+            }).sum()
+        })
+    }
+
+    /// A staging squad reached a waypoint: send it on to the next, or give it the assault order.
+    fn next_stage(&mut self, obs: &Observation, u: UnitId) {
+        let Some(k) = self.staging.iter().position(|s| s.unit == u) else { return };
+        let released = self.scheme.as_ref().is_some_and(|s| s.released_at.is_some());
+        let code = self.scheme.as_ref().and_then(|s| s.advance_code);
+        self.staging[k].since = obs.t;
+        if let Some(w) = self.staging[k].waypoints.pop_front() {
+            let ord = self.new_order(obs, u, Task::Move { to: w, formation: Formation::Column, pace: Pace::Quick }, Trigger::Now);
+            self.push_issue(u, ord, false);
+            return;
+        }
+        let st = self.staging.remove(k);
+        let (trigger, hold) = match (released, code) {
+            (true, _) => (Trigger::Now, false),
+            (false, Some(c)) => (Trigger::OnCode(c), false),
+            (false, None) => (Trigger::Now, true),
+        };
+        let ord = self.new_order(obs, u, Task::Assault { obj: st.obj }, trigger);
+        self.push_issue(u, ord, hold);
+    }
+
+    /// Staging squads believed at their waypoint without having reported count as arrived; a
+    /// squad held up on a leg for 4 min goes straight to the assault order.
+    fn check_staging(&mut self, obs: &Observation) {
+        let late: Vec<UnitId> = self.staging.iter().filter(|st| obs.t - st.since >= STAGE_TIMEOUT_S).map(|st| st.unit).collect();
+        for u in late {
+            if let Some(st) = self.staging.iter_mut().find(|s| s.unit == u) {
+                st.waypoints.clear();
+            }
+            self.next_stage(obs, u);
+        }
+        let arrived: Vec<UnitId> = self
+            .staging
+            .iter()
+            .filter(|st| {
+                let issued = self.issues.iter().rev().find(|i| i.unit == st.unit);
+                let to = issued.and_then(|i| match i.order.task {
+                    Task::Move { to, .. } => Some(to),
+                    _ => None,
+                });
+                let lp = Self::leader_of(obs, st.unit).and_then(|l| obs.belief.friend(l)).map(|f| f.pos);
+                issued.is_some_and(|i| i.sent_to.is_some()) && matches!((to, lp), (Some(to), Some(lp)) if lp.dist(to) <= 15.0)
+            })
+            .map(|st| st.unit)
+            .collect();
+        for u in arrived {
+            self.next_stage(obs, u);
         }
     }
 
@@ -349,6 +511,7 @@ impl PlatoonLeaderPlan {
         let t = obs.t;
         let all_sent = self.issues.iter().all(|i| i.hold || i.sent_to.is_some());
         let used_runner = self.used_runner;
+        let staged = self.staging.is_empty();
         let Some(s) = self.scheme.as_mut() else { return };
         if all_sent && s.orders_out_at.is_none() {
             s.orders_out_at = Some(t);
@@ -360,7 +523,9 @@ impl PlatoonLeaderPlan {
             if let Some(out) = s.orders_out_at {
                 let timeout = if used_runner { 120.0 } else { 60.0 };
                 let min_wait = if used_runner { 45.0 } else { 15.0 };
-                if t - out >= min_wait && (s.support_ready || t - out >= timeout) {
+                // the assault squads must be at their attack positions (or long overdue)
+                let staged = staged || t - out >= 2.0 * STAGE_TIMEOUT_S;
+                if staged && t - out >= min_wait && (s.support_ready || t - out >= timeout) {
                     s.released_at = Some(t);
                     if let Some(c) = s.advance_code {
                         self.whistles.push_back(c);
@@ -414,9 +579,11 @@ impl PlatoonLeaderPlan {
     }
 
     /// Channel to a subordinate leader: voice if in reach, else a runner, else none.
-    fn channel_to(&mut self, obs: &Observation, sit: &Sit, leader: PersonId, walk_to: &mut Option<V2>) -> Option<Channel> {
+    /// `short`: a two-word drill command, which carries further than a full order.
+    fn channel_to(&mut self, obs: &Observation, sit: &Sit, leader: PersonId, short: bool, walk_to: &mut Option<V2>) -> Option<Channel> {
         let lp = sit.friend_pos(obs, leader);
-        if let Some(ch) = lp.and_then(|p| voice_for(obs.me.pos.dist(p), sit.reach)) {
+        let reach = if short { (sit.reach.0, sit.cmd_reach.max(sit.reach.1)) } else { sit.reach };
+        if let Some(ch) = lp.and_then(|p| voice_for(obs.me.pos.dist(p), reach)) {
             return Some(ch);
         }
         if let Some(m) = self.free_messenger(obs) {
@@ -437,7 +604,7 @@ impl PlatoonLeaderPlan {
                 continue;
             }
             let Some(leader) = Self::leader_of(obs, self.issues[idx].unit) else { continue };
-            let Some(ch) = self.channel_to(obs, sit, leader, walk_to) else { break };
+            let Some(ch) = self.channel_to(obs, sit, leader, false, walk_to) else { break };
             self.issues[idx].sent_to = Some(leader);
             let why = if matches!(ch, Channel::Runner { .. }) { "sending an order by runner" } else { "giving an order by voice" };
             return Some((Act::Say { channel: ch, to: Addressee::Person(leader), content: Content::Order(self.issues[idx].order.clone()) }, why));
@@ -445,7 +612,7 @@ impl PlatoonLeaderPlan {
         // drill commands to squad leaders
         if let Some(&(u, c)) = self.commands.front() {
             if let Some(leader) = Self::leader_of(obs, u) {
-                if let Some(ch) = self.channel_to(obs, sit, leader, walk_to) {
+                if let Some(ch) = self.channel_to(obs, sit, leader, true, walk_to) {
                     self.commands.pop_front();
                     return Some((Act::Say { channel: ch, to: Addressee::Person(leader), content: Content::Command(c) }, "passing a command to a squad leader"));
                 }

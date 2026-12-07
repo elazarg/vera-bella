@@ -25,6 +25,8 @@ pub struct Wound {
     pub inflicted_at: Time,
     /// Kinetic energy delivered, J (for analysis).
     pub energy_j: f64,
+    /// A field dressing has been applied.
+    pub dressed: bool,
 }
 
 /// What the body can still do, each 0 (none) .. 1 (unimpaired).

@@ -121,7 +121,7 @@ impl BodyModel for RegionalBody {
         let (mut lo, mut hi) = BLEED[c as usize][ais as usize - 1];
         if ais == 3 && matches!(c, Class::Arm | Class::Leg) && rng.chance(P::MAJOR_VESSEL_P.v()) { lo = 5.0; hi = 15.0; }
         let bleed = lo * (hi / lo).powf(rng.f64());
-        p.body.wounds.push(Wound { region: hit.region, mechanism: hit.mechanism, ais, bleed_ml_s: bleed, haemostasis: 0.0, inflicted_at: t, energy_j: hit.energy_j });
+        p.body.wounds.push(Wound { region: hit.region, mechanism: hit.mechanism, ais, bleed_ml_s: bleed, haemostasis: 0.0, inflicted_at: t, energy_j: hit.energy_j, dressed: false });
         let mut events = vec![Event::Wounded { t, who: p.id, region: hit.region, ais }];
 
         if ais >= 6 {
@@ -186,7 +186,8 @@ impl BodyModel for RegionalBody {
                 let tau = match wd.ais { 1 => P::CLOT_TAU_AIS1.v(), 2 => P::CLOT_TAU_AIS2.v(), 3 => P::CLOT_TAU_AIS3.v(), _ => f64::INFINITY };
                 let rate = wd.bleed_ml_s * (1.0 - wd.haemostasis);
                 b.blood_ml -= rate * dt;
-                if tau.is_finite() { wd.bleed_ml_s *= (-dt / tau).exp() }
+                // Clotting closes the remaining open fraction: (1 - haemostasis) decays with tau.
+                if tau.is_finite() { wd.haemostasis = 1.0 - (1.0 - wd.haemostasis) * (-dt / tau).exp() }
                 if wd.ais == 5 { ais5 += 1 }
             }
             b.blood_ml = b.blood_ml.max(0.0);
@@ -238,8 +239,8 @@ impl BodyModel for RegionalBody {
             .filter(|(_, wd)| wd.haemostasis < 0.98 * treat_target(wd.region) && wd.bleed_ml_s > 0.0)
             .max_by(|a, b| (a.1.bleed_ml_s * (1.0 - a.1.haemostasis)).total_cmp(&(b.1.bleed_ml_s * (1.0 - b.1.haemostasis))))
             .map(|(i, _)| i) else { return };
-        // An untreated wound (haemostasis exactly 0) needs a dressing: helper's kit first.
-        if w.persons[pi].body.wounds[wi].haemostasis == 0.0 {
+        // An undressed wound needs a dressing: helper's kit first.
+        if !w.persons[pi].body.wounds[wi].dressed {
             if mi != pi && w.persons[mi].kit.first_aid_dressings > 0 {
                 w.persons[mi].kit.first_aid_dressings -= 1;
             } else if w.persons[pi].kit.first_aid_dressings > 0 {
@@ -250,8 +251,8 @@ impl BodyModel for RegionalBody {
         }
         let tau = P::TREAT_TAU.v() / (speedup * handling);
         let wd = &mut w.persons[pi].body.wounds[wi];
+        wd.dressed = true;
         let target = treat_target(wd.region);
-        // Leave a strictly positive value so the dressing is not consumed twice.
-        wd.haemostasis = (wd.haemostasis + (target - wd.haemostasis) * (1.0 - (-dt / tau).exp())).max(1e-6);
+        wd.haemostasis += (target - wd.haemostasis) * (1.0 - (-dt / tau).exp());
     }
 }

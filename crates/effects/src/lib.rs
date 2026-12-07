@@ -1,6 +1,6 @@
 //! rb-effects: fire and its physical effects on bodies (platoon document sections 3.3, 3.4).
 //!
-//! Two port implementations:
+//! Three port implementations:
 //!
 //! - [`PointMassBallistics`] (`BallisticsModel`).
 //!   *Aim*: per shot, a two-axis Gaussian angular error with
@@ -10,8 +10,9 @@
 //!   arm capacity, impaired consciousness and stress; suppression, stress and nerve state add an
 //!   unaimed component (up to ~35 mrad) so a suppressed man fires nearly blind.
 //!   The range-estimation term is not a fixed sigma but emerges: the man estimates the range
-//!   (lognormal error, smaller with fieldcraft) and either keeps battle sight (zero 250 m,
-//!   holding centre) or, beyond 350 m estimated, sets the sight for his estimate. The vertical
+//!   (lognormal error, smaller with fieldcraft) and either keeps battle sight (zero from the
+//!   catalogue's `battle_zero_m`, 250 m if absent, holding centre) or, beyond 350 m (or zero
+//!   + 100 m) estimated, sets the sight for his estimate. The vertical
 //!   error from mis-set superelevation therefore grows with range.
 //!   *Bursts*: the aim error is drawn once per burst; each further round adds a random-walk
 //!   step (0.8 mrad bipod prone .. 6 mrad standing) with upward climb, plus weapon dispersion.
@@ -35,20 +36,30 @@
 //!   impact energy; bleed rate from region and severity; immediate incapacitation probability;
 //!   capacity loss (legs: mobility, arms: arm use, torso: both). AIS 6 kills at once. Physiology
 //!   bleeds the blood volume (Impaired > 30 % loss, Unconscious > 40 %, dead at 55 %), lets small
-//!   wounds clot, applies a death hazard to AIS 5 wounds, caps mobility by blood loss, recovers
-//!   fatigue at rest and hearing shift. Treatment is a pressure dressing (one per wound, from
-//!   the helper's kit first): haemostasis rises with tau 20 s toward 0.8 on limbs, 0.2 on the torso.
+//!   wounds clot (raising haemostasis), applies a death hazard to AIS 5 wounds, caps mobility
+//!   by blood loss, recovers fatigue at rest and hearing shift. Treatment is a pressure dressing
+//!   (one per wound, sets `Wound::dressed`, from the helper's kit first): haemostasis rises with
+//!   tau 20 s toward 0.8 on limbs, 0.2 on the torso.
 //!
-//! Every scalar constant is a [`rb_core::data::Param`] in [`params`]; [`params()`] lists them.
+//! - [`FieldSmoke`] (`ObscurantModel`). Smoke grenades (HC, WP, Nb.Hgr. 39) as Gaussian puffs:
+//!   a burning canister stays where it landed and sheds a puff every 3 s; puffs drift with the
+//!   wind, grow (`sigma += 0.2 x distance`, height toward 10-12 m) and thin while conserving
+//!   obscurant. WP bursts may burn people within 3 m. See [`smoke`].
+//!
+//! Every scalar constant is a [`rb_core::data::Param`] in [`mod@params`]; [`params()`] lists them.
 pub mod ballistics;
 pub mod body;
 pub mod params;
+pub mod smoke;
 
 pub use ballistics::{flat_fire, g1_cd, FlightPoint, PointMassBallistics};
 pub use body::RegionalBody;
+pub use smoke::FieldSmoke;
 
 /// All scalar parameters of this crate with provenance.
 pub fn params() -> Vec<(&'static str, rb_core::data::Param)> { params::all() }
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod smoke_tests;

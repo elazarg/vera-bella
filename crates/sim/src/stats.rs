@@ -14,6 +14,7 @@ pub struct Stats {
     pub hits: [[u64; 7]; 2],
     pub fratricide_hits: [u64; 2],
     pub grenades: [u64; 2],
+    pub smoke: [u64; 2],
     pub near_misses: [u64; 2],
     pub first_shot_t: Option<Time>,
     /// Distance from the first shooter to the nearest enemy at the first shot, m.
@@ -68,6 +69,11 @@ pub struct RunSummary {
     /// Wall-clock seconds the run took.
     pub cpu_s: f64,
     pub ticks: u64,
+    /// Men hit at least once (any side), and of those killed (dead at end).
+    pub men_hit: u32,
+    pub men_hit_killed: u32,
+    /// Region of each wound on men who survived (index = Region::ALL order).
+    pub survivor_wound_regions: [u32; 9],
 }
 
 pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f64) -> RunSummary {
@@ -81,5 +87,12 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
     }
     for i in 0..2 { sides[i].rounds = stats.rounds[i].iter().sum(); sides[i].hits = stats.hits[i].iter().sum(); }
     let _ = w.log.events.iter().filter(|e| matches!(e, Event::Died { .. })).count();
-    RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick }
+    let (mut men_hit, mut men_hit_killed, mut regions) = (0, 0, [0u32; 9]);
+    for p in &w.persons {
+        if p.body.wounds.is_empty() { continue }
+        men_hit += 1;
+        if p.body.dead { men_hit_killed += 1; continue }
+        for wd in &p.body.wounds { if let Some(i) = rb_core::body::Region::ALL.iter().position(|r| *r == wd.region) { regions[i] += 1; } }
+    }
+    RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, survivor_wound_regions: regions }
 }

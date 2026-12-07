@@ -37,10 +37,23 @@ fn me_at(id: u32, pos: V2, weapon: Option<WeaponClass>) -> SelfView {
         grenades: 2,
         busy: Busy::Free,
         aiming: None,
+        aim_since: None,
+        refused: vec![],
+        noise_db: 40.0,
+        smoke_grenades: 0,
         carrying_message: false,
         carry_to: None,
     }
 }
+
+/// US rifle squad billets in succession order (FM 7-10 1944).
+fn us_squad_billets() -> Vec<Billet> {
+    use Billet::*;
+    vec![SquadLeader, AsstSquadLeader, Scout, Scout, Rifleman, AutoRifleman, AsstAutoRifleman, AmmoBearer, Rifleman, Rifleman, Rifleman, Rifleman]
+}
+
+/// Members 10..=21 with the US squad billets.
+fn squad_roles() -> Vec<(PersonId, Billet)> { (10..22).map(PersonId).zip(us_squad_billets()).collect() }
 
 /// Squad 1 (unit 1) of platoon (unit 0): members 10..=21, leader 10. Platoon leader 1.
 fn squad_billet(role: Billet, leader: bool) -> BilletView {
@@ -59,6 +72,8 @@ fn squad_billet(role: Billet, leader: bool) -> BilletView {
         signals: SignalPlan { whistle: vec![(1, Command::OpenFire), (2, Command::Advance), (3, Command::ShiftFire)] },
         messengers: vec![],
         proficiency: 0.7,
+        member_roles: squad_roles(),
+        subordinate_roles: vec![],
     }
 }
 
@@ -78,6 +93,14 @@ fn platoon_billet() -> BilletView {
         signals: SignalPlan { whistle: vec![(1, Command::OpenFire), (2, Command::Advance), (3, Command::ShiftFire)] },
         messengers: vec![PersonId(4), PersonId(5)],
         proficiency: 0.7,
+        member_roles: vec![
+            (PersonId(1), Billet::PlatoonLeader),
+            (PersonId(2), Billet::PlatoonSergeant),
+            (PersonId(3), Billet::Guide),
+            (PersonId(4), Billet::Messenger),
+            (PersonId(5), Billet::Messenger),
+        ],
+        subordinate_roles: vec![(UnitId(1), us_squad_billets()), (UnitId(2), us_squad_billets()), (UnitId(3), us_squad_billets())],
     }
 }
 
@@ -93,6 +116,7 @@ fn enemy(key: u32, pos: V2, t: f64, visible: bool, firing: bool) -> Contact {
         last_fired: if firing { t - 0.5 } else { -1e9 },
         down: false,
         heard_only: false,
+        source: rb_core::belief::ContactSource::Seen,
     }
 }
 
@@ -119,12 +143,13 @@ fn heard(id: u64, sender: u32, t: f64, content: Content) -> Received {
 
 struct Fx {
     map: Terrain,
+    wind: V2,
 }
 impl Fx {
-    fn new() -> Fx { Fx { map: Terrain::flat(1000.0, 1000.0, 2.0) } }
+    fn new() -> Fx { Fx { map: Terrain::flat(1000.0, 1000.0, 2.0), wind: V2::new(3.0, 0.0) } }
     #[allow(clippy::too_many_arguments)]
     fn step(&self, c: &mut dyn Controller, t: f64, me: &SelfView, percepts: &[Percept], inbox: &[Received], belief: &Belief, billet: &BilletView) -> Vec<Act> {
-        let obs = Observation { t, me, percepts, inbox, belief, billet, map: &self.map };
+        let obs = Observation { t, me, percepts, inbox, belief, billet, map: &self.map, seed: 1, wind: self.wind };
         c.step(&obs)
     }
 }
@@ -144,7 +169,7 @@ fn rifleman_under_near_miss_goes_prone_and_returns_fire() {
     belief.contacts.push(enemy(7, V2::new(500.0, 500.0), t, true, true));
     belief.friends.push(friend(10, V2::new(505.0, 310.0), t, FriendStatus::Ok));
     belief.under_fire_at = Some(t);
-    let percepts = [Percept::NearMiss { miss_m: 1.5, from_bearing: Some(std::f64::consts::FRAC_PI_2) }];
+    let percepts = [Percept::NearMiss { miss_m: 1.5, from_bearing: Some(std::f64::consts::FRAC_PI_2), supersonic: true }];
     let acts = fx.step(c.as_mut(), t, &me, &percepts, &[], &belief, &billet);
     assert!(acts.contains(&Act::Posture(Posture::Prone)), "{acts:?}");
     assert!(moves(&acts).is_empty(), "no cover nearby: should not move {acts:?}");
@@ -185,7 +210,7 @@ fn rifleman_under_fire_rushes_to_nearby_cover() {
     let mut belief = Belief::default();
     belief.contacts.push(enemy(7, V2::new(500.0, 500.0), 10.0, true, true));
     belief.under_fire_at = Some(10.0);
-    let acts = fx.step(c.as_mut(), 10.0, &me, &[Percept::NearMiss { miss_m: 2.0, from_bearing: None }], &[], &belief, &billet);
+    let acts = fx.step(c.as_mut(), 10.0, &me, &[Percept::NearMiss { miss_m: 2.0, from_bearing: None, supersonic: true }], &[], &belief, &billet);
     let mv = moves(&acts);
     assert_eq!(mv.len(), 1, "{acts:?}");
     assert_eq!(mv[0].1, Pace::Rush);
@@ -344,7 +369,7 @@ fn squad_leader_with_assault_order_moves_and_commands() {
     let mut advanced_moves = vec![];
     for i in 0..40 {
         let t = 5.0 + 0.5 * i as f64;
-        let percepts: Vec<Percept> = if i < 2 { vec![Percept::NearMiss { miss_m: 3.0, from_bearing: Some(std::f64::consts::FRAC_PI_2) }] } else { vec![] };
+        let percepts: Vec<Percept> = if i < 2 { vec![Percept::NearMiss { miss_m: 3.0, from_bearing: Some(std::f64::consts::FRAC_PI_2), supersonic: true }] } else { vec![] };
         belief.contacts[0].last_seen = t;
         let acts = fx.step(c.as_mut(), t, &me, &percepts, &[], &belief, &billet);
         for a in &acts {
@@ -611,4 +636,582 @@ fn german_rifleman_holds_fire_beyond_200m_unless_fired_on() {
     };
     assert!(fires(Doctrine::Us1944), "US rifleman opens at 250 m");
     assert!(!fires(Doctrine::German1944), "German rifleman lets the MG lead");
+}
+
+// ---------------------------------------------------------------------------------------------
+// German Gruppe on a defence line behind a wall
+
+/// German Gruppe 10..=19: leader 10, the MG gunner deliberately not right before his numbers.
+fn german_squad_billet(role: Billet, leader: bool) -> BilletView {
+    use Billet::*;
+    let roles = vec![SquadLeader, AsstSquadLeader, MgAssistant, Rifleman, Rifleman, MgAmmo, MgGunner, Rifleman, Rifleman, Rifleman];
+    let mut b = squad_billet(role, leader);
+    b.unit_members = (10..20).map(PersonId).collect();
+    b.member_roles = (10..20).map(PersonId).zip(roles).collect();
+    b.formation = Formation::Line;
+    b.interval_m = 6.0;
+    b
+}
+
+/// The wall runs east-west at y = 500; the enemy is to the south; the Gruppe stands 6 m behind
+/// (north of) the wall, strung out east-west.
+fn wall_fx() -> Fx {
+    let mut fx = Fx::new();
+    fx.map.walls.push(Wall { a: V2::new(380.0, 500.0), b: V2::new(620.0, 500.0), height_m: 0.8, thickness_m: 0.5, material: Material::Stone });
+    fx
+}
+
+fn german_line_belief(t: f64) -> Belief {
+    let mut belief = Belief::default();
+    belief.orders.push(order(5, 1, Task::Defend { pos: V2::new(500.0, 506.0), facing: -std::f64::consts::FRAC_PI_2 }, Trigger::Now));
+    for (i, who) in (10..20).enumerate() {
+        belief.friends.push(friend(who, V2::new(473.0 + 6.0 * i as f64, 506.0), t, FriendStatus::Ok));
+    }
+    belief
+}
+
+fn first_move(acts: &[Act]) -> Option<V2> { moves(acts).first().map(|m| m.0) }
+
+#[test]
+fn defenders_spread_across_the_facing_behind_the_wall_and_kneel() {
+    let fx = wall_fx();
+    let belief = german_line_belief(1.0);
+    let mut spots = vec![];
+    for (i, who) in (10..20).enumerate() {
+        let role = german_squad_billet(Billet::Rifleman, false).member_roles[i].1;
+        if who == 10 || matches!(role, Billet::MgAssistant | Billet::MgAmmo) {
+            continue;
+        }
+        let billet = german_squad_billet(role, false);
+        let mut c = controller_for(role, Doctrine::German1944);
+        let me = me_at(who, V2::new(473.0 + 6.0 * i as f64, 506.0), Some(WeaponClass::Rifle));
+        let acts = fx.step(c.as_mut(), 1.0, &me, &[], &[], &belief, &billet);
+        let to = first_move(&acts).unwrap_or_else(|| panic!("{who} should move to the wall: {acts:?}"));
+        assert!((to.y - 500.85).abs() < 0.2, "{who}: behind the wall on the friendly side: {to:?}");
+        spots.push((who, to));
+        // once there: kneels to see and fire over the 0.8 m wall
+        let mut me2 = me.clone();
+        me2.pos = to;
+        let acts = fx.step(c.as_mut(), 2.0, &me2, &[], &[], &belief, &billet);
+        assert!(moves(&acts).is_empty(), "{acts:?}");
+        assert!(acts.contains(&Act::Posture(Posture::Kneeling)), "{who}: {acts:?}");
+    }
+    // spread along the wall (across the facing), nobody on the same spot, in their standing order
+    let xs: Vec<f64> = spots.iter().map(|s| s.1.x).collect();
+    let span = xs.iter().cloned().fold(f64::MIN, f64::max) - xs.iter().cloned().fold(f64::MAX, f64::min);
+    assert!(span > 30.0, "{spots:?}");
+    for a in 0..xs.len() {
+        for b in a + 1..xs.len() {
+            assert!((xs[a] - xs[b]).abs() > 2.5, "{spots:?}");
+        }
+    }
+    // the MG (id 16) stands next to the leader's place at the centre
+    let mg = spots.iter().find(|s| s.0 == 16).unwrap().1;
+    assert!((mg.x - 500.0).abs() < 10.0, "{mg:?}");
+}
+
+#[test]
+fn defending_squad_leader_takes_the_wall_and_holds_without_bunching() {
+    let fx = wall_fx();
+    let belief = german_line_belief(1.0);
+    let mut c = controller_for(Billet::SquadLeader, Doctrine::German1944);
+    let mut me = me_at(10, V2::new(500.0, 506.0), Some(WeaponClass::Smg));
+    let billet = german_squad_billet(Billet::SquadLeader, true);
+    let acts = fx.step(c.as_mut(), 1.0, &me, &[], &[], &belief, &billet);
+    let to = first_move(&acts).expect("to the wall");
+    assert!((to.y - 500.85).abs() < 0.2 && (to.x - 500.0).abs() < 1.0, "{to:?}");
+    me.pos = to;
+    let mut out = vec![];
+    for i in 0..6 {
+        out.extend(fx.step(c.as_mut(), 2.0 + 0.5 * i as f64, &me, &[], &[], &belief, &billet));
+    }
+    assert!(moves(&out).is_empty(), "{out:?}");
+    assert!(out.contains(&Act::Posture(Posture::Kneeling)), "{out:?}");
+}
+
+#[test]
+fn gun_numbers_find_their_gunner_by_billet() {
+    let fx = wall_fx();
+    let belief = german_line_belief(1.0);
+    // MgAssistant is id 12; the gunner is id 16 at (509, 506)
+    let billet = german_squad_billet(Billet::MgAssistant, false);
+    let mut c = controller_for(Billet::MgAssistant, Doctrine::German1944);
+    let me = me_at(12, V2::new(485.0, 506.0), Some(WeaponClass::Rifle));
+    let acts = fx.step(c.as_mut(), 1.0, &me, &[], &[], &belief, &billet);
+    let to = first_move(&acts).expect("to the gun");
+    assert!(to.dist(V2::new(509.0, 506.0)) < 6.0, "next to the gunner, not to the man before him in the list: {to:?}");
+}
+
+#[test]
+fn men_without_orders_hold_their_places_until_the_leader_moves() {
+    let fx = Fx::new();
+    let mut c = controller_for(Billet::Rifleman, Doctrine::German1944);
+    let billet = german_squad_billet(Billet::Rifleman, false);
+    let me = me_at(15, V2::new(530.0, 506.0), Some(WeaponClass::Rifle));
+    let mut belief = Belief::default();
+    belief.friends.push(friend(10, V2::new(500.0, 506.0), 0.0, FriendStatus::Ok));
+    for i in 0..4 {
+        let acts = fx.step(c.as_mut(), 0.5 * i as f64, &me, &[], &[], &belief, &billet);
+        assert!(moves(&acts).is_empty(), "converged on the leader: {acts:?}");
+    }
+    // the leader walks off 40 m: now the man follows
+    belief.friends[0].pos = V2::new(500.0, 546.0);
+    let acts = fx.step(c.as_mut(), 3.0, &me, &[], &[], &belief, &billet);
+    assert!(!moves(&acts).is_empty(), "{acts:?}");
+}
+
+#[test]
+fn defenders_grenade_attackers_who_reach_the_wall() {
+    let fx = wall_fx();
+    let mut belief = german_line_belief(30.0);
+    let billet = german_squad_billet(Billet::Rifleman, false);
+    let mut c = controller_for(Billet::Rifleman, Doctrine::German1944);
+    let mut me = me_at(13, V2::new(497.0, 500.85), Some(WeaponClass::Rifle));
+    me.posture = Posture::Kneeling;
+    // an attacker 25 m short of the wall
+    belief.contacts.push(enemy(7, V2::new(497.0, 475.0), 30.0, true, true));
+    let acts = fx.step(c.as_mut(), 30.0, &me, &[], &[], &belief, &billet);
+    assert!(acts.iter().any(|a| matches!(a, Act::ThrowGrenade { at } if at.dist(V2::new(497.0, 475.0)) < 1.0)), "{acts:?}");
+}
+
+#[test]
+fn assault_grenades_an_enemy_behind_a_wall_out_of_sight() {
+    let fx = wall_fx();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    let mut me = me_at(12, V2::new(500.0, 480.0), Some(WeaponClass::Rifle));
+    me.posture = Posture::Kneeling;
+    let mut belief = Belief::default();
+    belief.orders.push(order(5, 1, Task::Assault { obj: V2::new(500.0, 502.0) }, Trigger::Now));
+    belief.friends.push(friend(10, V2::new(510.0, 478.0), 40.0, FriendStatus::Ok));
+    // seen 6 s ago ducking behind the wall, 22 m away, not firing now
+    let mut e = enemy(7, V2::new(500.0, 502.0), 34.0, false, false);
+    e.err_m = 3.0;
+    belief.contacts.push(e);
+    let acts = fx.step(c.as_mut(), 40.0, &me, &[], &[], &belief, &billet);
+    assert!(acts.iter().any(|a| matches!(a, Act::ThrowGrenade { .. })), "{acts:?}");
+    // lying down 22 m is too far: he comes up on a knee first
+    let mut c2 = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    me.posture = Posture::Prone;
+    let acts = fx.step(c2.as_mut(), 40.0, &me, &[], &[], &belief, &billet);
+    assert!(acts.contains(&Act::Posture(Posture::Kneeling)) && !acts.iter().any(|a| matches!(a, Act::ThrowGrenade { .. })), "{acts:?}");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Platoon leader: weapons and ground
+
+#[test]
+fn platoon_leader_gives_support_by_fire_to_the_squad_with_the_automatic_weapon() {
+    let fx = Fx::new();
+    let mut c = controller_for(Billet::PlatoonLeader, Doctrine::Us1944);
+    let me = me_at(1, V2::new(500.0, 100.0), Some(WeaponClass::Carbine));
+    let mut billet = platoon_billet();
+    // the BARs of squads 1 and 2 are out of action; squad 3 keeps its BAR
+    let no_bar: Vec<Billet> = us_squad_billets().into_iter().filter(|b| *b != Billet::AutoRifleman).collect();
+    billet.subordinate_roles = vec![(UnitId(1), no_bar.clone()), (UnitId(2), no_bar), (UnitId(3), us_squad_billets())];
+    let mut belief = Belief::default();
+    belief.orders.push(order(100, 0, Task::Assault { obj: V2::new(500.0, 500.0) }, Trigger::Now));
+    for (w, x) in [(10, 470.0), (30, 500.0), (50, 530.0)] {
+        belief.friends.push(friend(w, V2::new(x, 110.0), 0.0, FriendStatus::Ok));
+    }
+    let mut sbf = vec![];
+    for i in 0..20 {
+        for a in fx.step(c.as_mut(), 0.5 * i as f64, &me, &[], &[], &belief, &billet) {
+            if let Act::Say { content: Content::Order(o @ Order { task: Task::SupportByFire { .. }, .. }), .. } = a {
+                sbf.push(o.to);
+            }
+        }
+    }
+    assert_eq!(sbf, vec![UnitId(3)]);
+}
+
+#[test]
+fn platoon_leader_sends_the_assault_along_a_covered_approach_then_assaults() {
+    let mut fx = Fx::new();
+    // a high wall on the west flank hides the ground behind it from the objective
+    fx.map.walls.push(Wall { a: V2::new(320.0, 250.0), b: V2::new(320.0, 780.0), height_m: 2.5, thickness_m: 0.6, material: Material::Stone });
+    let mut c = explaining_controller_for(Billet::PlatoonLeader, Doctrine::Us1944);
+    let me = me_at(1, V2::new(450.0, 200.0), Some(WeaponClass::Carbine));
+    let billet = platoon_billet();
+    let obj = V2::new(500.0, 900.0);
+    let mut belief = Belief::default();
+    belief.orders.push(order(100, 0, Task::Assault { obj }, Trigger::Now));
+    for (w, x) in [(10, 430.0), (30, 450.0), (50, 470.0)] {
+        belief.friends.push(friend(w, V2::new(x, 210.0), 0.0, FriendStatus::Ok));
+    }
+    let mut first: Vec<Order> = vec![];
+    for i in 0..10 {
+        for a in fx.step(c.as_mut(), 0.5 * i as f64, &me, &[], &[], &belief, &billet) {
+            if let Act::Say { content: Content::Order(o), .. } = a {
+                first.push(o);
+            }
+        }
+    }
+    assert_eq!(first.len(), 3, "{first:?}");
+    let mv: Vec<&Order> = first.iter().filter(|o| matches!(o.task, Task::Move { .. })).collect();
+    assert!(!mv.is_empty(), "at least one assault squad moves by the covered approach: {first:?}");
+    let Task::Move { to, .. } = mv[0].task else { unreachable!() };
+    assert!(to.x < 325.0, "waypoint behind the flank wall: {to:?}");
+    // that squad reports at the waypoint: it gets the assault order, on the whistle
+    let u = mv[0].to;
+    let leader = billet.subordinates.iter().find(|s| s.0 == u).unwrap().1.unwrap();
+    let mut assault = None;
+    for i in 0..40 {
+        let t = 5.0 + 0.5 * i as f64;
+        let inbox = if i == 0 { vec![heard(901, leader.0, t, Content::Report(rb_core::c2::Report::Complete))] } else { vec![] };
+        for a in fx.step(c.as_mut(), t, &me, &[], &inbox, &belief, &billet) {
+            if let Act::Say { to: Addressee::Person(p), content: Content::Order(o), .. } = a {
+                if p == leader {
+                    assault.get_or_insert(o);
+                }
+            }
+        }
+    }
+    let o = assault.expect("next order to the staged squad");
+    match o.task {
+        Task::Move { to, .. } => assert!(to.x < 325.0 || to.dist(obj) > 100.0, "second waypoint {to:?}"),
+        Task::Assault { .. } => assert_eq!(o.trigger, Trigger::OnCode(2)),
+        ref t => panic!("{t:?}"),
+    }
+}
+
+#[test]
+fn refused_runner_order_goes_again_by_another_messenger() {
+    let fx = Fx::new();
+    let mut c = controller_for(Billet::PlatoonLeader, Doctrine::German1944);
+    let mut me = me_at(1, V2::new(500.0, 100.0), Some(WeaponClass::Smg));
+    let mut billet = platoon_billet();
+    billet.subordinates = vec![(UnitId(1), Some(PersonId(10)))];
+    billet.subordinate_roles = vec![];
+    let mut belief = Belief::default();
+    belief.orders.push(order(100, 0, Task::Defend { pos: V2::new(500.0, 600.0), facing: std::f64::consts::FRAC_PI_2 }, Trigger::Now));
+    belief.friends.push(friend(10, V2::new(500.0, 400.0), 0.0, FriendStatus::Ok));
+    let mut sent = vec![];
+    for i in 0..6 {
+        let acts = fx.step(c.as_mut(), 0.5 * i as f64, &me, &[], &[], &belief, &billet);
+        me.refused.clear();
+        for a in acts {
+            if let Act::Say { channel: Channel::Runner { messenger }, content: Content::Order(_), .. } = &a {
+                sent.push(*messenger);
+                if sent.len() == 1 {
+                    me.refused.push((a.clone(), "messenger not within call"));
+                }
+            }
+        }
+    }
+    assert_eq!(sent.len(), 2, "{sent:?}");
+    assert_ne!(sent[0], sent[1], "another messenger the second time");
+}
+
+#[test]
+fn refused_move_is_not_repeated_at_once() {
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    let mut me = me_at(12, V2::new(400.0, 100.0), Some(WeaponClass::Rifle));
+    let mut belief = Belief::default();
+    belief.orders.push(order(5, 1, Task::Move { to: V2::new(500.0, 600.0), formation: Formation::Wedge, pace: Pace::Walk }, Trigger::Now));
+    belief.friends.push(friend(10, V2::new(500.0, 300.0), 10.0, FriendStatus::Ok));
+    let acts = fx.step(c.as_mut(), 10.0, &me, &[], &[], &belief, &billet);
+    let mv = acts.iter().find(|a| matches!(a, Act::Move { .. })).cloned().expect("moves");
+    me.refused = vec![(mv, "shaken: will not advance")];
+    let acts = fx.step(c.as_mut(), 10.5, &me, &[], &[], &belief, &billet);
+    assert!(moves(&acts).is_empty(), "{acts:?}");
+    me.refused.clear();
+    let acts = fx.step(c.as_mut(), 11.0, &me, &[], &[], &belief, &billet);
+    assert!(moves(&acts).is_empty(), "{acts:?}");
+    let acts = fx.step(c.as_mut(), 16.0, &me, &[], &[], &belief, &billet);
+    assert!(!moves(&acts).is_empty(), "tries again later: {acts:?}");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Smoke, voice reach, eavesdropping
+
+fn bounding_leader(fx: &Fx, smoke: u32, under_fire: bool) -> Vec<Act> {
+    let mut c = controller_for(Billet::SquadLeader, Doctrine::Us1944);
+    let mut me = me_at(10, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
+    me.smoke_grenades = smoke;
+    let billet = squad_billet(Billet::SquadLeader, true);
+    let mut belief = Belief::default();
+    belief.orders.push(order(5, 1, Task::Assault { obj: V2::new(500.0, 600.0) }, Trigger::Now));
+    belief.friends.push(friend(1, V2::new(500.0, 150.0), 0.0, FriendStatus::Ok));
+    belief.contacts.push(enemy(7, V2::new(500.0, 600.0), 5.0, true, under_fire));
+    let mut out = vec![];
+    for i in 0..40 {
+        let t = 5.0 + 0.5 * i as f64;
+        belief.contacts[0].last_seen = t;
+        let percepts = if under_fire {
+            belief.under_fire_at = Some(t);
+            belief.contacts[0].last_fired = t - 0.5;
+            vec![Percept::NearMiss { miss_m: 2.0, from_bearing: Some(std::f64::consts::FRAC_PI_2), supersonic: true }]
+        } else {
+            vec![]
+        };
+        me.busy = Busy::Free;
+        out.extend(fx.step(c.as_mut(), t, &me, &percepts, &[], &belief, &billet));
+    }
+    out
+}
+
+#[test]
+fn assault_leader_screens_the_bound_with_smoke_upwind_only_under_fire() {
+    let fx = Fx::new(); // wind 3 m/s toward the east
+    let acts = bounding_leader(&fx, 2, true);
+    let smokes: Vec<V2> = acts.iter().filter_map(|a| if let Act::ThrowSmoke { at } = a { Some(*at) } else { None }).collect();
+    assert_eq!(smokes.len(), 1, "one grenade, not the whole pouch: {smokes:?}");
+    let at = smokes[0];
+    let me = V2::new(500.0, 300.0);
+    assert!(at.dist(me) <= 28.0 + 1e-6, "{at:?}");
+    assert!(at.y > me.y + 5.0, "toward the enemy: {at:?}");
+    assert!(at.x < me.x - 3.0, "upwind (west) of the line of sight, to drift across it: {at:?}");
+    // no fire: no smoke; no grenades: no smoke
+    assert!(!bounding_leader(&fx, 2, false).iter().any(|a| matches!(a, Act::ThrowSmoke { .. })));
+    assert!(!bounding_leader(&fx, 0, true).iter().any(|a| matches!(a, Act::ThrowSmoke { .. })));
+}
+
+#[test]
+fn voice_reach_follows_the_noise() {
+    use crate::util::*;
+    let quiet = voice_reach(SHOUT_DB, 40.0, ORDER_MARGIN_DB);
+    let loud = voice_reach(SHOUT_DB, 70.0, ORDER_MARGIN_DB);
+    assert!((60.0..90.0).contains(&quiet), "{quiet}");
+    assert!(loud < 5.0, "{loud}");
+    assert!(voice_reach(SHOUT_DB, 55.0, COMMAND_MARGIN_DB) > voice_reach(SHOUT_DB, 55.0, ORDER_MARGIN_DB));
+    // the platoon leader shouts an order 40 m in quiet, sends a runner in the din of a firefight
+    let send = |noise: f64| {
+        let fx = Fx::new();
+        let mut c = controller_for(Billet::PlatoonLeader, Doctrine::Us1944);
+        let mut me = me_at(1, V2::new(500.0, 100.0), Some(WeaponClass::Carbine));
+        me.noise_db = noise;
+        let mut billet = platoon_billet();
+        billet.subordinates = vec![(UnitId(1), Some(PersonId(10)))];
+        let mut belief = Belief::default();
+        belief.orders.push(order(100, 0, Task::Defend { pos: V2::new(500.0, 200.0), facing: std::f64::consts::FRAC_PI_2 }, Trigger::Now));
+        belief.friends.push(friend(10, V2::new(500.0, 140.0), 0.0, FriendStatus::Ok));
+        let acts = fx.step(c.as_mut(), 0.0, &me, &[], &[], &belief, &billet);
+        acts.iter().find_map(|a| if let Act::Say { channel, content: Content::Order(_), .. } = a { Some(*channel) } else { None })
+    };
+    assert_eq!(send(40.0), Some(Channel::Voice { shout: true }));
+    assert!(matches!(send(65.0), Some(Channel::Runner { .. })));
+}
+
+#[test]
+fn overheard_whistle_of_another_platoon_is_ignored() {
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut belief = Belief::default();
+    belief.orders.push(order(5, 1, Task::Assault { obj: V2::new(500.0, 600.0) }, Trigger::Now));
+    belief.friends.push(friend(10, V2::new(500.0, 320.0), 20.0, FriendStatus::Ok));
+    let run = |sender: u32, to: Addressee| {
+        let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
+        let me = me_at(12, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
+        let mut w = heard(70, sender, 20.0, Content::Code(2));
+        w.msg.channel = Channel::Whistle;
+        w.msg.to = to;
+        let mut all = vec![];
+        for i in 0..20 {
+            let t = 20.0 + 0.5 * i as f64;
+            let ib = if i == 0 { vec![w.clone()] } else { vec![] };
+            all.extend(fx.step(c.as_mut(), t, &me, &[], &ib, &belief, &billet));
+        }
+        moves(&all).into_iter().any(|(to, p)| to.y > 305.0 && p == Pace::Rush)
+    };
+    assert!(!run(99, Addressee::Unit(UnitId(7))), "another platoon's Advance");
+    assert!(!run(99, Addressee::All), "a stranger's whistle to all");
+    assert!(run(1, Addressee::Unit(UnitId(0))), "my platoon leader's Advance to my platoon");
+    // an overheard order to another unit is not held either
+    let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    let me = me_at(12, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
+    let mut b2 = Belief::default();
+    b2.friends.push(friend(10, V2::new(500.0, 320.0), 20.0, FriendStatus::Ok));
+    let mut o = heard(71, 1, 1.0, Content::Order(order(9, 1, Task::Withdraw { to: V2::new(500.0, 0.0) }, Trigger::Now)));
+    o.msg.to = Addressee::Person(PersonId(30));
+    fx.step(c.as_mut(), 1.0, &me, &[], &[o], &b2, &billet);
+    let acts = fx.step(c.as_mut(), 1.5, &me, &[], &[], &b2, &billet);
+    assert!(moves(&acts).iter().all(|(to, _)| to.y > 250.0), "{acts:?}");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Aid, fire control, meeting engagement, duck and pop up
+
+#[test]
+fn no_more_treating_a_comrade_the_kernel_says_needs_nothing() {
+    let fx = Fx::new();
+    let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    let mut me = me_at(12, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut belief = Belief::default();
+    belief.friends.push(friend(14, V2::new(501.0, 301.0), 10.0, FriendStatus::Down));
+    belief.friends.push(friend(10, V2::new(520.0, 300.0), 10.0, FriendStatus::Ok));
+    let acts = fx.step(c.as_mut(), 10.0, &me, &[], &[], &belief, &billet);
+    assert!(acts.contains(&Act::Treat(PersonId(14))), "{acts:?}");
+    me.refused = vec![(Act::Treat(PersonId(14)), "nothing to treat")];
+    me.busy = Busy::Free;
+    let acts = fx.step(c.as_mut(), 10.5, &me, &[], &[], &belief, &billet);
+    assert!(!acts.iter().any(|a| matches!(a, Act::Treat(_))), "{acts:?}");
+    me.refused.clear();
+    let acts = fx.step(c.as_mut(), 11.0, &me, &[], &[], &belief, &billet);
+    assert!(!acts.iter().any(|a| matches!(a, Act::Treat(_))), "{acts:?}");
+}
+
+fn defender_engages(fire_at_will: bool, enemy_y: f64, fired_on: bool, open_fire: bool) -> bool {
+    let fx = Fx::new();
+    let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut me = me_at(12, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
+    me.posture = Posture::Prone;
+    let mut belief = Belief::default();
+    let mut o = order(5, 1, Task::Defend { pos: V2::new(500.0, 300.0), facing: std::f64::consts::FRAC_PI_2 }, Trigger::Now);
+    o.fire_at_will = fire_at_will;
+    belief.orders.push(o);
+    belief.friends.push(friend(10, V2::new(500.0, 300.0), 10.0, FriendStatus::Ok));
+    // stand in my fighting position first
+    let slot = first_move(&fx.step(c.as_mut(), 9.0, &me, &[], &[], &belief, &billet)).expect("to my place on the line");
+    me.pos = slot;
+    belief.contacts.push(enemy(7, V2::new(slot.x, enemy_y), 10.0, true, false));
+    let percepts = if fired_on {
+        belief.under_fire_at = Some(10.0);
+        vec![Percept::NearMiss { miss_m: 2.0, from_bearing: None, supersonic: true }]
+    } else {
+        vec![]
+    };
+    let inbox = if open_fire { vec![heard(5, 10, 10.0, Content::Command(Command::OpenFire))] } else { vec![] };
+    let acts = fx.step(c.as_mut(), 10.0, &me, &percepts, &inbox, &belief, &billet);
+    assert!(moves(&acts).is_empty(), "{acts:?}");
+    acts.iter().any(|a| matches!(a, Act::Aim(_) | Act::Fire { .. }))
+}
+
+#[test]
+fn hold_fire_until_close_range_fired_upon_or_ordered() {
+    assert!(defender_engages(true, 550.0, false, false), "fire at will: opens at the doctrinal range");
+    assert!(!defender_engages(false, 550.0, false, false), "hold fire at 250 m");
+    assert!(defender_engages(false, 420.0, false, false), "enemy at 120 m: close range");
+    assert!(defender_engages(false, 550.0, true, false), "fired upon");
+    assert!(defender_engages(false, 550.0, false, true), "the leader's 'open fire'");
+}
+
+#[test]
+fn defending_leader_opens_fire_at_close_range() {
+    let fx = Fx::new();
+    let mut c = controller_for(Billet::SquadLeader, Doctrine::German1944);
+    let me = me_at(10, V2::new(500.0, 300.0), Some(WeaponClass::Smg));
+    let billet = squad_billet(Billet::SquadLeader, true);
+    let mut belief = Belief::default();
+    let mut o = order(5, 1, Task::Defend { pos: V2::new(500.0, 300.0), facing: std::f64::consts::FRAC_PI_2 }, Trigger::Now);
+    o.fire_at_will = false;
+    belief.orders.push(o);
+    belief.contacts.push(enemy(7, V2::new(500.0, 700.0), 1.0, true, false));
+    let mut said = vec![];
+    for i in 0..30 {
+        let t = 1.0 + 0.5 * i as f64;
+        if i == 10 {
+            belief.contacts[0].pos = V2::new(500.0, 420.0);
+        }
+        belief.contacts[0].last_seen = t;
+        for a in fx.step(c.as_mut(), t, &me, &[], &[], &belief, &billet) {
+            if let Act::Say { content: Content::Command(cmd), .. } = a {
+                said.push((t, cmd));
+            }
+        }
+    }
+    let open: Vec<_> = said.iter().filter(|s| s.1 == Command::OpenFire).collect();
+    assert!(!open.is_empty() && open[0].0 >= 6.0, "{said:?}");
+}
+
+#[test]
+fn on_the_march_an_enemy_in_sight_brings_the_men_down_to_engage() {
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    let me = me_at(12, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
+    let mut belief = Belief::default();
+    belief.orders.push(order(5, 1, Task::Move { to: V2::new(500.0, 900.0), formation: Formation::Wedge, pace: Pace::Walk }, Trigger::Now));
+    belief.friends.push(friend(10, V2::new(530.0, 310.0), 10.0, FriendStatus::Ok));
+    belief.contacts.push(enemy(7, V2::new(510.0, 480.0), 10.0, true, false));
+    let acts = fx.step(c.as_mut(), 10.0, &me, &[], &[], &belief, &billet);
+    assert!(moves(&acts).is_empty(), "{acts:?}");
+    assert!(acts.contains(&Act::Posture(Posture::Prone)), "{acts:?}");
+    assert!(acts.iter().any(|a| matches!(a, Act::Aim(_) | Act::Fire { .. })), "{acts:?}");
+
+    // the squad leader halts and shouts "get down" before any shot is fired
+    let mut sl = controller_for(Billet::SquadLeader, Doctrine::Us1944);
+    let me = me_at(10, V2::new(530.0, 310.0), Some(WeaponClass::Rifle));
+    let lb = squad_billet(Billet::SquadLeader, true);
+    let mut out = vec![];
+    for i in 0..4 {
+        out.extend(fx.step(sl.as_mut(), 10.0 + 0.5 * i as f64, &me, &[], &[], &belief, &lb));
+    }
+    assert!(out.iter().any(|a| matches!(a, Act::Say { content: Content::Command(Command::GetDown), .. })), "{out:?}");
+    assert!(!moves(&out[out.len().saturating_sub(3)..]).iter().any(|m| m.0.y > 330.0), "halted: {out:?}");
+}
+
+#[test]
+fn behind_a_parapet_under_fire_he_ducks_and_pops_up_to_fire() {
+    let fx = wall_fx();
+    let billet = german_squad_billet(Billet::Rifleman, false);
+    let mut c = controller_for(Billet::Rifleman, Doctrine::German1944);
+    let mut belief = german_line_belief(1.0);
+    // place on the line: find it, then stand there
+    let mut me = me_at(13, V2::new(491.0, 506.0), Some(WeaponClass::Rifle));
+    let spot = first_move(&fx.step(c.as_mut(), 1.0, &me, &[], &[], &belief, &billet)).expect("to the wall");
+    me.pos = spot;
+    me.posture = Posture::Kneeling;
+    belief.contacts.push(enemy(7, V2::new(spot.x, 350.0), 2.0, true, true));
+    let mut fired_prone = false;
+    let mut postures = vec![];
+    let mut fires = 0;
+    for i in 0..40 {
+        let t = 2.0 + 0.5 * i as f64;
+        belief.contacts[0].last_seen = t;
+        belief.contacts[0].last_fired = t - 0.5;
+        belief.under_fire_at = Some(t);
+        let percepts = [Percept::NearMiss { miss_m: 3.0, from_bearing: Some(-std::f64::consts::FRAC_PI_2), supersonic: true }];
+        let acts = fx.step(c.as_mut(), t, &me, &percepts, &[], &belief, &billet);
+        for a in &acts {
+            match a {
+                Act::Posture(p) => {
+                    postures.push(*p);
+                    me.posture = *p; // instant posture change in this test
+                }
+                Act::Aim(at) => me.aiming = Some(*at),
+                Act::Fire { .. } => {
+                    fires += 1;
+                    if me.posture == Posture::Prone {
+                        fired_prone = true;
+                    }
+                }
+                _ => {}
+            }
+        }
+        assert!(moves(&acts).is_empty(), "stays in his fighting position: {acts:?}");
+    }
+    assert!(fires >= 2, "{fires}");
+    assert!(!fired_prone, "never fires into the wall lying down");
+    let downs = postures.iter().filter(|p| **p == Posture::Prone).count();
+    let ups = postures.iter().filter(|p| **p == Posture::Kneeling).count();
+    assert!(downs >= 2 && ups >= 2, "ducks between shots and comes up to fire: {postures:?}");
+}
+
+#[test]
+fn platoon_leader_passes_hold_fire_down_to_the_squads() {
+    let fx = Fx::new();
+    let mut c = controller_for(Billet::PlatoonLeader, Doctrine::Us1944);
+    let me = me_at(1, V2::new(500.0, 300.0), Some(WeaponClass::Carbine));
+    let billet = platoon_billet();
+    let mut belief = Belief::default();
+    let mut o = order(100, 0, Task::Defend { pos: V2::new(500.0, 320.0), facing: std::f64::consts::FRAC_PI_2 }, Trigger::Now);
+    o.fire_at_will = false;
+    belief.orders.push(o);
+    for (w, x) in [(10, 480.0), (30, 500.0), (50, 520.0)] {
+        belief.friends.push(friend(w, V2::new(x, 310.0), 0.0, FriendStatus::Ok));
+    }
+    let mut out = vec![];
+    for i in 0..20 {
+        for a in fx.step(c.as_mut(), 0.5 * i as f64, &me, &[], &[], &belief, &billet) {
+            if let Act::Say { content: Content::Order(o), .. } = a {
+                out.push(o.fire_at_will);
+            }
+        }
+    }
+    assert_eq!(out, vec![false; 3]);
 }

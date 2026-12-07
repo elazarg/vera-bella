@@ -24,7 +24,12 @@ pub struct Contact {
     pub down: bool,
     /// Known only from sound (never seen).
     pub heard_only: bool,
+    /// Where this belief came from most recently.
+    pub source: ContactSource,
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContactSource { Seen, Heard, Reported(PersonId) }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FriendStatus { Ok, Pinned, Wounded, Down }

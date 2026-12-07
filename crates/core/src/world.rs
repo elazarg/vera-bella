@@ -4,7 +4,7 @@ use crate::events::EventLog;
 use crate::org::Unit;
 use crate::person::Person;
 use crate::terrain::Terrain;
-use crate::{PersonId, Side, Time, UnitId, V2};
+use crate::{PersonId, Side, Time, UnitId, V2, V3};
 
 /// A transient sound, for the noise field and hearing.
 #[derive(Clone, Debug)]
@@ -28,20 +28,83 @@ pub struct NoiseField {
     pub memory_s: f64,
 }
 impl NoiseField {
-    /// Equivalent masking noise level at p, dB, averaged over the last second.
-    /// Impulses are converted to a 1 s equivalent level with a crude duration factor (-20 dB per shot).
-    pub fn level_at(&self, p: V2, t: Time) -> f64 {
-        let mut e = 10f64.powf(self.ambient_db / 10.0);
+    /// Masking noise at p as (ambient, impulsive) equivalent levels over the last second, dB.
+    /// An impulse of peak level L lasting ~τ s contributes an equivalent continuous level over 1 s of
+    /// L + 10·log10(τ). The muzzle blast's A-weighted energy is concentrated in a few ms, and
+    /// echoes in open country add a few more: τ ≈ 3 ms gives ≈ −25 dB (grade D estimate). An explosion
+    /// is longer (τ ≈ 30 ms, −15 dB). Air absorption ~0.5 dB/100 m.
+    pub fn level_parts(&self, p: V2, t: Time) -> (f64, f64) {
+        let mut e = 0.0;
         for s in &self.recent {
             let age = t - s.t;
-            if !(0.0..=1.0).contains(&age) || s.kind == SoundKind::Voice || s.kind == SoundKind::Whistle { continue }
+            if !(0.0..=1.0).contains(&age) { continue }
+            let dur = match s.kind { SoundKind::Shot | SoundKind::Crack => -25.0, SoundKind::Explosion => -15.0, SoundKind::Voice | SoundKind::Whistle => continue };
             let r = s.pos.dist(p).max(1.0);
-            let l = s.db_1m - 20.0 * r.log10() - 20.0;
+            let l = s.db_1m - 20.0 * r.log10() - 0.005 * r + dur;
             e += 10f64.powf(l / 10.0);
         }
-        10.0 * e.log10()
+        (self.ambient_db, if e > 0.0 { 10.0 * e.log10() } else { -100.0 })
+    }
+    /// Total equivalent masking level at p, dB (power sum of ambient and impulsive parts).
+    pub fn level_at(&self, p: V2, t: Time) -> f64 {
+        let (a, i) = self.level_parts(p, t);
+        10.0 * (10f64.powf(a / 10.0) + 10f64.powf(i / 10.0)).log10()
     }
     pub fn prune(&mut self, t: Time) { let m = self.memory_s; self.recent.retain(|s| t - s.t <= m); }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SmokeKind {
+    /// Hexachloroethane (HC) screening smoke: slow build-up, long burn.
+    Hc,
+    /// White phosphorus: instant dense cloud, short-lived, burns.
+    Wp,
+    /// German Nebelhandgranate 39 type.
+    Nb39,
+}
+
+/// A smoke cloud: a vertical cylinder of obscurant with a Gaussian density profile.
+/// Line-of-sight transmittance through it is exp(-optical depth) (Beer–Lambert).
+#[derive(Clone, Debug)]
+pub struct SmokeCloud {
+    pub kind: SmokeKind,
+    pub source: Option<PersonId>,
+    /// Centre on the ground, m.
+    pub pos: V2,
+    /// 1-sd horizontal radius of the density profile, m.
+    pub sigma_m: f64,
+    /// Height of the cloud top, m.
+    pub height_m: f64,
+    /// Optical depth along a horizontal line through the centre (dimensionless; ≥ 3 is opaque).
+    pub centre_depth: f64,
+    pub born: Time,
+    /// Time the canister stops emitting.
+    pub emit_until: Time,
+}
+
+impl SmokeCloud {
+    /// Optical depth along the segment a→b (3D) through this cloud.
+    pub fn depth_along(&self, a: V3, b: V3, ground: f64) -> f64 {
+        let (a2, b2) = (a.xy(), b.xy());
+        let (d, t) = crate::geom::point_segment(self.pos, a2, b2);
+        if d > 3.0 * self.sigma_m { return 0.0 }
+        let z = a.z + (b.z - a.z) * t - ground;
+        if z > self.height_m || z < -1.0 { return 0.0 }
+        // Fraction of the Gaussian chord actually inside the segment (end points inside the cloud).
+        let seg = a2.dist(b2).max(1e-6);
+        let along_a = t * seg; let along_b = (1.0 - t) * seg;
+        let half = |x: f64| { let k = (x / (self.sigma_m * std::f64::consts::SQRT_2)).min(4.0); 0.5 * erf(k) };
+        let frac = half(along_a) + half(along_b);
+        self.centre_depth * (-(d * d) / (2.0 * self.sigma_m * self.sigma_m)).exp() * frac
+    }
+}
+
+/// Abramowitz–Stegun 7.1.26 approximation of erf.
+pub fn erf(x: f64) -> f64 {
+    let s = x.signum(); let x = x.abs();
+    let t = 1.0 / (1.0 + 0.3275911 * x);
+    let y = 1.0 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * (-x * x).exp();
+    s * y
 }
 
 #[derive(Clone, Debug)]
@@ -62,6 +125,9 @@ pub struct World {
     pub noise: NoiseField,
     pub log: EventLog,
     pub next_msg: u64,
+    /// Wind at 2 m height, m/s, direction it blows toward.
+    pub wind: V2,
+    pub smoke: Vec<SmokeCloud>,
 }
 impl World {
     pub fn person(&self, id: PersonId) -> &Person { &self.persons[id.0 as usize] }
@@ -75,4 +141,10 @@ impl World {
     }
     pub fn rng(&self, tags: &[u64]) -> crate::Rng { crate::Rng::stream(self.seed, tags) }
     pub fn side_of(&self, id: PersonId) -> Side { self.person(id).side }
+    /// Transmittance of smoke along a sight line a→b, 0..1 (multiply with terrain transmittance).
+    pub fn smoke_transmittance(&self, a: V3, b: V3) -> f64 {
+        if self.smoke.is_empty() { return 1.0 }
+        let depth: f64 = self.smoke.iter().map(|c| c.depth_along(a, b, self.terrain.ground(c.pos))).sum();
+        (-depth).exp()
+    }
 }

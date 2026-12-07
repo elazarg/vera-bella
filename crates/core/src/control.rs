@@ -43,6 +43,13 @@ pub struct SelfView {
     pub grenades: u32,
     pub busy: Busy,
     pub aiming: Option<AimPoint>,
+    /// When aiming at `aiming` began.
+    pub aim_since: Option<Time>,
+    /// Acts refused since the last decision step, with the reason (section 6.2: an act is a request).
+    pub refused: Vec<(Act, &'static str)>,
+    /// Noise level the person perceives, dB (sets how far his voice carries).
+    pub noise_db: f64,
+    pub smoke_grenades: u32,
     pub carrying_message: bool,
     pub carry_to: Option<PersonId>,
 }
@@ -71,6 +78,10 @@ pub struct BilletView {
     pub messengers: Vec<PersonId>,
     /// Unit proficiency in drills 0..1.
     pub proficiency: f64,
+    /// Billets of my unit's members (same order as unit_members).
+    pub member_roles: Vec<(PersonId, Billet)>,
+    /// Billets of each subordinate unit's members, for choosing tasks by weapons.
+    pub subordinate_roles: Vec<(UnitId, Vec<Billet>)>,
 }
 
 pub struct Observation<'a> {
@@ -82,6 +93,10 @@ pub struct Observation<'a> {
     pub billet: &'a BilletView,
     /// Map knowledge. M1: everyone has the map.
     pub map: &'a Terrain,
+    /// Scenario seed, for any randomness in decisions (P7).
+    pub seed: u64,
+    /// Wind the person can feel (m/s, toward), for placing smoke.
+    pub wind: V2,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -98,6 +113,8 @@ pub enum Act {
     Reload,
     ClearStoppage,
     ThrowGrenade { at: V2 },
+    /// Throw a smoke grenade (screens a move; drifts with the wind).
+    ThrowSmoke { at: V2 },
     Say { channel: Channel, to: Addressee, content: Content },
     Treat(PersonId),
 }
@@ -105,4 +122,6 @@ pub enum Act {
 pub trait Controller: Send {
     fn step(&mut self, obs: &Observation) -> Vec<Act>;
     fn kind(&self) -> &'static str;
+    /// Why the last decision was taken (for the event log and after-action review).
+    fn reason(&self) -> &str { "" }
 }

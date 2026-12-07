@@ -24,14 +24,14 @@ pub fn catalogue() -> Catalogue {
                 bullet_kg: p(0.0097, "kg"), muzzle_v: p(853.0, "m/s"), bc_g1: p(0.39, "lb/in^2"),
                 dispersion_mrad: p(0.3, "mrad"), capacity: 8, cyclic_rpm: p(0.0, "rpm"),
                 min_interval_s: p(0.5, "s"), reload_s: p(3.0, "s"), mass_kg: p(4.4, "kg"),
-                automatic: false, bipod: false, report_db: p(157.0, "dB"),
+                automatic: false, bipod: false, report_db: p(157.0, "dB"), battle_zero_m: p(228.6, "m"),
             },
             WeaponType {
                 name: "MG 42", class: WeaponClass::Gpmg,
                 bullet_kg: p(0.0128, "kg"), muzzle_v: p(755.0, "m/s"), bc_g1: p(0.55, "lb/in^2"),
                 dispersion_mrad: p(0.8, "mrad"), capacity: 50, cyclic_rpm: p(1200.0, "rpm"),
                 min_interval_s: p(0.05, "s"), reload_s: p(6.0, "s"), mass_kg: p(11.6, "kg"),
-                automatic: true, bipod: true, report_db: p(160.0, "dB"),
+                automatic: true, bipod: true, report_db: p(160.0, "dB"), battle_zero_m: p(0.0, "m"),
             },
         ],
     }
@@ -43,7 +43,7 @@ pub fn person(id: u32, side: u8, pos: V2, posture: Posture, weapon: Option<Weapo
         pos, facing: 0.0, posture, vel: V2::ZERO, move_to: None, pace: Pace::Walk, rush_s: 0.0,
         body: Body::default(), nerve: Nerve::default(),
         skills: Skills { hold_mrad: 1.0, fieldcraft: 0.5, leadership: 0.3, training_months: 6.0, combat_days: 0.0 },
-        kit: Kit { weapon: weapon.map(|ty| WeaponState { ty, loaded: 50, spare: 200, stoppage: false }), grenades: 2, carried_kg: 25.0, first_aid_dressings: 1 },
+        kit: Kit { weapon: weapon.map(|ty| WeaponState { ty, loaded: 50, spare: 200, stoppage: false }), grenades: 2, smoke_grenades: 1, carried_kg: 25.0, first_aid_dressings: 1 },
         physio: Physio { mass_kg: 75.0, energy_kj: 0.0, fatigue: 0.0 },
         busy: Busy::Free, aim: None, last_shot_t: -1e9, watch: None, belief: Belief::default(), carrying: None, out_of_action: false,
     }
@@ -64,6 +64,8 @@ pub fn test_world() -> World {
         noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 2.0 },
         log: EventLog::default(),
         next_msg: 0,
+        wind: V2::ZERO,
+        smoke: vec![],
     }
 }
 
@@ -312,7 +314,7 @@ fn bleeding_kills_and_dressing_helps_limbs() {
     let body = RegionalBody::new();
     // A severe femoral wound, untreated: dies within minutes.
     let mut w = test_world();
-    w.persons[1].body.wounds.push(rb_core::body::Wound { region: Region::LegL, mechanism: Mechanism::Bullet, ais: 4, bleed_ml_s: 10.0, haemostasis: 0.0, inflicted_at: 0.0, energy_j: 3000.0 });
+    w.persons[1].body.wounds.push(rb_core::body::Wound { region: Region::LegL, mechanism: Mechanism::Bullet, ais: 4, bleed_ml_s: 10.0, haemostasis: 0.0, inflicted_at: 0.0, energy_j: 3000.0, dressed: false });
     let mut wt = w.clone();
     let mut t_unc = None;
     while !w.persons[1].body.dead && w.t < 3600.0 {
@@ -340,7 +342,7 @@ fn bleeding_kills_and_dressing_helps_limbs() {
     // A thorax wound dressed reaches only ~0.2.
     let mut wt2 = test_world();
     wt2.persons[0].pos = wt2.persons[1].pos;
-    wt2.persons[1].body.wounds.push(rb_core::body::Wound { region: Region::Thorax, mechanism: Mechanism::Bullet, ais: 4, bleed_ml_s: 10.0, haemostasis: 0.0, inflicted_at: 0.0, energy_j: 3000.0 });
+    wt2.persons[1].body.wounds.push(rb_core::body::Wound { region: Region::Thorax, mechanism: Mechanism::Bullet, ais: 4, bleed_ml_s: 10.0, haemostasis: 0.0, inflicted_at: 0.0, energy_j: 3000.0, dressed: false });
     for _ in 0..120 { body.treat(&mut wt2, PersonId(0), PersonId(1), 1.0) }
     assert!(wt2.persons[1].body.wounds[0].haemostasis <= 0.2 + 1e-9);
 }
@@ -382,3 +384,84 @@ fn mg_burst_beaten_zone_and_speed() {
     assert!(near > rounds / 2);
 }
 
+
+#[test]
+fn fire_through_many_walls_speed() {
+    // Bocage-like clutter: 40 hedges across the line of fire and 200 walls elsewhere on the map.
+    let mut w = test_world();
+    for k in 0..40 {
+        let x = 120.0 + 8.0 * k as f64;
+        w.terrain.walls.push(Wall { a: V2::new(x, 150.0), b: V2::new(x, 250.0), height_m: 2.0, thickness_m: 0.3, material: Material::Hedge });
+    }
+    for k in 0..200 {
+        let x = 700.0 + 6.0 * k as f64;
+        w.terrain.walls.push(Wall { a: V2::new(x, 0.0), b: V2::new(x, 100.0), height_m: 1.5, thickness_m: 0.5, material: Material::Stone });
+    }
+    w.persons[1].posture = Posture::Prone;
+    let req = ShotRequest { shooter: PersonId(1), aim: V3::new(100.0, 200.0, 0.2), aim_time_s: 3.0, rounds: 10, aimed_at_contact: true };
+    let b = PointMassBallistics::new();
+    let start = std::time::Instant::now();
+    let (mut rounds, mut hits) = (0, 0);
+    for i in 0..300 {
+        for o in b.fire(&w, &req, &mut Rng::stream(41, &[i])) {
+            rounds += 1;
+            if o.hit.is_some() { hits += 1 }
+        }
+    }
+    let el = start.elapsed();
+    println!("MG 42 through 40 hedges (240 walls on map): {rounds} rounds, {hits} hits, {:.1} us/round", el.as_secs_f64() * 1e6 / rounds as f64);
+    assert!(rounds == 3000);
+}
+
+#[test]
+fn first_crossing_matches_terrain_crossings() {
+    // Hilly ground and a dense random wall field; segments along random rays.
+    let mut w = test_world();
+    for (k, h) in w.terrain.height_m.iter_mut().enumerate() { *h = (2.0 * ((k % 1001) as f64 * 0.013).sin() + 1.5 * ((k / 1001) as f64 * 0.05).cos()) as f32 }
+    let mut rng = Rng::stream(77, &[0]);
+    for _ in 0..300 {
+        let a = V2::new(rng.range(0.0, 2000.0), rng.range(0.0, 400.0));
+        let b = a + V2::from_angle(rng.range(0.0, 6.3)) * rng.range(1.0, 30.0);
+        let mats = [Material::Stone, Material::Hedge, Material::Timber, Material::Earth];
+        w.terrain.walls.push(Wall { a, b, height_m: rng.range(0.5, 3.0), thickness_m: rng.range(0.1, 1.0), material: mats[rng.below(4)] });
+    }
+    let mut checked = 0;
+    for _ in 0..5000 {
+        let o = V2::new(rng.range(0.0, 2000.0), rng.range(0.0, 400.0));
+        let d = V2::from_angle(rng.range(0.0, 6.3));
+        let mut walls = vec![];
+        crate::ballistics::build_walls(&w, o, d, 1500.0, &mut walls);
+        let s0 = rng.range(0.0, 200.0);
+        let s1 = s0 + rng.range(1.0, 30.0);
+        let g = |s: f64| w.ground_at(o + d * s);
+        let a = (o + d * s0).with_z(g(s0) + rng.range(-0.5, 3.0));
+        let b = (o + d * s1).with_z(g(s1) + rng.range(-0.5, 3.0));
+        let fast = crate::ballistics::first_crossing(&w, a, b, &walls, s0, s1);
+        let slow = w.terrain.crossings(a, b).first().copied();
+        assert_eq!(format!("{fast:?}"), format!("{slow:?}"), "segment {a:?} -> {b:?}");
+        if slow.is_some() { checked += 1 }
+    }
+    assert!(checked > 500, "only {checked} segments crossed anything");
+}
+
+#[test]
+fn clotting_raises_haemostasis_and_dressing_is_flagged() {
+    let body = RegionalBody::new();
+    let mut w = test_world();
+    w.persons[1].body.wounds.push(rb_core::body::Wound { region: Region::ArmL, mechanism: Mechanism::Fragment, ais: 2, bleed_ml_s: 0.5, haemostasis: 0.0, inflicted_at: 0.0, energy_j: 100.0, dressed: false });
+    for _ in 0..600 { body.physiology(&mut w, 1.0) }
+    let wd = &w.persons[1].body.wounds[0];
+    assert!((wd.haemostasis - (1.0 - (-2.0f64).exp())).abs() < 1e-6, "haemostasis {}", wd.haemostasis);
+    assert_eq!(wd.bleed_ml_s, 0.5);
+    assert!(!wd.dressed);
+    // Clotted beyond what a dressing would reach: nothing to treat, no dressing used.
+    w.persons[0].pos = w.persons[1].pos;
+    body.treat(&mut w, PersonId(0), PersonId(1), 1.0);
+    assert_eq!(w.persons[0].kit.first_aid_dressings, 1);
+    // A fresh wound is dressed once, however long the treatment.
+    w.persons[1].body.wounds.push(rb_core::body::Wound { region: Region::LegR, mechanism: Mechanism::Bullet, ais: 3, bleed_ml_s: 3.0, haemostasis: 0.0, inflicted_at: 0.0, energy_j: 3000.0, dressed: false });
+    for _ in 0..30 { body.treat(&mut w, PersonId(0), PersonId(1), 1.0) }
+    assert!(w.persons[1].body.wounds[1].dressed);
+    assert_eq!(w.persons[0].kit.first_aid_dressings, 0);
+    assert_eq!(w.persons[1].kit.first_aid_dressings, 1);
+}

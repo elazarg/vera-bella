@@ -7,7 +7,7 @@ use rb_core::c2::{Command, SignalPlan};
 use rb_core::data::{Catalogue, Grade::*, Param, WeaponClass, WeaponType};
 
 pub fn catalogue() -> Catalogue {
-    let w = |name, class, bullet_kg, mv, bc, disp, cap, rpm, intv, reload, mass, auto, bipod, db| WeaponType {
+    let w = |name, class, bullet_kg, mv, bc, disp, cap, rpm, intv, reload, mass, auto, bipod, db, zero| WeaponType {
         name, class,
         bullet_kg: Param::new(bullet_kg, "kg", A, "bullet mass, published ammunition data; verify vs TM"),
         muzzle_v: Param::new(mv, "m/s", A, "muzzle velocity, published; verify vs TM / firing table"),
@@ -20,14 +20,16 @@ pub fn catalogue() -> Catalogue {
         mass_kg: Param::new(mass, "kg", A, "loaded weapon mass, published"),
         automatic: auto, bipod,
         report_db: Param::new(db, "dB SPL @1m", D, "muzzle report, estimate for full-power rifle cartridges"),
+        battle_zero_m: Param::new(zero, "m", D, "battle-sight zero, estimate from period sight settings; verify vs FM 23-5 / H.Dv."),
     };
     Catalogue { weapons: vec![
-        w("M1 rifle", WeaponClass::Rifle, 0.00972, 853.0, 0.39, 0.30, 8, 0.0, 0.35, 3.0, 4.9, false, false, 160.0),
-        w("M1 carbine", WeaponClass::Carbine, 0.00713, 600.0, 0.17, 0.60, 15, 0.0, 0.30, 3.0, 2.6, false, false, 152.0),
-        w("M1918A2 BAR", WeaponClass::Lmg, 0.00972, 853.0, 0.39, 0.45, 20, 450.0, 0.5, 4.0, 9.0, true, true, 160.0),
-        w("Kar 98k", WeaponClass::Rifle, 0.0128, 760.0, 0.58, 0.30, 5, 0.0, 1.6, 3.5, 4.1, false, false, 160.0),
-        w("MG 42", WeaponClass::Gpmg, 0.0128, 755.0, 0.58, 0.60, 50, 1200.0, 0.3, 6.0, 11.6, true, true, 162.0),
-        w("MP 40", WeaponClass::Smg, 0.0080, 395.0, 0.15, 1.20, 32, 500.0, 0.25, 3.0, 4.7, true, false, 150.0),
+        w("M1 rifle", WeaponClass::Rifle, 0.00972, 853.0, 0.39, 0.30, 8, 0.0, 0.35, 3.0, 4.9, false, false, 160.0, 275.0),
+        w("M1 carbine", WeaponClass::Carbine, 0.00713, 600.0, 0.17, 0.60, 15, 0.0, 0.30, 3.0, 2.6, false, false, 152.0, 140.0),
+        w("M1918A2 BAR", WeaponClass::Lmg, 0.00972, 853.0, 0.39, 0.45, 20, 450.0, 0.5, 4.0, 9.0, true, true, 160.0, 275.0),
+        w("Kar 98k", WeaponClass::Rifle, 0.0128, 760.0, 0.58, 0.30, 5, 0.0, 1.6, 3.5, 4.1, false, false, 160.0, 100.0),
+        w("MG 42", WeaponClass::Gpmg, 0.0128, 755.0, 0.58, 0.60, 50, 1200.0, 0.3, 6.0, 11.6, true, true, 162.0, 200.0),
+        w("M1919A4", WeaponClass::Gpmg, 0.00972, 853.0, 0.39, 0.45, 250, 450.0, 0.3, 8.0, 14.0, true, true, 162.0, 275.0),
+        w("MP 40", WeaponClass::Smg, 0.0080, 395.0, 0.15, 1.20, 32, 500.0, 0.25, 3.0, 4.7, true, false, 150.0, 100.0),
     ]}
 }
 

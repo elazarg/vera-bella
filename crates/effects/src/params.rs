@@ -47,8 +47,9 @@ pub const PINNED_UNAIMED: Param = Param::new(0.7, "u", Grade::T, "minimum unaime
 pub const SHAKEN_UNAIMED: Param = Param::new(0.4, "u", Grade::T, "minimum unaimedness of a Shaken man (calibration)");
 pub const RANGE_EST_BASE: Param = Param::new(0.30, "log-sd", Grade::D, "range-estimation error of an untrained man, 1 sd of ln(estimate/true) (estimate; wartime range-estimation tests reported errors of tens of %)");
 pub const RANGE_EST_SKILL: Param = Param::new(0.15, "log-sd per fieldcraft", Grade::D, "reduction of range-estimation error with fieldcraft 0..1 (estimate)");
-pub const BATTLE_SIGHT_ZERO: Param = Param::new(250.0, "m", Grade::D, "range at which the battle-sight setting puts the round on the aim point (estimate; US M1 battle sight about 250-300 yd)");
+pub const BATTLE_SIGHT_ZERO: Param = Param::new(250.0, "m", Grade::D, "fallback battle-sight zero when the catalogue WeaponType::battle_zero_m is missing (<= 0) (estimate; US M1 battle sight about 250-300 yd)");
 pub const BATTLE_SIGHT_MAX: Param = Param::new(350.0, "m", Grade::D, "estimated range below which the man keeps battle sight and holds centre (estimate)");
+pub const BATTLE_SIGHT_MARGIN: Param = Param::new(100.0, "m", Grade::D, "a man also keeps battle sight up to this far beyond his weapon's zero (so long-zeroed weapons are not re-sighted inside their zero; estimate)");
 pub const LEAD_ERROR_FRAC: Param = Param::new(0.5, "fraction", Grade::D, "1-sd error of the lead taken on a crossing target, as a fraction of the true lead (estimate)");
 pub const LEAD_MATCH_RADIUS: Param = Param::new(1.5, "m", Grade::D, "a person within this distance of the aim point is taken as the target for lead (model bookkeeping)");
 
@@ -114,6 +115,43 @@ pub const TREAT_TORSO: Param = Param::new(0.2, "fraction", Grade::D, "haemostasi
 pub const TREAT_MEDIC_SPEEDUP: Param = Param::new(1.5, "x", Grade::D, "aid man works faster than a buddy (estimate)");
 pub const TREAT_REACH: Param = Param::new(2.0, "m", Grade::D, "maximum distance between helper and patient for first aid (model bookkeeping)");
 
+// ---- Smoke (obscurants) ---------------------------------------------------------------------
+//
+// Optical quantities are for visible light. A cloud's "content" is its total extinction cross
+// section, m^2 (= mass of aerosol x mass extinction coefficient). Physical ballpark for the
+// emission rates: a hand smoke grenade burns a few hundred grams to ~1 kg of fill in ~1-2 min;
+// hygroscopic aerosols (ZnCl2 from HC, phosphoric acid from WP) gain mass from humid air
+// (yield factor ~2-4); visible mass extinction coefficients are a few m^2/g. All estimates.
+
+pub const HC_BUILD: Param = Param::new(15.0, "s", Grade::D, "time for an HC grenade (US M8 type) to reach full emission (estimate; 10-20 s build-up, TM 3-300 / FM 3-50 era general description)");
+pub const HC_BURN: Param = Param::new(125.0, "s", Grade::D, "burn time of an HC grenade (estimate within the 105-150 s usually quoted for the M8)");
+pub const HC_EMIT: Param = Param::new(95.0, "m^2/s", Grade::T, "extinction cross section emitted per second at full burn, HC (tuned (95) to the grade D screening target: one grenade in 3-5 m/s wind screens 20-40 m of frontage at 50-100 m downwind for 1-2 min; physical estimate 40-80 m^2/s)");
+pub const HC_SIGMA0: Param = Param::new(1.5, "m", Grade::D, "initial 1-sd radius of HC smoke leaving the canister (estimate)");
+pub const HC_HEIGHT0: Param = Param::new(2.0, "m", Grade::D, "initial height of HC smoke at the canister (estimate)");
+pub const HC_HEIGHT_MAX: Param = Param::new(10.0, "m", Grade::D, "height an HC cloud grows to (estimate; ground-hugging, slightly buoyant smoke)");
+pub const HC_LOSS_TAU: Param = Param::new(900.0, "s", Grade::D, "time constant of loss of HC obscurant other than dilution (deposition, lift-off; estimate: small)");
+
+pub const NB39_BUILD: Param = Param::new(10.0, "s", Grade::D, "build-up time of the German Nebelhandgranate 39 (estimate)");
+pub const NB39_BURN: Param = Param::new(100.0, "s", Grade::D, "burn time of the Nebelhandgranate 39 (estimate; ~100 s)");
+pub const NB39_EMIT: Param = Param::new(65.0, "m^2/s", Grade::D, "emission at full burn, Nb.Hgr. 39 (estimate: taken as slightly below HC_EMIT, similar zinc/chloride smoke mixture)");
+
+pub const WP_BURN: Param = Param::new(1.0, "s", Grade::D, "time over which a WP grenade (US M15 type) releases its smoke (estimate: dense cloud within 1-2 s of the burst)");
+pub const WP_CONTENT: Param = Param::new(6000.0, "m^2", Grade::D, "total extinction cross section of an M15 WP cloud (estimate: ~0.4 kg WP x yield ~3.5 x ~4 m^2/g)");
+pub const WP_SIGMA0: Param = Param::new(5.0, "m", Grade::D, "initial 1-sd radius of the WP cloud (estimate; burning particles are thrown ~10-20 m)");
+pub const WP_HEIGHT0: Param = Param::new(5.0, "m", Grade::D, "initial height of the WP cloud (estimate)");
+pub const WP_HEIGHT_MAX: Param = Param::new(12.0, "m", Grade::D, "height the hot WP cloud grows to (estimate; WP smoke pillars)");
+pub const WP_LOSS_TAU: Param = Param::new(30.0, "s", Grade::D, "time constant of loss of WP obscurant from the ground layer by buoyant rise (pillaring) (estimate; gives ~60 s useful screen)");
+pub const WP_BURN_RADIUS: Param = Param::new(3.0, "m", Grade::D, "radius within which burning phosphorus may wound (estimate; particles fly further but rarely wound)");
+pub const WP_BURN_P: Param = Param::new(0.6, "probability", Grade::D, "chance of a phosphorus burn at the burst point, falling linearly to 0 at WP_BURN_RADIUS (estimate)");
+pub const WP_BURN_ENERGY: Param = Param::new(30.0, "J", Grade::D, "equivalent fragment energy used to grade a phosphorus burn in the fragment AIS table (estimate: mostly AIS 1-2)");
+
+pub const SMOKE_SIGMA_GROWTH: Param = Param::new(0.2, "m per m travelled", Grade::D, "growth of a puff's 1-sd radius with distance drifted (Gaussian puff; Pasquill-Gifford neutral-stability ballpark, near-ground meander included; estimate within 0.15-0.3)");
+pub const SMOKE_HEIGHT_GROWTH: Param = Param::new(0.1, "m per m travelled", Grade::D, "growth of cloud height with distance drifted (vertical spread ~ 0.06 x in neutral stability; top ~ 2 sigma_z; estimate)");
+pub const SMOKE_CALM_SPEED: Param = Param::new(0.5, "m/s", Grade::D, "minimum effective drift speed for dispersion, so smoke still spreads in calm air (estimate)");
+pub const SMOKE_PUFF_INTERVAL: Param = Param::new(3.0, "s", Grade::T, "a burning canister is represented as puffs released every this many seconds (numerical; spacing ~ wind x interval should stay below the puff size)");
+pub const SMOKE_RELEASE_FRACTION: Param = Param::new(0.5, "fraction", Grade::T, "fraction of the smoke at the canister released as a drifting puff each interval (numerical; smooths the source)");
+pub const SMOKE_MIN_DEPTH: Param = Param::new(0.05, "optical depth", Grade::D, "a drifting cloud whose centre optical depth falls below this is removed (transmittance > 0.95)");
+
 /// All scalar parameters, by name, for the harness's provenance listing.
 pub fn all() -> Vec<(&'static str, Param)> {
     macro_rules! list { ($($n:ident),* $(,)?) => { vec![$((stringify!($n), $n)),*] } }
@@ -124,7 +162,7 @@ pub fn all() -> Vec<(&'static str, Param)> {
         POSTURE_PRONE_BIPOD, POSTURE_KNEELING, POSTURE_STANDING, HEAVY_WEAPON_UPRIGHT, MOVING_FACTOR,
         AIM_TIME_EXCESS, AIM_TIME_TAU, FATIGUE_FACTOR, ARM_FACTOR, IMPAIRED_FACTOR, STRESS_HOLD_FACTOR,
         UNAIMED_MRAD, SUPPRESSION_HALF, STRESS_UNAIMED, PINNED_UNAIMED, SHAKEN_UNAIMED,
-        RANGE_EST_BASE, RANGE_EST_SKILL, BATTLE_SIGHT_ZERO, BATTLE_SIGHT_MAX, LEAD_ERROR_FRAC, LEAD_MATCH_RADIUS,
+        RANGE_EST_BASE, RANGE_EST_SKILL, BATTLE_SIGHT_ZERO, BATTLE_SIGHT_MAX, BATTLE_SIGHT_MARGIN, LEAD_ERROR_FRAC, LEAD_MATCH_RADIUS,
         BURST_STEP_BIPOD, BURST_STEP_PRONE, BURST_STEP_KNEELING, BURST_STEP_STANDING, BURST_CLIMB,
         STOP_REF_ENERGY, PEN_DEFLECT_MRAD,
         GRENADE_MAX_RANGE, GRENADE_KNEELING, GRENADE_PRONE, GRENADE_ERR_FRAC, GRENADE_ERR_BASE, GRENADE_ERR_UNAIMED,
@@ -133,5 +171,9 @@ pub fn all() -> Vec<(&'static str, Param)> {
         BULLET_E_REF, FRAG_E_REF, MAJOR_VESSEL_P, AIS5_DEATH_RATE, CLOT_TAU_AIS1, CLOT_TAU_AIS2, CLOT_TAU_AIS3,
         LOSS_IMPAIRED, LOSS_UNCONSCIOUS, LOSS_DEATH, LOSS_MOBILITY_ONSET, FATIGUE_REST_TAU, REST_SPEED, HEARING_TAU,
         TREAT_TAU, TREAT_LIMB, TREAT_HEAD, TREAT_NECK, TREAT_TORSO, TREAT_MEDIC_SPEEDUP, TREAT_REACH,
+        HC_BUILD, HC_BURN, HC_EMIT, HC_SIGMA0, HC_HEIGHT0, HC_HEIGHT_MAX, HC_LOSS_TAU,
+        NB39_BUILD, NB39_BURN, NB39_EMIT,
+        WP_BURN, WP_CONTENT, WP_SIGMA0, WP_HEIGHT0, WP_HEIGHT_MAX, WP_LOSS_TAU, WP_BURN_RADIUS, WP_BURN_P, WP_BURN_ENERGY,
+        SMOKE_SIGMA_GROWTH, SMOKE_HEIGHT_GROWTH, SMOKE_CALM_SPEED, SMOKE_PUFF_INTERVAL, SMOKE_RELEASE_FRACTION, SMOKE_MIN_DEPTH,
     )
 }

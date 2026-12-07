@@ -14,6 +14,8 @@ pub enum Event {
     Incapacitated { t: Time, who: PersonId },
     Died { t: Time, who: PersonId },
     Grenade { t: Time, thrower: PersonId, at: V2 },
+    Detonation { t: Time, at: V2 },
+    Smoke { t: Time, thrower: PersonId, at: V2 },
     MsgSent { t: Time, id: MsgId, sender: PersonId, channel: Channel, summary: String },
     MsgReceived { t: Time, id: MsgId, receiver: PersonId, quality: Reception },
     MsgLost { t: Time, id: MsgId, receiver: Option<PersonId>, why: &'static str },

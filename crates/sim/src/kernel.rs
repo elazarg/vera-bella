@@ -12,7 +12,7 @@ use rb_core::data::WeaponClass;
 use rb_core::events::Event;
 use rb_core::org::{Billet, Echelon, Fidelity};
 use rb_core::person::{Aim, Busy, NerveState, Pace, Posture};
-use rb_core::ports::{BallisticsModel, BodyModel, CommsModel, Percept, RoundOutcome, SensesModel, ShotRequest, Stimulus};
+use rb_core::ports::{BallisticsModel, BodyModel, CommsModel, ObscurantModel, Percept, RoundOutcome, SensesModel, ShotRequest, SmokeCloud, SmokeKind, Stimulus};
 use rb_core::rng::tag;
 use rb_core::world::{Sound, SoundKind};
 use rb_core::{MsgId, PersonId, Rng, Side, Time, UnitId, World, V2};
@@ -23,6 +23,16 @@ pub struct Models {
     pub ballistics: Box<dyn BallisticsModel>,
     pub body: Box<dyn BodyModel>,
     pub comms: Box<dyn CommsModel>,
+    pub obscurants: Box<dyn ObscurantModel>,
+}
+
+/// Placeholder obscurant model: a static opaque cloud for the burn time (replaced by rb_effects::FieldSmoke).
+pub struct StaticSmoke;
+impl ObscurantModel for StaticSmoke {
+    fn deploy(&self, w: &mut World, source: PersonId, at: V2, kind: SmokeKind, _rng: &mut Rng) {
+        w.smoke.push(SmokeCloud { kind, source: Some(source), pos: at, sigma_m: 8.0, height_m: 6.0, centre_depth: 4.0, born: w.t, emit_until: w.t + 90.0 });
+    }
+    fn step(&self, w: &mut World, _dt: f64) { let t = w.t; w.smoke.retain(|c| t < c.emit_until + 30.0); }
 }
 
 struct PendingGrenade { thrower: PersonId, at: V2, detonate_at: Time }
@@ -55,7 +65,11 @@ pub struct Sim {
     /// Received since the last decision step (fed to controllers).
     inbox_ctrl: Vec<Vec<Received>>,
     grenades: Vec<PendingGrenade>,
+    smokes: Vec<(PersonId, V2, Time, SmokeKind)>,
     leaders: Vec<Option<PersonId>>,
+    /// Acts refused since each person's last decision (fed back in SelfView.refused).
+    refused: Vec<Vec<(Act, &'static str)>>,
+    current_act: Option<Act>,
 }
 
 /// Movement speed by pace on level open ground for an unloaded man, m/s.
@@ -77,7 +91,7 @@ impl Sim {
         let mut w = w;
         seed_friend_marks(&mut w);
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
-            stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], grenades: vec![], leaders }
+            stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], grenades: vec![], smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -112,6 +126,8 @@ impl Sim {
         self.finish_busy();
         self.movement(dt);
         self.detonations();
+        self.smoke_release();
+        if tick % self.periods.perceive == 0 { self.models.obscurants.step(&mut self.w, dt * self.periods.perceive as f64); }
         self.treatments(dt);
         if tick % self.periods.physiology == 0 { self.models.body.physiology(&mut self.w, dt * self.periods.physiology as f64); }
         self.succession();
@@ -147,10 +163,11 @@ impl Sim {
             let me = self.self_view(p.id);
             let billet = self.billet_view(p.id);
             let acts = {
-                let obs = Observation { t: self.w.t, me: &me, percepts: &self.percepts[i], inbox: &self.inbox_ctrl[i], belief: &self.w.persons[i].belief, billet: &billet, map: &self.w.terrain };
+                let obs = Observation { t: self.w.t, me: &me, percepts: &self.percepts[i], inbox: &self.inbox_ctrl[i], belief: &self.w.persons[i].belief, billet: &billet, map: &self.w.terrain, seed: self.w.seed, wind: self.w.wind };
                 self.controllers[i].step(&obs)
             };
             self.inbox_ctrl[i].clear();
+            self.refused[i].clear();
             for a in acts {
                 if !coarse { self.apply(p_id(i), a); continue }
                 // The leader's own movement decisions steer the element (decisions are never coarsened).
@@ -175,7 +192,9 @@ impl Sim {
             capacities: p.body.capacities, consciousness: p.body.consciousness, wounded: p.body.is_wounded(), bleeding: p.body.total_bleed_ml_s() > 0.05,
             suppression: p.nerve.suppression, stress: p.nerve.stress, nerve: p.nerve.state, fatigue: p.physio.fatigue,
             weapon: class, loaded, spare, capacity: cap, stoppage: stop, grenades: p.kit.grenades, busy: p.busy.clone(),
-            aiming: p.aim.as_ref().map(|a| a.at), carrying_message: p.carrying.is_some(), carry_to: p.carrying.as_ref().map(|c| c.1) }
+            aiming: p.aim.as_ref().map(|a| a.at), aim_since: p.aim.as_ref().map(|a| a.since),
+            refused: self.refused[id.0 as usize].clone(), noise_db: self.w.noise.level_at(p.pos, self.w.t), smoke_grenades: p.kit.smoke_grenades,
+            carrying_message: p.carrying.is_some(), carry_to: p.carrying.as_ref().map(|c| c.1) }
     }
 
     pub fn billet_view(&self, id: PersonId) -> BilletView {
@@ -192,12 +211,15 @@ impl Sim {
         } else { vec![] };
         BilletView { unit: u.id, echelon: u.echelon, role: p.billet, is_leader, unit_leader: leader, superior: if is_leader { superior } else { leader },
             parent_unit: u.parent, subordinates, unit_members: u.members.clone(), formation: u.formation, interval_m: u.interval_m,
-            signals: u.signals.clone(), messengers, proficiency: u.proficiency }
+            signals: u.signals.clone(), messengers, proficiency: u.proficiency,
+            member_roles: u.members.iter().map(|&m| (m, w.person(m).billet)).collect(),
+            subordinate_roles: u.children.iter().map(|&c| (c, w.unit(c).members.iter().filter(|&&m| w.person(m).can_act()).map(|&m| w.person(m).billet).collect())).collect() }
     }
 
     // ---------------------------------------------------------------- arbitration
 
     fn refuse(&mut self, who: PersonId, why: &'static str) {
+        if let Some(a) = self.current_act.clone() { let r = &mut self.refused[who.0 as usize]; if r.len() < 16 { r.push((a, why)); } }
         self.stats.refused += 1;
         *self.stats.refused_by.entry(why).or_default() += 1;
         if self.w.log.verbose { self.w.log.push(Event::ActRefused { t: self.w.t, who, why }); }
@@ -207,6 +229,12 @@ impl Sim {
 
     /// Check an act against body, nerve, skill and authority (section 6.2), then start it.
     pub fn apply(&mut self, who: PersonId, act: Act) {
+        self.current_act = Some(act.clone());
+        self.apply_inner(who, act);
+        self.current_act = None;
+    }
+
+    fn apply_inner(&mut self, who: PersonId, act: Act) {
         let t = self.w.t;
         let p = self.w.person(who);
         if !p.can_act() { return self.refuse(who, "cannot act") }
@@ -270,6 +298,16 @@ impl Sim {
                 self.grenades.push(PendingGrenade { thrower: who, at, detonate_at: t + 1.5 + 3.5 });
                 self.w.log.push(Event::Grenade { t, thrower: who, at });
                 self.stats.grenades[side.0 as usize] += 1;
+            }
+            Act::ThrowSmoke { at } => {
+                if !self.free(who) { return self.refuse(who, "busy") }
+                if p.kit.smoke_grenades == 0 { return self.refuse(who, "no smoke grenades") }
+                let max = if p.posture == Posture::Prone { 15.0 } else { 30.0 } * p.body.capacities.weapon_handling().max(0.3);
+                if at.dist(p.pos) > max { return self.refuse(who, "out of throwing range") }
+                let kind = if p.side.0 == 1 { SmokeKind::Nb39 } else { SmokeKind::Hc };
+                let pm = self.w.person_mut(who);
+                pm.kit.smoke_grenades -= 1; pm.busy = Busy::Throwing { until: t + 1.5 };
+                self.smokes.push((who, at, t + 1.5, kind));
             }
             Act::Say { channel, to, content } => self.say(who, channel, to, content),
             Act::Treat(patient) => {
@@ -529,7 +567,19 @@ impl Sim {
             let (burst, outcomes) = self.models.ballistics.grenade(&self.w, g.thrower, g.at, &mut rng);
             self.w.noise.recent.push(Sound { pos: burst, db_1m: 165.0, t, source: Some(g.thrower), kind: SoundKind::Explosion });
             self.stimuli.push(Stimulus::Blast { at: burst, db_1m: 165.0 });
+            self.w.log.push(Event::Detonation { t, at: burst });
             self.resolve_rounds(g.thrower, burst, WeaponClass::Grenade, outcomes, &mut rng);
+        }
+    }
+
+    fn smoke_release(&mut self) {
+        let t = self.w.t;
+        let due: Vec<_> = { let (d, k): (Vec<_>, Vec<_>) = std::mem::take(&mut self.smokes).into_iter().partition(|s| s.2 <= t); self.smokes = k; d };
+        for (who, at, _, kind) in due {
+            let mut rng = self.rng(&[tag::BALLISTICS, 0x5E, who.0 as u64, self.w.tick]);
+            self.models.obscurants.deploy(&mut self.w, who, at, kind, &mut rng); // logs Event::Smoke at the landing point
+            let _ = t;
+            self.stats.smoke[self.w.person(who).side.0 as usize] += 1;
         }
     }
 

@@ -143,11 +143,19 @@ fn unit_addressee_reaches_child_units_only_own_tree() {
         unit(2, 0, Some(0), &[3], &[4]), unit(3, 0, Some(2), &[], &[5]), unit(4, 1, None, &[], &[6]),
     ];
     let mut w = world(ps, us, 11);
-    let mut c = FieldComms::new();
+    let mut c = FieldComms { eavesdrop: false, ..FieldComms::new() };
     let m = msg(&w, 1, 0, shout(), Addressee::Unit(UnitId(0)), get_down());
     let mut got: Vec<u32> = run(&mut c, &mut w, m).iter().map(|d| d.receiver.0).collect();
     got.sort();
     assert_eq!(got, vec![1, 2, 3, 4, 5]);
+    // With eavesdropping the enemy 12 m away overhears, at best Partial, and is not the addressee.
+    let mut c = FieldComms::new();
+    let m = msg(&w, 3, 0, shout(), Addressee::Unit(UnitId(0)), get_down());
+    let out = run(&mut c, &mut w, m);
+    let enemy = out.iter().find(|d| d.receiver == PersonId(6)).expect("enemy overhears at 12 m");
+    assert_ne!(enemy.received.quality, Reception::Clear);
+    assert!(!is_addressee(&w, &enemy.received.msg, PersonId(6)));
+    assert!(out.iter().filter(|d| d.receiver != PersonId(6)).all(|d| is_addressee(&w, &d.received.msg, d.receiver)));
     // Broadcast: the enemy hears it too.
     let m = msg(&w, 2, 0, shout(), Addressee::All, get_down());
     let got: Vec<u32> = run(&mut c, &mut w, m).iter().map(|d| d.receiver.0).collect();
@@ -242,4 +250,89 @@ fn events_sound_timing_and_incapacitated_receivers() {
     assert!((expected_duration(&Content::Code(3), Channel::Whistle) - 1.5).abs() < 1e-9);
     assert!((expected_duration(&get_down(), Channel::HandSignal) - 1.5).abs() < 1e-9);
     assert!((expected_duration(&get_down(), Channel::Voice { shout: false }) - 0.8).abs() < 1e-9);
+}
+
+/// Sender 0 at LISTENER shouts to friend 1 (5 m east). Friend 2 (other unit) and enemy 3 stand
+/// `d` m west of the sender; a far friend 4 stands 2 km away.
+fn eaves_world(d: f64, seed: u64) -> World {
+    let ps = vec![
+        person(0, 0, 0, LISTENER, 0.0), person(1, 0, 0, LISTENER + V2::new(5.0, 0.0), std::f64::consts::PI),
+        person(2, 0, 1, LISTENER - V2::new(d, 1.0), 0.0), person(3, 1, 2, LISTENER - V2::new(d, -1.0), 0.0),
+        person(4, 0, 1, LISTENER - V2::new(1400.0, 1400.0), 0.0),
+    ];
+    let us = vec![unit(0, 0, None, &[], &[0, 1]), unit(1, 0, None, &[], &[2, 4]), unit(2, 1, None, &[], &[3])];
+    world(ps, us, seed)
+}
+
+#[test]
+fn eavesdropping_friend_and_enemy() {
+    let (mut friend_clear, mut enemy_near, mut enemy_far) = (0, 0, 0);
+    for id in 0..N {
+        // 20 m: friend overhears normally; enemy at best Partial with the content as sent.
+        let mut w = eaves_world(20.0, 13);
+        let mut c = FieldComms::new();
+        let m = msg(&w, id, 0, shout(), Addressee::Person(PersonId(1)), get_down());
+        for d in run(&mut c, &mut w, m) {
+            assert!(d.receiver != PersonId(4), "2 km away is out of reach");
+            assert_eq!(d.received.msg.to, Addressee::Person(PersonId(1)));
+            match d.receiver.0 {
+                2 => if d.received.quality == Reception::Clear { friend_clear += 1 },
+                3 => {
+                    assert_ne!(d.received.quality, Reception::Clear);
+                    if d.received.quality == Reception::Partial { assert_eq!(d.received.understood, get_down()); enemy_near += 1; }
+                }
+                _ => {}
+            }
+        }
+        // 50 m: the enemy hears shouting but cannot understand it.
+        let mut w = eaves_world(50.0, 13);
+        let mut c = FieldComms::new();
+        let m = msg(&w, id, 0, shout(), Addressee::Person(PersonId(1)), get_down());
+        for d in run(&mut c, &mut w, m) {
+            if d.receiver == PersonId(3) { assert_eq!(d.received.quality, Reception::Garbled); enemy_far += 1; }
+        }
+    }
+    assert!(friend_clear as f64 > 0.9 * N as f64, "friend overhearing at 20 m: {friend_clear}");
+    assert!(enemy_near as f64 > 0.9 * N as f64, "enemy partial at 20 m: {enemy_near}");
+    assert!(enemy_far as f64 > 0.9 * N as f64, "enemy garbled at 50 m: {enemy_far}");
+
+    // Whistle codes are overheard as blast counts; hand signals are not overheard at all.
+    let mut w = eaves_world(20.0, 13);
+    let mut c = FieldComms::new();
+    let m = msg(&w, 1, 0, Channel::Whistle, Addressee::Person(PersonId(1)), Content::Code(2));
+    let out = run(&mut c, &mut w, m);
+    assert!(out.iter().any(|d| d.receiver == PersonId(3) && d.received.understood == Content::Code(2)));
+    let m = msg(&w, 2, 0, Channel::HandSignal, Addressee::Person(PersonId(1)), get_down());
+    assert!(run(&mut c, &mut w, m).iter().all(|d| d.receiver == PersonId(1)));
+
+    // Switched off: only the addressee, and no MsgLost events for bystanders.
+    let mut w = eaves_world(20.0, 13);
+    let mut c = FieldComms { eavesdrop: false, ..FieldComms::new() };
+    let m = msg(&w, 3, 0, shout(), Addressee::Person(PersonId(1)), get_down());
+    assert!(run(&mut c, &mut w, m).iter().all(|d| d.receiver == PersonId(1)));
+    assert!(!w.log.events.iter().any(|e| matches!(e, Event::MsgLost { receiver: Some(PersonId(4)), .. })));
+}
+
+#[test]
+fn hand_signal_blocked_by_smoke() {
+    use rb_core::world::{SmokeCloud, SmokeKind};
+    let smoke = |w: &mut World| w.smoke.push(SmokeCloud {
+        kind: SmokeKind::Hc, source: None, pos: LISTENER - V2::new(20.0, 0.0), sigma_m: 5.0, height_m: 10.0,
+        centre_depth: 6.0, born: -60.0, emit_until: 60.0,
+    });
+    assert!(frac(40.0, Channel::HandSignal, get_down(), false, |_| {}, any) > 0.8);
+    assert!(frac(40.0, Channel::HandSignal, get_down(), false, smoke, any) < 0.05);
+}
+
+#[test]
+fn masking_hears_between_shots() {
+    // A single shot in the last second does not mask (the gaps dominate); the firefight does.
+    let mut w = pair(10.0, 1);
+    w.noise.recent.push(Sound { pos: LISTENER + V2::new(15.0, 0.0), db_1m: 160.0, t: 0.5, source: None, kind: SoundKind::Shot });
+    assert!((speech_masking_db(&w.noise, LISTENER, 1.0) - 40.0).abs() < 1e-9);
+    let mut w = pair(10.0, 1);
+    firefight(&mut w, LISTENER, 1.0);
+    let (_, imp) = w.noise.level_parts(LISTENER, 1.0);
+    let m = speech_masking_db(&w.noise, LISTENER, 1.0);
+    assert!(m > 50.0 && m < imp - 40.0, "masking {m:.1}, impulsive Leq {imp:.1}");
 }

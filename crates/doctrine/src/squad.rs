@@ -9,9 +9,12 @@ use rb_core::control::{Act, Observation};
 use rb_core::person::{NerveState, Pace, Posture};
 use rb_core::{PersonId, Time, V2};
 
-use crate::individual::{Individual, Sit, ASSAULT_POSITION_M, BOUND_M, BOUND_S};
+use crate::individual::{Individual, Sit, ASSAULT_POSITION_M, BOUND_M, BOUND_S, CLOSE_RANGE_M};
 use crate::util::*;
 use crate::Doctrine;
+
+/// Least time between two smoke grenades from one leader, s.
+const SMOKE_INTERVAL_S: f64 = 45.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
@@ -58,6 +61,13 @@ pub struct SquadLeaderDrill {
     bound_dest: Option<(i64, V2)>,
     wait_since: Option<Time>,
     superior_advance: bool,
+    last_smoke: Time,
+    /// Fire opened under a hold-fire order.
+    opened_fire: bool,
+    /// When the unit was last ordered to fall back.
+    fallback_at: Time,
+    /// Casualties already screened with smoke.
+    smoked_for: Vec<PersonId>,
 }
 
 impl SquadLeaderDrill {
@@ -82,6 +92,25 @@ impl SquadLeaderDrill {
             bound_dest: None,
             wait_since: None,
             superior_advance: false,
+            last_smoke: -1e9,
+            opened_fire: false,
+            fallback_at: -1e9,
+            smoked_for: Vec::new(),
+        }
+    }
+
+    /// Acts the kernel refused: a report or the order briefing that did not go out is said
+    /// again; a drill command is shouted again; a smoke grenade out of range is retried soon.
+    pub(crate) fn on_refused(&mut self, obs: &Observation) {
+        let t = obs.t;
+        for (act, why) in &obs.me.refused {
+            match act {
+                Act::Say { content: Content::Report(r), .. } => self.report(r.clone(), t),
+                Act::Say { content: Content::Order(_), to: Addressee::Unit(_), .. } => self.relayed = false,
+                Act::Say { content: Content::Command(c), .. } if !self.shouts.contains(c) => self.shouts.push_front(*c),
+                Act::ThrowSmoke { .. } if *why != "no smoke grenades" => self.last_smoke = t - SMOKE_INTERVAL_S + 3.0,
+                _ => {}
+            }
         }
     }
 
@@ -118,6 +147,7 @@ impl SquadLeaderDrill {
             self.bound_dest = None;
             self.wait_since = None;
             self.superior_advance = false;
+            self.opened_fire = false;
         }
         let task = order.as_ref().map(|o| o.task.clone());
 
@@ -131,7 +161,10 @@ impl SquadLeaderDrill {
                     }
                 }
                 Command::Advance if from_sup => self.superior_advance = true,
-                Command::FallBack if from_sup => self.shout(Command::FallBack),
+                Command::FallBack if from_sup => {
+                    self.shout(Command::FallBack);
+                    self.fallback_at = t;
+                }
                 _ => {}
             }
         }
@@ -159,7 +192,9 @@ impl SquadLeaderDrill {
                 if !self.relayed && !sit.fire_recent && obs.billet.unit_members.len() > 1 && can_say(obs) && self.shouts.is_empty() {
                     let mut relay = o.clone();
                     relay.to = obs.billet.unit;
-                    let act = Act::Say { channel: Channel::Voice { shout: false }, to: Addressee::Unit(obs.billet.unit), content: Content::Order(relay) };
+                    // raise the voice if some of the men are beyond normal speech
+                    let far = obs.billet.unit_members.iter().filter(|&&m| m != me.id).filter_map(|&m| sit.friend_pos(obs, m)).any(|p| p.dist(me.pos) > sit.reach.0);
+                    let act = Act::Say { channel: Channel::Voice { shout: far }, to: Addressee::Unit(obs.billet.unit), content: Content::Order(relay) };
                     if plan.say(act) {
                         self.relayed = true;
                         plan.note(39, "briefing the squad on the order");
@@ -167,6 +202,8 @@ impl SquadLeaderDrill {
                 }
             }
         }
+
+        self.smoke(obs, sit, plan);
 
         // one utterance per step: drill commands first, then reports upward
         if can_say(obs) && plan.say.is_none() {
@@ -219,19 +256,26 @@ impl SquadLeaderDrill {
         }
     }
 
+    /// A visible enemy within the range at which the squad reacts.
+    fn enemy_in_sight(&self, sit: &Sit) -> bool {
+        let range = match self.era { Doctrine::Us1944 => 300.0, Doctrine::German1944 => 400.0 };
+        sit.target.as_ref().is_some_and(|tg| tg.visible && tg.dist <= range)
+    }
+
     /// FM 7-10 react to contact: get down, point out the enemy, return fire, report.
     fn react_to_contact(&mut self, obs: &Observation, sit: &Sit) {
         if self.contact_reacted {
             return;
         }
         // the German Gruppe reacts to what its MG can reach
-        let range = match self.era { Doctrine::Us1944 => 300.0, Doctrine::German1944 => 400.0 };
-        let seen = sit.target.as_ref().is_some_and(|tg| tg.visible && tg.dist <= range);
+        let seen = self.enemy_in_sight(sit);
         if !(sit.under_fire || seen) {
             return;
         }
         self.contact_reacted = true;
-        if sit.under_fire {
+        // on the move, an enemy seen in range is a contact even before a shot: down and engage
+        let on_move = matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Move { .. }) | None);
+        if sit.under_fire || (seen && on_move) {
             self.shout(Command::GetDown);
         }
         let at = sit.target.as_ref().map(|tg| tg.pos).or(sit.threat);
@@ -248,8 +292,8 @@ impl SquadLeaderDrill {
         let me = obs.me;
         match o.task.clone() {
             Task::Assault { obj } => self.assault(obs, sit, ind, plan, obj),
-            Task::SupportByFire { pos, target } => self.occupy(obs, sit, plan, pos, bearing(pos, target), true, o.fire_at_will),
-            Task::Defend { pos, facing } => self.occupy(obs, sit, plan, pos, facing, false, o.fire_at_will),
+            Task::SupportByFire { pos, target } => self.occupy(obs, sit, ind, plan, pos, bearing(pos, target), true, o.fire_at_will),
+            Task::Defend { pos, facing } => self.occupy(obs, sit, ind, plan, pos, facing, false, o.fire_at_will),
             Task::Suppress { target } => {
                 if self.phase == Phase::Waiting {
                     self.set_phase(Phase::Holding, t);
@@ -267,7 +311,7 @@ impl SquadLeaderDrill {
                 }
                 match self.phase {
                     Phase::Moving => {
-                        if self.contact_reacted && sit.fire_recent {
+                        if self.contact_reacted && (sit.fire_recent || self.enemy_in_sight(sit)) {
                             self.set_phase(Phase::Contact, t);
                         } else if me.pos.dist(to) <= 5.0 {
                             self.set_phase(Phase::Done, t);
@@ -279,7 +323,11 @@ impl SquadLeaderDrill {
                     Phase::Contact => {
                         plan.stay(45, "contact on the move: halted, returning fire");
                         plan.set_posture(45, Posture::Prone);
-                        if sit.last_fire_age > 30.0 {
+                        if me.pos.dist(to) <= 15.0 {
+                            // close enough: the point is reached
+                            self.set_phase(Phase::Done, t);
+                            self.complete(t);
+                        } else if sit.last_fire_age > 12.0 && me.nerve == NerveState::Steady && !self.enemy_in_sight(sit) {
                             self.contact_reacted = false;
                             self.shout(Command::FollowMe);
                             self.set_phase(Phase::Moving, t);
@@ -312,6 +360,9 @@ impl SquadLeaderDrill {
         if self.phase == Phase::Waiting {
             self.set_phase(Phase::Moving, t);
             self.shout(cmd);
+            if cmd == Command::FallBack {
+                self.fallback_at = t;
+            }
         }
         if obs.me.pos.dist(to) <= 5.0 {
             if self.phase != Phase::Done {
@@ -328,15 +379,17 @@ impl SquadLeaderDrill {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn occupy(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, pos: V2, facing: f64, support: bool, fire_at_will: bool) {
+    fn occupy(&mut self, obs: &Observation, sit: &Sit, ind: &mut Individual, plan: &mut Plan, pos: V2, facing: f64, support: bool, fire_at_will: bool) {
         let t = obs.t;
         let me = obs.me;
         if self.phase == Phase::Waiting {
             self.set_phase(Phase::Occupy, t);
         }
+        // the leader's own fighting position: the centre of the line, behind a wall if one is close
+        let (spot, posture, _) = fighting_spot(obs.map, pos, facing, 8.0);
         if self.phase == Phase::Occupy {
-            if me.pos.dist(pos) > 6.0 {
-                plan.go(pos, Pace::Quick, 40, if support { "support by fire: moving to the support position" } else { "defend: moving to the position" });
+            if me.pos.dist(spot) > 6.0 {
+                plan.go(spot, Pace::Quick, 40, if support { "support by fire: moving to the support position" } else { "defend: moving to the position" });
                 return;
             }
             self.set_phase(Phase::Holding, t);
@@ -354,15 +407,26 @@ impl SquadLeaderDrill {
                 self.report(Report::InPosition, t);
             }
         }
-        if me.pos.dist(pos) > 10.0 {
-            plan.go(pos, Pace::Quick, 40, "returning to the position");
+        if me.pos.dist(spot) > 10.0 {
+            plan.go(spot, Pace::Quick, 40, "returning to the position");
+        } else if me.pos.dist(spot) > 1.0 && !sit.under_fire {
+            plan.go(spot, Pace::Walk, 35, "taking a fighting position");
         } else {
             plan.stay(35, if support { "support by fire: keeping fire on the target" } else { "defend: holding the position" });
-            plan.set_posture(35, Posture::Prone);
+            plan.set_posture(35, posture);
+            ind.fight_posture = Some(posture);
         }
         plan.watch = Some(Some((facing, if support { 0.4 } else { 0.8 })));
         if plan.face.is_none() && sit.target.is_none() {
             plan.face = Some(facing);
+        }
+        // holding fire: the leader opens it when the enemy reaches close range or fires on us
+        if !fire_at_will && !self.opened_fire && (sit.under_fire || sit.hostile_near_m <= CLOSE_RANGE_M) {
+            self.opened_fire = true;
+            if let Some(tg) = &sit.target {
+                self.shout(Command::Enemy { bearing: bearing(me.pos, tg.pos) });
+            }
+            self.shout(Command::OpenFire);
         }
         if support && t - self.last_assign >= 45.0 {
             self.last_assign = t;
@@ -451,6 +515,69 @@ impl SquadLeaderDrill {
                 plan.set_posture(40, Posture::Prone);
                 plan.watch = Some(Some((dir, 0.8)));
             }
+        }
+    }
+
+    /// Smoke (FM 7-10 1944; H.Dv. 130/2a): a leader screens his men from aimed fire with a
+    /// smoke grenade thrown between them and the enemy, upwind of the line of sight so the cloud
+    /// drifts across it: (a) before a bound across open ground under effective fire, (b) to
+    /// break contact and fall back, (c) to cover the recovery of a casualty. Never when not
+    /// under fire.
+    fn smoke(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
+        let me = obs.me;
+        let t = obs.t;
+        if me.smoke_grenades == 0 || t - self.last_smoke < SMOKE_INTERVAL_S || me.busy != rb_core::person::Busy::Free || plan.grenade.is_some() {
+            return;
+        }
+        if matches!(me.nerve, NerveState::Pinned | NerveState::Broken) || sit.last_fire_age > 5.0 {
+            return;
+        }
+        let Some(threat) = sit.threat else { return };
+        let td = threat.dist(me.pos);
+        if !(40.0..=800.0).contains(&td) {
+            return;
+        }
+        let max_throw = if me.posture == Posture::Prone { 14.0 } else { 28.0 } * me.capacities.weapon_handling().max(0.3);
+        let task = sit.order.as_ref().map(|o| o.task.clone());
+        let mut why = None;
+        let mut screen = me.pos;
+        // (a) about to bound across open ground under effective fire
+        if let Some(Task::Assault { obj }) = task {
+            let bounding = matches!(self.phase, Phase::Bounding) || (self.phase == Phase::Contact && t - self.since >= 2.0);
+            let ahead = me.pos + (obj - me.pos).norm() * 15.0;
+            let open = obs.map.cover_near(me.pos, threat, 10.0).is_none() && {
+                let s = obs.map.sight(threat.with_z(obs.map.ground(threat) + 1.0), ahead.with_z(obs.map.ground(ahead) + 1.2));
+                !s.blocked && s.transmittance > 0.3
+            };
+            if bounding && open && (sit.heavy || sit.under_fire) && me.pos.dist(obj) > ASSAULT_POSITION_M {
+                why = Some("smoke: screening the bound across the open");
+                screen = ahead;
+            }
+        }
+        // (b) breaking contact
+        let falling_back = matches!(task, Some(Task::Withdraw { .. })) || t - self.fallback_at <= 60.0;
+        if why.is_none() && falling_back {
+            why = Some("smoke: screening the withdrawal");
+        }
+        // (c) a casualty in the open close by
+        if why.is_none() {
+            let cas = sit
+                .friends_down
+                .iter()
+                .filter(|(who, p)| obs.billet.unit_members.contains(who) && p.dist(me.pos) <= 30.0 && !self.smoked_for.contains(who))
+                .min_by(|a, b| a.1.dist(me.pos).total_cmp(&b.1.dist(me.pos)))
+                .copied();
+            if let Some((who, p)) = cas {
+                self.smoked_for.push(who);
+                why = Some("smoke: covering the recovery of a casualty");
+                screen = p;
+            }
+        }
+        if let Some(w) = why {
+            let at = smoke_point(me.pos, screen, threat, obs.wind, max_throw);
+            plan.smoke = Some(at);
+            plan.stay(78, w);
+            self.last_smoke = t;
         }
     }
 

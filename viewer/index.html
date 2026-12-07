@@ -50,7 +50,7 @@
   <div class="legend">
     <span class="sw" style="background:var(--us)"></span>US &nbsp; <span class="sw" style="background:var(--ger)"></span>German &nbsp;
     ring = suppressed, × = down, small = prone, hollow = element (coarse) fidelity.<br>
-    Lines are shots in the last second (aim points, not bullets). Drag to pan, wheel to zoom.
+    Lines are shots in the last second (aim points, not bullets); orange bursts are grenades; grey clouds are smoke. Drag to pan, wheel to zoom.
   </div>
 </aside>
 <script>
@@ -63,6 +63,7 @@ function load(d) {
   data = d; fi = 0;
   document.getElementById('drop').style.display = 'none';
   const sc = document.getElementById('scrub'); sc.max = d.frames.length - 1; sc.value = 0;
+  if (d.summary) document.getElementById('title').textContent = d.summary + '. Ground truth view.';
   buildBg(); fit(); buildLog(); draw();
 }
 function buildBg() {
@@ -109,6 +110,20 @@ function draw() {
     const side = data.persons[who].side;
     cx.strokeStyle = side === 0 ? 'rgba(120,180,255,.55)' : 'rgba(255,215,140,.55)'; cx.lineWidth = n > 1 ? 1.6 : 0.8;
     cx.beginPath(); cx.moveTo(X(fx), Y(fy)); cx.lineTo(X(ax), Y(ay)); cx.stroke();
+  }
+  // smoke clouds (Gaussian puffs; opacity from optical depth)
+  for (const [x, y, sg, dep] of (f.smoke || [])) {
+    const R = Math.max(4, sg * 2.2 * view.s), a = Math.min(0.85, 1 - Math.exp(-dep));
+    const g = cx.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), R);
+    g.addColorStop(0, `rgba(235,235,230,${a})`); g.addColorStop(1, 'rgba(235,235,230,0)');
+    cx.fillStyle = g; cx.beginPath(); cx.arc(X(x), Y(y), R, 0, 7); cx.fill();
+  }
+  // grenade bursts in the last second
+  for (const [x, y] of (f.booms || [])) {
+    const R = Math.max(6, 10 * view.s);
+    cx.strokeStyle = 'rgba(255,170,60,.95)'; cx.lineWidth = 1.5; cx.beginPath();
+    for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; cx.moveTo(X(x) + Math.cos(a) * R * .3, Y(y) + Math.sin(a) * R * .3); cx.lineTo(X(x) + Math.cos(a) * R, Y(y) + Math.sin(a) * R); }
+    cx.stroke();
   }
   // persons
   const rr = Math.max(2.2, Math.min(7, view.s * 1.6));

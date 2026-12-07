@@ -10,14 +10,15 @@ use crate::{PersonId, Side, Time, World, V2, V3};
 #[derive(Clone, Debug, PartialEq)]
 pub enum Percept {
     /// Saw someone not of my own side (or not identified).
-    Saw { key: ContactKey, pos: V2, err_m: f64, side: Option<Side>, posture: Posture, firing: bool, down: bool },
+    /// `class`: the weapon class if recognisable by sight (an MG on its bipod, at short range).
+    Saw { key: ContactKey, pos: V2, err_m: f64, side: Option<Side>, posture: Posture, firing: bool, down: bool, class: Option<WeaponClass> },
     /// Saw a member of my own side.
     SawFriend { who: PersonId, pos: V2, down: bool },
     /// Heard a shot: bearing (radians) with 1-sd error, rough range, weapon class if recognised.
     /// `key` is set if the shooter is a known contact the listener could associate the sound with.
     HeardShot { bearing: f64, bearing_err: f64, range_est_m: f64, class: Option<WeaponClass>, key: Option<ContactKey> },
     /// A bullet passed close (supersonic crack) or struck near me.
-    NearMiss { miss_m: f64, from_bearing: Option<f64> },
+    NearMiss { miss_m: f64, from_bearing: Option<f64>, supersonic: bool },
     /// I have been hit.
     Hit { region: Region },
     /// An explosion nearby.
@@ -98,6 +99,16 @@ pub trait BodyModel: Send {
 pub struct Delivery { pub receiver: PersonId, pub received: Received }
 
 /// Voice, whistle and hand signals (runners are handled physically by the kernel).
+/// Obscurants (smoke) and their effect on sight (P8: replaceable cloud model).
+pub trait ObscurantModel: Send {
+    /// A smoke grenade (or other source) starts emitting at `at`.
+    fn deploy(&self, w: &mut World, source: PersonId, at: V2, kind: SmokeKind, rng: &mut crate::Rng);
+    /// Advance clouds: build-up, drift with the wind, dispersion, burn-out.
+    fn step(&self, w: &mut World, dt: f64);
+}
+
+pub use crate::world::{SmokeCloud, SmokeKind};
+
 pub trait CommsModel: Send {
     /// A message begins transmission now.
     fn emit(&mut self, w: &World, msg: Message);

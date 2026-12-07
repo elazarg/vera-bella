@@ -15,13 +15,14 @@
 //!
 //! The layer that runs on top of the individual one is chosen each step from the billet
 //! (`is_leader`, echelon), not from the original role, so succession works without swapping
-//! controllers. Every decision is explainable through [`Explain`].
+//! controllers. Every decision is explainable through [`Controller::reason`] and [`Explain`].
 use rb_core::control::{Controller, Observation};
 use rb_core::control::Act;
 use rb_core::data::WeaponClass;
 use rb_core::org::{Billet, Echelon};
 use rb_core::{Rng, Time};
 
+mod ground;
 mod individual;
 mod messenger;
 mod platoon;
@@ -136,10 +137,9 @@ impl Doctrine {
     pub fn scouts_lead(self) -> bool { matches!(self, Doctrine::Us1944) }
 }
 
-/// Why a controller did what it did.
+/// Why a controller did what it did, beyond [`Controller::reason`] (the dominant reason of
+/// the last step).
 pub trait Explain {
-    /// The dominant reason of the last step.
-    fn reason(&self) -> &str;
     /// Recent distinct reasons with the time they were first given (oldest first).
     fn recent_reasons(&self) -> Vec<(Time, &'static str)> { Vec::new() }
 }
@@ -185,6 +185,12 @@ impl Soldier {
 
 impl Controller for Soldier {
     fn step(&mut self, obs: &Observation) -> Vec<Act> {
+        // acts the kernel refused since the last step: every layer reads what concerns it
+        if !obs.me.refused.is_empty() {
+            self.individual.on_refused(obs);
+            self.squad.on_refused(obs);
+            self.platoon.on_refused(obs);
+        }
         let sit = self.individual.assess(obs);
         let mut plan = util::Plan::default();
         let b = obs.billet;
@@ -225,9 +231,9 @@ impl Controller for Soldier {
             MgAmmo => "mg_ammo",
         }
     }
+    fn reason(&self) -> &str { self.log.last }
 }
 
 impl Explain for Soldier {
-    fn reason(&self) -> &str { self.log.last }
     fn recent_reasons(&self) -> Vec<(Time, &'static str)> { self.log.ring.iter().copied().collect() }
 }

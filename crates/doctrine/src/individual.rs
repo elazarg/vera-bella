@@ -24,7 +24,25 @@ pub(crate) const BOUND_S: f64 = 4.0;
 pub(crate) const BOUND_M: f64 = 18.0;
 /// Distance from the objective at which bounding stops and the final assault is awaited, m.
 pub(crate) const ASSAULT_POSITION_M: f64 = 40.0;
+/// Hand grenade throwing range lying down and kneeling / standing, m (kernel limits are ~18 / 33).
+const PRONE_THROW_M: f64 = 17.0;
+const STANDING_THROW_M: f64 = 32.0;
+/// Under "hold fire" the men still open on an enemy this close, m.
+pub(crate) const CLOSE_RANGE_M: f64 = 150.0;
 const INF: f64 = f64::INFINITY;
+/// Within this distance of an ordered position (defend, support by fire) a man goes straight
+/// to his own fighting position instead of following in formation, m.
+const POSITION_REACH_M: f64 = 60.0;
+/// A fighting position snaps to a wall within this distance of the man's place on the line, m.
+const COVER_SNAP_M: f64 = 8.0;
+
+fn gunner_billet(role: Billet) -> Option<Billet> {
+    match role {
+        Billet::AsstAutoRifleman | Billet::AmmoBearer => Some(Billet::AutoRifleman),
+        Billet::MgAssistant | Billet::MgAmmo => Some(Billet::MgGunner),
+        _ => None,
+    }
+}
 
 /// Best hostile contact to engage.
 #[derive(Clone, Debug)]
@@ -68,8 +86,10 @@ pub(crate) struct Sit {
     pub friends_down: Vec<(PersonId, V2)>,
     /// Friends seen this step.
     pub saw_friends: Vec<(PersonId, V2)>,
-    /// Voice reach estimate, m: (normal speech, shout).
+    /// Reliable voice reach for a full order or report, m: (normal speech, shout).
     pub reach: (f64, f64),
+    /// Reach of a shouted short drill command, m.
+    pub cmd_reach: f64,
 }
 
 impl Sit {
@@ -124,6 +144,20 @@ pub struct Individual {
     pub(crate) assault_fire: bool,
     pub(crate) reports_in: Vec<InReport>,
     pub(crate) cmds_in: Vec<(PersonId, Command)>,
+    /// Where the unit leader was first seen; until he moves, a man without orders holds his
+    /// place instead of closing on him.
+    leader_anchor: Option<V2>,
+    leader_moved: bool,
+    /// My place on the line: ((order id, men on the line), index).
+    line_place: Option<((u64, usize), usize)>,
+    /// Posture of the fighting position taken this step (kneeling behind a low wall).
+    pub(crate) fight_posture: Option<Posture>,
+    /// Refusals: a move refused (destination, time), standing refused until, fire refused.
+    move_refused: Option<(V2, Time)>,
+    /// Treat refused as out of reach, per patient.
+    reach_fails: Vec<(PersonId, u32)>,
+    stand_refused_until: Time,
+    fire_refused: Option<(AimPoint, Time)>,
 }
 
 impl Individual {
@@ -153,6 +187,53 @@ impl Individual {
             assault_fire: false,
             reports_in: Vec::new(),
             cmds_in: Vec::new(),
+            leader_anchor: None,
+            leader_moved: false,
+            line_place: None,
+            fight_posture: None,
+            move_refused: None,
+            reach_fails: Vec::new(),
+            stand_refused_until: -1e9,
+            fire_refused: None,
+        }
+    }
+
+    fn mark_treated(&mut self, who: PersonId) {
+        match self.treated.iter_mut().find(|x| x.0 == who) {
+            Some(x) => x.1 = f64::INFINITY,
+            None => self.treated.push((who, f64::INFINITY)),
+        }
+    }
+
+    /// Note the acts the kernel refused: do not repeat a refused move or posture at once, and
+    /// do not keep firing through a friend.
+    pub(crate) fn on_refused(&mut self, obs: &Observation) {
+        let t = obs.t;
+        for (act, why) in &obs.me.refused {
+            match act {
+                Act::Move { to, .. } => self.move_refused = Some((*to, t)),
+                Act::Posture(Posture::Standing) => self.stand_refused_until = t + 5.0,
+                Act::Fire { at, .. } | Act::Aim(at) if *why == "friend in line of fire" => self.fire_refused = Some((*at, t)),
+                // dead, or dressed already: nothing more to do for him
+                Act::Treat(who) if *why == "nothing to treat" => self.mark_treated(*who),
+                Act::Treat(who) if *why == "patient not within reach" => {
+                    let n = match self.reach_fails.iter_mut().find(|x| x.0 == *who) {
+                        Some(x) => {
+                            x.1 += 1;
+                            x.1
+                        }
+                        None => {
+                            self.reach_fails.push((*who, 1));
+                            1
+                        }
+                    };
+                    if n >= 3 {
+                        self.mark_treated(*who); // cannot get to him where I believe he is
+                    }
+                }
+                Act::ThrowGrenade { .. } if *why == "out of throwing range" || *why == "busy" => self.last_grenade = t - 6.0,
+                _ => {}
+            }
         }
     }
 
@@ -172,6 +253,7 @@ impl Individual {
         self.reports_in.clear();
         self.cmds_in.clear();
         self.assault_fire = false;
+        self.fight_posture = None;
 
         let mut cmds: Vec<(PersonId, Command)> = Vec::new();
         for r in obs.inbox {
@@ -183,21 +265,36 @@ impl Individual {
             if self.seen.len() > 64 {
                 self.seen.pop_front();
             }
+            // Voice and whistle carry to everyone in earshot: act only on what is meant for me.
             let chain = Some(m.sender) == bv.unit_leader || Some(m.sender) == bv.superior;
+            let addressed = match m.to {
+                Addressee::Person(p) => p == me.id,
+                Addressee::Unit(u) => u == bv.unit || Some(u) == bv.parent_unit,
+                Addressee::All => true,
+            };
+            let to_my_platoon = match m.to {
+                Addressee::Unit(u) => u == bv.unit || Some(u) == bv.parent_unit,
+                _ => false,
+            };
             match &r.understood {
                 Content::Command(c) => {
-                    if chain || matches!(c, Command::GetDown | Command::Enemy { .. }) {
+                    // "Get down!" and "Enemy, half right!" from any comrade nearby are heeded
+                    if (chain && addressed) || matches!(c, Command::GetDown | Command::Enemy { .. }) {
                         cmds.push((m.sender, *c));
                     }
                 }
                 Content::Code(code) => {
-                    self.codes.push((*code, t));
-                    if let Some(c) = bv.signals.whistle_meaning(*code) {
-                        cmds.push((m.sender, c));
+                    // whistle signals only from my own leaders (my platoon's), never another platoon's
+                    if chain || to_my_platoon {
+                        self.codes.push((*code, t));
+                        if let Some(c) = bv.signals.whistle_meaning(*code) {
+                            cmds.push((m.sender, c));
+                        }
                     }
                 }
                 // A man who could not make out an order does not act on a wrong one; he follows his leader.
                 Content::Order(_) if r.quality == rb_core::c2::Reception::Garbled => {}
+                Content::Order(_) if !addressed => {}
                 Content::Order(o) => {
                     if (o.to == bv.unit || Some(o.to) == bv.parent_unit) && !self.held.iter().any(|h| h.id == o.id) {
                         self.held.push(o.clone());
@@ -249,11 +346,7 @@ impl Individual {
                         friends_down.push((*who, *pos));
                     }
                 }
-                Percept::HeardShot { bearing, key: Some(k), .. } => {
-                    if b.contact(*k).is_some_and(|c| c.side != Some(me.side)) {
-                        heard_bearing = Some(*bearing);
-                    }
-                }
+                Percept::HeardShot { bearing, key: Some(k), .. } if b.contact(*k).is_some_and(|c| c.side != Some(me.side)) => heard_bearing = Some(*bearing),
                 _ => {}
             }
         }
@@ -306,8 +399,17 @@ impl Individual {
             Some(l) if l != me.id => saw_friends.iter().find(|f: &&(PersonId, V2)| f.0 == l).map(|f| f.1).or_else(|| b.friend(l).map(|f| f.pos)),
             _ => None,
         };
-        // Reliable reach for a full message (rb-comms: shout ~88 m reliable for a short command in quiet, 10–25 m in a firefight; a 40-word order needs more margin).
-        let reach = if last_fire_age < 30.0 { (3.0, 18.0) } else { (10.0, 60.0) };
+        // Reliable reach from the noise the man hears: speech must clear it by a margin (more
+        // for a 40-word order than for a two-word drill command). Without a noise reading,
+        // fall back to the firefight / quiet estimate.
+        let (reach, cmd_reach) = if me.noise_db.is_finite() && me.noise_db > 0.0 {
+            let n = me.noise_db;
+            ((voice_reach(VOICE_DB, n, ORDER_MARGIN_DB), voice_reach(SHOUT_DB, n, ORDER_MARGIN_DB)), voice_reach(SHOUT_DB, n, COMMAND_MARGIN_DB))
+        } else if last_fire_age < 30.0 {
+            ((3.0, 18.0), 25.0)
+        } else {
+            ((10.0, 60.0), 88.0)
+        };
 
         for (_, c) in &cmds {
             self.apply_command(*c, t, order.as_ref(), leader);
@@ -328,6 +430,7 @@ impl Individual {
             friends_down,
             saw_friends,
             reach,
+            cmd_reach,
         }
     }
 
@@ -374,9 +477,10 @@ impl Individual {
         }
         let from = sit.leader.unwrap_or(obs.me.pos);
         if let Some(o) = &sit.order {
+            // in position the line faces the enemy; on the way there it heads for the position
             match o.task {
-                Task::Defend { facing, .. } => return facing,
-                Task::SupportByFire { pos, target } => return bearing(pos, target),
+                Task::Defend { pos, facing } => return if from.dist(pos) > POSITION_REACH_M { bearing(from, pos) } else { facing },
+                Task::SupportByFire { pos, target } => return if from.dist(pos) > POSITION_REACH_M { bearing(from, pos) } else { bearing(pos, target) },
                 _ => {}
             }
             if let Some(p) = task_point(&o.task) {
@@ -444,7 +548,17 @@ impl Individual {
                     }
                 }
             }
-            Mode::Follow { hurry_until } => self.follow(obs, sit, plan, lp, heading, k, t < hurry_until),
+            Mode::Follow { hurry_until } => {
+                self.follow(obs, sit, plan, lp, heading, k, t < hurry_until);
+                // on the march, an enemy in sight within my opening range: down and engage
+                // (immediate action; the leader's "get down" follows)
+                let marching = matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Move { .. }) | None);
+                let range = me.weapon.map_or(150.0, |c| self.era.open_range_m(c, false).max(150.0));
+                if marching && sit.target.as_ref().is_some_and(|tg| tg.visible && tg.dist <= range) {
+                    plan.stay(45, "enemy in sight: down and engaging");
+                    plan.set_posture(45, Posture::Prone);
+                }
+            }
         }
     }
 
@@ -460,36 +574,116 @@ impl Individual {
         plan.watch = Some(Some((facing, 0.8)));
     }
 
-    /// Place on a line through `pos` facing `facing` (defence, support by fire).
-    fn line_slot(&self, obs: &Observation, pos: V2, facing: f64, k: usize, d: f64) -> V2 {
-        let n = obs.billet.unit_members.len().saturating_sub(1).max(1);
-        let k = match (self.era, self.role) {
-            (Doctrine::Us1944, Billet::AutoRifleman) => n,  // BAR on the flank of the squad line
-            (Doctrine::German1944, Billet::MgGunner) => 1,  // the Gruppe forms around the MG
-            _ => k,
-        };
-        let d = if self.era == Doctrine::German1944 && self.role != Billet::MgGunner { d * 0.8 } else { d };
-        to_world(pos, facing, formation_offset(Formation::Line, k, d))
+    /// Billets of my unit's members (from the billet view; if the kernel gave none, everyone
+    /// but me is taken for a rifleman).
+    fn roles(&self, obs: &Observation) -> Vec<(PersonId, Billet)> {
+        let b = obs.billet;
+        if !b.member_roles.is_empty() {
+            return b.member_roles.clone();
+        }
+        b.unit_members.iter().map(|&m| (m, if m == obs.me.id { b.role } else { Billet::Rifleman })).collect()
     }
 
-    /// For gun numbers: place beside the gunner (assumed to precede them in the member list).
-    fn gun_slot(&self, obs: &Observation, sit: &Sit, heading: f64) -> Option<V2> {
-        let back = match self.role {
-            Billet::AsstAutoRifleman | Billet::MgAssistant => 1,
-            Billet::AmmoBearer | Billet::MgAmmo => 2,
-            _ => return None,
+    fn alive(obs: &Observation, p: PersonId) -> bool {
+        p == obs.me.id || obs.belief.friend(p).is_none_or(|f| f.status != FriendStatus::Down)
+    }
+
+    /// The gunner a gun number serves, found by billet (None if I am no gun number, or the
+    /// gunner is down or is the acting leader).
+    fn my_gunner(&self, obs: &Observation, roles: &[(PersonId, Billet)], role: Billet, who: PersonId) -> Option<PersonId> {
+        let g = gunner_billet(role)?;
+        roles
+            .iter()
+            .find(|(p, r)| *r == g && *p != who && Some(*p) != obs.billet.unit_leader && Self::alive(obs, *p))
+            .map(|x| x.0)
+    }
+
+    /// My place on the unit's line through `pos`, spread ACROSS the facing over `frontage` m.
+    /// The leader takes the centre; the German MG stands next to him (the Gruppe fights around
+    /// the MG), the US BAR on a flank; the others keep their order from left to right as they
+    /// stand, so nobody crosses the line. Gun numbers are not on the line: they stay by the gun.
+    fn line_slot(&mut self, obs: &Observation, sit: &Sit, pos: V2, facing: f64, frontage: f64) -> V2 {
+        let me = obs.me;
+        let d = obs.billet.interval_m.max(2.0);
+        let lat = V2::from_angle(facing + PI / 2.0);
+        let roles = self.roles(obs);
+        let line: Vec<(PersonId, Billet)> = roles
+            .iter()
+            .copied()
+            .filter(|(p, r)| Some(*p) != obs.billet.unit_leader && Self::alive(obs, *p) && self.my_gunner(obs, &roles, *r, *p).is_none())
+            .collect();
+        let n = line.len() + 1;
+        // at least 5 m between fighting positions (room for the gun crew beside the gun)
+        let spacing = (frontage / (n.saturating_sub(1).max(1)) as f64).clamp(5.0, (1.5 * d).max(5.0));
+        let centre = (n - 1) / 2;
+        // the leader's place, the centre, is the ordered position itself
+        let off = |j: usize| (j as f64 - centre as f64) * spacing;
+        // the place is chosen once per order (and again if the line loses a man), so that
+        // moving to it does not reshuffle the line
+        let key = (sit.order.as_ref().map_or(0, |o| o.id), n);
+        if let Some((k, j)) = self.line_place {
+            if k == key {
+                return pos + lat * off(j);
+            }
+        }
+        let mut free: Vec<usize> = (0..n).filter(|&j| j != centre).collect();
+        let mut assigned: Vec<(PersonId, usize)> = Vec::new();
+        for (p, r) in &line {
+            let want = match (self.era, r) {
+                (Doctrine::German1944, Billet::MgGunner) => free.iter().copied().find(|&j| j == centre + 1).or_else(|| free.first().copied()),
+                (Doctrine::Us1944, Billet::AutoRifleman) => free.last().copied(),
+                _ => None,
+            };
+            if let Some(j) = want {
+                assigned.push((*p, j));
+                free.retain(|&x| x != j);
+            }
+        }
+        let lateral = |p: PersonId| {
+            let at = if p == me.id { Some(me.pos) } else { sit.friend_pos(obs, p) };
+            at.map_or(0.0, |q| (q - pos).dot(lat))
         };
-        let members = &obs.billet.unit_members;
-        let i = members.iter().position(|&m| m == obs.me.id)?;
-        let gunner = *members.get(i.checked_sub(back)?)?;
-        if Some(gunner) == obs.billet.unit_leader {
-            return None;
+        let mut rest: Vec<(f64, PersonId)> = line.iter().filter(|(p, _)| !assigned.iter().any(|a| a.0 == *p)).map(|(p, _)| (lateral(*p), *p)).collect();
+        rest.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        assigned.extend(rest.into_iter().map(|x| x.1).zip(free));
+        let j = assigned.iter().find(|a| a.0 == me.id).map_or(centre, |a| a.1);
+        self.line_place = Some((key, j));
+        pos + lat * off(j)
+    }
+
+    /// My fighting position for a defence or support-by-fire task: my place on the line (or by
+    /// the gun), snapped behind a wall facing the enemy if one is within a few metres.
+    fn fighting_position(&mut self, obs: &Observation, sit: &Sit, pos: V2, facing: f64, frontage: f64) -> (V2, Posture, &'static str) {
+        let roles = self.roles(obs);
+        if let Some(gunner) = self.my_gunner(obs, &roles, self.role, obs.me.id) {
+            if let Some(gp) = sit.friend_pos(obs, gunner) {
+                // beside the gun on the side away from the squad centre (the leader's place):
+                // the assistant at 1.5 m, the ammunition bearer at 3 m and a little back
+                let lat = V2::from_angle(facing + PI / 2.0);
+                let away = if (gp - pos).dot(lat) >= 0.0 { lat } else { -lat };
+                let back = -V2::from_angle(facing);
+                let g = match self.role {
+                    Billet::AsstAutoRifleman | Billet::MgAssistant => gp + away * 1.5,
+                    _ => gp + away * 3.0 + back * 0.5,
+                };
+                let (spot, posture, _) = fighting_spot(obs.map, g, facing, 3.0);
+                return (spot, posture, "gun number: in position by the gun");
+            }
         }
-        if obs.belief.friend(gunner).is_some_and(|f| f.status == FriendStatus::Down) {
-            return None;
-        }
+        let slot = self.line_slot(obs, sit, pos, facing, frontage);
+        let (spot, posture, covered) = fighting_spot(obs.map, slot, facing, COVER_SNAP_M);
+        (spot, posture, if covered { "taking a fighting position behind the wall" } else { "taking a fighting position on the line" })
+    }
+
+    /// For gun numbers: place beside the gunner (found by billet).
+    fn gun_slot(&self, obs: &Observation, sit: &Sit, heading: f64) -> Option<V2> {
+        let roles = self.roles(obs);
+        let gunner = self.my_gunner(obs, &roles, self.role, obs.me.id)?;
         let gp = sit.friend_pos(obs, gunner)?;
-        let local = if back == 1 { V2::new(-1.5, 2.0) } else { V2::new(-4.0, -3.0) };
+        let local = match self.role {
+            Billet::AsstAutoRifleman | Billet::MgAssistant => V2::new(-1.5, 2.0),
+            _ => V2::new(-4.0, -3.0),
+        };
         Some(to_world(gp, heading, local))
     }
 
@@ -500,6 +694,20 @@ impl Individual {
         let order = sit.order.clone();
         let task = order.as_ref().map(|o| &o.task);
         let near = |p: V2| lp.dist(p) <= 30.0 || me.pos.dist(p) <= 30.0;
+        // No orders yet and the leader where he was: the unit is in place; hold, do not close on him.
+        if order.is_none() && !hurry && obs.billet.echelon != Echelon::Platoon {
+            let anchor = *self.leader_anchor.get_or_insert(lp);
+            if lp.dist(anchor) > 10.0 {
+                self.leader_moved = true;
+            }
+            if !self.leader_moved && me.pos.dist(lp) <= 8.0 * d {
+                plan.stay(30, "no orders: holding my place");
+                if sit.fire_recent || sit.hostile_near_m < 500.0 {
+                    plan.set_posture(30, Posture::Prone);
+                }
+                return;
+            }
+        }
         let mut pace_default = match task {
             Some(Task::Move { pace, .. }) => *pace,
             _ => Pace::Walk,
@@ -507,12 +715,18 @@ impl Individual {
         if hurry {
             pace_default = Pace::Quick;
         }
+        let in_reach = |p: V2| lp.dist(p) <= POSITION_REACH_M || me.pos.dist(p) <= POSITION_REACH_M;
+        let mut fight: Option<Posture> = None;
         let (slot, why, settle) = match task {
-            Some(Task::SupportByFire { pos, target }) if near(*pos) => {
-                (self.gun_slot(obs, sit, bearing(*pos, *target)).unwrap_or_else(|| self.line_slot(obs, *pos, bearing(*pos, *target), k, d)), "support by fire: taking a fire position", true)
+            Some(Task::SupportByFire { pos, target }) if in_reach(*pos) => {
+                let (spot, posture, why) = self.fighting_position(obs, sit, *pos, bearing(*pos, *target), 0.6 * self.era.squad_frontage_m());
+                fight = Some(posture);
+                (spot, why, true)
             }
-            Some(Task::Defend { pos, facing }) if near(*pos) => {
-                (self.gun_slot(obs, sit, *facing).unwrap_or_else(|| self.line_slot(obs, *pos, *facing, k, d)), "defend: taking a place on the line", true)
+            Some(Task::Defend { pos, facing }) if in_reach(*pos) => {
+                let (spot, posture, why) = self.fighting_position(obs, sit, *pos, *facing, self.era.squad_frontage_m());
+                fight = Some(posture);
+                (spot, why, true)
             }
             Some(Task::Rally { at }) if near(*at) => (to_world(*at, heading, formation_offset(Formation::Wedge, k, d * 0.5)), "rally: at the rally point", false),
             Some(Task::Assault { obj }) if lp.dist(*obj) <= 12.0 => {
@@ -544,13 +758,17 @@ impl Individual {
             }
         };
         let dist = me.pos.dist(slot);
-        if dist > 0.6 * d.min(5.0) {
+        let tolerance = if settle { 1.0 } else { 0.6 * d.min(5.0) };
+        if dist > tolerance {
             let pace = if dist > 3.0 * d { Pace::Quick.max_pace(pace_default) } else { pace_default };
             plan.go(slot, pace, 30, why);
             return;
         }
         plan.stay(30, why);
-        if settle || sit.fire_recent || sit.hostile_near_m < 500.0 {
+        if let Some(fp) = fight {
+            self.fight_posture = Some(fp);
+            plan.set_posture(30, fp);
+        } else if sit.fire_recent || sit.hostile_near_m < 500.0 {
             plan.set_posture(30, Posture::Prone);
         }
         if let Some(o) = &order {
@@ -560,7 +778,10 @@ impl Individual {
                 _ => {}
             }
         }
-        // spread out if bunched
+        // spread out if bunched (not in a fighting position, and not the gun crew round the gun)
+        if settle || gunner_billet(self.role).is_some() {
+            return;
+        }
         let bunched = obs
             .belief
             .friends
@@ -677,7 +898,9 @@ impl Individual {
             .copied();
         if let Some((who, pos)) = best {
             let prio = if medic { 62 } else { 45 };
-            if me.pos.dist(pos) <= 2.0 {
+            // after a refusal for reach, close right in before trying again
+            let reach = if self.reach_fails.iter().any(|x| x.0 == who) { 1.0 } else { 2.0 };
+            if me.pos.dist(pos) <= reach {
                 plan.treat = Some(who);
                 plan.stay(prio, if medic { "medic: treating a casualty" } else { "buddy aid: treating a wounded comrade" });
                 plan.set_posture(prio, if sit.fire_recent { Posture::Prone } else { Posture::Kneeling });
@@ -732,13 +955,17 @@ impl Individual {
             }
             let crawling = matches!(plan.motion, Some((Motion::Go(_, Pace::Crawl), p)) if p >= 45);
             if !crawling {
-                let cover = sit.threat.and_then(|th| obs.map.cover_near(me.pos, th, 15.0));
+                // the nearest cover not already taken by a comrade
+                let taken = |c: V2| obs.belief.friends.iter().any(|f| f.who != me.id && obs.t - f.at <= 30.0 && sit.friend_pos(obs, f.who).unwrap_or(f.pos).dist(c) < 1.5);
+                let cover = sit.threat.and_then(|th| obs.map.cover_near(me.pos, th, 15.0)).filter(|c| !taken(*c));
                 match cover {
                     Some(c) if c.dist(me.pos) > 1.5 && me.nerve == NerveState::Steady => plan.go(c, Pace::Rush, 60, "under fire: rushing to cover"),
                     Some(c) if c.dist(me.pos) > 1.5 => plan.go(c, Pace::Crawl, 60, "shaken: crawling to cover"),
                     _ => plan.stay(60, "under fire: getting down"),
                 }
             }
+            // under fire everyone gets down; behind a parapet the weapon layer brings him up
+            // on a knee for each shot (duck and pop up)
             plan.set_posture(60, Posture::Prone);
         } else if me.nerve == NerveState::Shaken && sit.fire_recent {
             plan.stay(55, "shaken: staying in place, will not advance");
@@ -776,15 +1003,20 @@ impl Individual {
             return;
         }
         let task = sit.order.as_ref().map(|o| o.task.clone());
-        // hand grenades at close range
+        // hand grenades at close range (also at an enemy behind a wall, where rifle fire does not reach him)
         if me.grenades > 0 && t - self.last_grenade >= 8.0 && me.nerve != NerveState::Pinned {
-            if let Some(tg) = &sit.target {
-                if (8.0..=30.0).contains(&tg.dist) && (tg.visible || tg.firing) && !self.friend_near(obs, tg.pos, 6.0) {
-                    plan.grenade = Some(tg.pos);
-                    plan.stay(80, "grenade: enemy within 30 m");
+            if let Some((at, behind_wall)) = self.grenade_target(obs) {
+                let d = at.dist(me.pos);
+                if me.posture == Posture::Prone && d > PRONE_THROW_M {
+                    // too far to throw lying down: come up on a knee first
+                    plan.set_posture(80, Posture::Kneeling);
+                    plan.stay(80, "grenade: coming up to throw");
+                } else {
+                    plan.grenade = Some(at);
+                    plan.stay(80, if behind_wall { "grenade: enemy behind the wall" } else { "grenade: enemy within 30 m" });
                     self.last_grenade = t;
-                    return;
                 }
+                return;
             }
         }
         if me.nerve == NerveState::Pinned {
@@ -806,7 +1038,14 @@ impl Individual {
         let defending = matches!(task, Some(Task::Defend { .. } | Task::SupportByFire { .. }));
         let max_r = self.era.max_range_m(class);
         let open_r = self.era.open_range_m(class, defending);
-        let perm = self.fire_perm.unwrap_or(sit.order.as_ref().is_none_or(|o| o.fire_at_will));
+        // Fire control. An order without fire at will means: hold fire until the enemy is at
+        // close range, or I am fired upon, or the leader gives "open fire" (voice or whistle).
+        let at_will = sit.order.as_ref().is_none_or(|o| o.fire_at_will);
+        if !at_will && self.fire_perm.is_none() && sit.under_fire {
+            self.fire_perm = Some(true); // the fire fight has begun
+        }
+        let holding = !at_will && self.fire_perm != Some(true);
+        let perm = !holding && self.fire_perm != Some(false);
         let support_point = match task {
             Some(Task::SupportByFire { target, .. } | Task::Suppress { target }) => Some(target),
             _ => None,
@@ -814,8 +1053,13 @@ impl Individual {
         if let Some(tg) = &sit.target {
             let lifted = self.shifted && support_point.is_some_and(|p| p.dist(tg.pos) <= 60.0);
             let self_defence = (sit.under_fire || (sit.last_fire_age < 10.0 && tg.firing)) && tg.dist <= max_r;
-            let allowed = self_defence || (perm && (tg.dist <= open_r || (tg.firing && tg.dist <= max_r)));
-            if allowed && !lifted && !self.friend_in_line(obs, tg.pos) {
+            let allowed = if holding {
+                tg.dist <= CLOSE_RANGE_M && self.fire_perm != Some(false)
+            } else {
+                self_defence || (perm && (tg.dist <= open_r || (tg.firing && tg.dist <= max_r)))
+            };
+            let refused = self.fire_refused.is_some_and(|(a, at)| a == AimPoint::Contact(tg.key) && t - at < 3.0);
+            if allowed && !lifted && !refused && !self.friend_in_line(obs, tg.pos) {
                 if moving {
                     if tg.dist <= 60.0 && t - self.last_shot >= self.era.fire_interval_s(class, true) {
                         let mut rng = rng_for(obs, 2);
@@ -903,19 +1147,30 @@ impl Individual {
         } else {
             self.aim = None;
         }
+        // Behind a parapet: duck between shots (the reflex layer puts him down under fire)
+        // and come up on a knee to aim and fire; prone→kneeling takes the kernel ~0.7 s.
+        let parapet = self.fight_posture == Some(Posture::Kneeling);
+        let next_in = self.era.fire_interval_s(class, !aimed) - (t - self.last_shot);
+        if parapet && next_in <= 1.0 {
+            plan.set_posture(65, Posture::Kneeling);
+        }
         if need > 0.0 && me.aiming != Some(at) {
             plan.weapon.push(Act::Aim(at));
             self.aim = Some((at, t));
             plan.note(36, "aiming at the most dangerous contact");
             return;
         }
-        if t - self.last_shot < self.era.fire_interval_s(class, !aimed) {
-            plan.note(35, "ammunition discipline: waiting for the next shot");
+        if next_in > 0.0 {
+            plan.note(35, if parapet && next_in > 1.0 { "behind the parapet: down between shots" } else { "ammunition discipline: waiting for the next shot" });
             return;
         }
         let aimed_for = self.aim.map_or(0.0, |(_, s)| t - s);
         if need > 0.0 && aimed_for + 1e-9 < need {
             plan.note(36, "aiming: holding for an aimed shot");
+            return;
+        }
+        if parapet && me.posture != Posture::Kneeling {
+            plan.note(37, "popping up over the parapet to fire");
             return;
         }
         let mut rng = rng_for(obs, 3);
@@ -941,6 +1196,33 @@ impl Individual {
             let along = rel.dot(dir);
             (along > 2.0 && along < dist + 5.0 && rel.cross(dir).abs() < 3.0) || f.pos.dist(p) < 5.0
         })
+    }
+
+    /// A hostile to grenade: 8 m to throwing range, seen, firing, or known behind a wall close
+    /// in front of him (rifle fire cannot reach him there). Those behind a wall come first.
+    fn grenade_target(&self, obs: &Observation) -> Option<(V2, bool)> {
+        let me = obs.me;
+        let t = obs.t;
+        let reach = STANDING_THROW_M * me.capacities.weapon_handling().max(0.3);
+        let mut best: Option<(f64, V2, bool)> = None;
+        for c in obs.belief.hostiles(me.side) {
+            let d = c.pos.dist(me.pos);
+            if !(8.0..=reach).contains(&d) || c.heard_only || c.err_m > 8.0 || t - c.last_seen > 15.0 {
+                continue;
+            }
+            let behind_wall = obs.map.walls.iter().any(|w| {
+                rb_core::geom::seg_intersect(me.pos, c.pos, w.a, w.b).is_some_and(|(tt, _)| (1.0 - tt) * d <= 4.0) && w.height_m >= 0.5
+            });
+            let firing = t - c.last_fired <= 5.0;
+            if !(c.visible || firing || behind_wall) || self.friend_near(obs, c.pos, 6.0) {
+                continue;
+            }
+            let score = d - if behind_wall { 100.0 } else { 0.0 };
+            if best.as_ref().is_none_or(|(s, _, _)| score < *s) {
+                best = Some((score, c.pos, behind_wall));
+            }
+        }
+        best.map(|b| (b.1, b.2))
     }
 
     fn friend_near(&self, obs: &Observation, p: V2, r: f64) -> bool {
@@ -975,8 +1257,23 @@ impl Individual {
             }
             _ => {}
         }
-        if plan.treat.is_some() || plan.grenade.is_some() {
+        if plan.treat.is_some() || plan.grenade.is_some() || plan.smoke.is_some() {
             motion = Some((Motion::Stay, 200));
+        }
+        // a move the kernel just refused (pinned, shaken, immobile) is not asked again at once
+        let t = obs.t;
+        if let (Some((Motion::Go(to, pace), p)), Some((rto, at))) = (motion, self.move_refused) {
+            if t - at < 5.0 && to.dist(rto) < 5.0 && pace != Pace::Crawl {
+                motion = Some((Motion::Stay, p));
+                plan.note(p, "move refused: staying put for now");
+            }
+        }
+        if t < self.stand_refused_until {
+            if let Some((Motion::Go(_, pace), p)) = motion {
+                if pace != Pace::Crawl {
+                    motion = Some((Motion::Stay, p));
+                }
+            }
         }
         let can_move = matches!(me.busy, Busy::Free | Busy::Speaking { .. } | Busy::Reloading { .. });
         let mut posture = plan.posture;
@@ -992,7 +1289,8 @@ impl Individual {
             }
         }
         if let Some((p, _)) = posture {
-            if p != me.posture && !matches!(me.busy, Busy::ChangingPosture { .. }) {
+            let refused = p == Posture::Standing && t < self.stand_refused_until;
+            if p != me.posture && !refused && !matches!(me.busy, Busy::ChangingPosture { .. }) {
                 acts.push(Act::Posture(p));
             }
         }
@@ -1007,12 +1305,8 @@ impl Individual {
                     }
                 }
             }
-            Some(_) => {
-                if me.moving_to.is_some() {
-                    acts.push(Act::Stop);
-                }
-            }
-            None => {}
+            Some(_) if me.moving_to.is_some() => acts.push(Act::Stop),
+            _ => {}
         }
         if !moving {
             if let Some(b) = plan.face {
@@ -1035,6 +1329,8 @@ impl Individual {
         if me.busy == Busy::Free {
             if let Some(at) = plan.grenade {
                 acts.push(Act::ThrowGrenade { at });
+            } else if let Some(at) = plan.smoke {
+                acts.push(Act::ThrowSmoke { at });
             } else if let Some(who) = plan.treat {
                 acts.push(Act::Treat(who));
             } else if !plan.hold_fire {

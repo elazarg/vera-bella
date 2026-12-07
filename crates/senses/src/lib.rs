@@ -20,6 +20,7 @@ use rb_core::person::{NerveState, Pace, Person, Posture};
 use rb_core::ports::{Percept, SensesModel, Stimulus};
 use rb_core::rng::tag;
 use rb_core::terrain::Terrain;
+use rb_core::world::SoundKind;
 use rb_core::{PersonId, Rng, Time, World, V2, V3};
 use rb_core::c2::Received;
 
@@ -67,6 +68,11 @@ struct Tgt {
     /// Attention base as an observer.
     att: f64,
     ground: f64,
+    /// Weapon class carried, and whether it is an MG set up on its bipod (prone, still).
+    wclass: Option<WeaponClass>,
+    deployed: bool,
+    /// Position quantized for the sight cache at levels 0, 1, 2 (cells 2, 4, 8 m).
+    qk: [(i32, i32); 3],
 }
 
 /// One distinct shooter heard this step.
@@ -76,6 +82,8 @@ struct ShotSrc {
     from: V2,
     class: WeaponClass,
     db_1m: f64,
+    /// Emission time of the report.
+    t_emit: Time,
 }
 
 /// Human senses model: hazard-rate visual search with tracking, gunfire hearing, belief
@@ -91,6 +99,13 @@ pub struct HumanSenses {
     /// Compact per-person view rebuilt each call (locality in the O(n^2) loop).
     tg: Vec<Tgt>,
     shots: Vec<ShotSrc>,
+    /// Per-listener battle-din index and threshold rise for this call (filled only when
+    /// something is heard), the shots x listeners SNR table, and a scratch list of maskers.
+    din: Vec<f64>,
+    din_call: u64,
+    rise: Vec<f64>,
+    snr: Vec<f64>,
+    others: Vec<(V2, f64, Time)>,
     /// Detection events waiting to be written in `integrate`.
     pending: Vec<Event>,
     /// Counter for synthetic contact keys (heard-only and reported contacts).
@@ -100,9 +115,8 @@ pub struct HumanSenses {
     clearance: clearance::Clearance,
     /// Number of perceive calls (staggers sight re-validation of tracked pairs).
     calls: u64,
-    /// Diagnostics: sight-line computations requested, and how many needed `Terrain::sight`.
+    /// Diagnostics: sight-line computations requested.
     pub(crate) los_queries: u64,
-    pub(crate) los_full: u64,
 }
 
 /// Synthetic contact keys live in the upper half of the u32 space; seen contacts use the
@@ -110,8 +124,26 @@ pub struct HumanSenses {
 pub(crate) const SYNTH_KEY_BASE: u32 = 0x8000_0000;
 
 /// A cached sight line whose endpoints moved is reused for this many perceive calls (incl. the
-/// one it was computed on) before it is recomputed. 2 = at most one step (0.5 s) of lag.
+/// one it was computed on) before it is recomputed. 2 = at most one step (0.5 s) of lag. Pairs
+/// beyond 200 m (400 m) allow one (two) more steps: hazards there are low, and a man needs
+/// seconds to cross a fold of ground at that range.
 const STALE_CALLS: u64 = 2;
+
+/// The battle-din index is refreshed every this many perceive calls (1 s at 0.5 s steps: its
+/// own averaging window).
+const DIN_REFRESH_CALLS: u64 = 2;
+
+/// Uniform [0,1) draw for target `t` from the observer's per-step key (splitmix64).
+#[inline]
+fn pair_draw(key_o: u64, t: usize) -> f64 {
+    let z = rb_core::rng::mix64(key_o.wrapping_add((t as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
+    (z >> 11) as f64 * (1.0 / (1u64 << 53) as f64)
+}
+
+/// Does draw `u` fail a detection with hazard integral `x` (P = 1 - exp(-x))? Since
+/// 1 - exp(-x) <= x, the exponential is evaluated only when u < x.
+#[inline]
+fn fails(u: f64, x: f64) -> bool { u >= x || u >= 1.0 - (-x).exp() }
 
 fn posture_code(p: Posture) -> u8 {
     match p { Posture::Standing => 0, Posture::Kneeling => 1, Posture::Prone => 2 }
@@ -138,25 +170,29 @@ pub fn size_response(posture: Posture, range_m: f64) -> f64 {
     kx / (kx + 1.0)
 }
 
-/// Best transmittance to the target (70 % of top height, and top), or None if no usable LOS.
+/// Transmittance of the sight line to the top of the target's silhouette, or None if there is
+/// no usable line of sight.
 ///
-/// The top point is queried first: both lines start at the same eye, so the line to the lower
-/// point lies below the line to the top everywhere along the path. If the top line is blocked by
-/// ground or an opaque wall, so is the lower one; if it is clear with transmittance 1, the best
-/// is 1. Only in the remaining case is the lower line queried as well.
-fn line_of_sight(full: &mut u64, clr: &mut clearance::Clearance, terrain: &Terrain, eye: V3, pos: V2, ground: f64, posture: Posture) -> Option<f64> {
-    let top = posture.top_m();
-    let pa = pos.with_z(ground + k::AIM_HEIGHT_FRAC.v() * top);
-    if clr.clear(terrain, eye, pa) { return Some(1.0) }
-    *full += 1;
-    let b = terrain.sight(eye, pos.with_z(ground + top));
-    if b.blocked { return None }
-    let mut best = b.transmittance;
-    if best < 0.999 {
-        let a = terrain.sight(eye, pa);
-        if !a.blocked { best = best.max(a.transmittance); }
-    }
-    (best > k::MIN_TRANSMITTANCE.v()).then_some(best)
+/// Only the top point is needed: any line from the same eye to a lower point of the same target
+/// lies below it at every sample, so it is blocked wherever the top line is, and inside
+/// vegetation or a hedge wherever the top line is. It can never be clearer.
+fn line_of_sight(clr: &mut clearance::Clearance, terrain: &Terrain, eye: V3, pos: V2, ground: f64, posture: Posture) -> Option<f64> {
+    clr.sight(terrain, eye, pos.with_z(ground + posture.top_m()), k::MIN_TRANSMITTANCE.v())
+}
+
+/// Weapon class recognisable by sight at range r (section 3.2): an MG is a distinctive long
+/// weapon on a bipod with a crew, firing bursts; a rifle and an SMG differ only close up.
+fn sight_class(tgt: &Tgt, r: f64) -> Option<WeaponClass> {
+    let c = tgt.wclass?;
+    if tgt.down { return None }
+    let lim = match c {
+        WeaponClass::Lmg | WeaponClass::Gpmg => {
+            if tgt.firing { k::CLASS_SIGHT_MG_FIRING_M } else if tgt.deployed { k::CLASS_SIGHT_MG_M } else { k::CLASS_SIGHT_MG_CARRIED_M }
+        }
+        WeaponClass::Grenade => return None,
+        _ => k::CLASS_SIGHT_SMALL_M,
+    };
+    (r < lim.v()).then_some(c)
 }
 
 /// Attention to a bearing from the watched sector.
@@ -243,19 +279,47 @@ impl HumanSenses {
         }
     }
 
-    /// Sound level minus masking threshold at the listener (dB), if audible.
-    fn audible(w: &World, l: &Person, from: V2, db_1m: f64) -> Option<f64> {
+    /// Threshold rise of listener `l` from temporary threshold shift and hearing damage, dB.
+    fn threshold_rise_db(l: &Person) -> f64 {
+        l.body.hearing_shift_db.max(0.0) + (1.0 - l.body.capacities.hearing.clamp(0.0, 1.0)) * k::HEARING_LOSS_DB.v()
+    }
+
+    /// Battle-din index 0..1 from the impulsive equivalent level at the listener (the 1-s
+    /// energy average of recent reports, `NoiseField::level_parts`).
+    fn din_index(impulsive_db: f64) -> f64 {
+        ((impulsive_db - k::DIN_LO_DB.v()) / (k::DIN_HI_DB.v() - k::DIN_LO_DB.v())).clamp(0.0, 1.0)
+    }
+
+    /// Peak level of a shot at the listener minus its masker (dB), if audible. A report is an
+    /// impulse: it is masked not by the 1-s average but by ambient noise and by other impulses
+    /// arriving within ~50 ms of it (`others`: position, level at 1 m, emission time), each
+    /// reduced by `IMPULSE_MASK_DECAY_DB_PER_MS` per ms of separation.
+    fn shot_snr(w: &World, l: &Person, rise: f64, from: V2, db_1m: f64, t_emit: Time, others: &[(V2, f64, Time)]) -> Option<f64> {
         if l.body.capacities.hearing <= 0.0 { return None }
-        let r = from.dist(l.pos).max(1.0);
-        let level = db_1m - 20.0 * r.log10() - k::ATM_DB_PER_M.v() * r;
-        let thr = w.noise.level_at(l.pos, w.t) + l.body.hearing_shift_db.max(0.0) + (1.0 - l.body.capacities.hearing.clamp(0.0, 1.0)) * 40.0;
-        let snr = level - thr;
+        let atm = k::ATM_DB_PER_M.v();
+        // sqrt of the squared length: `V2::dist` uses hypot, several times slower.
+        let dist = |p: V2| (p - l.pos).len2().sqrt().max(1.0);
+        let r = dist(from);
+        let level = db_1m - 20.0 * r.log10() - atm * r;
+        let arrive = t_emit + r / k::SOUND_SPEED.v();
+        let win = k::IMPULSE_MASK_WINDOW_S.v();
+        let mut masker = w.noise.ambient_db;
+        for &(p, db, te) in others {
+            let ro = dist(p);
+            let gap = (te + ro / k::SOUND_SPEED.v() - arrive).abs();
+            if gap > win { continue }
+            let m = db - 20.0 * ro.log10() - atm * ro - k::IMPULSE_MASK_DECAY_DB_PER_MS.v() * gap * 1000.0;
+            if m > masker { masker = m; }
+        }
+        let snr = level - masker - rise;
         (snr > 0.0).then_some(snr)
     }
 
-    fn bearing_sd(l: &Person, snr: f64) -> f64 {
+    /// Bearing error (1 sd, rad): experience, faint sounds, and the din of battle.
+    fn bearing_sd(l: &Person, snr: f64, din: f64) -> f64 {
         let e = experience(l);
         let sd = k::BEARING_SD_NOVICE.v() + (k::BEARING_SD_VETERAN.v() - k::BEARING_SD_NOVICE.v()) * e;
+        let sd = sd * (1.0 + k::DIN_BEARING_K.v() * din);
         if snr < 10.0 { sd * k::BEARING_LOW_SNR.v() } else { sd }
     }
 
@@ -269,6 +333,9 @@ impl HumanSenses {
         for (i, p) in w.persons.iter().enumerate() {
             let down = p.is_casualty();
             let posture = if down { Posture::Prone } else { p.posture };
+            let wclass = weapon_class(w, p);
+            let bipod = wclass.is_some_and(|c| matches!(c, WeaponClass::Lmg | WeaponClass::Gpmg))
+                || p.kit.weapon.as_ref().and_then(|ws| w.catalogue.weapons.get(ws.ty.0 as usize)).is_some_and(|t| t.bipod);
             self.tg.push(Tgt {
                 pos: p.pos,
                 side: p.side,
@@ -281,10 +348,16 @@ impl HumanSenses {
                 tf: target_factor(w, p, down),
                 att: if p.can_act() { attention_base(p) } else { 0.0 },
                 ground: self.ground[i],
+                wclass,
+                deployed: bipod && !down && p.posture == Posture::Prone && !p.moving(),
+                qk: [quant(p.pos, 0.5), quant(p.pos, 0.25), quant(p.pos, 0.125)],
             });
         }
         let l0 = k::LAMBDA0.v();
         let floor = k::POS_ERR_TRACK_FLOOR.v();
+        // Taken out of self for the loop, so targets are read by reference while the track and
+        // sight tables are written.
+        let tg = std::mem::take(&mut self.tg);
         for o in 0..n {
             let obs = &w.persons[o];
             let row = o * n;
@@ -292,14 +365,16 @@ impl HumanSenses {
                 for t in 0..n { self.tracks[row + t] = None; }
                 continue;
             }
-            let mut rng = Rng::stream(w.seed, &[tag::PERCEPTION, w.tick, o as u64]);
+            // Counter-based draw per pair (common random numbers: a pair's draw does not depend on
+            // which other pairs were evaluated), made only for enemy pairs.
+            let key_o = Rng::stream(w.seed, &[tag::PERCEPTION, w.tick, o as u64]).u64();
             let eye = obs.eye(self.ground[o]);
-            let att_o = self.tg[o].att;
+            let att_o = tg[o].att;
+            let qk_o = tg[o].qk;
             let po = posture_code(obs.posture);
             for t in 0..n {
-                let u = rng.f64(); // one draw per pair, regardless of branch (common random numbers)
                 let idx = row + t;
-                let tgt = self.tg[t];
+                let tgt = &tg[t];
                 if t == o || !tgt.present { self.tracks[idx] = None; continue }
                 let d = tgt.pos - obs.pos;
                 let r2 = d.len2();
@@ -309,6 +384,7 @@ impl HumanSenses {
                     continue;
                 }
                 if r2 > max2 { self.tracks[idx] = None; continue }
+                let u = pair_draw(key_o, t);
                 let r = r2.sqrt().max(0.5);
                 let posture = tgt.posture;
                 let tracked = self.tracks[idx].is_some();
@@ -318,26 +394,36 @@ impl HumanSenses {
                     let sector = if obs.watch.is_some() { sector_factor(obs, d.angle()) } else { k::ATT_ALL_ROUND.v() };
                     l0 * size_response(posture, r) * tgt.tf * att_o * sector
                 };
-                if !tracked && u >= 1.0 - (-lam_max * dt).exp() { continue }
+                if !tracked && fails(u, lam_max * dt) { continue }
                 // Sight line, cached on positions quantized to 2 m (coarser at long range).
                 let qlev: u8 = if r < 200.0 { 0 } else if r < 400.0 { 1 } else { 2 };
-                let q = 0.5 / f64::from(1u8 << qlev);
-                let key = SightKey { o: quant(obs.pos, q), t: quant(tgt.pos, q), po, pt: tgt.pc, q: qlev };
+                let key = SightKey { o: qk_o[qlev as usize], t: tgt.qk[qlev as usize], po, pt: tgt.pc, q: qlev };
                 // A pair whose key changed is re-validated at most every STALE_CALLS calls (a
                 // sight line may lag by one perception step), halving sight queries for movers.
                 let calls = self.calls;
+                let stale = if r < 200.0 { STALE_CALLS } else if r < 400.0 { STALE_CALLS + 1 } else { STALE_CALLS + 2 };
                 let tau = match self.sight[idx] {
-                    Some(e) if e.key == key || calls - e.call < STALE_CALLS => e.tau,
+                    Some(e) if e.key == key || calls - e.call < stale => e.tau,
                     _ => {
                         self.los_queries += 1;
-                        let tau = line_of_sight(&mut self.los_full, &mut self.clearance, &w.terrain, eye, tgt.pos, tgt.ground, posture);
+                        let tau = line_of_sight(&mut self.clearance, &w.terrain, eye, tgt.pos, tgt.ground, posture);
                         self.sight[idx] = Some(SightEntry { key, tau, call: calls });
                         tau
                     }
                 };
-                let Some(tau) = tau else { self.tracks[idx] = None; continue };
+                let Some(mut tau) = tau else { self.tracks[idx] = None; continue };
+                // Smoke is never cached: clouds drift and grow every step.
+                if !w.smoke.is_empty() {
+                    let aim = tgt.pos.with_z(tgt.ground + k::AIM_HEIGHT_FRAC.v() * posture.top_m());
+                    let ts = w.smoke_transmittance(eye, aim);
+                    if ts < k::SMOKE_OPAQUE.v() { self.tracks[idx] = None; continue }
+                    // A muzzle flash is a bright point source: it loses only intensity, whereas a
+                    // man's contrast is also washed out by light scattered in the smoke.
+                    tau *= if tgt.firing { ts.sqrt() } else { ts };
+                    if tau <= k::MIN_TRANSMITTANCE.v() { self.tracks[idx] = None; continue }
+                }
                 if !tracked {
-                    if u >= 1.0 - (-lam_max * tau * dt).exp() { continue }
+                    if fails(u, lam_max * tau * dt) { continue }
                     let mut b = Rng::stream(w.seed, &[tag::PERCEPTION, 0xB1A5, o as u64, t as u64, w.tick]);
                     self.tracks[idx] = Some(Track { since: w.t, bias: (b.normal(), b.normal()) });
                     self.pending.push(Event::Detected { t: w.t, observer: obs.id, target: PersonId(t as u32), range_m: r });
@@ -355,9 +441,11 @@ impl HumanSenses {
                     let reference = obs.belief.threat_bearing.or(obs.watch.map(|x| x.0)).unwrap_or(obs.facing);
                     (angle_diff(d.angle(), reference).abs() < k::ENEMY_CONE_RAD.v()).then_some(tgt.side)
                 } else { None };
-                out[o].push(Percept::Saw { key: ContactKey(t as u32), pos, err_m: err, side, posture, firing, down });
+                let class = sight_class(tgt, r);
+                out[o].push(Percept::Saw { key: ContactKey(t as u32), pos, err_m: err, side, posture, firing, down, class });
             }
         }
+        self.tg = tg;
     }
 
     #[allow(clippy::needless_range_loop)]
@@ -367,25 +455,58 @@ impl HumanSenses {
             if let Stimulus::Shot { shooter, from, class, db_1m } = *s {
                 match self.shots.iter_mut().find(|x| x.shooter == shooter) {
                     Some(x) => if db_1m > x.db_1m { x.db_1m = db_1m },
-                    None => self.shots.push(ShotSrc { shooter, from, class, db_1m }),
+                    None => {
+                        // Emission time: the shooter's latest report in the noise field.
+                        let t_emit = w.noise.recent.iter().rev()
+                            .find(|x| x.source == Some(shooter) && x.kind == SoundKind::Shot && x.t <= w.t)
+                            .map_or(w.t, |x| x.t);
+                        self.shots.push(ShotSrc { shooter, from, class, db_1m, t_emit })
+                    }
                 }
             }
         }
         let n = self.n;
+        let near_misses = stimuli.iter().any(|s| matches!(s, Stimulus::NearMiss { .. }));
+        // Per listener: threshold rise, and the din index. The din is a 1-s average, so it is
+        // refreshed when at least DIN_REFRESH_CALLS calls old (it costs one pass over the noise
+        // field per listener).
+        self.rise.clear();
+        if !self.shots.is_empty() || near_misses {
+            self.rise.extend(w.persons.iter().map(Self::threshold_rise_db));
+            if self.din.len() != n || self.calls >= self.din_call + DIN_REFRESH_CALLS {
+                self.din.clear();
+                self.din.extend(w.persons.iter().map(|p| if p.can_act() { Self::din_index(w.noise.level_parts(p.pos, w.t).1) } else { 0.0 }));
+                self.din_call = self.calls;
+            }
+        }
+        // SNR of each shot at each listener (NaN: not heard).
+        self.snr.clear();
+        self.snr.resize(self.shots.len() * n, f64::NAN);
         let ln_f = k::RANGE_EST_FACTOR.v().ln();
+        let (c, win) = (k::SOUND_SPEED.v(), k::IMPULSE_MASK_WINDOW_S.v());
         for si in 0..self.shots.len() {
             let sh = self.shots[si];
+            // Impulses that can arrive within the masking window of this shot at any listener:
+            // |dt_emit| <= window + distance between the sources / c. Excludes the shot itself.
+            self.others.clear();
+            self.others.extend(w.noise.recent.iter().filter(|x| {
+                matches!(x.kind, SoundKind::Shot | SoundKind::Explosion | SoundKind::Crack)
+                    && !(x.source == Some(sh.shooter) && x.t == sh.t_emit)
+                    && (x.t - sh.t_emit).abs() <= win + (x.pos - sh.from).len2().sqrt() / c
+            }).map(|x| (x.pos, x.db_1m, x.t)));
             for l in 0..n {
                 let lp = &w.persons[l];
                 if l == sh.shooter.0 as usize || !lp.can_act() { continue }
-                let Some(snr) = Self::audible(w, lp, sh.from, sh.db_1m) else { continue };
+                let Some(snr) = Self::shot_snr(w, lp, self.rise[l], sh.from, sh.db_1m, sh.t_emit, &self.others) else { continue };
+                self.snr[si * n + l] = snr;
+                let din = self.din[l];
                 let mut rng = Rng::stream(w.seed, &[tag::PERCEPTION, w.tick, l as u64]).fork(0x4845_0000 ^ sh.shooter.0 as u64);
                 let r = sh.from.dist(lp.pos).max(1.0);
-                let sd = Self::bearing_sd(lp, snr);
+                let sd = Self::bearing_sd(lp, snr, din);
                 let bearing = (sh.from - lp.pos).angle() + rng.normal() * sd;
                 let range_est_m = r * (rng.normal() * ln_f).exp();
                 let e = experience(lp);
-                let pc = k::CLASS_P_NOVICE.v() + (k::CLASS_P_VETERAN.v() - k::CLASS_P_NOVICE.v()) * e;
+                let pc = (k::CLASS_P_NOVICE.v() + (k::CLASS_P_VETERAN.v() - k::CLASS_P_NOVICE.v()) * e) * (1.0 - k::DIN_CLASS_K.v() * din);
                 let class = rng.chance(pc).then_some(sh.class);
                 let key = self.is_tracking(lp.id, sh.shooter).then_some(ContactKey(sh.shooter.0));
                 out[l].push(Percept::HeardShot { bearing, bearing_err: sd, range_est_m, class, key });
@@ -397,10 +518,11 @@ impl HumanSenses {
                     let v = &w.persons[victim.0 as usize];
                     if !v.can_act() { continue }
                     let mut rng = Rng::stream(w.seed, &[tag::PERCEPTION, w.tick, victim.0 as u64]).fork(0x4E4D_0000 ^ i as u64);
-                    let heard = self.shots.iter().find(|x| x.shooter == shooter).and_then(|x| Self::audible(w, v, x.from, x.db_1m));
-                    let sd = match heard { Some(snr) => Some(Self::bearing_sd(v, snr)), None if supersonic => Some(k::CRACK_BEARING_SD.v()), None => None };
+                    let vi = victim.0 as usize;
+                    let heard = self.shots.iter().position(|x| x.shooter == shooter).map(|si| self.snr[si * n + vi]).filter(|x| !x.is_nan());
+                    let sd = match heard { Some(snr) => Some(Self::bearing_sd(v, snr, self.din[vi])), None if supersonic => Some(k::CRACK_BEARING_SD.v()), None => None };
                     let from_bearing = sd.map(|sd| (from - v.pos).angle() + rng.normal() * sd);
-                    out[victim.0 as usize].push(Percept::NearMiss { miss_m, from_bearing });
+                    out[victim.0 as usize].push(Percept::NearMiss { miss_m, from_bearing, supersonic });
                 }
                 Stimulus::Hit { victim, region, .. } => {
                     if !w.persons[victim.0 as usize].body.dead { out[victim.0 as usize].push(Percept::Hit { region }); }

@@ -16,7 +16,7 @@ pub fn person(id: u32, side: u8, unit: u32, pos: V2, facing: f64) -> Person {
         pos, facing, posture: Posture::Standing, vel: V2::ZERO, move_to: None, pace: Pace::Walk, rush_s: 0.0,
         body: Body::default(), nerve: Nerve::default(),
         skills: Skills { hold_mrad: 0.5, fieldcraft: 0.5, leadership: 0.5, training_months: 6.0, combat_days: 0.0 },
-        kit: Kit { weapon: None, grenades: 0, carried_kg: 25.0, first_aid_dressings: 1 },
+        kit: Kit { weapon: None, grenades: 0, smoke_grenades: 0, carried_kg: 25.0, first_aid_dressings: 1 },
         physio: Physio { mass_kg: 75.0, energy_kj: 0.0, fatigue: 0.0 },
         busy: Busy::Free, aim: None, last_shot_t: -1e9, watch: None, belief: Belief::default(), carrying: None,
         out_of_action: false,
@@ -38,7 +38,7 @@ pub fn world(persons: Vec<Person>, units: Vec<Unit>, seed: u64) -> World {
         t: 0.0, tick: 0, dt: 0.1, seed, terrain: Terrain::flat(3000.0, 3000.0, 10.0), catalogue: Catalogue::default(),
         sides: vec![SideInfo { name: "Blue".into() }, SideInfo { name: "Red".into() }],
         persons, units, noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 5.0 }, log: EventLog::default(),
-        next_msg: 0,
+        next_msg: 0, wind: V2::ZERO, smoke: vec![],
     }
 }
 

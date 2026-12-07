@@ -55,6 +55,16 @@ pub const IDENT_RANGE: Param = Param::new(150.0, "m", Grade::D, "uniform/helmet 
 /// Half-width of the "enemy direction" cone for identification by firing, rad.
 pub const ENEMY_CONE_RAD: Param = Param::new(1.05, "rad", Grade::D, "+-60 degrees around the threat direction");
 
+/// Weapon class recognisable by sight within these ranges, m: an MG firing (bursts, muzzle
+/// blast, crew), an MG set up on its bipod, an MG carried, and small arms (rifle vs SMG vs pistol).
+pub const CLASS_SIGHT_MG_FIRING_M: Param = Param::new(350.0, "m", Grade::D, "long barrel, bipod, two-man crew and burst rhythm; estimate");
+pub const CLASS_SIGHT_MG_M: Param = Param::new(300.0, "m", Grade::D, "MG on bipod with crew; estimate");
+pub const CLASS_SIGHT_MG_CARRIED_M: Param = Param::new(150.0, "m", Grade::D, "carried MG reads as a long, heavy weapon at uniform range; estimate");
+pub const CLASS_SIGHT_SMALL_M: Param = Param::new(100.0, "m", Grade::D, "rifle vs SMG differ in length/magazine only; ~1 mrad detail; estimate");
+
+/// Smoke transmittance below which a sight line is opaque (Beer-Lambert optical depth ~3).
+pub const SMOKE_OPAQUE: Param = Param::new(0.05, "1", Grade::D, "optical depth 3: screening-smoke criterion; nothing of a man is seen");
+
 /// Position error: base, plus fraction of range (1 sd radius), m and 1.
 pub const POS_ERR_BASE_M: Param = Param::new(1.0, "m", Grade::D, "eyeball placement");
 pub const POS_ERR_RANGE_FRAC: Param = Param::new(0.02, "1", Grade::D, "range-estimation error by eye ~10-20 % along, small across; 2 % radial-equivalent");
@@ -66,6 +76,22 @@ pub const TRACK_TAU_S: Param = Param::new(8.0, "s", Grade::T, "observation time 
 
 /// Excess atmospheric/ground attenuation, dB/m.
 pub const ATM_DB_PER_M: Param = Param::new(0.005, "dB/m", Grade::D, "ISO 9613 order of magnitude for impulse noise over grass");
+/// Rise of the hearing threshold when Capacities::hearing = 0 (linear in capacity), dB.
+pub const HEARING_LOSS_DB: Param = Param::new(40.0, "dB", Grade::D, "estimate; same as comms");
+/// Speed of sound, m/s.
+pub const SOUND_SPEED: Param = Param::new(343.0, "m/s", Grade::A, "dry air at 20 C");
+/// A report is masked only by other impulses arriving within this window of it, s.
+pub const IMPULSE_MASK_WINDOW_S: Param = Param::new(0.05, "s", Grade::D, "temporal (forward) masking lasts ~50-100 ms; listeners hear single reports between others");
+/// Masking by a neighbouring impulse falls off with the gap between arrivals, dB/ms.
+pub const IMPULSE_MASK_DECAY_DB_PER_MS: Param = Param::new(0.4, "dB/ms", Grade::D, "forward masking decays ~20 dB over 50 ms; estimate");
+/// Battle din: impulsive equivalent level (NoiseField::level_parts) mapped to an index 0..1
+/// between these levels, dB; it degrades localisation and recognition of weapon class.
+pub const DIN_LO_DB: Param = Param::new(80.0, "dB", Grade::D, "occasional distant firing: no effect");
+pub const DIN_HI_DB: Param = Param::new(115.0, "dB", Grade::D, "own squad in a firefight (~115 dB 1-s level)");
+/// Bearing error multiplier at full din: sd * (1 + K * din).
+pub const DIN_BEARING_K: Param = Param::new(0.8, "1", Grade::D, "reports overlap, echoes confuse direction; estimate");
+/// Class-recognition probability multiplier at full din: p * (1 - K * din).
+pub const DIN_CLASS_K: Param = Param::new(0.5, "1", Grade::D, "hard to pick out one weapon's signature; estimate");
 /// Bearing error of a shot heard by an inexperienced man, rad (1 sd).
 pub const BEARING_SD_NOVICE: Param = Param::new(0.44, "rad", Grade::D, "~25 deg; localisation of gunfire in the field 15-30 deg");
 /// Bearing error of an experienced man, rad (1 sd).
@@ -105,6 +131,9 @@ pub const SUPP_TAU_S: Param = Param::new(5.0, "s", Grade::T, "Rowland/DSTL: supp
 pub const NM_REF_M: Param = Param::new(2.0, "m", Grade::T, "crack at 2 m = one unit");
 pub const NM_EXP: Param = Param::new(1.43, "1", Grade::T, "gives 0.1 at 10 m");
 pub const NM_CAP: Param = Param::new(2.0, "1", Grade::T, "cap per round");
+/// Fraction of the near-miss weight for a round that is subsonic where it passes, or that strikes
+/// the ground near the man (whizz, thud and dust spout, but no crack at the ear).
+pub const NM_SUBSONIC: Param = Param::new(0.5, "1", Grade::T, "the crack (~130-150 dB at a few m) is the main suppressive cue; impacts and subsonic passes are still felt");
 /// Blast weight: (REF / dist)^1.5, capped at 3.
 pub const BLAST_REF_M: Param = Param::new(15.0, "m", Grade::T, "grenade at 15 m = one unit");
 /// Suppression from being hit.
@@ -129,3 +158,20 @@ pub const QUIET_S: Param = Param::new(30.0, "s", Grade::D, "lull");
 pub const STRESS_QUIET_RATE: Param = Param::new(0.002, "1/s", Grade::T, "recovers over minutes");
 pub const LEADER_R_M: Param = Param::new(25.0, "m", Grade::D, "leader present");
 pub const STRESS_LEADER_RATE: Param = Param::new(0.003, "1/s", Grade::T, "leader presence");
+/// Rallying (section 3.5: "leaders restore a pinned man by presence and voice"). A leader who can
+/// act and is not shaken or broken rallies the men of his side within LEADER_R_M whom his voice
+/// reaches (or within RALLY_TOUCH_M regardless of noise), with weight r = leadership (halved if
+/// he is pinned himself). Effects, each scaled by r: stress falls faster (STRESS_LEADER_RATE),
+/// suppression decays with time constant SUPP_TAU_S / (1 + RALLY_SUPP_DECAY_K r), the pinning
+/// threshold rises by (1 + RALLY_PIN_ON_K r), the release threshold by (1 + RALLY_PIN_OFF_K r),
+/// and a shaken man steadies RALLY_SHAKEN_OFF r earlier.
+pub const RALLY_SUPP_DECAY_K: Param = Param::new(1.0, "1", Grade::T, "heads come up sooner when the leader calls; estimate");
+pub const RALLY_PIN_ON_K: Param = Param::new(0.3, "1", Grade::T, "men near a steady leader take more before going to ground; estimate");
+pub const RALLY_PIN_OFF_K: Param = Param::new(1.5, "1", Grade::T, "a pinned man gets up and fires again at the leader's order; estimate");
+pub const RALLY_SHAKEN_OFF: Param = Param::new(0.1, "1", Grade::T, "encouragement shortens recovery from shaken; estimate");
+/// Shouted voice at 1 m, dB SPL (same as comms' shout).
+pub const RALLY_SHOUT_DB_1M: Param = Param::new(88.0, "dB", Grade::D, "shouted speech ~85-90 dB at 1 m");
+/// Reduction of the impulsive noise level for hearing a voice between shots, dB.
+pub const RALLY_GLIMPSE_DB: Param = Param::new(52.0, "dB", Grade::T, "impulses fill ms of each second; tuned so the comms calibration firefight (115 dB impulsive 1-s level) leaves ~18 m of shouting range, as section 6");
+/// Within this distance a leader's presence counts whatever the noise (touch, gestures), m.
+pub const RALLY_TOUCH_M: Param = Param::new(3.0, "m", Grade::D, "beside the man");

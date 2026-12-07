@@ -12,26 +12,45 @@
 //! * **Acoustic channels (voice, whistle).** Level at the listener
 //!   `L = L_1m − 20·log10(r) − a·r − B`, with `a` an excess attenuation (air, ground, wind) and
 //!   `B` a penalty when the ground or an opaque wall blocks the line between head heights.
-//!   Masking is the noise field at the listener ([`speech_masking_db`]) power-summed with the
-//!   listener's hearing floor (threshold + gunfire threshold shift + loss from hearing capacity).
+//!   Masking is the noise field at the listener ([`speech_masking_db`]: ambient plus the median
+//!   level of the impulsive noise over the last second, so listeners are credited with hearing in
+//!   the gaps between shots) power-summed with the listener's hearing floor (threshold + gunfire threshold shift + loss from hearing capacity).
 //!   The signal-to-noise margin `m = L − masking` sets the reception probabilities.
 //! * **Voice** — `s = clamp((m − m_lo) / (m_hi − m_lo))`; P(clear) = s² (squared again for a full
 //!   order, which has far more words to lose); P(heard at all) = clamp((m − m_lo + 3) / (m_hi −
 //!   m_lo)); a heard-but-not-clear message is Partial with probability `s`, else Garbled.
 //! * **Whistle** — a tone is detected with much less margin: P(detect) rises linearly from 0 at
 //!   −3 dB to 1 at +3 dB; a detected signal is miscounted (±1 blast) with a probability that grows
-//!   as the margin falls. Only `Content::Code` makes sense on a whistle.
+//!   as the margin falls.
+//! * **Whistle code convention.** A whistle carries `Content::Code(n)` only — the number of
+//!   blasts. Commands are translated by the *sender* through his unit's `SignalPlan`
+//!   (`whistle_code`) before emitting, and receivers translate back with `whistle_meaning`. Any
+//!   other content on a whistle is delivered as a Garbled `Code(0)` (a blast of unknown meaning).
 //! * **Hand signal** — needs line of sight between eye heights, range below ~150 m, and the
 //!   receiver's attention: high if the sender is inside the receiver's watch sector or within
-//!   ~60° of his facing, low otherwise; a suppressed receiver rarely notices; vegetation
-//!   transmittance and the receiver's vision scale it. Only `Content::Command` makes sense.
+//!   ~60° of his facing, low otherwise; a suppressed receiver rarely notices; vegetation and smoke
+//!   transmittance (`World::smoke_transmittance`) and the receiver's vision scale it. Only `Content::Command` makes sense.
 //!
 //! # Addressing
 //!
 //! `Person(p)` → p only. `Unit(u)` → members of u and of all its descendant units. `All` →
-//! everyone in reach regardless of side. Signals are physical events, so in reality everyone in
-//! reach perceives an acoustic message (eavesdropping, the enemy hearing shouted orders); in M1
-//! only intended receivers get a delivery — the enemy gets one only for `Addressee::All`.
+//! everyone in reach regardless of side.
+//!
+//! # Eavesdropping
+//!
+//! Signals are physical events (framework section 8): with [`FieldComms::eavesdrop`] on (the
+//! default), a voice or whistle message is also delivered to every other person within acoustic
+//! reach, friend or enemy. Such a delivery is not marked separately: the receiver tells he was not
+//! the addressee from `received.msg.to` (see [`is_addressee`]) and must not adopt orders meant
+//! for others. The candidate set is bounded by the farthest distance at which the source could
+//! be heard at all over the ambient noise and hearing floor (~350 m for a shout, ~1.5 km for a
+//! whistle in 40 dB countryside); failed overhearing is not logged. Hand signals are not
+//! overheard (they are aimed at someone).
+//!
+//! Language barrier: an enemy listener (side ≠ `msg.sender_side`) understands voice only within
+//! `ENEMY_UNDERSTAND_M` (by tone and context) and then at best `Partial` with the content as
+//! sent; farther away it is `Garbled`. This applies to `Addressee::All` broadcasts too. Whistle
+//! codes reach the enemy as blast counts (he does not know the signal plan).
 //!
 //! # Randomness
 //!
@@ -62,10 +81,21 @@ pub mod params {
         "excess attenuation (air absorption, ground effect, wind) ~0.5 dB per 100 m over open ground; estimate");
     pub const TERRAIN_BLOCK_DB: Param = Param::new(12.0, "dB", D,
         "insertion loss when ground or an opaque wall breaks the line between heads (barrier, ~10-15 dB); estimate");
-    pub const IMPULSE_GLIMPSE_DB: Param = Param::new(63.0, "dB", T,
-        "reduction applied to the impulsive part of NoiseField::level_at for tonal/speech masking: corrects the crude \
-         -20 dB per-shot duration factor (peak level of a ~ms impulse vs. a 1 s energy average) and lets listeners \
-         hear between shots; tuned so a squad firefight leaves ~10-25 m reliable shouting range (calibration target, estimate)");
+    pub const SHOT_TAIL_DB_PER_S: Param = Param::new(1448.0, "dB/s", D,
+        "decay rate of a shot's masking envelope at the listener; = 10/(ln 10 * 3 ms), i.e. the same ~3 ms energy duration \
+         that NoiseField::level_parts assumes for a shot (-25 dB to a 1 s equivalent), so the envelope carries the same energy (estimate)");
+    pub const EXPLOSION_TAIL_DB_PER_S: Param = Param::new(145.0, "dB/s", D,
+        "decay rate of an explosion's masking envelope; = 10/(ln 10 * 30 ms), matching level_parts' -15 dB (estimate)");
+    pub const FORWARD_MASKING_DB_PER_S: Param = Param::new(1050.0, "dB/s", T,
+        "decay of the ear's masking after a loud impulse (forward masking plus echoes from terrain and woods): far slower than \
+         the ~3 ms acoustic pulse; forward masking fades within ~100-200 ms in psychoacoustic studies (grade D shape). Value \
+         tuned to the firefight calibration (T): masking from an MG round arriving at ~113 dB is gone after ~70 ms. Sensitive: \
+         +-5 % moves the fixture's reliable shouting range between ~10 and ~20 m");
+    pub const MASKING_EXCEEDANCE: Param = Param::new(0.5, "1", T,
+        "speech and tones are masked by the impulsive noise level exceeded this fraction of the last second (L50), not by its \
+         energy average: listeners understand speech from the gaps between impulses (glimpsing; interrupted-noise studies, e.g. \
+         Miller & Licklider 1950, keep short messages intelligible with about half the time free). Fraction from that literature \
+         (grade D), kept at 0.5 because it gives ~10-25 m reliable shouting in the squad-firefight fixture (calibration, T)");
 
     // --- listener ----------------------------------------------------------------------------
     pub const HEARING_FLOOR_DB: Param = Param::new(20.0, "dB SPL", D,
@@ -84,6 +114,11 @@ pub mod params {
         "deliberate field speech rate (docs/02 section 3.6); estimate");
     pub const SHOUT_WORDS_PER_S: Param = Param::new(2.0, "words/s", D,
         "shouted speech is slower and more clipped; estimate");
+
+    // --- eavesdropping -----------------------------------------------------------------------
+    pub const ENEMY_UNDERSTAND_M: Param = Param::new(30.0, "m", D,
+        "within this distance an enemy listener understands a shouted command from tone, gesture and context (at best Partial); \
+         farther it is only noise (Garbled). Language barrier, estimate");
 
     // --- whistle -----------------------------------------------------------------------------
     pub const WHISTLE_S_PER_BLAST: Param = Param::new(0.5, "s", D, "one blast and pause; estimate");
@@ -114,7 +149,10 @@ pub mod params {
         vec![
             ("comms.voice_normal_db_1m", VOICE_NORMAL_DB_1M), ("comms.voice_shout_db_1m", VOICE_SHOUT_DB_1M),
             ("comms.whistle_db_1m", WHISTLE_DB_1M), ("comms.excess_atten_db_per_m", EXCESS_ATTEN_DB_PER_M),
-            ("comms.terrain_block_db", TERRAIN_BLOCK_DB), ("comms.impulse_glimpse_db", IMPULSE_GLIMPSE_DB),
+            ("comms.terrain_block_db", TERRAIN_BLOCK_DB), ("comms.shot_tail_db_per_s", SHOT_TAIL_DB_PER_S),
+            ("comms.explosion_tail_db_per_s", EXPLOSION_TAIL_DB_PER_S), ("comms.masking_exceedance", MASKING_EXCEEDANCE),
+            ("comms.forward_masking_db_per_s", FORWARD_MASKING_DB_PER_S),
+("comms.enemy_understand_m", ENEMY_UNDERSTAND_M),
             ("comms.hearing_floor_db", HEARING_FLOOR_DB), ("comms.hearing_loss_db_at_zero", HEARING_LOSS_DB_AT_ZERO_CAPACITY),
             ("comms.voice_margin_lo_db", VOICE_MARGIN_LO_DB), ("comms.voice_margin_hi_db", VOICE_MARGIN_HI_DB),
             ("comms.voice_margin_reliable_db", VOICE_MARGIN_RELIABLE_DB),
@@ -186,14 +224,62 @@ pub fn voice_reach_m(level_db_1m: f64, noise_db: f64, margin_db: f64) -> f64 {
     lo
 }
 
-/// Masking level for speech and tonal signals at `p`, dB: the ambient level power-summed with the
-/// impulsive part of `NoiseField::level_at`, reduced by `IMPULSE_GLIMPSE_DB` (see its note).
+/// Masking level for speech and tonal signals at `p`, dB.
+///
+/// The ambient part of [`NoiseField::level_parts`] masks continuously. The impulsive part is
+/// re-spread in time: each impulse of the last second becomes an envelope starting at its arrival
+/// and decaying at `SHOT_TAIL_DB_PER_S` / `EXPLOSION_TAIL_DB_PER_S`, and the envelopes are scaled
+/// together so that their total energy equals level_parts' impulsive 1-s equivalent (core owns
+/// the energy; this function only decides how it is distributed in time). The masker is then the
+/// level exceeded for `MASKING_EXCEEDANCE` of the second (L50: listeners hear between shots),
+/// never below ambient. The envelope keeps the acoustic peak but decays no faster than
+/// `FORWARD_MASKING_DB_PER_S` (the ear stays masked for tens of ms after a loud impulse).
 pub fn speech_masking_db(noise: &NoiseField, p: V2, t: Time) -> f64 {
-    let total = db_to_pow(noise.level_at(p, t));
-    let ambient = db_to_pow(noise.ambient_db);
-    let impulsive = (total - ambient).max(0.0);
-    let reduced = impulsive * db_to_pow(-IMPULSE_GLIMPSE_DB.v());
-    pow_to_db(ambient + reduced)
+    let (ambient, impulsive) = noise.level_parts(p, t);
+    // (arrival time, envelope start level at p, decay dB/s)
+    let mut imp: Vec<(f64, f64, f64)> = Vec::new();
+    let mut energy = 0.0;
+    for s in &noise.recent {
+        if !(0.0..=1.0).contains(&(t - s.t)) { continue }
+        let decay = match s.kind {
+            SoundKind::Shot | SoundKind::Crack => SHOT_TAIL_DB_PER_S.v(),
+            SoundKind::Explosion => EXPLOSION_TAIL_DB_PER_S.v(),
+            SoundKind::Voice | SoundKind::Whistle => continue,
+        };
+        let r = s.pos.dist(p).max(1.0);
+        let l = s.db_1m - 20.0 * r.log10() - EXCESS_ATTEN_DB_PER_M.v() * r;
+        // ∫ 10^((l − D·τ)/10) dτ over τ ≥ 0 = 10^(l/10) · 10 / (D · ln 10)
+        energy += db_to_pow(l) * 10.0 / (decay * std::f64::consts::LN_10);
+        imp.push((s.t, l, FORWARD_MASKING_DB_PER_S.v().min(decay)));
+    }
+    if imp.is_empty() || energy <= 0.0 { return ambient }
+    let k = impulsive - pow_to_db(energy);
+    for i in imp.iter_mut() { i.1 += k; }
+    imp.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let q = MASKING_EXCEEDANCE.v().clamp(0.0, 1.0);
+    // Fraction of the window [t − 1, t] during which some envelope is at or above x.
+    let frac_above = |x: f64| -> f64 {
+        let (mut total, mut cur): (f64, Option<(f64, f64)>) = (0.0, None);
+        for &(t0, l, d) in &imp {
+            if l <= x { continue }
+            let (a, b) = (t0.max(t - 1.0), (t0 + (l - x) / d).min(t));
+            if b <= a { continue }
+            cur = match cur {
+                Some((ca, cb)) if a <= cb => Some((ca, cb.max(b))),
+                Some((ca, cb)) => { total += cb - ca; Some((a, b)) }
+                None => Some((a, b)),
+            };
+        }
+        if let Some((ca, cb)) = cur { total += cb - ca; }
+        total
+    };
+    if frac_above(ambient) < q { return ambient }
+    let (mut lo, mut hi) = (ambient, imp.iter().map(|i| i.1).fold(ambient, f64::max));
+    for _ in 0..60 {
+        let mid = 0.5 * (lo + hi);
+        if frac_above(mid) >= q { lo = mid } else { hi = mid }
+    }
+    lo
 }
 
 fn db_to_pow(db: f64) -> f64 { 10f64.powf(db / 10.0) }
@@ -211,10 +297,18 @@ struct InFlight {
     announced: bool,
 }
 
-/// Voice, whistle and hand-signal communication (`CommsModel`).
-#[derive(Clone, Debug, Default)]
+/// Voice, whistle and hand-signal communication (`CommsModel`). See the module documentation;
+/// in particular a whistle carries `Content::Code` only, commands being translated by the sender
+/// through the `SignalPlan`.
+#[derive(Clone, Debug)]
 pub struct FieldComms {
     inflight: Vec<InFlight>,
+    /// Deliver voice and whistle messages to non-addressed persons in reach, enemy included.
+    pub eavesdrop: bool,
+}
+
+impl Default for FieldComms {
+    fn default() -> Self { Self { inflight: Vec::new(), eavesdrop: true } }
 }
 
 impl FieldComms {
@@ -254,7 +348,7 @@ impl CommsModel for FieldComms {
             if f.msg.emitted_at + f.duration_s <= t + 1e-9 { finished.push(f.msg.clone()); false } else { true }
         });
         let mut out = Vec::new();
-        for msg in finished { resolve(w, msg, &mut out); }
+        for msg in finished { resolve(w, msg, self.eavesdrop, &mut out); }
         out
     }
 }
@@ -299,6 +393,22 @@ fn task_name(t: &Task) -> &'static str {
     }
 }
 
+/// True if `p` is one of the intended receivers of `msg` (by `msg.to`; the sender is not).
+pub fn is_addressee(w: &World, msg: &Message, p: PersonId) -> bool { receivers(w, msg).binary_search(&p).is_ok() }
+
+/// Farthest distance (m) at which `channel` could produce any delivery: open ground, a listener
+/// masked only by the ambient level and the bare hearing floor, lowest margin that can still give
+/// a reception. None for silent channels.
+fn max_acoustic_reach_m(channel: Channel, ambient_db: f64) -> Option<f64> {
+    let l1 = source_level_db(channel)?;
+    let min_margin = match channel {
+        Channel::Whistle => WHISTLE_DETECT_LO_DB.v(),
+        _ => VOICE_MARGIN_LO_DB.v() - 3.0,
+    };
+    let masking = pow_to_db(db_to_pow(ambient_db) + db_to_pow(HEARING_FLOOR_DB.v()));
+    Some(voice_reach_m(l1, masking, min_margin))
+}
+
 /// Intended receivers (excluding the sender), sorted and deduplicated.
 fn receivers(w: &World, msg: &Message) -> Vec<PersonId> {
     let mut v = match msg.to {
@@ -325,7 +435,7 @@ fn receivers(w: &World, msg: &Message) -> Vec<PersonId> {
     v
 }
 
-fn resolve(w: &mut World, msg: Message, out: &mut Vec<Delivery>) {
+fn resolve(w: &mut World, msg: Message, eavesdrop: bool, out: &mut Vec<Delivery>) {
     let t = w.t;
     let sender_ok = (msg.sender.0 as usize) < w.persons.len() && w.person(msg.sender).can_act();
     if !sender_ok {
@@ -335,13 +445,23 @@ fn resolve(w: &mut World, msg: Message, out: &mut Vec<Delivery>) {
     }
     let broadcast = msg.to == Addressee::All;
     let rx = receivers(w, &msg);
-    let mut results = Vec::with_capacity(rx.len());
-    for &r in &rx {
-        let mut rng = Rng::stream(w.seed, &[tag::COMMS, msg.id.0, r.0 as u64]);
-        results.push((r, receive(w, &msg, r, &mut rng)));
+    // Overhearing: everyone else within acoustic reach (bounded by the best-case reach).
+    let mut over = Vec::new();
+    if eavesdrop && !broadcast {
+        if let Some(reach) = max_acoustic_reach_m(msg.channel, w.noise.ambient_db) {
+            over = w.persons.iter()
+                .filter(|p| p.id != msg.sender && p.can_act() && p.pos.dist(msg.origin) <= reach && rx.binary_search(&p.id).is_err())
+                .map(|p| p.id).collect();
+        }
     }
+    let mut results = Vec::with_capacity(rx.len() + over.len());
+    for (&r, addressed) in rx.iter().map(|r| (r, true)).chain(over.iter().map(|r| (r, false))) {
+        let mut rng = Rng::stream(w.seed, &[tag::COMMS, msg.id.0, r.0 as u64]);
+        results.push((r, addressed, receive(w, &msg, r, &mut rng)));
+    }
+    results.sort_by_key(|x| x.0);
     let mut any = false;
-    for (r, o) in results {
+    for (r, addressed, o) in results {
         match o {
             Outcome::Got(quality, understood) => {
                 any = true;
@@ -349,7 +469,7 @@ fn resolve(w: &mut World, msg: Message, out: &mut Vec<Delivery>) {
                 out.push(Delivery { receiver: r, received: Received { msg: msg.clone(), at: t, quality, understood } });
             }
             // A broadcast is not "lost" on every person on the field; one summary event below.
-            Outcome::Lost(why) => if !broadcast { w.log.push(Event::MsgLost { t, id: msg.id, receiver: Some(r), why }) },
+            Outcome::Lost(why) => if addressed && !broadcast { w.log.push(Event::MsgLost { t, id: msg.id, receiver: Some(r), why }) },
         }
     }
     if broadcast && !any {
@@ -367,7 +487,17 @@ fn receive(w: &World, msg: &Message, r: PersonId, rng: &mut Rng) -> Outcome {
         Channel::Voice { .. } | Channel::Whistle => {
             let l1 = source_level_db(msg.channel).unwrap_or(0.0);
             let margin = acoustic_level_db(w, l1, src, dst) - listener_masking_db(w, r);
-            if msg.channel == Channel::Whistle { whistle(msg, margin, rng) } else { voice(msg, margin, rng) }
+            if msg.channel == Channel::Whistle { return whistle(msg, margin, rng) }
+            let o = voice(msg, margin, rng);
+            if rp.side == msg.sender_side { return o }
+            // Language barrier: the enemy gets at most the gist, and only close by.
+            match o {
+                Outcome::Got(Reception::Clear, _) if src.dist(dst) < ENEMY_UNDERSTAND_M.v() => Outcome::Got(Reception::Partial, msg.content.clone()),
+                Outcome::Got(Reception::Partial, c) if src.dist(dst) < ENEMY_UNDERSTAND_M.v() => Outcome::Got(Reception::Partial, c),
+                Outcome::Got(Reception::Garbled, c) => Outcome::Got(Reception::Garbled, c),
+                Outcome::Got(..) => Outcome::Got(Reception::Garbled, garble(&msg.content, rng)),
+                lost => lost,
+            }
         }
         Channel::HandSignal => hand_signal(w, msg, r, src, dst, rng),
         Channel::Runner { .. } => Outcome::Lost("runner not handled by comms"),
@@ -439,7 +569,8 @@ fn hand_signal(w: &World, msg: &Message, r: PersonId, src: V3, dst: V3, rng: &mu
         Some(_) => HAND_P_AWAY.v(),
         None => HAND_P_SCANNING.v(),
     };
-    let mut p = p_att * sight.transmittance.clamp(0.0, 1.0) * rp.body.capacities.vision.clamp(0.0, 1.0);
+    let smoke = w.smoke_transmittance(dst, src).clamp(0.0, 1.0);
+    let mut p = p_att * sight.transmittance.clamp(0.0, 1.0) * smoke * rp.body.capacities.vision.clamp(0.0, 1.0);
     if rp.nerve.suppression > 1.0 { p *= HAND_SUPPRESSED_FACTOR.v(); }
     if !rng.chance(p) { return Outcome::Lost("signal not seen") }
     match msg.content {

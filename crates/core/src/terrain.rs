@@ -16,6 +16,10 @@ impl Material {
     }
     /// Optical: is this material see-through? Hedges are treated as dense vegetation.
     pub fn opaque(self) -> bool { !matches!(self, Material::Hedge) }
+    /// Optical depth per metre of path through the material (non-opaque materials only).
+    /// Mature bocage hedges are described as impenetrable to sight except at gaps and cut
+    /// firing ports (Doubler 1988, ch. II): 2.5 /m makes a 1.5 m hedge pass ~2% (grade D).
+    pub fn optical_depth_per_m(self) -> f64 { match self { Material::Hedge => 2.5, _ => f64::INFINITY } }
 }
 
 #[derive(Clone, Debug)]
@@ -128,7 +132,7 @@ impl Terrain {
                 let top = self.ground(w.a.lerp(w.b, u)) + w.height_m;
                 if z < top {
                     if w.material.opaque() { return Sight { blocked: true, transmittance: 0.0 } }
-                    optical_depth += 0.8 * w.thickness_m; // hedge: dense foliage
+                    optical_depth += w.material.optical_depth_per_m() * w.thickness_m;
                 }
             }
         }
@@ -160,6 +164,23 @@ impl Terrain {
         }
         out.sort_by(|x, y| x.t.partial_cmp(&y.t).unwrap());
         out
+    }
+
+    /// Cut gaps of `width` m centred on each point in `at` through every wall of `material` that passes
+    /// within 1 m of it (gates, firing ports cut through hedges).
+    pub fn cut_gaps(&mut self, material: Material, at: &[V2], width: f64) {
+        for &p in at {
+            let mut out = Vec::new();
+            for w in std::mem::take(&mut self.walls) {
+                let (d, t) = crate::geom::point_segment(p, w.a, w.b);
+                let len = w.a.dist(w.b);
+                if w.material != material || d > 1.0 || len < 1e-6 { out.push(w); continue }
+                let h = 0.5 * width / len;
+                if t - h > 0.0 { out.push(Wall { b: w.a.lerp(w.b, t - h), ..w.clone() }); }
+                if t + h < 1.0 { out.push(Wall { a: w.a.lerp(w.b, t + h), ..w.clone() }); }
+            }
+            self.walls = out;
+        }
     }
 
     /// Nearest point within `radius` that is behind a wall relative to `threat` (cover search).

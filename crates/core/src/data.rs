@@ -61,6 +61,8 @@ pub struct WeaponType {
     pub bipod: bool,
     /// Sound level at 1 m, dB (for hearing and noise field).
     pub report_db: Param,
+    /// Range at which the battle sight is zeroed, m.
+    pub battle_zero_m: Param,
 }
 
 #[derive(Clone, Debug, Default)]

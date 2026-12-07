@@ -5,7 +5,9 @@ use std::collections::VecDeque;
 use rb_core::c2::{Channel, Order, Task, Trigger};
 use rb_core::control::{Act, BilletView, Observation};
 use rb_core::org::Formation;
+use rb_core::geom::point_segment;
 use rb_core::person::{Busy, Pace, Posture};
+use rb_core::terrain::Terrain;
 use rb_core::{PersonId, Rng, Time, V2};
 
 /// Bearing from `a` to `b`, radians (0 = east, counter-clockwise).
@@ -104,7 +106,81 @@ pub(crate) fn voice_for(dist: f64, reach: (f64, f64)) -> Option<Channel> {
 
 /// Deterministic random stream for one person at one time (P7).
 pub(crate) fn rng_for(obs: &Observation, salt: u64) -> Rng {
-    Rng::stream(rb_core::rng::tag::DOCTRINE, &[obs.me.id.0 as u64, obs.t.to_bits(), salt])
+    Rng::stream(obs.seed, &[rb_core::rng::tag::DOCTRINE, obs.me.id.0 as u64, obs.t.to_bits(), salt])
+}
+
+/// Speech level at 1 m, dB: normal voice and a shout.
+pub(crate) const VOICE_DB: f64 = 60.0;
+pub(crate) const SHOUT_DB: f64 = 88.0;
+/// Signal-to-noise margin a full order needs to be understood reliably, dB; a short drill
+/// command (two words, expected) gets through with less.
+pub(crate) const ORDER_MARGIN_DB: f64 = 10.0;
+pub(crate) const COMMAND_MARGIN_DB: f64 = 6.0;
+
+/// Distance, m, at which speech of `level_1m` dB still clears `noise_db` by `margin` dB:
+/// level − 20·log10(r) − 0.005·r − noise ≥ margin (spherical spreading plus air absorption).
+pub(crate) fn voice_reach(level_1m: f64, noise_db: f64, margin: f64) -> f64 {
+    let excess = |r: f64| level_1m - 20.0 * r.log10() - 0.005 * r - noise_db - margin;
+    if excess(1.0) < 0.0 {
+        return 1.0;
+    }
+    let (mut lo, mut hi) = (1.0f64, 3000.0f64);
+    if excess(hi) >= 0.0 {
+        return hi;
+    }
+    for _ in 0..50 {
+        let mid = 0.5 * (lo + hi);
+        if excess(mid) >= 0.0 { lo = mid } else { hi = mid }
+    }
+    lo
+}
+
+/// Height of the wall a cover spot found by `Terrain::cover_near` lies behind, if the wall
+/// faces the threat direction `fwd` (a wall running toward the enemy gives no frontal cover).
+pub(crate) fn wall_behind(map: &Terrain, spot: V2, fwd: V2) -> Option<f64> {
+    let mut best: Option<(f64, f64)> = None;
+    for w in &map.walls {
+        let (d, _) = point_segment(spot, w.a, w.b);
+        let n = (w.b - w.a).norm().perp();
+        if n.dot(fwd).abs() < 0.5 || d > w.thickness_m * 0.5 + 1.0 {
+            continue;
+        }
+        if best.is_none_or(|(bd, _)| d < bd) {
+            best = Some((d, w.height_m));
+        }
+    }
+    best.map(|b| b.1)
+}
+
+/// A fighting position near `slot` facing `facing`: behind a wall within `radius` m if there is
+/// one between the slot and the enemy (kneeling behind a wall of 0.6–1.2 m to see and fire over
+/// it, prone behind anything else), else prone where he is.
+pub(crate) fn fighting_spot(map: &Terrain, slot: V2, facing: f64, radius: f64) -> (V2, Posture, bool) {
+    let fwd = V2::from_angle(facing);
+    if let Some(c) = map.cover_near(slot, slot + fwd * 300.0, radius) {
+        if c.dist(slot) <= radius + 1.0 {
+            if let Some(h) = wall_behind(map, c, fwd) {
+                let p = if (0.6..=1.2).contains(&h) { Posture::Kneeling } else { Posture::Prone };
+                return (map.clamp(c), p, true);
+            }
+        }
+    }
+    (map.clamp(slot), Posture::Prone, false)
+}
+
+/// Where a smoke grenade should land to screen the line of sight from `threat` to `screen`
+/// (the men to be hidden), thrown by a man at `me`: about 20 m out toward the threat, shifted
+/// upwind across the line of sight so that the cloud drifts over it. Within `max_throw` m.
+pub(crate) fn smoke_point(me: V2, screen: V2, threat: V2, wind: V2, max_throw: f64) -> V2 {
+    let dir = (threat - screen).norm();
+    let base = screen + dir * 20.0;
+    // component of "upwind" across the line of sight
+    let up = -wind;
+    let across = up - dir * up.dot(dir);
+    let shift = (wind.len() * 4.0).min(12.0);
+    let p = base + across.norm() * shift;
+    let d = p.dist(me);
+    if d > max_throw { me + (p - me).norm() * max_throw } else { p }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -125,6 +201,7 @@ pub(crate) struct Plan {
     pub watch: Option<Option<(f64, f64)>>,
     pub weapon: Vec<Act>,
     pub grenade: Option<V2>,
+    pub smoke: Option<V2>,
     pub hold_fire: bool,
     pub say: Option<Act>,
     pub treat: Option<PersonId>,

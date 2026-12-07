@@ -11,7 +11,7 @@ use rb_core::data::{WeaponType, WeaponTypeId};
 use rb_core::geom::V3;
 use rb_core::person::{NerveState, Person, Posture};
 use rb_core::ports::{BallisticsModel, Hit, RoundOutcome, ShotRequest};
-use rb_core::terrain::CrossingKind;
+use rb_core::terrain::{Crossing, CrossingKind};
 use rb_core::{PersonId, Rng, World, V2};
 
 use crate::params as P;
@@ -174,8 +174,8 @@ struct Scratch {
     cands: Vec<Cand>,
     /// (person index, closest approach m, velocity there m/s)
     near: Vec<(usize, f64, f64)>,
-    /// Along-ray positions where the current ray crosses a wall's line (any height).
-    walls: Vec<f64>,
+    /// (along-ray position, wall index) where the current ray crosses a wall's line (any height).
+    walls: Vec<(f64, usize)>,
 }
 
 fn lying(p: &Person) -> bool {
@@ -206,12 +206,45 @@ fn ray_box(o: V2, d: V2, centre: V2, facing: f64) -> (f64, f64) {
     (tin, tout)
 }
 
-fn build_walls(w: &World, o: V2, d: V2, s_max: f64, out: &mut Vec<f64>) {
+pub(crate) fn build_walls(w: &World, o: V2, d: V2, s_max: f64, out: &mut Vec<(f64, usize)>) {
     out.clear();
     let far = o + d * s_max;
-    for wl in &w.terrain.walls {
-        if let Some((t, _)) = rb_core::geom::seg_intersect(o, far, wl.a, wl.b) { out.push(t * s_max) }
+    for (i, wl) in w.terrain.walls.iter().enumerate() {
+        if let Some((t, _)) = rb_core::geom::seg_intersect(o, far, wl.a, wl.b) { out.push((t * s_max, i)) }
     }
+}
+
+/// First obstacle on the segment a→b of the current ray: the same answer as
+/// `Terrain::crossings(a, b).first()` (ground found by the same stepping, ties to ground, then
+/// to the lower wall index), without allocating and testing only the walls whose line the
+/// ray crosses near this segment (`walls`, from `build_walls`; `s0..s1` is the segment's
+/// along-ray extent).
+pub(crate) fn first_crossing(w: &World, a: V3, b: V3, walls: &[(f64, usize)], s0: f64, s1: f64) -> Option<Crossing> {
+    let tr = &w.terrain;
+    let mut best: Option<Crossing> = None;
+    let len = a.xy().dist(b.xy());
+    let step = (tr.cell_m * 0.5).max(0.5);
+    let n = ((len / step).ceil() as usize).max(1);
+    for s in 1..=n {
+        let t = s as f64 / n as f64;
+        let p = a.lerp(b, t);
+        if p.z < tr.ground(p.xy()) { best = Some(Crossing { t, kind: CrossingKind::Ground }); break }
+    }
+    let dir = (b.xy() - a.xy()).norm();
+    for &(sw, index) in walls {
+        if sw < s0 - 0.01 || sw > s1 + 0.01 { continue }
+        let wl = &tr.walls[index];
+        let Some((t, u)) = rb_core::geom::seg_intersect(a.xy(), b.xy(), wl.a, wl.b) else { continue };
+        if best.is_some_and(|c| c.t < t || (c.t == t && !matches!(c.kind, CrossingKind::Wall { index: j, .. } if j > index))) { continue }
+        let z = a.z + (b.z - a.z) * t;
+        let top = tr.ground(wl.a.lerp(wl.b, u)) + wl.height_m;
+        if z < top {
+            let wn = (wl.b - wl.a).norm().perp();
+            let cos = dir.dot(wn).abs().max(0.2);
+            best = Some(Crossing { t, kind: CrossingKind::Wall { index, path_thickness_m: wl.thickness_m / cos } });
+        }
+    }
+    best
 }
 
 fn build_cands(w: &World, shooter: Option<usize>, o: V2, d: V2, s_max: f64, out: &mut Vec<Cand>) {
@@ -406,11 +439,11 @@ impl PointMassBallistics {
                 let mid = pos.lerp(p1, 0.5);
                 pos.z <= w.ground_at(pos.xy()) || mid.z <= w.ground_at(mid.xy()) || p1.z <= w.ground_at(p1.xy())
             };
-            let wall_here = sc.walls.iter().any(|&sw| sw >= s0 - 0.01 && sw <= s1 + 0.01);
-            let crossings = if near_ground || wall_here { w.terrain.crossings(pos, p1) } else { Vec::new() };
+            let wall_here = sc.walls.iter().any(|&(sw, _)| sw >= s0 - 0.01 && sw <= s1 + 0.01);
             // Only the first crossing matters: it stops the round, or a perforation truncates
             // this segment there and the ray is re-cast from the far side.
-            let first = crossings.first().filter(|cr| body.is_none_or(|(bs, _)| s0 + cr.t * ds < bs));
+            let first = if near_ground || wall_here { first_crossing(w, pos, p1, &sc.walls, s0, s1) } else { None };
+            let first = first.filter(|cr| body.is_none_or(|(bs, _)| s0 + cr.t * ds < bs));
             if let Some(cr) = first {
                 let s_cr = s0 + cr.t * ds;
                 let at = pos.lerp(p1, cr.t);
@@ -590,6 +623,45 @@ fn pick_region(wts: &[f64; 9], rng: &mut Rng) -> Region {
     Region::ALL[8]
 }
 
+/// Where a hand-thrown object aimed at `at` lands: range limited by posture and arm
+/// capacity, Gaussian error per axis growing with distance, skill and unaimedness, stopped by a
+/// tall wall in the way. Shared by fragmentation and smoke grenades.
+pub fn throw_landing(w: &World, thrower: PersonId, at: V2, rng: &mut Rng) -> V2 {
+    let p = w.person(thrower);
+    let caps = &p.body.capacities;
+    let posture_f = match p.posture { Posture::Standing => 1.0, Posture::Kneeling => P::GRENADE_KNEELING.v(), Posture::Prone => P::GRENADE_PRONE.v() };
+    let max = P::GRENADE_MAX_RANGE.v() * posture_f * (0.3 + 0.7 * caps.arm_left.max(caps.arm_right).clamp(0.0, 1.0));
+    let d = at - p.pos;
+    let target = if d.len() > max { p.pos + d.norm() * max } else { at };
+    let dist = target.dist(p.pos);
+    let u = unaimedness(p);
+    let skill = (0.5 + 0.5 * p.skills.hold_mrad).clamp(0.5, 3.0);
+    let sd = P::GRENADE_ERR_FRAC.v() * dist + P::GRENADE_ERR_BASE.v() * skill + P::GRENADE_ERR_UNAIMED.v() * u;
+    let mut land = target + V2::new(rng.gauss(0.0, sd), rng.gauss(0.0, sd));
+    // A tall wall in the way stops the throw; the grenade drops on the thrower's side.
+    let g0 = w.ground_at(p.pos);
+    let mut first: Option<f64> = None;
+    for wl in &w.terrain.walls {
+        if let Some((t, uu)) = rb_core::geom::seg_intersect(p.pos, land, wl.a, wl.b) {
+            let top = w.ground_at(wl.a.lerp(wl.b, uu)) + wl.height_m;
+            if top - g0 > P::GRENADE_WALL_BLOCK.v() && first.is_none_or(|f| t < f) { first = Some(t) }
+        }
+    }
+    if let Some(t) = first {
+        let full = land - p.pos;
+        let back = (full.len() * t - 1.0).max(0.0);
+        land = p.pos + full.norm() * back;
+    }
+    w.terrain.clamp(land)
+}
+
+/// Battle-sight zero of a weapon: its catalogue value, or the crate default if the catalogue
+/// gives none (zero, negative or not finite).
+pub fn battle_zero_m(wt: &WeaponType) -> f64 {
+    let z = wt.battle_zero_m.v();
+    if z.is_finite() && z > 0.0 { z } else { P::BATTLE_SIGHT_ZERO.v() }
+}
+
 impl BallisticsModel for PointMassBallistics {
     fn fire(&self, w: &World, req: &ShotRequest, rng: &mut Rng) -> Vec<RoundOutcome> {
         let si = req.shooter.0 as usize;
@@ -609,7 +681,9 @@ impl BallisticsModel for PointMassBallistics {
         // Range estimate -> sight setting / holdover (vertical error growing with range).
         let sd_re = (P::RANGE_EST_BASE.v() - P::RANGE_EST_SKILL.v() * shooter.skills.fieldcraft.clamp(0.0, 1.0)) * (1.0 + u);
         let r_est = range * rng.gauss(0.0, sd_re).exp();
-        let sight_el = if r_est > P::BATTLE_SIGHT_MAX.v() && u < 0.5 { zt.el(r_est) } else { zt.el(P::BATTLE_SIGHT_ZERO.v()) };
+        let zero = battle_zero_m(wt);
+        let keep_battle_sight = r_est <= P::BATTLE_SIGHT_MAX.v().max(zero + P::BATTLE_SIGHT_MARGIN.v());
+        let sight_el = if !keep_battle_sight && u < 0.5 { zt.el(r_est) } else { zt.el(zero) };
 
         // Lead error against a moving target near the aim point.
         let mut sd_lead = 0.0;
@@ -654,32 +728,7 @@ impl BallisticsModel for PointMassBallistics {
     }
 
     fn grenade(&self, w: &World, thrower: PersonId, at: V2, rng: &mut Rng) -> (V2, Vec<RoundOutcome>) {
-        let p = w.person(thrower);
-        let caps = &p.body.capacities;
-        let posture_f = match p.posture { Posture::Standing => 1.0, Posture::Kneeling => P::GRENADE_KNEELING.v(), Posture::Prone => P::GRENADE_PRONE.v() };
-        let max = P::GRENADE_MAX_RANGE.v() * posture_f * (0.3 + 0.7 * caps.arm_left.max(caps.arm_right).clamp(0.0, 1.0));
-        let d = at - p.pos;
-        let target = if d.len() > max { p.pos + d.norm() * max } else { at };
-        let dist = target.dist(p.pos);
-        let u = unaimedness(p);
-        let skill = (0.5 + 0.5 * p.skills.hold_mrad).clamp(0.5, 3.0);
-        let sd = P::GRENADE_ERR_FRAC.v() * dist + P::GRENADE_ERR_BASE.v() * skill + P::GRENADE_ERR_UNAIMED.v() * u;
-        let mut land = target + V2::new(rng.gauss(0.0, sd), rng.gauss(0.0, sd));
-        // A tall wall in the way stops the throw; the grenade drops on the thrower's side.
-        let g0 = w.ground_at(p.pos);
-        let mut first: Option<f64> = None;
-        for wl in &w.terrain.walls {
-            if let Some((t, uu)) = rb_core::geom::seg_intersect(p.pos, land, wl.a, wl.b) {
-                let top = w.ground_at(wl.a.lerp(wl.b, uu)) + wl.height_m;
-                if top - g0 > P::GRENADE_WALL_BLOCK.v() && first.is_none_or(|f| t < f) { first = Some(t) }
-            }
-        }
-        if let Some(t) = first {
-            let full = land - p.pos;
-            let back = (full.len() * t - 1.0).max(0.0);
-            land = p.pos + full.norm() * back;
-        }
-        let land = w.terrain.clamp(land);
+        let land = throw_landing(w, thrower, at, rng);
         (land, self.detonate(w, thrower, land, rng))
     }
 }

@@ -19,6 +19,7 @@ pub fn default_models() -> Models {
         ballistics: Box::new(rb_effects::PointMassBallistics::default()),
         body: Box::new(rb_effects::RegionalBody::default()),
         comms: Box::new(rb_comms::FieldComms::default()),
+        obscurants: Box::new(rb_effects::FieldSmoke::default()),
     }
 }
 
@@ -28,6 +29,40 @@ pub fn default_controllers(w: &World) -> Vec<Box<dyn Controller>> {
         let d = if p.side == US { rb_doctrine::Doctrine::Us1944 } else { rb_doctrine::Doctrine::German1944 };
         rb_doctrine::controller_for(p.billet, d)
     }).collect()
+}
+
+/// End conditions of a scenario (see scenario::Kind).
+pub fn outcome(sim: &Sim, sc: &scenario::Scenario, limit: f64) -> Option<Outcome> {
+    let w = &sim.w;
+    let att = sc.attacker; let def = if att == US { GER } else { US };
+    let total = |s| w.persons.iter().filter(|p| p.side == s).count();
+    if sim.side_able(att) * 4 < total(att) { return Some(Outcome::AttackerBroken) }
+    if sim.side_able(def) * 4 < total(def) { return Some(Outcome::DefenderBroken) }
+    let near = |s, r: f64| w.persons.iter().filter(|p| p.side == s && p.can_act() && !p.is_casualty() && p.pos.dist(sc.objective) < r).count();
+    match sc.kind {
+        scenario::Kind::Attack => {
+            if near(att, 60.0) >= 4 && near(def, 120.0) == 0 { return Some(Outcome::AttackerTookObjective) }
+            if w.t >= limit { return Some(if near(def, 150.0) > 0 { Outcome::DefenderHeld } else { Outcome::TimeLimit }) }
+        }
+        scenario::Kind::Meeting => if w.t >= limit { return Some(Outcome::TimeLimit) },
+    }
+    None
+}
+
+/// Build and run one engagement of any registered scenario.
+pub fn run(sc: &scenario::Scenario, cfg: &ScenarioConfig, terrain: &rb_core::terrain::Terrain, verbose: bool, lod: bool) -> (Sim, RunSummary) {
+    let start = std::time::Instant::now();
+    let mut w = (sc.build)(cfg, terrain);
+    w.log.verbose = verbose;
+    let ctrls = default_controllers(&w);
+    let mut sim = Sim::new(w, default_models(), ctrls);
+    sim.policy.enabled = lod;
+    let o = loop {
+        sim.step();
+        if sim.w.tick % 10 == 0 { if let Some(o) = outcome(&sim, sc, cfg.time_limit_s) { break o } }
+    };
+    let s = stats::summarise(&sim.w, &sim.stats, o, cfg.seed, start.elapsed().as_secs_f64());
+    (sim, s)
 }
 
 /// Check the hedgerow scenario's end conditions.

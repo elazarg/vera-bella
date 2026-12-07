@@ -63,6 +63,7 @@ pub struct WeaponState {
 pub struct Kit {
     pub weapon: Option<WeaponState>,
     pub grenades: u32,
+    pub smoke_grenades: u32,
     /// Everything carried, kg (clothing, equipment, weapon, ammunition).
     pub carried_kg: f64,
     pub first_aid_dressings: u32,
