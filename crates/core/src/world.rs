@@ -83,6 +83,13 @@ pub struct SmokeCloud {
 }
 
 impl SmokeCloud {
+    /// True if the cloud's 3-sigma square misses the bounding box of a→b, so `depth_along` is 0.
+    #[inline]
+    pub fn misses_box(&self, a: V3, b: V3) -> bool {
+        let m = 3.0 * self.sigma_m;
+        self.pos.x + m < a.x.min(b.x) || self.pos.x - m > a.x.max(b.x) || self.pos.y + m < a.y.min(b.y) || self.pos.y - m > a.y.max(b.y)
+    }
+
     /// Optical depth along the segment a→b (3D) through this cloud.
     pub fn depth_along(&self, a: V3, b: V3, ground: f64) -> f64 {
         let (a2, b2) = (a.xy(), b.xy());
@@ -101,10 +108,17 @@ impl SmokeCloud {
         // Fraction of the Gaussian chord actually inside the segment (end points inside the cloud).
         let seg = a2.dist(b2).max(1e-6);
         let along_a = t * seg; let along_b = (1.0 - t) * seg;
-        let half = |x: f64| { let k = (x / (self.sigma_m * std::f64::consts::SQRT_2)).min(4.0); 0.5 * erf(k) };
+        // erf saturates at the cap: its value there is a constant (same bits), no exp needed.
+        let half = |x: f64| { let k = (x / (self.sigma_m * std::f64::consts::SQRT_2)).min(4.0); if k == 4.0 { 0.5 * erf4() } else { 0.5 * erf(k) } };
         let frac = half(along_a) + half(along_b);
         self.centre_depth * (-(d * d) / (2.0 * self.sigma_m * self.sigma_m)).exp() * frac
     }
+}
+
+/// `erf(4.0)`, computed once.
+fn erf4() -> f64 {
+    static V: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *V.get_or_init(|| erf(4.0))
 }
 
 /// Abramowitz–Stegun 7.1.26 approximation of erf.
@@ -181,7 +195,9 @@ impl World {
     /// Transmittance of smoke along a sight line a→b, 0..1 (multiply with terrain transmittance).
     pub fn smoke_transmittance(&self, a: V3, b: V3) -> f64 {
         if self.smoke.is_empty() { return 1.0 }
-        let depth: f64 = self.smoke.iter().map(|c| c.depth_along(a, b, self.terrain.ground(c.pos))).sum();
+        // Clouds whose 3-sigma box misses the segment's box add exactly 0: skip them before
+        // looking up the ground under them.
+        let depth: f64 = self.smoke.iter().map(|c| if c.misses_box(a, b) { 0.0 } else { c.depth_along(a, b, self.terrain.ground(c.pos)) }).sum();
         (-depth).exp()
     }
 }

@@ -72,15 +72,17 @@ A hybrid clock: a fixed tick (100 ms at the finest tier) for continuous processe
 ### 4.3 One tick
 
 1. **Environment**: light, weather, ambient noise field, smoke and dust.
-2. **Perception**: each person's senses against the world produce percepts (seen, heard, felt).
-3. **Comms delivery**: messages in transit reach, partly reach, or miss their receivers.
-4. **Cognition**: percepts and received messages update each person's belief state and stress.
-5. **Controllers**: each person's controller reads its observation and returns acts.
-6. **Arbitration**: acts are checked against body, nerve, skill and authority; they start, continue, degrade or are refused.
+2. **Comms delivery**: messages whose transmission has ended reach, partly reach, or miss their receivers; runners hand over what they carry.
+3. **Perception**: each person's senses against the world produce percepts (seen, heard, felt).
+4. **Cognition**: percepts and received messages update each person's belief state and stress. An order that enters a belief here is logged as adopted; one overheard and rightly ignored is not.
+5. **Controllers**: every controller reads its observation, and all observations are built from the same post-cognition world before any act is applied. No controller sees the effect of another's act from the same step, whatever the roster order.
+6. **Arbitration**: the proposed acts are checked against body, nerve, skill and authority, and started, degraded or refused, in a fixed order: (a) claims on another person (a messenger taken to carry a message) go to the most senior billet, ties to a seeded draw; (b) the actor's own body (move, posture, facing, reload, treatment); (c) speech, one utterance per person at a time, unless he breaks off the one in progress; (d) weapons, whose effects on the men they hit wait until every weapon act of the step is resolved.
 7. **Action resolution**: movement, firing (creating projectiles), speaking and signalling (creating messages), handling items, work tasks.
 8. **Effects and physiology**: impacts and blasts become wounds and damage; bleeding, fatigue, consumption advance.
 9. **Organisation**: casualties vacate billets; succession and reorganisation proceed.
-10. **Commit**: events are logged.
+10. **Commit**: events are logged, including each controller's reason when it changes and every refusal with its reason (verbose logs).
+
+Steps 3 to 6 run at the perception period (every 0.5 s), the others every tick. A message is delivered when its transmission ends, so it is integrated at the next perception step, in the same tick if that tick is one.
 
 ### 4.4 Space
 
@@ -207,6 +209,8 @@ A message is created at a place and time by a `Say` act and propagates through a
 | Prerequisites | Equipment, operator, line of sight, power, the receiver's attention |
 
 Receivers matter as much as senders. A man under fire does not see a hand signal; a leader on the radio cannot take a second call. Acknowledgement is itself a message: until it returns, the sender does not know.
+
+A speaker has one voice. He cannot start a second utterance (voice, whistle, or briefing a runner) while one is in progress, shouted or not: he waits, or he breaks the first off, and its listeners get only the part already said (under a quarter of it nothing usable, under half a garbled message, else at best a partial one). A voice order given in combat is a short fragmentary order of 10 to 20 words (15 in M1, about 6 s spoken or 7.5 s shouted; grade D); the full order belongs in a briefing before contact. A man given an order by name acknowledges it, or asks for it again if he could not make it out, when the sender is within reach of a short report.
 
 Channels across eras (reach is qualitative here; the values are data with sources):
 

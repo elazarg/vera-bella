@@ -1,6 +1,6 @@
 //! The event log (P7): everything that happens, for replay, statistics and validation.
 use crate::body::Region;
-use crate::c2::{Channel, Reception};
+use crate::c2::{Addressee, Channel, Reception};
 use crate::org::Fidelity;
 use crate::person::NerveState;
 use crate::{MsgId, PersonId, Time, UnitId, V2};
@@ -16,11 +16,25 @@ pub enum Event {
     Grenade { t: Time, thrower: PersonId, at: V2 },
     Detonation { t: Time, at: V2 },
     Smoke { t: Time, thrower: PersonId, at: V2 },
-    MsgSent { t: Time, id: MsgId, sender: PersonId, channel: Channel, summary: String },
-    MsgReceived { t: Time, id: MsgId, receiver: PersonId, quality: Reception },
+    /// A transmission began. `to` its addressee; `order` the id of the order it carries, `re`
+    /// the message a report answers (Ack, SayAgain, Unable); `dur_s` its length.
+    MsgSent { t: Time, id: MsgId, sender: PersonId, channel: Channel, summary: String, to: Addressee, order: Option<u64>, re: Option<MsgId>, dur_s: f64 },
+    /// A message reached `receiver` and was understood as `quality` (clear = full, partial,
+    /// garbled). `addressed`: he was one of its intended receivers (else he overheard it).
+    MsgReceived { t: Time, id: MsgId, receiver: PersonId, quality: Reception, addressed: bool },
     MsgLost { t: Time, id: MsgId, receiver: Option<PersonId>, why: &'static str },
+    /// The speaker broke off an utterance after saying `said` (0..1) of it; listeners get what
+    /// was said so far (comms decides how much of it they understand).
+    MsgInterrupted { t: Time, id: MsgId, sender: PersonId, said: f64 },
+    /// Legacy: an order seen in received content at delivery. No longer logged (it fired for
+    /// bystanders who rightly ignore overheard orders); see `OrderAdopted`.
     OrderAccepted { t: Time, who: PersonId, order: u64 },
-    ActRefused { t: Time, who: PersonId, why: &'static str },
+    /// An order entered `who`'s belief (belief integration adopted it), from message `msg`.
+    OrderAdopted { t: Time, who: PersonId, order: u64, msg: MsgId, task: String },
+    /// The kernel refused an act (`act` names its kind) for the reason `why`.
+    ActRefused { t: Time, who: PersonId, act: &'static str, why: &'static str },
+    /// The controller's dominant reason changed (sampled at decisions; verbose logs only).
+    Reason { t: Time, who: PersonId, why: String },
     NerveChange { t: Time, who: PersonId, from: NerveState, to: NerveState },
     Detected { t: Time, observer: PersonId, target: PersonId, range_m: f64 },
     FidelityChange { t: Time, unit: UnitId, to: Fidelity },

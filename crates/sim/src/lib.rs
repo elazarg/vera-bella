@@ -47,6 +47,11 @@ pub fn outcome(sim: &Sim, sc: &scenario::Scenario, limit: f64) -> Option<Outcome
             if w.t >= limit { return Some(if near(def, 150.0) > 0 { Outcome::DefenderHeld } else { Outcome::TimeLimit }) }
         }
         scenario::Kind::Meeting => if w.t >= limit { return Some(Outcome::TimeLimit) },
+        scenario::Kind::Exercise => {
+            // Over once everyone has come to rest and fallen silent (after the first 30 s), or at the time limit.
+            let at_rest = w.t >= 30.0 && !w.persons.iter().any(|p| p.side == att && p.can_act() && (p.moving() || p.move_to.is_some() || matches!(p.busy, rb_core::person::Busy::Speaking { .. })));
+            if at_rest || w.t >= limit { return Some(if near(att, 25.0) > 0 { Outcome::AttackerTookObjective } else { Outcome::TimeLimit }) }
+        }
     }
     None
 }

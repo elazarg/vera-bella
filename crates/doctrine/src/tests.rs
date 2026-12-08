@@ -43,6 +43,7 @@ fn me_at(id: u32, pos: V2, weapon: Option<WeaponClass>) -> SelfView {
         smoke_grenades: 0,
         carrying_message: false,
         carry_to: None,
+        speaking_until: None,
     }
 }
 

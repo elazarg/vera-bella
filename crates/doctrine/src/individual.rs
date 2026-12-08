@@ -194,6 +194,14 @@ pub struct Individual {
     clear_at_hold: Option<Time>,
     /// Base of fire: the direction its fire shifts along a work (latched once chosen).
     shift_dir: Option<bool>,
+    /// Line of fire to an unseen target (area fire, a heard or lost contact): (my place, the
+    /// target, when checked, the posture it is clear from: None if masked), and the posture I
+    /// must come up to for the current shot if lying down masks it (see `line_of_fire`).
+    fire_mask: Option<(V2, V2, Time, Option<Posture>)>,
+    fire_up: Option<Posture>,
+    /// Orders addressed to me personally still to be acknowledged: (message, sender, where he
+    /// spoke from, heard well enough to act on, when heard).
+    acks: VecDeque<(MsgId, PersonId, V2, bool, Time)>,
 }
 
 impl Individual {
@@ -245,6 +253,9 @@ impl Individual {
             clear_burst: None,
             clear_at_hold: None,
             shift_dir: None,
+            fire_mask: None,
+            fire_up: None,
+            acks: VecDeque::new(),
         }
     }
 
@@ -294,6 +305,28 @@ impl Individual {
     }
 
     pub(crate) fn team(&self) -> Team { self.era.team_of(self.role) }
+
+    /// Acknowledge an order given to me personally ("Wilco", Report::Ack) or, if I could not
+    /// make it out, ask for it again (Report::SayAgain), by voice if the sender is within reach
+    /// of a short report; otherwise the sender gets no acknowledgement. Runs before the leader
+    /// layers, so the acknowledgement comes before a squad leader briefs his men (FM 7-10,
+    /// 1942: orders are acknowledged; grade C as practice, D as timing).
+    pub(crate) fn acknowledge(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
+        let t = obs.t;
+        self.acks.retain(|a| t - a.4 <= 20.0);
+        if plan.say.is_some() || !can_say(obs) {
+            return;
+        }
+        let Some((id, sender, origin, ok, _)) = self.acks.front().copied() else { return };
+        let at = sit.friend_pos(obs, sender).unwrap_or(origin);
+        let reach = (sit.reach.0, sit.cmd_reach.max(sit.reach.1));
+        self.acks.pop_front();
+        if let Some(ch) = voice_for(obs.me.pos.dist(at), reach) {
+            let r = if ok { Report::Ack(id) } else { Report::SayAgain(id) };
+            plan.say(Act::Say { channel: ch, to: Addressee::Person(sender), content: Content::Report(r) });
+            plan.note(37, if ok { "acknowledging the order" } else { "asking for the order again" });
+        }
+    }
 
     /// Direction of the assault (from where the order was first held toward the objective).
     pub(crate) fn attack_dir(&self) -> Option<f64> { self.attack_dir }
@@ -356,12 +389,20 @@ impl Individual {
                         }
                     }
                 }
-                // A man who could not make out an order does not act on a wrong one; he follows his leader.
-                Content::Order(_) if r.quality == rb_core::c2::Reception::Garbled => {}
+                // A man who could not make out an order does not act on a wrong one; he follows his
+                // leader, and asks for it again if it was meant for him.
+                Content::Order(_) if r.quality == rb_core::c2::Reception::Garbled => {
+                    if m.to == Addressee::Person(me.id) {
+                        self.acks.push_back((m.id, m.sender, m.origin, false, t));
+                    }
+                }
                 Content::Order(_) if !addressed => {}
                 Content::Order(o) => {
                     if (o.to == bv.unit || Some(o.to) == bv.parent_unit) && !self.held.iter().any(|h| h.id == o.id) {
                         self.held.push(o.clone());
+                    }
+                    if m.to == Addressee::Person(me.id) {
+                        self.acks.push_back((m.id, m.sender, m.origin, true, t));
                     }
                 }
                 Content::Report(rep) => self.reports_in.push(InReport { from: m.sender, report: rep.clone(), origin: m.origin }),
@@ -402,8 +443,8 @@ impl Individual {
         let mut hit = false;
         let mut nm_bearing: Option<f64> = None;
         let mut heard_bearing: Option<f64> = None;
-        let mut saw_friends = Vec::new();
-        let mut friends_down = Vec::new();
+        let mut saw_friends = Vec::with_capacity(obs.percepts.len());
+        let mut friends_down = Vec::with_capacity(8);
         for p in obs.percepts {
             match p {
                 Percept::NearMiss { from_bearing, .. } => {
@@ -473,7 +514,7 @@ impl Individual {
             _ => None,
         };
         // Reliable reach from the noise the man hears: speech must clear it by a margin (more
-        // for a 40-word order than for a two-word drill command). Without a noise reading,
+        // for a 15-word order than for a two-word drill command). Without a noise reading,
         // fall back to the firefight / quiet estimate.
         let (reach, cmd_reach) = if me.noise_db.is_finite() && me.noise_db > 0.0 {
             let n = me.noise_db;
@@ -1401,7 +1442,8 @@ impl Individual {
         if me.nerve == NerveState::Pinned {
             if let Some(th) = sit.threat.filter(|_| !in_cut(obs.map, me.pos)) {
                 let mut rng = rng_for(obs, 1);
-                if t - self.last_shot >= 4.0 && rng.chance(0.15) {
+                // (not into the ground in front of him: he does not raise himself to clear it)
+                if t - self.last_shot >= 4.0 && rng.chance(0.15) && self.line_of_fire(obs, th) == Some(me.posture) {
                     let rounds = self.era.burst(class, &mut rng).min(me.loaded).max(1);
                     plan.weapon.push(Act::Fire { at: AimPoint::Area(th), rounds });
                     self.last_shot = t;
@@ -1414,6 +1456,7 @@ impl Individual {
         if moving && !self.assault_fire {
             return;
         }
+        self.fire_up = None;
         let defending = matches!(task, Some(Task::Defend { .. } | Task::SupportByFire { .. }));
         let max_r = self.era.max_range_m(class);
         let open_r = self.era.open_range_m(class, defending);
@@ -1442,7 +1485,10 @@ impl Individual {
                 self_defence || (perm && (tg.dist <= open_r || (tg.firing && tg.dist <= max_r)))
             };
             let refused = self.fire_refused.is_some_and(|(a, at)| a == AimPoint::Contact(tg.key) && t - at < 3.0);
-            if allowed && !lifted && !refused && !self.friend_in_line(obs, tg.pos) {
+            // an unseen target (heard, or lost from view) only with a line of fire to it
+            let line = if tg.visible || moving { Some(me.posture) } else if allowed && !lifted && !refused { self.line_of_fire(obs, tg.pos) } else { None };
+            if allowed && !lifted && !refused && line.is_some() && !self.friend_in_line(obs, tg.pos) {
+                self.fire_up = line.filter(|p| *p != me.posture && *p == Posture::Kneeling);
                 if moving {
                     if tg.dist <= 60.0 && t - self.last_shot >= self.era.fire_interval_s(class, true) {
                         let mut rng = rng_for(obs, 2);
@@ -1468,7 +1514,9 @@ impl Individual {
         }
         if perm {
             if let Some(p) = self.area_target(obs, sit) {
-                if p.dist(me.pos) <= max_r && !self.friend_in_line(obs, p) {
+                let line = if p.dist(me.pos) <= max_r { self.line_of_fire(obs, p) } else { None };
+                if line.is_some() && !self.friend_in_line(obs, p) {
+                    self.fire_up = line.filter(|q| *q != me.posture && *q == Posture::Kneeling);
                     self.shoot(obs, AimPoint::Area(p), p, false, class, plan);
                 }
             }
@@ -1611,7 +1659,7 @@ impl Individual {
         // or fire step to fire over the parapet (FM 21-100, 1941), unless the target can be
         // fired at from the crouch (along the trench he is in).
         let dug = in_cut(obs.map, me.pos);
-        let parapet = if dug { !Self::fire_from(obs, Posture::Kneeling, pos) } else { self.fight_posture == Some(Posture::Kneeling) };
+        let parapet = if dug { !Self::fire_from(obs, Posture::Kneeling, pos) } else { self.fight_posture == Some(Posture::Kneeling) || self.fire_up == Some(Posture::Kneeling) };
         let up = if dug { Posture::Standing } else { Posture::Kneeling };
         let next_in = self.era.fire_interval_s(class, !aimed) - (t - self.last_shot);
         if parapet && next_in <= 1.0 {
@@ -1716,6 +1764,49 @@ impl Individual {
     /// between)? A man in an excavation stands on its floor or fire step.
     fn burst_reaches(obs: &Observation, at: V2, p: V2, posture: Posture) -> bool {
         !obs.map.sight(at.with_z(burst_z(obs.map, at)), p.with_z(obs.map.base_z(p, posture) + posture.top_m() * 0.6)).blocked
+    }
+
+    /// The posture from which I have a line of fire to an unseen target at `pos` (area fire, a
+    /// heard or lost contact), or None if the ground or a wall masks it. A man does not fire into
+    /// a crest or bank in front of him: a firing position needs a field of fire, and fire from
+    /// behind a masking crest is wasted and endangers friends in front (FM 7-10, 1942, and
+    /// FM 21-100, 1941: fields of fire, masking crests; grade C). Lying down masked but clear
+    /// kneeling, he comes up on a knee for each shot, as behind a parapet; in a dug position he
+    /// stands to fire. The line runs from his eye to 0.5 m above the ground at the target (the
+    /// kernel's aim point for an unseen target), tested only to MASK_SHORT_M short of the target,
+    /// so that a bank or parapet right in front of the enemy does not count as masking (fire on
+    /// it is aimed suppressive fire). Checked at most every 3 s from about the same place.
+    fn line_of_fire(&mut self, obs: &Observation, pos: V2) -> Option<Posture> {
+        const MASK_SHORT_M: f64 = 15.0;
+        let me = obs.me;
+        if let Some((at, tg, when, r)) = self.fire_mask {
+            if at.dist(me.pos) < 2.0 && tg.dist(pos) < 3.0 && obs.t - when < 3.0 {
+                return r;
+            }
+        }
+        let map = obs.map;
+        let d = me.pos.dist(pos);
+        let clear = |posture: Posture| {
+            let eye = me.pos.with_z(map.base_z(me.pos, posture) + posture.eye_height_m());
+            let tz = map.ground(pos) + 0.5;
+            if d <= MASK_SHORT_M + 1.0 {
+                return true;
+            }
+            let f = 1.0 - MASK_SHORT_M / d;
+            let q = me.pos.lerp(pos, f).with_z(eye.z + (tz - eye.z) * f);
+            !map.sight(eye, q).blocked
+        };
+        let r = if in_cut(map, me.pos) {
+            clear(Posture::Standing).then_some(Posture::Standing)
+        } else if clear(me.posture) {
+            Some(me.posture)
+        } else if me.posture == Posture::Prone && clear(Posture::Kneeling) {
+            Some(Posture::Kneeling)
+        } else {
+            None
+        };
+        self.fire_mask = Some((me.pos, pos, obs.t, r));
+        r
     }
 
     /// Can I fire at a target at `pos` from where I am in this posture: is the line from my eye
@@ -1852,6 +1943,10 @@ impl Individual {
         // accepted; a shout is allowed while throwing). Listeners keep clear of the burst.
         if let Some((at, thrown)) = self.throw_shout.take() {
             if matches!(me.busy, Busy::Throwing { .. }) {
+                // the warning cuts into anything he was saying
+                if me.speaking_until.is_some() {
+                    acts.push(Act::Interrupt);
+                }
                 acts.push(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::All, content: Content::Command(Command::Grenade { at }) });
                 self.grenade_warn.push((at, thrown + GRENADE_FUSE_S + 0.5));
             }
@@ -1869,7 +1964,13 @@ impl Individual {
             }
         }
         if let Some(s) = plan.say {
-            if can_say(obs) {
+            // one utterance at a time: a new one waits for the current one to end, unless a
+            // layer cut in (urgent): then the current one is broken off first
+            let speaking = obs.me.speaking_until.is_some();
+            if plan.interrupt && speaking && !matches!(me.busy, Busy::Treating { .. }) {
+                acts.push(Act::Interrupt);
+                acts.push(s);
+            } else if can_say(obs) {
                 acts.push(s);
             }
         }

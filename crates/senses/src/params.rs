@@ -68,6 +68,13 @@ pub const SMOKE_OPAQUE: Param = Param::new(0.05, "1", Grade::D, "optical depth 3
 /// Position error: base, plus fraction of range (1 sd radius), m and 1.
 pub const POS_ERR_BASE_M: Param = Param::new(1.0, "m", Grade::D, "eyeball placement");
 pub const POS_ERR_RANGE_FRAC: Param = Param::new(0.02, "1", Grade::D, "range-estimation error by eye ~10-20 % along, small across; 2 % radial-equivalent");
+/// Across the line of sight a man seen is placed by his bearing, which the eye reads far better
+/// than his range: 1 sd, mrad. Visual acuity is ~0.3 mrad (1 arcmin); pointing at a man-sized
+/// object against a background, relating it to features and the body's own hold limit placement
+/// to roughly a mil. The isotropic error above (POS_ERR_*) is kept along the line of sight, where
+/// range estimation by eye is the limit. Without this split a man aimed at a seen head 300 m off
+/// was placed ~5 m to one side and every shot missed by that much.
+pub const POS_ERR_BEARING_MRAD: Param = Param::new(1.0, "mrad", Grade::D, "visual acuity 0.3 mrad (Snellen 1 arcmin) and ~1 mil pointing/reference error; estimate");
 /// Tracking shrinks the error towards this fraction with time constant TRACK_TAU_S.
 pub const POS_ERR_TRACK_FLOOR: Param = Param::new(0.35, "1", Grade::T, "prolonged observation improves placement");
 pub const TRACK_TAU_S: Param = Param::new(8.0, "s", Grade::T, "observation time constant");
@@ -134,6 +141,15 @@ pub const NM_CAP: Param = Param::new(2.0, "1", Grade::T, "cap per round");
 /// Fraction of the near-miss weight for a round that is subsonic where it passes, or that strikes
 /// the ground near the man (whizz, thud and dust spout, but no crack at the ear).
 pub const NM_SUBSONIC: Param = Param::new(0.5, "1", Grade::T, "the crack (~130-150 dB at a few m) is the main suppressive cue; impacts and subsonic passes are still felt");
+/// A comrade's round is outgoing fire, not a near miss, when the man is no farther from the
+/// shooter than the round's closest approach plus this slack, m: the closest approach is then at
+/// or behind the muzzle (he is beside or behind the shooter) and the round is moving away from
+/// him. Soldiers tell their own fire going out (report beside them, crack receding) from incoming
+/// fire, and suppression is by definition the response to incoming fire (fire perceived as a
+/// threat to oneself); the exemption is qualitative, its geometry an estimate: grade D. Before
+/// this a rifleman beside an MG firing 7-round bursts took ~2 suppression units a burst from his
+/// own gun (Lanzerath: German friendly near-miss weight ~0.8 of the hostile).
+pub const OUTGOING_SLACK_M: Param = Param::new(3.0, "m", Grade::D, "geometry: muzzle 0.7 m ahead of the shooter plus body widths; estimate");
 /// Blast weight: (REF / dist)^1.5, capped at 3.
 pub const BLAST_REF_M: Param = Param::new(15.0, "m", Grade::T, "grenade at 15 m = one unit");
 /// Suppression from being hit.

@@ -76,6 +76,9 @@ pub struct SquadLeaderDrill {
     shift_called: bool,
     /// Since when the clearing frame has been lost.
     clear_lost: Option<Time>,
+    /// When the briefing on the order in force was started (while it is being given, an
+    /// urgent command may cut it short).
+    brief_at: Option<Time>,
 }
 
 impl SquadLeaderDrill {
@@ -107,6 +110,7 @@ impl SquadLeaderDrill {
             whistle: None,
             shift_called: false,
             clear_lost: None,
+            brief_at: None,
         }
     }
 
@@ -117,7 +121,10 @@ impl SquadLeaderDrill {
         for (act, why) in &obs.me.refused {
             match act {
                 Act::Say { content: Content::Report(r), .. } => self.report(r.clone(), t),
-                Act::Say { content: Content::Order(_), to: Addressee::Unit(_), .. } => self.relayed = false,
+                Act::Say { content: Content::Order(_), to: Addressee::Unit(_), .. } => {
+                    self.relayed = false;
+                    self.brief_at = None;
+                }
                 Act::Say { content: Content::Command(c), .. } if !self.shouts.contains(c) => self.shouts.push_front(*c),
                 Act::ThrowSmoke { .. } if *why != "no smoke grenades" => self.last_smoke = t - SMOKE_INTERVAL_S + 3.0,
                 _ => {}
@@ -211,6 +218,7 @@ impl SquadLeaderDrill {
                     let act = Act::Say { channel: Channel::Voice { shout: far }, to: Addressee::Unit(obs.billet.unit), content: Content::Order(relay) };
                     if plan.say(act) {
                         self.relayed = true;
+                        self.brief_at = Some(t);
                         plan.note(39, "briefing the squad on the order");
                     }
                 }
@@ -219,7 +227,18 @@ impl SquadLeaderDrill {
 
         self.smoke(obs, sit, plan);
 
-        // one utterance per step: drill commands first, then reports upward
+        // "Get down!" / "Fall back!" cut a briefing in progress short: the men get what was
+        // said so far, and the briefing is given again once the fire has stopped
+        let briefing = self.brief_at.is_some_and(|b| me.speaking_until.is_some_and(|s| s - b <= 10.0));
+        if briefing && matches!(self.shouts.front(), Some(Command::GetDown | Command::FallBack)) {
+            if let Some(c) = self.shouts.pop_front() {
+                plan.cut_in(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::Unit(obs.billet.unit), content: Content::Command(c) });
+                plan.note(43, "breaking off the briefing: urgent drill command");
+                self.relayed = false;
+                self.brief_at = None;
+            }
+        }
+        // one utterance at a time: drill commands first, then reports upward
         if can_say(obs) && plan.say.is_none() {
             if let Some(code) = self.whistle.take() {
                 let to = Addressee::Unit(obs.billet.parent_unit.unwrap_or(obs.billet.unit));

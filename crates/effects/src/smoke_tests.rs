@@ -208,3 +208,22 @@ fn wp_burst_burns_men_close_by() {
     println!("WP aimed at a man 20 m away: burnt in {burnt} of {n}");
     assert!(burnt > 0 && burnt < n / 2);
 }
+
+/// rb_core::smokeindex: the indexed transmittance has the same bits as the plain sum.
+#[test]
+fn indexed_smoke_sum_is_bit_identical() {
+    let mut w = smoke_world(0.0);
+    let mut rng = rb_core::Rng::stream(7, &[1]);
+    for _ in 0..120 {
+        let pos = V2::new(rng.range(200.0, 800.0), rng.range(100.0, 500.0));
+        let sigma_m = 2.0 + 40.0 * rng.f64() * rng.f64();
+        w.smoke.push(SmokeCloud { kind: SmokeKind::Hc, source: None, pos, sigma_m, height_m: 8.0, centre_depth: rng.range(0.3, 3.3), born: 0.0, emit_until: 0.0 });
+    }
+    let mut ix = rb_core::smokeindex::SmokeIndex::default();
+    w.index_smoke(&mut ix);
+    for _ in 0..4000 {
+        let a = V3::new(rng.range(0.0, 1000.0), rng.range(0.0, 600.0), 1.6);
+        let b = V3::new(rng.range(0.0, 1000.0), rng.range(0.0, 600.0), rng.range(0.3, 2.3));
+        assert_eq!(w.smoke_transmittance(a, b).to_bits(), w.smoke_transmittance_on(a, b, &ix, f64::INFINITY).to_bits());
+    }
+}

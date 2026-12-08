@@ -8,6 +8,7 @@ pub mod geom;
 pub mod rng;
 pub mod terrain;
 pub mod wallgrid;
+pub mod smokeindex;
 pub mod data;
 pub mod body;
 pub mod person;
@@ -22,6 +23,12 @@ pub mod ports;
 pub use geom::{V2, V3};
 pub use rng::Rng;
 pub use world::World;
+
+/// Numerical shortcuts that change results only at the rounding level (docs/05-performance.md
+/// §4): `V2::len` by `sqrt(x² + y²)` instead of `hypot`, and the voice-reach solver by Newton
+/// steps instead of 50 bisections. The `legacy-numerics` feature turns them off and restores the
+/// former arithmetic bit for bit.
+pub const FAST_NUMERICS: bool = !cfg!(feature = "legacy-numerics");
 
 /// Simulation time in seconds since scenario start.
 pub type Time = f64;

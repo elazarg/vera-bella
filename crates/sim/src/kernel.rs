@@ -72,6 +72,20 @@ pub struct Sim {
     /// Acts refused since each person's last decision (fed back in SelfView.refused).
     refused: Vec<Vec<(Act, &'static str)>>,
     current_act: Option<Act>,
+    /// Utterance in progress per person (voice, whistle, briefing a runner): message, end, channel.
+    speaking: Vec<Option<(MsgId, Time, Channel)>>,
+    /// Acts proposed in the current decision step: (person index, coarse, act). Reused buffer.
+    proposed: Vec<(u32, bool, Act)>,
+    /// Rounds fired in the current decision step whose effects wait until every weapon act of
+    /// the step is resolved (see `decide`).
+    deferred_rounds: Vec<(PersonId, V2, WeaponClass, Vec<RoundOutcome>, Rng)>,
+    defer_rounds: bool,
+    /// Adoption diff around belief integration: persons with an order in their inbox, and the
+    /// order ids they held before. Reused buffers.
+    adopt_check: Vec<u32>,
+    held_orders: Vec<(u32, u64)>,
+    /// Last reason logged per person (verbose logs only).
+    last_reason: Vec<String>,
     /// Per-stage timers (`rb run --profile`); None: no timestamps are taken.
     pub prof: Option<Box<Profile>>,
 }
@@ -100,7 +114,8 @@ impl Sim {
         w.terrain.index_walls();
         seed_friend_marks(&mut w);
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
-            stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], grenades: vec![], smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None }
+            stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], grenades: vec![], smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
+            speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n] }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -145,7 +160,9 @@ impl Sim {
             self.toc(Stage::Perceive, t0);
             let t0 = self.tic();
             let inbox = std::mem::replace(&mut self.inbox_belief, vec![vec![]; self.w.persons.len()]);
+            self.note_held_orders(&inbox);
             self.models.senses.integrate(&mut self.w, &self.percepts, &inbox, pdt);
+            self.log_adoptions(&inbox);
             self.toc(Stage::Integrate, t0);
             self.decide();
         }
@@ -180,10 +197,34 @@ impl Sim {
         self.w.t = self.w.tick as f64 * dt;
     }
 
+    /// Before belief integration: who has an order in his inbox, and which orders he holds.
+    fn note_held_orders(&mut self, inbox: &[Vec<Received>]) {
+        self.adopt_check.clear();
+        self.held_orders.clear();
+        for (i, ib) in inbox.iter().enumerate() {
+            if !ib.iter().any(|r| matches!(r.understood, Content::Order(_))) { continue }
+            self.adopt_check.push(i as u32);
+            self.held_orders.extend(self.w.persons[i].belief.orders.iter().map(|o| (i as u32, o.id)));
+        }
+    }
+
+    /// After belief integration: an order now held that was not held before was adopted from
+    /// this step's inbox (`OrderAdopted`, with the message it came in). Overheard orders that
+    /// integration rightly ignored produce nothing.
+    fn log_adoptions(&mut self, inbox: &[Vec<Received>]) {
+        let t = self.w.t;
+        for &i in &self.adopt_check {
+            for o in &self.w.persons[i as usize].belief.orders {
+                if self.held_orders.contains(&(i, o.id)) { continue }
+                let msg = inbox[i as usize].iter().rev().find(|r| matches!(&r.understood, Content::Order(x) if x.id == o.id)).map_or(MsgId(0), |r| r.msg.id);
+                self.w.log.events.push(Event::OrderAdopted { t, who: PersonId(i), order: o.id, msg, task: o.task.describe() });
+            }
+        }
+    }
+
     fn deliver(&mut self, to: PersonId, r: Received) {
-        // Orders reaching a unit leader become the unit's orders of record (for the log only;
-        // a successor does not inherit them unless told).
-        if let Content::Order(o) = &r.understood { self.w.log.push(Event::OrderAccepted { t: self.w.t, who: to, order: o.id }); }
+        // Adoption of an order is logged where it enters belief (`log_adoptions`), not here: a
+        // bystander who overhears an order receives it but does not adopt it.
         self.stats.msgs_received += 1;
         self.inbox_belief[to.0 as usize].push(r.clone());
         self.inbox_ctrl[to.0 as usize].push(r);
@@ -191,8 +232,88 @@ impl Sim {
 
     // ---------------------------------------------------------------- decisions
 
+    /// Decisions and arbitration (docs/01 §4.3 steps 5–6). Every controller reads the same
+    /// post-perception world: all observations are built, and all controllers stepped, before
+    /// any act is applied. The proposed acts are then resolved in a fixed, documented order:
+    ///
+    /// 1. **Claims on another person** (a messenger taken to carry a runner message): one
+    ///    claimant per messenger, the most senior billet (`Billet::rank`), ties broken by a draw
+    ///    from the seeded ARBITRATION stream (P7); the others are refused.
+    /// 2. **Body acts** (move, stop, posture, face, watch, aim, reload, clear stoppage, treat; the
+    ///    leader of a coarse unit steers its element), in roster order. Each touches only the
+    ///    actor's own state, so the order does not matter.
+    /// 3. **Speech** (interrupt, voice, whistle, hand signal), in roster order (it numbers the
+    ///    messages).
+    /// 4. **Weapons** (fire, grenade, smoke), in roster order, with the effects of the rounds on
+    ///    the people they hit held back until every weapon act of the step is resolved: a man hit
+    ///    in this step still gets off the shot he decided on, whatever his place in the roster.
+    ///
+    /// Within a phase a person's acts keep the order his controller gave them.
     fn decide(&mut self) {
         let n = self.w.persons.len();
+        let mut proposed = std::mem::take(&mut self.proposed);
+        proposed.clear();
+        self.observe_and_propose(n, &mut proposed);
+        let t0 = self.tic();
+        self.resolve_claims(&mut proposed);
+        for phase in 2..=4u8 {
+            self.defer_rounds = phase == 4;
+            for k in 0..proposed.len() {
+                if proposed[k].0 == u32::MAX || act_phase(&proposed[k].2) != phase { continue }
+                let (i, coarse) = (proposed[k].0 as usize, proposed[k].1);
+                let a = std::mem::replace(&mut proposed[k].2, Act::Stop);
+                if !coarse { self.apply(p_id(i), a); continue }
+                // The leader's own movement decisions steer the element (decisions are never coarsened).
+                let u = self.w.persons[i].unit;
+                match a {
+                    Act::Say { .. } | Act::Interrupt => self.apply(p_id(i), a),
+                    Act::Move { to, pace } => crate::fidelity::steer(self, u, Some(to), pace),
+                    Act::Stop => crate::fidelity::steer(self, u, None, Pace::Walk),
+                    _ => {}
+                }
+            }
+        }
+        self.defer_rounds = false;
+        let mut deferred = std::mem::take(&mut self.deferred_rounds);
+        for (shooter, from, class, outcomes, mut rng) in deferred.drain(..) { self.resolve_rounds(shooter, from, class, outcomes, &mut rng); }
+        self.deferred_rounds = deferred;
+        proposed.clear();
+        self.proposed = proposed;
+        self.toc(Stage::Apply, t0);
+    }
+
+    /// Phase 1 of `decide`: settle claims on a messenger, apply the winning runner message and
+    /// refuse the others. Resolved entries are marked with person index `u32::MAX`.
+    fn resolve_claims(&mut self, proposed: &mut [(u32, bool, Act)]) {
+        for k in 0..proposed.len() {
+            let Act::Say { channel: Channel::Runner { messenger }, .. } = proposed[k].2 else { continue };
+            // Best claimant on this messenger: senior billet first, then the seeded draw.
+            let key = |s: &Sim, i: u32| (s.w.persons[i as usize].billet.rank(), Rng::stream(s.w.seed, &[tag::ARBITRATION, s.w.tick, messenger.0 as u64, i as u64]).u64());
+            let mut best = (k, key(self, proposed[k].0));
+            for j in k + 1..proposed.len() {
+                if matches!(proposed[j].2, Act::Say { channel: Channel::Runner { messenger: m }, .. } if m == messenger) {
+                    let kj = key(self, proposed[j].0);
+                    if kj > best.1 { best = (j, kj); }
+                }
+            }
+            for j in k..proposed.len() {
+                if !matches!(proposed[j].2, Act::Say { channel: Channel::Runner { messenger: m }, .. } if m == messenger) { continue }
+                let a = std::mem::replace(&mut proposed[j].2, Act::Interrupt);
+                proposed[j].1 = false;
+                let who = p_id(proposed[j].0 as usize);
+                if j == best.0 { self.apply(who, a); } else {
+                    self.current_act = Some(a);
+                    self.refuse(who, "messenger claimed by another leader");
+                    self.current_act = None;
+                }
+                proposed[j].0 = u32::MAX; // resolved
+            }
+        }
+    }
+
+    /// Phase A of `decide`: build every observation from the same world state and collect the
+    /// proposed acts. Nothing is applied here.
+    fn observe_and_propose(&mut self, n: usize, proposed: &mut Vec<(u32, bool, Act)>) {
         for i in 0..n {
             let p = &self.w.persons[i];
             if !p.can_act() { continue }
@@ -214,22 +335,21 @@ impl Sim {
             };
             self.toc(Stage::Controllers, t0);
             if let Some(p) = self.prof.as_mut() { p.decisions += 1; }
-            let t0 = self.tic();
+            if self.w.log.verbose { self.sample_reason(i); }
             self.inbox_ctrl[i].clear();
             self.refused[i].clear();
-            for a in acts {
-                if !coarse { self.apply(p_id(i), a); continue }
-                // The leader's own movement decisions steer the element (decisions are never coarsened).
-                let u = self.w.persons[i].unit;
-                match a {
-                    Act::Say { .. } => self.apply(p_id(i), a),
-                    Act::Move { to, pace } => crate::fidelity::steer(self, u, Some(to), pace),
-                    Act::Stop => crate::fidelity::steer(self, u, None, Pace::Walk),
-                    _ => {}
-                }
-            }
-            self.toc(Stage::Apply, t0);
+            proposed.extend(acts.into_iter().map(|a| (i as u32, coarse, a)));
         }
+    }
+
+    /// Log the controller's dominant reason when it changes (verbose logs only; one event per
+    /// change, never per decision).
+    fn sample_reason(&mut self, i: usize) {
+        let r = self.controllers[i].reason();
+        if r.is_empty() || r == self.last_reason[i] { return }
+        self.last_reason[i].clear();
+        self.last_reason[i].push_str(r);
+        self.w.log.events.push(Event::Reason { t: self.w.t, who: p_id(i), why: r.to_string() });
     }
 
     pub fn self_view(&self, id: PersonId) -> SelfView {
@@ -244,7 +364,8 @@ impl Sim {
             weapon: class, loaded, spare, capacity: cap, stoppage: stop, grenades: p.kit.grenades, busy: p.busy.clone(),
             aiming: p.aim.as_ref().map(|a| a.at), aim_since: p.aim.as_ref().map(|a| a.since),
             refused: self.refused[id.0 as usize].clone(), noise_db: self.w.noise.level_at(p.pos, self.w.t), smoke_grenades: p.kit.smoke_grenades,
-            carrying_message: p.carrying.is_some(), carry_to: p.carrying.as_ref().map(|c| c.1) }
+            carrying_message: p.carrying.is_some(), carry_to: p.carrying.as_ref().map(|c| c.1),
+            speaking_until: self.speaking[id.0 as usize].map(|s| s.1).filter(|&u| u > self.w.t + 1e-9) }
     }
 
     pub fn billet_view(&self, id: PersonId) -> BilletView {
@@ -272,7 +393,7 @@ impl Sim {
         if let Some(a) = self.current_act.clone() { let r = &mut self.refused[who.0 as usize]; if r.len() < 16 { r.push((a, why)); } }
         self.stats.refused += 1;
         *self.stats.refused_by.entry(why).or_default() += 1;
-        if self.w.log.verbose { self.w.log.push(Event::ActRefused { t: self.w.t, who, why }); }
+        if self.w.log.verbose { let act = self.current_act.as_ref().map_or("?", |a| a.kind()); self.w.log.push(Event::ActRefused { t: self.w.t, who, act, why }); }
     }
 
     fn free(&self, who: PersonId) -> bool { matches!(self.w.person(who).busy, Busy::Free) }
@@ -375,6 +496,7 @@ impl Sim {
                 self.smokes.push((who, at, t + 1.5, kind));
             }
             Act::Say { channel, to, content } => self.say(who, channel, to, content),
+            Act::Interrupt => self.interrupt(who),
             Act::Treat(patient) => {
                 if !self.free(who) { return self.refuse(who, "busy") }
                 let pp = self.w.person(patient);
@@ -466,7 +588,7 @@ impl Sim {
         self.stimuli.push(Stimulus::Shot { shooter: who, from: pos, class: wt.class, db_1m: wt.report_db.v() });
         self.w.log.push(Event::Shot { t, shooter: who, rounds, from: pos, aim: aim2 });
         self.stats.on_shot(side, wt.class, rounds, pos, &self.w, t);
-        self.resolve_rounds(who, pos, wt.class, outcomes, &mut rng);
+        if self.defer_rounds { self.deferred_rounds.push((who, pos, wt.class, outcomes, rng)); } else { self.resolve_rounds(who, pos, wt.class, outcomes, &mut rng); }
     }
 
     fn resolve_rounds(&mut self, shooter: PersonId, from: V2, class: WeaponClass, outcomes: Vec<RoundOutcome>, rng: &mut Rng) {
@@ -497,7 +619,13 @@ impl Sim {
         let t = self.w.t;
         let id = MsgId(self.w.next_msg); self.w.next_msg += 1;
         let p = self.w.person(who);
-        if matches!(p.busy, Busy::Speaking { .. } | Busy::Treating { .. }) && !matches!(channel, Channel::Voice { shout: true }) { return self.refuse(who, "busy") }
+        // One utterance at a time (voice, whistle, briefing a runner): no new one starts, shout
+        // or not, until the current one is finished or broken off (`Act::Interrupt`). A hand
+        // signal is not an utterance, but a man briefing or being briefed has no hand free.
+        let utterance = !matches!(channel, Channel::HandSignal);
+        if utterance && self.speaking[who.0 as usize].is_some_and(|s| s.1 > t + 1e-9) { return self.refuse(who, "already speaking") }
+        if matches!(p.busy, Busy::Speaking { .. }) { return self.refuse(who, "busy") }
+        if matches!(p.busy, Busy::Treating { .. }) && !matches!(channel, Channel::Voice { shout: true }) { return self.refuse(who, "busy") }
         if p.body.consciousness == Consciousness::Impaired && matches!(content, Content::Order(_)) { return self.refuse(who, "too impaired to give orders") }
         let words = content.words() as f64;
         let (p_side, p_pos, p_billet, p_unit) = (p.side, p.pos, p.billet, p.unit);
@@ -512,11 +640,13 @@ impl Sim {
                 let Some(target) = target else { return self.refuse(who, "no addressee") };
                 // Briefing the runner takes time: verbal order at ~2.5 words/s.
                 let dur = words / 2.5;
+                let (order, re) = (content.order_id(), content.answers());
                 let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
-                self.w.log.push(Event::MsgSent { t, id, sender: who, channel, summary: format!("runner to {:?}", to) });
+                self.w.log.push(Event::MsgSent { t, id, sender: who, channel, summary: format!("runner to {:?}", to), to, order, re, dur_s: dur });
                 self.w.person_mut(who).busy = Busy::Speaking { until: t + dur };
                 let mm = self.w.person_mut(messenger);
                 mm.carrying = Some((msg, target)); mm.busy = Busy::Speaking { until: t + dur };
+                self.speaking[who.0 as usize] = Some((id, t + dur, channel));
                 self.stats.msgs_sent += 1;
             }
             Channel::Whistle => {
@@ -524,6 +654,7 @@ impl Sim {
                 let dur = match content { Content::Code(c) => 0.5 * c as f64, _ => return self.refuse(who, "whistle carries codes only") };
                 let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
                 self.models.comms.emit(&self.w, msg);
+                self.speaking[who.0 as usize] = Some((id, t + dur, channel));
                 self.stats.msgs_sent += 1;
             }
             Channel::Voice { shout } => {
@@ -532,6 +663,7 @@ impl Sim {
                 self.models.comms.emit(&self.w, msg);
                 let pm = self.w.person_mut(who);
                 if matches!(pm.busy, Busy::Free) { pm.busy = Busy::Speaking { until: t + dur }; }
+                self.speaking[who.0 as usize] = Some((id, t + dur, channel));
                 self.stats.msgs_sent += 1;
             }
             Channel::HandSignal => {
@@ -540,6 +672,21 @@ impl Sim {
                 self.models.comms.emit(&self.w, msg);
                 self.stats.msgs_sent += 1;
             }
+        }
+    }
+
+    /// Break off the utterance in progress: comms resolves the part said so far for every
+    /// listener (`MsgInterrupted` and the receptions are logged). A runner's briefing cannot be
+    /// broken off (the runner is already committed).
+    fn interrupt(&mut self, who: PersonId) {
+        let t = self.w.t;
+        let i = who.0 as usize;
+        let Some((id, _, ch)) = self.speaking[i].filter(|s| s.1 > t + 1e-9) else { return self.refuse(who, "not speaking") };
+        if matches!(ch, Channel::Runner { .. }) { return self.refuse(who, "cannot break off a runner's briefing") }
+        self.speaking[i] = None;
+        if matches!(self.w.person(who).busy, Busy::Speaking { .. }) { self.w.person_mut(who).busy = Busy::Free; }
+        if let Some(ds) = self.models.comms.interrupt(&mut self.w, id) {
+            for d in ds { self.deliver(d.receiver, d.received); }
         }
     }
 
@@ -639,7 +786,7 @@ impl Sim {
                 let partial = matches!(msg.content, Content::Order(_)) && r.chance(0.1);
                 let quality = if partial { Reception::Partial } else { Reception::Clear };
                 let rec = Received { msg: msg.clone(), at: t, quality, understood: msg.content.clone() };
-                self.w.log.push(Event::MsgReceived { t, id: msg.id, receiver: target, quality });
+                self.w.log.push(Event::MsgReceived { t, id: msg.id, receiver: target, quality, addressed: true });
                 self.w.persons[i].carrying = None;
                 self.w.persons[i].busy = Busy::Speaking { until: t + msg.duration_s * 0.5 };
                 self.deliver(target, rec);
@@ -697,6 +844,16 @@ impl Sim {
 }
 
 fn p_id(i: usize) -> PersonId { PersonId(i as u32) }
+
+/// Resolution phase of an act in `Sim::decide` (1 claims, 2 body, 3 speech, 4 weapons).
+fn act_phase(a: &Act) -> u8 {
+    match a {
+        Act::Say { channel: Channel::Runner { .. }, .. } => 1,
+        Act::Say { .. } | Act::Interrupt => 3,
+        Act::Fire { .. } | Act::ThrowGrenade { .. } | Act::ThrowSmoke { .. } => 4,
+        _ => 2,
+    }
+}
 
 /// At scenario start every man knows where the members of his platoon are (they formed up together).
 fn seed_friend_marks(w: &mut World) {

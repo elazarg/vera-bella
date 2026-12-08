@@ -22,6 +22,23 @@ pub enum Task {
     Rally { at: V2 },
 }
 
+impl Task {
+    /// Short description for logs, e.g. "Move to (230, 300)".
+    pub fn describe(&self) -> String {
+        let p = |v: &V2| format!("({:.0}, {:.0})", v.x, v.y);
+        match self {
+            Task::Move { to, .. } => format!("Move to {}", p(to)),
+            Task::Halt => "Halt".into(),
+            Task::Defend { pos, .. } => format!("Defend at {}", p(pos)),
+            Task::SupportByFire { pos, target } => format!("Support by fire from {} on {}", p(pos), p(target)),
+            Task::Assault { obj } => format!("Assault {}", p(obj)),
+            Task::Suppress { target } => format!("Suppress {}", p(target)),
+            Task::Withdraw { to } => format!("Withdraw to {}", p(to)),
+            Task::Rally { at } => format!("Rally at {}", p(at)),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Trigger { Now, OnCode(u8), AtTime(Time) }
 
@@ -87,9 +104,19 @@ pub enum Content {
     Code(u8),
 }
 impl Content {
+    /// Id of the order carried, if any.
+    pub fn order_id(&self) -> Option<u64> { if let Content::Order(o) = self { Some(o.id) } else { None } }
+    /// The message this content answers (acknowledgement, request to repeat, unable), if any.
+    pub fn answers(&self) -> Option<MsgId> {
+        match self { Content::Report(Report::Ack(m) | Report::SayAgain(m) | Report::Unable(m)) => Some(*m), _ => None }
+    }
     /// Approximate number of words needed to say this aloud (sets voice duration and loss).
+    /// A voice order in combat is a short fragmentary order, ~10–20 words ("Second squad, move
+    /// to the hedge corner, two hundred yards, now"); a full five-paragraph order belongs to a
+    /// briefing before contact (FM 7-10, 1942, combat orders; grade D: the word count is an
+    /// estimate). 15 words: ~6 s spoken, ~7.5 s shouted.
     pub fn words(&self) -> u32 {
-        match self { Content::Order(_) => 40, Content::Report(Report::Contact { .. }) => 12, Content::Report(_) => 5, Content::Command(_) => 2, Content::Code(_) => 1 }
+        match self { Content::Order(_) => 15,Content::Report(Report::Contact { .. }) => 12, Content::Report(_) => 5, Content::Command(_) => 2, Content::Code(_) => 1 }
     }
 }
 

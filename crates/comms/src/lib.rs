@@ -31,6 +31,11 @@
 //!   ~60° of his facing, low otherwise; a suppressed receiver rarely notices; vegetation and smoke
 //!   transmittance (`World::smoke_transmittance`) and the receiver's vision scale it. Only `Content::Command` makes sense.
 //!
+//! * **Interruption.** A speaker who breaks off ([`CommsModel::interrupt`]) has said the
+//!   fraction `said` of the message. It is resolved at once for every listener, then capped:
+//!   under 0.25 said nothing usable, under 0.5 at best Garbled, else at best Partial. A whistle
+//!   signal broken off delivers the blasts already blown. `MsgInterrupted` is logged.
+//!
 //! # Addressing
 //!
 //! `Person(p)` → p only. `Unit(u)` → members of u and of all its descendant units. `All` →
@@ -339,7 +344,7 @@ impl CommsModel for FieldComms {
                 let kind = if m.channel == Channel::Whistle { SoundKind::Whistle } else { SoundKind::Voice };
                 w.noise.recent.push(Sound { pos: m.origin, db_1m: db, t: m.emitted_at, source: Some(m.sender), kind });
             }
-            w.log.push(Event::MsgSent { t: m.emitted_at, id: m.id, sender: m.sender, channel: m.channel, summary: summary(m) });
+            w.log.push(Event::MsgSent { t: m.emitted_at, id: m.id, sender: m.sender, channel: m.channel, summary: summary(m), to: m.to, order: m.content.order_id(), re: m.content.answers(), dur_s: f.duration_s });
         }
         // 2. Complete finished transmissions (in emission order, which is deterministic).
         let t = w.t;
@@ -348,8 +353,43 @@ impl CommsModel for FieldComms {
             if f.msg.emitted_at + f.duration_s <= t + 1e-9 { finished.push(f.msg.clone()); false } else { true }
         });
         let mut out = Vec::new();
-        for msg in finished { resolve(w, msg, self.eavesdrop, &mut out); }
+        for msg in finished { resolve(w, msg, self.eavesdrop, 1.0, &mut out); }
         out
+    }
+
+    /// Broken off: the part said so far is resolved now (see [`truncate`]).
+    fn interrupt(&mut self, w: &mut World, id: rb_core::MsgId) -> Option<Vec<Delivery>> {
+        let k = self.inflight.iter().position(|f| f.msg.id == id)?;
+        let f = self.inflight.remove(k);
+        let m = f.msg;
+        if !f.announced {
+            if let Some(db) = source_level_db(m.channel) {
+                let kind = if m.channel == Channel::Whistle { SoundKind::Whistle } else { SoundKind::Voice };
+                w.noise.recent.push(Sound { pos: m.origin, db_1m: db, t: m.emitted_at, source: Some(m.sender), kind });
+            }
+            w.log.push(Event::MsgSent { t: m.emitted_at, id: m.id, sender: m.sender, channel: m.channel, summary: summary(&m), to: m.to, order: m.content.order_id(), re: m.content.answers(), dur_s: f.duration_s });
+        }
+        let said = if f.duration_s > 0.0 { ((w.t - m.emitted_at) / f.duration_s).clamp(0.0, 1.0) } else { 1.0 };
+        w.log.push(Event::MsgInterrupted { t: w.t, id: m.id, sender: m.sender, said });
+        let mut out = Vec::new();
+        resolve(w, m, self.eavesdrop, said, &mut out);
+        Some(out)
+    }
+}
+
+/// What a listener can get from an utterance broken off after the fraction `said` of it
+/// (grade D, estimate): under a quarter said, nothing usable ("cut off before the gist");
+/// under half, at best a garbled message; from half on, at best a partial one (the gist with a
+/// detail missing, `partial`). A whistle signal broken off delivers the blasts already blown
+/// (handled before reception, in `resolve`).
+fn truncate(o: Outcome, msg: &Message, said: f64, rng: &mut Rng) -> Outcome {
+    if said >= 1.0 { return o }
+    match o {
+        Outcome::Got(..) if said < 0.25 => Outcome::Lost("broken off before the gist"),
+        Outcome::Got(Reception::Garbled, c) => Outcome::Got(Reception::Garbled, c),
+        Outcome::Got(..) if said < 0.5 => Outcome::Got(Reception::Garbled, garble(&msg.content, rng)),
+        Outcome::Got(Reception::Clear, _) => Outcome::Got(Reception::Partial, partial(&msg.content, rng)),
+        other => other,
     }
 }
 
@@ -435,8 +475,18 @@ fn receivers(w: &World, msg: &Message) -> Vec<PersonId> {
     v
 }
 
-fn resolve(w: &mut World, msg: Message, eavesdrop: bool, out: &mut Vec<Delivery>) {
+/// Resolve a finished (`said` = 1) or broken-off (`said` < 1) transmission for every listener.
+fn resolve(w: &mut World, msg: Message, eavesdrop: bool, said: f64, out: &mut Vec<Delivery>) {
     let t = w.t;
+    let mut msg = msg;
+    if said < 1.0 && msg.channel == Channel::Whistle {
+        // The blasts already blown are the signal heard.
+        let n = whistle_blasts(&msg.content) as f64;
+        let k = (n * said + 1e-9).floor() as u8;
+        if k == 0 { w.log.push(Event::MsgLost { t, id: msg.id, receiver: None, why: "whistle broken off" }); return }
+        msg.content = Content::Code(k);
+    }
+    let said = if msg.channel == Channel::Whistle { 1.0 } else { said };
     let sender_ok = (msg.sender.0 as usize) < w.persons.len() && w.person(msg.sender).can_act();
     if !sender_ok {
         // Cut off mid-transmission.
@@ -457,7 +507,8 @@ fn resolve(w: &mut World, msg: Message, eavesdrop: bool, out: &mut Vec<Delivery>
     let mut results = Vec::with_capacity(rx.len() + over.len());
     for (&r, addressed) in rx.iter().map(|r| (r, true)).chain(over.iter().map(|r| (r, false))) {
         let mut rng = Rng::stream(w.seed, &[tag::COMMS, msg.id.0, r.0 as u64]);
-        results.push((r, addressed, receive(w, &msg, r, &mut rng)));
+        let o = receive(w, &msg, r, &mut rng);
+        results.push((r, addressed, truncate(o, &msg, said, &mut rng)));
     }
     results.sort_by_key(|x| x.0);
     let mut any = false;
@@ -465,7 +516,7 @@ fn resolve(w: &mut World, msg: Message, eavesdrop: bool, out: &mut Vec<Delivery>
         match o {
             Outcome::Got(quality, understood) => {
                 any = true;
-                w.log.push(Event::MsgReceived { t, id: msg.id, receiver: r, quality });
+                w.log.push(Event::MsgReceived { t, id: msg.id, receiver: r, quality, addressed: addressed || broadcast });
                 out.push(Delivery { receiver: r, received: Received { msg: msg.clone(), at: t, quality, understood } });
             }
             // A broadcast is not "lost" on every person on the field; one summary event below.

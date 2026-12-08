@@ -3,4 +3,9 @@ name = "rb-core"
 edition.workspace = true
 version.workspace = true
 
+[features]
+# Restore the former arithmetic of the numerical shortcuts listed in `FAST_NUMERICS` (bit-for-bit
+# comparison with older builds; see docs/05-performance.md).
+legacy-numerics = []
+
 [dependencies]

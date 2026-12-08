@@ -299,7 +299,13 @@ impl Terrain {
         let step = (self.cell_m * 0.5).max(0.5);
         let n = ((len / step).ceil() as usize).max(1);
         let mut optical_depth = 0.0;
+        // Index (crate::wallgrid): skip runs of samples provably above every ground node and
+        // vegetation top they can touch; valid only while every per-sample test below can fire
+        // only below that top.
+        let (mut run_end, mut run_clear) = (1, false);
         for s in 1..n {
+            if s >= run_end { (run_end, run_clear) = self.sight_run(a, b, s, n); }
+            if run_clear { continue }
             let t = s as f64 / n as f64;
             let p = a.lerp(b, t);
             let g = self.ground(p.xy());

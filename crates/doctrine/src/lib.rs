@@ -194,6 +194,7 @@ impl Controller for Soldier {
         }
         let sit = self.individual.assess(obs);
         let mut plan = util::Plan::default();
+        self.individual.acknowledge(obs, &sit, &mut plan);
         let b = obs.billet;
         if b.is_leader && matches!(b.echelon, Echelon::Platoon | Echelon::Company) {
             self.platoon.step(obs, &sit, &mut self.individual, &mut plan);

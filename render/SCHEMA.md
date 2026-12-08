@@ -8,9 +8,12 @@ vegetation raster, for example).
 * **Version 1** is the original export, which `viewer/index.html` reads.
 * **Version 2** adds fields and leaves every v1 field in place. A v1 reader ignores
   the extra trailing tuple elements and the extra keys.
+* **Version 3** adds the order trace (`msgs`, `reasons`, `trace`) and the run's identity
+  (`meta.build`, `meta.options`). It is additive: every v2 field is unchanged, so a v2
+  reader works on a v3 file (it ignores the new keys).
 
 ```
-rb replay --scenario NAME --seed N --out file.json [--hz N] [--no-legacy]
+rb replay --scenario NAME --seed N --out file.json [--hz N] [--no-legacy] [--no-lod]
 ```
 
 * `--hz N` (1–10, default 2) sets the sample rate of the v2 person tracks.
@@ -27,7 +30,7 @@ counter-clockwise.
 | key | v | meaning |
 |---|---|---|
 | `schema_version` | 2 | integer. Absent means v1 |
-| `meta` | 2 | `{scenario, seed, dt, hz, attacker (side index), objective:[x,y], wind:[vx,vy] m/s (direction it blows toward), sides:[names], lod (fidelity policy on)}` |
+| `meta` | 2+3 | `{scenario, seed, dt, hz, attacker (side index), objective:[x,y], wind:[vx,vy] m/s (direction it blows toward), sides:[names], lod (fidelity policy on)}`. v3 adds `build` and `options`, see below |
 | `terrain` | 1 | `{w, h, cell, nx, ny, sx, sy, height[sx*sy], veg[sx*sy], walls[]}`. The rasters are downsampled ×2, row-major from the south |
 | `terrain.walls[k]` | 1+2 | `[ax, ay, bx, by, material, height_m, thickness_m]`. v1 has the first 5 only. `material` is one of `Stone Brick Earth Timber Hedge` |
 | `terrain2` | 2 | full-resolution rasters, see below |
@@ -40,6 +43,21 @@ counter-clockwise.
 | `events2` | 2 | `[t, kind, a, b, text]`. `kind` is one of `hit died down nerve say command lod grenade smoke`. `a` is the actor and `b` the victim of a hit; either is a person index or -1 |
 | `outcome`, `scenario`, `summary` | 1 | strings |
 | `duration` | 2 | simulated seconds at the end of the run |
+| `msgs` | 3 | every message sent, see [Order trace](#order-trace-v3) |
+| `reasons` | 3 | the distinct controller reason texts, indexed by `trace` rows of kind `reason` |
+| `trace` | 3 | per-person order-trace rows, see [Order trace](#order-trace-v3) |
+
+### meta.build and meta.options (v3)
+
+* `build` is the build that wrote the file: the git commit (12 hex digits) followed by
+  `-dirty` if the working tree had uncommitted changes, or `unknown` when it was built
+  outside a git checkout. Two files with the same scenario and seed but a different build
+  may differ.
+* `options` lists every effective option of the run, defaults included:
+  `{scenario, seed, time_limit_s, us_quality, ger_quality, no_bar, no_mg, no_whistles, lod,
+  hz, no_legacy}`. A quality is `{name, hold_mrad, training_months, proficiency, cohesion}`,
+  where `name` is `trained`, `green`, `veteran` or `custom`. `rb batch`, `rb run`, `rb ab` and
+  `rb trace` print the same build id and options as `#` header lines.
 
 ### terrain2
 
@@ -121,6 +139,47 @@ Each sample is `{t, p, s?, h?, n?, g?, b?, w?, L?, k?, kx?}`. Missing keys mean 
 The event lists are exact in time and are not subsampled. Only the person tracks and the
 smoke keys are sampled.
 
+### Order trace (v3)
+
+What each person sent, received, adopted and why he acted, so that an apparently idle man can
+be explained from what he knew at the time. Times are exact (not sampled).
+
+**`msgs[k]`** = `{id, t, from, ch, to, order, re, dur, text}`: a transmission began.
+
+| key | meaning |
+|---|---|
+| `id` | message id (unique in the run) |
+| `t`, `dur` | start time and length, s. A voice order is 15 words: 6 s spoken, 7.5 s shouted |
+| `from` | sender (person index) |
+| `ch` | `voice`, `shout`, `whistle`, `hand` or `runner:<messenger index>` |
+| `to` | addressee: `P<person>`, `U<unit>` (that unit and its sub-units) or `All` |
+| `order` | id of the order the message carries, or null |
+| `re` | for an acknowledgement (`Ack`), a request to repeat (`SayAgain`) or `Unable`: the id of the message it answers; else null |
+| `text` | summary, e.g. `Voice shout → Person(1): Order Move` |
+
+**`trace[k]`** = `[t, kind, who, msg, x, text]`, in time order except that the start-of-run
+rows come first. `who` is a person index; `msg` a message id or -1.
+
+| kind | who | msg | x | text |
+|---|---|---|---|---|
+| `recv` | receiver | message | understood: 0 clear (all of it), 1 partial (the gist, a detail missing), 2 garbled (understood as something else) | `a` addressed to him, `o` overheard |
+| `lost` | intended receiver, or -1 for all | message | 0 | why: `masked by noise`, `signal not seen`, `broken off before the gist`, … |
+| `interrupt` | sender | message | fraction said before he broke off (0–1) | (empty) |
+| `adopt` | person | message it came in, or -1 for an order held from the start | order id | the task as he holds it, e.g. `Move to (230, 300)` |
+| `reason` | person | -1 | index into `reasons` | (empty) |
+| `refused` | person | -1 | 0 | `act: why`, e.g. `move: immobile` |
+
+* `adopt` is logged where the order enters the person's belief. A man who overhears an order
+  meant for someone else has a `recv` row (`o`) and no `adopt` row.
+* A sender's knowledge of an order's delivery is what he has heard back: the `recv` rows, for
+  him, of messages whose `re` is the order's message id (an acknowledgement or a request to
+  repeat). The observer's record is the addressee's `recv` and `adopt` rows. The inspector
+  shows the two apart.
+* To keep files bounded the export leaves out overheard receptions of anything but orders,
+  losses on receivers already incapacitated, reasons that held for less than 1 s, and a
+  refusal that repeats the person's previous one within 5 s. `rb trace` prints the full log.
+* The current order of a person at time t is the text of his latest `adopt` row at or before t.
+
 ### v1 frames (unchanged)
 
 `{t, p:[[x, y, status, nerve, posture, suppression, lod] per person], shots:[[t, shooter, fx, fy, ax, ay, rounds]], booms:[[x, y]], smoke:[[x, y, sigma, depth]]}`
@@ -145,5 +204,5 @@ smoke keys are sampled.
   and excavations. Replays written before `excavations` existed drew foxholes and trenches as
   earth-wall rings or pairs; the renderer still recognises those by shape when a file has no
   `excavations` key (fallback only).
-* Each person's view or beliefs (these are available through `rb probe`), and the orders
-  currently in force.
+* Each person's view or beliefs beyond his orders (these are available through `rb probe`).
+  Orders adopted are in the v3 trace.

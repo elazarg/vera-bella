@@ -12,6 +12,15 @@ pub enum Billet {
 impl Billet {
     pub fn is_leader(self) -> bool { matches!(self, Billet::PlatoonLeader | Billet::PlatoonSergeant | Billet::SquadLeader | Billet::AsstSquadLeader) }
     pub fn crew_served(self) -> bool { matches!(self, Billet::AutoRifleman | Billet::MgGunner) }
+    /// Seniority of the billet for settling conflicting claims in one decision step (higher
+    /// wins; kernel arbitration). Leaders by echelon, then the rest.
+    pub fn rank(self) -> u8 {
+        match self {
+            Billet::PlatoonLeader => 9, Billet::PlatoonSergeant => 8, Billet::SquadLeader => 7,
+            Billet::Guide => 6, Billet::AsstSquadLeader => 5, Billet::Medic => 3,
+            _ => 1,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

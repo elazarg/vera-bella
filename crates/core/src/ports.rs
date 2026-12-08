@@ -179,6 +179,10 @@ pub trait CommsModel: Send {
     fn emit(&mut self, w: &World, msg: Message);
     /// Advance transmissions; return deliveries completed this step. Writes Msg* events.
     fn step(&mut self, w: &mut World, dt: f64) -> Vec<Delivery>;
+    /// The sender broke off message `id` now: resolve it at once with only the part said so far
+    /// (logs `MsgInterrupted` and the receptions). Returns the deliveries, or None if the
+    /// message is not in flight (already finished, or not this model's).
+    fn interrupt(&mut self, _w: &mut World, _id: crate::MsgId) -> Option<Vec<Delivery>> { None }
 }
 
 /// Time helper for models.

@@ -11,7 +11,11 @@ pub struct V3 { pub x: f64, pub y: f64, pub z: f64 }
 impl V2 {
     pub const ZERO: V2 = V2 { x: 0.0, y: 0.0 };
     pub fn new(x: f64, y: f64) -> Self { V2 { x, y } }
-    pub fn len(self) -> f64 { self.x.hypot(self.y) }
+    /// Length. With `FAST_NUMERICS` (default) `sqrt(x² + y²)`, within an ulp of `hypot` for
+    /// every distance in the simulation and several times cheaper; `hypot` with the
+    /// `legacy-numerics` feature.
+    #[inline]
+    pub fn len(self) -> f64 { if crate::FAST_NUMERICS { (self.x * self.x + self.y * self.y).sqrt() } else { self.x.hypot(self.y) } }
     pub fn len2(self) -> f64 { self.x * self.x + self.y * self.y }
     pub fn dist(self, o: V2) -> f64 { (self - o).len() }
     /// Exactly `self.dist(o) < r` (same result bit for bit), without the hypot call unless the

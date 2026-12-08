@@ -52,6 +52,9 @@ pub struct SelfView {
     pub smoke_grenades: u32,
     pub carrying_message: bool,
     pub carry_to: Option<PersonId>,
+    /// Mid-utterance (voice, whistle or briefing a runner) until this time: no new utterance
+    /// can start before it unless the current one is broken off with [`Act::Interrupt`].
+    pub speaking_until: Option<Time>,
 }
 
 /// Where this person sits in the organisation and what they know of it.
@@ -116,7 +119,21 @@ pub enum Act {
     /// Throw a smoke grenade (screens a move; drifts with the wind).
     ThrowSmoke { at: V2 },
     Say { channel: Channel, to: Addressee, content: Content },
+    /// Break off the utterance in progress (listeners get what was said so far). Put it before
+    /// a `Say` in the same step to cut in with something urgent.
+    Interrupt,
     Treat(PersonId),
+}
+impl Act {
+    /// Short name of the act's kind (event log).
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Act::Move { .. } => "move", Act::Stop => "stop", Act::Posture(_) => "posture", Act::Face(_) => "face",
+            Act::Watch(_) => "watch", Act::Aim(_) => "aim", Act::Fire { .. } => "fire", Act::Reload => "reload",
+            Act::ClearStoppage => "clear stoppage", Act::ThrowGrenade { .. } => "grenade", Act::ThrowSmoke { .. } => "smoke",
+            Act::Say { .. } => "say", Act::Interrupt => "interrupt", Act::Treat(_) => "treat",
+        }
+    }
 }
 
 pub trait Controller: Send {

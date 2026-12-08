@@ -49,6 +49,15 @@
   #inspect .hist div { padding:1px 0; }
   #inspect .hist div.past { color:var(--ink); }
   #inspect .x { position:absolute; right:8px; top:6px; cursor:pointer; color:var(--dim); }
+  #inspect .tabs { margin:2px 0 4px; font-size:11px; } #inspect .tabs span { cursor:pointer; color:var(--dim); margin-right:10px; } #inspect .tabs span.on { color:var(--ink); border-bottom:1px solid var(--brass); }
+  #inspect .sec { margin-top:8px; color:var(--brass); font-size:10px; letter-spacing:.08em; text-transform:uppercase; border-bottom:1px solid var(--rule); }
+  #inspect .tr { font-size:11px; color:var(--dim); }
+  #inspect .tr div { padding:1px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #inspect .tr .t { color:var(--faint); margin-right:4px; }
+  #inspect .tr .k-send, #inspect .tr .k-adopt { color:var(--ink); }
+  #inspect .tr .k-refused, #inspect .tr .k-lost, #inspect .tr .k-interrupt { color:var(--hit); }
+  #inspect .ord { font-size:11px; margin:3px 0; padding:2px 4px; border-left:2px solid var(--rule); }
+  #inspect .ord .know { color:var(--brass); } #inspect .ord .truth { color:var(--dim); }
   #help { margin-top:7px; padding-top:6px; border-top:1px solid rgba(255,255,255,.08); font-size:10.5px; color:var(--dim); line-height:1.6; }
   #help kbd { font:inherit; color:#d8cfb8; }
   #loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px; background:#1b1a16; z-index:10; }
@@ -245,7 +254,25 @@ function decode(d) {
   for (const w of M.wounds) M.woundsBy[w.who].push(w);
   M.eventsBy = Array.from({ length: M.np }, () => []);
   for (const e of M.events) { if (e.a >= 0 && e.a < M.np) M.eventsBy[e.a].push(e); if (e.b >= 0 && e.b < M.np && e.b !== e.a) M.eventsBy[e.b].push(e); }
+  decodeTrace(M, d);
   return M;
+}
+
+// v3 order trace (render/SCHEMA.md): messages, and per-person rows [t, kind, who, msg, x, text].
+// Messages a person sent become 'send' rows of his trace. Absent in v1/v2 files.
+function decodeTrace(M, d) {
+  M.msgs = new Map(); M.traceBy = null; M.reasons = d.reasons || [];
+  if (!d.trace || !d.msgs) return;
+  M.traceBy = Array.from({ length: M.np }, () => []);
+  M.acksOf = new Map(); // order message id -> [{t, from, q, say again?}] as heard by its sender
+  for (const m of d.msgs) { M.msgs.set(m.id, m); if (m.from >= 0 && m.from < M.np) M.traceBy[m.from].push({ t: m.t, kind: 'send', msg: m.id }); }
+  for (const r of d.trace) {
+    const [t, kind, who, msg, x, text] = r;
+    if (who >= 0 && who < M.np) M.traceBy[who].push({ t, kind, msg, x, text });
+    if (kind === 'recv') { const m = M.msgs.get(msg); if (m && m.re !== null && M.msgs.get(m.re)?.from === who) { const a = M.acksOf.get(m.re) || []; a.push({ t, from: m.from, q: x, again: /SayAgain/.test(m.text) }); M.acksOf.set(m.re, a); } }
+  }
+  const rank = { recv: 0, lost: 1, adopt: 2, interrupt: 3, reason: 4, send: 5, refused: 6 }; // same instant: cause before effect
+  for (const l of M.traceBy) l.sort((a, b) => a.t - b.t || (rank[a.kind] ?? 9) - (rank[b.kind] ?? 9));
 }
 function guessClass(b) { return b === 'MgGunner' ? 'Gpmg' : b === 'AutoRifleman' ? 'Lmg' : 'Rifle'; }
 
@@ -1347,7 +1374,7 @@ const $ = id => document.getElementById(id);
 const ov = $('ov'), og = ov.getContext('2d');
 const mm = $('mm'), mg = mm.getContext('2d'); let mmBase = null, mmScale = 1;
 const tl = $('tl'), tg = tl.getContext('2d');
-let tallyCache = '', lastTickerKey = '', inspectKey = '';
+let tallyCache = '', lastTickerKey = '', inspectKey = '', inspectTab = 'state';
 
 function setupUI() {
   $('title').textContent = M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1) + (M.meta.seed !== undefined ? ` · seed ${M.meta.seed}` : '');
@@ -1455,15 +1482,68 @@ function updateInspect(s0, s1, fr) {
   ];
   if (st.lod) rows.push(['Fidelity', 'element (coarse)']);
   const hist = M.eventsBy[i].filter(e => e.kind !== 'lod').slice(-60);
-  const key = i + '|' + rows.map(r => r[1]).join('|') + wounds.join() + (hist.findLast?.(e => e.t <= tNow)?.t ?? '');
+  const trace = traceHTML(i);
+  const tab = trace.html ? inspectTab : 'state';
+  const key = i + '|' + tab + '|' + (tab === 'state' ? rows.map(r => r[1]).join('|') + wounds.join() + (hist.findLast?.(e => e.t <= tNow)?.t ?? '') : trace.key);
   if (key === inspectKey && el.style.display === 'block') return;
   inspectKey = key;
-  el.innerHTML = `<span class="x" id="ix">✕</span><div class="kicker">Inspect · #${i}</div><h2>${esc(P.name)}</h2>` +
+  const tabs = trace.html ? `<div class="tabs"><span id="itS" class="${tab === 'state' ? 'on' : ''}">State</span><span id="itT" class="${tab === 'trace' ? 'on' : ''}">Order trace</span></div>` : '';
+  el.innerHTML = `<span class="x" id="ix">✕</span><div class="kicker">Inspect · #${i} · ${esc(unit)}</div><h2>${esc(P.name)}</h2>` + tabs +
+    (tab === 'trace' ? trace.html :
     rows.map(r => `<div class="row"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('') +
     (wounds.length ? `<div class="row"><span>Wounds</span><span style="text-align:right">${wounds.map(esc).join('<br>')}</span></div>` : '') +
-    `<div class="hist">${hist.filter(e => e.t <= tNow).slice(-12).map(e => `<div class="past">${fmtT(e.t)} ${esc(prettyEvent(e.text))}</div>`).join('')}</div>`;
+    `<div class="hist">${hist.filter(e => e.t <= tNow).slice(-12).map(e => `<div class="past">${fmtT(e.t)} ${esc(prettyEvent(e.text))}</div>`).join('')}</div>`);
   el.style.display = 'block';
+  if (tabs) { $('itS').onclick = () => { inspectTab = 'state'; inspectKey = ''; }; $('itT').onclick = () => { inspectTab = 'trace'; inspectKey = ''; }; }
   $('ix').onclick = () => { Selection.id = -1; cam.follow = -1; };
+}
+
+// The order trace of person i up to now (v3 replays): current order; timestamped rows (orders
+// sent and to whom, messages received and how understood, adoptions, reason changes,
+// refusals); and for his own orders what HE knows (acknowledgements heard) kept apart from
+// what the observer knows (receipt and adoption by the addressee).
+const QUAL = ['clear', 'partial', 'garbled'];
+function whoName(k) { const P = M.persons[k]; return P ? `${P.name}` : `#${k}`; }
+function toName(to) { const m = /^([PU])(\d+)$/.exec(to || ''); if (!m) return to || '?'; return m[1] === 'P' ? whoName(+m[2]) : (M.units[+m[2]]?.name || to); }
+function msgWhat(m) { return m ? m.text.replace(/^.*?: /, '') : '?'; }
+function traceHTML(i) {
+  if (!M.traceBy) return { key: '', html: '' };
+  const rows = M.traceBy[i]; let n = 0; while (n < rows.length && rows[n].t <= tNow) n++;
+  const key = n + '';
+  const past = rows.slice(0, n);
+  let order = null; for (const r of past) if (r.kind === 'adopt') order = r;
+  const line = r => {
+    const m = M.msgs.get(r.msg);
+    switch (r.kind) {
+      case 'send': return `▸ ${m.ch} → ${toName(m.to)}: ${msgWhat(m)} [${m.id}]`;
+      case 'recv': return `◂ ${m ? whoName(m.from) + ': ' + msgWhat(m) : 'msg ' + r.msg} — ${QUAL[r.x] || '?'}${r.text === 'o' ? ', overheard' : ''} [${r.msg}]`;
+      case 'adopt': return r.msg < 0 ? `✓ order held from the start: ${r.text}` : `✓ adopted order: ${r.text} [${r.msg}]`;
+      case 'reason': return `· ${M.reasons[r.x] ?? r.text}`;
+      case 'refused': return `✕ refused ${r.text}`;
+      case 'lost': return `✕ missed [${r.msg}]: ${r.text}`;
+      case 'interrupt': return `✕ broke off [${r.msg}] after ${Math.round(r.x * 100)}%`;
+      default: return r.kind;
+    }
+  };
+  // his orders: sender's knowledge vs observer's truth
+  const mine = past.filter(r => r.kind === 'send' && M.msgs.get(r.msg)?.order !== null).slice(-4);
+  const ords = mine.map(r => {
+    const m = M.msgs.get(r.msg), acks = (M.acksOf.get(m.id) || []).filter(a => a.t <= tNow);
+    const know = acks.length ? acks.map(a => `${a.again ? 'asked to repeat' : 'acknowledged'} by ${whoName(a.from)} ${fmtT(a.t)}`).join('; ') : (tNow < m.t + m.dur ? 'still speaking' : 'no acknowledgement heard');
+    const tgt = /^P(\d+)$/.exec(m.to); const addr = tgt ? +tgt[1] : -1;
+    const truth = [];
+    if (M.traceBy) for (const k of (addr >= 0 ? [addr] : M.persons.map((_, q) => q))) for (const x of M.traceBy[k]) {
+      if (x.t > tNow || x.msg !== m.id) continue;
+      if (x.kind === 'recv' && x.text === 'a') truth.push(`${whoName(k)} got it ${QUAL[x.x]} ${fmtT(x.t)}`);
+      if (x.kind === 'adopt') truth.push(`${whoName(k)} adopted it ${fmtT(x.t)}`);
+      if (x.kind === 'lost') truth.push(`lost: ${x.text}`);
+    }
+    return `<div class="ord">[${m.id}] ${esc(msgWhat(m))} → ${esc(toName(m.to))} at ${fmtT(m.t)}<br><span class="know">HE KNOWS: ${esc(know)}</span><br><span class="truth">OBSERVER: ${esc(truth.length ? truth.slice(0, 3).join('; ') : (tNow < m.t + m.dur ? 'in transmission' : 'not received'))}</span></div>`;
+  }).join('');
+  const html = `<div class="row"><span>Current order</span><span style="text-align:right">${order ? esc(order.text) + ` <span style="color:var(--faint)">${order.msg < 0 ? 'from start' : fmtT(order.t)}</span>` : '—'}</span></div>` +
+    (ords ? `<div class="sec">His orders: his view / truth</div>${ords}` : '') +
+    `<div class="tr">${past.slice(-14).map(r => `<div class="k-${r.kind}" title="${esc(line(r))}"><span class="t">${fmtT(r.t)}</span>${esc(line(r))}</div>`).join('')}</div>`;
+  return { key: key + '|' + (mine.length ? Math.floor(tNow * 2) : ''), html };
 }
 
 function drawOverlay() {
@@ -1577,13 +1657,14 @@ async function loadJSON(obj) {
   $('loading').style.display = 'none';
   console.log(`scene built in ${(performance.now() - t0).toFixed(0)} ms: ${M.np} persons, ${M.ns} samples, ${SCENE.statics.length} scenery sprites, ${M.nShots} shots`);
 }
-function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel, follow, x, y, play, speed, markers
+function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel, follow, x, y, play, speed, markers, tab (state|trace)
   const q = new URLSearchParams(location.search);
   if (q.has('t')) tNow = +q.get('t');
   if (q.has('rot')) { const r = +q.get('rot'); cam.rot = r; cam.yaw = cam.yawTarget = cam.yaw0 + r * Math.PI / 2; }
   if (q.has('x')) cam.tx = +q.get('x'); if (q.has('y')) cam.ty = +q.get('y');
   if (q.has('zoom')) cam.zoom = +q.get('zoom');
   if (q.has('sel')) Selection.id = +q.get('sel');
+  if (q.has('tab')) inspectTab = q.get('tab') === 'trace' ? 'trace' : 'state';
   if (q.has('follow')) { cam.follow = +q.get('follow'); Selection.id = cam.follow; const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); cam.tx = st.x; cam.ty = st.y; }
   if (q.has('speed')) setSpeed(+q.get('speed'));
   if (q.has('markers')) { showMarkers = q.get('markers') !== '0'; $('mk').classList.toggle('on', showMarkers); }

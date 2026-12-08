@@ -92,9 +92,10 @@ pub(crate) fn trigger_met(o: &Order, t: Time, codes: &[(u8, Time)]) -> bool {
     }
 }
 
-/// Can the person start speaking now?
+/// Can the person start speaking now? Not in the middle of an utterance (the kernel allows one
+/// at a time), nor while his hands and attention are taken.
 pub(crate) fn can_say(obs: &Observation) -> bool {
-    !matches!(obs.me.busy, Busy::Speaking { .. } | Busy::Treating { .. } | Busy::Throwing { .. })
+    obs.me.speaking_until.is_none() && !matches!(obs.me.busy, Busy::Speaking { .. } | Busy::Treating { .. } | Busy::Throwing { .. })
 }
 
 /// Voice channel that reaches `dist` metres given the reach estimates, if any.
@@ -131,6 +132,21 @@ pub(crate) fn voice_reach(level_1m: f64, noise_db: f64, margin: f64) -> f64 {
     let (mut lo, mut hi) = (1.0f64, 3000.0f64);
     if excess(hi) >= 0.0 {
         return hi;
+    }
+    if rb_core::FAST_NUMERICS {
+        // Safeguarded Newton on the decreasing, convex excess: a few log10 calls instead of 50
+        // bisection steps; agrees with the bisection to ~1e-9 m (rb_core::FAST_NUMERICS).
+        let d = |r: f64| -20.0 / (r * std::f64::consts::LN_10) - 0.005;
+        let mut r = 10f64.powf((level_1m - noise_db - margin) / 20.0).clamp(lo, hi);
+        for _ in 0..30 {
+            let e = excess(r);
+            if e >= 0.0 { lo = r } else { hi = r }
+            let mut next = r - e / d(r);
+            if !(next > lo && next < hi) { next = 0.5 * (lo + hi); }
+            if (next - r).abs() <= 1e-10 * r { return if excess(next) >= 0.0 { next } else { lo.max(next - 1e-9 * r) } }
+            r = next;
+        }
+        return lo;
     }
     for _ in 0..50 {
         let mid = 0.5 * (lo + hi);
@@ -236,6 +252,8 @@ pub(crate) struct Plan {
     pub smoke: Option<V2>,
     pub hold_fire: bool,
     pub say: Option<Act>,
+    /// Break off the utterance in progress before `say` (something urgent cuts in).
+    pub interrupt: bool,
     pub treat: Option<PersonId>,
     pub why: Option<(&'static str, u8)>,
 }
@@ -258,6 +276,12 @@ impl Plan {
         if self.why.is_none_or(|(_, p)| prio >= p) {
             self.why = Some((why, prio));
         }
+    }
+    /// Cut into my own utterance in progress with `a` (an urgent drill command). Takes the
+    /// speaking slot even if a layer already claimed it.
+    pub fn cut_in(&mut self, a: Act) {
+        self.interrupt = true;
+        self.say = Some(a);
     }
     /// Claim the single speaking slot of this step.
     pub fn say(&mut self, a: Act) -> bool {

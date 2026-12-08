@@ -33,6 +33,46 @@ pub struct WallGrid {
     pub max_half_thickness_m: f64,
     /// Per wall: bounding box (min x, min y, max x, max y), widened by 1 µm.
     bb: Vec<[f64; 4]>,
+    /// Ground and vegetation tops per block of cells, for skipping sight-line samples.
+    blocks: BlockTops,
+}
+
+/// Per block of BLOCK x BLOCK cells: the highest ground node the bilinear ground of any point in
+/// it can use (its own nodes and the next row/column), and the highest vegetation top where the
+/// vegetation has nonzero extinction (as `rb_senses` Clearance).
+#[derive(Clone, Debug, Default)]
+struct BlockTops { nx: usize, ny: usize, cell_m: f64, bx: usize, by: usize, inv_cell: f64, top: Vec<f64> }
+const BLOCK: usize = 8;
+
+impl BlockTops {
+    fn build(t: &Terrain) -> BlockTops {
+        if t.nx < 2 || t.ny < 2 || t.height_m.len() != t.nx * t.ny { return BlockTops::default() }
+        let (bx, by) = (t.nx.div_ceil(BLOCK).max(1), t.ny.div_ceil(BLOCK).max(1));
+        let mut top = vec![f64::NEG_INFINITY; bx * by];
+        for j in 0..t.ny {
+            for i in 0..t.nx {
+                let k = j * t.nx + i;
+                let g = t.height_m[k] as f64;
+                let veg = if t.veg_extinction[k] > 0.0 { g + t.veg_height_m[k] as f64 } else { g };
+                let (bi, bj) = (i / BLOCK, j / BLOCK);
+                let mut put = |bi: usize, bj: usize, v: f64| { let e = &mut top[bj.min(by - 1) * bx + bi.min(bx - 1)]; if v > *e { *e = v; } };
+                put(bi, bj, veg.max(g));
+                if i % BLOCK == 0 && bi > 0 { put(bi - 1, bj, g); }
+                if j % BLOCK == 0 && bj > 0 { put(bi, bj - 1, g); }
+                if i % BLOCK == 0 && j % BLOCK == 0 && bi > 0 && bj > 0 { put(bi - 1, bj - 1, g); }
+            }
+        }
+        BlockTops { nx: t.nx, ny: t.ny, cell_m: t.cell_m, bx, by, inv_cell: 1.0 / t.cell_m, top }
+    }
+    fn valid(&self, t: &Terrain) -> bool { !self.top.is_empty() && self.nx == t.nx && self.ny == t.ny && self.cell_m == t.cell_m }
+    #[inline]
+    fn block_of(&self, x: f64, y: f64) -> (usize, usize) {
+        let i = ((x * self.inv_cell).max(0.0) as usize).min(self.nx - 1);
+        let j = ((y * self.inv_cell).max(0.0) as usize).min(self.ny - 1);
+        ((i / BLOCK).min(self.bx - 1), (j / BLOCK).min(self.by - 1))
+    }
+    #[inline]
+    fn top_at(&self, b: (usize, usize)) -> f64 { self.top[b.1 * self.bx + b.0] }
 }
 
 /// Up to this many walls, segment queries scan all walls with a bounding-box test instead of
@@ -71,7 +111,7 @@ impl WallGrid {
         let inv = 1.0 / CELL_M;
         let nx = (((hi.x - lo.x) * inv) as usize + 1).min(4096);
         let ny = (((hi.y - lo.y) * inv) as usize + 1).min(4096);
-        let mut g = WallGrid { n: walls.len(), x0: lo.x, y0: lo.y, inv, nx, ny, start: vec![0; nx * ny + 1], ids: vec![], max_half_thickness_m: 0.0, bb: vec![] };
+        let mut g = WallGrid { n: walls.len(), x0: lo.x, y0: lo.y, inv, nx, ny, start: vec![0; nx * ny + 1], ids: vec![], max_half_thickness_m: 0.0, bb: vec![], blocks: BlockTops::default() };
         const EPS: f64 = 1e-6;
         g.bb = walls.iter().map(|w| [w.a.x.min(w.b.x) - EPS, w.a.y.min(w.b.y) - EPS, w.a.x.max(w.b.x) + EPS, w.a.y.max(w.b.y) + EPS]).collect();
         let mut cells: Vec<Vec<u32>> = vec![vec![]; nx * ny];
@@ -130,7 +170,25 @@ impl WallGrid {
 
 impl Terrain {
     /// (Re)build the wall index. Call after changing `walls` (the kernel does at start).
-    pub fn index_walls(&mut self) { self.wall_grid = WallGrid::build(&self.walls); }
+    pub fn index_walls(&mut self) { let bt = BlockTops::build(self); self.wall_grid = WallGrid::build(&self.walls); self.wall_grid.blocks = bt; }
+
+    /// For a sampled march along a→b (sample s of n at t = s/n, s in 1..n): the end (exclusive)
+    /// of the run of samples starting at `s`, and whether every sample in it is provably above
+    /// the ground and the top of any vegetation it can touch (so it can neither be blocked by
+    /// the ground nor gather optical depth). Runs are at most half a block long, so they touch
+    /// at most the 2 x 2 blocks spanned by their end samples. Without a valid index: (n, false).
+    pub fn sight_run(&self, a: crate::geom::V3, b: crate::geom::V3, s: usize, n: usize) -> (usize, bool) {
+        let bt = &self.wall_grid.blocks;
+        if !bt.valid(self) { return (n, false) }
+        let seg = a.xy().dist(b.xy()) / n as f64;
+        let run = (((BLOCK as f64 * self.cell_m * 0.5) / seg.max(1e-9)) as usize).max(1);
+        let e = (s + run).min(n);
+        let p0 = a.lerp(b, s as f64 / n as f64);
+        let p1 = a.lerp(b, (e - 1) as f64 / n as f64);
+        let (b0, b1) = (bt.block_of(p0.x, p0.y), bt.block_of(p1.x, p1.y));
+        let m = bt.top_at(b0).max(bt.top_at(b1)).max(bt.top_at((b0.0, b1.1))).max(bt.top_at((b1.0, b0.1)));
+        (e, p0.z.min(p1.z) > m + 1e-6)
+    }
 
     /// Visit, in ascending index, every wall that may come within `r` m of `p` (a superset).
     #[inline]

@@ -146,9 +146,10 @@ pub struct HumanSenses {
     noticed: situation::Noticed,
     /// Scratch: friends of the current observer within the friend ranges (index, range²).
     fnear: Vec<(u32, f64)>,
-    /// Ground height under each smoke cloud, this call (World::smoke_transmittance recomputes
-    /// it per cloud per query, which dominated runs with many clouds).
-    smoke_ground: Vec<f64>,
+    /// Smoke clouds indexed this call (ground under each, grid; rb_core::smokeindex).
+    smoke_ix: rb_core::smokeindex::SmokeIndex,
+    /// Optical depth beyond which a line is surely opaque (-ln SMOKE_OPAQUE, plus a margin).
+    opaque_depth: f64,
     /// Scratch: shooters with a tracer in the air this step, and near-miss victims (strikes).
     tracers: Vec<PersonId>,
     victims: Vec<PersonId>,
@@ -301,17 +302,9 @@ impl HumanSenses {
     #[inline]
     fn smoke_ts(&self, w: &World, a: V3, b: V3) -> f64 {
         if w.smoke.is_empty() { return 1.0 }
-        if self.smoke_ground.len() != w.smoke.len() { return w.smoke_transmittance(a, b) }
-        // Bounding-box reject before the exact chord (depth_along is 0 beyond 3 sigma).
-        let (x0, x1) = (a.x.min(b.x), a.x.max(b.x));
-        let (y0, y1) = (a.y.min(b.y), a.y.max(b.y));
-        let mut depth = 0.0;
-        for (c, &g) in w.smoke.iter().zip(&self.smoke_ground) {
-            let m = 3.0 * c.sigma_m;
-            if c.pos.x + m < x0 || c.pos.x - m > x1 || c.pos.y + m < y0 || c.pos.y - m > y1 { continue }
-            depth += c.depth_along(a, b, g);
-        }
-        (-depth).exp()
+        // Every caller tests the result against SMOKE_OPAQUE before using it, and depth only
+        // grows: the sum may stop as soon as the line is surely opaque.
+        w.smoke_transmittance_on(a, b, &self.smoke_ix, self.opaque_depth)
     }
 
     /// Is `observer` currently visually tracking `target`?
@@ -566,9 +559,13 @@ impl HumanSenses {
                 let tr = self.tracks[idx].unwrap();
                 let dur = w.t - tr.since;
                 let err = (k::POS_ERR_BASE_M.v() + k::POS_ERR_RANGE_FRAC.v() * r) * (floor + (1.0 - floor) * (-dur / k::TRACK_TAU_S.v()).exp());
-                // Persistent placement bias of this track, shrinking with observation time.
+                // Persistent placement bias of this track, shrinking with observation time: along
+                // the line of sight (range by eye) as `err`, across it (bearing) only
+                // POS_ERR_BEARING_MRAD, never more than `err` (k::POS_ERR_BEARING_MRAD).
                 let s = err * std::f64::consts::FRAC_1_SQRT_2;
-                let pos = tgt.pos + V2::new(tr.bias.0 * s, tr.bias.1 * s);
+                let lat = (k::POS_ERR_BEARING_MRAD.v() * 1e-3 * r).min(s);
+                let los = d * (1.0 / r);
+                let pos = tgt.pos + los * (tr.bias.0 * s) + los.perp() * (tr.bias.1 * lat);
                 let firing = tgt.firing;
                 let side = if r < k::IDENT_RANGE.v() {
                     Some(tgt.side)
@@ -791,6 +788,11 @@ impl HumanSenses {
                 Stimulus::NearMiss { shooter, victim, miss_m, supersonic, from } => {
                     let v = &w.persons[victim.0 as usize];
                     if !v.can_act() { continue }
+                    // Outgoing fire: a comrade's round whose closest approach is at his muzzle (the
+                    // man is beside or behind the shooter, so the round is travelling away from
+                    // him) is his own side's fire going out, not fire at him (k::OUTGOING_SLACK_M).
+                    let sh = &w.persons[shooter.0 as usize];
+                    if sh.side == v.side && from.dist(v.pos) <= miss_m + k::OUTGOING_SLACK_M.v() { continue }
                     let mut rng = Rng::stream(w.seed, &[tag::PERCEPTION, w.tick, victim.0 as u64]).fork(0x4E4D_0000 ^ i as u64);
                     let vi = victim.0 as usize;
                     let heard = self.shots.iter().position(|x| x.shooter == shooter).map(|si| self.snr[si * n + vi]).filter(|x| !x.is_nan());
@@ -829,8 +831,8 @@ impl SensesModel for HumanSenses {
         // Base of each body: the ground, or the floor / fire step of his excavation (core
         // `World::body_base`), so eyes and silhouettes in a hole sit lower.
         self.ground.extend(w.persons.iter().map(|p| w.body_base(p)));
-        self.smoke_ground.clear();
-        self.smoke_ground.extend(w.smoke.iter().map(|c| w.terrain.ground(c.pos)));
+        w.index_smoke(&mut self.smoke_ix);
+        self.opaque_depth = -k::SMOKE_OPAQUE.v().ln() + 1e-4;
         self.calls += 1;
         self.vision(w, stimuli, dt, out);
         self.fire_seen(w, stimuli, out);

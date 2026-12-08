@@ -201,6 +201,15 @@ pub fn brecourt(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     let l = w.unit_leader(asl).unwrap();
     for o in w.person_mut(l).belief.orders.iter_mut() { o.trigger = Trigger::AtTime(ASSAULT_AT_S); }
     for o in w.unit_mut(asl).orders.iter_mut() { o.trigger = Trigger::AtTime(ASSAULT_AT_S); }
+    // Winters briefed both teams at the attack position before the assault (docs/03 V2: the
+    // reconnaissance, then the base of fire placed and the assault team told off), so every man
+    // holds his team's order from the start, as at Lanzerath. Without this the men of the assault
+    // team held no order (the leader's shouted order at t = 0 was not adopted) and bounded toward
+    // whatever threat bearing they had, often away from the trench.
+    for u in [mg, asl] {
+        let o = w.unit(u).orders[0].clone();
+        for m in w.unit(u).members.clone() { if !w.person(m).belief.orders.iter().any(|x| x.id == o.id) { w.person_mut(m).belief.orders.push(o.clone()); } }
+    }
     // The battery order: the platoon leader's defend_line puts the five sections 60 m apart along
     // the trench (doctrine frontage), centred on gun 2, i.e. at x = 155 (MG 42), 215, 275, 335, 395.
     // Fire held until the enemy is close or fires: the battery did not see the approach and the

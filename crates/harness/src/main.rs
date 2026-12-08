@@ -17,6 +17,8 @@ fn usage() -> ! {
   rb validate [--runs N]                            engagement-level bands over all scenarios (docs/03)
   rb lodcheck [--runs N]                            fidelity-switch consistency test (P9)
   rb probe  [--seed N] --out ID@T                   a person's beliefs next to the truth at time T
+  rb trace  [--seed N] [variant flags]              per-person order trace (sent, received, adopted,
+                                                    reasons, refusals) and final beliefs
 variant flags: --scenario NAME|all --us-green --us-veteran --ger-green --ger-veteran --no-bar --no-mg --no-whistles --no-lod --limit SECONDS");
     std::process::exit(2)
 }
@@ -57,6 +59,31 @@ fn parse(args: &[String]) -> (Opts, Option<Opts>) {
         i += 1;
     }
     (a, b)
+}
+
+/// Build identity: git commit plus `-dirty` (see build.rs), or `unknown`.
+const BUILD_ID: &str = env!("RB_BUILD_ID");
+
+fn quality_name(q: &Quality) -> &'static str {
+    let same = |a: &Quality| a.hold_mrad == q.hold_mrad && a.training_months == q.training_months && a.proficiency == q.proficiency && a.cohesion == q.cohesion;
+    if same(&Quality::TRAINED) { "trained" } else if same(&Quality::GREEN) { "green" } else if same(&Quality::VETERAN) { "veteran" } else { "custom" }
+}
+
+/// Every effective option of a run (defaults included), as JSON. `seed` is the run's seed,
+/// or None for a batch (then `seed0` and `runs` are given).
+fn options_json(o: &Opts, seed: Option<u64>) -> String {
+    let c = &o.cfg;
+    let q = |q: &Quality| format!("{{\"name\":\"{}\",\"hold_mrad\":{},\"training_months\":{},\"proficiency\":{},\"cohesion\":{}}}", quality_name(q), q.hold_mrad, q.training_months, q.proficiency, q.cohesion);
+    let seeds = match seed { Some(s) => format!("\"seed\":{s}"), None => format!("\"seed0\":{},\"runs\":{}", o.seed0, o.runs) };
+    format!("{{\"scenario\":\"{}\",{seeds},\"time_limit_s\":{},\"us_quality\":{},\"ger_quality\":{},\"no_bar\":{},\"no_mg\":{},\"no_whistles\":{},\"lod\":{},\"hz\":{},\"no_legacy\":{}}}",
+        o.scenario, c.time_limit_s, q(&c.us_quality), q(&c.ger_quality), c.us_no_bar, c.ger_no_mg, c.no_whistles, !o.no_lod, o.hz, o.no_legacy)
+}
+
+/// One-line summary of the effective options for text output.
+fn options_line(o: &Opts) -> String {
+    let c = &o.cfg;
+    format!("scenario {} · runs {} from seed {} · limit {} s · US {} · German {} · no-bar {} · no-mg {} · no-whistles {} · lod {}",
+        o.scenario, o.runs, o.seed0, c.time_limit_s, quality_name(&c.us_quality), quality_name(&c.ger_quality), c.us_no_bar, c.ger_no_mg, c.no_whistles, !o.no_lod)
 }
 
 fn scenarios(o: &Opts) -> Vec<Scenario> {
@@ -170,16 +197,26 @@ fn main() {
     let (a, b) = parse(&args[1..]);
     match cmd.as_str() {
         "run" => {
+            println!("# build {BUILD_ID}");
+            println!("# options-json {}", options_json(&a, Some(a.cfg.seed)));
             let (sim, r) = run_one(&a, a.cfg.seed, true);
             if a.log { timeline(&sim); }
             report(&format!("seed {}", r.seed), &[r.clone()]);
             if let Some(p) = &sim.prof { print!("{}", p.report(r.duration_s, sim.w.persons.len())); }
             println!("  outcome: {:?} after {:.0} s", r.outcome, r.duration_s);
         }
-        "batch" => { for sc in scenarios(&a) { let rs = batch_sc(&a, &sc); report(&format!("{} — {}", sc.name, sc.summary), &rs); } }
+        "batch" => {
+            println!("# build {BUILD_ID}");
+            println!("# options {}", options_line(&a));
+            println!("# options-json {}", options_json(&a, None));
+            for sc in scenarios(&a) { let rs = batch_sc(&a, &sc); report(&format!("{} — {}", sc.name, sc.summary), &rs); }
+        }
         "ab" => {
             let b = b.unwrap_or_else(|| usage());
             let mut b = b; b.runs = a.runs; b.seed0 = a.seed0;
+            println!("# build {BUILD_ID}");
+            println!("# A options {}", options_line(&a));
+            println!("# B options {}", options_line(&b));
             let ra = batch(&a); let rb = batch(&b);
             report("A", &ra); report("B", &rb);
             // Paired differences on common random numbers.
@@ -189,6 +226,13 @@ fn main() {
             println!("== paired B-A, US incapacitated: mean {m:+.2} ± {:.2} (95% CI)", 1.96 * sd / (d.len() as f64).sqrt());
             let win = |rs: &[RunSummary]| rs.iter().filter(|r| r.outcome == Outcome::AttackerTookObjective).count() as f64 / rs.len() as f64;
             println!("== attacker success: A {:.1}%  B {:.1}%", 100.0 * win(&ra), 100.0 * win(&rb));
+        }
+        "trace" => {
+            println!("# build {BUILD_ID}");
+            println!("# options-json {}", options_json(&a, Some(a.cfg.seed)));
+            let (sim, r) = run_one(&a, a.cfg.seed, true);
+            print_trace(&sim);
+            println!("outcome: {:?} after {:.1} s", r.outcome, r.duration_s);
         }
         "probe" => {
             // rb probe --seed N --out "<person>@<t>": a person's beliefs next to the truth at time t.
@@ -297,6 +341,136 @@ fn main() {
     }
 }
 
+/// `rb trace`: for each person, what he sent, received, adopted, why he acted (reason changes)
+/// and what was refused, in time order; for each order he sent, what he knows of its delivery
+/// (an acknowledgement heard) next to the observer's record (receipt and adoption); his beliefs
+/// at the end.
+fn print_trace(sim: &rb_sim::Sim) {
+    use rb_core::c2::Reception;
+    let w = &sim.w;
+    let name = |p: rb_core::PersonId| { let x = w.person(p); format!("{} {}", w.unit(x.unit).name, x.name) };
+    let mut sent: BTreeMap<u64, (f64, rb_core::PersonId, String, Option<u64>, Option<u64>, rb_core::c2::Addressee)> = BTreeMap::new();
+    for e in &w.log.events {
+        if let Event::MsgSent { t, id, sender, channel, summary, order, re, to, dur_s, .. } = e {
+            sent.insert(id.0, (*t, *sender, format!("{} ({:.1} s): {}", channel_name(*channel), dur_s, summary), *order, re.map(|m| m.0), *to));
+        }
+    }
+    let q = |r: &Reception| match r { Reception::Clear => "clear", Reception::Partial => "partial", Reception::Garbled => "garbled" };
+    for p in &w.persons {
+        let me = p.id;
+        println!("\n#{} {}", me.0, name(me));
+        let mut lines: Vec<(f64, String)> = Vec::new();
+        for e in &w.log.events {
+            let l = match e {
+                Event::MsgSent { t, id, sender, .. } if *sender == me => Some((*t, format!("SENT     msg {} {}", id.0, sent[&id.0].2))),
+                Event::MsgReceived { t, id, receiver, quality, addressed } if *receiver == me => {
+                    let what = sent.get(&id.0).map_or(String::new(), |m| format!(" from #{}: {}", m.1 .0, m.2));
+                    Some((*t, format!("RECEIVED msg {} {} ({}){}", id.0, q(quality), if *addressed { "addressed" } else { "overheard" }, what)))
+                }
+                Event::MsgLost { t, id, receiver: Some(r), why } if *r == me => Some((*t, format!("MISSED   msg {} ({why})", id.0))),
+                Event::MsgInterrupted { t, id, sender, said } if *sender == me => Some((*t, format!("BROKE OFF msg {} after {:.0}%", id.0, said * 100.0))),
+                Event::OrderAdopted { t, who, order, msg, task } if *who == me => Some((*t, format!("ADOPTED  order {} from msg {}: {}", order, msg.0, task))),
+                Event::Reason { t, who, why } if *who == me => Some((*t, format!("REASON   {why}"))),
+                Event::ActRefused { t, who, act, why } if *who == me => Some((*t, format!("REFUSED  {act}: {why}"))),
+                Event::NerveChange { t, who, to, .. } if *who == me => Some((*t, format!("NERVE    {to:?}"))),
+                _ => None,
+            };
+            if let Some(l) = l { lines.push(l); }
+        }
+        lines.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (t, l) in &lines { println!("  {:>4}:{:04.1}  {l}", (t / 60.0) as u32, t % 60.0); }
+        // His orders sent: what he knows (an acknowledgement or request to repeat heard) against the truth.
+        for (id, (t, _, _, order, _, to)) in sent.iter().filter(|(_, m)| m.1 == me && m.3.is_some()) {
+            let heard: Vec<String> = w.log.events.iter().filter_map(|e| match e {
+                Event::MsgReceived { t: tr, id: rid, receiver, quality, .. } if *receiver == me => sent.get(&rid.0).filter(|m| m.4 == Some(*id)).map(|m| format!("{} at {:.1} s ({})", if m.2.contains("Ack") { "acknowledged" } else { "asked again" }, tr, q(quality))),
+                _ => None,
+            }).collect();
+            let truth: Vec<String> = w.log.events.iter().filter_map(|e| match e {
+                Event::MsgReceived { t: tr, id: rid, receiver, quality, addressed: true } if rid.0 == *id => Some(format!("#{} received {} at {:.1} s", receiver.0, q(quality), tr)),
+                Event::MsgLost { t: tr, id: rid, receiver, why } if rid.0 == *id => Some(format!("lost for {} at {:.1} s ({why})", receiver.map_or("all".into(), |r| format!("#{}", r.0)), tr)),
+                Event::OrderAdopted { t: tr, who, msg, .. } if msg.0 == *id => Some(format!("#{} adopted it at {:.1} s", who.0, tr)),
+                _ => None,
+            }).collect();
+            println!("  order {} (msg {id}, {:.1} s, to {}): HE KNOWS: {} | TRUTH: {}", order.unwrap(), t, addressee_name(*to),
+                if heard.is_empty() { "no acknowledgement heard".into() } else { heard.join("; ") }, if truth.is_empty() { "not received".into() } else { truth.join("; ") });
+        }
+        println!("  end: at ({:.0}, {:.0}), {:?}, nerve {:?}, orders held: [{}]", p.pos.x, p.pos.y, p.posture, p.nerve.state, p.belief.orders.iter().map(|o| format!("{} {}", o.id, o.task.describe())).collect::<Vec<_>>().join("; "));
+    }
+}
+
+fn channel_name(c: rb_core::c2::Channel) -> String {
+    use rb_core::c2::Channel;
+    match c { Channel::Voice { shout: false } => "voice".into(), Channel::Voice { shout: true } => "shout".into(), Channel::Whistle => "whistle".into(), Channel::HandSignal => "hand".into(), Channel::Runner { messenger } => format!("runner:{}", messenger.0) }
+}
+
+fn addressee_name(a: rb_core::c2::Addressee) -> String {
+    use rb_core::c2::Addressee;
+    match a { Addressee::Person(p) => format!("P{}", p.0), Addressee::Unit(u) => format!("U{}", u.0), Addressee::All => "All".into() }
+}
+
+/// Schema v3 order trace (render/SCHEMA.md): the messages sent, the reason texts, and
+/// per-person trace rows (receipts, losses, interruptions, adoptions, reason changes,
+/// refusals). Initial orders (held before the run) appear as adoptions at t = 0 with message -1.
+/// To keep the file bounded the export leaves out: overheard receptions of anything but orders,
+/// losses on receivers already incapacitated, reasons that held for less than 1 s, and a
+/// refusal repeating the person's previous one within 5 s. `rb trace` prints everything.
+fn trace_json(w: &rb_core::World, orders0: &[(usize, u64, String)]) -> (String, String, String) {
+    use std::fmt::Write as _;
+    use rb_core::c2::Reception;
+    let esc = |x: &str| x.replace('\\', "\\\\").replace('"', "'");
+    let ev = &w.log.events;
+    let np = w.persons.len();
+    // Reasons that held at least 1 s (the next change for that person came 1 s or more later).
+    let mut keep_reason = vec![true; ev.len()];
+    let mut last: Vec<Option<(usize, f64)>> = vec![None; np];
+    for (k, e) in ev.iter().enumerate() {
+        if let Event::Reason { t, who, .. } = e {
+            if let Some((j, tj)) = last[who.0 as usize] { if t - tj < 1.0 { keep_reason[j] = false; } }
+            last[who.0 as usize] = Some((k, *t));
+        }
+    }
+    let mut reasons: Vec<String> = Vec::new();
+    let mut reason_ix: BTreeMap<String, usize> = BTreeMap::new();
+    let mut is_order: BTreeMap<u64, bool> = BTreeMap::new();
+    let mut last_refused: Vec<Option<(f64, String)>> = vec![None; np];
+    let mut msgs = String::new();
+    let mut tr = String::new();
+    for (i, id, task) in orders0 { write!(tr, "[0.00,\"adopt\",{i},-1,{id},\"{}\"],", esc(task)).unwrap(); }
+    for (k, e) in ev.iter().enumerate() {
+        match e {
+            Event::MsgSent { t, id, sender, channel, summary, to, order, re, dur_s } => {
+                is_order.insert(id.0, order.is_some());
+                write!(msgs, "{{\"id\":{},\"t\":{:.2},\"from\":{},\"ch\":\"{}\",\"to\":\"{}\",\"order\":{},\"re\":{},\"dur\":{:.2},\"text\":\"{}\"}},",
+                    id.0, t, sender.0, channel_name(*channel), addressee_name(*to), order.map_or("null".into(), |o| o.to_string()), re.map_or("null".into(), |m| m.0.to_string()), dur_s, esc(summary)).unwrap();
+            }
+            Event::MsgReceived { t, id, receiver, quality, addressed } => {
+                if !addressed && !is_order.get(&id.0).copied().unwrap_or(false) { continue }
+                let q = match quality { Reception::Clear => 0, Reception::Partial => 1, Reception::Garbled => 2 };
+                write!(tr, "[{:.2},\"recv\",{},{},{},\"{}\"],", t, receiver.0, id.0, q, if *addressed { "a" } else { "o" }).unwrap();
+            }
+            Event::MsgLost { why: "receiver incapacitated", .. } => {}
+            Event::MsgLost { t, id, receiver, why } => { write!(tr, "[{:.2},\"lost\",{},{},0,\"{}\"],", t, receiver.map_or(-1, |r| r.0 as i64), id.0, esc(why)).unwrap(); }
+            Event::MsgInterrupted { t, id, sender, said } => { write!(tr, "[{:.2},\"interrupt\",{},{},{:.2},\"\"],", t, sender.0, id.0, said).unwrap(); }
+            Event::OrderAdopted { t, who, order, msg, task } => { write!(tr, "[{:.2},\"adopt\",{},{},{},\"{}\"],", t, who.0, msg.0, order, esc(task)).unwrap(); }
+            Event::Reason { t, who, why } if keep_reason[k] => {
+                let ix = *reason_ix.entry(why.clone()).or_insert_with(|| { reasons.push(why.clone()); reasons.len() - 1 });
+                write!(tr, "[{:.2},\"reason\",{},-1,{},\"\"],", t, who.0, ix).unwrap();
+            }
+            Event::ActRefused { t, who, act, why } => {
+                let text = format!("{act}: {why}");
+                let lr = &mut last_refused[who.0 as usize];
+                if lr.as_ref().is_some_and(|(tl, x)| *x == text && t - tl < 5.0) { continue }
+                write!(tr, "[{:.2},\"refused\",{},-1,0,\"{}\"],", t, who.0, esc(&text)).unwrap();
+                *lr = Some((*t, text));
+            }
+            _ => {}
+        }
+    }
+    msgs.pop(); tr.pop();
+    let reasons = reasons.iter().map(|r| format!("\"{}\"", esc(r))).collect::<Vec<_>>().join(",");
+    (msgs, reasons, tr)
+}
+
 /// Re-simulate a run and record frames for the viewers.
 ///
 /// Schema v1 (`frames`, `events`, `terrain.height/veg/walls`) is kept for viewer/index.html.
@@ -315,7 +489,9 @@ fn replay(o: &Opts) -> String {
     sim.policy.enabled = !o.no_lod;
     let esc = |x: &str| x.replace('\\', "\\\\").replace('"', "'");
     let mut s = String::new();
-    write!(s, "{{\"schema_version\":2,").unwrap();
+    write!(s, "{{\"schema_version\":3,").unwrap();
+    // v3: orders each person holds at the start (briefed before the run).
+    let orders0: Vec<(usize, u64, String)> = sim.w.persons.iter().enumerate().flat_map(|(i, p)| p.belief.orders.iter().map(move |o| (i, o.id, o.task.describe()))).collect();
     let t = &sim.w.terrain;
     write!(s, "\"terrain\":{{\"w\":{},\"h\":{},\"cell\":{},\"nx\":{},\"ny\":{},", t.width_m(), t.depth_m(), t.cell_m, t.nx, t.ny).unwrap();
     // Downsample rasters ×2 for size.
@@ -361,8 +537,8 @@ fn replay(o: &Opts) -> String {
     {
         let w = &sim.w;
         let sides: Vec<String> = w.sides.iter().map(|x| format!("\"{}\"", esc(&x.name))).collect();
-        write!(s, "\"meta\":{{\"scenario\":\"{}\",\"seed\":{},\"dt\":{},\"hz\":{},\"attacker\":{},\"objective\":[{:.1},{:.1}],\"wind\":[{:.2},{:.2}],\"sides\":[{}],\"lod\":{}}},",
-            sc.name, o.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), !o.no_lod).unwrap();
+        write!(s, "\"meta\":{{\"scenario\":\"{}\",\"seed\":{},\"dt\":{},\"hz\":{},\"attacker\":{},\"objective\":[{:.1},{:.1}],\"wind\":[{:.2},{:.2}],\"sides\":[{}],\"lod\":{},\"build\":\"{}\",\"options\":{}}},",
+            sc.name, o.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), !o.no_lod, BUILD_ID, options_json(o, Some(o.cfg.seed))).unwrap();
     }
     s.push_str("\"units\":[");
     for u in &sim.w.units {
@@ -509,6 +685,8 @@ fn replay(o: &Opts) -> String {
     }
     if s.ends_with(',') { s.pop(); }
     ev2.pop();
-    write!(s, "],\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, sc.name, esc(sc.summary), sim.w.t).unwrap();
+    let (msgs, reasons, trace) = trace_json(w, &orders0);
+    write!(s, "],\"msgs\":[{msgs}],\"reasons\":[{reasons}],\"trace\":[{trace}]").unwrap();
+    write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, sc.name, esc(sc.summary), sim.w.t).unwrap();
     s
 }
