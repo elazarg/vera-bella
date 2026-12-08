@@ -15,8 +15,10 @@ struct Cues {
     hostile_fire_near: bool,
     hit: bool,
     isolated: bool,
-    /// Friends he saw fall this step within CO_SHOCK_R_M (read only in close order).
+    /// Friends he saw fall this step within CO_SHOCK_R_M, and the share of the friends he saw
+    /// there who are fleeing (read only in close order).
     friends_fell_near: u32,
+    friends_fleeing: f64,
 }
 
 /// Context about a person's surroundings read from the world before mutating them.
@@ -120,7 +122,18 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
             nt.clear();
             crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, true);
             let mut cues = update_belief(p, ps, ib, t, dt, next_key, nt);
-            if ctx.close_order { cues.friends_fell_near = nt.friends_newly_down.iter().filter(|x| x.1.dist_le(p.pos, k::CO_SHOCK_R_M.v())).count() as u32; }
+            if ctx.close_order {
+                cues.friends_fell_near = nt.friends_newly_down.iter().filter(|x| x.1.dist_le(p.pos, k::CO_SHOCK_R_M.v())).count() as u32;
+                let (mut seen, mut fleeing) = (0u32, 0u32);
+                for x in ps {
+                    if let Percept::SawFriend { pos, down: false, cues: c, .. } = x {
+                        if !pos.dist_le(p.pos, k::CO_SHOCK_R_M.v()) { continue }
+                        seen += 1;
+                        if c.display == rb_core::ports::Display::Fleeing { fleeing += 1; }
+                    }
+                }
+                cues.friends_fleeing = if seen > 0 { fleeing as f64 / seen as f64 } else { 0.0 };
+            }
             let members: &[PersonId] = units.get(p.unit.0 as usize).map_or(&[], |u| u.members.as_slice());
             crate::situation::update(p, ps, nt, members, &unit_leaders, ctx.cohesion, cues.isolated, t, &kc);
             crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, false);
@@ -491,6 +504,7 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     // felt less behind a parapet, as suppression is.
     let sit = &p.belief.situation;
     rise += k::STRESS_SEVERITY_RATE.v() * sit.severity_appraisal * cover;
+    if ctx.close_order { rise += k::CO_FLIGHT_RATE.v() * cues.friends_fleeing; }
     let mut impulse = 0.0;
     if cues.hit { impulse += k::STRESS_HIT.v(); }
     if ctx.close_order { impulse += k::CO_DOWN_SHOCK.v() * cues.friends_fell_near as f64; }

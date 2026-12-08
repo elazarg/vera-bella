@@ -125,10 +125,11 @@ fire_control = "volley"
 first_volley_m = { value = 120.0, unit = "m", grade = "C", source = "Kempt held his fire to 115-150 yd (Fortescue V p. 347; Oman 1930 p. 54) or 'half musket shot' (Reynier); docs/07 §7 N1. A doctrine input taken from the vignette itself: the band on the first-volley range then tests only perception and timing" }
 volley_wait_s = { value = 18.0, unit = "s", grade = "B", source = "the officer gives the next volley when his men have loaded: loading cycle 15-20 s at drill (docs/07 §1.4); Dundas's wing firing spaces the companies so the first has reloaded when the last fires" }
 fire_at_will_m = { value = 0.0, unit = "m", grade = "C", source = "the line fires by volleys only (Maida: three volleys; docs/07 §7 N1)" }
+close_fire_m = { value = 20.0, unit = "m", grade = "D", source = "a man fires on his own at an enemy this close whatever the fire control (the fight at the point; Blakeney at Albuera: firing at 30-40 paces), estimate" }
 # Charge and pursuit.
 charge_m = { value = 35.0, unit = "m", grade = "C", source = "Kempt's third volley at 20-30 yd, then the charge (Oman p. 54; Fortescue p. 347); docs/07 §7 N1" }
-waver_frac = { value = 0.25, unit = "fraction", grade = "D", source = "the enemy is seen to waver when this share of the men seen in front are shaken, halted or going back: then the officer orders the charge, estimate" }
-pursue_m = { value = 80.0, unit = "m", grade = "D", source = "distance the line follows a broken enemy before halting to re-form, estimate (light infantry kept in hand)" }
+waver_frac = { value = 0.4, unit = "fraction", grade = "D", source = "the enemy is seen to waver when he goes back, or when this share of the men seen in front are down: then the officer orders the charge, estimate" }
+pursue_m = { value = 40.0, unit = "m", grade = "D", source = "distance the line follows a broken enemy before halting to re-form, estimate: a formed line kept in hand halts within a few dozen paces (the pursuit that takes most prisoners is left out)" }
 surrender_m = { value = 4.0, unit = "m", grade = "D", source = "a broken man gives himself up when a pursuer is this close, estimate (docs/07 §8.2 item 7: prisoners are a main loss)" }
 charge_pace_m = { value = 0.0, unit = "m", grade = "D", source = "not used: the line receives the attack at the halt" }
 # Words of command carried as codes by the voice (`Content::Code`): the doctrine's vocabulary.

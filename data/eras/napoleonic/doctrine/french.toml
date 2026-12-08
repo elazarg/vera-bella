@@ -24,9 +24,10 @@ fire_control = "at_will"
 first_volley_m = { value = 0.0, unit = "m", grade = "C", source = "the attacking column does not halt to fire by command (Maida: the 1er Léger came on at the charge pace; Oman 1930 pp. 53-54)" }
 volley_wait_s = { value = 18.0, unit = "s", grade = "B", source = "loading cycle (docs/07 §1.4)" }
 fire_at_will_m = { value = 90.0, unit = "m", grade = "D", source = "the leading ranks of a column fire on the move within this range (Fortescue V p. 347: the French fire was feeble; Oman p. 53: ~240 muskets able to fire), estimate" }
+close_fire_m = { value = 20.0, unit = "m", grade = "D", source = "a man fires on his own at an enemy this close whatever the fire control (the fight at the point; Blakeney at Albuera: firing at 30-40 paces), estimate" }
 charge_m = { value = 0.0, unit = "m", grade = "C", source = "the column advances at the charge pace to contact: it is the charge (Règlement 1791 §108)" }
 waver_frac = { value = 0.25, unit = "fraction", grade = "D", source = "as the British table, estimate" }
-pursue_m = { value = 80.0, unit = "m", grade = "D", source = "estimate" }
+pursue_m = { value = 40.0, unit = "m", grade = "D", source = "distance the line follows a broken enemy before halting to re-form, estimate: a formed line kept in hand halts within a few dozen paces (the pursuit that takes most prisoners is left out)" }
 surrender_m = { value = 4.0, unit = "m", grade = "D", source = "estimate" }
 charge_pace_m = { value = 150.0, unit = "m", grade = "D", source = "the column takes the charge step at this distance from the enemy line, before it the ordinary step, estimate (§108: a body marching long at 120 'can hardly fail to come apart')" }
 words = { make_ready = 1, present = 2, fire = 3, charge = 4, halt = 5, forward = 6, fire_at_will = 7 }

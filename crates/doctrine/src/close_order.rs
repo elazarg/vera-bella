@@ -69,6 +69,9 @@ pub struct CloseOrder {
     pub volley_wait_s: f64,
     /// Fire at will (the firing ranks) within this range, m; 0: never.
     pub fire_at_will_m: f64,
+    /// A loaded man of the firing ranks fires on his own at an enemy seen this close, m,
+    /// whatever the fire control (the fight at the bayonet's point).
+    pub close_fire_m: f64,
     /// The officer orders the charge when the enemy is within this range and wavers, m; 0: the
     /// body does not charge from the halt (a column's advance is its charge).
     pub charge_m: f64,
@@ -88,7 +91,7 @@ impl CloseOrder {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<CloseOrder> {
         use rb_data::{read, Error};
         read::only(t, &["file_m", "rank_m", "line_ranks", "column_ranks", "firing_ranks", "closer_m", "company_gap_m", "column_gap_m", "ordinary_m_s", "quick_m_s", "charge_m_s",
-            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "words"], ctx)?;
+            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "words"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let n = |k: &str| -> rb_data::Result<usize> {
@@ -111,7 +114,7 @@ impl CloseOrder {
                 "at_will" => FireControl::AtWill,
                 s => return Err(Error(format!("{ctx}.fire_control: {s:?} is not volley or at_will"))),
             },
-            first_volley_m: f("first_volley_m")?, volley_wait_s: f("volley_wait_s")?, fire_at_will_m: f("fire_at_will_m")?,
+            first_volley_m: f("first_volley_m")?, volley_wait_s: f("volley_wait_s")?, fire_at_will_m: f("fire_at_will_m")?, close_fire_m: f("close_fire_m")?,
             charge_m: f("charge_m")?, waver_frac: f("waver_frac")?, pursue_m: f("pursue_m")?, surrender_m: f("surrender_m")?, charge_pace_m: f("charge_pace_m")?,
             words: Words { make_ready: w("make_ready")?, present: w("present")?, fire: w("fire")?, charge: w("charge")?, halt: w("halt")?, forward: w("forward")?, fire_at_will: w("fire_at_will")? },
         };
@@ -328,8 +331,7 @@ impl Formed {
         match self.mode {
             Mode::Charge { from_s } => {
                 // Halt when the pursuit has gone its distance or nothing stands in front.
-                let nobody = !front.iter().any(|x| x.1 < 25.0);
-                if fr.s - from_s >= co.pursue_m || (nobody && fr.s - from_s > 10.0) {
+                if fr.s - from_s >= co.pursue_m {
                     acts.push(self.say(co.words.halt, obs));
                     self.mode = Mode::Ranks;
                     if let Some(f) = self.frame.as_mut() { f.speed = 0.0; f.goal = Some(f.s); }
@@ -411,7 +413,9 @@ impl Controller for Formed {
         // Broken: away from the enemy as fast as he can go; he gives himself up to an enemy on him.
         if me.nerve == NerveState::Broken {
             let side = me.side;
-            let close = obs.belief.contacts.iter().any(|c| c.side.is_some_and(|s| s != side) && !c.down && c.visible && c.pos.dist(me.pos) < co.surrender_m);
+            // (to an enemy he sees on him and standing his ground, not to one running too)
+            let close = obs.percepts.iter().any(|x| matches!(x, rb_core::ports::Percept::Saw { pos, side: Some(s), down: false, cues, .. }
+                if *s != side && pos.dist(me.pos) < co.surrender_m && cues.display != rb_core::ports::Display::Fleeing));
             if close { self.reason = "surrenders"; return vec![Act::Surrender] }
             let away = match self.frame { Some(f) => f.facing + std::f64::consts::PI, None => me.facing + std::f64::consts::PI };
             let away = obs.belief.threat_bearing.map_or(away, |b| b + std::f64::consts::PI);
@@ -473,8 +477,9 @@ impl Controller for Formed {
                 if d < 8.0 { self.reason = "closes with the bayonet"; acts.push(Act::March { to: c.pos, speed: co.charge_m_s }); return acts }
             }
         }
-        // A column's charge reaches the enemy line: thrust at a man within reach.
-        if fr.speed >= co.charge_m_s && self.role == Billet::Rifleman {
+        // An enemy within reach: thrust at him (a column's charge reaching the line, a man
+        // attacked in the ranks defends himself).
+        if self.role == Billet::Rifleman {
             if let Some((c, d)) = Self::front(obs, me.pos, fr.facing).filter(|x| x.0.visible).min_by(|a, b| a.1.total_cmp(&b.1)) {
                 if d < 2.0 && matches!(me.busy, Busy::Free) { self.reason = "thrusts"; acts.push(Act::Strike { at: c.key }); return acts }
             }
@@ -501,9 +506,11 @@ impl Controller for Formed {
                 // when he falters under fire (pinned or shaken: the column that stops and opens a
                 // ragged fire).
                 let halted = fr.speed == 0.0 || me.nerve != NerveState::Steady;
-                let at_will = (co.fire_control == FireControl::AtWill || self.at_will) && co.fire_at_will_m > 0.0 && halted;
+                let close_in = Self::mark(obs, &fr, co.close_fire_m).is_some_and(|m| matches!(m, AimPoint::Contact(k) if obs.belief.contact(k).is_some_and(|c| c.visible)));
+                let at_will = close_in || ((co.fire_control == FireControl::AtWill || self.at_will) && co.fire_at_will_m > 0.0 && halted);
+                let range = if close_in { co.close_fire_m.max(co.fire_at_will_m) } else { co.fire_at_will_m };
                 if at_will && self.presented.is_none() {
-                    if let Some(m) = Self::mark(obs, &fr, co.fire_at_will_m) { acts.push(Act::Aim(m)); self.presented = Some(m); self.reason = "presents (at will)"; }
+                    if let Some(m) = Self::mark(obs, &fr, range) { acts.push(Act::Aim(m)); self.presented = Some(m); self.reason = "presents (at will)"; }
                 } else if at_will {
                     if me.aim_since.is_some_and(|a| obs.t - a >= 1.0) {
                         let m = self.presented.take().unwrap_or(AimPoint::Area(me.pos + fwd * 50.0));
