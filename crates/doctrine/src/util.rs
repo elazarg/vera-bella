@@ -143,16 +143,16 @@ pub(crate) fn voice_reach(level_1m: f64, noise_db: f64, margin: f64) -> f64 {
 /// faces the threat direction `fwd` (a wall running toward the enemy gives no frontal cover).
 pub(crate) fn wall_behind(map: &Terrain, spot: V2, fwd: V2) -> Option<f64> {
     let mut best: Option<(f64, f64)> = None;
-    for w in &map.walls {
+    map.for_walls_near(spot, map.max_wall_half_thickness() + 1.0, |_, w| {
         let (d, _) = point_segment(spot, w.a, w.b);
         let n = (w.b - w.a).norm().perp();
         if n.dot(fwd).abs() < 0.5 || d > w.thickness_m * 0.5 + 1.0 {
-            continue;
+            return;
         }
         if best.is_none_or(|(bd, _)| d < bd) {
             best = Some((d, w.height_m));
         }
-    }
+    });
     best.map(|b| b.1)
 }
 
@@ -172,26 +172,31 @@ pub(crate) fn fighting_spot(map: &Terrain, slot: V2, facing: f64, radius: f64) -
     (map.clamp(slot), Posture::Prone, false)
 }
 
-/// Is `p` a prepared fighting position facing `facing`: a parapet (a wall facing the enemy, as
-/// used for foxholes and dug-in positions) within 1.5 m in front of it? Returns the posture
-/// to fight from (kneeling behind 0.6–1.2 m, prone behind anything lower).
+/// Is `p` a prepared fighting position facing `facing`: inside an excavation (foxhole, trench,
+/// weapon pit), or behind a parapet (a wall facing the enemy) within 1.5 m in front of it?
+/// Returns the posture to fight from: standing in an excavation (on its floor or fire step, head
+/// and shoulders above the parapet: FM 21-100, 1941; FM 5-15, 1944), kneeling behind a 0.6–1.2 m
+/// wall, prone behind anything lower.
 /// FM 7-10 (1942) and FM 21-100: in a prepared defence each man has his own foxhole, sited in
 /// advance with his sector of fire; he stays in it and does not move to a new place on a fresh
 /// order unless told to (grade C, doctrine text).
 pub(crate) fn prepared_position(map: &Terrain, p: V2, facing: f64) -> Option<Posture> {
+    if map.excavation_at(p).is_some() {
+        return Some(Posture::Standing);
+    }
     let fwd = V2::from_angle(facing);
     let mut best: Option<(f64, f64)> = None;
-    for w in &map.walls {
+    map.for_walls_near(p, 1.5, |_, w| {
         let (d, u) = point_segment(p, w.a, w.b);
         let n = (w.b - w.a).norm().perp();
         let on = w.a.lerp(w.b, u);
         if n.dot(fwd).abs() < 0.7 || d > 1.5 || (on - p).dot(fwd) <= 0.0 {
-            continue;
+            return;
         }
         if best.is_none_or(|(bd, _)| d < bd) {
             best = Some((d, w.height_m));
         }
-    }
+    });
     best.map(|(_, h)| if (0.6..=1.2).contains(&h) { Posture::Kneeling } else { Posture::Prone })
 }
 
@@ -285,3 +290,10 @@ impl ReasonLog {
         }
     }
 }
+
+/// Height of a grenade burst aimed at `at`: on the floor of an open cut (it drops in), else on
+/// the ground (or on the log cover of a covered hole), m above datum (as rb-effects).
+pub(crate) fn burst_z(map: &Terrain, at: V2) -> f64 { map.burst_base(at) + 0.3 }
+
+/// Is `p` inside an excavation on the map?
+pub(crate) fn in_cut(map: &Terrain, p: V2) -> bool { map.excavation_at(p).is_some() }

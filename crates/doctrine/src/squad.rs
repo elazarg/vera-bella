@@ -594,7 +594,7 @@ impl SquadLeaderDrill {
         let low = if w.trench { Posture::Kneeling } else { Posture::Prone };
         let want = if rear.is_finite() { (rear - LEADER_GAP_M).min(f.enemy_s - 3.0) } else { s_me };
         if want > s_me + 2.0 {
-            plan.go(w.point(want), Pace::Rush, 75, "clearing: following the lead pair along the work");
+            plan.go(w.point_in(obs.map, want), Pace::Rush, 75, "clearing: following the lead pair along the work");
         } else {
             plan.stay(75, "clearing: directing the clearing party");
             plan.set_posture(75, low);

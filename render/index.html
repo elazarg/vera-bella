@@ -192,7 +192,35 @@ function decodeTerrain(d) {
     ter.vegH = ter.vegK.map(k => k >= 0.08 ? 12 : k > 0.01 ? 0.9 : 0);
   }
   for (const w of T.walls) ter.walls.push({ ax: w[0], ay: w[1], bx: w[2], by: w[3], mat: w[4], hgt: w[5] ?? (w[4] === 'Hedge' ? 2.5 : 1.0), th: w[6] ?? (w[4] === 'Hedge' ? 1.5 : 0.5) });
+  // Dug positions (schema v2 `excavations`, additive). null when the file predates them: the
+  // renderer then falls back to recognising foxholes and trenches from earth-wall layouts.
+  ter.exc = Array.isArray(d.excavations) ? d.excavations.map(e => ({
+    kind: e.kind, trace: e.trace, w: e.width_m, depth: e.depth_m, stand: e.stand_depth_m ?? e.depth_m,
+    ph: e.parapet_height_m, pw: e.parapet_width_m ?? 0.9, step: !!e.fire_step, cover: e.overhead_cover_m || 0,
+  })) : null;
   return ter;
+}
+
+// Distance from (x, y) to an excavation's centre line.
+function excDist(e, x, y) {
+  const T = e.trace;
+  if (T.length === 1) return Math.hypot(x - T[0][0], y - T[0][1]);
+  let best = Infinity;
+  for (let k = 0; k + 1 < T.length; k++) {
+    const [ax, ay] = T[k], [bx, by] = T[k + 1], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const t = l2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2));
+    best = Math.min(best, Math.hypot(x - ax - dx * t, y - ay - dy * t));
+  }
+  return best;
+}
+// Depth below ground of a man's feet at (x, y) in this posture (0 outside a cut): standing on the
+// fire step (or floor), otherwise on the floor. Mirrors core `Terrain::floor_depth`.
+function footDepth(x, y, posture, down) {
+  const ex = TER && TER.exc; if (!ex || !ex.length) return 0;
+  let best = null;
+  for (const e of ex) if (excDist(e, x, y) <= e.w / 2 && (!best || e.depth > best.depth)) best = e;
+  if (!best) return 0;
+  return posture === 0 && !down ? best.stand : best.depth;
 }
 
 function decode(d) {
@@ -830,6 +858,8 @@ function buildTerrainMesh() {
 // Static ground features derived from the walls: foxholes (small rings of earth around a man)
 // and trenches (two parallel earth parapets close together). Decoration, not data.
 function groundFeatures() {
+  if (TER.exc) return { foxholes: [], trenches: [], exc: TER.exc };
+  // Fallback for replays without `excavations`: infer holes and trenches from wall layouts.
   const earth = TER.walls.filter(w => w.mat === 'Earth');
   const short = earth.filter(w => Math.hypot(w.bx - w.ax, w.by - w.ay) < 2.6);
   const holes = [];
@@ -851,7 +881,29 @@ function groundFeatures() {
     if (off < 1 || off > 3.6) continue;
     trenches.push({ A, B });
   }
-  return { foxholes, trenches };
+  return { foxholes, trenches, exc: [] };
+}
+
+// Low spoil parapets round each excavation, as earth walls for the wall mesh: both sides of
+// every trace segment, or a ring round a pit.
+function parapetWalls(exc) {
+  const out = [];
+  for (const e of exc) {
+    if (!(e.ph > 0)) continue;
+    const off = e.w / 2 + e.pw / 2, mk = (ax, ay, bx, by) => out.push({ ax, ay, bx, by, mat: 'Earth', hgt: e.ph, th: e.pw, parapet: true });
+    const T = e.trace;
+    if (T.length === 1) {
+      const n = Math.max(8, Math.round(off * 6));
+      for (let k = 0; k < n; k++) { const a0 = k / n * 6.2832, a1 = (k + 1) / n * 6.2832; mk(T[0][0] + Math.cos(a0) * off, T[0][1] + Math.sin(a0) * off, T[0][0] + Math.cos(a1) * off, T[0][1] + Math.sin(a1) * off); }
+      continue;
+    }
+    for (let k = 0; k + 1 < T.length; k++) {
+      const [ax, ay] = T[k], [bx, by] = T[k + 1], L = Math.hypot(bx - ax, by - ay); if (L < 0.05) continue;
+      const nx = -(by - ay) / L * off, ny = (bx - ax) / L * off;
+      mk(ax + nx, ay + ny, bx + nx, by + ny); mk(ax - nx, ay - ny, bx - nx, by - ny);
+    }
+  }
+  return out;
 }
 
 function buildAlbedo(feat) {
@@ -900,7 +952,20 @@ function buildAlbedo(feat) {
     g.strokeStyle = B.snow ? 'rgba(96,80,64,0.9)' : 'rgba(84,66,44,0.8)'; g.lineWidth = 4.2 * ppm; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
     g.strokeStyle = 'rgba(28,22,16,0.92)'; g.lineWidth = 1.6 * ppm; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
   }
-  // foxholes: spoil halo and dark pit
+  // excavations (data): spoil band, the dark cut, log cover over covered holes
+  for (const e of feat.exc) {
+    const path = () => { g.beginPath(); const T = e.trace; const [x0, y0] = P(T[0][0], T[0][1]); g.moveTo(x0, y0); if (T.length === 1) g.lineTo(x0 + 0.01, y0); for (let k = 1; k < T.length; k++) { const [x, y] = P(T[k][0], T[k][1]); g.lineTo(x, y); } };
+    g.lineJoin = 'round';
+    g.strokeStyle = B.snow ? 'rgba(98,82,66,0.85)' : 'rgba(92,74,50,0.85)'; g.lineWidth = (e.w + 2 * e.pw) * ppm; path(); g.stroke();
+    g.strokeStyle = 'rgba(30,23,16,0.97)'; g.lineWidth = e.w * ppm; path(); g.stroke();
+    if (e.step) { g.strokeStyle = 'rgba(58,45,32,0.9)'; g.lineWidth = e.w * 0.3 * ppm; path(); g.stroke(); }
+    if (e.cover > 0) { // logs laid across the hole
+      const [cx, cy] = P(e.trace[0][0], e.trace[0][1]), r = e.w / 2 * ppm;
+      g.strokeStyle = 'rgba(96,72,44,0.95)'; g.lineWidth = Math.max(1, 0.18 * ppm);
+      for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(cx - r, cy + k * r * 0.38); g.lineTo(cx + r, cy + k * r * 0.38); g.stroke(); }
+    }
+  }
+  // foxholes: spoil halo and dark pit (inferred, old replays)
   for (const f of feat.foxholes) {
     const [x, y] = P(f.x, f.y);
     let gr = g.createRadialGradient(x, y, 0, x, y, 2.6 * ppm);
@@ -928,7 +993,7 @@ function buildWalls(scen) {
   const quad = (p, n, c, m) => { // p: 4 corners (ccw), m: 4 [u,v,mat]
     for (const k of [0, 1, 2, 0, 2, 3]) V.push(p[k][0], p[k][1], p[k][2], n[0], n[1], n[2], c[0] / 255, c[1] / 255, c[2] / 255, m[k][0], m[k][1], m[k][2]);
   };
-  for (const w of TER.walls) {
+  for (const w of TER.walls.concat(parapetWalls(scen.feat.exc))) {
     const dx = w.bx - w.ax, dy = w.by - w.ay, L = Math.hypot(dx, dy); if (L < 0.05) continue;
     const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     const hedge = w.mat === 'Hedge', earth = w.mat === 'Earth';
@@ -1088,10 +1153,19 @@ function buildFrame() {
     const sel = i === Selection.id, hov = i === Selection.hover;
     const tint = sel ? 1.25 : hov ? 1.12 : 1;
     const bias = (st.posture === 2 || down ? 0.7 : 0.25) * k;
+    const dug = footDepth(st.x, st.y, st.posture, down);
+    if (dug > 0) {
+      // In a cut: the figure stands on the floor or fire step and only the part above ground
+      // shows (head and shoulders standing to fire; a helmet's crown when crouched).
+      const figTop = SPR.anchor + (down || st.posture === 2 ? 0.35 : st.posture === 1 ? 1.15 : 1.75) * SPR.ppm;
+      const cut = Math.min(SPR.anchor + dug * SPR.ppm, figTop - 4);
+      const f = 1 - cut / SPR.ch;
+      sold.push(st.x, st.y, z, bias, sw * k, shh * k * f, 0, 0, (cx + 0.5) / SW, (cy + 0.5) / SHt, (cx + SPR.cw - 0.5) / SW, (cy + SPR.ch - cut) / SHt, tint, tint, tint, 1);
+    } else
     sold.push(st.x, st.y, z, bias, sw * k, shh * k, sAnchor, 0, (cx + 0.5) / SW, (cy + 0.5) / SHt, (cx + SPR.cw - 0.5) / SW, (cy + SPR.ch - 0.5) / SHt, tint, tint, tint, 1);
     // shadow
     const flat = st.posture === 2 || down;
-    const shH = flat ? 0.25 : st.posture === 1 ? 1.1 : 1.75;
+    const shH = Math.max(0.1, (flat ? 0.25 : st.posture === 1 ? 1.1 : 1.75) - dug);
     const sr = (flat ? 0.55 : 0.32) * k;
     dec.push(st.x, st.y, z, shH * k, sr, sr * (flat ? 0.75 : 0.9), 0, 0, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.55);
     // side marker ring
@@ -1109,7 +1183,7 @@ function buildFrame() {
     const o = q * 7, ts = sh[o], who = sh[o + 1], fx = sh[o + 2], fy = sh[o + 3], ax = sh[o + 4], ay = sh[o + 5], n = sh[o + 6];
     const P = M.persons[who]; const rate = weaponRate(P);
     const [a0, a1, af] = sampleAt(M, ts); const ps = personAt(M, who, a0, a1, af, st);
-    const mz = groundZ(fx, fy) + muzzleH(ps.posture);
+    const mz = groundZ(fx, fy) + Math.max(0.1, muzzleH(ps.posture) - footDepth(ps.x, ps.y, ps.posture, ps.status >= 2));
     const dx = ax - fx, dy = ay - fy, range = Math.hypot(dx, dy) || 1, ux = dx / range, uy = dy / range;
     const az = groundZ(ax, ay) + 0.5;
     const mx = fx + ux * 0.9, my = fy + uy * 0.9;
@@ -1291,6 +1365,11 @@ function setupUI() {
   }
   g.putImageData(img, 0, 0);
   g.lineCap = 'round';
+  if (t.exc) for (const e of t.exc) {
+    g.strokeStyle = 'rgba(40,30,20,.95)'; g.lineWidth = Math.max(1.2, e.w * mmScale);
+    g.beginPath(); const T = e.trace; g.moveTo(T[0][0] * mmScale, (t.h - T[0][1]) * mmScale);
+    if (T.length === 1) g.lineTo(T[0][0] * mmScale + 0.5, (t.h - T[0][1]) * mmScale); for (let k = 1; k < T.length; k++) g.lineTo(T[k][0] * mmScale, (t.h - T[k][1]) * mmScale); g.stroke();
+  }
   for (const w of t.walls) { g.strokeStyle = w.mat === 'Hedge' ? 'rgba(30,50,24,.9)' : w.mat === 'Earth' ? 'rgba(80,64,44,.8)' : 'rgba(225,218,200,.9)'; g.lineWidth = w.mat === 'Hedge' ? 1.6 : 1; g.beginPath(); g.moveTo(w.ax * mmScale, (t.h - w.ay) * mmScale); g.lineTo(w.bx * mmScale, (t.h - w.by) * mmScale); g.stroke(); }
   // timeline ticks
   M.tlMarks = [];

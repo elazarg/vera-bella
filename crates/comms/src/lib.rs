@@ -486,7 +486,18 @@ fn receive(w: &World, msg: &Message, r: PersonId, rng: &mut Rng) -> Outcome {
     match msg.channel {
         Channel::Voice { .. } | Channel::Whistle => {
             let l1 = source_level_db(msg.channel).unwrap_or(0.0);
-            let margin = acoustic_level_db(w, l1, src, dst) - listener_masking_db(w, r);
+            let masking = listener_masking_db(w, r);
+            // The sight line (the costly part) only matters when the 12 dB of a blocked line can
+            // change the outcome: skip it when even the open-ground margin is hopeless, or when
+            // even the blocked margin is certain (same outcome either way, exactly).
+            let open = open_ground_level_db(l1, src.dist(dst));
+            let (m_open, m_blocked) = (open - masking, (open - TERRAIN_BLOCK_DB.v()) - masking);
+            let decided = if msg.channel == Channel::Whistle {
+                m_open < WHISTLE_DETECT_LO_DB.v() || (((m_blocked - WHISTLE_DETECT_LO_DB.v()) / (WHISTLE_DETECT_HI_DB.v() - WHISTLE_DETECT_LO_DB.v())) >= 1.0 && m_blocked >= 6.0)
+            } else {
+                m_open <= VOICE_MARGIN_LO_DB.v() - 3.0 || ((m_blocked - VOICE_MARGIN_LO_DB.v()) / (VOICE_MARGIN_HI_DB.v() - VOICE_MARGIN_LO_DB.v())) >= 1.0
+            };
+            let margin = if decided { m_open } else { acoustic_level_db(w, l1, src, dst) - masking };
             if msg.channel == Channel::Whistle { return whistle(msg, margin, rng) }
             let o = voice(msg, margin, rng);
             if rp.side == msg.sender_side { return o }

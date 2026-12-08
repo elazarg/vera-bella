@@ -86,6 +86,14 @@ impl SmokeCloud {
     /// Optical depth along the segment a→b (3D) through this cloud.
     pub fn depth_along(&self, a: V3, b: V3, ground: f64) -> f64 {
         let (a2, b2) = (a.xy(), b.xy());
+        // Conservative early out on the squared distance (no hypot); the exact test follows.
+        {
+            let ab = b2 - a2;
+            let l2 = ab.len2();
+            let t = if l2 < 1e-12 { 0.0 } else { ((self.pos - a2).dot(ab) / l2).clamp(0.0, 1.0) };
+            let m = 3.0 * self.sigma_m;
+            if (a2 + ab * t - self.pos).len2() > m * m * (1.0 + 1e-9) { return 0.0 }
+        }
         let (d, t) = crate::geom::point_segment(self.pos, a2, b2);
         if d > 3.0 * self.sigma_m { return 0.0 }
         let z = a.z + (b.z - a.z) * t - ground;
@@ -135,6 +143,35 @@ impl World {
     pub fn unit(&self, id: UnitId) -> &Unit { &self.units[id.0 as usize] }
     pub fn unit_mut(&mut self, id: UnitId) -> &mut Unit { &mut self.units[id.0 as usize] }
     pub fn ground_at(&self, p: V2) -> f64 { self.terrain.ground(p) }
+    /// Height of a person's feet, m above datum: the ground, or the floor (fire step when
+    /// standing) of the excavation he is in. A casualty lies on the floor.
+    pub fn body_base(&self, p: &crate::person::Person) -> f64 {
+        let posture = if p.is_casualty() { crate::person::Posture::Prone } else { p.posture };
+        self.terrain.base_z(p.pos, posture)
+    }
+    /// Vertical extent of a person's body, (base, top), m above datum: [base, base + posture
+    /// height]. The same span is used by fire (effects) and sight (senses).
+    pub fn body_span(&self, p: &crate::person::Person) -> (f64, f64) {
+        let b = self.body_base(p);
+        (b, b + p.posture.top_m())
+    }
+    /// The part of a person's body above the crest of the parapet of the excavation he is in,
+    /// (low, high), m above datum; his whole span when he is not in one. Empty (low >= high)
+    /// when he is crouched below cover.
+    pub fn exposed_span(&self, p: &crate::person::Person) -> (f64, f64) {
+        let (b, t) = self.body_span(p);
+        match self.terrain.excavation_at(p.pos) {
+            Some(e) => ((self.terrain.ground(p.pos) + e.parapet_height_m).max(b), t),
+            None => (b, t),
+        }
+    }
+    /// Fraction of a person's height that shows above the cover of his own excavation, 0..1
+    /// (1 outside one).
+    pub fn exposed_fraction(&self, p: &crate::person::Person) -> f64 {
+        let (b, t) = self.body_span(p);
+        let (lo, hi) = self.exposed_span(p);
+        ((hi - lo) / (t - b).max(1e-6)).clamp(0.0, 1.0)
+    }
     /// Acting leader: first member in succession order who can act and is not broken.
     pub fn unit_leader(&self, u: UnitId) -> Option<PersonId> {
         self.unit(u).members.iter().copied().find(|&m| { let p = self.person(m); p.can_act() && !p.is_casualty() })

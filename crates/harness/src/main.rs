@@ -9,6 +9,7 @@ use std::io::Write;
 fn usage() -> ! {
     eprintln!("usage:
   rb run    [--seed N] [variant flags] [--log]      one engagement, summary and timeline
+            [--profile] [--quiet]                   per-stage timers; no verbose event log
   rb batch  [--runs N] [--seed0 N] [variant flags]  Monte Carlo, aggregate statistics
   rb ab     [--runs N] --b <variant flags>          A vs B on common random numbers
   rb replay [--seed N] [variant flags] --out FILE   export a replay (JSON) for the viewer
@@ -21,10 +22,10 @@ variant flags: --scenario NAME|all --us-green --us-veteran --ger-green --ger-vet
 }
 
 #[derive(Clone)]
-struct Opts { cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool }
+struct Opts { cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool, profile: bool, quiet: bool }
 
 fn parse(args: &[String]) -> (Opts, Option<Opts>) {
-    let mut a = Opts { cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false };
+    let mut a = Opts { cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, profile: false, quiet: false };
     let mut b: Option<Opts> = None;
     let mut i = 0;
     while i < args.len() {
@@ -38,6 +39,8 @@ fn parse(args: &[String]) -> (Opts, Option<Opts>) {
             "--out" => { cur.out = Some(num(&mut i)); }
             "--scenario" => { cur.scenario = num(&mut i); }
             "--log" => cur.log = true,
+            "--profile" => cur.profile = true,
+            "--quiet" => cur.quiet = true,
             "--hz" => { cur.hz = num(&mut i).parse::<u32>().unwrap().clamp(1, 10); }
             "--no-legacy" => cur.no_legacy = true,
             "--us-green" => cur.cfg.us_quality = Quality::GREEN,
@@ -65,7 +68,7 @@ fn run_one(o: &Opts, seed: u64, verbose: bool) -> (rb_sim::Sim, RunSummary) {
     let sc = &scenarios(o)[0];
     let terrain = (sc.terrain)();
     let mut cfg = o.cfg.clone(); cfg.seed = seed;
-    rb_sim::run(sc, &cfg, &terrain, verbose, !o.no_lod)
+    rb_sim::run_with(sc, &cfg, &terrain, verbose && !o.quiet, !o.no_lod, o.profile)
 }
 
 /// Run seeds in parallel on all cores; results in seed order.
@@ -170,6 +173,7 @@ fn main() {
             let (sim, r) = run_one(&a, a.cfg.seed, true);
             if a.log { timeline(&sim); }
             report(&format!("seed {}", r.seed), &[r.clone()]);
+            if let Some(p) = &sim.prof { print!("{}", p.report(r.duration_s, sim.w.persons.len())); }
             println!("  outcome: {:?} after {:.0} s", r.outcome, r.duration_s);
         }
         "batch" => { for sc in scenarios(&a) { let rs = batch_sc(&a, &sc); report(&format!("{} — {}", sc.name, sc.summary), &rs); } }
@@ -342,6 +346,17 @@ fn replay(o: &Opts) -> String {
         s.push_str("],\"veg_k_milli\":[");
         rle(&mut s, t.veg_extinction.iter().zip(&t.veg_height_m).map(|(&k, &h)| if h > 0.0 { (k as f64 * 1000.0).round() as i64 } else { 0 }).collect());
         s.push_str("]},");
+    }
+    // v2 (additive): dug positions (core `Excavation`), see render/SCHEMA.md.
+    {
+        s.push_str("\"excavations\":[");
+        for e in &t.excavations {
+            let tr: Vec<String> = e.trace().iter().map(|p| format!("[{:.2},{:.2}]", p.x, p.y)).collect();
+            write!(s, "{{\"kind\":\"{:?}\",\"trace\":[{}],\"width_m\":{:.2},\"depth_m\":{:.2},\"stand_depth_m\":{:.2},\"parapet_height_m\":{:.2},\"parapet_width_m\":{:.2},\"fire_step\":{},\"overhead_cover_m\":{:.2}}},",
+                e.kind, tr.join(","), e.width_m, e.depth_m, e.stand_depth_m(), e.parapet_height_m, rb_core::terrain::PARAPET_WIDTH_M, e.has_fire_step, e.overhead_cover_m).unwrap();
+        }
+        if !t.excavations.is_empty() { s.pop(); }
+        s.push_str("],");
     }
     {
         let w = &sim.w;

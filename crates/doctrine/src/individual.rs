@@ -731,7 +731,7 @@ impl Individual {
         if sit.target.is_none() {
             plan.face = Some(ahead);
         }
-        // in a trench a man fights kneeling behind its 0.8 m lips; along a bank lying at its foot
+        // in a trench a man fights crouched below its parapet; along a bank lying at its foot
         let low = if w.trench { Posture::Kneeling } else { Posture::Prone };
         let (pair, rest) = self.clear_roster(obs);
         if let Some(i) = pair.iter().position(|&m| m == me.id) {
@@ -759,7 +759,7 @@ impl Individual {
             self.clear_hold = Some(hold);
             // never past the nearest enemy: close up to him and fight
             let target = hold.min((f.enemy_s - 2.0 - PAIR_GAP_M * i).max(s_me.min(hold)));
-            let spot = w.point(target);
+            let spot = w.point_in(obs.map, target);
             if me.pos.dist(spot) > 1.5 {
                 plan.go(spot, Pace::Rush, 75, "clearing: rushing the next stretch of the work");
                 self.assault_fire = true;
@@ -779,7 +779,10 @@ impl Individual {
             let front = hold + PAIR_GAP_M * i;
             if mine > 0 && my_turn && t - self.last_grenade >= 6.0 && f.enemy_s - s_me >= 8.0 {
                 let reach = STANDING_THROW_M * me.capacities.weapon_handling().max(0.3);
-                let at = w.point((front + THROW_AHEAD_M).min(s_me + reach - 1.0));
+                // in a trench with traverses, into the next bay (the traverse shields the thrower);
+                // in a straight work, beyond the fragment danger radius
+                let ahead = if w.trench && w.traversed { TRAVERSE_THROW_AHEAD_M } else { THROW_AHEAD_M };
+                let at = w.point_in(obs.map, (front + ahead).min(s_me + reach - 1.0));
                 if !self.friend_in_burst(obs, at, at.dist(me.pos)) {
                     plan.grenade = Some(at);
                     self.last_grenade = t;
@@ -796,8 +799,8 @@ impl Individual {
         // the others: in file behind the leader, staggered across the trench floor
         let j = rest.iter().position(|&m| m == me.id).unwrap_or(rest.len());
         let s = (s_lp - FILE_GAP_M * (j as f64 + 1.0)).max(0.0);
-        let side = if !w.trench { 0.0 } else if j % 2 == 0 { 0.6 } else { -0.6 };
-        let spot = w.point(s) + w.dir().perp() * side;
+        let side = if !w.trench || w.traversed { 0.0 } else if j % 2 == 0 { 0.6 } else { -0.6 };
+        let spot = if w.traversed { w.point_in(obs.map, s) } else { w.point(s) + w.dir().perp() * side };
         let dist = me.pos.dist(spot);
         if dist > 1.5 {
             plan.go(spot, if dist > 8.0 { Pace::Rush } else { Pace::Quick }, 72, "clearing: following along the work, covering ahead");
@@ -886,7 +889,11 @@ impl Individual {
             facing = if n.dot(fwd) >= 0.0 { n.angle() } else { (-n).angle() };
         }
         let slot = to_world(obj, facing, formation_offset(Formation::Line, k, d));
-        let (spot, posture) = if work.is_some() {
+        // the enemy's own dug positions first: a place in his trench or holes near my slot
+        let dug = obs.map.snap_into_cut(slot, 4.0);
+        let (spot, posture) = if let Some(c) = dug {
+            (c, Posture::Standing)
+        } else if work.is_some() {
             let (s, p, _) = fighting_spot(obs.map, slot, facing, COVER_SNAP_M);
             (s, p)
         } else {
@@ -1320,7 +1327,13 @@ impl Individual {
                 plan.watch = Some(Some((b, 0.5)));
             }
             let crawling = matches!(plan.motion, Some((Motion::Go(_, Pace::Crawl), p)) if p >= 45);
-            if !crawling {
+            if in_cut(obs.map, me.pos) {
+                // in a hole he is in cover: he stays in it and crouches (finish maps "down" to a
+                // crouch below the parapet; he never lies down in it to fight)
+                if !crawling {
+                    plan.stay(60, "under fire: down in my hole");
+                }
+            } else if !crawling {
                 // the nearest cover not already taken by a comrade
                 let taken = |c: V2| obs.belief.friends.iter().any(|f| f.who != me.id && obs.t - f.at <= 30.0 && sit.friend_pos(obs, f.who).unwrap_or(f.pos).dist(c) < MIN_SPACING_M);
                 let cover = sit.threat.and_then(|th| obs.map.cover_near(me.pos, th, 15.0)).filter(|c| !taken(*c));
@@ -1386,7 +1399,7 @@ impl Individual {
             }
         }
         if me.nerve == NerveState::Pinned {
-            if let Some(th) = sit.threat {
+            if let Some(th) = sit.threat.filter(|_| !in_cut(obs.map, me.pos)) {
                 let mut rng = rng_for(obs, 1);
                 if t - self.last_shot >= 4.0 && rng.chance(0.15) {
                     let rounds = self.era.burst(class, &mut rng).min(me.loaded).max(1);
@@ -1594,10 +1607,15 @@ impl Individual {
         }
         // Behind a parapet: duck between shots (the reflex layer puts him down under fire)
         // and come up on a knee to aim and fire; prone→kneeling takes the kernel ~0.7 s.
-        let parapet = self.fight_posture == Some(Posture::Kneeling);
+        // In a dug position he crouches below ground between shots and stands up on the floor
+        // or fire step to fire over the parapet (FM 21-100, 1941), unless the target can be
+        // fired at from the crouch (along the trench he is in).
+        let dug = in_cut(obs.map, me.pos);
+        let parapet = if dug { !Self::fire_from(obs, Posture::Kneeling, pos) } else { self.fight_posture == Some(Posture::Kneeling) };
+        let up = if dug { Posture::Standing } else { Posture::Kneeling };
         let next_in = self.era.fire_interval_s(class, !aimed) - (t - self.last_shot);
         if parapet && next_in <= 1.0 {
-            plan.set_posture(65, Posture::Kneeling);
+            plan.set_posture(65, up);
         }
         if need > 0.0 && me.aiming != Some(at) {
             plan.weapon.push(Act::Aim(at));
@@ -1614,7 +1632,7 @@ impl Individual {
             plan.note(36, "aiming: holding for an aimed shot");
             return;
         }
-        if parapet && me.posture != Posture::Kneeling {
+        if parapet && me.posture != up {
             plan.note(37, "popping up over the parapet to fire");
             return;
         }
@@ -1655,9 +1673,13 @@ impl Individual {
             if !(8.0..=reach).contains(&d) || c.heard_only || c.err_m > 8.0 || t - c.last_seen > 15.0 {
                 continue;
             }
-            let behind_wall = obs.map.walls.iter().any(|w| {
-                rb_core::geom::seg_intersect(me.pos, c.pos, w.a, w.b).is_some_and(|(tt, _)| (1.0 - tt) * d <= 4.0) && w.height_m >= 0.5
-            });
+            // (a man in a foxhole or trench is as good as behind a wall: rifle fire reaches only
+            // his head and shoulders, and not him at all when he crouches; from inside a trench
+            // the clearing drill decides the throws)
+            let behind_wall = (in_cut(obs.map, c.pos) && !in_cut(obs.map, me.pos))
+                || obs.map.walls.iter().any(|w| {
+                    rb_core::geom::seg_intersect(me.pos, c.pos, w.a, w.b).is_some_and(|(tt, _)| (1.0 - tt) * d <= 4.0) && w.height_m >= 0.5
+                });
             let firing = t - c.last_fired <= 5.0;
             // a man does not throw where the burst would reach a comrade (FM 23-30, 1944: the
             // danger radius of the fragments; the kernel refuses such a throw too) or himself
@@ -1690,10 +1712,20 @@ impl Individual {
         })
     }
 
-    /// Would fragments from a burst at `at` reach a man at `p` (no wall or bank between)?
+    /// Would fragments from a burst at `at` reach a man at `p` (no wall, bank or wall of a cut
+    /// between)? A man in an excavation stands on its floor or fire step.
     fn burst_reaches(obs: &Observation, at: V2, p: V2, posture: Posture) -> bool {
-        let g = obs.map.ground(at);
-        !obs.map.sight(at.with_z(g + 0.3), p.with_z(obs.map.ground(p) + posture.top_m() * 0.6)).blocked
+        !obs.map.sight(at.with_z(burst_z(obs.map, at)), p.with_z(obs.map.base_z(p, posture) + posture.top_m() * 0.6)).blocked
+    }
+
+    /// Can I fire at a target at `pos` from where I am in this posture: is the line from my eye
+    /// to it clear of the ground and the walls of my cut? The target is taken at chest height of
+    /// a man standing there, or of a man crouched if he is in a cut himself.
+    fn fire_from(obs: &Observation, posture: Posture, pos: V2) -> bool {
+        let me = obs.me.pos;
+        let eye = me.with_z(obs.map.base_z(me, posture) + posture.eye_height_m());
+        let tz = if in_cut(obs.map, pos) { obs.map.base_z(pos, Posture::Kneeling) + 0.8 } else { obs.map.ground(pos) + 1.0 };
+        !obs.map.sight(eye, pos.with_z(tz)).blocked
     }
 
 
@@ -1745,7 +1777,25 @@ impl Individual {
         }
         let can_move = matches!(me.busy, Busy::Free | Busy::Speaking { .. } | Busy::Reloading { .. });
         let mut posture = plan.posture;
-        if let Some((Motion::Go(to, pace), mp)) = motion {
+        // In a dug position a man never lies down to fight: "down" is a crouch below the parapet
+        // (covered, but he can neither fire nor observe over it); he stands to fire and observe
+        // (FM 21-100, 1941; FM 5-15, 1944). Along a trench he moves crouched (the kernel moves a
+        // man from a cut to a cut in a crouch).
+        let dug = in_cut(obs.map, me.pos);
+        let mut crouch_move = false;
+        if let Some((Motion::Go(to, _), _)) = motion {
+            if dug && to.dist(me.pos) > 1.0 && in_cut(obs.map, to) {
+                crouch_move = true;
+            }
+        }
+        if crouch_move {
+            posture = Some((Posture::Kneeling, 255));
+        } else if dug {
+            if let Some((Posture::Prone, pp)) = posture {
+                posture = Some((Posture::Kneeling, pp));
+            }
+        }
+        if let Some((Motion::Go(to, pace), mp)) = motion.filter(|_| !crouch_move) {
             if to.dist(me.pos) > 1.0 {
                 if pace == Pace::Crawl {
                     posture = Some((Posture::Prone, 255));

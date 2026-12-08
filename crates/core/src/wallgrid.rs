@@ -1,0 +1,218 @@
+//! Spatial index of terrain walls: a uniform grid of wall indices (performance only).
+//!
+//! Every query returns a *superset* of the walls that can satisfy a distance or crossing test,
+//! in ascending wall index, so a caller that loops over the candidates instead of over
+//! `Terrain::walls` gets bit-identical results (same walls, same order of floating-point
+//! accumulation, same tie-breaking).
+//!
+//! The index is built by `Terrain::index_walls` (the kernel calls it in `Sim::new`). It is
+//! valid only while `walls` is unchanged; a change in wall count is detected and the queries
+//! fall back to all walls, but a wall moved in place after indexing is not: call
+//! `index_walls` again after editing walls.
+use crate::geom::V2;
+use crate::terrain::{Terrain, Wall};
+use std::cell::Cell;
+
+/// Grid cell, m. Walls are tens to hundreds of metres long; queries are 1–40 m radii or
+/// sight lines.
+const CELL_M: f64 = 25.0;
+
+#[derive(Clone, Debug, Default)]
+pub struct WallGrid {
+    /// Number of walls indexed (validity check).
+    n: usize,
+    x0: f64,
+    y0: f64,
+    inv: f64,
+    nx: usize,
+    ny: usize,
+    /// CSR: cell c holds ids[start[c]..start[c + 1]], ascending.
+    start: Vec<u32>,
+    ids: Vec<u32>,
+    /// Largest half thickness of any wall, m.
+    pub max_half_thickness_m: f64,
+}
+
+thread_local! {
+    static SCRATCH: Cell<Vec<u32>> = const { Cell::new(Vec::new()) };
+    static BITS: Cell<Vec<u64>> = const { Cell::new(Vec::new()) };
+}
+
+/// Union of the cells' id lists, ascending and without duplicates, into `out` (a bitset over
+/// wall indices: no sort).
+fn gather(g: &WallGrid, cells: impl Iterator<Item = usize>, out: &mut Vec<u32>) {
+    out.clear();
+    let mut bits = BITS.take();
+    bits.clear();
+    bits.resize(g.n.div_ceil(64), 0);
+    for c in cells {
+        for &i in &g.ids[g.start[c] as usize..g.start[c + 1] as usize] { bits[(i >> 6) as usize] |= 1u64 << (i & 63); }
+    }
+    for (k, w) in bits.iter().enumerate() {
+        let mut w = *w;
+        while w != 0 { out.push((k as u32) << 6 | w.trailing_zeros()); w &= w - 1; }
+    }
+    BITS.set(bits);
+}
+
+impl WallGrid {
+    pub fn build(walls: &[Wall]) -> WallGrid {
+        if walls.is_empty() { return WallGrid::default() }
+        let (mut lo, mut hi) = (V2::new(f64::INFINITY, f64::INFINITY), V2::new(f64::NEG_INFINITY, f64::NEG_INFINITY));
+        for w in walls {
+            for p in [w.a, w.b] { lo = V2::new(lo.x.min(p.x), lo.y.min(p.y)); hi = V2::new(hi.x.max(p.x), hi.y.max(p.y)); }
+        }
+        let inv = 1.0 / CELL_M;
+        let nx = (((hi.x - lo.x) * inv) as usize + 1).min(4096);
+        let ny = (((hi.y - lo.y) * inv) as usize + 1).min(4096);
+        let mut g = WallGrid { n: walls.len(), x0: lo.x, y0: lo.y, inv, nx, ny, start: vec![0; nx * ny + 1], ids: vec![], max_half_thickness_m: 0.0 };
+        let mut cells: Vec<Vec<u32>> = vec![vec![]; nx * ny];
+        for (i, w) in walls.iter().enumerate() {
+            g.max_half_thickness_m = g.max_half_thickness_m.max(0.5 * w.thickness_m);
+            let (wl, wh) = (V2::new(w.a.x.min(w.b.x), w.a.y.min(w.b.y)), V2::new(w.a.x.max(w.b.x), w.a.y.max(w.b.y)));
+            let (i0, j0, i1, j1) = g.cell_range(wl, wh);
+            for j in j0..=j1 { for k in i0..=i1 { cells[j * nx + k].push(i as u32); } }
+        }
+        for (c, v) in cells.iter().enumerate() { g.start[c + 1] = g.start[c] + v.len() as u32; g.ids.extend_from_slice(v); }
+        g
+    }
+
+    fn ci(&self, x: f64) -> usize { (((x - self.x0) * self.inv).max(0.0) as usize).min(self.nx - 1) }
+    fn cj(&self, y: f64) -> usize { (((y - self.y0) * self.inv).max(0.0) as usize).min(self.ny - 1) }
+    fn cell_range(&self, lo: V2, hi: V2) -> (usize, usize, usize, usize) { (self.ci(lo.x), self.cj(lo.y), self.ci(hi.x), self.cj(hi.y)) }
+
+    fn valid(&self, walls: &[Wall]) -> bool { self.n == walls.len() && self.n > 0 }
+
+    /// Candidate walls for anything inside the box [lo, hi], ascending, into `out`.
+    fn collect_box(&self, lo: V2, hi: V2, out: &mut Vec<u32>) {
+        let (i0, j0, i1, j1) = self.cell_range(lo, hi);
+        if i0 == i1 && j0 == j1 {
+            let c = j0 * self.nx + i0;
+            out.clear();
+            out.extend_from_slice(&self.ids[self.start[c] as usize..self.start[c + 1] as usize]);
+            return;
+        }
+        let nx = self.nx;
+        gather(self, (j0..=j1).flat_map(|j| (i0..=i1).map(move |k| j * nx + k)), out);
+    }
+
+    /// Candidate walls a segment a→b can cross, ascending, into `out`: for each grid row the
+    /// segment spans, the cells between its x extent in that row, widened by one cell.
+    fn collect_segment(&self, a: V2, b: V2, out: &mut Vec<u32>) {
+        let (j0, j1) = (self.cj(a.y.min(b.y)), self.cj(a.y.max(b.y)));
+        let (xlo, xhi) = (a.x.min(b.x), a.x.max(b.x));
+        let dy = b.y - a.y;
+        let rows = (j0..=j1).flat_map(|j| {
+            // x extent of the segment inside row j (whole extent when nearly horizontal).
+            let (ylo, yhi) = (self.y0 + j as f64 / self.inv, self.y0 + (j + 1) as f64 / self.inv);
+            let (mut x0, mut x1) = (xlo, xhi);
+            if dy.abs() > 1e-9 {
+                let ta = ((ylo - a.y) / dy).clamp(0.0, 1.0);
+                let tb = ((yhi - a.y) / dy).clamp(0.0, 1.0);
+                let (p, q) = (a.x + (b.x - a.x) * ta, a.x + (b.x - a.x) * tb);
+                x0 = p.min(q); x1 = p.max(q);
+            }
+            let (i0, i1) = (self.ci(x0).saturating_sub(1), (self.ci(x1) + 1).min(self.nx - 1));
+            let nx = self.nx;
+            (i0..=i1).map(move |k| j * nx + k)
+        });
+        gather(self, rows, out);
+    }
+}
+
+impl Terrain {
+    /// (Re)build the wall index. Call after changing `walls` (the kernel does at start).
+    pub fn index_walls(&mut self) { self.wall_grid = WallGrid::build(&self.walls); }
+
+    /// Visit, in ascending index, every wall that may come within `r` m of `p` (a superset).
+    #[inline]
+    pub fn for_walls_near(&self, p: V2, r: f64, f: impl FnMut(usize, &Wall)) {
+        self.for_walls_in(V2::new(p.x - r, p.y - r), V2::new(p.x + r, p.y + r), f)
+    }
+
+    /// Visit, in ascending index, every wall that may touch the box [lo, hi] (a superset).
+    pub fn for_walls_in(&self, lo: V2, hi: V2, mut f: impl FnMut(usize, &Wall)) {
+        let g = &self.wall_grid;
+        if !g.valid(&self.walls) { for (i, w) in self.walls.iter().enumerate() { f(i, w) } return }
+        let mut v = SCRATCH.take();
+        g.collect_box(lo, hi, &mut v);
+        for &i in &v { f(i as usize, &self.walls[i as usize]) }
+        SCRATCH.set(v);
+    }
+
+    /// Visit, in ascending index, every wall the segment a→b may cross (a superset).
+    pub fn for_walls_crossing(&self, a: V2, b: V2, mut f: impl FnMut(usize, &Wall)) {
+        let g = &self.wall_grid;
+        if !g.valid(&self.walls) { for (i, w) in self.walls.iter().enumerate() { f(i, w) } return }
+        let mut v = SCRATCH.take();
+        g.collect_segment(a, b, &mut v);
+        for &i in &v { f(i as usize, &self.walls[i as usize]) }
+        SCRATCH.set(v);
+    }
+
+    /// Like `for_walls_crossing`, stopping early when `f` returns true; returns whether it did.
+    pub fn any_wall_crossing(&self, a: V2, b: V2, mut f: impl FnMut(usize, &Wall) -> bool) -> bool {
+        let g = &self.wall_grid;
+        if !g.valid(&self.walls) { return self.walls.iter().enumerate().any(|(i, w)| f(i, w)) }
+        let mut v = SCRATCH.take();
+        g.collect_segment(a, b, &mut v);
+        let r = v.iter().any(|&i| f(i as usize, &self.walls[i as usize]));
+        SCRATCH.set(v);
+        r
+    }
+
+    /// Largest half thickness of any wall, m (for conservative query radii).
+    pub fn max_wall_half_thickness(&self) -> f64 {
+        if self.wall_grid.valid(&self.walls) { self.wall_grid.max_half_thickness_m } else { self.walls.iter().fold(0.0, |m, w| m.max(0.5 * w.thickness_m)) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::terrain::Material;
+    use crate::geom::{point_segment, seg_intersect};
+
+    fn terrain() -> Terrain {
+        let mut t = Terrain::flat(600.0, 600.0, 2.0);
+        let mut s = 12345u64;
+        let mut r = || { s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (s >> 11) as f64 / (1u64 << 53) as f64 };
+        for _ in 0..300 {
+            let a = V2::new(r() * 600.0, r() * 600.0);
+            let b = a + V2::new((r() - 0.5) * 200.0, (r() - 0.5) * 200.0);
+            t.walls.push(Wall { a, b, height_m: 1.0, thickness_m: r() * 2.0, material: Material::Earth });
+        }
+        t.index_walls();
+        t
+    }
+
+    #[test]
+    fn near_is_a_superset_in_order() {
+        let t = terrain();
+        let mut s = 99u64;
+        let mut r = || { s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (s >> 11) as f64 / (1u64 << 53) as f64 };
+        for _ in 0..2000 {
+            let p = V2::new(r() * 700.0 - 50.0, r() * 700.0 - 50.0);
+            let rad = r() * 40.0;
+            let truth: Vec<usize> = t.walls.iter().enumerate().filter(|(_, w)| point_segment(p, w.a, w.b).0 <= rad).map(|(i, _)| i).collect();
+            let mut got = vec![];
+            t.for_walls_near(p, rad, |i, w| if point_segment(p, w.a, w.b).0 <= rad { got.push(i) });
+            assert_eq!(truth, got);
+        }
+    }
+
+    #[test]
+    fn crossing_is_a_superset_in_order() {
+        let t = terrain();
+        let mut s = 7u64;
+        let mut r = || { s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (s >> 11) as f64 / (1u64 << 53) as f64 };
+        for k in 0..3000 {
+            let a = V2::new(r() * 700.0 - 50.0, r() * 700.0 - 50.0);
+            let b = if k % 3 == 0 { V2::new(a.x + (r() - 0.5) * 600.0, a.y) } else if k % 3 == 1 { V2::new(a.x, a.y + (r() - 0.5) * 600.0) } else { V2::new(r() * 700.0 - 50.0, r() * 700.0 - 50.0) };
+            let truth: Vec<usize> = t.walls.iter().enumerate().filter(|(_, w)| seg_intersect(a, b, w.a, w.b).is_some()).map(|(i, _)| i).collect();
+            let mut got = vec![];
+            t.for_walls_crossing(a, b, |i, w| if seg_intersect(a, b, w.a, w.b).is_some() { got.push(i) });
+            assert_eq!(truth, got);
+        }
+    }
+}

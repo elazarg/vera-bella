@@ -31,6 +31,7 @@ counter-clockwise.
 | `terrain` | 1 | `{w, h, cell, nx, ny, sx, sy, height[sx*sy], veg[sx*sy], walls[]}`. The rasters are downsampled ×2, row-major from the south |
 | `terrain.walls[k]` | 1+2 | `[ax, ay, bx, by, material, height_m, thickness_m]`. v1 has the first 5 only. `material` is one of `Stone Brick Earth Timber Hedge` |
 | `terrain2` | 2 | full-resolution rasters, see below |
+| `excavations` | 2 | dug positions (foxholes, trenches, weapon pits), see below. Additive: absent in older v2 files, and empty on maps without fieldworks |
 | `units[k]` | 1+2 | `{name, side}`. v2 adds `echelon`, `parent` (unit index or -1) and `members` (person indices in order of succession) |
 | `persons[i]` | 1+2 | `{name, side, unit, billet}`. v2 adds `weapon` (catalogue name), `wclass` (`Rifle Carbine Smg Lmg Gpmg Pistol Grenade None`) and `leader` (billet is a leader billet) |
 | `frames` | 1 | 1 Hz full snapshots (see v1 frames below). Empty with `--no-legacy` |
@@ -48,6 +49,26 @@ counter-clockwise.
 | `h_cm` | ground height in cm, delta-coded in row-major order: h[k] = Σ_{m≤k} h_cm[m] / 100 |
 | `veg_h_dm` | vegetation height in dm, run-length coded as `[value, run, value, run, …]` |
 | `veg_k_milli` | optical extinction of the vegetation (1/m × 1000), run-length coded the same way. It is 0 where the vegetation height is 0 |
+
+### excavations[k]
+
+`{kind, trace, width_m, depth_m, stand_depth_m, parapet_height_m, parapet_width_m, fire_step, overhead_cover_m}`
+
+| key | meaning |
+|---|---|
+| `kind` | `Foxhole`, `Trench`, `MgPit` or `GunPit` |
+| `trace` | the centre line, `[[x, y], …]`. One point is a round pit of diameter `width_m`; two or more are a slot or trench of that width (a zig-zag trace has traverses at its corners) |
+| `width_m` | width of the cut at ground level. A point is inside the cut when its distance to the trace is at most `width_m / 2` |
+| `depth_m` | depth of the floor below ground. A man crouched (kneeling) or lying in the cut has his feet here |
+| `stand_depth_m` | depth of the place a man stands to fire: the fire step if `fire_step`, else the floor. A man standing in the cut has his feet here, so he shows only his head and shoulders above the parapet |
+| `parapet_height_m`, `parapet_width_m` | the spoil parapet: a low bank of that height above ground, that wide, all round the cut |
+| `fire_step` | the cut has a fire step |
+| `overhead_cover_m` | thickness of log cover over the hole (0: open) |
+
+To draw a person: if he is inside a cut, his feet are `stand_depth_m` (posture standing) or
+`depth_m` (kneeling, prone, down) below the ground, and only the part of his figure above
+ground level shows. Persons' records do not repeat this; it follows from their position and
+posture.
 
 ### frames2[s]
 
@@ -120,8 +141,9 @@ smoke keys are sampled.
 * Exact bullet impact points. The world records the aim point, hits and near misses, but
   not where each round landed. The renderer jitters impacts around the aim point. This is
   decoration.
-* Buildings, roads and ditches as features. Terrain has only heights, vegetation and
-  walls. Foxholes and trenches are earth-wall rings or pairs, and the renderer recognises
-  them by shape.
+* Buildings, roads and natural ditches as features. Terrain has heights, vegetation, walls
+  and excavations. Replays written before `excavations` existed drew foxholes and trenches as
+  earth-wall rings or pairs; the renderer still recognises those by shape when a file has no
+  `excavations` key (fallback only).
 * Each person's view or beliefs (these are available through `rb probe`), and the orders
   currently in force.

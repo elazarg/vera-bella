@@ -2,6 +2,7 @@
 //! Port-level queries (sight and fire paths) are here because every model needs them;
 //! a refined terrain model replaces this struct behind the same query methods.
 use crate::geom::{seg_intersect, V2, V3};
+use crate::person::Posture;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Material { Stone, Brick, Earth, Timber, Hedge }
@@ -33,6 +34,181 @@ pub struct Wall {
     pub material: Material,
 }
 
+// ------------------------------------------------------------------ excavations
+//
+// Dug positions: foxholes, trenches, weapon pits. A man in one stands on its floor (or on its
+// fire step), so his feet are below ground: his body spans [base, base + posture height] with
+// base = ground − floor depth. The cut's walls are solid ground; the spoil thrown up round it
+// is a low parapet; log cover over a hole is a roof at ground level.
+//
+// Dimensions (grade D unless stated). FM 21-100, *Soldier's Handbook* (1941), and FM 5-15,
+// *Field Fortifications* (1944), describe the standing foxhole as "deep enough for a man to stand
+// and fire with only his head and shoulders exposed", about 4–4.5 ft (1.2–1.4 m) deep, the
+// spoil kept low and camouflaged; a fire trench is about 4.5–5 ft deep with a fire step, and a
+// parapet of earth at least 3 ft thick stops rifle bullets (the same 0.9 m as
+// `Material::Earth::stop_thickness_m`). Figures quoted from memory of those manuals, not
+// checked against the text: hence grade D. Head and shoulders of a 1.75 m man: the top
+// ~0.40 m (shoulder height ≈ 0.82 × stature, anthropometric rule of thumb, grade C).
+
+/// Height above the floor of a standing man's top, m (`Posture::Standing.top_m()`).
+pub const STAND_TOP_M: f64 = 1.75;
+/// What a man standing to fire shows above the parapet crest: head and shoulders, m (grade C/D).
+pub const FIRE_SHOW_M: f64 = 0.40;
+/// Width of the spoil parapet round a cut, m: at least 3 ft of earth to stop rifle fire
+/// (FM 5-15, 1944, from memory; grade D).
+pub const PARAPET_WIDTH_M: f64 = 0.9;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExcavationKind { Foxhole, Trench, MgPit, GunPit }
+
+/// A dug position. Its outline is a centre line (`trace`) with a width: one point makes a round
+/// pit, two or more a slot or a trench (a zig-zag trace gives traverses).
+#[derive(Clone, Debug)]
+pub struct Excavation {
+    pub kind: ExcavationKind,
+    trace: Vec<V2>,
+    /// Width of the cut at ground level, m.
+    pub width_m: f64,
+    /// Depth of the floor below ground, m.
+    pub depth_m: f64,
+    /// Height of the spoil parapet above ground round the cut, m.
+    pub parapet_height_m: f64,
+    /// A step along the wall to stand on and fire (trenches, weapon pits).
+    pub has_fire_step: bool,
+    /// Thickness of overhead cover (logs and earth) over the hole, m; 0 = open.
+    pub overhead_cover_m: f64,
+    /// Bounding box of the cut and its parapet (min, max), m.
+    bbox: (V2, V2),
+}
+
+impl Excavation {
+    pub fn new(kind: ExcavationKind, trace: Vec<V2>, width_m: f64, depth_m: f64, parapet_height_m: f64, has_fire_step: bool, overhead_cover_m: f64) -> Excavation {
+        assert!(!trace.is_empty(), "an excavation needs a trace");
+        let r = 0.5 * width_m + PARAPET_WIDTH_M;
+        let mut lo = V2::new(f64::INFINITY, f64::INFINITY);
+        let mut hi = V2::new(f64::NEG_INFINITY, f64::NEG_INFINITY);
+        for p in &trace { lo = V2::new(lo.x.min(p.x - r), lo.y.min(p.y - r)); hi = V2::new(hi.x.max(p.x + r), hi.y.max(p.y + r)); }
+        Excavation { kind, trace, width_m, depth_m, parapet_height_m, has_fire_step, overhead_cover_m, bbox: (lo, hi) }
+    }
+    /// A one-man standing foxhole (FM 21-100, 1941; FM 5-15, 1944): 0.9 m across, 1.2 m deep
+    /// (4 ft), spoil kept to a 0.15 m parapet. Standing on the floor a 1.75 m man shows the top
+    /// 0.40 m above the parapet; kneeling he is 0.2 m below it. Grade D.
+    pub fn foxhole(at: V2, overhead_cover_m: f64) -> Excavation {
+        Excavation::new(ExcavationKind::Foxhole, vec![at], 0.9, 1.2, 0.15, false, overhead_cover_m)
+    }
+    /// A fire trench along `trace` (FM 5-15, 1944): 1.2 m wide at the top, 1.5 m deep (5 ft), a
+    /// 0.3 m parapet (logs, sandbags), with a fire step. Grade D.
+    pub fn trench(trace: Vec<V2>) -> Excavation {
+        Excavation::new(ExcavationKind::Trench, trace, 1.2, 1.5, 0.3, true, 0.0)
+    }
+    /// A machine-gun pit: a round pit 1.8 m across for the gun and two numbers, 1.2 m deep,
+    /// fire step, 0.3 m parapet. Grade D.
+    pub fn mg_pit(at: V2) -> Excavation {
+        Excavation::new(ExcavationKind::MgPit, vec![at], 1.8, 1.2, 0.3, true, 0.0)
+    }
+    /// A field-gun or howitzer pit: ~7 m across, dug 0.6 m down, a 0.6 m sandbag or spoil
+    /// parapet; the crew works standing. Grade D.
+    pub fn gun_pit(at: V2) -> Excavation {
+        Excavation::new(ExcavationKind::GunPit, vec![at], 7.0, 0.6, 0.6, false, 0.0)
+    }
+    pub fn trace(&self) -> &[V2] { &self.trace }
+    /// (min, max) corners of the cut and its parapet.
+    pub fn bbox(&self) -> (V2, V2) { self.bbox }
+    /// Depth below ground of the place a man stands to fire: the fire step if there is one
+    /// (FIRE_SHOW_M above the parapet), else the floor, m.
+    pub fn stand_depth_m(&self) -> f64 {
+        if self.has_fire_step { (STAND_TOP_M - FIRE_SHOW_M - self.parapet_height_m).clamp(0.0, self.depth_m) } else { self.depth_m }
+    }
+    /// Depth below ground of a man's feet in this posture: standing he is on the fire step,
+    /// otherwise crouched or lying on the floor, m.
+    pub fn floor_depth_m(&self, posture: Posture) -> f64 {
+        if posture == Posture::Standing { self.stand_depth_m() } else { self.depth_m }
+    }
+    /// Distance from the centre line, m.
+    pub fn dist(&self, p: V2) -> f64 {
+        if self.trace.len() == 1 { return p.dist(self.trace[0]) }
+        self.trace.windows(2).map(|s| crate::geom::point_segment(p, s[0], s[1]).0).fold(f64::INFINITY, f64::min)
+    }
+    fn in_bbox(&self, p: V2) -> bool { p.x >= self.bbox.0.x && p.y >= self.bbox.0.y && p.x <= self.bbox.1.x && p.y <= self.bbox.1.y }
+    /// Is p inside the cut (within half its width of the centre line)?
+    pub fn contains(&self, p: V2) -> bool { self.in_bbox(p) && self.dist(p) <= 0.5 * self.width_m }
+    /// Nearest point inside the cut to p (0.1 m in from the edge).
+    pub fn snap(&self, p: V2) -> V2 {
+        let (mut best, mut on) = (f64::INFINITY, self.trace[0]);
+        if self.trace.len() > 1 {
+            for s in self.trace.windows(2) {
+                let (d, t) = crate::geom::point_segment(p, s[0], s[1]);
+                if d < best { best = d; on = s[0].lerp(s[1], t); }
+            }
+        } else { best = p.dist(on); }
+        let r = (0.5 * self.width_m - 0.1).max(0.0);
+        if best <= r { p } else { on + (p - on).norm() * r }
+    }
+    /// Parameter intervals [t0, t1] ⊂ [0, 1] of the segment a→b inside the cut widened by
+    /// `extra` m (0: the cut itself; PARAPET_WIDTH_M: cut and parapet), merged and sorted.
+    fn intervals(&self, a: V2, b: V2, extra: f64, out: &mut Vec<(f64, f64)>) {
+        out.clear();
+        let r = 0.5 * self.width_m + extra;
+        if self.trace.len() == 1 {
+            if let Some(iv) = ray_capsule(a, b, self.trace[0], self.trace[0], r) { out.push(iv) }
+        } else {
+            for s in self.trace.windows(2) { if let Some(iv) = ray_capsule(a, b, s[0], s[1], r) { out.push(iv) } }
+        }
+        if out.len() > 1 {
+            out.sort_by(|x, y| x.0.total_cmp(&y.0));
+            let mut k = 0;
+            for i in 1..out.len() {
+                if out[i].0 <= out[k].1 { out[k].1 = out[k].1.max(out[i].1) } else { k += 1; out[k] = out[i]; }
+            }
+            out.truncate(k + 1);
+        }
+    }
+}
+
+/// Segment a→b (parameter t in [0,1]) against the capsule of radius r round segment p→q:
+/// the interval of t inside it, if any. The capsule is convex, so the interval is the hull of
+/// the intervals inside its two end discs and its rectangle.
+fn ray_capsule(a: V2, b: V2, p: V2, q: V2, r: f64) -> Option<(f64, f64)> {
+    let d = b - a;
+    if d.len2() < 1e-18 {
+        return (crate::geom::point_segment(a, p, q).0 <= r).then_some((0.0, 1.0));
+    }
+    let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+    let mut disc = |c: V2| {
+        let f = a - c;
+        let (qa, qb, qc) = (d.dot(d), 2.0 * f.dot(d), f.dot(f) - r * r);
+        let disc = qb * qb - 4.0 * qa * qc;
+        if disc >= 0.0 {
+            let s = disc.sqrt();
+            lo = lo.min((-qb - s) / (2.0 * qa));
+            hi = hi.max((-qb + s) / (2.0 * qa));
+        }
+    };
+    disc(p);
+    if q != p { disc(q); }
+    let l = p.dist(q);
+    if l > 1e-9 {
+        let u = (q - p) * (1.0 / l);
+        let v = u.perp();
+        let (ou, ov) = ((a - p).dot(u), (a - p).dot(v));
+        let (du, dv) = (d.dot(u), d.dot(v));
+        let (mut t0, mut t1) = (f64::NEG_INFINITY, f64::INFINITY);
+        let mut ok = true;
+        for (o, dd, mn, mx) in [(ou, du, 0.0, l), (ov, dv, -r, r)] {
+            if dd.abs() < 1e-12 {
+                if o < mn || o > mx { ok = false }
+            } else {
+                let (x, y) = ((mn - o) / dd, (mx - o) / dd);
+                t0 = t0.max(x.min(y));
+                t1 = t1.min(x.max(y));
+            }
+        }
+        if ok && t0 <= t1 { lo = lo.min(t0); hi = hi.max(t1); }
+    }
+    let (lo, hi) = (lo.max(0.0), hi.min(1.0));
+    (lo <= hi).then_some((lo, hi))
+}
+
 #[derive(Clone, Debug)]
 pub struct Terrain {
     /// Grid spacing, m.
@@ -47,6 +223,11 @@ pub struct Terrain {
     /// a path of length L inside vegetation is exp(-k L). Open field ~0; crops ~0.05; dense wood ~0.15.
     pub veg_extinction: Vec<f32>,
     pub walls: Vec<Wall>,
+    /// Dug positions (foxholes, trenches, weapon pits). Empty on ground without fieldworks, where
+    /// every query below behaves exactly as it did before excavations existed.
+    pub excavations: Vec<Excavation>,
+    /// Spatial index of `walls` (performance only; see `crate::wallgrid`).
+    pub wall_grid: crate::wallgrid::WallGrid,
 }
 
 /// Result of a sight-line query.
@@ -77,7 +258,7 @@ impl Terrain {
     pub fn flat(width_m: f64, height_m: f64, cell_m: f64) -> Terrain {
         let nx = (width_m / cell_m).ceil() as usize + 1;
         let ny = (height_m / cell_m).ceil() as usize + 1;
-        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![] }
+        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default() }
     }
     pub fn width_m(&self) -> f64 { (self.nx - 1) as f64 * self.cell_m }
     pub fn depth_m(&self) -> f64 { (self.ny - 1) as f64 * self.cell_m }
@@ -122,20 +303,23 @@ impl Terrain {
             let t = s as f64 / n as f64;
             let p = a.lerp(b, t);
             let g = self.ground(p.xy());
-            if p.z < g { return Sight { blocked: true, transmittance: 0.0 } }
+            if p.z < g && !self.cut_air(p) { return Sight { blocked: true, transmittance: 0.0 } }
             let (vh, vk) = self.veg_at(p.xy());
             if vk > 0.0 && p.z < g + vh { optical_depth += vk * (len / n as f64); }
         }
-        for w in &self.walls {
+        let opaque = self.any_wall_crossing(a.xy(), b.xy(), |_, w| {
             if let Some((t, u)) = seg_intersect(a.xy(), b.xy(), w.a, w.b) {
                 let z = a.z + (b.z - a.z) * t;
                 let top = self.ground(w.a.lerp(w.b, u)) + w.height_m;
                 if z < top {
-                    if w.material.opaque() { return Sight { blocked: true, transmittance: 0.0 } }
+                    if w.material.opaque() { return true }
                     optical_depth += w.material.optical_depth_per_m() * w.thickness_m;
                 }
             }
-        }
+            false
+        });
+        if opaque { return Sight { blocked: true, transmittance: 0.0 } }
+        if self.cut_block(a, b).is_some() { return Sight { blocked: true, transmittance: 0.0 } }
         Sight { blocked: false, transmittance: (-optical_depth).exp() }
     }
 
@@ -148,10 +332,13 @@ impl Terrain {
         for s in 1..=n {
             let t = s as f64 / n as f64;
             let p = a.lerp(b, t);
-            if p.z < self.ground(p.xy()) { out.push(Crossing { t, kind: CrossingKind::Ground }); break; }
+            if p.z < self.ground(p.xy()) && !self.cut_air(p) { out.push(Crossing { t, kind: CrossingKind::Ground }); break; }
+        }
+        if let Some(t) = self.cut_block(a, b) {
+            if out.first().is_none_or(|c| t < c.t) { out.clear(); out.push(Crossing { t, kind: CrossingKind::Ground }); }
         }
         let dir = (b.xy() - a.xy()).norm();
-        for (index, w) in self.walls.iter().enumerate() {
+        self.for_walls_crossing(a.xy(), b.xy(), |index, w| {
             if let Some((t, u)) = seg_intersect(a.xy(), b.xy(), w.a, w.b) {
                 let z = a.z + (b.z - a.z) * t;
                 let top = self.ground(w.a.lerp(w.b, u)) + w.height_m;
@@ -161,9 +348,106 @@ impl Terrain {
                     out.push(Crossing { t, kind: CrossingKind::Wall { index, path_thickness_m: w.thickness_m / cos } });
                 }
             }
-        }
+        });
         out.sort_by(|x, y| x.t.partial_cmp(&y.t).unwrap());
         out
+    }
+
+    // ---------------------------------------------------------------- excavation queries
+
+    /// The excavation p is in, if any (the deepest where two overlap).
+    pub fn excavation_at(&self, p: V2) -> Option<&Excavation> {
+        if self.excavations.is_empty() { return None }
+        self.excavations.iter().filter(|e| e.contains(p)).max_by(|a, b| a.depth_m.total_cmp(&b.depth_m))
+    }
+    /// Floor depth below ground at p for a man in `posture` (0 outside any excavation), m.
+    pub fn floor_depth(&self, p: V2, posture: Posture) -> f64 {
+        self.excavation_at(p).map_or(0.0, |e| e.floor_depth_m(posture))
+    }
+    /// Height of a man's feet at p in `posture`, m above datum: ground, less the floor depth
+    /// if he is in an excavation.
+    pub fn base_z(&self, p: V2, posture: Posture) -> f64 { self.ground(p) - self.floor_depth(p, posture) }
+    /// Height a grenade landing at p bursts from, before its burst height: the floor of an open
+    /// cut (it drops in), else the ground (on top of log cover over a covered hole), m.
+    pub fn burst_base(&self, p: V2) -> f64 {
+        match self.excavation_at(p) { Some(e) if e.overhead_cover_m <= 0.0 => self.ground(p) - e.depth_m, _ => self.ground(p) }
+    }
+    /// Nearest point inside an excavation within `reach` m of p, if any.
+    pub fn snap_into_cut(&self, p: V2, reach: f64) -> Option<V2> {
+        self.excavations.iter()
+            .filter(|e| e.dist(p) <= 0.5 * e.width_m + reach)
+            .map(|e| e.snap(p))
+            .min_by(|a, b| a.dist(p).total_cmp(&b.dist(p)))
+    }
+    /// Is the 3D point p in the open air of a cut (inside its outline, above its floor)? A
+    /// point below ground level there is not in the ground.
+    pub fn cut_air(&self, p: V3) -> bool {
+        if self.excavations.is_empty() { return false }
+        let q = p.xy();
+        self.excavations.iter().any(|e| e.contains(q) && p.z >= self.ground(q) - e.depth_m)
+    }
+    /// Does the segment a→b come near any excavation (its cut or parapet)? Cheap bounding-box
+    /// test, for callers that skip exact checks on most segments.
+    pub fn near_cut(&self, a: V2, b: V2) -> bool {
+        if self.excavations.is_empty() { return false }
+        let (lo, hi) = (V2::new(a.x.min(b.x), a.y.min(b.y)), V2::new(a.x.max(b.x), a.y.max(b.y)));
+        self.excavations.iter().any(|e| { let (el, eh) = e.bbox(); lo.x <= eh.x && hi.x >= el.x && lo.y <= eh.y && hi.y >= el.y })
+    }
+    /// First point (parameter t in (0, 1]) where the straight path a→b is stopped by an
+    /// excavation: the solid wall of a cut it passes into or out of below ground level, the floor,
+    /// a parapet it passes through below the crest, or overhead cover it passes through (a roof
+    /// at ground level over the cut). None if no excavation stops it. Combined with the sampled
+    /// ground test (which treats `cut_air` points as open), this is the excavation-aware
+    /// version of "does the line go into the ground".
+    pub fn cut_block(&self, a: V3, b: V3) -> Option<f64> {
+        if self.excavations.is_empty() { return None }
+        let (a2, b2) = (a.xy(), b.xy());
+        let (lo, hi) = (V2::new(a2.x.min(b2.x), a2.y.min(b2.y)), V2::new(a2.x.max(b2.x), a2.y.max(b2.y)));
+        let z = |t: f64| a.z + (b.z - a.z) * t;
+        let g = |t: f64| self.ground(a2.lerp(b2, t));
+        let mut best: Option<f64> = None;
+        let mut cand = |t: f64| if best.is_none_or(|b| t < b) { best = Some(t) };
+        let (mut fi, mut oi) = (Vec::new(), Vec::new());
+        const EPS: f64 = 1e-9;
+        for e in &self.excavations {
+            let (el, eh) = e.bbox();
+            if lo.x > eh.x || hi.x < el.x || lo.y > eh.y || hi.y < el.y { continue }
+            e.intervals(a2, b2, 0.0, &mut fi);
+            e.intervals(a2, b2, PARAPET_WIDTH_M, &mut oi);
+            for &(f0, f1) in &fi {
+                let (z0, z1, g0, g1) = (z(f0), z(f1), g(f0), g(f1));
+                // the cut's walls: entering or leaving it below ground level
+                if f0 > EPS && z0 < g0 { cand(f0) }
+                if f1 < 1.0 - EPS && z1 < g1 { cand(f1) }
+                // the floor
+                let (d0, d1) = (z0 - (g0 - e.depth_m), z1 - (g1 - e.depth_m));
+                if d0 < 0.0 { cand(f0) } else if d1 < 0.0 { cand(f0 + (f1 - f0) * d0 / (d0 - d1)) }
+                // overhead cover: a roof at ground level over the cut
+                if e.overhead_cover_m > 0.0 {
+                    let (s0, s1) = (z0 - g0, z1 - g1);
+                    if s0 * s1 < 0.0 { cand(f0 + (f1 - f0) * s0 / (s0 - s1)) }
+                }
+            }
+            if e.parapet_height_m > 0.0 {
+                // parapet pieces: the widened intervals less the cut's
+                for &(o0, o1) in &oi {
+                    let mut s = o0;
+                    let mut pieces: [(f64, f64); 8] = [(0.0, 0.0); 8];
+                    let mut n = 0;
+                    for &(f0, f1) in &fi {
+                        if f1 <= o0 || f0 >= o1 { continue }
+                        if f0 > s && n < 8 { pieces[n] = (s, f0); n += 1; }
+                        s = s.max(f1);
+                    }
+                    if s < o1 && n < 8 { pieces[n] = (s, o1); n += 1; }
+                    for &(p0, p1) in &pieces[..n] {
+                        let top = |t: f64| g(t) + e.parapet_height_m;
+                        if p0 > EPS && z(p0) < top(p0) { cand(p0) } else if p1 < 1.0 - EPS && z(p1) < top(p1) { cand(p1) }
+                    }
+                }
+            }
+        }
+        best
     }
 
     /// Cut gaps of `width` m centred on each point in `at` through every wall of `material` that passes
@@ -187,16 +471,85 @@ impl Terrain {
     /// Returns None if there is no wall nearby. Simple M1 helper for doctrine.
     pub fn cover_near(&self, p: V2, threat: V2, radius: f64) -> Option<V2> {
         let mut best: Option<(f64, V2)> = None;
-        for w in &self.walls {
+        self.for_walls_near(p, radius, |_, w| {
             let (d, t) = crate::geom::point_segment(p, w.a, w.b);
-            if d > radius { continue }
+            if d > radius { return }
             let on = w.a.lerp(w.b, t);
             let n = (w.b - w.a).norm().perp();
             let side = if (threat - on).dot(n) > 0.0 { -1.0 } else { 1.0 };
             let spot = on + n * (side * (w.thickness_m * 0.5 + 0.6));
             let dd = spot.dist(p);
             if best.map_or(true, |(bd, _)| dd < bd) { best = Some((dd, spot)); }
-        }
+        });
         best.map(|b| b.1)
+    }
+}
+
+#[cfg(test)]
+mod excavation_tests {
+    use super::*;
+
+    fn field() -> Terrain { Terrain::flat(400.0, 400.0, 4.0) }
+
+    #[test]
+    fn a_man_standing_in_a_foxhole_shows_head_and_shoulders_and_crouched_is_below_ground() {
+        let mut t = field();
+        let hole = V2::new(200.0, 200.0);
+        t.excavations.push(Excavation::foxhole(hole, 0.0));
+        let e = t.excavation_at(hole).unwrap();
+        // standing on the floor: top 0.55 m above ground, 0.40 m above the 0.15 m parapet
+        let base = t.base_z(hole, Posture::Standing);
+        let top = base + Posture::Standing.top_m();
+        assert!((top - e.parapet_height_m - FIRE_SHOW_M).abs() < 1e-9, "{top}");
+        // kneeling (crouched) on the floor: wholly below ground
+        assert!(t.base_z(hole, Posture::Kneeling) + Posture::Kneeling.top_m() < t.ground(hole));
+        // from 150 m in front, kneeling eye: the head is seen, the chest at ground level is not
+        let eye = V2::new(200.0, 50.0).with_z(1.0);
+        assert!(!t.sight(eye, hole.with_z(top - 0.05)).blocked, "head");
+        assert!(t.sight(eye, hole.with_z(-0.3)).blocked, "chest below the rim");
+        let crouched_top = t.base_z(hole, Posture::Kneeling) + Posture::Kneeling.top_m();
+        assert!(t.sight(eye, hole.with_z(crouched_top)).blocked, "crouched");
+        // from directly above (a point over the hole) the floor of an open hole is seen ...
+        assert!(!t.sight(V2::new(200.2, 200.0).with_z(5.0), hole.with_z(base + 0.3)).blocked);
+        // ... but not through log cover
+        t.excavations[0].overhead_cover_m = 0.3;
+        assert!(t.sight(V2::new(200.2, 200.0).with_z(5.0), hole.with_z(base + 0.3)).blocked);
+        // his own view out over the parapet while standing, none from the crouch
+        let my_eye = hole.with_z(base + Posture::Standing.eye_height_m());
+        assert!(!t.sight(my_eye, V2::new(200.0, 50.0).with_z(1.0)).blocked);
+        let my_eye_low = hole.with_z(t.base_z(hole, Posture::Kneeling) + Posture::Kneeling.eye_height_m());
+        assert!(t.sight(my_eye_low, V2::new(200.0, 50.0).with_z(1.0)).blocked);
+        // crossings (fire) agree with sight
+        assert!(t.crossings(eye, hole.with_z(-0.3)).iter().any(|c| matches!(c.kind, CrossingKind::Ground)));
+        assert!(t.crossings(eye, hole.with_z(top - 0.05)).is_empty());
+    }
+
+    #[test]
+    fn a_trench_with_traverses_limits_the_view_along_it() {
+        let mut t = field();
+        // zig-zag: legs of 10 m swinging ±1 m about y = 200
+        let trace: Vec<V2> = (0..=10).map(|k| V2::new(100.0 + 10.0 * k as f64, 200.0 + if k % 2 == 0 { 1.0 } else { -1.0 })).collect();
+        t.excavations.push(Excavation::trench(trace));
+        let e = &t.excavations[0];
+        assert!(e.has_fire_step && e.stand_depth_m() < e.depth_m);
+        // a crouched man's eye in the middle of leg 2 (x 120..130)
+        let at = |x: f64| { let k = ((x - 100.0) / 10.0).floor(); let y0 = if k as i64 % 2 == 0 { 201.0 } else { 199.0 }; V2::new(x, y0 + (400.0 - 2.0 * y0) * (x - 100.0 - 10.0 * k) / 10.0) };
+        let low = |p: V2| p.with_z(t.base_z(p, Posture::Kneeling) + 0.8);
+        let me = low(at(122.0));
+        assert!(t.excavation_at(at(122.0)).is_some() && t.excavation_at(at(155.0)).is_some());
+        // along his own leg he sees a crouched man; two legs on he does not (the traverse)
+        assert!(!t.sight(me, low(at(128.0))).blocked, "same leg");
+        assert!(t.sight(me, low(at(155.0))).blocked, "beyond the traverse");
+        // snap: a point on the axis is put inside the cut
+        let p = t.snap_into_cut(V2::new(130.0, 200.0), 3.0).unwrap();
+        assert!(t.excavation_at(p).is_some());
+    }
+
+    #[test]
+    fn without_excavations_queries_are_unchanged() {
+        let t = field();
+        assert!(t.excavation_at(V2::new(10.0, 10.0)).is_none());
+        assert_eq!(t.base_z(V2::new(10.0, 10.0), Posture::Standing), t.ground(V2::new(10.0, 10.0)));
+        assert!(t.cut_block(V2::new(0.0, 0.0).with_z(1.0), V2::new(300.0, 300.0).with_z(-1.0)).is_none());
     }
 }

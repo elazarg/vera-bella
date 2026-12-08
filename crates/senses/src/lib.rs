@@ -278,6 +278,10 @@ fn target_factor(w: &World, tgt: &Person, down: bool) -> f64 {
     } else if !moving {
         f *= 1.0 - k::FIELDCRAFT_STILL.v() * fc;
     }
+    // In a dug position only the part above the parapet shows: the size response scales as
+    // x^SIZE_EXP with x ~ sqrt(area), so as fraction^(SIZE_EXP/2) of the height shown.
+    let shown = w.exposed_fraction(tgt);
+    if shown < 1.0 { f *= shown.powf(0.5 * k::SIZE_EXP.v()); }
     f
 }
 
@@ -486,6 +490,9 @@ impl HumanSenses {
             let qk_o = tg[o].qk;
             let po = posture_code(obs.posture);
             let key_f = key_o ^ 0xF1E2_D3C4_B5A6_9788;
+            // Watched sector as (unit centre, cos half-width): the in-sector test by dot product,
+            // no atan2 per pair (as in friend_pass).
+            let watch_v = obs.watch.map(|(c, hw)| (V2::from_angle(c), if hw >= std::f64::consts::PI { -1.0 } else { hw.cos() }));
             self.fnear.clear();
             for t in 0..n {
                 let idx = row + t;
@@ -507,7 +514,7 @@ impl HumanSenses {
                 // Upper bound of the hazard (transmittance 1): if the draw fails even that,
                 // no sight line is needed. Exact, since transmittance <= 1.
                 let lam_max = if tracked { 0.0 } else {
-                    let sector = if obs.watch.is_some() { sector_factor(obs, d.angle()) } else { k::ATT_ALL_ROUND.v() };
+                    let sector = match watch_v { Some((u, ch)) => if d.dot(u) >= r2.sqrt() * ch { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
                     l0 * size_response(posture, r) * tgt.tf * att_o * sector
                 };
                 if !tracked && fails(u, lam_max * dt) { continue }
@@ -819,7 +826,9 @@ impl SensesModel for HumanSenses {
         out.resize_with(n, Vec::new);
         for v in out.iter_mut() { v.clear(); }
         self.ground.clear();
-        self.ground.extend(w.persons.iter().map(|p| w.terrain.ground(p.pos)));
+        // Base of each body: the ground, or the floor / fire step of his excavation (core
+        // `World::body_base`), so eyes and silhouettes in a hole sit lower.
+        self.ground.extend(w.persons.iter().map(|p| w.body_base(p)));
         self.smoke_ground.clear();
         self.smoke_ground.extend(w.smoke.iter().map(|c| w.terrain.ground(c.pos)));
         self.calls += 1;

@@ -241,12 +241,15 @@ impl<'a> Ground<'a> {
 /// A linear field work that infantry clear by rolling along it (FM 7-10, 1944, and FM 21-100,
 /// 1941: a trench is cleared from one end by bounds, grenades thrown ahead; grade C): a trench,
 /// or a hedgerow bank with the enemy strung along it. `a`..`b` is the line the clearing party
-/// moves along (the trench floor between parapet and parados, or the foot of the bank).
+/// moves along (the axis of the trench, or the foot of the bank). A trench is a dug excavation
+/// (core `Excavation`); `traversed` if its trace zig-zags (traverses), so that a stretch ahead
+/// is out of the line of sight and fire of the next.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LinearWork {
     pub a: V2,
     pub b: V2,
     pub trench: bool,
+    pub traversed: bool,
 }
 
 impl LinearWork {
@@ -264,49 +267,36 @@ impl LinearWork {
         self.lateral(p) <= lat && s >= -slack && s <= self.len() + slack
     }
     /// The same work traversed the other way.
-    pub fn flipped(&self) -> LinearWork { LinearWork { a: self.b, b: self.a, trench: self.trench } }
+    pub fn flipped(&self) -> LinearWork { LinearWork { a: self.b, b: self.a, ..*self } }
+    /// Point at distance `s` along the work where a man stands in it: on a trench, the nearest
+    /// place inside the cut (its trace zig-zags about the axis); else on the line.
+    pub fn point_in(&self, map: &Terrain, s: f64) -> V2 {
+        let p = self.point(s);
+        if self.trench { map.snap_into_cut(p, 4.0).unwrap_or(p) } else { p }
+    }
 }
 
-/// Trench geometry (grade D): parapet and parados are low earth walls 0.3–1.5 m high, 1.5–4 m
-/// apart, parallel, overlapping for at least 10 m.
+/// A trench shorter than this is not cleared as a linear work, m.
 const TRENCH_MIN_LEN_M: f64 = 10.0;
-const TRENCH_GAP_M: (f64, f64) = (1.5, 4.0);
-const TRENCH_H_M: (f64, f64) = (0.3, 1.5);
 
-/// Every trench on the map, found as pairs of parallel low walls (the terrain has no pits, so a
-/// trench is drawn as its two lips). Uses only the map every man carries.
+/// Every trench on the map: the dug trenches (core `Excavation` of kind Trench), each as the
+/// line from the first to the last point of its trace. Uses only the map every man carries.
 pub(crate) fn trenches(map: &Terrain) -> Vec<LinearWork> {
-    // a bank topped by a hedge on the same line is a hedgerow, not the lip of a trench
-    let hedged = |w: &rb_core::terrain::Wall| {
-        map.walls.iter().any(|h| h.material == rb_core::terrain::Material::Hedge && point_segment(h.a, w.a, w.b).0 < 0.5 && point_segment(h.b, w.a, w.b).0 < 0.5)
-    };
-    let ok = |w: &&rb_core::terrain::Wall| (TRENCH_H_M.0..=TRENCH_H_M.1).contains(&w.height_m) && w.a.dist(w.b) >= TRENCH_MIN_LEN_M && !hedged(w);
-    let walls: Vec<_> = map.walls.iter().filter(ok).collect();
-    let mut out = Vec::new();
-    for (i, w1) in walls.iter().enumerate() {
-        let d1 = (w1.b - w1.a).norm();
-        let l1 = w1.a.dist(w1.b);
-        for w2 in walls.iter().skip(i + 1) {
-            let d2 = (w2.b - w2.a).norm();
-            if d1.dot(d2).abs() < 0.99 {
-                continue;
+    map.excavations
+        .iter()
+        .filter(|e| e.kind == rb_core::terrain::ExcavationKind::Trench)
+        .filter_map(|e| {
+            let tr = e.trace();
+            let (a, b) = (*tr.first()?, *tr.last()?);
+            if a.dist(b) < TRENCH_MIN_LEN_M {
+                return None;
             }
-            let gap = (w2.a - w1.a).cross(d1);
-            if !(TRENCH_GAP_M.0..=TRENCH_GAP_M.1).contains(&gap.abs()) {
-                continue;
-            }
-            let (sa, sb) = ((w2.a - w1.a).dot(d1), (w2.b - w1.a).dot(d1));
-            let (lo, hi) = (sa.min(sb).max(0.0), sa.max(sb).min(l1));
-            if hi - lo < TRENCH_MIN_LEN_M {
-                continue;
-            }
-            // the floor: midway between the lips (cross > 0 means w2 lies to the right of d1)
-            let n = -d1.perp() * gap.signum();
-            let off = n * (gap.abs() * 0.5);
-            out.push(LinearWork { a: w1.a + d1 * lo + off, b: w1.a + d1 * hi + off, trench: true });
-        }
-    }
-    out
+            // the axis: the line through the ends, moved to the mean of the zig-zag
+            let n = (b - a).norm().perp();
+            let off = tr.iter().map(|p| (*p - a).dot(n)).sum::<f64>() / tr.len() as f64;
+            Some(LinearWork { a: a + n * off, b: b + n * off, trench: true, traversed: tr.len() > 2 })
+        })
+        .collect()
 }
 
 /// A hedgerow bank (an earth wall at least 20 m long and 0.5 m high) passing within `r` m of
@@ -322,7 +312,7 @@ pub(crate) fn bank_near(map: &Terrain, p: V2, r: f64, side: V2) -> Option<Linear
             let n = d.perp();
             let n = if (side - w.a).dot(n) >= 0.0 { n } else { -n };
             let off = n * (w.thickness_m * 0.5 + 1.0);
-            LinearWork { a: w.a + off, b: w.b + off, trench: false }
+            LinearWork { a: w.a + off, b: w.b + off, trench: false, traversed: false }
         })
 }
 
@@ -354,10 +344,14 @@ mod tests {
     fn base() -> Terrain { Terrain::flat(600.0, 1200.0, 4.0) }
 
     #[test]
-    fn trench_found_from_two_parallel_low_walls() {
-        // the Brécourt trench: two 0.8 m earth walls 2.5 m apart; a hedgerow bank beside it
+    fn trench_found_from_an_excavation() {
+        // the Brécourt trench: a zig-zag fire trench; a hedgerow bank beside it; a gun pit (not
+        // a trench) and two parallel low walls (no longer read as a trench)
         let mut t = base();
-        for y in [295.0, 297.5] {
+        let trace: Vec<V2> = (0..=30).map(|k| V2::new(120.0 + 10.0 * k as f64, 296.0 + if k % 2 == 0 { 1.0 } else { -1.0 })).collect();
+        t.excavations.push(rb_core::terrain::Excavation::trench(trace));
+        t.excavations.push(rb_core::terrain::Excavation::gun_pit(V2::new(215.0, 291.0)));
+        for y in [195.0, 197.5] {
             t.walls.push(Wall { a: V2::new(120.0, y), b: V2::new(420.0, y), height_m: 0.8, thickness_m: 0.8, material: Material::Earth });
         }
         t.walls.push(Wall { a: V2::new(10.0, 300.0), b: V2::new(430.0, 300.0), height_m: 1.0, thickness_m: 1.8, material: Material::Earth });
@@ -366,9 +360,13 @@ mod tests {
         let tr = trenches(&t);
         assert_eq!(tr.len(), 1, "{tr:?}");
         let w = tr[0];
-        assert!((w.a.y - 296.25).abs() < 1e-6 && (w.b.y - 296.25).abs() < 1e-6, "{w:?}");
+        assert!(w.trench && w.traversed);
         assert!((w.len() - 300.0).abs() < 1e-6);
         assert!(w.holds(V2::new(200.0, 296.0), 1.5, 0.0));
+        // a point along the work is inside the cut, wherever the zig-zag runs
+        for s in [3.0, 10.0, 47.0, 155.0] {
+            assert!(t.excavation_at(w.point_in(&t, s)).is_some(), "s = {s}");
+        }
         let b = bank_near(&t, V2::new(200.0, 299.0), 6.0, V2::new(200.0, 250.0)).unwrap();
         assert!(!b.trench && b.a.y < 300.0, "{b:?}");
     }

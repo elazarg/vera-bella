@@ -38,6 +38,11 @@ pub(crate) const FILE_GAP_M: f64 = 4.0;
 /// The lead pair throws this far ahead of the front man, m: beyond the 15 m fragment danger
 /// radius of the thrower in a straight trench with no traverse to shelter him (grade D).
 pub(crate) const THROW_AHEAD_M: f64 = 18.0;
+/// In a trench with traverses (a zig-zag trace, legs ~10 m) the pair throws into the next bay,
+/// this far ahead of the front man, m: the traverse between shields the thrower, and a shorter
+/// throw lands in a 1.2 m cut more often (landing error ~0.1 × range per axis, rb-effects).
+/// FM 21-100 (1941): grenades are thrown round the traverse into the next bay (grade C/D).
+pub(crate) const TRAVERSE_THROW_AHEAD_M: f64 = 11.0;
 /// After the burst the pair rushes to this distance short of the burst point, m.
 pub(crate) const SHORT_OF_BURST_M: f64 = 2.0;
 /// Without grenades the pair bounds this far at a time, m.

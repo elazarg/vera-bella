@@ -23,6 +23,27 @@ pub(crate) struct Noticed {
     /// Hostile reports heard: (bearing, range estimate, bearing 1-sd error).
     pub hostile_heard: Vec<(f64, f64, f64)>,
     pub friendly_mg_heard: bool,
+    /// Scratch, by person index: position of his mark in the current man's `Belief.friends`
+    /// (u32::MAX: none), valid during that man's belief and situation updates; and of his entry
+    /// in `seen_postures` during the situation update. Kept all-MAX between men.
+    pub fidx: Vec<u32>,
+    pub spidx: Vec<u32>,
+}
+
+/// Position of `who`'s mark in `friends` through the scratch index (as `iter().position`).
+#[inline]
+pub(crate) fn friend_ix(fidx: &[u32], friends: &[rb_core::belief::FriendMark], who: PersonId) -> Option<usize> {
+    match fidx.get(who.0 as usize) {
+        Some(&i) => (i != u32::MAX).then_some(i as usize),
+        None => friends.iter().position(|f| f.who == who),
+    }
+}
+
+/// Fill (`on`) or clear the scratch index for `friends` (the first mark of a person wins, as `find`).
+pub(crate) fn index_friends(fidx: &mut [u32], friends: &[rb_core::belief::FriendMark], on: bool) {
+    for (i, f) in friends.iter().enumerate().rev() {
+        if let Some(x) = fidx.get_mut(f.who.0 as usize) { *x = if on { i as u32 } else { u32::MAX }; }
+    }
 }
 
 impl Noticed {
@@ -113,7 +134,7 @@ fn looks_pinned(c: &PersonCues, under_fire: bool) -> bool {
 struct Rear { who: PersonId, pos: V2, c: PersonCues }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[PersonId], unit_leaders: &[bool], cohesion: f64, isolated: bool, t: Time, kc: &Consts) {
+pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &mut Noticed, members: &[PersonId], unit_leaders: &[bool], cohesion: f64, isolated: bool, t: Time, kc: &Consts) {
     let dt = kc.dt;
     let me = p.pos;
     let my_id = p.id;
@@ -124,6 +145,10 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
     let facing = p.facing;
     let Belief { friends, contacts, orders, situation: s, under_fire_at, threat_bearing, .. } = &mut p.belief;
     if s.threat.is_empty() { init(s); }
+    let fidx = &nt.fidx;
+    let find = |who: PersonId| crate::situation::friend_ix(fidx, friends, who).map(|i| &friends[i]);
+    let spidx = &mut nt.spidx;
+    for (i, e) in s.seen_postures.iter().enumerate().rev() { if let Some(x) = spidx.get_mut(e.0 .0 as usize) { *x = i as u32; } }
     let prior = k::EV_PRIOR.v();
     // Decay.
     let kth = kc.k_threat;
@@ -196,12 +221,16 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
                 if let Some(pst) = cues.posture {
                     // Goes prone (seen up last step), facing b: he has seen something there.
                     let mut went_prone = None;
-                    match s.seen_postures.iter_mut().find(|x| x.0 == who) {
+                    let ix = match spidx.get(who.0 as usize) { Some(&i) => (i != u32::MAX).then_some(i as usize), None => s.seen_postures.iter().position(|x| x.0 == who) };
+                    match ix.map(|i| &mut s.seen_postures[i]) {
                         Some(e) => {
                             if pst == Posture::Prone && e.1 != Posture::Prone && t - e.2 <= 1.5 * dt { went_prone = cues.facing; }
                             e.1 = pst; e.2 = t;
                         }
-                        None => s.seen_postures.push((who, pst, t)),
+                        None => {
+                            if let Some(x) = spidx.get_mut(who.0 as usize) { *x = s.seen_postures.len() as u32; }
+                            s.seen_postures.push((who, pst, t))
+                        }
                     }
                     if let Some(f) = went_prone { threat_add(s, f, kc.keep_prone, None, false, t); }
                 }
@@ -228,7 +257,7 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
                 // A line from where friends are is our fire: the enemy is where it goes.
                 // Its start is placed with an error growing with range (FIRE_BEARING_SD_TRACER).
                 let tol = 15.0 + 2.0 * k::FIRE_BEARING_SD_TRACER.v() * f.dist(me);
-                let ours = friends.iter().any(|m| t - m.at < 30.0 && m.pos.dist(f) < tol);
+                let ours = friends.iter().any(|m| t - m.at < 30.0 && m.pos.dist_lt(f, tol));
                 if ours { threat_add(s, (toward - me).angle(), kc.keep_tracer, None, false, t); }
                 else {
                     let d = f - me;
@@ -238,7 +267,7 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
             }
             Percept::SawFire { from: None, toward, .. } => {
                 // Strikes around a friend: fire is coming in on us; the main threat is reinforced.
-                if friends.iter().any(|m| m.status != FriendStatus::Down && m.pos.dist(toward) < 5.0) {
+                if friends.iter().any(|m| m.status != FriendStatus::Down && m.pos.dist_lt(toward, 5.0)) {
                     if let Some((b, _)) = s.main_threat() { threat_add(s, b, kc.keep_strikes, None, false, t); }
                 }
             }
@@ -250,6 +279,7 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
         }
     }
     if flank > 0.0 { s.flank_or_rear_threat.add(flank, t); }
+    for e in s.seen_postures.iter() { if let Some(x) = spidx.get_mut(e.0 .0 as usize) { *x = u32::MAX; } }
     s.seen_postures.retain(|e| e.2 == t);
     s.friends_visible = visible;
     let crack = crack.or(if under_fire_at.is_some_and(|x| t - x <= k::STRUCK_WINDOW_S.v()) { *threat_bearing } else { None });
@@ -276,7 +306,7 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
         // Flight cues on a man: running, no weapon, or seen fleeing.
         let flight_cue = |c: &PersonCues| c.motion.is_some_and(|m| m.gait == Gait::Rush) || c.unarmed || c.display == Display::Fleeing;
         let n_flight = rear.iter().filter(|r| flight_cue(&r.c)).count();
-        let leader_pos = leader_id.and_then(|l| friends.iter().find(|f| f.who == l)).map(|f| f.pos);
+        let leader_pos = leader_id.and_then(find).map(|f| f.pos);
         let threat_dir = s.main_threat().map(|x| x.0).or(*threat_bearing).unwrap_or(facing);
         let fwd = V2::from_angle(threat_dir);
         let m_int = flight_weight(tr, cohesion);
@@ -322,7 +352,7 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
     let mut down_since: Option<Time> = None;
     for &m in members {
         if m == my_id { chosen = Some(m); break }
-        let mark = friends.iter().find(|f| f.who == m);
+        let mark = find(m);
         if mark.is_some_and(|f| f.status == FriendStatus::Down) {
             if Some(m) == s.leader_id {
                 let since = match s.leader { LeaderState::Down { since } => since, _ => t };
@@ -340,7 +370,7 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
         Some(_) if down_since.is_some() => LeaderState::Down { since: down_since.unwrap() },
         Some(m) => match leader_seen.filter(|_| Some(m) == leader_id) {
             Some(c) => if looks_pinned(&c, under_fire) { LeaderState::Pinned } else { LeaderState::Active },
-            None => match friends.iter().find(|f| f.who == m).map(|f| f.at) {
+            None => match find(m).map(|f| f.at) {
                 None => LeaderState::Unknown,
                 Some(last) => {
                     let lim = if under_fire { k::LEADER_CONTACT_FIRE_S.v() } else { k::LEADER_CONTACT_S.v() };
@@ -355,7 +385,7 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
     let (mut known, mut down) = (0u32, 0u32);
     for &m in members {
         if m == my_id { continue }
-        if let Some(f) = friends.iter().find(|f| f.who == m) { known += 1; if f.status == FriendStatus::Down { down += 1; } }
+        if let Some(f) = find(m) { known += 1; if f.status == FriendStatus::Down { down += 1; } }
     }
     s.unit_down_frac = if known > 0 { down as f64 / known as f64 } else { 0.0 };
     let _ = contacts;

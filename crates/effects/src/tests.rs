@@ -465,3 +465,170 @@ fn clotting_raises_haemostasis_and_dressing_is_flagged() {
     assert_eq!(w.persons[0].kit.first_aid_dressings, 0);
     assert_eq!(w.persons[1].kit.first_aid_dressings, 1);
 }
+
+// ---------------------------------------------------------------- dug positions (core Excavation)
+
+/// Person 1 at (400, 200) in a foxhole (no cover) facing west; person 0, an M1 rifleman, prone
+/// at (300, 200).
+fn foxhole_world(target_posture: Posture) -> World {
+    let mut w = test_world();
+    w.terrain.excavations.push(rb_core::terrain::Excavation::foxhole(V2::new(400.0, 200.0), 0.0));
+    w.persons[0].pos = V2::new(300.0, 200.0);
+    w.persons[1].posture = target_posture;
+    w.persons[1].kit.weapon = Some(WeaponState { ty: M1, loaded: 8, spare: 80, stoppage: false });
+    w
+}
+
+fn hits_on(w: &World, req: &ShotRequest, n: u64, victim: u32) -> Vec<Region> {
+    let b = PointMassBallistics::new();
+    let mut out = vec![];
+    for i in 0..n {
+        let mut rng = Rng::stream(21, &[i]);
+        for o in b.fire(w, req, &mut rng) {
+            if let Some(h) = o.hit.filter(|h| h.victim == PersonId(victim)) { out.push(h.region) }
+        }
+    }
+    out
+}
+
+#[test]
+fn a_man_standing_in_a_foxhole_is_hit_only_in_head_shoulders_and_arms() {
+    let w = foxhole_world(Posture::Standing);
+    let (lo, hi) = w.exposed_span(&w.persons[1]);
+    assert!((hi - lo - 0.40).abs() < 1e-6, "head and shoulders show: {lo}..{hi}");
+    // aimed at what shows, 100 m
+    let req = ShotRequest { shooter: PersonId(0), aim: V2::new(400.0, 200.0).with_z(lo + 0.6 * (hi - lo)), aim_time_s: 3.0, rounds: 1, aimed_at_contact: true };
+    let regions = hits_on(&w, &req, 3000, 1);
+    assert!(regions.len() > 30, "hittable: {}", regions.len());
+    assert!(regions.iter().all(|r| matches!(r, Region::Head | Region::Neck | Region::Thorax | Region::ArmL | Region::ArmR)), "{regions:?}");
+    assert!(regions.iter().filter(|r| matches!(r, Region::Head | Region::Neck)).count() * 4 > regions.len(), "mostly head: {regions:?}");
+    // the same man standing in the open, aimed at his chest, is hit far more often
+    let mut open = w.clone();
+    open.terrain.excavations.clear();
+    let req2 = ShotRequest { aim: V2::new(400.0, 200.0).with_z(0.6 * 1.75), ..req };
+    let n_open = hits_on(&open, &req2, 3000, 1).len();
+    // (at 100 m a good prone shot still hits a head-and-shoulders target half the time)
+    assert!(n_open as f64 > 1.4 * regions.len() as f64, "open {n_open} vs foxhole {}", regions.len());
+}
+
+#[test]
+fn crouched_in_a_foxhole_he_cannot_be_hit_from_the_front() {
+    let w = foxhole_world(Posture::Kneeling);
+    let (lo, hi) = w.exposed_span(&w.persons[1]);
+    assert!(lo >= hi, "nothing shows: {lo}..{hi}");
+    for z in [-0.5, 0.0, 0.2, 0.5] {
+        let req = ShotRequest { shooter: PersonId(0), aim: V2::new(400.0, 200.0).with_z(z), aim_time_s: 3.0, rounds: 1, aimed_at_contact: true };
+        assert!(hits_on(&w, &req, 1500, 1).is_empty(), "hit crouched, aim z {z}");
+    }
+    // nor by an MG 42 burst from 100 m
+    let mut w2 = w.clone();
+    w2.persons[0].kit.weapon = Some(WeaponState { ty: MG42, loaded: 50, spare: 200, stoppage: false });
+    let req = ShotRequest { shooter: PersonId(0), aim: V2::new(400.0, 200.0).with_z(0.1), aim_time_s: 2.0, rounds: 10, aimed_at_contact: true };
+    assert!(hits_on(&w2, &req, 300, 1).is_empty());
+}
+
+#[test]
+fn rested_in_a_fire_position_he_shoots_closer_than_standing_in_the_open() {
+    // the man in the hole (person 1) shoots back at a standing target at 100 m
+    let mut w = foxhole_world(Posture::Standing);
+    w.persons[0].posture = Posture::Standing;
+    let req = ShotRequest { shooter: PersonId(1), aim: V2::new(300.0, 200.0).with_z(1.0), aim_time_s: 3.0, rounds: 1, aimed_at_contact: true };
+    let rested = hit_rate(&w, &req, 3000, 0);
+    let mut open = w.clone();
+    open.terrain.excavations.clear();
+    let offhand = hit_rate(&open, &req, 3000, 0);
+    assert!(rested > offhand * 1.3, "rested {rested} vs off-hand {offhand}");
+}
+
+/// A crouched man in a straight trench along y = 200 at x = 400; grenades burst in the trench
+/// 2 m along it, or on the ground 2.5 m beside it (beyond the cut and its parapet).
+#[test]
+fn a_grenade_in_the_trench_is_deadly_and_one_outside_mostly_not() {
+    let mut w = test_world();
+    w.terrain.excavations.push(rb_core::terrain::Excavation::trench(vec![V2::new(350.0, 200.0), V2::new(450.0, 200.0)]));
+    w.persons[1].posture = Posture::Kneeling;
+    let b = PointMassBallistics::new();
+    let body = RegionalBody::new();
+    let rate = |w: &World, at: V2| {
+        let (mut hit, mut down) = (0, 0);
+        for i in 0..1000 {
+            let mut rng = Rng::stream(31, &[i]);
+            let outs = b.detonate(w, PersonId(0), at, &mut rng);
+            let mut wi = w.clone();
+            let mut any = false;
+            for o in &outs {
+                if let Some(h) = o.hit.as_ref().filter(|h| h.victim == PersonId(1)) { any = true; body.apply_hit(&mut wi, h, &mut rng); }
+            }
+            if any { hit += 1 }
+            if wi.persons[1].is_casualty() { down += 1 }
+        }
+        (hit as f64 / 1000.0, down as f64 / 1000.0)
+    };
+    let inside = rate(&w, V2::new(402.0, 200.0));
+    let outside = rate(&w, V2::new(400.0, 202.5));
+    println!("grenade at 2 m, crouched man in a trench: inside (P hit, P casualty) {inside:?}, outside {outside:?}");
+    assert!(inside.0 > 0.95 && inside.1 > 0.5, "inside {inside:?}");
+    assert!(outside.0 < 0.05, "outside {outside:?}");
+    // standing on the fire step, his head and shoulders take some fragments from a burst outside
+    let mut ws = w.clone();
+    ws.persons[1].posture = Posture::Standing;
+    let outside_standing = rate(&ws, V2::new(400.0, 202.5));
+    assert!(outside_standing.0 > outside.0 && outside_standing.0 < inside.0, "{outside_standing:?}");
+    // in the open the same burst at 2.5 m hits a kneeling man nearly always
+    let mut wo = w.clone();
+    wo.terrain.excavations.clear();
+    assert!(rate(&wo, V2::new(400.0, 202.5)).0 > 0.9);
+}
+
+#[test]
+fn log_cover_keeps_a_grenade_out_of_a_foxhole() {
+    let mut w = test_world();
+    w.terrain.excavations.push(rb_core::terrain::Excavation::foxhole(V2::new(400.0, 200.0), 0.3));
+    w.persons[1].posture = Posture::Kneeling;
+    let b = PointMassBallistics::new();
+    let mut hits = 0;
+    for i in 0..500 {
+        let outs = b.detonate(&w, PersonId(0), V2::new(400.2, 200.1), &mut Rng::stream(41, &[i]));
+        if outs.iter().any(|o| o.hit.as_ref().is_some_and(|h| h.victim == PersonId(1))) { hits += 1 }
+    }
+    assert_eq!(hits, 0, "fragments through the log cover");
+    // without cover the same grenade drops in and he is hit every time
+    w.terrain.excavations[0].overhead_cover_m = 0.0;
+    let outs = b.detonate(&w, PersonId(0), V2::new(400.2, 200.1), &mut Rng::stream(41, &[0]));
+    assert!(outs.iter().any(|o| o.hit.as_ref().is_some_and(|h| h.victim == PersonId(1))));
+}
+
+#[test]
+fn first_crossing_matches_terrain_crossings_with_excavations() {
+    let mut w = test_world();
+    for (k, h) in w.terrain.height_m.iter_mut().enumerate() { *h = (2.0 * ((k % 1001) as f64 * 0.013).sin()) as f32 }
+    let mut rng = Rng::stream(78, &[0]);
+    for _ in 0..60 {
+        let a = V2::new(rng.range(0.0, 2000.0), rng.range(0.0, 400.0));
+        if rng.chance(0.5) {
+            w.terrain.excavations.push(rb_core::terrain::Excavation::foxhole(a, if rng.chance(0.5) { 0.3 } else { 0.0 }));
+        } else {
+            let tr: Vec<V2> = (0..6).map(|k| a + V2::new(10.0 * k as f64, if k % 2 == 0 { 1.0 } else { -1.0 })).collect();
+            w.terrain.excavations.push(rb_core::terrain::Excavation::trench(tr));
+        }
+    }
+    let mut checked = 0;
+    for i in 0..4000 {
+        // half the segments end in or near a hole
+        let e = &w.terrain.excavations[i % 60];
+        let near = e.trace()[0] + V2::new(rng.range(-2.0, 2.0), rng.range(-2.0, 2.0));
+        let o = if i % 2 == 0 { near } else { V2::new(rng.range(0.0, 2000.0), rng.range(0.0, 400.0)) };
+        let d = V2::from_angle(rng.range(0.0, 6.3));
+        let mut walls = vec![];
+        crate::ballistics::build_walls(&w, o, d, 1500.0, &mut walls);
+        let s1 = rng.range(1.0, 30.0);
+        let g = |s: f64| w.ground_at(o + d * s);
+        let a = o.with_z(g(0.0) + rng.range(-1.4, 2.0));
+        let b = (o + d * s1).with_z(g(s1) + rng.range(-1.4, 2.0));
+        let fast = crate::ballistics::first_crossing(&w, a, b, &walls, 0.0, s1);
+        let slow = w.terrain.crossings(a, b).first().copied();
+        assert_eq!(format!("{fast:?}"), format!("{slow:?}"), "segment {a:?} -> {b:?}");
+        if slow.is_some() { checked += 1 }
+    }
+    assert!(checked > 500, "only {checked} segments crossed anything");
+}

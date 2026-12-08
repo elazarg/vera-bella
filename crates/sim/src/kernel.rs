@@ -3,6 +3,8 @@
 //! the ports in `rb_core::ports` (P8); controllers only through `Controller` (P4).
 use crate::era1944;
 use crate::fidelity::FidelityPolicy;
+use crate::profile::{Profile, Stage};
+use std::time::Instant;
 use crate::stats::Stats;
 use rb_core::belief::ContactKey;
 use rb_core::body::Consciousness;
@@ -70,11 +72,17 @@ pub struct Sim {
     /// Acts refused since each person's last decision (fed back in SelfView.refused).
     refused: Vec<Vec<(Act, &'static str)>>,
     current_act: Option<Act>,
+    /// Per-stage timers (`rb run --profile`); None: no timestamps are taken.
+    pub prof: Option<Box<Profile>>,
 }
 
 /// Movement speed by pace on level open ground for an unloaded man, m/s.
 /// Walk: quick time 120 steps/min × 76 cm; Quick: double time 180 × 91 cm (FM 22-5 cadences; grade A
 /// for drill cadence, grade D as field speeds). Crawl and rush are estimates.
+/// Speed of a man moving crouched (along a trench, below the parapet) as a fraction of his
+/// upright pace. Grade D: a crouched gait is roughly half to two thirds of the upright one, and a
+/// 1.2 m trench with traverses slows him further (estimate).
+pub const CROUCH_SPEED_F: f64 = 0.6;
 pub fn base_speed(p: Pace) -> f64 { match p { Pace::Crawl => 0.4, Pace::Walk => 1.5, Pace::Quick => 2.7, Pace::Rush => 4.2 } }
 
 /// Metabolic rate while walking with a load, W (Pandolf, Givoni & Goldman 1977).
@@ -89,9 +97,10 @@ impl Sim {
         assert_eq!(controllers.len(), n, "one controller per person");
         let leaders = (0..w.units.len()).map(|u| w.unit_leader(UnitId(u as u32))).collect();
         let mut w = w;
+        w.terrain.index_walls();
         seed_friend_marks(&mut w);
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
-            stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], grenades: vec![], smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None }
+            stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], grenades: vec![], smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -99,39 +108,73 @@ impl Sim {
 
     fn rng(&self, tags: &[u64]) -> Rng { Rng::stream(self.w.seed, tags) }
 
+    /// Start a stage timer (None when profiling is off).
+    #[inline]
+    pub fn tic(&self) -> Option<Instant> { if self.prof.is_some() { Some(Instant::now()) } else { None } }
+    /// Book the time since `t0` to stage `s`.
+    #[inline]
+    pub fn toc(&mut self, s: Stage, t0: Option<Instant>) { if let (Some(p), Some(t0)) = (self.prof.as_mut(), t0) { p.add(s, t0); } }
+
     /// One tick.
     pub fn step(&mut self) {
         let dt = self.w.dt;
         let tick = self.w.tick;
+        if let Some(p) = self.prof.as_mut() { p.ticks += 1; p.person_ticks += self.w.persons.len() as u64; }
         self.w.noise.prune(self.w.t);
 
+        let t0 = self.tic();
         if tick % self.periods.fidelity == 0 { crate::fidelity::apply(self); }
+        self.toc(Stage::Fidelity, t0);
 
         // Comms delivery (every tick).
+        let t0 = self.tic();
         let deliveries = self.models.comms.step(&mut self.w, dt);
         for d in deliveries { self.deliver(d.receiver, d.received); }
+        self.toc(Stage::Comms, t0);
+        let t0 = self.tic();
         self.runners();
+        self.toc(Stage::Runners, t0);
 
         let decide = tick % self.periods.perceive == 0;
         if decide {
             let pdt = dt * self.periods.perceive as f64;
             let stimuli = std::mem::take(&mut self.stimuli);
+            let t0 = self.tic();
             self.models.senses.perceive(&self.w, &stimuli, pdt, &mut self.percepts);
             self.percepts.resize(self.w.persons.len(), vec![]);
+            self.toc(Stage::Perceive, t0);
+            let t0 = self.tic();
             let inbox = std::mem::replace(&mut self.inbox_belief, vec![vec![]; self.w.persons.len()]);
             self.models.senses.integrate(&mut self.w, &self.percepts, &inbox, pdt);
+            self.toc(Stage::Integrate, t0);
             self.decide();
         }
 
+        let t0 = self.tic();
         self.finish_busy();
+        self.toc(Stage::Busy, t0);
+        let t0 = self.tic();
         self.movement(dt);
+        self.toc(Stage::Movement, t0);
+        let t0 = self.tic();
         self.detonations();
+        self.toc(Stage::Detonations, t0);
+        let t0 = self.tic();
         self.smoke_release();
         if tick % self.periods.perceive == 0 { self.models.obscurants.step(&mut self.w, dt * self.periods.perceive as f64); }
+        self.toc(Stage::Smoke, t0);
+        let t0 = self.tic();
         self.treatments(dt);
+        self.toc(Stage::Treatment, t0);
+        let t0 = self.tic();
         if tick % self.periods.physiology == 0 { self.models.body.physiology(&mut self.w, dt * self.periods.physiology as f64); }
+        self.toc(Stage::Physiology, t0);
+        let t0 = self.tic();
         self.succession();
+        self.toc(Stage::Succession, t0);
+        let t0 = self.tic();
         crate::fidelity::element_step(self, dt);
+        self.toc(Stage::Element, t0);
 
         self.w.tick += 1;
         self.w.t = self.w.tick as f64 * dt;
@@ -160,12 +203,18 @@ impl Sim {
             let detached = p.carrying.is_some();
             if coarse && !detached && self.w.unit_leader(p.unit) != Some(p.id) { continue }
             let coarse = coarse && !detached;
+            let t0 = self.tic();
             let me = self.self_view(p.id);
             let billet = self.billet_view(p.id);
+            self.toc(Stage::Views, t0);
+            let t0 = self.tic();
             let acts = {
                 let obs = Observation { t: self.w.t, me: &me, percepts: &self.percepts[i], inbox: &self.inbox_ctrl[i], belief: &self.w.persons[i].belief, billet: &billet, map: &self.w.terrain, seed: self.w.seed, wind: self.w.wind };
                 self.controllers[i].step(&obs)
             };
+            self.toc(Stage::Controllers, t0);
+            if let Some(p) = self.prof.as_mut() { p.decisions += 1; }
+            let t0 = self.tic();
             self.inbox_ctrl[i].clear();
             self.refused[i].clear();
             for a in acts {
@@ -179,6 +228,7 @@ impl Sim {
                     _ => {}
                 }
             }
+            self.toc(Stage::Apply, t0);
         }
     }
 
@@ -253,7 +303,11 @@ impl Sim {
                 if nerve == NerveState::Shaken {
                     if let Some(b) = p.belief.threat_bearing { if (to - p.pos).dot(V2::from_angle(b)) > 2.0 { return self.refuse(who, "shaken: will not advance") } }
                 }
-                let need = if pace == Pace::Crawl { Posture::Prone } else { Posture::Standing };
+                // Along a trench (from a cut to a cut) a man moves crouched below the parapet;
+                // a crawl there is a crouched walk too (no room to crawl).
+                let in_cut = self.w.terrain.excavation_at(p.pos).is_some() && self.w.terrain.excavation_at(to).is_some();
+                if in_cut && pace == Pace::Crawl { pace = Pace::Walk; }
+                let need = if in_cut { Posture::Kneeling } else if pace == Pace::Crawl { Posture::Prone } else { Posture::Standing };
                 let pm = self.w.person_mut(who);
                 pm.move_to = Some(to); pm.pace = pace;
                 if pm.posture != need { self.change_posture(who, need); }
@@ -295,8 +349,8 @@ impl Sim {
                 // Fragments reach ~15 m (rb-effects); a man (or comrade) closer than that to the burst needs
                 // cover between himself and it (a wall or bank, checked as a sight line from the burst).
                 let danger = 15.0;
-                let g_at = self.w.ground_at(at);
-                let exposed = |q: &rb_core::person::Person, w: &World| q.pos.dist(at) < danger && !w.terrain.sight(at.with_z(g_at + 0.3), q.pos.with_z(w.ground_at(q.pos) + q.posture.top_m() * 0.6)).blocked;
+                let g_at = self.w.terrain.burst_base(at); // the floor of an open cut it drops into
+                let exposed = |q: &rb_core::person::Person, w: &World| q.pos.dist(at) < danger && !w.terrain.sight(at.with_z(g_at + 0.3), q.pos.with_z(w.body_base(q) + q.posture.top_m() * 0.6)).blocked;
                 if exposed(p, &self.w) { return self.refuse(who, "too close to throw without cover") }
                 let near_friend = self.w.persons.iter().any(|q| q.id != who && q.side == p.side && q.can_act() && q.pos.dist(p.pos) < 40.0 && exposed(q, &self.w))
                     || p.belief.friends.iter().any(|f| f.pos.dist(at) < danger * 0.8 && self.w.person(f.who).can_act());
@@ -378,17 +432,26 @@ impl Sim {
             if blocked || believed { return self.refuse(who, "friend in line of fire") }
         }
         let ground = self.w.ground_at(aim2);
-        // What the shooter sees of a visible target is its posture; otherwise he aims at ground + 0.5 m.
-        let h = match target { Some(ContactKey(k)) if seen && (k as usize) < self.w.persons.len() => self.w.persons[k as usize].posture.top_m() * 0.6, _ => 0.5 };
+        // What the shooter sees of a visible target is its posture, and of a man in a dug position
+        // only the part above the parapet (core `World::exposed_span`): he aims 0.6 of the way up
+        // what he sees. Otherwise he aims at ground + 0.5 m.
+        let h = match target { Some(ContactKey(k)) if seen && (k as usize) < self.w.persons.len() => {
+            let q = &self.w.persons[k as usize];
+            let (lo, hi) = self.w.exposed_span(q);
+            lo + 0.6 * (hi - lo).max(0.0) - self.w.ground_at(q.pos)
+        } _ => 0.5 };
         let aim_time = match &p.aim { Some(a) if a.at == at => (t - a.since).max(0.0), _ => 0.0 } * if p.moving() { 0.0 } else { 1.0 };
         let rounds = if wt.automatic { rounds.clamp(1, ws.loaded) } else { 1 };
         let req = ShotRequest { shooter: who, aim: aim2.with_z(ground + h), aim_time_s: aim_time, rounds, aimed_at_contact: seen };
         let mut rng = self.rng(&[tag::BALLISTICS, self.w.tick, who.0 as u64]);
+        let t0 = self.tic();
         let outcomes = self.models.ballistics.fire(&self.w, &req, &mut rng);
+        self.toc(Stage::Ballistics, t0);
         // Burst duration delays the next trigger pull.
         let burst_s = if wt.automatic && wt.cyclic_rpm.v() > 0.0 { rounds as f64 * 60.0 / wt.cyclic_rpm.v() } else { 0.0 };
         let stop_p = era1944::stoppage_per_round(wt.name);
         let jam = (0..rounds).any(|_| rng.chance(stop_p));
+        let p = self.w.person(who);
         let pos = p.pos; let side = p.side;
         {
             let pm = self.w.person_mut(who);
@@ -528,7 +591,10 @@ impl Sim {
             if pace == Pace::Rush && p.rush_s > 6.0 + 4.0 * (1.0 - p.physio.fatigue) { pace = Pace::Quick; }
             let fat_f = 1.0 - 0.4 * p.physio.fatigue;
             let mob = p.body.capacities.mobility;
-            let v = (base_speed(pace) * slope_f * veg * if pace == Pace::Crawl { 1.0 } else { load_f } * fat_f * mob).min(dist / dt);
+            // Crouched (kneeling posture on the move: along a trench) a man goes at CROUCH_SPEED_F of
+            // his upright pace.
+            let crouch = if p.posture == Posture::Kneeling && pace != Pace::Crawl { CROUCH_SPEED_F } else { 1.0 };
+            let v = (base_speed(pace) * slope_f * veg * if pace == Pace::Crawl { 1.0 } else { load_f } * fat_f * mob * crouch).min(dist / dt);
             let p = &mut self.w.persons[i];
             p.vel = dir * v;
             p.pos = p.pos + p.vel * dt;
@@ -586,7 +652,9 @@ impl Sim {
         let due: Vec<PendingGrenade> = { let (d, k): (Vec<_>, Vec<_>) = std::mem::take(&mut self.grenades).into_iter().partition(|g| g.detonate_at <= t); self.grenades = k; d };
         for g in due {
             let mut rng = self.rng(&[tag::BALLISTICS, 0x6E, g.thrower.0 as u64, (g.detonate_at * 10.0) as u64]);
+            let t0 = self.tic();
             let (burst, outcomes) = self.models.ballistics.grenade(&self.w, g.thrower, g.at, &mut rng);
+            self.toc(Stage::Ballistics, t0);
             self.w.noise.recent.push(Sound { pos: burst, db_1m: 165.0, t, source: Some(g.thrower), kind: SoundKind::Explosion });
             self.stimuli.push(Stimulus::Blast { at: burst, db_1m: 165.0 });
             self.w.log.push(Event::Detonation { t, at: burst });

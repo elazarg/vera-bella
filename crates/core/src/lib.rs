@@ -7,6 +7,7 @@
 pub mod geom;
 pub mod rng;
 pub mod terrain;
+pub mod wallgrid;
 pub mod data;
 pub mod body;
 pub mod person;

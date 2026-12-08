@@ -1220,14 +1220,11 @@ fn platoon_leader_passes_hold_fire_down_to_the_squads() {
 
 #[test]
 fn a_man_in_his_foxhole_stays_in_it_when_the_line_is_resited() {
-    // A foxhole ring (as in the Lanzerath vignette) 40 m to the side of the ordered position:
-    // the man stays in it instead of walking to a computed place on the line.
+    // A foxhole (as in the Lanzerath vignette) 40 m to the side of the ordered position: the man
+    // stays in it instead of walking to a computed place on the line, and stands in it to watch.
     let mut fx = Fx::new();
     let hole = V2::new(540.0, 300.0);
-    let r = 0.9;
-    for (a, b, th) in [((-r, r), (r, r), 1.0), ((-r, -r), (-r, r), 0.6), ((r, -r), (r, r), 0.6), ((-r, -r), (r, -r), 0.6)] {
-        fx.map.walls.push(Wall { a: hole + V2::new(a.0, a.1), b: hole + V2::new(b.0, b.1), height_m: 0.8, thickness_m: th, material: Material::Earth });
-    }
+    fx.map.excavations.push(rb_core::terrain::Excavation::foxhole(hole, 0.3));
     let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
     let billet = squad_billet(Billet::Rifleman, false);
     let mut me = me_at(12, hole, Some(WeaponClass::Rifle));
@@ -1237,10 +1234,13 @@ fn a_man_in_his_foxhole_stays_in_it_when_the_line_is_resited() {
     o.fire_at_will = false;
     belief.orders.push(o);
     belief.friends.push(friend(10, V2::new(500.0, 300.0), 10.0, FriendStatus::Ok));
+    let mut stood = false;
     for i in 0..6 {
         let acts = fx.step(c.as_mut(), 9.0 + i as f64, &me, &[], &[], &belief, &billet);
         assert!(moves(&acts).is_empty(), "left his hole: {acts:?}");
+        stood |= acts.contains(&Act::Posture(Posture::Standing));
     }
+    assert!(stood, "stands in his hole to watch his sector");
     // without the hole the same order sends him to his place on the line
     let fx2 = Fx::new();
     let mut c2 = controller_for(Billet::Rifleman, Doctrine::Us1944);
@@ -1250,13 +1250,10 @@ fn a_man_in_his_foxhole_stays_in_it_when_the_line_is_resited() {
 // ---------------------------------------------------------------------------------------------
 // Grenade warning and trench clearing
 
-/// A trench along y = 500 from x = 400 to x = 700 (two 0.8 m earth lips 2.5 m apart, as the
-/// Brécourt vignette draws it); its floor is at y = 500.
+/// A straight fire trench along y = 500 from x = 400 to x = 700 (core `Excavation::trench`).
 fn trench_fx() -> Fx {
     let mut fx = Fx::new();
-    for y in [498.75, 501.25] {
-        fx.map.walls.push(Wall { a: V2::new(400.0, y), b: V2::new(700.0, y), height_m: 0.8, thickness_m: 0.8, material: Material::Earth });
-    }
+    fx.map.excavations.push(rb_core::terrain::Excavation::trench(vec![V2::new(400.0, 500.0), V2::new(700.0, 500.0)]));
     fx
 }
 
@@ -1341,7 +1338,7 @@ fn clearing_drill_lead_pair_grenades_the_next_stretch_then_rushes_it() {
     let fx = trench_fx();
     // 11 (assistant squad leader) is the first man of the roster after the leader: lead pair, front
     let billet = squad_billet(Billet::AsstSquadLeader, false);
-    let mut c = controller_for(Billet::AsstSquadLeader, Doctrine::Us1944);
+    let mut c = explaining_controller_for(Billet::AsstSquadLeader, Doctrine::Us1944);
     let mut me = me_at(11, V2::new(406.0, 500.0), Some(WeaponClass::Rifle));
     me.grenades = 4;
     let belief = clearing_belief(20.0, 410.0);
@@ -1354,7 +1351,7 @@ fn clearing_drill_lead_pair_grenades_the_next_stretch_then_rushes_it() {
     me.posture = Posture::Kneeling;
     let _ = fx.step(c.as_mut(), 21.0, &me, &[], &[], &belief, &billet);
     let acts = fx.step(c.as_mut(), 22.5, &me, &[], &[], &belief, &billet);
-    let at = acts.iter().find_map(|a| if let Act::ThrowGrenade { at } = a { Some(*at) } else { None }).expect(&format!("throws: {acts:?}"));
+    let at = acts.iter().find_map(|a| if let Act::ThrowGrenade { at } = a { Some(*at) } else { None }).expect(&format!("throws: {acts:?} {}", c.reason()));
     assert!((at.x - 436.5).abs() < 1.0 && (at.y - 500.0).abs() < 0.5, "{at:?}");
     me.busy = Busy::Throwing { until: 24.0 };
     let acts = fx.step(c.as_mut(), 23.0, &me, &[], &[], &belief, &billet);
@@ -1467,4 +1464,69 @@ fn base_of_fire_shifts_ahead_of_the_clearing_party_along_the_trench() {
     assert!((p.x - 580.0).abs() < 1.0, "{p:?}");
     // the party at the far end of the trench: nothing left to fire on along it
     assert_eq!(area_aim(&[(30, 680.0), (31, 690.0)]), None);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fighting from a dug position
+
+/// A man in a foxhole under fire with an enemy in sight: he crouches in it (never lies down),
+/// stays in it, and stands up to fire; he never fires from the crouch over the parapet.
+#[test]
+fn a_man_in_a_foxhole_crouches_under_fire_and_stands_to_fire_never_prone() {
+    let mut fx = Fx::new();
+    let hole = V2::new(500.0, 300.0);
+    fx.map.excavations.push(rb_core::terrain::Excavation::foxhole(hole, 0.0));
+    let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut me = me_at(12, hole, Some(WeaponClass::Rifle));
+    me.posture = Posture::Standing;
+    let mut fired_standing = 0;
+    let mut crouched = false;
+    for i in 0..60 {
+        let t = 10.0 + 0.5 * i as f64;
+        let mut belief = Belief::default();
+        belief.contacts.push(enemy(7, V2::new(500.0, 450.0), t, true, true));
+        belief.friends.push(friend(10, V2::new(510.0, 300.0), t, FriendStatus::Ok));
+        belief.under_fire_at = Some(t);
+        let percepts = [Percept::NearMiss { miss_m: 2.0, from_bearing: Some(std::f64::consts::FRAC_PI_2), supersonic: true }];
+        let acts = fx.step(c.as_mut(), t, &me, &percepts, &[], &belief, &billet);
+        assert!(!acts.contains(&Act::Posture(Posture::Prone)), "went prone in his hole: {acts:?}");
+        assert!(moves(&acts).is_empty(), "left his hole: {acts:?}");
+        if acts.iter().any(|a| matches!(a, Act::Fire { .. })) {
+            assert_eq!(me.posture, Posture::Standing, "fired from the crouch: {acts:?}");
+            fired_standing += 1;
+        }
+        // apply the posture the controller asks for (the kernel's job)
+        for a in &acts {
+            if let Act::Posture(p) = a {
+                crouched |= *p == Posture::Kneeling;
+                me.posture = *p;
+            }
+            if let Act::Aim(at) = a { me.aiming = Some(*at); me.aim_since = Some(t); }
+            if let Act::Fire { .. } = a { me.loaded = me.loaded.saturating_sub(1).max(1); }
+        }
+    }
+    assert!(crouched, "never crouched under fire");
+    assert!(fired_standing > 0, "never fired");
+}
+
+/// Same man in a trench: when the clearing drill or a "get down" would put him flat, he crouches.
+#[test]
+fn a_man_in_a_trench_never_goes_prone() {
+    let fx = trench_fx();
+    let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut me = me_at(12, V2::new(450.0, 500.0), Some(WeaponClass::Rifle));
+    me.posture = Posture::Standing;
+    for i in 0..20 {
+        let t = 10.0 + 0.5 * i as f64;
+        let mut belief = Belief::default();
+        belief.friends.push(friend(10, V2::new(460.0, 500.0), t, FriendStatus::Ok));
+        belief.under_fire_at = Some(t);
+        let percepts = [Percept::NearMiss { miss_m: 1.0, from_bearing: Some(-std::f64::consts::FRAC_PI_2), supersonic: true }];
+        let acts = fx.step(c.as_mut(), t, &me, &percepts, &[], &belief, &billet);
+        assert!(!acts.contains(&Act::Posture(Posture::Prone)), "{acts:?}");
+        for a in &acts { if let Act::Posture(p) = a { me.posture = *p; } }
+    }
+    assert_eq!(me.posture, Posture::Kneeling, "crouched in the trench");
 }

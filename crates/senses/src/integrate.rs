@@ -53,6 +53,8 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
     // Designated unit leaders (first in each unit's succession list), by person index.
     let kc = crate::situation::Consts::new(dt);
     let mut unit_leaders = vec![false; w.persons.len()];
+    nt.fidx.clear(); nt.fidx.resize(w.persons.len(), u32::MAX);
+    nt.spidx.clear(); nt.spidx.resize(w.persons.len(), u32::MAX);
     for u in &w.units { if let Some(&l) = u.members.first() { if let Some(x) = unit_leaders.get_mut(l.0 as usize) { *x = true; } } }
     for i in 0..w.persons.len() {
         if w.persons[i].body.dead { continue }
@@ -63,9 +65,11 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
         let p = &mut persons[i];
         let cues = if p.can_act() {
             nt.clear();
+            crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, true);
             let cues = update_belief(p, ps, ib, t, dt, next_key, nt);
             let members: &[PersonId] = units.get(p.unit.0 as usize).map_or(&[], |u| u.members.as_slice());
             crate::situation::update(p, ps, nt, members, &unit_leaders, ctx.cohesion, cues.isolated, t, &kc);
+            crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, false);
             cues
         } else {
             Cues { hit: ps.iter().any(|x| matches!(x, Percept::Hit { .. })), ..Cues::default() }
@@ -103,8 +107,8 @@ fn context(w: &World, i: usize, ralliers: &[Rallier]) -> Ctx {
     let mut leader_near: Option<f64> = None;
     for &(id, side, pos, l) in ralliers {
         if id == p.id || side != p.side || leader_near.is_some_and(|b| b >= l) { continue }
+        if !pos.dist_le(p.pos, r_max) { continue }
         let d = pos.dist(p.pos);
-        if d > r_max { continue }
         let heard = reach.get_or_insert_with(|| rally_voice_reach_m(w, p.pos)).max(k::RALLY_TOUCH_M.v());
         if d <= heard { leader_near = Some(l); }
     }
@@ -113,19 +117,26 @@ fn context(w: &World, i: usize, ralliers: &[Rallier]) -> Ctx {
 
 /// Is the man behind a parapet toward the threat he believes in (or toward his front if he
 /// knows of none): a wall at least PROTECT_MIN_H_M high, facing that direction, whose near face
-/// is within PROTECT_REACH_M of him? He can drop behind it whenever rounds come in.
+/// is within PROTECT_REACH_M of him? He can drop behind it whenever rounds come in. Or is he in
+/// an excavation (core `Terrain::excavation_at`)?
 pub(crate) fn protected(w: &World, p: &Person) -> bool {
+    // In a dug position (foxhole, trench, weapon pit) he is protected all round: he can drop
+    // below ground level whenever rounds come in.
+    if w.terrain.excavation_at(p.pos).is_some() { return true }
     let dir = V2::from_angle(p.belief.threat_bearing.unwrap_or(p.facing));
-    w.terrain.walls.iter().any(|wl| {
-        if wl.height_m < k::PROTECT_MIN_H_M.v() { return false }
+    // Only walls within reach can qualify (wall index: a superset, same answer).
+    let mut any = false;
+    w.terrain.for_walls_near(p.pos, k::PROTECT_REACH_M.v() + w.terrain.max_wall_half_thickness(), |_, wl| {
+        if any || wl.height_m < k::PROTECT_MIN_H_M.v() { return }
         let (d, u) = rb_core::geom::point_segment(p.pos, wl.a, wl.b);
         let n = (wl.b - wl.a).norm().perp();
-        n.dot(dir).abs() >= 0.7 && (wl.a.lerp(wl.b, u) - p.pos).dot(dir) > 0.0 && d - 0.5 * wl.thickness_m <= k::PROTECT_REACH_M.v()
-    })
+        any = n.dot(dir).abs() >= 0.7 && (wl.a.lerp(wl.b, u) - p.pos).dot(dir) > 0.0 && d - 0.5 * wl.thickness_m <= k::PROTECT_REACH_M.v();
+    });
+    any
 }
 
-fn upsert_friend(b: &mut Belief, who: PersonId, pos: V2, at: Time, status: Option<FriendStatus>) -> Option<FriendStatus> {
-    match b.friends.iter_mut().find(|f| f.who == who) {
+fn upsert_friend(b: &mut Belief, fidx: &mut [u32], who: PersonId, pos: V2, at: Time, status: Option<FriendStatus>) -> Option<FriendStatus> {
+    match crate::situation::friend_ix(fidx, &b.friends, who).map(|i| &mut b.friends[i]) {
         Some(f) => {
             let prev = f.status;
             f.pos = pos;
@@ -134,6 +145,7 @@ fn upsert_friend(b: &mut Belief, who: PersonId, pos: V2, at: Time, status: Optio
             Some(prev)
         }
         None => {
+            if let Some(x) = fidx.get_mut(who.0 as usize) { *x = b.friends.len() as u32; }
             b.friends.push(FriendMark { who, pos, at, status: status.unwrap_or(FriendStatus::Ok) });
             None
         }
@@ -179,9 +191,9 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 }
             }
             Percept::SawFriend { who, pos, down, .. } => {
-                let prevs = b.friends.iter().find(|f| f.who == who).map(|f| f.status);
+                let prevs = crate::situation::friend_ix(&nt.fidx, &b.friends, who).map(|i| b.friends[i].status);
                 let status = if down { Some(FriendStatus::Down) } else if prevs == Some(FriendStatus::Down) { Some(FriendStatus::Ok) } else { None };
-                upsert_friend(b, who, pos, t, status);
+                upsert_friend(b, &mut nt.fidx, who, pos, t, status);
                 if down && prevs != Some(FriendStatus::Down) && who != my_id { nt.friends_newly_down.push((who, pos)); }
             }
             Percept::HeardShot { bearing, bearing_err, range_est_m, class, key } => {
@@ -192,7 +204,10 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 let friendly = key.is_some_and(|kk| b.contact(kk).is_some_and(|c| c.side == Some(my_side)))
                     || (key.is_none() && b.friends.iter().any(|f| t - f.at < 30.0 && {
                         let d = f.pos - me; let rf = d.len().max(1.0);
-                        angle_diff(d.angle(), bearing).abs() < 2.0 * bearing_err && (rf / r).ln().abs() < 1.0
+                        // |ln(rf/r)| < 1 needs rf/r within (1/e, e): a cheap necessary test first.
+                        let q = rf / r;
+                        q > (1.0 / std::f64::consts::E) * (1.0 - 1e-9) && q < std::f64::consts::E * (1.0 + 1e-9)
+                            && angle_diff(d.angle(), bearing).abs() < 2.0 * bearing_err && (rf / r).ln().abs() < 1.0
                     }));
                 let near = r < k::HEARD_FIRE_NEAR_M.v();
                 if friendly && matches!(class, Some(rb_core::data::WeaponClass::Lmg | rb_core::data::WeaponClass::Gpmg)) { nt.friendly_mg_heard = true; }
@@ -248,10 +263,10 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
         let sender = r.msg.sender;
         match &r.understood {
             Content::Report(rep) => match *rep {
-                Report::Position { at } => { if sender != my_id { upsert_friend(b, sender, at, r.at, None); } }
-                Report::InPosition => { if sender != my_id { upsert_friend(b, sender, r.msg.origin, r.at, Some(FriendStatus::Ok)); } }
-                Report::Pinned => { if sender != my_id { upsert_friend(b, sender, r.msg.origin, r.at, Some(FriendStatus::Pinned)); } }
-                Report::Wounded => { if sender != my_id { upsert_friend(b, sender, r.msg.origin, r.at, Some(FriendStatus::Wounded)); } }
+                Report::Position { at } => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, at, r.at, None); } }
+                Report::InPosition => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Ok)); } }
+                Report::Pinned => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Pinned)); } }
+                Report::Wounded => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Wounded)); } }
                 Report::Contact { at, count: _, side, observed_at } => {
                     let err = k::REPORT_ERR_M.v() + k::AGE_ERR_RATE.v() * (t - observed_at).max(0.0);
                     let idx = b.contacts.iter().enumerate()

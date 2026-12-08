@@ -8,7 +8,7 @@ use rb_core::events::EventLog;
 use rb_core::org::{Billet, Echelon, Fidelity, Formation, Unit};
 use rb_core::person::*;
 use rb_core::rng::tag;
-use rb_core::terrain::{Material, Terrain, Wall};
+use rb_core::terrain::{Excavation, Material, Terrain, Wall};
 use rb_core::world::{NoiseField, SideInfo, World};
 use rb_core::{PersonId, Rng, Side, UnitId, V2};
 
@@ -347,7 +347,8 @@ pub fn meeting(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
 //
 // Source: docs/03-sources-and-vignettes.md V1 (Della-Giustina 1996; Finch & Mordica 1992; Wijers 2009).
 // Modelled: the frontal phase. Two German platoons assault at once, two more after 20 minutes
-// (compressed; historically the attacks were hours apart). Not modelled: the opening barrage
+// (compressed; historically the attacks were hours apart). Every US man is in his own
+// log-covered foxhole (core `Excavation`). Not modelled: the opening barrage
 // (no US casualties), the .50 on the jeep, the wire fence (no movement obstacles yet), snow (no
 // surface layer yet), the dusk flank attack through the woods.
 // Check: frontal assaults fail with attacker losses far above defender losses.
@@ -375,6 +376,10 @@ pub fn lanzerath_terrain() -> Terrain {
     t
 }
 pub const LANZERATH_OBJ: V2 = V2 { x: 260.0, y: 424.0 };
+/// Overhead cover of the I&R platoon's foxholes: logs with earth and snow over them, m (docs/03
+/// V1: "log-covered, snow-camouflaged"; the position had been occupied since 11 Dec; thickness
+/// grade D: a layer of 6–8 in logs and a little spoil, FM 5-15, 1944, from memory).
+pub const LANZERATH_LOG_COVER_M: f64 = 0.3;
 
 pub fn lanzerath(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
@@ -392,7 +397,11 @@ pub fn lanzerath(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
         // rifles and carbines, 2 BAR, 1 light MG. The HQ starts where the platoon leader's drill
         // places him in a defence (40 m behind the line), so nobody has to move at the start.
         let hq = [(Billet::PlatoonLeader, "M1 carbine", 90), (Billet::PlatoonSergeant, "M1 rifle", 150), (Billet::Messenger, "M1 rifle", 120), (Billet::Rifleman, "M1 carbine", 90)];
-        for (i, (bt, wp, sp)) in hq.into_iter().enumerate() { b.person(us, bt, wp, sp, 3, V2::new(252.0 + i as f64 * 5.0, edge_y + 40.0), std::f64::consts::FRAC_PI_2, q_us); }
+        for (i, (bt, wp, sp)) in hq.into_iter().enumerate() {
+            let pos = V2::new(252.0 + i as f64 * 5.0, edge_y + 40.0);
+            b.person(us, bt, wp, sp, 3, pos, std::f64::consts::FRAC_PI_2, q_us);
+            b.w.terrain.excavations.push(Excavation::foxhole(pos, LANZERATH_LOG_COVER_M));
+        }
         let squads: [&[(Billet, &str, u32)]; 3] = [
             &[(Billet::SquadLeader, "M1 rifle", 150), (Billet::AutoRifleman, "M1918A2 BAR", 400), (Billet::AsstAutoRifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 carbine", 90)],
             &[(Billet::SquadLeader, "M1 rifle", 150), (Billet::MgGunner, "M1919A4", 1250), (Billet::MgAssistant, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 rifle", 150), (Billet::Rifleman, "M1 carbine", 90)],
@@ -406,12 +415,9 @@ pub fn lanzerath(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
             for (i, (bt, wp, sp)) in roster.iter().enumerate() {
                 let pos = V2::new(x0 + i as f64 * 13.0, edge_y + 2.0);
                 b.person(sq, *bt, wp, *sp, 4, pos, std::f64::consts::FRAC_PI_2, q_us);
-                // Foxhole: there is no pit in the terrain model, so the hole is a ring of earth around the man
-                // (1 m thick in front, 0.6 m at the sides and rear). Kneeling, he shows head and shoulders.
-                let r = 0.9;
-                for (da, db, th) in [((-r, -r), (r, -r), 1.0), ((-r, -r), (-r, r), 0.6), ((r, -r), (r, r), 0.6), ((-r, r), (r, r), 0.6)] {
-                    b.w.terrain.walls.push(Wall { a: pos + V2::new(da.0, da.1), b: pos + V2::new(db.0, db.1), height_m: 0.8, thickness_m: th, material: Material::Earth });
-                }
+                // His foxhole, log-covered (docs/03 V1): standing on its floor he shows head and
+                // shoulders over the parapet; crouched he is below ground (core `Excavation::foxhole`).
+                b.w.terrain.excavations.push(Excavation::foxhole(pos, LANZERATH_LOG_COVER_M));
             }
         }
         // German paratroop platoons, formed up behind the road ditch.
@@ -425,7 +431,8 @@ pub fn lanzerath(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
             fj_platoons.push(u);
         }
     }
-    for p in w.persons.iter_mut() { p.posture = if p.side == US { Posture::Kneeling } else { Posture::Prone }; }
+    // The US stand in their holes watching their sectors; the paratroopers lie in the assembly area.
+    for p in w.persons.iter_mut() { p.posture = if p.side == US { Posture::Standing } else { Posture::Prone }; }
     // Bouck's platoon held fire until the attackers reached the wire ~100 m out (docs/03 V1).
     // The position had been occupied since 11 Dec: every man had been briefed on his squad's
     // sector and on the fire order before the attack, so the orders are in each man's belief

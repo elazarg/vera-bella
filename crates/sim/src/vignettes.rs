@@ -10,9 +10,12 @@
 //
 // Modelled:
 // - Terrain: bocage fields (Doubler 1988 field and bank dimensions, docs/03 section 3). The German
-//   position is a trench along the south side of an E-W hedgerow; the trench (an improved drainage
-//   ditch) is two parallel low earth walls 2.5 m apart, because the terrain has no pits. Four gun
-//   pits (sandbag rings) along the trench, 60 m apart (unverified). A N-S hedgerow meets the gun
+//   position is a trench along the south side of an E-W hedgerow: an improved drainage ditch
+//   with logs and sandbags (docs/03 V2), modelled as a fire trench (core `Excavation::trench`:
+//   1.5 m deep, fire step, 0.3 m parapet) whose trace zig-zags every ~10 m (traverses, the
+//   standard trace that keeps fire and fragments within one bay; FM 5-15, 1944; zig-zag
+//   amplitude grade D). Four gun pits (`Excavation::gun_pit`) on the field side of the trench,
+//   60 m apart (unverified), and an MG pit for the MG 42 at the western end. A N-S hedgerow meets the gun
 //   hedgerow 30 m west of the trench's western end: the covered approach used by the assault.
 //   The US line of departure is the next E-W hedgerow ~215 m south (distance grade D, chosen so
 //   that the base of fire falls within the doctrine's 200–600 m support band); opposite the gun
@@ -56,7 +59,7 @@ use crate::scenario::*;
 use rb_core::c2::{Task, Trigger};
 use rb_core::org::{Billet, Echelon, Formation};
 use rb_core::person::Posture;
-use rb_core::terrain::{Material, Terrain, Wall};
+use rb_core::terrain::{Excavation, Material, Terrain, Wall};
 use rb_core::world::World;
 use rb_core::V2;
 use std::f64::consts::FRAC_PI_2;
@@ -69,6 +72,26 @@ const TRENCH_X1: f64 = 420.0;
 const ASSAULT_AT_S: f64 = 60.0;
 /// Gun pits, west to east.
 const GUNS_X: [f64; 4] = [215.0, 275.0, 335.0, 395.0];
+/// The trench's zig-zag: legs of (TRENCH_X1 − TRENCH_X0)/TRENCH_LEGS ≈ 10 m, swinging this far
+/// either side of TRENCH_Y, m (grade D: enough that a straight line along the trench leaves the
+/// 1.2 m cut within about one leg).
+const TRENCH_LEGS: usize = 30;
+const TRENCH_ZIG_M: f64 = 1.0;
+/// The MG 42 pit (the Infanteriegruppe's gunner's place, see `section`).
+const MG_PIT_X: f64 = 135.75;
+
+/// The trench's centre line.
+fn trench_trace() -> Vec<V2> {
+    (0..=TRENCH_LEGS).map(|k| {
+        let x = TRENCH_X0 + (TRENCH_X1 - TRENCH_X0) * k as f64 / TRENCH_LEGS as f64;
+        V2::new(x, TRENCH_Y + if k % 2 == 0 { TRENCH_ZIG_M } else { -TRENCH_ZIG_M })
+    }).collect()
+}
+/// y of the trench's centre line at x.
+fn trench_y_at(x: f64) -> f64 {
+    let tr = trench_trace();
+    tr.windows(2).find(|s| x <= s[1].x).map_or(TRENCH_Y, |s| s[0].y + (s[1].y - s[0].y) * ((x - s[0].x) / (s[1].x - s[0].x)).clamp(0.0, 1.0))
+}
 /// The scenario objective: the western end of the trench (MG 42 position), where the assault
 /// entered.
 pub const BRECOURT_OBJ: V2 = V2 { x: 150.0, y: TRENCH_Y };
@@ -97,17 +120,12 @@ pub fn brecourt_terrain() -> Terrain {
     bank(&mut t, V2::new(110.0, 80.0), V2::new(110.0, 300.0)); // the covered approach
     bank(&mut t, V2::new(430.0, 10.0), V2::new(430.0, 410.0));
     bank(&mut t, V2::new(10.0, 10.0), V2::new(10.0, 410.0));
-    // Trench: south parapet and north lip, 0.8 m above ground, 2.5 m apart.
-    for y in [TRENCH_Y - 1.25, TRENCH_Y + 1.25] {
-        t.walls.push(Wall { a: V2::new(TRENCH_X0, y), b: V2::new(TRENCH_X1, y), height_m: 0.8, thickness_m: 0.8, material: Material::Earth });
-    }
-    // Gun pits: a sandbag ring ~7 m across on the field side of each gun, open to the trench.
-    for gx in GUNS_X {
-        let c = V2::new(gx, TRENCH_Y - 5.0);
-        for (a, b) in [((-3.5, -3.0), (3.5, -3.0)), ((-3.5, -3.0), (-3.5, 3.0)), ((3.5, -3.0), (3.5, 3.0))] {
-            t.walls.push(Wall { a: c + V2::new(a.0, a.1), b: c + V2::new(b.0, b.1), height_m: 1.0, thickness_m: 0.9, material: Material::Earth });
-        }
-    }
+    // Trench: a zig-zag fire trench, legs ~10 m, swinging TRENCH_ZIG_M either side of TRENCH_Y.
+    t.excavations.push(Excavation::trench(trench_trace()));
+    // Gun pits: ~7 m across on the field side of each gun, reaching the trench.
+    for gx in GUNS_X { t.excavations.push(Excavation::gun_pit(V2::new(gx, TRENCH_Y - 5.0))); }
+    // The MG 42's pit at the western end, on the trench (where the Gruppe's gunner stands).
+    t.excavations.push(Excavation::mg_pit(V2::new(MG_PIT_X, trench_y_at(MG_PIT_X))));
     // Gates: one in each hedgerow corner used by the approach, and the gun hedgerow's farm gate.
     t.cut_gaps(Material::Hedge, &[V2::new(90.0, 80.0), V2::new(110.0, 280.0), V2::new(60.0, 300.0)], 4.0);
     t
@@ -152,14 +170,16 @@ pub fn brecourt(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
         let gsig = if cfg.no_whistles { Default::default() } else { era1944::german_signals() };
         ger = b.unit("Batterie", GER, Echelon::Platoon, None, gsig.clone(), q_arty);
         for (i, (bt, wp, sp)) in [(Billet::PlatoonLeader, "MP 40", 160), (Billet::Messenger, "Kar 98k", 60), (Billet::Messenger, "Kar 98k", 60)].into_iter().enumerate() {
-            b.person(ger, bt, wp, sp, 2, V2::new(270.0 + i as f64 * 4.0, TRENCH_Y), south, q_arty);
+            let x = 270.0 + i as f64 * 4.0;
+            b.person(ger, bt, wp, sp, 2, V2::new(x, trench_y_at(x)), south, q_arty);
         }
         let section = |b: &mut Builder, name: &str, x0: f64, roster: &[(Billet, &str, u32)], q: Quality| {
             let u = b.unit(name, GER, Echelon::Squad, Some(ger), gsig.clone(), q);
             b.w.unit_mut(u).formation = Formation::Line;
             for (i, (bt, wp, sp)) in roster.iter().enumerate() {
                 let x = x0 + (i as f64 - (roster.len() as f64 - 1.0) / 2.0) * 5.5;
-                b.person(u, *bt, wp, *sp, 3, V2::new(x, TRENCH_Y), south, q);
+                // in the trench (its centre line zig-zags about TRENCH_Y)
+                b.person(u, *bt, wp, *sp, 3, V2::new(x, trench_y_at(x)), south, q);
             }
         };
         let inf: Vec<(Billet, &str, u32)> = vec![(Billet::SquadLeader, "MP 40", 160), (Billet::MgGunner, "MG 42", 1200), (Billet::MgAssistant, "Kar 98k", 60), (Billet::MgAmmo, "Kar 98k", 60), (Billet::AsstSquadLeader, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60)];
@@ -169,7 +189,9 @@ pub fn brecourt(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
             section(&mut b, &format!("Geschütz {}", k + 1), *gx, &gun, q_arty);
         }
     }
-    for p in w.persons.iter_mut() { p.posture = Posture::Kneeling; }
+    // The Germans stand in their trench (the battery had not seen the approach); the US kneel
+    // behind their cover.
+    for p in w.persons.iter_mut() { p.posture = if p.side == GER { Posture::Standing } else { Posture::Kneeling }; }
     // Orders as Winters gave them (docs/03 V2): the MG teams open on the trench; once they have
     // fire on it the assault team goes in at the western end. Given straight to the two teams,
     // because the platoon leader's own plan would walk him across the open field to brief the

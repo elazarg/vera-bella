@@ -33,6 +33,7 @@ pub const MUZZLE_BELOW_EYE: Param = Param::new(0.05, "m", Grade::D, "bore line b
 pub const POSTURE_PRONE_BIPOD: Param = Param::new(0.8, "x", Grade::D, "hold-error factor prone on a bipod relative to prone supported (estimate)");
 pub const POSTURE_KNEELING: Param = Param::new(2.0, "x", Grade::D, "hold-error factor kneeling vs prone (estimate from marksmanship-manual group sizes)");
 pub const POSTURE_STANDING: Param = Param::new(3.5, "x", Grade::D, "hold-error factor standing off-hand vs prone (estimate)");
+pub const POSTURE_RESTED: Param = Param::new(1.3, "x", Grade::D, "hold-error factor standing in a dug fire position with the weapon rested on the parapet, vs prone supported: a rested (supported) position steadies the weapon nearly as well as prone (FM 23-5, 1943, supported positions; group sizes not checked: estimate). MGs and bipod weapons on the parapet take POSTURE_PRONE_BIPOD");
 pub const HEAVY_WEAPON_UPRIGHT: Param = Param::new(1.6, "x", Grade::D, "extra hold factor for a weapon heavier than 8 kg fired kneeling or standing (MG from the hip/shoulder; estimate)");
 pub const MOVING_FACTOR: Param = Param::new(2.5, "x", Grade::D, "hold-error factor when the shooter fires while moving (estimate)");
 pub const AIM_TIME_EXCESS: Param = Param::new(3.0, "x", Grade::D, "extra hold error of a snap shot: factor = 1 + K exp(-t/tau) (estimate)");
@@ -160,7 +161,7 @@ pub fn all() -> Vec<(&'static str, Param)> {
         GRAVITY, AIR_DENSITY, SOUND_SPEED, BC_LB_IN2_TO_KG_M2,
         FLIGHT_STEP, MAX_RANGE, SPENT_SPEED, NEAR_MISS_RADIUS, BODY_RADIUS_STANDING, BODY_RADIUS_KNEELING,
         LYING_LENGTH, LYING_WIDTH, LYING_HEIGHT, LYING_HEAD_HALF_WIDTH, MUZZLE_BELOW_EYE,
-        POSTURE_PRONE_BIPOD, POSTURE_KNEELING, POSTURE_STANDING, HEAVY_WEAPON_UPRIGHT, MOVING_FACTOR,
+        POSTURE_PRONE_BIPOD, POSTURE_KNEELING, POSTURE_STANDING, POSTURE_RESTED, HEAVY_WEAPON_UPRIGHT, MOVING_FACTOR,
         AIM_TIME_EXCESS, AIM_TIME_TAU, FATIGUE_FACTOR, ARM_FACTOR, IMPAIRED_FACTOR, STRESS_HOLD_FACTOR,
         UNAIMED_MRAD, SUPPRESSION_HALF, STRESS_UNAIMED, PINNED_UNAIMED, SHAKEN_UNAIMED,
         RANGE_EST_BASE, RANGE_EST_SKILL, BATTLE_SIGHT_ZERO, BATTLE_SIGHT_MAX, BATTLE_SIGHT_MARGIN, LEAD_ERROR_FRAC, LEAD_MATCH_RADIUS,

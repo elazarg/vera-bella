@@ -14,6 +14,21 @@ impl V2 {
     pub fn len(self) -> f64 { self.x.hypot(self.y) }
     pub fn len2(self) -> f64 { self.x * self.x + self.y * self.y }
     pub fn dist(self, o: V2) -> f64 { (self - o).len() }
+    /// Exactly `self.dist(o) < r` (same result bit for bit), without the hypot call unless the
+    /// squared distance is within a relative 1e-9 of r².
+    #[inline]
+    pub fn dist_lt(self, o: V2, r: f64) -> bool {
+        let (d2, r2) = ((self - o).len2(), r * r);
+        if r < 0.0 { return false }
+        if d2 < r2 * (1.0 - 1e-9) { true } else if d2 > r2 * (1.0 + 1e-9) { false } else { self.dist(o) < r }
+    }
+    /// Exactly `self.dist(o) <= r` (see `dist_lt`).
+    #[inline]
+    pub fn dist_le(self, o: V2, r: f64) -> bool {
+        let (d2, r2) = ((self - o).len2(), r * r);
+        if r < 0.0 { return false }
+        if d2 < r2 * (1.0 - 1e-9) { true } else if d2 > r2 * (1.0 + 1e-9) { false } else { self.dist(o) <= r }
+    }
     pub fn dot(self, o: V2) -> f64 { self.x * o.x + self.y * o.y }
     pub fn cross(self, o: V2) -> f64 { self.x * o.y - self.y * o.x }
     pub fn norm(self) -> V2 { let l = self.len(); if l > 1e-12 { self * (1.0 / l) } else { V2::ZERO } }

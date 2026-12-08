@@ -88,17 +88,21 @@ impl Clearance {
         let (a2, b2) = (a.xy(), b.xy());
         let mut depth = 0.0;
         // Walls first: an opaque crossing ends the query at once.
-        for w in &t.walls {
+        let opaque = t.any_wall_crossing(a2, b2, |_, w| {
             if let Some((s, u)) = seg_intersect(a2, b2, w.a, w.b) {
                 let z = a.z + (b.z - a.z) * s;
                 let top = t.ground(w.a.lerp(w.b, u)) + w.height_m;
                 if z < top {
-                    if w.material.opaque() { return None }
+                    if w.material.opaque() { return true }
                     depth += w.material.optical_depth_per_m() * w.thickness_m; // as Terrain::sight
                 }
             }
-        }
+            false
+        });
+        if opaque { return None }
         if depth >= max_depth { return None }
+        // Excavations: walls, floor, parapet and roof of a cut (exact; nothing to do without any).
+        if t.cut_block(a, b).is_some() { return None }
         if a.z.min(b.z) > self.global + 1e-6 { return Some((-depth).exp()) }
         let len = a2.dist(b2);
         let step = (t.cell_m * 0.5).max(0.5);
@@ -130,7 +134,7 @@ impl Clearance {
                     let h0 = h[k] as f64 * (1.0 - tx) + h[k + 1] as f64 * tx;
                     let h1 = h[k + nx] as f64 * (1.0 - tx) + h[k + nx + 1] as f64 * tx;
                     let g = h0 * (1.0 - ty) + h1 * ty;
-                    if p.z < g { return None }
+                    if p.z < g && !t.cut_air(p) { return None }
                     let kv = cj * nx + ci;
                     let ext = vk[kv];
                     if ext > 0.0 && p.z < g + vh[kv] as f64 {

@@ -182,6 +182,16 @@ fn lying(p: &Person) -> bool {
     p.posture == Posture::Prone || p.body.dead || p.body.consciousness == Consciousness::Unconscious
 }
 fn body_top(p: &Person) -> f64 { if lying(p) { P::LYING_HEIGHT.v() } else { p.posture.top_m() } }
+/// Height of the body's lowest point, m above datum: the ground, or the floor (fire step when
+/// standing) of the excavation he is in (core `World::body_base`; a man lying is on the floor).
+fn body_base(w: &World, p: &Person) -> f64 {
+    if lying(p) { w.terrain.base_z(p.pos, Posture::Prone) } else { w.body_base(p) }
+}
+/// Is the man standing to fire from a dug position (on its fire step or floor, weapon rested
+/// on the parapet)?
+fn in_fire_position(w: &World, p: &Person) -> bool {
+    p.posture == Posture::Standing && w.terrain.excavation_at(p.pos).is_some()
+}
 fn body_radius(p: &Person) -> f64 { if p.posture == Posture::Kneeling { P::BODY_RADIUS_KNEELING.v() } else { P::BODY_RADIUS_STANDING.v() } }
 
 /// 2D ray (origin o, unit dir d) against the lying-body box: entry and exit s.
@@ -228,7 +238,11 @@ pub(crate) fn first_crossing(w: &World, a: V3, b: V3, walls: &[(f64, usize)], s0
     for s in 1..=n {
         let t = s as f64 / n as f64;
         let p = a.lerp(b, t);
-        if p.z < tr.ground(p.xy()) { best = Some(Crossing { t, kind: CrossingKind::Ground }); break }
+        if p.z < tr.ground(p.xy()) && !tr.cut_air(p) { best = Some(Crossing { t, kind: CrossingKind::Ground }); break }
+    }
+    // excavations: the walls, floor, parapet and roof of a cut (exact, not sampled)
+    if let Some(t) = tr.cut_block(a, b) {
+        if best.is_none_or(|c| t < c.t) { best = Some(Crossing { t, kind: CrossingKind::Ground }) }
     }
     let dir = (b.xy() - a.xy()).norm();
     for &(sw, index) in walls {
@@ -257,7 +271,7 @@ fn build_cands(w: &World, shooter: Option<usize>, o: V2, d: V2, s_max: f64, out:
         if s < -nm || s > s_max + nm { continue }
         let lat = d.cross(rel);
         if lat.abs() >= nm { continue }
-        let ground = w.ground_at(p.pos);
+        let ground = body_base(w, p);
         let top = body_top(p);
         let (s_in, s_out) = if lying(p) {
             ray_box(o, d, p.pos, p.facing)
@@ -331,13 +345,18 @@ fn unaimedness(p: &Person) -> f64 {
 }
 
 /// Hold error of a shooter, mrad (1 sd per axis), including the unaimed component.
-fn sigma_hold_mrad(p: &Person, wt: &WeaponType, aim_time_s: f64, u: f64) -> f64 {
-    let mut f = match p.posture {
-        Posture::Prone => if wt.bipod { P::POSTURE_PRONE_BIPOD.v() } else { 1.0 },
-        Posture::Kneeling => P::POSTURE_KNEELING.v(),
-        Posture::Standing => P::POSTURE_STANDING.v(),
+/// `rested`: standing in a dug fire position with the weapon rested on the parapet.
+fn sigma_hold_mrad(p: &Person, wt: &WeaponType, aim_time_s: f64, u: f64, rested: bool) -> f64 {
+    let mut f = if rested {
+        if wt.bipod || wt.mass_kg.v() > 8.0 { P::POSTURE_PRONE_BIPOD.v() } else { P::POSTURE_RESTED.v() }
+    } else {
+        match p.posture {
+            Posture::Prone => if wt.bipod { P::POSTURE_PRONE_BIPOD.v() } else { 1.0 },
+            Posture::Kneeling => P::POSTURE_KNEELING.v(),
+            Posture::Standing => P::POSTURE_STANDING.v(),
+        }
     };
-    if p.posture != Posture::Prone && wt.mass_kg.v() > 8.0 { f *= P::HEAVY_WEAPON_UPRIGHT.v() }
+    if !rested && p.posture != Posture::Prone && wt.mass_kg.v() > 8.0 { f *= P::HEAVY_WEAPON_UPRIGHT.v() }
     if p.vel.len() > P::REST_SPEED.v() { f *= P::MOVING_FACTOR.v() }
     f *= 1.0 + P::AIM_TIME_EXCESS.v() * (-aim_time_s.max(0.0) / P::AIM_TIME_TAU.v()).exp();
     f *= 1.0 + P::FATIGUE_FACTOR.v() * p.physio.fatigue.clamp(0.0, 1.0);
@@ -349,7 +368,8 @@ fn sigma_hold_mrad(p: &Person, wt: &WeaponType, aim_time_s: f64, u: f64) -> f64 
     (aimed * aimed + unaimed * unaimed).sqrt()
 }
 
-fn burst_step_mrad(p: &Person, wt: &WeaponType) -> f64 {
+fn burst_step_mrad(p: &Person, wt: &WeaponType, rested: bool) -> f64 {
+    if rested { return if wt.bipod { P::BURST_STEP_BIPOD.v() } else { P::BURST_STEP_PRONE.v() } }
     match p.posture {
         Posture::Prone => if wt.bipod { P::BURST_STEP_BIPOD.v() } else { P::BURST_STEP_PRONE.v() },
         Posture::Kneeling => P::BURST_STEP_KNEELING.v(),
@@ -446,6 +466,7 @@ impl PointMassBallistics {
             let near_ground = {
                 let mid = pos.lerp(p1, 0.5);
                 pos.z <= w.ground_at(pos.xy()) || mid.z <= w.ground_at(mid.xy()) || p1.z <= w.ground_at(p1.xy())
+                    || w.terrain.near_cut(pos.xy(), p1.xy())
             };
             let wall_here = sc.walls.iter().any(|&(sw, _)| sw >= s0 - 0.01 && sw <= s1 + 0.01);
             // Only the first crossing matters: it stops the round, or a perforation truncates
@@ -550,18 +571,38 @@ impl PointMassBallistics {
     /// Fragments of a grenade bursting at `at` (ground point). Public for tests and for
     /// other explosive sources of similar size.
     pub fn detonate(&self, w: &World, thrower: PersonId, at: V2, rng: &mut Rng) -> Vec<RoundOutcome> {
-        let burst = at.with_z(w.ground_at(at) + P::BURST_HEIGHT.v());
+        // A grenade that lands in an open cut falls to its floor and bursts there, its fragments
+        // contained by the walls; one landing on log cover bursts on top of it (FM 5-15, 1944:
+        // overhead cover against grenades and shell splinters; grade C/D).
+        let floor = w.ground_at(at) - w.terrain.burst_base(at);
+        let burst = at.with_z(w.terrain.burst_base(at) + P::BURST_HEIGHT.v());
         let mut summary = RoundOutcome { hit: None, end: Some(burst), near: Vec::new() };
         let mut out = Vec::new();
         let rmax = P::FRAG_RADIUS.v();
         for p in &w.persons {
             if p.pos.dist(at) > rmax { continue }
-            let g = w.ground_at(p.pos);
+            let g = body_base(w, p);
             let top = body_top(p);
-            let centre = p.pos.with_z(g + top * 0.5);
+            let mut centre = p.pos.with_z(g + top * 0.5);
+            let mut sight = w.terrain.sight(burst, centre);
+            // A man in a cut, or a burst in one: the walls may hide part of him. Test four heights
+            // up his body; he takes fragments on the visible fraction of his presented area,
+            // and on the upper body only if just his head and shoulders show.
+            let mut shown = 1.0;
+            let cut = floor > 0.0 || w.terrain.excavation_at(p.pos).is_some();
+            if cut {
+                let (mut n, mut tau, mut zsum) = (0, 0.0, 0.0);
+                for f in [0.2, 0.45, 0.7, 0.92] {
+                    let q = p.pos.with_z(g + top * f);
+                    let s = w.terrain.sight(burst, q);
+                    if !s.blocked { n += 1; tau += s.transmittance; zsum += q.z; }
+                }
+                shown = n as f64 / 4.0;
+                if n > 0 { centre = p.pos.with_z(zsum / n as f64); sight = rb_core::terrain::Sight { blocked: false, transmittance: tau / n as f64 }; }
+                else { sight = rb_core::terrain::Sight { blocked: true, transmittance: 0.0 }; }
+            }
             let r = burst.dist(centre).max(0.5);
             if r > rmax { continue }
-            let sight = w.terrain.sight(burst, centre);
             let mut hits = 0;
             if !sight.blocked {
                 let to_burst = at - p.pos;
@@ -569,10 +610,10 @@ impl PointMassBallistics {
                 let area = if lying(p) {
                     let sin_d = (1.0 - cos_d * cos_d).max(0.0).sqrt();
                     (P::LYING_LENGTH.v() * sin_d + P::LYING_WIDTH.v() * cos_d.abs()) * P::LYING_HEIGHT.v() * 0.9
-                } else { p.posture.frontal_area_m2() };
+                } else { p.posture.frontal_area_m2() } * shown;
                 let lambda = (P::FRAG_COUNT.v() * area / (4.0 * std::f64::consts::PI * r * r) * sight.transmittance).min(50.0);
                 hits = poisson(lambda, rng);
-                let weights = frag_weights(p, cos_d);
+                let weights = if shown < 0.6 && !lying(p) { UPPER_BODY_WEIGHTS } else { frag_weights(p, cos_d) };
                 for _ in 0..hits {
                     let m = P::FRAG_MASS_MEDIAN.v() * rng.gauss(0.0, P::FRAG_MASS_LOGSD.v()).exp();
                     let decay = P::FRAG_DECAY_M.v() * (m / P::FRAG_MASS_MEDIAN.v()).cbrt();
@@ -607,6 +648,11 @@ fn poisson(lambda: f64, rng: &mut Rng) -> u32 {
         k += 1;
     }
 }
+
+/// Region weights for fragments striking a man of whom only head, shoulders and arms show above
+/// the wall of a cut, in Region::ALL order (grade D: presented area of head ~0.05 m², neck, upper
+/// chest and arms on the parapet).
+const UPPER_BODY_WEIGHTS: [f64; 9] = [0.40, 0.06, 0.24, 0.0, 0.0, 0.15, 0.15, 0.0, 0.0];
 
 /// Region weights for fragment hits, in Region::ALL order (grade D estimates of presented area).
 fn frag_weights(p: &Person, cos_d: f64) -> [f64; 9] {
@@ -678,7 +724,9 @@ impl BallisticsModel for PointMassBallistics {
         if req.rounds == 0 { return Vec::new() }
         let wt = w.catalogue.weapon(ws.ty);
         let zt = self.table(ws.ty, wt);
-        let g0 = w.ground_at(shooter.pos);
+        // Feet on the ground, or on the floor / fire step of his excavation.
+        let g0 = w.body_base(shooter);
+        let rested = in_fire_position(w, shooter);
         // The muzzle is ~0.7 m in front of the eye (rifle length plus arm), so a body lying beside or
         // behind the shooter cannot be "hit" at the start of the path (grade D geometry).
         let fwd = (req.aim.xy() - shooter.pos).norm();
@@ -712,9 +760,9 @@ impl BallisticsModel for PointMassBallistics {
         let mut out = Vec::with_capacity(req.rounds as usize);
         if wt.automatic && req.rounds > 1 {
             // One aim error for the burst, a random walk per round, weapon dispersion per round.
-            let sd_aim = ((sigma_hold_mrad(shooter, wt, req.aim_time_s, u) * 1e-3).powi(2) + sd_lead * sd_lead).sqrt();
+            let sd_aim = ((sigma_hold_mrad(shooter, wt, req.aim_time_s, u, rested) * 1e-3).powi(2) + sd_lead * sd_lead).sqrt();
             let (bh, bv) = (rng.gauss(0.0, sd_aim), rng.gauss(0.0, sd_aim));
-            let step = burst_step_mrad(shooter, wt) * 1e-3 * (1.0 + u);
+            let step = burst_step_mrad(shooter, wt, rested) * 1e-3 * (1.0 + u);
             let (mut wh, mut wv) = (0.0, 0.0);
             for k in 0..req.rounds {
                 if k > 0 {
@@ -728,7 +776,7 @@ impl BallisticsModel for PointMassBallistics {
         } else {
             for k in 0..req.rounds {
                 let t_aim = if k == 0 { req.aim_time_s } else { wt.min_interval_s.v() };
-                let sd_h = sigma_hold_mrad(shooter, wt, t_aim, u) * 1e-3;
+                let sd_h = sigma_hold_mrad(shooter, wt, t_aim, u, rested) * 1e-3;
                 let sd = (sd_h * sd_h + sd_w * sd_w + sd_lead * sd_lead).sqrt();
                 let az = az0 + rng.gauss(0.0, sd);
                 let el = el_los + sight_el + rng.gauss(0.0, sd);

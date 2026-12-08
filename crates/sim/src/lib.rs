@@ -2,6 +2,7 @@
 pub mod era1944;
 pub mod fidelity;
 pub mod kernel;
+pub mod profile;
 pub mod scenario;
 pub mod stats;
 pub mod vignettes;
@@ -52,15 +53,26 @@ pub fn outcome(sim: &Sim, sc: &scenario::Scenario, limit: f64) -> Option<Outcome
 
 /// Build and run one engagement of any registered scenario.
 pub fn run(sc: &scenario::Scenario, cfg: &ScenarioConfig, terrain: &rb_core::terrain::Terrain, verbose: bool, lod: bool) -> (Sim, RunSummary) {
+    run_with(sc, cfg, terrain, verbose, lod, false)
+}
+
+/// `run`, optionally with per-stage timers (`Sim::prof`, reported by `rb run --profile`).
+pub fn run_with(sc: &scenario::Scenario, cfg: &ScenarioConfig, terrain: &rb_core::terrain::Terrain, verbose: bool, lod: bool, profile: bool) -> (Sim, RunSummary) {
     let start = std::time::Instant::now();
     let mut w = (sc.build)(cfg, terrain);
     w.log.verbose = verbose;
     let ctrls = default_controllers(&w);
     let mut sim = Sim::new(w, default_models(), ctrls);
     sim.policy.enabled = lod;
+    if profile { sim.prof = Some(Box::default()); }
     let o = loop {
         sim.step();
-        if sim.w.tick % 10 == 0 { if let Some(o) = outcome(&sim, sc, cfg.time_limit_s) { break o } }
+        if sim.w.tick % 10 == 0 {
+            let t0 = sim.tic();
+            let o = outcome(&sim, sc, cfg.time_limit_s);
+            sim.toc(profile::Stage::Outcome, t0);
+            if let Some(o) = o { break o }
+        }
     };
     let s = stats::summarise(&sim.w, &sim.stats, o, cfg.seed, start.elapsed().as_secs_f64());
     (sim, s)
