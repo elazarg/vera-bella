@@ -31,7 +31,13 @@ pub struct WallGrid {
     ids: Vec<u32>,
     /// Largest half thickness of any wall, m.
     pub max_half_thickness_m: f64,
+    /// Per wall: bounding box (min x, min y, max x, max y), widened by 1 µm.
+    bb: Vec<[f64; 4]>,
 }
+
+/// Up to this many walls, segment queries scan all walls with a bounding-box test instead of
+/// walking the grid (cheaper for the few dozen walls of a platoon field).
+const LINEAR_SEGMENT_MAX: usize = 256;
 
 thread_local! {
     static SCRATCH: Cell<Vec<u32>> = const { Cell::new(Vec::new()) };
@@ -65,7 +71,9 @@ impl WallGrid {
         let inv = 1.0 / CELL_M;
         let nx = (((hi.x - lo.x) * inv) as usize + 1).min(4096);
         let ny = (((hi.y - lo.y) * inv) as usize + 1).min(4096);
-        let mut g = WallGrid { n: walls.len(), x0: lo.x, y0: lo.y, inv, nx, ny, start: vec![0; nx * ny + 1], ids: vec![], max_half_thickness_m: 0.0 };
+        let mut g = WallGrid { n: walls.len(), x0: lo.x, y0: lo.y, inv, nx, ny, start: vec![0; nx * ny + 1], ids: vec![], max_half_thickness_m: 0.0, bb: vec![] };
+        const EPS: f64 = 1e-6;
+        g.bb = walls.iter().map(|w| [w.a.x.min(w.b.x) - EPS, w.a.y.min(w.b.y) - EPS, w.a.x.max(w.b.x) + EPS, w.a.y.max(w.b.y) + EPS]).collect();
         let mut cells: Vec<Vec<u32>> = vec![vec![]; nx * ny];
         for (i, w) in walls.iter().enumerate() {
             g.max_half_thickness_m = g.max_half_thickness_m.max(0.5 * w.thickness_m);
@@ -144,6 +152,13 @@ impl Terrain {
     pub fn for_walls_crossing(&self, a: V2, b: V2, mut f: impl FnMut(usize, &Wall)) {
         let g = &self.wall_grid;
         if !g.valid(&self.walls) { for (i, w) in self.walls.iter().enumerate() { f(i, w) } return }
+        if g.n <= LINEAR_SEGMENT_MAX {
+            let (x0, y0, x1, y1) = (a.x.min(b.x), a.y.min(b.y), a.x.max(b.x), a.y.max(b.y));
+            for (i, bb) in g.bb.iter().enumerate() {
+                if bb[0] <= x1 && bb[2] >= x0 && bb[1] <= y1 && bb[3] >= y0 { f(i, &self.walls[i]) }
+            }
+            return;
+        }
         let mut v = SCRATCH.take();
         g.collect_segment(a, b, &mut v);
         for &i in &v { f(i as usize, &self.walls[i as usize]) }
@@ -154,6 +169,10 @@ impl Terrain {
     pub fn any_wall_crossing(&self, a: V2, b: V2, mut f: impl FnMut(usize, &Wall) -> bool) -> bool {
         let g = &self.wall_grid;
         if !g.valid(&self.walls) { return self.walls.iter().enumerate().any(|(i, w)| f(i, w)) }
+        if g.n <= LINEAR_SEGMENT_MAX {
+            let (x0, y0, x1, y1) = (a.x.min(b.x), a.y.min(b.y), a.x.max(b.x), a.y.max(b.y));
+            return g.bb.iter().enumerate().any(|(i, bb)| bb[0] <= x1 && bb[2] >= x0 && bb[1] <= y1 && bb[3] >= y0 && f(i, &self.walls[i]));
+        }
         let mut v = SCRATCH.take();
         g.collect_segment(a, b, &mut v);
         let r = v.iter().any(|&i| f(i as usize, &self.walls[i as usize]));
@@ -173,11 +192,12 @@ mod tests {
     use crate::terrain::Material;
     use crate::geom::{point_segment, seg_intersect};
 
-    fn terrain() -> Terrain {
+    fn terrain() -> Terrain { terrain_n(300) }
+    fn terrain_n(nw: usize) -> Terrain {
         let mut t = Terrain::flat(600.0, 600.0, 2.0);
         let mut s = 12345u64;
         let mut r = || { s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (s >> 11) as f64 / (1u64 << 53) as f64 };
-        for _ in 0..300 {
+        for _ in 0..nw {
             let a = V2::new(r() * 600.0, r() * 600.0);
             let b = a + V2::new((r() - 0.5) * 200.0, (r() - 0.5) * 200.0);
             t.walls.push(Wall { a, b, height_m: 1.0, thickness_m: r() * 2.0, material: Material::Earth });
@@ -202,8 +222,9 @@ mod tests {
     }
 
     #[test]
-    fn crossing_is_a_superset_in_order() {
-        let t = terrain();
+    fn crossing_is_a_superset_in_order() { crossing_case(terrain()); crossing_case(terrain_n(90)); }
+
+    fn crossing_case(t: Terrain) {
         let mut s = 7u64;
         let mut r = || { s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (s >> 11) as f64 / (1u64 << 53) as f64 };
         for k in 0..3000 {
