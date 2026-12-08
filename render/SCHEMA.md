@@ -239,13 +239,18 @@ scenarios are in it (scenarios of other packs are run by child processes, docs/0
 entry's `pack` says which it was written with.
 
 `kinds` lists the kinds in display order: `battle`, `historical vignette`,
-`close-combat exercise`, `training drill`, `march`. `entries` are in that order.
+`close-combat exercise`, `training drill`, `other`. `entries` are in that order. `kind` is the
+older grouping, kept for viewers that predate `section`.
 
 | entry key | meaning |
 |---|---|
 | `file` | replay file name, relative to the manifest |
 | `scenario`, `description` | scenario name and its one-line summary from the registry |
 | `kind` | one of `kinds` |
+| `title`, `subtitle` | the scenario's short title and its place/date line (`subtitle` may be empty) |
+| `section` | where the browser lists it: `history`, `battle`, `drill`, `cqb` or `other` |
+| `group` | sub-heading within the section, `""` for none |
+| `biome` | the viewer's biome for the scenario (a key of `render/catalogue/biomes.json`, e.g. `summer`, `late`, `snow`, `flanders`), `null` for the era's default |
 | `variant` | a short label for a non-default run (e.g. `umpire casualties 1/120s`), else empty |
 | `seed` | seed of the run |
 | `flags` | the variant flags that differ from the defaults, as `rb replay` takes them (e.g. `--limit 3600`, `--umpire-casualties 1/120s`) |
@@ -254,6 +259,11 @@ entry's `pack` says which it was written with.
 | `bytes` | size of the replay file |
 | `build`, `pack` | build id and era pack (`{id, hash}`) that wrote it, as `meta.build`, `meta.pack`, `meta.pack_hash` |
 | `options` | the replay's `meta.options` |
+
+`title`, `subtitle`, `section`, `group` and `biome` were added with the presentation metadata on
+`Scenario` (additive; same `version`). The viewer uses them first and falls back to
+`render/catalogue/scenarios.json`, then to `kind` and the text before `:` in `description`, for
+manifests without them.
 
 ## Streaming
 

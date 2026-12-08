@@ -1,6 +1,6 @@
 // Scene: terrain mesh, albedo (with worn ground), walls and their shadows, dug positions,
 // wire, scenery. Built once per replay (buildScene), freed by disposeScene.
-import { BIO, LOOK, M, TER, set } from './state.js';
+import { BIO, LOOK, M, TER, manifestBiome, set } from './state.js';
 import { BIOMES, ERAS, SCENARIO_BIOME } from './catalogue.js';
 import { TUNE, detectEra, sideStyles } from './config.js';
 import { clamp, fbm, h2, h3, lerp, mix3, smooth, vnoise } from './math.js';
@@ -449,7 +449,7 @@ function buildLook() {
 
 function buildScene() {
   set({ TER: M.ter }); set({ LOOK: buildLook() });
-  set({ BIO: BIOMES[M.meta.biome] || BIOMES[SCENARIO_BIOME[M.scenario]] || BIOMES[LOOK.E.biome] || BIOMES.summer });
+  set({ BIO: BIOMES[M.meta.biome] || BIOMES[manifestBiome.get(M.scenario)] || BIOMES[SCENARIO_BIOME[M.scenario]] || BIOMES[LOOK.E.biome] || BIOMES.summer });
   const amb = M.meta.light?.ambient ?? M.light?.ambient; // fraction of daylight, if the file says (absent: day)
   if (amb !== undefined && amb < 0.5) { // dusk or night: dim blue moonlight, so flashes and fires carry the scene
     const k = clamp(amb * 2, 0.12, 1);

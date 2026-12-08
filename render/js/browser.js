@@ -1,5 +1,6 @@
 // Replay browser: the gallery manifest's replays by section, era filter, search, prev/next.
 import { CAT, ERA_INFO, KIND_SEC, SECTIONS } from './catalogue.js';
+import { manifestBiome } from './state.js';
 import { fmtT } from './math.js';
 import { $, esc } from './ui.js';
 import { openReplay } from './loading.js';
@@ -34,6 +35,7 @@ function setupGallery(man, url) {
   const dir = url.slice(0, url.lastIndexOf('/') + 1); // entry files are relative to the manifest
   GAL.entries = man.entries.filter(e => e && typeof e.file === 'string').map(e => ({ ...e, src: /^[a-z]+:|^\//i.test(e.file) ? e.file : dir + e.file }));
   if (!GAL.entries.length) return;
+  for (const e of GAL.entries) if (e.biome && e.scenario) manifestBiome.set(e.scenario, e.biome);
   for (const e of GAL.entries) { e.cat = catOf(e); e.era = eraOf(e); e.hay = [e.scenario, e.cat.title, e.cat.place, e.description, e.variant, ERA_INFO[e.era]?.long, e.era, outcomeOf(e, e.cat.sec)[0], ...(e.sides || []).map(x => x.name)].join(' ').toLowerCase(); }
   $('helpGal').style.display = '';
   const eras = [...new Set(GAL.entries.map(e => e.era))].sort((a, b) => (ERA_INFO[a]?.year ?? 9999) - (ERA_INFO[b]?.year ?? 9999));

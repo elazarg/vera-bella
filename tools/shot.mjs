@@ -40,7 +40,7 @@ const done = code => { try { chrome.kill(); } catch {} server.close(); process.e
 setTimeout(() => { console.error('timeout'); done(1); }, timeoutMs);
 
 let wsUrl;
-for (let i = 0; i < 100 && !wsUrl; i++) {
+for (let i = 0; i < 600 && !wsUrl; i++) { // up to 60 s: the browser starts slowly on a loaded machine
   await new Promise(r => setTimeout(r, 100));
   try { const t = await (await fetch(`http://127.0.0.1:${dbg}/json`)).json(); wsUrl = t.find(x => x.type === 'page')?.webSocketDebuggerUrl; } catch {}
 }
