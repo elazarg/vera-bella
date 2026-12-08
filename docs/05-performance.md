@@ -814,7 +814,21 @@ put followers 28 m behind and was rejected.
 
 ### 12.5 Consistency (`rb lodcheck`)
 
-LODCHECK_TABLE
+Coarse-enabled minus all-fine, paired seeds; "reference" is the same tree with this round's
+changes reverted or switched off.
+
+| scenario, seeds | reference | now |
+|---|---|---|
+| approach (`--limit 3600`), 200 | first shot −0.06 ± 0.14 s; arrival +1.06 ± 0.13 s (tolerance 2.5); duration +10.6 ± 15.2 s; US incapacitated −0.18 ± 0.51; rounds consistent; element share 34.6 % | first shot −0.14 ± 0.16 s; arrival −0.70 ± 0.14 s (tolerance 2.5); duration +9.1 ± 15.4 s; US incapacitated −0.01 ± 0.49; German +0.10 ± 0.23; rounds consistent; element share 34.7 %; refinements per run: range 8, order 2 |
+| march, 200 | arrival +1.12 ± 0.11 s (tolerance 2.6); share 94.2 % | arrival −0.67 ± 0.10 s; share 94.2 %; move from rest 0.1 per run |
+| march, 24 (final build, with the column model's facing and terrain-cell check) | — | arrival −0.71 ± 0.38 s |
+| relay, relay2, 12 | all zero | all zero (share 79.6 %, 75.9 %) |
+| meeting, hedgerow, counterattack, bocage, Lanzerath, Brécourt, 24 | — | all zero, no switch (and byte-identical to the reference, §12.1) |
+
+The arrival bias is now under 1 s over a 1300 s march (0.05 %) and of the other sign: the Element
+column is about 1 m ahead of the fine one (§12.4). In round 4 (HEAD of this round) it was
+−2.5 ± 1.0 s; the reference's +1.1 s reflects other changes in the tree since (doctrine, senses).
+The column turns are checked by `column_turns.rs` (§12.3), since no scenario has a bending route.
 
 ### 12.6 Cost
 
