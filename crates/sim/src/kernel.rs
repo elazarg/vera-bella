@@ -6,6 +6,8 @@ use crate::profile::{Profile, Stage};
 use std::time::Instant;
 use crate::stats::Stats;
 mod musket;
+/// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
+pub use rb_senses::par;
 use rb_core::belief::ContactKey;
 use rb_core::body::Consciousness;
 use rb_core::c2::{Addressee, Channel, Content, Message, Received, Reception};
@@ -589,36 +591,69 @@ impl Sim {
             h = (h ^ l).wrapping_mul(0x0000_0100_0000_01b3);
         }
         self.org_print = h;
-        for i in 0..n {
-            let p = &self.w.persons[i];
-            // Members of an Element (INACTIVE) neither perceive nor decide; per-person rates.
-            if !p.can_act() || !self.sched.due(i) { continue }
-            // P9: command is not coarsened. In an Element unit the leader still decides and
-            // speaks; only his body acts are replaced by the element model.
-            let coarse = self.w.unit(p.unit).fidelity != Fidelity::Entity;
-            // A member on an independent task (a runner) is detached from the element.
-            let detached = p.carrying.is_some();
-            let coarse = coarse && !detached;
-            let t0 = self.tic();
-            let me = self.self_view(p.id);
-            if self.billets.len() < n { self.billets.resize(n, None); }
-            if self.billets[i].as_ref().is_none_or(|b| b.0 != self.org_print) {
-                let b = self.billet_view(p_id(i));
-                self.billets[i] = Some((self.org_print, b));
+        if self.billets.len() < n { self.billets.resize(n, None); }
+        // Phase A in parallel (docs/09 WP 1.4): each controller reads the shared world and his own
+        // views and writes only himself and his billet cache; the proposals of the fixed chunks
+        // of persons are concatenated in person order. One thread below PAR_MIN_DUE men due.
+        let due = (0..n).filter(|&i| self.sched.due(i)).take(PAR_MIN_DUE).count();
+        let threads = if due < PAR_MIN_DUE { 1 } else { rb_senses::par::threads() };
+        let mut controllers = std::mem::take(&mut self.controllers);
+        let mut billets = std::mem::take(&mut self.billets);
+        let timed = self.prof.is_some();
+        let cx = Views { w: &self.w, refused: &self.refused, speaking: &self.speaking };
+        let (sched, percepts, inbox_ctrl, org_print) = (&self.sched, &self.percepts, &self.inbox_ctrl, self.org_print);
+        let mut slots = vec![(); threads];
+        let chunks = controllers.chunks_mut(DECIDE_CHUNK).zip(billets.chunks_mut(DECIDE_CHUNK)).enumerate();
+        let wall0 = timed.then(Instant::now);
+        let res = rb_senses::par::map(&mut slots, chunks, |_, (ci, (cs, bs))| {
+            let (mut acts, mut t_views, mut t_ctrl, mut decided) = (Vec::new(), 0.0, 0.0, Vec::new());
+            for (j, (ctrl, bill)) in cs.iter_mut().zip(bs.iter_mut()).enumerate() {
+                let i = ci * DECIDE_CHUNK + j;
+                if i >= n { break }
+                let w = cx.w;
+                let p = &w.persons[i];
+                // Members of an Element (INACTIVE) neither perceive nor decide; per-person rates.
+                if !p.can_act() || !sched.due(i) { continue }
+                // P9: command is not coarsened. In an Element unit the leader still decides and
+                // speaks; only his body acts are replaced by the element model.
+                let coarse = w.unit(p.unit).fidelity != Fidelity::Entity;
+                // A member on an independent task (a runner) is detached from the element.
+                let detached = p.carrying.is_some();
+                let coarse = coarse && !detached;
+                let t0 = timed.then(Instant::now);
+                let me = cx.self_view(p.id);
+                if bill.as_ref().is_none_or(|b| b.0 != org_print) { *bill = Some((org_print, cx.billet_view(p_id(i)))); }
+                let t1 = timed.then(Instant::now);
+                let a = {
+                    let billet = &bill.as_ref().unwrap().1;
+                    let obs = Observation { t: w.t, me: &me, percepts: &percepts[i], inbox: &inbox_ctrl[i], belief: &p.belief, billet, map: &w.terrain, seed: w.seed, wind: w.wind };
+                    ctrl.step(&obs)
+                };
+                if let (Some(t0), Some(t1)) = (t0, t1) { t_views += (t1 - t0).as_secs_f64(); t_ctrl += t1.elapsed().as_secs_f64(); }
+                decided.push(i as u32);
+                acts.extend(a.into_iter().map(|a| (i as u32, coarse, a)));
             }
-            self.toc(Stage::Views, t0);
-            let t0 = self.tic();
-            let acts = {
-                let billet = &self.billets[i].as_ref().unwrap().1;
-                let obs = Observation { t: self.w.t, me: &me, percepts: &self.percepts[i], inbox: &self.inbox_ctrl[i], belief: &self.w.persons[i].belief, billet, map: &self.w.terrain, seed: self.w.seed, wind: self.w.wind };
-                self.controllers[i].step(&obs)
-            };
-            self.toc(Stage::Controllers, t0);
-            if let Some(p) = self.prof.as_mut() { p.decisions += 1; }
-            if self.w.log.verbose { self.sample_reason(i); }
-            self.inbox_ctrl[i].clear();
-            self.refused[i].clear();
-            proposed.extend(acts.into_iter().map(|a| (i as u32, coarse, a)));
+            (acts, t_views, t_ctrl, decided)
+        });
+        self.controllers = controllers;
+        self.billets = billets;
+        // Stage times: the threads' times scaled to the phase's wall time (one thread: as timed).
+        let busy: f64 = res.iter().map(|r| r.1 + r.2).sum();
+        let scale = match wall0 { Some(t) if threads > 1 && busy > 0.0 => t.elapsed().as_secs_f64() / busy, _ => 1.0 };
+        for (acts, t_views, t_ctrl, decided) in res {
+            if let Some(pf) = self.prof.as_mut() {
+                let k = decided.len() as u64;
+                pf.secs[Stage::Views as usize] += t_views * scale; pf.calls[Stage::Views as usize] += k;
+                pf.secs[Stage::Controllers as usize] += t_ctrl * scale; pf.calls[Stage::Controllers as usize] += k;
+                pf.decisions += k;
+            }
+            for i in decided {
+                let i = i as usize;
+                if self.w.log.verbose { self.sample_reason(i); }
+                self.inbox_ctrl[i].clear();
+                self.refused[i].clear();
+            }
+            proposed.extend(acts);
         }
     }
 
@@ -637,41 +672,9 @@ impl Sim {
         self.w.log.events.push(Event::Reason { t: self.w.t, who: p_id(i), why: r.to_string() });
     }
 
-    pub fn self_view(&self, id: PersonId) -> SelfView {
-        let p = self.w.person(id);
-        let (class, loaded, spare, cap, stop) = match &p.kit.weapon {
-            Some(ws) => { let wt = self.w.catalogue.weapon(ws.ty); (Some(wt.class), ws.loaded, ws.spare, wt.capacity, ws.stoppage) }
-            None => (None, 0, 0, 0, false),
-        };
-        let (grenade_fuse_s, grenade_danger_m) = p.kit.grenade_type.map_or((0.0, 0.0), |g| { let gt = self.w.catalogue.throwable(g); (gt.throw_s.v() + gt.fuse_s.v(), gt.danger_radius_m.v()) });
-        SelfView { id, side: p.side, pos: p.pos, facing: p.facing, posture: p.posture, moving_to: p.move_to, pace: p.pace, rush_s: p.rush_s,
-            capacities: p.body.capacities, consciousness: p.body.consciousness, wounded: p.body.is_wounded(), bleeding: p.body.total_bleed_ml_s() > 0.05,
-            suppression: p.nerve.suppression, stress: p.nerve.stress, nerve: p.nerve.state, fatigue: p.physio.fatigue,
-            weapon: class, loaded, spare, capacity: cap, stoppage: stop, grenades: p.kit.grenades, grenade_fuse_s, grenade_danger_m, busy: p.busy.clone(),
-            aiming: p.aim.as_ref().map(|a| a.at), aim_since: p.aim.as_ref().map(|a| a.since),
-            refused: self.refused[id.0 as usize].clone(), noise_db: self.w.noise.level_at(p.pos, self.w.t), smoke_grenades: p.kit.smoke_grenades,
-            carrying_message: p.carrying.is_some(), carry_to: p.carrying.as_ref().map(|c| c.1),
-            speaking_until: self.speaking[id.0 as usize].map(|s| s.1).filter(|&u| u > self.w.t + 1e-9) }
-    }
+    pub fn self_view(&self, id: PersonId) -> SelfView { Views { w: &self.w, refused: &self.refused, speaking: &self.speaking }.self_view(id) }
 
-    pub fn billet_view(&self, id: PersonId) -> BilletView {
-        let w = &self.w;
-        let p = w.person(id);
-        let u = w.unit(p.unit);
-        let leader = self.acting_leader(u.id);
-        let superior = u.parent.and_then(|pu| self.acting_leader(pu));
-        let is_leader = leader == Some(id);
-        // M1 shortcut: a leader knows who currently leads each subordinate unit (truth).
-        let subordinates = u.children.iter().map(|&c| (c, self.acting_leader(c))).collect();
-        let messengers = if is_leader && u.echelon == Echelon::Platoon {
-            u.members.iter().copied().filter(|&m| m != id && w.person(m).billet.traits().messenger && w.person(m).can_act() && w.person(m).carrying.is_none()).collect()
-        } else { vec![] };
-        BilletView { unit: u.id, echelon: u.echelon, role: p.billet, is_leader, unit_leader: leader, superior: if is_leader { superior } else { leader },
-            parent_unit: u.parent, subordinates, unit_members: u.members.clone(), formation: u.formation, interval_m: u.interval_m,
-            signals: u.signals.clone(), messengers, proficiency: u.proficiency,
-            member_roles: u.members.iter().map(|&m| (m, w.person(m).billet)).collect(),
-            subordinate_roles: u.children.iter().map(|&c| (c, w.unit(c).members.iter().filter(|&&m| w.person(m).can_act()).map(|&m| w.person(m).billet).collect())).collect() }
-    }
+    pub fn billet_view(&self, id: PersonId) -> BilletView { Views { w: &self.w, refused: &self.refused, speaking: &self.speaking }.billet_view(id) }
 
     // ---------------------------------------------------------------- arbitration
 
@@ -1312,18 +1315,7 @@ impl Sim {
     /// direction for a while (grade D). Before 2026-12-08 the successor led from the instant of
     /// the hit, before anyone had seen it (a truth shortcut against P3). A leader whose nerve
     /// has broken is passed over at once (he is seen not to lead).
-    pub fn acting_leader(&self, u: UnitId) -> Option<PersonId> {
-        use rb_core::belief::FriendStatus;
-        let w = &self.w;
-        let next = w.unit_leader(u)?;
-        let heir = w.person(next);
-        let unknown = w.unit(u).members.iter().copied().take_while(|&m| m != next).find(|&m| {
-            let p = w.person(m);
-            let fallen = !p.can_act() || p.is_casualty();
-            fallen && !heir.belief.friend(m).is_some_and(|f| matches!(f.status, FriendStatus::Down | FriendStatus::Wounded))
-        });
-        Some(unknown.unwrap_or(next))
-    }
+    pub fn acting_leader(&self, u: UnitId) -> Option<PersonId> { acting_leader(&self.w, u) }
 
     /// Is a message to `to` meant for unit `u` (the unit, everyone, or one of its men)?
     fn addresses_unit(&self, to: Addressee, u: UnitId) -> bool {
@@ -1337,6 +1329,69 @@ impl Sim {
 
     pub fn noise_level_at(&self, p: V2) -> f64 { self.w.noise.level_at(p, self.w.t) }
 }
+
+/// Persons per chunk of the parallel decision phase (fixed: results do not depend on it).
+const DECIDE_CHUNK: usize = 16;
+/// Below this many men due, the decision phase runs on one thread (same results).
+const PAR_MIN_DUE: usize = 48;
+
+/// What a man's views are built from (shared, read-only during the decision phase).
+struct Views<'a> {
+    w: &'a World,
+    refused: &'a [Vec<(Act, &'static str)>],
+    speaking: &'a [Option<(MsgId, Time, Channel)>],
+}
+
+impl Views<'_> {
+    fn self_view(&self, id: PersonId) -> SelfView {
+        let p = self.w.person(id);
+        let (class, loaded, spare, cap, stop) = match &p.kit.weapon {
+            Some(ws) => { let wt = self.w.catalogue.weapon(ws.ty); (Some(wt.class), ws.loaded, ws.spare, wt.capacity, ws.stoppage) }
+            None => (None, 0, 0, 0, false),
+        };
+        let (grenade_fuse_s, grenade_danger_m) = p.kit.grenade_type.map_or((0.0, 0.0), |g| { let gt = self.w.catalogue.throwable(g); (gt.throw_s.v() + gt.fuse_s.v(), gt.danger_radius_m.v()) });
+        SelfView { id, side: p.side, pos: p.pos, facing: p.facing, posture: p.posture, moving_to: p.move_to, pace: p.pace, rush_s: p.rush_s,
+            capacities: p.body.capacities, consciousness: p.body.consciousness, wounded: p.body.is_wounded(), bleeding: p.body.total_bleed_ml_s() > 0.05,
+            suppression: p.nerve.suppression, stress: p.nerve.stress, nerve: p.nerve.state, fatigue: p.physio.fatigue,
+            weapon: class, loaded, spare, capacity: cap, stoppage: stop, grenades: p.kit.grenades, grenade_fuse_s, grenade_danger_m, busy: p.busy.clone(),
+            aiming: p.aim.as_ref().map(|a| a.at), aim_since: p.aim.as_ref().map(|a| a.since),
+            refused: self.refused[id.0 as usize].clone(), noise_db: self.w.noise.level_at(p.pos, self.w.t), smoke_grenades: p.kit.smoke_grenades,
+            carrying_message: p.carrying.is_some(), carry_to: p.carrying.as_ref().map(|c| c.1),
+            speaking_until: self.speaking[id.0 as usize].map(|s| s.1).filter(|&u| u > self.w.t + 1e-9) }
+    }
+
+    fn billet_view(&self, id: PersonId) -> BilletView {
+        let w = &self.w;
+        let p = w.person(id);
+        let u = w.unit(p.unit);
+        let leader = acting_leader(w, u.id);
+        let superior = u.parent.and_then(|pu| acting_leader(w, pu));
+        let is_leader = leader == Some(id);
+        // M1 shortcut: a leader knows who currently leads each subordinate unit (truth).
+        let subordinates = u.children.iter().map(|&c| (c, acting_leader(w, c))).collect();
+        let messengers = if is_leader && u.echelon == Echelon::Platoon {
+            u.members.iter().copied().filter(|&m| m != id && w.person(m).billet.traits().messenger && w.person(m).can_act() && w.person(m).carrying.is_none()).collect()
+        } else { vec![] };
+        BilletView { unit: u.id, echelon: u.echelon, role: p.billet, is_leader, unit_leader: leader, superior: if is_leader { superior } else { leader },
+            parent_unit: u.parent, subordinates, unit_members: u.members.clone(), formation: u.formation, interval_m: u.interval_m,
+            signals: u.signals.clone(), messengers, proficiency: u.proficiency,
+            member_roles: u.members.iter().map(|&m| (m, w.person(m).billet)).collect(),
+            subordinate_roles: u.children.iter().map(|&c| (c, w.unit(c).members.iter().filter(|&&m| w.person(m).can_act()).map(|&m| w.person(m).billet).collect())).collect() }
+    }
+}
+
+/// `Sim::acting_leader` on a world.
+pub fn acting_leader(w: &World, u: UnitId) -> Option<PersonId> {
+        use rb_core::belief::FriendStatus;
+        let next = w.unit_leader(u)?;
+        let heir = w.person(next);
+        let unknown = w.unit(u).members.iter().copied().take_while(|&m| m != next).find(|&m| {
+            let p = w.person(m);
+            let fallen = !p.can_act() || p.is_casualty();
+            fallen && !heir.belief.friend(m).is_some_and(|f| matches!(f.status, FriendStatus::Down | FriendStatus::Wounded))
+        });
+        Some(unknown.unwrap_or(next))
+    }
 
 fn p_id(i: usize) -> PersonId { PersonId(i as u32) }
 

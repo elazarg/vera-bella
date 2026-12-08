@@ -34,10 +34,33 @@ struct Ctx {
     close_order: bool,
 }
 
-fn new_key(next: &mut u32) -> ContactKey {
-    let k = ContactKey(SYNTH_KEY_BASE | (*next & !SYNTH_KEY_BASE));
-    *next = next.wrapping_add(1);
+/// Synthetic keys made during the parallel belief step are placeholders: the man's own count
+/// above PLACEHOLDER (in the synthetic half), renumbered from the global counter afterwards,
+/// men in index order and each man's keys in the order he made them (`assign_keys`): the keys
+/// the sequential step gave. No key made in a step is compared with another within that step
+/// (percepts carry person keys; reports and heard shots are associated by position), so the
+/// placeholders change nothing but the numbers, which are then those of the sequential step.
+const PLACEHOLDER: u32 = 0x7FF0_0000;
+
+fn new_key(made: &mut u32) -> ContactKey {
+    assert!(*made < SYNTH_KEY_BASE - PLACEHOLDER, "too many synthetic contact keys in one step");
+    let k = ContactKey(SYNTH_KEY_BASE | (PLACEHOLDER + *made));
+    *made += 1;
     k
+}
+
+/// Replace man `p`'s `made` placeholder keys by global ones from `next` (as the sequential
+/// counter: SYNTH_KEY_BASE | next, next + 1, ...).
+fn assign_keys(p: &mut Person, made: u32, next: &mut u32) {
+    assert!(*next & !SYNTH_KEY_BASE < PLACEHOLDER, "synthetic contact keys exhausted");
+    let base = *next;
+    for c in p.belief.contacts.iter_mut() {
+        let v = c.key.0 & !SYNTH_KEY_BASE;
+        if c.key.0 & SYNTH_KEY_BASE != 0 && v >= PLACEHOLDER {
+            c.key = ContactKey(SYNTH_KEY_BASE | (base.wrapping_add(v - PLACEHOLDER) & !SYNTH_KEY_BASE));
+        }
+    }
+    *next = base.wrapping_add(made);
 }
 
 /// Position of the first contact keyed `key` (as `contacts.iter().position`), through the
@@ -105,56 +128,93 @@ fn fuse_heard(me: V2, pos: V2, err: f64, bearing: f64, bearing_err: f64, r: f64)
 /// A leader able to rally men near him: (id, side, position, weight).
 type Rallier = (PersonId, rb_core::Side, V2, f64);
 
-pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<Received>], sched: &rb_core::ports::Schedule, next_key: &mut u32, nt: &mut Noticed) {
+/// Per-thread scratch of the belief step.
+#[derive(Default, Debug)]
+pub(crate) struct Scratch {
+    nt: Noticed,
+    kcs: Vec<crate::situation::Consts>,
+    rcand: Vec<u32>,
+}
+
+/// Persons per chunk of the parallel belief step (fixed: results do not depend on it).
+const CHUNK: usize = 16;
+
+pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<Received>], sched: &rb_core::ports::Schedule, next_key: &mut u32, scratch: &mut [Scratch]) {
     let t = w.t;
+    let n = w.persons.len();
     // Leaders as they stand before this step's nerve updates (order-independent).
     let ralliers = ralliers(w);
     let rgrid = RallierGrid::new(&ralliers, k::LEADER_R_M.v());
-    let mut rcand: Vec<u32> = Vec::new();
     // Designated unit leaders (first in each unit's succession list), by person index.
-    // Per-person rates: each due man integrates over his own interval (constants per interval).
-    let mut kcs: Vec<crate::situation::Consts> = Vec::with_capacity(4);
-    let mut unit_leaders = vec![false; w.persons.len()];
-    nt.fidx.clear(); nt.fidx.resize(w.persons.len(), u32::MAX);
-    nt.spidx.clear(); nt.spidx.resize(w.persons.len(), u32::MAX);
-    nt.cidx.clear(); nt.cidx.resize(w.persons.len(), u32::MAX);
+    let mut unit_leaders = vec![false; n];
     for u in &w.units { if let Some(&l) = u.members.first() { if let Some(x) = unit_leaders.get_mut(l.0 as usize) { *x = true; } } }
-    for i in 0..w.persons.len() {
-        if w.persons[i].body.dead || !sched.due(i) { continue }
-        let dt = sched.since.get(i).copied().unwrap_or(0.5);
-        let kc = match kcs.iter().position(|c| c.dt() == dt) {
-            Some(j) => kcs[j],
-            None => { let c = crate::situation::Consts::new(dt); if kcs.len() < 8 { kcs.push(c); } c }
-        };
-        let ctx = context(w, i, &ralliers, &rgrid, &mut rcand);
-        let ps: &[Percept] = percepts.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
-        let ib: &[Received] = inbox.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
-        let (units, persons) = (&w.units, &mut w.persons);
-        let p = &mut persons[i];
-        let cues = if p.can_act() {
-            nt.clear();
-            crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, true);
-            let mut cues = update_belief(p, ps, ib, t, dt, next_key, nt);
-            if ctx.close_order {
-                cues.friends_fell_near = nt.friends_newly_down.iter().filter(|x| x.1.dist_le(p.pos, k::CO_SHOCK_R_M.v())).count() as u32;
-                let (mut seen, mut fleeing) = (0u32, 0u32);
-                for x in ps {
-                    if let Percept::SawFriend { pos, down: false, cues: c, .. } = x {
-                        if !pos.dist_le(p.pos, k::CO_SHOCK_R_M.v()) { continue }
-                        seen += 1;
-                        if c.display == rb_core::ports::Display::Fleeing { fleeing += 1; }
+    for sc in scratch.iter_mut() {
+        let nt = &mut sc.nt;
+        nt.fidx.clear(); nt.fidx.resize(n, u32::MAX);
+        nt.spidx.clear(); nt.spidx.resize(n, u32::MAX);
+        nt.cidx.clear(); nt.cidx.resize(n, u32::MAX);
+    }
+    let due = |i: usize, w: &World| !w.persons[i].body.dead && sched.due(i);
+    // Surroundings of each due man, read before anyone's belief or nerve changes (a man's
+    // context reads only his own state, the units, the noise field and the map, none of which
+    // this step changes before his turn: as the sequential loop read them).
+    let ctxs: Vec<Option<Ctx>> = {
+        let w: &World = w;
+        let starts = (0..n).step_by(CHUNK);
+        crate::par::map(scratch, starts, |sc, s0| {
+            (s0..(s0 + CHUNK).min(n)).map(|i| due(i, w).then(|| context(w, i, &ralliers, &rgrid, &mut sc.rcand))).collect::<Vec<_>>()
+        }).into_iter().flatten().collect()
+    };
+    // Each man's belief, situation and nerve: he writes only himself.
+    let (units, persons) = (&w.units, &mut w.persons);
+    let chunks = persons.chunks_mut(CHUNK).zip(ctxs.chunks(CHUNK)).enumerate();
+    let out = crate::par::map(scratch, chunks, |sc, (ci, (ps_, cs))| {
+        let mut events = Vec::new();
+        let mut made = Vec::new();
+        for (j, (p, ctx)) in ps_.iter_mut().zip(cs).enumerate() {
+            let Some(ctx) = ctx else { continue };
+            let i = ci * CHUNK + j;
+            let dt = sched.since.get(i).copied().unwrap_or(0.5);
+            let kc = match sc.kcs.iter().position(|c| c.dt() == dt) {
+                Some(j) => sc.kcs[j],
+                None => { let c = crate::situation::Consts::new(dt); if sc.kcs.len() < 8 { sc.kcs.push(c); } c }
+            };
+            let ps: &[Percept] = percepts.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
+            let ib: &[Received] = inbox.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
+            let nt = &mut sc.nt;
+            let cues = if p.can_act() {
+                nt.clear();
+                crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, true);
+                let mut keys = 0u32;
+                let mut cues = update_belief(p, ps, ib, t, dt, &mut keys, nt);
+                if keys > 0 { made.push((i, keys)); }
+                if ctx.close_order {
+                    cues.friends_fell_near = nt.friends_newly_down.iter().filter(|x| x.1.dist_le(p.pos, k::CO_SHOCK_R_M.v())).count() as u32;
+                    let (mut seen, mut fleeing) = (0u32, 0u32);
+                    for x in ps {
+                        if let Percept::SawFriend { pos, down: false, cues: c, .. } = x {
+                            if !pos.dist_le(p.pos, k::CO_SHOCK_R_M.v()) { continue }
+                            seen += 1;
+                            if c.display == rb_core::ports::Display::Fleeing { fleeing += 1; }
+                        }
                     }
+                    cues.friends_fleeing = if seen > 0 { fleeing as f64 / seen as f64 } else { 0.0 };
                 }
-                cues.friends_fleeing = if seen > 0 { fleeing as f64 / seen as f64 } else { 0.0 };
-            }
-            let members: &[PersonId] = units.get(p.unit.0 as usize).map_or(&[], |u| u.members.as_slice());
-            crate::situation::update(p, ps, nt, members, &unit_leaders, ctx.cohesion, cues.isolated, t, &kc);
-            crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, false);
-            cues
-        } else {
-            Cues { hit: ps.iter().any(|x| matches!(x, Percept::Hit { .. })), ..Cues::default() }
-        };
-        if let Some(e) = update_nerve(p, ps, &cues, &ctx, t, dt) { w.log.push(e); }
+                let members: &[PersonId] = units.get(p.unit.0 as usize).map_or(&[], |u| u.members.as_slice());
+                crate::situation::update(p, ps, nt, members, &unit_leaders, ctx.cohesion, cues.isolated, t, &kc);
+                crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, false);
+                cues
+            } else {
+                Cues { hit: ps.iter().any(|x| matches!(x, Percept::Hit { .. })), ..Cues::default() }
+            };
+            if let Some(e) = update_nerve(p, ps, &cues, ctx, t, dt) { events.push(e); }
+        }
+        (events, made)
+    });
+    // Merge in person order: the nerve events, and the synthetic keys numbered.
+    for (events, made) in out {
+        for e in events { w.log.push(e); }
+        for (i, m) in made { assign_keys(&mut w.persons[i], m, next_key); }
     }
 }
 
@@ -263,7 +323,7 @@ fn upsert_friend(b: &mut Belief, fidx: &mut [u32], who: PersonId, pos: V2, at: T
     }
 }
 
-fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f64, next_key: &mut u32, nt: &mut Noticed) -> Cues {
+fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f64, made: &mut u32, nt: &mut Noticed) -> Cues {
     let me = p.pos;
     let my_side = p.side;
     let my_id = p.id;
@@ -402,7 +462,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                         }
                         None if !placed => {}
                         None => {
-                            let key = new_key(next_key);
+                            let key = new_key(made);
                             nt.synth.push(b.contacts.len() as u32);
                             b.contacts.push(Contact { key, pos: est, err_m: err, last_seen: t, visible: false, side: None, class, last_fired: t, down: false, heard_only: true, source: ContactSource::Heard });
                         }
@@ -469,7 +529,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                             if c.side.is_none() { c.side = side; }
                         }
                         None => {
-                            let key = new_key(next_key);
+                            let key = new_key(made);
                             nt.synth.push(b.contacts.len() as u32);
                             b.contacts.push(Contact { key, pos: at, err_m: err, last_seen: observed_at, visible: false, side, class: None, last_fired: -1e9, down: false, heard_only: false, source: ContactSource::Reported(sender) });
                         }

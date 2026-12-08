@@ -9,6 +9,7 @@ mod cues;
 mod situation;
 mod pairs;
 mod rows;
+pub mod par;
 mod thrown;
 
 #[cfg(test)]
@@ -145,10 +146,9 @@ pub struct HumanSenses {
     pub(crate) los_queries: u64,
     /// Per person: (last shot time, previous shot time), for the rate of fire seen.
     shot_hist: Vec<(Time, Time)>,
-    /// Scratch for the situation update.
-    noticed: situation::Noticed,
-    /// Scratch of the observer loop.
-    scratch: Scratch,
+    /// Per-thread scratch of the belief step and of the observer loop (`par`).
+    iscratch: Vec<integrate::Scratch>,
+    vscratch: Vec<Scratch>,
     /// Smoke clouds indexed this call (ground under each, grid; rb_core::smokeindex).
     smoke_ix: rb_core::smokeindex::SmokeIndex,
     /// Optical depth beyond which a line is surely opaque (-ln SMOKE_OPAQUE, plus a margin).
@@ -236,6 +236,19 @@ struct Scratch {
 const NEED_NONE: u8 = 0;
 const NEED_PRESENCE: u8 = 1;
 const NEED_FULL: u8 = 2;
+
+/// Persons per chunk of the parallel observer loop (fixed: results do not depend on it).
+const CHUNK: usize = 16;
+
+/// Below this many men due at a step, the step runs on one thread (thread start-up would cost
+/// more than it saves; the results are the same either way).
+const PAR_MIN_DUE: usize = 48;
+
+/// Threads for a step with schedule `sched` over `n` persons.
+fn threads_for(sched: &Schedule, n: usize) -> usize {
+    let t = par::threads();
+    if t <= 1 || (0..n).filter(|&i| sched.due(i)).take(PAR_MIN_DUE).count() < PAR_MIN_DUE { 1 } else { t }
+}
 
 /// Synthetic contact keys live in the upper half of the u32 space; seen contacts use the
 /// target's person id (opaque to controllers).
@@ -686,11 +699,17 @@ impl HumanSenses {
             cue_max: k::CUE_POSTURE_M.v().max(k::CUE_RUSH_M.v()).max(k::CUE_FIRE_MG_M.v()) * light,
             max_r, max2: max_r.powi(2),
         };
-        let mut sc = std::mem::take(&mut self.scratch);
-        for ((o, st), out) in self.obs.iter_mut().enumerate().zip(out.iter_mut()).take(n) { cx.look(o, st, &mut sc, out); }
-        self.pending.append(&mut sc.pending);
-        self.los_queries += std::mem::take(&mut sc.los);
-        self.scratch = sc;
+        // Observers in fixed chunks, on `par::threads()` threads: each writes only his own
+        // state and percepts; the chunks' detection events are merged in observer order.
+        let threads = threads_for(sched, n);
+        if self.vscratch.len() < threads { self.vscratch.resize_with(threads, Scratch::default); }
+        let chunks = self.obs[..n].chunks_mut(CHUNK).zip(out[..n].chunks_mut(CHUNK)).enumerate();
+        let events = par::map(&mut self.vscratch[..threads], chunks, |sc, (ci, (sts, outs))| {
+            for (j, (st, out)) in sts.iter_mut().zip(outs.iter_mut()).enumerate() { cx.look(ci * CHUNK + j, st, sc, out); }
+            std::mem::take(&mut sc.pending)
+        });
+        for mut e in events { self.pending.append(&mut e); }
+        for sc in self.vscratch.iter_mut() { self.los_queries += std::mem::take(&mut sc.los); }
         self.tg = tg;
     }
 }
@@ -1262,6 +1281,8 @@ impl SensesModel for HumanSenses {
 
     fn integrate_scheduled(&mut self, w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<Received>], sched: &Schedule) {
         for e in self.pending.drain(..) { w.log.push(e); }
-        integrate::integrate(w, percepts, inbox, sched, &mut self.next_key, &mut self.noticed);
+        let threads = threads_for(sched, w.persons.len());
+        if self.iscratch.len() < threads { self.iscratch.resize_with(threads, Default::default); }
+        integrate::integrate(w, percepts, inbox, sched, &mut self.next_key, &mut self.iscratch[..threads]);
     }
 }

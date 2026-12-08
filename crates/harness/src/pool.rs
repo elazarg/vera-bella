@@ -11,7 +11,13 @@ use std::sync::Mutex;
 /// Worker threads for the parallel commands (batch, validate, gallery, drill, facing,
 /// fingerprint, xab): `$RB_THREADS` if set, else the cores this process may use (which honours
 /// a CPU affinity mask, e.g. `taskset` or a job of `tools/rbq`; docs/08-dev-loop.md).
+///
+/// Calling it declares this process a pool of runs: each run then uses one thread inside, here
+/// and in the child processes started after (`rb_sim::kernel::par`, the thread rule: workers x
+/// threads per run <= the job's cpus). A single run (`rb run`, `rb scale`) never calls it and
+/// uses all of them inside.
 pub(crate) fn threads() -> usize {
+    rb_sim::kernel::par::declare_pool();
     std::env::var("RB_THREADS").ok().and_then(|v| v.parse().ok()).filter(|&n: &usize| n > 0)
         .unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4))
 }

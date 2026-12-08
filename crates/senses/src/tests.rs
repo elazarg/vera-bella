@@ -1108,3 +1108,47 @@ fn grenade_behind_a_wall_in_the_din_goes_unnoticed() {
     }).count();
     assert!(n <= 4, "noticed in {n} of 40");
 }
+
+/// The parallel observer loop and belief step (`par`) give the same percepts, beliefs (with
+/// their synthetic contact keys), nerve and events whatever the number of threads.
+#[test]
+fn threads_give_same_results() {
+    let run = |threads: usize| crate::par::with_threads(threads, || {
+        let mut ps = Vec::new();
+        for i in 0..40u32 {
+            let mut p = person(i, 0, 0, V2::new(100.0 + 20.0 * i as f64, 500.0), Posture::Standing);
+            p.vel = V2::new(0.0, 1.4);
+            p.watch = Some((std::f64::consts::FRAC_PI_2, 0.6));
+            ps.push(p);
+        }
+        for i in 40..80u32 { let mut p = person(i, 1, 1, V2::new(100.0 + 20.0 * (i - 40) as f64, 800.0), Posture::Prone); p.watch = Some((-std::f64::consts::FRAC_PI_2, 0.6)); ps.push(p); }
+        let mut w = world(7, ps, vec![unit(0, 0, (0..40).collect()), unit(1, 1, (40..80).collect())]);
+        hilly(&mut w);
+        let mut s = HumanSenses::new();
+        let mut out = Vec::new();
+        let mut trace = String::new();
+        for step in 0..60 {
+            let t = w.t;
+            w.noise.prune(t);
+            let mut stim = Vec::new();
+            for k in 0..12u32 {
+                let sh = 40 + (step as u32 * 7 + k * 3) % 40;
+                let from = w.persons[sh as usize].pos;
+                w.noise.recent.push(rb_core::world::Sound { pos: from, db_1m: 160.0, t: t - 0.04 * k as f64, source: Some(PersonId(sh)), kind: rb_core::world::SoundKind::Shot });
+                w.persons[sh as usize].last_shot_t = t;
+                stim.push(Stimulus::Shot { shooter: PersonId(sh), from, class: WeaponClass::Rifle, db_1m: 160.0 });
+                if k < 6 { stim.push(Stimulus::NearMiss { shooter: PersonId(sh), victim: PersonId((sh * 3 + k) % 40), miss_m: 4.0, supersonic: true, from }); }
+            }
+            s.perceive(&w, &stim, STEP, &mut out);
+            trace += &format!("{out:?}");
+            s.integrate(&mut w, &out, &[], STEP);
+            for p in w.persons.iter_mut() { let v = p.vel; p.pos = p.pos + v * STEP; }
+            advance(&mut w);
+        }
+        let synth = w.persons.iter().flat_map(|p| &p.belief.contacts).filter(|c| c.key.0 & crate::SYNTH_KEY_BASE != 0).count();
+        (format!("{trace}{:?}{:?}", w.persons, w.log.events), synth)
+    });
+    let (a, synth) = run(1);
+    assert!(synth > 0, "the test must make synthetic contacts");
+    for th in [2, 3, 5] { assert!(run(th).0 == a, "{th} threads differ from 1"); }
+}
