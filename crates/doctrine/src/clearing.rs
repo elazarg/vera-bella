@@ -58,16 +58,32 @@ pub(crate) const PAIR_LEASH_M: f64 = 25.0;
 /// (grade D: the lateral dispersion of an MG firing across the work from 200 m is a few metres;
 /// the margin allows for misjudging where the party's front is).
 pub(crate) const SHIFT_AHEAD_M: f64 = 35.0;
-/// A supporting weapon does not fire at a point this close to friends it believes there, m
-/// (grade D).
-pub(crate) const DANGER_CLOSE_M: f64 = 25.0;
+/// A supporting weapon does not fire where its beaten zone may reach a friend it believes
+/// there: within DANGER_LATERAL_M of the line of fire, from DANGER_SHORT_M short of the aim
+/// point to DANGER_OVER_M beyond it, nor within DANGER_RADIAL_M of the aim point whichever way
+/// (ricochets, and strikes off the aim point). The beaten zone of an MG is long along the line
+/// of fire and narrow across it: a few mils of lateral dispersion against tens of metres in
+/// range at a few hundred metres (FM 23-55, 1942, M1919A4 cone of fire and beaten zone; grade
+/// C for the shape, D for the margins, which also cover the gunner's misjudging where the
+/// friends are). So fire across the assault's line of advance continues closer to it than fire
+/// along it (FM 7-10, 1944: supporting fires are lifted or shifted by the assault's progress;
+/// fire from a flank can be kept on longest).
+pub(crate) const DANGER_LATERAL_M: f64 = 10.0;
+pub(crate) const DANGER_SHORT_M: f64 = 30.0;
+pub(crate) const DANGER_OVER_M: f64 = 40.0;
+pub(crate) const DANGER_RADIAL_M: f64 = 15.0;
 
-/// Does fire from `from` aimed at `aim` endanger a friend believed at `friend`? (A radial
-/// danger-close distance. A beaten-zone test, narrow across the line of fire and long along it,
-/// FM 23-45 1940, was tried: it lifted fire more often when the assault advanced along the line
-/// of fire and cut bocage attacker success from ~75 % to ~60 %; not adopted.)
-pub(crate) fn endangers(_from: V2, aim: V2, friend: V2) -> bool {
-    friend.dist(aim) < DANGER_CLOSE_M
+/// Does fire from `from` aimed at `aim` endanger a friend believed at `friend`? (The beaten
+/// zone above. A radial 25 m danger-close test was used before; this test lifts fire earlier
+/// when the assault closes along the line of fire and later when it closes across it.)
+pub(crate) fn endangers(from: V2, aim: V2, friend: V2) -> bool {
+    let rel = friend - aim;
+    if rel.len() < DANGER_RADIAL_M {
+        return true;
+    }
+    let dir = (aim - from).norm();
+    let along = rel.dot(dir);
+    along > -DANGER_SHORT_M && along < DANGER_OVER_M && rel.cross(dir).abs() < DANGER_LATERAL_M
 }
 
 /// An aimed shot from the base of fire at a man seen on the work needs this margin ahead of

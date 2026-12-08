@@ -11,6 +11,18 @@ pub const MAX_VISUAL_RANGE: Param = Param::new(1200.0, "m", Grade::D, "beyond ~1
 /// ~2-3 s (median), a still prone man behind a hedge at 300 m survives minutes, and a firing
 /// prone rifleman at 200-400 m is found in ~5-25 s.
 pub const LAMBDA0: Param = Param::new(0.10, "1/s", Grade::T, "tuned to the three calibration cases (tests::calib_*)");
+/// Near-field detection: a man within a few metres fills a large part of the visual field and
+/// is seen in peripheral vision at a glance, wherever the observer is looking; the search model
+/// above (LAMBDA0 caps it at one detection per ~10 s even for a large, fully exposed target)
+/// describes searching a field at range, not a man at one's elbow. Extra hazard
+/// LAMBDA_NEAR * exp(-r / NEAR_FIELD_M) times the target factor and the observer's attention
+/// (no sector factor). With it a still man crouched in the same trench 2 m away is noticed in
+/// about a second, at 10 m in ~5 s (plus the search term), beyond ~20 m the term vanishes.
+/// Grade D: fixation rates of ~3 per second (eye-movement studies, Yarbus 1967) with near-certain
+/// detection of a man-sized object within ~30 degrees of the fixation at a few metres; no trial
+/// of detection at grenade range was found.
+pub const LAMBDA_NEAR: Param = Param::new(1.5, "1/s", Grade::D, "peripheral detection of a man within a few metres (see doc comment)");
+pub const NEAR_FIELD_M: Param = Param::new(4.0, "m", Grade::D, "e-folding range of the near-field term (see LAMBDA_NEAR)");
 /// Apparent size (sqrt of frontal area over range) at which g = 0.5, mrad.
 pub const SIZE50_MRAD: Param = Param::new(2.0, "mrad", Grade::T, "Johnson-criteria shape: detection needs ~1-2 resolvable cycles; tuned");
 /// Exponent of the size response g = x^k / (x^k + x50^k).
@@ -152,6 +164,17 @@ pub const NM_SUBSONIC: Param = Param::new(0.5, "1", Grade::T, "the crack (~130-1
 pub const OUTGOING_SLACK_M: Param = Param::new(3.0, "m", Grade::D, "geometry: muzzle 0.7 m ahead of the shooter plus body widths; estimate");
 /// Blast weight: (REF / dist)^1.5, capped at 3.
 pub const BLAST_REF_M: Param = Param::new(15.0, "m", Grade::T, "grenade at 15 m = one unit");
+/// A burst the man expects (he threw the grenade, saw a comrade throw it or heard his
+/// "Grenade!" in the last BLAST_EXPECTED_S) and that is at least BLAST_EXPECTED_MIN_M away
+/// weighs BLAST_EXPECTED_K of a surprise burst. Suppression is the response to fire perceived
+/// as a threat to oneself (OUTGOING_SLACK_M above); a predictable, announced burst beyond the
+/// fragment danger close is startling but not threatening (predictable aversive events produce
+/// far less fear than unpredictable ones: Rachman, *Fear and Courage*, 1978/1990; grade D for
+/// the factor). Before this, an assault team waiting 12-15 m short of its own grenades bursting
+/// in the enemy trench was pinned by them.
+pub const BLAST_EXPECTED_K: Param = Param::new(0.2, "1", Grade::D, "announced own burst vs surprise burst; estimate");
+pub const BLAST_EXPECTED_MIN_M: Param = Param::new(8.0, "m", Grade::D, "inside it fragments still fly about the man (Mk II lethal radius ~5 m, docs/03 row 25)");
+pub const BLAST_EXPECTED_S: Param = Param::new(8.0, "s", Grade::D, "fuse 4-5 s after the throw, with margin");
 /// Suppression from being hit.
 pub const HIT_SUPP: Param = Param::new(3.0, "1", Grade::T, "being hit: drops at once");
 /// Thresholds: Pinned above PIN_ON, released below PIN_OFF.
@@ -362,6 +385,19 @@ pub const SEV_W_FLANK: Param = Param::new(0.15, "1", Grade::T, "estimate");
 pub const SEV_W_ISOLATED: Param = Param::new(0.15, "1", Grade::T, "estimate");
 pub const SEV_W_WOUND: Param = Param::new(0.2, "1", Grade::T, "estimate");
 /// Stress rate per unit of appraisal severity, 1/s (replaces the former friend-down impulse).
+/// Shock of the close assault: a man who believes the enemy is assaulting him (the situation
+/// estimate's enemy_assaulting evidence: men rushing at him, grenades thrown at him) with an enemy
+/// seen within CLOSE_ASSAULT_M gains stress at STRESS_ASSAULTED_RATE times that evidence (0..1),
+/// and his parapet does not lessen it, nor his suppression and appraisal (PROTECTED_STRESS_K):
+/// a trench gives no shelter from an enemy at grenade range who grenades it and fires along it
+/// from the end he has entered. Historically defenders seldom fought it out once the assault
+/// reached them: they withdrew or surrendered (Rowland, *The Stress of Battle*, 2006, on the
+/// close assault, seen via secondary summaries; docs/03 row 21: in history attacks usually
+/// succeeded where exercises said the defence should hold; docs/03 V2: the Brécourt gun crews
+/// ran or surrendered when the trench was entered). Grade T: no rate is published; with full
+/// evidence a man of average resilience goes from calm to Shaken in about 40 s.
+pub const STRESS_ASSAULTED_RATE: Param = Param::new(0.015, "1/s", Grade::T, "close-assault shock; calibrated to the qualitative target in the doc comment");
+pub const CLOSE_ASSAULT_M: Param = Param::new(30.0, "m", Grade::D, "grenade range and the final rush (assault position ~30-40 m, docs/04 6.3)");
 pub const STRESS_SEVERITY_RATE: Param = Param::new(0.004, "1/s", Grade::T, "calibrated: SEV_W_DOWN x (1/EV_SAT) x TAU_DOWN_S x rate ~ 0.08 per friend down near");
 /// Momentum speeds stress recovery: extra fall rate per unit of positive momentum, 1/s.
 pub const STRESS_MOMENTUM_RATE: Param = Param::new(0.001, "1/s", Grade::T, "docs/04 §3.3: winning men recover faster; estimate");

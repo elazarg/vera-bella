@@ -66,8 +66,13 @@ struct Tgt {
     pc: u8,
     friend_lim2: f64,
     firing: bool,
-    /// Target factor (motion, signature, fieldcraft).
+    /// Target factor (motion, signature, fieldcraft, the part shown above his parapet).
     tf: f64,
+    /// 1 + index of the excavation he is in (0: none), and his target factor seen by a man in
+    /// the same excavation: the whole body shows to him (the parapet hides a man from outside
+    /// the cut, not from along it; the cut's walls and traverses are in the sight line).
+    cut: u32,
+    tf_in_cut: f64,
     /// Attention base as an observer.
     att: f64,
     ground: f64,
@@ -161,9 +166,10 @@ pub struct HumanSenses {
     esmoke: Vec<PairSmoke>,
     /// Latest birth time of a smoke emitter (a canister landing invalidates the pair caches).
     smoke_born: f64,
-    /// Per person: (position, posture code, body base, exposed fraction), recomputed only when
-    /// he moved or changed posture (terrain lookups).
-    body: Vec<(V2, u8, f64, f64)>,
+    /// Per person: (position, posture code, body base, exposed fraction, 1 + index of the
+    /// excavation he is in or 0), recomputed only when he moved or changed posture (terrain
+    /// lookups).
+    body: Vec<(V2, u8, f64, f64, u32)>,
     /// Per-step structure-of-arrays snapshot and spatial hash for the pair loop (pairs.rs).
     pairs: pairs::PairIndex,
     /// Per observer: vision steps taken (due and able to act). n*n: the observer's step at which
@@ -299,6 +305,21 @@ fn attention_base(obs: &Person) -> f64 {
 /// Target-side factors: motion, firing signature, fieldcraft.
 fn target_factor(w: &World, tgt: &Person, down: bool) -> f64 { target_factor_shown(w, tgt, down, w.exposed_fraction(tgt)) }
 
+/// Near-field detection hazard per unit target factor and attention at range r, 1/s
+/// (k::LAMBDA_NEAR).
+#[inline]
+fn near_field(r: f64) -> f64 {
+    if r > 8.0 * k::NEAR_FIELD_M.v() { return 0.0 }
+    k::LAMBDA_NEAR.v() * (-r / k::NEAR_FIELD_M.v()).exp()
+}
+
+/// 1 + index of the excavation `p` is in (the deepest where two overlap, as
+/// `Terrain::excavation_at`), 0 outside any.
+fn excavation_ix(t: &Terrain, p: V2) -> u32 {
+    if t.excavations.is_empty() { return 0 }
+    t.excavations.iter().enumerate().filter(|(_, e)| e.contains(p)).max_by(|a, b| a.1.depth_m.total_cmp(&b.1.depth_m)).map_or(0, |(i, _)| i as u32 + 1)
+}
+
 /// `target_factor` with the exposed fraction (`World::exposed_fraction`) given.
 fn target_factor_shown(w: &World, tgt: &Person, down: bool, shown: f64) -> f64 {
     let firing = !down && w.t - tgt.last_shot_t <= k::SIGNATURE_WINDOW_S.v();
@@ -329,7 +350,9 @@ pub fn hazard(w: &World, obs: &Person, tgt: &Person, r: f64, tau: f64) -> f64 {
     let down = tgt.is_casualty();
     let posture = if down { Posture::Prone } else { tgt.posture };
     let bearing = (tgt.pos - obs.pos).angle();
-    k::LAMBDA0.v() * size_response(posture, r) * tau * target_factor(w, tgt, down) * attention_base(obs) * sector_factor(obs, bearing)
+    let cut = excavation_ix(&w.terrain, tgt.pos);
+    let tf = if cut != 0 && cut == excavation_ix(&w.terrain, obs.pos) { target_factor_shown(w, tgt, down, 1.0) } else { target_factor(w, tgt, down) };
+    (k::LAMBDA0.v() * size_response(posture, r) * sector_factor(obs, bearing) + near_field(r)) * tau * tf * attention_base(obs)
 }
 
 impl HumanSenses {
@@ -481,6 +504,8 @@ impl HumanSenses {
                 friend_lim2: if !down && p.posture == Posture::Standing { k::FRIEND_RANGE_STANDING.v().powi(2) } else { k::FRIEND_RANGE.v().powi(2) },
                 firing: !down && w.t - p.last_shot_t <= sig_win,
                 tf: target_factor_shown(w, p, down, self.body[i].3),
+                cut: self.body[i].4,
+                tf_in_cut: if self.body[i].4 == 0 { 0.0 } else { target_factor_shown(w, p, down, 1.0) },
                 att: if p.can_act() { attention_base(p) } else { 0.0 },
                 ground: self.ground[i],
                 wclass,
@@ -537,6 +562,7 @@ impl HumanSenses {
             let key_o = Rng::stream(w.seed, &[tag::PERCEPTION, w.tick, o as u64]).u64();
             let eye = obs.eye(self.ground[o]);
             let qk_o = tg[o].qk;
+            let cut_o = tg[o].cut;
             let po = posture_code(obs.posture);
             let key_f = key_o ^ 0xF1E2_D3C4_B5A6_9788;
             // Watched sector as (unit centre, cos half-width): the in-sector test by dot product,
@@ -576,7 +602,8 @@ impl HumanSenses {
                 // no sight line is needed. Exact, since transmittance <= 1.
                 let lam_max = if tracked { 0.0 } else {
                     let sector = match watch_v { Some((u, ch)) => if d.dot(u) >= r2.sqrt() * ch { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
-                    l0 * size_response(posture, r) * tgt.tf * att_o * sector
+                    let tf = if tgt.cut != 0 && tgt.cut == cut_o { tgt.tf_in_cut } else { tgt.tf };
+                    (l0 * size_response(posture, r) * sector + near_field(r)) * tf * att_o
                 };
                 if !tracked && fails(u, lam_max * dt) { continue }
                 // Sight line, cached on positions quantized to 2 m (coarser at long range).
@@ -950,11 +977,11 @@ impl SensesModel for HumanSenses {
         // Base of each body: the ground, or the floor / fire step of his excavation (core
         // `World::body_base`), so eyes and silhouettes in a hole sit lower. Cached per man
         // until he moves or changes posture (same values).
-        self.body.resize(n, (V2::new(f64::NAN, f64::NAN), 0, 0.0, 1.0));
+        self.body.resize(n, (V2::new(f64::NAN, f64::NAN), 0, 0.0, 1.0, 0));
         for (i, p) in w.persons.iter().enumerate() {
             let pc = posture_code(p.posture) | if p.is_casualty() { 4 } else { 0 };
             let c = &mut self.body[i];
-            if c.0 != p.pos || c.1 != pc { *c = (p.pos, pc, w.body_base(p), w.exposed_fraction(p)); }
+            if c.0 != p.pos || c.1 != pc { *c = (p.pos, pc, w.body_base(p), w.exposed_fraction(p), excavation_ix(&w.terrain, p.pos)); }
             self.ground.push(c.2);
         }
         w.index_smoke(&mut self.smoke_ix);

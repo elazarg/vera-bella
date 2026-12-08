@@ -304,6 +304,8 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 }
                 _ => {}
             },
+            // A comrade's "Grenade!": the burst that follows is expected (BLAST_EXPECTED_K).
+            Content::Command(rb_core::c2::Command::Grenade { .. }) => { b.situation.friend_throw_at = Some(r.at.max(b.situation.friend_throw_at.unwrap_or(-1e9))); }
             Content::Order(_) if r.quality == rb_core::c2::Reception::Garbled => {}
             Content::Order(o) => {
                 let mine = match r.msg.to { Addressee::Person(pp) => pp == my_id, Addressee::Unit(u) => u == my_unit, Addressee::All => true };
@@ -343,12 +345,17 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     let is_leader = p.billet.is_leader();
     let lead = if is_leader { p.skills.leadership.clamp(0.0, 1.0) } else { 0.0 };
 
-    // Suppression: decay then add this step's inputs.
+    // Suppression: decay then add this step's inputs. A man throwing a grenade expects its burst.
+    if matches!(p.busy, rb_core::person::Busy::Throwing { .. }) { p.belief.situation.friend_throw_at = Some(t); }
+    let expected = p.belief.situation.friend_throw_at.is_some_and(|x| t - x < k::BLAST_EXPECTED_S.v());
     let mut add = 0.0;
     for x in ps {
         match *x {
             Percept::NearMiss { miss_m, supersonic, .. } => add += near_miss_weight(miss_m, supersonic),
-            Percept::Blast { dist_m, .. } => add += (k::BLAST_REF_M.v() / dist_m.max(1.0)).powf(1.5).min(3.0),
+            Percept::Blast { dist_m, .. } => {
+                let w = (k::BLAST_REF_M.v() / dist_m.max(1.0)).powf(1.5).min(3.0);
+                add += if expected && dist_m >= k::BLAST_EXPECTED_MIN_M.v() { w * k::BLAST_EXPECTED_K.v() } else { w };
+            }
             Percept::Hit { .. } => add += k::HIT_SUPP.v(),
             _ => {}
         }
@@ -366,8 +373,14 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     let under_fire_recent = t - n.last_fire_t < 60.0;
     // Fear tracks felt vulnerability: rounds cracking over a man in a hole frighten him less
     // than the same fire in the open (section 3.5; PROTECTED_STRESS_K).
-    let cover = if ctx.protected { k::PROTECTED_STRESS_K.v() } else { 1.0 };
-    let mut rise = k::STRESS_SUPP_RATE.v() * n.suppression * cover;
+    // The close assault (STRESS_ASSAULTED_RATE): evidence of being assaulted, with an enemy seen
+    // within CLOSE_ASSAULT_M; the parapet then no longer lessens his fear.
+    let close = p.belief.contacts.iter().any(|c| {
+        c.side.is_some_and(|s| s != p.side) && !c.down && !c.heard_only && t - c.last_seen <= 10.0 && c.pos.dist_le(p.pos, k::CLOSE_ASSAULT_M.v())
+    });
+    let assaulted = if close { p.belief.situation.enemy_assaulting.above(k::EV_PRIOR.v(), k::EV_SAT.v()) } else { 0.0 };
+    let cover = if ctx.protected && assaulted <= 0.0 { k::PROTECTED_STRESS_K.v() } else { 1.0 };
+    let mut rise = k::STRESS_SUPP_RATE.v() * n.suppression * cover + k::STRESS_ASSAULTED_RATE.v() * assaulted;
     if p.body.is_wounded() { rise += k::STRESS_WOUND_RATE.v(); }
     if cues.isolated { rise += if under_fire_recent { k::STRESS_ISOLATED_FIRE_RATE.v() } else { k::STRESS_ISOLATED_RATE.v() }; }
     // Appraisal of the situation (docs/04 §3.2 severity; replaces the former friend-down impulse),

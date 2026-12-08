@@ -252,6 +252,7 @@ fn main() {
             println!("orders: {:?}", p.belief.orders.iter().map(|o| &o.task).collect::<Vec<_>>());
             println!("threat bearing {:?}, under fire at {:?}", p.belief.threat_bearing, p.belief.under_fire_at);
             for c in &p.belief.contacts {
+                if c.key.0 as usize >= w.persons.len() { println!("  contact synth believed ({:.0},{:.0}) ±{:.0} side {:?} visible {} heard_only {}", c.pos.x, c.pos.y, c.err_m, c.side, c.visible, c.heard_only); continue }
                 let truth = w.person(rb_core::PersonId(c.key.0));
                 println!("  contact {:>3} believed ({:.0},{:.0}) ±{:.0} side {:?} visible {} heard_only {} down {} | truth: {} side {} at ({:.0},{:.0}) err {:.0} m",
                     c.key.0, c.pos.x, c.pos.y, c.err_m, c.side, c.visible, c.heard_only, c.down, truth.name, truth.side.0, truth.pos.x, truth.pos.y, truth.pos.dist(c.pos));

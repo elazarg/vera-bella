@@ -447,7 +447,24 @@ impl Terrain {
         let mut cand = |t: f64| if best.is_none_or(|b| t < b) { best = Some(t) };
         let (mut fi, mut oi) = (Vec::new(), Vec::new());
         const EPS: f64 = 1e-9;
-        for e in &self.excavations {
+        // Where two excavations meet (a weapon pit dug on a trench) the cut is open from one into
+        // the other: the wall of one is no wall where the other's cut lies beyond it, its floor
+        // none where the other is deeper, and there is no spoil parapet over the other's cut.
+        // Before this, two men crouched a metre apart in a trench beside an MG pit could not see
+        // or shoot each other (the line crossed the pit's wall and parapet below ground).
+        let n_exc = self.excavations.len();
+        let open_other = |skip: usize, t: f64| -> bool {
+            if n_exc < 2 { return false }
+            let q = a2.lerp(b2, t);
+            let zt = z(t);
+            self.excavations.iter().enumerate().any(|(j, o)| j != skip && o.contains(q) && zt >= self.ground(q) - o.depth_m)
+        };
+        let over_other = |skip: usize, t: f64| -> bool {
+            if n_exc < 2 { return false }
+            let q = a2.lerp(b2, t);
+            self.excavations.iter().enumerate().any(|(j, o)| j != skip && o.contains(q))
+        };
+        for (ei, e) in self.excavations.iter().enumerate() {
             let (el, eh) = e.bbox();
             if lo.x > eh.x || hi.x < el.x || lo.y > eh.y || hi.y < el.y { continue }
             e.intervals(a2, b2, 0.0, &mut fi);
@@ -455,11 +472,14 @@ impl Terrain {
             for &(f0, f1) in &fi {
                 let (z0, z1, g0, g1) = (z(f0), z(f1), g(f0), g(f1));
                 // the cut's walls: entering or leaving it below ground level
-                if f0 > EPS && z0 < g0 { cand(f0) }
-                if f1 < 1.0 - EPS && z1 < g1 { cand(f1) }
+                if f0 > EPS && z0 < g0 && !open_other(ei, f0) { cand(f0) }
+                if f1 < 1.0 - EPS && z1 < g1 && !open_other(ei, f1) { cand(f1) }
                 // the floor
                 let (d0, d1) = (z0 - (g0 - e.depth_m), z1 - (g1 - e.depth_m));
-                if d0 < 0.0 { cand(f0) } else if d1 < 0.0 { cand(f0 + (f1 - f0) * d0 / (d0 - d1)) }
+                if d0 < 0.0 { if !open_other(ei, f0) { cand(f0) } } else if d1 < 0.0 {
+                    let tf = f0 + (f1 - f0) * d0 / (d0 - d1);
+                    if !open_other(ei, tf) { cand(tf) }
+                }
                 // overhead cover: a roof at ground level over the cut
                 if e.overhead_cover_m > 0.0 {
                     let (s0, s1) = (z0 - g0, z1 - g1);
@@ -479,6 +499,7 @@ impl Terrain {
                     }
                     if s < o1 && n < 8 { pieces[n] = (s, o1); n += 1; }
                     for &(p0, p1) in &pieces[..n] {
+                        if over_other(ei, 0.5 * (p0 + p1)) { continue }
                         let top = |t: f64| g(t) + e.parapet_height_m;
                         if p0 > EPS && z(p0) < top(p0) { cand(p0) } else if p1 < 1.0 - EPS && z(p1) < top(p1) { cand(p1) }
                     }

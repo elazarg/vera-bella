@@ -26,6 +26,28 @@ pub(crate) const BOUND_S: f64 = 4.0;
 pub(crate) const BOUND_M: f64 = 18.0;
 /// Distance from the objective at which bounding stops and the final assault is awaited, m.
 pub(crate) const ASSAULT_POSITION_M: f64 = 40.0;
+/// Grenades before the entry (`entry_grenade`): thrown from at most this far, m (grade D: the
+/// Mk II and the M24 were thrown 30-35 m standing, docs/03 row 25; an aimed throw into a 1.2 m
+/// cut from behind cover is shorter), at most this many at one point, and the radius within
+/// which a comrade's grenade counts as at the same point, m (grade D: one or two grenades into
+/// the bay to be entered, FM 21-100, 1941).
+const ENTRY_THROW_M: f64 = 25.0;
+const ENTRY_GRENADES_PER_POINT: usize = 2;
+const ENTRY_SAME_POINT_M: f64 = 5.0;
+/// An enemy believed in a cut within this distance of the objective is the entry grenade's
+/// target, m (grade D).
+const ENTRY_TARGET_R_M: f64 = 15.0;
+/// Assault fire (`assault_fire_point`): at an enemy believed within ASSAULT_FIRE_OBJ_R_M of the
+/// objective, from at most ASSAULT_FIRE_RANGE_M (grade D: the final assault from ~40 m, the
+/// objective's extent).
+const ASSAULT_FIRE_OBJ_R_M: f64 = 20.0;
+/// How long after last hearing a close enemy fire a pinned man still fires back at the place
+/// (`weapon`, Pinned), s (grade D: the shooter at a few metres stays where he was between bursts).
+const CLOSE_RETURN_FIRE_S: f64 = 10.0;
+const ASSAULT_FIRE_RANGE_M: f64 = 60.0;
+/// A pinned man returns the fire of an enemy he sees firing within this distance, m (see
+/// `weapon`; grade D: grenade range).
+const CLOSE_RETURN_FIRE_M: f64 = 25.0;
 /// Hand grenade throwing range lying down and kneeling / standing, m (kernel limits are ~18 / 33).
 const PRONE_THROW_M: f64 = 17.0;
 const STANDING_THROW_M: f64 = 32.0;
@@ -51,6 +73,11 @@ pub(crate) const MIN_SPACING_M: f64 = 3.5;
 /// (FM 23-45, 1940: distributed fire, the gun traversed between bursts; a section's target is
 /// about a squad's frontage; grade D for both figures: ~50 m, ~20 mils at 250 m).
 const SUPPORT_TRAVERSE_HALF_M: f64 = 25.0;
+/// A supporting MG engages a man seen within this distance beyond its traverse of the target
+/// point, m, and off its target only an enemy within SUPPORT_SELF_DEFENCE_M of itself (grade D:
+/// the enemy at the point of the assault, and an enemy close enough to rush the gun).
+const SUPPORT_REACH_EXTRA_M: f64 = 15.0;
+const SUPPORT_SELF_DEFENCE_M: f64 = 100.0;
 const SUPPORT_TRAVERSE_STEP_M: f64 = 5.0;
 
 fn gunner_billet(role: Billet) -> Option<Billet> {
@@ -188,6 +215,9 @@ pub struct Individual {
     thrown_by: Vec<(PersonId, u32)>,
     /// My unit leader has reached the objective of the assault order in force.
     on_obj: bool,
+    /// The assault order for which I have thrown my grenade into the enemy work before the
+    /// entry (`entry_grenade`).
+    entry_thrown: Option<u64>,
     /// Clearing drill: the trenches on the map (found once), the direction of the roll, the
     /// last frame (kept a little while when the enemy drops out of sight), my hold point along
     /// the work as one of the lead pair, the burst I am waiting on (place along the work, time
@@ -257,6 +287,7 @@ impl Individual {
             grenade_load: 0,
             thrown_by: Vec::new(),
             on_obj: false,
+            entry_thrown: None,
             trench_map: None,
             clear_dir: None,
             clear_last: None,
@@ -682,6 +713,11 @@ impl Individual {
             Mode::Bounding { since } => self.bound(obs, sit, plan, since, lp, heading, k),
             Mode::Assaulting { .. } => {
                 let obj = sit.order.as_ref().and_then(|o| task_point(&o.task));
+                if let Some(obj) = obj {
+                    if self.entry_grenade(obs, sit, plan, obj) {
+                        return;
+                    }
+                }
                 match obj {
                     Some(obj) if lp.dist(obj) <= 12.0 => self.consolidate(obs, plan, obj, k, d),
                     _ => {
@@ -747,6 +783,24 @@ impl Individual {
                     let s_ref = f.work.along(reference);
                     let s = s_ref + clearing::PRESUMED_AHEAD_M;
                     (s < f.work.len() && s - f.work.along(obj) <= clearing::CLEAR_REACH_M).then_some(Frame { enemy_s: s, ..f })
+                }
+                // Arriving at the objective of an assault on a trench with no enemy in sight in it:
+                // the trench is presumed held from the point of entry onward (the enemy crouched
+                // below the parapet is not seen until one is in the cut with him), and the party
+                // clears it away from the end it is nearer to (FM 7-10, 1944: a trench entered is
+                // cleared from the point of entry; grade C).
+                None => {
+                    let work = tr.iter().filter(|w| w.trench && w.holds(obj, 6.0, 3.0) && w.holds(reference, 8.0, 10.0)).min_by(|x, y| x.lateral(obj).total_cmp(&y.lateral(obj))).copied()?;
+                    let toward_b = work.along(reference) <= 0.5 * work.len();
+                    let w = if toward_b { work } else { work.flipped() };
+                    let s = w.along(reference) + clearing::PRESUMED_AHEAD_M;
+                    if s >= w.len() || s - w.along(obj) > clearing::CLEAR_REACH_M {
+                        return None;
+                    }
+                    let f = Frame { work: w, enemy_s: s };
+                    self.clear_dir = Some(toward_b);
+                    self.clear_last = Some((f, t));
+                    Some(f)
                 }
                 _ => None,
             },
@@ -1502,6 +1556,33 @@ impl Individual {
             }
         }
         if me.nerve == NerveState::Pinned {
+            // Pinned, with the enemy who is firing in plain sight at grenade range: going to
+            // ground does not take him out of that man's fire, and he fires back from where he
+            // lies or crouches (unaimed, as a pinned man's fire is: rb-effects PINNED_UNAIMED).
+            // Immediate action on close contact is to return the fire at once (FM 21-75, 1944,
+            // and FM 21-100, 1941: fire on an enemy who appears at close range; grade C/D: the
+            // wording was not checked, CLOSE_RETURN_FIRE_M is an estimate). Without this a
+            // pinned team lay 6-8 m from one German SMG gunner without firing while he shot
+            // them one by one (Brécourt replays).
+            // (A man firing a burst at him from a few metres is placed by the report and the
+            // flash even when he is not picked out by eye: fire at where he was heard.)
+            let close = sit.target.as_ref().filter(|tg| tg.visible && tg.firing && tg.dist <= CLOSE_RETURN_FIRE_M).map(|tg| (AimPoint::Contact(tg.key), tg.pos)).or_else(|| {
+                obs.belief
+                    .hostiles(me.side)
+                    .filter(|c| !c.down && t - c.last_fired <= CLOSE_RETURN_FIRE_S && c.pos.dist(me.pos) <= CLOSE_RETURN_FIRE_M && c.err_m <= c.pos.dist(me.pos) + 5.0)
+                    .min_by(|a, b| a.pos.dist(me.pos).total_cmp(&b.pos.dist(me.pos)).then(a.key.0.cmp(&b.key.0)))
+                    .map(|c| (AimPoint::Area(c.pos), c.pos))
+            });
+            if let Some((at, pos)) = close {
+                if t - self.last_shot >= self.era.fire_interval_s(class, false) && !self.friend_in_line(obs, pos) {
+                    let mut rng = rng_for(obs, 4);
+                    let rounds = self.era.burst(class, &mut rng).min(me.loaded).max(1);
+                    plan.weapon.push(Act::Fire { at, rounds });
+                    self.last_shot = t;
+                    plan.note(91, "pinned: firing back at the enemy close in front");
+                }
+                return;
+            }
             if let Some(th) = sit.threat.filter(|_| !in_cut(obs.map, me.pos)) {
                 let mut rng = rng_for(obs, 1);
                 // (not into the ground in front of him: he does not raise himself to clear it)
@@ -1539,7 +1620,16 @@ impl Individual {
             _ => None,
         };
         if let Some(tg) = &sit.target {
-            let lifted = support_point.is_some_and(|p| !self.support_safe(obs, p, tg.pos, true));
+            // A machine gun of a base of fire keeps its fire on the target it was given (the
+            // enemy at the point of the assault) and does not chase targets of opportunity
+            // elsewhere along the enemy position; only an enemy close enough to threaten the gun
+            // itself is engaged off the target (FM 23-55, 1942, and FM 7-10, 1944: fire
+            // distribution by the section leader; the base of fire keeps the enemy at the point
+            // of the assault down until the assault arrives; grade C).
+            let off_target = support_point.is_some_and(|p| {
+                matches!(class, WeaponClass::Lmg | WeaponClass::Gpmg) && tg.pos.dist(p) > SUPPORT_TRAVERSE_HALF_M + SUPPORT_REACH_EXTRA_M && tg.dist > SUPPORT_SELF_DEFENCE_M
+            });
+            let lifted = off_target || support_point.is_some_and(|p| !self.support_safe(obs, p, tg.pos, true));
             let self_defence = (sit.under_fire || (sit.last_fire_age < 10.0 && tg.firing)) && tg.dist <= max_r;
             let allowed = if holding {
                 tg.dist <= CLOSE_RANGE_M && self.fire_perm != Some(false)
@@ -1565,6 +1655,23 @@ impl Individual {
                 return;
             }
         }
+        // Assault fire at the enemy's known or suspected places when none is in sight: the men
+        // closing on the objective, and the clearing party along the work, keep the defenders'
+        // heads down with fire from the hip or shoulder as they go (FM 7-10, 1944: assault fire
+        // is delivered while advancing at likely enemy locations, to keep him down until the
+        // assault arrives; grade C).
+        if self.assault_fire && perm && sit.target.as_ref().is_none_or(|tg| !tg.visible) {
+            if let Some(p) = self.assault_fire_point(obs, sit) {
+                if t - self.last_shot >= self.era.fire_interval_s(class, true) && !self.friend_in_line(obs, p) && (moving || self.line_of_fire(obs, p).is_some()) {
+                    let mut rng = rng_for(obs, 5);
+                    let rounds = self.era.burst(class, &mut rng).min(me.loaded).max(1);
+                    plan.weapon.push(Act::Fire { at: AimPoint::Area(p), rounds });
+                    self.last_shot = t;
+                    plan.note(76, "assault fire at the enemy's position");
+                    return;
+                }
+            }
+        }
         if moving {
             return;
         }
@@ -1583,6 +1690,29 @@ impl Individual {
                 }
             }
         }
+    }
+
+    /// Where assault fire goes with no enemy in sight (`weapon`): in the clearing drill, the
+    /// enemy (seen or presumed) next along the work; closing on the objective, the enemy believed
+    /// nearest to it (a man heard firing counts), else the objective itself. Within
+    /// ASSAULT_FIRE_RANGE_M only.
+    fn assault_fire_point(&self, obs: &Observation, sit: &Sit) -> Option<V2> {
+        let me = obs.me;
+        let Some(Task::Assault { obj }) = sit.order.as_ref().map(|o| o.task.clone()) else { return None };
+        let p = if self.on_obj {
+            let (f, _) = self.clear_last?;
+            if !f.enemy_s.is_finite() || f.enemy_s > f.work.len() {
+                return None;
+            }
+            f.work.point(f.enemy_s)
+        } else {
+            obs.belief
+                .hostiles(me.side)
+                .filter(|c| !c.down && obs.t - c.last_seen.max(c.last_fired) <= 30.0 && c.pos.dist(obj) <= ASSAULT_FIRE_OBJ_R_M)
+                .min_by(|a, b| a.pos.dist(obj).total_cmp(&b.pos.dist(obj)).then(a.key.0.cmp(&b.key.0)))
+                .map_or(obj, |c| c.pos)
+        };
+        (p.dist(me.pos) <= ASSAULT_FIRE_RANGE_M).then_some(p)
     }
 
     fn area_target(&mut self, obs: &Observation, sit: &Sit) -> Option<V2> {
@@ -1823,6 +1953,53 @@ impl Individual {
             let fresh = obs.t - f.at <= 60.0;
             (fresh && ((along > 2.0 && along < dist + 5.0 && lat < 3.0) || f.pos.dist(p) < 5.0)) || (along > 40.0 && along < dist + 10.0 && lat < 1.5 + 0.01 * along)
         })
+    }
+
+    /// Grenades before the entry (FM 7-10, 1944, and FM 21-100, 1941: the assault on an enemy
+    /// trench or emplacement; grade C): closing on an objective where the enemy is in a trench or
+    /// hole, the men throw grenades into it before they go in, and rush in as the grenades burst,
+    /// while the defenders' heads are down. A man with grenades within ENTRY_THROW_M of the
+    /// target throws one, unless ENTRY_GRENADES_PER_POINT of his comrades' are already on their way
+    /// to it; the others close up and are held short of the burst by the warning
+    /// (`grenade_caution`). The target is the nearest enemy he believes in a cut near the
+    /// objective, or, with none known, the objective itself when it lies in a cut (an enemy
+    /// trench is presumed held until cleared; see `clear_frame`). Returns true while he is
+    /// throwing (or coming up to throw).
+    pub(crate) fn entry_grenade(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, obj: V2) -> bool {
+        let me = obs.me;
+        let t = obs.t;
+        let Some(oid) = sit.order.as_ref().map(|o| o.id) else { return false };
+        if me.grenades == 0 || self.entry_thrown == Some(oid) || me.busy != Busy::Free || matches!(me.nerve, NerveState::Pinned | NerveState::Broken) || in_cut(obs.map, me.pos) {
+            return false;
+        }
+        let known = obs
+            .belief
+            .hostiles(me.side)
+            .filter(|c| !c.down && !c.heard_only && t - c.last_seen <= 60.0 && c.err_m <= 10.0 && c.pos.dist(obj) <= ENTRY_TARGET_R_M && in_cut(obs.map, c.pos))
+            .min_by(|a, b| a.pos.dist(me.pos).total_cmp(&b.pos.dist(me.pos)).then(a.key.0.cmp(&b.key.0)))
+            .map(|c| c.pos);
+        let Some(at) = known.or_else(|| in_cut(obs.map, obj).then_some(obj)) else { return false };
+        let d = at.dist(me.pos);
+        if !(8.0..=ENTRY_THROW_M).contains(&d) {
+            return false;
+        }
+        if self.grenade_warn.iter().filter(|w| w.1 > t && w.0.dist(at) < ENTRY_SAME_POINT_M).count() >= ENTRY_GRENADES_PER_POINT {
+            self.entry_thrown = Some(oid);
+            return false;
+        }
+        if self.friend_in_burst(obs, at, d) || (d < GRENADE_DANGER_M && Self::burst_reaches(obs, at, me.pos, me.posture)) {
+            return false;
+        }
+        if me.posture == Posture::Prone && d > PRONE_THROW_M {
+            plan.set_posture(80, Posture::Kneeling);
+            plan.stay(80, "assault: coming up to throw a grenade into the trench");
+            return true;
+        }
+        plan.grenade = Some(at);
+        plan.stay(80, "assault: grenade into the trench before going in");
+        self.last_grenade = t;
+        self.entry_thrown = Some(oid);
+        true
     }
 
     /// A hostile to grenade: 8 m to throwing range, seen, firing, or known behind a wall close

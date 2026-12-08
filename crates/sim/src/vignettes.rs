@@ -51,8 +51,19 @@
 // Check (harness `validate`): attacker success likely; US losses small (historically 4 killed,
 // 2 wounded of ~13–18) against German losses several times larger (~20 killed, 12 captured).
 // Sensitivity (docs/03 V2 "validation use"): replacing the two M1919s with rifles should cut
-// attacker success. As of 2026-12-08 the attack fails in every run (0 %), so the check is moot
-// until the base of fire works (see the calibration notes).
+// attacker success (`rb batch --scenario brecourt --no-bar`). As of 2026-12-08 the attack fails
+// in every run (0 %) with or without the machine guns, and the attacker breaks less often without
+// them (48 runs: AttackerBroken 58 % with, 35 % without): the base of fire does not yet buy the
+// assault anything. The trench-fight round of 2026-12-08 (same-cut and point-blank sight, open
+// junctions between excavations, entry grenades, assault fire, close return fire by pinned men,
+// close-assault stress, beaten-zone danger close) removed artefacts that had let the assault team
+// walk up to Germans who could not see them; German losses fell from a median of 5 to 1-2.
+// Remaining causes found in replays: the team arrives piecemeal and goes to ground (Pinned)
+// 6-10 m from the trench end, where pinned men lie prone and fire little; heard-fire range
+// estimates (x1.5 lognormal at any range) put a burst from 8 m at 25 m, so the return-fire
+// contact is lost; friend-in-line blocks most of the bunched team; the zig-zag traverses limit
+// sight along the trench to ~6 m, which the clearing drill does not yet exploit with grenades
+// over the traverse; surrender is not modelled (historically 12 captured).
 //
 // Doctrine gaps this vignette exposes (not fixed here): no trench clearing (roll along a trench
 // by bounds with grenades after the entry); consolidation sends the assault team beyond the
@@ -169,7 +180,8 @@ pub fn brecourt(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
         mg = b.unit("MG section", US, Echelon::Squad, Some(us), sig.clone(), q_us);
         b.w.unit_mut(mg).formation = Formation::Line;
         let mg_roster = [(Billet::SquadLeader, "M1 rifle", 150), (Billet::MgGunner, "M1919A4", 750), (Billet::MgAssistant, "M1 rifle", 120), (Billet::MgGunner, "M1919A4", 750), (Billet::MgAssistant, "M1 rifle", 120)];
-        for (i, (bt, wp, sp)) in mg_roster.into_iter().enumerate() {
+        // `--no-bar` (sensitivity test): the base of fire with M1 rifles in place of its machine guns.
+        for (i, (bt, wp, sp)) in mg_roster.into_iter().map(|(bt, wp, sp)| if cfg.us_no_bar && wp == "M1919A4" { (Billet::Rifleman, "M1 rifle", 150) } else { (bt, wp, sp) }).enumerate() {
             let j = b.jitter(1.0);
             b.person(mg, bt, wp, sp, 4, V2::new(163.0 + i as f64 * 6.0, 77.5) + j * 0.3, north, q_us);
         }

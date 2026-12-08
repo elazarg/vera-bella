@@ -18,6 +18,11 @@ const SMOKE_INTERVAL_S: f64 = 45.0;
 /// A leader among pinned men repeats "Advance!" at most this often, s (grade D: once the
 /// ~7.5 s shout has been heard and had time to work).
 const RALLY_REPEAT_S: f64 = 20.0;
+/// Before the final assault the leader waits until half his able men are within
+/// ASSEMBLE_SLACK_M beyond the assault position distance of the objective, at most
+/// ASSEMBLE_MAX_S (grade D).
+const ASSEMBLE_SLACK_M: f64 = 10.0;
+const ASSEMBLE_MAX_S: f64 = 90.0;
 /// While bounding the leader repeats "Advance!" at most this often, s (grade D).
 const ADVANCE_REPEAT_S: f64 = 60.0;
 /// The base of fire's target is designated again when its bearing has changed by more than
@@ -540,7 +545,24 @@ impl SquadLeaderDrill {
                     let ws = *self.wait_since.get_or_insert(t);
                     let enemy_quiet = !obs.belief.hostiles(me.side).any(|c| c.pos.dist(obj) <= 60.0 && t - c.last_fired <= 5.0);
                     let suppressed = sit.last_fire_age > 4.0 || enemy_quiet;
-                    if suppressed || t - ws >= 60.0 {
+                    // the assault goes in together: the leader waits until most of his able men
+                    // have closed up at the assault position (FM 7-10, 1944: the assault is
+                    // launched from the assault position when the assault echelon is there;
+                    // grade C), or ASSEMBLE_MAX_S has gone by; he waits only for the men he knows
+                    // where they are
+                    let (mut able, mut there) = (0, 0);
+                    for &m in obs.billet.unit_members.iter().filter(|&&m| m != me.id) {
+                        if obs.belief.friend(m).is_some_and(|f| matches!(f.status, FriendStatus::Down | FriendStatus::Wounded)) {
+                            continue;
+                        }
+                        let Some(p) = sit.friend_pos(obs, m) else { continue };
+                        able += 1;
+                        if p.dist(obj) <= ASSAULT_POSITION_M + ASSEMBLE_SLACK_M {
+                            there += 1;
+                        }
+                    }
+                    let assembled = 2 * there >= able || t - ws >= ASSEMBLE_MAX_S;
+                    if assembled && (suppressed || t - ws >= 60.0) {
                         self.shout(Command::FollowMe);
                         self.set_phase(Phase::Final, t);
                     } else {
@@ -580,7 +602,7 @@ impl SquadLeaderDrill {
                     } else {
                         self.set_phase(Phase::Consolidate, t);
                     }
-                } else {
+                } else if !ind.entry_grenade(obs, sit, plan, obj) {
                     plan.go(obj, Pace::Rush, 75, "final assault: rushing the objective");
                 }
             }
