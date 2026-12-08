@@ -5,6 +5,8 @@
 pub mod params;
 mod integrate;
 mod clearance;
+mod cues;
+mod situation;
 
 #[cfg(test)]
 mod fixtures;
@@ -17,7 +19,7 @@ use rb_core::data::WeaponClass;
 use rb_core::events::Event;
 use rb_core::geom::angle_diff;
 use rb_core::person::{NerveState, Pace, Person, Posture};
-use rb_core::ports::{Percept, SensesModel, Stimulus};
+use rb_core::ports::{Activity, Display, FireRate, Gait, Percept, PersonCues, SensesModel, Sighted, Stimulus};
 use rb_core::rng::tag;
 use rb_core::terrain::Terrain;
 use rb_core::world::SoundKind;
@@ -73,6 +75,21 @@ struct Tgt {
     deployed: bool,
     /// Position quantized for the sight cache at levels 0, 1, 2 (cells 2, 4, 8 m).
     qk: [(i32, i32); 3],
+    // ---- person cues (docs/04 §2.1)
+    /// Unit vector of his motion (zero when still).
+    vdir: V2,
+    gait: Gait,
+    activity: Activity,
+    display: Display,
+    unarmed: bool,
+    facing: f64,
+    /// Where his fire goes (aim point resolved from his own belief, else ahead), when firing.
+    aim_pt: V2,
+    rate: FireRate,
+    /// A tracer of his was in the air this step.
+    tracer: bool,
+    /// Still, not firing, no activity, display or missing weapon: only posture and facing to read.
+    idle: bool,
 }
 
 /// One distinct shooter heard this step.
@@ -117,6 +134,18 @@ pub struct HumanSenses {
     calls: u64,
     /// Diagnostics: sight-line computations requested.
     pub(crate) los_queries: u64,
+    /// n*n: since when observer o has had friend t continuously in view (NaN: not in view),
+    /// for the dwell time of friend cues.
+    fdwell: Vec<f64>,
+    /// Per person: (last shot time, previous shot time), for the rate of fire seen.
+    shot_hist: Vec<(Time, Time)>,
+    /// Scratch for the situation update.
+    noticed: situation::Noticed,
+    /// Scratch: friends of the current observer within the friend ranges (index, range²).
+    fnear: Vec<(u32, f64)>,
+    /// Scratch: shooters with a tracer in the air this step, and near-miss victims (strikes).
+    tracers: Vec<PersonId>,
+    victims: Vec<PersonId>,
 }
 
 /// Synthetic contact keys live in the upper half of the u32 space; seen contacts use the
@@ -168,6 +197,14 @@ pub fn size_response(posture: Posture, range_m: f64) -> f64 {
     // x^2.5 without powf (SIZE_EXP = 2.5); general exponent otherwise.
     let kx = if k::SIZE_EXP.v() == 2.5 { x * x * x.sqrt() } else { x.powf(k::SIZE_EXP.v()) };
     kx / (kx + 1.0)
+}
+
+/// Cues of a tracked enemy (attended: he is looking at him), out of the hot pair loop.
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn enemy_cues(tgt: &Tgt, r: f64, obs_pos: V2, light: f64, smoke_ts: f64, dwell: f64, key_f: u64, t: usize) -> PersonCues {
+    let view = cues::View { att: 1.0, scale: light * smoke_ts, flash: light * smoke_ts.sqrt(), dwell };
+    cues::read(tgt, r, &view, (obs_pos - tgt.pos) * (1.0 / r), || cues::normal(pair_draw(key_f, t), pair_draw(key_f ^ 1, t)))
 }
 
 /// Transmittance of the sight line to the top of the target's silhouette, or None if there is
@@ -268,13 +305,17 @@ impl HumanSenses {
             // Rebuild preserving entries for indices that survive.
             let mut tracks = vec![None; n * n];
             let mut sight = vec![None; n * n];
+            let mut fdwell = vec![f64::NAN; n * n];
             let m = self.n.min(n);
             for o in 0..m { for t in 0..m {
                 tracks[o * n + t] = self.tracks[o * self.n + t];
                 sight[o * n + t] = self.sight[o * self.n + t];
+                fdwell[o * n + t] = self.fdwell[o * self.n + t];
             } }
             self.tracks = tracks;
             self.sight = sight;
+            self.fdwell = fdwell;
+            self.shot_hist.resize(n, (-1e9, -1e9));
             self.n = n;
         }
     }
@@ -324,18 +365,43 @@ impl HumanSenses {
     }
 
     #[allow(clippy::needless_range_loop)] // o, t index several parallel n*n tables
-    fn vision(&mut self, w: &World, dt: f64, out: &mut [Vec<Percept>]) {
+    fn vision(&mut self, w: &World, stimuli: &[Stimulus], dt: f64, out: &mut [Vec<Percept>]) {
         let n = self.n;
         let max2 = k::MAX_VISUAL_RANGE.v().powi(2);
         let sig_win = k::SIGNATURE_WINDOW_S.v();
+        // Shooters with a tracer in the air this step: P(at least one tracer in the burst).
+        self.tracers.clear();
+        for s in stimuli {
+            if let Stimulus::Shot { shooter, .. } = *s {
+                let p = &w.persons[shooter.0 as usize];
+                let Some(wt) = p.kit.weapon.as_ref().and_then(|ws| w.catalogue.weapons.get(ws.ty.0 as usize)) else { continue };
+                if wt.tracer_ratio <= 0.0 || self.tracers.contains(&shooter) { continue }
+                let rounds = if wt.automatic && wt.cyclic_rpm.v() > 0.0 { ((p.last_shot_t - w.t) * wt.cyclic_rpm.v() / 60.0).round().max(1.0) } else { 1.0 };
+                let pt = 1.0 - (1.0 - wt.tracer_ratio.min(1.0)).powf(rounds);
+                if Rng::stream(w.seed, &[tag::PERCEPTION, 0x7AC3, w.tick, shooter.0 as u64]).chance(pt) { self.tracers.push(shooter); }
+            }
+        }
         // Per-person precomputation (reused buffers, no allocation in steady state).
         self.tg.clear();
         for (i, p) in w.persons.iter().enumerate() {
+            let h = &mut self.shot_hist[i];
+            if p.last_shot_t != h.0 { *h = (p.last_shot_t, h.0); }
             let down = p.is_casualty();
             let posture = if down { Posture::Prone } else { p.posture };
             let wclass = weapon_class(w, p);
             let bipod = wclass.is_some_and(|c| matches!(c, WeaponClass::Lmg | WeaponClass::Gpmg))
                 || p.kit.weapon.as_ref().and_then(|ws| w.catalogue.weapons.get(ws.ty.0 as usize)).is_some_and(|t| t.bipod);
+            let firing = !down && w.t - p.last_shot_t <= sig_win;
+            let moving = !down && p.moving();
+            let aim_pt = if !firing { p.pos } else {
+                let a = p.aim.as_ref().and_then(|a| match a.at {
+                    rb_core::control::AimPoint::Area(x) => Some(x),
+                    rb_core::control::AimPoint::Contact(key) => p.belief.contact(key).map(|c| c.pos),
+                });
+                a.unwrap_or(p.pos + V2::from_angle(p.facing) * k::FRIEND_TARGET_RANGE_M.v())
+            };
+            let automatic = matches!(wclass, Some(WeaponClass::Lmg | WeaponClass::Gpmg | WeaponClass::Smg));
+            let h = self.shot_hist[i];
             self.tg.push(Tgt {
                 pos: p.pos,
                 side: p.side,
@@ -351,8 +417,29 @@ impl HumanSenses {
                 wclass,
                 deployed: bipod && !down && p.posture == Posture::Prone && !p.moving(),
                 qk: [quant(p.pos, 0.5), quant(p.pos, 0.25), quant(p.pos, 0.125)],
+                vdir: if moving { let l2 = p.vel.len2(); if l2 > 1e-12 { p.vel * (1.0 / l2.sqrt()) } else { V2::ZERO } } else { V2::ZERO },
+                gait: cues::gait(moving, p.pace),
+                activity: match p.busy {
+                    rb_core::person::Busy::Throwing { .. } => Activity::Throwing,
+                    rb_core::person::Busy::Reloading { .. } => Activity::Reloading,
+                    rb_core::person::Busy::ClearingStoppage { .. } => Activity::ClearingStoppage,
+                    rb_core::person::Busy::Treating { .. } => Activity::Treating,
+                    _ => Activity::None,
+                },
+                display: if down || !p.can_act() { Display::None } else { cues::display(p, firing) },
+                unarmed: p.kit.weapon.is_none(),
+                facing: p.facing,
+                aim_pt,
+                rate: if automatic { FireRate::Burst } else if h.0 - h.1 < k::RAPID_INTERVAL_S.v() { FireRate::Rapid } else { FireRate::Single },
+                tracer: firing && self.tracers.contains(&p.id),
+                idle: false,
             });
+            let tg = self.tg.last_mut().unwrap();
+            tg.idle = tg.gait == Gait::Still && !tg.firing && tg.activity == Activity::None && tg.display == Display::None && !tg.unarmed;
         }
+        let light = k::LIGHT_DAY.v();
+        // No cue on a man is read beyond this range (posture, rush: 400 m; an MG firing: 350 m).
+        let cue_max = k::CUE_POSTURE_M.v().max(k::CUE_RUSH_M.v()).max(k::CUE_FIRE_MG_M.v()) * light;
         let l0 = k::LAMBDA0.v();
         let floor = k::POS_ERR_TRACK_FLOOR.v();
         // Taken out of self for the loop, so targets are read by reference while the track and
@@ -372,6 +459,8 @@ impl HumanSenses {
             let att_o = tg[o].att;
             let qk_o = tg[o].qk;
             let po = posture_code(obs.posture);
+            let key_f = key_o ^ 0xF1E2_D3C4_B5A6_9788;
+            self.fnear.clear();
             for t in 0..n {
                 let idx = row + t;
                 let tgt = &tg[t];
@@ -379,8 +468,9 @@ impl HumanSenses {
                 let d = tgt.pos - obs.pos;
                 let r2 = d.len2();
                 let down = tgt.down;
+                // Friends in range: cues read in `friend_pass` below, out of this hot loop.
                 if tgt.side == obs.side {
-                    if r2 <= tgt.friend_lim2 { out[o].push(Percept::SawFriend { who: PersonId(t as u32), pos: tgt.pos, down }); }
+                    if r2 <= tgt.friend_lim2 { self.fnear.push((t as u32, r2)); } else { self.fdwell[idx] = f64::NAN; }
                     continue;
                 }
                 if r2 > max2 { self.tracks[idx] = None; continue }
@@ -411,13 +501,14 @@ impl HumanSenses {
                         tau
                     }
                 };
+                let mut smoke_ts = 1.0;
                 let Some(mut tau) = tau else {
                     // A tracked man who drops out of sight as he falls hit is seen to go down: the
                     // observer was watching him (P4: perceived, not omniscient — a man who ducks
                     // unhurt is merely lost from view).
                     if tracked && down {
                         let err = k::POS_ERR_BASE_M.v() + k::POS_ERR_RANGE_FRAC.v() * r;
-                        out[o].push(Percept::Saw { key: ContactKey(t as u32), pos: tgt.pos, err_m: err, side: None, posture, firing: false, down: true, class: None });
+                        out[o].push(Percept::Saw { key: ContactKey(t as u32), pos: tgt.pos, err_m: err, side: None, posture, firing: false, down: true, class: None, cues: Default::default() });
                     }
                     self.tracks[idx] = None;
                     continue
@@ -431,6 +522,7 @@ impl HumanSenses {
                     // man's contrast is also washed out by light scattered in the smoke.
                     tau *= if tgt.firing { ts.sqrt() } else { ts };
                     if tau <= k::MIN_TRANSMITTANCE.v() { self.tracks[idx] = None; continue }
+                    smoke_ts = ts;
                 }
                 if !tracked {
                     if fails(u, lam_max * tau * dt) { continue }
@@ -452,10 +544,144 @@ impl HumanSenses {
                     (angle_diff(d.angle(), reference).abs() < k::ENEMY_CONE_RAD.v()).then_some(tgt.side)
                 } else { None };
                 let class = sight_class(tgt, r);
-                out[o].push(Percept::Saw { key: ContactKey(t as u32), pos, err_m: err, side, posture, firing, down, class });
+                // A tracked man is attended (he is looking at him).
+                let cues = if r > cue_max { PersonCues::default() } else { enemy_cues(tgt, r, obs.pos, light, smoke_ts, dur, key_f, t) };
+                out[o].push(Percept::Saw { key: ContactKey(t as u32), pos, err_m: err, side, posture, firing, down, class, cues });
+                if cues.activity == Activity::Throwing {
+                    out[o].push(Percept::SawThrow { by: Sighted::Contact(ContactKey(t as u32)), toward: tgt.pos + V2::from_angle(tgt.facing) * 20.0 });
+                }
             }
+            self.friend_pass(w, &tg, o, eye, qk_o, po, light, key_f, &mut out[o]);
         }
         self.tg = tg;
+    }
+
+    /// Friend percepts of observer `o`: presence by distance (FRIEND_RANGE, or
+    /// FRIEND_RANGE_STANDING for a man upright), with cues read as `friend_cues`.
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    fn friend_pass(&mut self, w: &World, tg: &[Tgt], o: usize, eye: V3, qk_o: [(i32, i32); 3], po: u8, light: f64, key_f: u64, out: &mut Vec<Percept>) {
+        let obs = &w.persons[o];
+        let me = tg[o];
+        // "Toward" for a friend's motion: toward the enemy as this observer believes.
+        // With no threat believed (none located, no fire in the last minute) there is no
+        // direction to read his motion against: RelDir::None.
+        let recent_fire = obs.belief.under_fire_at.is_some_and(|x| w.t - x < 60.0);
+        let threat_ref = obs.belief.situation.main_threat().filter(|x| x.1.intensity > 0.1).map(|x| x.0)
+            .or(obs.belief.threat_bearing.filter(|_| recent_fire));
+        let toward = threat_ref.map_or(V2::ZERO, V2::from_angle);
+        let watch_v = obs.watch.map(|(c, hw)| (V2::from_angle(c), if hw >= std::f64::consts::PI { -1.0 } else { hw.cos() }));
+        let fnear = std::mem::take(&mut self.fnear);
+        for &(t, r2) in &fnear {
+            let t = t as usize;
+            let tgt = &tg[t];
+            let d = tgt.pos - me.pos;
+            let r = r2.sqrt().max(0.5);
+            // Attention on his bearing (sector test by dot product: no atan2 per pair).
+            let sec = match watch_v { Some((u, ch)) => if d.dot(u) >= r * ch { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
+            let cues = self.friend_cues(w, tgt, cues::attended(me.att * sec), o, t, r, eye, qk_o, po, light, toward, key_f);
+            out.push(Percept::SawFriend { who: PersonId(t as u32), pos: tgt.pos, down: tgt.down, cues });
+            if cues.activity == Activity::Throwing {
+                out.push(Percept::SawThrow { by: Sighted::Friend(PersonId(t as u32)), toward: tgt.pos + V2::from_angle(tgt.facing) * 20.0 });
+            }
+        }
+        self.fnear = fnear;
+    }
+
+    /// Cues of friend `t` seen by observer `o` (presence is known within the friend ranges;
+    /// detail needs a sight line beyond FRIEND_NEAR_M, and no screening smoke).
+    #[allow(clippy::too_many_arguments)]
+    fn friend_cues(&mut self, w: &World, tgt: &Tgt, att: f64, o: usize, t: usize, r: f64, eye: V3, qk_o: [(i32, i32); 3], po: u8, light: f64, toward: V2, key_f: u64) -> PersonCues {
+        let idx = o * self.n + t;
+        if r > k::FRIEND_NEAR_M.v() {
+            let qlev: u8 = if r < 200.0 { 0 } else { 1 };
+            let key = SightKey { o: qk_o[qlev as usize], t: tgt.qk[qlev as usize], po, pt: tgt.pc, q: qlev };
+            let calls = self.calls;
+            let tau = match self.sight[idx] {
+                Some(e) if e.key == key || (o + t + calls as usize) & (k::FRIEND_LOS_REFRESH_CALLS as usize - 1) != 0 => e.tau,
+                _ => {
+                    self.los_queries += 1;
+                    let tau = line_of_sight(&mut self.clearance, &w.terrain, eye, tgt.pos, tgt.ground, tgt.posture);
+                    self.sight[idx] = Some(SightEntry { key, tau, call: calls });
+                    tau
+                }
+            };
+            if tau.is_none() { self.fdwell[idx] = f64::NAN; return PersonCues::default() }
+        }
+        let mut ts = 1.0;
+        if !w.smoke.is_empty() {
+            let aim = tgt.pos.with_z(tgt.ground + k::AIM_HEIGHT_FRAC.v() * tgt.posture.top_m());
+            ts = w.smoke_transmittance(eye, aim);
+            if ts < k::SMOKE_OPAQUE.v() { self.fdwell[idx] = f64::NAN; return PersonCues::default() }
+        }
+        let since = self.fdwell[idx];
+        let since = if since.is_nan() { self.fdwell[idx] = w.t; w.t } else { since };
+        let view = cues::View { att, scale: light * ts, flash: light * ts.sqrt(), dwell: w.t - since };
+        cues::read(tgt, r, &view, toward, || cues::normal(pair_draw(key_f, t), pair_draw(key_f ^ 1, t)))
+    }
+
+    /// Fire seen as such: tracer lines (even with the shooter unseen) and strikes kicking up
+    /// dust around a man (docs/04 §2.1 "Fire direction").
+    #[allow(clippy::needless_range_loop)]
+    fn fire_seen(&mut self, w: &World, stimuli: &[Stimulus], out: &mut [Vec<Percept>]) {
+        let n = self.n;
+        let light = k::LIGHT_DAY.v();
+        // Tracer lines.
+        for si in 0..self.tracers.len() {
+            let sh = self.tracers[si].0 as usize;
+            let tg = self.tg[sh];
+            let (from, to) = (tg.pos, tg.aim_pt);
+            let class = tg.wclass;
+            for o in 0..n {
+                let obs = &w.persons[o];
+                if o == sh || !obs.can_act() { continue }
+                let (d, u) = rb_core::geom::point_segment(obs.pos, from, to);
+                let near_pt = from.lerp(to, u);
+                let f = cues::attended(self.tg[o].att * sector_factor(obs, (near_pt - obs.pos).angle()));
+                let mut scale = light;
+                if !w.smoke.is_empty() {
+                    let ts = w.smoke_transmittance(obs.eye(self.ground[o]), near_pt.with_z(self.ground[sh] + 1.0));
+                    if ts < k::SMOKE_OPAQUE.v() { continue }
+                    scale *= ts.sqrt();
+                }
+                let lim = k::CUE_TRACER_PERIPH_M.v() + (k::CUE_TRACER_M.v() - k::CUE_TRACER_PERIPH_M.v()) * f;
+                if d > lim * scale { continue }
+                // Where the line starts is placed with an across-line error growing with range.
+                let mut rng = Rng::stream(w.seed, &[tag::PERCEPTION, 0x7AC4, w.tick, o as u64, sh as u64]);
+                let err = k::FIRE_BEARING_SD_TRACER.v() * obs.pos.dist(from) * rng.normal();
+                let across = (to - from).norm().perp();
+                out[o].push(Percept::SawFire { from: Some(from + across * err), toward: to, class });
+            }
+        }
+        // Strikes around near-missed men.
+        self.victims.clear();
+        for s in stimuli {
+            if let Stimulus::NearMiss { victim, .. } = *s { if !self.victims.contains(&victim) { self.victims.push(victim); } }
+        }
+        let near2 = k::FRIEND_NEAR_M.v().powi(2);
+        for vi in 0..self.victims.len() {
+            let v = self.victims[vi].0 as usize;
+            let vp = self.tg[v].pos;
+            for o in 0..n {
+                let obs = &w.persons[o];
+                if o == v || !obs.can_act() { continue }
+                let dv = vp - obs.pos;
+                let r2 = dv.len2();
+                if r2 > k::CUE_STRIKES_M.v().powi(2) { continue }
+                // Seen ground near him: a neighbour, or a sight line to him known from the cache.
+                if r2 > near2 && !self.sight[o * n + v].is_some_and(|e| e.tau.is_some()) { continue }
+                let f = cues::attended(self.tg[o].att * sector_factor(obs, dv.angle()));
+                let mut scale = light;
+                if !w.smoke.is_empty() {
+                    let ts = w.smoke_transmittance(obs.eye(self.ground[o]), vp.with_z(self.ground[v] + 0.3));
+                    if ts < k::SMOKE_OPAQUE.v() { continue }
+                    scale *= ts;
+                }
+                let lim = k::CUE_STRIKES_PERIPH_M.v() + (k::CUE_STRIKES_M.v() - k::CUE_STRIKES_PERIPH_M.v()) * f;
+                if r2 > (lim * scale).powi(2) { continue }
+                out[o].push(Percept::SawFire { from: None, toward: vp, class: None });
+            }
+        }
     }
 
     #[allow(clippy::needless_range_loop)]
@@ -564,12 +790,13 @@ impl SensesModel for HumanSenses {
         self.ground.clear();
         self.ground.extend(w.persons.iter().map(|p| w.terrain.ground(p.pos)));
         self.calls += 1;
-        self.vision(w, dt, out);
+        self.vision(w, stimuli, dt, out);
+        self.fire_seen(w, stimuli, out);
         self.hearing(w, stimuli, out);
     }
 
     fn integrate(&mut self, w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<Received>], dt: f64) {
         for e in self.pending.drain(..) { w.log.push(e); }
-        integrate::integrate(w, percepts, inbox, dt, &mut self.next_key);
+        integrate::integrate(w, percepts, inbox, dt, &mut self.next_key, &mut self.noticed);
     }
 }

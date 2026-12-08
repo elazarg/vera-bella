@@ -22,6 +22,7 @@ use rb_core::data::WeaponClass;
 use rb_core::org::{Billet, Echelon};
 use rb_core::{Rng, Time};
 
+mod clearing;
 mod ground;
 mod individual;
 mod messenger;
@@ -206,6 +207,7 @@ impl Controller for Soldier {
         self.individual.personal(obs, &sit, &mut plan);
         self.individual.reflex(obs, &sit, &mut plan);
         self.individual.weapon(obs, &sit, &mut plan);
+        self.individual.grenade_caution(obs, &mut plan);
         let why = plan.why.map_or("idle", |w| w.0);
         self.log.note(obs.t, why);
         self.individual.finish(obs, &sit, plan)

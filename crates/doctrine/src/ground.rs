@@ -236,6 +236,96 @@ impl<'a> Ground<'a> {
     }
 }
 
+// ------------------------------------------------------------------ linear works
+
+/// A linear field work that infantry clear by rolling along it (FM 7-10, 1944, and FM 21-100,
+/// 1941: a trench is cleared from one end by bounds, grenades thrown ahead; grade C): a trench,
+/// or a hedgerow bank with the enemy strung along it. `a`..`b` is the line the clearing party
+/// moves along (the trench floor between parapet and parados, or the foot of the bank).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct LinearWork {
+    pub a: V2,
+    pub b: V2,
+    pub trench: bool,
+}
+
+impl LinearWork {
+    pub fn len(&self) -> f64 { self.a.dist(self.b) }
+    pub fn dir(&self) -> V2 { (self.b - self.a).norm() }
+    /// Distance along the work from `a` (unclamped).
+    pub fn along(&self, p: V2) -> f64 { (p - self.a).dot(self.dir()) }
+    /// Distance from the line of the work.
+    pub fn lateral(&self, p: V2) -> f64 { (p - self.a).cross(self.dir()).abs() }
+    /// Point on the line at distance `s` from `a`, kept within the work.
+    pub fn point(&self, s: f64) -> V2 { self.a + self.dir() * s.clamp(0.0, self.len()) }
+    /// Is `p` on the work: within `lat` m of its line and between its ends (± `slack` m)?
+    pub fn holds(&self, p: V2, lat: f64, slack: f64) -> bool {
+        let s = self.along(p);
+        self.lateral(p) <= lat && s >= -slack && s <= self.len() + slack
+    }
+    /// The same work traversed the other way.
+    pub fn flipped(&self) -> LinearWork { LinearWork { a: self.b, b: self.a, trench: self.trench } }
+}
+
+/// Trench geometry (grade D): parapet and parados are low earth walls 0.3–1.5 m high, 1.5–4 m
+/// apart, parallel, overlapping for at least 10 m.
+const TRENCH_MIN_LEN_M: f64 = 10.0;
+const TRENCH_GAP_M: (f64, f64) = (1.5, 4.0);
+const TRENCH_H_M: (f64, f64) = (0.3, 1.5);
+
+/// Every trench on the map, found as pairs of parallel low walls (the terrain has no pits, so a
+/// trench is drawn as its two lips). Uses only the map every man carries.
+pub(crate) fn trenches(map: &Terrain) -> Vec<LinearWork> {
+    // a bank topped by a hedge on the same line is a hedgerow, not the lip of a trench
+    let hedged = |w: &rb_core::terrain::Wall| {
+        map.walls.iter().any(|h| h.material == rb_core::terrain::Material::Hedge && point_segment(h.a, w.a, w.b).0 < 0.5 && point_segment(h.b, w.a, w.b).0 < 0.5)
+    };
+    let ok = |w: &&rb_core::terrain::Wall| (TRENCH_H_M.0..=TRENCH_H_M.1).contains(&w.height_m) && w.a.dist(w.b) >= TRENCH_MIN_LEN_M && !hedged(w);
+    let walls: Vec<_> = map.walls.iter().filter(ok).collect();
+    let mut out = Vec::new();
+    for (i, w1) in walls.iter().enumerate() {
+        let d1 = (w1.b - w1.a).norm();
+        let l1 = w1.a.dist(w1.b);
+        for w2 in walls.iter().skip(i + 1) {
+            let d2 = (w2.b - w2.a).norm();
+            if d1.dot(d2).abs() < 0.99 {
+                continue;
+            }
+            let gap = (w2.a - w1.a).cross(d1);
+            if !(TRENCH_GAP_M.0..=TRENCH_GAP_M.1).contains(&gap.abs()) {
+                continue;
+            }
+            let (sa, sb) = ((w2.a - w1.a).dot(d1), (w2.b - w1.a).dot(d1));
+            let (lo, hi) = (sa.min(sb).max(0.0), sa.max(sb).min(l1));
+            if hi - lo < TRENCH_MIN_LEN_M {
+                continue;
+            }
+            // the floor: midway between the lips (cross > 0 means w2 lies to the right of d1)
+            let n = -d1.perp() * gap.signum();
+            let off = n * (gap.abs() * 0.5);
+            out.push(LinearWork { a: w1.a + d1 * lo + off, b: w1.a + d1 * hi + off, trench: true });
+        }
+    }
+    out
+}
+
+/// A hedgerow bank (an earth wall at least 20 m long and 0.5 m high) passing within `r` m of
+/// `p`; the clearing line runs along its foot on the side of `side`.
+pub(crate) fn bank_near(map: &Terrain, p: V2, r: f64, side: V2) -> Option<LinearWork> {
+    map.walls
+        .iter()
+        .filter(|w| w.material == rb_core::terrain::Material::Earth && w.height_m >= 0.5 && w.a.dist(w.b) >= 20.0)
+        .filter(|w| point_segment(p, w.a, w.b).0 <= r)
+        .min_by(|x, y| point_segment(p, x.a, x.b).0.total_cmp(&point_segment(p, y.a, y.b).0))
+        .map(|w| {
+            let d = (w.b - w.a).norm();
+            let n = d.perp();
+            let n = if (side - w.a).dot(n) >= 0.0 { n } else { -n };
+            let off = n * (w.thickness_m * 0.5 + 1.0);
+            LinearWork { a: w.a + off, b: w.b + off, trench: false }
+        })
+}
+
 fn rdp(path: &[V2], a: usize, b: usize, tol: f64, keep: &mut [bool]) {
     if b <= a + 1 {
         return;
@@ -262,6 +352,26 @@ mod tests {
 
     /// 600 × 1200 m; objective at (300, 1000) looking south.
     fn base() -> Terrain { Terrain::flat(600.0, 1200.0, 4.0) }
+
+    #[test]
+    fn trench_found_from_two_parallel_low_walls() {
+        // the Brécourt trench: two 0.8 m earth walls 2.5 m apart; a hedgerow bank beside it
+        let mut t = base();
+        for y in [295.0, 297.5] {
+            t.walls.push(Wall { a: V2::new(120.0, y), b: V2::new(420.0, y), height_m: 0.8, thickness_m: 0.8, material: Material::Earth });
+        }
+        t.walls.push(Wall { a: V2::new(10.0, 300.0), b: V2::new(430.0, 300.0), height_m: 1.0, thickness_m: 1.8, material: Material::Earth });
+        t.walls.push(Wall { a: V2::new(10.0, 300.0), b: V2::new(430.0, 300.0), height_m: 2.8, thickness_m: 1.5, material: Material::Hedge });
+        t.cut_gaps(Material::Hedge, &[V2::new(60.0, 300.0)], 4.0);
+        let tr = trenches(&t);
+        assert_eq!(tr.len(), 1, "{tr:?}");
+        let w = tr[0];
+        assert!((w.a.y - 296.25).abs() < 1e-6 && (w.b.y - 296.25).abs() < 1e-6, "{w:?}");
+        assert!((w.len() - 300.0).abs() < 1e-6);
+        assert!(w.holds(V2::new(200.0, 296.0), 1.5, 0.0));
+        let b = bank_near(&t, V2::new(200.0, 299.0), 6.0, V2::new(200.0, 250.0)).unwrap();
+        assert!(!b.trench && b.a.y < 300.0, "{b:?}");
+    }
 
     #[test]
     fn support_position_prefers_a_wall_facing_the_objective() {

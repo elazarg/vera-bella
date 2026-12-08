@@ -30,6 +30,8 @@ pub enum Phase {
     Bounding,
     /// Assault: grenades and the rush onto the objective.
     Final,
+    /// On the objective, clearing the linear work it lies on (trench, hedgerow bank) by bounds.
+    Clearing,
     /// On the objective.
     Consolidate,
     /// Moving to a position to defend or support from.
@@ -68,6 +70,12 @@ pub struct SquadLeaderDrill {
     fallback_at: Time,
     /// Casualties already screened with smoke.
     smoked_for: Vec<PersonId>,
+    /// A whistle signal to blow (the clearing party calls the base of fire's shift).
+    whistle: Option<u8>,
+    /// "Shift fire" called for this order.
+    shift_called: bool,
+    /// Since when the clearing frame has been lost.
+    clear_lost: Option<Time>,
 }
 
 impl SquadLeaderDrill {
@@ -96,6 +104,9 @@ impl SquadLeaderDrill {
             opened_fire: false,
             fallback_at: -1e9,
             smoked_for: Vec::new(),
+            whistle: None,
+            shift_called: false,
+            clear_lost: None,
         }
     }
 
@@ -148,6 +159,9 @@ impl SquadLeaderDrill {
             self.wait_since = None;
             self.superior_advance = false;
             self.opened_fire = false;
+            self.shift_called = false;
+            self.clear_lost = None;
+            self.whistle = None;
         }
         let task = order.as_ref().map(|o| o.task.clone());
 
@@ -207,7 +221,11 @@ impl SquadLeaderDrill {
 
         // one utterance per step: drill commands first, then reports upward
         if can_say(obs) && plan.say.is_none() {
-            if let Some(c) = self.shouts.pop_front() {
+            if let Some(code) = self.whistle.take() {
+                let to = Addressee::Unit(obs.billet.parent_unit.unwrap_or(obs.billet.unit));
+                plan.say(Act::Say { channel: Channel::Whistle, to, content: Content::Code(code) });
+                plan.note(42, "whistle: shift fire, the clearing party is in the work");
+            } else if let Some(c) = self.shouts.pop_front() {
                 plan.say(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::Unit(obs.billet.unit), content: Content::Command(c) });
                 plan.note(41, "shouting a drill command to the squad");
             } else {
@@ -511,17 +529,79 @@ impl SquadLeaderDrill {
             Phase::Final => {
                 ind.assault_fire = true;
                 if d <= 8.0 {
-                    self.set_phase(Phase::Consolidate, t);
                     self.complete(t);
+                    if ind.clear_frame(obs, me.pos, obj).is_some() {
+                        self.start_clearing(obs, t);
+                    } else {
+                        self.set_phase(Phase::Consolidate, t);
+                    }
                 } else {
                     plan.go(obj, Pace::Rush, 75, "final assault: rushing the objective");
                 }
             }
+            Phase::Clearing => self.clearing(obs, sit, ind, plan, obj),
             _ => {
-                plan.stay(40, "consolidating on the objective");
-                plan.set_posture(40, Posture::Prone);
+                // enemy found along the work the objective lies on: clear it
+                if ind.clear_frame(obs, me.pos, obj).is_some() {
+                    self.start_clearing(obs, t);
+                    return;
+                }
+                if d > 8.0 {
+                    // back from clearing the work: reorganise on the objective itself
+                    plan.go(obj, Pace::Quick, 40, "consolidate: back to the objective");
+                } else {
+                    plan.stay(40, "consolidating on the objective");
+                    plan.set_posture(40, Posture::Prone);
+                }
                 plan.watch = Some(Some((dir, 0.8)));
             }
+        }
+    }
+
+    /// Into the clearing drill: call the base of fire's shift (whistle code for "shift fire" if
+    /// the signal plan has one, FM 7-10 1944: supporting fires are shifted on signal from the
+    /// assault; grade C).
+    fn start_clearing(&mut self, obs: &Observation, t: Time) {
+        self.set_phase(Phase::Clearing, t);
+        self.clear_lost = None;
+        if !self.shift_called {
+            self.shift_called = true;
+            self.whistle = obs.billet.signals.whistle_code(Command::ShiftFire);
+        }
+    }
+
+    /// The leader in the clearing drill (`clearing`): he follows a few metres behind the lead
+    /// pair along the work, never past the nearest enemy, and ends the drill when no enemy is
+    /// left along the work within reach (then consolidates on the objective).
+    fn clearing(&mut self, obs: &Observation, sit: &Sit, ind: &mut Individual, plan: &mut Plan, obj: V2) {
+        use crate::clearing::LEADER_GAP_M;
+        let t = obs.t;
+        let me = obs.me;
+        ind.assault_fire = true;
+        let Some(f) = ind.clear_frame(obs, me.pos, obj) else {
+            let since = *self.clear_lost.get_or_insert(t);
+            if t - since >= 5.0 {
+                self.set_phase(Phase::Consolidate, t);
+            }
+            plan.stay(75, "clearing: no enemy in sight along the work");
+            return;
+        };
+        self.clear_lost = None;
+        let w = f.work;
+        let s_me = w.along(me.pos);
+        let (pair, _) = ind.clear_roster(obs);
+        let rear = pair.iter().filter_map(|&m| sit.friend_pos(obs, m)).filter(|p| w.holds(*p, 6.0, 5.0)).map(|p| w.along(p)).fold(f64::INFINITY, f64::min);
+        let low = if w.trench { Posture::Kneeling } else { Posture::Prone };
+        let want = if rear.is_finite() { (rear - LEADER_GAP_M).min(f.enemy_s - 3.0) } else { s_me };
+        if want > s_me + 2.0 {
+            plan.go(w.point(want), Pace::Rush, 75, "clearing: following the lead pair along the work");
+        } else {
+            plan.stay(75, "clearing: directing the clearing party");
+            plan.set_posture(75, low);
+        }
+        plan.watch = Some(Some((w.dir().angle(), 0.5)));
+        if sit.target.is_none() {
+            plan.face = Some(w.dir().angle());
         }
     }
 

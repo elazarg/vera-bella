@@ -610,6 +610,8 @@ fn partial(c: &Content, rng: &mut Rng) -> Content {
             at: jitter(*at, 30.0, rng), count: *count, side: *side, observed_at: *observed_at,
         }),
         Content::Command(Command::Enemy { bearing }) => Content::Command(Command::Enemy { bearing: bearing + rng.gauss(0.0, 0.3) }),
+        // "Grenade!" heard, the throw half seen: where it goes is known roughly (1 sd 5 m).
+        Content::Command(Command::Grenade { at }) => Content::Command(Command::Grenade { at: jitter(*at, 5.0, rng) }),
         other => other.clone(),
     }
 }
@@ -660,6 +662,8 @@ fn confuse_command(c: Command, rng: &mut Rng) -> Command {
         Command::FollowMe => Command::GetDown,
         Command::Rally => Command::OnMe,
         Command::OnMe => Command::Rally,
+        // A shout of "grenade!" half heard still reads as "get down!".
+        Command::Grenade { .. } => Command::GetDown,
         // Left/right confusion: the bearing is mirrored to the other side by a quarter turn.
         Command::Enemy { bearing } => Command::Enemy { bearing: bearing + if rng.chance(0.5) { 1.0 } else { -1.0 } * std::f64::consts::FRAC_PI_2 },
     }

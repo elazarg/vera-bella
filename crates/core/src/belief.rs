@@ -52,6 +52,130 @@ pub struct Belief {
     pub under_fire_at: Option<Time>,
     /// Bearing of the most recent incoming fire, radians, if known.
     pub threat_bearing: Option<f64>,
+    /// What this man makes of the fight from what he has seen and heard (docs/04 §3).
+    pub situation: SituationEstimate,
+}
+
+/// Accumulated evidence for a proposition, in log-odds, decaying toward a prior
+/// (docs/04 §3.1). `v`: log-odds; `conf`: decayed sum of |weight| received (how much has been
+/// seen, either way); `at`: time of the last update with a non-zero weight.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Evidence { pub v: f64, pub conf: f64, pub at: Time }
+impl Evidence {
+    /// Log-odds bound: evidence saturates (p ~ 0.998).
+    pub const CAP: f64 = 6.0;
+    pub const fn prior(v: f64) -> Evidence { Evidence { v, conf: 0.0, at: -1e9 } }
+    /// Probability of the proposition.
+    pub fn p(&self) -> f64 { 1.0 / (1.0 + (-self.v).exp()) }
+    /// Strength above `prior`, 0..1, saturating `sat` log-odds above it.
+    pub fn above(&self, prior: f64, sat: f64) -> f64 { ((self.v - prior) / sat).clamp(0.0, 1.0) }
+    /// Relax toward `prior` with time constant `tau_s` over `dt` s.
+    pub fn decay(&mut self, prior: f64, tau_s: f64, dt: f64) {
+        let k = (-dt / tau_s.max(1e-6)).exp();
+        self.v = prior + (self.v - prior) * k;
+        self.conf *= k;
+    }
+    /// Add `w` log-odds of evidence (negative: against) at time `t`.
+    pub fn add(&mut self, w: f64, t: Time) {
+        if w == 0.0 { return }
+        self.v = (self.v + w).clamp(-Self::CAP, Self::CAP);
+        self.conf += w.abs();
+        self.at = t;
+    }
+}
+impl Default for Evidence { fn default() -> Self { Evidence::prior(0.0) } }
+
+/// Number of bearing sectors in `SituationEstimate::threat` (22.5 degrees each, sector 0 centred
+/// on bearing 0 = east, counter-clockwise).
+pub const THREAT_SECTORS: usize = 16;
+
+/// Believed enemy threat from one bearing sector.
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub struct ThreatSector {
+    /// 0 quiet .. 1 heavy, decaying.
+    pub intensity: f64,
+    /// Nearest range estimate of the threat in this sector, m (None: unknown).
+    pub range_m: Option<f64>,
+    pub at: Time,
+    /// Share of the intensity from his own senses (fire heard, seen or felt), as opposed to
+    /// inferred from what friends do (their fire, their falling, their going to ground), 0..1.
+    pub direct: f64,
+}
+
+/// What a man believes of his leader.
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub enum LeaderState {
+    #[default]
+    Unknown,
+    /// I am the acting leader as far as I know.
+    Myself,
+    Active,
+    Pinned,
+    /// Seen down at `since`.
+    Down { since: Time },
+    /// Not seen or heard since `since` for longer than the leader-contact time.
+    NotSeen { since: Time },
+}
+
+/// Belief about the phase of the action. Until plans exist (docs/04 §5) this holds only the
+/// drill-level inference "our advance or assault has started".
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub struct PhaseBelief {
+    pub advance_started: Evidence,
+}
+
+/// A man's estimate of the situation (docs/04 §3.1). Built only from percepts and messages
+/// (P3), updated by rb-senses `integrate`. Evidence priors and decays are senses parameters.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct SituationEstimate {
+    /// Threat by bearing sector (THREAT_SECTORS entries once updated; empty = nothing yet).
+    pub threat: Vec<ThreatSector>,
+    pub enemy_assaulting: Evidence,
+    pub flank_or_rear_threat: Evidence,
+    /// Friends seen at L1 or better this step (not down).
+    pub friends_visible: u16,
+    /// A friend has recently been seen struck or going down.
+    pub friends_down: Evidence,
+    /// Fraction of the members of my unit I know of whom I believe down, 0..1.
+    pub unit_down_frac: f64,
+    pub friends_pinned: Evidence,
+    pub friends_falling_back: Evidence,
+    pub friends_engaging: Evidence,
+    pub leader: LeaderState,
+    /// Who I take to be my leader (designated, or next in succession once he is believed down).
+    pub leader_id: Option<PersonId>,
+    pub phase: PhaseBelief,
+    /// Own machine gun or automatic rifle last seen firing, and whether one is known at all.
+    pub own_mg_fired_at: Option<Time>,
+    /// 0 quiet .. 1 desperate.
+    pub severity: f64,
+    /// The part of `severity` that is appraisal of what others do and what is coming
+    /// (excludes his own wounds and isolation, which are stress inputs in their own right).
+    pub severity_appraisal: f64,
+    /// -1 losing .. +1 winning.
+    pub momentum: f64,
+    /// Log-odds behind `momentum` (momentum = tanh(v / 2)).
+    pub momentum_ev: Evidence,
+    /// Friends' postures as last seen, and when (for "goes prone"); only those seen last step kept.
+    pub seen_postures: Vec<(PersonId, crate::person::Posture, Time)>,
+    pub updated_at: Time,
+}
+impl SituationEstimate {
+    /// Sector index of a bearing (radians).
+    pub fn sector(bearing: f64) -> usize {
+        let w = std::f64::consts::TAU / THREAT_SECTORS as f64;
+        (((bearing / w).round() as i64).rem_euclid(THREAT_SECTORS as i64)) as usize
+    }
+    /// Centre bearing of a sector, radians.
+    pub fn sector_bearing(i: usize) -> f64 { i as f64 * std::f64::consts::TAU / THREAT_SECTORS as f64 }
+    /// Threat intensity at a bearing (0 if nothing known).
+    pub fn threat_at(&self, bearing: f64) -> f64 { self.threat.get(Self::sector(bearing)).map_or(0.0, |s| s.intensity) }
+    /// The most threatening sector: (centre bearing, sector), if any has intensity > 0.
+    pub fn main_threat(&self) -> Option<(f64, &ThreatSector)> {
+        self.threat.iter().enumerate().filter(|(_, s)| s.intensity > 0.0)
+            .max_by(|a, b| a.1.intensity.total_cmp(&b.1.intensity))
+            .map(|(i, s)| (Self::sector_bearing(i), s))
+    }
 }
 impl Belief {
     pub fn contact(&self, k: ContactKey) -> Option<&Contact> { self.contacts.iter().find(|c| c.key == k) }

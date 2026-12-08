@@ -54,6 +54,11 @@ pub enum Command {
     Enemy { bearing: f64 },
     /// Attention to me / come here.
     OnMe,
+    /// "Grenade!" / "Fire in the hole!": shouted by a man as he throws a hand grenade, with the
+    /// point it is thrown at (listeners see the throw and know where it goes). Comrades keep clear
+    /// of the burst until it has gone off (FM 21-100, 1941; FM 23-30, 1944, hand grenades;
+    /// grade C).
+    Grenade { at: V2 },
 }
 
 #[derive(Clone, Debug, PartialEq)]

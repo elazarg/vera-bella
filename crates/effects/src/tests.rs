@@ -24,14 +24,14 @@ pub fn catalogue() -> Catalogue {
                 bullet_kg: p(0.0097, "kg"), muzzle_v: p(853.0, "m/s"), bc_g1: p(0.39, "lb/in^2"),
                 dispersion_mrad: p(0.3, "mrad"), capacity: 8, cyclic_rpm: p(0.0, "rpm"),
                 min_interval_s: p(0.5, "s"), reload_s: p(3.0, "s"), mass_kg: p(4.4, "kg"),
-                automatic: false, bipod: false, report_db: p(157.0, "dB"), battle_zero_m: p(228.6, "m"),
+                automatic: false, bipod: false, report_db: p(157.0, "dB"), battle_zero_m: p(228.6, "m"), tracer_ratio: 0.0,
             },
             WeaponType {
                 name: "MG 42", class: WeaponClass::Gpmg,
                 bullet_kg: p(0.0128, "kg"), muzzle_v: p(755.0, "m/s"), bc_g1: p(0.55, "lb/in^2"),
                 dispersion_mrad: p(0.8, "mrad"), capacity: 50, cyclic_rpm: p(1200.0, "rpm"),
                 min_interval_s: p(0.05, "s"), reload_s: p(6.0, "s"), mass_kg: p(11.6, "kg"),
-                automatic: true, bipod: true, report_db: p(160.0, "dB"), battle_zero_m: p(0.0, "m"),
+                automatic: true, bipod: true, report_db: p(160.0, "dB"), battle_zero_m: p(0.0, "m"), tracer_ratio: 0.2,
             },
         ],
     }

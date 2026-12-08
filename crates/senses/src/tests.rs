@@ -222,7 +222,7 @@ fn heard_then_seen_merges() {
     s.integrate(&mut w, &pc3, &[], STEP);
     assert_eq!(w.persons[0].belief.contacts.len(), 2);
     // Seeing the first shooter replaces the heard contact, keeping the class.
-    let saw = vec![vec![Percept::Saw { key: ContactKey(1), pos: V2::new(402.0, 501.0), err_m: 4.0, side: None, posture: Posture::Prone, firing: true, down: false, class: None }], vec![]];
+    let saw = vec![vec![Percept::Saw { key: ContactKey(1), pos: V2::new(402.0, 501.0), err_m: 4.0, side: None, posture: Posture::Prone, firing: true, down: false, class: None, cues: Default::default() }], vec![]];
     advance(&mut w);
     s.integrate(&mut w, &saw, &[], STEP);
     let b = &w.persons[0].belief;
@@ -267,7 +267,7 @@ fn messages_update_belief() {
     assert_eq!(b.orders.len(), 1);
     assert_eq!(b.orders[0].id, 2);
     // Seeing the reported enemy merges with the report.
-    let saw = vec![vec![Percept::Saw { key: ContactKey(1), pos: V2::new(398.0, 505.0), err_m: 4.0, side: None, posture: Posture::Prone, firing: false, down: false, class: None }], vec![], vec![]];
+    let saw = vec![vec![Percept::Saw { key: ContactKey(1), pos: V2::new(398.0, 505.0), err_m: 4.0, side: None, posture: Posture::Prone, firing: false, down: false, class: None, cues: Default::default() }], vec![], vec![]];
     s.integrate(&mut w, &saw, &[], STEP);
     let b = &w.persons[0].belief;
     assert_eq!(b.contacts.len(), 1);
@@ -587,7 +587,7 @@ fn squad(lead_d: f64) -> World {
 }
 
 fn friend_percepts(w: &World) -> Vec<Vec<Percept>> {
-    vec![vec![Percept::SawFriend { who: PersonId(2), pos: w.persons[2].pos, down: false }], vec![], vec![]]
+    vec![vec![Percept::SawFriend { who: PersonId(2), pos: w.persons[2].pos, down: false, cues: Default::default() }], vec![], vec![]]
 }
 
 /// Seconds from a 3-round burst at 2 m until man 0 is Steady again (`din`: a firefight goes on
@@ -684,4 +684,374 @@ fn a_man_behind_a_parapet_toward_the_threat_counts_as_protected() {
     // the same wall behind him gives no protection from the front
     w.persons[0].facing = -std::f64::consts::FRAC_PI_2;
     assert!(!crate::integrate::protected(&w, &w.persons[0]));
+}
+
+// ---------------------------------------------------------------- person cues and the situation estimate (docs/04)
+
+use rb_core::belief::Evidence;
+use rb_core::person::Busy;
+use rb_core::ports::{Detail, Display, Gait, PersonCues, RelDir, Sighted};
+
+/// Blue squad on a line facing east (threat east), red far east. Person 0 is the observer
+/// (rear man, at x=100), members `ids` of unit 0 in succession order (leader first).
+fn blue_squad(pos: &[(f64, f64)], leader: u32) -> World {
+    let mut ps: Vec<_> = pos.iter().enumerate().map(|(i, &(x, y))| {
+        let mut p = person(i as u32, 0, 0, V2::new(x, y), Posture::Standing);
+        p.watch = Some((0.0, 0.8));
+        p.belief.threat_bearing = Some(0.0);
+        p.belief.under_fire_at = Some(0.0); // fire from the east just now: a threat is believed
+        p
+    }).collect();
+    ps[leader as usize].billet = rb_core::org::Billet::SquadLeader;
+    let n = ps.len() as u32;
+    ps.push(person(n, 1, 1, V2::new(900.0, 500.0), Posture::Prone));
+    let mut members: Vec<u32> = vec![leader];
+    members.extend((0..n).filter(|&i| i != leader));
+    world(3, ps, vec![unit(0, 0, members), unit(1, 1, vec![n])])
+}
+
+fn friend_cues(out: &[Vec<Percept>], o: usize, who: u32) -> Option<PersonCues> {
+    out[o].iter().find_map(|p| match p { Percept::SawFriend { who: w, cues, .. } if w.0 == who => Some(*cues), _ => None })
+}
+
+fn step_world(w: &mut World) { for p in w.persons.iter_mut() { let v = p.vel; p.pos = p.pos + v * STEP; } advance(w); }
+
+#[test]
+fn cue_levels_follow_range_attention_and_dwell() {
+    // Rear man 0; a friend rushing east at 30 m (near: no sight line needed), at 120 m, 300 m.
+    let mut w = blue_squad(&[(100.0, 500.0), (130.0, 500.0), (220.0, 500.0), (400.0, 500.0)], 0);
+    for i in 1..4 { w.persons[i].vel = V2::new(5.0, 0.0); w.persons[i].pace = Pace::Rush; }
+    w.persons[1].last_shot_t = 0.0;
+    w.persons[1].busy = Busy::Throwing { until: 10.0 };
+    let mut s = HumanSenses::new();
+    let mut out = Vec::new();
+    s.perceive(&w, &[], STEP, &mut out);
+    let c = friend_cues(&out, 0, 1).unwrap();
+    assert_eq!(c.level, Detail::L1, "first glimpse: no dwell yet for L2 ({c:?})");
+    assert_eq!(c.motion.unwrap().gait, Gait::Rush);
+    assert_eq!(c.motion.unwrap().dir, RelDir::Toward);
+    // After 1 s of dwell: firing, throwing, facing.
+    advance(&mut w); s.perceive(&w, &[], STEP, &mut out);
+    advance(&mut w); s.perceive(&w, &[], STEP, &mut out);
+    let c = friend_cues(&out, 0, 1).unwrap();
+    assert_eq!(c.level, Detail::L3, "{c:?}");
+    assert!(c.firing.is_some() && c.facing.is_some());
+    assert!(out[0].iter().any(|p| matches!(p, Percept::SawThrow { by: Sighted::Friend(PersonId(1)), .. })));
+    // Standing (friend range 150 m): 120 m in the watched sector reads posture and rush.
+    let c2 = friend_cues(&out, 0, 2).unwrap();
+    assert!(c2.level >= Detail::L1 && c2.motion.is_some(), "{c2:?}");
+    assert!(c2.firing.is_none());
+    // Beyond the friend range (300 m): not seen as a friend at all (presence model unchanged).
+    assert!(friend_cues(&out, 0, 3).is_none());
+    // Peripheral: looking away (west), the rush at 120 m is still made out (rush periph 200 m),
+    // but the posture of a still man at 200 m would not be; here: firing at 30 m is (150 m).
+    w.persons[0].watch = Some((std::f64::consts::PI, 0.5));
+    advance(&mut w); s.perceive(&w, &[], STEP, &mut out);
+    let c = friend_cues(&out, 0, 1).unwrap();
+    assert!(c.firing.is_some() && c.facing.is_none(), "peripheral at 30 m: no L3 ({c:?})");
+}
+
+#[test]
+fn smoke_blocks_friend_cues_and_what_they_tell() {
+    let mut w = blue_squad(&[(100.0, 500.0), (130.0, 500.0)], 0);
+    w.persons[1].vel = V2::new(5.0, 0.0);
+    w.persons[1].pace = Pace::Rush;
+    let mut s = HumanSenses::new();
+    let mut out = Vec::new();
+    s.perceive(&w, &[], STEP, &mut out);
+    assert!(friend_cues(&out, 0, 1).unwrap().motion.is_some());
+    w.smoke.push(cloud(V2::new(115.0, 500.0), 8.0));
+    advance(&mut w);
+    s.perceive(&w, &[], STEP, &mut out);
+    let c = friend_cues(&out, 0, 1).expect("he still knows where his neighbour is");
+    assert_eq!(c, PersonCues::default(), "screened: nothing of him is made out");
+    // Situation: a screened rush tells the rear man nothing.
+    let mut s2 = HumanSenses::new();
+    for _ in 0..10 { step_world(&mut w); w.smoke[0].pos = (w.persons[0].pos + w.persons[1].pos) * 0.5; s2.perceive(&w, &[], STEP, &mut out); s2.integrate(&mut w, &out, &[], STEP); }
+    let ph = w.persons[0].belief.situation.phase.advance_started;
+    assert!((ph.v - crate::params::EV_PRIOR.v()).abs() < 1e-9, "{ph:?}");
+}
+
+#[test]
+fn rear_man_infers_advance_from_front_men_rushing() {
+    // Rear man 0 at x=100, leader 1 and men 2, 3 ahead at 20-40 m, all facing the enemy (east).
+    let mut w = blue_squad(&[(100.0, 500.0), (120.0, 505.0), (130.0, 495.0), (140.0, 500.0)], 1);
+    let mut s = HumanSenses::new();
+    let mut out = Vec::new();
+    for _ in 0..4 { s.perceive(&w, &[], STEP, &mut out); s.integrate(&mut w, &out, &[], STEP); step_world(&mut w); }
+    let quiet = w.persons[0].belief.situation.phase.advance_started.p();
+    for i in 1..4 { w.persons[i].vel = V2::new(4.5, 0.0); w.persons[i].pace = Pace::Rush; }
+    let mut ps = vec![quiet];
+    for _ in 0..8 {
+        s.perceive(&w, &[], STEP, &mut out);
+        s.integrate(&mut w, &out, &[], STEP);
+        step_world(&mut w);
+        ps.push(w.persons[0].belief.situation.phase.advance_started.p());
+    }
+    println!("advance-started p: {ps:?}");
+    assert!(quiet < 0.15, "{quiet}");
+    assert!(ps.windows(2).all(|x| x[1] >= x[0]));
+    // Three men seen rushing for 4 s: about 1.8 log-odds (W_ADVANCE 0.3 per man per 2 s).
+    assert!(*ps.last().unwrap() > 3.0 * quiet && *ps.last().unwrap() > 0.4, "{ps:?}");
+    assert!(w.persons[0].belief.situation.momentum > 0.0);
+}
+
+/// Integrate-level fixture: observer 0 with leader 5 ahead; percepts built by hand.
+fn ambiguity_world(training_months: f64, cohesion: f64) -> World {
+    let mut w = blue_squad(&[(100.0, 500.0), (120.0, 500.0), (125.0, 505.0), (125.0, 495.0), (90.0, 520.0), (130.0, 500.0)], 5);
+    w.persons[0].skills.training_months = training_months;
+    w.units[0].cohesion = cohesion;
+    w
+}
+
+fn moving_friend(w: &World, who: u32, gait: Gait, dir: RelDir) -> Percept {
+    let cues = PersonCues { level: Detail::L2, posture: Some(Posture::Standing), motion: Some(rb_core::ports::MotionCue { gait, dir }), ..Default::default() };
+    Percept::SawFriend { who: PersonId(who), pos: w.persons[who as usize].pos, down: false, cues }
+}
+
+/// Falling-back probability for observer 0 after `steps` steps of seeing `movers` go back.
+fn falling_back_after(mut w: World, movers: &[u32], gait: Gait, steps: usize) -> f64 {
+    let mut s = HumanSenses::new();
+    for _ in 0..steps {
+        let mut pc = vec![vec![]; w.persons.len()];
+        pc[0].push(moving_friend(&w, 5, Gait::Still, RelDir::None)); // the leader, in view
+        for &m in movers { pc[0].push(moving_friend(&w, m, gait, RelDir::Rearward)); }
+        s.integrate(&mut w, &pc, &[], STEP);
+        advance(&mut w);
+    }
+    w.persons[0].belief.situation.friends_falling_back.p()
+}
+
+#[test]
+fn ambiguity_rule_runner_versus_flight() {
+    let runner = falling_back_after(ambiguity_world(6.0, 0.5), &[1], Gait::Walk, 8);
+    let flight = falling_back_after(ambiguity_world(6.0, 0.5), &[1, 2, 3], Gait::Rush, 8);
+    println!("falling back after 4 s: lone runner walking back {runner:.3}, three men rushing back {flight:.3}");
+    assert!(runner < 0.15, "{runner}");
+    assert!(flight > 0.8, "{flight}");
+    // Green troops read flight into the same cue sooner (short exposure, before saturation).
+    let green = falling_back_after(ambiguity_world(0.0, 0.1), &[1, 2, 3], Gait::Rush, 2);
+    let vet = falling_back_after(ambiguity_world(24.0, 0.9), &[1, 2, 3], Gait::Rush, 2);
+    let green_runner = falling_back_after(ambiguity_world(0.0, 0.1), &[1], Gait::Walk, 8);
+    println!("after 1 s: green {green:.3}, veteran {vet:.3}; green, lone runner {green_runner:.3}");
+    assert!(green > vet + 0.05, "{green} {vet}");
+    assert!(green_runner > runner && green_runner < 0.2);
+    // The same three men carrying the leader's order to withdraw read as benign.
+    let mut w = ambiguity_world(0.0, 0.1);
+    w.persons[0].belief.orders.push(Order { id: 9, issuer: PersonId(5), to: UnitId(0), task: Task::Withdraw { to: V2::new(0.0, 500.0) }, trigger: Trigger::Now, fire_at_will: true, issued_at: 0.0 });
+    let ordered = falling_back_after(w, &[1, 2, 3], Gait::Rush, 8);
+    assert!(ordered < 0.5 * flight, "{ordered}");
+}
+
+#[test]
+fn friend_struck_at_bearing_raises_threat_there() {
+    let b = 1.0; // north-east-ish, off the expected front (east)
+    let run = |falls: bool| {
+        let mut w = ambiguity_world(6.0, 0.5);
+        let mut s = HumanSenses::new();
+        let heard = Percept::HeardShot { bearing: b, bearing_err: 0.3, range_est_m: 400.0, class: None, key: None };
+        let mut pc = vec![vec![]; w.persons.len()];
+        pc[0] = vec![moving_friend(&w, 1, Gait::Still, RelDir::None)];
+        s.integrate(&mut w, &pc, &[], STEP);
+        advance(&mut w);
+        let mut f = moving_friend(&w, 1, Gait::Still, RelDir::None);
+        if falls { if let Percept::SawFriend { down, .. } = &mut f { *down = true; } }
+        pc[0] = vec![heard.clone(), f];
+        s.integrate(&mut w, &pc, &[], STEP);
+        w.persons[0].belief.situation.clone()
+    };
+    let (quiet, struck) = (run(false), run(true));
+    println!("threat at b: shot heard {:.3}, and a friend struck {:.3}; elsewhere {:.3}", quiet.threat_at(b), struck.threat_at(b), struck.threat_at(-2.0));
+    assert!(struck.threat_at(b) > quiet.threat_at(b) + 0.3);
+    assert_eq!(struck.threat_at(-2.0), 0.0);
+    assert!(struck.friends_down.p() > quiet.friends_down.p() + 0.1);
+    assert!(struck.severity > quiet.severity);
+    assert_eq!(struck.main_threat().unwrap().0, rb_core::belief::SituationEstimate::sector_bearing(rb_core::belief::SituationEstimate::sector(b)));
+}
+
+#[test]
+fn leader_seen_down_and_succession() {
+    let mut w = ambiguity_world(6.0, 0.5);
+    let mut s = HumanSenses::new();
+    let mut pc = vec![vec![]; w.persons.len()];
+    pc[0] = vec![moving_friend(&w, 5, Gait::Still, RelDir::None)];
+    s.integrate(&mut w, &pc, &[], STEP);
+    assert_eq!(w.persons[0].belief.situation.leader, rb_core::belief::LeaderState::Active);
+    assert_eq!(w.persons[0].belief.situation.leader_id, Some(PersonId(5)));
+    let sev0 = w.persons[0].belief.situation.severity;
+    advance(&mut w);
+    if let Percept::SawFriend { down, .. } = &mut pc[0][0] { *down = true; }
+    s.integrate(&mut w, &pc, &[], STEP);
+    let st = &w.persons[0].belief.situation;
+    assert!(matches!(st.leader, rb_core::belief::LeaderState::Down { .. }), "{:?}", st.leader);
+    assert!(st.severity > sev0 + 0.2, "{} {}", st.severity, sev0);
+    // After the hold time the next in succession (person 0 himself here: members [5, 0, ...]).
+    for _ in 0..200 { advance(&mut w); s.integrate(&mut w, &pc, &[], STEP); }
+    assert_eq!(w.persons[0].belief.situation.leader, rb_core::belief::LeaderState::Myself);
+}
+
+#[test]
+fn tracer_seen_far_and_tells_where_fire_goes() {
+    // A friendly MG (person 1) with tracer firing at an area 400 m east; observer 0 is 600 m
+    // south-west of the gun, too far to see him firing, but the tracer line is seen.
+    let mut w = blue_squad(&[(100.0, 100.0), (500.0, 600.0)], 0);
+    w.persons[0].watch = None; // scanning all round: tracer seen to ~700 m
+    w.catalogue.weapons.push(mg_type());
+    w.persons[1].kit.weapon = Some(rb_core::person::WeaponState { ty: rb_core::data::WeaponTypeId(0), loaded: 50, spare: 0, stoppage: false });
+    w.persons[1].aim = Some(rb_core::person::Aim { at: rb_core::control::AimPoint::Area(V2::new(900.0, 600.0)), since: 0.0 });
+    w.persons[1].last_shot_t = w.t + 0.5; // a 10-round burst
+    let stim = vec![Stimulus::Shot { shooter: PersonId(1), from: w.persons[1].pos, class: WeaponClass::Gpmg, db_1m: 162.0 }];
+    let mut seen = 0;
+    for seed in 0..40 {
+        w.seed = seed;
+        let mut s = HumanSenses::new();
+        let mut out = Vec::new();
+        s.perceive(&w, &stim, STEP, &mut out);
+        if let Some((from, toward)) = out[0].iter().find_map(|p| match p { Percept::SawFire { from: Some(f), toward, .. } => Some((*f, *toward)), _ => None }) {
+            seen += 1;
+            assert!(from.dist(w.persons[1].pos) < 100.0 && toward.dist(V2::new(900.0, 600.0)) < 1.0);
+            // ... and it moves his threat picture toward where it goes (a friendly line).
+            let gun = w.persons[1].pos;
+            w.persons[0].belief.friends.push(rb_core::belief::FriendMark { who: PersonId(1), pos: gun, at: w.t, status: rb_core::belief::FriendStatus::Ok });
+            s.integrate(&mut w, &out, &[], STEP);
+            let st = &w.persons[0].belief.situation;
+            assert!(st.threat_at((V2::new(900.0, 600.0) - w.persons[0].pos).angle()) > 0.2);
+            w.persons[0].belief = Default::default();
+        }
+    }
+    // P(at least one tracer in 10 rounds at 1 in 5) = 0.89.
+    assert!((28..=40).contains(&seen), "{seen}");
+}
+
+fn mg_type() -> rb_core::data::WeaponType {
+    use rb_core::data::{Grade, Param};
+    let p = |v| Param::new(v, "", Grade::D, "test");
+    rb_core::data::WeaponType {
+        name: "MG", class: WeaponClass::Gpmg, bullet_kg: p(0.0128), muzzle_v: p(755.0), bc_g1: p(0.58), dispersion_mrad: p(0.6),
+        capacity: 50, cyclic_rpm: p(1200.0), min_interval_s: p(0.3), reload_s: p(6.0), mass_kg: p(11.6), automatic: true, bipod: true,
+        report_db: p(162.0), battle_zero_m: p(200.0), tracer_ratio: 0.2,
+    }
+}
+
+#[test]
+fn enemy_cues_and_assault_evidence() {
+    // An enemy rushing at the observer from 120 m, tracked: assault evidence rises.
+    let mut w = pair(5, 120.0, Posture::Standing);
+    w.persons[1].vel = V2::new(-4.5, 0.0);
+    w.persons[1].pace = Pace::Rush;
+    let mut s = HumanSenses::new();
+    let mut out = Vec::new();
+    let mut seen = None;
+    for _ in 0..40 {
+        s.perceive(&w, &[], STEP, &mut out);
+        s.integrate(&mut w, &out, &[], STEP);
+        if let Some(c) = out[0].iter().find_map(|p| match p { Percept::Saw { cues, .. } => Some(*cues), _ => None }) { seen = Some(c); }
+        step_world(&mut w);
+        if w.persons[1].pos.x < 130.0 { break }
+    }
+    let c = seen.expect("seen");
+    assert_eq!(c.motion, Some(rb_core::ports::MotionCue { gait: Gait::Rush, dir: RelDir::Toward }));
+    let ea = w.persons[0].belief.situation.enemy_assaulting;
+    assert!(ea.p() > 0.5, "{ea:?}");
+    let _ = Evidence::default();
+    let _ = Display::None;
+}
+
+/// Percept stream and situation of a short battle with movement, fire and tracer: identical
+/// for the same seed.
+fn cue_battle(seed: u64) -> String {
+    let mut w = blue_squad(&[(100.0, 500.0), (120.0, 505.0), (130.0, 495.0), (140.0, 500.0), (110.0, 520.0)], 1);
+    w.seed = seed;
+    w.catalogue.weapons.push(mg_type());
+    w.persons[4].kit.weapon = Some(rb_core::person::WeaponState { ty: rb_core::data::WeaponTypeId(0), loaded: 50, spare: 0, stoppage: false });
+    w.persons[4].aim = Some(rb_core::person::Aim { at: rb_core::control::AimPoint::Area(V2::new(800.0, 500.0)), since: 0.0 });
+    for i in 1..4 { w.persons[i].vel = V2::new(3.0, 0.5 * i as f64 - 1.0); w.persons[i].pace = Pace::Rush; }
+    let mut s = HumanSenses::new();
+    let mut out = Vec::new();
+    let mut log = String::new();
+    for step in 0..40 {
+        let mut stim = vec![];
+        if step % 3 == 0 {
+            w.persons[4].last_shot_t = w.t + 0.4;
+            stim.push(Stimulus::Shot { shooter: PersonId(4), from: w.persons[4].pos, class: WeaponClass::Gpmg, db_1m: 162.0 });
+            stim.push(Stimulus::NearMiss { shooter: PersonId(5), victim: PersonId(2), miss_m: 2.0, supersonic: true, from: w.persons[5].pos });
+        }
+        s.perceive(&w, &stim, STEP, &mut out);
+        s.integrate(&mut w, &out, &[], STEP);
+        log.push_str(&format!("{out:?}"));
+        step_world(&mut w);
+    }
+    format!("{log}{:?}", w.persons.iter().map(|p| &p.belief.situation).collect::<Vec<_>>())
+}
+
+#[test]
+fn cue_determinism() {
+    let a = cue_battle(11);
+    assert_eq!(a, cue_battle(11));
+    assert!(a.contains("SawFire") && a.contains("Rush"));
+}
+
+/// Perceive and integrate separately timed, 40v40 hilly firefight (attackers advancing, MG-like
+/// bursts from defenders, near misses). Run: cargo test -p rb-senses --release -- --ignored --nocapture bench
+#[test]
+#[ignore]
+fn bench_perceive_integrate_40v40_firefight() {
+    let mut ps = Vec::new();
+    for i in 0..40u32 {
+        let mut p = person(i, 0, 0, V2::new(100.0 + 20.0 * i as f64, 500.0), Posture::Standing);
+        p.vel = V2::new(0.0, 1.4);
+        p.watch = Some((std::f64::consts::FRAC_PI_2, 0.6));
+        ps.push(p);
+    }
+    for i in 40..80u32 { let mut p = person(i, 1, 1, V2::new(100.0 + 20.0 * (i - 40) as f64, 800.0), Posture::Prone); p.watch = Some((-std::f64::consts::FRAC_PI_2, 0.6)); ps.push(p); }
+    let mut w = world(7, ps, vec![unit(0, 0, (0..40).collect()), unit(1, 1, (40..80).collect())]);
+    hilly(&mut w);
+    let mut s = HumanSenses::new();
+    let mut out = Vec::new();
+    let steps = 400;
+    let (mut tp, mut ti) = (0.0, 0.0);
+    for step in 0..steps {
+        let t = w.t;
+        w.noise.prune(t);
+        let mut stim = Vec::new();
+        for k in 0..12u32 {
+            let sh = 40 + (step as u32 * 7 + k * 3) % 40;
+            let from = w.persons[sh as usize].pos;
+            w.noise.recent.push(rb_core::world::Sound { pos: from, db_1m: 160.0, t: t - 0.04 * k as f64, source: Some(PersonId(sh)), kind: rb_core::world::SoundKind::Shot });
+            w.persons[sh as usize].last_shot_t = t;
+            stim.push(Stimulus::Shot { shooter: PersonId(sh), from, class: WeaponClass::Rifle, db_1m: 160.0 });
+            if k < 6 { stim.push(Stimulus::NearMiss { shooter: PersonId(sh), victim: PersonId((sh * 3 + k) % 40), miss_m: 4.0, supersonic: true, from }); }
+        }
+        // a third of the attackers fire too (friend firing cues)
+        for a in 0..13u32 { let i = ((step as u32 + a * 3) % 40) as usize; w.persons[i].last_shot_t = t; }
+        let t0 = std::time::Instant::now();
+        s.perceive(&w, &stim, STEP, &mut out);
+        tp += t0.elapsed().as_secs_f64();
+        let t1 = std::time::Instant::now();
+        s.integrate(&mut w, &out, &[], STEP);
+        ti += t1.elapsed().as_secs_f64();
+        // keep everyone able to act (the bench measures cost, not attrition)
+        for p in w.persons.iter_mut() { p.nerve = Default::default(); let v = p.vel; p.pos = p.pos + v * STEP; }
+        advance(&mut w);
+    }
+    let n = out.iter().map(|v| v.len()).sum::<usize>();
+    println!("40v40 hilly firefight, attackers advancing: perceive {:.1} us/call, integrate {:.1} us/call; percepts in last call {n}; LOS queries/call {:.0}", tp / steps as f64 * 1e6, ti / steps as f64 * 1e6, s.los_queries as f64 / steps as f64);
+}
+
+#[test]
+fn smoke_hides_tracer_line() {
+    let mut w = blue_squad(&[(100.0, 100.0), (500.0, 600.0)], 0);
+    w.persons[0].watch = None;
+    w.catalogue.weapons.push(mg_type());
+    w.persons[1].kit.weapon = Some(rb_core::person::WeaponState { ty: rb_core::data::WeaponTypeId(0), loaded: 50, spare: 0, stoppage: false });
+    w.persons[1].aim = Some(rb_core::person::Aim { at: rb_core::control::AimPoint::Area(V2::new(900.0, 600.0)), since: 0.0 });
+    w.persons[1].last_shot_t = w.t + 0.5;
+    w.smoke.push(cloud(V2::new(110.0, 110.0), 8.0)); // the observer sits in a screen
+    let stim = vec![Stimulus::Shot { shooter: PersonId(1), from: w.persons[1].pos, class: WeaponClass::Gpmg, db_1m: 162.0 }];
+    for seed in 0..20 {
+        w.seed = seed;
+        let mut out = Vec::new();
+        HumanSenses::new().perceive(&w, &stim, STEP, &mut out);
+        assert!(!out[0].iter().any(|p| matches!(p, Percept::SawFire { .. })));
+    }
 }

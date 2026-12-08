@@ -160,7 +160,8 @@ pub const PROTECTED_STRESS_K: Param = Param::new(0.35, "1", Grade::T, "estimate;
 /// top 0.35 m), and how far his body may be from its near face, m.
 pub const PROTECT_MIN_H_M: Param = Param::new(0.45, "m", Grade::D, "covers a prone man");
 pub const PROTECT_REACH_M: Param = Param::new(1.0, "m", Grade::D, "lying against the parapet");
-/// Stress impulses: friend seen going down within 30 m; own hit.
+/// Stress impulses: friend seen going down within 30 m (superseded: friends seen down now act
+/// through the situation estimate's severity, STRESS_SEVERITY_RATE; kept for reference); own hit.
 pub const STRESS_FRIEND_DOWN: Param = Param::new(0.08, "1", Grade::T, "casualty seen nearby");
 pub const FRIEND_DOWN_R_M: Param = Param::new(30.0, "m", Grade::D, "nearby");
 pub const STRESS_HIT: Param = Param::new(0.2, "1", Grade::T, "own wound");
@@ -186,3 +187,155 @@ pub const RALLY_SHOUT_DB_1M: Param = Param::new(88.0, "dB", Grade::D, "shouted s
 pub const RALLY_GLIMPSE_DB: Param = Param::new(52.0, "dB", Grade::T, "impulses fill ms of each second; tuned so the comms calibration firefight (115 dB impulsive 1-s level) leaves ~18 m of shouting range, as section 6");
 /// Within this distance a leader's presence counts whatever the noise (touch, gestures), m.
 pub const RALLY_TOUCH_M: Param = Param::new(3.0, "m", Grade::D, "beside the man");
+
+// ---------------------------------------------------------------- person cues (docs/04 §2.1)
+//
+// Ranges at which a cue on a seen person can be made out by day, attended (in the watched
+// sector, or a tracked contact) and peripheral, m. Grade D: docs/04 §2.1 table (estimates
+// after the Johnson criteria and field-observation practice; need sources). Between the two
+// the range is interpolated on the observer's attention; it is multiplied by the light factor
+// and by the smoke transmittance of the sight line (the square root of it for a muzzle flash
+// or tracer, which are bright point sources).
+
+/// Within this range a man knows where his neighbours are by day: no line of sight needed.
+pub const FRIEND_NEAR_M: Param = Param::new(50.0, "m", Grade::D, "docs/04 §2.2: neighbours known by sight and sound");
+pub const CUE_POSTURE_M: Param = Param::new(400.0, "m", Grade::D, "docs/04 §2.1: up/kneeling/down, attended");
+pub const CUE_POSTURE_PERIPH_M: Param = Param::new(150.0, "m", Grade::D, "docs/04 §2.1");
+pub const CUE_RUSH_M: Param = Param::new(400.0, "m", Grade::D, "docs/04 §2.1: rushing man, attended");
+pub const CUE_RUSH_PERIPH_M: Param = Param::new(200.0, "m", Grade::D, "docs/04 §2.1");
+pub const CUE_WALK_M: Param = Param::new(300.0, "m", Grade::D, "between rush and crawl; estimate");
+pub const CUE_WALK_PERIPH_M: Param = Param::new(120.0, "m", Grade::D, "estimate");
+pub const CUE_CRAWL_M: Param = Param::new(150.0, "m", Grade::D, "docs/04 §2.1");
+pub const CUE_CRAWL_PERIPH_M: Param = Param::new(50.0, "m", Grade::D, "estimate");
+/// Facing and aim bearing (L3).
+pub const CUE_FACING_M: Param = Param::new(100.0, "m", Grade::D, "docs/04 §2.1");
+pub const CUE_FACING_PERIPH_M: Param = Param::new(30.0, "m", Grade::D, "docs/04 §2.1");
+/// Firing (L2): an MG, small arms.
+pub const CUE_FIRE_MG_M: Param = Param::new(350.0, "m", Grade::D, "docs/04 §2.1");
+pub const CUE_FIRE_SMALL_M: Param = Param::new(200.0, "m", Grade::D, "docs/04 §2.1");
+pub const CUE_FIRE_PERIPH_M: Param = Param::new(150.0, "m", Grade::D, "docs/04 §2.1");
+/// Tracer line seen, m.
+pub const CUE_TRACER_M: Param = Param::new(1000.0, "m", Grade::D, "docs/04 §2.1: tracer 1000+ m");
+pub const CUE_TRACER_PERIPH_M: Param = Param::new(500.0, "m", Grade::D, "docs/04 §2.1");
+/// Strikes (dust spouts) seen around a man, m.
+pub const CUE_STRIKES_M: Param = Param::new(300.0, "m", Grade::D, "docs/04 §2.1: on dry ground");
+pub const CUE_STRIKES_PERIPH_M: Param = Param::new(120.0, "m", Grade::D, "estimate");
+/// Throwing (L2).
+pub const CUE_THROW_M: Param = Param::new(60.0, "m", Grade::D, "docs/04 §2.1");
+pub const CUE_THROW_PERIPH_M: Param = Param::new(25.0, "m", Grade::D, "docs/04 §2.1");
+/// Weapon state, reloading (L3); not peripherally.
+pub const CUE_WEAPON_STATE_M: Param = Param::new(80.0, "m", Grade::D, "docs/04 §2.1");
+/// Casualty handling (treating, carrying), and unarmed (L2).
+pub const CUE_CASUALTY_M: Param = Param::new(100.0, "m", Grade::D, "docs/04 §2.1: still vs moving 100 m");
+pub const CUE_CASUALTY_PERIPH_M: Param = Param::new(40.0, "m", Grade::D, "estimate");
+/// Nerve display (L2): cowering, fleeing.
+pub const CUE_DISPLAY_M: Param = Param::new(150.0, "m", Grade::D, "docs/04 §2.1");
+pub const CUE_DISPLAY_PERIPH_M: Param = Param::new(50.0, "m", Grade::D, "docs/04 §2.1");
+/// Minimum dwell (continuous observation) for L2 and L3 cues, attended, s; peripheral x2.
+pub const DWELL_L2_S: Param = Param::new(0.5, "s", Grade::D, "docs/04 §2.1");
+pub const DWELL_L3_S: Param = Param::new(1.0, "s", Grade::D, "docs/04 §2.1");
+/// Light factor on cue ranges. The world has no illumination model yet: daylight (1.0).
+pub const LIGHT_DAY: Param = Param::new(1.0, "1", Grade::D, "daylight reference");
+/// Error of a fire bearing read from a man's aim (L3) and from a tracer line, rad (1 sd).
+pub const FIRE_BEARING_SD_AIM: Param = Param::new(0.15, "rad", Grade::D, "~9 deg: reading where a rifle points at <100 m; estimate");
+pub const FIRE_BEARING_SD_TRACER: Param = Param::new(0.05, "rad", Grade::D, "a tracer line is plain; estimate");
+/// Two small-arms shots within this interval read as rapid fire, s.
+pub const RAPID_INTERVAL_S: Param = Param::new(3.0, "s", Grade::D, "aimed fire ~1 shot per 5-10 s, rapid ~1-2 s; estimate");
+/// Motion direction: |cos| of the angle to the reference above which motion is toward/away.
+pub const MOTION_DIR_COS: Param = Param::new(0.5, "1", Grade::D, "within 60 degrees of the line");
+/// Friend-pair sight lines beyond FRIEND_NEAR_M are refreshed at most every this many calls
+/// (staggered over pairs): cues there need not be fresher than ~2 s. A power of two.
+pub const FRIEND_LOS_REFRESH_CALLS: u64 = 4;
+
+// ---------------------------------------------------------------- situation estimate (docs/04 §3)
+//
+// Evidence weights are log-odds added per observation event (a struck friend, a throw, a blast)
+// or, for a state seen continuously (firing, rushing, cowering), per CUE_UNIT_S of observation.
+// All grade T: fitted against the validation bands, docs/04 §7 (start values from §3.2).
+
+/// One "observation" of a continuing state, s (a burst, a rush: the signature window).
+pub const CUE_UNIT_S: Param = Param::new(2.0, "s", Grade::T, "one burst / one rush seen ~ 2 s of watching");
+/// Prior log-odds of each evidence (p ~ 0.12), and of the phase belief.
+pub const EV_PRIOR: Param = Param::new(-2.0, "log-odds", Grade::T, "nothing seen: unlikely");
+/// Evidence saturation for severity terms: this many log-odds above the prior counts in full.
+pub const EV_SAT: Param = Param::new(3.0, "log-odds", Grade::T, "p from 0.12 to 0.73");
+/// Decay time constants, s.
+pub const TAU_THREAT_S: Param = Param::new(30.0, "s", Grade::T, "a sector quiet for a minute is half forgotten");
+pub const TAU_ASSAULT_S: Param = Param::new(30.0, "s", Grade::T, "estimate");
+pub const TAU_FLANK_S: Param = Param::new(60.0, "s", Grade::T, "fire from a flank is remembered");
+pub const TAU_DOWN_S: Param = Param::new(120.0, "s", Grade::T, "the shock of a man falling fades over minutes; sets the stress impulse with SEV_W_DOWN");
+pub const TAU_PINNED_S: Param = Param::new(20.0, "s", Grade::T, "estimate");
+pub const TAU_FALLBACK_S: Param = Param::new(30.0, "s", Grade::T, "estimate");
+pub const TAU_ENGAGING_S: Param = Param::new(20.0, "s", Grade::T, "estimate");
+pub const TAU_PHASE_S: Param = Param::new(60.0, "s", Grade::T, "an advance once seen started stays believed");
+pub const TAU_MOMENTUM_S: Param = Param::new(120.0, "s", Grade::T, "estimate");
+/// Threat weights (saturating: intensity = 1 - (1 - intensity) e^-w).
+pub const W_THREAT_HEARD: Param = Param::new(0.15, "1", Grade::T, "hostile report heard, per shooter per step");
+pub const W_THREAT_NEAR_MISS: Param = Param::new(0.4, "1", Grade::T, "crack with a bearing");
+pub const W_THREAT_SEEN_FIRING: Param = Param::new(0.5, "1", Grade::T, "enemy seen firing, per CUE_UNIT_S");
+pub const W_THREAT_SEEN: Param = Param::new(0.05, "1", Grade::T, "enemy seen, per CUE_UNIT_S");
+pub const W_FRIEND_FIRE: Param = Param::new(0.3, "1", Grade::T, "docs/04 §3.2: friend fires at bearing b, per burst");
+pub const W_FRIEND_STRUCK: Param = Param::new(1.0, "1", Grade::T, "docs/04 §3.2: friend seen struck");
+pub const W_FRIEND_PRONE: Param = Param::new(0.2, "1", Grade::T, "docs/04 §3.2: friend goes prone facing b");
+pub const W_TRACER: Param = Param::new(0.4, "1", Grade::T, "tracer line seen");
+/// Range assumed for a friend's target when only the bearing of his fire is seen, m.
+pub const FRIEND_TARGET_RANGE_M: Param = Param::new(250.0, "m", Grade::D, "typical small-arms engagement range");
+/// Friend struck: seen going down within this many s of incoming fire noticed.
+pub const STRUCK_WINDOW_S: Param = Param::new(3.0, "s", Grade::D, "falls just after the crack");
+/// Friend-down weight falls off beyond FRIEND_DOWN_R_M as (R/d).
+pub const W_FRIEND_DOWN: Param = Param::new(1.0, "log-odds", Grade::T, "docs/04 §3.2");
+pub const W_PINNED: Param = Param::new(0.3, "log-odds", Grade::T, "friend seen cowering or flat and idle under fire, per CUE_UNIT_S");
+pub const W_ACTIVE: Param = Param::new(0.1, "log-odds", Grade::T, "friend seen firing or moving: against pinned, per CUE_UNIT_S");
+pub const W_ENGAGING: Param = Param::new(0.3, "log-odds", Grade::T, "docs/04 §3.2 (per burst seen)");
+pub const W_ADVANCE: Param = Param::new(0.3, "log-odds", Grade::T, "docs/04 §3.2: friend rushing toward the enemy, per CUE_UNIT_S");
+pub const W_MOMENTUM_ADVANCE: Param = Param::new(0.1, "log-odds", Grade::T, "friends going forward");
+/// Ambiguity rule (docs/04 §3.2): weight on a friend moving rearward, per CUE_UNIT_S, times
+/// multipliers for flight cues and benign cues, times the observer's interpretation weight.
+pub const W_REARWARD: Param = Param::new(0.08, "log-odds", Grade::T, "a friend going back, nothing else known");
+pub const AMB_RUSH_K: Param = Param::new(2.0, "1", Grade::T, "running back");
+pub const AMB_UNARMED_K: Param = Param::new(2.0, "1", Grade::T, "weapon dropped");
+pub const AMB_FLEEING_K: Param = Param::new(3.0, "1", Grade::T, "seen fleeing (close)");
+pub const AMB_GROUP_K: Param = Param::new(0.6, "1", Grade::T, "each other man going back with him: x(1 + K (n-1))");
+pub const AMB_NO_LEADER_K: Param = Param::new(1.5, "1", Grade::T, "several going back and the leader is not among them");
+pub const AMB_BENIGN_CARRY: Param = Param::new(0.1, "1", Grade::T, "carrying a casualty");
+pub const AMB_BENIGN_ALONE_WALK: Param = Param::new(0.2, "1", Grade::T, "alone, walking, armed: a runner");
+pub const AMB_BENIGN_TO_LEADER: Param = Param::new(0.3, "1", Grade::T, "alone, going to the leader");
+pub const AMB_LED: Param = Param::new(0.3, "1", Grade::T, "a unit leader is going back with them: led, orderly");
+pub const AMB_ORDERED: Param = Param::new(0.1, "1", Grade::T, "a withdrawal is known to be ordered");
+/// Several going back together, upright, weapons low or none: extra weight once (docs/04 §3.2: 0.8).
+pub const W_ROUT: Param = Param::new(0.4, "log-odds", Grade::T, "docs/04 §3.2: the rout-contagion trigger, per CUE_UNIT_S");
+/// Interpretation weight of flight cues: green (training and cohesion 0), veteran (both 1).
+pub const FLIGHT_W_GREEN: Param = Param::new(1.5, "1", Grade::T, "docs/04 §6.4");
+pub const FLIGHT_W_VETERAN: Param = Param::new(0.7, "1", Grade::T, "docs/04 §6.4");
+pub const W_ASSAULT: Param = Param::new(0.6, "log-odds", Grade::T, "docs/04 §3.2: enemy rushing / grenade within 30 m");
+pub const ASSAULT_BLAST_M: Param = Param::new(30.0, "m", Grade::D, "docs/04 §3.2");
+/// Hostile seen within this range: assault evidence per CUE_UNIT_S at W_ASSAULT / 2.
+pub const ASSAULT_CLOSE_M: Param = Param::new(50.0, "m", Grade::D, "docs/04 §3.2");
+pub const W_FLANK: Param = Param::new(0.5, "log-odds", Grade::T, "docs/04 §3.2: fire > 60 deg off the expected sector");
+/// Heard fire with a bearing error (1 sd) above this is too vague to call a flank, rad.
+pub const FLANK_MAX_ERR_RAD: Param = Param::new(0.5, "rad", Grade::D, "~30 deg");
+pub const FLANK_RAD: Param = Param::new(1.05, "rad", Grade::D, "60 degrees");
+pub const W_ENEMY_BACK: Param = Param::new(0.5, "log-odds", Grade::T, "docs/04 §3.2: enemy seen running back");
+pub const W_ENEMY_DOWN: Param = Param::new(0.3, "log-odds", Grade::T, "enemy seen falling: momentum");
+pub const W_MG_SILENT: Param = Param::new(0.2, "log-odds", Grade::T, "docs/04 §3.2, per CUE_UNIT_S of silence");
+pub const MG_SILENT_S: Param = Param::new(20.0, "s", Grade::D, "docs/04 §3.2");
+/// Leader not seen or heard for this long under fire (FIRE) or otherwise, s.
+pub const LEADER_CONTACT_FIRE_S: Param = Param::new(60.0, "s", Grade::D, "docs/04 §3.2");
+pub const LEADER_CONTACT_S: Param = Param::new(300.0, "s", Grade::D, "estimate");
+/// A leader believed down this long is replaced by the next in succession in the estimate, s.
+pub const LEADER_DOWN_HOLD_S: Param = Param::new(90.0, "s", Grade::T, "succession settles over a minute or two");
+/// Severity weights (docs/04 §3.2), sum clipped to 0..1.
+pub const SEV_W_THREAT: Param = Param::new(0.25, "1", Grade::T, "max sector intensity");
+pub const SEV_W_DOWN: Param = Param::new(0.5, "1", Grade::T, "recent friend down; with TAU_DOWN_S and STRESS_SEVERITY_RATE gives ~ the former STRESS_FRIEND_DOWN impulse (0.08) per friend seen down at <30 m");
+pub const SEV_W_LOSSES: Param = Param::new(0.15, "1", Grade::T, "fraction of own unit believed down");
+pub const SEV_W_PINNED: Param = Param::new(0.05, "1", Grade::T, "estimate");
+pub const SEV_W_FALLBACK: Param = Param::new(0.15, "1", Grade::T, "friends seen fleeing: the strongest social cue");
+pub const SEV_W_LEADER: Param = Param::new(0.2, "1", Grade::T, "leader down (x1), pinned or not seen (x0.3)");
+pub const SEV_W_ASSAULT: Param = Param::new(0.4, "1", Grade::T, "estimate");
+pub const SEV_W_FLANK: Param = Param::new(0.3, "1", Grade::T, "estimate");
+pub const SEV_W_ISOLATED: Param = Param::new(0.15, "1", Grade::T, "estimate");
+pub const SEV_W_WOUND: Param = Param::new(0.2, "1", Grade::T, "estimate");
+/// Stress rate per unit of appraisal severity, 1/s (replaces the former friend-down impulse).
+pub const STRESS_SEVERITY_RATE: Param = Param::new(0.004, "1/s", Grade::T, "calibrated: SEV_W_DOWN x (1/EV_SAT) x TAU_DOWN_S x rate ~ 0.08 per friend down near");
+/// Momentum speeds stress recovery: extra fall rate per unit of positive momentum, 1/s.
+pub const STRESS_MOMENTUM_RATE: Param = Param::new(0.001, "1/s", Grade::T, "docs/04 §3.3: winning men recover faster; estimate");

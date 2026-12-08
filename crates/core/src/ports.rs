@@ -11,9 +11,17 @@ use crate::{PersonId, Side, Time, World, V2, V3};
 pub enum Percept {
     /// Saw someone not of my own side (or not identified).
     /// `class`: the weapon class if recognisable by sight (an MG on its bipod, at short range).
-    Saw { key: ContactKey, pos: V2, err_m: f64, side: Option<Side>, posture: Posture, firing: bool, down: bool, class: Option<WeaponClass> },
-    /// Saw a member of my own side.
-    SawFriend { who: PersonId, pos: V2, down: bool },
+    /// `cues`: what could be made out of him (docs/04 §2.1); `motion.dir` is relative to the
+    /// observer (Toward = coming at me, Rearward = going away from me).
+    Saw { key: ContactKey, pos: V2, err_m: f64, side: Option<Side>, posture: Posture, firing: bool, down: bool, class: Option<WeaponClass>, cues: PersonCues },
+    /// Saw a member of my own side. `cues.motion.dir` is relative to the observer's believed
+    /// threat direction (Toward = toward the enemy; None if he believes in no threat).
+    SawFriend { who: PersonId, pos: V2, down: bool, cues: PersonCues },
+    /// Saw a line of fire: a tracer line (`from` = where it starts, roughly) or only strikes
+    /// kicking up dust around `toward` (`from` = None: the shooter is not placed).
+    SawFire { from: Option<V2>, toward: V2, class: Option<WeaponClass> },
+    /// Saw someone throw (grenade or smoke), roughly toward `toward`.
+    SawThrow { by: Sighted, toward: V2 },
     /// Heard a shot: bearing (radians) with 1-sd error, rough range, weapon class if recognised.
     /// `key` is set if the shooter is a known contact the listener could associate the sound with.
     HeardShot { bearing: f64, bearing_err: f64, range_est_m: f64, class: Option<WeaponClass>, key: Option<ContactKey> },
@@ -24,6 +32,63 @@ pub enum Percept {
     /// An explosion nearby.
     Blast { at: V2, dist_m: f64 },
 }
+
+/// Detail level reached on a sighted person, after the Johnson criteria (docs/04 §2.1):
+/// L0 present, L1 posture and motion, L2 activity (firing, throwing, cowering), L3 fine detail
+/// (aim bearing, facing, weapon state).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+pub enum Detail { #[default] L0, L1, L2, L3 }
+
+/// How a seen man moves. A jog (`Pace::Quick`) reads as a walk; only a sprint reads as a rush.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Gait { #[default] Still, Walk, Rush, Crawl }
+
+/// Coarse direction of a seen man's motion (see `Percept::Saw` / `SawFriend` for the frame).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum RelDir { #[default] None, Toward, Lateral, Rearward }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct MotionCue { pub gait: Gait, pub dir: RelDir }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FireRate { Single, Rapid, Burst }
+
+/// A seen man firing. `bearing`: direction of his fire (radians, world frame), known only at
+/// L3 (his aim) or from tracer; otherwise only "he is firing".
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FireCue { pub class: Option<WeaponClass>, pub rate: FireRate, pub bearing: Option<f64> }
+
+/// What a seen man is busy with (L2), the most salient one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Activity { #[default] None, Throwing, Reloading, ClearingStoppage, Treating, CarryingCasualty }
+
+/// Nerve visible on a man at close range (L2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Display { #[default] None, Cowering, Fleeing }
+
+/// Cues read off a sighted person. Fields beyond the reached `level` are None / default.
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub struct PersonCues {
+    pub level: Detail,
+    /// L1.
+    pub posture: Option<Posture>,
+    /// L1 (range depends on the gait).
+    pub motion: Option<MotionCue>,
+    /// L3: the way he faces, radians.
+    pub facing: Option<f64>,
+    /// L2 (muzzle flash carries further than other L2 cues).
+    pub firing: Option<FireCue>,
+    /// L2 (reloading and stoppages: L3).
+    pub activity: Activity,
+    /// L2, close range only.
+    pub display: Display,
+    /// L2: no weapon in his hands.
+    pub unarmed: bool,
+}
+
+/// Who was seen doing something: a friend by identity, anyone else by contact key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sighted { Friend(PersonId), Contact(ContactKey) }
 
 /// Perception, belief and nerve (sections 3.2, 3.5 of the platoon document).
 pub trait SensesModel: Send {

@@ -15,6 +15,8 @@ use rb_core::person::{Busy, NerveState, Pace, Posture};
 use rb_core::ports::Percept;
 use rb_core::{MsgId, PersonId, Time, V2};
 
+use crate::clearing::{self, Frame};
+use crate::ground::{trenches, LinearWork};
 use crate::util::*;
 use crate::{Doctrine, Team};
 
@@ -35,6 +37,15 @@ const INF: f64 = f64::INFINITY;
 const POSITION_REACH_M: f64 = 60.0;
 /// A fighting position snaps to a wall within this distance of the man's place on the line, m.
 const COVER_SNAP_M: f64 = 8.0;
+/// Hand grenade fuse from the throw to the burst, s (kernel: 1.5 s throw + 3.5 s; US Mk II and
+/// German M24 4–5 s; grade A/D), and the fragment danger radius, m (rb-effects FRAG_RADIUS).
+pub(crate) const GRENADE_FUSE_S: f64 = 5.0;
+pub(crate) const GRENADE_DANGER_M: f64 = 15.0;
+/// Least distance between two men in the assault and on the objective, m. FM 21-100 (1941) and
+/// FM 7-10 (1942): men keep their interval and do not bunch, so that one burst or one grenade
+/// does not take several (grade C; 3 m is about the radius within which a grenade or a burst
+/// that hits one man also hits his neighbour, grade D).
+pub(crate) const MIN_SPACING_M: f64 = 3.5;
 
 fn gunner_billet(role: Billet) -> Option<Billet> {
     match role {
@@ -161,6 +172,28 @@ pub struct Individual {
     /// My prepared fighting position (foxhole) in a defence, once found: (place, posture).
     prepared: Option<(V2, Posture)>,
     prepared_checked: bool,
+    /// "Grenade!" warnings heard, and my own throws: (aim point, time by which it has burst).
+    pub(crate) grenade_warn: Vec<(V2, Time)>,
+    /// A grenade I have just thrown, to be announced with the shout: (aim point, time thrown).
+    throw_shout: Option<(V2, Time)>,
+    /// Grenades I carried at the start (taken as every man's load) and the throws heard from
+    /// each comrade: who in the squad still has grenades, as far as I can tell.
+    grenade_load: u32,
+    thrown_by: Vec<(PersonId, u32)>,
+    /// My unit leader has reached the objective of the assault order in force.
+    on_obj: bool,
+    /// Clearing drill: the trenches on the map (found once), the direction of the roll, the
+    /// last frame (kept a little while when the enemy drops out of sight), my hold point along
+    /// the work as one of the lead pair, the burst I am waiting on (place along the work, time
+    /// it has burst) and since when I have been at my hold point.
+    trench_map: Option<Vec<LinearWork>>,
+    pub(crate) clear_dir: Option<bool>,
+    clear_last: Option<(Frame, Time)>,
+    clear_hold: Option<f64>,
+    clear_burst: Option<(f64, Time)>,
+    clear_at_hold: Option<Time>,
+    /// Base of fire: the direction its fire shifts along a work (latched once chosen).
+    shift_dir: Option<bool>,
 }
 
 impl Individual {
@@ -200,6 +233,18 @@ impl Individual {
             fire_refused: None,
             prepared: None,
             prepared_checked: false,
+            grenade_warn: Vec::new(),
+            throw_shout: None,
+            grenade_load: 0,
+            thrown_by: Vec::new(),
+            on_obj: false,
+            trench_map: None,
+            clear_dir: None,
+            clear_last: None,
+            clear_hold: None,
+            clear_burst: None,
+            clear_at_hold: None,
+            shift_dir: None,
         }
     }
 
@@ -236,7 +281,13 @@ impl Individual {
                         self.mark_treated(*who); // cannot get to him where I believe he is
                     }
                 }
-                Act::ThrowGrenade { .. } if *why == "out of throwing range" || *why == "busy" => self.last_grenade = t - 6.0,
+                Act::ThrowGrenade { .. } => {
+                    // nothing thrown, nothing to announce
+                    self.throw_shout = None;
+                    if *why == "out of throwing range" || *why == "busy" {
+                        self.last_grenade = t - 6.0;
+                    }
+                }
                 _ => {}
             }
         }
@@ -282,6 +333,14 @@ impl Individual {
                 _ => false,
             };
             match &r.understood {
+                // "Grenade!" from any comrade: keep clear of where it goes until it has burst
+                Content::Command(Command::Grenade { at }) => {
+                    self.grenade_warn.push((*at, m.emitted_at + GRENADE_FUSE_S + 0.5));
+                    match self.thrown_by.iter_mut().find(|x| x.0 == m.sender) {
+                        Some(x) => x.1 += 1,
+                        None => self.thrown_by.push((m.sender, 1)),
+                    }
+                }
                 Content::Command(c) => {
                     // "Get down!" and "Enemy, half right!" from any comrade nearby are heeded
                     if (chain && addressed) || matches!(c, Command::GetDown | Command::Enemy { .. }) {
@@ -311,6 +370,8 @@ impl Individual {
         if self.codes.len() > 32 {
             self.codes.remove(0);
         }
+        self.grenade_warn.retain(|w| w.1 > t);
+        self.grenade_load = self.grenade_load.max(me.grenades);
         if self.held.len() > 16 {
             self.held.remove(0);
         }
@@ -323,6 +384,13 @@ impl Individual {
             self.fire_perm = None;
             self.shifted = false;
             self.bound_dest = None;
+            self.on_obj = false;
+            self.clear_dir = None;
+            self.clear_last = None;
+            self.clear_hold = None;
+            self.clear_burst = None;
+            self.clear_at_hold = None;
+            self.shift_dir = None;
             self.attack_dir = order.as_ref().and_then(|o| match o.task {
                 Task::Assault { obj } => Some(bearing(me.pos, obj)),
                 _ => None,
@@ -345,7 +413,7 @@ impl Individual {
                     }
                 }
                 Percept::Hit { .. } => hit = true,
-                Percept::SawFriend { who, pos, down } => {
+                Percept::SawFriend { who, pos, down, .. } => {
                     saw_friends.push((*who, *pos));
                     if *down && *who != me.id {
                         friends_down.push((*who, *pos));
@@ -464,6 +532,7 @@ impl Individual {
             Command::Enemy { bearing } => self.enemy_bearing = Some((bearing, t)),
             Command::FallBack => self.mode = Mode::FallBack { since: t },
             Command::Rally | Command::OnMe => self.mode = Mode::Rally { since: t },
+            Command::Grenade { .. } => {}
         }
     }
 
@@ -525,6 +594,19 @@ impl Individual {
             return;
         };
         let k = slot_index(obs.billet, me.id);
+        // My leader has reached the objective of the assault and I went in with him ("follow
+        // me"): clear the work it lies on, then consolidate. Men still bounding (the squad's
+        // base of fire) keep covering until called forward.
+        if let Some(Task::Assault { obj }) = sit.order.as_ref().map(|o| o.task.clone()) {
+            if lp.dist(obj) <= 12.0 && matches!(self.mode, Mode::Assaulting { .. } | Mode::Follow { .. }) {
+                self.on_obj = true;
+            }
+            // (the drill has its own postures: a "get down!" does not stop it)
+            if self.on_obj && matches!(self.mode, Mode::Assaulting { .. } | Mode::Follow { .. } | Mode::HoldDown { .. }) {
+                self.on_objective(obs, sit, plan, obj, lp, k, d);
+                return;
+            }
+        }
         match self.mode {
             Mode::HoldDown { .. } => {
                 plan.stay(40, "get down: fighting from where I am");
@@ -547,7 +629,8 @@ impl Individual {
                     Some(obj) if lp.dist(obj) <= 12.0 => self.consolidate(obs, plan, obj, k, d),
                     _ => {
                         let h = obj.map_or(heading, |o| bearing(lp, o));
-                        let slot = to_world(lp, h, formation_offset(Formation::Line, k, d * 0.6));
+                        // a line at a closer interval than in the approach, but never bunched
+                        let slot = to_world(lp, h, formation_offset(Formation::Line, k, (d * 0.6).max(MIN_SPACING_M + 1.0)));
                         plan.go(slot, Pace::Rush, 75, "final assault: rushing in with the leader");
                         self.assault_fire = true;
                     }
@@ -562,6 +645,223 @@ impl Individual {
                 if marching && sit.target.as_ref().is_some_and(|tg| tg.visible && tg.dist <= range) {
                     plan.stay(45, "enemy in sight: down and engaging");
                     plan.set_posture(45, Posture::Prone);
+                }
+            }
+        }
+    }
+
+    /// On the objective of an assault: if it lies on a linear work with the enemy still along
+    /// it, the clearing drill (see `clearing`); else consolidation.
+    #[allow(clippy::too_many_arguments)]
+    fn on_objective(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, obj: V2, lp: V2, k: usize, d: f64) {
+        match self.clear_frame(obs, lp, obj) {
+            Some(f) => self.clear_drill(obs, sit, plan, &f, lp),
+            None => {
+                self.clear_hold = None;
+                self.clear_burst = None;
+                self.clear_at_hold = None;
+                self.consolidate(obs, plan, obj, k, d.max(MIN_SPACING_M + 1.0));
+            }
+        }
+        self.keep_spacing(obs, sit, plan);
+    }
+
+    /// The clearing frame seen from `reference` (the clearing party's leader). When the enemy
+    /// drops out of sight for a moment the last frame is kept a few seconds (without an enemy
+    /// to bound toward).
+    pub(crate) fn clear_frame(&mut self, obs: &Observation, reference: V2, obj: V2) -> Option<Frame> {
+        let t = obs.t;
+        let dir = self.clear_dir;
+        let tr = self.trench_map.get_or_insert_with(|| trenches(obs.map));
+        match clearing::frame(obs, tr, reference, obj, dir) {
+            Some((f, dir)) => {
+                self.clear_dir = Some(dir);
+                self.clear_last = Some((f, t));
+                Some(f)
+            }
+            None => match self.clear_last {
+                Some((f, at)) if t - at <= 8.0 && f.work.holds(reference, 8.0, 10.0) => Some(Frame { enemy_s: INF, ..f }),
+                _ => None,
+            },
+        }
+    }
+
+    /// Grenades a comrade still has, as far as I can tell: the load I started with, less the
+    /// throws I heard him announce.
+    fn grenades_left(&self, obs: &Observation, who: PersonId) -> u32 {
+        if who == obs.me.id {
+            return obs.me.grenades;
+        }
+        self.grenade_load.saturating_sub(self.thrown_by.iter().find(|x| x.0 == who).map_or(0, |x| x.1))
+    }
+
+    /// The clearing party as I see it: the lead pair (the first two able men of the unit, in
+    /// roster order: the leader names them, and every man knows who they are) and the others,
+    /// who follow the leader in file. The unit leader is in neither. A man of the pair who is
+    /// hit or pinned is replaced by the next.
+    pub(crate) fn clear_roster(&self, obs: &Observation) -> (Vec<PersonId>, Vec<PersonId>) {
+        let b = obs.billet;
+        let me = obs.me;
+        let able = |m: PersonId| {
+            if m == me.id {
+                matches!(me.nerve, NerveState::Steady | NerveState::Shaken)
+            } else {
+                obs.belief.friend(m).is_none_or(|f| f.status == FriendStatus::Ok || (f.status == FriendStatus::Pinned && obs.t - f.at > 30.0))
+            }
+        };
+        let men: Vec<PersonId> = b.unit_members.iter().copied().filter(|&m| Some(m) != b.unit_leader && Self::alive(obs, m)).filter(|&m| m == me.id || obs.belief.friend(m).is_none_or(|f| f.status != FriendStatus::Wounded)).collect();
+        let pair: Vec<PersonId> = men.iter().copied().filter(|&m| able(m)).take(2).collect();
+        let rest = men.into_iter().filter(|m| !pair.contains(m)).collect();
+        (pair, rest)
+    }
+
+    /// My part in the clearing drill (see `clearing`). The lead pair holds a few metres ahead
+    /// of the leader; one of them (whoever has more grenades left) throws into the stretch
+    /// ahead and shouts; both wait for the burst and then rush to just short of it, firing; the
+    /// next bound follows. The others follow the leader in file, covering along the work.
+    fn clear_drill(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, f: &Frame, lp: V2) {
+        use clearing::*;
+        let me = obs.me;
+        let t = obs.t;
+        let w = f.work;
+        let s_me = w.along(me.pos);
+        let s_lp = w.along(lp);
+        let ahead = w.dir().angle();
+        plan.watch = Some(Some((ahead, 0.5)));
+        if sit.target.is_none() {
+            plan.face = Some(ahead);
+        }
+        // in a trench a man fights kneeling behind its 0.8 m lips; along a bank lying at its foot
+        let low = if w.trench { Posture::Kneeling } else { Posture::Prone };
+        let (pair, rest) = self.clear_roster(obs);
+        if let Some(i) = pair.iter().position(|&m| m == me.id) {
+            let i = i as f64;
+            // the burst we wait on: a grenade announced into the work ahead of me
+            for &(at, until) in &self.grenade_warn {
+                let s_at = w.along(at);
+                if w.holds(at, 6.0, 5.0) && s_at > s_me && s_at - s_me <= 30.0 && self.clear_burst.is_none_or(|(_, u)| until > u) {
+                    self.clear_burst = Some((s_at, until));
+                }
+            }
+            let mut hold = *self.clear_hold.get_or_insert(s_lp + LEADER_GAP_M + PAIR_GAP_M * (1.0 - i));
+            if let Some((s_at, until)) = self.clear_burst {
+                if t < until {
+                    plan.stay(75, "clearing: down, waiting for the grenade to burst");
+                    plan.set_posture(75, low);
+                    self.clear_at_hold = None;
+                    return;
+                }
+                // it has burst: rush the stretch
+                hold = hold.max(s_at - SHORT_OF_BURST_M - PAIR_GAP_M * i);
+                self.clear_burst = None;
+            }
+            hold = hold.min(w.len());
+            self.clear_hold = Some(hold);
+            // never past the nearest enemy: close up to him and fight
+            let target = hold.min((f.enemy_s - 2.0 - PAIR_GAP_M * i).max(s_me.min(hold)));
+            let spot = w.point(target);
+            if me.pos.dist(spot) > 1.5 {
+                plan.go(spot, Pace::Rush, 75, "clearing: rushing the next stretch of the work");
+                self.assault_fire = true;
+                self.clear_at_hold = None;
+                return;
+            }
+            plan.stay(75, "clearing: lead pair, covering along the work");
+            plan.set_posture(75, low);
+            let since = *self.clear_at_hold.get_or_insert(t);
+            if !f.enemy_s.is_finite() || hold - s_lp > PAIR_LEASH_M || t - since < 1.0 {
+                return;
+            }
+            let mine = me.grenades;
+            let theirs = pair.iter().copied().find(|&m| m != me.id).map_or(0, |m| self.grenades_left(obs, m));
+            // whose turn: more grenades left throws; even, the front man; nobody, then either
+            let my_turn = mine > theirs || (mine == theirs && i == 0.0) || t - since >= 6.0;
+            let front = hold + PAIR_GAP_M * i;
+            if mine > 0 && my_turn && t - self.last_grenade >= 6.0 && f.enemy_s - s_me >= 8.0 {
+                let reach = STANDING_THROW_M * me.capacities.weapon_handling().max(0.3);
+                let at = w.point((front + THROW_AHEAD_M).min(s_me + reach - 1.0));
+                if !self.friend_in_burst(obs, at, at.dist(me.pos)) {
+                    plan.grenade = Some(at);
+                    self.last_grenade = t;
+                    plan.stay(80, "clearing: grenade into the next stretch");
+                }
+            } else if mine == 0 && theirs == 0 && t - since >= 3.0 {
+                // no grenades left in the pair: bound with fire alone
+                self.clear_hold = Some(hold + BARE_BOUND_M);
+            }
+            return;
+        }
+        self.clear_hold = None;
+        self.clear_burst = None;
+        // the others: in file behind the leader, staggered across the trench floor
+        let j = rest.iter().position(|&m| m == me.id).unwrap_or(rest.len());
+        let s = (s_lp - FILE_GAP_M * (j as f64 + 1.0)).max(0.0);
+        let side = if !w.trench { 0.0 } else if j % 2 == 0 { 0.6 } else { -0.6 };
+        let spot = w.point(s) + w.dir().perp() * side;
+        let dist = me.pos.dist(spot);
+        if dist > 1.5 {
+            plan.go(spot, if dist > 8.0 { Pace::Rush } else { Pace::Quick }, 72, "clearing: following along the work, covering ahead");
+            self.assault_fire = true;
+        } else {
+            plan.stay(72, "clearing: in file along the work, covering ahead");
+            plan.set_posture(72, low);
+        }
+    }
+
+    /// Keep at least `MIN_SPACING_M` from the nearest comrade in sight while holding a place
+    /// on the objective (step apart, directly away from him).
+    fn keep_spacing(&self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
+        let me = obs.me;
+        let prio = match plan.motion {
+            Some((Motion::Stay, p)) => p.saturating_add(1),
+            None => 30,
+            _ => return,
+        };
+        if prio >= 85 || plan.grenade.is_some() || plan.treat.is_some() {
+            return;
+        }
+        let down = |w: PersonId| sit.friends_down.iter().any(|d| d.0 == w);
+        let near = sit
+            .saw_friends
+            .iter()
+            .filter(|(w, p)| *w != me.id && !down(*w) && p.dist(me.pos) < MIN_SPACING_M)
+            .min_by(|a, b| a.1.dist(me.pos).total_cmp(&b.1.dist(me.pos)).then(a.0.cmp(&b.0)))
+            .copied();
+        if let Some((who, p)) = near {
+            let mut away = (me.pos - p).norm();
+            if away == V2::ZERO {
+                away = V2::from_angle(me.facing + if me.id < who { PI / 2.0 } else { -PI / 2.0 });
+            }
+            let to = me.pos + away * (MIN_SPACING_M - p.dist(me.pos) + 0.5);
+            plan.go(to, Pace::Quick, prio, "spacing: too close to a comrade");
+        }
+    }
+
+    /// Grenade warning (FM 21-100; FM 23-30, 1944): a man who hears "Grenade!" from a comrade
+    /// keeps out of the burst until it has gone off: inside the danger radius with no cover
+    /// between him and the burst he drops flat where he is; outside it he does not move into
+    /// it (any move that would take him within it waits).
+    pub(crate) fn grenade_caution(&mut self, obs: &Observation, plan: &mut Plan) {
+        let me = obs.me;
+        let t = obs.t;
+        self.grenade_warn.retain(|w| w.1 > t);
+        if self.grenade_warn.is_empty() || me.nerve == NerveState::Broken {
+            return;
+        }
+        if matches!(plan.motion, Some((_, p)) if p >= 90) {
+            return;
+        }
+        for &(at, _) in &self.grenade_warn {
+            let d = me.pos.dist(at);
+            let exposed = d < GRENADE_DANGER_M && Self::burst_reaches(obs, at, me.pos, me.posture);
+            if exposed {
+                plan.stay(85, "grenade! down, clear of the burst");
+                plan.set_posture(85, Posture::Prone);
+                return;
+            }
+            if let Some((Motion::Go(to, _), _)) = plan.motion {
+                if point_segment(at, me.pos, to).0 < GRENADE_DANGER_M {
+                    plan.stay(85, "grenade warning: holding clear of the burst");
                 }
             }
         }
@@ -777,8 +1077,9 @@ impl Individual {
                 (spot, why, true)
             }
             Some(Task::Rally { at }) if near(*at) => (to_world(*at, heading, formation_offset(Formation::Wedge, k, d * 0.5)), "rally: at the rally point", false),
-            Some(Task::Assault { obj }) if lp.dist(*obj) <= 12.0 => {
-                self.consolidate(obs, plan, *obj, k, d);
+            Some(Task::Assault { obj }) if lp.dist(*obj) <= 12.0 || self.on_obj => {
+                self.on_obj = true;
+                self.on_objective(obs, sit, plan, *obj, lp, k, d);
                 return;
             }
             _ => {
@@ -1021,7 +1322,7 @@ impl Individual {
             let crawling = matches!(plan.motion, Some((Motion::Go(_, Pace::Crawl), p)) if p >= 45);
             if !crawling {
                 // the nearest cover not already taken by a comrade
-                let taken = |c: V2| obs.belief.friends.iter().any(|f| f.who != me.id && obs.t - f.at <= 30.0 && sit.friend_pos(obs, f.who).unwrap_or(f.pos).dist(c) < 1.5);
+                let taken = |c: V2| obs.belief.friends.iter().any(|f| f.who != me.id && obs.t - f.at <= 30.0 && sit.friend_pos(obs, f.who).unwrap_or(f.pos).dist(c) < MIN_SPACING_M);
                 let cover = sit.threat.and_then(|th| obs.map.cover_near(me.pos, th, 15.0)).filter(|c| !taken(*c));
                 match cover {
                     Some(c) if c.dist(me.pos) > 1.5 && me.nerve == NerveState::Steady => plan.go(c, Pace::Rush, 60, "under fire: rushing to cover"),
@@ -1120,7 +1421,7 @@ impl Individual {
             _ => None,
         };
         if let Some(tg) = &sit.target {
-            let lifted = self.shifted && support_point.is_some_and(|p| p.dist(tg.pos) <= 60.0);
+            let lifted = support_point.is_some_and(|p| !self.support_safe(obs, p, tg.pos, true));
             let self_defence = (sit.under_fire || (sit.last_fire_age < 10.0 && tg.firing)) && tg.dist <= max_r;
             let allowed = if holding {
                 tg.dist <= CLOSE_RANGE_M && self.fire_perm != Some(false)
@@ -1161,14 +1462,27 @@ impl Individual {
         }
     }
 
-    fn area_target(&self, obs: &Observation, sit: &Sit) -> Option<V2> {
+    fn area_target(&mut self, obs: &Observation, sit: &Sit) -> Option<V2> {
         let me = obs.me;
         let order = sit.order.as_ref()?;
-        let point = match order.task {
-            Task::SupportByFire { target, .. } | Task::Suppress { target } => target,
-            Task::Assault { obj } if matches!(self.mode, Mode::Bounding { .. }) && matches!(self.team(), Team::Base | Team::Scouts) => obj,
+        let (point, support) = match order.task {
+            Task::SupportByFire { target, .. } | Task::Suppress { target } => (target, true),
+            Task::Assault { obj } if matches!(self.mode, Mode::Bounding { .. }) && matches!(self.team(), Team::Base | Team::Scouts) => (obj, false),
             _ => return None,
         };
+        // Supporting fire along a linear work is shifted ahead of the clearing party, along the
+        // work, and never onto the stretch being cleared (FM 7-10, 1944; grade C).
+        if support {
+            let far = self.far_friends(obs);
+            if let Some((w, front)) = self.party_front(obs, point, &far) {
+                let s = w.along(point).max(front + clearing::SHIFT_AHEAD_M);
+                if s > w.len() {
+                    return None; // nothing left along the work beyond the party: hold fire
+                }
+                let aim = w.point(s);
+                return (!far.iter().any(|f| f.dist(aim) < clearing::DANGER_CLOSE_M)).then_some(aim);
+            }
+        }
         if self.shifted {
             return Some(point + (point - me.pos).norm() * 100.0);
         }
@@ -1178,7 +1492,69 @@ impl Individual {
             .filter(|c| !c.visible && c.pos.dist(point) <= 100.0)
             .max_by(|a, b| a.last_fired.total_cmp(&b.last_fired).then(b.key.0.cmp(&a.key.0)))
             .map(|c| c.pos);
-        Some(heard.unwrap_or(point))
+        let aim = heard.unwrap_or(point);
+        if support && self.far_friends(obs).iter().any(|f| f.dist(aim) < clearing::DANGER_CLOSE_M) {
+            return None;
+        }
+        Some(aim)
+    }
+
+    /// Friends outside my unit believed up and about (where a base of fire believes the
+    /// assaulting men are).
+    fn far_friends(&self, obs: &Observation) -> Vec<V2> {
+        let me = obs.me;
+        obs.belief
+            .friends
+            .iter()
+            .filter(|f| f.who != me.id && !obs.billet.unit_members.contains(&f.who) && f.status != FriendStatus::Down && obs.t - f.at <= 60.0)
+            .map(|f| f.pos)
+            .collect()
+    }
+
+    /// For a base of fire whose target lies on a linear work: the work, oriented in the
+    /// direction the clearing party rolls, and the party's front along it (the farthest friend
+    /// believed on the work). Without friends seen on the work, after "shift fire" the front is
+    /// taken at the target itself (the party is about to enter). None if the target is not on a
+    /// work, or there is no party on it and no shift was called.
+    fn party_front(&mut self, obs: &Observation, point: V2, far: &[V2]) -> Option<(LinearWork, f64)> {
+        let tr = self.trench_map.get_or_insert_with(|| trenches(obs.map));
+        let work = tr
+            .iter()
+            .filter(|w| w.holds(point, 6.0, 3.0))
+            .min_by(|x, y| x.lateral(point).total_cmp(&y.lateral(point)))
+            .copied()
+            .or_else(|| crate::ground::bank_near(obs.map, point, 6.0, obs.me.pos))?;
+        let on: Vec<f64> = far.iter().filter(|p| work.holds(**p, 8.0, 5.0)).map(|p| work.along(*p)).collect();
+        if on.is_empty() && !self.shifted {
+            return None;
+        }
+        let s_pt = work.along(point);
+        // the party rolls from where it is toward the target (latched, so that it does not turn
+        // about once the party has passed the target); without a party seen, away from the
+        // nearer end of the work
+        let dir = *self.shift_dir.get_or_insert_with(|| if on.is_empty() { s_pt >= work.len() * 0.5 } else { on.iter().sum::<f64>() / on.len() as f64 <= s_pt });
+        let w = if dir { work } else { work.flipped() };
+        let front = far.iter().filter(|p| w.holds(**p, 8.0, 5.0)).map(|p| w.along(*p)).fold(f64::NEG_INFINITY, f64::max);
+        let front = if front.is_finite() { front } else { w.along(point) };
+        Some((w, front))
+    }
+
+    /// May a base of fire fire at `aim` (its target point `point`) without endangering friends:
+    /// not within the danger-close distance of any friend it believes there, and along a work
+    /// only ahead of the clearing party's front by a margin (smaller for an aimed shot at a man
+    /// seen than for area fire).
+    fn support_safe(&mut self, obs: &Observation, point: V2, aim: V2, aimed: bool) -> bool {
+        let far = self.far_friends(obs);
+        if far.iter().any(|f| f.dist(aim) < clearing::DANGER_CLOSE_M) {
+            return false;
+        }
+        match self.party_front(obs, point, &far) {
+            Some((w, front)) => {
+                let margin = if aimed { clearing::AIMED_AHEAD_M } else { clearing::SHIFT_AHEAD_M };
+                !w.holds(aim, 8.0, 5.0) || w.along(aim) >= front + margin
+            }
+            None => !(self.shifted && point.dist(aim) <= 60.0),
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1283,7 +1659,10 @@ impl Individual {
                 rb_core::geom::seg_intersect(me.pos, c.pos, w.a, w.b).is_some_and(|(tt, _)| (1.0 - tt) * d <= 4.0) && w.height_m >= 0.5
             });
             let firing = t - c.last_fired <= 5.0;
-            if !(c.visible || firing || behind_wall) || self.friend_near(obs, c.pos, 6.0) {
+            // a man does not throw where the burst would reach a comrade (FM 23-30, 1944: the
+            // danger radius of the fragments; the kernel refuses such a throw too) or himself
+            // in the open
+            if !(c.visible || firing || behind_wall) || self.friend_in_burst(obs, c.pos, d) || (d < GRENADE_DANGER_M && Self::burst_reaches(obs, c.pos, me.pos, me.posture)) {
                 continue;
             }
             let score = d - if behind_wall { 100.0 } else { 0.0 };
@@ -1294,9 +1673,29 @@ impl Individual {
         best.map(|b| (b.1, b.2))
     }
 
-    fn friend_near(&self, obs: &Observation, p: V2, r: f64) -> bool {
-        obs.belief.friends.iter().any(|f| f.who != obs.me.id && f.status != FriendStatus::Down && f.pos.dist(p) < r)
+    /// Clearance a thrower keeps between his aim point and any comrade, m: the fragment danger
+    /// radius (less the margin the kernel allows) plus about two standard deviations of the
+    /// landing error at that distance (rb-effects GRENADE_ERR_FRAC 0.10 per axis; grade D), so
+    /// that a short throw does not land among the men in front.
+    fn throw_clearance(dist: f64) -> f64 { GRENADE_DANGER_M * 0.8 + 0.25 * dist }
+
+    /// Is a comrade too close to a grenade aimed at `at` from `dist` m: within the kernel's
+    /// margin anyway, or within the clearance and in the open toward the burst (a man in a
+    /// foxhole or behind a bank is safe from a burst beyond it).
+    fn friend_in_burst(&self, obs: &Observation, at: V2, dist: f64) -> bool {
+        let clear = Self::throw_clearance(dist);
+        obs.belief.friends.iter().filter(|f| f.who != obs.me.id && f.status != FriendStatus::Down).any(|f| {
+            let d = f.pos.dist(at);
+            d < GRENADE_DANGER_M * 0.8 || (d < clear && Self::burst_reaches(obs, at, f.pos, Posture::Kneeling))
+        })
     }
+
+    /// Would fragments from a burst at `at` reach a man at `p` (no wall or bank between)?
+    fn burst_reaches(obs: &Observation, at: V2, p: V2, posture: Posture) -> bool {
+        let g = obs.map.ground(at);
+        !obs.map.sight(at.with_z(g + 0.3), p.with_z(obs.map.ground(p) + posture.top_m() * 0.6)).blocked
+    }
+
 
     // ------------------------------------------------------------------ resolution
 
@@ -1399,9 +1798,18 @@ impl Individual {
                 self.last_watch = Some(w);
             }
         }
+        // "Grenade!": shouted as the grenade leaves the hand (the step after the throw was
+        // accepted; a shout is allowed while throwing). Listeners keep clear of the burst.
+        if let Some((at, thrown)) = self.throw_shout.take() {
+            if matches!(me.busy, Busy::Throwing { .. }) {
+                acts.push(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::All, content: Content::Command(Command::Grenade { at }) });
+                self.grenade_warn.push((at, thrown + GRENADE_FUSE_S + 0.5));
+            }
+        }
         if me.busy == Busy::Free {
             if let Some(at) = plan.grenade {
                 acts.push(Act::ThrowGrenade { at });
+                self.throw_shout = Some((at, t));
             } else if let Some(at) = plan.smoke {
                 acts.push(Act::ThrowSmoke { at });
             } else if let Some(who) = plan.treat {

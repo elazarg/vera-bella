@@ -8,11 +8,11 @@ use rb_core::geom::angle_diff;
 use rb_core::person::{NerveState, Person};
 use rb_core::ports::Percept;
 use rb_core::{PersonId, Time, World, V2};
+use crate::situation::Noticed;
 
 /// What the belief step tells the nerve step.
 #[derive(Default)]
 struct Cues {
-    friends_down_near: u32,
     hostile_fire_near: bool,
     hit: bool,
     isolated: bool,
@@ -46,20 +46,46 @@ fn fuse(p1: V2, e1: f64, p2: V2, e2: f64) -> (V2, f64) {
 /// A leader able to rally men near him: (id, side, position, weight).
 type Rallier = (PersonId, rb_core::Side, V2, f64);
 
-pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<Received>], dt: f64, next_key: &mut u32) {
+pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<Received>], dt: f64, next_key: &mut u32, nt: &mut Noticed) {
     let t = w.t;
     // Leaders as they stand before this step's nerve updates (order-independent).
     let ralliers = ralliers(w);
+    // Designated unit leaders (first in each unit's succession list), by person index.
+    let mut unit_leaders = vec![false; w.persons.len()];
+    for u in &w.units { if let Some(&l) = u.members.first() { if let Some(x) = unit_leaders.get_mut(l.0 as usize) { *x = true; } } }
     for i in 0..w.persons.len() {
         if w.persons[i].body.dead { continue }
         let ctx = context(w, i, &ralliers);
         let ps: &[Percept] = percepts.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
         let ib: &[Received] = inbox.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
-        let p = &mut w.persons[i];
-        let cues = if p.can_act() { update_belief(p, ps, ib, t, dt, next_key) } else {
+        let (units, persons) = (&w.units, &mut w.persons);
+        let p = &mut persons[i];
+        let cues = if p.can_act() {
+            nt.clear();
+            let cues = update_belief(p, ps, ib, t, dt, next_key, nt);
+            let members: &[PersonId] = units.get(p.unit.0 as usize).map_or(&[], |u| u.members.as_slice());
+            crate::situation::update(p, ps, nt, members, &unit_leaders, ctx.cohesion, cues.isolated, t, dt);
+            cues
+        } else {
             Cues { hit: ps.iter().any(|x| matches!(x, Percept::Hit { .. })), ..Cues::default() }
         };
         if let Some(e) = update_nerve(p, ps, &cues, &ctx, t, dt) { w.log.push(e); }
+    }
+    // SITDBG (temporary)
+    if std::env::var_os("SITDBG").is_some() && ((t / 0.5).round() as i64) % 120 == 0 {
+        use rb_core::belief::LeaderState;
+        let pr = k::EV_PRIOR.v(); let sat = k::EV_SAT.v();
+        for side in 0..2u8 {
+            let ps: Vec<_> = w.persons.iter().filter(|p| p.side.0 == side && p.can_act()).collect();
+            let n = ps.len().max(1) as f64;
+            let m = |f: &dyn Fn(&rb_core::belief::SituationEstimate) -> f64| ps.iter().map(|p| f(&p.belief.situation)).sum::<f64>() / n;
+            eprintln!("t={t:.0} side {side} n={} sevA {:.2} thr {:.2} down {:.2} loss {:.2} pin {:.2} fall {:.2} lead {:.2} asl {:.2} flank {:.2} mom {:.2} stress {:.2}", ps.len(),
+                m(&|s| s.severity_appraisal), m(&|s| s.threat.iter().fold(0.0f64, |a, x| a.max(x.intensity))), m(&|s| s.friends_down.above(pr, sat)), m(&|s| s.unit_down_frac),
+                m(&|s| s.friends_pinned.above(pr, sat)), m(&|s| s.friends_falling_back.above(pr, sat)),
+                m(&|s| match s.leader { LeaderState::Down { .. } => 1.0, LeaderState::Pinned | LeaderState::NotSeen { .. } => 0.3, _ => 0.0 }),
+                m(&|s| s.enemy_assaulting.above(pr, sat)), m(&|s| s.flank_or_rear_threat.above(pr, sat)), m(&|s| s.momentum),
+                ps.iter().map(|p| p.nerve.stress).sum::<f64>() / n);
+        }
     }
 }
 
@@ -129,7 +155,7 @@ fn upsert_friend(b: &mut Belief, who: PersonId, pos: V2, at: Time, status: Optio
     }
 }
 
-fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f64, next_key: &mut u32) -> Cues {
+fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f64, next_key: &mut u32, nt: &mut Noticed) -> Cues {
     let me = p.pos;
     let my_side = p.side;
     let my_id = p.id;
@@ -140,7 +166,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
 
     for x in ps {
         match *x {
-            Percept::Saw { key, pos, err_m, side, posture: _, firing, down, class } => {
+            Percept::Saw { key, pos, err_m, side, posture: _, firing, down, class, cues: _ } => {
                 let idx = b.contacts.iter().position(|c| c.key == key).or_else(|| {
                     // Merge with a heard-only or reported contact that this sighting explains.
                     b.contacts.iter().enumerate()
@@ -151,6 +177,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 match idx {
                     Some(j) => {
                         let c = &mut b.contacts[j];
+                        if down && !c.down && c.side != Some(my_side) { nt.enemies_newly_down += 1; }
                         c.key = key;
                         c.pos = pos;
                         c.err_m = err_m;
@@ -166,11 +193,11 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                     None => b.contacts.push(Contact { key, pos, err_m, last_seen: t, visible: true, side, class, last_fired: if firing { t } else { -1e9 }, down, heard_only: false, source: ContactSource::Seen }),
                 }
             }
-            Percept::SawFriend { who, pos, down } => {
+            Percept::SawFriend { who, pos, down, .. } => {
                 let prevs = b.friends.iter().find(|f| f.who == who).map(|f| f.status);
                 let status = if down { Some(FriendStatus::Down) } else if prevs == Some(FriendStatus::Down) { Some(FriendStatus::Ok) } else { None };
                 upsert_friend(b, who, pos, t, status);
-                if down && prevs != Some(FriendStatus::Down) && pos.dist(me) <= k::FRIEND_DOWN_R_M.v() { cues.friends_down_near += 1; }
+                if down && prevs != Some(FriendStatus::Down) && who != my_id { nt.friends_newly_down.push((who, pos)); }
             }
             Percept::HeardShot { bearing, bearing_err, range_est_m, class, key } => {
                 let r = range_est_m.max(1.0);
@@ -183,7 +210,9 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                         angle_diff(d.angle(), bearing).abs() < 2.0 * bearing_err && (rf / r).ln().abs() < 1.0
                     }));
                 let near = r < k::HEARD_FIRE_NEAR_M.v();
+                if friendly && matches!(class, Some(rb_core::data::WeaponClass::Lmg | rb_core::data::WeaponClass::Gpmg)) { nt.friendly_mg_heard = true; }
                 if !friendly {
+                    nt.hostile_heard.push((bearing, r, bearing_err));
                     if near { cues.hostile_fire_near = true; b.under_fire_at = Some(t); }
                     b.threat_bearing = Some(bearing);
                     let idx = key.and_then(|kk| b.contacts.iter().position(|c| c.key == kk)).or_else(|| {
@@ -225,6 +254,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
             }
             Percept::Hit { .. } => { b.under_fire_at = Some(t); cues.hit = true; cues.hostile_fire_near = true; }
             Percept::Blast { dist_m, .. } => { if dist_m < 30.0 { b.under_fire_at = Some(t); cues.hostile_fire_near = true; } }
+            Percept::SawFire { .. } | Percept::SawThrow { .. } => {}
         }
     }
 
@@ -327,9 +357,13 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     let mut rise = k::STRESS_SUPP_RATE.v() * n.suppression * cover;
     if p.body.is_wounded() { rise += k::STRESS_WOUND_RATE.v(); }
     if cues.isolated { rise += if under_fire_recent { k::STRESS_ISOLATED_FIRE_RATE.v() } else { k::STRESS_ISOLATED_RATE.v() }; }
-    let mut impulse = k::STRESS_FRIEND_DOWN.v() * cues.friends_down_near as f64;
+    // Appraisal of the situation (docs/04 §3.2 severity; replaces the former friend-down impulse),
+    // felt less behind a parapet, as suppression is.
+    let sit = &p.belief.situation;
+    rise += k::STRESS_SEVERITY_RATE.v() * sit.severity_appraisal * cover;
+    let mut impulse = 0.0;
     if cues.hit { impulse += k::STRESS_HIT.v(); }
-    let mut fall = 0.0;
+    let mut fall = k::STRESS_MOMENTUM_RATE.v() * sit.momentum.max(0.0);
     if t - n.last_fire_t > k::QUIET_S.v() { fall += k::STRESS_QUIET_RATE.v() * (0.5 + 0.5 * ctx.cohesion); }
     fall += k::STRESS_LEADER_RATE.v() * rally;
     n.stress = (n.stress + resil * (rise * dt + impulse) - fall * dt).clamp(0.0, 1.0);

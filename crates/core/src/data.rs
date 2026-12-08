@@ -63,6 +63,9 @@ pub struct WeaponType {
     pub report_db: Param,
     /// Range at which the battle sight is zeroed, m.
     pub battle_zero_m: Param,
+    /// Fraction of rounds that are tracer as usually loaded (0 = none). Seen tracer tells
+    /// observers where the fire goes (docs/04 §2.1).
+    pub tracer_ratio: f64,
 }
 
 #[derive(Clone, Debug, Default)]

@@ -1,0 +1,341 @@
+//! Inference: the situation estimate (docs/04 §3). Folds this step's percepts into
+//! `Belief.situation` by log-odds evidence with decay, and computes severity.
+//!
+//! Runs after the belief update (friend marks, contacts, threat bearing are current), from the
+//! percepts and what the belief step noticed (`Noticed`). Reads nothing but the man's own
+//! percepts, belief and organisational knowledge (his unit's succession list): P3.
+use crate::params as k;
+use rb_core::belief::{Belief, Evidence, FriendStatus, LeaderState, SituationEstimate, ThreatSector, THREAT_SECTORS};
+use rb_core::c2::Task;
+use rb_core::data::WeaponClass;
+use rb_core::geom::angle_diff;
+use rb_core::person::{Person, Posture};
+use rb_core::ports::{Activity, Detail, Display, Gait, Percept, PersonCues, RelDir, Sighted};
+use rb_core::{PersonId, Time, V2};
+
+/// What the belief step noticed that the estimate needs (transitions, sound classification).
+#[derive(Default, Debug)]
+pub(crate) struct Noticed {
+    /// Friends whose mark turned Down this step: (who, position).
+    pub friends_newly_down: Vec<(PersonId, V2)>,
+    /// Seen contacts that went down this step.
+    pub enemies_newly_down: u32,
+    /// Hostile reports heard: (bearing, range estimate, bearing 1-sd error).
+    pub hostile_heard: Vec<(f64, f64, f64)>,
+    pub friendly_mg_heard: bool,
+}
+
+impl Noticed {
+    pub fn clear(&mut self) {
+        self.friends_newly_down.clear();
+        self.enemies_newly_down = 0;
+        self.hostile_heard.clear();
+        self.friendly_mg_heard = false;
+    }
+}
+
+/// Observer's interpretation weight of flight cues (docs/04 §3.2 ambiguity rule, §6.4): green
+/// (no training, no cohesion) FLIGHT_W_GREEN, veteran FLIGHT_W_VETERAN.
+pub(crate) fn flight_weight(training: f64, cohesion: f64) -> f64 {
+    let e = 0.5 * training.clamp(0.0, 1.0) + 0.5 * cohesion.clamp(0.0, 1.0);
+    k::FLIGHT_W_GREEN.v() + (k::FLIGHT_W_VETERAN.v() - k::FLIGHT_W_GREEN.v()) * e
+}
+
+fn init(s: &mut SituationEstimate) {
+    let p = k::EV_PRIOR.v();
+    s.threat = vec![ThreatSector::default(); THREAT_SECTORS];
+    for e in [&mut s.enemy_assaulting, &mut s.flank_or_rear_threat, &mut s.friends_down, &mut s.friends_pinned, &mut s.friends_falling_back, &mut s.friends_engaging, &mut s.phase.advance_started] {
+        *e = Evidence::prior(p);
+    }
+    s.momentum_ev = Evidence::prior(0.0);
+}
+
+/// Saturating threat update of the sector containing `bearing`.
+fn threat_add(s: &mut SituationEstimate, bearing: f64, w: f64, range_m: Option<f64>, direct: bool, t: Time) {
+    if w <= 0.0 { return }
+    let sec = &mut s.threat[SituationEstimate::sector(bearing)];
+    let before = sec.intensity;
+    sec.intensity = 1.0 - (1.0 - sec.intensity) * (-w).exp();
+    let gained = sec.intensity - before;
+    if sec.intensity > 0.0 {
+        let own = if direct { gained } else { 0.0 };
+        sec.direct = ((sec.direct * before + own) / sec.intensity).clamp(0.0, 1.0);
+    }
+    if let Some(r) = range_m { sec.range_m = Some(sec.range_m.map_or(r, |x| if t - sec.at > k::TAU_THREAT_S.v() { r } else { x.min(r) })); }
+    sec.at = t;
+}
+
+/// A seen friend counts as pinned: cowering, or flat, still and not firing while fire comes in.
+fn looks_pinned(c: &PersonCues, under_fire: bool) -> bool {
+    c.display == Display::Cowering
+        || (under_fire && c.posture == Some(Posture::Prone) && c.motion.is_some_and(|m| m.gait == Gait::Still) && c.firing.is_none())
+}
+
+struct Rear { who: PersonId, pos: V2, c: PersonCues }
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[PersonId], unit_leaders: &[bool], cohesion: f64, isolated: bool, t: Time, dt: f64) {
+    let me = p.pos;
+    let my_id = p.id;
+    let my_side = p.side;
+    let tr = (p.skills.training_months / 12.0).clamp(0.0, 1.0);
+    let wounded = p.body.is_wounded();
+    let expected_watch = p.watch.map(|x| x.0);
+    let facing = p.facing;
+    let Belief { friends, contacts, orders, situation: s, under_fire_at, threat_bearing, .. } = &mut p.belief;
+    if s.threat.is_empty() { init(s); }
+    let prior = k::EV_PRIOR.v();
+    // Decay.
+    let kth = (-dt / k::TAU_THREAT_S.v()).exp();
+    for sec in s.threat.iter_mut() {
+        sec.intensity *= kth;
+        if sec.intensity < 1e-3 { *sec = ThreatSector { at: sec.at, ..ThreatSector::default() }; }
+    }
+    s.enemy_assaulting.decay(prior, k::TAU_ASSAULT_S.v(), dt);
+    s.flank_or_rear_threat.decay(prior, k::TAU_FLANK_S.v(), dt);
+    s.friends_down.decay(prior, k::TAU_DOWN_S.v(), dt);
+    s.friends_pinned.decay(prior, k::TAU_PINNED_S.v(), dt);
+    s.friends_falling_back.decay(prior, k::TAU_FALLBACK_S.v(), dt);
+    s.friends_engaging.decay(prior, k::TAU_ENGAGING_S.v(), dt);
+    s.phase.advance_started.decay(prior, k::TAU_PHASE_S.v(), dt);
+    s.momentum_ev.decay(0.0, k::TAU_MOMENTUM_S.v(), dt);
+
+    let u = dt / k::CUE_UNIT_S.v();
+    let under_fire = under_fire_at.is_some_and(|x| t - x < 10.0);
+    // Expected sector of enemy fire: the watched sector, else the main threat so far, else front.
+    // Expected sector of enemy fire: the established main threat, else the watched sector. With
+    // neither there is no expectation for fire to be "off". Only fire placed well enough counts
+    // (a heard report beyond FLANK_RAD + 2 sd of its bearing error; a crack alone never does).
+    let expected = s.main_threat().filter(|x| x.1.intensity > 0.3).map(|x| x.0).or(expected_watch);
+    let flank_w = k::W_FLANK.v();
+    let flank_rad = k::FLANK_RAD.v();
+    let mut flank = 0.0;
+    let mut check_flank = |b: f64, w: f64, err: f64| if let Some(e) = expected {
+        if err <= k::FLANK_MAX_ERR_RAD.v() && angle_diff(b, e).abs() > flank_rad + 2.0 * err { flank += flank_w * w; }
+    };
+    // Does he believe in a threat at all (a located one, or fire on him in the last minute)?
+    let threat_known = s.main_threat().is_some_and(|x| x.1.intensity > 0.1) || under_fire_at.is_some_and(|x| t - x < 60.0);
+
+    // Bearing of incoming fire this step (for a friend seen struck).
+    let mut crack: Option<f64> = None;
+    for &(b, r, err) in &nt.hostile_heard {
+        threat_add(s, b, k::W_THREAT_HEARD.v(), Some(r), true, t);
+        check_flank(b, 0.5, err);
+        crack = Some(b);
+    }
+    if nt.friendly_mg_heard { s.own_mg_fired_at = Some(t); }
+    let mut rear: Vec<Rear> = Vec::new();
+    let mut leader_seen: Option<PersonCues> = None;
+    let mut visible = 0u16;
+    let leader_id = s.leader_id;
+    for x in ps {
+        match *x {
+            Percept::NearMiss { from_bearing: Some(b), .. } => {
+                threat_add(s, b, k::W_THREAT_NEAR_MISS.v(), None, true, t);
+                crack = Some(b);
+            }
+            Percept::Saw { pos, side, firing, down, cues, .. } => {
+                if side == Some(my_side) || down { continue }
+                let d = pos - me;
+                let (b, r) = (d.angle(), d.len());
+                threat_add(s, b, k::W_THREAT_SEEN.v() * u, Some(r), true, t);
+                if firing {
+                    threat_add(s, b, k::W_THREAT_SEEN_FIRING.v() * u, Some(r), true, t);
+                    check_flank(b, u, 0.0);
+                }
+                if r < k::ASSAULT_CLOSE_M.v() { s.enemy_assaulting.add(0.5 * k::W_ASSAULT.v() * u, t); }
+                if let Some(m) = cues.motion {
+                    if m.gait == Gait::Rush && m.dir == RelDir::Toward { s.enemy_assaulting.add(k::W_ASSAULT.v() * u, t); }
+                    if m.dir == RelDir::Rearward && m.gait != Gait::Crawl || cues.display == Display::Fleeing {
+                        s.enemy_assaulting.add(-k::W_ENEMY_BACK.v() * u, t);
+                        s.momentum_ev.add(k::W_ENEMY_BACK.v() * u, t);
+                    }
+                }
+            }
+            Percept::SawFriend { who, pos, down, cues } => {
+                if who == my_id || down { continue }
+                if cues.level >= Detail::L1 { visible += 1; }
+                if let Some(pst) = cues.posture {
+                    // Goes prone (seen up last step), facing b: he has seen something there.
+                    let mut went_prone = None;
+                    match s.seen_postures.iter_mut().find(|x| x.0 == who) {
+                        Some(e) => {
+                            if pst == Posture::Prone && e.1 != Posture::Prone && t - e.2 <= 1.5 * dt { went_prone = cues.facing; }
+                            e.1 = pst; e.2 = t;
+                        }
+                        None => s.seen_postures.push((who, pst, t)),
+                    }
+                    if let Some(f) = went_prone { threat_add(s, f, k::W_FRIEND_PRONE.v(), None, false, t); }
+                }
+                if let Some(fc) = cues.firing {
+                    s.friends_engaging.add(k::W_ENGAGING.v() * u, t);
+                    if let Some(fb) = fc.bearing {
+                        let tgt = pos + V2::from_angle(fb) * k::FRIEND_TARGET_RANGE_M.v();
+                        threat_add(s, (tgt - me).angle(), k::W_FRIEND_FIRE.v() * u, None, false, t);
+                    }
+                    if matches!(fc.class, Some(WeaponClass::Lmg | WeaponClass::Gpmg)) { s.own_mg_fired_at = Some(t); }
+                }
+                if let Some(m) = cues.motion {
+                    if m.gait == Gait::Rush && m.dir == RelDir::Toward {
+                        s.phase.advance_started.add(k::W_ADVANCE.v() * u, t);
+                        s.momentum_ev.add(k::W_MOMENTUM_ADVANCE.v() * u, t);
+                    }
+                    if m.dir == RelDir::Rearward && m.gait != Gait::Still { rear.push(Rear { who, pos, c: cues }); }
+                }
+                if looks_pinned(&cues, under_fire) { s.friends_pinned.add(k::W_PINNED.v() * u, t); }
+                else if cues.firing.is_some() || cues.motion.is_some_and(|m| m.gait != Gait::Still) { s.friends_pinned.add(-k::W_ACTIVE.v() * u, t); }
+                if Some(who) == leader_id { leader_seen = Some(cues); }
+            }
+            Percept::SawFire { from: Some(f), toward, .. } => {
+                // A line from where friends are is our fire: the enemy is where it goes.
+                // Its start is placed with an error growing with range (FIRE_BEARING_SD_TRACER).
+                let tol = 15.0 + 2.0 * k::FIRE_BEARING_SD_TRACER.v() * f.dist(me);
+                let ours = friends.iter().any(|m| t - m.at < 30.0 && m.pos.dist(f) < tol);
+                if ours { threat_add(s, (toward - me).angle(), k::W_TRACER.v(), None, false, t); }
+                else {
+                    let d = f - me;
+                    threat_add(s, d.angle(), k::W_TRACER.v(), Some(d.len()), true, t);
+                    check_flank(d.angle(), 1.0, k::FIRE_BEARING_SD_TRACER.v());
+                }
+            }
+            Percept::SawFire { from: None, toward, .. } => {
+                // Strikes around a friend: fire is coming in on us; the main threat is reinforced.
+                if friends.iter().any(|m| m.status != FriendStatus::Down && m.pos.dist(toward) < 5.0) {
+                    if let Some((b, _)) = s.main_threat() { threat_add(s, b, 0.25 * k::W_TRACER.v(), None, false, t); }
+                }
+            }
+            Percept::SawThrow { by: Sighted::Contact(_), .. } => s.enemy_assaulting.add(k::W_ASSAULT.v(), t),
+            Percept::SawThrow { by: Sighted::Friend(_), .. } => s.phase.advance_started.add(k::W_ADVANCE.v(), t),
+            Percept::Blast { dist_m, .. } if dist_m < k::ASSAULT_BLAST_M.v() => s.enemy_assaulting.add(k::W_ASSAULT.v(), t),
+            _ => {}
+        }
+    }
+    if flank > 0.0 { s.flank_or_rear_threat.add(flank, t); }
+    s.seen_postures.retain(|e| e.2 == t);
+    s.friends_visible = visible;
+    let crack = crack.or(if under_fire_at.is_some_and(|x| t - x <= k::STRUCK_WINDOW_S.v()) { *threat_bearing } else { None });
+
+    // Friends seen going down (struck: just after incoming fire, toward its bearing).
+    for &(who, pos) in &nt.friends_newly_down {
+        let prox = (k::FRIEND_DOWN_R_M.v() / pos.dist(me).max(1.0)).min(1.0);
+        s.friends_down.add(k::W_FRIEND_DOWN.v() * prox, t);
+        if let Some(b) = crack { threat_add(s, b, k::W_FRIEND_STRUCK.v() * prox, None, false, t); }
+        if Some(who) == leader_id { s.leader = LeaderState::Down { since: t }; }
+    }
+    if nt.enemies_newly_down > 0 { s.momentum_ev.add(k::W_ENEMY_DOWN.v() * nt.enemies_newly_down as f64, t); }
+
+    // Ambiguity rule for friends moving rearward (docs/04 §3.2).
+    // Men going back are read as flight only by a man who believes in a threat: on a quiet
+    // approach a man walking back is a runner or a formation change.
+    if !rear.is_empty() && threat_known {
+        let n = rear.len();
+        let ordered = orders.iter().any(|o| matches!(o.task, Task::Withdraw { .. } | Task::Rally { .. }));
+        let leader_among = rear.iter().any(|r| Some(r.who) == leader_id) || leader_id == Some(my_id);
+        // A unit leader going back with them (any unit's designated leader: who the NCOs are is
+        // organisational knowledge) reads as a led, orderly move.
+        let led = rear.iter().any(|r| r.c.display != Display::Fleeing && unit_leaders.get(r.who.0 as usize).copied().unwrap_or(false));
+        // Flight cues on a man: running, no weapon, or seen fleeing.
+        let flight_cue = |c: &PersonCues| c.motion.is_some_and(|m| m.gait == Gait::Rush) || c.unarmed || c.display == Display::Fleeing;
+        let n_flight = rear.iter().filter(|r| flight_cue(&r.c)).count();
+        let leader_pos = leader_id.and_then(|l| friends.iter().find(|f| f.who == l)).map(|f| f.pos);
+        let threat_dir = s.main_threat().map(|x| x.0).or(*threat_bearing).unwrap_or(facing);
+        let fwd = V2::from_angle(threat_dir);
+        let m_int = flight_weight(tr, cohesion);
+        let mut w = 0.0;
+        let mut upright_flight = 0;
+        for r in &rear {
+            let c = &r.c;
+            let rush = c.motion.is_some_and(|m| m.gait == Gait::Rush);
+            let mut kk = 1.0;
+            // Running back with their NCO is a bound, not a flight cue.
+            if rush && !led { kk *= k::AMB_RUSH_K.v(); }
+            if c.unarmed { kk *= k::AMB_UNARMED_K.v(); }
+            if c.display == Display::Fleeing { kk *= k::AMB_FLEEING_K.v(); }
+            if n > 1 {
+                // Several going back amplify each other's flight cues; men walking back with
+                // their weapons, without such cues, are read one by one.
+                if flight_cue(c) && !(led && !c.unarmed && c.display != Display::Fleeing) {
+                    kk *= 1.0 + k::AMB_GROUP_K.v() * (n_flight - 1) as f64;
+                    if !leader_among && !led { kk *= k::AMB_NO_LEADER_K.v(); }
+                }
+            } else {
+                if !c.unarmed && c.motion.is_some_and(|m| m.gait == Gait::Walk) { kk *= k::AMB_BENIGN_ALONE_WALK.v(); }
+                if leader_pos.is_some_and(|lp| (lp - r.pos).dot(fwd) < -5.0) { kk *= k::AMB_BENIGN_TO_LEADER.v(); }
+            }
+            if matches!(c.activity, Activity::CarryingCasualty | Activity::Treating) { kk *= k::AMB_BENIGN_CARRY.v(); }
+            if ordered { kk *= k::AMB_ORDERED.v(); } else if led { kk *= k::AMB_LED.v(); }
+            w += k::W_REARWARD.v() * kk;
+            if c.posture != Some(Posture::Prone) && (rush || c.unarmed || c.display == Display::Fleeing) { upright_flight += 1; }
+        }
+        if n >= 2 && upright_flight >= 2 && !ordered && !leader_among && !led { w += k::W_ROUT.v(); }
+        s.friends_falling_back.add(w * m_int * u, t);
+    }
+
+    // Own MG silent in a firefight.
+    if let Some(tf) = s.own_mg_fired_at {
+        let quiet = t - tf;
+        if under_fire && quiet > k::MG_SILENT_S.v() && quiet < 300.0 { s.momentum_ev.add(-k::W_MG_SILENT.v() * u, t); }
+    }
+
+    // Leader: the first of my unit's succession list not believed down (one seen down is
+    // still "the leader, down" for LEADER_DOWN_HOLD_S).
+    let mut chosen: Option<PersonId> = None;
+    let mut down_since: Option<Time> = None;
+    for &m in members {
+        if m == my_id { chosen = Some(m); break }
+        let mark = friends.iter().find(|f| f.who == m);
+        if mark.is_some_and(|f| f.status == FriendStatus::Down) {
+            if Some(m) == s.leader_id {
+                let since = match s.leader { LeaderState::Down { since } => since, _ => t };
+                if t - since < k::LEADER_DOWN_HOLD_S.v() { chosen = Some(m); down_since = Some(since); break }
+            }
+            continue;
+        }
+        chosen = Some(m);
+        break;
+    }
+    if chosen != s.leader_id { s.leader = LeaderState::Unknown; s.leader_id = chosen; }
+    s.leader = match chosen {
+        None => LeaderState::Unknown,
+        Some(m) if m == my_id => LeaderState::Myself,
+        Some(_) if down_since.is_some() => LeaderState::Down { since: down_since.unwrap() },
+        Some(m) => match leader_seen.filter(|_| Some(m) == leader_id) {
+            Some(c) => if looks_pinned(&c, under_fire) { LeaderState::Pinned } else { LeaderState::Active },
+            None => match friends.iter().find(|f| f.who == m).map(|f| f.at) {
+                None => LeaderState::Unknown,
+                Some(last) => {
+                    let lim = if under_fire { k::LEADER_CONTACT_FIRE_S.v() } else { k::LEADER_CONTACT_S.v() };
+                    if t - last > lim { LeaderState::NotSeen { since: last } }
+                    else if matches!(s.leader, LeaderState::Pinned) { LeaderState::Pinned } else { LeaderState::Active }
+                }
+            },
+        },
+    };
+
+    // Perceived losses in my unit.
+    let (mut known, mut down) = (0u32, 0u32);
+    for &m in members {
+        if m == my_id { continue }
+        if let Some(f) = friends.iter().find(|f| f.who == m) { known += 1; if f.status == FriendStatus::Down { down += 1; } }
+    }
+    s.unit_down_frac = if known > 0 { down as f64 / known as f64 } else { 0.0 };
+    let _ = contacts;
+
+    // Severity (docs/04 §3.2).
+    let sat = k::EV_SAT.v();
+    let threat = s.threat.iter().fold(0.0f64, |a, x| a.max(x.intensity));
+    let leader = match s.leader { LeaderState::Down { .. } => 1.0, LeaderState::Pinned | LeaderState::NotSeen { .. } => 0.3, _ => 0.0 };
+    // The threat intensity is what he hears and feels himself: in the nerve model it already acts
+    // through suppression (near misses) and so is left out of the appraisal part.
+    let appraisal = k::SEV_W_DOWN.v() * s.friends_down.above(prior, sat)
+        + k::SEV_W_LOSSES.v() * s.unit_down_frac
+        + k::SEV_W_PINNED.v() * s.friends_pinned.above(prior, sat)
+        + k::SEV_W_FALLBACK.v() * s.friends_falling_back.above(prior, sat)
+        + k::SEV_W_LEADER.v() * leader
+        + k::SEV_W_ASSAULT.v() * s.enemy_assaulting.above(prior, sat)
+        + k::SEV_W_FLANK.v() * s.flank_or_rear_threat.above(prior, sat);
+    s.severity_appraisal = appraisal.clamp(0.0, 1.0);
+    s.severity = (appraisal + k::SEV_W_THREAT.v() * threat + if isolated { k::SEV_W_ISOLATED.v() } else { 0.0 } + if wounded { k::SEV_W_WOUND.v() } else { 0.0 }).clamp(0.0, 1.0);
+    s.momentum = (s.momentum_ev.v * 0.5).tanh();
+    s.updated_at = t;
+}

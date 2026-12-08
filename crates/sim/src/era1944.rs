@@ -21,14 +21,20 @@ pub fn catalogue() -> Catalogue {
         automatic: auto, bipod,
         report_db: Param::new(db, "dB SPL @1m", D, "muzzle report, estimate for full-power rifle cartridges"),
         battle_zero_m: Param::new(zero, "m", D, "battle-sight zero, estimate from period sight settings; verify vs FM 23-5 / H.Dv."),
+        tracer_ratio: 0.0,
     };
+    // Belted MG ammunition carried tracer for observing fire: US .30 belts were commonly linked
+    // 4 ball (or AP) : 1 tracer, and German MG belts carried a Leuchtspur round every 3rd-5th
+    // round (grade D: period practice as usually described; verify vs FM 23-45 and H.Dv. 73).
+    // Rifle and BAR magazines: ball, occasionally a tracer marker, treated as none here.
+    let tracer = |wt: WeaponType, r: f64| WeaponType { tracer_ratio: r, ..wt };
     Catalogue { weapons: vec![
         w("M1 rifle", WeaponClass::Rifle, 0.00972, 853.0, 0.39, 0.30, 8, 0.0, 0.35, 3.0, 4.9, false, false, 160.0, 275.0),
         w("M1 carbine", WeaponClass::Carbine, 0.00713, 600.0, 0.17, 0.60, 15, 0.0, 0.30, 3.0, 2.6, false, false, 152.0, 140.0),
         w("M1918A2 BAR", WeaponClass::Lmg, 0.00972, 853.0, 0.39, 0.45, 20, 450.0, 0.5, 4.0, 9.0, true, true, 160.0, 275.0),
         w("Kar 98k", WeaponClass::Rifle, 0.0128, 760.0, 0.58, 0.30, 5, 0.0, 1.6, 3.5, 4.1, false, false, 160.0, 100.0),
-        w("MG 42", WeaponClass::Gpmg, 0.0128, 755.0, 0.58, 0.60, 50, 1200.0, 0.3, 6.0, 11.6, true, true, 162.0, 200.0),
-        w("M1919A4", WeaponClass::Gpmg, 0.00972, 853.0, 0.39, 0.45, 250, 450.0, 0.3, 8.0, 14.0, true, true, 162.0, 275.0),
+        tracer(w("MG 42", WeaponClass::Gpmg, 0.0128, 755.0, 0.58, 0.60, 50, 1200.0, 0.3, 6.0, 11.6, true, true, 162.0, 200.0), 0.2),
+        tracer(w("M1919A4", WeaponClass::Gpmg, 0.00972, 853.0, 0.39, 0.45, 250, 450.0, 0.3, 8.0, 14.0, true, true, 162.0, 275.0), 0.2),
         w("MP 40", WeaponClass::Smg, 0.0080, 395.0, 0.15, 1.20, 32, 500.0, 0.25, 3.0, 4.7, true, false, 150.0, 100.0),
         // .45 ACP M1911 ball, 230 gr (14.9 g) at ~280 m/s (TM 9-1215 / TM 9-1904 ammunition data; BC
         // ~0.16 G1 commonly quoted); M1A1 cyclic ~700 rpm, 20- or 30-round box (30 here, the usual

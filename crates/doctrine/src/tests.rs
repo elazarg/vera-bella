@@ -320,7 +320,7 @@ fn buddy_aid_for_a_friend_down_close_by() {
     let mut belief = Belief::default();
     belief.friends.push(friend(14, V2::new(501.0, 301.0), 10.0, FriendStatus::Wounded));
     belief.friends.push(friend(10, V2::new(520.0, 300.0), 10.0, FriendStatus::Ok));
-    let acts = fx.step(c.as_mut(), 10.0, &me, &[Percept::SawFriend { who: PersonId(14), pos: V2::new(501.0, 301.0), down: true }], &[], &belief, &billet);
+    let acts = fx.step(c.as_mut(), 10.0, &me, &[Percept::SawFriend { who: PersonId(14), pos: V2::new(501.0, 301.0), down: true, cues: Default::default() }], &[], &belief, &billet);
     assert!(acts.contains(&Act::Treat(PersonId(14))), "{acts:?}");
     assert!(c.reason().contains("aid"), "{}", c.reason());
 }
@@ -1245,4 +1245,226 @@ fn a_man_in_his_foxhole_stays_in_it_when_the_line_is_resited() {
     let fx2 = Fx::new();
     let mut c2 = controller_for(Billet::Rifleman, Doctrine::Us1944);
     assert!(first_move(&fx2.step(c2.as_mut(), 9.0, &me, &[], &[], &belief, &billet)).is_some());
+}
+
+// ---------------------------------------------------------------------------------------------
+// Grenade warning and trench clearing
+
+/// A trench along y = 500 from x = 400 to x = 700 (two 0.8 m earth lips 2.5 m apart, as the
+/// Brécourt vignette draws it); its floor is at y = 500.
+fn trench_fx() -> Fx {
+    let mut fx = Fx::new();
+    for y in [498.75, 501.25] {
+        fx.map.walls.push(Wall { a: V2::new(400.0, y), b: V2::new(700.0, y), height_m: 0.8, thickness_m: 0.8, material: Material::Earth });
+    }
+    fx
+}
+
+fn grenade_shout(acts: &[Act]) -> Option<V2> {
+    acts.iter().find_map(|a| match a {
+        Act::Say { channel: Channel::Voice { shout: true }, content: Content::Command(Command::Grenade { at }), .. } => Some(*at),
+        _ => None,
+    })
+}
+
+#[test]
+fn thrower_shouts_grenade_as_the_grenade_leaves_his_hand() {
+    let fx = wall_fx();
+    let mut belief = german_line_belief(30.0);
+    let billet = german_squad_billet(Billet::Rifleman, false);
+    let mut c = controller_for(Billet::Rifleman, Doctrine::German1944);
+    let mut me = me_at(13, V2::new(497.0, 500.85), Some(WeaponClass::Rifle));
+    me.posture = Posture::Kneeling;
+    belief.contacts.push(enemy(7, V2::new(497.0, 475.0), 30.0, true, true));
+    let acts = fx.step(c.as_mut(), 30.0, &me, &[], &[], &belief, &billet);
+    let at = acts.iter().find_map(|a| if let Act::ThrowGrenade { at } = a { Some(*at) } else { None }).expect("throws");
+    // the kernel accepted the throw: he is busy throwing, and shouts while he does
+    me.busy = Busy::Throwing { until: 32.0 };
+    let acts = fx.step(c.as_mut(), 30.5, &me, &[], &[], &belief, &billet);
+    assert_eq!(grenade_shout(&acts), Some(at), "{acts:?}");
+    // a refused throw is not announced
+    let mut c2 = controller_for(Billet::Rifleman, Doctrine::German1944);
+    me.busy = Busy::Free;
+    let acts = fx.step(c2.as_mut(), 30.0, &me, &[], &[], &belief, &billet);
+    let at = acts.iter().find_map(|a| if let Act::ThrowGrenade { at } = a { Some(*at) } else { None }).unwrap();
+    me.refused = vec![(Act::ThrowGrenade { at }, "friend near grenade target")];
+    let acts = fx.step(c2.as_mut(), 30.5, &me, &[], &[], &belief, &billet);
+    assert_eq!(grenade_shout(&acts), None, "{acts:?}");
+}
+
+#[test]
+fn comrade_hearing_grenade_keeps_clear_of_the_burst_until_it_has_gone_off() {
+    // A rifleman following his leader in formation toward the spot a comrade has just grenaded.
+    let fx = Fx::new();
+    let billet = squad_billet(Billet::Rifleman, false);
+    let me = me_at(13, V2::new(500.0, 440.0), Some(WeaponClass::Rifle));
+    let mut belief = Belief::default();
+    belief.orders.push(order(5, 1, Task::Move { to: V2::new(500.0, 700.0), formation: Formation::Wedge, pace: Pace::Quick }, Trigger::Now));
+    belief.friends.push(friend(10, V2::new(500.0, 500.0), 10.0, FriendStatus::Ok));
+    let into = |acts: &[Act], at: V2| moves(acts).iter().any(|(to, _)| rb_core::geom::point_segment(at, me.pos, *to).0 < 15.0);
+    let at = V2::new(500.0, 480.0);
+    // without the warning he walks on toward his slot by the leader, through the burst area
+    let mut c0 = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    let acts = fx.step(c0.as_mut(), 10.0, &me, &[], &[], &belief, &billet);
+    assert!(into(&acts, at), "{acts:?}");
+    // "Grenade!" from comrade 12 (thrown at t = 9.5): he holds for the fuse delay
+    let mut c = controller_for(Billet::Rifleman, Doctrine::Us1944);
+    let mut warn = heard(90, 12, 10.0, Content::Command(Command::Grenade { at }));
+    warn.msg.to = Addressee::All;
+    warn.msg.emitted_at = 9.5;
+    let mut acts = fx.step(c.as_mut(), 10.0, &me, &[], &[warn], &belief, &billet);
+    for t in [11.0, 12.0, 14.0] {
+        assert!(!into(&acts, at), "t {t}: {acts:?}");
+        acts = fx.step(c.as_mut(), t, &me, &[], &[], &belief, &billet);
+    }
+    assert!(!into(&acts, at), "{acts:?}");
+    // once it has burst (5 s fuse) he goes on
+    let acts = fx.step(c.as_mut(), 15.5, &me, &[], &[], &belief, &billet);
+    assert!(into(&acts, at), "{acts:?}");
+}
+
+/// The assault squad (unit 1, leader 10) has broken into the western end of the trench at
+/// x = 410; enemy riflemen are strung along it to the east.
+fn clearing_belief(t: f64, leader_x: f64) -> Belief {
+    let mut belief = Belief::default();
+    belief.orders.push(order(5, 1, Task::Assault { obj: V2::new(410.0, 500.0) }, Trigger::Now));
+    belief.friends.push(friend(10, V2::new(leader_x, 500.0), t, FriendStatus::Ok));
+    // seen a moment ago down in the trench (not in view now: no aimed grenade at a man in sight)
+    for (i, x) in [445.0, 460.0, 480.0, 520.0].iter().enumerate() {
+        belief.contacts.push(enemy(20 + i as u32, V2::new(*x, 500.0), t - 2.0, false, false));
+    }
+    belief
+}
+
+#[test]
+fn clearing_drill_lead_pair_grenades_the_next_stretch_then_rushes_it() {
+    let fx = trench_fx();
+    // 11 (assistant squad leader) is the first man of the roster after the leader: lead pair, front
+    let billet = squad_billet(Billet::AsstSquadLeader, false);
+    let mut c = controller_for(Billet::AsstSquadLeader, Doctrine::Us1944);
+    let mut me = me_at(11, V2::new(406.0, 500.0), Some(WeaponClass::Rifle));
+    me.grenades = 4;
+    let belief = clearing_belief(20.0, 410.0);
+    // he moves up along the trench floor to his place ahead of the leader (410 + 5 + 3.5)
+    let acts = fx.step(c.as_mut(), 20.0, &me, &[], &[], &belief, &billet);
+    let mv = moves(&acts);
+    assert!(mv.iter().any(|(to, _)| (to.x - 418.5).abs() < 1.0 && (to.y - 500.0).abs() < 0.5), "{acts:?}");
+    // there, he throws into the stretch 18 m ahead of him (beyond the fragments' reach of him)
+    me.pos = V2::new(418.5, 500.0);
+    me.posture = Posture::Kneeling;
+    let _ = fx.step(c.as_mut(), 21.0, &me, &[], &[], &belief, &billet);
+    let acts = fx.step(c.as_mut(), 22.5, &me, &[], &[], &belief, &billet);
+    let at = acts.iter().find_map(|a| if let Act::ThrowGrenade { at } = a { Some(*at) } else { None }).expect(&format!("throws: {acts:?}"));
+    assert!((at.x - 436.5).abs() < 1.0 && (at.y - 500.0).abs() < 0.5, "{at:?}");
+    me.busy = Busy::Throwing { until: 24.0 };
+    let acts = fx.step(c.as_mut(), 23.0, &me, &[], &[], &belief, &billet);
+    assert_eq!(grenade_shout(&acts), Some(at));
+    // he waits for the burst ...
+    me.busy = Busy::Free;
+    let acts = fx.step(c.as_mut(), 25.0, &me, &[], &[], &belief, &billet);
+    assert!(moves(&acts).is_empty(), "{acts:?}");
+    // ... and then rushes to just short of where it burst
+    let acts = fx.step(c.as_mut(), 28.5, &me, &[], &[], &belief, &billet);
+    let mv = moves(&acts);
+    assert!(mv.iter().any(|(to, p)| (to.x - 434.5).abs() < 1.0 && *p == Pace::Rush), "{acts:?}");
+}
+
+#[test]
+fn clearing_drill_second_man_of_the_pair_waits_for_his_partners_grenade_and_rushes_with_him() {
+    let fx = trench_fx();
+    let billet = squad_billet(Billet::Scout, false); // 12: second of the roster, lead pair, rear
+    let mut c = controller_for(Billet::Scout, Doctrine::Us1944);
+    let mut me = me_at(12, V2::new(415.0, 500.0), Some(WeaponClass::Rifle));
+    me.posture = Posture::Kneeling;
+    me.grenades = 0;
+    let belief = clearing_belief(20.0, 410.0);
+    let acts = fx.step(c.as_mut(), 20.0, &me, &[], &[], &belief, &billet);
+    assert!(moves(&acts).is_empty() && !acts.iter().any(|a| matches!(a, Act::ThrowGrenade { .. })), "holds at his place: {acts:?}");
+    // his partner shouts "Grenade!" into the stretch ahead
+    let at = V2::new(436.5, 500.0);
+    let mut warn = heard(91, 11, 21.0, Content::Command(Command::Grenade { at }));
+    warn.msg.to = Addressee::All;
+    warn.msg.emitted_at = 20.5;
+    let acts = fx.step(c.as_mut(), 21.0, &me, &[], &[warn], &belief, &billet);
+    assert!(moves(&acts).is_empty(), "{acts:?}");
+    let acts = fx.step(c.as_mut(), 26.5, &me, &[], &[], &belief, &billet);
+    assert!(moves(&acts).iter().any(|(to, p)| (to.x - 431.0).abs() < 1.0 && *p == Pace::Rush), "rushes 3.5 m behind the front man: {acts:?}");
+}
+
+#[test]
+fn clearing_drill_the_others_follow_the_leader_in_file_along_the_trench() {
+    let fx = trench_fx();
+    let billet = squad_billet(Billet::Scout, false);
+    // 13 is the third man of the roster: first man of the file behind the leader
+    let mut c = controller_for(Billet::Scout, Doctrine::Us1944);
+    let me = me_at(13, V2::new(395.0, 470.0), Some(WeaponClass::Rifle));
+    // the leader reached the objective, then moved on along the trench behind the lead pair
+    let _ = fx.step(c.as_mut(), 19.0, &me, &[], &[], &clearing_belief(19.0, 410.0), &billet);
+    let belief = clearing_belief(20.0, 430.0);
+    let acts = fx.step(c.as_mut(), 20.0, &me, &[], &[], &belief, &billet);
+    let mv = moves(&acts);
+    assert!(mv.iter().any(|(to, _)| (to.x - 426.0).abs() < 1.0 && (to.y - 500.0).abs() < 1.0), "{acts:?}");
+}
+
+#[test]
+fn squad_leader_entering_the_trench_calls_the_shift_of_supporting_fire_and_follows_the_pair() {
+    let fx = trench_fx();
+    let billet = squad_billet(Billet::SquadLeader, true);
+    let mut c = controller_for(Billet::SquadLeader, Doctrine::Us1944);
+    let mut me = me_at(10, V2::new(410.0, 500.0), Some(WeaponClass::Rifle));
+    me.posture = Posture::Kneeling;
+    let mut belief = clearing_belief(1.0, 410.0);
+    belief.friends.clear();
+    let mut whistled = false;
+    for i in 0..30 {
+        let t = 1.0 + 0.5 * i as f64;
+        for e in belief.contacts.iter_mut() {
+            e.last_seen = t;
+        }
+        let acts = fx.step(c.as_mut(), t, &me, &[], &[], &belief, &billet);
+        whistled |= acts.iter().any(|a| matches!(a, Act::Say { channel: Channel::Whistle, to: Addressee::Unit(UnitId(0)), content: Content::Code(3) }));
+    }
+    assert!(whistled, "shift-fire whistle (code 3 in this signal plan) to the platoon");
+    // the lead pair (11, 12) has rushed 20 m on: he follows to 5 m behind the rear man
+    belief.friends.push(friend(11, V2::new(438.0, 500.0), 16.0, FriendStatus::Ok));
+    belief.friends.push(friend(12, V2::new(434.5, 500.0), 16.0, FriendStatus::Ok));
+    let acts = fx.step(c.as_mut(), 16.5, &me, &[], &[], &belief, &billet);
+    assert!(moves(&acts).iter().any(|(to, _)| (to.x - 429.5).abs() < 1.0), "{acts:?}");
+}
+
+#[test]
+fn base_of_fire_shifts_ahead_of_the_clearing_party_along_the_trench() {
+    let fx = trench_fx();
+    // the support squad's leader in position 200 m south, target the trench at x = 430
+    let billet = squad_billet(Billet::SquadLeader, true);
+    let pos = V2::new(450.0, 300.0);
+    let target = V2::new(430.0, 500.0);
+    let mut c = controller_for(Billet::SquadLeader, Doctrine::Us1944);
+    let mut t0 = 10.0;
+    let mut area_aim = |friends: &[(u32, f64)]| -> Option<V2> {
+        let mut me = me_at(10, pos, Some(WeaponClass::Rifle));
+        me.posture = Posture::Prone;
+        let mut belief = Belief::default();
+        belief.orders.push(order(5, 1, Task::SupportByFire { pos, target }, Trigger::Now));
+        for (who, x) in friends {
+            belief.friends.push(friend(*who, V2::new(*x, 500.0), t0, FriendStatus::Ok));
+        }
+        let aim = (0..12).find_map(|i| {
+            let acts = fx.step(c.as_mut(), t0 + 0.5 * i as f64, &me, &[], &[], &belief, &billet);
+            acts.iter().find_map(|a| if let Act::Fire { at: AimPoint::Area(p), .. } = a { Some(*p) } else { None })
+        });
+        t0 += 10.0;
+        aim
+    };
+    // nobody in the trench yet: fire on the target
+    assert!(area_aim(&[]).is_some_and(|p| p.dist(target) < 1.0));
+    // the clearing party (another squad, men 30, 31) at x = 415 and 440: fire lands 35 m ahead of
+    // its front, on the trench line, never on the stretch being cleared
+    let p = area_aim(&[(30, 415.0), (31, 440.0)]).expect("keeps firing ahead of the party");
+    assert!((p.x - 475.0).abs() < 1.0 && (p.y - 500.0).abs() < 0.5, "{p:?}");
+    // the fire rolls on with the party
+    let p = area_aim(&[(30, 520.0), (31, 545.0)]).expect("keeps firing ahead of the party");
+    assert!((p.x - 580.0).abs() < 1.0, "{p:?}");
+    // the party at the far end of the trench: nothing left to fire on along it
+    assert_eq!(area_aim(&[(30, 680.0), (31, 690.0)]), None);
 }
