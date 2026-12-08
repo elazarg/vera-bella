@@ -911,3 +911,83 @@ four fifths of the man-seconds are carried by Elements. Consequences:
   at every fidelity switch, so it needs a remapped (or sparse, keyed by fine pair) store whose
   contents survive refinement unchanged. That is the next round of work on scale, with the
   pair index rebuild (§12.7 item 2), not a side fix; nothing was changed here.
+
+## 14. Sparse pair storage and threads inside a run (December 2026; docs/09 WP 1.3, 1.4)
+
+Both exact: `rb fingerprint --vs df3022e` IDENTICAL 93/93 with one thread per run, and again
+with `RB_SIM_THREADS=4` (every run four threads inside, `--no-cache`).
+
+### 14.1 Pair storage (`rb-senses` `rows.rs`)
+
+The six `n × n` tables of §13 are now per observer (`ObsState::row`): one entry per pair ever
+written, each field in its own array (track, friend last-in-range step, friend cue, sight cache,
+pair smoke, friend in-view time), the layout the dense tables had, per row. A row starts sparse
+(open addressing keyed by target, at most half full) and goes dense, indexed by target as the
+old tables, once it holds more than an eighth of the targets up to its highest (a man in a
+battle sees most of the other side; hashing every pair cost Maida ~40 % of perception). The
+enemy loop looks its pair up once and reuses the index. A pair never written reads as the old
+defaults, so every read sees what it saw before. Only men who look write rows: carried Element
+members cost nothing; a dead observer's row is dropped (never read again); a man gone coarse
+keeps his row as it was, so on refinement he finds exactly what the dense table held (nothing
+changed in `fidelity.rs`).
+
+| run | before | after |
+|---|---:|---:|
+| `rb scale --platoons 81 --minutes 2` (division, 3 321 men) | 2 048 MB, 6.85 s | 120 MB, 5.5 s |
+| `rb scale --platoons 27 --minutes 2` (regiment, 1 107 men) | 247 MB, 2.2 s | 49 MB, 1.6 s |
+| `rb run --scenario maida-1806 --limit 60` (1 197 men, all in contact) | 585 MB | 687 MB |
+
+Maida is dense (everyone in sight of everyone), so its rows cost what the tables did plus the
+per-thread scratch (~100 MB more). The division's remaining ~120 MB is the world, the per-person caches and the rows of the fine
+men; the pair rows are no longer the term that grows as n².
+
+### 14.2 Threads (`rb-senses` `par.rs`)
+
+`par::map` runs fixed chunks of 16 persons (independent of the thread count) on
+`std::thread::scope` threads; each chunk reads state shared read-only and writes only its own
+persons; results merge in chunk order. Parallel now:
+
+- vision (`Look::look` per observer: his `ObsState`, his percept list, per-thread scratch; the
+  `Detected` events concatenated in observer order) and hearing (listeners in chunks, shots in
+  order inside; SNR table by listener);
+- the belief step (`integrate`): each man's context, belief, situation and nerve, with
+  per-thread `Noticed`; nerve events pushed in person order. The global synthetic-key counter:
+  a man's new keys are placeholders during the step and are numbered afterwards from
+  `next_key`, men in index order, keys in creation order (`assign_keys`): the numbers the
+  sequential step gave. No key made in a step is compared within it (percepts carry person
+  keys; heard shots and reports associate by position);
+- phase A of `decide` (`Sim::observe_and_propose`): views built from a read-only `Views`
+  (world, refused, speaking), controllers and billet caches split by chunk; `sample_reason`,
+  inbox clears and the proposals in person order after.
+
+Sequential still: `groups`, the per-person target table `tg`, `fire_seen`, `thrown`,
+`ralliers`, arbitration (phase B of `decide`) and everything after it in the tick. RNG draws in
+these stages were already counter-based per person (P7), none from a shared stream.
+
+**Thread rule** (`par` module doc). `RB_SIM_THREADS=N` if set. A process that runs a pool of
+runs (the harness's `pool::threads()`, called by batch, validate, gallery, drill, facing,
+fingerprint, xab) gives each run one thread and sets `RB_SIM_THREADS=1` for its children, so
+pool workers × threads per run ≤ the job's cpus. A run off the process's main thread uses one.
+A single run (`rb run`, `rb scale`) uses `RB_THREADS`, else the cores it may use: in a
+`tools/rbq` job, its `--cpus`. A phase uses at most one thread per 64 men due
+(`par::threads_for`; a thread start costs tens of µs, and Lanzerath's 158 men were slower on
+four threads than on two). Results never depend on any of this.
+
+Measured as `--exclusive` queue jobs (`--cpus N` = N threads), kernel seconds:
+
+| run | df3022e | 1 thread | 2 threads | 4 threads |
+|---|---:|---:|---:|---:|
+| `rb run --scenario maida-1806 --limit 60 --profile` | 18.9 | 20.1 | 10.7 | 6.1 |
+| `rb run --scenario lanzerath --profile` (1 800 s) | 9.5 | 9.8 | 6.9 | 6.9 ¹ |
+| `rb scale --platoons 81 --minutes 2` (wall s) | 6.85 | 5.5 | — | 2.45 |
+
+¹ 158 men: at most two threads (one per 64 men due). Maida at one thread is ~6 % slower than
+df3022e (perception 10.3 s against 9.3 s; the ignored test `bench_crowd_perceive`, 600 v 600
+in sight, shows the same ~10 % perception gap, cause not pinned down); two threads already win,
+four give 3.1×. Maida's integrate scales less well than perception (8.7 → 2.6 s at four threads).
+
+What remains: the one-thread perception overhead in dense battles; a persistent pool (a thread
+start per phase and step is what limits small battles; the rule of std threads only allows scoped threads, so a pool would need one scope
+across perceive, integrate and decide); `groups` and `tg` in parallel for large rosters; phase B
+of `decide` and the per-tick passes (movement, element step) are sequential by design
+(arbitration order).
