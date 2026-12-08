@@ -183,7 +183,7 @@ impl PairIndex {
     pub fn elem_within(&self, e: &Elem, o: usize, range: f64) -> bool {
         let (dx, dy) = (e.cx - self.x[o], e.cy - self.y[o]);
         let lim = range + e.r;
-        dx * dx + dy * dy <= lim * lim
+        lim >= 0.0 && dx * dx + dy * dy <= lim * lim
     }
 
     /// The men of the other sides `o` may see (the list `enemies` of his side, with the members

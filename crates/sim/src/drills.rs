@@ -218,6 +218,9 @@ pub const KILLED_SHARE: f64 = 0.25;
 /// ~2,100 J at 300 m; grade A/D).
 const UMPIRE_WOUND_J: f64 = 2100.0;
 const TAG_UMPIRE: u64 = 0x0B1E;
+/// A squad counts as at rest once its leader has stood still this long, s (longer than a
+/// leader's pause to let his men close up).
+const REST_S: f64 = 20.0;
 
 impl Umpire {
     pub fn active(&self) -> bool { self.rate_s.is_some() || !self.calls.is_empty() }
@@ -332,7 +335,7 @@ pub struct DrillMetrics {
     /// squad leader, m.
     pub pl_ahead: Vec<f64>,
     pub pl_to_sl: Vec<f64>,
-    /// Man-seconds while his squad was at rest (leader still ≥ 10 s), and of those moving.
+    /// Man-seconds while his squad was at rest (leader still ≥ REST_S), and of those moving.
     pub rest_man_s: f64,
     pub rest_moving_s: f64,
     pub reversals: u64,
@@ -474,7 +477,7 @@ impl Sampler {
                 let reach = (unit.members.len() as f64 - 1.0) * d + 20.0;
                 self.m.lost_frac.push(men.iter().filter(|p| p.pos.dist(l.pos) > reach).count() as f64 / men.len() as f64);
                 if l.vel.len() < 0.2 { tr.leader_still_since.get_or_insert(t); } else { tr.leader_still_since = None; }
-                if tr.leader_still_since.is_some_and(|s| t - s >= 10.0) {
+                if tr.leader_still_since.is_some_and(|s| t - s >= REST_S) {
                     for p in men.iter().filter(|p| p.id != l.id) {
                         self.m.rest_man_s += 1.0;
                         if p.vel.len() > 0.3 { self.m.rest_moving_s += 1.0; }
@@ -682,7 +685,7 @@ pub fn summary_rows(ms: &[&DrillMetrics]) -> Vec<(String, String)> {
     if !ump.is_empty() {
         let n = ump.len() as f64;
         let opt = |f: &dyn Fn(&UmpireOutcome) -> Option<f64>| { let v: Vec<f64> = ump.iter().filter_map(|u| f(u)).collect(); format!("{}  ({:.0}%)", p3(&v), 100.0 * v.len() as f64 / n) };
-        rows.push((format!("umpire casualties: {} ({} killed)", ump.len(), ump.iter().filter(|u| u.killed).count()), String::new()));
+        rows.push(("umpire casualties (killed)".into(), format!("{:6} ({})", ump.len(), ump.iter().filter(|u| u.killed).count())));
         rows.push(("  noticed by a comrade, s".into(), opt(&|u| u.noticed_s)));
         rows.push(("  reported (casualty report / call), s".into(), opt(&|u| u.reported_s)));
         let lead: Vec<&&UmpireOutcome> = ump.iter().filter(|u| u.leader && u.killed).collect();

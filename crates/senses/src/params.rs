@@ -16,10 +16,10 @@ pub const LAMBDA0: Param = Param::new(0.10, "1/s", Grade::T, "tuned to the three
 /// above (LAMBDA0 caps it at one detection per ~10 s even for a large, fully exposed target)
 /// describes searching a field at range, not a man at one's elbow. Extra hazard
 /// LAMBDA_NEAR * exp(-r / NEAR_FIELD_M) times the target factor and the observer's attention
-/// (no sector factor); it vanishes beyond 8 * NEAR_FIELD_M (64 m; at 30 m it is ~0.07/s against LAMBDA0 0.1/s), so fire fights at range are
-/// untouched. With it a still man crouched in the same trench 2 m away is noticed in about half
+/// (no sector factor); it vanishes beyond 8 * NEAR_FIELD_M (64 m; at 30 m it is ~0.07/s against LAMBDA0 0.1/s, so it
+/// still matters there), and fights beyond ~60 m are untouched. With it a still man crouched in the same trench 2 m away is noticed in about half
 /// a second, at 5 m in ~1 s, a still man showing head and shoulders over a parapet 10 m off in
-/// ~4 s, and the same man firing (signature) in well under a second.
+/// a few seconds, and the same man firing (signature) in well under a second.
 /// Sources: force-on-force room entries, both sides expecting the fight, gave 0.55 s from the
 /// door to the entering officer's shot at a hidden man 3-5 m inside and 0.59 s for the hidden
 /// man (Blair & Martaindale 2013, as cited in Blair & Martaindale, IJPSM 19(2), 2017, p. 112;

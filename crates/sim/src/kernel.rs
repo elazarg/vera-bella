@@ -596,11 +596,11 @@ impl Sim {
         let w = &self.w;
         let p = w.person(id);
         let u = w.unit(p.unit);
-        let leader = w.unit_leader(u.id);
-        let superior = u.parent.and_then(|pu| w.unit_leader(pu));
+        let leader = self.acting_leader(u.id);
+        let superior = u.parent.and_then(|pu| self.acting_leader(pu));
         let is_leader = leader == Some(id);
         // M1 shortcut: a leader knows who currently leads each subordinate unit (truth).
-        let subordinates = u.children.iter().map(|&c| (c, w.unit_leader(c))).collect();
+        let subordinates = u.children.iter().map(|&c| (c, self.acting_leader(c))).collect();
         let messengers = if is_leader && u.echelon == Echelon::Platoon {
             u.members.iter().copied().filter(|&m| m != id && w.person(m).billet == Billet::Messenger && w.person(m).can_act() && w.person(m).carrying.is_none()).collect()
         } else { vec![] };
@@ -1098,12 +1098,34 @@ impl Sim {
 
     fn succession(&mut self) {
         for u in 0..self.w.units.len() {
-            let now = self.w.unit_leader(UnitId(u as u32));
+            let now = self.acting_leader(UnitId(u as u32));
             if now != self.leaders[u] {
                 if let Some(n) = now { self.w.log.push(Event::Succession { t: self.w.t, unit: UnitId(u as u32), new_leader: n }); }
                 self.leaders[u] = now;
             }
         }
+    }
+
+    /// Who leads unit `u` as far as its men act on it. The next man in the order of succession
+    /// takes command when the leader is lost (FM 7-10, 1944, and FM 21-100, 1941: the assistant
+    /// squad leader takes command when the squad leader becomes a casualty; H.Dv. 130/2a: the
+    /// Truppführer as deputy of the Gruppenführer; grade C), but only once he knows it: until he
+    /// believes the men before him in the order down or wounded, the fallen leader still counts as
+    /// leader and the men keep to him, so a unit whose leader falls unseen goes on without
+    /// direction for a while (grade D). Before 2026-12-08 the successor led from the instant of
+    /// the hit, before anyone had seen it (a truth shortcut against P3). A leader whose nerve
+    /// has broken is passed over at once (he is seen not to lead).
+    pub fn acting_leader(&self, u: UnitId) -> Option<PersonId> {
+        use rb_core::belief::FriendStatus;
+        let w = &self.w;
+        let next = w.unit_leader(u)?;
+        let heir = w.person(next);
+        let unknown = w.unit(u).members.iter().copied().take_while(|&m| m != next).find(|&m| {
+            let p = w.person(m);
+            let fallen = !p.can_act() || p.is_casualty();
+            fallen && !heir.belief.friend(m).is_some_and(|f| matches!(f.status, FriendStatus::Down | FriendStatus::Wounded))
+        });
+        Some(unknown.unwrap_or(next))
     }
 
     /// Is a message to `to` meant for unit `u` (the unit, everyone, or one of its men)?

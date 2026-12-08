@@ -189,3 +189,26 @@ Rows 1–5 (hit probability component check), 7–8 (engagement and visibility r
 - **Rushes and cross-country speeds**: no period figure for rush duration or length found; the 3–5 s rush in `02-platoon.md` §3.1 is unsourced here.
 - **German side of V1–V4**: German records (Foreign Military Studies, unit KTBs) not consulted; enemy strength and losses are the weakest data in every vignette.
 - **A daylight hedgerow platoon action** with both sides recorded was not found; the closest are V3 (night) and the St-Lô fragment.
+
+## 6. Close-combat test beds
+
+`rb cqb` runs the close-combat exercises in `crates/sim/src/exercises.rs`. Each one prints the expectation that was written before it was first run (`EXPECT`) next to what the model produced. `crates/sim/tests/cqb.rs` checks the robust parts over a fixed set of seeds. The sources behind the expectations and behind the mechanisms changed on 2026-12-08:
+
+| Quantity | Source | Grade |
+|---|---|---|
+| Time from stimulus to shot with the weapon already aimed: 0.31 s, or 0.56 s with a choice | Lewinski & Hudson 2003 (secondary) | B |
+| Room entry with both sides expecting the fight: entering officer fired at 0.55 s, hidden man at 0.59 s; the officer fired first in 43 % | Blair & Martaindale 2013, cited in Blair & Martaindale, IJPSM 19(2) 2017 | B |
+| Gunfight hit rate: 18 % of rounds when fired upon, 30 % unopposed; 37 % within 7 yd | RAND MG-717 (2008), NYPD data | C |
+| M1 aimed shot about 2 s for an experienced man; Thompson aimed burst of 2–3 rounds about 1.5 s | FM 23-5 (1943); FM 23-40 | B |
+| Only the first round of a burst is aimed; multiple hits likely only within 50 yd | Hitchman, ORO-T-160 | C |
+| Mk II grenade: fuze 4–5.5 s; 35 yd is a good throw; no casualty radius given | FM 23-30 (1944) | B |
+| M24 grenade: fuze 4–5 s, effective blast radius 12–14 yd | MIS 1943 | B/C |
+| Suppression: P = 0.5 at a 6 m miss, 0.9 under 1 m | Kubala & Warnick 1979 | B |
+| The assault is pressed home without halting; the trench is entered | FM 7-10 (1944); FM 21-100 (1941) | C |
+| Near-field detection fall-off between 5 and 30 m | none found | D |
+| Close-range unaimed-fire floor (COMBAT_UNAIMED) | none found | T |
+
+Not found:
+- a hit rate for a suppressed defender firing back;
+- K98 and MP 40 shot-to-shot times from German manuals;
+- trench-raid statistics (Hughes, SALVO).

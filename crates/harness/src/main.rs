@@ -6,6 +6,8 @@ use rb_sim::stats::{Outcome, RunSummary, CLASS_NAMES};
 use std::collections::BTreeMap;
 use std::io::Write;
 
+mod facing;
+
 fn usage() -> ! {
     eprintln!("usage:
   rb run    [--seed N] [variant flags] [--log]      one engagement, summary and timeline
@@ -19,6 +21,9 @@ fn usage() -> ! {
   rb scale  [--platoons N] [--minutes M] [--no-lod] synthetic march out of contact: N US rifle platoons
                                                     (9 = battalion, 27 = regiment), real-time factor
   rb probe  [--seed N] --out ID@T                   a person's beliefs next to the truth at time T
+  rb facing [--scenario NAME|all] [--seed N | --runs N --seed0 N] [--at T1,T2,..] [--log]
+                                                    stationary men: facing vs nearest enemy, believed threat,
+                                                    its source and plan reason; contact error vs claimed err_m
   rb cqb    [--runs N] [--seed0 N] [--scenario cqb-NAME] close-combat exercises: expectation, outcome, who saw
             [--limit S]                             and fired first, P(hit) per round by weapon, state and
                                                     range, grenades, entry (default all cqb-*, 180 s limit)
@@ -33,10 +38,10 @@ variant flags: --scenario NAME|all --us-green --us-veteran --ger-green --ger-vet
 }
 
 #[derive(Clone)]
-struct Opts { umpire: rb_sim::drills::Umpire, combat: bool, cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool, profile: bool, quiet: bool, platoons: usize, minutes: f64 }
+struct Opts { umpire: rb_sim::drills::Umpire, combat: bool, cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool, profile: bool, quiet: bool, platoons: usize, minutes: f64, at: Option<String> }
 
 fn parse(args: &[String]) -> (Opts, Option<Opts>) {
-    let mut a = Opts { umpire: Default::default(), combat: false, cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, profile: false, quiet: false, platoons: 9, minutes: 10.0 };
+    let mut a = Opts { umpire: Default::default(), combat: false, cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, profile: false, quiet: false, platoons: 9, minutes: 10.0, at: None };
     let mut b: Option<Opts> = None;
     let mut i = 0;
     while i < args.len() {
@@ -66,6 +71,7 @@ fn parse(args: &[String]) -> (Opts, Option<Opts>) {
             "--umpire-casualties" => { cur.umpire.rate_s = Some(rb_sim::drills::Umpire::parse_rate(&num(&mut i)).unwrap_or_else(|| usage())); }
             "--umpire-kill" | "--umpire-wound" => { let kill = args[i] == "--umpire-kill"; let c = rb_sim::drills::Umpire::parse_call(&num(&mut i), kill).unwrap_or_else(|| usage()); cur.umpire.calls.push(c); }
             "--platoons" => { cur.platoons = num(&mut i).parse::<usize>().unwrap().max(1); }
+            "--at" => { cur.at = Some(num(&mut i)); }
             "--minutes" => { cur.minutes = num(&mut i).parse().unwrap(); }
             "--b" => { let mut nb = a.clone(); nb.cfg = ScenarioConfig { seed: a.cfg.seed, time_limit_s: a.cfg.time_limit_s, ..ScenarioConfig::default() }; b = Some(nb); }
             _ => usage(),
@@ -272,6 +278,15 @@ fn main() {
                 println!("  contact {:>3} believed ({:.0},{:.0}) ±{:.0} side {:?} visible {} heard_only {} down {} | truth: {} side {} at ({:.0},{:.0}) err {:.0} m",
                     c.key.0, c.pos.x, c.pos.y, c.err_m, c.side, c.visible, c.heard_only, c.down, truth.name, truth.side.0, truth.pos.x, truth.pos.y, truth.pos.dist(c.pos));
             }
+        }
+        "facing" => {
+            // rb facing: one seed (--seed) unless --runs is given; default times 200..600 s.
+            let at = facing::parse_times(a.at.as_deref().unwrap_or("200,300,390,500,600"));
+            let seeds = if args.iter().any(|x| x == "--runs") { a.seed0..a.seed0 + a.runs as u64 } else { a.cfg.seed..a.cfg.seed + 1 };
+            let scs: Vec<Scenario> = scenarios(&a).into_iter().filter(|s| matches!(s.kind, rb_sim::scenario::Kind::Attack | rb_sim::scenario::Kind::Meeting)).collect();
+            println!("# build {BUILD_ID} · {} · seeds {}..{} · times {:?}", scs.iter().map(|s| s.name).collect::<Vec<_>>().join(","), seeds.start, seeds.end - 1, at);
+            let samples = facing::batch(&scs, &a.cfg, seeds, !a.no_lod, &at);
+            facing::report(&samples, a.log);
         }
         "validate" => {
             // Engagement-level checks against docs/03-sources-and-vignettes.md section 4.

@@ -176,11 +176,13 @@ pub struct HumanSenses {
     /// did by clearing it at every step he was out of range.
     ostep: Vec<u32>,
     fseen: Vec<u32>,
-    /// Per Element group of this step (`PairIndex::elems`): is any of its men read man by man
-    /// at this step (by his own leader, a man at Entity fidelity within the friend ranges, or an
-    /// enemy within visual range)? A group no one reads keeps its men's cached body and target
-    /// data unrefreshed (docs/05 §12).
-    gneed: Vec<bool>,
+    /// Per Element group of this step (`PairIndex::elems`): how its men are read man by man at
+    /// this step. `NEED_NONE`: by no one; their cached body and target data are not refreshed.
+    /// `NEED_PRESENCE`: only by their own leader, by presence (`cues::read` uses neither the
+    /// body cache nor the target factor, which are left unrefreshed). `NEED_FULL`: by a man at
+    /// Entity fidelity within the friend ranges, an enemy within visual range, or as a man
+    /// struck (docs/05 §12).
+    gneed: Vec<u8>,
     /// Per Element group: men not down, men down, the posture of most (aggregate cue).
     gstat: Vec<(u16, u16, Posture)>,
 }
@@ -200,6 +202,11 @@ impl Default for FriendCue { fn default() -> Self { FriendCue { at: f64::NAN, se
 #[derive(Clone, Copy, Debug)]
 struct PairSmoke { ts: f32, at: f64, ko: (i32, i32), kt: (i32, i32) }
 impl Default for PairSmoke { fn default() -> Self { PairSmoke { ts: f32::NAN, at: f64::NAN, ko: (0, 0), kt: (0, 0) } } }
+
+/// How the men of an Element group are read at a step (`HumanSenses::gneed`).
+const NEED_NONE: u8 = 0;
+const NEED_PRESENCE: u8 = 1;
+const NEED_FULL: u8 = 2;
 
 /// Synthetic contact keys live in the upper half of the u32 space; seen contacts use the
 /// target's person id (opaque to controllers).
@@ -481,7 +488,7 @@ impl HumanSenses {
             (true, p.pos.x, p.pos.y, p.side.0, friend_lim2(p), key)
         }), cell);
         let ng = pi.elems.len();
-        self.gneed.clear(); self.gneed.resize(ng, false);
+        self.gneed.clear(); self.gneed.resize(ng, NEED_NONE);
         self.gstat.clear();
         if ng == 0 { return }
         let max_r = k::MAX_VISUAL_RANGE.v();
@@ -490,14 +497,16 @@ impl HumanSenses {
             if !sched.due(o) || !obs.can_act() { continue }
             let own = coarse_observer(w, obs).then_some(obs.unit.0 + 1);
             for (g, e) in pi.elems.iter().enumerate() {
-                if self.gneed[g] { continue }
-                self.gneed[g] = if e.side != obs.side.0 { pi.elem_within(e, o, max_r) }
-                    else { match own { Some(key) => e.key == key, None => pi.elem_within(e, o, cell) } };
+                if self.gneed[g] == NEED_FULL { continue }
+                let need = if e.side != obs.side.0 { pi.elem_within(e, o, max_r) as u8 * NEED_FULL } else {
+                    match own { Some(key) => (e.key == key) as u8 * NEED_PRESENCE, None => pi.elem_within(e, o, cell) as u8 * NEED_FULL }
+                };
+                self.gneed[g] = self.gneed[g].max(need);
             }
         }
         // A man struck is looked at (strikes around him, `fire_seen`).
         for s in stimuli {
-            if let Stimulus::NearMiss { victim, .. } = *s { let g = pi.elem_of[victim.0 as usize]; if g != 0 { self.gneed[g as usize - 1] = true; } }
+            if let Stimulus::NearMiss { victim, .. } = *s { let g = pi.elem_of[victim.0 as usize]; if g != 0 { self.gneed[g as usize - 1] = NEED_FULL; } }
         }
         for e in &pi.elems {
             let (mut up, mut down, mut pc) = (0u16, 0u16, [0u16; 3]);
@@ -510,11 +519,11 @@ impl HumanSenses {
         }
     }
 
-    /// Is person `i` read man by man at this step (not carried by an Element, or in a group
-    /// someone reads)?
+    /// How person `i` is read man by man at this step (`gneed`; NEED_FULL for a man not carried
+    /// by an Element).
     #[inline]
-    fn needed(&self, pi: &pairs::PairIndex, i: usize) -> bool {
-        match pi.elem_of.get(i) { Some(&g) if g != 0 => self.gneed[g as usize - 1], _ => true }
+    fn needed(&self, pi: &pairs::PairIndex, i: usize) -> u8 {
+        match pi.elem_of.get(i) { Some(&g) if g != 0 => self.gneed[g as usize - 1], _ => NEED_FULL }
     }
 
     #[allow(clippy::needless_range_loop)] // o, t index several parallel n*n tables
@@ -543,7 +552,8 @@ impl HumanSenses {
         for (i, p) in w.persons.iter().enumerate() {
             let h = &mut self.shot_hist[i];
             if p.last_shot_t != h.0 { *h = (p.last_shot_t, h.0); }
-            if !full && !self.needed(pi, i) { tg[i].pos = p.pos; continue }
+            let need = if full { NEED_FULL } else { self.needed(pi, i) };
+            if need == NEED_NONE { tg[i].pos = p.pos; continue }
             let down = p.is_casualty();
             let posture = if down { Posture::Prone } else { p.posture };
             let wclass = weapon_class(w, p);
@@ -569,7 +579,7 @@ impl HumanSenses {
                 posture,
                 pc: posture_code(posture),
                 firing: !down && w.t - p.last_shot_t <= sig_win,
-                tf: target_factor_shown(w, p, down, self.body[i].3),
+                tf: if need == NEED_FULL { target_factor_shown(w, p, down, self.body[i].3) } else { 0.0 },
                 cut: self.body[i].4,
                 tf_in_cut: if self.body[i].4 == 0 { 0.0 } else { target_factor_shown(w, p, down, 1.0) },
                 att: if p.can_act() { attention_base(p) } else { 0.0 },
@@ -1062,7 +1072,7 @@ impl SensesModel for HumanSenses {
         // no one reads man by man (`groups`).
         self.body.resize(n, (V2::new(f64::NAN, f64::NAN), 0, 0.0, 1.0, 0));
         for (i, p) in w.persons.iter().enumerate() {
-            if !self.needed(&pi, i) { self.ground.push(self.body[i].2); continue }
+            if self.needed(&pi, i) != NEED_FULL { self.ground.push(self.body[i].2); continue }
             let pc = posture_code(p.posture) | if p.is_casualty() { 4 } else { 0 };
             let c = &mut self.body[i];
             if c.0 != p.pos || c.1 != pc { *c = (p.pos, pc, w.body_base(p), w.exposed_fraction(p), excavation_ix(&w.terrain, p.pos)); }

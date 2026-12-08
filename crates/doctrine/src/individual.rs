@@ -976,8 +976,10 @@ impl Individual {
             let target = hold.min((f.enemy_s - 2.0 - PAIR_GAP_M * i).max(s_me.min(hold)));
             let spot = w.point_in(obs.map, target);
             if me.pos.dist(spot) > 1.5 {
+                // flat out into the burst, no slowing for assault fire at the suspected places:
+                // the grenade's shock is the suppression and lasts only seconds (an enemy in
+                // sight is still fired at, `weapon`)
                 plan.go(spot, Pace::Rush, 75, "clearing: rushing the next stretch of the work");
-                self.assault_fire = true;
                 self.clear_at_hold = None;
                 return;
             }
@@ -1414,7 +1416,10 @@ impl Individual {
             // Of two men too close, one steps aside (the junior in roster order), not both: both
             // stepping away and back into their places kept men shuttling between two spots
             // after arrival, so the unit never came to rest (training field).
-            .filter(|(p, who)| p.dist(me.pos) < (d * interval_kept(obs.billet.proficiency)).max(MIN_SPACING_M) / 2.0 && *who < me.id)
+            // Only men of my own unit: they keep the same formation; a man of another unit
+            // passing through (the platoon leader among the squads) keeps his own place, and
+            // stepping aside from him into my place and back never ended.
+            .filter(|(p, who)| p.dist(me.pos) < (d * interval_kept(obs.billet.proficiency)).max(MIN_SPACING_M) / 2.0 && *who < me.id && obs.billet.unit_members.contains(who))
             .min_by(|a, b| a.0.dist(me.pos).total_cmp(&b.0.dist(me.pos)));
         if let Some((p, who)) = bunched {
             let mut away = (me.pos - p).norm();
