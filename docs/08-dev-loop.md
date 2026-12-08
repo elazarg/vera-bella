@@ -30,7 +30,7 @@ runs from the result cache.
 tools/rbq run -- run --scenario cqb-duel-open --quiet           # HEAD's rb; prints the output, exits with its status
 tools/rbq run --with crates/sim/src/kernel.rs -- batch --scenario hedgerow --runs 4   # HEAD + your file
 tools/rbq run --rev 0b70f1e -- validate --runs 24                # any commit
-tools/rbq run --bin ~/my/rb --exclusive -- run --scenario lanzerath   # a ready binary, alone (timing)
+tools/rbq run --bin ~/my/rb --exclusive -- run --scenario lanzerath   # a ready binary, alone (timing; never cached)
 id=$(tools/rbq submit --name sweep -- batch --scenario bocage --runs 24); tools/rbq wait $id [--tail]
 tools/rbq build --with FILES...                                  # path of HEAD + FILES' rb (no run)
 tools/rbq test --with FILES... [-- -p rb-senses -- determin]     # tools/test.sh on a clean copy

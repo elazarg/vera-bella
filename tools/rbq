@@ -16,7 +16,7 @@ SOURCE (default: --rev HEAD, the last commit, without anybody's uncommitted chan
   --bin PATH          a ready binary, copied when submitted
 JOB OPTIONS:
   --name N  --cpus C  --mem-mb M  --priority P (higher first, default 0)  --no-cache
-  --exclusive         run alone: nothing else is admitted while it runs (for timings)
+  --exclusive         run alone: nothing else is admitted while it runs (for timings; never cached)
 
 A scheduler daemon (one at most: flock) is started by the first command that needs it and exits
 after RBQ_IDLE_S (300) idle seconds. It builds each distinct source once (tools/refbin.sh, after
@@ -182,7 +182,8 @@ def bin_fnv(path):
 
 def cache_path(job, fnv):
     args = job["args"]
-    if job.get("no_cache") or job["kind"] != "rb" or not args or args[0] not in CACHEABLE:
+    # An exclusive job is a timing: it must measure, never return a stored run's wall time and memory.
+    if job.get("no_cache") or job.get("exclusive") or job["kind"] != "rb" or not args or args[0] not in CACHEABLE:
         return None
     if any(a == "--out" or a.startswith("--out=") or a == "--no-cache" for a in args):
         return None

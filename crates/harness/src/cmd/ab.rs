@@ -13,7 +13,10 @@ fn main(args: &[String]) {
     let b = b.unwrap_or_else(|| usage());
     // One era pack per process (it is loaded once, before any scenario is built): a
     // different pack for B would silently run with A's.
-    if b.pack != a.pack { eprintln!("rb ab: B cannot use another era pack than A ({} vs {}); compare packs in two processes", b.pack.as_deref().unwrap_or("built-in"), a.pack.as_deref().unwrap_or("built-in")); std::process::exit(2) }
+    if b.pack != a.pack || b.era != a.era { eprintln!("rb ab: B cannot use another era pack than A ({} vs {}); compare packs in two processes", b.pack.as_deref().or(b.era.as_deref()).unwrap_or("default"), a.pack.as_deref().or(a.era.as_deref()).unwrap_or("default")); std::process::exit(2) }
+    // B's own pack choice (--era, --pack, or its scenario's pack) must resolve to A's, checked
+    // before any seed runs: `select_pack` exits if B would need another pack in this process.
+    crate::opts::select_pack(&b);
     let mut b = b; b.runs = a.runs; b.seed0 = a.seed0;
     println!("# build {}", build());
     println!("# A options {}", options_line(&a));
