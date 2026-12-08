@@ -620,6 +620,12 @@ impl PointMassBallistics {
                 if n > 0 { centre = p.pos.with_z(zsum / n as f64); sight = rb_core::terrain::Sight { blocked: false, transmittance: tau / n as f64 }; }
                 else { sight = rb_core::terrain::Sight { blocked: true, transmittance: 0.0 }; }
             }
+            // On open ground the micro-relief masks the lowest part of him (`relief_masked_m`).
+            let masked = if cut { 0.0 } else { relief_masked_m(w, at, p.pos) };
+            if masked > 0.0 {
+                shown *= ((top - masked) / top).clamp(0.0, 1.0);
+                if shown <= 0.0 { sight = rb_core::terrain::Sight { blocked: true, transmittance: 0.0 }; }
+            }
             let r = burst.dist(centre).max(0.5);
             if r > rmax { continue }
             let mut hits = 0;
@@ -632,7 +638,12 @@ impl PointMassBallistics {
                 } else { p.posture.frontal_area_m2() } * shown;
                 let lambda = (P::FRAG_COUNT.v() * area / (4.0 * std::f64::consts::PI * r * r) * sight.transmittance).min(50.0);
                 hits = poisson(lambda, rng);
-                let weights = if shown < 0.6 && !lying(p) { UPPER_BODY_WEIGHTS } else { frag_weights(p, cos_d) };
+                let mut weights = if shown < 0.6 && !lying(p) { UPPER_BODY_WEIGHTS } else { frag_weights(p, cos_d) };
+                if masked > 0.0 && !lying(p) {
+                    // the masked part of an upright man is the bottom of his legs
+                    let legs = LEG_TOP_FRAC * top;
+                    for i in [7, 8] { weights[i] *= ((legs - masked) / legs).clamp(0.0, 1.0); }
+                }
                 for _ in 0..hits {
                     let m = P::FRAG_MASS_MEDIAN.v() * rng.gauss(0.0, P::FRAG_MASS_LOGSD.v()).exp();
                     let decay = P::FRAG_DECAY_M.v() * (m / P::FRAG_MASS_MEDIAN.v()).cbrt();
@@ -653,6 +664,34 @@ impl PointMassBallistics {
         out.insert(0, summary);
         out
     }
+}
+
+/// Top of the legs as a fraction of an upright man's height (the first band of
+/// `region_upright`, standing).
+const LEG_TOP_FRAC: f64 = 0.45;
+
+/// Height up a man at `p` (m above his ground) below which a grenade lying at `at` cannot
+/// reach him for the micro-relief of open ground (core `Terrain::relief_mask_m`).
+///
+/// A grenade bursts where it lies, its centre a few centimetres up (BURST_HEIGHT), so its
+/// fragments reach a man only along lines that clear every fold of ground between: the fold
+/// the grenade lies in, and the fold in front of the man (the one that masks him from grazing
+/// rifle fire, RELIEF_FOLD_DIST in front of him; at under twice that distance both stand
+/// halfway). Each crest of height c at distance x from the burst, r to the man, hides him up
+/// to z = h + (c - h) r / x above his ground, h the burst height (level ground). This is why a
+/// man lying flat is the classic protection against a ground burst (FM 23-30, 1944, and FM 21-100:
+/// hit the ground at "Grenade!"; the shift to air bursts and proximity fuzes was made because
+/// ground bursts spend their side spray on the ground's irregularities; grade C/D for the
+/// effect, D for the fold heights).
+fn relief_masked_m(w: &World, at: V2, p: V2) -> f64 {
+    let r = at.dist(p);
+    if r < 1e-6 { return 0.0 }
+    let h = P::BURST_HEIGHT.v();
+    let x = P::RELIEF_FOLD_DIST.v().min(0.5 * r);
+    let at_burst = if w.terrain.excavation_at(at).is_some() { 0.0 } else { w.terrain.relief_mask_m(at) };
+    let at_man = w.terrain.relief_mask_m(p);
+    let hide = |c: f64, x: f64| if c > h { h + (c - h) * r / x } else { 0.0 };
+    hide(at_burst, x).max(hide(at_man, r - x)).max(0.0)
 }
 
 /// Knuth's Poisson sampler (lambda is capped at 50 by the caller).

@@ -6,13 +6,14 @@ use std::collections::VecDeque;
 use rb_core::belief::FriendStatus;
 use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task};
 use rb_core::control::{Act, Observation};
-use rb_core::org::{Billet, Formation};
+use rb_core::org::Formation;
 use rb_core::person::{NerveState, Pace, Posture};
 use rb_core::{PersonId, Time, V2};
 
 use crate::individual::{Individual, Sit, ASSAULT_POSITION_M, BOUND_M, BOUND_S, CLOSE_RANGE_M};
 use crate::util::*;
-use crate::Doctrine;
+use crate::DoctrineParams;
+use std::sync::Arc;
 
 /// Least time between two smoke grenades from one leader, s.
 const SMOKE_INTERVAL_S: f64 = 45.0;
@@ -67,7 +68,7 @@ pub enum Phase {
 
 /// The squad / team leader layer.
 pub struct SquadLeaderDrill {
-    era: Doctrine,
+    doc: Arc<DoctrineParams>,
     order_id: Option<u64>,
     pub(crate) phase: Phase,
     since: Time,
@@ -117,9 +118,9 @@ pub struct SquadLeaderDrill {
 }
 
 impl SquadLeaderDrill {
-    pub fn new(era: Doctrine) -> SquadLeaderDrill {
+    pub fn new(doc: Arc<DoctrineParams>) -> SquadLeaderDrill {
         SquadLeaderDrill {
-            era,
+            doc,
             order_id: None,
             phase: Phase::Waiting,
             since: 0.0,
@@ -371,14 +372,14 @@ impl SquadLeaderDrill {
     fn squad_lagging(&self, obs: &Observation, sit: &Sit, to: V2, waiting: bool) -> bool {
         let me = obs.me;
         let Some((_, f)) = self.last_move else { return false };
-        let d = (obs.billet.interval_m.max(2.0) * crate::individual::interval_kept(obs.billet.proficiency)).max(crate::individual::MIN_SPACING_M);
+        let d = (obs.billet.interval_m.max(2.0) * self.doc.interval_kept(obs.billet.proficiency)).max(crate::individual::MIN_SPACING_M);
         let h = bearing(me.pos, to);
         let fwd = V2::from_angle(h);
         let roles = &obs.billet.member_roles;
         let (mut n, mut behind) = (0, 0);
         for &m in obs.billet.unit_members.iter().filter(|&&m| m != me.id) {
             let role = roles.iter().find(|r| r.0 == m).map(|r| r.1);
-            if matches!(role, Some(Billet::Scout | Billet::AsstAutoRifleman | Billet::AmmoBearer | Billet::MgAssistant | Billet::MgAmmo)) {
+            if role.is_some_and(|r| r.traits().scout || r.traits().assistant_to.is_some()) {
                 continue;
             }
             if obs.belief.friend(m).is_some_and(|x| matches!(x.status, FriendStatus::Down | FriendStatus::Wounded)) {
@@ -427,8 +428,7 @@ impl SquadLeaderDrill {
 
     /// A visible enemy within the range at which the squad reacts.
     fn enemy_in_sight(&self, sit: &Sit) -> bool {
-        let range = match self.era { Doctrine::Us1944 => 300.0, Doctrine::German1944 => 400.0 };
-        sit.target.as_ref().is_some_and(|tg| tg.visible && tg.dist <= range)
+        sit.target.as_ref().is_some_and(|tg| tg.visible && tg.dist <= self.doc.react_range_m)
     }
 
     /// FM 7-10 react to contact: get down, point out the enemy, return fire, report.

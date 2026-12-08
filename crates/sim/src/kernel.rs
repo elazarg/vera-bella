@@ -9,9 +9,9 @@ use rb_core::belief::ContactKey;
 use rb_core::body::Consciousness;
 use rb_core::c2::{Addressee, Channel, Content, Message, Received, Reception};
 use rb_core::control::{Act, AimPoint, BilletView, Controller, Observation, SelfView};
-use rb_core::data::WeaponClass;
+use rb_core::data::{ThrowableKind, ThrowableTypeId, WeaponClass};
 use rb_core::events::Event;
-use rb_core::org::{Billet, Echelon, Fidelity};
+use rb_core::org::{Echelon, Fidelity};
 use rb_core::person::{Aim, Busy, NerveState, Pace, Posture};
 use rb_core::ports::{BallisticsModel, BodyModel, CommsModel, ObscurantModel, Percept, RoundOutcome, SensesModel, ShotRequest, SmokeCloud, SmokeKind, Stimulus};
 use rb_core::rng::tag;
@@ -36,9 +36,9 @@ impl ObscurantModel for StaticSmoke {
     fn step(&self, w: &mut World, _dt: f64) { let t = w.t; w.smoke.retain(|c| t < c.emit_until + 30.0); }
 }
 
-/// A grenade in the air or on the ground: thrower, where it landed (`BallisticsModel::land`, at
-/// the throw), fuse end.
-struct PendingGrenade { thrower: PersonId, land: V2, detonate_at: Time }
+/// A grenade in the air or on the ground: thrower, its type, where it landed
+/// (`BallisticsModel::land`, at the throw), fuse end.
+struct PendingGrenade { thrower: PersonId, ty: ThrowableTypeId, land: V2, detonate_at: Time }
 
 /// Kernel tuning: periods of the staggered systems (framework section 4.2).
 #[derive(Clone, Debug)]
@@ -589,10 +589,11 @@ impl Sim {
             Some(ws) => { let wt = self.w.catalogue.weapon(ws.ty); (Some(wt.class), ws.loaded, ws.spare, wt.capacity, ws.stoppage) }
             None => (None, 0, 0, 0, false),
         };
+        let (grenade_fuse_s, grenade_danger_m) = p.kit.grenade_type.map_or((0.0, 0.0), |g| { let gt = self.w.catalogue.throwable(g); (gt.throw_s.v() + gt.fuse_s.v(), gt.danger_radius_m.v()) });
         SelfView { id, side: p.side, pos: p.pos, facing: p.facing, posture: p.posture, moving_to: p.move_to, pace: p.pace, rush_s: p.rush_s,
             capacities: p.body.capacities, consciousness: p.body.consciousness, wounded: p.body.is_wounded(), bleeding: p.body.total_bleed_ml_s() > 0.05,
             suppression: p.nerve.suppression, stress: p.nerve.stress, nerve: p.nerve.state, fatigue: p.physio.fatigue,
-            weapon: class, loaded, spare, capacity: cap, stoppage: stop, grenades: p.kit.grenades, busy: p.busy.clone(),
+            weapon: class, loaded, spare, capacity: cap, stoppage: stop, grenades: p.kit.grenades, grenade_fuse_s, grenade_danger_m, busy: p.busy.clone(),
             aiming: p.aim.as_ref().map(|a| a.at), aim_since: p.aim.as_ref().map(|a| a.since),
             refused: self.refused[id.0 as usize].clone(), noise_db: self.w.noise.level_at(p.pos, self.w.t), smoke_grenades: p.kit.smoke_grenades,
             carrying_message: p.carrying.is_some(), carry_to: p.carrying.as_ref().map(|c| c.1),
@@ -609,7 +610,7 @@ impl Sim {
         // M1 shortcut: a leader knows who currently leads each subordinate unit (truth).
         let subordinates = u.children.iter().map(|&c| (c, self.acting_leader(c))).collect();
         let messengers = if is_leader && u.echelon == Echelon::Platoon {
-            u.members.iter().copied().filter(|&m| m != id && w.person(m).billet == Billet::Messenger && w.person(m).can_act() && w.person(m).carrying.is_none()).collect()
+            u.members.iter().copied().filter(|&m| m != id && w.person(m).billet.traits().messenger && w.person(m).can_act() && w.person(m).carrying.is_none()).collect()
         } else { vec![] };
         BilletView { unit: u.id, echelon: u.echelon, role: p.billet, is_leader, unit_leader: leader, superior: if is_leader { superior } else { leader },
             parent_unit: u.parent, subordinates, unit_members: u.members.clone(), formation: u.formation, interval_m: u.interval_m,
@@ -697,14 +698,17 @@ impl Sim {
             Act::ThrowGrenade { at } => {
                 if !self.free(who) { return self.refuse(who, "busy") }
                 if p.kit.grenades == 0 { return self.refuse(who, "no grenades") }
-                let max = if p.posture == Posture::Prone { 18.0 } else { 33.0 } * p.body.capacities.weapon_handling().max(0.3);
+                let Some(gty) = p.kit.grenade_type else { return self.refuse(who, "no grenades") };
+                let gt = self.w.catalogue.throwable(gty);
+                let (throw_s, fuse_s, danger) = (gt.throw_s.v(), gt.fuse_s.v(), gt.danger_radius_m.v());
+                let max = if p.posture == Posture::Prone { gt.max_range_prone_m.v() } else { gt.max_range_standing_m.v() } * p.body.capacities.weapon_handling().max(0.3);
                 if at.dist(p.pos) > max { return self.refuse(who, "out of throwing range") }
                 if nerve == NerveState::Broken { return self.refuse(who, "broken") }
                 // No grenade where he can see a comrade within its danger radius (~10 m casualty radius,
                 // docs/03 §4 grade D) of the aim point: men within 40 m of him are seen; others by belief.
-                // Fragments reach ~15 m (rb-effects); a man (or comrade) closer than that to the burst needs
-                // cover between himself and it (a wall or bank, checked as a sight line from the burst).
-                let danger = 15.0;
+                // Fragments reach the type's danger radius; a man (or comrade) closer than that to the
+                // burst needs cover between himself and it (a wall or bank, checked as a sight line
+                // from the burst).
                 let g_at = self.w.terrain.burst_base(at); // the floor of an open cut it drops into
                 let exposed = |q: &rb_core::person::Person, w: &World| q.pos.dist(at) < danger && !w.terrain.sight(at.with_z(g_at + 0.3), q.pos.with_z(w.body_base(q) + q.posture.top_m() * 0.6)).blocked;
                 if exposed(p, &self.w) { return self.refuse(who, "too close to throw without cover") }
@@ -721,21 +725,24 @@ impl Sim {
                 let land = self.models.ballistics.land(&self.w, who, at, &mut rng);
                 let pm = self.w.person_mut(who);
                 pm.kit.grenades -= 1;
-                pm.busy = Busy::Throwing { until: t + 1.5 };
-                // Fuse ~4.5 s from release (US Mk II 4–5 s; German M24 4–5 s; grade A/D).
-                self.grenades.push(PendingGrenade { thrower: who, land, detonate_at: t + 1.5 + 3.5 });
+                pm.busy = Busy::Throwing { until: t + throw_s };
+                self.grenades.push(PendingGrenade { thrower: who, ty: gty, land, detonate_at: t + throw_s + fuse_s });
                 self.w.log.push(Event::Grenade { t, thrower: who, at });
                 self.stats.grenades[side.0 as usize] += 1;
             }
             Act::ThrowSmoke { at } => {
                 if !self.free(who) { return self.refuse(who, "busy") }
                 if p.kit.smoke_grenades == 0 { return self.refuse(who, "no smoke grenades") }
-                let max = if p.posture == Posture::Prone { 15.0 } else { 30.0 } * p.body.capacities.weapon_handling().max(0.3);
+                let Some(sty) = p.kit.smoke_type else { return self.refuse(who, "no smoke grenades") };
+                let st = self.w.catalogue.throwable(sty);
+                let ThrowableKind::Smoke(kind) = st.kind else { return self.refuse(who, "no smoke grenades") };
+                let max = if p.posture == Posture::Prone { st.max_range_prone_m.v() } else { st.max_range_standing_m.v() } * p.body.capacities.weapon_handling().max(0.3);
                 if at.dist(p.pos) > max { return self.refuse(who, "out of throwing range") }
-                let kind = if p.side.0 == 1 { SmokeKind::Nb39 } else { SmokeKind::Hc };
+                let release = t + st.throw_s.v() + st.fuse_s.v();
+                let until = t + st.throw_s.v();
                 let pm = self.w.person_mut(who);
-                pm.kit.smoke_grenades -= 1; pm.busy = Busy::Throwing { until: t + 1.5 };
-                self.smokes.push((who, at, t + 1.5, kind));
+                pm.kit.smoke_grenades -= 1; pm.busy = Busy::Throwing { until };
+                self.smokes.push((who, at, release, kind));
             }
             Act::Say { channel, to, content } => self.say(who, channel, to, content),
             Act::Interrupt => self.interrupt(who),
@@ -949,7 +956,7 @@ impl Sim {
         match channel {
             Channel::Runner { messenger } => {
                 let m = self.w.person(messenger);
-                if m.billet != Billet::Messenger || m.unit != p_unit { return self.refuse(who, "not my messenger") }
+                if !m.billet.traits().messenger || m.unit != p_unit { return self.refuse(who, "not my messenger") }
                 if !m.can_act() || m.carrying.is_some() { return self.refuse(who, "messenger unavailable") }
                 if m.pos.dist(p_pos) > 40.0 { return self.refuse(who, "messenger not within call") }
                 let target = match to { Addressee::Person(x) => Some(x), Addressee::Unit(u) => self.w.unit_leader(u), Addressee::All => None };
@@ -1133,8 +1140,9 @@ impl Sim {
             let mut outcomes = self.models.ballistics.burst(&self.w, g.thrower, burst, &mut rng);
             if self.w.blank_fire { outcomes.clear(); } // practice grenade: the bang, no fragments
             self.toc(Stage::Ballistics, t0);
-            self.w.noise.recent.push(Sound { pos: burst, db_1m: 165.0, t, source: Some(g.thrower), kind: SoundKind::Explosion });
-            self.stimuli.push(Stimulus::Blast { at: burst, db_1m: 165.0 });
+            let db_1m = self.w.catalogue.throwable(g.ty).burst_db.v();
+            self.w.noise.recent.push(Sound { pos: burst, db_1m, t, source: Some(g.thrower), kind: SoundKind::Explosion });
+            self.stimuli.push(Stimulus::Blast { at: burst, db_1m });
             self.w.log.push(Event::Detonation { t, at: burst });
             self.resolve_rounds(g.thrower, burst, WeaponClass::Grenade, outcomes, &mut rng);
         }

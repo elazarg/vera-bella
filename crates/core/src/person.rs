@@ -3,7 +3,7 @@ use crate::belief::Belief;
 use crate::body::Body;
 use crate::c2::Message;
 use crate::control::AimPoint;
-use crate::data::WeaponTypeId;
+use crate::data::{ThrowableTypeId, WeaponTypeId};
 use crate::org::Billet;
 use crate::{PersonId, Side, Time, UnitId, V2};
 
@@ -64,6 +64,10 @@ pub struct Kit {
     pub weapon: Option<WeaponState>,
     pub grenades: u32,
     pub smoke_grenades: u32,
+    /// Type of his hand grenades and smoke grenades (catalogue `throwables`). A man is issued
+    /// a type even when he carries none of it: it is what he knows of such an item.
+    pub grenade_type: Option<ThrowableTypeId>,
+    pub smoke_type: Option<ThrowableTypeId>,
     /// Everything carried, kg (clothing, equipment, weapon, ammunition).
     pub carried_kg: f64,
     pub first_aid_dressings: u32,

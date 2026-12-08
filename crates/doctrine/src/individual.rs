@@ -18,7 +18,8 @@ use rb_core::{MsgId, PersonId, Time, V2};
 use crate::clearing::{self, Frame};
 use crate::ground::{trenches, LinearWork};
 use crate::util::*;
-use crate::{Doctrine, Team};
+use crate::{DoctrineParams, GunnerSlot, Team};
+use std::sync::Arc;
 
 /// Duration of one rush in fire and movement, s ("I'm up, he sees me, I'm down").
 pub(crate) const BOUND_S: f64 = 4.0;
@@ -26,12 +27,9 @@ pub(crate) const BOUND_S: f64 = 4.0;
 pub(crate) const BOUND_M: f64 = 18.0;
 /// Distance from the objective at which bounding stops and the final assault is awaited, m.
 pub(crate) const ASSAULT_POSITION_M: f64 = 40.0;
-/// Grenades before the entry (`entry_grenade`): thrown from at most this far, m (grade D: the
-/// Mk II and the M24 were thrown 30-35 m standing, docs/03 row 25; an aimed throw into a 1.2 m
-/// cut from behind cover is shorter), at most this many at one point, and the radius within
-/// which a comrade's grenade counts as at the same point, m (grade D: one or two grenades into
-/// the bay to be entered, FM 21-100, 1941).
-const ENTRY_THROW_M: f64 = 25.0;
+/// Grenades before the entry (`entry_grenade`): thrown from at most `DoctrineParams::entry_throw_m`,
+/// at most this many at one point, and the radius within which a comrade's grenade counts as at
+/// the same point, m (grade D: one or two grenades into the bay to be entered, FM 21-100, 1941).
 const ENTRY_GRENADES_PER_POINT: usize = 2;
 const ENTRY_SAME_POINT_M: f64 = 5.0;
 /// An enemy believed in a cut within this distance of the objective is the entry grenade's
@@ -48,9 +46,6 @@ const ASSAULT_FIRE_RANGE_M: f64 = 60.0;
 /// A pinned man returns the fire of an enemy he sees firing within this distance, m (see
 /// `weapon`; grade D: grenade range).
 const CLOSE_RETURN_FIRE_M: f64 = 25.0;
-/// Hand grenade throwing range lying down and kneeling / standing, m (kernel limits are ~18 / 33).
-const PRONE_THROW_M: f64 = 17.0;
-const STANDING_THROW_M: f64 = 32.0;
 /// Least distance at which a grenade is thrown at a man in the open, m, and at a man in a trench
 /// or hole by a thrower outside it, m (grade D: the walls of the cut contain the burst, so a
 /// grenade is dropped into a hole a few metres off; FM 21-100, 1941, trench and dugout clearing;
@@ -96,10 +91,6 @@ const MAIN_THREAT_FRESH_S: f64 = 30.0;
 const POSITION_REACH_M: f64 = 60.0;
 /// A fighting position snaps to a wall within this distance of the man's place on the line, m.
 const COVER_SNAP_M: f64 = 8.0;
-/// Hand grenade fuse from the throw to the burst, s (kernel: 1.5 s throw + 3.5 s; US Mk II and
-/// German M24 4–5 s; grade A/D), and the fragment danger radius, m (rb-effects FRAG_RADIUS).
-pub(crate) const GRENADE_FUSE_S: f64 = 5.0;
-pub(crate) const GRENADE_DANGER_M: f64 = 15.0;
 /// Least distance between two men in the assault and on the objective, m. FM 21-100 (1941) and
 /// FM 7-10 (1942): men keep their interval and do not bunch, so that one burst or one grenade
 /// does not take several (grade C; 3 m is about the radius within which a grenade or a burst
@@ -117,13 +108,8 @@ const SUPPORT_REACH_EXTRA_M: f64 = 15.0;
 const SUPPORT_SELF_DEFENCE_M: f64 = 100.0;
 const SUPPORT_TRAVERSE_STEP_M: f64 = 5.0;
 
-fn gunner_billet(role: Billet) -> Option<Billet> {
-    match role {
-        Billet::AsstAutoRifleman | Billet::AmmoBearer => Some(Billet::AutoRifleman),
-        Billet::MgAssistant | Billet::MgAmmo => Some(Billet::MgGunner),
-        _ => None,
-    }
-}
+/// The gunner's billet a gun number serves.
+fn gunner_billet(role: Billet) -> Option<Billet> { role.traits().assistant_to }
 
 /// Best hostile contact to engage.
 #[derive(Clone, Debug)]
@@ -200,7 +186,7 @@ pub(crate) enum Mode {
 /// The individual layer.
 pub struct Individual {
     pub(crate) role: Billet,
-    pub(crate) era: Doctrine,
+    pub(crate) doc: Arc<DoctrineParams>,
     /// Orders heard (e.g. relayed by the squad leader).
     held: Vec<Order>,
     /// Whistle codes heard, with time.
@@ -290,10 +276,10 @@ pub struct Individual {
 }
 
 impl Individual {
-    pub fn new(role: Billet, era: Doctrine) -> Individual {
+    pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Individual {
         Individual {
             role,
-            era,
+            doc,
             held: Vec::new(),
             codes: Vec::new(),
             seen: VecDeque::new(),
@@ -394,7 +380,7 @@ impl Individual {
         }
     }
 
-    pub(crate) fn team(&self) -> Team { self.era.team_of(self.role) }
+    pub(crate) fn team(&self) -> Team { self.doc.team_of(self.role) }
 
     /// Acknowledge an order given to me personally ("Wilco", Report::Ack) or, if I could not
     /// make it out, ask for it again (Report::SayAgain), by voice if the sender is within reach
@@ -458,7 +444,7 @@ impl Individual {
             match &r.understood {
                 // "Grenade!" from any comrade: keep clear of where it goes until it has burst
                 Content::Command(Command::Grenade { at }) => {
-                    self.grenade_warn.push((*at, m.emitted_at + GRENADE_FUSE_S + 0.5));
+                    self.grenade_warn.push((*at, m.emitted_at + me.grenade_fuse_s + 0.5));
                     match self.thrown_by.iter_mut().find(|x| x.0 == m.sender) {
                         Some(x) => x.1 += 1,
                         None => self.thrown_by.push((m.sender, 1)),
@@ -638,7 +624,7 @@ impl Individual {
         for (_, c) in &cmds {
             if matches!(c, Command::Formation(_) | Command::Halt | Command::Forward) {
                 let mut r = rng_for(obs, 11);
-                let due = t + signal_latency(bv.proficiency, r.f64());
+                let due = t + self.doc.signal_latency(bv.proficiency, r.f64());
                 self.signals_due.push((due, *c));
             }
         }
@@ -843,7 +829,7 @@ impl Individual {
                 // on the march, an enemy in sight within my opening range: down and engage
                 // (immediate action; the leader's "get down" follows)
                 let marching = matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Move { .. }) | None);
-                let range = me.weapon.map_or(150.0, |c| self.era.open_range_m(c, false).max(150.0));
+                let range = me.weapon.map_or(150.0, |c| self.doc.open_range_m(c, false).max(150.0));
                 if marching && sit.target.as_ref().is_some_and(|tg| tg.visible && tg.dist <= range) {
                     plan.stay(45, "enemy in sight: down and engaging");
                     plan.set_posture(45, Posture::Prone);
@@ -1027,7 +1013,7 @@ impl Individual {
             };
             let min_gap = if round_traverse { CUT_MIN_THROW_M } else { MIN_THROW_M };
             if mine > 0 && my_turn && t - self.last_grenade >= 6.0 && f.enemy_s - s_me >= min_gap {
-                let reach = STANDING_THROW_M * me.capacities.weapon_handling().max(0.3);
+                let reach = self.doc.standing_throw_m * me.capacities.weapon_handling().max(0.3);
                 // in a trench with traverses, into the next bay (the traverse shields the thrower);
                 // in a straight work, beyond the fragment danger radius
                 let ahead = if w.trench && w.traversed { TRAVERSE_THROW_AHEAD_M } else { THROW_AHEAD_M };
@@ -1110,14 +1096,14 @@ impl Individual {
         }
         for &(at, _) in &self.grenade_warn {
             let d = me.pos.dist(at);
-            let exposed = d < GRENADE_DANGER_M && Self::burst_reaches(obs, at, me.pos, me.posture);
+            let exposed = d < me.grenade_danger_m && Self::burst_reaches(obs, at, me.pos, me.posture);
             if exposed {
                 plan.stay(85, "grenade! down, clear of the burst");
                 plan.set_posture(85, Posture::Prone);
                 return;
             }
             if let Some((Motion::Go(to, _), _)) = plan.motion {
-                if point_segment(at, me.pos, to).0 < GRENADE_DANGER_M {
+                if point_segment(at, me.pos, to).0 < me.grenade_danger_m {
                     plan.stay(85, "grenade warning: holding clear of the burst");
                 }
             }
@@ -1229,10 +1215,10 @@ impl Individual {
         let mut free: Vec<usize> = (0..n).filter(|&j| j != centre).collect();
         let mut assigned: Vec<(PersonId, usize)> = Vec::new();
         for (p, r) in &line {
-            let want = match (self.era, r) {
-                (Doctrine::German1944, Billet::MgGunner) => free.iter().copied().find(|&j| j == centre + 1).or_else(|| free.first().copied()),
-                (Doctrine::Us1944, Billet::AutoRifleman) => free.last().copied(),
-                _ => None,
+            let want = match self.doc.gunner_slot.iter().find(|g| g.0 == *r).map(|g| g.1) {
+                Some(GunnerSlot::CentrePlus1) => free.iter().copied().find(|&j| j == centre + 1).or_else(|| free.first().copied()),
+                Some(GunnerSlot::Last) => free.last().copied(),
+                None => None,
             };
             if let Some(j) = want {
                 assigned.push((*p, j));
@@ -1264,7 +1250,7 @@ impl Individual {
                 self.prepared = Some((obs.me.pos, posture));
             }
         }
-        self.prepared.filter(|(p, _)| p.dist(pos) <= POSITION_REACH_M + self.era.squad_frontage_m())
+        self.prepared.filter(|(p, _)| p.dist(pos) <= POSITION_REACH_M + self.doc.squad_frontage_m)
     }
 
     /// My fighting position for a defence or support-by-fire task: my prepared position if I
@@ -1282,10 +1268,7 @@ impl Individual {
                 let lat = V2::from_angle(facing + PI / 2.0);
                 let away = if (gp - pos).dot(lat) >= 0.0 { lat } else { -lat };
                 let back = -V2::from_angle(facing);
-                let g = match self.role {
-                    Billet::AsstAutoRifleman | Billet::MgAssistant => gp + away * 1.5,
-                    _ => gp + away * 3.0 + back * 0.5,
-                };
+                let g = if self.role.traits().crew_number == Some(1) { gp + away * 1.5 } else { gp + away * 3.0 + back * 0.5 };
                 let (spot, posture, _) = self.memo.fighting_spot(obs.map, g, facing, 3.0);
                 return (spot, posture, "gun number: in position by the gun");
             }
@@ -1300,10 +1283,7 @@ impl Individual {
         let roles = self.roles(obs);
         let gunner = self.my_gunner(obs, &roles, self.role, obs.me.id)?;
         let gp = sit.friend_pos(obs, gunner)?;
-        let local = match self.role {
-            Billet::AsstAutoRifleman | Billet::MgAssistant => V2::new(-1.5, 2.0),
-            _ => V2::new(-4.0, -3.0),
-        };
+        let local = if self.role.traits().crew_number == Some(1) { V2::new(-1.5, 2.0) } else { V2::new(-4.0, -3.0) };
         Some(to_world(gp, heading, local))
     }
 
@@ -1352,12 +1332,12 @@ impl Individual {
         let mut fight: Option<Posture> = None;
         let (slot, why, settle) = match task {
             Some(Task::SupportByFire { pos, target }) if in_reach(*pos) => {
-                let (spot, posture, why) = self.fighting_position(obs, sit, *pos, bearing(*pos, *target), 0.6 * self.era.squad_frontage_m());
+                let (spot, posture, why) = self.fighting_position(obs, sit, *pos, bearing(*pos, *target), 0.6 * self.doc.squad_frontage_m);
                 fight = Some(posture);
                 (spot, why, true)
             }
             Some(Task::Defend { pos, facing }) if in_reach(*pos) => {
-                let (spot, posture, why) = self.fighting_position(obs, sit, *pos, *facing, self.era.squad_frontage_m());
+                let (spot, posture, why) = self.fighting_position(obs, sit, *pos, *facing, self.doc.squad_frontage_m);
                 fight = Some(posture);
                 (spot, why, true)
             }
@@ -1373,17 +1353,22 @@ impl Individual {
             }
             _ => {
                 if obs.billet.echelon == Echelon::Platoon {
-                    let local = match self.role {
-                        Billet::PlatoonSergeant => V2::new(-25.0, 0.0),
-                        Billet::Guide => V2::new(-35.0, -8.0),
-                        Billet::Medic => V2::new(-15.0, 5.0),
-                        Billet::Messenger => V2::new(-6.0, if k.is_multiple_of(2) { 4.0 } else { -4.0 }),
-                        _ => formation_offset(obs.billet.formation, k, d),
+                    let r = self.role.traits();
+                    let local = if r.assistant_leader {
+                        V2::new(-25.0, 0.0)
+                    } else if r.file_closer {
+                        V2::new(-35.0, -8.0)
+                    } else if r.medic {
+                        V2::new(-15.0, 5.0)
+                    } else if r.messenger {
+                        V2::new(-6.0, if k.is_multiple_of(2) { 4.0 } else { -4.0 })
+                    } else {
+                        formation_offset(obs.billet.formation, k, d)
                     };
                     (to_world(lp, heading, local), "keeping station on the platoon leader", false)
                 } else if let Some(g) = self.gun_slot(obs, sit, heading) {
                     (g, "gun number: staying with the gun", false)
-                } else if self.era.scouts_lead() && self.role == Billet::Scout && sit.hostile_near_m > 400.0 && !sit.fire_recent && !matches!(task, Some(Task::Halt)) {
+                } else if self.doc.scouts_lead && self.role.traits().scout && sit.hostile_near_m > 400.0 && !sit.fire_recent && !matches!(task, Some(Task::Halt)) {
                     let side = if k.is_multiple_of(2) { 1.0 } else { -1.0 };
                     (to_world(lp, heading, V2::new(3.5 * d, side * d)), "scout: leading the squad", false)
                 } else {
@@ -1392,7 +1377,7 @@ impl Individual {
                         Some(Task::Move { formation, .. }) => *formation,
                         _ => obs.billet.formation,
                     });
-                    let kept = (d * interval_kept(obs.billet.proficiency)).max(MIN_SPACING_M);
+                    let kept = (d * self.doc.interval_kept(obs.billet.proficiency)).max(MIN_SPACING_M);
                     (to_world(lp, heading, formation_offset(f, k, kept)), "keeping place and interval in formation", false)
                 }
             }
@@ -1409,7 +1394,7 @@ impl Individual {
             // on at the unit's pace and keeps his distance; closing right up to the tolerance made
             // him stop, drop back and close again by turns, and a column on the march never
             // settled (scenario march, P9).
-            let kept = (d * interval_kept(obs.billet.proficiency)).max(MIN_SPACING_M);
+            let kept = (d * self.doc.interval_kept(obs.billet.proficiency)).max(MIN_SPACING_M);
             let closing = dist > kept.max(tolerance + 1.5);
             let pace = if closing { Pace::Quick.max_pace(pace_default) } else { pace_default };
             plan.go(slot, pace, 30, why);
@@ -1445,7 +1430,7 @@ impl Individual {
             // Only men of my own unit: they keep the same formation; a man of another unit
             // passing through (the platoon leader among the squads) keeps his own place, and
             // stepping aside from him into my place and back never ended.
-            .filter(|(p, who)| p.dist(me.pos) < (d * interval_kept(obs.billet.proficiency)).max(MIN_SPACING_M) / 2.0 && *who < me.id && obs.billet.unit_members.contains(who))
+            .filter(|(p, who)| p.dist(me.pos) < (d * self.doc.interval_kept(obs.billet.proficiency)).max(MIN_SPACING_M) / 2.0 && *who < me.id && obs.billet.unit_members.contains(who))
             .min_by(|a, b| a.0.dist(me.pos).total_cmp(&b.0.dist(me.pos)));
         if let Some((p, who)) = bunched {
             let mut away = (me.pos - p).norm();
@@ -1479,7 +1464,7 @@ impl Individual {
         }
         match self.team() {
             Team::Base | Team::Scouts => {
-                if lp.dist(obj) + self.era.base_displace_m() < dist {
+                if lp.dist(obj) + self.doc.base_displace_m < dist {
                     let to = lp + (me.pos - lp).norm() * 25.0;
                     plan.go(to, Pace::Rush, 70, "base of fire: displacing forward behind the assault");
                 } else if let Some(g) = self.gun_slot(obs, sit, heading).filter(|g| g.dist(me.pos) > 3.0) {
@@ -1555,7 +1540,7 @@ impl Individual {
         if me.nerve == NerveState::Broken || me.capacities.weapon_handling() < 0.2 {
             return;
         }
-        let medic = self.role == Billet::Medic;
+        let medic = self.role.traits().medic;
         // Behind cover toward the threat (a parapet, bank or wall he can lie against): FM 21-11
         // (1944), First Aid for Soldiers, teaches self-aid lying in cover — sulfa and the first
         // aid dressing — and aid to a comrade beside you in the same cover (grade B, manual).
@@ -1729,10 +1714,10 @@ impl Individual {
             // their rifles could not reach below the parapet, while he shot and grenaded them
             // (102 near misses and five men hit in 80 s, seed 9).
             let pinned = me.nerve == NerveState::Pinned;
-            let target = self.grenade_target(obs).filter(|(at, _)| !pinned || (in_cut(obs.map, *at) && !in_cut(obs.map, me.pos) && at.dist(me.pos) <= PRONE_THROW_M));
+            let target = self.grenade_target(obs).filter(|(at, _)| !pinned || (in_cut(obs.map, *at) && !in_cut(obs.map, me.pos) && at.dist(me.pos) <= self.doc.prone_throw_m));
             if let Some((at, behind_wall)) = target {
                 let d = at.dist(me.pos);
-                if me.posture == Posture::Prone && d > PRONE_THROW_M {
+                if me.posture == Posture::Prone && d > self.doc.prone_throw_m {
                     // too far to throw lying down: come up on a knee first
                     plan.set_posture(80, Posture::Kneeling);
                     plan.stay(80, "grenade: coming up to throw");
@@ -1763,9 +1748,9 @@ impl Individual {
                     .map(|c| (AimPoint::Area(c.pos), c.pos))
             });
             if let Some((at, pos)) = close {
-                if t - self.last_shot >= self.era.fire_interval_s(class, false) && !self.friend_in_line(obs, pos) {
+                if t - self.last_shot >= self.doc.fire_interval_s(class, false) && !self.friend_in_line(obs, pos) {
                     let mut rng = rng_for(obs, 4);
-                    let rounds = self.era.burst(class, &mut rng).min(me.loaded).max(1);
+                    let rounds = self.doc.burst(class, &mut rng).min(me.loaded).max(1);
                     plan.weapon.push(Act::Fire { at, rounds });
                     self.last_shot = t;
                     plan.note(91, "pinned: firing back at the enemy close in front");
@@ -1776,7 +1761,7 @@ impl Individual {
                 let mut rng = rng_for(obs, 1);
                 // (not into the ground in front of him: he does not raise himself to clear it)
                 if t - self.last_shot >= 4.0 && rng.chance(0.15) && self.line_of_fire(obs, th) == Some(me.posture) {
-                    let rounds = self.era.burst(class, &mut rng).min(me.loaded).max(1);
+                    let rounds = self.doc.burst(class, &mut rng).min(me.loaded).max(1);
                     plan.weapon.push(Act::Fire { at: AimPoint::Area(th), rounds });
                     self.last_shot = t;
                     plan.note(91, "pinned: unaimed fire toward the threat");
@@ -1790,8 +1775,8 @@ impl Individual {
         }
         self.fire_up = None;
         let defending = matches!(task, Some(Task::Defend { .. } | Task::SupportByFire { .. }));
-        let max_r = self.era.max_range_m(class);
-        let open_r = self.era.open_range_m(class, defending);
+        let max_r = self.doc.max_range_m(class);
+        let open_r = self.doc.open_range_m(class, defending);
         // Fire control. An order without fire at will means: hold fire until the enemy is at
         // close range, or I am fired upon, or the leader gives "open fire" (voice or whistle).
         // "Fired upon" means effective fire on me (a hit, several near misses at once, or heavy
@@ -1831,9 +1816,9 @@ impl Individual {
             if allowed && !lifted && !refused && line.is_some() && !self.friend_in_line(obs, tg.pos) {
                 self.fire_up = line.filter(|p| *p != me.posture && *p == Posture::Kneeling);
                 if moving {
-                    if tg.dist <= 60.0 && t - self.last_shot >= self.era.fire_interval_s(class, true) {
+                    if tg.dist <= 60.0 && t - self.last_shot >= self.doc.fire_interval_s(class, true) {
                         let mut rng = rng_for(obs, 2);
-                        let rounds = self.era.burst(class, &mut rng).min(me.loaded).max(1);
+                        let rounds = self.doc.burst(class, &mut rng).min(me.loaded).max(1);
                         jog_to_fire(plan);
                         plan.weapon.push(Act::Fire { at: AimPoint::Contact(tg.key), rounds });
                         self.last_shot = t;
@@ -1852,9 +1837,9 @@ impl Individual {
         // assault arrives; grade C).
         if self.assault_fire && perm && sit.target.as_ref().is_none_or(|tg| !tg.visible) {
             if let Some(p) = self.assault_fire_point(obs, sit) {
-                if t - self.last_shot >= self.era.fire_interval_s(class, true) && !self.friend_in_line(obs, p) && (moving || self.line_of_fire(obs, p).is_some()) {
+                if t - self.last_shot >= self.doc.fire_interval_s(class, true) && !self.friend_in_line(obs, p) && (moving || self.line_of_fire(obs, p).is_some()) {
                     let mut rng = rng_for(obs, 5);
-                    let rounds = self.era.burst(class, &mut rng).min(me.loaded).max(1);
+                    let rounds = self.doc.burst(class, &mut rng).min(me.loaded).max(1);
                     if moving {
                         jog_to_fire(plan);
                     }
@@ -2215,7 +2200,7 @@ impl Individual {
         let dug = in_cut(obs.map, me.pos);
         let parapet = if dug { !Self::fire_from(obs, Posture::Kneeling, pos) } else { self.fight_posture == Some(Posture::Kneeling) || self.fire_up == Some(Posture::Kneeling) };
         let up = if dug { Posture::Standing } else { Posture::Kneeling };
-        let next_in = self.era.fire_interval_s(class, !aimed) - (t - self.last_shot);
+        let next_in = self.doc.fire_interval_s(class, !aimed) - (t - self.last_shot);
         if parapet && next_in <= 1.0 {
             plan.set_posture(65, up);
         }
@@ -2251,7 +2236,7 @@ impl Individual {
             return;
         }
         let mut rng = rng_for(obs, 3);
-        let rounds = self.era.burst(class, &mut rng).min(me.loaded).max(1);
+        let rounds = self.doc.burst(class, &mut rng).min(me.loaded).max(1);
         plan.weapon.push(Act::Fire { at, rounds });
         self.last_shot = t;
         if !aimed {
@@ -2294,7 +2279,7 @@ impl Individual {
     /// Grenades before the entry (FM 7-10, 1944, and FM 21-100, 1941: the assault on an enemy
     /// trench or emplacement; grade C): closing on an objective where the enemy is in a trench or
     /// hole, the men throw grenades into it before they go in, and rush in as the grenades burst,
-    /// while the defenders' heads are down. A man with grenades within ENTRY_THROW_M of the
+    /// while the defenders' heads are down. A man with grenades within `DoctrineParams::entry_throw_m` of the
     /// target throws one, unless ENTRY_GRENADES_PER_POINT of his comrades' are already on their way
     /// to it; the others close up and are held short of the burst by the warning
     /// (`grenade_caution`). The target is the nearest enemy he believes in a cut near the
@@ -2316,17 +2301,17 @@ impl Individual {
             .map(|c| c.pos);
         let Some(at) = known.or_else(|| in_cut(obs.map, obj).then_some(obj)) else { return false };
         let d = at.dist(me.pos);
-        if !(8.0..=ENTRY_THROW_M).contains(&d) {
+        if !(8.0..=self.doc.entry_throw_m).contains(&d) {
             return false;
         }
         if self.grenade_warn.iter().filter(|w| w.1 > t && w.0.dist(at) < ENTRY_SAME_POINT_M).count() >= ENTRY_GRENADES_PER_POINT {
             self.entry_thrown = Some(oid);
             return false;
         }
-        if self.friend_in_burst(obs, at, d) || (d < GRENADE_DANGER_M && Self::burst_reaches(obs, at, me.pos, me.posture)) {
+        if self.friend_in_burst(obs, at, d) || (d < me.grenade_danger_m && Self::burst_reaches(obs, at, me.pos, me.posture)) {
             return false;
         }
-        if me.posture == Posture::Prone && d > PRONE_THROW_M {
+        if me.posture == Posture::Prone && d > self.doc.prone_throw_m {
             plan.set_posture(80, Posture::Kneeling);
             plan.stay(80, "assault: coming up to throw a grenade into the trench");
             return true;
@@ -2343,7 +2328,7 @@ impl Individual {
     fn grenade_target(&self, obs: &Observation) -> Option<(V2, bool)> {
         let me = obs.me;
         let t = obs.t;
-        let reach = STANDING_THROW_M * me.capacities.weapon_handling().max(0.3);
+        let reach = self.doc.standing_throw_m * me.capacities.weapon_handling().max(0.3);
         let mut best: Option<(f64, V2, bool)> = None;
         for c in obs.belief.hostiles(me.side) {
             let d = c.pos.dist(me.pos);
@@ -2364,7 +2349,7 @@ impl Individual {
             // a man does not throw where the burst would reach a comrade (FM 23-30, 1944: the
             // danger radius of the fragments; the kernel refuses such a throw too) or himself
             // in the open
-            if !(c.visible || firing || behind_wall) || self.friend_in_burst(obs, c.pos, d) || (d < GRENADE_DANGER_M && Self::burst_reaches(obs, c.pos, me.pos, me.posture)) {
+            if !(c.visible || firing || behind_wall) || self.friend_in_burst(obs, c.pos, d) || (d < me.grenade_danger_m && Self::burst_reaches(obs, c.pos, me.pos, me.posture)) {
                 continue;
             }
             let score = d - if behind_wall { 100.0 } else { 0.0 };
@@ -2376,19 +2361,20 @@ impl Individual {
     }
 
     /// Clearance a thrower keeps between his aim point and any comrade, m: the fragment danger
-    /// radius (less the margin the kernel allows) plus about two standard deviations of the
-    /// landing error at that distance (rb-effects GRENADE_ERR_FRAC 0.10 per axis; grade D), so
-    /// that a short throw does not land among the men in front.
-    fn throw_clearance(dist: f64) -> f64 { GRENADE_DANGER_M * 0.8 + 0.25 * dist }
+    /// radius of his grenade (less the margin the kernel allows) plus about two standard
+    /// deviations of the landing error at that distance (rb-effects GRENADE_ERR_FRAC 0.10 per
+    /// axis; grade D), so that a short throw does not land among the men in front.
+    fn throw_clearance(danger_m: f64, dist: f64) -> f64 { danger_m * 0.8 + 0.25 * dist }
 
     /// Is a comrade too close to a grenade aimed at `at` from `dist` m: within the kernel's
     /// margin anyway, or within the clearance and in the open toward the burst (a man in a
     /// foxhole or behind a bank is safe from a burst beyond it).
     fn friend_in_burst(&self, obs: &Observation, at: V2, dist: f64) -> bool {
-        let clear = Self::throw_clearance(dist);
+        let danger = obs.me.grenade_danger_m;
+        let clear = Self::throw_clearance(danger, dist);
         obs.belief.friends.iter().filter(|f| f.who != obs.me.id && f.status != FriendStatus::Down).any(|f| {
             let d = f.pos.dist(at);
-            d < GRENADE_DANGER_M * 0.8 || (d < clear && Self::burst_reaches(obs, at, f.pos, Posture::Kneeling))
+            d < danger * 0.8 || (d < clear && Self::burst_reaches(obs, at, f.pos, Posture::Kneeling))
         })
     }
 
@@ -2607,7 +2593,7 @@ impl Individual {
                     acts.push(Act::Interrupt);
                 }
                 acts.push(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::All, content: Content::Command(Command::Grenade { at }) });
-                self.grenade_warn.push((at, thrown + GRENADE_FUSE_S + 0.5));
+                self.grenade_warn.push((at, thrown + me.grenade_fuse_s + 0.5));
             }
         }
         // A posture change makes him busy at once. The kernel applies body acts (posture, move,
@@ -2671,23 +2657,4 @@ fn jog_to_fire(plan: &mut Plan) {
     if let Some((Motion::Go(to, Pace::Rush), p)) = plan.motion {
         plan.motion = Some((Motion::Go(to, Pace::Quick), p));
     }
-}
-
-/// Time from seeing or hearing a movement signal to acting on it, s, by the unit's collective
-/// proficiency (0.3 green, 0.6 trained, 0.8 veteran) and a uniform draw `u`. docs/04 §6.4
-/// (grade D): latency to start a drill step after its cue, green 3-8 s, trained 1-3 s, veteran
-/// 0.5-2 s; interpolated between.
-pub(crate) fn signal_latency(proficiency: f64, u: f64) -> f64 {
-    let (lo, hi) = (interp3(proficiency, 3.0, 1.0, 0.5), interp3(proficiency, 8.0, 3.0, 2.0));
-    lo + (hi - lo) * u.clamp(0.0, 1.0)
-}
-
-/// Interval a man keeps, as a fraction of the ordered one, by the unit's proficiency. docs/04
-/// §6.4 (grade D, after Marshall and Rowland): green men bunch at 0.4-0.6 of the doctrinal
-/// interval, trained keep 0.8-1.0, veterans 1.0; midpoints taken.
-pub(crate) fn interval_kept(proficiency: f64) -> f64 { interp3(proficiency, 0.5, 0.9, 1.0) }
-
-/// Piecewise-linear in proficiency through (0.3, g), (0.6, t), (0.8, v), held flat outside.
-fn interp3(p: f64, g: f64, t: f64, v: f64) -> f64 {
-    if p <= 0.3 { g } else if p <= 0.6 { g + (t - g) * (p - 0.3) / 0.3 } else if p <= 0.8 { t + (v - t) * (p - 0.6) / 0.2 } else { v }
 }

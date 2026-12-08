@@ -1,5 +1,6 @@
 //! Data with provenance (framework section 14). Every parameter used by a model should be
 //! reachable from a `Param` so the harness can list what a run depended on.
+use crate::world::SmokeKind;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Grade {
@@ -72,13 +73,52 @@ pub struct WeaponType {
     pub cartridge_kg: Param,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ThrowableTypeId(pub u16);
+
+/// What a thrown item does when it goes off.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ThrowableKind {
+    /// Fragmentation: a burst of fragments (rb-effects `detonate`) and a blast.
+    Frag,
+    /// A smoke source of the given kind at the landing point (rb-effects `FieldSmoke`).
+    Smoke(SmokeKind),
+}
+
+/// A hand-thrown item (hand grenade, smoke grenade; later a bomb, javelin or stone): the
+/// munition facts the kernel and the thrower's doctrine read from one entry (docs/06 step 1).
+#[derive(Clone, Debug)]
+pub struct ThrowableType {
+    pub name: &'static str,
+    pub kind: ThrowableKind,
+    /// Mass carried per item, kg.
+    pub mass_kg: Param,
+    /// Time the throw takes (the man is busy), s; the item leaves the hand at its end.
+    pub throw_s: Param,
+    /// Fuse from release to the burst, s (0 for an item that acts on landing).
+    pub fuse_s: Param,
+    /// Longest throw the kernel accepts standing or kneeling, and lying down, m (scaled by the
+    /// thrower's weapon handling).
+    pub max_range_standing_m: Param,
+    pub max_range_prone_m: Param,
+    /// Sound level of the burst at 1 m, dB (0 if it does not burst).
+    pub burst_db: Param,
+    /// Radius within which the burst endangers a man in the open, m (0 if it does not burst).
+    pub danger_radius_m: Param,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Catalogue {
     pub weapons: Vec<WeaponType>,
+    pub throwables: Vec<ThrowableType>,
 }
 impl Catalogue {
     pub fn weapon(&self, id: WeaponTypeId) -> &WeaponType { &self.weapons[id.0 as usize] }
     pub fn find(&self, name: &str) -> Option<WeaponTypeId> {
         self.weapons.iter().position(|w| w.name == name).map(|i| WeaponTypeId(i as u16))
+    }
+    pub fn throwable(&self, id: ThrowableTypeId) -> &ThrowableType { &self.throwables[id.0 as usize] }
+    pub fn find_throwable(&self, name: &str) -> Option<ThrowableTypeId> {
+        self.throwables.iter().position(|t| t.name == name).map(|i| ThrowableTypeId(i as u16))
     }
 }

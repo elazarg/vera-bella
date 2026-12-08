@@ -5,14 +5,15 @@ use std::f64::consts::PI;
 
 use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task, Trigger};
 use rb_core::control::{Act, Observation};
-use rb_core::org::{Billet, Formation};
+use rb_core::org::Formation;
 use rb_core::person::{Pace, Posture};
 use rb_core::{PersonId, Time, UnitId, V2};
 
 use crate::ground::Ground;
 use crate::individual::{Individual, Sit, ASSAULT_POSITION_M};
 use crate::util::*;
-use crate::Doctrine;
+use crate::{DoctrineParams, LeaderPlace};
+use std::sync::Arc;
 
 /// Longest time an assault squad is given for one leg of its covered approach, s.
 const STAGE_TIMEOUT_S: f64 = 240.0;
@@ -64,7 +65,7 @@ pub struct Scheme {
 
 /// The platoon leader layer (also run by whoever succeeds him).
 pub struct PlatoonLeaderPlan {
-    era: Doctrine,
+    doc: Arc<DoctrineParams>,
     order_id: Option<u64>,
     seq: u32,
     issues: Vec<Issue>,
@@ -85,9 +86,9 @@ pub struct PlatoonLeaderPlan {
 }
 
 impl PlatoonLeaderPlan {
-    pub fn new(era: Doctrine) -> PlatoonLeaderPlan {
+    pub fn new(doc: Arc<DoctrineParams>) -> PlatoonLeaderPlan {
         PlatoonLeaderPlan {
-            era,
+            doc,
             order_id: None,
             seq: 0,
             issues: Vec::new(),
@@ -302,7 +303,7 @@ impl PlatoonLeaderPlan {
                 pts.extend(subs.iter().filter_map(|u| leader_pos(*u)));
                 let ground = Ground::survey(obs.map, obj, &pts, 250.0);
                 let fallback_spos = || {
-                    let standoff = self.era.support_standoff_m().min(dist.max(60.0));
+                    let standoff = self.doc.support_standoff_m.min(dist.max(60.0));
                     let cand = |side: f64| obs.map.clamp(obj - dir_v * standoff + perp * (side * 60.0));
                     [1.0, -1.0].iter().find_map(|s| obs.map.cover_near(cand(*s), obj, 40.0)).unwrap_or_else(|| cand(1.0))
                 };
@@ -435,11 +436,7 @@ impl PlatoonLeaderPlan {
     /// Weight of a squad's automatic weapons still in action: MG 42 = 2, BAR = 1 each.
     fn fire_power(obs: &Observation, u: UnitId) -> u32 {
         obs.billet.subordinate_roles.iter().find(|x| x.0 == u).map_or(0, |(_, roles)| {
-            roles.iter().map(|r| match r {
-                Billet::MgGunner => 2,
-                Billet::AutoRifleman => 1,
-                _ => 0,
-            }).sum()
+            roles.iter().map(|r| r.traits().fire_weight as u32).sum()
         })
     }
 
@@ -500,7 +497,7 @@ impl PlatoonLeaderPlan {
         let lat = V2::from_angle(facing + PI / 2.0);
         for (i, u) in subs.iter().enumerate() {
             let s = i as f64 - (n as f64 - 1.0) / 2.0;
-            let p = obs.map.clamp(pos + lat * (s * self.era.squad_frontage_m() * scale));
+            let p = obs.map.clamp(pos + lat * (s * self.doc.squad_frontage_m * scale));
             let f = facing - 0.2 * s.signum();
             let ord = self.new_order(obs, *u, Task::Defend { pos: p, facing: f }, Trigger::Now);
             self.push_issue(*u, ord, false);
@@ -713,11 +710,11 @@ impl PlatoonLeaderPlan {
         if c.dist(obj) <= 40.0 {
             return None;
         }
-        Some(match self.era {
-            Doctrine::Us1944 => c - dirv * 10.0,
-            Doctrine::German1944 => {
+        Some(match self.doc.leader_place {
+            LeaderPlace::Behind(m) => c - dirv * m,
+            LeaderPlace::AheadOfFront(m) => {
                 let front = sls.iter().map(|p| (*p - c).dot(dirv)).fold(f64::NEG_INFINITY, f64::max);
-                c + dirv * (front + 10.0)
+                c + dirv * (front + m)
             }
         })
     }

@@ -490,7 +490,7 @@ impl Sampler {
                 let h = disp.norm();
                 let (mut amin, mut amax, mut cmin, mut cmax) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY);
                 // the shape of the body of the squad: US scouts work ahead of it (FM 7-10, 1944)
-                for p in men.iter().filter(|p| p.billet != Billet::Scout) {
+                for p in men.iter().filter(|p| !p.billet.traits().scout) {
                     let r = p.pos - c;
                     let (a, x) = (r.dot(h), r.cross(h));
                     amin = amin.min(a); amax = amax.max(a); cmin = cmin.min(x); cmax = cmax.max(x);
@@ -579,7 +579,7 @@ impl Sampler {
                 let class = w.catalogue.weapon(ws.ty).class;
                 if matches!(class, rb_core::data::WeaponClass::Lmg | rb_core::data::WeaponClass::Gpmg) {
                     let ty = ws.ty;
-                    o.weapon_taken = Some(w.persons.iter().any(|q| q.id != who && q.kit.weapon.as_ref().is_some_and(|x| x.ty == ty) && q.unit == unit && !matches!(q.billet, Billet::AutoRifleman | Billet::MgGunner)));
+                    o.weapon_taken = Some(w.persons.iter().any(|q| q.id != who && q.kit.weapon.as_ref().is_some_and(|x| x.ty == ty) && q.unit == unit && !q.billet.crew_served()));
                 }
             }
             if let Some(sk) = self.squads.iter().position(|&u| u == unit) {

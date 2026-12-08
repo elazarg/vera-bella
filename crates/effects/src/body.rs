@@ -7,7 +7,6 @@
 //! not taken from a specific table and must be replaced when a source is entered.
 use rb_core::body::{Consciousness, Mechanism, Region, Wound};
 use rb_core::events::Event;
-use rb_core::org::Billet;
 use rb_core::ports::{BodyModel, Hit};
 use rb_core::rng::tag;
 use rb_core::{PersonId, Rng, World};
@@ -251,7 +250,7 @@ impl BodyModel for RegionalBody {
         let (handling, speedup) = {
             let m = &w.persons[mi];
             if !m.can_act() || m.pos.dist(w.persons[pi].pos) > P::TREAT_REACH.v() { return }
-            (m.body.capacities.weapon_handling().max(0.2), if m.billet == Billet::Medic { P::TREAT_MEDIC_SPEEDUP.v() } else { 1.0 })
+            (m.body.capacities.weapon_handling().max(0.2), if m.billet.traits().medic { P::TREAT_MEDIC_SPEEDUP.v() } else { 1.0 })
         };
         if w.persons[pi].body.dead { return }
         // Work on the wound bleeding most that is not yet as controlled as it can be.

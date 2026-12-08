@@ -39,6 +39,7 @@ fn main() {
                     let mut first: Vec<Option<(String, String)>> = vec![None; n];
                     let mut nhits = vec![0u32; n]; let mut ndown = vec![0u32; n];
                     let mut fatal_down = vec![false; n];
+                    let mut mask = vec![0u8; n];
                     let mut wl = vec![0usize; n];
                     let mut ev0 = 0;
                     let mut fbl: Vec<(usize, String, f64)> = vec![];
@@ -74,6 +75,7 @@ fn main() {
                                 regs.add(format!("{key} | ais"), 0, wd.ais as f64);
                                 if wd.ais >= 6 { regs.add(format!("{key} | ais6"), 0, 1.0); }
                             }
+                            mask[v] |= if wd.mechanism == Mechanism::Fragment { 1 } else { 2 };
                             nhits[v] += 1; if down[v] { ndown[v] += 1; }
                             if first[v].is_none() { first[v] = Some((rb.to_string(), format!("{mech} {st}"))); }
                             if down[v] && wd.ais >= 5 { fatal_down[v] = true; }
@@ -89,7 +91,7 @@ fn main() {
                     for (v, f) in first.iter().enumerate() {
                         let Some((rb, ms)) = f else { continue };
                         let dead = sim.w.persons[v].body.dead as u8 as f64;
-                        for key in [format!("all"), format!("first rg {rb}"), format!("first {ms}"), format!("nhits {}", nhits[v].min(4)), format!("ndown>0 {}", ndown[v] > 0)] {
+                        for key in [format!("all"), format!("first rg {rb}"), format!("first {ms}"), format!("nhits {}", nhits[v].min(4)), format!("ndown>0 {}", ndown[v] > 0), format!("only {}", ["", "frag", "bullet", "mixed"][mask[v] as usize]), format!("only {} n{}", ["", "frag", "bullet", "mixed"][mask[v] as usize], nhits[v].min(4))] {
                             men.add(key.clone(), 0, 1.0); men.add(key.clone(), 1, dead);
                             men.add(key.clone(), 2, nhits[v] as f64); men.add(key, 3, if fatal_down[v] && dead > 0.0 { 1.0 } else { 0.0 });
                         }

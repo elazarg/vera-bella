@@ -41,6 +41,11 @@ pub struct SelfView {
     pub capacity: u32,
     pub stoppage: bool,
     pub grenades: u32,
+    /// His own hand grenade type (his kit, so P3 holds): fuse from the start of the throw to the
+    /// burst, s, and danger radius of the burst, m. What he expects of any grenade he hears
+    /// called; 0 if he has been issued none.
+    pub grenade_fuse_s: f64,
+    pub grenade_danger_m: f64,
     pub busy: Busy,
     pub aiming: Option<AimPoint>,
     /// When aiming at `aiming` began.

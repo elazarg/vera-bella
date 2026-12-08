@@ -15,6 +15,7 @@ use rb_core::control::Controller;
 use rb_core::World;
 use scenario::{ScenarioConfig, GER, OBJECTIVE, US};
 use stats::{Outcome, RunSummary};
+use std::sync::Arc;
 
 /// The M1 reference models for every port.
 pub fn default_models() -> Models {
@@ -29,9 +30,10 @@ pub fn default_models() -> Models {
 
 /// AI controllers for every person, by side doctrine and billet.
 pub fn default_controllers(w: &World) -> Vec<Box<dyn Controller>> {
+    let (us, ger) = (Arc::new(era1944::doctrine::us()), Arc::new(era1944::doctrine::german()));
     w.persons.iter().map(|p| {
-        let d = if p.side == US { rb_doctrine::Doctrine::Us1944 } else { rb_doctrine::Doctrine::German1944 };
-        rb_doctrine::controller_for(p.billet, d)
+        let d = if p.side == US { &us } else { &ger };
+        rb_doctrine::controller_for(p.billet, d.clone())
     }).collect()
 }
 

@@ -311,7 +311,8 @@ fn main() {
             band("killed / men hit (small arms, grenades)", killed / hit.max(1.0), 0.18, 0.40, "Reister 1973 T38: 0.22 ETO all causes; ORO-T-160: >0.3 of rifle hits kill");
             let reg: Vec<f64> = (0..9).map(|i| every.iter().map(|r| r.survivor_wound_regions[i] as f64).sum()).collect();
             let tot: f64 = reg.iter().sum::<f64>().max(1.0);
-            // Region::ALL = Head, Neck, Thorax, Abdomen, Pelvis, ArmL, ArmR, LegL, LegR
+            // One region per surviving wounded man, his principal wound (stats::RunSummary), as
+            // Reister T45 counts the wounded. Region::ALL = Head, Neck, Thorax, Abdomen, Pelvis, ArmL, ArmR, LegL, LegR
             band("survivor wounds: lower limbs (legs, pelvis)", (reg[7] + reg[8] + reg[4]) / tot, 0.35, 0.50, "Reister T45 nonfatal: 41.5% lower extremities");
             band("survivor wounds: upper limbs", (reg[5] + reg[6]) / tot, 0.20, 0.33, "Reister T45: 26.6%");
             band("survivor wounds: head, face, neck", (reg[0] + reg[1]) / tot, 0.08, 0.22, "Reister T45: head 7.4% + face 7.6% (+ neck)");

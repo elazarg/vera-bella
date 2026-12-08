@@ -1,10 +1,14 @@
-//! 1944 data pack: weapons, organisations, signal plans (P5: era is data).
+//! 1944 data pack: weapons, organisations, signal plans, doctrine parameters (P5: era is data).
 //!
 //! Values marked grade A are engineering figures as commonly published for these weapons;
 //! they are entered from general references and still need checking against the cited
 //! manuals before calibration (framework section 14). Grade D values are estimates.
 use rb_core::c2::{Command, SignalPlan};
-use rb_core::data::{Catalogue, Grade::*, Param, WeaponClass, WeaponType};
+use rb_core::data::{Catalogue, Grade::*, Param, ThrowableKind, ThrowableType, WeaponClass, WeaponType};
+use rb_core::world::SmokeKind;
+use rb_core::Side;
+
+pub mod doctrine;
 
 pub fn catalogue() -> Catalogue {
     let w = |name, class, bullet_kg, mv, bc, disp, cap, rpm, intv, reload, mass, auto, bipod, db, zero| WeaponType {
@@ -37,7 +41,7 @@ pub fn catalogue() -> Catalogue {
     // round (grade D: period practice as usually described; verify vs FM 23-45 and H.Dv. 73).
     // Rifle and BAR magazines: ball, occasionally a tracer marker, treated as none here.
     let tracer = |wt: WeaponType, r: f64| WeaponType { tracer_ratio: r, ..wt };
-    Catalogue { weapons: vec![
+    Catalogue { throwables: throwables(), weapons: vec![
         w("M1 rifle", WeaponClass::Rifle, 0.00972, 853.0, 0.39, 0.30, 8, 0.0, 0.35, 3.0, 4.9, false, false, 160.0, 275.0),
         w("M1 carbine", WeaponClass::Carbine, 0.00713, 600.0, 0.17, 0.60, 15, 0.0, 0.30, 3.0, 2.6, false, false, 152.0, 140.0),
         stoppage(w("M1918A2 BAR", WeaponClass::Lmg, 0.00972, 853.0, 0.39, 0.45, 20, 450.0, 0.5, 4.0, 9.0, true, true, 160.0, 275.0), 1500.0),
@@ -50,6 +54,46 @@ pub fn catalogue() -> Catalogue {
         // airborne load in 1944); ~4.8 kg empty + ~0.7 kg loaded 30-rd magazine (FM 23-40, 1942/1944).
         w("M1A1 Thompson", WeaponClass::Smg, 0.0149, 280.0, 0.16, 1.20, 30, 700.0, 0.25, 3.0, 5.5, true, false, 155.0, 90.0),
     ]}
+}
+
+/// Hand grenades and smoke grenades. The US Mk II and the German M24 (Stielhandgranate 24)
+/// share every figure here: both were thrown 30-35 m standing (docs/03 row 25), both had a
+/// 4-5 s fuse (US Mk II 4-5 s; German M24 4-5 s; grade A/D), both weighed ~0.6 kg.
+fn throwables() -> Vec<ThrowableType> {
+    let throw_s = Param::new(1.5, "s", D, "time to take, arm and throw a hand grenade, estimate");
+    let frag = |name, mass_kg| ThrowableType {
+        name, kind: ThrowableKind::Frag,
+        mass_kg: Param::new(mass_kg, "kg", A, "grenade mass, published; verify vs TM / H.Dv."),
+        throw_s,
+        fuse_s: Param::new(3.5, "s", D, "fuse after release (~5 s from arming: 4-5 s fuse, grade A, less ~1.5 s for the throw), estimate"),
+        max_range_standing_m: Param::new(33.0, "m", D, "longest throw standing or kneeling, ~0.6 kg grenade (30-35 m, docs/03 row 25)"),
+        max_range_prone_m: Param::new(18.0, "m", D, "longest throw lying down, estimate"),
+        burst_db: Param::new(165.0, "dB SPL @1m", D, "burst level of a ~50-170 g TNT filling, estimate"),
+        // The radius beyond which rb-effects ignores fragment hits: one figure for both.
+        danger_radius_m: rb_effects::params::FRAG_RADIUS,
+    };
+    let smoke = |name, kind, mass_kg| ThrowableType {
+        name, kind: ThrowableKind::Smoke(kind),
+        mass_kg: Param::new(mass_kg, "kg", D, "smoke grenade mass, estimate; verify vs TM / H.Dv. (not yet in the carried load)"),
+        throw_s,
+        fuse_s: Param::new(0.0, "s", D, "the smoke source starts where it lands, at release (no delay modelled)"),
+        max_range_standing_m: Param::new(30.0, "m", D, "longest throw standing or kneeling, estimate"),
+        max_range_prone_m: Param::new(15.0, "m", D, "longest throw lying down, estimate"),
+        burst_db: Param::new(0.0, "dB SPL @1m", D, "no burst"),
+        danger_radius_m: Param::new(0.0, "m", D, "no burst"),
+    };
+    vec![
+        frag("Mk II", 0.6),
+        frag("M24", 0.6),
+        smoke("M8 HC", SmokeKind::Hc, 0.7),
+        smoke("Nb.Hgr. 39", SmokeKind::Nb39, 0.5),
+    ]
+}
+
+/// Hand grenade and smoke grenade types issued to a side: (grenade, smoke). The side decides
+/// here, in the force tables, until the organisation tables become data (docs/06 step 5).
+pub fn throwables_of(side: Side) -> (&'static str, &'static str) {
+    if side.0 == 1 { ("M24", "Nb.Hgr. 39") } else { ("Mk II", "M8 HC") }
 }
 
 pub fn us_signals() -> SignalPlan {

@@ -23,12 +23,11 @@ Summary:
   - Formations and drill parameters as data.
   - Doctrine controllers stay in Rust and read a `DoctrineParams` struct from the pack (as the external review advised).
   - Validation bands per pack.
-- **Migration (§4).** Twelve steps. Step 0 is done:
-  - per-weapon stoppage rate and cartridge mass moved from a name `match` and two `0.025` literals into `WeaponType` fields;
-  - `rb batch --scenario all --runs 8` gives identical output before and after;
-  - all tests pass.
-
-  Steps 1 and 2 are specified down to the files and fields.
+- **Migration (§4).** Twelve steps. Steps 0–3 are done, each with identical output before and after (`rb batch --scenario all --runs 8`, and `rb run --log` on every scenario, seeds 1–3, 600 s) and all tests passing:
+  - step 0: per-weapon stoppage rate and cartridge mass moved from a name `match` and two `0.025` literals into `WeaponType` fields;
+  - step 1: hand and smoke grenades are catalogue entries (`ThrowableType`); the kernel no longer picks the smoke by side index;
+  - step 2: `DoctrineParams` replaces `enum Doctrine` and every `match self.era`; the 1944 values are in `sim/src/era1944/doctrine.rs`;
+  - step 3: billets carry capability tags (`BilletTraits`); doctrine, kernel and effects ask the tags, not the 1944 role names.
 
 ---
 
@@ -40,7 +39,7 @@ Classes:
 - **(c)** an era-specific mechanism that needs a generic abstraction: a closed enum, a port method or a control flow that assumes firearms-era infantry;
 - **(d)** generic, fine as it is.
 
-Line numbers are those of 2026-12-08, after step 0.
+Line numbers are those of 2026-12-08, after step 0 (before steps 1–3).
 
 ### 1.1 core
 
@@ -607,47 +606,52 @@ Verified:
 
 (The batch ends with a panic at `harness/src/main.rs:148`, `partial_cmp(..).unwrap()` on a NaN in some scenario after `relay`. It is the same before and after, and not part of this work.)
 
-### Step 1: remove side-coded and duplicated munition data
+### Step 1 (done 2026-12-08): remove side-coded and duplicated munition data
 
 Goal: no munition fact in kernel or doctrine literals; nothing keyed on side index.
 
-1. `core/src/data.rs`: add `ThrowableType { name, kind: Frag | Smoke(SmokeKind), mass_kg, throw_s, fuse_s, max_range_standing_m, max_range_prone_m, burst_db, danger_radius_m }` and `Catalogue.throwables: Vec<ThrowableType>` with `find_throwable`.
-2. `core/src/person.rs`: `Kit` gains `grenade_type: Option<ThrowableTypeId>` and `smoke_type: Option<ThrowableTypeId>`. `SelfView` in the observation exposes the man's own grenade fuse and danger radius (his own kit, so P3 holds).
-3. `sim/src/era1944.rs`, with today's values:
-   - Mk II-type and M24-type fragmentation grenades: throw 1.5 s, fuse 3.5 s after the throw, range 33/18 m, burst 165 dB, danger 15 m;
-   - HC (US) and Nb 39 (German) smoke: range 30/15 m, throw 1.5 s.
-4. `sim/src/scenario.rs` (`Builder::person`): set the types by side as the platoon builders do today. The side choice moves from the kernel to the force table, where it belongs until step 5 makes it data.
-5. `sim/src/kernel.rs`:
-   - :700 and :733 read the range from the type;
-   - :724–726 read throw and fuse times;
-   - :735 reads the smoke kind from `kit.smoke_type`;
-   - :1136–1137 read the burst level.
-6. `doctrine/src/individual.rs`:
-   - `GRENADE_FUSE_S` and `GRENADE_DANGER_M` (:101–102) read from `obs.me`;
-   - `PRONE_THROW_M`, `STANDING_THROW_M` and `ENTRY_THROW_M` stay doctrine choices (deliberately shorter than the physical limit), as doctrine parameters (step 2).
+Done:
+- `core/src/data.rs`: `ThrowableType { name, kind: ThrowableKind::{Frag, Smoke(SmokeKind)}, mass_kg, throw_s, fuse_s, max_range_standing_m, max_range_prone_m, burst_db, danger_radius_m }` (all `Param`s), `ThrowableTypeId`, `Catalogue.throwables` with `throwable(id)` and `find_throwable(name)`.
+- `core/src/person.rs`: `Kit.grenade_type` and `Kit.smoke_type` (`Option<ThrowableTypeId>`). A man is issued a type even when he carries none: it is what he knows of the item.
+- `core/src/control.rs`: `SelfView.grenade_fuse_s` (throw plus fuse, from the start of the throw to the burst) and `SelfView.grenade_danger_m`, from his own grenade type (P3 holds); 0 if he has none.
+- `sim/src/era1944.rs` (`throwables()`): Mk II and M24 (throw 1.5 s, fuse 3.5 s after it, range 33/18 m, burst 165 dB, mass 0.6 kg, danger radius = rb-effects `FRAG_RADIUS`), M8 HC and Nb.Hgr. 39 smoke (range 30/15 m, throw 1.5 s, fuse 0). `throwables_of(side)` names the types a side is issued.
+- `sim/src/scenario.rs` (`Builder::person`): sets both types from `throwables_of(side)`; the grenade mass in the carried load reads the type (was a `0.6` literal). The side choice is now in the force table, until step 5 makes it data.
+- `sim/src/kernel.rs`: the grenade and smoke throw ranges, throw time and fuse, the danger radius of the throw check, the smoke kind and the burst level all read the type. `PendingGrenade` carries its type for the burst.
+- `doctrine/src/individual.rs`: `GRENADE_FUSE_S` and `GRENADE_DANGER_M` are gone; the grenade warning, grenade caution, throw checks and `throw_clearance` read `obs.me`. The doctrine throw distances moved to `DoctrineParams` in step 2.
 
-Byte-identity check: every value is the same literal, and the kernel's grenade RNG draws are unchanged. Risk: `GRENADE_FUSE_S` (5.0) must equal `throw_s + fuse_s` (1.5 + 3.5) exactly; it does in binary.
+Not done here: rb-effects keeps its own throw model (`GRENADE_MAX_RANGE` 35 m with posture factors, the landing error) and the fragment data (`FRAG_*`, E8). They are the physics of one ~0.6 kg grenade and move into the throwable entry with the generic weapon model (§3.2). The 1944 entries take `FRAG_RADIUS` itself for their danger radius, so the figure has one source. The kernel's refusal limits (33/18 m) and effects' physical limit (35 m × posture factor) are still different numbers for different things.
 
-### Step 2: `DoctrineParams` replaces `match self.era`
+Byte-identity: every value is the same literal, and the kernel's grenade RNG draws are unchanged. `GRENADE_FUSE_S` (5.0) equals `throw_s + fuse_s` (1.5 + 3.5) exactly in binary, and the kernel still sums `t + throw_s + fuse_s` left to right.
 
-1. `doctrine/src/lib.rs`: add the `DoctrineParams` struct of §3.5, the subset needed today:
-   - `open_range_m` and `max_range_m` as `[f64; 7]` indexed by `stats::class_ix` order, plus the Gpmg defence and attack pair;
-   - `fire_interval_s: [(f64, f64); 7]`, `burst: [(u32, u32); 7]`;
-   - `support_standoff_m`, `squad_frontage_m`, `base_displace_m`, `scouts_lead`;
-   - `react_range_m` (D8);
-   - `leader_place: LeaderPlace::{ Behind(10.0), AheadOfFront(10.0) }` (D9);
-   - `gunner_slot: GunnerSlot::{ CentrePlus1 (German MgGunner), Last (US AutoRifleman) }` (D10);
-   - the throw distances of step 1;
-   - `signal_latency_s` and `interval_kept` triples (D20).
-2. Keep `enum Doctrine` for now as the key. `impl Doctrine { fn params(self) -> &'static DoctrineParams }` returns a `static` per variant, built in `sim/src/era1944.rs` (`US_1944`, `GERMAN_1944`) and passed to `rb-doctrine` through a registration function. Or keep the statics in `rb-doctrine` until step 4 moves them to files. The methods `open_range_m`, `fire_interval_s` and the others keep their signatures and become table reads, so call sites do not change.
-3. Replace the three inline matches at `squad.rs:430`, `platoon.rs:716` and `individual.rs:1232`.
-4. Then change `Soldier::new(role, era: Doctrine)` to take `Arc<DoctrineParams>` and drop the enum. `sim/src/lib.rs:33` picks params per side from the scenario (M2).
+### Step 2 (done 2026-12-08): `DoctrineParams` replaces `match self.era`
 
-Byte-identity check: table entries equal the match-arm literals; `burst` keeps its `rng.below` draw.
+Done:
+- `doctrine/src/lib.rs`: `DoctrineParams` with the fields of §3.5 needed today: `open_range_m: [(f64, f64); 7]` (attacking, defending; indexed by `WeaponClass` declaration order, which is `stats::class_ix` order), `max_range_m`, `fire_interval_s: [(f64, f64); 7]`, `burst: [(u32, u32); 7]`, `support_standoff_m`, `squad_frontage_m`, `base_displace_m`, `scouts_lead`, `scout_team` (US Able: scouts are a team of their own; was `(Us1944, Scout)` in `team_of`), `react_range_m` (D8), `leader_place: LeaderPlace::{Behind(m), AheadOfFront(m)}` (D9), `gunner_slot: Vec<(Billet, GunnerSlot::{CentrePlus1, Last})>` (D10), `prone_throw_m`, `standing_throw_m`, `entry_throw_m` (D12), `signal_latency_s` and `interval_kept` triples (D20). `open_range_m`, `max_range_m`, `fire_interval_s`, `burst` (same `rng.below` draw), `signal_latency`, `interval_kept` and `team_of` are methods over the tables.
+- `enum Doctrine` is gone (point 4 of the plan done at once): `Soldier::new`, `controller_for` and `explaining_controller_for` take `Arc<DoctrineParams>`; `Individual`, `SquadLeaderDrill` and `PlatoonLeaderPlan` hold it as `doc`.
+- The three inline matches (`squad.rs` `enemy_in_sight`, `platoon.rs` `movement_place`, `individual.rs` `line_slot`) read `react_range_m`, `leader_place` and `gunner_slot`.
+- `sim/src/era1944/doctrine.rs`: `us()` and `german()`, with the comments and sources that were beside the match arms. `sim/src/lib.rs` (`default_controllers`) builds one `Arc` per side and still picks it by side (M2) until the scenario names it.
+- rb-doctrine's tests include the same file by `#[path]` (with `extern crate self as rb_doctrine` under `cfg(test)`), so the test fixtures are the real 1944 tables, not a copy. Step 4 replaces this with the pack file.
 
-### Step 3: billet capability tags
+### Step 3 (done 2026-12-08): billet capability tags
 
-Add `BilletTraits { leader_echelon: Option<Echelon>, crew_of: Option<RoleSet>, assistant_to: Option<Billet>, messenger, medic, scout }` with `Billet::traits()`. Move every `match` on specific billets to traits: D2, D18, D22, D23, E12, `org.rs` `crew_served` and `rank`. Then `Billet` can become `RoleId(u16)` with names and traits from `org/*.toml` (step 5). Byte-identical.
+Done: `core/src/org.rs`: `BilletTraits { leader_echelon: Option<Echelon>, assistant_leader, hq, crew_number: Option<u8>, assistant_to: Option<Billet>, fire_weight: u8, messenger, medic, scout, file_closer, rank }` and `Billet::traits()`, the one table that names the 1944 billets. `is_leader`, `crew_served` and `rank` derive from it. Moved to tags:
+- D2 `team_of`: `hq` → Hq, `scout` and the doctrine's `scout_team` → Scouts, any crew number → Base, else Manoeuvre;
+- D18 `gunner_billet`: `assistant_to`; the assistant's and the ammunition bearer's places by the gun: `crew_number == 1` or not;
+- D22 `fire_power`: `fire_weight` (MG 2, BAR 1);
+- D23 `squad_lagging`: scouts and gun numbers (`assistant_to`) are not counted;
+- platoon HQ stations in `individual.rs` (platoon sergeant, guide, medic, messenger): `assistant_leader`, `file_closer`, `medic`, `messenger`; the scout leading the squad: `scout`; buddy aid by the medic: `medic`;
+- the messenger layer in `doctrine/src/lib.rs` and the kernel's messengers (`billet_view`, the runner channel in `say`): `messenger`;
+- E12 `effects/src/body.rs`: `medic`;
+- the drill measures in `sim/src/drills.rs`: `scout`, `crew_served`.
+
+Differences from the plan: `crew_of: Option<RoleSet>` became `crew_number` plus `assistant_to`, since there is no `RoleSet` yet and doctrine needs the crew position (gunner, assistant, ammunition bearer). `assistant_leader`, `hq`, `fire_weight`, `file_closer` and `rank` were added because the code asked those questions. `DoctrineParams.gunner_slot` stays keyed by billet: it is a doctrine table (a `RoleId` key once step 5 lands), not a `match`.
+
+Byte-identity check for steps 1–3: `rb batch --scenario all --runs 8` and `rb run --log --limit 600` on all 29 scenarios (registry, close-combat exercises and drills), seeds 1–3, give identical output after each step (build id, CPU time and speed lines filtered); `cargo test --release` passes.
+
+Still naming 1944 things after step 3:
+- `Billet` itself (the variants, `Billet::traits`, the `kind()` names in `doctrine/src/lib.rs`, `billet_name` and `billet_by_name` in `drills.rs`, and `Billet::Rifleman` as the role assumed for a member whose billet is unknown, `individual.rs` `roles`), until step 5;
+- `WeaponClass` matches in doctrine (`individual.rs`: crew detection, support fire reach, MG self-defence, aim time by class), senses (signatures, recognition, bipod, automatic, the "our MG" cue) and stats (`class_ix`): steps 8 and later;
+- `era1944::throwables_of` and `default_controllers` choose by side index (M2, M3): step 5.
 
 ### Step 4: `rb-data` loader and the 1944 weapons file
 
@@ -701,4 +705,4 @@ The Napoleonic line (§2.2):
 
 Then validation bands from Hughes and Scharnhorst, and Maida as the vignette.
 
-Order and size: steps 1–3 are each about a day and independent of the scale work, except for the `SelfView` field in step 1, which touches `core/control.rs`. Steps 4–6 need the loader. Steps 7–9 touch senses and comms and should wait for the scale agent's current round. Steps 10–12 are the M3 milestone.
+Order and size: steps 1–3 (done) were each about a day and independent of the scale work, except for the `SelfView` field in step 1, which touches `core/control.rs`. Steps 4–6 need the loader. Steps 7–9 touch senses and comms and should wait for the scale agent's current round. Steps 10–12 are the M3 milestone.

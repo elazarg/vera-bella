@@ -1,4 +1,5 @@
-//! rb-doctrine: AI controllers for 1944 infantry (framework sections 6, 9; platoon doc 3.7).
+//! rb-doctrine: AI controllers for infantry (framework sections 6, 9; platoon doc 3.7), with
+//! the numbers of each army's drill in a [`DoctrineParams`] (docs/06 §3.5).
 //!
 //! Controllers only ever see an [`Observation`] and answer with [`Act`]s (P3). One controller
 //! type, [`Soldier`], is composed of behaviour layers, each its own struct:
@@ -21,6 +22,12 @@ use rb_core::control::Act;
 use rb_core::data::WeaponClass;
 use rb_core::org::{Billet, Echelon};
 use rb_core::{Rng, Time};
+use std::sync::Arc;
+
+// Lets the 1944 doctrine tables (rb-sim `era1944/doctrine.rs`) be included in this crate's
+// tests by path, with the paths they use in rb-sim.
+#[cfg(test)]
+extern crate self as rb_doctrine;
 
 mod clearing;
 mod ground;
@@ -37,15 +44,67 @@ pub use messenger::MessengerDuty;
 pub use platoon::PlatoonLeaderPlan;
 pub use squad::SquadLeaderDrill;
 
-/// Which army's drills a controller follows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Doctrine {
-    /// US rifle squad (FM 7-10, 1944): BAR as the base, semi-automatic riflemen, scouts lead,
-    /// teams Able (scouts), Baker (BAR, base of fire), Charlie (manoeuvre and assault).
-    Us1944,
-    /// German Gruppe (H.Dv. 130/2a): fights around the MG; MG-Trupp and Schützentrupp; the MG
-    /// opens at long range and leads the fire, riflemen protect and feed it.
-    German1944,
+/// A doctrine's parameters (docs/06 §3.5): the drills are Rust, the numbers each army gives
+/// them are data. Filled for 1944 US and German doctrine in rb-sim `era1944::doctrine`; a later
+/// step loads them from an era pack. Weapon tables are indexed by `WeaponClass` in declaration
+/// order (Rifle, Carbine, Smg, Lmg, Gpmg, Pistol, Grenade).
+#[derive(Clone, Debug)]
+pub struct DoctrineParams {
+    pub name: &'static str,
+    /// Range, m, at which a man opens fire on his own initiative (fire at will, not fired
+    /// upon): (attacking or moving, defending).
+    pub open_range_m: [(f64, f64); 7],
+    /// Longest range, m, at which the weapon is used at all (return fire, suppression).
+    pub max_range_m: [f64; 7],
+    /// Interval between trigger pulls or bursts, s: (aimed fire at a contact, area fire).
+    pub fire_interval_s: [(f64, f64); 7],
+    /// Rounds per trigger pull, (least, most), drawn uniformly.
+    pub burst: [(u32, u32); 7],
+    /// Distance of the platoon's base of fire from the objective, m.
+    pub support_standoff_m: f64,
+    /// Frontage of one squad in a platoon defence, m.
+    pub squad_frontage_m: f64,
+    /// The base of fire displaces forward when the leader is this far ahead of it, m.
+    pub base_displace_m: f64,
+    /// Scouts move ahead of the squad in the approach.
+    pub scouts_lead: bool,
+    /// Scouts form a team of their own (US Able), else they belong to the manoeuvre team.
+    pub scout_team: bool,
+    /// A squad reacts to a visible enemy within this range, m.
+    pub react_range_m: f64,
+    /// The platoon leader's place while the platoon moves.
+    pub leader_place: LeaderPlace,
+    /// Where a gunner (by billet) takes his place on a squad's defence line; billets not
+    /// listed are placed in line order.
+    pub gunner_slot: Vec<(Billet, GunnerSlot)>,
+    /// Hand grenades: farthest throw lying down and standing or kneeling, m (doctrine choices,
+    /// shorter than the kernel's limits), and farthest entry grenade before an assault, m.
+    pub prone_throw_m: f64,
+    pub standing_throw_m: f64,
+    pub entry_throw_m: f64,
+    /// Time from a movement signal to acting on it, (least, most) s, for a green, trained and
+    /// veteran unit (proficiency 0.3, 0.6, 0.8; docs/04 §6.4).
+    pub signal_latency_s: [(f64, f64); 3],
+    /// Interval a man keeps as a fraction of the ordered one, green, trained, veteran.
+    pub interval_kept: [f64; 3],
+}
+
+/// Where the platoon leader places himself while the platoon moves.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum LeaderPlace {
+    /// This far behind the centre of his squad leaders, m.
+    Behind(f64),
+    /// This far ahead of the leading squad leader, m.
+    AheadOfFront(f64),
+}
+
+/// A gunner's place on a squad's defence line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GunnerSlot {
+    /// Next to the leader's place at the centre (the first free place otherwise).
+    CentrePlus1,
+    /// The last place on the line.
+    Last,
 }
 
 /// Fire-and-movement element a billet belongs to under a doctrine.
@@ -61,81 +120,59 @@ pub enum Team {
     Hq,
 }
 
-impl Doctrine {
-    pub fn team_of(self, role: Billet) -> Team {
-        use Billet::*;
-        match (self, role) {
-            (_, PlatoonLeader | PlatoonSergeant | Guide | Messenger | Medic | SquadLeader) => Team::Hq,
-            (Doctrine::Us1944, Scout) => Team::Scouts,
-            (_, AutoRifleman | AsstAutoRifleman | AmmoBearer | MgGunner | MgAssistant | MgAmmo) => Team::Base,
-            _ => Team::Manoeuvre,
+impl DoctrineParams {
+    pub fn team_of(&self, role: Billet) -> Team {
+        let t = role.traits();
+        if t.hq {
+            Team::Hq
+        } else if t.scout && self.scout_team {
+            Team::Scouts
+        } else if t.crew_number.is_some() {
+            Team::Base
+        } else {
+            Team::Manoeuvre
         }
     }
 
     /// Range, m, at which a man opens fire on his own initiative (fire at will, not fired upon).
-    /// German riflemen hold their fire and let the MG lead; the MG 42 opens at long range.
-    pub fn open_range_m(self, class: WeaponClass, defending: bool) -> f64 {
-        match (self, class) {
-            (_, WeaponClass::Gpmg) => if defending { 600.0 } else { 500.0 },
-            (_, WeaponClass::Lmg) => 400.0,
-            (Doctrine::Us1944, WeaponClass::Rifle) => 300.0,
-            (Doctrine::German1944, WeaponClass::Rifle) => 200.0,
-            (_, WeaponClass::Carbine) => 200.0,
-            (_, WeaponClass::Smg) => 100.0,
-            (_, WeaponClass::Pistol) => 30.0,
-            (_, WeaponClass::Grenade) => 0.0,
-        }
+    pub fn open_range_m(&self, class: WeaponClass, defending: bool) -> f64 {
+        let (attack, defence) = self.open_range_m[class as usize];
+        if defending { defence } else { attack }
     }
 
     /// Longest range, m, at which the weapon is used at all (return fire, suppression).
-    pub fn max_range_m(self, class: WeaponClass) -> f64 {
-        match class {
-            WeaponClass::Gpmg => 1000.0,
-            WeaponClass::Lmg => 600.0,
-            WeaponClass::Rifle => 500.0,
-            WeaponClass::Carbine => 250.0,
-            WeaponClass::Smg => 150.0,
-            WeaponClass::Pistol => 40.0,
-            WeaponClass::Grenade => 0.0,
-        }
-    }
+    pub fn max_range_m(&self, class: WeaponClass) -> f64 { self.max_range_m[class as usize] }
 
     /// Interval between trigger pulls / bursts, s. Aimed fire at a contact, or area fire.
-    /// Grade D: sustained aimed rates from the 1944 manuals (M1 semi-automatic faster than the
-    /// Kar 98k bolt); MG bursts every 2-3 s in sustained fire.
-    pub fn fire_interval_s(self, class: WeaponClass, area: bool) -> f64 {
-        let (aimed, area_s) = match (self, class) {
-            (Doctrine::Us1944, WeaponClass::Rifle) => (2.0, 4.0),
-            (Doctrine::German1944, WeaponClass::Rifle) => (3.0, 5.0),
-            (_, WeaponClass::Carbine) => (2.0, 4.0),
-            (_, WeaponClass::Smg) => (1.5, 3.0),
-            (_, WeaponClass::Lmg) => (2.5, 3.5),
-            (_, WeaponClass::Gpmg) => (2.0, 2.5),
-            (_, WeaponClass::Pistol) => (2.0, 4.0),
-            (_, WeaponClass::Grenade) => (8.0, 8.0),
-        };
+    pub fn fire_interval_s(&self, class: WeaponClass, area: bool) -> f64 {
+        let (aimed, area_s) = self.fire_interval_s[class as usize];
         if area { area_s } else { aimed }
     }
 
-    /// Rounds per trigger pull: BAR 3-7, MG 5-10, SMG 3-5, single shots otherwise.
-    pub fn burst(self, class: WeaponClass, rng: &mut Rng) -> u32 {
-        let (lo, hi) = match class {
-            WeaponClass::Lmg => (3, 7),
-            WeaponClass::Gpmg => (5, 10),
-            WeaponClass::Smg => (3, 5),
-            _ => (1, 1),
-        };
+    /// Rounds per trigger pull.
+    pub fn burst(&self, class: WeaponClass, rng: &mut Rng) -> u32 {
+        let (lo, hi) = self.burst[class as usize];
         lo + rng.below((hi - lo + 1) as usize) as u32
     }
 
-    /// Distance, m, of the platoon's base of fire from the objective.
-    pub fn support_standoff_m(self) -> f64 { match self { Doctrine::Us1944 => 250.0, Doctrine::German1944 => 400.0 } }
-    /// Frontage of one squad in a platoon defence, m.
-    pub fn squad_frontage_m(self) -> f64 { match self { Doctrine::Us1944 => 70.0, Doctrine::German1944 => 60.0 } }
-    /// The base of fire displaces forward when the leader is this far ahead of it, m.
-    pub fn base_displace_m(self) -> f64 { match self { Doctrine::Us1944 => 100.0, Doctrine::German1944 => 80.0 } }
-    /// Scouts move ahead of the squad in the approach.
-    pub fn scouts_lead(self) -> bool { matches!(self, Doctrine::Us1944) }
+    /// Time from seeing or hearing a movement signal to acting on it, s, by the unit's
+    /// collective proficiency and a uniform draw `u`, interpolated between the training levels.
+    pub fn signal_latency(&self, proficiency: f64, u: f64) -> f64 {
+        let [g, t, v] = self.signal_latency_s;
+        let (lo, hi) = (interp3(proficiency, g.0, t.0, v.0), interp3(proficiency, g.1, t.1, v.1));
+        lo + (hi - lo) * u.clamp(0.0, 1.0)
+    }
+
+    /// Interval a man keeps, as a fraction of the ordered one, by the unit's proficiency.
+    pub fn interval_kept(&self, proficiency: f64) -> f64 {
+        let [g, t, v] = self.interval_kept;
+        interp3(proficiency, g, t, v)
+    }
+}
+
+/// Piecewise-linear in proficiency through (0.3, g), (0.6, t), (0.8, v), held flat outside.
+fn interp3(p: f64, g: f64, t: f64, v: f64) -> f64 {
+    if p <= 0.3 { g } else if p <= 0.6 { g + (t - g) * (p - 0.3) / 0.3 } else if p <= 0.8 { t + (v - t) * (p - 0.6) / 0.2 } else { v }
 }
 
 /// Why a controller did what it did, beyond [`Controller::reason`] (the dominant reason of
@@ -150,17 +187,17 @@ pub trait Explain {
 pub trait ExplainingController: Controller + Explain {}
 impl<T: Controller + Explain> ExplainingController for T {}
 
-/// The AI controller for a person of billet `role` under doctrine `era`.
-pub fn controller_for(role: Billet, era: Doctrine) -> Box<dyn Controller> { Box::new(Soldier::new(role, era)) }
+/// The AI controller for a person of billet `role` under doctrine `doc`.
+pub fn controller_for(role: Billet, doc: Arc<DoctrineParams>) -> Box<dyn Controller> { Box::new(Soldier::new(role, doc)) }
 
 /// Same as [`controller_for`], keeping access to [`Explain`].
-pub fn explaining_controller_for(role: Billet, era: Doctrine) -> Box<dyn ExplainingController> { Box::new(Soldier::new(role, era)) }
+pub fn explaining_controller_for(role: Billet, doc: Arc<DoctrineParams>) -> Box<dyn ExplainingController> { Box::new(Soldier::new(role, doc)) }
 
 /// One person's AI: the individual layer plus whichever leader / messenger layer the billet
 /// currently calls for.
 pub struct Soldier {
     role: Billet,
-    era: Doctrine,
+    doc: Arc<DoctrineParams>,
     pub individual: Individual,
     pub squad: SquadLeaderDrill,
     pub platoon: PlatoonLeaderPlan,
@@ -169,19 +206,19 @@ pub struct Soldier {
 }
 
 impl Soldier {
-    pub fn new(role: Billet, era: Doctrine) -> Soldier {
+    pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Soldier {
         Soldier {
             role,
-            era,
-            individual: Individual::new(role, era),
-            squad: SquadLeaderDrill::new(era),
-            platoon: PlatoonLeaderPlan::new(era),
+            individual: Individual::new(role, doc.clone()),
+            squad: SquadLeaderDrill::new(doc.clone()),
+            platoon: PlatoonLeaderPlan::new(doc.clone()),
+            doc,
             messenger: MessengerDuty::new(),
             log: util::ReasonLog::default(),
         }
     }
     pub fn role(&self) -> Billet { self.role }
-    pub fn era(&self) -> Doctrine { self.era }
+    pub fn doctrine(&self) -> &DoctrineParams { &self.doc }
 }
 
 impl Controller for Soldier {
@@ -205,7 +242,7 @@ impl Controller for Soldier {
             self.platoon.step(obs, &sit, &mut self.individual, &mut plan);
         } else if b.is_leader {
             self.squad.step(obs, &sit, &mut self.individual, &mut plan);
-        } else if b.role == Billet::Messenger || obs.me.carrying_message {
+        } else if b.role.traits().messenger || obs.me.carrying_message {
             self.messenger.step(obs, &sit, &mut self.individual, &mut plan);
         } else {
             self.individual.tasking(obs, &sit, &mut plan);
