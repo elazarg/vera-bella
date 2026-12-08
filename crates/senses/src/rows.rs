@@ -14,25 +14,13 @@
 //! man refined later finds exactly the state the dense tables held for him.
 use crate::{FriendCue, PairSmoke, SightEntry, Track};
 
-/// The pair fields read less often (cue dwell, sight cache, pair smoke); the defaults are those
-/// of the former dense tables.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Rest {
-    /// Since when the observer has had this friend continuously in view (NaN: not in view).
-    pub fdwell: f64,
-    pub sight: Option<SightEntry>,
-    pub esmoke: PairSmoke,
-}
-
-impl Default for Rest {
-    fn default() -> Self { Rest { fdwell: f64::NAN, sight: None, esmoke: PairSmoke::default() } }
-}
-
 /// One observer's pairs, as parallel arrays (the layout of the former tables, which the hot
 /// loops walk: the enemy loop tests every enemy in range for a track, the friend loop every
 /// friend's last-in-range step and cue reading): `trk` (visual track), `fseen` (his step at
 /// which the friend was last within the friend range; u32::MAX never), `fcue` (friend cues as
-/// last read), `rest`. Entry `i` of each is one pair; `ix`/`slot` find it.
+/// last read), `sight` (cached sight line), `esmoke` (pair smoke), `fdwell` (since when the
+/// friend has been continuously in view; NaN not). Entry `i` of each is one pair; `ix`/`slot`
+/// find it.
 ///
 /// Sparse: an open-addressing hash (linear probing, Fibonacci hashing) from target index to the
 /// entry (insertion order, never used for anything order-sensitive). Dense, once the row holds
@@ -52,7 +40,9 @@ pub(crate) struct Row {
     pub trk: Vec<Option<Track>>,
     pub fseen: Vec<u32>,
     pub fcue: Vec<FriendCue>,
-    pub rest: Vec<Rest>,
+    pub sight: Vec<Option<SightEntry>>,
+    pub esmoke: Vec<PairSmoke>,
+    pub fdwell: Vec<f64>,
 }
 
 /// A row goes dense when it holds more than 1/DENSE_SHARE of the targets 0..=its highest.
@@ -115,7 +105,9 @@ impl Row {
         self.trk.resize(len, None);
         self.fseen.resize(len, u32::MAX);
         self.fcue.resize(len, FriendCue::default());
-        self.rest.resize(len, Rest::default());
+        self.sight.resize(len, None);
+        self.esmoke.resize(len, PairSmoke::default());
+        self.fdwell.resize(len, f64::NAN);
     }
 
     fn grow(&mut self) {
@@ -137,9 +129,15 @@ impl Row {
         d.resize(len);
         for (i, &t) in self.tgt.iter().enumerate() {
             let t = t as usize;
-            d.trk[t] = self.trk[i]; d.fseen[t] = self.fseen[i]; d.fcue[t] = self.fcue[i]; d.rest[t] = self.rest[i];
+            d.copy_from(t, self, i);
         }
         *self = d;
+    }
+
+    /// Entry `i` := entry `k` of `o`.
+    fn copy_from(&mut self, i: usize, o: &Row, k: usize) {
+        self.trk[i] = o.trk[k]; self.fseen[i] = o.fseen[k]; self.fcue[i] = o.fcue[k];
+        self.sight[i] = o.sight[k]; self.esmoke[i] = o.esmoke[k]; self.fdwell[i] = o.fdwell[k];
     }
 
     /// The track on target `t`.
@@ -175,7 +173,7 @@ impl Row {
         for (k, &t) in old.tgt.iter().enumerate() {
             if (t as usize) >= n { continue }
             let i = self.slot(t as usize);
-            self.trk[i] = old.trk[k]; self.fseen[i] = old.fseen[k]; self.fcue[i] = old.fcue[k]; self.rest[i] = old.rest[k];
+            self.copy_from(i, &old, k);
         }
     }
 
@@ -183,7 +181,8 @@ impl Row {
     pub fn bytes(&self) -> usize {
         use std::mem::size_of;
         self.slots.capacity() * 4 + self.tgt.capacity() * 4 + self.trk.capacity() * size_of::<Option<Track>>()
-            + self.fseen.capacity() * 4 + self.fcue.capacity() * size_of::<FriendCue>() + self.rest.capacity() * size_of::<Rest>()
+            + self.fseen.capacity() * 4 + self.fcue.capacity() * size_of::<FriendCue>() + self.sight.capacity() * size_of::<Option<SightEntry>>()
+            + self.esmoke.capacity() * size_of::<PairSmoke>() + self.fdwell.capacity() * 8
     }
 }
 

@@ -1152,3 +1152,43 @@ fn threads_give_same_results() {
     assert!(synth > 0, "the test must make synthetic contacts");
     for th in [2, 3, 5] { assert!(run(th).0 == a, "{th} threads differ from 1"); }
 }
+
+/// Perception in a battle where everyone is within sight of everyone (Maida-like: two lines of
+/// 600 men 150 m apart in close order). Run through the queue:
+/// tools/rbq test --with ... -- -p rb-senses -- --ignored --nocapture bench_crowd
+#[test]
+#[ignore]
+fn bench_crowd_perceive() {
+    let mut ps = Vec::new();
+    let mut units = Vec::new();
+    for side in 0..2u8 {
+        for u in 0..12u32 {
+            let uid = side as u32 * 12 + u;
+            let mut members = Vec::new();
+            for m in 0..50u32 {
+                let i = ps.len() as u32;
+                let x = 100.0 + u as f64 * 45.0 + (m % 25) as f64 * 1.0;
+                let y = 500.0 + side as f64 * 150.0 + (m / 25) as f64 * 1.0;
+                let mut p = person(i, side, uid, V2::new(x, y), Posture::Standing);
+                p.watch = Some((if side == 0 { std::f64::consts::FRAC_PI_2 } else { -std::f64::consts::FRAC_PI_2 }, 0.8));
+                ps.push(p);
+                members.push(i);
+            }
+            units.push(unit(uid, side, members));
+        }
+    }
+    let mut w = world(3, ps, units);
+    let mut s = HumanSenses::new();
+    let mut out = Vec::new();
+    let steps = 40;
+    let mut tp = 0.0;
+    for _ in 0..steps {
+        let t0 = std::time::Instant::now();
+        s.perceive(&w, &[], STEP, &mut out);
+        tp += t0.elapsed().as_secs_f64();
+        advance(&mut w);
+    }
+    let n = out.iter().map(|v| v.len()).sum::<usize>();
+    // (panics so that tools/test.sh prints the line)
+    panic!("BENCH crowd 600v600 perceive: {:.2} ms/call; percepts in last call {n}", tp / steps as f64 * 1e3);
+}
