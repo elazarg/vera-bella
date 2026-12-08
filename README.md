@@ -9,7 +9,7 @@ cargo build --release
 ./target/release/rb ab --runs 200 --b --no-mg    # A/B on common random numbers
 ./target/release/rb lodcheck --runs 120          # fidelity-switch consistency test (P9)
 ./target/release/rb probe --seed 3 --out 62@92   # person 62's beliefs vs truth at t=92 s
-./target/release/rb replay --seed 2 --out out/replay.json   # open viewer/index.html, drop the file in
+./target/release/rb replay --seed 2 --out out/replay.json   # viewer: serve render/ over HTTP, open index.html, drop the file in
 ```
 
 Development loop (`docs/08-dev-loop.md`: commands, expected times, how to prove a change; `rb` is `./target/release/rb`). Agents sharing the checkout run builds, tests and simulations only through `tools/rbq` (§0 there):

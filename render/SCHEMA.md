@@ -5,7 +5,7 @@ pure consumer: it never calls the simulation, and everything it draws is either 
 below, an interpolation of one, or decoration derived from one (trees placed from the
 vegetation raster, for example).
 
-* **Version 1** is the original export, which `viewer/index.html` reads.
+* **Version 1** is the original export. The renderer still reads it (with reduced detail).
 * **Version 2** adds fields and leaves every v1 field in place. A v1 reader ignores
   the extra trailing tuple elements and the extra keys.
 * **Version 3** adds the order trace (`msgs`, `reasons`, `trace`) and the run's identity
@@ -19,8 +19,8 @@ rb gallery --out DIR [--runs-per N] [--seed0 N] [--hz N] [--thin S]
 
 * `--hz N` (1–10, default 2) sets the sample rate of the v2 person tracks.
 * `--no-legacy` writes `"frames": []`, which drops the 1 Hz v1 frames. These frames are
-  the largest part of the file. The renderer needs only v2, but `viewer/index.html`
-  needs the v1 frames.
+  the largest part of the file. The renderer needs only v2; only v1-only readers
+  need the v1 frames.
 * `--thin S` (seconds, default 0 = off) thins the v2 person tracks through quiet stretches to
   one sample every S s; see [frames2](#frames2s). No key changes, so any v2/v3 reader reads a
   thinned file.

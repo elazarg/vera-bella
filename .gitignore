@@ -3,3 +3,5 @@
 /viewer/replay.json
 /target-prof
 /render/gallery/*.json
+/render/replay.json
+/render/drill.json
