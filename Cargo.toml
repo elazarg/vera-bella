@@ -18,3 +18,11 @@ rb-data = { path = "crates/data" }
 [profile.release]
 debug = false
 opt-level = 3
+
+# Incremental release for edit-build-test loops (docs/08-dev-loop.md §8): an edit rebuilds in
+# seconds instead of 15-50 s; the binary runs about 15 % slower. Same results bit for bit (Rust
+# never reassociates or contracts float operations; checked with `rb fingerprint`). Use
+# `--release` for validation and anything timed.
+[profile.fast]
+inherits = "release"
+incremental = true

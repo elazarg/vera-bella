@@ -36,11 +36,12 @@ counter-clockwise.
 | key | v | meaning |
 |---|---|---|
 | `schema_version` | 2 | integer. Absent means v1 |
-| `meta` | 2+3 | `{scenario, seed, dt, hz, attacker (side index), objective:[x,y], wind:[vx,vy] m/s (direction it blows toward), sides:[names], lod (fidelity policy on)}`. v3 adds `build` and `options`, see below |
+| `meta` | 2+3 | `{scenario, seed, dt, hz, attacker (side index), objective:[x,y], wind:[vx,vy] m/s (direction it blows toward), sides:[names], lod (fidelity policy on)}`. v3 adds `build` and `options`, see below. Additive, only where they differ from 1944 daylight: `era` (the pack id, e.g. `"1916"`, for a pack other than 1944) and `light: {ambient, flares:[{at:[x,y], from, until, radius_m, level}]}` (rb-core `Light`: light as a fraction of daylight's reach of the eye; 1 is day, the 1916 raid's dark night is 0.04; a flare lights a disc of `radius_m` at `level` from `from` to `until` s). Absent `light` means daylight |
 | `terrain` | 1 | `{w, h, cell, nx, ny, sx, sy, height[sx*sy], veg[sx*sy], walls[]}`. The rasters are downsampled ×2, row-major from the south |
 | `terrain.walls[k]` | 1+2 | `[ax, ay, bx, by, material, height_m, thickness_m]`. v1 has the first 5 only. `material` is one of `Stone Brick Earth Timber Hedge` |
 | `terrain2` | 2 | full-resolution rasters, see below |
 | `excavations` | 2 | dug positions (foxholes, trenches, weapon pits), see below. Additive: absent in older v2 files, and empty on maps without fieldworks |
+| `obstacles` | 2 | obstacle belts (wire), see below. Additive: present only on maps that have them |
 | `units[k]` | 1+2 | `{name, side}`. v2 adds `echelon`, `parent` (unit index or -1) and `members` (person indices in order of succession) |
 | `persons[i]` | 1+2 | `{name, side, unit, billet}`. v2 adds `weapon` (catalogue name), `wclass` (`Rifle Carbine Smg Lmg Gpmg Pistol Grenade None`) and `leader` (billet is a leader billet) |
 | `frames` | 1 | 1 Hz full snapshots (see v1 frames below). Empty with `--no-legacy` |
@@ -94,6 +95,14 @@ counter-clockwise.
 | `parapet_height_m`, `parapet_width_m` | the spoil parapet: a low bank of that height above ground, that wide, all round the cut |
 | `fire_step` | the cut has a fire step |
 | `overhead_cover_m` | thickness of log cover over the hole (0: open) |
+
+### obstacles[k]
+
+`{a:[x,y], b:[x,y], depth_m, gaps:[[centre_m, width_m], ...]}` (rb-core `Obstacle`): a belt of wire
+whose centre line runs from `a` to `b`, `depth_m` deep across it. It does not stop sight or fire. A
+gap is a lane cut across the whole belt, centred `centre_m` metres along the line from `a`,
+`width_m` wide. The gaps are those at the start of the run (shellfire may cut more during it; not
+exported).
 
 To draw a person: if he is inside a cut, his feet are `stand_depth_m` (posture standing) or
 `depth_m` (kneeling, prone, down) below the ground, and only the part of his figure above
@@ -223,7 +232,11 @@ rows come first. `who` is a person index; `msg` a message id or -1.
 (`?gallery=URL`, default `gallery/index.json` next to the page). Paths in it are relative to
 the manifest.
 
-`{format: "rb-gallery", version: 1, build, pack: {id, hash}, hz, thin_s, kinds: [..], total_bytes, entries: [..]}`
+`{format: "rb-gallery", version: 1, build, pack: {id, hash}, packs: [{id, hash}, ..], hz, thin_s, kinds: [..], total_bytes, entries: [..]}`
+
+`pack` is the pack of the process that wrote the manifest (1944); `packs` lists every pack whose
+scenarios are in it (scenarios of other packs are run by child processes, docs/06 §3.9), and each
+entry's `pack` says which it was written with.
 
 `kinds` lists the kinds in display order: `battle`, `historical vignette`,
 `close-combat exercise`, `training drill`, `march`. `entries` are in that order.

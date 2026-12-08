@@ -73,7 +73,7 @@ impl Cache {
         let Some(dir) = &self.dir else { return };
         let Ok(rd) = std::fs::read_dir(dir) else { return };
         let mut v: Vec<(std::time::SystemTime, PathBuf)> = rd.flatten().filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path()))).collect();
-        v.sort_by(|a, b| b.0.cmp(&a.0));
+        v.sort_by_key(|e| std::cmp::Reverse(e.0));
         for (_, p) in v.into_iter().skip(32) { std::fs::remove_dir_all(p).ok(); }
     }
 }
@@ -374,7 +374,7 @@ fn t95(df: usize) -> f64 {
 }
 
 /// The band lines of a `rb validate` output: (label with its occurrence number, value, lo, hi).
-fn band_lines(out: &str) -> Vec<(String, f64, f64, f64)> {
+fn band_lines(out: &str) -> Vec<BandValue> {
     let mut seen: BTreeMap<String, usize> = BTreeMap::new();
     let mut v = vec![];
     for l in out.lines() {
@@ -409,7 +409,7 @@ pub(crate) fn validate_quick(args: &[String]) {
     let bin = Bin::new(o.bins.get("--bin").map(String::as_str));
     let cache = Cache::new(o.cache);
     let start = std::time::Instant::now();
-    let mut chunks: Vec<Vec<(String, f64, f64, f64)>> = vec![];
+    let mut chunks: Vec<Vec<BandValue>> = vec![];
     let mut header = String::new();
     loop {
         let seed0 = o.seed0 + chunks.len() as u64 * chunk;
@@ -438,8 +438,13 @@ pub(crate) fn validate_quick(args: &[String]) {
     }
 }
 
+/// A band of one chunk: label, value, lo, hi.
+type BandValue = (String, f64, f64, f64);
+/// A band over the chunks: label, mean, 95% half-width, (lo, hi), verdict.
+type BandRow = (String, f64, f64, (f64, f64), &'static str);
+
 /// Per band over the chunks: label, mean, 95% half-width, band, verdict (`ok`, `MISS`, `?`).
-fn summarize(chunks: &[Vec<(String, f64, f64, f64)>]) -> Vec<(String, f64, f64, (f64, f64), &'static str)> {
+fn summarize(chunks: &[Vec<BandValue>]) -> Vec<BandRow> {
     chunks[0].iter().map(|(label, _, lo, hi)| {
         let v: Vec<f64> = chunks.iter().filter_map(|c| c.iter().find(|b| &b.0 == label).map(|b| b.1)).filter(|x| x.is_finite()).collect();
         let n = v.len() as f64;

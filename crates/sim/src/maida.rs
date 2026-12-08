@@ -5,8 +5,8 @@
 //! `close_order` tables).
 //!
 //! Ground: a level, open sandy plain (Oman pp. 50-53), no cover; light wind from the west (the
-//! sea breeze of the morning, grade D). The columns start 350 m from the line (the French came
-//! down from the heights of Maida over ~3 km; the last 350 m are modelled, a scenario convention
+//! sea breeze of the morning, grade D). The columns start 250 m from the line (the French came
+//! down from the heights of Maida over ~3 km; the last 250 m are modelled, a scenario convention
 //! that leaves the approach out). No artillery, no skirmishers: in the decisive phase the
 //! skirmishers had run in (Oman p. 53).
 use crate::pack;
@@ -26,12 +26,17 @@ pub const FRENCH: Side = Side(1);
 /// The centre of Kempt's line, m.
 pub const MAIDA_LINE: V2 = V2 { x: 400.0, y: 150.0 };
 /// Distance from the line to the heads of the columns at the start, m (scenario convention).
-pub const START_GAP_M: f64 = 350.0;
+pub const START_GAP_M: f64 = 250.0;
 /// Distance between the centres of the two battalion columns, m (deploying interval of a
 /// battalion, estimate: they came on side by side, Oman p. 53).
 pub const COLUMN_SPACING_M: f64 = 90.0;
-/// Battalions of the 1er Léger modelled (two at Maida).
-pub const FRENCH_BATTALIONS: usize = 2;
+/// Scale (P9 cost, scenario convention): the fight is modelled at half strength on both sides,
+/// keeping the ratio of ~694 to ~1,600: four of Kempt's seven companies (~395) against one of
+/// the two battalions of the 1er Léger (~800). Every man perceives every man in this open
+/// fight, so the full 2,300 cost ~4x as much (~3 CPU s per simulated s); the bands are shares
+/// and ratios, which half scale keeps.
+pub const BRITISH_COMPANIES: usize = 4;
+pub const FRENCH_BATTALIONS: usize = 1;
 
 pub fn maida_terrain() -> Terrain { Terrain::flat(800.0, 700.0, 4.0) }
 
@@ -56,7 +61,7 @@ fn brief(w: &mut World, unit: UnitId, task: Task) {
 /// Dress a battalion: its companies `per_row` abreast, rows one behind the other (in line:
 /// all abreast), front centre at `front`, facing `facing`; each company's order from `task` of
 /// its anchor. Returns the battalion's staff unit.
-fn battalion(b: &mut Builder, f: &Formed, side: Side, front: V2, facing: f64, per_row: usize, q: Quality, task: &dyn Fn(V2) -> Task) -> UnitId {
+fn battalion(b: &mut Builder, f: &Formed, companies: usize, side: Side, front: V2, facing: f64, per_row: usize, q: Quality, task: &dyn Fn(V2) -> Task) -> UnitId {
     let era = pack::current();
     let co = era.doctrine(side).close_order.clone().expect("close-order doctrine");
     let sig = era.signals(side);
@@ -68,11 +73,11 @@ fn battalion(b: &mut Builder, f: &Formed, side: Side, front: V2, facing: f64, pe
     let files = (f.rank_and_file as usize).div_ceil(ranks) as f64;
     let width = (files + 1.0) * co.file_m;
     let depth = (ranks as f64 - 1.0) * co.rank_m + co.closer_m + 1.0;
-    let rows = f.companies.len().div_ceil(per_row);
+    let rows = companies.min(f.companies.len()).div_ceil(per_row);
     let staff = b.unit(f.name, side, Echelon::Company, None, sig.clone(), q);
     b.w.unit_mut(staff).formation = Formation::Line;
     let mut anchors = vec![];
-    for (i, name) in f.companies.iter().enumerate() {
+    for (i, name) in f.companies.iter().take(companies).enumerate() {
         let (row, col) = (i / per_row, i % per_row);
         // Companies from the right: the right of the line (or of a row) is -left.
         let lat = (col as f64 - (per_row as f64 - 1.0) / 2.0) * (width + co.company_gap_m);
@@ -107,15 +112,15 @@ pub fn maida(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     let (north, south) = (FRAC_PI_2, -FRAC_PI_2);
     {
         let mut b = Builder::new(&mut w);
-        // Kempt's line, all seven companies abreast, two deep, facing the French.
-        battalion(&mut b, &kempt, BRITISH, MAIDA_LINE, north, kempt.companies.len(), cfg.quality(BRITISH), &|a| Task::Defend { pos: a, facing: north });
+        // Kempt's line, its companies abreast, two deep, facing the French.
+        battalion(&mut b, &kempt, BRITISH_COMPANIES, BRITISH, MAIDA_LINE, north, BRITISH_COMPANIES, cfg.quality(BRITISH), &|a| Task::Defend { pos: a, facing: north });
         // The 1er Léger: columns of divisions (two companies abreast), side by side, marching on
         // the line and through it.
         for k in 0..FRENCH_BATTALIONS {
             let x = MAIDA_LINE.x + (k as f64 - (FRENCH_BATTALIONS as f64 - 1.0) / 2.0) * COLUMN_SPACING_M;
             let front = V2::new(x, MAIDA_LINE.y + START_GAP_M);
             let through = 40.0;
-            battalion(&mut b, &leger, FRENCH, front, south, 2, cfg.quality(FRENCH), &move |a: V2| Task::Assault { obj: V2::new(a.x, MAIDA_LINE.y - through) });
+            battalion(&mut b, &leger, leger.companies.len(), FRENCH, front, south, 2, cfg.quality(FRENCH), &move |a: V2| Task::Assault { obj: V2::new(a.x, MAIDA_LINE.y - through) });
         }
     }
     w

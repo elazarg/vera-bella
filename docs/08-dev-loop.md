@@ -13,15 +13,16 @@ time below is 3–6× longer (CPU time is the steadier figure).
 | step | quiet | notes |
 |---|---:|---|
 | `cargo build --release`, clean | 15 s | 48 s CPU; no external crates, the critical path is core → senses/data → doctrine → sim → harness |
-| `cargo build --release`, after an edit in `core` | 19 s | every crate rebuilds |
+| `cargo build --release`, after an edit in `core` | 19 s (43–79 s loaded) | every crate rebuilds |
 | … in `doctrine` / `sim` / `harness` | 18 / 14 / 7 s | the harness binary alone takes 7 s |
+| `cargo build --profile fast`, after an edit anywhere | 1–6 s loaded (0.4–3 s CPU) | incremental (§8); binary ~15 % slower |
 | `cargo test --release --no-run` (after the release build) | 16 s | the test harness builds every crate again |
-| `cargo test --release` (run only) | 27 s | binaries run one after another; 3 tests were 20 s of it |
-| `tools/test.sh` (run only) | ~10 s | all test binaries at once, slow tests split over threads (§4) |
-| `rb validate --runs 24` | 250 s wall, 720 s CPU (load 8–15) | about half the cores idle at the end of each scenario before `pool.rs` |
+| `cargo test --release` (run only) | 27 s quiet, 67 s at load 22 | binaries run one after another; 3 tests were 20 s of it |
+| `tools/test.sh` (run only) | 13 s at load 22 | all test binaries at once, slow tests split over threads (§4) |
+| `rb validate --runs 24` | 250–310 s wall, 700 s CPU (load 8–20) | the same with `pool.rs` at load 20; `--runs 4`: 296 → 142 s |
 | `rb fingerprint` (29 scenarios × 3 seeds, 300 s) | 30 s; 0.5 s when stored | §3 |
 | `tools/refbin.sh REV` | 1 min first time, then 0 s | §2 |
-| target directory | 0.6 GB per profile | `target/`; `~/.cache/rb-ref/target` another 0.6 GB |
+| target directory | 40 MB release, 110 MB fast | `target/` is 0.6 GB with the debug and doc builds |
 
 Where `rb validate --runs 24` goes: Lanzerath is about a third of all CPU (158 men, 30 s a run),
 meeting a sixth, counterattack and bocage a tenth each; the order-trace drills cost nothing.
@@ -41,7 +42,7 @@ those working-tree files: your change alone, while other agents edit the same tr
 serialised by a lock, so several agents may ask at once.
 
 Cache in `~/.cache/rb-ref` (`RB_REF_CACHE`): `bin/<sha>/rb` (3 MB each, newest 16 kept,
-`RB_REF_KEEP`), one source copy, one shared target directory (0.6 GB). Remove it with
+`RB_REF_KEEP`), one source copy, one shared target directory (under 100 MB). Remove it with
 `rm -rf ~/.cache/rb-ref`. Never build a reference with `git worktree`.
 
 ## 3. Byte identity: `rb fingerprint`
@@ -120,7 +121,9 @@ and gets new entries, so the cache never serves a result of other code.
 `rb validate` now runs the seeds of all scenarios in one pool, heaviest scenarios first
 (`pool.rs`). Previously each scenario ran on its own. With 24 runs in a pool of six threads, the longest runs
 of each scenario kept one or two cores busy while the rest waited, ten times over. Same results
-(a run depends only on its scenario, seed and options).
+(a run depends only on its scenario, seed and options; checked on `--runs 4` and `--runs 24`).
+The gain is the idle cores: with few runs per scenario (`--runs 4`: 296 s → 142 s) or a quiet
+machine; with 24 runs at load 20 other jobs already fill them (307 s against 313 s).
 
 ## 8. Build profiles and float identity
 
@@ -128,23 +131,28 @@ Simulation results do not depend on the build profile:
 - Rust does not let LLVM reassociate or contract floating-point operations (no fast-math, no
   implicit FMA), so opt-level, codegen units, inlining, incremental compilation, LTO and debug
   info do not change a single result bit;
-- `rb fingerprint` confirms it (§3): release, `incremental = true`, `opt-level = 1`, `2` and
-  `codegen-units = 1` builds of `0b70f1e` give identical state fingerprints on every scenario.
+- `rb fingerprint` confirms it (§3) on all 29 scenarios × 3 seeds of `0b70f1e`: the `fast`
+  profile gives identical state fingerprints; `opt-level = 1`, `opt-level = 2` and
+  `incremental = true` builds identical text fingerprints.
 
 What can change results is the code (an operation order, a different libm call) and the
 `legacy-numerics` feature (docs/05 §4). `target-cpu=native` is not used: it would make binaries
 machine-specific.
 
-The `fast` profile (`cargo build --profile fast`, binary `target/fast/rb`) is incremental release:
-an edit rebuilds faster, the binary runs a few per cent slower. Use it for build-test loops; use
-`--release` for validation and anything timed. The linker is already `rust-lld` (the default for
+The `fast` profile (`cargo build --profile fast`, binary `target/fast/rb`) is incremental release.
+Measured at load 15–25: an edit in core rebuilds in 3–6 s instead of 43–79 s (doctrine 1.6 s
+against 43 s, harness 0.6 s against 16 s); the binary runs about 15 % slower (Lanzerath 300 s:
+2.9 s against 2.5 s CPU; 16 codegen units do not recover it). Use it for build-test loops
+(`cargo build --profile fast`, `RB_PROFILE=fast tools/test.sh`); use `--release` for validation
+and anything timed. Both profiles share no artifacts, so the first `fast` build is a full one. The linker is already `rust-lld` (the default for
 x86-64 Linux since Rust 1.90).
 
 ## 9. The recommended loop
 
 1. Edit.
-2. `cargo build --release` (15–20 s quiet).
-3. `tools/test.sh` (10 s) or one crate (`tools/test.sh -p rb-senses`).
+2. `cargo build --profile fast` (seconds) while iterating on tests and short runs;
+   `cargo build --release` (15–20 s quiet) before anything long or timed.
+3. `RB_PROFILE=fast tools/test.sh` or one crate (`tools/test.sh -p rb-senses`).
 4. Meant to change no result (refactor, speed-up)? `rb fingerprint --vs $(tools/refbin.sh)`:
    IDENTICAL, or the runs to look at. Your change alone while others edit:
    `tools/refbin.sh HEAD --with <your files>` as the binary under test.
@@ -154,5 +162,5 @@ x86-64 Linux since Rust 1.90).
 6. Before committing: `cargo test --release` and, for calibration changes, a full
    `rb validate --runs 48`.
 
-Disk: `target/` 0.6 GB, `target/fast` another 0.6 GB if used, `~/.cache/rb-ref` under 0.7 GB,
+Disk: `target/release` 40 MB, `target/fast` 110 MB, `~/.cache/rb-ref` under 0.1 GB,
 `~/.cache/rb-runs` a few MB.

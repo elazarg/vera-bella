@@ -298,18 +298,38 @@ impl Terrain {
     }
 
     /// Where a man at `from` heading for `to` should make for, given the obstacle belts: `to`
-    /// itself if no belt lies across his way (or he is already caught in one); else the near end
-    /// of the gap that makes his way shortest, or its far end once he is at the near end or in
-    /// the gap's lane. Unchanged (`to`) on ground without obstacles.
+    /// itself if no belt lies across his way; else the near end of the gap that makes his way
+    /// shortest, or its far end once he is at the near end. In a belt, he leaves it on the side
+    /// he is going to: along the centre of the gap's lane if he is in one; caught in the wire,
+    /// by stepping sideways into a lane if one is nearer than the edge of the belt, else
+    /// straight across. Unchanged (`to`) on ground without obstacles.
     pub fn obstacle_detour(&self, from: V2, to: V2) -> V2 {
         for o in &self.obstacles {
-            if o.gaps.is_empty() || o.hinders(from) || !o.blocks_path(from, to) { continue }
+            if o.covers(from) {
+                let (s, n) = o.frame(from);
+                let (_, nt) = o.frame(to);
+                if nt.abs() <= 0.5 * o.depth_m { continue }
+                let side = if nt != 0.0 { nt.signum() } else { n.signum() };
+                let (d, out) = (o.dir(), side * (0.5 * o.depth_m + 1.0));
+                // nearest lane: (centre along, half width)
+                let lane = o.gaps.iter().map(|&(c, w)| (c, 0.5 * w)).min_by(|x, y| (s - x.0).abs().total_cmp(&(s - y.0).abs()));
+                return match lane {
+                    Some((c, hw)) if (s - c).abs() <= hw => o.a + d * c + d.perp() * out,
+                    Some((c, hw)) if (s - c).abs() - hw < (out - n).abs() => {
+                        // a step into the lane, half a metre inside its edge
+                        let into = c + (s - c).signum() * (hw - 0.5).max(0.0);
+                        o.a + d * into + d.perp() * n
+                    }
+                    _ => from + d.perp() * (out - n),
+                };
+            }
+            if o.gaps.is_empty() || !o.blocks_path(from, to) { continue }
             let best = (0..o.gaps.len()).map(|g| (g, o.gap_ends(g, from))).min_by(|x, y| {
                 let len = |e: &(V2, V2)| from.dist(e.0) + e.0.dist(e.1) + e.1.dist(to);
                 len(&x.1).total_cmp(&len(&y.1))
             });
             if let Some((_, (near, far))) = best {
-                return if from.dist(near) <= 1.5 || (o.covers(from) && o.in_gap(from)) { far } else { near };
+                return if from.dist(near) <= 1.5 { far } else { near };
             }
         }
         to

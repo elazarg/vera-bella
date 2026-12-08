@@ -26,7 +26,7 @@ pub(crate) fn batch_many(o: &super::Opts, scs: &[Scenario]) -> Vec<Vec<RunSummar
                 let Some(&(sc, seed)) = jobs.get(i) else { break };
                 let (_, r) = super::experiment(o, &scs[sc], seed).run(&terrains[sc], false, false);
                 results[sc].lock().unwrap().push(r);
-                if (i + 1) % 50 == 0 { eprint!("."); }
+                if (i + 1).is_multiple_of(50) { eprint!("."); }
             });
         }
     });

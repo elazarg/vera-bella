@@ -8,6 +8,7 @@
 # of them in parallel; each binary still runs its tests on all cores. Prints one line per binary
 # (time, result) and the output of the failing ones; exits non-zero when a test fails. Doc tests
 # are not run (the workspace has none; `cargo test --release --doc` runs them).
+# RB_PROFILE=fast uses the incremental `fast` profile (rebuilds in seconds; Cargo.toml).
 set -uo pipefail
 
 cargo_args=()
@@ -16,7 +17,7 @@ while [ $# -gt 0 ] && [ "$1" != "--" ]; do cargo_args+=("$1"); shift; done
 test_args=("$@")
 
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 2
-bins=$(cargo test --release --no-run --message-format=json "${cargo_args[@]}" | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p') || exit 2
+bins=$(cargo test --profile "${RB_PROFILE:-release}" --no-run --message-format=json "${cargo_args[@]}" | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p') || exit 2
 [ -n "$bins" ] || { echo "test.sh: no test binaries" >&2; exit 2; }
 
 out=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/rb-test.XXXXXX")

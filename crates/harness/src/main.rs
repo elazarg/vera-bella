@@ -231,6 +231,17 @@ fn report(name: &str, rs: &[RunSummary]) {
     line("acts refused", &|r| r.stats.refused as f64);
     line(&format!("fratricide hits ({})", era.sides[0].name), &|r| r.stats.fratricide_hits[0] as f64);
     line(&format!("fratricide hits ({})", era.sides[1].name), &|r| r.stats.fratricide_hits[1] as f64);
+    // Prisoners and area fire: printed only where there were any (raids), so other reports keep
+    // their lines.
+    for k in 0..2 {
+        if rs.iter().any(|r| r.sides[k].surrendered > 0) { line(&format!("{} gave themselves up", era.sides[k].name), &|r| r.sides[k].surrendered as f64); }
+    }
+    for k in 0..2 {
+        if rs.iter().any(|r| r.stats.area_rounds[k] > 0) {
+            line(&format!("{} shells landed", era.sides[k].name), &|r| r.stats.area_rounds[k] as f64);
+            line(&format!("men struck by {} shells", era.sides[k].name), &|r| r.stats.area_hits[k] as f64);
+        }
+    }
     println!("  fratricide by weapon per run: {}", (0..7).filter_map(|c| { let h: f64 = rs.iter().map(|r| r.stats.fratricide_by_class[c] as f64).sum::<f64>() / n; (h > 0.0).then(|| format!("{} {:.1}", CLASS_NAMES[c], h)) }).collect::<Vec<_>>().join(", "));
     let mut why: BTreeMap<&str, u64> = BTreeMap::new();
     for r in rs { for (k, v) in &r.stats.refused_by { *why.entry(k).or_default() += v; } }
@@ -655,6 +666,20 @@ fn trace_json(w: &rb_core::World, orders0: &[(usize, u64, String)]) -> (String, 
 /// Re-simulate a run and record frames for the viewers.
 ///
 /// Schema v1 (`frames`, `events`, `terrain.height/veg/walls`) is kept for viewer/index.html.
+/// `meta.era` and `meta.light` for a replay of another pack than 1944 or of a world not in
+/// daylight (absent otherwise, so 1944 replays are unchanged): the pack id, and the ambient light
+/// and flares (rb-core `Light`).
+fn era_meta(w: &rb_core::World) -> String {
+    let id = &rb_sim::pack::current().pack.id;
+    let mut m = String::new();
+    if id != "1944" { m.push_str(&format!("\"era\":\"{}\",", id.replace('\\', "\\\\").replace('"', "'"))); }
+    if w.light.ambient != 1.0 || !w.light.flares.is_empty() {
+        let fl: Vec<String> = w.light.flares.iter().map(|f| format!("{{\"at\":[{:.1},{:.1}],\"from\":{:.1},\"until\":{:.1},\"radius_m\":{:.1},\"level\":{:.3}}}", f.at.x, f.at.y, f.from, f.until, f.radius_m, f.level)).collect();
+        m.push_str(&format!("\"light\":{{\"ambient\":{:.3},\"flares\":[{}]}},", w.light.ambient, fl.join(",")));
+    }
+    m
+}
+
 /// Schema v2 adds `schema_version`, `meta`, `terrain2`, extra trailing fields on walls and
 /// persons, `frames2` (quantised change-only person tracks at `--hz`, exact-time effects) and
 /// `events2`. render/SCHEMA.md documents both. The export only reads the World.
@@ -717,11 +742,22 @@ fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         if !t.excavations.is_empty() { s.pop(); }
         s.push_str("],");
     }
+    // v2 (additive): obstacle belts (core `Obstacle`: wire), written only on maps that have them,
+    // with the gaps as at the start of the run. See render/SCHEMA.md.
+    if !t.obstacles.is_empty() {
+        s.push_str("\"obstacles\":[");
+        for o in &t.obstacles {
+            let gaps: Vec<String> = o.gaps.iter().map(|g| format!("[{:.2},{:.2}]", g.0, g.1)).collect();
+            write!(s, "{{\"a\":[{:.2},{:.2}],\"b\":[{:.2},{:.2}],\"depth_m\":{:.2},\"gaps\":[{}]}},", o.a.x, o.a.y, o.b.x, o.b.y, o.depth_m, gaps.join(",")).unwrap();
+        }
+        s.pop();
+        s.push_str("],");
+    }
     {
         let w = &sim.w;
         let sides: Vec<String> = w.sides.iter().map(|x| format!("\"{}\"", esc(&x.name))).collect();
-        write!(s, "\"meta\":{{\"scenario\":\"{}\",\"seed\":{},\"dt\":{},\"hz\":{},\"attacker\":{},\"objective\":[{:.1},{:.1}],\"wind\":[{:.2},{:.2}],\"sides\":[{}],\"lod\":{},\"build\":\"{}\",\"pack\":\"{}\",\"pack_hash\":\"{}\",\"options\":{}}},",
-            sc.name, e.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), e.lod, BUILD_ID, esc(&rb_sim::pack::current().pack.id), rb_sim::pack::current().pack.hash_hex(), options_json(o, &e, false)).unwrap();
+        write!(s, "\"meta\":{{\"scenario\":\"{}\",\"seed\":{},\"dt\":{},\"hz\":{},\"attacker\":{},\"objective\":[{:.1},{:.1}],\"wind\":[{:.2},{:.2}],\"sides\":[{}],\"lod\":{},\"build\":\"{}\",\"pack\":\"{}\",\"pack_hash\":\"{}\",{}\"options\":{}}},",
+            sc.name, e.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), e.lod, BUILD_ID, esc(&rb_sim::pack::current().pack.id), rb_sim::pack::current().pack.hash_hex(), era_meta(w), options_json(o, &e, false)).unwrap();
     }
     s.push_str("\"units\":[");
     for u in &sim.w.units {
