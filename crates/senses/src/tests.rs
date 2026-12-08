@@ -205,7 +205,7 @@ fn sustained_fire_shakes() {
 fn heard_then_seen_merges() {
     let mut w = pair(1, 300.0, Posture::Prone);
     let mut s = HumanSenses::new();
-    let pc = vec![vec![Percept::HeardShot { bearing: 0.05, bearing_err: 0.4, range_est_m: 350.0, class: Some(WeaponClass::Lmg), key: None }], vec![]];
+    let pc = vec![vec![Percept::HeardShot { bearing: 0.05, bearing_err: 0.4, range_est_m: 350.0, class: Some(WeaponClass::Lmg), key: None, foe: None }], vec![]];
     s.integrate(&mut w, &pc, &[], STEP);
     let b = &w.persons[0].belief;
     assert_eq!(b.contacts.len(), 1);
@@ -213,12 +213,12 @@ fn heard_then_seen_merges() {
     assert!(b.contacts[0].err_m > 100.0);
     assert_eq!(b.threat_bearing, Some(0.05));
     // A second shot from roughly the same place merges.
-    let pc2 = vec![vec![Percept::HeardShot { bearing: -0.1, bearing_err: 0.4, range_est_m: 250.0, class: None, key: None }], vec![]];
+    let pc2 = vec![vec![Percept::HeardShot { bearing: -0.1, bearing_err: 0.4, range_est_m: 250.0, class: None, key: None, foe: None }], vec![]];
     advance(&mut w);
     s.integrate(&mut w, &pc2, &[], STEP);
     assert_eq!(w.persons[0].belief.contacts.len(), 1);
     // A shot from behind is a separate contact.
-    let pc3 = vec![vec![Percept::HeardShot { bearing: 3.0, bearing_err: 0.3, range_est_m: 300.0, class: None, key: None }], vec![]];
+    let pc3 = vec![vec![Percept::HeardShot { bearing: 3.0, bearing_err: 0.3, range_est_m: 300.0, class: None, key: None, foe: None }], vec![]];
     s.integrate(&mut w, &pc3, &[], STEP);
     assert_eq!(w.persons[0].belief.contacts.len(), 2);
     // Seeing the first shooter replaces the heard contact, keeping the class.
@@ -254,7 +254,7 @@ fn messages_update_belief() {
     let order = |id, t| Order { id, issuer: PersonId(2), to: UnitId(0), task: Task::Halt, trigger: Trigger::Now, fire_at_will: true, issued_at: t };
     let inbox = vec![vec![
         msg(2, Addressee::All, Content::Report(Report::Pinned), V2::new(100.0, 560.0)),
-        msg(2, Addressee::Unit(UnitId(0)), Content::Report(Report::Contact { at: V2::new(400.0, 520.0), count: 2, side: Some(Side(1)), observed_at: 0.0 }), V2::new(100.0, 560.0)),
+        msg(2, Addressee::Unit(UnitId(0)), Content::Report(Report::Contact { at: V2::new(400.0, 520.0), err_m: 20.0, count: 2, side: Some(Side(1)), observed_at: 0.0 }), V2::new(100.0, 560.0)),
         msg(2, Addressee::Unit(UnitId(0)), Content::Order(order(1, 0.0)), V2::ZERO),
         msg(2, Addressee::Unit(UnitId(0)), Content::Order(order(2, 1.0)), V2::ZERO),
         msg(2, Addressee::Unit(UnitId(5)), Content::Order(Order { to: UnitId(5), ..order(3, 2.0) }), V2::ZERO),
@@ -849,7 +849,7 @@ fn friend_struck_at_bearing_raises_threat_there() {
     let run = |falls: bool| {
         let mut w = ambiguity_world(6.0, 0.5);
         let mut s = HumanSenses::new();
-        let heard = Percept::HeardShot { bearing: b, bearing_err: 0.3, range_est_m: 400.0, class: None, key: None };
+        let heard = Percept::HeardShot { bearing: b, bearing_err: 0.3, range_est_m: 400.0, class: None, key: None, foe: None };
         let mut pc = vec![vec![]; w.persons.len()];
         pc[0] = vec![moving_friend(&w, 1, Gait::Still, RelDir::None)];
         s.integrate(&mut w, &pc, &[], STEP);

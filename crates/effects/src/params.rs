@@ -84,6 +84,25 @@ pub const BATTLE_SIGHT_ZERO: Param = Param::new(250.0, "m", Grade::D, "fallback 
 pub const BATTLE_SIGHT_MAX: Param = Param::new(350.0, "m", Grade::D, "estimated range below which the man keeps battle sight and holds centre (estimate)");
 pub const BATTLE_SIGHT_MARGIN: Param = Param::new(100.0, "m", Grade::D, "a man also keeps battle sight up to this far beyond his weapon's zero (so long-zeroed weapons are not re-sighted inside their zero; estimate)");
 pub const LEAD_ERROR_FRAC: Param = Param::new(0.5, "fraction", Grade::D, "1-sd error of the lead taken on a crossing target, as a fraction of the true lead (estimate)");
+/// Swing onto a new target. A fast aimed movement ends with a scatter proportional to its
+/// amplitude over its duration (Schmidt's law: effective target width W_e = a + b A / MT,
+/// b ~ 0.013 for arm movements with W_e the 1-sd scatter; Schmidt, Zelaznik, Hawkins, Frank &
+/// Quinn, "Motor-output variability", Psychological Review 86, 1979; grade B for the law). For
+/// a rifle swung onto a man in ~0.3 s (MT) that is ~4 % of the angle swung, 1 sd per axis, and
+/// it settles out with the hold, as AIM_TIME_TAU (the residual is multiplied by
+/// exp(-t / AIM_TIME_TAU) after t s on the new point). Grade D for carrying arm-movement figures
+/// over to swinging a rifle or SMG. On the range (ORO-T-160, AIM_TIME_EXCESS) the targets appear
+/// within a few degrees of the line the man watches, so the term is ~1-3 mrad there and is
+/// absorbed in that fit; in close combat a man appearing round a corner or abreast is 45-90
+/// degrees off the muzzle, and a snap shot at him carries 30-60 mrad, 0.3-0.6 m at 10 m.
+pub const SWING_ERR_FRAC: Param = Param::new(0.04, "sd/rad swung", Grade::D, "Schmidt et al. 1979 speed-accuracy law (B) applied to a ~0.3 s weapon swing; see doc comment");
+/// Visuomotor delay: the sight picture the trigger is pressed on is ~0.2 s old (simple visual
+/// reaction time ~0.2 s; Welford (ed.), *Reaction Times*, 1980; grade B for the delay). A man
+/// tracking a moving target lags it by v x delay unless he leads it, and the lead he takes is in
+/// error by LEAD_ERROR_FRAC: the lead error is LEAD_ERROR_FRAC x v_perp x (time of flight +
+/// delay). Negligible at range for walking men (the time of flight dominates beyond ~300 m);
+/// at 10 m a man rushing across the line at 4 m/s is missed by ~0.4 m (1 sd).
+pub const VISUOMOTOR_DELAY_S: Param = Param::new(0.2, "s", Grade::B, "simple visual reaction time (Welford 1980); see doc comment");
 pub const LEAD_MATCH_RADIUS: Param = Param::new(1.5, "m", Grade::D, "a person within this distance of the aim point is taken as the target for lead (model bookkeeping)");
 
 // ---- Automatic fire -------------------------------------------------------------------------
@@ -195,7 +214,7 @@ pub fn all() -> Vec<(&'static str, Param)> {
         POSTURE_PRONE_BIPOD, POSTURE_KNEELING, POSTURE_STANDING, POSTURE_RESTED, HEAVY_WEAPON_UPRIGHT, MOVING_FACTOR,
         AIM_TIME_EXCESS, AIM_TIME_TAU, FATIGUE_FACTOR, ARM_FACTOR, IMPAIRED_FACTOR, STRESS_HOLD_FACTOR,
         UNAIMED_MRAD, SUPPRESSION_HALF, STRESS_UNAIMED, PINNED_UNAIMED, SHAKEN_UNAIMED,
-        RANGE_EST_BASE, RANGE_EST_SKILL, BATTLE_SIGHT_ZERO, BATTLE_SIGHT_MAX, BATTLE_SIGHT_MARGIN, LEAD_ERROR_FRAC, LEAD_MATCH_RADIUS,
+        RANGE_EST_BASE, RANGE_EST_SKILL, BATTLE_SIGHT_ZERO, BATTLE_SIGHT_MAX, BATTLE_SIGHT_MARGIN, LEAD_ERROR_FRAC, SWING_ERR_FRAC, VISUOMOTOR_DELAY_S, LEAD_MATCH_RADIUS,
         BURST_STEP_BIPOD, BURST_STEP_PRONE, BURST_STEP_KNEELING, BURST_STEP_STANDING, BURST_CLIMB,
         STOP_REF_ENERGY, PEN_DEFLECT_MRAD,
         GRENADE_MAX_RANGE, GRENADE_KNEELING, GRENADE_PRONE, GRENADE_ERR_FRAC, GRENADE_ERR_BASE, GRENADE_ERR_UNAIMED,

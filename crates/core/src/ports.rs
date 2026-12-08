@@ -30,7 +30,9 @@ pub enum Percept {
     SawThrow { by: Sighted, toward: V2 },
     /// Heard a shot: bearing (radians) with 1-sd error, rough range, weapon class if recognised.
     /// `key` is set if the shooter is a known contact the listener could associate the sound with.
-    HeardShot { bearing: f64, bearing_err: f64, range_est_m: f64, class: Option<WeaponClass>, key: Option<ContactKey> },
+    /// `foe`: whether the report is of an enemy weapon (true) or one of his own side's (false),
+    /// when he recognised it (the same recognition as `class`: an MG 42 does not sound like a BAR).
+    HeardShot { bearing: f64, bearing_err: f64, range_est_m: f64, class: Option<WeaponClass>, key: Option<ContactKey>, foe: Option<bool> },
     /// A bullet passed close (supersonic crack) or struck near me.
     NearMiss { miss_m: f64, from_bearing: Option<f64>, supersonic: bool },
     /// I have been hit.
@@ -170,6 +172,10 @@ pub struct ShotRequest {
     pub rounds: u32,
     /// The aim point was a seen contact (true) or an area/remembered point (false).
     pub aimed_at_contact: bool,
+    /// Angle the weapon was swung through onto this aim point, rad, and the seconds since the
+    /// swing ended (the ballistics model turns it into an aim error that settles with time).
+    pub swing_rad: f64,
+    pub swing_age_s: f64,
 }
 
 #[derive(Clone, Debug)]

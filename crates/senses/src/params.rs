@@ -163,6 +163,27 @@ pub const AGE_ERR_CAP_M: Param = Param::new(150.0, "m", Grade::D, "cap");
 pub const FORGET_S: Param = Param::new(300.0, "s", Grade::D, "5 minutes");
 /// Base error of a reported (radioed/shouted) contact, m, plus ageing of the report.
 pub const REPORT_ERR_M: Param = Param::new(25.0, "m", Grade::D, "verbal description of a position");
+/// A heard shot places (or moves) a contact only if its bearing sd is at most this, rad; vaguer
+/// shots count as fire from that quarter only. 0.6 rad (~35 deg): a novice's quiet-field 25 deg
+/// passes, a novice in the din or a faint report does not.
+pub const HEARD_PLACE_MAX_RAD: Param = Param::new(0.6, "rad", Grade::D, "estimate (see doc comment)");
+/// Floor on the error of a position fixed by ear from repeated shots, as a fraction of its range.
+/// Single-shot errors (bearing 15-25 deg, range x1.5) average down with independent shots, but
+/// systematic errors (echoes off hedges and buildings, the listener's bias, several firers
+/// heard as one) do not; 0.2 is ~11 deg in bearing with ~x1.2 in range. Grade D: chosen so that
+/// fused heard contacts are calibrated (rb facing: ~60 % within 1 err_m of the nearest firer).
+pub const HEARD_FLOOR_FRAC: Param = Param::new(0.2, "1", Grade::D, "systematic error of localisation by ear (see doc comment)");
+/// A heard shot is put down to a known hostile contact only if the believed position lies within
+/// this many combined error radii (RMS radial, estimate and contact) of the sound's estimate.
+pub const HEARD_ASSOC_Z: Param = Param::new(2.0, "1", Grade::D, "~98 % gate for calibrated Rayleigh errors");
+/// A heard shot from where a friend (or a friendly group) was seen within this long is taken as
+/// friendly fire unless the report is recognised as an enemy weapon, s.
+pub const FRIEND_SHOT_AGE_S: Param = Param::new(120.0, "s", Grade::D, "a man keeps track of where his own men went for a couple of minutes (estimate)");
+/// Gate for that test, in combined error radii (the shot's estimate and the friend's position).
+pub const FRIEND_SHOT_Z: Param = Param::new(2.5, "1", Grade::D, "a calibrated estimate falls outside 2.5 RMS radii ~0.2 % of the time");
+/// Uncertainty of a friend's position as last seen, m (he shifts in his position, the mark is
+/// where he was).
+pub const FRIEND_SLACK_M: Param = Param::new(3.0, "m", Grade::D, "estimate");
 /// Heard shot within this estimated range counts as fire at me (sets under_fire_at), m.
 pub const HEARD_FIRE_NEAR_M: Param = Param::new(200.0, "m", Grade::D, "close fire");
 /// Friend considered "with me" for isolation within this radius and age, m / s.

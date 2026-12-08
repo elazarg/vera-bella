@@ -678,8 +678,8 @@ fn partial(c: &Content, rng: &mut Rng) -> Content {
             }
             Content::Order(o)
         }
-        Content::Report(Report::Contact { at, count, side, observed_at }) => Content::Report(Report::Contact {
-            at: jitter(*at, 30.0, rng), count: *count, side: *side, observed_at: *observed_at,
+        Content::Report(Report::Contact { at, err_m, count, side, observed_at }) => Content::Report(Report::Contact {
+            at: jitter(*at, 30.0, rng), err_m: *err_m, count: *count, side: *side, observed_at: *observed_at,
         }),
         Content::Command(Command::Enemy { bearing }) => Content::Command(Command::Enemy { bearing: bearing + rng.gauss(0.0, 0.3) }),
         // "Grenade!" heard, the throw half seen: where it goes is known roughly (1 sd 5 m).
@@ -705,8 +705,8 @@ fn garble(c: &Content, rng: &mut Rng) -> Content {
         }
         Content::Command(cmd) => Content::Command(confuse_command(*cmd, rng)),
         Content::Report(r) => Content::Report(match r {
-            Report::Contact { at, count, side, observed_at } => Report::Contact {
-                at: jitter(*at, 80.0, rng),
+            Report::Contact { at, err_m, count, side, observed_at } => Report::Contact {
+                at: jitter(*at, 80.0, rng), err_m: *err_m,
                 count: if rng.chance(0.5) { count + 1 } else { count.saturating_sub(1).max(1) },
                 side: *side, observed_at: *observed_at,
             },

@@ -64,13 +64,15 @@ struct Tgt {
     posture: Posture,
     pc: u8,
     firing: bool,
-    /// Target factor (motion, signature, fieldcraft, the part shown above his parapet).
+    /// Target factor (motion, signature, fieldcraft).
     tf: f64,
-    /// 1 + index of the excavation he is in (0: none), and his target factor seen by a man in
-    /// the same excavation: the whole body shows to him (the parapet hides a man from outside
-    /// the cut, not from along it; the cut's walls and traverses are in the sight line).
+    /// Fraction of his height shown above his parapet (`World::exposed_fraction`), applied
+    /// through the size response per pair (`shown_ratio`).
+    shown: f64,
+    /// 1 + index of the excavation he is in (0: none): to a man in the same excavation the
+    /// whole body shows (the parapet hides a man from outside the cut, not from along it; the
+    /// cut's walls and traverses are in the sight line).
     cut: u32,
-    tf_in_cut: f64,
     /// Attention base as an observer.
     att: f64,
     ground: f64,
@@ -326,7 +328,28 @@ fn attention_base(obs: &Person) -> f64 {
 }
 
 /// Target-side factors: motion, firing signature, fieldcraft.
-fn target_factor(w: &World, tgt: &Person, down: bool) -> f64 { target_factor_shown(w, tgt, down, w.exposed_fraction(tgt)) }
+fn target_factor(w: &World, tgt: &Person, down: bool) -> f64 { target_factor_shown(w, tgt, down) }
+
+/// Detection of a man of whom only `shown` of his height shows above his parapet, relative to
+/// the whole man at range r: the size response of the part shown over that of the whole,
+/// g(x sqrt(shown)) / g(x) (apparent size ~ sqrt of area). Far off, where the size response is
+/// steep (x << 1), this is shown^(SIZE_EXP / 2), the factor used before 2026-12-08 at every
+/// range; close in, where even head and shoulders are tens of mrad across, the response is
+/// saturated and the ratio tends to 1: a head over a parapet 10 m off is as plain as the whole
+/// man (at 10 m and 25 % shown, 0.99 against the old 0.18, which made a defender at a parapet
+/// all but invisible to attackers rushing at him from 20 m while they, upright and moving, were
+/// seen at once; cqb-pair, cqb-team). Same Johnson-criteria shape as `size_response` (grade T
+/// parameters, SIZE50_MRAD and SIZE_EXP); no new parameter.
+#[inline]
+pub fn shown_ratio(posture: Posture, range_m: f64, shown: f64) -> f64 {
+    if shown >= 1.0 { return 1.0 }
+    if shown <= 0.0 { return 0.0 }
+    let full = size_response(posture, range_m);
+    if full <= 0.0 { return 0.0 }
+    let x = posture.frontal_area_m2().sqrt() / range_m.max(1.0) * 1000.0 / k::SIZE50_MRAD.v() * shown.sqrt();
+    let kx = x.powf(k::SIZE_EXP.v());
+    kx / (kx + 1.0) / full
+}
 
 /// Near-field detection hazard per unit target factor and attention at range r, 1/s
 /// (k::LAMBDA_NEAR).
@@ -343,8 +366,8 @@ fn excavation_ix(t: &Terrain, p: V2) -> u32 {
     t.excavations.iter().enumerate().filter(|(_, e)| e.contains(p)).max_by(|a, b| a.1.depth_m.total_cmp(&b.1.depth_m)).map_or(0, |(i, _)| i as u32 + 1)
 }
 
-/// `target_factor` with the exposed fraction (`World::exposed_fraction`) given.
-fn target_factor_shown(w: &World, tgt: &Person, down: bool, shown: f64) -> f64 {
+/// Target-side factors without the part of him shown (`shown_ratio`).
+fn target_factor_shown(w: &World, tgt: &Person, down: bool) -> f64 {
     let firing = !down && w.t - tgt.last_shot_t <= k::SIGNATURE_WINDOW_S.v();
     let fc = tgt.skills.fieldcraft.clamp(0.0, 1.0);
     let moving = !down && tgt.moving();
@@ -361,9 +384,6 @@ fn target_factor_shown(w: &World, tgt: &Person, down: bool, shown: f64) -> f64 {
     } else if !moving {
         f *= 1.0 - k::FIELDCRAFT_STILL.v() * fc;
     }
-    // In a dug position only the part above the parapet shows: the size response scales as
-    // x^SIZE_EXP with x ~ sqrt(area), so as fraction^(SIZE_EXP/2) of the height shown.
-    if shown < 1.0 { f *= shown.powf(0.5 * k::SIZE_EXP.v()); }
     f
 }
 
@@ -374,7 +394,8 @@ pub fn hazard(w: &World, obs: &Person, tgt: &Person, r: f64, tau: f64) -> f64 {
     let posture = if down { Posture::Prone } else { tgt.posture };
     let bearing = (tgt.pos - obs.pos).angle();
     let cut = excavation_ix(&w.terrain, tgt.pos);
-    let tf = if cut != 0 && cut == excavation_ix(&w.terrain, obs.pos) { target_factor_shown(w, tgt, down, 1.0) } else { target_factor(w, tgt, down) };
+    let shown = if cut != 0 && cut == excavation_ix(&w.terrain, obs.pos) { 1.0 } else { w.exposed_fraction(tgt) };
+    let tf = target_factor(w, tgt, down) * shown_ratio(posture, r, shown);
     (k::LAMBDA0.v() * size_response(posture, r) * sector_factor(obs, bearing) + near_field(r)) * tau * tf * attention_base(obs)
 }
 
@@ -579,9 +600,9 @@ impl HumanSenses {
                 posture,
                 pc: posture_code(posture),
                 firing: !down && w.t - p.last_shot_t <= sig_win,
-                tf: if need == NEED_FULL { target_factor_shown(w, p, down, self.body[i].3) } else { 0.0 },
+                tf: if need == NEED_FULL { target_factor_shown(w, p, down) } else { 0.0 },
+                shown: self.body[i].3,
                 cut: self.body[i].4,
-                tf_in_cut: if self.body[i].4 == 0 { 0.0 } else { target_factor_shown(w, p, down, 1.0) },
                 att: if p.can_act() { attention_base(p) } else { 0.0 },
                 ground: self.ground[i],
                 wclass,
@@ -681,7 +702,7 @@ impl HumanSenses {
                 // no sight line is needed. Exact, since transmittance <= 1.
                 let lam_max = if tracked { 0.0 } else {
                     let sector = match watch_v { Some((u, ch)) => if d.dot(u) >= r2.sqrt() * ch { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
-                    let tf = if tgt.cut != 0 && tgt.cut == cut_o { tgt.tf_in_cut } else { tgt.tf };
+                    let tf = if tgt.cut != 0 && tgt.cut == cut_o { tgt.tf } else { tgt.tf * shown_ratio(posture, r, tgt.shown) };
                     (l0 * size_response(posture, r) * sector + near_field(r)) * tf * att_o
                 };
                 if !tracked && fails(u, lam_max * dt) { continue }
@@ -1004,8 +1025,14 @@ impl HumanSenses {
                 let e = experience(lp);
                 let pc = (k::CLASS_P_NOVICE.v() + (k::CLASS_P_VETERAN.v() - k::CLASS_P_NOVICE.v()) * e) * (1.0 - k::DIN_CLASS_K.v() * din);
                 let class = rng.chance(pc).then_some(sh.class);
+                // A recognised report is also recognised as ours or theirs: each side's weapons
+                // have their own sound (the MG 42's tearing burst against the BAR's or M1919's
+                // slower beat, the M1's semi-automatic cadence and clip ping against the bolt
+                // action's single shots); telling them apart by ear is a staple of memoirs of
+                // both sides (grade D for the fact and for tying it to class recognition).
+                let foe = class.map(|_| w.persons[sh.shooter.0 as usize].side != lp.side);
                 let key = self.is_tracking(lp.id, sh.shooter).then_some(ContactKey(sh.shooter.0));
-                out[l].push(Percept::HeardShot { bearing, bearing_err: sd, range_est_m, class, key });
+                out[l].push(Percept::HeardShot { bearing, bearing_err: sd, range_est_m, class, key, foe });
             }
         }
         for (i, s) in stimuli.iter().enumerate() {

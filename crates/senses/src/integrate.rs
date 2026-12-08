@@ -4,7 +4,6 @@ use crate::SYNTH_KEY_BASE;
 use rb_core::belief::{Belief, Contact, ContactKey, ContactSource, ElementMark, FriendMark, FriendStatus};
 use rb_core::c2::{Addressee, Content, Received, Report};
 use rb_core::events::Event;
-use rb_core::geom::angle_diff;
 use rb_core::person::{NerveState, Person};
 use rb_core::ports::Percept;
 use rb_core::{PersonId, Time, World, V2};
@@ -41,6 +40,45 @@ fn fuse(p1: V2, e1: f64, p2: V2, e2: f64) -> (V2, f64) {
     let w2 = 1.0 / (e2 * e2).max(1e-6);
     let s = w1 + w2;
     (p1 * (w1 / s) + p2 * (w2 / s), (1.0 / s).sqrt())
+}
+
+/// Is a shot heard with estimated origin `est` (RMS error `err`, m) from where his own men are
+/// known to be? A friend mark, or a friendly group's mark, seen within FRIEND_SHOT_AGE_S, whose
+/// position (uncertain by FRIEND_SLACK_M plus walking since it was seen, plus a group's extent)
+/// is within FRIEND_SHOT_Z combined error radii of the estimate. A bearing-and-range test at 2 sd
+/// (it was) let ~5 % of a neighbour's shots through as hostile, and they were fused into a
+/// "contact" beside the man, who then faced and reported it.
+fn friends_there(b: &Belief, est: V2, err: f64, t: Time) -> bool {
+    let (age, z) = (k::FRIEND_SHOT_AGE_S.v(), k::FRIEND_SHOT_Z.v());
+    let at = |p: V2, seen: Time, extent: f64| {
+        let slack = k::FRIEND_SLACK_M.v() + k::AGE_ERR_RATE.v() * (t - seen).max(0.0) + extent;
+        p.dist_le(est, z * err.hypot(slack))
+    };
+    b.friends.iter().any(|f| t - f.at < age && f.status != FriendStatus::Down && at(f.pos, f.at, 0.0))
+        || b.elements.iter().any(|e| t - e.at < age && at(e.pos, e.at, e.extent_m))
+}
+
+/// Fuse a shot heard at `bearing` (1-sd `bearing_err`, rad), range by ear `r`, into a believed
+/// position `pos` (RMS radial error `err`), in bearing and log-range from the listener at `me`.
+/// The believed position's error is split evenly between the two (err / (rc sqrt 2) each). The
+/// shot's errors are what they are in those terms (bearing normal, range log-normal), so the
+/// result is unbiased; averaging the shots' Cartesian points (it was) pulled the fix toward the
+/// listener (points scattered round an arc average inside it) while its error shrank as 1/sqrt n:
+/// 470 m fire became a confident "contact" 120 m out, which men faced and reported.
+fn fuse_heard(me: V2, pos: V2, err: f64, bearing: f64, bearing_err: f64, r: f64) -> (V2, f64) {
+    let d = pos - me;
+    let rc = d.len().max(1.0);
+    let sc = (err / (rc * std::f64::consts::SQRT_2)).max(1e-6);
+    let (sa_c, sa_s) = (sc.min(1.4), bearing_err.clamp(1e-6, 1.4));
+    let wa = sa_c * sa_c / (sa_c * sa_c + sa_s * sa_s);
+    let a = d.angle() + rb_core::geom::angle_diff(bearing, d.angle()) * wa;
+    let sa = (sa_c * sa_c * sa_s * sa_s / (sa_c * sa_c + sa_s * sa_s)).sqrt();
+    let sl_s = k::range_est_ln_sd(r).max(1e-6);
+    let wl = sc * sc / (sc * sc + sl_s * sl_s);
+    let lr = rc.ln() + (r.max(1.0).ln() - rc.ln()) * wl;
+    let sl = (sc * sc * sl_s * sl_s / (sc * sc + sl_s * sl_s)).sqrt();
+    let rf = lr.exp();
+    (me + V2::from_angle(a) * rf, rf * sa.hypot(sl))
 }
 
 /// A leader able to rally men near him: (id, side, position, weight).
@@ -204,38 +242,48 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 upsert_friend(b, &mut nt.fidx, who, pos, t, status);
                 if down && prevs != Some(FriendStatus::Down) && who != my_id { nt.friends_newly_down.push((who, pos)); }
             }
-            Percept::HeardShot { bearing, bearing_err, range_est_m, class, key } => {
+            Percept::HeardShot { bearing, bearing_err, range_est_m, class, key, foe } => {
                 let r = range_est_m.max(1.0);
                 let est = me + V2::from_angle(bearing) * r;
-                let err = (r * k::range_est_ln_sd(r)).hypot(r * bearing_err.min(1.4).sin());
-                // Is this a friend firing (a recent friend mark near the estimated bearing/range)?
-                let friendly = key.is_some_and(|kk| b.contact(kk).is_some_and(|c| c.side == Some(my_side)))
-                    || (key.is_none() && b.friends.iter().any(|f| t - f.at < 30.0 && {
-                        let d = f.pos - me; let rf = d.len().max(1.0);
-                        // |ln(rf/r)| < 1 needs rf/r within (1/e, e): a cheap necessary test first.
-                        let q = rf / r;
-                        q > (1.0 / std::f64::consts::E) * (1.0 - 1e-9) && q < std::f64::consts::E * (1.0 + 1e-9)
-                            && angle_diff(d.angle(), bearing).abs() < 2.0 * bearing_err && (rf / r).ln().abs() < 1.0
-                    }));
+                // RMS radial error: in range, the true range is the estimate times a log-normal
+                // factor (sd s), whose RMS departure from 1 is sqrt(e^{2s^2} - 2e^{s^2/2} + 1)
+                // (0.47 for s = ln 1.5, not s = 0.41: a short estimate is further off than s
+                // times itself); across, the chord of the bearing error.
+                let sl = k::range_est_ln_sd(r);
+                let rms_range = ((2.0 * sl * sl).exp() - 2.0 * (0.5 * sl * sl).exp() + 1.0).max(0.0).sqrt();
+                let err = (r * rms_range).hypot(r * bearing_err.min(1.4).sin());
+                // Friend or foe: a report recognised as one of ours or theirs settles it; else a
+                // shot from a contact known to be friendly; else one from where his own men are
+                // known to be (a friend or a friendly group seen there lately).
+                let friendly = match foe {
+                    Some(f) => !f,
+                    None => key.is_some_and(|kk| b.contact(kk).is_some_and(|c| c.side == Some(my_side)))
+                        || (key.is_none() && friends_there(b, est, err, t)),
+                };
                 let near = r < k::HEARD_FIRE_NEAR_M.v();
                 if friendly && matches!(class, Some(rb_core::data::WeaponClass::Lmg | rb_core::data::WeaponClass::Gpmg)) { nt.friendly_mg_heard = true; }
                 if !friendly {
                     nt.hostile_heard.push((bearing, r, bearing_err));
                     if near { cues.hostile_fire_near = true; b.under_fire_at = Some(t); }
-                    b.threat_bearing = Some(bearing);
-                    // The contact nearest in bearing among those consistent with the report. Each
-                    // contact's bearing offset is computed once (it was recomputed in every
-                    // comparison), after a cheap necessary test of the range ratio (|ln q| < ln 2.5
-                    // needs q within (1/2.5, 2.5)); the first minimum wins, as with `min_by`.
+                    // A shot he could place only vaguely (bearing sd over HEARD_PLACE_MAX_RAD: faint,
+                    // in the din, by a novice) tells him there is fire from that general quarter
+                    // (the threat sectors take it) but not where: it neither swings his believed
+                    // threat bearing nor puts down or moves a contact. Fused, such shots split
+                    // into several confident false "contacts" round the true one.
+                    let placed = bearing_err <= k::HEARD_PLACE_MAX_RAD.v();
+                    if placed || b.threat_bearing.is_none() { b.threat_bearing = Some(bearing); }
+                    // The shooter if he is a contact being tracked; else the hostile contact the
+                    // sound is most consistent with: the believed position within 2 combined
+                    // error radii of the estimate (est and contact errors as independent RMS
+                    // radii; a calibrated pair passes ~98 % of the time), the closest in units of
+                    // that combined radius. A gate in bearing only (it was) let a shot from one
+                    // man move another man's contact 100 m and more, claiming the smaller error.
                     let idx = key.and_then(|kk| b.contacts.iter().position(|c| c.key == kk)).or_else(|| {
                         let mut best: Option<(usize, f64)> = None;
                         for (j, c) in b.contacts.iter().enumerate() {
-                            let d = c.pos - me; let rc = d.len().max(1.0);
-                            let q = rc / r;
-                            if !(q > (1.0 / 2.5) * (1.0 - 1e-9) && q < 2.5 * (1.0 + 1e-9)) { continue }
-                            let off = angle_diff(d.angle(), bearing).abs();
-                            if !(off < 2.0 * bearing_err + c.err_m / rc && (rc / r).ln().abs() < 2.5f64.ln()) { continue }
-                            if best.is_none_or(|(_, o)| off.total_cmp(&o) == std::cmp::Ordering::Less) { best = Some((j, off)); }
+                            if c.side == Some(my_side) || c.down { continue }
+                            let z = c.pos.dist(est) / err.hypot(c.err_m).max(1e-6);
+                            if z < k::HEARD_ASSOC_Z.v() && best.is_none_or(|(_, bz)| z < bz) { best = Some((j, z)); }
                         }
                         best.map(|(j, _)| j)
                     });
@@ -244,17 +292,21 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                             let c = &mut b.contacts[j];
                             c.last_fired = t;
                             if class.is_some() { c.class = class; }
-                            if c.heard_only {
-                                let (np, ne) = fuse(c.pos, c.err_m, est, err);
-                                c.pos = np; c.err_m = ne; c.last_seen = t;
-                                c.source = ContactSource::Heard;
-                            } else if !c.visible && err < c.err_m {
-                                // Sound is newer than a stale sighting.
-                                let (np, ne) = fuse(c.pos, c.err_m, est, err);
-                                c.pos = np; c.err_m = ne;
+                            if !c.visible && placed {
+                                // Sound newer than a sighting, or another fix on a heard contact.
+                                // Repeated shots do not place a source by ear better than a
+                                // fraction of its range (HEARD_FLOOR_FRAC: echoes and the
+                                // listener's own bias do not average out, and the shots heard as
+                                // "one" are often several men along a hedge), unless a sighting
+                                // already placed it better.
+                                let (np, ne) = fuse_heard(me, c.pos, c.err_m, bearing, bearing_err, r);
+                                let floor = k::HEARD_FLOOR_FRAC.v() * np.dist(me);
+                                c.pos = np; c.err_m = ne.max(floor.min(c.err_m));
+                                if c.heard_only { c.last_seen = t; }
                                 c.source = ContactSource::Heard;
                             }
                         }
+                        None if !placed => {}
                         None => {
                             let key = new_key(next_key);
                             b.contacts.push(Contact { key, pos: est, err_m: err, last_seen: t, visible: false, side: None, class, last_fired: t, down: false, heard_only: true, source: ContactSource::Heard });
@@ -286,10 +338,16 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 Report::InPosition => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Ok)); } }
                 Report::Pinned => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Pinned)); } }
                 Report::Wounded => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Wounded)); } }
-                Report::Contact { at, count: _, side, observed_at } => {
-                    let err = k::REPORT_ERR_M.v() + k::AGE_ERR_RATE.v() * (t - observed_at).max(0.0);
+                // A report he could not make out is not taken as a position (he knows he did not
+                // understand it; the garbled version is wrong by up to ~80 m).
+                Report::Contact { .. } if r.quality == rb_core::c2::Reception::Garbled => {}
+                Report::Contact { at, err_m, count: _, side, observed_at } => {
+                    // The sender's own error, the description's (REPORT_ERR_M), a partly heard
+                    // report's (30 m per axis), and the report's age.
+                    let partial = if r.quality == rb_core::c2::Reception::Partial { 30.0 * std::f64::consts::SQRT_2 } else { 0.0 };
+                    let err = err_m.hypot(k::REPORT_ERR_M.v()).hypot(partial) + k::AGE_ERR_RATE.v() * (t - observed_at).max(0.0);
                     let idx = b.contacts.iter().enumerate()
-                        .filter(|(_, c)| c.pos.dist(at) < 2.0 * c.err_m.max(err))
+                        .filter(|(_, c)| c.pos.dist(at) < 2.0 * c.err_m.hypot(err))
                         .min_by(|a, b2| a.1.pos.dist(at).total_cmp(&b2.1.pos.dist(at)))
                         .map(|(j, _)| j);
                     match idx {

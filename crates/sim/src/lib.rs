@@ -56,7 +56,10 @@ pub fn outcome(sim: &Sim, sc: &scenario::Scenario, limit: f64) -> Option<Outcome
             // Over once everyone has come to rest and fallen silent (after the first 30 s), or at the time limit.
             // (not while an order of the exercise's timetable is still to come: a drill's halt)
             let scheduled = w.units.iter().any(|u| u.orders.iter().any(|o| matches!(o.trigger, rb_core::c2::Trigger::AtTime(at) if at > w.t)));
-            let at_rest = w.t >= 30.0 && !scheduled && !w.persons.iter().any(|p| p.side == att && p.can_act() && (p.moving() || p.move_to.is_some() || matches!(p.busy, rb_core::person::Busy::Speaking { .. })));
+            // (a training-field drill not before its men reach the objective: a squad waiting for
+            // its stragglers or its casualties is at rest for a while on the way)
+            let short = crate::drills::is_drill(sc.name) && near(att, 25.0) == 0;
+            let at_rest = w.t >= 30.0 && !scheduled && !short && !w.persons.iter().any(|p| p.side == att && p.can_act() && (p.moving() || p.move_to.is_some() || matches!(p.busy, rb_core::person::Busy::Speaking { .. })));
             if at_rest || w.t >= limit { return Some(if near(att, 25.0) > 0 { Outcome::AttackerTookObjective } else { Outcome::TimeLimit }) }
         }
     }

@@ -87,7 +87,10 @@ pub enum Command {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Report {
-    Contact { at: V2, count: u32, side: Option<Side>, observed_at: Time },
+    /// Enemy at `at` as the sender believes, with his own 1-sd error radius (RMS) for it, m:
+    /// "enemy MG in the hedge 200 yards half right" and "fire from somewhere over there" are
+    /// different reports.
+    Contact { at: V2, err_m: f64, count: u32, side: Option<Side>, observed_at: Time },
     Position { at: V2 },
     InPosition,
     Complete,

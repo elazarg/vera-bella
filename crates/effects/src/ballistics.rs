@@ -779,15 +779,17 @@ impl BallisticsModel for PointMassBallistics {
                 .min_by(|a, b| a.1.pos.dist(req.aim.xy()).total_cmp(&b.1.pos.dist(req.aim.xy())));
             if let Some((_, t)) = tgt {
                 let v_perp = dxy.norm().cross(t.vel).abs();
-                sd_lead = P::LEAD_ERROR_FRAC.v() * v_perp * zt.tof(range) / range;
+                sd_lead = P::LEAD_ERROR_FRAC.v() * v_perp * (zt.tof(range) + P::VISUOMOTOR_DELAY_S.v()) / range;
             }
         }
         let sd_w = wt.dispersion_mrad.v() * 1e-3;
+        // Scatter left from swinging onto this point (P::SWING_ERR_FRAC), settling as the hold.
+        let swing = |t_on: f64| P::SWING_ERR_FRAC.v() * req.swing_rad.abs() * (-t_on.max(0.0) / P::AIM_TIME_TAU.v()).exp();
         let mut sc = Scratch::default();
         let mut out = Vec::with_capacity(req.rounds as usize);
         if wt.automatic && req.rounds > 1 {
             // One aim error for the burst, a random walk per round, weapon dispersion per round.
-            let sd_aim = ((sigma_hold_mrad(shooter, wt, req.aim_time_s, u, rested) * 1e-3).powi(2) + sd_lead * sd_lead).sqrt();
+            let sd_aim = ((sigma_hold_mrad(shooter, wt, req.aim_time_s, u, rested) * 1e-3).powi(2) + sd_lead * sd_lead + swing(req.swing_age_s).powi(2)).sqrt();
             let (bh, bv) = (rng.gauss(0.0, sd_aim), rng.gauss(0.0, sd_aim));
             let step = burst_step_mrad(shooter, wt, rested) * 1e-3 * (1.0 + u);
             let (mut wh, mut wv) = (0.0, 0.0);
@@ -804,7 +806,8 @@ impl BallisticsModel for PointMassBallistics {
             for k in 0..req.rounds {
                 let t_aim = if k == 0 { req.aim_time_s } else { wt.min_interval_s.v() };
                 let sd_h = sigma_hold_mrad(shooter, wt, t_aim, u, rested) * 1e-3;
-                let sd = (sd_h * sd_h + sd_w * sd_w + sd_lead * sd_lead).sqrt();
+                let sw = swing(req.swing_age_s + k as f64 * wt.min_interval_s.v());
+                let sd = (sd_h * sd_h + sd_w * sd_w + sd_lead * sd_lead + sw * sw).sqrt();
                 let az = az0 + rng.gauss(0.0, sd);
                 let el = el_los + sight_el + rng.gauss(0.0, sd);
                 out.push(self.fly(w, si, wt, muzzle, az, el, rng, &mut sc));

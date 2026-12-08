@@ -251,7 +251,10 @@ fn main() {
         "trace" => {
             println!("# build {BUILD_ID}");
             println!("# options-json {}", options_json(&a, Some(a.cfg.seed)));
-            let (sim, r) = run_one(&a, a.cfg.seed, true);
+            let (sim, r) = if a.umpire.active() {
+                let sc = &scenarios(&a)[0];
+                rb_sim::drills::run_traced(sc, &a.cfg, &(sc.terrain)(), &a.umpire, !a.no_lod && !rb_sim::drills::is_drill(sc.name))
+            } else { run_one(&a, a.cfg.seed, true) };
             print_trace(&sim);
             println!("outcome: {:?} after {:.1} s", r.outcome, r.duration_s);
         }
@@ -272,6 +275,9 @@ fn main() {
             println!("t={:.1} {} ({}) at ({:.0},{:.0}) {:?} nerve {:?} supp {:.2} stress {:.2}", w.t, p.name, w.unit(p.unit).name, p.pos.x, p.pos.y, p.posture, p.nerve.state, p.nerve.suppression, p.nerve.stress);
             println!("orders: {:?}", p.belief.orders.iter().map(|o| &o.task).collect::<Vec<_>>());
             println!("threat bearing {:?}, under fire at {:?}", p.belief.threat_bearing, p.belief.under_fire_at);
+            for f in &p.belief.friends {
+                println!("  friend {:>3} believed ({:.0},{:.0}) {:?} age {:.0} s | truth at ({:.0},{:.0})", f.who.0, f.pos.x, f.pos.y, f.status, w.t - f.at, w.person(f.who).pos.x, w.person(f.who).pos.y);
+            }
             for c in &p.belief.contacts {
                 if c.key.0 as usize >= w.persons.len() { println!("  contact synth believed ({:.0},{:.0}) ±{:.0} side {:?} visible {} heard_only {}", c.pos.x, c.pos.y, c.err_m, c.side, c.visible, c.heard_only); continue }
                 let truth = w.person(rb_core::PersonId(c.key.0));

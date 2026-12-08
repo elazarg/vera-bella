@@ -626,6 +626,23 @@ pub fn run_measured(sc: &Scenario, cfg: &ScenarioConfig, terrain: &Terrain, side
     (r, out)
 }
 
+/// One run with the umpire and the full event log, for `rb trace` (no metrics).
+pub fn run_traced(sc: &Scenario, cfg: &ScenarioConfig, terrain: &Terrain, umpire: &Umpire, lod: bool) -> (Sim, RunSummary) {
+    let start = std::time::Instant::now();
+    let mut w = (sc.build)(cfg, terrain);
+    w.log.verbose = true;
+    let ctrls = crate::default_controllers(&w);
+    let mut sim = Sim::new(w, crate::default_models(), ctrls);
+    sim.policy.enabled = lod;
+    let o = loop {
+        sim.step();
+        umpire.step(&mut sim);
+        if sim.w.tick % 10 == 0 { if let Some(o) = crate::outcome(&sim, sc, cfg.time_limit_s) { break o } }
+    };
+    let r = crate::stats::summarise(&sim.w, &sim.stats, o, cfg.seed, start.elapsed().as_secs_f64());
+    (sim, r)
+}
+
 // ------------------------------------------------------------------ report
 
 fn quant(v: &[f64], p: f64) -> f64 {

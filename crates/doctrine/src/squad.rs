@@ -16,6 +16,12 @@ use crate::Doctrine;
 
 /// Least time between two smoke grenades from one leader, s.
 const SMOKE_INTERVAL_S: f64 = 45.0;
+/// Longest the squad leader waits on the move for his men to close up before going on, s
+/// (grade D, estimate: a formation change at the walk takes 20-60 s on the training field).
+const LAG_WAIT_S: f64 = 45.0;
+/// The leader regulates his pace for his men only while they take up a newly signalled
+/// formation, s (grade D; on a steady march they keep their places by themselves).
+const DEPLOY_S: f64 = 90.0;
 /// A leader among pinned men repeats "Advance!" at most this often, s (grade D: once the
 /// ~7.5 s shout has been heard and had time to work).
 const RALLY_REPEAT_S: f64 = 20.0;
@@ -29,6 +35,9 @@ const ADVANCE_REPEAT_S: f64 = 60.0;
 /// The base of fire's target is designated again when its bearing has changed by more than
 /// this, rad (~15 degrees; grade D).
 const DESIGNATE_CHANGE_RAD: f64 = 0.26;
+/// Error radius a leader gives a contact report he can place by bearing only ("fire from over
+/// there"), m: three quarters of the 200 m at which the point is put (grade D).
+const UNPLACED_REPORT_ERR_M: f64 = 150.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
@@ -100,6 +109,11 @@ pub struct SquadLeaderDrill {
     signals: VecDeque<Command>,
     halted: bool,
     halt_held: bool,
+    /// Waiting for the squad to close up since; not waiting again before.
+    lag_wait: Option<Time>,
+    lag_skip_until: Time,
+    /// A change of formation signalled: the men are moving to their new places until then.
+    deploy_until: Time,
 }
 
 impl SquadLeaderDrill {
@@ -137,6 +151,9 @@ impl SquadLeaderDrill {
             signals: VecDeque::new(),
             halted: false,
             halt_held: false,
+            lag_wait: None,
+            lag_skip_until: f64::NEG_INFINITY,
+            deploy_until: f64::NEG_INFINITY,
         }
     }
 
@@ -292,6 +309,9 @@ impl SquadLeaderDrill {
                 self.signals.push_front(c);
             } else {
                 plan.note(41, "arm signal to the squad");
+                if matches!(c, Command::Formation(_) | Command::Forward) {
+                    self.deploy_until = t + DEPLOY_S;
+                }
                 if !sit.fire_recent {
                     self.shout(c);
                 }
@@ -342,12 +362,13 @@ impl SquadLeaderDrill {
         }
     }
 
-    /// The leader regulates his pace so that his men can keep their places (FM 21-100, 1941;
-    /// grade D, wording not checked): he waits while a third or more of the men he can place are
-    /// more than two intervals behind their places in the formation (a squad changing from file
-    /// to line, men held up by an obstacle). Scouts (ahead) and gun numbers (by the gun) are not
-    /// counted.
-    fn squad_lagging(&self, obs: &Observation, sit: &Sit, to: V2) -> bool {
+    /// The leader regulates his pace so that his men can take their places after a change of
+    /// formation (FM 21-100, 1941; grade D, wording not checked): he waits while a third or more
+    /// of the men he can place are more than two intervals behind their places in the formation
+    /// (a squad changing from file to line, men held up by an obstacle), and once halted until every one of them is within
+    /// one interval of his place (without that margin he stopped and went on every second).
+    /// Scouts (ahead) and gun numbers (by the gun) are not counted.
+    fn squad_lagging(&self, obs: &Observation, sit: &Sit, to: V2, waiting: bool) -> bool {
         let me = obs.me;
         let Some((_, f)) = self.last_move else { return false };
         let d = (obs.billet.interval_m.max(2.0) * crate::individual::interval_kept(obs.billet.proficiency)).max(crate::individual::MIN_SPACING_M);
@@ -366,11 +387,11 @@ impl SquadLeaderDrill {
             let Some(p) = sit.friend_pos(obs, m) else { continue };
             let slot = to_world(me.pos, h, formation_offset(f, slot_index(obs.billet, m), d));
             n += 1;
-            if (slot - p).dot(fwd) > 2.0 * d {
+            if (slot - p).dot(fwd) > if waiting { d } else { 2.0 * d } {
                 behind += 1;
             }
         }
-        n > 0 && 3 * behind >= n
+        if waiting { behind > 0 } else { n > 0 && 3 * behind >= n }
     }
 
     /// Casualty and pinned reports from the friendly picture.
@@ -438,7 +459,11 @@ impl SquadLeaderDrill {
             self.shout(Command::Enemy { bearing: bearing(obs.me.pos, p) });
             let count = obs.belief.hostiles(obs.me.side).filter(|c| c.pos.dist(p) <= 100.0).count().max(1) as u32;
             let side = obs.belief.hostiles(obs.me.side).find(|c| c.pos.dist(p) <= 100.0).and_then(|c| c.side);
-            self.report(Report::Contact { at: p, count, side, observed_at: obs.t }, obs.t);
+            // How well he knows it: the contact's own error; fire placed by bearing only (the
+            // threat point is put 200 m out along it) is "over there", range unknown.
+            let err_m = obs.belief.hostiles(obs.me.side).filter(|c| c.pos.dist(p) < 1.0).map(|c| c.err_m).fold(f64::INFINITY, f64::min);
+            let err_m = if err_m.is_finite() { err_m } else { UNPLACED_REPORT_ERR_M };
+            self.report(Report::Contact { at: p, err_m, count, side, observed_at: obs.t }, obs.t);
         }
     }
 
@@ -475,9 +500,17 @@ impl SquadLeaderDrill {
                             if self.halted {
                                 plan.stay(35, "halt: the platoon is halted");
                                 plan.set_posture(35, Posture::Kneeling);
-                            } else if self.squad_lagging(obs, sit, to) {
+                            } else if t < self.deploy_until && t >= self.lag_skip_until && self.squad_lagging(obs, sit, to, self.lag_wait.is_some()) {
+                                // not for ever: men held up (a wounded man, those helping him)
+                                // are left to come on, the squad goes on after LAG_WAIT_S
+                                let since = *self.lag_wait.get_or_insert(t);
+                                if t - since >= LAG_WAIT_S {
+                                    self.lag_wait = None;
+                                    self.lag_skip_until = t + 2.0 * LAG_WAIT_S;
+                                }
                                 plan.stay(35, "move: halting for the squad to close up");
                             } else {
+                                self.lag_wait = None;
                                 plan.go(to, pace, 35, "move: leading the squad to the destination");
                             }
                         }

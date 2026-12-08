@@ -72,7 +72,7 @@ pub fn test_world() -> World {
 
 fn aim_at(w: &World, shooter: u32, target: u32, aim_time_s: f64, rounds: u32) -> ShotRequest {
     let t = w.person(PersonId(target));
-    ShotRequest { shooter: PersonId(shooter), aim: t.pos.with_z(t.posture.top_m() * 0.5), aim_time_s, rounds, aimed_at_contact: true }
+    ShotRequest { shooter: PersonId(shooter), aim: t.pos.with_z(t.posture.top_m() * 0.5), aim_time_s, rounds, aimed_at_contact: true, swing_rad: 0.0, swing_age_s: 0.0 }
 }
 
 fn hit_rate(w: &World, req: &ShotRequest, n: u64, victim: u32) -> f64 {
@@ -366,7 +366,7 @@ fn mg_burst_beaten_zone_and_speed() {
     w.persons[1].posture = Posture::Prone;
     w.persons[0].posture = Posture::Standing;
     w.persons[0].pos = V2::new(900.0, 200.0); // 500 m from the MG
-    let req = ShotRequest { shooter: PersonId(1), aim: V3::new(900.0, 200.0, 0.875), aim_time_s: 3.0, rounds: 10, aimed_at_contact: true };
+    let req = ShotRequest { shooter: PersonId(1), aim: V3::new(900.0, 200.0, 0.875), aim_time_s: 3.0, rounds: 10, aimed_at_contact: true, swing_rad: 0.0, swing_age_s: 0.0 };
     let b = PointMassBallistics::new();
     let start = std::time::Instant::now();
     let mut rounds = 0;
@@ -399,7 +399,7 @@ fn fire_through_many_walls_speed() {
         w.terrain.walls.push(Wall { a: V2::new(x, 0.0), b: V2::new(x, 100.0), height_m: 1.5, thickness_m: 0.5, material: Material::Stone });
     }
     w.persons[1].posture = Posture::Prone;
-    let req = ShotRequest { shooter: PersonId(1), aim: V3::new(100.0, 200.0, 0.2), aim_time_s: 3.0, rounds: 10, aimed_at_contact: true };
+    let req = ShotRequest { shooter: PersonId(1), aim: V3::new(100.0, 200.0, 0.2), aim_time_s: 3.0, rounds: 10, aimed_at_contact: true, swing_rad: 0.0, swing_age_s: 0.0 };
     let b = PointMassBallistics::new();
     let start = std::time::Instant::now();
     let (mut rounds, mut hits) = (0, 0);
@@ -498,7 +498,7 @@ fn a_man_standing_in_a_foxhole_is_hit_only_in_head_shoulders_and_arms() {
     let (lo, hi) = w.exposed_span(&w.persons[1]);
     assert!((hi - lo - 0.40).abs() < 1e-6, "head and shoulders show: {lo}..{hi}");
     // aimed at what shows, 100 m
-    let req = ShotRequest { shooter: PersonId(0), aim: V2::new(400.0, 200.0).with_z(lo + 0.6 * (hi - lo)), aim_time_s: 3.0, rounds: 1, aimed_at_contact: true };
+    let req = ShotRequest { shooter: PersonId(0), aim: V2::new(400.0, 200.0).with_z(lo + 0.6 * (hi - lo)), aim_time_s: 3.0, rounds: 1, aimed_at_contact: true, swing_rad: 0.0, swing_age_s: 0.0 };
     let regions = hits_on(&w, &req, 3000, 1);
     assert!(regions.len() > 30, "hittable: {}", regions.len());
     assert!(regions.iter().all(|r| matches!(r, Region::Head | Region::Neck | Region::Thorax | Region::ArmL | Region::ArmR)), "{regions:?}");
@@ -518,13 +518,13 @@ fn crouched_in_a_foxhole_he_cannot_be_hit_from_the_front() {
     let (lo, hi) = w.exposed_span(&w.persons[1]);
     assert!(lo >= hi, "nothing shows: {lo}..{hi}");
     for z in [-0.5, 0.0, 0.2, 0.5] {
-        let req = ShotRequest { shooter: PersonId(0), aim: V2::new(400.0, 200.0).with_z(z), aim_time_s: 3.0, rounds: 1, aimed_at_contact: true };
+        let req = ShotRequest { shooter: PersonId(0), aim: V2::new(400.0, 200.0).with_z(z), aim_time_s: 3.0, rounds: 1, aimed_at_contact: true, swing_rad: 0.0, swing_age_s: 0.0 };
         assert!(hits_on(&w, &req, 1500, 1).is_empty(), "hit crouched, aim z {z}");
     }
     // nor by an MG 42 burst from 100 m
     let mut w2 = w.clone();
     w2.persons[0].kit.weapon = Some(WeaponState { ty: MG42, loaded: 50, spare: 200, stoppage: false });
-    let req = ShotRequest { shooter: PersonId(0), aim: V2::new(400.0, 200.0).with_z(0.1), aim_time_s: 2.0, rounds: 10, aimed_at_contact: true };
+    let req = ShotRequest { shooter: PersonId(0), aim: V2::new(400.0, 200.0).with_z(0.1), aim_time_s: 2.0, rounds: 10, aimed_at_contact: true, swing_rad: 0.0, swing_age_s: 0.0 };
     assert!(hits_on(&w2, &req, 300, 1).is_empty());
 }
 
@@ -533,7 +533,7 @@ fn rested_in_a_fire_position_he_shoots_closer_than_standing_in_the_open() {
     // the man in the hole (person 1) shoots back at a standing target at 100 m
     let mut w = foxhole_world(Posture::Standing);
     w.persons[0].posture = Posture::Standing;
-    let req = ShotRequest { shooter: PersonId(1), aim: V2::new(300.0, 200.0).with_z(1.0), aim_time_s: 3.0, rounds: 1, aimed_at_contact: true };
+    let req = ShotRequest { shooter: PersonId(1), aim: V2::new(300.0, 200.0).with_z(1.0), aim_time_s: 3.0, rounds: 1, aimed_at_contact: true, swing_rad: 0.0, swing_age_s: 0.0 };
     let rested = hit_rate(&w, &req, 3000, 0);
     let mut open = w.clone();
     open.terrain.excavations.clear();
@@ -698,7 +698,7 @@ fn micro_relief_shields_a_prone_man() {
         w.persons[1].posture = posture;
         w.persons[1].pos = V2::new(250.0, 200.0);
         let (lo, hi) = w.exposed_span(&w.persons[1]);
-        let req = ShotRequest { shooter: PersonId(0), aim: w.persons[1].pos.with_z(lo + 0.6 * (hi - lo)), aim_time_s: 6.0, rounds: 1, aimed_at_contact: true };
+        let req = ShotRequest { shooter: PersonId(0), aim: w.persons[1].pos.with_z(lo + 0.6 * (hi - lo)), aim_time_s: 6.0, rounds: 1, aimed_at_contact: true, swing_rad: 0.0, swing_age_s: 0.0 };
         hit_rate(&w, &req, 3000, 1)
     };
     let (prone0, prone1) = (rate(0.0, Posture::Prone), rate(0.25, Posture::Prone));

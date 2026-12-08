@@ -182,6 +182,11 @@ pub struct Sim {
     /// act by a man of an Element (speech makes him busy, a runner leaves it), a hit on one.
     /// Cost then scales with the fine men and the elements, not with the force (docs/05 §12).
     loose: Vec<u32>,
+    /// Per person: his facing at the start of the current decision step (where his weapon
+    /// pointed before this step's acts), and the last swing of his weapon onto a new line
+    /// (angle, rad, and when it ended), for the aim error of a snap shot (`swing_onto`).
+    facing_prev: Vec<f64>,
+    swing: Vec<(f64, Time)>,
     loose_dirty: bool,
     loose_switches: u64,
     loose_n: usize,
@@ -213,7 +218,7 @@ impl Sim {
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], grenades: vec![], smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
             speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n],
-            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], loose_dirty: true, loose_switches: 0, loose_n: 0 }
+            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0 }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -451,6 +456,7 @@ impl Sim {
         let n = self.w.persons.len();
         let mut proposed = std::mem::take(&mut self.proposed);
         proposed.clear();
+        for (f, p) in self.facing_prev.iter_mut().zip(&self.w.persons) { *f = p.facing; }
         self.observe_and_propose(n, &mut proposed);
         let t0 = self.tic();
         self.resolve_claims(&mut proposed);
@@ -663,9 +669,12 @@ impl Sim {
                 if ps == Posture::Standing && nerve == NerveState::Pinned { return self.refuse(who, "pinned: stays down") }
                 if p.posture != ps { self.change_posture(who, ps); let pm = self.w.person_mut(who); if pm.pace != Pace::Crawl || ps != Posture::Prone { pm.move_to = None; } }
             }
-            Act::Face(a) => { self.w.person_mut(who).facing = a; }
+            Act::Face(a) => { self.swing_onto(who, a); self.w.person_mut(who).facing = a; }
             Act::Watch(s) => { self.w.person_mut(who).watch = s; }
             Act::Aim(at) => {
+                let p = self.w.person(who);
+                let pt = match at { AimPoint::Area(x) => Some(x), AimPoint::Contact(k) => p.belief.contact(k).map(|c| c.pos) };
+                if let Some(pt) = pt { let b = (pt - p.pos).angle(); self.swing_onto(who, b); }
                 let pm = self.w.person_mut(who);
                 if pm.aim.as_ref().map(|a| a.at) != Some(at) { pm.aim = Some(Aim { at, since: t }); }
             }
@@ -775,12 +784,26 @@ impl Sim {
         let ground = self.w.ground_at(aim2);
         // What the shooter sees of a visible target is its posture, and of a man in a dug position
         // only the part above the parapet (core `World::exposed_span`): he aims 0.6 of the way up
-        // what he sees. Otherwise he aims at ground + 0.5 m.
+        // what he sees. Otherwise he aims at ground + 0.5 m. Along the inside of a cut (the same
+        // trench, a bay seen from its junction) the parapet hides nothing: the whole body shows
+        // and is aimed at, and fire at an unseen man there goes at the height of a man crouched
+        // on its floor. Before, a man firing along his trench aimed at the crest of the parapet,
+        // half a metre or more over the head of the man crouched in it (cqb-traverse: ~1 200
+        // rounds a run along the bay with no hit).
+        let eye = self.w.body_base(p) + p.posture.eye_height_m();
+        let eye = p.pos.with_z(eye);
         let h = match target { Some(ContactKey(k)) if seen && (k as usize) < self.w.persons.len() => {
             let q = &self.w.persons[k as usize];
+            let (b, top) = self.w.body_span(q);
             let (lo, hi) = self.w.exposed_span(q);
+            let inside = lo > b + 1e-6 && !self.w.terrain.sight(eye, q.pos.with_z(b + 0.6 * (top - b))).blocked;
+            let (lo, hi) = if inside { (b, top) } else { (lo, hi) };
             lo + 0.6 * (hi - lo).max(0.0) - self.w.ground_at(q.pos)
-        } _ => 0.5 };
+        } _ => {
+            let floor = self.w.terrain.base_z(aim2, Posture::Kneeling);
+            let crouched = floor + 0.6 * Posture::Kneeling.top_m();
+            if floor < ground - 0.3 && !self.w.terrain.sight(eye, aim2.with_z(crouched)).blocked { crouched - ground } else { 0.5 }
+        } };
         // A man sees the comrades in front of his muzzle: no shot through a friend within 40 m (alive or down).
         // Only a body ahead of the muzzle (rb-effects puts it 0.7 m in front of the eye) and inside
         // the cone the rounds can take counts: the body's half width (0.25 m, rb-effects
@@ -824,7 +847,8 @@ impl Sim {
         }
         let aim_time = match &p.aim { Some(a) if a.at == at => (t - a.since).max(0.0), _ => 0.0 } * if p.moving() { 0.0 } else { 1.0 };
         let rounds = if wt.automatic { rounds.clamp(1, ws.loaded) } else { 1 };
-        let req = ShotRequest { shooter: who, aim: aim2.with_z(ground + h), aim_time_s: aim_time, rounds, aimed_at_contact: seen };
+        let (swing_rad, swing_age_s) = self.swing_onto(who, (aim2 - p.pos).angle());
+        let req = ShotRequest { shooter: who, aim: aim2.with_z(ground + h), aim_time_s: aim_time, rounds, aimed_at_contact: seen, swing_rad, swing_age_s };
         let mut rng = self.rng(&[tag::BALLISTICS, self.w.tick, who.0 as u64]);
         let t0 = self.tic();
         // Blank ammunition (World::blank_fire): the shot is fired, heard and counted, but no round flies.
@@ -850,6 +874,27 @@ impl Sim {
         self.w.log.push(Event::Shot { t, shooter: who, rounds, from: pos, aim: aim2 });
         self.stats.on_shot(side, wt.class, rounds, pos, aim2, &self.w, t);
         if self.defer_rounds { self.deferred_rounds.push((who, pos, wt.class, outcomes, rng)); } else { self.resolve_rounds(who, pos, wt.class, outcomes, &mut rng); }
+    }
+
+    /// The weapon of `who` is brought onto bearing `b` now (a turn, an aim, a shot): returns the
+    /// swing it took, rad, and the seconds since it ended (rb-effects SWING_ERR_FRAC). His weapon
+    /// pointed where he faced at the start of this step, or on the line of his last swing if that
+    /// is where he still faces. A change of line within SWING_SAME_RAD is a fine correction, not
+    /// a swing; what is left of an earlier swing (settling as the hold, AIM_TIME_TAU) adds to a
+    /// new one.
+    fn swing_onto(&mut self, who: PersonId, b: f64) -> (f64, f64) {
+        /// Half a field of view of fine correction: no swing (grade D).
+        const SWING_SAME_RAD: f64 = 0.05;
+        let i = who.0 as usize;
+        let t = self.w.t;
+        let from = if self.facing_prev[i].is_nan() { self.w.persons[i].facing } else { self.facing_prev[i] };
+        let (a0, s0) = self.swing[i];
+        let d = rb_core::geom::angle_diff(b, from).abs();
+        if d <= SWING_SAME_RAD { return (a0, t - s0) }
+        let rest = a0 * (-(t - s0).max(0.0) / rb_effects::params::AIM_TIME_TAU.v()).exp();
+        self.swing[i] = (d + rest, t);
+        self.facing_prev[i] = b;
+        (d + rest, 0.0)
     }
 
     fn resolve_rounds(&mut self, shooter: PersonId, from: V2, class: WeaponClass, outcomes: Vec<RoundOutcome>, rng: &mut Rng) {
@@ -890,6 +935,7 @@ impl Sim {
         if matches!(p.busy, Busy::Treating { .. }) && !matches!(channel, Channel::Voice { shout: true }) { return self.refuse(who, "busy") }
         if p.body.consciousness == Consciousness::Impaired && matches!(content, Content::Order(_)) { return self.refuse(who, "too impaired to give orders") }
         let words = content.words() as f64;
+        let is_command = matches!(content, Content::Command(_));
         let (p_side, p_pos, p_billet, p_unit) = (p.side, p.pos, p.billet, p.unit);
         let arms = p.body.capacities.arm_left.max(p.body.capacities.arm_right);
         match channel {
@@ -923,8 +969,16 @@ impl Sim {
                 let dur = words / if shout { 2.0 } else { 2.5 };
                 let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
                 self.models.comms.emit(&self.w, msg);
+                // A drill command shouted ("Enemy front!", "Get down!") takes the voice, not the
+                // hands or the eyes: he aims and fires while he shouts it. Talking (an order, a
+                // report) keeps him busy. Before 2026-12-08 the "Enemy!" a man shouted when he
+                // saw the enemy close made him busy and the kernel refused his first shot, so
+                // whoever saw first lost ~1 s to the shout (cqb duels, traverse). Grade D: the
+                // immediate action on close contact is to return the fire at once (FM 21-75,
+                // 1944; wording not checked) and shouting while firing is common practice.
+                let drill_shout = shout && is_command;
                 let pm = self.w.person_mut(who);
-                if matches!(pm.busy, Busy::Free) { pm.busy = Busy::Speaking { until: t + dur }; }
+                if matches!(pm.busy, Busy::Free) && !drill_shout { pm.busy = Busy::Speaking { until: t + dur }; }
                 self.speaking[who.0 as usize] = Some((id, t + dur, channel));
                 self.stats.msgs_sent += 1;
             }

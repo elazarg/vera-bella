@@ -42,7 +42,7 @@ fn march_stays_coarse_and_focus_refines() {
     let ctrls = rb_sim::default_controllers(&w);
     let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
     while sim.w.t < 300.0 { sim.step(); }
-    assert!(sim.w.units.iter().all(|u| u.fidelity == Fidelity::Element), "every unit coarse on the march by 300 s");
+    assert!(sim.w.units.iter().all(|u| u.fidelity == Fidelity::Element), "every unit coarse on the march by 300 s; fine: {:?}", sim.w.units.iter().filter(|u| u.fidelity != Fidelity::Element).map(|u| &u.name).collect::<Vec<_>>());
     assert!(sim.lod.refined.is_empty(), "no refinement out of contact: {:?}", sim.lod.refined);
     let y0 = sim.w.persons[0].pos.y;
     let at = sim.w.person(sim.w.unit_leader(rb_core::UnitId(1)).unwrap()).pos;

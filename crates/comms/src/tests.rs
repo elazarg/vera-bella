@@ -222,7 +222,7 @@ fn degraded_orders_stay_orders() {
 fn events_sound_timing_and_incapacitated_receivers() {
     let mut w = pair(10.0, 1);
     let mut c = FieldComms::new();
-    let m = msg(&w, 5, 0, shout(), Addressee::Person(PersonId(1)), Content::Report(Report::Contact { at: V2::ZERO, count: 2, side: None, observed_at: 0.0 }));
+    let m = msg(&w, 5, 0, shout(), Addressee::Person(PersonId(1)), Content::Report(Report::Contact { at: V2::ZERO, err_m: 20.0, count: 2, side: None, observed_at: 0.0 }));
     let dur = expected_duration(&m.content, m.channel);
     assert!((dur - 6.0).abs() < 1e-9);
     c.emit(&w, m);

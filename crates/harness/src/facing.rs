@@ -33,6 +33,9 @@ pub struct ManRow {
     pub prone: bool,
     /// Facing off the bearing to the nearest able enemy, degrees.
     pub off_true: f64,
+    /// Facing off the nearest bearing to any able enemy within 100 m beyond the nearest, degrees
+    /// (a man facing a farther enemy he is engaging is not facing "away").
+    pub off_any: f64,
     /// Facing off his believed incoming-fire bearing, degrees.
     pub off_threat: Option<f64>,
     /// Closest candidate source of the facing.
@@ -49,6 +52,14 @@ pub struct ContactRow {
     pub age: f64,
     pub err: f64,
     pub err_m: f64,
+    /// The believed position is nearer one of his own side than any enemy (a friend taken for
+    /// an enemy, e.g. a friendly shot heard as hostile).
+    pub friendly: bool,
+    /// For gross errors: who holds it, where, and the nearest friend to it and when he last fired.
+    pub note: Option<String>,
+    /// For a contact heard in the last 2 s: the man who fired in the last 2 s nearest its believed
+    /// position (the likely source): (his side is mine, distance / claimed err_m).
+    pub shooter: Option<(bool, f64)>,
 }
 
 #[derive(Default)]
@@ -79,13 +90,27 @@ pub fn sample(sim: &rb_sim::Sim, scenario: &'static str, seed: u64) -> Sample {
         let t = w.t;
         for c in b.hostiles(p.side) {
             if let Some(err) = truth_err(w, p.side, c) {
-                out.contacts.push(ContactRow { kind: kind(c), age: if c.visible { 0.0 } else { t - c.last_seen }, err, err_m: c.err_m });
+                let near_enemy = w.persons.iter().filter(|q| q.side != p.side && q.can_act()).map(|q| q.pos.dist(c.pos)).fold(f64::INFINITY, f64::min);
+                let friendly = w.persons.iter().any(|q| q.side == p.side && q.id != p.id && q.can_act() && q.pos.dist(c.pos) < near_enemy);
+                let note = (err > 100.0 && err > 2.0 * c.err_m).then(|| {
+                    let f = w.persons.iter().filter(|q| q.side == p.side && q.id != p.id).min_by(|a, z| a.pos.dist(c.pos).total_cmp(&z.pos.dist(c.pos)));
+                    format!("t {:.0} #{} at ({:.0},{:.0}) holds ({:.0},{:.0}) ±{:.0}, {:.0} m from him; nearest enemy {:.0} m; nearest friend {}", t, p.id.0, p.pos.x, p.pos.y, c.pos.x, c.pos.y, c.err_m, c.pos.dist(p.pos), near_enemy,
+                        f.map_or("-".into(), |f| format!("#{} {:.0} m off, last fired {:.1} s ago", f.id.0, f.pos.dist(c.pos), t - f.last_shot_t)))
+                });
+                let shooter = (c.source == ContactSource::Heard && t - c.last_fired <= 2.0).then(|| {
+                    w.persons.iter().filter(|q| q.id != p.id && t - q.last_shot_t <= 2.0).min_by(|a, z| a.pos.dist(c.pos).total_cmp(&z.pos.dist(c.pos)))
+                        .map(|q| (q.side == p.side, q.pos.dist(c.pos) / c.err_m.max(1e-6)))
+                }).flatten();
+                out.contacts.push(ContactRow { kind: kind(c), age: if c.visible { 0.0 } else { t - c.last_seen }, err, err_m: c.err_m, friendly, note, shooter });
             }
         }
         if p.moving() || p.move_to.is_some() { continue }
         let Some(enemy) = w.persons.iter().filter(|q| q.side != p.side && q.can_act()).min_by(|a, c| a.pos.dist(p.pos).total_cmp(&c.pos.dist(p.pos))) else { continue };
         let f = p.facing;
         let off_true = deg(angle_diff(f, (enemy.pos - p.pos).angle()).abs());
+        let near = enemy.pos.dist(p.pos) + 100.0;
+        let off_any = w.persons.iter().filter(|q| q.side != p.side && q.can_act() && q.pos.dist(p.pos) <= near)
+            .map(|q| deg(angle_diff(f, (q.pos - p.pos).angle()).abs())).fold(off_true, f64::min);
         let off_threat = b.threat_bearing.map(|tb| deg(angle_diff(f, tb).abs()));
         // candidates: (label, bearing, contact info)
         let mut cands: Vec<(String, f64, Option<(f64, f64, f64)>)> = vec![];
@@ -112,7 +137,7 @@ pub fn sample(sim: &rb_sim::Sim, scenario: &'static str, seed: u64) -> Sample {
         let (src, contact) = match best { Some((d, l, ci)) if d <= MATCH_DEG => (l, ci), _ => ("none of these".into(), None) };
         out.men.push(ManRow {
             scenario, seed, t, id: p.id.0, side: p.side.0, unit: w.unit(p.unit).name.clone(), prone: p.posture == rb_core::person::Posture::Prone,
-            off_true, off_threat, src, reason: sim.controllers[i].reason().to_string(), contact,
+            off_true, off_any, off_threat, src, reason: sim.controllers[i].reason().to_string(), contact,
         });
     }
     out
@@ -143,7 +168,7 @@ fn quant(v: &mut [f64], q: f64) -> f64 { if v.is_empty() { return f64::NAN } v.s
 
 /// Print the per-time outlier table, the facing sources of outliers, and contact calibration.
 pub fn report(samples: &[(f64, Sample)], verbose: bool) {
-    println!("time   stationary  prone  >45deg  (prone >45)  med off-enemy  off-threat>45");
+    println!("time   stationary  prone  >45deg  (prone >45)  US/Ger >45  >45 from all near  med off-enemy  off-threat>45");
     let mut by_t: BTreeMap<i64, Vec<&ManRow>> = BTreeMap::new();
     for (t, s) in samples { by_t.entry(t.round() as i64).or_default().extend(s.men.iter()); }
     for (t, rows) in &by_t {
@@ -152,7 +177,9 @@ pub fn report(samples: &[(f64, Sample)], verbose: bool) {
         let prone_out = rows.iter().filter(|r| r.prone && r.off_true > OUTLIER_DEG).count();
         let mut offs: Vec<f64> = rows.iter().map(|r| r.off_true).collect();
         let thr = rows.iter().filter(|r| r.off_threat.is_some_and(|x| x > OUTLIER_DEG)).count();
-        println!("{t:>4} s  {:>10}  {prone:>5}  {out:>6}  {prone_out:>11}  {:>13.0}  {thr:>13}", rows.len(), quant(&mut offs, 0.5));
+        let us = rows.iter().filter(|r| r.side == 0 && r.off_true > OUTLIER_DEG).count();
+        let any = rows.iter().filter(|r| r.off_any > OUTLIER_DEG).count();
+        println!("{t:>4} s  {:>10}  {prone:>5}  {out:>6}  {prone_out:>11}  {:>10}  {any:>17}  {:>13.0}  {thr:>13}", rows.len(), format!("{us}/{}", out - us), quant(&mut offs, 0.5));
     }
     let all: Vec<&ManRow> = samples.iter().flat_map(|s| s.1.men.iter()).collect();
     let outl: Vec<&ManRow> = all.iter().copied().filter(|r| r.off_true > OUTLIER_DEG).collect();
@@ -182,7 +209,7 @@ pub fn report(samples: &[(f64, Sample)], verbose: bool) {
         }
     }
     println!("\ncontact calibration (hostile contacts of able men; actual error vs claimed err_m):");
-    println!("  kind         age          n   within 1   within 2   med ratio  p90 ratio  gross(>100 m & >2x)");
+    println!("  kind         age          n   within 1   within 2   med ratio  p90 ratio  gross(>100 m & >2x)  nearer a friend");
     let mut groups: BTreeMap<(&str, usize), Vec<&ContactRow>> = BTreeMap::new();
     let ages = [(0.0, "0"), (10.0, "<10 s"), (60.0, "10-60 s"), (180.0, "1-3 min"), (f64::INFINITY, ">3 min")];
     for (_, s) in samples {
@@ -197,9 +224,23 @@ pub fn report(samples: &[(f64, Sample)], verbose: bool) {
         let w1 = cs.iter().filter(|c| c.err <= c.err_m).count();
         let w2 = cs.iter().filter(|c| c.err <= 2.0 * c.err_m).count();
         let gross = cs.iter().filter(|c| c.err > 100.0 && c.err > 2.0 * c.err_m).count();
+        let fr = cs.iter().filter(|c| c.friendly).count();
         let mut ratio: Vec<f64> = cs.iter().map(|c| c.err / c.err_m.max(1e-6)).collect();
         if *k != "seen now" { tot.0 += n; tot.1 += w1; tot.2 += w2; tot.3 += gross; }
-        println!("  {k:<12} {:<9} {n:>6}  {:>9}  {:>9}  {:>9.2}  {:>9.2}  {gross:>6}", ages[*a].1, pct(w1, n), pct(w2, n), quant(&mut ratio.clone(), 0.5), quant(&mut ratio, 0.9));
+        println!("  {k:<12} {:<9} {n:>6}  {:>9}  {:>9}  {:>9.2}  {:>9.2}  {gross:>6}  {:>20}", ages[*a].1, pct(w1, n), pct(w2, n), quant(&mut ratio.clone(), 0.5), quant(&mut ratio, 0.9), pct(fr, n));
+    }
+    if verbose {
+        println!("  gross errors (first 3 of each kind and age):");
+        for ((k, a), cs) in &groups {
+            for c in cs.iter().filter_map(|c| c.note.as_ref()).take(3) { println!("    {k} {}: {c}", ages[*a].1); }
+        }
+    }
+    let sh: Vec<(bool, f64)> = samples.iter().flat_map(|s| s.1.contacts.iter().filter_map(|c| c.shooter)).collect();
+    if !sh.is_empty() {
+        let fr = sh.iter().filter(|x| x.0).count();
+        let mut z: Vec<f64> = sh.iter().map(|x| x.1).collect();
+        let w1 = z.iter().filter(|x| **x <= 1.0).count();
+        println!("  heard in the last 2 s: {} contacts; likely shooter (nearest man who fired) a friend {}; within 1 err_m of him {}, median dist/err_m {:.2}", sh.len(), pct(fr, sh.len()), pct(w1, sh.len()), quant(&mut z, 0.5));
     }
     println!("  all not in view       {:>6}  {:>9}  {:>9}                        {:>6}", tot.0, pct(tot.1, tot.0), pct(tot.2, tot.0), tot.3);
 }

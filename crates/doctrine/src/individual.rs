@@ -84,6 +84,13 @@ const FRIEND_LINE_RADIAL_PER_M: f64 = 0.25;
 /// Under "hold fire" the men still open on an enemy this close, m.
 pub(crate) const CLOSE_RANGE_M: f64 = 150.0;
 const INF: f64 = f64::INFINITY;
+/// A contact is placed well enough to face, name as the threat or report as a point when its
+/// error radius is at most this fraction of its range (~20 deg of bearing; grade D).
+pub(crate) const PLACED_BEARING_TAN: f64 = 0.36;
+/// The main threat sector stands for the threat when at least this intense (0..1) and updated
+/// within MAIN_THREAT_FRESH_S (grade D: a few reports or one seen firer).
+const MAIN_THREAT_MIN: f64 = 0.2;
+const MAIN_THREAT_FRESH_S: f64 = 30.0;
 /// Within this distance of an ordered position (defend, support by fire) a man goes straight
 /// to his own fighting position instead of following in formation, m.
 const POSITION_REACH_M: f64 = 60.0;
@@ -572,7 +579,14 @@ impl Individual {
                 nearest = nearest.min(d);
             }
             let firing = t - c.last_fired <= 10.0;
-            if firing && latest_firer.is_none_or(|(lt, _)| c.last_fired > lt) {
+            // Only a firer placed well enough to point at is "the threat": in view, or known
+            // within PLACED_BEARING_TAN of its range (~20 deg). A heard source +-150 m at 200 m,
+            // or one seen minutes ago and since moved who knows where, is "over there": the
+            // threat sectors and the bearing of the fire carry that (below). Before, any contact
+            // a shot was put down to became the threat however poorly placed, and men faced and
+            // reported a point 150 m from any enemy (bocage seed 3, 6:30-10:00).
+            let placed = c.visible || c.err_m <= PLACED_BEARING_TAN * d.max(1.0);
+            if firing && placed && latest_firer.is_none_or(|(lt, _)| c.last_fired > lt) {
                 latest_firer = Some((c.last_fired, c.pos));
             }
             let trackable = c.visible || (t - c.last_seen <= 3.0 && c.err_m <= 15.0 && !c.heard_only);
@@ -590,7 +604,14 @@ impl Individual {
             Some(tg.pos)
         } else if let Some((_, p)) = latest_firer {
             Some(p)
-        } else if let Some(bg) = nm_bearing.or(b.threat_bearing).or(heard_bearing) {
+        } else if let Some(bg) = nm_bearing {
+            // a round cracking past him now: that is where it came from
+            Some(me.pos + V2::from_angle(bg) * 200.0)
+        } else if let Some((bg, sec)) = b.situation.main_threat().filter(|(_, s)| s.intensity >= MAIN_THREAT_MIN && t - s.at <= MAIN_THREAT_FRESH_S) {
+            // the quarter most of the fire, heard and seen and read from friends, comes from
+            // (docs/04 §3): steadier than the last single report, whose bearing may be 30 deg off
+            Some(me.pos + V2::from_angle(bg) * sec.range_m.unwrap_or(200.0).clamp(30.0, 400.0))
+        } else if let Some(bg) = b.threat_bearing.or(heard_bearing) {
             Some(me.pos + V2::from_angle(bg) * 200.0)
         } else {
             target.as_ref().map(|tg| tg.pos)
@@ -1383,8 +1404,13 @@ impl Individual {
             // own pace a man a few metres back never makes up the gap (the place moves on as fast
             // as he does), and a squad changing formation stayed strung out behind its leader for
             // minutes (training field, drill-squad-*). FM 22-5 (1941), extended order: men move
-            // to their places at a run (double time); grade C, wording not checked.
-            let closing = dist > (0.3 * d).max(2.0);
+            // to their places at a run (double time); grade C, wording not checked. Only more than
+            // the interval he keeps out (and well outside the halt tolerance): inside it he walks
+            // on at the unit's pace and keeps his distance; closing right up to the tolerance made
+            // him stop, drop back and close again by turns, and a column on the march never
+            // settled (scenario march, P9).
+            let kept = (d * interval_kept(obs.billet.proficiency)).max(MIN_SPACING_M);
+            let closing = dist > kept.max(tolerance + 1.5);
             let pace = if closing { Pace::Quick.max_pace(pace_default) } else { pace_default };
             plan.go(slot, pace, 30, why);
             return;
@@ -1443,6 +1469,14 @@ impl Individual {
             return;
         };
         let dist = me.pos.dist(obj);
+        // Down between rushes, each man faces the objective: the base of fire its target area,
+        // the manoeuvre element the direction of its assault (FM 7-10, 1944, fire and movement:
+        // the base of fire keeps the enemy under fire, the rest observe and fire to the front;
+        // grade C). Without it a man lay facing wherever his last rush or a stale contact had
+        // left him. A target in view, or fire on him, turns him (reflex) — only those.
+        if sit.target.is_none() {
+            plan.face = Some(bearing(me.pos, obj));
+        }
         match self.team() {
             Team::Base | Team::Scouts => {
                 if lp.dist(obj) + self.era.base_displace_m() < dist {
@@ -2371,11 +2405,18 @@ impl Individual {
     /// FM 21-100, 1941: fields of fire, masking crests; grade C). Lying down masked but clear
     /// kneeling, he comes up on a knee for each shot, as behind a parapet; in a dug position he
     /// stands to fire. The line runs from his eye to 0.5 m above the ground at the target (the
-    /// kernel's aim point for an unseen target), tested only to MASK_SHORT_M short of the target,
-    /// so that a bank or parapet right in front of the enemy does not count as masking (fire on
-    /// it is aimed suppressive fire). Checked at most every 3 s from about the same place.
+    /// kernel's aim point for an unseen target), tested only to half the range short of the
+    /// target, at most MASK_SHORT_M and at least MASK_NEAR_M, so that a bank or parapet right in
+    /// front of the enemy does not count as masking (fire on it is aimed suppressive fire). A
+    /// target in a cut whose floor he can see into (along the same trench, into a bay from its
+    /// junction) is in his line of fire (the kernel then aims at a man crouched there).
+    /// Before 2026-12-08 any target within 16 m counted as clear: men at a trench junction fired
+    /// ~1 000 rounds a run into the corner at an enemy round it (cqb-traverse). Checked at most
+    /// every 3 s from about the same place.
     fn line_of_fire(&mut self, obs: &Observation, pos: V2) -> Option<Posture> {
         const MASK_SHORT_M: f64 = 15.0;
+        // the parapet or bank at the enemy's own place: a cut's width and its spoil (grade D)
+        const MASK_NEAR_M: f64 = 1.5;
         let me = obs.me;
         if let Some((at, tg, when, r)) = self.fire_mask {
             if at.dist(me.pos) < 2.0 && tg.dist(pos) < 3.0 && obs.t - when < 3.0 {
@@ -2384,13 +2425,19 @@ impl Individual {
         }
         let map = obs.map;
         let d = me.pos.dist(pos);
+        let slack = (0.5 * d).clamp(MASK_NEAR_M, MASK_SHORT_M);
+        let floor = map.base_z(pos, Posture::Kneeling);
+        let in_cut_at = floor < map.ground(pos) - 0.3;
         let clear = |posture: Posture| {
             let eye = me.pos.with_z(map.base_z(me.pos, posture) + posture.eye_height_m());
-            let tz = map.ground(pos) + 0.5;
-            if d <= MASK_SHORT_M + 1.0 {
+            if in_cut_at && !map.sight(eye, pos.with_z(floor + 0.6 * Posture::Kneeling.top_m())).blocked {
                 return true;
             }
-            let f = 1.0 - MASK_SHORT_M / d;
+            let tz = map.ground(pos) + 0.5;
+            if d <= slack + 0.5 {
+                return true;
+            }
+            let f = 1.0 - slack / d;
             let q = me.pos.lerp(pos, f).with_z(eye.z + (tz - eye.z) * f);
             !map.sight(eye, q).blocked
         };
@@ -2528,7 +2575,9 @@ impl Individual {
             // the believed threat, else to the unit's direction of advance — never keeps the
             // direction he happened to be walking in (FM 21-100 1941 §§ on observation; FM 7-10
             // 1944: every man observes to his front or assigned sector when halted). Grade C.
-            let face = plan.face.or_else(|| match plan.watch.or(self.last_watch) {
+            // Only a sector assigned now counts: the last one given (`last_watch`) may be minutes
+            // old, from a halt or a shout of "enemy, half right!" long since overtaken.
+            let face = plan.face.or_else(|| match plan.watch {
                 Some(Some((b, _))) => Some(b),
                 _ => sit.threat_bearing.or_else(|| Some(self.heading(obs, sit))),
             });
@@ -2566,7 +2615,10 @@ impl Individual {
         // refusals a run at Lanzerath): it waits for the next step, when he is up or down. A
         // treat goes before the posture change (he starts the dressing, then lies down).
         let first = acts.iter().position(|a| matches!(a, Act::Posture(_) | Act::Move { .. })).unwrap_or(acts.len());
-        let changing = first < acts.len();
+        // (only a posture change makes him busy: a new move or pace, as when a rushing man slows
+        // to a jog to fire on the move, `jog_to_fire`, does not, and the shot goes with it;
+        // before 2026-12-08 every assault-fire burst from a rush was dropped here)
+        let changing = acts.iter().any(|a| matches!(a, Act::Posture(_)));
         let mut now: Vec<Act> = Vec::new();
         if me.busy == Busy::Free {
             if let Some(at) = plan.grenade {
