@@ -37,6 +37,10 @@ pub(crate) struct Row {
     /// Target of each entry (sparse only).
     tgt: Vec<u32>,
     dense: bool,
+    /// Dense only: which entries were ever written (`slot`), and how many. A write far beyond
+    /// the row's length that would break the space bound turns the row sparse again.
+    written: Vec<bool>,
+    filled: usize,
     pub trk: Vec<Option<Track>>,
     pub fseen: Vec<u32>,
     pub fcue: Vec<FriendCue>,
@@ -79,13 +83,25 @@ impl Row {
     #[inline]
     pub fn slot(&mut self, t: usize) -> usize {
         if self.dense {
-            if t >= self.len() { self.resize(t + 1); }
+            if t >= self.len() {
+                // Growing to t + 1 entries must keep the dense row within DENSE_SHARE times its
+                // sparse form (target 0 then 5 000 would otherwise make six 5 001-entry arrays).
+                if DENSE_SHARE * (self.filled + 1) <= t + 1 { self.sparsify(); return self.insert(t, false) }
+                self.resize(t + 1);
+            }
+            if !self.written[t] { self.written[t] = true; self.filled += 1; }
             return t
         }
         if let Some(i) = self.find(t as u32) { return i }
+        self.insert(t, true)
+    }
+
+    /// Insert target `t` (absent) into a sparse row; `may_densify`: switch to the dense form if
+    /// the row is crowded.
+    fn insert(&mut self, t: usize, may_densify: bool) -> usize {
         if 2 * (self.len() + 1) > self.slots.len() {
             let top = self.tgt.iter().copied().max().unwrap_or(0).max(t as u32) as usize;
-            if DENSE_SHARE * (self.len() + 1) > top + 1 {
+            if may_densify && DENSE_SHARE * (self.len() + 1) > top + 1 {
                 self.densify(top + 1);
                 return self.slot(t)
             }
@@ -108,6 +124,7 @@ impl Row {
         self.sight.resize(len, None);
         self.esmoke.resize(len, PairSmoke::default());
         self.fdwell.resize(len, f64::NAN);
+        if self.dense { self.written.resize(len, false); }
     }
 
     fn grow(&mut self) {
@@ -130,8 +147,20 @@ impl Row {
         for (i, &t) in self.tgt.iter().enumerate() {
             let t = t as usize;
             d.copy_from(t, self, i);
+            d.written[t] = true;
         }
+        d.filled = self.tgt.len();
         *self = d;
+    }
+
+    /// Switch back to the sparse form, keeping every entry ever written (an entry never
+    /// written holds the defaults, which a sparse row reads for an absent pair).
+    fn sparsify(&mut self) {
+        let old = std::mem::take(self);
+        for t in (0..old.len()).filter(|&t| old.written[t]) {
+            let i = self.insert(t, false);
+            self.copy_from(i, &old, t);
+        }
     }
 
     /// Entry `i` := entry `k` of `o`.
@@ -167,7 +196,7 @@ impl Row {
 
     /// Drop the pairs whose target is `n` or above (the roster shrank).
     pub fn truncate_targets(&mut self, n: usize) {
-        if self.dense { if self.len() > n { self.resize(n); } return }
+        if self.dense { if self.len() > n { self.resize(n); self.filled = self.written.iter().filter(|&&w| w).count(); } return }
         if self.tgt.iter().all(|&t| (t as usize) < n) { return }
         let old = std::mem::take(self);
         for (k, &t) in old.tgt.iter().enumerate() {
@@ -216,5 +245,36 @@ mod tests {
         assert_eq!(v, vec![3, 7]);
         row.truncate_targets(5);
         assert!(row.track(7).is_none() && row.track(3).is_some());
+    }
+
+    /// Review 50ae3f9 §5: two contacts, 0 and 5 000, in either order, stay small and read the
+    /// same (the first write made the row dense; the second used to grow it to 5 001 entries).
+    #[test]
+    fn far_write_keeps_row_small() {
+        let mut rows = [Row::default(), Row::default()];
+        for (row, order) in rows.iter_mut().zip([[0usize, 5000], [5000, 0]]) {
+            for (k, &t) in order.iter().enumerate() { let i = row.slot(t); row.fseen[i] = k as u32 + 1; }
+        }
+        for row in &rows {
+            assert!(row.bytes() < 4096, "{} bytes", row.bytes());
+            assert!(!row.dense);
+        }
+        for t in [0, 1, 4999, 5000, 5001] {
+            let a = rows[0].ix(t).map(|i| rows[0].fseen[i]);
+            let b = rows[1].ix(t).map(|i| rows[1].fseen[i]);
+            assert_eq!(a.is_some(), b.is_some(), "target {t}");
+        }
+        // Values written survive the switch back to sparse.
+        assert_eq!(rows[0].ix(0).map(|i| rows[0].fseen[i]), Some(1));
+        assert_eq!(rows[0].ix(5000).map(|i| rows[0].fseen[i]), Some(2));
+        // A row dense from many writes and then written far away keeps every value.
+        let mut row = Row::default();
+        for t in 0..40 { let i = row.slot(t); row.fseen[i] = t as u32; }
+        assert!(row.dense);
+        let i = row.slot(100_000); row.fseen[i] = 7;
+        assert!(!row.dense);
+        for t in 0..40 { assert_eq!(row.ix(t).map(|i| row.fseen[i]), Some(t as u32)); }
+        assert_eq!(row.ix(100_000).map(|i| row.fseen[i]), Some(7));
+        assert!(row.ix(41).is_none());
     }
 }
