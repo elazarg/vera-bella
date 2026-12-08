@@ -77,6 +77,7 @@ pub fn world(seed: u64, persons: Vec<Person>, units: Vec<Unit>) -> World {
         next_msg: 0,
         wind: V2::ZERO,
         smoke: vec![],
+        thrown: vec![],
         blank_fire: false,
     }
 }

@@ -8,6 +8,7 @@ mod clearance;
 mod cues;
 mod situation;
 mod pairs;
+mod thrown;
 
 #[cfg(test)]
 mod fixtures;
@@ -187,6 +188,10 @@ pub struct HumanSenses {
     gneed: Vec<u8>,
     /// Per Element group: men not down, men down, the posture of most (aggregate cue).
     gstat: Vec<(u16, u16, Posture)>,
+    /// Time of the previous perceive call (window for sounds of thrown objects landing).
+    last_t: Option<Time>,
+    /// Scratch: impulses that may mask a landing (position, level at 1 m, emission time).
+    land_maskers: Vec<(V2, f64, Time)>,
 }
 
 /// Cached friend reading of one (observer, friend) pair.
@@ -1122,6 +1127,7 @@ impl SensesModel for HumanSenses {
         self.pairs = pi;
         self.fire_seen(w, stimuli, sched, out);
         self.hearing(w, stimuli, sched, out);
+        self.thrown(w, sched, out);
     }
 
     fn integrate(&mut self, w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<Received>], dt: f64) {

@@ -9,13 +9,13 @@ use rb_core::belief::ContactKey;
 use rb_core::body::Consciousness;
 use rb_core::c2::{Addressee, Channel, Content, Message, Received, Reception};
 use rb_core::control::{Act, AimPoint, BilletView, Controller, Observation, SelfView};
-use rb_core::data::{ThrowableKind, ThrowableTypeId, WeaponClass};
+use rb_core::data::{ThrowableKind, WeaponClass};
 use rb_core::events::Event;
 use rb_core::org::{Echelon, Fidelity};
 use rb_core::person::{Aim, Busy, NerveState, Pace, Posture};
 use rb_core::ports::{BallisticsModel, BodyModel, CommsModel, ObscurantModel, Percept, RoundOutcome, SensesModel, ShotRequest, SmokeCloud, SmokeKind, Stimulus};
 use rb_core::rng::tag;
-use rb_core::world::{Sound, SoundKind};
+use rb_core::world::{Sound, SoundKind, Thrown};
 use rb_core::{MsgId, PersonId, Rng, Side, Time, UnitId, World, V2};
 
 /// The swappable subsystem models (P8).
@@ -36,9 +36,11 @@ impl ObscurantModel for StaticSmoke {
     fn step(&self, w: &mut World, _dt: f64) { let t = w.t; w.smoke.retain(|c| t < c.emit_until + 30.0); }
 }
 
-/// A grenade in the air or on the ground: thrower, its type, where it landed
-/// (`BallisticsModel::land`, at the throw), fuse end.
-struct PendingGrenade { thrower: PersonId, ty: ThrowableTypeId, land: V2, detonate_at: Time }
+/// Time a hand-thrown object is in the air over `d` m: a lob at 45 degrees from about the
+/// height it lands at, t = sqrt(2 d / g) (1.0 s at 5 m, 1.4 s at 10 m, 2.0 s at 20 m). Grade A
+/// for the physics, D for the 45-degree lob (grenades are lobbed for range and to drop into a
+/// hole or over a wall; a flat throw at a few metres is quicker).
+pub fn throw_flight_s(d: f64) -> f64 { (2.0 * d.max(0.0) / 9.81).sqrt() }
 
 /// Kernel tuning: periods of the staggered systems (framework section 4.2).
 #[derive(Clone, Debug)]
@@ -65,8 +67,10 @@ impl Default for Periods { fn default() -> Self { Periods { perceive: 5, physiol
 /// period is a multiple of `Periods::perceive`.
 ///
 /// Wakes (due at once, whatever the phase): rounds at him (near miss, hit, blast within
-/// `wake_blast_m`), a message addressed to him or his unit, a shot within `wake_shot_m` while
-/// he is quiet (the onset of fire is a surprise that seizes attention), refinement of his unit.
+/// `wake_blast_m`), a thrown object landing within `wake_land_m` (whether he takes it in is the
+/// senses' call: the wake only lets him look now), a message addressed to him or his unit, a
+/// shot within `wake_shot_m` while he is quiet (the onset of fire is a surprise that seizes
+/// attention), refinement of his unit.
 ///
 /// Element tier (P9): members of an Element unit other than its leader do not perceive at all
 /// (`Schedule::INACTIVE`); the leader perceives for the element at `element_s` or faster,
@@ -96,11 +100,12 @@ pub struct Rates {
     pub alert_fire_s: f64,
     pub wake_shot_m: f64,
     pub wake_blast_m: f64,
+    pub wake_land_m: f64,
 }
 impl Default for Rates {
     fn default() -> Self {
         Rates { enabled: true, contact_s: 0.5, alert_s: 0.5, quiet_s: 2.0, leader_s: 1.0, element_s: 2.0,
-            contact_fire_s: 10.0, contact_seen_s: 5.0, contact_near_m: 150.0, alert_fire_s: 60.0, wake_shot_m: 200.0, wake_blast_m: 50.0 }
+            contact_fire_s: 10.0, contact_seen_s: 5.0, contact_near_m: 150.0, alert_fire_s: 60.0, wake_shot_m: 200.0, wake_blast_m: 50.0, wake_land_m: 20.0 }
     }
 }
 
@@ -142,7 +147,8 @@ pub struct Sim {
     inbox_belief: Vec<Vec<Received>>,
     /// Received since the last decision step (fed to controllers).
     inbox_ctrl: Vec<Vec<Received>>,
-    grenades: Vec<PendingGrenade>,
+    /// Throws made in the run (numbers each `Thrown`).
+    throws: u64,
     smokes: Vec<(PersonId, V2, Time, SmokeKind)>,
     leaders: Vec<Option<PersonId>>,
     /// Acts refused since each person's last decision (fed back in SelfView.refused).
@@ -217,7 +223,7 @@ impl Sim {
         w.terrain.index_walls();
         seed_friend_marks(&mut w);
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
-            stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], grenades: vec![], smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
+            stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
             speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n],
             lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0 }
     }
@@ -342,6 +348,13 @@ impl Sim {
                     for (i, p) in self.w.persons.iter().enumerate() { if p.pos.dist_le(at, r) { self.wake[i] = true; self.struck_at[i] = t; } }
                 }
                 Stimulus::Shot { .. } => {}
+            }
+        }
+        // A grenade landing since the last perception step: men near it look now.
+        for g in &self.w.thrown {
+            if g.lands_at > t - base && g.lands_at <= t {
+                let r = self.rates.wake_land_m;
+                for (i, p) in self.w.persons.iter().enumerate() { if p.pos.dist_le(g.land, r) { self.wake[i] = true; } }
             }
         }
         let s = &mut self.sched;
@@ -726,7 +739,10 @@ impl Sim {
                 let pm = self.w.person_mut(who);
                 pm.kit.grenades -= 1;
                 pm.busy = Busy::Throwing { until: t + throw_s };
-                self.grenades.push(PendingGrenade { thrower: who, ty: gty, land, detonate_at: t + throw_s + fuse_s });
+                let (from, released_at) = (self.w.person(who).pos, t + throw_s);
+                let lands_at = (released_at + throw_flight_s(from.dist(land))).min(released_at + fuse_s);
+                self.throws += 1;
+                self.w.thrown.push(Thrown { thrower: who, ty: gty, from, land, released_at, lands_at, bursts_at: released_at + fuse_s, serial: self.throws });
                 self.w.log.push(Event::Grenade { t, thrower: who, at });
                 self.stats.grenades[side.0 as usize] += 1;
             }
@@ -1132,9 +1148,10 @@ impl Sim {
 
     fn detonations(&mut self) {
         let t = self.w.t;
-        let due: Vec<PendingGrenade> = { let (d, k): (Vec<_>, Vec<_>) = std::mem::take(&mut self.grenades).into_iter().partition(|g| g.detonate_at <= t); self.grenades = k; d };
+        if self.w.thrown.is_empty() { return }
+        let due: Vec<Thrown> = { let (d, k): (Vec<_>, Vec<_>) = std::mem::take(&mut self.w.thrown).into_iter().partition(|g| g.bursts_at <= t); self.w.thrown = k; d };
         for g in due {
-            let mut rng = self.rng(&[tag::BALLISTICS, 0x6E, g.thrower.0 as u64, (g.detonate_at * 10.0) as u64]);
+            let mut rng = self.rng(&[tag::BALLISTICS, 0x6E, g.thrower.0 as u64, (g.bursts_at * 10.0) as u64]);
             let t0 = self.tic();
             let burst = g.land;
             let mut outcomes = self.models.ballistics.burst(&self.w, g.thrower, burst, &mut rng);

@@ -1542,3 +1542,55 @@ fn a_man_in_a_trench_never_goes_prone() {
     }
     assert_eq!(me.posture, Posture::Kneeling, "crouched in the trench");
 }
+
+fn incoming_shout(acts: &[Act]) -> bool {
+    acts.iter().any(|a| matches!(a, Act::Say { content: Content::Command(Command::Incoming { .. }), .. }))
+}
+
+/// An enemy grenade seen lying 2 m off in the open: he goes on as he was while he takes it in
+/// (the reaction time), then shouts "Grenade!" and drops flat, head away from it.
+#[test]
+fn enemy_grenade_seen_close_in_the_open_sends_him_flat_after_his_reaction_time() {
+    let fx = Fx::new();
+    let mut c = controller_for(Billet::Rifleman, us());
+    let me = me_at(12, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
+    let billet = squad_billet(Billet::Rifleman, false);
+    let at = V2::new(502.0, 300.0);
+    let mut belief = Belief::default();
+    belief.incoming.push(rb_core::belief::IncomingMark { at, landed: true, noticed_at: 10.0, seen_at: 10.0 });
+    let acts = fx.step(c.as_mut(), 10.0, &me, &[], &[], &belief, &billet);
+    assert!(!acts.contains(&Act::Posture(Posture::Prone)) && !incoming_shout(&acts), "not yet: {acts:?}");
+    // the slowest green reaction is 2.5 s (us.toml); trained men are quicker
+    let acts = fx.step(c.as_mut(), 12.6, &me, &[], &[], &belief, &billet);
+    assert!(acts.contains(&Act::Posture(Posture::Prone)), "{acts:?}");
+    assert!(incoming_shout(&acts), "{acts:?}");
+    let away = acts.iter().find_map(|a| if let Act::Face(b) = a { Some(*b) } else { None });
+    assert!(away.is_some_and(|b| rb_core::geom::angle_diff(b, std::f64::consts::PI).abs() < 0.2), "head away from the grenade: {acts:?}");
+}
+
+/// A grenade in his trench bay: he runs along the trench round the traverse when that is close,
+/// else lies flat on the floor (not the usual crouch of a man in a trench).
+#[test]
+fn enemy_grenade_in_the_bay_he_gets_round_the_traverse_or_lies_flat() {
+    let mut fx = Fx::new();
+    // a bay along y = 500 from x 400 to 420, the next bay turning north at x = 420
+    fx.map.excavations.push(rb_core::terrain::Excavation::trench(vec![V2::new(400.0, 500.0), V2::new(420.0, 500.0), V2::new(423.0, 504.0), V2::new(440.0, 504.0)]));
+    let billet = squad_billet(Billet::Rifleman, false);
+    let react = |c: &mut dyn Controller, me: &SelfView, at: V2| {
+        let mut belief = Belief::default();
+        belief.incoming.push(rb_core::belief::IncomingMark { at, landed: true, noticed_at: 10.0, seen_at: 10.0 });
+        fx.step(c, 10.0, me, &[], &[], &belief, &billet);
+        fx.step(c, 13.0, me, &[], &[], &belief, &billet)
+    };
+    // 2 m from the corner, the grenade 2 m behind him: out round the corner
+    let mut me = me_at(12, V2::new(418.0, 500.0), Some(WeaponClass::Rifle));
+    me.posture = Posture::Kneeling;
+    let mut c = controller_for(Billet::Rifleman, us());
+    let acts = react(c.as_mut(), &me, V2::new(416.0, 500.0));
+    assert!(moves(&acts).iter().any(|(to, p)| *p == Pace::Rush && to.x > 419.0), "{acts:?}");
+    // in the middle of the bay, 10 m from either end: flat where he is
+    me.pos = V2::new(410.0, 500.0);
+    let mut c = controller_for(Billet::Rifleman, us());
+    let acts = react(c.as_mut(), &me, V2::new(411.5, 500.0));
+    assert!(acts.contains(&Act::Posture(Posture::Prone)) && moves(&acts).is_empty(), "{acts:?}");
+}

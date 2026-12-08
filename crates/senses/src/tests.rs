@@ -1055,3 +1055,55 @@ fn smoke_hides_tracer_line() {
         assert!(!out[0].iter().any(|p| matches!(p, Percept::SawFire { .. })));
     }
 }
+
+/// A hand grenade from person 1 landing at `land` (thrown from 15 m east of observer 0, 1 s
+/// in the air, bursting 2.5 s after it lands).
+fn grenade_world(seed: u64, land: V2) -> World {
+    let mut w = pair(seed, 15.0, Posture::Standing);
+    w.persons[0].posture = Posture::Kneeling;
+    use rb_core::data::{Param, Grade, ThrowableKind, ThrowableType, ThrowableTypeId};
+    let p = |v: f64| Param::new(v, "", Grade::D, "test");
+    w.catalogue.throwables.push(ThrowableType { name: "test", kind: ThrowableKind::Frag, mass_kg: p(0.6), throw_s: p(1.5), fuse_s: p(3.5), max_range_standing_m: p(33.0), max_range_prone_m: p(18.0), burst_db: p(165.0), danger_radius_m: p(15.0), land_db: p(70.0) });
+    w.thrown.push(rb_core::world::Thrown { thrower: PersonId(1), ty: ThrowableTypeId(0), from: w.persons[1].pos, land, released_at: 0.0, lands_at: 1.0, bursts_at: 3.5, serial: 1 });
+    w
+}
+
+/// Did observer 0 get a `Percept::Incoming` before the burst?
+fn noticed(mut w: World) -> Option<V2> {
+    let mut s = HumanSenses::new();
+    let mut out = Vec::new();
+    while w.t < 3.5 {
+        s.perceive(&w, &[], STEP, &mut out);
+        if let Some(at) = out[0].iter().find_map(|p| if let Percept::Incoming { at, .. } = p { Some(*at) } else { None }) { return Some(at) }
+        advance(&mut w);
+    }
+    None
+}
+
+/// A grenade coming down 2 m from an alert man watching its way is seen in the air, seen
+/// lying or heard landing in most cases, and placed within a few metres; one landing 40 m
+/// off is no business of his.
+#[test]
+fn grenade_landing_close_is_seen_or_heard() {
+    let me = V2::new(100.0, 500.0);
+    let got: Vec<V2> = (0..40).filter_map(|seed| noticed(grenade_world(seed, me + V2::new(2.0, 0.0)))).collect();
+    assert!(got.len() >= 28, "noticed in {} of 40", got.len());
+    assert!(got.iter().all(|at| at.dist(me + V2::new(2.0, 0.0)) < 5.0), "{got:?}");
+    assert!((0..20).all(|seed| noticed(grenade_world(seed, me + V2::new(0.0, 40.0))).is_none()));
+}
+
+/// Beyond a tall wall 3 m off, with his back to the throw, he does not see it, and on soft ground in a
+/// loud firefight he does not hear it land either.
+#[test]
+fn grenade_behind_a_wall_in_the_din_goes_unnoticed() {
+    let land = V2::new(103.0, 500.0);
+    let n = (0..40).filter(|&seed| {
+        let mut w = grenade_world(seed, land);
+        w.persons[0].watch = Some((std::f64::consts::PI, 0.5));
+        w.terrain.walls.push(Wall { a: V2::new(101.0, 495.0), b: V2::new(101.0, 505.0), height_m: 2.5, thickness_m: 0.5, material: Material::Stone });
+        // an MG firing 20 m off, a burst every 0.1 s (masks the landing)
+        for k in 0..60 { w.noise.recent.push(rb_core::world::Sound { pos: V2::new(80.0, 500.0), db_1m: 155.0, t: 0.5 + 0.02 * k as f64, source: None, kind: rb_core::world::SoundKind::Shot }); }
+        noticed(w).is_some()
+    }).count();
+    assert!(n <= 4, "noticed in {n} of 40");
+}

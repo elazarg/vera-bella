@@ -21,6 +21,8 @@ use crate::util::*;
 use crate::{DoctrineParams, GunnerSlot, Team};
 use std::sync::Arc;
 
+mod incoming;
+
 /// Duration of one rush in fire and movement, s ("I'm up, he sees me, I'm down").
 pub(crate) const BOUND_S: f64 = 4.0;
 /// Length of one rush, m.
@@ -239,6 +241,13 @@ pub struct Individual {
     /// each comrade: who in the squad still has grenades, as far as I can tell.
     grenade_load: u32,
     thrown_by: Vec<(PersonId, u32)>,
+    /// Enemy grenades a comrade has shouted a warning of: (where, when heard). My own
+    /// sightings are in belief (`Belief::incoming`).
+    warned: Vec<(V2, Time)>,
+    /// Grenades I have reacted to: (where, when I first knew of it), and those I have shouted
+    /// a warning of (`incoming`).
+    reacted: Vec<(V2, Time)>,
+    shouted: Vec<V2>,
     /// My unit leader has reached the objective of the assault order in force.
     on_obj: bool,
     /// The assault order for which I have thrown my grenade into the enemy work before the
@@ -316,6 +325,9 @@ impl Individual {
             throw_shout: None,
             grenade_load: 0,
             thrown_by: Vec::new(),
+            warned: Vec::new(),
+            reacted: Vec::new(),
+            shouted: Vec::new(),
             on_obj: false,
             entry_thrown: None,
             trench_map: None,
@@ -450,6 +462,8 @@ impl Individual {
                         None => self.thrown_by.push((m.sender, 1)),
                     }
                 }
+                // "Grenade!" from a comrade who has seen or heard an enemy grenade come down
+                Content::Command(Command::Incoming { at }) => self.warned.push((*at, r.at)),
                 Content::Command(c) => {
                     // "Get down!" and "Enemy, half right!" from any comrade nearby are heeded:
                     // from a man of my own unit, or one close by (a warning shouted to those
@@ -684,7 +698,7 @@ impl Individual {
             Command::Enemy { bearing } => self.enemy_bearing = Some((bearing, t)),
             Command::FallBack => self.mode = Mode::FallBack { since: t },
             Command::Rally | Command::OnMe => self.mode = Mode::Rally { since: t },
-            Command::Grenade { .. } => {}
+            Command::Grenade { .. } | Command::Incoming { .. } => {}
             Command::Formation(f) => self.formation_cmd = Some(f),
             Command::Halt => self.mode = Mode::Halt { since: t, at: leader.unwrap_or(V2::ZERO) },
             Command::Forward => {
@@ -2516,7 +2530,7 @@ impl Individual {
         }
         if crouch_move {
             posture = Some((Posture::Kneeling, 255));
-        } else if dug {
+        } else if dug && !plan.flat {
             if let Some((Posture::Prone, pp)) = posture {
                 posture = Some((Posture::Kneeling, pp));
             }

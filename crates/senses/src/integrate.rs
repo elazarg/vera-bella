@@ -1,7 +1,7 @@
 //! Belief update and nerve dynamics.
 use crate::params as k;
 use crate::SYNTH_KEY_BASE;
-use rb_core::belief::{Belief, Contact, ContactKey, ContactSource, ElementMark, FriendMark, FriendStatus};
+use rb_core::belief::{Belief, Contact, ContactKey, ContactSource, ElementMark, FriendMark, FriendStatus, IncomingMark};
 use rb_core::c2::{Addressee, Content, Received, Report};
 use rb_core::events::Event;
 use rb_core::person::{NerveState, Person};
@@ -332,7 +332,20 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 cues.hostile_fire_near = true;
             }
             Percept::Hit { .. } => { b.under_fire_at = Some(t); cues.hit = true; cues.hostile_fire_near = true; }
-            Percept::Blast { dist_m, .. } => { if dist_m < 30.0 { b.under_fire_at = Some(t); cues.hostile_fire_near = true; } }
+            Percept::Blast { at, dist_m } => {
+                if dist_m < 30.0 { b.under_fire_at = Some(t); cues.hostile_fire_near = true; }
+                // The grenade he knew of there has gone off.
+                b.incoming.retain(|m| m.at.dist(at) > k::INCOMING_CLEAR_M.v());
+            }
+            // A grenade coming down or lying close: one mark per object, refreshed while he
+            // still sees it (the first sight places it in the air, a later one on the ground).
+            Percept::Incoming { at, landed, .. } => {
+                b.under_fire_at = Some(t);
+                match b.incoming.iter_mut().find(|m| m.at.dist(at) <= k::INCOMING_MERGE_M.v()) {
+                    Some(m) => { if landed || !m.landed { m.at = at; } m.landed |= landed; m.seen_at = t; }
+                    None => b.incoming.push(IncomingMark { at, landed, noticed_at: t, seen_at: t }),
+                }
+            }
             Percept::SawFire { .. } | Percept::SawThrow { .. } => {}
             Percept::SawElement { unit, pos, extent_m, strength, down, posture } => {
                 let m = ElementMark { unit, pos, extent_m, strength, down, posture, at: t };
@@ -397,6 +410,9 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
             _ => {}
         }
     }
+
+    // A grenade not seen or heard again within a fuse's time has gone off unnoticed or was a dud.
+    b.incoming.retain(|m| t - m.seen_at <= k::INCOMING_KEEP_S.v());
 
     // Age and forget.
     let cap = k::AGE_ERR_CAP_M.v();

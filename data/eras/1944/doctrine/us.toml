@@ -25,6 +25,17 @@ gunner_slot = [{ role = "AutoRifleman", slot = "last" }]
 prone_throw_m = { value = 17.0, unit = "m", grade = "D", source = "farthest doctrinal throw lying down, short of the ~18 m limit; estimate" }
 standing_throw_m = { value = 32.0, unit = "m", grade = "D", source = "farthest doctrinal throw standing, short of the 30-35 m reach (docs/03 row 25); estimate" }
 entry_throw_m = { value = 25.0, unit = "m", grade = "D", source = "farthest aimed entry grenade into a cut from behind cover; estimate" }
+# Reaction to an enemy grenade (see [doctrine.us.incoming_react_s] below).
+# Fear lengthens it: at full stress the reaction is this fraction longer (startle, freezing;
+# choice reaction times rise under threat). Grade D.
+incoming_stress_k = { value = 0.5, unit = "1", grade = "D", source = "slowing of choice reaction under acute stress; estimate" }
+# He runs for cover (round a traverse, behind a bank) only if it is this close: ~4 m crouched
+# at the rush is ~1.6 s, about what is left of the fuse once a grenade is down. Farther, he
+# drops where he is.
+incoming_escape_m = { value = 4.0, unit = "m", grade = "D", source = "crouched rush ~2.5 m/s against ~2 s of fuse left after landing; estimate" }
+# He acts on a grenade within this distance of him (the Mk II and M24 bursts kill within ~5 m
+# and wound to ~10-15 m, docs/03 row 25).
+incoming_danger_m = { value = 10.0, unit = "m", grade = "D", source = "casualty radius of a defensive hand grenade ~10 m, docs/03 row 25; estimate" }
 
 # Range at which a man opens fire on his own initiative: [attacking or moving, defending]. Fire
 # at will: the MG opens at long range, the BAR at 400 m, the riflemen at 300 m.
@@ -100,6 +111,26 @@ source = "docs/04 §6.4, after Marshall and Rowland"
 green = 0.5
 trained = 0.9
 veteran = 1.0
+
+# An enemy grenade seen coming down, seen lying, heard landing or shouted by a comrade
+# (FM 21-100, 1941, and FM 23-30, 1944: at "Grenade!" men drop flat or get out of the bay; a
+# trench is traversed so that one grenade or shell clears one bay; FM 23-30 wording not
+# checked, grade C for the practice). Time from taking it in to acting: decision time for an
+# unexpected hazard, ~0.7 s when it is expected and ~1.25-1.5 s when it is a surprise (Green
+# 2000, "How long does it take to stop?", Transportation Human Factors 2(3), driver
+# perception-brake times; grade B there, D carried over to a man in a fight), green men slower
+# and more apt to freeze. The fall to the ground (~0.5 s) is not added: the kernel applies a
+# posture change at once and the half-second perception step stands in for it.
+[doctrine.us.incoming_react_s]
+unit = "s"
+grade = "D"
+source = "Green 2000 perception-reaction times (expected ~0.7 s, surprise ~1.5 s), carried over; estimate"
+green = [1.0, 2.5]
+trained = [0.7, 1.6]
+veteran = [0.5, 1.2]
+
+# Throwing the grenade back (or kicking it into a sump) is known from memoirs and Medal of
+# Honor citations but no rate is published: not modelled.
 
 # Whistle codes: blasts and the command each stands for.
 [doctrine.us.signals]

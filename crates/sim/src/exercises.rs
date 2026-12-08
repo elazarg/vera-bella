@@ -396,7 +396,9 @@ pub fn run_exercise(sc: &Scenario, cfg: &ScenarioConfig, terrain: &Terrain) -> E
                 }
                 Event::Grenade { thrower, at, t } => {
                     r.grenades[sim.w.person(*thrower).side.0 as usize] += 1;
-                    pending_gren.push((*thrower, *at, t + 5.0));
+                    // due at the end of the throw and the fuse of his grenade type
+                    let fuse = sim.w.person(*thrower).kit.grenade_type.map_or(5.0, |g| { let gt = sim.w.catalogue.throwable(g); gt.throw_s.v() + gt.fuse_s.v() });
+                    pending_gren.push((*thrower, *at, t + fuse));
                 }
                 _ => {}
             }

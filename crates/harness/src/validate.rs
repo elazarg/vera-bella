@@ -89,6 +89,11 @@ pub(crate) fn run(a: &super::Opts) {
         };
         band(b, v);
     }
+    // The grenades' part of the first band (no band of its own: Reister's grenade figure is a
+    // share of all hits, not a kill rate of the men a grenade hits).
+    let (fh, fk): (f64, f64) = (every.iter().map(|r| r.frag_hit as f64).sum(), every.iter().map(|r| r.frag_hit_killed as f64).sum());
+    println!("  killed / men hit, any fragment wound              {:4.2}   ({} of {} men)", fk / fh.max(1.0), fk, fh);
+    println!("  killed / men hit, no fragment wound               {:4.2}   ({} of {} men)", (killed - fk) / (hit - fh).max(1.0), killed - fk, hit - fh);
 
     for (name, rs) in &all {
         let att_win = rs.iter().filter(|r| matches!(r.outcome, Outcome::AttackerTookObjective | Outcome::DefenderBroken)).count() as f64 / rs.len() as f64;

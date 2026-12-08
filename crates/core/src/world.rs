@@ -134,6 +134,24 @@ pub fn erf(x: f64) -> f64 {
 #[derive(Clone, Debug)]
 pub struct SideInfo { pub name: String }
 
+/// A thrown munition (a hand grenade; later a bomb or a fire pot) from release to its burst:
+/// in the air from `released_at` to `lands_at`, then on the ground at `land` until `bursts_at`.
+/// Truth: the kernel resolves the burst from it and the senses decide who sees it in the air,
+/// sees it lying or hears it land (P3: nobody knows of it but through them).
+#[derive(Clone, Debug)]
+pub struct Thrown {
+    pub thrower: PersonId,
+    pub ty: crate::data::ThrowableTypeId,
+    /// Where it leaves the hand and where it lands (the landing is settled at the throw).
+    pub from: V2,
+    pub land: V2,
+    pub released_at: Time,
+    pub lands_at: Time,
+    pub bursts_at: Time,
+    /// Number of the throw in the run (seeds perception draws about it, P7).
+    pub serial: u64,
+}
+
 #[derive(Clone, Debug)]
 pub struct World {
     pub t: Time,
@@ -152,6 +170,8 @@ pub struct World {
     /// Wind at 2 m height, m/s, direction it blows toward.
     pub wind: V2,
     pub smoke: Vec<SmokeCloud>,
+    /// Thrown munitions in the air or on the ground, not yet burst.
+    pub thrown: Vec<Thrown>,
     /// Exercise with blank ammunition (training field, rb-sim `drills`): weapons fire (report,
     /// muzzle signature, rounds and grenades used) but nothing leaves the muzzle, so there are no
     /// hits, near misses or fragments. A rule of the resolution step, not of any controller.

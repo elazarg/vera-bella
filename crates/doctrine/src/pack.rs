@@ -35,7 +35,7 @@ impl DoctrineParams {
     pub fn from_pack(pack: &'static Pack, id: &str) -> Result<DoctrineParams> {
         let t: &'static Table = pack.doctrine(id)?;
         let ctx = format!("doctrine.{id}");
-        read::only(t, &["name", "scouts_lead", "scout_team", "support_standoff_m", "squad_frontage_m", "base_displace_m", "react_range_m", "leader_place", "gunner_slot", "prone_throw_m", "standing_throw_m", "entry_throw_m", "open_range_m", "max_range_m", "fire_interval_s", "burst", "signal_latency_s", "interval_kept", "signals"], &ctx)?;
+        read::only(t, &["name", "scouts_lead", "scout_team", "support_standoff_m", "squad_frontage_m", "base_displace_m", "react_range_m", "leader_place", "gunner_slot", "prone_throw_m", "standing_throw_m", "entry_throw_m", "open_range_m", "max_range_m", "fire_interval_s", "burst", "signal_latency_s", "interval_kept", "signals", "incoming_react_s", "incoming_stress_k", "incoming_escape_m", "incoming_danger_m"], &ctx)?;
         let none = |_: &str| None;
         let scalar = |k: &str| read::param(t, k, None, &none, &ctx).map(|p| p.value);
         let lp = read::table(t, "leader_place", &ctx)?;
@@ -83,6 +83,10 @@ impl DoctrineParams {
             entry_throw_m: scalar("entry_throw_m")?,
             signal_latency_s: levels(t, "signal_latency_s", &ctx, read::pair)?,
             interval_kept: levels(t, "interval_kept", &ctx, read::num_of)?,
+            incoming_react_s: levels(t, "incoming_react_s", &ctx, read::pair)?,
+            incoming_stress_k: scalar("incoming_stress_k")?,
+            incoming_escape_m: scalar("incoming_escape_m")?,
+            incoming_danger_m: scalar("incoming_danger_m")?,
         })
     }
 }

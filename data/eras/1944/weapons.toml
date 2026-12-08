@@ -175,17 +175,22 @@ report_db = 155.0
 battle_zero_m = 90.0
 
 # Hand grenades and smoke grenades. The US Mk II and the German M24 (Stielhandgranate 24) share
-# every figure here: both were thrown 30-35 m standing (docs/03 row 25), both had a 4-5 s fuse
-# (US Mk II 4-5 s; German M24 4-5 s; grade A/D), both weighed ~0.6 kg.
+# every figure here but the fuse: both were thrown 30-35 m standing (docs/03 row 25), both had a
+# 4-5 s delay (grade A/B), both weighed ~0.6 kg; the Mk II's delay starts at the release, the
+# M24's at the pull of the cord (see the Mk II entry).
 [defaults.frag]
 mass_kg = { unit = "kg", grade = "A", source = "grenade mass, published; verify vs TM / H.Dv." }
 throw_s = { value = 1.5, unit = "s", grade = "D", source = "time to take, arm and throw a hand grenade, estimate" }
-fuse_s = { value = 3.5, unit = "s", grade = "D", source = "fuse after release (~5 s from arming: 4-5 s fuse, grade A, less ~1.5 s for the throw), estimate" }
+fuse_s = { value = 3.5, unit = "s", grade = "D", source = "fuse after release of a friction-lit grenade (M24: 4.5 s from the pull of the cord, less ~1 s to throw), estimate" }
 max_range_standing_m = { value = 33.0, unit = "m", grade = "D", source = "longest throw standing or kneeling, ~0.6 kg grenade (30-35 m, docs/03 row 25)" }
 max_range_prone_m = { value = 18.0, unit = "m", grade = "D", source = "longest throw lying down, estimate" }
 burst_db = { value = 165.0, unit = "dB SPL @1m", grade = "D", source = "burst level of a ~50-170 g TNT filling, estimate" }
 # The radius beyond which rb-effects ignores fragment hits: one figure for both.
 danger_radius_m = { param = "FRAG_RADIUS" }
+# A 0.6 kg body falling from a lob's apex onto packed earth, a trench floor or duckboards: a
+# dull thud or clatter, well above quiet-country ambient within a few metres (soft ground and
+# grass damp it, rb-senses LAND_SOFT_DB).
+land_db = { value = 70.0, unit = "dB SPL @1m", grade = "D", source = "impact of a ~0.6 kg grenade on hard ground, estimate" }
 
 [defaults.smoke]
 mass_kg = { unit = "kg", grade = "D", source = "smoke grenade mass, estimate; verify vs TM / H.Dv. (not yet in the carried load)" }
@@ -195,11 +200,17 @@ max_range_standing_m = { value = 30.0, unit = "m", grade = "D", source = "longes
 max_range_prone_m = { value = 15.0, unit = "m", grade = "D", source = "longest throw lying down, estimate" }
 burst_db = { value = 0.0, unit = "dB SPL @1m", grade = "D", source = "no burst" }
 danger_radius_m = { value = 0.0, unit = "m", grade = "D", source = "no burst" }
+land_db = { value = 70.0, unit = "dB SPL @1m", grade = "D", source = "impact of a ~0.5-0.7 kg canister on hard ground, estimate" }
 
 [[throwable]]
 name = "Mk II"
 kind = "frag"
 mass_kg = 0.6
+# The Mk II's fuze (M10A3/M204) is a lever type: the striker is held by the safety lever until
+# the grenade leaves the hand, so the whole 4-5 s delay runs from the release (FM 23-30, 1944;
+# TM 9-1900; grade B for the 4-5 s, A for the lever mechanism). The M24's friction igniter is
+# lit by pulling the cord, before the throw: its 4.5 s runs partly in the hand (the default).
+fuse_s = { value = 4.5, unit = "s", grade = "B", source = "Mk II lever fuze, 4-5 s delay from release (FM 23-30, 1944; TM 9-1900; not checked against the page)" }
 
 [[throwable]]
 name = "M24"

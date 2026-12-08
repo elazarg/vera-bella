@@ -60,7 +60,7 @@ pub fn catalogue(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -
     for t in entries(pack, "throwable")? {
         let name = read::string(t, "name", "throwable")?;
         let ctx = format!("throwable {name:?}");
-        read::only(t, &["name", "kind", "smoke", "mass_kg", "throw_s", "fuse_s", "max_range_standing_m", "max_range_prone_m", "burst_db", "danger_radius_m"], &ctx)?;
+        read::only(t, &["name", "kind", "smoke", "mass_kg", "throw_s", "fuse_s", "max_range_standing_m", "max_range_prone_m", "burst_db", "danger_radius_m", "land_db"], &ctx)?;
         let (kind_name, kind) = match read::string(t, "kind", &ctx)? {
             "frag" => ("frag", ThrowableKind::Frag),
             "smoke" => ("smoke", ThrowableKind::Smoke(match read::string(t, "smoke", &ctx)? {
@@ -82,6 +82,7 @@ pub fn catalogue(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -
             max_range_prone_m: p("max_range_prone_m")?,
             burst_db: p("burst_db")?,
             danger_radius_m: p("danger_radius_m")?,
+            land_db: p("land_db")?,
         });
     }
     let names = |v: Vec<&str>| -> Result<()> {

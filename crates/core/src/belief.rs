@@ -69,7 +69,16 @@ pub struct Belief {
     pub threat_bearing: Option<f64>,
     /// What this man makes of the fight from what he has seen and heard (docs/04 §3).
     pub situation: SituationEstimate,
+    /// Thrown objects (grenades) he has seen coming down or lying, or heard land, near him and
+    /// not yet burst as far as he knows.
+    pub incoming: Vec<IncomingMark>,
 }
+
+/// A grenade (or other thrown object) known to be coming down or lying at `at`, from his own
+/// senses (rb-senses `Percept::Incoming`). `noticed_at`: when he first took it in; `seen_at`:
+/// the last time he saw or heard it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct IncomingMark { pub at: V2, pub landed: bool, pub noticed_at: Time, pub seen_at: Time }
 
 /// Accumulated evidence for a proposition, in log-odds, decaying toward a prior
 /// (docs/04 §3.1). `v`: log-odds; `conf`: decayed sum of |weight| received (how much has been

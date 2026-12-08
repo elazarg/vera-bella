@@ -293,6 +293,7 @@ Each drill step's execution draws on the man's training, cohesion and fatigue:
 | Effect | Green | Trained | Veteran | Grade |
 |---|---|---|---|---|
 | Latency to start a step after its cue | 3–8 s | 1–3 s | 0.5–2 s | D |
+| Reaction to an enemy grenade seen, heard or shouted (to down or away; ×1.5 at full stress) | 1.0–2.5 s | 0.7–1.6 s | 0.5–1.2 s | D (Green 2000 perception-reaction times, carried over) |
 | Interval kept | 0.4–0.6 × doctrine (bunching) | 0.8–1.0 | 1.0 | D (Marshall; Rowland) |
 | Rushes up instead of crawling under fire | rarely (freezes) or recklessly upright | per drill | per drill, uses ground | D |
 | Fire participation (fires when able) | 20–40% | 50–70% | 70–90% | D (Marshall disputed; Engen 2009) |

@@ -76,6 +76,10 @@ pub enum Command {
     /// of the burst until it has gone off (FM 21-100, 1941; FM 23-30, 1944, hand grenades;
     /// grade C).
     Grenade { at: V2 },
+    /// "Grenade!" shouted by a man who has seen or heard an enemy grenade come down at `at`:
+    /// the warning of FM 21-100 (1941) and FM 23-30 (1944) that sends those near it flat or out
+    /// of the bay (grade C for the practice; the wording is the same shout as a thrower's).
+    Incoming { at: V2 },
     /// Arm-and-hand signal or shout to take up a formation on the move (FM 21-100, 1941, and
     /// FM 22-5: column, wedge, as skirmishers; H.Dv. 130/2a: Reihe, Schützenkette).
     Formation(Formation),
@@ -124,9 +128,10 @@ impl Content {
     /// A voice order in combat is a short fragmentary order, ~10–20 words ("Second squad, move
     /// to the hedge corner, two hundred yards, now"); a full five-paragraph order belongs to a
     /// briefing before contact (FM 7-10, 1942, combat orders; grade D: the word count is an
-    /// estimate). 15 words: ~6 s spoken, ~7.5 s shouted.
+    /// estimate). 15 words: ~6 s spoken, ~7.5 s shouted. A warning of an enemy grenade is the one
+    /// word "Grenade!".
     pub fn words(&self) -> u32 {
-        match self { Content::Order(_) => 15,Content::Report(Report::Contact { .. }) => 12, Content::Report(_) => 5, Content::Command(_) => 2, Content::Code(_) => 1 }
+        match self { Content::Order(_) => 15,Content::Report(Report::Contact { .. }) => 12, Content::Report(_) => 5, Content::Command(Command::Incoming { .. }) => 1, Content::Command(_) => 2, Content::Code(_) => 1 }
     }
 }
 

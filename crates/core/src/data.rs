@@ -105,6 +105,9 @@ pub struct ThrowableType {
     pub burst_db: Param,
     /// Radius within which the burst endangers a man in the open, m (0 if it does not burst).
     pub danger_radius_m: Param,
+    /// Sound level of the item striking hard ground (a trench floor, duckboards, a road), at
+    /// 1 m, dB: the thud or clatter that tells a man close by that something has landed.
+    pub land_db: Param,
 }
 
 #[derive(Clone, Debug, Default)]

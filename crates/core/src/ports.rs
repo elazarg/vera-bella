@@ -39,6 +39,11 @@ pub enum Percept {
     Hit { region: Region },
     /// An explosion nearby.
     Blast { at: V2, dist_m: f64 },
+    /// A thrown object (a grenade; later a bomb or a fire pot) coming down or lying close by:
+    /// seen in the air (`landed` false), seen lying, or heard landing (`heard`). `at`: where he
+    /// makes out it comes down or lies, with his error. Whose it is and what it is are not
+    /// told: a man takes anything thrown at him for a grenade.
+    Incoming { at: V2, landed: bool, heard: bool },
 }
 
 /// Detail level reached on a sighted person, after the Johnson criteria (docs/04 §2.1):

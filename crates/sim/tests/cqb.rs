@@ -23,9 +23,12 @@ fn traverse_waiting_man_sees_first() {
     assert!(s.ger_saw_first > s.us_saw_first);
 }
 
-/// Grenades first make the pair's assault on the bay succeed more often than without.
+/// Grenades first make the pair's assault on the bay succeed more often than without. Over 48
+/// seeds: since the defender sees, hears and ducks enemy grenades (2026-12-08) the margin is
+/// ~15 points (88 % against 73 %), within the seed noise of 24 runs.
 #[test]
 fn grenades_help_the_pair() {
+    const RUNS: usize = 48;
     let bare = batch("cqb-pair", RUNS, 1, LIMIT_S);
     let gren = batch("cqb-pair-grenade", RUNS, 1, LIMIT_S);
     assert!(gren.us_wins > bare.us_wins, "with grenades {} without {} of {}", gren.us_wins, bare.us_wins, RUNS);

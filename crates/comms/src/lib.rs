@@ -684,6 +684,8 @@ fn partial(c: &Content, rng: &mut Rng) -> Content {
         Content::Command(Command::Enemy { bearing }) => Content::Command(Command::Enemy { bearing: bearing + rng.gauss(0.0, 0.3) }),
         // "Grenade!" heard, the throw half seen: where it goes is known roughly (1 sd 5 m).
         Content::Command(Command::Grenade { at }) => Content::Command(Command::Grenade { at: jitter(*at, 5.0, rng) }),
+        // A warning of an enemy grenade half heard: "grenade" and roughly where the shouter is.
+        Content::Command(Command::Incoming { at }) => Content::Command(Command::Incoming { at: jitter(*at, 5.0, rng) }),
         other => other.clone(),
     }
 }
@@ -735,7 +737,7 @@ fn confuse_command(c: Command, rng: &mut Rng) -> Command {
         Command::Rally => Command::OnMe,
         Command::OnMe => Command::Rally,
         // A shout of "grenade!" half heard still reads as "get down!".
-        Command::Grenade { .. } => Command::GetDown,
+        Command::Grenade { .. } | Command::Incoming { .. } => Command::GetDown,
         // Arm signals for formations read as another formation; halt and forward as each other.
         Command::Formation(f) => Command::Formation(match f { Formation::Column | Formation::File => Formation::Wedge, Formation::Wedge => Formation::Line, _ => Formation::Wedge }),
         Command::Halt => Command::Forward,

@@ -317,6 +317,8 @@ pub(crate) struct Plan {
     /// Break off the utterance in progress before `say` (something urgent cuts in).
     pub interrupt: bool,
     pub treat: Option<PersonId>,
+    /// Lie flat even in a dug position (a grenade in the bay: the floor, not a crouch).
+    pub flat: bool,
     pub why: Option<(&'static str, u8)>,
 }
 

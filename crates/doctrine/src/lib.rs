@@ -83,6 +83,16 @@ pub struct DoctrineParams {
     pub signal_latency_s: [(f64, f64); 3],
     /// Interval a man keeps as a fraction of the ordered one, green, trained, veteran.
     pub interval_kept: [f64; 3],
+    /// Enemy grenade seen, heard landing or shouted (FM 21-100, 1941; FM 23-30, 1944): time
+    /// from taking it in to acting (down, or away), (least, most) s, green, trained, veteran;
+    /// the factor on it per unit of stress; the farthest a man goes to get out of the burst
+    /// (around a traverse, behind a bank) rather than drop where he is, m; the distance from it
+    /// within which he acts, m. Throwing it back is not modelled (no source for how often it
+    /// was done; see the pack).
+    pub incoming_react_s: [(f64, f64); 3],
+    pub incoming_stress_k: f64,
+    pub incoming_escape_m: f64,
+    pub incoming_danger_m: f64,
 }
 
 /// Where the platoon leader places himself while the platoon moves.
@@ -157,6 +167,14 @@ impl DoctrineParams {
         let [g, t, v] = self.signal_latency_s;
         let (lo, hi) = (interp3(proficiency, g.0, t.0, v.0), interp3(proficiency, g.1, t.1, v.1));
         lo + (hi - lo) * u.clamp(0.0, 1.0)
+    }
+
+    /// Time from taking in an incoming grenade to acting on it, s, by the unit's proficiency,
+    /// his stress (0..1) and a uniform draw `u`.
+    pub fn incoming_react(&self, proficiency: f64, stress: f64, u: f64) -> f64 {
+        let [g, t, v] = self.incoming_react_s;
+        let (lo, hi) = (interp3(proficiency, g.0, t.0, v.0), interp3(proficiency, g.1, t.1, v.1));
+        (lo + (hi - lo) * u.clamp(0.0, 1.0)) * (1.0 + self.incoming_stress_k * stress.clamp(0.0, 1.0))
     }
 
     /// Interval a man keeps, as a fraction of the ordered one, by the unit's proficiency.
@@ -247,6 +265,7 @@ impl Controller for Soldier {
         self.individual.reflex(obs, &sit, &mut plan);
         self.individual.weapon(obs, &sit, &mut plan);
         self.individual.grenade_caution(obs, &mut plan);
+        self.individual.incoming(obs, &mut plan);
         let why = plan.why.map_or("idle", |w| w.0);
         self.log.note(obs.t, why);
         self.individual.finish(obs, &sit, plan)

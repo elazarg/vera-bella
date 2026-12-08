@@ -88,6 +88,9 @@ pub struct RunSummary {
     /// Men hit at least once (any side), and of those killed (dead at end).
     pub men_hit: u32,
     pub men_hit_killed: u32,
+    /// Men with at least one fragment wound (grenades), and of those killed (dead at end).
+    pub frag_hit: u32,
+    pub frag_hit_killed: u32,
     /// Region of each wound on men who survived (index = Region::ALL order).
     pub survivor_wound_regions: [u32; 9],
     /// First time half the attacker's able men were within `ARRIVAL_M` of the objective (the
@@ -113,11 +116,16 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
     for i in 0..2 { sides[i].rounds = stats.rounds[i].iter().sum(); sides[i].hits = stats.hits[i].iter().sum(); }
     let _ = w.log.events.iter().filter(|e| matches!(e, Event::Died { .. })).count();
     let (mut men_hit, mut men_hit_killed, mut regions) = (0, 0, [0u32; 9]);
+    let (mut frag_hit, mut frag_hit_killed) = (0, 0);
     for p in &w.persons {
         if p.body.wounds.is_empty() { continue }
         men_hit += 1;
+        if p.body.wounds.iter().any(|wd| wd.mechanism == rb_core::body::Mechanism::Fragment) {
+            frag_hit += 1;
+            if p.body.dead { frag_hit_killed += 1; }
+        }
         if p.body.dead { men_hit_killed += 1; continue }
         for wd in &p.body.wounds { if let Some(i) = rb_core::body::Region::ALL.iter().position(|r| *r == wd.region) { regions[i] += 1; } }
     }
-    RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, survivor_wound_regions: regions, arrival_t: None, element_man_s: 0.0, refined: Default::default() }
+    RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, frag_hit, frag_hit_killed, survivor_wound_regions: regions, arrival_t: None, element_man_s: 0.0, refined: Default::default() }
 }

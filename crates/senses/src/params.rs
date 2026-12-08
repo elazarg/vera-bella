@@ -466,3 +466,51 @@ pub const CLOSE_ASSAULT_M: Param = Param::new(30.0, "m", Grade::D, "grenade rang
 pub const STRESS_SEVERITY_RATE: Param = Param::new(0.004, "1/s", Grade::T, "calibrated: SEV_W_DOWN x (1/EV_SAT) x TAU_DOWN_S x rate ~ 0.08 per friend down near");
 /// Momentum speeds stress recovery: extra fall rate per unit of positive momentum, 1/s.
 pub const STRESS_MOMENTUM_RATE: Param = Param::new(0.001, "1/s", Grade::T, "docs/04 §3.3: winning men recover faster; estimate");
+
+// ------------------------------------------------------------------ thrown objects (thrown.rs)
+// A hand grenade coming down near a man: seen in the air, seen lying, heard landing. No trial
+// measures the detection of an incoming grenade; the figures are estimates bounded by what is
+// known of the object and of vision. A Mk II or an M24 head is 6-7 cm across (the M24 with a
+// 36 cm handle), dark, tumbling on a 1-2 s lob: at 10 m it subtends ~6 mrad, many times the
+// ~0.3 mrad acuity limit, and moving objects in the visual field draw the eye at once (motion
+// detection, MOTION_WALK); what limits it is where the man is looking and what he is doing.
+// Memoirs of both wars describe men who saw the grenade come over and dived, and men killed
+// by one they never saw (grade D for all of this block).
+/// Only objects coming down within this distance are taken in (beyond the 15 m fragment
+/// radius a grenade is no business of his).
+pub const INCOMING_RANGE_M: Param = Param::new(20.0, "m", Grade::D, "fragment danger radius 15 m (rb-effects FRAG_RADIUS) with a margin");
+/// Chance of seeing a grenade in the air, close, in the watched sector, fully attentive.
+pub const INCOMING_SEE_AIR: Param = Param::new(0.5, "1", Grade::D, "a dark ~7 cm object on a 1-2 s lob, moving across the field of view; estimate");
+/// e-folding distance of that chance (eye to the object).
+pub const INCOMING_SEE_AIR_M: Param = Param::new(25.0, "m", Grade::D, "estimate: ~4 mrad at 15 m, still plain if looked at");
+/// Factor on it when he has the thrower in view (he sees the throw and follows the object).
+pub const INCOMING_SAW_THROW_K: Param = Param::new(1.8, "1", Grade::D, "the throwing motion draws the eye (docs/04 §2.1 activity cue); estimate");
+/// Chance of seeing a grenade lying on the ground close to him, in his sector, attentive.
+pub const INCOMING_SEE_GROUND: Param = Param::new(0.6, "1", Grade::D, "a still dark object on the ground, close; estimate");
+/// e-folding distance of that chance.
+pub const INCOMING_SEE_GROUND_M: Param = Param::new(8.0, "m", Grade::D, "a still object a few cm across is lost in grass and clutter beyond ~10 m; estimate");
+/// Cap on any one sighting chance.
+pub const INCOMING_SEE_MAX: Param = Param::new(0.9, "1", Grade::D, "estimate");
+/// Landing sound on soft ground (grass, ploughed or soft earth) below its level on hard
+/// ground (`ThrowableType::land_db`: a trench floor, duckboards, a road).
+pub const LAND_SOFT_DB: Param = Param::new(15.0, "dB", Grade::D, "a thud on turf against a clatter on packed earth or boards; estimate");
+/// Least margin of the landing sound over its masker (ambient noise and reports arriving within
+/// ~50 ms, as for a shot) to be heard.
+pub const LAND_SNR_DB: Param = Param::new(0.0, "dB", Grade::D, "a transient is detected near 0 dB against its masker; estimate");
+/// Chance that an audible landing is taken for what it is.
+pub const INCOMING_HEAR_P: Param = Param::new(0.7, "1", Grade::D, "a thud close by in a fight is a grenade until shown otherwise; estimate");
+/// Error of the place he makes out (1 sd per axis): base and fraction of his distance to it,
+/// seen in the air, seen lying, heard.
+pub const INCOMING_ERR_AIR_BASE_M: Param = Param::new(1.0, "m", Grade::D, "where a lob comes down is judged from its arc; estimate");
+pub const INCOMING_ERR_AIR_FRAC: Param = Param::new(0.15, "1", Grade::D, "estimate");
+pub const INCOMING_ERR_GROUND_BASE_M: Param = Param::new(0.3, "m", Grade::D, "seen lying: placed well; estimate");
+pub const INCOMING_ERR_GROUND_FRAC: Param = Param::new(0.03, "1", Grade::D, "estimate");
+pub const INCOMING_ERR_HEARD_BASE_M: Param = Param::new(1.0, "m", Grade::D, "localisation by ear close in; estimate (BEARING_SD_* ~15-25 deg)");
+pub const INCOMING_ERR_HEARD_FRAC: Param = Param::new(0.3, "1", Grade::D, "~bearing error 15-25 deg times range; estimate");
+/// Belief: sightings within this distance are one object; a mark not seen or heard again
+/// within INCOMING_KEEP_S is dropped (gone off unnoticed, or a dud).
+pub const INCOMING_MERGE_M: Param = Param::new(3.0, "m", Grade::D, "a few times the placement error; estimate");
+/// A burst within this distance of a mark is taken for that grenade going off (the place he
+/// made out may be a few metres off).
+pub const INCOMING_CLEAR_M: Param = Param::new(5.0, "m", Grade::D, "about twice the larger placement errors; estimate");
+pub const INCOMING_KEEP_S: Param = Param::new(6.0, "s", Grade::D, "longer than any hand-grenade fuse (4-5 s)");
