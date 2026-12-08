@@ -16,13 +16,22 @@ pub const LAMBDA0: Param = Param::new(0.10, "1/s", Grade::T, "tuned to the three
 /// above (LAMBDA0 caps it at one detection per ~10 s even for a large, fully exposed target)
 /// describes searching a field at range, not a man at one's elbow. Extra hazard
 /// LAMBDA_NEAR * exp(-r / NEAR_FIELD_M) times the target factor and the observer's attention
-/// (no sector factor). With it a still man crouched in the same trench 2 m away is noticed in
-/// about a second, at 10 m in ~5 s (plus the search term), beyond ~20 m the term vanishes.
-/// Grade D: fixation rates of ~3 per second (eye-movement studies, Yarbus 1967) with near-certain
-/// detection of a man-sized object within ~30 degrees of the fixation at a few metres; no trial
-/// of detection at grenade range was found.
-pub const LAMBDA_NEAR: Param = Param::new(1.5, "1/s", Grade::D, "peripheral detection of a man within a few metres (see doc comment)");
-pub const NEAR_FIELD_M: Param = Param::new(4.0, "m", Grade::D, "e-folding range of the near-field term (see LAMBDA_NEAR)");
+/// (no sector factor); it vanishes beyond 8 * NEAR_FIELD_M (64 m; at 30 m it is ~0.07/s against LAMBDA0 0.1/s), so fire fights at range are
+/// untouched. With it a still man crouched in the same trench 2 m away is noticed in about half
+/// a second, at 5 m in ~1 s, a still man showing head and shoulders over a parapet 10 m off in
+/// ~4 s, and the same man firing (signature) in well under a second.
+/// Sources: force-on-force room entries, both sides expecting the fight, gave 0.55 s from the
+/// door to the entering officer's shot at a hidden man 3-5 m inside and 0.59 s for the hidden
+/// man (Blair & Martaindale 2013, as cited in Blair & Martaindale, IJPSM 19(2), 2017, p. 112;
+/// grade B, secondary for the 2013 trial), i.e. detection well under half a second at room
+/// distance; fixation rates of ~3 per second (Yarbus 1967) bound it from above. Grade D for the
+/// fall-off with range: no trial of detection at 5-30 m was found. (Before 2026-12-08:
+/// LAMBDA_NEAR 1.5/s, NEAR_FIELD_M 4 m, which took ~5 s at 10 m for a man in plain view and
+/// ~15 s for one firing from a trench; in the close-combat test beds, rb-sim `exercises`, the
+/// defender saw the attackers first in 90-98 % of runs and the attackers found him only after
+/// he had fired several times.)
+pub const LAMBDA_NEAR: Param = Param::new(3.0, "1/s", Grade::D, "peripheral detection of a man within a few metres (see doc comment; Blair & Martaindale 2013/2017, B, for the room-distance end)");
+pub const NEAR_FIELD_M: Param = Param::new(8.0, "m", Grade::D, "e-folding range of the near-field term (see LAMBDA_NEAR)");
 /// Apparent size (sqrt of frontal area over range) at which g = 0.5, mrad.
 pub const SIZE50_MRAD: Param = Param::new(2.0, "mrad", Grade::T, "Johnson-criteria shape: detection needs ~1-2 resolvable cycles; tuned");
 /// Exponent of the size response g = x^k / (x^k + x50^k).

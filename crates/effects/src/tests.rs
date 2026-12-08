@@ -66,6 +66,7 @@ pub fn test_world() -> World {
         next_msg: 0,
         wind: V2::ZERO,
         smoke: vec![],
+        blank_fire: false,
     }
 }
 

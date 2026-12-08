@@ -42,6 +42,9 @@ pub enum Event {
     /// `who` gave himself up (Act::Surrender): out of the fight, a prisoner.
     Surrendered { t: Time, who: PersonId },
     Note { t: Time, who: Option<PersonId>, text: String },
+    /// Training field: the exercise umpire declared `who` a casualty (killed, or wounded with
+    /// the wound logged next to it). Not a combat casualty: no shooter (rb-sim `drills`).
+    UmpireCasualty { t: Time, who: PersonId, killed: bool },
 }
 
 #[derive(Clone, Debug, Default)]

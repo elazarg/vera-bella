@@ -64,6 +64,7 @@
 use rb_core::c2::{Addressee, Channel, Command, Content, Message, Order, Received, Reception, Report, Task, Trigger};
 use rb_core::events::Event;
 use rb_core::geom::angle_diff;
+use rb_core::org::Formation;
 use rb_core::ports::{CommsModel, Delivery};
 use rb_core::rng::tag;
 use rb_core::world::{NoiseField, Sound, SoundKind};
@@ -475,6 +476,15 @@ fn receivers(w: &World, msg: &Message) -> Vec<PersonId> {
     v
 }
 
+/// Is `p` carried by an Element (P9: his unit is at Element fidelity, he is not its leader and
+/// not detached on an errand)? Such a man perceives nothing man by man: his leader hears for the
+/// element, as for shots (rb-senses, INACTIVE persons). He still receives what is addressed to
+/// him or his unit (that refines the unit, rb-sim `Sim::deliver`), but overhears nothing else;
+/// what he overheard would otherwise pile up unread until the unit refines.
+fn carried(w: &World, p: &rb_core::person::Person) -> bool {
+    w.unit(p.unit).fidelity != rb_core::org::Fidelity::Entity && p.carrying.is_none() && w.unit_leader(p.unit) != Some(p.id)
+}
+
 /// Resolve a finished (`said` = 1) or broken-off (`said` < 1) transmission for every listener.
 fn resolve(w: &mut World, msg: Message, eavesdrop: bool, said: f64, out: &mut Vec<Delivery>) {
     let t = w.t;
@@ -500,7 +510,7 @@ fn resolve(w: &mut World, msg: Message, eavesdrop: bool, said: f64, out: &mut Ve
     if eavesdrop && !broadcast {
         if let Some(reach) = max_acoustic_reach_m(msg.channel, w.noise.ambient_db) {
             over = w.persons.iter()
-                .filter(|p| p.id != msg.sender && p.can_act() && p.pos.dist(msg.origin) <= reach && rx.binary_search(&p.id).is_err())
+                .filter(|p| p.id != msg.sender && p.can_act() && p.pos.dist(msg.origin) <= reach && rx.binary_search(&p.id).is_err() && !carried(w, p))
                 .map(|p| p.id).collect();
         }
     }
@@ -726,6 +736,10 @@ fn confuse_command(c: Command, rng: &mut Rng) -> Command {
         Command::OnMe => Command::Rally,
         // A shout of "grenade!" half heard still reads as "get down!".
         Command::Grenade { .. } => Command::GetDown,
+        // Arm signals for formations read as another formation; halt and forward as each other.
+        Command::Formation(f) => Command::Formation(match f { Formation::Column | Formation::File => Formation::Wedge, Formation::Wedge => Formation::Line, _ => Formation::Wedge }),
+        Command::Halt => Command::Forward,
+        Command::Forward => Command::Halt,
         // Left/right confusion: the bearing is mirrored to the other side by a quarter turn.
         Command::Enemy { bearing } => Command::Enemy { bearing: bearing + if rng.chance(0.5) { 1.0 } else { -1.0 } * std::f64::consts::FRAC_PI_2 },
     }

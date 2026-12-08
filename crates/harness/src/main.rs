@@ -19,6 +19,13 @@ fn usage() -> ! {
   rb scale  [--platoons N] [--minutes M] [--no-lod] synthetic march out of contact: N US rifle platoons
                                                     (9 = battalion, 27 = regiment), real-time factor
   rb probe  [--seed N] --out ID@T                   a person's beliefs next to the truth at time T
+  rb cqb    [--runs N] [--seed0 N] [--scenario cqb-NAME] close-combat exercises: expectation, outcome, who saw
+            [--limit S]                             and fired first, P(hit) per round by weapon, state and
+                                                    range, grenades, entry (default all cqb-*, 180 s limit)
+  rb drill  [--runs N] [--scenario drill-NAME]      training field: measures of order (spacing, shape, cohesion,
+            [--combat]                              signal response, rushes, leader place, jitter, idle, refusals)
+            [--umpire-casualties rate=1/120s]       by training level (green, trained, veteran); --combat: the
+            [--umpire-kill ROLE@T] [--umpire-wound ROLE@T]  same on bocage, hedgerow, meeting before/after first shot
   rb trace  [--seed N] [variant flags]              per-person order trace (sent, received, adopted,
                                                     reasons, refusals) and final beliefs
 variant flags: --scenario NAME|all --us-green --us-veteran --ger-green --ger-veteran --no-bar --no-mg --no-whistles --no-lod --limit SECONDS");
@@ -26,10 +33,10 @@ variant flags: --scenario NAME|all --us-green --us-veteran --ger-green --ger-vet
 }
 
 #[derive(Clone)]
-struct Opts { cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool, profile: bool, quiet: bool, platoons: usize, minutes: f64 }
+struct Opts { umpire: rb_sim::drills::Umpire, combat: bool, cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool, profile: bool, quiet: bool, platoons: usize, minutes: f64 }
 
 fn parse(args: &[String]) -> (Opts, Option<Opts>) {
-    let mut a = Opts { cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, profile: false, quiet: false, platoons: 9, minutes: 10.0 };
+    let mut a = Opts { umpire: Default::default(), combat: false, cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, profile: false, quiet: false, platoons: 9, minutes: 10.0 };
     let mut b: Option<Opts> = None;
     let mut i = 0;
     while i < args.len() {
@@ -55,6 +62,9 @@ fn parse(args: &[String]) -> (Opts, Option<Opts>) {
             "--no-mg" => cur.cfg.ger_no_mg = true,
             "--no-whistles" => cur.cfg.no_whistles = true,
             "--no-lod" => cur.no_lod = true,
+            "--combat" => cur.combat = true,
+            "--umpire-casualties" => { cur.umpire.rate_s = Some(rb_sim::drills::Umpire::parse_rate(&num(&mut i)).unwrap_or_else(|| usage())); }
+            "--umpire-kill" | "--umpire-wound" => { let kill = args[i] == "--umpire-kill"; let c = rb_sim::drills::Umpire::parse_call(&num(&mut i), kill).unwrap_or_else(|| usage()); cur.umpire.calls.push(c); }
             "--platoons" => { cur.platoons = num(&mut i).parse::<usize>().unwrap().max(1); }
             "--minutes" => { cur.minutes = num(&mut i).parse().unwrap(); }
             "--b" => { let mut nb = a.clone(); nb.cfg = ScenarioConfig { seed: a.cfg.seed, time_limit_s: a.cfg.time_limit_s, ..ScenarioConfig::default() }; b = Some(nb); }
@@ -92,14 +102,14 @@ fn options_line(o: &Opts) -> String {
 
 fn scenarios(o: &Opts) -> Vec<Scenario> {
     if o.scenario == "all" { return rb_sim::scenario::registry() }
-    vec![rb_sim::scenario::find(&o.scenario).unwrap_or_else(|| { eprintln!("unknown scenario {}; known: {}", o.scenario, rb_sim::scenario::registry().iter().map(|s| s.name).collect::<Vec<_>>().join(", ")); std::process::exit(2) })]
+    vec![rb_sim::scenario::find(&o.scenario).unwrap_or_else(|| { eprintln!("unknown scenario {}; known: {}", o.scenario, rb_sim::scenario::all().iter().map(|s| s.name).collect::<Vec<_>>().join(", ")); std::process::exit(2) })]
 }
 
 fn run_one(o: &Opts, seed: u64, verbose: bool) -> (rb_sim::Sim, RunSummary) {
     let sc = &scenarios(o)[0];
     let terrain = (sc.terrain)();
     let mut cfg = o.cfg.clone(); cfg.seed = seed;
-    rb_sim::run_with(sc, &cfg, &terrain, verbose && !o.quiet, !o.no_lod, o.profile)
+    rb_sim::run_with(sc, &cfg, &terrain, verbose && !o.quiet, !o.no_lod && !rb_sim::drills::is_drill(sc.name), o.profile)
 }
 
 /// Run seeds in parallel on all cores; results in seed order.
@@ -361,6 +371,16 @@ fn main() {
                 }
             }
         }
+        "cqb" => {
+            // Close-combat test beds (rb-sim `exercises`): each exercise with the result next to
+            // what was expected of it before it was first run.
+            println!("# build {BUILD_ID}");
+            let limit = if a.cfg.time_limit_s == ScenarioConfig::default().time_limit_s { 180.0 } else { a.cfg.time_limit_s };
+            let runs = if a.runs == 200 { 48 } else { a.runs };
+            let names: Vec<&str> = rb_sim::exercises::EXPECT.iter().map(|x| x.0).filter(|n| a.scenario == "hedgerow" || a.scenario == "all" || *n == a.scenario).collect();
+            for n in names { print!("{}", rb_sim::exercises::batch(n, runs, a.seed0, limit).report(n)); }
+        }
+        "drill" => drill_cmd(&a),
         "lodcheck" => {
             // P9 consistency test: the same seeds with and without the fidelity policy must agree.
             let mut fine = a.clone(); fine.no_lod = true;
@@ -447,6 +467,58 @@ fn main() {
             eprintln!("wrote {out}");
         }
         _ => usage(),
+    }
+}
+
+/// `rb drill`: the training-field measures for each drill (or, with --combat, for the combat
+/// scenarios split at the first shot), by training level of the exercising side.
+fn drill_cmd(a: &Opts) {
+    use rb_sim::drills::{run_measured, summary_rows, DrillMetrics, Phase};
+    println!("# build {BUILD_ID}");
+    let runs = if a.runs == 200 { 12 } else { a.runs };
+    let names: Vec<String> = if a.combat { ["bocage", "hedgerow", "meeting"].iter().map(|s| s.to_string()).collect() }
+        else if rb_sim::drills::is_drill(&a.scenario) { vec![a.scenario.clone()] }
+        else { rb_sim::drills::registry().iter().map(|s| s.name.to_string()).collect() };
+    let levels = [("green", Quality::GREEN), ("trained", Quality::TRAINED), ("veteran", Quality::VETERAN)];
+    for name in names {
+        let sc = rb_sim::scenario::find(&name).unwrap();
+        println!("== {} — {}", sc.name, sc.summary);
+        let side = sc.attacker;
+        let terrain = std::sync::Arc::new((sc.terrain)());
+        let mut cols: Vec<(String, Vec<DrillMetrics>)> = vec![];
+        for (ln, q) in levels {
+            let mut cfg = a.cfg.clone();
+            if side == rb_sim::scenario::US { cfg.us_quality = q } else { cfg.ger_quality = q }
+            if cfg.time_limit_s == ScenarioConfig::default().time_limit_s && !a.combat { cfg.time_limit_s = 1200.0; }
+            let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+            let next = std::sync::atomic::AtomicUsize::new(0);
+            let res = std::sync::Mutex::new(Vec::new());
+            std::thread::scope(|s| { for _ in 0..threads { s.spawn(|| loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if i >= runs { break }
+                let mut c = cfg.clone(); c.seed = a.seed0 + i as u64;
+                let (_, m) = run_measured(&sc, &c, &terrain, side, &a.umpire, a.combat);
+                res.lock().unwrap().push((i, m));
+            }); } });
+            let mut res = res.into_inner().unwrap(); res.sort_by_key(|x| x.0);
+            let phases: Vec<Phase> = res.first().map(|r| r.1.iter().map(|x| x.0).collect()).unwrap_or_default();
+            for ph in phases {
+                let ms: Vec<DrillMetrics> = res.iter().flat_map(|r| r.1.iter().filter(|x| x.0 == ph).map(|x| x.1.clone())).collect();
+                let label = if ph == Phase::All { ln.to_string() } else { format!("{ln} {}", if ph == Phase::PreContact { "pre" } else { "contact" }) };
+                cols.push((label, ms));
+            }
+        }
+        let tables: Vec<Vec<(String, String)>> = cols.iter().map(|(_, ms)| summary_rows(&ms.iter().collect::<Vec<_>>())).collect();
+        let mut keys: Vec<String> = vec![];
+        for t in &tables { for (k, _) in t { if !keys.contains(k) { keys.push(k.clone()); } } }
+        print!("  {:<42}", "measure (runs: ".to_string() + &runs.to_string() + ")");
+        for (l, _) in &cols { print!(" | {:<28}", l); }
+        println!();
+        for k in keys {
+            print!("  {:<42}", k);
+            for t in &tables { print!(" | {:<28}", t.iter().find(|x| &x.0 == &k).map_or("–", |x| x.1.as_str())); }
+            println!();
+        }
     }
 }
 
@@ -595,7 +667,8 @@ fn replay(o: &Opts) -> String {
     w.log.verbose = true;
     let ctrls = rb_sim::default_controllers(&w);
     let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
-    sim.policy.enabled = !o.no_lod;
+    // a drill is watched man by man: no Element tier (nothing would refine it, there is no enemy)
+    sim.policy.enabled = !o.no_lod && !rb_sim::drills::is_drill(sc.name);
     let esc = |x: &str| x.replace('\\', "\\\\").replace('"', "'");
     let mut s = String::new();
     write!(s, "{{\"schema_version\":3,").unwrap();
@@ -677,6 +750,7 @@ fn replay(o: &Opts) -> String {
     let mut first = true;
     let outcome = loop {
         sim.step();
+        o.umpire.step(&mut sim);
         // Collect shot lines and hits every tick from the event log.
         let evs = &sim.w.log.events;
         for e in &evs[last_ev..] {

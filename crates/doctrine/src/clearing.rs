@@ -141,7 +141,10 @@ pub(crate) fn frame(obs: &Observation, trenches: &[LinearWork], reference: V2, o
         .filter(|c| (c.visible || (t - c.last_seen <= CONTACT_AGE_S && c.err_m <= CONTACT_ERR_M)) && !c.heard_only && work.holds(c.pos, on, 5.0))
         .map(|c| work.along(c.pos))
         .collect();
-    let fwd: Vec<f64> = hostiles.iter().copied().filter(|&s| s > s_ref + 1.0 && s - s_obj <= CLEAR_REACH_M).collect();
+    // (an enemy abreast of the reference, within 1 m along the work, is ahead: he is the first to
+    // deal with; before, he fell in neither direction, and a party that broke in right on top of
+    // a defender cleared away from him with him at its back, cqb-pair)
+    let fwd: Vec<f64> = hostiles.iter().copied().filter(|&s| s >= s_ref - 1.0 && s - s_obj <= CLEAR_REACH_M).collect();
     let back: Vec<f64> = hostiles.iter().copied().filter(|&s| s < s_ref - 1.0 && s_obj - s <= CLEAR_REACH_M).collect();
     // a trench is cleared while one enemy is left in it; along a bank the enemy must be strung
     // along it (two or more), else it is an ordinary fight

@@ -185,6 +185,9 @@ pub(crate) enum Mode {
     Assaulting { since: Time },
     FallBack { since: Time },
     Rally { since: Time },
+    /// "Halt!": down on a knee where I am, watching my side of the formation, until "Forward!"
+    /// or until I see the leader move off (`at`: where he was when the halt was given).
+    Halt { since: Time, at: V2 },
 }
 
 /// The individual layer.
@@ -271,6 +274,10 @@ pub struct Individual {
     /// Orders addressed to me personally still to be acknowledged: (message, sender, where he
     /// spoke from, heard well enough to act on, when heard).
     acks: VecDeque<(MsgId, PersonId, V2, bool, Time)>,
+    /// Formation last signalled by the leader (overrides the one in the order held, until a new
+    /// order is adopted), and movement signals seen or heard but not yet acted on (time due).
+    formation_cmd: Option<Formation>,
+    signals_due: Vec<(Time, Command)>,
     /// Memoised terrain queries and voice reach (exact; performance only).
     memo: TerrainMemo,
 }
@@ -329,6 +336,8 @@ impl Individual {
             fire_mask: None,
             fire_up: None,
             acks: VecDeque::new(),
+            formation_cmd: None,
+            signals_due: Vec::new(),
             memo: TerrainMemo::default(),
         }
     }
@@ -499,6 +508,7 @@ impl Individual {
         let oid = order.as_ref().map(|o| o.id);
         if oid != self.order_id {
             self.order_id = oid;
+            self.formation_cmd = None;
             self.mode = Mode::Follow { hurry_until: -1.0 };
             self.fire_perm = None;
             self.shifted = false;
@@ -602,7 +612,24 @@ impl Individual {
             ((10.0, 60.0), 88.0)
         };
 
+        // Movement signals (formation, halt, forward) are acted on after the man's reaction time
+        // (`signal_latency`); the rest at once.
         for (_, c) in &cmds {
+            if matches!(c, Command::Formation(_) | Command::Halt | Command::Forward) {
+                let mut r = rng_for(obs, 11);
+                let due = t + signal_latency(bv.proficiency, r.f64());
+                self.signals_due.push((due, *c));
+            }
+        }
+        let due: Vec<Command> = self.signals_due.iter().filter(|x| x.0 <= t).map(|x| x.1).collect();
+        self.signals_due.retain(|x| x.0 > t);
+        for c in due {
+            self.apply_command(c, t, order.as_ref(), leader);
+        }
+        for (_, c) in &cmds {
+            if matches!(c, Command::Formation(_) | Command::Halt | Command::Forward) {
+                continue;
+            }
             self.apply_command(*c, t, order.as_ref(), leader);
         }
         self.cmds_in = cmds;
@@ -651,6 +678,13 @@ impl Individual {
             Command::FallBack => self.mode = Mode::FallBack { since: t },
             Command::Rally | Command::OnMe => self.mode = Mode::Rally { since: t },
             Command::Grenade { .. } => {}
+            Command::Formation(f) => self.formation_cmd = Some(f),
+            Command::Halt => self.mode = Mode::Halt { since: t, at: leader.unwrap_or(V2::ZERO) },
+            Command::Forward => {
+                if matches!(self.mode, Mode::Halt { .. }) {
+                    self.mode = Mode::Follow { hurry_until: -1.0 };
+                }
+            }
         }
     }
 
@@ -701,6 +735,8 @@ impl Individual {
         }
         match self.mode {
             Mode::HoldDown { since } if t - since > 45.0 && sit.last_fire_age > 20.0 => self.mode = Mode::Follow { hurry_until: -1.0 },
+            // the "Forward!" missed: the leader is seen going on (a cue observed, docs/04 §6.2)
+            Mode::Halt { at, .. } if sit.leader.is_some_and(|lp| lp.dist(at) > 2.0 * d) => self.mode = Mode::Follow { hurry_until: -1.0 },
             Mode::Rally { since } | Mode::FallBack { since } if t - since > 60.0 => self.mode = Mode::Follow { hurry_until: -1.0 },
             _ => {}
         }
@@ -726,6 +762,7 @@ impl Individual {
             }
         }
         match self.mode {
+            Mode::Halt { .. } => self.halt(sit, plan, heading, k),
             Mode::HoldDown { .. } => {
                 plan.stay(40, "get down: fighting from where I am");
                 plan.set_posture(40, Posture::Prone);
@@ -750,10 +787,31 @@ impl Individual {
                 }
                 match obj {
                     Some(obj) if lp.dist(obj) <= 12.0 => self.consolidate(obs, plan, obj, k, d),
-                    _ => {
-                        let h = obj.map_or(heading, |o| bearing(lp, o));
-                        // a line at a closer interval than in the approach, but never bunched
-                        let slot = to_world(lp, h, formation_offset(Formation::Line, k, (d * 0.6).max(MIN_SPACING_M + 1.0)));
+                    Some(obj) => {
+                        // Each man rushes his own lane onto the objective: his place in a line
+                        // abreast, set off from the leader across the line of the assault but
+                        // carried onto the objective, so that the assault goes on when the
+                        // leader is hit or pinned. The assault, once launched, is pressed home
+                        // (FM 7-10, 1944, the assault: the men close with the enemy without halting;
+                        // grade C). Before, each man kept station on the leader where he lay, and a
+                        // pinned leader stopped his whole team 7-15 m short (cqb-pair: the second
+                        // man lay down beside him, steady, for the rest of the fight).
+                        let h = bearing(lp, obj);
+                        let off = formation_offset(Formation::Line, k, (d * 0.6).max(MIN_SPACING_M + 1.0));
+                        let lane = to_world(obj, h, V2::new(0.0, off.y));
+                        // abreast of the leader while he is going, never behind where he lies
+                        let abreast = to_world(lp, h, off);
+                        let ahead = (abreast - me.pos).dot(V2::from_angle(h)) > 1.0 && sit.leader.is_some_and(|_| self.leader_going(obs));
+                        let mut to = if ahead { abreast } else { lane };
+                        // into the cut if the objective lies in one (`squad::assault`, Final)
+                        if in_cut(obs.map, obj) && !in_cut(obs.map, me.pos) && me.pos.dist(obj) <= 12.0 {
+                            if let Some(e) = obs.map.snap_into_cut(me.pos, 8.0) { to = e; }
+                        }
+                        plan.go(to, Pace::Rush, 75, "final assault: rushing in with the leader");
+                        self.assault_fire = true;
+                    }
+                    None => {
+                        let slot = to_world(lp, heading, formation_offset(Formation::Line, k, (d * 0.6).max(MIN_SPACING_M + 1.0)));
                         plan.go(slot, Pace::Rush, 75, "final assault: rushing in with the leader");
                         self.assault_fire = true;
                     }
@@ -771,6 +829,11 @@ impl Individual {
                 }
             }
         }
+    }
+
+    /// Is my leader, as I last saw him, up and going (not pinned, wounded or down)?
+    fn leader_going(&self, obs: &Observation) -> bool {
+        obs.billet.unit_leader.and_then(|l| obs.belief.friend(l)).is_none_or(|f| f.status == FriendStatus::Ok)
     }
 
     /// On the objective of an assault: if it lies on a linear work with the enemy still along
@@ -1221,6 +1284,19 @@ impl Individual {
         Some(to_world(gp, heading, local))
     }
 
+    /// At the halt (FM 21-100, 1941: at a halt the men drop to a knee where they are and watch;
+    /// grade C): kneel in place, facing out to alternate sides of the line of march (grade D).
+    fn halt(&mut self, sit: &Sit, plan: &mut Plan, heading: f64, k: usize) {
+        plan.stay(32, "halt: down on a knee, watching my side");
+        plan.set_posture(32, if sit.fire_recent { Posture::Prone } else { Posture::Kneeling });
+        let side = if k.is_multiple_of(2) { 1.0 } else { -1.0 };
+        let out = heading + side * 0.3 * PI;
+        if sit.target.is_none() {
+            plan.face = Some(out);
+            plan.watch = Some(Some((out, 0.8)));
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn follow(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, lp: V2, heading: f64, k: usize, hurry: bool) {
         let me = obs.me;
@@ -1268,6 +1344,10 @@ impl Individual {
                 self.on_objective(obs, sit, plan, *obj, lp, k, d);
                 return;
             }
+            Some(Task::Halt) if obs.billet.echelon != Echelon::Platoon => {
+                self.halt(sit, plan, heading, k);
+                return;
+            }
             _ => {
                 if obs.billet.echelon == Echelon::Platoon {
                     let local = match self.role {
@@ -1284,18 +1364,26 @@ impl Individual {
                     let side = if k.is_multiple_of(2) { 1.0 } else { -1.0 };
                     (to_world(lp, heading, V2::new(3.5 * d, side * d)), "scout: leading the squad", false)
                 } else {
-                    let f = match task {
+                    // the formation last signalled, else the order's; the interval as the man keeps it
+                    let f = self.formation_cmd.unwrap_or(match task {
                         Some(Task::Move { formation, .. }) => *formation,
                         _ => obs.billet.formation,
-                    };
-                    (to_world(lp, heading, formation_offset(f, k, d)), "keeping place and interval in formation", false)
+                    });
+                    let kept = (d * interval_kept(obs.billet.proficiency)).max(MIN_SPACING_M);
+                    (to_world(lp, heading, formation_offset(f, k, kept)), "keeping place and interval in formation", false)
                 }
             }
         };
         let dist = me.pos.dist(slot);
         let tolerance = if settle { 1.0 } else { 0.6 * d.min(5.0) };
         if dist > tolerance {
-            let pace = if dist > 3.0 * d { Pace::Quick.max_pace(pace_default) } else { pace_default };
+            // Closing on my place I step out at the quick time until I am in it: at the leader's
+            // own pace a man a few metres back never makes up the gap (the place moves on as fast
+            // as he does), and a squad changing formation stayed strung out behind its leader for
+            // minutes (training field, drill-squad-*). FM 22-5 (1941), extended order: men move
+            // to their places at a run (double time); grade C, wording not checked.
+            let closing = dist > (0.3 * d).max(2.0);
+            let pace = if closing { Pace::Quick.max_pace(pace_default) } else { pace_default };
             plan.go(slot, pace, 30, why);
             return;
         }
@@ -1323,7 +1411,10 @@ impl Individual {
             .iter()
             .filter(|f| f.who != me.id && f.status != FriendStatus::Down && obs.t - f.at <= 30.0)
             .map(|f| (sit.friend_pos(obs, f.who).unwrap_or(f.pos), f.who))
-            .filter(|(p, _)| p.dist(me.pos) < d / 2.0)
+            // Of two men too close, one steps aside (the junior in roster order), not both: both
+            // stepping away and back into their places kept men shuttling between two spots
+            // after arrival, so the unit never came to rest (training field).
+            .filter(|(p, who)| p.dist(me.pos) < (d * interval_kept(obs.billet.proficiency)).max(MIN_SPACING_M) / 2.0 && *who < me.id)
             .min_by(|a, b| a.0.dist(me.pos).total_cmp(&b.0.dist(me.pos)));
         if let Some((p, who)) = bunched {
             let mut away = (me.pos - p).norm();
@@ -1704,6 +1795,7 @@ impl Individual {
                     if tg.dist <= 60.0 && t - self.last_shot >= self.era.fire_interval_s(class, true) {
                         let mut rng = rng_for(obs, 2);
                         let rounds = self.era.burst(class, &mut rng).min(me.loaded).max(1);
+                        jog_to_fire(plan);
                         plan.weapon.push(Act::Fire { at: AimPoint::Contact(tg.key), rounds });
                         self.last_shot = t;
                         plan.note(76, "assault fire on the move");
@@ -1724,6 +1816,9 @@ impl Individual {
                 if t - self.last_shot >= self.era.fire_interval_s(class, true) && !self.friend_in_line(obs, p) && (moving || self.line_of_fire(obs, p).is_some()) {
                     let mut rng = rng_for(obs, 5);
                     let rounds = self.era.burst(class, &mut rng).min(me.loaded).max(1);
+                    if moving {
+                        jog_to_fire(plan);
+                    }
                     plan.weapon.push(Act::Fire { at: AimPoint::Area(p), rounds });
                     self.last_shot = t;
                     plan.note(76, "assault fire at the enemy's position");
@@ -2085,6 +2180,14 @@ impl Individual {
         if parapet && next_in <= 1.0 {
             plan.set_posture(65, up);
         }
+        // An enemy along my trench (in the cut, a few bays off) is fired at crouched, along the
+        // floor: from the fire step the line runs into the walls of the cut. Before, a man
+        // standing to fire over the parapet kept firing into the earth at an enemy 8 m along the
+        // trench, both men pinning each other with near misses for minutes (cqb-traverse).
+        let crouch = dug && !parapet && me.posture != Posture::Kneeling && !Self::fire_from(obs, me.posture, pos);
+        if crouch {
+            plan.set_posture(66, Posture::Kneeling);
+        }
         if need > 0.0 && me.aiming != Some(at) {
             plan.weapon.push(Act::Aim(at));
             self.aim = Some((at, t));
@@ -2102,6 +2205,10 @@ impl Individual {
         }
         if parapet && me.posture != up {
             plan.note(37, "popping up over the parapet to fire");
+            return;
+        }
+        if crouch {
+            plan.note(37, "crouching to fire along the trench");
             return;
         }
         let mut rng = rng_for(obs, 3);
@@ -2412,7 +2519,15 @@ impl Individual {
             _ => {}
         }
         if !moving {
-            if let Some(b) = plan.face {
+            // A man at rest with no explicit facing turns to his sector of observation, else to
+            // the believed threat, else to the unit's direction of advance — never keeps the
+            // direction he happened to be walking in (FM 21-100 1941 §§ on observation; FM 7-10
+            // 1944: every man observes to his front or assigned sector when halted). Grade C.
+            let face = plan.face.or_else(|| match plan.watch.or(self.last_watch) {
+                Some(Some((b, _))) => Some(b),
+                _ => sit.threat_bearing.or_else(|| Some(self.heading(obs, sit))),
+            });
+            if let Some(b) = face {
                 if angle_diff(b, me.facing).abs() > 0.35 {
                     acts.push(Act::Face(b));
                 }
@@ -2489,4 +2604,33 @@ impl PaceExt for Pace {
         };
         if r(o) > r(self) { o } else { self }
     }
+}
+
+/// Assault fire on the move: a man rushing who fires this step slows to the double for the shot
+/// (the kernel refuses fire at a sprint). FM 7-10 (1944): assault fire is delivered while
+/// advancing, from the hip or shoulder (grade C); before, every such shot in a final assault or
+/// a clearing rush was refused ("cannot fire on the run") and the assault went in silent.
+fn jog_to_fire(plan: &mut Plan) {
+    if let Some((Motion::Go(to, Pace::Rush), p)) = plan.motion {
+        plan.motion = Some((Motion::Go(to, Pace::Quick), p));
+    }
+}
+
+/// Time from seeing or hearing a movement signal to acting on it, s, by the unit's collective
+/// proficiency (0.3 green, 0.6 trained, 0.8 veteran) and a uniform draw `u`. docs/04 §6.4
+/// (grade D): latency to start a drill step after its cue, green 3-8 s, trained 1-3 s, veteran
+/// 0.5-2 s; interpolated between.
+pub(crate) fn signal_latency(proficiency: f64, u: f64) -> f64 {
+    let (lo, hi) = (interp3(proficiency, 3.0, 1.0, 0.5), interp3(proficiency, 8.0, 3.0, 2.0));
+    lo + (hi - lo) * u.clamp(0.0, 1.0)
+}
+
+/// Interval a man keeps, as a fraction of the ordered one, by the unit's proficiency. docs/04
+/// §6.4 (grade D, after Marshall and Rowland): green men bunch at 0.4-0.6 of the doctrinal
+/// interval, trained keep 0.8-1.0, veterans 1.0; midpoints taken.
+pub(crate) fn interval_kept(proficiency: f64) -> f64 { interp3(proficiency, 0.5, 0.9, 1.0) }
+
+/// Piecewise-linear in proficiency through (0.3, g), (0.6, t), (0.8, v), held flat outside.
+fn interp3(p: f64, g: f64, t: f64, v: f64) -> f64 {
+    if p <= 0.3 { g } else if p <= 0.6 { g + (t - g) * (p - 0.3) / 0.3 } else if p <= 0.8 { t + (v - t) * (p - 0.6) / 0.2 } else { v }
 }

@@ -152,6 +152,10 @@ pub struct World {
     /// Wind at 2 m height, m/s, direction it blows toward.
     pub wind: V2,
     pub smoke: Vec<SmokeCloud>,
+    /// Exercise with blank ammunition (training field, rb-sim `drills`): weapons fire (report,
+    /// muzzle signature, rounds and grenades used) but nothing leaves the muzzle, so there are no
+    /// hits, near misses or fragments. A rule of the resolution step, not of any controller.
+    pub blank_fire: bool,
 }
 impl World {
     pub fn person(&self, id: PersonId) -> &Person { &self.persons[id.0 as usize] }

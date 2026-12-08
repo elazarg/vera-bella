@@ -175,6 +175,16 @@ pub struct Sim {
     /// act, who is a casualty, who carries a message). Rebuilt only when that changes.
     billets: Vec<Option<(u64, BilletView)>>,
     org_print: u64,
+    /// Persons the per-tick loops (busy, movement, treatment, runners) visit: everyone except the
+    /// men an Element carries who are free, unhurt and able (they have nothing to step: the
+    /// element moves them, P9). A superset is harmless (each loop keeps its own tests), so the
+    /// list is rebuilt only when it may have to grow: a fidelity switch (`loose_switches`), an
+    /// act by a man of an Element (speech makes him busy, a runner leaves it), a hit on one.
+    /// Cost then scales with the fine men and the elements, not with the force (docs/05 §12).
+    loose: Vec<u32>,
+    loose_dirty: bool,
+    loose_switches: u64,
+    loose_n: usize,
 }
 
 /// Movement speed by pace on level open ground for an unloaded man, m/s.
@@ -203,7 +213,7 @@ impl Sim {
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], grenades: vec![], smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
             speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n],
-            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0 }
+            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], loose_dirty: true, loose_switches: 0, loose_n: 0 }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -261,6 +271,7 @@ impl Sim {
         }
 
         let t0 = self.tic();
+        self.refresh_loose();
         self.finish_busy();
         self.toc(Stage::Busy, t0);
         let t0 = self.tic();
@@ -288,6 +299,22 @@ impl Sim {
 
         self.w.tick += 1;
         self.w.t = self.w.tick as f64 * dt;
+    }
+
+    /// Rebuild `loose` if it may have to grow (see the field).
+    fn refresh_loose(&mut self) {
+        let n = self.w.persons.len();
+        if !self.loose_dirty && self.loose_switches == self.stats.fidelity_switches && self.loose_n == n { return }
+        self.loose_dirty = false;
+        self.loose_n = n;
+        self.loose_switches = self.stats.fidelity_switches;
+        self.loose.clear();
+        let w = &self.w;
+        self.loose.extend((0..n as u32).filter(|&i| {
+            let p = &w.persons[i as usize];
+            w.units[p.unit.0 as usize].fidelity == Fidelity::Entity || p.carrying.is_some() || !matches!(p.busy, Busy::Free)
+                || !p.body.can_act() || p.body.is_wounded()
+        }));
     }
 
     /// Build `self.sched` for this perception step (`Rates`).
@@ -597,6 +624,7 @@ impl Sim {
 
     /// Check an act against body, nerve, skill and authority (section 6.2), then start it.
     pub fn apply(&mut self, who: PersonId, act: Act) {
+        if self.w.unit(self.w.person(who).unit).fidelity != Fidelity::Entity { self.loose_dirty = true; }
         self.current_act = Some(act.clone());
         self.apply_inner(who, act);
         self.current_act = None;
@@ -732,7 +760,10 @@ impl Sim {
         if ws.stoppage { return self.refuse(who, "stoppage") }
         if ws.loaded == 0 { return self.refuse(who, "empty") }
         if p.body.capacities.weapon_handling() < 0.2 { return self.refuse(who, "cannot handle weapon") }
-        if p.moving() && p.pace != Pace::Walk { return self.refuse(who, "cannot fire on the run") }
+        // A man can fire from the hip or shoulder at a walk or at the double (assault fire,
+        // FM 7-10, 1944: delivered while advancing; grade C), with the moving penalty on his hold
+        // (rb-effects MOVING_FACTOR); not while sprinting (a rush).
+        if p.moving() && p.pace == Pace::Rush { return self.refuse(who, "cannot fire on the run") }
         if p.nerve.state == NerveState::Broken { return self.refuse(who, "broken") }
         let wt = self.w.catalogue.weapon(ws.ty).clone();
         if t < p.last_shot_t + wt.min_interval_s.v() { return self.refuse(who, "rate of fire") }
@@ -796,7 +827,8 @@ impl Sim {
         let req = ShotRequest { shooter: who, aim: aim2.with_z(ground + h), aim_time_s: aim_time, rounds, aimed_at_contact: seen };
         let mut rng = self.rng(&[tag::BALLISTICS, self.w.tick, who.0 as u64]);
         let t0 = self.tic();
-        let outcomes = self.models.ballistics.fire(&self.w, &req, &mut rng);
+        // Blank ammunition (World::blank_fire): the shot is fired, heard and counted, but no round flies.
+        let outcomes = if self.w.blank_fire { Vec::new() } else { self.models.ballistics.fire(&self.w, &req, &mut rng) };
         self.toc(Stage::Ballistics, t0);
         // Burst duration delays the next trigger pull.
         let burst_s = if wt.automatic && wt.cyclic_rpm.v() > 0.0 { rounds as f64 * 60.0 / wt.cyclic_rpm.v() } else { 0.0 };
@@ -833,6 +865,7 @@ impl Sim {
                 self.stats.near_misses[side.0 as usize] += 1;
             }
             if let Some(hit) = o.hit {
+                self.loose_dirty = true;
                 let victim_side = self.w.person(hit.victim).side;
                 self.w.log.push(Event::Hit { t, shooter, victim: hit.victim, region: hit.region, energy_j: hit.energy_j, range_m: hit.range_m });
                 let already_down = self.w.person(hit.victim).is_casualty() || !self.w.person(hit.victim).can_act();
@@ -923,7 +956,8 @@ impl Sim {
 
     fn finish_busy(&mut self) {
         let t = self.w.t;
-        for p in self.w.persons.iter_mut() {
+        for &i in &self.loose {
+            let p = &mut self.w.persons[i as usize];
             let done = match p.busy { Busy::Free => false, Busy::Reloading { until } | Busy::ClearingStoppage { until } | Busy::Speaking { until } | Busy::Throwing { until } | Busy::ChangingPosture { until } | Busy::Treating { until, .. } => t >= until };
             if !p.body.can_act() { p.busy = Busy::Free; p.move_to = None; p.vel = V2::ZERO; continue }
             if !done { continue }
@@ -941,10 +975,11 @@ impl Sim {
     }
 
     fn movement(&mut self, dt: f64) {
-        let fid: Vec<Fidelity> = self.w.units.iter().map(|u| u.fidelity).collect();
-        for i in 0..self.w.persons.len() {
+        let loose = std::mem::take(&mut self.loose);
+        for &i in &loose {
+            let i = i as usize;
             let p = &self.w.persons[i];
-            if fid[p.unit.0 as usize] != Fidelity::Entity && p.carrying.is_none() { continue }
+            if self.w.units[p.unit.0 as usize].fidelity != Fidelity::Entity && p.carrying.is_none() { continue }
             let can_move = p.body.can_act() && p.body.capacities.mobility >= 0.15 && !matches!(p.busy, Busy::ChangingPosture { .. } | Busy::Treating { .. } | Busy::Throwing { .. });
             let Some(dest) = p.move_to.filter(|_| can_move) else {
                 let p = &mut self.w.persons[i]; p.vel = V2::ZERO; p.rush_s = (p.rush_s - dt * 0.5).max(0.0);
@@ -979,6 +1014,7 @@ impl Sim {
             let crawl_mult = if pace == Pace::Crawl { 3.0 } else { 1.0 }; // crawling costs far more per metre
             self.book_energy(i, v, slope * 100.0, dt * crawl_mult);
         }
+        self.loose = loose;
     }
 
     /// Energy and fatigue: Pandolf metabolic rate; fatigue fills above a sustainable rate.
@@ -995,7 +1031,9 @@ impl Sim {
 
     fn runners(&mut self) {
         let t = self.w.t;
-        for i in 0..self.w.persons.len() {
+        self.refresh_loose();
+        for k in 0..self.loose.len() {
+            let i = self.loose[k] as usize;
             let Some((msg, target)) = self.w.persons[i].carrying.clone() else { continue };
             if !self.w.persons[i].can_act() {
                 // Message dies with the runner (a written message could be found; not in M1).
@@ -1029,7 +1067,8 @@ impl Sim {
         for g in due {
             let mut rng = self.rng(&[tag::BALLISTICS, 0x6E, g.thrower.0 as u64, (g.detonate_at * 10.0) as u64]);
             let t0 = self.tic();
-            let (burst, outcomes) = self.models.ballistics.grenade(&self.w, g.thrower, g.at, &mut rng);
+            let (burst, mut outcomes) = self.models.ballistics.grenade(&self.w, g.thrower, g.at, &mut rng);
+            if self.w.blank_fire { outcomes.clear(); } // practice grenade: the bang, no fragments
             self.toc(Stage::Ballistics, t0);
             self.w.noise.recent.push(Sound { pos: burst, db_1m: 165.0, t, source: Some(g.thrower), kind: SoundKind::Explosion });
             self.stimuli.push(Stimulus::Blast { at: burst, db_1m: 165.0 });
@@ -1050,7 +1089,7 @@ impl Sim {
     }
 
     fn treatments(&mut self, dt: f64) {
-        let pairs: Vec<(PersonId, PersonId)> = self.w.persons.iter().filter_map(|p| match p.busy { Busy::Treating { patient, .. } if p.body.can_act() => Some((p.id, patient)), _ => None }).collect();
+        let pairs: Vec<(PersonId, PersonId)> = self.loose.iter().map(|&i| &self.w.persons[i as usize]).filter_map(|p| match p.busy { Busy::Treating { patient, .. } if p.body.can_act() => Some((p.id, patient)), _ => None }).collect();
         for (m, pt) in pairs {
             if self.w.person(m).pos.dist(self.w.person(pt).pos) > 3.0 || self.w.person(pt).body.dead { self.w.person_mut(m).busy = Busy::Free; continue }
             self.models.body.treat(&mut self.w, m, pt, dt);

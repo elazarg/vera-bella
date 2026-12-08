@@ -79,6 +79,9 @@ pub struct PlatoonLeaderPlan {
     staging: Vec<Stage>,
     /// Fire control of the order in force (passed on to the squads).
     fire_at_will: bool,
+    /// The movement in force (destination, formation), a halt held, and halted by it.
+    last_move: Option<(V2, Formation)>,
+    halt_held: bool,
 }
 
 impl PlatoonLeaderPlan {
@@ -98,6 +101,8 @@ impl PlatoonLeaderPlan {
             used_runner: false,
             staging: Vec::new(),
             fire_at_will: true,
+            last_move: None,
+            halt_held: false,
         }
     }
 
@@ -172,8 +177,21 @@ impl PlatoonLeaderPlan {
         let t = obs.t;
         let me = obs.me;
         let order = sit.order.clone();
-        if order.as_ref().map(|o| o.id) != self.order_id {
+        let sig = if order.as_ref().map(|o| o.id) != self.order_id { self.movement_signals(order.as_ref().map(|o| &o.task)) } else { vec![] };
+        if !sig.is_empty() && self.scheme.as_ref().is_some_and(|s| s.kind == SchemeKind::PassOn) {
+            // A new formation, a halt or going on: passed to the squad leaders by signal or word
+            // of command, the squads keep their orders (FM 7-10, 1944: the platoon leader
+            // controls the movement by arm-and-hand signals; H.Dv. 130/2a; grade C).
             self.order_id = order.as_ref().map(|o| o.id);
+            for u in obs.billet.subordinates.iter().map(|s| s.0) {
+                for c in &sig {
+                    self.commands.push_back((u, *c));
+                }
+            }
+            self.note_movement(order.as_ref().map(|o| &o.task));
+        } else if order.as_ref().map(|o| o.id) != self.order_id {
+            self.order_id = order.as_ref().map(|o| o.id);
+            self.note_movement(order.as_ref().map(|o| &o.task));
             self.issues.clear();
             self.scheme = None;
             if let Some(o) = &order {
@@ -364,6 +382,34 @@ impl PlatoonLeaderPlan {
                 self.scheme = Some(self.simple_scheme(SchemeKind::PassOn, p, dir));
             }
         }
+    }
+
+    /// Signals that take the platoon from the movement in force to `task` without new orders
+    /// (as `SquadLeaderDrill::movement_signals`).
+    fn movement_signals(&self, task: Option<&Task>) -> Vec<Command> {
+        let Some((to0, f0)) = self.last_move else { return vec![] };
+        match task {
+            Some(Task::Halt) => vec![Command::Halt],
+            Some(Task::Move { to, formation, .. }) if to.dist(to0) <= 5.0 => {
+                let mut v = vec![];
+                if self.halt_held {
+                    v.push(Command::Forward);
+                }
+                if *formation != f0 {
+                    v.push(Command::Formation(*formation));
+                }
+                if v.is_empty() { v.push(Command::Forward); }
+                v
+            }
+            _ => vec![],
+        }
+    }
+
+    fn note_movement(&mut self, task: Option<&Task>) {
+        if let Some(Task::Move { to, formation, .. }) = task {
+            self.last_move = Some((*to, *formation));
+        }
+        self.halt_held = matches!(task, Some(Task::Halt));
     }
 
     fn simple_scheme(&self, kind: SchemeKind, obj: V2, dir: f64) -> Scheme {
@@ -586,6 +632,11 @@ impl PlatoonLeaderPlan {
         if let Some(ch) = lp.and_then(|p| voice_for(obs.me.pos.dist(p), reach)) {
             return Some(ch);
         }
+        // a short command beyond the voice: an arm signal if he is within sight of one (comms
+        // HAND_MAX_RANGE_M, 150 m), before a runner
+        if short && lp.is_some_and(|p| obs.me.pos.dist(p) <= 150.0) {
+            return Some(Channel::HandSignal);
+        }
         if let Some(m) = self.free_messenger(obs) {
             self.messengers_used.push((m, obs.t));
             self.used_runner = true;
@@ -646,6 +697,31 @@ impl PlatoonLeaderPlan {
         None
     }
 
+    /// The platoon leader's place while the platoon moves (None once the squads are near the
+    /// destination). He went straight to the destination at the quick time before, ahead of his
+    /// squads (walked ~110 m in front of them on the training field, 300 m in a movement to
+    /// contact). US: among his squads, just behind the centre of their leaders, where he can see and
+    /// signal to all of them (FM 7-10, 1944: the platoon leader places himself where he can best
+    /// control the platoon; grade C). German: at the head of the Zug, 10 m ahead of the leading
+    /// Gruppenführer (H.Dv. 130/2a: the Zugführer leads from in front; grade C, not checked).
+    fn movement_place(&self, obs: &Observation, sit: &Sit, obj: V2, dirv: V2) -> Option<V2> {
+        let sls: Vec<V2> = obs.billet.subordinates.iter().filter_map(|s| s.1).filter_map(|l| sit.friend_pos(obs, l)).collect();
+        if sls.is_empty() {
+            return None;
+        }
+        let c = sls.iter().fold(V2::ZERO, |a, p| a + *p) * (1.0 / sls.len() as f64);
+        if c.dist(obj) <= 40.0 {
+            return None;
+        }
+        Some(match self.era {
+            Doctrine::Us1944 => c - dirv * 10.0,
+            Doctrine::German1944 => {
+                let front = sls.iter().map(|p| (*p - c).dot(dirv)).fold(f64::NEG_INFINITY, f64::max);
+                c + dirv * (front + 10.0)
+            }
+        })
+    }
+
     fn place_self(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
         let me = obs.me;
         let Some(s) = self.scheme.as_ref() else {
@@ -667,10 +743,25 @@ impl PlatoonLeaderPlan {
             }
             SchemeKind::Assault => s.support_pos - dirv * 15.0,
             SchemeKind::Defend => s.obj - dirv * 40.0,
-            SchemeKind::PassOn => s.obj - dirv * 30.0,
+            SchemeKind::PassOn => match self.movement_place(obs, sit, s.obj, dirv) {
+                Some(p) => p,
+                None => s.obj - dirv * 30.0,
+            },
         };
         let spot = obs.map.clamp(spot);
-        if me.pos.dist(spot) > 8.0 {
+        let moving = s.kind == SchemeKind::PassOn && self.movement_place(obs, sit, s.obj, dirv).is_some();
+        if moving && self.halt_held {
+            plan.stay(35, "platoon leader: halted with the platoon");
+            plan.set_posture(35, Posture::Kneeling);
+        } else if moving && me.pos.dist(spot) > 3.0 {
+            // on the move he keeps his place in the formation at its pace, closing at the quick time
+            let pace = match sit.order.as_ref().map(|o| &o.task) {
+                _ if me.pos.dist(spot) > 25.0 => Pace::Quick,
+                Some(Task::Move { pace, .. }) => *pace,
+                _ => Pace::Walk,
+            };
+            plan.go(spot, pace, 35, "platoon leader: keeping his place in the platoon on the move");
+        } else if me.pos.dist(spot) > 8.0 {
             plan.go(spot, if sit.under_fire { Pace::Rush } else { Pace::Quick }, 35, "platoon leader: moving to where he can control the fight");
         } else {
             plan.stay(30, "platoon leader: observing and controlling");

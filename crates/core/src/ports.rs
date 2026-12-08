@@ -4,7 +4,7 @@ use crate::body::{Mechanism, Region};
 use crate::c2::{Message, Received};
 use crate::data::WeaponClass;
 use crate::person::Posture;
-use crate::{PersonId, Side, Time, World, V2, V3};
+use crate::{PersonId, Side, Time, UnitId, World, V2, V3};
 
 /// What the senses delivered to one person this perception step.
 #[derive(Clone, Debug, PartialEq)]
@@ -17,6 +17,12 @@ pub enum Percept {
     /// Saw a member of my own side. `cues.motion.dir` is relative to the observer's believed
     /// threat direction (Toward = toward the enemy; None if he believes in no threat).
     SawFriend { who: PersonId, pos: V2, down: bool, cues: PersonCues },
+    /// Saw a friendly unit moving as one body (an Element, P9): its men other than its leader
+    /// as a group, not man by man. Seen by the leader of another Element (rb-senses
+    /// `friend_pass`); the leader of the unit seen is a man and is seen as one (`SawFriend`).
+    /// `pos`: centre of the group; `extent_m`: its radius about that centre; `strength`: men in
+    /// it (`down` of them casualties); `posture`: that of most of them.
+    SawElement { unit: UnitId, pos: V2, extent_m: f64, strength: u16, down: u16, posture: Posture },
     /// Saw a line of fire: a tracer line (`from` = where it starts, roughly) or only strikes
     /// kicking up dust around `toward` (`from` = None: the shooter is not placed).
     SawFire { from: Option<V2>, toward: V2, class: Option<WeaponClass> },

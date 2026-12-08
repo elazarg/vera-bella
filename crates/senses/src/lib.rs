@@ -59,12 +59,10 @@ struct SightEntry {
 struct Tgt {
     pos: V2,
     side: rb_core::Side,
-    present: bool,
     down: bool,
     /// Effective posture (down = prone) and its code.
     posture: Posture,
     pc: u8,
-    friend_lim2: f64,
     firing: bool,
     /// Target factor (motion, signature, fieldcraft, the part shown above his parapet).
     tf: f64,
@@ -178,6 +176,13 @@ pub struct HumanSenses {
     /// did by clearing it at every step he was out of range.
     ostep: Vec<u32>,
     fseen: Vec<u32>,
+    /// Per Element group of this step (`PairIndex::elems`): is any of its men read man by man
+    /// at this step (by his own leader, a man at Entity fidelity within the friend ranges, or an
+    /// enemy within visual range)? A group no one reads keeps its men's cached body and target
+    /// data unrefreshed (docs/05 §12).
+    gneed: Vec<bool>,
+    /// Per Element group: men not down, men down, the posture of most (aggregate cue).
+    gstat: Vec<(u16, u16, Posture)>,
 }
 
 /// Cached friend reading of one (observer, friend) pair.
@@ -228,6 +233,17 @@ fn posture_code(p: Posture) -> u8 {
 /// Cache-key quantization. Truncation (not floor: floor is a libm call on baseline x86-64);
 /// the cell straddling 0 is merely twice as wide, which is harmless for a cache key.
 fn quant(p: V2, inv_cell: f64) -> (i32, i32) { ((p.x * inv_cell) as i32, (p.y * inv_cell) as i32) }
+
+/// Range² within which a comrade is seen (FRIEND_RANGE, FRIEND_RANGE_STANDING for a man upright).
+fn friend_lim2(p: &Person) -> f64 {
+    if !p.is_casualty() && p.posture == Posture::Standing { k::FRIEND_RANGE_STANDING.v().powi(2) } else { k::FRIEND_RANGE.v().powi(2) }
+}
+
+/// Does `p` perceive for an Element (his unit is at Element fidelity and he is not detached)?
+/// Such a man sees other Elements as groups (P9, docs/05 §12).
+fn coarse_observer(w: &World, p: &Person) -> bool {
+    w.units.get(p.unit.0 as usize).is_some_and(|u| u.fidelity != rb_core::org::Fidelity::Entity) && p.carrying.is_none()
+}
 
 /// Experience 0..1 from training and days in combat.
 pub(crate) fn experience(p: &Person) -> f64 {
@@ -456,8 +472,53 @@ impl HumanSenses {
         if snr < 10.0 { sd * k::BEARING_LOW_SNR.v() } else { sd }
     }
 
+    /// Element groups of this step (P9): the carried members (INACTIVE) of each Element unit, by
+    /// unit, in the pair index, and which groups anyone reads man by man (`gneed`).
+    fn groups(&mut self, w: &World, sched: &Schedule, stimuli: &[Stimulus], pi: &mut pairs::PairIndex) {
+        let cell = k::FRIEND_RANGE.v().max(k::FRIEND_RANGE_STANDING.v()) * (1.0 + 1e-6) + 1e-3;
+        pi.build(w.persons.iter().enumerate().map(|(i, p)| {
+            let key = if sched.active(i) { 0 } else { p.unit.0 + 1 };
+            (true, p.pos.x, p.pos.y, p.side.0, friend_lim2(p), key)
+        }), cell);
+        let ng = pi.elems.len();
+        self.gneed.clear(); self.gneed.resize(ng, false);
+        self.gstat.clear();
+        if ng == 0 { return }
+        let max_r = k::MAX_VISUAL_RANGE.v();
+        for o in 0..w.persons.len() {
+            let obs = &w.persons[o];
+            if !sched.due(o) || !obs.can_act() { continue }
+            let own = coarse_observer(w, obs).then_some(obs.unit.0 + 1);
+            for (g, e) in pi.elems.iter().enumerate() {
+                if self.gneed[g] { continue }
+                self.gneed[g] = if e.side != obs.side.0 { pi.elem_within(e, o, max_r) }
+                    else { match own { Some(key) => e.key == key, None => pi.elem_within(e, o, cell) } };
+            }
+        }
+        // A man struck is looked at (strikes around him, `fire_seen`).
+        for s in stimuli {
+            if let Stimulus::NearMiss { victim, .. } = *s { let g = pi.elem_of[victim.0 as usize]; if g != 0 { self.gneed[g as usize - 1] = true; } }
+        }
+        for e in &pi.elems {
+            let (mut up, mut down, mut pc) = (0u16, 0u16, [0u16; 3]);
+            for &m in &pi.emembers[e.start as usize..e.end as usize] {
+                let p = &w.persons[m as usize];
+                if p.is_casualty() { down += 1 } else { up += 1; pc[posture_code(p.posture) as usize] += 1; }
+            }
+            let posture = if pc[0] >= pc[1].max(pc[2]) && up > 0 { Posture::Standing } else if pc[1] >= pc[2] && up > 0 { Posture::Kneeling } else { Posture::Prone };
+            self.gstat.push((up, down, posture));
+        }
+    }
+
+    /// Is person `i` read man by man at this step (not carried by an Element, or in a group
+    /// someone reads)?
+    #[inline]
+    fn needed(&self, pi: &pairs::PairIndex, i: usize) -> bool {
+        match pi.elem_of.get(i) { Some(&g) if g != 0 => self.gneed[g as usize - 1], _ => true }
+    }
+
     #[allow(clippy::needless_range_loop)] // o, t index several parallel n*n tables
-    fn vision(&mut self, w: &World, stimuli: &[Stimulus], sched: &Schedule, out: &mut [Vec<Percept>]) {
+    fn vision(&mut self, w: &World, stimuli: &[Stimulus], sched: &Schedule, pi: &mut pairs::PairIndex, out: &mut [Vec<Percept>]) {
         let n = self.n;
         let max2 = k::MAX_VISUAL_RANGE.v().powi(2);
         let sig_win = k::SIGNATURE_WINDOW_S.v();
@@ -473,11 +534,16 @@ impl HumanSenses {
                 if Rng::stream(w.seed, &[tag::PERCEPTION, 0x7AC3, w.tick, shooter.0 as u64]).chance(pt) { self.tracers.push(shooter); }
             }
         }
-        // Per-person precomputation (reused buffers, no allocation in steady state).
-        self.tg.clear();
+        // Per-person precomputation (reused buffers, no allocation in steady state). A man carried
+        // in a group no one reads man by man keeps his entry of an earlier step, with his
+        // position kept current (it is never read otherwise; docs/05 §12).
+        let mut tg = std::mem::take(&mut self.tg);
+        let full = tg.len() != w.persons.len();
+        if full { tg.clear(); }
         for (i, p) in w.persons.iter().enumerate() {
             let h = &mut self.shot_hist[i];
             if p.last_shot_t != h.0 { *h = (p.last_shot_t, h.0); }
+            if !full && !self.needed(pi, i) { tg[i].pos = p.pos; continue }
             let down = p.is_casualty();
             let posture = if down { Posture::Prone } else { p.posture };
             let wclass = weapon_class(w, p);
@@ -494,16 +560,14 @@ impl HumanSenses {
             };
             let automatic = matches!(wclass, Some(WeaponClass::Lmg | WeaponClass::Gpmg | WeaponClass::Smg));
             let h = self.shot_hist[i];
-            self.tg.push(Tgt {
+            let x = Tgt {
                 pos: p.pos,
                 side: p.side,
                 // A prisoner (Act::Surrender) is still there to be seen, kneeling with his hands
                 // up: he reads as out of the fight, like a casualty (`down`, from is_casualty).
-                present: true,
                 down,
                 posture,
                 pc: posture_code(posture),
-                friend_lim2: if !down && p.posture == Posture::Standing { k::FRIEND_RANGE_STANDING.v().powi(2) } else { k::FRIEND_RANGE.v().powi(2) },
                 firing: !down && w.t - p.last_shot_t <= sig_win,
                 tf: target_factor_shown(w, p, down, self.body[i].3),
                 cut: self.body[i].4,
@@ -529,24 +593,21 @@ impl HumanSenses {
                 rate: if automatic { FireRate::Burst } else if h.0 - h.1 < k::RAPID_INTERVAL_S.v() { FireRate::Rapid } else { FireRate::Single },
                 tracer: firing && self.tracers.contains(&p.id),
                 idle: false,
-            });
-            let tg = self.tg.last_mut().unwrap();
-            tg.idle = tg.gait == Gait::Still && !tg.firing && tg.activity == Activity::None && tg.display == Display::None && !tg.unarmed;
+            };
+            if full { tg.push(x) } else { tg[i] = x }
+            let x = &mut tg[i];
+            x.idle = x.gait == Gait::Still && !x.firing && x.activity == Activity::None && x.display == Display::None && !x.unarmed;
         }
         let light = k::LIGHT_DAY.v();
         // No cue on a man is read beyond this range (posture, rush: 400 m; an MG firing: 350 m).
         let cue_max = k::CUE_POSTURE_M.v().max(k::CUE_RUSH_M.v()).max(k::CUE_FIRE_MG_M.v()) * light;
         let l0 = k::LAMBDA0.v();
         let floor = k::POS_ERR_TRACK_FLOOR.v();
-        // Taken out of self for the loop, so targets are read by reference while the track and
-        // sight tables are written.
-        let tg = std::mem::take(&mut self.tg);
-        // Structure-of-arrays snapshot and spatial hash (pairs.rs): per observer only the men of
-        // the other sides and the comrades within the friend ranges are visited, in ascending
-        // index as in the full loop.
-        let mut pi = std::mem::take(&mut self.pairs);
-        let cell = k::FRIEND_RANGE.v().max(k::FRIEND_RANGE_STANDING.v()) * (1.0 + 1e-6) + 1e-3;
-        pi.build(tg.iter().map(|x| (x.present, x.pos.x, x.pos.y, x.side.0, x.friend_lim2)), cell);
+        // `tg` is out of self for the loop, so targets are read by reference while the track and
+        // sight tables are written. The structure-of-arrays snapshot and spatial hash (pairs.rs,
+        // built in `groups`): per observer only the men of the other sides and the comrades within
+        // the friend ranges are visited, in ascending index as in the full loop.
+        let max_r = k::MAX_VISUAL_RANGE.v();
         for o in 0..n {
             let obs = &w.persons[o];
             let row = o * n;
@@ -579,15 +640,21 @@ impl HumanSenses {
                 self.tracks[idx] = None;
                 if self.fseen[idx] == step.wrapping_sub(1) { self.fseen[idx] = step; }
             }
-            // Friends in range: cues read in `friend_pass` below, out of this hot loop.
-            pi.friends_near(o, &mut self.fnear);
+            // Friends in range: cues read in `friend_pass` below, out of this hot loop. The leader
+            // of an Element reads only his own men among those carried by Elements; other
+            // Elements he sees as groups (`friend_pass`).
+            let own = coarse_observer(w, obs).then_some(obs.unit.0 + 1);
+            pi.friends_near(o, &mut self.fnear, own.map_or(pairs::Carried::All, pairs::Carried::Own));
             for &(t, _) in &self.fnear {
                 let idx = row + t as usize;
                 if self.fseen[idx] != step.wrapping_sub(1) { self.fdwell[idx] = f64::NAN; }
                 self.fseen[idx] = step;
             }
+            // Men carried by an enemy Element are beyond visual range by the fidelity policy
+            // (refinement before interaction): their group is passed over by one bounding-circle
+            // test, and merged in man by man should it ever come within range.
             let none: &[u32] = &[];
-            let enemies = pi.enemies.get(obs.side.0 as usize).map_or(none, |v| v.as_slice());
+            let enemies = if pi.enemies_with_groups(o, max_r) { pi.escratch.as_slice() } else { pi.enemies.get(obs.side.0 as usize).map_or(none, |v| v.as_slice()) };
             for &t in enemies {
                 let t = t as usize;
                 let idx = row + t;
@@ -689,9 +756,21 @@ impl HumanSenses {
                 }
             }
             self.friend_pass(w, &tg, o, eye, qk_o, po, light, key_f, sched.eyes(o) > 1.0, &mut out[o]);
+            if let Some(key) = own { self.element_cues(pi, o, key, obs.side.0, &mut out[o]); }
         }
         self.tg = tg;
-        self.pairs = pi;
+    }
+
+    /// The leader of an Element sees each other Element of his side within the friend range
+    /// (bounding circle) as one group: centre, extent, men, posture (`Percept::SawElement`).
+    fn element_cues(&self, pi: &pairs::PairIndex, o: usize, own: u32, side: u8, out: &mut Vec<Percept>) {
+        for (g, e) in pi.elems.iter().enumerate() {
+            if e.side != side || e.key == own { continue }
+            let (up, down, posture) = self.gstat[g];
+            let lim = if posture == Posture::Standing { k::FRIEND_RANGE_STANDING.v() } else { k::FRIEND_RANGE.v() };
+            if !pi.elem_within(e, o, lim) { continue }
+            out.push(Percept::SawElement { unit: rb_core::UnitId(e.key - 1), pos: V2::new(e.cx, e.cy), extent_m: e.r, strength: up, down, posture });
+        }
     }
 
     /// Friend percepts of observer `o`: presence by distance (FRIEND_RANGE, or
@@ -974,12 +1053,16 @@ impl SensesModel for HumanSenses {
         }
         // A canister landing invalidates the cached smoke of every pair.
         for c in &w.smoke { if c.emit_until > c.born && c.born > self.smoke_born { self.smoke_born = c.born; } }
+        let mut pi = std::mem::take(&mut self.pairs);
+        self.groups(w, sched, stimuli, &mut pi);
         self.ground.clear();
         // Base of each body: the ground, or the floor / fire step of his excavation (core
         // `World::body_base`), so eyes and silhouettes in a hole sit lower. Cached per man
-        // until he moves or changes posture (same values).
+        // until he moves or changes posture (same values); not refreshed for a man in a group
+        // no one reads man by man (`groups`).
         self.body.resize(n, (V2::new(f64::NAN, f64::NAN), 0, 0.0, 1.0, 0));
         for (i, p) in w.persons.iter().enumerate() {
+            if !self.needed(&pi, i) { self.ground.push(self.body[i].2); continue }
             let pc = posture_code(p.posture) | if p.is_casualty() { 4 } else { 0 };
             let c = &mut self.body[i];
             if c.0 != p.pos || c.1 != pc { *c = (p.pos, pc, w.body_base(p), w.exposed_fraction(p), excavation_ix(&w.terrain, p.pos)); }
@@ -988,7 +1071,8 @@ impl SensesModel for HumanSenses {
         w.index_smoke(&mut self.smoke_ix);
         self.opaque_depth = -k::SMOKE_OPAQUE.v().ln() + 1e-4;
         self.calls += 1;
-        self.vision(w, stimuli, sched, out);
+        self.vision(w, stimuli, sched, &mut pi, out);
+        self.pairs = pi;
         self.fire_seen(w, stimuli, sched, out);
         self.hearing(w, stimuli, sched, out);
     }

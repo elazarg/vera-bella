@@ -1,7 +1,7 @@
 //! Belief update and nerve dynamics.
 use crate::params as k;
 use crate::SYNTH_KEY_BASE;
-use rb_core::belief::{Belief, Contact, ContactKey, ContactSource, FriendMark, FriendStatus};
+use rb_core::belief::{Belief, Contact, ContactKey, ContactSource, ElementMark, FriendMark, FriendStatus};
 use rb_core::c2::{Addressee, Content, Received, Report};
 use rb_core::events::Event;
 use rb_core::geom::angle_diff;
@@ -88,9 +88,11 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
 /// and are neither shaken nor broken. A pinned leader rallies at half weight (he shouts from the
 /// ground but does not show himself).
 fn ralliers(w: &World) -> Vec<Rallier> {
-    let acting: Vec<PersonId> = (0..w.units.len()).filter_map(|u| w.unit_leader(rb_core::UnitId(u as u32))).collect();
+    // Acting unit leaders by person index (one pass over the units, not one per person).
+    let mut acting = vec![false; w.persons.len()];
+    for u in 0..w.units.len() { if let Some(l) = w.unit_leader(rb_core::UnitId(u as u32)) { if let Some(x) = acting.get_mut(l.0 as usize) { *x = true; } } }
     w.persons.iter().filter_map(|p| {
-        if !(p.billet.is_leader() || acting.contains(&p.id)) || !p.can_act() || p.is_casualty() { return None }
+        if !(p.billet.is_leader() || acting[p.id.0 as usize]) || !p.can_act() || p.is_casualty() { return None }
         let state = match p.nerve.state { NerveState::Steady => 1.0, NerveState::Pinned => 0.5, _ => return None };
         let l = p.skills.leadership.clamp(0.0, 1.0) * state;
         (l > 0.0).then_some((p.id, p.side, p.pos, l))
@@ -268,6 +270,10 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
             Percept::Hit { .. } => { b.under_fire_at = Some(t); cues.hit = true; cues.hostile_fire_near = true; }
             Percept::Blast { dist_m, .. } => { if dist_m < 30.0 { b.under_fire_at = Some(t); cues.hostile_fire_near = true; } }
             Percept::SawFire { .. } | Percept::SawThrow { .. } => {}
+            Percept::SawElement { unit, pos, extent_m, strength, down, posture } => {
+                let m = ElementMark { unit, pos, extent_m, strength, down, posture, at: t };
+                match b.elements.iter_mut().find(|e| e.unit == unit) { Some(e) => *e = m, None => b.elements.push(m) }
+            }
         }
     }
 

@@ -91,7 +91,7 @@ impl<'a> Builder<'a> {
 }
 
 pub fn empty_world(seed: u64, terrain: Terrain, catalogue: Catalogue) -> World {
-    World { t: 0.0, tick: 0, dt: 0.1, seed, terrain, catalogue, sides: vec![SideInfo { name: "US".into() }, SideInfo { name: "German".into() }], persons: vec![], units: vec![], noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 2.0 }, log: EventLog::default(), next_msg: 1, wind: V2::new(3.0, 0.0), smoke: vec![] }
+    World { t: 0.0, tick: 0, dt: 0.1, seed, terrain, catalogue, sides: vec![SideInfo { name: "US".into() }, SideInfo { name: "German".into() }], persons: vec![], units: vec![], noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 2.0 }, log: EventLog::default(), next_msg: 1, wind: V2::new(3.0, 0.0), smoke: vec![], blank_fire: false }
 }
 
 /// Offset of member `i` in a formation, in the leader's frame (x forward, y left), m.
@@ -258,7 +258,10 @@ pub fn registry() -> Vec<Scenario> {
     ]
 }
 
-pub fn find(name: &str) -> Option<Scenario> { registry().into_iter().find(|s| s.name == name) }
+/// Every scenario: the registry above and the close-combat exercises (rb-sim `exercises`).
+pub fn all() -> Vec<Scenario> { let mut v = registry(); v.extend(crate::exercises::registry()); v.extend(crate::drills::registry()); v }
+
+pub fn find(name: &str) -> Option<Scenario> { all().into_iter().find(|s| s.name == name) }
 
 /// Normandy bocage: small fields enclosed by earth banks topped with dense hedges.
 /// Banks ~1 m high and 1.5–2 m thick stop small-arms fire; the hedge on top hides men behind it.

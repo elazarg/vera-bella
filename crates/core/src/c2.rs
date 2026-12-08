@@ -76,6 +76,13 @@ pub enum Command {
     /// of the burst until it has gone off (FM 21-100, 1941; FM 23-30, 1944, hand grenades;
     /// grade C).
     Grenade { at: V2 },
+    /// Arm-and-hand signal or shout to take up a formation on the move (FM 21-100, 1941, and
+    /// FM 22-5: column, wedge, as skirmishers; H.Dv. 130/2a: Reihe, Schützenkette).
+    Formation(Formation),
+    /// "Halt!" (arm raised): stop where you are, take a knee, watch your sector.
+    Halt,
+    /// "Forward!" (arm swung forward): resume the movement in the formation in force.
+    Forward,
 }
 
 #[derive(Clone, Debug, PartialEq)]

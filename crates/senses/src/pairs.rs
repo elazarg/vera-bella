@@ -7,6 +7,11 @@
 //! or, for a large side, by a uniform spatial hash. Candidates always come in ascending person
 //! index, so the order of percepts, cache updates, random draws and float accumulation is the
 //! one of the full loop: results are identical bit for bit.
+//!
+//! Members of an Element unit who are carried by it (the kernel's INACTIVE persons, P9) are kept
+//! out of the side lists and the hash: they are grouped per unit with a bounding circle
+//! (`Elem`), so a pass that does not need them man by man pays one test per unit
+//! (docs/05-performance.md §12). Without such men every list is what it was.
 
 /// Above this many present men on a side, comrades are found with the spatial hash; below it a
 /// scan of the side's list is cheaper (no gathering and sorting of candidates).
@@ -37,6 +42,36 @@ pub(crate) struct PairIndex {
     items: Vec<u32>,
     /// Scratch for a hash query.
     cand: Vec<u32>,
+    /// Per person: 1 + index in `elems` of the Element group he is carried in, 0 if he is not.
+    pub elem_of: Vec<u32>,
+    /// Element groups, by ascending key (the caller's unit index + 1), and their members
+    /// (`emembers[e.start..e.end]`, ascending).
+    pub elems: Vec<Elem>,
+    pub emembers: Vec<u32>,
+    /// Scratch: the men of the other sides when an Element group of theirs is within range.
+    pub escratch: Vec<u32>,
+    key_ix: Vec<u32>,
+}
+
+/// The carried members of one Element unit: key, side, centre, radius about it, members.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Elem {
+    pub key: u32,
+    pub side: u8,
+    pub cx: f64,
+    pub cy: f64,
+    pub r: f64,
+    pub start: u32,
+    pub end: u32,
+}
+
+/// Who an observer reads man by man among the men carried by Elements.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Carried {
+    /// Every one within his friend range (a man at Entity fidelity).
+    All,
+    /// Only those of the group with this key (the leader of that Element: his own men).
+    Own(u32),
 }
 
 #[inline]
@@ -51,18 +86,23 @@ impl PairIndex {
         ((x / self.cell + CELL_BIAS) as i64, (y / self.cell + CELL_BIAS) as i64)
     }
 
-    /// Rebuild for this step. `present`, `pos`, `side` and `lim2` per person; `cell` at least the
-    /// largest friend range.
-    pub fn build(&mut self, people: impl Iterator<Item = (bool, f64, f64, u8, f64)>, cell: f64) {
+    /// Rebuild for this step. `present`, `pos`, `side`, `lim2` and the key of the Element group
+    /// he is carried in (0: none) per person; `cell` at least the largest friend range.
+    pub fn build(&mut self, people: impl Iterator<Item = (bool, f64, f64, u8, f64, u32)>, cell: f64) {
         self.x.clear(); self.y.clear(); self.side.clear(); self.lim2.clear(); self.absent.clear();
+        self.elem_of.clear(); self.elems.clear(); self.emembers.clear();
         for v in self.by_side.iter_mut() { v.clear(); }
-        for (i, (present, x, y, side, lim2)) in people.enumerate() {
+        let mut grouped = false;
+        for (i, (present, x, y, side, lim2, key)) in people.enumerate() {
             self.x.push(x); self.y.push(y); self.side.push(side); self.lim2.push(lim2);
-            if !present { self.absent.push(i as u32); continue }
+            self.elem_of.push(key);
+            if !present { self.absent.push(i as u32); self.elem_of[i] = 0; continue }
+            if key != 0 { grouped = true; continue }
             let s = side as usize;
             if self.by_side.len() <= s { self.by_side.resize_with(s + 1, Vec::new); }
             self.by_side[s].push(i as u32);
         }
+        if grouped { self.group(); }
         let ns = self.by_side.len();
         self.enemies.resize_with(ns, Vec::new);
         for s in 0..ns {
@@ -102,9 +142,93 @@ impl PairIndex {
         }
     }
 
+    /// Group the carried men (`elem_of` holds their keys) into `elems`, by ascending key, and
+    /// replace the keys by 1 + group index.
+    fn group(&mut self) {
+        let n = self.elem_of.len();
+        let kmax = self.elem_of.iter().copied().max().unwrap_or(0) as usize;
+        self.key_ix.clear(); self.key_ix.resize(kmax + 1, 0);
+        for i in 0..n { let k = self.elem_of[i] as usize; if k != 0 { self.key_ix[k] += 1; } }
+        // Counts to starts, groups in key order.
+        let mut at = 0u32;
+        for k in 1..=kmax {
+            let c = self.key_ix[k];
+            if c == 0 { continue }
+            self.elems.push(Elem { key: k as u32, side: 0, cx: 0.0, cy: 0.0, r: 0.0, start: at, end: at });
+            self.key_ix[k] = self.elems.len() as u32;
+            at += c;
+        }
+        self.emembers.resize(at as usize, 0);
+        for i in 0..n {
+            let k = self.elem_of[i] as usize;
+            if k == 0 { continue }
+            let g = self.key_ix[k];
+            let e = &mut self.elems[g as usize - 1];
+            self.emembers[e.end as usize] = i as u32;
+            e.end += 1;
+            self.elem_of[i] = g;
+        }
+        for e in self.elems.iter_mut() {
+            let m = &self.emembers[e.start as usize..e.end as usize];
+            let inv = 1.0 / m.len() as f64;
+            let (sx, sy) = m.iter().fold((0.0, 0.0), |a, &i| (a.0 + self.x[i as usize], a.1 + self.y[i as usize]));
+            e.cx = sx * inv; e.cy = sy * inv;
+            e.side = self.side[m[0] as usize];
+            e.r = m.iter().map(|&i| { let (dx, dy) = (self.x[i as usize] - e.cx, self.y[i as usize] - e.cy); dx * dx + dy * dy }).fold(0.0, f64::max).sqrt() * (1.0 + 1e-9) + 1e-6;
+        }
+    }
+
+    /// Is any man of group `e` possibly within `range` of `o` (bounding circle)?
+    #[inline]
+    pub fn elem_within(&self, e: &Elem, o: usize, range: f64) -> bool {
+        let (dx, dy) = (e.cx - self.x[o], e.cy - self.y[o]);
+        let lim = range + e.r;
+        dx * dx + dy * dy <= lim * lim
+    }
+
+    /// The men of the other sides `o` may see (the list `enemies` of his side, with the members
+    /// of any other side's Element group within `range` merged in, ascending). Writes
+    /// `escratch` and returns true when it is needed; otherwise the side list stands.
+    pub fn enemies_with_groups(&mut self, o: usize, range: f64) -> bool {
+        let side = self.side[o];
+        if !self.elems.iter().any(|e| e.side != side && self.elem_within(e, o, range)) { return false }
+        let mut v = std::mem::take(&mut self.escratch);
+        v.clear();
+        if let Some(l) = self.enemies.get(side as usize) { v.extend_from_slice(l); }
+        for e in self.elems.iter().filter(|e| e.side != side && self.elem_within(e, o, range)) {
+            v.extend_from_slice(&self.emembers[e.start as usize..e.end as usize]);
+        }
+        v.sort_unstable();
+        self.escratch = v;
+        true
+    }
+
     /// Comrades of `o` within their friend range (`r² <= lim2[t]`), with r², ascending: what the
-    /// full pair loop pushed to `fnear`.
-    pub fn friends_near(&mut self, o: usize, out: &mut Vec<(u32, f64)>) {
+    /// full pair loop pushed to `fnear`. Men carried by Elements are included as `carried` says.
+    pub fn friends_near(&mut self, o: usize, out: &mut Vec<(u32, f64)>, carried: Carried) {
+        self.friends_near_listed(o, out);
+        if self.elems.is_empty() { return }
+        let (ox, oy, side) = (self.x[o], self.y[o], self.side[o]);
+        let n0 = out.len();
+        for e in &self.elems {
+            if e.side != side { continue }
+            match carried {
+                Carried::Own(k) => if e.key != k { continue },
+                Carried::All => if !self.elem_within(e, o, self.cell) { continue },
+            }
+            for &t in &self.emembers[e.start as usize..e.end as usize] {
+                let t = t as usize;
+                if t == o { continue }
+                let (dx, dy) = (self.x[t] - ox, self.y[t] - oy);
+                let r2 = dx * dx + dy * dy;
+                if r2 <= self.lim2[t] { out.push((t as u32, r2)); }
+            }
+        }
+        if out.len() > n0 { out.sort_unstable_by_key(|x| x.0); }
+    }
+
+    /// `friends_near` over the side lists and the hash (men not carried by an Element).
+    fn friends_near_listed(&mut self, o: usize, out: &mut Vec<(u32, f64)>) {
         out.clear();
         let (ox, oy, side) = (self.x[o], self.y[o], self.side[o]);
         let s = side as usize;
@@ -150,15 +274,15 @@ mod tests {
     fn friends_near_matches_brute_force() {
         let mut rng = rb_core::Rng::stream(7, &[1]);
         for &n in &[20usize, 150, 400] {
-            let people: Vec<(bool, f64, f64, u8, f64)> = (0..n).map(|i| {
+            let people: Vec<(bool, f64, f64, u8, f64, u32)> = (0..n).map(|i| {
                 let lim: f64 = if i % 3 == 0 { 150.0 } else { 60.0 };
-                (i % 17 != 5, rng.range(-900.0, 900.0), rng.range(-300.0, 2500.0), (i % 2) as u8, lim * lim)
+                (i % 17 != 5, rng.range(-900.0, 900.0), rng.range(-300.0, 2500.0), (i % 2) as u8, lim * lim, 0)
             }).collect();
             let mut pi = PairIndex::default();
             pi.build(people.iter().copied(), 150.0 * (1.0 + 1e-6) + 1e-3);
             let mut got = Vec::new();
             for o in 0..n {
-                pi.friends_near(o, &mut got);
+                pi.friends_near(o, &mut got, Carried::All);
                 let want: Vec<(u32, f64)> = (0..n).filter(|&t| t != o && people[t].0 && people[t].3 == people[o].3).filter_map(|t| {
                     let (dx, dy) = (people[t].1 - people[o].1, people[t].2 - people[o].2);
                     let r2 = dx * dx + dy * dy;
@@ -168,6 +292,38 @@ mod tests {
             }
             let e: Vec<u32> = (0..n as u32).filter(|&t| people[t as usize].0 && people[t as usize].3 == 1).collect();
             assert_eq!(pi.enemies[0], e);
+        }
+    }
+
+    /// Men carried by Element groups: a man at Entity fidelity finds them as before; the leader
+    /// of a group finds only his own among them; the other sides' list leaves them out unless a
+    /// group is within range, and then holds exactly what it did without groups.
+    #[test]
+    fn element_groups() {
+        let mut rng = rb_core::Rng::stream(9, &[2]);
+        let n = 300usize;
+        let people: Vec<(bool, f64, f64, u8, f64, u32)> = (0..n).map(|i| {
+            let key = if i % 5 == 0 { 0 } else { 1 + (i % 7) as u32 + 7 * (i % 2) as u32 };
+            (true, rng.range(0.0, 600.0), rng.range(0.0, 600.0), (i % 2) as u8, 150.0 * 150.0, key)
+        }).collect();
+        let flat: Vec<_> = people.iter().map(|p| (p.0, p.1, p.2, p.3, p.4, 0)).collect();
+        let (mut pi, mut pf) = (PairIndex::default(), PairIndex::default());
+        let cell = 150.0 * (1.0 + 1e-6) + 1e-3;
+        pi.build(people.iter().copied(), cell);
+        pf.build(flat.iter().copied(), cell);
+        let (mut got, mut want) = (Vec::new(), Vec::new());
+        for o in 0..n {
+            if people[o].5 != 0 { continue }
+            pi.friends_near(o, &mut got, Carried::All);
+            pf.friends_near(o, &mut want, Carried::All);
+            assert_eq!(got, want, "observer {o}");
+            let own = 3 + 7 * (o % 2) as u32;
+            pi.friends_near(o, &mut got, Carried::Own(own));
+            let w2: Vec<(u32, f64)> = want.iter().copied().filter(|&(t, _)| people[t as usize].5 == 0 || people[t as usize].5 == own).collect();
+            assert_eq!(got, w2, "observer {o}, own group");
+            assert!(pi.enemies_with_groups(o, 1200.0));
+            assert_eq!(pi.escratch, pf.enemies[people[o].3 as usize]);
+            assert!(!pi.enemies_with_groups(o, -1000.0));
         }
     }
 }

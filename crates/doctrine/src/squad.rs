@@ -6,6 +6,7 @@ use std::collections::VecDeque;
 use rb_core::belief::FriendStatus;
 use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task};
 use rb_core::control::{Act, Observation};
+use rb_core::org::{Billet, Formation};
 use rb_core::person::{NerveState, Pace, Posture};
 use rb_core::{PersonId, Time, V2};
 
@@ -93,6 +94,12 @@ pub struct SquadLeaderDrill {
     /// When the briefing on the order in force was started (while it is being given, an
     /// urgent command may cut it short).
     brief_at: Option<Time>,
+    /// The last move order's destination and formation, the movement signals still to give
+    /// (arm signal, then the word), and a halt signalled from above.
+    last_move: Option<(V2, Formation)>,
+    signals: VecDeque<Command>,
+    halted: bool,
+    halt_held: bool,
 }
 
 impl SquadLeaderDrill {
@@ -126,6 +133,10 @@ impl SquadLeaderDrill {
             shift_called: false,
             clear_lost: None,
             brief_at: None,
+            last_move: None,
+            signals: VecDeque::new(),
+            halted: false,
+            halt_held: false,
         }
     }
 
@@ -184,6 +195,20 @@ impl SquadLeaderDrill {
             self.shift_called = false;
             self.clear_lost = None;
             self.whistle = None;
+            self.halted = false;
+            // A change of formation, a halt or the resumption of the same movement is passed by
+            // arm signal and word of command, not by a new briefing (FM 21-100, 1941, and FM 22-5:
+            // arm-and-hand signals for the squad formations, "halt", "forward"; H.Dv. 130/2a:
+            // Zeichen and Zuruf; grade C). The men keep the order they hold.
+            let sig = self.movement_signals(order.as_ref().map(|o| &o.task));
+            if !sig.is_empty() {
+                self.relayed = true;
+                self.signals.extend(sig);
+            }
+            if let Some(Task::Move { to, formation, .. }) = order.as_ref().map(|o| &o.task) {
+                self.last_move = Some((*to, *formation));
+            }
+            self.halt_held = matches!(order.as_ref().map(|o| &o.task), Some(Task::Halt));
         }
         let task = order.as_ref().map(|o| o.task.clone());
 
@@ -197,6 +222,14 @@ impl SquadLeaderDrill {
                     }
                 }
                 Command::Advance if from_sup => self.superior_advance = true,
+                // movement signals from the platoon leader, passed on to the squad
+                Command::Formation(_) | Command::Halt | Command::Forward if from_sup => {
+                    self.halted = c == Command::Halt;
+                    if let (Command::Formation(f), Some(m)) = (c, self.last_move.as_mut()) {
+                        m.1 = f;
+                    }
+                    self.signals.push_back(c);
+                }
                 Command::FallBack if from_sup => {
                     self.shout(Command::FallBack);
                     self.fallback_at = t;
@@ -253,6 +286,17 @@ impl SquadLeaderDrill {
                 self.brief_at = None;
             }
         }
+        // movement signals: the arm signal (no utterance), the word of command after it
+        if let Some(c) = self.signals.pop_front() {
+            if !plan.say(Act::Say { channel: Channel::HandSignal, to: Addressee::Unit(obs.billet.unit), content: Content::Command(c) }) {
+                self.signals.push_front(c);
+            } else {
+                plan.note(41, "arm signal to the squad");
+                if !sit.fire_recent {
+                    self.shout(c);
+                }
+            }
+        }
         // one utterance at a time: drill commands first, then reports upward
         if can_say(obs) && plan.say.is_none() {
             if let Some(code) = self.whistle.take() {
@@ -275,6 +319,58 @@ impl SquadLeaderDrill {
                 }
             }
         }
+    }
+
+    /// Signals that take the squad from the movement in force to `task` without a new order:
+    /// a new formation on the same destination, a halt, or going on after one.
+    fn movement_signals(&self, task: Option<&Task>) -> Vec<Command> {
+        let Some((to0, f0)) = self.last_move else { return vec![] };
+        match task {
+            Some(Task::Halt) => vec![Command::Halt],
+            Some(Task::Move { to, formation, .. }) if to.dist(to0) <= 5.0 => {
+                let mut v = vec![];
+                if self.halt_held {
+                    v.push(Command::Forward);
+                }
+                if *formation != f0 {
+                    v.push(Command::Formation(*formation));
+                }
+                if v.is_empty() { v.push(Command::Forward); }
+                v
+            }
+            _ => vec![],
+        }
+    }
+
+    /// The leader regulates his pace so that his men can keep their places (FM 21-100, 1941;
+    /// grade D, wording not checked): he waits while a third or more of the men he can place are
+    /// more than two intervals behind their places in the formation (a squad changing from file
+    /// to line, men held up by an obstacle). Scouts (ahead) and gun numbers (by the gun) are not
+    /// counted.
+    fn squad_lagging(&self, obs: &Observation, sit: &Sit, to: V2) -> bool {
+        let me = obs.me;
+        let Some((_, f)) = self.last_move else { return false };
+        let d = (obs.billet.interval_m.max(2.0) * crate::individual::interval_kept(obs.billet.proficiency)).max(crate::individual::MIN_SPACING_M);
+        let h = bearing(me.pos, to);
+        let fwd = V2::from_angle(h);
+        let roles = &obs.billet.member_roles;
+        let (mut n, mut behind) = (0, 0);
+        for &m in obs.billet.unit_members.iter().filter(|&&m| m != me.id) {
+            let role = roles.iter().find(|r| r.0 == m).map(|r| r.1);
+            if matches!(role, Some(Billet::Scout | Billet::AsstAutoRifleman | Billet::AmmoBearer | Billet::MgAssistant | Billet::MgAmmo)) {
+                continue;
+            }
+            if obs.belief.friend(m).is_some_and(|x| matches!(x.status, FriendStatus::Down | FriendStatus::Wounded)) {
+                continue;
+            }
+            let Some(p) = sit.friend_pos(obs, m) else { continue };
+            let slot = to_world(me.pos, h, formation_offset(f, slot_index(obs.billet, m), d));
+            n += 1;
+            if (slot - p).dot(fwd) > 2.0 * d {
+                behind += 1;
+            }
+        }
+        n > 0 && 3 * behind >= n
     }
 
     /// Casualty and pinned reports from the friendly picture.
@@ -376,7 +472,14 @@ impl SquadLeaderDrill {
                             self.set_phase(Phase::Done, t);
                             self.complete(t);
                         } else {
-                            plan.go(to, pace, 35, "move: leading the squad to the destination");
+                            if self.halted {
+                                plan.stay(35, "halt: the platoon is halted");
+                                plan.set_posture(35, Posture::Kneeling);
+                            } else if self.squad_lagging(obs, sit, to) {
+                                plan.stay(35, "move: halting for the squad to close up");
+                            } else {
+                                plan.go(to, pace, 35, "move: leading the squad to the destination");
+                            }
                         }
                     }
                     Phase::Contact => {
@@ -595,7 +698,17 @@ impl SquadLeaderDrill {
             }
             Phase::Final => {
                 ind.assault_fire = true;
-                if d <= 8.0 {
+                // An objective in a trench or hole is reached by getting into it, not by lying at
+                // its lip: the assault is carried into the position (FM 7-10, 1944, and FM 21-100,
+                // 1941: the assault on a trench, the men jump in and clear it; grade C). Stopping
+                // 8 m short left the leader lying on the open ground in front of the parapet,
+                // where the defender on the fire step shot down at him and he could not fire
+                // back below the parapet, and his comrades' fire was held for the friend beside
+                // the target (cqb-pair before 2026-12-08: entry in 19 % of runs).
+                let entry = if in_cut(obs.map, obj) && !in_cut(obs.map, me.pos) { obs.map.snap_into_cut(me.pos, 8.0).filter(|e| e.dist(obj) <= 10.0) } else { None };
+                if let Some(e) = entry.filter(|_| d <= 10.0) {
+                    plan.go(e, Pace::Rush, 75, "final assault: into the trench");
+                } else if d <= 8.0 {
                     self.complete(t);
                     if ind.clear_frame(obs, me.pos, obj).is_some() {
                         self.start_clearing(obs, t);

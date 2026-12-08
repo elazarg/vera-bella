@@ -1,5 +1,7 @@
 //! rb-sim: the kernel, the fidelity policy, scenarios and the 1944 data pack.
+pub mod drills;
 pub mod era1944;
+pub mod exercises;
 pub mod fidelity;
 pub mod kernel;
 pub mod profile;
@@ -47,9 +49,14 @@ pub fn outcome(sim: &Sim, sc: &scenario::Scenario, limit: f64) -> Option<Outcome
             if w.t >= limit { return Some(if near(def, 150.0) > 0 { Outcome::DefenderHeld } else { Outcome::TimeLimit }) }
         }
         scenario::Kind::Meeting => if w.t >= limit { return Some(Outcome::TimeLimit) },
+        // A close-combat exercise (an enemy present, rb-sim `exercises`): over when one side has
+        // no able man (the checks above), else at the time limit.
+        scenario::Kind::Exercise if total(def) > 0 => if w.t >= limit { return Some(Outcome::DefenderHeld) },
         scenario::Kind::Exercise => {
             // Over once everyone has come to rest and fallen silent (after the first 30 s), or at the time limit.
-            let at_rest = w.t >= 30.0 && !w.persons.iter().any(|p| p.side == att && p.can_act() && (p.moving() || p.move_to.is_some() || matches!(p.busy, rb_core::person::Busy::Speaking { .. })));
+            // (not while an order of the exercise's timetable is still to come: a drill's halt)
+            let scheduled = w.units.iter().any(|u| u.orders.iter().any(|o| matches!(o.trigger, rb_core::c2::Trigger::AtTime(at) if at > w.t)));
+            let at_rest = w.t >= 30.0 && !scheduled && !w.persons.iter().any(|p| p.side == att && p.can_act() && (p.moving() || p.move_to.is_some() || matches!(p.busy, rb_core::person::Busy::Speaking { .. })));
             if at_rest || w.t >= limit { return Some(if near(att, 25.0) > 0 { Outcome::AttackerTookObjective } else { Outcome::TimeLimit }) }
         }
     }

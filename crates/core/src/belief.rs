@@ -42,10 +42,25 @@ pub struct FriendMark {
     pub status: FriendStatus,
 }
 
+/// Where a friendly unit seen as a group (`Percept::SawElement`) was: centre, radius about it,
+/// men in it and of them down, their posture, when.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ElementMark {
+    pub unit: crate::UnitId,
+    pub pos: V2,
+    pub extent_m: f64,
+    pub strength: u16,
+    pub down: u16,
+    pub posture: crate::person::Posture,
+    pub at: Time,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Belief {
     pub contacts: Vec<Contact>,
     pub friends: Vec<FriendMark>,
+    /// Friendly units last seen as groups (one mark per unit).
+    pub elements: Vec<ElementMark>,
     /// Orders this person holds (as received, possibly incomplete).
     pub orders: Vec<Order>,
     /// Time of the last incoming fire noticed.
