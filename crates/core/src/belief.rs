@@ -147,6 +147,8 @@ pub struct SituationEstimate {
     pub phase: PhaseBelief,
     /// Own machine gun or automatic rifle last seen firing, and whether one is known at all.
     pub own_mg_fired_at: Option<Time>,
+    /// Last time a friend was seen throwing (a burst soon after is ours).
+    pub friend_throw_at: Option<Time>,
     /// 0 quiet .. 1 desperate.
     pub severity: f64,
     /// The part of `severity` that is appraisal of what others do and what is coming

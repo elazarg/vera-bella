@@ -12,6 +12,7 @@ fn usage() -> ! {
   rb batch  [--runs N] [--seed0 N] [variant flags]  Monte Carlo, aggregate statistics
   rb ab     [--runs N] --b <variant flags>          A vs B on common random numbers
   rb replay [--seed N] [variant flags] --out FILE   export a replay (JSON) for the viewer
+            [--hz N] [--no-legacy]                  schema v2 track rate (default 2); drop the v1 frames
   rb validate [--runs N]                            engagement-level bands over all scenarios (docs/03)
   rb lodcheck [--runs N]                            fidelity-switch consistency test (P9)
   rb probe  [--seed N] --out ID@T                   a person's beliefs next to the truth at time T
@@ -20,10 +21,10 @@ variant flags: --scenario NAME|all --us-green --us-veteran --ger-green --ger-vet
 }
 
 #[derive(Clone)]
-struct Opts { cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String }
+struct Opts { cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool }
 
 fn parse(args: &[String]) -> (Opts, Option<Opts>) {
-    let mut a = Opts { cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into() };
+    let mut a = Opts { cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false };
     let mut b: Option<Opts> = None;
     let mut i = 0;
     while i < args.len() {
@@ -37,6 +38,8 @@ fn parse(args: &[String]) -> (Opts, Option<Opts>) {
             "--out" => { cur.out = Some(num(&mut i)); }
             "--scenario" => { cur.scenario = num(&mut i); }
             "--log" => cur.log = true,
+            "--hz" => { cur.hz = num(&mut i).parse::<u32>().unwrap().clamp(1, 10); }
+            "--no-legacy" => cur.no_legacy = true,
             "--us-green" => cur.cfg.us_quality = Quality::GREEN,
             "--us-veteran" => cur.cfg.us_quality = Quality::VETERAN,
             "--ger-green" => cur.cfg.ger_quality = Quality::GREEN,
@@ -290,9 +293,15 @@ fn main() {
     }
 }
 
-/// Re-simulate a run and record frames once per second for the observer viewer.
+/// Re-simulate a run and record frames for the viewers.
+///
+/// Schema v1 (`frames`, `events`, `terrain.height/veg/walls`) is kept for viewer/index.html.
+/// Schema v2 adds `schema_version`, `meta`, `terrain2`, extra trailing fields on walls and
+/// persons, `frames2` (quantised change-only person tracks at `--hz`, exact-time effects) and
+/// `events2`. render/SCHEMA.md documents both. The export only reads the World.
 fn replay(o: &Opts) -> String {
     use std::fmt::Write as _;
+    use rb_core::person::{Busy, NerveState, Pace, Posture};
     let sc = &scenarios(o)[0];
     let terrain = (sc.terrain)();
     let mut w = (sc.build)(&o.cfg, &terrain);
@@ -300,73 +309,191 @@ fn replay(o: &Opts) -> String {
     let ctrls = rb_sim::default_controllers(&w);
     let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
     sim.policy.enabled = !o.no_lod;
+    let esc = |x: &str| x.replace('\\', "\\\\").replace('"', "'");
     let mut s = String::new();
+    write!(s, "{{\"schema_version\":2,").unwrap();
     let t = &sim.w.terrain;
-    write!(s, "{{\"terrain\":{{\"w\":{},\"h\":{},\"cell\":{},\"nx\":{},\"ny\":{},", t.width_m(), t.depth_m(), t.cell_m, t.nx, t.ny).unwrap();
+    write!(s, "\"terrain\":{{\"w\":{},\"h\":{},\"cell\":{},\"nx\":{},\"ny\":{},", t.width_m(), t.depth_m(), t.cell_m, t.nx, t.ny).unwrap();
     // Downsample rasters ×2 for size.
     let (sx, sy) = ((t.nx + 1) / 2, (t.ny + 1) / 2);
     write!(s, "\"sx\":{sx},\"sy\":{sy},\"height\":[").unwrap();
     for j in 0..sy { for i in 0..sx { let k = (j * 2).min(t.ny - 1) * t.nx + (i * 2).min(t.nx - 1); write!(s, "{:.1},", t.height_m[k]).unwrap(); } }
     s.pop(); s.push_str("],\"veg\":[");
     for j in 0..sy { for i in 0..sx { let k = (j * 2).min(t.ny - 1) * t.nx + (i * 2).min(t.nx - 1); write!(s, "{:.2},", t.veg_extinction[k] * (t.veg_height_m[k] > 0.0) as i32 as f32).unwrap(); } }
+    // v2: walls carry height and thickness after the v1 fields.
     s.pop(); s.push_str("],\"walls\":[");
-    for wl in &t.walls { write!(s, "[{:.1},{:.1},{:.1},{:.1},\"{:?}\"],", wl.a.x, wl.a.y, wl.b.x, wl.b.y, wl.material).unwrap(); }
+    for wl in &t.walls { write!(s, "[{:.1},{:.1},{:.1},{:.1},\"{:?}\",{:.2},{:.2}],", wl.a.x, wl.a.y, wl.b.x, wl.b.y, wl.material, wl.height_m, wl.thickness_m).unwrap(); }
     if !t.walls.is_empty() { s.pop(); }
-    s.push_str("]},\"units\":[");
-    for u in &sim.w.units { write!(s, "{{\"name\":\"{}\",\"side\":{}}},", u.name, u.side.0).unwrap(); }
+    s.push_str("]},");
+    // v2: full-resolution rasters. Heights in cm, delta-coded in row-major order; vegetation
+    // height (dm) and extinction (1/1000 m) run-length coded as [value, run, ...].
+    {
+        write!(s, "\"terrain2\":{{\"cell\":{},\"nx\":{},\"ny\":{},\"h_cm\":[", t.cell_m, t.nx, t.ny).unwrap();
+        let mut prev = 0i64;
+        for &h in &t.height_m { let v = (h as f64 * 100.0).round() as i64; write!(s, "{},", v - prev).unwrap(); prev = v; }
+        s.pop();
+        let rle = |s: &mut String, vals: Vec<i64>| {
+            let mut k = 0;
+            while k < vals.len() { let v = vals[k]; let mut n = 1; while k + n < vals.len() && vals[k + n] == v { n += 1; } write!(s, "{v},{n},").unwrap(); k += n; }
+            s.pop();
+        };
+        s.push_str("],\"veg_h_dm\":[");
+        rle(&mut s, t.veg_height_m.iter().map(|&v| (v as f64 * 10.0).round() as i64).collect());
+        s.push_str("],\"veg_k_milli\":[");
+        rle(&mut s, t.veg_extinction.iter().zip(&t.veg_height_m).map(|(&k, &h)| if h > 0.0 { (k as f64 * 1000.0).round() as i64 } else { 0 }).collect());
+        s.push_str("]},");
+    }
+    {
+        let w = &sim.w;
+        let sides: Vec<String> = w.sides.iter().map(|x| format!("\"{}\"", esc(&x.name))).collect();
+        write!(s, "\"meta\":{{\"scenario\":\"{}\",\"seed\":{},\"dt\":{},\"hz\":{},\"attacker\":{},\"objective\":[{:.1},{:.1}],\"wind\":[{:.2},{:.2}],\"sides\":[{}],\"lod\":{}}},",
+            sc.name, o.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), !o.no_lod).unwrap();
+    }
+    s.push_str("\"units\":[");
+    for u in &sim.w.units {
+        let parent = u.parent.map(|p| p.0 as i64).unwrap_or(-1);
+        write!(s, "{{\"name\":\"{}\",\"side\":{},\"echelon\":\"{:?}\",\"parent\":{},\"members\":[{}]}},", esc(&u.name), u.side.0, u.echelon, parent,
+            u.members.iter().map(|m| m.0.to_string()).collect::<Vec<_>>().join(",")).unwrap();
+    }
     s.pop(); s.push_str("],\"persons\":[");
-    for p in &sim.w.persons { write!(s, "{{\"name\":\"{}\",\"side\":{},\"unit\":{},\"billet\":\"{:?}\"}},", p.name, p.side.0, p.unit.0, p.billet).unwrap(); }
+    for p in &sim.w.persons {
+        let (wn, wc) = match &p.kit.weapon { Some(ws) => { let ty = sim.w.catalogue.weapon(ws.ty); (ty.name, format!("{:?}", ty.class)) } None => ("", "None".into()) };
+        write!(s, "{{\"name\":\"{}\",\"side\":{},\"unit\":{},\"billet\":\"{:?}\",\"weapon\":\"{}\",\"wclass\":\"{}\",\"leader\":{}}},",
+            esc(&p.name), p.side.0, p.unit.0, p.billet, wn, wc, p.billet.is_leader()).unwrap();
+    }
     s.pop(); s.push_str("],\"frames\":[");
     let mut shots: Vec<String> = vec![];
     let mut booms: Vec<String> = vec![];
+    // v2 accumulators (flushed every v2 sample).
+    let (mut s2, mut h2, mut n2, mut g2, mut b2, mut w2): (Vec<String>, Vec<String>, Vec<String>, Vec<String>, Vec<String>, Vec<String>) = Default::default();
+    let mut frames2 = String::new();
+    let np = sim.w.persons.len();
+    let mut last_rec: Vec<Option<[i64; 5]>> = vec![None; np];
+    let mut smoke_last: BTreeMap<i64, (f64, String)> = BTreeMap::new();
+    let mut last_leader: Vec<i64> = vec![-2; sim.w.units.len()];
+    let ticks_per_s = (1.0 / sim.w.dt).round().max(1.0) as u64;
+    let v2_every = (ticks_per_s / o.hz as u64).max(1);
     let mut last_ev = 0;
+    let mut first = true;
     let outcome = loop {
         sim.step();
         // Collect shot lines and hits every tick from the event log.
         let evs = &sim.w.log.events;
         for e in &evs[last_ev..] {
             match e {
-                Event::Shot { t, shooter, from, aim, rounds } => shots.push(format!("[{:.1},{},{:.1},{:.1},{:.1},{:.1},{}]", t, shooter.0, from.x, from.y, aim.x, aim.y, rounds)),
-                Event::Detonation { at, .. } => booms.push(format!("[{:.1},{:.1}]", at.x, at.y)),
+                Event::Shot { t, shooter, from, aim, rounds } => {
+                    shots.push(format!("[{:.1},{},{:.1},{:.1},{:.1},{:.1},{}]", t, shooter.0, from.x, from.y, aim.x, aim.y, rounds));
+                    s2.push(format!("{:.2},{},{:.1},{:.1},{:.1},{:.1},{}", t, shooter.0, from.x, from.y, aim.x, aim.y, rounds));
+                }
+                Event::Detonation { t, at } => { booms.push(format!("[{:.1},{:.1}]", at.x, at.y)); b2.push(format!("{:.2},{:.1},{:.1}", t, at.x, at.y)); }
+                Event::Hit { t, shooter, victim, region, range_m, .. } => h2.push(format!("{:.2},{},{},{},{:.0}", t, shooter.0, victim.0, *region as u8, range_m)),
+                Event::NearMiss { t, victim, miss_m, .. } => n2.push(format!("{:.2},{},{:.1}", t, victim.0, miss_m)),
+                Event::Grenade { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},0", t, thrower.0, at.x, at.y)),
+                Event::Smoke { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},1", t, thrower.0, at.x, at.y)),
+                Event::Wounded { t, who, region, ais } => w2.push(format!("{:.2},{},{},{}", t, who.0, *region as u8, ais)),
                 _ => {}
             }
         }
         last_ev = evs.len();
-        if sim.w.tick % 10 == 0 {
-            write!(s, "{{\"t\":{:.1},\"p\":[", sim.w.t).unwrap();
-            for p in &sim.w.persons {
+        if sim.w.tick % v2_every == 0 {
+            let w = &sim.w;
+            write!(frames2, "{{\"t\":{:.2},\"p\":[", w.t).unwrap();
+            let mut any = false;
+            for (i, p) in w.persons.iter().enumerate() {
                 let st = if p.body.dead { 3 } else if p.is_casualty() { 2 } else if p.body.is_wounded() { 1 } else { 0 };
-                let nv = match p.nerve.state { rb_core::person::NerveState::Steady => 0, rb_core::person::NerveState::Pinned => 1, rb_core::person::NerveState::Shaken => 2, rb_core::person::NerveState::Broken => 3 };
-                let po = match p.posture { rb_core::person::Posture::Standing => 0, rb_core::person::Posture::Kneeling => 1, rb_core::person::Posture::Prone => 2 };
-                let lod = (sim.w.unit(p.unit).fidelity == rb_core::org::Fidelity::Element) as u8;
-                write!(s, "[{:.1},{:.1},{},{},{},{:.2},{}],", p.pos.x, p.pos.y, st, nv, po, p.nerve.suppression, lod).unwrap();
+                let nv = match p.nerve.state { NerveState::Steady => 0, NerveState::Pinned => 1, NerveState::Shaken => 2, NerveState::Broken => 3 };
+                let po = match p.posture { Posture::Standing => 0, Posture::Kneeling => 1, Posture::Prone => 2 };
+                let mv = if !p.moving() { 0 } else { match p.pace { Pace::Crawl => 1, Pace::Walk => 2, Pace::Quick => 3, Pace::Rush => 4 } };
+                let lod = (w.unit(p.unit).fidelity == rb_core::org::Fidelity::Element) as i64;
+                let busy = match p.busy { Busy::Free => 0, Busy::Reloading { .. } => 1, Busy::ClearingStoppage { .. } => 2, Busy::Speaking { .. } => 3, Busy::Throwing { .. } => 4, Busy::Treating { .. } => 5, Busy::ChangingPosture { .. } => 6 };
+                let sup = (p.nerve.suppression * 4.0).round().clamp(0.0, 15.0) as i64;
+                let packed = po | st << 2 | nv << 4 | mv << 6 | lod << 9 | busy << 10 | sup << 13 | (p.out_of_action as i64) << 17 | (p.kit.grenades.min(15) as i64) << 18;
+                let fq = ((p.facing / std::f64::consts::TAU * 64.0).round() as i64).rem_euclid(64);
+                let ammo = p.kit.weapon.as_ref().map(|ws| (ws.loaded + ws.spare) as i64).unwrap_or(0);
+                let rec = [(p.pos.x * 10.0).round() as i64, (p.pos.y * 10.0).round() as i64, fq, packed, ammo];
+                if last_rec[i] != Some(rec) {
+                    // x, y are deltas from this person's previous record (absolute on the first).
+                    let (px, py) = last_rec[i].map(|r| (r[0], r[1])).unwrap_or((0, 0));
+                    write!(frames2, "{},{},{},{},{},{},", i, rec[0] - px, rec[1] - py, rec[2], rec[3], rec[4]).unwrap();
+                    last_rec[i] = Some(rec); any = true;
+                }
             }
-            s.pop();
-            let smoke: Vec<String> = sim.w.smoke.iter().map(|c| format!("[{:.1},{:.1},{:.1},{:.2}]", c.pos.x, c.pos.y, c.sigma_m, c.centre_depth)).collect();
-            write!(s, "],\"shots\":[{}],\"booms\":[{}],\"smoke\":[{}]}},", shots.join(","), booms.join(","), smoke.join(",")).unwrap();
+            if any { frames2.pop(); }
+            frames2.push(']');
+            let mut lead = vec![];
+            for (ui, u) in w.units.iter().enumerate() {
+                let l = u.members.iter().find(|m| w.person(**m).can_act() && !w.person(**m).is_casualty()).map(|m| m.0 as i64).unwrap_or(-1);
+                if l != last_leader[ui] { lead.push(format!("{ui},{l}")); last_leader[ui] = l; }
+            }
+            // Smoke clouds: a keyed sample when the quantised state changed and at least
+            // SMOKE_KEY_S since that cloud's previous key; "kx" lists clouds that are gone.
+            const SMOKE_KEY_S: f64 = 2.0;
+            let mut smoke: Vec<String> = vec![];
+            let mut alive = std::collections::BTreeSet::new();
+            for c in &w.smoke {
+                let id = (c.born * 10.0).round() as i64 * 1000 + c.source.map(|x| x.0 as i64).unwrap_or(999);
+                alive.insert(id);
+                let rec = format!("{},{:.1},{:.1},{:.1},{:.1},{:.1},{}", id, c.pos.x, c.pos.y, c.sigma_m, c.height_m, c.centre_depth, c.kind as u8);
+                let due = match smoke_last.get(&id) { None => true, Some((tl, r)) => w.t - tl >= SMOKE_KEY_S - 1e-6 && *r != rec };
+                if due { smoke_last.insert(id, (w.t, rec.clone())); smoke.push(rec); }
+            }
+            let gone: Vec<i64> = smoke_last.keys().filter(|k| !alive.contains(k)).copied().collect();
+            for k in &gone { smoke_last.remove(k); }
+            for (key, v) in [("s", &mut s2), ("h", &mut h2), ("n", &mut n2), ("g", &mut g2), ("b", &mut b2), ("w", &mut w2)] {
+                if !v.is_empty() { write!(frames2, ",\"{key}\":[{}]", v.join(",")).unwrap(); v.clear(); }
+            }
+            if !lead.is_empty() { write!(frames2, ",\"L\":[{}]", lead.join(",")).unwrap(); }
+            if !smoke.is_empty() { write!(frames2, ",\"k\":[{}]", smoke.join(",")).unwrap(); }
+            if !gone.is_empty() { write!(frames2, ",\"kx\":[{}]", gone.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")).unwrap(); }
+            frames2.push_str("},");
+        }
+        if sim.w.tick % ticks_per_s == 0 {
+            if !o.no_legacy {
+                write!(s, "{{\"t\":{:.1},\"p\":[", sim.w.t).unwrap();
+                for p in &sim.w.persons {
+                    let st = if p.body.dead { 3 } else if p.is_casualty() { 2 } else if p.body.is_wounded() { 1 } else { 0 };
+                    let nv = match p.nerve.state { NerveState::Steady => 0, NerveState::Pinned => 1, NerveState::Shaken => 2, NerveState::Broken => 3 };
+                    let po = match p.posture { Posture::Standing => 0, Posture::Kneeling => 1, Posture::Prone => 2 };
+                    let lod = (sim.w.unit(p.unit).fidelity == rb_core::org::Fidelity::Element) as u8;
+                    write!(s, "[{:.1},{:.1},{},{},{},{:.2},{}],", p.pos.x, p.pos.y, st, nv, po, p.nerve.suppression, lod).unwrap();
+                }
+                s.pop();
+                let smoke: Vec<String> = sim.w.smoke.iter().map(|c| format!("[{:.1},{:.1},{:.1},{:.2}]", c.pos.x, c.pos.y, c.sigma_m, c.centre_depth)).collect();
+                write!(s, "],\"shots\":[{}],\"booms\":[{}],\"smoke\":[{}]}},", shots.join(","), booms.join(","), smoke.join(",")).unwrap();
+                first = false;
+            }
             shots.clear(); booms.clear();
             if let Some(oc) = rb_sim::outcome(&sim, sc, o.cfg.time_limit_s) { break oc }
         }
     };
-    s.pop();
-    s.push_str("],\"events\":[");
+    if !first { s.pop(); }
+    frames2.pop();
+    write!(s, "],\"frames2\":[{frames2}],\"events\":[").unwrap();
     let w = &sim.w;
     let name = |p: rb_core::PersonId| { let x = w.person(p); format!("{} {}", w.unit(x.unit).name, x.name).replace('"', "'") };
+    let mut ev2 = String::new();
     for e in &w.log.events {
         let l = match e {
-            Event::Hit { t, shooter, victim, region, range_m, .. } => Some((*t, format!("{} hits {} ({:?}) at {:.0} m", name(*shooter), name(*victim), region, range_m))),
-            Event::Died { t, who } => Some((*t, format!("{} died", name(*who)))),
-            Event::NerveChange { t, who, to, .. } => Some((*t, format!("{} is {:?}", name(*who), to))),
-            Event::MsgSent { t, sender, channel, summary, .. } => Some((*t, format!("{} ({:?}): {}", name(*sender), channel, summary).replace('"', "'"))),
-            Event::Succession { t, unit, new_leader } => Some((*t, format!("{} now led by {}", w.unit(*unit).name, name(*new_leader)))),
-            Event::FidelityChange { t, unit, to } => Some((*t, format!("{} simulated as {:?}", w.unit(*unit).name, to))),
-            Event::Grenade { t, thrower, .. } => Some((*t, format!("{} throws a grenade", name(*thrower)))),
-            Event::Smoke { t, thrower, .. } => Some((*t, format!("{} throws smoke", name(*thrower)))),
+            Event::Hit { t, shooter, victim, region, range_m, .. } => Some((*t, format!("{} hits {} ({:?}) at {:.0} m", name(*shooter), name(*victim), region, range_m), "hit", Some(*shooter), Some(*victim))),
+            Event::Died { t, who } => Some((*t, format!("{} died", name(*who)), "died", Some(*who), None)),
+            Event::Incapacitated { t, who } => Some((*t, format!("{} is down", name(*who)), "down", Some(*who), None)),
+            Event::NerveChange { t, who, to, .. } => Some((*t, format!("{} is {:?}", name(*who), to), "nerve", Some(*who), None)),
+            Event::MsgSent { t, sender, channel, summary, .. } => Some((*t, format!("{} ({:?}): {}", name(*sender), channel, summary).replace('"', "'"), "say", Some(*sender), None)),
+            Event::Succession { t, unit, new_leader } => Some((*t, format!("{} now led by {}", w.unit(*unit).name, name(*new_leader)), "command", Some(*new_leader), None)),
+            Event::FidelityChange { t, unit, to } => Some((*t, format!("{} simulated as {:?}", w.unit(*unit).name, to), "lod", None, None)),
+            Event::Grenade { t, thrower, .. } => Some((*t, format!("{} throws a grenade", name(*thrower)), "grenade", Some(*thrower), None)),
+            Event::Smoke { t, thrower, .. } => Some((*t, format!("{} throws smoke", name(*thrower)), "smoke", Some(*thrower), None)),
             _ => None,
         };
-        if let Some((t, l)) = l { write!(s, "[{:.1},\"{}\"],", t, l).unwrap(); }
+        if let Some((t, l, kind, a, b)) = l {
+            // v1 event list: only the kinds it always had.
+            if kind != "down" { write!(s, "[{:.1},\"{}\"],", t, esc(&l)).unwrap(); }
+            let id = |x: Option<rb_core::PersonId>| x.map(|p| p.0 as i64).unwrap_or(-1);
+            write!(ev2, "[{:.2},\"{}\",{},{},\"{}\"],", t, kind, id(a), id(b), esc(&l)).unwrap();
+        }
     }
     if s.ends_with(',') { s.pop(); }
-    write!(s, "],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\"}}", outcome, sc.name, sc.summary).unwrap();
+    ev2.pop();
+    write!(s, "],\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, sc.name, esc(sc.summary), sim.w.t).unwrap();
     s
 }

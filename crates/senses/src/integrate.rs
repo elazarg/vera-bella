@@ -51,6 +51,7 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
     // Leaders as they stand before this step's nerve updates (order-independent).
     let ralliers = ralliers(w);
     // Designated unit leaders (first in each unit's succession list), by person index.
+    let kc = crate::situation::Consts::new(dt);
     let mut unit_leaders = vec![false; w.persons.len()];
     for u in &w.units { if let Some(&l) = u.members.first() { if let Some(x) = unit_leaders.get_mut(l.0 as usize) { *x = true; } } }
     for i in 0..w.persons.len() {
@@ -64,28 +65,12 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
             nt.clear();
             let cues = update_belief(p, ps, ib, t, dt, next_key, nt);
             let members: &[PersonId] = units.get(p.unit.0 as usize).map_or(&[], |u| u.members.as_slice());
-            crate::situation::update(p, ps, nt, members, &unit_leaders, ctx.cohesion, cues.isolated, t, dt);
+            crate::situation::update(p, ps, nt, members, &unit_leaders, ctx.cohesion, cues.isolated, t, &kc);
             cues
         } else {
             Cues { hit: ps.iter().any(|x| matches!(x, Percept::Hit { .. })), ..Cues::default() }
         };
         if let Some(e) = update_nerve(p, ps, &cues, &ctx, t, dt) { w.log.push(e); }
-    }
-    // SITDBG (temporary)
-    if std::env::var_os("SITDBG").is_some() && ((t / 0.5).round() as i64) % 120 == 0 {
-        use rb_core::belief::LeaderState;
-        let pr = k::EV_PRIOR.v(); let sat = k::EV_SAT.v();
-        for side in 0..2u8 {
-            let ps: Vec<_> = w.persons.iter().filter(|p| p.side.0 == side && p.can_act()).collect();
-            let n = ps.len().max(1) as f64;
-            let m = |f: &dyn Fn(&rb_core::belief::SituationEstimate) -> f64| ps.iter().map(|p| f(&p.belief.situation)).sum::<f64>() / n;
-            eprintln!("t={t:.0} side {side} n={} sevA {:.2} thr {:.2} down {:.2} loss {:.2} pin {:.2} fall {:.2} lead {:.2} asl {:.2} flank {:.2} mom {:.2} stress {:.2}", ps.len(),
-                m(&|s| s.severity_appraisal), m(&|s| s.threat.iter().fold(0.0f64, |a, x| a.max(x.intensity))), m(&|s| s.friends_down.above(pr, sat)), m(&|s| s.unit_down_frac),
-                m(&|s| s.friends_pinned.above(pr, sat)), m(&|s| s.friends_falling_back.above(pr, sat)),
-                m(&|s| match s.leader { LeaderState::Down { .. } => 1.0, LeaderState::Pinned | LeaderState::NotSeen { .. } => 0.3, _ => 0.0 }),
-                m(&|s| s.enemy_assaulting.above(pr, sat)), m(&|s| s.flank_or_rear_threat.above(pr, sat)), m(&|s| s.momentum),
-                ps.iter().map(|p| p.nerve.stress).sum::<f64>() / n);
-        }
     }
 }
 

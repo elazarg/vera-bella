@@ -332,7 +332,7 @@ pub const SEV_W_PINNED: Param = Param::new(0.05, "1", Grade::T, "estimate");
 pub const SEV_W_FALLBACK: Param = Param::new(0.15, "1", Grade::T, "friends seen fleeing: the strongest social cue");
 pub const SEV_W_LEADER: Param = Param::new(0.2, "1", Grade::T, "leader down (x1), pinned or not seen (x0.3)");
 pub const SEV_W_ASSAULT: Param = Param::new(0.4, "1", Grade::T, "estimate");
-pub const SEV_W_FLANK: Param = Param::new(0.3, "1", Grade::T, "estimate");
+pub const SEV_W_FLANK: Param = Param::new(0.15, "1", Grade::T, "estimate");
 pub const SEV_W_ISOLATED: Param = Param::new(0.15, "1", Grade::T, "estimate");
 pub const SEV_W_WOUND: Param = Param::new(0.2, "1", Grade::T, "estimate");
 /// Stress rate per unit of appraisal severity, 1/s (replaces the former friend-down impulse).

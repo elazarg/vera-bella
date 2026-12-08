@@ -34,6 +34,33 @@ impl Noticed {
     }
 }
 
+/// Per-step constants (decay factors, saturation factors e^-w), computed once per integrate call.
+#[derive(Debug, Default, Clone, Copy)]
+pub(crate) struct Consts {
+    dt: f64,
+    u: f64,
+    k_threat: f64,
+    k_assault: f64, k_flank: f64, k_down: f64, k_pinned: f64, k_fallback: f64, k_engaging: f64, k_phase: f64, k_momentum: f64,
+    keep_heard: f64, keep_near_miss: f64, keep_seen: f64, keep_seen_firing: f64, keep_prone: f64, keep_friend_fire: f64, keep_tracer: f64, keep_strikes: f64,
+}
+impl Consts {
+    pub fn new(dt: f64) -> Consts {
+        let cu = dt / k::CUE_UNIT_S.v();
+        let d = |tau: f64| (-dt / tau).exp();
+        let e = |w: f64| (-w).exp();
+        Consts {
+            dt, u: cu, k_threat: d(k::TAU_THREAT_S.v()),
+            k_assault: d(k::TAU_ASSAULT_S.v()), k_flank: d(k::TAU_FLANK_S.v()), k_down: d(k::TAU_DOWN_S.v()), k_pinned: d(k::TAU_PINNED_S.v()),
+            k_fallback: d(k::TAU_FALLBACK_S.v()), k_engaging: d(k::TAU_ENGAGING_S.v()), k_phase: d(k::TAU_PHASE_S.v()), k_momentum: d(k::TAU_MOMENTUM_S.v()),
+            keep_heard: e(k::W_THREAT_HEARD.v()), keep_near_miss: e(k::W_THREAT_NEAR_MISS.v()), keep_seen: e(k::W_THREAT_SEEN.v() * cu),
+            keep_seen_firing: e(k::W_THREAT_SEEN_FIRING.v() * cu), keep_prone: e(k::W_FRIEND_PRONE.v()), keep_friend_fire: e(k::W_FRIEND_FIRE.v() * cu),
+            keep_tracer: e(k::W_TRACER.v()), keep_strikes: e(0.25 * k::W_TRACER.v()),
+        }
+    }
+}
+
+fn relax(e: &mut Evidence, prior: f64, kf: f64) { e.v = prior + (e.v - prior) * kf; e.conf *= kf; }
+
 /// Observer's interpretation weight of flight cues (docs/04 §3.2 ambiguity rule, §6.4): green
 /// (no training, no cohesion) FLIGHT_W_GREEN, veteran FLIGHT_W_VETERAN.
 pub(crate) fn flight_weight(training: f64, cohesion: f64) -> f64 {
@@ -51,18 +78,30 @@ fn init(s: &mut SituationEstimate) {
 }
 
 /// Saturating threat update of the sector containing `bearing`.
-fn threat_add(s: &mut SituationEstimate, bearing: f64, w: f64, range_m: Option<f64>, direct: bool, t: Time) {
-    if w <= 0.0 { return }
-    let sec = &mut s.threat[SituationEstimate::sector(bearing)];
+/// `keep` = e^-w for weight w.
+fn threat_add(s: &mut SituationEstimate, bearing: f64, keep: f64, range_m: Option<f64>, direct: bool, t: Time) {
+    if keep >= 1.0 { return }
+    let sec = &mut s.threat[sector_fast(bearing)];
     let before = sec.intensity;
-    sec.intensity = 1.0 - (1.0 - sec.intensity) * (-w).exp();
+    sec.intensity = 1.0 - (1.0 - sec.intensity) * keep;
     let gained = sec.intensity - before;
     if sec.intensity > 0.0 {
         let own = if direct { gained } else { 0.0 };
         sec.direct = ((sec.direct * before + own) / sec.intensity).clamp(0.0, 1.0);
     }
-    if let Some(r) = range_m { sec.range_m = Some(sec.range_m.map_or(r, |x| if t - sec.at > k::TAU_THREAT_S.v() { r } else { x.min(r) })); }
+    if let Some(r) = range_m {
+        sec.range_m = Some(match sec.range_m { Some(x) if t - sec.at <= k::TAU_THREAT_S.v() && x < r => x, _ => r });
+    }
     sec.at = t;
+}
+
+/// `SituationEstimate::sector` without a libm call (truncation of a shifted positive value).
+#[inline]
+fn sector_fast(bearing: f64) -> usize {
+    let n = THREAT_SECTORS as f64;
+    let x = bearing / std::f64::consts::TAU * n + 0.5 + 64.0 * n;
+    if !(0.0..1e9).contains(&x) { return SituationEstimate::sector(bearing) }
+    (x as usize) % THREAT_SECTORS
 }
 
 /// A seen friend counts as pinned: cowering, or flat, still and not firing while fire comes in.
@@ -74,7 +113,8 @@ fn looks_pinned(c: &PersonCues, under_fire: bool) -> bool {
 struct Rear { who: PersonId, pos: V2, c: PersonCues }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[PersonId], unit_leaders: &[bool], cohesion: f64, isolated: bool, t: Time, dt: f64) {
+pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[PersonId], unit_leaders: &[bool], cohesion: f64, isolated: bool, t: Time, kc: &Consts) {
+    let dt = kc.dt;
     let me = p.pos;
     let my_id = p.id;
     let my_side = p.side;
@@ -86,21 +126,21 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
     if s.threat.is_empty() { init(s); }
     let prior = k::EV_PRIOR.v();
     // Decay.
-    let kth = (-dt / k::TAU_THREAT_S.v()).exp();
+    let kth = kc.k_threat;
     for sec in s.threat.iter_mut() {
         sec.intensity *= kth;
         if sec.intensity < 1e-3 { *sec = ThreatSector { at: sec.at, ..ThreatSector::default() }; }
     }
-    s.enemy_assaulting.decay(prior, k::TAU_ASSAULT_S.v(), dt);
-    s.flank_or_rear_threat.decay(prior, k::TAU_FLANK_S.v(), dt);
-    s.friends_down.decay(prior, k::TAU_DOWN_S.v(), dt);
-    s.friends_pinned.decay(prior, k::TAU_PINNED_S.v(), dt);
-    s.friends_falling_back.decay(prior, k::TAU_FALLBACK_S.v(), dt);
-    s.friends_engaging.decay(prior, k::TAU_ENGAGING_S.v(), dt);
-    s.phase.advance_started.decay(prior, k::TAU_PHASE_S.v(), dt);
-    s.momentum_ev.decay(0.0, k::TAU_MOMENTUM_S.v(), dt);
+    relax(&mut s.enemy_assaulting, prior, kc.k_assault);
+    relax(&mut s.flank_or_rear_threat, prior, kc.k_flank);
+    relax(&mut s.friends_down, prior, kc.k_down);
+    relax(&mut s.friends_pinned, prior, kc.k_pinned);
+    relax(&mut s.friends_falling_back, prior, kc.k_fallback);
+    relax(&mut s.friends_engaging, prior, kc.k_engaging);
+    relax(&mut s.phase.advance_started, prior, kc.k_phase);
+    relax(&mut s.momentum_ev, 0.0, kc.k_momentum);
 
-    let u = dt / k::CUE_UNIT_S.v();
+    let u = kc.u;
     let under_fire = under_fire_at.is_some_and(|x| t - x < 10.0);
     // Expected sector of enemy fire: the watched sector, else the main threat so far, else front.
     // Expected sector of enemy fire: the established main threat, else the watched sector. With
@@ -119,7 +159,7 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
     // Bearing of incoming fire this step (for a friend seen struck).
     let mut crack: Option<f64> = None;
     for &(b, r, err) in &nt.hostile_heard {
-        threat_add(s, b, k::W_THREAT_HEARD.v(), Some(r), true, t);
+        threat_add(s, b, kc.keep_heard, Some(r), true, t);
         check_flank(b, 0.5, err);
         crack = Some(b);
     }
@@ -131,21 +171,19 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
     for x in ps {
         match *x {
             Percept::NearMiss { from_bearing: Some(b), .. } => {
-                threat_add(s, b, k::W_THREAT_NEAR_MISS.v(), None, true, t);
+                threat_add(s, b, kc.keep_near_miss, None, true, t);
                 crack = Some(b);
             }
             Percept::Saw { pos, side, firing, down, cues, .. } => {
                 if side == Some(my_side) || down { continue }
                 let d = pos - me;
                 let (b, r) = (d.angle(), d.len());
-                threat_add(s, b, k::W_THREAT_SEEN.v() * u, Some(r), true, t);
-                if firing {
-                    threat_add(s, b, k::W_THREAT_SEEN_FIRING.v() * u, Some(r), true, t);
-                    check_flank(b, u, 0.0);
-                }
-                if r < k::ASSAULT_CLOSE_M.v() { s.enemy_assaulting.add(0.5 * k::W_ASSAULT.v() * u, t); }
+                threat_add(s, b, if firing { kc.keep_seen * kc.keep_seen_firing } else { kc.keep_seen }, Some(r), true, t);
+                if firing { check_flank(b, u, 0.0); }
                 if let Some(m) = cues.motion {
                     if m.gait == Gait::Rush && m.dir == RelDir::Toward { s.enemy_assaulting.add(k::W_ASSAULT.v() * u, t); }
+                    // An enemy close and coming on (not one lying in the position being attacked).
+                    else if r < k::ASSAULT_CLOSE_M.v() && m.dir == RelDir::Toward { s.enemy_assaulting.add(0.5 * k::W_ASSAULT.v() * u, t); }
                     if m.dir == RelDir::Rearward && m.gait != Gait::Crawl || cues.display == Display::Fleeing {
                         s.enemy_assaulting.add(-k::W_ENEMY_BACK.v() * u, t);
                         s.momentum_ev.add(k::W_ENEMY_BACK.v() * u, t);
@@ -165,13 +203,13 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
                         }
                         None => s.seen_postures.push((who, pst, t)),
                     }
-                    if let Some(f) = went_prone { threat_add(s, f, k::W_FRIEND_PRONE.v(), None, false, t); }
+                    if let Some(f) = went_prone { threat_add(s, f, kc.keep_prone, None, false, t); }
                 }
                 if let Some(fc) = cues.firing {
                     s.friends_engaging.add(k::W_ENGAGING.v() * u, t);
                     if let Some(fb) = fc.bearing {
                         let tgt = pos + V2::from_angle(fb) * k::FRIEND_TARGET_RANGE_M.v();
-                        threat_add(s, (tgt - me).angle(), k::W_FRIEND_FIRE.v() * u, None, false, t);
+                        threat_add(s, (tgt - me).angle(), kc.keep_friend_fire, None, false, t);
                     }
                     if matches!(fc.class, Some(WeaponClass::Lmg | WeaponClass::Gpmg)) { s.own_mg_fired_at = Some(t); }
                 }
@@ -191,22 +229,23 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
                 // Its start is placed with an error growing with range (FIRE_BEARING_SD_TRACER).
                 let tol = 15.0 + 2.0 * k::FIRE_BEARING_SD_TRACER.v() * f.dist(me);
                 let ours = friends.iter().any(|m| t - m.at < 30.0 && m.pos.dist(f) < tol);
-                if ours { threat_add(s, (toward - me).angle(), k::W_TRACER.v(), None, false, t); }
+                if ours { threat_add(s, (toward - me).angle(), kc.keep_tracer, None, false, t); }
                 else {
                     let d = f - me;
-                    threat_add(s, d.angle(), k::W_TRACER.v(), Some(d.len()), true, t);
+                    threat_add(s, d.angle(), kc.keep_tracer, Some(d.len()), true, t);
                     check_flank(d.angle(), 1.0, k::FIRE_BEARING_SD_TRACER.v());
                 }
             }
             Percept::SawFire { from: None, toward, .. } => {
                 // Strikes around a friend: fire is coming in on us; the main threat is reinforced.
                 if friends.iter().any(|m| m.status != FriendStatus::Down && m.pos.dist(toward) < 5.0) {
-                    if let Some((b, _)) = s.main_threat() { threat_add(s, b, 0.25 * k::W_TRACER.v(), None, false, t); }
+                    if let Some((b, _)) = s.main_threat() { threat_add(s, b, kc.keep_strikes, None, false, t); }
                 }
             }
             Percept::SawThrow { by: Sighted::Contact(_), .. } => s.enemy_assaulting.add(k::W_ASSAULT.v(), t),
-            Percept::SawThrow { by: Sighted::Friend(_), .. } => s.phase.advance_started.add(k::W_ADVANCE.v(), t),
-            Percept::Blast { dist_m, .. } if dist_m < k::ASSAULT_BLAST_M.v() => s.enemy_assaulting.add(k::W_ASSAULT.v(), t),
+            Percept::SawThrow { by: Sighted::Friend(_), .. } => { s.phase.advance_started.add(k::W_ADVANCE.v(), t); s.friend_throw_at = Some(t); }
+            // A grenade bursting close is the enemy's, unless a friend was just seen throwing.
+            Percept::Blast { dist_m, .. } if dist_m < k::ASSAULT_BLAST_M.v() && !s.friend_throw_at.is_some_and(|x| t - x < 8.0) => s.enemy_assaulting.add(k::W_ASSAULT.v(), t),
             _ => {}
         }
     }
@@ -217,9 +256,9 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &Noticed, members: &[Pe
 
     // Friends seen going down (struck: just after incoming fire, toward its bearing).
     for &(who, pos) in &nt.friends_newly_down {
-        let prox = (k::FRIEND_DOWN_R_M.v() / pos.dist(me).max(1.0)).min(1.0);
+        let prox = (k::FRIEND_DOWN_R_M.v() / pos.dist(me).max(1.0)).min(1.0).powi(2);
         s.friends_down.add(k::W_FRIEND_DOWN.v() * prox, t);
-        if let Some(b) = crack { threat_add(s, b, k::W_FRIEND_STRUCK.v() * prox, None, false, t); }
+        if let Some(b) = crack { threat_add(s, b, (-k::W_FRIEND_STRUCK.v() * prox).exp(), None, false, t); }
         if Some(who) == leader_id { s.leader = LeaderState::Down { since: t }; }
     }
     if nt.enemies_newly_down > 0 { s.momentum_ev.add(k::W_ENEMY_DOWN.v() * nt.enemies_newly_down as f64, t); }
