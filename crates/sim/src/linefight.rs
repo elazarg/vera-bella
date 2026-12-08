@@ -9,8 +9,8 @@ use rb_core::{Side, Time};
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Sample {
     pub t: Time,
-    /// Gap between the nearest fronts, m: along the line joining the centres of the two sides'
-    /// able men, from the most forward man of one to the most forward man of the other.
+    /// Gap between the fronts, m: along the line joining the centres of the two sides' able men
+    /// (not broken), from the front of one to the front of the other (`FRONT_QUANTILE`).
     pub gap_m: f64,
     /// Men of each side broken (nerve) and able (can act, not a casualty, not broken).
     pub broken: [u32; 2],
@@ -39,6 +39,9 @@ pub struct LineLog {
 pub const VOLLEY_GAP_S: f64 = 2.0;
 pub const VOLLEY_SHARE: f64 = 0.10;
 pub const VOLLEY_MAX_S: f64 = 8.0;
+/// The front of a body is where its most forward `FRONT_QUANTILE` of able men stand (scenario
+/// convention, grade D).
+pub const FRONT_QUANTILE: f64 = 0.1;
 /// A side has broken when this share of its strength is broken or has given itself up.
 pub const BREAK_SHARE: f64 = 0.5;
 

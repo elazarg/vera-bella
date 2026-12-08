@@ -104,13 +104,16 @@ impl Sim {
         if s.able[0] == 0 || s.able[1] == 0 { s.gap_m = f64::NAN; self.stats.line.samples.push(s); return }
         for k in 0..2 { c[k] = c[k] * (1.0 / s.able[k] as f64); }
         let u = (c[1] - c[0]).norm();
-        let (mut front0, mut front1) = (f64::NEG_INFINITY, f64::INFINITY);
+        let mut xs: [Vec<f64>; 2] = [vec![], vec![]];
         for p in &self.w.persons {
             if p.nerve.state == NerveState::Broken || p.out_of_action || !p.can_act() || p.is_casualty() { continue }
-            let x = (p.pos - c[0]).dot(u);
-            if p.side.0 == 0 { front0 = front0.max(x) } else { front1 = front1.min(x) }
+            xs[p.side.0.min(1) as usize].push((p.pos - c[0]).dot(u));
         }
-        s.gap_m = (front1 - front0).max(0.0);
+        for x in xs.iter_mut() { x.sort_by(f64::total_cmp); }
+        // The front of a body: the position its most forward tenth of able men have reached
+        // (a few men run ahead or lag without moving the front).
+        let q = |x: &Vec<f64>, f: f64| x[((x.len() - 1) as f64 * f).round() as usize];
+        s.gap_m = (q(&xs[1], crate::linefight::FRONT_QUANTILE) - q(&xs[0], 1.0 - crate::linefight::FRONT_QUANTILE)).max(0.0);
         self.stats.line.samples.push(s);
     }
 

@@ -535,7 +535,7 @@ pub const CO_PIN_K: Param = Param::new(3.0, "1", Grade::T, "docs/07 §4: close-o
 /// Shock of the men falling around him: stress added for each friend he sees fall within
 /// CO_SHOCK_R_M (a volley drops many at once). Reynier's column broke at 15 paces after three
 /// volleys (docs/07 §7 N1).
-pub const CO_DOWN_SHOCK: Param = Param::new(0.02, "1/friend", Grade::T, "tuned to the Maida bands (break at 10-35 m after 2-4 volleys, docs/07 §7 N1)");
+pub const CO_DOWN_SHOCK: Param = Param::new(0.03, "1/friend", Grade::T, "tuned to the Maida bands (break at 10-35 m after 2-4 volleys, docs/07 §7 N1)");
 pub const CO_SHOCK_R_M: Param = Param::new(10.0, "m", Grade::D, "the files and ranks around him in a formed body, estimate");
 /// Contagion of flight in a formed body: stress per second times the share of the friends he
 /// sees within CO_SHOCK_R_M who are fleeing. When the files around a man turn, he goes with

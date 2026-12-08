@@ -510,3 +510,36 @@ Cross-referenced to docs/06 §2.2 ("What is missing or breaks") and §4 step 12.
 - **Albuera cross-checks**: Fortescue VIII, Napier, Dempsey (2008).
 - **Smoke**: no mass extinction coefficient for black-powder smoke; grade T until a measurement or a re-enactment visibility test is found.
 - **Load and marching**: a period equipment list for the soldier's load; Oman II on the Light Division's march to Talavera.
+
+---
+
+## 10. Implementation status (pack `napoleonic`, first version)
+
+What exists, so the gaps above can be read against it.
+
+- **Pack** `data/eras/napoleonic`: Brown Bess India Pattern, Charleville 1777 AN IX, Baker rifle
+  (sphere drag, ball masses from Scharnhorst, Graz muzzle velocity, dispersion fitted to
+  Scharnhorst's wall and panel, misfire 1 in 6.5, fouling, smoke solids, muzzle reach, bayonet);
+  British (Dundas) and French (*Règlement* 1791) close-order drill as doctrine `close_order`
+  tables; role tags (captain, subaltern, sergeant as file closer, drummer, private); formed
+  bodies `[formed.*]` for Kempt's light battalion and a battalion of the 1er Léger; Maida bands.
+- **Mechanisms** (era-agnostic, inert without the pack's data, 1944 results unchanged):
+  `Drag::Sphere` with a sphere Cd(Mach) table (rb-effects `ballistics`); muzzle ahead of the eye
+  (`muzzle_ahead_m`: a musket fires past the rank in front, not through it); a misfire that
+  keeps the charge (re-prime with `ClearStoppage`); fouling slowing the reload; a black-powder
+  puff per discharge merged into drifting clouds (`SmokeKind::BlackPowder`, rb-effects `powder`)
+  that blinds the firing line through the existing smoke model; `Act::March` (cadence) and
+  `Act::Strike` (bayonet thrust, kernel `musket`); close-order controllers (rb-doctrine
+  `close_order`: places in the ranks, rear rank closing up, words of command by voice codes with
+  the commanding officer's words repeated by the captains, volleys, fire at will on the halt or
+  when faltering, the charge, pursuit and halt, flight, surrender to a standing enemy);
+  close-order nerve inputs for units marked `close_order` (rb-senses: formation comfort against
+  pinning, the shock of men falling around, contagion of flight); the line-fight record and
+  measures (rb-sim `linefight`) behind the bands.
+- **Scenario** `maida-1806` at half scale (4 of Kempt's 7 companies against one battalion of the
+  1er Léger, ~395 against ~800), the columns starting 250 m out.
+- **Not yet**: ricochet and pass-through of balls (§8.2 items 2–3), per-weapon aim bias and
+  level fire (4), formation changes under fire (6), pursuit by formed bodies beyond a short
+  charge (7: prisoners come only from broken men overtaken), drum and bugle codes (§4.4),
+  weather on the lock (11), lying down on order (13), cavalry and artillery, the full-scale
+  fight (every man perceives every man: ~3 CPU s per simulated s at 2,300 men).
