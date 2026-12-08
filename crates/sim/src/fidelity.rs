@@ -180,7 +180,8 @@ pub fn apply(sim: &mut Sim) {
     ensure(sim);
     // Able men of every side, once per policy step.
     let able: Vec<(rb_core::Side, V2)> = sim.w.persons.iter().filter(|p| p.can_act()).map(|p| (p.side, p.pos)).collect();
-    let grid = AbleGrid::new(&able, NEAREST_CELL_M);
+    // Few men: the plain scan is cheaper than building the grid.
+    let grid = (able.len() >= NEAREST_GRID_MIN).then(|| AbleGrid::new(&able, NEAREST_CELL_M));
     for ui in 0..nu {
         let u = UnitId(ui as u32);
         let unit = sim.w.unit(u);
@@ -198,7 +199,10 @@ pub fn apply(sim: &mut Sim) {
         // the unit's radius (conservative, and linear in the number of opponents).
         let radius = rel.iter().map(|r| r.len()).fold(0.0, f64::max);
         let side = unit.side;
-        let nearest = grid.nearest_other(&able, side, lp) - radius;
+        let nearest = match &grid {
+            Some(g) => g.nearest_other(&able, side, lp),
+            None => able.iter().filter(|(s, _)| *s != side).map(|(_, q)| q.dist(lp)).fold(f64::INFINITY, f64::min),
+        } - radius;
         sim.lod.rel[ui] = rel;
         let want = match unit.fidelity {
             Fidelity::Entity => {
@@ -214,8 +218,10 @@ pub fn apply(sim: &mut Sim) {
     }
 }
 
-/// Cell of the grid of able men for the nearest-opponent search, m.
+/// Cell of the grid of able men for the nearest-opponent search, m, and the number of able men
+/// from which the grid is used.
 const NEAREST_CELL_M: f64 = 500.0;
+const NEAREST_GRID_MIN: usize = 256;
 
 /// Able men bucketed in square cells (a sorted list of (cell, index into `able`)), for the
 /// distance to the nearest opponent: a ring search returning exactly the minimum of the full
