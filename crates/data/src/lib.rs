@@ -6,8 +6,8 @@
 //! rb-doctrine reads its `DoctrineParams` from [`Pack::doctrine`].
 //!
 //! Packs are loaded once per process, before any scenario is built, and never by the kernel
-//! (P7: no I/O in the kernel). Built-in packs are embedded with `include_str!`, so tests need no
-//! files; [`load_dir`] reads a pack from disk. A loaded pack lives for the whole process
+//! (P7: no I/O in the kernel). The `rb` binary embeds the built-in packs ([`embed`]); elsewhere
+//! (tests) [`builtin`] reads them from the source tree; [`load_dir`] reads a pack from disk. A loaded pack lives for the whole process
 //! (`&'static`), so the `&'static str` units and sources of [`Param`] point into it.
 use rb_core::data::{Grade, Param};
 use std::fmt;
@@ -111,57 +111,52 @@ fn resolve_doctrine(root: &Table, id: &str) -> Result<Table> {
     Ok(out)
 }
 
-/// Files of the built-in packs, embedded at compile time.
-const BUILTIN_1944: &[(&str, &str)] = &[
-    ("pack.toml", include_str!("../../../data/eras/1944/pack.toml")),
-    ("weapons.toml", include_str!("../../../data/eras/1944/weapons.toml")),
-    ("doctrine/us.toml", include_str!("../../../data/eras/1944/doctrine/us.toml")),
-    ("doctrine/german.toml", include_str!("../../../data/eras/1944/doctrine/german.toml")),
-    ("org/roles.toml", include_str!("../../../data/eras/1944/org/roles.toml")),
-    ("org/us.toml", include_str!("../../../data/eras/1944/org/us.toml")),
-    ("org/german.toml", include_str!("../../../data/eras/1944/org/german.toml")),
-    ("validation.toml", include_str!("../../../data/eras/1944/validation.toml")),
-];
-const BUILTIN_1916: &[(&str, &str)] = &[
-    ("pack.toml", include_str!("../../../data/eras/1916/pack.toml")),
-    ("weapons.toml", include_str!("../../../data/eras/1916/weapons.toml")),
-    ("doctrine/british.toml", include_str!("../../../data/eras/1916/doctrine/british.toml")),
-    ("doctrine/german.toml", include_str!("../../../data/eras/1916/doctrine/german.toml")),
-    ("org/roles.toml", include_str!("../../../data/eras/1916/org/roles.toml")),
-    ("org/british.toml", include_str!("../../../data/eras/1916/org/british.toml")),
-    ("org/german.toml", include_str!("../../../data/eras/1916/org/german.toml")),
-    ("validation.toml", include_str!("../../../data/eras/1916/validation.toml")),
-];
+/// The files of a pack: (path relative to the pack directory, contents).
+pub type PackFiles = &'static [(&'static str, &'static str)];
 
-const BUILTIN_NAPOLEONIC: &[(&str, &str)] = &[
-    ("pack.toml", include_str!("../../../data/eras/napoleonic/pack.toml")),
-    ("weapons.toml", include_str!("../../../data/eras/napoleonic/weapons.toml")),
-    ("doctrine/british.toml", include_str!("../../../data/eras/napoleonic/doctrine/british.toml")),
-    ("doctrine/french.toml", include_str!("../../../data/eras/napoleonic/doctrine/french.toml")),
-    ("org/roles.toml", include_str!("../../../data/eras/napoleonic/org/roles.toml")),
-    ("org/british.toml", include_str!("../../../data/eras/napoleonic/org/british.toml")),
-    ("org/french.toml", include_str!("../../../data/eras/napoleonic/org/french.toml")),
-    ("validation.toml", include_str!("../../../data/eras/napoleonic/validation.toml")),
-];
-
-/// The built-in packs: id (the directory under `data/eras/` and `pack.toml`'s `id`) and files.
-/// Adding a pack is one entry here (docs/06 §3.1, "Scenarios name their pack").
-const BUILTIN_PACKS: &[(&str, &[(&str, &str)])] = &[("1944", BUILTIN_1944), ("1916", BUILTIN_1916), ("napoleonic", BUILTIN_NAPOLEONIC)];
-
-/// Ids of the built-in packs.
+/// Ids of the built-in packs (directories under `data/eras/`; `pack.toml`'s `id`). Adding a
+/// pack is one entry here and its table in the `rb` binary's `crates/harness/src/packs.rs`
+/// (docs/06 §3.1, "Scenarios name their pack").
 pub const BUILTIN: &[&str] = &["1944", "1916", "napoleonic"];
 
-/// A built-in pack, parsed once per process. Panics if an embedded pack does not load (a
-/// build error, caught by the tests).
-pub fn builtin(id: &str) -> Option<&'static Pack> {
-    static PACKS: [OnceLock<Pack>; BUILTIN_PACKS.len()] = [const { OnceLock::new() }; BUILTIN_PACKS.len()];
-    let i = BUILTIN_PACKS.iter().position(|p| p.0 == id)?;
-    Some(PACKS[i].get_or_init(|| Pack::from_files(BUILTIN_PACKS[i].1).unwrap_or_else(|e| panic!("built-in pack {id}: {e}"))))
+/// The source tree's `data/eras`, where the built-in packs are read from when no embedded
+/// copy is installed (tests, tools): the TOML files are then not a compile-time input of any
+/// crate, so editing them rebuilds nothing (docs/09 WP 0.5).
+const SOURCE_ERAS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/eras");
+
+static EMBEDDED: OnceLock<&'static [(&'static str, PackFiles)]> = OnceLock::new();
+
+/// Install the built-in packs' files embedded in a binary (`include_str!`; the `rb` binary
+/// does this first thing, so its runs never depend on the source tree). Without it the
+/// built-in packs are read from the source tree's `data/eras/<id>`. Only the first call counts.
+pub fn embed(packs: &'static [(&'static str, PackFiles)]) { let _ = EMBEDDED.set(packs); }
+
+/// Whether the built-in packs come from files embedded in the binary ([`embed`]).
+pub fn embedded() -> bool { EMBEDDED.get().is_some() }
+
+/// Parse built-in pack `id` afresh (not kept): from the embedded files, else from the source
+/// tree. `None` if `id` is not a built-in pack.
+pub fn parse_builtin(id: &str) -> Option<Result<Pack>> {
+    if !BUILTIN.contains(&id) { return None }
+    Some(match EMBEDDED.get() {
+        Some(packs) => match packs.iter().find(|p| p.0 == id) {
+            Some(p) => Pack::from_files(p.1),
+            None => err(format!("built-in pack {id} is not embedded in this binary")),
+        },
+        None => from_dir(&Path::new(SOURCE_ERAS).join(id)),
+    })
 }
 
-/// Read a pack from a directory: every `*.toml` below it, paths relative to it. The pack is
-/// kept for the rest of the process.
-pub fn load_dir(dir: &Path) -> Result<&'static Pack> {
+/// A built-in pack, parsed once per process. Panics if a built-in pack does not load (a build
+/// error, caught by the tests and `rb check-pack`).
+pub fn builtin(id: &str) -> Option<&'static Pack> {
+    static PACKS: [OnceLock<Pack>; BUILTIN.len()] = [const { OnceLock::new() }; BUILTIN.len()];
+    let i = BUILTIN.iter().position(|p| *p == id)?;
+    Some(PACKS[i].get_or_init(|| parse_builtin(id).expect("a built-in id").unwrap_or_else(|e| panic!("built-in pack {id}: {e}"))))
+}
+
+/// Parse a pack from a directory: every `*.toml` below it, paths relative to it.
+pub fn from_dir(dir: &Path) -> Result<Pack> {
     fn walk(dir: &Path, rel: &str, out: &mut Vec<(String, String)>) -> std::io::Result<()> {
         for e in std::fs::read_dir(dir)? {
             let e = e?;
@@ -174,8 +169,11 @@ pub fn load_dir(dir: &Path) -> Result<&'static Pack> {
     let mut files = vec![];
     walk(dir, "", &mut files).map_err(|e| Error(format!("{}: {e}", dir.display())))?;
     let refs: Vec<(&str, &str)> = files.iter().map(|(p, s)| (p.as_str(), s.as_str())).collect();
-    Ok(Box::leak(Box::new(Pack::from_files(&refs)?)))
+    Pack::from_files(&refs)
 }
+
+/// Read a pack from a directory ([`from_dir`]). The pack is kept for the rest of the process.
+pub fn load_dir(dir: &Path) -> Result<&'static Pack> { Ok(Box::leak(Box::new(from_dir(dir)?))) }
 
 /// Install the role traits of a pack into rb-core (`Billet::traits`), the built-in 1944 pack's
 /// if none is given. For test fixtures; the scenario layer installs its pack's roles itself.
@@ -278,27 +276,18 @@ pub mod read {
 mod tests {
     use super::*;
 
+    /// Every built-in pack loads (here from the source tree: nothing is embedded in a test)
+    /// with its own id. The `rb` binary's test `embedded_tables_match_the_tree` checks that the
+    /// files it embeds are exactly those of `data/eras/<id>`.
     #[test]
     fn builtin_loads() {
-        assert_eq!(BUILTIN, BUILTIN_PACKS.iter().map(|p| p.0).collect::<Vec<_>>().as_slice());
-        for (id, files) in BUILTIN_PACKS {
+        assert!(!embedded());
+        for id in BUILTIN {
             let p = builtin(id).unwrap();
             assert_eq!(p.id, *id, "pack.toml id of the built-in pack {id}");
-            assert_eq!(p.files.len(), files.len());
+            assert!(p.files.iter().any(|f| f == "pack.toml"));
         }
         assert!(builtin("1066").is_none());
-    }
-
-    /// The embedded files are exactly the files of `data/eras/<id>` (none forgotten in
-    /// `BUILTIN_PACKS`): loading the directory gives the same hash.
-    #[test]
-    fn builtin_matches_directory() {
-        for id in BUILTIN {
-            let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/eras").join(id);
-            let disk = load_dir(&dir).unwrap();
-            assert_eq!(disk.files, builtin(id).unwrap().files, "pack {id}");
-            assert_eq!(disk.hash, builtin(id).unwrap().hash, "pack {id}");
-        }
     }
 
     #[test]

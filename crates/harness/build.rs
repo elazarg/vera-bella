@@ -35,20 +35,25 @@ fn main() {
     let id = if let Some(id) = std::env::var("RB_BUILD_ID").ok().filter(|s| !s.is_empty()) { id } else {
         match git(&["rev-parse", "--short=12", "HEAD"]) {
             Some(rev) if !rev.is_empty() => {
-                // Untracked files count too (a new source file is part of the build).
-                let dirty = git(&["status", "--porcelain"]).map(|s| !s.is_empty());
+                // Untracked files count too (a new source file is part of the build). Pack data
+                // (`data/`) does not: runs record the pack's own hash next to the build id, and
+                // a TOML edit must not rerun this script, which would recompile the whole
+                // harness library (docs/09 WP 0.5; the binary's `packs.rs` embeds the files).
+                let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+                let dirty = git(&["-C", root, "status", "--porcelain", "--", ".", ":(exclude)data"]).map(|s| !s.is_empty());
                 match dirty { Some(true) => format!("{rev}-dirty"), Some(false) => rev, None => format!("{rev}-unknown-state") }
             }
             _ => "unknown".to_string(),
         }
     };
     println!("cargo:rustc-env=RB_BUILD_ID={id}");
-    // Re-run when the commit or the index moves, or when any source changes (dirty state).
+    // Re-run when the commit or the index moves, or when any source changes (dirty state; not
+    // `data/`, see above).
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     if let Some(git_dir) = git(&["rev-parse", "--git-dir"]) {
         let g = std::path::Path::new(&git_dir);
         let g = if g.is_absolute() { g.to_path_buf() } else { std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(g) };
         for f in ["HEAD", "index", "refs"] { println!("cargo:rerun-if-changed={}", g.join(f).display()); }
     }
-    for d in ["crates", "data", "Cargo.toml", "Cargo.lock", "render", "docs"] { println!("cargo:rerun-if-changed={}", root.join(d).display()); }
+    for d in ["crates", "Cargo.toml", "Cargo.lock", "render", "docs"] { println!("cargo:rerun-if-changed={}", root.join(d).display()); }
 }

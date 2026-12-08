@@ -1,0 +1,41 @@
+//! The built-in era packs' files, embedded in the `rb` binary (`include_str!`) and installed
+//! into rb-data before any command runs (`rb_data::embed`). Only the binary's crate includes
+//! this file, so editing a pack's TOML recompiles this small crate and relinks, never the
+//! harness library or the crates below it (docs/09 WP 0.5). Tests read the same files from the
+//! source tree; `tests::embedded_tables_match_the_tree` keeps the two lists in step.
+use rb_data::PackFiles;
+
+const P1944: PackFiles = &[
+    ("pack.toml", include_str!("../../../data/eras/1944/pack.toml")),
+    ("weapons.toml", include_str!("../../../data/eras/1944/weapons.toml")),
+    ("doctrine/us.toml", include_str!("../../../data/eras/1944/doctrine/us.toml")),
+    ("doctrine/german.toml", include_str!("../../../data/eras/1944/doctrine/german.toml")),
+    ("org/roles.toml", include_str!("../../../data/eras/1944/org/roles.toml")),
+    ("org/us.toml", include_str!("../../../data/eras/1944/org/us.toml")),
+    ("org/german.toml", include_str!("../../../data/eras/1944/org/german.toml")),
+    ("validation.toml", include_str!("../../../data/eras/1944/validation.toml")),
+];
+const P1916: PackFiles = &[
+    ("pack.toml", include_str!("../../../data/eras/1916/pack.toml")),
+    ("weapons.toml", include_str!("../../../data/eras/1916/weapons.toml")),
+    ("doctrine/british.toml", include_str!("../../../data/eras/1916/doctrine/british.toml")),
+    ("doctrine/german.toml", include_str!("../../../data/eras/1916/doctrine/german.toml")),
+    ("org/roles.toml", include_str!("../../../data/eras/1916/org/roles.toml")),
+    ("org/british.toml", include_str!("../../../data/eras/1916/org/british.toml")),
+    ("org/german.toml", include_str!("../../../data/eras/1916/org/german.toml")),
+    ("validation.toml", include_str!("../../../data/eras/1916/validation.toml")),
+];
+
+const NAPOLEONIC: PackFiles = &[
+    ("pack.toml", include_str!("../../../data/eras/napoleonic/pack.toml")),
+    ("weapons.toml", include_str!("../../../data/eras/napoleonic/weapons.toml")),
+    ("doctrine/british.toml", include_str!("../../../data/eras/napoleonic/doctrine/british.toml")),
+    ("doctrine/french.toml", include_str!("../../../data/eras/napoleonic/doctrine/french.toml")),
+    ("org/roles.toml", include_str!("../../../data/eras/napoleonic/org/roles.toml")),
+    ("org/british.toml", include_str!("../../../data/eras/napoleonic/org/british.toml")),
+    ("org/french.toml", include_str!("../../../data/eras/napoleonic/org/french.toml")),
+    ("validation.toml", include_str!("../../../data/eras/napoleonic/validation.toml")),
+];
+
+/// Every built-in pack (rb-data `BUILTIN`), by id.
+pub const BUILTIN: &[(&str, PackFiles)] = &[("1944", P1944), ("1916", P1916), ("napoleonic", NAPOLEONIC)];
