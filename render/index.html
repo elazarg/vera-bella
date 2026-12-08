@@ -49,7 +49,8 @@
   #inspect .hist div { padding:1px 0; }
   #inspect .hist div.past { color:var(--ink); }
   #inspect .x { position:absolute; right:8px; top:6px; cursor:pointer; color:var(--dim); }
-  #help { position:absolute; left:12px; top:96px; font-size:10.5px; color:var(--dim); line-height:1.5; pointer-events:none; text-shadow:0 1px 2px #000; }
+  #help { margin-top:7px; padding-top:6px; border-top:1px solid rgba(255,255,255,.08); font-size:10.5px; color:var(--dim); line-height:1.6; }
+  #help kbd { font:inherit; color:#d8cfb8; }
   #loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px; background:#1b1a16; z-index:10; }
   #loading .msg { font:15px var(--serif); color:var(--dim); }
   .file { position:relative; overflow:hidden; display:inline-block; }
@@ -60,10 +61,9 @@
 <canvas id="gl"></canvas>
 <canvas id="ov"></canvas>
 
-<div id="brief" class="plate"><div class="kicker">Observer · after-action replay</div><h1 id="title">—</h1><div class="sub" id="sub"></div></div>
+<div id="brief" class="plate"><div class="kicker">Observer · after-action replay</div><h1 id="title">—</h1><div class="sub" id="sub"></div><div id="help"><kbd>drag</kbd> pan · <kbd>wheel</kbd> zoom · <kbd>Q/E</kbd> rotate · <kbd>space</kbd> play · <kbd>←/→</kbd> 10 s · <kbd>click</kbd> inspect · <kbd>F</kbd> follow · <kbd>M</kbd> markers</div></div>
 <div id="clockbox" class="plate"><div id="clock">0:00</div><div id="outcome"></div></div>
 <div id="tally" class="plate"></div>
-<div id="help">drag pan · wheel zoom · Q/E rotate · space play · ←/→ 10 s · click a man to inspect · F follow · M markers</div>
 <div id="ticker"></div>
 <div id="inspect" class="plate"></div>
 <div id="minimap" class="plate"><div class="kicker">Map</div><canvas id="mm"></canvas></div>

@@ -137,12 +137,18 @@ pub struct HumanSenses {
     /// n*n: since when observer o has had friend t continuously in view (NaN: not in view),
     /// for the dwell time of friend cues.
     fdwell: Vec<f64>,
+    /// Smoke transmittance per friend pair (NaN: none yet), refreshed every
+    /// FRIEND_LOS_REFRESH_CALLS calls, staggered like the friend sight lines.
+    fsmoke: Vec<f32>,
     /// Per person: (last shot time, previous shot time), for the rate of fire seen.
     shot_hist: Vec<(Time, Time)>,
     /// Scratch for the situation update.
     noticed: situation::Noticed,
     /// Scratch: friends of the current observer within the friend ranges (index, range²).
     fnear: Vec<(u32, f64)>,
+    /// Ground height under each smoke cloud, this call (World::smoke_transmittance recomputes
+    /// it per cloud per query, which dominated runs with many clouds).
+    smoke_ground: Vec<f64>,
     /// Scratch: shooters with a tracer in the air this step, and near-miss victims (strikes).
     tracers: Vec<PersonId>,
     victims: Vec<PersonId>,
@@ -287,6 +293,23 @@ pub fn hazard(w: &World, obs: &Person, tgt: &Person, r: f64, tau: f64) -> f64 {
 impl HumanSenses {
     pub fn new() -> Self { Self::default() }
 
+    /// Same as `World::smoke_transmittance`, with the clouds' ground heights cached per call.
+    #[inline]
+    fn smoke_ts(&self, w: &World, a: V3, b: V3) -> f64 {
+        if w.smoke.is_empty() { return 1.0 }
+        if self.smoke_ground.len() != w.smoke.len() { return w.smoke_transmittance(a, b) }
+        // Bounding-box reject before the exact chord (depth_along is 0 beyond 3 sigma).
+        let (x0, x1) = (a.x.min(b.x), a.x.max(b.x));
+        let (y0, y1) = (a.y.min(b.y), a.y.max(b.y));
+        let mut depth = 0.0;
+        for (c, &g) in w.smoke.iter().zip(&self.smoke_ground) {
+            let m = 3.0 * c.sigma_m;
+            if c.pos.x + m < x0 || c.pos.x - m > x1 || c.pos.y + m < y0 || c.pos.y - m > y1 { continue }
+            depth += c.depth_along(a, b, g);
+        }
+        (-depth).exp()
+    }
+
     /// Is `observer` currently visually tracking `target`?
     pub fn is_tracking(&self, observer: PersonId, target: PersonId) -> bool {
         let (o, t) = (observer.0 as usize, target.0 as usize);
@@ -306,15 +329,18 @@ impl HumanSenses {
             let mut tracks = vec![None; n * n];
             let mut sight = vec![None; n * n];
             let mut fdwell = vec![f64::NAN; n * n];
+            let mut fsmoke = vec![f32::NAN; n * n];
             let m = self.n.min(n);
             for o in 0..m { for t in 0..m {
                 tracks[o * n + t] = self.tracks[o * self.n + t];
                 sight[o * n + t] = self.sight[o * self.n + t];
                 fdwell[o * n + t] = self.fdwell[o * self.n + t];
+                fsmoke[o * n + t] = self.fsmoke[o * self.n + t];
             } }
             self.tracks = tracks;
             self.sight = sight;
             self.fdwell = fdwell;
+            self.fsmoke = fsmoke;
             self.shot_hist.resize(n, (-1e9, -1e9));
             self.n = n;
         }
@@ -516,7 +542,7 @@ impl HumanSenses {
                 // Smoke is never cached: clouds drift and grow every step.
                 if !w.smoke.is_empty() {
                     let aim = tgt.pos.with_z(tgt.ground + k::AIM_HEIGHT_FRAC.v() * posture.top_m());
-                    let ts = w.smoke_transmittance(eye, aim);
+                    let ts = self.smoke_ts(w, eye, aim);
                     if ts < k::SMOKE_OPAQUE.v() { self.tracks[idx] = None; continue }
                     // A muzzle flash is a bright point source: it loses only intensity, whereas a
                     // man's contrast is also washed out by light scattered in the smoke.
@@ -610,8 +636,13 @@ impl HumanSenses {
         }
         let mut ts = 1.0;
         if !w.smoke.is_empty() {
-            let aim = tgt.pos.with_z(tgt.ground + k::AIM_HEIGHT_FRAC.v() * tgt.posture.top_m());
-            ts = w.smoke_transmittance(eye, aim);
+            let cached = self.fsmoke[idx];
+            ts = if !cached.is_nan() && (o + t + self.calls as usize) & (k::FRIEND_LOS_REFRESH_CALLS as usize - 1) != 0 { cached as f64 } else {
+                let aim = tgt.pos.with_z(tgt.ground + k::AIM_HEIGHT_FRAC.v() * tgt.posture.top_m());
+                let x = self.smoke_ts(w, eye, aim);
+                self.fsmoke[idx] = x as f32;
+                x
+            };
             if ts < k::SMOKE_OPAQUE.v() { self.fdwell[idx] = f64::NAN; return PersonCues::default() }
         }
         let since = self.fdwell[idx];
@@ -640,7 +671,7 @@ impl HumanSenses {
                 let f = cues::attended(self.tg[o].att * sector_factor(obs, (near_pt - obs.pos).angle()));
                 let mut scale = light;
                 if !w.smoke.is_empty() {
-                    let ts = w.smoke_transmittance(obs.eye(self.ground[o]), near_pt.with_z(self.ground[sh] + 1.0));
+                    let ts = self.smoke_ts(w, obs.eye(self.ground[o]), near_pt.with_z(self.ground[sh] + 1.0));
                     if ts < k::SMOKE_OPAQUE.v() { continue }
                     scale *= ts.sqrt();
                 }
@@ -673,7 +704,7 @@ impl HumanSenses {
                 let f = cues::attended(self.tg[o].att * sector_factor(obs, dv.angle()));
                 let mut scale = light;
                 if !w.smoke.is_empty() {
-                    let ts = w.smoke_transmittance(obs.eye(self.ground[o]), vp.with_z(self.ground[v] + 0.3));
+                    let ts = self.smoke_ts(w, obs.eye(self.ground[o]), vp.with_z(self.ground[v] + 0.3));
                     if ts < k::SMOKE_OPAQUE.v() { continue }
                     scale *= ts;
                 }
@@ -789,6 +820,8 @@ impl SensesModel for HumanSenses {
         for v in out.iter_mut() { v.clear(); }
         self.ground.clear();
         self.ground.extend(w.persons.iter().map(|p| w.terrain.ground(p.pos)));
+        self.smoke_ground.clear();
+        self.smoke_ground.extend(w.smoke.iter().map(|c| w.terrain.ground(c.pos)));
         self.calls += 1;
         self.vision(w, stimuli, dt, out);
         self.fire_seen(w, stimuli, out);
