@@ -69,6 +69,7 @@ impl<'a> Builder<'a> {
         let wt = self.w.catalogue.find(weapon).unwrap_or_else(|| panic!("unknown weapon {weapon}"));
         let cap = self.w.catalogue.weapon(wt).capacity;
         let wmass = self.w.catalogue.weapon(wt).mass_kg.v();
+        let cartridge_kg = self.w.catalogue.weapon(wt).cartridge_kg.v();
         let r = &mut self.rng;
         let hold = (q.hold_mrad * (1.0 + 0.25 * r.normal())).clamp(0.4, 3.0);
         let leader = billet.is_leader();
@@ -77,8 +78,8 @@ impl<'a> Builder<'a> {
             pos, facing, posture: Posture::Standing, vel: V2::ZERO, move_to: None, pace: Pace::Walk, rush_s: 0.0,
             body: Body::default(), nerve: Nerve::default(),
             skills: Skills { hold_mrad: hold, fieldcraft: (0.5 + 0.15 * r.normal()).clamp(0.1, 0.95), leadership: if leader { (0.65 + 0.15 * r.normal()).clamp(0.2, 1.0) } else { (0.35 + 0.1 * r.normal()).clamp(0.0, 0.8) }, training_months: q.training_months, combat_days: 0.0 },
-            // Carried load: clothing/equipment ~15 kg (grade D estimate, cf. FM 21-18 fighting load), weapon, ammunition (~25 g/round).
-            kit: Kit { weapon: Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false }), grenades, smoke_grenades: if leader { 1 } else { 0 }, carried_kg: 15.0 + wmass + spare as f64 * 0.025 + grenades as f64 * 0.6, first_aid_dressings: 1 },
+            // Carried load: clothing/equipment ~15 kg (grade D estimate, cf. FM 21-18 fighting load), weapon, ammunition (WeaponType::cartridge_kg).
+            kit: Kit { weapon: Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false }), grenades, smoke_grenades: if leader { 1 } else { 0 }, carried_kg: 15.0 + wmass + spare as f64 * cartridge_kg + grenades as f64 * 0.6, first_aid_dressings: 1 },
             physio: Physio { mass_kg: (70.0 + 7.0 * r.normal()).clamp(55.0, 95.0), energy_kj: 0.0, fatigue: 0.0 },
             busy: Busy::Free, aim: None, last_shot_t: -1e9, watch: None, belief: Belief::default(), carrying: None, out_of_action: false,
         };

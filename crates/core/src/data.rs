@@ -66,6 +66,10 @@ pub struct WeaponType {
     /// Fraction of rounds that are tracer as usually loaded (0 = none). Seen tracer tells
     /// observers where the fire goes (docs/04 §2.1).
     pub tracer_ratio: f64,
+    /// Probability of a stoppage per round fired, 1/round.
+    pub stoppage_per_round: Param,
+    /// Mass of one round of its ammunition as carried, kg (taken off the load when fired).
+    pub cartridge_kg: Param,
 }
 
 #[derive(Clone, Debug, Default)]

@@ -1,0 +1,704 @@
+# 06. Eras: what is tied to 1944, three stress tests, era packs, migration
+
+Draft 0.1, 2026-12-08. Extends docs/01 (P5, §8, §9.4, §14, §19.1), docs/02, docs/04 §6.
+
+The project is not a WWII simulator. 1944 US and German infantry is the first calibration set because the data is plentiful (docs/01 §19.1). P5 says "era is data". This document checks how far the code honours P5 today, tests the framework against three other battlefields, proposes the data-pack architecture, and plans a migration in small steps that keep every current result byte-identical.
+
+Summary:
+- **Inventory (§1).** 109 items across the seven crates, a mixed item counted under its first class:
+  - (a) already data: 6;
+  - (b) data embedded in code, to move to era files: 54;
+  - (c) era-specific mechanisms that need a generic abstraction: 25;
+  - (d) generic, fine as is: 24.
+
+  The worst offenders are the closed enums that name 1944 things: `Doctrine::{Us1944, German1944}`, `Billet` (16 US/German roles), `WeaponClass` (seven firearm classes used as lookup keys in doctrine, senses and stats), `Channel` (voice, whistle, hand signal, runner), `Formation`. Next come the organisation tables built in Rust (`scenario::us_platoon`, `german_platoon`), the validation bands written into `rb validate`, and the smoke grenade type chosen by side index in the kernel.
+- **Stress tests (§2).**
+  - A 1916 trench raid is the nearest neighbour. It needs artillery (an area-fire port), wire, the field telephone, and bombs as a weapon in their own right.
+  - A Napoleonic line action breaks the deepest assumptions in the controllers: men fight dispersed, take cover when fired on, and each chooses his own target and moment to fire. Close order, volleys on command, standing under fire, black-powder smoke, cavalry and drums all need generic mechanisms. The smoke model already in effects carries over almost unchanged.
+  - An ancient or medieval melee needs a strike mechanism, armour, shields, a fatigue budget for hand-to-hand fighting, and threat cues that are not bullets. Its bands come from osteology (Towton, Visby) and casualty compilations (Krentz), not from range trials.
+- **Architecture (§3).**
+  - Era packs: TOML files under `data/eras/<pack>/`, every value a `Param` with unit, grade and source, loaded and hashed before the scenario starts. The kernel gets typed structs and still does no I/O (P7).
+  - A generic weapon model with projectile, thrown, melee and area modes.
+  - Suppression from any audible or visible threat, not only a supersonic crack.
+  - Formations and drill parameters as data.
+  - Doctrine controllers stay in Rust and read a `DoctrineParams` struct from the pack (as the external review advised).
+  - Validation bands per pack.
+- **Migration (§4).** Twelve steps. Step 0 is done:
+  - per-weapon stoppage rate and cartridge mass moved from a name `match` and two `0.025` literals into `WeaponType` fields;
+  - `rb batch --scenario all --runs 8` gives identical output before and after;
+  - all tests pass.
+
+  Steps 1 and 2 are specified down to the files and fields.
+
+---
+
+## 1. Inventory
+
+Classes:
+- **(a)** already data: a `Param` or catalogue entry the code reads, not a literal in the code;
+- **(b)** data embedded in code: a literal, a `match` arm or a Rust table that should move to an era file;
+- **(c)** an era-specific mechanism that needs a generic abstraction: a closed enum, a port method or a control flow that assumes firearms-era infantry;
+- **(d)** generic, fine as it is.
+
+Line numbers are those of 2026-12-08, after step 0.
+
+### 1.1 core
+
+| # | Where | What | Class | Note |
+|---|---|---|---|---|
+| C1 | core/src/data.rs:34 | `WeaponClass { Rifle, Carbine, Smg, Lmg, Gpmg, Pistol, Grenade }` | c | A firearm taxonomy used as the key of doctrine, senses and stats lookups (see D3–D6, S2, S3, S8, M14). Has no bow, musket, pike, sword or gun. |
+| C2 | core/src/data.rs:37–72 | `WeaponType` fields: bullet mass, muzzle velocity, `bc_g1`, cyclic rate, battle zero, tracer ratio, bipod | a / c | The values are `Param`s (a), but the schema is that of a cartridge firearm (c). G1 drag does not fit round balls or arrows; there are no melee fields. |
+| C3 | core/src/data.rs:70–72 | `stoppage_per_round`, `cartridge_kg` | a | Moved here in step 0 (§4). |
+| C4 | core/src/body.rs:13 | `Mechanism { Bullet, Fragment, Blunt, Blade }` | d | A good generic set (add `Point`, `Burn`). The effects crate ignores Blunt and Blade (E11). |
+| C5 | core/src/body.rs:5 | `Region`, nine regions | d | Fine. Armour needs per-region coverage, which is missing (E-gap). |
+| C6 | core/src/body.rs:68 | 5000 ml blood volume default | b | Anthropometry. Per population, it belongs with stature and mass. |
+| C7 | core/src/person.rs:11–19 | Posture eye, top and frontal-area values (1.6/1.75 m standing) | b | Generic mechanism. The values are 20th-century stature: a 19th-century conscript averaged ~1.65–1.68 m. Anthropometry goes to the pack. |
+| C8 | core/src/person.rs:22 | `Pace { Crawl, Walk, Quick, Rush }` | d | Physical gaits. Drill cadences (ordinary, quick, charge step) are a doctrine overlay (§3.4). |
+| C9 | core/src/person.rs:39–51 | `Skills.hold_mrad` is the only weapon skill | c | Aiming a firearm. Archery, throwing and weapon handling in melee need a skill per weapon family. |
+| C10 | core/src/person.rs:63–71 | `Kit { weapon: Option<WeaponState>, grenades, smoke_grenades, first_aid_dressings }` | c | One weapon and hard-coded item counters. Docs/01 §5 promises item lots. A legionary carries pila, a gladius and a scutum; a 1916 bomber carries 10 Mills bombs and a rifle. |
+| C11 | core/src/person.rs:84–92 | `Busy { Reloading, ClearingStoppage, Throwing, … }` | d | Generic enough. A musket's reload cycle, ~15–20 s, is a `Reloading` with a duration from the weapon's data. |
+| C12 | core/src/org.rs:6–11 | `Billet`: 16 variants (AutoRifleman, MgGunner, MgAmmo, Grenadier, …) | c | **Worst offender.** Roles are army- and period-specific. Needed instead: a role id from the pack, with capability tags (leader at an echelon, crew of a weapon, messenger, medic, musician, standard-bearer, file closer). |
+| C13 | core/src/org.rs:13–23 | `is_leader`, `crew_served`, `rank` by billet | b | A table per role. |
+| C14 | core/src/org.rs:27 | `Echelon { Team, Squad, Platoon, Company }` | c | Needed instead: a depth number with names from the pack (file, rank, contubernium, century, cohort, company, battalion). |
+| C15 | core/src/org.rs:30 | `Formation { Column, File, Wedge, Line, Skirmish }` | c | Formations as data (§3.4): close-order line in 2–3 ranks, square, column of divisions, phalanx 8–16 deep, shield wall. |
+| C16 | core/src/c2.rs:7–24 | `Task` verbs | d | Generic tactical tasks. Charge, form square and volley are drill steps, not tasks. |
+| C17 | core/src/c2.rs:59–94 | `Command` vocabulary (GetDown, OpenFire, `Grenade{at}`, …) | c | The set of short commands is the doctrine's word-of-command list. It should be pack data, mapped to drill actions: "make ready / present / fire", "prepare to receive cavalry", "shields up". |
+| C18 | core/src/c2.rs:128–131 | `words()`: 15 words per order (FM 7-10) | b | |
+| C19 | core/src/c2.rs:134–142 | `Channel { Voice, Whistle, HandSignal, Runner }` | c | A closed set. Needed instead: instruments (whistle, drum, bugle, horn, trumpet), visual signals (hands, flag, standard, flare), wire, radio, each with parameters (§3.6). |
+| C20 | core/src/c2.rs:174–180 | `SignalPlan { whistle }` | c | One instrument only. Drum and bugle code sets and standards are absent. |
+| C21 | core/src/control.rs:106–129 | `Act::Fire{rounds}`, `ThrowGrenade`, `ThrowSmoke`, `ClearStoppage` | c | Needed instead: a generic `Use { item, mode, at }` that covers firing, loosing an arrow, throwing a javelin or bomb, and striking in melee. Keep `Fire` as sugar. |
+| C22 | core/src/ports.rs:37, :160 | `NearMiss { supersonic }` as the suppression stimulus | c | Bullet-crack physics is the only fire threat a man feels besides blasts and hits. See S4 and §3.3. |
+| C23 | core/src/ports.rs:28 | `SawFire` (tracer or strikes) | d | Generic "seen projectile or impact". Arrows and bounding roundshot are seen in flight and fit here. |
+| C24 | core/src/ports.rs:71 | `Activity` | d | Add Striking and Loading later. |
+| C25 | core/src/ports.rs:204–215 | `BallisticsModel::grenade / land / burst` | c | Grenade-specific port methods. Generalise to a thrown item with an optional area payload. |
+| C26 | core/src/terrain.rs:8–24 | `Material::stop_thickness_m` for a 3.5 kJ rifle ball | b / c | The table goes to data (b). Penetration scaled from one reference bullet by energy (c) does not hold for arrows against mail or for roundshot against earthworks. Needed instead: a penetration law per projectile family. |
+| C27 | core/src/terrain.rs:62–113 | `ExcavationKind { Foxhole, Trench, MgPit, GunPit }`, dimensions from FM 5-15 | b | The pit and trench geometry is generic (d). Names and dimensions are pack data: a 1916 fire trench is ~2 m deep with a fire step, traverses and duckboards. |
+| C28 | core/src/terrain.rs:54–59 | `STAND_TOP_M`, `FIRE_SHOW_M`, `PARAPET_WIDTH_M` | b | Anthropometry and rifle-proof parapet width. |
+| C29 | core/src/world.rs:57 | `SmokeKind { Hc, Wp, Nb39 }` | b | Smoke sources as data: black-powder discharge, burning buildings, dust. |
+| C30 | core/src/events.rs | Event log records | d | |
+
+### 1.2 effects
+
+| # | Where | What | Class | Note |
+|---|---|---|---|---|
+| E1 | effects/src/params.rs:12–19 | Gravity, air density, speed of sound, integration step | d | Physics. |
+| E2 | effects/src/params.rs:20–22 | `MAX_RANGE` 1500 m, `SPENT_SPEED` 90 m/s ("rifle bullet"), `NEAR_MISS_RADIUS` 10 m | b | Per projectile family. An arrow at 50 m/s is not spent. |
+| E3 | effects/src/params.rs:34–58, 81–106 | Aim-hold factors, settling, swing, visuomotor delay | d | Human motor control (B/D). Valid for any aimed missile weapon. |
+| E4 | effects/src/params.rs:83–85 | `BATTLE_SIGHT_*` | c | Firearm sights. Bows and muskets have no zero, only a point of aim. |
+| E5 | effects/src/params.rs:79 | `COMBAT_UNAIMED` 0.30 (T, fitted to 1944 bands) | b | The mechanism is generic. Rowland's degradation work also spans 18th–19th-century musketry, so the value is to be re-tested per era, not assumed. |
+| E6 | effects/src/params.rs:110–114 | Burst random walk and climb | d | Automatic-fire physics. |
+| E7 | effects/src/params.rs:118 | `STOP_REF_ENERGY` 3500 J | b | Tied to C26. |
+| E8 | effects/src/params.rs:123–138 | Grenade throw, fragment count, fragment velocity, `FRAG_RADIUS` | b | Data of one grenade (Mk II type). Should be a throwable item entry: Mk II, M24, Mills No. 5, a 1916 jam-tin bomb. |
+| E9 | effects/src/params.rs:142–148 | `BULLET_E_REF`, `FRAG_E_REF`, clotting | b | |
+| E10 | effects/src/params.rs:162–168 | `TREAT_*` ("no routine tourniquet in 1944") | b | Medical practice is era data. |
+| E11 | effects/src/body.rs:38–89, :117–121 | `AIS_BULLET`, `AIS_FRAG`, `BLEED`, `INCAP` tables; `_ =>` sends Blade and Blunt to the fragment table | b / c | The tables go to data (b). The mechanism dispatch has no blade or blunt model (c): a sword cut to an arm is not a 150 J fragment. |
+| E12 | effects/src/body.rs:254 | `Billet::Medic` treats faster | b | Via a capability tag. |
+| E13 | effects/src/ballistics.rs:40–64 | G1 drag function, `Proj::of` from `bc_g1` | c | Bullet drag only. A round ball needs sphere drag (Cd ≈ 0.47 subsonic, ~0.9–1.0 transonic); arrows need their own. Needed: a drag model per projectile. |
+| E14 | effects/src/ballistics.rs:561 | `mechanism: Mechanism::Bullet` hard-coded | c | Should come from the projectile type. |
+| E15 | effects/src/ballistics.rs:585 | `supersonic = speed > SOUND_SPEED` | d | Physics. The problem is how senses weights it (S4). |
+| E16 | effects/src/ballistics.rs:592–658 | `detonate`: radial fragments | d | A generic area-burst model. Parameters per munition (b, E8). |
+| E17 | effects/src/ballistics.rs:733 | `battle_zero_m` | c | See E4. |
+| E18 | effects/src/smoke.rs | Gaussian puff, Beer–Lambert | d | Fits black-powder smoke directly (§2.2). |
+
+### 1.3 senses
+
+| # | Where | What | Class | Note |
+|---|---|---|---|---|
+| S1 | senses/src/params.rs (≈190 `Param`s) | Detection, hearing, belief, nerve, situation weights | a / d | Registered with grade and source. Mostly human perception (d). |
+| S2 | senses/src/params.rs:56–58; lib.rs:384–388 | `SIGNATURE_RIFLE/MG/PISTOL` chosen by `WeaponClass` | b | Firing signature per weapon type. A musket volley is a large flash and smoke cloud; a bow has almost no signature. |
+| S3 | senses/src/params.rs:81–84; lib.rs:295–305 | Recognising an MG by sight at 150–350 m | b | Recognition range per weapon type: a pike is recognisable at 500 m. |
+| S4 | senses/src/params.rs:130, :208; integrate.rs:412–417; lib.rs:1050–1063 | `near_miss_weight(miss, supersonic)`, `NM_SUBSONIC` 0.5, `CRACK_BEARING_SD` | c | **Suppression means bullets.** Arrows, sling stones, a subsonic musket ball past mid-range, roundshot bounding through a column and a cavalry charge closing in are threats felt through other cues. Generalisation in §3.3. |
+| S5 | senses/src/params.rs:117–122 | `DIN_*` battle din | d | Acoustic, generic. Values per era (black powder is loud, a melee is noisy but quieter). |
+| S6 | senses/src/params.rs:152–157 | Recognising a weapon class by sound | d | The mechanism is generic; the set of classes comes from the pack. |
+| S7 | senses/src/params.rs:318–326 | `CUE_FIRE_MG_M`, `CUE_TRACER_M`, `CUE_STRIKES_M` | b | Per weapon type. |
+| S8 | senses/src/params.rs:434–435; situation.rs:247; integrate.rs:269 | "Our MG silent for 20 s" cue, keyed on the Lmg and Gpmg classes | c | Needed instead: "our key weapon is silent", with the key weapon tagged by the doctrine: the battery in 1809, the archers in 1415. |
+| S9 | senses/src/integrate.rs:419–470 | Nerve: inline `1.15 - 0.3·tr`, the resilience formula, 60 s, `0.1·lead`, `0.05·lead` | b | Unregistered constants in a generic mechanism. Register them (grade T). |
+| S10 | senses/src/integrate.rs:428–440 | Suppression inputs: near miss, blast, hit; stress from close-assault evidence | c | No input for an enemy closing in formed bodies (cavalry, a bayonet charge, a shield wall advancing), for the comfort of touching shoulders in close order, or for music. §3.3. |
+| S11 | senses/src/lib.rs:587, :598 | "bipod" and "automatic" derived from class | b | Weapon flags. |
+| S12 | senses/src/params.rs:8, :342 | 1200 m visual limit, `LIGHT_DAY` | d | |
+
+### 1.4 comms
+
+| # | Where | What | Class | Note |
+|---|---|---|---|---|
+| K1 | comms/src/lib.rs:78–151 | Voice, whistle and hand-signal parameters | a / b | Voice is human (d). Whistle and hand signals are instruments (b): drum, bugle and flag take the same rows. |
+| K2 | comms/src/lib.rs:183–207, 345, 368, 400–404, 443–446 | `match` on the four `Channel` variants | c | See C19. |
+| K3 | sim/src/era1944.rs:55–60 | `us_signals`, `german_signals` (whistle codes) | b | Signal plans go to the pack. |
+
+### 1.5 doctrine
+
+| # | Where | What | Class | Note |
+|---|---|---|---|---|
+| D1 | doctrine/src/lib.rs:42–49 | `enum Doctrine { Us1944, German1944 }` | c | **Worst offender.** A closed list of armies. Should be a doctrine id indexing a `DoctrineParams` struct from the pack (§3.5, step 2). |
+| D2 | doctrine/src/lib.rs:65–73 | `team_of`: billet to team | b | Organisation table. |
+| D3 | doctrine/src/lib.rs:77–88 | `open_range_m(doctrine, class)` | b | |
+| D4 | doctrine/src/lib.rs:91–101 | `max_range_m(class)` | b | Weapon data (range of use). |
+| D5 | doctrine/src/lib.rs:106–118 | `fire_interval_s(doctrine, class)` | b | |
+| D6 | doctrine/src/lib.rs:121–129 | `burst(class)` lengths | b | |
+| D7 | doctrine/src/lib.rs:132–138 | Support standoff, squad frontage, base displacement, scouts lead | b | |
+| D8 | doctrine/src/squad.rs:430 | Range at which a squad reacts: US 300 m, German 400 m | b | Inline `match self.era`. |
+| D9 | doctrine/src/platoon.rs:716–722 | Platoon leader's place: 10 m behind the squads (US) or 10 m ahead of the front (German) | b | Inline `match self.era`. |
+| D10 | doctrine/src/individual.rs:1232–1235 | Gunner's slot on the line by doctrine and billet | b | Inline `match`. |
+| D11 | doctrine/src/individual.rs:23–27 | `BOUND_S` 4, `BOUND_M` 18, `ASSAULT_POSITION_M` 40 | b / c | Drill parameters (b). Fire and movement by rushes is a mechanism of dispersed firearm infantry (c): close-order troops advance in step. |
+| D12 | doctrine/src/individual.rs:34–59 | Entry grenades, throw ranges 17/32 m, least throw distances | b | Duplicates effects `GRENADE_MAX_RANGE` and the kernel limits (M8). |
+| D13 | doctrine/src/individual.rs:65–74 | Close assault, withdrawal along a trench | b | Generic fieldwork behaviour with FM 21-100 values. |
+| D14 | doctrine/src/individual.rs:81–83 | Margins against firing past a friend | d | |
+| D15 | doctrine/src/individual.rs:101–102 | `GRENADE_FUSE_S` 5.0, `GRENADE_DANGER_M` 15 | b | Duplicates kernel 1.5 + 3.5 s (M9) and `FRAG_RADIUS` (E8). Should be read from the man's own grenade type. |
+| D16 | doctrine/src/individual.rs:107 | `MIN_SPACING_M` 3.5 | b / c | Open-order spacing (b). Controllers that keep men apart everywhere (c) conflict with close order at ~0.6 m per file. |
+| D17 | doctrine/src/individual.rs:112–118 | MG traverse (FM 23-45) | b | |
+| D18 | doctrine/src/individual.rs:120–126 | `gunner_billet`: assistant and ammunition bearer to gunner | b | Crew table. |
+| D19 | doctrine/src/individual.rs:596, 1819, 2073, 2182–2200 | Behaviour switched on `WeaponClass` (crew detection, aim time by class and range, MG self-defence) | b / c | |
+| D20 | doctrine/src/individual.rs:2680–2693 | `signal_latency`, `interval_kept`, `interp3` (docs/04 §6.4) | b | Training tables. |
+| D21 | doctrine/src/squad.rs:18–40 | Squad timing constants (smoke, lag wait, deploy, rally, assemble) | b | |
+| D22 | doctrine/src/platoon.rs:18, 439–440 | Stage timeout; MG and BAR priorities | b | |
+| D23 | doctrine/src/squad.rs:381 | Billet list (scouts, assistants) | b | |
+| D24 | doctrine/src/clearing.rs | Trench-clearing drill (FM 21-100) | d | A generic drill family for fieldworks. Constants (b). |
+| D25 | doctrine/src/ground.rs | Terrain analysis | d | |
+| D26 | doctrine/src/individual.rs:1620–1697 (`reflex`) | Under fire a man goes prone and seeks cover | c | Correct for 1916 and 1944. Wrong for a Napoleonic line, where the ranks stood (or knelt or lay only on order). A doctrine cover policy is needed (§3.5). |
+| D27 | doctrine/src/individual.rs:1698–1891 (`weapon`) | Each man picks his own target and moment to fire | c | Wrong for volley fire, where the officer gives the word and the rank fires together. A fire-control mode is needed (§3.5). |
+| D28 | doctrine/src/lib.rs:221–241 | `kind()` names per billet | b | Trivial. |
+
+### 1.6 sim and harness
+
+| # | Where | What | Class | Note |
+|---|---|---|---|---|
+| M1 | sim/src/era1944.rs | Weapon catalogue, signal plans | a | `Param`s, but in Rust. Moves to a pack file in step 4. |
+| M2 | sim/src/lib.rs:33 | Doctrine chosen by side: US → `Us1944`, otherwise `German1944` | b | Should be named per side or unit in the scenario. |
+| M3 | sim/src/scenario.rs:15–16, 28–30, 95 | `US`, `GER` side constants; side names "US" and "German"; `Quality` presets | b | |
+| M4 | sim/src/scenario.rs:111–163 | `us_platoon`, `german_platoon`: TO&E built in Rust | b | **Worst offender** with C12. Organisation tables go to the pack (step 5). |
+| M5 | sim/src/scenario.rs:82 | Load: 15 kg equipment, 0.6 kg per grenade | b | |
+| M6 | sim/src/scenario.rs:99–109 | `formation_offset` geometry | c | Only five shapes with fixed proportions (wedge at 0.7). Geometry generators stay in Rust; parameters come from the pack (§3.4). |
+| M7 | sim/src/kernel.rs:202–208 | Speed by pace, crouch factor, Pandolf | d | Human locomotion. Armour and load enter through Pandolf and the load term (§2.3). |
+| M8 | sim/src/kernel.rs:700, :733 | Throw limits 18/33 m (grenade) and 15/30 m (smoke) | b | Duplicates D12 and E8. |
+| M9 | sim/src/kernel.rs:724–726 | Throw takes 1.5 s, fuse 3.5 s after it | b | Grenade type data. |
+| M10 | sim/src/kernel.rs:735 | `SmokeKind::Nb39` if side index 1, else HC | b | **Side index encodes nationality.** Should be the type of the smoke item carried (step 1). |
+| M11 | sim/src/kernel.rs:1136–1137 | Grenade burst 165 dB | b | Munition data. |
+| M12 | sim/src/kernel.rs:852 | Arbitration: friend in the line of fire beyond 40 m | d | |
+| M13 | sim/src/kernel.rs:867, :876 | Stoppage draw, cartridge mass off the load | a | Step 0. |
+| M14 | sim/src/stats.rs:6–11 | `class_ix` over seven classes; 50-yard range bins (ORO-T-160) | c / b | Statistics are keyed by the closed class enum (c). The bins belong to the validation pack (b). |
+| M15 | sim/src/vignettes.rs, drills.rs, exercises.rs | 1944 scenarios and test beds | d | Scenarios are specific to one time and place by nature. Their forces will come from the pack. |
+| M16 | sim/src/fidelity.rs | Element tier | d | Not touched here. |
+| H1 | harness/src/main.rs:302–391 | `rb validate` bands with sources, written in code | b | Go to `validation.toml` per pack, with a registry of metrics in Rust (§3.7). |
+| H2 | harness/src/main.rs:316–363 | Thresholds in yards, ORO Ph table | b | |
+
+### 1.7 Tally and reading
+
+| Class | Count | Where it concentrates |
+|---|---|---|
+| (a) already data | 6 | `WeaponType` values, senses `Param` register, comms voice parameters, era1944 catalogue, step 0 fields |
+| (b) embedded data | 54 | doctrine (22), sim, kernel and stats (8), core (8), effects (8), senses (5), harness (2), comms (1) |
+| (c) generic abstraction needed | 25 | core enums, kit and ports (12), effects drag, sights and mechanism (4), doctrine control flow (3), senses suppression and key-weapon cue (3), sim formation geometry and stats keys (2), comms channel matches (1) |
+| (d) generic | 24 | physics, human motor control and perception, smoke, terrain analysis, kernel locomotion and arbitration |
+
+Mixed rows (for example C2 "a / c", D11 "b / c") are counted once, under their first class.
+
+What this says:
+- **Values are mostly in good shape.** The parameter registers in effects and senses already carry unit, grade and source. Moving them to files is mechanical.
+- **The problem is structural.** Closed enums in core (`Billet`, `WeaponClass`, `Echelon`, `Formation`, `Channel`, `Command`) are matched all over doctrine, senses and stats. Each such `match` is a place where adding an era means editing code. P5 is violated less by numbers than by these enums.
+- **Two behavioural assumptions run through the controllers:**
+  - men fight dispersed and seek cover when fired on (D11, D16, D26);
+  - each man is his own fire controller (D27).
+
+  Both are true of 1916 and 1944 and false of most of history before 1870. They are mechanisms, so they stay in Rust, but as selectable policies.
+- **Duplicates already disagree in spirit.** Grenade fuse, throw range and danger radius appear in three crates (D12, D15, E8, M8, M9). Moving them to one weapon entry fixes a latent bug class as well as P5.
+
+---
+
+## 2. Stress tests
+
+Grades for sources follow docs/01 §14. Sources are listed from general knowledge of the literature and **were not checked against the texts in this audit**. Each will be marked "verified" only once read, as docs/03 does. The grade is the one the source would carry if it says what it is cited for.
+
+### 2.1 A 1916 Western Front trench raid
+
+**The case.** A company-strength night raid on a German front-line trench, the type the BEF and the CEF ran by the hundred in 1916. The Canadian raid on the Petite Douve salient (7th and 5th Battalions CEF, 16–17 Nov 1915) is a well-recorded early model.
+- **Preparation:** rehearsal over a taped replica of the trench, wire cut by patrols or by artillery.
+- **Approach:** across no man's land (100–300 m) at night.
+- **Entry:** bombing parties enter, bombers work along the trench bay by bay with blocking parties on the flanks, and dugouts are bombed.
+- **Fire support:** a box barrage (artillery fire on three sides of the raided sector) isolates it.
+- **Return:** on a signal (rocket, whistle) within 10–20 min.
+- **Weapons:** rifles and bayonets, Mills bombs, revolvers, clubs and knobkerries, Lewis guns covering. Communication in the trench is by voice. The rear is linked by field telephone, which shelling cuts, and by runners.
+
+**What carries over.** Most of the 1944 machinery:
+- trenches and traverses (core excavations);
+- trench clearing by bays (`doctrine/clearing.rs`);
+- grenade bursts (effects `detonate`);
+- whistles and runners;
+- close assault and surrender decisions;
+- darkness, which senses already treats as a lighting factor.
+
+This is the nearest neighbour, and the first test of whether "era is data" holds for a pack that changes only data.
+
+**What is missing or breaks.**
+
+| Layer | Need | Breaks today |
+|---|---|---|
+| Kernel and ports | Indirect fire: a `FireMission` act by an off-map battery, rounds with time of flight, dispersion ellipse and fuse, resolved through `detonate` with shell fragment data. A box barrage is three standing lines of fire with a lift schedule | No area-fire port. `BallisticsModel` has only direct fire and hand grenades (C25). M4 in docs/01 §18 is the plan. Needed here earlier |
+| Kernel | Wire: an obstacle feature that stops or slows movement and must be cut (a timed `Work` act per metre with cutters, grade B/D) or gapped by shellfire | Terrain has walls and excavations, no obstacles that block movement without blocking sight or fire |
+| Kernel | Bombs as the main weapon: bombers carry 10+ (Kit counter is fine at first), bomb carriers resupply them, rate of throw limited by priming time | Kit counters work (C10). Fuse and throw time are hard-coded (M9, D15). The Mills No. 5's 7 s and later 4 s fuse need item data |
+| Body | Clubs and bayonets: Blunt and Blade wounds | Blunt and Blade map to the fragment table (E11) |
+| Senses | Darkness, flares (a light source with a decay time), a sentry's alert state | Light is a global constant (S12). Flares need a local light field. Alertness comes up in docs/03 V3 and V4 already |
+| Comms | Field telephone (wire channel: lay, cut by blasts near the line, carry full voice) and rockets or flares as visual codes | Closed `Channel` (C19) |
+| Doctrine | Raid drill (approach, enter, bomb along, block, return on signal) and bombing party roles (thrower, carrier, bayonet man, leader) as data over the existing clearing drill | Roles are 1944 `Billet`s (C12). Drill parameters are FM 21-100 constants (D12, D13) |
+| Org | 1916 platoon (SS 143, Feb 1917: HQ plus bombing, Lewis gun, rifle-grenade and rifle sections) | TO&E in Rust (M4) |
+
+**Data for calibration.**
+
+| Quantity | Source | Grade |
+|---|---|---|
+| Mills bomb No. 5: mass ~0.77 kg, fuse 7 s (later 4 s), fragmenting cast-iron body | *Handbook of the No. 5 Grenade* and successors; Saunders, *Weapons of the Trench War 1914–1918* (1999) | A (manual) / C (secondary) |
+| 18-pounder: shell mass, muzzle velocity, rate of fire, shrapnel and HE fills; 4.5-in howitzer | *Handbook of the 18-pr QF Gun* (1913 and later); Bidwell & Graham, *Fire-Power* (1982) | A / C |
+| Barrage practice (box barrages, lift rates of 50–100 yd per few minutes, density per 100 yd) | SS 135 *Instructions for the Training of Divisions for Offensive Action* (Dec 1916); SS 143 (1917); Griffith, *Battle Tactics of the Western Front* (1994) | B (doctrine) / C |
+| Platoon organisation 1917 | SS 143 | B (establishment) |
+| Raid frequency, sizes and outcomes | Ashworth, *Trench Warfare 1914–1918: The Live and Let Live System* (1980), raid statistics; battalion war diaries (TNA WO 95, digitised; LAC for CEF units) | C |
+| Petite Douve raid narrative, forces, losses | Nicholson, *Canadian Expeditionary Force 1914–1919* (official history, 1962); 7th Bn CEF war diary | C (official history, survivor-based) |
+| Wounds by agent (shell, bullet, bomb, bayonet) | Mitchell & Smith, *History of the Great War: Medical Services, Casualties and Medical Statistics* (HMSO, 1931) | C. Bayonet wounds were well under 1% of wounds, a band that constrains melee lethality in this pack |
+| Telephone line breaks by shellfire, laying rates | Priestley, *The Signal Service in the European War of 1914 to 1918 (France)* (1921) | C |
+| Wire entanglement standards and cutting rates | *Manual of Field Engineering* (1911) and wartime SS pamphlets on wire | B (manual) / D (rates) |
+
+**Validation bands this pack could carry:**
+- raid duration;
+- prisoners taken per raid;
+- raider losses as a share of the force;
+- the shares of the wound-agent table.
+
+The vignette rung: the Petite Douve raid, with the historical result inside the distribution.
+
+### 2.2 A Napoleonic line infantry action
+
+**The case.** A battalion in line, two or three ranks, against a French column or line at 50–150 m.
+- **Fire:** by volley on the officer's word (by platoon, by half-company, or by rank), then independent "file firing" as smoke thickens.
+- **Shock:** a bayonet charge that usually ends before contact, one side giving way; cavalry threatening, infantry forming square.
+- **Command:** drums and bugles for codes, officers' voices for orders, colours as the rallying point.
+- **Battle:** Maida, 4 July 1806, is the classic well-documented line-against-column action at brigade scale. A battalion-level slice of it fits the entity tier, which already runs battalions (docs/05 §11).
+
+**What carries over.**
+- **Projectiles.** The point-mass flight model works for a round ball once it has a sphere drag law (E13). A .75 musket ball leaves at ~450 m/s (supersonic) and falls below the speed of sound within ~50–100 m, so the existing `supersonic` flag is right physically. What changes is the weighting (S4).
+- **Smoke.** The Gaussian-puff smoke model (`effects/smoke.rs`) carries over almost unchanged. Black powder turns ~55% of its mass into solid products (potassium carbonate, sulphate, sulphide; grade A chemistry). A ~7–10 g musket charge puts a few grams of hygroscopic aerosol in the air per shot, and a battalion volley is several kilograms in a second, comparable to many smoke grenades at once. Only the mass extinction coefficient needs a value (grade D first). **Smoke obscuring a firefight should emerge from the existing obscurant port with a new smoke source.**
+- **Combat degradation** (Rowland's work also covers this period), detection, hearing, voice, stress, rally by leaders, and rout contagion (docs/04 §3.2) are all generic.
+
+**What is missing or breaks.**
+
+| Layer | Need | Breaks today |
+|---|---|---|
+| Doctrine | **Close order.** Men dress on their neighbours at ~0.56 m per file (22 in, Dundas 1792), ranks ~1 pace apart, and move in step. The formation is the unit of movement; individuals keep their slot | `MIN_SPACING_M` 3.5 (D16) and the follow-and-interval code assume open order. Formation geometry is five shapes (M6, C15) |
+| Doctrine | **Standing under fire.** Ranks stand (or kneel or lie only on order). Going to ground on one's own is a nerve failure, not a reflex | `reflex` puts a man prone under fire (D26) |
+| Doctrine | **Volley fire control.** The officer's word ("make ready, present, fire") fires the rank together. Independent fire follows by doctrine or when control is lost | Each man chooses his moment (D27). `Command` has no "present" (C17) |
+| Kernel | Musket loading cycle (~15–20 s for a trained man; ~3 rounds/min at best, grade B from drill manuals and trials); misfire rate (~15–25% in damp, grade C/D); fouling | Reload exists, with a time from data. Misfire maps onto `stoppage_per_round` (now data, step 0) |
+| Kernel | **Cavalry.** A horse and rider as a person with a mount: speed by gait, mass, a lance or sabre strike, a charge that horses refuse against a formed square (horse behaviour as a nerve model, grade D) | No mounts. Docs/01 §5 lists the animal as "a simplified person" |
+| Kernel | Artillery roundshot bouncing through ranks (flat fire, ricochet) and canister (an area cone) | No ricochet; no area cone |
+| Senses | **Threats that are not bullets.** A charging column or cavalry closing in raises stress before any contact (Ardant du Picq; Muir) | Suppression and stress inputs are near misses, blasts, hits and close-assault evidence (S4, S10). The assault evidence exists, but only within 30 m of a seen enemy. A formed body closing in from 200 m at the double is not an input |
+| Senses | Shoulder-to-shoulder comfort and the colours as anchors (rally to the standard) | Leader proximity exists (`LEADER_R_M`). A standard as a rally object does not |
+| Comms | Drum and bugle codes (beats and calls), carried by musicians, louder than voice | Only the whistle (C19, C20) |
+| Body | Musket ball wounds (low velocity, large mass, deforming lead: different AIS by region from a 3 kJ spitzer), bayonet, sabre | Only the bullet table and the fragment table (E11) |
+| Org | Battalion of 8–10 companies, company of ~80–100 in 2–3 ranks, file closers, NCOs, drummers, colour party | Billets and echelons (C12, C14) |
+
+**Data for calibration.**
+
+| Quantity | Source | Grade |
+|---|---|---|
+| Musket ball mass, calibre, charge; muzzle velocity and dispersion of replica and original muskets | Krenn, Kalaus & Hall, "Material culture and military history: test-firing early modern small arms", *Material Culture Review* 42 (1995) (Graz Landeszeughaus originals); Roberts, Brown, Hammett & Kingston, "A detailed study of the effectiveness and capabilities of 18th century musketry on the battlefield", *Journal of Conflict Archaeology* 4 (2008) | A / B |
+| Hit rates against a battalion-sized target cloth by range, and their gap to battle | Scharnhorst, *Über die Wirkung des Feuergewehrs* (1813), trials; summarised and compared with battle data in Hughes, *Firepower: Weapons Effectiveness on the Battlefield, 1630–1850* (1974) | B (trials) / C (battle comparison) |
+| Drill: frontage per file, pace length and cadence (ordinary 75/min, quick 108/min), wheeling, square | *Rules and Regulations for the Formations, Field-Exercise, and Movements of His Majesty's Forces* (Dundas, 1792); French *Règlement du 1er août 1791* | B (drill standard, like FM 21-100 in docs/03 row 24) |
+| Drum beats and bugle calls (code sets) | British *Bugle Horn Calls* for light infantry (c. 1798–1815); French ordonnance batteries | B (code sets) |
+| Black-powder composition and solid-product fraction | Standard propellant chemistry (75/15/10 KNO₃/C/S) | A |
+| Morale, charges, how rarely bayonets crossed | Muir, *Tactics and the Experience of Battle in the Age of Napoleon* (1998); Nosworthy, *With Musket, Cannon and Sword* (1996); Ardant du Picq, *Études sur le combat* (1880) | C / D |
+| Wound agent and location (musket, artillery, sabre, bayonet) | Crumplin, *Men of Steel: Surgery in the Napoleonic Wars* (2007); Guthrie's and Larrey's case notes | C / D |
+| Maida, 1806: forces, phases, losses | Oman, *Studies in the Napoleonic Wars* (1929); Hughes 1974; War Office returns | C |
+| Horse gaits and speeds; load | Equine physiology literature (walk ~1.7, trot ~3.5–4, canter ~5.5, gallop 8–12 m/s) | B |
+
+**Validation bands this pack could carry:**
+- battle hit rates as a fraction of the trials hit rates (Hughes's comparisons; the musketry analogue of docs/03 row 6);
+- volley ranges;
+- the share of bayonet wounds (small);
+- Maida as a vignette.
+
+### 2.3 An ancient or medieval melee
+
+**The case.** Two infantry bodies meeting hand to hand: a Greek hoplite phalanx, a Roman manipular line, or a late-medieval battle of dismounted men-at-arms and billmen supported by archers.
+- **Melee:** fighting at the front ranks is intermittent, with lulls when men are exhausted (Sabin's model of Roman battle).
+- **Missiles:** arrows, sling stones and javelins come before and during the melee.
+- **Defence:** armour and shields decide what a hit does.
+- **Rout:** casualties stay low on both sides until one side breaks. Most killing follows the rout (Krentz: hoplite winners lost ~5% killed, losers ~14%).
+- **Command:** horns, trumpets, standards and voices; the plan is fixed before battle (docs/01 §8, "bandwidth shapes command").
+
+**What carries over.**
+- **Body.** Regions, AIS, bleeding, consciousness, treatment.
+- **Fatigue.** The Pandolf energy model plus load, and fatigue feeding aim and speed.
+- **Nerve and inference.** Pinned, shaken, broken; rout contagion through observed friends running rearward (docs/04 §3.2); the leader-down cue.
+- **Comms and plans.** Voice, codes and runners; plans briefed before contact; the element tier for formed bodies on the march.
+- **Arrows** are projectiles: point-mass flight with an arrow drag law, a mass of 50–80 g at 50–60 m/s from a 100–150 lbf warbow (grade A/B from replica tests).
+
+**What is missing or breaks.**
+
+| Layer | Need | Breaks today |
+|---|---|---|
+| Kernel and ports | **A strike mechanism.** Within reach (sword ~1 m, spear 2–3 m, pike 4–6 m), a man chooses a strike. Its timing (~1–2 s between strikes, grade D), aim region, energy (sword cut ~60–130 J, spear thrust ~100 J, grade B from instrumented tests), the defender's parry or shield block (skill, shield coverage) and the armour on the region struck give a wound by mechanism. Ranks behind the front reach past with spears or pikes | No melee at all. `Act` has no strike (C21). `WeaponType` has no reach or strike energy (C2) |
+| Body | **Armour.** Per-region coverage with material and thickness (mail, plate, padded cloth, a bronze cuirass), a defeat law by projectile or strike type (energy to perforate; blunt trauma behind armour). **Shields** as a held, mobile cover object with an area and a facing | No armour; only terrain cover (C26 is the nearest analogue) |
+| Body | Blade, blunt and point wound tables. Towton shows blade and blunt trauma concentrated on the head; Visby shows legs below the shield | Blade and blunt fall through to the fragment table (E11) |
+| Physiology | **Fatigue in hand-to-hand fighting**: metabolic cost far above walking. Armour raises the cost of locomotion (Askew et al. 2012: 2.1–2.3× in plate). Recovery in lulls makes the fight intermittent | Fatigue exists with a recovery constant (`FATIGUE_REST_TAU`), but no work cost of fighting |
+| Senses | Threats: arrows arriving (heard, seen as a volley in flight, struck shields), the enemy line advancing, the press of a melee, men falling beside one | Suppression means bullets (S4, S10). Arrow volleys and an advancing line produce nothing today |
+| Doctrine | Formation fighting: keep the file and rank, close gaps from the rear, rotate the front rank (the Roman lines), push of pike, shield wall. Archers shoot by volley at a mark on command | Open-order controllers with individual fire (D11, D16, D26, D27) |
+| Doctrine | Rout and pursuit: a broken man runs, the winners pursue, and most casualties come here | Broken men flee (`NerveState::Broken`). There is no pursuit behaviour and no slaughter of the fleeing (an armoured pursuer against an unarmoured, exhausted, back-turned fugitive) |
+| Comms | Horn and trumpet codes, standards as visual rally points | Closed `Channel` (C19) |
+| Org | Contubernium, century, cohort; or lance, retinue, battle | `Echelon` (C14) |
+
+**Data for calibration.**
+
+| Quantity | Source | Grade |
+|---|---|---|
+| Wound distributions in a medieval battle by region and weapon type | Fiorato, Boylston & Knüsel (eds.), *Blood Red Roses: The Archaeology of a Mass Grave from the Battle of Towton AD 1461* (2000; 2nd ed. 2007) | C (osteology: bone lesions only; soft-tissue deaths invisible) |
+| Wound locations, Visby 1361 (legs, especially the left tibia) | Thordeman, *Armour from the Battle of Wisby, 1361* (1939) | C |
+| Plate and mail resistance: energy to defeat by thickness and metallurgy; arrow and bolt energies | Williams, *The Knight and the Blast Furnace* (2003); Jones, "The metallography and relative effectiveness of arrowheads and armor during the Middle Ages", *Materials Characterization* 29 (1992) | A / B |
+| Locomotion cost in armour | Askew, Formenti & Minetti, "Limitations imposed by wearing armour on Medieval soldiers' locomotor performance", *Proc. R. Soc. B* 279 (2012) | B |
+| Warbow draw weights, arrow masses and velocities | Mary Rose finds: Hardy & Strickland, *The Great Warbow* (2005); Mary Rose Trust, *Weapons of Warre* (2011) | A (artefacts) / B (replica tests) |
+| Casualties of winners and losers | Krentz, "Casualties in hoplite battles", *GRBS* 26 (1985) | C |
+| Frontage per man, file depth | Polybius 18.29–30 (phalangite ~3 ft, legionary ~6 ft); Asclepiodotus, *Tactics* | C / D (ancient text, interpretation disputed) |
+| March rates | Vegetius 1.9 (20 Roman miles in 5 summer hours at the military step) | C / D |
+| Lulls, fatigue, morale in ancient battle | Sabin, "The face of Roman battle", *JRS* 90 (2000); Goldsworthy, *The Roman Army at War* (1996); Ardant du Picq (1880) | D (reasoned reconstruction) |
+| Strike energies of swords and spears | Instrumented cutting and thrusting tests in the experimental-archaeology literature (several, of mixed quality) | B / D |
+
+**Validation bands this pack could carry:**
+- winner and loser casualty shares (Krentz);
+- the share of casualties inflicted after the break (qualitative: most);
+- the wound-region distribution for blade and blunt trauma (Towton, Visby; bone only);
+- the duration of a melee with lulls.
+
+The vignette rung is weak here: no small action is recorded well enough to rerun. The bands are the targets.
+
+### 2.4 Across the three
+
+| Assumption | 1916 raid | Napoleonic line | Ancient melee |
+|---|---|---|---|
+| Dispersed men, cover-seeking reflex | holds | **breaks** | **breaks** |
+| Each man his own fire controller | holds | **breaks** (volley) | **breaks** (archers by volley; melee by file) |
+| Suppression from bullet crack | holds | partly (subsonic past ~100 m) | **breaks** |
+| One weapon per man, firearm schema | partly (bombs, clubs) | partly (bayonet, sabre) | **breaks** |
+| Wounds = bullet or fragment | partly | partly | **breaks** |
+| No armour | holds (helmets) | holds | **breaks** |
+| Channels = voice, whistle, hands, runner | partly (telephone, flares) | partly (drum, bugle, colours) | partly (horns, standards) |
+| Area fire absent | **breaks** (barrage) | partly (canister, roundshot) | holds |
+| Mounts absent | holds | **breaks** (cavalry) | partly |
+| Kernel step, RNG, events, belief, P2/P3/P7/P9 | holds | holds | holds |
+
+The kernel contract, belief and inference, comms as physical messages, plans and the fidelity policy pass all three. What fails is the set of closed enums and two controller policies. That is the case for the architecture below.
+
+Recommended order of the second pack (docs/01 §18 lists M3 as "a century or maniple with melee"): **the Napoleonic line first.** It reuses the projectile, smoke, voice and nerve machinery, so a failure points at the structural assumptions (close order, volley, standing under fire, drums, threats that are not bullets), which are the ones that harden fastest in the controllers. Melee is a new mechanism and can be added after, on generic ports already proven. The 1916 raid is the cheapest pack, and useful as a first proof that a pack is pure data, but it tests P5 weakly.
+
+---
+
+## 3. Proposed architecture
+
+### 3.1 Era packs
+
+Layout (docs/01 §16 already reserves `data/eras/<era>/`):
+
+```
+data/eras/1944/
+  pack.toml          id, title, version, parent pack (optional), sources table
+  anthropometry.toml stature, mass, blood volume, posture heights
+  weapons.toml       weapon types (§3.2) and munitions
+  items.toml         grenades, smoke, dressings, tools; mass, volume
+  armour.toml        (empty for 1944 apart from helmets)
+  medical.toml       wound tables by mechanism, treatment ceilings
+  org/us.toml        roles (billet ids with capability tags), unit tables, issue, succession
+  org/german.toml
+  doctrine/us.toml   DoctrineParams (§3.5), command vocabulary, signal plans
+  doctrine/german.toml
+  formations.toml    formation definitions (§3.4)
+  channels.toml      instruments and visual signals (§3.6)
+  validation.toml    bands (§3.7)
+```
+
+Format: TOML, the shape docs/01 §14 already shows. A value is a `Param` record:
+
+```toml
+[weapon."MG 42"]
+family = "firearm"
+roles  = ["crew", "support"]
+muzzle_v           = { value = 755.0,  unit = "m/s", grade = "A", source = "H.Dv. 73 (verify)" }
+rounds_per_stoppage = { value = 2000.0, unit = "rounds", grade = "D", source = "estimate" }
+```
+
+Rules:
+- **Load before the scenario, never in the kernel.** A loader crate (`rb-data`) parses the pack into typed structs: `Catalogue`, `OrgTables`, `DoctrineParams`, `FormationDefs`, `ChannelDefs`, `MedicalTables`, `Bands`. The scenario builder consumes them. The kernel still sees only `World` and `Models` (docs/01 §4.1: no I/O).
+- **Hash and record.** Each pack file's bytes are hashed. The run header prints the pack id and hash next to `# build`. A canonical run is `(build, pack hashes, scenario, seed, acts)`, as docs/01 §4.1 already says.
+- **Built-in packs are embedded** with `include_str!`, so tests stay hermetic and `cargo test` needs no files. `--pack <dir>` overrides them.
+- **Byte-identical by construction.** Rust's `str::parse::<f64>` is correctly rounded, so a decimal string in TOML gives the same `f64` as the same literal in Rust. Derived values must be derived in the same way: store `rounds_per_stoppage = 1500` and compute `1/x`, as step 0 does.
+- **Parser.** The workspace has no external dependencies today. Two options:
+  - a hand-written parser for the TOML subset used (tables, dotted keys, inline tables, strings, numbers, arrays; ~300 lines);
+  - `toml` + `serde` in `rb-data` only.
+
+  Recommended: the hand-written subset first. It keeps the build dependency-free, gives exact control of number parsing and error messages, and nothing else in the workspace needs serde. Reconsider if the pack grammar grows.
+- **`Param` sources.** `Param` is `Copy` with `&'static str` fields. Loaded strings are interned once per run (`Box::leak` at load time is acceptable: packs load once per process and are small). Later, a `SourceId(u32)` into the pack's source table keeps `Param` at 24 bytes.
+- **Inheritance.** A pack may name a parent (`1916` inherits generic human anthropometry and medical tables from a `base` pack) and override entries. One level only, resolved at load.
+
+What stays in Rust as `Param` constants: physics (gravity, air, speed of sound), numerical settings, and human constants that do not vary by era (visuomotor delay, Schmidt's law, ATLS haemorrhage classes). A pack may still override any `Param` by name for calibration experiments, recorded in the hash.
+
+### 3.2 Generic weapon model
+
+```rust
+struct WeaponType {
+    name: String,
+    roles: RoleSet,           // tags doctrine and senses use instead of WeaponClass:
+                              // primary, support, crew, sidearm, thrown, melee, missile, area
+    mass_kg: Param,
+    modes: Vec<Mode>,         // a musket has Fire and Strike (bayonet); a pike has Strike only
+    signature: Signature,     // report dB, flash, smoke grams per discharge, recognisable-by-sight range
+}
+enum Mode {
+    Projectile { launcher: Launcher, projectile: ProjectileTypeId, dispersion_mrad: Param, sights: Sights },
+    Thrown     { item: ItemTypeId },              // grenade, bomb, javelin, stone
+    Melee      { reach_m: Param, strike: StrikeSpec, defence: DefenceSpec },
+    Area       { munition: MunitionId },           // off-map or crew-served indirect fire
+}
+struct Launcher { capacity: u32, cyclic_rpm: Param, min_interval_s: Param, reload_s: Param,
+                  rounds_per_stoppage: Param, automatic: bool, bipod: bool }
+struct ProjectileType { mass_kg: Param, diameter_m: Param, muzzle_v: Param, drag: Drag,
+                        mechanism: Mechanism, penetration: PenLaw, cartridge_kg: Param }
+enum Drag { G1 { bc: Param }, G7 { bc: Param }, Sphere, Table(Vec<(f64, f64)>) }   // Mach → Cd
+enum Sights { BattleZero { m: Param }, PointOfAim }
+struct StrikeSpec { energy_j: Param, interval_s: Param, mechanism: Mechanism, regions_bias: [f64; 9] }
+```
+
+- **`WeaponClass` becomes a derived view** for statistics and old code paths during migration: `roles` plus `family`. New code asks "is this a crew weapon?" or "is this the doctrine's key weapon?", not "is this an Lmg or Gpmg?".
+- **The kernel's fire act becomes `Act::Use { item, mode, at }`.** `Fire` and `ThrowGrenade` stay as constructors of it, so controllers change slowly.
+- **Melee is resolved like fire.** An act requests a strike at a person in reach. Arbitration checks reach, the busy state and facing. The effects model draws hit or block or parry from skill, fatigue, stress, the shield and the aim region, then armour, then the wound. Strikes are events with timestamps, as rounds are.
+- **Armour is an item worn**, with region coverage and a `PenLaw` per material. Shields are held items that cover a facing arc and occupy an arm, which `Capacities::weapon_handling` already models.
+- **Area fire** is a munition with a burst model (the existing `detonate` with shell fragment data) and a delivery model: off-map battery, dispersion ellipse, time of flight, adjustment by observer reports. The fire mission is a message on a channel (P2), so a cut telephone wire stops the barrage from being shifted.
+
+### 3.3 Suppression from threat cues, not only bullet crack
+
+Replace `NearMiss { supersonic: bool }` with a cue kind:
+
+```rust
+enum ThreatCue {
+    Crack,                     // supersonic pass: today's supersonic = true
+    Pass,                      // audible subsonic pass (musket ball past mid-range, arrow whoosh): today's NM_SUBSONIC
+    Strike,                    // round or arrow striking near, or into the shield in front of him
+    Blast { dist_m: f64 },
+    Hit,
+    Volley { toward: V2 },     // a missile volley seen in flight toward him (arrows, roundshot bounding)
+    Closing { speed: f64, mass: f64, formed: bool, dist_m: f64 },  // enemy bodies coming at him
+}
+```
+
+- **The physics decides which cue.** Effects already knows the speed at the closest approach (E15).
+- **Senses holds a weight per kind.** For 1944 the weights equal today's: Crack 1.0, Pass and Strike `NM_SUBSONIC`. So the migration is byte-identical.
+- **`Closing`** comes from what the man perceives, not from truth (P3). It uses the `Saw` percepts with gait `Rush` and direction `Toward`, already produced (docs/04 §2.1), aggregated by the existing situation estimate into `enemy_assaulting`. What changes is range and weight: a formed body at 200 m closing at a run is an input to stress, scaled by its believed size and by whether the man stands in a formed rank himself (a pack parameter: the comfort of touching shoulders).
+- **Positive inputs are cues too:** a standard in sight, drums beating the advance, a leader's voice. They enter as rally inputs beside the existing `leader_near`.
+
+This keeps P1: suppression stays "near-miss equivalents", a calibrated dimensionless intensity, with each cue kind's weight a named grade T parameter per pack.
+
+### 3.4 Formations and drill cadences as data
+
+```toml
+[formation.line_3_ranks]
+generator = "line"
+ranks = 3
+file_frontage_m = { value = 0.56, unit = "m", grade = "B", source = "Dundas 1792 (22 in per file)" }
+rank_distance_m = { value = 0.9, unit = "m", grade = "B", source = "Dundas 1792" }
+slots = { officers = "front_flank", sergeants = "rear_closers", drummers = "rear_centre", colours = "centre_front" }
+close_order = true          # men keep slot by dressing on neighbours; no individual cover seeking
+pace = { ordinary = 75, quick = 108, unit = "steps/min", step_m = 0.76 }
+```
+
+- **Generators stay in Rust:** `line`, `column`, `wedge`, `square`, `skirmish`, `file`. Today's `formation_offset` becomes the first four, with interval and proportions from data. The 1944 wedge's 0.7 factor becomes a field.
+- **A formation def tells the controllers whether it is close order.** Close order switches the individual layer to slot-keeping and the cover policy to the doctrine's (§3.5).
+- **P9 gains from close order.** A formed body moving in step is the element tier's natural case: rigid motion of the record (docs/01 §13a rule 3). The element model can carry it through contact further than it can carry dispersed infantry, with a fitted surrogate for volley exchanges.
+
+### 3.5 Doctrine controllers parameterised by the pack
+
+Per the external review, controllers stay in Rust and read parameters from data. The `Doctrine` enum becomes an id; every `match self.era` becomes a field read:
+
+```rust
+pub struct DoctrineParams {
+    pub name: String,
+    // fire
+    pub open_range_m: RoleTable<f64>,        // per weapon role, attack and defence
+    pub max_range_m: RoleTable<f64>,
+    pub fire_interval_s: RoleTable<(f64, f64)>,   // aimed, area
+    pub burst: RoleTable<(u32, u32)>,
+    pub fire_control: FireControl,           // Individual | Volley { by: Rank | Platoon | Company, word: CommandId }
+    pub key_weapon: RoleSet,                 // "our MG silent" cue generalised (S8)
+    // movement and ground
+    pub cover_policy: CoverPolicy,           // SeekCover | HoldRanks { kneel_on_order: bool }
+    pub advance: AdvanceScheme,              // Rushes { bound_s, bound_m } | InStep { pace } | Crawl
+    pub min_spacing_m: f64,
+    pub squad_frontage_m: f64,
+    pub react_range_m: f64,
+    pub support_standoff_m: f64,
+    pub base_displace_m: f64,
+    pub assault_position_m: f64,
+    // leadership
+    pub leader_place: LeaderPlace,           // Behind(m) | AheadOfFront(m) | InRank(slot)
+    pub scouts_lead: bool,
+    pub initiative_depth: u8,                // docs/04 §6.3
+    // organisation hooks
+    pub team_of: Vec<(RoleId, Team)>,
+    pub gunner_slot: GunnerSlot,             // CentrePlus1 | Last | None
+    // training modulation (docs/04 §6.4)
+    pub signal_latency_s: [(f64, f64); 3],   // green, trained, veteran
+    pub interval_kept: [f64; 3],
+}
+```
+
+- **Behaviour families are generic Rust enums with era-free names** (`FireControl`, `CoverPolicy`, `AdvanceScheme`, `LeaderPlace`). Adding an army is a data file. Adding a way of fighting (volley fire, pike push) is a Rust variant and a test, which is honest: it is a mechanism.
+- **Drills** follow docs/04 §6.2. Steps reference Rust `DrillAction`s (Bound, FireVolley, Charge, FormSquare, Wheel, ClearBay, ThrowBombs, ShootAtMark, RotateFront). Roles, parameters and triggers are in the pack.
+- **The command vocabulary** (C17) is a pack list: word, words-count, the `DrillAction` it starts, and the instruments and gestures that carry it.
+
+### 3.6 Channels as data
+
+```rust
+enum Channel { Voice { shout: bool }, Instrument(InstrumentId), Visual(VisualId), Runner { messenger: PersonId }, Wire(LineId), Radio(NetId) }
+```
+
+- **Instrument:** a source level at 1 m, seconds per code element, alphabet (a whistle blast count, drum beats, bugle calls), miscount rates. That is the whistle rows of comms today.
+- **Visual:** range, needs line of sight, the receiver's attention, smoke and darkness attenuation. That is the hand-signal rows of comms today; flags, standards and flares join them.
+- **Wire:** a laid line feature with break probability per nearby blast. **Radio:** a net with range, masking and half-duplex contention (docs/01 §8 table).
+- **Signal plans** map codes to commands per instrument. Today's `SignalPlan { whistle }` becomes one entry.
+
+### 3.7 Validation bands per era
+
+```toml
+[[band]]
+metric = "killed_per_man_hit"         # a metric id from the Rust registry (harness)
+lo = 0.18
+hi = 0.40
+source = "Reister 1973 T38; ORO-T-160 p. 8"
+grade = "C"
+scenarios = ["all"]
+```
+
+- **Metrics are computed in Rust**, a registry of named functions over run summaries, since metrics are mechanisms. **Bands are data.** `rb validate` today hard-codes both (H1, H2).
+- **`rb validate --pack napoleonic`** runs that pack's scenarios and bands.
+- **Range bins and units** (yards for ORO-T-160) belong to the band, not to `stats.rs`.
+
+### 3.8 Invariants kept
+
+| Invariant | How the design keeps it |
+|---|---|
+| P2 no input without a body | Packs add capabilities (instruments, strikes, fire missions); every effect still starts from an act of a person. A barrage starts from an observer's message on a channel |
+| P3 truth private | Packs give controllers parameters, never state. Threat cues (`Closing`) come from percepts and the situation estimate |
+| P7 deterministic | Packs load before the run, are hashed into the run header, and parse to the same `f64` as the literals they replace. No pack I/O inside the kernel |
+| P9 fidelity follows attention | Formation defs give the element tier the rigid bodies it carries best. Conserved invariants per port are unchanged |
+| P5 era is data | The closed enums are the violations. Each is replaced by a pack-defined id plus generic Rust mechanisms |
+
+---
+
+## 4. Migration plan
+
+Each step must leave `rb batch --scenario all --runs 8` identical (apart from the build hash, timing and thread ids) and all tests passing, unless the step says otherwise. Steps 0–6 are pure refactors; 7–9 change interfaces with 1944 weights equal to today's; 10–12 add mechanisms.
+
+### Step 0 (done 2026-12-08): stoppage rate and cartridge mass into `WeaponType`
+
+- `core/src/data.rs`: `WeaponType` gains `stoppage_per_round: Param` (1/round) and `cartridge_kg: Param` (kg).
+- `sim/src/era1944.rs`: the catalogue sets them:
+  - default 1/3000 per round and 0.025 kg, both grade D;
+  - a `stoppage(wt, rounds_per_stoppage)` helper gives the BAR 1/1500, the MG 42 1/2000 and the MP 40 1/1000.
+
+  The name-matching `stoppage_per_round(name)` is removed.
+- `sim/src/kernel.rs:867, :876`: the stoppage draw and the load decrement read the weapon type. The `use crate::era1944` in the kernel is gone.
+- `sim/src/scenario.rs:72, :82`: the initial carried load uses `cartridge_kg`.
+- Test fixtures in `effects/src/tests.rs` and `senses/src/tests.rs` get the two fields.
+
+Verified:
+- `rb batch --scenario all --runs 8` before and after differ only in the build hash, CPU-time lines and a thread id;
+- `cargo test --release` all pass.
+
+(The batch ends with a panic at `harness/src/main.rs:148`, `partial_cmp(..).unwrap()` on a NaN in some scenario after `relay`. It is the same before and after, and not part of this work.)
+
+### Step 1: remove side-coded and duplicated munition data
+
+Goal: no munition fact in kernel or doctrine literals; nothing keyed on side index.
+
+1. `core/src/data.rs`: add `ThrowableType { name, kind: Frag | Smoke(SmokeKind), mass_kg, throw_s, fuse_s, max_range_standing_m, max_range_prone_m, burst_db, danger_radius_m }` and `Catalogue.throwables: Vec<ThrowableType>` with `find_throwable`.
+2. `core/src/person.rs`: `Kit` gains `grenade_type: Option<ThrowableTypeId>` and `smoke_type: Option<ThrowableTypeId>`. `SelfView` in the observation exposes the man's own grenade fuse and danger radius (his own kit, so P3 holds).
+3. `sim/src/era1944.rs`, with today's values:
+   - Mk II-type and M24-type fragmentation grenades: throw 1.5 s, fuse 3.5 s after the throw, range 33/18 m, burst 165 dB, danger 15 m;
+   - HC (US) and Nb 39 (German) smoke: range 30/15 m, throw 1.5 s.
+4. `sim/src/scenario.rs` (`Builder::person`): set the types by side as the platoon builders do today. The side choice moves from the kernel to the force table, where it belongs until step 5 makes it data.
+5. `sim/src/kernel.rs`:
+   - :700 and :733 read the range from the type;
+   - :724–726 read throw and fuse times;
+   - :735 reads the smoke kind from `kit.smoke_type`;
+   - :1136–1137 read the burst level.
+6. `doctrine/src/individual.rs`:
+   - `GRENADE_FUSE_S` and `GRENADE_DANGER_M` (:101–102) read from `obs.me`;
+   - `PRONE_THROW_M`, `STANDING_THROW_M` and `ENTRY_THROW_M` stay doctrine choices (deliberately shorter than the physical limit), as doctrine parameters (step 2).
+
+Byte-identity check: every value is the same literal, and the kernel's grenade RNG draws are unchanged. Risk: `GRENADE_FUSE_S` (5.0) must equal `throw_s + fuse_s` (1.5 + 3.5) exactly; it does in binary.
+
+### Step 2: `DoctrineParams` replaces `match self.era`
+
+1. `doctrine/src/lib.rs`: add the `DoctrineParams` struct of §3.5, the subset needed today:
+   - `open_range_m` and `max_range_m` as `[f64; 7]` indexed by `stats::class_ix` order, plus the Gpmg defence and attack pair;
+   - `fire_interval_s: [(f64, f64); 7]`, `burst: [(u32, u32); 7]`;
+   - `support_standoff_m`, `squad_frontage_m`, `base_displace_m`, `scouts_lead`;
+   - `react_range_m` (D8);
+   - `leader_place: LeaderPlace::{ Behind(10.0), AheadOfFront(10.0) }` (D9);
+   - `gunner_slot: GunnerSlot::{ CentrePlus1 (German MgGunner), Last (US AutoRifleman) }` (D10);
+   - the throw distances of step 1;
+   - `signal_latency_s` and `interval_kept` triples (D20).
+2. Keep `enum Doctrine` for now as the key. `impl Doctrine { fn params(self) -> &'static DoctrineParams }` returns a `static` per variant, built in `sim/src/era1944.rs` (`US_1944`, `GERMAN_1944`) and passed to `rb-doctrine` through a registration function. Or keep the statics in `rb-doctrine` until step 4 moves them to files. The methods `open_range_m`, `fire_interval_s` and the others keep their signatures and become table reads, so call sites do not change.
+3. Replace the three inline matches at `squad.rs:430`, `platoon.rs:716` and `individual.rs:1232`.
+4. Then change `Soldier::new(role, era: Doctrine)` to take `Arc<DoctrineParams>` and drop the enum. `sim/src/lib.rs:33` picks params per side from the scenario (M2).
+
+Byte-identity check: table entries equal the match-arm literals; `burst` keeps its `rng.below` draw.
+
+### Step 3: billet capability tags
+
+Add `BilletTraits { leader_echelon: Option<Echelon>, crew_of: Option<RoleSet>, assistant_to: Option<Billet>, messenger, medic, scout }` with `Billet::traits()`. Move every `match` on specific billets to traits: D2, D18, D22, D23, E12, `org.rs` `crew_served` and `rank`. Then `Billet` can become `RoleId(u16)` with names and traits from `org/*.toml` (step 5). Byte-identical.
+
+### Step 4: `rb-data` loader and the 1944 weapons file
+
+- New crate `rb-data`: the TOML-subset parser, `Param` loading with interned sources, pack hashing.
+- `data/eras/1944/weapons.toml` holds today's catalogue, throwables and stoppage figures. `era1944::catalogue()` becomes `rb_data::load_builtin("1944").catalogue`, with `include_str!`.
+- The run header prints `# pack 1944 <hash>`. (The batch output then gains one line; compare with that line filtered, or put it under a flag at first.)
+- Test: the loaded catalogue equals the old Rust catalogue field by field (`to_bits` on every `f64`).
+
+### Step 5: organisation tables to data
+
+`org/us.toml` and `org/german.toml`: roles with traits, unit tables (billet, weapon, spare rounds, grenades, slot in formation), signal plans. `scenario::us_platoon` and `german_platoon` become one generic `build_unit(table, centre, facing, frontage)`.
+
+Byte-identity risk: the order of RNG draws in `Builder::person` (hold, fieldcraft, leadership, mass) and of jitter must be kept. The generic builder must visit members in the same order with the same jitter sd (1.0 US, 0.5 German, now table fields).
+
+### Step 6: validation bands to data
+
+`data/eras/1944/validation.toml`, a metric registry in the harness, `rb validate` reading bands. Output identical.
+
+### Step 7: threat cues
+
+Replace `supersonic: bool` in `Stimulus::NearMiss`, `Percept::NearMiss` and `RoundOutcome.near` with `ThreatCue::{Crack, Pass, Strike}`. Senses weights per kind: Crack 1.0, Pass and Strike `NM_SUBSONIC`. Byte-identical. This touches senses (`integrate.rs`, `lib.rs`), so it must be coordinated with the scale work there.
+
+### Step 8: weapon signatures and recognition per weapon type
+
+`SIGNATURE_*`, `CLASS_SIGHT_*` and `CUE_FIRE_*` (S2, S3, S7, S11) become `Signature` fields on `WeaponType`, with 1944 values equal to the class constants. `WeaponClass` is still present but no longer matched in senses.
+
+### Step 9: channels as instruments
+
+`Channel::Whistle` becomes `Channel::Instrument(WHISTLE)`, and `HandSignal` becomes `Visual(HAND)`, with today's comms parameters as their data. Byte-identical.
+
+### Step 10: drag law and mechanism per projectile; wound tables by mechanism to data
+
+- `Drag::G1` for every 1944 weapon (identical). Add `Drag::Sphere` with a unit test against a published round-ball table.
+- `medical.toml` holds the AIS, bleeding and incapacitation tables.
+- Blade and Blunt tables are added (grade D, Towton- and Visby-shaped). They have no effect on 1944, which has no such hits.
+
+### Step 11: controller policies
+
+Add `CoverPolicy`, `FireControl` and `AdvanceScheme`, with 1944 values `SeekCover`, `Individual` and `Rushes`. They are the current code paths, moved behind the switch. Byte-identical for 1944. New paths (`HoldRanks`, `Volley`, `InStep`) come with their own exercises in `rb cqb`-style test beds before any pack uses them.
+
+### Step 12: the second pack
+
+The Napoleonic line (§2.2):
+- `Kit` becomes item lots (C10) as far as the musket, bayonet and cartridge box need;
+- formation defs with close order;
+- drums;
+- a black-powder smoke source;
+- round-ball drag;
+- `Closing` threat cues;
+- cavalry mounts.
+
+Then validation bands from Hughes and Scharnhorst, and Maida as the vignette.
+
+Order and size: steps 1–3 are each about a day and independent of the scale work, except for the `SelfView` field in step 1, which touches `core/control.rs`. Steps 4–6 need the loader. Steps 7–9 touch senses and comms and should wait for the scale agent's current round. Steps 10–12 are the M3 milestone.

@@ -1,7 +1,6 @@
 //! The kernel: one tick of framework section 4.3, arbitration (section 6.2) and the
 //! physical side of runners, grenades and movement. Subsystems are reached only through
 //! the ports in `rb_core::ports` (P8); controllers only through `Controller` (P4).
-use crate::era1944;
 use crate::fidelity::FidelityPolicy;
 use crate::profile::{Profile, Stage};
 use std::time::Instant;
@@ -865,7 +864,7 @@ impl Sim {
         self.toc(Stage::Ballistics, t0);
         // Burst duration delays the next trigger pull.
         let burst_s = if wt.automatic && wt.cyclic_rpm.v() > 0.0 { rounds as f64 * 60.0 / wt.cyclic_rpm.v() } else { 0.0 };
-        let stop_p = era1944::stoppage_per_round(wt.name);
+        let stop_p = wt.stoppage_per_round.v();
         let jam = (0..rounds).any(|_| rng.chance(stop_p));
         let p = self.w.person(who);
         let pos = p.pos; let side = p.side;
@@ -874,7 +873,7 @@ impl Sim {
             let w = pm.kit.weapon.as_mut().unwrap();
             w.loaded -= rounds; if jam { w.stoppage = true; }
             pm.last_shot_t = t + burst_s;
-            pm.kit.carried_kg -= rounds as f64 * 0.025;
+            pm.kit.carried_kg -= rounds as f64 * wt.cartridge_kg.v();
             pm.nerve.last_fire_t = t;
             if let Some(a) = &mut pm.aim { if !wt.automatic { a.since = t - 0.3; } } // recover from recoil, keep sight picture
         }

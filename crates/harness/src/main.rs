@@ -145,7 +145,13 @@ fn batch_sc(o: &Opts, sc: &Scenario) -> Vec<RunSummary> {
     v
 }
 
-fn q(v: &mut [f64], p: f64) -> f64 { if v.is_empty() { return f64::NAN } v.sort_by(|a, b| a.partial_cmp(b).unwrap()); v[((v.len() - 1) as f64 * p).round() as usize] }
+/// Quantile p of the finite values (runs with no value for a metric, e.g. no shot fired, carry NaN).
+fn q(v: &mut [f64], p: f64) -> f64 {
+    let mut f: Vec<f64> = v.iter().copied().filter(|x| x.is_finite()).collect();
+    if f.is_empty() { return f64::NAN }
+    f.sort_by(f64::total_cmp);
+    f[((f.len() - 1) as f64 * p).round() as usize]
+}
 
 fn report(name: &str, rs: &[RunSummary]) {
     let n = rs.len() as f64;
