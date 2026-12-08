@@ -37,7 +37,9 @@ impl ObscurantModel for StaticSmoke {
     fn step(&self, w: &mut World, _dt: f64) { let t = w.t; w.smoke.retain(|c| t < c.emit_until + 30.0); }
 }
 
-struct PendingGrenade { thrower: PersonId, at: V2, detonate_at: Time }
+/// A grenade in the air or on the ground: thrower, where it landed (`BallisticsModel::land`, at
+/// the throw), fuse end.
+struct PendingGrenade { thrower: PersonId, land: V2, detonate_at: Time }
 
 /// Kernel tuning: periods of the staggered systems (framework section 4.2).
 #[derive(Clone, Debug)]
@@ -711,11 +713,18 @@ impl Sim {
                     || p.belief.friends.iter().any(|f| f.pos.dist(at) < danger * 0.8 && self.w.person(f.who).can_act());
                 if near_friend { return self.refuse(who, "friend near grenade target") }
                 let side = p.side;
+                // Where it lands is settled by the throw, from where he is and as he is now.
+                // Before 2026-12-08 the landing was drawn when the grenade burst, 5 s later, from
+                // the thrower's place and posture then: a man who threw kneeling and then lay
+                // down had his 27 m throw cut to the 19 m of a prone throw, bursting 8 m short
+                // (cqb-team: bursts 8-15 m from defenders the aim was within 1 m of).
+                let mut rng = self.rng(&[tag::BALLISTICS, 0x6F, who.0 as u64, self.w.tick]);
+                let land = self.models.ballistics.land(&self.w, who, at, &mut rng);
                 let pm = self.w.person_mut(who);
                 pm.kit.grenades -= 1;
                 pm.busy = Busy::Throwing { until: t + 1.5 };
                 // Fuse ~4.5 s from release (US Mk II 4–5 s; German M24 4–5 s; grade A/D).
-                self.grenades.push(PendingGrenade { thrower: who, at, detonate_at: t + 1.5 + 3.5 });
+                self.grenades.push(PendingGrenade { thrower: who, land, detonate_at: t + 1.5 + 3.5 });
                 self.w.log.push(Event::Grenade { t, thrower: who, at });
                 self.stats.grenades[side.0 as usize] += 1;
             }
@@ -1121,7 +1130,8 @@ impl Sim {
         for g in due {
             let mut rng = self.rng(&[tag::BALLISTICS, 0x6E, g.thrower.0 as u64, (g.detonate_at * 10.0) as u64]);
             let t0 = self.tic();
-            let (burst, mut outcomes) = self.models.ballistics.grenade(&self.w, g.thrower, g.at, &mut rng);
+            let burst = g.land;
+            let mut outcomes = self.models.ballistics.burst(&self.w, g.thrower, burst, &mut rng);
             if self.w.blank_fire { outcomes.clear(); } // practice grenade: the bang, no fragments
             self.toc(Stage::Ballistics, t0);
             self.w.noise.recent.push(Sound { pos: burst, db_1m: 165.0, t, source: Some(g.thrower), kind: SoundKind::Explosion });

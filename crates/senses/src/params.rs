@@ -151,6 +151,10 @@ pub fn range_est_ln_sd(r: f64) -> f64 {
 /// Weapon class recognition probability: novice, veteran.
 pub const CLASS_P_NOVICE: Param = Param::new(0.3, "1", Grade::D, "estimate");
 pub const CLASS_P_VETERAN: Param = Param::new(0.9, "1", Grade::D, "veterans tell MG42 from Bren at once");
+/// Probability of telling a heard shot as one of ours or the enemy's (at least that of naming
+/// the class): novice, veteran.
+pub const SIDE_P_NOVICE: Param = Param::new(0.5, "1", Grade::D, "own weapons are familiar from training; estimate");
+pub const SIDE_P_VETERAN: Param = Param::new(0.95, "1", Grade::D, "estimate");
 /// Blast percept radius, m.
 pub const BLAST_RANGE_M: Param = Param::new(50.0, "m", Grade::D, "grenade/mortar felt within ~50 m");
 
@@ -173,14 +177,15 @@ pub const HEARD_PLACE_MAX_RAD: Param = Param::new(0.6, "rad", Grade::D, "estimat
 /// heard as one) do not; 0.2 is ~11 deg in bearing with ~x1.2 in range. Grade D: chosen so that
 /// fused heard contacts are calibrated (rb facing: ~60 % within 1 err_m of the nearest firer).
 pub const HEARD_FLOOR_FRAC: Param = Param::new(0.2, "1", Grade::D, "systematic error of localisation by ear (see doc comment)");
-/// A heard shot is put down to a known hostile contact only if the believed position lies within
-/// this many combined error radii (RMS radial, estimate and contact) of the sound's estimate.
-pub const HEARD_ASSOC_Z: Param = Param::new(2.0, "1", Grade::D, "~98 % gate for calibrated Rayleigh errors");
+/// A heard shot is put down to a known hostile contact only if the contact lies within this many
+/// combined sd of the sound, in bearing and log-range together (chi, 2 degrees of freedom).
+pub const HEARD_ASSOC_Z: Param = Param::new(3.0, "1", Grade::D, "~99 % gate for calibrated errors");
 /// A heard shot from where a friend (or a friendly group) was seen within this long is taken as
 /// friendly fire unless the report is recognised as an enemy weapon, s.
 pub const FRIEND_SHOT_AGE_S: Param = Param::new(120.0, "s", Grade::D, "a man keeps track of where his own men went for a couple of minutes (estimate)");
-/// Gate for that test, in combined error radii (the shot's estimate and the friend's position).
-pub const FRIEND_SHOT_Z: Param = Param::new(2.5, "1", Grade::D, "a calibrated estimate falls outside 2.5 RMS radii ~0.2 % of the time");
+/// Gate for that test, in sd of bearing and of log-range (each widened by the mark's position
+/// uncertainty).
+pub const FRIEND_SHOT_Z: Param = Param::new(2.5, "1", Grade::D, "~1 % of a friend's shots fall outside 2.5 sd on one of two axes");
 /// Uncertainty of a friend's position as last seen, m (he shifts in his position, the mark is
 /// where he was).
 pub const FRIEND_SLACK_M: Param = Param::new(3.0, "m", Grade::D, "estimate");
@@ -267,6 +272,18 @@ pub const STRESS_LEADER_RATE: Param = Param::new(0.003, "1/s", Grade::T, "leader
 pub const RALLY_SUPP_DECAY_K: Param = Param::new(1.0, "1", Grade::T, "heads come up sooner when the leader calls; estimate");
 pub const RALLY_PIN_ON_K: Param = Param::new(0.3, "1", Grade::T, "men near a steady leader take more before going to ground; estimate");
 pub const RALLY_PIN_OFF_K: Param = Param::new(1.5, "1", Grade::T, "a pinned man gets up and fires again at the leader's order; estimate");
+/// Commitment of the assault. A man launched in the assault (an Assault order, going for its
+/// objective at the double or a rush, within ASSAULT_COMMIT_M of it) takes more fire before he
+/// goes to ground: the pinning threshold rises by (1 + ASSAULT_PIN_ON_K c), c the mean of his
+/// unit's proficiency and cohesion (0..1). The assault, once launched, is pressed home without
+/// halting: men who stop in the open under the defender's fire at close range are lost, and the
+/// enemy position is the nearest cover (FM 7-10, 1944, the assault; FM 21-100, 1941; grade C,
+/// qualitative). Trained and cohesive units press home; green ones go to ground man by man.
+/// Grade T for the size: no measurement of the effect was found. Before 2026-12-08 a man in the
+/// final rush was pinned at the same suppression as a man lying in a field, and assaults broke
+/// up man by man 5-15 m short (cqb-pair, cqb-team).
+pub const ASSAULT_PIN_ON_K: Param = Param::new(1.0, "1", Grade::T, "assault momentum; qualitative support FM 7-10 (1944) and FM 21-100 (1941), see doc comment");
+pub const ASSAULT_COMMIT_M: Param = Param::new(40.0, "m", Grade::D, "the final assault is launched from ~30-40 m (docs/04 6.3; the assault position)");
 pub const RALLY_SHAKEN_OFF: Param = Param::new(0.1, "1", Grade::T, "encouragement shortens recovery from shaken; estimate");
 /// Shouted voice at 1 m, dB SPL (same as comms' shout).
 pub const RALLY_SHOUT_DB_1M: Param = Param::new(88.0, "dB", Grade::D, "shouted speech ~85-90 dB at 1 m");

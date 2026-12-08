@@ -370,6 +370,8 @@ pub fn run_exercise(sc: &Scenario, cfg: &ScenarioConfig, terrain: &Terrain) -> E
     // per defender, per tick: pinned or worse (for the share before entry)
     let mut def_low: Vec<(f64, f64)> = vec![]; // (t, share of able defenders pinned or worse)
     let mut pending_gren: Vec<(PersonId, V2, f64)> = vec![]; // thrower, aim, detonation time
+    // bursts within 3 m of an enemy, watched for 3 s: (thrower's side, burst, time, enemies near)
+    let mut watch_gren: Vec<(usize, V2, f64, Vec<usize>)> = vec![];
     // out of the fight before the current tick (a man hit by this tick's fire still counts as a target)
     let mut down_prev = vec![false; n];
     let outcome = loop {
@@ -426,10 +428,16 @@ pub fn run_exercise(sc: &Scenario, cfg: &ScenarioConfig, terrain: &Terrain) -> E
             enemy.sort(); enemy.dedup();
             r.grenade_enemy_hit[s] += enemy.len() as u32;
             r.grenade_own_hit[s] += hits_now.iter().any(|(sh, v)| *sh == thrower && sim.w.person(*v).side == ts) as u32;
-            // effective: an enemy hit, or one within 3 m of the burst now pinned or worse
-            let near = sim.w.persons.iter().any(|q| q.side != ts && q.pos.dist(*at) <= 3.0 && (q.nerve.state != NerveState::Steady || q.is_casualty()));
-            r.grenade_effective[s] += (near || !enemy.is_empty()) as u32;
+            // effective: an enemy hit, or one within 3 m of the burst pinned or worse within 3 s
+            // (the blast reaches his nerve at his next perception step, up to 0.5 s later)
+            if !enemy.is_empty() { r.grenade_effective[s] += 1; continue }
+            let near: Vec<usize> = sim.w.persons.iter().enumerate().filter(|(_, q)| q.side != ts && !down_prev[q.id.0 as usize] && q.pos.dist(*at) <= 3.0).map(|(i, _)| i).collect();
+            if !near.is_empty() { watch_gren.push((s, *at, t, near)); }
         }
+        watch_gren.retain(|(s, _, t0, near)| {
+            if near.iter().any(|&i| { let q = &sim.w.persons[i]; q.nerve.state != NerveState::Steady || q.is_casualty() }) { r.grenade_effective[*s] += 1; return false }
+            t - t0 < 3.0
+        });
         // defenders pinned or worse (share of able defenders), and entries
         let defs: Vec<&rb_core::person::Person> = sim.w.persons.iter().filter(|p| p.side != sc.attacker && p.can_act() && !p.is_casualty()).collect();
         if !defs.is_empty() { def_low.push((t, defs.iter().filter(|p| p.nerve.state != NerveState::Steady).count() as f64 / defs.len() as f64)); }

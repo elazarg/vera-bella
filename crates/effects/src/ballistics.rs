@@ -820,5 +820,7 @@ impl BallisticsModel for PointMassBallistics {
         let land = throw_landing(w, thrower, at, rng);
         (land, self.detonate(w, thrower, land, rng))
     }
+    fn land(&self, w: &World, thrower: PersonId, at: V2, rng: &mut Rng) -> V2 { throw_landing(w, thrower, at, rng) }
+    fn burst(&self, w: &World, thrower: PersonId, land: V2, rng: &mut Rng) -> Vec<RoundOutcome> { self.detonate(w, thrower, land, rng) }
 }
 

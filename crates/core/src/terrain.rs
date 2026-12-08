@@ -286,6 +286,8 @@ impl Terrain {
         let j = (p.y / self.cell_m).floor().clamp(0.0, (self.ny - 1) as f64) as usize;
         (i, j)
     }
+    /// Are a and b in the same cell (same vegetation, `veg_at`)?
+    pub fn same_cell(&self, a: V2, b: V2) -> bool { self.cell_of(a) == self.cell_of(b) }
     /// Ground height at p (bilinear), m.
     pub fn ground(&self, p: V2) -> f64 {
         let fx = (p.x / self.cell_m).clamp(0.0, (self.nx - 1) as f64);

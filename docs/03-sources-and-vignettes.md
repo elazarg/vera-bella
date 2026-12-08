@@ -207,6 +207,11 @@ Rows 1–5 (hit probability component check), 7–8 (engagement and visibility r
 | The assault is pressed home without halting; the trench is entered | FM 7-10 (1944); FM 21-100 (1941) | C |
 | Near-field detection fall-off between 5 and 30 m | none found | D |
 | Close-range unaimed-fire floor (COMBAT_UNAIMED) | none found | T |
+| Scatter at the end of a fast aimed movement ~ amplitude / movement time (W_e = a + b A/MT, b ~ 0.013): a weapon swung onto a man 45-90 degrees off in ~0.3 s carries ~4 % of the angle swung (rb-effects SWING_ERR_FRAC) | Schmidt, Zelaznik, Hawkins, Frank & Quinn, Psychological Review 86 (1979) | B (law); D (applied to a rifle swing) |
+| Visuomotor delay ~0.2 s: a moving target is shot where it was (lead error grows by v × 0.2 s; VISUOMOTOR_DELAY_S) | Welford (ed.), *Reaction Times* (1980) | B |
+| Detection of the part of a man shown above a parapet goes through the size response, saturated close in (senses `shown_ratio`) | Johnson-criteria shape already used (SIZE50_MRAD, SIZE_EXP) | T (no new parameter) |
+| Assault momentum: a man launched in the final assault takes more fire before going to ground (ASSAULT_PIN_ON_K, by proficiency and cohesion) | FM 7-10 (1944); FM 21-100 (1941) | C (qualitative); T (size) |
+| A shouted drill command does not stop a man firing | FM 21-75 (1944), wording not checked | D |
 
 Not found:
 - a hit rate for a suppressed defender firing back;

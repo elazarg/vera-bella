@@ -699,3 +699,170 @@ squad-element-second, but a division would not be.
 6. Long marches change direction: turns above 34° refine (the column wheels as men). A road
    network would need a turn model for columns (the column follows the road, each man turning at
    the same point) so that road moves stay coarse through bends.
+
+## 12. Round 5 (December 2026): element-level perception, column turns
+
+Goal (§11.4 items 1, 2, 5, 6): Elements see other friendly Elements as groups, not man by man;
+the per-tick loops skip the men an Element carries; road moves with bends stay coarse; the march
+arrival bias goes. Code: `crates/senses/src/pairs.rs` (groups), `crates/senses/src/lib.rs`
+(`groups`, `element_cues`, need levels), `Percept::SawElement` (`crates/core/src/ports.rs`),
+`Belief::elements` / `ElementMark` (`crates/core/src/belief.rs`, integrated in
+`crates/senses/src/integrate.rs`), the `loose` list in `crates/sim/src/kernel.rs`, `carried` in
+`crates/comms/src/lib.rs`, `column_place` and the lag seed in `crates/sim/src/fidelity.rs`. Tests:
+`crates/sim/tests/element_cues.rs`, `crates/sim/tests/column_turns.rs`, `pairs::tests::element_groups`,
+`fidelity::tests::column_place_follows_the_track`.
+
+Scope note: nothing here assumes a period's unit structure or speeds. Groups are whatever units
+are at Element fidelity; extents, strengths and postures come from the men; the column model
+takes the track from the leader's own route and the station-keeping speeds from each man's
+load, fitness and the unit's pace (`own_speed`), the tolerances from the formation interval in
+the data. 1944 US/German rifle units are only the calibration set.
+
+### 12.1 What an Element perceives now
+
+**Groups in the pair index.** Each perception step the men an Element carries (INACTIVE in the
+schedule: coarse unit, not its leader, not carrying) form one group per unit: centroid, bounding
+radius, side, member list (`PairIndex::elems`). They are kept out of the per-side lists and the
+spatial hash, so no observer visits them man by man unless he needs to.
+
+**Who reads whom, and at what level of detail:**
+
+| observer | own Element's men | another friendly Element | its leader (active) | enemy Element |
+|---|---|---|---|---|
+| leader of an Element | by presence, as before (`element_eye`: no sight line) | one `SawElement` cue: centre, extent, men up, men down, posture of most, when its bounding circle is within the friend range (150 m if most stand, else 60 m) | man by man (he perceives and decides; the platoon leader keeps track of his squad leaders) | passed over by one bounding-circle test |
+| man at Entity fidelity | — | man by man, within the friend ranges (60 m / 150 m standing) | man by man | passed over by one bounding-circle test |
+
+**The per-man range for a fine observer is the friend range itself (60 m, 150 m for a man
+upright).** Justification: (1) it is the range at which the model already resolves comrades as
+individuals for spacing, fire safety and "who went down" (FRIEND_RANGE, FRIEND_RANGE_STANDING,
+grade D), so any shorter range would change what fine men know and break byte identity in combat;
+(2) beyond it the fine model gives no per-man friend percept at all, so nothing is lost by
+reading the group; (3) the group test is on the bounding circle (centre distance less radius), a
+lower bound of every member's distance, so no member inside the range is ever missed. A fine
+man thus sees exactly what he saw before, whatever the fidelity of his neighbours.
+
+**Enemy Elements.** By the policy (§11.1) no able opponent is within 1284 m of an Element, beyond
+MAX_VISUAL_RANGE 1200 m. The group's bounding circle is tested against the visual range; only if
+it ever fails (it cannot while the policy holds) are its members merged in, sorted, man by man.
+Exact by construction.
+
+**Need levels.** A group no one reads man by man (`NEED_NONE`) gets no body or target-factor
+refresh this step (only its position is kept current); its own leader alone (`NEED_PRESENCE`)
+reads by presence, which uses neither; an enemy within visual range, a fine friend within the
+friend cell, or a near miss on one of its men makes it `NEED_FULL`, the old path.
+
+**P2 and P3.** The cue is formed by the leader's own senses step from his own position (no input
+without a body), and only the aggregate (centre, extent, counts, posture) goes into his belief;
+the truth stays in the kernel. Belief carries one `ElementMark` per seen unit; when the unit
+refines, its men are read man by man again and their friend marks resume.
+
+**Byte identity.** With no fidelity switch nothing above changes a single value. Checked with a
+reference build of the same tree with only these changes reverted (switched off in the files
+another agent was editing at the same time): `rb run --log` on meeting, hedgerow, counterattack,
+bocage, Lanzerath and Brécourt, seeds 1–3, 600 s, byte-identical (18/18); `rb cqb --runs 2` and
+`rb trace --scenario meeting --seed 2` byte-identical.
+
+### 12.2 Per-tick loops over the carried men
+
+`Sim::loose` lists the men the per-tick loops visit (finish_busy, movement, treatments, runners):
+everyone except free, able, unhurt men of an Element who carry nothing. A superset is harmless,
+since each loop keeps its own tests, so it is rebuilt only when it might have to grow: a fidelity
+switch, an act by a man of an Element (speech makes him busy, a runner leaves), a hit on one.
+Comms skips carried men as overhearers (`carried`). Cost scales with the fine men plus the
+elements.
+
+### 12.3 Column turns
+
+Before, a route turn above 0.6 rad (34°) refined the unit: the layout turned rigidly about the
+leader, and a large rigid turn swings the flanks and rear several metres sideways at once. Now
+each man's place is (distance behind the leader *along his track*, offset to the left of it),
+recorded at coarsening. The element keeps the leader's turning points (a vertex wherever his
+heading leaves the frame by more than the 0.15 rad deadband; pruned behind the rearmost man),
+and a man's place is found by walking back that polyline (`column_place`): each man turns where
+the leader turned, as in a column movement. Corners are rounded to a radius just above the
+widest offset in the layout, so a man offset to the side walks a concentric arc and a wedge keeps
+its shape through the bend instead of folding at the corner. Each man then moves toward his place
+at no more than his own quick-time speed (a scout ahead whose place swings goes there at the
+double, as in the fine model), and his energy is booked at his station-keeping speed. On a
+straight leg this is exactly the old rigid carriage. A turn sharper than a right angle
+(`turn_refine_rad` now 1.75 rad) still refines: a countermarch is not a column movement.
+
+Checked against the all-fine run (`column_turns.rs`): every squad leader of the company march is
+given a dog-leg route (500 m on, 45° right for 200 m, then about 48° left back onto his own
+destination); both bends are beyond the old 34° threshold. Seeds 1 and 2, at 1000 s: **no
+refinement, element share > 80 %; unit centres coarse − fine 1.05 m mean, 2.3 m worst; mean
+fatigue +0.020; energy +0.7 kJ per man.** The platoon HQs keep their own route; a route with a
+longer leg after the first bend made the platoon HQ, walking straight, pass within the steadiness
+area of its squads and refine on "order" when it re-formed them (doctrine, not the column model).
+
+### 12.4 March arrival bias: the lag seed
+
+`keep_station` measures each follower's lag from his place; at coarsening it was 0 for everyone,
+so the Element column started in its ideal layout while fine followers trail their slots. Now
+each follower's lag is seeded from his fine state: a man walking to his slot (his move order is
+the doctrine's slot) starts behind it by his distance to it along the route, capped at the
+station tolerance; a man standing is taken as at the tolerance (he waits until he is beyond it).
+His place is his position moved on by that lag. A man halted within tolerance now stays where he
+is while the element is halted (`keep_station`), as the fine man does.
+
+Diagnostics on the march (6 seeds), follower position coarse − fine along the route at 1300 s:
+no seed −3.25 m; seed from the move order, else 0, −1.9 m; seed from the move order, else the
+tolerance, capped at three intervals, −0.74 m with rigid carriage but +5 m with the column
+model (a follower far from his slot was taken as that far behind his place and hurried at the
+quick time onto it, where the fine man did not); capped at the tolerance (adopted) **+1.1 m**. A literal stop-and-go model (stand until beyond the tolerance, then hurry)
+put followers 28 m behind and was rejected.
+
+### 12.5 Consistency (`rb lodcheck`)
+
+LODCHECK_TABLE
+
+### 12.6 Cost
+
+Callgrind Ir, steady state = difference of the 10- and 20-minute runs (`rb scale`, coarse-enabled);
+real-time factor from Ir at 1 G Ir ≈ 0.24 s on a quiet core, as in §11.3.
+
+| force | before (round 4) | now | gain |
+|---|---:|---:|---:|
+| battalion, 9 platoons, 369 men | 2.38 M Ir/s (≈ 1 750×) | 1.41 M Ir/s (≈ 2 950×) | 1.7× |
+| regiment, 27 platoons, 1 107 men | 8.46 M Ir/s (≈ 490×) | 4.83 M Ir/s (≈ 860×) | 1.75× |
+
+Wall clock, 30 min (division 20 min), the before and after binaries run side by side on a
+machine at load average 25–27 (other jobs), so only the ratios mean anything:
+
+| force | before: whole run / steady 5-min windows | now: whole run / steady | steady gain |
+|---|---:|---:|---:|
+| battalion | 304× / 480–540× | 382× / 770–840× | 1.6× |
+| regiment | 73× / 102–105× | 90× / 148–164× | 1.5× |
+| division, 81 platoons, 3 321 men, 324 elements (RSS 2.1 GB both) | 14× / 22–23× | 16× / 29–31× | 1.35× |
+
+On a quiet machine round 4 measured battalion 1 573× and regiment 394× wall for the whole run;
+the whole-run figure is dominated by the first 100–300 s at full fidelity while units shake out
+(steadiness rule), which this round does not touch.
+
+Steady regiment profile now: perception 40 % (pair index build over all persons 9 %, the
+vision loop's per-person cache pass and the group bookkeeping most of the rest, friend pass 4 %),
+Element step 23 % (placement, terrain-cell checks), belief integration 15 % (per due man, a scan
+of all rallying leaders), controllers 6 %. Before: perception 53 %, integration 18 % (of which
+`ralliers` 15 %, now a bit vector), Element step 8 %. The gain shrinks with force size (division
+1.35×): the remaining terms are linear in all persons per step (pair index, cache pass) or in
+due men × leaders/groups (rallying, group need levels), not in fine men plus elements.
+
+### 12.7 Open problems
+
+1. **Follower fatigue on the march.** Coarse followers end the march (1300 s, 6 seeds) at
+   fatigue 0.85–0.89 against 0.82–0.87 fine (+0.027 mean; energy within 0.1 %). Earlier in this
+   round, with the tree as it was then, the gap was 0.95 against 0.76: fine followers stood about
+   30 % of the time waiting within the tolerance and recovered (recovery only below REST_SPEED,
+   `effects/body.rs`), the station-keeping model walks them on above the 450 W threshold. The
+   gap depends on how much the fine doctrine lets followers stand; a duty cycle in
+   `keep_station` would track it, re-fitted with the arrival bias.
+2. **Where the cost is now** (regiment, steady): perception about a third (the pair index build
+   over all persons each step, the schedule and the target-cache loop over all persons), the
+   Element step about a quarter (per-member placement, terrain-cell checks), belief integration
+   13 %. The next step is the platoon/company tier (§11.4 item 2): one element per platoon with
+   no per-member records stepped, and a pair index that is rebuilt incrementally (Elements
+   change cells rarely).
+3. **Routes in doctrine.** The doctrine has no multi-leg route task; `column_turns.rs` wraps the
+   leaders' controllers to give them one. Road moves need a route task and a road network.
+4. **Terrain-aware bound** (§11.4 item 3) remains the largest lever for staying coarse in
+   close country.

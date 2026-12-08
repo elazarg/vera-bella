@@ -330,16 +330,22 @@ fn attention_base(obs: &Person) -> f64 {
 /// Target-side factors: motion, firing signature, fieldcraft.
 fn target_factor(w: &World, tgt: &Person, down: bool) -> f64 { target_factor_shown(w, tgt, down) }
 
-/// Detection of a man of whom only `shown` of his height shows above his parapet, relative to
-/// the whole man at range r: the size response of the part shown over that of the whole,
-/// g(x sqrt(shown)) / g(x) (apparent size ~ sqrt of area). Far off, where the size response is
-/// steep (x << 1), this is shown^(SIZE_EXP / 2), the factor used before 2026-12-08 at every
-/// range; close in, where even head and shoulders are tens of mrad across, the response is
-/// saturated and the ratio tends to 1: a head over a parapet 10 m off is as plain as the whole
-/// man (at 10 m and 25 % shown, 0.99 against the old 0.18, which made a defender at a parapet
-/// all but invisible to attackers rushing at him from 20 m while they, upright and moving, were
-/// seen at once; cqb-pair, cqb-team). Same Johnson-criteria shape as `size_response` (grade T
-/// parameters, SIZE50_MRAD and SIZE_EXP); no new parameter.
+/// Near-field detection of a man of whom only `shown` of his height shows above his parapet,
+/// relative to the whole man at range r: the size response of the part shown over that of the
+/// whole, g(x sqrt(shown)) / g(x) (apparent size ~ sqrt of area). Close in, where even head and
+/// shoulders are tens of mrad across, the response is saturated and the ratio tends to 1: a head
+/// over a parapet 10 m off is as plain as the whole man (at 10 m and 25 % shown, 0.99 against
+/// the 0.18 of the far-field factor `shown_far`, which made a defender at a parapet all but
+/// invisible to attackers rushing at him from 20 m while they, upright and moving, were seen at
+/// once; cqb-pair, cqb-team). Same Johnson-criteria shape as `size_response` (grade T
+/// parameters, SIZE50_MRAD and SIZE_EXP); no new parameter. Used for the near-field term only:
+/// the search term (LAMBDA0, SIZE50_MRAD, SIZE_EXP) was tuned with `shown_far` against the
+/// calibration cases, and applying this ratio to it as well made dug-in men 2-3x easier to find
+/// at 100-300 m and broke the Lanzerath band (defender broken 4 % -> 46 %, 24 runs).
+#[inline]
+pub fn shown_far(shown: f64) -> f64 { if shown >= 1.0 { 1.0 } else { shown.max(0.0).powf(0.5 * k::SIZE_EXP.v()) } }
+
+/// See `shown_far` (search term) and the doc comment above (near-field term).
 #[inline]
 pub fn shown_ratio(posture: Posture, range_m: f64, shown: f64) -> f64 {
     if shown >= 1.0 { return 1.0 }
@@ -395,8 +401,8 @@ pub fn hazard(w: &World, obs: &Person, tgt: &Person, r: f64, tau: f64) -> f64 {
     let bearing = (tgt.pos - obs.pos).angle();
     let cut = excavation_ix(&w.terrain, tgt.pos);
     let shown = if cut != 0 && cut == excavation_ix(&w.terrain, obs.pos) { 1.0 } else { w.exposed_fraction(tgt) };
-    let tf = target_factor(w, tgt, down) * shown_ratio(posture, r, shown);
-    (k::LAMBDA0.v() * size_response(posture, r) * sector_factor(obs, bearing) + near_field(r)) * tau * tf * attention_base(obs)
+    let tf = target_factor(w, tgt, down);
+    (k::LAMBDA0.v() * size_response(posture, r) * sector_factor(obs, bearing) * shown_far(shown) + near_field(r) * shown_ratio(posture, r, shown)) * tau * tf * attention_base(obs)
 }
 
 impl HumanSenses {
@@ -702,8 +708,8 @@ impl HumanSenses {
                 // no sight line is needed. Exact, since transmittance <= 1.
                 let lam_max = if tracked { 0.0 } else {
                     let sector = match watch_v { Some((u, ch)) => if d.dot(u) >= r2.sqrt() * ch { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
-                    let tf = if tgt.cut != 0 && tgt.cut == cut_o { tgt.tf } else { tgt.tf * shown_ratio(posture, r, tgt.shown) };
-                    (l0 * size_response(posture, r) * sector + near_field(r)) * tf * att_o
+                    let (far, near) = if (tgt.cut != 0 && tgt.cut == cut_o) || tgt.shown >= 1.0 { (1.0, 1.0) } else { (shown_far(tgt.shown), shown_ratio(posture, r, tgt.shown)) };
+                    (l0 * size_response(posture, r) * sector * far + near_field(r) * near) * tgt.tf * att_o
                 };
                 if !tracked && fails(u, lam_max * dt) { continue }
                 // Sight line, cached on positions quantized to 2 m (coarser at long range).
@@ -1025,12 +1031,16 @@ impl HumanSenses {
                 let e = experience(lp);
                 let pc = (k::CLASS_P_NOVICE.v() + (k::CLASS_P_VETERAN.v() - k::CLASS_P_NOVICE.v()) * e) * (1.0 - k::DIN_CLASS_K.v() * din);
                 let class = rng.chance(pc).then_some(sh.class);
-                // A recognised report is also recognised as ours or theirs: each side's weapons
-                // have their own sound (the MG 42's tearing burst against the BAR's or M1919's
-                // slower beat, the M1's semi-automatic cadence and clip ping against the bolt
-                // action's single shots); telling them apart by ear is a staple of memoirs of
-                // both sides (grade D for the fact and for tying it to class recognition).
-                let foe = class.map(|_| w.persons[sh.shooter.0 as usize].side != lp.side);
+                // Ours or theirs: each side's weapons have their own sound (the MG 42's tearing
+                // burst against the BAR's or M1919's slower beat, the M1's semi-automatic cadence
+                // and clip ping against the bolt action's single shots); telling them apart by
+                // ear is a staple of memoirs of both sides. It is easier than naming the weapon
+                // (a man knows his own squad's rifles from months of hearing them), so a
+                // recognised class is always placed, and otherwise the side is told with the
+                // remaining chance of SIDE_P (novice..veteran, less in the din). Grade D.
+                let ps = (k::SIDE_P_NOVICE.v() + (k::SIDE_P_VETERAN.v() - k::SIDE_P_NOVICE.v()) * e) * (1.0 - k::DIN_CLASS_K.v() * din);
+                let told = class.is_some() || rng.chance(((ps - pc) / (1.0 - pc).max(1e-6)).clamp(0.0, 1.0));
+                let foe = told.then(|| w.persons[sh.shooter.0 as usize].side != lp.side);
                 let key = self.is_tracking(lp.id, sh.shooter).then_some(ContactKey(sh.shooter.0));
                 out[l].push(Percept::HeardShot { bearing, bearing_err: sd, range_est_m, class, key, foe });
             }

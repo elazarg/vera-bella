@@ -206,6 +206,12 @@ pub trait BallisticsModel: Send {
     fn fire(&self, w: &World, req: &ShotRequest, rng: &mut crate::Rng) -> Vec<RoundOutcome>;
     /// Resolve a hand grenade landing at `at` (thrower's aim point; error applied inside).
     fn grenade(&self, w: &World, thrower: PersonId, at: V2, rng: &mut crate::Rng) -> (V2, Vec<RoundOutcome>);
+    /// Where a grenade thrown now at `at` lands: the throw as the thrower makes it, from where he
+    /// is, in his posture and state at the throw. Default: on the aim point.
+    fn land(&self, _w: &World, _thrower: PersonId, at: V2, _rng: &mut crate::Rng) -> V2 { at }
+    /// Fragments of a grenade of `thrower` bursting where it landed. Default: `grenade` with no
+    /// further error (a model that overrides `land` should override this too).
+    fn burst(&self, w: &World, thrower: PersonId, land: V2, rng: &mut crate::Rng) -> Vec<RoundOutcome> { self.grenade(w, thrower, land, rng).1 }
 }
 
 pub trait BodyModel: Send {

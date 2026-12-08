@@ -262,11 +262,13 @@ fn aggregate(sim: &mut Sim, u: UnitId) {
     let speed = element_speed(sim, u, sim.w.person(leader).pace);
     // Each follower's lag is seeded from where he stands relative to his place in the fine
     // model (`keep_station` measures the lag from that place): a man walking to his place (his
-    // move order is the doctrine's slot) is behind it by the distance along the route; a man
-    // standing is within the doctrine's tolerance of it and waits until he is beyond it, so he
-    // is taken as `tol` behind. Started at zero, followers kept their recorded places and the
-    // slower ones then fell back a further `tol`: the Element column ran 3 m behind the fine
-    // one (march, 6 seeds), 0.7 m with the seed (docs/05 §12).
+    // move order is the doctrine's slot) is behind it by the distance along the route, at most
+    // `tol` (taken farther behind, he would hurry at the quick time onto a place the fine man
+    // only drifts toward); a man standing is within the doctrine's tolerance of it and waits
+    // until he is beyond it, so he is taken as `tol` behind. Started at zero, followers kept
+    // their recorded places and the slower ones then fell back a further `tol`: the Element
+    // column ran 3.3 m behind the fine one (march, 6 seeds), 1.1 m ahead with the seed
+    // (docs/05 §12.4).
     let (tol, far) = station_tolerance(sim, u);
     let along = V2::from_angle(heading);
     let (mut rear, mut wide) = (0.0f64, 0.0f64);
@@ -382,10 +384,9 @@ fn station_tolerance(sim: &Sim, u: UnitId) -> (f64, f64) {
 /// bursts. Fitted against the fine model on the company march (`rb lodcheck --scenario march`)
 /// in round 4: the duty cycle without lag (no drift) put the column 5–10 m ahead, hurrying only
 /// beyond 3 intervals (the doctrine's quick-time rule taken literally) put it 12 m behind.
-/// Measured again in round 5 (docs/05 §12, 6 seeds, 1300 s): mean position within 0.8 m with the
-/// seeded lag, but follower fatigue 0.95 coarse against 0.78 fine (fine followers stand about
-/// 30 % of the time, waiting within `tol`, and recover; this model walks them on), an open
-/// item. Returns his speed for this step.
+/// Measured again in round 5 (docs/05 §12.4, 6 seeds, 1300 s): followers 1.1 m ahead of the
+/// fine ones with the seeded lag; follower fatigue +0.03 and energy within 0.1 %. Returns his
+/// speed for this step.
 #[allow(clippy::too_many_arguments)]
 fn keep_station(p: &rb_core::person::Person, lag: &mut f64, pace: Pace, v: f64, terr: f64, tol: f64, dt: f64) -> f64 {
     if v == 0.0 && *lag <= tol { return 0.0 }
@@ -424,8 +425,11 @@ fn veg_factor(tr: &Terrain, p: V2) -> f64 {
 /// Does going from `a` to `b` cross a terrain transition the element does not represent?
 fn transition(sim: &Sim, a: V2, b: V2) -> bool {
     let tr = &sim.w.terrain;
+    let ex = !tr.excavations.is_empty() && tr.excavation_at(a).is_some() != tr.excavation_at(b).is_some();
+    // Within one terrain cell the vegetation is the same (`Terrain::veg_at`).
+    if tr.same_cell(a, b) { return ex }
     let (fa, fb) = (veg_factor(tr, a), veg_factor(tr, b));
-    (fa - fb).abs() > sim.policy.veg_step * fa.max(fb) || tr.excavation_at(a).is_some() != tr.excavation_at(b).is_some()
+    (fa - fb).abs() > sim.policy.veg_step * fa.max(fb) || ex
 }
 
 /// Advance every Element-fidelity unit by dt: the element moves toward its destination and
@@ -481,8 +485,10 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
         let (tol, far) = station_tolerance(sim, u);
         let corner_r = sim.lod.corner_r[ui];
         // Each man's new lag (station keeping), speed along the route and new position.
-        let mut moves: Vec<(rb_core::PersonId, f64, f64, V2)> = Vec::with_capacity(members.len());
+        let mut moves: Vec<(rb_core::PersonId, f64, f64, V2, f64)> = Vec::with_capacity(members.len());
         let mut rear = 0.0f64;
+        let legs = track_legs(&track, el.pos, el.heading);
+        let hdir = V2::from_angle(el.heading);
         for &m in &members {
             let mi = m.0 as usize;
             let p = sim.w.person(m);
@@ -491,16 +497,16 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
             let s = if leader == Some(m) { v } else { keep_station(p, &mut lag, pace, v, terr, tol, dt) };
             let behind = sim.lod.place[mi].0 + lag;
             rear = rear.max(behind);
-            let to = if leader == Some(m) { el.pos } else {
-                let (at, phi) = column_place(&track, el.pos, el.heading, behind, corner_r);
-                at + V2::from_angle(phi).perp() * sim.lod.place[mi].1
+            let (to, phi) = if leader == Some(m) { (el.pos, el.heading) } else {
+                let (at, phi, dir) = place_on_legs(&legs, hdir, el.heading, behind, corner_r);
+                (at + dir.perp() * sim.lod.place[mi].1, phi)
             };
             // A man ahead of the leader (a scout) whose place swings with a turn goes there at
             // most at the quick time.
             let to = sim.w.terrain.clamp(chase(p.pos, to, own_speed(p, Pace::Quick) * terr * dt));
-            moves.push((m, lag, s, to));
+            moves.push((m, lag, s, to, phi));
         }
-        if v > 0.0 && moves.iter().any(|&(m, _, _, to)| transition(sim, sim.w.person(m).pos, to)) {
+        if v > 0.0 && moves.iter().any(|&(m, _, _, to, _)| transition(sim, sim.w.person(m).pos, to)) {
             sim.lod.track[ui] = track;
             refine(sim, u, "terrain");
             continue
@@ -512,7 +518,7 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
         if turned { sim.lod.frame[ui] = el.heading; }
         let grade = sim.w.terrain.slope(el.pos, V2::from_angle(el.heading)).max(0.0) * 100.0;
         let n = moves.len();
-        for (m, lag, s, to) in moves {
+        for (m, lag, s, to, phi) in moves {
             sim.lod.lag[m.0 as usize] = lag;
             let p = sim.w.person_mut(m);
             let d = to - p.pos;
@@ -520,7 +526,7 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
             // His speed is his station-keeping speed along the route (the distance he covers
             // where the column bends is the same, shortened a little on the rounded corner).
             p.vel = d.norm() * s;
-            if s > 0.1 { p.facing = d.angle(); if p.posture != Posture::Standing { p.posture = Posture::Standing; } }
+            if s > 0.1 { p.facing = phi; if p.posture != Posture::Standing { p.posture = Posture::Standing; } }
             // Energy and fatigue as the kernel books them for a man on the move (`book_energy`):
             // work above the sustainable 450 W fills the short-term capacity of 120 kJ.
             let watts = pandolf_w(p.physio.mass_kg, p.kit.carried_kg, s, grade, 1.2);
@@ -551,42 +557,67 @@ fn chase(from: V2, to: V2, max: f64) -> V2 {
 /// keeps its shape through the bend instead of jumping at the corner; the corner is cut short
 /// by at most r(1/cos(θ/2) − 1)). A place ahead of the leader (`behind` < 0) lies on his heading.
 pub fn column_place(track: &[(V2, f64)], lead: V2, heading: f64, behind: f64, r: f64) -> (V2, f64) {
-    if behind <= 0.0 || track.is_empty() { return (lead + V2::from_angle(heading) * (-behind), heading) }
-    // Points from the leader back: q(0) = lead, q(j) = track[len - j].
+    let legs = track_legs(track, lead, heading);
+    let (p, phi, _) = place_on_legs(&legs, V2::from_angle(heading), heading, behind, r);
+    (p, phi)
+}
+
+/// The track as legs from the leader back: leg j runs from q(j+1) to q(j), where q(0) is the
+/// leader and q(j) = track[len - j]: (q(j), unit direction, length, heading). Computed once per
+/// element step and shared by its men (`place_on_legs`). The leg past the oldest point (open
+/// behind) has the direction of the oldest leg, or the leader's heading.
+fn track_legs(track: &[(V2, f64)], lead: V2, heading: f64) -> Vec<(V2, V2, f64, f64)> {
     let m = track.len();
     let q = |j: usize| if j == 0 { lead } else { track[m - j].0 };
-    let seg = |j: usize| (q(j) - q(j + 1)).len(); // length of the leg from q(j+1) to q(j)
-    // The rounded corner at turning point q(j) (1 <= j < m), `dj` m behind the leader.
-    let corner = |j: usize, dj: f64| -> Option<(V2, f64)> {
+    let mut legs: Vec<(V2, V2, f64, f64)> = Vec::with_capacity(m + 1);
+    for j in 0..m {
+        let d = q(j) - q(j + 1);
+        let len = d.len();
+        let (dir, ang) = if len > 1e-9 { let u = d * (1.0 / len); (u, u.angle()) }
+            else { legs.last().map_or((V2::from_angle(heading), heading), |l| (l.1, l.3)) };
+        legs.push((q(j), dir, len, ang));
+    }
+    if m == 0 { legs.push((lead, V2::from_angle(heading), f64::INFINITY, heading)); }
+    legs
+}
+
+/// `column_place` on the legs of `track_legs`, with the leader's heading as an angle and a unit
+/// vector: (point, heading, unit direction) `behind` m back.
+fn place_on_legs(legs: &[(V2, V2, f64, f64)], hdir: V2, heading: f64, behind: f64, r: f64) -> (V2, f64, V2) {
+    let lead = legs[0].0;
+    if behind <= 0.0 || legs[0].2.is_infinite() { return (lead - hdir * behind, heading, hdir) }
+    let m = legs.len();
+    // The rounded corner at turning point q(j) (1 <= j < m: legs j and j - 1 meet there), `dj` m
+    // behind the leader.
+    let corner = |j: usize, dj: f64| -> Option<(V2, f64, V2)> {
         if j == 0 || j >= m { return None }
-        let (a, b) = ((q(j) - q(j + 1)).norm(), (q(j - 1) - q(j)).norm());
-        if a == V2::ZERO || b == V2::ZERO { return None }
-        let theta = angle_diff(b.angle(), a.angle());
+        let (qj, a, la, aa) = legs[j];
+        let (_, _, lb, ab) = legs[j - 1];
+        let theta = angle_diff(ab, aa);
         if theta.abs() < 1e-6 { return None }
         let half = (0.5 * theta.abs()).tan();
-        let mut tt = (r * half).min(0.5 * seg(j));
-        if j >= 2 { tt = tt.min(0.5 * seg(j - 1)); }
+        let mut tt = (r * half).min(0.5 * la);
+        if j >= 2 { tt = tt.min(0.5 * lb); }
         let u = dj - behind; // signed distance past the corner, toward the leader
         if tt <= 0.0 || u.abs() > tt { return None }
         let rr = tt / half;
-        let phi = a.angle() + (u + tt) / (2.0 * tt) * theta;
+        let phi = aa + (u + tt) / (2.0 * tt) * theta;
         let sg = theta.signum();
-        let c = q(j) - a * tt + a.perp() * (sg * rr);
-        Some((c - V2::from_angle(phi).perp() * (sg * rr), phi))
+        let c = qj - a * tt + a.perp() * (sg * rr);
+        let dir = V2::from_angle(phi);
+        Some((c - dir.perp() * (sg * rr), phi, dir))
     };
     let mut dj = 0.0; // distance from the leader back to q(j)
-    for j in 0..m {
-        let len = seg(j);
+    for (j, &(qj, dir, len, ang)) in legs.iter().enumerate() {
         if let Some(x) = corner(j, dj) { return x }
         if behind <= dj + len || j + 1 == m {
             if let Some(x) = corner(j + 1, dj + len) { return x }
             // On the leg from q(j+1) to q(j) (past the oldest point: straight on back).
-            let dir = if len > 1e-9 { (q(j) - q(j + 1)) * (1.0 / len) } else { V2::from_angle(heading) };
-            return (q(j) - dir * (behind - dj), dir.angle())
+            return (qj - dir * (behind - dj), ang, dir)
         }
         dj += len;
     }
-    (lead, heading)
+    unreachable!("the last leg is open behind")
 }
 
 #[cfg(test)]

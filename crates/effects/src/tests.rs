@@ -669,7 +669,7 @@ fn crosswind_drift_at_300_m() {
         let mut w = test_world();
         w.wind = V2::new(0.0, wind);
         w.persons[1].pos = V2::new(1900.0, 390.0); // out of the way
-        let req = ShotRequest { shooter: PersonId(0), aim: V3::new(400.0, 200.0, 0.5), aim_time_s: 10.0, rounds: 1, aimed_at_contact: false };
+        let req = ShotRequest { shooter: PersonId(0), aim: V3::new(400.0, 200.0, 0.5), aim_time_s: 10.0, rounds: 1, aimed_at_contact: false, swing_rad: 0.0, swing_age_s: 0.0 };
         let b = PointMassBallistics::new();
         let (mut sy, mut n) = (0.0, 0.0);
         for i in 0..400 {
