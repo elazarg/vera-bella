@@ -1,6 +1,6 @@
 # Real Bellum
 
-Real-world combat simulation with an RTS presentation. Design: `docs/01-framework.md` (framework), `docs/02-platoon.md` (platoon engagement, M1).
+Real-world combat simulation with an RTS presentation, meant for any time and place in history that can be simulated convincingly. The 1944 rifle platoon is only the first calibration set, chosen because the data is plentiful; other battlefields follow once it looks roughly right. Design: `docs/01-framework.md` (framework), `docs/02-platoon.md` (platoon engagement, M1).
 
 ```
 cargo build --release

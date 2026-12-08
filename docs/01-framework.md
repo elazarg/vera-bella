@@ -539,7 +539,7 @@ The order of M3 to M5 is negotiable.
 
 ## 19. Decisions (settled 2026-12-07)
 
-1. First era: 1944 rifle platoon.
+1. First era: 1944 rifle platoon, as the initial calibration set only (plentiful data). The target is any time and place in history; era-specific facts (weapons, doctrine, drills, comms, wound data) live in data with provenance, not in the kernel or generic controller code.
 2. Default seat policy: Chain; Locked is the intended way to play.
 3. Implementation language: Rust.
 
