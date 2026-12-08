@@ -8,9 +8,17 @@ use rb_sim::stats::RunSummary;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
+/// Worker threads for the parallel commands (batch, validate, gallery, drill, facing,
+/// fingerprint, xab): `$RB_THREADS` if set, else the cores this process may use (which honours
+/// a CPU affinity mask, e.g. `taskset` or a job of `tools/rbq`; docs/08-dev-loop.md).
+pub(crate) fn threads() -> usize {
+    std::env::var("RB_THREADS").ok().and_then(|v| v.parse().ok()).filter(|&n: &usize| n > 0)
+        .unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4))
+}
+
 /// `o.runs` seeds from `o.seed0` of every scenario; per scenario, in seed order.
 pub(crate) fn batch_many(o: &super::Opts, scs: &[Scenario]) -> Vec<Vec<RunSummary>> {
-    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+    let threads = threads();
     let terrains: Vec<_> = scs.iter().map(|sc| (sc.terrain)()).collect();
     // Heaviest first, by the number of men (a cost estimate; any order gives the same results).
     let men: Vec<usize> = scs.iter().zip(&terrains).map(|(sc, t)| super::experiment(o, sc, o.seed0).sim(t, false).w.persons.len()).collect();

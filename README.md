@@ -12,9 +12,14 @@ cargo build --release
 ./target/release/rb replay --seed 2 --out out/replay.json   # open viewer/index.html, drop the file in
 ```
 
-Development loop (`docs/08-dev-loop.md`: commands, expected times, how to prove a change; `rb` is `./target/release/rb`):
+Development loop (`docs/08-dev-loop.md`: commands, expected times, how to prove a change; `rb` is `./target/release/rb`). Agents sharing the checkout run builds, tests and simulations only through `tools/rbq` (§0 there):
 
 ```
+tools/rbq run [--with FILES] -- run --scenario hedgerow   # THE way to simulate: queued, CPU/memory budget, cached
+tools/rbq build [--rev REV | --with FILES]       # rb of a commit / HEAD + your files, each source built once
+tools/rbq test [--with FILES]                    # the test suite on a clean copy, through the queue
+tools/rbq status                                 # queue, running jobs, load, memory
+tools/commit.sh -m MSG FILES...                  # commit your files only (never git add -A), build-checked
 tools/test.sh                                    # all test binaries at once (cargo test --release, faster)
 tools/refbin.sh [REV] [--with FILES]             # rb of a commit (default HEAD), built once and cached
 rb fingerprint --vs $(tools/refbin.sh)           # byte identity against HEAD, one hash per scenario × seed

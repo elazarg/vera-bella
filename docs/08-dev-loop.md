@@ -1,8 +1,90 @@
 # 08 — The development loop: commands, costs, and how to prove a change
 
-Status: December 2026. For the agents (and people) who edit, build, test and compare. The tools
+Status: December 2026. For the agents (and people) who edit, build, test and compare. With
+several agents at work, run builds, tests and simulations through the queue (§0). The tools
 are in `tools/` and in `rb` (`crates/harness/src/devtools.rs`, `pool.rs`); every one of them
 works outside the simulation and changes no result.
+
+## 0. The queue: `tools/rbq` is THE way to build, test and simulate
+
+Several agents can share a checkout on one machine. Builds and runs started at
+will rebuild the shared `target/` concurrently (broken builds, "extern location does not
+exist"), push the load to 20–35 (every timing meaningless) and can run the memory out. The
+queue runs everything CPU-heavy within a budget, builds each source once, and serves repeated
+runs from the result cache.
+
+> **Rules for agents**
+> - Never run `cargo build`, `cargo test`, `tools/test.sh` or `rb` simulations directly in the
+>   shared tree while other agents are active. Use `tools/rbq run|build|test`.
+> - Your uncommitted change is `--with FILE...` (HEAD plus your files, copied when you submit),
+>   never the working tree, which holds other agents' half-done edits.
+> - Commit with `tools/commit.sh -m MSG FILE...` (your files only; it checks the build). Never
+>   `git add -A`, `git add .` or `git commit -a`.
+> - Timings only from `--exclusive` jobs (they run alone).
+> - Non-CPU work (docs, data files, the viewer, reading code and outputs) needs no queue.
+> - An ad-hoc incremental build outside the queue, if you must: your own target directory,
+>   `CARGO_TARGET_DIR=target/agent-NAME cargo build --profile fast` (~150 MB each; never the
+>   shared `target/`).
+
+```
+tools/rbq run -- run --scenario cqb-duel-open --quiet           # HEAD's rb; prints the output, exits with its status
+tools/rbq run --with crates/sim/src/kernel.rs -- batch --scenario hedgerow --runs 4   # HEAD + your file
+tools/rbq run --rev 0b70f1e -- validate --runs 24                # any commit
+tools/rbq run --bin ~/my/rb --exclusive -- run --scenario lanzerath   # a ready binary, alone (timing)
+id=$(tools/rbq submit --name sweep -- batch --scenario bocage --runs 24); tools/rbq wait $id [--tail]
+tools/rbq build --with FILES...                                  # path of HEAD + FILES' rb (no run)
+tools/rbq test --with FILES... [-- -p rb-senses -- determin]     # tools/test.sh on a clean copy
+tools/rbq status | log ID | cancel ID...
+```
+
+Options: one source (`--rev REV` | `--with FILE...` | `--bin PATH`; default `--rev HEAD`, the
+last commit); `--cpus C` (default 1, 4 for the pool commands batch / validate / gallery / drill /
+facing / lodcheck / fingerprint / xab / validate-quick, the whole budget for tests), `--mem-mb M`,
+`--priority P` (higher first), `--name N`, `--no-cache`, `--exclusive`. `rbq run run --scenario
+X` works without `--`. `rbq wait` prints the paths of the job's stdout and stderr and its exit
+status; `rbq run` prints the output itself (`-q`: no queue chatter).
+
+How it works:
+- **One scheduler**, started by the first `rbq` command that needs it (a `flock` on
+  `~/.cache/rbq/daemon.lock`: two can never run), gone after 300 idle seconds (`RBQ_IDLE_S`).
+  Jobs are directories under `~/.cache/rbq/jobs/<id>/` (`job.json`, `stdout`, `stderr`), written
+  by atomic renames; each runs under a small wrapper in its own session, so killing or
+  restarting the scheduler loses nothing: the next one adopts the running jobs.
+- **Batched builds.** Queued jobs are grouped by source. Each distinct source is built once, by
+  `tools/refbin.sh` (clean copy of the commit plus the snapshot of the `--with` files, its own
+  target directory under `~/.cache/rb-ref`, one build at a time), after a debounce of 3 s from
+  the newest job of that source (at most 15 s from the oldest) to gather the jobs that come
+  together; then all its jobs run. A build takes 4 of the budget's cores (`CARGO_BUILD_JOBS`,
+  `RBQ_BUILD_CPUS`). A source already built (`~/.cache/rb-ref/bin`) needs no build.
+- **CPU budget**: By default the queue leaves one core free, with at least one for jobs. Set `RBQ_CPUS` to override this. Each job is pinned
+  to its own cores (CPU affinity) and gets `RB_THREADS` = its cpus: `rb`'s worker pools
+  (`pool::threads()`) use exactly that many threads, and older binaries do too because
+  `available_parallelism` honours the affinity mask. A job runs on a quiet core set even when the
+  rest of the machine is busy.
+- **Memory budget**: 7000 MB (`RBQ_MEM_MB`) of estimates, and the job must also fit in
+  `MemAvailable` minus 1000 MB. The estimate is `--mem-mb`, else 1.25 × the peak learned from an
+  earlier job with the same arguments (or the same command and scenario, scaled by cpus), else
+  600 + 400 × cpus MB. The peak is measured over the job's whole process tree (`/proc`, every
+  0.25 s) and from `rb`'s own `peak RSS` line; learned values are in `~/.cache/rbq/mem.json`.
+  A job alone on the machine is always admitted.
+- **Order**: priority, then submission. Smaller jobs may start ahead of one that does not fit
+  (backfill) until it has waited 60 s (`RBQ_BACKFILL_S`); an `--exclusive` job stops backfill at
+  once, waits for the running jobs to end, and runs alone.
+- **Result cache.** Deterministic commands (run, batch, validate, cqb, drill, lodcheck, ab,
+  trace, facing, fingerprint-one; not with `--out`) are looked up in `~/.cache/rb-runs` under the
+  same key as `rb memo` (hash of the binary's bytes and the arguments, `--pack` contents
+  included) and stored there after success: an identical job returns at once, without a slot.
+- **Tests** (`rbq test`): `tools/refbin.sh --test` syncs the clean copy and runs `tools/test.sh`
+  on it under the reference lock (the tests read data files from the copy), with the whole budget.
+
+Measured (quiet machine, December 2026): two sources × several jobs, one build each (HEAD 20 s
+on 4 cores, HEAD + 5 harness files 9 s); seven 1-cpu hedgerow runs ran 5 at a time; a stored
+result returns in 0.4 s; `rbq test` of HEAD + files, 20 s (build 12 s, tests 8 s); peaks learned:
+`rb run` hedgerow 13 MB, `batch --runs 4` 23 MB, a refbin build 650 MB, the test suite 1.1 GB.
+
+Not covered: commands outside `rb` (tools/shot.mjs, node) run as usual; a `--with` deletion
+cannot be expressed (the file is taken from HEAD); `rbq` cannot stop agents that ignore it.
+Note: a TOML-only edit under `data/` rebuilds 4 crates in release (15 s; `include_str!`).
 
 ## 1. What an iteration costs
 
@@ -149,23 +231,29 @@ x86-64 Linux since Rust 1.90).
 
 ## 9. The recommended loop
 
+With other agents active, everything CPU-heavy goes through the queue (§0):
+
 1. Edit.
-2. `cargo build --profile fast` (seconds) while iterating on tests and short runs;
-   `cargo build --release` (15–20 s quiet) before anything long or timed.
-3. `RB_PROFILE=fast tools/test.sh` or one crate (`tools/test.sh -p rb-senses`).
-4. Meant to change no result (refactor, speed-up)? `rb fingerprint --vs $(tools/refbin.sh)`:
-   IDENTICAL, or the runs to look at. Your change alone while others edit:
-   `tools/refbin.sh HEAD --with <your files>` as the binary under test.
-5. Meant to change behaviour? `rb xab --a $(tools/refbin.sh) --b target/release/rb --scenario S
-   --runs 48` for the scenarios it touches, then `rb validate-quick` (and the reference's with
-   `--bin $(tools/refbin.sh)`, stored after the first time).
+2. `tools/rbq build --with <your files>` (or `CARGO_TARGET_DIR=target/agent-NAME cargo build
+   --profile fast` for a seconds-long private incremental loop; never the shared `target/`).
+3. `tools/rbq test --with <your files>` (one crate: `-- -p rb-senses`).
+4. Meant to change no result (refactor, speed-up)?
+   `tools/rbq run --with <your files> -- fingerprint --vs $(tools/rbq build)`: IDENTICAL, or the
+   runs to look at.
+5. Meant to change behaviour? `tools/rbq run --with <files> -- xab --a $(tools/rbq build) --b
+   $(tools/rbq build --with <files>) --scenario S --runs 48` for the scenarios it touches, then
+   `tools/rbq run --with <files> -- validate-quick` (and the reference's, stored after the first
+   time).
 6. Renderer or scenario work? Look at it headless:
    `node tools/shot.mjs OUT.png 'index.html?replay=gallery/X.json&t=SECONDS'` (Playwright
    chrome-headless-shell from `~/.cache/ms-playwright`, sandbox on, SwiftShader WebGL;
    `--port N` for parallel runs, `--root DIR` to serve another copy of the viewer), with the
-   replay written by `rb gallery --out DIR` or `rb replay --out FILE`.
-7. Before committing: `cargo test --release` and, for calibration changes, a full
-   `rb validate --runs 48`.
+   replay written by `tools/rbq run --with <files> -- gallery --out DIR` or `replay --out FILE`.
+7. Commit: `tools/commit.sh -m MSG <your files>` (refuses if anything else is staged, builds
+   HEAD + your files, commits only them). Calibration changes: a full
+   `tools/rbq run --with <files> -- validate --runs 48` first.
+
+Alone on the machine, the commands of §1–8 can be run directly as written.
 
 Disk: `target/release` 40 MB, `target/fast` 110 MB, `~/.cache/rb-ref` under 0.1 GB,
 `~/.cache/rb-runs` a few MB.

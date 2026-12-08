@@ -131,7 +131,7 @@ pub fn run(a: &Opts, args: &[String]) {
     // Longest runs first (the long-limit ones and the battles), on all cores.
     let mut order: Vec<usize> = (0..jobs.len()).collect();
     order.sort_by(|&x, &y| jobs[y].opts.cfg.time_limit_s.total_cmp(&jobs[x].opts.cfg.time_limit_s).then(x.cmp(&y)));
-    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(jobs.len().max(1));
+    let threads = crate::pool::threads().min(jobs.len().max(1));
     let next = std::sync::atomic::AtomicUsize::new(0);
     let done = std::sync::Mutex::new(vec![None; jobs.len()]);
     std::thread::scope(|s| { for _ in 0..threads { s.spawn(|| loop {

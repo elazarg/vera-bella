@@ -145,7 +145,7 @@ fn parallel<T: Sync, R: Send>(jobs: Vec<T>, workers: usize, f: &(dyn Fn(&T) -> R
     out.into_iter().map(|m| m.into_inner().unwrap().unwrap()).collect()
 }
 
-fn cores() -> usize { std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4) }
+fn cores() -> usize { crate::pool::threads() }
 
 /// Options shared by the tools; the arguments they do not know are passed on to every run.
 struct ToolOpts { bins: BTreeMap<String, String>, scenarios: Vec<String>, seed0: u64, runs: u64, limit: Option<String>, jobs: usize, cache: bool, mode: Option<String>, rest: Vec<String> }

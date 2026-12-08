@@ -9,6 +9,8 @@
 # (time, result) and the output of the failing ones; exits non-zero when a test fails. Doc tests
 # are not run (the workspace has none; `cargo test --release --doc` runs them).
 # RB_PROFILE=fast uses the incremental `fast` profile (rebuilds in seconds; Cargo.toml).
+# RB_TEST_ROOT=DIR tests the source tree in DIR instead of this checkout (`tools/refbin.sh
+# --test`, used by `tools/rbq test`).
 set -uo pipefail
 
 cargo_args=()
@@ -16,7 +18,7 @@ while [ $# -gt 0 ] && [ "$1" != "--" ]; do cargo_args+=("$1"); shift; done
 [ "${1:-}" = "--" ] && shift
 test_args=("$@")
 
-cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 2
+cd "${RB_TEST_ROOT:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}" || exit 2
 bins=$(cargo test --profile "${RB_PROFILE:-release}" --no-run --message-format=json "${cargo_args[@]}" | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p') || exit 2
 [ -n "$bins" ] || { echo "test.sh: no test binaries" >&2; exit 2; }
 

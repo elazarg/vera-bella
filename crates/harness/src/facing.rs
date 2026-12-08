@@ -252,7 +252,7 @@ pub fn parse_times(s: &str) -> Vec<f64> { s.split(',').filter_map(|x| x.trim().p
 pub fn batch(scs: &[Scenario], cfg: &ScenarioConfig, seeds: std::ops::Range<u64>, lod: bool, at: &[f64]) -> Vec<(f64, Sample)> {
     let jobs: Vec<(Scenario, u64)> = scs.iter().flat_map(|sc| seeds.clone().map(move |s| (sc.clone(), s))).collect();
     let terrains: Vec<(&'static str, std::sync::Arc<rb_core::terrain::Terrain>)> = scs.iter().map(|sc| (sc.name, std::sync::Arc::new((sc.terrain)()))).collect();
-    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(jobs.len().max(1));
+    let threads = crate::pool::threads().min(jobs.len().max(1));
     let next = std::sync::atomic::AtomicUsize::new(0);
     let results = std::sync::Mutex::new(Vec::new());
     std::thread::scope(|s| {

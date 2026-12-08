@@ -169,7 +169,7 @@ fn run_one(o: &Opts, seed: u64, verbose: bool) -> (rb_sim::Sim, RunSummary) {
 fn batch(o: &Opts) -> Vec<RunSummary> { batch_sc(o, &scenarios(o)[0]) }
 
 fn batch_sc(o: &Opts, sc: &Scenario) -> Vec<RunSummary> {
-    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+    let threads = pool::threads();
     let terrain = std::sync::Arc::new((sc.terrain)());
     let next = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let results = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -359,7 +359,7 @@ fn main() {
                 let rs = batch_sc(&a, &sc);
                 let wall = start.elapsed().as_secs_f64();
                 report(&format!("{} — {}", sc.name, sc.summary), &rs);
-                let workers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(rs.len());
+                let workers = pool::threads().min(rs.len());
                 println!("  memory: {} (process, {workers} workers); {:.0} simulated s per wall s", mem::peak_rss(), rs.iter().map(|r| r.duration_s).sum::<f64>() / wall.max(1e-9));
             }
             run_other_packs(&a, &args, a.scenario == "all");
@@ -502,7 +502,7 @@ fn drill_cmd(a: &Opts) {
             let mut cfg = a.cfg.clone();
             if side == rb_sim::scenario::US { cfg.us_quality = q } else { cfg.ger_quality = q }
             if cfg.time_limit_s == ScenarioConfig::default().time_limit_s && !a.combat { cfg.time_limit_s = 1200.0; }
-            let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+            let threads = pool::threads();
             let next = std::sync::atomic::AtomicUsize::new(0);
             let res = std::sync::Mutex::new(Vec::new());
             std::thread::scope(|s| { for _ in 0..threads { s.spawn(|| loop {
