@@ -35,7 +35,11 @@ const TUNE = {
   pitch: 40 * Math.PI / 180, // camera elevation
   zEx: 1.6,                   // vertical exaggeration of ground relief (positions)
   shadeEx: 2.5,               // extra exaggeration for shading normals only
-  minFigurePx: 15,            // soldiers are scaled up so they stay at least this tall on screen
+  // Figures are drawn at true size by default, so spacing between men reads honestly (a man 5 m
+  // from his neighbour is ~3 body heights away). 'Readable' mode (T, or ?scale=big) scales them up
+  // to stay at least minFigurePx tall, up to maxFigureScale x, which makes formations look packed.
+  trueScale: (new URLSearchParams(location.search).get('scale') || localStorage.getItem('rb.scale') || 'true') !== 'big',
+  minFigurePx: 15,
   maxFigureScale: 5,
   bulletV: 760,               // m/s, for tracer travel (decoration only)
 };

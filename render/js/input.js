@@ -51,6 +51,7 @@ addEventListener('keydown', e => {
   else if (k === 'w' || k === 'arrowup') { cam.tx += camF[0] * pan; cam.ty += camF[1] * pan; } else if (k === 's' || k === 'arrowdown') { cam.tx -= camF[0] * pan; cam.ty -= camF[1] * pan; }
   else if (k === 'a') { cam.tx -= camR[0] * pan; cam.ty -= camR[1] * pan; } else if (k === 'd') { cam.tx += camR[0] * pan; cam.ty += camR[1] * pan; }
   else if (k === '+' || k === '=') { cam.zoomT = Math.min(60, (cam.zoomT || cam.zoom) * 1.25); cam.anchor = null; } else if (k === '-') { cam.zoomT = Math.max(0.25, (cam.zoomT || cam.zoom) / 1.25); cam.anchor = null; }
+  else if (k === 't') { TUNE.trueScale = !TUNE.trueScale; localStorage.setItem('rb.scale', TUNE.trueScale ? 'true' : 'big'); const el = $('status'); el.textContent = TUNE.trueScale ? 'True scale: men drawn at their real size' : 'Readable scale: men enlarged, so spacing looks tighter than it is'; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 2500); }
   else if (k === 'm') $('mk').click(); else if (k === 'f' && Selection.id >= 0) cam.follow = Selection.id;
   else if (k === 'escape') { Selection.id = -1; cam.follow = -1; }
   else if ('1234'.includes(k)) setSpeed([1, 4, 16, 64][+k - 1]);

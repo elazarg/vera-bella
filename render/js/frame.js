@@ -18,7 +18,7 @@ function weaponRate(p) { // rounds per second within a burst (decoration only)
 }
 function muzzleH(posture) { return posture === 2 ? 0.25 : posture === 1 ? 1.0 : 1.42; }
 
-function figureScale() { return clamp(TUNE.minFigurePx / (1.8 * Math.cos(TUNE.pitch) * cam.zoom), 1, TUNE.maxFigureScale); }
+function figureScale() { if (TUNE.trueScale) return 1; return clamp(TUNE.minFigurePx / (1.8 * Math.cos(TUNE.pitch) * cam.zoom), 1, TUNE.maxFigureScale); }
 
 function buildFrame() {
   const S = SCENE, t = tNow, [s0, s1, fr] = sampleAt(M, t);
@@ -78,8 +78,11 @@ function buildFrame() {
     if (st.status === 3 && !dug) { const r = 0.5 + 0.3 * h2(i, 3); scorch.push(st.x + Math.cos(st.f) * 0.3, st.y + Math.sin(st.f) * 0.3, z, 0, r, 0, 0, r * 0.8, A.scorch.u0, A.scorch.v0, A.scorch.u1, A.scorch.v1, 1.9, 0.8, 0.7, 0.3); }
     // side marker ring
     if ((showMarkers && !down) || sel || hov) {
-      const c = SIDES[P.side % SIDES.length].marker, r = Math.max((sel ? 1.05 : flat ? 0.95 : 0.6) * k, (sel ? 14 : flat ? 12 : 9) / cam.zoom); // a prone man covers a small ring
-      dec.push(st.x, st.y, z, 0, r, 0, 0, r, A.ring.u0, A.ring.v0, A.ring.u1, A.ring.v1, c[0] / 255, c[1] / 255, c[2] / 255, sel ? 0.95 : hov ? 0.8 : st.lod ? 0.28 : 0.5);
+      const c = SIDES[P.side % SIDES.length].marker, r = Math.max((sel ? 1.05 : flat ? 0.95 : 0.6) * k, (TUNE.trueScale ? (sel ? 7 : flat ? 4.5 : 3.5) : (sel ? 14 : flat ? 12 : 9)) / cam.zoom); // a prone man covers a small ring
+      // at true scale, a man under ~7 px tall is shown as a small solid dot (screen-sized, not body-sized)
+      const tiny = TUNE.trueScale && 1.8 * Math.cos(TUNE.pitch) * cam.zoom < 7 && !sel;
+      if (tiny) { const rd = 5 / cam.zoom, lt = v => (v + (255 - v) * 0.45) / 255; dec.push(st.x, st.y, z, 0, rd, 0, 0, rd, A.dot.u0, A.dot.v0, A.dot.u1, A.dot.v1, lt(c[0]), lt(c[1]), lt(c[2]), hov ? 1 : st.lod ? 0.6 : 1); }
+      else dec.push(st.x, st.y, z, 0, r, 0, 0, r, A.ring.u0, A.ring.v0, A.ring.u1, A.ring.v1, c[0] / 255, c[1] / 255, c[2] / 255, sel ? 0.95 : hov ? 0.8 : st.lod ? 0.28 : 0.5);
     }
     const sc = project(st.x, st.y, z); M.screen[i * 3] = sc[0]; M.screen[i * 3 + 1] = sc[1]; M.screen[i * 3 + 2] = down ? 1 : 0;
   }

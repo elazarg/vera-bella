@@ -338,6 +338,8 @@ function fxSprites(atlas, B) {
   const radial = (stops) => (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); for (const [o, c] of stops) gr.addColorStop(o, c); g.fillStyle = gr; g.fillRect(0, 0, w, h); };
   atlas.add('shadow', 64, 64, radial([[0, 'rgba(0,0,0,0.85)'], [0.55, 'rgba(0,0,0,0.6)'], [1, 'rgba(0,0,0,0)']]));
   atlas.add('soft', 64, 64, radial([[0, 'rgba(255,255,255,1)'], [0.4, 'rgba(255,255,255,0.55)'], [1, 'rgba(255,255,255,0)']]));
+  // map dot: a filled side-coloured disc with a dark rim, for men too small to see at true scale
+  atlas.add('dot', 32, 32, (g, w) => { g.fillStyle = 'rgba(0,0,0,0.85)'; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 1, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 5.5, 0, 7); g.fill(); });
   atlas.add('ring', 64, 64, (g, w) => { g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = 11; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 7, 0, 7); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 5.5; g.stroke(); });
   atlas.add('flash', 64, 64, (g, w) => {
     const c = w / 2; const gr = g.createRadialGradient(c, c, 0, c, c, c); gr.addColorStop(0, 'rgba(255,255,235,1)'); gr.addColorStop(0.25, 'rgba(255,214,120,0.9)'); gr.addColorStop(1, 'rgba(255,120,30,0)');
