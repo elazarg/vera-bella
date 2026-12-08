@@ -1,0 +1,142 @@
+# 09 — Architecture: readiness for other eras, scales, arms, and parallel work
+
+Status: plan, 2026-12-08. Synthesised from four read-only reviews kept in `docs/arch-review/`
+(`era.md`, `arms.md`, `scale.md`, `modularity.md`; each finding there has file:line, effort and
+a note on 1944 bit-identity). This document is the decision record and the work breakdown; the
+reviews are the evidence.
+
+## 1. Verdict
+
+The *values* are in good shape: parameters carry grades and sources, three packs load and hash,
+determinism and the 1944 fingerprint make refactoring safe. The *shapes* are not ready:
+
+1. **Closed enums where a pack needs open sets.** `Billet` (16 roles), `WeaponClass`, `Echelon`
+   (tops out at Company), `Formation`, `Channel`, `Command`, `Act`. Maida already shows the cost:
+   a battalion is `Echelon::Company`, a drummer is a `Messenger`, a musket is `rifle`.
+2. **"Side" is nation + army + alliance + hostility at once**, with `[_; 2]` arrays (a third side
+   panics), `side != mine` as hostility, and `us_quality` / `ger_quality` / `no_bar` / `no_mg` in
+   `ScenarioConfig` and the CLI.
+3. **The person is the only simulated thing.** No platform (vehicle, gun, cart, horse), no
+   structure (wall section, gate, rampart), no item lots (ammunition, food, casualties carried).
+   Terrain is static except wire cutting. Walls do not block movement at all (kernel
+   `movement`), and controllers read the true `Terrain` (a P3 leak once mines/breaches exist).
+4. **Battles do not scale; marches do.** Maida (1,197 men) runs at 2× real time, ~400 µs per
+   man-second, against 7.5 µs on a march. The cost is per-man contact association (linear scans,
+   O(n·V²)), cubic hearing in volleys, six full-roster pair tables (~200 B/pair), and no spatial
+   index for enemies. The Element tier is generic but one level deep and out of contact only.
+   One fixed 0.1 s tick, no event queue, no parallelism inside a run.
+5. **Everyone edits the same files.** `harness/main.rs` (23 of the last 49 commits), `kernel.rs`,
+   `senses/params.rs`, `individual.rs`, `scenario.rs` registry, `gallery.rs` `kind_of`, the
+   viewer's `CAT`, `validate.rs` metric matches. Era tuning lives in shared `const`s, so
+   calibrating one era moves every era's fingerprint. Commits captured other agents' WIP
+   (`git add -A`), and builds/tests saw other agents' half-edits.
+
+## 2. Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | **Extend the current structs; no ECS rewrite.** Add parallel lists with their own ids: `World::platforms`, `World::lots`, `Terrain::structures`; link fields on `Person` (`aboard`, `carrying`); a `Target` enum where effects/senses need one. | Few kinds of thing, each with its own hot loop; `PersonId`-as-index runs through every crate; an ECS migration could not be bit-identical. |
+| D2 | **Open sets come from the pack**: role ids with trait sets, weapon tags, echelon as depth, channels as instruments/nets. Rust keeps *mechanisms* keyed by traits/tags, never by names. | Medieval, siege, modern and coalitions need roles and arms no enum can foresee. |
+| D3 | **Sides are indices with a relations matrix** (hostile/allied/neutral), `Vec` counters, army per unit; unknown contacts are *unidentified*, not hostile. | Coalitions, civilians, three-sided fights. |
+| D4 | **Era is a value, not a process global** (role table in `World`, doctrine from the unit's army). Retire the child-process fan-out once done. | Mixed-era tests, pack inheritance, one-process validate. |
+| D5 | **Scenarios become data files** plus Rust terrain generators and named outcome conditions; migrate one at a time with log diffs. Until then: one Rust file per scenario, auto-registered, with metadata (title, section, biome, limit, `Ready`/`Wip`) on the scenario. | Scenario authors stop colliding; `Wip` scenarios stop breaking others' tests. |
+| D6 | **Per-pack parameter overrides by name** (`[params]` in a pack), starting with the Napoleonic `CO_*` block and doctrine thresholds. | Calibrating one era must not move another era's results. |
+| D7 | **Keep the hand-written TOML-subset parser** (exact number parsing, strict keys); shrink the ~900 lines of typed loaders with declarative field tables. No runtime serde. | Bit-identity depends on exact parsing. |
+| D8 | **Scale by structure, not by tuning**: indexed contact association, spatial grids for enemies, sparse pair storage for active observers, then formation-level perception beyond ~300 m, multi-level Elements, event-queue/coarse ticks out of contact, deterministic parallel perceive/integrate/decide. | Each step is measurable; the exact ones keep 1944 fingerprints. |
+| D9 | **Terrain gets a version counter and a mutation API**; sight caches key on it; controllers get a *believed* map overlay (equal to truth until something changes unseen). | Engineers, sieges, breaches, mines without P3 leaks or stale sight. |
+| D10 | **All CPU work goes through the queue** (`tools/rbq`): builds batched per source (HEAD + own files), sims and tests admitted within CPU/memory budgets, results cached. Non-CPU work (data, docs, viewer, scenario text) needs no queue. Agents commit only their own files. | Concurrent work within shared CPU and memory limits. |
+
+**Bit-identity rule** for every step: new behaviour is inert when its list is empty or its flag
+is off; new RNG draws use new tags; `rb fingerprint --vs $(tools/refbin.sh)` must say IDENTICAL
+for 1944 unless the step is declared result-changing, in which case `rb xab` and `rb validate`
+results go in the commit message.
+
+## 3. Work packages
+
+Ordered so packages that run at the same time touch disjoint files. "Exact" = 1944 fingerprints
+unchanged.
+
+### Phase 0 — friction (now)
+
+| WP | Scope | Files owned | Effort | Exact |
+|---|---|---|---|---|
+| 0.1 | Queue + batched builds + `tools/commit.sh` (own files only, build check) + docs/08 rules | `tools/rbq`, `tools/commit.sh`, `tools/refbin.sh`, `tools/test.sh`, harness `devtools.rs`/`pool.rs`, docs/08 | M | yes |
+| 0.2 | Scenario metadata on `Scenario` (title, subtitle, section, biome, limit, hz, `Ready`/`Wip`) carried in the gallery manifest; delete `kind_of`/`limit_for` and the viewer `CAT`; one file per scenario under `sim/src/scenarios/<era>/`; neutral `Side(0/1)`; `ScenarioConfig { quality: [Quality; N], variants }`; generic `--quality SIDE=` / `--variant NAME` | `sim/src/scenario*.rs`, `sim/src/scenarios/**`, `sim/src/lib.rs` (outcome), `harness/gallery.rs` (after 0.1 lands) | M | yes |
+| 0.3 | Viewer as ES modules (no build step): `render/js/*.js`, `render/css/viewer.css`, `render/catalogue/eras.json`; stop committing `render/replay.json`/`drill.json`; retire `viewer/index.html` | `render/**` except `SCHEMA.md` | M | n/a |
+| 0.4 | Harness split: `main.rs` dispatch table, `opts.rs`, `cmd/*.rs`, `export/{replay,trace,era_meta}.rs` (the viewer contract, co-owned with `render/SCHEMA.md`) | `crates/harness/**` (after 0.1) | M | yes |
+| 0.5 | Packs without rebuilds: `rb check-pack DIR|ID` (load + cross-checks, no sim); dev builds read packs from disk; move `include_str!` tables to a leaf crate | `crates/data/**`, new `crates/packs` | S | yes |
+
+### Phase 1 — exact performance (parallel with phase 0; owns `crates/senses`)
+
+| WP | Scope | Effort | Gain |
+|---|---|---|---|
+| 1.1 | Contact-key index and gated association scans (`integrate.rs:236/306/392`); per-person contact keys (removes the global `next_key`, prerequisite for 1.4) | S | Maida ~2–2.5× |
+| 1.2 | Spatial grids: enemies in vision, ballistics corridor, ralliers, fidelity nearest-opponent, blast wake; dead observers' rows not cleared each tick | S–M | large n |
+| 1.3 | Sparse pair storage for active (fine) observers | M | division 2 GB → <50 MB |
+| 1.4 | Deterministic parallel perceive/integrate/decide (scoped threads, fixed merge order) | M | 3–4.5× with six parallel tasks |
+| 1.5 | Volley hearing: one sound per unit volley, masking once per listener | M | removes cubic term (partly exact) |
+
+### Phase 2 — generality (sequential where they share files)
+
+| WP | Scope | Effort |
+|---|---|---|
+| 2.1 | N sides + relations matrix + `Vec` stats + army per unit; unidentified ≠ hostile | M |
+| 2.2 | Era as a value; role ids from the pack with trait sets; echelon as depth; close-order code keyed by traits | M–L |
+| 2.3 | Per-pack `[params]` overrides; move doctrine thresholds into `DoctrineParams` | M |
+| 2.4 | Generic weapon/item model: projectile, thrown, strike, area modes; pack weapon tags replace `WeaponClass`; `Kit` as lots; `Act::Use`; `Event::Hit` records weapon and mechanism | L |
+| 2.5 | Wound tables by mechanism (blade, blunt, point, burn), armour coverage by region, era treatment | M |
+| 2.6 | Controller family per unit (line + skirmishers in one army) | M |
+| 2.7 | Scenarios as data files with named outcome conditions (after 0.2) | L |
+
+### Phase 3 — combined arms and the world (after 2.1/2.2; each inert when empty)
+
+| WP | Scope | Effort |
+|---|---|---|
+| 3.1 | Terrain version + mutation API + sight-cache keyed on it; believed-map overlay for controllers | S–M |
+| 3.2 | **Walls block movement** (behind a flag first; turning it on for 1944 is a calibration change validated separately) | S + validation |
+| 3.3 | Item lots: give/take/pick-up acts (MG belts to the gun, pick up a fallen gunner's weapon); carry a casualty | M |
+| 3.4 | Platforms with seats (cart/truck first): carry hook via `body_base`/`exposed_span`, crew acts routed by seat; crew excluded from own-platform line-of-fire scan | M |
+| 3.5 | Channels as instruments and nets: drum, bugle, flag; then wire and radio (docs/06 §3.6) | M+M |
+| 3.6 | Fire missions as messages: observer → fire direction → `AreaFire` with preparation and time of flight, adjustment on observed bursts; guns as platforms later | M |
+| 3.7 | Platforms as targets; then armour (per-face plates, components, behind-armour effects, vision ports) | M, then L |
+| 3.8 | Work acts with data rates: dig, wire, mines, charges, bridges; mines found only by senses | M |
+| 3.9 | Structures: wall sections with integrity, gates, walkways (person level), ladders, breaches | L |
+| 3.10 | Mounts (horse as platform with its own nerve); multi-day physiology (water, food, sleep) | M each |
+
+### Phase 4 — large scale and long time (results change; gated by era/scenario, validated)
+
+| WP | Scope | Effort |
+|---|---|---|
+| 4.1 | Formation-level perception beyond ~300 m (groups seen as targets; each man still decides from his own belief) | L |
+| 4.2 | Echelons as data, multi-level Elements whose members update only on refinement | L |
+| 4.3 | Event queue, coarse ticks when nothing is fine, staleness constants in seconds; finer close-combat rate | M |
+| 4.4 | Streaming binary replay, one sample per Element | M |
+| 4.5 | Terrain tiles with mixed resolution, sight hierarchy, indoor features; Ledger tier (day/night, rations, sleep) for sieges and campaigns | L |
+
+## 4. Ownership and workflow
+
+- **Era agent:** `data/eras/<era>/**`, `sim/src/scenarios/<era>/**`, its doc, its test file. No
+  shared edits once 0.2 lands.
+- **Mechanism agent:** one module (`kernel/<mech>.rs`, `effects/<mech>.rs`), one `Event` variant,
+  one dispatch line.
+- **Doctrine-family agent:** `doctrine/<family>/**`, one line in `controller_for`.
+- **Viewer agent:** `render/js`, `render/css`, `render/catalogue`. The replay contract
+  (`harness/export/**` + `render/SCHEMA.md`) is co-owned: change both together.
+- **Tools agent:** `tools/**`, `harness/cmd/<new>.rs`, one dispatch line.
+- **Everyone:** builds/tests/sims via `tools/rbq` against HEAD + own files; commit with
+  `tools/commit.sh -m MSG FILE…` (never `git add -A`, `git add .`, `commit -a`); timing runs as
+  exclusive jobs; announce splits of hot files before starting them.
+
+## 5. Bugs found by the reviews (fix independently of the plan)
+
+- Walls and hedges do not block movement (kernel `movement`) — WP 3.2.
+- Sight cache invalidated only when the *count* of walls changes (`senses/lib.rs:1123`) — WP 3.1.
+- A third side would panic in stats (`[_; 2]`) — WP 2.1.
+- `explaining_controller_for` always builds the 1944 controller, so `rb probe`/explain on a
+  Napoleonic run explains the wrong controller.
+- Close-order army selection (per army) and the senses `close_order` flag (per unit) can disagree.
+- Napoleonic drummers carry the messenger trait; open-order runner logic would grab them.
+- Deputy saw a fallen leader through a 3 m bank at 25 m (succession test note) — check sight
+  through banks at short range.
+- Staleness constants count perception calls, not seconds (`senses/lib.rs:228-232`); harmless at
+  fixed rates, wrong under multi-rate stepping.
