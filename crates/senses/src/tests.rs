@@ -374,6 +374,7 @@ fn fast_sight_matches_terrain_sight() {
     w.terrain.walls.push(Wall { a: V2::new(500.0, 100.0), b: V2::new(520.0, 900.0), height_m: 2.0, thickness_m: 0.5, material: Material::Stone });
     w.terrain.walls.push(Wall { a: V2::new(100.0, 300.0), b: V2::new(900.0, 320.0), height_m: 1.5, thickness_m: 1.0, material: Material::Hedge });
     let mut c = crate::clearance::Clearance::default();
+    c.prepare(&w.terrain);
     let mut rng = rb_core::Rng::stream(9, &[1]);
     let min = crate::params::MIN_TRANSMITTANCE.v();
     let (mut clear, mut partial, mut blocked) = (0, 0, 0);

@@ -26,7 +26,9 @@ pub(crate) struct Clearance {
 impl Clearance {
     pub fn invalidate(&mut self) { self.nx = 0; }
 
-    fn ensure(&mut self, t: &Terrain) {
+    /// Derive the map constants for `t` (a no-op when they are current). Call before `sight`;
+    /// `sight` itself only reads, so one `Clearance` serves every thread of a perception call.
+    pub fn prepare(&mut self, t: &Terrain) {
         if self.nx == t.nx && self.ny == t.ny && self.cell_m == t.cell_m { return }
         self.nx = t.nx;
         self.ny = t.ny;
@@ -45,12 +47,12 @@ impl Clearance {
 
     /// Sight line a→b: `None` if ground or an opaque wall blocks it, or if its transmittance is
     /// at or below `min_tau`; otherwise the transmittance (as `Terrain::sight`).
-    pub fn sight(&mut self, t: &Terrain, a: V3, b: V3, min_tau: f64) -> Option<f64> {
+    pub fn sight(&self, t: &Terrain, a: V3, b: V3, min_tau: f64) -> Option<f64> {
         if t.nx < 2 || t.ny < 2 {
             let s = t.sight(a, b);
             return (!s.blocked && s.transmittance > min_tau).then_some(s.transmittance);
         }
-        self.ensure(t);
+        assert!(self.nx == t.nx && self.ny == t.ny && self.cell_m == t.cell_m, "Clearance::prepare not called for this map");
         let max_depth = -min_tau.max(1e-300).ln();
         let (a2, b2) = (a.xy(), b.xy());
         let mut depth = 0.0;

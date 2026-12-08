@@ -1,0 +1,144 @@
+//! Sparse per-observer pair state (docs/09 WP 1.3).
+//!
+//! Perception keeps, per ordered (observer, target) pair, a visual track, a cached sight line,
+//! the friend in-view time and last cue reading, the cached smoke transmittance and the step at
+//! which the friend was last within range. These were six dense n x n tables (~200 B a pair: a
+//! division of 3 321 men needed 2 GB). They are now one `Pair` per pair that was ever written,
+//! in a small open-addressing table per observer (`Row`). A pair never written reads as the
+//! defaults the dense tables were filled with (`Pair::default`), so every read sees the value
+//! it saw before: results are identical bit for bit.
+//!
+//! Only men who look (due and able to act) write their row; carried Element members (INACTIVE)
+//! and men who never perceive cost nothing. A dead observer's row is dropped (he never looks
+//! again). Rows of men who were fine and went coarse are kept as they were (a cold copy), so a
+//! man refined later finds exactly the state the dense tables held for him.
+use crate::{FriendCue, PairSmoke, SightEntry, Track};
+
+/// The state of one (observer, target) pair; the defaults are those of the former dense tables.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Pair {
+    pub track: Option<Track>,
+    pub sight: Option<SightEntry>,
+    /// Since when the observer has had this friend continuously in view (NaN: not in view).
+    pub fdwell: f64,
+    pub fcue: FriendCue,
+    pub esmoke: PairSmoke,
+    /// Observer's step at which the friend was last within the friend range.
+    pub fseen: u32,
+}
+
+impl Default for Pair {
+    fn default() -> Self { Pair { track: None, sight: None, fdwell: f64::NAN, fcue: FriendCue::default(), esmoke: PairSmoke::default(), fseen: u32::MAX } }
+}
+
+/// One observer's pairs: an open-addressing hash (linear probing, Fibonacci hashing) from target
+/// index to the position of its entry in `tgt`/`data`. Entries are never removed singly; the
+/// order of `data` is insertion order and is never used for anything order-sensitive.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Row {
+    /// 0: empty; else 1 + position in `data`. Length a power of two (or 0).
+    slots: Vec<u32>,
+    shift: u32,
+    tgt: Vec<u32>,
+    data: Vec<Pair>,
+}
+
+impl Row {
+    #[inline]
+    fn home(&self, t: u32) -> usize { ((t as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> self.shift) as usize }
+
+    #[inline]
+    fn find(&self, t: u32) -> Option<usize> {
+        if self.slots.is_empty() { return None }
+        let mask = self.slots.len() - 1;
+        let mut h = self.home(t);
+        loop {
+            let s = self.slots[h];
+            if s == 0 { return None }
+            let i = s as usize - 1;
+            if self.tgt[i] == t { return Some(i) }
+            h = (h + 1) & mask;
+        }
+    }
+
+    #[inline]
+    pub fn get(&self, t: usize) -> Option<&Pair> { self.find(t as u32).map(|i| &self.data[i]) }
+
+    #[inline]
+    pub fn get_mut(&mut self, t: usize) -> Option<&mut Pair> { self.find(t as u32).map(|i| &mut self.data[i]) }
+
+    /// The pair with target `t`, inserted with the defaults if absent.
+    #[inline]
+    pub fn entry(&mut self, t: usize) -> &mut Pair {
+        let t = t as u32;
+        if let Some(i) = self.find(t) { return &mut self.data[i] }
+        if 4 * (self.data.len() + 1) > 3 * self.slots.len() { self.grow(); }
+        let mask = self.slots.len() - 1;
+        let mut h = self.home(t);
+        while self.slots[h] != 0 { h = (h + 1) & mask; }
+        self.tgt.push(t);
+        self.data.push(Pair::default());
+        self.slots[h] = self.data.len() as u32;
+        self.data.last_mut().unwrap()
+    }
+
+    fn grow(&mut self) {
+        let cap = (self.slots.len() * 2).max(8);
+        self.slots.clear();
+        self.slots.resize(cap, 0);
+        self.shift = 64 - cap.trailing_zeros();
+        let mask = cap - 1;
+        for (i, &t) in self.tgt.iter().enumerate() {
+            let mut h = self.home(t);
+            while self.slots[h] != 0 { h = (h + 1) & mask; }
+            self.slots[h] = i as u32 + 1;
+        }
+    }
+
+    /// Every pair, mutably, with its target (insertion order).
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (usize, &mut Pair)> { self.tgt.iter().map(|&t| t as usize).zip(self.data.iter_mut()) }
+
+    /// Targets of the pairs with a track, ascending.
+    pub fn tracked(&self, out: &mut Vec<u32>) {
+        out.clear();
+        out.extend(self.tgt.iter().zip(&self.data).filter(|(_, p)| p.track.is_some()).map(|(&t, _)| t));
+        out.sort_unstable();
+    }
+
+    /// Drop the pairs whose target is `n` or above (the roster shrank).
+    pub fn truncate_targets(&mut self, n: usize) {
+        if self.tgt.iter().all(|&t| (t as usize) < n) { return }
+        let old = std::mem::take(self);
+        for (t, p) in old.tgt.into_iter().zip(old.data) { if (t as usize) < n { *self.entry(t as usize) = p; } }
+    }
+
+    /// Approximate heap bytes held.
+    pub fn bytes(&self) -> usize { self.slots.capacity() * 4 + self.tgt.capacity() * 4 + self.data.capacity() * std::mem::size_of::<Pair>() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn row_matches_dense() {
+        let n = 500;
+        let mut dense = vec![u32::MAX; n];
+        let mut row = Row::default();
+        let mut rng = rb_core::Rng::stream(5, &[9]);
+        for k in 0..60u32 {
+            let t = (rng.f64() * n as f64) as usize;
+            if rng.f64() < 0.5 { row.entry(t).fseen = k; dense[t] = k; }
+            for t in 0..n { assert_eq!(row.get(t).map_or(u32::MAX, |p| p.fseen), dense[t]); }
+        }
+        let mut v = Vec::new();
+        row.tracked(&mut v);
+        assert!(v.is_empty());
+        row.entry(7).track = Some(Track { since: 1.0, bias: (0.0, 0.0) });
+        row.entry(3).track = Some(Track { since: 1.0, bias: (0.0, 0.0) });
+        row.tracked(&mut v);
+        assert_eq!(v, vec![3, 7]);
+        row.truncate_targets(5);
+        assert!(row.get(7).is_none() && row.get(3).is_some());
+    }
+}

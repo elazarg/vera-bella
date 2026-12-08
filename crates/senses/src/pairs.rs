@@ -44,25 +44,31 @@ pub(crate) struct PairIndex {
     mask: u64,
     start: Vec<u32>,
     items: Vec<u32>,
-    /// Scratch for a hash query.
-    cand: Vec<u32>,
     /// Per person: 1 + index in `elems` of the Element group he is carried in, 0 if he is not.
     pub elem_of: Vec<u32>,
     /// Element groups, by ascending key (the caller's unit index + 1), and their members
     /// (`emembers[e.start..e.end]`, ascending).
     pub elems: Vec<Elem>,
     pub emembers: Vec<u32>,
-    /// Scratch: the men of the other sides when an Element group of theirs is within range.
-    pub escratch: Vec<u32>,
     key_ix: Vec<u32>,
     /// Per person: in a side list (present and not carried by an Element), i.e. in the enemy
     /// list of every other side.
     pub listed: Vec<bool>,
-    /// Enemy grid (`build_enemy_grid`): (side, cell x, cell y, person), sorted; cell side; and
-    /// the candidates of the last `enemies_near` query, ascending.
+    /// Enemy grid (`build_enemy_grid`): (side, cell x, cell y, person), sorted; cell side.
     egrid: Vec<(u8, i64, i64, u32)>,
     ecell: f64,
+}
+
+/// Per-thread scratch of the queries (the index itself is read-only during the observer loop,
+/// so one index serves every thread).
+#[derive(Debug, Default, Clone)]
+pub(crate) struct Scratch {
+    /// The men of the other sides when an Element group of theirs is within range.
+    pub escratch: Vec<u32>,
+    /// The candidates of the last `enemies_near` query, ascending.
     pub ecand: Vec<u32>,
+    /// A hash query's candidates.
+    cand: Vec<u32>,
 }
 
 /// The carried members of one Element unit: key, side, centre, radius about it, members.
@@ -202,18 +208,17 @@ impl PairIndex {
 
     /// The men of the other sides `o` may see (the list `enemies` of his side, with the members
     /// of any other side's Element group within `range` merged in, ascending). Writes
-    /// `escratch` and returns true when it is needed; otherwise the side list stands.
-    pub fn enemies_with_groups(&mut self, o: usize, range: f64) -> bool {
+    /// `sc.escratch` and returns true when it is needed; otherwise the side list stands.
+    pub fn enemies_with_groups(&self, o: usize, range: f64, sc: &mut Scratch) -> bool {
         let side = self.side[o];
         if !self.elems.iter().any(|e| e.side != side && self.elem_within(e, o, range)) { return false }
-        let mut v = std::mem::take(&mut self.escratch);
+        let v = &mut sc.escratch;
         v.clear();
         if let Some(l) = self.enemies.get(side as usize) { v.extend_from_slice(l); }
         for e in self.elems.iter().filter(|e| e.side != side && self.elem_within(e, o, range)) {
             v.extend_from_slice(&self.emembers[e.start as usize..e.end as usize]);
         }
         v.sort_unstable();
-        self.escratch = v;
         true
     }
 
@@ -234,11 +239,11 @@ impl PairIndex {
         self.egrid.sort_unstable();
     }
 
-    /// The men of the other sides in the 3 x 3 grid cells round `o`, ascending, into `ecand`:
+    /// The men of the other sides in the 3 x 3 grid cells round `o`, ascending, into `sc.ecand`:
     /// a superset of those of `all` (his side's enemy list, of length `all_len`) within the
     /// grid's range of him, and a subset of `all`. Done only when they are fewer than half of
     /// the list (else gathering and sorting costs more than the plain list); false: use `all`.
-    pub fn enemies_near(&mut self, o: usize, all_len: usize) -> bool {
+    pub fn enemies_near(&self, o: usize, all_len: usize, sc: &mut Scratch) -> bool {
         if self.egrid.is_empty() || all_len < EGRID_MIN { return false }
         let (x, y, side) = (self.x[o], self.y[o], self.side[o]);
         if !(x.is_finite() && y.is_finite()) { return false }
@@ -257,16 +262,16 @@ impl PairIndex {
             }
         }
         if 2 * total >= all_len { return false }
-        self.ecand.clear();
-        for &(lo, hi) in &runs[..nr] { self.ecand.extend(self.egrid[lo..hi].iter().map(|e| e.3)); }
-        self.ecand.sort_unstable();
+        sc.ecand.clear();
+        for &(lo, hi) in &runs[..nr] { sc.ecand.extend(self.egrid[lo..hi].iter().map(|e| e.3)); }
+        sc.ecand.sort_unstable();
         true
     }
 
     /// Comrades of `o` within their friend range (`r² <= lim2[t]`), with r², ascending: what the
     /// full pair loop pushed to `fnear`. Men carried by Elements are included as `carried` says.
-    pub fn friends_near(&mut self, o: usize, out: &mut Vec<(u32, f64)>, carried: Carried) {
-        self.friends_near_listed(o, out);
+    pub fn friends_near(&self, o: usize, out: &mut Vec<(u32, f64)>, carried: Carried, sc: &mut Scratch) {
+        self.friends_near_listed(o, out, sc);
         if self.elems.is_empty() { return }
         let (ox, oy, side) = (self.x[o], self.y[o], self.side[o]);
         let n0 = out.len();
@@ -288,7 +293,7 @@ impl PairIndex {
     }
 
     /// `friends_near` over the side lists and the hash (men not carried by an Element).
-    fn friends_near_listed(&mut self, o: usize, out: &mut Vec<(u32, f64)>) {
+    fn friends_near_listed(&self, o: usize, out: &mut Vec<(u32, f64)>, sc: &mut Scratch) {
         out.clear();
         let (ox, oy, side) = (self.x[o], self.y[o], self.side[o]);
         let s = side as usize;
@@ -305,7 +310,7 @@ impl PairIndex {
             for &t in list { test(t, out); }
             return
         }
-        let mut cand = std::mem::take(&mut self.cand);
+        let cand = &mut sc.cand;
         cand.clear();
         let (cx, cy) = self.cell_of(ox, oy);
         let mut seen = [usize::MAX; 9];
@@ -320,8 +325,7 @@ impl PairIndex {
             }
         } }
         cand.sort_unstable();
-        for &t in &cand { test(t, out); }
-        self.cand = cand;
+        for &t in cand.iter() { test(t, out); }
     }
 }
 
@@ -339,10 +343,11 @@ mod tests {
                 (i % 17 != 5, rng.range(-900.0, 900.0), rng.range(-300.0, 2500.0), (i % 2) as u8, lim * lim, 0)
             }).collect();
             let mut pi = PairIndex::default();
+            let mut sc = Scratch::default();
             pi.build(people.iter().copied(), 150.0 * (1.0 + 1e-6) + 1e-3);
             let mut got = Vec::new();
             for o in 0..n {
-                pi.friends_near(o, &mut got, Carried::All);
+                pi.friends_near(o, &mut got, Carried::All, &mut sc);
                 let want: Vec<(u32, f64)> = (0..n).filter(|&t| t != o && people[t].0 && people[t].3 == people[o].3).filter_map(|t| {
                     let (dx, dy) = (people[t].1 - people[o].1, people[t].2 - people[o].2);
                     let r2 = dx * dx + dy * dy;
@@ -366,14 +371,15 @@ mod tests {
             (i % 23 != 4, rng.range(-6000.0, 6000.0), rng.range(-2000.0, 2000.0), (i % 3 % 2) as u8, 100.0 * 100.0, 0)
         }).collect();
         let mut pi = PairIndex::default();
+        let mut sc = Scratch::default();
         pi.build(people.iter().copied(), 150.0);
         pi.build_enemy_grid(range);
         let mut used = 0;
         for o in 0..n {
             let all = pi.enemies[people[o].3 as usize].clone();
-            if !pi.enemies_near(o, all.len()) { continue }
+            if !pi.enemies_near(o, all.len(), &mut sc) { continue }
             used += 1;
-            let c = &pi.ecand;
+            let c = &sc.ecand;
             assert!(c.windows(2).all(|w| w[0] < w[1]));
             assert!(c.iter().all(|t| all.binary_search(t).is_ok()));
             for &t in &all {
@@ -386,7 +392,7 @@ mod tests {
         let packed: Vec<_> = people.iter().map(|p| (p.0, p.1 * 0.05, p.2 * 0.05, p.3, p.4, 0)).collect();
         pi.build(packed.iter().copied(), 150.0);
         pi.build_enemy_grid(range);
-        assert!((0..n).all(|o| !pi.enemies_near(o, pi.enemies[packed[o].3 as usize].len())));
+        assert!((0..n).all(|o| !pi.enemies_near(o, pi.enemies[packed[o].3 as usize].len(), &mut sc)));
     }
 
     /// Men carried by Element groups: a man at Entity fidelity finds them as before; the leader
@@ -402,22 +408,23 @@ mod tests {
         }).collect();
         let flat: Vec<_> = people.iter().map(|p| (p.0, p.1, p.2, p.3, p.4, 0)).collect();
         let (mut pi, mut pf) = (PairIndex::default(), PairIndex::default());
+        let mut sc = Scratch::default();
         let cell = 150.0 * (1.0 + 1e-6) + 1e-3;
         pi.build(people.iter().copied(), cell);
         pf.build(flat.iter().copied(), cell);
         let (mut got, mut want) = (Vec::new(), Vec::new());
         for o in 0..n {
             if people[o].5 != 0 { continue }
-            pi.friends_near(o, &mut got, Carried::All);
-            pf.friends_near(o, &mut want, Carried::All);
+            pi.friends_near(o, &mut got, Carried::All, &mut sc);
+            pf.friends_near(o, &mut want, Carried::All, &mut sc);
             assert_eq!(got, want, "observer {o}");
             let own = 3 + 7 * (o % 2) as u32;
-            pi.friends_near(o, &mut got, Carried::Own(own));
+            pi.friends_near(o, &mut got, Carried::Own(own), &mut sc);
             let w2: Vec<(u32, f64)> = want.iter().copied().filter(|&(t, _)| people[t as usize].5 == 0 || people[t as usize].5 == own).collect();
             assert_eq!(got, w2, "observer {o}, own group");
-            assert!(pi.enemies_with_groups(o, 1200.0));
-            assert_eq!(pi.escratch, pf.enemies[people[o].3 as usize]);
-            assert!(!pi.enemies_with_groups(o, -1000.0));
+            assert!(pi.enemies_with_groups(o, 1200.0, &mut sc));
+            assert_eq!(sc.escratch, pf.enemies[people[o].3 as usize]);
+            assert!(!pi.enemies_with_groups(o, -1000.0, &mut sc));
         }
     }
 }
