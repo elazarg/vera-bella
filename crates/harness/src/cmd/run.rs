@@ -1,0 +1,45 @@
+//! `rb run`: one engagement, its summary and timeline.
+use super::{Command, Group};
+use crate::opts::{experiment, scenarios, sim_opts};
+use crate::{build, export::options_json, mem, report::report, runner::run_one};
+use rb_core::events::Event;
+
+pub const CMD: Command = Command { name: "run", group: Group::Sim, run: main, help:
+"  rb run    [--seed N] [variant flags] [--log]      one engagement, summary and timeline
+            [--profile] [--quiet]                   per-stage timers; no verbose event log
+" };
+
+fn main(args: &[String]) {
+    let (a, _) = sim_opts(args);
+    println!("# build {}", build());
+    println!("# options-json {}", options_json(&a, &experiment(&a, &scenarios(&a)[0], a.cfg.seed), false));
+    let (sim, r) = run_one(&a, a.cfg.seed, true);
+    if a.log { timeline(&sim); }
+    report(&format!("seed {}", r.seed), &[r.clone()]);
+    if let Some(p) = &sim.prof { print!("{}", p.report(r.duration_s, sim.w.persons.len())); }
+    println!("  outcome: {:?} after {:.0} s", r.outcome, r.duration_s);
+    println!("  memory: {} for {} men; {:.0} simulated s per wall s", mem::peak_rss(), sim.w.persons.len(), r.duration_s / r.cpu_s.max(1e-9));
+}
+
+fn timeline(sim: &rb_sim::Sim) {
+    let w = &sim.w;
+    let name = |p: rb_core::PersonId| { let x = w.person(p); format!("{} {}", w.unit(x.unit).name, x.name) };
+    for e in &w.log.events {
+        let line = match e {
+            Event::Hit { t, shooter, victim, region, range_m, .. } => Some((*t, format!("HIT     {} hits {} ({:?}) at {:.0} m", name(*shooter), name(*victim), region, range_m))),
+            Event::Wounded { t, who, region, ais } => Some((*t, format!("WOUND   {} {:?} AIS {}", name(*who), region, ais))),
+            Event::Incapacitated { t, who } => Some((*t, format!("DOWN    {}", name(*who)))),
+            Event::Died { t, who } => Some((*t, format!("DIED    {}", name(*who)))),
+            Event::NerveChange { t, who, from, to } => Some((*t, format!("NERVE   {} {:?} -> {:?}", name(*who), from, to))),
+            Event::MsgSent { t, sender, channel, summary, .. } => Some((*t, format!("SAY     {} via {:?}: {}", name(*sender), channel, summary))),
+            Event::MsgLost { t, why, .. } => Some((*t, format!("LOST    message ({why})"))),
+            Event::Succession { t, unit, new_leader } => Some((*t, format!("COMMAND {} now led by {}", w.unit(*unit).name, name(*new_leader)))),
+            Event::Surrendered { t, who } => Some((*t, format!("SURRENDER {} gives himself up", name(*who)))),
+            Event::FidelityChange { t, unit, to } => Some((*t, format!("LOD     {} -> {:?}", w.unit(*unit).name, to))),
+            Event::Grenade { t, thrower, .. } => Some((*t, format!("GRENADE {}", name(*thrower)))),
+            Event::Note { t, text, .. } => Some((*t, format!("NOTE    {text}"))),
+            _ => None,
+        };
+        if let Some((t, l)) = line { println!("{:>4}:{:04.1}  {l}", (t / 60.0) as u32, t % 60.0); }
+    }
+}

@@ -1,7 +1,7 @@
 //! A seed and its options identify one experiment (review at 1a01f68, finding 3): the single
 //! run, a one-seed batch and the replay of a short drill with one scheduled intervention end
 //! in the same state, and the replay header records the intervention and the policy in effect.
-use crate::{batch, parse, replay_run, run_one};
+use crate::{export::replay::replay_run, opts::parse, runner::{batch, run_one}};
 use rb_core::events::Event;
 
 #[test]

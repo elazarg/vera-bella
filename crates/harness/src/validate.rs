@@ -59,14 +59,14 @@ fn prepare(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenario]
     Ok((bands, oro))
 }
 
-pub(crate) fn run(a: &super::Opts) {
+pub fn run(a: &crate::opts::Opts) {
     let pack = rb_sim::pack::current().pack;
     // The pack's own scenarios: each pack's bands are checked over its scenarios, in its own
     // process (`run_other_packs`).
     let registry: Vec<_> = rb_sim::scenario::registry().into_iter().filter(rb_sim::pack::in_use).collect();
     let (bands, oro) = prepare(pack, &registry).unwrap_or_else(|e| fail(e));
 
-    let all: Vec<(&'static str, Vec<RunSummary>)> = registry.iter().map(|sc| sc.name).zip(super::pool::batch_many(a, &registry)).collect();
+    let all: Vec<(&'static str, Vec<RunSummary>)> = registry.iter().map(|sc| sc.name).zip(crate::pool::batch_many(a, &registry)).collect();
     let every: Vec<&RunSummary> = all.iter().flat_map(|x| x.1.iter()).collect();
     println!("== validation over {} scenarios × {} runs", all.len(), a.runs);
 

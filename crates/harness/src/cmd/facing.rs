@@ -16,6 +16,26 @@ use rb_core::geom::angle_diff;
 use rb_core::Side;
 use rb_sim::scenario::{Scenario, ScenarioConfig};
 use std::collections::BTreeMap;
+use super::{Command, Group};
+use crate::{build, opts::{scenarios, sim_opts}, runner::run_other_packs};
+
+pub const CMD: Command = Command { name: "facing", group: Group::Sim, run: main, help:
+"  rb facing [--scenario NAME|all] [--seed N | --runs N --seed0 N] [--at T1,T2,..] [--log]
+                                                    stationary men: facing vs nearest enemy, believed threat,
+                                                    its source and plan reason; contact error vs claimed err_m
+" };
+
+fn main(args: &[String]) {
+    let (a, _) = sim_opts(args);
+    // rb facing: one seed (--seed) unless --runs is given; default times 200..600 s.
+    let at = parse_times(a.at.as_deref().unwrap_or("200,300,390,500,600"));
+    let seeds = if args.iter().any(|x| x == "--runs") { a.seed0..a.seed0 + a.runs as u64 } else { a.cfg.seed..a.cfg.seed + 1 };
+    let scs: Vec<Scenario> = scenarios(&a).into_iter().filter(|s| matches!(s.kind, rb_sim::scenario::Kind::Attack | rb_sim::scenario::Kind::Meeting)).collect();
+    println!("# build {} · {} · seeds {}..{} · times {:?}", build(), scs.iter().map(|s| s.name).collect::<Vec<_>>().join(","), seeds.start, seeds.end - 1, at);
+    let samples = batch(&scs, &a.cfg, seeds, !a.no_lod, &at);
+    report(&samples, a.log);
+    run_other_packs(&a, &args, a.scenario == "all");
+}
 
 /// A man faces "away" from the enemy beyond this, degrees.
 pub const OUTLIER_DEG: f64 = 45.0;

@@ -13,7 +13,8 @@
 //! gallery ... --era ID --child`), which writes its replays into the same directory and passes
 //! its manifest entries back on standard output; the manifest lists every pack used (`packs`),
 //! each entry its own (`pack`).
-use crate::{replay_run, Opts, BUILD_ID};
+use super::{Command, Group};
+use crate::{export::replay::replay_run, opts::{sim_opts, Opts}, BUILD_ID};
 use rb_sim::scenario::{Scenario, ScenarioConfig};
 use std::fmt::Write as _;
 
@@ -86,6 +87,16 @@ fn flags(o: &Opts) -> Vec<String> {
     f
 }
 
+pub const CMD: Command = Command { name: "gallery", group: Group::Sim, run: main, help:
+"  rb gallery --out DIR [--runs-per N] [--seed0 N]   curated replays of every scenario, exercise and drill
+            [--hz N] [--thin S]                     plus DIR/index.json for the viewer's browser
+" };
+
+fn main(args: &[String]) {
+    let (a, _) = sim_opts(args);
+    run(&a, args);
+}
+
 /// `rb gallery --out DIR [--runs-per N] [--seed0 N] [--hz N] [--thin S] [variant flags]`.
 pub fn run(a: &Opts, args: &[String]) {
     let dir = std::path::PathBuf::from(a.out.clone().unwrap_or_else(|| "render/gallery".into()));
@@ -129,7 +140,7 @@ pub fn run(a: &Opts, args: &[String]) {
         let sc = &j.sc;
         format!("{{\"file\":{},\"scenario\":{},\"title\":{},\"subtitle\":{},\"section\":{},\"group\":{},\"biome\":{},\"description\":{},\"kind\":{},\"variant\":{},\"seed\":{},\"flags\":[{}],\"outcome\":{},\"duration_s\":{:.1},\"sides\":[{}],\"bytes\":{},\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"options\":{}}}",
             js(&j.file), js(sc.name), js(sc.title), js(sc.subtitle), js(sc.section.id()), js(sc.group), sc.biome.map_or("null".into(), js), js(sc.summary), js(j.kind), js(&j.variant), j.opts.cfg.seed, fl.join(","), js(outcome), dur, sides.join(","), bytes,
-            js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), crate::options_json(&j.opts, &crate::experiment(&j.opts, &j.sc, j.opts.cfg.seed), false))
+            js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), crate::export::options_json(&j.opts, &crate::opts::experiment(&j.opts, &j.sc, j.opts.cfg.seed), false))
     }).map(|e| (0, e)).collect();
     for (e, &i) in entries.iter_mut().zip(&idx) { e.0 = KINDS.iter().position(|k| *k == jobs[i].kind).unwrap_or(KINDS.len()); }
     // A child process (one pack of a gallery over several): the entries go back to the parent,
@@ -139,8 +150,8 @@ pub fn run(a: &Opts, args: &[String]) {
         return;
     }
     let mut packs = vec![format!("{{\"id\":{},\"hash\":{}}}", js(&era.pack.id), js(&era.pack.hash_hex()))];
-    for id in crate::other_packs(a, true) {
-        let out = crate::child(args, id).stderr(std::process::Stdio::inherit()).output().unwrap_or_else(|e| { eprintln!("rb gallery --era {id}: {e}"); std::process::exit(1) });
+    for id in crate::runner::other_packs(a, true) {
+        let out = crate::runner::child(args, id).stderr(std::process::Stdio::inherit()).output().unwrap_or_else(|e| { eprintln!("rb gallery --era {id}: {e}"); std::process::exit(1) });
         if !out.status.success() { std::process::exit(out.status.code().unwrap_or(1)) }
         let p = rb_data::builtin(id).expect("built-in pack");
         packs.push(format!("{{\"id\":{},\"hash\":{}}}", js(&p.id), js(&p.hash_hex())));

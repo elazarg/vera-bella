@@ -3,6 +3,13 @@ name = "rb-harness"
 edition.workspace = true
 version.workspace = true
 
+# The commands live in the library (`src/lib.rs`); the `rb` binary is the dispatch table
+# (`src/main.rs`) and the embedded built-in packs, so editing a pack's TOML recompiles only
+# the binary's small crate, not the library (docs/09 WP 0.5).
+[lib]
+name = "rb_harness"
+path = "src/lib.rs"
+
 [[bin]]
 name = "rb"
 path = "src/main.rs"

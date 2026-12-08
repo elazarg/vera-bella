@@ -6,7 +6,8 @@
 //! in one run and not in the other fails the check), then its time over the seeds where it
 //! happened in both. Subtracting first would turn every unmatched arrival into a NaN and drop
 //! it, so half the coarse runs missing their arrival could read as no difference.
-use crate::{batch, scenarios, Opts};
+use super::{Command, Group};
+use crate::{opts::{scenarios, sim_opts, Opts}, runner::batch};
 use rb_sim::stats::{Outcome, RunSummary};
 use std::collections::BTreeMap;
 
@@ -88,6 +89,15 @@ fn check(ra: &[RunSummary], rb: &[RunSummary], exercise: bool) -> (Vec<String>, 
         ok &= k;
     }
     (lines, ok)
+}
+
+pub const CMD: Command = Command { name: "lodcheck", group: Group::Sim, run: main, help:
+"  rb lodcheck [--runs N]                            fidelity-switch consistency test (P9)
+" };
+
+fn main(args: &[String]) {
+    let (a, _) = sim_opts(args);
+    run(&a);
 }
 
 pub fn run(a: &Opts) {
