@@ -132,7 +132,7 @@ pub struct HumanSenses {
     din_call: u64,
     rise: Vec<f64>,
     snr: Vec<f64>,
-    others: Vec<(V2, f64, Time)>,
+    others: Vec<Vec<(V2, f64, Time)>>,
     /// Detection events waiting to be written in `integrate`.
     pending: Vec<Event>,
     /// Counter for synthetic contact keys (heard-only and reported contacts).
@@ -240,14 +240,10 @@ const NEED_FULL: u8 = 2;
 /// Persons per chunk of the parallel observer loop (fixed: results do not depend on it).
 const CHUNK: usize = 16;
 
-/// Below this many men due at a step, the step runs on one thread (thread start-up would cost
-/// more than it saves; the results are the same either way).
-const PAR_MIN_DUE: usize = 48;
-
-/// Threads for a step with schedule `sched` over `n` persons.
+/// Threads for a step with schedule `sched` over `n` persons (`par::threads_for` the men due).
 fn threads_for(sched: &Schedule, n: usize) -> usize {
-    let t = par::threads();
-    if t <= 1 || (0..n).filter(|&i| sched.due(i)).take(PAR_MIN_DUE).count() < PAR_MIN_DUE { 1 } else { t }
+    let cap = par::threads() * par::PER_THREAD;
+    par::threads_for((0..n).filter(|&i| sched.due(i)).take(cap).count())
 }
 
 /// Synthetic contact keys live in the upper half of the u32 space; seen contacts use the
@@ -490,7 +486,7 @@ impl HumanSenses {
     /// Forget all cached sight lines (call after terrain changes other than adding walls;
     /// a change in wall count is detected automatically).
     pub fn clear_sight_cache(&mut self) {
-        for st in self.obs.iter_mut() { for (_, p) in st.row.iter_mut() { p.sight = None; } }
+        for st in self.obs.iter_mut() { st.row.for_each_mut(|p| p.sight = None); }
         self.clearance.invalidate();
         self.body.clear();
     }
@@ -750,7 +746,7 @@ impl Look<'_> {
             if !st.row_clear {
                 // A dead man never looks again: his pairs are never read (`is_tracking` finds
                 // no track either way). Otherwise only his tracks end.
-                if obs.body.dead { st.row = rows::Row::default(); } else { for (_, p) in st.row.iter_mut() { p.track = None; } }
+                if obs.body.dead { st.row = rows::Row::default(); } else { st.row.for_each_mut(|p| p.track = None); }
                 st.row_clear = true;
             }
             return
@@ -1153,47 +1149,63 @@ impl HumanSenses {
                 self.din_call = self.calls;
             }
         }
-        // SNR of each shot at each listener (NaN: not heard).
+        // SNR of each shot at each listener (NaN: not heard), by listener: [l * shots + si].
+        let ns = self.shots.len();
         self.snr.clear();
-        self.snr.resize(self.shots.len() * n, f64::NAN);
+        self.snr.resize(ns * n, f64::NAN);
         let (c, win) = (k::SOUND_SPEED.v(), k::IMPULSE_MASK_WINDOW_S.v());
-        for si in 0..self.shots.len() {
-            let sh = self.shots[si];
-            // Impulses that can arrive within the masking window of this shot at any listener:
-            // |dt_emit| <= window + distance between the sources / c. Excludes the shot itself.
-            self.others.clear();
-            self.others.extend(w.noise.recent.iter().filter(|x| {
+        // Impulses that can arrive within the masking window of each shot at any listener:
+        // |dt_emit| <= window + distance between the sources / c. Excludes the shot itself.
+        self.others.resize_with(ns.max(self.others.len()), Vec::new);
+        for (sh, others) in self.shots.iter().zip(self.others.iter_mut()) {
+            others.clear();
+            others.extend(w.noise.recent.iter().filter(|x| {
                 matches!(x.kind, SoundKind::Shot | SoundKind::Explosion | SoundKind::Crack)
                     && !(x.source == Some(sh.shooter) && x.t == sh.t_emit)
                     && (x.t - sh.t_emit).abs() <= win + (x.pos - sh.from).len2().sqrt() / c
             }).map(|x| (x.pos, x.db_1m, x.t)));
-            for l in 0..n {
-                let lp = &w.persons[l];
-                if l == sh.shooter.0 as usize || !lp.can_act() || !sched.active(l) { continue }
-                let Some(snr) = Self::shot_snr(w, lp, self.rise[l], sh.from, sh.db_1m, sh.t_emit, &self.others) else { continue };
-                self.snr[si * n + l] = snr;
-                let din = self.din[l];
-                let mut rng = Rng::stream(w.seed, &[tag::PERCEPTION, w.tick, l as u64]).fork(0x4845_0000 ^ sh.shooter.0 as u64);
-                let r = sh.from.dist(lp.pos).max(1.0);
-                let sd = Self::bearing_sd(lp, snr, din);
-                let bearing = (sh.from - lp.pos).angle() + rng.normal() * sd;
-                let range_est_m = r * (rng.normal() * k::range_est_ln_sd(r)).exp();
-                let e = experience(lp);
-                let pc = (k::CLASS_P_NOVICE.v() + (k::CLASS_P_VETERAN.v() - k::CLASS_P_NOVICE.v()) * e) * (1.0 - k::DIN_CLASS_K.v() * din);
-                let class = rng.chance(pc).then_some(sh.class);
-                // Ours or theirs: each side's weapons have their own sound (the MG 42's tearing
-                // burst against the BAR's or M1919's slower beat, the M1's semi-automatic cadence
-                // and clip ping against the bolt action's single shots); telling them apart by
-                // ear is a staple of memoirs of both sides. It is easier than naming the weapon
-                // (a man knows his own squad's rifles from months of hearing them), so a
-                // recognised class is always placed, and otherwise the side is told with the
-                // remaining chance of SIDE_P (novice..veteran, less in the din). Grade D.
-                let ps = (k::SIDE_P_NOVICE.v() + (k::SIDE_P_VETERAN.v() - k::SIDE_P_NOVICE.v()) * e) * (1.0 - k::DIN_CLASS_K.v() * din);
-                let told = class.is_some() || rng.chance(((ps - pc) / (1.0 - pc).max(1e-6)).clamp(0.0, 1.0));
-                let foe = told.then(|| w.persons[sh.shooter.0 as usize].side != lp.side);
-                let key = self.is_tracking(lp.id, sh.shooter).then_some(ContactKey(sh.shooter.0));
-                out[l].push(Percept::HeardShot { bearing, bearing_err: sd, range_est_m, class, key, foe });
-            }
+        }
+        if ns > 0 {
+            // Listeners in fixed chunks on `par::threads()` threads; each hears the shots in
+            // their order and writes only his own list and SNR row.
+            let (shots, others, rise, din, obs) = (&self.shots, &self.others, &self.rise, &self.din, &self.obs);
+            let tracking = |o: usize, t: usize| o < n && t < n && obs[o].row.get(t).is_some_and(|p| p.track.is_some());
+            let mut slots = vec![(); threads_for(sched, n)];
+            let chunks = out[..n].chunks_mut(CHUNK).zip(self.snr.chunks_mut(CHUNK * ns)).enumerate();
+            par::map(&mut slots, chunks, |_, (ci, (outs, snrs))| {
+                for (j, out) in outs.iter_mut().enumerate() {
+                    let l = ci * CHUNK + j;
+                    let lp = &w.persons[l];
+                    if !lp.can_act() || !sched.active(l) { continue }
+                    for (si, sh) in shots.iter().enumerate() {
+                        if l == sh.shooter.0 as usize { continue }
+                        let Some(snr) = Self::shot_snr(w, lp, rise[l], sh.from, sh.db_1m, sh.t_emit, &others[si]) else { continue };
+                        snrs[j * ns + si] = snr;
+                        let din = din[l];
+                        let mut rng = Rng::stream(w.seed, &[tag::PERCEPTION, w.tick, l as u64]).fork(0x4845_0000 ^ sh.shooter.0 as u64);
+                        let r = sh.from.dist(lp.pos).max(1.0);
+                        let sd = Self::bearing_sd(lp, snr, din);
+                        let bearing = (sh.from - lp.pos).angle() + rng.normal() * sd;
+                        let range_est_m = r * (rng.normal() * k::range_est_ln_sd(r)).exp();
+                        let e = experience(lp);
+                        let pc = (k::CLASS_P_NOVICE.v() + (k::CLASS_P_VETERAN.v() - k::CLASS_P_NOVICE.v()) * e) * (1.0 - k::DIN_CLASS_K.v() * din);
+                        let class = rng.chance(pc).then_some(sh.class);
+                        // Ours or theirs: each side's weapons have their own sound (the MG 42's
+                        // tearing burst against the BAR's or M1919's slower beat, the M1's
+                        // semi-automatic cadence and clip ping against the bolt action's single
+                        // shots); telling them apart by ear is a staple of memoirs of both sides.
+                        // It is easier than naming the weapon (a man knows his own squad's rifles
+                        // from months of hearing them), so a recognised class is always placed,
+                        // and otherwise the side is told with the remaining chance of SIDE_P
+                        // (novice..veteran, less in the din). Grade D.
+                        let ps = (k::SIDE_P_NOVICE.v() + (k::SIDE_P_VETERAN.v() - k::SIDE_P_NOVICE.v()) * e) * (1.0 - k::DIN_CLASS_K.v() * din);
+                        let told = class.is_some() || rng.chance(((ps - pc) / (1.0 - pc).max(1e-6)).clamp(0.0, 1.0));
+                        let foe = told.then(|| w.persons[sh.shooter.0 as usize].side != lp.side);
+                        let key = tracking(l, sh.shooter.0 as usize).then_some(ContactKey(sh.shooter.0));
+                        out.push(Percept::HeardShot { bearing, bearing_err: sd, range_est_m, class, key, foe });
+                    }
+                }
+            });
         }
         for (i, s) in stimuli.iter().enumerate() {
             match *s {
@@ -1207,7 +1219,7 @@ impl HumanSenses {
                     if sh.side == v.side && from.dist(v.pos) <= miss_m + k::OUTGOING_SLACK_M.v() { continue }
                     let mut rng = Rng::stream(w.seed, &[tag::PERCEPTION, w.tick, victim.0 as u64]).fork(0x4E4D_0000 ^ i as u64);
                     let vi = victim.0 as usize;
-                    let heard = self.shots.iter().position(|x| x.shooter == shooter).map(|si| self.snr[si * n + vi]).filter(|x| !x.is_nan());
+                    let heard = self.shots.iter().position(|x| x.shooter == shooter).map(|si| self.snr[vi * ns + si]).filter(|x| !x.is_nan());
                     let sd = match heard { Some(snr) => Some(Self::bearing_sd(v, snr, self.din[vi])), None if supersonic => Some(k::CRACK_BEARING_SD.v()), None => None };
                     let from_bearing = sd.map(|sd| (from - v.pos).angle() + rng.normal() * sd);
                     out[victim.0 as usize].push(Percept::NearMiss { miss_m, from_bearing, supersonic });

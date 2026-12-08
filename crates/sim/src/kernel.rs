@@ -594,9 +594,9 @@ impl Sim {
         if self.billets.len() < n { self.billets.resize(n, None); }
         // Phase A in parallel (docs/09 WP 1.4): each controller reads the shared world and his own
         // views and writes only himself and his billet cache; the proposals of the fixed chunks
-        // of persons are concatenated in person order. One thread below PAR_MIN_DUE men due.
-        let due = (0..n).filter(|&i| self.sched.due(i)).take(PAR_MIN_DUE).count();
-        let threads = if due < PAR_MIN_DUE { 1 } else { rb_senses::par::threads() };
+        // of persons are concatenated in person order (`par::threads_for` the men due).
+        let cap = par::threads() * par::PER_THREAD;
+        let threads = par::threads_for((0..n).filter(|&i| self.sched.due(i)).take(cap).count());
         let mut controllers = std::mem::take(&mut self.controllers);
         let mut billets = std::mem::take(&mut self.billets);
         let timed = self.prof.is_some();
@@ -605,7 +605,7 @@ impl Sim {
         let mut slots = vec![(); threads];
         let chunks = controllers.chunks_mut(DECIDE_CHUNK).zip(billets.chunks_mut(DECIDE_CHUNK)).enumerate();
         let wall0 = timed.then(Instant::now);
-        let res = rb_senses::par::map(&mut slots, chunks, |_, (ci, (cs, bs))| {
+        let res = par::map(&mut slots, chunks, |_, (ci, (cs, bs))| {
             let (mut acts, mut t_views, mut t_ctrl, mut decided) = (Vec::new(), 0.0, 0.0, Vec::new());
             for (j, (ctrl, bill)) in cs.iter_mut().zip(bs.iter_mut()).enumerate() {
                 let i = ci * DECIDE_CHUNK + j;
@@ -1332,8 +1332,6 @@ impl Sim {
 
 /// Persons per chunk of the parallel decision phase (fixed: results do not depend on it).
 const DECIDE_CHUNK: usize = 16;
-/// Below this many men due, the decision phase runs on one thread (same results).
-const PAR_MIN_DUE: usize = 48;
 
 /// What a man's views are built from (shared, read-only during the decision phase).
 struct Views<'a> {

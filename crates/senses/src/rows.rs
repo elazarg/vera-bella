@@ -31,17 +31,25 @@ impl Default for Pair {
     fn default() -> Self { Pair { track: None, sight: None, fdwell: f64::NAN, fcue: FriendCue::default(), esmoke: PairSmoke::default(), fseen: u32::MAX } }
 }
 
-/// One observer's pairs: an open-addressing hash (linear probing, Fibonacci hashing) from target
-/// index to the position of its entry in `tgt`/`data`. Entries are never removed singly; the
-/// order of `data` is insertion order and is never used for anything order-sensitive.
+/// One observer's pairs. Sparse: an open-addressing hash (linear probing, Fibonacci hashing)
+/// from target index to the position of its entry in `tgt`/`data` (insertion order, never used
+/// for anything order-sensitive). Dense, once the row holds more than a quarter of the targets
+/// up to the highest it has seen (`DENSE_SHARE`; a man in a battle sees most of the other side):
+/// `data` indexed by target, as the former tables, so the pair loop walks it in order without
+/// hashing. A dense row costs at most about four times its sparse form. Entries are never
+/// removed singly; in a dense row an entry never written holds the defaults.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Row {
-    /// 0: empty; else 1 + position in `data`. Length a power of two (or 0).
+    /// 0: empty; else 1 + position in `data`. Length a power of two (or 0). Empty when dense.
     slots: Vec<u32>,
     shift: u32,
     tgt: Vec<u32>,
     data: Vec<Pair>,
+    dense: bool,
 }
+
+/// A row goes dense when it holds more than 1/DENSE_SHARE of the targets 0..=its highest.
+const DENSE_SHARE: usize = 4;
 
 impl Row {
     #[inline]
@@ -61,22 +69,39 @@ impl Row {
         }
     }
 
+    /// The pair with target `t` (None, or the defaults in a dense row, if never written).
     #[inline]
-    pub fn get(&self, t: usize) -> Option<&Pair> { self.find(t as u32).map(|i| &self.data[i]) }
+    pub fn get(&self, t: usize) -> Option<&Pair> {
+        if self.dense { return self.data.get(t) }
+        self.find(t as u32).map(|i| &self.data[i])
+    }
 
     #[inline]
-    pub fn get_mut(&mut self, t: usize) -> Option<&mut Pair> { self.find(t as u32).map(|i| &mut self.data[i]) }
+    pub fn get_mut(&mut self, t: usize) -> Option<&mut Pair> {
+        if self.dense { return self.data.get_mut(t) }
+        self.find(t as u32).map(|i| &mut self.data[i])
+    }
 
     /// The pair with target `t`, inserted with the defaults if absent.
     #[inline]
     pub fn entry(&mut self, t: usize) -> &mut Pair {
-        let t = t as u32;
-        if let Some(i) = self.find(t) { return &mut self.data[i] }
-        if 4 * (self.data.len() + 1) > 3 * self.slots.len() { self.grow(); }
+        if self.dense {
+            if t >= self.data.len() { self.data.resize(t + 1, Pair::default()); }
+            return &mut self.data[t]
+        }
+        if let Some(i) = self.find(t as u32) { return &mut self.data[i] }
+        if 4 * (self.data.len() + 1) > 3 * self.slots.len() {
+            let top = self.tgt.iter().copied().max().unwrap_or(0).max(t as u32) as usize;
+            if DENSE_SHARE * (self.data.len() + 1) > top + 1 {
+                self.densify(top + 1);
+                return self.entry(t)
+            }
+            self.grow();
+        }
         let mask = self.slots.len() - 1;
-        let mut h = self.home(t);
+        let mut h = self.home(t as u32);
         while self.slots[h] != 0 { h = (h + 1) & mask; }
-        self.tgt.push(t);
+        self.tgt.push(t as u32);
         self.data.push(Pair::default());
         self.slots[h] = self.data.len() as u32;
         self.data.last_mut().unwrap()
@@ -95,18 +120,30 @@ impl Row {
         }
     }
 
-    /// Every pair, mutably, with its target (insertion order).
-    pub fn iter_mut(&mut self) -> impl Iterator<Item = (usize, &mut Pair)> { self.tgt.iter().map(|&t| t as usize).zip(self.data.iter_mut()) }
+    /// Switch to the dense form over targets 0..len.
+    fn densify(&mut self, len: usize) {
+        let mut data = vec![Pair::default(); len];
+        for (&t, p) in self.tgt.iter().zip(&self.data) { data[t as usize] = *p; }
+        *self = Row { data, dense: true, ..Row::default() };
+    }
+
+    /// Apply `f` to every pair held (in a dense row, also to those never written).
+    pub fn for_each_mut(&mut self, f: impl FnMut(&mut Pair)) { self.data.iter_mut().for_each(f) }
 
     /// Targets of the pairs with a track, ascending.
     pub fn tracked(&self, out: &mut Vec<u32>) {
         out.clear();
+        if self.dense {
+            out.extend(self.data.iter().enumerate().filter(|(_, p)| p.track.is_some()).map(|(t, _)| t as u32));
+            return
+        }
         out.extend(self.tgt.iter().zip(&self.data).filter(|(_, p)| p.track.is_some()).map(|(&t, _)| t));
         out.sort_unstable();
     }
 
     /// Drop the pairs whose target is `n` or above (the roster shrank).
     pub fn truncate_targets(&mut self, n: usize) {
+        if self.dense { self.data.truncate(n); return }
         if self.tgt.iter().all(|&t| (t as usize) < n) { return }
         let old = std::mem::take(self);
         for (t, p) in old.tgt.into_iter().zip(old.data) { if (t as usize) < n { *self.entry(t as usize) = p; } }
@@ -131,6 +168,11 @@ mod tests {
             if rng.f64() < 0.5 { row.entry(t).fseen = k; dense[t] = k; }
             for t in 0..n { assert_eq!(row.get(t).map_or(u32::MAX, |p| p.fseen), dense[t]); }
         }
+        // Dense from here on (most targets written): same contents.
+        for t in 0..n { if dense[t] == u32::MAX { row.entry(t).fseen = 9999; dense[t] = 9999; } }
+        assert!(row.dense);
+        for t in 0..n { assert_eq!(row.get(t).map_or(u32::MAX, |p| p.fseen), dense[t]); }
+        let mut row = Row::default();
         let mut v = Vec::new();
         row.tracked(&mut v);
         assert!(v.is_empty());

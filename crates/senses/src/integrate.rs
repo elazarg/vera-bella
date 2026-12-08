@@ -154,26 +154,19 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
         nt.spidx.clear(); nt.spidx.resize(n, u32::MAX);
         nt.cidx.clear(); nt.cidx.resize(n, u32::MAX);
     }
-    let due = |i: usize, w: &World| !w.persons[i].body.dead && sched.due(i);
-    // Surroundings of each due man, read before anyone's belief or nerve changes (a man's
-    // context reads only his own state, the units, the noise field and the map, none of which
-    // this step changes before his turn: as the sequential loop read them).
-    let ctxs: Vec<Option<Ctx>> = {
-        let w: &World = w;
-        let starts = (0..n).step_by(CHUNK);
-        crate::par::map(scratch, starts, |sc, s0| {
-            (s0..(s0 + CHUNK).min(n)).map(|i| due(i, w).then(|| context(w, i, &ralliers, &rgrid, &mut sc.rcand))).collect::<Vec<_>>()
-        }).into_iter().flatten().collect()
-    };
-    // Each man's belief, situation and nerve: he writes only himself.
-    let (units, persons) = (&w.units, &mut w.persons);
-    let chunks = persons.chunks_mut(CHUNK).zip(ctxs.chunks(CHUNK)).enumerate();
-    let out = crate::par::map(scratch, chunks, |sc, (ci, (ps_, cs))| {
+    // Each man's context, belief, situation and nerve: he writes only himself. His context
+    // reads only himself (before his own update, as the sequential loop did), the units, the
+    // noise field and the map, none of which this step changes.
+    let env = Env { units: &w.units, noise: &w.noise, terrain: &w.terrain, t };
+    let (units, persons) = (env.units, &mut w.persons);
+    let chunks = persons.chunks_mut(CHUNK).enumerate();
+    let out = crate::par::map(scratch, chunks, |sc, (ci, ps_)| {
         let mut events = Vec::new();
         let mut made = Vec::new();
-        for (j, (p, ctx)) in ps_.iter_mut().zip(cs).enumerate() {
-            let Some(ctx) = ctx else { continue };
+        for (j, p) in ps_.iter_mut().enumerate() {
             let i = ci * CHUNK + j;
+            if p.body.dead || !sched.due(i) { continue }
+            let ctx = &context(&env, p, &ralliers, &rgrid, &mut sc.rcand);
             let dt = sched.since.get(i).copied().unwrap_or(0.5);
             let kc = match sc.kcs.iter().position(|c| c.dt() == dt) {
                 Some(j) => sc.kcs[j],
@@ -235,8 +228,11 @@ fn ralliers(w: &World) -> Vec<Rallier> {
 
 /// Distance (m) at which a leader's shout is heard by a man at `p`: the shout against the
 /// ambient noise plus the impulsive part reduced by the gaps between shots.
-pub(crate) fn rally_voice_reach_m(w: &World, p: V2) -> f64 {
-    let (amb, imp) = w.noise.level_parts(p, w.t);
+#[cfg(test)]
+pub(crate) fn rally_voice_reach_m(w: &World, p: V2) -> f64 { rally_reach(&w.noise, w.t, p) }
+
+fn rally_reach(noise: &rb_core::world::NoiseField, t: Time, p: V2) -> f64 {
+    let (amb, imp) = noise.level_parts(p, t);
     let mask = 10.0 * (10f64.powf(amb / 10.0) + 10f64.powf((imp - k::RALLY_GLIMPSE_DB.v()) / 10.0)).log10();
     10f64.powf((k::RALLY_SHOUT_DB_1M.v() - mask) / 20.0)
 }
@@ -267,9 +263,16 @@ impl RallierGrid {
     }
 }
 
-fn context(w: &World, i: usize, all: &[Rallier], grid: &RallierGrid, cand: &mut Vec<u32>) -> Ctx {
-    let p = &w.persons[i];
-    let unit = w.units.get(p.unit.0 as usize);
+/// What a man's context reads besides himself: none of it changes during the belief step.
+struct Env<'a> {
+    units: &'a [rb_core::org::Unit],
+    noise: &'a rb_core::world::NoiseField,
+    terrain: &'a rb_core::terrain::Terrain,
+    t: Time,
+}
+
+fn context(env: &Env, p: &Person, all: &[Rallier], grid: &RallierGrid, cand: &mut Vec<u32>) -> Ctx {
+    let unit = env.units.get(p.unit.0 as usize);
     let r_max = k::LEADER_R_M.v();
     let mut reach: Option<f64> = None; // computed only if a leader is within LEADER_R_M
     let mut leader_near: Option<f64> = None;
@@ -280,24 +283,27 @@ fn context(w: &World, i: usize, all: &[Rallier], grid: &RallierGrid, cand: &mut 
         if id == p.id || side != p.side || leader_near.is_some_and(|b| b >= l) { continue }
         if !pos.dist_le(p.pos, r_max) { continue }
         let d = pos.dist(p.pos);
-        let heard = reach.get_or_insert_with(|| rally_voice_reach_m(w, p.pos)).max(k::RALLY_TOUCH_M.v());
+        let heard = reach.get_or_insert_with(|| rally_reach(env.noise, env.t, p.pos)).max(k::RALLY_TOUCH_M.v());
         if d <= heard { leader_near = Some(l); }
     }
-    Ctx { leader_near, cohesion: unit.map_or(0.5, |u| u.cohesion), proficiency: unit.map_or(0.5, |u| u.proficiency), protected: protected(w, p), close_order: unit.is_some_and(|u| u.close_order) }
+    Ctx { leader_near, cohesion: unit.map_or(0.5, |u| u.cohesion), proficiency: unit.map_or(0.5, |u| u.proficiency), protected: protected_on(env.terrain, p), close_order: unit.is_some_and(|u| u.close_order) }
 }
 
 /// Is the man behind a parapet toward the threat he believes in (or toward his front if he
 /// knows of none): a wall at least PROTECT_MIN_H_M high, facing that direction, whose near face
 /// is within PROTECT_REACH_M of him? He can drop behind it whenever rounds come in. Or is he in
 /// an excavation (core `Terrain::excavation_at`)?
-pub(crate) fn protected(w: &World, p: &Person) -> bool {
+#[cfg(test)]
+pub(crate) fn protected(w: &World, p: &Person) -> bool { protected_on(&w.terrain, p) }
+
+fn protected_on(terrain: &rb_core::terrain::Terrain, p: &Person) -> bool {
     // In a dug position (foxhole, trench, weapon pit) he is protected all round: he can drop
     // below ground level whenever rounds come in.
-    if w.terrain.excavation_at(p.pos).is_some() { return true }
+    if terrain.excavation_at(p.pos).is_some() { return true }
     let dir = V2::from_angle(p.belief.threat_bearing.unwrap_or(p.facing));
     // Only walls within reach can qualify (wall index: a superset, same answer).
     let mut any = false;
-    w.terrain.for_walls_near(p.pos, k::PROTECT_REACH_M.v() + w.terrain.max_wall_half_thickness(), |_, wl| {
+    terrain.for_walls_near(p.pos, k::PROTECT_REACH_M.v() + terrain.max_wall_half_thickness(), |_, wl| {
         if any || wl.height_m < k::PROTECT_MIN_H_M.v() { return }
         let (d, u) = rb_core::geom::point_segment(p.pos, wl.a, wl.b);
         let n = (wl.b - wl.a).norm().perp();

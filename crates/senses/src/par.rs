@@ -44,7 +44,20 @@ pub fn threads() -> usize {
     env_threads("RB_THREADS").unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1))
 }
 
-/// Run `f` with `threads()` forced to `n` on this thread (tests, benchmarks).
+/// Men (due persons, say) per thread below which another thread costs more than it saves:
+/// a phase is spread over at most `items / PER_THREAD` threads (thread start-up is some tens
+/// of microseconds; a man's step a few to a hundred). Results do not depend on it.
+pub const PER_THREAD: usize = 64;
+
+/// Threads for a phase over `items` units of work (`threads()`, at most one per PER_THREAD).
+/// `items` may be counted only up to `threads() * PER_THREAD`.
+pub fn threads_for(items: usize) -> usize {
+    let f = FORCE.with(|c| c.get());
+    if f > 0 { return f }
+    threads().min(items / PER_THREAD).max(1)
+}
+
+/// Run `f` with `threads()` and `threads_for` forced to `n` on this thread (tests, benchmarks).
 pub fn with_threads<R>(n: usize, f: impl FnOnce() -> R) -> R {
     let old = FORCE.with(|c| c.replace(n));
     let r = f();
