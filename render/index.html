@@ -68,6 +68,7 @@
   /* replay browser (gallery manifest): a drawer over the left column, above the loading screen */
   #gallery { left:12px; top:12px; bottom:96px; width:min(460px, calc(100% - 24px)); display:none; flex-direction:column; z-index:11; padding:9px 0 6px; }
   #gallery.open { display:flex; }
+  #gal.accent { font-weight:600; border-color:var(--accent, #c9a227); }
   #gallery .hd { display:flex; align-items:center; gap:6px; padding:0 12px 6px; border-bottom:1px solid var(--rule); }
   #gallery .hd .kicker { flex:1; }
   #gallery .hd button { padding:1px 7px; }
@@ -100,6 +101,7 @@
 <div id="minimap" class="plate"><div class="kicker">Map</div><canvas id="mm"></canvas></div>
 <div id="bar" class="plate">
   <div class="grp">
+    <button id="gal" class="accent" title="browse replays (G)">☰ Replays</button>
     <button id="play">▶ Play</button>
     <button data-speed="1">1×</button><button data-speed="4" class="on">4×</button><button data-speed="16">16×</button><button data-speed="64">64×</button>
   </div>
@@ -107,7 +109,6 @@
   <div class="grp">
     <button id="rotl" title="rotate view (Q)">⟲</button><button id="rotr" title="rotate view (E)">⟳</button>
     <button id="mk" class="on" title="side markers (M)">Markers</button>
-    <button id="gal" title="browse replays (G)" style="display:none">Replays</button>
     <span class="btn file">Open…<input type="file" id="file" accept=".json,application/json"></span>
   </div>
 </div>
@@ -1778,7 +1779,7 @@ function setupGallery(man, url) {
   GAL.entries = man.entries.filter(e => e && typeof e.file === 'string').map(e => ({ ...e, src: /^[a-z]+:|^\//i.test(e.file) ? e.file : dir + e.file }));
   GAL.kinds = [...(man.kinds || []), ...GAL.entries.map(e => e.kind || 'other')].filter((k, i, a) => a.indexOf(k) === i);
   if (!GAL.entries.length) return;
-  $('gal').style.display = ''; $('helpGal').style.display = '';
+  $('helpGal').style.display = '';
   $('galFoot').textContent = `${GAL.entries.length} replays · build ${man.build || '?'}${man.pack ? ' · pack ' + man.pack.id : ''} · ${((man.total_bytes || 0) / 1048576).toFixed(0)} MB`;
   renderGallery();
 }
@@ -1801,7 +1802,10 @@ function renderGallery() {
   if (GAL.open) $('galList').querySelector('.gi.cur')?.scrollIntoView({ block: 'nearest' });
 }
 function toggleGallery(on = !GAL.open) {
-  if (!GAL.entries.length) return;
+  if (!GAL.entries.length) { // no manifest: open the panel anyway and say why
+    $('galTitle').textContent = 'Replays';
+    $('galList').innerHTML = `<div class="l2" style="padding:10px 12px">${esc(GAL.err || 'No replay list loaded.')} Use Open… to load a replay file.</div>`;
+  }
   GAL.open = on; $('gallery').classList.toggle('open', on); $('gal').classList.toggle('on', on);
   if (on) $('galList').querySelector('.gi.cur')?.scrollIntoView({ block: 'nearest' });
 }
@@ -1818,7 +1822,7 @@ $('galPrev').onclick = () => stepReplay(-1); $('galNext').onclick = () => stepRe
 // else replay.json as before.
 {
   const q = new URLSearchParams(location.search), galURL = q.get('gallery') || 'gallery/index.json', src = q.get('replay');
-  fetch(galURL).then(r => r.ok ? r.json() : null).then(m => setupGallery(m, galURL)).catch(() => {}).then(() => {
+  fetch(galURL).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(m => setupGallery(m, galURL)).catch(err => { GAL.err = `No replay list found at ${galURL} (${err.message}).`; }).then(() => {
     if (src) return openReplay(src, { initial: true });
     if (GAL.entries.length) { toggleGallery(true); return openReplay(GAL.entries[0].src, { initial: true, history: 'replace' }); }
     return openReplay('replay.json', { initial: true });
