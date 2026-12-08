@@ -695,11 +695,13 @@ impl HumanSenses {
             // his cues are those last read.
             let idx = o * self.n + t;
             let every = if in_sector || r <= k::FRIEND_NEAR_M.v() { k::FRIEND_REFRESH_NEAR_S.v() } else { k::FRIEND_REFRESH_S.v() };
-            let c = self.fcue[idx];
+            // Only the reading's time and sector are needed to decide (the cues are copied out
+            // only when reused).
+            let (c_at, c_sec) = (self.fcue[idx].at, self.fcue[idx].sec);
             // Attention moving onto him or away from him is a fresh look; so is a comrade
             // throwing (the throwing motion draws the eye, and a grenade must not go unseen).
             let salient = tgt.activity == Activity::Throwing;
-            let refresh = c.at.is_nan() || w.t - c.at >= every - 1e-6 || c.sec != in_sector || salient;
+            let refresh = c_at.is_nan() || w.t - c_at >= every - 1e-6 || c_sec != in_sector || salient;
             let cues = if refresh {
                 // An Element's leader (searching for its members, `Schedule::eyes`) knows his
                 // marching comrades by presence: no sight line or smoke per pair.
@@ -708,10 +710,10 @@ impl HumanSenses {
                     cues::read(tgt, r, &view, toward, || cues::normal(pair_draw(key_f, t), pair_draw(key_f ^ 1, t)))
                 } else { self.friend_cues(w, tgt, cues::attended(me.att * sec), o, t, r, eye, qk_o, po, light, toward, key_f) };
                 // First reading: stagger the pair's refresh phase (ticks stay balanced).
-                let at = if c.at.is_nan() { w.t - every * (((o + 3 * t) & 3) as f64 * 0.25) } else { w.t };
+                let at = if c_at.is_nan() { w.t - every * (((o + 3 * t) & 3) as f64 * 0.25) } else { w.t };
                 self.fcue[idx] = FriendCue { at, sec: in_sector, cues };
                 cues
-            } else { c.cues };
+            } else { self.fcue[idx].cues };
             out.push(Percept::SawFriend { who: PersonId(t as u32), pos: tgt.pos, down: tgt.down, cues });
             if refresh && cues.activity == Activity::Throwing {
                 out.push(Percept::SawThrow { by: Sighted::Friend(PersonId(t as u32)), toward: tgt.pos + V2::from_angle(tgt.facing) * 20.0 });

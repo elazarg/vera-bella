@@ -52,7 +52,9 @@ impl World {
         if bb.2 < x0 || bb.0 > x1 || bb.3 < y0 || bb.1 > y1 { return 1.0 }
         let mut depth = 0.0;
         // `misses_box` per cloud, on the precomputed boxes and the segment's box hoisted out of
-        // the loop (same comparisons, same order of accumulation: same bits).
+        // the loop (same comparisons, same order of accumulation: same bits). Blocks of 16
+        // consecutive puffs with a union box were tried and cost more: a queried line crosses
+        // most of the plume (docs/05-performance.md §10).
         for (i, q) in ix.boxes.iter().enumerate() {
             if q[1] < x0 || q[0] > x1 || q[3] < y0 || q[2] > y1 { continue }
             depth += self.smoke[i].depth_along(a, b, ix.grounds[i]);

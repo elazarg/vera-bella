@@ -1,7 +1,8 @@
 # 05 — Performance: where the time goes, and the plan for the next 10–100×
 
 Status: December 2026. Round 2 (per-person rates, pair caches, a working Element tier) is in
-§9; §2–§7 describe the state before it. The measurements below were taken with `rb run --profile` (stage timers,
+§9, round 3 (pair-loop index, doctrine memos, smoke arithmetic) in §10; §2–§7 describe the
+state before them. The measurements below were taken with `rb run --profile` (stage timers,
 `crates/sim/src/profile.rs`) and with valgrind/callgrind instruction counts (Ir). perf is not
 available on the development machine. Competing jobs made wall times noisy. **Ir is the progress metric.** On a quiet core, 1 G Ir ≈ 0.24 s (baseline bocage:
 5.79 G Ir for 300 s × 75 men; 213× real time).
@@ -132,6 +133,7 @@ last bits:
 - `V2::len` by `sqrt(x² + y²)` instead of `hypot`. `hypot` was 18 % of all instructions at the
   start.
 - `voice_reach` by safeguarded Newton (about 4 `log10` calls) instead of 50 bisection steps.
+- `exp` in the smoke optical depth by `rb_core::exp_fast` (round 3, §10.3).
 
 Their effect on behaviour was checked with the same tree and the same seeds, fast against
 `--features rb-core/legacy-numerics`:
@@ -272,8 +274,8 @@ Required changes to the Element tier:
 
 ## 8. Recommendations for the senses crate (owner: perception)
 
-Status after round 2 (§9): items 1, 2, 3 and 5 are done; item 4 is done for the cone test, and
-`enemy_cues` bearings are still open.
+Status after round 3 (§10): items 1, 2, 3 and 5 are done; item 4 is done for the cone test.
+The `enemy_cues` bearings were left as they are: they cost 0.03 % of Ir (§10.1).
 
 1. Friend pass (21–37 %): refresh friend cues and line of sight at a rate parameter (2 s);
    reuse the cached transmittance between refreshes. The smoke part of the friend pass
@@ -419,3 +421,129 @@ enabled, for three reasons found in turn:
 3. `FAST_NUMERICS`: `atan2` in `enemy_cues`, `exp` in smoke depth (≈ 8 % of Ir in smoky runs).
 4. Element tier: let squads coarsen at the start of approach marches (the steadiness rule now
    delays it by 30 s), and derive `refine_m` from the detection-range bound.
+
+## 10. Round 3 (December 2026): pair-loop index, doctrine memos, smoke arithmetic
+
+Reference: the same tree with the round-3 hunks removed (built from a copy, as in §9). Ir means
+over seeds 1–3, first 300 s, callgrind.
+
+### 10.1 Result
+
+| first 300 s | reference | round 3, exact part only | round 3 | gain |
+|---|---:|---:|---:|---:|
+| bocage, seeds 1/2/3 (G Ir) | 2.028 / 2.195 / 2.014 (mean 2.079) | 1.826 / 1.975 / 1.816 (1.872) | 1.826 / 1.958 / 1.814 (mean 1.866) | 1.11× |
+| lanzerath, seeds 1/2/3 (G Ir) | 8.039 / 9.787 / 9.995 (mean 9.274) | 7.835 / 9.153 / 9.347 (8.778) | 7.512 / 8.917 / 9.142 (mean 8.524) | 1.09× |
+| Ir per man-second | bocage 92 k, lanzerath 196 k | | bocage 83 k, lanzerath 180 k | |
+
+"Exact part only" is round 3 with `exp_fast` switched off: its timelines are bit-identical to the
+reference, so its per-seed Ir compare directly. **The structural plan of §9.4 gave 1.1×, not the
+1.3–1.5× expected**, and the reasons are measured:
+- At platoon scale there is nothing for a spatial index to prune. Every enemy is inside the
+  1200 m visual range and nearly every comrade inside the 60/150 m friend ranges (27 friends per
+  observer in bocage). The pair loops' cost is the work done per *valid* pair, not the visiting
+  of pairs. Callgrind counts instructions, not cache misses, so the locality of a
+  structure-of-arrays layout does not show in Ir either.
+- `atan2` in `enemy_cues` is 26 calls per 300 s in Lanzerath (0.03 % of Ir); left unchanged. The
+  `atan2` that costs (1.4 % in Lanzerath) is in the heard-shot association in `integrate` (below).
+- libm's `exp` is already cheap (≈ 50 Ir a call). A polynomial `exp` of the same accuracy is no
+  cheaper; only the table method below is.
+
+Inclusive Ir per stage (M), reference → round 3, on seeds whose timelines are identical:
+
+| stage | bocage seed 2 | lanzerath seed 1 |
+|---|---:|---:|
+| total | 2195 → 1958 | 8039 → 7512 |
+| perceive | 1010 → 907 | 5471 → 5118 |
+| — friend pass | 519 → 473 | 3166 → 2771 |
+| — smoke transmittance | 172 → 131 | 2243 → 1638 |
+| — `Clearance::sight` | 148 → 153* | 1435 → 1487* |
+| integrate | 513 → 507 | 1187 → 1145 |
+| — `situation::update` | 252 → 252 | 477 → 477 |
+| controllers | 466 → 337 | 755 → 623 |
+| — `assess` | 151 → 100 | 279 → 219 |
+| — `personal` | 41 → 19 | 59 → 32 |
+| — `area_target` | 61 → 39 | 92 → 50 |
+| comms | 50 → 50 | 272 → 272 |
+
+\* Same calls (246 447 in Lanzerath), same results; the inlining of `Terrain::sight_runs` moved.
+
+### 10.2 What was done (exact: same timelines, bit for bit)
+
+- **Pair-loop index** (`crates/senses/src/pairs.rs`). Per step: a structure-of-arrays snapshot
+  (position, side, friend range²), the present men per side and, per side, the present men of the
+  other sides, all ascending. A due observer visits the other sides' men and finds his comrades
+  within the friend ranges by a scan of his side's list or, for a side of `HASH_MIN_SIDE` (96) or
+  more men, by a uniform spatial hash (cell ≥ the 150 m friend range, 3×3 cells). Candidates come
+  in ascending index, so percepts, cache updates, draws and sums keep their order. The full loop
+  cleared a comrade's in-view time (`fdwell`) at every step he was out of range; that is now
+  done lazily on his return (`ostep` / `fseen`), with the same values. Test:
+  `pairs::tests::friends_near_matches_brute_force`. The hash pays only at company scale and above.
+- **Friend pass**: the throwing test reads the step's snapshot instead of the person record, and
+  a cached reading is copied out only when reused.
+- **Smoke transmittance** (`smokeindex.rs`, `world.rs`): the clouds' 3σ boxes are precomputed
+  contiguously and the segment's box is hoisted out of the loop; `depth_along` computes the
+  closest point once (it was computed twice) and the chord length from the same vector. Blocks of
+  16 consecutive puffs with a union box were tried and cost more (+2 % in Lanzerath): a queried
+  line crosses most of the plume.
+- **Heard-shot association** (`integrate.rs`): each contact's bearing offset is computed once (it
+  was recomputed inside every `min_by` comparison) after a cheap necessary range-ratio test.
+- **Doctrine memos** (`doctrine/src/util.rs`, `TerrainMemo`). A man who holds still asks the same
+  questions at every decision. `prepared_position`, `fighting_spot`, `Terrain::cover_near` and
+  voice reach are memoised per controller, two entries each, keyed on the bits of their
+  arguments, and checked against the map's identity and shape. In `area_target` the friends
+  outside the unit are read once instead of three times. Controllers: −28 % (bocage), −17 %
+  (Lanzerath).
+
+Checks: `rb run --log` and `rb trace` of all 8 scenarios, seeds 1–3, 600 s, identical with
+`--features rb-core/legacy-numerics` against the reference (48 of 48 files). The same holds
+with the hash forced on for every side (`HASH_MIN_SIDE` = 1).
+
+### 10.3 `exp_fast` (a `FAST_NUMERICS` item)
+
+`rb_core::exp_fast` is used for the three exponentials of `SmokeCloud::depth_along` (the
+Gaussian and the two in the A–S `erf`). It is a table method, 2^(j/64) by table, a degree-5
+polynomial and the exponent added into the bits. Relative error is below 1e-15 against libm,
+checked on [−20, 0] (test `exp_fast_matches_libm`). Lanzerath depth_along: 1529 → 1205 M Ir;
+total −2.9 %.
+
+Effect on behaviour (same tree, reference vs round 3, default numerics):
+- `rb run --log` / `rb trace` fingerprints: 48 of 48 identical.
+- Per-seed summaries (outcome, duration, first shot, incapacitated and rounds per side) of bocage
+  (72 seeds), Lanzerath, Brécourt, hedgerow, meeting and counterattack (24 seeds each): every
+  seed identical, so every z = 0. At this accuracy the smoke values never fall on the other side
+  of a threshold in these runs; the item stays behind the feature because that is not guaranteed.
+
+No lever that changes results was added in this round.
+
+### 10.4 Where the cost is now, and the next plan
+
+Bocage, 83 k Ir per man-second, against the 18 k budget:
+- perception 46 %, half of it the friend pass;
+- integrate 26 % (situation 13 %);
+- controllers 17 %;
+- comms 3 %.
+
+Lanzerath, 180 k: perception 68 % (friend pass 37 %, smoke 22 %, sight lines 20 %, mostly comrades'),
+integrate 15 %, controllers 8 %, comms 4 %.
+
+The dominant cost is per-comrade traffic. Every man emits a `SawFriend` percept for each of about
+27 comrades at every perception step. Each one costs about 230 Ir in the friend pass, plus its
+handling in `integrate` and `situation` (evidence added per percept). Exact work can no longer
+remove it; rates must.
+
+1. **Comrade percepts at the cue rate** (result-changing, a named parameter). Emit `SawFriend`
+   only when the comrade's reading is refreshed (`FRIEND_REFRESH_S` / `_NEAR_S`), keep his
+   believed position by presence between readings, and weight situation evidence by the interval
+   instead of per percept. Expected: friend pass −50 %, integrate −30 %, together about 1.4×. Check
+   with z-scores as in §9.2a.
+2. **Smoke as fewer, larger clouds** (result-changing). A plume of a few hundred puffs is summed
+   per sight line. Merge aged neighbouring puffs by moment matching (same total depth, combined
+   σ). Lanzerath smoke 22 % → a few %.
+3. **Comrades' sight lines** (most of Lanzerath's 20 %): refresh by movement (cell change of either end)
+   rather than by the 2 s clock alone, and share one trace for both directions of a pair.
+4. **Enemy index at war scale.** The 1200 m visual range covers a platoon fight, so enemies are
+   not hashed now. At battalion scale use a coarse hash per side, with the lazy clearing of
+   tracks that `fseen` does for `fdwell`.
+5. **Parallel perceive and decide** over persons (deterministic merge order), and the Element
+   tier items of §9.4 (squads coarsen on approach marches; `refine_m` from the detection bound).
+
