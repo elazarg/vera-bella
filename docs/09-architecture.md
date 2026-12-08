@@ -66,6 +66,18 @@ unchanged.
 | 0.4 | Harness split: `main.rs` dispatch table, `opts.rs`, `cmd/*.rs`, `export/{replay,trace,era_meta}.rs` (the viewer contract, co-owned with `render/SCHEMA.md`) | `crates/harness/**` (after 0.1) | M | yes |
 | 0.5 | Packs without rebuilds: `rb check-pack DIR|ID` (load + cross-checks, no sim); dev builds read packs from disk; move `include_str!` tables to a leaf crate | `crates/data/**`, new `crates/packs` | S | yes |
 
+Done (December 2026): **0.4** — `crates/harness` is a library (`rb_harness`) plus the `rb` binary;
+`src/main.rs` is the dispatch table, one line per command; `src/cmd/<name>.rs` one file per
+command (`pub const CMD: Command` with its help lines; build.rs writes the module list, so a new
+command is one file plus one table line); `opts.rs` the shared flags; `runner.rs`, `report.rs`;
+`export/{replay,trace,era_meta}.rs` (+ `options_json` in `export/mod.rs`); `validate.rs` plus
+`validate/{lethality,ph,battle,line}.rs`, each a `pub const METRICS: &[Metric]` listed in
+`validate::MODULES` (a new metric is one entry in its module). **0.5** — `rb check-pack [DIR|ID...]`;
+the `include_str!` tables moved, not to a leaf crate (cargo rebuilds every target of a package
+when a dependency changes, and the harness alone is 12 s in release) but into the binary's own
+`src/packs.rs`, installed with `rb_data::embed`; elsewhere `rb_data::builtin` reads
+`data/eras/<id>` from the source tree. A TOML edit: 13.5 s → 0.2 s release (docs/08 §0).
+
 ### Phase 1 — exact performance (parallel with phase 0; owns `crates/senses`)
 
 | WP | Scope | Effort | Gain |

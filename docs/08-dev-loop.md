@@ -2,7 +2,7 @@
 
 Status: December 2026. For the agents (and people) who edit, build, test and compare. With
 several agents at work, run builds, tests and simulations through the queue (§0). The tools
-are in `tools/` and in `rb` (`crates/harness/src/devtools.rs`, `pool.rs`); every one of them
+are in `tools/` and in `rb` (`crates/harness/src/cmd/{fingerprint,xab,memo,validate_quick,check_pack}.rs`, `devtools.rs`, `pool.rs`); every one of them
 works outside the simulation and changes no result.
 
 ## 0. The queue: `tools/rbq` is THE way to build, test and simulate
@@ -84,7 +84,12 @@ result returns in 0.4 s; `rbq test` of HEAD + files, 20 s (build 12 s, tests 8 s
 
 Not covered: commands outside `rb` (tools/shot.mjs, node) run as usual; a `--with` deletion
 cannot be expressed (the file is taken from HEAD); `rbq` cannot stop agents that ignore it.
-Note: a TOML-only edit under `data/` rebuilds 4 crates in release (15 s; `include_str!`).
+Pack data: a TOML-only edit under `data/` recompiles only the `rb` binary's small crate (the
+packs are `include_str!`ed in `crates/harness/src/packs.rs`, nothing else embeds them; harness
+build.rs ignores `data/`): 0.2 s release or fast, against 13.5 s release / 1.5 s fast before
+(December 2026, docs/09 WP 0.5). No rebuild at all: `rb check-pack data/eras/<id>` (load and
+every cross-check, no simulation, milliseconds; no argument: every built-in pack) and
+`rb run --pack data/eras/<id> ...`. Tests read the built-in packs from `data/eras/` directly.
 
 ## 1. What an iteration costs
 

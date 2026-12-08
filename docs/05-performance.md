@@ -558,7 +558,7 @@ not only at rest, with `refine_m` derived from the detection bound, and a scale 
 battalion and a regiment. Code: `crates/sim/src/fidelity.rs` (policy, Element model), the
 refinement hooks in `crates/sim/src/kernel.rs` (`decide`, `deliver`), scenarios `approach` and
 `march` and the synthetic `march_world` in `crates/sim/src/scenario.rs`, `rb lodcheck` and
-`rb scale` in `crates/harness/src/main.rs`.
+`rb scale` in `crates/harness/src/cmd/{lodcheck,scale}.rs`.
 
 ### 11.1 The policy now
 
