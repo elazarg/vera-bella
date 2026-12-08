@@ -1,6 +1,7 @@
 //! `rb validate-quick`: validate in cached chunks of seeds, 95% interval per band.
 use super::{Command, Group};
 use crate::devtools::{die, tool_opts, Bin, Cache};
+use crate::validate::{Stat, STAT_PREFIX};
 use std::collections::BTreeMap;
 
 pub const CMD: Command = Command { name: "validate-quick", group: Group::Dev, run: main, help:
@@ -10,11 +11,12 @@ pub const CMD: Command = Command { name: "validate-quick", group: Group::Dev, ru
 
 const VQ_USAGE: &str = "rb validate-quick [--bin RB] [--chunk N] [--max-runs N] [--seed0 N] [--no-cache] [validate flags...]
   `rb validate` in chunks of N seeds (default 6: seeds 1-6, 7-12, ...), each chunk a cached
-  `RB validate --runs N --seed0 S`. A band's value is the mean of its chunk values, with a 95%
-  t-interval from their spread (batch means). Stops once every band is decided, the interval
+  `RB validate --runs N --seed0 S --stats`. A band's value pools the chunks' sums (the full
+  validation's value over the same seeds), with a 95% t-interval from the spread of the chunk
+  values (batch means, full precision). Stops once every band is decided, the interval
   inside the band (ok) or outside it (MISS), after at least 3 chunks, or at --max-runs (default
-  48). Undecided bands are marked `?`. Metrics that are a minimum or maximum over range bins are
-  biased in small chunks: confirm a final result with a full `rb validate`.";
+  48). Undecided bands are marked `?`. The interval of a metric that is a minimum or maximum over
+  range bins comes from biased small chunks: confirm a close result with a full `rb validate`.";
 
 /// Two-sided 95% Student t quantile for `df` degrees of freedom.
 fn t95(df: usize) -> f64 {
@@ -22,10 +24,32 @@ fn t95(df: usize) -> f64 {
     if df == 0 { f64::INFINITY } else if df <= 10 { T[df - 1] } else { 1.96 + 2.5 / df as f64 }
 }
 
-/// The band lines of a `rb validate` output: (label with its occurrence number, value, lo, hi).
+/// A band of one chunk: label (with its occurrence number), value, lo, hi, and its stat when
+/// the child printed one (`rb validate --stats`; older binaries print only the rounded value).
+#[derive(Clone, Debug)]
+struct BandValue { label: String, value: f64, lo: f64, hi: f64, stat: Option<Stat> }
+
+/// Numbers repeated labels: `label (2)`, ...
+fn number(seen: &mut BTreeMap<String, usize>, label: &str) -> String {
+    let k = seen.entry(label.to_string()).or_default(); *k += 1;
+    if *k > 1 { format!("{label} ({k})") } else { label.to_string() }
+}
+
+/// The bands of a `rb validate --stats` output, from its full-precision `#stat` lines; without
+/// them (a binary before `--stats`), the printed band lines, values rounded to 2 decimals.
 fn band_lines(out: &str) -> Vec<BandValue> {
     let mut seen: BTreeMap<String, usize> = BTreeMap::new();
     let mut v = vec![];
+    for l in out.lines() {
+        let Some(rest) = l.strip_prefix(STAT_PREFIX) else { continue };
+        let Some((nums, label)) = rest.split_once(" | ") else { die(&format!("bad stat line: {l}")) };
+        let mut w = nums.splitn(4, ' ');
+        let mut num = || w.next().and_then(|x| x.parse::<f64>().ok());
+        let (Some(lo), Some(hi), Some(value)) = (num(), num(), num()) else { die(&format!("bad stat line: {l}")) };
+        let stat = w.next().and_then(Stat::parse).unwrap_or_else(|| die(&format!("bad stat line: {l}")));
+        v.push(BandValue { label: number(&mut seen, label.trim()), value, lo, hi, stat: Some(stat) });
+    }
+    if !v.is_empty() { return v }
     for l in out.lines() {
         let Some(i) = l.find("   band ") else { continue };
         let left = l[..i].trim_end();
@@ -34,9 +58,7 @@ fn band_lines(out: &str) -> Vec<BandValue> {
         let (Some(lo), Some(hi)) = (range.next(), range.next()) else { continue };
         let num = |s: &str| s.split_whitespace().next().and_then(|x| x.parse::<f64>().ok());
         let (Some(value), Some(lo), Some(hi)) = (num(value), num(lo), num(hi)) else { continue };
-        let label = label.trim().to_string();
-        let k = seen.entry(label.clone()).or_default(); *k += 1;
-        v.push((if *k > 1 { format!("{label} ({k})") } else { label }, value, lo, hi));
+        v.push(BandValue { label: number(&mut seen, label.trim()), value, lo, hi, stat: None });
     }
     v
 }
@@ -63,13 +85,14 @@ fn main(args: &[String]) {
     let mut header = String::new();
     loop {
         let seed0 = o.seed0 + chunks.len() as u64 * chunk;
-        let mut a: Vec<String> = vec!["validate".into(), "--runs".into(), chunk.to_string(), "--seed0".into(), seed0.to_string()];
+        let mut a: Vec<String> = vec!["validate".into(), "--runs".into(), chunk.to_string(), "--seed0".into(), seed0.to_string(), "--stats".into()];
         a.extend(o.rest.iter().cloned());
         let hit = cache.get(&bin, "memo", &a).is_some();
         let out = bin.cached(&cache, "memo", &a, &|out| out.to_string()).unwrap_or_else(|e| die(&e));
         if header.is_empty() { header = out.lines().find(|l| l.starts_with("# build")).unwrap_or("").to_string(); }
         let bands = band_lines(&out);
         if bands.is_empty() { die("no band lines in the validate output") }
+        if bands[0].stat.is_none() && chunks.is_empty() { eprintln!("validate-quick: no #stat lines (binary before `validate --stats`): means of the rounded chunk values"); }
         eprintln!("validate-quick: seeds {seed0}..{} {}", seed0 + chunk - 1, if hit { "(stored)" } else { "" });
         chunks.push(bands);
         let k = chunks.len();
@@ -88,20 +111,64 @@ fn main(args: &[String]) {
     }
 }
 
-/// A band of one chunk: label, value, lo, hi.
-type BandValue = (String, f64, f64, f64);
-/// A band over the chunks: label, mean, 95% half-width, (lo, hi), verdict.
+/// A band over the chunks: label, value, 95% half-width, (lo, hi), verdict.
 type BandRow = (String, f64, f64, (f64, f64), &'static str);
 
-/// Per band over the chunks: label, mean, 95% half-width, band, verdict (`ok`, `MISS`, `?`).
+/// The value of a band over the chunks: the pooled stat's (equal to a full validation over the
+/// same seeds), else (no stats) the mean of the chunk values.
+fn pooled(bs: &[&BandValue]) -> f64 {
+    let stats: Option<Vec<&Stat>> = bs.iter().map(|b| b.stat.as_ref()).collect();
+    match stats {
+        Some(st) if !st.is_empty() => st[1..].iter().try_fold(st[0].clone(), |a, b| a.pool(b)).unwrap_or_else(|e| die(&e)).value(),
+        _ => { let v: Vec<f64> = bs.iter().map(|b| b.value).filter(|x| x.is_finite()).collect(); v.iter().sum::<f64>() / (v.len() as f64).max(1.0) }
+    }
+}
+
+/// Per band over the chunks: label, value (`pooled`), 95% half-width from the spread of the
+/// chunk values, band, verdict (`ok`, `MISS`, `?`).
 fn summarize(chunks: &[Vec<BandValue>]) -> Vec<BandRow> {
-    chunks[0].iter().map(|(label, _, lo, hi)| {
-        let v: Vec<f64> = chunks.iter().filter_map(|c| c.iter().find(|b| &b.0 == label).map(|b| b.1)).filter(|x| x.is_finite()).collect();
+    chunks[0].iter().map(|first| {
+        let (label, lo, hi) = (&first.label, first.lo, first.hi);
+        let bs: Vec<&BandValue> = chunks.iter().filter_map(|c| c.iter().find(|b| &b.label == label)).collect();
+        let m = pooled(&bs);
+        let v: Vec<f64> = bs.iter().map(|b| b.value).filter(|x| x.is_finite()).collect();
         let n = v.len() as f64;
-        let m = v.iter().sum::<f64>() / n.max(1.0);
-        let sd = (v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n - 1.0).max(1.0)).sqrt();
+        let mean = v.iter().sum::<f64>() / n.max(1.0);
+        let sd = (v.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0)).sqrt();
         let ci = if v.len() < 2 { f64::INFINITY } else { t95(v.len() - 1) * sd / n.sqrt() };
-        let verdict = if m - ci >= *lo && m + ci <= *hi { "ok" } else if m + ci < *lo || m - ci > *hi { "MISS" } else { "?" };
-        (label.clone(), m, ci, (*lo, *hi), verdict)
+        let verdict = if m - ci >= lo && m + ci <= hi { "ok" } else if m + ci < lo || m - ci > hi { "MISS" } else { "?" };
+        (label.clone(), m, ci, (lo, hi), verdict)
     }).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::validate::Fin;
+
+    fn band(label: &str, value: f64, stat: Option<Stat>) -> BandValue { BandValue { label: label.into(), value, lo: 0.0, hi: 0.2, stat } }
+
+    /// The review's cases: two chunks of 1 of 1 and 0 of 9 pool to 10%, not 50%; three chunks of
+    /// 0.204 against an upper limit of 0.20 are a MISS, not a rounded 0.20 with no spread.
+    #[test]
+    fn pooled_and_full_precision() {
+        let r = |a: f64, b: f64| Stat::new(Fin::RatioMax1, vec![a, b]);
+        let rows = summarize(&[vec![band("x", 1.0, Some(r(1.0, 1.0)))], vec![band("x", 0.0, Some(r(0.0, 9.0)))]]);
+        assert_eq!(rows[0].1, 0.1);
+        let c = || vec![band("x", 0.204, Some(r(204.0, 1000.0)))];
+        let rows = summarize(&[c(), c(), c()]);
+        assert_eq!((rows[0].1, rows[0].4), (0.204, "MISS"));
+    }
+
+    /// `#stat` lines round-trip through `band_lines`, labels numbered as repeated.
+    #[test]
+    fn stat_lines_parsed() {
+        let st = Stat { fin: Fin::PhMin, sums: vec![3.0, 1000.0, 0.1 + 0.2, 7.0], consts: vec![0.75, 1.0 / 3.0] };
+        let out = format!("  a label   0.10   band ...\n{STAT_PREFIX}0.0 0.2 {:?} {} | a label\n{STAT_PREFIX}0.0 0.2 NaN mean 0.0,0.0 - | a label\n", st.value(), st.line());
+        let b = band_lines(&out);
+        assert_eq!(b.len(), 2);
+        assert_eq!((b[0].label.as_str(), b[0].value, b[0].stat.as_ref()), ("a label", st.value(), Some(&st)));
+        assert_eq!(b[1].label, "a label (2)");
+        assert!(b[1].value.is_nan() && b[1].stat.as_ref().unwrap().value().is_nan());
+    }
 }

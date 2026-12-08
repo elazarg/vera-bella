@@ -1,12 +1,12 @@
 //! Rifle hit probability by range against ORO-T-160's Ph (docs/03 section 4 row 5), from the
 //! pack's `[oro_ph]` reference table, and the per-range table printed before these bands.
-use super::{Ctx, Metric, Scope};
+use super::{Ctx, Fin, Metric, Scope, Stat};
 use rb_sim::stats::{RunSummary, RANGE_BINS, RANGE_BIN_M};
 
 pub const METRICS: &[Metric] = &[
     // The lowest and the highest ratio ORO Ph / simulated P(hit) over the range bins from 50 yd.
-    Metric { name: "rifle_ph_ratio_lowest", scope: Scope::All, oro_ph: true, args: None, value: |c, _| ratios(c).into_iter().fold(f64::INFINITY, f64::min) },
-    Metric { name: "rifle_ph_ratio_highest", scope: Scope::All, oro_ph: true, args: None, value: |c, _| ratios(c).into_iter().fold(0.0, f64::max) },
+    Metric { name: "rifle_ph_ratio_lowest", scope: Scope::All, oro_ph: true, args: None, value: |c, _| ratios(c, Fin::PhMin) },
+    Metric { name: "rifle_ph_ratio_highest", scope: Scope::All, oro_ph: true, args: None, value: |c, _| ratios(c, Fin::PhMax) },
 ];
 
 /// Per-range sums over every run of the classes `cls`.
@@ -16,9 +16,10 @@ fn sum(c: &Ctx, cls: &[usize], f: &dyn Fn(&RunSummary, usize, usize) -> u64) -> 
     o
 }
 
-/// ORO Ph / P(sim) per range bin from the second (50 yd) on; the per-range table is printed
-/// before the first band of these metrics.
-fn ratios(c: &Ctx) -> Vec<f64> {
+/// ORO Ph / P(sim) per range bin from the second (50 yd) on, lowest or highest (`fin`), as the
+/// rifle hits and rounds per bin (`Fin::PhMin`); the per-range table is printed before the
+/// first band of these metrics.
+fn ratios(c: &Ctx, fin: Fin) -> Stat {
     // Rifle and carbine against ORO's Ph, MG, SMG and pistol shown separately (`range_table`).
     let (rif, oth) = ([0usize, 1], [2usize, 3, 4, 5]);
     let (rr, rh) = (sum(c, &rif, &|r, k, i| r.stats.range_rounds[k][i]), sum(c, &rif, &|r, k, i| r.stats.range_hits[k][i]));
@@ -29,7 +30,7 @@ fn ratios(c: &Ctx) -> Vec<f64> {
     });
     // The band applies from 50 yd out: inside 50 yd Ph is 1.00 by construction (Table 1 caps
     // it) and the few rounds are fired mostly in trench and hedge clearing.
-    (1..oro.len()).map(|i| oro[i] / (rh[i] as f64 / rr[i].max(1) as f64).max(1e-9)).collect()
+    Stat { fin, sums: (1..oro.len()).flat_map(|i| [rh[i] as f64, rr[i] as f64]).collect(), consts: oro[1..].to_vec() }
 }
 
 /// Per-range table, ORO-T-160 Table 1 next to the simulation (docs/03 section 4 row 5).

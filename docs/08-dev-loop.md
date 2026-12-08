@@ -192,12 +192,16 @@ rb memo -- validate --runs 24                    # first time: the run; then: th
 rb memo --bin $(tools/refbin.sh) -- validate --runs 24
 ```
 
-`rb validate-quick` runs `rb validate` in cached chunks of seeds (default 6) and reports each band
-as the mean of its chunk values with a 95% t-interval (batch means). It stops once every band is
-decided (interval inside the band: ok; outside: MISS) after at least 3 chunks, or at
-`--max-runs` (48). The intervals tell which bands a change really moves; the chunks of the
-reference build are stored. A band that is the minimum or maximum over range bins is biased in
-small chunks: confirm the final result with a full `rb validate`.
+`rb validate-quick` runs `rb validate --stats` in cached chunks of seeds (default 6): each band's
+line is followed by a full-precision `#stat` line with the sums over the runs its value comes
+from (counts and their denominators, per-bin hits and rounds; `validate::Stat`). The chunks' sums
+are pooled, so a band's value is exactly the full `rb validate` value over the same seeds (ratios
+pooled, not averaged; no rounding), with a 95% t-interval from the spread of the full-precision
+chunk values (batch means). It stops once every band is decided (interval inside the band: ok;
+outside: MISS) after at least 3 chunks, or at `--max-runs` (48). The intervals tell which bands a
+change really moves; the chunks of the reference build are stored. The interval of a band that is
+the minimum or maximum over range bins comes from small, biased chunks: confirm a close result
+with a full `rb validate`.
 
 Cache: `~/.cache/rb-runs` (`RB_RUN_CACHE`), the results of the 32 most recently used binaries;
 `--no-cache` bypasses it; remove it with `rm -rf ~/.cache/rb-runs`. A dirty build is a new binary

@@ -35,9 +35,89 @@ pub struct Metric {
     pub oro_ph: bool,
     /// Checks the band's own arguments before any run (`None`: the metric takes none).
     pub args: Option<fn(&Band) -> Result<(), String>>,
-    /// The value over `Ctx::runs`.
-    pub value: fn(&Ctx, &Band) -> f64,
+    /// The value over `Ctx::runs`, as sums over the runs and how the value follows from them
+    /// ([`Stat`]): chunks of seeds pool exactly (`rb validate-quick`).
+    pub value: fn(&Ctx, &Band) -> Stat,
 }
+
+/// How a metric's value follows from its sums.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Fin {
+    /// `s0 / s1`.
+    Ratio,
+    /// `s0 / max(s1, 1)`.
+    RatioMax1,
+    /// `1 - s0 / s1`.
+    OneMinusRatio,
+    /// `(s0 / s2) / max(s1 / s2, 0.1)`: the ratio of two means over `s2` runs.
+    MeansRatio,
+    /// `s0 / s1`, NaN when `s1` is 0 (the mean of `s1` values summing to `s0`).
+    Mean,
+    /// The lowest (`PhMin`) or highest (`PhMax`) `c_i / max((s_2i / max(s_2i+1, 1)), 1e-9)`
+    /// over the constants `c` (the `[oro_ph]` reference per range bin; hits, rounds per bin).
+    PhMin,
+    PhMax,
+}
+
+impl Fin {
+    const ALL: [Fin; 7] = [Fin::Ratio, Fin::RatioMax1, Fin::OneMinusRatio, Fin::MeansRatio, Fin::Mean, Fin::PhMin, Fin::PhMax];
+    fn name(self) -> &'static str {
+        match self { Fin::Ratio => "ratio", Fin::RatioMax1 => "ratio-max1", Fin::OneMinusRatio => "one-minus-ratio", Fin::MeansRatio => "means-ratio", Fin::Mean => "mean", Fin::PhMin => "ph-min", Fin::PhMax => "ph-max" }
+    }
+}
+
+/// A metric over a set of runs as sufficient statistics: sums over the runs (`sums`, additive:
+/// the stat of two sets of runs is the element-wise sum) and constants (`consts`, the same for
+/// every set), and the value they give (`fin`). Pooling the stats of chunks of seeds gives the
+/// value over all their runs, as a full `rb validate` computes it.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Stat { pub fin: Fin, pub sums: Vec<f64>, pub consts: Vec<f64> }
+
+impl Stat {
+    pub fn new(fin: Fin, sums: Vec<f64>) -> Stat { Stat { fin, sums, consts: vec![] } }
+
+    /// The metric's value.
+    pub fn value(&self) -> f64 {
+        let s = &self.sums;
+        match self.fin {
+            Fin::Ratio => s[0] / s[1],
+            Fin::RatioMax1 => s[0] / s[1].max(1.0),
+            Fin::OneMinusRatio => 1.0 - s[0] / s[1],
+            Fin::MeansRatio => (s[0] / s[2]) / (s[1] / s[2]).max(0.1),
+            Fin::Mean => if s[1] == 0.0 { f64::NAN } else { s[0] / s[1] },
+            Fin::PhMin | Fin::PhMax => {
+                let r = self.consts.iter().enumerate().map(|(i, o)| o / (s[2 * i] / s[2 * i + 1].max(1.0)).max(1e-9));
+                if self.fin == Fin::PhMin { r.fold(f64::INFINITY, f64::min) } else { r.fold(0.0, f64::max) }
+            }
+        }
+    }
+
+    /// The stat of the runs of both (same metric and constants).
+    pub fn pool(&self, o: &Stat) -> Result<Stat, String> {
+        if self.fin != o.fin || self.sums.len() != o.sums.len() || self.consts != o.consts { return Err(format!("stats of different metrics: {self:?} and {o:?}")) }
+        Ok(Stat { fin: self.fin, sums: self.sums.iter().zip(&o.sums).map(|(a, b)| a + b).collect(), consts: self.consts.clone() })
+    }
+
+    /// One line, full precision: `FIN SUMS CONSTS` (comma-separated, `-` when empty).
+    pub fn line(&self) -> String {
+        let list = |v: &[f64]| if v.is_empty() { "-".to_string() } else { v.iter().map(|x| format!("{x:?}")).collect::<Vec<_>>().join(",") };
+        format!("{} {} {}", self.fin.name(), list(&self.sums), list(&self.consts))
+    }
+
+    /// The stat of a `line`.
+    pub fn parse(l: &str) -> Option<Stat> {
+        let mut w = l.split_whitespace();
+        let fin = w.next().and_then(|f| Fin::ALL.into_iter().find(|x| x.name() == f))?;
+        let list = |s: &str| -> Option<Vec<f64>> { if s == "-" { Some(vec![]) } else { s.split(',').map(|x| x.parse().ok()).collect() } };
+        let (sums, consts) = (list(w.next()?)?, list(w.next()?)?);
+        let need = match fin { Fin::Ratio | Fin::RatioMax1 | Fin::OneMinusRatio | Fin::Mean => 2, Fin::MeansRatio => 3, Fin::PhMin | Fin::PhMax => 2 * consts.len() };
+        (sums.len() == need && w.next().is_none()).then_some(Stat { fin, sums, consts })
+    }
+}
+
+/// The prefix of the machine-readable line `rb validate --stats` prints after each band line:
+/// `#stat LO HI VALUE FIN SUMS CONSTS | LABEL` (full precision; `rb validate-quick` reads it).
+pub const STAT_PREFIX: &str = "#stat ";
 
 /// Every metric of every module.
 pub fn metrics() -> impl Iterator<Item = &'static Metric> { MODULES.iter().flat_map(|m| m.iter()) }
@@ -73,8 +153,10 @@ pub(crate) fn fail(msg: String) -> ! {
     std::process::exit(2)
 }
 
-fn band(b: &Band, v: f64) {
+fn band(b: &Band, st: &Stat, stats: bool) {
+    let v = st.value();
     println!("  {:<46} {:8.2}   band {:>6.2}–{:<6.2} {}  [{}]", b.label, v, b.lo, b.hi, if (b.lo..=b.hi).contains(&v) { "ok  " } else { "MISS" }, b.source);
+    if stats { println!("{STAT_PREFIX}{:?} {:?} {v:?} {} | {}", b.lo, b.hi, st.line(), b.label); }
 }
 
 /// Small-arms hits only: grenade fragments are not rounds (Stats::rounds has no grenade
@@ -122,6 +204,7 @@ pub fn run(a: &crate::opts::Opts) {
     // process (`run_other_packs`).
     let registry: Vec<_> = rb_sim::scenario::registry().into_iter().filter(rb_sim::pack::in_use).collect();
     let (bands, oro) = prepare(pack, &registry).unwrap_or_else(|e| fail(e));
+    let stats = crate::opts::own_flag(a, "--stats").is_some();
 
     let all: Vec<(&'static str, Vec<RunSummary>)> = registry.iter().map(|sc| sc.name).zip(crate::pool::batch_many(a, &registry)).collect();
     let every: Vec<&RunSummary> = all.iter().flat_map(|x| x.1.iter()).collect();
@@ -131,7 +214,7 @@ pub fn run(a: &crate::opts::Opts) {
     let ctx = Ctx { runs: &every, attacker: rb_core::Side(0), oro: &oro, shown: &shown };
     for b in bands.iter().filter(|b| b.scenario.is_none()) {
         let m = find(b.metric).expect("metric checked");
-        band(b, (m.value)(&ctx, b));
+        band(b, &(m.value)(&ctx, b), stats);
     }
     // The men behind the agent bands, and those in neither (bullet and fragment wounds both).
     let count = |f: &dyn Fn(&RunSummary) -> u32| -> f64 { every.iter().map(|r| f(r) as f64).sum() };
@@ -155,7 +238,7 @@ pub fn run(a: &crate::opts::Opts) {
         println!("  {:<14} attacker success {:5.1}%  attacker incap {:5.1}  defender incap {:5.1}  ratio {:5.1}   hits<183m {:4.2} ({} hits)  rounds/hit {:5.0}", name, 100.0 * att_win, att_loss, def_loss, att_loss / def_loss.max(0.1), near, hr.len(), rph);
         for b in bands.iter().filter(|b| b.scenario == Some(name)) {
             let m = find(b.metric).expect("metric checked");
-            band(b, (m.value)(&c, b));
+            band(b, &(m.value)(&c, b), stats);
         }
     }
 }
@@ -221,5 +304,56 @@ mod tests {
         assert!(errs[1].contains("unknown metric attacker_wins for a band over all scenarios"), "{errs:?}");
         assert!(errs[2].contains("unknown region tail"), "{errs:?}");
         assert!(errs[3].contains("no scenario nowhere"), "{errs:?}");
+    }
+
+    /// Stored per-seed runs, uneven (a few runs carry most of the hits), partitioned two ways
+    /// into chunks: every band's metric's pooled chunk stats give the value over all the runs, as a
+    /// full validation computes it (exactly: the sums here are counts). Averaging the chunk
+    /// values would not.
+    #[test]
+    fn chunks_pool_to_full_value() {
+        use rb_sim::stats::{Outcome, SideSummary, Stats};
+        let run = |i: u64| {
+            let side = |k: u64| SideSummary { strength: 12, killed: (k % 3) as usize, wounded: (k % 4) as usize, incapacitated: (k % 5) as usize, rounds: 40 + 97 * (k % 7), surrendered: (k % 2) as usize, ..Default::default() };
+            let mut stats = Stats::default();
+            for k in 0..6 { stats.hits[(i % 2) as usize][k] = (i * (k as u64 + 1)) % 5; }
+            for k in 0..2 { for b in 0..RANGE_BINS { stats.range_rounds[k][b] = 10 + (i * 7 + b as u64 * 3) % 50; stats.range_hits[k][b] = if i % 4 == 0 { (i + b as u64) % 6 } else { 0 }; } }
+            stats.hit_ranges = (0..i % 5).map(|k| 40.0 * k as f64 + i as f64).collect();
+            let (hit, killed) = if i % 5 == 0 { (9, 1) } else { ((i % 2) as u32, (i % 2) as u32) };
+            rb_sim::stats::RunSummary { seed: i, outcome: [Outcome::AttackerTookObjective, Outcome::DefenderHeld, Outcome::Withdrew, Outcome::DefenderBroken][(i % 4) as usize],
+                duration_s: 600.0, sides: [side(i), side(i + 2)], stats, cpu_s: 0.0, ticks: 0, men_hit: hit, men_hit_killed: killed, frag_hit: (i % 3) as u32, frag_hit_killed: (i % 2) as u32,
+                bullet_only_hit: hit, bullet_only_killed: killed, frag_only_hit: (i % 3) as u32, frag_only_killed: (i % 6 == 0) as u32,
+                survivor_wound_regions: std::array::from_fn(|k| ((i + k as u64) % 4) as u32), arrival_t: None, element_man_s: 0.0, refined: Default::default() }
+        };
+        let runs: Vec<_> = (1..=30).map(run).collect();
+        let all: Vec<&_> = runs.iter().collect();
+        let shown = RefCell::new(vec![]);
+        // every band of every built-in pack
+        let mut checked = std::collections::BTreeSet::new();
+        for id in rb_data::BUILTIN {
+            let (bands, oro) = prepare(rb_data::builtin(id).unwrap(), &rb_sim::scenario::registry()).unwrap();
+            let stat = |rs: &[&rb_sim::stats::RunSummary], b: &Band| (find(b.metric).unwrap().value)(&Ctx { runs: rs, attacker: rb_core::Side(0), oro: &oro, shown: &shown }, b);
+            for b in &bands {
+                let full = stat(&all, b).value();
+                for cuts in [vec![6, 12, 18, 24], vec![1, 11, 29]] {
+                    let mut parts = vec![];
+                    let mut at = 0;
+                    for &c in cuts.iter().chain(std::iter::once(&runs.len())) { parts.push(all[at..c].to_vec()); at = c; }
+                    let stats: Vec<Stat> = parts.iter().map(|p| stat(p, b)).collect();
+                    let pooled = stats[1..].iter().try_fold(stats[0].clone(), |a, s| a.pool(s)).unwrap().value();
+                    assert!(pooled == full || (pooled - full).abs() <= 1e-12 * full.abs() || (pooled.is_nan() && full.is_nan()), "{id} {}: pooled {pooled} vs full {full}", b.label);
+                    let back = Stat::parse(&stats[0].line()).unwrap();
+                    assert!(back == stats[0], "{id} {}: {:?} vs {:?}", b.label, back, stats[0]);
+                }
+                checked.insert(b.metric);
+            }
+        }
+        assert!(checked.len() >= 20 && checked.contains("rifle_ph_ratio_lowest") && checked.contains("kw_loss_ratio"), "{checked:?}");
+        // the trap: chunk values averaged differ from the pooled value
+        let m = find("killed_per_man_hit").unwrap();
+        let b = &prepare(rb_data::builtin("1944").unwrap(), &rb_sim::scenario::registry()).unwrap().0[0];
+        let chunk = |r: std::ops::Range<usize>| (m.value)(&Ctx { runs: &all[r], attacker: rb_core::Side(0), oro: &[], shown: &shown }, b);
+        let (x, y) = (chunk(0..4), chunk(4..10)); // 2 of 2, 4 of 20
+        assert!(((x.value() + y.value()) / 2.0 - x.pool(&y).unwrap().value()).abs() > 0.05);
     }
 }
