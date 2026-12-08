@@ -45,7 +45,13 @@ for f in "${files[@]}"; do
 done
 if [ $build = 1 ] && [ $needs_build = 1 ] && [ ${#present[@]} -gt 0 ]; then
     echo "commit.sh: building HEAD + ${#present[@]} file(s) through the queue" >&2
-    "$repo/tools/rbq" build --with "${present[@]}" >/dev/null || { echo "commit.sh: the build fails; not committing" >&2; exit 1; }
+    out=$("$repo/tools/rbq" build --with "${present[@]}") || { echo "commit.sh: the build fails; not committing" >&2; exit 1; }
+    bin=${out##*$'\n'}  # last line: the binary's path
+    # pack data changed: check each touched pack without simulating (rb check-pack, ~0.1 s)
+    packs=$(printf '%s\n' "${present[@]}" | sed -n 's|^data/eras/\([^/]*\)/.*|\1|p' | sort -u)
+    for p in $packs; do
+        "$bin" check-pack "$repo/data/eras/$p" >&2 || { echo "commit.sh: rb check-pack data/eras/$p fails; not committing" >&2; exit 1; }
+    done
 fi
 git add -- "${files[@]}"
 git commit -q -m "$msg" -- "${files[@]}"
