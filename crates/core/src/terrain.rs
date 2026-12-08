@@ -303,8 +303,9 @@ impl Terrain {
         // vegetation top they can touch; valid only while every per-sample test below can fire
         // only below that top.
         let (mut run_end, mut run_clear) = (1, false);
+        let runs = self.sight_runs(a, b, n);
         for s in 1..n {
-            if s >= run_end { (run_end, run_clear) = self.sight_run(a, b, s, n); }
+            if s >= run_end { (run_end, run_clear) = runs.run(s); }
             if run_clear { continue }
             let t = s as f64 / n as f64;
             let p = a.lerp(b, t);

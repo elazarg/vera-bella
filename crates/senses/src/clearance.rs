@@ -1,5 +1,6 @@
 //! Fast sight-line query for perception: the same sampled model as `Terrain::sight` (same sample
-//! points, ground and vegetation test, wall rule), accelerated by a coarse grid of block maxima.
+//! points, ground and vegetation test, wall rule), accelerated by core's block maxima
+//! (`Terrain::sight_run`, the index `Terrain::sight` uses too).
 //!
 //! A run of samples whose chord lies wholly above the highest ground node and vegetation top of
 //! every block it can touch cannot be blocked by the ground nor lie inside vegetation, so it is
@@ -10,21 +11,12 @@ use rb_core::geom::seg_intersect;
 use rb_core::terrain::Terrain;
 use rb_core::V3;
 
-/// Cells per block side (5 m cells: 40 m blocks).
-const B: usize = 8;
-
 #[derive(Debug, Default)]
 pub(crate) struct Clearance {
     nx: usize,
     ny: usize,
     cell_m: f64,
-    bx: usize,
-    by: usize,
-    /// Per block: max of ground node heights (including the next node row/column, which
-    /// bilinear interpolation inside the block may touch) and of ground+vegetation top
-    /// where the vegetation has nonzero extinction.
-    top: Vec<f64>,
-    /// Max over all blocks.
+    /// Highest ground node or vegetation top (with nonzero extinction) of the whole map.
     global: f64,
     inv_cell: f64,
     max_fx: f64,
@@ -39,42 +31,17 @@ impl Clearance {
         self.nx = t.nx;
         self.ny = t.ny;
         self.cell_m = t.cell_m;
-        self.bx = t.nx.div_ceil(B).max(1);
-        self.by = t.ny.div_ceil(B).max(1);
         self.inv_cell = 1.0 / t.cell_m;
         self.max_fx = (t.nx - 1) as f64;
         self.max_fy = (t.ny - 1) as f64;
-        self.top = vec![f64::NEG_INFINITY; self.bx * self.by];
-        for j in 0..t.ny {
-            for i in 0..t.nx {
-                let k = j * t.nx + i;
-                let g = t.height_m[k] as f64;
-                let veg = if t.veg_extinction[k] > 0.0 { g + t.veg_height_m[k] as f64 } else { g };
-                // A node influences the block containing it and the blocks to its west/south
-                // (as the +1 node of their last cell). Vegetation of cell (i,j) belongs to its block.
-                let (bi, bj) = (i / B, j / B);
-                let mut put = |bi: usize, bj: usize, v: f64| {
-                    let e = &mut self.top[bj.min(self.by - 1) * self.bx + bi.min(self.bx - 1)];
-                    if v > *e { *e = v; }
-                };
-                put(bi, bj, veg.max(g));
-                if i % B == 0 && bi > 0 { put(bi - 1, bj, g); }
-                if j % B == 0 && bj > 0 { put(bi, bj - 1, g); }
-                if i % B == 0 && j % B == 0 && bi > 0 && bj > 0 { put(bi - 1, bj - 1, g); }
-            }
+        let mut global = f64::NEG_INFINITY;
+        for k in 0..t.nx * t.ny {
+            let g = t.height_m[k] as f64;
+            let veg = if t.veg_extinction[k] > 0.0 { g + t.veg_height_m[k] as f64 } else { g };
+            global = global.max(veg.max(g));
         }
-        self.global = self.top.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        self.global = global;
     }
-
-    #[inline]
-    fn block_of(&self, x: f64, y: f64) -> (usize, usize) {
-        // Saturating casts: negative -> 0, as Terrain's own clamping.
-        let i = ((x * self.inv_cell) as usize).min(self.nx - 1);
-        let j = ((y * self.inv_cell) as usize).min(self.ny - 1);
-        ((i / B).min(self.bx - 1), (j / B).min(self.by - 1))
-    }
-    #[inline]
-    fn top_at(&self, b: (usize, usize)) -> f64 { self.top[b.1 * self.bx + b.0] }
 
     /// Sight line a→b: `None` if ground or an opaque wall blocks it, or if its transmittance is
     /// at or below `min_tau`; otherwise the transmittance (as `Terrain::sight`).
@@ -109,18 +76,13 @@ impl Clearance {
         let n = ((len / step).ceil() as usize).max(1);
         let seg = len / n as f64;
         let inv_n = 1.0 / n as f64;
-        // Samples per run: the run's chord is at most half a block long, so it touches at most
-        // the 2x2 blocks spanned by its end blocks.
-        let run = (((B as f64 * t.cell_m * 0.5) / seg.max(1e-9)) as usize).max(1);
         let (nx, h, vh, vk) = (t.nx, &t.height_m, &t.veg_height_m, &t.veg_extinction);
+        let runs = t.sight_runs(a, b, n);
         let mut s0 = 1;
         while s0 < n {
-            let s1 = (s0 + run).min(n); // samples s0..s1
-            let p0 = a.lerp(b, s0 as f64 * inv_n);
-            let p1 = a.lerp(b, (s1 - 1) as f64 * inv_n);
-            let (b0, b1) = (self.block_of(p0.x, p0.y), self.block_of(p1.x, p1.y));
-            let m = self.top_at(b0).max(self.top_at(b1)).max(self.top_at((b0.0, b1.1))).max(self.top_at((b1.0, b0.1)));
-            if p0.z.min(p1.z) <= m + 1e-6 {
+            // Samples s0..s1; skipped when provably clear (core block maxima).
+            let (s1, clear) = runs.run(s0);
+            if !clear {
                 for s in s0..s1 {
                     let p = a.lerp(b, s as f64 * inv_n);
                     // Bilinear ground, as Terrain::ground.

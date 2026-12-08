@@ -46,18 +46,24 @@ fn fuse(p1: V2, e1: f64, p2: V2, e2: f64) -> (V2, f64) {
 /// A leader able to rally men near him: (id, side, position, weight).
 type Rallier = (PersonId, rb_core::Side, V2, f64);
 
-pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<Received>], dt: f64, next_key: &mut u32, nt: &mut Noticed) {
+pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<Received>], sched: &rb_core::ports::Schedule, next_key: &mut u32, nt: &mut Noticed) {
     let t = w.t;
     // Leaders as they stand before this step's nerve updates (order-independent).
     let ralliers = ralliers(w);
     // Designated unit leaders (first in each unit's succession list), by person index.
-    let kc = crate::situation::Consts::new(dt);
+    // Per-person rates: each due man integrates over his own interval (constants per interval).
+    let mut kcs: Vec<crate::situation::Consts> = Vec::with_capacity(4);
     let mut unit_leaders = vec![false; w.persons.len()];
     nt.fidx.clear(); nt.fidx.resize(w.persons.len(), u32::MAX);
     nt.spidx.clear(); nt.spidx.resize(w.persons.len(), u32::MAX);
     for u in &w.units { if let Some(&l) = u.members.first() { if let Some(x) = unit_leaders.get_mut(l.0 as usize) { *x = true; } } }
     for i in 0..w.persons.len() {
-        if w.persons[i].body.dead { continue }
+        if w.persons[i].body.dead || !sched.due(i) { continue }
+        let dt = sched.since.get(i).copied().unwrap_or(0.5);
+        let kc = match kcs.iter().position(|c| c.dt() == dt) {
+            Some(j) => kcs[j],
+            None => { let c = crate::situation::Consts::new(dt); if kcs.len() < 8 { kcs.push(c); } c }
+        };
         let ctx = context(w, i, &ralliers);
         let ps: &[Percept] = percepts.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
         let ib: &[Received] = inbox.get(i).map(|v| v.as_slice()).unwrap_or(&[]);

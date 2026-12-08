@@ -1454,8 +1454,9 @@ fn base_of_fire_shifts_ahead_of_the_clearing_party_along_the_trench() {
         t0 += 10.0;
         aim
     };
-    // nobody in the trench yet: fire on the target
-    assert!(area_aim(&[]).is_some_and(|p| p.dist(target) < 1.0));
+    // nobody in the trench yet: traversing fire along the trench over the stretch round the
+    // target (distributed fire on a linear target)
+    assert!(area_aim(&[]).is_some_and(|p| (p.y - 500.0).abs() < 1.0 && (p.x - target.x).abs() <= 25.5), "on the trench round the target");
     // the clearing party (another squad, men 30, 31) at x = 415 and 440: fire lands 35 m ahead of
     // its front, on the trench line, never on the stretch being cleared
     let p = area_aim(&[(30, 415.0), (31, 440.0)]).expect("keeps firing ahead of the party");

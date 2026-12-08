@@ -25,8 +25,12 @@
 //   the bank ~220 m from the trench, an assault team (three M1A1 Thompsons, M1 rifles) with
 //   Winters at the attack position behind the N-S hedgerow ~70 m from the western end; 4 grenades
 //   a man. The scenario opens after Winters' reconnaissance with both teams in place. Orders go
-//   straight to the teams: SupportByFire on the trench at gun 1 (east of the entry point, so the
-//   assault is not in the beaten zone), Assault on the western end 60 s later. Not the platoon
+//   straight to the teams: SupportByFire on the trench at x = 145, just east of the entry point
+//   (the MG 42 and the Gruppe there are what stops the assault; traversing fire sweeps ±25 m of
+//   the trench and lifts ahead of the assault when it closes), the assault team moves to an
+//   attack position at (104, 286) and assaults the entry (x = 125) at t = 60 s. The German
+//   sections are briefed (Defend at their guns) from t = 0: the battery had been in position
+//   before D-Day. Not the platoon
 //   leader's own plan: with the teams 170 m apart and no runner it walks him across the open
 //   field to brief the base of fire before the assault team (see doctrine requests below).
 // - German: ~53 men: a battery HQ, four gun sections of artillerymen (rifles, leader with MP 40)
@@ -46,8 +50,9 @@
 // trench-clearing drill (below) the assault does not roll east, so the objective is the entry.
 // Check (harness `validate`): attacker success likely; US losses small (historically 4 killed,
 // 2 wounded of ~13–18) against German losses several times larger (~20 killed, 12 captured).
-// Sensitivity (docs/03 V2 "validation use"): replacing the two M1919s with rifles cuts attacker
-// success from ~22% to ~5% (60 seeds each, 2026-12-07).
+// Sensitivity (docs/03 V2 "validation use"): replacing the two M1919s with rifles should cut
+// attacker success. As of 2026-12-08 the attack fails in every run (0 %), so the check is moot
+// until the base of fire works (see the calibration notes).
 //
 // Doctrine gaps this vignette exposes (not fixed here): no trench clearing (roll along a trench
 // by bounds with grenades after the entry); consolidation sends the assault team beyond the
@@ -79,6 +84,16 @@ const TRENCH_LEGS: usize = 30;
 const TRENCH_ZIG_M: f64 = 1.0;
 /// The MG 42 pit (the Infanteriegruppe's gunner's place, see `section`).
 const MG_PIT_X: f64 = 135.75;
+/// The assault team's assault position: behind the N-S hedgerow (x = 110), 8 m short of its
+/// gate, ~20 m from the western end of the trench and ~28 m from the nearest men in it (grade D:
+/// "within grenade range", Winters 2006).
+const ASSAULT_POS: V2 = V2 { x: 104.0, y: 286.0 };
+/// Where the assault enters the trench: its western end, by the hedgerow corner (docs/03 V2:
+/// "assault teams enter at the western end and roll the trench eastward"). The assault's
+/// objective; the clearing drill then rolls east along the trench toward BRECOURT_OBJ.
+const ENTRY_X: f64 = 125.0;
+/// The base of fire's target point (see the orders in `brecourt`).
+const SUPPORT_TARGET_X: f64 = 145.0;
 
 /// The trench's centre line.
 fn trench_trace() -> Vec<V2> {
@@ -196,24 +211,53 @@ pub fn brecourt(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     // fire on it the assault team goes in at the western end. Given straight to the two teams,
     // because the platoon leader's own plan would walk him across the open field to brief the
     // base of fire first (see the doctrine notes in the module header).
-    give_order(&mut w, mg, Task::SupportByFire { pos: V2::new(175.0, 78.6), target: V2::new(GUNS_X[0], TRENCH_Y) }, true);
-    give_order(&mut w, asl, Task::Assault { obj: BRECOURT_OBJ }, true);
-    let l = w.unit_leader(asl).unwrap();
-    for o in w.person_mut(l).belief.orders.iter_mut() { o.trigger = Trigger::AtTime(ASSAULT_AT_S); }
-    for o in w.unit_mut(asl).orders.iter_mut() { o.trigger = Trigger::AtTime(ASSAULT_AT_S); }
+    give_order(&mut w, mg, Task::SupportByFire { pos: V2::new(175.0, 78.6), target: V2::new(SUPPORT_TARGET_X, TRENCH_Y) }, true);
+    // The assault team first moves up the covered approach, in file behind the N-S hedgerow, to
+    // an assault position within grenade range of the western end (Winters 2006: the team worked
+    // along the hedgerow to the MG 42 at the end of the trench and grenaded it; docs/03 V2), the
+    // same staging the platoon leader's own plan uses for a covered route (doctrine
+    // `Ground::assault_route`: move to the attack position, assault from there); then it
+    // assaults at ASSAULT_AT_S. Without the move it bounded straight across the open gun field
+    // from the attack position, in view of the whole Infanteriegruppe at 40-60 m.
+    give_order(&mut w, asl, Task::Move { to: ASSAULT_POS, formation: Formation::Column, pace: rb_core::person::Pace::Quick }, true);
+    {
+        let l = w.unit_leader(asl).unwrap();
+        let o = rb_core::c2::Order { id: 2000 + asl.0 as u64, issuer: l, to: asl, task: Task::Assault { obj: V2::new(ENTRY_X, trench_y_at(ENTRY_X)) }, trigger: Trigger::AtTime(ASSAULT_AT_S), fire_at_will: true, issued_at: 1.0 };
+        w.unit_mut(asl).orders.push(o.clone());
+        w.person_mut(l).belief.orders.push(o);
+    }
     // Winters briefed both teams at the attack position before the assault (docs/03 V2: the
     // reconnaissance, then the base of fire placed and the assault team told off), so every man
     // holds his team's order from the start, as at Lanzerath. Without this the men of the assault
     // team held no order (the leader's shouted order at t = 0 was not adopted) and bounded toward
     // whatever threat bearing they had, often away from the trench.
     for u in [mg, asl] {
-        let o = w.unit(u).orders[0].clone();
-        for m in w.unit(u).members.clone() { if !w.person(m).belief.orders.iter().any(|x| x.id == o.id) { w.person_mut(m).belief.orders.push(o.clone()); } }
+        for o in w.unit(u).orders.clone() {
+            for m in w.unit(u).members.clone() { if !w.person(m).belief.orders.iter().any(|x| x.id == o.id) { w.person_mut(m).belief.orders.push(o.clone()); } }
+        }
     }
     // The battery order: the platoon leader's defend_line puts the five sections 60 m apart along
     // the trench (doctrine frontage), centred on gun 2, i.e. at x = 155 (MG 42), 215, 275, 335, 395.
     // Fire held until the enemy is close or fires: the battery did not see the approach and the
     // US base of fire opened the action (docs/03 V2 timeline).
     give_order(&mut w, ger, Task::Defend { pos: V2::new(275.0, TRENCH_Y), facing: south }, false);
+    // The battery had held this position since before 6 June (its guns were firing on Utah exit
+    // 2, docs/03 V2): every man knew his section's place in the trench and the standing fire order
+    // before the action began, so the orders are in each man's belief from the start, as at
+    // Lanzerath. Without this only the battery commander held the fire order at t = 0 and the
+    // MG 42, still "without orders", opened at once on the US base of fire 220 m off, the
+    // reverse of the sources (the US MGs opened the action).
+    let po = w.unit(ger).orders[0].clone();
+    for m in w.unit(ger).members.clone() { if !w.person(m).belief.orders.iter().any(|x| x.id == po.id) { w.person_mut(m).belief.orders.push(po.clone()); } }
+    let secs = w.unit(ger).children.clone();
+    let n = secs.len() as f64;
+    for (i, sq) in secs.into_iter().enumerate() {
+        // the platoon leader's own defend_line: sections a frontage apart along the trench
+        let s = i as f64 - (n - 1.0) / 2.0;
+        let x = 275.0 + 60.0 * s;
+        give_order(&mut w, sq, Task::Defend { pos: V2::new(x, TRENCH_Y), facing: south - 0.2 * s.signum() }, false);
+        let o = w.unit(sq).orders[0].clone();
+        for m in w.unit(sq).members.clone() { if !w.person(m).belief.orders.iter().any(|x| x.id == o.id) { w.person_mut(m).belief.orders.push(o.clone()); } }
+    }
     w
 }

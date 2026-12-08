@@ -322,7 +322,14 @@ impl SquadLeaderDrill {
         self.contact_reacted = true;
         // on the move, an enemy seen in range is a contact even before a shot: down and engage
         let on_move = matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Move { .. }) | None);
-        if sit.under_fire || (seen && on_move) {
+        // A squad holding or occupying a position (defend, support by fire) is not told "get
+        // down!": the drill is for a unit caught on the move (FM 7-10, 1942, react to contact;
+        // grade C). In position each man fights from his fighting position, and under fire the
+        // reflex already takes him down behind its cover; the command froze men still moving
+        // to their places short of the wall, where they could not fire over it (Brécourt: the
+        // base of fire fell silent for minutes while the assault went in).
+        let positional = matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Defend { .. } | Task::SupportByFire { .. }));
+        if (sit.under_fire && !positional) || (seen && on_move) {
             self.shout(Command::GetDown);
         }
         let at = sit.target.as_ref().map(|tg| tg.pos).or(sit.threat);

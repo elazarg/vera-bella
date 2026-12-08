@@ -48,8 +48,79 @@ pub struct Periods {
     pub physiology: u64,
     /// Fidelity policy period, ticks.
     pub fidelity: u64,
+    /// Element dynamics period, ticks (framework §13: the Element tier steps at 1–60 s).
+    pub element: u64,
 }
-impl Default for Periods { fn default() -> Self { Periods { perceive: 5, physiology: 10, fidelity: 50 } } }
+impl Default for Periods { fn default() -> Self { Periods { perceive: 5, physiology: 10, fidelity: 50, element: 10 } } }
+
+/// Per-person, per-state rates of perception, belief integration and decision (docs/04 §4,
+/// docs/05 §6.1). A man's attention and decision tempo follow his situation: under fire or
+/// watching an enemy he looks and reacts every perception period (0.5 s, docs/04 §4 rifleman);
+/// alert (fire heard close in the last minute, or an enemy known but not in view) every 1 s;
+/// quiet (no threat believed) every 2 s. The state is read from his own body, nerve and belief
+/// (P3). Men are staggered by roster index over the periods, so ticks stay balanced. Every
+/// period is a multiple of `Periods::perceive`.
+///
+/// Wakes (due at once, whatever the phase): rounds at him (near miss, hit, blast within
+/// `wake_blast_m`), a message addressed to him or his unit, a shot within `wake_shot_m` while
+/// he is quiet (the onset of fire is a surprise that seizes attention), refinement of his unit.
+///
+/// Element tier (P9): members of an Element unit other than its leader do not perceive at all
+/// (`Schedule::INACTIVE`); the leader perceives for the element at `element_s` or faster,
+/// searching for all its able members (`Schedule::eyes`: his detection hazard times their
+/// number, i.e. P(some member detects) for men sharing his view), and reads his own men by
+/// presence rather than by a sight line each. His controller still decides; members' do not.
+#[derive(Clone, Debug)]
+pub struct Rates {
+    /// Off: everyone perceives, integrates and decides every perception period.
+    pub enabled: bool,
+    pub contact_s: f64,
+    pub alert_s: f64,
+    pub quiet_s: f64,
+    /// Unit leaders (squad, team, platoon) are never slower than this: they keep watching
+    /// their men (docs/04 §4: squad leader 1–2 s).
+    pub leader_s: f64,
+    /// Leader of an Element unit, perceiving for it.
+    pub element_s: f64,
+    /// In contact: rounds at him, or he fired, within this many seconds.
+    pub contact_fire_s: f64,
+    /// In contact: an enemy seen within this many seconds.
+    pub contact_seen_s: f64,
+    /// In contact: an enemy believed within this distance, however he is known (assault and
+    /// grenade distance: seconds decide there).
+    pub contact_near_m: f64,
+    /// Alert: fire noticed (heard close or at him) within this many seconds.
+    pub alert_fire_s: f64,
+    pub wake_shot_m: f64,
+    pub wake_blast_m: f64,
+}
+impl Default for Rates {
+    fn default() -> Self {
+        Rates { enabled: true, contact_s: 0.5, alert_s: 1.0, quiet_s: 2.0, leader_s: 1.0, element_s: 2.0,
+            contact_fire_s: 10.0, contact_seen_s: 5.0, contact_near_m: 150.0, alert_fire_s: 60.0, wake_shot_m: 200.0, wake_blast_m: 50.0 }
+    }
+}
+
+/// Engagement state of a man for his perception rate (`Rates`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Engagement { Contact, Alert, Quiet }
+
+/// His engagement state, from his own body, nerve and belief (P3) and the kernel's record of
+/// rounds that came at him (`struck_at`).
+pub fn engagement(p: &rb_core::person::Person, struck_at: Time, t: Time, r: &Rates) -> Engagement {
+    let b = &p.belief;
+    let fired = t - p.last_shot_t < r.contact_fire_s || t - struck_at < r.contact_fire_s;
+    let rushing = p.pace == Pace::Rush && p.move_to.is_some();
+    if fired || rushing || p.nerve.state != NerveState::Steady
+        || b.contacts.iter().any(|c| c.side != Some(p.side) && !c.down
+            && ((!c.heard_only && t - c.last_seen < r.contact_seen_s) || c.pos.dist(p.pos) < r.contact_near_m)) {
+        return Engagement::Contact
+    }
+    if b.under_fire_at.is_some_and(|x| t - x < r.alert_fire_s) || t - struck_at < r.alert_fire_s || b.contacts.iter().any(|c| c.side != Some(p.side) && !c.down) {
+        return Engagement::Alert
+    }
+    Engagement::Quiet
+}
 
 pub struct Sim {
     pub w: World,
@@ -58,7 +129,9 @@ pub struct Sim {
     /// Persons driven by a human seat (the fidelity policy keeps them and their surroundings fine).
     pub seats: Vec<PersonId>,
     pub periods: Periods,
+    pub rates: Rates,
     pub policy: FidelityPolicy,
+    pub lod: crate::fidelity::LodState,
     pub stats: Stats,
     stimuli: Vec<Stimulus>,
     percepts: Vec<Vec<Percept>>,
@@ -88,6 +161,18 @@ pub struct Sim {
     last_reason: Vec<String>,
     /// Per-stage timers (`rb run --profile`); None: no timestamps are taken.
     pub prof: Option<Box<Profile>>,
+    /// Who perceives, integrates and decides at the current perception step.
+    pub sched: rb_core::ports::Schedule,
+    /// Per person: time of his last perception step (NaN: never).
+    last_perceived: Vec<Time>,
+    /// Per person: due at the next perception step whatever his rate (see `Rates`).
+    wake: Vec<bool>,
+    /// Per person: last time rounds came at him (near miss, hit, blast close).
+    struck_at: Vec<Time>,
+    /// Per person: his BilletView and the organisation fingerprint it was built for (who can
+    /// act, who is a casualty, who carries a message). Rebuilt only when that changes.
+    billets: Vec<Option<(u64, BilletView)>>,
+    org_print: u64,
 }
 
 /// Movement speed by pace on level open ground for an unloaded man, m/s.
@@ -115,7 +200,8 @@ impl Sim {
         seed_friend_marks(&mut w);
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], grenades: vec![], smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
-            speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n] }
+            speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n],
+            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0 }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -152,18 +238,23 @@ impl Sim {
 
         let decide = tick % self.periods.perceive == 0;
         if decide {
-            let pdt = dt * self.periods.perceive as f64;
             let stimuli = std::mem::take(&mut self.stimuli);
             let t0 = self.tic();
-            self.models.senses.perceive(&self.w, &stimuli, pdt, &mut self.percepts);
+            self.schedule(&stimuli);
+            let sched = std::mem::take(&mut self.sched);
+            self.models.senses.perceive_scheduled(&self.w, &stimuli, &sched, &mut self.percepts);
             self.percepts.resize(self.w.persons.len(), vec![]);
             self.toc(Stage::Perceive, t0);
             let t0 = self.tic();
-            let inbox = std::mem::replace(&mut self.inbox_belief, vec![vec![]; self.w.persons.len()]);
+            // Only the men due integrate; the others' messages wait in their inbox.
+            let n = self.w.persons.len();
+            let mut inbox: Vec<Vec<Received>> = vec![vec![]; n];
+            for (i, ib) in inbox.iter_mut().enumerate() { if sched.due(i) { std::mem::swap(ib, &mut self.inbox_belief[i]); } }
             self.note_held_orders(&inbox);
-            self.models.senses.integrate(&mut self.w, &self.percepts, &inbox, pdt);
+            self.models.senses.integrate_scheduled(&mut self.w, &self.percepts, &inbox, &sched);
             self.log_adoptions(&inbox);
             self.toc(Stage::Integrate, t0);
+            self.sched = sched;
             self.decide();
         }
 
@@ -190,11 +281,80 @@ impl Sim {
         self.succession();
         self.toc(Stage::Succession, t0);
         let t0 = self.tic();
-        crate::fidelity::element_step(self, dt);
+        if tick % self.periods.element == 0 { crate::fidelity::element_step(self, dt * self.periods.element as f64); }
         self.toc(Stage::Element, t0);
 
         self.w.tick += 1;
         self.w.t = self.w.tick as f64 * dt;
+    }
+
+    /// Build `self.sched` for this perception step (`Rates`).
+    fn schedule(&mut self, stimuli: &[Stimulus]) {
+        use rb_core::ports::Schedule;
+        let n = self.w.persons.len();
+        let t = self.w.t;
+        let base = self.w.dt * self.periods.perceive as f64;
+        let step = self.w.tick / self.periods.perceive;
+        self.last_perceived.resize(n, f64::NAN);
+        self.wake.resize(n, false);
+        self.struck_at.resize(n, -1e9);
+        // Rounds at a man wake him (and put him in contact).
+        for st in stimuli {
+            match *st {
+                Stimulus::NearMiss { victim, .. } | Stimulus::Hit { victim, .. } => { let v = victim.0 as usize; self.wake[v] = true; self.struck_at[v] = t; }
+                Stimulus::Blast { at, .. } => {
+                    let r = self.rates.wake_blast_m;
+                    for (i, p) in self.w.persons.iter().enumerate() { if p.pos.dist_le(at, r) { self.wake[i] = true; self.struck_at[i] = t; } }
+                }
+                Stimulus::Shot { .. } => {}
+            }
+        }
+        let s = &mut self.sched;
+        s.step = step;
+        s.state.clear(); s.state.resize(n, Schedule::DUE);
+        s.since.clear(); s.since.resize(n, base);
+        s.eyes.clear(); s.eyes.resize(n, 1.0);
+        let r = &self.rates;
+        let calls = |sec: f64| ((sec / base).round() as u64).max(1);
+        let max_since = r.quiet_s.max(r.element_s).max(base);
+        for i in 0..n {
+            let p = &self.w.persons[i];
+            let u = &self.w.units[p.unit.0 as usize];
+            let coarse = u.fidelity != Fidelity::Entity && p.carrying.is_none();
+            let leader = self.leaders[p.unit.0 as usize] == Some(p.id);
+            if coarse && !leader {
+                if let Some(pf) = self.prof.as_mut() { pf.by_state[3] += 1; }
+                s.state[i] = Schedule::INACTIVE;
+                self.last_perceived[i] = f64::NAN;
+                self.wake[i] = false;
+                continue;
+            }
+            let last = self.last_perceived[i];
+            let e = engagement(p, self.struck_at[i], t, r);
+            if let Some(pf) = self.prof.as_mut() { pf.by_state[e as usize] += 1; }
+            let due = if !r.enabled || last.is_nan() || self.wake[i] { true } else {
+                let mut period = match e { Engagement::Contact => r.contact_s, Engagement::Alert => r.alert_s, Engagement::Quiet => r.quiet_s };
+                if leader || p.billet.is_leader() { period = period.min(r.leader_s); }
+                if coarse { period = period.max(r.element_s); }
+                // The onset of fire close by seizes a quiet man's attention.
+                let woken = e == Engagement::Quiet && stimuli.iter().any(|st| matches!(*st, Stimulus::Shot { from, .. } if from.dist_le(p.pos, r.wake_shot_m)));
+                let pc = calls(period);
+                woken || (step + (i as u64 & 3)) % pc == 0 || t - last >= period - 1e-6
+            };
+            if coarse {
+                // He searches for the element: every able member not detached.
+                s.eyes[i] = u.members.iter().filter(|&&m| { let q = &self.w.persons[m.0 as usize]; q.can_act() && q.carrying.is_none() }).count().max(1) as f64;
+            }
+            if due {
+                s.since[i] = if last.is_nan() { base } else { (t - last).clamp(base, max_since) };
+                self.last_perceived[i] = t;
+                self.wake[i] = false;
+            } else {
+                s.state[i] = Schedule::LISTENING;
+                s.since[i] = t - last;
+            }
+        }
+        if let Some(pf) = self.prof.as_mut() { pf.perceived += s.state.iter().filter(|&&x| x == Schedule::DUE).count() as u64; }
     }
 
     /// Before belief integration: who has an order in his inbox, and which orders he holds.
@@ -226,6 +386,9 @@ impl Sim {
         // Adoption of an order is logged where it enters belief (`log_adoptions`), not here: a
         // bystander who overhears an order receives it but does not adopt it.
         self.stats.msgs_received += 1;
+        // Being addressed draws attention: he takes it in at the next perception step.
+        let mine = match r.msg.to { Addressee::Person(x) => x == to, Addressee::Unit(u) => u == self.w.person(to).unit, Addressee::All => true };
+        if mine { if let Some(x) = self.wake.get_mut(to.0 as usize) { *x = true; } }
         self.inbox_belief[to.0 as usize].push(r.clone());
         self.inbox_ctrl[to.0 as usize].push(r);
     }
@@ -267,6 +430,11 @@ impl Sim {
                 let u = self.w.persons[i].unit;
                 match a {
                     Act::Say { .. } | Act::Interrupt => self.apply(p_id(i), a),
+                    // A move from rest refines the unit first; the leader then moves as a man.
+                    Act::Move { to, .. } if crate::fidelity::starts_from_rest(self, u, Some(to)) => {
+                        crate::fidelity::switch(self, u, Fidelity::Entity);
+                        self.apply(p_id(i), a);
+                    }
                     Act::Move { to, pace } => crate::fidelity::steer(self, u, Some(to), pace),
                     Act::Stop => crate::fidelity::steer(self, u, None, Pace::Walk),
                     _ => {}
@@ -314,23 +482,36 @@ impl Sim {
     /// Phase A of `decide`: build every observation from the same world state and collect the
     /// proposed acts. Nothing is applied here.
     fn observe_and_propose(&mut self, n: usize, proposed: &mut Vec<(u32, bool, Act)>) {
+        // Organisation fingerprint for the BilletView cache.
+        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        for p in &self.w.persons {
+            let bits = (p.can_act() as u64) | (p.is_casualty() as u64) << 1 | (p.carrying.is_some() as u64) << 2
+                | ((p.nerve.state == rb_core::person::NerveState::Broken) as u64) << 3;
+            h = (h ^ bits).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        self.org_print = h;
         for i in 0..n {
             let p = &self.w.persons[i];
-            if !p.can_act() { continue }
+            // Members of an Element (INACTIVE) neither perceive nor decide; per-person rates.
+            if !p.can_act() || !self.sched.due(i) { continue }
             // P9: command is not coarsened. In an Element unit the leader still decides and
             // speaks; only his body acts are replaced by the element model.
             let coarse = self.w.unit(p.unit).fidelity != Fidelity::Entity;
             // A member on an independent task (a runner) is detached from the element.
             let detached = p.carrying.is_some();
-            if coarse && !detached && self.w.unit_leader(p.unit) != Some(p.id) { continue }
             let coarse = coarse && !detached;
             let t0 = self.tic();
             let me = self.self_view(p.id);
-            let billet = self.billet_view(p.id);
+            if self.billets.len() < n { self.billets.resize(n, None); }
+            if self.billets[i].as_ref().is_none_or(|b| b.0 != self.org_print) {
+                let b = self.billet_view(p_id(i));
+                self.billets[i] = Some((self.org_print, b));
+            }
             self.toc(Stage::Views, t0);
             let t0 = self.tic();
             let acts = {
-                let obs = Observation { t: self.w.t, me: &me, percepts: &self.percepts[i], inbox: &self.inbox_ctrl[i], belief: &self.w.persons[i].belief, billet: &billet, map: &self.w.terrain, seed: self.w.seed, wind: self.w.wind };
+                let billet = &self.billets[i].as_ref().unwrap().1;
+                let obs = Observation { t: self.w.t, me: &me, percepts: &self.percepts[i], inbox: &self.inbox_ctrl[i], belief: &self.w.persons[i].belief, billet, map: &self.w.terrain, seed: self.w.seed, wind: self.w.wind };
                 self.controllers[i].step(&obs)
             };
             self.toc(Stage::Controllers, t0);
@@ -534,16 +715,26 @@ impl Sim {
             AimPoint::Area(a) => (a, false, None),
             AimPoint::Contact(k) => match p.belief.contact(k) { Some(c) => (c.pos, c.visible, Some(k)), None => return self.refuse(who, "unknown contact") },
         };
-        // A man sees the comrades right in front of his muzzle: no shot through a friend within 40 m (alive or down).
+        // A man sees the comrades in front of his muzzle: no shot through a friend within 40 m (alive or down).
+        // Only a body ahead of the muzzle (rb-effects puts it 0.7 m in front of the eye) and inside
+        // the cone the rounds can take counts: the body's half width (0.25 m, rb-effects
+        // LYING_WIDTH and BODY_RADIUS_*) plus a 0.2 m margin, widening by ~30 mrad (a burst's walk
+        // of a few mils per round, rb-effects BURST_STEP_*; grade D). A lying body is taken as its
+        // 1.7 m axis along its facing (LYING_LENGTH), an upright one as its centre. So a gun number
+        // lying beside the gun and parallel to it to feed the belt (FM 23-45, 1940: the assistant
+        // gunner lies at the gunner's side; grade B) is never in its line of fire, while a man lying
+        // across it is.
         {
             let dir = (aim2 - p.pos).norm();
             let side = p.side; let range = aim2.dist(p.pos);
+            let in_cone = |c: V2| { let d = c - p.pos; let along = d.dot(dir); along > 0.7 && along < range && d.cross(dir).abs() < 0.45 + 0.03 * along };
             let blocked = self.w.persons.iter().any(|q| {
                 if q.id == who || q.side != side || q.out_of_action { return false }
-                let d = q.pos - p.pos;
-                if d.len2() > 1600.0 { return false }
-                let along = d.dot(dir);
-                along > -0.3 && along < range && d.cross(dir).abs() < 0.9
+                if (q.pos - p.pos).len2() > 1600.0 { return false }
+                if q.posture == Posture::Prone || q.is_casualty() {
+                    let ax = V2::from_angle(q.facing) * 0.85;
+                    (0..=4).any(|i| in_cone(q.pos + ax * (i as f64 / 2.0 - 1.0)))
+                } else { in_cone(q.pos) }
             });
             // Farther out he goes by where he believes his comrades are (friend marks), with a wider margin.
             let believed = p.belief.friends.iter().any(|f| {
@@ -587,7 +778,7 @@ impl Sim {
         self.w.noise.recent.push(Sound { pos, db_1m: wt.report_db.v(), t, source: Some(who), kind: SoundKind::Shot });
         self.stimuli.push(Stimulus::Shot { shooter: who, from: pos, class: wt.class, db_1m: wt.report_db.v() });
         self.w.log.push(Event::Shot { t, shooter: who, rounds, from: pos, aim: aim2 });
-        self.stats.on_shot(side, wt.class, rounds, pos, &self.w, t);
+        self.stats.on_shot(side, wt.class, rounds, pos, aim2, &self.w, t);
         if self.defer_rounds { self.deferred_rounds.push((who, pos, wt.class, outcomes, rng)); } else { self.resolve_rounds(who, pos, wt.class, outcomes, &mut rng); }
     }
 

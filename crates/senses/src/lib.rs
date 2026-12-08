@@ -19,7 +19,7 @@ use rb_core::data::WeaponClass;
 use rb_core::events::Event;
 use rb_core::geom::angle_diff;
 use rb_core::person::{NerveState, Pace, Person, Posture};
-use rb_core::ports::{Activity, Display, FireRate, Gait, Percept, PersonCues, SensesModel, Sighted, Stimulus};
+use rb_core::ports::{Activity, Display, FireRate, Gait, Percept, PersonCues, Schedule, SensesModel, Sighted, Stimulus};
 use rb_core::rng::tag;
 use rb_core::terrain::Terrain;
 use rb_core::world::SoundKind;
@@ -137,9 +137,6 @@ pub struct HumanSenses {
     /// n*n: since when observer o has had friend t continuously in view (NaN: not in view),
     /// for the dwell time of friend cues.
     fdwell: Vec<f64>,
-    /// Smoke transmittance per friend pair (NaN: none yet), refreshed every
-    /// FRIEND_LOS_REFRESH_CALLS calls, staggered like the friend sight lines.
-    fsmoke: Vec<f32>,
     /// Per person: (last shot time, previous shot time), for the rate of fire seen.
     shot_hist: Vec<(Time, Time)>,
     /// Scratch for the situation update.
@@ -153,7 +150,36 @@ pub struct HumanSenses {
     /// Scratch: shooters with a tracer in the air this step, and near-miss victims (strikes).
     tracers: Vec<PersonId>,
     victims: Vec<PersonId>,
+    /// Per person: was due at the previous call (his percept list was consumed and restarts).
+    was_due: Vec<bool>,
+    /// n*n: friend cues as last read (lever: friend cues, sight lines and smoke refreshed at
+    /// FRIEND_REFRESH_S, near or attended friends at FRIEND_REFRESH_NEAR_S; docs/05 §6.1).
+    fcue: Vec<FriendCue>,
+    /// n*n: smoke transmittance of enemy pairs, reused for SMOKE_PAIR_REFRESH_S while both
+    /// ends stay in their 2-m cells and no new canister has landed.
+    esmoke: Vec<PairSmoke>,
+    /// Latest birth time of a smoke emitter (a canister landing invalidates the pair caches).
+    smoke_born: f64,
+    /// Per person: (position, posture code, body base, exposed fraction), recomputed only when
+    /// he moved or changed posture (terrain lookups).
+    body: Vec<(V2, u8, f64, f64)>,
 }
+
+/// Cached friend reading of one (observer, friend) pair.
+#[derive(Clone, Copy, Debug)]
+struct FriendCue {
+    /// When it was read (NaN: never).
+    at: f64,
+    /// Was he in the observer's watched sector then?
+    sec: bool,
+    cues: PersonCues,
+}
+impl Default for FriendCue { fn default() -> Self { FriendCue { at: f64::NAN, sec: false, cues: PersonCues::default() } } }
+
+/// Cached smoke transmittance of one (observer, target) pair.
+#[derive(Clone, Copy, Debug)]
+struct PairSmoke { ts: f32, at: f64, ko: (i32, i32), kt: (i32, i32) }
+impl Default for PairSmoke { fn default() -> Self { PairSmoke { ts: f32::NAN, at: f64::NAN, ko: (0, 0), kt: (0, 0) } } }
 
 /// Synthetic contact keys live in the upper half of the u32 space; seen contacts use the
 /// target's person id (opaque to controllers).
@@ -262,7 +288,10 @@ fn attention_base(obs: &Person) -> f64 {
 }
 
 /// Target-side factors: motion, firing signature, fieldcraft.
-fn target_factor(w: &World, tgt: &Person, down: bool) -> f64 {
+fn target_factor(w: &World, tgt: &Person, down: bool) -> f64 { target_factor_shown(w, tgt, down, w.exposed_fraction(tgt)) }
+
+/// `target_factor` with the exposed fraction (`World::exposed_fraction`) given.
+fn target_factor_shown(w: &World, tgt: &Person, down: bool, shown: f64) -> f64 {
     let firing = !down && w.t - tgt.last_shot_t <= k::SIGNATURE_WINDOW_S.v();
     let fc = tgt.skills.fieldcraft.clamp(0.0, 1.0);
     let moving = !down && tgt.moving();
@@ -281,7 +310,6 @@ fn target_factor(w: &World, tgt: &Person, down: bool) -> f64 {
     }
     // In a dug position only the part above the parapet shows: the size response scales as
     // x^SIZE_EXP with x ~ sqrt(area), so as fraction^(SIZE_EXP/2) of the height shown.
-    let shown = w.exposed_fraction(tgt);
     if shown < 1.0 { f *= shown.powf(0.5 * k::SIZE_EXP.v()); }
     f
 }
@@ -318,6 +346,7 @@ impl HumanSenses {
     pub fn clear_sight_cache(&mut self) {
         for e in self.sight.iter_mut() { *e = None; }
         self.clearance.invalidate();
+        self.body.clear();
     }
 
     fn ensure(&mut self, n: usize) {
@@ -326,19 +355,23 @@ impl HumanSenses {
             let mut tracks = vec![None; n * n];
             let mut sight = vec![None; n * n];
             let mut fdwell = vec![f64::NAN; n * n];
-            let mut fsmoke = vec![f32::NAN; n * n];
+            let mut fcue = vec![FriendCue::default(); n * n];
+            let mut esmoke = vec![PairSmoke::default(); n * n];
             let m = self.n.min(n);
             for o in 0..m { for t in 0..m {
                 tracks[o * n + t] = self.tracks[o * self.n + t];
                 sight[o * n + t] = self.sight[o * self.n + t];
                 fdwell[o * n + t] = self.fdwell[o * self.n + t];
-                fsmoke[o * n + t] = self.fsmoke[o * self.n + t];
+                fcue[o * n + t] = self.fcue[o * self.n + t];
+                esmoke[o * n + t] = self.esmoke[o * self.n + t];
             } }
             self.tracks = tracks;
             self.sight = sight;
             self.fdwell = fdwell;
-            self.fsmoke = fsmoke;
+            self.fcue = fcue;
+            self.esmoke = esmoke;
             self.shot_hist.resize(n, (-1e9, -1e9));
+            self.was_due.resize(n, true);
             self.n = n;
         }
     }
@@ -388,7 +421,7 @@ impl HumanSenses {
     }
 
     #[allow(clippy::needless_range_loop)] // o, t index several parallel n*n tables
-    fn vision(&mut self, w: &World, stimuli: &[Stimulus], dt: f64, out: &mut [Vec<Percept>]) {
+    fn vision(&mut self, w: &World, stimuli: &[Stimulus], sched: &Schedule, out: &mut [Vec<Percept>]) {
         let n = self.n;
         let max2 = k::MAX_VISUAL_RANGE.v().powi(2);
         let sig_win = k::SIGNATURE_WINDOW_S.v();
@@ -434,7 +467,7 @@ impl HumanSenses {
                 pc: posture_code(posture),
                 friend_lim2: if !down && p.posture == Posture::Standing { k::FRIEND_RANGE_STANDING.v().powi(2) } else { k::FRIEND_RANGE.v().powi(2) },
                 firing: !down && w.t - p.last_shot_t <= sig_win,
-                tf: target_factor(w, p, down),
+                tf: target_factor_shown(w, p, down, self.body[i].3),
                 att: if p.can_act() { attention_base(p) } else { 0.0 },
                 ground: self.ground[i],
                 wclass,
@@ -475,11 +508,15 @@ impl HumanSenses {
                 for t in 0..n { self.tracks[row + t] = None; }
                 continue;
             }
+            // Per-person rates: only a man due this step looks; his tracks and caches wait.
+            if !sched.due(o) { continue }
+            let dt = sched.since[o];
+            // Element-level perception: an Element's leader searches for its members.
+            let att_o = tg[o].att * sched.eyes(o);
             // Counter-based draw per pair (common random numbers: a pair's draw does not depend on
             // which other pairs were evaluated), made only for enemy pairs.
             let key_o = Rng::stream(w.seed, &[tag::PERCEPTION, w.tick, o as u64]).u64();
             let eye = obs.eye(self.ground[o]);
-            let att_o = tg[o].att;
             let qk_o = tg[o].qk;
             let po = posture_code(obs.posture);
             let key_f = key_o ^ 0xF1E2_D3C4_B5A6_9788;
@@ -539,10 +576,17 @@ impl HumanSenses {
                     self.tracks[idx] = None;
                     continue
                 };
-                // Smoke is never cached: clouds drift and grow every step.
+                // Smoke per pair, reused for SMOKE_PAIR_REFRESH_S while both ends stay in their
+                // 2-m cells (clouds drift a few metres in that time; a new canister resets it).
                 if !w.smoke.is_empty() {
-                    let aim = tgt.pos.with_z(tgt.ground + k::AIM_HEIGHT_FRAC.v() * posture.top_m());
-                    let ts = self.smoke_ts(w, eye, aim);
+                    let c = self.esmoke[idx];
+                    let fresh = !c.ts.is_nan() && c.ko == qk_o[0] && c.kt == tgt.qk[0] && w.t - c.at < k::SMOKE_PAIR_REFRESH_S.v() - 1e-6 && c.at >= self.smoke_born;
+                    let ts = if fresh { c.ts as f64 } else {
+                        let aim = tgt.pos.with_z(tgt.ground + k::AIM_HEIGHT_FRAC.v() * posture.top_m());
+                        let x = self.smoke_ts(w, eye, aim);
+                        self.esmoke[idx] = PairSmoke { ts: x as f32, at: w.t, ko: qk_o[0], kt: tgt.qk[0] };
+                        x
+                    };
                     if ts < k::SMOKE_OPAQUE.v() { self.tracks[idx] = None; continue }
                     // A muzzle flash is a bright point source: it loses only intensity, whereas a
                     // man's contrast is also washed out by light scattered in the smoke.
@@ -570,8 +614,11 @@ impl HumanSenses {
                 let side = if r < k::IDENT_RANGE.v() {
                     Some(tgt.side)
                 } else if firing {
+                    // Within ENEMY_CONE_RAD of the reference bearing, by dot product (no atan2).
                     let reference = obs.belief.threat_bearing.or(obs.watch.map(|x| x.0)).unwrap_or(obs.facing);
-                    (angle_diff(d.angle(), reference).abs() < k::ENEMY_CONE_RAD.v()).then_some(tgt.side)
+                    let cone = k::ENEMY_CONE_RAD.v();
+                    let inside = if cone >= std::f64::consts::PI { true } else { d.dot(V2::from_angle(reference)) > r2.sqrt() * cone.cos() };
+                    inside.then_some(tgt.side)
                 } else { None };
                 let class = sight_class(tgt, r);
                 // A tracked man is attended (he is looking at him).
@@ -581,7 +628,7 @@ impl HumanSenses {
                     out[o].push(Percept::SawThrow { by: Sighted::Contact(ContactKey(t as u32)), toward: tgt.pos + V2::from_angle(tgt.facing) * 20.0 });
                 }
             }
-            self.friend_pass(w, &tg, o, eye, qk_o, po, light, key_f, &mut out[o]);
+            self.friend_pass(w, &tg, o, eye, qk_o, po, light, key_f, sched.eyes(o) > 1.0, &mut out[o]);
         }
         self.tg = tg;
     }
@@ -590,7 +637,7 @@ impl HumanSenses {
     /// FRIEND_RANGE_STANDING for a man upright), with cues read as `friend_cues`.
     #[inline(never)]
     #[allow(clippy::too_many_arguments)]
-    fn friend_pass(&mut self, w: &World, tg: &[Tgt], o: usize, eye: V3, qk_o: [(i32, i32); 3], po: u8, light: f64, key_f: u64, out: &mut Vec<Percept>) {
+    fn friend_pass(&mut self, w: &World, tg: &[Tgt], o: usize, eye: V3, qk_o: [(i32, i32); 3], po: u8, light: f64, key_f: u64, element_eye: bool, out: &mut Vec<Percept>) {
         let obs = &w.persons[o];
         let me = tg[o];
         // "Toward" for a friend's motion: toward the enemy as this observer believes.
@@ -608,10 +655,33 @@ impl HumanSenses {
             let d = tgt.pos - me.pos;
             let r = r2.sqrt().max(0.5);
             // Attention on his bearing (sector test by dot product: no atan2 per pair).
-            let sec = match watch_v { Some((u, ch)) => if d.dot(u) >= r * ch { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
-            let cues = self.friend_cues(w, tgt, cues::attended(me.att * sec), o, t, r, eye, qk_o, po, light, toward, key_f);
+            let in_sector = watch_v.is_some_and(|(u, ch)| d.dot(u) >= r * ch);
+            let sec = match watch_v { Some(_) => if in_sector { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
+            // Peripheral awareness of comrades is refreshed at FRIEND_REFRESH_S; a neighbour
+            // (within FRIEND_NEAR_M) or a man in the watched sector at FRIEND_REFRESH_NEAR_S.
+            // Between readings his position is current (presence is known by sight and sound),
+            // his cues are those last read.
+            let idx = o * self.n + t;
+            let every = if in_sector || r <= k::FRIEND_NEAR_M.v() { k::FRIEND_REFRESH_NEAR_S.v() } else { k::FRIEND_REFRESH_S.v() };
+            let c = self.fcue[idx];
+            // Attention moving onto him or away from him is a fresh look; so is a comrade
+            // throwing (the throwing motion draws the eye, and a grenade must not go unseen).
+            let salient = matches!(w.persons[t].busy, rb_core::person::Busy::Throwing { .. });
+            let refresh = c.at.is_nan() || w.t - c.at >= every - 1e-6 || c.sec != in_sector || salient;
+            let cues = if refresh {
+                // An Element's leader (searching for its members, `Schedule::eyes`) knows his
+                // marching comrades by presence: no sight line or smoke per pair.
+                let cues = if element_eye {
+                    let view = cues::View { att: cues::attended(me.att * sec), scale: light, flash: light, dwell: f64::INFINITY };
+                    cues::read(tgt, r, &view, toward, || cues::normal(pair_draw(key_f, t), pair_draw(key_f ^ 1, t)))
+                } else { self.friend_cues(w, tgt, cues::attended(me.att * sec), o, t, r, eye, qk_o, po, light, toward, key_f) };
+                // First reading: stagger the pair's refresh phase (ticks stay balanced).
+                let at = if c.at.is_nan() { w.t - every * (((o + 3 * t) & 3) as f64 * 0.25) } else { w.t };
+                self.fcue[idx] = FriendCue { at, sec: in_sector, cues };
+                cues
+            } else { c.cues };
             out.push(Percept::SawFriend { who: PersonId(t as u32), pos: tgt.pos, down: tgt.down, cues });
-            if cues.activity == Activity::Throwing {
+            if refresh && cues.activity == Activity::Throwing {
                 out.push(Percept::SawThrow { by: Sighted::Friend(PersonId(t as u32)), toward: tgt.pos + V2::from_angle(tgt.facing) * 20.0 });
             }
         }
@@ -627,8 +697,11 @@ impl HumanSenses {
             let qlev: u8 = if r < 200.0 { 0 } else { 1 };
             let key = SightKey { o: qk_o[qlev as usize], t: tgt.qk[qlev as usize], po, pt: tgt.pc, q: qlev };
             let calls = self.calls;
+            // A comrade's sight line is re-traced at most every FRIEND_REFRESH_S (perception
+            // calls are 0.5 s apart), sooner only if it never was.
+            let refresh_calls = (k::FRIEND_REFRESH_S.v() / 0.5).round() as u64;
             let tau = match self.sight[idx] {
-                Some(e) if e.key == key || (o + t + calls as usize) & (k::FRIEND_LOS_REFRESH_CALLS as usize - 1) != 0 => e.tau,
+                Some(e) if e.key == key || calls - e.call < refresh_calls => e.tau,
                 _ => {
                     self.los_queries += 1;
                     let tau = line_of_sight(&mut self.clearance, &w.terrain, eye, tgt.pos, tgt.ground, tgt.posture);
@@ -640,11 +713,12 @@ impl HumanSenses {
         }
         let mut ts = 1.0;
         if !w.smoke.is_empty() {
-            let cached = self.fsmoke[idx];
-            ts = if !cached.is_nan() && (o + t + self.calls as usize) & (k::FRIEND_LOS_REFRESH_CALLS as usize - 1) != 0 { cached as f64 } else {
+            // Smoke between comrades is re-read at the far-friend refresh (FRIEND_REFRESH_S).
+            let c = self.esmoke[idx];
+            ts = if !c.ts.is_nan() && w.t - c.at < k::FRIEND_REFRESH_S.v() - 1e-6 && c.at >= self.smoke_born { c.ts as f64 } else {
                 let aim = tgt.pos.with_z(tgt.ground + k::AIM_HEIGHT_FRAC.v() * tgt.posture.top_m());
                 let x = self.smoke_ts(w, eye, aim);
-                self.fsmoke[idx] = x as f32;
+                self.esmoke[idx] = PairSmoke { ts: x as f32, at: w.t, ko: qk_o[0], kt: tgt.qk[0] };
                 x
             };
             if ts < k::SMOKE_OPAQUE.v() { self.fdwell[idx] = f64::NAN; return PersonCues::default() }
@@ -658,7 +732,7 @@ impl HumanSenses {
     /// Fire seen as such: tracer lines (even with the shooter unseen) and strikes kicking up
     /// dust around a man (docs/04 §2.1 "Fire direction").
     #[allow(clippy::needless_range_loop)]
-    fn fire_seen(&mut self, w: &World, stimuli: &[Stimulus], out: &mut [Vec<Percept>]) {
+    fn fire_seen(&mut self, w: &World, stimuli: &[Stimulus], sched: &Schedule, out: &mut [Vec<Percept>]) {
         let n = self.n;
         let light = k::LIGHT_DAY.v();
         // Tracer lines.
@@ -669,7 +743,7 @@ impl HumanSenses {
             let class = tg.wclass;
             for o in 0..n {
                 let obs = &w.persons[o];
-                if o == sh || !obs.can_act() { continue }
+                if o == sh || !obs.can_act() || !sched.due(o) { continue }
                 let (d, u) = rb_core::geom::point_segment(obs.pos, from, to);
                 let near_pt = from.lerp(to, u);
                 let f = cues::attended(self.tg[o].att * sector_factor(obs, (near_pt - obs.pos).angle()));
@@ -699,7 +773,7 @@ impl HumanSenses {
             let vp = self.tg[v].pos;
             for o in 0..n {
                 let obs = &w.persons[o];
-                if o == v || !obs.can_act() { continue }
+                if o == v || !obs.can_act() || !sched.due(o) { continue }
                 let dv = vp - obs.pos;
                 let r2 = dv.len2();
                 if r2 > k::CUE_STRIKES_M.v().powi(2) { continue }
@@ -720,7 +794,7 @@ impl HumanSenses {
     }
 
     #[allow(clippy::needless_range_loop)]
-    fn hearing(&mut self, w: &World, stimuli: &[Stimulus], out: &mut [Vec<Percept>]) {
+    fn hearing(&mut self, w: &World, stimuli: &[Stimulus], sched: &Schedule, out: &mut [Vec<Percept>]) {
         self.shots.clear();
         for s in stimuli {
             if let Stimulus::Shot { shooter, from, class, db_1m } = *s {
@@ -767,7 +841,7 @@ impl HumanSenses {
             }).map(|x| (x.pos, x.db_1m, x.t)));
             for l in 0..n {
                 let lp = &w.persons[l];
-                if l == sh.shooter.0 as usize || !lp.can_act() { continue }
+                if l == sh.shooter.0 as usize || !lp.can_act() || !sched.active(l) { continue }
                 let Some(snr) = Self::shot_snr(w, lp, self.rise[l], sh.from, sh.db_1m, sh.t_emit, &self.others) else { continue };
                 self.snr[si * n + l] = snr;
                 let din = self.din[l];
@@ -806,7 +880,7 @@ impl HumanSenses {
                 Stimulus::Blast { at, .. } => {
                     let r = k::BLAST_RANGE_M.v();
                     for (l, p) in w.persons.iter().enumerate() {
-                        if !p.can_act() { continue }
+                        if !p.can_act() || !sched.active(l) { continue }
                         let d = p.pos.dist(at);
                         if d <= r { out[l].push(Percept::Blast { at, dist_m: d }); }
                     }
@@ -819,6 +893,10 @@ impl HumanSenses {
 
 impl SensesModel for HumanSenses {
     fn perceive(&mut self, w: &World, stimuli: &[Stimulus], dt: f64, out: &mut Vec<Vec<Percept>>) {
+        self.perceive_scheduled(w, stimuli, &Schedule::all(w.persons.len(), dt), out)
+    }
+
+    fn perceive_scheduled(&mut self, w: &World, stimuli: &[Stimulus], sched: &Schedule, out: &mut Vec<Vec<Percept>>) {
         let n = w.persons.len();
         self.ensure(n);
         if w.terrain.walls.len() != self.walls_seen {
@@ -826,21 +904,39 @@ impl SensesModel for HumanSenses {
             self.clear_sight_cache();
         }
         out.resize_with(n, Vec::new);
-        for v in out.iter_mut() { v.clear(); }
+        // A list restarts after the step that consumed it (its owner was due); a listening man's
+        // list keeps what he heard since, for his next due step.
+        for (i, v) in out.iter_mut().enumerate() {
+            if self.was_due[i] || !sched.active(i) { v.clear(); }
+            self.was_due[i] = sched.due(i);
+        }
+        // A canister landing invalidates the cached smoke of every pair.
+        for c in &w.smoke { if c.emit_until > c.born && c.born > self.smoke_born { self.smoke_born = c.born; } }
         self.ground.clear();
         // Base of each body: the ground, or the floor / fire step of his excavation (core
-        // `World::body_base`), so eyes and silhouettes in a hole sit lower.
-        self.ground.extend(w.persons.iter().map(|p| w.body_base(p)));
+        // `World::body_base`), so eyes and silhouettes in a hole sit lower. Cached per man
+        // until he moves or changes posture (same values).
+        self.body.resize(n, (V2::new(f64::NAN, f64::NAN), 0, 0.0, 1.0));
+        for (i, p) in w.persons.iter().enumerate() {
+            let pc = posture_code(p.posture) | if p.is_casualty() { 4 } else { 0 };
+            let c = &mut self.body[i];
+            if c.0 != p.pos || c.1 != pc { *c = (p.pos, pc, w.body_base(p), w.exposed_fraction(p)); }
+            self.ground.push(c.2);
+        }
         w.index_smoke(&mut self.smoke_ix);
         self.opaque_depth = -k::SMOKE_OPAQUE.v().ln() + 1e-4;
         self.calls += 1;
-        self.vision(w, stimuli, dt, out);
-        self.fire_seen(w, stimuli, out);
-        self.hearing(w, stimuli, out);
+        self.vision(w, stimuli, sched, out);
+        self.fire_seen(w, stimuli, sched, out);
+        self.hearing(w, stimuli, sched, out);
     }
 
     fn integrate(&mut self, w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<Received>], dt: f64) {
+        self.integrate_scheduled(w, percepts, inbox, &Schedule::all(w.persons.len(), dt))
+    }
+
+    fn integrate_scheduled(&mut self, w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<Received>], sched: &Schedule) {
         for e in self.pending.drain(..) { w.log.push(e); }
-        integrate::integrate(w, percepts, inbox, dt, &mut self.next_key, &mut self.noticed);
+        integrate::integrate(w, percepts, inbox, sched, &mut self.next_key, &mut self.noticed);
     }
 }

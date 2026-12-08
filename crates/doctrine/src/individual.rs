@@ -46,6 +46,12 @@ pub(crate) const GRENADE_DANGER_M: f64 = 15.0;
 /// does not take several (grade C; 3 m is about the radius within which a grenade or a burst
 /// that hits one man also hits his neighbour, grade D).
 pub(crate) const MIN_SPACING_M: f64 = 3.5;
+/// Traversing area fire of a supporting weapon along a linear target: half the width swept
+/// either side of the target point, m, and the shift from one burst to the next along it, m
+/// (FM 23-45, 1940: distributed fire, the gun traversed between bursts; a section's target is
+/// about a squad's frontage; grade D for both figures: ~50 m, ~20 mils at 250 m).
+const SUPPORT_TRAVERSE_HALF_M: f64 = 25.0;
+const SUPPORT_TRAVERSE_STEP_M: f64 = 5.0;
 
 fn gunner_billet(role: Billet) -> Option<Billet> {
     match role {
@@ -194,6 +200,9 @@ pub struct Individual {
     clear_at_hold: Option<Time>,
     /// Base of fire: the direction its fire shifts along a work (latched once chosen).
     shift_dir: Option<bool>,
+    /// Base of fire: bursts fired in traversing area fire along a work (the gunner's place in
+    /// his sweep across the target).
+    traverse_k: u32,
     /// Line of fire to an unseen target (area fire, a heard or lost contact): (my place, the
     /// target, when checked, the posture it is clear from: None if masked), and the posture I
     /// must come up to for the current shot if lying down masks it (see `line_of_fire`).
@@ -253,6 +262,7 @@ impl Individual {
             clear_burst: None,
             clear_at_hold: None,
             shift_dir: None,
+            traverse_k: 0,
             fire_mask: None,
             fire_up: None,
             acks: VecDeque::new(),
@@ -375,8 +385,12 @@ impl Individual {
                     }
                 }
                 Content::Command(c) => {
-                    // "Get down!" and "Enemy, half right!" from any comrade nearby are heeded
-                    if (chain && addressed) || matches!(c, Command::GetDown | Command::Enemy { .. }) {
+                    // "Get down!" and "Enemy, half right!" from any comrade nearby are heeded:
+                    // from a man of my own unit, or one close by (a warning shouted to those
+                    // round him; 30 m grade D). A shout from another team 200 m off, half
+                    // heard, no longer pins a base of fire at its guns.
+                    let nearby = bv.unit_members.contains(&m.sender) || m.origin.dist(me.pos) <= 30.0;
+                    if (chain && addressed) || (nearby && matches!(c, Command::GetDown | Command::Enemy { .. })) {
                         cmds.push((m.sender, *c));
                     }
                 }
@@ -977,12 +991,23 @@ impl Individual {
 
     /// The gunner a gun number serves, found by billet (None if I am no gun number, or the
     /// gunner is down or is the acting leader).
+    /// A unit with several guns (an MG section of two crews) pairs its gun numbers with the
+    /// guns in roster order: the k-th assistant serves the k-th gun (each crew is told off to its
+    /// own gun: FM 23-45, 1940, M1919 squad of gunner, assistant and ammunition bearers; German
+    /// MG-Trupp of Schütze 1–3, H.Dv. 130/2a; grade B/C). Without it every assistant of a
+    /// two-gun section crowded the first gun and lay in its line of fire. If my gun is down or
+    /// its gunner leads the unit, I go to any gun still manned.
     fn my_gunner(&self, obs: &Observation, roles: &[(PersonId, Billet)], role: Billet, who: PersonId) -> Option<PersonId> {
         let g = gunner_billet(role)?;
-        roles
-            .iter()
-            .find(|(p, r)| *r == g && *p != who && Some(*p) != obs.billet.unit_leader && Self::alive(obs, *p))
-            .map(|x| x.0)
+        let usable = |p: PersonId| p != who && Some(p) != obs.billet.unit_leader && Self::alive(obs, p);
+        let k = roles.iter().filter(|(_, r)| *r == role).position(|(p, _)| *p == who);
+        let guns: Vec<PersonId> = roles.iter().filter(|(_, r)| *r == g).map(|x| x.0).collect();
+        if let Some(&mine) = k.and_then(|k| guns.get(k)) {
+            if usable(mine) {
+                return Some(mine);
+            }
+        }
+        guns.into_iter().find(|&p| usable(p))
     }
 
     /// My place on the unit's line through `pos`, spread ACROSS the facing over `frontage` m.
@@ -1576,11 +1601,37 @@ impl Individual {
                     return None; // nothing left along the work beyond the party: hold fire
                 }
                 let aim = w.point(s);
-                return (!far.iter().any(|f| f.dist(aim) < clearing::DANGER_CLOSE_M)).then_some(aim);
+                return (!far.iter().any(|f| clearing::endangers(obs.me.pos, aim, *f))).then_some(aim);
             }
         }
         if self.shifted {
             return Some(point + (point - me.pos).norm() * 100.0);
+        }
+        // A target on a linear work (a trench, or a bank the enemy lines) is a linear target: the
+        // supporting weapon distributes its fire over the stretch held by the enemy round the
+        // target point, traversing from burst to burst, instead of firing every burst at one
+        // spot or at a heard report placed tens of metres off it (FM 23-45, 1940, Browning MG
+        // M1919A4: distributed fire over a target of width, traversing between bursts; FM 7-10,
+        // 1944: the base of fire keeps the whole objective under fire; grade C. Sweep width and
+        // step grade D).
+        if support {
+            if let Some(w) = self.work_at(obs, point) {
+                let s0 = w.along(point);
+                let far = self.far_friends(obs);
+                let n = (2.0 * SUPPORT_TRAVERSE_HALF_M / SUPPORT_TRAVERSE_STEP_M).round().max(1.0) as u32;
+                for _ in 0..=n {
+                    // back and forth over [s0 - half, s0 + half]
+                    let k = self.traverse_k % (2 * n);
+                    let j = if k <= n { k } else { 2 * n - k };
+                    let s = s0 - SUPPORT_TRAVERSE_HALF_M + j as f64 * SUPPORT_TRAVERSE_STEP_M;
+                    let aim = w.point(s);
+                    if !far.iter().any(|f| clearing::endangers(me.pos, aim, *f)) {
+                        return Some(aim);
+                    }
+                    self.traverse_k = self.traverse_k.wrapping_add(1);
+                }
+                return None;
+            }
         }
         let heard = obs
             .belief
@@ -1589,7 +1640,7 @@ impl Individual {
             .max_by(|a, b| a.last_fired.total_cmp(&b.last_fired).then(b.key.0.cmp(&a.key.0)))
             .map(|c| c.pos);
         let aim = heard.unwrap_or(point);
-        if support && self.far_friends(obs).iter().any(|f| f.dist(aim) < clearing::DANGER_CLOSE_M) {
+        if support && self.far_friends(obs).iter().any(|f| clearing::endangers(me.pos, aim, *f)) {
             return None;
         }
         Some(aim)
@@ -1602,7 +1653,11 @@ impl Individual {
         obs.belief
             .friends
             .iter()
-            .filter(|f| f.who != me.id && !obs.billet.unit_members.contains(&f.who) && f.status != FriendStatus::Down && obs.t - f.at <= 60.0)
+            // a base of fire that loses sight of the assault (gone into the trench, behind the
+            // bank) presumes it still where last seen for a few minutes, and keeps its fire off
+            // the wounded lying there too (FM 7-10, 1944: supporting fire lifts or shifts by the
+            // assault's progress, not by whether it is in view; grade C, 180 s grade D)
+            .filter(|f| f.who != me.id && !obs.billet.unit_members.contains(&f.who) && obs.t - f.at <= 180.0)
             .map(|f| f.pos)
             .collect()
     }
@@ -1612,14 +1667,18 @@ impl Individual {
     /// believed on the work). Without friends seen on the work, after "shift fire" the front is
     /// taken at the target itself (the party is about to enter). None if the target is not on a
     /// work, or there is no party on it and no shift was called.
-    fn party_front(&mut self, obs: &Observation, point: V2, far: &[V2]) -> Option<(LinearWork, f64)> {
+    /// The linear work (trench, or bank) a support target point lies on, if any.
+    fn work_at(&mut self, obs: &Observation, point: V2) -> Option<LinearWork> {
         let tr = self.trench_map.get_or_insert_with(|| trenches(obs.map));
-        let work = tr
-            .iter()
+        tr.iter()
             .filter(|w| w.holds(point, 6.0, 3.0))
             .min_by(|x, y| x.lateral(point).total_cmp(&y.lateral(point)))
             .copied()
-            .or_else(|| crate::ground::bank_near(obs.map, point, 6.0, obs.me.pos))?;
+            .or_else(|| crate::ground::bank_near(obs.map, point, 6.0, obs.me.pos))
+    }
+
+    fn party_front(&mut self, obs: &Observation, point: V2, far: &[V2]) -> Option<(LinearWork, f64)> {
+        let work = self.work_at(obs, point)?;
         let on: Vec<f64> = far.iter().filter(|p| work.holds(**p, 8.0, 5.0)).map(|p| work.along(*p)).collect();
         if on.is_empty() && !self.shifted {
             return None;
@@ -1628,7 +1687,18 @@ impl Individual {
         // the party rolls from where it is toward the target (latched, so that it does not turn
         // about once the party has passed the target); without a party seen, away from the
         // nearer end of the work
-        let dir = *self.shift_dir.get_or_insert_with(|| if on.is_empty() { s_pt >= work.len() * 0.5 } else { on.iter().sum::<f64>() / on.len() as f64 <= s_pt });
+        // (a party that broke in on the target stretch itself rolls from the nearer end of the
+        // work toward the far one: the side of the target point it happens to be seen on first
+        // says nothing; before, a friend mark a few metres past the point latched the shift the
+        // wrong way and the base of fire fell silent for the rest of the fight)
+        let dir = *self.shift_dir.get_or_insert_with(|| {
+            if on.is_empty() {
+                // away from the nearer end, as documented above (the test was inverted)
+                return s_pt < work.len() * 0.5;
+            }
+            let m = on.iter().sum::<f64>() / on.len() as f64;
+            if (m - s_pt).abs() <= SUPPORT_TRAVERSE_HALF_M { m < work.len() * 0.5 } else { m <= s_pt }
+        });
         let w = if dir { work } else { work.flipped() };
         let front = far.iter().filter(|p| w.holds(**p, 8.0, 5.0)).map(|p| w.along(*p)).fold(f64::NEG_INFINITY, f64::max);
         let front = if front.is_finite() { front } else { w.along(point) };
@@ -1641,7 +1711,7 @@ impl Individual {
     /// seen than for area fire).
     fn support_safe(&mut self, obs: &Observation, point: V2, aim: V2, aimed: bool) -> bool {
         let far = self.far_friends(obs);
-        if far.iter().any(|f| f.dist(aim) < clearing::DANGER_CLOSE_M) {
+        if far.iter().any(|f| clearing::endangers(obs.me.pos, aim, *f)) {
             return false;
         }
         match self.party_front(obs, point, &far) {
@@ -1723,6 +1793,9 @@ impl Individual {
         let rounds = self.era.burst(class, &mut rng).min(me.loaded).max(1);
         plan.weapon.push(Act::Fire { at, rounds });
         self.last_shot = t;
+        if !aimed {
+            self.traverse_k = self.traverse_k.wrapping_add(1);
+        }
         plan.note(
             37,
             match (aimed, rounds > 1) {

@@ -61,6 +61,15 @@ pub(crate) const SHIFT_AHEAD_M: f64 = 35.0;
 /// A supporting weapon does not fire at a point this close to friends it believes there, m
 /// (grade D).
 pub(crate) const DANGER_CLOSE_M: f64 = 25.0;
+
+/// Does fire from `from` aimed at `aim` endanger a friend believed at `friend`? (A radial
+/// danger-close distance. A beaten-zone test, narrow across the line of fire and long along it,
+/// FM 23-45 1940, was tried: it lifted fire more often when the assault advanced along the line
+/// of fire and cut bocage attacker success from ~75 % to ~60 %; not adopted.)
+pub(crate) fn endangers(_from: V2, aim: V2, friend: V2) -> bool {
+    friend.dist(aim) < DANGER_CLOSE_M
+}
+
 /// An aimed shot from the base of fire at a man seen on the work needs this margin ahead of
 /// the clearing party's front, m (grade D).
 pub(crate) const AIMED_AHEAD_M: f64 = 15.0;

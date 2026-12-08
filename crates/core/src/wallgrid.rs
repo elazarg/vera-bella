@@ -178,17 +178,41 @@ impl Terrain {
     /// the ground nor gather optical depth). Runs are at most half a block long, so they touch
     /// at most the 2 x 2 blocks spanned by their end samples. Without a valid index: (n, false).
     pub fn sight_run(&self, a: crate::geom::V3, b: crate::geom::V3, s: usize, n: usize) -> (usize, bool) {
+        self.sight_runs(a, b, n).run(s)
+    }
+
+    /// `sight_run` for many runs of one march: the per-line setup (length, run size, index
+    /// check) done once.
+    #[inline]
+    pub fn sight_runs(&self, a: crate::geom::V3, b: crate::geom::V3, n: usize) -> SightRuns<'_> {
         let bt = &self.wall_grid.blocks;
-        if !bt.valid(self) { return (n, false) }
-        let seg = a.xy().dist(b.xy()) / n as f64;
-        let run = (((BLOCK as f64 * self.cell_m * 0.5) / seg.max(1e-9)) as usize).max(1);
-        let e = (s + run).min(n);
+        let valid = bt.valid(self);
+        let run = if valid {
+            let seg = a.xy().dist(b.xy()) / n as f64;
+            (((BLOCK as f64 * self.cell_m * 0.5) / seg.max(1e-9)) as usize).max(1)
+        } else { n };
+        SightRuns { bt, a, b, n, run, valid }
+    }
+}
+
+/// Runs of one sampled sight line (`Terrain::sight_runs`).
+pub struct SightRuns<'a> { bt: &'a BlockTops, a: crate::geom::V3, b: crate::geom::V3, n: usize, run: usize, valid: bool }
+impl SightRuns<'_> {
+    /// The run starting at sample `s`: (end exclusive, provably clear), as `Terrain::sight_run`.
+    #[inline]
+    pub fn run(&self, s: usize) -> (usize, bool) {
+        if !self.valid { return (self.n, false) }
+        let (bt, a, b, n) = (self.bt, self.a, self.b, self.n);
+        let e = (s + self.run).min(n);
         let p0 = a.lerp(b, s as f64 / n as f64);
         let p1 = a.lerp(b, (e - 1) as f64 / n as f64);
         let (b0, b1) = (bt.block_of(p0.x, p0.y), bt.block_of(p1.x, p1.y));
         let m = bt.top_at(b0).max(bt.top_at(b1)).max(bt.top_at((b0.0, b1.1))).max(bt.top_at((b1.0, b0.1)));
         (e, p0.z.min(p1.z) > m + 1e-6)
     }
+}
+
+impl Terrain {
 
     /// Visit, in ascending index, every wall that may come within `r` m of `p` (a superset).
     #[inline]

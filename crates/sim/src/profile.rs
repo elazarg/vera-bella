@@ -31,6 +31,10 @@ pub struct Profile {
     pub person_ticks: u64,
     /// Controller steps taken, by echelon index of the deciding person's unit (0 team/squad … ).
     pub decisions: u64,
+    /// Person perception steps taken (per-person rates: a man due at a perception step).
+    pub perceived: u64,
+    /// Person perception steps by engagement state (contact, alert, quiet) and by wake.
+    pub by_state: [u64; 4],
 }
 
 impl Profile {
@@ -43,8 +47,11 @@ impl Profile {
     pub fn report(&self, sim_s: f64, persons: usize) -> String {
         let tot = self.total().max(1e-12);
         let man_s = sim_s * persons as f64;
-        let mut s = format!("== stage profile: {} ticks, {:.0} s simulated, {} persons, {} decisions; kernel {:.3} s ({:.0}x real time)\n",
-            self.ticks, sim_s, persons, self.decisions, tot, sim_s / tot);
+        let mut s = format!("== stage profile: {} ticks, {:.0} s simulated, {} persons, {} perceptions ({:.2} s mean interval), {} decisions; kernel {:.3} s ({:.0}x real time)\n",
+            self.ticks, sim_s, persons, self.perceived, man_s / (self.perceived.max(1) as f64), self.decisions, tot, sim_s / tot);
+        let bs = self.by_state; let tot_s = bs.iter().sum::<u64>().max(1) as f64;
+        s += &format!("  man-steps by state (share of person perception slots): contact {:.0}%, alert {:.0}%, quiet {:.0}%, inactive {:.0}%\n",
+            100.0 * bs[0] as f64 / tot_s, 100.0 * bs[1] as f64 / tot_s, 100.0 * bs[2] as f64 / tot_s, 100.0 * bs[3] as f64 / tot_s);
         s += "  stage           seconds   share   us/man-s     calls\n";
         for st in STAGES {
             let i = st as usize;

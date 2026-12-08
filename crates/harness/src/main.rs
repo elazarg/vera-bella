@@ -279,6 +279,26 @@ fn main() {
             band("share of hits under 183 m (200 yd)", hr.iter().filter(|&&x| x < 183.0).count() as f64 / n, 0.65, 0.95, "ORO-T-160 p.8: ~80% of effective fire < 200 yd (C)");
             band("share of hits under 274 m (300 yd)", hr.iter().filter(|&&x| x < 274.0).count() as f64 / n, 0.80, 1.00, "ORO-T-160 p.8: ~90% < 300 yd (C)");
             let _ = q(&mut hr, 0.5);
+            // Per-range table: rounds fired by range to the aim point, enemy men hit by range,
+            // next to ORO-T-160 Table 1 (docs/03 section 4 row 5: computed single-round hit
+            // probability of a trained rifleman on the range, 3 s exposures). Combat rates should
+            // lie far below the range figures (row 6: degradation 7-10x and more); what matters is
+            // that the fall-off with range is at least as steep.
+            {
+                use rb_sim::stats::{RANGE_BINS, RANGE_BIN_M};
+                let oro = [1.00, 0.93, 0.76, 0.54, 0.38, 0.28, 0.22, 0.17];
+                let (mut rr, mut hh) = ([0u64; RANGE_BINS], [0u64; RANGE_BINS]);
+                for r in &every { for i in 0..RANGE_BINS { rr[i] += r.stats.range_rounds[i]; hh[i] += r.stats.range_hits[i]; } }
+                let (tr, th) = (rr.iter().sum::<u64>().max(1) as f64, hh.iter().sum::<u64>().max(1) as f64);
+                println!("  per-range (yd)   rounds  %rounds    hits  %hits   P(hit)/round  ORO-T-160 range P   ratio");
+                for i in 0..RANGE_BINS {
+                    let (a, b) = ((i as f64 * RANGE_BIN_M / 0.9144).round(), ((i + 1) as f64 * RANGE_BIN_M / 0.9144).round());
+                    let lbl = if i + 1 == RANGE_BINS { format!("{a:>4}+    ") } else { format!("{a:>4}-{b:<4}") };
+                    let p = hh[i] as f64 / rr[i].max(1) as f64;
+                    let (o, ratio) = oro.get(i).map_or(("    –".to_string(), "    –".to_string()), |o| (format!("{o:5.2}"), format!("{:5.0}", o / p.max(1e-6))));
+                    println!("  {lbl}    {:8} {:7.1}% {:7} {:6.1}%   {:10.4}    {}            {}", rr[i], 100.0 * rr[i] as f64 / tr, hh[i], 100.0 * hh[i] as f64 / th, p, o, ratio);
+                }
+            }
             let rounds: f64 = every.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum();
             let hits: f64 = every.iter().map(|r| (r.sides[0].hits + r.sides[1].hits) as f64).sum();
             band("rounds per hit, all scenarios", rounds / hits.max(1.0), 75.0, 300.0, "Rowland via secondary, unverified (D)");
@@ -288,7 +308,10 @@ fn main() {
                 let (ai, di) = if sc.attacker == rb_sim::scenario::US { (0, 1) } else { (1, 0) };
                 let att_loss: f64 = rs.iter().map(|r| r.sides[ai].incapacitated as f64).sum::<f64>() / rs.len() as f64;
                 let def_loss: f64 = rs.iter().map(|r| r.sides[di].incapacitated as f64).sum::<f64>() / rs.len() as f64;
-                println!("  {:<14} attacker success {:5.1}%  attacker incap {:5.1}  defender incap {:5.1}  ratio {:5.1}", name, 100.0 * att_win, att_loss, def_loss, att_loss / def_loss.max(0.1));
+                let hr: Vec<f64> = rs.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();
+                let near = hr.iter().filter(|&&x| x < 183.0).count() as f64 / hr.len().max(1) as f64;
+                let rph = rs.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum::<f64>() / rs.iter().map(|r| (r.sides[0].hits + r.sides[1].hits) as f64).sum::<f64>().max(1.0);
+                println!("  {:<14} attacker success {:5.1}%  attacker incap {:5.1}  defender incap {:5.1}  ratio {:5.1}   hits<183m {:4.2} ({} hits)  rounds/hit {:5.0}", name, 100.0 * att_win, att_loss, def_loss, att_loss / def_loss.max(0.1), near, hr.len(), rph);
                 if name == "lanzerath" {
                     band("lanzerath: frontal assaults fail", 1.0 - att_win, 0.8, 1.0, "docs/03 V1: three frontal attacks failed");
                     band("lanzerath: attacker/defender losses", att_loss / def_loss.max(0.1), 4.0, 100.0, "docs/03 V1: Wijers 92 German vs ~15 US over the whole day");

@@ -65,6 +65,8 @@ pub(crate) struct Consts {
     keep_heard: f64, keep_near_miss: f64, keep_seen: f64, keep_seen_firing: f64, keep_prone: f64, keep_friend_fire: f64, keep_tracer: f64, keep_strikes: f64,
 }
 impl Consts {
+    #[inline]
+    pub fn dt(&self) -> f64 { self.dt }
     pub fn new(dt: f64) -> Consts {
         let cu = dt / k::CUE_UNIT_S.v();
         let d = |tau: f64| (-dt / tau).exp();
@@ -171,7 +173,9 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &mut Noticed, members: 
     // Expected sector of enemy fire: the established main threat, else the watched sector. With
     // neither there is no expectation for fire to be "off". Only fire placed well enough counts
     // (a heard report beyond FLANK_RAD + 2 sd of its bearing error; a crack alone never does).
-    let expected = s.main_threat().filter(|x| x.1.intensity > 0.3).map(|x| x.0).or(expected_watch);
+    // The main threat as it stands after decay, evaluated once.
+    let mt = s.main_threat().map(|(b, x)| (b, x.intensity));
+    let expected = mt.filter(|x| x.1 > 0.3).map(|x| x.0).or(expected_watch);
     let flank_w = k::W_FLANK.v();
     let flank_rad = k::FLANK_RAD.v();
     let mut flank = 0.0;
@@ -179,7 +183,7 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &mut Noticed, members: 
         if err <= k::FLANK_MAX_ERR_RAD.v() && angle_diff(b, e).abs() > flank_rad + 2.0 * err { flank += flank_w * w; }
     };
     // Does he believe in a threat at all (a located one, or fire on him in the last minute)?
-    let threat_known = s.main_threat().is_some_and(|x| x.1.intensity > 0.1) || under_fire_at.is_some_and(|x| t - x < 60.0);
+    let threat_known = mt.is_some_and(|x| x.1 > 0.1) || under_fire_at.is_some_and(|x| t - x < 60.0);
 
     // Bearing of incoming fire this step (for a friend seen struck).
     let mut crack: Option<f64> = None;

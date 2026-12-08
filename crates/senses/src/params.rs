@@ -259,9 +259,19 @@ pub const FIRE_BEARING_SD_TRACER: Param = Param::new(0.05, "rad", Grade::D, "a t
 pub const RAPID_INTERVAL_S: Param = Param::new(3.0, "s", Grade::D, "aimed fire ~1 shot per 5-10 s, rapid ~1-2 s; estimate");
 /// Motion direction: |cos| of the angle to the reference above which motion is toward/away.
 pub const MOTION_DIR_COS: Param = Param::new(0.5, "1", Grade::D, "within 60 degrees of the line");
-/// Friend-pair sight lines beyond FRIEND_NEAR_M are refreshed at most every this many calls
-/// (staggered over pairs): cues there need not be fresher than ~2 s. A power of two.
-pub const FRIEND_LOS_REFRESH_CALLS: u64 = 4;
+/// Peripheral awareness of comrades (docs/05 §6.1, performance lever with a realism case): a
+/// man re-reads a comrade's cues, sight line and smoke every FRIEND_REFRESH_S; a neighbour
+/// within FRIEND_NEAR_M, or a man in his watched sector, every FRIEND_REFRESH_NEAR_S. Between
+/// readings the comrade's position is current (known by sight and sound) and his cues are the
+/// last read. Men check on comrades with glances every second or two while their attention is
+/// on their own sector; a posture or a burst lasts longer than that.
+pub const FRIEND_REFRESH_S: Param = Param::new(2.0, "s", Grade::T, "glance at comrades outside the sector every ~2 s");
+pub const FRIEND_REFRESH_NEAR_S: Param = Param::new(1.0, "s", Grade::T, "neighbours and men in the watched sector every ~1 s");
+/// Smoke transmittance of a seen (observer, target) pair is reused this long while both ends
+/// stay within their 2-m cells. Clouds change at the puff release interval (3 s,
+/// rb-effects SMOKE_PUFF_INTERVAL) and drift ~wind x 1.5 s (~5 m at 3 m/s), below a puff's
+/// 1-sd size (>= 8 m); a new canister landing resets every pair.
+pub const SMOKE_PAIR_REFRESH_S: Param = Param::new(1.5, "s", Grade::T, "half the puff release interval");
 
 // ---------------------------------------------------------------- situation estimate (docs/04 §3)
 //

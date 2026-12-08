@@ -6,6 +6,12 @@ use rb_core::{Side, Time, World, V2};
 pub fn class_ix(c: WeaponClass) -> usize { match c { WeaponClass::Rifle => 0, WeaponClass::Carbine => 1, WeaponClass::Smg => 2, WeaponClass::Lmg => 3, WeaponClass::Gpmg => 4, WeaponClass::Pistol => 5, WeaponClass::Grenade => 6 } }
 pub const CLASS_NAMES: [&str; 7] = ["rifle", "carbine", "smg", "lmg", "gpmg", "pistol", "grenade"];
 
+/// Width of a range bin: 50 yd, the bands of ORO-T-160 Table 1 (docs/03 section 4 row 5).
+pub const RANGE_BIN_M: f64 = 45.72;
+/// Bins 0..9 cover 0-450 yd; the last bin takes everything beyond.
+pub const RANGE_BINS: usize = 10;
+pub fn range_bin(r: f64) -> usize { ((r / RANGE_BIN_M).max(0.0) as usize).min(RANGE_BINS - 1) }
+
 #[derive(Clone, Debug, Default)]
 pub struct Stats {
     /// Rounds fired by side and weapon class.
@@ -23,6 +29,10 @@ pub struct Stats {
     /// Distance from the first shooter to the nearest enemy at the first shot, m.
     pub opening_range_m: Option<f64>,
     pub hit_ranges: Vec<f64>,
+    /// Rounds fired (by range from the shooter to his aim point) and enemy hits (by range to the
+    /// man hit), in 50 yd bins (`RANGE_BIN_M`), for the per-range comparison with ORO-T-160.
+    pub range_rounds: [u64; RANGE_BINS],
+    pub range_hits: [u64; RANGE_BINS],
     pub msgs_sent: u64,
     pub msgs_received: u64,
     pub msgs_lost: u64,
@@ -32,8 +42,9 @@ pub struct Stats {
 }
 impl Stats {
     pub fn new(_n: usize) -> Stats { Stats::default() }
-    pub fn on_shot(&mut self, side: Side, c: WeaponClass, rounds: u32, pos: V2, w: &World, t: Time) {
+    pub fn on_shot(&mut self, side: Side, c: WeaponClass, rounds: u32, pos: V2, aim: V2, w: &World, t: Time) {
         self.rounds[side.0 as usize][class_ix(c)] += rounds as u64;
+        self.range_rounds[range_bin(aim.dist(pos))] += rounds as u64;
         if self.first_shot_t.is_none() {
             self.first_shot_t = Some(t);
             self.opening_range_m = w.persons.iter().filter(|p| p.side != side && p.can_act()).map(|p| p.pos.dist(pos)).fold(None, |a: Option<f64>, d| Some(a.map_or(d, |x| x.min(d))));
@@ -43,6 +54,7 @@ impl Stats {
         if side == victim_side { self.fratricide_hits[side.0 as usize] += 1; self.fratricide_by_class[class_ix(c)] += 1; return }
         self.hits[side.0 as usize][class_ix(c)] += 1;
         self.hit_ranges.push(range);
+        self.range_hits[range_bin(range)] += 1;
     }
 }
 

@@ -212,6 +212,9 @@ fn messenger_claim(reversed: bool, billets: (Billet, Billet), seed: u64) -> (Bil
     }
     let mut sim = Sim::new(w, rb_sim::default_models(), ctrls);
     sim.policy.enabled = false;
+    // The scripts act and record at exact half-second instants (0.5 s, 3.5 s): every man decides
+    // every perception period (no per-state rates, docs/05 §6.1), which is what is under test here.
+    sim.rates.enabled = false;
     run_until(&mut sim, 1.0);
     let carrier = sim.w.person(m).carrying.as_ref().map(|c| c.0.sender).expect("messenger tasked");
     let winner = sim.w.person(carrier).billet;
@@ -273,6 +276,9 @@ fn interrupted_order_is_truncated() {
     let (rifle, _) = script(vec![]);
     let mut sim = Sim::new(w, rb_sim::default_models(), vec![leader, rifle]);
     sim.policy.enabled = false;
+    // The scripts act and record at exact half-second instants (0.5 s, 3.5 s): every man decides
+    // every perception period (no per-state rates, docs/05 §6.1), which is what is under test here.
+    sim.rates.enabled = false;
     run_until(&mut sim, 8.0);
     let ev = &sim.w.log.events;
     let said = ev.iter().find_map(|e| match e { Event::MsgInterrupted { said, id, .. } if id.0 == 1 => Some(*said), _ => None }).expect("interrupted");
