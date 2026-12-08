@@ -1,0 +1,258 @@
+// UI: HUD, timeline, minimap, inspect panel, overlay labels, picking.
+import { BIO, LOOK, M, SCENE, Selection, TER, playing, speed, tNow } from './state.js';
+import { SIDES, TUNE } from './config.js';
+import { bsearch, clamp, fmtT, rgb } from './math.js';
+import { BUSY, NERVE, PACE, POSTURE, REGIONS, STATUS } from './decode.js';
+import { PS, personAt, sampleAt } from './query.js';
+import { cam, project, unproject } from './camera.js';
+import { groundH, groundZ } from './scene.js';
+import { figureScale } from './frame.js';
+
+const $ = id => document.getElementById(id);
+const ov = $('ov'), og = ov.getContext('2d');
+const mm = $('mm'), mg = mm.getContext('2d'); let mmBase = null, mmScale = 1;
+const tl = $('tl'), tg = tl.getContext('2d');
+let tallyCache = '', lastTickerKey = '', inspectKey = '', inspectTab = 'state';
+// Forget the HUD caches and the minimap base (a new replay is loading).
+function resetHUD() { tallyCache = ''; lastTickerKey = ''; inspectKey = ''; inspectTab = 'state'; mmBase = null; }
+function setInspectTab(tab) { inspectTab = tab; }
+
+function setupUI() {
+  $('title').textContent = M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1) + (M.meta.seed !== undefined ? ` · seed ${M.meta.seed}` : '');
+  $('sub').textContent = M.summary + (M.version < 2 ? ' (schema v1 replay: reduced detail)' : ''); $('sub').title = M.summary;
+  $('kick').textContent = `After-action replay · ${LOOK.E.label} · ${BIO.label}`;
+  // minimap base: albedo with hill shading, fitted into ~220 px
+  const t = TER, maxS = 220; mmScale = Math.min(maxS / t.w, maxS / t.h);
+  mm.width = Math.round(t.w * mmScale); mm.height = Math.round(t.h * mmScale);
+  mmBase = document.createElement('canvas'); mmBase.width = mm.width; mmBase.height = mm.height;
+  const g = mmBase.getContext('2d'); g.drawImage(SCENE.albedoCv, 0, 0, mm.width, mm.height);
+  const img = g.getImageData(0, 0, mm.width, mm.height);
+  for (let y = 0; y < mm.height; y++) for (let x = 0; x < mm.width; x++) {
+    const wx = x / mmScale, wy = t.h - y / mmScale, d = 4;
+    const s = clamp(1 + (groundH(wx - d, wy) - groundH(wx + d, wy) + groundH(wx, wy + d) - groundH(wx, wy - d)) * 0.25, 0.6, 1.35);
+    const o = (y * mm.width + x) * 4; img.data[o] *= s; img.data[o + 1] *= s; img.data[o + 2] *= s;
+  }
+  g.putImageData(img, 0, 0);
+  g.lineCap = 'round';
+  if (t.exc) for (const e of t.exc) {
+    g.strokeStyle = 'rgba(40,30,20,.95)'; g.lineWidth = Math.max(1.2, e.w * mmScale);
+    g.beginPath(); const T = e.trace; g.moveTo(T[0][0] * mmScale, (t.h - T[0][1]) * mmScale);
+    if (T.length === 1) g.lineTo(T[0][0] * mmScale + 0.5, (t.h - T[0][1]) * mmScale); for (let k = 1; k < T.length; k++) g.lineTo(T[k][0] * mmScale, (t.h - T[k][1]) * mmScale); g.stroke();
+  }
+  for (const w of t.walls) { g.strokeStyle = w.mat === 'Hedge' ? 'rgba(30,50,24,.9)' : w.mat === 'Earth' ? 'rgba(80,64,44,.8)' : 'rgba(225,218,200,.9)'; g.lineWidth = w.mat === 'Hedge' ? 1.6 : 1; g.beginPath(); g.moveTo(w.ax * mmScale, (t.h - w.ay) * mmScale); g.lineTo(w.bx * mmScale, (t.h - w.by) * mmScale); g.stroke(); }
+  // timeline ticks
+  M.tlMarks = [];
+  for (const e of M.events) if (e.kind === 'died' || e.kind === 'down') M.tlMarks.push({ t: e.t, side: M.persons[e.a]?.side ?? 0, died: e.kind === 'died' });
+  $('outcome').textContent = '';
+}
+
+function drawTimeline() {
+  const dpr = Math.min(2, devicePixelRatio || 1), W = tl.clientWidth, H = tl.clientHeight;
+  if (tl.width !== Math.round(W * dpr)) { tl.width = Math.round(W * dpr); tl.height = Math.round(H * dpr); }
+  tg.setTransform(dpr, 0, 0, dpr, 0, 0); tg.clearRect(0, 0, W, H);
+  const D = M.duration, X = t => 6 + (W - 12) * t / D;
+  // fire intensity histogram
+  const bins = Math.max(10, Math.floor((W - 12) / 3));
+  if (!M.hist || M.hist.length !== bins) { M.hist = new Float32Array(bins); for (let q = 0; q < M.nShots; q++) M.hist[Math.min(bins - 1, Math.floor(M.shots[q * 7] / D * bins))] += M.shots[q * 7 + 6]; }
+  const hist = M.hist; let hm = 1; for (const v of hist) hm = Math.max(hm, v);
+  tg.fillStyle = 'rgba(201,168,90,0.35)';
+  for (let b = 0; b < bins; b++) { const h = Math.sqrt(hist[b] / hm) * 16; tg.fillRect(6 + b * (W - 12) / bins, 26 - h, Math.max(1, (W - 12) / bins - 0.5), h); }
+  tg.fillStyle = '#3a3528'; tg.fillRect(6, 27, W - 12, 3);
+  tg.fillStyle = '#c9a85a'; tg.fillRect(6, 27, X(tNow) - 6, 3);
+  for (const m of M.tlMarks) { const c = SIDES[m.side].marker; tg.fillStyle = rgb(c, m.died ? 1 : 0.7); tg.fillRect(X(m.t) - 0.5, m.side ? 33 : 31, 1.5, m.died ? 8 : 5); }
+  // minute ticks
+  tg.fillStyle = '#6f6858'; tg.font = '9px "Courier New", monospace';
+  const step = D > 1200 ? 300 : D > 400 ? 120 : 60;
+  for (let s = 0; s <= D; s += step) { tg.fillRect(X(s), 22, 1, 4); tg.fillText(fmtT(s), X(s) + 2, 9); }
+  // head
+  tg.fillStyle = '#ece3cc'; tg.beginPath(); tg.moveTo(X(tNow) - 5, 18); tg.lineTo(X(tNow) + 5, 18); tg.lineTo(X(tNow), 26); tg.fill();
+  tg.fillRect(X(tNow) - 0.5, 18, 1, 24);
+}
+
+function drawMinimap() {
+  if (!mmBase) return;
+  mg.drawImage(mmBase, 0, 0);
+  const t = TER, [s0, s1, fr] = sampleAt(M, tNow), st = { ...PS }, X = x => x * mmScale, Y = y => (t.h - y) * mmScale;
+  // fire of the last 3 s: faint lines from shooter to aim point
+  const sh = M.shots, q0 = bsearch(sh, 7, M.nShots, tNow - 3), q1 = bsearch(sh, 7, M.nShots, tNow);
+  mg.lineWidth = 1;
+  for (let q = Math.max(q0, q1 - 300); q < q1; q++) { const o = q * 7, c = SIDES[M.persons[sh[o + 1]].side % SIDES.length].marker; mg.strokeStyle = rgb(c, 1, 0.35 * (1 - (tNow - sh[o]) / 3)); mg.beginPath(); mg.moveTo(X(sh[o + 2]), Y(sh[o + 3])); mg.lineTo(X(sh[o + 4]), Y(sh[o + 5])); mg.stroke(); }
+  for (let i = 0; i < M.np; i++) {
+    personAt(M, i, s0, s1, fr, st); const c = SIDES[M.persons[i].side % SIDES.length].marker;
+    const x = X(st.x), y = Y(st.y);
+    if (st.status >= 2) { mg.strokeStyle = 'rgba(24,20,16,.8)'; mg.beginPath(); mg.moveTo(x - 1.5, y - 1.5); mg.lineTo(x + 1.5, y + 1.5); mg.moveTo(x + 1.5, y - 1.5); mg.lineTo(x - 1.5, y + 1.5); mg.stroke(); continue; }
+    mg.fillStyle = 'rgba(0,0,0,.55)'; mg.fillRect(x - 2, y - 2, 4, 4);
+    mg.fillStyle = rgb(c); mg.fillRect(x - 1.5, y - 1.5, 3, 3);
+  }
+  if (M.meta.objective) { // objective: a brass diamond
+    const [ox, oy] = M.meta.objective, x = X(ox), y = Y(oy);
+    mg.strokeStyle = 'rgba(0,0,0,.6)'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(x, y - 5); mg.lineTo(x + 5, y); mg.lineTo(x, y + 5); mg.lineTo(x - 5, y); mg.closePath(); mg.stroke();
+    mg.strokeStyle = '#d8b765'; mg.lineWidth = 1.5; mg.stroke(); mg.lineWidth = 1;
+  }
+  // camera footprint
+  const cs = [[0, 0], [cam.W, 0], [cam.W, cam.H], [0, cam.H]].map(([x, y]) => unproject(x, y));
+  mg.strokeStyle = 'rgba(236,227,204,.85)'; mg.fillStyle = 'rgba(236,227,204,.07)'; mg.lineWidth = 1; mg.beginPath();
+  cs.forEach(([x, y], i) => { const px = x * mmScale, py = (t.h - y) * mmScale; i ? mg.lineTo(px, py) : mg.moveTo(px, py); }); mg.closePath(); mg.fill(); mg.stroke();
+}
+
+function updateHUD() {
+  $('clock').textContent = fmtT(tNow);
+  $('outcome').textContent = tNow >= M.duration - 0.5 ? M.outcome.replace(/([a-z])([A-Z])/g, '$1 $2') : (playing ? `▶ ${speed}×` : '❚❚ paused');
+  const [s0, s1, fr] = sampleAt(M, tNow), st = { ...PS };
+  const c = [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]];
+  for (let i = 0; i < M.np; i++) { personAt(M, i, s0, s1, fr, st); const r = c[M.persons[i].side]; r[0]++; if (st.status === 3) r[3]++; else if (st.status === 2) r[2]++; else { r[1]++; if (st.status === 1) r[4]++; if (st.nerve >= 1) r[5]++; } }
+  const html = [0, 1].map(s => `<div class="side" style="color:${rgb(SIDES[s].marker)}"><i style="background:${rgb(SIDES[s].marker)}"></i>${M.meta.sides?.[s] || SIDES[s].name}</div><div class="n"><b>${c[s][1]}</b>/${c[s][0]} in action · ${c[s][4]} wnd · ${c[s][5]} pinned+<br><b>${c[s][2]}</b> down · <b>${c[s][3]}</b> dead</div>`).join('');
+  if (html !== tallyCache) { $('tally').innerHTML = html; tallyCache = html; }
+  // ticker: last events before now
+  let j = M.events.length; { let lo = 0, hi = M.events.length; while (lo < hi) { const m = (lo + hi) >> 1; if (M.events[m].t <= tNow) lo = m + 1; else hi = m; } j = lo; }
+  const recent = []; for (let q = j - 1; q >= 0 && recent.length < 5; q--) { const e = M.events[q]; if (tNow - e.t > 40) break; if (e.kind === 'lod' || e.kind === 'nerve' && e.text.includes('Steady')) continue; recent.push(e); }
+  const key = recent.map(e => e.t + e.text).join('|');
+  if (key !== lastTickerKey) {
+    lastTickerKey = key;
+    $('ticker').innerHTML = recent.reverse().map(e => `<div class="${e.kind === 'hit' || e.kind === 'died' || e.kind === 'down' ? 'hit' : ''}"><span class="t">${fmtT(e.t)}</span>${esc(prettyEvent(e.text))}</div>`).join('');
+  }
+  updateInspect(s0, s1, fr);
+}
+const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const prettyEvent = s => s.replace(/\(Voice \{ shout: (true|false) \}\)/g, (m, a) => a === 'true' ? '(shouts)' : '(says)').replace(/\(Runner\)/g, '(runner)').replace(/Person\((\d+)\)/g, (m, i) => M.persons[+i] ? M.persons[+i].name : m).replace(/Unit\((\d+)\)/g, (m, i) => M.units[+i] ? M.units[+i].name : m);
+
+function updateInspect(s0, s1, fr) {
+  const el = $('inspect'), i = Selection.id;
+  if (i < 0) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+  const P = M.persons[i], st = personAt(M, i, s0, s1, fr, { ...PS });
+  const unit = M.units[P.unit]?.name || '';
+  let leaderNote = '';
+  if (M.leaders.length) { let cur = -1; for (const l of M.leaders) { if (l.t > tNow) break; if (l.unit === P.unit) cur = l.who; } if (cur === i) leaderNote = ' · leads unit'; }
+  const wounds = M.woundsBy[i].filter(w => w.t <= tNow).map(w => `${REGIONS[w.region] || '?'} (AIS ${w.ais}) at ${fmtT(w.t)}`);
+  let fired = 0; { const ts = M.shotsBy[i]; let lo = 0, hi = ts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ts[m] <= tNow) lo = m + 1; else hi = m; } if (lo > 0) fired = M.roundsBy[i][lo - 1]; }
+  const rows = [
+    ['Side', M.meta.sides?.[P.side] || SIDES[P.side].name], ['Unit', unit + leaderNote], ['Billet', P.billet.replace(/([a-z])([A-Z])/g, '$1 $2')], ['Weapon', P.weapon || P.wclass],
+    ['Condition', STATUS[st.status] + (st.ooa ? ' · out of action' : '')], ['Nerve', NERVE[st.nerve]], ['Suppression', st.sup.toFixed(2)],
+    ['Posture', POSTURE[st.posture]], ['Movement', st.status >= 2 ? '—' : PACE[st.pace] + (st.speed > 0.2 ? ` (${st.speed.toFixed(1)} m/s)` : '')],
+    ['Busy', BUSY[st.busy] || '—'], ['Rounds carried', M.version >= 2 ? String(st.ammo) : 'n/a'], ['Grenades', M.version >= 2 ? String(st.gren) : 'n/a'],
+    ['Rounds fired', String(fired)], ['Position', `${st.x.toFixed(0)}, ${st.y.toFixed(0)} m`],
+  ];
+  if (st.lod) rows.push(['Fidelity', 'element (coarse)']);
+  const hist = M.eventsBy[i].filter(e => e.kind !== 'lod').slice(-60);
+  const trace = traceHTML(i);
+  const tab = trace.html ? inspectTab : 'state';
+  const key = i + '|' + tab + '|' + (tab === 'state' ? rows.map(r => r[1]).join('|') + wounds.join() + (hist.findLast?.(e => e.t <= tNow)?.t ?? '') : trace.key);
+  if (key === inspectKey && el.style.display === 'block') return;
+  inspectKey = key;
+  const tabs = trace.html ? `<div class="tabs"><span id="itS" class="${tab === 'state' ? 'on' : ''}">State</span><span id="itT" class="${tab === 'trace' ? 'on' : ''}">Order trace</span></div>` : '';
+  el.innerHTML = `<span class="x" id="ix">✕</span><div class="kicker">Inspect · #${i} · ${esc(unit)}</div><h2>${esc(P.name)}</h2>` + tabs +
+    (tab === 'trace' ? trace.html :
+    rows.map(r => `<div class="row"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('') +
+    (wounds.length ? `<div class="row"><span>Wounds</span><span style="text-align:right">${wounds.map(esc).join('<br>')}</span></div>` : '') +
+    `<div class="hist">${hist.filter(e => e.t <= tNow).slice(-12).map(e => `<div class="past">${fmtT(e.t)} ${esc(prettyEvent(e.text))}</div>`).join('')}</div>`);
+  el.style.display = 'block';
+  if (tabs) { $('itS').onclick = () => { inspectTab = 'state'; inspectKey = ''; }; $('itT').onclick = () => { inspectTab = 'trace'; inspectKey = ''; }; }
+  $('ix').onclick = () => { Selection.id = -1; cam.follow = -1; };
+}
+
+// The order trace of person i up to now (v3 replays): active order and the rest held; timestamped rows (orders
+// sent and to whom, messages received and how understood, adoptions, reason changes,
+// refusals); and for his own orders what HE knows (acknowledgements heard) kept apart from
+// what the observer knows (receipt and adoption by the addressee).
+const QUAL = ['clear', 'partial', 'garbled'];
+function whoName(k) { const P = M.persons[k]; return P ? `${P.name}` : `#${k}`; }
+function toName(to) { const m = /^([PU])(\d+)$/.exec(to || ''); if (!m) return to || '?'; return m[1] === 'P' ? whoName(+m[2]) : (M.units[+m[2]]?.name || to); }
+function msgWhat(m) { return m ? m.text.replace(/^.*?: /, '') : '?'; }
+function traceHTML(i) {
+  if (!M.traceBy) return { key: '', html: '' };
+  const rows = M.traceBy[i]; let n = 0; while (n < rows.length && rows[n].t <= tNow) n++;
+  const key = n + '';
+  const past = rows.slice(0, n);
+  // active order: the controller's pick ('active' rows); the other orders held are the rest of his briefing
+  const held = new Map(); let act = null, order = null;
+  for (const r of past) { if (r.kind === 'adopt') { held.set(r.x, r); order = r; } else if (r.kind === 'active') act = r; }
+  if (M.hasActive) order = act && act.x >= 0 ? (held.get(act.x) || { text: `order ${act.x}`, msg: 0, t: act.t }) : null;
+  const orderSince = order && act && M.hasActive ? act.t : order?.t;
+  const rest = [...held.values()].filter(r => r !== order);
+  const line = r => {
+    const m = M.msgs.get(r.msg);
+    switch (r.kind) {
+      case 'send': return `▸ ${m.ch} → ${toName(m.to)}: ${msgWhat(m)} [${m.id}]`;
+      case 'recv': return `◂ ${m ? whoName(m.from) + ': ' + msgWhat(m) : 'msg ' + r.msg} — ${QUAL[r.x] || '?'}${r.text === 'o' ? ', overheard' : ''} [${r.msg}]`;
+      case 'adopt': return r.msg < 0 ? `✓ order held from the start: ${r.text}` : `✓ adopted order: ${r.text} [${r.msg}]`;
+      case 'reason': return `· ${M.reasons[r.x] ?? r.text}`;
+      case 'active': return r.x < 0 ? '► no order in force' : `► acting on: ${held.get(r.x)?.text ?? 'order ' + r.x}`;
+      case 'refused': return `✕ refused ${r.text}`;
+      case 'lost': return `✕ missed [${r.msg}]: ${r.text}`;
+      case 'interrupt': return `✕ broke off [${r.msg}] after ${Math.round(r.x * 100)}%`;
+      default: return r.kind;
+    }
+  };
+  // his orders: sender's knowledge vs observer's truth
+  const mine = past.filter(r => r.kind === 'send' && M.msgs.get(r.msg)?.order !== null).slice(-4);
+  const ords = mine.map(r => {
+    const m = M.msgs.get(r.msg), acks = (M.acksOf.get(m.id) || []).filter(a => a.t <= tNow);
+    const know = acks.length ? acks.map(a => `${a.again ? 'asked to repeat' : 'acknowledged'} by ${whoName(a.from)} ${fmtT(a.t)}`).join('; ') : (tNow < m.t + m.dur ? 'still speaking' : 'no acknowledgement heard');
+    const tgt = /^P(\d+)$/.exec(m.to); const addr = tgt ? +tgt[1] : -1;
+    const truth = [];
+    if (M.traceBy) for (const k of (addr >= 0 ? [addr] : M.persons.map((_, q) => q))) for (const x of M.traceBy[k]) {
+      if (x.t > tNow || x.msg !== m.id) continue;
+      if (x.kind === 'recv' && x.text === 'a') truth.push(`${whoName(k)} got it ${QUAL[x.x]} ${fmtT(x.t)}`);
+      if (x.kind === 'adopt') truth.push(`${whoName(k)} adopted it ${fmtT(x.t)}`);
+      if (x.kind === 'lost') truth.push(`lost: ${x.text}`);
+    }
+    return `<div class="ord">[${m.id}] ${esc(msgWhat(m))} → ${esc(toName(m.to))} at ${fmtT(m.t)}<br><span class="know">HE KNOWS: ${esc(know)}</span><br><span class="truth">OBSERVER: ${esc(truth.length ? truth.slice(0, 3).join('; ') : (tNow < m.t + m.dur ? 'in transmission' : 'not received'))}</span></div>`;
+  }).join('');
+  const html = `<div class="row"><span>${M.hasActive ? 'Active order' : 'Last order adopted'}</span><span style="text-align:right">${order ? esc(order.text) + ` <span style="color:var(--faint)">${M.hasActive ? 'since ' + fmtT(orderSince) : order.msg < 0 ? 'from start' : fmtT(order.t)}</span>` : '—'}</span></div>` +
+    (rest.length ? `<div class="sec">Also holds</div>${rest.map(r => `<div class="row"><span style="color:var(--faint)">${r.msg < 0 ? 'from start' : fmtT(r.t)}</span><span style="text-align:right">${esc(r.text)}</span></div>`).join('')}` : '') +
+    (ords ? `<div class="sec">His orders: his view / truth</div>${ords}` : '') +
+    `<div class="tr">${past.slice(-14).map(r => `<div class="k-${r.kind}" title="${esc(line(r))}"><span class="t">${fmtT(r.t)}</span>${esc(line(r))}</div>`).join('')}</div>`;
+  return { key: key + '|' + (mine.length ? Math.floor(tNow * 2) : ''), html };
+}
+
+function drawOverlay() {
+  const dpr = Math.min(2, devicePixelRatio || 1), W = ov.clientWidth, H = ov.clientHeight;
+  if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); }
+  og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, W, H);
+  // labels for selected / hovered
+  for (const i of [Selection.id, Selection.hover]) {
+    if (i < 0 || !M.screen) continue;
+    const x = M.screen[i * 3], y = M.screen[i * 3 + 1] - 1.9 * Math.cos(TUNE.pitch) * cam.zoom * figureScale() - 8;
+    const P = M.persons[i], txt = `${P.name} · ${M.units[P.unit]?.name || ''}`;
+    og.font = '11px "Courier New", monospace'; const w = og.measureText(txt).width + 10;
+    og.fillStyle = 'rgba(24,22,17,.82)'; og.fillRect(x - w / 2, y - 14, w, 16);
+    og.strokeStyle = rgb(SIDES[P.side].marker, 1, 0.8); og.strokeRect(x - w / 2 + 0.5, y - 13.5, w - 1, 15);
+    og.fillStyle = '#ece3cc'; og.textAlign = 'center'; og.fillText(txt, x, y - 3); og.textAlign = 'left';
+  }
+  // objective: a brass diamond on a short staff where the scenario puts it
+  if (M.meta.objective) {
+    const [ox, oy] = M.meta.objective, [x, y0] = project(ox, oy, groundZ(ox, oy)), y = y0 - 18;
+    if (x > -20 && x < W + 20 && y0 > -20 && y0 < H + 20) {
+      og.strokeStyle = 'rgba(20,16,10,.7)'; og.lineWidth = 3; og.beginPath(); og.moveTo(x, y0); og.lineTo(x, y + 6); og.stroke();
+      og.strokeStyle = '#d8b765'; og.lineWidth = 1; og.stroke();
+      og.beginPath(); og.moveTo(x, y - 6); og.lineTo(x + 6, y); og.lineTo(x, y + 6); og.lineTo(x - 6, y); og.closePath();
+      og.fillStyle = 'rgba(216,183,101,.85)'; og.strokeStyle = 'rgba(20,16,10,.8)'; og.lineWidth = 1.5; og.fill(); og.stroke();
+      og.font = '10px "Courier New", monospace'; og.fillStyle = 'rgba(236,227,204,.9)'; og.textAlign = 'center'; og.fillText('OBJ', x, y - 10); og.textAlign = 'left';
+    }
+  }
+  // scale bar
+  const m = cam.zoom >= 8 ? 10 : cam.zoom >= 2 ? 50 : 100, px = m * cam.zoom;
+  og.shadowColor = 'rgba(0,0,0,.8)'; og.shadowBlur = 3; // readable over snow and smoke
+  og.fillStyle = 'rgba(236,227,204,.9)'; og.fillRect(W - 250 - px, H - 106, px, 2); og.fillRect(W - 250 - px, H - 110, 1, 6); og.fillRect(W - 250, H - 110, 1, 6);
+  og.font = '10px "Courier New", monospace'; og.fillText(`${m} m`, W - 250 - px, H - 113);
+  // compass: north arrow
+  const nx = Math.sin(-cam.yaw) , ny = Math.cos(-cam.yaw) * Math.sin(TUNE.pitch);
+  const cx = W - 254 - px - 30, cy = H - 108, L = 12, nl = Math.hypot(nx, ny);
+  og.strokeStyle = 'rgba(236,227,204,.85)'; og.beginPath(); og.moveTo(cx - nx / nl * L, cy + ny / nl * L); og.lineTo(cx + nx / nl * L, cy - ny / nl * L); og.stroke();
+  og.fillText('N', cx + nx / nl * (L + 6) - 3, cy - ny / nl * (L + 6) + 3);
+  og.shadowBlur = 0; og.shadowColor = 'rgba(0,0,0,0)';
+}
+
+function pick(px, py) { // nearest figure to a screen point → person index or -1
+  if (!M?.screen) return -1;
+  const k = figureScale(), hgt = 1.6 * Math.cos(TUNE.pitch) * cam.zoom * k; let best = -1, bd = 1e9;
+  for (let i = 0; i < M.np; i++) {
+    const x = M.screen[i * 3], y = M.screen[i * 3 + 1], down = M.screen[i * 3 + 2];
+    const cy = down ? y : y - hgt * 0.5, rx = Math.max(7, hgt * (down ? 0.6 : 0.35)), ry = Math.max(9, down ? hgt * 0.4 : hgt * 0.6);
+    const d = Math.hypot((px - x) / rx, (py - cy) / ry);
+    if (d < 1 && d < bd + (down ? 0.3 : 0)) { bd = d; best = i; }
+  }
+  return best;
+}
+
+export { $, drawMinimap, drawOverlay, drawTimeline, esc, mm, mmScale, pick, resetHUD, setInspectTab, setupUI, tl, updateHUD };

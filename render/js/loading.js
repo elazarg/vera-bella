@@ -1,0 +1,102 @@
+// Loading: open a replay (URL, file, drop, back/forward), build its scene, apply URL parameters.
+// One replay at a time. Loading another (browser, prev/next, file, drop, back/forward) frees the
+// previous scene's GL objects and resets selection, follow, playback, timeline and HUD caches.
+// While a replay is shown the next one loads behind it (progress in #status); a failed load
+// leaves the current one in place. The first load uses the full-screen loading plate.
+import { M, SCENE, Selection, TER, loadToken, set, showMarkers, tNow } from './state.js';
+import { clamp, lerp } from './math.js';
+import { decode } from './decode.js';
+import { PS, personAt, sampleAt } from './query.js';
+import { cam } from './camera.js';
+import { glc } from './gl.js';
+import { buildScene, disposeScene } from './scene.js';
+import { $, resetHUD, setInspectTab, setupUI } from './ui.js';
+import { setSpeed, togglePlay } from './input.js';
+import { GAL, renderGallery } from './browser.js';
+
+function status(msg) {
+  if (!M) { $('lmsg').textContent = msg; return; }
+  const el = $('status'); el.textContent = msg; el.style.display = msg ? 'block' : 'none';
+}
+function resetView() {
+  set({ playing: false }); $('play').textContent = '▶ Play'; set({ tNow: 0 });
+  Selection.id = -1; Selection.hover = -1; cam.follow = -1; cam.rot = 0; set({ drag: null });
+  resetHUD();
+  $('ticker').innerHTML = ''; $('inspect').style.display = 'none'; $('inspect').innerHTML = '';
+}
+async function loadJSON(obj, initial, token = loadToken) {
+  status('Building terrain and figures…');
+  await new Promise(r => setTimeout(r, 20));
+  if (token !== loadToken) return; // superseded by a later load
+  const t0 = performance.now();
+  const next = decode(obj); // throws on a malformed file before anything is torn down
+  disposeScene(SCENE); set({ SCENE: null }); resetView();
+  set({ M: next }); set({ SCENE: buildScene() }); setupUI();
+  // initial camera: attackers advance up-screen; frame the attackers and the objective
+  const [s0] = sampleAt(M, 0); const att = M.meta.attacker ?? 0; let ax = 0, ay = 0, n = 0;
+  for (let i = 0; i < M.np; i++) if (M.persons[i].side === att) { ax += M.X[s0 * M.np + i]; ay += M.Y[s0 * M.np + i]; n++; }
+  ax /= Math.max(1, n); ay /= Math.max(1, n);
+  const obj2 = M.meta.objective || [TER.w / 2, TER.h / 2];
+  const dir = Math.atan2(obj2[1] - ay, obj2[0] - ax);
+  cam.yaw0 = dir - Math.PI / 2 + Math.PI / 4; cam.yaw = cam.yawTarget = cam.yaw0;
+  cam.tx = lerp(ax, obj2[0], 0.55); cam.ty = lerp(ay, obj2[1], 0.55);
+  const span = Math.hypot(obj2[0] - ax, obj2[1] - ay) + 120;
+  cam.W = glc.clientWidth; cam.H = glc.clientHeight; cam.zoom = clamp(Math.min(cam.W, cam.H * 1.3) / span, 0.6, 12);
+  set({ tNow: 0 });
+  if (initial) applyParams();
+  cam.zoomT = cam.zoom; cam.anchor = null;
+  $('loading').style.display = 'none'; status('');
+  console.log(`scene built in ${(performance.now() - t0).toFixed(0)} ms: ${M.np} persons, ${M.ns} samples, ${SCENE.statics.length} scenery sprites, ${M.nShots} shots`);
+}
+function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel, follow, x, y, play, speed, markers, tab (state|trace)
+  const q = new URLSearchParams(location.search);
+  if (q.has('t')) set({ tNow: +q.get('t') });
+  if (q.has('rot')) { const r = +q.get('rot'); cam.rot = r; cam.yaw = cam.yawTarget = cam.yaw0 + r * Math.PI / 2; }
+  if (q.has('x')) cam.tx = +q.get('x'); if (q.has('y')) cam.ty = +q.get('y');
+  if (q.has('zoom')) cam.zoom = +q.get('zoom');
+  if (q.has('sel')) Selection.id = +q.get('sel');
+  if (q.has('tab')) setInspectTab(q.get('tab') === 'trace' ? 'trace' : 'state');
+  if (q.has('follow')) { cam.follow = +q.get('follow'); Selection.id = cam.follow; const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); cam.tx = st.x; cam.ty = st.y; }
+  if (q.has('speed')) setSpeed(+q.get('speed'));
+  if (q.has('markers')) { set({ showMarkers: q.get('markers') !== '0' }); $('mk').classList.toggle('on', showMarkers); }
+  if (q.get('play') === '1') togglePlay();
+}
+async function fetchReplay(url, label) {
+  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(); let got = 0; const parts = [];
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; status(`Loading ${label}… ${(got / 1048576).toFixed(1)}${total ? ' / ' + (total / 1048576).toFixed(1) : ''} MB`); }
+  return JSON.parse(await new Blob(parts).text());
+}
+// src: a URL (string) or a File. Resolves true once shown, false if it failed or was superseded.
+async function openReplay(src, { initial = false, history: hist = null } = {}) {
+  const token = loadToken + 1; set({ loadToken: token }); const isFile = typeof src !== 'string', label = isFile ? src.name : src.split('/').pop();
+  if (!M) $('loading').style.display = 'flex';
+  try {
+    status((isFile ? 'Reading ' : 'Loading ') + label + '…');
+    const obj = isFile ? JSON.parse(await src.text()) : await fetchReplay(src, label);
+    if (token !== loadToken) return false;
+    await loadJSON(obj, initial, token);
+    if (token !== loadToken) return false;
+  } catch (err) {
+    if (token !== loadToken) return false;
+    if (M) setTimeout(() => { if (token === loadToken) status(''); }, 6000);
+    status(M ? `Could not load ${label}: ${err.message}` : `No replay loaded (${err.message}). Open a file generated by: rb replay --scenario NAME --out replay.json` + (GAL.entries.length ? ', or press G to browse the replays' : '')); console.error(err);
+    return false;
+  }
+  GAL.cur = isFile ? -1 : GAL.entries.findIndex(e => sameURL(e.src, src));
+  if (hist) { // keep ?replay= in step (the gallery= parameter is kept, view parameters are dropped)
+    const q = new URLSearchParams(location.search), g = q.get('gallery');
+    const url = isFile ? location.pathname + (g ? '?gallery=' + encodeURIComponent(g) : '') : location.pathname + '?replay=' + src.split('/').map(encodeURIComponent).join('/') + (g ? '&gallery=' + encodeURIComponent(g) : '');
+    history[hist === 'push' ? 'pushState' : 'replaceState'](null, '', url);
+  }
+  renderGallery();
+  return true;
+}
+const sameURL = (a, b) => new URL(a, location.href).href === new URL(b, location.href).href;
+const fileOpen = e => { const f = e.target.files[0]; if (f) openReplay(f, { history: 'replace' }); e.target.value = ''; };
+$('file').onchange = fileOpen; $('file2').onchange = fileOpen;
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) openReplay(f, { history: 'replace' }); });
+addEventListener('popstate', () => openReplay(new URLSearchParams(location.search).get('replay') || GAL.entries[0]?.src || 'replay.json'));
+
+export { openReplay };

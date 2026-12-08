@@ -23,7 +23,7 @@ const timeoutMs = +opt('--timeout-ms', 120000);
 const root = opt('--root', join(dirname(fileURLToPath(import.meta.url)), '..', 'render'));
 const [out, page] = args;
 if (!out || !page) { console.error('usage: node tools/shot.mjs [--root DIR] [--port N] [--wait-ms N] [--size WxH] OUT.png PAGE'); process.exit(2); }
-const types = { '.html': 'text/html', '.json': 'application/json', '.js': 'text/javascript', '.png': 'image/png' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.js': 'text/javascript', '.png': 'image/png' };
 const server = createServer(async (req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   try { const body = await readFile(join(root, p === '/' ? 'index.html' : p)); res.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream' }); res.end(body); }

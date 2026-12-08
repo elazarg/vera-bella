@@ -1,0 +1,51 @@
+// Presentation data, loaded from render/catalogue/*.json (no code changes for a new era, uniform,
+// biome or scenario). Fetched once at start-up, relative to this file, so the page works from
+// any static host.
+//
+// catalogue/eras.json
+//   eras: era id -> look. The era comes from the replay (meta.era, else the era pack id meta.pack,
+//     else a guess from the weapon names; config.js detectEra) and sets the default biome, how
+//     firing looks (powder 'smokeless' with tracer, or 'black'), long-arm length longLen (m),
+//     bayonet length (m), how arms are carried on the march (carry 'port' | 'shoulder'), how dug
+//     positions are revetted (revet 'earth' | 'sandbag'), duck (men crouch in trenches). `year`
+//     orders eras for pack ids that are just a year. `browser`: the replay browser's era filter
+//     (label, long name, year for ordering), keyed by the manifest's pack id.
+//   uniforms: by era and side name, first match wins. `side` is a case-insensitive regular
+//     expression on the side's name; colours sRGB 0-255. Keys: jacket, trousers, lower (shins:
+//     puttees, gaiters, leggings, boots), boots, helmet (headgear colour), helm (shape: m1 m35
+//     stahl brodie adrian shako cap), kit (belt, pouches), pack, cross (crossbelts), cuff
+//     (facings), plume, roll (blanket roll on the pack), skin. Missing keys fall back to SIDES
+//     (config.js).
+// catalogue/biomes.json
+//   biome id -> ground, foliage and light palette (sRGB 0-255; sun/amb linear multipliers, sunEl
+//   degrees). The biome is the replay's meta.biome, else the scenario's, else the era's, else summer.
+// catalogue/scenarios.json
+//   Fallback presentation for gallery manifests that predate the per-entry presentation fields
+//   (title, subtitle, section, group, biome); the manifest's own fields win (browser.js).
+//   sections: the replay browser's sections in order (id, label, blurb). kinds: the manifest's
+//   older `kind` label -> section. scenarios: name -> { section, group (sub-heading, '' none),
+//   title, subtitle (place/date line), biome? }.
+const load = name => fetch(new URL(`../catalogue/${name}.json`, import.meta.url)).then(r => {
+  if (!r.ok) throw new Error(`catalogue/${name}.json: HTTP ${r.status}`);
+  return r.json();
+});
+let eras, biomes, scen;
+try {
+  [eras, biomes, scen] = await Promise.all([load('eras'), load('biomes'), load('scenarios')]);
+} catch (err) {
+  document.getElementById('lmsg').textContent = `Could not load the viewer catalogue (${err.message}).`;
+  throw err;
+}
+
+const BIOMES = biomes;
+const ERAS = Object.fromEntries(Object.entries(eras.eras).map(([k, { browser, ...look }]) => [k, look]));
+const UNIFORMS = eras.uniforms.map(({ era, side, ...look }) => [era, new RegExp(side, 'i'), look]);
+// Replay browser: era filter labels by pack id.
+const ERA_INFO = Object.fromEntries(Object.entries(eras.eras).filter(([, e]) => e.browser).map(([k, e]) => [k, e.browser]));
+const SECTIONS = scen.sections.map(s => [s.id, s.label, s.blurb]);
+const KIND_SEC = scen.kinds;
+const CAT = scen.scenarios;
+// Scenario name -> biome. Unknown scenarios use their era's biome (ERAS), else 'summer'.
+const SCENARIO_BIOME = Object.fromEntries(Object.entries(CAT).filter(([, c]) => c.biome).map(([k, c]) => [k, c.biome]));
+
+export { BIOMES, CAT, ERAS, ERA_INFO, KIND_SEC, SCENARIO_BIOME, SECTIONS, UNIFORMS };

@@ -1,0 +1,59 @@
+{
+  "eras": {
+    "1916": {
+      "label": "1916",
+      "year": 1916,
+      "biome": "flanders",
+      "powder": "smokeless",
+      "tracer": false,
+      "longLen": 1.15,
+      "bayonet": 0.43,
+      "carry": "port",
+      "revet": "sandbag",
+      "duck": true,
+      "browser": { "label": "1916", "long": "First World War", "year": 1916 }
+    },
+    "1944": {
+      "label": "1944",
+      "year": 1944,
+      "biome": "summer",
+      "powder": "smokeless",
+      "tracer": true,
+      "longLen": 1.1,
+      "bayonet": 0,
+      "carry": "port",
+      "revet": "earth",
+      "duck": false,
+      "browser": { "label": "1944", "long": "Second World War", "year": 1944 }
+    },
+    "napoleonic": {
+      "label": "Napoleonic",
+      "year": 1810,
+      "biome": "late",
+      "powder": "black",
+      "tracer": false,
+      "longLen": 1.45,
+      "bayonet": 0.43,
+      "carry": "shoulder",
+      "revet": "earth",
+      "duck": false,
+      "browser": { "label": "1806", "long": "Napoleonic wars", "year": 1806 }
+    }
+  },
+  "uniforms": [
+    { "era": "1944", "side": "^(us|usa|u\\.s\\.|american|united states)", "jacket": [112, 104, 70], "trousers": [92, 86, 60], "lower": [140, 126, 92], "helmet": [80, 84, 56], "kit": [156, 140, 100], "pack": [132, 120, 86], "boots": [84, 60, 40], "helm": "m1" },
+    { "era": "1944", "side": "german|wehrmacht|heer", "jacket": [94, 100, 90], "trousers": [82, 86, 80], "lower": [42, 38, 34], "helmet": [74, 80, 76], "kit": [52, 44, 36], "pack": [70, 72, 62], "boots": [36, 32, 30], "helm": "m35" },
+    { "era": "1944", "side": "brit|canad|common|poli", "jacket": [112, 98, 64], "trousers": [104, 92, 60], "lower": [146, 140, 104], "helmet": [86, 86, 60], "kit": [150, 146, 110], "pack": [136, 130, 96], "boots": [50, 40, 32], "helm": "brodie" },
+    { "era": "1944", "side": "sovi|russ|red army", "jacket": [122, 114, 78], "trousers": [104, 98, 66], "lower": [44, 38, 32], "helmet": [70, 82, 58], "kit": [96, 76, 50], "pack": [110, 100, 70], "boots": [40, 34, 30], "helm": "m1" },
+    { "era": "1916", "side": "brit|canad|anzac|austral|zeal|common|empire", "jacket": [124, 108, 70], "trousers": [118, 102, 66], "lower": [104, 90, 60], "helmet": [92, 92, 64], "kit": [150, 140, 104], "pack": [138, 128, 94], "boots": [70, 50, 36], "helm": "brodie" },
+    { "era": "1916", "side": "german|prussia|bavaria", "jacket": [110, 112, 96], "trousers": [96, 98, 86], "lower": [42, 36, 32], "helmet": [96, 104, 88], "kit": [56, 44, 34], "pack": [104, 90, 66], "boots": [40, 34, 30], "helm": "stahl" },
+    { "era": "1916", "side": "fren|poilu", "jacket": [126, 144, 158], "trousers": [118, 134, 148], "lower": [104, 118, 130], "helmet": [104, 120, 132], "kit": [96, 72, 46], "pack": [90, 78, 60], "boots": [52, 40, 30], "helm": "adrian" },
+    { "era": "1916", "side": "^(us|usa|american)", "jacket": [118, 106, 68], "trousers": [110, 98, 64], "lower": [104, 92, 62], "helmet": [90, 90, 62], "kit": [150, 136, 100], "pack": [136, 124, 90], "boots": [80, 58, 40], "helm": "brodie" },
+    { "era": "napoleonic", "side": "brit|engl|scot|king", "jacket": [170, 40, 34], "trousers": [118, 118, 114], "lower": [32, 30, 28], "helmet": [34, 32, 30], "kit": [40, 36, 32], "pack": [40, 38, 36], "roll": [120, 112, 100], "cross": [232, 230, 220], "cuff": [214, 186, 92], "plume": [236, 234, 228], "boots": [30, 28, 26], "helm": "shako" },
+    { "era": "napoleonic", "side": "fren|imperial|grande", "jacket": [40, 56, 112], "trousers": [222, 220, 208], "lower": [30, 30, 28], "helmet": [32, 30, 28], "kit": [38, 34, 30], "pack": [126, 94, 62], "roll": [200, 196, 186], "cross": [232, 230, 220], "cuff": [176, 40, 36], "plume": [190, 44, 40], "boots": [30, 28, 26], "helm": "shako" },
+    { "era": "napoleonic", "side": "prussia|german", "jacket": [36, 42, 74], "trousers": [112, 114, 114], "lower": [30, 30, 28], "helmet": [32, 30, 28], "kit": [38, 34, 30], "pack": [110, 84, 56], "roll": [120, 112, 100], "cross": [228, 226, 216], "cuff": [176, 46, 40], "plume": [228, 226, 216], "boots": [30, 28, 26], "helm": "shako" },
+    { "era": "napoleonic", "side": "russ", "jacket": [42, 64, 48], "trousers": [224, 222, 212], "lower": [30, 30, 28], "helmet": [32, 30, 28], "kit": [38, 34, 30], "pack": [40, 38, 36], "roll": [140, 128, 108], "cross": [228, 226, 216], "cuff": [176, 46, 40], "plume": [40, 40, 38], "boots": [30, 28, 26], "helm": "shako" },
+    { "era": "napoleonic", "side": "austr|hungar", "jacket": [224, 220, 206], "trousers": [128, 150, 176], "lower": [30, 30, 28], "helmet": [36, 34, 30], "kit": [38, 34, 30], "pack": [118, 90, 60], "roll": [120, 112, 100], "cross": [214, 210, 196], "cuff": [150, 40, 46], "plume": [40, 40, 38], "boots": [30, 28, 26], "helm": "shako" },
+    { "era": "napoleonic", "side": "portug|spani", "jacket": [52, 50, 92], "trousers": [214, 210, 196], "lower": [30, 30, 28], "helmet": [32, 30, 28], "kit": [38, 34, 30], "pack": [40, 38, 36], "roll": [130, 120, 104], "cross": [228, 226, 216], "cuff": [200, 170, 60], "plume": [228, 226, 216], "boots": [30, 28, 26], "helm": "shako" }
+  ]
+}

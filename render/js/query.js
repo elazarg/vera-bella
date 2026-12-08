@@ -1,0 +1,33 @@
+// Query: Model state at time t (interpolation, event windows).
+import { bsearch, clamp, lerp } from './math.js';
+
+// Unpacked state of one person at time t. Discrete fields come from the sample at or before t.
+const PS = { x: 0, y: 0, f: 0, posture: 0, status: 0, nerve: 0, pace: 0, lod: 0, busy: 0, sup: 0, ooa: 0, gren: 0, ammo: 0, dist: 0, speed: 0 };
+function sampleAt(M, t) { // → [s0, s1, frac]
+  const s1 = bsearch(M.T, 1, M.ns, t);
+  if (s1 <= 0) return [0, 0, 0];
+  if (s1 >= M.ns) return [M.ns - 1, M.ns - 1, 0];
+  const s0 = s1 - 1; return [s0, s1, (t - M.T[s0]) / (M.T[s1] - M.T[s0])];
+}
+function personAt(M, i, s0, s1, fr, out = PS) {
+  const a = s0 * M.np + i, b = s1 * M.np + i;
+  out.x = lerp(M.X[a], M.X[b], fr); out.y = lerp(M.Y[a], M.Y[b], fr);
+  let df = M.FA[b] - M.FA[a]; df = Math.atan2(Math.sin(df), Math.cos(df)); out.f = M.FA[a] + df * fr;
+  const k = M.K[a];
+  out.posture = k & 3; out.status = (k >> 2) & 3; out.nerve = (k >> 4) & 3; out.pace = (k >> 6) & 7; out.lod = (k >> 9) & 1;
+  out.busy = (k >> 10) & 7; out.sup = ((k >> 13) & 15) / 4; out.ooa = (k >> 17) & 1; out.gren = (k >> 18) & 15; out.ammo = M.A[a];
+  out.dist = lerp(M.D[a], M.D[b], fr);
+  out.speed = s1 > s0 ? (M.D[b] - M.D[a]) / (M.T[s1] - M.T[s0]) : 0;
+  return out;
+}
+function lastBefore(arr, t) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] <= t) lo = m + 1; else hi = m; } return lo > 0 ? arr[lo - 1] : -1e9; }
+function cloudAt(c, t) {
+  if (t < c.keys[0].t || t > c.end) return null;
+  const ks = c.keys; let j = 0; while (j + 1 < ks.length && ks[j + 1].t <= t) j++;
+  const a = ks[j], b = ks[Math.min(j + 1, ks.length - 1)];
+  const fr = b.t > a.t ? clamp((t - a.t) / (b.t - a.t), 0, 1) : 0;
+  const fade = clamp((c.end - t) / 2, 0, 1) * clamp((t - ks[0].t) / 0.8 + 0.2, 0, 1);
+  return { x: lerp(a.x, b.x, fr), y: lerp(a.y, b.y, fr), sig: lerp(a.sig, b.sig, fr), h: lerp(a.h, b.h, fr), dep: lerp(a.dep, b.dep, fr), fade };
+}
+
+export { PS, cloudAt, lastBefore, personAt, sampleAt };

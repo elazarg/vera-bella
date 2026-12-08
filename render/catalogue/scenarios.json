@@ -1,0 +1,43 @@
+{
+  "sections": [
+    { "id": "history", "label": "Historical actions", "blurb": "Recreations of documented fights, checked against their records" },
+    { "id": "battle", "label": "Engagements", "blurb": "Platoon and company actions on representative ground" },
+    { "id": "drill", "label": "Training field", "blurb": "No live enemy: technique and formations, some with blank fire" },
+    { "id": "cqb", "label": "Close combat", "blurb": "Short exercises at 10–80 m: duels, trench bays, assault teams" },
+    { "id": "other", "label": "Marches and command tests", "blurb": "Movement out of contact, order relay" }
+  ],
+  "kinds": { "historical vignette": "history", "battle": "battle", "training drill": "drill", "close-combat exercise": "cqb" },
+  "scenarios": {
+    "maida-1806": { "section": "history", "group": "", "title": "Maida", "subtitle": "4 July 1806 · Calabria · British line v French column" },
+    "lanzerath": { "section": "history", "group": "", "title": "Lanzerath ridge", "subtitle": "16 Dec 1944 · Ardennes · I&R platoon holds a wood edge", "biome": "snow" },
+    "brecourt": { "section": "history", "group": "", "title": "Brécourt Manor", "subtitle": "6 Jun 1944 · Normandy · 13 paratroopers v a gun battery", "biome": "summer" },
+    "raid-1916": { "section": "battle", "group": "", "title": "Trench raid by night", "subtitle": "Western Front · wire gaps, box barrage, bombing along the trench" },
+    "bocage": { "section": "battle", "group": "", "title": "Bocage field attack", "subtitle": "Normandy · one 150 m field into the next hedgerow bank", "biome": "summer" },
+    "hedgerow": { "section": "battle", "group": "", "title": "Attack on a walled position", "subtitle": "Open rolling ground · ~1 km approach", "biome": "summer" },
+    "counterattack": { "section": "battle", "group": "", "title": "Counterattack on a crest", "subtitle": "German platoon v US platoon behind a farm wall", "biome": "late" },
+    "meeting": { "section": "battle", "group": "", "title": "Meeting engagement", "subtitle": "Both platoons advance up a valley and collide", "biome": "late" },
+    "approach": { "section": "battle", "group": "", "title": "Long approach to contact", "subtitle": "3.2 km at the walk onto the walled position" },
+    "drill-squad-us": { "section": "drill", "group": "Movement and formations", "title": "US squad formations", "subtitle": "Open field · column, wedge, skirmishers" },
+    "drill-squad-us-mixed": { "section": "drill", "group": "Movement and formations", "title": "US squad formations, mixed ground", "subtitle": "Copse, wheat, wall, hedgerow, fold" },
+    "drill-squad-ger": { "section": "drill", "group": "Movement and formations", "title": "German Gruppe formations", "subtitle": "Open field · Reihe, Schützenkette, Kette" },
+    "drill-squad-ger-mixed": { "section": "drill", "group": "Movement and formations", "title": "German Gruppe formations, mixed ground", "subtitle": "Copse, wheat, wall, hedgerow, fold" },
+    "drill-platoon-us": { "section": "drill", "group": "Movement and formations", "title": "US platoon formations", "subtitle": "Three squads, 1 km" },
+    "drill-platoon-ger": { "section": "drill", "group": "Movement and formations", "title": "German Zug formations", "subtitle": "Three Gruppen, 1 km" },
+    "drill-fm-us": { "section": "drill", "group": "Fire and movement · blank fire", "title": "US squad fire and movement", "subtitle": "Marked position 300 m ahead" },
+    "drill-fm-ger": { "section": "drill", "group": "Fire and movement · blank fire", "title": "German Gruppe fire and movement", "subtitle": "Marked position 300 m ahead" },
+    "drill-attack-us": { "section": "drill", "group": "Platoon attack · blank fire", "title": "US platoon attack", "subtitle": "Base of fire and manoeuvre, objective 450 m" },
+    "drill-attack-ger": { "section": "drill", "group": "Platoon attack · blank fire", "title": "German Zug attack", "subtitle": "Objective 450 m ahead" },
+    "cqb-duel-open": { "section": "cqb", "group": "Duels", "title": "Rifle duel in the open", "subtitle": "M1 v Kar 98k at 10 m, both kneeling" },
+    "cqb-duel-smg": { "section": "cqb", "group": "Duels", "title": "SMG duel in the open", "subtitle": "Thompson v MP 40 at 10 m" },
+    "cqb-duel-trench": { "section": "cqb", "group": "Duels", "title": "SMG duel in a trench", "subtitle": "Thompson v MP 40, one straight trench" },
+    "cqb-traverse": { "section": "cqb", "group": "Trench fighting", "title": "Rounding a trench corner", "subtitle": "Thompson gunner into an occupied bay" },
+    "cqb-pair": { "section": "cqb", "group": "Trench fighting", "title": "Pair assaults a trench bay", "subtitle": "Thompson and M1 v one rifleman" },
+    "cqb-pair-grenade": { "section": "cqb", "group": "Trench fighting", "title": "Pair assault with grenades", "subtitle": "Two grenades a man" },
+    "cqb-pair-supported": { "section": "cqb", "group": "Trench fighting", "title": "Pair assault with MG support", "subtitle": "M1919 on the bay from 85 m" },
+    "cqb-team": { "section": "cqb", "group": "Trench fighting", "title": "Fire team clears a trench", "subtitle": "Four men with grenades" },
+    "cqb-team-supported": { "section": "cqb", "group": "Trench fighting", "title": "Fire team with MG support", "subtitle": "M1919 across the trench from 70 m" },
+    "march": { "section": "other", "group": "", "title": "Company road march", "subtitle": "Three platoons, 3.25 km, no enemy" },
+    "relay": { "section": "other", "group": "Order relay", "title": "One order by voice", "subtitle": "Leader sends a rifleman to a point" },
+    "relay2": { "section": "other", "group": "Order relay", "title": "Two orders in turn", "subtitle": "One leader, two riflemen" }
+  }
+}
