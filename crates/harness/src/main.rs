@@ -56,7 +56,11 @@ era pack: every scenario names its pack (data/eras/<id>); it is selected before 
           --pack DIR read the pack from a directory (it stands in for the built-in pack of its id)
           With --scenario all (batch, facing), and always for validate and gallery, with no --era/--pack,
           the scenarios of each further pack run in a child process (rb ... --era ID), one pack per process.
-variant flags: --scenario NAME|all --us-green --us-veteran --ger-green --ger-veteran --no-bar --no-mg --no-whistles --no-lod --limit SECONDS");
+variant flags: --scenario NAME|all --quality SIDE=trained|green|veteran --variant NAME --no-whistles --no-lod --limit SECONDS
+          SIDE: 0, 1 or an army id (us, german, british, french); --variant: a flag the organisation
+          tables test (1944: no_bar, no_mg). 1944 aliases: --us-green --us-veteran --ger-green
+          --ger-veteran (--quality 0=/1=), --no-bar --no-mg (--variant no_bar / no_mg).
+          Work-in-progress scenarios (Status::Wip) run by name; RB_WIP=1 lists them in `all`.");
     std::process::exit(2)
 }
 
@@ -86,12 +90,16 @@ fn parse(args: &[String]) -> (Opts, Option<Opts>) {
             "--hz" => { cur.hz = num(&mut i).parse::<u32>().unwrap().clamp(1, 10); }
             "--no-legacy" => cur.no_legacy = true,
             "--thin" => { cur.thin = num(&mut i).parse::<f64>().unwrap().max(0.0); }
-            "--us-green" => cur.cfg.us_quality = Quality::GREEN,
-            "--us-veteran" => cur.cfg.us_quality = Quality::VETERAN,
-            "--ger-green" => cur.cfg.ger_quality = Quality::GREEN,
-            "--ger-veteran" => cur.cfg.ger_quality = Quality::VETERAN,
-            "--no-bar" => cur.cfg.us_no_bar = true,
-            "--no-mg" => cur.cfg.ger_no_mg = true,
+            // (1944 aliases: side 0 is the US army, side 1 the German; no_bar, no_mg are flags of
+            // the 1944 organisation tables)
+            "--us-green" => cur.cfg.quality[0] = Quality::GREEN,
+            "--us-veteran" => cur.cfg.quality[0] = Quality::VETERAN,
+            "--ger-green" => cur.cfg.quality[1] = Quality::GREEN,
+            "--ger-veteran" => cur.cfg.quality[1] = Quality::VETERAN,
+            "--no-bar" => cur.cfg.set_variant("no_bar"),
+            "--no-mg" => cur.cfg.set_variant("no_mg"),
+            "--quality" => { let (s, q) = parse_quality(&num(&mut i)); cur.cfg.quality[s] = q; }
+            "--variant" => { let v = num(&mut i); cur.cfg.set_variant(&v); }
             "--no-whistles" => cur.cfg.no_whistles = true,
             "--no-lod" => cur.no_lod = true,
             "--combat" => cur.combat = true,
@@ -108,6 +116,27 @@ fn parse(args: &[String]) -> (Opts, Option<Opts>) {
     (a, b)
 }
 
+/// `--quality SIDE=NAME`: SIDE is a side index (0, 1) or the id or name of the army a built-in
+/// pack puts on that side (`us`, `german`, `british`, `french`; it must be the same index in
+/// every pack that has it); NAME a preset (`Quality::PRESETS`: trained, green, veteran).
+fn parse_quality(arg: &str) -> (usize, Quality) {
+    let bad = |m: String| -> ! { eprintln!("--quality {arg}: {m}"); std::process::exit(2) };
+    let Some((side, name)) = arg.split_once('=') else { bad("expected SIDE=NAME".into()) };
+    let q = Quality::named(name).unwrap_or_else(|| bad(format!("no quality {name:?} (known: {})", Quality::PRESETS.map(|p| p.0).join(", "))));
+    let n = ScenarioConfig::default().quality.len();
+    if let Ok(i) = side.parse::<usize>() { return if i < n { (i, q) } else { bad(format!("side {i}: there are {n} sides")) } }
+    let mut found: Vec<usize> = vec![];
+    for id in rb_data::BUILTIN {
+        let Some(armies) = rb_data::builtin(id).and_then(|p| rb_data::org::sides(p).ok()) else { continue };
+        for (i, a) in armies.iter().enumerate() { if (a.id.eq_ignore_ascii_case(side) || a.name.eq_ignore_ascii_case(side)) && !found.contains(&i) { found.push(i); } }
+    }
+    match found[..] {
+        [i] if i < n => (i, q),
+        [] => bad(format!("no side or army {side:?} (give 0 or 1, or an army id of a built-in pack)")),
+        _ => bad(format!("army {side:?} is on different sides in different packs; give the index")),
+    }
+}
+
 /// Build identity: git commit plus `-dirty` (see build.rs), or `unknown`.
 const BUILD_ID: &str = env!("RB_BUILD_ID");
 
@@ -115,10 +144,7 @@ const BUILD_ID: &str = env!("RB_BUILD_ID");
 /// canonical run is (build, pack, scenario, seed, acts).
 fn build() -> String { format!("{BUILD_ID} · pack {}", rb_sim::pack::current().pack.stamp()) }
 
-fn quality_name(q: &Quality) -> &'static str {
-    let same = |a: &Quality| a.hold_mrad == q.hold_mrad && a.training_months == q.training_months && a.proficiency == q.proficiency && a.cohesion == q.cohesion;
-    if same(&Quality::TRAINED) { "trained" } else if same(&Quality::GREEN) { "green" } else if same(&Quality::VETERAN) { "veteran" } else { "custom" }
-}
+fn quality_name(q: &Quality) -> &'static str { q.name().unwrap_or("custom") }
 
 /// The experiment a seed of these options is (scenario, configuration, effective fidelity
 /// policy, scheduled interventions), resolved once: every command runs it and writes its
@@ -142,22 +168,33 @@ fn options_json(o: &Opts, e: &Experiment, batch: bool) -> String {
     let c = &e.cfg;
     let q = |q: &Quality| format!("{{\"name\":\"{}\",\"hold_mrad\":{},\"training_months\":{},\"proficiency\":{},\"cohesion\":{}}}", quality_name(q), q.hold_mrad, q.training_months, q.proficiency, q.cohesion);
     let seeds = if batch { format!("\"seed0\":{},\"runs\":{}", o.seed0, o.runs) } else { format!("\"seed\":{}", c.seed) };
-    format!("{{\"scenario\":\"{}\",{seeds},\"time_limit_s\":{},\"us_quality\":{},\"ger_quality\":{},\"no_bar\":{},\"no_mg\":{},\"no_whistles\":{},\"lod\":{},\"umpire\":{},\"hz\":{},\"no_legacy\":{},\"thin_s\":{}}}",
-        o.scenario, c.time_limit_s, q(&c.us_quality), q(&c.ger_quality), c.us_no_bar, c.ger_no_mg, c.no_whistles, e.lod, umpire_json(&e.umpire), o.hz, o.no_legacy, o.thin)
+    // (`us_quality`/`ger_quality`, `no_bar`/`no_mg`: the older keys, sides 0 and 1 and two of
+    // the variants, kept for replay diffs and older readers; `quality` and `variants` are the
+    // neutral form)
+    let variants: Vec<String> = c.variants.iter().map(|v| format!("\"{v}\"")).collect();
+    format!("{{\"scenario\":\"{}\",{seeds},\"time_limit_s\":{},\"us_quality\":{},\"ger_quality\":{},\"no_bar\":{},\"no_mg\":{},\"quality\":[{}],\"variants\":[{}],\"no_whistles\":{},\"lod\":{},\"umpire\":{},\"hz\":{},\"no_legacy\":{},\"thin_s\":{}}}",
+        o.scenario, c.time_limit_s, q(&c.quality[0]), q(&c.quality[1]), c.variant("no_bar"), c.variant("no_mg"), c.quality.iter().map(q).collect::<Vec<_>>().join(","), variants.join(","), c.no_whistles, e.lod, umpire_json(&e.umpire), o.hz, o.no_legacy, o.thin)
 }
 
 /// One-line summary of the effective options for text output.
 fn options_line(o: &Opts) -> String {
     let c = &o.cfg;
-    format!("scenario {} · runs {} from seed {} · limit {} s · US {} · German {} · no-bar {} · no-mg {} · no-whistles {} · lod {}",
-        o.scenario, o.runs, o.seed0, c.time_limit_s, quality_name(&c.us_quality), quality_name(&c.ger_quality), c.us_no_bar, c.ger_no_mg, c.no_whistles, !o.no_lod)
+    // (the older text for sides 0 and 1 and the 1944 flags; other variants appended)
+    let others: Vec<&str> = c.variants.iter().map(String::as_str).filter(|v| *v != "no_bar" && *v != "no_mg").collect();
+    format!("scenario {} · runs {} from seed {} · limit {} s · US {} · German {} · no-bar {} · no-mg {} · no-whistles {} · lod {}{}",
+        o.scenario, o.runs, o.seed0, c.time_limit_s, quality_name(&c.quality[0]), quality_name(&c.quality[1]), c.variant("no_bar"), c.variant("no_mg"), c.no_whistles, !o.no_lod,
+        if others.is_empty() { String::new() } else { format!(" · variants {}", others.join(",")) })
 }
 
 /// The scenarios of a command: one by name, or with `--scenario all` every registry scenario of
 /// the pack in use (the others run in child processes, `run_other_packs`).
 fn scenarios(o: &Opts) -> Vec<Scenario> {
     if o.scenario == "all" { return rb_sim::scenario::registry().into_iter().filter(rb_sim::pack::in_use).collect() }
-    vec![rb_sim::scenario::find(&o.scenario).unwrap_or_else(|| { eprintln!("unknown scenario {}; known: {}", o.scenario, rb_sim::scenario::all().iter().map(|s| s.name).collect::<Vec<_>>().join(", ")); std::process::exit(2) })]
+    vec![rb_sim::scenario::find(&o.scenario).unwrap_or_else(|| { eprintln!("unknown scenario {}; known: {}", o.scenario, rb_sim::scenario::ready().iter().map(|s| s.name).collect::<Vec<_>>().join(", "));
+        // (on a line of its own: `rb fingerprint` reads the line above as the list to run)
+        let wip: Vec<&str> = rb_sim::scenario::all().into_iter().filter(|s| s.status == rb_sim::scenario::Status::Wip).map(|s| s.name).collect();
+        if !wip.is_empty() { eprintln!("work in progress (by name only): {}", wip.join(", ")); }
+        std::process::exit(2) })]
 }
 
 fn run_one(o: &Opts, seed: u64, verbose: bool) -> (rb_sim::Sim, RunSummary) {
@@ -292,6 +329,15 @@ fn select_pack(a: &Opts) {
     if a.scenario != "all" && !default_scenario {
         if let Some(sc) = rb_sim::scenario::find(&a.scenario) {
             if let Err(e) = rb_sim::pack::select_for(&sc) { fail("pack", e) }
+        }
+    }
+    // Variant flags no organisation table of the pack names: a scenario builder may still read
+    // one, so this only warns (`ScenarioConfig::variant` is false for a flag not given).
+    if !a.cfg.variants.is_empty() {
+        let era = rb_sim::pack::current();
+        let known = era.variant_flags();
+        for v in a.cfg.variants.iter().filter(|v| !known.contains(&v.as_str())) {
+            eprintln!("note: variant {v:?} is named by no organisation table of pack {} (known: {})", era.pack.id, known.join(", "));
         }
     }
 }
@@ -444,9 +490,10 @@ fn main() {
             // platoon walks straight ahead in wedges; the map is long enough to keep marching.
             println!("# build {}", build());
             let sim_s = a.minutes * 60.0;
-            let (wm, dm) = rb_sim::scenario::march_extent(a.platoons, sim_s * 1.6 + 600.0);
-            let terrain = rb_sim::scenario::march_terrain_sized(wm, dm, 8.0);
-            let w = rb_sim::scenario::march_world(&a.cfg, &terrain, a.platoons);
+            use rb_sim::scenarios::era1944::march::{march_extent, march_terrain_sized, march_world};
+            let (wm, dm) = march_extent(a.platoons, sim_s * 1.6 + 600.0);
+            let terrain = march_terrain_sized(wm, dm, 8.0);
+            let w = march_world(&a.cfg, &terrain, a.platoons);
             let ctrls = rb_sim::default_controllers(&w);
             let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
             sim.policy.enabled = !a.no_lod;
@@ -500,7 +547,7 @@ fn drill_cmd(a: &Opts) {
         let mut cols: Vec<(String, Vec<DrillMetrics>)> = vec![];
         for (ln, q) in levels {
             let mut cfg = a.cfg.clone();
-            if side == rb_sim::scenario::US { cfg.us_quality = q } else { cfg.ger_quality = q }
+            cfg.quality[(side.0 as usize).min(cfg.quality.len() - 1)] = q;
             if cfg.time_limit_s == ScenarioConfig::default().time_limit_s && !a.combat { cfg.time_limit_s = 1200.0; }
             let threads = pool::threads();
             let next = std::sync::atomic::AtomicUsize::new(0);

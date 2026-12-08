@@ -19,7 +19,8 @@ use rb_core::events::Event;
 use rb_core::org::{Billet, Echelon, Formation};
 use rb_core::person::Pace;
 use rb_core::{MsgId, PersonId, Side, UnitId, V2};
-use rb_sim::scenario::{self, Builder, Quality, ScenarioConfig, RELAY_POINT};
+use rb_sim::scenario::{self, Builder, Quality, ScenarioConfig};
+use rb_sim::scenarios::era1944::relay::RELAY_POINT;
 use rb_sim::Sim;
 use std::sync::{Arc, Mutex};
 
@@ -182,7 +183,7 @@ fn order_to(u: UnitId, issuer: PersonId) -> Content {
 /// is refused, and the messenger's own observation in that step shows him not yet tasked.
 /// Returns (winner billet, winner's x, loser refused, messenger saw carrying at t=0, at t=0.5).
 fn messenger_claim(reversed: bool, billets: (Billet, Billet), seed: u64) -> (Billet, i64, bool, bool, bool) {
-    let mut w = scenario::empty_world(seed, scenario::relay_terrain(), rb_sim::pack::catalogue());
+    let mut w = scenario::empty_world(seed, rb_sim::scenarios::era1944::relay::relay_terrain(), rb_sim::pack::catalogue());
     let q = Quality::TRAINED;
     let (hq, sq);
     let (mut a, mut b, mut m, mut target) = (PersonId(0), PersonId(0), PersonId(0), PersonId(0));
@@ -252,7 +253,7 @@ fn messenger_claims_do_not_depend_on_roster_order() {
 /// so far (garbled: under half of it was said), does not adopt it, and gets the command.
 #[test]
 fn interrupted_order_is_truncated() {
-    let mut w = scenario::empty_world(5, scenario::relay_terrain(), rb_sim::pack::catalogue());
+    let mut w = scenario::empty_world(5, rb_sim::scenarios::era1944::relay::relay_terrain(), rb_sim::pack::catalogue());
     let q = Quality::TRAINED;
     let (sec, team);
     {

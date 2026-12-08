@@ -34,15 +34,23 @@
 //! Expectations stated before the first run (an exercise, docs/03 standards): the party gets into
 //! the trench in most runs, takes a few prisoners (the band is 1-15 a raid, Petite Douve 12),
 //! loses well under a quarter of its strength, and is back out in its own lines in most runs.
-use crate::pack;
-use crate::scenario::*;
-use rb_core::c2::{Order, Task, Trigger};
-use rb_core::org::{Billet, Echelon, Formation};
-use rb_core::person::{Pace, Posture};
-use rb_core::terrain::{Excavation, Obstacle, Terrain};
-use rb_core::world::{AreaFire, SideInfo, World};
-use rb_core::{UnitId, V2};
-use std::f64::consts::FRAC_PI_2;
+use crate::scenario::prelude::*;
+
+/// The 1916 pack's sides (data/eras/1916/pack.toml `sides = ["british", "german"]`).
+pub const BRITISH: Side = Side(0);
+pub const GERMAN: Side = Side(1);
+
+/// The scenario (registered by crates/sim/build.rs).
+pub fn scenario() -> Scenario {
+    Scenario {
+        name: "raid-1916", order: 110, status: Status::Ready,
+        title: "Trench raid by night", subtitle: "Western Front · wire gaps, box barrage, bombing along the trench",
+        section: Section::Battle, group: "", biome: None,
+        summary: "Trench raid, Western Front 1916 (exercise after the Petite Douve raid of Nov 1915): a British raiding party of 52 crosses no man's land at night through wire gaps under a box barrage, bombs along the German front trench, takes prisoners and withdraws on the whistle",
+        terrain: raid_terrain, build: raid, kind: Kind::Raid, attacker: BRITISH, objective: RAID_OBJ, pack: "1916",
+        gallery_limit_s: DEFAULT_LIMIT_S, gallery_hz: None, gallery_seeds: None,
+    }
+}
 
 /// German front trench: centre line y, ends x; its zig-zag (legs and swing), m (grade D: a
 /// traversed fire trench with bays ~10 m long).
@@ -113,7 +121,7 @@ pub fn raid_terrain() -> Terrain {
 /// unless fired on: raid orders of 1915-16, grade C), the garrison fires on anything it sees.
 fn brief(w: &mut World, unit: UnitId, id: u64, task: Task, trigger: Trigger, issued_at: f64) {
     let leader = w.unit_leader(unit).expect("unit has a leader");
-    let fire_at_will = !matches!(task, Task::Move { .. }) && !(w.unit(unit).side == US && matches!(task, Task::Defend { .. }));
+    let fire_at_will = !matches!(task, Task::Move { .. }) && !(w.unit(unit).side == BRITISH && matches!(task, Task::Defend { .. }));
     let o = Order { id, issuer: leader, to: unit, task, trigger, fire_at_will, issued_at };
     w.unit_mut(unit).orders.push(o.clone());
     for m in w.unit(unit).members.clone() { w.person_mut(m).belief.orders.push(o.clone()); }
@@ -131,7 +139,7 @@ pub fn raid(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     let era = pack::current();
     w.sides = era.sides.iter().map(|a| SideInfo { name: a.name.into() }).collect();
     w.light.ambient = rb_senses::params::LIGHT_DARK_NIGHT.v();
-    let (brit, ger) = (US, GER);
+    let (brit, ger) = (BRITISH, GERMAN);
     let north = FRAC_PI_2;
     let south = -FRAC_PI_2;
     let (party, squads, cover, zug);

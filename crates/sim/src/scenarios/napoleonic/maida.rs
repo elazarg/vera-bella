@@ -9,19 +9,24 @@
 //! down from the heights of Maida over ~3 km; the last 250 m are modelled, a scenario convention
 //! that leaves the approach out). No artillery, no skirmishers: in the decisive phase the
 //! skirmishers had run in (Oman p. 53).
-use crate::pack;
-use crate::scenario::*;
-use rb_core::c2::{Order, Task, Trigger};
-use rb_core::org::{Billet, Echelon, Formation};
-use rb_core::terrain::Terrain;
-use rb_core::world::SideInfo;
-use rb_core::{Side, UnitId, World, V2};
+use crate::scenario::prelude::*;
 use rb_data::formed::Formed;
-use std::f64::consts::FRAC_PI_2;
 
 /// Side indices of the napoleonic pack (pack.toml `sides`).
 pub const BRITISH: Side = Side(0);
 pub const FRENCH: Side = Side(1);
+
+/// The scenario (registered by crates/sim/build.rs).
+pub fn scenario() -> Scenario {
+    Scenario {
+        name: "maida-1806", order: 120, status: Status::Ready,
+        title: "Maida", subtitle: "4 July 1806 · Calabria · British line v French column",
+        section: Section::History, group: "", biome: None,
+        summary: "Maida, 4 Jul 1806 (docs/07 N1): Kempt's light battalion, 2 deep, receives the 1er Léger's two battalion columns on the open plain",
+        terrain: maida_terrain, build: maida, kind: Kind::Attack, attacker: FRENCH, objective: MAIDA_LINE, pack: "napoleonic",
+        gallery_limit_s: DEFAULT_LIMIT_S, gallery_hz: None, gallery_seeds: None,
+    }
+}
 
 /// The centre of Kempt's line, m.
 pub const MAIDA_LINE: V2 = V2 { x: 400.0, y: 150.0 };

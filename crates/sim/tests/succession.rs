@@ -9,7 +9,8 @@ use rb_core::control::{Act, Controller, Observation};
 use rb_core::org::{Billet, Echelon};
 use rb_core::terrain::{Material, Terrain, Wall};
 use rb_core::V2;
-use rb_sim::scenario::{empty_world, Builder, Quality, US};
+use rb_sim::scenario::{empty_world, Builder, Quality};
+use rb_core::Side;
 use rb_sim::Sim;
 use std::sync::{Arc, Mutex};
 
@@ -33,7 +34,7 @@ fn deputy_takes_command_when_he_learns_without_status_change() {
     {
         let mut b = Builder::new(&mut w);
         let q = Quality::TRAINED;
-        let sq = b.unit("Squad", US, Echelon::Squad, None, Default::default(), q);
+        let sq = b.unit("Squad", Side(0), Echelon::Squad, None, Default::default(), q);
         leader = b.person(sq, Billet::SquadLeader, "M1 rifle", 88, 2, V2::new(200.0, 310.0), std::f64::consts::FRAC_PI_2, q);
         deputy = b.person(sq, Billet::AsstSquadLeader, "M1 rifle", 88, 2, V2::new(200.0, 90.0), std::f64::consts::FRAC_PI_2, q);
         b.person(sq, Billet::Rifleman, "M1 rifle", 88, 2, V2::new(210.0, 90.0), std::f64::consts::FRAC_PI_2, q);

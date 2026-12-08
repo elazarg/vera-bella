@@ -79,3 +79,21 @@ fn entering_a_wood_refines() {
     while sim.w.t < 520.0 { sim.step(); }
     assert!(sim.lod.refined.get("terrain").is_some_and(|&n| n >= 3), "refined at the wood edge: {:?}", sim.lod.refined);
 }
+
+/// Scenario registration (crates/sim/build.rs): every file's scenario is listed once, in
+/// `order`, with its presentation filled in.
+#[test]
+fn registered_scenarios_have_unique_names_and_metadata() {
+    let all = rb_sim::scenario::all();
+    let mut names: Vec<&str> = all.iter().map(|s| s.name).collect();
+    names.sort();
+    names.dedup();
+    assert_eq!(names.len(), all.len(), "duplicate scenario names");
+    assert!(all.windows(2).all(|w| w[0].order <= w[1].order), "all() is sorted by order");
+    for s in &all {
+        assert!(!s.title.is_empty() && !s.subtitle.is_empty() && !s.summary.is_empty(), "{}: title, subtitle and summary", s.name);
+        assert!(s.gallery_limit_s > 0.0, "{}", s.name);
+        assert!(rb_data::BUILTIN.contains(&s.pack), "{}: pack {}", s.name, s.pack);
+    }
+    for s in ["hedgerow", "maida-1806", "raid-1916", "cqb-duel-open", "drill-squad-us"] { assert!(rb_sim::scenario::find(s).is_some(), "{s}"); }
+}

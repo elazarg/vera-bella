@@ -1,4 +1,4 @@
-//! Historical vignettes beyond the generic scenarios (docs/03-sources-and-vignettes.md).
+//! brecourt: Brécourt Manor, 6 Jun 1944, a historical vignette (docs/03-sources-and-vignettes.md V2).
 //
 // ------------------------------------------------------------------ Brécourt Manor (vignette V2)
 //
@@ -95,15 +95,20 @@
 // objective (north of the hedgerow) instead of holding the trench; assault teams bunch at the
 // objective (one grenade can hit 4–5 men); no shift of supporting fire without the platoon plan;
 // the platoon leader issues orders in list order and blocks on an unreachable squad.
-use crate::pack;
-use crate::scenario::*;
-use rb_core::c2::{Task, Trigger};
-use rb_core::org::{Billet, Echelon, Formation};
-use rb_core::person::Posture;
-use rb_core::terrain::{Excavation, Material, Terrain, Wall};
-use rb_core::world::World;
-use rb_core::V2;
-use std::f64::consts::FRAC_PI_2;
+use crate::scenario::prelude::*;
+use super::sides::{GER, US};
+
+/// The scenario (registered by crates/sim/build.rs).
+pub fn scenario() -> Scenario {
+    Scenario {
+        name: "brecourt", order: 50, status: Status::Ready,
+        title: "Brécourt Manor", subtitle: "6 Jun 1944 · Normandy · 13 paratroopers v a gun battery",
+        section: Section::History, group: "", biome: Some("summer"),
+        summary: "Brécourt Manor, 6 Jun 1944 (docs/03 V2): 13 men of E Co. 506th PIR, two M1919s as a base of fire, assault along a trench held by ~53 Germans at a 105 mm battery",
+        terrain: brecourt_terrain, build: brecourt, kind: Kind::Attack, attacker: US, objective: BRECOURT_OBJ, pack: "1944",
+        gallery_limit_s: DEFAULT_LIMIT_S, gallery_hz: None, gallery_seeds: None,
+    }
+}
 
 /// Trench centre line (y) and its western and eastern ends (x).
 const TRENCH_Y: f64 = 296.2;
@@ -206,7 +211,7 @@ pub fn brecourt(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
         b.w.unit_mut(mg).formation = Formation::Line;
         let mg_roster = [(Billet::SquadLeader, "M1 rifle", 150), (Billet::MgGunner, "M1919A4", 750), (Billet::MgAssistant, "M1 rifle", 120), (Billet::MgGunner, "M1919A4", 750), (Billet::MgAssistant, "M1 rifle", 120)];
         // `--no-bar` (sensitivity test): the base of fire with M1 rifles in place of its machine guns.
-        for (i, (bt, wp, sp)) in mg_roster.into_iter().map(|(bt, wp, sp)| if cfg.us_no_bar && wp == "M1919A4" { (Billet::Rifleman, "M1 rifle", 150) } else { (bt, wp, sp) }).enumerate() {
+        for (i, (bt, wp, sp)) in mg_roster.into_iter().map(|(bt, wp, sp)| if cfg.variant("no_bar") && wp == "M1919A4" { (Billet::Rifleman, "M1 rifle", 150) } else { (bt, wp, sp) }).enumerate() {
             let j = b.jitter(1.0);
             b.person(mg, bt, wp, sp, 4, V2::new(163.0 + i as f64 * 6.0, 77.5) + j * 0.3, north, q_us);
         }

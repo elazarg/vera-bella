@@ -111,6 +111,13 @@ impl Era {
     pub fn munition(&self, name: &str) -> &rb_core::data::Munition { self.munitions.iter().find(|m| m.name == name).unwrap_or_else(|| panic!("no munition {name} in pack {}", self.pack.id)) }
     /// An organisation table by id.
     pub fn unit(&self, id: &str) -> &OrgUnit { self.units.iter().find(|u| u.id == id).unwrap_or_else(|| panic!("no organisation table {id} in pack {}", self.pack.id)) }
+    /// The variant flags the organisation tables test (`unless`, `only`), sorted, once each.
+    pub fn variant_flags(&self) -> Vec<&'static str> {
+        let mut v: Vec<&'static str> = self.units.iter().flat_map(|u| u.hq.group.members.iter().chain(&u.squads.group.members)).flat_map(|m| [m.unless, m.only]).flatten().collect();
+        v.sort();
+        v.dedup();
+        v
+    }
     /// The side whose army is `army`.
     pub fn side_of(&self, army: &str) -> Side { Side(self.sides.iter().position(|a| a.id == army).unwrap_or_else(|| panic!("army {army} fights on no side (pack.toml sides)")) as u8) }
 }

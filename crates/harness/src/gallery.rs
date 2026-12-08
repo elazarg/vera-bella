@@ -1,54 +1,30 @@
 //! `rb gallery`: a curated set of replays for the browser in render/index.html, written into
 //! one directory with a manifest `index.json` (format: render/SCHEMA.md, "Gallery manifest").
 //!
-//! Default set: every registry scenario (the battles and historical vignettes with `--runs-per`
-//! seeds, default 2; the order-trace drills, the long approach and the march with one), every
-//! close-combat exercise and every training-field drill (one seed each), and one drill under
-//! umpire casualties. Replays are written without the v1 frames, at `--hz` (default 1; the
-//! close-combat exercises, over in seconds, at 5) with quiet stretches thinned to one track
-//! sample every `--thin` seconds (default 6).
+//! Default set: every finished scenario (`scenario::ready`, in registry order), each with the
+//! number of seeds, time limit and track rate its file gives (`Scenario::gallery_seeds`, `None`:
+//! `--runs-per`, default 2; `gallery_limit_s`; `gallery_hz`, `None`: `--hz`, default 1), and one
+//! drill under umpire casualties. Replays are written without the v1 frames, with quiet
+//! stretches thinned to one track sample every `--thin` seconds (default 6). Each manifest entry
+//! carries the scenario's presentation (`title`, `subtitle`, `section`, `group`, `biome`) and,
+//! for older viewers, `kind` (`Section::legacy_kind`).
 //!
 //! Scenarios of other era packs (`Scenario::pack`) are run by a child process per pack (`rb
 //! gallery ... --era ID --child`), which writes its replays into the same directory and passes
 //! its manifest entries back on standard output; the manifest lists every pack used (`packs`),
 //! each entry its own (`pack`).
 use crate::{replay_run, Opts, BUILD_ID};
-use rb_sim::scenario::{Kind, Scenario, ScenarioConfig};
+use rb_sim::scenario::{Scenario, ScenarioConfig};
 use std::fmt::Write as _;
 
 const GALLERY_HZ: u32 = 1;
-/// Track rate of the close-combat exercises (a duel is decided in a few seconds; files stay small).
-const CQB_HZ: u32 = 5;
 const GALLERY_THIN_S: f64 = 6.0;
 /// The drill also shown under umpire casualties, and the rate (one casualty per this many s).
 const UMPIRE_DRILL: &str = "drill-platoon-us";
 const UMPIRE_RATE_S: f64 = 120.0;
 
-/// Kinds, in the order the manifest lists them.
-const KINDS: [&str; 5] = ["battle", "historical vignette", "close-combat exercise", "training drill", "march"];
-
-fn kind_of(sc: &Scenario) -> &'static str {
-    if sc.name.starts_with("cqb-") { return "close-combat exercise" }
-    if sc.name == "march" { return "march" }
-    match sc.kind {
-        Kind::Exercise => "training drill",
-        // The registry marks its historical vignettes by their dossier reference ("docs/03 V1",
-        // "docs/07 N1").
-        _ if sc.summary.contains("docs/03 V") || sc.summary.contains("docs/07 N") => "historical vignette",
-        _ => "battle",
-    }
-}
-
-/// Time limit for a scenario in the gallery, unless `--limit` was given.
-fn limit_for(sc: &Scenario) -> f64 {
-    match sc.name {
-        n if n.starts_with("cqb-") => 180.0, // as `rb cqb`
-        n if rb_sim::drills::is_drill(n) => 1200.0, // as `rb drill`
-        "approach" => 3600.0, // its summary: run with --limit 3600
-        "march" => 3000.0,
-        _ => ScenarioConfig::default().time_limit_s,
-    }
-}
+/// The manifest's older `kind` labels (`Section::legacy_kind`), in the order it lists them.
+const KINDS: [&str; 5] = ["battle", "historical vignette", "close-combat exercise", "training drill", "other"];
 
 struct Job { file: String, sc: Scenario, kind: &'static str, variant: String, opts: Opts }
 
@@ -59,24 +35,20 @@ fn jobs(a: &Opts, runs_per: usize, hz: Option<u32>, thin: f64) -> Vec<Job> {
         let mut o = a.clone();
         o.scenario = sc.name.to_string();
         o.cfg.seed = seed;
-        o.cfg.time_limit_s = user_limit.unwrap_or_else(|| limit_for(sc));
-        o.hz = hz.unwrap_or(if sc.name.starts_with("cqb-") { CQB_HZ } else { GALLERY_HZ });
+        o.cfg.time_limit_s = user_limit.unwrap_or(sc.gallery_limit_s);
+        o.hz = hz.or(sc.gallery_hz).unwrap_or(GALLERY_HZ);
         o.thin = thin; o.no_legacy = true;
         o.umpire = Default::default();
         let mut variant = String::new();
         if let Some(r) = umpire { o.umpire.rate_s = Some(r); variant = format!("umpire casualties 1/{r:.0}s"); }
         let file = format!("{}{}-s{seed}.json", sc.name, if umpire.is_some() { "-umpire" } else { "" });
-        v.push(Job { file, sc: sc.clone(), kind: kind_of(sc), variant, opts: o });
+        v.push(Job { file, sc: sc.clone(), kind: sc.section.legacy_kind(), variant, opts: o });
     };
-    // (only the scenarios of the pack in use: the others run in a child process each)
-    for sc in rb_sim::scenario::registry().into_iter().filter(rb_sim::pack::in_use) {
-        let k = kind_of(&sc);
-        let n = if (k == "battle" || k == "historical vignette") && sc.name != "approach" { runs_per } else { 1 };
+    // Every finished scenario (`Wip` ones only with RB_WIP=1), in registry order; only those of
+    // the pack in use: the others run in a child process each.
+    for sc in rb_sim::scenario::ready().into_iter().filter(rb_sim::pack::in_use) {
+        let n = sc.gallery_seeds.map_or(runs_per, |n| n as usize);
         for s in 0..n as u64 { add(&sc, a.seed0 + s, None); }
-    }
-    for sc in rb_sim::exercises::registry().into_iter().filter(rb_sim::pack::in_use) { add(&sc, a.seed0, None); }
-    for sc in rb_sim::drills::registry().into_iter().filter(rb_sim::pack::in_use) {
-        add(&sc, a.seed0, None);
         if sc.name == UMPIRE_DRILL { add(&sc, a.seed0, Some(UMPIRE_RATE_S)); }
     }
     v
@@ -99,15 +71,12 @@ fn js(s: &str) -> String {
 
 /// The variant flags of a run, as `rb replay` would take them (defaults left out).
 fn flags(o: &Opts) -> Vec<String> {
-    use rb_sim::scenario::Quality;
     let c = &o.cfg;
     let mut f = vec![];
-    let same = |a: &Quality, b: &Quality| a.hold_mrad == b.hold_mrad && a.training_months == b.training_months && a.proficiency == b.proficiency && a.cohesion == b.cohesion;
-    for (q, side) in [(&c.us_quality, "us"), (&c.ger_quality, "ger")] {
-        if same(q, &Quality::GREEN) { f.push(format!("--{side}-green")) } else if same(q, &Quality::VETERAN) { f.push(format!("--{side}-veteran")) }
+    for (i, q) in c.quality.iter().enumerate() {
+        match q.name() { Some("trained") => {}, Some(n) => f.push(format!("--quality {i}={n}")), None => {} }
     }
-    if c.us_no_bar { f.push("--no-bar".into()) }
-    if c.ger_no_mg { f.push("--no-mg".into()) }
+    for v in &c.variants { f.push(format!("--variant {v}")) }
     if c.no_whistles { f.push("--no-whistles".into()) }
     if o.no_lod { f.push("--no-lod".into()) }
     if c.time_limit_s != ScenarioConfig::default().time_limit_s { f.push(format!("--limit {}", c.time_limit_s)) }
@@ -126,7 +95,7 @@ pub fn run(a: &Opts, args: &[String]) {
     let hz = given("--hz").then_some(a.hz);
     let thin = if given("--thin") { a.thin } else { GALLERY_THIN_S };
     let jobs = jobs(a, runs_per, hz, thin);
-    eprintln!("rb gallery: {} replays into {} (hz {}, thin {thin} s)", jobs.len(), dir.display(), hz.map_or(format!("{GALLERY_HZ}, close combat {CQB_HZ}"), |h| h.to_string()));
+    eprintln!("rb gallery: {} replays into {} (hz {}, thin {thin} s)", jobs.len(), dir.display(), hz.map_or(format!("{GALLERY_HZ}, or the scenario's own"), |h| h.to_string()));
 
     // Longest runs first (the long-limit ones and the battles), on all cores.
     let mut order: Vec<usize> = (0..jobs.len()).collect();
@@ -157,8 +126,9 @@ pub fn run(a: &Opts, args: &[String]) {
         let (j, (bytes, outcome, dur, sides)) = (&jobs[i], done[i].as_ref().unwrap());
         total += bytes;
         let fl: Vec<String> = flags(&j.opts).iter().map(|f| js(f)).collect();
-        format!("{{\"file\":{},\"scenario\":{},\"description\":{},\"kind\":{},\"variant\":{},\"seed\":{},\"flags\":[{}],\"outcome\":{},\"duration_s\":{:.1},\"sides\":[{}],\"bytes\":{},\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"options\":{}}}",
-            js(&j.file), js(j.sc.name), js(j.sc.summary), js(j.kind), js(&j.variant), j.opts.cfg.seed, fl.join(","), js(outcome), dur, sides.join(","), bytes,
+        let sc = &j.sc;
+        format!("{{\"file\":{},\"scenario\":{},\"title\":{},\"subtitle\":{},\"section\":{},\"group\":{},\"biome\":{},\"description\":{},\"kind\":{},\"variant\":{},\"seed\":{},\"flags\":[{}],\"outcome\":{},\"duration_s\":{:.1},\"sides\":[{}],\"bytes\":{},\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"options\":{}}}",
+            js(&j.file), js(sc.name), js(sc.title), js(sc.subtitle), js(sc.section.id()), js(sc.group), sc.biome.map_or("null".into(), js), js(sc.summary), js(j.kind), js(&j.variant), j.opts.cfg.seed, fl.join(","), js(outcome), dur, sides.join(","), bytes,
             js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), crate::options_json(&j.opts, &crate::experiment(&j.opts, &j.sc, j.opts.cfg.seed), false))
     }).map(|e| (0, e)).collect();
     for (e, &i) in entries.iter_mut().zip(&idx) { e.0 = KINDS.iter().position(|k| *k == jobs[i].kind).unwrap_or(KINDS.len()); }

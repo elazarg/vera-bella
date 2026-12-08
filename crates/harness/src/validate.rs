@@ -129,7 +129,7 @@ pub(crate) fn run(a: &super::Opts) {
     for (name, rs) in &all {
         let att_win = rs.iter().filter(|r| matches!(r.outcome, Outcome::AttackerTookObjective | Outcome::DefenderBroken)).count() as f64 / rs.len() as f64;
         let sc = rb_sim::scenario::find(name).unwrap();
-        let (ai, di) = if sc.attacker == rb_sim::scenario::US { (0, 1) } else { (1, 0) };
+        let (ai, di) = if sc.attacker == rb_core::Side(0) { (0, 1) } else { (1, 0) };
         let att_loss: f64 = rs.iter().map(|r| r.sides[ai].incapacitated as f64).sum::<f64>() / rs.len() as f64;
         let def_loss: f64 = rs.iter().map(|r| r.sides[di].incapacitated as f64).sum::<f64>() / rs.len() as f64;
         let hr: Vec<f64> = rs.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();

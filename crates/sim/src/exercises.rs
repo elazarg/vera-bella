@@ -14,6 +14,7 @@
 //! the enemy as a contact: each must see him first.
 use crate::pack;
 use crate::scenario::*;
+use crate::scenarios::era1944::sides::{GER, US};
 use crate::stats::Outcome;
 use crate::Sim;
 use rb_core::c2::Task;
@@ -26,10 +27,10 @@ use rb_core::{PersonId, Side, UnitId, V2};
 use std::f64::consts::FRAC_PI_2;
 
 /// Flat open ground, 160 × 160 m, no relief or vegetation.
-fn open_terrain() -> Terrain { Terrain::flat(160.0, 160.0, 2.0) }
+pub fn open_terrain() -> Terrain { Terrain::flat(160.0, 160.0, 2.0) }
 
 /// A straight fire trench along y = 80 from x = 40 to 120 (core `Excavation::trench`).
-fn straight_trench() -> Terrain {
+pub fn straight_trench() -> Terrain {
     let mut t = open_terrain();
     t.excavations.push(Excavation::trench(vec![V2::new(40.0, 80.0), V2::new(120.0, 80.0)]));
     t
@@ -41,7 +42,7 @@ fn straight_trench() -> Terrain {
 /// 1944; grade C; dimensions grade D). The model's men move in straight lines (no path along a
 /// zig-zag), so the bed uses one turn, which a man walking up the leg to the corner rounds
 /// without leaving the cut.
-fn traverse_trench() -> Terrain {
+pub fn traverse_trench() -> Terrain {
     let mut t = open_terrain();
     // (the leg runs on 5 m past the junction, a short sap, so that a man's move along it to a
     // point in the sap ends at the junction, 5 m short of the point, without leaving the cut)
@@ -52,7 +53,7 @@ fn traverse_trench() -> Terrain {
 
 /// The trench bay (straight trench along y = 80) with an earth bank 20 m south of it, 1 m high:
 /// the assault position the attackers lie behind.
-fn bay_terrain() -> Terrain {
+pub fn bay_terrain() -> Terrain {
     let mut t = straight_trench();
     t.walls.push(Wall { a: V2::new(30.0, 60.0), b: V2::new(130.0, 60.0), height_m: 1.0, thickness_m: 1.5, material: Material::Earth });
     t
@@ -60,7 +61,7 @@ fn bay_terrain() -> Terrain {
 
 /// A trench running north from its southern end at (80, 80) to (80, 140), and a bank 20 m south
 /// of the end (the fire team's assault position, as at Brécourt's western end).
-fn trench_end_terrain() -> Terrain {
+pub fn trench_end_terrain() -> Terrain {
     let mut t = open_terrain();
     t.excavations.push(Excavation::trench(vec![V2::new(80.0, 80.0), V2::new(80.0, 140.0)]));
     t.walls.push(Wall { a: V2::new(60.0, 60.0), b: V2::new(100.0, 60.0), height_m: 1.0, thickness_m: 1.5, material: Material::Earth });
@@ -253,21 +254,9 @@ pub fn team_supported(cfg: &ScenarioConfig, t: &Terrain) -> World { team_world(c
 
 // ------------------------------------------------------------------ registry and expectations
 
-/// The close-combat exercises (registered in `scenario::registry`).
-pub fn registry() -> Vec<Scenario> {
-    let ex = |name, summary, terrain, build| Scenario { name, summary, terrain, build, kind: Kind::Exercise, attacker: US, objective: V2::new(80.0, 80.0), pack: "1944" };
-    vec![
-        ex("cqb-duel-open", "Close combat: M1 v Kar 98k, 10 m, open ground, both kneeling and alert", open_terrain, duel_open),
-        ex("cqb-duel-smg", "Close combat: Thompson v MP 40, 10 m, open ground, both kneeling and alert", open_terrain, duel_smg),
-        ex("cqb-duel-trench", "Close combat: Thompson v MP 40, 10 m apart in one straight trench, both crouched and alert", straight_trench, duel_trench),
-        ex("cqb-traverse", "Close combat: a Thompson gunner walks up a trench and rounds its corner into the bay where an alert MP 40 gunner waits 8 m on", traverse_trench, traverse),
-        ex("cqb-pair", "Close combat: two men (Thompson, M1) assault a trench bay held by one rifleman from a bank 20 m off; no grenades, no support", bay_terrain, pair),
-        ex("cqb-pair-grenade", "Close combat: cqb-pair with two grenades a man", bay_terrain, pair_grenade),
-        ex("cqb-pair-supported", "Close combat: cqb-pair (no grenades) with an M1919 firing on the bay from 85 m", bay_terrain, pair_supported),
-        ex("cqb-team", "Close combat: a fire team of four (2 Thompson, 2 M1, grenades) assaults the end of a trench held by two (MP 40, Kar 98k) from 20 m", trench_end_terrain, team),
-        ex("cqb-team-supported", "Close combat: cqb-team with an M1919 firing across the trench from 70 m to the west", trench_end_terrain, team_supported),
-    ]
-}
+/// The close-combat exercises: the finished scenarios of section `Cqb` (one file each under
+/// src/scenarios/1944/cqb/), in registry order.
+pub fn registry() -> Vec<Scenario> { crate::scenario::ready().into_iter().filter(|s| s.section == Section::Cqb).collect() }
 
 /// What each exercise was expected to show, written before it was first run (2026-12-08).
 /// Ranges are wide on purpose: they encode the direction and rough size the sources give (see

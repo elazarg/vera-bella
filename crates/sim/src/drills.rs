@@ -26,6 +26,7 @@
 //! units learn of it as they would of a real casualty, by seeing him fall or hearing him call.
 use crate::pack;
 use crate::scenario::*;
+use crate::scenarios::era1944::sides::{GER, US};
 use crate::stats::{Outcome, RunSummary};
 use crate::Sim;
 use rb_core::body::{Consciousness, Mechanism, Region};
@@ -45,9 +46,9 @@ const START_Y: f64 = 100.0;
 /// Destination of the movement drills, m north of the start (~11 min at the walk).
 const MOVE_M: f64 = 1000.0;
 /// Marked objective of the fire drills: a squad's 300 m and a platoon's 450 m north.
-const FM_OBJ: V2 = V2 { x: 300.0, y: 400.0 };
-const ATTACK_OBJ: V2 = V2 { x: 300.0, y: 550.0 };
-const MOVE_TO: V2 = V2 { x: 300.0, y: START_Y + MOVE_M };
+pub const FM_OBJ: V2 = V2 { x: 300.0, y: 400.0 };
+pub const ATTACK_OBJ: V2 = V2 { x: 300.0, y: 550.0 };
+pub const MOVE_TO: V2 = V2 { x: 300.0, y: START_Y + MOVE_M };
 
 pub fn is_drill(name: &str) -> bool { name.starts_with("drill-") }
 
@@ -169,21 +170,9 @@ fn attack_drill(cfg: &ScenarioConfig, terrain: &Terrain, side: Side) -> World {
 pub fn drill_attack_us(cfg: &ScenarioConfig, t: &Terrain) -> World { attack_drill(cfg, t, US) }
 pub fn drill_attack_ger(cfg: &ScenarioConfig, t: &Terrain) -> World { attack_drill(cfg, t, GER) }
 
-pub fn registry() -> Vec<Scenario> {
-    let ex = |name, summary, terrain: fn() -> Terrain, build, attacker, objective| Scenario { name, summary, terrain, build, kind: Kind::Exercise, attacker, objective, pack: "1944" };
-    vec![
-        ex("drill-squad-us", "Training field, open: US rifle squad moves 1 km; column, wedge, halt, resume, skirmishers, column on signal", field_open, drill_squad_us, US, MOVE_TO),
-        ex("drill-squad-us-mixed", "Training field, mixed ground (copse, wheat, wall, hedgerow, fold): the US squad movement drill", field_mixed, drill_squad_us, US, MOVE_TO),
-        ex("drill-squad-ger", "Training field, open: German Gruppe moves 1 km; Reihe, Schützenkette, halt, resume, Kette, Reihe on signal", field_open, drill_squad_ger, GER, MOVE_TO),
-        ex("drill-squad-ger-mixed", "Training field, mixed ground: the Gruppe movement drill", field_mixed, drill_squad_ger, GER, MOVE_TO),
-        ex("drill-platoon-us", "Training field, open: US rifle platoon moves 1 km with the squad drill's formation changes, given by the platoon leader", field_open, drill_platoon_us, US, MOVE_TO),
-        ex("drill-platoon-ger", "Training field, open: German Zug moves 1 km with the Gruppe drill's formation changes, given by the Zugführer", field_open, drill_platoon_ger, GER, MOVE_TO),
-        ex("drill-fm-us", "Training field, blank fire: US squad fire and movement on a marked position 300 m ahead (no enemy bodies)", field_open, drill_fm_us, US, FM_OBJ),
-        ex("drill-fm-ger", "Training field, blank fire: Gruppe fire and movement on a marked position 300 m ahead", field_open, drill_fm_ger, GER, FM_OBJ),
-        ex("drill-attack-us", "Training field, blank fire: US platoon attack on a marked objective 450 m ahead (base of fire, manoeuvre, assault, consolidation)", field_mixed, drill_attack_us, US, ATTACK_OBJ),
-        ex("drill-attack-ger", "Training field, blank fire: Zug attack on a marked objective 450 m ahead", field_mixed, drill_attack_ger, GER, ATTACK_OBJ),
-    ]
-}
+/// The training-field drills: the finished scenarios of section `Drill` (one file each under
+/// src/scenarios/1944/drills/), in registry order.
+pub fn registry() -> Vec<Scenario> { crate::scenario::ready().into_iter().filter(|s| s.section == Section::Drill).collect() }
 
 // ------------------------------------------------------------------ umpire
 
