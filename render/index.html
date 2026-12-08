@@ -125,14 +125,14 @@
 // drawn is either replay data, an interpolation of it, or decoration derived from it.
 //
 // Layout of this file:
-//   1. CONFIG      biome palettes, side styles, scenario→biome table, tunables
+//   1. CONFIG      biome palettes, era looks and uniforms (ERAS, UNIFORMS), scenario→biome table, tunables
 //   2. MATH        hashing, noise, small helpers
 //   3. DECODE      replay JSON (v2, with v1 fallback) → Model (dense typed arrays)
 //   4. QUERY       Model state at time t (interpolation, event windows)
 //   5. CAMERA      orthographic 2.5D camera, picking
 //   6. SPRITES     procedural soldier / tree / effect sprites into atlases
 //   7. GL          WebGL2 programs, buffers
-//   8. SCENE       terrain mesh, albedo, walls, static scenery instances
+//   8. SCENE       terrain mesh, albedo (with worn ground), walls and their shadows, dug positions, wire, scenery
 //   9. FRAME       per-frame instance building and drawing
 //  10. UI          HUD, timeline, minimap, inspect panel, input
 // The selection layer (section 10, `Selection`) is the hook for a future command layer.
@@ -289,6 +289,19 @@ function decodeTerrain(d) {
     ter.vegH = ter.vegK.map(k => k >= 0.08 ? 12 : k > 0.01 ? 0.9 : 0);
   }
   for (const w of T.walls) ter.walls.push({ ax: w[0], ay: w[1], bx: w[2], by: w[3], mat: w[4], hgt: w[5] ?? (w[4] === 'Hedge' ? 2.5 : 1.0), th: w[6] ?? (w[4] === 'Hedge' ? 1.5 : 0.5) });
+  // Obstacle belts (barbed wire), if the file has them: {a, b, depth_m, gaps: [[centre along a→b, width], …]}
+  // with a, b as [x, y] or {x, y}, or [ax, ay, bx, by, depth_m, gaps]. Drawn as wire walls, gaps left open.
+  const xy = p => Array.isArray(p) ? p : [p.x, p.y];
+  for (const o of d.obstacles || T.obstacles || t2?.obstacles || []) {
+    const arr = Array.isArray(o), [ax, ay] = arr ? o : xy(o.a), [bx, by] = arr ? [o[2], o[3]] : xy(o.b);
+    const depth = (arr ? o[4] : o.depth_m) || 3, gaps = ((arr ? o[5] : o.gaps) || []).map(g => [g[0] - g[1] / 2, g[0] + g[1] / 2]).sort((p, q) => p[0] - q[0]);
+    const L = Math.hypot(bx - ax, by - ay); if (!(L > 0.1)) continue;
+    let s0 = 0;
+    for (const [g0, g1] of gaps.concat([[L, L]])) {
+      const e = Math.min(L, g0); if (e - s0 > 0.5) ter.walls.push({ ax: ax + (bx - ax) * s0 / L, ay: ay + (by - ay) * s0 / L, bx: ax + (bx - ax) * e / L, by: ay + (by - ay) * e / L, mat: 'Wire', hgt: 1.0, th: depth });
+      s0 = Math.max(s0, g1);
+    }
+  }
   // Dug positions (schema v2 `excavations`, additive). null when the file predates them: the
   // renderer then falls back to recognising foxholes and trenches from earth-wall layouts.
   ter.exc = Array.isArray(d.excavations) ? d.excavations.map(e => ({
@@ -324,7 +337,7 @@ function decode(d) {
   const M = { version: d.schema_version || 1 };
   M.scenario = d.meta?.scenario || d.scenario || 'unknown';
   M.summary = d.summary || ''; M.outcome = d.outcome || '';
-  M.meta = d.meta || { sides: ['US', 'German'], wind: [3, 0], attacker: 0 };
+  M.meta = d.meta || { sides: ['US', 'German'], wind: [3, 0], attacker: 0 }; M.light = d.light;
   M.ter = decodeTerrain(d);
   M.units = d.units || [];
   M.persons = d.persons.map((p, i) => ({ id: i, name: p.name, side: p.side, unit: p.unit, billet: p.billet || '', weapon: p.weapon || '', wclass: p.wclass || guessClass(p.billet), leader: !!p.leader }));
@@ -1520,6 +1533,11 @@ function buildLook() {
 function buildScene() {
   TER = M.ter; LOOK = buildLook();
   BIO = BIOMES[M.meta.biome] || BIOMES[SCENARIO_BIOME[M.scenario]] || BIOMES[LOOK.E.biome] || BIOMES.summer;
+  const amb = M.meta.light?.ambient ?? M.light?.ambient; // fraction of daylight, if the file says (absent: day)
+  if (amb !== undefined && amb < 0.5) { // dusk or night: dim blue moonlight, so flashes and fires carry the scene
+    const k = clamp(amb * 2, 0.12, 1);
+    BIO = { ...BIO, label: BIO.label + (amb < 0.2 ? ' · night' : ' · dusk'), bg: BIO.bg.map(v => v * 0.6), sun: [0.55 * k + 0.1, 0.6 * k + 0.12, 0.75 * k + 0.2], amb: [0.13 + 0.3 * k, 0.15 + 0.3 * k, 0.24 + 0.26 * k] };
+  }
   const atlas = makeAtlas(2048, 2048);
   fxSprites(atlas, BIO);
   const scen = { atlas, statics: [], treeSprites: [], pineSprites: [], bushSprites: [], hedgeSprites: [], wallShadows: new Batch(256, false), wire: [] };
@@ -1891,7 +1909,7 @@ let tallyCache = '', lastTickerKey = '', inspectKey = '', inspectTab = 'state';
 function setupUI() {
   $('title').textContent = M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1) + (M.meta.seed !== undefined ? ` · seed ${M.meta.seed}` : '');
   $('sub').textContent = M.summary + (M.version < 2 ? ' (schema v1 replay: reduced detail)' : ''); $('sub').title = M.summary;
-  $('kick').textContent = `Observer · after-action replay · ${LOOK.E.label} · ${BIO.label}`;
+  $('kick').textContent = `After-action replay · ${LOOK.E.label} · ${BIO.label}`;
   // minimap base: albedo with hill shading, fitted into ~220 px
   const t = TER, maxS = 220; mmScale = Math.min(maxS / t.w, maxS / t.h);
   mm.width = Math.round(t.w * mmScale); mm.height = Math.round(t.h * mmScale);

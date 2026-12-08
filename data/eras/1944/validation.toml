@@ -27,6 +27,19 @@ hi = 0.35
 source = "Beebe & DeBakey 1952 T67: 23 KIA/100 hit; T68 rifle+MG 0.32 (Bougainville); ORO-T-160 ~0.3"
 grade = "C"
 
+# Grenade fragments: B&D Table 67: 5 KIA per 100 hit (Pacific and Mediterranean), Table 68: 14 of
+# 260 (5 %), mostly Japanese grenades, "notoriously ineffective"; Table 70: US grenades 5 deaths
+# (KIA + DOW) in 19 hits, 26 % (95 % CI ~ 9-51 %); Reister T41 Korea: 2.0 % deaths among men
+# hit. The Mk II and M24 of this pack are more powerful than the grenades behind most of the
+# data, hence the wide top.
+[[band]]
+metric = "killed_per_man_hit_fragment"
+label = "killed / men hit, fragment wounds only"
+lo = 0.03
+hi = 0.30
+source = "Beebe & DeBakey 1952 T67-T68: 5 KIA/100 hit (mostly Japanese); T70 US grenades 5/19"
+grade = "C"
+
 # One region share among surviving wounded men (rb-sim `RunSummary::survivor_wound_regions`),
 # summed in the order given. Regions: head, neck, thorax, abdomen, pelvis, arm_l, arm_r,
 # leg_l, leg_r.

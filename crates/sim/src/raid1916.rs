@@ -21,7 +21,8 @@
 //! - WITHDRAW (ZERO + 15 min; Petite Douve withdrew "exactly twenty minutes" after the breach):
 //!   the raid commander, at the western gap, gives the withdrawal by whistle (three blasts; at
 //!   Petite Douve one long and three short) and every squad, briefed on the code, goes back
-//!   through the gaps to its own trench.
+//!   through the gaps to its own trench; a man who has not heard it (the barrage drowns
+//!   whistles) goes back by his watch a minute later.
 //! - The garrison: a Zug of 28 and an MG 08 crew in the raided stretch (pack table
 //!   `trench_platoon`), sentries at the parapet and the rest crouched in the bays.
 //!
@@ -65,13 +66,15 @@ const HOME_Y: f64 = 40.0;
 const OWN_WIRE_Y: f64 = 60.0;
 /// Where the squads lie out at the start and where they stage before ZERO, y.
 const START_Y: f64 = 85.0;
-const STAGE_Y: f64 = 215.0;
+const STAGE_Y: f64 = 245.0;
 /// Timetable, s.
 const ZERO_S: f64 = 240.0;
 const WITHDRAW_S: f64 = ZERO_S + 900.0;
 /// A short, intense bombardment of the raided stretch just before ZERO (a "hurricane"
 /// bombardment, s; grade D: many raids had none, relying on surprise, and opened the box at ZERO).
 const HURRICANE_S: f64 = 60.0;
+/// Time after the signal at which a man who did not hear it goes back by his watch, s (grade D).
+const WATCH_GRACE_S: f64 = 60.0;
 /// The box stays on until the party should be back, s after the withdrawal (grade D).
 const BOX_AFTER_S: f64 = 300.0;
 /// The raided stretch of the front trench, x.
@@ -184,6 +187,9 @@ pub fn raid(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
         brief(&mut w, *sq, id, Task::Move { to: V2::new(ex, STAGE_Y), formation: Formation::File, pace: Pace::Walk }, Trigger::Now, 0.0);
         brief(&mut w, *sq, id + 1, Task::Assault { obj: V2::new(ex, trench_y_at(ex)) }, Trigger::AtTime(ZERO_S), 1.0);
         brief(&mut w, *sq, id + 2, Task::Withdraw { to: home(gx) }, Trigger::OnCode(fall_back), 2.0);
+        // Watches were synchronised before the raid: a man who has not heard the whistle (the
+        // barrage drowns it) goes back at the time set for the withdrawal, a minute later.
+        brief(&mut w, *sq, id + 3, Task::Withdraw { to: home(gx) }, Trigger::AtTime(WITHDRAW_S + WATCH_GRACE_S), 3.0);
     }
     brief(&mut w, cover, 3200, Task::Defend { pos: V2::new(285.0, 225.0), facing: north }, Trigger::Now, 0.0);
     brief(&mut w, cover, 3201, Task::Withdraw { to: home(280.0) }, Trigger::OnCode(fall_back), 2.0);
