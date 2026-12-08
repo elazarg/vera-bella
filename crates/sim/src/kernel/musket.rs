@@ -9,7 +9,7 @@ use rb_core::body::{Mechanism, Region};
 use rb_core::control::Act;
 use rb_core::data::WeaponType;
 use rb_core::events::Event;
-use rb_core::person::{Busy, NerveState, Pace};
+use rb_core::person::{Busy, NerveState, Pace, Posture};
 use rb_core::ports::{Hit, Stimulus};
 use rb_core::rng::tag;
 use rb_core::{PersonId, Time, V2};
@@ -114,9 +114,22 @@ impl Sim {
         self.stats.line.samples.push(s);
     }
 
-    /// `Act::March`: a move at the walk, capped at the cadence.
+    /// `Act::March`: a move at the walk, capped at the cadence. A man in the ranks does not go to
+    /// ground when pinned: he falters, stepping short at half the cadence (a pinned man's `Move`
+    /// would be a crawl).
     pub(super) fn march(&mut self, who: PersonId, to: V2, speed: f64) {
-        self.apply_inner(who, Act::Move { to, pace: Pace::Walk });
+        let pinned = self.w.person(who).nerve.state == NerveState::Pinned;
+        if pinned {
+            let p = self.w.person(who);
+            if p.body.capacities.mobility < 0.15 { return self.refuse(who, "immobile") }
+            let to = self.w.terrain.clamp(to);
+            if p.posture != Posture::Standing { self.change_posture(who, Posture::Standing); }
+            let pm = self.w.person_mut(who);
+            pm.move_to = Some(to); pm.pace = Pace::Walk;
+        } else {
+            self.apply_inner(who, Act::Move { to, pace: Pace::Walk });
+        }
+        let speed = if pinned { 0.5 * speed } else { speed };
         let p = self.w.person(who);
         let (dest, ok) = (p.move_to, p.move_to.is_some());
         self.close.fit(self.w.persons.len());

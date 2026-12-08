@@ -159,7 +159,12 @@ x86-64 Linux since Rust 1.90).
 5. Meant to change behaviour? `rb xab --a $(tools/refbin.sh) --b target/release/rb --scenario S
    --runs 48` for the scenarios it touches, then `rb validate-quick` (and the reference's with
    `--bin $(tools/refbin.sh)`, stored after the first time).
-6. Before committing: `cargo test --release` and, for calibration changes, a full
+6. Renderer or scenario work? Look at it headless:
+   `node tools/shot.mjs OUT.png 'index.html?replay=gallery/X.json&t=SECONDS'` (Playwright
+   chrome-headless-shell from `~/.cache/ms-playwright`, sandbox on, SwiftShader WebGL;
+   `--port N` for parallel runs, `--root DIR` to serve another copy of the viewer), with the
+   replay written by `rb gallery --out DIR` or `rb replay --out FILE`.
+7. Before committing: `cargo test --release` and, for calibration changes, a full
    `rb validate --runs 48`.
 
 Disk: `target/release` 40 MB, `target/fast` 110 MB, `~/.cache/rb-ref` under 0.1 GB,

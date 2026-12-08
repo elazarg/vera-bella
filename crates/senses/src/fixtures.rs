@@ -57,6 +57,7 @@ pub fn unit(id: u32, side: u8, members: Vec<u32>) -> Unit {
         cohesion: 0.5,
         fidelity: Fidelity::Entity,
         element: None,
+        close_order: false,
     }
 }
 

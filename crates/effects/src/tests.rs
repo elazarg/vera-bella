@@ -13,6 +13,7 @@ use crate::{flat_fire, PointMassBallistics, RegionalBody};
 
 const M1: WeaponTypeId = WeaponTypeId(0);
 const MG42: WeaponTypeId = WeaponTypeId(1);
+const BAR_NO_BIPOD: WeaponTypeId = WeaponTypeId(2);
 
 fn p(v: f64, unit: &'static str) -> Param { Param::new(v, unit, Grade::D, "test fixture") }
 
@@ -33,6 +34,14 @@ pub fn catalogue() -> Catalogue {
                 dispersion_mrad: p(0.8, "mrad"), capacity: 50, cyclic_rpm: p(1200.0, "rpm"),
                 min_interval_s: p(0.05, "s"), reload_s: p(6.0, "s"), mass_kg: p(11.6, "kg"),
                 automatic: true, bipod: true, report_db: p(160.0, "dB"), battle_zero_m: p(0.0, "m"), tracer_ratio: 0.2,
+                stoppage_per_round: p(0.0, "1/round"), cartridge_kg: p(0.025, "kg"), extra: Default::default(),
+            },
+            WeaponType {
+                name: "BAR, bipod off", class: WeaponClass::Lmg,
+                bullet_kg: p(0.00972, "kg"), muzzle_v: p(853.0, "m/s"), bc_g1: p(0.39, "lb/in^2"),
+                dispersion_mrad: p(0.45, "mrad"), capacity: 20, cyclic_rpm: p(450.0, "rpm"),
+                min_interval_s: p(0.13, "s"), reload_s: p(4.0, "s"), mass_kg: p(9.0, "kg"),
+                automatic: true, bipod: false, report_db: p(157.0, "dB"), battle_zero_m: p(0.0, "m"), tracer_ratio: 0.0,
                 stoppage_per_round: p(0.0, "1/round"), cartridge_kg: p(0.025, "kg"), extra: Default::default(),
             },
         ],
@@ -380,11 +389,13 @@ fn fatigue_recovers_at_rest() {
 /// probable"). On the bipod the same gun keeps its burst together (beaten zone of a few mils).
 #[test]
 fn shoulder_burst_puts_one_round_on_a_man() {
-    // Bursts with a hit, bursts with two or more, at the range given; MG 42 fixture fired
-    // kneeling (unsupported) or prone on its bipod at a kneeling man (~1.15 m, about the Type E).
+    // Bursts with a hit, bursts with two or more, at the range given; a BAR without its bipod
+    // fired kneeling, or the MG 42 fixture prone on its bipod, at a kneeling man (~1.15 m, about
+    // the Type E silhouette).
     let trial = |range_m: f64, prone: bool| -> [i32; 2] {
         let mut w = test_world();
         w.persons[1].posture = if prone { Posture::Prone } else { Posture::Kneeling };
+        if !prone { w.persons[1].kit.weapon.as_mut().unwrap().ty = BAR_NO_BIPOD; }
         w.persons[0].posture = Posture::Kneeling;
         w.persons[0].pos = V2::new(400.0 + range_m, 200.0);
         let req = aim_at(&w, 1, 0, 3.0, 5);

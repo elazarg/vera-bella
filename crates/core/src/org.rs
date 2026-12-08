@@ -119,4 +119,7 @@ pub struct Unit {
     pub cohesion: f64,
     pub fidelity: Fidelity,
     pub element: Option<ElementState>,
+    /// A formed body in close order (docs/07 §8): its men stand and fall together (rb-senses
+    /// close-order nerve inputs). False for open-order units.
+    pub close_order: bool,
 }

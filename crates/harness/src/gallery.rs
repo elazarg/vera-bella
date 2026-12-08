@@ -168,7 +168,7 @@ pub fn run(a: &Opts, args: &[String]) {
         return;
     }
     let mut packs = vec![format!("{{\"id\":{},\"hash\":{}}}", js(&era.pack.id), js(&era.pack.hash_hex()))];
-    for id in crate::other_packs(a) {
+    for id in crate::other_packs(a, true) {
         let out = crate::child(args, id).stderr(std::process::Stdio::inherit()).output().unwrap_or_else(|e| { eprintln!("rb gallery --era {id}: {e}"); std::process::exit(1) });
         if !out.status.success() { std::process::exit(out.status.code().unwrap_or(1)) }
         let p = rb_data::builtin(id).expect("built-in pack");

@@ -525,3 +525,15 @@ pub const INCOMING_MERGE_M: Param = Param::new(3.0, "m", Grade::D, "a few times 
 /// made out may be a few metres off).
 pub const INCOMING_CLEAR_M: Param = Param::new(5.0, "m", Grade::D, "about twice the larger placement errors; estimate");
 pub const INCOMING_KEEP_S: Param = Param::new(6.0, "s", Grade::D, "longer than any hand-grenade fuse (4-5 s)");
+
+// Close order (docs/07 §8.2 items 8-9): men of a formed body (`Unit::close_order`) stand and
+// fall together. Not applied to men of other units.
+/// Formation comfort: a man in the ranks, shoulder to shoulder with his file closers behind,
+/// does not go to ground under fire: the suppression at which he is pinned is this many times
+/// the open-order threshold (drill makes the halt the only response to fire short of breaking).
+pub const CO_PIN_K: Param = Param::new(3.0, "1", Grade::T, "docs/07 §4: close-order bodies took fire standing; tuned so a column falters (pinned: half pace) under volleys at 30-80 m rather than at the first volley");
+/// Shock of the men falling around him: stress added for each friend he sees fall within
+/// CO_SHOCK_R_M (a volley drops many at once). Reynier's column broke at 15 paces after three
+/// volleys (docs/07 §7 N1).
+pub const CO_DOWN_SHOCK: Param = Param::new(0.02, "1/friend", Grade::T, "tuned to the Maida bands (break at 10-35 m after 2-4 volleys, docs/07 §7 N1)");
+pub const CO_SHOCK_R_M: Param = Param::new(10.0, "m", Grade::D, "the files and ranks around him in a formed body, estimate");

@@ -76,6 +76,7 @@ fn battalion(b: &mut Builder, f: &Formed, companies: usize, side: Side, front: V
     let rows = companies.min(f.companies.len()).div_ceil(per_row);
     let staff = b.unit(f.name, side, Echelon::Company, None, sig.clone(), q);
     b.w.unit_mut(staff).formation = Formation::Line;
+    b.w.unit_mut(staff).close_order = true;
     let mut anchors = vec![];
     for (i, name) in f.companies.iter().take(companies).enumerate() {
         let (row, col) = (i / per_row, i % per_row);
@@ -84,6 +85,7 @@ fn battalion(b: &mut Builder, f: &Formed, companies: usize, side: Side, front: V
         let anchor = front - left * lat - fwd * row as f64 * (depth + co.column_gap_m);
         let u = b.unit(&format!("{} {}", f.name, name), side, Echelon::Platoon, Some(staff), sig.clone(), q);
         b.w.unit_mut(u).formation = Formation::Line;
+        b.w.unit_mut(u).close_order = true;
         for (r, off) in roles.iter().zip(&places) {
             let id = b.person(u, *r, f.weapon, f.spare, 0, anchor + fwd * off.x + left * off.y, facing, q);
             b.w.person_mut(id).name = format!("{} {} ({})", f.name_of(*r, false), id.0, name);

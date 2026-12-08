@@ -125,11 +125,11 @@ pub const BURST_CLIMB: Param = Param::new(0.4, "x step", Grade::D, "upward muzzl
 /// ~15 mrad of departure (screen top 1.3 m over the aim point), on the screen but off the
 /// silhouette at 50 yd between ~11 and ~29 mrad: ~23 mrad for the BAR, the automatic rifle of
 /// the trial's period. The scaling to other weapons by recoil velocity is grade D (an SMG climbs
-/// less than a full-power automatic rifle; the bipod step BURST_STEP_BIPOD and BURST_CLIMB apply
-/// on a bipod or rest). Before 2026-12-08 unsupported fire climbed 0.4 x the random-walk step
-/// (1-3 mrad a round): a BAR or MG 42 fired from the shoulder put 1-2 more rounds of a hitting
-/// burst into the same man at 50-180 m, and an SMG 2 more inside 15 m (`rb validate`
-/// killed / men hit 0.41).
+/// less than a full-power automatic rifle). On a bipod or rest BURST_CLIMB applies instead; a gun
+/// with a bipod counts as on it unless it is fired on the move (rb-effects `fire`). Before 2026-12-08 unsupported fire climbed 0.4 x the random-walk step
+/// (1-3 mrad a round): a hitting SMG burst put ~1 more round into the same man at 15-46 m and
+/// ~0.5 at 46-100 m (2 more inside 15 m, which stays so), and 37 % of the men hit by bullets
+/// took two or more (`rb validate`: bullet-only men killed 0.42, now 0.40).
 pub const BURST_CLIMB_RECOIL: Param = Param::new(25.0, "mrad/round per m/s", Grade::D, "ORO-T-160 p. 21 automatic rifle trial (B) as the anchor, scaled by recoil velocity (D); see doc comment");
 
 // ---- Penetration ----------------------------------------------------------------------------

@@ -54,8 +54,8 @@ development (docs/08-dev-loop.md; --help on each):
 era pack: every scenario names its pack (data/eras/<id>); it is selected before the scenario is built.
           --era ID   use the built-in pack ID (with --scenario all: only that pack's scenarios)
           --pack DIR read the pack from a directory (it stands in for the built-in pack of its id)
-          With --scenario all (batch, validate, facing, gallery) and no --era/--pack, the scenarios of
-          each further pack run in a child process (rb ... --era ID), one pack per process.
+          With --scenario all (batch, facing), and always for validate and gallery, with no --era/--pack,
+          the scenarios of each further pack run in a child process (rb ... --era ID), one pack per process.
 variant flags: --scenario NAME|all --us-green --us-veteran --ger-green --ger-veteran --no-bar --no-mg --no-whistles --no-lod --limit SECONDS");
     std::process::exit(2)
 }
@@ -287,17 +287,20 @@ fn select_pack(a: &Opts) {
         let p = rb_data::builtin(id).unwrap_or_else(|| { eprintln!("--era {id}: no built-in pack {id} (built-in: {})", rb_data::BUILTIN.join(", ")); std::process::exit(2) });
         if let Err(e) = rb_sim::pack::select(p) { fail(&format!("pack {id}"), e) }
     }
-    if a.scenario != "all" {
+    // The scenario's own pack, unless a pack was chosen and the scenario is only the default.
+    let default_scenario = a.scenario == "hedgerow" && (a.era.is_some() || a.pack.is_some());
+    if a.scenario != "all" && !default_scenario {
         if let Some(sc) = rb_sim::scenario::find(&a.scenario) {
             if let Err(e) = rb_sim::pack::select_for(&sc) { fail("pack", e) }
         }
     }
 }
 
-/// Packs other than the one in use with registry scenarios, for `--scenario all` when no pack
+/// Packs other than the one in use with registry scenarios, when every scenario is wanted
+/// (`whole`: `--scenario all` for batch and facing; always for validate and gallery) and no pack
 /// was chosen (`--era`, `--pack`): each runs in a child process.
-fn other_packs(a: &Opts) -> Vec<&'static str> {
-    if a.scenario != "all" || a.era.is_some() || a.pack.is_some() || a.child { return vec![] }
+pub(crate) fn other_packs(a: &Opts, whole: bool) -> Vec<&'static str> {
+    if !whole || a.era.is_some() || a.pack.is_some() || a.child { return vec![] }
     let mut v: Vec<&'static str> = vec![];
     for sc in rb_sim::scenario::registry() { if !rb_sim::pack::in_use(&sc) && !v.contains(&sc.pack) { v.push(sc.pack); } }
     v
@@ -307,8 +310,8 @@ fn other_packs(a: &Opts) -> Vec<&'static str> {
 /// --era ID --child`, its standard output after this process's; exits with the first failing
 /// child's status. One pack per process (rb-sim `pack`): the role traits a pack installs are
 /// process-wide.
-fn run_other_packs(a: &Opts, args: &[String]) {
-    for id in other_packs(a) {
+fn run_other_packs(a: &Opts, args: &[String], whole: bool) {
+    for id in other_packs(a, whole) {
         println!("# era pack {id}: scenarios run by `rb ... --era {id}`");
         let _ = std::io::stdout().flush();
         let status = child(args, id).status().unwrap_or_else(|e| { eprintln!("rb --era {id}: {e}"); std::process::exit(1) });
@@ -359,7 +362,7 @@ fn main() {
                 let workers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(rs.len());
                 println!("  memory: {} (process, {workers} workers); {:.0} simulated s per wall s", mem::peak_rss(), rs.iter().map(|r| r.duration_s).sum::<f64>() / wall.max(1e-9));
             }
-            run_other_packs(&a, &args);
+            run_other_packs(&a, &args, a.scenario == "all");
         }
         "ab" => {
             let b = b.unwrap_or_else(|| usage());
@@ -420,10 +423,10 @@ fn main() {
             println!("# build {} · {} · seeds {}..{} · times {:?}", build(), scs.iter().map(|s| s.name).collect::<Vec<_>>().join(","), seeds.start, seeds.end - 1, at);
             let samples = facing::batch(&scs, &a.cfg, seeds, !a.no_lod, &at);
             facing::report(&samples, a.log);
-            run_other_packs(&a, &args);
+            run_other_packs(&a, &args, a.scenario == "all");
         }
         "fingerprint-one" => devtools::fingerprint_one(&a),
-        "validate" => { validate::run(&a); run_other_packs(&a, &args); }
+        "validate" => { validate::run(&a); run_other_packs(&a, &args, true); }
         "gallery" => gallery::run(&a, &args),
         "cqb" => {
             // Close-combat test beds (rb-sim `exercises`): each exercise with the result next to

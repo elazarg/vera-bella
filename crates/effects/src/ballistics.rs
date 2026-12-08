@@ -870,7 +870,10 @@ impl BallisticsModel for PointMassBallistics {
             let step = burst_step_mrad(shooter, wt, rested) * 1e-3 * (1.0 + u);
             // Climb per round: small on a bipod or rest; from the shoulder or hip, by the recoil
             // (P::BURST_CLIMB_RECOIL, ORO-T-160: only the first round of a burst is directed).
-            let supported = rested || (wt.bipod && shooter.posture == Posture::Prone);
+            // A gun with a bipod that is not on the move is fired from it, set on the ground, a
+            // bank, a wall or the hedge in front of the gunner (grade D: the light MG and the BAR
+            // are fired from the hip or shoulder in the assault, otherwise from the bipod).
+            let supported = rested || (wt.bipod && (shooter.posture == Posture::Prone || shooter.vel.len() <= P::REST_SPEED.v()));
             let climb = if supported { P::BURST_CLIMB.v() * step } else {
                 P::BURST_CLIMB_RECOIL.v() * 1e-3 * wt.bullet_kg.v() * wt.muzzle_v.v() / wt.mass_kg.v().max(1.0)
             };

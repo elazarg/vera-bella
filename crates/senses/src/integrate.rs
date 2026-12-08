@@ -15,6 +15,8 @@ struct Cues {
     hostile_fire_near: bool,
     hit: bool,
     isolated: bool,
+    /// Friends he saw fall this step within CO_SHOCK_R_M (read only in close order).
+    friends_fell_near: u32,
 }
 
 /// Context about a person's surroundings read from the world before mutating them.
@@ -26,6 +28,8 @@ struct Ctx {
     proficiency: f64,
     /// Behind a parapet facing the threat (foxhole, bank, wall), within reach.
     protected: bool,
+    /// His unit is a formed body in close order (`Unit::close_order`).
+    close_order: bool,
 }
 
 fn new_key(next: &mut u32) -> ContactKey {
@@ -115,7 +119,8 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
         let cues = if p.can_act() {
             nt.clear();
             crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, true);
-            let cues = update_belief(p, ps, ib, t, dt, next_key, nt);
+            let mut cues = update_belief(p, ps, ib, t, dt, next_key, nt);
+            if ctx.close_order { cues.friends_fell_near = nt.friends_newly_down.iter().filter(|x| x.1.dist_le(p.pos, k::CO_SHOCK_R_M.v())).count() as u32; }
             let members: &[PersonId] = units.get(p.unit.0 as usize).map_or(&[], |u| u.members.as_slice());
             crate::situation::update(p, ps, nt, members, &unit_leaders, ctx.cohesion, cues.isolated, t, &kc);
             crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, false);
@@ -163,7 +168,7 @@ fn context(w: &World, i: usize, ralliers: &[Rallier]) -> Ctx {
         let heard = reach.get_or_insert_with(|| rally_voice_reach_m(w, p.pos)).max(k::RALLY_TOUCH_M.v());
         if d <= heard { leader_near = Some(l); }
     }
-    Ctx { leader_near, cohesion: unit.map_or(0.5, |u| u.cohesion), proficiency: unit.map_or(0.5, |u| u.proficiency), protected: protected(w, p) }
+    Ctx { leader_near, cohesion: unit.map_or(0.5, |u| u.cohesion), proficiency: unit.map_or(0.5, |u| u.proficiency), protected: protected(w, p), close_order: unit.is_some_and(|u| u.close_order) }
 }
 
 /// Is the man behind a parapet toward the threat he believes in (or toward his front if he
@@ -488,6 +493,7 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     rise += k::STRESS_SEVERITY_RATE.v() * sit.severity_appraisal * cover;
     let mut impulse = 0.0;
     if cues.hit { impulse += k::STRESS_HIT.v(); }
+    if ctx.close_order { impulse += k::CO_DOWN_SHOCK.v() * cues.friends_fell_near as f64; }
     let mut fall = k::STRESS_MOMENTUM_RATE.v() * sit.momentum.max(0.0);
     if t - n.last_fire_t > k::QUIET_S.v() { fall += k::STRESS_QUIET_RATE.v() * (0.5 + 0.5 * ctx.cohesion); }
     fall += k::STRESS_LEADER_RATE.v() * rally;
@@ -495,8 +501,9 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
 
     if !p.body.can_act() { return None }
     let from = n.state;
-    let pin_on = k::PIN_ON.v() * (1.0 + 0.3 * lead) * (1.0 + k::RALLY_PIN_ON_K.v() * rally) * (1.0 + k::ASSAULT_PIN_ON_K.v() * commit);
-    let pin_off = k::PIN_OFF.v() * (1.0 + k::RALLY_PIN_OFF_K.v() * rally);
+    let comfort = if ctx.close_order { k::CO_PIN_K.v() } else { 1.0 };
+    let pin_on = comfort * k::PIN_ON.v() * (1.0 + 0.3 * lead) * (1.0 + k::RALLY_PIN_ON_K.v() * rally) * (1.0 + k::ASSAULT_PIN_ON_K.v() * commit);
+    let pin_off = comfort * k::PIN_OFF.v() * (1.0 + k::RALLY_PIN_OFF_K.v() * rally);
     let shaken_on = k::SHAKEN_ON.v() + 0.1 * lead;
     let shaken_off = (k::SHAKEN_OFF.v() + k::RALLY_SHAKEN_OFF.v() * rally).min(shaken_on - 0.01);
     let broken_on = k::BROKEN_ON.v() + 0.05 * lead;

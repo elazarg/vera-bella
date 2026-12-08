@@ -67,7 +67,7 @@ impl<'a> Builder<'a> {
 
     pub fn unit(&mut self, name: &str, side: Side, echelon: Echelon, parent: Option<UnitId>, signals: SignalPlan, q: Quality) -> UnitId {
         let id = UnitId(self.w.units.len() as u32);
-        self.w.units.push(Unit { id, name: name.into(), side, echelon, parent, children: vec![], members: vec![], formation: Formation::Wedge, interval_m: 10.0, orders: vec![], signals, proficiency: q.proficiency, cohesion: q.cohesion, fidelity: Fidelity::Entity, element: None });
+        self.w.units.push(Unit { id, name: name.into(), side, echelon, parent, children: vec![], members: vec![], formation: Formation::Wedge, interval_m: 10.0, orders: vec![], signals, proficiency: q.proficiency, cohesion: q.cohesion, fidelity: Fidelity::Entity, element: None, close_order: false });
         if let Some(p) = parent { self.w.unit_mut(p).children.push(id); }
         id
     }

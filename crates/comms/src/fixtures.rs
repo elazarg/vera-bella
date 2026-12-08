@@ -28,7 +28,7 @@ pub fn unit(id: u32, side: u8, parent: Option<u32>, children: &[u32], members: &
         id: UnitId(id), name: format!("U{id}"), side: Side(side), echelon: Echelon::Squad, parent: parent.map(UnitId),
         children: children.iter().map(|&c| UnitId(c)).collect(), members: members.iter().map(|&m| PersonId(m)).collect(),
         formation: Formation::Line, interval_m: 5.0, orders: vec![], signals: SignalPlan::default(), proficiency: 0.5,
-        cohesion: 0.5, fidelity: Fidelity::Entity, element: None,
+        cohesion: 0.5, fidelity: Fidelity::Entity, element: None, close_order: false,
     }
 }
 

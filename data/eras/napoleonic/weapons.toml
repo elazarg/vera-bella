@@ -27,7 +27,7 @@ smoke_kg = { unit = "kg", grade = "A", source = "solid products ~56 % of the cha
 fouling_per_round = { unit = "1/round", grade = "D", source = "loading slows as black-powder residue builds in the bore; estimate" }
 bayonet_reach_m = { value = 1.9, unit = "m", grade = "A", source = "musket and socket bayonet ~1.9 m from the hand, lunging (Brown Bess 1.4 m with a 0.43 m blade; estimate of the lunge)" }
 bayonet_interval_s = { value = 2.0, unit = "s", grade = "D", source = "a thrust and recovery, estimate (docs/06 §2.3: 1-2 s between strikes)" }
-bayonet_p_wound = { value = 0.25, unit = "1", grade = "D", source = "chance a thrust wounds a man facing it on guard, estimate; doubled and more against a man turned away, down or fleeing (rb-sim kernel `strike`)" }
+bayonet_p_wound = { value = 0.08, unit = "1", grade = "D", source = "chance a thrust wounds a man facing it on guard, estimate: most thrusts at a man on guard are parried or not driven home (Guthrie 1862 §23: bayonet wounds rare; none at Maida, docs/07 §3.1); x2.5 against a man turned away, down or fleeing (rb-sim kernel `strike`)" }
 bayonet_energy_j = { value = 60.0, unit = "J", grade = "D", source = "energy of a bayonet thrust entering the wound table, estimate (docs/06 §2.3: spear thrust ~100 J)" }
 
 # British infantry musket, India Pattern (from 1797): 0.75 in bore, 39 in barrel. The ball:
