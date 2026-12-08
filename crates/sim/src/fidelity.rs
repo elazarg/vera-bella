@@ -180,6 +180,7 @@ pub fn apply(sim: &mut Sim) {
     ensure(sim);
     // Able men of every side, once per policy step.
     let able: Vec<(rb_core::Side, V2)> = sim.w.persons.iter().filter(|p| p.can_act()).map(|p| (p.side, p.pos)).collect();
+    let grid = AbleGrid::new(&able, NEAREST_CELL_M);
     for ui in 0..nu {
         let u = UnitId(ui as u32);
         let unit = sim.w.unit(u);
@@ -197,7 +198,7 @@ pub fn apply(sim: &mut Sim) {
         // the unit's radius (conservative, and linear in the number of opponents).
         let radius = rel.iter().map(|r| r.len()).fold(0.0, f64::max);
         let side = unit.side;
-        let nearest = able.iter().filter(|(s, _)| *s != side).map(|(_, q)| q.dist(lp)).fold(f64::INFINITY, f64::min) - radius;
+        let nearest = grid.nearest_other(&able, side, lp) - radius;
         sim.lod.rel[ui] = rel;
         let want = match unit.fidelity {
             Fidelity::Entity => {
@@ -210,6 +211,61 @@ pub fn apply(sim: &mut Sim) {
             }
         };
         if want != unit.fidelity { switch(sim, u, want); sim.lod.coarsened += 1; }
+    }
+}
+
+/// Cell of the grid of able men for the nearest-opponent search, m.
+const NEAREST_CELL_M: f64 = 500.0;
+
+/// Able men bucketed in square cells (a sorted list of (cell, index into `able`)), for the
+/// distance to the nearest opponent: a ring search returning exactly the minimum of the full
+/// scan (a minimum does not depend on the order of the values).
+struct AbleGrid { cell: f64, items: Vec<(i64, i64, u32)>, lo: (i64, i64), hi: (i64, i64), sides: Vec<rb_core::Side> }
+
+impl AbleGrid {
+    fn cell_of(&self, p: V2) -> (i64, i64) { ((p.x / self.cell).floor() as i64, (p.y / self.cell).floor() as i64) }
+    fn new(able: &[(rb_core::Side, V2)], cell: f64) -> AbleGrid {
+        let mut g = AbleGrid { cell, items: Vec::with_capacity(able.len()), lo: (i64::MAX, i64::MAX), hi: (i64::MIN, i64::MIN), sides: Vec::new() };
+        for (j, (s, q)) in able.iter().enumerate() {
+            if !g.sides.contains(s) { g.sides.push(*s); }
+            let (cx, cy) = g.cell_of(*q);
+            g.lo = (g.lo.0.min(cx), g.lo.1.min(cy));
+            g.hi = (g.hi.0.max(cx), g.hi.1.max(cy));
+            g.items.push((cx, cy, j as u32));
+        }
+        g.items.sort_unstable();
+        g
+    }
+    /// min over able men of another side than `side` of their distance to `p` (INFINITY: none).
+    fn nearest_other(&self, able: &[(rb_core::Side, V2)], side: rb_core::Side, p: V2) -> f64 {
+        if !self.sides.iter().any(|s| *s != side) { return f64::INFINITY }
+        // Positions that are not finite: the full scan (no cell to start from).
+        if !(p.x.is_finite() && p.y.is_finite()) || able.iter().any(|(_, q)| !(q.x.is_finite() && q.y.is_finite())) {
+            return able.iter().filter(|(s, _)| *s != side).map(|(_, q)| q.dist(p)).fold(f64::INFINITY, f64::min);
+        }
+        let (cx, cy) = self.cell_of(p);
+        let mut best = f64::INFINITY;
+        let cell = |x: i64, y: i64, best: &mut f64| {
+            let lo = self.items.partition_point(|e| (e.0, e.1) < (x, y));
+            for e in &self.items[lo..] {
+                if (e.0, e.1) != (x, y) { break }
+                let (s, q) = able[e.2 as usize];
+                if s != side { *best = best.min(q.dist(p)); }
+            }
+        };
+        let mut r: i64 = 0;
+        loop {
+            if r == 0 { cell(cx, cy, &mut best); } else {
+                for x in cx - r..=cx + r { cell(x, cy - r, &mut best); cell(x, cy + r, &mut best); }
+                for y in cy - r + 1..=cy + r - 1 { cell(cx - r, y, &mut best); cell(cx + r, y, &mut best); }
+            }
+            // Every man outside rings 0..=r is more than r cells (less a margin for rounding)
+            // away; and once the rings cover every occupied cell, nobody is left.
+            if best < (r as f64 - 0.01) * self.cell { break }
+            if cx - r <= self.lo.0 && cy - r <= self.lo.1 && cx + r >= self.hi.0 && cy + r >= self.hi.1 { break }
+            r += 1;
+        }
+        best
     }
 }
 

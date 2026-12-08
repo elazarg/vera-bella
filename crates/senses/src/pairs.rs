@@ -17,6 +17,10 @@
 /// scan of the side's list is cheaper (no gathering and sorting of candidates).
 pub(crate) const HASH_MIN_SIDE: usize = 96;
 
+/// An observer's enemies are gathered from the enemy grid only when his side's list of enemies
+/// has at least this many men (and the grid then holds fewer than half of them near him).
+pub(crate) const EGRID_MIN: usize = 256;
+
 /// Offset that makes cell coordinates positive, so truncation is floor (no libm call).
 const CELL_BIAS: f64 = 1_048_576.0;
 
@@ -51,6 +55,14 @@ pub(crate) struct PairIndex {
     /// Scratch: the men of the other sides when an Element group of theirs is within range.
     pub escratch: Vec<u32>,
     key_ix: Vec<u32>,
+    /// Per person: in a side list (present and not carried by an Element), i.e. in the enemy
+    /// list of every other side.
+    pub listed: Vec<bool>,
+    /// Enemy grid (`build_enemy_grid`): (side, cell x, cell y, person), sorted; cell side; and
+    /// the candidates of the last `enemies_near` query, ascending.
+    egrid: Vec<(u8, i64, i64, u32)>,
+    ecell: f64,
+    pub ecand: Vec<u32>,
 }
 
 /// The carried members of one Element unit: key, side, centre, radius about it, members.
@@ -90,14 +102,16 @@ impl PairIndex {
     /// he is carried in (0: none) per person; `cell` at least the largest friend range.
     pub fn build(&mut self, people: impl Iterator<Item = (bool, f64, f64, u8, f64, u32)>, cell: f64) {
         self.x.clear(); self.y.clear(); self.side.clear(); self.lim2.clear(); self.absent.clear();
-        self.elem_of.clear(); self.elems.clear(); self.emembers.clear();
+        self.elem_of.clear(); self.elems.clear(); self.emembers.clear(); self.listed.clear(); self.egrid.clear();
         for v in self.by_side.iter_mut() { v.clear(); }
         let mut grouped = false;
         for (i, (present, x, y, side, lim2, key)) in people.enumerate() {
             self.x.push(x); self.y.push(y); self.side.push(side); self.lim2.push(lim2);
             self.elem_of.push(key);
+            self.listed.push(false);
             if !present { self.absent.push(i as u32); self.elem_of[i] = 0; continue }
             if key != 0 { grouped = true; continue }
+            self.listed[i] = true;
             let s = side as usize;
             if self.by_side.len() <= s { self.by_side.resize_with(s + 1, Vec::new); }
             self.by_side[s].push(i as u32);
@@ -203,6 +217,52 @@ impl PairIndex {
         true
     }
 
+    /// Bucket the men of the side lists in square cells a little wider than `range` (the
+    /// visual range), when some side has at least EGRID_MIN enemies. Call after `build`.
+    pub fn build_enemy_grid(&mut self, range: f64) {
+        self.egrid.clear();
+        if !(range.is_finite() && range > 0.0) || !self.enemies.iter().any(|l| l.len() >= EGRID_MIN) { return }
+        // The margin keeps float rounding of the caller's range test inside the 3 x 3 cells.
+        self.ecell = range * 1.001;
+        for (s, l) in self.by_side.iter().enumerate() {
+            for &i in l {
+                let (x, y) = (self.x[i as usize], self.y[i as usize]);
+                if !(x.is_finite() && y.is_finite()) { self.egrid.clear(); return }
+                self.egrid.push((s as u8, (x / self.ecell).floor() as i64, (y / self.ecell).floor() as i64, i));
+            }
+        }
+        self.egrid.sort_unstable();
+    }
+
+    /// The men of the other sides in the 3 x 3 grid cells round `o`, ascending, into `ecand`:
+    /// a superset of those of `all` (his side's enemy list, of length `all_len`) within the
+    /// grid's range of him, and a subset of `all`. Done only when they are fewer than half of
+    /// the list (else gathering and sorting costs more than the plain list); false: use `all`.
+    pub fn enemies_near(&mut self, o: usize, all_len: usize) -> bool {
+        if self.egrid.is_empty() || all_len < EGRID_MIN { return false }
+        let (x, y, side) = (self.x[o], self.y[o], self.side[o]);
+        if !(x.is_finite() && y.is_finite()) { return false }
+        let (cx, cy) = ((x / self.ecell).floor() as i64, (y / self.ecell).floor() as i64);
+        let mut runs = [(0usize, 0usize); 3 * 8];
+        let (mut nr, mut total) = (0usize, 0usize);
+        for s in 0..self.by_side.len() {
+            if s == side as usize { continue }
+            for gx in cx - 1..=cx + 1 {
+                let lo = self.egrid.partition_point(|e| (e.0, e.1, e.2) < (s as u8, gx, cy - 1));
+                let hi = lo + self.egrid[lo..].partition_point(|e| (e.0, e.1, e.2) <= (s as u8, gx, cy + 1));
+                if hi == lo { continue }
+                if nr == runs.len() { return false }
+                runs[nr] = (lo, hi); nr += 1;
+                total += hi - lo;
+            }
+        }
+        if 2 * total >= all_len { return false }
+        self.ecand.clear();
+        for &(lo, hi) in &runs[..nr] { self.ecand.extend(self.egrid[lo..hi].iter().map(|e| e.3)); }
+        self.ecand.sort_unstable();
+        true
+    }
+
     /// Comrades of `o` within their friend range (`r² <= lim2[t]`), with r², ascending: what the
     /// full pair loop pushed to `fnear`. Men carried by Elements are included as `carried` says.
     pub fn friends_near(&mut self, o: usize, out: &mut Vec<(u32, f64)>, carried: Carried) {
@@ -293,6 +353,40 @@ mod tests {
             let e: Vec<u32> = (0..n as u32).filter(|&t| people[t as usize].0 && people[t as usize].3 == 1).collect();
             assert_eq!(pi.enemies[0], e);
         }
+    }
+
+    /// The enemy grid's candidates are ascending, a subset of the side's enemy list, and hold
+    /// every enemy within range; it declines when most enemies are near.
+    #[test]
+    fn enemy_grid_candidates() {
+        let mut rng = rb_core::Rng::stream(11, &[3]);
+        let n = 1500usize;
+        let range = 1200.0;
+        let people: Vec<(bool, f64, f64, u8, f64, u32)> = (0..n).map(|i| {
+            (i % 23 != 4, rng.range(-6000.0, 6000.0), rng.range(-2000.0, 2000.0), (i % 3 % 2) as u8, 100.0 * 100.0, 0)
+        }).collect();
+        let mut pi = PairIndex::default();
+        pi.build(people.iter().copied(), 150.0);
+        pi.build_enemy_grid(range);
+        let mut used = 0;
+        for o in 0..n {
+            let all = pi.enemies[people[o].3 as usize].clone();
+            if !pi.enemies_near(o, all.len()) { continue }
+            used += 1;
+            let c = &pi.ecand;
+            assert!(c.windows(2).all(|w| w[0] < w[1]));
+            assert!(c.iter().all(|t| all.binary_search(t).is_ok()));
+            for &t in &all {
+                let (dx, dy) = (people[t as usize].1 - people[o].1, people[t as usize].2 - people[o].2);
+                if dx * dx + dy * dy <= range * range { assert!(c.binary_search(&t).is_ok(), "observer {o} misses {t}"); }
+            }
+        }
+        assert!(used > n / 2);
+        // Everyone close together: the plain list is used.
+        let packed: Vec<_> = people.iter().map(|p| (p.0, p.1 * 0.05, p.2 * 0.05, p.3, p.4, 0)).collect();
+        pi.build(packed.iter().copied(), 150.0);
+        pi.build_enemy_grid(range);
+        assert!((0..n).all(|o| !pi.enemies_near(o, pi.enemies[packed[o].3 as usize].len())));
     }
 
     /// Men carried by Element groups: a man at Entity fidelity finds them as before; the leader

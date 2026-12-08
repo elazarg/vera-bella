@@ -40,6 +40,16 @@ fn new_key(next: &mut u32) -> ContactKey {
     k
 }
 
+/// Position of the first contact keyed `key` (as `contacts.iter().position`), through the
+/// scratch index for person keys.
+#[inline]
+fn contact_ix(cidx: &[u32], contacts: &[Contact], key: ContactKey) -> Option<usize> {
+    match cidx.get(key.0 as usize) {
+        Some(&i) => (i != u32::MAX).then_some(i as usize),
+        None => contacts.iter().position(|c| c.key == key),
+    }
+}
+
 /// Inverse-variance fusion of two position estimates (1-sd radii).
 fn fuse(p1: V2, e1: f64, p2: V2, e2: f64) -> (V2, f64) {
     let w1 = 1.0 / (e1 * e1).max(1e-6);
@@ -99,12 +109,15 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
     let t = w.t;
     // Leaders as they stand before this step's nerve updates (order-independent).
     let ralliers = ralliers(w);
+    let rgrid = RallierGrid::new(&ralliers, k::LEADER_R_M.v());
+    let mut rcand: Vec<u32> = Vec::new();
     // Designated unit leaders (first in each unit's succession list), by person index.
     // Per-person rates: each due man integrates over his own interval (constants per interval).
     let mut kcs: Vec<crate::situation::Consts> = Vec::with_capacity(4);
     let mut unit_leaders = vec![false; w.persons.len()];
     nt.fidx.clear(); nt.fidx.resize(w.persons.len(), u32::MAX);
     nt.spidx.clear(); nt.spidx.resize(w.persons.len(), u32::MAX);
+    nt.cidx.clear(); nt.cidx.resize(w.persons.len(), u32::MAX);
     for u in &w.units { if let Some(&l) = u.members.first() { if let Some(x) = unit_leaders.get_mut(l.0 as usize) { *x = true; } } }
     for i in 0..w.persons.len() {
         if w.persons[i].body.dead || !sched.due(i) { continue }
@@ -113,7 +126,7 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
             Some(j) => kcs[j],
             None => { let c = crate::situation::Consts::new(dt); if kcs.len() < 8 { kcs.push(c); } c }
         };
-        let ctx = context(w, i, &ralliers);
+        let ctx = context(w, i, &ralliers, &rgrid, &mut rcand);
         let ps: &[Percept] = percepts.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
         let ib: &[Received] = inbox.get(i).map(|v| v.as_slice()).unwrap_or(&[]);
         let (units, persons) = (&w.units, &mut w.persons);
@@ -168,13 +181,42 @@ pub(crate) fn rally_voice_reach_m(w: &World, p: V2) -> f64 {
     10f64.powf((k::RALLY_SHOUT_DB_1M.v() - mask) / 20.0)
 }
 
-fn context(w: &World, i: usize, ralliers: &[Rallier]) -> Ctx {
+/// Ralliers bucketed in square cells of side LEADER_R_M (a sorted list of (cell, index)): the
+/// ralliers within LEADER_R_M of a point are among those of the 3 x 3 cells around it.
+struct RallierGrid { cell: f64, items: Vec<(i64, i64, u32)> }
+
+impl RallierGrid {
+    fn cell_of(&self, p: V2) -> (i64, i64) { ((p.x / self.cell).floor() as i64, (p.y / self.cell).floor() as i64) }
+    fn new(ralliers: &[Rallier], cell: f64) -> RallierGrid {
+        // A margin over the reach, so float rounding in the distance test cannot reach past a cell.
+        let mut g = RallierGrid { cell: (cell * 1.001).max(1.0), items: Vec::with_capacity(ralliers.len()) };
+        for (j, r) in ralliers.iter().enumerate() { let (cx, cy) = g.cell_of(r.2); g.items.push((cx, cy, j as u32)); }
+        g.items.sort_unstable();
+        g
+    }
+    /// Indices (ascending) of the ralliers in the 3 x 3 cells around `p`: a superset of those
+    /// within `cell` of it (a cell is at least as wide as the reach; floor is monotone).
+    fn near(&self, p: V2, out: &mut Vec<u32>) {
+        out.clear();
+        let (cx, cy) = self.cell_of(p);
+        for x in cx - 1..=cx + 1 {
+            let lo = self.items.partition_point(|e| (e.0, e.1) < (x, cy - 1));
+            for e in &self.items[lo..] { if (e.0, e.1) > (x, cy + 1) { break } out.push(e.2); }
+        }
+        out.sort_unstable();
+    }
+}
+
+fn context(w: &World, i: usize, all: &[Rallier], grid: &RallierGrid, cand: &mut Vec<u32>) -> Ctx {
     let p = &w.persons[i];
     let unit = w.units.get(p.unit.0 as usize);
     let r_max = k::LEADER_R_M.v();
     let mut reach: Option<f64> = None; // computed only if a leader is within LEADER_R_M
     let mut leader_near: Option<f64> = None;
-    for &(id, side, pos, l) in ralliers {
+    // Only ralliers within LEADER_R_M count, so those of the nearby cells (in the same order
+    // as the full list) give the same answer.
+    grid.near(p.pos, cand);
+    for &(id, side, pos, l) in cand.iter().map(|&j| &all[j as usize]) {
         if id == p.id || side != p.side || leader_near.is_some_and(|b| b >= l) { continue }
         if !pos.dist_le(p.pos, r_max) { continue }
         let d = pos.dist(p.pos);
@@ -229,19 +271,34 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
     let b = &mut p.belief;
     let mut cues = Cues::default();
     for c in b.contacts.iter_mut() { c.visible = false; }
+    // Contact index (person keys, first wins) and the synthetic contacts in ascending order.
+    nt.synth.clear();
+    for (j, c) in b.contacts.iter().enumerate().rev() {
+        if let Some(x) = nt.cidx.get_mut(c.key.0 as usize) { *x = j as u32; }
+    }
+    for (j, c) in b.contacts.iter().enumerate() {
+        if c.key.0 & SYNTH_KEY_BASE != 0 { nt.synth.push(j as u32); }
+    }
 
     for x in ps {
         match *x {
             Percept::Saw { key, pos, err_m, side, posture: _, firing, down, class, cues: _ } => {
-                let idx = b.contacts.iter().position(|c| c.key == key).or_else(|| {
-                    // Merge with a heard-only or reported contact that this sighting explains.
-                    b.contacts.iter().enumerate()
+                let idx = contact_ix(&nt.cidx, &b.contacts, key).or_else(|| {
+                    // Merge with a heard-only or reported contact that this sighting explains
+                    // (the synthetic contacts in ascending order: the first of equal distance).
+                    let cs = &b.contacts;
+                    nt.synth.iter().map(|&j| (j as usize, &cs[j as usize]))
                         .filter(|(_, c)| c.key.0 & SYNTH_KEY_BASE != 0 && c.pos.dist(pos) < 2.0 * c.err_m.hypot(err_m))
                         .min_by(|a, b2| a.1.pos.dist(pos).total_cmp(&b2.1.pos.dist(pos)))
                         .map(|(j, _)| j)
                 });
                 match idx {
                     Some(j) => {
+                        if b.contacts[j].key != key {
+                            // A synthetic contact takes the person's key.
+                            if let Some(s) = nt.synth.iter().position(|&x| x as usize == j) { nt.synth.remove(s); }
+                            if let Some(x) = nt.cidx.get_mut(key.0 as usize) { if *x == u32::MAX || *x as usize > j { *x = j as u32; } }
+                        }
                         let c = &mut b.contacts[j];
                         if down && !c.down && c.side != Some(my_side) { nt.enemies_newly_down += 1; }
                         c.key = key;
@@ -256,7 +313,11 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                         if class.is_some() { c.class = class; }
                         c.source = ContactSource::Seen;
                     }
-                    None => b.contacts.push(Contact { key, pos, err_m, last_seen: t, visible: true, side, class, last_fired: if firing { t } else { -1e9 }, down, heard_only: false, source: ContactSource::Seen }),
+                    None => {
+                        if let Some(x) = nt.cidx.get_mut(key.0 as usize) { if *x == u32::MAX { *x = b.contacts.len() as u32; } }
+                        if key.0 & SYNTH_KEY_BASE != 0 { nt.synth.push(b.contacts.len() as u32); }
+                        b.contacts.push(Contact { key, pos, err_m, last_seen: t, visible: true, side, class, last_fired: if firing { t } else { -1e9 }, down, heard_only: false, source: ContactSource::Seen })
+                    }
                 }
             }
             Percept::SawFriend { who, pos, down, .. } => {
@@ -280,7 +341,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 // known to be (a friend or a friendly group seen there lately).
                 let friendly = match foe {
                     Some(f) => !f,
-                    None => key.is_some_and(|kk| b.contact(kk).is_some_and(|c| c.side == Some(my_side)))
+                    None => key.is_some_and(|kk| contact_ix(&nt.cidx, &b.contacts, kk).is_some_and(|j| b.contacts[j].side == Some(my_side)))
                         || (key.is_none() && friends_there(b, me, bearing, bearing_err, r, t)),
                 };
                 let near = r < k::HEARD_FIRE_NEAR_M.v();
@@ -303,15 +364,18 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                     // closest. A Cartesian gate split one source's shots by range into several
                     // contacts, the short ones confident and wrong.
                     let sl = k::range_est_ln_sd(r);
-                    let idx = key.and_then(|kk| b.contacts.iter().position(|c| c.key == kk)).or_else(|| {
+                    let idx = key.and_then(|kk| contact_ix(&nt.cidx, &b.contacts, kk)).or_else(|| {
                         let mut best: Option<(usize, f64)> = None;
                         for (j, c) in b.contacts.iter().enumerate() {
                             if c.side == Some(my_side) || c.down { continue }
                             let d = c.pos - me;
                             let rc = d.len().max(1.0);
                             let sc = c.err_m / (rc * std::f64::consts::SQRT_2);
-                            let za = rb_core::geom::angle_diff(d.angle(), bearing) / bearing_err.min(1.4).hypot(sc.min(1.4)).max(1e-6);
                             let zl = (rc / r).ln() / sl.hypot(sc).max(1e-6);
+                            // z >= |zl| (hypot is never below either argument): a contact out
+                            // of the gate in log-range alone needs no bearing (atan2).
+                            if zl.abs() >= k::HEARD_ASSOC_Z.v() { continue }
+                            let za = rb_core::geom::angle_diff(d.angle(), bearing) / bearing_err.min(1.4).hypot(sc.min(1.4)).max(1e-6);
                             let z = za.hypot(zl);
                             if z < k::HEARD_ASSOC_Z.v() && best.is_none_or(|(_, bz)| z < bz) { best = Some((j, z)); }
                         }
@@ -339,6 +403,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                         None if !placed => {}
                         None => {
                             let key = new_key(next_key);
+                            nt.synth.push(b.contacts.len() as u32);
                             b.contacts.push(Contact { key, pos: est, err_m: err, last_seen: t, visible: false, side: None, class, last_fired: t, down: false, heard_only: true, source: ContactSource::Heard });
                         }
                     }
@@ -405,6 +470,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                         }
                         None => {
                             let key = new_key(next_key);
+                            nt.synth.push(b.contacts.len() as u32);
                             b.contacts.push(Contact { key, pos: at, err_m: err, last_seen: observed_at, visible: false, side, class: None, last_fired: -1e9, down: false, heard_only: false, source: ContactSource::Reported(sender) });
                         }
                     }
@@ -428,6 +494,9 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
             _ => {}
         }
     }
+
+    // Leave the contact index all-MAX for the next man.
+    for c in b.contacts.iter() { if let Some(x) = nt.cidx.get_mut(c.key.0 as usize) { *x = u32::MAX; } }
 
     // A grenade not seen or heard again within a fuse's time has gone off unnoticed or was a dud.
     b.incoming.retain(|m| t - m.seen_at <= k::INCOMING_KEEP_S.v());

@@ -28,6 +28,11 @@ pub(crate) struct Noticed {
     /// in `seen_postures` during the situation update. Kept all-MAX between men.
     pub fidx: Vec<u32>,
     pub spidx: Vec<u32>,
+    /// Scratch, by person index: position in the current man's `Belief.contacts` of the first
+    /// contact keyed on that person (u32::MAX: none), valid during his belief update only; and
+    /// the positions of his contacts with synthetic keys, ascending. Kept all-MAX between men.
+    pub cidx: Vec<u32>,
+    pub synth: Vec<u32>,
 }
 
 /// Position of `who`'s mark in `friends` through the scratch index (as `iter().position`).

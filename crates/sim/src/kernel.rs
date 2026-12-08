@@ -346,14 +346,36 @@ impl Sim {
         self.last_perceived.resize(n, f64::NAN);
         self.wake.resize(n, false);
         self.struck_at.resize(n, -1e9);
-        // Rounds at a man wake him (and put him in contact).
+        // Rounds at a man wake him (and put him in contact). Only flags are set, so the men near
+        // many blasts are found through a grid of cells at least `wake_blast_m` wide (3 x 3 cells
+        // round each blast; same men as the full scan).
+        let blasts = stimuli.iter().filter(|s| matches!(s, Stimulus::Blast { .. })).count();
+        let r = self.rates.wake_blast_m;
+        let grid: Option<(f64, Vec<(i64, i64, u32)>)> = (blasts >= 8 && r.is_finite() && r > 0.0).then(|| {
+            let c = r * 1.001;
+            let mut v: Vec<(i64, i64, u32)> = self.w.persons.iter().enumerate()
+                .filter(|(_, p)| p.pos.x.is_finite() && p.pos.y.is_finite())
+                .map(|(i, p)| ((p.pos.x / c).floor() as i64, (p.pos.y / c).floor() as i64, i as u32)).collect();
+            v.sort_unstable();
+            (c, v)
+        });
         for st in stimuli {
             match *st {
                 Stimulus::NearMiss { victim, .. } | Stimulus::Hit { victim, .. } => { let v = victim.0 as usize; self.wake[v] = true; self.struck_at[v] = t; }
-                Stimulus::Blast { at, .. } => {
-                    let r = self.rates.wake_blast_m;
-                    for (i, p) in self.w.persons.iter().enumerate() { if p.pos.dist_le(at, r) { self.wake[i] = true; self.struck_at[i] = t; } }
-                }
+                Stimulus::Blast { at, .. } => match &grid {
+                    Some((c, cells)) if at.x.is_finite() && at.y.is_finite() => {
+                        let (cx, cy) = ((at.x / c).floor() as i64, (at.y / c).floor() as i64);
+                        for x in cx - 1..=cx + 1 {
+                            let lo = cells.partition_point(|e| (e.0, e.1) < (x, cy - 1));
+                            for &(ex, ey, i) in &cells[lo..] {
+                                if (ex, ey) > (x, cy + 1) { break }
+                                let i = i as usize;
+                                if self.w.persons[i].pos.dist_le(at, r) { self.wake[i] = true; self.struck_at[i] = t; }
+                            }
+                        }
+                    }
+                    _ => { for (i, p) in self.w.persons.iter().enumerate() { if p.pos.dist_le(at, r) { self.wake[i] = true; self.struck_at[i] = t; } } }
+                },
                 Stimulus::Shot { .. } => {}
             }
         }

@@ -161,6 +161,13 @@ pub struct HumanSenses {
     victims: Vec<PersonId>,
     /// Per person: was due at the previous call (his percept list was consumed and restarts).
     was_due: Vec<bool>,
+    /// Per observer: his track row is all None (cleared once when he could no longer act; the
+    /// row is written only while he can act, so it stays clear until then).
+    row_clear: Vec<bool>,
+    /// Per observer: the men he may have a track on (a superset), kept while his enemies come
+    /// from the enemy grid (`drop_far_tracks`), and whether it is valid.
+    etracked: Vec<Vec<u32>>,
+    etracked_ok: Vec<bool>,
     /// n*n: friend cues as last read (lever: friend cues, sight lines and smoke refreshed at
     /// FRIEND_REFRESH_S, near or attended friends at FRIEND_REFRESH_NEAR_S; docs/05 §6.1).
     fcue: Vec<FriendCue>,
@@ -489,6 +496,10 @@ impl HumanSenses {
             self.ostep.resize(n, 0);
             self.shot_hist.resize(n, (-1e9, -1e9));
             self.was_due.resize(n, true);
+            self.row_clear.resize(n, false);
+            self.etracked.resize_with(n, Vec::new);
+            for v in self.etracked.iter_mut() { v.clear(); }
+            self.etracked_ok.clear(); self.etracked_ok.resize(n, false);
             self.n = n;
         }
     }
@@ -677,13 +688,15 @@ impl HumanSenses {
         // built in `groups`): per observer only the men of the other sides and the comrades within
         // the friend ranges are visited, in ascending index as in the full loop.
         let max_r = k::MAX_VISUAL_RANGE.v();
+        pi.build_enemy_grid(max_r);
         for o in 0..n {
             let obs = &w.persons[o];
             let row = o * n;
             if !obs.can_act() {
-                for t in 0..n { self.tracks[row + t] = None; }
+                if !self.row_clear[o] { for t in 0..n { self.tracks[row + t] = None; } self.row_clear[o] = true; }
                 continue;
             }
+            self.row_clear[o] = false;
             // Per-person rates: only a man due this step looks; his tracks and caches wait.
             if !sched.due(o) { continue }
             let dt = sched.since[o];
@@ -723,7 +736,15 @@ impl HumanSenses {
             // (refinement before interaction): their group is passed over by one bounding-circle
             // test, and merged in man by man should it ever come within range.
             let none: &[u32] = &[];
-            let enemies = if pi.enemies_with_groups(o, max_r) { pi.escratch.as_slice() } else { pi.enemies.get(obs.side.0 as usize).map_or(none, |v| v.as_slice()) };
+            let grouped = pi.enemies_with_groups(o, max_r);
+            let n_all = pi.enemies.get(obs.side.0 as usize).map_or(0, |v| v.len());
+            // Many enemies, few of them near: only those of the grid cells round him are
+            // visited (ascending, as in the list). The others are beyond visual range, where
+            // the list loop only drops their tracks: that is done after the loop, through the
+            // list of his tracked men (`etracked`).
+            let near = !grouped && pi.enemies_near(o, n_all);
+            let all = pi.enemies.get(obs.side.0 as usize).map_or(none, |v| v.as_slice());
+            let enemies = if grouped { pi.escratch.as_slice() } else if near { pi.ecand.as_slice() } else { all };
             for &t in enemies {
                 let t = t as usize;
                 let idx = row + t;
@@ -825,10 +846,43 @@ impl HumanSenses {
                     out[o].push(Percept::SawThrow { by: Sighted::Contact(ContactKey(t as u32)), toward: tgt.pos + V2::from_angle(tgt.facing) * 20.0 });
                 }
             }
+            if near { self.drop_far_tracks(o, all, &pi.ecand, &pi.listed, obs.side.0, &pi.side); } else { self.etracked_ok[o] = false; }
             self.friend_pass(w, &tg, o, eye, qk_o, po, light, key_f, sched.eyes(o) > 1.0, &mut out[o]);
             if let Some(key) = own { self.element_cues(pi, o, key, obs.side.0, &mut out[o]); }
         }
         self.tg = tg;
+    }
+
+    /// After observer `o`'s enemy loop over the grid candidates `cand` (ascending): drop his
+    /// tracks of the men of his enemy list `all` who were not candidates (all beyond visual
+    /// range, where the list loop drops them), and keep `etracked[o]`, a superset of the men he
+    /// has a track on. While it is valid (`etracked_ok`) only that list is visited; else the
+    /// whole list and row once.
+    fn drop_far_tracks(&mut self, o: usize, all: &[u32], cand: &[u32], listed: &[bool], side: u8, sides: &[u8]) {
+        let n = self.n;
+        let row = o * n;
+        let mut list = std::mem::take(&mut self.etracked[o]);
+        if self.etracked_ok[o] {
+            for &t in &list {
+                let t = t as usize;
+                if self.tracks[row + t].is_some() && listed[t] && sides[t] != side && cand.binary_search(&(t as u32)).is_err() { self.tracks[row + t] = None; }
+            }
+            list.retain(|&t| self.tracks[row + t as usize].is_some());
+            list.extend(cand.iter().copied().filter(|&t| self.tracks[row + t as usize].is_some()));
+            list.sort_unstable();
+            list.dedup();
+        } else {
+            let mut j = 0;
+            for &t in all {
+                while j < cand.len() && cand[j] < t { j += 1; }
+                if j < cand.len() && cand[j] == t { continue }
+                self.tracks[row + t as usize] = None;
+            }
+            list.clear();
+            list.extend((0..n as u32).filter(|&t| self.tracks[row + t as usize].is_some()));
+        }
+        self.etracked[o] = list;
+        self.etracked_ok[o] = true;
     }
 
     /// The leader of an Element sees each other Element of his side within the friend range
