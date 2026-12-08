@@ -722,6 +722,16 @@ impl Individual {
             }
             None => match self.clear_last {
                 Some((f, at)) if t - at <= 8.0 && f.work.holds(reference, 8.0, 10.0) => Some(Frame { enemy_s: INF, ..f }),
+                // An enemy trench is presumed held bay by bay until cleared: men crouched below
+                // its parapet behind a traverse are not seen, yet the drill grenades the next bay
+                // before rushing it (FM 21-100, 1941; FM 7-10, 1944: clearing a trench; grade C).
+                // While the enemy was seen on the work in the last CLEAR_PRESUME_S the party
+                // presumes him in the next bay ahead, within reach of the objective.
+                Some((f, at)) if t - at <= clearing::CLEAR_PRESUME_S && f.work.trench && f.work.holds(reference, 8.0, 10.0) => {
+                    let s_ref = f.work.along(reference);
+                    let s = s_ref + clearing::PRESUMED_AHEAD_M;
+                    (s < f.work.len() && s - f.work.along(obj) <= clearing::CLEAR_REACH_M).then_some(Frame { enemy_s: s, ..f })
+                }
                 _ => None,
             },
         }
@@ -745,7 +755,8 @@ impl Individual {
         let me = obs.me;
         let able = |m: PersonId| {
             if m == me.id {
-                matches!(me.nerve, NerveState::Steady | NerveState::Shaken)
+                // pinned in the cut he keeps his part in the drill (see `reflex`)
+                matches!(me.nerve, NerveState::Steady | NerveState::Shaken) || (me.nerve == NerveState::Pinned && in_cut(obs.map, me.pos))
             } else {
                 obs.belief.friend(m).is_none_or(|f| f.status == FriendStatus::Ok || (f.status == FriendStatus::Pinned && obs.t - f.at > 30.0))
             }
@@ -1269,7 +1280,15 @@ impl Individual {
         let t = obs.t;
         let dt = (t - self.last_t).clamp(0.0, 2.0);
         self.last_t = t;
-        if me.bleeding && t - self.last_wounded_call >= 30.0 && can_say(obs) {
+        // "Medic!" once per wound: called when he starts bleeding, again only after the bleeding
+        // has been stopped and starts again (a new wound or the dressing failing). Calling every
+        // 30 s kept wounded men talking (one German at Lanzerath called 480 times a run, and a
+        // man speaking cannot fire or be treated); the squad already knows he is hit (FM 21-11,
+        // 1944: the wounded man calls once and gives self-aid; grade C/D).
+        if !me.bleeding {
+            self.last_wounded_call = -1e9;
+        }
+        if me.bleeding && self.last_wounded_call < 0.0 && can_say(obs) {
             let call = Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::Unit(obs.billet.unit), content: Content::Report(Report::Wounded) };
             if plan.say(call) {
                 self.last_wounded_call = t;
@@ -1349,6 +1368,22 @@ impl Individual {
                 let to = obs.map.clamp(me.pos + V2::from_angle(away) * 60.0);
                 plan.go(to, Pace::Rush, 100, "broken: running from the threat");
                 plan.hold_fire = true;
+                return;
+            }
+            NerveState::Pinned if in_cut(obs.map, me.pos) => {
+                // Pinned in a trench or hole: suppression keeps his head below the parapet (he
+                // does not stand to fire, and the kernel refuses standing to a pinned man), but
+                // below it he is already in cover, so a drill along the floor (crouched moves
+                // from bay to bay, a grenade lobbed into the next bay) still goes on. Men in a
+                // trench under fire worked along it with grenades (FM 21-100, 1941, trench
+                // clearing; docs/03 V2, Brécourt; grade C). The stay ranks under the clearing
+                // drill (72-80) and over consolidation and fire.
+                plan.stay(70, "pinned: head down in the cut");
+                plan.set_posture(70, Posture::Kneeling);
+                if let Some(b) = sit.threat_bearing {
+                    plan.face = Some(b);
+                    plan.watch = Some(Some((b, 0.6)));
+                }
                 return;
             }
             NerveState::Pinned => {
@@ -1702,10 +1737,16 @@ impl Individual {
         let me = obs.me;
         let dist = me.pos.dist(p);
         let dir = (p - me.pos).norm();
-        obs.belief.friends.iter().filter(|f| f.who != me.id && obs.t - f.at <= 60.0).any(|f| {
+        // The kernel refuses a shot by every friend mark the shooter holds, however old (with a
+        // margin of 1.5 m + 1 % of the distance, to 10 m past the aim): a man knows where he
+        // last saw his comrades. Ignoring marks older than 60 s here made the base of fire at
+        // Brécourt try, and be refused, ~750 times a run; marks of men seen down are left out.
+        obs.belief.friends.iter().filter(|f| f.who != me.id && (obs.t - f.at <= 60.0 || f.status != FriendStatus::Down)).any(|f| {
             let rel = f.pos - me.pos;
             let along = rel.dot(dir);
-            (along > 2.0 && along < dist + 5.0 && rel.cross(dir).abs() < 3.0) || f.pos.dist(p) < 5.0
+            let lat = rel.cross(dir).abs();
+            let fresh = obs.t - f.at <= 60.0;
+            (fresh && ((along > 2.0 && along < dist + 5.0 && lat < 3.0) || f.pos.dist(p) < 5.0)) || (along > 40.0 && along < dist + 10.0 && lat < 1.5 + 0.01 * along)
         })
     }
 
@@ -1829,7 +1870,9 @@ impl Individual {
         let mut motion = plan.motion;
         match me.nerve {
             NerveState::Pinned => {
-                let keep = matches!(motion, Some((Motion::Go(_, Pace::Crawl), p)) if p >= 95) || matches!(motion, Some((_, p)) if p >= 100);
+                // (in a cut he may still move along its floor, crouched: see `reflex`)
+                let along_cut = in_cut(obs.map, me.pos) && matches!(motion, Some((Motion::Go(to, _), _)) if in_cut(obs.map, to));
+                let keep = along_cut || matches!(motion, Some((Motion::Go(_, Pace::Crawl), p)) if p >= 95) || matches!(motion, Some((_, p)) if p >= 100);
                 if !keep {
                     motion = Some((Motion::Stay, 90));
                 }
@@ -1866,7 +1909,9 @@ impl Individual {
                 }
             }
         }
-        let can_move = matches!(me.busy, Busy::Free | Busy::Speaking { .. } | Busy::Reloading { .. });
+        // (a man whose legs no longer carry him does not try: the kernel refuses a move below
+        // 0.15 mobility, ~700 refusals a run at Lanzerath)
+        let can_move = matches!(me.busy, Busy::Free | Busy::Speaking { .. } | Busy::Reloading { .. }) && me.capacities.mobility >= 0.15;
         let mut posture = plan.posture;
         // In a dug position a man never lies down to fight: "down" is a crouch below the parapet
         // (covered, but he can neither fire nor observe over it); he stands to fire and observe
@@ -1951,18 +1996,26 @@ impl Individual {
                 self.grenade_warn.push((at, thrown + GRENADE_FUSE_S + 0.5));
             }
         }
+        // A posture change makes him busy at once. The kernel applies body acts (posture, move,
+        // treat) before shots, so a shot asked with a posture change is always refused (~2 000
+        // refusals a run at Lanzerath): it waits for the next step, when he is up or down. A
+        // treat goes before the posture change (he starts the dressing, then lies down).
+        let first = acts.iter().position(|a| matches!(a, Act::Posture(_) | Act::Move { .. })).unwrap_or(acts.len());
+        let changing = first < acts.len();
+        let mut now: Vec<Act> = Vec::new();
         if me.busy == Busy::Free {
             if let Some(at) = plan.grenade {
-                acts.push(Act::ThrowGrenade { at });
+                now.push(Act::ThrowGrenade { at });
                 self.throw_shout = Some((at, t));
             } else if let Some(at) = plan.smoke {
-                acts.push(Act::ThrowSmoke { at });
+                now.push(Act::ThrowSmoke { at });
             } else if let Some(who) = plan.treat {
-                acts.push(Act::Treat(who));
+                now.push(Act::Treat(who));
             } else if !plan.hold_fire {
-                acts.extend(plan.weapon);
+                now.extend(plan.weapon.into_iter().filter(|a| !(changing && matches!(a, Act::Fire { .. }))));
             }
         }
+        acts.splice(first..first, now);
         if let Some(s) = plan.say {
             // one utterance at a time: a new one waits for the current one to end, unless a
             // layer cut in (urgent): then the current one is broken off first

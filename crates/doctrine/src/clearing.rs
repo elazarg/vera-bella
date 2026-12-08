@@ -21,6 +21,11 @@ use crate::ground::{bank_near, LinearWork};
 /// the objective, m (beyond it the enemy no longer threatens the objective with aimed small-arms
 /// fire; grade D).
 pub(crate) const CLEAR_REACH_M: f64 = 150.0;
+/// After the enemy was last seen on the trench, the party presumes him in the next bay for this
+/// long, s, and places him this far ahead of its leader, m (one bay and the traverse: the throw
+/// distance plus a few metres). Grade D.
+pub(crate) const CLEAR_PRESUME_S: f64 = 120.0;
+pub(crate) const PRESUMED_AHEAD_M: f64 = 20.0;
 /// Hostiles within this distance of a trench line count as in the trench, m; of a bank line, m.
 const ON_TRENCH_M: f64 = 4.0;
 const ON_BANK_M: f64 = 5.0;

@@ -47,6 +47,18 @@ pub const SUPPRESSION_HALF: Param = Param::new(1.5, "near-miss eq.", Grade::T, "
 pub const STRESS_UNAIMED: Param = Param::new(0.3, "per unit stress", Grade::T, "contribution of stress to unaimedness u (calibration)");
 pub const PINNED_UNAIMED: Param = Param::new(0.7, "u", Grade::T, "minimum unaimedness of a Pinned man (platoon doc 3.5: pinned men fire blindly; calibration)");
 pub const SHAKEN_UNAIMED: Param = Param::new(0.4, "u", Grade::T, "minimum unaimedness of a Shaken man (calibration)");
+/// Combat degradation of a man who is not suppressed: least unaimedness of a shooter who has
+/// been under fire (near misses, hits, blasts, or hostile shots heard close) within
+/// COMBAT_WINDOW_S. Hit rates in combat fall 7-10x below field-exercise rates on top of a similar
+/// exercise-vs-range factor (Rowland, "Assessments of combat degradation", RUSI Journal 1986, via
+/// docs/03 §4 row 6, grade C, unverified at source); part of that is suppression and stress
+/// (modelled), part is haste, arousal tremor and target loss even in a man who is not pinned or
+/// frightened, which otherwise left a calm defender in a hole shooting to range standards
+/// (Lanzerath: ~14 rounds per hit against docs/03 §4 row 18's 75-300). Grade T: value
+/// calibrated against rows 6 and 18; it replaces a placement error that had done this job
+/// by accident (senses POS_ERR_BEARING_MRAD).
+pub const COMBAT_UNAIMED: Param = Param::new(0.15, "u", Grade::T, "calibrated to docs/03 rows 6 and 18 (combat degradation, rounds per hit)");
+pub const COMBAT_WINDOW_S: Param = Param::new(60.0, "s", Grade::D, "a man under fire in the last minute is still in the fight (estimate)");
 pub const RANGE_EST_BASE: Param = Param::new(0.30, "log-sd", Grade::D, "range-estimation error of an untrained man, 1 sd of ln(estimate/true) (estimate; wartime range-estimation tests reported errors of tens of %)");
 pub const RANGE_EST_SKILL: Param = Param::new(0.15, "log-sd per fieldcraft", Grade::D, "reduction of range-estimation error with fieldcraft 0..1 (estimate)");
 pub const BATTLE_SIGHT_ZERO: Param = Param::new(250.0, "m", Grade::D, "fallback battle-sight zero when the catalogue WeaponType::battle_zero_m is missing (<= 0) (estimate; US M1 battle sight about 250-300 yd)");

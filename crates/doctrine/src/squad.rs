@@ -15,6 +15,14 @@ use crate::Doctrine;
 
 /// Least time between two smoke grenades from one leader, s.
 const SMOKE_INTERVAL_S: f64 = 45.0;
+/// A leader among pinned men repeats "Advance!" at most this often, s (grade D: once the
+/// ~7.5 s shout has been heard and had time to work).
+const RALLY_REPEAT_S: f64 = 20.0;
+/// While bounding the leader repeats "Advance!" at most this often, s (grade D).
+const ADVANCE_REPEAT_S: f64 = 60.0;
+/// The base of fire's target is designated again when its bearing has changed by more than
+/// this, rad (~15 degrees; grade D).
+const DESIGNATE_CHANGE_RAD: f64 = 0.26;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
@@ -59,6 +67,7 @@ pub struct SquadLeaderDrill {
     last_cas_t: Time,
     last_advance: Time,
     last_rally: Time,
+    last_designated: Option<f64>,
     last_assign: Time,
     bound_dest: Option<(i64, V2)>,
     wait_since: Option<Time>,
@@ -99,6 +108,7 @@ impl SquadLeaderDrill {
             last_cas_t: -1e9,
             last_advance: -1e9,
             last_rally: -1e9,
+            last_designated: None,
             last_assign: -1e9,
             bound_dest: None,
             wait_since: None,
@@ -472,9 +482,16 @@ impl SquadLeaderDrill {
             }
             self.shout(Command::OpenFire);
         }
+        // target designation for the base of fire: given again only when the target changes
+        // (a new bearing), not on a timer; repeating it every 45 s kept the leader shouting
+        // (~7.5 s an utterance) instead of observing and firing
         if support && t - self.last_assign >= 45.0 {
-            self.last_assign = t;
-            self.shout(Command::Enemy { bearing: facing });
+            let b = sit.target.as_ref().map_or(facing, |tg| bearing(me.pos, tg.pos));
+            if self.last_designated.is_none_or(|d| rb_core::geom::angle_diff(d, b).abs() > DESIGNATE_CHANGE_RAD) {
+                self.last_assign = t;
+                self.last_designated = Some(b);
+                self.shout(Command::Enemy { bearing: b });
+            }
         }
     }
 
@@ -540,7 +557,9 @@ impl SquadLeaderDrill {
                     plan.stay(70, "fire and movement: down, covering the other half");
                     plan.set_posture(70, Posture::Prone);
                 }
-                if t - self.last_advance >= 25.0 {
+                // repeated for men who missed it, not as a running commentary: every 25 s kept
+                // the leader shouting a third of the time (~7.5 s a shout); grade D interval
+                if t - self.last_advance >= ADVANCE_REPEAT_S {
                     self.last_advance = t;
                     self.shout(Command::Advance);
                 }
@@ -708,7 +727,10 @@ impl SquadLeaderDrill {
             plan.go(nearest, Pace::Quick, 72, "rally: going to pinned men");
         } else {
             plan.stay(72, "rally: among the pinned men, urging them on");
-            if t - self.last_rally >= 6.0 {
+            // the call is repeated when it has had time to work, not every few seconds: a
+            // shouted command takes ~7.5 s (comms), and a leader re-shouting every 6 s did
+            // nothing but talk (grade D interval)
+            if t - self.last_rally >= RALLY_REPEAT_S {
                 self.last_rally = t;
                 self.shout(Command::Advance);
             }

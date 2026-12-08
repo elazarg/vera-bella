@@ -735,7 +735,9 @@ impl BallisticsModel for PointMassBallistics {
         let range = dxy.len().max(1.0);
         let az0 = dxy.y.atan2(dxy.x);
         let el_los = (req.aim.z - muzzle.z).atan2(range);
-        let u = unaimedness(shooter);
+        // Under fire (P::COMBAT_UNAIMED): never fully range-standard aimed fire.
+        let combat = shooter.belief.under_fire_at.is_some_and(|t0| w.t - t0 <= P::COMBAT_WINDOW_S.v());
+        let u = if combat { unaimedness(shooter).max(P::COMBAT_UNAIMED.v()) } else { unaimedness(shooter) };
 
         // Range estimate -> sight setting / holdover (vertical error growing with range).
         let sd_re = (P::RANGE_EST_BASE.v() - P::RANGE_EST_SKILL.v() * shooter.skills.fieldcraft.clamp(0.0, 1.0)) * (1.0 + u);
