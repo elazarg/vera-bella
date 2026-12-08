@@ -51,6 +51,36 @@ const CLOSE_RETURN_FIRE_M: f64 = 25.0;
 /// Hand grenade throwing range lying down and kneeling / standing, m (kernel limits are ~18 / 33).
 const PRONE_THROW_M: f64 = 17.0;
 const STANDING_THROW_M: f64 = 32.0;
+/// Least distance at which a grenade is thrown at a man in the open, m, and at a man in a trench
+/// or hole by a thrower outside it, m (grade D: the walls of the cut contain the burst, so a
+/// grenade is dropped into a hole a few metres off; FM 21-100, 1941, trench and dugout clearing;
+/// whether the thrower is clear is still checked against the burst, `burst_reaches`).
+const MIN_THROW_M: f64 = 8.0;
+const CUT_MIN_THROW_M: f64 = 3.0;
+/// Close assault on a man in a position (`close_assault`, `give_up`): an enemy believed within
+/// CLOSE_ASSAULT_ENEMY_M of him (seen, or heard firing within CLOSE_ASSAULT_HEARD_S and placed
+/// within CLOSE_ASSAULT_ERR_M) is "on him": in his trench or at its lip, firing along it.
+/// Grade D: grenade-burst and point-blank range, the distance at which the fight in a trench is
+/// decided (FM 21-100, 1941, trench clearing by bays of ~10 m).
+const CLOSE_ASSAULT_ENEMY_M: f64 = 10.0;
+const CLOSE_ASSAULT_HEARD_S: f64 = 5.0;
+const CLOSE_ASSAULT_ERR_M: f64 = 5.0;
+/// A shaken or broken man withdraws along his trench this far from where he is, away from the
+/// enemy, m (about two bays; grade D), if no enemy is believed on that stretch within this much
+/// beyond it, m.
+const WITHDRAW_BOUND_M: f64 = 20.0;
+const WITHDRAW_CLEAR_M: f64 = 10.0;
+/// Shorter than this a withdrawal is no way out (he is at the end of the work), m.
+const WITHDRAW_MIN_M: f64 = 5.0;
+/// Margins a man keeps between his line of fire and a comrade he believes there (`friend_in_line`):
+/// lateral FRIEND_LINE_LAT_BASE_M + FRIEND_LINE_LAT_PER_M x range (at most 3 m), and around the
+/// target FRIEND_LINE_LAT_BASE_M + FRIEND_LINE_RADIAL_PER_M x range (at most 5 m). Grade D: a burst
+/// spreads a few mils and a man misjudges where his comrade is by a metre or so; the caps are the
+/// former fixed margins, reached at ~25 m and ~16 m. Before, a fixed 5 m round the target kept two
+/// men 3 m apart in a trench, each with a comrade beside his enemy, from firing for minutes.
+const FRIEND_LINE_LAT_BASE_M: f64 = 1.0;
+const FRIEND_LINE_LAT_PER_M: f64 = 0.08;
+const FRIEND_LINE_RADIAL_PER_M: f64 = 0.25;
 /// Under "hold fire" the men still open on an enemy this close, m.
 pub(crate) const CLOSE_RANGE_M: f64 = 150.0;
 const INF: f64 = f64::INFINITY;
@@ -899,12 +929,28 @@ impl Individual {
             // whose turn: more grenades left throws; even, the front man; nobody, then either
             let my_turn = mine > theirs || (mine == theirs && i == 0.0) || t - since >= 6.0;
             let front = hold + PAIR_GAP_M * i;
-            if mine > 0 && my_turn && t - self.last_grenade >= 6.0 && f.enemy_s - s_me >= 8.0 {
+            // An enemy round the next traverse (the line from my eye, crouched, to a man crouched
+            // where he is believed runs into its earth): the grenade goes over the traverse into
+            // his bay before the pair rounds it, however close he is, since the traverse shields
+            // the thrower (FM 21-100, 1941, and FM 7-10, 1944, trench clearing: grenade the next
+            // bay, rush it on the burst; grade C). Without a traverse between, not closer than
+            // MIN_THROW_M (the thrower would be in the burst).
+            let round_traverse = w.trench && w.traversed && f.enemy_s.is_finite() && {
+                let crouched = |q: V2| q.with_z(obs.map.base_z(q, Posture::Kneeling) + Posture::Kneeling.eye_height_m());
+                obs.map.sight(crouched(me.pos), crouched(w.point_in(obs.map, f.enemy_s))).blocked
+            };
+            let min_gap = if round_traverse { CUT_MIN_THROW_M } else { MIN_THROW_M };
+            if mine > 0 && my_turn && t - self.last_grenade >= 6.0 && f.enemy_s - s_me >= min_gap {
                 let reach = STANDING_THROW_M * me.capacities.weapon_handling().max(0.3);
                 // in a trench with traverses, into the next bay (the traverse shields the thrower);
                 // in a straight work, beyond the fragment danger radius
                 let ahead = if w.trench && w.traversed { TRAVERSE_THROW_AHEAD_M } else { THROW_AHEAD_M };
-                let at = w.point_in(obs.map, (front + ahead).min(s_me + reach - 1.0));
+                let mut s_at = (front + ahead).min(s_me + reach - 1.0);
+                if round_traverse {
+                    // into his bay, not the one beyond
+                    s_at = s_at.min(f.enemy_s + 1.0).max(s_me + min_gap);
+                }
+                let at = w.point_in(obs.map, s_at);
                 if !self.friend_in_burst(obs, at, at.dist(me.pos)) {
                     plan.grenade = Some(at);
                     self.last_grenade = t;
@@ -1443,6 +1489,9 @@ impl Individual {
     /// Immediate action under fire and the limits set by nerve.
     pub(crate) fn reflex(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
         let me = obs.me;
+        if self.close_assault(obs, sit, plan) {
+            return;
+        }
         match me.nerve {
             NerveState::Broken => {
                 let away = sit.threat_bearing.map_or(me.facing + PI, |b| b + PI);
@@ -1540,8 +1589,18 @@ impl Individual {
         }
         let task = sit.order.as_ref().map(|o| o.task.clone());
         // hand grenades at close range (also at an enemy behind a wall, where rifle fire does not reach him)
-        if me.grenades > 0 && t - self.last_grenade >= 8.0 && me.nerve != NerveState::Pinned {
-            if let Some((at, behind_wall)) = self.grenade_target(obs) {
+        if me.grenades > 0 && t - self.last_grenade >= 8.0 {
+            // A pinned man does not come up to throw, but he still lobs a grenade from where he
+            // lies at an enemy in a trench or hole within a prone throw: the grenade is the
+            // weapon for a man in a hole, and it is thrown from the prone position without
+            // exposing the thrower (FM 23-30, 1944, hand grenades: prone throwing position;
+            // FM 21-100, 1941; grade C/D). Without it an assault team pinned round the end of
+            // the Brécourt trench lay 1-7 m from one German SMG gunner crouched in it, whom
+            // their rifles could not reach below the parapet, while he shot and grenaded them
+            // (102 near misses and five men hit in 80 s, seed 9).
+            let pinned = me.nerve == NerveState::Pinned;
+            let target = self.grenade_target(obs).filter(|(at, _)| !pinned || (in_cut(obs.map, *at) && !in_cut(obs.map, me.pos) && at.dist(me.pos) <= PRONE_THROW_M));
+            if let Some((at, behind_wall)) = target {
                 let d = at.dist(me.pos);
                 if me.posture == Posture::Prone && d > PRONE_THROW_M {
                     // too far to throw lying down: come up on a knee first
@@ -1734,7 +1793,7 @@ impl Individual {
                     return None; // nothing left along the work beyond the party: hold fire
                 }
                 let aim = w.point(s);
-                return (!far.iter().any(|f| clearing::endangers(obs.me.pos, aim, *f))).then_some(aim);
+                return (!far.iter().any(|f| clearing::endangers(obs.map, Self::gun_eye(obs), aim, *f))).then_some(aim);
             }
         }
         if self.shifted {
@@ -1749,15 +1808,23 @@ impl Individual {
         // step grade D).
         if support {
             if let Some(w) = self.work_at(obs, point) {
-                let s0 = w.along(point);
-                let n = (2.0 * SUPPORT_TRAVERSE_HALF_M / SUPPORT_TRAVERSE_STEP_M).round().max(1.0) as u32;
+                // Two or more guns of one section on one linear target split it: each gun
+                // distributes its fire over its own part, the right gun on the right part and
+                // the left gun on the left (FM 23-55, 1942, distribution of fire by a section:
+                // each gun takes the part of the target that corresponds to its place in the
+                // section; grade C, wording not checked). Before, both guns swept the whole 50 m and a point of
+                // the target was fired on once every ~30-60 s, far longer than suppression
+                // lasts (SUPP_TAU_S ~5 s); the MG 42 and the Gruppe leader at the end the
+                // assault entered were left free most of the time.
+                let (lo, width) = self.gun_share(obs, &w, w.along(point) - SUPPORT_TRAVERSE_HALF_M, 2.0 * SUPPORT_TRAVERSE_HALF_M);
+                let n = (width / SUPPORT_TRAVERSE_STEP_M).round().max(1.0) as u32;
                 for _ in 0..=n {
-                    // back and forth over [s0 - half, s0 + half]
+                    // back and forth over [lo, lo + width]
                     let k = self.traverse_k % (2 * n);
                     let j = if k <= n { k } else { 2 * n - k };
-                    let s = s0 - SUPPORT_TRAVERSE_HALF_M + j as f64 * SUPPORT_TRAVERSE_STEP_M;
+                    let s = lo + j as f64 * width / n as f64;
                     let aim = w.point(s);
-                    if !far.iter().any(|f| clearing::endangers(me.pos, aim, *f)) {
+                    if !far.iter().any(|f| clearing::endangers(obs.map, Self::gun_eye(obs), aim, *f)) {
                         return Some(aim);
                     }
                     self.traverse_k = self.traverse_k.wrapping_add(1);
@@ -1772,10 +1839,126 @@ impl Individual {
             .max_by(|a, b| a.last_fired.total_cmp(&b.last_fired).then(b.key.0.cmp(&a.key.0)))
             .map(|c| c.pos);
         let aim = heard.unwrap_or(point);
-        if support && far.iter().any(|f| clearing::endangers(me.pos, aim, *f)) {
+        if support && far.iter().any(|f| clearing::endangers(obs.map, Self::gun_eye(obs), aim, *f)) {
             return None;
         }
         Some(aim)
+    }
+
+    /// The nearest enemy who is on me (CLOSE_ASSAULT_ENEMY_M), from belief.
+    fn enemy_on_me(&self, obs: &Observation) -> Option<V2> {
+        let me = obs.me;
+        let t = obs.t;
+        obs.belief
+            .hostiles(me.side)
+            .filter(|c| !c.down && (c.visible || (t - c.last_fired <= CLOSE_ASSAULT_HEARD_S && c.err_m <= CLOSE_ASSAULT_ERR_M)))
+            .map(|c| c.pos)
+            .filter(|p| p.dist(me.pos) <= CLOSE_ASSAULT_ENEMY_M)
+            .min_by(|a, b| a.dist(me.pos).total_cmp(&b.dist(me.pos)))
+    }
+
+    /// Where to withdraw along the trench I am in, away from the enemy at `enemy`: WITHDRAW_BOUND_M
+    /// along it, if that is at least WITHDRAW_MIN_M (not the end of the work) and no enemy is
+    /// believed on that stretch. None: no way out along the work.
+    fn withdraw_route(&mut self, obs: &Observation, enemy: V2) -> Option<V2> {
+        let me = obs.me;
+        let tr = self.trench_map.get_or_insert_with(|| trenches(obs.map));
+        let w = tr.iter().filter(|w| w.holds(me.pos, 4.0, 2.0)).min_by(|x, y| x.lateral(me.pos).total_cmp(&y.lateral(me.pos))).copied()?;
+        let (s_me, s_e) = (w.along(me.pos), w.along(enemy));
+        if (s_me - s_e).abs() < 0.5 {
+            return None;
+        }
+        let w = if s_me > s_e { w } else { w.flipped() };
+        let s_me = w.along(me.pos);
+        let to = (s_me + WITHDRAW_BOUND_M).min(w.len());
+        if to - s_me < WITHDRAW_MIN_M {
+            return None;
+        }
+        let blocked = obs.belief.hostiles(me.side).filter(|c| !c.down && !c.heard_only && w.holds(c.pos, 4.0, 2.0)).any(|c| {
+            let s = w.along(c.pos);
+            s > s_me + 1.0 && s <= to + WITHDRAW_CLEAR_M
+        });
+        (!blocked).then(|| w.point_in(obs.map, to))
+    }
+
+    /// Close assault on a man holding a position (a Defend order): the enemy is on him (in his trench or at its lip,
+    /// `enemy_on_me`) and his nerve has gone (shaken or broken). He gets away along the trench
+    /// if he can (`close_assault`, in the reflex layer), else he gives himself up: weapon down,
+    /// hands up (`Act::Surrender`; the kernel logs `Event::Surrendered`). A man who cannot move
+    /// (mobility < 0.3) has no way out either.
+    ///
+    /// Sources: defenders reached by the assault seldom fought it out; they withdrew or
+    /// surrendered (Rowland, *The Stress of Battle*, 2006, on close combat, seen via secondary
+    /// summaries: grade C/D, unverified at the primary; docs/03 row 21). Wehrmacht soldiers
+    /// surrendered when their primary group had broken up round them or their position was
+    /// lost, rarely while the group held together (Shils & Janowitz, "Cohesion and
+    /// Disintegration in the Wehrmacht in World War II", *Public Opinion Quarterly* 12, 1948;
+    /// grade C, qualitative): here only a shaken or broken man gives up, and nerve already
+    /// carries cohesion, the leader's presence and isolation (rb-senses nerve model). At
+    /// Brécourt about 12 of ~50-60 Germans were captured (docs/03 V2, Wikipedia infobox from
+    /// Winters' account; one witness, grade D) and others left the trench for the manor. No
+    /// rate is set: the decision follows from the state; how often it comes about is an
+    /// outcome, checked against the Brécourt band, not fitted to it.
+    pub(crate) fn give_up(&mut self, obs: &Observation, sit: &Sit) -> bool {
+        let me = obs.me;
+        if !matches!(me.nerve, NerveState::Shaken | NerveState::Broken) {
+            return false;
+        }
+        // (a man holding a position: an attacker who has broken into the work and loses his nerve
+        // goes back the way he came, the broken reflex)
+        let in_position = matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Defend { .. }));
+        if !in_position {
+            return false;
+        }
+        let Some(enemy) = self.enemy_on_me(obs) else { return false };
+        me.capacities.mobility < 0.3 || !in_cut(obs.map, me.pos) || self.withdraw_route(obs, enemy).is_none()
+    }
+
+    /// The other half of `give_up`: a shaken or broken man in a trench with the enemy on him and
+    /// a way out along it withdraws, crouched along the floor, instead of standing up and running
+    /// across the open (the broken reflex) or staying to be killed. True when he does.
+    fn close_assault(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) -> bool {
+        let me = obs.me;
+        if !matches!(me.nerve, NerveState::Shaken | NerveState::Broken) || !in_cut(obs.map, me.pos) || !matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Defend { .. })) {
+            return false;
+        }
+        let Some(enemy) = self.enemy_on_me(obs) else { return false };
+        let Some(to) = self.withdraw_route(obs, enemy) else { return false };
+        plan.go(to, Pace::Rush, 100, "close assault: withdrawing along the trench");
+        plan.set_posture(100, Posture::Kneeling);
+        plan.hold_fire = true;
+        true
+    }
+
+    /// My gun's share of a linear target [lo, lo + width] (distance along `w`) when the guns of
+    /// my unit fire on it together (`area_target`): the guns able to fire are ordered by where
+    /// they stand along the target's direction, and the k-th of n takes the k-th of n equal
+    /// parts. A lone gun, or a man who is no gunner, takes the whole.
+    fn gun_share(&self, obs: &Observation, w: &LinearWork, lo: f64, width: f64) -> (f64, f64) {
+        let me = obs.me;
+        if !matches!(me.weapon, Some(WeaponClass::Lmg | WeaponClass::Gpmg)) || gunner_billet(self.role).is_some() {
+            return (lo, width);
+        }
+        let roles = self.roles(obs);
+        let mut guns: Vec<(f64, PersonId)> = roles
+            .iter()
+            .filter(|(p, r)| *r == self.role && Self::alive(obs, *p))
+            .filter_map(|(p, _)| if *p == me.id { Some(me.pos) } else { obs.belief.friend(*p).map(|f| f.pos) }.map(|q| (w.along(q), *p)))
+            .collect();
+        guns.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        let n = guns.len().max(1);
+        let k = guns.iter().position(|g| g.1 == me.id).unwrap_or(0);
+        let part = width / n as f64;
+        (lo + k as f64 * part, part)
+    }
+
+    /// The muzzle end of a line of fire from where I am: my eye in the posture I fire from (in a
+    /// dug position standing on its floor or step; otherwise kneeling, the posture a gunner behind
+    /// a bank fires from at least).
+    fn gun_eye(obs: &Observation) -> rb_core::V3 {
+        let me = obs.me;
+        let posture = if in_cut(obs.map, me.pos) { Posture::Standing } else if me.posture == Posture::Standing { Posture::Standing } else { Posture::Kneeling };
+        me.pos.with_z(obs.map.base_z(me.pos, posture) + posture.eye_height_m())
     }
 
     /// Friends outside my unit believed up and about (where a base of fire believes the
@@ -1843,7 +2026,7 @@ impl Individual {
     /// seen than for area fire).
     fn support_safe(&mut self, obs: &Observation, point: V2, aim: V2, aimed: bool) -> bool {
         let far = self.far_friends(obs);
-        if far.iter().any(|f| clearing::endangers(obs.me.pos, aim, *f)) {
+        if far.iter().any(|f| clearing::endangers(obs.map, Self::gun_eye(obs), aim, *f)) {
             return false;
         }
         match self.party_front(obs, point, &far) {
@@ -1946,12 +2129,19 @@ impl Individual {
         // margin of 1.5 m + 1 % of the distance, to 10 m past the aim): a man knows where he
         // last saw his comrades. Ignoring marks older than 60 s here made the base of fire at
         // Brécourt try, and be refused, ~750 times a run; marks of men seen down are left out.
-        obs.belief.friends.iter().filter(|f| f.who != me.id && (obs.t - f.at <= 60.0 || f.status != FriendStatus::Down)).any(|f| {
+        // Close in, the margins shrink with the distance: the spread of a burst at a few metres
+        // is a few centimetres, and a man at grenade range fires at an enemy with a comrade a
+        // couple of metres to one side of him (FRIEND_LINE_* below). A comrade seen down (lying)
+        // is fired over unless I am lying myself (the kernel checks the height of the line).
+        let lat_max = (FRIEND_LINE_LAT_BASE_M + FRIEND_LINE_LAT_PER_M * dist).min(3.0);
+        let radial = (FRIEND_LINE_LAT_BASE_M + FRIEND_LINE_RADIAL_PER_M * dist).min(5.0);
+        let low = me.posture == Posture::Prone;
+        obs.belief.friends.iter().filter(|f| f.who != me.id && (obs.t - f.at <= 60.0 || f.status != FriendStatus::Down)).filter(|f| low || f.status != FriendStatus::Down || f.pos.dist(me.pos) > 40.0).any(|f| {
             let rel = f.pos - me.pos;
             let along = rel.dot(dir);
             let lat = rel.cross(dir).abs();
             let fresh = obs.t - f.at <= 60.0;
-            (fresh && ((along > 2.0 && along < dist + 5.0 && lat < 3.0) || f.pos.dist(p) < 5.0)) || (along > 40.0 && along < dist + 10.0 && lat < 1.5 + 0.01 * along)
+            (fresh && ((along > 1.0 && along < dist + 5.0 && lat < lat_max) || f.pos.dist(p) < radial)) || (along > 40.0 && along < dist + 10.0 && lat < 1.5 + 0.01 * along)
         })
     }
 
@@ -2011,7 +2201,10 @@ impl Individual {
         let mut best: Option<(f64, V2, bool)> = None;
         for c in obs.belief.hostiles(me.side) {
             let d = c.pos.dist(me.pos);
-            if !(8.0..=reach).contains(&d) || c.heard_only || c.err_m > 8.0 || t - c.last_seen > 15.0 {
+            // (inside MIN_THROW_M only into a cut the thrower is not in: its walls take the
+            // fragments, `burst_reaches` below)
+            let min = if in_cut(obs.map, c.pos) && !in_cut(obs.map, me.pos) { CUT_MIN_THROW_M } else { MIN_THROW_M };
+            if !(min..=reach).contains(&d) || c.heard_only || c.err_m > 8.0 || t - c.last_seen > 15.0 {
                 continue;
             }
             // (a man in a foxhole or trench is as good as behind a wall: rifle fire reaches only

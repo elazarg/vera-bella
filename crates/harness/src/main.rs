@@ -16,6 +16,8 @@ fn usage() -> ! {
             [--hz N] [--no-legacy]                  schema v2 track rate (default 2); drop the v1 frames
   rb validate [--runs N]                            engagement-level bands over all scenarios (docs/03)
   rb lodcheck [--runs N]                            fidelity-switch consistency test (P9)
+  rb scale  [--platoons N] [--minutes M] [--no-lod] synthetic march out of contact: N US rifle platoons
+                                                    (9 = battalion, 27 = regiment), real-time factor
   rb probe  [--seed N] --out ID@T                   a person's beliefs next to the truth at time T
   rb trace  [--seed N] [variant flags]              per-person order trace (sent, received, adopted,
                                                     reasons, refusals) and final beliefs
@@ -24,10 +26,10 @@ variant flags: --scenario NAME|all --us-green --us-veteran --ger-green --ger-vet
 }
 
 #[derive(Clone)]
-struct Opts { cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool, profile: bool, quiet: bool }
+struct Opts { cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool, profile: bool, quiet: bool, platoons: usize, minutes: f64 }
 
 fn parse(args: &[String]) -> (Opts, Option<Opts>) {
-    let mut a = Opts { cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, profile: false, quiet: false };
+    let mut a = Opts { cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, profile: false, quiet: false, platoons: 9, minutes: 10.0 };
     let mut b: Option<Opts> = None;
     let mut i = 0;
     while i < args.len() {
@@ -53,6 +55,8 @@ fn parse(args: &[String]) -> (Opts, Option<Opts>) {
             "--no-mg" => cur.cfg.ger_no_mg = true,
             "--no-whistles" => cur.cfg.no_whistles = true,
             "--no-lod" => cur.no_lod = true,
+            "--platoons" => { cur.platoons = num(&mut i).parse::<usize>().unwrap().max(1); }
+            "--minutes" => { cur.minutes = num(&mut i).parse().unwrap(); }
             "--b" => { let mut nb = a.clone(); nb.cfg = ScenarioConfig { seed: a.cfg.seed, time_limit_s: a.cfg.time_limit_s, ..ScenarioConfig::default() }; b = Some(nb); }
             _ => usage(),
         }
@@ -182,6 +186,7 @@ fn timeline(sim: &rb_sim::Sim) {
             Event::MsgSent { t, sender, channel, summary, .. } => Some((*t, format!("SAY     {} via {:?}: {}", name(*sender), channel, summary))),
             Event::MsgLost { t, why, .. } => Some((*t, format!("LOST    message ({why})"))),
             Event::Succession { t, unit, new_leader } => Some((*t, format!("COMMAND {} now led by {}", w.unit(*unit).name, name(*new_leader)))),
+            Event::Surrendered { t, who } => Some((*t, format!("SURRENDER {} gives himself up", name(*who)))),
             Event::FidelityChange { t, unit, to } => Some((*t, format!("LOD     {} -> {:?}", w.unit(*unit).name, to))),
             Event::Grenade { t, thrower, .. } => Some((*t, format!("GRENADE {}", name(*thrower)))),
             Event::Note { t, text, .. } => Some((*t, format!("NOTE    {text}"))),
@@ -362,26 +367,77 @@ fn main() {
             let (ra, rb) = (batch(&a), batch(&fine));
             println!("== fidelity consistency, {} paired seeds (coarse-enabled minus all-fine)", ra.len());
             let mut ok = true;
-            let metrics: [(&str, fn(&RunSummary) -> f64); 6] = [
+            let metrics: [(&str, fn(&RunSummary) -> f64); 8] = [
                 ("first shot (s)", |r| r.stats.first_shot_t.unwrap_or(f64::NAN)),
+                ("arrival 1.5 km out (s)", |r| r.arrival_t.unwrap_or(f64::NAN)),
+                ("duration (s)", |r| r.duration_s),
                 ("US incapacitated", |r| r.sides[0].incapacitated as f64),
                 ("German incapacitated", |r| r.sides[1].incapacitated as f64),
                 ("US rounds fired", |r| r.sides[0].rounds as f64),
                 ("German rounds fired", |r| r.sides[1].rounds as f64),
                 ("attacker success", |r| (r.outcome == Outcome::AttackerTookObjective) as u8 as f64),
             ];
+            // An exercise ends when every man is at rest; fine men keep adjusting their places
+            // after arrival (an auto-rifleman between two slots), so its duration is not a port output.
+            let exercise = scenarios(&a)[0].kind == rb_sim::scenario::Kind::Exercise;
             for (name, f) in metrics {
+                if exercise && name == "duration (s)" { println!("  {name:<24} not compared (exercise)"); continue }
                 let d: Vec<f64> = ra.iter().zip(&rb).map(|(x, y)| f(x) - f(y)).filter(|v| v.is_finite()).collect();
+                if d.is_empty() { println!("  {name:<24} no data"); continue }
                 let n = d.len() as f64; let m = d.iter().sum::<f64>() / n;
                 let sd = (d.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n - 1.0).max(1.0)).sqrt();
                 let ci = 1.96 * sd / n.sqrt();
-                let pass = m.abs() <= ci.max(1e-9);
-                ok &= pass;
-                println!("  {name:<22} diff {m:+9.2} ± {ci:7.2}  {}", if pass { "consistent" } else { "DIFFERENT" });
+                // Times carry a declared tolerance (framework §13a: agreement within tolerance):
+                // 0.2 % of the all-fine mean, at least the 1 s step of the element model. Paired
+                // marches diverge so little that a bias of a second over half an hour is
+                // significant; counts have no tolerance.
+                let tol = if name.ends_with("(s)") {
+                    let fine: Vec<f64> = rb.iter().map(|r| f(r)).filter(|v| v.is_finite()).collect();
+                    (0.002 * fine.iter().sum::<f64>() / fine.len().max(1) as f64).max(1.0)
+                } else { 0.0 };
+                let (pass, within) = (m.abs() <= ci.max(1e-9), m.abs() <= tol);
+                ok &= pass || within;
+                println!("  {name:<24} diff {m:+9.2} ± {ci:7.2}  {}", if pass { "consistent".to_string() } else if within { format!("within tolerance ({tol:.1})") } else { "DIFFERENT".to_string() });
             }
             let (ca, cb): (f64, f64) = (ra.iter().map(|r| r.cpu_s).sum(), rb.iter().map(|r| r.cpu_s).sum());
             println!("  cpu: coarse-enabled {ca:.1} s, all-fine {cb:.1} s");
+            let man_s: f64 = ra.iter().map(|r| r.duration_s * r.sides.iter().map(|s| s.strength).sum::<usize>() as f64).sum();
+            let mut why: BTreeMap<&str, u64> = BTreeMap::new();
+            for r in &ra { for (k, v) in &r.refined { *why.entry(k).or_default() += v; } }
+            println!("  element share {:.1} % of man-seconds; refinements per run: {}", 100.0 * ra.iter().map(|r| r.element_man_s).sum::<f64>() / man_s.max(1e-9),
+                why.iter().map(|(k, v)| format!("{k} {:.1}", *v as f64 / ra.len() as f64)).collect::<Vec<_>>().join(", "));
             if !ok { std::process::exit(1) }
+        }
+        "scale" => {
+            // P9 scale test: a battalion or regiment marching out of contact (no enemy). Every
+            // platoon walks straight ahead in wedges; the map is long enough to keep marching.
+            println!("# build {BUILD_ID}");
+            let sim_s = a.minutes * 60.0;
+            let (wm, dm) = rb_sim::scenario::march_extent(a.platoons, sim_s * 1.6 + 600.0);
+            let terrain = rb_sim::scenario::march_terrain_sized(wm, dm, 8.0);
+            let w = rb_sim::scenario::march_world(&a.cfg, &terrain, a.platoons);
+            let ctrls = rb_sim::default_controllers(&w);
+            let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
+            sim.policy.enabled = !a.no_lod;
+            if a.profile { sim.prof = Some(Box::default()); }
+            let (men, units) = (sim.w.persons.len(), sim.w.units.len());
+            let start = std::time::Instant::now();
+            let mut lap = (start, 0.0);
+            while sim.w.t < sim_s - 1e-9 {
+                sim.step();
+                if sim.w.tick % 3000 == 0 && !a.quiet {
+                    let now = std::time::Instant::now();
+                    let coarse = sim.w.units.iter().filter(|u| u.fidelity == rb_core::org::Fidelity::Element).count();
+                    println!("  t {:5.0} s  elements {coarse:3}/{units}  last 5 min {:7.0}x real time", sim.w.t, (sim.w.t - lap.1) / (now - lap.0).as_secs_f64().max(1e-9));
+                    lap = (now, sim.w.t);
+                }
+            }
+            let wall = start.elapsed().as_secs_f64();
+            println!("== scale: {} platoons, {men} men in {units} units, map {:.1} × {:.1} km, lod {}", a.platoons, wm / 1000.0, dm / 1000.0, !a.no_lod);
+            println!("  simulated {:.0} s in {wall:.2} s wall: {:.0}x real time on one core ({:.2} µs per man-second)", sim.w.t, sim.w.t / wall, 1e6 * wall / (sim.w.t * men as f64));
+            println!("  element share {:.1} % of man-seconds; coarsenings {}; refinements: {}", 100.0 * sim.lod.element_man_s / (sim.w.t * men as f64), sim.lod.coarsened,
+                sim.lod.refined.iter().map(|(k, v)| format!("{k} {v}")).collect::<Vec<_>>().join(", "));
+            if let Some(p) = &sim.prof { print!("{}", p.report(sim.w.t, men)); }
         }
         "replay" => {
             let out = a.out.clone().unwrap_or_else(|| "out/replay.json".into());
@@ -724,6 +780,7 @@ fn replay(o: &Opts) -> String {
             Event::NerveChange { t, who, to, .. } => Some((*t, format!("{} is {:?}", name(*who), to), "nerve", Some(*who), None)),
             Event::MsgSent { t, sender, channel, summary, .. } => Some((*t, format!("{} ({:?}): {}", name(*sender), channel, summary).replace('"', "'"), "say", Some(*sender), None)),
             Event::Succession { t, unit, new_leader } => Some((*t, format!("{} now led by {}", w.unit(*unit).name, name(*new_leader)), "command", Some(*new_leader), None)),
+            Event::Surrendered { t, who } => Some((*t, format!("{} gives himself up", name(*who)), "surrender", Some(*who), None)),
             Event::FidelityChange { t, unit, to } => Some((*t, format!("{} simulated as {:?}", w.unit(*unit).name, to), "lod", None, None)),
             Event::Grenade { t, thrower, .. } => Some((*t, format!("{} throws a grenade", name(*thrower)), "grenade", Some(*thrower), None)),
             Event::Smoke { t, thrower, .. } => Some((*t, format!("{} throws smoke", name(*thrower)), "smoke", Some(*thrower), None)),

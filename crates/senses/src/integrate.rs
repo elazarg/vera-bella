@@ -205,7 +205,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
             Percept::HeardShot { bearing, bearing_err, range_est_m, class, key } => {
                 let r = range_est_m.max(1.0);
                 let est = me + V2::from_angle(bearing) * r;
-                let err = (r * (k::RANGE_EST_FACTOR.v().ln())).hypot(r * bearing_err.min(1.4).sin());
+                let err = (r * k::range_est_ln_sd(r)).hypot(r * bearing_err.min(1.4).sin());
                 // Is this a friend firing (a recent friend mark near the estimated bearing/range)?
                 let friendly = key.is_some_and(|kk| b.contact(kk).is_some_and(|c| c.side == Some(my_side)))
                     || (key.is_none() && b.friends.iter().any(|f| t - f.at < 30.0 && {

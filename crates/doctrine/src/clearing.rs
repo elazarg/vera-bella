@@ -76,15 +76,36 @@ pub(crate) const DANGER_RADIAL_M: f64 = 15.0;
 /// Does fire from `from` aimed at `aim` endanger a friend believed at `friend`? (The beaten
 /// zone above. A radial 25 m danger-close test was used before; this test lifts fire earlier
 /// when the assault closes along the line of fire and later when it closes across it.)
-pub(crate) fn endangers(from: V2, aim: V2, friend: V2) -> bool {
+///
+/// A friend inside the beaten zone whom the gun's rounds cannot reach is not endangered: the
+/// line from the gun to the middle of a crouching man there (MASK_BODY_Z_M above his ground)
+/// runs into a bank, a wall or the ground, and he is not in an excavation. Rounds that fall short or go wide travel along such
+/// lines, and an earth bank stops them (core `Material::stop_thickness_m`). Masking is the
+/// reason a covered approach lets supporting fire be kept on until the assault leaves it
+/// (FM 7-10, 1944: the assault moves under cover of supporting fire as close as the ground
+/// allows; FM 23-55, 1942: fire over and past friendly troops is safe where the ground masks
+/// them; grade C for the rule, D for the height). Without it the Brécourt base of fire lifted
+/// off the MG 42 and the Gruppe leader at the western end while the assault team was still
+/// behind the N-S hedgerow 15-20 m west of the gun's line of fire, and the Germans there shot
+/// the team up as it came round the corner. The radial margin round the aim point is kept
+/// whatever the masking (ricochets and strikes off the aim point).
+pub(crate) fn endangers(map: &rb_core::terrain::Terrain, gun_eye: rb_core::V3, aim: V2, friend: V2) -> bool {
+    let from = gun_eye.xy();
     let rel = friend - aim;
     if rel.len() < DANGER_RADIAL_M {
         return true;
     }
     let dir = (aim - from).norm();
     let along = rel.dot(dir);
-    along > -DANGER_SHORT_M && along < DANGER_OVER_M && rel.cross(dir).abs() < DANGER_LATERAL_M
+    let in_zone = along > -DANGER_SHORT_M && along < DANGER_OVER_M && rel.cross(dir).abs() < DANGER_LATERAL_M;
+    // (a friend in a trench or hole is not masked by its parapet: the fire is going into the
+    // work itself, and rounds aimed at it strike inside it)
+    in_zone && (map.excavation_at(friend).is_some() || !map.sight(gun_eye, friend.with_z(map.ground(friend) + MASK_BODY_Z_M)).blocked)
 }
+
+/// Height above his ground of the point on a friend that a round must reach to endanger him,
+/// for the masking test in `endangers`, m (a crouching or kneeling man's chest; grade D).
+pub(crate) const MASK_BODY_Z_M: f64 = 0.9;
 
 /// An aimed shot from the base of fire at a man seen on the work needs this margin ahead of
 /// the clearing party's front, m (grade D).

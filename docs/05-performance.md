@@ -1,7 +1,8 @@
 # 05 — Performance: where the time goes, and the plan for the next 10–100×
 
 Status: December 2026. Round 2 (per-person rates, pair caches, a working Element tier) is in
-§9, round 3 (pair-loop index, doctrine memos, smoke arithmetic) in §10; §2–§7 describe the
+§9, round 3 (pair-loop index, doctrine memos, smoke arithmetic) in §10, Elements on the march
+(fidelity policy from the detection bound, scale test) in §11; §2–§7 describe the
 state before them. The measurements below were taken with `rb run --profile` (stage timers,
 `crates/sim/src/profile.rs`) and with valgrind/callgrind instruction counts (Ir). perf is not
 available on the development machine. Competing jobs made wall times noisy. **Ir is the progress metric.** On a quiet core, 1 G Ir ≈ 0.24 s (baseline bocage:
@@ -16,6 +17,9 @@ available on the development machine. Competing jobs made wall times noisy. **Ir
   The timers cost one `Instant::now()` pair per stage per tick. They are off (`None`) unless
   `--profile` is set.
 - `rb batch --scenario S --runs 12` prints the `speed:` line (× real time per core).
+- `rb scale --platoons N --minutes M [--no-lod] [--profile]` marches N rifle platoons (9 a
+  battalion, 27 a regiment) out of contact and prints the real-time factor, the Element share
+  and the refinements (§11).
 - Callgrind on a 300 s run:
 
   ```
@@ -547,3 +551,151 @@ remove it; rates must.
 5. **Parallel perceive and decide** over persons (deterministic merge order), and the Element
    tier items of §9.4 (squads coarsen on approach marches; `refine_m` from the detection bound).
 
+## 11. Round 4 (December 2026): Elements on the march
+
+Goal (§9.4 item 4, §10.4 item 5): squads and HQs stay Elements while they march out of contact,
+not only at rest, with `refine_m` derived from the detection bound, and a scale test for a
+battalion and a regiment. Code: `crates/sim/src/fidelity.rs` (policy, Element model), the
+refinement hooks in `crates/sim/src/kernel.rs` (`decide`, `deliver`), scenarios `approach` and
+`march` and the synthetic `march_world` in `crates/sim/src/scenario.rs`, `rb lodcheck` and
+`rb scale` in `crates/harness/src/main.rs`.
+
+### 11.1 The policy now
+
+**Distances from the detection bound.** `FidelityPolicy::derived(detect_m, period_s)`: refine at
+`detect_m` + look-ahead, where the look-ahead is both sides closing at a rush (4.2 m/s) for two
+policy periods (the check runs every 5 s and refinement must come first). With the senses'
+`MAX_VISUAL_RANGE` of 1200 m: **refine at 1284 m, coarsen beyond 1484 m** (were fixed 800 / 1000 m).
+No opponent can see a member of an Element. The distance is a lower bound, the leader's distance
+less the unit's radius, so the check is linear in the number of opponents.
+
+**Coarsen** (every policy period) when all of these hold: the layout has been steady for
+`settle_s` 30 s (at rest or on the march); no able opponent within 1484 m; not fired on for 120 s
+(belief and rounds at a member); the leader believes no hostile within 1484 m; no seat or focus.
+
+**The Element on the march** (`element_step`, every 1 s):
+- moves along the leader's route by the Entity speed law (load, fatigue, mobility, Tobler slope,
+  vegetation), steered by the leader's own decisions (`steer`);
+- carries the members in the layout they held when it coarsened, the record and not a doctrinal
+  template (rule 3, framework §13a): the template as the fine model realised it, scouts ahead,
+  gun numbers at the gun, stragglers where they were. The layout turns with the route about the
+  leader (turns of 0.15–0.6 rad; smaller ones are heading noise);
+- each follower keeps station by a reduced model of the doctrine's (`keep_station`): he carries
+  a lag behind his place; within the doctrine's tolerance (0.6 × interval, at most 3 m) he goes
+  at his own speed at the unit's pace, beyond it at the quick time. A man slower than his leader
+  (heavier load, more tired) falls back to the tolerance and keeps up in bursts. Energy and
+  fatigue are booked by Pandolf at each man's own speed, so the bursts tire him as in the fine
+  model.
+
+Fitted against the fine model on the company march (seed 1, 1300 s): leaders' energy and fatigue
+identical; mean position of all men within 1 m; follower fatigue 0.59 coarse, 0.60 fine; energy
+within 1 %. Two alternatives were measured and rejected: rigid carriage with the duty cycle of
+hurrying booked but no lag (fatigue right, column 4–6 m ahead after 1500 s, march arrival 5.8 s
+early, DIFFERENT), and hurrying only beyond three intervals, the doctrine's quick-time rule taken
+literally (column 12 m behind, fatigue 25 % low).
+
+**Refine** (`LodState::refined` counts each trigger):
+
+| trigger | when | where |
+|---|---|---|
+| range | an able opponent within 1284 m (lower bound) | `apply`, 5 s |
+| contact, fire | the leader believes a hostile (or unidentified) man within 1284 m, or that he is under fire; rounds came at a member within 120 s | `element_step`, 1 s |
+| order | an order, command or signal reaches a member addressed to him or his unit; or the leader gives one to his own men (formation change, new task: the men react as men) | `Sim::deliver`, `Sim::decide` |
+| move from rest | the leader moves off after a halt of `rest_s` 10 s or more (a halt at a waypoint is not rest) | `Sim::decide` |
+| turn | the route turns by more than 0.6 rad (34°): the men wheel, a transient | `element_step` |
+| terrain | a member would enter or leave vegetation that changes his speed by more than 5 % (wood, grain), or a work (trench, foxhole) | `element_step` |
+| seat, focus | a human seat within 300 m or in the unit; an observer's focus area (`Sim::set_focus(Vec<Focus>)`, a hook for the viewer, no caller yet) | `element_step` |
+
+After a refinement the layout must be steady for 30 s again before the unit coarsens (no
+flapping). The leader of an Element still decides at `element_s` 2 s (5 s was tried: regiment
+1.3× faster, approach first shot −0.41 ± 0.16 s; kept at 2 s, decisions are not coarsened).
+`invariants()` is asserted on every switch, as before.
+
+### 11.2 Consistency (`rb lodcheck`)
+
+New metrics: **arrival** (first time half the attacker's able men are within 1.5 km of the
+objective, `RunSummary::arrival_t`; inside the coarse part of a march) and **duration** (not
+compared for exercises: fine men keep adjusting their places after arrival, an auto-rifleman
+oscillating between two slots, so an exercise "ends" at the time limit in the fine model). Times
+now carry a declared tolerance, 0.2 % of the all-fine mean and at least the 1 s element step
+(framework §13a: agreement within tolerance); paired marches diverge so little that a bias of a
+second over half an hour is otherwise significant. Counts have no tolerance.
+
+New scenarios: `approach` (a US platoon moves to contact at the walk 3.2 km onto the hedgerow
+position; run with `--limit 3600`), `march` (three platoons walk 3.25 km, no enemy).
+
+| scenario, seeds | before (round 3 policy, 800 / 1000 m) | now |
+|---|---|---|
+| meeting, 24 | first shot +1.25 ± 0.33 s and US incapacitated −1.50 ± 0.81 DIFFERENT (units coarse 60–150 s) | identical to all-fine (no unit within the new bound coarsens) |
+| hedgerow, counterattack, bocage, Lanzerath, Brécourt | identical (nothing coarsened) | identical (zero switches; `rb run --log` of coarse-enabled and `--no-lod` byte-identical) |
+| approach, 48 | — | first shot −0.19 ± 0.16 s (within tolerance 3.1 s); arrival −1.2 ± 1.2 s; duration −11 ± 53 s; US incapacitated −0.12 ± 0.83; German +0.12 ± 0.42; US rounds +20 ± 159; German rounds +10 ± 88; success 0: all consistent. Element share 32 % of man-seconds; refinements per run: range 8, order 2 (the platoon leader's whistle signal to his HQ at 78 s) |
+| march, 24 | — | arrival −2.5 ± 1.0 s over ≈ 1300 s (within tolerance 2.6 s); element share 96.5 %; no refinement |
+| relay, relay2, 12 | — | all consistent (one-man units coarsen on their walk) |
+
+So existing scenario outcomes are unchanged: with the bound derived from detection range, none
+of the platoon engagements has a unit beyond 1484 m of the enemy, so coarse-enabled runs are the
+all-fine runs, bit for bit. The previous meeting artefact is gone with them.
+
+Unit tests (`crates/sim/tests/scenarios.rs`): `march_stays_coarse_and_focus_refines` (every unit
+coarse by 300 s, no refinement, a focus refines exactly one unit, the others march on) and
+`entering_a_wood_refines`.
+
+### 11.3 Cost
+
+Callgrind Ir (1 G Ir ≈ 0.24 s on a quiet core). Steady state is the difference of two run lengths.
+
+| run | coarse-enabled | all-fine | gain |
+|---|---:|---:|---:|
+| approach, first 1200 s (march out of contact; seeds 1/2/3) | 0.83 / 0.80 / 0.81 G | 3.37 / 3.37 / 3.39 G | 4.2× |
+| approach, steady 600–1200 s | 0.56 M Ir per sim-second (11 elements, 82 men): 50 k per element-second | 2.65 M Ir/s: 32 k per quiet man-second | 4.8× |
+| battalion (9 platoons, 369 men), steady | 2.38 M Ir/s (10 → 30 min): 66 k per element-second, 6.4 k per man-second | 19.3 M Ir/s (5 → 10 min): 52 k per man-second | 8.1× |
+| regiment (27 platoons, 1107 men), steady | 8.46 M Ir/s (10 → 20 min): 78 k per element-second, 7.6 k per man-second | ≈ 58 M Ir/s (at the battalion's 52 k per man-second; not run under callgrind) | ≈ 6.8× |
+
+Real-time factors (one core):
+
+| force, marching out of contact | coarse-enabled | all-fine |
+|---|---:|---:|
+| platoon (approach, first 1200 s; from Ir) | ≈ 6 000× | ≈ 1 500× |
+| company, 3 platoons, 123 men (`rb scale --platoons 3`, 30 min, wall) | 5 300× (steady 6 000–9 700×) | 760× |
+| battalion, 9 platoons, 369 men (30 min) | 1 340× wall (steady ≈ 1 750× from Ir) | 171× wall (≈ 215× from Ir) |
+| regiment, 27 platoons, 1107 men (30 min) | 302× wall including the fine start (steady 560–620× wall, ≈ 490× from Ir) | 61× wall (≈ 72× from Ir) |
+
+Wall times were taken with the machine loaded (load average 11–14), so the Ir-based
+figures are the reliable ones. Each run includes the first 85–100 s at full fidelity while the
+units shake out (the steadiness rule).
+
+**Where the Element cost is now.** On the regiment, 53 % of the kernel time is perception and 18 %
+belief integration, nearly all of it the coarse leaders' friend pass: a leader still reads every
+comrade of *other* units within the friend ranges by a sight line (only his own men are read by
+presence), and in a regiment's march that is dozens of men. Then controllers 8 %, the Element
+step 8 % (per-member terrain checks) and the per-tick loops over all persons (movement, busy)
+7 %. The cost per element-second grows with the force, 50 k Ir (platoon), 66 k (battalion),
+78 k (regiment, ≈ 19 µs), because of that friend pass; it is within the §7 target of ≤ 50 µs per
+squad-element-second, but a division would not be.
+
+### 11.4 Open problems and next plan
+
+1. **Elements perceive other elements as single targets** (§7 items 1–2): the friend pass of a
+   coarse leader should read other units by their element position, not man by man. Expected:
+   regiment perception −80 %, about 2× on the whole.
+2. **A platoon/company tier** (§7 item 4) for war scale: one element per platoon, closed-form
+   march along a route, no per-member records stepped. The squad Element is now cheap enough that
+   the per-tick loops over all persons (movement, busy, schedule, the organisation fingerprint)
+   matter: they should iterate the Entity units' men only.
+3. **Terrain-aware bound.** 1284 m is the open-field bound. In bocage, woods or behind a crest a
+   unit could stay coarse much closer (no line of sight, no sound), which is where most of the war
+   happens. That needs a conservative viewshed bound (sight lines from the unit's hull to the
+   opponents', refreshed with the look-ahead), and lodcheck against it.
+4. **Doctrine artefacts seen by this work** (owner: doctrine): in the movement to contact the
+   platoon leader walks 300 m ahead of his squads (same in coarse and fine); an auto-rifleman
+   oscillates between two places after arrival, so a fine exercise never comes to rest; the
+   assault approach march at the quick time strings squads out continuously, so they never become
+   steady and never coarsen (hence `approach` is a movement to contact at the walk).
+5. **March arrival bias** of −2.5 s over 1300 s (0.2 %): the Element column is 3–4 m ahead of the
+   fine one. The station-keeping model starts every follower at his place when the unit
+   coarsens; fine followers lag their places by a little more (they steer by a believed leader
+   position a few seconds old). Within the declared tolerance; a lag seeded from the fine
+   follower's distance to his doctrinal slot would remove it.
+6. Long marches change direction: turns above 34° refine (the column wheels as men). A road
+   network would need a turn model for columns (the column follows the road, each man turning at
+   the same point) so that road moves stay coarse through bends.

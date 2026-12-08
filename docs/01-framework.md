@@ -430,7 +430,7 @@ Hysteresis prevents flapping. Refinement happens *before* an interaction can occ
 1. *Decisions are never coarsened.* A coarse unit's leader keeps running his full controller; only body acts are replaced, and his own movement decisions steer the element. An element that reads its orders directly ignores triggers (it marched before the whistle).
 2. *Independent tasks detach.* A member doing something the element does not represent (a runner carrying a message) is simulated individually while his unit stays coarse.
 3. *Coarse dynamics carry the record, not a template.* The element moves its members rigidly; it does not snap them to formation slots, and refinement keeps posture and layout. Otherwise a defensive line collapses into a column on aggregation and stands up on refinement.
-4. *Refinement before interaction* holds by policy distance (800 m refine, 1000 m coarsen, 120 s quiet), checked by the test, not assumed.
+4. *Refinement before interaction* holds by policy distance (refine at the 1200 m detection bound plus look-ahead, 1284 m; coarsen beyond 1484 m; 120 s quiet), checked by the test, not assumed (docs/05 §11).
 
 **What this is not.** Refinement is not optional detail added for looks. The finer model is the reference; the coarser one is a fitted, tested approximation that exists to make scale affordable.
 

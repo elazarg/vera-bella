@@ -70,16 +70,25 @@ pub fn run_with(sc: &scenario::Scenario, cfg: &ScenarioConfig, terrain: &rb_core
     let mut sim = Sim::new(w, default_models(), ctrls);
     sim.policy.enabled = lod;
     if profile { sim.prof = Some(Box::default()); }
+    let mut arrival = None;
     let o = loop {
         sim.step();
         if sim.w.tick % 10 == 0 {
+            if arrival.is_none() {
+                let (mut n, mut near) = (0, 0);
+                for p in sim.w.persons.iter().filter(|p| p.side == sc.attacker && p.can_act()) { n += 1; near += p.pos.dist_le(sc.objective, stats::ARRIVAL_M) as usize; }
+                if 2 * near >= n && n > 0 { arrival = Some(sim.w.t); }
+            }
             let t0 = sim.tic();
             let o = outcome(&sim, sc, cfg.time_limit_s);
             sim.toc(profile::Stage::Outcome, t0);
             if let Some(o) = o { break o }
         }
     };
-    let s = stats::summarise(&sim.w, &sim.stats, o, cfg.seed, start.elapsed().as_secs_f64());
+    let mut s = stats::summarise(&sim.w, &sim.stats, o, cfg.seed, start.elapsed().as_secs_f64());
+    s.arrival_t = arrival;
+    s.element_man_s = sim.lod.element_man_s;
+    s.refined = sim.lod.refined.clone();
     (sim, s)
 }
 

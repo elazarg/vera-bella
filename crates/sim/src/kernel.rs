@@ -391,6 +391,12 @@ impl Sim {
         // Being addressed draws attention: he takes it in at the next perception step.
         let mine = match r.msg.to { Addressee::Person(x) => x == to, Addressee::Unit(u) => u == self.w.person(to).unit, Addressee::All => true };
         if mine { if let Some(x) = self.wake.get_mut(to.0 as usize) { *x = true; } }
+        // An order, command or signal reaching a man of an Element refines it: the men react
+        // to it as men (P9: decisions are never coarsened).
+        let u = self.w.person(to).unit;
+        if mine && commands(&r.understood) && self.w.unit(u).fidelity != Fidelity::Entity && self.w.person(to).carrying.is_none() {
+            crate::fidelity::refine(self, u, "order");
+        }
         self.inbox_belief[to.0 as usize].push(r.clone());
         self.inbox_ctrl[to.0 as usize].push(r);
     }
@@ -425,16 +431,24 @@ impl Sim {
             self.defer_rounds = phase == 4;
             for k in 0..proposed.len() {
                 if proposed[k].0 == u32::MAX || act_phase(&proposed[k].2) != phase { continue }
-                let (i, coarse) = (proposed[k].0 as usize, proposed[k].1);
+                let i = proposed[k].0 as usize;
+                let u = self.w.persons[i].unit;
+                // (his unit may have been refined by an earlier act of this step)
+                let coarse = proposed[k].1 && self.w.unit(u).fidelity != Fidelity::Entity;
                 let a = std::mem::replace(&mut proposed[k].2, Act::Stop);
                 if !coarse { self.apply(p_id(i), a); continue }
                 // The leader's own movement decisions steer the element (decisions are never coarsened).
-                let u = self.w.persons[i].unit;
                 match a {
+                    // An order, command or signal to his own men refines the unit first: they
+                    // react to it as men (a formation change or a new task is a transient).
+                    Act::Say { to, ref content, .. } if commands(content) && self.addresses_unit(to, u) => {
+                        crate::fidelity::refine(self, u, "order");
+                        self.apply(p_id(i), a);
+                    }
                     Act::Say { .. } | Act::Interrupt => self.apply(p_id(i), a),
-                    // A move from rest refines the unit first; the leader then moves as a man.
+                    // A move after a halt refines the unit first; the leader then moves as a man.
                     Act::Move { to, .. } if crate::fidelity::starts_from_rest(self, u, Some(to)) => {
-                        crate::fidelity::switch(self, u, Fidelity::Entity);
+                        crate::fidelity::refine(self, u, "move from rest");
                         self.apply(p_id(i), a);
                     }
                     Act::Move { to, pace } => crate::fidelity::steer(self, u, Some(to), pace),
@@ -689,6 +703,16 @@ impl Sim {
                 pm.busy = Busy::Treating { patient, until: t + 60.0 }; pm.move_to = None; pm.vel = V2::ZERO;
                 if pm.posture == Posture::Standing { pm.posture = Posture::Kneeling; }
             }
+            Act::Surrender => {
+                // Weapon down, hands up, where he is: out of the fight from now on (a prisoner).
+                // Kneeling with the hands raised; he no longer acts, and the enemy's senses no
+                // longer take him for a fighter (rb-senses `present`).
+                let pm = self.w.person_mut(who);
+                pm.out_of_action = true;
+                pm.move_to = None; pm.vel = V2::ZERO; pm.busy = Busy::Free; pm.aim = None;
+                if pm.posture == Posture::Standing { pm.posture = Posture::Kneeling; }
+                self.w.log.push(Event::Surrendered { t, who });
+            }
         }
     }
 
@@ -717,6 +741,15 @@ impl Sim {
             AimPoint::Area(a) => (a, false, None),
             AimPoint::Contact(k) => match p.belief.contact(k) { Some(c) => (c.pos, c.visible, Some(k)), None => return self.refuse(who, "unknown contact") },
         };
+        let ground = self.w.ground_at(aim2);
+        // What the shooter sees of a visible target is its posture, and of a man in a dug position
+        // only the part above the parapet (core `World::exposed_span`): he aims 0.6 of the way up
+        // what he sees. Otherwise he aims at ground + 0.5 m.
+        let h = match target { Some(ContactKey(k)) if seen && (k as usize) < self.w.persons.len() => {
+            let q = &self.w.persons[k as usize];
+            let (lo, hi) = self.w.exposed_span(q);
+            lo + 0.6 * (hi - lo).max(0.0) - self.w.ground_at(q.pos)
+        } _ => 0.5 };
         // A man sees the comrades in front of his muzzle: no shot through a friend within 40 m (alive or down).
         // Only a body ahead of the muzzle (rb-effects puts it 0.7 m in front of the eye) and inside
         // the cone the rounds can take counts: the body's half width (0.25 m, rb-effects
@@ -730,12 +763,24 @@ impl Sim {
             let dir = (aim2 - p.pos).norm();
             let side = p.side; let range = aim2.dist(p.pos);
             let in_cone = |c: V2| { let d = c - p.pos; let along = d.dot(dir); along > 0.7 && along < range && d.cross(dir).abs() < 0.45 + 0.03 * along };
+            // A body lying in front blocks only where the line of fire passes low over it: from
+            // the muzzle (eye height of the shooter's posture over his base) to the aim point
+            // (below), with a 0.15 m margin over the top of the
+            // body (`World::body_span`, the span fire is resolved against). A man kneeling or standing fires over a
+            // comrade or a casualty lying a few metres ahead of him in the open or on the same
+            // trench floor; a prone gunner does not (grade D margin). Before, a body on the
+            // trench floor between two men 3 m apart stopped the one from firing at the other
+            // for minutes (Brécourt).
+            let mz = self.w.body_base(p) + p.posture.eye_height_m();
+            let az = ground + h;
+            let lying_blocks = |c: V2, top: f64| { let s = ((c - p.pos).dot(dir) / range.max(0.1)).clamp(0.0, 1.0); mz + (az - mz) * s < top + 0.15 };
             let blocked = self.w.persons.iter().any(|q| {
                 if q.id == who || q.side != side || q.out_of_action { return false }
                 if (q.pos - p.pos).len2() > 1600.0 { return false }
                 if q.posture == Posture::Prone || q.is_casualty() {
                     let ax = V2::from_angle(q.facing) * 0.85;
-                    (0..=4).any(|i| in_cone(q.pos + ax * (i as f64 / 2.0 - 1.0)))
+                    let top = self.w.body_span(q).1;
+                    (0..=4).any(|i| { let c = q.pos + ax * (i as f64 / 2.0 - 1.0); in_cone(c) && lying_blocks(c, top) })
                 } else { in_cone(q.pos) }
             });
             // Farther out he goes by where he believes his comrades are (friend marks), with a wider margin.
@@ -746,15 +791,6 @@ impl Sim {
             });
             if blocked || believed { return self.refuse(who, "friend in line of fire") }
         }
-        let ground = self.w.ground_at(aim2);
-        // What the shooter sees of a visible target is its posture, and of a man in a dug position
-        // only the part above the parapet (core `World::exposed_span`): he aims 0.6 of the way up
-        // what he sees. Otherwise he aims at ground + 0.5 m.
-        let h = match target { Some(ContactKey(k)) if seen && (k as usize) < self.w.persons.len() => {
-            let q = &self.w.persons[k as usize];
-            let (lo, hi) = self.w.exposed_span(q);
-            lo + 0.6 * (hi - lo).max(0.0) - self.w.ground_at(q.pos)
-        } _ => 0.5 };
         let aim_time = match &p.aim { Some(a) if a.at == at => (t - a.since).max(0.0), _ => 0.0 } * if p.moving() { 0.0 } else { 1.0 };
         let rounds = if wt.automatic { rounds.clamp(1, ws.loaded) } else { 1 };
         let req = ShotRequest { shooter: who, aim: aim2.with_z(ground + h), aim_time_s: aim_time, rounds, aimed_at_contact: seen };
@@ -1031,12 +1067,23 @@ impl Sim {
         }
     }
 
+    /// Is a message to `to` meant for unit `u` (the unit, everyone, or one of its men)?
+    fn addresses_unit(&self, to: Addressee, u: UnitId) -> bool {
+        match to { Addressee::Unit(x) => x == u, Addressee::All => true, Addressee::Person(x) => self.w.person(x).unit == u }
+    }
+
+    /// Last time rounds came at this man (near miss, hit, blast close); far past if never.
+    pub fn struck_at(&self, who: PersonId) -> Time { self.struck_at.get(who.0 as usize).copied().unwrap_or(-1e9) }
+
     pub fn side_able(&self, s: Side) -> usize { self.w.persons.iter().filter(|p| p.side == s && p.can_act() && !p.is_casualty() && p.nerve.state != NerveState::Broken).count() }
 
     pub fn noise_level_at(&self, p: V2) -> f64 { self.w.noise.level_at(p, self.w.t) }
 }
 
 fn p_id(i: usize) -> PersonId { PersonId(i as u32) }
+
+/// Does this content tell its listeners to do something (an order, a command, a signal code)?
+fn commands(c: &Content) -> bool { matches!(c, Content::Order(_) | Content::Command(_) | Content::Code(_)) }
 
 /// Resolution phase of an act in `Sim::decide` (1 claims, 2 body, 3 speech, 4 weapons).
 fn act_phase(a: &Act) -> u8 {

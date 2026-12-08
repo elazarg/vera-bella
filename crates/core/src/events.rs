@@ -39,6 +39,8 @@ pub enum Event {
     Detected { t: Time, observer: PersonId, target: PersonId, range_m: f64 },
     FidelityChange { t: Time, unit: UnitId, to: Fidelity },
     Succession { t: Time, unit: UnitId, new_leader: PersonId },
+    /// `who` gave himself up (Act::Surrender): out of the fight, a prisoner.
+    Surrendered { t: Time, who: PersonId },
     Note { t: Time, who: Option<PersonId>, text: String },
 }
 

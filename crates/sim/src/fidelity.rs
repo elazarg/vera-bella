@@ -1,21 +1,50 @@
 //! Fidelity policy and the Element model of a squad (P9, framework section 13a).
 //!
 //! A unit is simulated at Entity fidelity (each soldier by the full models) whenever an
-//! opponent could interact with it within the look-ahead, or a human seat is near.
-//! Otherwise it is an Element: one body moving along its route; per-person records
-//! (position by formation slot, energy, fatigue) are booked in closed form. Switching
-//! conserves the declared invariants, checked by `invariants`.
+//! opponent could interact with it within the look-ahead, or a human seat or observer is near.
+//! Otherwise it is an Element: one body moving along its leader's route; per-person records
+//! (position in the unit's layout, energy, fatigue) are booked in closed form. Switching
+//! conserves the declared invariants, checked by `invariants` on every switch.
+//!
+//! **When a unit coarsens** (`apply`, every policy period): its layout is steady (at rest or on
+//! the march: `settle_s`), no able opponent is within `coarsen_m` of any member, it has not been
+//! fired on for `quiet_s`, its leader believes no hostile within `coarsen_m`, and no seat or
+//! observer focus is on it.
+//!
+//! **What an Element does** (`element_step`): it moves along the leader's route with the Entity
+//! speed law and carries its members in the layout they held when it coarsened, turned with the
+//! route (small turns only). Each follower keeps station on the leader by a reduced model of the
+//! doctrine's (`keep_station`: he falls back and hurries in bursts when slower than the leader),
+//! and his energy and fatigue are booked by Pandolf at his own speed. The layout is the record
+//! of where the men actually were, not a doctrinal template (rule 3, framework §13a): it is the
+//! template as the fine model realised it, gun numbers, scouts and stragglers included.
+//!
+//! **When it refines** (the reason is counted in `LodState::refined`):
+//! - "range": an able opponent within `refine_m`, the detection bound plus look-ahead;
+//! - "contact" / "fire": its leader believes a hostile within `refine_m`, or it was fired on;
+//! - "order": an order, command or signal reaches it, or its leader gives one to it (a
+//!   formation change or a new task starts a transient the rigid layout does not represent);
+//! - "move from rest": its leader moves off after a halt of `rest_s` or more;
+//! - "turn": the route turns by more than `turn_refine_rad`;
+//! - "terrain": a member would enter or leave vegetation that changes his speed, or a work;
+//! - "seat" / "focus": a human seat or an observer's focus (`Sim::set_focus`) is on it.
 use crate::kernel::{base_speed, pandolf_w, Sim};
 use rb_core::events::Event;
+use rb_core::geom::angle_diff;
 use rb_core::org::{ElementState, Fidelity};
 use rb_core::person::{Pace, Posture};
+use rb_core::terrain::Terrain;
 use rb_core::{UnitId, V2};
+use std::collections::BTreeMap;
+
+/// Period of the fidelity policy with the default kernel periods (50 ticks of 0.1 s), s.
+pub const POLICY_PERIOD_S: f64 = 5.0;
 
 #[derive(Clone, Debug)]
 pub struct FidelityPolicy {
     pub enabled: bool,
-    /// Refine when any able opponent is within this distance, m (conservative bound on
-    /// detection range plus look-ahead movement).
+    /// Refine when any able opponent is within this distance of a member, m: the detection
+    /// bound plus look-ahead movement (`FidelityPolicy::derived`).
     pub refine_m: f64,
     /// Coarsen only beyond this distance (hysteresis), m.
     pub coarsen_m: f64,
@@ -30,13 +59,70 @@ pub struct FidelityPolicy {
     /// model (rule 3, framework §13a).
     pub settle_s: f64,
     pub settle_m: f64,
+    /// A halt of the element shorter than this is not rest: moving on after it does not refine
+    /// (a leader who reaches a waypoint and goes on keeps his men in their places). After a
+    /// longer halt the men fall in again behind the moving leader, a transient.
+    pub rest_s: f64,
+    /// Turns of the route below this do not move the layout (heading noise of the leader's
+    /// re-steering), rad.
+    pub turn_deadband_rad: f64,
+    /// A turn of the route beyond this refines the unit: the men wheeling into the new
+    /// direction is a transient (FM 22-5 column and wedge turns), rad.
+    pub turn_refine_rad: f64,
+    /// Relative change in a member's vegetation speed factor that counts as a terrain
+    /// transition (fine men slow one by one as they enter a wood or a field of grain).
+    pub veg_step: f64,
 }
-impl Default for FidelityPolicy { fn default() -> Self { FidelityPolicy { enabled: true, refine_m: 800.0, coarsen_m: 1000.0, seat_m: 300.0, quiet_s: 120.0, settle_s: 30.0, settle_m: 3.0 } } }
 
-/// Policy state per unit: members' positions relative to the leader at the last policy step,
-/// and since when the layout has been steady.
+impl FidelityPolicy {
+    /// The distances from the detection bound: no opponent can see a member of an Element,
+    /// and none can come within `detect_m` before the next policy step. The look-ahead is both
+    /// sides closing at a rush (`base_speed(Rush)`) for two policy periods (the check runs once
+    /// per period and refinement must come before the interaction, framework §13a).
+    pub fn derived(detect_m: f64, period_s: f64) -> FidelityPolicy {
+        let refine_m = detect_m + 2.0 * 2.0 * base_speed(Pace::Rush) * period_s;
+        FidelityPolicy { enabled: true, refine_m, coarsen_m: refine_m + 200.0, seat_m: 300.0, quiet_s: 120.0, settle_s: 30.0, settle_m: 3.0,
+            rest_s: 10.0, turn_deadband_rad: 0.15, turn_refine_rad: 0.6, veg_step: 0.05 }
+    }
+}
+/// Derived from the senses' maximum visual range (1200 m): refine at 1284 m, coarsen at 1484 m.
+impl Default for FidelityPolicy {
+    fn default() -> Self { FidelityPolicy::derived(rb_senses::params::MAX_VISUAL_RANGE.v(), POLICY_PERIOD_S) }
+}
+
+/// An area a human player or observer is looking at (P9: fidelity follows attention). Units
+/// with a member inside are refined and kept fine. A hook for the viewer and seats.
+#[derive(Clone, Copy, Debug)]
+pub struct Focus { pub at: V2, pub radius_m: f64 }
+
+/// Policy state per unit.
 #[derive(Clone, Debug, Default)]
-pub struct LodState { pub rel: Vec<Vec<V2>>, pub steady_since: Vec<f64> }
+pub struct LodState {
+    /// Members' positions relative to the leader at the last policy step.
+    pub rel: Vec<Vec<V2>>,
+    /// Since when the layout has been steady.
+    pub steady_since: Vec<f64>,
+    /// When the element came to a halt (NaN while it moves).
+    pub rest_since: Vec<f64>,
+    /// Heading of the element's layout frame, rad.
+    pub frame: Vec<f64>,
+    /// Pace the element's leader moves at.
+    pub pace: Vec<Pace>,
+    /// Per person: how far he is behind his place in the element's layout, m (`keep_station`).
+    pub lag: Vec<f64>,
+    pub focus: Vec<Focus>,
+    /// Refinements by trigger, and coarsenings.
+    pub refined: BTreeMap<&'static str, u64>,
+    pub coarsened: u64,
+    /// Man-seconds carried by elements (members of Element units, detached runners excluded).
+    pub element_man_s: f64,
+}
+
+impl Sim {
+    /// Where the player or observer is looking now (replaces the previous areas). Units with a
+    /// member inside any area are refined at the next element step and stay fine.
+    pub fn set_focus(&mut self, areas: Vec<Focus>) { self.lod.focus = areas; }
+}
 
 /// Quantities that every fidelity switch must conserve for a unit.
 #[derive(Clone, Debug, PartialEq)]
@@ -55,47 +141,89 @@ pub fn invariants(sim: &Sim, u: UnitId) -> Invariants {
     }
 }
 
+fn ensure(sim: &mut Sim) {
+    let (nu, n, t) = (sim.w.units.len(), sim.w.persons.len(), sim.w.t);
+    let l = &mut sim.lod;
+    l.rel.resize(nu, vec![]);
+    l.steady_since.resize(nu, t);
+    l.rest_since.resize(nu, f64::NAN);
+    l.frame.resize(nu, 0.0);
+    l.pace.resize(nu, Pace::Walk);
+    l.lag.resize(n, 0.0);
+}
+
 /// Run the policy over leaf units (those with members and no children, plus HQs).
 pub fn apply(sim: &mut Sim) {
     if !sim.policy.enabled { return }
     let t = sim.w.t;
     let nu = sim.w.units.len();
-    sim.lod.rel.resize(nu, vec![]);
-    sim.lod.steady_since.resize(nu, t);
+    ensure(sim);
+    // Able men of every side, once per policy step.
+    let able: Vec<(rb_core::Side, V2)> = sim.w.persons.iter().filter(|p| p.can_act()).map(|p| (p.side, p.pos)).collect();
     for ui in 0..nu {
         let u = UnitId(ui as u32);
         let unit = sim.w.unit(u);
         if unit.members.is_empty() { continue }
         // Steadiness of the layout (relative to the acting leader).
+        let lp = sim.w.unit_leader(u).map_or(unit.members.first().map_or(V2::ZERO, |&m| sim.w.person(m).pos), |l| sim.w.person(l).pos);
+        let rel: Vec<V2> = unit.members.iter().map(|&m| sim.w.person(m).pos - lp).collect();
         {
-            let lp = sim.w.unit_leader(u).map_or(V2::ZERO, |l| sim.w.person(l).pos);
-            let rel: Vec<V2> = unit.members.iter().map(|&m| sim.w.person(m).pos - lp).collect();
             let old = &sim.lod.rel[ui];
             let moved = old.len() != rel.len() || old.iter().zip(&rel).any(|(a, b)| !a.dist_le(*b, sim.policy.settle_m));
             if moved { sim.lod.steady_since[ui] = t; }
-            sim.lod.rel[ui] = rel;
         }
         let steady = t - sim.lod.steady_since[ui] >= sim.policy.settle_s - 1e-9;
+        // Nearest able opponent to any member, bounded below by his distance to the leader less
+        // the unit's radius (conservative, and linear in the number of opponents).
+        let radius = rel.iter().map(|r| r.len()).fold(0.0, f64::max);
         let side = unit.side;
-        let pos: Vec<V2> = unit.members.iter().map(|&m| sim.w.person(m).pos).collect();
-        let mut nearest = f64::INFINITY;
-        for p in sim.w.persons.iter().filter(|p| p.side != side && p.can_act()) {
-            for q in &pos { nearest = nearest.min(p.pos.dist(*q)); }
-        }
-        let seat_near = sim.seats.iter().any(|&s| pos.iter().any(|q| sim.w.person(s).pos.dist(*q) < sim.policy.seat_m) || sim.w.person(s).unit == u);
-        let recently_fired_on = unit.members.iter().any(|&m| sim.w.person(m).belief.under_fire_at.map_or(false, |f| t - f < sim.policy.quiet_s));
+        let nearest = able.iter().filter(|(s, _)| *s != side).map(|(_, q)| q.dist(lp)).fold(f64::INFINITY, f64::min) - radius;
+        sim.lod.rel[ui] = rel;
         let want = match unit.fidelity {
-            Fidelity::Entity if nearest > sim.policy.coarsen_m && !seat_near && !recently_fired_on && steady => Fidelity::Element,
-            Fidelity::Element if nearest <= sim.policy.refine_m || seat_near => Fidelity::Entity,
-            f => f,
+            Fidelity::Entity => {
+                let quiet = !unit.members.iter().any(|&m| sim.w.person(m).belief.under_fire_at.is_some_and(|f| t - f < sim.policy.quiet_s) || t - sim.struck_at(m) < sim.policy.quiet_s);
+                if nearest > sim.policy.coarsen_m && steady && quiet && attention(sim, u).is_none() && believed_hostile(sim, u, sim.policy.coarsen_m).is_none() { Fidelity::Element } else { Fidelity::Entity }
+            }
+            Fidelity::Element => {
+                if nearest <= sim.policy.refine_m { refine(sim, u, "range"); }
+                continue
+            }
         };
-        if want != unit.fidelity { switch(sim, u, want); }
+        if want != unit.fidelity { switch(sim, u, want); sim.lod.coarsened += 1; }
     }
+}
+
+/// A seat or the observer's focus on unit `u`.
+fn attention(sim: &Sim, u: UnitId) -> Option<&'static str> {
+    let unit = sim.w.unit(u);
+    let near = |at: V2, r: f64| unit.members.iter().any(|&m| sim.w.person(m).pos.dist_le(at, r));
+    if sim.seats.iter().any(|&s| sim.w.person(s).unit == u || near(sim.w.person(s).pos, sim.policy.seat_m)) { return Some("seat") }
+    if sim.lod.focus.iter().any(|f| near(f.at, f.radius_m)) { return Some("focus") }
+    None
+}
+
+/// Does the unit's leader believe in a hostile (or unidentified) man within `r`, or that he is
+/// under fire?
+fn believed_hostile(sim: &Sim, u: UnitId, r: f64) -> Option<&'static str> {
+    let l = sim.w.unit_leader(u)?;
+    let p = sim.w.person(l);
+    let b = &p.belief;
+    if b.under_fire_at.is_some_and(|f| sim.w.t - f < sim.policy.quiet_s) { return Some("fire") }
+    if b.contacts.iter().any(|c| c.side != Some(p.side) && !c.down && c.pos.dist_le(p.pos, r)) { return Some("contact") }
+    None
+}
+
+/// Refine unit `u` (if coarse), counting the trigger.
+pub fn refine(sim: &mut Sim, u: UnitId, why: &'static str) {
+    if sim.w.unit(u).fidelity == Fidelity::Entity { return }
+    switch(sim, u, Fidelity::Entity);
+    *sim.lod.refined.entry(why).or_default() += 1;
 }
 
 /// Switch unit `u` to `want`, checking the conserved invariants.
 pub fn switch(sim: &mut Sim, u: UnitId, want: Fidelity) {
     let t = sim.w.t;
+    ensure(sim);
     let before = invariants(sim, u);
     match want { Fidelity::Element => aggregate(sim, u), Fidelity::Entity => disaggregate(sim, u) }
     let after = invariants(sim, u);
@@ -105,6 +233,7 @@ pub fn switch(sim: &mut Sim, u: UnitId, want: Fidelity) {
 }
 
 fn aggregate(sim: &mut Sim, u: UnitId) {
+    let t = sim.w.t;
     let leader = sim.w.unit_leader(u).or(sim.w.unit(u).members.first().copied()).unwrap();
     let lp = sim.w.person(leader).pos;
     // The element keeps going where its leader was going; afterwards his decisions steer it (see `steer`).
@@ -117,21 +246,32 @@ fn aggregate(sim: &mut Sim, u: UnitId) {
         let p = sim.w.person_mut(m);
         if p.carrying.is_none() { p.move_to = None; }
     }
+    let ui = u.0 as usize;
+    sim.lod.frame[ui] = heading;
+    sim.lod.pace[ui] = sim.w.person(leader).pace;
+    for m in sim.w.unit(u).members.clone() { sim.lod.lag[m.0 as usize] = 0.0; }
+    // Coarsened at rest: it has rested (its layout was steady for `settle_s`).
+    sim.lod.rest_since[ui] = if dest.is_none() { t - sim.policy.rest_s } else { f64::NAN };
     let unit = sim.w.unit_mut(u);
     unit.element = Some(ElementState { pos: lp, heading, dest, speed });
     unit.fidelity = Fidelity::Element;
 }
 
 fn disaggregate(sim: &mut Sim, u: UnitId) {
-    // Members were carried rigidly by the element, so their records (position, posture, facing)
-    // are already a valid fine state: refinement only resumes individual dynamics.
+    // Members were carried in their layout by the element, so their records (position, posture,
+    // facing) are already a valid fine state: refinement only resumes individual dynamics.
     let t = sim.w.t;
     let members = sim.w.unit(u).members.clone();
     let leader = sim.w.unit_leader(u);
+    let el = sim.w.unit(u).element.clone();
+    // On the march, every man keeps going the way the element went until his first decision
+    // (the leader to the element's destination, the others parallel to it).
+    let go = el.as_ref().and_then(|e| e.dest.map(|d| (e.pos, d)));
     for &m in &members {
         let p = sim.w.person_mut(m);
         if p.carrying.is_some() { continue } // detached: was simulated individually throughout
-        p.move_to = None; p.vel = V2::ZERO;
+        p.vel = V2::ZERO;
+        p.move_to = go.filter(|_| p.can_act()).map(|(at, d)| p.pos + (d - at));
     }
     // Members did not perceive while the unit was an Element: the leader perceived for it
     // (element-level perception). Their beliefs are seeded from his: the enemy picture, fire
@@ -152,6 +292,10 @@ fn disaggregate(sim: &mut Sim, u: UnitId) {
             }
         }
     }
+    let ui = u.0 as usize;
+    // The layout is steady again only after `settle_s` of fine dynamics (no flapping).
+    sim.lod.steady_since[ui] = t;
+    sim.lod.rest_since[ui] = f64::NAN;
     let unit = sim.w.unit_mut(u);
     unit.fidelity = Fidelity::Entity; unit.element = None;
 }
@@ -161,34 +305,94 @@ fn disaggregate(sim: &mut Sim, u: UnitId) {
 /// the fine model the men keep station on the leader, hurrying when they fall behind, so the
 /// unit moves at his pace, not at that of its slowest member.
 fn element_speed(sim: &Sim, u: UnitId, pace: Pace) -> f64 {
-    let pace = if pace == Pace::Rush { Pace::Quick } else { pace }; // rushes are not sustained over a march
     let Some(l) = sim.w.unit_leader(u).or(sim.w.unit(u).members.first().copied()) else { return 0.0 };
-    let p = sim.w.person(l);
+    own_speed(sim.w.person(l), march_pace(pace))
+}
+
+/// Rushes are not sustained over a march.
+fn march_pace(pace: Pace) -> Pace { if pace == Pace::Rush { Pace::Quick } else { pace } }
+
+/// A man's speed at `pace` on level open ground by the kernel's Entity speed law (load,
+/// mobility, fatigue).
+fn own_speed(p: &rb_core::person::Person, pace: Pace) -> f64 {
     let load_f = if pace == Pace::Crawl { 1.0 } else { (1.0 - 0.008 * (p.kit.carried_kg - 20.0).max(0.0)).clamp(0.5, 1.0) };
     base_speed(pace) * load_f * p.body.capacities.mobility * (1.0 - 0.4 * p.physio.fatigue)
 }
 
-/// Would this move start the element from rest? Then the unit is refined first: the men
-/// falling in behind the leader is a transient the rigid element does not represent
-/// (`FidelityPolicy::settle_s`).
+/// Station keeping of a follower along the route: the reduced model of the doctrine's
+/// (crates/doctrine `tasking`: a man farther than `tol` from his place goes to it). `lag` is
+/// how far he is behind the place he held in the layout when the unit coarsened, m. Within
+/// `tol` he goes at his own speed at the unit's pace (never past his place); beyond it he
+/// hurries at the quick time. A man slower than his leader (more load, more tired) thus falls
+/// back to `tol` and keeps up in bursts. Fatigue fills above a threshold, so this costs him
+/// more than an even pace: he tires faster than his leader, as in the fine model. Fitted
+/// against it on the company march (`rb lodcheck --scenario march`), 1300 s: mean position
+/// within 1 m, follower fatigue 0.59 coarse against 0.60 fine, energy within 1 %; the duty
+/// cycle without lag (no drift) put the column 5–10 m ahead, hurrying only beyond 3 intervals
+/// (the doctrine's quick-time rule taken literally) put it 12 m behind and 25 % fresher.
+/// Returns his speed for this step.
+#[allow(clippy::too_many_arguments)]
+fn keep_station(p: &rb_core::person::Person, lag: &mut f64, pace: Pace, v: f64, terr: f64, tol: f64, dt: f64) -> f64 {
+    let s = own_speed(p, if *lag > tol { Pace::Quick } else { pace }) * terr;
+    let s = s.min(v + *lag / dt); // he stops at his place, not beyond it
+    *lag = (*lag + (v - s) * dt).max(0.0);
+    s
+}
+
+/// Would this move start the element after a halt of `rest_s` or more? Then the unit is
+/// refined first: the men falling in behind the leader is a transient the rigid element does
+/// not represent (`FidelityPolicy::settle_s`).
 pub fn starts_from_rest(sim: &Sim, u: UnitId, to: Option<V2>) -> bool {
     to.is_some() && sim.w.unit(u).element.as_ref().is_some_and(|el| el.dest.is_none())
+        && sim.lod.rest_since.get(u.0 as usize).is_some_and(|&r| !(sim.w.t - r < sim.policy.rest_s))
 }
 
 /// The leader of an Element unit decided to move (or stop).
 pub fn steer(sim: &mut Sim, u: UnitId, to: Option<V2>, pace: Pace) {
     let v = element_speed(sim, u, pace);
-    if let Some(el) = sim.w.unit_mut(u).element.as_mut() { el.dest = to; el.speed = v; }
+    let t = sim.w.t;
+    let Some(el) = sim.w.unit_mut(u).element.as_mut() else { return };
+    let was_moving = el.dest.is_some();
+    el.dest = to; el.speed = v;
+    sim.lod.pace[u.0 as usize] = pace;
+    let r = &mut sim.lod.rest_since[u.0 as usize];
+    if to.is_some() { *r = f64::NAN } else if was_moving { *r = t }
+}
+
+/// Vegetation speed factor of the kernel's movement law at `p` (1 in the open).
+fn veg_factor(tr: &Terrain, p: V2) -> f64 {
+    let (vh, vk) = tr.veg_at(p);
+    if vh > 0.3 { 1.0 / (1.0 + 4.0 * vk) } else { 1.0 }
+}
+
+/// Does going from `a` to `b` cross a terrain transition the element does not represent?
+fn transition(sim: &Sim, a: V2, b: V2) -> bool {
+    let tr = &sim.w.terrain;
+    let (fa, fb) = (veg_factor(tr, a), veg_factor(tr, b));
+    (fa - fb).abs() > sim.policy.veg_step * fa.max(fb) || tr.excavation_at(a).is_some() != tr.excavation_at(b).is_some()
 }
 
 /// Advance every Element-fidelity unit by dt: the element moves toward its destination and
-/// carries its members rigidly (layout conserved); per-person energy is booked by Pandolf.
+/// carries its members in their layout; per-person energy is booked by Pandolf. Units that hit
+/// a refinement trigger are refined instead and move on as men.
 pub fn element_step(sim: &mut Sim, dt: f64) {
+    if sim.w.units.iter().all(|u| u.fidelity == Fidelity::Entity) { return }
+    ensure(sim);
+    let t = sim.w.t;
     for ui in 0..sim.w.units.len() {
         let u = UnitId(ui as u32);
         if sim.w.unit(u).fidelity != Fidelity::Element { continue }
         let Some(mut el) = sim.w.unit(u).element.clone() else { continue };
+        // Triggers read every element step: attention, believed contact, fire.
+        let struck = sim.w.unit(u).members.iter().any(|&m| t - sim.struck_at(m) < sim.policy.quiet_s);
+        if let Some(why) = attention(sim, u).or_else(|| believed_hostile(sim, u, sim.policy.refine_m)).or(struck.then_some("fire")) {
+            refine(sim, u, why);
+            continue
+        }
+        let from = el.pos;
         let mut step = V2::ZERO;
+        let mut turn = 0.0;
+        let mut terr = 1.0;
         if let Some(d) = el.dest {
             let to = d - el.pos; let dist = to.len();
             if dist > 0.5 {
@@ -197,27 +401,59 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
                 // fine one.
                 let slope = sim.w.terrain.slope(el.pos, to);
                 let slope_f = ((-3.5 * (slope + 0.05).abs()).exp() / (-0.175f64).exp()).min(1.0);
-                let (vh, vk) = sim.w.terrain.veg_at(el.pos);
-                let veg = if vh > 0.3 { 1.0 / (1.0 + 4.0 * vk) } else { 1.0 };
-                let v = (el.speed * slope_f * veg).min(dist / dt);
+                let veg = veg_factor(&sim.w.terrain, el.pos);
+                terr = slope_f * veg;
+                let v = (el.speed * terr).min(dist / dt);
                 el.heading = to.angle(); step = V2::from_angle(el.heading) * (v * dt); el.pos = el.pos + step;
-            } else { el.dest = None; }
+                // The layout turns with the route (in the fine model the men take their places
+                // relative to the leader's heading); a sharp turn is a transient.
+                let d = angle_diff(el.heading, sim.lod.frame[ui]);
+                if d.abs() > sim.policy.turn_refine_rad { refine(sim, u, "turn"); continue }
+                if d.abs() > sim.policy.turn_deadband_rad { turn = d; }
+            } else {
+                el.dest = None;
+                sim.lod.rest_since[ui] = t;
+            }
         }
         let v = step.len() / dt;
+        let members = sim.w.unit(u).members.clone();
+        let carried = |p: &rb_core::person::Person| p.can_act() && p.carrying.is_none(); // detached members move on their own
+        // Members' new places: the layout carried with the leader, turned about him.
+        let place = |sim: &Sim, q: V2| sim.w.terrain.clamp(el.pos + if turn != 0.0 { (q - from).rotate(turn) } else { q - from });
+        if v > 0.0 && members.iter().any(|&m| { let p = sim.w.person(m); carried(p) && transition(sim, p.pos, place(sim, p.pos)) }) {
+            refine(sim, u, "terrain");
+            continue
+        }
+        if turn != 0.0 { sim.lod.frame[ui] = el.heading; }
         let grade = sim.w.terrain.slope(el.pos, V2::from_angle(el.heading)).max(0.0) * 100.0;
-        for m in sim.w.unit(u).members.clone() {
+        let mut n = 0usize;
+        let (pace, leader) = (march_pace(sim.lod.pace[ui]), sim.w.unit_leader(u));
+        // The doctrine's station-keeping tolerance (individual `tasking`).
+        let tol = 0.6 * sim.w.unit(u).interval_m.max(2.0).min(5.0);
+        let dir = V2::from_angle(el.heading);
+        for m in members {
+            let mi = m.0 as usize;
+            let rigid = place(sim, sim.w.person(m).pos);
+            let mut lag = sim.lod.lag[mi];
+            let p = sim.w.person(m);
+            if !carried(p) { continue }
+            let s = if leader == Some(m) { v } else { keep_station(p, &mut lag, pace, v, terr, tol, dt) };
+            let back = lag - sim.lod.lag[mi];
+            sim.lod.lag[mi] = lag;
+            n += 1;
+            let to = if back != 0.0 { sim.w.terrain.clamp(rigid - dir * back) } else { rigid };
             let p = sim.w.person_mut(m);
-            if !p.can_act() || p.carrying.is_some() { continue } // detached members move on their own
-            p.pos = p.pos + step;
-            p.vel = step * (1.0 / dt);
-            if v > 0.1 { p.facing = el.heading; if p.posture != Posture::Standing { p.posture = Posture::Standing; } }
+            p.pos = to;
+            p.vel = dir * s;
+            if s > 0.1 { p.facing = el.heading; if p.posture != Posture::Standing { p.posture = Posture::Standing; } }
             // Energy and fatigue as the kernel books them for a man on the move (`book_energy`):
             // work above the sustainable 450 W fills the short-term capacity of 120 kJ.
-            let watts = pandolf_w(p.physio.mass_kg, p.kit.carried_kg, v, grade, 1.2);
+            let watts = pandolf_w(p.physio.mass_kg, p.kit.carried_kg, s, grade, 1.2);
             p.physio.energy_kj += watts * dt / 1000.0;
             p.physio.fatigue = (p.physio.fatigue + (watts - 450.0).max(0.0) * dt / 120_000.0).min(1.0);
             p.rush_s = (p.rush_s - dt * 0.5).max(0.0); // breath recovers on the march (kernel `movement`)
         }
+        sim.lod.element_man_s += n as f64 * dt;
         sim.w.unit_mut(u).element = Some(el);
     }
 }

@@ -90,7 +90,16 @@ pub struct RunSummary {
     pub men_hit_killed: u32,
     /// Region of each wound on men who survived (index = Region::ALL order).
     pub survivor_wound_regions: [u32; 9],
+    /// First time half the attacker's able men were within `ARRIVAL_M` of the objective (the
+    /// end of an approach march; fidelity consistency of march times), s.
+    pub arrival_t: Option<Time>,
+    /// Man-seconds carried by Elements, and refinements by trigger (`fidelity::LodState`).
+    pub element_man_s: f64,
+    pub refined: std::collections::BTreeMap<&'static str, u64>,
 }
+
+/// Distance from the objective that counts as arrival for `RunSummary::arrival_t`, m.
+pub const ARRIVAL_M: f64 = 1500.0;
 
 pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f64) -> RunSummary {
     let mut sides: [SideSummary; 2] = Default::default();
@@ -110,5 +119,5 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
         if p.body.dead { men_hit_killed += 1; continue }
         for wd in &p.body.wounds { if let Some(i) = rb_core::body::Region::ALL.iter().position(|r| *r == wd.region) { regions[i] += 1; } }
     }
-    RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, survivor_wound_regions: regions }
+    RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, survivor_wound_regions: regions, arrival_t: None, element_man_s: 0.0, refined: Default::default() }
 }

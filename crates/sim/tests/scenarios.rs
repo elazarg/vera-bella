@@ -29,3 +29,44 @@ fn different_seeds_differ() {
     let pb: Vec<_> = b.w.persons.iter().map(|p| p.pos.x.to_bits()).collect();
     assert_ne!(pa, pb);
 }
+
+/// P9 on the march: the squads and HQs of a company become Elements once their layout is steady
+/// and stay coarse on a march out of contact; an observer's focus refines the unit it rests on,
+/// and only that unit.
+#[test]
+fn march_stays_coarse_and_focus_refines() {
+    use rb_core::org::Fidelity;
+    let sc = rb_sim::scenario::find("march").unwrap();
+    let t = (sc.terrain)();
+    let w = (sc.build)(&ScenarioConfig { seed: 3, ..Default::default() }, &t);
+    let ctrls = rb_sim::default_controllers(&w);
+    let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
+    while sim.w.t < 300.0 { sim.step(); }
+    assert!(sim.w.units.iter().all(|u| u.fidelity == Fidelity::Element), "every unit coarse on the march by 300 s");
+    assert!(sim.lod.refined.is_empty(), "no refinement out of contact: {:?}", sim.lod.refined);
+    let y0 = sim.w.persons[0].pos.y;
+    let at = sim.w.person(sim.w.unit_leader(rb_core::UnitId(1)).unwrap()).pos;
+    sim.set_focus(vec![rb_sim::fidelity::Focus { at, radius_m: 20.0 }]);
+    for _ in 0..100 { sim.step(); }
+    assert_eq!(sim.w.unit(rb_core::UnitId(1)).fidelity, Fidelity::Entity);
+    assert_eq!(sim.lod.refined.get("focus"), Some(&1));
+    assert_eq!(sim.w.units.iter().filter(|u| u.fidelity == Fidelity::Entity).count(), 1);
+    assert!(sim.w.persons[0].pos.y > y0 + 5.0, "the elements march on");
+}
+
+/// A wood across the route refines the elements as their men reach it (they slow one by one in
+/// the fine model), with the invariants asserted at every switch.
+#[test]
+fn entering_a_wood_refines() {
+    let sc = rb_sim::scenario::find("march").unwrap();
+    let mut t = (sc.terrain)();
+    for j in 0..t.ny { for i in 0..t.nx {
+        let y = j as f64 * t.cell_m;
+        if (700.0..760.0).contains(&y) { t.veg_height_m[j * t.nx + i] = 15.0; t.veg_extinction[j * t.nx + i] = 0.12; }
+    }}
+    let w = (sc.build)(&ScenarioConfig { seed: 3, ..Default::default() }, &t);
+    let ctrls = rb_sim::default_controllers(&w);
+    let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
+    while sim.w.t < 520.0 { sim.step(); }
+    assert!(sim.lod.refined.get("terrain").is_some_and(|&n| n >= 3), "refined at the wood edge: {:?}", sim.lod.refined);
+}

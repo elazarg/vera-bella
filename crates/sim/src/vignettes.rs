@@ -40,30 +40,55 @@
 //
 // Not modelled: TNT demolition of the guns (objective only), Lt Speirs' reinforcement (~5 men of
 // D Co.) and gun 4, the MG fire from the manor buildings that ended the action, German movement
-// between the trench and the manor, prisoners (surrender is "broken"), the approach march. Time
+// between the trench and the manor, guarding and escorting prisoners, the approach march. Time
 // is compressed: the action lasted ~2–3 h; here it runs to the configured time limit (30 min by
-// default) and outcomes and losses are compared, not durations.
+// default).
 //
 // Win condition (Kind::Attack, objective the western end of the trench at x = 150): 4 attackers
-// within 60 m and no able German within 120 m, i.e. the infantry Gruppe, gun 1 and the western
-// half of gun 2's section cleared. Historically Winters' group cleared guns 1–3; without a
-// trench-clearing drill (below) the assault does not roll east, so the objective is the entry.
+// within 60 m and no able German within 120 m, i.e. the MG 42 and the infantry Gruppe, gun 1's
+// section and the western half of gun 2's, within 30 min. Reviewed 2026-12-08 against the
+// sources: Winters' group took the MG 42 and then gun 1, gun 2 and gun 3 in turn, and the whole
+// action, with a pause to send back for ammunition and Speirs' arrival for gun 4, took 2–3 h
+// (docs/03 V2; no source times a single gun). The first phase, the MG 42 and gun 1, is what
+// this condition asks for; 30 min for it is a grade-D allowance (2–3 h over four guns and a
+// resupply is ~30–45 min a gun). Not changed: in no run does the assault get past the Gruppe
+// (at the time limit 3–10 of its 10 men are still able and gun 1's section is untouched), so
+// neither a looser radius nor a longer limit would change the result; the band (taken in at
+// least half the runs, from one historical success) stays as it is.
 // Check (harness `validate`): attacker success likely; US losses small (historically 4 killed,
-// 2 wounded of ~13–18) against German losses several times larger (~20 killed, 12 captured).
+// 2 wounded of ~13–18) against German losses several times larger (~20 killed, 12 captured;
+// a man who surrenders counts as a loss, `Person::is_casualty`).
 // Sensitivity (docs/03 V2 "validation use"): replacing the two M1919s with rifles should cut
-// attacker success (`rb batch --scenario brecourt --no-bar`). As of 2026-12-08 the attack fails
-// in every run (0 %) with or without the machine guns, and the attacker breaks less often without
-// them (48 runs: AttackerBroken 58 % with, 35 % without): the base of fire does not yet buy the
-// assault anything. The trench-fight round of 2026-12-08 (same-cut and point-blank sight, open
-// junctions between excavations, entry grenades, assault fire, close return fire by pinned men,
-// close-assault stress, beaten-zone danger close) removed artefacts that had let the assault team
-// walk up to Germans who could not see them; German losses fell from a median of 5 to 1-2.
-// Remaining causes found in replays: the team arrives piecemeal and goes to ground (Pinned)
-// 6-10 m from the trench end, where pinned men lie prone and fire little; heard-fire range
-// estimates (x1.5 lognormal at any range) put a burst from 8 m at 25 m, so the return-fire
-// contact is lost; friend-in-line blocks most of the bunched team; the zig-zag traverses limit
-// sight along the trench to ~6 m, which the clearing drill does not yet exploit with grenades
-// over the traverse; surrender is not modelled (historically 12 captured).
+// attacker success (`rb batch --scenario brecourt --no-bar`).
+//
+// State after the base-of-fire round of 2026-12-08 (48 runs, with M1919s / with rifles):
+// taken 0 % / 0 %, AttackerBroken 58 % / 50 % (before 62 % / 40 %), German incapacitated
+// median 2 / 3, p90 10 / 11 (before 1 / 2, p90 7 / 7), US 7 / 7. Diagnosis from replays and a
+// per-seed tally (16 seeds, common random numbers):
+// - The M1919s do suppress: 35 % of the Gruppe is pinned in the 30 s before the entry with them,
+//   4–6 % without, and the team takes 1 hit from the Gruppe before the entry instead of 4. They
+//   hurt in two ways: the crews draw fire from the gun sections' riflemen at 220–300 m (base of
+//   fire incapacitated 2.1 against 1.4 with rifles before this round; 1.6 against 1.8 after), and the outcome counts
+//   any 75 % of the 13 men out of action, so those losses tip runs into AttackerBroken. They do
+//   not alert the Germans (the Gruppe sees the team through the hedge at ~70 m in the first
+//   seconds either way) nor make the assault wait (the entry comes 45 s earlier with them).
+// - Fixed this round: the traverse swept 50 m a burst step at a time, so the MG 42 and the
+//   Gruppe leader at the western end were fired on every 30–60 s, against a 5 s decay of
+//   suppression; each gun now traverses its own share of the target (FM 23-55). The beaten-zone
+//   danger close ignored masking (fire lifted while the team was behind the N-S hedgerow). Range
+//   estimates of fire heard at a few metres were x1.5 wrong (now sharp under ~15 m). In the
+//   trench, a comrade lying on the floor or outside the cut blocked every shot, a pinned man
+//   could not throw, the 8 m minimum throw and the 12 m friend rule kept grenades out of a
+//   trench at grenade range, and `friend_in_line` kept a 5 m ring round every target, so men 2–3
+//   m apart could not fire at each other. Men holding the trench now withdraw along it or give
+//   themselves up when the enemy is on them and their nerve is gone (rb-doctrine
+//   `Individual::give_up`; 0–6 a run, mean ~1.5); the lead pair grenades over a traverse before
+//   rounding it.
+// - Still lost in the trench: the team enters piecemeal (often 3 of 7 in the cut; the rest go to
+//   ground in the open or stay in fire and movement 60 m back), and the Gruppe leader's MP 40 and
+//   the MG 42 crew, firing from inside the cut, score ~4 hits for every US hit at 1–15 m. The
+//   hedge in front of the trench lets the Gruppe see the approach (transmittance 0.0235, just
+//   above the 0.02 sight threshold); historically the battery did not see it.
 //
 // Doctrine gaps this vignette exposes (not fixed here): no trench clearing (roll along a trench
 // by bounds with grenades after the entry); consolidation sends the assault team beyond the

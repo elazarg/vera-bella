@@ -121,6 +121,24 @@ pub const BEARING_LOW_SNR: Param = Param::new(1.5, "1", Grade::D, "faint sounds 
 pub const CRACK_BEARING_SD: Param = Param::new(1.05, "rad", Grade::D, "crack seems to come from the side of the trajectory; ~60 deg");
 /// Range estimate by ear: log-normal error factor (1 sd).
 pub const RANGE_EST_FACTOR: Param = Param::new(1.5, "1", Grade::D, "untrained range by sound within x1.5");
+/// Close in, the range of a shot is not guessed: at a few metres the muzzle blast is a physical
+/// blow, loud enough to hurt, with flash and smoke where it came from, and the binaural cues
+/// (level and the difference between the ears) fix a near source well; the x1.5 estimate above
+/// is for reports from tens to hundreds of metres. The log-normal sd of the estimate scales with
+/// r / RANGE_EST_CLEAR_M up to that range (floor RANGE_EST_CLOSE_MIN of the far sd). Grade D:
+/// no trial of ranging gunfire by ear at under 20 m was found. Qualitative support: perceived
+/// auditory distance is compressive, its error growing with source distance, and level and
+/// interaural cues dominate close in (Zahorik, Brungart & Bronkhorst, "Auditory distance
+/// perception in humans: a summary of past and present research", Acta Acustica united with
+/// Acustica 91, 2005; figures not taken from it). Before this, a burst from 8 m was
+/// placed at ~25 m often enough that pinned men lost the close contact and aimed at a phantom.
+pub const RANGE_EST_CLEAR_M: Param = Param::new(15.0, "m", Grade::D, "muzzle blast within ~15 m is unmistakable (see doc comment)");
+pub const RANGE_EST_CLOSE_MIN: Param = Param::new(0.15, "1", Grade::D, "floor on the error factor's log-sd fraction at point blank (estimate)");
+
+/// Log-normal sd of a range estimated by ear at range r (see RANGE_EST_FACTOR, RANGE_EST_CLEAR_M).
+pub fn range_est_ln_sd(r: f64) -> f64 {
+    RANGE_EST_FACTOR.v().ln() * (r / RANGE_EST_CLEAR_M.v()).clamp(RANGE_EST_CLOSE_MIN.v(), 1.0)
+}
 /// Weapon class recognition probability: novice, veteran.
 pub const CLASS_P_NOVICE: Param = Param::new(0.3, "1", Grade::D, "estimate");
 pub const CLASS_P_VETERAN: Param = Param::new(0.9, "1", Grade::D, "veterans tell MG42 from Bren at once");

@@ -497,7 +497,9 @@ impl HumanSenses {
             self.tg.push(Tgt {
                 pos: p.pos,
                 side: p.side,
-                present: !p.out_of_action,
+                // A prisoner (Act::Surrender) is still there to be seen, kneeling with his hands
+                // up: he reads as out of the fight, like a casualty (`down`, from is_casualty).
+                present: true,
                 down,
                 posture,
                 pc: posture_code(posture),
@@ -888,7 +890,6 @@ impl HumanSenses {
         // SNR of each shot at each listener (NaN: not heard).
         self.snr.clear();
         self.snr.resize(self.shots.len() * n, f64::NAN);
-        let ln_f = k::RANGE_EST_FACTOR.v().ln();
         let (c, win) = (k::SOUND_SPEED.v(), k::IMPULSE_MASK_WINDOW_S.v());
         for si in 0..self.shots.len() {
             let sh = self.shots[si];
@@ -910,7 +911,7 @@ impl HumanSenses {
                 let r = sh.from.dist(lp.pos).max(1.0);
                 let sd = Self::bearing_sd(lp, snr, din);
                 let bearing = (sh.from - lp.pos).angle() + rng.normal() * sd;
-                let range_est_m = r * (rng.normal() * ln_f).exp();
+                let range_est_m = r * (rng.normal() * k::range_est_ln_sd(r)).exp();
                 let e = experience(lp);
                 let pc = (k::CLASS_P_NOVICE.v() + (k::CLASS_P_VETERAN.v() - k::CLASS_P_NOVICE.v()) * e) * (1.0 - k::DIN_CLASS_K.v() * din);
                 let class = rng.chance(pc).then_some(sh.class);

@@ -251,6 +251,10 @@ pub fn registry() -> Vec<Scenario> {
             terrain: relay_terrain, build: relay, kind: Kind::Exercise, attacker: US, objective: RELAY_POINT },
         Scenario { name: "relay2", summary: "Order trace drill: one leader, two riflemen 30 m away, two orders in turn (one utterance at a time); no enemy",
             terrain: relay_terrain, build: relay2, kind: Kind::Exercise, attacker: US, objective: RELAY_POINT },
+        Scenario { name: "approach", summary: "Long approach: a US platoon moves to contact at the walk, 3.2 km onto the hedgerow position (Element tier on the march; run with --limit 3600)",
+            terrain: approach_terrain, build: approach, kind: Kind::Attack, attacker: US, objective: APPROACH_OBJ },
+        Scenario { name: "march", summary: "Company road march: three platoons in wedges walk 3.25 km over rolling farmland; no enemy",
+            terrain: march_terrain, build: march, kind: Kind::Exercise, attacker: US, objective: MARCH_OBJ },
     ]
 }
 
@@ -513,3 +517,91 @@ fn relay_world(cfg: &ScenarioConfig, terrain: &Terrain, riflemen: usize) -> Worl
     give_order(&mut w, sec, Task::Move { to: RELAY_POINT, formation: Formation::Wedge, pace: Pace::Walk }, true);
     w
 }
+
+// ------------------------------------------------------------------ marches (P9 Element tests)
+
+/// Rolling farmland without cover or crops, `width` × `depth` m: gentle hills of a few metres
+/// (slopes up to ~3 %), so the march speed law sees slope but no vegetation.
+pub fn march_terrain_sized(width: f64, depth: f64, cell: f64) -> Terrain {
+    let mut t = Terrain::flat(width, depth, cell);
+    t.relief_m = rb_core::terrain::RELIEF_OPEN_FIELD.v(); // farmland micro-relief (grade D)
+    for j in 0..t.ny { for i in 0..t.nx {
+        let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
+        t.height_m[j * t.nx + i] = (6.0 * (y / 450.0).sin() * (x / 700.0).cos() + 0.002 * y) as f32;
+    }}
+    t
+}
+
+/// Long approach: the hedgerow position (a German platoon behind a stone wall at a wood edge)
+/// at the end of a 3.2 km movement to contact over rolling farmland, 600 × 3600 m. The US platoon is an
+/// Element for the first ~1.8 km (beyond the detection bound, `FidelityPolicy::refine_m`).
+pub fn approach_terrain() -> Terrain {
+    let mut t = march_terrain_sized(600.0, 3600.0, 4.0);
+    for j in 0..t.ny { for i in 0..t.nx {
+        let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
+        let k = j * t.nx + i;
+        if (2820.0..3020.0).contains(&y) { t.veg_height_m[k] = 0.9; t.veg_extinction[k] = 0.04; } // standing wheat
+        if y > 3315.0 { t.veg_height_m[k] = 15.0; t.veg_extinction[k] = 0.12; } // wood behind the German line
+        if (80.0..160.0).contains(&x) && (3080.0..3160.0).contains(&y) { t.veg_height_m[k] = 6.0; t.veg_extinction[k] = 0.15; } // copse
+    }}
+    t.walls.push(Wall { a: V2::new(60.0, 3300.0), b: V2::new(540.0, 3300.0), height_m: 0.8, thickness_m: 0.5, material: Material::Stone });
+    t.walls.push(Wall { a: V2::new(200.0, 2960.0), b: V2::new(330.0, 2960.0), height_m: 1.0, thickness_m: 0.5, material: Material::Stone });
+    t
+}
+pub const APPROACH_OBJ: V2 = V2 { x: 300.0, y: 3300.0 };
+
+pub fn approach(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
+    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let (us, ger);
+    {
+        let mut b = Builder::new(&mut w);
+        us = us_platoon(&mut b, V2::new(300.0, 120.0), std::f64::consts::FRAC_PI_2, cfg);
+        ger = german_platoon(&mut b, V2::new(300.0, 3306.0), -std::f64::consts::FRAC_PI_2, 360.0, cfg);
+    }
+    for p in w.persons.iter_mut().filter(|p| p.side == GER) { p.posture = Posture::Kneeling; }
+    // A movement to contact at the walk (FM 7-10, 1942: the approach march), onto the position.
+    give_order(&mut w, us, Task::Move { to: APPROACH_OBJ, formation: Formation::Wedge, pace: Pace::Walk }, true);
+    give_order(&mut w, ger, Task::Defend { pos: V2::new(300.0, 3306.0), facing: -std::f64::consts::FRAC_PI_2 }, true);
+    w
+}
+
+/// Platoons abreast of one another on a march front, at most 9 to a row 250 m apart, rows
+/// 400 m apart.
+pub const MARCH_FRONT_M: f64 = 250.0;
+pub const MARCH_ROW_M: f64 = 400.0;
+
+/// Size of the map for `platoons` marching `march_m` (width, depth), m.
+pub fn march_extent(platoons: usize, march_m: f64) -> (f64, f64) {
+    let cols = platoons.clamp(1, 9);
+    let rows = platoons.div_ceil(cols);
+    (400.0 + (cols - 1) as f64 * MARCH_FRONT_M, 450.0 + (rows - 1) as f64 * MARCH_ROW_M + march_m)
+}
+
+/// `platoons` US rifle platoons (a company is 3, a battalion 9, a regiment 27 rifle
+/// platoons) marching north in wedges at the walk, each to a point straight ahead at the far
+/// end of the map. No enemy.
+pub fn march_world(cfg: &ScenarioConfig, terrain: &Terrain, platoons: usize) -> World {
+    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let cols = platoons.clamp(1, 9);
+    let rows = platoons.div_ceil(cols);
+    let x0 = (terrain.width_m() - (cols - 1) as f64 * MARCH_FRONT_M) / 2.0;
+    let mut plts = vec![];
+    {
+        let mut b = Builder::new(&mut w);
+        for k in 0..platoons {
+            let c = V2::new(x0 + (k % cols) as f64 * MARCH_FRONT_M, 150.0 + (k / cols) as f64 * MARCH_ROW_M);
+            plts.push((us_platoon(&mut b, c, std::f64::consts::FRAC_PI_2, cfg), c));
+        }
+    }
+    let end = terrain.depth_m() - 300.0 - (rows - 1) as f64 * MARCH_ROW_M;
+    for (u, c) in plts {
+        let to = V2::new(c.x, c.y + end - 150.0);
+        give_order(&mut w, u, Task::Move { to, formation: Formation::Wedge, pace: Pace::Walk }, true);
+    }
+    w
+}
+
+/// Company road march (3 platoons, 3.25 km), no enemy: arrival times coarse against fine.
+pub fn march_terrain() -> Terrain { let (x, y) = march_extent(3, 3250.0); march_terrain_sized(x, y, 4.0) }
+pub fn march(cfg: &ScenarioConfig, terrain: &Terrain) -> World { march_world(cfg, terrain, 3) }
+pub const MARCH_OBJ: V2 = V2 { x: 450.0, y: 3400.0 };

@@ -193,6 +193,11 @@ impl Controller for Soldier {
             self.platoon.on_refused(obs);
         }
         let sit = self.individual.assess(obs);
+        // the enemy on him, his nerve gone and no way out: he gives himself up (Individual::give_up)
+        if self.individual.give_up(obs, &sit) {
+            self.log.note(obs.t, "close assault: giving up");
+            return vec![Act::Surrender];
+        }
         let mut plan = util::Plan::default();
         self.individual.acknowledge(obs, &sit, &mut plan);
         let b = obs.billet;
