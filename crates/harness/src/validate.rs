@@ -1,29 +1,74 @@
 //! `rb validate`: engagement-level checks against docs/03-sources-and-vignettes.md section 4.
 //! The bands (limits, labels, sources, metric arguments) are the era pack's
 //! (`validation.toml`, docs/06 §3.7 and step 6); the metrics are computed here, a registry of
-//! named functions over run summaries.
+//! named functions over run summaries: each module of `validate/` lists its own
+//! (`pub const METRICS: &[Metric]`), and [`MODULES`] lists the modules. Adding a metric is one
+//! entry in the module it belongs to; a new module is one line in [`MODULES`]. Band metric
+//! names, scopes and arguments are checked against the registry before any run ([`check`],
+//! also `rb check-pack`).
 use rb_data::bands::Band;
-use rb_sim::stats::{Outcome, RunSummary, RANGE_BINS, RANGE_BIN_M};
+use rb_sim::stats::{RunSummary, RANGE_BINS, RANGE_BIN_M};
+use std::cell::RefCell;
 
-/// Region names of `survivor_wound_share`, in `rb_core::body::Region::ALL` order.
-const REGIONS: [&str; 9] = ["head", "neck", "thorax", "abdomen", "pelvis", "arm_l", "arm_r", "leg_l", "leg_r"];
+pub mod battle;
+pub mod lethality;
+pub mod line;
+pub mod ph;
 
-/// Metrics over every run of every scenario.
-const GLOBAL: [&str; 8] = ["killed_per_man_hit", "survivor_wound_share", "share_hits_under", "rifle_ph_ratio_lowest", "rifle_ph_ratio_highest", "rounds_per_hit",
-    // killed / men hit by casualty agent: bullet wounds only, fragment wounds only
-    "killed_per_man_hit_bullet", "killed_per_man_hit_fragment"];
-/// Metrics over the runs of one scenario.
-const PER_SCENARIO: [&str; 17] = ["attacker_wins", "attacker_fails", "attacker_incapacitated", "defender_incapacitated", "attacker_defender_losses", "defender_attacker_losses",
-    // raids (`Kind::Raid`): mean prisoners taken (defenders who gave themselves up), mean share
-    // of the raiders incapacitated or taken, share of runs ending with the raiders back out
-    "prisoners_taken", "attacker_loss_share", "attacker_withdrew",
-    // fights of formed bodies (rb-sim `linefight`, docs/07 §7 N1): share of runs the attacker
-    // breaks, share with a sustained melee, mean volleys of the defender before the break, mean
-    // range of the first volley, mean gap at the break (runs that break), killed-and-wounded
-    // share of each side, their ratio (attacker : defender, over all runs)
-    "attacker_breaks", "melee_share", "volleys_before_break", "first_volley_m", "break_gap_m", "defender_kw_share", "attacker_kw_share", "kw_loss_ratio"];
+/// The metric modules, in report order.
+pub const MODULES: &[&[Metric]] = &[lethality::METRICS, ph::METRICS, battle::METRICS, line::METRICS];
 
-fn fail(msg: String) -> ! {
+/// The runs a metric reads.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Scope {
+    /// Every run of every scenario of the pack (a band without `scenario`).
+    All,
+    /// The runs of the band's `scenario`.
+    Scenario,
+}
+
+/// A validation metric: a named value over runs, which a band of `validation.toml` names.
+pub struct Metric {
+    pub name: &'static str,
+    pub scope: Scope,
+    /// Reads the pack's `[oro_ph]` reference table (checked only when a band uses the metric).
+    pub oro_ph: bool,
+    /// Checks the band's own arguments before any run (`None`: the metric takes none).
+    pub args: Option<fn(&Band) -> Result<(), String>>,
+    /// The value over `Ctx::runs`.
+    pub value: fn(&Ctx, &Band) -> f64,
+}
+
+/// Every metric of every module.
+pub fn metrics() -> impl Iterator<Item = &'static Metric> { MODULES.iter().flat_map(|m| m.iter()) }
+
+/// The metric `name`.
+pub fn find(name: &str) -> Option<&'static Metric> { metrics().find(|m| m.name == name) }
+
+/// What a metric reads: the runs (of the scope), the scenario's attacker (`Scope::Scenario`),
+/// the `[oro_ph]` values (empty unless a band uses a metric that reads them).
+pub struct Ctx<'a> {
+    pub runs: &'a [&'a RunSummary],
+    pub attacker: rb_core::Side,
+    pub oro: &'a [f64],
+    shown: &'a RefCell<Vec<&'static str>>,
+}
+
+impl Ctx<'_> {
+    /// The sum of `f` over the runs, in run order.
+    pub fn sum(&self, f: impl Fn(&RunSummary) -> f64) -> f64 { self.runs.iter().map(|r| f(r)).sum() }
+    /// Side indices of the attacker and the defender.
+    pub fn att(&self) -> usize { self.attacker.0 as usize }
+    pub fn def(&self) -> usize { 1 - self.attacker.0 as usize }
+    /// Run `f` once per validation (a table printed before the first band that needs it).
+    pub fn once(&self, key: &'static str, f: impl FnOnce()) {
+        if self.shown.borrow().contains(&key) { return }
+        self.shown.borrow_mut().push(key);
+        f();
+    }
+}
+
+pub(crate) fn fail(msg: String) -> ! {
     eprintln!("validation bands: {msg}");
     std::process::exit(2)
 }
@@ -34,29 +79,41 @@ fn band(b: &Band, v: f64) {
 
 /// Small-arms hits only: grenade fragments are not rounds (Stats::rounds has no grenade
 /// count), so a man hit by a grenade would lower rounds per hit without a round fired.
-fn sa_hits(r: &RunSummary) -> f64 { (0..2).map(|s| r.stats.hits[s][..6].iter().sum::<u64>()).sum::<u64>() as f64 }
-
-/// Metrics that read the pack's `[oro_ph]` reference table.
-const USES_ORO_PH: [&str; 2] = ["rifle_ph_ratio_lowest", "rifle_ph_ratio_highest"];
+pub(crate) fn sa_hits(r: &RunSummary) -> f64 { (0..2).map(|s| r.stats.hits[s][..6].iter().sum::<u64>()).sum::<u64>() as f64 }
 
 /// Everything about the pack's validation data that can be checked before a run: the bands'
-/// metrics and scenarios, and, only when a selected metric uses it, the `[oro_ph]` table (its
-/// bin width and its length against the statistics' range bins). Returns the bands and the
-/// table's values (empty when no metric uses it).
-fn prepare(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenario]) -> Result<(Vec<Band>, Vec<f64>), String> {
-    let bands = rb_data::bands::bands(pack).map_err(|e| e.to_string())?;
+/// metrics (known, of the right scope) and their arguments, their scenarios (in `registry`),
+/// and, only when a selected metric uses it, the `[oro_ph]` table (its bin width and its
+/// length against the statistics' range bins). Returns the bands, the table's values (empty
+/// when no metric uses it) and every problem found.
+pub fn check(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenario]) -> (Vec<Band>, Vec<f64>, Vec<String>) {
+    let bands = match rb_data::bands::bands(pack) { Ok(b) => b, Err(e) => return (vec![], vec![], vec![e.to_string()]) };
+    let mut errs = vec![];
     for b in &bands {
-        let known: &[&str] = if b.scenario.is_some() { &PER_SCENARIO } else { &GLOBAL };
-        if !known.contains(&b.metric) { return Err(format!("{:?}: unknown metric {} for a band {}", b.label, b.metric, if b.scenario.is_some() { "of one scenario" } else { "over all scenarios" })) }
-        if let Some(s) = b.scenario { if !registry.iter().any(|sc| sc.name == s) { return Err(format!("{:?}: no scenario {s} in the registry", b.label)) } }
+        let scope = if b.scenario.is_some() { Scope::Scenario } else { Scope::All };
+        match find(b.metric).filter(|m| m.scope == scope) {
+            None => errs.push(format!("{:?}: unknown metric {} for a band {}", b.label, b.metric, if b.scenario.is_some() { "of one scenario" } else { "over all scenarios" })),
+            // (argument errors name the band themselves)
+            Some(m) => if let Some(Err(e)) = m.args.map(|f| f(b)) { errs.push(e) },
+        }
+        if let Some(s) = b.scenario { if !registry.iter().any(|sc| sc.name == s) { errs.push(format!("{:?}: no scenario {s} in the registry", b.label)) } }
     }
-    if !bands.iter().any(|b| b.scenario.is_none() && USES_ORO_PH.contains(&b.metric)) { return Ok((bands, vec![])) }
-    let (oro, oro_t) = rb_data::bands::reference(pack, "oro_ph").map_err(|e| e.to_string())?;
-    let bin_yd = rb_data::read::num(oro_t, "bin_yd", "oro_ph").map_err(|e| e.to_string())?;
-    if (bin_yd * 0.9144 - RANGE_BIN_M).abs() > 1e-9 { return Err(format!("oro_ph.bin_yd {bin_yd} is not the statistics' range bin ({RANGE_BIN_M} m)")) }
-    // The ratio is taken per bin from the second (50 yd) on, against the statistics' bins.
-    if !(2..=RANGE_BINS).contains(&oro.len()) { return Err(format!("oro_ph.values has {} bins; the statistics have {RANGE_BINS} (and the ratio needs at least 2)", oro.len())) }
-    Ok((bands, oro))
+    if !bands.iter().any(|b| b.scenario.is_none() && find(b.metric).is_some_and(|m| m.oro_ph)) { return (bands, vec![], errs) }
+    let oro = (|| -> Result<Vec<f64>, String> {
+        let (oro, oro_t) = rb_data::bands::reference(pack, "oro_ph").map_err(|e| e.to_string())?;
+        let bin_yd = rb_data::read::num(oro_t, "bin_yd", "oro_ph").map_err(|e| e.to_string())?;
+        if (bin_yd * 0.9144 - RANGE_BIN_M).abs() > 1e-9 { return Err(format!("oro_ph.bin_yd {bin_yd} is not the statistics' range bin ({RANGE_BIN_M} m)")) }
+        // The ratio is taken per bin from the second (50 yd) on, against the statistics' bins.
+        if !(2..=RANGE_BINS).contains(&oro.len()) { return Err(format!("oro_ph.values has {} bins; the statistics have {RANGE_BINS} (and the ratio needs at least 2)", oro.len())) }
+        Ok(oro)
+    })();
+    match oro { Ok(o) => (bands, o, errs), Err(e) => { errs.push(e); (bands, vec![], errs) } }
+}
+
+/// `check`, the first problem as the error.
+fn prepare(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenario]) -> Result<(Vec<Band>, Vec<f64>), String> {
+    let (bands, oro, errs) = check(pack, registry);
+    match errs.into_iter().next() { Some(e) => Err(e), None => Ok((bands, oro)) }
 }
 
 pub fn run(a: &crate::opts::Opts) {
@@ -70,55 +127,16 @@ pub fn run(a: &crate::opts::Opts) {
     let every: Vec<&RunSummary> = all.iter().flat_map(|x| x.1.iter()).collect();
     println!("== validation over {} scenarios × {} runs", all.len(), a.runs);
 
-    let hit: f64 = every.iter().map(|r| r.men_hit as f64).sum();
-    let killed: f64 = every.iter().map(|r| r.men_hit_killed as f64).sum();
-    let count = |f: &dyn Fn(&RunSummary) -> u32| -> f64 { every.iter().map(|r| f(r) as f64).sum() };
-    // One share per surviving wounded man (stats::RunSummary), as Reister T45 counts the wounded.
-    #[allow(clippy::unnecessary_cast)]
-    let reg: Vec<f64> = (0..9).map(|i| every.iter().map(|r| r.survivor_wound_regions[i] as f64).sum()).collect();
-    let tot: f64 = reg.iter().sum::<f64>().max(1.0);
-    let hr: Vec<f64> = every.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();
-    let n = hr.len().max(1) as f64;
-    let rounds: f64 = every.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum();
-    let hits: f64 = every.iter().map(|r| sa_hits(r)).sum();
-    // Per-range sums for the table and the Ph/P(hit) bands: rifle and carbine against ORO's Ph,
-    // MG, SMG and pistol shown separately (see `range_table`).
-    let sum = |cls: &[usize], f: &dyn Fn(&RunSummary, usize, usize) -> u64| -> [u64; RANGE_BINS] {
-        let mut o = [0u64; RANGE_BINS];
-        for r in &every { for &c in cls { for i in 0..RANGE_BINS { o[i] += f(r, c, i); } } }
-        o
-    };
-    let (rif, oth) = ([0usize, 1], [2usize, 3, 4, 5]);
-    let (rr, rh) = (sum(&rif, &|r, c, i| r.stats.range_rounds[c][i]), sum(&rif, &|r, c, i| r.stats.range_hits[c][i]));
-    let (or, oh) = (sum(&oth, &|r, c, i| r.stats.range_rounds[c][i]), sum(&oth, &|r, c, i| r.stats.range_hits[c][i]));
-    // The band applies from 50 yd out: inside 50 yd Ph is 1.00 by construction (Table 1 caps
-    // it) and the few rounds are fired mostly in trench and hedge clearing.
-    let ratios: Vec<f64> = (1..oro.len()).map(|i| oro[i] / (rh[i] as f64 / rr[i].max(1) as f64).max(1e-9)).collect();
-
-    let mut table_shown = false;
+    let shown = RefCell::new(vec![]);
+    let ctx = Ctx { runs: &every, attacker: rb_core::Side(0), oro: &oro, shown: &shown };
     for b in bands.iter().filter(|b| b.scenario.is_none()) {
-        let arg = |r: rb_data::Result<f64>| r.unwrap_or_else(|e| fail(e.to_string()));
-        let v = match b.metric {
-            "killed_per_man_hit" => killed / hit.max(1.0),
-            "killed_per_man_hit_bullet" => count(&|r| r.bullet_only_killed) / count(&|r| r.bullet_only_hit).max(1.0),
-            "killed_per_man_hit_fragment" => count(&|r| r.frag_only_killed) / count(&|r| r.frag_only_hit).max(1.0),
-            "survivor_wound_share" => {
-                let ix: Vec<usize> = b.strings("regions").unwrap_or_else(|e| fail(e.to_string())).iter()
-                    .map(|r| REGIONS.iter().position(|x| x == r).unwrap_or_else(|| fail(format!("{:?}: unknown region {r}", b.label)))).collect();
-                let Some((first, rest)) = ix.split_first() else { fail(format!("{:?}: no regions", b.label)) };
-                rest.iter().fold(reg[*first], |s, &i| s + reg[i]) / tot
-            }
-            "share_hits_under" => { let m = arg(b.num("range_m")); hr.iter().filter(|&&x| x < m).count() as f64 / n }
-            "rifle_ph_ratio_lowest" | "rifle_ph_ratio_highest" => {
-                if !table_shown { range_table(&oro, &rr, &rh, &or, &oh); table_shown = true; }
-                if b.metric.ends_with("lowest") { ratios.iter().copied().fold(f64::INFINITY, f64::min) } else { ratios.iter().copied().fold(0.0, f64::max) }
-            }
-            "rounds_per_hit" => rounds / hits.max(1.0),
-            m => unreachable!("metric {m} checked above"),
-        };
-        band(b, v);
+        let m = find(b.metric).expect("metric checked");
+        band(b, (m.value)(&ctx, b));
     }
     // The men behind the agent bands, and those in neither (bullet and fragment wounds both).
+    let count = |f: &dyn Fn(&RunSummary) -> u32| -> f64 { every.iter().map(|r| f(r) as f64).sum() };
+    let hit: f64 = every.iter().map(|r| r.men_hit as f64).sum();
+    let killed: f64 = every.iter().map(|r| r.men_hit_killed as f64).sum();
     let (bh, bk, gh, gk) = (count(&|r| r.bullet_only_hit), count(&|r| r.bullet_only_killed), count(&|r| r.frag_only_hit), count(&|r| r.frag_only_killed));
     let (fh, fk) = (count(&|r| r.frag_hit), count(&|r| r.frag_hit_killed));
     println!("  killed / men hit, all men                         {:4.2}   ({} of {} men)", killed / hit.max(1.0), killed, hit);
@@ -127,88 +145,18 @@ pub fn run(a: &crate::opts::Opts) {
     println!("  killed / men hit, bullet and fragment wounds      {:4.2}   ({} of {} men)", (fk - gk) / (fh - gh).max(1.0), fk - gk, fh - gh);
 
     for (name, rs) in &all {
-        let att_win = rs.iter().filter(|r| matches!(r.outcome, Outcome::AttackerTookObjective | Outcome::DefenderBroken)).count() as f64 / rs.len() as f64;
         let sc = rb_sim::scenario::find(name).unwrap();
-        let (ai, di) = if sc.attacker == rb_core::Side(0) { (0, 1) } else { (1, 0) };
-        let att_loss: f64 = rs.iter().map(|r| r.sides[ai].incapacitated as f64).sum::<f64>() / rs.len() as f64;
-        let def_loss: f64 = rs.iter().map(|r| r.sides[di].incapacitated as f64).sum::<f64>() / rs.len() as f64;
+        let runs: Vec<&RunSummary> = rs.iter().collect();
+        let c = Ctx { runs: &runs, attacker: sc.attacker, oro: &oro, shown: &shown };
+        let (att_win, att_loss, def_loss) = (battle::attacker_wins(&c), battle::incapacitated(&c, c.att()), battle::incapacitated(&c, c.def()));
         let hr: Vec<f64> = rs.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();
         let near = hr.iter().filter(|&&x| x < 183.0).count() as f64 / hr.len().max(1) as f64;
         let rph = rs.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum::<f64>() / rs.iter().map(sa_hits).sum::<f64>().max(1.0);
         println!("  {:<14} attacker success {:5.1}%  attacker incap {:5.1}  defender incap {:5.1}  ratio {:5.1}   hits<183m {:4.2} ({} hits)  rounds/hit {:5.0}", name, 100.0 * att_win, att_loss, def_loss, att_loss / def_loss.max(0.1), near, hr.len(), rph);
         for b in bands.iter().filter(|b| b.scenario == Some(name)) {
-            let v = match b.metric {
-                "attacker_wins" => att_win,
-                "attacker_fails" => 1.0 - att_win,
-                "attacker_incapacitated" => att_loss,
-                "defender_incapacitated" => def_loss,
-                "attacker_defender_losses" => att_loss / def_loss.max(0.1),
-                "defender_attacker_losses" => def_loss / att_loss.max(0.1),
-                "prisoners_taken" => rs.iter().map(|r| r.sides[di].surrendered as f64).sum::<f64>() / rs.len() as f64,
-                "attacker_loss_share" => rs.iter().map(|r| (r.sides[ai].incapacitated + r.sides[ai].surrendered) as f64 / r.sides[ai].strength.max(1) as f64).sum::<f64>() / rs.len() as f64,
-                "attacker_withdrew" => rs.iter().filter(|r| r.outcome == Outcome::Withdrew).count() as f64 / rs.len() as f64,
-                m if LINE.contains(&m) => line_metric(m, rs, sc.attacker),
-                m => unreachable!("metric {m} checked above"),
-            };
-            band(b, v);
+            let m = find(b.metric).expect("metric checked");
+            band(b, (m.value)(&c, b));
         }
-    }
-}
-
-/// Metrics over the line-fight measures of each run (rb-sim `linefight`).
-const LINE: [&str; 8] = ["attacker_breaks", "melee_share", "volleys_before_break", "first_volley_m", "break_gap_m", "defender_kw_share", "attacker_kw_share", "kw_loss_ratio"];
-
-fn line_metric(m: &str, rs: &[RunSummary], att: rb_core::Side) -> f64 {
-    let ms: Vec<rb_sim::linefight::LineMeasures> = rs.iter().map(|r| rb_sim::linefight::measures(r, att)).collect();
-    let n = ms.len().max(1) as f64;
-    let mean = |v: Vec<f64>| if v.is_empty() { f64::NAN } else { v.iter().sum::<f64>() / v.len() as f64 };
-    let (a, d) = (att.0 as usize, 1 - att.0 as usize);
-    match m {
-        "attacker_breaks" => ms.iter().filter(|x| x.break_m.is_some()).count() as f64 / n,
-        "melee_share" => ms.iter().filter(|x| x.melee).count() as f64 / n,
-        "volleys_before_break" => mean(ms.iter().map(|x| x.volleys as f64).collect()),
-        "first_volley_m" => mean(ms.iter().filter_map(|x| x.first_volley_m).collect()),
-        "break_gap_m" => mean(ms.iter().filter_map(|x| x.break_m).collect()),
-        "defender_kw_share" => mean(ms.iter().map(|x| x.kw[d]).collect()),
-        "attacker_kw_share" => mean(ms.iter().map(|x| x.kw[a]).collect()),
-        "kw_loss_ratio" => {
-            let kw = |s: usize| rs.iter().map(|r| (r.sides[s].killed + r.sides[s].wounded) as f64).sum::<f64>();
-            kw(a) / kw(d).max(1.0)
-        }
-        _ => unreachable!("line metric {m}"),
-    }
-}
-
-/// Per-range table, ORO-T-160 Table 1 next to the simulation (docs/03 section 4 row 5).
-/// What ORO's column counts: Table 1 ("Computed distribution of hits as function of range")
-/// multiplies Ps, the share of map readings where a man can be seen continuously in each 50 yd
-/// interval, by Ph, "probability of hit" read off Fig. 6, a smooth curve through the Fort
-/// Belvoir range trials (trained riflemen, M1, prone, Type E silhouette, 3 s exposures, known
-/// target in the open; Appendix tables A1-A2). Ph is therefore the single-round hit
-/// probability of the range, on a target that is seen. Hitchman: in a fire fight marksmanship
-/// "will be less effective than shown by the curves".
-///
-/// Normalisation applied here so the comparison is like with like:
-/// - only aimed individual weapons (rifle and carbine) are set against Ph; MG, SMG and pistol
-///   fire is shown separately, grenade fragments are excluded (no rounds);
-/// - rounds are binned by the range from the shooter to his aim point, hits by the range to the
-///   man hit; a man is counted once, and not once he is already down;
-/// - the expected ratio Ph / P(sim) is the combat degradation, not 1: Rowland (RUSI Journal
-///   1986, via Dupuy; docs/03 row 6, grade C, primary unread) finds combat 7-10x below
-///   instrumented field exercises, and exercises themselves a "similar" factor below the range.
-///   Taking that second factor as 2-10 gives a band of 15-100 for the ratio at every range; a
-///   flat ratio means the fall-off with range is right.
-fn range_table(oro: &[f64], rr: &[u64; RANGE_BINS], rh: &[u64; RANGE_BINS], or: &[u64; RANGE_BINS], oh: &[u64; RANGE_BINS]) {
-    let th = (rh.iter().sum::<u64>() + oh.iter().sum::<u64>()).max(1) as f64;
-    let tr = (rr.iter().sum::<u64>() + or.iter().sum::<u64>()).max(1) as f64;
-    println!("  per-range (yd)  | rifle+carbine: rounds   hits  P(hit)  ORO Ph  Ph/P | MG/SMG/pistol: rounds   hits  P(hit) | all: %rounds  %hits");
-    for i in 0..RANGE_BINS {
-        let (a, b) = ((i as f64 * RANGE_BIN_M / 0.9144).round(), ((i + 1) as f64 * RANGE_BIN_M / 0.9144).round());
-        let lbl = if i + 1 == RANGE_BINS { format!("{a:>4}+    ") } else { format!("{a:>4}-{b:<4}") };
-        let p = rh[i] as f64 / rr[i].max(1) as f64;
-        let po = oh[i] as f64 / or[i].max(1) as f64;
-        let (o, ratio) = oro.get(i).map_or(("    –".to_string(), "    –".to_string()), |o| (format!("{o:5.2}"), if rh[i] > 0 { format!("{:5.0}", o / p) } else { "  inf".to_string() }));
-        println!("  {lbl}       |               {:7} {:6}  {:6.4}  {}  {} |               {:7} {:6}  {:6.4} |     {:6.1}% {:6.1}%", rr[i], rh[i], p, o, ratio, or[i], oh[i], po, 100.0 * (rr[i] + or[i]) as f64 / tr, 100.0 * (rh[i] + oh[i]) as f64 / th);
     }
 }
 
@@ -250,5 +198,28 @@ mod tests {
         assert!(e.contains("bins"), "{e}");
         let (_, oro) = prepare(rb_data::builtin("1944").unwrap(), &reg).unwrap();
         assert!(!oro.is_empty() && oro.len() <= RANGE_BINS);
+    }
+
+    /// Metric names are unique across the modules.
+    #[test]
+    fn metric_names_unique() {
+        let names: Vec<&str> = metrics().map(|m| m.name).collect();
+        for n in &names { assert_eq!(names.iter().filter(|x| *x == n).count(), 1, "metric {n} defined twice"); }
+    }
+
+    /// A band names a metric of its scope, with its arguments: every problem is reported.
+    #[test]
+    fn band_problems_reported() {
+        let reg = rb_sim::scenario::registry();
+        let bad = "[[band]]\nmetric = \"no_such_metric\"\nlabel = \"a\"\nlo = 0.0\nhi = 1.0\nsource = \"test\"\ngrade = \"T\"\n\
+            [[band]]\nmetric = \"attacker_wins\"\nlabel = \"b\"\nlo = 0.0\nhi = 1.0\nsource = \"test\"\ngrade = \"T\"\n\
+            [[band]]\nmetric = \"survivor_wound_share\"\nregions = [\"tail\"]\nlabel = \"c\"\nlo = 0.0\nhi = 1.0\nsource = \"test\"\ngrade = \"T\"\n\
+            [[band]]\nmetric = \"attacker_wins\"\nscenario = \"nowhere\"\nlabel = \"d\"\nlo = 0.0\nhi = 1.0\nsource = \"test\"\ngrade = \"T\"\n";
+        let (_, _, errs) = check(pack_with_validation(bad), &reg);
+        assert_eq!(errs.len(), 4, "{errs:?}");
+        assert!(errs[0].contains("unknown metric no_such_metric"), "{errs:?}");
+        assert!(errs[1].contains("unknown metric attacker_wins for a band over all scenarios"), "{errs:?}");
+        assert!(errs[2].contains("unknown region tail"), "{errs:?}");
+        assert!(errs[3].contains("no scenario nowhere"), "{errs:?}");
     }
 }
