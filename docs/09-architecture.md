@@ -88,6 +88,17 @@ when a dependency changes, and the harness alone is 12 s in release) but into th
 | 1.4 | Deterministic parallel perceive/integrate/decide (scoped threads, fixed merge order) | M | 3–4.5× with six parallel tasks |
 | 1.5 | Volley hearing: one sound per unit volley, masking once per listener | M | removes cubic term (partly exact) |
 
+
+Done (December 2026), all bit-identical (`fingerprint` 93/93, also at 4 threads):
+**0.1** queue `tools/rbq` + `tools/commit.sh` (c3ca340); **0.2** scenario metadata, one file per
+scenario, neutral sides/config (eb35aa3); **0.3** viewer as ES modules (309dfab); **1.1/1.2**
+contact index, gated scans, spatial grids (65abb6d, df3022e); **1.3** sparse per-observer pair rows
+(division 2,048 → 120 MB, regiment 247 → 49 MB); **1.4** deterministic parallel perceive,
+integrate and decide phase A (`crates/senses/src/par.rs`; fixed 16-man chunks merged in order;
+thread rule in docs/05 §14). Maida 60 s: 18.9 s → 6.1 s at 4 threads (3.1×). Open: ~6 %
+one-thread overhead in dense battles; integrate scales less well; persistent thread pool; groups
+and tg still sequential; 1.5 volley hearing not started.
+
 ### Phase 2 — generality (sequential where they share files)
 
 | WP | Scope | Effort |
