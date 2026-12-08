@@ -32,8 +32,9 @@ fn kind_of(sc: &Scenario) -> &'static str {
     if sc.name == "march" { return "march" }
     match sc.kind {
         Kind::Exercise => "training drill",
-        // The registry marks its historical vignettes by their docs/03 reference ("docs/03 V1").
-        _ if sc.summary.contains("docs/03 V") => "historical vignette",
+        // The registry marks its historical vignettes by their dossier reference ("docs/03 V1",
+        // "docs/07 N1").
+        _ if sc.summary.contains("docs/03 V") || sc.summary.contains("docs/07 N") => "historical vignette",
         _ => "battle",
     }
 }

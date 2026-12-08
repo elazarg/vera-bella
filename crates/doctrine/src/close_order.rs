@@ -190,6 +190,10 @@ pub struct Formed {
     charged: bool,
     /// Enemy front seen at earlier steps: (time, range of the nearest), to judge if he closes.
     seen_range: Vec<(Time, f64)>,
+    /// A company officer under a battalion commander: words of command heard from him, to pass
+    /// on to the company, and when the last came.
+    relay: Vec<u8>,
+    superior_word_at: Time,
     last_t: Time,
     reason: &'static str,
     rng_ctr: u64,
@@ -201,7 +205,7 @@ struct Frame { anchor0: V2, facing: f64, s: f64, speed: f64, goal: Option<f64> }
 impl Formed {
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Formed {
         Formed { doc, role, frame: None, mode: Mode::Ranks, pending: vec![], presented: None, at_will: false, volley: Volley::Idle, last_volley: -1e9, volleys: 0, charged: false,
-            seen_range: vec![], last_t: 0.0, reason: "", rng_ctr: 0 }
+            seen_range: vec![], relay: vec![], superior_word_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0 }
     }
 
     fn co(&self) -> &CloseOrder { self.doc.close_order.as_ref().expect("close-order doctrine") }
@@ -280,6 +284,10 @@ impl Formed {
             let u = self.draw(obs);
             let lat = self.doc.signal_latency(obs.billet.proficiency, u);
             self.pending.push((c, r.at + lat));
+            if obs.billet.is_leader && Some(r.msg.sender) == obs.billet.superior {
+                self.relay.push(c);
+                self.superior_word_at = r.at;
+            }
         }
     }
 
@@ -289,7 +297,18 @@ impl Formed {
     fn command(&mut self, obs: &Observation, fr: &Frame, acts: &mut Vec<Act>) {
         let co = self.co().clone();
         let me = obs.me;
-        if me.speaking_until.is_some_and(|u| u > obs.t) { return }
+        // Words from the commanding officer: the company acts on them and the captain repeats
+        // them (Dundas: the officers of companies repeat the commanding officer's words).
+        for c in std::mem::take(&mut self.relay) {
+            if c == co.words.fire { self.last_volley = obs.t; self.volleys += 1; self.volley = Volley::Idle; }
+            else if c == co.words.make_ready || c == co.words.present { self.volley = Volley::Said { word: c, at: obs.t }; }
+            else if c == co.words.charge && fr.speed == 0.0 { self.charged = true; self.mode = Mode::Charge { from_s: fr.s }; if let Some(f) = self.frame.as_mut() { f.speed = co.charge_m_s; f.goal = None; } }
+            else if c == co.words.charge { if let Some(f) = self.frame.as_mut() { f.speed = co.charge_m_s; } }
+            else if c == co.words.halt { self.mode = Mode::Ranks; if let Some(f) = self.frame.as_mut() { f.speed = 0.0; f.goal = Some(f.s); } }
+            if !me.speaking_until.is_some_and(|u| u > obs.t) && !acts.iter().any(|a| matches!(a, Act::Say { .. })) { acts.push(self.say(c, obs)); self.reason = "repeats the word"; }
+        }
+        if acts.iter().any(|a| matches!(a, Act::Say { .. })) || me.speaking_until.is_some_and(|u| u > obs.t) { return }
+        let fr = &self.frame.unwrap_or(*fr);
         let anchor = fr.anchor0 + V2::from_angle(fr.facing) * fr.s;
         let front: Vec<(V2, f64, bool)> = Self::front(obs, anchor, fr.facing).map(|(c, d)| (c.pos, d, c.visible)).collect();
         let near = front.iter().map(|x| x.1).fold(f64::INFINITY, f64::min);
@@ -300,7 +319,12 @@ impl Formed {
             _ => 1.0,
         };
         let downs = obs.belief.contacts.iter().filter(|c| c.side.is_some_and(|s| s != me.side) && c.down && c.pos.dist(anchor) < 200.0).count();
-        let wavers = closing <= 0.1 || (downs as f64) >= co.waver_frac * (downs + front.len()).max(1) as f64;
+        // He is seen to waver when he goes back, or when a share of his men in front are down.
+        let wavers = closing < 0.0 || (downs as f64) >= co.waver_frac * (downs + front.len()).max(1) as f64;
+        // Under a commanding officer who gives the words, a captain acts on his own only if
+        // none have come for a while and the enemy is close.
+        let commanded = obs.billet.superior.is_some() && obs.billet.subordinates.is_empty()
+            && (obs.t - self.superior_word_at < 2.0 * co.volley_wait_s || near > 0.6 * co.first_volley_m);
         match self.mode {
             Mode::Charge { from_s } => {
                 // Halt when the pursuit has gone its distance or nothing stands in front.
@@ -316,6 +340,7 @@ impl Formed {
             Mode::Ranks => {}
         }
         // The advance: the charge step within charge_pace_m.
+        if commanded { return }
         if co.charge_pace_m > 0.0 && fr.speed > 0.0 && fr.speed < co.charge_m_s && near < co.charge_pace_m {
             acts.push(self.say(co.words.charge, obs));
             if let Some(f) = self.frame.as_mut() { f.speed = co.charge_m_s; }
@@ -323,7 +348,7 @@ impl Formed {
             return;
         }
         // The charge from the halt, when the enemy is close and wavers.
-        if co.charge_m > 0.0 && !self.charged && near < co.charge_m && (wavers || near < 15.0) && matches!(self.volley, Volley::Idle) && self.volleys > 0 {
+        if co.charge_m > 0.0 && !self.charged && near < co.charge_m && wavers && matches!(self.volley, Volley::Idle) && self.volleys > 0 {
             acts.push(self.say(co.words.charge, obs));
             self.charged = true;
             self.mode = Mode::Charge { from_s: fr.s };
@@ -431,7 +456,7 @@ impl Controller for Formed {
         self.frame = Some(fr);
 
         let leads = obs.billet.is_leader && matches!(self.role, Billet::PlatoonLeader | Billet::PlatoonSergeant | Billet::SquadLeader);
-        if leads && obs.billet.subordinates.is_empty() { self.command(obs, &fr, &mut acts); fr = self.frame.unwrap_or(fr); }
+        if leads { self.command(obs, &fr, &mut acts); fr = self.frame.unwrap_or(fr); }
 
         // His place: in the frame, looking ahead along the advance.
         let fwd = V2::from_angle(fr.facing);
@@ -472,7 +497,11 @@ impl Controller for Formed {
             if me.stoppage { acts.push(Act::ClearStoppage); }
             else if me.loaded == 0 && me.spare > 0 { self.presented = None; acts.push(Act::Reload); }
             else if fires && me.loaded > 0 {
-                let at_will = (co.fire_control == FireControl::AtWill || self.at_will) && co.fire_at_will_m > 0.0;
+                // A body on the march does not fire; a man fires at will when it has halted, or
+                // when he falters under fire (pinned or shaken: the column that stops and opens a
+                // ragged fire).
+                let halted = fr.speed == 0.0 || me.nerve != NerveState::Steady;
+                let at_will = (co.fire_control == FireControl::AtWill || self.at_will) && co.fire_at_will_m > 0.0 && halted;
                 if at_will && self.presented.is_none() {
                     if let Some(m) = Self::mark(obs, &fr, co.fire_at_will_m) { acts.push(Act::Aim(m)); self.presented = Some(m); self.reason = "presents (at will)"; }
                 } else if at_will {
