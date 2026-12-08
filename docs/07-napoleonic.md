@@ -324,3 +324,189 @@ The Pandolf model already in the kernel handles load and speed. What is missing 
 
 ---
 
+
+## 7. Vignettes
+
+Collected by a sub-search on 2026-12-08 from Oman, Fortescue, Bunbury and Verner, read on archive.org and Gutenberg; return tables were checked on the page images. Status labels are that search's. Not obtained: Hughes, *Firepower*; Fortescue vol. VIII; Napier; the London Gazette return; Reynier's dispatch (only Oman's quotations of it).
+
+### 7.1 Summary
+
+| # | Action | Scale | Why | Reliability | Fits the entity tier? |
+|---|---|---|---|---|---|
+| N1 | Maida: Kempt's light battalion against the 1er Léger, 4 July 1806 | ≈ 700 in line, two deep, against ≈ 1,600 in two battalion columns | Line against column on open level ground, with a volley count, ranges, and returns for both sides at battalion level | **Medium–high** | Yes: two to three battalions, no artillery in the decisive phase |
+| N2 | Albuera: the Fusilier brigade against Werlé, 16 May 1811 | 2,015 in line against 5,621 in three regimental columns | A sustained close-range firefight that neither side broke at once; the winner lost half its strength | **Medium** (French loss uncertain by ≈ 30%) | Yes, at brigade scale; needs artillery firing into the line |
+| N3 | Barba del Puerco, night of 19–20 March 1810 | ≈ 200 riflemen (95th) against ≈ 600 voltigeurs, 1,500 in reserve | Small-unit night fight at a bridge, fire at ≈ 15 yd, no artillery | **Medium–low** (British loss 14 or 23 by source) | Yes; individual tier, uses the existing night machinery |
+| N4 (reserve) | Bussaco: Light Division at Sula, 27 Sept 1810 | 43rd and 52nd (≈ 1,750) hidden in a sunken road, skirmish screen ≈ 1,400, against ≈ 6,500 of Loison | Reverse-slope ambush: volley at "ten paces" and a wrap-around | Medium | Partly: the steep climb dominates and there are no timings |
+
+### N1. Maida, 4 July 1806: Kempt against the 1er Léger
+
+**Sources.** Oman, *Studies in the Napoleonic Wars* (1930), ch. III, pp. 37–72, with tables pp. 70–72 (archive.org `studiesinnapoleo0000unse_b4q8`): Oman worked from Reynier's dispatch and the French morning states in the French archives, de Watteville's notes, a Colborne letter and Boothby's diary (read). Bunbury, *Narratives of Some Passages in the Great War with France* (1854), pp. 242–249: Stuart's quartermaster-general, an eyewitness (read). Fortescue, *History of the British Army* V, pp. 344–355, from War Office records (read).
+
+**Map sketch (text).**
+```
+   French position on the heights (Maida) ── descend ≈ 08:45 ──►
+   level sandy plain; mirage and dust; heat
+   1er Léger: 2 battalion columns, ≈ 800 each,         42e Ligne    23e Léger
+   column of companies ≈ 60 wide × 14 deep (Oman)      (vs Acland)  (vs Cole)
+            │  closing at the charge pace
+            ▼
+   Kempt: light battalion + 35th flankers, line two deep, 7 coys,
+   ≈ 700 men on ≈ 350 yd (320 m) of front          Acland   Cole   (Oswald)
+   Lamato stream and scrub on the British right; 20th Foot arrives late on the left flank
+```
+
+**Forces.**
+- British (Oman p. 70, read): Kempt's light battalion 25 officers, 510 men, plus the 35th's flankers 8 officers, 151 men; Fortescue (p. 346 n.) "say 630 firelocks". Whole force ≈ 5,200 all ranks, ≈ 4,400 in the advance.
+- French (1 July return, Oman pp. 46, 71, read): 1er Léger 1,810; 42e Ligne 1,046; 23e Léger 1,266; 1st Poles 937; Swiss 630; 9th Chasseurs 328; total 6,440. Reynier claimed 5,050–5,360, contradicted by his own morning state.
+- **Conflict:** Bunbury (p. 244) says the 1er Léger had "three battalions" and "advanced in line"; Oman (p. 53) and Fortescue (p. 347) say two battalion columns, front ≤ 60 yd, ≈ 240 muskets able to fire.
+
+**Timeline.**
+- ≈ 08:45 the French descend (Oman p. 50; Fortescue p. 344).
+- Kempt fires **three volleys**: at **150, 80 and 20 yd** (Oman p. 54) or **115, 80 and 30 yd** (Fortescue p. 347, who adds that Kempt halted before the third and the French fire was feeble). Neither names his source.
+- Reynier (quoted by Oman p. 54): the British held fire to "half musket shot"; the column broke at **15 paces**.
+- Bunbury (p. 245): "the rest of the enemy's brigade broke before their bayonets crossed"; only a few reached the bayonets (Oman p. 57, Fortescue p. 347). Stuart's dispatch claimed bayonets crossed; Fortescue (p. 354) calls this "at best doubtful". Guthrie (§3.1): no bayonet wounds at Maida.
+- Next to it: Acland's brigade opened on the 42e at **300 yd**, which broke after **two volleys** (Oman p. 58; Fortescue p. 348). Cole engaged ≈ 20 min after Kempt; the 20th's volley at 50 yd broke the chasseurs. The whole battle lasted "little more than two hours" (Fortescue p. 351).
+
+**Losses.**
+- Kempt's light battalion and flankers: 1 officer, 7 men killed; 1 officer, 42 men wounded: **51** (Oman p. 70 table). British total 327 (the table; Oman's text on p. 64 differs by two).
+- 1er Léger: 1,810 present, 953 at the next muster: ≈ **427 killed and wounded and ≈ 430 prisoners** (Oman pp. 57–62, table p. 72). The muster was later, so stragglers are included.
+
+**Limits.** The volley ranges disagree and are unsourced; the formation of the 1er Léger is disputed (column in Oman and Fortescue, line in Bunbury); the French losses come from a later muster; nobody times the interval from first volley to rout.
+
+**Proposed bands** (the 1er Léger attacks Kempt's line on open level ground; no artillery):
+
+| Metric | Band | Basis |
+|---|---|---|
+| Outcome | attacker breaks in ≥ 60% of runs | one historical case; Muir's point that well-handled lines usually won the firefight |
+| Contact | sustained melee in < 20% of runs; contact limited to a fringe | Bunbury, Oman, Fortescue, Guthrie |
+| Volleys by the line before the break | 2–4 | 3 in both accounts |
+| Range of the first volley | 90–150 m | 115–150 yd (105–137 m) |
+| Range at the break | 10–35 m | 20–30 yd; Reynier's 15 paces |
+| Defender killed and wounded | 3–15% of the line | 51 of ≈ 694 (7%) |
+| Attacker killed and wounded | 15–35% | 427 of 1,810 (24%) |
+| Attacker prisoners | counted separately; ≈ 20–30% when a pursuit is modelled | ≈ 430 of 1,810 |
+| Loss ratio, killed and wounded only | 4:1 to 20:1 | ≈ 8:1 |
+
+A second slice (Acland against the 42e, opened at 300 yd, broke after two volleys, ≈ 36% loss) is a counter-check that a shaken column can break at long range.
+
+### N2. Albuera, 16 May 1811: the Fusilier brigade against Werlé
+
+**Sources.** Oman, *History of the Peninsular War* IV (Gutenberg #56812; page numbers from the scan): narrative pp. 382–393; Appendix XV (Beresford's report and British returns); Appendix XVI (French strengths from the 1 May return in the Archives Nationales; losses from Soult's return signed by Mocquery, 19 July) (read). Blakeney's letter (CO 2/7th, *United Service Journal* 1841), quoted by Oman p. 392 (cited).
+
+**Forces.** Myers's brigade in line: 1/7th 27 officers / 687 men, 2/7th 28/540, 1/23rd 41/692: **2,015**. Werlé's brigade in three regimental columns, each two companies wide and nine deep: 12e Léger 62/2,102, 55e 58/1,757, 58e 55/1,587: **5,621**. Oman (p. 391): about 120 French muskets could fire against about 500 British per column.
+
+**Terrain and timeline.** Rolling open ground; the French came up to meet the Fusiliers, who had advanced under artillery fire. Each battalion engaged one column. Blakeney: "The French faced us at a distance of about thirty or forty paces" (23–30 m, *derived*). French officers tried to deploy and failed. Duration "some minutes—possibly twenty" (Oman's estimate). The French broke uphill; the Fusiliers followed, firing, under artillery fire.
+
+**Losses.** Fusiliers **1,045** (4 officers, 186 men killed; 39 officers, 810 men wounded; 6 missing): 52%. Werlé **1,448** by Soult's return (26%); Oman estimates "well over 1,800" or "close on 2,000" (pp. 392, 395), because Martinien's lists name 362 officer casualties against 241 returned.
+
+**Context in the same battle.** Hoghton's brigade lost 1,044 of 1,651 (63%) in a half-hour duel at about 20 yd (Sherer, eyewitness, in Oman p. 387) without breaking. Colborne's brigade was caught in line by ≈ 800 Polish lancers and hussars in a hailstorm: the 1/3rd, 2/48th and 2/66th "annihilated in five minutes", losing 1,258 (table; the text gives 1,190 men), 479 of them prisoners; the 2/31st formed square and lost 155.
+
+**Limits.** French loss uncertain by ≈ 30%; the Fusiliers' loss includes artillery fire in the advance and pursuit; brigade scale.
+
+**Proposed bands** (needs artillery on the French side, or the band for the line's loss is lowered):
+
+| Metric | Band | Basis |
+|---|---|---|
+| Outcome | the columns break in ≥ 50% of runs, despite being 2.8:1 in men | history; ≈ 4:1 in muskets able to fire |
+| Range of the firefight | 20–40 m | 30–40 paces |
+| Duration of the close firefight | 5–30 min | "possibly twenty" (estimate) |
+| Line's loss, winning | 35–60% | 52% |
+| Columns' loss | 20–40% | 26% returned, 32–35% estimated |
+| A unit can lose more than half and still not break | must occur in some runs | Fusiliers 52%, Hoghton 63% |
+
+Colborne gives a cavalry band for later: a line taken in flank by cavalry in poor visibility loses ≈ 80% in ≈ 5 min, a large share as prisoners.
+
+### N3. Barba del Puerco, night of 19–20 March 1810
+
+**Sources.** Oman, *History of the Peninsular War* III, p. 238 (read). Verner, *History and Campaigns of the Rifle Brigade* pt 2 (1919), pp. 93–97, drawing on Simmons's journal and Wellington's dispatches (read; Simmons and the dispatches cited).
+
+**Map sketch (text).**
+```
+   French side (Ferey's brigade, ≈ 3,000; 6 voltigeur coys ≈ 600 lead, ≈ 1,500 in reserve)
+   ───────────── deep rocky gorge, river loud ─────────────
+                bridge ≈ 300 ft (90 m) long
+   British side: picket at the bridge (O'Hare's company, 53), sentries overrun;
+   rest of 4 companies 1/95th (≈ 200 in the 3 engaged) in the village behind
+   night dark and stormy; the river masks the approach
+```
+
+**Timeline (Verner).** Sentries overrun; fire exchanged at "about fifteen yards"; Simmons's party held ≈ 15 min; O'Hare's company came up and held ≈ another 15; Beckwith arrived with two companies and charged with sword-bayonets; the French were driven back over the bridge.
+
+**Losses.** British: 1 officer and 3 men killed, 10 wounded, **14** (Oman); **23** (Verner: O'Hare's company 1 officer and 5 men killed, 7 wounded; the reserve companies 2 killed, 8 wounded). French: 2 officers and 45 men killed and wounded (Oman); "over fifty", with 2 officers and 12 men killed and 5 wounded left on the ground (Verner).
+
+**Limits.** One side's memoirs and regimental history; French strength is a British estimate; two British loss figures.
+
+**Proposed bands.**
+
+| Metric | Band | Basis |
+|---|---|---|
+| Outcome | defenders hold the bridge in ≥ 50% of runs | history |
+| Duration of the fight before the counter-attack | 15–45 min | ≈ 30 min |
+| Engagement range | ≤ 30 m | ≈ 15 yd |
+| Defender loss | 5–15% of ≈ 200 | 14–23 |
+| Attacker : defender loss | 1.5:1 to 4:1 | ≈ 50 : 14–23 |
+
+### N4 (reserve). Bussaco, Light Division at Sula, 27 September 1810
+
+Oman III, pp. 370–382, Appendices X, XII–XIII (read). The 43rd (40 officers / 804 men) and 52nd (29/946) lay in a sunken road behind a skirmish screen of the 95th (> 700) and 3rd Caçadores (600). Loison's ≈ 6,500 climbed in battalion columns (the 26e "a front of a company only … depth of three battalions", p. 380). The volley came "at ten paces", then three companies at each end wheeled in (p. 381). Losses: 43rd 8, 52nd 16, 95th 41, Caçadores 89 (table) or 78 (text); Loison 1,252 by the French return. Bands it would carry: hidden line loss ≈ 1–3%, screen ≈ 5–15%, attacker ≈ 15–25% across the whole climb. Not first choice: the steep climb in mist dominates and there are no timings.
+
+### Ranking
+
+1. **N1 Maida (Kempt)** first: the cleanest line-against-column case, open ground, no artillery in the decisive phase, returns both sides, a volley count.
+2. **N2 Albuera (Fusiliers)** second: calibrates sustained close-range attrition and units holding under very heavy loss; needs artillery.
+3. **N3 Barba del Puerco** as the small-unit check: it uses the night, voice and individual-tier machinery already built for docs/03 V3.
+
+---
+
+## 8. What the simulation needs
+
+Cross-referenced to docs/06 §2.2 ("What is missing or breaks") and §4 step 12.
+
+### 8.1 Already in docs/06, now with data
+
+| Need (docs/06) | Data from this dossier |
+|---|---|
+| Close order (§2.2, §3.4) | Dundas: 22 in per file, three ranks, ranks one pace (30 in) apart, supernumerary rank 3 paces behind; French: three ranks, 1 *pied* chest to back, touch of elbows (§4) |
+| Standing under fire | Dundas's fourth rank and its purpose (§4.1); lying down on order exists in practice (Sula, N4) |
+| Volley fire control | words 0.8 s apart; firing by companies and wings with set pauses; file firing; fire on the halt (§1.4, §4.1) |
+| Loading cycle, misfires, fouling | 3–4 rpm drill, 1.5–2.5 rpm aimed (§1.4); misfire 1 in 6.5 (grade D, §1.5); rifle cleaning after 20 rounds |
+| Round-ball drag | Graz deceleration as a component check (§1.1) |
+| Black-powder smoke source | 11–15 g charge, ≈ 56% solids; Kincaid's 80-yard band (§1.6) |
+| Threats that are not bullets (`Closing`) | column closing at 1.3–1.5 m/s from ≈ 300 m: 3½–4 min of fire (§4.3) |
+| Drum and bugle codes | regulations exist; **code sets not yet transcribed** (§4.4) |
+| Musket-ball wounds | Toulouse region and death table; Bodart's 10:29–35 killed to wounded (§3) |
+| Cavalry | Colborne at Albuera as the band (N2); Muir's "weapon of fear" |
+| Organisation | British 10 companies, French battalion of 6 fusilier + grenadier + voltigeur companies (§4; *Règlement* copy is a post-1804 printing) |
+
+### 8.2 Missed or under-specified in docs/06
+
+1. **Correct a value.** Docs/06 §3.4 gives `rank_distance_m = 0.9` citing Dundas. Dundas gives one pace, **30 in (0.76 m)**. The French rank distance is **0.33 m chest to back**. And `step_m = 0.76` is British; the French pace is **0.65 m at 76, 100 and up to 120 per minute**.
+2. **Musket balls ricochet.** Docs/06 gives ricochet only to roundshot. Scharnhorst shows hits at 300 paces falling by a third on broken ground because balls that fall short no longer skip into the target, and level-aimed balls first strike at 200–250 paces and skip to 400–500 (pp. 79, 85). Ground grazing needs a bounce law for spheres by soil type.
+3. **One ball, several men.** Roberts et al.: a ball at 150 yd passes through at least two men; Scharnhorst: 3⅗ one-inch boards at 100 paces, 2⅖ at 200, 1⅖ at 300 (p. 80). A ball must continue after a body hit with its remaining energy, so rear ranks and the second line take hits. Today a projectile probably stops at its first hit.
+4. **Aim point by doctrine and weapon bias.** Without a rear sight the firer holds a point set by range and by the musket (Scharnhorst's aiming points; British, Swedish and Russian muskets shot high, so they hit more at 200 paces than at 100). `Sights::PointOfAim` needs a per-weapon vertical bias and a per-doctrine aim-height table. "Level, without aiming" is a fire mode of its own.
+5. **Own ranks block fire.** In a column only the front companies fire (≈ 120–240 muskets of 800–2,000, N1 and N2). The number of muskets that can fire must come from geometry: a man may not fire through a friend in front of him. The three-rank line fires its third rank poorly or not at all (memory: the French practice and Napoleon's complaint; to verify).
+6. **Deploying under fire fails.** Werlé's officers tried to deploy from column to line and could not (N2). Formation changes need a duration, and the drill must be breakable by fire and nerve.
+7. **Prisoners as a main loss.** Half the 1er Léger's loss and 479 of Colborne's were prisoners. Surrender exists (docs/03 V2) but pursuit and the taking of prisoners in a rout do not; docs/06 mentions pursuit only for the ancient melee. Bands must count prisoners separately.
+8. **The strike mechanism is needed here too.** Docs/06 assigns melee to the ancient pack. The Napoleonic pack needs at least the bayonet for the fringe contact and the sabre and lance for cavalry against broken or flanked infantry (Colborne: ≈ 80% loss in 5 min).
+9. **File-closers as an input to nerve.** Dundas's fourth rank exists "to prevent any break beginning in the rear". That is a nerve input (an NCO behind you) and a doctrine role (closing gaps after casualties), not only a slot.
+10. **Smoke and flash as cues.** Firing at flashes through the smoke (Kincaid at Waterloo) and at the smoke of the riflemen (Kincaid's retreat) means a discharge must create a percept that locates the firer, and its own smoke must blind the firing line. Docs/06 has smoke as an obscurant only.
+11. **Weather on the weapon.** Rain and damp raise misfires and can stop fire (memory: the Katzbach); powder quality changes velocity (Scharnhorst pp. 102–103). Colborne's disaster came in a hailstorm that hid the cavalry. A weather state must reach the lock, the powder and the senses.
+12. **Rifle cleaning as a state.** After ≈ 20 rounds a rifle must be cleaned (Scharnhorst p. 92); the patched ball's loading time is 2½–5 times the musket's. Fouling is a weapon state that lengthens loading and, for rifles, forces a pause.
+13. **Lying down on order.** Docs/06's `HoldRanks { kneel_on_order }` should also allow lying down on order (the Light Division in the sunken road, N4).
+14. **Trial scatter in the bands.** Repeat trials scattered 73–113 hits per 200 rounds in the same conditions (§1.2). Component bands should be at least that wide; the harness should not chase the mean of one trial cell.
+15. **Loss categories.** Returns split killed, wounded, missing and prisoners, and musters taken weeks later include stragglers (N1). Run summaries need the same categories to be comparable.
+
+---
+
+## 9. Gaps and next sources
+
+- **Hughes, *Firepower* (1974)**: archive.org lending scan `firepowerweapons0000hugh`. The battle-effectiveness reconstructions (Albuera, Talavera, Maida) and the trial-to-battle comparison are the main missing data (§1.3). Highest priority.
+- **Muir 1998** (`tacticsexperienc0000muir`, lending) and **Nosworthy 1996** (`withmusketcannon0000nosw`, lending): only reviews and search snippets were seen. Muir's casualty analyses would give the spread of losses at which units broke.
+- **Misfire rates**: the 1834 Ordnance flint/percussion trial is quoted only by forum posts. Find the report or a period source (e.g. *Aide-mémoire to the Military Sciences*; Hawker).
+- **Drum and bugle code sets**: French *batteries d'ordonnance*; British bugle-horn calls; de Rottenburg's light infantry regulations (1798) for skirmish intervals.
+- **Scharnhorst's artillery chapters** (pp. 3–77): to transcribe from the scan when artillery enters a vignette.
+- **Larrey** and the 1816 *Edinburgh Medical and Surgical Journal* Waterloo reports: not searched; the only weapon-share data would come from these.
+- **Sources of the Maida volley ranges**: Oman's 1908 *RA Journal* article and Kempt's or Colborne's letters, to resolve 150/80/20 against 115/80/30 yards and line against column.
+- **Albuera cross-checks**: Fortescue VIII, Napier, Dempsey (2008).
+- **Smoke**: no mass extinction coefficient for black-powder smoke; grade T until a measurement or a re-enactment visibility test is found.
+- **Load and marching**: a period equipment list for the soldier's load; Oman II on the Light Division's march to Talavera.
