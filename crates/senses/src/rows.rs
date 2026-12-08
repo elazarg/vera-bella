@@ -14,10 +14,10 @@
 //! man refined later finds exactly the state the dense tables held for him.
 use crate::{FriendCue, PairSmoke, SightEntry, Track};
 
-/// The state of one (observer, target) pair; the defaults are those of the former dense tables.
+/// The state of one (observer, target) pair but its track (`Row::track`); the defaults are
+/// those of the former dense tables.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Pair {
-    pub track: Option<Track>,
     pub sight: Option<SightEntry>,
     /// Since when the observer has had this friend continuously in view (NaN: not in view).
     pub fdwell: f64,
@@ -28,7 +28,7 @@ pub(crate) struct Pair {
 }
 
 impl Default for Pair {
-    fn default() -> Self { Pair { track: None, sight: None, fdwell: f64::NAN, fcue: FriendCue::default(), esmoke: PairSmoke::default(), fseen: u32::MAX } }
+    fn default() -> Self { Pair { sight: None, fdwell: f64::NAN, fcue: FriendCue::default(), esmoke: PairSmoke::default(), fseen: u32::MAX } }
 }
 
 /// One observer's pairs. Sparse: an open-addressing hash (linear probing, Fibonacci hashing)
@@ -45,6 +45,9 @@ pub(crate) struct Row {
     shift: u32,
     tgt: Vec<u32>,
     data: Vec<Pair>,
+    /// The visual tracks, parallel to `data` (apart: the pair loop tests every enemy in range
+    /// for a track, and a 32-byte stride keeps that walk in cache).
+    trk: Vec<Option<Track>>,
     dense: bool,
 }
 
@@ -84,17 +87,41 @@ impl Row {
 
     /// The pair with target `t`, inserted with the defaults if absent.
     #[inline]
-    pub fn entry(&mut self, t: usize) -> &mut Pair {
+    pub fn entry(&mut self, t: usize) -> &mut Pair { let i = self.slot(t); &mut self.data[i] }
+
+    /// The track on target `t`.
+    #[inline]
+    pub fn track(&self, t: usize) -> Option<Track> {
+        if self.dense { return self.trk.get(t).copied().flatten() }
+        self.find(t as u32).and_then(|i| self.trk[i])
+    }
+
+    /// End the track on target `t` (nothing is stored for a pair never written).
+    #[inline]
+    pub fn drop_track(&mut self, t: usize) {
+        let i = if self.dense { (t < self.trk.len()).then_some(t) } else { self.find(t as u32) };
+        if let Some(i) = i { self.trk[i] = None; }
+    }
+
+    #[inline]
+    pub fn set_track(&mut self, t: usize, tr: Track) { let i = self.slot(t); self.trk[i] = Some(tr); }
+
+    /// End every track.
+    pub fn clear_tracks(&mut self) { self.trk.iter_mut().for_each(|x| *x = None) }
+
+    /// Position of target `t`'s entry in `data`/`trk`, inserted with the defaults if absent.
+    #[inline]
+    fn slot(&mut self, t: usize) -> usize {
         if self.dense {
-            if t >= self.data.len() { self.data.resize(t + 1, Pair::default()); }
-            return &mut self.data[t]
+            if t >= self.data.len() { self.data.resize(t + 1, Pair::default()); self.trk.resize(t + 1, None); }
+            return t
         }
-        if let Some(i) = self.find(t as u32) { return &mut self.data[i] }
+        if let Some(i) = self.find(t as u32) { return i }
         if 4 * (self.data.len() + 1) > 3 * self.slots.len() {
             let top = self.tgt.iter().copied().max().unwrap_or(0).max(t as u32) as usize;
             if DENSE_SHARE * (self.data.len() + 1) > top + 1 {
                 self.densify(top + 1);
-                return self.entry(t)
+                return self.slot(t)
             }
             self.grow();
         }
@@ -103,8 +130,9 @@ impl Row {
         while self.slots[h] != 0 { h = (h + 1) & mask; }
         self.tgt.push(t as u32);
         self.data.push(Pair::default());
+        self.trk.push(None);
         self.slots[h] = self.data.len() as u32;
-        self.data.last_mut().unwrap()
+        self.data.len() - 1
     }
 
     fn grow(&mut self) {
@@ -122,9 +150,9 @@ impl Row {
 
     /// Switch to the dense form over targets 0..len.
     fn densify(&mut self, len: usize) {
-        let mut data = vec![Pair::default(); len];
-        for (&t, p) in self.tgt.iter().zip(&self.data) { data[t as usize] = *p; }
-        *self = Row { data, dense: true, ..Row::default() };
+        let (mut data, mut trk) = (vec![Pair::default(); len], vec![None; len]);
+        for (k, &t) in self.tgt.iter().enumerate() { data[t as usize] = self.data[k]; trk[t as usize] = self.trk[k]; }
+        *self = Row { data, trk, dense: true, ..Row::default() };
     }
 
     /// Apply `f` to every pair held (in a dense row, also to those never written).
@@ -134,23 +162,25 @@ impl Row {
     pub fn tracked(&self, out: &mut Vec<u32>) {
         out.clear();
         if self.dense {
-            out.extend(self.data.iter().enumerate().filter(|(_, p)| p.track.is_some()).map(|(t, _)| t as u32));
+            out.extend(self.trk.iter().enumerate().filter(|(_, x)| x.is_some()).map(|(t, _)| t as u32));
             return
         }
-        out.extend(self.tgt.iter().zip(&self.data).filter(|(_, p)| p.track.is_some()).map(|(&t, _)| t));
+        out.extend(self.tgt.iter().zip(&self.trk).filter(|(_, x)| x.is_some()).map(|(&t, _)| t));
         out.sort_unstable();
     }
 
     /// Drop the pairs whose target is `n` or above (the roster shrank).
     pub fn truncate_targets(&mut self, n: usize) {
-        if self.dense { self.data.truncate(n); return }
+        if self.dense { self.data.truncate(n); self.trk.truncate(n); return }
         if self.tgt.iter().all(|&t| (t as usize) < n) { return }
         let old = std::mem::take(self);
-        for (t, p) in old.tgt.into_iter().zip(old.data) { if (t as usize) < n { *self.entry(t as usize) = p; } }
+        for ((t, p), x) in old.tgt.into_iter().zip(old.data).zip(old.trk) {
+            if (t as usize) < n { let i = self.slot(t as usize); self.data[i] = p; self.trk[i] = x; }
+        }
     }
 
     /// Approximate heap bytes held.
-    pub fn bytes(&self) -> usize { self.slots.capacity() * 4 + self.tgt.capacity() * 4 + self.data.capacity() * std::mem::size_of::<Pair>() }
+    pub fn bytes(&self) -> usize { self.slots.capacity() * 4 + self.tgt.capacity() * 4 + self.data.capacity() * std::mem::size_of::<Pair>() + self.trk.capacity() * std::mem::size_of::<Option<Track>>() }
 }
 
 #[cfg(test)]
@@ -176,8 +206,8 @@ mod tests {
         let mut v = Vec::new();
         row.tracked(&mut v);
         assert!(v.is_empty());
-        row.entry(7).track = Some(Track { since: 1.0, bias: (0.0, 0.0) });
-        row.entry(3).track = Some(Track { since: 1.0, bias: (0.0, 0.0) });
+        row.set_track(7, Track { since: 1.0, bias: (0.0, 0.0) });
+        row.set_track(3, Track { since: 1.0, bias: (0.0, 0.0) });
         row.tracked(&mut v);
         assert_eq!(v, vec![3, 7]);
         row.truncate_targets(5);

@@ -480,7 +480,7 @@ impl HumanSenses {
     /// Is `observer` currently visually tracking `target`?
     pub fn is_tracking(&self, observer: PersonId, target: PersonId) -> bool {
         let (o, t) = (observer.0 as usize, target.0 as usize);
-        o < self.n && t < self.n && self.obs[o].row.get(t).is_some_and(|p| p.track.is_some())
+        o < self.n && t < self.n && self.obs[o].row.track(t).is_some()
     }
 
     /// Forget all cached sight lines (call after terrain changes other than adding walls;
@@ -746,7 +746,7 @@ impl Look<'_> {
             if !st.row_clear {
                 // A dead man never looks again: his pairs are never read (`is_tracking` finds
                 // no track either way). Otherwise only his tracks end.
-                if obs.body.dead { st.row = rows::Row::default(); } else { st.row.for_each_mut(|p| p.track = None); }
+                if obs.body.dead { st.row = rows::Row::default(); } else { st.row.clear_tracks(); }
                 st.row_clear = true;
             }
             return
@@ -777,8 +777,9 @@ impl Look<'_> {
         // A man out of action is never a target (and a comrade out of action keeps his
         // in-view time, as in the full loop, which skipped him).
         for &t in &pi.absent {
+            row.drop_track(t as usize);
             match row.get_mut(t as usize) {
-                Some(p) => { p.track = None; if p.fseen == step.wrapping_sub(1) { p.fseen = step; } }
+                Some(p) => if p.fseen == step.wrapping_sub(1) { p.fseen = step; },
                 // (a pair never written has fseen u32::MAX)
                 None => if step.wrapping_sub(1) == u32::MAX { row.entry(t as usize).fseen = step; },
             }
@@ -812,11 +813,11 @@ impl Look<'_> {
             let d = tgt.pos - obs.pos;
             let r2 = d.len2();
             let down = tgt.down;
-            if r2 > max2 { if let Some(p) = row.get_mut(t) { p.track = None; } continue }
+            if r2 > max2 { row.drop_track(t); continue }
             let u = pair_draw(key_o, t);
             let r = r2.sqrt().max(0.5);
             let posture = tgt.posture;
-            let tracked = row.get(t).is_some_and(|p| p.track.is_some());
+            let tracked = row.track(t).is_some();
             // Upper bound of the hazard (transmittance 1): if the draw fails even that,
             // no sight line is needed. Exact, since transmittance <= 1.
             let lam_max = if tracked { 0.0 } else {
@@ -851,7 +852,7 @@ impl Look<'_> {
                     let err = k::POS_ERR_BASE_M.v() + k::POS_ERR_RANGE_FRAC.v() * r;
                     out.push(Percept::Saw { key: ContactKey(t as u32), pos: tgt.pos, err_m: err, side: None, posture, firing: false, down: true, class: None, cues: Default::default() });
                 }
-                if let Some(p) = row.get_mut(t) { p.track = None; }
+                row.drop_track(t);
                 continue
             };
             // Smoke per pair, reused for SMOKE_PAIR_REFRESH_S while both ends stay in their
@@ -865,20 +866,20 @@ impl Look<'_> {
                     row.entry(t).esmoke = PairSmoke { ts: x as f32, at: w.t, ko: qk_o[0], kt: tgt.qk[0] };
                     x
                 };
-                if ts < k::SMOKE_OPAQUE.v() { if let Some(p) = row.get_mut(t) { p.track = None; } continue }
+                if ts < k::SMOKE_OPAQUE.v() { row.drop_track(t); continue }
                 // A muzzle flash is a bright point source: it loses only intensity, whereas a
                 // man's contrast is also washed out by light scattered in the smoke.
                 tau *= if tgt.firing { ts.sqrt() } else { ts };
-                if tau <= k::MIN_TRANSMITTANCE.v() { if let Some(p) = row.get_mut(t) { p.track = None; } continue }
+                if tau <= k::MIN_TRANSMITTANCE.v() { row.drop_track(t); continue }
                 smoke_ts = ts;
             }
             if !tracked {
                 if fails(u, lam_max * tau * dt) { continue }
                 let mut b = Rng::stream(w.seed, &[tag::PERCEPTION, 0xB1A5, o as u64, t as u64, w.tick]);
-                row.entry(t).track = Some(Track { since: w.t, bias: (b.normal(), b.normal()) });
+                row.set_track(t, Track { since: w.t, bias: (b.normal(), b.normal()) });
                 sc.pending.push(Event::Detected { t: w.t, observer: obs.id, target: PersonId(t as u32), range_m: r });
             }
-            let tr = row.get(t).and_then(|p| p.track).unwrap();
+            let tr = row.track(t).unwrap();
             let dur = w.t - tr.since;
             let err = (k::POS_ERR_BASE_M.v() + k::POS_ERR_RANGE_FRAC.v() * r) * (floor + (1.0 - floor) * (-dur / k::TRACK_TAU_S.v()).exp());
             // Persistent placement bias of this track, shrinking with observation time: along
@@ -918,12 +919,12 @@ impl Look<'_> {
     /// whole list and row once.
     fn drop_far_tracks(st: &mut ObsState, all: &[u32], cand: &[u32], listed: &[bool], side: u8, sides: &[u8]) {
         let row = &mut st.row;
-        let has = |row: &rows::Row, t: usize| row.get(t).is_some_and(|p| p.track.is_some());
+        let has = |row: &rows::Row, t: usize| row.track(t).is_some();
         let mut list = std::mem::take(&mut st.etracked);
         if st.etracked_ok {
             for &t in &list {
                 let t = t as usize;
-                if has(row, t) && listed[t] && sides[t] != side && cand.binary_search(&(t as u32)).is_err() { if let Some(p) = row.get_mut(t) { p.track = None; } }
+                if has(row, t) && listed[t] && sides[t] != side && cand.binary_search(&(t as u32)).is_err() { row.drop_track(t); }
             }
             list.retain(|&t| has(row, t as usize));
             list.extend(cand.iter().copied().filter(|&t| has(row, t as usize)));
@@ -934,7 +935,7 @@ impl Look<'_> {
             for &t in all {
                 while j < cand.len() && cand[j] < t { j += 1; }
                 if j < cand.len() && cand[j] == t { continue }
-                if let Some(p) = row.get_mut(t as usize) { p.track = None; }
+                row.drop_track(t as usize);
             }
             row.tracked(&mut list);
         }
@@ -1169,7 +1170,7 @@ impl HumanSenses {
             // Listeners in fixed chunks on `par::threads()` threads; each hears the shots in
             // their order and writes only his own list and SNR row.
             let (shots, others, rise, din, obs) = (&self.shots, &self.others, &self.rise, &self.din, &self.obs);
-            let tracking = |o: usize, t: usize| o < n && t < n && obs[o].row.get(t).is_some_and(|p| p.track.is_some());
+            let tracking = |o: usize, t: usize| o < n && t < n && obs[o].row.track(t).is_some();
             let mut slots = vec![(); threads_for(sched, n)];
             let chunks = out[..n].chunks_mut(CHUNK).zip(self.snr.chunks_mut(CHUNK * ns)).enumerate();
             par::map(&mut slots, chunks, |_, (ci, (outs, snrs))| {
