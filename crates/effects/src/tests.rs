@@ -574,10 +574,13 @@ fn a_grenade_in_the_trench_is_deadly_and_one_outside_mostly_not() {
     println!("grenade at 2 m, crouched man in a trench: inside (P hit, P casualty) {inside:?}, outside {outside:?}");
     assert!(inside.0 > 0.95 && inside.1 > 0.5, "inside {inside:?}");
     assert!(outside.0 < 0.05, "outside {outside:?}");
-    // standing on the fire step, his head and shoulders take some fragments from a burst outside
+    // standing on the fire step, his head and shoulders take some fragments from a burst outside,
+    // but not from one lying just beyond the 0.9 m parapet: the grenade bursts on the ground
+    // (BURST_HEIGHT) and the parapet's outer edge is in the way of the level side spray
     let mut ws = w.clone();
     ws.persons[1].posture = Posture::Standing;
-    let outside_standing = rate(&ws, V2::new(400.0, 202.5));
+    assert!(rate(&ws, V2::new(400.0, 202.5)).0 < 0.05);
+    let outside_standing = rate(&ws, V2::new(400.0, 203.5));
     assert!(outside_standing.0 > outside.0 && outside_standing.0 < inside.0, "{outside_standing:?}");
     // in the open the same burst at 2.5 m hits a kneeling man nearly always
     let mut wo = w.clone();
