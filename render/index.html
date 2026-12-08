@@ -74,16 +74,37 @@
   #gallery .hd { display:flex; align-items:center; gap:6px; padding:0 12px 6px; border-bottom:1px solid var(--rule); }
   #gallery .hd .kicker { flex:1; }
   #gallery .hd button { padding:1px 7px; }
-  #galList { overflow:auto; flex:1; padding:2px 0; }
-  #galList .grp { margin:8px 12px 2px; color:var(--brass); font-size:10px; letter-spacing:.14em; text-transform:uppercase; }
-  #galList .gi { padding:4px 12px 4px 10px; border-left:2px solid transparent; cursor:pointer; }
-  #galList .gi:hover { background:rgba(255,240,200,.05); border-left-color:var(--rule); }
-  #galList .gi.cur { background:rgba(201,168,90,.12); border-left-color:var(--brass); }
-  #galList .gi .l1 { display:flex; gap:8px; align-items:baseline; }
-  #galList .gi .nm { font:600 13px var(--serif); color:var(--ink); }
-  #galList .gi .sd { color:var(--faint); font-size:11px; }
-  #galList .gi .oc { margin-left:auto; color:var(--brass); font-size:10px; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; }
-  #galList .gi .l2 { color:var(--dim); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #galList { overflow:auto; flex:1; padding:2px 0 8px; scrollbar-width:thin; scrollbar-color:rgba(201,168,90,.35) transparent; }
+  #galList::-webkit-scrollbar { width:8px; } #galList::-webkit-scrollbar-track { background:transparent; } #galList::-webkit-scrollbar-thumb { background:rgba(201,168,90,.3); border-radius:4px; }
+  #galTools { padding:7px 12px 6px; border-bottom:1px solid var(--rule); display:flex; flex-direction:column; gap:6px; }
+  #galSearch { width:100%; box-sizing:border-box; background:rgba(0,0,0,.28); border:1px solid var(--rule); color:var(--ink); font:12px var(--mono, monospace); padding:4px 7px; border-radius:3px; outline:none; }
+  #galSearch:focus { border-color:var(--brass); }
+  #galEras { display:flex; flex-wrap:wrap; gap:4px; }
+  #galEras button { padding:1px 8px; font-size:10.5px; border-radius:10px; }
+  #galEras button.on { background:rgba(201,168,90,.22); border-color:var(--brass); color:var(--ink); }
+  #galEras button .n { color:var(--faint); margin-left:4px; }
+  #galList .sec { position:sticky; top:0; z-index:1; display:flex; align-items:baseline; gap:8px; margin:0; padding:9px 12px 4px; background:linear-gradient(rgba(36,34,28,.98) 75%, rgba(36,34,28,0)); color:var(--brass); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; cursor:pointer; user-select:none; }
+  #galList .sec .n { color:var(--faint); letter-spacing:.04em; }
+  #galList .sec .tw { margin-left:auto; color:var(--faint); font-size:10px; letter-spacing:0; }
+  #galList .sec.shut + .secbody { display:none; }
+  #galList .sec .blurb { display:none; }
+  #galList .sub { margin:6px 12px 2px 14px; color:var(--faint); font-size:10px; letter-spacing:.1em; text-transform:uppercase; }
+  #galList .card { margin:3px 10px 5px; padding:6px 9px 7px; border:1px solid rgba(255,240,200,.06); border-left:2px solid var(--rule); border-radius:3px; background:rgba(255,240,200,.02); }
+  #galList .card:hover { background:rgba(255,240,200,.045); }
+  #galList .card.cur { border-left-color:var(--brass); background:rgba(201,168,90,.09); }
+  #galList .card .l1 { display:flex; gap:8px; align-items:baseline; }
+  #galList .card .nm { font:600 13.5px var(--serif); color:var(--ink); }
+  #galList .card .era { margin-left:auto; font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); white-space:nowrap; }
+  #galList .card .pl { color:var(--brass); font-size:10.5px; margin-top:1px; opacity:.85; }
+  #galList .card .ds { color:var(--dim); font-size:11px; line-height:1.35; margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  #galList .runs { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+  #galList .run { display:flex; align-items:center; gap:5px; padding:2px 7px; font-size:10.5px; color:var(--dim); border:1px solid var(--rule); border-radius:3px; cursor:pointer; background:rgba(0,0,0,.18); }
+  #galList .run:hover { border-color:var(--brass); color:var(--ink); }
+  #galList .run.cur { border-color:var(--brass); background:rgba(201,168,90,.2); color:var(--ink); }
+  #galList .run .dot { width:6px; height:6px; border-radius:50%; background:var(--faint); flex:none; }
+  #galList .run .dot.a { background:#8fb36a; } #galList .run .dot.d { background:#c98a5a; } #galList .run .dot.n { background:#9a937f; }
+  #galList .run b { font-weight:600; color:inherit; }
+  #galList .empty { padding:14px 12px; color:var(--faint); font-size:11.5px; }
   #galFoot { padding:5px 12px 0; border-top:1px solid var(--rule); color:var(--faint); font-size:10.5px; }
   #status { left:50%; transform:translateX(-50%); top:70px; padding:4px 12px; color:var(--dim); font-size:11px; display:none; z-index:6; max-width:60%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 </style>
@@ -100,6 +121,7 @@
 <div id="inspect" class="plate"></div>
 <div id="status" class="plate"></div>
 <div id="gallery" class="plate"><div class="hd"><span class="kicker" id="galTitle">Replays</span><button id="galPrev" title="previous replay ([)">‹</button><button id="galNext" title="next replay (])">›</button><button id="galClose" title="close (G or Esc)">✕</button></div>
+  <div id="galTools"><input id="galSearch" type="search" placeholder="Search replays (name, place, weapon, outcome)…" autocomplete="off"><div id="galEras"></div></div>
   <div id="galList"></div><div id="galFoot"></div></div>
 <div id="minimap" class="plate"><div class="kicker">Map</div><canvas id="mm"></canvas></div>
 <div id="bar" class="plate">
@@ -2175,11 +2197,13 @@ $('rotl').onclick = () => rotate(-1); $('rotr').onclick = () => rotate(1);
 $('mk').onclick = () => { showMarkers = !showMarkers; $('mk').classList.toggle('on', showMarkers); };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target instanceof HTMLInputElement) return;
   const k = e.key.toLowerCase(), pan = 120 / cam.zoom;
   if (GAL.entries.length) { // replay browser keys work with or without a replay loaded
     if (k === 'g') { toggleGallery(); return; }
     if (k === '[' || k === ']' || k === 'pageup' || k === 'pagedown') { e.preventDefault(); stepReplay(k === ']' || k === 'pagedown' ? 1 : -1); return; }
     if (k === 'escape' && GAL.open) { toggleGallery(false); return; }
+    if (k === '/' && GAL.open) { e.preventDefault(); $('galSearch').focus(); return; }
   }
   if (!M) return;
   if (k === ' ') { e.preventDefault(); togglePlay(); }
@@ -2304,51 +2328,149 @@ addEventListener('popstate', () => openReplay(new URLSearchParams(location.searc
 // Reads a gallery manifest written by `rb gallery` (render/SCHEMA.md, "Gallery manifest"):
 // ?gallery=URL, default gallery/index.json next to this page. Without one the browser stays
 // hidden and the viewer works on a single replay (?replay=, Open…, drop) as before.
-const GAL = { entries: [], kinds: [], cur: -1, open: false };
+const GAL = { entries: [], cur: -1, open: false, era: localStorage.getItem('rb.gal.era') || 'all', q: '', shut: new Set(JSON.parse(localStorage.getItem('rb.gal.shut') || '[]')), order: [] };
 const escA = s => esc(String(s)).replace(/"/g, '&quot;');
 const prettyOutcome = s => s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+// Presentation catalogue: readable titles, place/date and where each scenario sits in the browser.
+// Unknown scenarios fall back to the manifest's kind and the text before ':' in their description.
+const ERA_INFO = { napoleonic: { label: '1806', long: 'Napoleonic wars', year: 1806 }, '1916': { label: '1916', long: 'First World War', year: 1916 }, '1944': { label: '1944', long: 'Second World War', year: 1944 } };
+const SECTIONS = [
+  ['history', 'Historical actions', 'Recreations of documented fights, checked against their records'],
+  ['battle', 'Engagements', 'Platoon and company actions on representative ground'],
+  ['drill', 'Training field', 'No live enemy: technique and formations, some with blank fire'],
+  ['cqb', 'Close combat', 'Short exercises at 10–80 m: duels, trench bays, assault teams'],
+  ['other', 'Marches and command tests', 'Movement out of contact, order relay'],
+];
+const CAT = {
+  'maida-1806': ['history', '', 'Maida', '4 July 1806 · Calabria · British line v French column'],
+  'lanzerath': ['history', '', 'Lanzerath ridge', '16 Dec 1944 · Ardennes · I&R platoon holds a wood edge'],
+  'brecourt': ['history', '', 'Brécourt Manor', '6 Jun 1944 · Normandy · 13 paratroopers v a gun battery'],
+  'raid-1916': ['battle', '', 'Trench raid by night', 'Western Front · wire gaps, box barrage, bombing along the trench'],
+  'bocage': ['battle', '', 'Bocage field attack', 'Normandy · one 150 m field into the next hedgerow bank'],
+  'hedgerow': ['battle', '', 'Attack on a walled position', 'Open rolling ground · ~1 km approach'],
+  'counterattack': ['battle', '', 'Counterattack on a crest', 'German platoon v US platoon behind a farm wall'],
+  'meeting': ['battle', '', 'Meeting engagement', 'Both platoons advance up a valley and collide'],
+  'approach': ['battle', '', 'Long approach to contact', '3.2 km at the walk onto the walled position'],
+  'drill-squad-us': ['drill', 'Movement and formations', 'US squad formations', 'Open field · column, wedge, skirmishers'],
+  'drill-squad-us-mixed': ['drill', 'Movement and formations', 'US squad formations, mixed ground', 'Copse, wheat, wall, hedgerow, fold'],
+  'drill-squad-ger': ['drill', 'Movement and formations', 'German Gruppe formations', 'Open field · Reihe, Schützenkette, Kette'],
+  'drill-squad-ger-mixed': ['drill', 'Movement and formations', 'German Gruppe formations, mixed ground', 'Copse, wheat, wall, hedgerow, fold'],
+  'drill-platoon-us': ['drill', 'Movement and formations', 'US platoon formations', 'Three squads, 1 km'],
+  'drill-platoon-ger': ['drill', 'Movement and formations', 'German Zug formations', 'Three Gruppen, 1 km'],
+  'drill-fm-us': ['drill', 'Fire and movement · blank fire', 'US squad fire and movement', 'Marked position 300 m ahead'],
+  'drill-fm-ger': ['drill', 'Fire and movement · blank fire', 'German Gruppe fire and movement', 'Marked position 300 m ahead'],
+  'drill-attack-us': ['drill', 'Platoon attack · blank fire', 'US platoon attack', 'Base of fire and manoeuvre, objective 450 m'],
+  'drill-attack-ger': ['drill', 'Platoon attack · blank fire', 'German Zug attack', 'Objective 450 m ahead'],
+  'cqb-duel-open': ['cqb', 'Duels', 'Rifle duel in the open', 'M1 v Kar 98k at 10 m, both kneeling'],
+  'cqb-duel-smg': ['cqb', 'Duels', 'SMG duel in the open', 'Thompson v MP 40 at 10 m'],
+  'cqb-duel-trench': ['cqb', 'Duels', 'SMG duel in a trench', 'Thompson v MP 40, one straight trench'],
+  'cqb-traverse': ['cqb', 'Trench fighting', 'Rounding a trench corner', 'Thompson gunner into an occupied bay'],
+  'cqb-pair': ['cqb', 'Trench fighting', 'Pair assaults a trench bay', 'Thompson and M1 v one rifleman'],
+  'cqb-pair-grenade': ['cqb', 'Trench fighting', 'Pair assault with grenades', 'Two grenades a man'],
+  'cqb-pair-supported': ['cqb', 'Trench fighting', 'Pair assault with MG support', 'M1919 on the bay from 85 m'],
+  'cqb-team': ['cqb', 'Trench fighting', 'Fire team clears a trench', 'Four men with grenades'],
+  'cqb-team-supported': ['cqb', 'Trench fighting', 'Fire team with MG support', 'M1919 across the trench from 70 m'],
+  'march': ['other', '', 'Company road march', 'Three platoons, 3.25 km, no enemy'],
+  'relay': ['other', 'Order relay', 'One order by voice', 'Leader sends a rifleman to a point'],
+  'relay2': ['other', 'Order relay', 'Two orders in turn', 'One leader, two riflemen'],
+};
+const KIND_SEC = { 'historical vignette': 'history', 'battle': 'battle', 'training drill': 'drill', 'close-combat exercise': 'cqb' };
+function eraOf(e) { return e.pack?.id || 'other'; }
+function catOf(e) {
+  const c = CAT[e.scenario];
+  if (c) return { sec: c[0], sub: c[1], title: c[2], place: c[3] };
+  const d = e.description || '', i = d.indexOf(':');
+  return { sec: KIND_SEC[e.kind] || 'other', sub: '', title: i > 0 && i < 60 ? d.slice(0, i) : (e.scenario || e.file), place: '' };
+}
+function outcomeOf(e, sec) {
+  const o = e.outcome || '';
+  if (sec === 'drill' || sec === 'other') return o === 'AttackerTookObjective' ? ['completed', 'a'] : o === 'TimeLimit' ? ['time limit', 'n'] : [prettyOutcome(o), 'n'];
+  return ({ AttackerTookObjective: ['objective taken', 'a'], DefenderBroken: ['defence broke', 'a'], AttackerBroken: ['attack broke', 'd'], DefenderHeld: ['defence held', 'd'], Withdrew: ['withdrew', 'a'], TimeLimit: ['time limit', 'n'] })[o] || [prettyOutcome(o), 'n'];
+}
 function setupGallery(man, url) {
   if (!man || !Array.isArray(man.entries) || !man.entries.length) return;
   const dir = url.slice(0, url.lastIndexOf('/') + 1); // entry files are relative to the manifest
   GAL.entries = man.entries.filter(e => e && typeof e.file === 'string').map(e => ({ ...e, src: /^[a-z]+:|^\//i.test(e.file) ? e.file : dir + e.file }));
-  GAL.kinds = [...(man.kinds || []), ...GAL.entries.map(e => e.kind || 'other')].filter((k, i, a) => a.indexOf(k) === i);
   if (!GAL.entries.length) return;
+  for (const e of GAL.entries) { e.cat = catOf(e); e.era = eraOf(e); e.hay = [e.scenario, e.cat.title, e.cat.place, e.description, e.variant, ERA_INFO[e.era]?.long, e.era, outcomeOf(e, e.cat.sec)[0], ...(e.sides || []).map(x => x.name)].join(' ').toLowerCase(); }
   $('helpGal').style.display = '';
-  $('galFoot').textContent = `${GAL.entries.length} replays · build ${man.build || '?'}${man.pack ? ' · pack ' + man.pack.id : ''} · ${((man.total_bytes || 0) / 1048576).toFixed(0)} MB`;
+  const eras = [...new Set(GAL.entries.map(e => e.era))].sort((a, b) => (ERA_INFO[a]?.year ?? 9999) - (ERA_INFO[b]?.year ?? 9999));
+  if (GAL.era !== 'all' && !eras.includes(GAL.era)) GAL.era = 'all';
+  $('galEras').innerHTML = [['all', 'All eras', GAL.entries.length], ...eras.map(k => [k, ERA_INFO[k] ? `${ERA_INFO[k].label} · ${ERA_INFO[k].long}` : k, GAL.entries.filter(e => e.era === k).length])]
+    .map(([k, l, n]) => `<button data-era="${escA(k)}">${esc(l)}<span class="n">${n}</span></button>`).join('');
+  $('galFoot').textContent = `${GAL.entries.length} replays · ${eras.length} era${eras.length > 1 ? 's' : ''} · build ${man.build || '?'} · ${((man.total_bytes || 0) / 1048576).toFixed(0)} MB`;
   renderGallery();
 }
-function casualtyLine(e) {
-  const sides = (e.sides || []).filter(s => s.strength > 0).map(s => `${s.name} ${s.incapacitated}/${s.strength} down${s.killed ? ` (${s.killed} killed)` : ''}${s.wounded ? `, ${s.wounded} wounded` : ''}`);
-  return sides.join(' · ') + (e.duration_s !== undefined ? ` · ${fmtT(e.duration_s)}` : '');
+function blurbOf(e) { // the description without its title prefix and internal dossier references
+  let d = (e.description || '').replace(/\s*\((?:docs\/[^)]*|exercise after[^)]*)\)/g, '');
+  const i = d.indexOf(':'); if (CAT[e.scenario] && i > 0 && i < 70) d = d.slice(i + 1).trim();
+  return d.charAt(0).toUpperCase() + d.slice(1);
+}
+function runLabel(e) {
+  const down = (e.sides || []).filter(s => s.strength > 0).map(s => `${s.name} ${s.incapacitated}/${s.strength}`).join(' · ');
+  return `${down} down${e.duration_s !== undefined ? ` · ${fmtT(e.duration_s)}` : ''}${e.flags?.length ? '\n' + e.flags.join(' ') : ''}`;
 }
 function renderGallery() {
   if (!GAL.entries.length) return;
-  $('galTitle').textContent = GAL.cur >= 0 ? `Replays · ${GAL.cur + 1} of ${GAL.entries.length}` : `Replays · ${GAL.entries.length}`;
+  document.querySelectorAll('#galEras button').forEach(b => b.classList.toggle('on', b.dataset.era === GAL.era));
+  const q = GAL.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = GAL.entries.map((e, i) => [e, i]).filter(([e]) => (GAL.era === 'all' || e.era === GAL.era) && q.every(w => e.hay.includes(w)));
+  GAL.order = [];
   let html = '';
-  for (const kind of GAL.kinds) {
-    const items = GAL.entries.map((e, i) => [e, i]).filter(([e]) => (e.kind || 'other') === kind);
-    if (!items.length) continue;
-    html += `<div class="grp">${esc(kind)}</div>` + items.map(([e, i]) => `<div class="gi${i === GAL.cur ? ' cur' : ''}" data-i="${i}" title="${escA((e.description || '') + (e.flags?.length ? '\n' + e.flags.join(' ') : ''))}">` +
-      `<div class="l1"><span class="nm">${esc(e.scenario || e.file)}</span><span class="sd">seed ${esc(String(e.seed ?? '?'))}${e.variant ? ' · ' + esc(e.variant) : ''}</span><span class="oc">${esc(prettyOutcome(e.outcome || ''))}</span></div>` +
-      `<div class="l2">${esc(casualtyLine(e))}</div></div>`).join('');
+  for (const [sec, label, blurb] of SECTIONS) {
+    const inSec = shown.filter(([e]) => e.cat.sec === sec);
+    if (!inSec.length) continue;
+    // one card per scenario (and variant); runs (seeds) as chips; keep first-seen order, eras chronological
+    const cards = new Map();
+    for (const [e, i] of inSec.sort(([a], [b]) => (ERA_INFO[a.era]?.year ?? 9999) - (ERA_INFO[b.era]?.year ?? 9999))) {
+      const key = e.scenario + '|' + (e.variant || '');
+      if (!cards.has(key)) cards.set(key, { e, runs: [] });
+      cards.get(key).runs.push([e, i]);
+    }
+    const scen = new Set(inSec.map(([e]) => e.scenario)).size, shut = GAL.shut.has(sec) && !q.length;
+    html += `<div class="sec${shut ? ' shut' : ''}" data-sec="${sec}" title="${escA(blurb)}">${esc(label)}<span class="n">${scen} scenario${scen > 1 ? 's' : ''} · ${inSec.length} replay${inSec.length > 1 ? 's' : ''}</span><span class="tw">${shut ? '▸' : '▾'}</span></div><div class="secbody">`;
+    let sub = null;
+    const list = [...cards.values()];
+    const subs = [...new Set(list.map(c => c.e.cat.sub))];
+    for (const sb of subs) for (const c of list.filter(c => c.e.cat.sub === sb)) {
+      const { e, runs } = c;
+      if (sb && sb !== sub) { html += `<div class="sub">${esc(sb)}</div>`; } sub = sb;
+      const cur = runs.some(([, i]) => i === GAL.cur), era = ERA_INFO[e.era];
+      html += `<div class="card${cur ? ' cur' : ''}"><div class="l1"><span class="nm">${esc(e.cat.title)}${e.variant ? ` <span style="font-weight:400;color:var(--dim);font-size:11.5px">· ${esc(e.variant)}</span>` : ''}</span><span class="era">${esc(era ? era.label : e.era)}</span></div>` +
+        (e.cat.place ? `<div class="pl">${esc(e.cat.place)}</div>` : '') +
+        `<div class="ds" title="${escA(e.description || '')}">${esc(blurbOf(e))}</div><div class="runs">` +
+        runs.map(([r, i]) => { GAL.order.push(i); const [oc, cls] = outcomeOf(r, sec); return `<span class="run${i === GAL.cur ? ' cur' : ''}" data-i="${i}" title="${escA(runLabel(r))}"><span class="dot ${cls}"></span><b>Seed ${esc(String(r.seed ?? '?'))}</b> ${esc(oc)}${r.duration_s !== undefined ? ` · ${fmtT(r.duration_s)}` : ''}</span>`; }).join('') +
+        `</div></div>`;
+    }
+    html += `</div>`;
   }
-  $('galList').innerHTML = html;
-  if (GAL.open) $('galList').querySelector('.gi.cur')?.scrollIntoView({ block: 'nearest' });
+  $('galList').innerHTML = html || `<div class="empty">No replays match${GAL.q ? ` “${esc(GAL.q)}”` : ''}${GAL.era !== 'all' ? ` in ${esc(ERA_INFO[GAL.era]?.label || GAL.era)}` : ''}.</div>`;
+  const pos = GAL.order.indexOf(GAL.cur);
+  $('galTitle').textContent = `Replays · ${pos >= 0 ? `${pos + 1} of ${GAL.order.length}` : GAL.order.length === GAL.entries.length ? GAL.entries.length : `${GAL.order.length} of ${GAL.entries.length}`}`;
+  if (GAL.open) $('galList').querySelector('.run.cur')?.scrollIntoView({ block: 'nearest' });
 }
 function toggleGallery(on = !GAL.open) {
   if (!GAL.entries.length) { // no manifest: open the panel anyway and say why
     $('galTitle').textContent = 'Replays';
-    $('galList').innerHTML = `<div class="l2" style="padding:10px 12px">${esc(GAL.err || 'No replay list loaded.')} Use Open… to load a replay file.</div>`;
+    $('galList').innerHTML = `<div class="empty">${esc(GAL.err || 'No replay list loaded.')} Use Open… to load a replay file.</div>`;
   }
   GAL.open = on; $('gallery').classList.toggle('open', on); $('gal').classList.toggle('on', on);
-  if (on) $('galList').querySelector('.gi.cur')?.scrollIntoView({ block: 'nearest' });
+  if (on) $('galList').querySelector('.run.cur')?.scrollIntoView({ block: 'nearest' });
 }
-function stepReplay(d) {
-  const n = GAL.entries.length; if (!n) return;
-  const i = GAL.cur < 0 ? (d > 0 ? 0 : n - 1) : (GAL.cur + d + n) % n;
-  openReplay(GAL.entries[i].src, { history: 'push' });
+function stepReplay(d) { // [ and ] walk the list as shown (current filter and order)
+  const o = GAL.order.length ? GAL.order : GAL.entries.map((_, i) => i), n = o.length; if (!n) return;
+  const p = o.indexOf(GAL.cur), j = p < 0 ? (d > 0 ? 0 : n - 1) : (p + d + n) % n;
+  openReplay(GAL.entries[o[j]].src, { history: 'push' });
 }
-$('galList').onclick = e => { const it = e.target.closest('.gi'); if (!it) return; toggleGallery(false); openReplay(GAL.entries[+it.dataset.i].src, { history: 'push' }); };
+$('galList').onclick = e => {
+  const h = e.target.closest('.sec');
+  if (h) { const k = h.dataset.sec; GAL.shut.has(k) ? GAL.shut.delete(k) : GAL.shut.add(k); localStorage.setItem('rb.gal.shut', JSON.stringify([...GAL.shut])); renderGallery(); return; }
+  const r = e.target.closest('.run') || e.target.closest('.card')?.querySelector('.run');
+  if (!r) return; toggleGallery(false); openReplay(GAL.entries[+r.dataset.i].src, { history: 'push' });
+};
+$('galEras').onclick = e => { const b = e.target.closest('button'); if (!b) return; GAL.era = b.dataset.era; localStorage.setItem('rb.gal.era', GAL.era); renderGallery(); };
+$('galSearch').oninput = e => { GAL.q = e.target.value; renderGallery(); };
+$('galSearch').onkeydown = e => { if (e.key === 'Escape') { if (e.target.value) { e.target.value = ''; GAL.q = ''; renderGallery(); } else toggleGallery(false); e.stopPropagation(); } else if (e.key === 'Enter') { const i = GAL.order[0]; if (i !== undefined) { toggleGallery(false); openReplay(GAL.entries[i].src, { history: 'push' }); } } };
 $('gal').onclick = () => toggleGallery(); $('galClose').onclick = () => toggleGallery(false);
 $('galPrev').onclick = () => stepReplay(-1); $('galNext').onclick = () => stepReplay(1);
 
@@ -2358,7 +2480,7 @@ $('galPrev').onclick = () => stepReplay(-1); $('galNext').onclick = () => stepRe
   const q = new URLSearchParams(location.search), galURL = q.get('gallery') || 'gallery/index.json', src = q.get('replay');
   fetch(galURL).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(m => setupGallery(m, galURL)).catch(err => { GAL.err = `No replay list found at ${galURL} (${err.message}).`; }).then(() => {
     if (src) return openReplay(src, { initial: true });
-    if (GAL.entries.length) { toggleGallery(true); return openReplay(GAL.entries[0].src, { initial: true, history: 'replace' }); }
+    if (GAL.entries.length) { toggleGallery(true); return openReplay(GAL.entries[GAL.order[0] ?? 0].src, { initial: true, history: 'replace' }); }
     return openReplay('replay.json', { initial: true });
   });
 }
