@@ -632,3 +632,29 @@ fn first_crossing_matches_terrain_crossings_with_excavations() {
     }
     assert!(checked > 500, "only {checked} segments crossed anything");
 }
+
+/// Component check of the aim model against the Fort Belvoir trials of ORO-T-160 (docs/03
+/// section 4 rows 1 and 3, grade B): trained riflemen prone, M1, E-type silhouette (taken as a
+/// kneeling man, 0.5 m wide and 1.15 m tall), firing individually. The low end of each band is
+/// the marksmen, the high end the experts (hold 1.5 and 0.8 mrad here). A 3 s exposure is taken
+/// as ~2 s of aim, a 1 s exposure as ~0.5 s. 205 yd is left out: the trials are not monotone
+/// there (expert 0.45 at 205 yd, 0.47 at 265 yd), and each cell is +-0.1 noisy (7-12 men, 4-8
+/// rounds each), which is the tolerance used.
+#[test]
+fn aim_model_matches_oro_trials() {
+    let mut w = test_world();
+    w.persons[1].posture = Posture::Kneeling;
+    // (yards, aim time s, band low (marksman), band high (expert))
+    let cells = [(110.0, 2.0, 0.53, 0.92), (265.0, 2.0, 0.20, 0.47), (310.0, 2.0, 0.15, 0.44), (110.0, 0.5, 0.18, 0.50), (265.0, 0.5, 0.00, 0.19)];
+    for (yd, at, lo, hi) in cells {
+        w.persons[1].pos = V2::new(100.0 + yd * 0.9144, 200.0);
+        let mut ph = [0.0; 2];
+        for (i, hold) in [1.5, 0.8].into_iter().enumerate() {
+            w.persons[0].skills.hold_mrad = hold;
+            ph[i] = hit_rate(&w, &aim_at(&w, 0, 1, at, 1), 3000, 1);
+        }
+        println!("{yd} yd, {at} s aim: marksman {:.2} (ORO {lo}), expert {:.2} (ORO {hi})", ph[0], ph[1]);
+        assert!((ph[0] - lo).abs() <= 0.10, "{yd} yd {at} s marksman {:.2} vs ORO {lo}", ph[0]);
+        assert!((ph[1] - hi).abs() <= 0.10, "{yd} yd {at} s expert {:.2} vs ORO {hi}", ph[1]);
+    }
+}

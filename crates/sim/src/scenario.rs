@@ -172,6 +172,7 @@ pub fn give_order(w: &mut World, unit: UnitId, task: Task, fire_at_will: bool) {
 /// at y ≈ 1100; a US platoon starts behind a low ridge at y ≈ 120 with orders to take the wall.
 pub fn hedgerow_terrain() -> Terrain {
     let mut t = Terrain::flat(600.0, 1600.0, 4.0);
+    t.relief_m = rb_core::terrain::RELIEF_OPEN_FIELD.v(); // farmland micro-relief (grade D)
     for j in 0..t.ny { for i in 0..t.nx {
         let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
         let ridge = 7.0 * (-((y - 380.0) / 90.0).powi(2)).exp();
@@ -262,6 +263,7 @@ pub fn find(name: &str) -> Option<Scenario> { registry().into_iter().find(|s| s.
 pub fn bocage_terrain() -> Terrain {
     // Fields ~180 m wide and 200 m deep (Doubler 1988 gives ~180 × 370 m typical, irregular; see docs/03).
     let mut t = Terrain::flat(560.0, 700.0, 4.0);
+    t.relief_m = rb_core::terrain::RELIEF_OPEN_FIELD.v(); // farmland micro-relief (grade D)
     for j in 0..t.ny { for i in 0..t.nx {
         let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
         let k = j * t.nx + i;
@@ -303,6 +305,7 @@ pub fn bocage(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
 /// wood at the north end.
 pub fn crest_terrain() -> Terrain {
     let mut t = Terrain::flat(600.0, 1600.0, 4.0);
+    t.relief_m = rb_core::terrain::RELIEF_OPEN_FIELD.v(); // farmland micro-relief (grade D)
     for j in 0..t.ny { for i in 0..t.nx {
         let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
         let k = j * t.nx + i;
@@ -364,6 +367,7 @@ pub fn meeting(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
 /// edge is at y ≈ 420; US foxholes just inside the edge on a ~275 m front.
 pub fn lanzerath_terrain() -> Terrain {
     let mut t = Terrain::flat(520.0, 560.0, 4.0); // y from the assembly area (south) to the forest (north)
+    t.relief_m = rb_core::terrain::RELIEF_OPEN_FIELD.v(); // farmland micro-relief (grade D)
     for j in 0..t.ny { for i in 0..t.nx {
         let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
         let k = j * t.nx + i;

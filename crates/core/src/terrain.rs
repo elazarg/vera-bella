@@ -228,7 +228,23 @@ pub struct Terrain {
     pub excavations: Vec<Excavation>,
     /// Spatial index of `walls` (performance only; see `crate::wallgrid`).
     pub wall_grid: crate::wallgrid::WallGrid,
+    /// Amplitude of the ground's micro-relief, m: folds, furrows, hoof-trodden hummocks and
+    /// tussock lines far below the height grid's resolution. 0 (the default) is a billiard
+    /// table. See `relief_mask_m` and `RELIEF_OPEN_FIELD`.
+    pub relief_m: f64,
 }
+
+/// Micro-relief amplitude of farmland (pasture, stubble, plough): the height of the fold of
+/// ground in front of a man lying on it is taken as uniform in [0, this]. Estimate (grade D):
+/// plough furrows and ridges stand 0.15-0.3 m, trodden pasture and tussock lines 0.1-0.2 m; period
+/// infantry manuals stress that a fold of a few inches hides and shields a prone man (FM 21-75,
+/// 1944, and FM 7-10 on use of cover: the text was not checked for a figure). It does the job
+/// of target exposure in the fire fight: ORO-T-160 Table 1's Ph is for a fully exposed
+/// silhouette on a range, while the commonest combat target is a man lying in a field.
+pub const RELIEF_OPEN_FIELD: crate::data::Param = crate::data::Param::new(0.25, "m", crate::data::Grade::D, "micro-relief amplitude of farmland; estimate, see doc comment");
+/// Horizontal size of one micro-relief fold (correlation length), m. Grade D estimate: plough
+/// ridges and hummocks repeat every 1-3 m.
+pub const RELIEF_CELL: crate::data::Param = crate::data::Param::new(2.0, "m", crate::data::Grade::D, "micro-relief correlation length; estimate");
 
 /// Result of a sight-line query.
 #[derive(Clone, Copy, Debug)]
@@ -258,7 +274,7 @@ impl Terrain {
     pub fn flat(width_m: f64, height_m: f64, cell_m: f64) -> Terrain {
         let nx = (width_m / cell_m).ceil() as usize + 1;
         let ny = (height_m / cell_m).ceil() as usize + 1;
-        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default() }
+        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0 }
     }
     pub fn width_m(&self) -> f64 { (self.nx - 1) as f64 * self.cell_m }
     pub fn depth_m(&self) -> f64 { (self.ny - 1) as f64 * self.cell_m }
@@ -286,6 +302,21 @@ impl Terrain {
         let (i, j) = self.cell_of(p);
         let k = self.idx(i, j);
         (self.veg_height_m[k] as f64, self.veg_extinction[k] as f64)
+    }
+    /// Height of the micro-relief fold that masks the lowest part of a man lying (or standing)
+    /// at p, m above the ground: uniform in [0, relief_m], fixed per `RELIEF_CELL` square of
+    /// ground (a fixed property of the terrain, the same in every run). 0 inside an excavation
+    /// (its parapet is the cover there) and when the terrain has no micro-relief.
+    pub fn relief_mask_m(&self, p: V2) -> f64 {
+        if self.relief_m <= 0.0 || self.excavation_at(p).is_some() { return 0.0 }
+        let c = RELIEF_CELL.v();
+        let (i, j) = ((p.x / c).floor() as i64 as u64, (p.y / c).floor() as i64 as u64);
+        // splitmix64 of the cell index: a deterministic texture, no stored raster needed.
+        let mut z = i.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ j.wrapping_mul(0xC2B2_AE3D_27D4_EB4F) ^ 0x5DEE_CE66_D1CE_4E5B;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^= z >> 31;
+        self.relief_m * ((z >> 11) as f64 / (1u64 << 53) as f64)
     }
     /// Ground slope along direction `dir` at p (rise over run).
     pub fn slope(&self, p: V2, dir: V2) -> f64 {

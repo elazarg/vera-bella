@@ -170,13 +170,16 @@ impl World {
         (b, b + p.posture.top_m())
     }
     /// The part of a person's body above the crest of the parapet of the excavation he is in,
-    /// (low, high), m above datum; his whole span when he is not in one. Empty (low >= high)
+    /// (low, high), m above datum; when he is not in one, his span above the fold of ground in
+    /// front of him (micro-relief, seen and fired at along a grazing line). Empty (low >= high)
     /// when he is crouched below cover.
     pub fn exposed_span(&self, p: &crate::person::Person) -> (f64, f64) {
         let (b, t) = self.body_span(p);
         match self.terrain.excavation_at(p.pos) {
             Some(e) => ((self.terrain.ground(p.pos) + e.parapet_height_m).max(b), t),
-            None => (b, t),
+            // Outside a dug position the ground's micro-relief hides and shields the lowest part
+            // of the body (`Terrain::relief_mask_m`): most of a man lying in a field.
+            None => ((b + self.terrain.relief_mask_m(p.pos)).min(t), t),
         }
     }
     /// Fraction of a person's height that shows above the cover of his own excavation, 0..1

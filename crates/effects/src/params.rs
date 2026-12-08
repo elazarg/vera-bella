@@ -26,6 +26,7 @@ pub const LYING_LENGTH: Param = Param::new(1.7, "m", Grade::D, "length of the bo
 pub const LYING_WIDTH: Param = Param::new(0.5, "m", Grade::D, "width of the lying-body box (estimate)");
 pub const LYING_HEIGHT: Param = Param::new(0.35, "m", Grade::D, "height of the lying-body box (equals Posture::Prone top)");
 pub const LYING_HEAD_HALF_WIDTH: Param = Param::new(0.14, "m", Grade::D, "half width of the head strip at the head end of the lying box; strikes further out are shoulder or arm (M1 helmet ~0.28 m wide; estimate)");
+pub const RELIEF_FOLD_DIST: Param = Param::new(1.5, "m", Grade::D, "distance in front of a body at which the micro-relief fold masking it stands (core Terrain::relief_mask_m; estimate: furrows and hummocks repeat every 1-3 m)");
 pub const MUZZLE_BELOW_EYE: Param = Param::new(0.05, "m", Grade::D, "bore line below the eye when aiming (estimate)");
 
 // ---- Aim error ------------------------------------------------------------------------------
@@ -36,8 +37,16 @@ pub const POSTURE_STANDING: Param = Param::new(3.5, "x", Grade::D, "hold-error f
 pub const POSTURE_RESTED: Param = Param::new(1.3, "x", Grade::D, "hold-error factor standing in a dug fire position with the weapon rested on the parapet, vs prone supported: a rested (supported) position steadies the weapon nearly as well as prone (FM 23-5, 1943, supported positions; group sizes not checked: estimate). MGs and bipod weapons on the parapet take POSTURE_PRONE_BIPOD");
 pub const HEAVY_WEAPON_UPRIGHT: Param = Param::new(1.6, "x", Grade::D, "extra hold factor for a weapon heavier than 8 kg fired kneeling or standing (MG from the hip/shoulder; estimate)");
 pub const MOVING_FACTOR: Param = Param::new(2.5, "x", Grade::D, "hold-error factor when the shooter fires while moving (estimate)");
-pub const AIM_TIME_EXCESS: Param = Param::new(3.0, "x", Grade::D, "extra hold error of a snap shot: factor = 1 + K exp(-t/tau) (estimate)");
-pub const AIM_TIME_TAU: Param = Param::new(1.5, "s", Grade::D, "time constant of aim settling (estimate; 1-2 s)");
+/// Aim settling, factor = 1 + K exp(-t/tau) on the hold error after t s of aim. Fitted to the
+/// Fort Belvoir trials in ORO-T-160 (docs/03 section 4 rows 1 and 3, grade B): trained men
+/// prone against an E-type silhouette hit 0.53-0.92 at 110 yd and 0.15-0.47 at 205-310 yd with
+/// 3 s exposures, but only 0.18-0.50 at 110 yd and 0.00-0.19 at 265 yd with 1 s exposures.
+/// Taking ~2 s and ~0.5 s of aim inside those exposures (finding the target and bringing the
+/// rifle to bear take the rest; grade D), a man of hold 0.8-1.3 mrad lands inside both rows
+/// with K = 4.9, tau = 1.1 s (tests::aim_model_matches_oro_trials). The earlier estimate
+/// (K = 3, tau = 1.5 s) gave the same 3 s figures but snap shots twice as good as the trials.
+pub const AIM_TIME_EXCESS: Param = Param::new(4.9, "x", Grade::B, "fitted to ORO-T-160 Tables A1 and A3 (3 s vs 1 s exposures); see doc comment");
+pub const AIM_TIME_TAU: Param = Param::new(1.1, "s", Grade::B, "fitted to ORO-T-160 Tables A1 and A3; see AIM_TIME_EXCESS");
 pub const FATIGUE_FACTOR: Param = Param::new(1.0, "x per unit fatigue", Grade::D, "hold-error growth with fatigue 0..1 (estimate)");
 pub const ARM_FACTOR: Param = Param::new(2.0, "x per unit lost handling", Grade::D, "hold-error growth with lost weapon-handling capacity (estimate)");
 pub const IMPAIRED_FACTOR: Param = Param::new(2.0, "x", Grade::D, "hold-error factor when consciousness is Impaired (estimate)");
@@ -172,7 +181,7 @@ pub fn all() -> Vec<(&'static str, Param)> {
     list!(
         GRAVITY, AIR_DENSITY, SOUND_SPEED, BC_LB_IN2_TO_KG_M2,
         FLIGHT_STEP, MAX_RANGE, SPENT_SPEED, NEAR_MISS_RADIUS, BODY_RADIUS_STANDING, BODY_RADIUS_KNEELING,
-        LYING_LENGTH, LYING_WIDTH, LYING_HEIGHT, LYING_HEAD_HALF_WIDTH, MUZZLE_BELOW_EYE,
+        LYING_LENGTH, LYING_WIDTH, LYING_HEIGHT, LYING_HEAD_HALF_WIDTH, RELIEF_FOLD_DIST, MUZZLE_BELOW_EYE,
         POSTURE_PRONE_BIPOD, POSTURE_KNEELING, POSTURE_STANDING, POSTURE_RESTED, HEAVY_WEAPON_UPRIGHT, MOVING_FACTOR,
         AIM_TIME_EXCESS, AIM_TIME_TAU, FATIGUE_FACTOR, ARM_FACTOR, IMPAIRED_FACTOR, STRESS_HOLD_FACTOR,
         UNAIMED_MRAD, SUPPRESSION_HALF, STRESS_UNAIMED, PINNED_UNAIMED, SHAKEN_UNAIMED,

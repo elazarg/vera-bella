@@ -31,8 +31,9 @@ pub struct Stats {
     pub hit_ranges: Vec<f64>,
     /// Rounds fired (by range from the shooter to his aim point) and enemy hits (by range to the
     /// man hit), in 50 yd bins (`RANGE_BIN_M`), for the per-range comparison with ORO-T-160.
-    pub range_rounds: [u64; RANGE_BINS],
-    pub range_hits: [u64; RANGE_BINS],
+    /// Indexed [weapon class][bin] (`class_ix`).
+    pub range_rounds: [[u64; RANGE_BINS]; 7],
+    pub range_hits: [[u64; RANGE_BINS]; 7],
     pub msgs_sent: u64,
     pub msgs_received: u64,
     pub msgs_lost: u64,
@@ -44,7 +45,7 @@ impl Stats {
     pub fn new(_n: usize) -> Stats { Stats::default() }
     pub fn on_shot(&mut self, side: Side, c: WeaponClass, rounds: u32, pos: V2, aim: V2, w: &World, t: Time) {
         self.rounds[side.0 as usize][class_ix(c)] += rounds as u64;
-        self.range_rounds[range_bin(aim.dist(pos))] += rounds as u64;
+        self.range_rounds[class_ix(c)][range_bin(aim.dist(pos))] += rounds as u64;
         if self.first_shot_t.is_none() {
             self.first_shot_t = Some(t);
             self.opening_range_m = w.persons.iter().filter(|p| p.side != side && p.can_act()).map(|p| p.pos.dist(pos)).fold(None, |a: Option<f64>, d| Some(a.map_or(d, |x| x.min(d))));
@@ -54,7 +55,7 @@ impl Stats {
         if side == victim_side { self.fratricide_hits[side.0 as usize] += 1; self.fratricide_by_class[class_ix(c)] += 1; return }
         self.hits[side.0 as usize][class_ix(c)] += 1;
         self.hit_ranges.push(range);
-        self.range_hits[range_bin(range)] += 1;
+        self.range_hits[class_ix(c)][range_bin(range)] += 1;
     }
 }
 

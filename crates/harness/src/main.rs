@@ -279,29 +279,54 @@ fn main() {
             band("share of hits under 183 m (200 yd)", hr.iter().filter(|&&x| x < 183.0).count() as f64 / n, 0.65, 0.95, "ORO-T-160 p.8: ~80% of effective fire < 200 yd (C)");
             band("share of hits under 274 m (300 yd)", hr.iter().filter(|&&x| x < 274.0).count() as f64 / n, 0.80, 1.00, "ORO-T-160 p.8: ~90% < 300 yd (C)");
             let _ = q(&mut hr, 0.5);
-            // Per-range table: rounds fired by range to the aim point, enemy men hit by range,
-            // next to ORO-T-160 Table 1 (docs/03 section 4 row 5: computed single-round hit
-            // probability of a trained rifleman on the range, 3 s exposures). Combat rates should
-            // lie far below the range figures (row 6: degradation 7-10x and more); what matters is
-            // that the fall-off with range is at least as steep.
+            // Per-range table, ORO-T-160 Table 1 next to the simulation (docs/03 section 4 row 5).
+            // What ORO's column counts: Table 1 ("Computed distribution of hits as function of
+            // range") multiplies Ps, the share of map readings where a man can be seen continuously
+            // in each 50 yd interval, by Ph, "probability of hit" read off Fig. 6, a smooth curve
+            // through the Fort Belvoir range trials (trained riflemen, M1, prone, Type E silhouette,
+            // 3 s exposures, known target in the open; Appendix tables A1-A2). Ph is therefore the
+            // single-round hit probability of the range, on a target that is seen. Hitchman: in a
+            // fire fight marksmanship "will be less effective than shown by the curves".
+            // Normalisation applied here so the comparison is like with like:
+            // - only aimed individual weapons (rifle and carbine) are set against Ph; MG, SMG and
+            //   pistol fire is shown separately, grenade fragments are excluded (no rounds);
+            // - rounds are binned by the range from the shooter to his aim point, hits by the range
+            //   to the man hit; a man is counted once, and not once he is already down;
+            // - the expected ratio Ph / P(sim) is the combat degradation, not 1: Rowland (RUSI
+            //   Journal 1986, via Dupuy; docs/03 row 6, grade C, primary unread) finds combat 7-10x
+            //   below instrumented field exercises, and exercises themselves a "similar" factor
+            //   below the range. Taking that second factor as 2-10 gives a band of 15-100 for the
+            //   ratio at every range; a flat ratio means the fall-off with range is right.
             {
                 use rb_sim::stats::{RANGE_BINS, RANGE_BIN_M};
                 let oro = [1.00, 0.93, 0.76, 0.54, 0.38, 0.28, 0.22, 0.17];
-                let (mut rr, mut hh) = ([0u64; RANGE_BINS], [0u64; RANGE_BINS]);
-                for r in &every { for i in 0..RANGE_BINS { rr[i] += r.stats.range_rounds[i]; hh[i] += r.stats.range_hits[i]; } }
-                let (tr, th) = (rr.iter().sum::<u64>().max(1) as f64, hh.iter().sum::<u64>().max(1) as f64);
-                println!("  per-range (yd)   rounds  %rounds    hits  %hits   P(hit)/round  ORO-T-160 range P   ratio");
+                let sum = |cls: &[usize], f: &dyn Fn(&RunSummary, usize, usize) -> u64| -> [u64; RANGE_BINS] {
+                    let mut o = [0u64; RANGE_BINS];
+                    for r in &every { for &c in cls { for i in 0..RANGE_BINS { o[i] += f(r, c, i); } } }
+                    o
+                };
+                let (rif, oth) = ([0usize, 1], [2usize, 3, 4, 5]);
+                let (rr, rh) = (sum(&rif, &|r, c, i| r.stats.range_rounds[c][i]), sum(&rif, &|r, c, i| r.stats.range_hits[c][i]));
+                let (or, oh) = (sum(&oth, &|r, c, i| r.stats.range_rounds[c][i]), sum(&oth, &|r, c, i| r.stats.range_hits[c][i]));
+                let th = (rh.iter().sum::<u64>() + oh.iter().sum::<u64>()).max(1) as f64;
+                let tr = (rr.iter().sum::<u64>() + or.iter().sum::<u64>()).max(1) as f64;
+                println!("  per-range (yd)  | rifle+carbine: rounds   hits  P(hit)  ORO Ph  Ph/P | MG/SMG/pistol: rounds   hits  P(hit) | all: %rounds  %hits");
                 for i in 0..RANGE_BINS {
                     let (a, b) = ((i as f64 * RANGE_BIN_M / 0.9144).round(), ((i + 1) as f64 * RANGE_BIN_M / 0.9144).round());
                     let lbl = if i + 1 == RANGE_BINS { format!("{a:>4}+    ") } else { format!("{a:>4}-{b:<4}") };
-                    let p = hh[i] as f64 / rr[i].max(1) as f64;
-                    let (o, ratio) = oro.get(i).map_or(("    –".to_string(), "    –".to_string()), |o| (format!("{o:5.2}"), format!("{:5.0}", o / p.max(1e-6))));
-                    println!("  {lbl}    {:8} {:7.1}% {:7} {:6.1}%   {:10.4}    {}            {}", rr[i], 100.0 * rr[i] as f64 / tr, hh[i], 100.0 * hh[i] as f64 / th, p, o, ratio);
+                    let p = rh[i] as f64 / rr[i].max(1) as f64;
+                    let po = oh[i] as f64 / or[i].max(1) as f64;
+                    let (o, ratio) = oro.get(i).map_or(("    –".to_string(), "    –".to_string()), |o| (format!("{o:5.2}"), if rh[i] > 0 { format!("{:5.0}", o / p) } else { "  inf".to_string() }));
+                    println!("  {lbl}       |               {:7} {:6}  {:6.4}  {}  {} |               {:7} {:6}  {:6.4} |     {:6.1}% {:6.1}%", rr[i], rh[i], p, o, ratio, or[i], oh[i], po, 100.0 * (rr[i] + or[i]) as f64 / tr, 100.0 * (rh[i] + oh[i]) as f64 / th);
                 }
             }
             let rounds: f64 = every.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum();
-            let hits: f64 = every.iter().map(|r| (r.sides[0].hits + r.sides[1].hits) as f64).sum();
-            band("rounds per hit, all scenarios", rounds / hits.max(1.0), 75.0, 300.0, "Rowland via secondary, unverified (D)");
+            // Small-arms hits only: grenade fragments are not rounds (Stats::rounds has no grenade
+            // count), so a man hit by a grenade would lower rounds per hit without a round fired.
+            let sa_hits = |r: &RunSummary| (0..2).map(|s| r.stats.hits[s][..6].iter().sum::<u64>()).sum::<u64>() as f64;
+            let hits: f64 = every.iter().map(|r| sa_hits(r)).sum();
+            band("small-arms rounds per small-arms hit", rounds / hits.max(1.0), 75.0, 300.0, "Rowland via secondary, unverified (D)");
+            rb_effects::ballistics::diag_dump(); // DIAG-TMP
             for (name, rs) in &all {
                 let att_win = rs.iter().filter(|r| matches!(r.outcome, Outcome::AttackerTookObjective | Outcome::DefenderBroken)).count() as f64 / rs.len() as f64;
                 let sc = rb_sim::scenario::find(name).unwrap();
@@ -310,7 +335,7 @@ fn main() {
                 let def_loss: f64 = rs.iter().map(|r| r.sides[di].incapacitated as f64).sum::<f64>() / rs.len() as f64;
                 let hr: Vec<f64> = rs.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();
                 let near = hr.iter().filter(|&&x| x < 183.0).count() as f64 / hr.len().max(1) as f64;
-                let rph = rs.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum::<f64>() / rs.iter().map(|r| (r.sides[0].hits + r.sides[1].hits) as f64).sum::<f64>().max(1.0);
+                let rph = rs.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum::<f64>() / rs.iter().map(|r| sa_hits(r)).sum::<f64>().max(1.0);
                 println!("  {:<14} attacker success {:5.1}%  attacker incap {:5.1}  defender incap {:5.1}  ratio {:5.1}   hits<183m {:4.2} ({} hits)  rounds/hit {:5.0}", name, 100.0 * att_win, att_loss, def_loss, att_loss / def_loss.max(0.1), near, hr.len(), rph);
                 if name == "lanzerath" {
                     band("lanzerath: frontal assaults fail", 1.0 - att_win, 0.8, 1.0, "docs/03 V1: three frontal attacks failed");

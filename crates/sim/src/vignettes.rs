@@ -114,6 +114,7 @@ pub const BRECOURT_OBJ: V2 = V2 { x: 150.0, y: TRENCH_Y };
 /// 440 × 420 m of bocage. y runs north (towards the manor), x east.
 pub fn brecourt_terrain() -> Terrain {
     let mut t = Terrain::flat(440.0, 420.0, 4.0);
+    t.relief_m = rb_core::terrain::RELIEF_OPEN_FIELD.v(); // farmland micro-relief (grade D)
     for j in 0..t.ny { for i in 0..t.nx {
         let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
         let k = j * t.nx + i;

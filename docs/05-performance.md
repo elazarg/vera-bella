@@ -1,6 +1,7 @@
 # 05 — Performance: where the time goes, and the plan for the next 10–100×
 
-Status: December 2026. The measurements below were taken with `rb run --profile` (stage timers,
+Status: December 2026. Round 2 (per-person rates, pair caches, a working Element tier) is in
+§9; §2–§7 describe the state before it. The measurements below were taken with `rb run --profile` (stage timers,
 `crates/sim/src/profile.rs`) and with valgrind/callgrind instruction counts (Ir). perf is not
 available on the development machine. Competing jobs made wall times noisy. **Ir is the progress metric.** On a quiet core, 1 G Ir ≈ 0.24 s (baseline bocage:
 5.79 G Ir for 300 s × 75 men; 213× real time).
@@ -215,8 +216,8 @@ coarse tiers (§7).
 Measured with `rb lodcheck` and callgrind on hedgerow, where both platoons start about 1 km
 apart and are Elements until 90 s.
 
-- **Consistency:** `rb lodcheck --runs 24` (hedgerow, paired seeds, coarse-enabled minus
-  all-fine) **fails on first shot**, which comes earlier when coarse-enabled:
+- **Consistency (fixed in round 2, §9.3):** `rb lodcheck --runs 24` (hedgerow, paired seeds, coarse-enabled minus
+  all-fine) **failed on first shot**, which comes earlier when coarse-enabled:
   - current tree: −25.3 ± 2.0 s;
   - original baseline: −17.5 ± 3.7 s. The baseline also failed on German incapacitated and
     German rounds.
@@ -271,6 +272,9 @@ Required changes to the Element tier:
 
 ## 8. Recommendations for the senses crate (owner: perception)
 
+Status after round 2 (§9): items 1, 2, 3 and 5 are done; item 4 is done for the cone test, and
+`enemy_cues` bearings are still open.
+
 1. Friend pass (21–37 %): refresh friend cues and line of sight at a rate parameter (2 s);
    reuse the cached transmittance between refreshes. The smoke part of the friend pass
    dominates Lanzerath.
@@ -284,3 +288,134 @@ Required changes to the Element tier:
    test.
 5. Use `Terrain::sight_run` (core) or the shared block maxima instead of a second copy in
    `Clearance`. It is the same structure, built twice.
+
+## 9. Round 2 (December 2026): rates, pair caches, a working Element tier
+
+Measured against a **reference build** = the same tree (including the doctrine calibration work
+landed meanwhile) with the round-2 hunks removed. Ir are means over seeds 1–3 (single-seed Ir
+are not comparable once timelines diverge: the bocage seed-1 reference had no smoke in its first
+300 s, the new build had some).
+
+### 9.1 Result
+
+| first 300 s | reference | round 2 | gain |
+|---|---:|---:|---:|
+| bocage, seeds 1/2/3 (G Ir) | 2.17 / 2.65 / 2.21 (mean 2.34) | 2.04 / 2.39 / 2.00 (mean 2.14) | 1.09× |
+| lanzerath, seeds 1/2/3 (G Ir) | 10.92 / 9.90 / 10.57 (mean 10.46) | 8.72 / 10.19 / 8.73 (mean 9.21) | 1.14× |
+| bocage with `alert_s` = 1 s (not the default, see §9.2) | | 2.03 / 1.98 / 2.06 (mean 2.02) | 1.16× |
+| meeting, all units Element from ~100 s, 300 → 600 s | — | 55 k Ir per squad-element-second (≈ 10 µs) | vs 0.92 M Ir per fine squad-second: 17× |
+
+**The 5× target for full fidelity (bocage ≤ 0.45 G) was not reached.** The reason is
+measured, not guessed: in bocage and Lanzerath nearly every man is legitimately in contact or
+alert for the whole first 300 s (bocage: contact 46 %, alert 50 %, quiet 4 % of man-steps; mean
+perception interval 0.68 s with `alert_s` = 1 s; with the default 0.5 s nearly every man-step
+is at the full rate). The per-state rates cannot save where the state is "in contact", and
+slowing alert men moved bocage outcomes (below). The remaining cost per man-step (≈ 57 k Ir) is spread over
+friend pass (≈ 26 %), integrate (≈ 20 %, of which situation ≈ 9 %), controllers (≈ 19 %), smoke
+(≈ 13 %) and enemy sight lines (≈ 10 %); none dominates. Further gains need the structural items
+of §6 (SoA + spatial hash, transcendentals) and doctrine-side decision rates (controllers are
+owned by the doctrine work), not more caching.
+
+Callgrind, bocage seed 2, first 300 s, inclusive (round-2 column measured with `alert_s` = 1 s):
+
+| function | reference | round 2 |
+|---|---:|---:|
+| total | 2.65 G | 1.98 G |
+| perceive | 1.42 G | 1.02 G |
+| — friend pass | 0.71 G | 0.51 G |
+| — smoke transmittance | 0.47 G | 0.26 G |
+| — `Clearance::sight` | 0.26 G | 0.20 G |
+| integrate | 0.53 G | 0.39 G |
+| — `situation::update` | 0.27 G | 0.18 G |
+| controllers | 0.44 G | 0.38 G |
+| `billet_view` | 0.04 G | ≈ 0 (cached) |
+
+### 9.2 Levers (each a named parameter with a realism note in the code)
+
+1. **Per-person, per-state rates** (`kernel::Rates`, `kernel::engagement`, `Sim::schedule`).
+   A man perceives, integrates and decides every `contact_s` 0.5 s in contact (fired or struck
+   within 10 s, rushing, nerve not steady, an enemy seen within 5 s, or an enemy believed within
+   `contact_near_m` 150 m), `alert_s` when alert (fire noticed within 60 s, or any hostile
+   contact), `quiet_s` 2 s otherwise. **`alert_s` defaults to 0.5 s**: at 1 s, bocage over 72
+   seeds moved from 50 % to 71 % defender broken (z 2.6), outside noise; at 0.5 s, 64 % (z 1.7).
+   The scheduling machinery itself is exact (all periods 0.5 s gives timelines bit-identical to
+   rates off); the mechanism of the 1 s shift is not yet identified. Leaders ≤ `leader_s` 1 s (docs/04 §4). Deterministic stagger
+   by roster index. Wakes: rounds at him or a blast within 50 m, an addressed message, a shot
+   within 200 m while quiet, first look. Between due steps a man is LISTENING: what he hears is
+   kept for his next integration, which runs over his own interval (`Schedule::since`).
+   `contact_near_m` was added after the first z-run: without it Brécourt (close assault) moved
+   from 62 % to 96 % attacker broken (z 2.8); with it, within noise.
+2. **Friend cues** (`FRIEND_REFRESH_S` 2 s; `FRIEND_REFRESH_NEAR_S` 1 s within 50 m or in the
+   watched sector). Re-read sooner when attention moves onto or off him, and every step while he
+   throws (a grenade must not go unseen). Sight line and smoke between comrades at most every 2 s.
+3. **Smoke per (observer, target) pair** (`SMOKE_PAIR_REFRESH_S` 1.5 s, half the puff interval;
+   same 2 m cells; reset when a canister lands), plus an exact union-bbox prefilter in
+   `smoke_transmittance_on`.
+4. **situation / clearance**: `main_threat` once per update; integrate constants per interval;
+   enemy cone test by dot product; `Clearance` uses core's block maxima through
+   `Terrain::sight_runs` (one setup per line). `enemy_cues` still calls `atan2` for bearings
+   (≈ 2 % of Ir; open).
+5. **BilletView cache**: rebuilt only when the organisation fingerprint (who can act, is a
+   casualty, carries a message, is broken) changes; exact.
+
+### 9.2a Outcome checks (reference vs round 2, 24 seeds; bocage 72)
+
+- `rb batch`-equivalent per-seed runs, two-proportion z for outcome shares, Welch z for means:
+  - lanzerath, brécourt: all |z| < 1.8;
+  - bocage (72 seeds): defender broken 50 → 64 % (z 1.7), defender held 8 → 1 % (z −1.9), first
+    shot 36.6 → 38.3 s (z 2.3), duration 1009 → 891 s (z −2.6); casualties and rounds |z| ≤ 1.1;
+  - hedgerow, meeting, counterattack: the reference itself carries the old Element artefact,
+    so they are compared with the reference run all-fine (`--no-lod`): all |z| ≤ 1.3 except
+    counterattack US incapacitated 7.8 → 5.5 (z −2.0) and US rounds 311 → 370 (z 2.1). Against
+    the coarse-enabled reference, first shot moves +25 s (hedgerow), +54 s (meeting), +88 s
+    (counterattack): that is the lodcheck fix.
+  - relay: same outcome, 145 → 147 s.
+- `rb validate --runs 24`: the same bands missed as the reference (lower-limb share, hits under
+  183 / 274 m, rounds per hit, Brécourt ×4); "killed / men hit" 0.41 (miss) → 0.39 (ok).
+
+### 9.3 Element tier
+
+- Members of an Element unit (except its leader and detached runners) are INACTIVE: they
+  neither perceive, integrate nor decide. The leader's controller still runs and steers the
+  element. He perceives at `element_s` (2 s) or faster, searching for all able members
+  (`Schedule::eyes`: his detection hazard times their number) and reading his own men by
+  presence (no sight line per comrade).
+- `element_step` runs every `Periods::element` (1 s) with the Entity speed law (Tobler slope,
+  vegetation; speed from the leader's load, mobility and fatigue) and books energy, fatigue and
+  breath as the kernel does.
+- Refinement seeds members' beliefs from the leader's (contacts, fire noticed, threat bearing,
+  comrades' positions). `fidelity::invariants()` is still asserted on every switch.
+- Coarsening needs a steady layout (`settle_s` 30 s within `settle_m` 3 m of the leader); a
+  leader's move from rest refines the unit first; coarsening clears members' own move orders.
+- Cost: 55 k Ir ≈ 10 µs per squad-element-second (target ≤ 50 µs), measured on meeting with all
+  units coarse from 100 s (Ir 300 → 600 s over 8 elements). The fine equivalent is 0.92 M Ir.
+
+**lodcheck** (24 paired seeds, coarse-enabled minus all-fine), reference → round 2:
+- hedgerow first shot −25.1 ± 1.7 s, German incap and US rounds DIFFERENT → all consistent (no
+  unit coarsens before contact any more: the steadiness rule);
+- meeting first shot −52.5 ± 1.2 s, German incap and rounds DIFFERENT → +1.3 ± 0.3 s, everything
+  else consistent (units coarsen at 60–100 s and refine at 125–150 s);
+- counterattack first shot −95.6 ± 71.6 s → consistent.
+
+**lodcheck cause.** The first shot came 25 s (hedgerow) and 52 s (meeting) early with coarse
+enabled, for three reasons found in turn:
+1. Units coarsened at t = 0 with their compact start layout, while in the fine model an HQ
+   strings out 40–60 m behind its platoon leader within the first minute. The coarse platoon
+   leader was further forward and did not wait for his messengers, so the German MG saw him
+   first. Fixed by the steadiness rule and refine-on-start.
+2. The element moved at a different speed than the fine unit (no slope/vegetation; slowest
+   member instead of the leader) and did not book fatigue, so after refinement the fine leader
+   was fresher and faster. Fixed by the Entity speed law and fatigue booking in `element_step`.
+3. Element members perceived nothing and the leader's single search was weaker than 10 pairs of
+   eyes: refinement then started from a weaker picture. Fixed by element-level perception
+   (`eyes`) and belief seeding.
+
+### 9.4 Next plan
+
+1. Structure-of-arrays snapshot per tick and a spatial hash per side for the pair loops
+   (friend pass, enemy vision): expected 1.3–1.5×.
+2. Decision rates inside doctrine (assess / plan at the echelon rate; the kernel now provides
+   `Schedule`): controllers are 19 %.
+3. `FAST_NUMERICS`: `atan2` in `enemy_cues`, `exp` in smoke depth (≈ 8 % of Ir in smoky runs).
+4. Element tier: let squads coarsen at the start of approach marches (the steadiness rule now
+   delays it by 30 s), and derive `refine_m` from the detection-range bound.

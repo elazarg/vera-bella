@@ -1,6 +1,7 @@
 //! Point-mass ballistics with G1 drag, aim error, bodies, walls, near misses, hand grenades.
 //!
-//! The horizontal path of a round is a straight ray (no wind, no spin drift at M1), so people
+//! The horizontal path of a round is a straight ray (crosswind drift is applied as a turn of the
+//! whole path at the aim range; no spin drift at M1), so people
 //! are pre-filtered once per ray by their perpendicular distance to it; only those within the
 //! near-miss radius are tested segment by segment. A ray is re-cast only when a wall
 //! perforation deflects the round.
@@ -164,6 +165,9 @@ struct Cand {
     s_out: f64,
     ground: f64,
     top: f64,
+    /// Height of the micro-relief fold in front of the body, m above `ground`
+    /// (`Terrain::relief_mask_m`; 0 in an excavation or on terrain without micro-relief).
+    relief: f64,
     /// Body reference point for near-miss distance (centre of the silhouette).
     centre: V3,
 }
@@ -279,7 +283,8 @@ fn build_cands(w: &World, shooter: Option<usize>, o: V2, d: V2, s_max: f64, out:
             let r = body_radius(p);
             if lat.abs() < r { let h = (r * r - lat * lat).sqrt(); (s - h, s + h) } else { (1.0, 0.0) }
         };
-        out.push(Cand { idx, s, s_in, s_out, ground, top, centre: p.pos.with_z(ground + top * 0.5) });
+        let relief = w.terrain.relief_mask_m(p.pos);
+        out.push(Cand { idx, s, s_in, s_out, ground, top, relief, centre: p.pos.with_z(ground + top * 0.5) });
     }
 }
 
@@ -457,6 +462,19 @@ impl PointMassBallistics {
                 } else { None };
                 if let Some(sh) = sh { if body.is_none_or(|(bs, _)| sh < bs) { body = Some((sh, ci)) } }
             }
+            // A round that would strike the body below the crest of the fold of ground in front of
+            // it goes into the fold instead. A round coming down steeply (close range, shooter
+            // above the target) clears a fold standing RELIEF_FOLD_DIST in front of the body by
+            // its descent over that distance.
+            let mut fold: Option<f64> = None;
+            if let Some((bs, ci)) = body {
+                let c = sc.cands[ci];
+                if c.relief > 0.0 {
+                    let descent = ((pos.z - p1.z) / ds).max(0.0);
+                    let crest = c.ground + (c.relief - descent * P::RELIEF_FOLD_DIST.v()).max(0.0);
+                    if zat(bs) < crest { fold = Some(bs); body = None; }
+                }
+            }
 
             // Terrain and walls before that.
             let mut stop: Option<V3> = None;
@@ -472,7 +490,8 @@ impl PointMassBallistics {
             // Only the first crossing matters: it stops the round, or a perforation truncates
             // this segment there and the ray is re-cast from the far side.
             let first = if near_ground || wall_here { first_crossing(w, pos, p1, &sc.walls, s0, s1) } else { None };
-            let first = first.filter(|cr| body.is_none_or(|(bs, _)| s0 + cr.t * ds < bs));
+            let first = first.filter(|cr| body.or(fold.map(|f| (f, 0))).is_none_or(|(bs, _)| s0 + cr.t * ds < bs));
+            if first.is_none() { if let Some(f) = fold { stop = Some(pos.lerp(p1, (f - s0) / ds)); } }
             if let Some(cr) = first {
                 let s_cr = s0 + cr.t * ds;
                 let at = pos.lerp(p1, cr.t);
@@ -733,7 +752,12 @@ impl BallisticsModel for PointMassBallistics {
         let muzzle = (shooter.pos + fwd * 0.7).with_z(g0 + (shooter.posture.eye_height_m() - P::MUZZLE_BELOW_EYE.v()).max(0.2));
         let dxy = req.aim.xy() - muzzle.xy();
         let range = dxy.len().max(1.0);
-        let az0 = dxy.y.atan2(dxy.x);
+        // Crosswind drift (Didion's lag rule, exact for a point mass in a uniform crosswind:
+        // drift = crosswind x (time of flight - range / muzzle velocity); grade A). The shooter
+        // makes no allowance: battle sight is held on the target in the fire fight (grade D).
+        // Taken at the aim range, as a turn of the whole path.
+        let lag = (zt.tof(range) - range / wt.muzzle_v.v().max(1.0)).max(0.0);
+        let az0 = dxy.y.atan2(dxy.x) + w.wind.dot(V2::from_angle(dxy.y.atan2(dxy.x)).perp()) * lag / range;
         let el_los = (req.aim.z - muzzle.z).atan2(range);
         // Under fire (P::COMBAT_UNAIMED): never fully range-standard aimed fire.
         let combat = shooter.belief.under_fire_at.is_some_and(|t0| w.t - t0 <= P::COMBAT_WINDOW_S.v());
@@ -785,6 +809,20 @@ impl BallisticsModel for PointMassBallistics {
                 out.push(self.fly(w, si, wt, muzzle, az, el, rng, &mut sc));
             }
         }
+        // DIAG-TMP
+        {
+            let cls = wt.automatic as usize;
+            let k = (combat as usize) * 2 + req.aimed_at_contact as usize;
+            let b = ((range / 45.72) as usize).min(9);
+            let hits = out.iter().filter(|o| o.hit.as_ref().is_some_and(|h| w.persons[h.victim.0 as usize].side != shooter.side)).count() as u64;
+            DIAG[cls][k][b][0].fetch_add(req.rounds as u64, std::sync::atomic::Ordering::Relaxed);
+            DIAG[cls][k][b][1].fetch_add(hits, std::sync::atomic::Ordering::Relaxed);
+            for o in &out { if let Some(h) = &o.hit { let v = &w.persons[h.victim.0 as usize]; if v.side != shooter.side {
+                let pi = match v.posture { Posture::Standing => 0, Posture::Kneeling => 1, Posture::Prone => 2 } + if v.vel.len() > 0.2 { 3 } else { 0 } + if w.terrain.excavation_at(v.pos).is_some() { 6 } else { 0 };
+                let b2 = ((h.range_m / 91.44) as usize).min(4);
+                DIAGP[b2][pi].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            } } }
+        }
         out
     }
 
@@ -792,4 +830,24 @@ impl BallisticsModel for PointMassBallistics {
         let land = throw_landing(w, thrower, at, rng);
         (land, self.detonate(w, thrower, land, rng))
     }
+}
+
+// DIAG-TMP
+#[allow(clippy::declare_interior_mutable_const)]
+const Z: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+#[allow(clippy::declare_interior_mutable_const)]
+const Z2: [std::sync::atomic::AtomicU64; 2] = [Z, Z];
+#[allow(clippy::declare_interior_mutable_const)]
+const Z3: [[std::sync::atomic::AtomicU64; 2]; 10] = [Z2, Z2, Z2, Z2, Z2, Z2, Z2, Z2, Z2, Z2];
+#[allow(clippy::declare_interior_mutable_const)]
+const Z4: [[[std::sync::atomic::AtomicU64; 2]; 10]; 4] = [Z3, Z3, Z3, Z3];
+pub static DIAG: [[[[std::sync::atomic::AtomicU64; 2]; 10]; 4]; 2] = [Z4, Z4];
+const Z9: [std::sync::atomic::AtomicU64; 12] = [Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z];
+pub static DIAGP: [[std::sync::atomic::AtomicU64; 12]; 5] = [Z9, Z9, Z9, Z9, Z9];
+pub fn diag_dump() {
+    for b in 0..5 { eprintln!("DIAGP {}yd st/kn/pr still, moving, in hole: {:?}", b * 100, (0..12).map(|i| DIAGP[b][i].load(std::sync::atomic::Ordering::Relaxed)).collect::<Vec<_>>()); }
+    for c in 0..2 { for k in 0..4 {
+        let v: Vec<String> = (0..10).map(|b| { let r = DIAG[c][k][b][0].load(std::sync::atomic::Ordering::Relaxed); let h = DIAG[c][k][b][1].load(std::sync::atomic::Ordering::Relaxed); format!("{r}/{h}") }).collect();
+        eprintln!("DIAG auto={c} combat={} seen={} : {}", k / 2, k % 2, v.join(" "));
+    } }
 }

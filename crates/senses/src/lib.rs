@@ -594,6 +594,14 @@ impl HumanSenses {
                     if tau <= k::MIN_TRANSMITTANCE.v() { self.tracks[idx] = None; continue }
                     smoke_ts = ts;
                 }
+                // A tracked man who lies or stands still and does not fire is lost from view at
+                // rate (1 - g) / TRACK_KEEP_QUIET_S, g the size response that also governs
+                // finding him (k::TRACK_KEEP_QUIET_S): close up he stays in sight, far off he is
+                // lost within seconds and must be found again by search.
+                if tracked && !down && !tgt.firing && tgt.gait == Gait::Still {
+                    let mu = (1.0 - size_response(posture, r)) / k::TRACK_KEEP_QUIET_S.v();
+                    if !fails(pair_draw(key_o ^ 0x7E57_10C5_A11E_D0FF, t), mu * dt) { self.tracks[idx] = None; continue }
+                }
                 if !tracked {
                     if fails(u, lam_max * tau * dt) { continue }
                     let mut b = Rng::stream(w.seed, &[tag::PERCEPTION, 0xB1A5, o as u64, t as u64, w.tick]);

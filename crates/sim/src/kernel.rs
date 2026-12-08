@@ -56,8 +56,10 @@ impl Default for Periods { fn default() -> Self { Periods { perceive: 5, physiol
 /// Per-person, per-state rates of perception, belief integration and decision (docs/04 §4,
 /// docs/05 §6.1). A man's attention and decision tempo follow his situation: under fire or
 /// watching an enemy he looks and reacts every perception period (0.5 s, docs/04 §4 rifleman);
-/// alert (fire heard close in the last minute, or an enemy known but not in view) every 1 s;
-/// quiet (no threat believed) every 2 s. The state is read from his own body, nerve and belief
+/// alert (fire heard close in the last minute, or an enemy known but not in view) every
+/// `alert_s`; quiet (no threat believed) every 2 s. `alert_s` defaults to 0.5 s: at 1 s (docs/04
+/// §4 allows it) bocage moved from 50 % to 71 % defender broken over 72 seeds (z 2.6, docs/05
+/// §9.2), outside noise; at 0.5 s it is within noise. The state is read from his own body, nerve and belief
 /// (P3). Men are staggered by roster index over the periods, so ticks stay balanced. Every
 /// period is a multiple of `Periods::perceive`.
 ///
@@ -96,7 +98,7 @@ pub struct Rates {
 }
 impl Default for Rates {
     fn default() -> Self {
-        Rates { enabled: true, contact_s: 0.5, alert_s: 1.0, quiet_s: 2.0, leader_s: 1.0, element_s: 2.0,
+        Rates { enabled: true, contact_s: 0.5, alert_s: 0.5, quiet_s: 2.0, leader_s: 1.0, element_s: 2.0,
             contact_fire_s: 10.0, contact_seen_s: 5.0, contact_near_m: 150.0, alert_fire_s: 60.0, wake_shot_m: 200.0, wake_blast_m: 50.0 }
     }
 }
