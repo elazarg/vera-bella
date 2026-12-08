@@ -12,7 +12,7 @@
 //! the enemy's direction (belief `under_fire_at`, `threat_bearing`), so he looks every 0.5 s
 //! (kernel `Rates`, Alert) and is in the fight (rb-effects COMBAT_UNAIMED). Nobody starts with
 //! the enemy as a contact: each must see him first.
-use crate::era1944;
+use crate::pack;
 use crate::scenario::*;
 use crate::stats::Outcome;
 use crate::Sim;
@@ -80,7 +80,7 @@ impl<'a> Ex<'a> {
     /// share one signal plan (the assault's "shift fire" whistle reaches the base of fire).
     fn section(&mut self) -> UnitId { self.unit_at("Section", US, None, Echelon::Platoon) }
     fn unit_at(&mut self, name: &str, side: Side, parent: Option<UnitId>, echelon: Echelon) -> UnitId {
-        let sig = if side == US { era1944::us_signals() } else { era1944::german_signals() };
+        let sig = pack::current().signals(side);
         let u = self.b.unit(name, side, echelon, parent, sig, Q);
         self.b.w.unit_mut(u).formation = Formation::Line;
         self.b.w.unit_mut(u).interval_m = 4.0;
@@ -115,7 +115,7 @@ fn hold(w: &mut World, u: UnitId, pos: V2, facing: f64) { give_order(w, u, Task:
 // ------------------------------------------------------------------ duels
 
 fn duel(cfg: &ScenarioConfig, terrain: &Terrain, us_w: (&str, u32), ger_w: (&str, u32), us_pos: V2, ger_pos: V2, posture: Posture) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     let (ua, ga, a, g);
     {
         let mut e = Ex { b: Builder::new(&mut w) };
@@ -142,7 +142,7 @@ pub fn duel_trench(cfg: &ScenarioConfig, t: &Terrain) -> World { duel(cfg, t, ("
 /// A Thompson gunner walks up the trench leg to the corner and rounds it into the bay, where an
 /// MP 40 gunner waits crouched 8 m past the corner, facing it. Both alert.
 pub fn traverse(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     let (ua, ga, a, g);
     let (start, wait, goal) = (V2::new(80.0, 64.0), V2::new(88.0, 80.0), V2::new(80.0, 84.9)); // (a Move ends within 5 m of its point: here at the junction)
     {
@@ -186,7 +186,7 @@ fn support(w: &mut World, mg: UnitId, target: V2) {
 }
 
 fn pair_world(cfg: &ScenarioConfig, terrain: &Terrain, o: Assault) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     let bay = V2::new(80.0, 80.0);
     let north = FRAC_PI_2;
     let (asl, ger, g, mg) = {
@@ -218,7 +218,7 @@ pub fn pair_grenade(cfg: &ScenarioConfig, t: &Terrain) -> World { pair_world(cfg
 pub fn pair_supported(cfg: &ScenarioConfig, t: &Terrain) -> World { pair_world(cfg, t, Assault { grenades: 0, support: true }) }
 
 fn team_world(cfg: &ScenarioConfig, terrain: &Terrain, o: Assault) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     let end = V2::new(80.0, 80.0);
     let north = FRAC_PI_2;
     let (asl, ger, mg) = {

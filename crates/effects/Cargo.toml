@@ -5,3 +5,6 @@ version.workspace = true
 
 [dependencies]
 rb-core.workspace = true
+
+[dev-dependencies]
+rb-data.workspace = true

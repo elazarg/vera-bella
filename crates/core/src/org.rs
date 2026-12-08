@@ -10,28 +10,23 @@ pub enum Billet {
     MgGunner, MgAssistant, MgAmmo,
 }
 impl Billet {
-    /// What the billet is, as the kernel and doctrine ask it (docs/06 step 3). The one place
-    /// that names the 1944 billets; it becomes the role table of an era pack (docs/06 step 5).
-    pub fn traits(self) -> BilletTraits {
+    /// Every billet, in declaration order (the index of a billet is `self as usize`).
+    pub const ALL: [Billet; 16] = {
         use Billet::*;
-        let none = BilletTraits { leader_echelon: None, assistant_leader: false, hq: false, crew_number: None, assistant_to: None, fire_weight: 0, messenger: false, medic: false, scout: false, file_closer: false, rank: 1 };
-        match self {
-            PlatoonLeader => BilletTraits { leader_echelon: Some(Echelon::Platoon), hq: true, rank: 9, ..none },
-            PlatoonSergeant => BilletTraits { leader_echelon: Some(Echelon::Platoon), assistant_leader: true, hq: true, rank: 8, ..none },
-            Guide => BilletTraits { hq: true, file_closer: true, rank: 6, ..none },
-            Messenger => BilletTraits { hq: true, messenger: true, ..none },
-            Medic => BilletTraits { hq: true, medic: true, rank: 3, ..none },
-            SquadLeader => BilletTraits { leader_echelon: Some(Echelon::Squad), hq: true, rank: 7, ..none },
-            AsstSquadLeader => BilletTraits { leader_echelon: Some(Echelon::Squad), assistant_leader: true, rank: 5, ..none },
-            Scout => BilletTraits { scout: true, ..none },
-            Rifleman | Grenadier => none,
-            AutoRifleman => BilletTraits { crew_number: Some(0), fire_weight: 1, ..none },
-            AsstAutoRifleman => BilletTraits { crew_number: Some(1), assistant_to: Some(AutoRifleman), ..none },
-            AmmoBearer => BilletTraits { crew_number: Some(2), assistant_to: Some(AutoRifleman), ..none },
-            MgGunner => BilletTraits { crew_number: Some(0), fire_weight: 2, ..none },
-            MgAssistant => BilletTraits { crew_number: Some(1), assistant_to: Some(MgGunner), ..none },
-            MgAmmo => BilletTraits { crew_number: Some(2), assistant_to: Some(MgGunner), ..none },
-        }
+        [PlatoonLeader, PlatoonSergeant, Guide, Messenger, Medic, SquadLeader, AsstSquadLeader, Scout, Rifleman, Grenadier, AutoRifleman, AsstAutoRifleman, AmmoBearer, MgGunner, MgAssistant, MgAmmo]
+    };
+    /// The role id used in era packs (the variant name).
+    pub fn name(self) -> &'static str {
+        use Billet::*;
+        match self { PlatoonLeader => "PlatoonLeader", PlatoonSergeant => "PlatoonSergeant", Guide => "Guide", Messenger => "Messenger", Medic => "Medic", SquadLeader => "SquadLeader", AsstSquadLeader => "AsstSquadLeader", Scout => "Scout", Rifleman => "Rifleman", Grenadier => "Grenadier", AutoRifleman => "AutoRifleman", AsstAutoRifleman => "AsstAutoRifleman", AmmoBearer => "AmmoBearer", MgGunner => "MgGunner", MgAssistant => "MgAssistant", MgAmmo => "MgAmmo" }
+    }
+    /// The billet of a role id (exact variant name).
+    pub fn from_name(s: &str) -> Option<Billet> { Billet::ALL.into_iter().find(|b| b.name() == s) }
+    /// What the billet is, as the kernel and doctrine ask it (docs/06 step 3): the role table
+    /// of the era pack in use (`org/roles.toml`, docs/06 step 5), installed with
+    /// [`install_role_traits`] before any person is built.
+    pub fn traits(self) -> BilletTraits {
+        ROLE_TRAITS.get().expect("no role traits installed: load an era pack first (rb-data `install_roles`)")[self as usize]
     }
     /// Leads a unit, or is its second in command.
     pub fn is_leader(self) -> bool { self.traits().leader_echelon.is_some() }
@@ -40,6 +35,18 @@ impl Billet {
     /// Seniority of the billet for settling conflicting claims in one decision step (higher
     /// wins; kernel arbitration). Leaders by echelon, then the rest.
     pub fn rank(self) -> u8 { self.traits().rank }
+}
+
+/// Role traits of the era pack in use, by billet index. Set once per process, before any
+/// scenario is built (packs load before the run, docs/06 §3.1), so every run of a process sees
+/// the same table.
+static ROLE_TRAITS: std::sync::OnceLock<[BilletTraits; 16]> = std::sync::OnceLock::new();
+
+/// Install the role traits (by billet index). A second call with the same table does nothing;
+/// one with a different table is an error (one role table per process).
+pub fn install_role_traits(t: [BilletTraits; 16]) -> Result<(), String> {
+    let cur = ROLE_TRAITS.get_or_init(|| t);
+    if *cur == t { Ok(()) } else { Err("a different role table is already installed in this process".into()) }
 }
 
 /// Capability tags of a billet: what it does, not what an army calls it (docs/06 step 3).

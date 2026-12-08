@@ -1,0 +1,53 @@
+# German Army, 1944: the army record and its organisation tables (docs/06 step 5). The keys
+# are described in org/us.toml.
+
+[army.german]
+name = "German"
+doctrine = "german"
+grenade = "M24"
+smoke = "Nb.Hgr. 39"
+
+# German rifle platoon (Schützenzug, 1944 pattern, simplified): Zugtrupp of 4 and three
+# 10-man Gruppen, in line (Schützenkette) across the given frontage.
+[unit.german_platoon]
+army = "german"
+name = "Zug"
+echelon = "platoon"
+source = "Schützenzug, 1944 pattern, simplified"
+
+[unit.german_platoon.hq]
+behind_m = 40.0
+first_m = -6.0
+step_m = 4.0
+jitter_m = 1.0
+grenades = 2
+members = [
+    { role = "PlatoonLeader", weapon = "MP 40", spare = 160 },
+    { role = "PlatoonSergeant", weapon = "Kar 98k", spare = 60 },
+    { role = "Messenger", weapon = "Kar 98k", spare = 60 },
+    { role = "Messenger", weapon = "Kar 98k", spare = 60 },
+]
+
+[unit.german_platoon.squads]
+names = ["1. Gruppe", "2. Gruppe", "3. Gruppe"]
+echelon = "squad"
+frontage_share = 3.0
+formation = "line"
+place_interval_m = 6.0
+jitter_m = 0.5
+grenades = 3
+members = [
+    { role = "SquadLeader", weapon = "MP 40", spare = 160 },
+    { role = "AsstSquadLeader", weapon = "Kar 98k", spare = 60 },
+    { role = "MgGunner", weapon = "MG 42", spare = 900, unless = "no_mg" },
+    { role = "MgAssistant", weapon = "Kar 98k", spare = 60, unless = "no_mg" },
+    { role = "MgAmmo", weapon = "Kar 98k", spare = 60, unless = "no_mg" },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, only = "no_mg" },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, only = "no_mg" },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, only = "no_mg" },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60 },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60 },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60 },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60 },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60 },
+]

@@ -17,9 +17,9 @@
   #ov { pointer-events:none; }
   .plate { position:absolute; background:var(--plate); border:1px solid var(--rule); box-shadow:0 2px 10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,240,200,.04); }
   .kicker { font-size:10px; letter-spacing:.22em; color:var(--brass); text-transform:uppercase; }
-  #brief { left:12px; top:12px; max-width:520px; padding:9px 12px 10px; }
+  #brief { left:12px; top:12px; max-width:min(520px, calc(50vw - 92px)); padding:9px 12px 10px; }
   #brief h1 { font:600 17px/1.2 var(--serif); margin:3px 0 3px; letter-spacing:.02em; }
-  #brief .sub { color:var(--dim); font-size:11px; }
+  #brief .sub { color:var(--dim); font-size:11px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
   #tally { right:12px; top:12px; padding:8px 12px; display:grid; grid-template-columns:auto auto; gap:2px 16px; min-width:300px; }
   #tally .side { font:600 12px var(--serif); letter-spacing:.08em; text-transform:uppercase; }
   #tally .n { font-variant-numeric:tabular-nums; color:var(--dim); }
@@ -41,7 +41,7 @@
   #minimap { right:12px; bottom:96px; padding:6px; }
   #mm { display:block; cursor:crosshair; }
   #minimap .kicker { margin:0 0 4px 2px; }
-  #inspect { right:12px; top:84px; width:300px; padding:10px 12px; display:none; max-height:calc(100% - 420px); overflow:auto; }
+  #inspect { right:12px; top:84px; width:300px; padding:10px 12px; display:none; max-height:max(160px, calc(100% - 440px)); overflow:auto; }
   #inspect h2 { font:600 15px var(--serif); margin:2px 0 2px; }
   #inspect .row { display:flex; justify-content:space-between; border-bottom:1px dotted #3c372b; padding:2px 0; }
   #inspect .row span:first-child { color:var(--dim); }
@@ -64,17 +64,39 @@
   #loading .msg { font:15px var(--serif); color:var(--dim); }
   .file { position:relative; overflow:hidden; display:inline-block; }
   .file input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+  @media (max-width:820px) { #tally { min-width:0; } #ticker { width:calc(100% - 290px); } }
+  /* replay browser (gallery manifest): a drawer over the left column, above the loading screen */
+  #gallery { left:12px; top:12px; bottom:96px; width:min(460px, calc(100% - 24px)); display:none; flex-direction:column; z-index:11; padding:9px 0 6px; }
+  #gallery.open { display:flex; }
+  #gallery .hd { display:flex; align-items:center; gap:6px; padding:0 12px 6px; border-bottom:1px solid var(--rule); }
+  #gallery .hd .kicker { flex:1; }
+  #gallery .hd button { padding:1px 7px; }
+  #galList { overflow:auto; flex:1; padding:2px 0; }
+  #galList .grp { margin:8px 12px 2px; color:var(--brass); font-size:10px; letter-spacing:.14em; text-transform:uppercase; }
+  #galList .gi { padding:4px 12px 4px 10px; border-left:2px solid transparent; cursor:pointer; }
+  #galList .gi:hover { background:rgba(255,240,200,.05); border-left-color:var(--rule); }
+  #galList .gi.cur { background:rgba(201,168,90,.12); border-left-color:var(--brass); }
+  #galList .gi .l1 { display:flex; gap:8px; align-items:baseline; }
+  #galList .gi .nm { font:600 13px var(--serif); color:var(--ink); }
+  #galList .gi .sd { color:var(--faint); font-size:11px; }
+  #galList .gi .oc { margin-left:auto; color:var(--brass); font-size:10px; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; }
+  #galList .gi .l2 { color:var(--dim); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #galFoot { padding:5px 12px 0; border-top:1px solid var(--rule); color:var(--faint); font-size:10.5px; }
+  #status { left:50%; transform:translateX(-50%); top:70px; padding:4px 12px; color:var(--dim); font-size:11px; display:none; z-index:6; max-width:60%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <canvas id="ov"></canvas>
 
-<div id="brief" class="plate"><div class="kicker">Observer · after-action replay</div><h1 id="title">—</h1><div class="sub" id="sub"></div><div id="help"><kbd>drag</kbd> pan · <kbd>wheel</kbd> zoom · <kbd>Q/E</kbd> rotate · <kbd>space</kbd> play · <kbd>←/→</kbd> 10 s · <kbd>click</kbd> inspect · <kbd>F</kbd> follow · <kbd>M</kbd> markers</div></div>
+<div id="brief" class="plate"><div class="kicker">Observer · after-action replay</div><h1 id="title">—</h1><div class="sub" id="sub"></div><div id="help"><kbd>drag</kbd> pan · <kbd>wheel</kbd> zoom · <kbd>Q/E</kbd> rotate · <kbd>space</kbd> play · <kbd>←/→</kbd> 10 s · <kbd>click</kbd> inspect · <kbd>F</kbd> follow · <kbd>M</kbd> markers<span id="helpGal" style="display:none"> · <kbd>G</kbd> replays · <kbd>[ ]</kbd> prev/next</span></div></div>
 <div id="clockbox" class="plate"><div id="clock">0:00</div><div id="outcome"></div></div>
 <div id="tally" class="plate"></div>
 <div id="ticker"></div>
 <div id="inspect" class="plate"></div>
+<div id="status" class="plate"></div>
+<div id="gallery" class="plate"><div class="hd"><span class="kicker" id="galTitle">Replays</span><button id="galPrev" title="previous replay ([)">‹</button><button id="galNext" title="next replay (])">›</button><button id="galClose" title="close (G or Esc)">✕</button></div>
+  <div id="galList"></div><div id="galFoot"></div></div>
 <div id="minimap" class="plate"><div class="kicker">Map</div><canvas id="mm"></canvas></div>
 <div id="bar" class="plate">
   <div class="grp">
@@ -85,6 +107,7 @@
   <div class="grp">
     <button id="rotl" title="rotate view (Q)">⟲</button><button id="rotr" title="rotate view (E)">⟳</button>
     <button id="mk" class="on" title="side markers (M)">Markers</button>
+    <button id="gal" title="browse replays (G)" style="display:none">Replays</button>
     <span class="btn file">Open…<input type="file" id="file" accept=".json,application/json"></span>
   </div>
 </div>
@@ -833,6 +856,7 @@ class Batch {
   }
   upload() { gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.data.subarray(0, this.n * 16), this.dyn ? gl.STREAM_DRAW : gl.STATIC_DRAW); }
   draw() { if (!this.n) return; gl.bindVertexArray(this.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.n); }
+  dispose() { gl.deleteBuffer(this.buf); gl.deleteVertexArray(this.vao); this.data = null; }
 }
 
 // ---------------------------------------------------------------- 8. SCENE
@@ -879,7 +903,7 @@ function buildTerrainMesh() {
   gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(I), gl.STATIC_DRAW);
   gl.bindVertexArray(null);
-  return { vao, count: I.length, base };
+  return { vao, bufs: [vb, ib], count: I.length, base };
 }
 
 // Static ground features derived from the walls: foxholes (small rings of earth around a man)
@@ -1073,7 +1097,7 @@ function buildWalls(scen) {
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
   for (let k = 0; k < 4; k++) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 3, gl.FLOAT, false, 48, k * 12); }
   gl.bindVertexArray(null);
-  return { vao, count: data.length / 12 };
+  return { vao, bufs: [vb], count: data.length / 12 };
 }
 
 function buildScenery(scen) {
@@ -1133,6 +1157,14 @@ function buildScene() {
   let hs = 0; for (const h of TER.height) hs += h; cam.tz = hs / TER.height.length * TUNE.zEx;
   depthRange = Math.hypot(TER.w, TER.h) + 400;
   return scen;
+}
+
+// Free every GL object of a scene (before another replay is loaded).
+function disposeScene(S) {
+  if (!S) return;
+  for (const t of [S.albedo, S.veg, S.atlasTex, S.soldierTex]) gl.deleteTexture(t);
+  for (const o of [S.terrain, S.walls]) { gl.deleteVertexArray(o.vao); for (const b of o.bufs) gl.deleteBuffer(b); }
+  for (const b of [S.static.sb, S.static.sh, ...Object.values(S.dyn)]) b.dispose();
 }
 
 // ---------------------------------------------------------------- 9. FRAME
@@ -1378,7 +1410,7 @@ let tallyCache = '', lastTickerKey = '', inspectKey = '', inspectTab = 'state';
 
 function setupUI() {
   $('title').textContent = M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1) + (M.meta.seed !== undefined ? ` · seed ${M.meta.seed}` : '');
-  $('sub').textContent = M.summary + (M.version < 2 ? ' (schema v1 replay: reduced detail)' : '');
+  $('sub').textContent = M.summary + (M.version < 2 ? ' (schema v1 replay: reduced detail)' : ''); $('sub').title = M.summary;
   // minimap base: albedo with hill shading, fitted into ~220 px
   const t = TER, maxS = 220; mmScale = Math.min(maxS / t.w, maxS / t.h);
   mm.width = Math.round(t.w * mmScale); mm.height = Math.round(t.h * mmScale);
@@ -1613,7 +1645,14 @@ function setSpeed(s) { speed = s; document.querySelectorAll('[data-speed]').forE
 $('rotl').onclick = () => rotate(-1); $('rotr').onclick = () => rotate(1);
 $('mk').onclick = () => { showMarkers = !showMarkers; $('mk').classList.toggle('on', showMarkers); };
 addEventListener('keydown', e => {
-  if (!M) return; const k = e.key.toLowerCase(), pan = 120 / cam.zoom;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), pan = 120 / cam.zoom;
+  if (GAL.entries.length) { // replay browser keys work with or without a replay loaded
+    if (k === 'g') { toggleGallery(); return; }
+    if (k === '[' || k === ']' || k === 'pageup' || k === 'pagedown') { e.preventDefault(); stepReplay(k === ']' || k === 'pagedown' ? 1 : -1); return; }
+    if (k === 'escape' && GAL.open) { toggleGallery(false); return; }
+  }
+  if (!M) return;
   if (k === ' ') { e.preventDefault(); togglePlay(); }
   else if (k === 'q') rotate(-1); else if (k === 'e') rotate(1);
   else if (k === 'arrowleft') tNow = Math.max(0, tNow - 10); else if (k === 'arrowright') tNow = Math.min(M.duration, tNow + 10);
@@ -1637,11 +1676,29 @@ function frame(now) {
 }
 
 // ---------------- loading
-async function loadJSON(obj) {
-  $('lmsg').textContent = 'Building terrain and figures…';
+// One replay at a time. Loading another (browser, prev/next, file, drop, back/forward) frees the
+// previous scene's GL objects and resets selection, follow, playback, timeline and HUD caches.
+// While a replay is shown the next one loads behind it (progress in #status); a failed load
+// leaves the current one in place. The first load uses the full-screen loading plate.
+let loadToken = 0;
+function status(msg) {
+  if (!M) { $('lmsg').textContent = msg; return; }
+  const el = $('status'); el.textContent = msg; el.style.display = msg ? 'block' : 'none';
+}
+function resetView() {
+  playing = false; $('play').textContent = '▶ Play'; tNow = 0;
+  Selection.id = -1; Selection.hover = -1; cam.follow = -1; cam.rot = 0; drag = null;
+  tallyCache = ''; lastTickerKey = ''; inspectKey = ''; inspectTab = 'state'; mmBase = null;
+  $('ticker').innerHTML = ''; $('inspect').style.display = 'none'; $('inspect').innerHTML = '';
+}
+async function loadJSON(obj, initial, token = loadToken) {
+  status('Building terrain and figures…');
   await new Promise(r => setTimeout(r, 20));
+  if (token !== loadToken) return; // superseded by a later load
   const t0 = performance.now();
-  M = decode(obj); SCENE = buildScene(); setupUI();
+  const next = decode(obj); // throws on a malformed file before anything is torn down
+  disposeScene(SCENE); SCENE = null; resetView();
+  M = next; SCENE = buildScene(); setupUI();
   // initial camera: attackers advance up-screen; frame the attackers and the objective
   const [s0] = sampleAt(M, 0); const att = M.meta.attacker ?? 0; let ax = 0, ay = 0, n = 0;
   for (let i = 0; i < M.np; i++) if (M.persons[i].side === att) { ax += M.X[s0 * M.np + i]; ay += M.Y[s0 * M.np + i]; n++; }
@@ -1653,8 +1710,8 @@ async function loadJSON(obj) {
   const span = Math.hypot(obj2[0] - ax, obj2[1] - ay) + 120;
   cam.W = glc.clientWidth; cam.H = glc.clientHeight; cam.zoom = clamp(Math.min(cam.W, cam.H * 1.3) / span, 0.6, 12);
   tNow = 0;
-  applyParams();
-  $('loading').style.display = 'none';
+  if (initial) applyParams();
+  $('loading').style.display = 'none'; status('');
   console.log(`scene built in ${(performance.now() - t0).toFixed(0)} ms: ${M.np} persons, ${M.ns} samples, ${SCENE.statics.length} scenery sprites, ${M.nShots} shots`);
 }
 function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel, follow, x, y, play, speed, markers, tab (state|trace)
@@ -1670,18 +1727,103 @@ function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel
   if (q.has('markers')) { showMarkers = q.get('markers') !== '0'; $('mk').classList.toggle('on', showMarkers); }
   if (q.get('play') === '1') togglePlay();
 }
-async function fetchReplay(url) {
+async function fetchReplay(url, label) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(); let got = 0; const parts = [];
-  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $('lmsg').textContent = `Loading replay… ${(got / 1048576).toFixed(1)}${total ? ' / ' + (total / 1048576).toFixed(1) : ''} MB`; }
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; status(`Loading ${label}… ${(got / 1048576).toFixed(1)}${total ? ' / ' + (total / 1048576).toFixed(1) : ''} MB`); }
   return JSON.parse(await new Blob(parts).text());
 }
-const fileOpen = e => { const f = e.target.files[0]; if (!f) return; $('loading').style.display = 'flex'; $('lmsg').textContent = 'Reading ' + f.name + '…'; f.text().then(s => loadJSON(JSON.parse(s))).catch(err => { $('lmsg').textContent = 'Could not read replay: ' + err.message; console.error(err); }); };
+// src: a URL (string) or a File. Resolves true once shown, false if it failed or was superseded.
+async function openReplay(src, { initial = false, history: hist = null } = {}) {
+  const token = ++loadToken, isFile = typeof src !== 'string', label = isFile ? src.name : src.split('/').pop();
+  if (!M) $('loading').style.display = 'flex';
+  try {
+    status((isFile ? 'Reading ' : 'Loading ') + label + '…');
+    const obj = isFile ? JSON.parse(await src.text()) : await fetchReplay(src, label);
+    if (token !== loadToken) return false;
+    await loadJSON(obj, initial, token);
+    if (token !== loadToken) return false;
+  } catch (err) {
+    if (token !== loadToken) return false;
+    if (M) setTimeout(() => { if (token === loadToken) status(''); }, 6000);
+    status(M ? `Could not load ${label}: ${err.message}` : `No replay loaded (${err.message}). Open a file generated by: rb replay --scenario NAME --out replay.json` + (GAL.entries.length ? ', or press G to browse the replays' : '')); console.error(err);
+    return false;
+  }
+  GAL.cur = isFile ? -1 : GAL.entries.findIndex(e => sameURL(e.src, src));
+  if (hist) { // keep ?replay= in step (the gallery= parameter is kept, view parameters are dropped)
+    const q = new URLSearchParams(location.search), g = q.get('gallery');
+    const url = isFile ? location.pathname + (g ? '?gallery=' + encodeURIComponent(g) : '') : location.pathname + '?replay=' + src.split('/').map(encodeURIComponent).join('/') + (g ? '&gallery=' + encodeURIComponent(g) : '');
+    history[hist === 'push' ? 'pushState' : 'replaceState'](null, '', url);
+  }
+  renderGallery();
+  return true;
+}
+const sameURL = (a, b) => new URL(a, location.href).href === new URL(b, location.href).href;
+const fileOpen = e => { const f = e.target.files[0]; if (f) openReplay(f, { history: 'replace' }); e.target.value = ''; };
 $('file').onchange = fileOpen; $('file2').onchange = fileOpen;
 addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) fileOpen({ target: { files: [f] } }); });
-const src = new URLSearchParams(location.search).get('replay') || 'replay.json';
-fetchReplay(src).then(loadJSON).catch(err => { $('lmsg').textContent = `No replay loaded (${err.message}). Open a file generated by: rb replay --scenario NAME --out replay.json`; console.error(err); });
+addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) openReplay(f, { history: 'replace' }); });
+addEventListener('popstate', () => openReplay(new URLSearchParams(location.search).get('replay') || GAL.entries[0]?.src || 'replay.json'));
+
+// ---------------- replay browser
+// Reads a gallery manifest written by `rb gallery` (render/SCHEMA.md, "Gallery manifest"):
+// ?gallery=URL, default gallery/index.json next to this page. Without one the browser stays
+// hidden and the viewer works on a single replay (?replay=, Open…, drop) as before.
+const GAL = { entries: [], kinds: [], cur: -1, open: false };
+const escA = s => esc(String(s)).replace(/"/g, '&quot;');
+const prettyOutcome = s => s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+function setupGallery(man, url) {
+  if (!man || !Array.isArray(man.entries) || !man.entries.length) return;
+  const dir = url.slice(0, url.lastIndexOf('/') + 1); // entry files are relative to the manifest
+  GAL.entries = man.entries.filter(e => e && typeof e.file === 'string').map(e => ({ ...e, src: /^[a-z]+:|^\//i.test(e.file) ? e.file : dir + e.file }));
+  GAL.kinds = [...(man.kinds || []), ...GAL.entries.map(e => e.kind || 'other')].filter((k, i, a) => a.indexOf(k) === i);
+  if (!GAL.entries.length) return;
+  $('gal').style.display = ''; $('helpGal').style.display = '';
+  $('galFoot').textContent = `${GAL.entries.length} replays · build ${man.build || '?'}${man.pack ? ' · pack ' + man.pack.id : ''} · ${((man.total_bytes || 0) / 1048576).toFixed(0)} MB`;
+  renderGallery();
+}
+function casualtyLine(e) {
+  const sides = (e.sides || []).filter(s => s.strength > 0).map(s => `${s.name} ${s.incapacitated}/${s.strength} down${s.killed ? ` (${s.killed} killed)` : ''}${s.wounded ? `, ${s.wounded} wounded` : ''}`);
+  return sides.join(' · ') + (e.duration_s !== undefined ? ` · ${fmtT(e.duration_s)}` : '');
+}
+function renderGallery() {
+  if (!GAL.entries.length) return;
+  $('galTitle').textContent = GAL.cur >= 0 ? `Replays · ${GAL.cur + 1} of ${GAL.entries.length}` : `Replays · ${GAL.entries.length}`;
+  let html = '';
+  for (const kind of GAL.kinds) {
+    const items = GAL.entries.map((e, i) => [e, i]).filter(([e]) => (e.kind || 'other') === kind);
+    if (!items.length) continue;
+    html += `<div class="grp">${esc(kind)}</div>` + items.map(([e, i]) => `<div class="gi${i === GAL.cur ? ' cur' : ''}" data-i="${i}" title="${escA((e.description || '') + (e.flags?.length ? '\n' + e.flags.join(' ') : ''))}">` +
+      `<div class="l1"><span class="nm">${esc(e.scenario || e.file)}</span><span class="sd">seed ${esc(String(e.seed ?? '?'))}${e.variant ? ' · ' + esc(e.variant) : ''}</span><span class="oc">${esc(prettyOutcome(e.outcome || ''))}</span></div>` +
+      `<div class="l2">${esc(casualtyLine(e))}</div></div>`).join('');
+  }
+  $('galList').innerHTML = html;
+  if (GAL.open) $('galList').querySelector('.gi.cur')?.scrollIntoView({ block: 'nearest' });
+}
+function toggleGallery(on = !GAL.open) {
+  if (!GAL.entries.length) return;
+  GAL.open = on; $('gallery').classList.toggle('open', on); $('gal').classList.toggle('on', on);
+  if (on) $('galList').querySelector('.gi.cur')?.scrollIntoView({ block: 'nearest' });
+}
+function stepReplay(d) {
+  const n = GAL.entries.length; if (!n) return;
+  const i = GAL.cur < 0 ? (d > 0 ? 0 : n - 1) : (GAL.cur + d + n) % n;
+  openReplay(GAL.entries[i].src, { history: 'push' });
+}
+$('galList').onclick = e => { const it = e.target.closest('.gi'); if (!it) return; toggleGallery(false); openReplay(GAL.entries[+it.dataset.i].src, { history: 'push' }); };
+$('gal').onclick = () => toggleGallery(); $('galClose').onclick = () => toggleGallery(false);
+$('galPrev').onclick = () => stepReplay(-1); $('galNext').onclick = () => stepReplay(1);
+
+// Start: the replay named by ?replay=; else, with a manifest, its first entry (browser open);
+// else replay.json as before.
+{
+  const q = new URLSearchParams(location.search), galURL = q.get('gallery') || 'gallery/index.json', src = q.get('replay');
+  fetch(galURL).then(r => r.ok ? r.json() : null).then(m => setupGallery(m, galURL)).catch(() => {}).then(() => {
+    if (src) return openReplay(src, { initial: true });
+    if (GAL.entries.length) { toggleGallery(true); return openReplay(GAL.entries[0].src, { initial: true, history: 'replace' }); }
+    return openReplay('replay.json', { initial: true });
+  });
+}
 requestAnimationFrame(frame);
 </script>
 </body>

@@ -26,5 +26,5 @@ fn main() {
         let g = if g.is_absolute() { g.to_path_buf() } else { std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(g) };
         for f in ["HEAD", "index", "refs"] { println!("cargo:rerun-if-changed={}", g.join(f).display()); }
     }
-    for d in ["crates", "Cargo.toml", "Cargo.lock", "render", "docs"] { println!("cargo:rerun-if-changed={}", root.join(d).display()); }
+    for d in ["crates", "data", "Cargo.toml", "Cargo.lock", "render", "docs"] { println!("cargo:rerun-if-changed={}", root.join(d).display()); }
 }

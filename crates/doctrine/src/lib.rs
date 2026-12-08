@@ -24,15 +24,11 @@ use rb_core::org::{Billet, Echelon};
 use rb_core::{Rng, Time};
 use std::sync::Arc;
 
-// Lets the 1944 doctrine tables (rb-sim `era1944/doctrine.rs`) be included in this crate's
-// tests by path, with the paths they use in rb-sim.
-#[cfg(test)]
-extern crate self as rb_doctrine;
-
 mod clearing;
 mod ground;
 mod individual;
 mod messenger;
+mod pack;
 mod platoon;
 mod squad;
 mod util;
@@ -45,9 +41,9 @@ pub use platoon::PlatoonLeaderPlan;
 pub use squad::SquadLeaderDrill;
 
 /// A doctrine's parameters (docs/06 §3.5): the drills are Rust, the numbers each army gives
-/// them are data. Filled for 1944 US and German doctrine in rb-sim `era1944::doctrine`; a later
-/// step loads them from an era pack. Weapon tables are indexed by `WeaponClass` in declaration
-/// order (Rifle, Carbine, Smg, Lmg, Gpmg, Pistol, Grenade).
+/// them are data, read from an era pack's `[doctrine.<id>]` table by [`DoctrineParams::from_pack`]
+/// (for 1944: `data/eras/1944/doctrine/us.toml` and `german.toml`). Weapon tables are indexed
+/// by `WeaponClass` in declaration order (Rifle, Carbine, Smg, Lmg, Gpmg, Pistol, Grenade).
 #[derive(Clone, Debug)]
 pub struct DoctrineParams {
     pub name: &'static str,

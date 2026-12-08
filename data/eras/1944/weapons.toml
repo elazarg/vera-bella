@@ -1,0 +1,219 @@
+# Weapons and throwables of the 1944 pack (rb-core `WeaponType`, `ThrowableType`), in catalogue
+# order (the order is the type id).
+#
+# Values marked grade A are engineering figures as commonly published for these weapons; they
+# are entered from general references and still need checking against the cited manuals before
+# calibration (docs/01 §14). Grade D values are estimates.
+
+# Unit, grade and source of each weapon field, and the values every weapon shares unless it
+# gives its own.
+[defaults.weapon]
+bullet_kg = { unit = "kg", grade = "A", source = "bullet mass, published ammunition data; verify vs TM" }
+muzzle_v = { unit = "m/s", grade = "A", source = "muzzle velocity, published; verify vs TM / firing table" }
+bc_g1 = { unit = "lb/in2", grade = "B", source = "G1 ballistic coefficient, commonly quoted; verify" }
+dispersion_mrad = { unit = "mrad", grade = "D", source = "weapon+ammunition dispersion 1 sd, estimate from typical group sizes" }
+cyclic_rpm = { unit = "rounds/min", grade = "A", source = "cyclic rate, published" }
+min_interval_s = { unit = "s", grade = "D", source = "manipulation interval between aimed shots, estimate" }
+reload_s = { unit = "s", grade = "D", source = "trained reload time, estimate" }
+mass_kg = { unit = "kg", grade = "A", source = "loaded weapon mass, published" }
+report_db = { unit = "dB SPL @1m", grade = "D", source = "muzzle report, estimate for full-power rifle cartridges" }
+battle_zero_m = { unit = "m", grade = "D", source = "battle-sight zero, estimate from period sight settings; verify vs FM 23-5 / H.Dv." }
+# Fraction of rounds that are tracer as usually loaded. Belted MG ammunition carried tracer for
+# observing fire: US .30 belts were commonly linked 4 ball (or AP) : 1 tracer, and German MG
+# belts carried a Leuchtspur round every 3rd-5th round (grade D: period practice as usually
+# described; verify vs FM 23-45 and H.Dv. 73). Rifle and BAR magazines: ball, occasionally a
+# tracer marker, treated as none here.
+tracer_ratio = { value = 0.0, unit = "fraction", grade = "D", source = "tracer share of the usual load: none in rifle and BAR magazines" }
+# Rounds per stoppage; the catalogue holds its inverse, `stoppage_per_round` (1/round).
+rounds_per_stoppage = { value = 3000, unit = "rounds", grade = "D", source = "stoppage rate of a serviceable weapon with good ammunition, estimate" }
+# One figure for every weapon (a .30-06 ball round is ~27 g, 7.92 mm ~26 g, 9 mm ~12 g,
+# .45 ACP ~21 g): a placeholder until each cartridge is entered from its TM.
+cartridge_kg = { value = 0.025, unit = "kg", grade = "D", source = "mass per round carried, one estimate for all calibres; verify per cartridge" }
+
+[[weapon]]
+name = "M1 rifle"
+class = "rifle"
+bullet_kg = 0.00972
+muzzle_v = 853.0
+bc_g1 = 0.39
+dispersion_mrad = 0.30
+capacity = 8
+cyclic_rpm = 0.0
+min_interval_s = 0.35
+reload_s = 3.0
+mass_kg = 4.9
+automatic = false
+bipod = false
+report_db = 160.0
+battle_zero_m = 275.0
+
+[[weapon]]
+name = "M1 carbine"
+class = "carbine"
+bullet_kg = 0.00713
+muzzle_v = 600.0
+bc_g1 = 0.17
+dispersion_mrad = 0.60
+capacity = 15
+cyclic_rpm = 0.0
+min_interval_s = 0.30
+reload_s = 3.0
+mass_kg = 2.6
+automatic = false
+bipod = false
+report_db = 152.0
+battle_zero_m = 140.0
+
+[[weapon]]
+name = "M1918A2 BAR"
+class = "lmg"
+bullet_kg = 0.00972
+muzzle_v = 853.0
+bc_g1 = 0.39
+dispersion_mrad = 0.45
+capacity = 20
+cyclic_rpm = 450.0
+min_interval_s = 0.5
+reload_s = 4.0
+mass_kg = 9.0
+automatic = true
+bipod = true
+report_db = 160.0
+battle_zero_m = 275.0
+rounds_per_stoppage = { value = 1500, source = "stoppage rate, estimate" }
+
+[[weapon]]
+name = "Kar 98k"
+class = "rifle"
+bullet_kg = 0.0128
+muzzle_v = 760.0
+bc_g1 = 0.58
+dispersion_mrad = 0.30
+capacity = 5
+cyclic_rpm = 0.0
+min_interval_s = 1.6
+reload_s = 3.5
+mass_kg = 4.1
+automatic = false
+bipod = false
+report_db = 160.0
+battle_zero_m = 100.0
+
+[[weapon]]
+name = "MG 42"
+class = "gpmg"
+bullet_kg = 0.0128
+muzzle_v = 755.0
+bc_g1 = 0.58
+dispersion_mrad = 0.60
+capacity = 50
+cyclic_rpm = 1200.0
+min_interval_s = 0.3
+reload_s = 6.0
+mass_kg = 11.6
+automatic = true
+bipod = true
+report_db = 162.0
+battle_zero_m = 200.0
+tracer_ratio = { value = 0.2, source = "German MG belts: a Leuchtspur round every 3rd-5th round, period practice as usually described; verify vs H.Dv. 73" }
+rounds_per_stoppage = { value = 2000, source = "stoppage rate, estimate" }
+
+[[weapon]]
+name = "M1919A4"
+class = "gpmg"
+bullet_kg = 0.00972
+muzzle_v = 853.0
+bc_g1 = 0.39
+dispersion_mrad = 0.45
+capacity = 250
+cyclic_rpm = 450.0
+min_interval_s = 0.3
+reload_s = 8.0
+mass_kg = 14.0
+automatic = true
+bipod = true
+report_db = 162.0
+battle_zero_m = 275.0
+tracer_ratio = { value = 0.2, source = "US .30 belts commonly linked 4 ball (or AP) : 1 tracer, period practice as usually described; verify vs FM 23-45" }
+
+[[weapon]]
+name = "MP 40"
+class = "smg"
+bullet_kg = 0.0080
+muzzle_v = 395.0
+bc_g1 = 0.15
+dispersion_mrad = 1.20
+capacity = 32
+cyclic_rpm = 500.0
+min_interval_s = 0.25
+reload_s = 3.0
+mass_kg = 4.7
+automatic = true
+bipod = false
+report_db = 150.0
+battle_zero_m = 100.0
+rounds_per_stoppage = { value = 1000, source = "stoppage rate, estimate" }
+
+# .45 ACP M1911 ball, 230 gr (14.9 g) at ~280 m/s (TM 9-1215 / TM 9-1904 ammunition data; BC
+# ~0.16 G1 commonly quoted); M1A1 cyclic ~700 rpm, 20- or 30-round box (30 here, the usual
+# airborne load in 1944); ~4.8 kg empty + ~0.7 kg loaded 30-rd magazine (FM 23-40, 1942/1944).
+[[weapon]]
+name = "M1A1 Thompson"
+class = "smg"
+bullet_kg = 0.0149
+muzzle_v = 280.0
+bc_g1 = 0.16
+dispersion_mrad = 1.20
+capacity = 30
+cyclic_rpm = 700.0
+min_interval_s = 0.25
+reload_s = 3.0
+mass_kg = 5.5
+automatic = true
+bipod = false
+report_db = 155.0
+battle_zero_m = 90.0
+
+# Hand grenades and smoke grenades. The US Mk II and the German M24 (Stielhandgranate 24) share
+# every figure here: both were thrown 30-35 m standing (docs/03 row 25), both had a 4-5 s fuse
+# (US Mk II 4-5 s; German M24 4-5 s; grade A/D), both weighed ~0.6 kg.
+[defaults.frag]
+mass_kg = { unit = "kg", grade = "A", source = "grenade mass, published; verify vs TM / H.Dv." }
+throw_s = { value = 1.5, unit = "s", grade = "D", source = "time to take, arm and throw a hand grenade, estimate" }
+fuse_s = { value = 3.5, unit = "s", grade = "D", source = "fuse after release (~5 s from arming: 4-5 s fuse, grade A, less ~1.5 s for the throw), estimate" }
+max_range_standing_m = { value = 33.0, unit = "m", grade = "D", source = "longest throw standing or kneeling, ~0.6 kg grenade (30-35 m, docs/03 row 25)" }
+max_range_prone_m = { value = 18.0, unit = "m", grade = "D", source = "longest throw lying down, estimate" }
+burst_db = { value = 165.0, unit = "dB SPL @1m", grade = "D", source = "burst level of a ~50-170 g TNT filling, estimate" }
+# The radius beyond which rb-effects ignores fragment hits: one figure for both.
+danger_radius_m = { param = "FRAG_RADIUS" }
+
+[defaults.smoke]
+mass_kg = { unit = "kg", grade = "D", source = "smoke grenade mass, estimate; verify vs TM / H.Dv. (not yet in the carried load)" }
+throw_s = { value = 1.5, unit = "s", grade = "D", source = "time to take, arm and throw a hand grenade, estimate" }
+fuse_s = { value = 0.0, unit = "s", grade = "D", source = "the smoke source starts where it lands, at release (no delay modelled)" }
+max_range_standing_m = { value = 30.0, unit = "m", grade = "D", source = "longest throw standing or kneeling, estimate" }
+max_range_prone_m = { value = 15.0, unit = "m", grade = "D", source = "longest throw lying down, estimate" }
+burst_db = { value = 0.0, unit = "dB SPL @1m", grade = "D", source = "no burst" }
+danger_radius_m = { value = 0.0, unit = "m", grade = "D", source = "no burst" }
+
+[[throwable]]
+name = "Mk II"
+kind = "frag"
+mass_kg = 0.6
+
+[[throwable]]
+name = "M24"
+kind = "frag"
+mass_kg = 0.6
+
+[[throwable]]
+name = "M8 HC"
+kind = "smoke"
+smoke = "hc"
+mass_kg = 0.7
+
+[[throwable]]
+name = "Nb.Hgr. 39"
+kind = "smoke"
+smoke = "nb39"
+mass_kg = 0.5

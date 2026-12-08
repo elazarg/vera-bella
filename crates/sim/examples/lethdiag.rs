@@ -91,7 +91,7 @@ fn main() {
                     for (v, f) in first.iter().enumerate() {
                         let Some((rb, ms)) = f else { continue };
                         let dead = sim.w.persons[v].body.dead as u8 as f64;
-                        for key in [format!("all"), format!("first rg {rb}"), format!("first {ms}"), format!("nhits {}", nhits[v].min(4)), format!("ndown>0 {}", ndown[v] > 0), format!("only {}", ["", "frag", "bullet", "mixed"][mask[v] as usize]), format!("only {} n{}", ["", "frag", "bullet", "mixed"][mask[v] as usize], nhits[v].min(4))] {
+                        for key in [format!("all"), format!("first rg {rb}"), format!("first {ms}"), format!("nhits {}", nhits[v].min(4)), format!("ndown>0 {}", ndown[v] > 0), format!("only {}", ["", "frag", "bullet", "mixed"][mask[v] as usize]), format!("only {} n{}", ["", "frag", "bullet", "mixed"][mask[v] as usize], nhits[v].min(4)), if nhits[v] == 1 { format!("single {} {:?}", ["", "frag", "bullet", "mixed"][mask[v] as usize], sim.w.persons[v].body.wounds.first().map(|w| (w.region, ))) } else { "multi".into() }] {
                             men.add(key.clone(), 0, 1.0); men.add(key.clone(), 1, dead);
                             men.add(key.clone(), 2, nhits[v] as f64); men.add(key, 3, if fatal_down[v] && dead > 0.0 { 1.0 } else { 0.0 });
                         }

@@ -95,7 +95,7 @@
 // objective (north of the hedgerow) instead of holding the trench; assault teams bunch at the
 // objective (one grenade can hit 4–5 men); no shift of supporting fire without the platoon plan;
 // the platoon leader issues orders in list order and blocks on an unreachable squad.
-use crate::era1944;
+use crate::pack;
 use crate::scenario::*;
 use rb_core::c2::{Task, Trigger};
 use rb_core::org::{Billet, Echelon, Formation};
@@ -184,7 +184,7 @@ pub fn brecourt_terrain() -> Terrain {
 }
 
 pub fn brecourt(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     // E Co. 506th: trained since 1942, first action but well above line average (grade D).
     let q_us = Quality { hold_mrad: 0.75, training_months: 20.0, proficiency: 0.75, cohesion: 0.8 };
     // Battery gunners: green as infantry; the infantry Gruppe average (grade D; unit uncertain, docs/03 V2).
@@ -195,7 +195,7 @@ pub fn brecourt(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     let (mg, asl, ger);
     {
         let mut b = Builder::new(&mut w);
-        let sig = if cfg.no_whistles { Default::default() } else { era1944::us_signals() };
+        let sig = if cfg.no_whistles { Default::default() } else { pack::current().signals(US) };
         let us = b.unit("E Co. (Winters)", US, Echelon::Platoon, None, sig.clone(), q_us);
         // The scenario opens after Winters' reconnaissance: the MG teams are behind the bank
         // facing the trench, Winters and the assault team at the attack position behind the
@@ -220,7 +220,7 @@ pub fn brecourt(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
         }
 
         // German: battery HQ, infantry Gruppe at the western end, four gun sections.
-        let gsig = if cfg.no_whistles { Default::default() } else { era1944::german_signals() };
+        let gsig = if cfg.no_whistles { Default::default() } else { pack::current().signals(GER) };
         ger = b.unit("Batterie", GER, Echelon::Platoon, None, gsig.clone(), q_arty);
         for (i, (bt, wp, sp)) in [(Billet::PlatoonLeader, "MP 40", 160), (Billet::Messenger, "Kar 98k", 60), (Billet::Messenger, "Kar 98k", 60)].into_iter().enumerate() {
             let x = 270.0 + i as f64 * 4.0;

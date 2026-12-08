@@ -1,0 +1,106 @@
+# US doctrine, 1944 (rb-doctrine `DoctrineParams`, docs/06 §3.5): the numbers the drills read
+# for the US rifle squad and platoon (FM 7-10, 1942/1944; FM 21-100, 1941). Grade D unless
+# stated. Weapon tables are keyed by weapon class (rifle, carbine, smg, lmg, gpmg, pistol,
+# grenade), each with the unit, grade and source of its values.
+#
+# US rifle squad (FM 7-10, 1944): BAR as the base, semi-automatic riflemen, scouts lead, teams
+# Able (scouts), Baker (BAR, base of fire), Charlie (manoeuvre and assault).
+
+[doctrine.us]
+name = "US 1944"
+# Scouts move ahead of the squad in the approach, and form a team of their own (Able).
+scouts_lead = true
+scout_team = true
+support_standoff_m = { value = 250.0, unit = "m", grade = "D", source = "distance of the platoon's base of fire from the objective, estimate" }
+squad_frontage_m = { value = 70.0, unit = "m", grade = "D", source = "frontage of one squad in a platoon defence, estimate" }
+base_displace_m = { value = 100.0, unit = "m", grade = "D", source = "the base of fire displaces when its leader is this far ahead; estimate" }
+react_range_m = { value = 300.0, unit = "m", grade = "D", source = "a squad reacts to a visible enemy within the riflemen's opening range; estimate" }
+# Among his squads, just behind the centre of their leaders, where he can see and signal to all
+# of them.
+leader_place = { kind = "behind", value = 10.0, unit = "m", grade = "C", source = "FM 7-10 (1944): the platoon leader places himself where he can best control the platoon" }
+gunner_slot = [{ role = "AutoRifleman", slot = "last" }]
+# Hand grenades lying down and standing, m (the kernel's limits are ~18 / 33); entry grenades
+# from at most 25 m (the Mk II and the M24 were thrown 30-35 m standing, docs/03 row 25; an
+# aimed throw into a 1.2 m cut from behind cover is shorter).
+prone_throw_m = { value = 17.0, unit = "m", grade = "D", source = "farthest doctrinal throw lying down, short of the ~18 m limit; estimate" }
+standing_throw_m = { value = 32.0, unit = "m", grade = "D", source = "farthest doctrinal throw standing, short of the 30-35 m reach (docs/03 row 25); estimate" }
+entry_throw_m = { value = 25.0, unit = "m", grade = "D", source = "farthest aimed entry grenade into a cut from behind cover; estimate" }
+
+# Range at which a man opens fire on his own initiative: [attacking or moving, defending]. Fire
+# at will: the MG opens at long range, the BAR at 400 m, the riflemen at 300 m.
+[doctrine.us.open_range_m]
+unit = "m"
+grade = "D"
+source = "opening ranges by weapon under fire at will, estimate"
+rifle = [300.0, 300.0]
+carbine = [200.0, 200.0]
+smg = [100.0, 100.0]
+lmg = [400.0, 400.0]
+gpmg = [500.0, 600.0]
+pistol = [30.0, 30.0]
+grenade = [0.0, 0.0]
+
+# Longest range at which the weapon is used at all (return fire, suppression).
+[doctrine.us.max_range_m]
+unit = "m"
+grade = "D"
+source = "longest range of use by weapon, estimate"
+rifle = 500.0
+carbine = 250.0
+smg = 150.0
+lmg = 600.0
+gpmg = 1000.0
+pistol = 40.0
+grenade = 0.0
+
+# Interval between trigger pulls or bursts: [aimed fire at a contact, area fire]. Sustained
+# aimed rates from the 1944 manuals (M1 semi-automatic faster than the Kar 98k bolt); MG bursts
+# every 2-3 s in sustained fire.
+[doctrine.us.fire_interval_s]
+unit = "s"
+grade = "D"
+source = "sustained rates of fire from the 1944 manuals, estimate"
+rifle = [2.0, 4.0]
+carbine = [2.0, 4.0]
+smg = [1.5, 3.0]
+lmg = [2.5, 3.5]
+gpmg = [2.0, 2.5]
+pistol = [2.0, 4.0]
+grenade = [8.0, 8.0]
+
+# Rounds per trigger pull [least, most], drawn uniformly: BAR 3-7, MG 5-10, SMG 3-5, single
+# shots otherwise.
+[doctrine.us.burst]
+unit = "rounds"
+grade = "D"
+source = "burst lengths taught for automatic weapons, estimate"
+rifle = [1, 1]
+carbine = [1, 1]
+smg = [3, 5]
+lmg = [3, 7]
+gpmg = [5, 10]
+pistol = [1, 1]
+grenade = [1, 1]
+
+# Latency to start a drill step after its cue: green 3-8 s, trained 1-3 s, veteran 0.5-2 s.
+[doctrine.us.signal_latency_s]
+unit = "s"
+grade = "D"
+source = "docs/04 §6.4"
+green = [3.0, 8.0]
+trained = [1.0, 3.0]
+veteran = [0.5, 2.0]
+
+# Green men bunch at 0.4-0.6 of the doctrinal interval, trained keep 0.8-1.0, veterans 1.0;
+# midpoints taken.
+[doctrine.us.interval_kept]
+unit = "fraction of the ordered interval"
+grade = "D"
+source = "docs/04 §6.4, after Marshall and Rowland"
+green = 0.5
+trained = 0.9
+veteran = 1.0
+
+# Whistle codes: blasts and the command each stands for.
+[doctrine.us.signals]
+whistle = [[1, "OpenFire"], [2, "Advance"], [3, "CeaseFire"], [4, "ShiftFire"], [5, "Rally"]]

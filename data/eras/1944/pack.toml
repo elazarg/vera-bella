@@ -1,0 +1,18 @@
+# Era pack 1944: US and German infantry in north-west Europe, 1944 (docs/06-eras.md §3.1).
+# The first calibration set of the simulator (docs/01 §19.1), not its scope.
+#
+# Files: weapons.toml (weapon and throwable catalogue), doctrine/*.toml (DoctrineParams and
+# signal plans), org/roles.toml (role capability tags), org/us.toml and org/german.toml (armies
+# and organisation tables), validation.toml (engagement-level bands, docs/03 §4).
+#
+# Every number is a Param: a value with a unit, a grade (docs/01 §14: A engineering, B trials,
+# C combat records, D estimate, T tuned) and a source, given beside it or, for a field shared
+# by every entry of a list, in that list's `defaults` table.
+
+id = "1944"
+title = "US and German infantry, north-west Europe 1944"
+version = 1
+
+# The army of each scenario side, by side index (rb-sim `scenario::US` = 0, `GER` = 1): the
+# doctrine its men follow and the grenades they are issued unless a unit says otherwise.
+sides = ["us", "german"]

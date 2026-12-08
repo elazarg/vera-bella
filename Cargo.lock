@@ -14,10 +14,18 @@ name = "rb-core"
 version = "0.1.0"
 
 [[package]]
+name = "rb-data"
+version = "0.1.0"
+dependencies = [
+ "rb-core",
+]
+
+[[package]]
 name = "rb-doctrine"
 version = "0.1.0"
 dependencies = [
  "rb-core",
+ "rb-data",
 ]
 
 [[package]]
@@ -25,6 +33,7 @@ name = "rb-effects"
 version = "0.1.0"
 dependencies = [
  "rb-core",
+ "rb-data",
 ]
 
 [[package]]
@@ -32,6 +41,7 @@ name = "rb-harness"
 version = "0.1.0"
 dependencies = [
  "rb-core",
+ "rb-data",
  "rb-sim",
 ]
 
@@ -40,6 +50,7 @@ name = "rb-senses"
 version = "0.1.0"
 dependencies = [
  "rb-core",
+ "rb-data",
 ]
 
 [[package]]
@@ -48,6 +59,7 @@ version = "0.1.0"
 dependencies = [
  "rb-comms",
  "rb-core",
+ "rb-data",
  "rb-doctrine",
  "rb-effects",
  "rb-senses",

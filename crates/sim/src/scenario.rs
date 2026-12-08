@@ -1,11 +1,12 @@
 //! Scenario construction: terrain, forces, initial orders.
-use crate::era1944;
+use crate::pack;
 use rb_core::belief::Belief;
 use rb_core::body::Body;
 use rb_core::c2::{Order, SignalPlan, Task, Trigger};
 use rb_core::data::Catalogue;
 use rb_core::events::EventLog;
 use rb_core::org::{Billet, Echelon, Fidelity, Formation, Unit};
+use rb_data::org::Spacing;
 use rb_core::person::*;
 use rb_core::rng::tag;
 use rb_core::terrain::{Excavation, Material, Terrain, Wall};
@@ -47,6 +48,14 @@ pub struct ScenarioConfig {
 impl Default for ScenarioConfig {
     fn default() -> Self { ScenarioConfig { seed: 1, us_quality: Quality::TRAINED, ger_quality: Quality::TRAINED, us_no_bar: false, ger_no_mg: false, no_whistles: false, time_limit_s: 1800.0 } }
 }
+impl ScenarioConfig {
+    /// Troop quality of a side.
+    pub fn quality(&self, side: Side) -> Quality { if side == US { self.us_quality } else { self.ger_quality } }
+    /// A variant flag named in an organisation table (`unless`, `only`).
+    pub fn variant(&self, flag: &str) -> bool {
+        match flag { "no_bar" => self.us_no_bar, "no_mg" => self.ger_no_mg, _ => panic!("organisation table names unknown variant flag {flag:?} (known: no_bar, no_mg)") }
+    }
+}
 
 pub struct Builder<'a> {
     pub w: &'a mut World,
@@ -70,7 +79,7 @@ impl<'a> Builder<'a> {
         let cap = self.w.catalogue.weapon(wt).capacity;
         let wmass = self.w.catalogue.weapon(wt).mass_kg.v();
         let cartridge_kg = self.w.catalogue.weapon(wt).cartridge_kg.v();
-        let (grenade_name, smoke_name) = era1944::throwables_of(side);
+        let (grenade_name, smoke_name) = pack::current().throwables_of(side);
         let grenade_type = self.w.catalogue.find_throwable(grenade_name);
         let smoke_type = self.w.catalogue.find_throwable(smoke_name);
         let grenade_kg = grenade_type.map_or(0.0, |g| self.w.catalogue.throwable(g).mass_kg.v());
@@ -111,56 +120,40 @@ pub fn formation_offset(f: Formation, i: usize, interval: f64) -> V2 {
     }
 }
 
-/// US rifle platoon (T/O&E 7-17, 1944), simplified: HQ of 5 and three 12-man squads.
-pub fn us_platoon(b: &mut Builder, centre: V2, facing: f64, cfg: &ScenarioConfig) -> UnitId {
-    let q = cfg.us_quality;
-    let sig = if cfg.no_whistles { SignalPlan::default() } else { era1944::us_signals() };
-    let plt = b.unit("1st Platoon", US, Echelon::Platoon, None, sig.clone(), q);
+/// Build a platoon from the era pack's organisation table `org` (`[unit.<org>]`, e.g.
+/// `us_platoon` or `german_platoon` in data/eras/1944/org): its headquarters behind `centre`,
+/// its squads abreast across the front, facing `facing` (rad). `frontage` (m) is the width the
+/// squads spread over, for tables that divide it among them (`frontage_share`); tables with a
+/// fixed squad spacing ignore it. The side, troop quality and signal plan follow the table's
+/// army; the scenario's variant flags (`no_bar`, `no_mg`) choose members.
+pub fn build_unit(b: &mut Builder, org: &str, centre: V2, facing: f64, frontage: Option<f64>, cfg: &ScenarioConfig) -> UnitId {
+    let era = pack::current();
+    let t = era.unit(org);
+    let side = era.side_of(t.army);
+    let q = cfg.quality(side);
+    let flag = |f: &str| cfg.variant(f);
+    let sig = if cfg.no_whistles { SignalPlan::default() } else { era.signals(side) };
+    let plt = b.unit(t.name, side, t.echelon, None, sig.clone(), q);
     let fwd = V2::from_angle(facing); let left = fwd.perp();
-    let hq = centre - fwd * 30.0;
-    for (i, (billet, wpn, spare)) in [(Billet::PlatoonLeader, "M1 carbine", 45), (Billet::PlatoonSergeant, "M1 rifle", 88), (Billet::Guide, "M1 rifle", 88), (Billet::Messenger, "M1 rifle", 88), (Billet::Messenger, "M1 rifle", 88)].into_iter().enumerate() {
-        let j = b.jitter(1.0);
-        b.person(plt, billet, wpn, spare, 2, hq + left * (i as f64 * 4.0 - 8.0) + j, facing, q);
+    let (h, sqs) = (&t.hq, &t.squads);
+    let hq = centre - fwd * h.behind_m;
+    for (i, m) in h.group.roster(&flag).into_iter().enumerate() {
+        let j = b.jitter(h.group.jitter_m);
+        b.person(plt, m.role, m.weapon, m.spare, h.group.grenades, hq + left * (i as f64 * h.step_m + h.first_m) + j, facing, q);
     }
-    for s in 0..3 {
-        let sq = b.unit(&format!("{} Squad", ["1st", "2nd", "3rd"][s]), US, Echelon::Squad, Some(plt), sig.clone(), q);
-        let base = centre + left * ((s as f64 - 1.0) * 60.0);
-        let mut roster: Vec<(Billet, &str, u32)> = vec![(Billet::SquadLeader, "M1 rifle", 88), (Billet::AsstSquadLeader, "M1 rifle", 88), (Billet::Scout, "M1 rifle", 88), (Billet::Scout, "M1 rifle", 88)];
-        if cfg.us_no_bar { roster.extend([(Billet::Rifleman, "M1 rifle", 88); 3]); }
-        else { roster.extend([(Billet::AutoRifleman, "M1918A2 BAR", 220), (Billet::AsstAutoRifleman, "M1 rifle", 88), (Billet::AmmoBearer, "M1 rifle", 88)]); }
-        roster.extend([(Billet::Rifleman, "M1 rifle", 88), (Billet::Rifleman, "M1 rifle", 88), (Billet::Rifleman, "M1 rifle", 88), (Billet::Rifleman, "M1 rifle", 88), (Billet::Grenadier, "M1 rifle", 88)]);
-        for (i, (billet, wpn, spare)) in roster.into_iter().enumerate() {
-            let o = formation_offset(Formation::Wedge, i, 10.0);
-            let j = b.jitter(1.0);
-            b.person(sq, billet, wpn, spare, 2, base + fwd * o.x + left * o.y + j, facing, q);
-        }
-    }
-    plt
-}
-
-/// German rifle platoon (Schützenzug, 1944 pattern, simplified): Zugtrupp of 4 and three 10-man Gruppen.
-pub fn german_platoon(b: &mut Builder, centre: V2, facing: f64, frontage: f64, cfg: &ScenarioConfig) -> UnitId {
-    let q = cfg.ger_quality;
-    let sig = if cfg.no_whistles { SignalPlan::default() } else { era1944::german_signals() };
-    let plt = b.unit("Zug", GER, Echelon::Platoon, None, sig.clone(), q);
-    let fwd = V2::from_angle(facing); let left = fwd.perp();
-    let hq = centre - fwd * 40.0;
-    for (i, (billet, wpn, spare)) in [(Billet::PlatoonLeader, "MP 40", 160), (Billet::PlatoonSergeant, "Kar 98k", 60), (Billet::Messenger, "Kar 98k", 60), (Billet::Messenger, "Kar 98k", 60)].into_iter().enumerate() {
-        let j = b.jitter(1.0);
-        b.person(plt, billet, wpn, spare, 2, hq + left * (i as f64 * 4.0 - 6.0) + j, facing, q);
-    }
-    for s in 0..3 {
-        let sq = b.unit(&format!("{}. Gruppe", s + 1), GER, Echelon::Squad, Some(plt), sig.clone(), q);
-        b.w.unit_mut(sq).formation = Formation::Line;
-        let base = centre + left * ((s as f64 - 1.0) * frontage / 3.0);
-        let mut roster: Vec<(Billet, &str, u32)> = vec![(Billet::SquadLeader, "MP 40", 160), (Billet::AsstSquadLeader, "Kar 98k", 60)];
-        if cfg.ger_no_mg { roster.extend([(Billet::Rifleman, "Kar 98k", 60); 3]); }
-        else { roster.extend([(Billet::MgGunner, "MG 42", 900), (Billet::MgAssistant, "Kar 98k", 60), (Billet::MgAmmo, "Kar 98k", 60)]); }
-        roster.extend([(Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60)]);
-        for (i, (billet, wpn, spare)) in roster.into_iter().enumerate() {
-            let o = formation_offset(Formation::Line, i, 6.0);
-            let j = b.jitter(0.5);
-            b.person(sq, billet, wpn, spare, 3, base + fwd * o.x + left * o.y + j, facing, q);
+    let mid = (sqs.names.len() as f64 - 1.0) / 2.0;
+    for (s, name) in sqs.names.iter().enumerate() {
+        let sq = b.unit(name, side, sqs.echelon, Some(plt), sig.clone(), q);
+        b.w.unit_mut(sq).formation = sqs.formation;
+        let lateral = match sqs.spacing {
+            Spacing::Fixed(d) => (s as f64 - mid) * d,
+            Spacing::FrontageShare(k) => (s as f64 - mid) * frontage.unwrap_or_else(|| panic!("{org}: its squads share a frontage; give one")) / k,
+        };
+        let base = centre + left * lateral;
+        for (i, m) in sqs.group.roster(&flag).into_iter().enumerate() {
+            let o = formation_offset(sqs.formation, i, sqs.place_interval_m);
+            let j = b.jitter(sqs.group.jitter_m);
+            b.person(sq, m.role, m.weapon, m.spare, sqs.group.grenades, base + fwd * o.x + left * o.y + j, facing, q);
         }
     }
     plt
@@ -200,12 +193,12 @@ pub fn hedgerow_terrain() -> Terrain {
 pub const OBJECTIVE: V2 = V2 { x: 300.0, y: 1100.0 };
 
 pub fn hedgerow(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     let (us, ger);
     {
         let mut b = Builder::new(&mut w);
-        us = us_platoon(&mut b, V2::new(300.0, 120.0), std::f64::consts::FRAC_PI_2, cfg);
-        ger = german_platoon(&mut b, V2::new(300.0, 1106.0), -std::f64::consts::FRAC_PI_2, 360.0, cfg);
+        us = build_unit(&mut b, "us_platoon", V2::new(300.0, 120.0), std::f64::consts::FRAC_PI_2, None, cfg);
+        ger = build_unit(&mut b, "german_platoon", V2::new(300.0, 1106.0), -std::f64::consts::FRAC_PI_2, Some(360.0), cfg);
     }
     for p in w.persons.iter_mut().filter(|p| p.side == GER) { p.posture = Posture::Kneeling; }
     give_order(&mut w, us, Task::Assault { obj: OBJECTIVE }, true);
@@ -293,12 +286,12 @@ pub fn bocage_terrain() -> Terrain {
 pub const BOCAGE_OBJ: V2 = V2 { x: 280.0, y: 302.0 };
 
 pub fn bocage(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     let (us, ger);
     {
         let mut b = Builder::new(&mut w);
-        us = us_platoon(&mut b, V2::new(280.0, 75.0), std::f64::consts::FRAC_PI_2, cfg);
-        ger = german_platoon(&mut b, V2::new(280.0, 304.0), -std::f64::consts::FRAC_PI_2, 300.0, cfg);
+        us = build_unit(&mut b, "us_platoon", V2::new(280.0, 75.0), std::f64::consts::FRAC_PI_2, None, cfg);
+        ger = build_unit(&mut b, "german_platoon", V2::new(280.0, 304.0), -std::f64::consts::FRAC_PI_2, Some(300.0), cfg);
     }
     for p in w.persons.iter_mut() {
         if p.side == GER { p.posture = Posture::Kneeling; p.pos.y = p.pos.y.max(302.0); }
@@ -338,12 +331,12 @@ pub fn crest_terrain() -> Terrain {
 pub const CREST_OBJ: V2 = V2 { x: 300.0, y: 455.0 };
 
 pub fn counterattack(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     let (us, ger);
     {
         let mut b = Builder::new(&mut w);
-        us = us_platoon(&mut b, V2::new(300.0, 452.0), std::f64::consts::FRAC_PI_2, cfg);
-        ger = german_platoon(&mut b, V2::new(300.0, 1420.0), -std::f64::consts::FRAC_PI_2, 200.0, cfg);
+        us = build_unit(&mut b, "us_platoon", V2::new(300.0, 452.0), std::f64::consts::FRAC_PI_2, None, cfg);
+        ger = build_unit(&mut b, "german_platoon", V2::new(300.0, 1420.0), -std::f64::consts::FRAC_PI_2, Some(200.0), cfg);
     }
     for p in w.persons.iter_mut().filter(|p| p.side == US) { p.posture = Posture::Kneeling; p.pos.y = p.pos.y.min(451.0); }
     give_order(&mut w, ger, Task::Assault { obj: CREST_OBJ }, true);
@@ -352,12 +345,12 @@ pub fn counterattack(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
 }
 
 pub fn meeting(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     let (us, ger);
     {
         let mut b = Builder::new(&mut w);
-        us = us_platoon(&mut b, V2::new(300.0, 150.0), std::f64::consts::FRAC_PI_2, cfg);
-        ger = german_platoon(&mut b, V2::new(300.0, 1420.0), -std::f64::consts::FRAC_PI_2, 120.0, cfg);
+        us = build_unit(&mut b, "us_platoon", V2::new(300.0, 150.0), std::f64::consts::FRAC_PI_2, None, cfg);
+        ger = build_unit(&mut b, "german_platoon", V2::new(300.0, 1420.0), -std::f64::consts::FRAC_PI_2, Some(120.0), cfg);
     }
     for u in [us, ger] { for c in w.unit(u).children.clone() { w.unit_mut(c).formation = Formation::Wedge; } }
     give_order(&mut w, us, Task::Move { to: V2::new(300.0, 1300.0), formation: Formation::Wedge, pace: Pace::Walk }, true);
@@ -405,7 +398,7 @@ pub const LANZERATH_OBJ: V2 = V2 { x: 260.0, y: 424.0 };
 pub const LANZERATH_LOG_COVER_M: f64 = 0.3;
 
 pub fn lanzerath(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     let q_us = Quality { hold_mrad: 0.8, training_months: 10.0, proficiency: 0.7, cohesion: 0.7 }; // I&R platoon: picked men (grade D)
     let q_fj = Quality { hold_mrad: 1.1, training_months: 3.0, proficiency: 0.35, cohesion: 0.4 }; // 9th FJ Regt: newly raised, ex-Luftwaffe personnel (grade D, docs/03 V1)
     let mut fj_platoons = vec![];
@@ -413,7 +406,7 @@ pub fn lanzerath(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     let us;
     {
         let mut b = Builder::new(&mut w);
-        let sig = era1944::us_signals();
+        let sig = pack::current().signals(US);
         us = b.unit("I&R Platoon", US, Echelon::Platoon, None, sig.clone(), q_us);
         let edge_y = 424.0;
         // 18 men + 4-man FO team = 22 (docs/03 V1): HQ of 4 and three squads of 6. Weapons: M1
@@ -448,7 +441,7 @@ pub fn lanzerath(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
         for k in 0..4 {
             let x = [170.0, 350.0, 120.0, 400.0][k];
             let y = if k < 2 { 70.0 } else { 40.0 };
-            let u = german_platoon(&mut b, V2::new(x, y), std::f64::consts::FRAC_PI_2, 140.0, &fj_cfg);
+            let u = build_unit(&mut b, "german_platoon", V2::new(x, y), std::f64::consts::FRAC_PI_2, Some(140.0), &fj_cfg);
             b.w.unit_mut(u).name = format!("FJ Zug {}", k + 1);
             for c in b.w.unit(u).children.clone() { let n = format!("FJ{} {}", k + 1, b.w.unit(c).name); b.w.unit_mut(c).name = n; }
             fj_platoons.push(u);
@@ -506,12 +499,12 @@ pub fn relay(cfg: &ScenarioConfig, terrain: &Terrain) -> World { relay_world(cfg
 pub fn relay2(cfg: &ScenarioConfig, terrain: &Terrain) -> World { relay_world(cfg, terrain, 2) }
 
 fn relay_world(cfg: &ScenarioConfig, terrain: &Terrain, riflemen: usize) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     let sec;
     {
         let mut b = Builder::new(&mut w);
         let q = cfg.us_quality;
-        let sig = if cfg.no_whistles { SignalPlan::default() } else { era1944::us_signals() };
+        let sig = if cfg.no_whistles { SignalPlan::default() } else { pack::current().signals(US) };
         sec = b.unit("Section", US, Echelon::Platoon, None, sig.clone(), q);
         b.person(sec, Billet::PlatoonLeader, "M1 carbine", 45, 2, RELAY_LEADER, std::f64::consts::FRAC_PI_2, q);
         for k in 0..riflemen {
@@ -559,12 +552,12 @@ pub fn approach_terrain() -> Terrain {
 pub const APPROACH_OBJ: V2 = V2 { x: 300.0, y: 3300.0 };
 
 pub fn approach(cfg: &ScenarioConfig, terrain: &Terrain) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     let (us, ger);
     {
         let mut b = Builder::new(&mut w);
-        us = us_platoon(&mut b, V2::new(300.0, 120.0), std::f64::consts::FRAC_PI_2, cfg);
-        ger = german_platoon(&mut b, V2::new(300.0, 3306.0), -std::f64::consts::FRAC_PI_2, 360.0, cfg);
+        us = build_unit(&mut b, "us_platoon", V2::new(300.0, 120.0), std::f64::consts::FRAC_PI_2, None, cfg);
+        ger = build_unit(&mut b, "german_platoon", V2::new(300.0, 3306.0), -std::f64::consts::FRAC_PI_2, Some(360.0), cfg);
     }
     for p in w.persons.iter_mut().filter(|p| p.side == GER) { p.posture = Posture::Kneeling; }
     // A movement to contact at the walk (FM 7-10, 1942: the approach march), onto the position.
@@ -589,7 +582,7 @@ pub fn march_extent(platoons: usize, march_m: f64) -> (f64, f64) {
 /// platoons) marching north in wedges at the walk, each to a point straight ahead at the far
 /// end of the map. No enemy.
 pub fn march_world(cfg: &ScenarioConfig, terrain: &Terrain, platoons: usize) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     let cols = platoons.clamp(1, 9);
     let rows = platoons.div_ceil(cols);
     let x0 = (terrain.width_m() - (cols - 1) as f64 * MARCH_FRONT_M) / 2.0;
@@ -598,7 +591,7 @@ pub fn march_world(cfg: &ScenarioConfig, terrain: &Terrain, platoons: usize) -> 
         let mut b = Builder::new(&mut w);
         for k in 0..platoons {
             let c = V2::new(x0 + (k % cols) as f64 * MARCH_FRONT_M, 150.0 + (k / cols) as f64 * MARCH_ROW_M);
-            plts.push((us_platoon(&mut b, c, std::f64::consts::FRAC_PI_2, cfg), c));
+            plts.push((build_unit(&mut b, "us_platoon", c, std::f64::consts::FRAC_PI_2, None, cfg), c));
         }
     }
     let end = terrain.depth_m() - 300.0 - (rows - 1) as f64 * MARCH_ROW_M;

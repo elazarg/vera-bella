@@ -41,6 +41,7 @@ pub fn catalogue() -> Catalogue {
 }
 
 pub fn person(id: u32, side: u8, pos: V2, posture: Posture, weapon: Option<WeaponTypeId>) -> Person {
+    rb_data::install_roles(None).expect("built-in role table"); // `Billet::traits` (medic)
     Person {
         id: PersonId(id), name: format!("p{id}"), side: Side(side), unit: UnitId(0), billet: Billet::Rifleman,
         pos, facing: 0.0, posture, vel: V2::ZERO, move_to: None, pace: Pace::Walk, rush_s: 0.0,

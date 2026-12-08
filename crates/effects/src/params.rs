@@ -127,11 +127,13 @@ pub const GRENADE_ERR_FRAC: Param = Param::new(0.10, "sd/range", Grade::D, "1-sd
 pub const GRENADE_ERR_BASE: Param = Param::new(0.7, "m", Grade::D, "base 1-sd landing error per axis of a man with hold_mrad 1.0 (estimate)");
 pub const GRENADE_ERR_UNAIMED: Param = Param::new(3.0, "m", Grade::T, "extra 1-sd landing error of a fully unaimed (suppressed) throw (calibration)");
 pub const GRENADE_WALL_BLOCK: Param = Param::new(3.0, "m", Grade::D, "a wall taller than this above the thrower's ground stops a throw (estimate)");
-/// A hand grenade bursts where it lies: its centre is half its diameter up, ~30 mm for a Mk II
-/// (body 2.3 in / 58 mm across, TM 9-1900, 1942) lying on its side, ~35 mm for the head of an
-/// M24 (70 mm). Until 2026-12-08 an "effective height" of 0.3 m (grade D) was used, which put the
-/// burst above every fold of the micro-relief (`relief_masked_m`).
-pub const BURST_HEIGHT: Param = Param::new(0.035, "m", Grade::B, "centre of a hand grenade lying on the ground: half its body diameter (Mk II 58 mm, M24 head 70 mm)");
+/// A hand grenade bursts where it lies: its centre is half its diameter up, ~29 mm for a Mk II
+/// lying on its side (body ~2.25 in / 57 mm across) and ~35 mm for the head of an M24 (70 mm
+/// across); dimensions as commonly published (Wikipedia "Mk 2 grenade", "Model 24 grenade"),
+/// period manuals (FM 23-30, 1944) not checked; the larger is taken for both. Until 2026-12-08
+/// an "effective height" of 0.3 m (grade D) was used, which put the burst above every fold of
+/// the micro-relief (rb-effects `relief_masked_m`). Throwable-item data (docs/06-eras.md E8).
+pub const BURST_HEIGHT: Param = Param::new(0.035, "m", Grade::C, "centre of a hand grenade lying on the ground: half its body diameter (Mk II ~57 mm, M24 head 70 mm; secondary)");
 pub const FRAG_RADIUS: Param = Param::new(15.0, "m", Grade::D, "distance beyond which fragment hits are ignored (estimate; stray fragments fly further but rarely hit)");
 pub const FRAG_COUNT: Param = Param::new(400.0, "fragments", Grade::D, "effective number of wounding fragments of a 1944 fragmentation grenade, spread over 4 pi (estimate: Mk II fragmented poorly, giving a few hundred useful fragments plus dust)");
 pub const FRAG_MASS_MEDIAN: Param = Param::new(0.0002, "kg", Grade::D, "median fragment mass (estimate)");

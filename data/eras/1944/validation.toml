@@ -1,0 +1,174 @@
+# Engagement-level validation bands of the 1944 pack (docs/03-sources-and-vignettes.md §4;
+# docs/06 §3.7), read by `rb validate`. Metrics are computed in Rust (rb-harness `validate`,
+# a registry of named functions over run summaries); the bands are data.
+#
+# A band: metric (a registry id), label (as printed), lo and hi (inclusive), source, grade of
+# the source (docs/01 §14), and for a per-scenario band the scenario it applies to. Some
+# metrics take arguments (regions, range_m). Bands are printed in this order: the bands with
+# no scenario first, then each scenario's line followed by its bands.
+
+[[band]]
+metric = "killed_per_man_hit"
+label = "killed / men hit (small arms, grenades)"
+lo = 0.18
+hi = 0.40
+source = "Reister 1973 T38: 0.22 ETO all causes; ORO-T-160: >0.3 of rifle hits kill"
+grade = "C"
+
+# One region share among surviving wounded men (rb-sim `RunSummary::survivor_wound_regions`),
+# summed in the order given. Regions: head, neck, thorax, abdomen, pelvis, arm_l, arm_r,
+# leg_l, leg_r.
+[[band]]
+metric = "survivor_wound_share"
+regions = ["leg_l", "leg_r", "pelvis"]
+label = "survivor wounds: lower limbs (legs, pelvis)"
+lo = 0.35
+hi = 0.50
+source = "Reister T45 nonfatal: 41.5% lower extremities"
+grade = "C"
+
+[[band]]
+metric = "survivor_wound_share"
+regions = ["arm_l", "arm_r"]
+label = "survivor wounds: upper limbs"
+lo = 0.20
+hi = 0.33
+source = "Reister T45: 26.6%"
+grade = "C"
+
+[[band]]
+metric = "survivor_wound_share"
+regions = ["head", "neck"]
+label = "survivor wounds: head, face, neck"
+lo = 0.08
+hi = 0.22
+source = "Reister T45: head 7.4% + face 7.6% (+ neck)"
+grade = "C"
+
+[[band]]
+metric = "survivor_wound_share"
+regions = ["thorax"]
+label = "survivor wounds: thorax"
+lo = 0.05
+hi = 0.13
+source = "Reister T45: 8.3%"
+grade = "C"
+
+[[band]]
+metric = "survivor_wound_share"
+regions = ["abdomen"]
+label = "survivor wounds: abdomen"
+lo = 0.04
+hi = 0.11
+source = "Reister T45: 6.9%"
+grade = "C"
+
+[[band]]
+metric = "share_hits_under"
+range_m = 183.0
+label = "share of hits under 183 m (200 yd)"
+lo = 0.65
+hi = 0.95
+source = "ORO-T-160 p.8: ~80% of effective fire < 200 yd (C)"
+grade = "C"
+
+[[band]]
+metric = "share_hits_under"
+range_m = 274.0
+label = "share of hits under 274 m (300 yd)"
+lo = 0.80
+hi = 1.00
+source = "ORO-T-160 p.8: ~90% < 300 yd (C)"
+grade = "C"
+
+# Ratio of the ORO range-trial hit probability (`oro_ph`) to the simulated single-round
+# P(hit) of rifles and carbines, per 50 yd bin from 50 yd out; the lowest and the highest over
+# the bins. Printed after the per-range table, which the first of these bands brings.
+[[band]]
+metric = "rifle_ph_ratio_lowest"
+label = "rifle Ph/P(hit), 50-400 yd, lowest"
+lo = 15.0
+hi = 100.0
+source = "Rowland 1986 via Dupuy: combat 7-10x below exercises, exercises below range (C)"
+grade = "C"
+
+[[band]]
+metric = "rifle_ph_ratio_highest"
+label = "rifle Ph/P(hit), 50-400 yd, highest"
+lo = 15.0
+hi = 100.0
+source = "same"
+grade = "C"
+
+[[band]]
+metric = "rounds_per_hit"
+label = "small-arms rounds per small-arms hit"
+lo = 75.0
+hi = 300.0
+source = "Rowland via secondary, unverified (D)"
+grade = "D"
+
+[[band]]
+scenario = "lanzerath"
+metric = "attacker_fails"
+label = "lanzerath: frontal assaults fail"
+lo = 0.8
+hi = 1.0
+source = "docs/03 V1: three frontal attacks failed"
+grade = "C"
+
+[[band]]
+scenario = "lanzerath"
+metric = "attacker_defender_losses"
+label = "lanzerath: attacker/defender losses"
+lo = 4.0
+hi = 100.0
+source = "docs/03 V1: Wijers 92 German vs ~15 US over the whole day"
+grade = "C"
+
+# Time compressed: the action took ~2–3 h; the scenario runs to the time limit (30 min
+# default), so only the outcome and loss levels are compared.
+[[band]]
+scenario = "brecourt"
+metric = "attacker_wins"
+label = "brecourt: attacker takes the position"
+lo = 0.5
+hi = 1.0
+source = "docs/03 V2: guns 1-3 taken by Winters' group (one witness, medium)"
+grade = "C"
+
+[[band]]
+scenario = "brecourt"
+metric = "attacker_incapacitated"
+label = "brecourt: US incapacitated (of 13)"
+lo = 2.0
+hi = 8.0
+source = "docs/03 V2: 4 killed, 2 wounded of 13-18"
+grade = "C"
+
+[[band]]
+scenario = "brecourt"
+metric = "defender_incapacitated"
+label = "brecourt: German incapacitated (of 53)"
+lo = 15.0
+hi = 40.0
+source = "docs/03 V2: ~20 killed, 12 captured (Wikipedia infobox, D)"
+grade = "D"
+
+[[band]]
+scenario = "brecourt"
+metric = "defender_attacker_losses"
+label = "brecourt: defender/attacker losses"
+lo = 2.0
+hi = 15.0
+source = "docs/03 V2: ~32 German vs 6 US"
+grade = "C"
+
+# ORO-T-160 Table 1, Ph by 50 yd interval from 0 yd: the single-round hit probability of the
+# Fort Belvoir range trials (trained riflemen, M1, prone, Type E silhouette, 3 s exposures,
+# known target in the open), read off ORO's Fig. 6. Inside 50 yd it is 1.00 by construction.
+[oro_ph]
+bin_yd = 50.0
+values = [1.00, 0.93, 0.76, 0.54, 0.38, 0.28, 0.22, 0.17]
+source = "ORO-T-160 (Hitchman 1952) Table 1 and Fig. 6"
+grade = "B"

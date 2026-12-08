@@ -1,0 +1,26 @@
+# German doctrine, 1944 (H.Dv. 130/2a): the Gruppe fights around the MG; MG-Trupp and
+# Schützentrupp; the MG opens at long range and leads the fire, riflemen protect and feed it.
+# Every value not given here is the US one (`parent`). Grade D unless stated.
+
+[doctrine.german]
+parent = "us"
+name = "German 1944"
+scouts_lead = false
+scout_team = false
+support_standoff_m = { value = 400.0, unit = "m", grade = "D", source = "the Gruppe's MG supports from long range, estimate" }
+squad_frontage_m = { value = 60.0, unit = "m", grade = "D", source = "frontage of one Gruppe in a Zug defence, estimate" }
+base_displace_m = { value = 80.0, unit = "m", grade = "D", source = "the MG displaces when its leader is this far ahead; estimate" }
+# The Gruppe reacts to what its MG can reach.
+react_range_m = { value = 400.0, unit = "m", grade = "D", source = "a Gruppe reacts to what its MG can reach; estimate" }
+# At the head of the Zug, 10 m ahead of the leading Gruppenführer.
+leader_place = { kind = "ahead_of_front", value = 10.0, unit = "m", grade = "C", source = "H.Dv. 130/2a: the Zugführer leads from in front (not checked)" }
+gunner_slot = [{ role = "MgGunner", slot = "centre_plus_1" }]
+
+[doctrine.german.open_range_m]
+rifle = [200.0, 200.0] # riflemen hold their fire and let the MG lead
+
+[doctrine.german.fire_interval_s]
+rifle = [3.0, 5.0] # Kar 98k bolt action
+
+[doctrine.german.signals]
+whistle = [[1, "OpenFire"], [2, "Advance"], [3, "CeaseFire"], [4, "ShiftFire"], [5, "FallBack"]]

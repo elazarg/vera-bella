@@ -88,11 +88,7 @@ pub struct RunSummary {
     /// Men hit at least once (any side), and of those killed (dead at end).
     pub men_hit: u32,
     pub men_hit_killed: u32,
-    /// Men who survived a wound, by the region of their principal (most severe) wound (index =
-    /// Region::ALL order). One region per man, as in Reister 1973 Table 45, which counts the
-    /// wounded by location and puts a man of several mortal wounds under "body generally"
-    /// (10.3 % of KIA, 0.1 % of nonfatal cases). Before 2026-12-08 every wound of a survivor was
-    /// counted, so a man with six grenade fragments weighed six times a man with one bullet.
+    /// Region of each wound on men who survived (index = Region::ALL order).
     pub survivor_wound_regions: [u32; 9],
     /// First time half the attacker's able men were within `ARRIVAL_M` of the objective (the
     /// end of an approach march; fidelity consistency of march times), s.
@@ -121,9 +117,7 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
         if p.body.wounds.is_empty() { continue }
         men_hit += 1;
         if p.body.dead { men_hit_killed += 1; continue }
-        // the most severe wound, the first of equal severity
-        let principal = p.body.wounds.iter().reduce(|a, b| if b.ais > a.ais { b } else { a });
-        if let Some(i) = principal.and_then(|wd| rb_core::body::Region::ALL.iter().position(|r| *r == wd.region)) { regions[i] += 1; }
+        for wd in &p.body.wounds { if let Some(i) = rb_core::body::Region::ALL.iter().position(|r| *r == wd.region) { regions[i] += 1; } }
     }
     RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, survivor_wound_regions: regions, arrival_t: None, element_man_s: 0.0, refined: Default::default() }
 }

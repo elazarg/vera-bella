@@ -10,3 +10,4 @@ path = "src/main.rs"
 [dependencies]
 rb-core.workspace = true
 rb-sim.workspace = true
+rb-data.workspace = true

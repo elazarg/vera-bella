@@ -24,7 +24,7 @@
 //! **Umpire.** The exercise controller may declare men casualties ([`Umpire`]): it sees truth
 //! (it is not in the units), but acts only on bodies (a wound from the body model, or death). The
 //! units learn of it as they would of a real casualty, by seeing him fall or hearing him call.
-use crate::era1944;
+use crate::pack;
 use crate::scenario::*;
 use crate::stats::{Outcome, RunSummary};
 use crate::Sim;
@@ -82,38 +82,25 @@ pub fn field_mixed() -> Terrain {
 }
 
 fn drill_world(cfg: &ScenarioConfig, terrain: &Terrain, blank: bool) -> World {
-    let mut w = empty_world(cfg.seed, terrain.clone(), era1944::catalogue());
+    let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     w.blank_fire = blank;
     w
 }
 
-/// A lone US rifle squad (12, FM 7-10 1944 roster, as in `us_platoon`) in file at its interval.
-fn us_squad(b: &mut Builder, base: V2, cfg: &ScenarioConfig) -> UnitId {
-    let q = cfg.us_quality;
-    let sig = era1944::us_signals();
-    let sq = b.unit("1st Squad", US, Echelon::Squad, None, sig, q);
+/// A lone squad of the era pack's organisation table `org` (its first squad: name, roster
+/// with every member, grenades), in file at 10 m from `base`, facing north. US: the 12-man
+/// rifle squad (FM 7-10, 1944); German: the 10-man Gruppe in Reihe.
+fn lone_squad(b: &mut Builder, org: &str, base: V2, cfg: &ScenarioConfig) -> UnitId {
+    let era = pack::current();
+    let t = era.unit(org);
+    let side = era.side_of(t.army);
+    let q = cfg.quality(side);
+    let sqs = &t.squads;
+    let sq = b.unit(sqs.names[0], side, sqs.echelon, None, era.signals(side), q);
     b.w.unit_mut(sq).formation = Formation::File;
-    let roster: [(Billet, &str, u32); 12] = [(Billet::SquadLeader, "M1 rifle", 88), (Billet::AsstSquadLeader, "M1 rifle", 88), (Billet::Scout, "M1 rifle", 88), (Billet::Scout, "M1 rifle", 88),
-        (Billet::AutoRifleman, "M1918A2 BAR", 220), (Billet::AsstAutoRifleman, "M1 rifle", 88), (Billet::AmmoBearer, "M1 rifle", 88),
-        (Billet::Rifleman, "M1 rifle", 88), (Billet::Rifleman, "M1 rifle", 88), (Billet::Rifleman, "M1 rifle", 88), (Billet::Rifleman, "M1 rifle", 88), (Billet::Grenadier, "M1 rifle", 88)];
-    for (i, (bt, wp, sp)) in roster.into_iter().enumerate() {
+    for (i, m) in sqs.group.roster(&|_| false).into_iter().enumerate() {
         let j = b.jitter(0.5);
-        b.person(sq, bt, wp, sp, 2, base - V2::new(0.0, i as f64 * 10.0) + j, FRAC_PI_2, q);
-    }
-    sq
-}
-
-/// A lone German Gruppe (10, as in `german_platoon`) in Reihe at its interval.
-fn ger_gruppe(b: &mut Builder, base: V2, cfg: &ScenarioConfig) -> UnitId {
-    let q = cfg.ger_quality;
-    let sig = era1944::german_signals();
-    let sq = b.unit("1. Gruppe", GER, Echelon::Squad, None, sig, q);
-    b.w.unit_mut(sq).formation = Formation::File;
-    let roster: [(Billet, &str, u32); 10] = [(Billet::SquadLeader, "MP 40", 160), (Billet::AsstSquadLeader, "Kar 98k", 60), (Billet::MgGunner, "MG 42", 900), (Billet::MgAssistant, "Kar 98k", 60), (Billet::MgAmmo, "Kar 98k", 60),
-        (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60), (Billet::Rifleman, "Kar 98k", 60)];
-    for (i, (bt, wp, sp)) in roster.into_iter().enumerate() {
-        let j = b.jitter(0.5);
-        b.person(sq, bt, wp, sp, 3, base - V2::new(0.0, i as f64 * 10.0) + j, FRAC_PI_2, q);
+        b.person(sq, m.role, m.weapon, m.spare, sqs.group.grenades, base - V2::new(0.0, i as f64 * 10.0) + j, FRAC_PI_2, q);
     }
     sq
 }
@@ -142,7 +129,7 @@ fn squad_steps(side: Side) -> Vec<(f64, Task)> {
 
 fn squad_drill(cfg: &ScenarioConfig, terrain: &Terrain, side: Side) -> World {
     let mut w = drill_world(cfg, terrain, false);
-    let sq = { let mut b = Builder::new(&mut w); if side == US { us_squad(&mut b, V2::new(300.0, START_Y), cfg) } else { ger_gruppe(&mut b, V2::new(300.0, START_Y), cfg) } };
+    let sq = { let mut b = Builder::new(&mut w); lone_squad(&mut b, if side == US { "us_platoon" } else { "german_platoon" }, V2::new(300.0, START_Y), cfg) };
     timetable(&mut w, sq, &squad_steps(side));
     w
 }
@@ -153,7 +140,7 @@ pub fn drill_squad_ger(cfg: &ScenarioConfig, t: &Terrain) -> World { squad_drill
 /// names (platoon column, wedge, halt, resume, line).
 fn platoon_drill(cfg: &ScenarioConfig, terrain: &Terrain, side: Side) -> World {
     let mut w = drill_world(cfg, terrain, false);
-    let plt = { let mut b = Builder::new(&mut w); if side == US { us_platoon(&mut b, V2::new(300.0, START_Y), FRAC_PI_2, cfg) } else { german_platoon(&mut b, V2::new(300.0, START_Y), FRAC_PI_2, 120.0, cfg) } };
+    let plt = { let mut b = Builder::new(&mut w); build_unit(&mut b, if side == US { "us_platoon" } else { "german_platoon" }, V2::new(300.0, START_Y), FRAC_PI_2, Some(120.0), cfg) };
     timetable(&mut w, plt, &squad_steps(side));
     w
 }
@@ -164,7 +151,7 @@ pub fn drill_platoon_ger(cfg: &ScenarioConfig, t: &Terrain) -> World { platoon_d
 /// team / MG-Trupp) fires on the position, the rest bound, assault, consolidate.
 fn fm_drill(cfg: &ScenarioConfig, terrain: &Terrain, side: Side) -> World {
     let mut w = drill_world(cfg, terrain, true);
-    let sq = { let mut b = Builder::new(&mut w); if side == US { us_squad(&mut b, V2::new(300.0, START_Y), cfg) } else { ger_gruppe(&mut b, V2::new(300.0, START_Y), cfg) } };
+    let sq = { let mut b = Builder::new(&mut w); lone_squad(&mut b, if side == US { "us_platoon" } else { "german_platoon" }, V2::new(300.0, START_Y), cfg) };
     timetable(&mut w, sq, &[(0.0, Task::Assault { obj: FM_OBJ })]);
     w
 }
@@ -175,7 +162,7 @@ pub fn drill_fm_ger(cfg: &ScenarioConfig, t: &Terrain) -> World { fm_drill(cfg, 
 /// (base of fire + manoeuvre, assault, consolidation).
 fn attack_drill(cfg: &ScenarioConfig, terrain: &Terrain, side: Side) -> World {
     let mut w = drill_world(cfg, terrain, true);
-    let plt = { let mut b = Builder::new(&mut w); if side == US { us_platoon(&mut b, V2::new(300.0, START_Y), FRAC_PI_2, cfg) } else { german_platoon(&mut b, V2::new(300.0, START_Y), FRAC_PI_2, 120.0, cfg) } };
+    let plt = { let mut b = Builder::new(&mut w); build_unit(&mut b, if side == US { "us_platoon" } else { "german_platoon" }, V2::new(300.0, START_Y), FRAC_PI_2, Some(120.0), cfg) };
     timetable(&mut w, plt, &[(0.0, Task::Assault { obj: ATTACK_OBJ })]);
     w
 }
@@ -268,9 +255,7 @@ impl Umpire {
 }
 
 fn billet_by_name(s: &str) -> Option<Billet> {
-    use Billet::*;
-    [PlatoonLeader, PlatoonSergeant, Guide, Messenger, Medic, SquadLeader, AsstSquadLeader, Scout, Rifleman, Grenadier, AutoRifleman, AsstAutoRifleman, AmmoBearer, MgGunner, MgAssistant, MgAmmo]
-        .into_iter().find(|b| format!("{b:?}").eq_ignore_ascii_case(s))
+    Billet::ALL.into_iter().find(|b| b.name().eq_ignore_ascii_case(s))
 }
 
 /// Make `who` a casualty: killed (as the body model does for an unsurvivable wound), or wounded
@@ -562,12 +547,12 @@ impl Sampler {
             let p = w.person(who);
             let unit = p.unit;
             let mates: Vec<PersonId> = w.unit(unit).members.iter().copied().filter(|&m| m != who).collect();
-            let mut o = UmpireOutcome { role: billet_name(p.billet), killed, leader: p.billet.is_leader(), ..Default::default() };
+            let mut o = UmpireOutcome { role: Billet::name(p.billet), killed, leader: p.billet.is_leader(), ..Default::default() };
             // noticed: approximate from the event log of percept-driven reports and the final beliefs
             for e in &w.log.events {
                 match e {
                     Event::MsgSent { t, sender, summary, .. } if *t >= ct && (mates.contains(sender) || *sender == who) && (summary.contains("Casualties") || summary.contains("Wounded")) => { if o.reported_s.is_none() { o.reported_s = Some(t - ct); } }
-                    Event::Succession { t, unit: u, new_leader } if *t >= ct && *u == unit && o.succession_s.is_none() => { o.succession_s = Some(t - ct); o.successor = Some(billet_name(w.person(*new_leader).billet)); }
+                    Event::Succession { t, unit: u, new_leader } if *t >= ct && *u == unit && o.succession_s.is_none() => { o.succession_s = Some(t - ct); o.successor = Some(Billet::name(w.person(*new_leader).billet)); }
                     _ => {}
                 }
             }
@@ -590,10 +575,6 @@ impl Sampler {
     }
 }
 
-fn billet_name(b: Billet) -> &'static str {
-    use Billet::*;
-    match b { PlatoonLeader => "PlatoonLeader", PlatoonSergeant => "PlatoonSergeant", Guide => "Guide", Messenger => "Messenger", Medic => "Medic", SquadLeader => "SquadLeader", AsstSquadLeader => "AsstSquadLeader", Scout => "Scout", Rifleman => "Rifleman", Grenadier => "Grenadier", AutoRifleman => "AutoRifleman", AsstAutoRifleman => "AsstAutoRifleman", AmmoBearer => "AmmoBearer", MgGunner => "MgGunner", MgAssistant => "MgAssistant", MgAmmo => "MgAmmo" }
-}
 
 /// Which phase of a combat run a sample belongs to: before the first shot, or after.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

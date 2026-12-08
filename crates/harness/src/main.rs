@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 use std::io::Write;
 
 mod facing;
+mod gallery;
+mod validate;
 
 fn usage() -> ! {
     eprintln!("usage:
@@ -15,7 +17,10 @@ fn usage() -> ! {
   rb batch  [--runs N] [--seed0 N] [variant flags]  Monte Carlo, aggregate statistics
   rb ab     [--runs N] --b <variant flags>          A vs B on common random numbers
   rb replay [--seed N] [variant flags] --out FILE   export a replay (JSON) for the viewer
-            [--hz N] [--no-legacy]                  schema v2 track rate (default 2); drop the v1 frames
+            [--hz N] [--no-legacy] [--thin S]       schema v2 track rate (default 2); drop the v1 frames;
+                                                    one track sample per S s in quiet stretches
+  rb gallery --out DIR [--runs-per N] [--seed0 N]   curated replays of every scenario, exercise and drill
+            [--hz N] [--thin S]                     plus DIR/index.json for the viewer's browser
   rb validate [--runs N]                            engagement-level bands over all scenarios (docs/03)
   rb lodcheck [--runs N]                            fidelity-switch consistency test (P9)
   rb scale  [--platoons N] [--minutes M] [--no-lod] synthetic march out of contact: N US rifle platoons
@@ -33,15 +38,16 @@ fn usage() -> ! {
             [--umpire-kill ROLE@T] [--umpire-wound ROLE@T]  same on bocage, hedgerow, meeting before/after first shot
   rb trace  [--seed N] [variant flags]              per-person order trace (sent, received, adopted,
                                                     reasons, refusals) and final beliefs
+era pack: --pack DIR (an era pack directory, data/eras/<pack>; default the built-in 1944 pack)
 variant flags: --scenario NAME|all --us-green --us-veteran --ger-green --ger-veteran --no-bar --no-mg --no-whistles --no-lod --limit SECONDS");
     std::process::exit(2)
 }
 
 #[derive(Clone)]
-struct Opts { umpire: rb_sim::drills::Umpire, combat: bool, cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool, profile: bool, quiet: bool, platoons: usize, minutes: f64, at: Option<String> }
+struct Opts { pack: Option<String>, umpire: rb_sim::drills::Umpire, combat: bool, cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool, thin: f64, profile: bool, quiet: bool, platoons: usize, minutes: f64, at: Option<String> }
 
 fn parse(args: &[String]) -> (Opts, Option<Opts>) {
-    let mut a = Opts { umpire: Default::default(), combat: false, cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, profile: false, quiet: false, platoons: 9, minutes: 10.0, at: None };
+    let mut a = Opts { pack: None, umpire: Default::default(), combat: false, cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, thin: 0.0, profile: false, quiet: false, platoons: 9, minutes: 10.0, at: None };
     let mut b: Option<Opts> = None;
     let mut i = 0;
     while i < args.len() {
@@ -49,16 +55,18 @@ fn parse(args: &[String]) -> (Opts, Option<Opts>) {
         let num = |i: &mut usize| -> String { *i += 1; args.get(*i).cloned().unwrap_or_else(|| usage()) };
         match args[i].as_str() {
             "--seed" => { cur.cfg.seed = num(&mut i).parse().unwrap(); }
-            "--runs" => { cur.runs = num(&mut i).parse().unwrap(); }
+            "--runs" | "--runs-per" => { cur.runs = num(&mut i).parse().unwrap(); }
             "--seed0" => { cur.seed0 = num(&mut i).parse().unwrap(); }
             "--limit" => { cur.cfg.time_limit_s = num(&mut i).parse().unwrap(); }
             "--out" => { cur.out = Some(num(&mut i)); }
             "--scenario" => { cur.scenario = num(&mut i); }
+            "--pack" => { cur.pack = Some(num(&mut i)); }
             "--log" => cur.log = true,
             "--profile" => cur.profile = true,
             "--quiet" => cur.quiet = true,
             "--hz" => { cur.hz = num(&mut i).parse::<u32>().unwrap().clamp(1, 10); }
             "--no-legacy" => cur.no_legacy = true,
+            "--thin" => { cur.thin = num(&mut i).parse::<f64>().unwrap().max(0.0); }
             "--us-green" => cur.cfg.us_quality = Quality::GREEN,
             "--us-veteran" => cur.cfg.us_quality = Quality::VETERAN,
             "--ger-green" => cur.cfg.ger_quality = Quality::GREEN,
@@ -84,6 +92,10 @@ fn parse(args: &[String]) -> (Opts, Option<Opts>) {
 /// Build identity: git commit plus `-dirty` (see build.rs), or `unknown`.
 const BUILD_ID: &str = env!("RB_BUILD_ID");
 
+/// The run header's identity: build id and the era pack in use, id and hash (docs/06 §3.1). A
+/// canonical run is (build, pack, scenario, seed, acts).
+fn build() -> String { format!("{BUILD_ID} · pack {}", rb_sim::pack::current().pack.stamp()) }
+
 fn quality_name(q: &Quality) -> &'static str {
     let same = |a: &Quality| a.hold_mrad == q.hold_mrad && a.training_months == q.training_months && a.proficiency == q.proficiency && a.cohesion == q.cohesion;
     if same(&Quality::TRAINED) { "trained" } else if same(&Quality::GREEN) { "green" } else if same(&Quality::VETERAN) { "veteran" } else { "custom" }
@@ -95,8 +107,8 @@ fn options_json(o: &Opts, seed: Option<u64>) -> String {
     let c = &o.cfg;
     let q = |q: &Quality| format!("{{\"name\":\"{}\",\"hold_mrad\":{},\"training_months\":{},\"proficiency\":{},\"cohesion\":{}}}", quality_name(q), q.hold_mrad, q.training_months, q.proficiency, q.cohesion);
     let seeds = match seed { Some(s) => format!("\"seed\":{s}"), None => format!("\"seed0\":{},\"runs\":{}", o.seed0, o.runs) };
-    format!("{{\"scenario\":\"{}\",{seeds},\"time_limit_s\":{},\"us_quality\":{},\"ger_quality\":{},\"no_bar\":{},\"no_mg\":{},\"no_whistles\":{},\"lod\":{},\"hz\":{},\"no_legacy\":{}}}",
-        o.scenario, c.time_limit_s, q(&c.us_quality), q(&c.ger_quality), c.us_no_bar, c.ger_no_mg, c.no_whistles, !o.no_lod, o.hz, o.no_legacy)
+    format!("{{\"scenario\":\"{}\",{seeds},\"time_limit_s\":{},\"us_quality\":{},\"ger_quality\":{},\"no_bar\":{},\"no_mg\":{},\"no_whistles\":{},\"lod\":{},\"hz\":{},\"no_legacy\":{},\"thin_s\":{}}}",
+        o.scenario, c.time_limit_s, q(&c.us_quality), q(&c.ger_quality), c.us_no_bar, c.ger_no_mg, c.no_whistles, !o.no_lod, o.hz, o.no_legacy, o.thin)
 }
 
 /// One-line summary of the effective options for text output.
@@ -222,9 +234,13 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(cmd) = args.first() else { usage() };
     let (a, b) = parse(&args[1..]);
+    // The era pack is loaded (and hashed) before any scenario is built.
+    if let Some(dir) = &a.pack {
+        if let Err(e) = rb_data::load_dir(std::path::Path::new(dir)).and_then(rb_sim::pack::select) { eprintln!("pack {dir}: {e}"); std::process::exit(2) }
+    }
     match cmd.as_str() {
         "run" => {
-            println!("# build {BUILD_ID}");
+            println!("# build {}", build());
             println!("# options-json {}", options_json(&a, Some(a.cfg.seed)));
             let (sim, r) = run_one(&a, a.cfg.seed, true);
             if a.log { timeline(&sim); }
@@ -233,7 +249,7 @@ fn main() {
             println!("  outcome: {:?} after {:.0} s", r.outcome, r.duration_s);
         }
         "batch" => {
-            println!("# build {BUILD_ID}");
+            println!("# build {}", build());
             println!("# options {}", options_line(&a));
             println!("# options-json {}", options_json(&a, None));
             for sc in scenarios(&a) { let rs = batch_sc(&a, &sc); report(&format!("{} — {}", sc.name, sc.summary), &rs); }
@@ -241,7 +257,7 @@ fn main() {
         "ab" => {
             let b = b.unwrap_or_else(|| usage());
             let mut b = b; b.runs = a.runs; b.seed0 = a.seed0;
-            println!("# build {BUILD_ID}");
+            println!("# build {}", build());
             println!("# A options {}", options_line(&a));
             println!("# B options {}", options_line(&b));
             let ra = batch(&a); let rb = batch(&b);
@@ -255,7 +271,7 @@ fn main() {
             println!("== attacker success: A {:.1}%  B {:.1}%", 100.0 * win(&ra), 100.0 * win(&rb));
         }
         "trace" => {
-            println!("# build {BUILD_ID}");
+            println!("# build {}", build());
             println!("# options-json {}", options_json(&a, Some(a.cfg.seed)));
             let (sim, r) = if a.umpire.active() {
                 let sc = &scenarios(&a)[0];
@@ -296,113 +312,16 @@ fn main() {
             let at = facing::parse_times(a.at.as_deref().unwrap_or("200,300,390,500,600"));
             let seeds = if args.iter().any(|x| x == "--runs") { a.seed0..a.seed0 + a.runs as u64 } else { a.cfg.seed..a.cfg.seed + 1 };
             let scs: Vec<Scenario> = scenarios(&a).into_iter().filter(|s| matches!(s.kind, rb_sim::scenario::Kind::Attack | rb_sim::scenario::Kind::Meeting)).collect();
-            println!("# build {BUILD_ID} · {} · seeds {}..{} · times {:?}", scs.iter().map(|s| s.name).collect::<Vec<_>>().join(","), seeds.start, seeds.end - 1, at);
+            println!("# build {} · {} · seeds {}..{} · times {:?}", build(), scs.iter().map(|s| s.name).collect::<Vec<_>>().join(","), seeds.start, seeds.end - 1, at);
             let samples = facing::batch(&scs, &a.cfg, seeds, !a.no_lod, &at);
             facing::report(&samples, a.log);
         }
-        "validate" => {
-            // Engagement-level checks against docs/03-sources-and-vignettes.md section 4.
-            let mut all: Vec<(String, Vec<RunSummary>)> = vec![];
-            for sc in rb_sim::scenario::registry() { let rs = batch_sc(&a, &sc); all.push((sc.name.to_string(), rs)); }
-            let every: Vec<&RunSummary> = all.iter().flat_map(|x| x.1.iter()).collect();
-            let band = |name: &str, v: f64, lo: f64, hi: f64, src: &str| println!("  {:<46} {:8.2}   band {:>6.2}–{:<6.2} {}  [{}]", name, v, lo, hi, if (lo..=hi).contains(&v) { "ok  " } else { "MISS" }, src);
-            println!("== validation over {} scenarios × {} runs", all.len(), a.runs);
-            let hit: f64 = every.iter().map(|r| r.men_hit as f64).sum(); let killed: f64 = every.iter().map(|r| r.men_hit_killed as f64).sum();
-            band("killed / men hit (small arms, grenades)", killed / hit.max(1.0), 0.18, 0.40, "Reister 1973 T38: 0.22 ETO all causes; ORO-T-160: >0.3 of rifle hits kill");
-            let reg: Vec<f64> = (0..9).map(|i| every.iter().map(|r| r.survivor_wound_regions[i] as f64).sum()).collect();
-            let tot: f64 = reg.iter().sum::<f64>().max(1.0);
-            // One region per surviving wounded man, his principal wound (stats::RunSummary), as
-            // Reister T45 counts the wounded. Region::ALL = Head, Neck, Thorax, Abdomen, Pelvis, ArmL, ArmR, LegL, LegR
-            band("survivor wounds: lower limbs (legs, pelvis)", (reg[7] + reg[8] + reg[4]) / tot, 0.35, 0.50, "Reister T45 nonfatal: 41.5% lower extremities");
-            band("survivor wounds: upper limbs", (reg[5] + reg[6]) / tot, 0.20, 0.33, "Reister T45: 26.6%");
-            band("survivor wounds: head, face, neck", (reg[0] + reg[1]) / tot, 0.08, 0.22, "Reister T45: head 7.4% + face 7.6% (+ neck)");
-            band("survivor wounds: thorax", reg[2] / tot, 0.05, 0.13, "Reister T45: 8.3%");
-            band("survivor wounds: abdomen", reg[3] / tot, 0.04, 0.11, "Reister T45: 6.9%");
-            let mut hr: Vec<f64> = every.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();
-            let n = hr.len().max(1) as f64;
-            band("share of hits under 183 m (200 yd)", hr.iter().filter(|&&x| x < 183.0).count() as f64 / n, 0.65, 0.95, "ORO-T-160 p.8: ~80% of effective fire < 200 yd (C)");
-            band("share of hits under 274 m (300 yd)", hr.iter().filter(|&&x| x < 274.0).count() as f64 / n, 0.80, 1.00, "ORO-T-160 p.8: ~90% < 300 yd (C)");
-            let _ = q(&mut hr, 0.5);
-            // Per-range table, ORO-T-160 Table 1 next to the simulation (docs/03 section 4 row 5).
-            // What ORO's column counts: Table 1 ("Computed distribution of hits as function of
-            // range") multiplies Ps, the share of map readings where a man can be seen continuously
-            // in each 50 yd interval, by Ph, "probability of hit" read off Fig. 6, a smooth curve
-            // through the Fort Belvoir range trials (trained riflemen, M1, prone, Type E silhouette,
-            // 3 s exposures, known target in the open; Appendix tables A1-A2). Ph is therefore the
-            // single-round hit probability of the range, on a target that is seen. Hitchman: in a
-            // fire fight marksmanship "will be less effective than shown by the curves".
-            // Normalisation applied here so the comparison is like with like:
-            // - only aimed individual weapons (rifle and carbine) are set against Ph; MG, SMG and
-            //   pistol fire is shown separately, grenade fragments are excluded (no rounds);
-            // - rounds are binned by the range from the shooter to his aim point, hits by the range
-            //   to the man hit; a man is counted once, and not once he is already down;
-            // - the expected ratio Ph / P(sim) is the combat degradation, not 1: Rowland (RUSI
-            //   Journal 1986, via Dupuy; docs/03 row 6, grade C, primary unread) finds combat 7-10x
-            //   below instrumented field exercises, and exercises themselves a "similar" factor
-            //   below the range. Taking that second factor as 2-10 gives a band of 15-100 for the
-            //   ratio at every range; a flat ratio means the fall-off with range is right.
-            {
-                use rb_sim::stats::{RANGE_BINS, RANGE_BIN_M};
-                let oro = [1.00, 0.93, 0.76, 0.54, 0.38, 0.28, 0.22, 0.17];
-                let sum = |cls: &[usize], f: &dyn Fn(&RunSummary, usize, usize) -> u64| -> [u64; RANGE_BINS] {
-                    let mut o = [0u64; RANGE_BINS];
-                    for r in &every { for &c in cls { for i in 0..RANGE_BINS { o[i] += f(r, c, i); } } }
-                    o
-                };
-                let (rif, oth) = ([0usize, 1], [2usize, 3, 4, 5]);
-                let (rr, rh) = (sum(&rif, &|r, c, i| r.stats.range_rounds[c][i]), sum(&rif, &|r, c, i| r.stats.range_hits[c][i]));
-                let (or, oh) = (sum(&oth, &|r, c, i| r.stats.range_rounds[c][i]), sum(&oth, &|r, c, i| r.stats.range_hits[c][i]));
-                let th = (rh.iter().sum::<u64>() + oh.iter().sum::<u64>()).max(1) as f64;
-                let tr = (rr.iter().sum::<u64>() + or.iter().sum::<u64>()).max(1) as f64;
-                println!("  per-range (yd)  | rifle+carbine: rounds   hits  P(hit)  ORO Ph  Ph/P | MG/SMG/pistol: rounds   hits  P(hit) | all: %rounds  %hits");
-                for i in 0..RANGE_BINS {
-                    let (a, b) = ((i as f64 * RANGE_BIN_M / 0.9144).round(), ((i + 1) as f64 * RANGE_BIN_M / 0.9144).round());
-                    let lbl = if i + 1 == RANGE_BINS { format!("{a:>4}+    ") } else { format!("{a:>4}-{b:<4}") };
-                    let p = rh[i] as f64 / rr[i].max(1) as f64;
-                    let po = oh[i] as f64 / or[i].max(1) as f64;
-                    let (o, ratio) = oro.get(i).map_or(("    –".to_string(), "    –".to_string()), |o| (format!("{o:5.2}"), if rh[i] > 0 { format!("{:5.0}", o / p) } else { "  inf".to_string() }));
-                    println!("  {lbl}       |               {:7} {:6}  {:6.4}  {}  {} |               {:7} {:6}  {:6.4} |     {:6.1}% {:6.1}%", rr[i], rh[i], p, o, ratio, or[i], oh[i], po, 100.0 * (rr[i] + or[i]) as f64 / tr, 100.0 * (rh[i] + oh[i]) as f64 / th);
-                }
-                // The band applies from 50 yd out: inside 50 yd Ph is 1.00 by construction (Table 1
-                // caps it) and the few rounds are fired mostly in trench and hedge clearing.
-                let ratios: Vec<f64> = (1..oro.len()).map(|i| oro[i] / (rh[i] as f64 / rr[i].max(1) as f64).max(1e-9)).collect();
-                band("rifle Ph/P(hit), 50-400 yd, lowest", ratios.iter().copied().fold(f64::INFINITY, f64::min), 15.0, 100.0, "Rowland 1986 via Dupuy: combat 7-10x below exercises, exercises below range (C)");
-                band("rifle Ph/P(hit), 50-400 yd, highest", ratios.iter().copied().fold(0.0, f64::max), 15.0, 100.0, "same");
-            }
-            let rounds: f64 = every.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum();
-            // Small-arms hits only: grenade fragments are not rounds (Stats::rounds has no grenade
-            // count), so a man hit by a grenade would lower rounds per hit without a round fired.
-            let sa_hits = |r: &RunSummary| (0..2).map(|s| r.stats.hits[s][..6].iter().sum::<u64>()).sum::<u64>() as f64;
-            let hits: f64 = every.iter().map(|r| sa_hits(r)).sum();
-            band("small-arms rounds per small-arms hit", rounds / hits.max(1.0), 75.0, 300.0, "Rowland via secondary, unverified (D)");
-            for (name, rs) in &all {
-                let att_win = rs.iter().filter(|r| matches!(r.outcome, Outcome::AttackerTookObjective | Outcome::DefenderBroken)).count() as f64 / rs.len() as f64;
-                let sc = rb_sim::scenario::find(name).unwrap();
-                let (ai, di) = if sc.attacker == rb_sim::scenario::US { (0, 1) } else { (1, 0) };
-                let att_loss: f64 = rs.iter().map(|r| r.sides[ai].incapacitated as f64).sum::<f64>() / rs.len() as f64;
-                let def_loss: f64 = rs.iter().map(|r| r.sides[di].incapacitated as f64).sum::<f64>() / rs.len() as f64;
-                let hr: Vec<f64> = rs.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();
-                let near = hr.iter().filter(|&&x| x < 183.0).count() as f64 / hr.len().max(1) as f64;
-                let rph = rs.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum::<f64>() / rs.iter().map(|r| sa_hits(r)).sum::<f64>().max(1.0);
-                println!("  {:<14} attacker success {:5.1}%  attacker incap {:5.1}  defender incap {:5.1}  ratio {:5.1}   hits<183m {:4.2} ({} hits)  rounds/hit {:5.0}", name, 100.0 * att_win, att_loss, def_loss, att_loss / def_loss.max(0.1), near, hr.len(), rph);
-                if name == "lanzerath" {
-                    band("lanzerath: frontal assaults fail", 1.0 - att_win, 0.8, 1.0, "docs/03 V1: three frontal attacks failed");
-                    band("lanzerath: attacker/defender losses", att_loss / def_loss.max(0.1), 4.0, 100.0, "docs/03 V1: Wijers 92 German vs ~15 US over the whole day");
-                }
-                if name == "brecourt" {
-                    // Time compressed: the action took ~2–3 h; the scenario runs to the time limit
-                    // (30 min default), so only the outcome and loss levels are compared.
-                    band("brecourt: attacker takes the position", att_win, 0.5, 1.0, "docs/03 V2: guns 1-3 taken by Winters' group (one witness, medium)");
-                    band("brecourt: US incapacitated (of 13)", att_loss, 2.0, 8.0, "docs/03 V2: 4 killed, 2 wounded of 13-18");
-                    band("brecourt: German incapacitated (of 53)", def_loss, 15.0, 40.0, "docs/03 V2: ~20 killed, 12 captured (Wikipedia infobox, D)");
-                    band("brecourt: defender/attacker losses", def_loss / att_loss.max(0.1), 2.0, 15.0, "docs/03 V2: ~32 German vs 6 US");
-                }
-            }
-        }
+        "validate" => validate::run(&a),
+        "gallery" => gallery::run(&a, &args),
         "cqb" => {
             // Close-combat test beds (rb-sim `exercises`): each exercise with the result next to
             // what was expected of it before it was first run.
-            println!("# build {BUILD_ID}");
+            println!("# build {}", build());
             let limit = if a.cfg.time_limit_s == ScenarioConfig::default().time_limit_s { 180.0 } else { a.cfg.time_limit_s };
             let runs = if a.runs == 200 { 48 } else { a.runs };
             let names: Vec<&str> = rb_sim::exercises::EXPECT.iter().map(|x| x.0).filter(|n| a.scenario == "hedgerow" || a.scenario == "all" || *n == a.scenario).collect();
@@ -459,7 +378,7 @@ fn main() {
         "scale" => {
             // P9 scale test: a battalion or regiment marching out of contact (no enemy). Every
             // platoon walks straight ahead in wedges; the map is long enough to keep marching.
-            println!("# build {BUILD_ID}");
+            println!("# build {}", build());
             let sim_s = a.minutes * 60.0;
             let (wm, dm) = rb_sim::scenario::march_extent(a.platoons, sim_s * 1.6 + 600.0);
             let terrain = rb_sim::scenario::march_terrain_sized(wm, dm, 8.0);
@@ -502,7 +421,7 @@ fn main() {
 /// scenarios split at the first shot), by training level of the exercising side.
 fn drill_cmd(a: &Opts) {
     use rb_sim::drills::{run_measured, summary_rows, DrillMetrics, Phase};
-    println!("# build {BUILD_ID}");
+    println!("# build {}", build());
     let runs = if a.runs == 200 { 12 } else { a.runs };
     let names: Vec<String> = if a.combat { ["bocage", "hedgerow", "meeting"].iter().map(|s| s.to_string()).collect() }
         else if rb_sim::drills::is_drill(&a.scenario) { vec![a.scenario.clone()] }
@@ -686,7 +605,12 @@ fn trace_json(w: &rb_core::World, orders0: &[(usize, u64, String)]) -> (String, 
 /// Schema v2 adds `schema_version`, `meta`, `terrain2`, extra trailing fields on walls and
 /// persons, `frames2` (quantised change-only person tracks at `--hz`, exact-time effects) and
 /// `events2`. render/SCHEMA.md documents both. The export only reads the World.
-fn replay(o: &Opts) -> String {
+/// With `--thin S` the person tracks are sampled every S s (instead of every 1/hz s) through
+/// quiet stretches; see render/SCHEMA.md, frames2.
+fn replay(o: &Opts) -> String { replay_run(o).0 }
+
+/// `replay`, also returning the finished simulation and its outcome (for `rb gallery`).
+fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     use std::fmt::Write as _;
     use rb_core::person::{Busy, NerveState, Pace, Posture};
     let sc = &scenarios(o)[0];
@@ -747,8 +671,8 @@ fn replay(o: &Opts) -> String {
     {
         let w = &sim.w;
         let sides: Vec<String> = w.sides.iter().map(|x| format!("\"{}\"", esc(&x.name))).collect();
-        write!(s, "\"meta\":{{\"scenario\":\"{}\",\"seed\":{},\"dt\":{},\"hz\":{},\"attacker\":{},\"objective\":[{:.1},{:.1}],\"wind\":[{:.2},{:.2}],\"sides\":[{}],\"lod\":{},\"build\":\"{}\",\"options\":{}}},",
-            sc.name, o.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), !o.no_lod, BUILD_ID, options_json(o, Some(o.cfg.seed))).unwrap();
+        write!(s, "\"meta\":{{\"scenario\":\"{}\",\"seed\":{},\"dt\":{},\"hz\":{},\"attacker\":{},\"objective\":[{:.1},{:.1}],\"wind\":[{:.2},{:.2}],\"sides\":[{}],\"lod\":{},\"build\":\"{}\",\"pack\":\"{}\",\"pack_hash\":\"{}\",\"options\":{}}},",
+            sc.name, o.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), !o.no_lod, BUILD_ID, esc(&rb_sim::pack::current().pack.id), rb_sim::pack::current().pack.hash_hex(), options_json(o, Some(o.cfg.seed))).unwrap();
     }
     s.push_str("\"units\":[");
     for u in &sim.w.units {
@@ -776,6 +700,10 @@ fn replay(o: &Opts) -> String {
     let v2_every = (ticks_per_s / o.hz as u64).max(1);
     let mut last_ev = 0;
     let mut first = true;
+    // Thinning (--thin): the last combat event and the time of the last v2 sample written.
+    const QUIET_S: f64 = 10.0;
+    let (mut last_combat, mut last_sample) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+    let mut recs: Vec<[i64; 5]> = Vec::with_capacity(np);
     let outcome = loop {
         sim.step();
         o.umpire.step(&mut sim);
@@ -795,13 +723,14 @@ fn replay(o: &Opts) -> String {
                 Event::Wounded { t, who, region, ais } => w2.push(format!("{:.2},{},{},{}", t, who.0, *region as u8, ais)),
                 _ => {}
             }
+            if matches!(e, Event::Shot { .. } | Event::Detonation { .. } | Event::Hit { .. } | Event::NearMiss { .. } | Event::Grenade { .. } | Event::Smoke { .. } | Event::Wounded { .. }) { last_combat = sim.w.t; }
         }
         last_ev = evs.len();
-        if sim.w.tick % v2_every == 0 {
+        let end = if sim.w.tick % ticks_per_s == 0 { rb_sim::outcome(&sim, sc, o.cfg.time_limit_s) } else { None };
+        if sim.w.tick % v2_every == 0 || end.is_some() {
             let w = &sim.w;
-            write!(frames2, "{{\"t\":{:.2},\"p\":[", w.t).unwrap();
-            let mut any = false;
-            for (i, p) in w.persons.iter().enumerate() {
+            recs.clear();
+            for p in &w.persons {
                 let st = if p.body.dead { 3 } else if p.is_casualty() { 2 } else if p.body.is_wounded() { 1 } else { 0 };
                 let nv = match p.nerve.state { NerveState::Steady => 0, NerveState::Pinned => 1, NerveState::Shaken => 2, NerveState::Broken => 3 };
                 let po = match p.posture { Posture::Standing => 0, Posture::Kneeling => 1, Posture::Prone => 2 };
@@ -812,16 +741,8 @@ fn replay(o: &Opts) -> String {
                 let packed = po | st << 2 | nv << 4 | mv << 6 | lod << 9 | busy << 10 | sup << 13 | (p.out_of_action as i64) << 17 | (p.kit.grenades.min(15) as i64) << 18;
                 let fq = ((p.facing / std::f64::consts::TAU * 64.0).round() as i64).rem_euclid(64);
                 let ammo = p.kit.weapon.as_ref().map(|ws| (ws.loaded + ws.spare) as i64).unwrap_or(0);
-                let rec = [(p.pos.x * 10.0).round() as i64, (p.pos.y * 10.0).round() as i64, fq, packed, ammo];
-                if last_rec[i] != Some(rec) {
-                    // x, y are deltas from this person's previous record (absolute on the first).
-                    let (px, py) = last_rec[i].map(|r| (r[0], r[1])).unwrap_or((0, 0));
-                    write!(frames2, "{},{},{},{},{},{},", i, rec[0] - px, rec[1] - py, rec[2], rec[3], rec[4]).unwrap();
-                    last_rec[i] = Some(rec); any = true;
-                }
+                recs.push([(p.pos.x * 10.0).round() as i64, (p.pos.y * 10.0).round() as i64, fq, packed, ammo]);
             }
-            if any { frames2.pop(); }
-            frames2.push(']');
             let mut lead = vec![];
             for (ui, u) in w.units.iter().enumerate() {
                 let l = u.members.iter().find(|m| w.person(**m).can_act() && !w.person(**m).is_casualty()).map(|m| m.0 as i64).unwrap_or(-1);
@@ -841,6 +762,28 @@ fn replay(o: &Opts) -> String {
             }
             let gone: Vec<i64> = smoke_last.keys().filter(|k| !alive.contains(k)).copied().collect();
             for k in &gone { smoke_last.remove(k); }
+            // A quiet sample is skipped: nothing but movement since the last one written, no
+            // combat for QUIET_S, and less than `thin` s since the last sample. A change of a
+            // person's discrete state (posture, status, nerve, busy, ...; not the pace bits,
+            // which flicker as men stop and start) or of his ammunition forces it.
+            const PACE_BITS: i64 = 7 << 6;
+            let quiet = o.thin > 0.0 && end.is_none() && w.t - last_sample < o.thin - 1e-6 && w.t - last_combat >= QUIET_S
+                && lead.is_empty() && smoke.is_empty() && gone.is_empty() && [&s2, &h2, &n2, &g2, &b2, &w2].iter().all(|v| v.is_empty())
+                && recs.iter().zip(&last_rec).all(|(r, l)| l.is_some_and(|l| (l[3] ^ r[3]) & !PACE_BITS == 0 && l[4] == r[4]));
+            if !quiet {
+                last_sample = w.t;
+                write!(frames2, "{{\"t\":{:.2},\"p\":[", w.t).unwrap();
+                let mut any = false;
+                for (i, &rec) in recs.iter().enumerate() {
+                    if last_rec[i] != Some(rec) {
+                        // x, y are deltas from this person's previous record (absolute on the first).
+                        let (px, py) = last_rec[i].map(|r| (r[0], r[1])).unwrap_or((0, 0));
+                        write!(frames2, "{},{},{},{},{},{},", i, rec[0] - px, rec[1] - py, rec[2], rec[3], rec[4]).unwrap();
+                        last_rec[i] = Some(rec); any = true;
+                    }
+            }
+            if any { frames2.pop(); }
+            frames2.push(']');
             for (key, v) in [("s", &mut s2), ("h", &mut h2), ("n", &mut n2), ("g", &mut g2), ("b", &mut b2), ("w", &mut w2)] {
                 if !v.is_empty() { write!(frames2, ",\"{key}\":[{}]", v.join(",")).unwrap(); v.clear(); }
             }
@@ -848,6 +791,7 @@ fn replay(o: &Opts) -> String {
             if !smoke.is_empty() { write!(frames2, ",\"k\":[{}]", smoke.join(",")).unwrap(); }
             if !gone.is_empty() { write!(frames2, ",\"kx\":[{}]", gone.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")).unwrap(); }
             frames2.push_str("},");
+            }
         }
         if sim.w.tick % ticks_per_s == 0 {
             if !o.no_legacy {
@@ -865,7 +809,7 @@ fn replay(o: &Opts) -> String {
                 first = false;
             }
             shots.clear(); booms.clear();
-            if let Some(oc) = rb_sim::outcome(&sim, sc, o.cfg.time_limit_s) { break oc }
+            if let Some(oc) = end { break oc }
         }
     };
     if !first { s.pop(); }
@@ -900,5 +844,5 @@ fn replay(o: &Opts) -> String {
     let (msgs, reasons, trace) = trace_json(w, &orders0);
     write!(s, "],\"msgs\":[{msgs}],\"reasons\":[{reasons}],\"trace\":[{trace}]").unwrap();
     write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, sc.name, esc(sc.summary), sim.w.t).unwrap();
-    s
+    (s, sim, outcome)
 }

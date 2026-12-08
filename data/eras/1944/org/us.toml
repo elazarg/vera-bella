@@ -1,0 +1,66 @@
+# US Army, 1944: the army record and its organisation tables (docs/06 step 5).
+#
+# An army names its doctrine (doctrine/*.toml; its signal plan is the units' whistle codes) and
+# the hand and smoke grenade types its men are issued (weapons.toml).
+#
+# A unit table builds a platoon: a headquarters of `hq.members` standing `hq.behind_m` behind
+# the given centre, abreast at `hq.step_m` from `hq.first_m` (to the left, m), then one squad
+# per `squads.names`, side by side `squads.spacing_m` apart (or the scenario's frontage divided
+# by `squads.frontage_share`), each placed in `squads.formation` at `squads.place_interval_m`.
+# Every man's place gets a normal jitter of sd `jitter_m` per axis, drawn just before he is
+# built. Members are { role, weapon, spare (rounds besides the loaded magazine or belt) };
+# `unless = "<flag>"` drops a member and `only = "<flag>"` keeps it only when the scenario
+# variant flag is set (rb-sim `ScenarioConfig`: no_bar, no_mg). Distances are m.
+
+[army.us]
+name = "US"
+doctrine = "us"
+grenade = "Mk II"
+smoke = "M8 HC"
+
+# US rifle platoon (T/O&E 7-17, 1944), simplified: HQ of 5 and three 12-man squads.
+[unit.us_platoon]
+army = "us"
+name = "1st Platoon"
+echelon = "platoon"
+source = "T/O&E 7-17 (1944), simplified"
+
+[unit.us_platoon.hq]
+behind_m = 30.0
+first_m = -8.0
+step_m = 4.0
+jitter_m = 1.0
+grenades = 2
+members = [
+    { role = "PlatoonLeader", weapon = "M1 carbine", spare = 45 },
+    { role = "PlatoonSergeant", weapon = "M1 rifle", spare = 88 },
+    { role = "Guide", weapon = "M1 rifle", spare = 88 },
+    { role = "Messenger", weapon = "M1 rifle", spare = 88 },
+    { role = "Messenger", weapon = "M1 rifle", spare = 88 },
+]
+
+[unit.us_platoon.squads]
+names = ["1st Squad", "2nd Squad", "3rd Squad"]
+echelon = "squad"
+spacing_m = 60.0
+formation = "wedge"
+place_interval_m = 10.0
+jitter_m = 1.0
+grenades = 2
+members = [
+    { role = "SquadLeader", weapon = "M1 rifle", spare = 88 },
+    { role = "AsstSquadLeader", weapon = "M1 rifle", spare = 88 },
+    { role = "Scout", weapon = "M1 rifle", spare = 88 },
+    { role = "Scout", weapon = "M1 rifle", spare = 88 },
+    { role = "AutoRifleman", weapon = "M1918A2 BAR", spare = 220, unless = "no_bar" },
+    { role = "AsstAutoRifleman", weapon = "M1 rifle", spare = 88, unless = "no_bar" },
+    { role = "AmmoBearer", weapon = "M1 rifle", spare = 88, unless = "no_bar" },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, only = "no_bar" },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, only = "no_bar" },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88, only = "no_bar" },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88 },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88 },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88 },
+    { role = "Rifleman", weapon = "M1 rifle", spare = 88 },
+    { role = "Grenadier", weapon = "M1 rifle", spare = 88 },
+]

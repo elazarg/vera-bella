@@ -1,0 +1,88 @@
+//! `DoctrineParams` from an era pack (`[doctrine.<id>]`, docs/06 §3.5 and step 4).
+use crate::{DoctrineParams, GunnerSlot, LeaderPlace};
+use rb_data::read;
+use rb_data::{Error, Pack, Result, Table};
+
+/// Weapon-class keys of the per-class tables, in `WeaponClass` declaration order.
+const CLASSES: [&str; 7] = ["rifle", "carbine", "smg", "lmg", "gpmg", "pistol", "grenade"];
+
+/// A per-weapon-class group: its provenance and one value per class.
+fn per_class<T: Copy + Default>(t: &'static Table, key: &str, ctx: &str, f: impl Fn(&rb_data::Value, &str) -> Result<T>) -> Result<[T; 7]> {
+    let ctx = format!("{ctx}.{key}");
+    let g = read::table(t, key, &ctx)?;
+    read::provenance(g, &ctx)?;
+    let mut known = vec!["unit", "grade", "source"];
+    known.extend(CLASSES);
+    read::only(g, &known, &ctx)?;
+    let mut out = [T::default(); 7];
+    for (i, c) in CLASSES.iter().enumerate() { out[i] = f(read::get(g, c, &ctx)?, &format!("{ctx}.{c}"))?; }
+    Ok(out)
+}
+
+/// A training-level group: green, trained, veteran.
+fn levels<T: Copy + Default>(t: &'static Table, key: &str, ctx: &str, f: impl Fn(&rb_data::Value, &str) -> Result<T>) -> Result<[T; 3]> {
+    let ctx = format!("{ctx}.{key}");
+    let g = read::table(t, key, &ctx)?;
+    read::provenance(g, &ctx)?;
+    read::only(g, &["unit", "grade", "source", "green", "trained", "veteran"], &ctx)?;
+    let mut out = [T::default(); 3];
+    for (i, c) in ["green", "trained", "veteran"].iter().enumerate() { out[i] = f(read::get(g, c, &ctx)?, &format!("{ctx}.{c}"))?; }
+    Ok(out)
+}
+
+impl DoctrineParams {
+    /// The doctrine `id` of `pack`, its parent chain resolved.
+    pub fn from_pack(pack: &'static Pack, id: &str) -> Result<DoctrineParams> {
+        let t: &'static Table = pack.doctrine(id)?;
+        let ctx = format!("doctrine.{id}");
+        read::only(t, &["name", "scouts_lead", "scout_team", "support_standoff_m", "squad_frontage_m", "base_displace_m", "react_range_m", "leader_place", "gunner_slot", "prone_throw_m", "standing_throw_m", "entry_throw_m", "open_range_m", "max_range_m", "fire_interval_s", "burst", "signal_latency_s", "interval_kept", "signals"], &ctx)?;
+        let none = |_: &str| None;
+        let scalar = |k: &str| read::param(t, k, None, &none, &ctx).map(|p| p.value);
+        let lp = read::table(t, "leader_place", &ctx)?;
+        let lctx = format!("{ctx}.leader_place");
+        read::only(lp, &["kind", "value", "unit", "grade", "source"], &lctx)?;
+        read::provenance(lp, &lctx)?;
+        let m = read::num(lp, "value", &lctx)?;
+        let leader_place = match read::string(lp, "kind", &lctx)? {
+            "behind" => LeaderPlace::Behind(m),
+            "ahead_of_front" => LeaderPlace::AheadOfFront(m),
+            k => return Err(Error(format!("{lctx}.kind: {k:?} is not behind or ahead_of_front"))),
+        };
+        let mut gunner_slot = vec![];
+        for (i, v) in read::array(t, "gunner_slot", &ctx)?.iter().enumerate() {
+            let gctx = format!("{ctx}.gunner_slot[{i}]");
+            let g = v.as_table().ok_or_else(|| Error(format!("{gctx}: expected {{ role, slot }}")))?;
+            read::only(g, &["role", "slot"], &gctx)?;
+            let slot = match read::string(g, "slot", &gctx)? {
+                "centre_plus_1" => GunnerSlot::CentrePlus1,
+                "last" => GunnerSlot::Last,
+                s => return Err(Error(format!("{gctx}.slot: {s:?} is not centre_plus_1 or last"))),
+            };
+            gunner_slot.push((rb_data::org::role(read::string(g, "role", &gctx)?, &gctx)?, slot));
+        }
+        let u32_pair = |v: &rb_data::Value, c: &str| -> Result<(u32, u32)> {
+            let (a, b) = read::int_pair(v, c)?;
+            Ok((u32::try_from(a).map_err(|_| Error(format!("{c}: too large")))?, u32::try_from(b).map_err(|_| Error(format!("{c}: too large")))?))
+        };
+        Ok(DoctrineParams {
+            name: read::string(t, "name", &ctx)?,
+            open_range_m: per_class(t, "open_range_m", &ctx, read::pair)?,
+            max_range_m: per_class(t, "max_range_m", &ctx, read::num_of)?,
+            fire_interval_s: per_class(t, "fire_interval_s", &ctx, read::pair)?,
+            burst: per_class(t, "burst", &ctx, u32_pair)?,
+            support_standoff_m: scalar("support_standoff_m")?,
+            squad_frontage_m: scalar("squad_frontage_m")?,
+            base_displace_m: scalar("base_displace_m")?,
+            scouts_lead: read::boolean(t, "scouts_lead", &ctx)?,
+            scout_team: read::boolean(t, "scout_team", &ctx)?,
+            react_range_m: scalar("react_range_m")?,
+            leader_place,
+            gunner_slot,
+            prone_throw_m: scalar("prone_throw_m")?,
+            standing_throw_m: scalar("standing_throw_m")?,
+            entry_throw_m: scalar("entry_throw_m")?,
+            signal_latency_s: levels(t, "signal_latency_s", &ctx, read::pair)?,
+            interval_kept: levels(t, "interval_kept", &ctx, read::num_of)?,
+        })
+    }
+}

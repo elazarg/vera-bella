@@ -13,6 +13,7 @@ rb-senses = { path = "crates/senses" }
 rb-comms = { path = "crates/comms" }
 rb-doctrine = { path = "crates/doctrine" }
 rb-sim = { path = "crates/sim" }
+rb-data = { path = "crates/data" }
 
 [profile.release]
 debug = false

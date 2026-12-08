@@ -605,8 +605,8 @@ impl PointMassBallistics {
             let mut centre = p.pos.with_z(g + top * 0.5);
             let mut sight = w.terrain.sight(burst, centre);
             // A man in a cut, or a burst in one: the walls may hide part of him. Test four heights
-            // up his body; he takes fragments on the visible fraction of his presented area,
-            // and on the upper body only if just his head and shoulders show.
+            // up his body; he takes fragments on the visible fraction of his presented area, the
+            // top of him (the walls hide the bottom).
             let mut shown = 1.0;
             let cut = floor > 0.0 || w.terrain.excavation_at(p.pos).is_some();
             if cut {
@@ -638,12 +638,8 @@ impl PointMassBallistics {
                 } else { p.posture.frontal_area_m2() } * shown;
                 let lambda = (P::FRAG_COUNT.v() * area / (4.0 * std::f64::consts::PI * r * r) * sight.transmittance).min(50.0);
                 hits = poisson(lambda, rng);
-                let mut weights = if shown < 0.6 && !lying(p) { UPPER_BODY_WEIGHTS } else { frag_weights(p, cos_d) };
-                if masked > 0.0 && !lying(p) {
-                    // the masked part of an upright man is the bottom of his legs
-                    let legs = LEG_TOP_FRAC * top;
-                    for i in [7, 8] { weights[i] *= ((legs - masked) / legs).clamp(0.0, 1.0); }
-                }
+                // lowest visible point, as a fraction of his height
+                let low = if cut { 1.0 - shown } else { masked / top }.clamp(0.0, 0.95);
                 for _ in 0..hits {
                     let m = P::FRAG_MASS_MEDIAN.v() * rng.gauss(0.0, P::FRAG_MASS_LOGSD.v()).exp();
                     let decay = P::FRAG_DECAY_M.v() * (m / P::FRAG_MASS_MEDIAN.v()).cbrt();
@@ -651,7 +647,7 @@ impl PointMassBallistics {
                     let e = (0.5 * m * v * v).clamp(1.0, P::FRAG_E_MAX.v());
                     out.push(RoundOutcome {
                         hit: Some(Hit {
-                            shooter: thrower, victim: p.id, region: pick_region(&weights, rng), mechanism: Mechanism::Fragment,
+                            shooter: thrower, victim: p.id, region: frag_region(p, at, low, rng), mechanism: Mechanism::Fragment,
                             energy_j: e, velocity: (2.0 * e / m).sqrt(), range_m: r,
                         }),
                         end: Some(centre),
@@ -665,10 +661,6 @@ impl PointMassBallistics {
         out
     }
 }
-
-/// Top of the legs as a fraction of an upright man's height (the first band of
-/// `region_upright`, standing).
-const LEG_TOP_FRAC: f64 = 0.45;
 
 /// Height up a man at `p` (m above his ground) below which a grenade lying at `at` cannot
 /// reach him for the micro-relief of open ground (core `Terrain::relief_mask_m`).
@@ -707,32 +699,36 @@ fn poisson(lambda: f64, rng: &mut Rng) -> u32 {
     }
 }
 
-/// Region weights for fragments striking a man of whom only head, shoulders and arms show above
-/// the wall of a cut, in Region::ALL order (grade D: presented area of head ~0.05 m², neck, upper
-/// chest and arms on the parapet).
-const UPPER_BODY_WEIGHTS: [f64; 9] = [0.40, 0.06, 0.24, 0.0, 0.0, 0.15, 0.15, 0.0, 0.0];
-
-/// Region weights for fragment hits, in Region::ALL order (grade D estimates of presented area).
-fn frag_weights(p: &Person, cos_d: f64) -> [f64; 9] {
-    if lying(p) {
-        if cos_d > 0.7 { [0.30, 0.04, 0.20, 0.04, 0.02, 0.15, 0.15, 0.05, 0.05] }
-        else if cos_d < -0.7 { [0.04, 0.01, 0.08, 0.05, 0.15, 0.04, 0.04, 0.30, 0.29] }
-        else { [0.08, 0.02, 0.20, 0.12, 0.10, 0.08, 0.08, 0.16, 0.16] }
-    } else if p.posture == Posture::Kneeling {
-        [0.12, 0.03, 0.25, 0.12, 0.06, 0.10, 0.10, 0.11, 0.11]
-    } else {
-        [0.09, 0.02, 0.20, 0.12, 0.07, 0.08, 0.08, 0.17, 0.17]
+/// Region struck by a fragment from a grenade lying at `at`: a point drawn uniformly on the
+/// part of him that the burst sees, resolved by the same body geometry as a bullet's strike
+/// (`region_upright`, `region_lying`). Fragments from a grenade on the ground arrive nearly level,
+/// so on an upright man the point is uniform in height above `low` (the lowest visible point, a
+/// fraction of his height: micro-relief or the wall of a cut below it) and across his width; on
+/// a man lying it is where a level line from the burst, uniform across the width he presents,
+/// enters his body box (his head and shoulders when the burst is ahead of him, his feet when it
+/// is behind). Hit location follows exposure, not the weapon: bullet and fragment hits fall
+/// alike over the exposed body (ORO-T-160 pp. 7-8, docs/03 §4 row 17, grade C). Before
+/// 2026-12-08 fixed region weights by posture were used (grade D), with thorax 0.20-0.25 of hits
+/// for every posture.
+fn frag_region(p: &Person, at: V2, low: f64, rng: &mut Rng) -> Region {
+    if !lying(p) {
+        let right = rng.chance(0.5);
+        let frac = low + (1.0 - low) * rng.f64();
+        return region_upright(frac, rng.f64(), right, p.posture == Posture::Kneeling, rng);
     }
-}
-
-fn pick_region(wts: &[f64; 9], rng: &mut Rng) -> Region {
-    let total: f64 = wts.iter().sum();
-    let mut x = rng.f64() * total;
-    for (i, &wt) in wts.iter().enumerate() {
-        if x < wt { return Region::ALL[i] }
-        x -= wt;
-    }
-    Region::ALL[8]
+    let rel0 = p.pos - at;
+    let d = if rel0.len() > 1e-6 { rel0.norm() } else { V2::from_angle(rng.f64() * std::f64::consts::TAU) };
+    let axis = V2::from_angle(p.facing);
+    let (c, sn) = (d.dot(axis).abs(), d.cross(axis).abs());
+    let hw = 0.5 * (P::LYING_LENGTH.v() * sn + P::LYING_WIDTH.v() * c);
+    let o = p.pos - d * 10.0 + d.perp() * (hw * (2.0 * rng.f64() - 1.0));
+    let (tin, tout) = ray_box(o, d, p.pos, p.facing);
+    let e = if tin <= tout { o + d * tin } else { p.pos };
+    let rel = e - p.pos;
+    let half = P::LYING_LENGTH.v() * 0.5;
+    let u = ((half - rel.dot(axis)) / (2.0 * half)).clamp(0.0, 1.0);
+    let right_v = V2::from_angle(p.facing - std::f64::consts::FRAC_PI_2);
+    region_lying(u, rel.dot(right_v).abs(), rel.dot(right_v) > 0.0, rng)
 }
 
 /// Where a hand-thrown object aimed at `at` lands: range limited by posture and arm

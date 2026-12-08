@@ -11,6 +11,7 @@ use rb_core::data::Catalogue;
 use rb_core::{PersonId, Side, UnitId, World, V2};
 
 pub fn person(id: u32, side: u8, unit: u32, pos: V2, posture: Posture) -> Person {
+    rb_data::install_roles(None).expect("built-in role table"); // `Billet::traits`
     Person {
         id: PersonId(id),
         name: format!("p{id}"),
@@ -60,6 +61,7 @@ pub fn unit(id: u32, side: u8, members: Vec<u32>) -> Unit {
 }
 
 pub fn world(seed: u64, persons: Vec<Person>, units: Vec<Unit>) -> World {
+    rb_data::install_roles(None).expect("built-in role table"); // `Billet::traits`
     World {
         t: 0.0,
         tick: 0,

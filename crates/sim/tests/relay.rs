@@ -182,7 +182,7 @@ fn order_to(u: UnitId, issuer: PersonId) -> Content {
 /// is refused, and the messenger's own observation in that step shows him not yet tasked.
 /// Returns (winner billet, winner's x, loser refused, messenger saw carrying at t=0, at t=0.5).
 fn messenger_claim(reversed: bool, billets: (Billet, Billet), seed: u64) -> (Billet, i64, bool, bool, bool) {
-    let mut w = scenario::empty_world(seed, scenario::relay_terrain(), rb_sim::era1944::catalogue());
+    let mut w = scenario::empty_world(seed, scenario::relay_terrain(), rb_sim::pack::catalogue());
     let q = Quality::TRAINED;
     let (hq, sq);
     let (mut a, mut b, mut m, mut target) = (PersonId(0), PersonId(0), PersonId(0), PersonId(0));
@@ -252,7 +252,7 @@ fn messenger_claims_do_not_depend_on_roster_order() {
 /// so far (garbled: under half of it was said), does not adopt it, and gets the command.
 #[test]
 fn interrupted_order_is_truncated() {
-    let mut w = scenario::empty_world(5, scenario::relay_terrain(), rb_sim::era1944::catalogue());
+    let mut w = scenario::empty_world(5, scenario::relay_terrain(), rb_sim::pack::catalogue());
     let q = Quality::TRAINED;
     let (sec, team);
     {

@@ -13,13 +13,19 @@ vegetation raster, for example).
   reader works on a v3 file (it ignores the new keys).
 
 ```
-rb replay --scenario NAME --seed N --out file.json [--hz N] [--no-legacy] [--no-lod]
+rb replay --scenario NAME --seed N --out file.json [--hz N] [--no-legacy] [--thin S] [--no-lod]
+rb gallery --out DIR [--runs-per N] [--seed0 N] [--hz N] [--thin S]
 ```
 
 * `--hz N` (1–10, default 2) sets the sample rate of the v2 person tracks.
 * `--no-legacy` writes `"frames": []`, which drops the 1 Hz v1 frames. These frames are
   the largest part of the file. The renderer needs only v2, but `viewer/index.html`
   needs the v1 frames.
+* `--thin S` (seconds, default 0 = off) thins the v2 person tracks through quiet stretches to
+  one sample every S s; see [frames2](#frames2s). No key changes, so any v2/v3 reader reads a
+  thinned file.
+* `rb gallery` writes a curated set of replays and a manifest, see
+  [Gallery manifest](#gallery-manifest).
 
 Coordinates are in metres: x east, y north, origin at the south-west corner. Heights are
 metres above datum. Times are seconds since the start. Angles are radians, with 0 = east,
@@ -55,7 +61,7 @@ counter-clockwise.
   may differ.
 * `options` lists every effective option of the run, defaults included:
   `{scenario, seed, time_limit_s, us_quality, ger_quality, no_bar, no_mg, no_whistles, lod,
-  hz, no_legacy}`. A quality is `{name, hold_mrad, training_months, proficiency, cohesion}`,
+  hz, no_legacy, thin_s}` (`thin_s` added with `--thin`; absent in older files means 0). A quality is `{name, hold_mrad, training_months, proficiency, cohesion}`,
   where `name` is `trained`, `green`, `veteran` or `custom`. `rb batch`, `rb run`, `rb ab` and
   `rb trace` print the same build id and options as `#` header lines.
 
@@ -91,6 +97,19 @@ posture.
 ### frames2[s]
 
 Each sample is `{t, p, s?, h?, n?, g?, b?, w?, L?, k?, kx?}`. Missing keys mean "nothing this sample".
+
+Samples are nominally `meta.hz` per second, but a reader must use each sample's `t`, never its
+index: the last sample is also written at the end of the run, and with `--thin S`
+(`meta.options.thin_s` > 0) a sample is left out when all of these hold:
+
+* no shot, hit, near miss, throw, detonation or wound for the last 10 s, and no leader change
+  or smoke key since the previous sample;
+* no person's packed state changed except his pace bits, and no ammunition count changed;
+* less than S s since the previous sample.
+
+So through quiet stretches (a march, a drill, the approach before contact) the tracks are one
+sample every S s, interpolated linearly, while combat keeps the full rate. A man who stops or
+starts between two samples is interpolated across the gap, so his speed is approximate there.
 
 * **`p`** is a flat list of 6-tuples, `[i, dx, dy, facing, packed, ammo]`. A person
   appears only when his quantised record has changed since his last appearance. Every
@@ -183,6 +202,32 @@ rows come first. `who` is a person index; `msg` a message id or -1.
 ### v1 frames (unchanged)
 
 `{t, p:[[x, y, status, nerve, posture, suppression, lod] per person], shots:[[t, shooter, fx, fy, ax, ay, rounds]], booms:[[x, y]], smoke:[[x, y, sigma, depth]]}`
+
+## Gallery manifest
+
+`rb gallery --out DIR` writes the replays (each a normal v3 file, `--no-legacy`, by default
+`--hz 1 --thin 6`, the close-combat exercises at `--hz 5`) and `DIR/index.json`, which `render/index.html` reads to offer a browser
+(`?gallery=URL`, default `gallery/index.json` next to the page). Paths in it are relative to
+the manifest.
+
+`{format: "rb-gallery", version: 1, build, pack: {id, hash}, hz, thin_s, kinds: [..], total_bytes, entries: [..]}`
+
+`kinds` lists the kinds in display order: `battle`, `historical vignette`,
+`close-combat exercise`, `training drill`, `march`. `entries` are in that order.
+
+| entry key | meaning |
+|---|---|
+| `file` | replay file name, relative to the manifest |
+| `scenario`, `description` | scenario name and its one-line summary from the registry |
+| `kind` | one of `kinds` |
+| `variant` | a short label for a non-default run (e.g. `umpire casualties 1/120s`), else empty |
+| `seed` | seed of the run |
+| `flags` | the variant flags that differ from the defaults, as `rb replay` takes them (e.g. `--limit 3600`, `--umpire-casualties 1/120s`) |
+| `outcome`, `duration_s` | end of the run, as in the replay |
+| `sides[k]` | `{name, strength, killed, wounded, incapacitated, broken}` at the end. `wounded` is wounded and alive; `incapacitated` (unable to fight: dead, unconscious, immobile) includes the killed |
+| `bytes` | size of the replay file |
+| `build`, `pack` | build id and era pack (`{id, hash}`) that wrote it, as `meta.build`, `meta.pack`, `meta.pack_hash` |
+| `options` | the replay's `meta.options` |
 
 ## Streaming
 

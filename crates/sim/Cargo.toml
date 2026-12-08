@@ -9,3 +9,4 @@ rb-effects.workspace = true
 rb-senses.workspace = true
 rb-comms.workspace = true
 rb-doctrine.workspace = true
+rb-data.workspace = true

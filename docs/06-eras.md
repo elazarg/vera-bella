@@ -23,11 +23,14 @@ Summary:
   - Formations and drill parameters as data.
   - Doctrine controllers stay in Rust and read a `DoctrineParams` struct from the pack (as the external review advised).
   - Validation bands per pack.
-- **Migration (§4).** Twelve steps. Steps 0–3 are done, each with identical output before and after (`rb batch --scenario all --runs 8`, and `rb run --log` on every scenario, seeds 1–3, 600 s) and all tests passing:
+- **Migration (§4).** Twelve steps. Steps 0–6 are done, each with identical output before and after (`rb batch --scenario all --runs 8`, and `rb run --log` on every scenario, seeds 1–3, 600 s; from step 4 also `rb validate --runs 4`) and all tests passing:
   - step 0: per-weapon stoppage rate and cartridge mass moved from a name `match` and two `0.025` literals into `WeaponType` fields;
   - step 1: hand and smoke grenades are catalogue entries (`ThrowableType`); the kernel no longer picks the smoke by side index;
   - step 2: `DoctrineParams` replaces `enum Doctrine` and every `match self.era`; the 1944 values are in `sim/src/era1944/doctrine.rs`;
-  - step 3: billets carry capability tags (`BilletTraits`); doctrine, kernel and effects ask the tags, not the 1944 role names.
+  - step 3: billets carry capability tags (`BilletTraits`); doctrine, kernel and effects ask the tags, not the 1944 role names;
+  - step 4: the `rb-data` crate (hand-written TOML subset, pack hashing, embedded built-in packs); the weapon and throwable catalogue, both doctrines and the signal plans are in `data/eras/1944/`; the run header and replay meta carry the pack id and hash;
+  - step 5: role traits, armies (doctrine and grenade issue per side), and the US and German platoon tables are pack data; scenarios build platoons by table name (`build_unit`);
+  - step 6: `rb validate` reads its bands from `data/eras/1944/validation.toml`; the metrics are a registry in the harness.
 
 ---
 
@@ -423,12 +426,13 @@ Rules:
 - **Hash and record.** Each pack file's bytes are hashed. The run header prints the pack id and hash next to `# build`. A canonical run is `(build, pack hashes, scenario, seed, acts)`, as docs/01 §4.1 already says.
 - **Built-in packs are embedded** with `include_str!`, so tests stay hermetic and `cargo test` needs no files. `--pack <dir>` overrides them.
 - **Byte-identical by construction.** Rust's `str::parse::<f64>` is correctly rounded, so a decimal string in TOML gives the same `f64` as the same literal in Rust. Derived values must be derived in the same way: store `rounds_per_stoppage = 1500` and compute `1/x`, as step 0 does.
+- **As built (step 4).** `crates/data` (`rb-data`) holds the parser (`toml.rs`), `Pack` (files merged into one root table, FNV-1a 64 hash over paths and bytes), the catalogue, role, army, organisation, signal-plan and band loaders. `DoctrineParams::from_pack` is in rb-doctrine; rb-sim `pack` loads the pack in use once per process (`pack::current()`, the built-in 1944 pack unless `rb --pack DIR` selects another). The 1944 layout today: `pack.toml`, `weapons.toml` (weapons and throwables), `doctrine/us.toml`, `doctrine/german.toml` (`DoctrineParams` and signal plans; German names US as `parent`), `org/roles.toml`, `org/us.toml`, `org/german.toml`, `validation.toml`. The other files listed above come with the steps that need them. A field shared by every entry of a list takes its unit, grade and source (and optionally a value) from a `[defaults.<list>]` table; a value may name a model parameter instead (`danger_radius_m = { param = "FRAG_RADIUS" }`, an rb-effects `Param`), so a figure has one source until it moves.
 - **Parser.** The workspace has no external dependencies today. Two options:
   - a hand-written parser for the TOML subset used (tables, dotted keys, inline tables, strings, numbers, arrays; ~300 lines);
   - `toml` + `serde` in `rb-data` only.
 
   Recommended: the hand-written subset first. It keeps the build dependency-free, gives exact control of number parsing and error messages, and nothing else in the workspace needs serde. Reconsider if the pack grammar grows.
-- **`Param` sources.** `Param` is `Copy` with `&'static str` fields. Loaded strings are interned once per run (`Box::leak` at load time is acceptable: packs load once per process and are small). Later, a `SourceId(u32)` into the pack's source table keeps `Param` at 24 bytes.
+- **`Param` sources.** `Param` is `Copy` with `&'static str` fields. A loaded pack lives for the whole process (the built-in pack in a `OnceLock`, a pack read from disk leaked once), so units and sources borrow from it. Later, a `SourceId(u32)` into the pack's source table keeps `Param` at 24 bytes.
 - **Inheritance.** A pack may name a parent (`1916` inherits generic human anthropometry and medical tables from a `base` pack) and override entries. One level only, resolved at load.
 
 What stays in Rust as `Param` constants: physics (gravity, air, speed of sound), numerical settings, and human constants that do not vary by era (visuomotor delay, Schmidt's law, ATLS haemorrhage classes). A pack may still override any `Param` by name for calibration experiments, recorded in the hash.
@@ -495,14 +499,17 @@ This keeps P1: suppression stays "near-miss equivalents", a calibrated dimension
 generator = "line"
 ranks = 3
 file_frontage_m = { value = 0.56, unit = "m", grade = "B", source = "Dundas 1792 (22 in per file)" }
-rank_distance_m = { value = 0.9, unit = "m", grade = "B", source = "Dundas 1792" }
+rank_distance_m = { value = 0.76, unit = "m", grade = "B", source = "Dundas 1792 (one pace, 30 in)" }
 slots = { officers = "front_flank", sergeants = "rear_closers", drummers = "rear_centre", colours = "centre_front" }
 close_order = true          # men keep slot by dressing on neighbours; no individual cover seeking
-pace = { ordinary = 75, quick = 108, unit = "steps/min", step_m = 0.76 }
+pace = { ordinary = 75, quick = 108, unit = "steps/min", step_m = 0.76 }   # British pace (Dundas); the French 1791 pace is 0.65 m
 ```
+
+(Values corrected after docs/07 §8.2 item 1: Dundas gives one pace, 30 in = 0.76 m, between ranks, not 0.9 m; `step_m = 0.76` is the British pace, while the French *Règlement* of 1791 uses 0.65 m, with a rank distance of 0.33 m chest to back.)
 
 - **Generators stay in Rust:** `line`, `column`, `wedge`, `square`, `skirmish`, `file`. Today's `formation_offset` becomes the first four, with interval and proportions from data. The 1944 wedge's 0.7 factor becomes a field.
 - **A formation def tells the controllers whether it is close order.** Close order switches the individual layer to slot-keeping and the cover policy to the doctrine's (§3.5).
+- **Mechanisms this section and §2.2 missed** are listed in docs/07 §8.2 (with data in docs/07 §1–§6 and next sources in §9): musket balls ricocheting off the ground; one ball passing through several men; no fire through one's own front ranks (a column fires only with its front companies); formation changes that take time and break under fire; pursuit and the taking of prisoners as a main loss; the discharge flash and smoke as a percept that locates the firer and as self-blinding of the firing line; weather acting on locks and powder; fouling as a weapon state.
 - **P9 gains from close order.** A formed body moving in step is the element tier's natural case: rigid motion of the record (docs/01 §13a rule 3). The element model can carry it through contact further than it can carry dispersed infantry, with a fitted surrogate for volley exchanges.
 
 ### 3.5 Doctrine controllers parameterised by the pack
@@ -648,27 +655,43 @@ Differences from the plan: `crew_of: Option<RoleSet>` became `crew_number` plus 
 
 Byte-identity check for steps 1–3: `rb batch --scenario all --runs 8` and `rb run --log --limit 600` on all 29 scenarios (registry, close-combat exercises and drills), seeds 1–3, give identical output after each step (build id, CPU time and speed lines filtered); `cargo test --release` passes.
 
-Still naming 1944 things after step 3:
-- `Billet` itself (the variants, `Billet::traits`, the `kind()` names in `doctrine/src/lib.rs`, `billet_name` and `billet_by_name` in `drills.rs`, and `Billet::Rifleman` as the role assumed for a member whose billet is unknown, `individual.rs` `roles`), until step 5;
-- `WeaponClass` matches in doctrine (`individual.rs`: crew detection, support fire reach, MG self-defence, aim time by class), senses (signatures, recognition, bipod, automatic, the "our MG" cue) and stats (`class_ix`): steps 8 and later;
-- `era1944::throwables_of` and `default_controllers` choose by side index (M2, M3): step 5.
+Still naming 1944 things after step 3 (as of step 6, see the list at the end of step 6).
 
-### Step 4: `rb-data` loader and the 1944 weapons file
+### Step 4 (done 2026-12-08): `rb-data` loader and the 1944 weapons file
 
-- New crate `rb-data`: the TOML-subset parser, `Param` loading with interned sources, pack hashing.
-- `data/eras/1944/weapons.toml` holds today's catalogue, throwables and stoppage figures. `era1944::catalogue()` becomes `rb_data::load_builtin("1944").catalogue`, with `include_str!`.
-- The run header prints `# pack 1944 <hash>`. (The batch output then gains one line; compare with that line filtered, or put it under a flag at first.)
-- Test: the loaded catalogue equals the old Rust catalogue field by field (`to_bits` on every `f64`).
+Done:
+- New crate `crates/data` (`rb-data`, depends on rb-core only):
+  - `toml.rs`: a hand-written parser for the TOML subset the packs use (comments; `[table]` and `[[array]]` headers with bare or quoted keys; dotted keys; basic and literal one-line strings; integers and floats; booleans; arrays over several lines; inline tables). No multi-line strings, dates, `inf`/`nan` or non-decimal integers. Numbers keep their text and parse with `str::parse::<f64>`, so a decimal in a pack is the `f64` of the same Rust literal. Tables keep key order. Duplicate keys and reopened tables are errors with a line number.
+  - `Pack`: every file's top-level keys merged into one root (a key may not be defined in two files; arrays of tables append), the FNV-1a 64 hash over each file's path and bytes in path order, and `[doctrine.<id>]` tables with their `parent` chain resolved (tables merge key by key, arrays replace).
+  - `read::param`: a `Param` from `{ value, unit, grade, source }` or a bare number completed from `[defaults.<list>]`; `{ param = "NAME" }` names a model parameter (resolved by the caller: rb-sim looks up `rb_effects::params::all()`). A value without unit, grade or source is a load error.
+  - `catalogue::catalogue`: `[[weapon]]` and `[[throwable]]` in list order (the order is the type id). `rounds_per_stoppage` is stored and `stoppage_per_round = 1.0 / x` derived, as in Rust.
+  - Built-in packs embedded with `include_str!` (`rb_data::builtin("1944")`, parsed once); `load_dir` reads a pack directory.
+- `data/eras/1944/`: `pack.toml`, `weapons.toml` (eight weapons, four throwables, the stoppage figures; the danger radius names `FRAG_RADIUS`), `doctrine/us.toml` and `doctrine/german.toml` (`DoctrineParams` with unit, grade and source per value or per weapon-class table; signal plans; German inherits from US and overrides).
+- `DoctrineParams::from_pack` in rb-doctrine (`doctrine/src/pack.rs`). rb-doctrine's tests read the built-in pack; the `#[path]` include and `extern crate self` are gone.
+- `sim/src/era1944.rs` and `era1944/doctrine.rs` are deleted. `sim/src/pack.rs` loads the pack in use once per process (`pack::current()`; `pack::select` for `rb --pack DIR`) and checks it: every army's doctrine and grenades, every weapon an organisation table names. Scenario builders call `pack::catalogue()` and `pack::current().signals(side)`.
+- The run header reads `# build <id> · pack 1944 <hash>` (one line, as before), and replay `meta` gains `pack` and `pack_hash`. The harness `build.rs` reruns when `data/` changes.
+- Verified (temporary test, then removed): the loaded catalogue, both `DoctrineParams`, both signal plans, the grenade issue and the role table print the same `Debug` text as the old Rust tables, sources included (`Debug` of an `f64` round-trips, so equal text is equal bits).
 
-### Step 5: organisation tables to data
+### Step 5 (done 2026-12-08): organisation tables to data
 
-`org/us.toml` and `org/german.toml`: roles with traits, unit tables (billet, weapon, spare rounds, grenades, slot in formation), signal plans. `scenario::us_platoon` and `german_platoon` become one generic `build_unit(table, centre, facing, frontage)`.
+Done:
+- `org/roles.toml`: the capability tags of every role (`BilletTraits`), by role id (the `Billet` variant name). rb-core keeps the `BilletTraits` struct; `Billet::traits()` reads the table the pack installs (`install_role_traits`, a process-wide `OnceLock`: one role table per process; a test fixture installs the built-in one with `rb_data::install_roles(None)`). `Billet::ALL`, `name` and `from_name` give role ids.
+- `pack.toml` `sides = ["us", "german"]`: the army of each scenario side. `org/us.toml` and `org/german.toml`: `[army.<id>]` (doctrine, hand and smoke grenade types) and `[unit.us_platoon]`, `[unit.german_platoon]` (HQ placement and roster, squad names, spacing or frontage share, formation, placing interval, jitter sd, grenades, members with `unless`/`only` variant flags for `--no-bar` and `--no-mg`).
+- `default_controllers` takes each man's doctrine from his side's army; `Builder::person` takes his grenade types from it (`era1944::throwables_of` is gone).
+- `scenario::us_platoon` and `german_platoon` became one `build_unit(b, "<table>", centre, facing, frontage, cfg)`; the drills' lone squad is the first squad of the same table (`drills::lone_squad`). Members are visited in the old order with the same jitter draws, so the RNG sequence of `Builder::person` is unchanged; `ScenarioConfig::quality(side)` and `variant(flag)` map the side and the flags.
 
-Byte-identity risk: the order of RNG draws in `Builder::person` (hold, fieldcraft, leadership, mass) and of jitter must be kept. The generic builder must visit members in the same order with the same jitter sd (1.0 US, 0.5 German, now table fields).
+### Step 6 (done 2026-12-08): validation bands to data
 
-### Step 6: validation bands to data
+Done: `data/eras/1944/validation.toml` holds every band of `rb validate` (metric id, label as printed, limits, source, grade, scenario for the per-scenario bands, metric arguments: regions for the wound shares, `range_m` for the hit-range shares) and the ORO-T-160 Ph table (`[oro_ph]`, with its 50 yd bin checked against `stats::RANGE_BIN_M`). `crates/harness/src/validate.rs` is the metric registry; unknown metrics, regions or scenarios are errors. Output identical.
 
-`data/eras/1944/validation.toml`, a metric registry in the harness, `rb validate` reading bands. Output identical.
+Byte-identity check for steps 4–6: reference = HEAD plus the effects-agent's uncommitted changes; each step built from the same tree with that step's changes on top. `rb run --log --limit 600` on all 29 scenarios × seeds 1–3, `rb batch --scenario all --runs 8` and `rb validate --runs 4` (89 outputs) are identical after each step, with the `# build` line (build id and pack hash), CPU-time and speed lines filtered. `cargo test --release` passes apart from `effects::tests::a_grenade_in_the_trench_is_deadly_and_one_outside_mostly_not`, which fails the same way on the reference tree (the effects agent's work in progress).
+
+Still naming 1944 things after step 6:
+- `Billet` itself: the role ids are still a closed Rust enum (16 variants), so a pack can give them new traits but not add a role. `kind()` names in `doctrine/src/lib.rs` and `Billet::Rifleman` as the role assumed for an unknown member (`individual.rs` `roles`) remain. A `RoleId` from the pack is the next step for roles.
+- `WeaponClass` matches in doctrine, senses and stats (steps 8 and later); the doctrine tables are keyed by class.
+- Side constants `US`, `GER`, side names in `empty_world`, `ScenarioConfig`'s `us_*`/`ger_*` fields and the variant-flag names; vignettes and close-combat exercises still build their own rosters in Rust (they are scenario-specific forces, M15).
+- Effects parameters (grenade physics, wound tables) are still rb-effects constants (step 10); the pack names `FRAG_RADIUS` rather than copying it.
+- `stats::RANGE_BIN_M` and the 183 m in the per-scenario line of `rb validate` are still Rust.
 
 ### Step 7: threat cues
 
@@ -705,4 +728,4 @@ The Napoleonic line (§2.2):
 
 Then validation bands from Hughes and Scharnhorst, and Maida as the vignette.
 
-Order and size: steps 1–3 (done) were each about a day and independent of the scale work, except for the `SelfView` field in step 1, which touches `core/control.rs`. Steps 4–6 need the loader. Steps 7–9 touch senses and comms and should wait for the scale agent's current round. Steps 10–12 are the M3 milestone.
+Order and size: steps 1–3 (done) were each about a day and independent of the scale work, except for the `SelfView` field in step 1, which touches `core/control.rs`. Steps 4–6 (done) built the loader. Steps 7–9 touch senses and comms and should wait for the scale agent's current round. Steps 10–12 are the M3 milestone.

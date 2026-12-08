@@ -1,9 +1,9 @@
-//! rb-sim: the kernel, the fidelity policy, scenarios and the 1944 data pack.
+//! rb-sim: the kernel, the fidelity policy, scenarios and the era pack they are built from.
 pub mod drills;
-pub mod era1944;
 pub mod exercises;
 pub mod fidelity;
 pub mod kernel;
+pub mod pack;
 pub mod profile;
 pub mod scenario;
 pub mod stats;
@@ -15,7 +15,6 @@ use rb_core::control::Controller;
 use rb_core::World;
 use scenario::{ScenarioConfig, GER, OBJECTIVE, US};
 use stats::{Outcome, RunSummary};
-use std::sync::Arc;
 
 /// The M1 reference models for every port.
 pub fn default_models() -> Models {
@@ -28,13 +27,10 @@ pub fn default_models() -> Models {
     }
 }
 
-/// AI controllers for every person, by side doctrine and billet.
+/// AI controllers for every person, by billet and the doctrine of his side's army (era pack).
 pub fn default_controllers(w: &World) -> Vec<Box<dyn Controller>> {
-    let (us, ger) = (Arc::new(era1944::doctrine::us()), Arc::new(era1944::doctrine::german()));
-    w.persons.iter().map(|p| {
-        let d = if p.side == US { &us } else { &ger };
-        rb_doctrine::controller_for(p.billet, d.clone())
-    }).collect()
+    let era = pack::current();
+    w.persons.iter().map(|p| rb_doctrine::controller_for(p.billet, era.doctrine(p.side).clone())).collect()
 }
 
 /// End conditions of a scenario (see scenario::Kind).

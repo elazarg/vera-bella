@@ -11,12 +11,13 @@ use rb_core::{MsgId, PersonId, Side, UnitId, V2};
 
 use crate::*;
 
-// The 1944 doctrine tables, the same file rb-sim compiles as `era1944::doctrine`.
-#[path = "../../sim/src/era1944/doctrine.rs"]
-mod era1944;
-
-fn us() -> Arc<DoctrineParams> { Arc::new(era1944::us()) }
-fn german() -> Arc<DoctrineParams> { Arc::new(era1944::german()) }
+// The 1944 doctrine tables of the built-in pack, and its role traits (`Billet::traits`).
+fn pack_1944() -> &'static rb_data::Pack {
+    rb_data::install_roles(None).expect("built-in role table");
+    rb_data::builtin("1944").expect("built-in pack")
+}
+fn us() -> Arc<DoctrineParams> { Arc::new(DoctrineParams::from_pack(pack_1944(), "us").unwrap()) }
+fn german() -> Arc<DoctrineParams> { Arc::new(DoctrineParams::from_pack(pack_1944(), "german").unwrap()) }
 
 fn me_at(id: u32, pos: V2, weapon: Option<WeaponClass>) -> SelfView {
     SelfView {

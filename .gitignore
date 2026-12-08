@@ -2,3 +2,4 @@
 /out
 /viewer/replay.json
 /target-prof
+/render/gallery/*.json
