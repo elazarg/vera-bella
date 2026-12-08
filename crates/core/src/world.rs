@@ -93,25 +93,26 @@ impl SmokeCloud {
     /// Optical depth along the segment a→b (3D) through this cloud.
     pub fn depth_along(&self, a: V3, b: V3, ground: f64) -> f64 {
         let (a2, b2) = (a.xy(), b.xy());
-        // Conservative early out on the squared distance (no hypot); the exact test follows.
-        {
-            let ab = b2 - a2;
-            let l2 = ab.len2();
-            let t = if l2 < 1e-12 { 0.0 } else { ((self.pos - a2).dot(ab) / l2).clamp(0.0, 1.0) };
-            let m = 3.0 * self.sigma_m;
-            if (a2 + ab * t - self.pos).len2() > m * m * (1.0 + 1e-9) { return 0.0 }
-        }
-        let (d, t) = crate::geom::point_segment(self.pos, a2, b2);
+        // Closest point of the segment to the cloud's centre: the same (d, t) as
+        // `geom::point_segment(self.pos, a2, b2)`, computed once. A conservative early out on the
+        // squared distance (no hypot) comes first; the exact test follows.
+        let ab = b2 - a2;
+        let l2 = ab.len2();
+        let t = if l2 < 1e-12 { 0.0 } else { ((self.pos - a2).dot(ab) / l2).clamp(0.0, 1.0) };
+        let m = 3.0 * self.sigma_m;
+        let off = a2 + ab * t - self.pos;
+        if off.len2() > m * m * (1.0 + 1e-9) { return 0.0 }
+        let d = off.len();
         if d > 3.0 * self.sigma_m { return 0.0 }
         let z = a.z + (b.z - a.z) * t - ground;
         if z > self.height_m || z < -1.0 { return 0.0 }
         // Fraction of the Gaussian chord actually inside the segment (end points inside the cloud).
-        let seg = a2.dist(b2).max(1e-6);
+        let seg = ab.len().max(1e-6);
         let along_a = t * seg; let along_b = (1.0 - t) * seg;
         // erf saturates at the cap: its value there is a constant (same bits), no exp needed.
         let half = |x: f64| { let k = (x / (self.sigma_m * std::f64::consts::SQRT_2)).min(4.0); if k == 4.0 { 0.5 * erf4() } else { 0.5 * erf(k) } };
         let frac = half(along_a) + half(along_b);
-        self.centre_depth * (-(d * d) / (2.0 * self.sigma_m * self.sigma_m)).exp() * frac
+        self.centre_depth * crate::exp_fast(-(d * d) / (2.0 * self.sigma_m * self.sigma_m)) * frac
     }
 }
 
@@ -121,11 +122,12 @@ fn erf4() -> f64 {
     *V.get_or_init(|| erf(4.0))
 }
 
-/// Abramowitz–Stegun 7.1.26 approximation of erf.
+/// Abramowitz–Stegun 7.1.26 approximation of erf (absolute error 1.5e-7; its exponential is
+/// `exp_fast`, so it is a `FAST_NUMERICS` item).
 pub fn erf(x: f64) -> f64 {
     let s = x.signum(); let x = x.abs();
     let t = 1.0 / (1.0 + 0.3275911 * x);
-    let y = 1.0 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * (-x * x).exp();
+    let y = 1.0 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * crate::exp_fast(-x * x);
     s * y
 }
 

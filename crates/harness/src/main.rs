@@ -319,6 +319,11 @@ fn main() {
                     let (o, ratio) = oro.get(i).map_or(("    –".to_string(), "    –".to_string()), |o| (format!("{o:5.2}"), if rh[i] > 0 { format!("{:5.0}", o / p) } else { "  inf".to_string() }));
                     println!("  {lbl}       |               {:7} {:6}  {:6.4}  {}  {} |               {:7} {:6}  {:6.4} |     {:6.1}% {:6.1}%", rr[i], rh[i], p, o, ratio, or[i], oh[i], po, 100.0 * (rr[i] + or[i]) as f64 / tr, 100.0 * (rh[i] + oh[i]) as f64 / th);
                 }
+                // The band applies from 50 yd out: inside 50 yd Ph is 1.00 by construction (Table 1
+                // caps it) and the few rounds are fired mostly in trench and hedge clearing.
+                let ratios: Vec<f64> = (1..oro.len()).map(|i| oro[i] / (rh[i] as f64 / rr[i].max(1) as f64).max(1e-9)).collect();
+                band("rifle Ph/P(hit), 50-400 yd, lowest", ratios.iter().copied().fold(f64::INFINITY, f64::min), 15.0, 100.0, "Rowland 1986 via Dupuy: combat 7-10x below exercises, exercises below range (C)");
+                band("rifle Ph/P(hit), 50-400 yd, highest", ratios.iter().copied().fold(0.0, f64::max), 15.0, 100.0, "same");
             }
             let rounds: f64 = every.iter().map(|r| (r.sides[0].rounds + r.sides[1].rounds) as f64).sum();
             // Small-arms hits only: grenade fragments are not rounds (Stats::rounds has no grenade
@@ -326,7 +331,6 @@ fn main() {
             let sa_hits = |r: &RunSummary| (0..2).map(|s| r.stats.hits[s][..6].iter().sum::<u64>()).sum::<u64>() as f64;
             let hits: f64 = every.iter().map(|r| sa_hits(r)).sum();
             band("small-arms rounds per small-arms hit", rounds / hits.max(1.0), 75.0, 300.0, "Rowland via secondary, unverified (D)");
-            rb_effects::ballistics::diag_dump(); // DIAG-TMP
             for (name, rs) in &all {
                 let att_win = rs.iter().filter(|r| matches!(r.outcome, Outcome::AttackerTookObjective | Outcome::DefenderBroken)).count() as f64 / rs.len() as f64;
                 let sc = rb_sim::scenario::find(name).unwrap();

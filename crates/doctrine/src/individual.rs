@@ -211,6 +211,8 @@ pub struct Individual {
     /// Orders addressed to me personally still to be acknowledged: (message, sender, where he
     /// spoke from, heard well enough to act on, when heard).
     acks: VecDeque<(MsgId, PersonId, V2, bool, Time)>,
+    /// Memoised terrain queries and voice reach (exact; performance only).
+    memo: TerrainMemo,
 }
 
 impl Individual {
@@ -266,6 +268,7 @@ impl Individual {
             fire_mask: None,
             fire_up: None,
             acks: VecDeque::new(),
+            memo: TerrainMemo::default(),
         }
     }
 
@@ -531,8 +534,7 @@ impl Individual {
         // for a 15-word order than for a two-word drill command). Without a noise reading,
         // fall back to the firefight / quiet estimate.
         let (reach, cmd_reach) = if me.noise_db.is_finite() && me.noise_db > 0.0 {
-            let n = me.noise_db;
-            ((voice_reach(VOICE_DB, n, ORDER_MARGIN_DB), voice_reach(SHOUT_DB, n, ORDER_MARGIN_DB)), voice_reach(SHOUT_DB, n, COMMAND_MARGIN_DB))
+            self.memo.reach(me.noise_db)
         } else if last_fire_age < 30.0 {
             ((3.0, 18.0), 25.0)
         } else {
@@ -960,7 +962,7 @@ impl Individual {
         let (spot, posture) = if let Some(c) = dug {
             (c, Posture::Standing)
         } else if work.is_some() {
-            let (s, p, _) = fighting_spot(obs.map, slot, facing, COVER_SNAP_M);
+            let (s, p, _) = self.memo.fighting_spot(obs.map, slot, facing, COVER_SNAP_M);
             (s, p)
         } else {
             (slot, Posture::Prone)
@@ -1098,12 +1100,12 @@ impl Individual {
                     Billet::AsstAutoRifleman | Billet::MgAssistant => gp + away * 1.5,
                     _ => gp + away * 3.0 + back * 0.5,
                 };
-                let (spot, posture, _) = fighting_spot(obs.map, g, facing, 3.0);
+                let (spot, posture, _) = self.memo.fighting_spot(obs.map, g, facing, 3.0);
                 return (spot, posture, "gun number: in position by the gun");
             }
         }
         let slot = self.line_slot(obs, sit, pos, facing, frontage);
-        let (spot, posture, covered) = fighting_spot(obs.map, slot, facing, COVER_SNAP_M);
+        let (spot, posture, covered) = self.memo.fighting_spot(obs.map, slot, facing, COVER_SNAP_M);
         (spot, posture, if covered { "taking a fighting position behind the wall" } else { "taking a fighting position on the line" })
     }
 
@@ -1253,7 +1255,7 @@ impl Individual {
                 } else if let Some(g) = self.gun_slot(obs, sit, heading).filter(|g| g.dist(me.pos) > 3.0) {
                     plan.go(g, Pace::Quick, 50, "gun number: staying with the gun");
                 } else {
-                    match obs.map.cover_near(me.pos, obj, 15.0) {
+                    match self.memo.cover_near(obs.map, me.pos, obj, 15.0) {
                         Some(c) if c.dist(me.pos) > 1.5 && !sit.under_fire => plan.go(c, Pace::Quick, 50, "base of fire: moving to a covered fire position"),
                         _ => {
                             plan.stay(50, "base of fire: covering the bound");
@@ -1329,7 +1331,7 @@ impl Individual {
         // aid dressing — and aid to a comrade beside you in the same cover (grade B, manual).
         let threat_dir = sit.threat_bearing.unwrap_or(me.facing);
         let covered = |p: V2| prepared_position(obs.map, p, threat_dir).is_some();
-        let in_cover = covered(me.pos);
+        let in_cover = self.memo.prepared_position(obs.map, me.pos, threat_dir).is_some();
         let leader = obs.billet.is_leader && !medic; // leaders lead; aid is for the men and the medic
         let pinned_down = !medic && sit.heavy;
         let radius = if medic { 80.0 } else if pinned_down { 2.0 } else { 5.0 };
@@ -1437,7 +1439,7 @@ impl Individual {
             } else if !crawling {
                 // the nearest cover not already taken by a comrade
                 let taken = |c: V2| obs.belief.friends.iter().any(|f| f.who != me.id && obs.t - f.at <= 30.0 && sit.friend_pos(obs, f.who).unwrap_or(f.pos).dist(c) < MIN_SPACING_M);
-                let cover = sit.threat.and_then(|th| obs.map.cover_near(me.pos, th, 15.0)).filter(|c| !taken(*c));
+                let cover = sit.threat.and_then(|th| self.memo.cover_near(obs.map, me.pos, th, 15.0)).filter(|c| !taken(*c));
                 match cover {
                     Some(c) if c.dist(me.pos) > 1.5 && me.nerve == NerveState::Steady => plan.go(c, Pace::Rush, 60, "under fire: rushing to cover"),
                     Some(c) if c.dist(me.pos) > 1.5 => plan.go(c, Pace::Crawl, 60, "shaken: crawling to cover"),
@@ -1593,8 +1595,9 @@ impl Individual {
         };
         // Supporting fire along a linear work is shifted ahead of the clearing party, along the
         // work, and never onto the stretch being cleared (FM 7-10, 1944; grade C).
+        // Friends believed outside my unit, read once for the three uses below.
+        let far = if support { self.far_friends(obs) } else { Vec::new() };
         if support {
-            let far = self.far_friends(obs);
             if let Some((w, front)) = self.party_front(obs, point, &far) {
                 let s = w.along(point).max(front + clearing::SHIFT_AHEAD_M);
                 if s > w.len() {
@@ -1617,7 +1620,6 @@ impl Individual {
         if support {
             if let Some(w) = self.work_at(obs, point) {
                 let s0 = w.along(point);
-                let far = self.far_friends(obs);
                 let n = (2.0 * SUPPORT_TRAVERSE_HALF_M / SUPPORT_TRAVERSE_STEP_M).round().max(1.0) as u32;
                 for _ in 0..=n {
                     // back and forth over [s0 - half, s0 + half]
@@ -1640,7 +1642,7 @@ impl Individual {
             .max_by(|a, b| a.last_fired.total_cmp(&b.last_fired).then(b.key.0.cmp(&a.key.0)))
             .map(|c| c.pos);
         let aim = heard.unwrap_or(point);
-        if support && self.far_friends(obs).iter().any(|f| clearing::endangers(me.pos, aim, *f)) {
+        if support && far.iter().any(|f| clearing::endangers(me.pos, aim, *f)) {
             return None;
         }
         Some(aim)

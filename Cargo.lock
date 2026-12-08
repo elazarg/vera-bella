@@ -32,7 +32,6 @@ name = "rb-harness"
 version = "0.1.0"
 dependencies = [
  "rb-core",
- "rb-effects",
  "rb-sim",
 ]
 

@@ -658,3 +658,51 @@ fn aim_model_matches_oro_trials() {
         assert!((ph[1] - hi).abs() <= 0.10, "{yd} yd {at} s expert {:.2} vs ORO {hi}", ph[1]);
     }
 }
+
+/// Crosswind drift by the lag rule: a 3 m/s crosswind moves M2 ball ~0.2 m at 300 m (M1 rifle
+/// tables give ~7 in at 300 yd for a 10 mph full-value wind, i.e. ~0.2 m for 4.5 m/s; grade B
+/// order of magnitude). Measured on where the rounds come down, scaled back to 300 m.
+#[test]
+fn crosswind_drift_at_300_m() {
+    let lateral = |wind: f64| {
+        let mut w = test_world();
+        w.wind = V2::new(0.0, wind);
+        w.persons[1].pos = V2::new(1900.0, 390.0); // out of the way
+        let req = ShotRequest { shooter: PersonId(0), aim: V3::new(400.0, 200.0, 0.5), aim_time_s: 10.0, rounds: 1, aimed_at_contact: false };
+        let b = PointMassBallistics::new();
+        let (mut sy, mut n) = (0.0, 0.0);
+        for i in 0..400 {
+            let mut rng = Rng::stream(11, &[i]);
+            for o in b.fire(&w, &req, &mut rng) {
+                let e = o.end.unwrap();
+                sy += (e.y - 200.0) * 300.0 / (e.x - 100.0);
+                n += 1.0;
+            }
+        }
+        sy / n
+    };
+    let drift = lateral(3.0) - lateral(0.0);
+    println!("drift at 300 m in a 3 m/s crosswind: {drift:.3} m");
+    assert!((0.1..0.35).contains(&drift), "drift {drift}");
+}
+
+/// Micro-relief (core `Terrain::relief_mask_m`) shields the lower part of a man lying in a
+/// field: from a prone shooter far off the rounds that would strike below the fold go into it;
+/// a standing man loses only his feet.
+#[test]
+fn micro_relief_shields_a_prone_man() {
+    let rate = |relief: f64, posture: Posture| {
+        let mut w = test_world();
+        w.terrain.relief_m = relief;
+        w.persons[1].posture = posture;
+        w.persons[1].pos = V2::new(250.0, 200.0);
+        let (lo, hi) = w.exposed_span(&w.persons[1]);
+        let req = ShotRequest { shooter: PersonId(0), aim: w.persons[1].pos.with_z(lo + 0.6 * (hi - lo)), aim_time_s: 6.0, rounds: 1, aimed_at_contact: true };
+        hit_rate(&w, &req, 3000, 1)
+    };
+    let (prone0, prone1) = (rate(0.0, Posture::Prone), rate(0.25, Posture::Prone));
+    let (stand0, stand1) = (rate(0.0, Posture::Standing), rate(0.25, Posture::Standing));
+    println!("prone {prone0:.3} -> {prone1:.3}, standing {stand0:.3} -> {stand1:.3}");
+    assert!(prone1 < 0.85 * prone0 && prone1 > 0.2 * prone0);
+    assert!(stand1 > 0.9 * stand0);
+}

@@ -77,15 +77,6 @@ pub const POS_ERR_RANGE_FRAC: Param = Param::new(0.02, "1", Grade::D, "range-est
 pub const POS_ERR_BEARING_MRAD: Param = Param::new(1.0, "mrad", Grade::D, "visual acuity 0.3 mrad (Snellen 1 arcmin) and ~1 mil pointing/reference error; estimate");
 /// Tracking shrinks the error towards this fraction with time constant TRACK_TAU_S.
 pub const POS_ERR_TRACK_FLOOR: Param = Param::new(0.35, "1", Grade::T, "prolonged observation improves placement");
-/// Holding a quiet target: a tracked enemy who keeps still and does not fire is lost from view
-/// at rate (1 - g) / this, g = `size_response` (1 for a man large in the field of view, ~0.25
-/// for a man lying 300 m off), and must then be found again at the search hazard. An observer
-/// in a fire fight does not watch one spot: he fires (blast, recoil, working the bolt), ducks,
-/// reloads and scans for other threats, and a man lying still in a field does not draw his eye
-/// back. Estimate (grade D): a few to ~10 s between such breaks. This is the mechanism behind
-/// "the enemy was seldom seen" (fire at suspected positions) and part of the gap between range
-/// and combat hit rates (docs/03 rows 5, 6).
-pub const TRACK_KEEP_QUIET_S: Param = Param::new(10.0, "s", Grade::D, "mean time a quiet target far off stays in view of an observer in a fire fight; estimate");
 pub const TRACK_TAU_S: Param = Param::new(8.0, "s", Grade::T, "observation time constant");
 
 // ---------------------------------------------------------------- hearing

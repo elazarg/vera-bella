@@ -6,9 +6,12 @@
 //!   *Aim*: per shot, a two-axis Gaussian angular error with
 //!   `sigma^2 = sigma_weapon^2 + sigma_hold^2 + sigma_lead^2`. `sigma_hold` starts from the
 //!   man's `skills.hold_mrad` (prone supported) and is scaled by posture (bipod 0.8, kneeling 2,
-//!   standing 3.5), firing on the move, short aim time (`1 + 3 exp(-t / 1.5 s)`), fatigue, lost
+//!   standing 3.5), firing on the move, short aim time (`1 + 4.9 exp(-t / 1.1 s)`, fitted to ORO-T-160 Tables A1/A3), fatigue, lost
 //!   arm capacity, impaired consciousness and stress; suppression, stress and nerve state add an
-//!   unaimed component (up to ~35 mrad) so a suppressed man fires nearly blind.
+//!   unaimed component (up to ~35 mrad) so a suppressed man fires nearly blind; any man in a
+//!   fight (under fire, or knowing of an enemy) has at least `COMBAT_UNAIMED` of it (~10 mrad).
+//!   A crosswind turns the path by the lag rule (no allowance made by the shooter); a body is
+//!   struck only above the micro-relief fold in front of it (core `Terrain::relief_mask_m`).
 //!   The range-estimation term is not a fixed sigma but emerges: the man estimates the range
 //!   (lognormal error, smaller with fieldcraft) and either keeps battle sight (zero from the
 //!   catalogue's `battle_zero_m`, 250 m if absent, holding centre) or, beyond 350 m (or zero

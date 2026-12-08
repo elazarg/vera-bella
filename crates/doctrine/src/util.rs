@@ -155,6 +155,68 @@ pub(crate) fn voice_reach(level_1m: f64, noise_db: f64, margin: f64) -> f64 {
     lo
 }
 
+/// A two-entry memo of a pure function, keyed on the bits of its arguments (performance only,
+/// docs/05-performance.md §10): a man who holds still asks the same terrain questions at every
+/// decision. A hit returns the value computed earlier from the same arguments, so results are
+/// identical bit for bit.
+#[derive(Clone, Debug)]
+pub(crate) struct Memo<const K: usize, V: Copy> {
+    e: [Option<([u64; K], V)>; 2],
+    next: u8,
+}
+impl<const K: usize, V: Copy> Default for Memo<K, V> {
+    fn default() -> Self { Memo { e: [None, None], next: 0 } }
+}
+impl<const K: usize, V: Copy> Memo<K, V> {
+    #[inline]
+    pub(crate) fn get(&mut self, key: [u64; K], f: impl FnOnce() -> V) -> V {
+        for (k, v) in self.e.iter().flatten() {
+            if *k == key { return *v }
+        }
+        let v = f();
+        self.e[self.next as usize] = Some((key, v));
+        self.next ^= 1;
+        v
+    }
+}
+
+/// Memoised terrain queries and voice reach of one man's controller (`Memo`). Valid for one
+/// terrain: the map's identity and shape are checked on every use, and a different map clears it.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct TerrainMemo {
+    map: (usize, usize, usize, usize, usize),
+    prepared: Memo<3, Option<Posture>>,
+    spot: Memo<4, (V2, Posture, bool)>,
+    cover: Memo<5, Option<V2>>,
+    reach: Memo<1, ((f64, f64), f64)>,
+}
+impl TerrainMemo {
+    fn check(&mut self, map: &Terrain) {
+        let id = (map as *const Terrain as usize, map.walls.len(), map.excavations.len(), map.nx, map.ny);
+        if id != self.map { *self = TerrainMemo { map: id, ..TerrainMemo::default() }; }
+    }
+    /// `prepared_position(map, p, facing)`.
+    pub(crate) fn prepared_position(&mut self, map: &Terrain, p: V2, facing: f64) -> Option<Posture> {
+        self.check(map);
+        self.prepared.get([p.x.to_bits(), p.y.to_bits(), facing.to_bits()], || prepared_position(map, p, facing))
+    }
+    /// `fighting_spot(map, slot, facing, radius)`.
+    pub(crate) fn fighting_spot(&mut self, map: &Terrain, slot: V2, facing: f64, radius: f64) -> (V2, Posture, bool) {
+        self.check(map);
+        self.spot.get([slot.x.to_bits(), slot.y.to_bits(), facing.to_bits(), radius.to_bits()], || fighting_spot(map, slot, facing, radius))
+    }
+    /// `map.cover_near(from, toward, radius)`.
+    pub(crate) fn cover_near(&mut self, map: &Terrain, from: V2, toward: V2, radius: f64) -> Option<V2> {
+        self.check(map);
+        self.cover.get([from.x.to_bits(), from.y.to_bits(), toward.x.to_bits(), toward.y.to_bits(), radius.to_bits()], || map.cover_near(from, toward, radius))
+    }
+    /// Voice reach in noise `noise_db`: ((voice, shout) for an order, shout for a drill command).
+    pub(crate) fn reach(&mut self, noise_db: f64) -> ((f64, f64), f64) {
+        let n = noise_db;
+        self.reach.get([n.to_bits()], || ((voice_reach(VOICE_DB, n, ORDER_MARGIN_DB), voice_reach(SHOUT_DB, n, ORDER_MARGIN_DB)), voice_reach(SHOUT_DB, n, COMMAND_MARGIN_DB)))
+    }
+}
+
 /// Height of the wall a cover spot found by `Terrain::cover_near` lies behind, if the wall
 /// faces the threat direction `fwd` (a wall running toward the enemy gives no frontal cover).
 pub(crate) fn wall_behind(map: &Terrain, spot: V2, fwd: V2) -> Option<f64> {

@@ -56,17 +56,27 @@ pub const SUPPRESSION_HALF: Param = Param::new(1.5, "near-miss eq.", Grade::T, "
 pub const STRESS_UNAIMED: Param = Param::new(0.3, "per unit stress", Grade::T, "contribution of stress to unaimedness u (calibration)");
 pub const PINNED_UNAIMED: Param = Param::new(0.7, "u", Grade::T, "minimum unaimedness of a Pinned man (platoon doc 3.5: pinned men fire blindly; calibration)");
 pub const SHAKEN_UNAIMED: Param = Param::new(0.4, "u", Grade::T, "minimum unaimedness of a Shaken man (calibration)");
-/// Combat degradation of a man who is not suppressed: least unaimedness of a shooter who has
-/// been under fire (near misses, hits, blasts, or hostile shots heard close) within
-/// COMBAT_WINDOW_S. Hit rates in combat fall 7-10x below field-exercise rates on top of a similar
-/// exercise-vs-range factor (Rowland, "Assessments of combat degradation", RUSI Journal 1986, via
-/// docs/03 §4 row 6, grade C, unverified at source); part of that is suppression and stress
-/// (modelled), part is haste, arousal tremor and target loss even in a man who is not pinned or
-/// frightened, which otherwise left a calm defender in a hole shooting to range standards
-/// (Lanzerath: ~14 rounds per hit against docs/03 §4 row 18's 75-300). Grade T: value
-/// calibrated against rows 6 and 18; it replaces a placement error that had done this job
-/// by accident (senses POS_ERR_BEARING_MRAD).
-pub const COMBAT_UNAIMED: Param = Param::new(0.15, "u", Grade::T, "calibrated to docs/03 rows 6 and 18 (combat degradation, rounds per hit)");
+/// Combat degradation of a man who is not suppressed: least unaimedness of a shooter in a fight,
+/// that is one who has been under fire (near misses, hits, blasts, or hostile shots heard close)
+/// within COMBAT_WINDOW_S or who knows of an enemy (a hostile contact not believed down). Only
+/// fire on a range, with no enemy about, is free of it (the ORO-T-160 trials,
+/// tests::aim_model_matches_oro_trials). It stands for haste, arousal tremor, flinch and a
+/// sight picture not fully taken, and acts as an angular error (UNAIMED_MRAD x u, ~10 mrad at
+/// 0.3), so it costs most at long range, where the target is small against it.
+///
+/// Calibration (grade T), against three combat-record targets at once:
+/// - docs/03 row 6 (Rowland, RUSI Journal 1986, via Dupuy, grade C, primary unread): combat hit
+///   rates 7-10x below instrumented field exercises, which are themselves a "similar" factor
+///   below the range. Against ORO-T-160 Table 1's Ph (range, seen target) rifle fire should
+///   therefore lie 15-100x lower at every range (`rb validate` per-range table);
+/// - row 7 (ORO-T-160 p. 8, grade C): ~80 % of effective fire under 200 yd, ~90 % under 300 yd;
+/// - row 18 (Rowland via Salt, grade D): 75-300 rounds per hit.
+/// At 0.15 (the earlier value, fitted to row 18 alone when only men under fire were degraded)
+/// rifle fire was only 5-19x below Ph, 52 % of hits fell under 200 yd and rounds per hit were
+/// ~50. At 0.30 (`rb validate --runs 24`): 20-43x below Ph from 50 to 400 yd (6x inside 50 yd),
+/// 73 % of hits under 200 yd and 86 % under 300 yd, 88 rounds per hit. One value brings all
+/// three into band; the steeper fall-off with range follows from the error being angular.
+pub const COMBAT_UNAIMED: Param = Param::new(0.30, "u", Grade::T, "calibrated to docs/03 rows 6, 7 and 18 (combat degradation vs range Ph, hit ranges, rounds per hit); see doc comment");
 pub const COMBAT_WINDOW_S: Param = Param::new(60.0, "s", Grade::D, "a man under fire in the last minute is still in the fight (estimate)");
 pub const RANGE_EST_BASE: Param = Param::new(0.30, "log-sd", Grade::D, "range-estimation error of an untrained man, 1 sd of ln(estimate/true) (estimate; wartime range-estimation tests reported errors of tens of %)");
 pub const RANGE_EST_SKILL: Param = Param::new(0.15, "log-sd per fieldcraft", Grade::D, "reduction of range-estimation error with fieldcraft 0..1 (estimate)");

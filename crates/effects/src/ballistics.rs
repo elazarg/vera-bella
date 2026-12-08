@@ -759,8 +759,9 @@ impl BallisticsModel for PointMassBallistics {
         let lag = (zt.tof(range) - range / wt.muzzle_v.v().max(1.0)).max(0.0);
         let az0 = dxy.y.atan2(dxy.x) + w.wind.dot(V2::from_angle(dxy.y.atan2(dxy.x)).perp()) * lag / range;
         let el_los = (req.aim.z - muzzle.z).atan2(range);
-        // Under fire (P::COMBAT_UNAIMED): never fully range-standard aimed fire.
-        let combat = shooter.belief.under_fire_at.is_some_and(|t0| w.t - t0 <= P::COMBAT_WINDOW_S.v());
+        // In a fight (under fire, or knowing of an enemy; P::COMBAT_UNAIMED): never range-standard aimed fire.
+        let combat = shooter.belief.under_fire_at.is_some_and(|t0| w.t - t0 <= P::COMBAT_WINDOW_S.v())
+            || shooter.belief.contacts.iter().any(|c| c.side.is_some_and(|s| s != shooter.side) && !c.down);
         let u = if combat { unaimedness(shooter).max(P::COMBAT_UNAIMED.v()) } else { unaimedness(shooter) };
 
         // Range estimate -> sight setting / holdover (vertical error growing with range).
@@ -809,20 +810,6 @@ impl BallisticsModel for PointMassBallistics {
                 out.push(self.fly(w, si, wt, muzzle, az, el, rng, &mut sc));
             }
         }
-        // DIAG-TMP
-        {
-            let cls = wt.automatic as usize;
-            let k = (combat as usize) * 2 + req.aimed_at_contact as usize;
-            let b = ((range / 45.72) as usize).min(9);
-            let hits = out.iter().filter(|o| o.hit.as_ref().is_some_and(|h| w.persons[h.victim.0 as usize].side != shooter.side)).count() as u64;
-            DIAG[cls][k][b][0].fetch_add(req.rounds as u64, std::sync::atomic::Ordering::Relaxed);
-            DIAG[cls][k][b][1].fetch_add(hits, std::sync::atomic::Ordering::Relaxed);
-            for o in &out { if let Some(h) = &o.hit { let v = &w.persons[h.victim.0 as usize]; if v.side != shooter.side {
-                let pi = match v.posture { Posture::Standing => 0, Posture::Kneeling => 1, Posture::Prone => 2 } + if v.vel.len() > 0.2 { 3 } else { 0 } + if w.terrain.excavation_at(v.pos).is_some() { 6 } else { 0 };
-                let b2 = ((h.range_m / 91.44) as usize).min(4);
-                DIAGP[b2][pi].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            } } }
-        }
         out
     }
 
@@ -832,22 +819,3 @@ impl BallisticsModel for PointMassBallistics {
     }
 }
 
-// DIAG-TMP
-#[allow(clippy::declare_interior_mutable_const)]
-const Z: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-#[allow(clippy::declare_interior_mutable_const)]
-const Z2: [std::sync::atomic::AtomicU64; 2] = [Z, Z];
-#[allow(clippy::declare_interior_mutable_const)]
-const Z3: [[std::sync::atomic::AtomicU64; 2]; 10] = [Z2, Z2, Z2, Z2, Z2, Z2, Z2, Z2, Z2, Z2];
-#[allow(clippy::declare_interior_mutable_const)]
-const Z4: [[[std::sync::atomic::AtomicU64; 2]; 10]; 4] = [Z3, Z3, Z3, Z3];
-pub static DIAG: [[[[std::sync::atomic::AtomicU64; 2]; 10]; 4]; 2] = [Z4, Z4];
-const Z9: [std::sync::atomic::AtomicU64; 12] = [Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z];
-pub static DIAGP: [[std::sync::atomic::AtomicU64; 12]; 5] = [Z9, Z9, Z9, Z9, Z9];
-pub fn diag_dump() {
-    for b in 0..5 { eprintln!("DIAGP {}yd st/kn/pr still, moving, in hole: {:?}", b * 100, (0..12).map(|i| DIAGP[b][i].load(std::sync::atomic::Ordering::Relaxed)).collect::<Vec<_>>()); }
-    for c in 0..2 { for k in 0..4 {
-        let v: Vec<String> = (0..10).map(|b| { let r = DIAG[c][k][b][0].load(std::sync::atomic::Ordering::Relaxed); let h = DIAG[c][k][b][1].load(std::sync::atomic::Ordering::Relaxed); format!("{r}/{h}") }).collect();
-        eprintln!("DIAG auto={c} combat={} seen={} : {}", k / 2, k % 2, v.join(" "));
-    } }
-}

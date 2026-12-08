@@ -221,14 +221,21 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                     nt.hostile_heard.push((bearing, r, bearing_err));
                     if near { cues.hostile_fire_near = true; b.under_fire_at = Some(t); }
                     b.threat_bearing = Some(bearing);
+                    // The contact nearest in bearing among those consistent with the report. Each
+                    // contact's bearing offset is computed once (it was recomputed in every
+                    // comparison), after a cheap necessary test of the range ratio (|ln q| < ln 2.5
+                    // needs q within (1/2.5, 2.5)); the first minimum wins, as with `min_by`.
                     let idx = key.and_then(|kk| b.contacts.iter().position(|c| c.key == kk)).or_else(|| {
-                        b.contacts.iter().enumerate()
-                            .filter(|(_, c)| {
-                                let d = c.pos - me; let rc = d.len().max(1.0);
-                                angle_diff(d.angle(), bearing).abs() < 2.0 * bearing_err + c.err_m / rc && (rc / r).ln().abs() < 2.5f64.ln()
-                            })
-                            .min_by(|a, b2| angle_diff((a.1.pos - me).angle(), bearing).abs().total_cmp(&angle_diff((b2.1.pos - me).angle(), bearing).abs()))
-                            .map(|(j, _)| j)
+                        let mut best: Option<(usize, f64)> = None;
+                        for (j, c) in b.contacts.iter().enumerate() {
+                            let d = c.pos - me; let rc = d.len().max(1.0);
+                            let q = rc / r;
+                            if !(q > (1.0 / 2.5) * (1.0 - 1e-9) && q < 2.5 * (1.0 + 1e-9)) { continue }
+                            let off = angle_diff(d.angle(), bearing).abs();
+                            if !(off < 2.0 * bearing_err + c.err_m / rc && (rc / r).ln().abs() < 2.5f64.ln()) { continue }
+                            if best.is_none_or(|(_, o)| off.total_cmp(&o) == std::cmp::Ordering::Less) { best = Some((j, off)); }
+                        }
+                        best.map(|(j, _)| j)
                     });
                     match idx {
                         Some(j) => {

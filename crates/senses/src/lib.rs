@@ -7,6 +7,7 @@ mod integrate;
 mod clearance;
 mod cues;
 mod situation;
+mod pairs;
 
 #[cfg(test)]
 mod fixtures;
@@ -163,6 +164,14 @@ pub struct HumanSenses {
     /// Per person: (position, posture code, body base, exposed fraction), recomputed only when
     /// he moved or changed posture (terrain lookups).
     body: Vec<(V2, u8, f64, f64)>,
+    /// Per-step structure-of-arrays snapshot and spatial hash for the pair loop (pairs.rs).
+    pairs: pairs::PairIndex,
+    /// Per observer: vision steps taken (due and able to act). n*n: the observer's step at which
+    /// the friend was last within the friend range. A friend who was not within it at the
+    /// observer's previous step has his in-view time (`fdwell`) restarted, as the full pair loop
+    /// did by clearing it at every step he was out of range.
+    ostep: Vec<u32>,
+    fseen: Vec<u32>,
 }
 
 /// Cached friend reading of one (observer, friend) pair.
@@ -357,6 +366,7 @@ impl HumanSenses {
             let mut fdwell = vec![f64::NAN; n * n];
             let mut fcue = vec![FriendCue::default(); n * n];
             let mut esmoke = vec![PairSmoke::default(); n * n];
+            let mut fseen = vec![u32::MAX; n * n];
             let m = self.n.min(n);
             for o in 0..m { for t in 0..m {
                 tracks[o * n + t] = self.tracks[o * self.n + t];
@@ -364,12 +374,15 @@ impl HumanSenses {
                 fdwell[o * n + t] = self.fdwell[o * self.n + t];
                 fcue[o * n + t] = self.fcue[o * self.n + t];
                 esmoke[o * n + t] = self.esmoke[o * self.n + t];
+                fseen[o * n + t] = self.fseen[o * self.n + t];
             } }
             self.tracks = tracks;
             self.sight = sight;
             self.fdwell = fdwell;
             self.fcue = fcue;
             self.esmoke = esmoke;
+            self.fseen = fseen;
+            self.ostep.resize(n, 0);
             self.shot_hist.resize(n, (-1e9, -1e9));
             self.was_due.resize(n, true);
             self.n = n;
@@ -501,6 +514,12 @@ impl HumanSenses {
         // Taken out of self for the loop, so targets are read by reference while the track and
         // sight tables are written.
         let tg = std::mem::take(&mut self.tg);
+        // Structure-of-arrays snapshot and spatial hash (pairs.rs): per observer only the men of
+        // the other sides and the comrades within the friend ranges are visited, in ascending
+        // index as in the full loop.
+        let mut pi = std::mem::take(&mut self.pairs);
+        let cell = k::FRIEND_RANGE.v().max(k::FRIEND_RANGE_STANDING.v()) * (1.0 + 1e-6) + 1e-3;
+        pi.build(tg.iter().map(|x| (x.present, x.pos.x, x.pos.y, x.side.0, x.friend_lim2)), cell);
         for o in 0..n {
             let obs = &w.persons[o];
             let row = o * n;
@@ -523,19 +542,31 @@ impl HumanSenses {
             // Watched sector as (unit centre, cos half-width): the in-sector test by dot product,
             // no atan2 per pair (as in friend_pass).
             let watch_v = obs.watch.map(|(c, hw)| (V2::from_angle(c), if hw >= std::f64::consts::PI { -1.0 } else { hw.cos() }));
-            self.fnear.clear();
-            for t in 0..n {
+            self.ostep[o] = self.ostep[o].wrapping_add(1);
+            let step = self.ostep[o];
+            // A man out of action is never a target (and a comrade out of action keeps his
+            // in-view time, as in the full loop, which skipped him).
+            for &t in &pi.absent {
+                let idx = row + t as usize;
+                self.tracks[idx] = None;
+                if self.fseen[idx] == step.wrapping_sub(1) { self.fseen[idx] = step; }
+            }
+            // Friends in range: cues read in `friend_pass` below, out of this hot loop.
+            pi.friends_near(o, &mut self.fnear);
+            for &(t, _) in &self.fnear {
+                let idx = row + t as usize;
+                if self.fseen[idx] != step.wrapping_sub(1) { self.fdwell[idx] = f64::NAN; }
+                self.fseen[idx] = step;
+            }
+            let none: &[u32] = &[];
+            let enemies = pi.enemies.get(obs.side.0 as usize).map_or(none, |v| v.as_slice());
+            for &t in enemies {
+                let t = t as usize;
                 let idx = row + t;
                 let tgt = &tg[t];
-                if t == o || !tgt.present { self.tracks[idx] = None; continue }
                 let d = tgt.pos - obs.pos;
                 let r2 = d.len2();
                 let down = tgt.down;
-                // Friends in range: cues read in `friend_pass` below, out of this hot loop.
-                if tgt.side == obs.side {
-                    if r2 <= tgt.friend_lim2 { self.fnear.push((t as u32, r2)); } else { self.fdwell[idx] = f64::NAN; }
-                    continue;
-                }
                 if r2 > max2 { self.tracks[idx] = None; continue }
                 let u = pair_draw(key_o, t);
                 let r = r2.sqrt().max(0.5);
@@ -594,14 +625,6 @@ impl HumanSenses {
                     if tau <= k::MIN_TRANSMITTANCE.v() { self.tracks[idx] = None; continue }
                     smoke_ts = ts;
                 }
-                // A tracked man who lies or stands still and does not fire is lost from view at
-                // rate (1 - g) / TRACK_KEEP_QUIET_S, g the size response that also governs
-                // finding him (k::TRACK_KEEP_QUIET_S): close up he stays in sight, far off he is
-                // lost within seconds and must be found again by search.
-                if tracked && !down && !tgt.firing && tgt.gait == Gait::Still {
-                    let mu = (1.0 - size_response(posture, r)) / k::TRACK_KEEP_QUIET_S.v();
-                    if !fails(pair_draw(key_o ^ 0x7E57_10C5_A11E_D0FF, t), mu * dt) { self.tracks[idx] = None; continue }
-                }
                 if !tracked {
                     if fails(u, lam_max * tau * dt) { continue }
                     let mut b = Rng::stream(w.seed, &[tag::PERCEPTION, 0xB1A5, o as u64, t as u64, w.tick]);
@@ -639,6 +662,7 @@ impl HumanSenses {
             self.friend_pass(w, &tg, o, eye, qk_o, po, light, key_f, sched.eyes(o) > 1.0, &mut out[o]);
         }
         self.tg = tg;
+        self.pairs = pi;
     }
 
     /// Friend percepts of observer `o`: presence by distance (FRIEND_RANGE, or
@@ -674,7 +698,7 @@ impl HumanSenses {
             let c = self.fcue[idx];
             // Attention moving onto him or away from him is a fresh look; so is a comrade
             // throwing (the throwing motion draws the eye, and a grenade must not go unseen).
-            let salient = matches!(w.persons[t].busy, rb_core::person::Busy::Throwing { .. });
+            let salient = tgt.activity == Activity::Throwing;
             let refresh = c.at.is_nan() || w.t - c.at >= every - 1e-6 || c.sec != in_sector || salient;
             let cues = if refresh {
                 // An Element's leader (searching for its members, `Schedule::eyes`) knows his
