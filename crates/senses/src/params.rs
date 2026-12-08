@@ -340,6 +340,17 @@ pub const DWELL_L2_S: Param = Param::new(0.5, "s", Grade::D, "docs/04 §2.1");
 pub const DWELL_L3_S: Param = Param::new(1.0, "s", Grade::D, "docs/04 §2.1");
 /// Light factor on cue ranges. The world has no illumination model yet: daylight (1.0).
 pub const LIGHT_DAY: Param = Param::new(1.0, "1", Grade::D, "daylight reference");
+/// Light levels (rb-core `Light`), as fractions of daylight's reach of the eye: a man is found
+/// as by day at range r / L, and not at all beyond MAX_VISUAL_RANGE x L (rb-senses
+/// `lit_ranges`). Reference values for scenarios, grade D, set so that this last range is the
+/// distance at which a standing man is still seen: ~50 m on a dark night and ~150 m in full
+/// moonlight (estimates; Dawkins, Night Operations for Infantry, 1916: fire is opened "within
+/// 30 yards, or on dark nights even less", and scouts are spaced 50-100 yd "according to the
+/// light"; the US Task MOONLIGHT study of the 1950s gives relative values only).
+pub const LIGHT_DARK_NIGHT: Param = Param::new(0.04, "1", Grade::D, "dark night (starlight): a standing man seen out to ~50 m; see doc comment");
+pub const LIGHT_MOON: Param = Param::new(0.125, "1", Grade::D, "full moonlight: a standing man seen out to ~150 m; see doc comment");
+/// A man firing is shown by his muzzle flash at least as well as by day (grade D).
+pub const LIGHT_FLASH: Param = Param::new(1.0, "1", Grade::D, "muzzle flash at night shows the firer, estimate");
 /// Error of a fire bearing read from a man's aim (L3) and from a tracer line, rad (1 sd).
 pub const FIRE_BEARING_SD_AIM: Param = Param::new(0.15, "rad", Grade::D, "~9 deg: reading where a rifle points at <100 m; estimate");
 pub const FIRE_BEARING_SD_TRACER: Param = Param::new(0.05, "rad", Grade::D, "a tracer line is plain; estimate");

@@ -1,0 +1,16 @@
+# German doctrine, 1916 (garrison of a front-line trench). Every value not given here is the
+# British one (`parent`). Grade D unless stated.
+
+[doctrine.german]
+parent = "british"
+name = "German 1916"
+react_range_m = { value = 300.0, unit = "m", grade = "D", source = "the garrison reacts to what its MG 08 covers, estimate" }
+leader_place = { kind = "behind", value = 10.0, unit = "m", grade = "D", source = "the Zugführer behind his Gruppen in the trench, estimate" }
+gunner_slot = [{ role = "MgGunner", slot = "centre_plus_1" }]
+standing_throw_m = { value = 30.0, unit = "m", grade = "D", source = "stick grenade throw, 30-35 m, estimate" }
+
+[doctrine.german.fire_interval_s]
+rifle = [4.0, 5.0] # Gewehr 98 bolt action
+
+[doctrine.german.signals]
+whistle = [[1, "OpenFire"], [5, "FallBack"]]

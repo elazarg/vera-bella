@@ -1,0 +1,84 @@
+# Roles of the 1916 pack and their capability tags (the same role ids as the 1944 pack: role
+# ids are still rb-core `Billet` variants, docs/06 step 6). How a 1916 raiding party maps onto
+# them: officer = PlatoonLeader, raid sergeant = PlatoonSergeant, bombing-party NCO (No. 5) =
+# SquadLeader, bayonet men (Nos. 1-2) and rifle bombers (Nos. 8-9) = Rifleman, throwers (Nos.
+# 3-4) = Grenadier, carriers (Nos. 6-7) = AmmoBearer is not used (it serves the Lewis gun):
+# carriers are Rifleman with extra bombs, Lewis gunner = AutoRifleman, No. 2 = AsstAutoRifleman,
+# runner = Messenger, stretcher-bearer = Medic, MG 08 crew = MgGunner/MgAssistant/MgAmmo.
+#
+# Original 1944 header follows: roles and their capability tags (rb-core `BilletTraits`, docs/06 step 3):
+# what a role does, as the kernel, doctrine and effects ask it, not what an army calls it. Role
+# ids are rb-core `Billet` variants; every one must be listed.
+#
+# Keys (absent = no / none): leader_echelon ("team", "squad", "platoon", "company": leads a unit
+# at this echelon, or is its second in command with assistant_leader), assistant_leader, hq
+# (outside the fire teams), crew_number (0 gunner, 1 assistant, 2 ammunition bearer),
+# assistant_to (the gunner's role a crew number 1+ serves), fire_weight (weight of the role's
+# weapon in a squad's fire power as its leaders reckon it), messenger, medic, scout,
+# file_closer, rank (seniority for settling conflicting claims; default 1).
+
+[role.PlatoonLeader]
+leader_echelon = "platoon"
+hq = true
+rank = 9
+
+[role.PlatoonSergeant]
+leader_echelon = "platoon"
+assistant_leader = true
+hq = true
+rank = 8
+
+[role.Guide]
+hq = true
+file_closer = true
+rank = 6
+
+[role.Messenger]
+hq = true
+messenger = true
+
+[role.Medic]
+hq = true
+medic = true
+rank = 3
+
+[role.SquadLeader]
+leader_echelon = "squad"
+hq = true
+rank = 7
+
+[role.AsstSquadLeader]
+leader_echelon = "squad"
+assistant_leader = true
+rank = 5
+
+[role.Scout]
+scout = true
+
+[role.Rifleman]
+
+[role.Grenadier]
+
+[role.AutoRifleman]
+crew_number = 0
+fire_weight = 1
+
+[role.AsstAutoRifleman]
+crew_number = 1
+assistant_to = "AutoRifleman"
+
+[role.AmmoBearer]
+crew_number = 2
+assistant_to = "AutoRifleman"
+
+[role.MgGunner]
+crew_number = 0
+fire_weight = 2
+
+[role.MgAssistant]
+crew_number = 1
+assistant_to = "MgGunner"
+
+[role.MgAmmo]
+crew_number = 2
+assistant_to = "MgGunner"

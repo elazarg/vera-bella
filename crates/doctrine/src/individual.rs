@@ -285,6 +285,9 @@ pub struct Individual {
 }
 
 impl Individual {
+    /// Id of the order in force at the last decision (`current_order`), if any.
+    pub fn active_order(&self) -> Option<u64> { self.order_id }
+
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Individual {
         Individual {
             role,
@@ -2560,7 +2563,8 @@ impl Individual {
         match motion {
             Some((Motion::Go(to, pace), _)) if to.dist(me.pos) > 1.0 => {
                 if can_move {
-                    let to = obs.map.clamp(to);
+                    // (through a gap if an obstacle belt lies across his way: `Terrain::obstacle_detour`)
+                    let to = obs.map.obstacle_detour(me.pos, obs.map.clamp(to));
                     moving = true;
                     if me.moving_to.is_none_or(|m| m.dist(to) > 1.5) || me.pace != pace {
                         acts.push(Act::Move { to, pace });

@@ -1,0 +1,208 @@
+# Weapons, hand grenades and area-fire munitions of the 1916 pack (rb-core `WeaponType`,
+# `ThrowableType`, `Munition`), in catalogue order. See pack.toml for the source keys.
+#
+# Melee weapons (bayonet, trench club, knobkerrie, knife) are not entered: the simulator has
+# no strike mechanism yet (docs/06 §2.3, §3.2 `Mode::Melee`). A bayonet man fights with his
+# rifle's fire at close range.
+
+[defaults.weapon]
+bullet_kg = { unit = "kg", grade = "C", source = "[WP] bullet mass, secondary" }
+muzzle_v = { unit = "m/s", grade = "C", source = "[WP] muzzle velocity, secondary" }
+bc_g1 = { unit = "lb/in2", grade = "D", source = "G1 ballistic coefficient, commonly quoted, unverified" }
+dispersion_mrad = { unit = "mrad", grade = "D", source = "weapon+ammunition dispersion 1 sd, estimate (as the 1944 pack)" }
+cyclic_rpm = { unit = "rounds/min", grade = "C", source = "[WP] cyclic rate, secondary" }
+min_interval_s = { unit = "s", grade = "D", source = "manipulation interval between aimed shots, estimate" }
+reload_s = { unit = "s", grade = "D", source = "trained reload time, estimate" }
+mass_kg = { unit = "kg", grade = "C", source = "[WP] loaded weapon mass, secondary" }
+report_db = { unit = "dB SPL @1m", grade = "D", source = "muzzle report, estimate (as the 1944 pack)" }
+battle_zero_m = { unit = "m", grade = "D", source = "lowest sight setting in use, estimate" }
+tracer_ratio = { value = 0.0, unit = "fraction", grade = "D", source = "no tracer in the usual 1916 load (tracer came into general use with the RFC in 1916-17), estimate" }
+rounds_per_stoppage = { value = 3000, unit = "rounds", grade = "D", source = "stoppage rate of a serviceable weapon, estimate (as the 1944 pack)" }
+cartridge_kg = { value = 0.025, unit = "kg", grade = "D", source = "mass per round carried, one estimate for all calibres (as the 1944 pack)" }
+
+# .303 Mk VII ball: 174 gr (11.28 g) at 2,440 ft/s (744 m/s) [WP]. SMLE Mk III: 3.96 kg, 10-round
+# magazine loaded from two 5-round chargers [WP]; 20-30 aimed rounds a minute (Hogg 1978 via
+# [WP]): 1.5 s between aimed shots by a trained man. Lowest sight setting 200 yd (183 m).
+[[weapon]]
+name = "SMLE Mk III"
+class = "rifle"
+bullet_kg = 0.01128
+muzzle_v = 744.0
+bc_g1 = 0.47
+dispersion_mrad = 0.35
+capacity = 10
+cyclic_rpm = 0.0
+min_interval_s = 1.5
+reload_s = 5.0
+mass_kg = 3.96
+automatic = false
+bipod = false
+report_db = 160.0
+battle_zero_m = 183.0
+
+# 7.92 mm S-Patrone (1905): 9.9 g at 878 m/s from the Gewehr 98's 740 mm barrel, G1 BC
+# ~0.32-0.34 ("somewhat debatable") [WP]. Gewehr 98: 4.09 kg, 5 rounds from a stripper clip
+# [WP]. The Lange-Visier's lowest setting was 400 m (from memory of the sight, grade D).
+[[weapon]]
+name = "Gewehr 98"
+class = "rifle"
+bullet_kg = 0.0099
+muzzle_v = 878.0
+bc_g1 = { value = 0.33, unit = "lb/in2", grade = "C", source = "[WP] S-Patrone G1 BC 0.321-0.337, secondary" }
+dispersion_mrad = 0.30
+capacity = 5
+cyclic_rpm = 0.0
+min_interval_s = 1.6
+reload_s = 3.5
+mass_kg = 4.09
+automatic = false
+bipod = false
+report_db = 160.0
+battle_zero_m = 400.0
+
+# Lewis gun: 12.7-13 kg, 500-600 rounds/min, 47-round pan, .303 at 744 m/s [WP].
+[[weapon]]
+name = "Lewis gun"
+class = "lmg"
+bullet_kg = 0.01128
+muzzle_v = 744.0
+bc_g1 = 0.47
+dispersion_mrad = 0.45
+capacity = 47
+cyclic_rpm = 550.0
+min_interval_s = 0.5
+reload_s = 5.0
+mass_kg = 12.7
+automatic = true
+bipod = true
+report_db = 160.0
+battle_zero_m = 183.0
+rounds_per_stoppage = { value = 1000, source = "stoppage rate of the Lewis gun (a reputation for stoppages from dirt and pan feed), estimate" }
+
+# MG 08 on the Schlitten 08 sled: gun 26.5 kg, ~69 kg with mount and 4 kg of water; 450-500
+# rounds/min; 250-round fabric belt; S-Patrone at 878 m/s; crew of 4 [WP].
+[[weapon]]
+name = "MG 08"
+class = "gpmg"
+bullet_kg = 0.0099
+muzzle_v = 878.0
+bc_g1 = { value = 0.33, unit = "lb/in2", grade = "C", source = "[WP] S-Patrone G1 BC 0.321-0.337, secondary" }
+dispersion_mrad = 0.40
+capacity = 250
+cyclic_rpm = 475.0
+min_interval_s = 0.3
+reload_s = 10.0
+mass_kg = 69.0
+automatic = true
+bipod = true
+report_db = 162.0
+battle_zero_m = 400.0
+rounds_per_stoppage = { value = 2000, source = "stoppage rate, estimate" }
+
+# Webley Mk VI (.455): 1.1 kg, 6 rounds, 620 ft/s (190 m/s) [WP]; 265 gr (17.2 g) lead bullet
+# (the usual .455 Mk II figure, not on the page: grade D).
+[[weapon]]
+name = "Webley Mk VI"
+class = "pistol"
+bullet_kg = { value = 0.0172, unit = "kg", grade = "D", source = ".455 Mk II 265 gr bullet, commonly quoted, unverified" }
+muzzle_v = 190.0
+bc_g1 = 0.12
+dispersion_mrad = 1.5
+capacity = 6
+cyclic_rpm = 0.0
+min_interval_s = 0.5
+reload_s = 8.0
+mass_kg = 1.1
+automatic = false
+bipod = false
+report_db = 150.0
+battle_zero_m = 25.0
+
+# Pistole 08 (Luger): 0.87 kg, 8 rounds, 123 gr (8.0 g) at 350-400 m/s [WP].
+[[weapon]]
+name = "Pistole 08"
+class = "pistol"
+bullet_kg = 0.0080
+muzzle_v = 350.0
+bc_g1 = 0.14
+dispersion_mrad = 1.2
+capacity = 8
+cyclic_rpm = 0.0
+min_interval_s = 0.4
+reload_s = 4.0
+mass_kg = 0.87
+automatic = false
+bipod = false
+report_db = 150.0
+battle_zero_m = 25.0
+
+# Hand grenades. Both burst with the generic hand-grenade fragment data of rb-effects (FRAG_*):
+# the Mills bomb's cast-iron body and the stick grenade's thin-cased blast are not yet told
+# apart (a per-throwable `FragSpec` is the next step; see docs/06 "The 1916 pack").
+[defaults.frag]
+mass_kg = { unit = "kg", grade = "C", source = "[WP] grenade mass, secondary" }
+throw_s = { value = 1.5, unit = "s", grade = "D", source = "time to take, arm and throw a hand grenade, estimate (as the 1944 pack)" }
+max_range_prone_m = { value = 18.0, unit = "m", grade = "D", source = "longest throw lying down, estimate (as the 1944 pack)" }
+burst_db = { value = 165.0, unit = "dB SPL @1m", grade = "D", source = "burst level of a ~60-250 g filling, estimate" }
+danger_radius_m = { param = "FRAG_RADIUS" }
+land_db = { value = 70.0, unit = "dB SPL @1m", grade = "D", source = "impact of a ~0.8 kg grenade on hard ground, estimate" }
+
+[defaults.smoke]
+mass_kg = { unit = "kg", grade = "D", source = "smoke grenade mass, estimate" }
+throw_s = { value = 1.5, unit = "s", grade = "D", source = "time to take, arm and throw a hand grenade, estimate" }
+fuse_s = { value = 0.0, unit = "s", grade = "D", source = "the smoke source starts where it lands (no delay modelled)" }
+max_range_standing_m = { value = 25.0, unit = "m", grade = "D", source = "longest throw standing, estimate" }
+max_range_prone_m = { value = 15.0, unit = "m", grade = "D", source = "longest throw lying down, estimate" }
+burst_db = { value = 0.0, unit = "dB SPL @1m", grade = "D", source = "no burst" }
+danger_radius_m = { value = 0.0, unit = "m", grade = "D", source = "no burst" }
+land_db = { value = 70.0, unit = "dB SPL @1m", grade = "D", source = "impact on hard ground, estimate" }
+
+# Mills bomb No. 5: 765 g [WP, uncited]; lever fuse that "burns about five seconds" from the
+# release [SS-Bombers App. III p. 52, verified] (the 4 s fuse is of 1940 [WP]); thrown "at
+# least 30 yards with good accuracy" from behind cover [SS-Bombers para. 6, verified].
+[[throwable]]
+name = "Mills No. 5"
+kind = "frag"
+mass_kg = 0.765
+fuse_s = { value = 5.0, unit = "s", grade = "B", source = "[SS-Bombers] App. III p. 52: the fuse burns about five seconds (verified)" }
+max_range_standing_m = { value = 32.0, unit = "m", grade = "B", source = "[SS-Bombers] para. 6: at least 30 yards (27 m) with good accuracy; practice to 40 yd (verified); 32 m taken" }
+
+# Stielhandgranate 1915 (the 1916 model differs in filling and fuze): 820 g, 250 g filler,
+# friction fuze of 5.5 or 7 s lit by the pull of the cord [WP citing Rottman 2015, Stone 2015,
+# Smith 1918: secondary]. The 5.5 s runs from the pull, ~1 s of it in the hand: 4.5 s from the
+# release. Throw range not found (30-35 m estimated).
+[[throwable]]
+name = "Stielhandgranate 15"
+kind = "frag"
+mass_kg = 0.82
+fuse_s = { value = 4.5, unit = "s", grade = "D", source = "[WP] 5.5 s friction fuze from the pull (secondary), less ~1 s in the hand; estimate" }
+max_range_standing_m = { value = 32.0, unit = "m", grade = "D", source = "throw of a ~0.8 kg stick grenade, 30-35 m, estimate (not found)" }
+
+# Hand smoke for the leaders (rb-sim issues one to each leader): the British No. 27 white
+# phosphorus grenade came into service in 1916 (from memory: grade D); the German entry is a
+# placeholder (German hand smoke of 1916 not checked).
+[[throwable]]
+name = "No. 27 WP"
+kind = "smoke"
+smoke = "wp"
+mass_kg = 0.6
+
+[[throwable]]
+name = "Rauchhandgranate"
+kind = "smoke"
+smoke = "hc"
+mass_kg = 0.6
+
+# Area-fire munitions (rb-core `Munition`, fired by rb-core `AreaFire`): the burst of a shell.
+# QF 18-pounder HE: 18.5 lb (8.4 kg) shell [WP, verified on the page], 13 oz (368 g) Mk II HE
+# filling [WP, secondary]. No fragment data was found: the fragment figures are estimates from
+# the Gurney relation for a thick steel body with a ~4.5 % charge (initial speed ~500-600 m/s),
+# a few thousand pieces of a few grams of which a fraction wound, half of them into the ground
+# for a graze burst. The 18-pounder fired mostly shrapnel in 1916 (374 balls of ~11 g [WP]);
+# HE stands in for both here.
+[[munition]]
+name = "18-pdr HE"
+mass_kg = { value = 8.4, unit = "kg", grade = "C", source = "[WP] Ordnance QF 18-pounder: 18.5 lb shell" }
+burst_db = { value = 180.0, unit = "dB SPL @1m", grade = "D", source = "burst of ~0.37 kg of HE, estimate (a ~0.1 kg grenade filling is taken as 165 dB)" }
+wire_gap_m = { value = 2.0, unit = "m", grade = "D", source = "lane a graze-fused HE burst blows through a wire belt, estimate (1917: 7.5 shrapnel rounds a yard of front to cut wire [WP])" }
+frag = { count = { value = 800.0, unit = "fragments", grade = "D", source = "effective wounding fragments over 4 pi of an 18-pdr HE graze burst, estimate" }, mass_median_kg = { value = 0.002, unit = "kg", grade = "D", source = "median fragment mass, estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "lognormal spread of fragment mass, estimate" }, v0_mps = { value = 600.0, unit = "m/s", grade = "D", source = "Gurney estimate for a ~4.5 % charge-to-mass steel shell" }, decay_m = { value = 30.0, unit = "m", grade = "D", source = "e-folding distance of a median fragment's speed, estimate" }, e_max_j = { value = 2000.0, unit = "J", grade = "D", source = "cap on fragment energy, estimate" }, burst_height_m = { value = 0.3, unit = "m", grade = "D", source = "graze burst on impact, partly in the ground, estimate" }, radius_m = { value = 40.0, unit = "m", grade = "D", source = "distance beyond which fragment hits are ignored, estimate" } }

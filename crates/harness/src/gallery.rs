@@ -7,6 +7,11 @@
 //! umpire casualties. Replays are written without the v1 frames, at `--hz` (default 1; the
 //! close-combat exercises, over in seconds, at 5) with quiet stretches thinned to one track
 //! sample every `--thin` seconds (default 6).
+//!
+//! Scenarios of other era packs (`Scenario::pack`) are run by a child process per pack (`rb
+//! gallery ... --era ID --child`), which writes its replays into the same directory and passes
+//! its manifest entries back on standard output; the manifest lists every pack used (`packs`),
+//! each entry its own (`pack`).
 use crate::{replay_run, Opts, BUILD_ID};
 use rb_sim::scenario::{Kind, Scenario, ScenarioConfig};
 use std::fmt::Write as _;
@@ -62,13 +67,14 @@ fn jobs(a: &Opts, runs_per: usize, hz: Option<u32>, thin: f64) -> Vec<Job> {
         let file = format!("{}{}-s{seed}.json", sc.name, if umpire.is_some() { "-umpire" } else { "" });
         v.push(Job { file, sc: sc.clone(), kind: kind_of(sc), variant, opts: o });
     };
-    for sc in rb_sim::scenario::registry() {
+    // (only the scenarios of the pack in use: the others run in a child process each)
+    for sc in rb_sim::scenario::registry().into_iter().filter(rb_sim::pack::in_use) {
         let k = kind_of(&sc);
         let n = if (k == "battle" || k == "historical vignette") && sc.name != "approach" { runs_per } else { 1 };
         for s in 0..n as u64 { add(&sc, a.seed0 + s, None); }
     }
-    for sc in rb_sim::exercises::registry() { add(&sc, a.seed0, None); }
-    for sc in rb_sim::drills::registry() {
+    for sc in rb_sim::exercises::registry().into_iter().filter(rb_sim::pack::in_use) { add(&sc, a.seed0, None); }
+    for sc in rb_sim::drills::registry().into_iter().filter(rb_sim::pack::in_use) {
         add(&sc, a.seed0, None);
         if sc.name == UMPIRE_DRILL { add(&sc, a.seed0, Some(UMPIRE_RATE_S)); }
     }
@@ -105,6 +111,7 @@ fn flags(o: &Opts) -> Vec<String> {
     if o.no_lod { f.push("--no-lod".into()) }
     if c.time_limit_s != ScenarioConfig::default().time_limit_s { f.push(format!("--limit {}", c.time_limit_s)) }
     if let Some(r) = o.umpire.rate_s { f.push(format!("--umpire-casualties 1/{r}s")) }
+    for c in &o.umpire.calls { f.push(format!("--umpire-{} {}@{}", if c.kill { "kill" } else { "wound" }, c.role.map_or("any", |b| b.name()), c.at)) }
     if let Some(p) = &o.pack { f.push(format!("--pack {p}")) }
     f
 }
@@ -145,17 +152,42 @@ pub fn run(a: &Opts, args: &[String]) {
     let mut idx: Vec<usize> = (0..jobs.len()).collect();
     idx.sort_by_key(|&i| (KINDS.iter().position(|k| *k == jobs[i].kind).unwrap_or(KINDS.len()), i));
     let mut total = 0;
-    let entries: Vec<String> = idx.iter().map(|&i| {
+    let mut entries: Vec<(usize, String)> = idx.iter().map(|&i| {
         let (j, (bytes, outcome, dur, sides)) = (&jobs[i], done[i].as_ref().unwrap());
         total += bytes;
         let fl: Vec<String> = flags(&j.opts).iter().map(|f| js(f)).collect();
         format!("{{\"file\":{},\"scenario\":{},\"description\":{},\"kind\":{},\"variant\":{},\"seed\":{},\"flags\":[{}],\"outcome\":{},\"duration_s\":{:.1},\"sides\":[{}],\"bytes\":{},\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"options\":{}}}",
             js(&j.file), js(j.sc.name), js(j.sc.summary), js(j.kind), js(&j.variant), j.opts.cfg.seed, fl.join(","), js(outcome), dur, sides.join(","), bytes,
-            js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), crate::options_json(&j.opts, Some(j.opts.cfg.seed)))
-    }).collect();
-    let manifest = format!("{{\"format\":\"rb-gallery\",\"version\":1,\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"hz\":{},\"thin_s\":{thin},\"kinds\":[{}],\"total_bytes\":{total},\"entries\":[\n{}\n]}}\n",
-        js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), hz.unwrap_or(GALLERY_HZ), KINDS.iter().map(|k| js(k)).collect::<Vec<_>>().join(","), entries.join(",\n"));
+            js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), crate::options_json(&j.opts, &crate::experiment(&j.opts, &j.sc, j.opts.cfg.seed), false))
+    }).map(|e| (0, e)).collect();
+    for (e, &i) in entries.iter_mut().zip(&idx) { e.0 = KINDS.iter().position(|k| *k == jobs[i].kind).unwrap_or(KINDS.len()); }
+    // A child process (one pack of a gallery over several): the entries go back to the parent,
+    // one per line, `ENTRY <kind index> <bytes> <json>`; the parent writes the manifest.
+    if a.child {
+        for (e, &i) in entries.iter().zip(&idx) { println!("ENTRY {} {} {}", e.0, done[i].as_ref().unwrap().0, e.1); }
+        return;
+    }
+    let mut packs = vec![format!("{{\"id\":{},\"hash\":{}}}", js(&era.pack.id), js(&era.pack.hash_hex()))];
+    for id in crate::other_packs(a) {
+        let out = crate::child(args, id).stderr(std::process::Stdio::inherit()).output().unwrap_or_else(|e| { eprintln!("rb gallery --era {id}: {e}"); std::process::exit(1) });
+        if !out.status.success() { std::process::exit(out.status.code().unwrap_or(1)) }
+        let p = rb_data::builtin(id).expect("built-in pack");
+        packs.push(format!("{{\"id\":{},\"hash\":{}}}", js(&p.id), js(&p.hash_hex())));
+        for l in String::from_utf8_lossy(&out.stdout).lines() {
+            let Some(rest) = l.strip_prefix("ENTRY ") else { continue };
+            let mut f = rest.splitn(3, ' ');
+            let (Some(k), Some(b), Some(json)) = (f.next(), f.next(), f.next()) else { continue };
+            total += b.parse::<usize>().unwrap_or(0);
+            entries.push((k.parse().unwrap_or(KINDS.len()), json.to_string()));
+        }
+    }
+    // by kind, then pack, then the order within the pack (a stable sort)
+    entries.sort_by_key(|e| e.0);
+    let n_entries = entries.len();
+    let entries: Vec<String> = entries.into_iter().map(|e| e.1).collect();
+    let manifest = format!("{{\"format\":\"rb-gallery\",\"version\":1,\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"packs\":[{}],\"hz\":{},\"thin_s\":{thin},\"kinds\":[{}],\"total_bytes\":{total},\"entries\":[\n{}\n]}}\n",
+        js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), packs.join(","), hz.unwrap_or(GALLERY_HZ), KINDS.iter().map(|k| js(k)).collect::<Vec<_>>().join(","), entries.join(",\n"));
     let path = dir.join("index.json");
     std::fs::write(&path, manifest).unwrap_or_else(|e| { eprintln!("{}: {e}", path.display()); std::process::exit(1) });
-    eprintln!("wrote {} ({} replays, {:.1} MB)", path.display(), jobs.len(), total as f64 / 1048576.0);
+    eprintln!("wrote {} ({} replays, {:.1} MB)", path.display(), n_entries, total as f64 / 1048576.0);
 }

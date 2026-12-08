@@ -1,0 +1,135 @@
+# British infantry doctrine, 1792-1811 (rb-doctrine `DoctrineParams` with its `close_order`
+# drill). Source of the drill: Dundas, Rules and Regulations for the Formations, Field-Exercise,
+# and Movements of His Majesty's Forces (1798 edition of the 1792 regulations), read in OCR
+# (docs/07 §4.1); grade B as a drill standard. The light infantry formed two deep (Maida: Kempt's
+# light battalion in line two deep, docs/07 §7 N1).
+#
+# The close-order controllers (rb-doctrine `close_order`) read the `close_order` table. The
+# fields before it are those of the 1944 controllers, which this pack does not use, except
+# `open_range_m.rifle` (fire at will) and `max_range_m.rifle` (no fire beyond it).
+
+[doctrine.british]
+name = "British 1792 (Dundas)"
+scouts_lead = false
+scout_team = false
+support_standoff_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
+squad_frontage_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
+base_displace_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
+react_range_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
+leader_place = { kind = "behind", value = 0.0, unit = "m", grade = "D", source = "not used: officers' places are close_order slots" }
+gunner_slot = []
+prone_throw_m = { value = 0.0, unit = "m", grade = "D", source = "no hand grenades" }
+standing_throw_m = { value = 0.0, unit = "m", grade = "D", source = "no hand grenades" }
+entry_throw_m = { value = 0.0, unit = "m", grade = "D", source = "no hand grenades" }
+incoming_stress_k = { value = 0.5, unit = "1", grade = "D", source = "not used (no thrown weapons)" }
+incoming_escape_m = { value = 0.0, unit = "m", grade = "D", source = "not used (no thrown weapons)" }
+incoming_danger_m = { value = 0.0, unit = "m", grade = "D", source = "not used (no thrown weapons)" }
+
+# Musket ("rifle" class) open_range_m: a man firing at will (file firing, skirmishing) opens
+# within this range. Dundas's file firing: each man reloads and fires again without waiting.
+[doctrine.british.open_range_m]
+unit = "m"
+grade = "D"
+source = "range at which a man in the ranks fires at will, estimate (Scharnhorst's trials: effect falls by half from 100 to 200 paces, docs/07 §1.2)"
+rifle = [100.0, 150.0]
+carbine = [0.0, 0.0]
+smg = [0.0, 0.0]
+lmg = [0.0, 0.0]
+gpmg = [0.0, 0.0]
+pistol = [0.0, 0.0]
+grenade = [0.0, 0.0]
+
+[doctrine.british.max_range_m]
+unit = "m"
+grade = "D"
+source = "longest range a musket is fired at: Scharnhorst's wall still took 1/9 of the balls at 400 paces (300 m), docs/07 §1.2; estimate"
+rifle = 300.0
+carbine = 0.0
+smg = 0.0
+lmg = 0.0
+gpmg = 0.0
+pistol = 0.0
+grenade = 0.0
+
+[doctrine.british.fire_interval_s]
+unit = "s"
+grade = "D"
+source = "not used: a musket fires once per load"
+rifle = [0.0, 0.0]
+carbine = [0.0, 0.0]
+smg = [0.0, 0.0]
+lmg = [0.0, 0.0]
+gpmg = [0.0, 0.0]
+pistol = [0.0, 0.0]
+grenade = [0.0, 0.0]
+
+[doctrine.british.burst]
+unit = "rounds"
+grade = "A"
+source = "single shot"
+rifle = [1, 1]
+carbine = [1, 1]
+smg = [1, 1]
+lmg = [1, 1]
+gpmg = [1, 1]
+pistol = [1, 1]
+grenade = [1, 1]
+
+[doctrine.british.signal_latency_s]
+unit = "s"
+grade = "D"
+source = "time from the word of command to the act, green, trained, veteran (docs/04 §6.4 values for a drilled movement cue; drilled men act on the word)"
+green = [0.6, 1.6]
+trained = [0.3, 1.0]
+veteran = [0.2, 0.7]
+
+[doctrine.british.interval_kept]
+unit = "fraction of the ordered interval"
+grade = "D"
+source = "not used: close order keeps the file interval"
+green = 1.0
+trained = 1.0
+veteran = 1.0
+
+[doctrine.british.incoming_react_s]
+unit = "s"
+grade = "D"
+source = "not used (no thrown weapons)"
+green = [1.0, 2.5]
+trained = [0.7, 1.6]
+veteran = [0.5, 1.2]
+
+[doctrine.british.signals]
+whistle = []
+
+# The close-order drill (rb-doctrine `CloseOrder`).
+[doctrine.british.close_order]
+# Geometry. Dundas: files lightly touching, 22 in of front a man; ranks one pace (30 in) apart;
+# the supernumerary rank of officers and sergeants three paces behind the rear rank.
+file_m = { value = 0.56, unit = "m", grade = "B", source = "Dundas 1798, platoon exercise: 22 in per file (docs/07 §4.1)" }
+rank_m = { value = 0.76, unit = "m", grade = "B", source = "Dundas 1798, recruit squad: ranks one pace (30 in) apart (docs/07 §4.1; corrects docs/06 §3.4)" }
+line_ranks = { value = 2, unit = "ranks", grade = "C", source = "light infantry two deep: Kempt's battalion at Maida (Oman 1930 p. 53; docs/07 §7 N1); Dundas §64 provides for two-deep" }
+column_ranks = { value = 3, unit = "ranks", grade = "B", source = "Dundas 1798: the company is formed three deep" }
+firing_ranks = { value = 2, unit = "ranks", grade = "B", source = "both ranks of a two-deep line fire (Dundas 1798, firings)" }
+closer_m = { value = 2.29, unit = "m", grade = "B", source = "Dundas 1798 p. 68-69: fourth (supernumerary) rank three paces behind (docs/07 §4.1)" }
+company_gap_m = { value = 4.0, unit = "m", grade = "D", source = "interval between companies in line (officers and colours), estimate" }
+column_gap_m = { value = 2.3, unit = "m", grade = "D", source = "closed column: the next company's front rank close behind the closers, estimate" }
+# Paces (Dundas §6, §16, §17): ordinary 75 steps of 30 in a minute, quick 108, quickest or
+# wheeling 120.
+ordinary_m_s = { value = 0.95, unit = "m/s", grade = "B", source = "Dundas 1798 §6: 75 steps/min of 30 in (docs/07 §4.1, derived)" }
+quick_m_s = { value = 1.37, unit = "m/s", grade = "B", source = "Dundas 1798 §16: 108 steps/min, 270 ft/min (docs/07 §4.1, derived)" }
+charge_m_s = { value = 1.52, unit = "m/s", grade = "B", source = "Dundas 1798 §17: quickest time 120 steps/min, 300 ft/min (docs/07 §4.1, derived)" }
+# Fire control: words of command one beat of ordinary time apart.
+word_s = { value = 0.8, unit = "s", grade = "B", source = "Dundas 1798, firings: Make ready, Present, Fire one beat of ordinary time apart, 1/75 min (docs/07 §1.4)" }
+fire_control = "volley"
+first_volley_m = { value = 120.0, unit = "m", grade = "C", source = "Kempt held his fire to 115-150 yd (Fortescue V p. 347; Oman 1930 p. 54) or 'half musket shot' (Reynier); docs/07 §7 N1. A doctrine input taken from the vignette itself: the band on the first-volley range then tests only perception and timing" }
+volley_wait_s = { value = 18.0, unit = "s", grade = "B", source = "the officer gives the next volley when his men have loaded: loading cycle 15-20 s at drill (docs/07 §1.4); Dundas's wing firing spaces the companies so the first has reloaded when the last fires" }
+fire_at_will_m = { value = 0.0, unit = "m", grade = "C", source = "the line fires by volleys only (Maida: three volleys; docs/07 §7 N1)" }
+# Charge and pursuit.
+charge_m = { value = 35.0, unit = "m", grade = "C", source = "Kempt's third volley at 20-30 yd, then the charge (Oman p. 54; Fortescue p. 347); docs/07 §7 N1" }
+waver_frac = { value = 0.25, unit = "fraction", grade = "D", source = "the enemy is seen to waver when this share of the men seen in front are shaken, halted or going back: then the officer orders the charge, estimate" }
+pursue_m = { value = 80.0, unit = "m", grade = "D", source = "distance the line follows a broken enemy before halting to re-form, estimate (light infantry kept in hand)" }
+surrender_m = { value = 4.0, unit = "m", grade = "D", source = "a broken man gives himself up when a pursuer is this close, estimate (docs/07 §8.2 item 7: prisoners are a main loss)" }
+charge_pace_m = { value = 0.0, unit = "m", grade = "D", source = "not used: the line receives the attack at the halt" }
+# Words of command carried as codes by the voice (`Content::Code`): the doctrine's vocabulary.
+words = { make_ready = 1, present = 2, fire = 3, charge = 4, halt = 5, forward = 6, fire_at_will = 7 }

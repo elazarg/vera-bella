@@ -1,0 +1,96 @@
+# Weapons of the napoleonic pack (rb-core `WeaponType` with `WeaponExtra`), in catalogue order.
+# No throwables: line infantry of 1806-1811 carried no hand grenades.
+#
+# Ball and charge masses are Scharnhorst's (balls to the Prussian pound, 467.7 g; docs/07 §1.1),
+# the ball diameter derived from the mass of a lead sphere (11.34 g/cm3). The muzzle velocity is
+# the Graz mean for original arms with a charge of about a third of the ball's weight (docs/07
+# §1.1). Dispersion is fitted to Scharnhorst's wall and panel trials (docs/07 §1.2) with the
+# standing hold of rb-effects; see the component test in rb-sim tests/napoleonic.rs.
+
+[defaults.weapon]
+bullet_kg = { unit = "kg", grade = "A", source = "ball mass from balls per Prussian pound, Scharnhorst 1813 pp. 78-82 (docs/07 §1.1, derived)" }
+muzzle_v = { value = 450.0, unit = "m/s", grade = "A", source = "Krenn, Kalaus & Hall 1995 ¶18: original early-modern muskets, mean 454 m/s, 10 of 13 between 400 and 500 (docs/07 §1.1)" }
+bc_g1 = { value = 0.0, unit = "lb/in2", grade = "A", source = "not used: round ball, drag = sphere" }
+dispersion_mrad = { unit = "mrad", grade = "T", source = "weapon, ball and the want of sights, 1 sd per axis; fitted with the standing hold to Scharnhorst 1813 pp. 81-82, 95 (wall 31 m x 1.9 m: 62/49/31/24 % at 100-400 paces; panel 1.26 x 1.88 m: 21 % at 200 paces; docs/07 §1.2)" }
+cyclic_rpm = { value = 0.0, unit = "rounds/min", grade = "A", source = "not automatic" }
+min_interval_s = { value = 0.0, unit = "s", grade = "A", source = "single shot; the next shot waits for the reload" }
+reload_s = { unit = "s", grade = "B", source = "loading cycle of a trained man without stress" }
+mass_kg = { unit = "kg", grade = "A", source = "weapon with bayonet" }
+report_db = { value = 155.0, unit = "dB SPL @1m", grade = "D", source = "report of a black-powder musket, estimate (a large-bore discharge, comparable to a rifle cartridge)" }
+battle_zero_m = { value = 70.0, unit = "m", grade = "D", source = "no rear sight: the line along the barrel crosses the bore line near point-blank range, ~60-100 m (estimate; Scharnhorst's aiming points rise with range, docs/07 §1.2)" }
+tracer_ratio = { value = 0.0, unit = "fraction", grade = "A", source = "none" }
+rounds_per_stoppage = { unit = "rounds", grade = "D", source = "flint misfire (flash in the pan or no spark): ~1 in 6.5, British trials of 1834 as quoted on civilwartalk.com, unverified at source (docs/07 §1.5)" }
+cartridge_kg = { unit = "kg", grade = "A", source = "paper cartridge: ball plus charge (Scharnhorst 1813, derived) and paper" }
+ball_diameter_m = { unit = "m", grade = "A", source = "diameter of a lead sphere of the ball's mass (derived)" }
+muzzle_ahead_m = { value = 1.3, unit = "m", grade = "A", source = "musket at the present: barrel 1.0-1.1 m plus lock and stock ahead of the eye (Scharnhorst 1813 pp. 78-79: Prussian barrel 3 ft 4 in = 1.05 m); the muzzle reaches past the man in the rank in front (one pace, Dundas)" }
+smoke_kg = { unit = "kg", grade = "A", source = "solid products ~56 % of the charge and priming (docs/07 §1.1, §1.6; chemistry)" }
+fouling_per_round = { unit = "1/round", grade = "D", source = "loading slows as black-powder residue builds in the bore; estimate" }
+bayonet_reach_m = { value = 1.9, unit = "m", grade = "A", source = "musket and socket bayonet ~1.9 m from the hand, lunging (Brown Bess 1.4 m with a 0.43 m blade; estimate of the lunge)" }
+bayonet_interval_s = { value = 2.0, unit = "s", grade = "D", source = "a thrust and recovery, estimate (docs/06 §2.3: 1-2 s between strikes)" }
+bayonet_p_wound = { value = 0.25, unit = "1", grade = "D", source = "chance a thrust wounds a man facing it on guard, estimate; doubled and more against a man turned away, down or fleeing (rb-sim kernel `strike`)" }
+bayonet_energy_j = { value = 60.0, unit = "J", grade = "D", source = "energy of a bayonet thrust entering the wound table, estimate (docs/06 §2.3: spear thrust ~100 J)" }
+
+# British infantry musket, India Pattern (from 1797): 0.75 in bore, 39 in barrel. The ball:
+# 15 to the pound in Scharnhorst's trial (31 g); ¾ Loth charge (11 g) in his trial.
+[[weapon]]
+name = "Brown Bess India Pattern"
+class = "rifle"
+capacity = 1
+automatic = false
+bipod = false
+drag = "sphere"
+bullet_kg = 0.0312
+ball_diameter_m = 0.0174
+dispersion_mrad = 8.5
+reload_s = { value = 15.0, unit = "s", grade = "B", source = "drill standard 3-4 rounds a minute loading at will (Règlement 1791 §43; Dundas's firings), docs/07 §1.4; aiming in his own time adds 10-25 s (Scharnhorst p. 80: 2-2½ rounds a minute)" }
+mass_kg = 5.5
+rounds_per_stoppage = 6.5
+cartridge_kg = 0.044
+smoke_kg = 0.0067
+misfire = true
+fouling_per_round = 0.01
+
+# French infantry musket, model 1777 corrected in the year IX (1800-01): 0.69 in bore, the
+# longest barrel of the time (Scharnhorst p. 78). Ball 20 to the Prussian pound (23 g).
+[[weapon]]
+name = "Charleville 1777 AN IX"
+class = "rifle"
+capacity = 1
+automatic = false
+bipod = false
+drag = "sphere"
+bullet_kg = 0.0234
+ball_diameter_m = 0.0158
+dispersion_mrad = 8.5
+reload_s = { value = 15.0, unit = "s", grade = "B", source = "Règlement 1791, École du peloton, charge à volonté: at least three, even four rounds a minute (docs/07 §1.4)" }
+mass_kg = 5.1
+rounds_per_stoppage = 6.5
+cartridge_kg = 0.036
+muzzle_ahead_m = { value = 1.4, unit = "m", grade = "A", source = "barrel 3 ft 7½ in (1.14 m), the longest of the time (Scharnhorst 1813 p. 78); the muzzle reaches past the man in front" }
+smoke_kg = 0.0062
+misfire = true
+fouling_per_round = 0.01
+
+# Baker rifle (British rifle regiments, the 95th and 5/60th): seven grooves, patched ball of
+# about 20 to the pound. Loading the patched ball is slow and the bore fouls: the Prussian
+# Jäger had to clean after 20 rounds (Scharnhorst p. 92). Not used in the Maida scenario.
+[[weapon]]
+name = "Baker rifle"
+class = "rifle"
+capacity = 1
+automatic = false
+bipod = false
+drag = "sphere"
+bullet_kg = 0.0227
+ball_diameter_m = 0.0156
+muzzle_v = { value = 420.0, unit = "m/s", grade = "D", source = "rifle charge smaller than the musket's; estimate below the Graz musket mean" }
+dispersion_mrad = { value = 2.5, unit = "mrad", grade = "T", source = "rifle with sights, patched ball; fitted to Scharnhorst's rifle panel hits (68 % at 150 paces, 49 % at 200; docs/07 §1.2) with the standing hold" }
+reload_s = { value = 45.0, unit = "s", grade = "B", source = "rifle with patched ball: 10 aimed rounds in 7-13 min with the rifle cartridge, 11-26 min loose (Scharnhorst 1813 pp. 91-92), aiming included; docs/07 §1.4" }
+mass_kg = 4.5
+rounds_per_stoppage = 6.5
+cartridge_kg = 0.030
+muzzle_ahead_m = { value = 1.0, unit = "m", grade = "A", source = "barrel 30 in (0.76 m) plus lock ahead of the eye" }
+smoke_kg = 0.0045
+misfire = true
+fouling_per_round = { value = 0.05, unit = "1/round", grade = "D", source = "rifle fouling: cleaning needed after ~20 rounds (Scharnhorst 1813 p. 92); loading 2x slower after 20, estimate" }
+bayonet_reach_m = { value = 1.7, unit = "m", grade = "A", source = "rifle with sword bayonet (0.6 m blade) lunging, estimate" }

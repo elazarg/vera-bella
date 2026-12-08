@@ -6,17 +6,26 @@ fn short(seed: u64) -> ScenarioConfig { ScenarioConfig { seed, time_limit_s: 240
 
 #[test]
 fn every_scenario_runs_and_is_deterministic() {
-    for sc in registry() {
-        let t = (sc.terrain)();
-        let (a, ra) = rb_sim::run(&sc, &short(7), &t, true, true);
-        let (b, rb) = rb_sim::run(&sc, &short(7), &t, true, true);
-        assert_eq!(a.w.log.events.len(), b.w.log.events.len(), "{}: event count differs between identical runs", sc.name);
-        assert_eq!(ra.sides[0].rounds, rb.sides[0].rounds, "{}", sc.name);
-        assert_eq!(ra.sides[1].incapacitated, rb.sides[1].incapacitated, "{}", sc.name);
-        let pa: Vec<_> = a.w.persons.iter().map(|p| (p.pos.x.to_bits(), p.pos.y.to_bits())).collect();
-        let pb: Vec<_> = b.w.persons.iter().map(|p| (p.pos.x.to_bits(), p.pos.y.to_bits())).collect();
-        assert_eq!(pa, pb, "{}: final positions differ", sc.name);
-    }
+    // Every run on a thread of its own: the test takes as long as the slowest scenario, and
+    // also checks that runs in parallel threads do not interact.
+    // Scenarios of other packs need a process of their own (one pack per process).
+    std::thread::scope(|s| {
+        for sc in registry().into_iter().filter(rb_sim::pack::in_use) {
+            s.spawn(move || {
+                let t = (sc.terrain)();
+                let one = || {
+                    let (sim, r) = rb_sim::run(&sc, &short(7), &t, true, true);
+                    let pos: Vec<_> = sim.w.persons.iter().map(|p| (p.pos.x.to_bits(), p.pos.y.to_bits())).collect();
+                    (sim.w.log.events.len(), r.sides[0].rounds, r.sides[1].incapacitated, pos)
+                };
+                let (a, b) = std::thread::scope(|s| { let h = s.spawn(one); let b = one(); (h.join().unwrap(), b) });
+                assert_eq!(a.0, b.0, "{}: event count differs between identical runs", sc.name);
+                assert_eq!(a.1, b.1, "{}", sc.name);
+                assert_eq!(a.2, b.2, "{}", sc.name);
+                assert_eq!(a.3, b.3, "{}: final positions differ", sc.name);
+            });
+        }
+    });
 }
 
 #[test]

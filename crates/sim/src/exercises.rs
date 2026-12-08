@@ -255,7 +255,7 @@ pub fn team_supported(cfg: &ScenarioConfig, t: &Terrain) -> World { team_world(c
 
 /// The close-combat exercises (registered in `scenario::registry`).
 pub fn registry() -> Vec<Scenario> {
-    let ex = |name, summary, terrain, build| Scenario { name, summary, terrain, build, kind: Kind::Exercise, attacker: US, objective: V2::new(80.0, 80.0) };
+    let ex = |name, summary, terrain, build| Scenario { name, summary, terrain, build, kind: Kind::Exercise, attacker: US, objective: V2::new(80.0, 80.0), pack: "1944" };
     vec![
         ex("cqb-duel-open", "Close combat: M1 v Kar 98k, 10 m, open ground, both kneeling and alert", open_terrain, duel_open),
         ex("cqb-duel-smg", "Close combat: Thompson v MP 40, 10 m, open ground, both kneeling and alert", open_terrain, duel_smg),

@@ -591,6 +591,21 @@ scenarios = ["all"]
 
 ---
 
+### 3.9 Several packs in one build (as built)
+
+One process holds one pack: `pack::current()` is a process-wide `OnceLock`, and role traits are installed process-wide in rb-core (`Billet::traits`). Scenarios of several packs therefore run in one process per pack. The API:
+
+- **A scenario names its pack.** `Scenario::pack` (rb-sim `scenario.rs`) is the id of a built-in pack, for example `pack: "1916"`. Every 1944 scenario says `"1944"`. Exercises and drills built in Rust say it too.
+- **Built-in packs** are listed in rb-data `BUILTIN_PACKS` (id and embedded files). `rb_data::builtin(id)` loads one; `rb_data::BUILTIN` lists the ids. To add a pack: put its files under `data/eras/<id>/`, add a `BUILTIN_<ID>` file list and an entry in `BUILTIN_PACKS`, and name `<id>` in its scenarios. The rb-data tests check that every built-in pack loads and that its list matches its directory.
+- **Selecting.** `rb_sim::pack::select_for(&scenario)` selects the scenario's pack, before any world is built. It is an error if another pack is already in use. `rb_sim::pack::in_use(&scenario)` tells whether a scenario belongs to the pack in use. The harness calls `select_pack` once at start: `--pack DIR` (a pack from disk; it is used for every scenario), else `--era ID`, else the pack of `--scenario NAME`, else 1944.
+- **`--era ID`** selects a built-in pack for the whole process. `--scenario all` (batch, facing), `rb validate` and `rb gallery` then cover only that pack's scenarios and bands.
+- **`all` across packs.** Without `--era`, `--pack` or `--child`, `rb batch --scenario all`, `rb facing --scenario all` and `rb validate` first run the scenarios of the pack in use (1944: its output is unchanged), then run themselves once per other built-in pack as a child process (`rb <same args> --era ID --child`), after a line `# era pack ID: scenarios run by \`rb ... --era ID\``. A failing child fails the parent.
+- **`rb gallery`** does the same, but merges: each child prints one `ENTRY <kind> <bytes> <json>` line per replay it wrote, and the parent puts them into one `index.json`, ordered by kind as before, with `"packs": [{"id", "hash"}, ...]` (render/SCHEMA.md).
+- **`--child`** marks a child run. It is internal: a child never spawns children.
+- **Validation bands** are per pack: each pack's `validation.toml` names its own scenarios, and per-scenario metrics come from the harness registry (`validate.rs` `PER_SCENARIO`; for raids `prisoners_taken`, `attacker_loss_share`, `attacker_withdrew`).
+
+What a new pack still has to bring in Rust (until the steps below move it): a scenario builder (terrain, forces, orders) and, if it needs one, a new `scenario::Kind` with its end condition in rb-sim `outcome` (as `Kind::Raid`).
+
 ## 4. Migration plan
 
 Each step must leave `rb batch --scenario all --runs 8` identical (apart from the build hash, timing and thread ids) and all tests passing, unless the step says otherwise. Steps 0–6 are pure refactors; 7–9 change interfaces with 1944 weights equal to today's; 10–12 add mechanisms.
@@ -729,3 +744,36 @@ The Napoleonic line (§2.2):
 Then validation bands from Hughes and Scharnhorst, and Maida as the vignette.
 
 Order and size: steps 1–3 (done) were each about a day and independent of the scale work, except for the `SelfView` field in step 1, which touches `core/control.rs`. Steps 4–6 (done) built the loader. Steps 7–9 touch senses and comms and should wait for the scale agent's current round. Steps 10–12 are the M3 milestone.
+
+### The 1916 pack and the raid (as built, 2026-12-08)
+
+`data/eras/1916/` is the second built-in pack: British and German infantry on the Western Front, 1915–16, at the scale of a trench raid (§2.1). Sources and grades are in the files (`pack.toml` lists the main sources; "verified" means read on the page named, "secondary" means read in an encyclopedia or secondary work).
+
+- **Weapons.** SMLE Mk III, Gewehr 98, Lewis gun, MG 08, Webley Mk VI revolver, Pistole 08: bullet, velocity, capacity, rate and mass grade C (Wikipedia, secondary); BC, dispersion, intervals and stoppage rates grade D, as in the 1944 pack. No tracer.
+- **Grenades.** Mills No. 5: 0.765 kg (C), a 5 s fuse (B, verified: *The Training and Employment of Bombers*, Sept 1916, App. III; the 4 s fuse dates from 1940), throw 32 m (B). Stielhandgranate 15: 0.82 kg (C), fuse 4.5 s and throw 32 m (D). The fragment physics are the 1944 grenade's (rb-effects constants, step 10).
+- **Munitions.** `[[munition]]` "18-pdr HE": shell 8.4 kg (C); fragment data (count, mass, speed, radius) and burst level all D. This is the area-fire munition.
+- **Organisation.** `raid_party`: a commander's party of 5 (officer with a revolver, sergeant, 2 runners, medic) and four bombing squads of 1 NCO and 8 men (B, verified in the same pamphlet: 2 throwers, 2 carriers, 2 bayonet men, spare men; throwers and carriers carry 10 bombs each, B). Members may override their group's grenade load (`grenades = N`). `trench_platoon`: a German Zug of 28 in 3 Gruppen (D). The covering party (2 NCOs, a Lewis team, riflemen) and the MG 08 crew are built in the scenario.
+- **Doctrine.** Short night ranges for opening fire (Dawkins 1916: fire "within 30 yards" at night), bombing distances (`standing_throw_m` 30 m, B), and whistle codes (British: 1 open fire, 2 advance, 3 fall back; German: 1 open fire, 5 fall back), all D except where noted.
+- **Bands** (`validation.toml`, scenario raid-1916, after the Petite Douve raid of Nov 1915, wide): runs ending with the party back out ≥ 0.5 (D); prisoners per raid 1–15 (C; Petite Douve took 12); share of raiders lost ≤ 0.25 (D).
+
+Generic mechanisms added for it. All of them are empty, and skipped, in the 1944 scenarios, which therefore stay byte-identical:
+
+- **Obstacles** (rb-core `Terrain::obstacles`, `Obstacle`): a belt (a segment with a depth) that does not block sight or fire, with gaps (cut lanes). A man inside it outside a gap moves at no more than `pass_speed_mps` (picking through the wire). A man routes through the nearest gap (`Terrain::obstacle_detour`, called by the individual's move). `Terrain::cut_obstacles` cuts a gap: a shell burst cuts one `wire_gap_m` wide. Hand cutting (a timed act) is not built.
+- **Area fire** (rb-core `World::fires`, `AreaFire`; rb-sim kernel `area_fire`): scheduled fire by an off-map battery on a line from `start` to `end`, at a given number of rounds a minute (Poisson), with Gaussian error along and across the line, resolved by the fragment code with the munition's `FragSpec` (rb-effects `detonate_with`, `BallisticsModel::shell`). It makes a sound, a blast stimulus and a `Detonation` event, and is attributed to the man whose fire plan it is. A box barrage is a set of such lines. Its hits are counted apart (`Stats::area_rounds`, `area_hits`). Time of flight, fuses, shrapnel and calls for fire are not built.
+- **Light** (rb-core `World::light`: `ambient` level and `flares`, each a point light with a radius and a burn time; `Light::at`): rb-senses reads the light on the target. The search term is taken at range r / L, and is nil where r / L exceeds `MAX_VISUAL_RANGE` (1200 m); the near-field term is taken at r / √L. A firing man counts as lit (`LIGHT_FLASH`). Cue ranges scale with L. Reference levels, set so that 1200 m × L is the distance at which a standing man is still seen: `LIGHT_DARK_NIGHT` 0.04 (~50 m) and `LIGHT_MOON` 0.125 (~150 m) (D). Flares can be placed by a scenario, but no one fires them yet (no act).
+- **Raid outcome** (`scenario::Kind::Raid`, `Outcome::Withdrew`): after the last timetabled order is due, the raid ends when no able raider is within `RAID_CLEAR_M` (120 m) of the objective. Prisoners are counted from `Event::Surrendered` (`SideSummary::surrendered`).
+- **Timetabled withdrawal signal**: a platoon leader with a `Withdraw` order triggered `AtTime` blows his signal plan's fall-back code when it falls due (rb-doctrine `platoon`). Squads briefed with `Withdraw` on `OnCode(code)` go back.
+
+**raid-1916** (rb-sim `raid1916.rs`) is an exercise on the Petite Douve pattern, not a reconstruction. Night (dark), two lanes cut through the German wire, a minute of 18-pounder fire on the raided stretch, then a box on its flanks and the support line; four bombing squads go in through the gaps at ZERO and bomb along the trench (the clearing drill); a covering party with a Lewis gun is out on the flank; withdrawal by whistle at ZERO + 15 min.
+
+Missing for a fuller 1916 simulation:
+- dugouts, where most of a night garrison sat (bombed in them, or emerging);
+- escorting prisoners and carrying back the wounded;
+- melee: bayonets, clubs and knives have no strike mechanism yet (the Napoleonic work adds `bayonet_*` fields);
+- flares fired by the sentries, German SOS fire on no man's land, machine guns firing on fixed lines at night;
+- the field telephone, rockets as signals;
+- cutting wire by hand;
+- rifle grenades, trench mortars, shrapnel;
+- sentry alertness;
+- a 1916 `RoleId` set (the 1944 billets are reused);
+- 1916 wound-agent shares as a band (Mitchell & Smith 1931).

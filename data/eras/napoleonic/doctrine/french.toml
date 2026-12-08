@@ -1,0 +1,32 @@
+# French infantry doctrine, Règlement concernant l'exercice et les manœuvres de l'infanterie du
+# 1er août 1791 (read in OCR, a printing after 1804; docs/07 §4.2), grade B as a drill standard.
+# Inherits the fields of the British table it does not give (the 1944 fields, not used).
+
+[doctrine.french]
+parent = "british"
+name = "French 1791 (Règlement)"
+
+[doctrine.french.close_order]
+# Three ranks by height; one pied (0.325 m) chest to back, about two pieds heel to heel.
+file_m = { value = 0.56, unit = "m", grade = "D", source = "elbows lightly touching (Règlement 1791, école du soldat): taken as the British 22 in, estimate" }
+rank_m = { value = 0.65, unit = "m", grade = "B", source = "Règlement 1791: one pied (0.325 m) chest to back, ~0.65 m heel to heel (docs/07 §4.2, derived)" }
+line_ranks = { value = 3, unit = "ranks", grade = "B", source = "Règlement 1791, formation: three ranks (docs/07 §4.2)" }
+column_ranks = { value = 3, unit = "ranks", grade = "B", source = "Règlement 1791: companies in three ranks in column" }
+firing_ranks = { value = 2, unit = "ranks", grade = "D", source = "the third rank does not fire through the first two (feu de deux rangs; docs/07 §8.2 item 5, to verify); its muskets would reach only to the front rank (rank_m x 2 = 1.3 m)" }
+closer_m = { value = 1.3, unit = "m", grade = "B", source = "Règlement 1791: lieutenant and sous-lieutenant as file closers two paces behind (docs/07 §4.2)" }
+company_gap_m = { value = 2.0, unit = "m", grade = "D", source = "interval between the two companies of a division, estimate" }
+column_gap_m = { value = 2.6, unit = "m", grade = "D", source = "closed column of divisions: Oman's 1er Léger at Maida ~60 men wide and ~14 deep for ~800 (docs/07 §7 N1): four divisions of three ranks with their closers, estimate" }
+ordinary_m_s = { value = 0.82, unit = "m/s", grade = "B", source = "Règlement 1791 §20: pas ordinaire 76/min of two pieds (0.65 m) (docs/07 §4.2, derived)" }
+quick_m_s = { value = 1.08, unit = "m/s", grade = "B", source = "Règlement 1791 §107-108: pas accéléré 100/min (docs/07 §4.2, derived)" }
+charge_m_s = { value = 1.30, unit = "m/s", grade = "B", source = "Règlement 1791 §108: in the charge up to 120/min (docs/07 §4.2, derived)" }
+word_s = { value = 0.8, unit = "s", grade = "D", source = "one beat between words, as Dundas; estimate for the French commandement" }
+fire_control = "at_will"
+first_volley_m = { value = 0.0, unit = "m", grade = "C", source = "the attacking column does not halt to fire by command (Maida: the 1er Léger came on at the charge pace; Oman 1930 pp. 53-54)" }
+volley_wait_s = { value = 18.0, unit = "s", grade = "B", source = "loading cycle (docs/07 §1.4)" }
+fire_at_will_m = { value = 90.0, unit = "m", grade = "D", source = "the leading ranks of a column fire on the move within this range (Fortescue V p. 347: the French fire was feeble; Oman p. 53: ~240 muskets able to fire), estimate" }
+charge_m = { value = 0.0, unit = "m", grade = "C", source = "the column advances at the charge pace to contact: it is the charge (Règlement 1791 §108)" }
+waver_frac = { value = 0.25, unit = "fraction", grade = "D", source = "as the British table, estimate" }
+pursue_m = { value = 80.0, unit = "m", grade = "D", source = "estimate" }
+surrender_m = { value = 4.0, unit = "m", grade = "D", source = "estimate" }
+charge_pace_m = { value = 150.0, unit = "m", grade = "D", source = "the column takes the charge step at this distance from the enemy line, before it the ordinary step, estimate (§108: a body marching long at 120 'can hardly fail to come apart')" }
+words = { make_ready = 1, present = 2, fire = 3, charge = 4, halt = 5, forward = 6, fire_at_will = 7 }

@@ -1,0 +1,51 @@
+# German Army, 1916: the army record and the garrison of a front-line trench sector.
+
+[army.german]
+name = "German"
+doctrine = "german"
+grenade = "Stielhandgranate 15"
+smoke = "Rauchhandgranate"
+
+# A Zug holding ~200 m of front-line trench at night: Zugführer, Zugfeldwebel and two runners,
+# three Gruppen of 8 (Gruppenführer, his deputy, six riflemen). The 1916 Gruppe (Korporalschaft)
+# strength and the night garrison are estimates (grade D): by mid-1916 most of a company sat in
+# dugouts by night with sentries at the parapet (dugouts are not modelled: every man is in the
+# trench). Grenades from the trench stocks: 4 a man (estimate). The MG 08 and its crew are built
+# by the scenario.
+[unit.trench_platoon]
+army = "german"
+name = "Zug"
+echelon = "platoon"
+source = "estimate: 1916 Zug in a front-line trench (grade D)"
+
+[unit.trench_platoon.hq]
+behind_m = 0.0
+first_m = -6.0
+step_m = 4.0
+jitter_m = 0.0
+grenades = 4
+members = [
+    { role = "PlatoonLeader", weapon = "Pistole 08", spare = 16 },
+    { role = "PlatoonSergeant", weapon = "Gewehr 98", spare = 60 },
+    { role = "Messenger", weapon = "Gewehr 98", spare = 60 },
+    { role = "Messenger", weapon = "Gewehr 98", spare = 60 },
+]
+
+[unit.trench_platoon.squads]
+names = ["1. Gruppe", "2. Gruppe", "3. Gruppe"]
+echelon = "squad"
+spacing_m = 60.0
+formation = "line"
+place_interval_m = 8.0
+jitter_m = 0.0
+grenades = 4
+members = [
+    { role = "SquadLeader", weapon = "Gewehr 98", spare = 60 },
+    { role = "AsstSquadLeader", weapon = "Gewehr 98", spare = 60 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 60 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 60 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 60 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 60 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 60 },
+    { role = "Rifleman", weapon = "Gewehr 98", spare = 60 },
+]

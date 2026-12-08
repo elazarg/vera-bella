@@ -51,7 +51,8 @@ pub struct Army {
     pub name: &'static str,
     /// Id of its `[doctrine.<id>]` table.
     pub doctrine: &'static str,
-    /// Hand grenade and smoke grenade type names (catalogue throwables).
+    /// Hand grenade and smoke grenade type names (catalogue throwables); empty if the army is
+    /// issued none (the field absent from its table).
     pub grenade: &'static str,
     pub smoke: &'static str,
 }
@@ -62,7 +63,8 @@ pub fn army(pack: &'static Pack, id: &str) -> Result<Army> {
     let ctx = format!("army.{id}");
     let t = read::table(all, id, "army")?;
     read::only(t, &["name", "doctrine", "grenade", "smoke"], &ctx)?;
-    Ok(Army { id, name: read::string(t, "name", &ctx)?, doctrine: read::string(t, "doctrine", &ctx)?, grenade: read::string(t, "grenade", &ctx)?, smoke: read::string(t, "smoke", &ctx)? })
+    let issued = |k: &str| if t.get(k).is_some() { read::string(t, k, &ctx) } else { Ok("") };
+    Ok(Army { id, name: read::string(t, "name", &ctx)?, doctrine: read::string(t, "doctrine", &ctx)?, grenade: issued("grenade")?, smoke: issued("smoke")? })
 }
 
 /// The armies of the scenario sides, by side index (`sides` in pack.toml).
@@ -100,6 +102,8 @@ pub struct Member {
     pub unless: Option<&'static str>,
     /// Present only when this scenario variant flag is set.
     pub only: Option<&'static str>,
+    /// Hand grenades he carries, if not his group's number.
+    pub grenades: Option<u32>,
 }
 
 impl Member {
@@ -170,7 +174,7 @@ fn group(t: &'static Table, ctx: &str) -> Result<Group> {
     for (i, v) in read::array(t, "members", ctx)?.iter().enumerate() {
         let ctx = format!("{ctx}.members[{i}]");
         let m = v.as_table().ok_or_else(|| Error(format!("{ctx}: expected {{ role, weapon, spare }}")))?;
-        read::only(m, &["role", "weapon", "spare", "unless", "only"], &ctx)?;
+        read::only(m, &["role", "weapon", "spare", "unless", "only", "grenades"], &ctx)?;
         let flag = |k: &str| m.get(k).map(|_| read::string(m, k, &ctx)).transpose();
         members.push(Member {
             role: role(read::string(m, "role", &ctx)?, &ctx)?,
@@ -178,6 +182,7 @@ fn group(t: &'static Table, ctx: &str) -> Result<Group> {
             spare: u32::try_from(read::int(m, "spare", &ctx)?).map_err(|_| Error(format!("{ctx}.spare: too large")))?,
             unless: flag("unless")?,
             only: flag("only")?,
+            grenades: m.get("grenades").map(|_| read::int(m, "grenades", &ctx).and_then(|g| u32::try_from(g).map_err(|_| Error(format!("{ctx}.grenades: too large"))))).transpose()?,
         });
     }
     Ok(Group { members, grenades: u32::try_from(read::int(t, "grenades", ctx)?).map_err(|_| Error(format!("{ctx}.grenades: too large")))?, jitter_m: read::num(t, "jitter_m", ctx)? })

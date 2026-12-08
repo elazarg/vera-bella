@@ -12,4 +12,15 @@ cargo build --release
 ./target/release/rb replay --seed 2 --out out/replay.json   # open viewer/index.html, drop the file in
 ```
 
+Development loop (`docs/08-dev-loop.md`: commands, expected times, how to prove a change; `rb` is `./target/release/rb`):
+
+```
+tools/test.sh                                    # all test binaries at once (cargo test --release, faster)
+tools/refbin.sh [REV] [--with FILES]             # rb of a commit (default HEAD), built once and cached
+rb fingerprint --vs $(tools/refbin.sh)           # byte identity against HEAD, one hash per scenario × seed
+rb xab --a $(tools/refbin.sh) --b target/release/rb --scenario bocage --runs 48   # two builds, paired z per metric
+rb validate-quick                                # validation bands with 95% intervals, cached chunks, early stop
+rb memo -- validate --runs 24                    # any deterministic command, stored per binary and arguments
+```
+
 Crates: `core` (records, ports, control contract), `effects` (ballistics, wounds), `senses` (perception, belief, nerve), `comms` (voice, whistle, hand signals), `doctrine` (AI controllers), `sim` (kernel, fidelity policy, scenarios, 1944 data), `harness` (CLI).

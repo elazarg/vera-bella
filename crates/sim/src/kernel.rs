@@ -5,6 +5,7 @@ use crate::fidelity::FidelityPolicy;
 use crate::profile::{Profile, Stage};
 use std::time::Instant;
 use crate::stats::Stats;
+mod musket;
 use rb_core::belief::ContactKey;
 use rb_core::body::Consciousness;
 use rb_core::c2::{Addressee, Channel, Content, Message, Received, Reception};
@@ -166,8 +167,9 @@ pub struct Sim {
     /// order ids they held before. Reused buffers.
     adopt_check: Vec<u32>,
     held_orders: Vec<(u32, u64)>,
-    /// Last reason logged per person (verbose logs only).
+    /// Last reason and active order logged per person (verbose logs only).
     last_reason: Vec<String>,
+    last_order: Vec<Option<u64>>,
     /// Per-stage timers (`rb run --profile`); None: no timestamps are taken.
     pub prof: Option<Box<Profile>>,
     /// Who perceives, integrates and decides at the current perception step.
@@ -179,7 +181,8 @@ pub struct Sim {
     /// Per person: last time rounds came at him (near miss, hit, blast close).
     struck_at: Vec<Time>,
     /// Per person: his BilletView and the organisation fingerprint it was built for (who can
-    /// act, who is a casualty, who carries a message). Rebuilt only when that changes.
+    /// act, who is a casualty, who carries a message, who leads each unit). Rebuilt only when
+    /// that changes.
     billets: Vec<Option<(u64, BilletView)>>,
     org_print: u64,
     /// Persons the per-tick loops (busy, movement, treatment, runners) visit: everyone except the
@@ -197,6 +200,8 @@ pub struct Sim {
     loose_dirty: bool,
     loose_switches: u64,
     loose_n: usize,
+    /// Close-order and muzzle-loader mechanisms (`musket`): cadence, fouling, thrusts.
+    pub close: musket::CloseState,
 }
 
 /// Movement speed by pace on level open ground for an unloaded man, m/s.
@@ -224,8 +229,8 @@ impl Sim {
         seed_friend_marks(&mut w);
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
-            speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n],
-            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0 }
+            speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n], last_order: vec![None; n],
+            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default() }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -291,6 +296,7 @@ impl Sim {
         self.toc(Stage::Movement, t0);
         let t0 = self.tic();
         self.detonations();
+        if !self.w.fires.is_empty() { self.area_fire(); }
         self.toc(Stage::Detonations, t0);
         let t0 = self.tic();
         self.smoke_release();
@@ -308,6 +314,7 @@ impl Sim {
         let t0 = self.tic();
         if tick % self.periods.element == 0 { crate::fidelity::element_step(self, dt * self.periods.element as f64); }
         self.toc(Stage::Element, t0);
+        self.line_probe();
 
         self.w.tick += 1;
         self.w.t = self.w.tick as f64 * dt;
@@ -552,6 +559,13 @@ impl Sim {
                 | ((p.nerve.state == rb_core::person::NerveState::Broken) as u64) << 3;
             h = (h ^ bits).wrapping_mul(0x0000_0100_0000_01b3);
         }
+        // Who leads each unit: it follows the heir's belief as well as the status bits above
+        // (`acting_leader`), so a deputy who learns his leader is down gets a leader's view at
+        // his next decision, not when someone's status next changes.
+        for u in 0..self.w.units.len() {
+            let l = self.acting_leader(UnitId(u as u32)).map_or(u64::MAX, |p| p.0 as u64);
+            h = (h ^ l).wrapping_mul(0x0000_0100_0000_01b3);
+        }
         self.org_print = h;
         for i in 0..n {
             let p = &self.w.persons[i];
@@ -586,9 +600,14 @@ impl Sim {
         }
     }
 
-    /// Log the controller's dominant reason when it changes (verbose logs only; one event per
-    /// change, never per decision).
+    /// Log the controller's dominant reason, and the order it acts on, when they change (verbose
+    /// logs only; one event per change, never per decision).
     fn sample_reason(&mut self, i: usize) {
+        let o = self.controllers[i].active_order();
+        if o != self.last_order[i] {
+            self.last_order[i] = o;
+            self.w.log.events.push(Event::ActiveOrder { t: self.w.t, who: p_id(i), order: o });
+        }
         let r = self.controllers[i].reason();
         if r.is_empty() || r == self.last_reason[i] { return }
         self.last_reason[i].clear();
@@ -700,7 +719,7 @@ impl Sim {
                 let wt = self.w.catalogue.weapon(ws.ty);
                 if ws.spare == 0 || ws.loaded >= wt.capacity { return self.refuse(who, "nothing to reload") }
                 let slow = 1.0 + 0.8 * p.nerve.suppression.min(2.0) / 2.0 + (1.0 - p.body.capacities.weapon_handling());
-                let until = t + wt.reload_s.v() * slow;
+                let until = t + wt.reload_s.v() * slow * self.fouling_factor(who, wt);
                 self.w.person_mut(who).busy = Busy::Reloading { until };
             }
             Act::ClearStoppage => {
@@ -781,6 +800,8 @@ impl Sim {
                 if pm.posture == Posture::Standing { pm.posture = Posture::Kneeling; }
                 self.w.log.push(Event::Surrendered { t, who });
             }
+            Act::March { to, speed } => self.march(who, to, speed),
+            Act::Strike { at } => self.strike(who, at),
         }
     }
 
@@ -847,7 +868,10 @@ impl Sim {
         {
             let dir = (aim2 - p.pos).norm();
             let side = p.side; let range = aim2.dist(p.pos);
-            let in_cone = |c: V2| { let d = c - p.pos; let along = d.dot(dir); along > 0.7 && along < range && d.cross(dir).abs() < 0.45 + 0.03 * along };
+            // (Nobody behind the muzzle is in the way: a musket's muzzle reaches past the man in
+            // the rank in front, `WeaponExtra::muzzle_ahead_m`.)
+            let muzzle = wt.extra.muzzle_ahead_m.map_or(0.7, |m| m.v());
+            let in_cone = |c: V2| { let d = c - p.pos; let along = d.dot(dir); along > muzzle && along < range && d.cross(dir).abs() < 0.45 + 0.03 * along };
             // A body lying in front blocks only where the line of fire passes low over it: from
             // the muzzle (eye height of the shooter's posture over his base) to the aim point
             // (below), with a 0.15 m margin over the top of the
@@ -879,6 +903,8 @@ impl Sim {
         let aim_time = match &p.aim { Some(a) if a.at == at => (t - a.since).max(0.0), _ => 0.0 } * if p.moving() { 0.0 } else { 1.0 };
         let rounds = if wt.automatic { rounds.clamp(1, ws.loaded) } else { 1 };
         let (swing_rad, swing_age_s) = self.swing_onto(who, (aim2 - p.pos).angle());
+        // A flintlock's misfire: the lock fails, nothing leaves the muzzle (`WeaponExtra::misfire`).
+        if self.misfired(who, &wt) { return }
         let req = ShotRequest { shooter: who, aim: aim2.with_z(ground + h), aim_time_s: aim_time, rounds, aimed_at_contact: seen, swing_rad, swing_age_s };
         let mut rng = self.rng(&[tag::BALLISTICS, self.w.tick, who.0 as u64]);
         let t0 = self.tic();
@@ -888,7 +914,7 @@ impl Sim {
         // Burst duration delays the next trigger pull.
         let burst_s = if wt.automatic && wt.cyclic_rpm.v() > 0.0 { rounds as f64 * 60.0 / wt.cyclic_rpm.v() } else { 0.0 };
         let stop_p = wt.stoppage_per_round.v();
-        let jam = (0..rounds).any(|_| rng.chance(stop_p));
+        let jam = !wt.extra.misfire && (0..rounds).any(|_| rng.chance(stop_p));
         let p = self.w.person(who);
         let pos = p.pos; let side = p.side;
         {
@@ -902,6 +928,7 @@ impl Sim {
         }
         self.w.noise.recent.push(Sound { pos, db_1m: wt.report_db.v(), t, source: Some(who), kind: SoundKind::Shot });
         self.stimuli.push(Stimulus::Shot { shooter: who, from: pos, class: wt.class, db_1m: wt.report_db.v() });
+        self.after_discharge(who, &wt, pos, aim2);
         self.w.log.push(Event::Shot { t, shooter: who, rounds, from: pos, aim: aim2 });
         self.stats.on_shot(side, wt.class, rounds, pos, aim2, &self.w, t);
         if self.defer_rounds { self.deferred_rounds.push((who, pos, wt.class, outcomes, rng)); } else { self.resolve_rounds(who, pos, wt.class, outcomes, &mut rng); }
@@ -1090,7 +1117,14 @@ impl Sim {
             // Crouched (kneeling posture on the move: along a trench) a man goes at CROUCH_SPEED_F of
             // his upright pace.
             let crouch = if p.posture == Posture::Kneeling && pace != Pace::Crawl { CROUCH_SPEED_F } else { 1.0 };
-            let v = (base_speed(pace) * slope_f * veg * if pace == Pace::Crawl { 1.0 } else { load_f } * fat_f * mob * crouch).min(dist / dt);
+            let mut v = (base_speed(pace) * slope_f * veg * if pace == Pace::Crawl { 1.0 } else { load_f } * fat_f * mob * crouch).min(dist / dt);
+            // An obstacle belt (wire) where he is or steps to holds him to its pass speed.
+            if !self.w.terrain.obstacles.is_empty() {
+                let t = &self.w.terrain;
+                if let Some(cap) = t.obstacle_speed(p.pos).or_else(|| t.obstacle_speed(p.pos + dir * (v * dt))) { v = v.min(cap); }
+            }
+            // Marching in step (`Act::March`): no faster than the cadence.
+            if let Some(cap) = self.cadence_cap(i, dest) { v = v.min(cap); }
             let p = &mut self.w.persons[i];
             p.vel = dir * v;
             p.pos = p.pos + p.vel * dt;
@@ -1162,6 +1196,59 @@ impl Sim {
             self.stimuli.push(Stimulus::Blast { at: burst, db_1m });
             self.w.log.push(Event::Detonation { t, at: burst });
             self.resolve_rounds(g.thrower, burst, WeaponClass::Grenade, outcomes, &mut rng);
+        }
+    }
+
+    /// Area fire to a timetable (rb-core `AreaFire`): the rounds of each fire landing in this
+    /// tick, a Poisson number at its rate, each at a point of its line with the dispersion of the
+    /// guns; each bursts at once (its fragments with the munition's data, rb-effects
+    /// `detonate_with`), is heard, and cuts a gap in a wire belt it falls in.
+    fn area_fire(&mut self) {
+        let (t, dt, tick) = (self.w.t, self.w.dt, self.w.tick);
+        for k in 0..self.w.fires.len() {
+            let f = &self.w.fires[k];
+            if t < f.start || t >= f.end { continue }
+            let mut rng = self.rng(&[tag::BALLISTICS, 0xA4EA, k as u64, tick]);
+            let lambda = f.rounds_per_min / 60.0 * dt;
+            let (mut n, mut acc, l) = (0u32, 1.0, (-lambda).exp());
+            loop { acc *= rng.f64(); if acc <= l || n >= 20 { break } n += 1; }
+            for _ in 0..n {
+                let f = &self.w.fires[k];
+                let along = (f.b - f.a).norm();
+                let across = if along.len2() > 0.0 { along.perp() } else { V2::new(0.0, 1.0) };
+                let at = self.w.terrain.clamp(f.a.lerp(f.b, rng.f64()) + along * rng.gauss(0.0, f.sd_along_m) + across * rng.gauss(0.0, f.sd_across_m));
+                let (by, frag, db_1m, gap) = (f.by, f.munition.frag, f.munition.burst_db.v(), f.munition.wire_gap_m.v());
+                let t0 = self.tic();
+                let outcomes = if self.w.blank_fire { vec![] } else { self.models.ballistics.shell(&self.w, by, at, &frag, &mut rng) };
+                self.toc(Stage::Ballistics, t0);
+                self.w.noise.recent.push(Sound { pos: at, db_1m, t, source: Some(by), kind: SoundKind::Explosion });
+                self.stimuli.push(Stimulus::Blast { at, db_1m });
+                self.w.log.push(Event::Detonation { t, at });
+                if gap > 0.0 { self.w.terrain.cut_obstacles(at, gap); }
+                let side = self.w.person(by).side.0 as usize;
+                self.stats.area_rounds[side] += 1;
+                self.resolve_area(by, at, outcomes, &mut rng);
+            }
+        }
+    }
+
+    /// Near misses and hits of a round of area fire (as `resolve_rounds`, counted apart).
+    fn resolve_area(&mut self, by: PersonId, from: V2, outcomes: Vec<RoundOutcome>, rng: &mut Rng) {
+        let t = self.w.t;
+        let side = self.w.person(by).side.0 as usize;
+        let mut counted: Vec<PersonId> = Vec::new();
+        for o in outcomes {
+            for (victim, miss, supersonic) in o.near {
+                self.stimuli.push(Stimulus::NearMiss { shooter: by, victim, miss_m: miss, supersonic, from });
+            }
+            if let Some(hit) = o.hit {
+                self.loose_dirty = true;
+                self.w.log.push(Event::Hit { t, shooter: by, victim: hit.victim, region: hit.region, energy_j: hit.energy_j, range_m: hit.range_m });
+                let down = self.w.person(hit.victim).is_casualty() || !self.w.person(hit.victim).can_act();
+                if !down && !counted.contains(&hit.victim) { self.stats.area_hits[side] += 1; counted.push(hit.victim); }
+                self.stimuli.push(Stimulus::Hit { shooter: by, victim: hit.victim, region: hit.region });
+                self.models.body.apply_hit(&mut self.w, &hit, rng);
+            }
         }
     }
 

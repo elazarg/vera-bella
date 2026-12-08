@@ -232,6 +232,101 @@ pub struct Terrain {
     /// tussock lines far below the height grid's resolution. 0 (the default) is a billiard
     /// table. See `relief_mask_m` and `RELIEF_OPEN_FIELD`.
     pub relief_m: f64,
+    /// Obstacles to movement that do not stop sight or fire (barbed-wire entanglements). Empty
+    /// on ground without them, where movement is exactly as before obstacles existed.
+    pub obstacles: Vec<Obstacle>,
+}
+
+// ------------------------------------------------------------------ obstacles
+//
+// An obstacle belt (a barbed-wire entanglement) hinders movement but not sight or fire: a man
+// inside it, away from its gaps, moves at most `pass_speed_mps` (picking his way through,
+// cutting, or caught on it). Gaps are cut through it before the action (by shellfire or by
+// patrols with cutters) or during it (`Terrain::cut_obstacles`, a shell bursting in the belt).
+// Men know where the gaps are (the wire is in plain sight by day, gaps are reconnoitred and
+// marked with tape for a raid) and route through them (`Terrain::obstacle_detour`).
+
+/// A straight belt of obstacle from `a` to `b`, `depth_m` deep across the line (centred on it),
+/// with gaps: (distance of the gap's centre along the line from `a`, width), m.
+#[derive(Clone, Debug)]
+pub struct Obstacle {
+    pub a: V2,
+    pub b: V2,
+    pub depth_m: f64,
+    /// Highest speed of a man inside the belt away from a gap, m/s.
+    pub pass_speed_mps: f64,
+    pub gaps: Vec<(f64, f64)>,
+}
+
+impl Obstacle {
+    fn len(&self) -> f64 { self.a.dist(self.b) }
+    fn dir(&self) -> V2 { (self.b - self.a).norm() }
+    /// (along the line from `a`, signed distance across it) of `p`.
+    fn frame(&self, p: V2) -> (f64, f64) { let d = self.dir(); let r = p - self.a; (r.dot(d), d.cross(r)) }
+    /// Is `p` within the belt (gaps included)?
+    pub fn covers(&self, p: V2) -> bool {
+        let (s, n) = self.frame(p);
+        s >= 0.0 && s <= self.len() && n.abs() <= 0.5 * self.depth_m
+    }
+    /// Is `p` within a gap's lane (the gap's width, across the whole belt)?
+    pub fn in_gap(&self, p: V2) -> bool {
+        let (s, _) = self.frame(p);
+        self.gaps.iter().any(|&(c, w)| (s - c).abs() <= 0.5 * w)
+    }
+    /// Does the belt hinder a man at `p` (inside it and not in a gap)?
+    pub fn hinders(&self, p: V2) -> bool { self.covers(p) && !self.in_gap(p) }
+    /// Does the straight path `from`–`to` cross the belt outside its gaps (sampled every metre)?
+    pub fn blocks_path(&self, from: V2, to: V2) -> bool {
+        let n = (from.dist(to).ceil() as usize).max(1);
+        (0..=n).any(|i| self.hinders(from.lerp(to, i as f64 / n as f64)))
+    }
+    /// The two ends of gap `g`'s lane, a metre outside the belt on either side: (on the side
+    /// of `from`, on the far side).
+    pub fn gap_ends(&self, g: usize, from: V2) -> (V2, V2) {
+        let d = self.dir();
+        let c = self.a + d * self.gaps[g].0;
+        let off = d.perp() * (0.5 * self.depth_m + 1.0);
+        let (p, q) = (c + off, c - off);
+        if from.dist(p) <= from.dist(q) { (p, q) } else { (q, p) }
+    }
+}
+
+impl Terrain {
+    /// The speed limit obstacles put on a man at `p`, m/s (None: no obstacle hinders him).
+    pub fn obstacle_speed(&self, p: V2) -> Option<f64> {
+        self.obstacles.iter().filter(|o| o.hinders(p)).map(|o| o.pass_speed_mps).reduce(f64::min)
+    }
+
+    /// Where a man at `from` heading for `to` should make for, given the obstacle belts: `to`
+    /// itself if no belt lies across his way (or he is already caught in one); else the near end
+    /// of the gap that makes his way shortest, or its far end once he is at the near end or in
+    /// the gap's lane. Unchanged (`to`) on ground without obstacles.
+    pub fn obstacle_detour(&self, from: V2, to: V2) -> V2 {
+        for o in &self.obstacles {
+            if o.gaps.is_empty() || o.hinders(from) || !o.blocks_path(from, to) { continue }
+            let best = (0..o.gaps.len()).map(|g| (g, o.gap_ends(g, from))).min_by(|x, y| {
+                let len = |e: &(V2, V2)| from.dist(e.0) + e.0.dist(e.1) + e.1.dist(to);
+                len(&x.1).total_cmp(&len(&y.1))
+            });
+            if let Some((_, (near, far))) = best {
+                return if from.dist(near) <= 1.5 || (o.covers(from) && o.in_gap(from)) { far } else { near };
+            }
+        }
+        to
+    }
+
+    /// A burst at `at` cuts a gap `width` m wide through every belt it falls in (shellfire
+    /// cutting wire). Returns whether any belt was cut.
+    pub fn cut_obstacles(&mut self, at: V2, width: f64) -> bool {
+        let mut cut = false;
+        for o in self.obstacles.iter_mut() {
+            if !o.covers(at) || o.in_gap(at) { continue }
+            let (s, _) = o.frame(at);
+            o.gaps.push((s, width));
+            cut = true;
+        }
+        cut
+    }
 }
 
 /// Micro-relief amplitude of farmland (pasture, stubble, plough): the height of the fold of
@@ -274,7 +369,7 @@ impl Terrain {
     pub fn flat(width_m: f64, height_m: f64, cell_m: f64) -> Terrain {
         let nx = (width_m / cell_m).ceil() as usize + 1;
         let ny = (height_m / cell_m).ceil() as usize + 1;
-        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0 }
+        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![] }
     }
     pub fn width_m(&self) -> f64 { (self.nx - 1) as f64 * self.cell_m }
     pub fn depth_m(&self) -> f64 { (self.ny - 1) as f64 * self.cell_m }

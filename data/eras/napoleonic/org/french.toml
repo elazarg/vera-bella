@@ -1,0 +1,25 @@
+# The French army of the napoleonic pack, and the formed bodies of the Maida scenario.
+
+[army.french]
+name = "Armée de Naples"
+doctrine = "french"
+
+# One battalion of the 1er Léger at Maida: 1,810 present on 1 July in two battalions (Oman 1930
+# pp. 46, 71; docs/07 §7 N1), so ~900 each with officers. Eight companies of 100 (captain,
+# lieutenant, sous-lieutenant; sergent-major, four sergents in the closers' rank; two drummers;
+# 90 corporals and chasseurs, estimate for the split) and a staff of 2 (chef de bataillon,
+# adjudant-major). The carabiniers and voltigeurs are not separated.
+[formed.leger_battalion]
+army = "french"
+name = "1er Léger"
+source = "Oman 1930 pp. 46, 71 (1 July return: 1,810 in two battalions); split by company an estimate"
+weapon = "Charleville 1777 AN IX"
+spare = 50
+staff = ["PlatoonLeader", "PlatoonSergeant"]
+companies = ["1re Cie", "2e Cie", "3e Cie", "4e Cie", "5e Cie", "6e Cie", "7e Cie", "8e Cie"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 5
+drummers = 2
+rank_and_file = 90
+names = { PlatoonLeader = "Capitaine", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergent", Messenger = "Tambour", Rifleman = "Chasseur" }
+staff_names = { PlatoonLeader = "Chef de bataillon", PlatoonSergeant = "Adjudant-major" }

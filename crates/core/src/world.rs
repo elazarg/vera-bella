@@ -61,6 +61,9 @@ pub enum SmokeKind {
     Wp,
     /// German Nebelhandgranate 39 type.
     Nb39,
+    /// Black-powder smoke of firearm discharges: a puff at the muzzle of every shot, merged
+    /// with the puffs of the shots beside it (rb-core `ObscurantModel::discharge`).
+    BlackPowder,
 }
 
 /// A smoke cloud: a vertical cylinder of obscurant with a Gaussian density profile.
@@ -152,6 +155,61 @@ pub struct Thrown {
     pub serial: u64,
 }
 
+/// Area fire to a timetable (docs/06 §3.2, `Mode::Area`): rounds of `munition` landing along
+/// the line `a`–`b` (a point if they coincide) from `start` to `end` at `rounds_per_min`, each
+/// at a uniform point of the line displaced by normal errors along it and across it (range).
+/// A standing or box barrage fired by guns off the map to a fire plan made before the action:
+/// the guns' crews are not modelled (their acts are the timetable), and `by`, the officer whose
+/// fire plan it is, answers for the rounds (his side's hits; P2: a fire plan arranged before
+/// the action by a man on the field). Resolved by the kernel each tick.
+#[derive(Clone, Debug)]
+pub struct AreaFire {
+    pub by: PersonId,
+    pub munition: crate::data::Munition,
+    pub a: V2,
+    pub b: V2,
+    pub start: Time,
+    pub end: Time,
+    pub rounds_per_min: f64,
+    /// 1-sd errors of the point of fall along the line and across it, m.
+    pub sd_along_m: f64,
+    pub sd_across_m: f64,
+}
+
+/// Light on the field (senses, docs/06 §2.1): the ambient level as a fraction of daylight's
+/// reach of the eye (1 by day; see rb-senses `light_at`) and the flares burning. Default:
+/// daylight, no flares, where sight is exactly as before light existed.
+#[derive(Clone, Debug)]
+pub struct Light {
+    pub ambient: f64,
+    pub flares: Vec<Flare>,
+}
+impl Default for Light { fn default() -> Self { Light { ambient: 1.0, flares: vec![] } } }
+
+/// A flare (an illuminating star) burning above `at` from `from` to `until`: a man within
+/// `radius_m` of the point below it is lit as by `level` (fraction of daylight).
+#[derive(Clone, Copy, Debug)]
+pub struct Flare {
+    pub at: V2,
+    pub from: Time,
+    pub until: Time,
+    pub radius_m: f64,
+    pub level: f64,
+    pub by: PersonId,
+}
+
+impl Light {
+    /// Light level at `p` at time `t`: the ambient level, or a burning flare's if brighter.
+    #[inline]
+    pub fn at(&self, p: V2, t: Time) -> f64 {
+        let mut l = self.ambient;
+        for f in &self.flares { if t >= f.from && t < f.until && f.level > l && p.dist_le(f.at, f.radius_m) { l = f.level; } }
+        l
+    }
+    /// Is any flare burning at `t`?
+    pub fn flare_burning(&self, t: Time) -> bool { self.flares.iter().any(|f| t >= f.from && t < f.until) }
+}
+
 #[derive(Clone, Debug)]
 pub struct World {
     pub t: Time,
@@ -176,6 +234,10 @@ pub struct World {
     /// muzzle signature, rounds and grenades used) but nothing leaves the muzzle, so there are no
     /// hits, near misses or fragments. A rule of the resolution step, not of any controller.
     pub blank_fire: bool,
+    /// Area fire to a timetable (barrages); empty in most scenarios.
+    pub fires: Vec<AreaFire>,
+    /// Light on the field (default: daylight).
+    pub light: Light,
 }
 impl World {
     pub fn person(&self, id: PersonId) -> &Person { &self.persons[id.0 as usize] }

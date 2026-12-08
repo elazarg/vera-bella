@@ -77,6 +77,11 @@ pub fn kind_params(kind: SmokeKind) -> KindParams {
             build_s: 0.0, burn_s: P::WP_BURN.v(), emit_m2_s: P::WP_CONTENT.v() / P::WP_BURN.v(),
             sigma0_m: P::WP_SIGMA0.v(), height0_m: P::WP_HEIGHT0.v(), height_max_m: P::WP_HEIGHT_MAX.v(), loss_tau_s: P::WP_LOSS_TAU.v(),
         },
+        // Discharge puffs are born drifting (`crate::powder`): no emitter phase.
+        SmokeKind::BlackPowder => KindParams {
+            build_s: 0.0, burn_s: 0.0, emit_m2_s: 0.0,
+            sigma0_m: P::BP_SIGMA0.v(), height0_m: P::BP_HEIGHT0.v(), height_max_m: P::BP_HEIGHT_MAX.v(), loss_tau_s: P::BP_LOSS_TAU.v(),
+        },
     }
 }
 
@@ -137,6 +142,8 @@ impl ObscurantModel for FieldSmoke {
         w.log.push(Event::Smoke { t, thrower: source, at: land });
         if kind == SmokeKind::Wp { self.wp_burns(w, source, land, rng) }
     }
+
+    fn discharge(&self, w: &mut World, source: PersonId, at: V2, solids_kg: f64) { crate::powder::discharge(w, source, at, solids_kg) }
 
     /// Advances the clouds from `w.t` to `w.t + dt` (the kernel calls it before advancing the clock).
     fn step(&self, w: &mut World, dt: f64) {

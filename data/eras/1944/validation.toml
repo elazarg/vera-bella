@@ -7,12 +7,24 @@
 # metrics take arguments (regions, range_m). Bands are printed in this order: the bands with
 # no scenario first, then each scenario's line followed by its bands.
 
+# Killed / men hit by casualty agent (docs/03 §4 row 13a). "Killed" is dead at the end of the
+# run: the historical KIA, dead before reaching an aid station (Beebe & DeBakey 1952 p. 9;
+# AR 40-1025); the runs have no evacuation, so a man still alive and bleeding at the end is
+# neither. The agent bands replace one band over all men (0.18-0.40, from Reister's 0.22 ETO
+# all causes, which artillery and mortar fragments dominate): the all-men figure depends on the
+# sim's own bullet:grenade mix and is printed below the bands, not banded.
+# Bullets: Beebe & DeBakey Table 67 (KIA per 100 hit, ground combat, adjusted to the AG totals):
+# 23 Pacific and Mediterranean; their regression for samples with every agent known: 25-26;
+# Table 68 (Oughterson, Bougainville 1944, and Hopkins, New Georgia and Burma): rifle 138/522
+# = 26 %, MG 110/261 = 42 %, together 31.7 % (n = 783, 95 % CI ~ 28-35), close-range jungle
+# perimeter fighting that B&D say raised bullet lethality; ORO-T-160 p. 30: "roughly 30 percent
+# are KIA"; Reister 1973 T38 + T40 WWII (derived): 0.31 ETO, 0.345 all theatres; Korea 0.23.
 [[band]]
-metric = "killed_per_man_hit"
-label = "killed / men hit (small arms, grenades)"
-lo = 0.18
-hi = 0.40
-source = "Reister 1973 T38: 0.22 ETO all causes; ORO-T-160: >0.3 of rifle hits kill"
+metric = "killed_per_man_hit_bullet"
+label = "killed / men hit, bullet wounds only"
+lo = 0.20
+hi = 0.35
+source = "Beebe & DeBakey 1952 T67: 23 KIA/100 hit; T68 rifle+MG 0.32 (Bougainville); ORO-T-160 ~0.3"
 grade = "C"
 
 # One region share among surviving wounded men (rb-sim `RunSummary::survivor_wound_regions`),

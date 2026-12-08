@@ -25,7 +25,7 @@ pub fn catalogue() -> Catalogue {
                 dispersion_mrad: p(0.3, "mrad"), capacity: 8, cyclic_rpm: p(0.0, "rpm"),
                 min_interval_s: p(0.5, "s"), reload_s: p(3.0, "s"), mass_kg: p(4.4, "kg"),
                 automatic: false, bipod: false, report_db: p(157.0, "dB"), battle_zero_m: p(228.6, "m"), tracer_ratio: 0.0,
-                stoppage_per_round: p(0.0, "1/round"), cartridge_kg: p(0.025, "kg"),
+                stoppage_per_round: p(0.0, "1/round"), cartridge_kg: p(0.025, "kg"), extra: Default::default(),
             },
             WeaponType {
                 name: "MG 42", class: WeaponClass::Gpmg,
@@ -33,7 +33,7 @@ pub fn catalogue() -> Catalogue {
                 dispersion_mrad: p(0.8, "mrad"), capacity: 50, cyclic_rpm: p(1200.0, "rpm"),
                 min_interval_s: p(0.05, "s"), reload_s: p(6.0, "s"), mass_kg: p(11.6, "kg"),
                 automatic: true, bipod: true, report_db: p(160.0, "dB"), battle_zero_m: p(0.0, "m"), tracer_ratio: 0.2,
-                stoppage_per_round: p(0.0, "1/round"), cartridge_kg: p(0.025, "kg"),
+                stoppage_per_round: p(0.0, "1/round"), cartridge_kg: p(0.025, "kg"), extra: Default::default(),
             },
         ],
         throwables: vec![],
@@ -72,7 +72,19 @@ pub fn test_world() -> World {
         smoke: vec![],
         thrown: vec![],
         blank_fire: false,
+        fires: vec![],
+        light: Default::default(),
     }
+}
+
+/// Counts summed over independent Monte Carlo trials `0..n` (each with its own random stream),
+/// on all cores: the same sums as a sequential loop.
+fn par_count<const K: usize>(n: u64, f: impl Fn(u64) -> [i32; K] + Sync) -> [i32; K] {
+    let threads = std::thread::available_parallelism().map_or(4, |t| t.get()) as u64;
+    std::thread::scope(|s| {
+        let parts: Vec<_> = (0..threads).map(|k| { let f = &f; s.spawn(move || (k..n).step_by(threads as usize).fold([0; K], |mut acc, i| { for (a, x) in acc.iter_mut().zip(f(i)) { *a += x } acc })) }).collect();
+        parts.into_iter().fold([0; K], |mut acc, h| { for (a, x) in acc.iter_mut().zip(h.join().unwrap()) { *a += x } acc })
+    })
 }
 
 fn aim_at(w: &World, shooter: u32, target: u32, aim_time_s: f64, rounds: u32) -> ShotRequest {
@@ -288,22 +300,19 @@ fn wounds_by_region() {
     let w0 = test_world();
     let body = RegionalBody::new();
     let n = 2000;
-    let mut dead_head = 0;
-    let mut incap_thorax = 0;
-    let mut incap_leg = 0;
-    for i in 0..n {
+    let [dead_head, incap_thorax, incap_leg] = par_count(n, |i| {
         let mut rng = Rng::stream(21, &[i]);
         let mut w = w0.clone();
         body.apply_hit(&mut w, &hit(Region::Head, 3000.0), &mut rng);
-        if w.persons[1].body.dead { dead_head += 1 }
+        let dead_head = w.persons[1].body.dead as i32;
         let mut w = w0.clone();
         body.apply_hit(&mut w, &hit(Region::Thorax, 3000.0), &mut rng);
-        if w.persons[1].is_casualty() { incap_thorax += 1 }
+        let incap_thorax = w.persons[1].is_casualty() as i32;
         let mut w = w0.clone();
         body.apply_hit(&mut w, &hit(Region::LegL, 3000.0), &mut rng);
-        if w.persons[1].body.consciousness == Consciousness::Unconscious { incap_leg += 1 }
         assert!(w.persons[1].body.capacities.mobility < 1.0);
-    }
+        [dead_head, incap_thorax, (w.persons[1].body.consciousness == Consciousness::Unconscious) as i32]
+    });
     let f = |k: i32| k as f64 / n as f64;
     println!("head dead {:.2} thorax casualty {:.2} leg unconscious {:.2}", f(dead_head), f(incap_thorax), f(incap_leg));
     assert!(f(dead_head) > 0.4);
@@ -363,6 +372,37 @@ fn fatigue_recovers_at_rest() {
     for _ in 0..240 { body.physiology(&mut w, 1.0) }
     assert!(w.persons[0].physio.fatigue < 0.15);
     assert!((w.persons[1].physio.fatigue - 0.8).abs() < 1e-12);
+}
+
+/// ORO-T-160 p. 21 (grade B): 5-round bursts of an automatic weapon fired from the shoulder at a
+/// man-size silhouette put no second round on it at 100 yd, nor at 50 yd; inside ~15 yd a burst
+/// still puts several rounds into a man ("at ranges of 50 yd or less, multiple hits become
+/// probable"). On the bipod the same gun keeps its burst together (beaten zone of a few mils).
+#[test]
+fn shoulder_burst_puts_one_round_on_a_man() {
+    // Bursts with a hit, bursts with two or more, at the range given; MG 42 fixture fired
+    // kneeling (unsupported) or prone on its bipod at a kneeling man (~1.15 m, about the Type E).
+    let trial = |range_m: f64, prone: bool| -> [i32; 2] {
+        let mut w = test_world();
+        w.persons[1].posture = if prone { Posture::Prone } else { Posture::Kneeling };
+        w.persons[0].posture = Posture::Kneeling;
+        w.persons[0].pos = V2::new(400.0 + range_m, 200.0);
+        let req = aim_at(&w, 1, 0, 3.0, 5);
+        let b = PointMassBallistics::new();
+        par_count(400, |i| {
+            let n = b.fire(&w, &req, &mut Rng::stream(53, &[i])).iter().filter(|o| o.hit.as_ref().is_some_and(|h| h.victim == PersonId(0))).count();
+            [(n >= 1) as i32, (n >= 2) as i32]
+        })
+    };
+    let [h100, m100] = trial(91.4, false);
+    let [h50, m50] = trial(45.7, false);
+    let [h10, m10] = trial(9.1, false);
+    let [hb, mb] = trial(91.4, true);
+    println!("shoulder: 100 yd {m100}/{h100}, 50 yd {m50}/{h50}, 10 yd {m10}/{h10} bursts with 2+ hits / with a hit; bipod 100 yd {mb}/{hb}");
+    assert!(h100 > 40 && (m100 as f64) < 0.05 * h100 as f64);
+    assert!((m50 as f64) < 0.10 * h50 as f64);
+    assert!((m10 as f64) > 0.5 * h10 as f64);
+    assert!((mb as f64) > 0.3 * hb as f64);
 }
 
 #[test]
@@ -556,8 +596,7 @@ fn a_grenade_in_the_trench_is_deadly_and_one_outside_mostly_not() {
     let b = PointMassBallistics::new();
     let body = RegionalBody::new();
     let rate = |w: &World, at: V2| {
-        let (mut hit, mut down) = (0, 0);
-        for i in 0..1000 {
+        let [hit, down] = par_count(1000, |i| {
             let mut rng = Rng::stream(31, &[i]);
             let outs = b.detonate(w, PersonId(0), at, &mut rng);
             let mut wi = w.clone();
@@ -565,9 +604,8 @@ fn a_grenade_in_the_trench_is_deadly_and_one_outside_mostly_not() {
             for o in &outs {
                 if let Some(h) = o.hit.as_ref().filter(|h| h.victim == PersonId(1)) { any = true; body.apply_hit(&mut wi, h, &mut rng); }
             }
-            if any { hit += 1 }
-            if wi.persons[1].is_casualty() { down += 1 }
-        }
+            [any as i32, wi.persons[1].is_casualty() as i32]
+        });
         (hit as f64 / 1000.0, down as f64 / 1000.0)
     };
     let inside = rate(&w, V2::new(402.0, 200.0));

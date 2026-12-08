@@ -1,0 +1,58 @@
+# British Army, 1916: the army record and the raiding party (keys as in data/eras/1944/org/
+# us.toml; a member may give its own `grenades`, overriding its group's).
+
+[army.british]
+name = "British"
+doctrine = "british"
+grenade = "Mills No. 5"
+smoke = "No. 27 WP"
+
+# A raiding party on the model of the 7th Bn CEF's Petite Douve raid, 16/17 Nov 1915 [7Bn]:
+# an assault party of 4 officers, 2 NCOs and 36 men (here a raid commander's party of 5 and
+# four bombing squads of 9), with a covering party (2 NCOs and 9 men, a Lewis gun; built by the
+# scenario) and a support party left out. Each bombing squad as [SS-Bombers] paras. 4 and 8
+# (verified): Nos. 1-2 bayonet men, 3-4 throwers, 5 the NCO leading it, 6-7 carriers (and spare
+# throwers), 8-9 rifle bombers (No. 9 the spare man); rifle grenades are not modelled, so Nos.
+# 8-9 fight as riflemen. Bombs: carriers' waistcoats held 10, buckets 20 [SS-Bombers App. II,
+# verified]; throwers and carriers carry 10 each here (the commonly quoted "10 per bomber" is
+# not in the manual: grade D), the rest of the party 2-3 [SS-Bombers para. 18B, verified].
+# Officers carried revolvers. Ammunition: 50 rounds a rifleman (raiders went light; estimate).
+[unit.raid_party]
+army = "british"
+name = "Raiding party"
+echelon = "platoon"
+source = "Petite Douve raid order [7Bn] (secondary) and the bombing squad of [SS-Bombers] (verified)"
+
+[unit.raid_party.hq]
+behind_m = 10.0
+first_m = -6.0
+step_m = 4.0
+jitter_m = 1.0
+grenades = 2
+members = [
+    { role = "PlatoonLeader", weapon = "Webley Mk VI", spare = 12 },
+    { role = "PlatoonSergeant", weapon = "SMLE Mk III", spare = 50 },
+    { role = "Messenger", weapon = "SMLE Mk III", spare = 50 },
+    { role = "Messenger", weapon = "SMLE Mk III", spare = 50 },
+    { role = "Medic", weapon = "SMLE Mk III", spare = 20, grenades = 0 },
+]
+
+[unit.raid_party.squads]
+names = ["No. 1 bombing squad", "No. 2 bombing squad", "No. 3 bombing squad", "No. 4 bombing squad"]
+echelon = "squad"
+spacing_m = 25.0
+formation = "file"
+place_interval_m = 3.0
+jitter_m = 0.5
+grenades = 2
+members = [
+    { role = "SquadLeader", weapon = "SMLE Mk III", spare = 50, grenades = 4 },
+    { role = "Rifleman", weapon = "SMLE Mk III", spare = 50 },
+    { role = "Rifleman", weapon = "SMLE Mk III", spare = 50 },
+    { role = "Grenadier", weapon = "SMLE Mk III", spare = 30, grenades = 10 },
+    { role = "Grenadier", weapon = "SMLE Mk III", spare = 30, grenades = 10 },
+    { role = "Rifleman", weapon = "SMLE Mk III", spare = 30, grenades = 10 },
+    { role = "Rifleman", weapon = "SMLE Mk III", spare = 30, grenades = 10 },
+    { role = "Rifleman", weapon = "SMLE Mk III", spare = 50 },
+    { role = "Rifleman", weapon = "SMLE Mk III", spare = 50 },
+]

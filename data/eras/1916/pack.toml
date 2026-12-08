@@ -1,0 +1,31 @@
+# Era pack 1916: British and German infantry on the Western Front, 1915-1916, at the scale of a
+# trench raid (docs/06-eras.md §2.1 and "The 1916 pack").
+#
+# Files: weapons.toml (weapons, hand grenades, area-fire munitions), doctrine/*.toml
+# (DoctrineParams and signal plans), org/roles.toml (role capability tags), org/british.toml and
+# org/german.toml (armies and organisation tables), validation.toml (bands).
+#
+# Every number is a Param: a value with a unit, a grade (docs/01 §14: A engineering, B trials
+# or manuals, C combat records, D estimate, T tuned) and a source. "verified" in a source means
+# the figure was read on the page named (2026-12-08); "secondary" means it was read in a
+# secondary work or an encyclopedia that cites the primary source, not in the source itself.
+# Main sources:
+#   [SS-Bombers] General Staff, "The Training and Employment of Bombers", Sept 1916 revised
+#     edition (US Army War College reprint, Doc. 581, 1917), full text at distantreader.org
+#     (uc2 ark:/13960/t6zw1c37r): the bombing squad, the drill along a trench, grenade loads,
+#     the Mills No. 5 fuse and range.
+#   [Dawkins] Dawkins, "Night Operations for Infantry" (Gale & Polden, 1916), Project Gutenberg
+#     #55247: night distances.
+#   [7Bn] 7th Bn CEF Operation Order No. 59 (15 Nov 1915) as quoted at
+#     ifyebreakfaith.blogspot.com/2015/05/with-maximum-speed-and-aggression.html (secondary);
+#     "A Short History of the 7th Battalion C.E.F." (archive.org), raid section (verified):
+#     the Petite Douve raid of 16/17 Nov 1915.
+#   [WP] English Wikipedia articles on the weapons, read 2026-12-08, citing Hogg, Farndale,
+#     Rottman and others (secondary).
+
+id = "1916"
+title = "British and German infantry, Western Front 1916 (trench raid)"
+version = 1
+
+# The army of each scenario side, by side index: 0 the raiders, 1 the garrison.
+sides = ["british", "german"]

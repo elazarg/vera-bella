@@ -132,6 +132,13 @@ pub enum Act {
     /// the enemy who is on him (`Person::out_of_action`; the kernel logs `Event::Surrendered`).
     /// Chosen by the controller like any act (P2): see rb-doctrine `Individual::give_up`.
     Surrender,
+    /// Move to `to` in step at a regulated cadence, `speed` m/s (drill's step length times steps
+    /// per minute: ordinary, quick or charge time). The kernel moves him at the walk, never faster
+    /// than `speed`. A `Move` or `Stop` ends the cadence.
+    March { to: V2, speed: f64 },
+    /// A melee thrust (bayonet) at a seen contact within his weapon's reach
+    /// (`WeaponExtra::bayonet`).
+    Strike { at: ContactKey },
 }
 impl Act {
     /// Short name of the act's kind (event log).
@@ -141,6 +148,7 @@ impl Act {
             Act::Watch(_) => "watch", Act::Aim(_) => "aim", Act::Fire { .. } => "fire", Act::Reload => "reload",
             Act::ClearStoppage => "clear stoppage", Act::ThrowGrenade { .. } => "grenade", Act::ThrowSmoke { .. } => "smoke",
             Act::Say { .. } => "say", Act::Interrupt => "interrupt", Act::Treat(_) => "treat", Act::Surrender => "surrender",
+            Act::March { .. } => "march", Act::Strike { .. } => "strike",
         }
     }
 }
@@ -150,4 +158,7 @@ pub trait Controller: Send {
     fn kind(&self) -> &'static str;
     /// Why the last decision was taken (for the event log and after-action review).
     fn reason(&self) -> &str { "" }
+    /// Id of the order the last decision acted on (the one the controller selected among those
+    /// held, its trigger considered), if any (for the event log and after-action review).
+    fn active_order(&self) -> Option<u64> { None }
 }

@@ -929,7 +929,7 @@ fn mg_type() -> rb_core::data::WeaponType {
     rb_core::data::WeaponType {
         name: "MG", class: WeaponClass::Gpmg, bullet_kg: p(0.0128), muzzle_v: p(755.0), bc_g1: p(0.58), dispersion_mrad: p(0.6),
         capacity: 50, cyclic_rpm: p(1200.0), min_interval_s: p(0.3), reload_s: p(6.0), mass_kg: p(11.6), automatic: true, bipod: true,
-        report_db: p(162.0), battle_zero_m: p(200.0), tracer_ratio: 0.2, stoppage_per_round: p(0.0), cartridge_kg: p(0.025),
+        report_db: p(162.0), battle_zero_m: p(200.0), tracer_ratio: 0.2, stoppage_per_round: p(0.0), cartridge_kg: p(0.025), extra: Default::default(),
     }
 }
 

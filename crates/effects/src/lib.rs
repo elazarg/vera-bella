@@ -53,6 +53,7 @@
 pub mod ballistics;
 pub mod body;
 pub mod params;
+pub mod powder;
 pub mod smoke;
 
 pub use ballistics::{flat_fire, g1_cd, FlightPoint, PointMassBallistics};

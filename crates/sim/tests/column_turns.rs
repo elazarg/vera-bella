@@ -72,11 +72,19 @@ fn march(seed: u64, lod: bool, until: f64) -> (Vec<V2>, f64, f64, rb_sim::Sim) {
 fn column_turns_stay_coarse_and_agree_with_fine() {
     let (mut worst, mut mean, mut dfat, mut dkj) = (0.0f64, 0.0, 0.0, 0.0);
     let seeds = [1u64, 2];
-    for &seed in &seeds {
-        let (cc, fc, kc, sim) = march(seed, true, 1000.0);
-        let (cf, ff, kf, _) = march(seed, false, 1000.0);
-        assert!(sim.lod.refined.is_empty(), "seed {seed}: no refinement at the bends: {:?}", sim.lod.refined);
-        let share = sim.lod.element_man_s / (sim.w.t * sim.w.persons.len() as f64);
+    // The four marches on threads of their own; the sums below are taken in seed order.
+    let runs: Vec<_> = std::thread::scope(|s| {
+        let hs: Vec<_> = seeds.iter().flat_map(|&seed| [true, false].map(|lod| s.spawn(move || {
+            let (c, f, k, sim) = march(seed, lod, 1000.0);
+            let share = sim.lod.element_man_s / (sim.w.t * sim.w.persons.len() as f64);
+            (c, f, k, format!("{:?}", sim.lod.refined), sim.lod.refined.is_empty(), share)
+        }))).collect();
+        hs.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    for (i, &seed) in seeds.iter().enumerate() {
+        let (cc, fc, kc, refined, none_refined, share) = runs[2 * i].clone();
+        let (cf, ff, kf, ..) = runs[2 * i + 1].clone();
+        assert!(none_refined, "seed {seed}: no refinement at the bends: {refined}");
         assert!(share > 0.8, "seed {seed}: element share {share:.2}");
         for (a, b) in cc.iter().zip(&cf) { let d = a.dist(*b); worst = worst.max(d); mean += d / (cc.len() * seeds.len()) as f64; }
         dfat += (fc - ff) / seeds.len() as f64;

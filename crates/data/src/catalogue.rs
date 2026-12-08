@@ -3,7 +3,7 @@
 //! `[defaults.smoke]` giving the unit, grade and source of each field, and shared values.
 use crate::read::{self, param};
 use crate::{err, Error, Pack, Result, Table, Value};
-use rb_core::data::{Catalogue, Param, ThrowableKind, ThrowableType, WeaponClass, WeaponType};
+use rb_core::data::{Catalogue, Drag, FragSpec, Munition, Param, Strike, ThrowableKind, ThrowableType, WeaponClass, WeaponExtra, WeaponType};
 use rb_core::world::SmokeKind;
 
 pub fn weapon_class(s: &str, ctx: &str) -> Result<WeaponClass> {
@@ -23,6 +23,26 @@ fn defaults(pack: &'static Pack, key: &str) -> Option<&'static Table> {
     pack.table("defaults").and_then(|d| d.get(key)).and_then(Value::as_table)
 }
 
+/// The optional fields of a weapon entry beyond the cartridge firearm (rb-core `WeaponExtra`):
+/// absent fields keep the 1944 behaviour. `drag = "sphere"` takes `ball_diameter_m`; a bayonet
+/// takes all four `bayonet_*` fields.
+fn extra(t: &'static Table, wd: Option<&'static Table>, p: &dyn Fn(&str) -> Result<Param>, ctx: &str) -> Result<WeaponExtra> {
+    // Present in the entry, or with a value in the defaults.
+    let given = |k: &str| t.get(k).is_some() || wd.and_then(|d| d.get(k)).and_then(Value::as_table).is_some_and(|x| x.get("value").is_some());
+    let opt = |k: &str| -> Result<Option<Param>> { if given(k) { p(k).map(Some) } else { Ok(None) } };
+    let drag = match t.get("drag").map(|_| read::string(t, "drag", ctx)).transpose()? {
+        None | Some("g1") => { if given("ball_diameter_m") { return err(format!("{ctx}: ball_diameter_m needs drag = \"sphere\"")) } Drag::G1 }
+        Some("sphere") => Drag::Sphere { diameter_m: p("ball_diameter_m")?.value },
+        Some(d) => return err(format!("{ctx}.drag: {d:?} is not g1 or sphere")),
+    };
+    let bayonet = match (opt("bayonet_reach_m")?, opt("bayonet_interval_s")?, opt("bayonet_p_wound")?, opt("bayonet_energy_j")?) {
+        (None, None, None, None) => None,
+        (Some(reach_m), Some(interval_s), Some(p_wound), Some(energy_j)) => Some(Strike { reach_m, interval_s, p_wound, energy_j }),
+        _ => return err(format!("{ctx}: a bayonet needs bayonet_reach_m, bayonet_interval_s, bayonet_p_wound and bayonet_energy_j")),
+    };
+    Ok(WeaponExtra { drag, muzzle_ahead_m: opt("muzzle_ahead_m")?, smoke_kg: opt("smoke_kg")?, misfire: read::opt_bool(t, "misfire", ctx)?, fouling_per_round: opt("fouling_per_round")?, bayonet })
+}
+
 /// The catalogue of `pack`. `resolve` looks up model parameters named in the pack
 /// (`{ param = "FRAG_RADIUS" }`).
 pub fn catalogue(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -> Result<Catalogue> {
@@ -31,7 +51,8 @@ pub fn catalogue(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -
     for t in entries(pack, "weapon")? {
         let name = read::string(t, "name", "weapon")?;
         let ctx = format!("weapon {name:?}");
-        read::only(t, &["name", "class", "bullet_kg", "muzzle_v", "bc_g1", "dispersion_mrad", "capacity", "cyclic_rpm", "min_interval_s", "reload_s", "mass_kg", "automatic", "bipod", "report_db", "battle_zero_m", "tracer_ratio", "rounds_per_stoppage", "cartridge_kg"], &ctx)?;
+        read::only(t, &["name", "class", "bullet_kg", "muzzle_v", "bc_g1", "dispersion_mrad", "capacity", "cyclic_rpm", "min_interval_s", "reload_s", "mass_kg", "automatic", "bipod", "report_db", "battle_zero_m", "tracer_ratio", "rounds_per_stoppage", "cartridge_kg",
+            "drag", "ball_diameter_m", "muzzle_ahead_m", "smoke_kg", "misfire", "fouling_per_round", "bayonet_reach_m", "bayonet_interval_s", "bayonet_p_wound", "bayonet_energy_j"], &ctx)?;
         let p = |k: &str| param(t, k, wd, resolve, &ctx);
         // Stored as rounds per stoppage, used as its inverse (computed as in Rust: 1.0 / x).
         let rps = p("rounds_per_stoppage")?;
@@ -54,6 +75,7 @@ pub fn catalogue(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -
             tracer_ratio: p("tracer_ratio")?.value,
             stoppage_per_round: Param::new(1.0 / rps.value, "1/round", rps.grade, rps.source),
             cartridge_kg: p("cartridge_kg")?,
+            extra: extra(t, wd, &p, &ctx)?,
         });
     }
     let mut throwables = vec![];
@@ -92,4 +114,29 @@ pub fn catalogue(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -
     names(weapons.iter().map(|w| w.name).collect())?;
     names(throwables.iter().map(|w| w.name).collect())?;
     Ok(Catalogue { weapons, throwables })
+}
+
+/// The area-fire munitions of `pack`: `[[munition]]` entries (rb-core `Munition`), each with
+/// its burst's fragment data as an inline `frag` table of records.
+pub fn munitions(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -> Result<Vec<Munition>> {
+    let mut out: Vec<Munition> = vec![];
+    for t in entries(pack, "munition")? {
+        let name = read::string(t, "name", "munition")?;
+        let ctx = format!("munition {name:?}");
+        read::only(t, &["name", "mass_kg", "burst_db", "wire_gap_m", "frag"], &ctx)?;
+        let p = |k: &str| param(t, k, None, resolve, &ctx);
+        let f = read::table(t, "frag", &ctx)?;
+        let fctx = format!("{ctx}.frag");
+        read::only(f, &["count", "mass_median_kg", "mass_logsd", "v0_mps", "decay_m", "e_max_j", "burst_height_m", "radius_m"], &fctx)?;
+        let q = |k: &str| param(f, k, None, resolve, &fctx);
+        if out.iter().any(|m| m.name == name) { return err(format!("{ctx}: listed twice")) }
+        out.push(Munition {
+            name,
+            mass_kg: p("mass_kg")?,
+            burst_db: p("burst_db")?,
+            wire_gap_m: p("wire_gap_m")?,
+            frag: FragSpec { count: q("count")?, mass_median_kg: q("mass_median_kg")?, mass_logsd: q("mass_logsd")?, v0_mps: q("v0_mps")?, decay_m: q("decay_m")?, e_max_j: q("e_max_j")?, burst_height_m: q("burst_height_m")?, radius_m: q("radius_m")? },
+        });
+    }
+    Ok(out)
 }

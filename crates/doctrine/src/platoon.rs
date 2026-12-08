@@ -380,6 +380,15 @@ impl PlatoonLeaderPlan {
                     let ord = self.new_order(obs, *u, tk, o.trigger.clone());
                     self.push_issue(*u, ord, false);
                 }
+                // A withdrawal set for a time in a timetable (a raid's "withdraw at zero plus 15")
+                // is signalled as well as passed on: the whistle code for falling back, if the
+                // signal plan has one, tells every man at once that the time has come; men briefed
+                // on the code (an order held with `Trigger::OnCode`) go without waiting for the
+                // word to reach them (SS 135, Dec 1916, and raid orders of 1916: withdrawal on a
+                // pre-arranged signal; grade C for the practice).
+                if let (Task::Withdraw { .. }, Trigger::AtTime(_), Some(c)) = (&task, &o.trigger, obs.billet.signals.whistle_code(Command::FallBack)) {
+                    self.whistles.push_back(c);
+                }
                 self.scheme = Some(self.simple_scheme(SchemeKind::PassOn, p, dir));
             }
         }

@@ -16,6 +16,7 @@ use std::sync::OnceLock;
 
 pub mod bands;
 pub mod catalogue;
+pub mod formed;
 pub mod org;
 pub mod toml;
 
@@ -121,18 +122,41 @@ const BUILTIN_1944: &[(&str, &str)] = &[
     ("org/german.toml", include_str!("../../../data/eras/1944/org/german.toml")),
     ("validation.toml", include_str!("../../../data/eras/1944/validation.toml")),
 ];
+const BUILTIN_1916: &[(&str, &str)] = &[
+    ("pack.toml", include_str!("../../../data/eras/1916/pack.toml")),
+    ("weapons.toml", include_str!("../../../data/eras/1916/weapons.toml")),
+    ("doctrine/british.toml", include_str!("../../../data/eras/1916/doctrine/british.toml")),
+    ("doctrine/german.toml", include_str!("../../../data/eras/1916/doctrine/german.toml")),
+    ("org/roles.toml", include_str!("../../../data/eras/1916/org/roles.toml")),
+    ("org/british.toml", include_str!("../../../data/eras/1916/org/british.toml")),
+    ("org/german.toml", include_str!("../../../data/eras/1916/org/german.toml")),
+    ("validation.toml", include_str!("../../../data/eras/1916/validation.toml")),
+];
+
+const BUILTIN_NAPOLEONIC: &[(&str, &str)] = &[
+    ("pack.toml", include_str!("../../../data/eras/napoleonic/pack.toml")),
+    ("weapons.toml", include_str!("../../../data/eras/napoleonic/weapons.toml")),
+    ("doctrine/british.toml", include_str!("../../../data/eras/napoleonic/doctrine/british.toml")),
+    ("doctrine/french.toml", include_str!("../../../data/eras/napoleonic/doctrine/french.toml")),
+    ("org/roles.toml", include_str!("../../../data/eras/napoleonic/org/roles.toml")),
+    ("org/british.toml", include_str!("../../../data/eras/napoleonic/org/british.toml")),
+    ("org/french.toml", include_str!("../../../data/eras/napoleonic/org/french.toml")),
+    ("validation.toml", include_str!("../../../data/eras/napoleonic/validation.toml")),
+];
+
+/// The built-in packs: id (the directory under `data/eras/` and `pack.toml`'s `id`) and files.
+/// Adding a pack is one entry here (docs/06 §3.1, "Scenarios name their pack").
+const BUILTIN_PACKS: &[(&str, &[(&str, &str)])] = &[("1944", BUILTIN_1944), ("1916", BUILTIN_1916), ("napoleonic", BUILTIN_NAPOLEONIC)];
 
 /// Ids of the built-in packs.
-pub const BUILTIN: &[&str] = &["1944"];
+pub const BUILTIN: &[&str] = &["1944", "1916", "napoleonic"];
 
 /// A built-in pack, parsed once per process. Panics if an embedded pack does not load (a
 /// build error, caught by the tests).
 pub fn builtin(id: &str) -> Option<&'static Pack> {
-    static P1944: OnceLock<Pack> = OnceLock::new();
-    match id {
-        "1944" => Some(P1944.get_or_init(|| Pack::from_files(BUILTIN_1944).unwrap_or_else(|e| panic!("built-in pack 1944: {e}")))),
-        _ => None,
-    }
+    static PACKS: [OnceLock<Pack>; BUILTIN_PACKS.len()] = [const { OnceLock::new() }; BUILTIN_PACKS.len()];
+    let i = BUILTIN_PACKS.iter().position(|p| p.0 == id)?;
+    Some(PACKS[i].get_or_init(|| Pack::from_files(BUILTIN_PACKS[i].1).unwrap_or_else(|e| panic!("built-in pack {id}: {e}"))))
 }
 
 /// Read a pack from a directory: every `*.toml` below it, paths relative to it. The pack is
@@ -256,20 +280,25 @@ mod tests {
 
     #[test]
     fn builtin_loads() {
-        let p = builtin("1944").unwrap();
-        assert_eq!(p.id, "1944");
-        assert_eq!(p.files.len(), BUILTIN_1944.len());
+        assert_eq!(BUILTIN, BUILTIN_PACKS.iter().map(|p| p.0).collect::<Vec<_>>().as_slice());
+        for (id, files) in BUILTIN_PACKS {
+            let p = builtin(id).unwrap();
+            assert_eq!(p.id, *id, "pack.toml id of the built-in pack {id}");
+            assert_eq!(p.files.len(), files.len());
+        }
         assert!(builtin("1066").is_none());
     }
 
-    /// The embedded files are exactly the files of `data/eras/1944` (none forgotten in
-    /// `BUILTIN_1944`): loading the directory gives the same hash.
+    /// The embedded files are exactly the files of `data/eras/<id>` (none forgotten in
+    /// `BUILTIN_PACKS`): loading the directory gives the same hash.
     #[test]
     fn builtin_matches_directory() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/eras/1944");
-        let disk = load_dir(&dir).unwrap();
-        assert_eq!(disk.files, builtin("1944").unwrap().files);
-        assert_eq!(disk.hash, builtin("1944").unwrap().hash);
+        for id in BUILTIN {
+            let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/eras").join(id);
+            let disk = load_dir(&dir).unwrap();
+            assert_eq!(disk.files, builtin(id).unwrap().files, "pack {id}");
+            assert_eq!(disk.hash, builtin(id).unwrap().hash, "pack {id}");
+        }
     }
 
     #[test]

@@ -61,7 +61,13 @@ counter-clockwise.
   may differ.
 * `options` lists every effective option of the run, defaults included:
   `{scenario, seed, time_limit_s, us_quality, ger_quality, no_bar, no_mg, no_whistles, lod,
-  hz, no_legacy, thin_s}` (`thin_s` added with `--thin`; absent in older files means 0). A quality is `{name, hold_mrad, training_months, proficiency, cohesion}`,
+  umpire, hz, no_legacy, thin_s}` (`thin_s` added with `--thin`; absent in older files means 0).
+  `lod` (here and in `meta.lod`) is the fidelity policy in effect, not the flag: a
+  training-field drill always runs without the Element tier. `umpire` is the scheduled
+  interventions of the exercise umpire, `null` for none, else `{rate_s, calls:[{at, role,
+  kill}], side}` (`rate_s` and `role` may be null; older files have no `umpire` key and were
+  not told apart). A single run, a batch seed and a replay with the same options run the same
+  experiment. A quality is `{name, hold_mrad, training_months, proficiency, cohesion}`,
   where `name` is `trained`, `green`, `veteran` or `custom`. `rb batch`, `rb run`, `rb ab` and
   `rb trace` print the same build id and options as `#` header lines.
 
@@ -185,6 +191,7 @@ rows come first. `who` is a person index; `msg` a message id or -1.
 | `lost` | intended receiver, or -1 for all | message | 0 | why: `masked by noise`, `signal not seen`, `broken off before the gist`, … |
 | `interrupt` | sender | message | fraction said before he broke off (0–1) | (empty) |
 | `adopt` | person | message it came in, or -1 for an order held from the start | order id | the task as he holds it, e.g. `Move to (230, 300)` |
+| `active` | person | -1 | id of the order his controller now acts on, or -1 for none | (empty) |
 | `reason` | person | -1 | index into `reasons` | (empty) |
 | `refused` | person | -1 | 0 | `act: why`, e.g. `move: immobile` |
 
@@ -197,7 +204,13 @@ rows come first. `who` is a person index; `msg` a message id or -1.
 * To keep files bounded the export leaves out overheard receptions of anything but orders,
   losses on receivers already incapacitated, reasons that held for less than 1 s, and a
   refusal that repeats the person's previous one within 5 s. `rb trace` prints the full log.
-* The current order of a person at time t is the text of his latest `adopt` row at or before t.
+* The active order of a person at time t is the order of his latest `active` row at or before
+  t; its task text is that of his `adopt` row with the same order id. A person can hold
+  several orders at once (a briefing with a timetable, an order waiting for its signal): the
+  controller picks the one in force, and an `active` row is written whenever its pick
+  changes, triggers included. The other orders he holds (his `adopt` rows) are the rest of
+  his briefing. Files written before `active` rows existed have none; a reader then falls
+  back to the latest `adopt` row, which is not always the order acted on.
 
 ### v1 frames (unchanged)
 

@@ -1,0 +1,29 @@
+# The British army of the napoleonic pack, and the formed bodies of the Maida scenario.
+
+[army.british]
+name = "British army"
+doctrine = "british"
+
+# A formed body (rb-data `formed`): a battalion of companies, each with its officers, sergeants,
+# drummers and rank and file, in the order of succession. The roles are this pack's role ids
+# (org/roles.toml). `names` are what the event log calls each role.
+#
+# Kempt's light battalion at Maida, 4 July 1806: the light companies of the brigade with the
+# 35th's flankers, 33 officers and 661 men in all (Oman 1930 p. 70, table; docs/07 §7 N1):
+# seven companies of 98 (3 officers, 5 sergeants, 2 buglers, 88 rank and file; a company of the
+# time had 1 captain, 2 subalterns, 5 sergeants, 2 drummers and ~100 rank and file at full
+# strength, estimate for the split) and a staff of 3 (Kempt, a major, the adjutant).
+[formed.kempt_light]
+army = "british"
+name = "Kempt's light battalion"
+source = "Oman 1930, Studies in the Napoleonic Wars, p. 70 (strength); split by company an estimate"
+weapon = "Brown Bess India Pattern"
+spare = 60
+staff = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+companies = ["1st Coy", "2nd Coy", "3rd Coy", "4th Coy", "5th Coy", "6th Coy", "7th Coy"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 5
+drummers = 2
+rank_and_file = 88
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Bugler", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Lt-Col", PlatoonSergeant = "Major" }

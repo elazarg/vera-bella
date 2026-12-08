@@ -1,13 +1,20 @@
 //! rb: command-line harness. Single runs, Monte Carlo batches, A/B comparisons with
 //! common random numbers, and replay export for the observer viewer.
 use rb_core::events::Event;
+use rb_sim::experiment::Experiment;
 use rb_sim::scenario::{Quality, Scenario, ScenarioConfig};
 use rb_sim::stats::{Outcome, RunSummary, CLASS_NAMES};
 use std::collections::BTreeMap;
 use std::io::Write;
 
+mod devtools;
 mod facing;
 mod gallery;
+mod lodcheck;
+mod mem;
+mod pool;
+#[cfg(test)]
+mod experiment_tests;
 mod validate;
 
 fn usage() -> ! {
@@ -38,16 +45,26 @@ fn usage() -> ! {
             [--umpire-kill ROLE@T] [--umpire-wound ROLE@T]  same on bocage, hedgerow, meeting before/after first shot
   rb trace  [--seed N] [variant flags]              per-person order trace (sent, received, adopted,
                                                     reasons, refusals) and final beliefs
-era pack: --pack DIR (an era pack directory, data/eras/<pack>; default the built-in 1944 pack)
+development (docs/08-dev-loop.md; --help on each):
+  rb fingerprint [--bin RB] [--vs RB2] [--runs N]   one hash per scenario × seed; with --vs, which runs differ
+  rb xab --a RB_A --b RB_B [--scenario S] [--runs N] two builds on common random numbers, z per metric
+  rb memo [--bin RB] -- COMMAND ARGS                a deterministic command through the result cache
+  rb validate-quick [--chunk N] [--max-runs N]      validate in cached chunks of seeds, 95% interval per band,
+                                                    stops when every band is decided
+era pack: every scenario names its pack (data/eras/<id>); it is selected before the scenario is built.
+          --era ID   use the built-in pack ID (with --scenario all: only that pack's scenarios)
+          --pack DIR read the pack from a directory (it stands in for the built-in pack of its id)
+          With --scenario all (batch, validate, facing, gallery) and no --era/--pack, the scenarios of
+          each further pack run in a child process (rb ... --era ID), one pack per process.
 variant flags: --scenario NAME|all --us-green --us-veteran --ger-green --ger-veteran --no-bar --no-mg --no-whistles --no-lod --limit SECONDS");
     std::process::exit(2)
 }
 
 #[derive(Clone)]
-struct Opts { pack: Option<String>, umpire: rb_sim::drills::Umpire, combat: bool, cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool, thin: f64, profile: bool, quiet: bool, platoons: usize, minutes: f64, at: Option<String> }
+struct Opts { pack: Option<String>, era: Option<String>, child: bool, umpire: rb_sim::drills::Umpire, combat: bool, cfg: ScenarioConfig, runs: usize, seed0: u64, log: bool, out: Option<String>, no_lod: bool, scenario: String, hz: u32, no_legacy: bool, thin: f64, profile: bool, quiet: bool, platoons: usize, minutes: f64, at: Option<String> }
 
 fn parse(args: &[String]) -> (Opts, Option<Opts>) {
-    let mut a = Opts { pack: None, umpire: Default::default(), combat: false, cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, thin: 0.0, profile: false, quiet: false, platoons: 9, minutes: 10.0, at: None };
+    let mut a = Opts { pack: None, era: None, child: false, umpire: Default::default(), combat: false, cfg: ScenarioConfig::default(), runs: 200, seed0: 1, log: false, out: None, no_lod: false, scenario: "hedgerow".into(), hz: 2, no_legacy: false, thin: 0.0, profile: false, quiet: false, platoons: 9, minutes: 10.0, at: None };
     let mut b: Option<Opts> = None;
     let mut i = 0;
     while i < args.len() {
@@ -61,6 +78,8 @@ fn parse(args: &[String]) -> (Opts, Option<Opts>) {
             "--out" => { cur.out = Some(num(&mut i)); }
             "--scenario" => { cur.scenario = num(&mut i); }
             "--pack" => { cur.pack = Some(num(&mut i)); }
+            "--era" => { cur.era = Some(num(&mut i)); }
+            "--child" => cur.child = true,
             "--log" => cur.log = true,
             "--profile" => cur.profile = true,
             "--quiet" => cur.quiet = true,
@@ -101,14 +120,30 @@ fn quality_name(q: &Quality) -> &'static str {
     if same(&Quality::TRAINED) { "trained" } else if same(&Quality::GREEN) { "green" } else if same(&Quality::VETERAN) { "veteran" } else { "custom" }
 }
 
-/// Every effective option of a run (defaults included), as JSON. `seed` is the run's seed,
-/// or None for a batch (then `seed0` and `runs` are given).
-fn options_json(o: &Opts, seed: Option<u64>) -> String {
-    let c = &o.cfg;
+/// The experiment a seed of these options is (scenario, configuration, effective fidelity
+/// policy, scheduled interventions), resolved once: every command runs it and writes its
+/// header from it.
+fn experiment(o: &Opts, sc: &Scenario, seed: u64) -> Experiment {
+    let mut cfg = o.cfg.clone(); cfg.seed = seed;
+    Experiment::resolve(sc, &cfg, !o.no_lod, &o.umpire)
+}
+
+/// The scheduled interventions as JSON (`null`: none).
+fn umpire_json(u: &rb_sim::drills::Umpire) -> String {
+    if !u.active() { return "null".into() }
+    let calls: Vec<String> = u.calls.iter().map(|c| format!("{{\"at\":{},\"role\":{},\"kill\":{}}}", c.at, c.role.map_or("null".into(), |b| format!("\"{}\"", b.name())), c.kill)).collect();
+    format!("{{\"rate_s\":{},\"calls\":[{}],\"side\":{}}}", u.rate_s.map_or("null".into(), |r| r.to_string()), calls.join(","), u.side.map_or("null".into(), |s| s.0.to_string()))
+}
+
+/// Every effective option of a run (defaults included), as JSON, from the resolved experiment
+/// `e` (`lod` is the policy in effect, `umpire` the scheduled interventions). `batch`: the
+/// header of a batch (then `seed0` and `runs` are given instead of the seed).
+fn options_json(o: &Opts, e: &Experiment, batch: bool) -> String {
+    let c = &e.cfg;
     let q = |q: &Quality| format!("{{\"name\":\"{}\",\"hold_mrad\":{},\"training_months\":{},\"proficiency\":{},\"cohesion\":{}}}", quality_name(q), q.hold_mrad, q.training_months, q.proficiency, q.cohesion);
-    let seeds = match seed { Some(s) => format!("\"seed\":{s}"), None => format!("\"seed0\":{},\"runs\":{}", o.seed0, o.runs) };
-    format!("{{\"scenario\":\"{}\",{seeds},\"time_limit_s\":{},\"us_quality\":{},\"ger_quality\":{},\"no_bar\":{},\"no_mg\":{},\"no_whistles\":{},\"lod\":{},\"hz\":{},\"no_legacy\":{},\"thin_s\":{}}}",
-        o.scenario, c.time_limit_s, q(&c.us_quality), q(&c.ger_quality), c.us_no_bar, c.ger_no_mg, c.no_whistles, !o.no_lod, o.hz, o.no_legacy, o.thin)
+    let seeds = if batch { format!("\"seed0\":{},\"runs\":{}", o.seed0, o.runs) } else { format!("\"seed\":{}", c.seed) };
+    format!("{{\"scenario\":\"{}\",{seeds},\"time_limit_s\":{},\"us_quality\":{},\"ger_quality\":{},\"no_bar\":{},\"no_mg\":{},\"no_whistles\":{},\"lod\":{},\"umpire\":{},\"hz\":{},\"no_legacy\":{},\"thin_s\":{}}}",
+        o.scenario, c.time_limit_s, q(&c.us_quality), q(&c.ger_quality), c.us_no_bar, c.ger_no_mg, c.no_whistles, e.lod, umpire_json(&e.umpire), o.hz, o.no_legacy, o.thin)
 }
 
 /// One-line summary of the effective options for text output.
@@ -118,16 +153,16 @@ fn options_line(o: &Opts) -> String {
         o.scenario, o.runs, o.seed0, c.time_limit_s, quality_name(&c.us_quality), quality_name(&c.ger_quality), c.us_no_bar, c.ger_no_mg, c.no_whistles, !o.no_lod)
 }
 
+/// The scenarios of a command: one by name, or with `--scenario all` every registry scenario of
+/// the pack in use (the others run in child processes, `run_other_packs`).
 fn scenarios(o: &Opts) -> Vec<Scenario> {
-    if o.scenario == "all" { return rb_sim::scenario::registry() }
+    if o.scenario == "all" { return rb_sim::scenario::registry().into_iter().filter(rb_sim::pack::in_use).collect() }
     vec![rb_sim::scenario::find(&o.scenario).unwrap_or_else(|| { eprintln!("unknown scenario {}; known: {}", o.scenario, rb_sim::scenario::all().iter().map(|s| s.name).collect::<Vec<_>>().join(", ")); std::process::exit(2) })]
 }
 
 fn run_one(o: &Opts, seed: u64, verbose: bool) -> (rb_sim::Sim, RunSummary) {
     let sc = &scenarios(o)[0];
-    let terrain = (sc.terrain)();
-    let mut cfg = o.cfg.clone(); cfg.seed = seed;
-    rb_sim::run_with(sc, &cfg, &terrain, verbose && !o.quiet, !o.no_lod && !rb_sim::drills::is_drill(sc.name), o.profile)
+    experiment(o, sc, seed).run(&(sc.terrain)(), verbose && !o.quiet, o.profile)
 }
 
 /// Run seeds in parallel on all cores; results in seed order.
@@ -144,8 +179,7 @@ fn batch_sc(o: &Opts, sc: &Scenario) -> Vec<RunSummary> {
             s.spawn(move || loop {
                 let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 if i >= o.runs { break }
-                let mut cfg = o.cfg.clone(); cfg.seed = o.seed0 + i as u64;
-                let (_, r) = rb_sim::run(&sc, &cfg, &terrain, false, !o.no_lod);
+                let (_, r) = experiment(&o, &sc, o.seed0 + i as u64).run(&terrain, false, false);
                 results.lock().unwrap().push(r);
                 if (i + 1) % 50 == 0 { eprint!("."); }
             });
@@ -176,7 +210,8 @@ fn report(name: &str, rs: &[RunSummary]) {
     line("duration (s)", &|r| r.duration_s);
     line("first shot (s)", &|r| r.stats.first_shot_t.unwrap_or(f64::NAN));
     line("opening range (m)", &|r| r.stats.opening_range_m.unwrap_or(f64::NAN));
-    for (s, nm) in [(0, "US"), (1, "German")] {
+    let era = rb_sim::pack::current();
+    for (s, nm) in [(0, era.sides[0].name), (1, era.sides[1].name)] {
         line(&format!("{nm} killed"), &|r| r.sides[s].killed as f64);
         line(&format!("{nm} wounded (alive)"), &|r| r.sides[s].wounded as f64);
         line(&format!("{nm} incapacitated"), &|r| r.sides[s].incapacitated as f64);
@@ -187,15 +222,15 @@ fn report(name: &str, rs: &[RunSummary]) {
     for s in 0..2 {
         let tot: f64 = rs.iter().map(|r| r.stats.hits[s].iter().sum::<u64>() as f64).sum::<f64>().max(1.0);
         let shares: Vec<String> = (0..7).filter_map(|c| { let h: f64 = rs.iter().map(|r| r.stats.hits[s][c] as f64).sum(); (h > 0.0).then(|| format!("{} {:.0}%", CLASS_NAMES[c], 100.0 * h / tot)) }).collect();
-        println!("  {} hits by weapon: {}", ["US", "German"][s], shares.join(", "));
+        println!("  {} hits by weapon: {}", era.sides[s].name, shares.join(", "));
     }
     let mut hr: Vec<f64> = rs.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();
     println!("  hit range (m)                      p10 {:9.1}  median {:9.1}  p90 {:9.1}", q(&mut hr, 0.1), q(&mut hr, 0.5), q(&mut hr, 0.9));
     line("messages sent", &|r| r.stats.msgs_sent as f64);
     line("messages lost (runner down)", &|r| r.stats.msgs_lost as f64);
     line("acts refused", &|r| r.stats.refused as f64);
-    line("fratricide hits (US)", &|r| r.stats.fratricide_hits[0] as f64);
-    line("fratricide hits (German)", &|r| r.stats.fratricide_hits[1] as f64);
+    line(&format!("fratricide hits ({})", era.sides[0].name), &|r| r.stats.fratricide_hits[0] as f64);
+    line(&format!("fratricide hits ({})", era.sides[1].name), &|r| r.stats.fratricide_hits[1] as f64);
     println!("  fratricide by weapon per run: {}", (0..7).filter_map(|c| { let h: f64 = rs.iter().map(|r| r.stats.fratricide_by_class[c] as f64).sum::<f64>() / n; (h > 0.0).then(|| format!("{} {:.1}", CLASS_NAMES[c], h)) }).collect::<Vec<_>>().join(", "));
     let mut why: BTreeMap<&str, u64> = BTreeMap::new();
     for r in rs { for (k, v) in &r.stats.refused_by { *why.entry(k).or_default() += v; } }
@@ -230,32 +265,96 @@ fn timeline(sim: &rb_sim::Sim) {
     }
 }
 
+/// Select the era pack before anything is built (docs/06 §3.1): `--pack DIR`, else `--era ID`,
+/// else the pack of the named scenario; with `--scenario all` the default 1944 pack (the
+/// scenarios of other packs then run in child processes, `run_other_packs`).
+fn select_pack(a: &Opts) {
+    let fail = |what: &str, e: rb_data::Error| -> ! { eprintln!("{what}: {e}"); std::process::exit(2) };
+    if let Some(dir) = &a.pack {
+        if let Err(e) = rb_data::load_dir(std::path::Path::new(dir)).and_then(rb_sim::pack::select) { fail(&format!("pack {dir}"), e) }
+    } else if let Some(id) = &a.era {
+        let p = rb_data::builtin(id).unwrap_or_else(|| { eprintln!("--era {id}: no built-in pack {id} (built-in: {})", rb_data::BUILTIN.join(", ")); std::process::exit(2) });
+        if let Err(e) = rb_sim::pack::select(p) { fail(&format!("pack {id}"), e) }
+    }
+    if a.scenario != "all" {
+        if let Some(sc) = rb_sim::scenario::find(&a.scenario) {
+            if let Err(e) = rb_sim::pack::select_for(&sc) { fail("pack", e) }
+        }
+    }
+}
+
+/// Packs other than the one in use with registry scenarios, for `--scenario all` when no pack
+/// was chosen (`--era`, `--pack`): each runs in a child process.
+fn other_packs(a: &Opts) -> Vec<&'static str> {
+    if a.scenario != "all" || a.era.is_some() || a.pack.is_some() || a.child { return vec![] }
+    let mut v: Vec<&'static str> = vec![];
+    for sc in rb_sim::scenario::registry() { if !rb_sim::pack::in_use(&sc) && !v.contains(&sc.pack) { v.push(sc.pack); } }
+    v
+}
+
+/// Run the same command for each further pack (`other_packs`) in a child process, `rb <args>
+/// --era ID --child`, its standard output after this process's; exits with the first failing
+/// child's status. One pack per process (rb-sim `pack`): the role traits a pack installs are
+/// process-wide.
+fn run_other_packs(a: &Opts, args: &[String]) {
+    for id in other_packs(a) {
+        println!("# era pack {id}: scenarios run by `rb ... --era {id}`");
+        let _ = std::io::stdout().flush();
+        let status = child(args, id).status().unwrap_or_else(|e| { eprintln!("rb --era {id}: {e}"); std::process::exit(1) });
+        if !status.success() { std::process::exit(status.code().unwrap_or(1)) }
+    }
+}
+
+/// `rb <args> --era <id> --child`, this executable.
+fn child(args: &[String], id: &str) -> std::process::Command {
+    let exe = std::env::current_exe().unwrap_or_else(|e| { eprintln!("rb: {e}"); std::process::exit(1) });
+    let mut c = std::process::Command::new(exe);
+    c.args(args).args(["--era", id, "--child"]);
+    c
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(cmd) = args.first() else { usage() };
-    let (a, b) = parse(&args[1..]);
-    // The era pack is loaded (and hashed) before any scenario is built.
-    if let Some(dir) = &a.pack {
-        if let Err(e) = rb_data::load_dir(std::path::Path::new(dir)).and_then(rb_sim::pack::select) { eprintln!("pack {dir}: {e}"); std::process::exit(2) }
+    match cmd.as_str() {
+        "fingerprint" => return devtools::fingerprint(&args[1..]),
+        "xab" => return devtools::xab(&args[1..]),
+        "memo" => return devtools::memo(&args[1..]),
+        "validate-quick" => return devtools::validate_quick(&args[1..]),
+        _ => {}
     }
+    let (a, b) = parse(&args[1..]);
+    select_pack(&a);
     match cmd.as_str() {
         "run" => {
             println!("# build {}", build());
-            println!("# options-json {}", options_json(&a, Some(a.cfg.seed)));
+            println!("# options-json {}", options_json(&a, &experiment(&a, &scenarios(&a)[0], a.cfg.seed), false));
             let (sim, r) = run_one(&a, a.cfg.seed, true);
             if a.log { timeline(&sim); }
             report(&format!("seed {}", r.seed), &[r.clone()]);
             if let Some(p) = &sim.prof { print!("{}", p.report(r.duration_s, sim.w.persons.len())); }
             println!("  outcome: {:?} after {:.0} s", r.outcome, r.duration_s);
+            println!("  memory: {} for {} men; {:.0} simulated s per wall s", mem::peak_rss(), sim.w.persons.len(), r.duration_s / r.cpu_s.max(1e-9));
         }
         "batch" => {
             println!("# build {}", build());
             println!("# options {}", options_line(&a));
-            println!("# options-json {}", options_json(&a, None));
-            for sc in scenarios(&a) { let rs = batch_sc(&a, &sc); report(&format!("{} — {}", sc.name, sc.summary), &rs); }
+            println!("# options-json {}", options_json(&a, &experiment(&a, &scenarios(&a)[0], a.seed0), true));
+            for sc in scenarios(&a) {
+                let start = std::time::Instant::now();
+                let rs = batch_sc(&a, &sc);
+                let wall = start.elapsed().as_secs_f64();
+                report(&format!("{} — {}", sc.name, sc.summary), &rs);
+                let workers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(rs.len());
+                println!("  memory: {} (process, {workers} workers); {:.0} simulated s per wall s", mem::peak_rss(), rs.iter().map(|r| r.duration_s).sum::<f64>() / wall.max(1e-9));
+            }
+            run_other_packs(&a, &args);
         }
         "ab" => {
             let b = b.unwrap_or_else(|| usage());
+            // One era pack per process (it is loaded once, before any scenario is built): a
+            // different pack for B would silently run with A's.
+            if b.pack != a.pack { eprintln!("rb ab: B cannot use another era pack than A ({} vs {}); compare packs in two processes", b.pack.as_deref().unwrap_or("built-in"), a.pack.as_deref().unwrap_or("built-in")); std::process::exit(2) }
             let mut b = b; b.runs = a.runs; b.seed0 = a.seed0;
             println!("# build {}", build());
             println!("# A options {}", options_line(&a));
@@ -272,11 +371,10 @@ fn main() {
         }
         "trace" => {
             println!("# build {}", build());
-            println!("# options-json {}", options_json(&a, Some(a.cfg.seed)));
-            let (sim, r) = if a.umpire.active() {
-                let sc = &scenarios(&a)[0];
-                rb_sim::drills::run_traced(sc, &a.cfg, &(sc.terrain)(), &a.umpire, !a.no_lod && !rb_sim::drills::is_drill(sc.name))
-            } else { run_one(&a, a.cfg.seed, true) };
+            let sc = &scenarios(&a)[0];
+            let e = experiment(&a, sc, a.cfg.seed);
+            println!("# options-json {}", options_json(&a, &e, false));
+            let (sim, r) = e.run(&(sc.terrain)(), true, false);
             print_trace(&sim);
             println!("outcome: {:?} after {:.1} s", r.outcome, r.duration_s);
         }
@@ -286,13 +384,9 @@ fn main() {
             let (who, at) = spec.split_once('@').unwrap_or_else(|| usage());
             let (who, at): (u32, f64) = (who.parse().unwrap(), at.parse().unwrap());
             let sc = &scenarios(&a)[0];
-            let terrain = (sc.terrain)();
-            let mut w = (sc.build)(&a.cfg, &terrain);
-            w.log.verbose = true;
-            let ctrls = rb_sim::default_controllers(&w);
-            let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
-            sim.policy.enabled = !a.no_lod;
-            while sim.w.t < at { sim.step(); }
+            let e = experiment(&a, sc, a.cfg.seed);
+            let mut sim = e.sim(&(sc.terrain)(), true);
+            while sim.w.t < at { e.step(&mut sim); }
             let w = &sim.w; let p = w.person(rb_core::PersonId(who));
             println!("t={:.1} {} ({}) at ({:.0},{:.0}) {:?} nerve {:?} supp {:.2} stress {:.2}", w.t, p.name, w.unit(p.unit).name, p.pos.x, p.pos.y, p.posture, p.nerve.state, p.nerve.suppression, p.nerve.stress);
             println!("orders: {:?}", p.belief.orders.iter().map(|o| &o.task).collect::<Vec<_>>());
@@ -315,8 +409,10 @@ fn main() {
             println!("# build {} · {} · seeds {}..{} · times {:?}", build(), scs.iter().map(|s| s.name).collect::<Vec<_>>().join(","), seeds.start, seeds.end - 1, at);
             let samples = facing::batch(&scs, &a.cfg, seeds, !a.no_lod, &at);
             facing::report(&samples, a.log);
+            run_other_packs(&a, &args);
         }
-        "validate" => validate::run(&a),
+        "fingerprint-one" => devtools::fingerprint_one(&a),
+        "validate" => { validate::run(&a); run_other_packs(&a, &args); }
         "gallery" => gallery::run(&a, &args),
         "cqb" => {
             // Close-combat test beds (rb-sim `exercises`): each exercise with the result next to
@@ -328,53 +424,7 @@ fn main() {
             for n in names { print!("{}", rb_sim::exercises::batch(n, runs, a.seed0, limit).report(n)); }
         }
         "drill" => drill_cmd(&a),
-        "lodcheck" => {
-            // P9 consistency test: the same seeds with and without the fidelity policy must agree.
-            let mut fine = a.clone(); fine.no_lod = true;
-            let (ra, rb) = (batch(&a), batch(&fine));
-            println!("== fidelity consistency, {} paired seeds (coarse-enabled minus all-fine)", ra.len());
-            let mut ok = true;
-            let metrics: [(&str, fn(&RunSummary) -> f64); 8] = [
-                ("first shot (s)", |r| r.stats.first_shot_t.unwrap_or(f64::NAN)),
-                ("arrival 1.5 km out (s)", |r| r.arrival_t.unwrap_or(f64::NAN)),
-                ("duration (s)", |r| r.duration_s),
-                ("US incapacitated", |r| r.sides[0].incapacitated as f64),
-                ("German incapacitated", |r| r.sides[1].incapacitated as f64),
-                ("US rounds fired", |r| r.sides[0].rounds as f64),
-                ("German rounds fired", |r| r.sides[1].rounds as f64),
-                ("attacker success", |r| (r.outcome == Outcome::AttackerTookObjective) as u8 as f64),
-            ];
-            // An exercise ends when every man is at rest; fine men keep adjusting their places
-            // after arrival (an auto-rifleman between two slots), so its duration is not a port output.
-            let exercise = scenarios(&a)[0].kind == rb_sim::scenario::Kind::Exercise;
-            for (name, f) in metrics {
-                if exercise && name == "duration (s)" { println!("  {name:<24} not compared (exercise)"); continue }
-                let d: Vec<f64> = ra.iter().zip(&rb).map(|(x, y)| f(x) - f(y)).filter(|v| v.is_finite()).collect();
-                if d.is_empty() { println!("  {name:<24} no data"); continue }
-                let n = d.len() as f64; let m = d.iter().sum::<f64>() / n;
-                let sd = (d.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n - 1.0).max(1.0)).sqrt();
-                let ci = 1.96 * sd / n.sqrt();
-                // Times carry a declared tolerance (framework §13a: agreement within tolerance):
-                // 0.2 % of the all-fine mean, at least the 1 s step of the element model. Paired
-                // marches diverge so little that a bias of a second over half an hour is
-                // significant; counts have no tolerance.
-                let tol = if name.ends_with("(s)") {
-                    let fine: Vec<f64> = rb.iter().map(|r| f(r)).filter(|v| v.is_finite()).collect();
-                    (0.002 * fine.iter().sum::<f64>() / fine.len().max(1) as f64).max(1.0)
-                } else { 0.0 };
-                let (pass, within) = (m.abs() <= ci.max(1e-9), m.abs() <= tol);
-                ok &= pass || within;
-                println!("  {name:<24} diff {m:+9.2} ± {ci:7.2}  {}", if pass { "consistent".to_string() } else if within { format!("within tolerance ({tol:.1})") } else { "DIFFERENT".to_string() });
-            }
-            let (ca, cb): (f64, f64) = (ra.iter().map(|r| r.cpu_s).sum(), rb.iter().map(|r| r.cpu_s).sum());
-            println!("  cpu: coarse-enabled {ca:.1} s, all-fine {cb:.1} s");
-            let man_s: f64 = ra.iter().map(|r| r.duration_s * r.sides.iter().map(|s| s.strength).sum::<usize>() as f64).sum();
-            let mut why: BTreeMap<&str, u64> = BTreeMap::new();
-            for r in &ra { for (k, v) in &r.refined { *why.entry(k).or_default() += v; } }
-            println!("  element share {:.1} % of man-seconds; refinements per run: {}", 100.0 * ra.iter().map(|r| r.element_man_s).sum::<f64>() / man_s.max(1e-9),
-                why.iter().map(|(k, v)| format!("{k} {:.1}", *v as f64 / ra.len() as f64)).collect::<Vec<_>>().join(", "));
-            if !ok { std::process::exit(1) }
-        }
+        "lodcheck" => lodcheck::run(&a),
         "scale" => {
             // P9 scale test: a battalion or regiment marching out of contact (no enemy). Every
             // platoon walks straight ahead in wedges; the map is long enough to keep marching.
@@ -402,6 +452,7 @@ fn main() {
             let wall = start.elapsed().as_secs_f64();
             println!("== scale: {} platoons, {men} men in {units} units, map {:.1} × {:.1} km, lod {}", a.platoons, wm / 1000.0, dm / 1000.0, !a.no_lod);
             println!("  simulated {:.0} s in {wall:.2} s wall: {:.0}x real time on one core ({:.2} µs per man-second)", sim.w.t, sim.w.t / wall, 1e6 * wall / (sim.w.t * men as f64));
+            println!("  memory: {}", mem::peak_rss());
             println!("  element share {:.1} % of man-seconds; coarsenings {}; refinements: {}", 100.0 * sim.lod.element_man_s / (sim.w.t * men as f64), sim.lod.coarsened,
                 sim.lod.refined.iter().map(|(k, v)| format!("{k} {v}")).collect::<Vec<_>>().join(", "));
             if let Some(p) = &sim.prof { print!("{}", p.report(sim.w.t, men)); }
@@ -499,6 +550,7 @@ fn print_trace(sim: &rb_sim::Sim) {
                 Event::MsgInterrupted { t, id, sender, said } if *sender == me => Some((*t, format!("BROKE OFF msg {} after {:.0}%", id.0, said * 100.0))),
                 Event::OrderAdopted { t, who, order, msg, task } if *who == me => Some((*t, format!("ADOPTED  order {} from msg {}: {}", order, msg.0, task))),
                 Event::Reason { t, who, why } if *who == me => Some((*t, format!("REASON   {why}"))),
+                Event::ActiveOrder { t, who, order } if *who == me => Some((*t, order.map_or("ACTIVE   no order".into(), |o| format!("ACTIVE   order {o}")))),
                 Event::ActRefused { t, who, act, why } if *who == me => Some((*t, format!("REFUSED  {act}: {why}"))),
                 Event::NerveChange { t, who, to, .. } if *who == me => Some((*t, format!("NERVE    {to:?}"))),
                 _ => None,
@@ -537,8 +589,8 @@ fn addressee_name(a: rb_core::c2::Addressee) -> String {
 }
 
 /// Schema v3 order trace (render/SCHEMA.md): the messages sent, the reason texts, and
-/// per-person trace rows (receipts, losses, interruptions, adoptions, reason changes,
-/// refusals). Initial orders (held before the run) appear as adoptions at t = 0 with message -1.
+/// per-person trace rows (receipts, losses, interruptions, adoptions, changes of the order
+/// acted on, reason changes, refusals). Initial orders (held before the run) appear as adoptions at t = 0 with message -1.
 /// To keep the file bounded the export leaves out: overheard receptions of anything but orders,
 /// losses on receivers already incapacitated, reasons that held for less than 1 s, and a
 /// refusal repeating the person's previous one within 5 s. `rb trace` prints everything.
@@ -580,6 +632,7 @@ fn trace_json(w: &rb_core::World, orders0: &[(usize, u64, String)]) -> (String, 
             Event::MsgLost { t, id, receiver, why } => { write!(tr, "[{:.2},\"lost\",{},{},0,\"{}\"],", t, receiver.map_or(-1, |r| r.0 as i64), id.0, esc(why)).unwrap(); }
             Event::MsgInterrupted { t, id, sender, said } => { write!(tr, "[{:.2},\"interrupt\",{},{},{:.2},\"\"],", t, sender.0, id.0, said).unwrap(); }
             Event::OrderAdopted { t, who, order, msg, task } => { write!(tr, "[{:.2},\"adopt\",{},{},{},\"{}\"],", t, who.0, msg.0, order, esc(task)).unwrap(); }
+            Event::ActiveOrder { t, who, order } => { write!(tr, "[{:.2},\"active\",{},-1,{},\"\"],", t, who.0, order.map_or(-1, |o| o as i64)).unwrap(); }
             Event::Reason { t, who, why } if keep_reason[k] => {
                 let ix = *reason_ix.entry(why.clone()).or_insert_with(|| { reasons.push(why.clone()); reasons.len() - 1 });
                 write!(tr, "[{:.2},\"reason\",{},-1,{},\"\"],", t, who.0, ix).unwrap();
@@ -614,13 +667,9 @@ fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     use std::fmt::Write as _;
     use rb_core::person::{Busy, NerveState, Pace, Posture};
     let sc = &scenarios(o)[0];
-    let terrain = (sc.terrain)();
-    let mut w = (sc.build)(&o.cfg, &terrain);
-    w.log.verbose = true;
-    let ctrls = rb_sim::default_controllers(&w);
-    let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
-    // a drill is watched man by man: no Element tier (nothing would refine it, there is no enemy)
-    sim.policy.enabled = !o.no_lod && !rb_sim::drills::is_drill(sc.name);
+    // (a drill is watched man by man: `Experiment::resolve` turns its Element tier off)
+    let e = experiment(o, sc, o.cfg.seed);
+    let mut sim = e.sim(&(sc.terrain)(), true);
     let esc = |x: &str| x.replace('\\', "\\\\").replace('"', "'");
     let mut s = String::new();
     write!(s, "{{\"schema_version\":3,").unwrap();
@@ -672,7 +721,7 @@ fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         let w = &sim.w;
         let sides: Vec<String> = w.sides.iter().map(|x| format!("\"{}\"", esc(&x.name))).collect();
         write!(s, "\"meta\":{{\"scenario\":\"{}\",\"seed\":{},\"dt\":{},\"hz\":{},\"attacker\":{},\"objective\":[{:.1},{:.1}],\"wind\":[{:.2},{:.2}],\"sides\":[{}],\"lod\":{},\"build\":\"{}\",\"pack\":\"{}\",\"pack_hash\":\"{}\",\"options\":{}}},",
-            sc.name, o.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), !o.no_lod, BUILD_ID, esc(&rb_sim::pack::current().pack.id), rb_sim::pack::current().pack.hash_hex(), options_json(o, Some(o.cfg.seed))).unwrap();
+            sc.name, e.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), e.lod, BUILD_ID, esc(&rb_sim::pack::current().pack.id), rb_sim::pack::current().pack.hash_hex(), options_json(o, &e, false)).unwrap();
     }
     s.push_str("\"units\":[");
     for u in &sim.w.units {
@@ -705,8 +754,7 @@ fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     let (mut last_combat, mut last_sample) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
     let mut recs: Vec<[i64; 5]> = Vec::with_capacity(np);
     let outcome = loop {
-        sim.step();
-        o.umpire.step(&mut sim);
+        e.step(&mut sim);
         // Collect shot lines and hits every tick from the event log.
         let evs = &sim.w.log.events;
         for e in &evs[last_ev..] {
@@ -726,7 +774,7 @@ fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             if matches!(e, Event::Shot { .. } | Event::Detonation { .. } | Event::Hit { .. } | Event::NearMiss { .. } | Event::Grenade { .. } | Event::Smoke { .. } | Event::Wounded { .. }) { last_combat = sim.w.t; }
         }
         last_ev = evs.len();
-        let end = if sim.w.tick % ticks_per_s == 0 { rb_sim::outcome(&sim, sc, o.cfg.time_limit_s) } else { None };
+        let end = if sim.w.tick % ticks_per_s == 0 { rb_sim::outcome(&sim, sc, e.cfg.time_limit_s) } else { None };
         if sim.w.tick % v2_every == 0 || end.is_some() {
             let w = &sim.w;
             recs.clear();

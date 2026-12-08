@@ -8,7 +8,7 @@
 use std::sync::{Arc, Mutex};
 
 use rb_core::body::{Consciousness, Mechanism, Region};
-use rb_core::data::{WeaponType, WeaponTypeId};
+use rb_core::data::{Drag, WeaponType, WeaponTypeId};
 use rb_core::geom::V3;
 use rb_core::person::{NerveState, Person, Posture};
 use rb_core::ports::{BallisticsModel, Hit, RoundOutcome, ShotRequest};
@@ -57,17 +57,46 @@ fn cd_fast(mach: f64) -> f64 {
     tab[i] + (tab[i + 1] - tab[i]) * f
 }
 
-/// Projectile constants for integration.
+/// Drag coefficient of a sphere against Mach number, at the Reynolds numbers of musket balls
+/// in flight (1e4-1e5, below the drag crisis): ~0.47 subsonic, rising through the transonic
+/// range to ~1.0 at Mach 1.2-1.5, slowly falling beyond. Grade B: the shape of the sphere data
+/// of Bailey & Hiatt (1972) and the review by Miller & Bailey (1979) as commonly reproduced,
+/// entered from secondary tables (verify against the papers). Checked against the Graz
+/// deceleration of round balls near the muzzle (docs/07 §1.1: ~2.5 m/s per metre at 454 m/s).
+static SPHERE: [(f64, f64); 15] = [
+    (0.0, 0.47), (0.4, 0.48), (0.5, 0.50), (0.6, 0.53), (0.7, 0.58), (0.8, 0.66), (0.9, 0.78), (1.0, 0.90),
+    (1.1, 0.97), (1.2, 1.00), (1.3, 1.01), (1.5, 1.00), (2.0, 0.97), (3.0, 0.93), (5.0, 0.92),
+];
+
+/// Sphere drag coefficient at a Mach number (linear interpolation).
+pub fn sphere_cd(mach: f64) -> f64 {
+    let i = SPHERE.partition_point(|e| e.0 < mach);
+    if i == 0 { return SPHERE[0].1 }
+    if i >= SPHERE.len() { return SPHERE[SPHERE.len() - 1].1 }
+    let (m0, c0) = SPHERE[i - 1];
+    let (m1, c1) = SPHERE[i];
+    c0 + (c1 - c0) * (mach - m0) / (m1 - m0)
+}
+
+/// Projectile constants for integration. `sphere`: pi d^2 / (8 m) of a round ball, 1/m (0: the
+/// G1 law with `bc_si`).
 #[derive(Clone, Copy)]
-struct Proj { bc_si: f64, mass: f64 }
+struct Proj { bc_si: f64, mass: f64, sphere: f64 }
 impl Proj {
-    fn of(w: &WeaponType) -> Proj { Proj { bc_si: w.bc_g1.v().max(0.01) * P::BC_LB_IN2_TO_KG_M2.v(), mass: w.bullet_kg.v() } }
+    fn of(w: &WeaponType) -> Proj {
+        match w.extra.drag {
+            Drag::G1 => Proj { bc_si: w.bc_g1.v().max(0.01) * P::BC_LB_IN2_TO_KG_M2.v(), mass: w.bullet_kg.v(), sphere: 0.0 },
+            Drag::Sphere { diameter_m: d } => Proj { bc_si: 1.0, mass: w.bullet_kg.v(), sphere: std::f64::consts::PI * d * d / (8.0 * w.bullet_kg.v()) },
+        }
+    }
     /// Acceleration (drag + gravity) at velocity v. Drag: a = rho pi Cd(M) / (8 BC) |v| v,
-    /// BC in kg/m^2 (the G1 reference projectile has sectional density 1 lb/in^2, d = 1 in).
+    /// BC in kg/m^2 (the G1 reference projectile has sectional density 1 lb/in^2, d = 1 in);
+    /// for a sphere a = rho Cd_sphere(M) pi d^2 / (8 m) |v| v.
     #[inline]
     fn acc(&self, v: V3) -> V3 {
         let s = v.len();
-        let k = P::AIR_DENSITY.v() * std::f64::consts::PI * cd_fast(s / P::SOUND_SPEED.v()) / (8.0 * self.bc_si) * s;
+        let k = if self.sphere > 0.0 { P::AIR_DENSITY.v() * self.sphere * sphere_cd(s / P::SOUND_SPEED.v()) * s } else {
+            P::AIR_DENSITY.v() * std::f64::consts::PI * cd_fast(s / P::SOUND_SPEED.v()) / (8.0 * self.bc_si) * s };
         V3::new(-k * v.x, -k * v.y, -k * v.z - P::GRAVITY.v())
     }
     /// One RK2 (midpoint) step of length dt.
@@ -590,14 +619,21 @@ impl PointMassBallistics {
     /// Fragments of a grenade bursting at `at` (ground point). Public for tests and for
     /// other explosive sources of similar size.
     pub fn detonate(&self, w: &World, thrower: PersonId, at: V2, rng: &mut Rng) -> Vec<RoundOutcome> {
+        self.detonate_with(w, thrower, at, &grenade_frag(), rng)
+    }
+
+    /// Fragments of a burst of `frag` at `at` (ground point): a grenade (`detonate`), or a
+    /// shell of area fire (a munition's `FragSpec`, rb-core `Munition`). `thrower` is the man who
+    /// answers for it (the hits are his side's).
+    pub fn detonate_with(&self, w: &World, thrower: PersonId, at: V2, frag: &rb_core::data::FragSpec, rng: &mut Rng) -> Vec<RoundOutcome> {
         // A grenade that lands in an open cut falls to its floor and bursts there, its fragments
         // contained by the walls; one landing on log cover bursts on top of it (FM 5-15, 1944:
         // overhead cover against grenades and shell splinters; grade C/D).
         let floor = w.ground_at(at) - w.terrain.burst_base(at);
-        let burst = at.with_z(w.terrain.burst_base(at) + P::BURST_HEIGHT.v());
+        let burst = at.with_z(w.terrain.burst_base(at) + frag.burst_height_m.v());
         let mut summary = RoundOutcome { hit: None, end: Some(burst), near: Vec::new() };
         let mut out = Vec::new();
-        let rmax = P::FRAG_RADIUS.v();
+        let rmax = frag.radius_m.v();
         for p in &w.persons {
             if p.pos.dist(at) > rmax { continue }
             let g = body_base(w, p);
@@ -621,7 +657,7 @@ impl PointMassBallistics {
                 else { sight = rb_core::terrain::Sight { blocked: true, transmittance: 0.0 }; }
             }
             // On open ground the micro-relief masks the lowest part of him (`relief_masked_m`).
-            let masked = if cut { 0.0 } else { relief_masked_m(w, at, p.pos) };
+            let masked = if cut { 0.0 } else { relief_masked_m(w, at, p.pos, frag.burst_height_m.v()) };
             if masked > 0.0 {
                 shown *= ((top - masked) / top).clamp(0.0, 1.0);
                 if shown <= 0.0 { sight = rb_core::terrain::Sight { blocked: true, transmittance: 0.0 }; }
@@ -636,15 +672,15 @@ impl PointMassBallistics {
                     let sin_d = (1.0 - cos_d * cos_d).max(0.0).sqrt();
                     (P::LYING_LENGTH.v() * sin_d + P::LYING_WIDTH.v() * cos_d.abs()) * P::LYING_HEIGHT.v() * 0.9
                 } else { p.posture.frontal_area_m2() } * shown;
-                let lambda = (P::FRAG_COUNT.v() * area / (4.0 * std::f64::consts::PI * r * r) * sight.transmittance).min(50.0);
+                let lambda = (frag.count.v() * area / (4.0 * std::f64::consts::PI * r * r) * sight.transmittance).min(50.0);
                 hits = poisson(lambda, rng);
                 // lowest visible point, as a fraction of his height
                 let low = if cut { 1.0 - shown } else { masked / top }.clamp(0.0, 0.95);
                 for _ in 0..hits {
-                    let m = P::FRAG_MASS_MEDIAN.v() * rng.gauss(0.0, P::FRAG_MASS_LOGSD.v()).exp();
-                    let decay = P::FRAG_DECAY_M.v() * (m / P::FRAG_MASS_MEDIAN.v()).cbrt();
-                    let v = P::FRAG_V0.v() * (-r / decay).exp();
-                    let e = (0.5 * m * v * v).clamp(1.0, P::FRAG_E_MAX.v());
+                    let m = frag.mass_median_kg.v() * rng.gauss(0.0, frag.mass_logsd.v()).exp();
+                    let decay = frag.decay_m.v() * (m / frag.mass_median_kg.v()).cbrt();
+                    let v = frag.v0_mps.v() * (-r / decay).exp();
+                    let e = (0.5 * m * v * v).clamp(1.0, frag.e_max_j.v());
                     out.push(RoundOutcome {
                         hit: Some(Hit {
                             shooter: thrower, victim: p.id, region: frag_region(p, at, low, rng), mechanism: Mechanism::Fragment,
@@ -675,15 +711,19 @@ impl PointMassBallistics {
 /// hit the ground at "Grenade!"; the shift to air bursts and proximity fuzes was made because
 /// ground bursts spend their side spray on the ground's irregularities; grade C/D for the
 /// effect, D for the fold heights).
-fn relief_masked_m(w: &World, at: V2, p: V2) -> f64 {
+fn relief_masked_m(w: &World, at: V2, p: V2, h: f64) -> f64 {
     let r = at.dist(p);
     if r < 1e-6 { return 0.0 }
-    let h = P::BURST_HEIGHT.v();
     let x = P::RELIEF_FOLD_DIST.v().min(0.5 * r);
     let at_burst = if w.terrain.excavation_at(at).is_some() { 0.0 } else { w.terrain.relief_mask_m(at) };
     let at_man = w.terrain.relief_mask_m(p);
     let hide = |c: f64, x: f64| if c > h { h + (c - h) * r / x } else { 0.0 };
     hide(at_burst, x).max(hide(at_man, r - x)).max(0.0)
+}
+
+/// The fragment data of the hand grenade (the FRAG_* and BURST_HEIGHT parameters).
+pub fn grenade_frag() -> rb_core::data::FragSpec {
+    rb_core::data::FragSpec { count: P::FRAG_COUNT, mass_median_kg: P::FRAG_MASS_MEDIAN, mass_logsd: P::FRAG_MASS_LOGSD, v0_mps: P::FRAG_V0, decay_m: P::FRAG_DECAY_M, e_max_j: P::FRAG_E_MAX, burst_height_m: P::BURST_HEIGHT, radius_m: P::FRAG_RADIUS }
 }
 
 /// Knuth's Poisson sampler (lambda is capped at 50 by the caller).
@@ -784,7 +824,8 @@ impl BallisticsModel for PointMassBallistics {
         // The muzzle is ~0.7 m in front of the eye (rifle length plus arm), so a body lying beside or
         // behind the shooter cannot be "hit" at the start of the path (grade D geometry).
         let fwd = (req.aim.xy() - shooter.pos).norm();
-        let muzzle = (shooter.pos + fwd * 0.7).with_z(g0 + (shooter.posture.eye_height_m() - P::MUZZLE_BELOW_EYE.v()).max(0.2));
+        // (A musket's muzzle reaches farther: `WeaponExtra::muzzle_ahead_m`.)
+        let muzzle = (shooter.pos + fwd * wt.extra.muzzle_ahead_m.map_or(0.7, |m| m.v())).with_z(g0 + (shooter.posture.eye_height_m() - P::MUZZLE_BELOW_EYE.v()).max(0.2));
         let dxy = req.aim.xy() - muzzle.xy();
         let range = dxy.len().max(1.0);
         // Crosswind drift (Didion's lag rule, exact for a point mass in a uniform crosswind:
@@ -827,11 +868,17 @@ impl BallisticsModel for PointMassBallistics {
             let sd_aim = ((sigma_hold_mrad(shooter, wt, req.aim_time_s, u, rested) * 1e-3).powi(2) + sd_lead * sd_lead + swing(req.swing_age_s).powi(2)).sqrt();
             let (bh, bv) = (rng.gauss(0.0, sd_aim), rng.gauss(0.0, sd_aim));
             let step = burst_step_mrad(shooter, wt, rested) * 1e-3 * (1.0 + u);
+            // Climb per round: small on a bipod or rest; from the shoulder or hip, by the recoil
+            // (P::BURST_CLIMB_RECOIL, ORO-T-160: only the first round of a burst is directed).
+            let supported = rested || (wt.bipod && shooter.posture == Posture::Prone);
+            let climb = if supported { P::BURST_CLIMB.v() * step } else {
+                P::BURST_CLIMB_RECOIL.v() * 1e-3 * wt.bullet_kg.v() * wt.muzzle_v.v() / wt.mass_kg.v().max(1.0)
+            };
             let (mut wh, mut wv) = (0.0, 0.0);
             for k in 0..req.rounds {
                 if k > 0 {
                     wh += rng.gauss(0.0, step);
-                    wv += rng.gauss(P::BURST_CLIMB.v() * step, step);
+                    wv += rng.gauss(climb, step);
                 }
                 let az = az0 + bh + wh + rng.gauss(0.0, sd_w);
                 let el = el_los + sight_el + bv + wv + rng.gauss(0.0, sd_w);
@@ -857,5 +904,6 @@ impl BallisticsModel for PointMassBallistics {
     }
     fn land(&self, w: &World, thrower: PersonId, at: V2, rng: &mut Rng) -> V2 { throw_landing(w, thrower, at, rng) }
     fn burst(&self, w: &World, thrower: PersonId, land: V2, rng: &mut Rng) -> Vec<RoundOutcome> { self.detonate(w, thrower, land, rng) }
+    fn shell(&self, w: &World, by: PersonId, at: V2, frag: &rb_core::data::FragSpec, rng: &mut Rng) -> Vec<RoundOutcome> { self.detonate_with(w, by, at, frag, rng) }
 }
 

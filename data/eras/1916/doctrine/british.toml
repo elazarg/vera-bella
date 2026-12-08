@@ -1,0 +1,109 @@
+# British doctrine, 1916, at raid scale (rb-doctrine `DoctrineParams`): the same fields as the
+# 1944 doctrines. Grade D unless stated: no 1916 manual was checked for these figures except
+# where a source is named. Weapon tables are keyed by weapon class (rifle, carbine, smg, lmg,
+# gpmg, pistol, grenade).
+#
+# The bombing drill along a trench ([SS-Bombers] paras. 9 and 14, verified): bayonet men lead
+# to the traverse, the throwers bomb the next bay only when the bayonet men are checked, and on
+# "Report" the leading bayonet man looks round the traverse and the squad rushes to the next.
+# The simulator's trench-clearing drill (rb-doctrine `clearing`: grenade the next bay, rush it
+# after the burst, the others following in file) is the same pattern; it bombs every bay
+# rather than only when checked.
+
+[doctrine.british]
+name = "British 1916"
+scouts_lead = false
+scout_team = false
+support_standoff_m = { value = 150.0, unit = "m", grade = "D", source = "Lewis gun of a covering party firing from no man's land, estimate" }
+squad_frontage_m = { value = 50.0, unit = "m", grade = "D", source = "frontage of a section in a trench, estimate" }
+base_displace_m = { value = 100.0, unit = "m", grade = "D", source = "estimate (as the 1944 pack)" }
+react_range_m = { value = 200.0, unit = "m", grade = "D", source = "a squad reacts to a visible enemy within rifle opening range, estimate" }
+leader_place = { kind = "behind", value = 10.0, unit = "m", grade = "D", source = "the raid commander stays at the point of entry behind his bombing squads, estimate" }
+gunner_slot = [{ role = "AutoRifleman", slot = "last" }]
+# Throws: "at least 30 yards" standing from behind cover [SS-Bombers para. 6, verified]; the
+# bomb is thrown round a traverse into the next bay (~10 m).
+prone_throw_m = { value = 17.0, unit = "m", grade = "D", source = "farthest throw lying down, estimate (as the 1944 pack)" }
+standing_throw_m = { value = 30.0, unit = "m", grade = "B", source = "[SS-Bombers] para. 6: at least 30 yards (27 m) with good accuracy (verified)" }
+entry_throw_m = { value = 25.0, unit = "m", grade = "D", source = "farthest aimed entry bomb into a trench from behind cover, estimate" }
+incoming_stress_k = { value = 0.5, unit = "1", grade = "D", source = "slowing of choice reaction under acute stress; estimate (as the 1944 pack)" }
+incoming_escape_m = { value = 4.0, unit = "m", grade = "D", source = "estimate (as the 1944 pack)" }
+incoming_danger_m = { value = 10.0, unit = "m", grade = "D", source = "casualty radius of a hand grenade, estimate (as the 1944 pack)" }
+
+[doctrine.british.open_range_m]
+unit = "m"
+grade = "D"
+source = "opening ranges by weapon at night, estimate (night fire was held to close range: [Dawkins] 'within 30 yards')"
+rifle = [100.0, 100.0]
+carbine = [100.0, 100.0]
+smg = [50.0, 50.0]
+lmg = [300.0, 300.0]
+gpmg = [400.0, 400.0]
+pistol = [25.0, 25.0]
+grenade = [0.0, 0.0]
+
+[doctrine.british.max_range_m]
+unit = "m"
+grade = "D"
+source = "longest range of use by weapon, estimate"
+rifle = 500.0
+carbine = 250.0
+smg = 150.0
+lmg = 600.0
+gpmg = 1000.0
+pistol = 40.0
+grenade = 0.0
+
+# SMLE rapid fire: 15 aimed rounds a minute is the musketry standard usually quoted (not
+# verified; [WP] gives 20-30 aimed rounds a minute).
+[doctrine.british.fire_interval_s]
+unit = "s"
+grade = "D"
+source = "sustained rates of fire, estimate (SMLE ~15 aimed rounds a minute)"
+rifle = [4.0, 5.0]
+carbine = [4.0, 5.0]
+smg = [1.5, 3.0]
+lmg = [2.5, 3.5]
+gpmg = [2.0, 3.0]
+pistol = [2.0, 3.0]
+grenade = [8.0, 8.0]
+
+[doctrine.british.burst]
+unit = "rounds"
+grade = "D"
+source = "burst lengths, estimate"
+rifle = [1, 1]
+carbine = [1, 1]
+smg = [3, 5]
+lmg = [4, 8]
+gpmg = [8, 15]
+pistol = [1, 1]
+grenade = [1, 1]
+
+[doctrine.british.signal_latency_s]
+unit = "s"
+grade = "D"
+source = "docs/04 §6.4 (as the 1944 pack)"
+green = [3.0, 8.0]
+trained = [1.0, 3.0]
+veteran = [0.5, 2.0]
+
+[doctrine.british.interval_kept]
+unit = "fraction of the ordered interval"
+grade = "D"
+source = "docs/04 §6.4 (as the 1944 pack)"
+green = 0.5
+trained = 0.9
+veteran = 1.0
+
+[doctrine.british.incoming_react_s]
+unit = "s"
+grade = "D"
+source = "Green 2000 perception-reaction times, carried over (as the 1944 pack)"
+green = [1.0, 2.5]
+trained = [0.7, 1.6]
+veteran = [0.5, 1.2]
+
+# Whistle codes. The withdrawal at Petite Douve was signalled by whistle, "one long and three
+# short" [7Bn, secondary]: here three blasts.
+[doctrine.british.signals]
+whistle = [[1, "OpenFire"], [2, "Advance"], [3, "FallBack"]]

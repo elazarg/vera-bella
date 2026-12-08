@@ -25,6 +25,7 @@ use rb_core::{Rng, Time};
 use std::sync::Arc;
 
 mod clearing;
+mod close_order;
 mod ground;
 mod individual;
 mod messenger;
@@ -35,6 +36,7 @@ mod util;
 #[cfg(test)]
 mod tests;
 
+pub use close_order::{CloseOrder, FireControl};
 pub use individual::Individual;
 pub use messenger::MessengerDuty;
 pub use platoon::PlatoonLeaderPlan;
@@ -93,6 +95,9 @@ pub struct DoctrineParams {
     pub incoming_stress_k: f64,
     pub incoming_escape_m: f64,
     pub incoming_danger_m: f64,
+    /// Close-order drill (docs/07 §4, §8): when present, the army's men fight in formed bodies
+    /// under the close-order controllers (`close_order`), not the 1944 ones.
+    pub close_order: Option<CloseOrder>,
 }
 
 /// Where the platoon leader places himself while the platoon moves.
@@ -202,7 +207,10 @@ pub trait ExplainingController: Controller + Explain {}
 impl<T: Controller + Explain> ExplainingController for T {}
 
 /// The AI controller for a person of billet `role` under doctrine `doc`.
-pub fn controller_for(role: Billet, doc: Arc<DoctrineParams>) -> Box<dyn Controller> { Box::new(Soldier::new(role, doc)) }
+pub fn controller_for(role: Billet, doc: Arc<DoctrineParams>) -> Box<dyn Controller> {
+    if doc.close_order.is_some() { return Box::new(close_order::Formed::new(role, doc)) }
+    Box::new(Soldier::new(role, doc))
+}
 
 /// Same as [`controller_for`], keeping access to [`Explain`].
 pub fn explaining_controller_for(role: Billet, doc: Arc<DoctrineParams>) -> Box<dyn ExplainingController> { Box::new(Soldier::new(role, doc)) }
@@ -292,6 +300,7 @@ impl Controller for Soldier {
         }
     }
     fn reason(&self) -> &str { self.log.last }
+    fn active_order(&self) -> Option<u64> { self.individual.active_order() }
 }
 
 impl Explain for Soldier {

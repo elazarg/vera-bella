@@ -111,7 +111,26 @@ pub const BURST_STEP_BIPOD: Param = Param::new(0.8, "mrad/round", Grade::D, "ran
 pub const BURST_STEP_PRONE: Param = Param::new(2.0, "mrad/round", Grade::D, "burst random-walk step prone without bipod (estimate)");
 pub const BURST_STEP_KNEELING: Param = Param::new(3.5, "mrad/round", Grade::D, "burst random-walk step kneeling (estimate)");
 pub const BURST_STEP_STANDING: Param = Param::new(6.0, "mrad/round", Grade::D, "burst random-walk step standing / from the hip (estimate)");
-pub const BURST_CLIMB: Param = Param::new(0.4, "x step", Grade::D, "upward muzzle climb per round as a fraction of the random-walk step (estimate)");
+pub const BURST_CLIMB: Param = Param::new(0.4, "x step", Grade::D, "upward muzzle climb per round as a fraction of the random-walk step, weapon on a bipod or rested (estimate)");
+/// Muzzle climb per round of an automatic weapon fired without bipod or rest (shoulder or hip),
+/// per m/s of the weapon's free-recoil velocity from the bullet (bullet momentum / weapon mass:
+/// BAR 0.92, MG 42 0.83, Thompson 0.76, MP 40 0.67 m/s). Anchor (grade B, a trial): ORO-T-160
+/// (Hitchman 1952) p. 21, Fort Benning, expert riflemen and marksmen firing "current models of
+/// full automatic rifles" in controlled 5-round bursts at a Type E silhouette before a 6 x 6 ft
+/// screen: at 100 yd "never did more than one round hit the target or screen from any of the
+/// short bursts"; at 50 yd the screen took more than one strike but the silhouette was "not hit
+/// more than once from any burst"; "only the first round in a short, fully automatic burst can
+/// actually be directed at a point target", the others "fall off a man-size target in an
+/// approximately linear pattern" (p. 22). Round 2 off the screen at 100 yd needs more than
+/// ~15 mrad of departure (screen top 1.3 m over the aim point), on the screen but off the
+/// silhouette at 50 yd between ~11 and ~29 mrad: ~23 mrad for the BAR, the automatic rifle of
+/// the trial's period. The scaling to other weapons by recoil velocity is grade D (an SMG climbs
+/// less than a full-power automatic rifle; the bipod step BURST_STEP_BIPOD and BURST_CLIMB apply
+/// on a bipod or rest). Before 2026-12-08 unsupported fire climbed 0.4 x the random-walk step
+/// (1-3 mrad a round): a BAR or MG 42 fired from the shoulder put 1-2 more rounds of a hitting
+/// burst into the same man at 50-180 m, and an SMG 2 more inside 15 m (`rb validate`
+/// killed / men hit 0.41).
+pub const BURST_CLIMB_RECOIL: Param = Param::new(25.0, "mrad/round per m/s", Grade::D, "ORO-T-160 p. 21 automatic rifle trial (B) as the anchor, scaled by recoil velocity (D); see doc comment");
 
 // ---- Penetration ----------------------------------------------------------------------------
 
@@ -210,6 +229,19 @@ pub const SMOKE_PUFF_INTERVAL: Param = Param::new(3.0, "s", Grade::T, "a burning
 pub const SMOKE_RELEASE_FRACTION: Param = Param::new(0.5, "fraction", Grade::T, "fraction of the smoke at the canister released as a drifting puff each interval (numerical; smooths the source)");
 pub const SMOKE_MIN_DEPTH: Param = Param::new(0.05, "optical depth", Grade::D, "a drifting cloud whose centre optical depth falls below this is removed (transmittance > 0.95)");
 
+// ---- Black-powder smoke (docs/07 §1.6) ------------------------------------------------------
+// A discharge puts ~56 % of the charge's mass into the air as solids (K2CO3, K2SO4, K2S; grade A
+// chemistry, docs/07 §1.1); the pack gives that mass per shot (`WeaponExtra::smoke_kg`). What a
+// gram of it does to sight is not measured anywhere found (docs/07 §1.6, §9): BP_EXTINCTION is a
+// calibration knob against Kincaid's band (lines 80 yd apart in sustained fire see each other
+// only by the flashes).
+pub const BP_EXTINCTION: Param = Param::new(2500.0, "m^2/kg", Grade::T, "mass extinction coefficient of fresh black-powder smoke (hygroscopic potassium-salt aerosol), visible light; tuned to Kincaid 1830 (docs/07 §1.6: 73 m between firing lines, only flashes seen); hygroscopic salt smokes are of order 2-5 m^2/g, estimate");
+pub const BP_SIGMA0: Param = Param::new(1.0, "m", Grade::D, "1-sd radius of the puff a musket leaves at its muzzle (estimate: the cloud of one shot is 2-3 m across within a second)");
+pub const BP_HEIGHT0: Param = Param::new(2.5, "m", Grade::D, "height of a fresh discharge puff (estimate: fired at shoulder height, the hot gas rises a little)");
+pub const BP_HEIGHT_MAX: Param = Param::new(8.0, "m", Grade::D, "height black-powder smoke grows to as it drifts (estimate; it hangs low on a still day, Kincaid)");
+pub const BP_LOSS_TAU: Param = Param::new(600.0, "s", Grade::D, "time constant of loss of black-powder obscurant other than dilution (deposition; estimate: the smoke of a battle hangs for many minutes)");
+pub const BP_MERGE_M: Param = Param::new(2.0, "m", Grade::T, "a discharge joins the smoke cloud whose centre is within this distance plus the cloud's 1-sd radius, rather than starting a new puff (numerical: keeps the number of clouds near frontage / spacing, conserves obscurant)");
+
 /// All scalar parameters, by name, for the harness's provenance listing.
 pub fn all() -> Vec<(&'static str, Param)> {
     macro_rules! list { ($($n:ident),* $(,)?) => { vec![$((stringify!($n), $n)),*] } }
@@ -221,7 +253,7 @@ pub fn all() -> Vec<(&'static str, Param)> {
         AIM_TIME_EXCESS, AIM_TIME_TAU, FATIGUE_FACTOR, ARM_FACTOR, IMPAIRED_FACTOR, STRESS_HOLD_FACTOR,
         UNAIMED_MRAD, SUPPRESSION_HALF, STRESS_UNAIMED, PINNED_UNAIMED, SHAKEN_UNAIMED,
         RANGE_EST_BASE, RANGE_EST_SKILL, BATTLE_SIGHT_ZERO, BATTLE_SIGHT_MAX, BATTLE_SIGHT_MARGIN, LEAD_ERROR_FRAC, SWING_ERR_FRAC, VISUOMOTOR_DELAY_S, LEAD_MATCH_RADIUS,
-        BURST_STEP_BIPOD, BURST_STEP_PRONE, BURST_STEP_KNEELING, BURST_STEP_STANDING, BURST_CLIMB,
+        BURST_STEP_BIPOD, BURST_STEP_PRONE, BURST_STEP_KNEELING, BURST_STEP_STANDING, BURST_CLIMB, BURST_CLIMB_RECOIL,
         STOP_REF_ENERGY, PEN_DEFLECT_MRAD,
         GRENADE_MAX_RANGE, GRENADE_KNEELING, GRENADE_PRONE, GRENADE_ERR_FRAC, GRENADE_ERR_BASE, GRENADE_ERR_UNAIMED,
         GRENADE_WALL_BLOCK, BURST_HEIGHT, FRAG_RADIUS, FRAG_COUNT, FRAG_MASS_MEDIAN, FRAG_MASS_LOGSD, FRAG_V0,
@@ -233,5 +265,6 @@ pub fn all() -> Vec<(&'static str, Param)> {
         NB39_BUILD, NB39_BURN, NB39_EMIT,
         WP_BURN, WP_CONTENT, WP_SIGMA0, WP_HEIGHT0, WP_HEIGHT_MAX, WP_LOSS_TAU, WP_BURN_RADIUS, WP_BURN_P, WP_BURN_ENERGY,
         SMOKE_SIGMA_GROWTH, SMOKE_HEIGHT_GROWTH, SMOKE_CALM_SPEED, SMOKE_PUFF_INTERVAL, SMOKE_RELEASE_FRACTION, SMOKE_MIN_DEPTH,
+        BP_EXTINCTION, BP_SIGMA0, BP_HEIGHT0, BP_HEIGHT_MAX, BP_LOSS_TAU, BP_MERGE_M,
     )
 }

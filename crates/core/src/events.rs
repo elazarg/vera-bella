@@ -35,6 +35,9 @@ pub enum Event {
     ActRefused { t: Time, who: PersonId, act: &'static str, why: &'static str },
     /// The controller's dominant reason changed (sampled at decisions; verbose logs only).
     Reason { t: Time, who: PersonId, why: String },
+    /// The order the controller acts on changed (`Controller::active_order`; None: no order in
+    /// force). Sampled at decisions; verbose logs only.
+    ActiveOrder { t: Time, who: PersonId, order: Option<u64> },
     NerveChange { t: Time, who: PersonId, from: NerveState, to: NerveState },
     Detected { t: Time, observer: PersonId, target: PersonId, range_m: f64 },
     FidelityChange { t: Time, unit: UnitId, to: Fidelity },

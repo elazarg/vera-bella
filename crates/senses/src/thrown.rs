@@ -21,7 +21,7 @@ impl HumanSenses {
         let since = self.last_t.filter(|&x| x < t).unwrap_or(t - 0.5);
         self.last_t = Some(t);
         if w.thrown.is_empty() { return }
-        let light = k::LIGHT_DAY.v();
+        let light = k::LIGHT_DAY.v() * w.light.ambient;
         let range = k::INCOMING_RANGE_M.v();
         for g in &w.thrown {
             if t < g.released_at { continue } // still in the hand: the throw is seen as such (`vision`)

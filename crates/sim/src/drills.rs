@@ -170,7 +170,7 @@ pub fn drill_attack_us(cfg: &ScenarioConfig, t: &Terrain) -> World { attack_dril
 pub fn drill_attack_ger(cfg: &ScenarioConfig, t: &Terrain) -> World { attack_drill(cfg, t, GER) }
 
 pub fn registry() -> Vec<Scenario> {
-    let ex = |name, summary, terrain: fn() -> Terrain, build, attacker, objective| Scenario { name, summary, terrain, build, kind: Kind::Exercise, attacker, objective };
+    let ex = |name, summary, terrain: fn() -> Terrain, build, attacker, objective| Scenario { name, summary, terrain, build, kind: Kind::Exercise, attacker, objective, pack: "1944" };
     vec![
         ex("drill-squad-us", "Training field, open: US rifle squad moves 1 km; column, wedge, halt, resume, skirmishers, column on signal", field_open, drill_squad_us, US, MOVE_TO),
         ex("drill-squad-us-mixed", "Training field, mixed ground (copse, wheat, wall, hedgerow, fold): the US squad movement drill", field_mixed, drill_squad_us, US, MOVE_TO),

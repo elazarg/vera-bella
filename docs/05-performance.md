@@ -880,3 +880,34 @@ due men × leaders/groups (rallying, group need levels), not in fine men plus el
    leaders' controllers to give them one. Road moves need a route task and a road network.
 4. **Terrain-aware bound** (§11.4 item 3) remains the largest lever for staying coarse in
    close country.
+
+## 13. Memory (December 2026): peak RSS next to speed
+
+`rb run`, `rb batch` and `rb scale` now print the process's peak resident set (`VmHWM` from
+/proc/self/status, rb-harness `mem`) next to simulated seconds per wall second; a batch reports
+all its workers together. Measured on the tree of 2026-12-08 (load average 21–26 from other jobs, so the speeds are low and only indicative; the memory figures are not
+affected by load):
+
+| run | men | peak RSS | simulated s per wall s |
+|---|---:|---:|---:|
+| `rb run --scenario hedgerow` (one seed) | 75 | 13 MB | 61 |
+| `rb batch --scenario hedgerow --runs 12` (6 workers) | 75 each | 62 MB | 317 (all workers) |
+| `rb scale --platoons 9 --minutes 10` (battalion) | 369 | 38 MB | 577 |
+| `rb scale --platoons 27 --minutes 10` (regiment) | 1 107 | 247 MB | 55 |
+| `rb scale --platoons 81 --minutes 10` (division) | 3 321 | 2 048 MB | 17 |
+
+Memory grows with the square of the roster: about 200 bytes per ordered pair of persons
+(regiment 247 MB / 1.23 M pairs, division 2 048 MB / 11.0 M pairs). That is the perception
+pair storage (`rb-senses` `HumanSenses::ensure`: six `n × n` arrays, tracks, sight-line cache,
+friend dwell, friend cue, pair smoke, friend seen), allocated over the whole roster although
+four fifths of the man-seconds are carried by Elements. Consequences:
+
+* one division seed needs 2 GB; `rb batch` starts one worker per core, so six division seeds
+  at once would need about 12 GB. A worker limit by roster size
+  (or by free memory) is needed before division batches; at 5 000 men one seed would need about
+  5 GB.
+* Allocating the pair arrays only for fine persons is not a cheap exact change: every pair
+  array is indexed by person index throughout perception, and the set of fine persons changes
+  at every fidelity switch, so it needs a remapped (or sparse, keyed by fine pair) store whose
+  contents survive refinement unchanged. That is the next round of work on scale, with the
+  pair index rebuild (§12.7 item 2), not a side fix; nothing was changed here.

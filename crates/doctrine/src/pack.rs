@@ -1,5 +1,5 @@
 //! `DoctrineParams` from an era pack (`[doctrine.<id>]`, docs/06 §3.5 and step 4).
-use crate::{DoctrineParams, GunnerSlot, LeaderPlace};
+use crate::{CloseOrder, DoctrineParams, GunnerSlot, LeaderPlace};
 use rb_data::read;
 use rb_data::{Error, Pack, Result, Table};
 
@@ -35,7 +35,7 @@ impl DoctrineParams {
     pub fn from_pack(pack: &'static Pack, id: &str) -> Result<DoctrineParams> {
         let t: &'static Table = pack.doctrine(id)?;
         let ctx = format!("doctrine.{id}");
-        read::only(t, &["name", "scouts_lead", "scout_team", "support_standoff_m", "squad_frontage_m", "base_displace_m", "react_range_m", "leader_place", "gunner_slot", "prone_throw_m", "standing_throw_m", "entry_throw_m", "open_range_m", "max_range_m", "fire_interval_s", "burst", "signal_latency_s", "interval_kept", "signals", "incoming_react_s", "incoming_stress_k", "incoming_escape_m", "incoming_danger_m"], &ctx)?;
+        read::only(t, &["name", "scouts_lead", "scout_team", "support_standoff_m", "squad_frontage_m", "base_displace_m", "react_range_m", "leader_place", "gunner_slot", "prone_throw_m", "standing_throw_m", "entry_throw_m", "open_range_m", "max_range_m", "fire_interval_s", "burst", "signal_latency_s", "interval_kept", "signals", "incoming_react_s", "incoming_stress_k", "incoming_escape_m", "incoming_danger_m", "close_order"], &ctx)?;
         let none = |_: &str| None;
         let scalar = |k: &str| read::param(t, k, None, &none, &ctx).map(|p| p.value);
         let lp = read::table(t, "leader_place", &ctx)?;
@@ -87,6 +87,7 @@ impl DoctrineParams {
             incoming_stress_k: scalar("incoming_stress_k")?,
             incoming_escape_m: scalar("incoming_escape_m")?,
             incoming_danger_m: scalar("incoming_danger_m")?,
+            close_order: if t.get("close_order").is_some() { Some(CloseOrder::from_table(read::table(t, "close_order", &ctx)?, &format!("{ctx}.close_order"))?) } else { None },
         })
     }
 }

@@ -1,6 +1,7 @@
 //! Build identity for replays and batch output: the git commit plus a dirty marker
 //! (`RB_BUILD_ID`, e.g. `4683fe5a1b2c-dirty`), or `unknown` when git or the repository is not
-//! available (a source tarball, a build outside the checkout).
+//! available (a source tarball, a build outside the checkout). `RB_BUILD_ID` in the environment
+//! overrides it.
 use std::process::Command;
 
 fn git(args: &[&str]) -> Option<String> {
@@ -10,13 +11,17 @@ fn git(args: &[&str]) -> Option<String> {
 }
 
 fn main() {
-    let id = match git(&["rev-parse", "--short=12", "HEAD"]) {
-        Some(rev) if !rev.is_empty() => {
-            // Untracked files count too (a new source file is part of the build).
-            let dirty = git(&["status", "--porcelain"]).map(|s| !s.is_empty());
-            match dirty { Some(true) => format!("{rev}-dirty"), Some(false) => rev, None => format!("{rev}-unknown-state") }
+    // An explicit id (tools/refbin.sh builds from a source copy without .git).
+    println!("cargo:rerun-if-env-changed=RB_BUILD_ID");
+    let id = if let Some(id) = std::env::var("RB_BUILD_ID").ok().filter(|s| !s.is_empty()) { id } else {
+        match git(&["rev-parse", "--short=12", "HEAD"]) {
+            Some(rev) if !rev.is_empty() => {
+                // Untracked files count too (a new source file is part of the build).
+                let dirty = git(&["status", "--porcelain"]).map(|s| !s.is_empty());
+                match dirty { Some(true) => format!("{rev}-dirty"), Some(false) => rev, None => format!("{rev}-unknown-state") }
+            }
+            _ => "unknown".to_string(),
         }
-        _ => "unknown".to_string(),
     };
     println!("cargo:rustc-env=RB_BUILD_ID={id}");
     // Re-run when the commit or the index moves, or when any source changes (dirty state).

@@ -217,6 +217,9 @@ pub trait BallisticsModel: Send {
     /// Fragments of a grenade of `thrower` bursting where it landed. Default: `grenade` with no
     /// further error (a model that overrides `land` should override this too).
     fn burst(&self, w: &World, thrower: PersonId, land: V2, rng: &mut crate::Rng) -> Vec<RoundOutcome> { self.grenade(w, thrower, land, rng).1 }
+    /// Fragments of a round of area fire (a shell, rb-core `AreaFire`) bursting at `at`, with
+    /// its munition's fragment data; `by` answers for it. Default: a grenade burst.
+    fn shell(&self, w: &World, by: PersonId, at: V2, _frag: &crate::data::FragSpec, rng: &mut crate::Rng) -> Vec<RoundOutcome> { self.burst(w, by, at, rng) }
 }
 
 pub trait BodyModel: Send {
@@ -238,6 +241,9 @@ pub trait ObscurantModel: Send {
     fn deploy(&self, w: &mut World, source: PersonId, at: V2, kind: SmokeKind, rng: &mut crate::Rng);
     /// Advance clouds: build-up, drift with the wind, dispersion, burn-out.
     fn step(&self, w: &mut World, dt: f64);
+    /// A firearm discharge at `at` (the muzzle) put `solids_kg` of smoke into the air (black
+    /// powder, `WeaponExtra::smoke_kg`). Default: no smoke.
+    fn discharge(&self, _w: &mut World, _source: PersonId, _at: V2, _solids_kg: f64) {}
 }
 
 pub use crate::world::{SmokeCloud, SmokeKind};

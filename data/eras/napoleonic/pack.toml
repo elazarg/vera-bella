@@ -1,0 +1,22 @@
+# Era pack napoleonic: British and French line and light infantry, c. 1806-1811 (docs/07, the
+# calibration dossier; docs/06 §2.2 and §4 step 12). The second pack, the first before the
+# cartridge: muskets and rifles loaded from the muzzle, close order, volleys on the word of
+# command, black-powder smoke.
+#
+# Files: weapons.toml (muskets, rifle, bayonet), doctrine/*.toml (DoctrineParams with the
+# close-order drill of each army: ranks, paces, words of command, fire control), org/roles.toml
+# (what the role ids mean in this pack), org/british.toml and org/french.toml (armies and the
+# formed bodies of the Maida scenario), validation.toml (bands from docs/07 §7, Maida first).
+#
+# Every number is a Param: value, unit, grade (docs/01 §14: A engineering, B trials and drill
+# regulations, C combat records, D estimate, T tuned) and source. "docs/07 §x" names the
+# dossier section where the source is quoted with its page and reading status; "memory" values
+# are not used. Sources read here: Scharnhorst 1813 (trials), Krenn, Kalaus & Hall 1995 (Graz),
+# Dundas 1798 (British drill), Règlement 1791 (French drill), Oman 1930 and Fortescue V (Maida).
+
+id = "napoleonic"
+title = "British and French infantry, 1806-1811"
+version = 1
+
+# The army of each scenario side, by side index (side 0 British, side 1 French).
+sides = ["british", "french"]

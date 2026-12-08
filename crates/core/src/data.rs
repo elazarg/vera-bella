@@ -71,6 +71,55 @@ pub struct WeaponType {
     pub stoppage_per_round: Param,
     /// Mass of one round of its ammunition as carried, kg (taken off the load when fired).
     pub cartridge_kg: Param,
+    /// What the cartridge-firearm schema above leaves out: drag law, muzzle reach, black-powder
+    /// smoke, flintlock misfires, fouling, bayonet (docs/07 §8). The default is the 1944
+    /// behaviour.
+    pub extra: WeaponExtra,
+}
+
+/// Drag law of a projectile (docs/06 §3.2).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Drag {
+    /// The G1 standard projectile scaled by `WeaponType::bc_g1`.
+    #[default]
+    G1,
+    /// A sphere (round ball) of this diameter, m, with the sphere's drag coefficient against Mach.
+    Sphere { diameter_m: f64 },
+}
+
+/// A melee strike with a weapon (a bayonet on a musket; later a sword or a pike): the generic
+/// strike of docs/06 §3.2, with the smallest parameter set that resolves a thrust.
+#[derive(Clone, Copy, Debug)]
+pub struct Strike {
+    /// Reach from the striker's position to the target's, m.
+    pub reach_m: Param,
+    /// Time from one thrust to the next (thrust, recover), s.
+    pub interval_s: Param,
+    /// Chance that a thrust at a standing, facing man who defends himself wounds him.
+    pub p_wound: Param,
+    /// Kinetic energy the wound table is entered with, J (mechanism `Blade`).
+    pub energy_j: Param,
+}
+
+/// Weapon facts beyond the cartridge firearm (see `WeaponType::extra`). `None` and `false`
+/// keep the 1944 behaviour exactly.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WeaponExtra {
+    pub drag: Drag,
+    /// Muzzle ahead of the firer's eye when he presents, m (None: the 0.7 m of a rifle). A
+    /// musket's muzzle reaches past the man in the rank in front of the firer.
+    pub muzzle_ahead_m: Option<Param>,
+    /// Solid smoke products of one discharge (charge and priming), kg: a black-powder puff at
+    /// the muzzle (rb-core `ObscurantModel::discharge`).
+    pub smoke_kg: Option<Param>,
+    /// A stoppage is a misfire: the lock fails and the piece does not go off (a flintlock's
+    /// flash in the pan, a misfire of the flint); the charge stays in the barrel. Otherwise a
+    /// stoppage follows the shot (a cartridge weapon's jam).
+    pub misfire: bool,
+    /// Fouling: loading takes this fraction longer for every round fired since the piece was
+    /// last cleaned (black-powder residue in the bore).
+    pub fouling_per_round: Option<Param>,
+    pub bayonet: Option<Strike>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -124,4 +173,34 @@ impl Catalogue {
     pub fn find_throwable(&self, name: &str) -> Option<ThrowableTypeId> {
         self.throwables.iter().position(|t| t.name == name).map(|i| ThrowableTypeId(i as u16))
     }
+}
+
+/// The fragments of a burst (rb-effects `detonate_with`): an effective number of wounding
+/// fragments spread evenly over 4π, a lognormal mass, an initial speed falling off with
+/// distance (e-folding distance scaled by mass^(1/3)), the burst's height above the surface it
+/// lies on, and the distance beyond which hits are ignored.
+#[derive(Clone, Copy, Debug)]
+pub struct FragSpec {
+    pub count: Param,
+    pub mass_median_kg: Param,
+    pub mass_logsd: Param,
+    pub v0_mps: Param,
+    pub decay_m: Param,
+    pub e_max_j: Param,
+    pub burst_height_m: Param,
+    pub radius_m: Param,
+}
+
+/// A munition fired as area fire (an artillery shell, a mortar bomb): the burst it makes when
+/// it lands (docs/06 §3.2, `Mode::Area`).
+#[derive(Clone, Debug)]
+pub struct Munition {
+    pub name: &'static str,
+    /// Mass of the round, kg.
+    pub mass_kg: Param,
+    /// Sound level of the burst at 1 m, dB.
+    pub burst_db: Param,
+    pub frag: FragSpec,
+    /// Width of the gap a burst cuts in a wire belt it lands in, m (0: none).
+    pub wire_gap_m: Param,
 }

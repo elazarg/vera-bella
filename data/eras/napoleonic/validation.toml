@@ -1,0 +1,82 @@
+# Engagement-level validation bands of the napoleonic pack (docs/07 §7, Maida first), read by
+# `rb validate`. Metrics are computed in Rust (rb-harness `validate`, over rb-sim `linefight`
+# measures of each run); the bands are data. Band fields as in the 1944 pack.
+#
+# Maida, N1 (docs/07 §7): the 1er Léger attacks Kempt's line on open level ground, no artillery.
+# One historical case; the sources disagree on the volley ranges and the French losses come
+# from a later muster (stragglers included), so every band is wide and grade C.
+
+[[band]]
+metric = "attacker_breaks"
+scenario = "maida-1806"
+label = "attacker breaks (share of runs)"
+lo = 0.60
+hi = 1.00
+source = "one historical case; Muir: well-handled lines usually won the firefight (docs/07 §7 N1)"
+grade = "C"
+
+[[band]]
+metric = "melee_share"
+scenario = "maida-1806"
+label = "sustained melee (share of runs)"
+lo = 0.0
+hi = 0.20
+source = "Bunbury p. 245, Oman p. 57, Fortescue p. 347; Guthrie §23: no bayonet wounds at Maida"
+grade = "C"
+
+[[band]]
+metric = "volleys_before_break"
+scenario = "maida-1806"
+label = "volleys by the line before the break (mean)"
+lo = 2.0
+hi = 4.0
+source = "three volleys in Oman p. 54 and Fortescue p. 347"
+grade = "C"
+
+[[band]]
+metric = "first_volley_m"
+scenario = "maida-1806"
+label = "range of the first volley, m (mean)"
+lo = 90.0
+hi = 150.0
+source = "115-150 yd (Fortescue p. 347; Oman p. 54)"
+grade = "C"
+
+[[band]]
+metric = "break_gap_m"
+scenario = "maida-1806"
+label = "gap at the break, m (mean over runs that break)"
+lo = 10.0
+hi = 35.0
+source = "20-30 yd (Oman, Fortescue); Reynier's 15 paces (Oman p. 54)"
+grade = "C"
+
+[[band]]
+metric = "defender_kw_share"
+scenario = "maida-1806"
+label = "defender killed and wounded, share of the line"
+lo = 0.03
+hi = 0.15
+source = "51 of ~694 (7%), Oman p. 70 table"
+grade = "C"
+
+[[band]]
+metric = "attacker_kw_share"
+scenario = "maida-1806"
+label = "attacker killed and wounded, share"
+lo = 0.15
+hi = 0.35
+source = "~427 of 1,810 (24%), Oman pp. 57-62, table p. 72 (later muster)"
+grade = "C"
+
+[[band]]
+metric = "kw_loss_ratio"
+scenario = "maida-1806"
+label = "loss ratio, killed and wounded (attacker : defender)"
+lo = 4.0
+hi = 20.0
+source = "~427 : 51, ~8:1 (Oman pp. 62, 70, 72)"
+grade = "C"
+
+# Prisoners are counted separately and have no band yet: ~430 of 1,810 (24%) at Maida, taken in
+# a pursuit the scenario ends before (docs/07 §7 N1: "≈ 20-30% when a pursuit is modelled").

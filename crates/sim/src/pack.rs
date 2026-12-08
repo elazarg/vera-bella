@@ -5,6 +5,11 @@
 //!
 //! [`select`] chooses a pack (the harness's `--pack DIR`); without it the built-in 1944 pack
 //! is used. One pack per process: the role traits it installs into rb-core are process-wide.
+//!
+//! Every scenario names its pack (`Scenario::pack`, a built-in pack id). [`select_for`] selects
+//! it before the scenario is built; [`in_use`] tells whether a scenario can run in this process.
+//! The harness runs the scenarios of other packs in child processes (docs/06 §3.1, "Scenarios
+//! name their pack").
 use rb_core::c2::SignalPlan;
 use rb_core::data::{Catalogue, Param};
 use rb_core::Side;
@@ -23,6 +28,8 @@ pub struct Era {
     doctrines: Vec<Arc<DoctrineParams>>,
     signals: Vec<SignalPlan>,
     pub units: Vec<OrgUnit>,
+    /// Area-fire munitions (`[[munition]]`, rb-core `Munition`).
+    pub munitions: Vec<rb_core::data::Munition>,
 }
 
 static ERA: OnceLock<Era> = OnceLock::new();
@@ -41,7 +48,7 @@ fn load(pack: &'static Pack) -> Result<Era, rb_data::Error> {
         doctrines.push(Arc::new(DoctrineParams::from_pack(pack, a.doctrine)?));
         signals.push(rb_data::org::signals(pack, a.doctrine)?);
         for t in [a.grenade, a.smoke] {
-            if catalogue.find_throwable(t).is_none() { return Err(rb_data::Error(format!("army.{}: no throwable {t:?} in the catalogue", a.id))) }
+            if !t.is_empty() && catalogue.find_throwable(t).is_none() { return Err(rb_data::Error(format!("army.{}: no throwable {t:?} in the catalogue", a.id))) }
         }
     }
     let units = rb_data::org::unit_ids(pack).into_iter().map(|id| rb_data::org::unit(pack, id)).collect::<Result<Vec<_>, _>>()?;
@@ -50,7 +57,8 @@ fn load(pack: &'static Pack) -> Result<Era, rb_data::Error> {
             if catalogue.find(m.weapon).is_none() { return Err(rb_data::Error(format!("unit.{}: no weapon {:?} in the catalogue", u.id, m.weapon))) }
         }
     }
-    Ok(Era { pack, catalogue, sides, doctrines, signals, units })
+    let munitions = rb_data::catalogue::munitions(pack, &model_param)?;
+    Ok(Era { pack, catalogue, sides, doctrines, signals, units, munitions })
 }
 
 /// Use `pack` for this process. It must come before the first scenario is built; choosing
@@ -62,6 +70,20 @@ pub fn select(pack: &'static Pack) -> Result<&'static Era, rb_data::Error> {
     let era = load(pack)?;
     Ok(ERA.get_or_init(|| era))
 }
+
+/// Select the built-in pack a scenario names (`Scenario::pack`), unless a pack with that id is
+/// already in use (a pack read from a directory with `--pack DIR` replaces the built-in pack of
+/// the same id). Errors if another pack is in use: one pack per process.
+pub fn select_for(sc: &crate::scenario::Scenario) -> Result<&'static Era, rb_data::Error> {
+    if let Some(e) = ERA.get() {
+        return if e.pack.id == sc.pack { Ok(e) } else { Err(rb_data::Error(format!("scenario {} runs in pack {}, but pack {} is in use in this process", sc.name, sc.pack, e.pack.stamp()))) };
+    }
+    select(rb_data::builtin(sc.pack).ok_or_else(|| rb_data::Error(format!("scenario {}: no built-in pack {} (rb-data BUILTIN)", sc.name, sc.pack)))?)
+}
+
+/// Can the scenario run in this process: is its pack the one in use (or, before any pack is
+/// chosen, the default 1944)?
+pub fn in_use(sc: &crate::scenario::Scenario) -> bool { ERA.get().map_or("1944", |e| e.pack.id.as_str()) == sc.pack }
 
 /// The pack in use: the one [`select`]ed, else the built-in 1944 pack.
 pub fn current() -> &'static Era {
@@ -85,6 +107,8 @@ impl Era {
     pub fn signals(&self, side: Side) -> SignalPlan { self.signals[self.side_ix(side)].clone() }
     /// Hand grenade and smoke grenade types a side's men are issued.
     pub fn throwables_of(&self, side: Side) -> (&'static str, &'static str) { let a = self.army(side); (a.grenade, a.smoke) }
+    /// An area-fire munition by name.
+    pub fn munition(&self, name: &str) -> &rb_core::data::Munition { self.munitions.iter().find(|m| m.name == name).unwrap_or_else(|| panic!("no munition {name} in pack {}", self.pack.id)) }
     /// An organisation table by id.
     pub fn unit(&self, id: &str) -> &OrgUnit { self.units.iter().find(|u| u.id == id).unwrap_or_else(|| panic!("no organisation table {id} in pack {}", self.pack.id)) }
     /// The side whose army is `army`.

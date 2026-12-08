@@ -1,0 +1,39 @@
+# Validation bands of the 1916 pack (docs/03 §4, docs/06 §3.7), read by `rb validate --era 1916`
+# (or as the 1916 part of `rb validate`).
+#
+# One documented raid only: the 7th Bn CEF's Petite Douve raid of 16/17 Nov 1915 [7Bn]: "less
+# than seventy" in no man's land, 12 prisoners, "about thirty" (7th Bn Short History, verified)
+# or "about 40" (RCR war diary, secondary) Germans killed, one raider accidentally killed (Short
+# History) or one killed and one wounded (blog quoting the war diary), the withdrawal "exactly
+# twenty minutes" after the breach, by whistle. A single raid, and a famously successful one
+# (raids were also often failures: an estimate of a third to a half taking no prisoner is
+# commonly met but not sourced): the scenario raid-1916 is an exercise on its pattern, not a
+# reconstruction (the Douve river crossing and the ground are not modelled), and the bands are
+# deliberately wide. Grade C for the raid record, D for the width.
+
+[[band]]
+scenario = "raid-1916"
+metric = "attacker_withdrew"
+label = "raid ends with the party back out (share of runs)"
+lo = 0.5
+hi = 1.0
+source = "raid practice: withdrawal on the signal after 10-20 min (Petite Douve: 20 min); D"
+grade = "D"
+
+[[band]]
+scenario = "raid-1916"
+metric = "prisoners_taken"
+label = "prisoners taken per raid (mean)"
+lo = 1.0
+hi = 15.0
+source = "Petite Douve 1915: 12 prisoners (7th Bn Short History, verified); failures took none"
+grade = "C"
+
+[[band]]
+scenario = "raid-1916"
+metric = "attacker_loss_share"
+label = "raiders incapacitated or taken (mean share)"
+lo = 0.0
+hi = 0.25
+source = "Petite Douve 1915: 1-2 of ~65 (7th Bn); raids with heavier losses were common (D)"
+grade = "D"

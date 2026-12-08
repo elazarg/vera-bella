@@ -105,7 +105,7 @@ impl<'a> Builder<'a> {
 }
 
 pub fn empty_world(seed: u64, terrain: Terrain, catalogue: Catalogue) -> World {
-    World { t: 0.0, tick: 0, dt: 0.1, seed, terrain, catalogue, sides: vec![SideInfo { name: "US".into() }, SideInfo { name: "German".into() }], persons: vec![], units: vec![], noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 2.0 }, log: EventLog::default(), next_msg: 1, wind: V2::new(3.0, 0.0), smoke: vec![], thrown: vec![], blank_fire: false }
+    World { t: 0.0, tick: 0, dt: 0.1, seed, terrain, catalogue, sides: vec![SideInfo { name: "US".into() }, SideInfo { name: "German".into() }], persons: vec![], units: vec![], noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 2.0 }, log: EventLog::default(), next_msg: 1, wind: V2::new(3.0, 0.0), smoke: vec![], thrown: vec![], blank_fire: false, fires: vec![], light: Default::default() }
 }
 
 /// Offset of member `i` in a formation, in the leader's frame (x forward, y left), m.
@@ -139,7 +139,7 @@ pub fn build_unit(b: &mut Builder, org: &str, centre: V2, facing: f64, frontage:
     let hq = centre - fwd * h.behind_m;
     for (i, m) in h.group.roster(&flag).into_iter().enumerate() {
         let j = b.jitter(h.group.jitter_m);
-        b.person(plt, m.role, m.weapon, m.spare, h.group.grenades, hq + left * (i as f64 * h.step_m + h.first_m) + j, facing, q);
+        b.person(plt, m.role, m.weapon, m.spare, m.grenades.unwrap_or(h.group.grenades), hq + left * (i as f64 * h.step_m + h.first_m) + j, facing, q);
     }
     let mid = (sqs.names.len() as f64 - 1.0) / 2.0;
     for (s, name) in sqs.names.iter().enumerate() {
@@ -153,7 +153,7 @@ pub fn build_unit(b: &mut Builder, org: &str, centre: V2, facing: f64, frontage:
         for (i, m) in sqs.group.roster(&flag).into_iter().enumerate() {
             let o = formation_offset(sqs.formation, i, sqs.place_interval_m);
             let j = b.jitter(sqs.group.jitter_m);
-            b.person(sq, m.role, m.weapon, m.spare, sqs.group.grenades, base + fwd * o.x + left * o.y + j, facing, q);
+            b.person(sq, m.role, m.weapon, m.spare, m.grenades.unwrap_or(sqs.group.grenades), base + fwd * o.x + left * o.y + j, facing, q);
         }
     }
     plt
@@ -217,7 +217,16 @@ pub enum Kind {
     /// No enemy: a drill. Ends once every man of `attacker` has come to rest (after 30 s) or
     /// at the time limit; `AttackerTookObjective` if one of them is within 25 m of `objective`.
     Exercise,
+    /// A raid: `attacker` crosses to the enemy position around `objective`, fights in it and
+    /// comes back on the signal. Over once the withdrawal in its timetable is due and no able
+    /// raider is within RAID_CLEAR_M of `objective` (`Outcome::Withdrew`), or at the time limit;
+    /// the garrison breaking does not end it.
+    Raid,
 }
+
+/// A raid is over when no able raider is within this distance of its objective, m (the enemy
+/// trench and its wire are behind them; grade D, scenario convention).
+pub const RAID_CLEAR_M: f64 = 120.0;
 
 /// A scenario: terrain, forces, orders and the end condition, all as data (P5).
 #[derive(Clone)]
@@ -229,30 +238,39 @@ pub struct Scenario {
     pub kind: Kind,
     pub attacker: Side,
     pub objective: V2,
+    /// Id of the era pack the scenario is built from (a built-in pack, rb-data `BUILTIN`; docs/06
+    /// §3.1 "Scenarios name their pack"). One pack per process: the harness selects this pack
+    /// before the scenario is built (`pack::select_for`), and runs scenarios of other packs in a
+    /// child process each.
+    pub pack: &'static str,
 }
 
 pub fn registry() -> Vec<Scenario> {
     vec![
         Scenario { name: "hedgerow", summary: "US rifle platoon attacks a German platoon behind a stone wall across ~1 km of open rolling ground",
-            terrain: hedgerow_terrain, build: hedgerow, kind: Kind::Attack, attacker: US, objective: OBJECTIVE },
+            terrain: hedgerow_terrain, build: hedgerow, kind: Kind::Attack, attacker: US, objective: OBJECTIVE, pack: "1944" },
         Scenario { name: "bocage", summary: "Normandy fields: US platoon attacks across one 150 m field onto a German platoon in the next hedgerow bank",
-            terrain: bocage_terrain, build: bocage, kind: Kind::Attack, attacker: US, objective: BOCAGE_OBJ },
+            terrain: bocage_terrain, build: bocage, kind: Kind::Attack, attacker: US, objective: BOCAGE_OBJ, pack: "1944" },
         Scenario { name: "counterattack", summary: "German platoon counterattacks a US platoon holding a crest line with a farm wall",
-            terrain: crest_terrain, build: counterattack, kind: Kind::Attack, attacker: GER, objective: CREST_OBJ },
+            terrain: crest_terrain, build: counterattack, kind: Kind::Attack, attacker: GER, objective: CREST_OBJ, pack: "1944" },
         Scenario { name: "lanzerath", summary: "Lanzerath ridge, 16 Dec 1944 (docs/03 V1): a US I&R platoon in foxholes at a wood edge meets frontal assaults by German paratroop platoons across open pasture",
-            terrain: lanzerath_terrain, build: lanzerath, kind: Kind::Attack, attacker: GER, objective: LANZERATH_OBJ },
+            terrain: lanzerath_terrain, build: lanzerath, kind: Kind::Attack, attacker: GER, objective: LANZERATH_OBJ, pack: "1944" },
         Scenario { name: "brecourt", summary: "Brécourt Manor, 6 Jun 1944 (docs/03 V2): 13 men of E Co. 506th PIR, two M1919s as a base of fire, assault along a trench held by ~53 Germans at a 105 mm battery",
-            terrain: crate::vignettes::brecourt_terrain, build: crate::vignettes::brecourt, kind: Kind::Attack, attacker: US, objective: crate::vignettes::BRECOURT_OBJ },
+            terrain: crate::vignettes::brecourt_terrain, build: crate::vignettes::brecourt, kind: Kind::Attack, attacker: US, objective: crate::vignettes::BRECOURT_OBJ, pack: "1944" },
         Scenario { name: "meeting", summary: "Both platoons advance along a valley with copses and walls and meet",
-            terrain: crest_terrain, build: meeting, kind: Kind::Meeting, attacker: US, objective: V2 { x: 300.0, y: 800.0 } },
+            terrain: crest_terrain, build: meeting, kind: Kind::Meeting, attacker: US, objective: V2 { x: 300.0, y: 800.0 }, pack: "1944" },
         Scenario { name: "relay", summary: "Order trace drill: a leader in quiet open ground sends one rifleman 30 m away to a point 200 m off; no enemy",
-            terrain: relay_terrain, build: relay, kind: Kind::Exercise, attacker: US, objective: RELAY_POINT },
+            terrain: relay_terrain, build: relay, kind: Kind::Exercise, attacker: US, objective: RELAY_POINT, pack: "1944" },
         Scenario { name: "relay2", summary: "Order trace drill: one leader, two riflemen 30 m away, two orders in turn (one utterance at a time); no enemy",
-            terrain: relay_terrain, build: relay2, kind: Kind::Exercise, attacker: US, objective: RELAY_POINT },
+            terrain: relay_terrain, build: relay2, kind: Kind::Exercise, attacker: US, objective: RELAY_POINT, pack: "1944" },
         Scenario { name: "approach", summary: "Long approach: a US platoon moves to contact at the walk, 3.2 km onto the hedgerow position (Element tier on the march; run with --limit 3600)",
-            terrain: approach_terrain, build: approach, kind: Kind::Attack, attacker: US, objective: APPROACH_OBJ },
+            terrain: approach_terrain, build: approach, kind: Kind::Attack, attacker: US, objective: APPROACH_OBJ, pack: "1944" },
         Scenario { name: "march", summary: "Company road march: three platoons in wedges walk 3.25 km over rolling farmland; no enemy",
-            terrain: march_terrain, build: march, kind: Kind::Exercise, attacker: US, objective: MARCH_OBJ },
+            terrain: march_terrain, build: march, kind: Kind::Exercise, attacker: US, objective: MARCH_OBJ, pack: "1944" },
+        Scenario { name: "raid-1916", summary: "Trench raid, Western Front 1916 (exercise after the Petite Douve raid of Nov 1915): a British raiding party of 52 crosses no man's land at night through wire gaps under a box barrage, bombs along the German front trench, takes prisoners and withdraws on the whistle",
+            terrain: crate::raid1916::raid_terrain, build: crate::raid1916::raid, kind: Kind::Raid, attacker: US, objective: crate::raid1916::RAID_OBJ, pack: "1916" },
+        Scenario { name: "maida-1806", summary: "Maida, 4 Jul 1806 (docs/07 N1): Kempt's light battalion, 2 deep, receives the 1er Léger's two battalion columns on the open plain",
+            terrain: crate::maida::maida_terrain, build: crate::maida::maida, kind: Kind::Attack, attacker: crate::maida::FRENCH, objective: crate::maida::MAIDA_LINE, pack: "napoleonic" },
     ]
 }
 

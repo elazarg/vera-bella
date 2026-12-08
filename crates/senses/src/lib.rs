@@ -59,6 +59,8 @@ struct SightEntry {
 #[derive(Clone, Copy, Debug)]
 struct Tgt {
     pos: V2,
+    /// Light on him (`light_on`): the range scale of the search for him.
+    light: f64,
     side: rb_core::Side,
     down: bool,
     /// Effective posture (down = prone) and its code.
@@ -407,7 +409,31 @@ pub fn hazard(w: &World, obs: &Person, tgt: &Person, r: f64, tau: f64) -> f64 {
     let cut = excavation_ix(&w.terrain, tgt.pos);
     let shown = if cut != 0 && cut == excavation_ix(&w.terrain, obs.pos) { 1.0 } else { w.exposed_fraction(tgt) };
     let tf = target_factor(w, tgt, down);
-    (k::LAMBDA0.v() * size_response(posture, r) * sector_factor(obs, bearing) * shown_far(shown) + near_field(r) * shown_ratio(posture, r, shown)) * tau * tf * attention_base(obs)
+    let firing = !down && w.t - tgt.last_shot_t <= k::SIGNATURE_WINDOW_S.v();
+    let (rl, rn, gl) = lit_ranges(r, light_on(w, tgt, firing));
+    (k::LAMBDA0.v() * gl * size_response(posture, rl) * sector_factor(obs, bearing) * shown_far(shown) + near_field(rn) * shown_ratio(posture, rn, shown)) * tau * tf * attention_base(obs)
+}
+
+/// Light on a man (rb-core `Light::at`, a fraction of daylight's reach of the eye): the ambient
+/// level or a flare's, and at least LIGHT_FLASH while he is firing (his muzzle flash shows him).
+#[inline]
+fn light_on(w: &World, p: &Person, firing: bool) -> f64 {
+    let l = w.light.at(p.pos, w.t);
+    if firing { l.max(k::LIGHT_FLASH.v()) } else { l }
+}
+
+/// The search for a man lit by `light` (< 1), as by day at other ranges (grade D): the search
+/// term (apparent size, Johnson criteria) as at r / light, and nil where r / light is beyond
+/// MAX_VISUAL_RANGE (below the contrast threshold the eye finds nothing however long it
+/// searches); the near-field term as at r / sqrt(light) (a man close by is made out as a shape
+/// against the sky). Returns (search range, near-field range, search gain 0 or 1); in daylight
+/// (r, r, 1).
+#[inline]
+fn lit_ranges(r: f64, light: f64) -> (f64, f64, f64) {
+    if light >= 1.0 { return (r, r, 1.0) }
+    let l = light.max(1e-3);
+    let rl = r / l;
+    (rl, r / l.sqrt(), if rl > k::MAX_VISUAL_RANGE.v() { 0.0 } else { 1.0 })
 }
 
 impl HumanSenses {
@@ -604,6 +630,7 @@ impl HumanSenses {
             let h = self.shot_hist[i];
             let x = Tgt {
                 pos: p.pos,
+                light: light_on(w, p, firing),
                 side: p.side,
                 // A prisoner (Act::Surrender) is still there to be seen, kneeling with his hands
                 // up: he reads as out of the fight, like a casualty (`down`, from is_casualty).
@@ -713,8 +740,9 @@ impl HumanSenses {
                 // no sight line is needed. Exact, since transmittance <= 1.
                 let lam_max = if tracked { 0.0 } else {
                     let sector = match watch_v { Some((u, ch)) => if d.dot(u) >= r2.sqrt() * ch { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
-                    let (far, near) = if (tgt.cut != 0 && tgt.cut == cut_o) || tgt.shown >= 1.0 { (1.0, 1.0) } else { (shown_far(tgt.shown), shown_ratio(posture, r, tgt.shown)) };
-                    (l0 * size_response(posture, r) * sector * far + near_field(r) * near) * tgt.tf * att_o
+                    let (rl, rn, gl) = lit_ranges(r, tgt.light);
+                    let (far, near) = if (tgt.cut != 0 && tgt.cut == cut_o) || tgt.shown >= 1.0 { (1.0, 1.0) } else { (shown_far(tgt.shown), shown_ratio(posture, rn, tgt.shown)) };
+                    (l0 * gl * size_response(posture, rl) * sector * far + near_field(rn) * near) * tgt.tf * att_o
                 };
                 if !tracked && fails(u, lam_max * dt) { continue }
                 // Sight line, cached on positions quantized to 2 m (coarser at long range).
@@ -791,7 +819,7 @@ impl HumanSenses {
                 } else { None };
                 let class = sight_class(tgt, r);
                 // A tracked man is attended (he is looking at him).
-                let cues = if r > cue_max { PersonCues::default() } else { enemy_cues(tgt, r, obs.pos, light, smoke_ts, dur, key_f, t) };
+                let cues = if r > cue_max { PersonCues::default() } else { enemy_cues(tgt, r, obs.pos, light * tgt.light, smoke_ts, dur, key_f, t) };
                 out[o].push(Percept::Saw { key: ContactKey(t as u32), pos, err_m: err, side, posture, firing, down, class, cues });
                 if cues.activity == Activity::Throwing {
                     out[o].push(Percept::SawThrow { by: Sighted::Contact(ContactKey(t as u32)), toward: tgt.pos + V2::from_angle(tgt.facing) * 20.0 });
