@@ -8,7 +8,7 @@ use rb_core::org::Formation;
 use rb_core::geom::point_segment;
 use rb_core::person::{Busy, Pace, Posture};
 use rb_core::terrain::Terrain;
-use rb_core::{PersonId, Rng, Time, V2};
+use rb_core::{PersonId, Rng, Time, UnitId, V2};
 
 /// Bearing from `a` to `b`, radians (0 = east, counter-clockwise).
 pub(crate) fn bearing(a: V2, b: V2) -> f64 { (b - a).angle() }
@@ -57,20 +57,24 @@ pub(crate) fn task_point(t: &Task) -> Option<V2> {
         Task::Defend { pos, .. } => Some(pos),
         Task::Withdraw { to } => Some(to),
         Task::Rally { at } => Some(at),
-        Task::Halt | Task::Suppress { .. } => None,
+        Task::Halt | Task::Suppress { .. } | Task::Signal { .. } => None,
     }
 }
 
 /// The order in force for me: the latest addressed to my unit, else to my parent unit.
 /// An order whose trigger has not yet fired (a pre-loaded "on the signal, shift fire") does not
 /// displace an active one: it is current only if no active order is held (the unit then waits
-/// for its signal).
-pub(crate) fn current_order(b: &BilletView, sources: &[&[Order]], t: Time, codes: &[(u8, Time)]) -> Option<Order> {
+/// for its signal). A signal to give (`Task::Signal`) is never the order in force.
+pub(crate) fn current_order(obs: &Observation, sources: &[&[Order]], codes: &[(u8, Time)]) -> Option<Order> {
+    let b = obs.billet;
     let mut best: Option<(bool, u8, Time, u64, &Order)> = None;
     for list in sources {
         for o in list.iter() {
             let prio = if o.to == b.unit { 2 } else if Some(o.to) == b.parent_unit { 1 } else { continue };
-            let active = trigger_met(o, t, codes);
+            if matches!(o.task, Task::Signal { .. }) {
+                continue;
+            }
+            let active = trigger_met(o, obs, codes);
             let better = match best {
                 None => true,
                 Some((a, p, ti, i, _)) => (active && !a) || (active == a && (prio > p || (prio == p && (o.issued_at > ti || (o.issued_at == ti && o.id > i))))),
@@ -83,13 +87,33 @@ pub(crate) fn current_order(b: &BilletView, sources: &[&[Order]], t: Time, codes
     best.map(|b| b.4.clone())
 }
 
-/// Has the order's trigger fired, given the whistle codes heard?
-pub(crate) fn trigger_met(o: &Order, t: Time, codes: &[(u8, Time)]) -> bool {
+/// Has the order's trigger fired, given the whistle codes heard and what I believe of where my
+/// comrades are (a phase line)?
+pub(crate) fn trigger_met(o: &Order, obs: &Observation, codes: &[(u8, Time)]) -> bool {
     match o.trigger {
         Trigger::Now => true,
-        Trigger::AtTime(at) => t >= at,
+        Trigger::AtTime(at) => obs.t >= at,
         Trigger::OnCode(c) => codes.iter().any(|&(k, _)| k == c),
+        Trigger::OnLine { unit, a, b } => on_line(obs, unit, a, b),
     }
+}
+
+/// Do I believe a man of `unit` is on or past the phase line `a`→`b` (docs/16 §2.3)? Of my own
+/// unit (or the unit over it): myself, my unit leader or a comrade of my unit as last seen in
+/// the last minute, or the leader of a unit under mine; of a unit under me: its leader; a
+/// leader as last seen in the last 3 min.
+pub(crate) fn on_line(obs: &Observation, unit: UnitId, a: V2, b: V2) -> bool {
+    let b_ = obs.billet;
+    let t = obs.t;
+    let past = |p: V2| Trigger::past_line(a, b, p);
+    let seen = |who: PersonId, fresh: f64| obs.belief.friend(who).is_some_and(|f| t - f.at <= fresh && past(f.pos));
+    if unit == b_.unit || Some(unit) == b_.parent_unit {
+        return past(obs.me.pos)
+            || b_.unit_leader.is_some_and(|l| seen(l, 60.0))
+            || b_.unit_members.iter().any(|&m| m != obs.me.id && seen(m, 60.0))
+            || b_.subordinates.iter().any(|&(_, l)| l.is_some_and(|l| seen(l, 180.0)));
+    }
+    b_.subordinates.iter().any(|&(u, l)| u == unit && l.is_some_and(|l| seen(l, 180.0)))
 }
 
 /// Can the person start speaking now? Not in the middle of an utterance (the kernel allows one

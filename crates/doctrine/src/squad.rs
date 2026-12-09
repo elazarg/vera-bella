@@ -267,7 +267,7 @@ impl SquadLeaderDrill {
                 }
             }
             Some(o) => {
-                let active = trigger_met(&o, t, &ind.codes) || self.superior_advance;
+                let active = trigger_met(&o, obs, &ind.codes) || self.superior_advance;
                 if self.phase == Phase::Waiting && !active {
                     plan.stay(30, "order held: waiting for the signal");
                     if sit.fire_recent || sit.hostile_near_m < 600.0 {
@@ -472,6 +472,8 @@ impl SquadLeaderDrill {
         let me = obs.me;
         match o.task.clone() {
             Task::Assault { obj } => self.assault(obs, sit, ind, plan, obj),
+            // (never the order in force: `current_order` skips it)
+            Task::Signal { .. } => {}
             Task::SupportByFire { pos, target } => self.occupy(obs, sit, ind, plan, pos, bearing(pos, target), true, o.fire_at_will),
             Task::Defend { pos, facing } => self.occupy(obs, sit, ind, plan, pos, facing, false, o.fire_at_will),
             Task::Suppress { target } => {

@@ -20,6 +20,11 @@ pub enum Task {
     Withdraw { to: V2 },
     /// Gather at a point.
     Rally { at: V2 },
+    /// Give a pre-arranged signal for `cmd` once (a flare if the signal plan has one for it,
+    /// else the whistle) when the order's trigger is met: "on reaching the road, fire a green
+    /// flare" (docs/16 §2.3). Never the order in force: it is held beside it and re-armed by
+    /// every new order the holder adopts.
+    Signal { cmd: Command },
 }
 
 impl Task {
@@ -35,12 +40,38 @@ impl Task {
             Task::Suppress { target } => format!("Suppress {}", p(target)),
             Task::Withdraw { to } => format!("Withdraw to {}", p(to)),
             Task::Rally { at } => format!("Rally at {}", p(at)),
+            Task::Signal { cmd } => format!("Signal {cmd:?}"),
         }
     }
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Trigger { Now, OnCode(u8), AtTime(Time) }
+pub enum Trigger {
+    Now,
+    OnCode(u8),
+    AtTime(Time),
+    /// On reaching a phase line (docs/16 §2.3): in force once the holder believes a man of
+    /// `unit` (himself, his leader, a comrade of it, or its leader if it is under him) is on or
+    /// past the line `a`→`b`. The far side is the left of `a`→`b` (scenario files are oriented
+    /// for the author: the side away from the unit's start).
+    OnLine { unit: UnitId, a: V2, b: V2 },
+}
+
+/// Within this of a phase line counts as on it, m (a line on the map is a road, a hedge, a
+/// stream: a man is on it when he is at it; grade D).
+pub const PHASE_LINE_M: f64 = 5.0;
+
+impl Trigger {
+    /// Is `p` on or past the phase line `a`→`b` (its far side the left of `a`→`b`)?
+    pub fn past_line(a: V2, b: V2, p: V2) -> bool {
+        let d = b - a;
+        let len = d.len().max(1e-9);
+        // signed distance, positive on the far (left) side
+        let s = d.cross(p - a) / len;
+        // (the line is taken as unbounded: a phase line runs across the unit's whole zone)
+        s >= -PHASE_LINE_M
+    }
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Order {
@@ -159,6 +190,10 @@ pub enum Channel {
     Vehicle { platform: crate::platform::PlatformId, phone: bool },
     /// Target indication by tracer or a smoke round fired at the target: seen, not heard.
     Indicate,
+    /// A signal flare (Leuchtpatrone, star cluster) fired by a leader: a code seen by everyone
+    /// who looks that way, friend and enemy, out to a kilometre or more; its meaning is in the
+    /// signal plan (`SignalPlan::flare`). Carries `Content::Code` only.
+    Flare,
 }
 
 /// Radio nets (docs/15): the sets of tanks and of infantry were on different bands in 1944.
@@ -206,8 +241,13 @@ pub struct Received {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SignalPlan {
     pub whistle: Vec<(u8, Command)>,
+    /// Flare codes (colours) and their meanings, for the whole force (docs/16 §2.3). Their codes
+    /// are distinct from the whistle's (checked when the pack is read).
+    pub flare: Vec<(u8, Command)>,
 }
 impl SignalPlan {
     pub fn whistle_meaning(&self, code: u8) -> Option<Command> { self.whistle.iter().find(|(c, _)| *c == code).map(|x| x.1) }
     pub fn whistle_code(&self, cmd: Command) -> Option<u8> { self.whistle.iter().find(|(_, c)| *c == cmd).map(|x| x.0) }
+    pub fn flare_meaning(&self, code: u8) -> Option<Command> { self.flare.iter().find(|(c, _)| *c == code).map(|x| x.1) }
+    pub fn flare_code(&self, cmd: Command) -> Option<u8> { self.flare.iter().find(|(_, c)| *c == cmd).map(|x| x.0) }
 }

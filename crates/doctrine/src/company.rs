@@ -33,7 +33,7 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 
 use rb_core::belief::FriendStatus;
-use rb_core::c2::{Addressee, Channel, Content, Order, Report, Task, Trigger};
+use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task, Trigger};
 use rb_core::control::{Act, Observation};
 use rb_core::org::Formation;
 use rb_core::person::{Pace, Posture};
@@ -152,6 +152,12 @@ struct Sub {
     /// Casualties it last reported (wounded + killed), and that count when this attack began.
     cas: u32,
     cas0: u32,
+    /// Its fire when lifted (the plan's shift target, held for a flare or a time), and the
+    /// time of a prearranged lift (docs/16 §2.3).
+    lift: Option<Task>,
+    lift_at: Option<Time>,
+    /// The phase line on reaching which it signals the lift (an assault's).
+    phase: Option<(V2, V2)>,
 }
 
 #[derive(Clone, Debug)]
@@ -159,6 +165,8 @@ struct Issue {
     unit: UnitId,
     order: Order,
     sent_to: Option<PersonId>,
+    /// The runner who carries it, if one does.
+    via: Option<PersonId>,
 }
 
 /// A sub-unit moving along a covered approach before its assault.
@@ -189,6 +197,8 @@ struct Wave {
     improved_at: Time,
     pinned_reports: u32,
     shifted: bool,
+    /// When and why the supporting fire was lifted in this attack.
+    lifted: Option<(Time, &'static str)>,
     /// Men he reckons are in the attack: his men he believes up, times the share of his
     /// sub-units in it (he knows his company's strength, not each man's platoon).
     strength: f64,
@@ -239,6 +249,10 @@ pub struct Commander {
     going_back: Vec<PersonId>,
     /// Attack starts (time, attack number), for reports.
     pub attacks: Vec<(Time, u32)>,
+    /// Lifts of the supporting fire (time, why) and attacks sent by a covered approach (time,
+    /// objective), for reports.
+    pub lifts: Vec<(Time, &'static str)>,
+    pub flanks: Vec<(Time, V2)>,
 }
 
 impl Commander {
@@ -257,11 +271,13 @@ impl Commander {
             staging: Vec::new(),
             phase: Phase::Opening,
             wave: 0,
-            w: Wave { since: 0.0, down0: 0, peak_forward: 0, best_front: f64::INFINITY, improved_at: 0.0, pinned_reports: 0, shifted: false, strength: 0.0 },
+            w: Wave { since: 0.0, down0: 0, peak_forward: 0, best_front: f64::INFINITY, improved_at: 0.0, pinned_reports: 0, shifted: false, lifted: None, strength: 0.0 },
             next_look: 0.0,
             seen: Vec::new(),
             going_back: Vec::new(),
             attacks: Vec::new(),
+            lifts: Vec::new(),
+            flanks: Vec::new(),
         }
     }
 
@@ -293,7 +309,7 @@ impl Commander {
         let o = self.new_order(obs, unit, task);
         // a new order to a unit makes the older ones void (a refused one is not sent again)
         self.issues.retain(|i| i.unit != unit);
-        self.issues.push(Issue { unit, order: o, sent_to: None });
+        self.issues.push(Issue { unit, order: o, sent_to: None, via: None });
     }
 
     fn leader_of(obs: &Observation, u: UnitId) -> Option<PersonId> { obs.billet.subordinates.iter().find(|s| s.0 == u).and_then(|s| s.1) }
@@ -317,9 +333,15 @@ impl Commander {
             if mine.is_empty() {
                 continue;
             }
-            let first = mine.iter().filter(|o| o.trigger != Trigger::OnCode(ON_ORDER)).max_by(|a, b| a.issued_at.total_cmp(&b.issued_at).then(a.id.cmp(&b.id))).map(|o| (*o).clone());
+            let signal = |o: &&&Order| matches!(o.task, Task::Signal { .. });
+            let first = mine.iter().filter(|o| o.trigger == Trigger::Now && !signal(o)).max_by(|a, b| a.issued_at.total_cmp(&b.issued_at).then(a.id.cmp(&b.id))).map(|o| (*o).clone());
             let mut held: Vec<Order> = mine.iter().filter(|o| o.trigger == Trigger::OnCode(ON_ORDER)).map(|o| (*o).clone()).collect();
             held.sort_by_key(|o| o.id);
+            // the lift held for a flare or a time, and the phase line of an assault (§2.3)
+            let lifts: Vec<&&Order> = mine.iter().filter(|o| !signal(o) && !matches!(o.trigger, Trigger::Now | Trigger::OnCode(ON_ORDER))).collect();
+            let lift = lifts.first().map(|o| o.task.clone());
+            let lift_at = lifts.iter().find_map(|o| if let Trigger::AtTime(at) = o.trigger { Some(at) } else { None });
+            let phase = mine.iter().filter(signal).find_map(|o| if let Trigger::OnLine { a, b, .. } = o.trigger { Some((a, b)) } else { None });
             let role = if !held.is_empty() {
                 Role::Reserve
             } else if matches!(first.as_ref().map(|o| &o.task), Some(Task::SupportByFire { .. } | Task::Suppress { .. })) {
@@ -331,7 +353,7 @@ impl Commander {
                 Some(Task::Assault { obj }) => *obj,
                 _ => held.iter().rev().find_map(|o| if let Task::Assault { obj } = o.task { Some(obj) } else { None }).unwrap_or(self.obj),
             };
-            self.subs.push(Sub { unit: u, role, first, held, obj, committed: false, attacking: role == Role::Assault, at: None, best: f64::INFINITY, cas: 0, cas0: 0 });
+            self.subs.push(Sub { unit: u, role, first, held, obj, committed: false, attacking: role == Role::Assault, at: None, best: f64::INFINITY, cas: 0, cas0: 0, lift, lift_at, phase });
         }
     }
 
@@ -346,6 +368,16 @@ impl Commander {
         }
         // reports from the platoon leaders
         for r in ind.reports_in.clone() {
+            // a runner back with an order he could not deliver: it goes again
+            if crate::messenger::undelivered(&r.report) {
+                for i in self.issues.iter_mut().filter(|i| i.via == Some(r.from)) {
+                    i.sent_to = None;
+                    i.via = None;
+                }
+                self.messengers_used.retain(|m| m.0 != r.from);
+                self.messengers_used.push((r.from, obs.t));
+                continue;
+            }
             let Some(k) = self.subs.iter().position(|s| Self::leader_of(obs, s.unit) == Some(r.from)) else { continue };
             // every report tells him where its sender was
             self.subs[k].at = Some((r.origin, obs.t));
@@ -374,7 +406,7 @@ impl Commander {
         if t >= self.next_look {
             self.next_look = t + cd.update_s;
             let look = self.look(obs, &cd);
-            self.judge(obs, &cd, &look);
+            self.judge(obs, &cd, &look, &ind.codes);
         }
         let mut walk_to = None;
         if can_say(obs) {
@@ -398,7 +430,7 @@ impl Commander {
                 Some(o) if o.issued_at < 0.0 => {}
                 Some(o) => {
                     let u = self.subs[k].unit;
-                    self.issues.push(Issue { unit: u, order: o, sent_to: None });
+                    self.issues.push(Issue { unit: u, order: o, sent_to: None, via: None });
                 }
                 None if self.subs[k].role == Role::Reserve && cd.reserve_fires => self.cover(obs, k),
                 None => {}
@@ -430,7 +462,7 @@ impl Commander {
         self.wave += 1;
         self.attacks.push((obs.t, self.wave));
         let strength = self.up_share(obs) * self.subs.iter().filter(|s| s.attacking).count() as f64;
-        self.w = Wave { since: obs.t, down0: down, peak_forward: 0, best_front: f64::INFINITY, improved_at: obs.t, pinned_reports: 0, shifted: false, strength: 0.0 };
+        self.w = Wave { since: obs.t, down0: down, peak_forward: 0, best_front: f64::INFINITY, improved_at: obs.t, pinned_reports: 0, shifted: false, lifted: None, strength: 0.0 };
         self.going_back.clear();
         self.w.strength = strength;
         for s in self.subs.iter_mut() {
@@ -520,7 +552,7 @@ impl Commander {
         l
     }
 
-    fn judge(&mut self, obs: &Observation, cd: &CompanyDoctrine, l: &Look) {
+    fn judge(&mut self, obs: &Observation, cd: &CompanyDoctrine, l: &Look, codes: &[(u8, Time)]) {
         let t = obs.t;
         match self.phase {
             Phase::Opening | Phase::Hold => {}
@@ -530,9 +562,19 @@ impl Commander {
                     self.w.improved_at = t;
                 }
                 self.w.peak_forward = self.w.peak_forward.max(l.forward);
-                if !self.w.shifted && l.front <= cd.shift_m {
-                    self.w.shifted = true;
-                    self.shift_base(obs, cd);
+                if !self.w.shifted {
+                    if let Some(why) = self.lift_due(obs, cd, l, codes) {
+                        self.w.shifted = true;
+                        self.w.lifted = Some((t, why));
+                        self.lifts.push((t, why));
+                        self.shift_base(obs, cd);
+                    }
+                }
+                // an attack going in by a covered approach is judged from when it goes in
+                if !self.staging.is_empty() {
+                    self.w.since = t;
+                    self.w.improved_at = t;
+                    return;
                 }
                 if t - self.w.since < cd.first_look_s {
                     return;
@@ -611,18 +653,21 @@ impl Commander {
         }
         let obj = self.subs[k].obj;
         let mut wps: VecDeque<V2> = self.subs[k].held.iter().filter_map(|o| if let Task::Move { to, .. } = o.task { Some(to) } else { None }).collect();
+        let mut obj = obj;
         if wps.is_empty() {
             let from = Self::leader_of(obs, u).and_then(|l| obs.belief.friend(l)).map_or(obs.me.pos, |f| f.pos);
-            let ground = Ground::survey(obs.map, obj, &[from, obs.me.pos], 250.0);
-            let route = ground.assault_route(from, obj, 60.0);
-            let cost = |pts: &[V2]| pts.windows(2).map(|w| ground.exposure(w[0], w[1])).sum::<f64>();
-            let mut path = vec![from];
-            path.extend(route.iter().copied());
-            path.push(obj);
-            if !route.is_empty() && cost(&path) <= self.cd().flank_gain * cost(&[from, obj]) {
+            if let Some((route, to)) = self.covered_approach(obs, from, obj) {
                 wps = route.into_iter().collect();
+                obj = to;
+                self.subs[k].obj = to;
+                self.flanks.push((obs.t, to));
             }
         }
+        self.send_by(obs, u, wps, obj);
+    }
+
+    /// Send a sub-unit to assault `obj`, by the waypoints of a covered approach first if any.
+    fn send_by(&mut self, obs: &Observation, u: UnitId, mut wps: VecDeque<V2>, obj: V2) {
         match wps.pop_front() {
             Some(first) => {
                 self.order(obs, u, Task::Move { to: first, formation: Formation::Column, pace: Pace::Quick });
@@ -631,6 +676,45 @@ impl Commander {
             }
             None => self.order(obs, u, Task::Assault { obj }),
         }
+    }
+
+    /// A covered approach from `from` (woods, folds, hedges on the map he carries, seen from
+    /// the enemy as he believes him placed): onto `obj`, or onto either end of the enemy line he
+    /// believes at it (a flank). Taken if it is seen at most `flank_gain` as much as the straight
+    /// approach onto the same point; the least seen of those. The waypoints and the point.
+    fn covered_approach(&self, obs: &Observation, from: V2, obj: V2) -> Option<(Vec<V2>, V2)> {
+        let cd = self.cd();
+        let mut targets = vec![obj];
+        let line = self.enemy_line(obs, &cd);
+        if !line.is_empty() {
+            let across = (obj - from).norm().perp();
+            let key = |p: &V2| (*p - obj).dot(across);
+            let lo = line.iter().copied().min_by(|a, b| key(a).total_cmp(&key(b)));
+            let hi = line.iter().copied().max_by(|a, b| key(a).total_cmp(&key(b)));
+            for e in [lo, hi].into_iter().flatten() {
+                if e.dist(obj) >= 40.0 && !targets.iter().any(|t| t.dist(e) < 20.0) {
+                    targets.push(e);
+                }
+            }
+        }
+        let mut best: Option<(f64, Vec<V2>, V2)> = None;
+        for to in targets {
+            let ground = Ground::survey(obs.map, to, &[from, obs.me.pos], 250.0);
+            let route = ground.assault_route(from, to, 60.0);
+            if route.is_empty() {
+                continue;
+            }
+            let cost = |pts: &[V2]| pts.windows(2).map(|w| ground.exposure(w[0], w[1])).sum::<f64>();
+            let mut path = vec![from];
+            path.extend(route.iter().copied());
+            path.push(to);
+            let straight = cost(&[from, to]).max(1.0);
+            let ratio = cost(&path) / straight;
+            if ratio <= cd.flank_gain && best.as_ref().is_none_or(|b| ratio < b.0) {
+                best = Some((ratio, route, to));
+            }
+        }
+        best.map(|b| (b.1, b.2))
     }
 
     /// Sub-units on a covered approach: on to the next point once the leader is believed there
@@ -658,18 +742,47 @@ impl Commander {
         }
     }
 
-    /// Lift the base of fire off our men: onto the enemy farthest from them, if any is far enough.
+    /// Is the supporting fire to be lifted now (docs/16 §2.3)? On the flare of an assaulting
+    /// platoon (seen since this attack began), on his knowing one of them on its phase line, at
+    /// the prearranged time (the first attack's), or on seeing his men close on the enemy.
+    fn lift_due(&self, obs: &Observation, cd: &CompanyDoctrine, l: &Look, codes: &[(u8, Time)]) -> Option<&'static str> {
+        let t = obs.t;
+        if let Some(c) = obs.billet.signals.flare_code(Command::ShiftFire) {
+            if codes.iter().any(|&(k, at)| k == c && at >= self.w.since) {
+                return Some("flare");
+            }
+        }
+        let on_line = self.subs.iter().any(|s| {
+            s.attacking && matches!((s.phase, s.at), (Some((a, b)), Some((p, at))) if t - at <= LEADER_FRESH_S && at >= self.w.since && Trigger::past_line(a, b, p))
+        });
+        if on_line {
+            return Some("phase line");
+        }
+        if self.wave == 1 && self.subs.iter().any(|s| s.lift_at.is_some_and(|at| t >= at)) {
+            return Some("time");
+        }
+        (l.front <= cd.shift_m).then_some("front close")
+    }
+
+    /// Lift the supporting fire off our men: the base of fire and the reserve's covering fire
+    /// onto the plan's shift target, else onto the enemy farthest from our men if any is far
+    /// enough, else into depth (100 m beyond the target).
     fn shift_base(&mut self, obs: &Observation, cd: &CompanyDoctrine) {
         let t = obs.t;
         let ours: Vec<V2> = obs.belief.friends.iter().filter(|f| t - f.at <= 60.0 && !matches!(f.status, FriendStatus::Down | FriendStatus::Wounded) && f.pos.dist(self.obj) <= cd.assault_zone_m).map(|f| f.pos).collect();
         let clear = |p: V2| ours.iter().map(|q| q.dist(p)).fold(f64::INFINITY, f64::min);
-        let target = self.enemy_line(obs, cd).into_iter().max_by(|a, b| clear(*a).total_cmp(&clear(*b)));
-        let Some(target) = target.filter(|p| clear(*p) >= cd.shift_m) else { return };
+        let far = self.enemy_line(obs, cd).into_iter().max_by(|a, b| clear(*a).total_cmp(&clear(*b))).filter(|p| clear(*p) >= cd.shift_m);
         for k in 0..self.subs.len() {
-            if let (Role::Base, Some(Task::SupportByFire { pos, .. })) = (self.subs[k].role, self.subs[k].first.as_ref().map(|o| o.task.clone())) {
-                let u = self.subs[k].unit;
-                self.order(obs, u, Task::SupportByFire { pos, target });
-            }
+            let sub = &self.subs[k];
+            let firing = sub.role == Role::Base || (sub.role == Role::Reserve && !sub.committed);
+            let Some(Task::SupportByFire { pos, target }) = sub.first.as_ref().map(|o| o.task.clone()).filter(|_| firing) else { continue };
+            let to = match (&sub.lift, far) {
+                (Some(Task::SupportByFire { target: s, .. }), _) => *s,
+                (_, Some(f)) => f,
+                _ => target + (target - pos).norm() * 100.0,
+            };
+            let u = sub.unit;
+            self.order(obs, u, Task::SupportByFire { pos, target: to });
         }
     }
 
@@ -689,15 +802,30 @@ impl Commander {
     /// The renewed attack: the rallied sub-units assault again (each on its objective), the base
     /// of fire back on the objective; on the last attempt the reserve goes in with them.
     fn renew(&mut self, obs: &Observation, l: &Look, cd: &CompanyDoctrine) {
+        // The frontal attack has failed: a covered approach on the map he carries (a flank,
+        // through woods, folds, along hedges) for the renewed attack if there is one. He
+        // reckons it from the rally point, where the platoons are.
+        let flank = self.covered_approach(obs, self.rally, self.obj);
+        if let Some((_, to)) = &flank {
+            self.flanks.push((obs.t, *to));
+        }
         for k in 0..self.subs.len() {
             let u = self.subs[k].unit;
             if self.subs[k].attacking {
-                let obj = self.subs[k].obj;
-                self.order(obs, u, Task::Assault { obj });
-            } else if self.subs[k].role == Role::Base {
-                if let Some(o) = self.subs[k].first.clone() {
-                    let task = o.task.clone();
-                    self.order(obs, u, task);
+                match &flank {
+                    Some((route, to)) => {
+                        self.subs[k].obj = *to;
+                        self.send_by(obs, u, route.iter().copied().collect(), *to);
+                    }
+                    None => {
+                        let obj = self.subs[k].obj;
+                        self.order(obs, u, Task::Assault { obj });
+                    }
+                }
+            } else if self.subs[k].role == Role::Base || (self.subs[k].role == Role::Reserve && !self.subs[k].committed && self.w.shifted) {
+                // the supporting fire back on the objective (if lifted)
+                if let Some(o) = self.subs[k].first.clone().filter(|o| matches!(o.task, Task::SupportByFire { .. })) {
+                    self.order(obs, u, o.task.clone());
                 }
             }
         }
@@ -749,6 +877,7 @@ impl Commander {
                 (ch, "company commander: giving an order by voice")
             } else if let Some(m) = self.free_messenger(obs) {
                 self.messengers_used.push((m, obs.t));
+                self.issues[idx].via = Some(m);
                 (Channel::Runner { messenger: m }, "company commander: sending an order by runner")
             } else {
                 if walk_to.is_none() {

@@ -24,6 +24,13 @@ rifle = [3.0, 5.0] # Kar 98k bolt action
 
 [doctrine.german.signals]
 whistle = [[1, "OpenFire"], [2, "Advance"], [3, "CeaseFire"], [4, "ShiftFire"], [5, "FallBack"]]
+# Signal flares (Leuchtpatronen, fired from the Leuchtpistole the Zugführer and the
+# Kompanietrupp carried): the green star for "lift the fire" ("Feuer vorverlegen"), fired by the
+# assaulting platoon on reaching its phase line (docs/16 §2.3). Colour meanings were set by the
+# division's signal instructions; green for lifting the fire is the common one (H.Dv. 130/2a
+# and Leuchtzeichen tables, read secondhand; grade C for the practice, D for the colour).
+# Codes are the flare's own (10 = green star), distinct from the whistle's.
+flare = [[10, "ShiftFire"]]
 
 # The company commander's judgement (rb-doctrine `company`, docs/16-command.md §3). Principles
 # from H.Dv. 300/1 Truppenführung (1933) and H.Dv. 130/2a (Schützenkompanie): the attack has a

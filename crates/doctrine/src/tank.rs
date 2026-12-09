@@ -90,7 +90,7 @@ fn task_place(t: &Task) -> (Option<V2>, Option<V2>) {
         Task::Defend { pos, .. } => (Some(pos), None),
         Task::SupportByFire { pos, target } => (Some(pos), Some(target)),
         Task::Suppress { target } => (None, Some(target)),
-        Task::Halt => (None, None),
+        Task::Halt | Task::Signal { .. } => (None, None),
     }
 }
 
@@ -187,7 +187,7 @@ impl Crew {
             let shut = under_fire || close_inf;
             if v.hatch_open && shut { acts.push(Act::Hatch(false)); } else if !v.hatch_open && !shut && v.role == SlotRole::Commander && obs.belief.under_fire_at.is_none_or(|u| t - u > 90.0) { acts.push(Act::Hatch(true)); }
         }
-        let order = current_order(obs.billet, &[&obs.belief.orders], t, &[]);
+        let order = current_order(obs, &[&obs.belief.orders], &[]);
         let (place, area) = order.as_ref().map_or((None, None), |o| task_place(&o.task));
         let withdrawing = order.as_ref().is_some_and(|o| matches!(o.task, Task::Withdraw { .. }));
         // Fire only on order (or in self-defence) when the order holds fire.

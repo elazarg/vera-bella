@@ -82,19 +82,30 @@ pub fn sides(pack: &'static Pack) -> Result<Vec<Army>> {
 pub fn signals(pack: &'static Pack, doctrine: &str) -> Result<SignalPlan> {
     let ctx = format!("doctrine.{doctrine}.signals");
     let t = read::table(pack.doctrine(doctrine)?, "signals", &format!("doctrine.{doctrine}"))?;
-    read::only(t, &["whistle"], &ctx)?;
-    let mut whistle = vec![];
-    for v in read::array(t, "whistle", &ctx)? {
-        let (code, cmd) = match v.as_array() { Some([c, Value::Str(s)]) => (read::int_of(c, &ctx)?, s.as_str()), _ => return err(format!("{ctx}.whistle: expected [blasts, \"Command\"] pairs")) };
-        let cmd = match cmd {
-            "GetDown" => Command::GetDown, "FollowMe" => Command::FollowMe, "OpenFire" => Command::OpenFire, "CeaseFire" => Command::CeaseFire,
-            "Advance" => Command::Advance, "FallBack" => Command::FallBack, "Rally" => Command::Rally, "ShiftFire" => Command::ShiftFire,
-            "OnMe" => Command::OnMe, "Halt" => Command::Halt, "Forward" => Command::Forward,
-            _ => return err(format!("{ctx}.whistle: {cmd:?} is not a command a code can stand for")),
-        };
-        whistle.push((u8::try_from(code).map_err(|_| Error(format!("{ctx}.whistle: code {code} too large")))?, cmd));
+    read::only(t, &["whistle", "flare"], &ctx)?;
+    let codes = |key: &str, required: bool| -> Result<Vec<(u8, Command)>> {
+        let mut out = vec![];
+        if !required && t.get(key).is_none() { return Ok(out) }
+        for v in read::array(t, key, &ctx)? {
+            let (code, cmd) = match v.as_array() { Some([c, Value::Str(s)]) => (read::int_of(c, &ctx)?, s.as_str()), _ => return err(format!("{ctx}.{key}: expected [code, \"Command\"] pairs")) };
+            let cmd = match cmd {
+                "GetDown" => Command::GetDown, "FollowMe" => Command::FollowMe, "OpenFire" => Command::OpenFire, "CeaseFire" => Command::CeaseFire,
+                "Advance" => Command::Advance, "FallBack" => Command::FallBack, "Rally" => Command::Rally, "ShiftFire" => Command::ShiftFire,
+                "OnMe" => Command::OnMe, "Halt" => Command::Halt, "Forward" => Command::Forward,
+                _ => return err(format!("{ctx}.{key}: {cmd:?} is not a command a code can stand for")),
+            };
+            out.push((u8::try_from(code).map_err(|_| Error(format!("{ctx}.{key}: code {code} too large")))?, cmd));
+        }
+        Ok(out)
+    };
+    let whistle = codes("whistle", true)?;
+    // Flares (docs/16 §2.3): codes of their own, never a whistle's (a man keeps one list of the
+    // codes he has seen or heard).
+    let flare = codes("flare", false)?;
+    if let Some((c, _)) = flare.iter().find(|(c, _)| whistle.iter().any(|w| w.0 == *c)) {
+        return err(format!("{ctx}.flare: code {c} is also a whistle code"));
     }
-    Ok(SignalPlan { whistle })
+    Ok(SignalPlan { whistle, flare })
 }
 
 /// A member of an organisation table.

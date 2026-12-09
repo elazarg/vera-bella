@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 use std::f64::consts::PI;
 
 use rb_core::belief::{ContactKey, FriendStatus};
-use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task};
+use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task, Trigger};
 use rb_core::control::{Act, AimPoint, Observation};
 use rb_core::data::WeaponClass;
 use rb_core::geom::{angle_diff, point_segment};
@@ -121,6 +121,33 @@ const SUPPORT_TRAVERSE_HALF_M: f64 = 25.0;
 const SUPPORT_REACH_EXTRA_M: f64 = 15.0;
 const SUPPORT_SELF_DEFENCE_M: f64 = 100.0;
 const SUPPORT_TRAVERSE_STEP_M: f64 = 5.0;
+/// Fire over and past comrades out of sight (`friend_in_line`, docs/16 §3.2). A man does not
+/// fire where his line of fire passes low over comrades he knows or presumes are out in front,
+/// nor where his rounds fall among them: overhead fire only with the line clear of them by
+/// OVERHEAD_CLEAR_M + OVERHEAD_CLEAR_PER_M x range (the cone's lowest shots and the aim error:
+/// ~3.5 m at 150 m), within a lane of half-width DANGER_LAT_* (base + per metre of range) about
+/// the line, to the aim and DANGER_OVER_* past it (the beaten zone). FM 23-55 (1942) and
+/// H.Dv. 130/3: overhead fire over own troops only with the cone safely clear of them, else
+/// it is lifted or shifted; FM 7-10 (1944): supporting fire is lifted on signal or when the
+/// assault nears the objective. Grade C for the rule, D for the figures.
+const OVERHEAD_CLEAR_M: f64 = 2.0;
+const OVERHEAD_CLEAR_PER_M: f64 = 0.01;
+const DANGER_LAT_AUTO: (f64, f64) = (2.0, 0.02);
+const DANGER_LAT_AIMED: (f64, f64) = (1.5, 0.012);
+const DANGER_OVER_AUTO_M: f64 = 30.0;
+const DANGER_OVER_AIMED_M: f64 = 10.0;
+/// Comrades who went forward out of sight are presumed where last seen or anywhere along their
+/// way since (the line they were last seen moving on), at PRESUMED_PACE_M_S for up to
+/// PRESUMED_MAX_M; the way is forgotten after PRESUMED_FOR_S, the place where he was last seen
+/// is not (grade D: an attack's advance by rushes and halts; ten minutes of a fight).
+const PRESUMED_PACE_M_S: f64 = 1.0;
+const PRESUMED_MAX_M: f64 = 300.0;
+const PRESUMED_FOR_S: f64 = 600.0;
+const PRESUMED_STEP_M: f64 = 10.0;
+/// ... and to either side of it by PRESUMED_SPREAD_M_S per second since he was seen, up to
+/// PRESUMED_SPREAD_MAX_M (grade D: men in an attack drift and spread across their lane).
+const PRESUMED_SPREAD_M_S: f64 = 0.05;
+const PRESUMED_SPREAD_MAX_M: f64 = 25.0;
 
 /// The gunner's billet a gun number serves.
 fn gunner_billet(role: Billet) -> Option<Billet> { role.traits().assistant_to }
@@ -202,7 +229,8 @@ pub struct Individual {
     pub(crate) role: Billet,
     pub(crate) doc: Arc<DoctrineParams>,
     /// Orders heard (e.g. relayed by the squad leader).
-    held: Vec<Order>,
+    pub(crate) held: Vec<Order>,
+    order_task: Option<Task>,
     /// Whistle codes heard, with time.
     pub(crate) codes: Vec<(u8, Time)>,
     seen: VecDeque<MsgId>,
@@ -296,17 +324,25 @@ pub struct Individual {
     fallback: Option<(V2, Time)>,
     /// Memoised terrain queries and voice reach (exact; performance only).
     memo: TerrainMemo,
+    /// Comrades as I last saw them move: (who, where, when, the way he was going), for
+    /// presuming where those out of sight are (`friend_in_line`).
+    gone: std::collections::BTreeMap<u32, (V2, Time, V2)>,
 }
 
 impl Individual {
     /// Id of the order in force at the last decision (`current_order`), if any.
     pub fn active_order(&self) -> Option<u64> { self.order_id }
+    /// The way a comrade was going when I last saw him move, if I saw him move.
+    pub(crate) fn gone_heading(&self, who: PersonId) -> Option<V2> { self.gone.get(&who.0).map(|g| g.2).filter(|h| *h != V2::ZERO) }
+    /// The task of the order in force at the last decision, if any.
+    pub(crate) fn order_task(&self) -> Option<&Task> { self.order_task.as_ref() }
 
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Individual {
         Individual {
             role,
             doc,
             held: Vec::new(),
+            order_task: None,
             codes: Vec::new(),
             seen: VecDeque::new(),
             mode: Mode::Follow { hurry_until: -1.0 },
@@ -362,6 +398,7 @@ impl Individual {
             formation_cmd: None,
             signals_due: Vec::new(),
             memo: TerrainMemo::default(),
+            gone: std::collections::BTreeMap::new(),
         }
     }
 
@@ -451,6 +488,7 @@ impl Individual {
         self.fight_posture = None;
 
         let mut cmds: Vec<(PersonId, Command)> = Vec::new();
+        let mut flare_codes: Vec<u8> = Vec::new();
         for r in obs.inbox {
             let m = &r.msg;
             if m.sender == me.id || m.sender_side != me.side || self.seen.contains(&m.id) {
@@ -492,6 +530,18 @@ impl Individual {
                         cmds.push((m.sender, *c));
                     }
                 }
+                // A flare (docs/16 §2.3) from any of our leaders is seen by all: its code is
+                // noted (an order held for it comes into force) and a lift of fire is acted on by
+                // everyone; its other meanings only from my own leaders.
+                Content::Code(code) if m.channel == Channel::Flare => {
+                    self.codes.push((*code, t));
+                    if let Some(c) = bv.signals.flare_meaning(*code) {
+                        if chain || c == Command::ShiftFire {
+                            cmds.push((m.sender, c));
+                            flare_codes.push(*code);
+                        }
+                    }
+                }
                 Content::Code(code) => {
                     // whistle signals only from my own leaders (my platoon's), never another platoon's
                     if chain || to_my_platoon {
@@ -529,8 +579,9 @@ impl Individual {
             self.held.remove(0);
         }
 
-        let order = current_order(bv, &[&b.orders, &self.held], t, &self.codes);
+        let order = current_order(obs, &[&b.orders, &self.held], &self.codes);
         let oid = order.as_ref().map(|o| o.id);
+        self.order_task = order.as_ref().map(|o| o.task.clone());
         if oid != self.order_id {
             self.order_id = oid;
             self.formation_cmd = None;
@@ -549,6 +600,27 @@ impl Individual {
                 Task::Assault { obj } => Some(bearing(me.pos, obj)),
                 _ => None,
             });
+        }
+
+        // which way my comrades were going when I last saw them (`friend_in_line`)
+        for f in &b.friends {
+            if f.who == me.id {
+                continue;
+            }
+            match self.gone.get_mut(&f.who.0) {
+                Some(g) if f.at > g.1 => {
+                    let d = f.pos - g.0;
+                    if d.len() >= 3.0 {
+                        *g = (f.pos, f.at, d.norm());
+                    } else if f.status == FriendStatus::Down || f.status == FriendStatus::Wounded {
+                        g.2 = V2::ZERO;
+                    }
+                }
+                Some(_) => {}
+                None => {
+                    self.gone.insert(f.who.0, (f.pos, f.at, V2::ZERO));
+                }
+            }
         }
 
         // percepts
@@ -665,8 +737,14 @@ impl Individual {
         for c in due {
             self.apply_command(c, t, order.as_ref(), leader);
         }
+        // a flare that brought an order of mine into force (a lift onto a given target) is not
+        // also a lift off that order's target
+        let lifted_by_order = order.as_ref().is_some_and(|o| matches!(o.trigger, Trigger::OnCode(c) if flare_codes.contains(&c)));
         for (_, c) in &cmds {
             if matches!(c, Command::Formation(_) | Command::Halt | Command::Forward) {
+                continue;
+            }
+            if lifted_by_order && *c == Command::ShiftFire {
                 continue;
             }
             self.apply_command(*c, t, order.as_ref(), leader);
@@ -2387,6 +2465,65 @@ impl Individual {
             let lat = rel.cross(dir).abs();
             let fresh = obs.t - f.at <= 60.0;
             (fresh && ((along > 1.0 && along < dist + 5.0 && lat < lat_max) || f.pos.dist(p) < radial)) || (along > 40.0 && along < dist + 10.0 && lat < 1.5 + 0.01 * along)
+        }) || self.overhead_danger(obs, p)
+    }
+
+    /// Would fire at `p` pass low over, or fall among, comrades out in front that I know of or
+    /// presume (docs/16 §3.2; OVERHEAD_CLEAR_M and the lane above)? Beyond 40 m only (closer,
+    /// the kernel sees who is in the way). A comrade last seen going forward out of sight is
+    /// presumed anywhere along his way since (PRESUMED_*); one seen down lies where he fell.
+    fn overhead_danger(&self, obs: &Observation, p: V2) -> bool {
+        let me = obs.me;
+        let t = obs.t;
+        let r = me.pos.dist(p);
+        if r <= 40.0 {
+            return false;
+        }
+        let auto = matches!(me.weapon, Some(WeaponClass::Lmg | WeaponClass::Gpmg));
+        let ((lb, lk), over) = if auto { (DANGER_LAT_AUTO, DANGER_OVER_AUTO_M) } else { (DANGER_LAT_AIMED, DANGER_OVER_AIMED_M) };
+        let dir = (p - me.pos).norm();
+        let zm = obs.map.base_z(me.pos, me.posture) + me.posture.eye_height_m();
+        let za = obs.map.ground(p) + 0.5;
+        let danger = |q: V2, unc: f64| -> bool {
+            let rel = q - me.pos;
+            let along = rel.dot(dir);
+            if along <= 40.0 || along >= r + over || rel.cross(dir).abs() >= lb + lk * along + unc {
+                return false;
+            }
+            if along >= r - 5.0 {
+                return true; // at the aim and past it: where the rounds come down
+            }
+            let z = zm + (za - zm) * along / r;
+            z - obs.map.ground(q) < OVERHEAD_CLEAR_M + OVERHEAD_CLEAR_PER_M * along
+        };
+        obs.belief.friends.iter().filter(|f| f.who != me.id).any(|f| {
+            let down = matches!(f.status, FriendStatus::Down | FriendStatus::Wounded);
+            let age = t - f.at;
+            // where he may be now about where he was seen: a few metres a minute to either side
+            let unc = if down { 0.0 } else { (PRESUMED_SPREAD_M_S * age).min(PRESUMED_SPREAD_MAX_M) };
+            if danger(f.pos, unc) {
+                return true;
+            }
+            if down || age <= 5.0 || age > PRESUMED_FOR_S {
+                return false;
+            }
+            let Some(h) = self.gone.get(&f.who.0).map(|g| g.2).filter(|h| *h != V2::ZERO) else { return false };
+            let travel = (PRESUMED_PACE_M_S * age).min(PRESUMED_MAX_M);
+            // (the whole way out of the lane, or behind me: nothing to sample)
+            let (a0, b0) = (f.pos - me.pos, f.pos + h * travel - me.pos);
+            let (ca, cb) = (a0.cross(dir), b0.cross(dir));
+            let lane = lb + lk * (r + over) + unc;
+            if (a0.dot(dir) <= 40.0 && b0.dot(dir) <= 40.0) || (ca.signum() == cb.signum() && ca.abs().min(cb.abs()) >= lane) {
+                return false;
+            }
+            let mut s = PRESUMED_STEP_M;
+            while s <= travel + 1e-9 {
+                if danger(f.pos + h * s, unc) {
+                    return true;
+                }
+                s += PRESUMED_STEP_M;
+            }
+            false
         })
     }
 

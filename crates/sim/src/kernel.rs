@@ -1160,6 +1160,16 @@ impl Sim {
                 self.speaking[who.0 as usize] = Some((id, t + dur, channel));
                 self.stats.msgs_sent += 1;
             }
+            // A signal flare (docs/16 §2.3): leaders carry the signal pistol; seen by all who look.
+            Channel::Flare => {
+                if !p_billet.is_leader() { return self.refuse(who, "no signal pistol") }
+                if !matches!(content, Content::Code(_)) { return self.refuse(who, "a flare carries codes only") }
+                let dur = rb_comms::expected_duration(&content, channel);
+                let msg = Message { id, sender: who, sender_side: p_side, channel, to: Addressee::All, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                self.models.comms.emit(&self.w, msg);
+                self.speaking[who.0 as usize] = Some((id, t + dur, channel));
+                self.stats.msgs_sent += 1;
+            }
             Channel::Indicate => {
                 let dur = rb_comms::expected_duration(&content, channel);
                 let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };

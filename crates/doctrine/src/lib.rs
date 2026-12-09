@@ -281,7 +281,7 @@ impl Controller for Soldier {
         }
         let tanks_about = !obs.belief.vehicles.is_empty();
         if tanks_about {
-            let order = util::current_order(obs.billet, &[&obs.belief.orders], obs.t, &[]);
+            let order = util::current_order(obs, &[&obs.belief.orders], &[]);
             if let Some(acts) = self.hunt.step(obs, order.as_ref()) { self.log.note(obs.t, self.hunt.why); return acts; }
         }
         let sit = self.individual.assess(obs);

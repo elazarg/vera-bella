@@ -85,7 +85,7 @@ fn squad_billet(role: Billet, leader: bool) -> BilletView {
         unit_members: (10..22).map(PersonId).collect(),
         formation: Formation::Wedge,
         interval_m: 8.0,
-        signals: SignalPlan { whistle: vec![(1, Command::OpenFire), (2, Command::Advance), (3, Command::ShiftFire)] },
+        signals: SignalPlan { whistle: vec![(1, Command::OpenFire), (2, Command::Advance), (3, Command::ShiftFire)], flare: vec![] },
         messengers: vec![],
         proficiency: 0.7,
         member_roles: squad_roles(),
@@ -106,7 +106,7 @@ fn platoon_billet() -> BilletView {
         unit_members: vec![PersonId(1), PersonId(2), PersonId(3), PersonId(4), PersonId(5)],
         formation: Formation::Wedge,
         interval_m: 10.0,
-        signals: SignalPlan { whistle: vec![(1, Command::OpenFire), (2, Command::Advance), (3, Command::ShiftFire)] },
+        signals: SignalPlan { whistle: vec![(1, Command::OpenFire), (2, Command::Advance), (3, Command::ShiftFire)], flare: vec![] },
         messengers: vec![PersonId(4), PersonId(5)],
         proficiency: 0.7,
         member_roles: vec![

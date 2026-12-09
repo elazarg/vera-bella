@@ -135,3 +135,38 @@ veteran = [0.5, 1.2]
 # Whistle codes: blasts and the command each stands for.
 [doctrine.us.signals]
 whistle = [[1, "OpenFire"], [2, "Advance"], [3, "CeaseFire"], [4, "ShiftFire"], [5, "Rally"]]
+# Pyrotechnic signals (ground signal star clusters and parachutes, M17-M22 rifle-grenade or
+# M8 pistol): their meanings were set by the regiment's signal operation instructions; "lift or
+# shift supporting fire" was one of the standing ones (FM 7-10, 1944, and FM 24-5, read
+# secondhand; grade C for the practice, D for the code). 10 = the star the SOI gave for it.
+flare = [[10, "ShiftFire"]]
+
+# The rifle company commander's judgement (rb-doctrine `company`, docs/16 §3.1). FM 7-10,
+# Rifle Company, Rifle Regiment (1942, 1944 changes): the company attacks with two rifle platoons
+# in the assault echelon and one in support, the light machine guns and mortars of the weapons
+# platoon as its base of fire; the support platoon is the commander's means to exploit the
+# success of an assault platoon, to envelop a flank, or to protect a flank, and is not
+# committed frontally to reinforce a failure; a stopped attack is resumed after reorganisation
+# and fire preparation, by manoeuvre round the resistance where the ground allows (FM 7-10
+# 1942, the attack; FM 100-5, 1944, envelopment preferred to frontal attack; grade C for the
+# principles, paragraphs not checked). Numbers are grade D estimates; they differ from the
+# German only where the doctrine reads differently: a covered approach is sought sooner (the
+# US manuals put envelopment first: flank_gain 0.7), and the attack is renewed twice, not
+# held after the third (attempts 3 as the German, by default; no source for more).
+[doctrine.us.company]
+update_s = { value = 5.0, unit = "s", grade = "D", source = "the commander watching his attack re-reads it every few seconds; estimate" }
+first_look_s = { value = 180.0, unit = "s", grade = "D", source = "an assault is given ~3 min to develop before it is judged; estimate" }
+stall_s = { value = 120.0, unit = "s", grade = "D", source = "no ground gained for 2 min: the attack has stalled; estimate" }
+pinned_share = { value = 0.5, unit = "1", grade = "D", source = "half the men forward seen pinned: stalled; estimate" }
+fallen_back_share = { value = 0.4, unit = "1", grade = "D", source = "men forward down to 40 % of their most: the attack has fallen back; estimate" }
+losses_share = { value = 0.4, unit = "1", grade = "D", source = "losses of 40 % of the men forward in one attack: it is stopped; estimate" }
+break_in_m = { value = 30.0, unit = "m", grade = "D", source = "a man of ours within 30 m of the enemy (grenade range and a rush): a break-in; estimate" }
+assault_zone_m = { value = 200.0, unit = "m", grade = "D", source = "men within 200 m of the objective or the enemy are the attack; estimate" }
+shift_m = { value = 80.0, unit = "m", grade = "D", source = "supporting fires are lifted when the assault echelon nears the objective (FM 7-10, 1944); 80 m estimate" }
+reorganise_min_s = { value = 300.0, unit = "s", grade = "D", source = "a company reorganises for a hasty renewed attack in 5-10 min; estimate" }
+reorganise_max_s = { value = 600.0, unit = "s", grade = "D", source = "a company reorganises for a hasty renewed attack in 5-10 min; estimate" }
+rally_radius_m = { value = 60.0, unit = "m", grade = "D", source = "men within 60 m of the rally point count as gathered; estimate" }
+attempts = { value = 3.0, unit = "1", grade = "D", source = "attacks before the company holds what it has; estimate (as the German)" }
+reserve_fires = true   # the support platoon fires from its position while held back (FM 7-10: it may support the assault by fire; grade C)
+reserve_to_stalled = false   # FM 7-10: the support is used to exploit success or to envelop, not to reinforce a frontal failure (grade C)
+flank_gain = { value = 0.7, unit = "1", grade = "D", source = "FM 7-10 and FM 100-5 (1944) put envelopment before frontal attack: a covered approach is taken if seen at most 70 % as much as the straight one; estimate" }

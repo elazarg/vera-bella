@@ -26,6 +26,8 @@ struct Issue {
     sent_to: Option<PersonId>,
     /// Held back until the assault is released (no whistle code in the signal plan).
     hold: bool,
+    /// The runner who carries it, if one does.
+    via: Option<PersonId>,
 }
 
 /// An assault squad moving to its attack / assault position on a covered approach before the
@@ -86,6 +88,13 @@ pub struct PlatoonLeaderPlan {
     /// Casualties last reported by each squad, and the total last passed up to company (docs/16).
     casualties: Vec<(UnitId, u32, u32)>,
     casualties_up: (u32, u32, Time),
+    /// Signals given for held `Task::Signal` orders, each once per order adopted (signal
+    /// order, order in force), and flares still to fire (docs/16 §2.3).
+    signalled: Vec<(u64, Option<u64>)>,
+    flares: VecDeque<u8>,
+    /// Signal orders he holds: a standing part of the plan, kept when later orders replace
+    /// the others in his belief.
+    signal_orders: Vec<Order>,
 }
 
 impl PlatoonLeaderPlan {
@@ -109,6 +118,9 @@ impl PlatoonLeaderPlan {
             halt_held: false,
             casualties: Vec::new(),
             casualties_up: (0, 0, -1e9),
+            signalled: Vec::new(),
+            flares: VecDeque::new(),
+            signal_orders: Vec::new(),
         }
     }
 
@@ -138,6 +150,11 @@ impl PlatoonLeaderPlan {
                         if let Some(u) = Self::unit_of(obs, *p) {
                             self.commands.push_front((u, *c));
                         }
+                    }
+                }
+                Content::Code(code) if *channel == Channel::Flare => {
+                    if *why != "no signal pistol" {
+                        self.flares.push_front(*code);
                     }
                 }
                 Content::Code(code) => {
@@ -172,7 +189,7 @@ impl PlatoonLeaderPlan {
 
     fn push_issue(&mut self, unit: UnitId, order: Order, hold: bool) {
         self.issues.retain(|i| !(i.unit == unit && i.sent_to.is_none()));
-        self.issues.push(Issue { unit, order, sent_to: None, hold });
+        self.issues.push(Issue { unit, order, sent_to: None, hold, via: None });
     }
 
     fn leader_of(obs: &Observation, u: UnitId) -> Option<PersonId> { obs.billet.subordinates.iter().find(|s| s.0 == u).and_then(|s| s.1) }
@@ -201,13 +218,13 @@ impl PlatoonLeaderPlan {
             self.issues.clear();
             self.scheme = None;
             if let Some(o) = &order {
-                if trigger_met(o, t, &ind.codes) {
+                if trigger_met(o, obs, &ind.codes) {
                     self.make_plan(obs, o);
                 }
             }
         } else if self.scheme.is_none() {
             if let Some(o) = &order {
-                if trigger_met(o, t, &ind.codes) {
+                if trigger_met(o, obs, &ind.codes) {
                     self.make_plan(obs, o);
                 }
             }
@@ -215,6 +232,16 @@ impl PlatoonLeaderPlan {
 
         // reports from the squads
         for r in ind.reports_in.clone() {
+            // a runner back with an order he could not deliver: it goes again (docs/16 §3.3)
+            if crate::messenger::undelivered(&r.report) {
+                for i in self.issues.iter_mut().filter(|i| i.via == Some(r.from)) {
+                    i.sent_to = None;
+                    i.via = None;
+                }
+                self.messengers_used.retain(|m| m.0 != r.from);
+                self.messengers_used.push((r.from, t));
+                continue;
+            }
             let Some(u) = Self::unit_of(obs, r.from) else { continue };
             match r.report {
                 Report::InPosition => {
@@ -271,11 +298,15 @@ impl PlatoonLeaderPlan {
 
         self.check_staging(obs);
         self.release_and_shift(obs);
+        self.give_signals(obs, ind);
 
         // communication: one utterance per step
         let mut walk_to: Option<V2> = None;
         if can_say(obs) {
-            if let Some(code) = self.whistles.pop_front() {
+            if let Some(code) = self.flares.pop_front() {
+                plan.say(Act::Say { channel: Channel::Flare, to: Addressee::All, content: Content::Code(code) });
+                plan.note(42, "firing a signal flare");
+            } else if let Some(code) = self.whistles.pop_front() {
                 // addressed to my platoon: other platoons in earshot know it is not theirs
                 plan.say(Act::Say { channel: Channel::Whistle, to: Addressee::Unit(obs.billet.unit), content: Content::Code(code) });
                 plan.note(42, "blowing the whistle signal");
@@ -292,6 +323,40 @@ impl PlatoonLeaderPlan {
             self.place_self(obs, sit, plan);
         }
         let _ = me;
+    }
+
+    /// Signals held for a trigger (`Task::Signal`, docs/16 §2.3: "on reaching the phase line,
+    /// a flare for shift fire"): given once for each order adopted, while going forward (an
+    /// assault or a move), by flare if the signal plan has one for it, else by whistle.
+    fn give_signals(&mut self, obs: &Observation, ind: &Individual) {
+        let unit = obs.billet.unit;
+        for o in obs.belief.orders.iter().chain(ind.held.iter()) {
+            if o.to == unit && matches!(o.task, Task::Signal { .. }) && !self.signal_orders.iter().any(|x| x.id == o.id) {
+                self.signal_orders.push(o.clone());
+            }
+        }
+        let cur = self.order_id;
+        let forward = matches!(ind.order_task(), Some(Task::Assault { .. } | Task::Move { .. }));
+        if !forward {
+            return;
+        }
+        let due: Vec<(u64, Command)> = self
+            .signal_orders
+            .iter()
+            .filter(|o| !self.signalled.contains(&(o.id, cur)) && trigger_met(o, obs, &ind.codes))
+            .filter_map(|o| if let Task::Signal { cmd } = o.task { Some((o.id, cmd)) } else { None })
+            .collect();
+        for (id, cmd) in due {
+            if self.signalled.contains(&(id, cur)) {
+                continue;
+            }
+            self.signalled.push((id, cur));
+            if let Some(c) = obs.billet.signals.flare_code(cmd) {
+                self.flares.push_back(c);
+            } else if let Some(c) = obs.billet.signals.whistle_code(cmd) {
+                self.whistles.push_back(c);
+            }
+        }
     }
 
     fn make_plan(&mut self, obs: &Observation, o: &Order) {
@@ -695,6 +760,9 @@ impl PlatoonLeaderPlan {
             let Some(leader) = Self::leader_of(obs, self.issues[idx].unit) else { continue };
             let Some(ch) = self.channel_to(obs, sit, leader, false, walk_to) else { break };
             self.issues[idx].sent_to = Some(leader);
+            if let Channel::Runner { messenger } = ch {
+                self.issues[idx].via = Some(messenger);
+            }
             let why = if matches!(ch, Channel::Runner { .. }) { "sending an order by runner" } else { "giving an order by voice" };
             return Some((Act::Say { channel: ch, to: Addressee::Person(leader), content: Content::Order(self.issues[idx].order.clone()) }, why));
         }

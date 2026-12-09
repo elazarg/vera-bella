@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 pub fn channel_name(c: rb_core::c2::Channel) -> String {
     use rb_core::c2::Channel;
-    match c { Channel::Voice { shout: false } => "voice".into(), Channel::Voice { shout: true } => "shout".into(), Channel::Whistle => "whistle".into(), Channel::HandSignal => "hand".into(), Channel::Runner { messenger } => format!("runner:{}", messenger.0), Channel::Radio { net } => format!("radio:{}", match net { rb_core::c2::Net::Tank => "tank", rb_core::c2::Net::Infantry => "infantry" }), Channel::Vehicle { platform, phone } => format!("{}:{}", if phone { "phone" } else { "hull" }, platform.0), Channel::Indicate => "tracer".into() }
+    match c { Channel::Voice { shout: false } => "voice".into(), Channel::Voice { shout: true } => "shout".into(), Channel::Whistle => "whistle".into(), Channel::HandSignal => "hand".into(), Channel::Runner { messenger } => format!("runner:{}", messenger.0), Channel::Radio { net } => format!("radio:{}", match net { rb_core::c2::Net::Tank => "tank", rb_core::c2::Net::Infantry => "infantry" }), Channel::Vehicle { platform, phone } => format!("{}:{}", if phone { "phone" } else { "hull" }, platform.0), Channel::Indicate => "tracer".into(), Channel::Flare => "flare".into() }
 }
 
 pub fn addressee_name(a: rb_core::c2::Addressee) -> String {

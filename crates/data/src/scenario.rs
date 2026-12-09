@@ -294,11 +294,20 @@ pub struct PlanTaskDef {
     pub fire: Option<(V2, V2)>,
     /// Reserve: a covered approach it takes when committed (a flank), waypoints.
     pub via: Vec<V2>,
+    /// Assault: a phase line on reaching which its leader signals the base of fire to lift
+    /// (a flare for "shift fire", docs/16 §2.3).
+    pub phase_line: Option<(V2, V2)>,
+    /// Base of fire or reserve: where its fire goes when lifted (default: 100 m beyond its
+    /// target, in depth), and a time at which it lifts in any case (a prearranged time), s.
+    pub shift: Option<V2>,
+    pub lift_s: Option<f64>,
 }
 
-/// When an order takes effect.
+/// When an order takes effect: at once, at a time, on a signal of the signal plan, or when
+/// the unit reaches a phase line (`on_line = [[x, y], [x, y]]`; the line's far side is the one
+/// away from the unit's start, docs/16 §2.3).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum TriggerDef { Now, At(f64), Code(Command) }
+pub enum TriggerDef { Now, At(f64), Code(Command), Line(V2, V2) }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct OrderDef {
@@ -678,7 +687,7 @@ fn trench(c: &Ctx, e: &Table, ec: &str) -> Result<(Vec<V2>, f64)> {
     }
 }
 
-const ORDER_KEYS: &[&str] = &["task", "to", "obj", "pos", "target", "at", "facing", "formation", "pace", "fire_at_will", "to_x", "to_y", "at_s", "on_code", "id", "issued_s"];
+const ORDER_KEYS: &[&str] = &["task", "to", "obj", "pos", "target", "at", "facing", "formation", "pace", "fire_at_will", "to_x", "to_y", "at_s", "on_code", "on_line", "cmd", "id", "issued_s"];
 
 /// One order. `timetable`: inside `[[force.timetable]]` (its `at_s` is the step's time, not a
 /// trigger of this order).
@@ -694,9 +703,10 @@ fn order(c: &Ctx, t: &Table, ctx: &str, formed: bool, from: V2, timetable: bool)
         "suppress" => &["target"],
         "withdraw" => &["to"],
         "rally" => &["at"],
-        _ => return err(format!("{ctx}.task: {task:?}: move, halt, defend, assault, support_by_fire, suppress, withdraw or rally")),
+        "signal" => &["cmd"],
+        _ => return err(format!("{ctx}.task: {task:?}: move, halt, defend, assault, support_by_fire, suppress, withdraw, rally or signal")),
     };
-    let common: &[&str] = if timetable { &["task", "fire_at_will", "at_s"] } else { &["task", "fire_at_will", "at_s", "on_code", "id", "issued_s"] };
+    let common: &[&str] = if timetable { &["task", "fire_at_will", "at_s"] } else { &["task", "fire_at_will", "at_s", "on_code", "on_line", "id", "issued_s"] };
     if let Some(k) = t.keys().find(|k| !common.contains(k) && !allowed.contains(k)) {
         return err(format!("{ctx}: {k} is not a field of task {task} (its fields: {})", allowed.join(", ")))
     }
@@ -720,22 +730,35 @@ fn order(c: &Ctx, t: &Table, ctx: &str, formed: bool, from: V2, timetable: bool)
         "support_by_fire" => TaskDef::Fixed(Task::SupportByFire { pos: p("pos")?, target: p("target")? }),
         "suppress" => TaskDef::Fixed(Task::Suppress { target: p("target")? }),
         "withdraw" => TaskDef::Fixed(Task::Withdraw { to: p("to")? }),
+        "signal" => TaskDef::Fixed(Task::Signal { cmd: command(read::string(t, "cmd", ctx)?, &format!("{ctx}.cmd"))? }),
         _ => TaskDef::Fixed(Task::Rally { at: p("at")? }),
     };
     let trigger = if timetable { TriggerDef::Now } else {
-        match (opt_num(t, "at_s", ctx)?, opt_str(t, "on_code", ctx)?) {
-            (None, None) => TriggerDef::Now,
-            (Some(at), None) => TriggerDef::At(at),
-            (None, Some(s)) => TriggerDef::Code(command(s, &format!("{ctx}.on_code"))?),
-            _ => return err(format!("{ctx}: give at_s or on_code, not both")),
+        let line = if t.get("on_line").is_some() { Some(line(c, t, "on_line", ctx)?) } else { None };
+        match (opt_num(t, "at_s", ctx)?, opt_str(t, "on_code", ctx)?, line) {
+            (None, None, None) => TriggerDef::Now,
+            (Some(at), None, None) => TriggerDef::At(at),
+            (None, Some(s), None) => TriggerDef::Code(command(s, &format!("{ctx}.on_code"))?),
+            (None, None, Some((a, b))) => TriggerDef::Line(a, b),
+            _ => return err(format!("{ctx}: give one of at_s, on_code, on_line")),
         }
     };
+    if matches!(td, TaskDef::Fixed(Task::Signal { .. })) && trigger == TriggerDef::Now { return err(format!("{ctx}: a signal is given on a trigger (at_s, on_code or on_line)")) }
     if formed && trigger != TriggerDef::Now { return err(format!("{ctx}: a formed body's order takes effect at once (no at_s, on_code)")) }
     Ok(OrderDef {
         task: td, fire_at_will: if t.get("fire_at_will").is_some() { read::boolean(t, "fire_at_will", ctx)? } else { true }, trigger,
         id: if timetable { None } else { t.get("id").map(|_| read::int(t, "id", ctx)).transpose()? },
         issued_s: if timetable { None } else { opt_num(t, "issued_s", ctx)? },
     })
+}
+
+/// A phase line: two distinct points on the map.
+fn line(c: &Ctx, t: &Table, key: &str, ctx: &str) -> Result<(V2, V2)> {
+    let pts = c.points(t, key, ctx)?;
+    match pts[..] {
+        [a, b] if a.dist(b) >= 1.0 => Ok((a, b)),
+        _ => err(format!("{ctx}.{key}: a line is two distinct points [[x, y], [x, y]]")),
+    }
 }
 
 /// A unit's orders: `order = { ... }` or `[[orders]]`, and `briefed`.
@@ -938,7 +961,7 @@ fn plan(c: &Ctx, p: &'static Table, ctx: &str, force: &'static Table) -> Result<
     if subs.is_empty() { return err(format!("{ctx}: a plan is for a force with [[force.subunit]]s")) }
     let mut tasks: Vec<PlanTaskDef> = vec![];
     for (tc, x) in tables(p, "task", ctx)? {
-        read::only(x, &["unit", "role", "main_effort", "obj", "pos", "target", "via"], &tc)?;
+        read::only(x, &["unit", "role", "main_effort", "obj", "pos", "target", "via", "phase_line", "shift", "lift_s"], &tc)?;
         let sub = match read::get(x, "unit", &tc)? {
             Value::Str(n) => subs.iter().position(|(_, s)| s.get("name").and_then(Value::as_str) == Some(n.as_str()))
                 .ok_or_else(|| Error(format!("{tc}.unit: no sub-unit named {n:?}")))?,
@@ -961,14 +984,19 @@ fn plan(c: &Ctx, p: &'static Table, ctx: &str, force: &'static Table) -> Result<
         };
         let via = if x.get("via").is_some() { c.points(x, "via", &tc)? } else { vec![] };
         let main_effort = read::opt_bool(x, "main_effort", &tc)?;
+        let phase_line = if x.get("phase_line").is_some() { Some(line(c, x, "phase_line", &tc)?) } else { None };
+        let shift = c.opt_point(x, "shift", &tc)?;
+        let lift_s = opt_num(x, "lift_s", &tc)?;
+        if phase_line.is_some() && role != PlanRole::Assault { return err(format!("{tc}: phase_line is an assault's")) }
+        if (shift.is_some() || lift_s.is_some()) && fire.is_none() { return err(format!("{tc}: shift and lift_s are for a unit firing (pos, target)")) }
         match role {
             PlanRole::Assault if obj.is_none() => return err(format!("{tc}: an assault needs obj")),
             PlanRole::BaseOfFire if fire.is_none() => return err(format!("{tc}: a base of fire needs pos and target")),
-            PlanRole::Assault => if fire.is_some() || !via.is_empty() { return err(format!("{tc}: an assault takes obj (and main_effort) only")) },
-            PlanRole::BaseOfFire => if obj.is_some() || !via.is_empty() || main_effort { return err(format!("{tc}: a base of fire takes pos and target only")) },
+            PlanRole::Assault => if fire.is_some() || !via.is_empty() { return err(format!("{tc}: an assault takes obj, main_effort and phase_line only")) },
+            PlanRole::BaseOfFire => if obj.is_some() || !via.is_empty() || main_effort { return err(format!("{tc}: a base of fire takes pos, target, shift and lift_s only")) },
             PlanRole::Reserve => if main_effort { return err(format!("{tc}: main_effort is an assault's")) },
         }
-        tasks.push(PlanTaskDef { sub, role, main_effort, obj, fire, via });
+        tasks.push(PlanTaskDef { sub, role, main_effort, obj, fire, via, phase_line, shift, lift_s });
     }
     if !tasks.iter().any(|t| t.role == PlanRole::Assault) { return err(format!("{ctx}: no assault ([[{ctx}.task]] role = \"assault\")")) }
     if tasks.iter().filter(|t| t.main_effort).count() > 1 { return err(format!("{ctx}: one main effort")) }

@@ -279,7 +279,9 @@ foxhole_cover_m = 0.3
 # fold until he commits it. Men who fall back are collected behind the fold. The commander
 # renews the attack after reorganising (H.Dv. 300; docs/03 V1: three assaults), so the attacks
 # come at intervals instead of the old scripted second wave at 20 min (compressed: historically
-# hours apart).
+# hours apart). The assaulting platoons fire a green flare on reaching the phase line 150 m short
+# of the wood edge, and the base of fire and the reserve lift their fire into the depth of the
+# wood (docs/16 §2.3; the line by rule: 150 m short of the objective, the shift 75 m beyond it).
 [[force]]
 label = "2. Kompanie"
 side = "german"
@@ -358,24 +360,28 @@ briefed = true           # orders given in the assembly area before the attack
 unit = "FJ Zug 1"
 role = "assault"
 obj = [200, 424]
+phase_line = [[0, 274], [520, 274]]   # 150 m short of the wood edge: green flare, the fire lifts
 
 [[force.plan.task]]
 unit = "FJ Zug 2"
 role = "assault"
 obj = [320, 424]
 main_effort = true
+phase_line = [[0, 274], [520, 274]]
 
 [[force.plan.task]]
 unit = "FJ Zug 3"
 role = "base_of_fire"
 pos = [170, 118]         # the fold crest: sees the wood edge ~310 m off
 target = [260, 426]
+shift = [260, 500]       # lifted into the depth of the wood
 
 [[force.plan.task]]
 unit = "FJ Zug 4"
 role = "reserve"
 pos = [390, 122]         # covering fire from the east end of the fold while held back
 target = [330, 426]
+shift = [330, 500]
 
 [outcome]
 kind = "attack"

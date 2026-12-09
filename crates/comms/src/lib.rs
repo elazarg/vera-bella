@@ -183,6 +183,23 @@ pub mod params {
     pub const INDICATE_P_BUTTONED: Param = Param::new(0.3, "1", D,
         "P(noticed) through periscopes and vision blocks (narrow fields, crews buttoned up saw little; docs/13 §5); estimate");
 
+    // --- signal flares (docs/16 §2.3) --------------------------------------------------------
+    pub const FLARE_S: Param = Param::new(3.0, "s", D,
+        "loading the signal pistol (Leuchtpistole, M8 pyrotechnic pistol) and firing a star; estimate");
+    pub const FLARE_HEIGHT_M: Param = Param::new(60.0, "m", C,
+        "a star fired from a 26.7 mm signal pistol bursts some 60-90 m up and burns ~6-8 s (H.Dv. 481-series pistol tables, \
+         FM 23-30 ground signals, read secondhand); the lower figure taken");
+    pub const FLARE_RANGE_M: Param = Param::new(2000.0, "m", D,
+        "a star cluster seen by day out to 1-2 km (far further at night); beyond any field modelled here; estimate");
+    pub const FLARE_P_FACING: Param = Param::new(0.9, "1", D,
+        "P(seen) by a man facing within 90 deg of it while it burns (several seconds, high in the sky); estimate");
+    pub const FLARE_P_AWAY: Param = Param::new(0.5, "1", D,
+        "P(seen) by a man facing away: caught from the corner of the eye, or pointed out by a comrade; estimate");
+    pub const FLARE_SUPPRESSED_FACTOR: Param = Param::new(0.5, "1", D,
+        "multiplier on P(seen) when nerve.suppression > 1 (head down in the dirt); estimate");
+    pub const FLARE_MISREAD: Param = Param::new(0.03, "1", D,
+        "P(a seen star's colour is mistaken, by day against the sky); estimate");
+
     /// All parameters, for the harness's provenance listing.
     pub fn all() -> Vec<(&'static str, Param)> {
         vec![
@@ -210,6 +227,9 @@ pub mod params {
             ("comms.hull_p_clear_open", HULL_P_CLEAR_OPEN), ("comms.hull_p_clear_shut", HULL_P_CLEAR_SHUT),
             ("comms.indicate_s", INDICATE_S), ("comms.indicate_max_m", INDICATE_MAX_M),
             ("comms.indicate_p_head_out", INDICATE_P_HEAD_OUT), ("comms.indicate_p_buttoned", INDICATE_P_BUTTONED),
+            ("comms.flare_s", FLARE_S), ("comms.flare_height_m", FLARE_HEIGHT_M), ("comms.flare_range_m", FLARE_RANGE_M),
+            ("comms.flare_p_facing", FLARE_P_FACING), ("comms.flare_p_away", FLARE_P_AWAY),
+            ("comms.flare_suppressed_factor", FLARE_SUPPRESSED_FACTOR), ("comms.flare_misread", FLARE_MISREAD),
         ]
     }
 }
@@ -225,7 +245,7 @@ pub fn source_level_db(channel: Channel) -> Option<f64> {
         Channel::Voice { shout: false } => Some(VOICE_NORMAL_DB_1M.v()),
         Channel::Voice { shout: true } => Some(VOICE_SHOUT_DB_1M.v()),
         Channel::Whistle => Some(WHISTLE_DB_1M.v()),
-        Channel::HandSignal | Channel::Runner { .. } | Channel::Radio { .. } | Channel::Vehicle { .. } | Channel::Indicate => None,
+        Channel::HandSignal | Channel::Runner { .. } | Channel::Radio { .. } | Channel::Vehicle { .. } | Channel::Indicate | Channel::Flare => None,
     }
 }
 
@@ -249,6 +269,7 @@ pub fn expected_duration(content: &Content, channel: Channel) -> f64 {
         Channel::Vehicle { phone: true, .. } => PHONE_S.v() + content.words() as f64 / VOICE_WORDS_PER_S.v(),
         Channel::Vehicle { phone: false, .. } => HULL_S.v() + content.words() as f64 / SHOUT_WORDS_PER_S.v(),
         Channel::Indicate => INDICATE_S.v(),
+        Channel::Flare => FLARE_S.v(),
     }
 }
 
@@ -449,6 +470,7 @@ pub fn summary(m: &Message) -> String {
         Channel::Radio { net } => format!("Radio {net:?}"),
         Channel::Vehicle { platform, phone } => format!("{} vehicle {}", if phone { "Telephone" } else { "Hull" }, platform.0),
         Channel::Indicate => "Tracer".to_string(),
+        Channel::Flare => "Flare".to_string(),
     };
     let to = match m.to {
         Addressee::Person(p) => format!("Person({})", p.0),
@@ -478,6 +500,7 @@ fn task_name(t: &Task) -> &'static str {
         Task::Move { .. } => "Move", Task::Halt => "Halt", Task::Defend { .. } => "Defend",
         Task::SupportByFire { .. } => "SupportByFire", Task::Assault { .. } => "Assault",
         Task::Suppress { .. } => "Suppress", Task::Withdraw { .. } => "Withdraw", Task::Rally { .. } => "Rally",
+        Task::Signal { .. } => "Signal",
     }
 }
 
@@ -623,6 +646,31 @@ fn receive(w: &World, msg: &Message, r: PersonId, rng: &mut Rng) -> Outcome {
         Channel::Radio { net } => radio(w, msg, net, r, rng),
         Channel::Vehicle { platform, phone } => at_vehicle(w, msg, platform, phone, r, rng),
         Channel::Indicate => indicate(w, msg, r, rng),
+        Channel::Flare => flare(w, msg, r, dst, rng),
+    }
+}
+
+/// A signal flare: seen by whoever is within `FLARE_RANGE_M` and has a sight line to the star
+/// (`FLARE_HEIGHT_M` over the place it was fired from: a wood's canopy or a crest can hide it),
+/// with a chance by where he is looking and how hard he is pinned; its colour now and then
+/// mistaken. Friend and enemy see it alike (the enemy does not know its meaning).
+fn flare(w: &World, msg: &Message, r: PersonId, dst: V3, rng: &mut Rng) -> Outcome {
+    let rp = w.person(r);
+    let d = msg.origin.dist(rp.pos);
+    if d > FLARE_RANGE_M.v() { return Outcome::Lost("flare too far") }
+    let star = msg.origin.with_z(w.ground_at(msg.origin) + FLARE_HEIGHT_M.v());
+    let sight = w.terrain.sight(dst, star);
+    if sight.blocked { return Outcome::Lost("flare hidden") }
+    let bearing = (msg.origin - rp.pos).angle();
+    let facing = angle_diff(bearing, rp.facing).abs() <= std::f64::consts::FRAC_PI_2;
+    let mut p = if facing { FLARE_P_FACING.v() } else { FLARE_P_AWAY.v() };
+    p *= sight.transmittance.clamp(0.0, 1.0) * w.smoke_transmittance(dst, star).clamp(0.0, 1.0) * rp.body.capacities.vision.clamp(0.0, 1.0);
+    if rp.nerve.suppression > 1.0 { p *= FLARE_SUPPRESSED_FACTOR.v(); }
+    if !rng.chance(p) { return Outcome::Lost("flare not seen") }
+    match msg.content {
+        Content::Code(c) if rng.chance(FLARE_MISREAD.v()) => Outcome::Got(Reception::Garbled, Content::Code(c.wrapping_add(1))),
+        Content::Code(_) => Outcome::Got(Reception::Clear, msg.content.clone()),
+        _ => Outcome::Got(Reception::Garbled, Content::Code(0)),
     }
 }
 
@@ -860,6 +908,7 @@ fn confuse_task(t: &Task, rng: &mut Rng) -> Task {
         Task::Suppress { target } => Task::Assault { obj: *target },
         Task::Withdraw { to } => Task::Rally { at: *to },
         Task::Rally { at } => Task::Withdraw { to: *at },
+        Task::Signal { cmd } => Task::Signal { cmd: *cmd },
     }
 }
 
@@ -873,7 +922,7 @@ fn jitter_task(t: &mut Task, sd: f64, rng: &mut Rng) {
         Task::Assault { obj } => *obj = jitter(*obj, sd, rng),
         Task::Suppress { target } => *target = jitter(*target, sd, rng),
         Task::Rally { at } => *at = jitter(*at, sd, rng),
-        Task::Halt => {}
+        Task::Halt | Task::Signal { .. } => {}
     }
 }
 

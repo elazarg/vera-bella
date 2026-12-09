@@ -254,11 +254,19 @@ fn give(w: &mut World, unit: UnitId, orders: &[OrderDef], briefed: bool, anchor:
             TriggerDef::Now => Trigger::Now,
             TriggerDef::At(t) => Trigger::AtTime(t),
             TriggerDef::Code(c) => Trigger::OnCode(pack::current().signals(side).whistle_code(c).unwrap_or_else(|| panic!("no whistle code for {c:?} in the signal plan of side {}", side.0))),
+            TriggerDef::Line(a, b) => phase_line(unit, a, b, anchor),
         };
         let ord = Order { id: o.id.unwrap_or(1000 * (k as u64 + 1) + unit.0 as u64), issuer: leader, to: unit, task: o.task.resolve(anchor, facing), trigger, fire_at_will: o.fire_at_will, issued_at: o.issued_s.unwrap_or(k as f64) };
         w.unit_mut(unit).orders.push(ord.clone());
         if briefed { for m in w.unit(unit).members.clone() { w.person_mut(m).belief.orders.push(ord.clone()); } } else { w.person_mut(leader).belief.orders.push(ord); }
     }
+}
+
+/// The trigger of a phase line `a`-`b` for `unit`, oriented so that `from` (where the unit
+/// starts) is on its near side (rb-core `Trigger::OnLine`: the far side is left of a→b).
+fn phase_line(unit: UnitId, a: V2, b: V2, from: V2) -> Trigger {
+    let (a, b) = if (b - a).cross(from - a) > 0.0 { (b, a) } else { (a, b) };
+    Trigger::OnLine { unit, a, b }
 }
 
 /// A commander's plan (`[force.plan]`, docs/16): in his belief, his own order (an assault on
@@ -273,6 +281,7 @@ fn plan(w: &mut World, u: UnitId, f: &ForceDef, p: &PlanDef) {
     let at = if p.briefed { -60.0 } else { 0.0 };
     let on_order = Trigger::OnCode(rb_doctrine::company::ON_ORDER);
     let main = p.main_obj();
+    let shift_flare = pack::current().signals(w.unit(u).side).flare_code(rb_core::c2::Command::ShiftFire);
     let mut k = 0u64;
     let mut mk = |to: UnitId, task: Task, trigger: Trigger| {
         k += 1;
@@ -287,8 +296,22 @@ fn plan(w: &mut World, u: UnitId, f: &ForceDef, p: &PlanDef) {
             PlanRole::Assault => t.obj.map(|obj| Task::Assault { obj }),
             PlanRole::BaseOfFire | PlanRole::Reserve => t.fire.map(|(pos, target)| Task::SupportByFire { pos, target }),
         };
+        // (the lift and the phase line's signal: docs/16 §2.3)
+        let mut sub_orders = vec![];
         if let Some(task) = first {
-            let o = mk(su, task, Trigger::Now);
+            sub_orders.push(mk(su, task, Trigger::Now));
+        }
+        if let Some((pos, target)) = t.fire {
+            let to = t.shift.unwrap_or_else(|| target + (target - pos).norm() * 100.0);
+            let lift = Task::SupportByFire { pos, target: to };
+            if let Some(c) = shift_flare { sub_orders.push(mk(su, lift.clone(), Trigger::OnCode(c))); }
+            if let Some(at) = t.lift_s { sub_orders.push(mk(su, lift, Trigger::AtTime(at))); }
+        }
+        if let Some((a, b)) = t.phase_line {
+            let from = w.unit_leader(su).map_or(f.at, |l| w.person(l).pos);
+            sub_orders.push(mk(su, Task::Signal { cmd: rb_core::c2::Command::ShiftFire }, phase_line(su, a, b, from)));
+        }
+        for o in sub_orders {
             held.push(o.clone());
             if p.briefed {
                 if let Some(l) = w.unit_leader(su) {
