@@ -1,0 +1,105 @@
+# 12. Extending coverage: a soft method
+
+The simulator should grow quickly to more eras, technologies, vehicles, support arms, terrain and
+arenas. This note says how we decide that a new piece is good enough, and in what order to add
+things. It is deliberately soft: there is no single correct measure, and we do not try to
+re-enact history.
+
+## 1. The standard: reasonably possible
+
+A result is acceptable when an informed reader, watching the replay and reading the summary, would
+say "that could have happened". It does not have to match what did happen. A historical action is
+one draw from a wide distribution; our seeds are other draws from it. We look for:
+
+- **Behaviour patterns.** Men take cover, bound, return fire, fall back and come again, surrender
+  when cornered, in the ways the period's sources describe. A pattern that sources call rare
+  (individual flight in WWII, troops standing in the open under aimed fire) should be rare.
+- **Rates and magnitudes.** Casualties per side, ammunition used, rounds per hit, the share of men
+  wounded vs killed, how many are out of the fight and for how long: within the range the sources
+  allow, which is often a factor of two or more.
+- **Timings.** How long an assault takes to cross a field, how long a firefight lasts before one
+  side gives way, how fast a message travels.
+- **Sensitivity.** Better troops, more men, better cover, surprise, or a lost leader move the
+  result in the direction and roughly the size the sources suggest.
+- **Nothing absurd.** No walking through walls, no men packed like electrons, no unit wiped out
+  to the last man without breaking, no perfect foresight.
+
+The validation bands in each pack (`rb validate`) are the quantitative part of this; the replay is
+the qualitative part. Both count; neither alone decides.
+
+## 2. Fit, then test on the next battle
+
+Calibration follows one loop:
+
+1. **Fit.** Tune parameters *and the approach* until the current battles look reasonably possible.
+   If a parameter has to be pushed to an implausible value to fit, the approach is wrong: change
+   the model, not the number.
+2. **Record what was fitted on what.** Each tuned parameter carries its grade (A measurement,
+   B trials, C combat records, D informed estimate, T tuned) and its source. A T parameter names
+   the scenarios it was tuned on (in the parameter's source text or the scenario's doc).
+3. **Test out of sample.** Add the next battle, era or arena *without retuning first*. Look at it
+   with the standard of §1. Where it holds, the approach generalises. Where it fails, decide
+   whether the new case needs a new mechanism (most likely if it is a new arm or era) or the
+   earlier fit was over-fitted (most likely if the same mechanism now looks wrong).
+4. **Refit across all battles,** never the new one alone. A change that helps the new battle and
+   hurts an old one is suspect.
+
+A battle used to tune a parameter is weak evidence for it. Maida's nerve parameters were fitted
+to Maida's own bands, so Maida passing them says little; the next Napoleonic action is the test.
+
+## 3. Grades of evidence, briefly
+
+- Prefer trials and records (A–C) for component rungs: weapon accuracy, wound lethality, march
+  rates, signal ranges. These rarely need refitting.
+- Accept informed estimates (D) and tuning (T) for behaviour: nerve, initiative, doctrine
+  thresholds. These are where refitting happens.
+- Popular history is useful for patterns (how units fought, what was normal and what was
+  remarkable), not for numbers. Memoirs give timings and behaviour; official histories give
+  strengths and outcomes; post-war analyses (operational research, casualty studies) give rates.
+- Treat famous anecdotes and S.L.A. Marshall-style claims with care (docs/03 §4).
+
+## 4. What a new piece of coverage needs
+
+Every addition (a battle, an era, a weapon family, a vehicle, a support arm, a terrain type) goes
+through the same short checklist.
+
+1. **Sources.** A short entry in the era's doc: two or three sources with grades, what they say
+   about behaviour, rates and timings, and what they disagree on.
+2. **Data first.** Whatever can be data goes in the era pack (organisation, weapons, wounds,
+   params, scenarios; docs/06, docs/11). Code only for genuinely new mechanisms, behind a flag or
+   inert when absent so other eras stay bit-identical (`rb fingerprint`).
+3. **A training-field drill.** Before a battle, a small no-live-fire drill or a component test
+   shows the mechanism working alone (a mortar section ranging in, a gun crew serving, a cavalry
+   squadron charging an empty field). It separates chaos from missing technique.
+4. **A first battle,** small and well documented, viewed in the gallery and measured.
+5. **Bands,** a few, wide, from the sources: outcome, casualties per side, duration, one or two
+   behaviour rates. Wide bands are fine; they are a tripwire, not a target.
+6. **The held-out check** of §2 when the next battle of the kind arrives.
+
+## 5. Order of growth
+
+Grow along the dependency chain so each step reuses the last (docs/09 phases 2–3):
+
+1. **Generality first** (cheap, unblocks everything): scenarios as data (2.7), per-pack params
+   (2.3), N sides (2.1), roles and weapons from packs (2.2, 2.4). New battles in existing eras
+   then cost an afternoon.
+2. **The world:** terrain mutation and walls that block (3.1, 3.2), work acts (3.8), structures
+   (3.9). Needed by engineers, sieges and fortifications.
+3. **Support arms as messages:** fire missions (3.6) give mortars and artillery without new
+   physics; channels and nets (3.5) give drums, bugles, flags, wire and radio.
+4. **Platforms:** carts and trucks (3.4), then platforms as targets and armour (3.7), then mounts
+   (3.10). Tanks, cavalry and logistics all ride on this.
+5. **Scale and time** (phase 4): larger battles, multi-day physiology, supply.
+
+Each step should come with one battle that needs it, chosen from an era where the sources are
+good: for example a mortar-supported 1944 company attack for fire missions, a 1916 trench raid
+with box barrage for channels, a Napoleonic cavalry charge for mounts, a medieval wall assault
+for structures.
+
+## 6. Speed
+
+- Everything CPU-heavy goes through the queue (`tools/rbq`, docs/08); results are cached by
+  binary and command.
+- Work on disjoint files in parallel; scenario and pack edits are data and rebuild in seconds.
+- Keep bit identity where behaviour is not meant to change; when it is meant to change, say which
+  bands moved and why in the commit message.
