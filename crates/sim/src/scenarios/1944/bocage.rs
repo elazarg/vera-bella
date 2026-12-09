@@ -8,7 +8,7 @@ pub fn scenario() -> Scenario {
         title: "Bocage field attack", subtitle: "Normandy · one 150 m field into the next hedgerow bank",
         section: Section::Battle, group: "", biome: Some("summer"),
         summary: "Normandy fields: US platoon attacks across one 150 m field onto a German platoon in the next hedgerow bank",
-        terrain: bocage_terrain, build: bocage, kind: Kind::Attack, attacker: US, objective: BOCAGE_OBJ, pack: "1944",
+        terrain: Arc::new(bocage_terrain), build: Arc::new(bocage), kind: Kind::Attack, ends: None, attacker: US, objective: BOCAGE_OBJ, pack: "1944",
         gallery_limit_s: DEFAULT_LIMIT_S, gallery_hz: None, gallery_seeds: None,
     }
 }

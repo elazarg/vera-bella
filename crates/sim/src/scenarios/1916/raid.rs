@@ -47,7 +47,7 @@ pub fn scenario() -> Scenario {
         title: "Trench raid by night", subtitle: "Western Front · wire gaps, box barrage, bombing along the trench",
         section: Section::Battle, group: "", biome: None,
         summary: "Trench raid, Western Front 1916 (exercise after the Petite Douve raid of Nov 1915): a British raiding party of 52 crosses no man's land at night through wire gaps under a box barrage, bombs along the German front trench, takes prisoners and withdraws on the whistle",
-        terrain: raid_terrain, build: raid, kind: Kind::Raid, attacker: BRITISH, objective: RAID_OBJ, pack: "1916",
+        terrain: Arc::new(raid_terrain), build: Arc::new(raid), kind: Kind::Raid, ends: None, attacker: BRITISH, objective: RAID_OBJ, pack: "1916",
         gallery_limit_s: DEFAULT_LIMIT_S, gallery_hz: None, gallery_seeds: None,
     }
 }

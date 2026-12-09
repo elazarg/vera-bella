@@ -9,7 +9,7 @@ pub fn scenario() -> Scenario {
         title: "US squad formations, mixed ground", subtitle: "Copse, wheat, wall, hedgerow, fold",
         section: Section::Drill, group: "Movement and formations", biome: None,
         summary: "Training field, mixed ground (copse, wheat, wall, hedgerow, fold): the US squad movement drill",
-        terrain: drills::field_mixed, build: drills::drill_squad_us, kind: Kind::Exercise, attacker: US, objective: drills::MOVE_TO, pack: "1944",
+        terrain: Arc::new(drills::field_mixed), build: Arc::new(drills::drill_squad_us), kind: Kind::Exercise, ends: None, attacker: US, objective: drills::MOVE_TO, pack: "1944",
         gallery_limit_s: 1200.0, gallery_hz: None, gallery_seeds: Some(1),
     }
 }

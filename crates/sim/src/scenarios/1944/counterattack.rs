@@ -9,7 +9,7 @@ pub fn scenario() -> Scenario {
         title: "Counterattack on a crest", subtitle: "German platoon v US platoon behind a farm wall",
         section: Section::Battle, group: "", biome: Some("late"),
         summary: "German platoon counterattacks a US platoon holding a crest line with a farm wall",
-        terrain: crest_terrain, build: counterattack, kind: Kind::Attack, attacker: GER, objective: CREST_OBJ, pack: "1944",
+        terrain: Arc::new(crest_terrain), build: Arc::new(counterattack), kind: Kind::Attack, ends: None, attacker: GER, objective: CREST_OBJ, pack: "1944",
         gallery_limit_s: DEFAULT_LIMIT_S, gallery_hz: None, gallery_seeds: None,
     }
 }

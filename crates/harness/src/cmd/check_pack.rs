@@ -12,7 +12,11 @@
 //!    weapons, area-fire munitions;
 //! 3. validation bands: metric names and scopes against the metric registry (`validate::MODULES`),
 //!    band arguments, band scenarios, the `[oro_ph]` table when a band needs it;
-//! 4. scenarios: every scenario that names the pack is built (forces, kit, orders, terrain;
+//! 4. scenario files (`scenarios/*.toml`, docs/11): unknown keys, organisation tables and
+//!    formed bodies, sides, points outside the map, formulas, orders, end conditions, troop
+//!    quality names, names shared with another scenario (rb-data `scenario`, rb-sim
+//!    `scenario_data::check`);
+//! 5. scenarios: every scenario that names the pack is built (forces, kit, orders, terrain;
 //!    nothing is stepped): a builder asking for an organisation table, army or munition the pack
 //!    lacks fails here.
 //!
@@ -56,6 +60,9 @@ fn check(target: &str) -> i32 {
         Err(e) => { println!("check-pack {target} ({from})\n  FAIL parse: {e}\ncheck-pack {target}: 1 problem"); return 1 }
     };
     println!("check-pack {} ({from}) · hash {} · {} files", pack.id, pack.hash_hex(), pack.files.len());
+    // (the scenarios listed below are this pack's files, not the built-in pack's)
+    rb_sim::scenario_data::use_pack(pack);
+    rb_sim::scenario_data::quiet();
     let mut problems = 0;
     let mut fail = |what: &str, e: &str| { println!("  FAIL {what}: {e}"); problems += 1; };
 
@@ -81,7 +88,14 @@ fn check(target: &str) -> i32 {
     }
     for e in &errs { fail("validation", e); }
 
-    // 4. Every scenario of the pack, built (not run).
+    // 4. The scenario files.
+    if era.is_some() {
+        let (n, errs) = rb_sim::scenario_data::check(pack);
+        if errs.is_empty() { if n > 0 { println!("  ok   scenario files: {n} ({})", pack.scenarios.iter().map(|s| s.0.trim_start_matches("scenarios/")).collect::<Vec<_>>().join(", ")); } }
+        for e in &errs { fail("scenario file", e); }
+    }
+
+    // 5. Every scenario of the pack, built (not run).
     if era.is_some() {
         let scs = mine(rb_sim::scenario::ready());
         let quiet = std::panic::take_hook();

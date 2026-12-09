@@ -9,7 +9,7 @@ pub fn scenario() -> Scenario {
         title: "Two orders in turn", subtitle: "One leader, two riflemen",
         section: Section::Other, group: "Order relay", biome: None,
         summary: "Order trace drill: one leader, two riflemen 30 m away, two orders in turn (one utterance at a time); no enemy",
-        terrain: relay_terrain, build: relay2, kind: Kind::Exercise, attacker: US, objective: RELAY_POINT, pack: "1944",
+        terrain: Arc::new(relay_terrain), build: Arc::new(relay2), kind: Kind::Exercise, ends: None, attacker: US, objective: RELAY_POINT, pack: "1944",
         gallery_limit_s: DEFAULT_LIMIT_S, gallery_hz: None, gallery_seeds: Some(1),
     }
 }

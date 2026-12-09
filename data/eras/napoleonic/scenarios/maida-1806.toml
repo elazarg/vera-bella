@@ -1,0 +1,52 @@
+# Maida, 4 July 1806 (docs/07 §7 N1): Kempt's light battalion, in line two deep, receives the
+# 1er Léger coming on in battalion column across the level plain. The first fight of formed
+# bodies: every man is a close-order controller (rb-doctrine `close_order`); the bodies and the
+# drill are the pack's (`[formed.*]`, doctrine `close_order` tables).
+# (Moved from crates/sim/src/scenarios/napoleonic/maida.rs; same runs bit for bit.)
+# Format: docs/11-scenario-authoring.md.
+#
+# Ground: a level, open sandy plain (Oman pp. 50-53), no cover; light wind from the west (the
+# sea breeze of the morning, grade D). The column starts 250 m from the line (the French came
+# down from the heights of Maida over ~3 km; the last 250 m are modelled, a scenario convention
+# that leaves the approach out). No artillery, no skirmishers: in the decisive phase the
+# skirmishers had run in (Oman p. 53).
+#
+# Scale (P9 cost, scenario convention): half strength on both sides, keeping the ratio of ~694
+# to ~1,600: four of Kempt's seven companies (~395) against one of the two battalions of the
+# 1er Léger (~800). Every man perceives every man in this open fight, so the full 2,300 cost
+# ~4x as much; the bands are shares and ratios, which half scale keeps.
+name = "maida-1806"
+order = 120
+title = "Maida"
+subtitle = "4 July 1806 · Calabria · British line v French column"
+section = "history"
+summary = "Maida, 4 Jul 1806 (docs/07 N1): Kempt's light battalion, 2 deep, receives the 1er Léger's two battalion columns on the open plain"
+wind = [2, 0]
+
+[map]
+size_m = [800, 700]
+cell_m = 4
+
+# Kempt's line, its companies abreast, two deep, facing the French; each company holds its place.
+[[force]]
+label = "Kempt's light battalion"
+formed = "kempt_light"
+companies = 4
+at = [400, 150]
+facing = "north"
+order = { task = "defend" }
+
+# The 1er Léger: column of divisions (two companies abreast), 250 m from the line, marching on
+# it and through it (each company straight on to 40 m behind the line).
+[[force]]
+label = "1er Léger"
+formed = "leger_battalion"
+per_row = 2
+at = [400, 400]
+facing = "south"
+order = { task = "assault", to_y = 110 }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = [400, 150]

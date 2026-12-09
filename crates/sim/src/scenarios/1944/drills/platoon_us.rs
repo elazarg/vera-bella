@@ -9,7 +9,7 @@ pub fn scenario() -> Scenario {
         title: "US platoon formations", subtitle: "Three squads, 1 km",
         section: Section::Drill, group: "Movement and formations", biome: None,
         summary: "Training field, open: US rifle platoon moves 1 km with the squad drill's formation changes, given by the platoon leader",
-        terrain: drills::field_open, build: drills::drill_platoon_us, kind: Kind::Exercise, attacker: US, objective: drills::MOVE_TO, pack: "1944",
+        terrain: Arc::new(drills::field_open), build: Arc::new(drills::drill_platoon_us), kind: Kind::Exercise, ends: None, attacker: US, objective: drills::MOVE_TO, pack: "1944",
         gallery_limit_s: 1200.0, gallery_hz: None, gallery_seeds: Some(1),
     }
 }

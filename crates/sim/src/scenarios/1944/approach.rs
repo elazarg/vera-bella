@@ -9,7 +9,7 @@ pub fn scenario() -> Scenario {
         title: "Long approach to contact", subtitle: "3.2 km at the walk onto the walled position",
         section: Section::Battle, group: "", biome: None,
         summary: "Long approach: a US platoon moves to contact at the walk, 3.2 km onto the hedgerow position (Element tier on the march; run with --limit 3600)",
-        terrain: approach_terrain, build: approach, kind: Kind::Attack, attacker: US, objective: APPROACH_OBJ, pack: "1944",
+        terrain: Arc::new(approach_terrain), build: Arc::new(approach), kind: Kind::Attack, ends: None, attacker: US, objective: APPROACH_OBJ, pack: "1944",
         gallery_limit_s: 3600.0, gallery_hz: None, gallery_seeds: Some(1),
     }
 }

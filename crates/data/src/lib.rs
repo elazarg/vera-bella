@@ -16,8 +16,10 @@ use std::sync::OnceLock;
 
 pub mod bands;
 pub mod catalogue;
+pub mod expr;
 pub mod formed;
 pub mod org;
+pub mod scenario;
 pub mod toml;
 
 pub use toml::{Table, Value};
@@ -34,7 +36,8 @@ pub(crate) fn err<T>(msg: impl Into<String>) -> Result<T> { Err(Error(msg.into()
 
 /// An era pack, parsed: every file's top-level keys merged into one root table (files only
 /// organise the data; a key may not be defined in two files, arrays of tables append in file
-/// order).
+/// order), except the scenario files (`scenarios/*.toml`, one scenario each: [`scenario`]),
+/// kept apart.
 #[derive(Debug)]
 pub struct Pack {
     /// `id` of `pack.toml`.
@@ -46,6 +49,9 @@ pub struct Pack {
     /// Relative paths of the files, sorted.
     pub files: Vec<String>,
     pub root: Table,
+    /// The scenario files (`scenarios/<name>.toml`): (path, table), in path order. Hashed with
+    /// the rest, not merged into `root`.
+    pub scenarios: Vec<(String, Table)>,
     /// `[doctrine.<id>]` tables with their `parent` chains resolved (see [`Pack::doctrine`]).
     doctrines: Vec<(String, Table)>,
 }
@@ -57,12 +63,14 @@ impl Pack {
         files.sort_by(|a, b| a.0.cmp(b.0));
         let mut h = Fnv::new();
         let mut root = Table::default();
+        let mut scenarios = vec![];
         for (path, src) in &files {
             h.write(path.as_bytes());
             h.write(&[0]);
             h.write(&(src.len() as u64).to_le_bytes());
             h.write(src.as_bytes());
             let t = toml::parse(src).map_err(|e| Error(format!("{path}: {e}")))?;
+            if path.starts_with("scenarios/") { scenarios.push((path.to_string(), t)); continue }
             root.absorb(t).map_err(|e| Error(format!("{path}: {e}")))?;
         }
         if !files.iter().any(|f| f.0 == "pack.toml") { return err("pack.toml missing") }
@@ -73,7 +81,7 @@ impl Pack {
             let t = resolve_doctrine(&root, &k)?;
             doctrines.push((k, t));
         }
-        Ok(Pack { id, title, hash: h.0, files: files.iter().map(|f| f.0.to_string()).collect(), root, doctrines })
+        Ok(Pack { id, title, hash: h.0, files: files.iter().map(|f| f.0.to_string()).collect(), root, scenarios, doctrines })
     }
 
     /// The hash as 16 hex digits.

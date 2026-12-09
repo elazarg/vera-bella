@@ -9,7 +9,7 @@ pub fn scenario() -> Scenario {
         title: "Pair assault with grenades", subtitle: "Two grenades a man",
         section: Section::Cqb, group: "Trench fighting", biome: None,
         summary: "Close combat: cqb-pair with two grenades a man",
-        terrain: exercises::bay_terrain, build: exercises::pair_grenade, kind: Kind::Exercise, attacker: US, objective: V2::new(80.0, 80.0), pack: "1944",
+        terrain: Arc::new(exercises::bay_terrain), build: Arc::new(exercises::pair_grenade), kind: Kind::Exercise, ends: None, attacker: US, objective: V2::new(80.0, 80.0), pack: "1944",
         gallery_limit_s: 180.0, gallery_hz: Some(5), gallery_seeds: Some(1),
     }
 }

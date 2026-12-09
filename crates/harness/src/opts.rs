@@ -176,7 +176,11 @@ pub fn scenarios(o: &Opts) -> Vec<Scenario> {
 pub fn select_pack(a: &Opts) {
     let fail = |what: &str, e: rb_data::Error| -> ! { eprintln!("{what}: {e}"); std::process::exit(2) };
     if let Some(dir) = &a.pack {
-        if let Err(e) = rb_data::load_dir(std::path::Path::new(dir)).and_then(rb_sim::pack::select) { fail(&format!("pack {dir}"), e) }
+        // (its scenario files are listed in place of the built-in pack's: edits run without a rebuild)
+        match rb_data::load_dir(std::path::Path::new(dir)) {
+            Ok(p) => { rb_sim::scenario_data::use_pack(p); if let Err(e) = rb_sim::pack::select(p) { fail(&format!("pack {dir}"), e) } }
+            Err(e) => fail(&format!("pack {dir}"), e),
+        }
     } else if let Some(id) = &a.era {
         let p = rb_data::builtin(id).unwrap_or_else(|| { eprintln!("--era {id}: no built-in pack {id} (built-in: {})", rb_data::BUILTIN.join(", ")); std::process::exit(2) });
         if let Err(e) = rb_sim::pack::select(p) { fail(&format!("pack {id}"), e) }

@@ -8,7 +8,7 @@ pub fn scenario() -> Scenario {
         title: "One order by voice", subtitle: "Leader sends a rifleman to a point",
         section: Section::Other, group: "Order relay", biome: None,
         summary: "Order trace drill: a leader in quiet open ground sends one rifleman 30 m away to a point 200 m off; no enemy",
-        terrain: relay_terrain, build: relay, kind: Kind::Exercise, attacker: US, objective: RELAY_POINT, pack: "1944",
+        terrain: Arc::new(relay_terrain), build: Arc::new(relay), kind: Kind::Exercise, ends: None, attacker: US, objective: RELAY_POINT, pack: "1944",
         gallery_limit_s: DEFAULT_LIMIT_S, gallery_hz: None, gallery_seeds: Some(1),
     }
 }

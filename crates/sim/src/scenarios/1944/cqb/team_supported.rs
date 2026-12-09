@@ -9,7 +9,7 @@ pub fn scenario() -> Scenario {
         title: "Fire team with MG support", subtitle: "M1919 across the trench from 70 m",
         section: Section::Cqb, group: "Trench fighting", biome: None,
         summary: "Close combat: cqb-team with an M1919 firing across the trench from 70 m to the west",
-        terrain: exercises::trench_end_terrain, build: exercises::team_supported, kind: Kind::Exercise, attacker: US, objective: V2::new(80.0, 80.0), pack: "1944",
+        terrain: Arc::new(exercises::trench_end_terrain), build: Arc::new(exercises::team_supported), kind: Kind::Exercise, ends: None, attacker: US, objective: V2::new(80.0, 80.0), pack: "1944",
         gallery_limit_s: 180.0, gallery_hz: Some(5), gallery_seeds: Some(1),
     }
 }

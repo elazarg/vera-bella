@@ -9,7 +9,7 @@ pub fn scenario() -> Scenario {
         title: "German Zug attack", subtitle: "Objective 450 m ahead",
         section: Section::Drill, group: "Platoon attack · blank fire", biome: None,
         summary: "Training field, blank fire: Zug attack on a marked objective 450 m ahead",
-        terrain: drills::field_mixed, build: drills::drill_attack_ger, kind: Kind::Exercise, attacker: GER, objective: drills::ATTACK_OBJ, pack: "1944",
+        terrain: Arc::new(drills::field_mixed), build: Arc::new(drills::drill_attack_ger), kind: Kind::Exercise, ends: None, attacker: GER, objective: drills::ATTACK_OBJ, pack: "1944",
         gallery_limit_s: 1200.0, gallery_hz: None, gallery_seeds: Some(1),
     }
 }

@@ -1,0 +1,113 @@
+# hedgerow: a US rifle platoon attacks a German platoon behind a stone wall at a wood edge.
+# (Moved from crates/sim/src/scenarios/1944/hedgerow.rs; same runs bit for bit.)
+# Format: docs/11-scenario-authoring.md.
+order = 10
+title = "Attack on a walled position"
+subtitle = "Open rolling ground · ~1 km approach"
+section = "battle"
+biome = "summer"
+summary = "US rifle platoon attacks a German platoon behind a stone wall across ~1 km of open rolling ground"
+
+# Hedgerow country, 600 m × 1600 m. A German platoon holds a low stone wall along a wood edge
+# at y ≈ 1100; a US platoon starts behind a low ridge at y ≈ 120 with orders to take the wall.
+[map]
+size_m = [600, 1600]
+cell_m = 4
+relief = "open_field"    # farmland micro-relief (grade D)
+# a low ridge at y = 380, a gentle rise northward and rolling ground
+height = "7 * exp(-((y - 380) / 90)^2) + (0.006 * y + 1.5 * (sin(x / 120) * cos(y / 210)))"
+
+[[map.vegetation]]
+label = "standing wheat"
+where = "620 <= y && y < 820"
+height_m = 0.9
+extinction = 0.04
+
+[[map.vegetation]]
+label = "wood behind the German line"
+where = "y > 1115"
+height_m = 15.0
+extinction = 0.12
+
+[[map.vegetation]]
+label = "copse"
+where = "80 <= x && x < 160 && 880 <= y && y < 960"
+height_m = 6.0
+extinction = 0.15
+
+[[map.wall]]
+label = "German line: low stone wall at the wood edge"
+from = [60, 1100]
+to = [540, 1100]
+height_m = 0.8
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+label = "broken field wall halfway"
+from = [200, 760]
+to = [330, 760]
+height_m = 1.0
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+from = [400, 770]
+to = [470, 772]
+height_m = 1.0
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+label = "hedgerow on the west flank"
+from = [60, 300]
+to = [60, 1080]
+height_m = 2.5
+thickness_m = 1.5
+material = "hedge"
+
+[[force]]
+label = "US rifle platoon"
+unit = "us_platoon"
+at = [300, 120]
+facing = "north"
+order = { task = "assault", obj = [300, 1100] }
+
+[[force]]
+label = "German platoon on the wall"
+unit = "german_platoon"
+at = [300, 1106]
+facing = "south"
+frontage_m = 360
+posture = "kneeling"
+order = { task = "defend" }    # where it stands, facing its front
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = [300, 1100]
+
+# The attack's end rules, written out (the same as kind = "attack" alone).
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+label = "wall taken"
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 60, at_least = 4 }
+clear = { side = "defender", within_m = 120 }
+
+[[outcome.end]]
+label = "wall held at the time limit"
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 150 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

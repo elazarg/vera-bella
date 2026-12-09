@@ -8,7 +8,7 @@ pub fn scenario() -> Scenario {
         title: "Lanzerath ridge", subtitle: "16 Dec 1944 · Ardennes · I&R platoon holds a wood edge",
         section: Section::History, group: "", biome: Some("snow"),
         summary: "Lanzerath ridge, 16 Dec 1944 (docs/03 V1): a US I&R platoon in foxholes at a wood edge meets frontal assaults by German paratroop platoons across open pasture",
-        terrain: lanzerath_terrain, build: lanzerath, kind: Kind::Attack, attacker: GER, objective: LANZERATH_OBJ, pack: "1944",
+        terrain: Arc::new(lanzerath_terrain), build: Arc::new(lanzerath), kind: Kind::Attack, ends: None, attacker: GER, objective: LANZERATH_OBJ, pack: "1944",
         gallery_limit_s: DEFAULT_LIMIT_S, gallery_hz: None, gallery_seeds: None,
     }
 }

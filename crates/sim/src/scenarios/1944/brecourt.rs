@@ -105,7 +105,7 @@ pub fn scenario() -> Scenario {
         title: "Brécourt Manor", subtitle: "6 Jun 1944 · Normandy · 13 paratroopers v a gun battery",
         section: Section::History, group: "", biome: Some("summer"),
         summary: "Brécourt Manor, 6 Jun 1944 (docs/03 V2): 13 men of E Co. 506th PIR, two M1919s as a base of fire, assault along a trench held by ~53 Germans at a 105 mm battery",
-        terrain: brecourt_terrain, build: brecourt, kind: Kind::Attack, attacker: US, objective: BRECOURT_OBJ, pack: "1944",
+        terrain: Arc::new(brecourt_terrain), build: Arc::new(brecourt), kind: Kind::Attack, ends: None, attacker: US, objective: BRECOURT_OBJ, pack: "1944",
         gallery_limit_s: DEFAULT_LIMIT_S, gallery_hz: None, gallery_seeds: None,
     }
 }

@@ -14,6 +14,8 @@ const P1944: PackFiles = &[
     ("org/us.toml", include_str!("../../../data/eras/1944/org/us.toml")),
     ("org/german.toml", include_str!("../../../data/eras/1944/org/german.toml")),
     ("validation.toml", include_str!("../../../data/eras/1944/validation.toml")),
+    ("scenarios/hedgerow.toml", include_str!("../../../data/eras/1944/scenarios/hedgerow.toml")),
+    ("scenarios/drill-squad-us.toml", include_str!("../../../data/eras/1944/scenarios/drill-squad-us.toml")),
 ];
 const P1916: PackFiles = &[
     ("pack.toml", include_str!("../../../data/eras/1916/pack.toml")),
@@ -35,6 +37,7 @@ const NAPOLEONIC: PackFiles = &[
     ("org/british.toml", include_str!("../../../data/eras/napoleonic/org/british.toml")),
     ("org/french.toml", include_str!("../../../data/eras/napoleonic/org/french.toml")),
     ("validation.toml", include_str!("../../../data/eras/napoleonic/validation.toml")),
+    ("scenarios/maida-1806.toml", include_str!("../../../data/eras/napoleonic/scenarios/maida-1806.toml")),
 ];
 
 /// Every built-in pack (rb-data `BUILTIN`), by id.

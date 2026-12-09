@@ -1,0 +1,91 @@
+# drill-squad-us: training-field drill without live enemy (rb-sim `drills`): a US rifle squad
+# moves 1 km on a timetable of formations (FM 21-100, 1941; FM 22-5; FM 7-10, 1944).
+# (Moved from crates/sim/src/scenarios/1944/drills/squad_us.rs; same runs bit for bit.)
+# Format: docs/11-scenario-authoring.md.
+order = 300
+title = "US squad formations"
+subtitle = "Open field · column, wedge, skirmishers"
+section = "drill"
+group = "Movement and formations"
+summary = "Training field, open: US rifle squad moves 1 km; column, wedge, halt, resume, skirmishers, column on signal"
+
+[gallery]
+limit_s = 1200
+seeds = 1
+
+# The training field, 600 × 1300 m, open: farmland micro-relief and a long gentle rise
+# (rb-sim `drills::field_open`).
+[map]
+size_m = [600, 1300]
+cell_m = 4
+relief = "open_field"
+height = "0.004 * y + 0.6 * sin(x / 110) * cos(y / 190)"
+
+# The squad of the platoon table alone, in file at 10 m from the start line, facing north.
+[[force]]
+unit = "us_platoon"
+layout = "squad_file"
+at = [300, 100]
+facing = "north"
+
+# The exercise briefing: each order in force from its time (the squad leader passes each
+# change by signal or word, his drill's business).
+[[force.timetable]]
+at_s = 0
+task = "move"
+to = [300, 1100]
+formation = "file"
+
+[[force.timetable]]
+at_s = 120
+task = "move"
+to = [300, 1100]
+formation = "wedge"
+
+[[force.timetable]]
+at_s = 240
+task = "halt"
+
+[[force.timetable]]
+at_s = 270
+task = "move"
+to = [300, 1100]
+formation = "wedge"
+
+[[force.timetable]]
+at_s = 330
+task = "move"
+to = [300, 1100]
+formation = "skirmish"
+
+[[force.timetable]]
+at_s = 450
+task = "move"
+to = [300, 1100]
+formation = "file"
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [300, 1100]
+
+# A drill is over once the squad is at rest at its destination, or at the time limit (the same
+# as the built-in exercise rules for a drill).
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+label = "arrived and at rest"
+result = "attacker_took_objective"
+at_rest = { side = "attacker", after_s = 30 }
+near = { side = "attacker", within_m = 25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+time_up = true
+near = { side = "attacker", within_m = 25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

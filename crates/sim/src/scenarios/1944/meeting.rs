@@ -9,7 +9,7 @@ pub fn scenario() -> Scenario {
         title: "Meeting engagement", subtitle: "Both platoons advance up a valley and collide",
         section: Section::Battle, group: "", biome: Some("late"),
         summary: "Both platoons advance along a valley with copses and walls and meet",
-        terrain: crest_terrain, build: meeting, kind: Kind::Meeting, attacker: US, objective: V2 { x: 300.0, y: 800.0 }, pack: "1944",
+        terrain: Arc::new(crest_terrain), build: Arc::new(meeting), kind: Kind::Meeting, ends: None, attacker: US, objective: V2 { x: 300.0, y: 800.0 }, pack: "1944",
         gallery_limit_s: DEFAULT_LIMIT_S, gallery_hz: None, gallery_seeds: None,
     }
 }

@@ -9,7 +9,7 @@ pub fn scenario() -> Scenario {
         title: "German Zug formations", subtitle: "Three Gruppen, 1 km",
         section: Section::Drill, group: "Movement and formations", biome: None,
         summary: "Training field, open: German Zug moves 1 km with the Gruppe drill's formation changes, given by the Zugführer",
-        terrain: drills::field_open, build: drills::drill_platoon_ger, kind: Kind::Exercise, attacker: GER, objective: drills::MOVE_TO, pack: "1944",
+        terrain: Arc::new(drills::field_open), build: Arc::new(drills::drill_platoon_ger), kind: Kind::Exercise, ends: None, attacker: GER, objective: drills::MOVE_TO, pack: "1944",
         gallery_limit_s: 1200.0, gallery_hz: None, gallery_seeds: Some(1),
     }
 }

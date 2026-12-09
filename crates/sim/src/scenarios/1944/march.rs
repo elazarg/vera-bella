@@ -9,7 +9,7 @@ pub fn scenario() -> Scenario {
         title: "Company road march", subtitle: "Three platoons, 3.25 km, no enemy",
         section: Section::Other, group: "", biome: None,
         summary: "Company road march: three platoons in wedges walk 3.25 km over rolling farmland; no enemy",
-        terrain: march_terrain, build: march, kind: Kind::Exercise, attacker: US, objective: MARCH_OBJ, pack: "1944",
+        terrain: Arc::new(march_terrain), build: Arc::new(march), kind: Kind::Exercise, ends: None, attacker: US, objective: MARCH_OBJ, pack: "1944",
         gallery_limit_s: 3000.0, gallery_hz: None, gallery_seeds: Some(1),
     }
 }

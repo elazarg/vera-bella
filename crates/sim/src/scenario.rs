@@ -12,6 +12,7 @@ use rb_core::rng::tag;
 use rb_core::terrain::Terrain;
 use rb_core::world::{NoiseField, SideInfo, World};
 use rb_core::{PersonId, Rng, Side, UnitId, V2};
+use std::sync::Arc;
 
 /// Time limit of a scenario run unless one is given (`ScenarioConfig::default`), s.
 pub const DEFAULT_LIMIT_S: f64 = 1800.0;
@@ -227,9 +228,15 @@ impl Section {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status { Ready, Wip }
 
-/// A scenario: terrain, forces, orders and the end condition, and how it is presented. One file
-/// per scenario under `crates/sim/src/scenarios/<era>/` with `pub fn scenario() -> Scenario`,
-/// registered by crates/sim/build.rs (no list to edit).
+/// Makes a scenario's terrain.
+pub type TerrainFn = Arc<dyn Fn() -> Terrain + Send + Sync>;
+/// Builds a scenario's world (forces, kit, orders) on its terrain.
+pub type BuildFn = Arc<dyn Fn(&ScenarioConfig, &Terrain) -> World + Send + Sync>;
+
+/// A scenario: terrain, forces, orders and the end condition, and how it is presented. Either a
+/// data file of its pack (`data/eras/<pack>/scenarios/<name>.toml`, [`crate::scenario_data`],
+/// docs/11) or, for what needs code, one Rust file under `crates/sim/src/scenarios/<era>/`
+/// with `pub fn scenario() -> Scenario`, registered by crates/sim/build.rs (no list to edit).
 #[derive(Clone)]
 pub struct Scenario {
     pub name: &'static str,
@@ -244,9 +251,12 @@ pub struct Scenario {
     pub group: &'static str,
     pub biome: Option<&'static str>,
     pub summary: &'static str,
-    pub terrain: fn() -> Terrain,
-    pub build: fn(&ScenarioConfig, &Terrain) -> World,
+    pub terrain: TerrainFn,
+    pub build: BuildFn,
     pub kind: Kind,
+    /// Named end conditions (a data scenario's `[[outcome.end]]`) that replace the built-in
+    /// rules of `kind` (`crate::outcome`); `None`: those rules.
+    pub ends: Option<Arc<Vec<rb_data::scenario::End>>>,
     pub attacker: Side,
     pub objective: V2,
     /// Id of the era pack the scenario is built from (a built-in pack, rb-data `BUILTIN`; docs/06
@@ -261,9 +271,11 @@ pub struct Scenario {
     pub gallery_seeds: Option<u32>,
 }
 
-/// Every scenario, `Wip` ones included, in `order`.
+/// Every scenario, `Wip` ones included, in `order`: the Rust ones and the data files of the
+/// packs (`scenario_data::scenarios`).
 pub fn all() -> Vec<Scenario> {
     let mut v = crate::scenarios::collect();
+    v.extend(crate::scenario_data::scenarios());
     v.sort_by(|a, b| a.order.cmp(&b.order).then(a.name.cmp(b.name)));
     v
 }
@@ -293,4 +305,5 @@ pub mod prelude {
     pub use rb_core::world::{AreaFire, SideInfo, World};
     pub use rb_core::{PersonId, Side, UnitId, V2};
     pub use std::f64::consts::FRAC_PI_2;
+    pub use std::sync::Arc;
 }
