@@ -41,8 +41,8 @@ Each hit and each death was logged (an env-gated `eprintln` in `RegionalBody::ap
 1. **The roster changed under the metric.** Kommerscheidt and Singling (vehicle battles, added
    with docs/13-14) give about half of all bullet casualties, and in them German and US tank
    MGs fire 15-25-round bursts from a mount with 0.6 mrad dispersion: the man a burst is laid
-   on takes on average 3.7 bullets. Men first hit by a tank MG were 18 % of all bullet
-   casualties and died at 0.80 (Singling bullet 0.75, Kommerscheidt 0.57). The infantry-only
+   on takes on average 3.7 bullets. Men first hit by a tank MG were a fifth to a quarter of
+   all bullet casualties and died at 0.78-0.80 (Singling bullet 0.75, Kommerscheidt 0.57). The infantry-only
    battles were where they had been: bullet 0.39 (Lanzerath 0.47, bocage 0.38, hedgerow 0.23).
 2. **Multiple hits per man.** 42 % of bullet casualties took two or more bullets (dead 0.59-
    0.65); of the follow-up hits, about half struck men already down: the rest of the same burst
@@ -82,20 +82,52 @@ Maida or the 1916 raid (held out, §5).
 
 ## 4. Results
 
-`rb validate --runs 24`, before (6456f52) and after:
+`rb validate --runs 24` on 3d160ee (the same tree as the measurements; its other changes are
+another agent's) before and after (`rbq` jobs 1069 and 1181). Every band not listed kept its
+status, with seed noise only:
 
-RESULTS_TABLE
+| band | before | after | |
+|---|---|---|---|
+| killed / men hit, bullet wounds only (0.20-0.35) | 0.49 MISS | 0.43 MISS | moved on purpose; the rest is the tank MG bursts (§6) |
+| killed / men hit, fragment wounds only (0.03-0.30) | 0.40 MISS | 0.25 ok | moved on purpose |
+| survivor wounds: thorax (0.05-0.13) | 0.12 ok | 0.13 MISS (edge) | more torso-wounded men are alive at the end; see below |
+| survivor wounds: upper limbs (0.20-0.33) | 0.23 | 0.22 | ok |
+| (no band) killed / men hit, all men | 0.50 | 0.41 | |
+| (no band) bullet and fragment wounds | 0.69 | 0.56 | |
+| lanzerath: frontal assaults fail (0.80-1.00) | 0.75 MISS | 0.79 MISS | noise (0.83 ok in a second run) |
+| singling: crewmen hit per vehicle lost (0.40-2.00) | 2.76 MISS | 2.40 MISS | noise (2.54 in the second run) |
+| singling: US men incapacitated (5-20) | 20.0 ok | 17.3 ok | |
 
-Per region, one bullet, 8 runs per scenario (before -> after): head 0.53 -> 0.50, neck 0.62 ->
-0.47, thorax 0.46 -> 0.49 (Lanzerath 0.67 -> 0.72, n = 29), abdomen 0.30 -> 0.39, AIS 4 0.33 ->
-0.22. Fragments, one burst (before -> after): grenade-only casualties 0.34 -> 0.20 (one
-fragment 0.19 -> 0.08), shell-fragment casualties 0.50 -> 0.36.
+A second 24-run validate with the thorax fragment row less cut (AIS >= 4 0.16 instead of 0.10)
+gave bullet 0.42, fragment 0.26, survivor thorax 0.14: the thorax share does not follow that
+row, so the row was put back. The thorax share of the surviving wounded is 0.13-0.14 against
+Reister's 8.3 % (band top 0.13) because the runs' survivors are the men alive at the end, while
+Reister's non-fatal wounded exclude those who died of wounds later (3.4 % of men hit, thorax 21 %
+of them; Reister T38, T45): bleeding that follows the pressure keeps more torso-wounded men alive
+to the end of a run, some of whom would have been DOW. Left as it is; the band is not changed.
+
+1916 raid (no lethality band; held out): bullet 0.62 -> 0.51, fragment 0.52 -> 0.31; raid
+withdrawal 0.58 -> 0.62 ok, prisoners 6.3 -> 7.2 ok, raiders incapacitated or taken 0.55 ->
+0.57 (MISS before and after).
+
+Per region, men hit by one bullet, 8 runs per scenario of the 1944 roster (before -> after):
+head 0.55 -> 0.50, neck 0.68 -> 0.47, thorax 0.53 -> 0.49, abdomen 0.35 -> 0.39 (n ~ 35),
+pelvis 0.44 -> 0.22, legs 0.09 -> 0.05, arms 0.03 -> 0.02; AIS 4 0.41 -> 0.22, AIS 5 0.78 ->
+0.79. All bullet casualties 0.50 -> 0.44 in the same runs: men first hit by an infantry weapon
+0.41 -> 0.36, by a tank MG 0.78 -> 0.67. Fragments (men with fragment wounds only): grenade
+0.34 -> 0.20 (one fragment 0.19 -> 0.08, 10 or more 0.91 -> 0.85), shell fragments 0.50 ->
+0.36.
 
 ## 5. Held out
 
 Maida (napoleonic, musket balls) and the 1916 raid were not looked at while tuning.
 
-HELDOUT
+- **Maida** (musket balls, all eight bands): unchanged status, all ok after (attacker breaks
+  1.00, melee 0.17, volleys 3.2, first volley 108 m, gap 15.6 m, defender 0.11, attacker 0.33,
+  ratio 5.9); killed / men hit 0.06 as before (musket balls at 1-2 kJ fall below the bullet AIS
+  reference energy).
+- **1916 raid**: no lethality band; bullet 0.51 and fragment 0.31 per man hit after (above the
+  1944 bands; the raid is fought at a few metres, in and round the enemy trench). Its three bands keep their status (above).
 
 ## 6. Open
 

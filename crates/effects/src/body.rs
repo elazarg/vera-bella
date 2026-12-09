@@ -58,13 +58,11 @@ const AIS_BULLET: [[f64; 6]; 7] = [
 /// with fragment wounds only. A small fragment mostly makes a skin and muscle wound (AIS 1-2)
 /// and only now and then reaches a vessel, the lung or the brain: weight moved to AIS 1-2,
 /// most of it from AIS 4-6; AIS 3, which with the several wounds of a near burst still puts a
-/// man down (INCAP), was cut least. The thorax keeps more of its AIS 4-5 (a fragment through
-/// the chest wall makes a haemopneumothorax): with the thorax row cut like the others the
-/// thorax share of the surviving wounded rose above Reister's band (0.13).
+/// man down (INCAP), was cut least.
 const AIS_FRAG: [[f64; 6]; 7] = [
     [0.25, 0.35, 0.20, 0.10, 0.07, 0.03],
     [0.25, 0.35, 0.25, 0.08, 0.05, 0.02],
-    [0.20, 0.40, 0.24, 0.12, 0.04, 0.00],
+    [0.30, 0.40, 0.20, 0.08, 0.02, 0.00],
     [0.25, 0.40, 0.25, 0.08, 0.02, 0.00],
     [0.35, 0.40, 0.20, 0.05, 0.00, 0.00],
     [0.60, 0.35, 0.05, 0.00, 0.00, 0.00],
