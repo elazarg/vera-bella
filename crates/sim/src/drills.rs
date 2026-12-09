@@ -50,7 +50,9 @@ pub const FM_OBJ: V2 = V2 { x: 300.0, y: 400.0 };
 pub const ATTACK_OBJ: V2 = V2 { x: 300.0, y: 550.0 };
 pub const MOVE_TO: V2 = V2 { x: 300.0, y: START_Y + MOVE_M };
 
-pub fn is_drill(name: &str) -> bool { name.starts_with("drill-") }
+/// A training-field drill: a scenario of section `Drill`, whatever its name (a copy of a drill
+/// file under another name is the same drill).
+pub fn is_drill(sc: &Scenario) -> bool { sc.section == Section::Drill }
 
 /// The training field, 600 × 1300 m, open: farmland micro-relief and a long gentle rise.
 pub fn field_open() -> Terrain {
@@ -688,4 +690,32 @@ pub fn summary_rows(ms: &[&DrillMetrics]) -> Vec<(String, String)> {
         rows.push(("  squad moving within 60 s".into(), format!("{:6.2}", ump.iter().filter(|u| u.unit_moving_after_60s).count() as f64 / n)));
     }
     rows
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::experiment::Experiment;
+
+    /// A drill is known by its section, not its name (review of b2c6ed5, finding 5): a copy of
+    /// the squad drill file under another name runs man by man like the original and ends by
+    /// the same rule, so it runs the same.
+    #[test]
+    fn a_renamed_drill_runs_like_the_original() {
+        let sc = crate::scenario::find("drill-squad-us").unwrap();
+        let mut copy = sc.clone();
+        copy.name = "formation-walk";
+        let cfg = ScenarioConfig { seed: 2, time_limit_s: 400.0, ..Default::default() };
+        let ground = (sc.terrain)();
+        let run = |s: &Scenario| {
+            assert!(is_drill(s));
+            let e = Experiment::resolve(s, &cfg, true, &Umpire::default());
+            assert!(!e.lod, "{}: a drill runs man by man", s.name);
+            let (sim, mut r) = e.run(&ground, false, false);
+            r.cpu_s = 0.0;
+            format!("{:?} {:?} {:?}", sim.w.persons, sim.w.log.events.len(), r)
+        };
+        assert_eq!(run(&sc), run(&copy));
+        assert!(registry().iter().all(is_drill));
+    }
 }

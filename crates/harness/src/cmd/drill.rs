@@ -4,7 +4,7 @@ use crate::{build, opts::{sim_opts, Opts}, pool};
 use rb_sim::scenario::{Quality, ScenarioConfig};
 
 pub const CMD: Command = Command { name: "drill", group: Group::Sim, run: main, help:
-"  rb drill  [--runs N] [--scenario drill-NAME]      training field: measures of order (spacing, shape, cohesion,
+"  rb drill  [--runs N] [--scenario NAME|all]        training field: measures of order (spacing, shape, cohesion,
             [--combat]                              signal response, rushes, leader place, jitter, idle, refusals)
             [--umpire-casualties rate=1/120s]       by training level (green, trained, veteran); --combat: the
             [--umpire-kill ROLE@T] [--umpire-wound ROLE@T]  same on bocage, hedgerow, meeting before/after first shot
@@ -12,21 +12,24 @@ pub const CMD: Command = Command { name: "drill", group: Group::Sim, run: main, 
 
 fn main(args: &[String]) {
     let (a, _) = sim_opts(args);
-    drill_cmd(&a);
+    // (the default scenario of the options is not a selection: no --scenario means every drill)
+    let chosen = args.iter().any(|x| x == "--scenario");
+    drill_cmd(&a, chosen);
 }
 
 /// `rb drill`: the training-field measures for each drill (or, with --combat, for the combat
 /// scenarios split at the first shot), by training level of the exercising side.
-fn drill_cmd(a: &Opts) {
+/// `chosen`: a scenario was named (`--scenario X`: X alone, whatever its name; `all`: every drill).
+fn drill_cmd(a: &Opts, chosen: bool) {
     use rb_sim::drills::{run_measured, summary_rows, DrillMetrics, Phase};
     println!("# build {}", build());
     let runs = if a.runs == 200 { 12 } else { a.runs };
     let names: Vec<String> = if a.combat { ["bocage", "hedgerow", "meeting"].iter().map(|s| s.to_string()).collect() }
-        else if rb_sim::drills::is_drill(&a.scenario) { vec![a.scenario.clone()] }
+        else if chosen && a.scenario != "all" { vec![a.scenario.clone()] }
         else { rb_sim::drills::registry().iter().map(|s| s.name.to_string()).collect() };
     let levels = [("green", Quality::GREEN), ("trained", Quality::TRAINED), ("veteran", Quality::VETERAN)];
     for name in names {
-        let sc = rb_sim::scenario::find(&name).unwrap();
+        let sc = rb_sim::scenario::find(&name).unwrap_or_else(|| { eprintln!("unknown scenario {name}"); std::process::exit(2) });
         println!("== {} — {}", sc.name, sc.summary);
         let side = sc.attacker;
         let terrain = std::sync::Arc::new((sc.terrain)());

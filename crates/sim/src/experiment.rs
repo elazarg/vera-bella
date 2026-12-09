@@ -22,7 +22,7 @@ pub struct Experiment {
 impl Experiment {
     /// Resolve the effective experiment from the requested options.
     pub fn resolve(sc: &Scenario, cfg: &ScenarioConfig, lod_requested: bool, umpire: &Umpire) -> Experiment {
-        Experiment { sc: sc.clone(), cfg: cfg.clone(), lod: lod_requested && !crate::drills::is_drill(sc.name), umpire: umpire.clone() }
+        Experiment { sc: sc.clone(), cfg: cfg.clone(), lod: lod_requested && !crate::drills::is_drill(sc), umpire: umpire.clone() }
     }
 
     /// The same experiment with another seed.
