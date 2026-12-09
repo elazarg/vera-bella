@@ -56,6 +56,7 @@ impl Clearance {
         let max_depth = -min_tau.max(1e-300).ln();
         let (a2, b2) = (a.xy(), b.xy());
         let mut depth = 0.0;
+        let dir = (b2 - a2).norm();
         // Walls first: an opaque crossing ends the query at once.
         let opaque = t.any_wall_crossing(a2, b2, |_, w| {
             if let Some((s, u)) = seg_intersect(a2, b2, w.a, w.b) {
@@ -63,7 +64,7 @@ impl Clearance {
                 let top = t.ground(w.a.lerp(w.b, u)) + w.height_m;
                 if z < top {
                     if w.material.opaque() { return true }
-                    depth += w.material.optical_depth_per_m() * w.thickness_m; // as Terrain::sight
+                    depth += w.material.optical_depth_per_m() * w.path_m(dir); // as Terrain::sight
                 }
             }
             false

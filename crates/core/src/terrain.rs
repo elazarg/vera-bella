@@ -34,6 +34,20 @@ pub struct Wall {
     pub material: Material,
 }
 
+impl Wall {
+    /// Length of a straight line's path through the wall, m: its thickness over the cosine of
+    /// the line's angle to the wall's normal, the cosine held at 0.2 or more (at most five times
+    /// the thickness: a wall is not infinitely long, and a line nearly along it soon leaves it).
+    /// The same rule as a bullet's path through it (`crossings`, rb-effects ballistics); sight
+    /// through a hedge uses it too (`sight`), so a hedge seen obliquely is as much thicker to
+    /// the eye as to the bullet. `dir`: the line's direction (unit, horizontal).
+    pub fn path_m(&self, dir: V2) -> f64 {
+        let wn = (self.b - self.a).norm().perp();
+        let cos = dir.dot(wn).abs().max(0.2);
+        self.thickness_m / cos
+    }
+}
+
 // ------------------------------------------------------------------ crossing walls on foot
 //
 // With `TerrainRules::walls_block`, a wall is an obstacle to movement. A man crosses it at a gap
@@ -683,13 +697,15 @@ impl Terrain {
             let (vh, vk) = self.veg_at(p.xy());
             if vk > 0.0 && p.z < g + vh { optical_depth += vk * (len / n as f64); }
         }
+        let dir = (b.xy() - a.xy()).norm();
         let opaque = self.any_wall_crossing(a.xy(), b.xy(), |_, w| {
             if let Some((t, u)) = seg_intersect(a.xy(), b.xy(), w.a, w.b) {
                 let z = a.z + (b.z - a.z) * t;
                 let top = self.ground(w.a.lerp(w.b, u)) + w.height_m;
                 if z < top {
                     if w.material.opaque() { return true }
-                    optical_depth += w.material.optical_depth_per_m() * w.thickness_m;
+                    // (the path through the foliage, longer when seen obliquely: `Wall::path_m`)
+                    optical_depth += w.material.optical_depth_per_m() * w.path_m(dir);
                 }
             }
             false
@@ -719,9 +735,7 @@ impl Terrain {
                 let z = a.z + (b.z - a.z) * t;
                 let top = self.ground(w.a.lerp(w.b, u)) + w.height_m;
                 if z < top {
-                    let wn = (w.b - w.a).norm().perp();
-                    let cos = dir.dot(wn).abs().max(0.2);
-                    out.push(Crossing { t, kind: CrossingKind::Wall { index, path_thickness_m: w.thickness_m / cos } });
+                    out.push(Crossing { t, kind: CrossingKind::Wall { index, path_thickness_m: w.path_m(dir) } });
                 }
             }
         });

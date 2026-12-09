@@ -443,3 +443,25 @@ report_db = 175
 frag = { count = 30, mass_median_kg = 0.004, mass_logsd = 1.0, v0_mps = 800, decay_m = 15, e_max_j = 1500, burst_height_m = 0.3, radius_m = 10 }
 grade = "C"
 source = "penetration ~140 mm (Hafthohlladung 3, as commonly quoted); filler ~1.5 kg TNT/RDX D; fragments D"
+
+# MG 34 (docs/12 §7 watch, tank MGs): the coaxial and bow guns of German tanks and the StuG's
+# roof gun. Before, the catalogue's MG 42 stood in for it at 1200 rounds/min. Same cartridge
+# and belt as the MG 42; appended so that existing weapon ids do not move.
+[[weapon]]
+name = "MG 34"
+class = "gpmg"
+bullet_kg = 0.0128
+muzzle_v = 755.0
+bc_g1 = 0.58
+dispersion_mrad = 0.60
+capacity = 50
+cyclic_rpm = { value = 850.0, unit = "rounds/min", grade = "A", source = "MG 34 cyclic rate 800-900 rounds/min (as commonly quoted; the Panzerlauf of the tank version the same)" }
+min_interval_s = 0.3
+reload_s = 6.0
+mass_kg = { value = 12.1, unit = "kg", grade = "A", source = "MG 34 on its bipod, as commonly quoted" }
+automatic = true
+bipod = true
+report_db = 162.0
+battle_zero_m = 200.0
+tracer_ratio = { value = 0.2, source = "as the MG 42 (same belts)" }
+rounds_per_stoppage = { value = 2000, source = "stoppage rate, estimate (as the MG 42)" }

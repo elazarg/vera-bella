@@ -272,7 +272,7 @@ impl Controller for Soldier {
         }
         // Aboard a vehicle: the crew drill alone (docs/14).
         if let Some(v) = obs.vehicle {
-            let acts = self.crew.step(obs, v);
+            let acts = self.crew.step(obs, v, &self.doc);
             self.log.note(obs.t, self.crew.why);
             return acts;
         }

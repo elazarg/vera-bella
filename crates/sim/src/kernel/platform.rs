@@ -315,7 +315,13 @@ impl Sim {
             }
             Armament::Mg { weapon, .. } => {
                 if ms.belt == 0 { return self.refuse(who, "out of ammunition") }
-                let wt = self.w.catalogue.weapon(*weapon).clone();
+                // The round-to-round dispersion of a mounted MG is the mount's, not the gun's on
+                // its bipod or tripod: a coaxial gun in the gun cradle, a ball-mounted bow gun
+                // laid without a sight by its tracer, a pintle gun fired from a hatch each throw
+                // their own cone (`Mount::dispersion_mrad`, platforms.toml). Before, the mount's
+                // value was read but not used for MGs.
+                let mut wt = self.w.catalogue.weapon(*weapon).clone();
+                wt.dispersion_mrad = mt.dispersion_mrad;
                 let c = wt.class;
                 (wt, *weapon, rounds.clamp(1, ms.belt).min(50), c, None, None)
             }

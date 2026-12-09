@@ -90,6 +90,35 @@
 #   hedge in front of the trench lets the Gruppe see the approach (transmittance 0.0235, just
 #   above the 0.02 sight threshold); historically the battery did not see it.
 #
+# Round of 2026-12-09 (validate 24 runs, a35176e: taken 0.00, German incapacitated 5.3, ratio
+# 0.73). Not walls_block, not the phase lines or flares (the US side has no company plan): from
+# replays and traces (seeds 1-7), four defects in general mechanisms, all fixed:
+# - The base of fire put ~100 rounds a minute within 10 m of its own assault team for minutes
+#   after the team was in the trench end (seed 1: 118 rounds in minute 2, 71 in minute 3). The
+#   shift signal came only once the leader had entered and started clearing; pinned or hit at
+#   the lip, he never gave it, and the base at 220 m never sees men below the parapet (friend
+#   marks, so no lift). Now the leader whistles "shift fire" as the final assault goes in
+#   (rb-doctrine squad `call_shift`; FM 7-10, 1944). Base fire within 10 m of the team: 0.
+# - Sight through a hedge ignored obliquity (a bullet's path through it did not): the Gruppe
+#   saw the team at 75-90 m through the N-S hedgerow at a slant and fired at 1.5 s. Now
+#   `Wall::path_m` for both (first shot 7.5 s, by the base of fire).
+# - A man keeping his spacing in a trench stepped straight away from his comrade, out over
+#   the parapet, where he lay 1 m from the Gruppe leader unable to fire into the cut (17 SMG
+#   rounds at 1.1 m, no hit); now he steps along the cut.
+# - The clearing drill presumed the enemy in the next bay for only 120 s after last seeing one:
+#   the party stopped after the MG crew and consolidated at the entry while the rest of the
+#   Gruppe shot it from its bays. Now presumed held until cleared to CLEAR_REACH_M.
+# Result (24 runs on 7a2a387, before -> after): taken 0.00 -> 0.00, US incapacitated 7.29 ->
+# 6.04, German 4.79 -> 4.25, ratio 0.66 -> 0.70. Still lost: the MG 42 in its pit and the
+# Gruppe leader, unsuppressed once the fire shifts, kill the team at 0-25 m in the first bay in
+# about half the runs (seeds 2, 3, 6, 7: the team never past x = 132); where the MG crew falls
+# first (seeds 1, 4, 5) the clearing reaches x = 150-177 and is then shot out by riflemen in
+# the next bays. The team grenades the empty trench end, not the MG it cannot see from behind
+# the hedge: the scenario opens after Winters' reconnaissance, which located the MG 42, but a
+# side cannot yet start with known enemy positions. Tried and dropped: the entry at the MG pit
+# (24 runs: German incapacitated median 4, AttackerBroken 17 %). The German nerve hardly moves
+# (shaken 4 %); historically the gunners left the trench or gave up as the assault rolled along it.
+#
 # Doctrine gaps this vignette exposes (not fixed here): no trench clearing (roll along a trench
 # by bounds with grenades after the entry); consolidation sends the assault team beyond the
 # objective (north of the hedgerow) instead of holding the trench; assault teams bunch at the

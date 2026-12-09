@@ -987,9 +987,15 @@ impl Individual {
                 // An enemy trench is presumed held bay by bay until cleared: men crouched below
                 // its parapet behind a traverse are not seen, yet the drill grenades the next bay
                 // before rushing it (FM 21-100, 1941; FM 7-10, 1944: clearing a trench; grade C).
-                // While the enemy was seen on the work in the last CLEAR_PRESUME_S the party
-                // presumes him in the next bay ahead, within reach of the objective.
-                Some((f, at)) if t - at <= clearing::CLEAR_PRESUME_S && f.work.trench && f.work.holds(reference, 8.0, 10.0) => {
+                // Once the enemy has been seen on the work the party presumes him in the next bay
+                // ahead, within reach of the objective, until the work is cleared to that reach.
+                // (Before, the presumption ran out CLEAR_PRESUME_S = 120 s after the last man was
+                // seen: a party that had cleared a few bays and lost sight of the enemy crouched
+                // behind the next traverse stopped for good and consolidated at the point of
+                // entry, while one that had seen nobody cleared on; at Brécourt the team lay for
+                // minutes at the trench end, 20-30 m from the rest of the Gruppe, which then shot
+                // it from its bays.)
+                Some((f, _)) if f.work.trench && f.work.holds(reference, 8.0, 10.0) => {
                     let s_ref = f.work.along(reference);
                     let s = s_ref + clearing::PRESUMED_AHEAD_M;
                     (s < f.work.len() && s - f.work.along(obj) <= clearing::CLEAR_REACH_M).then_some(Frame { enemy_s: s, ..f })
@@ -1186,6 +1192,18 @@ impl Individual {
                 away = V2::from_angle(me.facing + if me.id < who { PI / 2.0 } else { -PI / 2.0 });
             }
             let to = me.pos + away * (MIN_SPACING_M - p.dist(me.pos) + 0.5);
+            // In a trench he steps apart along it, not out over the parapet: stepping straight
+            // away from a comrade across a 1.2 m cut left men of the clearing party lying on the
+            // parapet a metre from the enemy in the bay, where they could neither get into it
+            // nor fire into it (Brécourt replays, 2026-12-09).
+            let to = if in_cut(obs.map, me.pos) {
+                match obs.map.snap_into_cut(to, 3.0) {
+                    Some(q) if q.dist(me.pos) > 0.3 => q,
+                    _ => return,
+                }
+            } else {
+                to
+            };
             plan.go(to, Pace::Quick, prio, "spacing: too close to a comrade");
         }
     }

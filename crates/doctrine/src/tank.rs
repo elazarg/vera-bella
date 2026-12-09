@@ -149,7 +149,7 @@ pub struct Crew {
 }
 
 impl Crew {
-    pub fn step(&mut self, obs: &Observation, v: &VehicleView) -> Vec<Act> {
+    pub fn step(&mut self, obs: &Observation, v: &VehicleView, doc: &crate::DoctrineParams) -> Vec<Act> {
         let t = obs.t;
         let me = obs.me;
         // Get out of a vehicle that burns or is finished, that a round has gone through (crews
@@ -296,7 +296,14 @@ impl Crew {
                         if m.gun || !m.ready || !m.usable || m.belt == 0 { continue }
                         if m.turret && foe.is_some() { continue }
                         if let Some((h, half)) = m.arc { if rb_core::geom::angle_diff((pos - v.pos).angle(), h).abs() > half { continue } }
-                        let burst = if r < 200.0 { 15 } else { 25 };
+                        // Bursts as the crew's army teaches its machine gunners (the pack's
+                        // `burst` table for a gpmg: US 5-10, German 5-10 rounds; FM 23-55, 1940,
+                        // and H.Dv. 73: short bursts, fire adjusted by the strike and tracer
+                        // between them). Before, 15 rounds inside 200 m and 25 beyond: with a
+                        // mount's tight group nearly all on the man laid on (about 3.7 bullets a
+                        // man hit, 0.8 of the men first hit by a tank MG killed; docs/17).
+                        let mut rng = crate::util::rng_for(obs, 40 + k as u64);
+                        let burst = doc.burst(WeaponClass::Gpmg, &mut rng);
                         acts.push(Act::FireMount { mount: k as u8, at, round: None, rounds: burst });
                         self.why = if shown { "MG on a target the infantry showed" } else { "MG on infantry" };
                     }

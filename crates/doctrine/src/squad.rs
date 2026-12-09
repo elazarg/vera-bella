@@ -703,6 +703,14 @@ impl SquadLeaderDrill {
                     if assembled && (suppressed || t - ws >= 60.0) {
                         self.shout(Command::FollowMe);
                         self.set_phase(Phase::Final, t);
+                        // The supporting fire is shifted on the assault echelon's signal as it
+                        // goes in, not once it is in (FM 7-10, 1944: supporting fires are lifted
+                        // or shifted on signal when the assault is launched; grade C). Called only
+                        // after the entry, the signal never came when the leader was pinned or
+                        // fell at the lip, and a base of fire that could not see the party (220 m
+                        // off, the men below the parapet) kept its traverse on them: at Brécourt
+                        // ~100 rounds a minute within 10 m of the assault team for minutes.
+                        self.call_shift(obs);
                     } else {
                         plan.stay(50, "assault position: waiting for fire superiority");
                         plan.set_posture(50, Posture::Prone);
@@ -779,6 +787,12 @@ impl SquadLeaderDrill {
     fn start_clearing(&mut self, obs: &Observation, t: Time) {
         self.set_phase(Phase::Clearing, t);
         self.clear_lost = None;
+        self.call_shift(obs);
+    }
+
+    /// Signal "shift fire" to the base of fire once per assault (the whistle code, if the
+    /// signal plan has one).
+    fn call_shift(&mut self, obs: &Observation) {
         if !self.shift_called {
             self.shift_called = true;
             self.whistle = obs.billet.signals.whistle_code(Command::ShiftFire);
