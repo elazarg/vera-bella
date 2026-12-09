@@ -85,6 +85,8 @@ pub struct MapDef {
     pub gaps: Vec<Gap>,
     /// Gaps cut after the forces' firing ports (`after_ports = true`).
     pub late_gaps: Vec<Gap>,
+    /// Walls block movement (rb-core `TerrainRules::walls_block`, docs/09 WP 3.2); default off.
+    pub walls_block: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -477,7 +479,7 @@ fn opt_quality(t: &'static Table, ctx: &str) -> Result<Option<QualityDef>> { t.g
 
 fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     let ctx = "map";
-    c.only(t, &["size_m", "cell_m", "relief", "height", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap"], ctx);
+    c.only(t, &["size_m", "cell_m", "relief", "height", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block"], ctx);
     let (width_m, depth_m) = read::pair(read::get(t, "size_m", ctx)?, "map.size_m")?;
     if width_m <= 0.0 || depth_m <= 0.0 || width_m > 20_000.0 || depth_m > 20_000.0 { return err("map.size_m: each side must be in (0, 20000] m") }
     (c.width, c.depth) = (width_m, depth_m);
@@ -537,7 +539,8 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
         let r = (|| Ok((Gap { material: material(read::string(g, "material", &gc)?, &gc)?, at: c.points(g, "at", &gc)?, width_m: read::num(g, "width_m", &gc)? }, read::opt_bool(g, "after_ports", &gc)?)))();
         if let Some((x, late)) = c.ok(r) { if late { late_gaps.push(x) } else { gaps.push(x) } }
     }
-    Ok(MapDef { width_m, depth_m, cell_m, relief, height, vegetation, walls, excavations, obstacles, gaps, late_gaps })
+    let walls_block = c.ok(read::opt_bool(t, "walls_block", ctx)).unwrap_or(false);
+    Ok(MapDef { width_m, depth_m, cell_m, relief, height, vegetation, walls, excavations, obstacles, gaps, late_gaps, walls_block })
 }
 
 /// A trench's centre line: `trace = [[x, y], ...]`, or `zigzag = { from, to, legs, swing_m }`

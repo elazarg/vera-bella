@@ -109,6 +109,7 @@ pub fn scenario(def: &'static ScenarioDef, pack: &'static Pack) -> Scenario {
 pub fn terrain(m: &MapDef) -> Terrain {
     let mut t = Terrain::flat(m.width_m, m.depth_m, m.cell_m);
     match m.relief { Relief::None => {} Relief::OpenField => t.relief_m = rb_core::terrain::RELIEF_OPEN_FIELD.v(), Relief::M(v) => t.relief_m = v }
+    t.rules.walls_block = m.walls_block;
     if m.height.is_some() || !m.vegetation.is_empty() {
         for j in 0..t.ny { for i in 0..t.nx {
             let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);

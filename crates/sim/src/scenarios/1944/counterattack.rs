@@ -30,6 +30,7 @@ pub fn crest_terrain() -> Terrain {
         if y > 1450.0 { t.veg_height_m[k] = 15.0; t.veg_extinction[k] = 0.12; }
         if (900.0..1050.0).contains(&y) && x > 300.0 { t.veg_height_m[k] = 0.9; t.veg_extinction[k] = 0.04; }
     }}
+    t.rules.walls_block = true; // men route to gaps or climb (docs/09 WP 3.2)
     t.walls.push(Wall { a: V2::new(150.0, 455.0), b: V2::new(450.0, 455.0), height_m: 1.0, thickness_m: 0.5, material: Material::Stone });
     t.walls.push(Wall { a: V2::new(80.0, 820.0), b: V2::new(220.0, 830.0), height_m: 1.1, thickness_m: 0.5, material: Material::Stone });
     t.walls.push(Wall { a: V2::new(330.0, 640.0), b: V2::new(420.0, 650.0), height_m: 1.0, thickness_m: 0.5, material: Material::Stone });
