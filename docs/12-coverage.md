@@ -103,3 +103,20 @@ for structures.
 - Work on disjoint files in parallel; scenario and pack edits are data and rebuild in seconds.
 - Keep bit identity where behaviour is not meant to change; when it is meant to change, say which
   bands moved and why in the commit message.
+
+## 7. Watch: a description language for systems
+
+Code written for a specific weapon, vehicle or system will not scale to every era. At some point
+weapon systems, vehicles, structures and support arms will need a description language in the data
+files: not only numbers, but how parts are arranged, what operates what, and which rule applies
+(for example "a shaped charge: penetration independent of range", "a gun laid by the gunner from
+this seat, loaded from that rack"). We are not designing it yet; we are watching what accumulates
+so that, when we design it, it covers what was actually needed.
+
+How to watch: whenever a mechanism is written in code because the data cannot say it, add a line
+here (what, where, why the data could not express it). Today's count, for reference (December
+2026): 24 matches on `WeaponClass::` in non-test code across 5 crates, and 4 references to named
+vehicles or weapons in code.
+
+| Date | What was coded | Where | Why data could not say it |
+|---|---|---|---|
