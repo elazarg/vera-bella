@@ -74,3 +74,18 @@ assistant_to = "MgGunner"
 [role.MgAmmo]
 crew_number = 2
 assistant_to = "MgGunner"
+
+# Vehicle crews (docs/14), by seat: the commander leads his crew as a squad leader leads a
+# squad; the others are riflemen once they are out of the vehicle.
+[role.Commander]
+leader_echelon = "squad"
+hq = true
+rank = 7
+
+[role.Gunner]
+
+[role.Loader]
+
+[role.Driver]
+
+[role.BowGunner]

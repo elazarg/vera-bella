@@ -1,0 +1,1783 @@
+# singling: Singling, Lorraine, 6 December 1944, the tank battle fitted first (docs/13 §6.1,
+# docs/14 §7). Team B of Task Force Abrams (Co. B, 37th Tank Bn: 14 mediums; Co. B, 51st AIB:
+# 57 men) attacks a village held by I/111th Panzer-Grenadier Regiment (150-200 men) with
+# Panthers in the west end and on the ridge 1,100-1,300 m north, SP guns in the village, and
+# artillery and mortars. Source: Small Unit Actions (WD Historical Division, 1946), "Singling";
+# sketch and timeline in docs/13 §6.1.
+#
+# Half scale, ratios kept (docs/13 §6.1 "scale down if needed"): 7 M4A3(75)W and 28 armoured
+# infantrymen (dismounted at a hedge south of the town: riders are not modelled) against three
+# weak Panzer-Grenadier platoons (102 men), a Panzerschreck team, two Panthers (one in the west
+# end of the street, one on the north ridge) and a StuG III at the east end. Artillery and
+# mortars are scripted area fire: the US 105 mm preparation on the south gardens before the
+# attack (107 rounds historically: 54 here), German mortars on the approach (two of the >= 5),
+# and a German battalion concentration of ~5 minutes on the US at the south edge.
+# Left out: houses with interiors and basements (the street's house fronts and the concrete
+# garden walls are walls), the S-curve of the street, the pillboxes, the 20 mm flak and the
+# towed AT gun, smoke, riders, the relief team in the afternoon. Positions are estimates from
+# the text sketch (grade D).
+name = "singling"
+order = 41
+title = "Singling: tanks and armoured infantry on a village"
+subtitle = "Lorraine · 6 December 1944 · half scale"
+section = "battle"
+group = "Vehicles"
+biome = "winter"
+summary = "Singling, 6 Dec 1944 (half scale): 7 Shermans and 28 armoured infantry attack a walled village held by Panzer-Grenadiers with Panthers in the west end and on the ridge, a StuG, mortars and artillery"
+
+[gallery]
+limit_s = 3600
+seeds = 1
+
+[points]
+village = [950, 1600]
+southeast = [1150, 1580]
+
+[map]
+size_m = [1800, 3000]
+cell_m = 4
+relief = "open_field"
+walls_block = true
+# Hill 356 (US support) to the south, the village on the lower slope, an open valley north of
+# it and the ridge at y ~ 2750, ~15 m above the valley.
+height = "8 * exp(-((y - 200) / 500)^2) + 0.002 * (1600 - abs(y - 1600)) + 15 * exp(-((y - 2760) / 170)^2) + 0.6 * sin(x / 140) * cos(y / 230)"
+
+[[map.vegetation]]
+label = "orchards south of the village"
+where = "600 <= x && x < 1250 && 1390 <= y && y < 1500"
+height_m = 5.0
+extinction = 0.05
+
+[[map.vegetation]]
+label = "trees in the gardens and yards"
+where = "520 <= x && x < 1290 && 1548 <= y && y < 1582 && sin(x / 23) > 0.6"
+height_m = 7.0
+extinction = 0.08
+
+[[map.wall]]
+label = "hedge south of the town (the infantry dismount behind it)"
+from = [450, 960]
+to = [1500, 960]
+height_m = 1.8
+thickness_m = 1.0
+material = "hedge"
+
+[[map.wall]]
+label = "garden walls south of the street, NW corner (6 ft concrete)"
+from = [520, 1545]
+to = [620, 1545]
+height_m = 1.8
+thickness_m = 0.4
+material = "stone"
+
+[[map.wall]]
+label = "garden walls south of the street (4 ft concrete)"
+from = [620, 1545]
+to = [1290, 1545]
+height_m = 1.2
+thickness_m = 0.4
+material = "stone"
+
+[[map.wall]]
+label = "garden wall between yards"
+from = [620, 1547]
+to = [620, 1583]
+height_m = 1.2
+thickness_m = 0.4
+material = "stone"
+
+[[map.wall]]
+label = "garden wall between yards"
+from = [760, 1547]
+to = [760, 1583]
+height_m = 1.2
+thickness_m = 0.4
+material = "stone"
+
+[[map.wall]]
+label = "garden wall between yards"
+from = [900, 1547]
+to = [900, 1583]
+height_m = 1.2
+thickness_m = 0.4
+material = "stone"
+
+[[map.wall]]
+label = "garden wall between yards"
+from = [1030, 1547]
+to = [1030, 1583]
+height_m = 1.2
+thickness_m = 0.4
+material = "stone"
+
+[[map.wall]]
+label = "garden wall between yards"
+from = [1160, 1547]
+to = [1160, 1583]
+height_m = 1.2
+thickness_m = 0.4
+material = "stone"
+
+[[map.wall]]
+label = "garden wall between yards"
+from = [1290, 1547]
+to = [1290, 1583]
+height_m = 1.2
+thickness_m = 0.4
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [500.0, 1585]
+to = [559.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [559.4, 1585]
+to = [560.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [560.6, 1585]
+to = [567.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [567.9, 1585]
+to = [569.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [569.1, 1585]
+to = [576.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [576.4, 1585]
+to = [577.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [577.6, 1585]
+to = [584.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [584.9, 1585]
+to = [586.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [586.1, 1585]
+to = [593.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [593.4, 1585]
+to = [594.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [594.6, 1585]
+to = [601.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [601.9, 1585]
+to = [603.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [603.1, 1585]
+to = [610.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [610.4, 1585]
+to = [611.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [611.6, 1585]
+to = [618.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [618.9, 1585]
+to = [620.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [620.1, 1585]
+to = [627.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [627.4, 1585]
+to = [628.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [628.6, 1585]
+to = [635.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [635.9, 1585]
+to = [637.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [637.1, 1585]
+to = [644.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [644.4, 1585]
+to = [645.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [645.6, 1585]
+to = [656.0, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [664.0, 1585]
+to = [669.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [669.9, 1585]
+to = [671.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [671.1, 1585]
+to = [678.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [678.4, 1585]
+to = [679.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [679.6, 1585]
+to = [686.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [686.9, 1585]
+to = [688.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [688.1, 1585]
+to = [695.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [695.4, 1585]
+to = [696.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [696.6, 1585]
+to = [703.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [703.9, 1585]
+to = [705.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [705.1, 1585]
+to = [712.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [712.4, 1585]
+to = [713.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [713.6, 1585]
+to = [720.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [720.9, 1585]
+to = [722.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [722.1, 1585]
+to = [729.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [729.4, 1585]
+to = [730.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [730.6, 1585]
+to = [737.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [737.9, 1585]
+to = [739.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [739.1, 1585]
+to = [746.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [746.4, 1585]
+to = [747.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [747.6, 1585]
+to = [754.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [754.9, 1585]
+to = [756.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [756.1, 1585]
+to = [763.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [763.4, 1585]
+to = [764.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [764.6, 1585]
+to = [771.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [771.9, 1585]
+to = [773.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [773.1, 1585]
+to = [780.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [780.4, 1585]
+to = [781.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [781.6, 1585]
+to = [788.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [788.9, 1585]
+to = [790.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [790.1, 1585]
+to = [797.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [797.4, 1585]
+to = [798.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [798.6, 1585]
+to = [805.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [805.9, 1585]
+to = [807.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [807.1, 1585]
+to = [814.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [814.4, 1585]
+to = [815.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [815.6, 1585]
+to = [822.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [822.9, 1585]
+to = [824.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [824.1, 1585]
+to = [831.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [831.4, 1585]
+to = [832.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [832.6, 1585]
+to = [839.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [839.9, 1585]
+to = [841.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [841.1, 1585]
+to = [848.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [848.4, 1585]
+to = [849.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [849.6, 1585]
+to = [856.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [856.9, 1585]
+to = [858.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [858.1, 1585]
+to = [880.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [880.4, 1585]
+to = [881.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [881.6, 1585]
+to = [885.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [885.4, 1585]
+to = [886.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [886.6, 1585]
+to = [896.0, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [904.0, 1585]
+to = [964.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [964.4, 1585]
+to = [965.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [965.6, 1585]
+to = [972.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [972.9, 1585]
+to = [974.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [974.1, 1585]
+to = [981.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [981.4, 1585]
+to = [982.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [982.6, 1585]
+to = [989.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [989.9, 1585]
+to = [991.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [991.1, 1585]
+to = [998.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [998.4, 1585]
+to = [999.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [999.6, 1585]
+to = [1006.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1006.9, 1585]
+to = [1008.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1008.1, 1585]
+to = [1015.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1015.4, 1585]
+to = [1016.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1016.6, 1585]
+to = [1023.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1023.9, 1585]
+to = [1025.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1025.1, 1585]
+to = [1032.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1032.4, 1585]
+to = [1033.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1033.6, 1585]
+to = [1040.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1040.9, 1585]
+to = [1042.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1042.1, 1585]
+to = [1049.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1049.4, 1585]
+to = [1050.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1050.6, 1585]
+to = [1057.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1057.9, 1585]
+to = [1059.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1059.1, 1585]
+to = [1066.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1066.4, 1585]
+to = [1067.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1067.6, 1585]
+to = [1074.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1074.9, 1585]
+to = [1076.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1076.1, 1585]
+to = [1083.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1083.4, 1585]
+to = [1084.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1084.6, 1585]
+to = [1091.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1091.9, 1585]
+to = [1093.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1093.1, 1585]
+to = [1100.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1100.4, 1585]
+to = [1101.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1101.6, 1585]
+to = [1108.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1108.9, 1585]
+to = [1110.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1110.1, 1585]
+to = [1117.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1117.4, 1585]
+to = [1118.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1118.6, 1585]
+to = [1125.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1125.9, 1585]
+to = [1127.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1127.1, 1585]
+to = [1134.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1134.4, 1585]
+to = [1135.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1135.6, 1585]
+to = [1142.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1142.9, 1585]
+to = [1144.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1144.1, 1585]
+to = [1151.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1151.4, 1585]
+to = [1152.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1152.6, 1585]
+to = [1156.0, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1164.0, 1585]
+to = [1168.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1168.4, 1585]
+to = [1169.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1169.6, 1585]
+to = [1176.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1176.9, 1585]
+to = [1178.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1178.1, 1585]
+to = [1185.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1185.4, 1585]
+to = [1186.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1186.6, 1585]
+to = [1193.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1193.9, 1585]
+to = [1195.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1195.1, 1585]
+to = [1202.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1202.4, 1585]
+to = [1203.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1203.6, 1585]
+to = [1210.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1210.9, 1585]
+to = [1212.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1212.1, 1585]
+to = [1219.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1219.4, 1585]
+to = [1220.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1220.6, 1585]
+to = [1227.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1227.9, 1585]
+to = [1229.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1229.1, 1585]
+to = [1236.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1236.4, 1585]
+to = [1237.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1237.6, 1585]
+to = [1244.9, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1244.9, 1585]
+to = [1246.1, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1246.1, 1585]
+to = [1253.4, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "window (sill)"
+from = [1253.4, 1585]
+to = [1254.6, 1585]
+height_m = 1.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [1254.6, 1585]
+to = [1320, 1585]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, north side of the street"
+from = [500, 1620]
+to = [1320, 1620]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.gap]]
+label = "lanes through the gardens"
+material = "stone"
+at = [[660, 1545], [900, 1545], [1160, 1545]]
+width_m = 7
+
+[[map.gap]]
+label = "gates in the garden walls"
+material = "stone"
+at = [[580, 1545], [780, 1545], [1040, 1545], [1230, 1545]]
+width_m = 2
+
+[[map.gap]]
+label = "lanes between the houses into the street"
+material = "stone"
+at = [[700, 1620], [1000, 1620], [1200, 1620]]
+width_m = 8
+
+[[map.gap]]
+label = "doors and yards between the houses"
+material = "stone"
+at = [[580, 1620], [640, 1620], [760, 1620], [860, 1620], [940, 1620], [1100, 1620], [1260, 1620]]
+width_m = 3
+
+[[map.gap]]
+label = "hedge: gaps"
+material = "hedge"
+at = [[600, 960], [800, 960], [1000, 960], [1200, 960], [1400, 960]]
+width_m = 4
+
+[[force]]
+label = "B/51st Armored Infantry (half)"
+side = "us"
+name = "Co. B, 51st AIB"
+echelon = "platoon"
+at = [1000, 930]
+facing = "north"
+order = { task = "assault", obj = "southeast" }
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 45
+grenades = 2
+at = [1000, 925]
+
+[[force.subunit]]
+name = "1st Squad"
+echelon = "squad"
+formation = "wedge"
+interval_m = 8
+at = [880, 935]
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [864, 935]
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [868, 932]
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [872, 929]
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [876, 935]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [880, 932]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [884, 929]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [888, 935]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [892, 932]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [896, 929]
+
+[[force.subunit]]
+name = "2nd Squad"
+echelon = "squad"
+formation = "wedge"
+interval_m = 8
+at = [1000, 935]
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [984, 935]
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [988, 932]
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [992, 929]
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [996, 935]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1000, 932]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1004, 929]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1008, 935]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1012, 932]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1016, 929]
+
+[[force.subunit]]
+name = "3rd Squad"
+echelon = "squad"
+formation = "wedge"
+interval_m = 8
+at = [1120, 935]
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1104, 935]
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1108, 932]
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [1112, 929]
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1116, 935]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1120, 932]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1124, 929]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1128, 935]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1132, 932]
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1136, 929]
+
+[[force]]
+label = "Panzer-Grenadiers in the houses, south side, west"
+unit = "german_platoon"
+name = "1. Zug"
+at = [700, 1588]
+facing = "south"
+frontage_m = 300
+posture = "kneeling"
+y_min = 1587
+order = { task = "defend" }
+place = [[560, 1586.5], [568.5, 1586.5], [577.0, 1586.5], [585.5, 1586.5], [594.0, 1586.5], [602.5, 1586.5], [611.0, 1586.5], [619.5, 1586.5], [628.0, 1586.5], [636.5, 1586.5], [645.0, 1586.5], [670.5, 1586.5], [679.0, 1586.5], [687.5, 1586.5], [696.0, 1586.5], [704.5, 1586.5], [713.0, 1586.5], [721.5, 1586.5], [730.0, 1586.5], [738.5, 1586.5], [747.0, 1586.5], [755.5, 1586.5], [764.0, 1586.5], [772.5, 1586.5], [781.0, 1586.5], [789.5, 1586.5], [798.0, 1586.5], [806.5, 1586.5], [815.0, 1586.5], [823.5, 1586.5], [832.0, 1586.5], [840.5, 1586.5], [849.0, 1586.5], [857.5, 1586.5]]
+
+[[force]]
+label = "Panzer-Grenadiers in the houses, south side, east"
+unit = "german_platoon"
+name = "2. Zug"
+at = [1100, 1588]
+facing = "south"
+frontage_m = 300
+posture = "kneeling"
+y_min = 1587
+order = { task = "defend" }
+place = [[965, 1586.5], [973.5, 1586.5], [982.0, 1586.5], [990.5, 1586.5], [999.0, 1586.5], [1007.5, 1586.5], [1016.0, 1586.5], [1024.5, 1586.5], [1033.0, 1586.5], [1041.5, 1586.5], [1050.0, 1586.5], [1058.5, 1586.5], [1067.0, 1586.5], [1075.5, 1586.5], [1084.0, 1586.5], [1092.5, 1586.5], [1101.0, 1586.5], [1109.5, 1586.5], [1118.0, 1586.5], [1126.5, 1586.5], [1135.0, 1586.5], [1143.5, 1586.5], [1152.0, 1586.5], [1169.0, 1586.5], [1177.5, 1586.5], [1186.0, 1586.5], [1194.5, 1586.5], [1203.0, 1586.5], [1211.5, 1586.5], [1220.0, 1586.5], [1228.5, 1586.5], [1237.0, 1586.5], [1245.5, 1586.5], [1254.0, 1586.5]]
+
+[[force]]
+label = "Panzer-Grenadiers in the street, west end"
+unit = "german_platoon"
+name = "3. Zug"
+at = [760, 1602]
+facing = "south"
+frontage_m = 240
+posture = "kneeling"
+y_min = 1592
+order = { task = "defend" }
+
+[[force]]
+label = "Panzerschreck team"
+side = "german"
+name = "Panzerschreck team"
+echelon = "squad"
+formation = "line"
+interval_m = 3
+at = [883, 1586.5]
+facing = "south"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Panzerschreck"
+spare = 4
+at = [881, 1586.5]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [886, 1586.5]
+posture = "kneeling"
+
+[[platform]]
+label = "Farese"
+type = "M4A3(75)W"
+side = "us"
+at = [720, 460]
+facing = "north"
+hatch_open = true
+
+order = { task = "move", to = [660, 1530], formation = "line" }
+
+[[platform]]
+label = "Hauptman"
+type = "M4A3(75)W"
+side = "us"
+at = [830, 440]
+facing = "north"
+hatch_open = true
+
+[[platform.timetable]]
+at_s = 0
+task = "move"
+to = [800, 1525]
+formation = "line"
+
+[[platform.timetable]]
+at_s = 1500
+task = "move"
+to = [660, 1603]
+formation = "line"
+
+[[platform]]
+label = "Hayward"
+type = "M4A3(75)W"
+side = "us"
+at = [940, 460]
+facing = "north"
+hatch_open = true
+
+[[platform.timetable]]
+at_s = 0
+task = "move"
+to = [900, 1530]
+formation = "line"
+
+[[platform.timetable]]
+at_s = 1500
+task = "move"
+to = [900, 1603]
+formation = "line"
+
+[[platform]]
+label = "Goble"
+type = "M4A3(75)W"
+side = "us"
+at = [1050, 440]
+facing = "north"
+hatch_open = true
+
+[[platform.timetable]]
+at_s = 0
+task = "move"
+to = [1160, 1600]
+formation = "line"
+
+[[platform.timetable]]
+at_s = 1500
+task = "move"
+to = [1160, 1603]
+formation = "line"
+
+[[platform]]
+label = "Gray"
+type = "M4A3(75)W"
+side = "us"
+at = [1160, 460]
+facing = "north"
+hatch_open = true
+
+order = { task = "move", to = [1100, 1530], formation = "line" }
+
+[[platform]]
+label = "Fitzgerald"
+type = "M4A3(75)W"
+side = "us"
+at = [1270, 440]
+facing = "north"
+hatch_open = true
+
+order = { task = "move", to = [1230, 1600], formation = "line" }
+
+[[platform]]
+label = "Leach"
+type = "M4A3(75)W"
+side = "us"
+at = [1380, 460]
+facing = "north"
+hatch_open = true
+
+order = { task = "move", to = [1300, 1530], formation = "line" }
+
+[[platform]]
+label = "Panther in the west end"
+type = "Pz.Kpfw. V Panther Ausf. A"
+side = "german"
+at = [540, 1603]
+facing = "east"
+order = { task = "defend", pos = [540, 1603], fire_at_will = false }
+
+[[platform]]
+label = "Panther on the ridge"
+type = "Pz.Kpfw. V Panther Ausf. G"
+side = "german"
+at = [880, 2700]
+facing = "south"
+order = { task = "defend", pos = [880, 2700] }
+
+[[platform]]
+label = "StuG in the east gardens"
+type = "StuG III Ausf. G"
+side = "german"
+at = [1235, 1566]
+facing = "south"
+order = { task = "defend", pos = [1235, 1566], fire_at_will = false }
+
+# US 105 mm preparation on the south gardens before the attack goes in (107 rounds at 10:15
+# historically; half here).
+[[fire]]
+by = "B/51st Armored Infantry (half)"
+munition = "105 mm HE M1"
+from = [560, 1555]
+to = [1150, 1555]
+start_s = 0
+end_s = 180
+rounds_per_min = 18
+sd_along_m = 30
+sd_across_m = 35
+
+# German mortars (two of the >= 5 81 mm) on the approach, from when the attack is seen.
+[[fire]]
+by = "Panzer-Grenadiers in the houses, south side, west"
+munition = "8 cm Wgr. 34"
+from = [700, 1150]
+to = [1300, 1150]
+start_s = 200
+end_s = 1500
+rounds_per_min = 4
+sd_along_m = 60
+sd_across_m = 80
+
+# German battalion concentration (~5 min) on the US at the south edge of the village.
+[[fire]]
+by = "Panzer-Grenadiers in the houses, south side, east"
+munition = "10.5 cm FH 18 HE"
+from = [800, 1470]
+to = [1300, 1470]
+start_s = 1300
+end_s = 1600
+rounds_per_min = 12
+sd_along_m = 50
+sd_across_m = 60
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = "village"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+label = "village cleared"
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 150, at_least = 6 }
+clear = { side = "defender", within_m = 400 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

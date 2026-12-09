@@ -25,6 +25,13 @@ pub const HE_RANGE_M: f64 = 1200.0;
 /// Enemy armour engaged out to this range, m (grade T: US and German doctrine opened at
 /// 600-1000 m against tanks; docs/13 §2.4).
 pub const AP_RANGE_M: f64 = 1400.0;
+/// Armour whose shown face our gun does not beat is not engaged beyond this range, m (a crew
+/// does not give itself away for nothing; within it a lucky hit on a sight, a track or a gun is
+/// worth trying; grade T).
+pub const AP_HOPELESS_M: f64 = 500.0;
+/// A vehicle holding fire (an order without fire at will: an ambush) opens up when enemy
+/// armour comes within this range, m, or when fired on (grade T).
+pub const AMBUSH_M: f64 = 400.0;
 /// The hatch is shut while fire came in within this many seconds or enemy infantry are within
 /// `HATCH_SHUT_M` (grade T).
 pub const HATCH_SHUT_S: f64 = 30.0;
@@ -69,7 +76,8 @@ pub struct Crew {
     pub why: &'static str,
     /// He got out of a knocked-out vehicle: he keeps away from it and the enemy.
     pub bailed: Option<V2>,
-    bail_moved: bool,
+    /// 0: just out; 1: behind the hull; 2: crawling back clear.
+    bail_stage: u8,
     /// Backing out of a frontal threat's sight: the place backed to, and holding until.
     backing: Option<(V2, Time)>,
 }
@@ -78,8 +86,10 @@ impl Crew {
     pub fn step(&mut self, obs: &Observation, v: &VehicleView) -> Vec<Act> {
         let t = obs.t;
         let me = obs.me;
-        // Get out of a vehicle that burns or is finished, or when his nerve goes.
-        if v.burning || v.knocked_out || (me.nerve == NerveState::Broken && obs.belief.under_fire_at.is_some_and(|u| t - u < 30.0)) {
+        // Get out of a vehicle that burns or is finished, that a round has gone through (crews
+        // bailed out of a tank once it was penetrated, as a rule: about one crewman lost per tank
+        // knocked out, docs/13 §4.2), or when his nerve goes.
+        if v.burning || v.knocked_out || v.perforated_at.is_some() || (me.nerve == NerveState::Broken && obs.belief.under_fire_at.is_some_and(|u| t - u < 30.0)) {
             self.why = "bail out";
             if self.bailed.is_some() { return vec![] } // getting out already
             self.bailed = Some(v.pos);
@@ -100,7 +110,8 @@ impl Crew {
         let (place, area) = order.as_ref().map_or((None, None), |o| task_place(&o.task));
         let withdrawing = order.as_ref().is_some_and(|o| matches!(o.task, Task::Withdraw { .. }));
         // Fire only on order (or in self-defence) when the order holds fire.
-        let hold_fire = order.as_ref().is_some_and(|o| !o.fire_at_will) && !under_fire;
+        let sprung = obs.belief.vehicles.iter().any(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && c.visible && c.pos.dist(v.pos) < AMBUSH_M);
+        let hold_fire = order.as_ref().is_some_and(|o| !o.fire_at_will) && !under_fire && !sprung;
         // Targets: enemy armour first (the most dangerous: closest, with its gun on us).
         let foe = obs.belief.vehicles.iter()
             .filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && (c.visible || t - c.last_seen < 15.0) && !c.heard_only)
@@ -115,19 +126,23 @@ impl Crew {
                 let fa = v.foes.iter().find(|f| f.key == c.key);
                 let we_beat = fa.is_none_or(|f| if front { f.we_beat_front } else { f.we_beat_side });
                 let threat = on_us && front && fa.is_some_and(|f| f.it_beats_our_front && !f.we_beat_front);
-                (r * if on_us { 0.5 } else { 1.0 } * if we_beat { 1.0 } else { 2.0 }, r, c.key, c.pos, threat && c.visible)
+                (r * if on_us { 0.5 } else { 1.0 } * if we_beat { 1.0 } else { 2.0 }, r, c.key, c.pos, threat && c.visible, we_beat)
             })
             .filter(|x| x.1 < AP_RANGE_M && !hold_fire)
-            .min_by(|a, b| a.0.total_cmp(&b.0));
+            .collect::<Vec<_>>();
+        // The threat to back away from (the most pressing one), and the armour to engage (one
+        // whose shown face we beat, or any within `AP_HOPELESS_M`).
+        let threat = foe.iter().filter(|x| x.4).min_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.3);
+        let foe = foe.into_iter().filter(|x| x.5 || x.1 < AP_HOPELESS_M).min_by(|a, b| a.0.total_cmp(&b.0));
         // A frontal threat (its gun on us, its front proof against ours, ours not against its):
         // back out of its sight, then hold before going on (the order's place).
         if let Some((pos, until)) = self.backing {
             if t > until { self.backing = None; }
-            else if v.reversing && (foe.is_none_or(|f| !f.4) || v.pos.dist(pos) < 3.0) { self.why = "backed out: hold"; self.backing = Some((v.pos, until)); return vec![Act::Drive { to: None, speed: 0.0 }] }
+            else if v.reversing && (threat.is_none() || v.pos.dist(pos) < 3.0) { self.why = "backed out: hold"; self.backing = Some((v.pos, until)); return vec![Act::Drive { to: None, speed: 0.0 }] }
         }
-        if let (Some(f), true, None) = (foe, v.can_move && !withdrawing, self.backing) {
-            if f.4 {
-                let back = v.pos - (f.3 - v.pos).norm() * BACK_OFF_M;
+        if let (Some(tp), true, None) = (threat, v.can_move && !withdrawing, self.backing) {
+            {
+                let back = v.pos - (tp - v.pos).norm() * BACK_OFF_M;
                 let back = obs.map.clamp(back);
                 self.backing = Some((back, t + BACK_HOLD_S));
                 self.why = "back out of a frontal threat";
@@ -146,7 +161,7 @@ impl Crew {
         };
         let mut halt = false;
         let mut fired = false;
-        if let Some((_, r, key, pos, _)) = foe {
+        if let Some((_, r, key, pos, _, _)) = foe {
             // Armour: turn the turret on it, halt, fire armour-piercing.
             acts.push(Act::Traverse((pos - v.pos).angle()));
             if !withdrawing { halt = true; }
@@ -208,12 +223,22 @@ impl Crew {
         let wreck = self.bailed?;
         if obs.vehicle.is_some() { return None }
         let me = obs.me;
-        if !self.bail_moved {
-            self.bail_moved = true;
-            let threat = obs.belief.threat_bearing.map(V2::from_angle).unwrap_or_else(|| (wreck - me.pos).norm());
-            let away = me.pos - threat * 60.0;
-            self.why = "bailed out: get clear";
-            return Some(vec![Act::Move { to: obs.map.clamp(away), pace: Pace::Rush }]);
+        // Down behind the hull, away from the threat, first (crossing open ground upright under
+        // the fire that knocked the vehicle out is what killed bailed-out crews); then, once the
+        // fire has slackened, crawl back out of it (grade T).
+        let threat = obs.belief.threat_bearing.map(V2::from_angle).unwrap_or_else(|| (wreck - me.pos).norm());
+        match self.bail_stage {
+            0 => {
+                self.bail_stage = 1;
+                self.why = "bailed out: behind the hull";
+                return Some(vec![Act::Move { to: obs.map.clamp(wreck - threat * 4.0), pace: Pace::Rush }]);
+            }
+            1 if me.moving_to.is_none() && obs.belief.under_fire_at.is_none_or(|u| obs.t - u > 45.0) => {
+                self.bail_stage = 2;
+                self.why = "bailed out: crawl clear";
+                return Some(vec![Act::Move { to: obs.map.clamp(wreck - threat * 100.0), pace: Pace::Crawl }]);
+            }
+            _ => {}
         }
         if me.moving_to.is_none() && me.posture != Posture::Prone { return Some(vec![Act::Posture(Posture::Prone)]) }
         Some(vec![])

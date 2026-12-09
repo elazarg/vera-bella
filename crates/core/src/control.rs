@@ -139,6 +139,8 @@ pub struct VehicleView {
     pub width_m: f64,
     /// Last time a round struck it (any hit), and whether that hit came through the armour.
     pub hit_at: Option<crate::Time>,
+    /// When a round last went through its armour.
+    pub perforated_at: Option<crate::Time>,
     /// Without a turret: its gun is laid by turning the hull.
     pub turretless: bool,
     /// Reversing to `moving_to`.

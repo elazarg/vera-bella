@@ -1,0 +1,350 @@
+# kommerscheidt: Kommerscheidt, Hürtgen Forest, 4 November 1944, afternoon: the held-out test
+# of the vehicles (docs/13 §6.2, docs/14 §7): built with Singling's fitted parameters and judged
+# before any retuning. Remnants of the 1st and 3rd Bns, 112th Infantry (28th Div.), ~200 men
+# with three M4s of Co. A, 707th Tank Bn (Fleig, Barton, Spooner) and a bazooka team hold the
+# village against >= 5 tanks (Pz IV and Panther, 16th Pz Regt) with a small infantry force
+# (1055th Regt) coming out of the draw toward Schmidt. Source: MacDonald & Mathews, Three
+# Battles (CMH, 1952), "Action at Schmidt"; sketch in docs/13 §6.2.
+#
+# Tanks at full scale (3 against 5: three Pz IV H, two Panther A), infantry at half scale (three
+# US platoons, 120 men, prone on both flanks and south of the houses, two bazooka teams; two
+# German platoons). Left out: the P-47s (one German tank was immobilised by bombs), the US
+# artillery (462 rounds into the area), direct fire from Schmidt, the wooded draws on three
+# sides (one wood west of the tanks' draw), the cellars. Positions are estimates from the text
+# sketch (grade D).
+name = "kommerscheidt"
+order = 42
+title = "Kommerscheidt: tanks and infantry against a village"
+subtitle = "Hürtgen Forest · 4 November 1944 · held out"
+section = "battle"
+group = "Vehicles"
+biome = "autumn"
+summary = "Kommerscheidt, 4 Nov 1944 (held-out test): three Shermans, bazookas and ~120 US infantry hold a village against five Pz IV and Panthers with infantry from the draw toward Schmidt"
+
+[gallery]
+limit_s = 2700
+seeds = 1
+
+[points]
+village = [1000, 1400]
+
+[map]
+size_m = [2000, 2400]
+cell_m = 4
+relief = "open_field"
+walls_block = true
+# The village on the lower slope; the open slope rises SE toward Schmidt (~1 km), a draw
+# curving up to the SE from the village's south-east.
+height = "0.02 * (2400 - y) * 0.5 + 0.01 * x - 6 * exp(-((x - 0.5 * y - 800) / 60)^2) * (y < 1300) + 0.5 * sin(x / 120) * cos(y / 170)"
+
+[[map.vegetation]]
+label = "wood west of the village (the tanks' draw)"
+where = "x < 560 && 1300 <= y && y < 1800"
+height_m = 16.0
+extinction = 0.12
+
+[[map.vegetation]]
+label = "brush in the south-east draw"
+where = "abs(x - 0.5 * y - 800) < 40 && y < 1250 && 500 <= y"
+height_m = 3.0
+extinction = 0.05
+
+[[map.vegetation]]
+label = "orchard north of the village (battalion CP)"
+where = "850 <= x && x < 1150 && 1460 <= y && y < 1560"
+height_m = 5.0
+extinction = 0.05
+
+[[map.wall]]
+label = "house"
+from = [760, 1380]
+to = [820, 1380]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house"
+from = [760, 1420]
+to = [820, 1420]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house"
+from = [860, 1380]
+to = [920, 1380]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house"
+from = [860, 1420]
+to = [920, 1420]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house"
+from = [960, 1380]
+to = [1010, 1380]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house"
+from = [960, 1420]
+to = [1010, 1420]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house"
+from = [1060, 1380]
+to = [1120, 1380]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house"
+from = [1060, 1420]
+to = [1120, 1420]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house"
+from = [1160, 1380]
+to = [1220, 1380]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house"
+from = [1160, 1420]
+to = [1220, 1420]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house"
+from = [1260, 1380]
+to = [1320, 1380]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house"
+from = [1260, 1420]
+to = [1320, 1420]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "hedge south of the village"
+from = [700, 1300]
+to = [1380, 1300]
+height_m = 1.6
+thickness_m = 1.0
+material = "hedge"
+
+[[map.gap]]
+label = "hedge: gaps"
+material = "hedge"
+at = [[760, 1300], [900, 1300], [1040, 1300], [1180, 1300], [1320, 1300]]
+width_m = 5
+
+[[force]]
+label = "Co. I (west flank)"
+unit = "us_platoon"
+name = "Co. I (west flank)"
+at = [760, 1285]
+facing = { toward = [1300, 600] }
+frontage_m = 220
+posture = "prone"
+order = { task = "defend" }
+
+[[force]]
+label = "Co. L and K (south of the houses)"
+unit = "us_platoon"
+name = "Co. L and K (south of the houses)"
+at = [1040, 1285]
+facing = { toward = [1300, 600] }
+frontage_m = 260
+posture = "prone"
+order = { task = "defend" }
+
+[[force]]
+label = "Co. A (east flank)"
+unit = "us_platoon"
+name = "Co. A (east flank)"
+at = [1340, 1330]
+facing = { toward = [1500, 800] }
+frontage_m = 200
+posture = "prone"
+order = { task = "defend" }
+
+[[force]]
+label = "Bazooka team 1"
+side = "us"
+name = "Bazooka team 1"
+echelon = "squad"
+formation = "line"
+interval_m = 3
+at = [1100, 1330]
+facing = "south"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M9 rocket launcher"
+spare = 5
+at = [1100, 1330]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [1103, 1330]
+posture = "kneeling"
+
+[[force]]
+label = "Bazooka team 2"
+side = "us"
+name = "Bazooka team 2"
+echelon = "squad"
+formation = "line"
+interval_m = 3
+at = [860, 1330]
+facing = "south"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M9 rocket launcher"
+spare = 5
+at = [860, 1330]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [863, 1330]
+posture = "kneeling"
+
+[[platform]]
+label = "Fleig"
+type = "M4A3(75)W"
+side = "us"
+at = [600, 1330]
+facing = { toward = [1300, 700] }
+hatch_open = true
+order = { task = "defend", pos = [600, 1330] }
+
+[[platform]]
+label = "Barton"
+type = "M4A3(75)W"
+side = "us"
+at = [620, 1370]
+facing = { toward = [1300, 700] }
+hatch_open = true
+order = { task = "defend", pos = [620, 1370] }
+
+[[platform]]
+label = "Spooner"
+type = "M4A3(75)W"
+side = "us"
+at = [590, 1290]
+facing = { toward = [1300, 700] }
+hatch_open = true
+order = { task = "defend", pos = [590, 1290] }
+
+[[platform]]
+label = "Pz IV 1"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [1360, 520]
+facing = { toward = [1000, 1400] }
+order = { task = "move", to = [1060, 1350], formation = "line" }
+
+[[platform]]
+label = "Pz IV 2"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [1430, 560]
+facing = { toward = [1000, 1400] }
+order = { task = "move", to = [1130, 1390], formation = "line" }
+
+[[platform]]
+label = "Pz IV 3"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [1290, 480]
+facing = { toward = [1000, 1400] }
+order = { task = "move", to = [990, 1310], formation = "line" }
+
+[[platform]]
+label = "Panther 1"
+type = "Pz.Kpfw. V Panther Ausf. A"
+side = "german"
+at = [1500, 600]
+facing = { toward = [1000, 1400] }
+order = { task = "move", to = [1200, 1430], formation = "line" }
+
+[[platform]]
+label = "Panther 2"
+type = "Pz.Kpfw. V Panther Ausf. A"
+side = "german"
+at = [1220, 440]
+facing = { toward = [1000, 1400] }
+order = { task = "move", to = [920, 1270], formation = "line" }
+
+[[force]]
+label = "Grenadiers 1"
+unit = "german_platoon"
+name = "1. Zug"
+at = [1250, 420]
+facing = { toward = [1000, 1400] }
+frontage_m = 150
+order = { task = "assault", obj = "village" }
+
+[[force]]
+label = "Grenadiers 2"
+unit = "german_platoon"
+name = "2. Zug"
+at = [1450, 420]
+facing = { toward = [1000, 1400] }
+frontage_m = 150
+order = { task = "assault", obj = "village" }
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = "village"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.3 }
+
+[[outcome.end]]
+label = "village taken"
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 120, at_least = 6 }
+clear = { side = "defender", within_m = 250 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

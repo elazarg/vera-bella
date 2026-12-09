@@ -8,17 +8,22 @@ pub enum Billet {
     SquadLeader, AsstSquadLeader, Scout, Rifleman, Grenadier,
     AutoRifleman, AsstAutoRifleman, AmmoBearer,
     MgGunner, MgAssistant, MgAmmo,
+    /// A vehicle's crew, by seat (docs/14): its commander (leads the crew), gunner, loader,
+    /// driver and bow gunner. Last, so the earlier billets keep their indices.
+    Commander, Gunner, Loader, Driver, BowGunner,
 }
 impl Billet {
+    /// A vehicle crew billet (`Commander` .. `BowGunner`).
+    pub fn is_crew(self) -> bool { (self as usize) >= Billet::Commander as usize }
     /// Every billet, in declaration order (the index of a billet is `self as usize`).
-    pub const ALL: [Billet; 16] = {
+    pub const ALL: [Billet; 21] = {
         use Billet::*;
-        [PlatoonLeader, PlatoonSergeant, Guide, Messenger, Medic, SquadLeader, AsstSquadLeader, Scout, Rifleman, Grenadier, AutoRifleman, AsstAutoRifleman, AmmoBearer, MgGunner, MgAssistant, MgAmmo]
+        [PlatoonLeader, PlatoonSergeant, Guide, Messenger, Medic, SquadLeader, AsstSquadLeader, Scout, Rifleman, Grenadier, AutoRifleman, AsstAutoRifleman, AmmoBearer, MgGunner, MgAssistant, MgAmmo, Commander, Gunner, Loader, Driver, BowGunner]
     };
     /// The role id used in era packs (the variant name).
     pub fn name(self) -> &'static str {
         use Billet::*;
-        match self { PlatoonLeader => "PlatoonLeader", PlatoonSergeant => "PlatoonSergeant", Guide => "Guide", Messenger => "Messenger", Medic => "Medic", SquadLeader => "SquadLeader", AsstSquadLeader => "AsstSquadLeader", Scout => "Scout", Rifleman => "Rifleman", Grenadier => "Grenadier", AutoRifleman => "AutoRifleman", AsstAutoRifleman => "AsstAutoRifleman", AmmoBearer => "AmmoBearer", MgGunner => "MgGunner", MgAssistant => "MgAssistant", MgAmmo => "MgAmmo" }
+        match self { PlatoonLeader => "PlatoonLeader", PlatoonSergeant => "PlatoonSergeant", Guide => "Guide", Messenger => "Messenger", Medic => "Medic", SquadLeader => "SquadLeader", AsstSquadLeader => "AsstSquadLeader", Scout => "Scout", Rifleman => "Rifleman", Grenadier => "Grenadier", AutoRifleman => "AutoRifleman", AsstAutoRifleman => "AsstAutoRifleman", AmmoBearer => "AmmoBearer", MgGunner => "MgGunner", MgAssistant => "MgAssistant", MgAmmo => "MgAmmo", Commander => "Commander", Gunner => "Gunner", Loader => "Loader", Driver => "Driver", BowGunner => "BowGunner" }
     }
     /// The billet of a role id (exact variant name).
     pub fn from_name(s: &str) -> Option<Billet> { Billet::ALL.into_iter().find(|b| b.name() == s) }
@@ -40,11 +45,11 @@ impl Billet {
 /// Role traits of the era pack in use, by billet index. Set once per process, before any
 /// scenario is built (packs load before the run, docs/06 §3.1), so every run of a process sees
 /// the same table.
-static ROLE_TRAITS: std::sync::OnceLock<[BilletTraits; 16]> = std::sync::OnceLock::new();
+static ROLE_TRAITS: std::sync::OnceLock<[BilletTraits; 21]> = std::sync::OnceLock::new();
 
 /// Install the role traits (by billet index). A second call with the same table does nothing;
 /// one with a different table is an error (one role table per process).
-pub fn install_role_traits(t: [BilletTraits; 16]) -> Result<(), String> {
+pub fn install_role_traits(t: [BilletTraits; 21]) -> Result<(), String> {
     let cur = ROLE_TRAITS.get_or_init(|| t);
     if *cur == t { Ok(()) } else { Err("a different role table is already installed in this process".into()) }
 }

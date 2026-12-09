@@ -14,13 +14,19 @@ pub fn formation(s: &str, ctx: &str) -> Result<Formation> {
 
 pub fn role(s: &str, ctx: &str) -> Result<Billet> { Billet::from_name(s).ok_or_else(|| Error(format!("{ctx}: unknown role {s:?}"))) }
 
-/// The role table `[role.<id>]`, by billet index: every billet must be listed.
-pub fn roles(pack: &Pack) -> Result<[BilletTraits; 16]> {
+/// The role table `[role.<id>]`, by billet index: every billet must be listed, but the vehicle
+/// crew billets (`Billet::is_crew`), which a pack without vehicles may leave out (the commander
+/// then leads his crew as a squad leader, the others as riflemen).
+pub fn roles(pack: &Pack) -> Result<[BilletTraits; 21]> {
     let t = pack.table("role").ok_or_else(|| Error("no [role] tables".into()))?;
     for k in t.keys() { role(k, "role")?; }
-    let mut out = [BilletTraits { leader_echelon: None, assistant_leader: false, hq: false, crew_number: None, assistant_to: None, fire_weight: 0, messenger: false, medic: false, scout: false, file_closer: false, rank: 1 }; 16];
+    let mut out = [BilletTraits { leader_echelon: None, assistant_leader: false, hq: false, crew_number: None, assistant_to: None, fire_weight: 0, messenger: false, medic: false, scout: false, file_closer: false, rank: 1 }; 21];
     for b in Billet::ALL {
         let ctx = format!("role.{}", b.name());
+        if b.is_crew() && t.get(b.name()).is_none() {
+            if b == Billet::Commander { out[b as usize] = BilletTraits { leader_echelon: Some(Echelon::Squad), hq: true, rank: 7, ..out[b as usize] }; }
+            continue
+        }
         let r = read::table(t, b.name(), "role")?;
         read::only(r, &["leader_echelon", "assistant_leader", "hq", "crew_number", "assistant_to", "fire_weight", "messenger", "medic", "scout", "file_closer", "rank"], &ctx)?;
         let small = |k: &str, default: u8| -> Result<u8> {

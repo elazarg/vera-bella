@@ -59,6 +59,13 @@ pub fn report(name: &str, rs: &[RunSummary]) {
     // their lines.
     for k in 0..2 {
         if rs.iter().any(|r| r.sides[k].surrendered > 0) { line(&format!("{} gave themselves up", era.sides[k].name), &|r| r.sides[k].surrendered as f64); }
+        if rs.iter().any(|r| r.vehicles.fielded[k] > 0) {
+            let nm = era.sides[k].name;
+            line(&format!("{nm} vehicles knocked out"), &|r| r.vehicles.knocked_out[k] as f64);
+            line(&format!("{nm} vehicles by gun AP"), &|r| r.vehicles.ko_by[k][0] as f64);
+            line(&format!("{nm} vehicles by infantry AT"), &|r| r.vehicles.ko_by[k][1] as f64);
+            line(&format!("{nm} vehicle crew incapacitated"), &|r| r.vehicles.crew_incapacitated[k] as f64);
+        }
     }
     for k in 0..2 {
         if rs.iter().any(|r| r.stats.area_rounds[k] > 0) {

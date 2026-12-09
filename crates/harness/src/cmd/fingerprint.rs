@@ -98,7 +98,8 @@ fn one(args: &[String]) {
     for k in ["None", "Some(Ack)", "Some(Unable)", "Some(SayAgain)"] { evs = evs.replace(&format!(", reply: {k} }}"), " }"); }
     // (`NerveSummary::lived_s`, added 2026-12-09, derived from the events digested above: cut,
     // so that digests compare with older binaries)
-    let mut rs = format!("{r:?}");
+    // (`RunSummary::vehicles`, added 2026-12-09 with the vehicles: cut, the same)
+    let mut rs = format!("{r:?}").replace(&format!(", vehicles: {:?}", r.vehicles), "");
     while let Some(a) = rs.find(", lived_s: [") { let b = a + rs[a..].find(']').unwrap(); rs.replace_range(a..=b, ""); }
     write!(h, "{:?}|{}|{:?}|{:?}|{evs}|{rs}", sim.w.t, sim.w.tick, sim.w.persons, sim.w.units).unwrap();
     println!("state {}", h.hex());

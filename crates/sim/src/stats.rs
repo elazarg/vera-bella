@@ -141,6 +141,30 @@ pub struct RunSummary {
     /// Man-seconds carried by Elements, and refinements by trigger (`fidelity::LodState`).
     pub element_man_s: f64,
     pub refined: std::collections::BTreeMap<&'static str, u64>,
+    /// Vehicles of each side (docs/14). Last field: `rb fingerprint-one` cuts it from its
+    /// digest, so digests compare with older binaries (all zero without vehicles).
+    pub vehicles: VehicleSummary,
+}
+
+/// Vehicles of each side (index = side): how many were fielded, knocked out and destroyed
+/// (burnt out or blown up), what knocked them out (the last round through their armour: a
+/// gun's armour-piercing shot, an infantry anti-tank weapon, anything else), the range of that
+/// round, and their crewmen incapacitated. Range targets are not counted.
+#[derive(Clone, Debug, Default)]
+pub struct VehicleSummary {
+    pub fielded: [u32; 2],
+    pub knocked_out: [u32; 2],
+    pub destroyed: [u32; 2],
+    /// Knocked out by: [gun AP, infantry AT, other (HE, fire, no crew left)].
+    pub ko_by: [[u32; 3]; 2],
+    /// Sum of the ranges of the rounds that knocked them out (gun and infantry AT), m.
+    pub ko_range_sum: [f64; 2],
+    pub crew: [u32; 2],
+    pub crew_incapacitated: [u32; 2],
+    /// Strikes on the side's vehicles, range targets included, and of them the perforations
+    /// (`rb lodcheck` compares them coarse against fine).
+    pub strikes: [u32; 2],
+    pub perforations: [u32; 2],
 }
 
 /// Distance from the objective that counts as arrival for `RunSummary::arrival_t`, m.
@@ -214,7 +238,29 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
         if p.body.dead { men_hit_killed += 1; continue }
         for wd in &p.body.wounds { if let Some(i) = rb_core::body::Region::ALL.iter().position(|r| *r == wd.region) { regions[i] += 1; } }
     }
-    RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, frag_hit, frag_hit_killed, bullet_only_hit, bullet_only_killed, frag_only_hit, frag_only_killed, survivor_wound_regions: regions, arrival_t: None, element_man_s: 0.0, refined: Default::default() }
+    let mut vehicles = VehicleSummary::default();
+    for pl in &w.platforms {
+        let k = pl.side.0 as usize;
+        vehicles.strikes[k] += pl.hits.len() as u32;
+        vehicles.perforations[k] += pl.hits.iter().filter(|h| h.perforated).count() as u32;
+        if pl.target { continue }
+        vehicles.fielded[k] += 1;
+        if let Some(u) = pl.unit {
+            for &m in &w.unit(u).members { vehicles.crew[k] += 1; if w.person(m).is_casualty() { vehicles.crew_incapacitated[k] += 1; } }
+        }
+        if !pl.knocked_out { continue }
+        vehicles.knocked_out[k] += 1;
+        if pl.destroyed { vehicles.destroyed[k] += 1; }
+        let last = pl.hits.iter().rev().find(|h| h.perforated);
+        let cause = last.and_then(|h| w.catalogue.rounds.iter().find(|r| r.name == h.round)).map_or(2, |r| match r.kind {
+            rb_core::platform::RoundKind::Heat if r.weapon.is_some() => 1,
+            rb_core::platform::RoundKind::Ap | rb_core::platform::RoundKind::Apcr | rb_core::platform::RoundKind::Heat => 0,
+            _ => 2,
+        });
+        vehicles.ko_by[k][cause] += 1;
+        if cause < 2 { vehicles.ko_range_sum[k] += last.map_or(0.0, |h| h.range_m); }
+    }
+    RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, frag_hit, frag_hit_killed, bullet_only_hit, bullet_only_killed, frag_only_hit, frag_only_killed, survivor_wound_regions: regions, arrival_t: None, element_man_s: 0.0, refined: Default::default(), vehicles }
 }
 
 #[cfg(test)]

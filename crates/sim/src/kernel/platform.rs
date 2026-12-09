@@ -77,7 +77,7 @@ pub fn vehicle_view(w: &World, id: PersonId) -> Option<VehicleView> {
     Some(VehicleView { platform: pl.id, type_name: ty.name, class: ty.class, slot: a.slot, role: slot.role, pos: pl.pos, heading: pl.heading,
         turret_bearing: pl.turret_bearing(), speed: pl.speed, moving_to: pl.move_to, hatch_open: pl.hatch_open[a.slot as usize], has_hatch: slot.hatch,
         can_move: pl.can_move(ty), gun_ok: pl.gun_ok(ty), burning: pl.burning.is_some(), knocked_out: pl.knocked_out, crew, mounts, coarse: pl.coarse,
-        length_m: ty.hull.length_m, width_m: ty.hull.width_m, hit_at: pl.hits.last().map(|h| h.t), turretless: ty.turret.is_none(), reversing: pl.reversing, foes })
+        length_m: ty.hull.length_m, width_m: ty.hull.width_m, hit_at: pl.hits.last().map(|h| h.t), perforated_at: pl.hits.iter().rev().find(|h| h.perforated).map(|h| h.t), turretless: ty.turret.is_none(), reversing: pl.reversing, foes })
 }
 
 /// Line-of-sight resistance of a face of a vehicle type to round `r` struck square on in the
@@ -435,8 +435,15 @@ impl Sim {
 
     /// The ammunition goes up: the vehicle is gutted and the men still in it die or are
     /// terribly burned.
+    /// Who set a vehicle burning or blew it up: the firer of the last round through its armour
+    /// (burns and the explosion are put down to him, so kill causes read right; docs/14).
+    fn fire_cause(&self, pid: PlatformId) -> Option<PersonId> {
+        self.w.platform(pid).hits.iter().rev().find(|h| h.perforated).map(|h| h.by)
+    }
+
     fn catastrophe(&mut self, pid: PlatformId, rng: &mut Rng) {
         let t = self.w.t;
+        let by = self.fire_cause(pid);
         if self.w.platform(pid).destroyed { return }
         let pm = self.w.platform_mut(pid);
         pm.destroyed = true; pm.burning.get_or_insert(t); pm.move_to = None; pm.speed = 0.0;
@@ -444,8 +451,9 @@ impl Sim {
         let crew: Vec<PersonId> = self.w.platform(pid).crew.iter().flatten().copied().filter(|&c| self.w.aboard_of(c).is_some()).collect();
         for c in crew {
             for _ in 0..3 {
-                let hit = rb_core::ports::Hit { shooter: c, victim: c, region: [Region::Thorax, Region::Head, Region::Abdomen][rng.u64() as usize % 3], mechanism: Mechanism::Burn, energy_j: 3000.0, velocity: 0.0, range_m: 0.0 };
-                self.w.log.push(Event::Hit { t, shooter: c, victim: c, region: hit.region, energy_j: hit.energy_j, range_m: 0.0 });
+                let shooter = by.unwrap_or(c);
+                let hit = rb_core::ports::Hit { shooter, victim: c, region: [Region::Thorax, Region::Head, Region::Abdomen][rng.u64() as usize % 3], mechanism: Mechanism::Burn, energy_j: 3000.0, velocity: 0.0, range_m: 0.0 };
+                self.w.log.push(Event::Hit { t, shooter, victim: c, region: hit.region, energy_j: hit.energy_j, range_m: 0.0 });
                 self.models.body.apply_hit(&mut self.w, &hit, rng);
             }
         }
@@ -525,10 +533,12 @@ impl Sim {
             if let Some(since) = self.w.platforms[i].burning {
                 let mut r = self.rng(&[tag::PLATFORM, 0xB0B, i as u64, self.w.tick]);
                 let crew: Vec<PersonId> = self.w.platforms[i].crew.iter().flatten().copied().filter(|&c| self.w.aboard_of(c).is_some() && !self.w.person(c).body.dead).collect();
+                let by = self.fire_cause(pid);
                 for c in crew {
                     if r.chance(BURN_RATE_S * dt) {
-                        let hit = rb_core::ports::Hit { shooter: c, victim: c, region: [Region::ArmL, Region::ArmR, Region::Head, Region::Thorax, Region::LegL][r.u64() as usize % 5], mechanism: Mechanism::Burn, energy_j: 200.0, velocity: 0.0, range_m: 0.0 };
-                        self.w.log.push(Event::Hit { t, shooter: c, victim: c, region: hit.region, energy_j: hit.energy_j, range_m: 0.0 });
+                        let shooter = by.unwrap_or(c);
+                        let hit = rb_core::ports::Hit { shooter, victim: c, region: [Region::ArmL, Region::ArmR, Region::Head, Region::Thorax, Region::LegL][r.u64() as usize % 5], mechanism: Mechanism::Burn, energy_j: 200.0, velocity: 0.0, range_m: 0.0 };
+                        self.w.log.push(Event::Hit { t, shooter, victim: c, region: hit.region, energy_j: hit.energy_j, range_m: 0.0 });
                         self.models.body.apply_hit(&mut self.w, &hit, &mut r);
                     }
                 }
@@ -699,7 +709,8 @@ impl Sim {
                 if !q.body.dead && !self.plat_runover(qid) {
                     let mut r = self.rng(&[tag::PLATFORM, 0x2E7, k as u64, self.w.tick]);
                     self.w.log.push(Event::RunOver { t, platform: pid, who: qid });
-                    let hit = rb_core::ports::Hit { shooter: qid, victim: qid, region: Region::Thorax, mechanism: Mechanism::Blunt, energy_j: 20000.0, velocity: 0.0, range_m: 0.0 };
+                    let driver = self.w.platforms[i].crew.iter().flatten().copied().find(|&c| self.w.aboard_of(c).is_some()).unwrap_or(qid);
+                    let hit = rb_core::ports::Hit { shooter: driver, victim: qid, region: Region::Thorax, mechanism: Mechanism::Blunt, energy_j: 20000.0, velocity: 0.0, range_m: 0.0 };
                     self.models.body.apply_hit(&mut self.w, &hit, &mut r);
                     self.loose_dirty = true;
                 }

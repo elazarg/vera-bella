@@ -316,6 +316,11 @@ impl Controller for Soldier {
             MgGunner => "mg_gunner",
             MgAssistant => "mg_assistant",
             MgAmmo => "mg_ammo",
+            Commander => "commander",
+            Gunner => "gunner",
+            Loader => "loader",
+            Driver => "driver",
+            BowGunner => "bow_gunner",
         }
     }
     fn reason(&self) -> &str { self.log.last }

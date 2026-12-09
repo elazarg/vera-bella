@@ -69,7 +69,7 @@ fn compare(name: &str, m: &Metric, ra: &[RunSummary], rb: &[RunSummary], is_time
 
 /// The metric table: report lines and the overall verdict.
 fn check(ra: &[RunSummary], rb: &[RunSummary], exercise: bool) -> (Vec<String>, bool) {
-    let metrics: [(&str, Metric); 8] = [
+    let mut metrics: Vec<(&str, Metric)> = vec![
         ("first shot (s)", Metric::Event(|r| r.stats.first_shot_t)),
         ("arrival 1.5 km out (s)", Metric::Event(|r| r.arrival_t)),
         ("duration (s)", Metric::Always(|r| r.duration_s)),
@@ -79,6 +79,18 @@ fn check(ra: &[RunSummary], rb: &[RunSummary], exercise: bool) -> (Vec<String>, 
         ("German rounds fired", Metric::Always(|r| r.sides[1].rounds as f64)),
         ("attacker success", Metric::Always(|r| (r.outcome == Outcome::AttackerTookObjective) as u8 as f64)),
     ];
+    // Vehicles (docs/14 §5: a coarse vehicle's commander perceives and decides for its crew):
+    // compared only where there are any.
+    if ra.iter().chain(rb).any(|r| r.vehicles.fielded.iter().sum::<u32>() + r.vehicles.strikes.iter().sum::<u32>() > 0) {
+        metrics.extend([
+            ("US vehicle strikes", Metric::Always(|r| r.vehicles.strikes[0] as f64)),
+            ("German vehicle strikes", Metric::Always(|r| r.vehicles.strikes[1] as f64)),
+            ("US perforations", Metric::Always(|r| r.vehicles.perforations[0] as f64)),
+            ("German perforations", Metric::Always(|r| r.vehicles.perforations[1] as f64)),
+            ("US vehicles knocked out", Metric::Always(|r| r.vehicles.knocked_out[0] as f64)),
+            ("German vehicles knocked out", Metric::Always(|r| r.vehicles.knocked_out[1] as f64)),
+        ]);
+    }
     let (mut lines, mut ok) = (vec![], true);
     for (name, m) in &metrics {
         // An exercise ends when every man is at rest; fine men keep adjusting their places

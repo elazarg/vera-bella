@@ -401,7 +401,7 @@ fn platform(w: &mut World, pd: &PlatformDef, cfg: &ScenarioConfig) {
         let sig = if cfg.no_whistles { Default::default() } else { pack::current().signals(side) };
         u = b.unit(&name, side, Echelon::Squad, None, sig, q);
         for &s in &seats {
-            let billet = if ty.slots[s].role == SlotRole::Commander { Billet::SquadLeader } else { Billet::Rifleman };
+            let billet = match ty.slots[s].role { SlotRole::Commander => Billet::Commander, SlotRole::Gunner => Billet::Gunner, SlotRole::Loader => Billet::Loader, SlotRole::Driver => Billet::Driver, SlotRole::BowGunner => Billet::BowGunner, SlotRole::Passenger => Billet::Rifleman };
             let id = b.person(u, billet, weapon, 2, 0, pd.at, pd.facing, q);
             pl.crew[s] = Some(id);
         }
