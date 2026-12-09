@@ -113,6 +113,14 @@ files: not only numbers, but how parts are arranged, what operates what, and whi
 this seat, loaded from that rack"). We are not designing it yet; we are watching what accumulates
 so that, when we design it, it covers what was actually needed.
 
+Whatever form it takes, it follows P8/P9 (docs/01 §13a): a description is **recursive** — a
+system is made of parts, each itself a system (army → unit → tank → turret → gun → breech; tank →
+crew seat → person → body) — and **approximable at every level**: any node may carry a coarse
+model of itself (a parametric atom: speed, armour per face, rate of fire, a crew as capacities)
+that stands in for its parts as a stub or an optimisation, with declared invariants conserved when
+it is refined into them and a consistency test of coarse against fine. A new system can start as a
+coarse atom and gain parts later without its parent noticing.
+
 How to watch: whenever a mechanism is written in code because the data cannot say it, add a line
 here (what, where, why the data could not express it). Today's count, for reference (December
 2026): 24 matches on `WeaponClass::` in non-test code across 5 crates, and 4 references to named
