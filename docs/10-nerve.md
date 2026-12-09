@@ -16,16 +16,25 @@ Suppression (seconds) and stress (0..1, minutes) are unchanged inputs (docs/02 �
 | Steady | — | fights, follows orders | — |
 | Pinned | suppression > PIN_ON | stays down where he is, crawls only | suppression < PIN_OFF (seconds) |
 | Shaken = gone to ground | stress > SHAKEN_ON | stays in or crawls to the nearest cover, will not advance (doctrine and kernel refuse moves toward the threat), fires little (unaimed share SHAKEN_UNAIMED) | stress < SHAKEN_OFF (+ rally): quiet, cohesion, a leader nearby |
-| FallingBack (open order only) | stress > FALLBACK_ON | goes back to cover in the rear: to his leader if the leader is behind him, else to the nearest friend behind him, else FALLBACK_STEP_M (50 m) straight back to cover; there lies facing the threat; goes back again if fire still finds him after 40 s. In a hole under fire he keeps his head down in it until the fire slackens | stress < FALLBACK_OFF (+ rally) → Shaken → Steady, then his standing order takes him forward again |
-| Broken = routed | stress > ROUT_ON + 0.05·leadership − drive | runs from the threat until no known enemy within 250 m and no fire, then lies hidden; holds fire; gives himself up to an enemy on him (close order; a defender in his trench, `give_up`) | stress < ROUT_OFF (+ rally): minutes of quiet far from the fight — rare in a battle |
+| FallingBack (open order only) | stress > FALLBACK_ON | goes back to cover in the rear: to his leader if the leader is behind him, else to the nearest friend behind him, else FALLBACK_STEP_M (50 m) straight back to cover; there lies facing the threat; goes back again if fire still finds him after 40 s. In a hole of a position he holds he stays down in it while no enemy is within 30 m; otherwise he leaves a hole only once the fire slackens; a rearward order (withdrawal) he follows | stress < FALLBACK_OFF (+ rally) → Shaken → Steady, then his standing order takes him forward again |
+| Broken = routed | stress > ROUT_ON + 0.05·leadership and drive ≥ ROUT_DRIVE_MIN | runs from the threat until no known enemy within 250 m and no fire, then lies hidden; holds fire; gives himself up to an enemy on him (close order; a defender in his trench, `give_up`) | stress < ROUT_OFF (+ rally): minutes of quiet far from the fight — rare in a battle |
 | (surrender) | enemy on him, nerve gone, no way out (unchanged) | `Act::Surrender` | — |
 
-drive = ROUT_K_FLIGHT × evidence of friends falling back or fleeing (contagion)
-+ ROUT_K_LEADER if his leader is believed down + ROUT_K_FLANK × evidence of an enemy on flank
-or rear + ROUT_K_GREEN × (1 − cohesion) + ROUT_K_CLOSE in close order. The evidence terms are
-the man's own situation estimate (docs/04 §3), so the rout follows what he perceives (P3).
-With ROUT_ON at 1 (stress is capped at 1) a trained man in open order does not rout from fire
-alone; flight needs one of the drivers. In close order a man does not fall back alone: he
+drive = ROUT_K_FLIGHT (0.6) × share of the friends he sees within ROUT_SEE_R_M (50 m) who are
+fleeing + ROUT_K_LEADER (0.25) if his leader is believed down + ROUT_K_FLANK (0.3) × evidence of
+an enemy on flank or rear + ROUT_K_GREEN (0.5) × (1 − cohesion) + ROUT_K_CLOSE (1) in close
+order; ROUT_ON 0.95, ROUT_DRIVE_MIN 0.6. The terms are the man's own percepts and situation
+estimate (docs/04 §3), so the rout follows what he perceives (P3). Stress alone, however high,
+leaves him gone to ground or falling back: a trained man (0.2 from cohesion) routs with his
+leader down and a quarter of the men round him running, or with an enemy in his rear and a few
+running; a green one (0.35) with his leader down or an enemy behind him.
+
+Recovery: stress falls at STRESS_QUIET_RATE once all is quiet for QUIET_S (no shot heard near),
+at STRESS_RELIEF_RATE (0.002/s, × (0.5 + 0.5 cohesion)) once nothing has come *at him* for
+QUIET_S though he still hears the fight (added with docs/10: without it a man who had fallen
+back 50 m stayed shaken for the rest of a battle), at STRESS_LEADER_RATE × leadership with a
+leader rallying him, faster when winning (momentum); the appraisal of the situation (losses,
+leader down, friends falling back) keeps adding, so a leaderless, battered unit stays down. In close order a man does not fall back alone: he
 holds with the body (Shaken halts it) or breaks with it.
 
 Who is able: Pinned, Shaken and FallingBack men count as able (outcomes `side_able`, the
@@ -80,3 +89,77 @@ parameters not named get their compiled-in value (the 1944 calibration). `rb che
 rejects unknown names and wrong units. A parameter becomes overridable by declaring it
 `pub static X: Tunable = Tunable::new("X", ...)` (rb-core `data::Tunable`, one relaxed atomic
 load per read) and listing it in `tunables()`.
+
+## 5. Calibration record (December 2026)
+
+Tuned on (12 seeds each, `rb batch`, per-side nerve line of the report): **lanzerath, bocage,
+meeting, counterattack, brecourt, raid-1916** (1944/1916 packs) and **maida-1806** (napoleonic).
+Hold-out for the next change: **hedgerow**, the cqb exercises and any new battle. "old" is the
+pre-docs/10 model reproduced by a pack override (`FALLBACK_ON` 5, `ROUT_ON` 0.9,
+`ROUT_DRIVE_MIN` 0, `ROUT_OFF` −1, `STRESS_RELIEF_RATE` 0), which matched the gallery figures
+(lanzerath Germans 36 % ever broken).
+
+Steps, each measured on all seven:
+1. Thresholds only (FALLBACK 0.8/0.68, rout = stress > 1 − drive): almost every man who fell
+   back routed seconds later (the drive pulled the rout threshold to or below FALLBACK_ON).
+   → Rout made an AND of stress and drive (ROUT_DRIVE_MIN), contagion from men *seen fleeing*.
+2. Men who fell back stayed so for the rest of the battle (no quiet while shots were heard);
+   raiders who fell back before the withdrawal stayed at their cover. → STRESS_RELIEF_RATE;
+   falling back goes with a rearward order; ROUT_DRIVE_MIN 0.5 → 0.6 (lanzerath Germans still
+   24 % routed).
+3. STRESS_RELIEF_RATE 0.0012 → 0.002 (more men back within the battle; raid withdrawals up).
+4. `rb validate`: lanzerath fell out of both its bands (assaults fail 0.75, losses 3.6): US
+   riflemen who fell back left their foxholes in lulls and were shot. → A man falling back in a
+   hole of the position he holds stays in it while no enemy is within 30 m (both bands back:
+   1.00, 4.1). Within 30 m he may still leave it (the cqb-pair grenade test needs that).
+
+Per side: share of men ever shaken (sh), fell back (fb; in brackets: came back from it), routed
+(rt; came back), median incapacitated; percentages of strength, 12 seeds (maida 4 new, 12 old).
+
+| scenario | model | outcomes | nerve | incapacitated |
+|---|---|---|---|---|
+| lanzerath | old | DefenderBroken 25%, DefenderHeld 75% | US: sh 30 fb 0 rt 8; German: sh 40 fb 0 rt 36 | US 9, German 39 |
+| lanzerath | new | DefenderBroken 25%, DefenderHeld 75% | US: sh 31 fb 9 (2) rt 0; German: sh 36 fb 34 (11) rt 13 (5) | US 11, German 43 |
+| bocage | old | AttackerBroken 17%, DefenderBroken 83% | US: sh 35 rt 23; German: sh 53 rt 35 | US 14, German 21 |
+| bocage | new | TookObjective 8%, DefenderBroken 58%, DefenderHeld 33% | US: sh 39 fb 32 (12) rt 3; German: sh 55 fb 39 (14) rt 3 | US 16, German 26 |
+| meeting | old | DefenderBroken 33%, TimeLimit 67% | US: sh 22 rt 13; German: sh 63 rt 48 | US 2, German 4 |
+| meeting | new | TimeLimit 100% | US: sh 17 fb 14 (9) rt 0; German: sh 49 fb 34 (29) rt 0 | US 3, German 4 |
+| counterattack | old | DefenderBroken 25%, DefenderHeld 75% | US: sh 32 rt 18; German: sh 30 rt 26 | US 11, German 13 |
+| counterattack | new | DefenderHeld 100% | US: sh 25 fb 15 (8) rt 1; German: sh 35 fb 31 (11) rt 0 | US 13, German 13 |
+| brecourt | old | AttackerBroken 25%, DefenderHeld 75% | US: sh 40 rt 28; German: sh 3 rt 2 | US 6, German 2 |
+| brecourt | new | AttackerBroken 17%, DefenderHeld 83% | US: sh 30 fb 25 (8) rt 9 (4); German: sh 4 fb 2 rt 0 | US 9, German 2 |
+| raid-1916 | old | AttackerBroken 8%, TimeLimit 25%, Withdrew 67% | British: sh 41 rt 34; German: sh 42 rt 23 | British 21, German 25 |
+| raid-1916 | new | TimeLimit 42%, Withdrew 58% | British: sh 37 fb 31 (12) rt 3; German: sh 35 fb 21 (11) rt 0 | British 26, German 25 |
+| maida-1806 | old | AttackerBroken 100% | French: sh 86 rt 74 | British 20, French 163 |
+| maida-1806 | new | AttackerBroken 100% | French: sh 84 rt 75 | British 20, French 173 |
+
+Reading: in the 1944 battles individual flight fell from a quarter to a half of a side to
+0-13 %, replaced by falling back (15-40 %), of which a third to a half come back within the
+battle (more in the open meeting engagement, fewer where leaders fall); outcomes move toward
+"held"/time limit because men gone to ground or fallen back still count as able. Lanzerath:
+the Fallschirmjäger fall back and some rout in a body when leaders fall and the men round them
+run; most of the routed rally 10-15 min later (stress below ROUT_OFF, out of range) — the
+regroup-and-come-again pattern, though the second assault is not organised by anyone yet.
+Maida is unchanged by construction (close order: no individual falling back; napoleonic
+`[params]` ROUT_ON 0.9 = the old BROKEN_ON).
+
+Bands (`rb validate --runs 12`; old = b6a01ef, before docs/10; new = f46dabb). Every band not
+listed kept its status; values moved by seed noise only unless noted.
+
+| band | old | new | why |
+|---|---|---|---|
+| lanzerath: frontal assaults fail (0.8–1) | 0.83 ok | 1.00 ok | Germans fall back instead of routing; the US hold their holes |
+| lanzerath: attacker/defender losses (≥ 4) | 4.59 ok | 4.12 ok | Germans stay in the fight longer and keep pressing: US losses 8.7 → 10.1 |
+| raid ends with the party back out (≥ 0.5) | 0.50 ok | 0.42 MISS | 48 seeds: 0.60 → 0.50. Raiders no longer rout away; those left near the objective at the end are mostly medics and buddy aid (doctrine), some fallen-back men |
+| raiders incapacitated or taken (≤ 0.25) | 0.41 MISS | 0.51 MISS | raiders stay in the fight instead of running |
+| killed / men hit, bullet only (0.20–0.35) | 0.38 MISS | 0.43 MISS | more men stay exposed in close fighting; the band was already missed |
+| killed / men hit, fragment only (0.03–0.30) | 0.30 ok (edge) | 0.36 MISS | the same |
+| attacker success: bocage / counterattack / meeting | 75 / 25 / 25 % | 67 / 0 / 0 % | (no bands) the side gone to ground or fallen back still counts as able |
+| Maida (all eight bands) | ok | ok | unchanged by construction |
+
+Brécourt (attacker takes the position, German losses) missed before and after.
+
+Open: no one leads the fallen-back men forward as a body (a leader's "rally and go again"
+order); the routed come back straight to Steady; raid stragglers after the withdrawal are
+mostly medics and buddy aid at the objective, not nerve; brecourt was outside its attacker-wins
+band before and after.
