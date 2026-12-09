@@ -96,6 +96,9 @@ good: for example a mortar-supported 1944 company attack for fire missions, a 19
 with box barrage for channels, a Napoleonic cavalry charge for mounts, a medieval wall assault
 for structures.
 
+The current plan (which battles, eras and aspects come next, the live seat, the division
+milestone) is docs/18.
+
 ## 6. Speed
 
 - Everything CPU-heavy goes through the queue (`tools/rbq`, docs/08); results are cached by
