@@ -205,14 +205,28 @@ pub fn run(a: &crate::opts::Opts) {
     let registry: Vec<_> = rb_sim::scenario::registry().into_iter().filter(rb_sim::pack::in_use).collect();
     let (bands, oro) = prepare(pack, &registry).unwrap_or_else(|e| fail(e));
     let stats = crate::opts::own_flag(a, "--stats").is_some();
+    // `--only`: a crop of the pack to the scenarios under work. Their own bands are computed
+    // from exactly the runs full validation gives them (same seeds); pack-wide bands need every
+    // scenario and are skipped, not shown over a partial population.
+    let only: Option<Vec<&str>> = crate::opts::own_flag(a, "--only").map(|s| s.split(',').map(str::trim).filter(|s| !s.is_empty()).collect());
+    let registry: Vec<_> = match &only {
+        None => registry,
+        Some(names) => {
+            for n in names { if !registry.iter().any(|sc| sc.name == *n) { fail(format!("--only: no scenario {n} in pack {} (choose the pack with --era)", pack.id)) } }
+            registry.into_iter().filter(|sc| names.contains(&sc.name)).collect()
+        }
+    };
 
     let all: Vec<(&'static str, Vec<RunSummary>)> = registry.iter().map(|sc| sc.name).zip(crate::pool::batch_many(a, &registry)).collect();
     let every: Vec<&RunSummary> = all.iter().flat_map(|x| x.1.iter()).collect();
-    println!("== validation over {} scenarios × {} runs", all.len(), a.runs);
+    match &only {
+        None => println!("== validation over {} scenarios × {} runs", all.len(), a.runs),
+        Some(_) => println!("== validation over {} of the pack's scenarios × {} runs (--only: pack-wide bands skipped)", all.len(), a.runs),
+    }
 
     let shown = RefCell::new(vec![]);
     let ctx = Ctx { runs: &every, attacker: rb_core::Side(0), oro: &oro, shown: &shown };
-    for b in bands.iter().filter(|b| b.scenario.is_none()) {
+    for b in bands.iter().filter(|b| b.scenario.is_none() && only.is_none()) {
         let m = find(b.metric).expect("metric checked");
         band(b, &(m.value)(&ctx, b), stats);
     }
