@@ -107,6 +107,8 @@ pub struct VehicleContact {
     pub last_heard: Time,
     pub last_fired: Time,
     pub knocked_out: bool,
+    /// Its type, once recognised (seen within `RECOGNISE_M`, docs/14 §2).
+    pub type_name: Option<&'static str>,
 }
 impl Belief {
     pub fn vehicle(&self, k: ContactKey) -> Option<&VehicleContact> { self.vehicles.iter().find(|v| v.key == k) }

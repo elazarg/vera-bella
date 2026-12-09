@@ -26,6 +26,9 @@ pub const ABSORB_DB_M: f64 = 0.004;
 /// "tank fright", docs/13 §5), scaled by closeness.
 pub const FEAR_PER_S: f64 = 0.004;
 pub const FEAR_R_M: f64 = 300.0;
+/// A vehicle seen within this range is recognised by type (a Panther from a Pz IV), m (grade T:
+/// crews and infantry were trained on silhouettes; beyond ~1.5 km only "a tank").
+pub const RECOGNISE_M: f64 = 1500.0;
 
 impl Sim {
     pub(super) fn platform_senses(&mut self, sched: &rb_core::ports::Schedule) {
@@ -41,14 +44,7 @@ impl Sim {
             let eye = p.eye(self.w.body_base(p));
             let side = p.side;
             // Ports of a crewman buttoned up: (world bearing, half width, magnification).
-            let ports: Option<Vec<(f64, f64, f64)>> = self.w.aboard_of(p.id).and_then(|a| {
-                if self.w.head_out(p, a) { return None }
-                let pl = self.w.platform(a.platform);
-                let ty = self.w.catalogue.platform(pl.ty);
-                let sl = &ty.slots[a.slot as usize];
-                let base = if sl.part == Part::Turret { pl.turret_bearing() } else { pl.heading };
-                Some(sl.ports.iter().map(|v| (base + v.az, v.half_width, v.mag)).collect())
-            });
+            let ports = view_ports(&self.w, p);
             let mut seen: Vec<VehicleContact> = vec![];
             let mut fear = 0.0;
             for j in 0..self.w.platforms.len() {
@@ -60,10 +56,7 @@ impl Sim {
                 let prev = p.belief.vehicle(key);
                 let bearing = (pl.pos - eye.xy()).angle();
                 // Sight: through a port's arc when buttoned, then the sight line.
-                let mag = match &ports {
-                    None => Some(1.0),
-                    Some(v) => v.iter().filter(|(b, h, _)| rb_core::geom::angle_diff(bearing, *b).abs() <= *h).map(|x| x.2).fold(None, |a: Option<f64>, m| Some(a.map_or(m, |a| a.max(m)))),
-                };
+                let mag = match &ports { None => Some(1.0), Some(v) => port_mag(v, bearing) };
                 let mut visible = false;
                 if let Some(mag) = mag {
                     let g = self.w.ground_at(pl.pos);
@@ -105,7 +98,8 @@ impl Sim {
                     last_seen: if visible { t } else { last.as_ref().map_or(-1e9, |v| v.last_seen) },
                     last_heard: if heard { t } else { last.as_ref().map_or(-1e9, |v| v.last_heard) },
                     last_fired: if visible && t - pl.last_fired < dt_p + 0.1 || heard && t - pl.last_fired < dt_p + 0.1 { pl.last_fired } else { last.as_ref().map_or(-1e9, |v| v.last_fired) },
-                    knocked_out: if visible { pl.knocked_out } else { last.as_ref().is_some_and(|v| v.knocked_out) } });
+                    knocked_out: if visible { pl.knocked_out } else { last.as_ref().is_some_and(|v| v.knocked_out) },
+                    type_name: if visible && r < RECOGNISE_M { Some(ty.name) } else { last.as_ref().and_then(|v| v.type_name) } });
                 if visible && enemy && my.is_none() && !pl.knocked_out && ty.class.armoured() && r < FEAR_R_M { fear += FEAR_PER_S * dt_p * (1.0 - r / FEAR_R_M); }
             }
             let pm = &mut self.w.persons[i];

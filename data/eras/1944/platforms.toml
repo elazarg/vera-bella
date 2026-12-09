@@ -16,7 +16,14 @@
 # - Mounts: guns' dispersion from the draft's dispersion_mil (1 mil = 0.98 mrad), load_s; lay_s is
 #   the settling time of the layer's aim (grade T, fit to the draft's detect-to-fire 6-20 s).
 # - The MG 34 of German tanks is the catalogue's MG 42 (stand-in: same cartridge, higher cyclic
-#   rate); the Sherman's .50 AA mount is left out (no M2 HB in the catalogue yet).
+#   rate). Roof and AA machine guns (the Sherman's .50 M2 HB, the StuG's MG 34) are `head_out`:
+#   fired only by their man standing in his hatch.
+# - Turret frames: a turret box is centred on its ring (`ring_x_m`); the draft's turret extents
+#   are read into its length and width. A vehicle without a turret (StuG III) has its gun on a
+#   hull mount with the draft's traverse as `arc_deg`; beyond it the hull is slewed.
+# - The draft's `inherits` (M4A3(76)W from M4A3(75)W) is written out in full.
+# - Left out: smoke rounds, the StuG's Gr. 38 HL/C and the Pz IV's and Panther's Schuerzen (spaced
+#   skirts against rifles and rockets, not modelled), the Panther's 40 mm roof over the driver.
 # Grades: each entry's `grade` applies to its numbers (the draft grades value by value; where it
 # mixes, the weakest grade of the numbers that matter is given and the draft holds the detail).
 
@@ -85,6 +92,84 @@ report_db = 180
 frag = { count = 700, mass_median_kg = 0.004, mass_logsd = 1.2, v0_mps = 1400, decay_m = 60, e_max_j = 4000, burst_height_m = 0.3, radius_m = 60 }
 grade = "D"
 source = "drafts/platforms.toml ger_75l48_sprgr34 (filler A); HE plate defeat and fragments estimates"
+
+[[round]]
+name = "76 mm APC M62"
+kind = "ap"
+calibre_mm = 76
+mass_kg = 7.0
+muzzle_v = 792.0
+bc_g1 = 1.3
+pen_mm = [[100, 125], [500, 116], [1000, 109], [1500, 101], [2000, 94]]
+pen_ref_deg = 0
+obliquity_exp = 1.0
+obliquity_exp_high = 1.4
+ricochet_deg = 65
+filler_kg = 0.065
+report_db = 182
+grade = "D"
+source = "drafts/platforms.toml us_76_m62 (B&L as quoted, unverified; 30 deg table B wiki_76m1); bc D"
+
+[[round]]
+name = "76 mm HVAP M93"
+kind = "apcr"
+calibre_mm = 76
+mass_kg = 3.4
+muzzle_v = 1036.0
+bc_g1 = 0.9
+pen_mm = [[457, 157], [914, 135], [1372, 116], [1829, 98]]
+pen_ref_deg = 30
+obliquity_exp = 1.0
+obliquity_exp_high = 1.6
+ricochet_deg = 60
+report_db = 182
+grade = "B"
+source = "drafts/platforms.toml us_76_m93 (wiki_76m1, Bovington 1975, 30 deg table at 500-2000 yd); obliquity and bc D (APCR fares worse at angle)"
+
+[[round]]
+name = "76 mm HE M42A1"
+kind = "he"
+calibre_mm = 76
+mass_kg = 5.84
+muzzle_v = 820.0
+bc_g1 = 1.0
+pen_mm = [[0, 12]]
+filler_kg = 0.39
+report_db = 182
+frag = { count = 450, mass_median_kg = 0.004, mass_logsd = 1.2, v0_mps = 1300, decay_m = 55, e_max_j = 4000, burst_height_m = 0.3, radius_m = 50 }
+grade = "D"
+source = "drafts/platforms.toml us_76_m42 (mass, MV, filler); fragments scaled from the 75 mm M48 by filler"
+
+[[round]]
+name = "7.5 cm Pzgr. 39/42"
+kind = "ap"
+calibre_mm = 75
+mass_kg = 6.8
+muzzle_v = 935.0
+bc_g1 = 1.3
+pen_mm = [[100, 185], [500, 168], [1000, 149], [1500, 132], [2000, 116]]
+pen_ref_deg = 0
+obliquity_exp = 1.0
+obliquity_exp_high = 1.4
+ricochet_deg = 65
+filler_kg = 0.017
+report_db = 184
+grade = "B"
+source = "drafts/platforms.toml ger_75l70_pzgr3942 (bl p. 61 via wiki_kwk42; MV jentz_panther); bc D"
+
+[[round]]
+name = "7.5 cm Sprgr. 42"
+kind = "he"
+calibre_mm = 75
+mass_kg = 5.74
+muzzle_v = 700.0
+bc_g1 = 1.0
+pen_mm = [[0, 15]]
+filler_kg = 0.65
+report_db = 184
+frag = { count = 650, mass_median_kg = 0.004, mass_logsd = 1.2, v0_mps = 1400, decay_m = 60, e_max_j = 4000, burst_height_m = 0.3, radius_m = 60 }
+grade = "D"
+source = "drafts/platforms.toml ger_75l70_sprgr42 (filler 0.6-0.7 est); fragments as the Sprgr. 34"
 
 # Infantry anti-tank weapons: the round names the catalogue weapon (weapons.toml) that fires it.
 [[round]]
@@ -181,6 +266,7 @@ mounts = [
   { name = "75 mm M3", part = "turret", at = [1.10, 0.0, 0.35], operator = "gunner", loader = "loader", gun = { rounds = [["75 mm APC M61", 50], ["75 mm HE M48", 46]], load_s = 5.0, lay_s = 4.0 }, dispersion_mrad = 0.30 },
   { name = "coax M1919A4", part = "turret", at = [1.00, -0.20, 0.35], operator = "gunner", mg = { weapon = "M1919A4", rounds = 2500 }, dispersion_mrad = 0.6 },
   { name = "bow M1919A4", part = "hull", at = [2.55, -0.55, 1.35], arc_deg = 12, operator = "bow_gunner", mg = { weapon = "M1919A4", rounds = 2250 }, dispersion_mrad = 0.6 },
+  { name = ".50 M2 HB on the cupola", part = "turret", at = [-0.40, -0.35, 0.95], operator = "commander", head_out = true, mg = { weapon = "M2 HB", rounds = 300 }, dispersion_mrad = 0.6 },
 ]
 
 [[platform]]
@@ -231,4 +317,214 @@ mounts = [
   { name = "7.5 cm KwK 40 L/48", part = "turret", at = [1.0, 0.0, 0.30], operator = "gunner", loader = "loader", gun = { rounds = [["7.5 cm Pzgr. 39", 40], ["7.5 cm Sprgr. 34", 40]], load_s = 5.5, lay_s = 4.0 }, dispersion_mrad = 0.25 },
   { name = "coax MG 34", part = "turret", at = [0.95, 0.20, 0.30], operator = "gunner", mg = { weapon = "MG 42", rounds = 1600 }, dispersion_mrad = 0.6 },
   { name = "bow MG 34", part = "hull", at = [2.45, -0.50, 1.40], arc_deg = 15, operator = "bow_gunner", mg = { weapon = "MG 42", rounds = 1550 }, dispersion_mrad = 0.6 },
+]
+
+# M4A3(76)W: the M4A3(75)W hull (plates, components, hull seats) with the T23 turret and the
+# 76 mm M1A1 (draft m4a3_76w, which inherits m4a3_75w; written out here).
+[[platform]]
+name = "M4A3(76)W"
+class = "tank"
+grade = "D"
+source = "drafts/platforms.toml m4a3_76w (hunnicutt, zaloga_at); T23 turret plates D (cast, 0-40 deg); positions as the 75W"
+hull = { length_m = 5.88, width_m = 2.62, height_m = 1.48, clearance_m = 0.40 }
+turret = { length_m = 2.4, width_m = 2.0, height_m = 0.9, ring_x_m = 0.35 }
+mobility = { road_mps = 11.7, cross_mps = 5.6, reverse_mps = 2.5, turn_deg_s = 20, turret_deg_s = 24, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 32.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 } }
+plates = [
+  { part = "hull", face = "front", mm = 63.5, slope_deg = 47, z = [1.05, 1.88] },
+  { part = "hull", face = "front", mm = 75, slope_deg = 40, quality = 0.9, z = [0.40, 1.05] },
+  { part = "hull", face = "side", mm = 38, slope_deg = 0 },
+  { part = "hull", face = "rear", mm = 38, slope_deg = 10 },
+  { part = "hull", face = "top", mm = 19 },
+  { part = "hull", face = "bottom", mm = 19 },
+  { part = "turret", face = "front", mm = 89, slope_deg = 0, quality = 0.9, z = [0.0, 0.70] },
+  { part = "turret", face = "front", mm = 64, slope_deg = 30, quality = 0.9, z = [0.70, 0.90] },
+  { part = "turret", face = "side", mm = 64, slope_deg = 13, quality = 0.9 },
+  { part = "turret", face = "rear", mm = 64, slope_deg = 0, quality = 0.9 },
+  { part = "turret", face = "top", mm = 25 },
+]
+components = [
+  { name = "ammo_floor_wet", kind = "ammo", part = "hull", at = [0.2, 0.0, 0.65], radius_m = 0.55, p_kill = 1.0, p_fire = 0.15 },
+  { name = "ammo_ready_turret", kind = "ammo", part = "turret", at = [-0.2, 0.45, -0.3], radius_m = 0.3, p_kill = 1.0, p_fire = 0.6 },
+  { name = "fuel", kind = "fuel", part = "hull", at = [-1.5, 0.0, 1.1], radius_m = 0.8, p_kill = 1.0, p_fire = 0.3 },
+  { name = "engine", kind = "engine", part = "hull", at = [-1.8, 0.0, 1.1], radius_m = 0.75, p_kill = 0.5, p_fire = 0.1 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [2.5, 0.0, 0.8], radius_m = 0.5, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.5, 0.0, 0.40], radius_m = 0.3, p_kill = 0.5 },
+  { name = "radio", kind = "radio", part = "turret", at = [-1.0, 0.0, 0.3], radius_m = 0.35, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.0, 1.08, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_mid", kind = "track", part = "hull", at = [0.0, 1.08, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.0, 1.08, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.0, -1.08, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_mid", kind = "track", part = "hull", at = [0.0, -1.08, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.0, -1.08, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "commander_periscope", kind = "optics", part = "turret", at = [-0.45, -0.35, 0.95], radius_m = 0.12, p_kill = 0.5, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.45, -0.35, -0.30], eye = [-0.45, -0.35, 0.85], hatch = true, eye_open_z = 3.15, exit_s = 6, ports = [[0, 180, 1.0]] },
+  { role = "gunner", part = "turret", seat = [0.15, -0.40, -0.45], eye = [0.30, -0.40, 0.60], exit_s = 12, ports = [[0, 4.5, 1.44], [0, 6.25, 3.0]] },
+  { role = "loader", part = "turret", seat = [-0.10, 0.45, -0.45], eye = [-0.10, 0.45, 0.85], hatch = true, eye_open_z = 3.10, exit_s = 6, ports = [[0, 180, 1.0]] },
+  { role = "driver", part = "hull", seat = [1.75, 0.55, 0.85], eye = [1.95, 0.55, 1.70], hatch = true, eye_open_z = 2.20, exit_s = 7, ports = [[0, 45, 1.0]] },
+  { role = "bow_gunner", part = "hull", seat = [1.75, -0.55, 0.85], eye = [1.95, -0.55, 1.70], hatch = true, eye_open_z = 2.20, exit_s = 7, ports = [[0, 45, 1.0]] },
+]
+mounts = [
+  { name = "76 mm M1A1", part = "turret", at = [1.20, 0.0, 0.40], operator = "gunner", loader = "loader", gun = { rounds = [["76 mm APC M62", 35], ["76 mm HE M42A1", 32], ["76 mm HVAP M93", 2]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.27 },
+  { name = "coax M1919A4", part = "turret", at = [1.00, -0.20, 0.40], operator = "gunner", mg = { weapon = "M1919A4", rounds = 2500 }, dispersion_mrad = 0.6 },
+  { name = "bow M1919A4", part = "hull", at = [2.55, -0.55, 1.35], arc_deg = 12, operator = "bow_gunner", mg = { weapon = "M1919A4", rounds = 2250 }, dispersion_mrad = 0.6 },
+  { name = ".50 M2 HB on the cupola", part = "turret", at = [-0.40, -0.35, 1.00], operator = "commander", head_out = true, mg = { weapon = "M2 HB", rounds = 300 }, dispersion_mrad = 0.6 },
+]
+
+# Panther Ausf. A (draft panther_a). Hull box from the lower nose (z 0.50) to the roof (1.90);
+# the draft's sponson and lower side plates split the side face by height. The mantlet (100 mm
+# cast, curved) stands for the turret front. Components: the draft's boxes as spheres (the
+# sponson racks as two each side).
+[[platform]]
+name = "Pz.Kpfw. V Panther Ausf. A"
+class = "tank"
+grade = "D"
+source = "drafts/platforms.toml panther_a (jentz_panther; plates A, positions D scaled from drawings); turret traverse D (power traverse 24 deg/s at full engine speed, ~6 at idle: 10 taken as a fighting mean, docs/13 §2.5)"
+hull = { length_m = 6.87, width_m = 3.27, height_m = 1.40, clearance_m = 0.50 }
+turret = { length_m = 2.5, width_m = 2.1, height_m = 0.85, ring_x_m = 0.20 }
+mobility = { road_mps = 12.8, cross_mps = 6.7, reverse_mps = 1.2, turn_deg_s = 15, turret_deg_s = 10, max_slope_deg = 35, accel_mps2 = 0.7, mass_t = 44.8, moving_db = 114, idle_db = 96, breach = { hedge = 8.0 } }
+plates = [
+  { part = "hull", face = "front", mm = 80, slope_deg = 55, z = [1.10, 1.90] },
+  { part = "hull", face = "front", mm = 60, slope_deg = 55, z = [0.50, 1.10] },
+  { part = "hull", face = "side", mm = 40, slope_deg = 40, z = [1.15, 1.90] },
+  { part = "hull", face = "side", mm = 40, slope_deg = 0, z = [0.50, 1.15] },
+  { part = "hull", face = "rear", mm = 40, slope_deg = 30 },
+  { part = "hull", face = "top", mm = 16 },
+  { part = "hull", face = "bottom", mm = 16 },
+  { part = "turret", face = "front", mm = 100, slope_deg = 0, quality = 0.9 },
+  { part = "turret", face = "side", mm = 45, slope_deg = 25 },
+  { part = "turret", face = "rear", mm = 45, slope_deg = 25 },
+  { part = "turret", face = "top", mm = 16 },
+]
+components = [
+  { name = "ammo_sponson_left_front", kind = "ammo", part = "hull", at = [1.05, 1.33, 1.45], radius_m = 0.55, p_kill = 1.0, p_fire = 0.6 },
+  { name = "ammo_sponson_left_rear", kind = "ammo", part = "hull", at = [-0.45, 1.33, 1.45], radius_m = 0.55, p_kill = 1.0, p_fire = 0.6 },
+  { name = "ammo_sponson_right_front", kind = "ammo", part = "hull", at = [1.05, -1.33, 1.45], radius_m = 0.55, p_kill = 1.0, p_fire = 0.6 },
+  { name = "ammo_sponson_right_rear", kind = "ammo", part = "hull", at = [-0.45, -1.33, 1.45], radius_m = 0.55, p_kill = 1.0, p_fire = 0.6 },
+  { name = "ammo_turret_floor", kind = "ammo", part = "hull", at = [0.2, 0.0, 0.68], radius_m = 0.45, p_kill = 1.0, p_fire = 0.6 },
+  { name = "fuel", kind = "fuel", part = "hull", at = [-2.3, 0.0, 1.1], radius_m = 0.85, p_kill = 1.0, p_fire = 0.4 },
+  { name = "engine", kind = "engine", part = "hull", at = [-2.4, 0.0, 1.15], radius_m = 0.75, p_kill = 0.5, p_fire = 0.15 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [2.85, 0.0, 0.9], radius_m = 0.5, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.3, 0.0, 0.35], radius_m = 0.3, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.3, 1.32, 0.55], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_left_mid", kind = "track", part = "hull", at = [0.0, 1.32, 0.55], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.3, 1.32, 0.55], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.3, -1.32, 0.55], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_right_mid", kind = "track", part = "hull", at = [0.0, -1.32, 0.55], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.3, -1.32, 0.55], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "cupola_periscopes", kind = "optics", part = "turret", at = [-0.55, 0.45, 0.95], radius_m = 0.15, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.50, 0.40, -0.20], eye = [-0.55, 0.45, 0.90], hatch = true, eye_open_z = 3.20, exit_s = 6, ports = [[0, 180, 1.0]] },
+  { role = "gunner", part = "turret", seat = [0.30, 0.45, -0.40], eye = [0.55, 0.30, 0.45], hatch = true, exit_s = 8, ports = [[0, 15, 2.5]] },
+  { role = "loader", part = "turret", seat = [0.0, -0.50, -0.40], eye = [0.0, -0.50, 0.90], hatch = true, exit_s = 8, ports = [[0, 90, 1.0]] },
+  { role = "driver", part = "hull", seat = [2.00, 0.65, 0.85], eye = [2.25, 0.65, 1.75], hatch = true, eye_open_z = 2.30, exit_s = 7, ports = [[0, 25, 1.0], [0, 60, 1.0]] },
+  { role = "bow_gunner", part = "hull", seat = [2.00, -0.65, 0.85], eye = [2.25, -0.65, 1.75], hatch = true, exit_s = 7, ports = [[0, 9, 1.75], [0, 60, 1.0]] },
+]
+mounts = [
+  { name = "7.5 cm KwK 42 L/70", part = "turret", at = [1.20, 0.0, 0.35], operator = "gunner", loader = "loader", gun = { rounds = [["7.5 cm Pzgr. 39/42", 40], ["7.5 cm Sprgr. 42", 39]], load_s = 7.0, lay_s = 4.0 }, dispersion_mrad = 0.22 },
+  { name = "coax MG 34", part = "turret", at = [1.10, 0.25, 0.35], operator = "gunner", mg = { weapon = "MG 42", rounds = 2500 }, dispersion_mrad = 0.6 },
+  { name = "bow MG 34", part = "hull", at = [3.00, -0.65, 1.45], arc_deg = 15, operator = "bow_gunner", mg = { weapon = "MG 42", rounds = 2400 }, dispersion_mrad = 0.6 },
+]
+
+# Panther Ausf. G (the draft's variant note on panther_a): upper hull sides 50 mm at 30 deg,
+# lower nose 50 mm, no driver's visor (a rotating periscope), 82 rounds. Else as the Ausf. A.
+[[platform]]
+name = "Pz.Kpfw. V Panther Ausf. G"
+class = "tank"
+grade = "D"
+source = "drafts/platforms.toml panther_a variant note (jentz_panther: G hull sides 50 at 30, nose 50, 82 rounds); else as the Ausf. A"
+hull = { length_m = 6.87, width_m = 3.27, height_m = 1.40, clearance_m = 0.50 }
+turret = { length_m = 2.5, width_m = 2.1, height_m = 0.85, ring_x_m = 0.20 }
+mobility = { road_mps = 12.8, cross_mps = 6.7, reverse_mps = 1.2, turn_deg_s = 15, turret_deg_s = 10, max_slope_deg = 35, accel_mps2 = 0.7, mass_t = 45.5, moving_db = 114, idle_db = 96, breach = { hedge = 8.0 } }
+plates = [
+  { part = "hull", face = "front", mm = 80, slope_deg = 55, z = [1.10, 1.90] },
+  { part = "hull", face = "front", mm = 50, slope_deg = 55, z = [0.50, 1.10] },
+  { part = "hull", face = "side", mm = 50, slope_deg = 30, z = [1.15, 1.90] },
+  { part = "hull", face = "side", mm = 40, slope_deg = 0, z = [0.50, 1.15] },
+  { part = "hull", face = "rear", mm = 40, slope_deg = 30 },
+  { part = "hull", face = "top", mm = 16 },
+  { part = "hull", face = "bottom", mm = 16 },
+  { part = "turret", face = "front", mm = 100, slope_deg = 0, quality = 0.9 },
+  { part = "turret", face = "side", mm = 45, slope_deg = 25 },
+  { part = "turret", face = "rear", mm = 45, slope_deg = 25 },
+  { part = "turret", face = "top", mm = 16 },
+]
+components = [
+  { name = "ammo_sponson_left_front", kind = "ammo", part = "hull", at = [1.05, 1.33, 1.45], radius_m = 0.55, p_kill = 1.0, p_fire = 0.6 },
+  { name = "ammo_sponson_left_rear", kind = "ammo", part = "hull", at = [-0.45, 1.33, 1.45], radius_m = 0.55, p_kill = 1.0, p_fire = 0.6 },
+  { name = "ammo_sponson_right_front", kind = "ammo", part = "hull", at = [1.05, -1.33, 1.45], radius_m = 0.55, p_kill = 1.0, p_fire = 0.6 },
+  { name = "ammo_sponson_right_rear", kind = "ammo", part = "hull", at = [-0.45, -1.33, 1.45], radius_m = 0.55, p_kill = 1.0, p_fire = 0.6 },
+  { name = "ammo_turret_floor", kind = "ammo", part = "hull", at = [0.2, 0.0, 0.68], radius_m = 0.45, p_kill = 1.0, p_fire = 0.6 },
+  { name = "fuel", kind = "fuel", part = "hull", at = [-2.3, 0.0, 1.1], radius_m = 0.85, p_kill = 1.0, p_fire = 0.4 },
+  { name = "engine", kind = "engine", part = "hull", at = [-2.4, 0.0, 1.15], radius_m = 0.75, p_kill = 0.5, p_fire = 0.15 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [2.85, 0.0, 0.9], radius_m = 0.5, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.3, 0.0, 0.35], radius_m = 0.3, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.3, 1.32, 0.55], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_left_mid", kind = "track", part = "hull", at = [0.0, 1.32, 0.55], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.3, 1.32, 0.55], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.3, -1.32, 0.55], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_right_mid", kind = "track", part = "hull", at = [0.0, -1.32, 0.55], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.3, -1.32, 0.55], radius_m = 0.55, p_kill = 0.3, external = true },
+  { name = "cupola_periscopes", kind = "optics", part = "turret", at = [-0.55, 0.45, 0.95], radius_m = 0.15, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.50, 0.40, -0.20], eye = [-0.55, 0.45, 0.90], hatch = true, eye_open_z = 3.20, exit_s = 6, ports = [[0, 180, 1.0]] },
+  { role = "gunner", part = "turret", seat = [0.30, 0.45, -0.40], eye = [0.55, 0.30, 0.45], hatch = true, exit_s = 8, ports = [[0, 15, 2.5]] },
+  { role = "loader", part = "turret", seat = [0.0, -0.50, -0.40], eye = [0.0, -0.50, 0.90], hatch = true, exit_s = 8, ports = [[0, 90, 1.0]] },
+  { role = "driver", part = "hull", seat = [2.00, 0.65, 0.85], eye = [2.25, 0.65, 1.75], hatch = true, eye_open_z = 2.30, exit_s = 7, ports = [[0, 60, 1.0]] },
+  { role = "bow_gunner", part = "hull", seat = [2.00, -0.65, 0.85], eye = [2.25, -0.65, 1.75], hatch = true, exit_s = 7, ports = [[0, 9, 1.75], [0, 60, 1.0]] },
+]
+mounts = [
+  { name = "7.5 cm KwK 42 L/70", part = "turret", at = [1.20, 0.0, 0.35], operator = "gunner", loader = "loader", gun = { rounds = [["7.5 cm Pzgr. 39/42", 41], ["7.5 cm Sprgr. 42", 41]], load_s = 7.0, lay_s = 4.0 }, dispersion_mrad = 0.22 },
+  { name = "coax MG 34", part = "turret", at = [1.10, 0.25, 0.35], operator = "gunner", mg = { weapon = "MG 42", rounds = 2500 }, dispersion_mrad = 0.6 },
+  { name = "bow MG 34", part = "hull", at = [3.00, -0.65, 1.45], arc_deg = 15, operator = "bow_gunner", mg = { weapon = "MG 42", rounds = 2400 }, dispersion_mrad = 0.6 },
+]
+
+# StuG III Ausf. G (draft stug3_g): no turret; the StuK 40 on a hull mount traversing 10 deg
+# each side, the hull slewed beyond. One hull box from the belly (0.40) to the superstructure
+# roof (2.00); the front and side faces split by height into hull (below 1.20) and
+# superstructure (above). The roof MG 34 (from late 1943) is fired by the loader standing in
+# his hatch.
+[[platform]]
+name = "StuG III Ausf. G"
+class = "assault_gun"
+grade = "D"
+source = "drafts/platforms.toml stug3_g (spielberger_stug; plates A, positions D); hull slew 15 deg/s D"
+hull = { length_m = 5.40, width_m = 2.95, height_m = 1.60, clearance_m = 0.40 }
+mobility = { road_mps = 11.1, cross_mps = 5.6, reverse_mps = 2.0, turn_deg_s = 15, turret_deg_s = 0, max_slope_deg = 30, accel_mps2 = 0.7, mass_t = 23.9, moving_db = 110, idle_db = 93, breach = { hedge = 10.0 } }
+plates = [
+  { part = "hull", face = "front", mm = 80, slope_deg = 10, z = [1.20, 2.00] },
+  { part = "hull", face = "front", mm = 80, slope_deg = 21, z = [0.40, 1.20] },
+  { part = "hull", face = "side", mm = 30, slope_deg = 11, z = [1.20, 2.00] },
+  { part = "hull", face = "side", mm = 30, slope_deg = 0, z = [0.40, 1.20] },
+  { part = "hull", face = "rear", mm = 50, slope_deg = 10 },
+  { part = "hull", face = "top", mm = 12 },
+  { part = "hull", face = "bottom", mm = 15 },
+]
+components = [
+  { name = "ammo_racks_left", kind = "ammo", part = "hull", at = [0.2, 0.7, 0.95], radius_m = 0.6, p_kill = 1.0, p_fire = 0.55 },
+  { name = "ammo_racks_right", kind = "ammo", part = "hull", at = [0.2, -0.7, 0.95], radius_m = 0.6, p_kill = 1.0, p_fire = 0.55 },
+  { name = "fuel", kind = "fuel", part = "hull", at = [-1.65, 0.0, 0.78], radius_m = 0.7, p_kill = 1.0, p_fire = 0.4 },
+  { name = "engine", kind = "engine", part = "hull", at = [-1.9, 0.0, 0.9], radius_m = 0.7, p_kill = 0.5, p_fire = 0.1 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [2.2, 0.0, 0.8], radius_m = 0.45, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "hull", at = [0.9, 0.1, 1.6], radius_m = 0.3, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.0, 1.27, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_mid", kind = "track", part = "hull", at = [0.0, 1.27, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.0, 1.27, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.0, -1.27, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_mid", kind = "track", part = "hull", at = [0.0, -1.27, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.0, -1.27, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "cupola_periscopes", kind = "optics", part = "hull", at = [-0.30, 0.55, 2.10], radius_m = 0.12, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "hull", seat = [-0.30, 0.55, 0.70], eye = [-0.30, 0.55, 2.05], hatch = true, eye_open_z = 2.50, exit_s = 6, ports = [[0, 180, 1.0]] },
+  { role = "gunner", part = "hull", seat = [0.40, 0.55, 0.70], eye = [0.55, 0.55, 1.90], hatch = true, exit_s = 8, ports = [[0, 4, 5.0]] },
+  { role = "loader", part = "hull", seat = [0.0, -0.55, 0.70], eye = [0.0, -0.55, 1.95], hatch = true, eye_open_z = 2.45, exit_s = 6, ports = [[0, 90, 1.0]] },
+  { role = "driver", part = "hull", seat = [1.50, 0.50, 0.65], eye = [1.80, 0.50, 1.45], hatch = true, exit_s = 8, ports = [[0, 25, 1.0]] },
+]
+mounts = [
+  { name = "7.5 cm StuK 40 L/48", part = "hull", at = [1.45, 0.10, 1.65], arc_deg = 10, operator = "gunner", loader = "loader", gun = { rounds = [["7.5 cm Pzgr. 39", 27], ["7.5 cm Sprgr. 34", 27]], load_s = 5.5, lay_s = 4.0 }, dispersion_mrad = 0.25 },
+  { name = "roof MG 34", part = "hull", at = [0.20, -0.55, 2.25], operator = "loader", head_out = true, mg = { weapon = "MG 42", rounds = 600 }, dispersion_mrad = 0.6 },
 ]

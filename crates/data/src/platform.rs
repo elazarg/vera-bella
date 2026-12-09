@@ -164,7 +164,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
         let mut mounts = vec![];
         for (i, mt) in list(t, "mounts", &ctx)?.into_iter().enumerate() {
             let mc = format!("{ctx}.mounts[{i}]");
-            read::only(mt, &["name", "part", "at", "arc_deg", "operator", "loader", "gun", "mg", "dispersion_mrad"], &mc)?;
+            read::only(mt, &["name", "part", "at", "arc_deg", "operator", "loader", "gun", "mg", "dispersion_mrad", "head_out"], &mc)?;
             let armament = match (mt.get("gun"), mt.get("mg")) {
                 (Some(_), None) => {
                     let g = sub(mt, "gun", &mc)?;
@@ -194,7 +194,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
                 arc_half: if mt.get("arc_deg").is_some() { read::num(mt, "arc_deg", &mc)?.to_radians() } else { std::f64::consts::PI },
                 operator: slot_ix(read::string(mt, "operator", &mc)?, &mc)?,
                 loader: match mt.get("loader") { Some(_) => Some(slot_ix(read::string(mt, "loader", &mc)?, &mc)?), None => None },
-                armament, dispersion_mrad: pv.opt(mt, "dispersion_mrad", "mrad", 0.5, &mc)?,
+                armament, dispersion_mrad: pv.opt(mt, "dispersion_mrad", "mrad", 0.5, &mc)?, head_out: read::opt_bool(mt, "head_out", &mc)?,
             });
         }
         if turret.is_none() && (slots.iter().any(|s| s.part == Part::Turret) || mounts.iter().any(|m| m.part == Part::Turret)) { return err(format!("{ctx}: turret parts without a turret")) }

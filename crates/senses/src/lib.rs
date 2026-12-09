@@ -769,6 +769,10 @@ impl Look<'_> {
         // which other pairs were evaluated), made only for enemy pairs.
         let key_o = Rng::stream(w.seed, &[tag::PERCEPTION, w.tick, o as u64]).u64();
         let eye = obs.eye(self.ground[o]);
+        // A crewman buttoned up in a vehicle sees men only through his ports, each searched
+        // less well than with his head out and magnified by its glass (rb-core
+        // `platform::view_ports`, `BUTTONED_SEARCH`; docs/14 §2). None in a world without vehicles.
+        let ports = if w.aboard.is_empty() { None } else { rb_core::platform::view_ports(w, obs) };
         let qk_o = tg[o].qk;
         let cut_o = tg[o].cut;
         let po = posture_code(obs.posture);
@@ -824,13 +828,21 @@ impl Look<'_> {
             let r = r2.sqrt().max(0.5);
             let posture = tgt.posture;
             let tracked = ix.is_some_and(|i| row.trk[i].is_some());
+            let (pmag, pk) = match &ports {
+                None => (1.0, 1.0),
+                Some(v) => match rb_core::platform::port_mag(v, d.angle()) {
+                    Some(m) => (m, rb_core::platform::BUTTONED_SEARCH),
+                    None => { if let Some(i) = ix { row.trk[i] = None; } continue }
+                },
+            };
             // Upper bound of the hazard (transmittance 1): if the draw fails even that,
             // no sight line is needed. Exact, since transmittance <= 1.
             let lam_max = if tracked { 0.0 } else {
                 let sector = match watch_v { Some((u, ch)) => if d.dot(u) >= r2.sqrt() * ch { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
                 let (rl, rn, gl) = lit_ranges(r, tgt.light);
                 let (far, near) = if (tgt.cut != 0 && tgt.cut == cut_o) || tgt.shown >= 1.0 { (1.0, 1.0) } else { (shown_far(tgt.shown), shown_ratio(posture, rn, tgt.shown)) };
-                (l0 * gl * size_response(posture, rl) * sector * far + near_field(rn) * near) * tgt.tf * att_o
+                let x = (l0 * gl * size_response(posture, if pmag == 1.0 { rl } else { rl / pmag }) * sector * far + near_field(rn) * near) * tgt.tf * att_o;
+                if pk == 1.0 { x } else { x * pk }
             };
             if !tracked && fails(u, lam_max * dt) { continue }
             // Sight line, cached on positions quantized to 2 m (coarser at long range).

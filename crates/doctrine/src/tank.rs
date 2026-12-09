@@ -35,6 +35,11 @@ pub const AT_FIRE_M: f64 = 90.0;
 pub const AT_STALK_M: f64 = 400.0;
 /// Aiming time before an anti-tank shot, s (grade T).
 pub const AT_AIM_S: f64 = 2.0;
+/// Reversing out of the sight of a tank whose gun beats our front and whose front our gun
+/// does not beat: this far back at most, m, then hold this long before going on, s (grade T;
+/// US crews' practice against Panthers: back into defilade and look for a flank).
+pub const BACK_OFF_M: f64 = 40.0;
+pub const BACK_HOLD_S: f64 = 60.0;
 
 fn rank(r: SlotRole) -> u8 { match r { SlotRole::Commander => 0, SlotRole::Gunner => 1, SlotRole::Loader => 2, SlotRole::Driver => 3, SlotRole::BowGunner => 4, SlotRole::Passenger => 5 } }
 
@@ -65,6 +70,8 @@ pub struct Crew {
     /// He got out of a knocked-out vehicle: he keeps away from it and the enemy.
     pub bailed: Option<V2>,
     bail_moved: bool,
+    /// Backing out of a frontal threat's sight: the place backed to, and holding until.
+    backing: Option<(V2, Time)>,
 }
 
 impl Crew {
@@ -100,11 +107,36 @@ impl Crew {
             .filter(|c| c.class.is_some_and(|k| k != PlatformClass::Truck))
             .map(|c| {
                 let r = c.pos.dist(v.pos);
-                let aim = c.turret_bearing.map_or(0.0, |b| rb_core::geom::angle_diff(b, (v.pos - c.pos).angle()).abs());
-                (r * if aim < 0.3 { 0.5 } else { 1.0 }, r, c.key, c.pos)
+                let to_us = (v.pos - c.pos).angle();
+                let aim = c.turret_bearing.unwrap_or(c.heading);
+                let on_us = rb_core::geom::angle_diff(aim, to_us).abs() < 0.3;
+                // Which face it shows us, and whether our gun beats it there (a type we know).
+                let front = rb_core::geom::angle_diff(c.heading, to_us).abs() < 0.8;
+                let fa = v.foes.iter().find(|f| f.key == c.key);
+                let we_beat = fa.is_none_or(|f| if front { f.we_beat_front } else { f.we_beat_side });
+                let threat = on_us && front && fa.is_some_and(|f| f.it_beats_our_front && !f.we_beat_front);
+                (r * if on_us { 0.5 } else { 1.0 } * if we_beat { 1.0 } else { 2.0 }, r, c.key, c.pos, threat && c.visible)
             })
             .filter(|x| x.1 < AP_RANGE_M && !hold_fire)
             .min_by(|a, b| a.0.total_cmp(&b.0));
+        // A frontal threat (its gun on us, its front proof against ours, ours not against its):
+        // back out of its sight, then hold before going on (the order's place).
+        if let Some((pos, until)) = self.backing {
+            if t > until { self.backing = None; }
+            else if v.reversing && (foe.is_none_or(|f| !f.4) || v.pos.dist(pos) < 3.0) { self.why = "backed out: hold"; self.backing = Some((v.pos, until)); return vec![Act::Drive { to: None, speed: 0.0 }] }
+        }
+        if let (Some(f), true, None) = (foe, v.can_move && !withdrawing, self.backing) {
+            if f.4 {
+                let back = v.pos - (f.3 - v.pos).norm() * BACK_OFF_M;
+                let back = obs.map.clamp(back);
+                self.backing = Some((back, t + BACK_HOLD_S));
+                self.why = "back out of a frontal threat";
+                let mut acts = vec![Act::Drive { to: Some(back), speed: -1.0 }];
+                if v.has_hatch && v.hatch_open { acts.push(Act::Hatch(false)); }
+                return acts
+            }
+        }
+        let holding = self.backing.is_some();
         let gun = v.mounts.iter().position(|m| m.gun && m.operator_able);
         let ready_gun = gun.filter(|&g| v.gun_ok && v.mounts[g].ready);
         let round_of = |g: usize, want: &[RoundKind]| -> Option<rb_core::platform::RoundTypeId> {
@@ -114,7 +146,7 @@ impl Crew {
         };
         let mut halt = false;
         let mut fired = false;
-        if let Some((_, r, key, pos)) = foe {
+        if let Some((_, r, key, pos, _)) = foe {
             // Armour: turn the turret on it, halt, fire armour-piercing.
             acts.push(Act::Traverse((pos - v.pos).angle()));
             if !withdrawing { halt = true; }
@@ -145,7 +177,7 @@ impl Crew {
                 }
                 if !done && r < MG_RANGE_M {
                     for (k, m) in v.mounts.iter().enumerate() {
-                        if m.gun || !m.ready || !m.operator_able || m.belt == 0 { continue }
+                        if m.gun || !m.ready || !m.usable || m.belt == 0 { continue }
                         if m.turret && foe.is_some() { continue }
                         if let Some((h, half)) = m.arc { if rb_core::geom::angle_diff((pos - v.pos).angle(), h).abs() > half { continue } }
                         let burst = if r < 200.0 { 15 } else { 25 };
@@ -161,10 +193,10 @@ impl Crew {
             }
         }
         // Movement: to the order's place, halting to fight armour.
-        let drive_to = if halt || !v.can_move { None } else { place.filter(|p| p.dist(v.pos) > 6.0) };
+        let drive_to = if halt || holding || !v.can_move { None } else { place.filter(|p| p.dist(v.pos) > 6.0) };
         match drive_to {
             Some(p) if v.moving_to.is_none_or(|m| m.dist(p) > 2.0) => { acts.push(Act::Drive { to: Some(p), speed: 0.0 }); if self.why.is_empty() || self.why == "crew" { self.why = "drive"; } }
-            None if v.moving_to.is_some() => acts.push(Act::Drive { to: None, speed: 0.0 }),
+            None if v.moving_to.is_some() && !v.reversing => acts.push(Act::Drive { to: None, speed: 0.0 }),
             _ => {}
         }
         if acts.is_empty() { self.why = "watch"; }

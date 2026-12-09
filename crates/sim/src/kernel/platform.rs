@@ -65,12 +65,55 @@ pub fn vehicle_view(w: &World, id: PersonId) -> Option<VehicleView> {
         operator_able: crew[m.operator].1,
         loaded: s.loaded, stowed: s.stowed.iter().map(|&(r, n)| (r, w.catalogue.round(r).kind, n)).collect(), belt: s.belt,
         ready: w.t >= s.ready_at,
-        arc: (m.part == Part::Hull).then_some((pl.heading, m.arc_half)),
+        arc: (m.part == Part::Hull && !(ty.turret.is_none() && matches!(m.armament, Armament::Gun { .. }))).then_some((pl.heading, m.arc_half)),
+        head_out: m.head_out,
+        usable: crew[m.operator].1 && (!m.head_out || pl.crew[m.operator].is_some_and(|o| w.head_out(w.person(o), Aboard { platform: pl.id, slot: m.operator as u8 }))),
     }).collect();
+    let foes = assess_foes(w, id, pl, ty);
     Some(VehicleView { platform: pl.id, type_name: ty.name, class: ty.class, slot: a.slot, role: slot.role, pos: pl.pos, heading: pl.heading,
         turret_bearing: pl.turret_bearing(), speed: pl.speed, moving_to: pl.move_to, hatch_open: pl.hatch_open[a.slot as usize], has_hatch: slot.hatch,
         can_move: pl.can_move(ty), gun_ok: pl.gun_ok(ty), burning: pl.burning.is_some(), knocked_out: pl.knocked_out, crew, mounts, coarse: pl.coarse,
-        length_m: ty.hull.length_m, width_m: ty.hull.width_m })
+        length_m: ty.hull.length_m, width_m: ty.hull.width_m, hit_at: pl.hits.last().map(|h| h.t), turretless: ty.turret.is_none(), reversing: pl.reversing, foes })
+}
+
+/// Line-of-sight resistance of a face of a vehicle type to round `r` struck square on in the
+/// horizontal: its weakest plate (hull or turret), mm (the crews' drill knowledge of armour).
+pub fn face_los_mm(ty: &PlatformType, face: Face, r: &RoundType) -> f64 {
+    ty.plates.iter().filter(|p| p.face == face).map(|p| {
+        let k = if p.slope_deg > 45.0 && r.kind != RoundKind::Heat { r.obliquity_exp_high } else { r.obliquity_exp };
+        p.thickness_mm.v() * p.quality / p.slope_deg.to_radians().cos().max(0.05).powf(k)
+    }).fold(f64::INFINITY, f64::min)
+}
+
+/// Penetration of round `r` at range `m` at 0° (rb-effects `armour::defeat`).
+pub fn round_pen_mm(r: &RoundType, m: f64) -> f64 { r.pen_at(if r.kind == RoundKind::Heat { 0.0 } else { m }) / r.pen_ref_deg.to_radians().cos().powf(r.obliquity_exp) }
+
+/// Anti-armour rounds of a type's main guns.
+fn ap_rounds(cat: &rb_core::data::Catalogue, ty: &PlatformType) -> Vec<RoundTypeId> {
+    ty.mounts.iter().filter_map(|m| match &m.armament { Armament::Gun { rounds, .. } => Some(rounds), _ => None }).flatten()
+        .map(|r| r.0).filter(|&r| matches!(cat.round(r).kind, RoundKind::Ap | RoundKind::Apcr | RoundKind::Heat)).collect()
+}
+
+/// The crew's judgement of each enemy vehicle they believe in (rb-core `FoeAssessment`): a type
+/// they have recognised is judged by its armour and gun at its range; an unrecognised one is
+/// taken to be beatable and harmless to the front.
+fn assess_foes(w: &World, id: PersonId, pl: &Platform, ty: &PlatformType) -> Vec<rb_core::control::FoeAssessment> {
+    let me = w.person(id);
+    let cat = &w.catalogue;
+    let ours: Vec<&RoundType> = ap_rounds(cat, ty).into_iter().map(|r| cat.round(r)).collect();
+    me.belief.vehicles.iter().filter(|v| v.side.is_some_and(|s| s != me.side) && !v.knocked_out).map(|v| {
+        let r = v.pos.dist(pl.pos);
+        let fty = v.type_name.and_then(|n| cat.platforms.iter().find(|t| t.name == n));
+        let (bf, bs, ib) = match fty {
+            None => (true, true, false),
+            Some(ft) => {
+                let beat = |f: Face| ours.iter().any(|rd| round_pen_mm(rd, r) > face_los_mm(ft, f, rd));
+                let theirs = ap_rounds(cat, ft);
+                (beat(Face::Front), beat(Face::Side), theirs.iter().any(|&rd| { let rd = cat.round(rd); round_pen_mm(rd, r) > face_los_mm(ty, Face::Front, rd) }))
+            }
+        };
+        rb_core::control::FoeAssessment { key: v.key, range_m: r, we_beat_front: bf, we_beat_side: bs, it_beats_our_front: ib }
+    }).collect()
 }
 
 /// Is person `i` a crewman of a coarse vehicle who does not perceive (its commander does)?
@@ -112,6 +155,7 @@ impl Sim {
             }
             Act::Drive { to, speed } => {
                 let Some(a) = aboard else { self.refuse(who, "not aboard"); return true };
+                // A negative speed: reverse to the place, hull kept toward the front.
                 let pl = self.w.platform(a.platform);
                 let ty = self.w.catalogue.platform(pl.ty);
                 let driver = pl.crew_in(ty, SlotRole::Driver).filter(|&d| able(self.w.person(d)) && self.w.aboard_of(d).is_some());
@@ -119,13 +163,15 @@ impl Sim {
                 if !pl.can_move(ty) { self.refuse(who, "immobilised"); return true }
                 let to = to.map(|t| self.w.terrain.clamp(t));
                 let pm = self.w.platform_mut(a.platform);
-                pm.move_to = to; pm.speed_cmd = speed;
+                if pm.move_to.is_none_or(|m| to.is_none_or(|t| t.dist(m) > 5.0)) { pm.detour.clear(); }
+                pm.move_to = to; pm.speed_cmd = speed.abs(); pm.reversing = speed < 0.0 && to.is_some();
                 true
             }
             Act::Traverse(b) => {
                 let Some(a) = aboard else { self.refuse(who, "not aboard"); return true };
+                let turretless = self.w.platform_type(a.platform).turret.is_none();
                 let pm = self.w.platform_mut(a.platform);
-                pm.turret_to = rb_core::geom::angle_diff(b, pm.heading);
+                if turretless { pm.slew_to = Some(b); } else { pm.turret_to = rb_core::geom::angle_diff(b, pm.heading); }
                 true
             }
             Act::FireMount { mount, at, round, rounds } => { self.fire_mount(who, mount as usize, at, round, rounds); true }
@@ -219,7 +265,12 @@ impl Sim {
                 self.w.platform_mut(pid).turret_to = rb_core::geom::angle_diff(bearing, self.w.platform(pid).heading);
                 return self.refuse(who, "traversing");
             }
-        } else if rb_core::geom::angle_diff(bearing, pl.heading).abs() > mt.arc_half { return self.refuse(who, "outside the mount's arc") }
+        } else if rb_core::geom::angle_diff(bearing, pl.heading).abs() > mt.arc_half {
+            // An assault gun lays its gun by slewing the hull.
+            if is_gun && ty.turret.is_none() { self.w.platform_mut(pid).slew_to = Some(bearing); return self.refuse(who, "slewing") }
+            return self.refuse(who, "outside the mount's arc")
+        }
+        if mt.head_out && !self.w.head_out(self.w.person(op), Aboard { platform: pid, slot: mt.operator as u8 }) { return self.refuse(who, "buttoned up") }
         let ms = &pl.mounts[m];
         if t < ms.ready_at { return self.refuse(who, "loading") }
         // Laying on a new target: an estimate of its range (eye estimation), then the lay settles.
@@ -322,7 +373,17 @@ impl Sim {
     /// the shot), the sound and the blast, and its effect on external parts of vehicles close by.
     pub(super) fn he_burst(&mut self, by: PersonId, at: V3, rt: &RoundType, frag: &rb_core::data::FragSpec, _on: Option<PlatformId>, rng: &mut Rng) -> Vec<RoundOutcome> {
         let t = self.w.t;
-        let outs = if self.w.blank_fire { vec![] } else { self.models.ballistics.shell(&self.w, by, at.xy(), frag, rng) };
+        // A round that struck something standing (a wall, a vehicle) bursts on its near face at
+        // the height it struck; one that struck the ground bursts there (the fragment model's
+        // burst height). The wall then shields what is behind it (docs/14 §2).
+        let g = self.w.ground_at(at.xy());
+        let from = self.w.person(by).pos;
+        let (xy, f2) = if at.z - g > frag.burst_height_m.v() + 0.05 {
+            let mut f2 = *frag;
+            f2.burst_height_m = rb_core::data::Param::new(at.z - g, "m", rb_core::data::Grade::D, "burst on the face struck (docs/14)");
+            (at.xy() - (at.xy() - from).norm() * 0.3, f2)
+        } else { (at.xy(), *frag) };
+        let outs = if self.w.blank_fire { vec![] } else { self.models.ballistics.shell(&self.w, by, xy, &f2, rng) };
         let db = 185.0;
         self.w.noise.recent.push(Sound { pos: at.xy(), db_1m: db, t, source: Some(by), kind: SoundKind::Explosion });
         self.stimuli.push(Stimulus::Blast { at: at.xy(), db_1m: db });
@@ -529,20 +590,34 @@ impl Sim {
         let mut v_target = 0.0;
         let mut heading = pl.heading;
         let accel = ty.mobility.accel_mps2.v();
-        if let (Some(dest), true, true) = (pl.move_to, driver_ok, pl.can_move(&ty) && !pl.knocked_out) {
+        let mobile = driver_ok && pl.can_move(&ty) && !pl.knocked_out;
+        // The next point: the first waypoint of a detour round a wall, else the destination.
+        if mobile && pl.detour.first().is_some_and(|w0| w0.dist(pl.pos) < 3.0) { self.w.platforms[i].detour.remove(0); }
+        let pl = &self.w.platforms[i];
+        let rev = pl.reversing;
+        let target = if pl.move_to.is_some() { pl.detour.first().copied().or(pl.move_to) } else { None };
+        if let (Some(dest), true) = (target, mobile) {
             let d = dest - pl.pos;
             let dist = d.len();
-            if dist < 1.5 { self.w.platforms[i].move_to = None; } else {
-                let want = d.angle();
+            if dist < 1.5 && pl.detour.is_empty() { let pm = &mut self.w.platforms[i]; pm.move_to = None; pm.reversing = false; } else {
+                // Reversing: the hull's rear toward the place.
+                let want = if rev { (V2::ZERO - d).angle() } else { d.angle() };
                 let dh = rb_core::geom::angle_diff(want, heading);
                 let step = ty.mobility.turn_rad_s.v() * dt;
                 heading += dh.clamp(-step, step);
                 let dir = V2::from_angle(heading);
-                let cmd = if pl.speed_cmd > 0.0 { pl.speed_cmd } else { f64::INFINITY };
-                v_target = self.terrain_speed(&ty, pl.pos, dir).min(cmd).min((2.0 * accel * dist).sqrt());
+                let cmd = if rev { ty.mobility.reverse_mps.v() } else if pl.speed_cmd > 0.0 { pl.speed_cmd } else { f64::INFINITY };
+                v_target = self.terrain_speed(&ty, pl.pos, if rev { V2::ZERO - dir } else { dir }).min(cmd).min((2.0 * accel * dist.max(if pl.detour.is_empty() { 0.0 } else { 10.0 })).sqrt());
                 // Turning hard: it slows to pivot (grade D).
                 if dh.abs() > 0.8 { v_target *= 0.2; } else if dh.abs() > 0.3 { v_target *= 0.6; }
+                if rev { v_target = -v_target; }
             }
+        } else if let (Some(b), true, None) = (pl.slew_to, mobile, pl.move_to) {
+            // An assault gun slews its hull onto the gun's bearing, pivoting in place.
+            let dh = rb_core::geom::angle_diff(b, heading);
+            let step = ty.mobility.turn_rad_s.v() * dt;
+            heading += dh.clamp(-step, step);
+            if dh.abs() <= step { self.w.platforms[i].slew_to = None; }
         }
         let pl = &self.w.platforms[i];
         let mut speed = pl.speed + (v_target - pl.speed).clamp(-2.0 * accel * dt, accel * dt);
@@ -552,15 +627,17 @@ impl Sim {
         // Walls: the hull's front crossing a wall. A low one is climbed slowly; one it can push
         // through (a hedge) holds it for the breach time, then a gap is cut; any other stops it.
         let half = 0.5 * ty.hull.length_m;
-        if speed > 0.0 && !self.w.terrain.walls.is_empty() {
-            let (a, b) = (pl.pos + dir * half, next + dir * (half + 0.3));
+        let mut blocked: Option<usize> = None;
+        if speed != 0.0 && !self.w.terrain.walls.is_empty() {
+            let sg = speed.signum();
+            let (a, b) = (pl.pos + dir * (half * sg), next + dir * ((half + 0.3) * sg));
             let mut hit: Option<(usize, f64, rb_core::terrain::Material)> = None;
             self.w.terrain.for_walls_crossing(a, b, |wi, w| {
                 if rb_core::geom::seg_intersect(a, b, w.a, w.b).is_some() && hit.is_none_or(|h| w.height_m > h.1) { hit = Some((wi, w.height_m, w.material)); }
             });
             if let Some((wi, h, mat)) = hit {
-                if h <= CLIMB_MAX_M { speed = speed.min(CLIMB_MPS); next = pl.pos + dir * (speed * dt); }
-                else if let Some(&(_, secs)) = ty.mobility.breach.iter().find(|b| b.0 == mat) {
+                if h <= CLIMB_MAX_M { speed = speed.clamp(-CLIMB_MPS, CLIMB_MPS); next = pl.pos + dir * (speed * dt); }
+                else if let (Some(&(_, secs)), true) = (ty.mobility.breach.iter().find(|b| b.0 == mat), speed > 0.0) {
                     match self.w.platforms[i].breaching {
                         Some((w0, done)) if w0 == wi && t >= done => {
                             let w = &self.w.terrain.walls[wi];
@@ -572,8 +649,15 @@ impl Sim {
                         Some((w0, _)) if w0 == wi => { speed = 0.0; next = self.w.platforms[i].pos; }
                         _ => { self.w.platforms[i].breaching = Some((wi, t + secs)); speed = 0.0; next = self.w.platforms[i].pos; }
                     }
-                } else { speed = 0.0; next = self.w.platforms[i].pos; }
+                } else { speed = 0.0; next = self.w.platforms[i].pos; blocked = Some(wi); }
             }
+        }
+        // A wall it can neither climb nor push through: a way round it, by the nearest passage
+        // wide enough (an end of the wall or a gap in its line), to the side of the destination.
+        if let (Some(wi), Some(dest)) = (blocked, self.w.platforms[i].move_to) {
+            let pos = self.w.platforms[i].pos;
+            let route = self.detour_round(&ty, wi, pos, dest);
+            if !route.is_empty() { self.w.platforms[i].detour = route; }
         }
         // Other vehicles: no two hulls overlap (footprints as discs of half their width along
         // the hull's axis, i.e. capsules).
@@ -632,6 +716,40 @@ impl Sim {
             let pm = &mut self.w.persons[c.0 as usize];
             pm.pos = p; pm.vel = V2::from_angle(pl.heading) * pl.speed; pm.facing = facing; pm.move_to = None;
         }
+    }
+
+    /// Waypoints round wall `wi` for a vehicle of type `ty` at `pos` bound for `dest`: through
+    /// the passage beyond one of its ends (a free end, or a gap to the next wall it cannot cross
+    /// on about the same line, wide enough for the hull), the one of least total distance.
+    fn detour_round(&self, ty: &PlatformType, wi: usize, pos: V2, dest: V2) -> Vec<V2> {
+        let walls = &self.w.terrain.walls;
+        let w = &walls[wi];
+        let len = w.a.dist(w.b);
+        if len < 1e-6 { return vec![] }
+        let u = (w.b - w.a) * (1.0 / len);
+        let need = ty.hull.width_m + 1.0;
+        let blocks = |o: &rb_core::terrain::Wall| o.height_m > CLIMB_MAX_M && !ty.mobility.breach.iter().any(|b| b.0 == o.material);
+        let mut best: Option<(f64, V2)> = None;
+        for (end, out) in [(w.a, V2::ZERO - u), (w.b, u)] {
+            // The gap beyond this end: to the nearest end of another blocking wall near the line.
+            let mut gap = f64::INFINITY;
+            for (j, o) in walls.iter().enumerate() {
+                if j == wi || !blocks(o) { continue }
+                for q in [o.a, o.b] {
+                    let (along, off) = ((q - end).dot(out), (q - end).dot(u.perp()).abs());
+                    if along > -0.5 && along < 60.0 && off < 4.0 { gap = gap.min(along.max(0.0)); }
+                }
+            }
+            if gap < need { continue }
+            let c = if gap.is_finite() { end + out * (0.5 * gap) } else { end + out * (0.5 * need + 1.5) };
+            let cost = pos.dist(c) + c.dist(dest);
+            if best.is_none_or(|b| cost < b.0) { best = Some((cost, c)); }
+        }
+        let Some((_, c)) = best else { return vec![] };
+        let mut n = u.perp();
+        if (dest - c).dot(n) < 0.0 { n = V2::ZERO - n; }
+        let k = 0.5 * ty.hull.length_m + 4.0;
+        vec![self.w.terrain.clamp(c - n * k), self.w.terrain.clamp(c + n * k)]
     }
 
     /// Was he already run over (logged once)?

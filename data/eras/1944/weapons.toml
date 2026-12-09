@@ -288,3 +288,24 @@ bipod = false
 report_db = { value = 150.0, unit = "dB SPL @1m", grade = "D", source = "rocket motor and backblast, estimate" }
 battle_zero_m = 150.0
 cartridge_kg = { value = 3.25, unit = "kg", grade = "A", source = "rocket (drafts/platforms.toml)" }
+
+# Vehicle machine guns (docs/14; drafts/platforms.toml mounts), appended after the infantry
+# anti-tank weapons so earlier type ids keep their values. Fired from mounts only.
+[[weapon]]
+name = "M2 HB"
+class = "gpmg"
+bullet_kg = { value = 0.0459, unit = "kg", grade = "A", source = ".50 M2 ball, 709 gr (TM 9-1225 as commonly quoted)" }
+muzzle_v = { value = 887.0, unit = "m/s", grade = "A", source = ".50 M2 ball from the 45-in barrel (TM 9-1225 as commonly quoted)" }
+bc_g1 = { value = 0.62, unit = "lb/in2", grade = "B", source = ".50 M2 ball, commonly quoted" }
+dispersion_mrad = { value = 0.6, unit = "mrad", grade = "D", source = "pintle mount, fired by a man standing in his hatch; estimate" }
+capacity = 105
+cyclic_rpm = { value = 500.0, unit = "rounds/min", grade = "A", source = "M2 HB 450-575 rounds/min" }
+min_interval_s = 0.3
+reload_s = 10.0
+mass_kg = 38.0
+automatic = true
+bipod = false
+report_db = { value = 168.0, unit = "dB SPL @1m", grade = "D", source = "estimate for the .50 BMG" }
+battle_zero_m = 500.0
+tracer_ratio = { value = 0.2, source = "belts with a tracer every 5th round, period practice as usually described" }
+cartridge_kg = { value = 0.117, unit = "kg", grade = "A", source = ".50 BMG cartridge" }

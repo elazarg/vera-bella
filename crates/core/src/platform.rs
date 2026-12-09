@@ -119,9 +119,12 @@ pub enum Armament {
 
 /// A weapon mount: where its muzzle is (`at`, frame of `part`), the slot that lays and fires it,
 /// the slot that loads it (a gun), and for a hull mount the arc it traverses (`arc_half` rad
-/// either side of the hull's x axis; a turret mount turns with the turret).
+/// either side of the hull's x axis; a turret mount turns with the turret). `head_out`: fired
+/// only by a man with his head out of his hatch (a pintle or AA machine gun on the roof).
+/// A gun on a hull mount of a vehicle without a turret (an assault gun) is laid beyond its arc
+/// by slewing the whole hull (`Platform::slew_to`).
 #[derive(Clone, Debug)]
-pub struct MountType { pub name: &'static str, pub part: Part, pub at: V3, pub arc_half: f64, pub operator: usize, pub loader: Option<usize>, pub armament: Armament, pub dispersion_mrad: Param }
+pub struct MountType { pub name: &'static str, pub part: Part, pub at: V3, pub arc_half: f64, pub operator: usize, pub loader: Option<usize>, pub armament: Armament, pub dispersion_mrad: Param, pub head_out: bool }
 
 /// Mobility. Speeds are on firm level ground; vegetation, slope and walls reduce them.
 /// `breach`: materials of walls the vehicle can push through and the seconds it takes
@@ -321,6 +324,12 @@ pub struct Platform {
     pub last_fired: Time,
     /// A range target: no crew, never counted knocked out for want of one.
     pub target: bool,
+    /// A vehicle without a turret: the bearing its hull is to be slewed to (its gun laid), world, rad.
+    pub slew_to: Option<f64>,
+    /// Driving backwards to `move_to` (reversing out of a threat's sight, hull to the front).
+    pub reversing: bool,
+    /// Waypoints round a wall it cannot cross, taken before `move_to` (first is next).
+    pub detour: Vec<V2>,
 }
 impl Platform {
     /// A vehicle of type `ty` at `pos` heading `heading`, crewless, its mounts stowed, every
@@ -329,7 +338,7 @@ impl Platform {
         Platform { id, ty: tyid, name, side, unit: None, pos, heading, turret_az: 0.0, turret_to: 0.0, speed: 0.0, move_to: None, speed_cmd: 0.0,
             crew: vec![None; ty.slots.len()], hatch_open: vec![false; ty.slots.len()], mounts: ty.mounts.iter().map(initial_mount).collect(),
             components: vec![CompState::Ok; ty.components.len()], burning: None, destroyed: false, knocked_out: false, coarse: false, refined_at: 0.0,
-            breaching: None, hits: vec![], last_fired: -1e9, target: false }
+            breaching: None, hits: vec![], last_fired: -1e9, target: false, slew_to: None, reversing: false, detour: vec![] }
     }
     pub fn can_move(&self, ty: &PlatformType) -> bool {
         !self.destroyed && !ty.components.iter().zip(&self.components).any(|(c, s)| c.kind.mobility() && *s == CompState::Destroyed)
@@ -437,6 +446,29 @@ pub fn initial_mount(m: &MountType) -> MountState {
         Armament::Mg { rounds, .. } => MountState { loaded: None, stowed: vec![], belt: *rounds, ready_at: 0.0, laid_on: None, laid_since: 0.0, range_err: 0.0, shots_at_target: 0 },
     }
 }
+
+/// What a man aboard sees through, buttoned up: his ports as (world bearing, half width,
+/// magnification), from his seat's part. None: he is not aboard, or his head is out of his
+/// hatch (he sees all round, as a man on foot).
+pub fn view_ports(w: &crate::world::World, p: &crate::person::Person) -> Option<Vec<(f64, f64, f64)>> {
+    let a = w.aboard_of(p.id)?;
+    if w.head_out(p, a) { return None }
+    let pl = w.platform(a.platform);
+    let ty = w.catalogue.platform(pl.ty);
+    let sl = &ty.slots[a.slot as usize];
+    let base = if sl.part == Part::Turret { pl.turret_bearing() } else { pl.heading };
+    Some(sl.ports.iter().map(|v| (base + v.az, v.half_width, v.mag)).collect())
+}
+
+/// The best magnification of the ports that hold `bearing` (None: outside every port).
+pub fn port_mag(ports: &[(f64, f64, f64)], bearing: f64) -> Option<f64> {
+    ports.iter().filter(|(b, h, _)| crate::geom::angle_diff(bearing, *b).abs() <= *h).map(|x| x.2).fold(None, |a: Option<f64>, m| Some(a.map_or(m, |a| a.max(m))))
+}
+
+/// Search of a man buttoned up, through ports and vision blocks, against a man on foot,
+/// relative to the same man looking out (grade T: narrow fields, thick glass, the noise and
+/// motion inside; the crews' own accounts say they were near blind to infantry buttoned).
+pub const BUTTONED_SEARCH: f64 = 0.3;
 
 /// Height of a man's head and shoulders out of a hatch, m (from the top of his silhouette).
 pub const HEAD_OUT_M: f64 = 0.45;

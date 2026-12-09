@@ -137,7 +137,22 @@ pub struct VehicleView {
     pub coarse: bool,
     pub length_m: f64,
     pub width_m: f64,
+    /// Last time a round struck it (any hit), and whether that hit came through the armour.
+    pub hit_at: Option<crate::Time>,
+    /// Without a turret: its gun is laid by turning the hull.
+    pub turretless: bool,
+    /// Reversing to `moving_to`.
+    pub reversing: bool,
+    /// What the crew know of the enemy vehicles they believe in (recognised types, and their
+    /// own drill knowledge of armour and guns): per contact, can our best armour-piercing round
+    /// defeat its front at its range, can it defeat its side, and can its gun defeat our front.
+    pub foes: Vec<FoeAssessment>,
 }
+
+/// The crew's judgement of an enemy vehicle (docs/14 §3): recognised by type when seen, with
+/// what every tank crew was taught about the enemy's armour and guns.
+#[derive(Clone, Copy, Debug)]
+pub struct FoeAssessment { pub key: crate::belief::ContactKey, pub range_m: f64, pub we_beat_front: bool, pub we_beat_side: bool, pub it_beats_our_front: bool }
 
 /// A mount as its crew knows it: whether it is a gun, who lays it, what is in it and stowed.
 #[derive(Clone, Debug)]
@@ -154,6 +169,9 @@ pub struct MountView {
     pub ready: bool,
     /// Bearing of the mount's arc centre in the world and its half width (a hull mount), rad.
     pub arc: Option<(f64, f64)>,
+    /// Fired only with the operator's head out (a roof MG); `usable`: he can fire it now.
+    pub head_out: bool,
+    pub usable: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
