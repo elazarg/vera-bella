@@ -268,11 +268,13 @@ target the infantry showed", "back out of a frontal threat", …) and its target
 changes. The viewer shows them in the vehicle inspector and draws a faint aim line from a
 selected vehicle to its target.
 
-`pstat` = `[[t, k, speed_mps, [person per seat or -1], [hatch open 0/1 per seat], parts, ammo], …]`:
+`pstat` = `[[t, k, speed_mps, [person per seat or -1], [hatch open 0/1 per seat], parts, ammo, fuel_l], …]`:
 vehicle k's state, written at the 1 s samples when anything in it changed (speed to 0.5 m/s).
 `parts` is a string, one letter per entry of `components`: `O` working, `D` damaged, `X`
 destroyed. `ammo` per mount: `[round in the breech or "", [[round, stowed], …], belt rounds]`.
 A man is aboard (and not drawn as a figure) while a record lists him in a seat.
+`fuel_l`: fuel aboard in whole litres, −1 when the type does not track fuel (added later; may
+be absent).
 
 `pshots`, `pstat`, `ptask`, the shot targets, `slots`, `mounts` and the hit obliquity were added later (still v3, additive);
 without them the viewer takes the crew from `crew`, hatches shut, parts working.

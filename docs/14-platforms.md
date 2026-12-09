@@ -453,10 +453,10 @@ going without optics (a track through a wood keeps the wood's optics), optics wi
 | open | none | 0 | 1 | 1.00 | 5.6 m/s | 6.7 m/s |
 | crops | none | 0.1 | 1 | 0.83 | 5.3 | 6.4 |
 | orchard | 9 m, 0.25 m | 0.05 | 1 | 0.87 | 2.2 (weaves) | 1.8 |
-| hedgerow | 1.2 m, 0.15 m | 0.8 | 1 | 0.33 | 0.15 (fells) | 0.18 |
-| plantation | 1.5 m, 0.08 m | 0.4 | 0.95 | 0.45 | 0.72 (fells) | 0.83 |
+| hedgerow | 1.2 m, 0.15 m | 0.8 | 1 | 0.33 | 0.2 (fells) | 0.29 |
+| plantation | 1.5 m, 0.08 m | 0.4 | 0.95 | 0.45 | 1.6 (fells) | 2.1 |
 | forest | 4.5 m, 0.35 m | 0.25 | 0.9 | 0.56 | 0 (cannot) | 0 |
-| brush | 2 m, 0.05 m | 0.4 | 1 | 0.49 | 1.8 (fells) | 2.1 |
+| brush | 2 m, 0.05 m | 0.4 | 1 | 0.49 | 3.7 (fells) | 4.6 |
 | track / road | none | 0 | 0.95 / 1 | 0.95 / 1 | 5.3 / 11.7 | 6.4 / 12.8 |
 
 Grades: D throughout (typical forestry figures: a mature stand 400-600 stems/ha of 30-40 cm, an
@@ -468,9 +468,11 @@ trees up to about 8 in."; walking in a wood with undergrowth at half pace).
 - among stems: the mean free path for its width is λ = spacing² / (hull width + trunk). With
   λ ≥ 1.5 hull lengths it weaves at 0.08 λ per second (grade T/D: an orchard at 8 km/h for a
   Sherman); else, if the trunks are no thicker than it can push over (`fell_m`, default 0.2 m at
-  30 t as √mass), it fells its way: with f = d / fell_m, speed 1 / (f / 1.5 m/s + (1 − f) /
-  cross-country speed + trees per metre × 4 s × f²) (a crawl among the largest it can fell,
-  nearly full speed through saplings); else it cannot pass;
+  30 t as √mass), it fells its way: with f = d / fell_m, speed 1 / (f³ / 1.5 m/s + (1 − f³) /
+  cross-country speed + trees per metre × 4 s × f³) (a crawl among the largest it can fell,
+  nearly full speed through saplings: a stem's strength goes as d³; first written with f and
+  f², which held a Panther to 2 m/s in 5 cm scrub and turned Kommerscheidt's German tanks out
+  of the draw they historically came down, see §14); else it cannot pass;
 - then × ground / (1 + 0.5 brush).
 
 A hull already in ground it cannot cross (it started there) creeps out at 0.3 m/s; speed is
@@ -571,4 +573,39 @@ different type is loaded the one in the breech goes back; an MG's belt loses eac
 
 **Replay.** `pstat` records gain a last field, fuel aboard in whole litres (−1: not tracked)
 (render/SCHEMA.md).
+
+## 14. Refit after going, routes, walls and fuel
+
+Measured with `rb xab` (10 paired seeds, the build of 59e3315 against this work), then `rb batch`.
+
+**First pass (f, f² felling law).** Singling barely moved (US mediums lost 2.8 → 4.0, z 2.3).
+Kommerscheidt broke: German tanks lost 1.4 → 0.0, US tanks 2.1 → 3.0, German incapacitated
+34 → 16. Cause, seen in the tracks of seed 1: the route planner took Panther 1 east round the
+brush in the south-east draw (x ≈ 1,470 m, in the open) instead of across it as before; from
+there it met the Shermans frontally at 700 m, beyond bazooka range and out of their flank. In
+the source the German tanks came *out of* that draw. The law, not the scenario, was at fault:
+5 cm scrub held a Panther to 2.1 m/s. With the felling terms as f³ (a stem's strength goes as
+d³; §11) brush costs a Panther 4.6 m/s and a Sherman 3.7, the hedgerow and plantation little
+change, the orchard and forest none.
+
+**After (f³), 10 seeds, before → after, bands from validation.toml:**
+
+| Scenario | Metric | Before | After | Band |
+|---|---|---|---|---|
+| Singling | US mediums lost (of 7) | 2.8 | 3.8 | 1-4 |
+| Singling | German AFVs lost (of 3) | 1.2 | 1.4 | 0.5-2 |
+| Singling | US incapacitated | 21.1 | 18.4 | 5-20 |
+| Singling | village cleared | 0/10 | 0/10 | — |
+| Kommerscheidt | village holds | 10/10 | 10/10 | ≥ 0.5 |
+| Kommerscheidt | German tanks lost (of 5) | 1.4 | 1.4 | 1-6 |
+| Kommerscheidt | US tanks lost (of 3) | 2.1 | 2.4 | 0-3 |
+| Kommerscheidt | US incapacitated | 48.9 | 60.4 | — |
+
+All inside their bands, so no parameter was refitted. Singling's US tank losses (+1.0, z 1.4)
+and German tank crew hit (3.8 → 5.7, z 3.0) rise: Shermans no longer drive through the 1.2 m
+concrete garden walls (push-through now scales with masonry, §12) and stay longer at the walls
+in the Panthers' view; US tank losses sit near the top of the band. Kommerscheidt's US infantry
+losses rise by a quarter (z 8), cause not traced (the German tanks now take the route of
+least time rather than the straight line; seen, not measured). US tank losses there were
+already above the source (none lost) before this work.
 

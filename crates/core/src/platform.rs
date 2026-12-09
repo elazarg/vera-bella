@@ -189,10 +189,12 @@ pub fn vehicle_going_mps(ty: &PlatformType, g: &crate::terrain::Going) -> f64 {
         v = if free >= WEAVE_MIN_LENGTHS * ty.hull.length_m { (WEAVE_PER_S * free).min(cross) }
             else if d <= m.fell_m.v() {
                 // Between trunks: from cross-country speed for saplings to a crawl at the largest
-                // it fells; then the time to push each over.
+                // it fells; then the time to push each over. A stem's strength goes as the cube
+                // of its diameter (bending), so both go as f³: saplings barely slow a tank.
                 let f = d / m.fell_m.v().max(1e-3);
+                let f3 = f * f * f;
                 let per_m = (w + d) / (s * s);
-                (1.0 / (f / FELL_CRAWL_MPS + (1.0 - f) / cross + per_m * FELL_S * f * f)).min(cross)
+                (1.0 / (f3 / FELL_CRAWL_MPS + (1.0 - f3) / cross + per_m * FELL_S * f3)).min(cross)
             }
             else { 0.0 };
     }
