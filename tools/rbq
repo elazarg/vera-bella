@@ -145,24 +145,6 @@ class Fnv:
         return f"{self.a:016x}{self.b:016x}"
 
 
-def fnv_dir(h, d):
-    try:
-        names = sorted(os.listdir(d))
-    except OSError:
-        return
-    for n in names:
-        p = os.path.join(d, n)
-        h.bytes(os.fsencode(n))
-        if os.path.isdir(p):
-            fnv_dir(h, p)
-        else:
-            try:
-                with open(p, "rb") as f:
-                    h.bytes(f.read())
-            except OSError:
-                pass
-
-
 def bin_fnv(path):
     """The cache key of a binary (its bytes), stored beside it: `rb` hashes the same way."""
     side = path + ".fnv"
@@ -187,13 +169,15 @@ def cache_path(job, fnv):
         return None
     if any(a == "--out" or a.startswith("--out=") or a == "--no-cache" for a in args):
         return None
+    # A pack read from a live directory can be edited while the child runs: the output of edit A
+    # would be stored under the key of edit B. Such runs are never cached (`rb memo` agrees).
+    if any(a == "--pack" or a.startswith("--pack=") for a in args):
+        return None
     h = Fnv()
     h.bytes(b"memo")
-    for i, a in enumerate(args):
+    for a in args:
         h.bytes(a.encode())
         h.bytes(b"\0")
-        if i > 0 and args[i - 1] == "--pack":
-            fnv_dir(h, os.path.join(job["cwd"], a))
     return os.path.join(RUN_CACHE, fnv, h.hex())
 
 

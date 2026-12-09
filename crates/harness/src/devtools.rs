@@ -5,8 +5,8 @@
 //! The tools drive child processes of any `rb` binary (`--bin`, `--a`, `--b`; default this
 //! one), so a reference build of an older commit (`tools/refbin.sh`) can be compared with the
 //! current one. A child's result is cached under the hash of the binary's bytes and its
-//! arguments (plus the files of a `--pack DIR`): the same build and the same run are never
-//! simulated twice. Everything here is outside the simulation; nothing changes its results.
+//! arguments: the same build and the same run are never simulated twice. A run reading a pack
+//! from a directory (`--pack DIR`) is never cached: the files can change while it runs. Everything here is outside the simulation; nothing changes its results.
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -50,14 +50,14 @@ impl Cache {
         Cache { dir }
     }
 
+    /// The entry of a run; none for a run reading a pack from a directory (`--pack DIR`): its
+    /// files can change while the child runs, so the output of one edit could be stored under
+    /// the key of the next (such runs are never cached; the built-in packs are in the binary).
     pub(crate) fn path(&self, bin: &Bin, kind: &str, args: &[String]) -> Option<PathBuf> {
+        if args.iter().any(|a| a == "--pack") { return None }
         let mut h = Fnv::new();
         h.bytes(kind.as_bytes());
-        for (i, a) in args.iter().enumerate() {
-            h.bytes(a.as_bytes()); h.bytes(&[0]);
-            // A pack read from a directory is an input the binary does not contain.
-            if i > 0 && args[i - 1] == "--pack" { hash_dir(&mut h, Path::new(a)); }
-        }
+        for a in args { h.bytes(a.as_bytes()); h.bytes(&[0]); }
         Some(self.dir.as_ref()?.join(&bin.hash).join(h.hex()))
     }
 
@@ -76,16 +76,6 @@ impl Cache {
         let mut v: Vec<(std::time::SystemTime, PathBuf)> = rd.flatten().filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path()))).collect();
         v.sort_by_key(|e| std::cmp::Reverse(e.0));
         for (_, p) in v.into_iter().skip(32) { std::fs::remove_dir_all(p).ok(); }
-    }
-}
-
-pub(crate) fn hash_dir(h: &mut Fnv, dir: &Path) {
-    let Ok(rd) = std::fs::read_dir(dir) else { return };
-    let mut v: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
-    v.sort();
-    for p in v {
-        h.bytes(p.file_name().map(|n| n.as_encoded_bytes()).unwrap_or_default());
-        if p.is_dir() { hash_dir(h, &p) } else if let Ok(b) = std::fs::read(&p) { h.bytes(&b) }
     }
 }
 
@@ -123,10 +113,15 @@ impl Bin {
         Command::new(&self.path).args(["fingerprint-one", "--limit", "0.1"]).output().map(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).starts_with("state ")).unwrap_or(false)
     }
 
-    /// The scenario names the binary knows (from its unknown-scenario message).
-    pub(crate) fn scenarios(&self) -> Vec<String> {
-        let out = Command::new(&self.path).args(["run", "--scenario", "?", "--limit", "0"]).output().map(|o| String::from_utf8_lossy(&o.stderr).into_owned()).unwrap_or_default();
-        out.lines().find_map(|l| l.split_once("known: ").map(|(_, k)| k.split(", ").map(|s| s.trim().to_string()).collect())).unwrap_or_default()
+    /// The scenario names the binary knows with the pack flags `pack` (`--pack DIR`, `--era ID`)
+    /// of the runs, from its unknown-scenario message; the reason when it lists none (a scenario
+    /// file of the pack that does not load is an error, not a shorter list).
+    pub(crate) fn scenarios(&self, pack: &[String]) -> Result<Vec<String>, String> {
+        let out = Command::new(&self.path).args(["run", "--scenario", "?", "--limit", "0"]).args(pack).output().map_err(|e| format!("{}: {e}", self.path.display()))?;
+        let err = String::from_utf8_lossy(&out.stderr);
+        err.lines().find_map(|l| l.split_once("known: ").map(|(_, k)| k.split(", ").map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect::<Vec<_>>()))
+            .filter(|v| !v.is_empty())
+            .ok_or_else(|| format!("{}: no scenario list ({})", self.path.display(), err.lines().filter(|l| !l.trim().is_empty()).collect::<Vec<_>>().join(" | ")))
     }
 }
 
@@ -172,14 +167,47 @@ pub(crate) fn tool_opts(args: &[String], runs: u64, limit: Option<&str>) -> Tool
     o
 }
 
-pub(crate) fn scenario_list(o: &ToolOpts, bins: &[&Bin], default: &[&str]) -> Vec<String> {
-    let want: Vec<String> = if o.scenarios.is_empty() { default.iter().map(|s| s.to_string()).collect() } else { o.scenarios.clone() };
-    if want.iter().any(|s| s == "all") {
-        // Every scenario every binary knows.
-        let mut known = bins[0].scenarios();
-        for b in &bins[1..] { let k = b.scenarios(); known.retain(|s| k.contains(s)); }
-        if known.is_empty() { die("could not list the binary's scenarios") }
-        return known
+/// The pack flags among the arguments passed on to every run (`--pack DIR`, `--era ID`): the
+/// rosters are discovered with them, since a pack read from a directory adds and replaces files.
+pub(crate) fn pack_args(rest: &[String]) -> Vec<String> {
+    let mut v = vec![];
+    for (i, a) in rest.iter().enumerate() {
+        if (a == "--pack" || a == "--era") && i + 1 < rest.len() { v.extend([a.clone(), rest[i + 1].clone()]); }
     }
-    want
+    v
+}
+
+/// The scenarios to run. With `--scenario all`: those every binary knows, plus what the first
+/// binary has that another lacks (`added`) and what another has that the first lacks
+/// (`missing`); never a silent intersection.
+pub(crate) struct Roster { pub(crate) names: Vec<String>, pub(crate) added: Vec<String>, pub(crate) missing: Vec<String> }
+
+impl Roster {
+    /// The roster lines (`# roster ...`), empty when every binary knows the same scenarios.
+    pub(crate) fn lines(&self, first: &str) -> Vec<String> {
+        let mut v = vec![];
+        if !self.added.is_empty() { v.push(format!("# roster: added in {first} (not compared): {}", self.added.join(", "))); }
+        if !self.missing.is_empty() { v.push(format!("# roster: missing from {first} (not compared): {}", self.missing.join(", "))); }
+        v
+    }
+}
+
+pub(crate) fn roster(o: &ToolOpts, bins: &[&Bin], default: &[&str]) -> Roster {
+    let want: Vec<String> = if o.scenarios.is_empty() { default.iter().map(|s| s.to_string()).collect() } else { o.scenarios.clone() };
+    if !want.iter().any(|s| s == "all") { return Roster { names: want, added: vec![], missing: vec![] } }
+    let pack = pack_args(&o.rest);
+    let rosters: Vec<Vec<String>> = bins.iter().map(|b| b.scenarios(&pack).unwrap_or_else(|e| die(&format!("could not list the scenarios: {e}")))).collect();
+    let first = &rosters[0];
+    let names: Vec<String> = first.iter().filter(|s| rosters[1..].iter().all(|r| r.contains(s))).cloned().collect();
+    let added: Vec<String> = first.iter().filter(|s| !names.contains(s)).cloned().collect();
+    let mut missing: Vec<String> = vec![];
+    for r in &rosters[1..] { for s in r { if !first.contains(s) && !missing.contains(s) { missing.push(s.clone()); } } }
+    Roster { names, added, missing }
+}
+
+/// `roster`, its differences reported on stderr.
+pub(crate) fn scenario_list(o: &ToolOpts, bins: &[&Bin], default: &[&str]) -> Vec<String> {
+    let r = roster(o, bins, default);
+    for l in r.lines(&bins[0].path.display().to_string()) { eprintln!("{l}"); }
+    r.names
 }

@@ -55,7 +55,9 @@ fn packs() -> Vec<&'static Pack> {
 }
 
 /// The scenarios of every pack's scenario files (`scenario::all` adds them to the Rust ones).
-/// A file that does not load is left out with a warning on stderr (`rb check-pack` reports it).
+/// A file that does not load is an error (on stderr, then exit status 2), never a shorter list:
+/// a scenario quietly left out would vanish from every comparison (`rb fingerprint`). `rb
+/// check-pack` (`quiet`) lists such files itself.
 pub fn scenarios() -> Vec<Scenario> {
     let mut out = vec![];
     for p in packs() {
@@ -63,7 +65,10 @@ pub fn scenarios() -> Vec<Scenario> {
         let mut loaded = LOADED.lock().unwrap();
         if !loaded.iter().any(|l| l.0 == key) {
             let (scs, errs) = load(p);
-            if !QUIET.load(std::sync::atomic::Ordering::Relaxed) { for e in errs { eprintln!("warning: pack {}: {e} (rb check-pack)", p.id); } }
+            if !errs.is_empty() && !QUIET.load(std::sync::atomic::Ordering::Relaxed) {
+                for e in &errs { eprintln!("error: pack {}: {e} (rb check-pack)", p.id); }
+                std::process::exit(2)
+            }
             loaded.push((key, scs));
         }
         out.extend(loaded.iter().find(|l| l.0 == key).unwrap().1.iter().cloned());

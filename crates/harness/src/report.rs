@@ -39,11 +39,12 @@ pub fn report(name: &str, rs: &[RunSummary]) {
     let mut hr: Vec<f64> = rs.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();
     println!("  hit range (m)                      p10 {:9.1}  median {:9.1}  p90 {:9.1}", q(&mut hr, 0.1), q(&mut hr, 0.5), q(&mut hr, 0.9));
     // Nerve (docs/10): share of the side ever in each state, men who came back from falling
-    // back or a rout, minutes per man in each state, pooled over the runs.
+    // back or a rout, minutes per man in each state, pooled over the runs (the minutes a man
+    // lived in it: they stop at his death or incapacitation; per man of the starting strength).
     for k in 0..2 {
         let men: f64 = rs.iter().map(|r| r.sides[k].strength as f64).sum::<f64>().max(1.0);
         let ever = |c: usize| 100.0 * rs.iter().map(|r| r.sides[k].nerve.ever[c] as f64).sum::<f64>() / men;
-        let mins = |c: usize| rs.iter().map(|r| r.sides[k].nerve.man_s[c]).sum::<f64>() / men / 60.0;
+        let mins = |c: usize| rs.iter().map(|r| r.sides[k].nerve.lived_s[c]).sum::<f64>() / men / 60.0;
         let back = |f: &dyn Fn(&rb_sim::stats::NerveSummary) -> usize| 100.0 * rs.iter().map(|r| f(&r.sides[k].nerve) as f64).sum::<f64>() / men;
         let per = |c: usize| rs.iter().map(|r| r.sides[k].nerve.entries[c] as f64).sum::<f64>() / men;
         println!("  {} nerve: ever pinned {:.0}%, shaken {:.0}%, fell back {:.0}% ({:.2}/man), routed {:.0}%; rallied from falling back {:.0}%, from rout {:.0}%; min/man shaken {:.1}, falling back {:.1}, routed {:.1}",

@@ -101,6 +101,11 @@ pub struct NerveSummary {
     pub rallied_rout: usize,
     /// Times men entered the state (a man may fall back several times).
     pub entries: [usize; 5],
+    /// Man-seconds in the state while the man lived and could act: each interval closes at his
+    /// death or incapacitation (`Event::Died`, `Event::Incapacitated`), so the measure does not
+    /// grow with how long the rest of the run goes on (the report's "min/man"). Last field:
+    /// `rb fingerprint-one` cuts it from its digest, so digests compare with older binaries.
+    pub lived_s: [f64; 5],
 }
 
 #[derive(Clone, Debug)]
@@ -156,13 +161,23 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
         let mut cur = vec![(0usize, 0.0f64); n];
         let mut seen = vec![[false; 5]; n];
         let mut rallied = vec![(false, false); n];
+        // (out of the fight from this event on: no more lived time)
+        let mut down = vec![false; n];
         // (everyone starts steady: `Nerve::default`)
         for x in seen.iter_mut() { x[0] = true; }
         for e in &w.log.events {
+            if let Event::Died { t, who } | Event::Incapacitated { t, who } = e {
+                let i = who.0 as usize;
+                if !down[i] {
+                    down[i] = true;
+                    sides[w.persons[i].side.0 as usize].nerve.lived_s[cur[i].0] += t - cur[i].1;
+                }
+            }
             if let Event::NerveChange { t, who, from, to } = e {
                 let i = who.0 as usize;
                 let side = &mut sides[w.persons[i].side.0 as usize].nerve;
                 side.man_s[cur[i].0] += t - cur[i].1;
+                if !down[i] { side.lived_s[cur[i].0] += t - cur[i].1; }
                 let (f, k) = (from.code() as usize, to.code() as usize);
                 cur[i] = (k, *t);
                 seen[i][k] = true;
@@ -175,6 +190,7 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
         for (i, p) in w.persons.iter().enumerate() {
             let side = &mut sides[p.side.0 as usize].nerve;
             side.man_s[cur[i].0] += w.t - cur[i].1;
+            if !down[i] { side.lived_s[cur[i].0] += w.t - cur[i].1; }
             for k in 0..5 { if seen[i][k] { side.ever[k] += 1; } }
             side.rallied_fallback += rallied[i].0 as usize;
             side.rallied_rout += rallied[i].1 as usize;
@@ -197,4 +213,40 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
         for wd in &p.body.wounds { if let Some(i) = rb_core::body::Region::ALL.iter().position(|r| *r == wd.region) { regions[i] += 1; } }
     }
     RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, frag_hit, frag_hit_killed, bullet_only_hit, bullet_only_killed, frag_only_hit, frag_only_killed, survivor_wound_regions: regions, arrival_t: None, element_man_s: 0.0, refined: Default::default() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rb_core::person::NerveState;
+    use rb_core::PersonId;
+
+    /// A man shaken at 258.5 s who dies at 394 s lived 135.5 s of it, however long the run goes
+    /// on (the Bocage seed 2 case of the b2c6ed5 review); the state he was left in still counts
+    /// in `man_s`, and "ever" is unchanged.
+    #[test]
+    fn nerve_time_lived_ends_at_death_not_at_the_end_of_the_run() {
+        let sc = crate::scenario::find("cqb-duel-open").unwrap();
+        let ground = (sc.terrain)();
+        let mut w = (sc.build)(&crate::scenario::ScenarioConfig::default(), &ground);
+        let (who, other) = (PersonId(0), PersonId(1));
+        w.log.events = vec![
+            Event::NerveChange { t: 258.5, who, from: NerveState::Steady, to: NerveState::Shaken },
+            Event::NerveChange { t: 300.0, who: other, from: NerveState::Steady, to: NerveState::Pinned },
+            Event::Incapacitated { t: 390.0, who: other },
+            Event::Died { t: 394.0, who },
+            Event::Died { t: 400.0, who: other },
+        ];
+        let side = |p: PersonId| w.persons[p.0 as usize].side.0 as usize;
+        let (s0, s1) = (side(who), side(other));
+        let at = |end: f64| { let mut w = w.clone(); w.t = end; summarise(&w, &Stats::default(), Outcome::TimeLimit, 1, 0.0) };
+        let (a, b) = (at(719.0), at(2000.0));
+        assert_eq!(a.sides[s0].nerve.lived_s[2], 135.5);
+        assert_eq!(b.sides[s0].nerve.lived_s[2], 135.5);
+        assert_eq!(a.sides[s1].nerve.lived_s[1], 90.0);
+        assert_eq!(b.sides[s1].nerve.lived_s[1], 90.0);
+        assert_eq!(a.sides[s0].nerve.man_s[2], 460.5);
+        assert_eq!(a.sides[s0].nerve.ever, b.sides[s0].nerve.ever);
+        assert_eq!(a.sides[s0].nerve.ever[2], 1);
+    }
 }

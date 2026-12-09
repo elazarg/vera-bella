@@ -20,6 +20,15 @@ Converted so far, each producing exactly the same runs as the Rust version it re
 | `data/eras/1916/scenarios/raid-1916.toml` | battle (raid) | night, wire with gaps, a box barrage with its lifts (`[[fire]]`), orders on a whistle code (`on_code`), orders to a table's squads, men added to a table's squad, the garrison placed man by man along the trench |
 | `data/eras/napoleonic/scenarios/maida-1806.toml` | historical action | formed bodies in close order (line and column), wind, the built-in attack rules |
 
+A migration check (a Rust scenario replaced by a file, before the Rust one is deleted) names
+the converted scenario and runs it to its own end: `rb fingerprint --vs REF --scenario NAME
+--limit 0`. The default comparison stops at 300 s, before most timetables (the squad drill's
+formation changes at 330 and 450 s, Lanzerath's orders at 1200 s) have run, and is only the
+quick check for routine edits. Over all scenarios, `rb fingerprint` reads each binary's list
+with the runs' `--pack`/`--era`, prints the scenarios added and missing, and fails when one of
+the reference's scenarios is missing (`--allow-missing NAME` for an intended removal). A
+scenario file that does not parse is an error for every command, not a scenario left out.
+
 The parser is in `crates/data/src/scenario.rs` (formulas: `crates/data/src/expr.rs`), the
 builder in `crates/sim/src/scenario_data.rs`, and the formed-body drill in
 `crates/sim/src/scenario_formed.rs`.

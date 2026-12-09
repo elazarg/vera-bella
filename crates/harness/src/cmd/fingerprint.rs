@@ -1,7 +1,7 @@
 //! `rb fingerprint`: one hash per scenario × seed, and with `--vs` which runs of two builds
 //! differ; `rb fingerprint-one`, its child.
 use super::{Command, Group};
-use crate::devtools::{die, parallel, scenario_list, tool_opts, volatile, Bin, Cache, Fnv};
+use crate::devtools::{die, parallel, roster, tool_opts, volatile, Bin, Cache, Fnv};
 
 pub const CMD: Command = Command { name: "fingerprint", group: Group::Dev, run: main, help:
 "  rb fingerprint [--bin RB] [--vs RB2] [--runs N]   one hash per scenario × seed; with --vs, which runs differ
@@ -11,23 +11,36 @@ pub const CMD: Command = Command { name: "fingerprint", group: Group::Dev, run: 
 pub const ONE: Command = Command { name: "fingerprint-one", group: Group::Hidden, run: one, help: "" };
 
 const FP_USAGE: &str = "rb fingerprint [--bin RB] [--vs RB2] [--scenario all|A,B] [--runs N] [--seed0 N] [--limit S|0]
-               [--mode state|text] [--jobs N] [--no-cache] [run flags...]
+               [--mode state|text] [--jobs N] [--no-cache] [--allow-missing A,B] [run flags...]
   one hash per scenario × seed of a run of RB (default: this binary); with --vs, the same for
   RB2 and the runs that differ. Mode state (default when both binaries have it): the final
   persons, units, event log and summary, every float bit; text: the `run --log` output without
   build, cpu and speed lines (works with any rb binary). Defaults: all scenarios, seeds 1-3,
-  --limit 300.";
+  --limit 300 (0: each scenario's own limit). With all scenarios, each binary's list is read
+  with the runs' --pack/--era; the scenarios only RB has (added) and only RB2 has (missing) are
+  printed, and a missing one fails the comparison unless --allow-missing names it. A migration
+  check names its scenario and passes --limit 0 (docs/11).";
 
 fn main(args: &[String]) {
     let args = &args[1..];
     if args.iter().any(|a| a == "-h" || a == "--help") { println!("{FP_USAGE}"); return }
-    let o = tool_opts(args, 3, Some("300"));
+    // (a flag of this command alone: not passed on to the runs)
+    let mut allow_missing: Vec<String> = vec![];
+    let mut rest: Vec<String> = vec![];
+    let mut i = 0;
+    while i < args.len() {
+        if args[i] == "--allow-missing" { i += 1; allow_missing.extend(args.get(i).unwrap_or_else(|| die("--allow-missing A,B")).split(',').map(String::from)); } else { rest.push(args[i].clone()); }
+        i += 1;
+    }
+    let o = tool_opts(&rest, 3, Some("300"));
     let a = Bin::new(o.bins.get("--bin").map(String::as_str));
     let b = o.bins.get("--vs").map(|p| Bin::new(Some(p)));
     let bins: Vec<&Bin> = std::iter::once(&a).chain(b.as_ref()).collect();
     let mode = o.mode.clone().unwrap_or_else(|| if bins.iter().all(|b| b.has_state_digest()) { "state".into() } else { "text".into() });
     if mode != "state" && mode != "text" { die("--mode state|text") }
-    let scs = scenario_list(&o, &bins, &["all"]);
+    let ros = roster(&o, &bins, &["all"]);
+    let scs = ros.names.clone();
+    let unexpected: Vec<&String> = ros.missing.iter().filter(|s| !allow_missing.contains(s)).collect();
     let cache = Cache::new(o.cache);
     let start = std::time::Instant::now();
     let mut jobs = vec![];
@@ -49,6 +62,7 @@ fn main(args: &[String]) {
     let mut total = Fnv::new();
     for (j, r) in jobs[..n].iter().zip(&res[..n]) { total.bytes(format!("{} {} {r}\n", j.1, j.2).as_bytes()); }
     println!("# fingerprint mode {mode} · {} scenarios × seeds {}..{} · limit {} · {}", scs.len(), o.seed0, o.seed0 + o.runs - 1, o.limit.as_deref().unwrap_or("scenario"), o.rest.join(" "));
+    for l in ros.lines("RB") { println!("{l}"); }
     match &b {
         None => {
             for (j, r) in jobs.iter().zip(&res) { println!("{:<20} {:>4} {r}", j.1, j.2); }
@@ -58,6 +72,11 @@ fn main(args: &[String]) {
             let diff: Vec<usize> = (0..n).filter(|&i| res[i] != res[n + i] || res[i].starts_with("ERROR")).collect();
             for &i in &diff { println!("DIFFERS {:<20} {:>4}  {}  vs  {}", jobs[i].1, jobs[i].2, res[i], res[n + i]); }
             println!("# {} = {}\n# {} = {}", a.path.display(), a.hash, bb.path.display(), bb.hash);
+            if !unexpected.is_empty() {
+                println!("MISSING: {} scenario(s) of {} not in {}: {} (--allow-missing to accept); {} of {n} compared runs differ",
+                    unexpected.len(), bb.path.display(), a.path.display(), unexpected.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", "), diff.len());
+                std::process::exit(1)
+            }
             if diff.is_empty() { println!("IDENTICAL: {n} of {n} runs ({:.0} s)", start.elapsed().as_secs_f64()); } else { println!("DIFFERENT: {} of {n} runs differ", diff.len()); std::process::exit(1) }
         }
     }
@@ -67,7 +86,8 @@ fn main(args: &[String]) {
 /// state digest: every person, unit and event and the summary (but its wall-clock time),
 /// formatted with `{:?}` (floats print their shortest exact form, so equal digests mean equal
 /// bits). The `reply` of `MsgReceived` (an export-only record of what a receiver understood,
-/// added 2026-12-08) is cut from the digest so that digests compare with older binaries.
+/// added 2026-12-08) and the summary's `lived_s` (2026-12-09) are cut from the digest so that
+/// digests compare with older binaries.
 fn one(args: &[String]) {
     use std::fmt::Write;
     let (a, _) = crate::opts::sim_opts(args);
@@ -76,7 +96,11 @@ fn one(args: &[String]) {
     let mut h = Fnv::new();
     let mut evs = format!("{:?}", sim.w.log.events);
     for k in ["None", "Some(Ack)", "Some(Unable)", "Some(SayAgain)"] { evs = evs.replace(&format!(", reply: {k} }}"), " }"); }
-    write!(h, "{:?}|{}|{:?}|{:?}|{evs}|{r:?}", sim.w.t, sim.w.tick, sim.w.persons, sim.w.units).unwrap();
+    // (`NerveSummary::lived_s`, added 2026-12-09, derived from the events digested above: cut,
+    // so that digests compare with older binaries)
+    let mut rs = format!("{r:?}");
+    while let Some(a) = rs.find(", lived_s: [") { let b = a + rs[a..].find(']').unwrap(); rs.replace_range(a..=b, ""); }
+    write!(h, "{:?}|{}|{:?}|{:?}|{evs}|{rs}", sim.w.t, sim.w.tick, sim.w.persons, sim.w.units).unwrap();
     println!("state {}", h.hex());
     println!("outcome {:?} after {:.0} s, {} events", r.outcome, r.duration_s, sim.w.log.events.len());
 }
