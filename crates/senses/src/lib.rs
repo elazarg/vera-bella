@@ -16,6 +16,8 @@ mod thrown;
 mod fixtures;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod terrain_tests;
 
 use params as k;
 use rb_core::belief::ContactKey;
@@ -137,8 +139,10 @@ pub struct HumanSenses {
     pending: Vec<Event>,
     /// Counter for synthetic contact keys (heard-only and reported contacts).
     next_key: u32,
-    /// Terrain fingerprint (wall count) the sight cache was built against.
-    walls_seen: usize,
+    /// Terrain the sight cache was built against: (`Terrain::sight_version`, wall count). The
+    /// version catches every change made through the terrain's mutation API (a wall moved or
+    /// breached in place, a hole dug); the count catches walls pushed directly.
+    terrain_seen: (u64, usize),
     clearance: clearance::Clearance,
     /// Number of perceive calls (staggers sight re-validation of tracked pairs).
     calls: u64,
@@ -483,8 +487,9 @@ impl HumanSenses {
         o < self.n && t < self.n && self.obs[o].row.track(t).is_some()
     }
 
-    /// Forget all cached sight lines (call after terrain changes other than adding walls;
-    /// a change in wall count is detected automatically).
+    /// Forget all cached sight lines. Terrain changed through its mutation API
+    /// (`Terrain::sight_version`) and a change in wall count are detected automatically; call
+    /// this after editing the rasters or features in place by hand.
     pub fn clear_sight_cache(&mut self) {
         for st in self.obs.iter_mut() { st.row.sight.iter_mut().for_each(|x| *x = None); }
         self.clearance.invalidate();
@@ -1261,8 +1266,9 @@ impl SensesModel for HumanSenses {
     fn perceive_scheduled(&mut self, w: &World, stimuli: &[Stimulus], sched: &Schedule, out: &mut Vec<Vec<Percept>>) {
         let n = w.persons.len();
         self.ensure(n);
-        if w.terrain.walls.len() != self.walls_seen {
-            self.walls_seen = w.terrain.walls.len();
+        let seen = (w.terrain.sight_version, w.terrain.walls.len());
+        if seen != self.terrain_seen {
+            self.terrain_seen = seen;
             self.clear_sight_cache();
         }
         out.resize_with(n, Vec::new);

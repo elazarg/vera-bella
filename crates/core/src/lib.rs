@@ -8,6 +8,8 @@ pub mod geom;
 pub mod rng;
 pub mod terrain;
 pub mod wallgrid;
+pub mod nav;
+pub mod believed;
 pub mod smokeindex;
 pub mod data;
 pub mod body;

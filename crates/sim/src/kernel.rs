@@ -6,6 +6,7 @@ use crate::profile::{Profile, Stage};
 use std::time::Instant;
 use crate::stats::Stats;
 mod musket;
+mod walls;
 /// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
 pub use rb_senses::par;
 use rb_core::belief::ContactKey;
@@ -174,6 +175,10 @@ pub struct Sim {
     last_order: Vec<Option<u64>>,
     /// Per-stage timers (`rb run --profile`); None: no timestamps are taken.
     pub prof: Option<Box<Profile>>,
+    /// Routes round walls (`walls`; used only on maps where walls block movement).
+    walls: walls::WallNav,
+    /// Believed maps for controllers (`rb_core::believed`; only with `TerrainRules::believed_maps`).
+    believed: Option<Box<rb_core::believed::BelievedMaps>>,
     /// Who perceives, integrates and decides at the current perception step.
     pub sched: rb_core::ports::Schedule,
     /// Per person: time of his last perception step (NaN: never).
@@ -228,11 +233,12 @@ impl Sim {
         let leaders = (0..w.units.len()).map(|u| w.unit_leader(UnitId(u as u32))).collect();
         let mut w = w;
         w.terrain.index_walls();
+        let believed = w.terrain.rules.believed_maps.then(Default::default);
         seed_friend_marks(&mut w);
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
             speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n], last_order: vec![None; n],
-            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default() }
+            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), walls: Default::default(), believed }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -592,6 +598,8 @@ impl Sim {
         }
         self.org_print = h;
         if self.billets.len() < n { self.billets.resize(n, None); }
+        if let Some(b) = self.believed.as_mut() { b.update(&self.w.terrain, &self.w.persons); }
+        let believed = self.believed.as_deref();
         // Phase A in parallel (docs/09 WP 1.4): each controller reads the shared world and his own
         // views and writes only himself and his billet cache; the proposals of the fixed chunks
         // of persons are concatenated in person order (`par::threads_for` the men due).
@@ -626,7 +634,7 @@ impl Sim {
                 let t1 = timed.then(Instant::now);
                 let a = {
                     let billet = &bill.as_ref().unwrap().1;
-                    let obs = Observation { t: w.t, me: &me, percepts: &percepts[i], inbox: &inbox_ctrl[i], belief: &p.belief, billet, map: &w.terrain, seed: w.seed, wind: w.wind };
+                    let obs = Observation { t: w.t, me: &me, percepts: &percepts[i], inbox: &inbox_ctrl[i], belief: &p.belief, billet, map: believed.map_or(&w.terrain, |b| b.map_for(i, &w.terrain)), seed: w.seed, wind: w.wind };
                     ctrl.step(&obs)
                 };
                 if let (Some(t0), Some(t1)) = (t0, t1) { t_views += (t1 - t0).as_secs_f64(); t_ctrl += t1.elapsed().as_secs_f64(); }
@@ -1126,7 +1134,15 @@ impl Sim {
             let d = dest - p.pos;
             let dist = d.len();
             if dist < 0.3 { let p = &mut self.w.persons[i]; p.move_to = None; p.vel = V2::ZERO; continue }
-            let dir = d * (1.0 / dist);
+            // Walls that block (WP 3.2): steer for the next waypoint round or over them.
+            let walls_on = self.walls_block();
+            let dir = if walls_on {
+                let pos = p.pos;
+                let aim = self.wall_waypoint(i, pos, dest) - pos;
+                let l = aim.len();
+                if l > 1e-9 { aim * (1.0 / l) } else { d * (1.0 / dist) }
+            } else { d * (1.0 / dist) };
+            let p = &self.w.persons[i];
             let slope = self.w.terrain.slope(p.pos, dir);
             let (vh, vk) = self.w.terrain.veg_at(p.pos);
             let veg = if vh > 0.3 { 1.0 / (1.0 + 4.0 * vk) } else { 1.0 };
@@ -1148,6 +1164,8 @@ impl Sim {
                 let t = &self.w.terrain;
                 if let Some(cap) = t.obstacle_speed(p.pos).or_else(|| t.obstacle_speed(p.pos + dir * (v * dt))) { v = v.min(cap); }
             }
+            // On a wall's footprint: no faster than climbing it allows; never onto one he cannot climb.
+            if walls_on { if let Some(cap) = walls::wall_cap(&self.w.terrain, p.pos, p.pos + dir * (v * dt)) { v = v.min(cap); } }
             // Marching in step (`Act::March`): no faster than the cadence.
             if let Some(cap) = self.cadence_cap(i, dest) { v = v.min(cap); }
             let p = &mut self.w.persons[i];

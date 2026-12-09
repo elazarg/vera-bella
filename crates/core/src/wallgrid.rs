@@ -7,8 +7,8 @@
 //!
 //! The index is built by `Terrain::index_walls` (the kernel calls it in `Sim::new`). It is
 //! valid only while `walls` is unchanged; a change in wall count is detected and the queries
-//! fall back to all walls, but a wall moved in place after indexing is not: call
-//! `index_walls` again after editing walls.
+//! fall back to all walls, but a wall moved in place after indexing is not: change walls through
+//! the mutation API (`Terrain::add_wall` etc.), which re-indexes, or call `index_walls`.
 use crate::geom::V2;
 use crate::terrain::{Terrain, Wall};
 use std::cell::Cell;
@@ -171,6 +171,9 @@ impl WallGrid {
 impl Terrain {
     /// (Re)build the wall index. Call after changing `walls` (the kernel does at start).
     pub fn index_walls(&mut self) { let bt = BlockTops::build(self); self.wall_grid = WallGrid::build(&self.walls); self.wall_grid.blocks = bt; }
+    /// Re-index the walls after they changed, keeping the ground and vegetation tops (the
+    /// mutation API, `Terrain::mutate`, calls it).
+    pub fn reindex_walls(&mut self) { let bt = std::mem::take(&mut self.wall_grid.blocks); self.wall_grid = WallGrid::build(&self.walls); self.wall_grid.blocks = bt; }
 
     /// For a sampled march along a→b (sample s of n at t = s/n, s in 1..n): the end (exclusive)
     /// of the run of samples starting at `s`, and whether every sample in it is provably above

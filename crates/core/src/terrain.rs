@@ -34,6 +34,49 @@ pub struct Wall {
     pub material: Material,
 }
 
+// ------------------------------------------------------------------ crossing walls on foot
+//
+// With `TerrainRules::walls_block`, a wall is an obstacle to movement. A man crosses it at a gap
+// (an end of the segment: gates and ports are cut by splitting walls, `Terrain::cut_gaps`) or
+// climbs it, taking `Wall::climb_s`; a wall he cannot climb (`None`) he must go round. Within its
+// footprint (the wall's thickness plus `FOOT_MARGIN_M` either side, along the segment only) he
+// moves no faster than the footprint's width over the climbing time (`Terrain::climb_cap`).
+//
+// Climbing times (grade D estimates, not from a source; to be checked against obstacle-course
+// and assault-course timings): stepping over anything up to 0.5 m high takes about a second; a
+// loaded man vaults or scrambles over a 1 m wall in ~3 s, 4 s per metre of height up to 1.5 m,
+// then 10 s per metre to 2.2 m, above which a vertical wall needs a ladder or a comrade's back
+// (impassable here). Earth banks are slopes: 3 s per metre of height, climbable to 3.5 m. Going
+// across the top adds 0.5 s per metre of thickness beyond 0.5 m. A hedge is pushed or cut
+// through at 10 s per metre of thickness whatever its height: mature bocage hedges were
+// described as impassable except at gaps (Doubler 1988, ch. II), which the router honours by
+// preferring a gap within ~50 m (`crate::nav::CLIMB_COST_M_PER_S`).
+
+/// Footprint of a wall beyond each face, m: where a man counts as on or at the wall. Under the
+/// 0.6 m stand-off of `Terrain::cover_near`, so men in cover behind a wall are not on it.
+pub const FOOT_MARGIN_M: f64 = 0.3;
+
+impl Wall {
+    /// Time for a man on foot to cross this wall, s; None if he cannot (grade D, see above).
+    pub fn climb_s(&self) -> Option<f64> {
+        let (h, th) = (self.height_m, self.thickness_m);
+        let top = 0.5 * (th - 0.5).max(0.0);
+        match self.material {
+            Material::Hedge => Some(10.0 * th),
+            Material::Earth => (h <= 3.5).then(|| 1.0 + 3.0 * (h - 0.5).max(0.0) + top),
+            _ => (h <= 2.2).then(|| 1.0 + 4.0 * (h.min(1.5) - 0.5).max(0.0) + 10.0 * (h - 1.5).max(0.0) + top),
+        }
+    }
+    /// Half the width of the footprint, m.
+    pub fn foot_half_m(&self) -> f64 { 0.5 * self.thickness_m + FOOT_MARGIN_M }
+    /// Is p in the footprint (within `foot_half_m` of the line, and beside the segment, not
+    /// beyond its ends)?
+    pub fn on_foot(&self, p: V2) -> bool {
+        let (d, t) = crate::geom::point_segment(p, self.a, self.b);
+        t > 0.0 && t < 1.0 && d <= self.foot_half_m()
+    }
+}
+
 // ------------------------------------------------------------------ excavations
 //
 // Dug positions: foxholes, trenches, weapon pits. A man in one stands on its floor (or on its
@@ -235,6 +278,48 @@ pub struct Terrain {
     /// Obstacles to movement that do not stop sight or fire (barbed-wire entanglements). Empty
     /// on ground without them, where movement is exactly as before obstacles existed.
     pub obstacles: Vec<Obstacle>,
+    /// Feature version: bumped by every change made through the mutation API (`add_wall`,
+    /// `remove_wall`, `alter_wall`, the same for excavations and obstacles, `cut_gaps`,
+    /// `cut_obstacles`). Caches of anything derived from features key on it. Pushing to the
+    /// vectors directly (scenario builders, before a run) does not bump it.
+    pub version: u64,
+    /// Bumped by the changes that can alter a sight line (walls, excavations; not obstacle belts,
+    /// which do not stop sight). The senses' sight cache keys on it.
+    pub sight_version: u64,
+    /// Rules of the map; all off by default (men walk through walls, controllers read truth).
+    pub rules: TerrainRules,
+    /// Changes made through the mutation API, each with the features as they were before it.
+    /// Kept only when `rules.believed_maps` is on (a believed map is truth with the changes a man
+    /// has not perceived undone: `Terrain::as_known`).
+    pub changes: Vec<Change>,
+}
+
+/// Rules of a map (scenario or pack options). Default: all off, the behaviour before they existed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TerrainRules {
+    /// Walls block movement (docs/09 WP 3.2): a man routes to a gap or climbs, at the cost of
+    /// `Wall::climb_s` (kernel `movement`, `crate::nav`). Off: he walks through walls.
+    pub walls_block: bool,
+    /// Controllers read a believed map, truth minus the changes their man has not perceived
+    /// (`crate::believed`). Off: they read the true map.
+    pub believed_maps: bool,
+}
+
+/// The features a mutation can change.
+#[derive(Clone, Debug, Default)]
+pub struct Features {
+    pub walls: Vec<Wall>,
+    pub excavations: Vec<Excavation>,
+    pub obstacles: Vec<Obstacle>,
+}
+
+/// One change of the features: the version it made, where it happened (for who could see it)
+/// and the features before it.
+#[derive(Clone, Debug)]
+pub struct Change {
+    pub version: u64,
+    pub at: V2,
+    pub before: Box<Features>,
 }
 
 // ------------------------------------------------------------------ obstacles
@@ -338,14 +423,15 @@ impl Terrain {
     /// A burst at `at` cuts a gap `width` m wide through every belt it falls in (shellfire
     /// cutting wire). Returns whether any belt was cut.
     pub fn cut_obstacles(&mut self, at: V2, width: f64) -> bool {
-        let mut cut = false;
-        for o in self.obstacles.iter_mut() {
-            if !o.covers(at) || o.in_gap(at) { continue }
-            let (s, _) = o.frame(at);
-            o.gaps.push((s, width));
-            cut = true;
-        }
-        cut
+        if !self.obstacles.iter().any(|o| o.covers(at) && !o.in_gap(at)) { return false }
+        self.mutate(at, Touch::Obstacles, |t| {
+            for o in t.obstacles.iter_mut() {
+                if !o.covers(at) || o.in_gap(at) { continue }
+                let (s, _) = o.frame(at);
+                o.gaps.push((s, width));
+            }
+        });
+        true
     }
 }
 
@@ -389,7 +475,7 @@ impl Terrain {
     pub fn flat(width_m: f64, height_m: f64, cell_m: f64) -> Terrain {
         let nx = (width_m / cell_m).ceil() as usize + 1;
         let ny = (height_m / cell_m).ceil() as usize + 1;
-        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![] }
+        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![], version: 0, sight_version: 0, rules: TerrainRules::default(), changes: vec![] }
     }
     pub fn width_m(&self) -> f64 { (self.nx - 1) as f64 * self.cell_m }
     pub fn depth_m(&self) -> f64 { (self.ny - 1) as f64 * self.cell_m }
@@ -630,16 +716,18 @@ impl Terrain {
     /// within 1 m of it (gates, firing ports cut through hedges).
     pub fn cut_gaps(&mut self, material: Material, at: &[V2], width: f64) {
         for &p in at {
-            let mut out = Vec::new();
-            for w in std::mem::take(&mut self.walls) {
-                let (d, t) = crate::geom::point_segment(p, w.a, w.b);
-                let len = w.a.dist(w.b);
-                if w.material != material || d > 1.0 || len < 1e-6 { out.push(w); continue }
-                let h = 0.5 * width / len;
-                if t - h > 0.0 { out.push(Wall { b: w.a.lerp(w.b, t - h), ..w.clone() }); }
-                if t + h < 1.0 { out.push(Wall { a: w.a.lerp(w.b, t + h), ..w.clone() }); }
-            }
-            self.walls = out;
+            self.mutate(p, Touch::Walls, |tr| {
+                let mut out = Vec::new();
+                for w in std::mem::take(&mut tr.walls) {
+                    let (d, t) = crate::geom::point_segment(p, w.a, w.b);
+                    let len = w.a.dist(w.b);
+                    if w.material != material || d > 1.0 || len < 1e-6 { out.push(w); continue }
+                    let h = 0.5 * width / len;
+                    if t - h > 0.0 { out.push(Wall { b: w.a.lerp(w.b, t - h), ..w.clone() }); }
+                    if t + h < 1.0 { out.push(Wall { a: w.a.lerp(w.b, t + h), ..w.clone() }); }
+                }
+                tr.walls = out;
+            });
         }
     }
 
@@ -658,6 +746,178 @@ impl Terrain {
             if best.map_or(true, |(bd, _)| dd < bd) { best = Some((dd, spot)); }
         });
         best.map(|b| b.1)
+    }
+}
+
+// ------------------------------------------------------------------ mutation API
+//
+// Everything that changes walls, excavations or obstacle belts during a run goes through
+// `mutate`: it bumps `version` (and `sight_version` unless only obstacles change), re-indexes the
+// walls, and with `rules.believed_maps` logs the features as they were. Nothing here runs unless
+// something mutates: a map built once and left alone keeps version 0.
+
+/// Which features a mutation touches.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Touch { Walls, Excavations, Obstacles }
+
+impl Terrain {
+    /// Apply `f` to the features as one change at `at`.
+    pub fn mutate(&mut self, at: V2, touch: Touch, f: impl FnOnce(&mut Terrain)) {
+        if self.rules.believed_maps {
+            let before = Box::new(self.features());
+            self.changes.push(Change { version: self.version + 1, at, before });
+        }
+        f(self);
+        self.version += 1;
+        if touch != Touch::Obstacles { self.sight_version += 1; }
+        if touch == Touch::Walls { self.reindex_walls(); }
+    }
+    /// A copy of the features.
+    pub fn features(&self) -> Features {
+        Features { walls: self.walls.clone(), excavations: self.excavations.clone(), obstacles: self.obstacles.clone() }
+    }
+    /// Add a wall (built, or found to be there); its index.
+    pub fn add_wall(&mut self, w: Wall) -> usize {
+        let at = w.a.lerp(w.b, 0.5);
+        self.mutate(at, Touch::Walls, |t| t.walls.push(w));
+        self.walls.len() - 1
+    }
+    /// Remove wall `i` (demolished); later walls move down one index.
+    pub fn remove_wall(&mut self, i: usize) -> Wall {
+        let at = self.walls[i].a.lerp(self.walls[i].b, 0.5);
+        let mut out = None;
+        self.mutate(at, Touch::Walls, |t| out = Some(t.walls.remove(i)));
+        out.unwrap()
+    }
+    /// Change wall `i` in place (lowered, thickened, breached in height).
+    pub fn alter_wall(&mut self, i: usize, f: impl FnOnce(&mut Wall)) {
+        let at = self.walls[i].a.lerp(self.walls[i].b, 0.5);
+        self.mutate(at, Touch::Walls, |t| f(&mut t.walls[i]));
+    }
+    /// Add an excavation (dug during the run); its index.
+    pub fn add_excavation(&mut self, e: Excavation) -> usize {
+        let at = e.trace()[0];
+        self.mutate(at, Touch::Excavations, |t| t.excavations.push(e));
+        self.excavations.len() - 1
+    }
+    /// Remove excavation `i` (filled in).
+    pub fn remove_excavation(&mut self, i: usize) -> Excavation {
+        let at = self.excavations[i].trace()[0];
+        let mut out = None;
+        self.mutate(at, Touch::Excavations, |t| out = Some(t.excavations.remove(i)));
+        out.unwrap()
+    }
+    /// Change excavation `i` in place (deepened, roofed).
+    pub fn alter_excavation(&mut self, i: usize, f: impl FnOnce(&mut Excavation)) {
+        let at = self.excavations[i].trace()[0];
+        self.mutate(at, Touch::Excavations, |t| f(&mut t.excavations[i]));
+    }
+    /// Add an obstacle belt (wire put out); its index.
+    pub fn add_obstacle(&mut self, o: Obstacle) -> usize {
+        let at = o.a.lerp(o.b, 0.5);
+        self.mutate(at, Touch::Obstacles, |t| t.obstacles.push(o));
+        self.obstacles.len() - 1
+    }
+    /// Remove obstacle belt `i` (cleared).
+    pub fn remove_obstacle(&mut self, i: usize) -> Obstacle {
+        let at = self.obstacles[i].a.lerp(self.obstacles[i].b, 0.5);
+        let mut out = None;
+        self.mutate(at, Touch::Obstacles, |t| out = Some(t.obstacles.remove(i)));
+        out.unwrap()
+    }
+    /// Change obstacle belt `i` in place (a gap cut by hand: push to `gaps`).
+    pub fn alter_obstacle(&mut self, i: usize, at: V2, f: impl FnOnce(&mut Obstacle)) {
+        self.mutate(at, Touch::Obstacles, |t| f(&mut t.obstacles[i]));
+    }
+
+    /// The map as a man who knows only the first `known` logged changes believes it: truth with
+    /// the features as they were before change `known` (and so without any later change, seen
+    /// or not: a man is credited with a change only once he knows every earlier one). The
+    /// truth itself when he knows them all.
+    pub fn as_known(&self, known: usize) -> Option<Terrain> {
+        let c = self.changes.get(known)?;
+        let mut t = self.clone_rasters();
+        t.walls = c.before.walls.clone();
+        t.excavations = c.before.excavations.clone();
+        t.obstacles = c.before.obstacles.clone();
+        t.version = c.version - 1;
+        t.index_walls();
+        Some(t)
+    }
+    fn clone_rasters(&self) -> Terrain {
+        Terrain { cell_m: self.cell_m, nx: self.nx, ny: self.ny, height_m: self.height_m.clone(), veg_height_m: self.veg_height_m.clone(), veg_extinction: self.veg_extinction.clone(),
+            walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: self.relief_m, obstacles: vec![], version: self.version, sight_version: self.sight_version, rules: self.rules, changes: vec![] }
+    }
+
+    /// The speed limit walls put on a man at `p`, m/s, with `TerrainRules::walls_block`: the
+    /// widest footprint he is in over the summed climbing time of the walls there (a hedge on a
+    /// bank: both). `Some(0.0)` if one of them cannot be climbed; None if he is on no wall.
+    pub fn climb_cap(&self, p: V2) -> Option<f64> {
+        let (mut width, mut secs, mut blocked) = (0.0f64, 0.0, false);
+        let r = self.max_wall_half_thickness() + FOOT_MARGIN_M;
+        self.for_walls_near(p, r, |_, w| {
+            if !w.on_foot(p) { return }
+            match w.climb_s() { Some(s) => { secs += s; width = width.max(2.0 * w.foot_half_m()); } None => blocked = true }
+        });
+        if blocked { Some(0.0) } else if secs > 0.0 { Some(width / secs) } else { None }
+    }
+}
+
+#[cfg(test)]
+mod mutation_tests {
+    use super::*;
+
+    fn stone(a: V2, b: V2) -> Wall { Wall { a, b, height_m: 1.0, thickness_m: 0.5, material: Material::Stone } }
+
+    #[test]
+    fn mutations_bump_the_versions_and_obstacles_leave_sight_alone() {
+        let mut t = Terrain::flat(100.0, 100.0, 4.0);
+        assert_eq!((t.version, t.sight_version), (0, 0));
+        let i = t.add_wall(stone(V2::new(10.0, 50.0), V2::new(90.0, 50.0)));
+        assert_eq!((t.version, t.sight_version), (1, 1));
+        // a wall moved in place (same count) is seen by the index and by the version
+        t.alter_wall(i, |w| { w.a.y = 60.0; w.b.y = 60.0; });
+        assert_eq!(t.sight_version, 2);
+        let mut hit = vec![];
+        t.for_walls_crossing(V2::new(50.0, 55.0), V2::new(50.0, 65.0), |k, _| hit.push(k));
+        assert_eq!(hit, vec![0]);
+        t.add_obstacle(Obstacle { a: V2::new(0.0, 20.0), b: V2::new(100.0, 20.0), depth_m: 5.0, pass_speed_mps: 0.1, gaps: vec![] });
+        assert_eq!((t.version, t.sight_version), (3, 2));
+        assert!(t.cut_obstacles(V2::new(50.0, 20.0), 3.0));
+        assert_eq!((t.version, t.sight_version), (4, 2));
+        assert!(t.changes.is_empty(), "no log without believed maps");
+    }
+
+    #[test]
+    fn a_believed_map_lacks_the_changes_not_yet_known() {
+        let mut t = Terrain::flat(100.0, 100.0, 4.0);
+        t.rules.believed_maps = true;
+        t.walls.push(stone(V2::new(10.0, 50.0), V2::new(90.0, 50.0)));
+        t.cut_gaps(Material::Stone, &[V2::new(50.0, 50.0)], 4.0); // a breach
+        t.add_wall(stone(V2::new(10.0, 80.0), V2::new(90.0, 80.0))); // a new wall
+        assert_eq!(t.changes.len(), 2);
+        let k0 = t.as_known(0).unwrap();
+        assert_eq!(k0.walls.len(), 1, "knows neither the breach nor the new wall");
+        let k1 = t.as_known(1).unwrap();
+        assert_eq!(k1.walls.len(), 2, "knows the breach (two pieces), not the new wall");
+        assert!(t.as_known(2).is_none(), "knows everything: truth");
+    }
+
+    #[test]
+    fn climbing_times_and_the_footprint_cap() {
+        let bank = Wall { a: V2::new(0.0, 50.0), b: V2::new(100.0, 50.0), height_m: 1.0, thickness_m: 1.8, material: Material::Earth };
+        let hedge = Wall { height_m: 2.8, thickness_m: 1.5, material: Material::Hedge, ..bank.clone() };
+        assert!((bank.climb_s().unwrap() - 3.15).abs() < 1e-9);
+        assert!((hedge.climb_s().unwrap() - 15.0).abs() < 1e-9);
+        assert!(Wall { height_m: 3.0, ..stone(V2::ZERO, V2::new(1.0, 0.0)) }.climb_s().is_none());
+        let mut t = Terrain::flat(100.0, 100.0, 4.0);
+        t.walls.push(bank); t.walls.push(hedge);
+        t.index_walls();
+        assert!(t.climb_cap(V2::new(50.0, 40.0)).is_none());
+        let cap = t.climb_cap(V2::new(50.0, 50.0)).unwrap();
+        assert!((cap - 2.4 / 18.15).abs() < 1e-9, "{cap}");
+        assert!(t.climb_cap(V2::new(50.0, 48.9)).unwrap() > cap, "outer band: the bank only");
+        assert!(t.climb_cap(V2::new(-0.5, 50.0)).is_none(), "beyond the end: off the wall");
     }
 }
 
