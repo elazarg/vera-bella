@@ -8,7 +8,11 @@ import { gl } from './gl.js';
 // lit as spheres. Everything is drawn once at load into atlas canvases.
 // Cell size is set per replay by buildSoldierAtlas to fit the longest weapon carried.
 const SPR = { ppm: 28, cw: 64, ch: 90, anchor: 28, cols: 32 };
-const ANIMS = ['idle', 'aim', 'fire', 'walk0', 'walk1', 'walk2', 'walk3', 'run0', 'run1', 'run2', 'run3', 'kneel', 'kneelAim', 'kneelFire', 'prone', 'crawl0', 'crawl1', 'throw', 'hurt', 'deadA', 'deadB'];
+const PPM_MIN = 24, PPM_MAX = 44;
+// Gait cycles: NWALK frames per stride for walk and run, NCRAWL for crawl (frame.js steps them by distance).
+const NWALK = 6, NCRAWL = 4;
+const cyc = (n, k) => Array.from({ length: k }, (_, i) => n + i);
+const ANIMS = ['idle', 'aim', 'fire', ...cyc('walk', NWALK), ...cyc('run', NWALK), 'kneel', 'kneelAim', 'kneelFire', 'prone', ...cyc('crawl', NCRAWL), 'throw', 'hurt', 'deadA', 'deadB'];
 const AI = Object.fromEntries(ANIMS.map((a, i) => [a, i]));
 const NA = ANIMS.length;
 // Weapon drawn: 0 long arm (rifle, carbine, musket), 1 machine gun, 2 short arm (SMG, pistol), 3 none.
@@ -59,23 +63,24 @@ function pose(anim, W) {
     if (anim === 'aim' || anim === 'fire') { aimGun(1.4); if (anim === 'fire') recoil(); } else port();
     if (anim === 'throw') { carried([0.25, 0.26, 0.72], [0.3, 0, 1], 0.4, 0.5); P.hR = [-0.18, -0.26, 1.95]; P.elR = [-0.22, -0.26, 1.62]; P.nade = P.hR; }
   } else if (anim.startsWith('walk') || anim.startsWith('run')) {
-    const run = anim.startsWith('run'), fr = +anim.slice(-1), ph = fr / 4 * Math.PI * 2 + 0.4;
+    const run = anim.startsWith('run'), fr = +anim.slice(-1), ph = fr / NWALK * Math.PI * 2 + 0.4;
     bob = Math.abs(Math.cos(ph)) * (run ? 0.05 : 0.02);
     legs(run ? 0.62 : 0.36, ph, (run ? 0.88 : 0.92) + bob, run ? 0.9 : 0.45);
     lean = run ? 0.24 : 0.05; upper((run ? 1.36 : 1.42) + bob, lean); port();
     if (none) { const sw = Math.sin(ph) * (run ? 0.3 : 0.18); P.hL[0] -= sw; P.hR[0] += sw; }
+    else { const sw = Math.sin(ph) * (run ? 0.035 : 0.015); for (const q of [P.gun[0], P.gun[1], P.hR, P.hL]) q[2] += sw; } // the arm swings the piece a little
   } else if (anim.startsWith('kneel')) {
     P.hipL = [0, 0.1, 0.58]; P.kneeL = [0.42, 0.13, 0.5]; P.footL = [0.44, 0.13, 0.05];
     P.hipR = [0, -0.1, 0.58]; P.kneeR = [0.08, -0.13, 0.06]; P.footR = [-0.38, -0.12, 0.08];
     upper(1.08, 0.04); if (anim === 'kneel') port(); else { aimGun(1.05); if (anim === 'kneelFire') recoil(); }
   } else if (anim === 'prone' || anim.startsWith('crawl')) {
-    const c = anim === 'crawl0' ? 1 : anim === 'crawl1' ? -1 : 0;
+    const fr = anim === 'prone' ? -1 : +anim.slice(-1), c = fr < 0 ? 0 : Math.sin(fr / NCRAWL * Math.PI * 2), ce = fr < 0 ? 0 : Math.cos(fr / NCRAWL * Math.PI * 2);
     P.footL = [-1.12, 0.22, 0.06]; P.footR = [-1.12, -0.2, 0.06];
     P.kneeL = [-0.66 + 0.18 * c, 0.2 + 0.06 * c, 0.08]; P.kneeR = [-0.66 - 0.18 * c, -0.18, 0.08];
     P.hipL = [-0.22, 0.1, 0.13]; P.hipR = [-0.22, -0.1, 0.13];
     P.pelvis = [-0.2, 0, 0.14]; P.chest = [0.2, 0, 0.2]; P.shL = [0.22, 0.2, 0.2]; P.shR = [0.22, -0.2, 0.2]; P.head = [0.42, 0, 0.3];
-    P.elL = [0.45 + 0.12 * c, 0.26, 0.05]; P.elR = [0.38 - 0.12 * c, -0.25, 0.05];
-    P.hR = [0.36, -0.12, 0.2]; P.hL = [Math.min(0.68, 0.3 + L * 0.35) + 0.1 * c, 0.02, 0.16];
+    P.elL = [0.45 + 0.12 * ce, 0.26, 0.05]; P.elR = [0.38 - 0.12 * ce, -0.25, 0.05];
+    P.hR = [0.36, -0.12, 0.2]; P.hL = [Math.min(0.68, 0.3 + L * 0.35) + 0.1 * ce, 0.02, 0.16];
     P.gun = [[0.2, -0.13, 0.22], [mg ? 1.35 : 0.2 + L, -0.04, mg ? 0.2 : 0.26]];
     if (mg) P.bipod = [[1.15, -0.04, 0.2], [1.17, -0.06, 0.02]];
   } else if (anim === 'hurt') { // a casualty sitting propped on one arm, the other hand at the wound
@@ -83,7 +88,7 @@ function pose(anim, W) {
     P.kneeR = [0.46, -0.12, 0.14]; P.footR = [0.9, -0.15, 0.06];
     P.pelvis = [0, 0, 0.16]; P.chest = [-0.2, 0.02, 0.6]; P.shL = [-0.2, 0.22, 0.58]; P.shR = [-0.2, -0.18, 0.58]; P.head = [-0.22, 0.04, 0.82];
     P.elL = [-0.36, 0.3, 0.3]; P.hL = [-0.42, 0.32, 0.05]; P.elR = [-0.04, -0.24, 0.42]; P.hR = [0.06, -0.06, 0.4];
-    P.gun = [[0.15, -0.5, 0.04], [0.15 + L * 0.95, -0.62, 0.04]]; P.hurt = true;
+    P.gun = [[0.15, -0.5, 0.04], [0.15 + L * 0.95, -0.62, 0.04]]; P.hurt = true; P.dressing = [0.02, -0.08, 0.46];
   } else { // dead
     const B = anim === 'deadB';
     P.footL = [-0.95, B ? 0.05 : 0.3, 0.06]; P.footR = [-0.9, B ? -0.2 : -0.28, 0.06];
@@ -102,75 +107,132 @@ function pose(anim, W) {
   return P;
 }
 
+// Light in sprite (screen) space, from the upper left, as the terrain's sun reads at the default view.
+const LDIR = [-0.55, -0.83];
+// A tapered capsule from A (radius ra) to B (radius rb), in screen pixels: two circles and their
+// outer tangents. Leaves the path open for fill / stroke.
+function capsule(g, A, B, ra, rb) {
+  const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy);
+  g.beginPath();
+  if (l <= Math.abs(ra - rb) + 0.05) { const C = ra >= rb ? A : B; g.arc(C[0], C[1], Math.max(ra, rb), 0, 7); return; }
+  const an = Math.atan2(dy, dx), th = Math.acos(clamp((ra - rb) / l, -1, 1));
+  g.arc(A[0], A[1], ra, an + th, an + 2 * Math.PI - th); g.arc(B[0], B[1], rb, an - th, an + th); g.closePath();
+}
+// Fill style for a part: a band of light across it (lit edge toward LDIR, core, shadowed edge),
+// a little darker near the ground (contact occlusion).
+function shadeFill(g, p, gloss) {
+  const [A, B] = [p.A, p.B], r = Math.max(p.ra, p.rb), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy);
+  let nx = LDIR[0], ny = LDIR[1];
+  if (l > 0.5) { nx = -dy / l; ny = dx / l; if (nx * LDIR[0] + ny * LDIR[1] < 0) { nx = -nx; ny = -ny; } nx = nx * 0.8 + LDIR[0] * 0.2; ny = ny * 0.8 + LDIR[1] * 0.2; }
+  const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, ao = p.ao, c = p.col;
+  const gr = g.createLinearGradient(mx + nx * r, my + ny * r, mx - nx * r, my - ny * r);
+  gr.addColorStop(0, rgb(c, (gloss ? 1.7 : 1.32) * ao)); gr.addColorStop(gloss ? 0.25 : 0.32, rgb(c, 1.04 * ao));
+  gr.addColorStop(0.72, rgb(c, 0.8 * ao)); gr.addColorStop(1, rgb(c, 0.6 * ao));
+  return gr;
+}
 // S: side uniform (sideStyles), W: weapon (see pose).
 function drawFigure(g, ox, oy, S, W, anim, facingIdx) {
   const P = pose(anim, W), ppm = SPR.ppm;
   const al = facingIdx * Math.PI / 4, ca = Math.cos(al), sa = Math.sin(al);
   const sp = Math.sin(TUNE.pitch), cp = Math.cos(TUNE.pitch);
   const pr = (p) => { const r = p[0] * ca - p[1] * sa, f = p[0] * sa + p[1] * ca; return [ox + SPR.cw / 2 + r * ppm, oy + SPR.ch - SPR.anchor - (f * sp + p[2] * cp) * ppm, f * cp - p[2] * sp]; };
+  // Body breadth shows face-on (|sa| = 1), its depth in profile; flat bodies show their breadth.
+  const flatBody = P.dead || P.chest[2] < 0.4, breadth = flatBody ? 1 : Math.abs(sa);
+  const across = (front, side) => side + (front - side) * breadth;
   const parts = [];
-  const seg = (a, b, w, col, kind) => { const A = pr(a), B = pr(b); parts.push({ A, B, w: w * ppm, col, d: (A[2] + B[2]) / 2, kind }); };
-  const skin = S.skin || [192, 150, 118], lower = S.lower || S.trousers, pack = S.pack || S.kit;
-  seg(P.hipL, P.kneeL, 0.15, S.trousers); seg(P.kneeL, P.footL, 0.125, lower);
-  seg(P.hipR, P.kneeR, 0.15, S.trousers); seg(P.kneeR, P.footR, 0.125, lower);
-  const toe = P.dead ? 0 : 0.07, bootL = [P.footL[0] + toe, P.footL[1], P.footL[2]], bootR = [P.footR[0] + toe, P.footR[1], P.footR[2]];
-  seg(P.footL, bootL, 0.12, S.boots); seg(P.footR, bootR, 0.12, S.boots);
-  seg(P.pelvis, P.chest, 0.36, S.jacket, 'torso');
-  // pack (and blanket roll) on the back
+  // seg(a, b, width at a, width at b (m), colour, kind)
+  const seg = (a, b, wa, wb, col, kind, bias = 0) => {
+    const A = pr(a), B = pr(b), zm = (a[2] + b[2]) / 2;
+    parts.push({ A, B, ra: wa * ppm / 2, rb: wb * ppm / 2, col, d: (A[2] + B[2]) / 2 + bias, kind, ao: 0.84 + 0.16 * clamp(zm / 0.9, 0, 1) });
+  };
+  const skin = S.skin || [192, 150, 118], lower = S.lower || S.trousers, pack = S.pack || S.kit, steel = [58, 58, 60], wood = S.stock || [104, 70, 42];
+  // legs: thigh, shin (puttees, gaiters, leggings), boot to the toe
+  for (const s of ['L', 'R']) {
+    const hip = P['hip' + s], knee = P['knee' + s], foot = P['foot' + s];
+    seg(hip, knee, 0.17, 0.125, S.trousers); seg(knee, foot, 0.12, 0.095, lower);
+    const toe = P.dead ? [foot[0] - 0.02, foot[1], foot[2] + 0.1] : [foot[0] + 0.12, foot[1], Math.max(0.03, foot[2] - 0.02)];
+    seg([foot[0] - 0.03, foot[1], foot[2]], toe, 0.1, 0.085, S.boots, 'boot');
+  }
+  // hips, torso tapered from the chest to the waist, square shoulders, neck
+  const hipW = across(0.3, 0.22), chestW = across(0.4, 0.27);
+  seg(P.hipL, P.hipR, 0.18, 0.18, S.trousers, 'hips');
+  const waist = lerp3(P.pelvis, P.chest, 0.08);
+  seg(waist, P.chest, hipW, chestW, S.jacket, 'torso', -0.002);
+  seg(P.shL, P.shR, 0.13, 0.13, S.jacket, 'shoulders', -0.003);
+  const neckTop = lerp3(P.chest, P.head, 0.62);
+  seg(lerp3(P.chest, P.head, 0.25), neckTop, 0.1, 0.09, skin, 'neck');
+  seg(lerp3(P.chest, P.head, 0.12), lerp3(P.chest, P.head, 0.3), across(0.16, 0.13), 0.11, rgbK(S.jacket, 0.85), 'collar', -0.004);
+  // pack (and blanket roll) on the back, haversack and canteen at the hip
   if (!P.dead && !P.hurt) {
     if (P.chest[2] > 0.5) {
-      seg([P.chest[0] - 0.15, 0, P.chest[2]], [P.chest[0] - 0.15, 0, P.chest[2] - 0.25], S.roll ? 0.3 : 0.24, pack, 'pack');
-      if (S.roll) seg([P.chest[0] - 0.17, 0.17, P.chest[2] + 0.04], [P.chest[0] - 0.17, -0.17, P.chest[2] + 0.04], 0.1, S.roll, 'pack');
-    } else seg([P.chest[0] - 0.05, 0, P.chest[2] + 0.12], [P.pelvis[0] + 0.1, 0, P.pelvis[2] + 0.12], 0.24, pack, 'pack');
+      seg([P.chest[0] - 0.15, 0, P.chest[2] - 0.02], [P.chest[0] - 0.15, 0, P.chest[2] - 0.27], across(0.3, 0.16), across(0.28, 0.15), pack, 'pack');
+      if (S.roll) seg([P.chest[0] - 0.17, 0.17, P.chest[2] + 0.04], [P.chest[0] - 0.17, -0.17, P.chest[2] + 0.04], 0.1, 0.1, S.roll, 'pack');
+      seg([P.pelvis[0] - 0.08, -0.17, P.pelvis[2] + 0.06], [P.pelvis[0] - 0.08, -0.17, P.pelvis[2] - 0.06], 0.1, 0.09, rgbK(S.kit, 0.8), 'kit');
+    } else seg([P.chest[0] - 0.05, 0, P.chest[2] + 0.12], [P.pelvis[0] + 0.1, 0, P.pelvis[2] + 0.12], 0.26, 0.22, pack, 'pack');
   }
+  // arms: upper arm, forearm, cuff (facings), hand
   for (const s of ['L', 'R']) {
-    seg(P['sh' + s], P['el' + s], 0.1, S.jacket); seg(P['el' + s], P['h' + s], 0.09, S.jacket);
-    if (S.cuff) seg(lerp3(P['el' + s], P['h' + s], 0.7), P['h' + s], 0.095, S.cuff);
-    seg(P['h' + s], P['h' + s], 0.08, skin);
+    const sh = P['sh' + s], el = P['el' + s], h = P['h' + s];
+    seg(sh, el, 0.115, 0.095, S.jacket); seg(el, h, 0.095, 0.08, S.jacket);
+    if (S.cuff) seg(lerp3(el, h, 0.7), h, 0.1, 0.095, S.cuff);
+    seg(h, h, 0.085, 0.085, skin, 'hand');
   }
+  // the weapon: wooden stock and fore-end with the barrel over them (long arms); MG with butt,
+  // receiver, barrel jacket and magazine; SMG with its magazine; bayonet on a long arm
   if (P.gun) {
-    const [b, m] = P.gun;
-    if (W.kind === 1) seg(b, m, 0.085, [44, 44, 42], 'gun');
-    else { const k = W.kind === 2 ? 0.5 : 0.42; seg(b, lerp3(b, m, k), 0.07, S.stock || [92, 64, 40], 'gun'); seg(lerp3(b, m, k - 0.06), m, 0.045, [54, 54, 56], 'gun'); }
-    if (W.kind === 0 && W.bay > 0) { const d = nrm3([m[0] - b[0], m[1] - b[1], m[2] - b[2]]); seg(m, along(m, d, W.bay), 0.025, [178, 182, 188], 'steel'); }
+    const [b, m] = P.gun, at = k => lerp3(b, m, k), d = nrm3([m[0] - b[0], m[1] - b[1], m[2] - b[2]]);
+    const dn = nrm3([d[0] * d[2], d[1] * d[2], d[2] * d[2] - 1]); // down, square to the barrel
+    const mag = (k, len, w, col) => { const q = at(k); seg(q, along(q, dn, len), w, w * 0.9, col, 'gun', -0.001); };
+    if (W.kind === 1) {
+      seg(b, at(0.22), 0.075, 0.05, wood, 'gun'); seg(at(0.2), at(0.5), 0.085, 0.08, steel, 'gun'); seg(at(0.48), m, 0.05, 0.04, rgbK(steel, 0.9), 'gun');
+      mag(0.36, 0.13, 0.06, rgbK(steel, 0.85));
+    } else if (W.kind === 2) {
+      seg(b, at(0.32), 0.06, 0.045, wood, 'gun'); seg(at(0.3), m, 0.055, 0.04, steel, 'gun'); mag(0.55, 0.17, 0.035, rgbK(steel, 0.8));
+    } else {
+      seg(b, at(0.3), 0.08, 0.045, wood, 'gun'); seg(at(0.28), at(0.9), 0.045, 0.036, wood, 'gun'); seg(at(0.3), m, 0.024, 0.022, steel, 'steel', -0.002);
+    }
+    if (W.kind === 0 && W.bay > 0) seg(m, along(m, d, W.bay), 0.025, 0.012, [178, 182, 188], 'steel');
   }
-  if (P.bipod) seg(P.bipod[0], P.bipod[1], 0.03, [40, 40, 38], 'gun');
-  if (P.nade) seg(P.nade, P.nade, 0.09, [60, 66, 50]);
+  if (P.bipod) seg(P.bipod[0], P.bipod[1], 0.03, 0.03, [40, 40, 38], 'gun');
+  if (P.nade) seg(P.nade, P.nade, 0.09, 0.09, [60, 66, 50], 'gun');
+  if (P.dressing) seg(P.dressing, P.dressing, 0.1, 0.1, [226, 220, 204], 'dressing', -0.01);
   const H = pr(P.head);
-  parts.push({ A: H, B: H, w: 0.21 * ppm, col: skin, d: H[2], kind: 'head', P3: P.head });
+  parts.push({ A: H, B: H, ra: 0.105 * ppm, rb: 0.105 * ppm, col: skin, d: H[2], kind: 'head', P3: P.head, ao: 1 });
   parts.sort((a, b) => b.d - a.d);
-  // outline pass
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  g.strokeStyle = 'rgba(18,16,11,0.92)';
-  for (const p of parts) { g.lineWidth = p.w + 2.0; g.beginPath(); g.moveTo(p.A[0], p.A[1]); g.lineTo(p.B[0] + 0.01, p.B[1]); g.stroke(); if (p.kind === 'head') hat(g, p, S, pr, true); }
-  // fill, then a shade stripe on the side away from the light and a highlight on the lit side
+  // silhouette: every part a pixel larger in near-black, behind everything
+  const DARK = 'rgba(18,16,11,0.92)';
+  g.fillStyle = DARK;
+  for (const p of parts) { capsule(g, p.A, p.B, p.ra + 1, p.rb + 1); g.fill(); if (p.kind === 'head') hat(g, p, S, pr, true); }
+  // parts back to front: shaded fill, then a faint rim where one part lies over another
+  g.lineJoin = 'round';
   for (const p of parts) {
-    g.strokeStyle = rgb(p.col, p.kind === 'gun' || p.kind === 'steel' ? 1 : 0.92); g.lineWidth = p.w;
-    g.beginPath(); g.moveTo(p.A[0], p.A[1]); g.lineTo(p.B[0] + 0.01, p.B[1]); g.stroke();
-    if (p.kind !== 'gun' && p.kind !== 'steel' && p.w > 2) {
-      const o = p.w * 0.22;
-      g.strokeStyle = rgb(p.col, 0.7, 0.55); g.lineWidth = p.w * 0.36;
-      g.beginPath(); g.moveTo(p.A[0] + o, p.A[1] + o * 0.6); g.lineTo(p.B[0] + o + 0.01, p.B[1] + o * 0.6); g.stroke();
-      g.strokeStyle = rgb(p.col, 1.24, 0.75); g.lineWidth = p.w * 0.4;
-      g.beginPath(); g.moveTo(p.A[0] - o, p.A[1] - o * 0.6); g.lineTo(p.B[0] - o + 0.01, p.B[1] - o * 0.6); g.stroke();
-    } else if (p.kind === 'gun' && p.w > 1.5) { // glint along the barrel / stock
-      g.strokeStyle = rgb(p.col, 1.6, 0.5); g.lineWidth = Math.max(0.6, p.w * 0.3);
-      g.beginPath(); g.moveTo(p.A[0] - 0.4, p.A[1] - 0.5); g.lineTo(p.B[0] - 0.4, p.B[1] - 0.5); g.stroke();
-    }
-    if (p.kind === 'torso') {
-      const dx = p.B[0] - p.A[0], dy = p.B[1] - p.A[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * p.w * 0.42, ny = dx / l * p.w * 0.42;
-      if (S.cross && !P.dead) { // crossbelts: shoulder to opposite hip, both ways
-        g.strokeStyle = rgb(S.cross, 0.95); g.lineWidth = Math.max(1, p.w * 0.14);
-        const a = [lerp(p.A[0], p.B[0], 0.12), lerp(p.A[1], p.B[1], 0.12)], b = [lerp(p.A[0], p.B[0], 0.92), lerp(p.A[1], p.B[1], 0.92)];
-        g.beginPath(); g.moveTo(a[0] + nx, a[1] + ny); g.lineTo(b[0] - nx, b[1] - ny); g.moveTo(a[0] - nx, a[1] - ny); g.lineTo(b[0] + nx, b[1] + ny); g.stroke();
-      } else if (!P.dead) { // belt
-        const m = [lerp(p.A[0], p.B[0], 0.18), lerp(p.A[1], p.B[1], 0.18)];
-        g.strokeStyle = rgb(S.kit, 0.85, 0.9); g.lineWidth = Math.max(1.2, p.w * 0.16);
-        g.beginPath(); g.moveTo(m[0] - p.w * 0.45, m[1]); g.lineTo(m[0] + p.w * 0.45, m[1]); g.stroke();
-      }
-    }
+    const metal = p.kind === 'gun' || p.kind === 'steel';
+    capsule(g, p.A, p.B, p.ra, p.rb);
+    g.fillStyle = Math.max(p.ra, p.rb) > 1 ? shadeFill(g, p, metal || p.kind === 'boot') : rgb(p.col); g.fill();
+    if (!metal && p.ra > 1.6) { g.strokeStyle = 'rgba(20,16,10,0.38)'; g.lineWidth = 0.8; g.stroke(); }
+    if (p.kind === 'torso') torsoKit(g, p, S, P);
     if (p.kind === 'head') hat(g, p, S, pr, false);
   }
+}
+const rgbK = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+// Belt, or crossbelts (Napoleonic), drawn over the torso part.
+function torsoKit(g, p, S, P) {
+  if (P.dead) return;
+  const w = (p.ra + p.rb), dx = p.B[0] - p.A[0], dy = p.B[1] - p.A[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+  const pt = (t, s) => { const r = lerp(p.ra, p.rb, t) * 0.92 * s; return [lerp(p.A[0], p.B[0], t) + nx * r, lerp(p.A[1], p.B[1], t) + ny * r]; };
+  g.save(); capsule(g, p.A, p.B, p.ra, p.rb); g.clip();
+  if (S.cross) { // shoulder to opposite hip, both ways
+    g.strokeStyle = rgb(S.cross, 0.95); g.lineWidth = Math.max(1, w * 0.13);
+    let a = pt(0.95, 1), b = pt(0.05, -1); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]);
+    a = pt(0.95, -1); b = pt(0.05, 1); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    g.fillStyle = 'rgba(214,190,120,0.9)'; const c = pt(0.5, 0); g.beginPath(); g.arc(c[0], c[1], Math.max(0.8, w * 0.06), 0, 7); g.fill(); // belt plate
+  } else { // waist belt with pouches
+    g.strokeStyle = rgb(S.kit, 0.85); g.lineWidth = Math.max(1.2, w * 0.13);
+    const a = pt(0.1, 1.2), b = pt(0.1, -1.2); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    g.fillStyle = rgb(S.kit, 0.72);
+    for (const s of [-0.55, 0.55]) { const c = pt(0.15, s); g.fillRect(c[0] - w * 0.07, c[1] - w * 0.06, w * 0.14, w * 0.13); }
+  }
+  g.restore();
 }
 // Headgear by shape (S.helm): helmets as a brim and a lit dome; a shako as a lit cylinder with
 // peak, plate and plume. Pieces at the front are drawn after the crown when they face the viewer.
@@ -223,18 +285,25 @@ function hat(g, p, S, pr, outline) {
 
 // One cell per (slot, animation, facing); a slot is a side's uniform with one weapon kind.
 function buildSoldierAtlas(look) {
-  const sp = Math.sin(TUNE.pitch), cp = Math.cos(TUNE.pitch), ppm = SPR.ppm;
+  const sp = Math.sin(TUNE.pitch), cp = Math.cos(TUNE.pitch);
   let reach = 1.35, tall = 0;
   for (const sl of look.slots) if (sl.W.kind === 0) {
     reach = Math.max(reach, 0.25 + sl.W.len + sl.W.bay);
     if (sl.W.carry === 'shoulder') tall = Math.max(tall, (0.85 + sl.W.len + sl.W.bay) * cp);
   }
-  SPR.cw = Math.ceil(2 * (reach + 0.12) * ppm / 4) * 4;
-  SPR.anchor = Math.ceil((reach * sp + 0.25) * ppm);
-  SPR.ch = SPR.anchor + Math.ceil((Math.max(1.75 * cp + 0.35, 1.45 * cp + reach * sp, tall) + 0.12) * ppm);
   const maxT = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096);
-  SPR.cols = Math.floor(maxT / SPR.cw);
-  const maxSlots = Math.floor(SPR.cols * Math.floor(maxT / SPR.ch) / (NA * 8));
+  // Resolution: the most pixels per metre (PPM_MAX down to PPM_MIN) at which every slot fits one
+  // texture, so few uniforms × weapons get sharper figures close up.
+  const fit = ppm => {
+    const cw = Math.ceil(2 * (reach + 0.12) * ppm / 4) * 4, anchor = Math.ceil((reach * sp + 0.25) * ppm);
+    const ch = anchor + Math.ceil((Math.max(1.75 * cp + 0.35, 1.45 * cp + reach * sp, tall) + 0.12) * ppm);
+    const cols = Math.floor(maxT / cw);
+    return { ppm, cw, ch, anchor, cols, cap: Math.floor(cols * Math.floor(maxT / ch) / (NA * 8)) };
+  };
+  let F = fit(PPM_MIN);
+  for (let ppm = PPM_MAX; ppm > PPM_MIN; ppm -= 2) { const f = fit(ppm); if (f.cap >= look.slots.length) { F = f; break; } }
+  Object.assign(SPR, { ppm: F.ppm, cw: F.cw, ch: F.ch, anchor: F.anchor, cols: F.cols });
+  const maxSlots = F.cap;
   if (look.slots.length > maxSlots) { // too many uniforms × weapons for one texture: extra slots fall back to their side's first
     for (let i = 0; i < look.pslot.length; i++) if (look.pslot[i] >= maxSlots) { const s = look.slots[look.pslot[i]].side; look.pslot[i] = Math.max(0, look.slots.findIndex(q => q.side === s)); if (look.pslot[i] >= maxSlots) look.pslot[i] = 0; }
     look.slots.length = maxSlots;
@@ -242,10 +311,12 @@ function buildSoldierAtlas(look) {
   const n = look.slots.length * NA * 8, rows = Math.ceil(n / SPR.cols);
   const cv = document.createElement('canvas'); cv.width = SPR.cols * SPR.cw; cv.height = rows * SPR.ch;
   const g = cv.getContext('2d');
+  const t0 = performance.now();
   look.slots.forEach((sl, s) => { for (let a = 0; a < NA; a++) for (let f = 0; f < 8; f++) {
     const idx = (s * NA + a) * 8 + f;
     drawFigure(g, (idx % SPR.cols) * SPR.cw, Math.floor(idx / SPR.cols) * SPR.ch, sl.S, sl.W, ANIMS[a], f);
   } });
+  console.log(`figure atlas: ${look.slots.length} slots × ${NA} poses × 8 facings at ${SPR.ppm} px/m, ${cv.width}×${cv.height} px, ${(performance.now() - t0).toFixed(0)} ms`);
   return cv;
 }
 
@@ -375,4 +446,4 @@ function fxSprites(atlas, B) {
   atlas.add('shock', 64, 64, radial([[0, 'rgba(255,255,255,0)'], [0.62, 'rgba(255,255,255,0)'], [0.86, 'rgba(255,255,255,0.9)'], [1, 'rgba(255,255,255,0)']]));
 }
 
-export { AI, NA, SPR, buildSoldierAtlas, fxSprites, makeAtlas, treeSprite, wkind };
+export { AI, NA, NCRAWL, NWALK, SPR, buildSoldierAtlas, fxSprites, makeAtlas, treeSprite, wkind };

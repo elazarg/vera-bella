@@ -58,8 +58,18 @@ button.on { background:linear-gradient(180deg, #5a4e31, #463c26); border-color:v
 #inspect .tr .k-refused, #inspect .tr .k-lost, #inspect .tr .k-interrupt { color:var(--hit); }
 #inspect .ord { font-size:11px; margin:3px 0; padding:2px 4px; border-left:2px solid var(--rule); }
 #inspect .ord .know { color:var(--brass); } #inspect .ord .truth { color:var(--dim); }
-#help { margin-top:7px; padding-top:6px; border-top:1px solid rgba(255,255,255,.08); font-size:10.5px; color:var(--dim); line-height:1.6; }
-#help kbd { font:inherit; color:#d8cfb8; }
+#brief .place { color:var(--brass); font-size:11px; opacity:.9; margin:-1px 0 3px; }
+#runnav { margin-top:6px; padding-top:5px; border-top:1px solid rgba(255,255,255,.07); display:flex; align-items:center; gap:6px; font-size:10.5px; color:var(--dim); letter-spacing:.04em; }
+#runnav button { padding:0 6px; font-size:9px; line-height:16px; }
+/* keyboard and mouse help, opened from the bar's ? button */
+#keys { right:12px; bottom:96px; width:min(560px, calc(100% - 24px)); padding:9px 12px 10px; display:none; z-index:12; }
+#keys.open { display:block; }
+#keys .hd { display:flex; align-items:center; margin-bottom:6px; } #keys .hd .kicker { flex:1; } #keys .hd button { padding:1px 7px; }
+#keys table { border-collapse:collapse; font-size:11px; color:var(--dim); line-height:1.7; }
+#keys th { text-align:left; font-weight:normal; color:var(--brass); padding-right:12px; vertical-align:top; font-size:10px; letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; }
+#keys .galk { display:none; }
+#keys kbd { font:inherit; color:var(--ink); background:rgba(255,240,200,.07); border:1px solid var(--rule); border-radius:2px; padding:0 4px; }
+#keysBtn { font-weight:600; width:26px; padding:4px 0; }
 #loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px; background:#1b1a16; z-index:10; }
 #loading .msg { font:15px var(--serif); color:var(--dim); }
 .file { position:relative; overflow:hidden; display:inline-block; }
@@ -72,6 +82,9 @@ button.on { background:linear-gradient(180deg, #5a4e31, #463c26); border-color:v
 #gallery .hd { display:flex; align-items:center; gap:6px; padding:0 12px 6px; border-bottom:1px solid var(--rule); }
 #gallery .hd .kicker { flex:1; }
 #gallery .hd button { padding:1px 7px; }
+#galNav { display:flex; align-items:center; gap:6px; padding:6px 12px; border-bottom:1px solid var(--rule); }
+#galNav button { padding:2px 8px; font-size:11px; } #galNav button:disabled { opacity:.4; cursor:default; }
+#galPos { flex:1; text-align:center; color:var(--faint); font-size:10.5px; }
 #galList { overflow:auto; flex:1; padding:2px 0 8px; scrollbar-width:thin; scrollbar-color:rgba(201,168,90,.35) transparent; }
 #galList::-webkit-scrollbar { width:8px; } #galList::-webkit-scrollbar-track { background:transparent; } #galList::-webkit-scrollbar-thumb { background:rgba(201,168,90,.3); border-radius:4px; }
 #galTools { padding:7px 12px 6px; border-bottom:1px solid var(--rule); display:flex; flex-direction:column; gap:6px; }
@@ -84,8 +97,11 @@ button.on { background:linear-gradient(180deg, #5a4e31, #463c26); border-color:v
 #galList .sec { position:sticky; top:0; z-index:1; display:flex; align-items:baseline; gap:8px; margin:0; padding:9px 12px 4px; background:linear-gradient(rgba(36,34,28,.98) 75%, rgba(36,34,28,0)); color:var(--brass); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; cursor:pointer; user-select:none; }
 #galList .sec .n { color:var(--faint); letter-spacing:.04em; }
 #galList .sec .tw { margin-left:auto; color:var(--faint); font-size:10px; letter-spacing:0; }
-#galList .sec.shut + .secbody { display:none; }
-#galList .sec .blurb { display:none; }
+#galList .blurb.shut + .secbody { display:none; }
+#galList .blurb { margin:-2px 12px 4px; color:var(--faint); font-size:10.5px; line-height:1.35; cursor:pointer; }
+#galList .blurb.shut { display:none; }
+#galList .sec.shut { color:#9f8a55; }
+#galList .sec .lb { white-space:nowrap; }
 #galList .sub { margin:6px 12px 2px 14px; color:var(--faint); font-size:10px; letter-spacing:.1em; text-transform:uppercase; }
 #galList .card { margin:3px 10px 5px; padding:6px 9px 7px; border:1px solid rgba(255,240,200,.06); border-left:2px solid var(--rule); border-radius:3px; background:rgba(255,240,200,.02); }
 #galList .card:hover { background:rgba(255,240,200,.045); }

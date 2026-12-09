@@ -11,13 +11,14 @@
 <canvas id="ov"></canvas>
 <div id="vig"></div>
 
-<div id="brief" class="plate"><div class="kicker" id="kick">Observer · after-action replay</div><h1 id="title">—</h1><div class="sub" id="sub"></div><div id="help"><kbd>drag</kbd> pan · <kbd>wheel</kbd> zoom · <kbd>Q/E</kbd> rotate · <kbd>space</kbd> play · <kbd>←/→</kbd> 10 s · <kbd>click</kbd> inspect · <kbd>F</kbd> follow · <kbd>Tab</kbd> vehicles · <kbd>M</kbd> markers · <kbd>T</kbd> true/readable scale<span id="helpGal" style="display:none"> · <kbd>G</kbd> replays · <kbd>[ ]</kbd> prev/next</span></div></div>
+<div id="brief" class="plate"><div class="kicker" id="kick">Observer · after-action replay</div><h1 id="title">—</h1><div class="place" id="place"></div><div class="sub" id="sub"></div><div id="runnav"></div></div>
 <div id="clockbox" class="plate"><div id="clock">0:00</div><div id="outcome"></div></div>
 <div id="tally" class="plate"></div>
 <div id="ticker"></div>
 <div id="inspect" class="plate"></div>
 <div id="status" class="plate"></div>
-<div id="gallery" class="plate"><div class="hd"><span class="kicker" id="galTitle">Replays</span><button id="galPrev" title="previous replay ([)">‹</button><button id="galNext" title="next replay (])">›</button><button id="galClose" title="close (G or Esc)">✕</button></div>
+<div id="gallery" class="plate"><div class="hd"><span class="kicker" id="galTitle">Replays</span><button id="galClose" title="close (G or Esc)">✕</button></div>
+  <div id="galNav"><button id="galPrev" title="previous scenario in this list ([)">◀ Previous scenario</button><span id="galPos"></span><button id="galNext" title="next scenario in this list (])">Next scenario ▶</button></div>
   <div id="galTools"><input id="galSearch" type="search" placeholder="Search replays (name, place, weapon, outcome)…" autocomplete="off"><div id="galEras"></div></div>
   <div id="galList"></div><div id="galFoot"></div></div>
 <div id="minimap" class="plate"><div class="kicker">Map</div><canvas id="mm"></canvas></div>
@@ -32,8 +33,17 @@
     <button id="rotl" title="rotate view (Q)">⟲</button><button id="rotr" title="rotate view (E)">⟳</button>
     <button id="mk" class="on" title="side markers (M)">Markers</button>
     <span class="btn file">Open…<input type="file" id="file" accept=".json,application/json"></span>
+    <button id="keysBtn" title="keyboard and mouse (?)">?</button>
   </div>
 </div>
+<div id="keys" class="plate"><div class="hd"><span class="kicker">Keyboard and mouse</span><button id="keysClose" title="close (? or Esc)">✕</button></div>
+  <table>
+    <tr><th>View</th><td><kbd>drag</kbd> pan · <kbd>wheel</kbd> zoom · <kbd>W A S D</kbd> pan · <kbd>+ −</kbd> zoom · <kbd>Q</kbd> <kbd>E</kbd> rotate</td></tr>
+    <tr><th>Time</th><td><kbd>space</kbd> play / pause · <kbd>← →</kbd> 10 s back / on · <kbd>1–4</kbd> speed 1× 4× 16× 64×</td></tr>
+    <tr><th>Men</th><td><kbd>click</kbd> inspect · <kbd>F</kbd> follow · <kbd>Esc</kbd> let go · <kbd>Tab</kbd> next vehicle</td></tr>
+    <tr><th>Show</th><td><kbd>M</kbd> side markers · <kbd>T</kbd> true scale / enlarged figures</td></tr>
+    <tr class="galk"><th>Replays</th><td><kbd>G</kbd> list · <kbd>[ ]</kbd> previous / next scenario · <kbd>, .</kbd> previous / next run (seed) of this one</td></tr>
+  </table></div>
 <div id="loading"><div class="kicker">Real Bellum</div><div class="msg" id="lmsg">Loading replay…</div>
   <span class="btn file">Open a replay file…<input type="file" id="file2" accept=".json,application/json"></span></div>
 

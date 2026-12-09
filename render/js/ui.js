@@ -19,7 +19,7 @@ function resetHUD() { tallyCache = ''; lastTickerKey = ''; inspectKey = ''; insp
 function setInspectTab(tab) { inspectTab = tab; }
 
 function setupUI() {
-  $('title').textContent = M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1) + (M.meta.seed !== undefined ? ` · seed ${M.meta.seed}` : '');
+  $('title').textContent = M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1); // browser.js describeCurrent names it properly
   $('sub').textContent = M.summary + (M.version < 2 ? ' (schema v1 replay: reduced detail)' : ''); $('sub').title = M.summary;
   $('kick').textContent = `After-action replay · ${LOOK.E.label} · ${BIO.label}`;
   // minimap base: albedo with hill shading, fitted into ~220 px

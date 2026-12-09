@@ -5,7 +5,7 @@ import { bsearch, clamp, gauss, h2, lerp, mix3 } from './math.js';
 import { NERVE_DOT, footDepth } from './decode.js';
 import { PS, cloudAt, lastBefore, personAt, sampleAt } from './query.js';
 import { VP, cam, camR, camU, project, sunDir, sunOff, updateCamera } from './camera.js';
-import { AI, NA, SPR } from './sprites.js';
+import { AI, NA, NCRAWL, NWALK, SPR } from './sprites.js';
 import { MSAA, PR, gl, glc } from './gl.js';
 import { groundZ } from './scene.js';
 import { aboardAt, buildVehicles, drawVehicleMesh } from './vehicles.js';
@@ -53,9 +53,10 @@ function buildFrame() {
     const moving = st.speed > 0.35 && !down;
     if (st.status === 3) anim = (i % 2) ? 'deadB' : 'deadA';
     else if (down) anim = 'hurt';
-    else if (st.posture === 2) anim = moving ? 'crawl' + (Math.floor(st.dist / 0.45) % 2) : 'prone';
-    else if (st.posture === 1 || st.busy === 5) anim = moving ? 'walk' + (Math.floor(st.dist / 0.38) % 4) : firing ? (recoil ? 'kneelFire' : 'kneelAim') : 'kneel';
-    else if (moving) { const run = st.pace >= 3 || st.speed > 2.4; anim = run ? 'run' + (Math.floor(st.dist / 0.55) % 4) : 'walk' + (Math.floor(st.dist / 0.38) % 4); }
+    // gait frames step with the distance walked: a stride of 1.5 m walking, 2.2 m running, 0.9 m crawling
+    else if (st.posture === 2) anim = moving ? 'crawl' + (Math.floor(st.dist / (0.9 / NCRAWL)) % NCRAWL) : 'prone';
+    else if (st.posture === 1 || st.busy === 5) anim = moving ? 'walk' + (Math.floor(st.dist / (1.52 / NWALK)) % NWALK) : firing ? (recoil ? 'kneelFire' : 'kneelAim') : 'kneel';
+    else if (moving) { const run = st.pace >= 3 || st.speed > 2.4; anim = run ? 'run' + (Math.floor(st.dist / (2.2 / NWALK)) % NWALK) : 'walk' + (Math.floor(st.dist / (1.52 / NWALK)) % NWALK); }
     else anim = throwing ? 'throw' : firing ? (recoil ? 'fire' : 'aim') : 'idle';
     let rel = st.f - cam.yaw; const fi = ((Math.round(rel / (Math.PI / 4)) % 8) + 8) % 8;
     const idx = (LOOK.pslot[i] * NA + AI[anim]) * 8 + fi;
@@ -78,6 +79,9 @@ function buildFrame() {
     const shH = Math.max(0.1, (flat ? 0.25 : st.posture === 1 ? 1.1 : 1.75) - dug);
     const sr = (flat ? 0.55 : 0.32) * k;
     dec.push(st.x, st.y, z - dug, shH * k, sr, sr * (flat ? 0.75 : 0.9), 0, 0, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.55);
+    // contact shadow under the man (and along a man lying down), so he sits on the ground
+    if (!dug) { const cf = Math.cos(st.f), sf = Math.sin(st.f), la = (flat ? 0.75 : 0.26) * k, lb = (flat ? 0.3 : 0.22) * k, ofs = flat ? -0.25 * k : 0;
+      dec.push(st.x + cf * ofs, st.y + sf * ofs, z, 0, cf * la, sf * la, -sf * lb, cf * lb, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.42); }
     if (st.status === 3 && !dug) { const r = 0.5 + 0.3 * h2(i, 3); scorch.push(st.x + Math.cos(st.f) * 0.3, st.y + Math.sin(st.f) * 0.3, z, 0, r, 0, 0, r * 0.8, A.scorch.u0, A.scorch.v0, A.scorch.u1, A.scorch.v1, 1.9, 0.8, 0.7, 0.3); }
     // side marker ring
     if ((showMarkers && !down) || sel || hov) {

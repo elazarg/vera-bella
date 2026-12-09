@@ -334,6 +334,13 @@ older grouping, kept for viewers that predate `section`.
 `render/catalogue/scenarios.json`, then to `kind` and the text before `:` in `description`, for
 manifests without them.
 
+The viewer's browser does not show `section` as is. It puts each scenario on one of four shelves
+(render/js/browser.js `SHELVES`): *Historical battles* (`history`, and `battle` scenarios whose
+`subtitle` carries a year, in date order), *Typical actions* (other `battle`), *Small fights*
+(`cqb`) and *Training and tests* (`drill`, `other`; collapsed by default). Battles are sub-headed
+by era, the rest by `group`. Seeds of one scenario and variant are one card; `[ ]` step scenarios,
+`, .` step its seeds.
+
 ## Streaming
 
 `frames2` is designed so that it could arrive one sample at a time over a live stream:

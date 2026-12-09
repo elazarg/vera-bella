@@ -22,7 +22,8 @@
 // catalogue/scenarios.json
 //   Fallback presentation for gallery manifests that predate the per-entry presentation fields
 //   (title, subtitle, section, group, biome); the manifest's own fields win (browser.js).
-//   sections: the replay browser's sections in order (id, label, blurb). kinds: the manifest's
+//   sections: the scenario sections (id, label, blurb); the replay browser no longer shows them as
+//   such but sorts them onto its own shelves (browser.js SHELVES). kinds: the manifest's
 //   older `kind` label -> section. scenarios: name -> { section, group (sub-heading, '' none),
 //   title, subtitle (place/date line), biome? }.
 const load = name => fetch(new URL(`../catalogue/${name}.json`, import.meta.url)).then(r => {

@@ -5,7 +5,7 @@ import { clamp } from './math.js';
 import { cam, camF, camR, unproject } from './camera.js';
 import { glc } from './gl.js';
 import { $, mm, mmScale, pick, tl } from './ui.js';
-import { GAL, stepReplay, toggleGallery } from './browser.js';
+import { GAL, stepRun, stepScenario, toggleGallery } from './browser.js';
 import { pickVehicle } from './vehicles.js';
 
 glc.addEventListener('mousedown', e => { set({ drag: { x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty, moved: false } }); });
@@ -37,14 +37,20 @@ function togglePlay() { if (!M) return; if (!playing && tNow >= M.duration - 0.1
 document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => setSpeed(+b.dataset.speed));
 function setSpeed(s) { set({ speed: s }); document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', +x.dataset.speed === s)); }
 $('rotl').onclick = () => rotate(-1); $('rotr').onclick = () => rotate(1);
+// keyboard and mouse help: a small plate opened from the bar's ? button (or ? / H)
+function toggleKeys(on = !$('keys').classList.contains('open')) { $('keys').classList.toggle('open', on); $('keysBtn').classList.toggle('on', on); }
+$('keysBtn').onclick = () => toggleKeys(); $('keysClose').onclick = () => toggleKeys(false);
 $('mk').onclick = () => { set({ showMarkers: !showMarkers }); $('mk').classList.toggle('on', showMarkers); };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target instanceof HTMLInputElement) return;
   const k = e.key.toLowerCase(), pan = 120 / cam.zoom;
+  if (k === '?' || k === 'h') { toggleKeys(); return; }
+  if (k === 'escape' && $('keys').classList.contains('open')) { toggleKeys(false); return; }
   if (GAL.entries.length) { // replay browser keys work with or without a replay loaded
     if (k === 'g') { toggleGallery(); return; }
-    if (k === '[' || k === ']' || k === 'pageup' || k === 'pagedown') { e.preventDefault(); stepReplay(k === ']' || k === 'pagedown' ? 1 : -1); return; }
+    if (k === '[' || k === ']' || k === 'pageup' || k === 'pagedown') { e.preventDefault(); stepScenario(k === ']' || k === 'pagedown' ? 1 : -1); return; }
+    if (k === ',' || k === '.') { stepRun(k === '.' ? 1 : -1); return; }
     if (k === 'escape' && GAL.open) { toggleGallery(false); return; }
     if (k === '/' && GAL.open) { e.preventDefault(); $('galSearch').focus(); return; }
   }
