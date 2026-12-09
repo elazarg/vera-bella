@@ -231,6 +231,31 @@ from the sent `text`.
   his briefing. Files written before `active` rows existed have none; a reader then falls
   back to the latest `adopt` row, which is not always the order acted on.
 
+### platforms and ptrack (v3, additive; docs/14-platforms.md)
+
+Written only when the scenario has vehicles. `platforms[k]` (vehicle index k, the kernel's
+`PlatformId`), as at the end of the run:
+
+| field | meaning |
+|---|---|
+| `name`, `type`, `class` | label, type name (pack platforms.toml), `tank` / `assault_gun` / … |
+| `side` | side index |
+| `hull` | `{length_m, width_m, height_m, clearance_m}`: the hull box, bottom `clearance_m` above the ground |
+| `turret` | `{length_m, width_m, height_m, ring_x_m}` or null: the turret box, centred on the ring `ring_x_m` forward of the hull centre, on the hull roof |
+| `crew` | `[[role, person index or -1], …]` by seat |
+| `components` | `[[name, kind, part, [x, y, z], radius_m, state], …]`; state `Ok` / `Damaged` / `Destroyed` at the end |
+| `hits` | `[[t, shooter, round, part, face, [x, y, z], plate_mm, los_mm, pen_mm, perforated, range_m, nearest component or -1, effects], …]` in time order; the point in the part's frame (hull: x forward, y left, z up from the ground under the hull centre; turret: from the ring on the hull roof, turned with the turret) |
+| `state` | `running`, `knocked_out`, `burning`, `destroyed` at the end |
+
+`ptrack[s]` = `[t, x, y, heading, turret_bearing, state, …]`: one sample a second, five numbers per
+vehicle in index order; bearings in rad (0 east, counter-clockwise); state 0 running, 1 knocked
+out, 2 burning, 3 destroyed. Vehicle events are in `events2` with kind `vehicle` (hits, parts
+disabled, fires, knock-outs, men getting out, men run over), not in the v1 `events`.
+
+The viewer (`js/vehicles.js`) draws each vehicle at true scale as hull and turret boxes with the
+gun, hit marks at their points, and shows a crewman's vehicle (crew, parts out, hits) in the
+inspector.
+
 ### v1 frames (unchanged)
 
 `{t, p:[[x, y, status, nerve, posture, suppression, lod] per person], shots:[[t, shooter, fx, fy, ax, ay, rounds]], booms:[[x, y]], smoke:[[x, y, sigma, depth]]}`

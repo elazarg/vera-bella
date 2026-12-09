@@ -32,7 +32,10 @@ pub const SPALL_HALF_DEG: f64 = 35.0;
 pub const CREW_RADIUS_M: f64 = 0.28;
 /// Median energy of a spall fragment, J (grade T placeholder: enough to wound gravely).
 /// Fragments of a filler bursting inside, per kg of filler (grade T).
-pub const FILLER_FRAGS_PER_KG: f64 = 600.0;
+pub const FILLER_FRAGS_PER_KG: f64 = 300.0;
+/// Spall fragments behind a perforated plate per mm of calibre, scaled by 0.3 + the margin of
+/// penetration (grade T: fit to ~1 crew casualty per tank lost, docs/13 §4.2).
+pub const SPALL_PER_MM: f64 = 0.1;
 /// Energy at which a fragment surely disables a part it strikes (its p_kill), J; less in
 /// proportion (grade T).
 pub const COMP_E_J: f64 = 1500.0;
@@ -157,7 +160,7 @@ pub fn aftermath(w: &World, s: &PlatformStrike, d: &Defeat, rng: &mut Rng) -> Af
     let (calibre, kind, filler) = round.map_or((7.9, RoundKind::Bullet, 0.0), |r| (r.calibre_mm, r.kind, r.filler_kg));
     // Fragments behind the plate: (origin, axis, half angle, count, median energy).
     let mut showers: Vec<(V3, V3, f64, u32, f64)> = vec![];
-    let spall_n = match kind { RoundKind::Bullet => 2.0, RoundKind::Heat => 12.0 + 25.0 * d.margin, _ => 0.25 * calibre * (0.6 + d.margin) };
+    let spall_n = match kind { RoundKind::Bullet => 2.0, RoundKind::Heat => 12.0 + 25.0 * d.margin, _ => SPALL_PER_MM * calibre * (0.3 + d.margin) };
     showers.push((entry, dir, SPALL_HALF_DEG.to_radians(), poisson(spall_n, rng), SPALL_E_J));
     if filler > 0.0 && kind != RoundKind::Heat {
         // A filler bursting about a metre in (APHE delay fuze; an HE shell through thin plate).

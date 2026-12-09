@@ -22,6 +22,7 @@ const P1944: PackFiles = &[
     ("scenarios/brecourt.toml", include_str!("../../../data/eras/1944/scenarios/brecourt.toml")),
     ("scenarios/cqb-pair-supported.toml", include_str!("../../../data/eras/1944/scenarios/cqb-pair-supported.toml")),
     ("scenarios/drill-tank-range.toml", include_str!("../../../data/eras/1944/scenarios/drill-tank-range.toml")),
+    ("scenarios/singling-lite.toml", include_str!("../../../data/eras/1944/scenarios/singling-lite.toml")),
 ];
 const P1916: PackFiles = &[
     ("pack.toml", include_str!("../../../data/eras/1916/pack.toml")),

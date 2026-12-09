@@ -1,5 +1,6 @@
 // UI: HUD, timeline, minimap, inspect panel, overlay labels, picking.
 import { BIO, LOOK, M, SCENE, Selection, TER, playing, speed, tNow } from './state.js';
+import { vehicleInfo } from './vehicles.js';
 import { SIDES, TUNE } from './config.js';
 import { bsearch, clamp, fmtT, rgb } from './math.js';
 import { BUSY, NERVE, PACE, POSTURE, REGIONS, STATUS, replyKindSent } from './decode.js';
@@ -136,13 +137,17 @@ function updateInspect(s0, s1, fr) {
   const hist = M.eventsBy[i].filter(e => e.kind !== 'lod').slice(-60);
   const trace = traceHTML(i);
   const tab = trace.html ? inspectTab : 'state';
-  const key = i + '|' + tab + '|' + (tab === 'state' ? rows.map(r => r[1]).join('|') + wounds.join() + (hist.findLast?.(e => e.t <= tNow)?.t ?? '') : trace.key);
+  // A crewman: his vehicle (crew by seat, parts out, hits so far; docs/14).
+  const vk = (M.platforms || []).findIndex(v => v.crew.some(c => c[1] === i));
+  const veh = vk >= 0 ? vehicleInfo(vk, tNow) : '';
+  const key = i + '|' + tab + '|' + veh.length + '|' + (tab === 'state' ? rows.map(r => r[1]).join('|') + wounds.join() + (hist.findLast?.(e => e.t <= tNow)?.t ?? '') : trace.key);
   if (key === inspectKey && el.style.display === 'block') return;
   inspectKey = key;
   const tabs = trace.html ? `<div class="tabs"><span id="itS" class="${tab === 'state' ? 'on' : ''}">State</span><span id="itT" class="${tab === 'trace' ? 'on' : ''}">Order trace</span></div>` : '';
   el.innerHTML = `<span class="x" id="ix">✕</span><div class="kicker">Inspect · #${i} · ${esc(unit)}</div><h2>${esc(P.name)}</h2>` + tabs +
     (tab === 'trace' ? trace.html :
     rows.map(r => `<div class="row"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('') +
+    (veh ? `<div class="hist">${veh}</div>` : '') +
     (wounds.length ? `<div class="row"><span>Wounds</span><span style="text-align:right">${wounds.map(esc).join('<br>')}</span></div>` : '') +
     `<div class="hist">${hist.filter(e => e.t <= tNow).slice(-12).map(e => `<div class="past">${fmtT(e.t)} ${esc(prettyEvent(e.text))}</div>`).join('')}</div>`);
   el.style.display = 'block';

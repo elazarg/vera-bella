@@ -1,0 +1,194 @@
+# singling-lite: a first small tank-infantry engagement after Singling, 6 December 1944
+# (docs/13 §6.1, the fit battle; docs/14 §9). Reduced: one US tank platoon (5 M4A3(75)W) and a
+# weak rifle platoon attack the south edge of a village held by a German infantry platoon
+# behind its concrete garden walls, with a Panzerschreck team, two Pz IV H (stand-ins for the
+# Panthers and SP guns) at the west end and one on the ridge north of the village at ~1 km. No
+# artillery, no houses (the street's walls only). Positions are estimates from the text sketch.
+name = "singling-lite"
+order = 40
+status = "wip"
+title = "Singling (reduced): tanks and infantry on a village"
+subtitle = "5 Shermans and a rifle platoon against walls, Pz IV and a Panzerschreck"
+section = "battle"
+biome = "winter"
+summary = "After Singling, 6 Dec 1944: a US tank platoon with infantry attacks the south of a walled village; German infantry, a Panzerschreck and three Pz IV H"
+
+[gallery]
+limit_s = 1800
+seeds = 1
+
+[points]
+village = [600, 1300]
+
+[map]
+size_m = [1200, 2400]
+cell_m = 4
+relief = "open_field"
+walls_block = true
+# Fields rising gently south to north; the ridge north of the village at y ~ 2200.
+height = "0.003 * y + 14 * exp(-((y - 2250) / 160)^2) + 0.8 * sin(x / 140) * cos(y / 230)"
+
+[[map.vegetation]]
+label = "orchards south of the village"
+where = "300 <= x && x < 900 && 1050 <= y && y < 1150"
+height_m = 5.0
+extinction = 0.05
+
+[[map.wall]]
+label = "garden walls south of the street (4 ft concrete)"
+from = [200, 1260]
+to = [1000, 1260]
+height_m = 1.2
+thickness_m = 0.4
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, south side of the street"
+from = [220, 1290]
+to = [980, 1290]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "house fronts, north side of the street"
+from = [220, 1330]
+to = [980, 1330]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.gap]]
+label = "lanes through the gardens and between the houses"
+material = "stone"
+at = [[350, 1260], [500, 1260], [700, 1260], [850, 1260], [350, 1290], [500, 1290], [700, 1290], [850, 1290]]
+width_m = 6
+
+[[force]]
+label = "US armored infantry"
+unit = "us_platoon"
+at = [600, 300]
+facing = "north"
+order = { task = "assault", obj = "village" }
+
+[[force]]
+label = "German grenadiers in the gardens"
+unit = "german_platoon"
+at = [600, 1270]
+facing = "south"
+frontage_m = 500
+posture = "kneeling"
+order = { task = "defend" }
+
+[[force]]
+label = "Panzerschreck team"
+side = "german"
+name = "Panzerschreck team"
+echelon = "squad"
+formation = "line"
+interval_m = 3
+at = [520, 1275]
+facing = "south"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Panzerschreck"
+spare = 4
+at = [520, 1275]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [524, 1275]
+posture = "kneeling"
+
+[[platform]]
+label = "Farese"
+type = "M4A3(75)W"
+side = "us"
+at = [450, 250]
+facing = "north"
+hatch_open = true
+order = { task = "move", to = [450, 1200], formation = "line" }
+
+[[platform]]
+label = "Hauptman"
+type = "M4A3(75)W"
+side = "us"
+at = [530, 230]
+facing = "north"
+hatch_open = true
+order = { task = "move", to = [530, 1200], formation = "line" }
+
+[[platform]]
+label = "Hayward"
+type = "M4A3(75)W"
+side = "us"
+at = [610, 250]
+facing = "north"
+hatch_open = true
+order = { task = "move", to = [610, 1200], formation = "line" }
+
+[[platform]]
+label = "Goble"
+type = "M4A3(75)W"
+side = "us"
+at = [690, 230]
+facing = "north"
+hatch_open = true
+order = { task = "move", to = [690, 1200], formation = "line" }
+
+[[platform]]
+label = "Fitzgerald"
+type = "M4A3(75)W"
+side = "us"
+at = [770, 250]
+facing = "north"
+hatch_open = true
+order = { task = "move", to = [770, 1200], formation = "line" }
+
+[[platform]]
+label = "Pz IV at the west end"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [150, 1310]
+facing = { toward = [600, 900] }
+order = { task = "defend", pos = [150, 1310] }
+
+[[platform]]
+label = "Pz IV in the street"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [1050, 1310]
+facing = { toward = [600, 900] }
+order = { task = "defend", pos = [1050, 1310] }
+
+[[platform]]
+label = "Pz IV on the ridge"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [500, 2200]
+facing = "south"
+order = { task = "defend", pos = [500, 2200] }
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = [600, 1300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+label = "south of the village taken"
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 80, at_least = 4 }
+clear = { side = "defender", within_m = 100 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

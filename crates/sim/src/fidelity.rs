@@ -189,6 +189,8 @@ pub fn apply(sim: &mut Sim) {
         let u = UnitId(ui as u32);
         let unit = sim.w.unit(u);
         if unit.members.is_empty() { continue }
+        // A vehicle's crew: its own fidelity policy (kernel `platform`, docs/14).
+        if !sim.w.aboard.is_empty() && unit.members.iter().any(|&m| sim.w.aboard_of(m).is_some()) { continue }
         // Steadiness of the layout (relative to the acting leader).
         let lp = sim.w.unit_leader(u).map_or(unit.members.first().map_or(V2::ZERO, |&m| sim.w.person(m).pos), |l| sim.w.person(l).pos);
         let rel: Vec<V2> = unit.members.iter().map(|&m| sim.w.person(m).pos - lp).collect();

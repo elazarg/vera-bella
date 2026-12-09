@@ -118,6 +118,8 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     const QUIET_S: f64 = 10.0;
     let (mut last_combat, mut last_sample) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
     let mut recs: Vec<[i64; 5]> = Vec::with_capacity(np);
+    // v3 (additive, docs/14): vehicle tracks, one sample a second, only when there are vehicles.
+    let mut ptrack: Vec<String> = vec![];
     let outcome = loop {
         e.step(&mut sim);
         // Collect shot lines and hits every tick from the event log.
@@ -210,6 +212,13 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             }
         }
         if sim.w.tick % ticks_per_s == 0 {
+            if !sim.w.platforms.is_empty() {
+                let row: Vec<String> = sim.w.platforms.iter().map(|p| {
+                    let st = if p.destroyed { 3 } else if p.burning.is_some() { 2 } else if p.knocked_out { 1 } else { 0 };
+                    format!("{:.1},{:.1},{:.3},{:.3},{}", p.pos.x, p.pos.y, p.heading, p.turret_bearing(), st)
+                }).collect();
+                ptrack.push(format!("[{:.1},{}]", sim.w.t, row.join(",")));
+            }
             if !o.no_legacy {
                 write!(s, "{{\"t\":{:.1},\"p\":[", sim.w.t).unwrap();
                 for p in &sim.w.persons {
@@ -246,11 +255,16 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             Event::FidelityChange { t, unit, to } => Some((*t, format!("{} simulated as {:?}", w.unit(*unit).name, to), "lod", None, None)),
             Event::Grenade { t, thrower, .. } => Some((*t, format!("{} throws a grenade", name(*thrower)), "grenade", Some(*thrower), None)),
             Event::Smoke { t, thrower, .. } => Some((*t, format!("{} throws smoke", name(*thrower)), "smoke", Some(*thrower), None)),
+            // Vehicles (events2 only, kind "vehicle"; docs/14).
+            Event::PlatformHit { t, platform, by, round, part, face, los_mm, pen_mm, perforated, range_m } => Some((*t, format!("{} hit by {} ({}) on {:?} {:?} at {:.0} m: {:.0} mm vs {:.0} mm{}", w.platforms[platform.0 as usize].name, name(*by), round, part, face, range_m, los_mm, pen_mm, if *perforated { ", perforated" } else { "" }), "vehicle", Some(*by), None)),
+            Event::PlatformState { t, platform, what } => Some((*t, format!("{}: {}", w.platforms[platform.0 as usize].name, what), "vehicle", None, None)),
+            Event::Dismounted { t, who, platform } => Some((*t, format!("{} gets out of {}", name(*who), w.platforms[platform.0 as usize].name), "vehicle", Some(*who), None)),
+            Event::RunOver { t, platform, who } => Some((*t, format!("{} run over by {}", name(*who), w.platforms[platform.0 as usize].name), "vehicle", Some(*who), None)),
             _ => None,
         };
         if let Some((t, l, kind, a, b)) = l {
             // v1 event list: only the kinds it always had.
-            if kind != "down" { write!(s, "[{:.1},\"{}\"],", t, esc(&l)).unwrap(); }
+            if kind != "down" && kind != "vehicle" { write!(s, "[{:.1},\"{}\"],", t, esc(&l)).unwrap(); }
             let id = |x: Option<rb_core::PersonId>| x.map(|p| p.0 as i64).unwrap_or(-1);
             write!(ev2, "[{:.2},\"{}\",{},{},\"{}\"],", t, kind, id(a), id(b), esc(&l)).unwrap();
         }
@@ -259,6 +273,30 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     ev2.pop();
     let (msgs, reasons, trace) = trace_json(w, &orders0);
     write!(s, "],\"msgs\":[{msgs}],\"reasons\":[{reasons}],\"trace\":[{trace}]").unwrap();
+    if !w.platforms.is_empty() { write!(s, ",{}", platforms_json(w, &ptrack)).unwrap(); }
     write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, sc.name, esc(sc.summary), sim.w.t).unwrap();
     (s, sim, outcome)
+}
+
+/// Vehicles of a replay (render/SCHEMA.md "platforms", docs/14): each vehicle's type and
+/// dimensions, crew by seat (person indices), parts and their state at the end, every hit at its
+/// point (part frame), and `ptrack`: per second [t, x, y, heading, turret bearing, state, ...].
+fn platforms_json(w: &rb_core::World, ptrack: &[String]) -> String {
+    use std::fmt::Write as _;
+    let esc = |x: &str| x.replace('\\', "\\\\").replace('"', "'");
+    let mut s = String::from("\"platforms\":[");
+    for p in &w.platforms {
+        let ty = w.catalogue.platform(p.ty);
+        let tur = ty.turret.map_or("null".to_string(), |t| format!("{{\"length_m\":{:.2},\"width_m\":{:.2},\"height_m\":{:.2},\"ring_x_m\":{:.2}}}", t.length_m, t.width_m, t.height_m, t.ring_x_m));
+        let crew: Vec<String> = ty.slots.iter().zip(&p.crew).map(|(sl, c)| format!("[\"{}\",{}]", sl.role.name(), c.map_or(-1, |c| c.0 as i64))).collect();
+        let comps: Vec<String> = ty.components.iter().zip(&p.components).map(|(c, st)| format!("[\"{}\",\"{:?}\",\"{:?}\",[{:.2},{:.2},{:.2}],{:.2},\"{:?}\"]", c.name, c.kind, c.part, c.at.x, c.at.y, c.at.z, c.radius_m, st)).collect();
+        let hits: Vec<String> = p.hits.iter().map(|h| format!("[{:.2},{},\"{}\",\"{:?}\",\"{:?}\",[{:.2},{:.2},{:.2}],{:.0},{:.0},{:.0},{},{:.0},{},\"{}\"]",
+            h.t, h.by.0, esc(h.round), h.part, h.face, h.at.x, h.at.y, h.at.z, h.plate_mm, h.los_mm, h.pen_mm, h.perforated, h.range_m, h.nearest.map_or(-1, |n| n as i64), esc(&h.effects.join("; ")))).collect();
+        let state = if p.destroyed { "destroyed" } else if p.burning.is_some() { "burning" } else if p.knocked_out { "knocked_out" } else { "running" };
+        write!(s, "{{\"name\":\"{}\",\"type\":\"{}\",\"class\":\"{}\",\"side\":{},\"hull\":{{\"length_m\":{:.2},\"width_m\":{:.2},\"height_m\":{:.2},\"clearance_m\":{:.2}}},\"turret\":{},\"crew\":[{}],\"components\":[{}],\"hits\":[{}],\"state\":\"{}\"}},",
+            esc(&p.name), esc(ty.name), ty.class.name(), p.side.0, ty.hull.length_m, ty.hull.width_m, ty.hull.height_m, ty.hull.clearance_m, tur, crew.join(","), comps.join(","), hits.join(","), state).unwrap();
+    }
+    s.pop();
+    write!(s, "],\"ptrack\":[{}]", ptrack.join(",")).unwrap();
+    s
 }

@@ -8,6 +8,7 @@ import { VP, cam, camR, camU, project, sunDir, sunOff, updateCamera } from './ca
 import { AI, NA, SPR } from './sprites.js';
 import { MSAA, PR, gl, glc } from './gl.js';
 import { groundZ } from './scene.js';
+import { drawVehicles } from './vehicles.js';
 
 const FX_SORT = [];
 
@@ -247,6 +248,7 @@ function buildFrame() {
       FX_SORT.push([s.x + ox, s.y + oy, zz, size, 'puff' + (j % 3), col, dens * 0.5]);
     }
   }
+  drawVehicles(lines, t);
   // sort alpha particles back to front and append
   const depthOf = (x, y, z) => VP[2] * x + VP[6] * y + VP[10] * z;
   const nF = FX_SORT.length, dep = new Float32Array(nF), ord = new Uint32Array(nF);

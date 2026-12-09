@@ -24,7 +24,7 @@ pub const MG_RANGE_M: f64 = 600.0;
 pub const HE_RANGE_M: f64 = 1200.0;
 /// Enemy armour engaged out to this range, m (grade T: US and German doctrine opened at
 /// 600-1000 m against tanks; docs/13 §2.4).
-pub const AP_RANGE_M: f64 = 1200.0;
+pub const AP_RANGE_M: f64 = 1000.0;
 /// The hatch is shut while fire came in within this many seconds or enemy infantry are within
 /// `HATCH_SHUT_M` (grade T).
 pub const HATCH_SHUT_S: f64 = 30.0;
@@ -74,6 +74,7 @@ impl Crew {
         // Get out of a vehicle that burns or is finished, or when his nerve goes.
         if v.burning || v.knocked_out || (me.nerve == NerveState::Broken && obs.belief.under_fire_at.is_some_and(|u| t - u < 30.0)) {
             self.why = "bail out";
+            if self.bailed.is_some() { return vec![] } // getting out already
             self.bailed = Some(v.pos);
             return vec![Act::Dismount];
         }

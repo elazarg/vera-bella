@@ -20,15 +20,15 @@ pub struct PlatState {
 pub const RANGE_ERR_SD: f64 = 0.20;
 /// Range error left after each observed round (bracketing; FM 17-12 bracket drill: the second
 /// round after an observed miss roughly doubles the hit chance, docs/13 §2.4). Grade T.
-pub const BRACKET_KEEP: f64 = 0.45;
+pub const BRACKET_KEEP: f64 = 0.6;
 /// Laying error once settled and while settling, mrad (1 sd per axis). Grade T.
-pub const LAY_SETTLED_MRAD: f64 = 0.3;
+pub const LAY_SETTLED_MRAD: f64 = 0.8;
 pub const LAY_START_MRAD: f64 = 3.0;
 /// Firing on the move multiplies the laying error (drafts fire_control.moving_dispersion_mult 4,
 /// grade D).
 pub const MOVING_MULT: f64 = 4.0;
 /// Chance per second that a man still inside a burning vehicle is burned (grade T).
-pub const BURN_RATE_S: f64 = 0.25;
+pub const BURN_RATE_S: f64 = 0.03;
 /// A fire takes the vehicle (ammunition cooks off) after this long, s (grade D).
 pub const BURN_OUT_S: f64 = 90.0;
 /// Share of ammunition fires that explode at once (the draft's p_explode / p_fire, ~0.25-0.33;
@@ -462,7 +462,7 @@ impl Sim {
                 let crew: Vec<PersonId> = self.w.platforms[i].crew.iter().flatten().copied().filter(|&c| self.w.aboard_of(c).is_some() && !self.w.person(c).body.dead).collect();
                 for c in crew {
                     if r.chance(BURN_RATE_S * dt) {
-                        let hit = rb_core::ports::Hit { shooter: c, victim: c, region: [Region::ArmL, Region::ArmR, Region::Head, Region::Thorax, Region::LegL][r.u64() as usize % 5], mechanism: Mechanism::Burn, energy_j: 600.0, velocity: 0.0, range_m: 0.0 };
+                        let hit = rb_core::ports::Hit { shooter: c, victim: c, region: [Region::ArmL, Region::ArmR, Region::Head, Region::Thorax, Region::LegL][r.u64() as usize % 5], mechanism: Mechanism::Burn, energy_j: 200.0, velocity: 0.0, range_m: 0.0 };
                         self.w.log.push(Event::Hit { t, shooter: c, victim: c, region: hit.region, energy_j: hit.energy_j, range_m: 0.0 });
                         self.models.body.apply_hit(&mut self.w, &hit, &mut r);
                     }
