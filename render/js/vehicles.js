@@ -22,6 +22,7 @@ import { groundZ } from './scene.js';
 import { MeshBuilder, meshVAO } from './mesh.js';
 import { buildMarks, buildModel, freeModel } from './models.js';
 import { SHM } from './shadow.js';
+import { pushFigure } from './figures.js';
 
 const D2R = Math.PI / 180;
 const MOB = /Engine|Transmission|Track/, FIRE = /MainGun|TurretRing/;
@@ -207,7 +208,12 @@ function buildMesh(k, v, S, pose, t, st, rec, sc, sel) {
     const [sx, sy] = sl[2], open = !!rec.hatch[si], who = rec.crew[si], cmd = sl[0] === 'commander';
     const base = md.hz[si] ?? (onTur ? v.turret.height_m : T0);
     const eye = who >= 0 && open && sl[4] > 0 ? (onTur ? sl[4] - T0 : sl[4]) : 0;
-    DYN.set(A); hatch(sx, sy, base, open, cmd ? 0.6 : 0.52, P, eye, crewCol, v.side);
+    const fig = eye > 0 && FIGON && LOOK.crewSlot && LOOK.crewSlot[v.side] !== undefined;
+    DYN.set(A); hatch(sx, sy, base, open, cmd ? 0.6 : 0.52, P, fig ? 0 : eye, crewCol, v.side, cmd);
+    if (fig) { // the man standing in the hatch, as a 3D figure (forearms on the rim)
+      const p = ap(A, [sx, sy, eye - 1.64]);
+      pushFigure(LOOK.crewSlot[v.side], p[0], p[1], p[2], onTur ? tb : hd, sc, sel ? 1.15 : 1, 'crew', 0, 0, t, -1, (k * 3 + si) % 7);
+    }
   });
   return { H, Tm, G, draws, U };
 }
@@ -284,8 +290,9 @@ function vehScale(v, menK) { if (TUNE.trueScale) return 1; return clamp(30 / (v.
 
 const FR = []; // per-vehicle frames of the current frame (overlay, picking)
 // Per frame: meshes, and decoration into the frame's batches. C: { lines, dec, add, alp, fx, A, effS, k, t, wind }
+let FIGON = false;
 export function buildVehicles(C) {
-  DYN.reset(); FR.length = 0;
+  DYN.reset(); FR.length = 0; FIGON = !!C.fig3d;
   if (!M.platforms || !M.platforms.length) return;
   prep();
   const { lines, dec, add, alp, fx, A, effS, t, wind } = C, pxm = cam.zoom * Math.min(2, window.devicePixelRatio || 1);

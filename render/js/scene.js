@@ -7,6 +7,7 @@ import { clamp, fbm, h2, h3, lerp, mix3, smooth, vnoise } from './math.js';
 import { cam } from './camera.js';
 import { buildSoldierAtlas, fxSprites, makeAtlas, treeSprite, wkind } from './sprites.js';
 import { Batch, gl, lineQuad, texFromCanvas } from './gl.js';
+import { setupFigures } from './figures.js';
 
 function groundH(x, y) { // raw metres
   const t = TER, fx = clamp(x / t.cell, 0, t.nx - 1.001), fy = clamp(y / t.cell, 0, t.ny - 1.001);
@@ -444,8 +445,24 @@ function buildLook() {
     if (!key.has(k)) { key.set(k, slots.length); slots.push({ side: p.side, S: styles[p.side], W: { kind, len: E.longLen, bay: kind === 0 ? E.bayonet : 0, carry: E.carry } }); }
     pslot[i] = key.get(k);
   });
-  return { era, E, styles, slots, pslot };
+  // 3D figure slots (figures.js): side uniform, or tank crew dress for men of a vehicle crew, × weapon
+  const crew = new Set(); for (const v of M.platforms || []) for (const c of v.crew || []) if (c[1] >= 0) crew.add(c[1]);
+  const fslots = [], fkey = new Map(), fslot = new Int16Array(M.np), crewSlot = [];
+  const slotFor = (side, kind, isCrew) => {
+    const k = `${isCrew ? 'c' : 's'}${side}|${kind}`;
+    if (!fkey.has(k)) { fkey.set(k, fslots.length); fslots.push({ side, crew: isCrew, S: isCrew ? { ...styles[side], ...CREW_DRESS[side === 1 ? 1 : 0] } : styles[side], W: { kind, len: E.longLen, bay: kind === 0 ? E.bayonet : 0, carry: E.carry } }); }
+    return fkey.get(k);
+  };
+  M.persons.forEach((p, i) => { fslot[i] = slotFor(p.side, wkind(p.wclass), crew.has(i)); });
+  for (const v of M.platforms || []) if (crewSlot[v.side] === undefined) crewSlot[v.side] = slotFor(v.side, 3, true);
+  setupFigures(fslots, era, M.np);
+  return { era, E, styles, slots, pslot, fslot, crewSlot };
 }
+// Tank crews' dress: US tanker's jacket and helmet; German black Panzer wrap and side cap.
+const CREW_DRESS = [
+  { jacket: [118, 104, 74], trousers: [96, 88, 62], lower: [96, 88, 62], boots: [74, 54, 38], helmet: [96, 76, 52], helm: 'm1', kit: [120, 108, 80] },
+  { jacket: [36, 36, 39], trousers: [36, 36, 39], lower: [36, 36, 39], boots: [28, 26, 24], helmet: [34, 34, 37], helm: 'cap', kit: [40, 36, 30] },
+];
 
 function buildScene() {
   set({ TER: M.ter }); set({ LOOK: buildLook() });

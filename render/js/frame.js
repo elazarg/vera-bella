@@ -10,6 +10,7 @@ import { AI, NA, NCRAWL, NWALK, SPR } from './sprites.js';
 import { MSAA, PR, gl, glc } from './gl.js';
 import { groundZ } from './scene.js';
 import { aboardAt, buildVehicles, drawVehicleMesh } from './vehicles.js';
+import { beginFigures, drawFigures, pushFigure, uploadFigures } from './figures.js';
 
 const FX_SORT = [];
 
@@ -35,6 +36,9 @@ function buildFrame() {
   const SW = S.soldierCv.width, SHt = S.soldierCv.height;
   const st = { ...PS };
   M.screen = M.screen || new Float32Array(M.np * 3);
+  // men at least TUNE.fig3dPx tall on screen are 3D figures; smaller, sprites (and dots)
+  const fig3d = LOOK.fslot && 1.8 * Math.cos(TUNE.pitch) * cam.zoom * k >= TUNE.fig3dPx;
+  beginFigures();
   const hasVeh = M.platforms && M.platforms.length > 0;
   for (let i = 0; i < M.np; i++) {
     const P = M.persons[i]; personAt(M, i, s0, s1, fr, st);
@@ -66,7 +70,13 @@ function buildFrame() {
     const hl = sel ? 1.25 : hov ? 1.12 : 1, tr = st.status === 3 ? 0.74 : down ? 0.86 : 1; // the dead and the down a little darker
     const bias = (st.posture === 2 || down ? 0.7 : 0.25) * k;
     const dug = footDepth(st.x, st.y, st.posture, down);
-    if (dug > 0) {
+    const sc = project(st.x, st.y, z);
+    const in3d = fig3d && sc[0] > -80 && sc[0] < cam.W + 80 && sc[1] > -80 && sc[1] < cam.H + 120;
+    if (in3d) { // a 3D figure (figures.js): feet on the floor of a cut if he is in one; the ground hides the rest
+      const base = anim.replace(/\d+$/, ''), gait = base === 'walk' ? st.dist / 1.52 : base === 'run' ? st.dist / 2.2 : base === 'crawl' ? st.dist / 0.9 : 0;
+      const cls = st.status === 3 ? 4 : down ? 3 : st.posture === 2 ? 2 : (st.posture === 1 || st.busy === 5) ? 1 : 0;
+      pushFigure(LOOK.fslot[i], st.x, st.y, z - dug, st.f, k, hl * tr, anim, gait, cls, t, i, (i * 0.618) % 7);
+    } else if (dug > 0) {
       // In a cut: the figure stands on the floor or fire step and only the part above ground
       // shows (head and shoulders standing to fire; a helmet's crown when crouched).
       const figTop = SPR.anchor + (down || st.posture === 2 ? 0.35 : st.posture === 1 ? 1.15 : 1.75) * SPR.ppm;
@@ -79,7 +89,7 @@ function buildFrame() {
     const flat = st.posture === 2 || down;
     const shH = Math.max(0.1, (flat ? 0.25 : st.posture === 1 ? 1.1 : 1.75) - dug);
     const sr = (flat ? 0.55 : 0.32) * k;
-    dec.push(st.x, st.y, z - dug, shH * k, sr, sr * (flat ? 0.75 : 0.9), 0, 0, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.55);
+    if (!(in3d && SHM.on)) dec.push(st.x, st.y, z - dug, shH * k, sr, sr * (flat ? 0.75 : 0.9), 0, 0, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.55);
     // contact shadow under the man (and along a man lying down), so he sits on the ground
     if (!dug) { const cf = Math.cos(st.f), sf = Math.sin(st.f), la = (flat ? 0.75 : 0.26) * k, lb = (flat ? 0.3 : 0.22) * k, ofs = flat ? -0.25 * k : 0;
       dec.push(st.x + cf * ofs, st.y + sf * ofs, z, 0, cf * la, sf * la, -sf * lb, cf * lb, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.42); }
@@ -95,7 +105,7 @@ function buildFrame() {
     // nerve dot inside the ring (docs/10): gone to ground amber, falling back orange, routed red
     const nd = !down && (showMarkers || sel || hov) ? NERVE_DOT[st.nerve] : null;
     if (nd) { const rd = Math.max(0.28 * k, (TUNE.trueScale ? 2.2 : 4) / cam.zoom); dec.push(st.x, st.y, z, 0, rd, 0, 0, rd, A.dot.u0, A.dot.v0, A.dot.u1, A.dot.v1, nd[0], nd[1], nd[2], 0.9); }
-    const sc = project(st.x, st.y, z); M.screen[i * 3] = sc[0]; M.screen[i * 3 + 1] = sc[1]; M.screen[i * 3 + 2] = down ? 1 : 0;
+    M.screen[i * 3] = sc[0]; M.screen[i * 3 + 1] = sc[1]; M.screen[i * 3 + 2] = down ? 1 : 0;
   }
   // ---- shots: muzzle flashes, tracers, impact dust; black powder leaves a cloud per shot
   const win = 2.0 * effS;
@@ -255,7 +265,7 @@ function buildFrame() {
       FX_SORT.push([s.x + ox, s.y + oy, zz, size, 'puff' + (j % 3), col, dens * 0.5]);
     }
   }
-  buildVehicles({ lines, dec, add, alp, fx: FX_SORT, A, effS, k, t, wind, markers: showMarkers });
+  buildVehicles({ lines, dec, add, alp, fx: FX_SORT, A, effS, k, t, wind, markers: showMarkers, fig3d });
   // sort alpha particles back to front and append
   const depthOf = (x, y, z) => VP[2] * x + VP[6] * y + VP[10] * z;
   const nF = FX_SORT.length, dep = new Float32Array(nF), ord = new Uint32Array(nF);
@@ -272,8 +282,12 @@ function render() {
   cam.W = W; cam.H = H; updateCamera();
   updateShadow();
   buildFrame();
+  uploadFigures();
   // sun shadow map: vehicles and men near the camera
-  renderShadow(LM => { const q = PR.meshDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawVehicleMesh(q, true); });
+  renderShadow(LM => {
+    let q = PR.meshDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawVehicleMesh(q, true);
+    q = PR.figDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawFigures(q);
+  });
   gl.viewport(0, 0, glc.width, glc.height);
   const bg = BIO.bg; gl.clearColor(bg[0] / 255, bg[1] / 255, bg[2] / 255, 1); gl.clearDepth(1);
   gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
@@ -321,6 +335,7 @@ function render() {
   wallProg();
   gl.bindVertexArray(S.walls.vao); gl.drawArrays(gl.TRIANGLES, 0, S.walls.count);
   litProg(PR.mesh); drawVehicleMesh(PR.mesh); // vehicles: lit, shadowed meshes (models.js)
+  litProg(PR.fig); drawFigures(PR.fig); // men close up: 3D figures (figures.js)
   // ground decals: scorch, shadows, markers
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.atlasTex);
   p = PR.decal; gl.useProgram(p.p);

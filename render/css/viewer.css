@@ -121,3 +121,5 @@ button.on { background:linear-gradient(180deg, #5a4e31, #463c26); border-color:v
 #galList .empty { padding:14px 12px; color:var(--faint); font-size:11.5px; }
 #galFoot { padding:5px 12px 0; border-top:1px solid var(--rule); color:var(--faint); font-size:10.5px; }
 #status { left:50%; transform:translateX(-50%); top:70px; padding:4px 12px; color:var(--dim); font-size:11px; display:none; z-index:6; max-width:60%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* ?ui=0: the battle alone (screenshots): hide the plates and the overlay labels */
+body.noui .plate, body.noui #ticker, body.noui #ov { display: none !important; }

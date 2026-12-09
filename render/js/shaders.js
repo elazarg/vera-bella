@@ -230,24 +230,26 @@ void main(){
 }`,
 figVS: `#version 300 es
 layout(location=0) in vec4 a_loc; layout(location=1) in vec3 a_n; layout(location=2) in vec3 a_c; layout(location=3) in vec4 a_m;
-layout(location=4) in vec4 i_p; layout(location=5) in vec4 i_s;
 uniform mat4 u_vp; uniform highp sampler2D u_J; uniform int u_base;
 out vec3 v_w; out vec3 v_n; out vec3 v_c; out vec4 v_m; out vec3 v_l; out vec3 v_ln; out float v_h;
-vec3 J(int k, int row){ return texelFetch(u_J, ivec2(k + (row % 8)*24, row/8), 0).xyz; }
+// Per man, 26 texels of the joint texture (8 men a row): joints 0-22 in his body frame
+// (x forward, y left, z up, metres), 23 = [x, y, z, facing], 24 = [scale, tint, seed, part mask].
+vec4 J(int k, int row){ return texelFetch(u_J, ivec2(k + (row % 8)*26, row/8), 0); }
 void main(){
   int row = u_base + gl_InstanceID;
-  int grp = int(a_m.w + 0.5), mask = int(i_s.w + 0.5);
-  vec3 A = J(int(a_m.y + 0.5), row), B = J(int(a_m.z + 0.5), row);
+  vec4 ip = J(23, row), is = J(24, row);
+  int grp = int(a_m.w + 0.5), mask = int(is.w + 0.5);
+  vec3 A = J(int(a_m.y + 0.5), row).xyz, B = J(int(a_m.z + 0.5), row).xyz;
   vec3 d = B - A; float L = length(d); vec3 dh = L > 1e-5 ? d/L : vec3(0.0, 0.0, 1.0);
   vec3 ref = abs(dh.y) > 0.92 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
   vec3 e1 = normalize(ref - dh*dot(ref, dh)), e2 = cross(dh, e1);
   vec3 p = A + d*a_loc.x + dh*a_loc.y + e1*a_loc.z + e2*a_loc.w;
   vec3 n = dh*a_n.x + e1*a_n.y + e2*a_n.z;
-  if (grp > 0 && ((mask >> grp) & 1) == 0) p = vec3(0.0, 0.0, -50.0); // part not shown in this pose
-  float c = cos(i_p.w), s = sin(i_p.w), k = i_s.x;
-  vec3 wp = i_p.xyz + k*vec3(c*p.x - s*p.y, s*p.x + c*p.y, p.z);
-  v_w = wp; v_n = vec3(c*n.x - s*n.y, s*n.x + c*n.y, n.z); v_c = a_c*i_s.y; v_m = vec4(a_m.x, 0.0, 0.0, 0.0);
-  v_l = p*3.0 + vec3(i_s.z*0.37); v_ln = n; v_h = 9.0;
+  float c = cos(ip.w), s = sin(ip.w), k = is.x;
+  vec3 wp = ip.xyz + k*vec3(c*p.x - s*p.y, s*p.x + c*p.y, p.z);
+  if (grp > 0 && ((mask >> grp) & 1) == 0) wp = vec3(0.0, 0.0, -1e5); // part not shown in this pose
+  v_w = wp; v_n = vec3(c*n.x - s*n.y, s*n.x + c*n.y, n.z); v_c = a_c*is.y; v_m = vec4(a_m.x, 0.0, 0.0, 0.0);
+  v_l = p*2.5 + vec3(is.z); v_ln = n; v_h = p.z + 0.5;
   gl_Position = u_vp*vec4(wp, 1.0);
 }`,
 // Materials: 0 paint (u_paint, scheme u_veh.x), 1 bare or dark steel, 2 rubber, 3 track (links

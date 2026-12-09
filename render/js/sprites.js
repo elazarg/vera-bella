@@ -22,7 +22,8 @@ const along = (a, d, s) => [a[0] + d[0] * s, a[1] + d[1] * s, a[2] + d[2] * s];
 const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 // W: { kind (wkind), len (long-arm length, m), bay (bayonet length, m), carry ('port' | 'shoulder') }
-function pose(anim, W) {
+// phase (0-1, optional): the point in the gait cycle for walk, run and crawl (else the frame digit).
+function pose(anim, W, phase) {
   // Joints in body frame: x forward, y left, z up (metres). Returns a part list.
   const P = {}; let lean = 0, bob = 0;
   const mg = W.kind === 1, short = W.kind === 2, none = W.kind === 3, L = mg ? 1.0 : short ? 0.7 : W.len;
@@ -63,7 +64,7 @@ function pose(anim, W) {
     if (anim === 'aim' || anim === 'fire') { aimGun(1.4); if (anim === 'fire') recoil(); } else port();
     if (anim === 'throw') { carried([0.25, 0.26, 0.72], [0.3, 0, 1], 0.4, 0.5); P.hR = [-0.18, -0.26, 1.95]; P.elR = [-0.22, -0.26, 1.62]; P.nade = P.hR; }
   } else if (anim.startsWith('walk') || anim.startsWith('run')) {
-    const run = anim.startsWith('run'), fr = +anim.slice(-1), ph = fr / NWALK * Math.PI * 2 + 0.4;
+    const run = anim.startsWith('run'), fr = +anim.slice(-1), ph = (phase ?? fr / NWALK) * Math.PI * 2 + 0.4;
     bob = Math.abs(Math.cos(ph)) * (run ? 0.05 : 0.02);
     legs(run ? 0.62 : 0.36, ph, (run ? 0.88 : 0.92) + bob, run ? 0.9 : 0.45);
     lean = run ? 0.24 : 0.05; upper((run ? 1.36 : 1.42) + bob, lean); port();
@@ -74,7 +75,7 @@ function pose(anim, W) {
     P.hipR = [0, -0.1, 0.58]; P.kneeR = [0.08, -0.13, 0.06]; P.footR = [-0.38, -0.12, 0.08];
     upper(1.08, 0.04); if (anim === 'kneel') port(); else { aimGun(1.05); if (anim === 'kneelFire') recoil(); }
   } else if (anim === 'prone' || anim.startsWith('crawl')) {
-    const fr = anim === 'prone' ? -1 : +anim.slice(-1), c = fr < 0 ? 0 : Math.sin(fr / NCRAWL * Math.PI * 2), ce = fr < 0 ? 0 : Math.cos(fr / NCRAWL * Math.PI * 2);
+    const fr = anim === 'prone' ? -1 : (phase ?? +anim.slice(-1) / NCRAWL), c = fr < 0 ? 0 : Math.sin(fr * Math.PI * 2), ce = fr < 0 ? 0 : Math.cos(fr * Math.PI * 2);
     P.footL = [-1.12, 0.22, 0.06]; P.footR = [-1.12, -0.2, 0.06];
     P.kneeL = [-0.66 + 0.18 * c, 0.2 + 0.06 * c, 0.08]; P.kneeR = [-0.66 - 0.18 * c, -0.18, 0.08];
     P.hipL = [-0.22, 0.1, 0.13]; P.hipR = [-0.22, -0.1, 0.13];
@@ -446,4 +447,4 @@ function fxSprites(atlas, B) {
   atlas.add('shock', 64, 64, radial([[0, 'rgba(255,255,255,0)'], [0.62, 'rgba(255,255,255,0)'], [0.86, 'rgba(255,255,255,0.9)'], [1, 'rgba(255,255,255,0)']]));
 }
 
-export { AI, NA, NCRAWL, NWALK, SPR, buildSoldierAtlas, fxSprites, makeAtlas, treeSprite, wkind };
+export { AI, NA, NCRAWL, NWALK, SPR, buildSoldierAtlas, fxSprites, makeAtlas, pose, treeSprite, wkind };

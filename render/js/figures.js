@@ -1,0 +1,311 @@
+// Figures: men as low-poly 3D figures close up (instanced; the sprites and dots stay as the far
+// levels of detail, frame.js chooses by size on screen).
+//
+// A figure is one mesh per uniform × weapon ("slot"), every vertex tied to a body segment between
+// two joints (figVS): [t along the segment, s metres beyond it, u, w metres across it]. Each frame
+// the joints of every man drawn in 3D go into a float texture (26 texels a man: 23 joints, his
+// place and facing, scale, tint, seed and which optional parts show), and each slot is one
+// instanced draw. Joints come from sprites.js pose() (the same poses as the sprites): walk, run
+// and crawl at a continuous phase of the gait, and a change of posture blends over 0.35 s.
+import { pose } from './sprites.js';
+import { gl } from './gl.js';
+import { clamp, h2 } from './math.js';
+
+// Joints (indices into the texture row)
+const J = { pelvis: 0, chest: 1, neck: 2, head: 3, crown: 4, shL: 5, shR: 6, elL: 7, elR: 8, hL: 9, hR: 10, hipL: 11, hipR: 12, kneeL: 13, kneeR: 14, footL: 15, footR: 16, toeL: 17, toeR: 18, gun0: 19, gun1: 20, aux0: 21, aux1: 22 };
+const NJ = 23, TEX_W = 26;
+// Optional parts (bit = group): 1 weapon, 2 bipod, 3 grenade in hand, 4 field dressing, 5 pack, 6 bayonet
+const G_WPN = 1, G_BIPOD = 2, G_NADE = 3, G_DRESS = 4, G_PACK = 5, G_BAY = 6;
+const FSTRIDE = 14; // a_loc 4, a_n 3, a_c 3, a_m 4
+
+// ---------------------------------------------------------------------------------------------
+// Mesh of one slot. Parts are built in the segment frame (axial, u = e1 lateral, w = e2) at a
+// nominal segment length, normals averaged over each part's grid.
+class FigBuilder {
+  constructor() { this.v = []; }
+  // Rings along segment (ja -> jb): [t, s, ru, rw, cu, cw, col?, tilt?]; n sides; Lnom: nominal length.
+  // tilt lowers the ring at the back (+w) and raises it at the front (helmet skirts).
+  tube(ja, jb, Lnom, rings, n, col, mat, grp = 0, { phase = 0 } = {}) {
+    const R = rings.map(([t, s, ru, rw, cu = 0, cw = 0, c = null, tilt = 0]) => Array.from({ length: n }, (_, i) => {
+      const a = (i / n + phase) * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+      return { t, s: s - tilt * sa, u: cu + ru * ca, w: cw + rw * sa, ax: t * Lnom + s - tilt * sa, col: c || col };
+    }));
+    this.grid(R, ja, jb, mat, grp);
+  }
+  grid(R, ja, jb, mat, grp) {
+    const nr = R.length, nc = R[0].length, N = R.map(r => r.map(() => [0, 0, 0]));
+    const P = q => [q.ax, q.u, q.w];
+    const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const sb = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const quads = [];
+    for (let r = 0; r + 1 < nr; r++) for (let i = 0; i < nc; i++) {
+      const j = (i + 1) % nc, a = P(R[r][i]), b = P(R[r][j]), c = P(R[r + 1][j]), d = P(R[r + 1][i]);
+      const nn = cr(sb(c, a), sb(d, b)); quads.push([r, i, j]);
+      for (const [rr, ii] of [[r, i], [r, j], [r + 1, j], [r + 1, i]]) { const q = N[rr][ii]; q[0] += nn[0]; q[1] += nn[1]; q[2] += nn[2]; }
+    }
+    // orientation: normals away from the axis (flip all if most point inward)
+    let sgn = 0; for (let r = 0; r < nr; r++) for (let i = 0; i < nc; i++) { const q = R[r][i], nn = N[r][i]; sgn += nn[1] * q.u + nn[2] * q.w; }
+    const f = sgn < 0 ? -1 : 1;
+    const V = (q, nn) => { const l = Math.hypot(...nn) || 1; this.v.push(q.t, q.s, q.u, q.w, f * nn[0] / l, f * nn[1] / l, f * nn[2] / l, q.col[0], q.col[1], q.col[2], mat, ja, jb, grp); };
+    const same = (p, q) => p.ax === q.ax && p.u === q.u && p.w === q.w;
+    for (const [r, i, j] of quads) { // skip the zero-area halves where a ring closes to a point
+      const a = R[r][i], b = R[r][j], c = R[r + 1][j], d = R[r + 1][i];
+      if (!same(a, b) && !same(b, c)) { V(a, N[r][i]); V(b, N[r][j]); V(c, N[r + 1][j]); }
+      if (!same(c, d) && !same(d, a)) { V(a, N[r][i]); V(c, N[r + 1][j]); V(d, N[r + 1][i]); }
+    }
+  }
+  // A box in a segment frame: axial a0..a1 (as [t, s] pairs), u0..u1, w0..w1; flat faces.
+  box(ja, jb, Lnom, [t0, s0], [t1, s1], u0, u1, w0, w1, col, mat, grp = 0) {
+    const C = (ia, iu, iw) => ({ t: ia ? t1 : t0, s: ia ? s1 : s0, u: iu ? u1 : u0, w: iw ? w1 : w0 });
+    const F = [[[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [-1, 0, 0]], [[1, 0, 0], [1, 0, 1], [1, 1, 1], [1, 1, 0], [1, 0, 0]],
+      [[0, 0, 0], [0, 0, 1], [1, 0, 1], [1, 0, 0], [0, -1, 0]], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1], [0, 1, 0]],
+      [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, -1]], [[0, 0, 1], [0, 1, 1], [1, 1, 1], [1, 0, 1], [0, 0, 1]]];
+    for (const [a, b, c, d, n] of F) for (const k of [a, b, c, a, c, d]) { const q = C(...k); this.v.push(q.t, q.s, q.u, q.w, n[0], n[1], n[2], col[0], col[1], col[2], mat, ja, jb, grp); }
+  }
+  data() { return new Float32Array(this.v); }
+}
+const c255 = c => c.map(v => Math.pow(v / 255, 1.0)); // sRGB 0-255 to the shader's 0-1
+const shade = (c, k) => c.map(v => v * k);
+
+// Torso profile (pelvis -> chest): [t, s, ru, rw, cw]
+const TORSO = [[0, -0.12, 0.0, 0.0, 0.0], [0, -0.1, 0.12, 0.08, 0.01], [0, -0.05, 0.16, 0.105, 0.015], [0, 0.04, 0.165, 0.11, 0.01], [0.45, 0, 0.15, 0.1, 0], [0.8, 0, 0.175, 0.112, 0], [1, 0, 0.185, 0.108, 0.005], [1, 0.05, 0.165, 0.095, 0.01], [1, 0.09, 0.08, 0.06, 0.005]];
+const torsoAt = t => { for (let i = 3; i + 1 < TORSO.length; i++) { const a = TORSO[i], b = TORSO[i + 1]; if (t <= b[0] || i + 2 === TORSO.length) { const f = clamp((t - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1); return [a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f]; } } return [0.16, 0.1]; };
+
+// S: side style (config.js sideStyles: jacket, trousers, lower, boots, helmet, helm, kit, pack, cross,
+// cuff, plume, roll, skin), W: weapon {kind, len, bay, carry}, era: 'napoleonic' | '1916' | '1944'.
+function buildFigure(S, W, era, crew = false) {
+  const B = new FigBuilder();
+  const jac = c255(S.jacket), tro = c255(S.trousers), low = c255(S.lower || S.trousers), boot = c255(S.boots), skin = c255(S.skin || [196, 152, 120]);
+  const kit = c255(S.kit), pack = c255(S.pack || S.kit), helm = c255(S.helmet), steel = [0.13, 0.13, 0.14], wood = c255(S.stock || [112, 74, 44]);
+  const napo = era === 'napoleonic', ger = S.helm === 'm35' || S.helm === 'stahl', us = S.helm === 'm1' && !napo;
+  // torso: trousers at the seat, jacket above; collar
+  B.tube(J.pelvis, J.chest, 0.5, TORSO.map(([t, s, ru, rw, cw], i) => [t, s, ru, rw, 0, cw, i < 3 ? tro : jac]), 9, jac, 7);
+  if (napo) B.tube(J.pelvis, J.chest, 0.5, [[0, -0.2, 0.13, 0.03, 0, 0.09], [0, -0.04, 0.15, 0.04, 0, 0.1], [0.3, 0, 0.15, 0.04, 0, 0.1]], 6, shade(jac, 0.9), 7); // coat tails
+  // belt (or crossbelts) and kit
+  const belt = (t0, t1, grow, col) => { const [r0, w0] = torsoAt(t0), [r1, w1] = torsoAt(t1); B.tube(J.pelvis, J.chest, 0.5, [[t0, 0, r0 + grow, w0 + grow], [t1, 0, r1 + grow, w1 + grow]], 10, col, 9); };
+  const strap = (pts, wd, col, grp = 0) => { // a strap over the torso surface: pts [t, s, angle] (angle 0 = left, -pi/2 front, +pi/2 back)
+    const R = [[], []];
+    for (const [t, s, a] of pts) { const [ru, rw] = torsoAt(t), g = 0.012; for (const [k, off] of [[0, -wd / 2], [1, wd / 2]]) { const aa = a + off / Math.max(0.08, (ru + rw) / 2); R[k].push({ t, s, u: (ru + g) * Math.cos(aa), w: (rw + g) * Math.sin(aa), ax: t * 0.5 + s, col }); } }
+    B.grid(R[0].map((_, i) => [R[0][i], R[1][i]]), J.pelvis, J.chest, 9, grp);
+  };
+  if (napo && S.cross) { // crossbelts, shoulder to the opposite hip, front and back
+    const cr = c255(S.cross);
+    for (const sd of [1, -1]) { strap([[1.0, 0.06, sd * 0.5], [0.75, 0, -Math.PI / 2 + sd * 0.55], [0.4, 0, -Math.PI / 2 - sd * 0.15], [0.1, 0, -sd * 0.6 - Math.PI / 2 - sd * 0.6]], 0.055, cr); strap([[1.0, 0.06, sd * 0.5], [0.7, 0, Math.PI / 2 - sd * 0.5], [0.3, 0, Math.PI / 2 + sd * 0.25]], 0.055, cr); }
+    B.box(J.pelvis, J.chest, 0.5, [0.55, -0.03], [0.55, 0.03], -0.03, 0.03, -0.135, -0.125, [0.8, 0.68, 0.36], 9); // belt plate
+  } else {
+    belt(0.06, 0.16, us ? 0.022 : 0.012, us ? kit : shade(kit, 0.8));
+    if (ger) for (const sd of [1, -1]) B.box(J.pelvis, J.chest, 0.5, [0.08, 0], [0.24, 0], sd * 0.04, sd * 0.13, -0.125, -0.085, shade(kit, 0.9), 9); // ammo pouches
+    if (!napo) for (const sd of [1, -1]) { strap([[0.12, 0, -Math.PI / 2 + sd * 0.55], [0.75, 0, -Math.PI / 2 + sd * 0.75], [1.0, 0.07, sd * 1.2], [0.85, 0.02, Math.PI / 2 - sd * 0.5], [0.3, 0, Math.PI / 2 - sd * 0.3]], 0.04, shade(kit, 0.85)); }
+  }
+  // pack, rolls, canteen, gas-mask can
+  const pk = crew ? -1 : G_PACK;
+  if (pk > 0) {
+    if (napo) {
+      B.box(J.pelvis, J.chest, 0.5, [0.42, 0], [0.98, 0], -0.17, 0.17, 0.1, 0.24, pack, 6, G_PACK);
+      if (S.roll) B.tube(J.pelvis, J.chest, 0.5, [[1, 0.03, 0.05, 0.05, -0.19, 0.2], [1, 0.03, 0.065, 0.065, -0.16, 0.2], [1, 0.03, 0.065, 0.065, 0.16, 0.2], [1, 0.03, 0.05, 0.05, 0.19, 0.2]].map(r => r), 6, c255(S.roll), 6, G_PACK);
+      B.box(J.pelvis, J.chest, 0.5, [0.05, 0], [0.3, 0], -0.12, 0.08, 0.1, 0.17, [0.06, 0.055, 0.05], 9, G_PACK); // cartridge box
+    } else {
+      B.box(J.pelvis, J.chest, 0.5, [0.5, 0], [0.92, 0], -0.12, 0.12, 0.09, 0.19, pack, 6, G_PACK);
+      if (ger) { B.tube(J.pelvis, J.chest, 0.5, [[0.05, 0, 0, 0, -0.08, 0.15], [0.07, 0, 0.055, 0.055, -0.08, 0.15], [0.5, 0, 0.055, 0.055, -0.08, 0.15], [0.52, 0, 0, 0, -0.08, 0.15]], 8, [0.3, 0.33, 0.28], 9, G_PACK); B.box(J.pelvis, J.chest, 0.5, [0.0, 0], [0.25, 0], 0.06, 0.17, 0.06, 0.16, shade(pack, 0.85), 6, G_PACK); }
+      else { B.box(J.pelvis, J.chest, 0.5, [0.15, 0], [0.48, 0], -0.06, 0.06, 0.1, 0.15, [0.25, 0.22, 0.15], 1, G_PACK); B.tube(J.pelvis, J.chest, 0.5, [[0.02, 0, 0, 0, -0.13, 0.08], [0.04, 0, 0.045, 0.035, -0.13, 0.08], [0.3, 0, 0.045, 0.035, -0.13, 0.08], [0.32, 0, 0, 0, -0.13, 0.08]], 6, [0.35, 0.36, 0.25], 6, G_PACK); }
+    }
+  }
+  // head, neck and headgear (segment head -> crown, 0.12 m; e2 points to the back of the head)
+  B.tube(J.head, J.crown, 0.12, [[0, -0.2, 0.05, 0.05, 0, 0.01], [0, -0.07, 0.05, 0.05, 0, 0.01]], 6, skin, 8);
+  B.tube(J.head, J.crown, 0.12, [[0, -0.115, 0, 0, 0, -0.005], [0, -0.1, 0.055, 0.06, 0, -0.005], [0, -0.04, 0.08, 0.095, 0, 0.0], [0, 0.04, 0.08, 0.095, 0, 0.008], [0, 0.11, 0, 0, 0, 0.01]], 7, skin, 8);
+  B.box(J.head, J.crown, 0.12, [0, -0.04], [0, 0.0], -0.012, 0.012, -0.112, -0.09, shade(skin, 0.95), 8); // nose
+  const H = S.helm;
+  if (crew) {
+    if (H === 'm1' || us) B.tube(J.head, J.crown, 0.12, [[0, -0.07, 0.09, 0.105, 0, 0.0], [0, -0.0, 0.1, 0.115], [0, 0.07, 0.085, 0.1], [0, 0.11, 0.05, 0.06], [0, 0.13, 0, 0]], 8, helm, 9); // tanker's helmet
+    else B.tube(J.head, J.crown, 0.12, [[0, 0.03, 0.095, 0.11, 0, 0.0], [0, 0.07, 0.1, 0.115], [0, 0.11, 0.08, 0.1, 0, 0.0, null, 0.02], [0, 0.12, 0, 0]], 8, helm, 7); // side cap
+  } else if (H === 'shako') {
+    B.tube(J.head, J.crown, 0.12, [[0, 0.02, 0.0, 0.0], [0, 0.02, 0.1, 0.11], [0, 0.27, 0.12, 0.13], [0, 0.27, 0, 0]], 10, helm, 9);
+    B.box(J.head, J.crown, 0.12, [0, 0.02], [0, 0.04], -0.09, 0.09, -0.19, -0.05, shade(helm, 0.8), 9); // peak
+    B.box(J.head, J.crown, 0.12, [0, 0.11], [0, 0.2], -0.045, 0.045, -0.128, -0.118, [0.78, 0.66, 0.34], 9); // plate
+    if (S.plume) B.tube(J.head, J.crown, 0.12, [[0, 0.24, 0, 0, 0, -0.07], [0, 0.26, 0.025, 0.025, 0, -0.07], [0, 0.38, 0.03, 0.03, 0, -0.07], [0, 0.42, 0, 0, 0, -0.07]], 6, c255(S.plume), 7);
+    B.tube(J.head, J.crown, 0.12, [[0, 0.255, 0.123, 0.133], [0, 0.275, 0.123, 0.133]], 10, shade(helm, 1.25), 9); // top band
+  } else if (H === 'cap') {
+    B.tube(J.head, J.crown, 0.12, [[0, 0.0, 0.095, 0.11], [0, 0.07, 0.1, 0.115], [0, 0.12, 0.07, 0.08], [0, 0.13, 0, 0]], 8, helm, 7);
+    B.box(J.head, J.crown, 0.12, [0, 0.0], [0, 0.015], -0.07, 0.07, -0.17, -0.08, shade(helm, 0.8), 7);
+  } else if (H === 'brodie') {
+    B.tube(J.head, J.crown, 0.12, [[0, 0.03, 0.2, 0.19], [0, 0.045, 0.185, 0.175], [0, 0.055, 0.115, 0.125], [0, 0.11, 0.095, 0.1], [0, 0.135, 0, 0]], 10, helm, 9);
+  } else if (H === 'm35' || H === 'stahl' || H === 'adrian' || H === 'pickel') {
+    const fl = H === 'stahl' ? 1.25 : 1;
+    B.tube(J.head, J.crown, 0.12, [[0, -0.035, 0.15 * fl, 0.165 * fl, 0, 0.015, null, 0.05], [0, -0.02, 0.135, 0.15, 0, 0.012, null, 0.045], [0, 0.04, 0.128, 0.14, 0, 0.005, null, 0.01], [0, 0.1, 0.105, 0.115], [0, 0.135, 0.05, 0.055], [0, 0.145, 0, 0]], 12, helm, 9);
+    if (H === 'adrian') B.box(J.head, J.crown, 0.12, [0, 0.12], [0, 0.17], -0.01, 0.01, -0.07, 0.07, shade(helm, 1.1), 9);
+  } else { // M1 (and default): dome over a flat brim, liner shadow inside
+    B.tube(J.head, J.crown, 0.12, [[0, -0.005, 0.15, 0.162, 0, 0.0], [0, 0.012, 0.148, 0.16], [0, 0.022, 0.136, 0.148], [0, 0.08, 0.125, 0.137], [0, 0.13, 0.08, 0.09], [0, 0.152, 0, 0]], 10, helm, 9);
+  }
+  // arms: upper arm, forearm with cuff, hand
+  const cuff = S.cuff ? c255(S.cuff) : shade(jac, 0.92);
+  for (const [sh, el, h] of [[J.shL, J.elL, J.hL], [J.shR, J.elR, J.hR]]) {
+    B.tube(sh, el, 0.29, [[0, -0.075, 0, 0], [0, -0.04, 0.056, 0.056], [0, 0.0, 0.062, 0.062], [1, 0, 0.047, 0.047], [1, 0.04, 0, 0]], 6, jac, 7);
+    B.tube(el, h, 0.27, [[0, -0.03, 0, 0], [0, -0.01, 0.044, 0.044], [0.8, 0, 0.037, 0.035], [0.82, 0, 0.042, 0.04, 0, 0, cuff], [0.95, 0, 0.042, 0.04, 0, 0, cuff], [0.96, 0, 0.0, 0.0, 0, 0, cuff]], 6, jac, 7);
+    B.tube(el, h, 0.27, [[1, -0.045, 0, 0], [1, -0.03, 0.034, 0.022], [1, 0.03, 0.04, 0.025], [1, 0.075, 0, 0]], 5, skin, 8);
+  }
+  // legs: thigh, shin (gaiters, puttees, leggings or jackboots below), boot to the toe
+  const lowT = ger ? 0.2 : napo ? 0.45 : 0.5;
+  for (const [hp, kn, ft, to] of [[J.hipL, J.kneeL, J.footL, J.toeL], [J.hipR, J.kneeR, J.footR, J.toeR]]) {
+    B.tube(hp, kn, 0.46, [[0, -0.08, 0, 0], [0, -0.045, 0.072, 0.072], [0, 0, 0.088, 0.092], [0.5, 0, 0.075, 0.078], [1, 0, 0.06, 0.062], [1, 0.045, 0, 0]], 7, tro, 7);
+    B.tube(kn, ft, 0.44, [[0, -0.04, 0, 0], [0, -0.005, 0.06, 0.062], [lowT - 0.02, 0, 0.056, 0.058], [lowT, 0, 0.058, 0.06, 0, 0, low], [1, 0, 0.046, 0.048, 0, 0, low], [1, 0.03, 0, 0, 0, 0, low]], 6, tro, 7);
+    B.tube(ft, to, 0.13, [[0, -0.06, 0, 0, 0, 0.012], [0, -0.045, 0.044, 0.044, 0, 0.012], [0.5, 0, 0.047, 0.042, 0, 0.004], [1, 0, 0.04, 0.03, 0, -0.005], [1, 0.03, 0, 0, 0, -0.008]], 6, boot, 9);
+  }
+  // weapon along gun0 -> gun1 (e2 is up for a level weapon)
+  const L = W.kind === 1 ? 1.0 : W.kind === 2 ? 0.7 : W.len;
+  const g0 = J.gun0, g1 = J.gun1;
+  if (W.kind === 0) { // rifle or musket: butt, wrist, fore-end in wood, the barrel over, lock or receiver
+    B.tube(g0, g1, L, [[0, 0, 0, 0, 0, -0.045], [0, 0.005, 0.02, 0.06, 0, -0.045], [0.04, 0, 0.022, 0.058, 0, -0.04], [0.24, 0, 0.018, 0.025, 0, -0.015], [0.3, 0, 0.02, 0.03, 0, -0.01], [napo ? 0.9 : 0.78, 0, 0.018, 0.022, 0, -0.008], [napo ? 0.92 : 0.8, 0, 0, 0, 0, -0.008]], 6, wood, 6, G_WPN);
+    B.tube(g0, g1, L, [[0.28, 0, 0, 0, 0, 0.008], [0.28, 0.003, 0.013, 0.013, 0, 0.008], [1, 0, 0.0095, 0.0095, 0, 0.008], [1, 0.002, 0, 0, 0, 0.008]], 6, napo ? [0.42, 0.42, 0.44] : steel, 1, G_WPN);
+    B.box(g0, g1, L, [0.26, 0], [0.38, 0], -0.016, 0.016, -0.01, 0.024, napo ? [0.42, 0.42, 0.44] : steel, 1, G_WPN);
+    if (napo) B.box(g0, g1, L, [0.0, 0], [0.0, 0.008], -0.02, 0.02, -0.105, 0.015, [0.62, 0.5, 0.25], 1, G_WPN); // brass butt plate
+    if (W.bay > 0) B.tube(g0, g1, L, [[1, -0.06, 0, 0, 0.0, -0.01], [1, -0.05, 0.007, 0.012, 0.0, -0.01], [1, W.bay * 0.95, 0.004, 0.008, 0.0, -0.012], [1, W.bay, 0, 0, 0, -0.012]], 4, [0.62, 0.63, 0.66], 1, G_BAY);
+  } else if (W.kind === 1) { // machine gun: butt, receiver, barrel jacket, magazine or belt box
+    B.tube(g0, g1, L, [[0, 0, 0, 0, 0, -0.02], [0, 0.005, 0.022, 0.05, 0, -0.02], [0.2, 0, 0.02, 0.03, 0, -0.005]], 6, ger ? [0.08, 0.08, 0.08] : wood, 6, G_WPN);
+    B.box(g0, g1, L, [0.2, 0], [0.52, 0], -0.03, 0.03, -0.035, 0.04, steel, 1, G_WPN);
+    B.tube(g0, g1, L, [[0.5, 0, 0, 0, 0, 0.01], [0.5, 0.003, 0.024, 0.024, 0, 0.01], [0.92, 0, 0.022, 0.022, 0, 0.01], [0.92, 0.0, 0.01, 0.01, 0, 0.01], [1, 0, 0.01, 0.01, 0, 0.01], [1, 0.005, 0, 0, 0, 0.01]], 6, steel, 1, G_WPN);
+    if (ger) B.box(g0, g1, L, [0.3, 0], [0.4, 0], 0.03, 0.09, -0.1, -0.01, [0.2, 0.2, 0.19], 1, G_WPN);
+    else B.box(g0, g1, L, [0.32, 0], [0.42, 0], -0.02, 0.02, -0.16, -0.03, steel, 1, G_WPN);
+    // bipod legs (aux0 -> aux1)
+    for (const sd of [1, -1]) B.tube(J.aux0, J.aux1, 0.2, [[0, 0, 0.007, 0.007, 0, 0], [1, 0, 0.007, 0.007, sd * 0.08, 0]], 4, steel, 1, G_BIPOD);
+  } else if (W.kind === 2) { // SMG: butt, receiver, barrel, magazine below
+    const tommy = !ger;
+    B.tube(g0, g1, L, [[0, 0, 0, 0, 0, -0.03], [0, 0.004, 0.02, 0.05, 0, -0.03], [0.3, 0, 0.018, 0.025, 0, -0.01], [0.32, 0, 0, 0, 0, -0.01]], 6, tommy ? wood : steel, tommy ? 6 : 1, G_WPN);
+    B.box(g0, g1, L, [0.3, 0], [0.62, 0], -0.022, 0.022, -0.03, 0.03, steel, 1, G_WPN);
+    B.tube(g0, g1, L, [[0.6, 0, 0.016, 0.016, 0, 0.005], [1, 0, 0.012, 0.012, 0, 0.005], [1, 0.003, 0, 0, 0, 0.005]], 6, steel, 1, G_WPN);
+    B.box(g0, g1, L, [0.48, 0], [0.56, 0], -0.012, 0.012, ger ? -0.25 : -0.17, -0.03, steel, 1, G_WPN);
+    if (tommy) B.box(g0, g1, L, [0.68, 0], [0.8, 0], -0.015, 0.015, -0.08, -0.015, wood, 6, G_WPN);
+  }
+  // grenade in the throwing hand (aux0), field dressing on the wound (aux0)
+  if (ger) { B.tube(J.aux0, J.aux1, 0.3, [[0, -0.02, 0, 0], [0, -0.015, 0.014, 0.014], [0, 0.22, 0.014, 0.014], [0, 0.22, 0.035, 0.035], [0, 0.29, 0.035, 0.035], [0, 0.3, 0, 0]], 6, [0.32, 0.34, 0.28], 9, G_NADE); }
+  else B.tube(J.aux0, J.aux1, 0.1, [[0, -0.045, 0, 0], [0, -0.035, 0.028, 0.028], [0, 0.03, 0.032, 0.032], [0, 0.05, 0, 0]], 6, napo ? [0.1, 0.1, 0.1] : [0.28, 0.3, 0.2], 9, G_NADE);
+  B.tube(J.aux0, J.aux1, 0.1, [[0, -0.05, 0.0, 0.0], [0, -0.04, 0.07, 0.06], [0, 0.04, 0.07, 0.06], [0, 0.05, 0, 0]], 6, [0.85, 0.83, 0.78], 7, G_DRESS);
+  return B.data();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Joints of a pose, as a flat array of NJ*3 (cached per weapon and pose; gait cycles at NPH phases).
+const NPH = 16, NPC = 8;
+const JC = new Map();
+function jointsOf(W, anim, ph) {
+  const key = `${W.kind}|${W.len}|${W.carry}|${anim}|${ph}`;
+  let A = JC.get(key); if (A) return A;
+  const base = anim.replace(/\d+$/, ''), cyc = base === 'walk' || base === 'run' ? NPH : base === 'crawl' ? NPC : 0;
+  const P = anim === 'crew' ? crewPose() : pose(cyc ? base + '0' : anim, W, cyc ? ph / cyc : undefined);
+  A = new Float32Array(NJ * 3);
+  const put = (j, p) => { A[j * 3] = p[0]; A[j * 3 + 1] = p[1]; A[j * 3 + 2] = p[2]; };
+  for (const k of ['pelvis', 'chest', 'head', 'shL', 'shR', 'elL', 'elR', 'hL', 'hR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR']) put(J[k], P[k]);
+  put(J.neck, [P.chest[0] + (P.head[0] - P.chest[0]) * 0.45, P.chest[1] + (P.head[1] - P.chest[1]) * 0.45, P.chest[2] + (P.head[2] - P.chest[2]) * 0.45]);
+  const flat = base === 'prone' || base === 'crawl';
+  let cd = flat ? [0.3, 0, 1] : [P.head[0] - P.chest[0], P.head[1] - P.chest[1], P.head[2] - P.chest[2]];
+  if (!flat && !P.dead && !P.hurt) cd = [cd[0] * 0.5, cd[1] * 0.5, cd[2]]; // upright: the head sits level
+  const cl = Math.hypot(...cd) || 1; put(J.crown, [P.head[0] + cd[0] / cl * 0.12, P.head[1] + cd[1] / cl * 0.12, P.head[2] + cd[2] / cl * 0.12]);
+  for (const s of ['L', 'R']) {
+    const f = P['foot' + s];
+    if (P.dead) put(J['toe' + s], [f[0] - 0.02, f[1], f[2] + 0.13]);
+    else if (flat) { put(J['foot' + s], [f[0], f[1], 0.13]); put(J['toe' + s], [f[0] + 0.03, f[1], 0.015]); }
+    else put(J['toe' + s], [f[0] + 0.13, f[1], Math.max(0.02, f[2] - 0.02)]);
+  }
+  if (P.gun) { put(J.gun0, P.gun[0]); put(J.gun1, P.gun[1]); } else { put(J.gun0, P.hR); put(J.gun1, [P.hR[0] + 0.01, P.hR[1], P.hR[2]]); }
+  if (P.bipod) { put(J.aux0, P.bipod[0]); put(J.aux1, P.bipod[1]); }
+  else if (P.nade) { put(J.aux0, P.nade); put(J.aux1, [P.nade[0] + 0.02, P.nade[1], P.nade[2] + 0.1]); }
+  else if (P.dressing) { put(J.aux0, P.dressing); put(J.aux1, [P.dressing[0], P.dressing[1] - 0.1, P.dressing[2]]); }
+  else { put(J.aux0, P.hR); put(J.aux1, [P.hR[0], P.hR[1], P.hR[2] + 0.1]); }
+  A.mask = (P.gun ? 1 << G_WPN : 0) | (P.bipod ? 1 << G_BIPOD : 0) | (P.nade ? 1 << G_NADE : 0) | (P.dressing ? 1 << G_DRESS : 0) | (1 << G_PACK) | (P.gun && !P.dead && !P.hurt ? 1 << G_BAY : 0);
+  JC.set(key, A);
+  return A;
+}
+// A man standing in a hatch, forearms on the rim.
+function crewPose() {
+  const P = pose('idle', { kind: 3, len: 1, bay: 0, carry: 'port' });
+  P.hL = [0.32, 0.22, 1.18]; P.hR = [0.3, -0.24, 1.2]; P.elL = [0.08, 0.32, 1.15]; P.elR = [0.08, -0.34, 1.16];
+  return P;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Per replay: the slot meshes; per frame: the men drawn in 3D.
+const FIG = { slots: [], meshes: [], tex: null, texRows: 0, data: new Float32Array(0), list: [], counts: [], disp: null, cls: null, t0: null, snap: null, drawn: null, frame: 0 };
+// slots: [{ S, W, crew }]; era: the era key.
+function setupFigures(slots, era, np) {
+  for (const m of FIG.meshes) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.buf); }
+  FIG.slots = slots; FIG.meshes = []; FIG.era = era; let tris = 0;
+  for (const sl of slots) {
+    const d = buildFigure(sl.S, sl.W, era, sl.crew), vao = gl.createVertexArray(), buf = gl.createBuffer();
+    gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW);
+    const sz = [4, 3, 3, 4], off = [0, 4, 7, 10];
+    for (let k = 0; k < 4; k++) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, sz[k], gl.FLOAT, false, FSTRIDE * 4, off[k] * 4); }
+    gl.bindVertexArray(null);
+    FIG.meshes.push({ vao, buf, count: d.length / FSTRIDE }); tris = Math.max(tris, d.length / FSTRIDE / 3);
+  }
+  FIG.disp = new Float32Array(np * NJ * 3); FIG.cls = new Int8Array(np).fill(-1); FIG.t0 = new Float32Array(np); FIG.snap = new Float32Array(np * NJ * 3); FIG.drawn = new Int32Array(np).fill(-9);
+  FIG.list = slots.map(() => []);
+  console.log(`3D figures: ${slots.length} slots, up to ${Math.round(tris)} triangles a man`);
+}
+function beginFigures() { FIG.frame++; for (const L of FIG.list) L.length = 0; }
+// One man: slot, place, facing, scale, tint, anim (sprite names: idle aim fire walkN runN kneel
+// kneelAim kneelFire prone crawlN throw hurt deadA deadB, or crew), gait phase 0-1, posture class
+// (for blending), replay time; id: the person (-1: no blending), seed for the cloth noise.
+function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, extraMask = 0) {
+  const W = FIG.slots[slot].W, base = anim.replace(/\d+$/, '');
+  const cyc = base === 'walk' || base === 'run' ? NPH : base === 'crawl' ? NPC : 0;
+  let Jt, mask;
+  if (cyc) { // between the two nearest cached phases
+    const q = ((phase % 1) + 1) % 1 * cyc, i0 = Math.floor(q) % cyc, i1 = (i0 + 1) % cyc, fr = q - Math.floor(q);
+    const A = jointsOf(W, base, i0), B = jointsOf(W, base, i1); Jt = TMP; for (let j = 0; j < NJ * 3; j++) Jt[j] = A[j] + (B[j] - A[j]) * fr; mask = A.mask;
+  } else { const A = jointsOf(W, anim, 0); Jt = A; mask = A.mask; }
+  if (FIG.slots[slot].crew) mask &= ~(1 << G_PACK);
+  mask |= extraMask;
+  if (!(FIG.slots[slot].W.bay > 0)) mask &= ~(1 << G_BAY);
+  if (W.kind === 3) mask &= ~((1 << G_WPN) | (1 << G_BIPOD) | (1 << G_BAY));
+  // posture change: blend from what was shown
+  let out = Jt;
+  if (id >= 0) {
+    const o = id * NJ * 3, D = FIG.disp, was = FIG.drawn[id] >= FIG.frame - 2;
+    if (FIG.cls[id] !== cls) { if (was && FIG.cls[id] >= 0) { FIG.snap.set(D.subarray(o, o + NJ * 3), o); FIG.t0[id] = t; } else FIG.t0[id] = -1e9; FIG.cls[id] = cls; }
+    const u = (t - FIG.t0[id]) / 0.35;
+    if (u >= 0 && u < 1 && was) { const e = u * u * (3 - 2 * u), Sn = FIG.snap; for (let j = 0; j < NJ * 3; j++) D[o + j] = Sn[o + j] + (Jt[j] - Sn[o + j]) * e; }
+    else D.set(Jt, o);
+    FIG.drawn[id] = FIG.frame; out = D.subarray(o, o + NJ * 3);
+  }
+  FIG.list[slot].push([out.slice ? out.slice() : Float32Array.from(out), x, y, z, f, k, tint, seed, mask]);
+}
+const TMP = new Float32Array(NJ * 3);
+// Upload this frame's men; then drawFigures(p) per pass.
+function uploadFigures() {
+  let n = 0; for (const L of FIG.list) n += L.length;
+  FIG.n = n; if (!n) return;
+  const rows = Math.ceil(n / 8), need = rows * 8 * TEX_W * 4;
+  if (FIG.data.length < need) FIG.data = new Float32Array(need * 2);
+  const D = FIG.data; let r = 0; FIG.counts = [];
+  FIG.list.forEach((L, s) => {
+    FIG.counts.push([s, r, L.length]);
+    for (const [Jt, x, y, z, f, k, tint, seed, mask] of L) {
+      const o = (Math.floor(r / 8) * 8 * TEX_W + (r % 8) * TEX_W) * 4;
+      for (let j = 0; j < NJ; j++) { D[o + j * 4] = Jt[j * 3]; D[o + j * 4 + 1] = Jt[j * 3 + 1]; D[o + j * 4 + 2] = Jt[j * 3 + 2]; D[o + j * 4 + 3] = 0; }
+      D[o + 92] = x; D[o + 93] = y; D[o + 94] = z; D[o + 95] = f; D[o + 96] = k; D[o + 97] = tint; D[o + 98] = seed; D[o + 99] = mask;
+      r++;
+    }
+  });
+  if (!FIG.tex || FIG.texRows < rows) {
+    if (FIG.tex) gl.deleteTexture(FIG.tex);
+    FIG.texRows = Math.max(rows, 16, FIG.texRows * 2);
+    FIG.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, FIG.tex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 8 * TEX_W, FIG.texRows);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  }
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, FIG.tex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 8 * TEX_W, rows, gl.RGBA, gl.FLOAT, D, 0);
+  gl.activeTexture(gl.TEXTURE0);
+}
+function drawFigures(p) {
+  if (!FIG.n) return;
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, FIG.tex); gl.uniform1i(p.u.u_J, 3); gl.activeTexture(gl.TEXTURE0);
+  if (p.u.u_veh) { gl.uniform4f(p.u.u_veh, 0, 0, 0, 0); gl.uniform4f(p.u.u_wear, 0.3, 0.35, 0, 1); }
+  for (const [s, base, cnt] of FIG.counts) {
+    if (!cnt) continue;
+    gl.uniform1i(p.u.u_base, base); gl.bindVertexArray(FIG.meshes[s].vao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, FIG.meshes[s].count, cnt);
+  }
+  gl.bindVertexArray(null);
+}
+
+export { FIG, beginFigures, drawFigures, pushFigure, setupFigures, uploadFigures };

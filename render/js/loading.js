@@ -50,7 +50,7 @@ async function loadJSON(obj, initial, token = loadToken) {
   $('loading').style.display = 'none'; status('');
   console.log(`scene built in ${(performance.now() - t0).toFixed(0)} ms: ${M.np} persons, ${M.ns} samples, ${SCENE.statics.length} scenery sprites, ${M.nShots} shots`);
 }
-function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel, follow, veh (select a vehicle and centre on it), x, y, play, speed, markers, tab (state|trace)
+function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel, follow, veh (select a vehicle and centre on it), x, y, play, speed, markers, tab (state|trace), ui (0: hide the plates)
   const q = new URLSearchParams(location.search);
   if (q.has('t')) set({ tNow: +q.get('t') });
   if (q.has('rot')) { const r = +q.get('rot'); cam.rot = r; cam.yaw = cam.yawTarget = cam.yaw0 + r * Math.PI / 2; }
@@ -63,6 +63,7 @@ function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel
   if (q.has('speed')) setSpeed(+q.get('speed'));
   if (q.has('markers')) { set({ showMarkers: q.get('markers') !== '0' }); $('mk').classList.toggle('on', showMarkers); }
   if (q.get('play') === '1') togglePlay();
+  document.body.classList.toggle('noui', q.get('ui') === '0');
 }
 async function fetchReplay(url, label) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
