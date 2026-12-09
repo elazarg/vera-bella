@@ -392,6 +392,20 @@ No refit was needed.
 runs only for a leader who holds a plan. A platoon leader passes `Pinned` and `Casualties` up
 only when he has a superior, and none had one before.
 
+Fire control (this work), `rb fingerprint` against 6456f52, 36 scenarios × seeds 1-3, 300 s
+(`SignalPlan::flare` is cut from the digest as other added fields are): 78 of 108 IDENTICAL.
+The 30 that differ are scenarios where men fire past friends beyond 40 m or send runners:
+approach, bocage, brecourt, counterattack, hedgerow, kommerscheidt, lanzerath, singling,
+drill-tank-he (3 seeds each), cqb-team-supported (2), raid-1916 (1). The fire check is meant to
+change behaviour. Drills without a friend in the line of fire, the relays, the march, meeting
+and Maida are IDENTICAL.
+
+Fratricide hits per run, all sides, `rb batch --runs 6` before -> after (with the 150 m line):
+hedgerow 1.0 -> 0.6, bocage 1.7 -> 0.9, counterattack 0.2 -> 0.7, lanzerath 12.8 -> 1.4,
+singling 12.0 -> 15.2 (vehicle MGs and grenades, not covered: §7), kommerscheidt 6.2 -> 6.9,
+brecourt 2.1 -> 1.3, meeting 0.5 -> 0.5, raid-1916 1.1 -> 1.3. Six runs: differences under ~1
+are noise.
+
 ## 7. Gaps
 
 - No coarse company model yet (P9): the company is always run fine.
