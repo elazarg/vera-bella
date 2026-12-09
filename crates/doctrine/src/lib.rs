@@ -26,6 +26,7 @@ use std::sync::Arc;
 
 mod clearing;
 mod close_order;
+mod coop;
 mod ground;
 mod individual;
 mod messenger;
@@ -229,6 +230,8 @@ pub struct Soldier {
     /// Vehicle crew drill and the anti-tank man's stalk (docs/14; idle without vehicles).
     pub crew: tank::Crew,
     pub hunt: tank::TankHunt,
+    /// Infantry with and against tanks (docs/15; idle without vehicles).
+    pub coop: coop::Coop,
     log: util::ReasonLog,
 }
 
@@ -243,6 +246,7 @@ impl Soldier {
             messenger: MessengerDuty::new(),
             crew: Default::default(),
             hunt: Default::default(),
+            coop: Default::default(),
             log: util::ReasonLog::default(),
         }
     }
@@ -267,8 +271,10 @@ impl Controller for Soldier {
         if self.crew.bailed.is_some() {
             if let Some(acts) = self.crew.bailed_out(obs) { self.log.note(obs.t, self.crew.why); return acts; }
         }
-        if !obs.belief.vehicles.is_empty() {
-            if let Some(acts) = self.hunt.step(obs) { self.log.note(obs.t, self.hunt.why); return acts; }
+        let tanks_about = !obs.belief.vehicles.is_empty();
+        if tanks_about {
+            let order = util::current_order(obs.billet, &[&obs.belief.orders], obs.t, &[]);
+            if let Some(acts) = self.hunt.step(obs, order.as_ref()) { self.log.note(obs.t, self.hunt.why); return acts; }
         }
         let sit = self.individual.assess(obs);
         // the enemy on him, his nerve gone and no way out: he gives himself up (Individual::give_up)
@@ -288,9 +294,17 @@ impl Controller for Soldier {
         } else {
             self.individual.tasking(obs, &sit, &mut plan);
         }
+        if tanks_about && ((b.is_leader && matches!(b.echelon, Echelon::Platoon | Echelon::Company)) || (b.is_leader && b.superior.is_none())) {
+            self.coop.leader(obs, &sit, &mut plan);
+        }
         self.individual.personal(obs, &sit, &mut plan);
         self.individual.reflex(obs, &sit, &mut plan);
+        if tanks_about { self.coop.react(obs, &sit, &mut plan); }
         self.individual.weapon(obs, &sit, &mut plan);
+        if tanks_about {
+            let interval = obs.me.weapon.map_or(5.0, |c| self.doc.fire_interval_s(c, false));
+            self.coop.cover_fire(obs, &sit, &mut plan, interval);
+        }
         self.individual.grenade_caution(obs, &mut plan);
         self.individual.incoming(obs, &mut plan);
         let why = plan.why.map_or("idle", |w| w.0);
@@ -325,6 +339,9 @@ impl Controller for Soldier {
     }
     fn reason(&self) -> &str { self.log.last }
     fn active_order(&self) -> Option<u64> { self.individual.active_order() }
+    fn vehicle_task(&self) -> Option<(&'static str, Option<rb_core::control::AimPoint>)> {
+        if self.crew.commanding && self.crew.bailed.is_none() { Some((self.crew.why, self.crew.target)) } else { None }
+    }
 }
 
 impl Explain for Soldier {

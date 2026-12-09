@@ -56,7 +56,7 @@ pub fn person(id: u32, side: u8, pos: V2, posture: Posture, weapon: Option<Weapo
         pos, facing: 0.0, posture, vel: V2::ZERO, move_to: None, pace: Pace::Walk, rush_s: 0.0,
         body: Body::default(), nerve: Nerve::default(),
         skills: Skills { hold_mrad: 1.0, fieldcraft: 0.5, leadership: 0.3, training_months: 6.0, combat_days: 0.0 },
-        kit: Kit { weapon: weapon.map(|ty| WeaponState { ty, loaded: 50, spare: 200, stoppage: false }), grenades: 2, smoke_grenades: 1, grenade_type: None, smoke_type: None, carried_kg: 25.0, first_aid_dressings: 1 },
+        kit: Kit { weapon: weapon.map(|ty| WeaponState { ty, loaded: 50, spare: 200, stoppage: false }), grenades: 2, smoke_grenades: 1, grenade_type: None, smoke_type: None, carried_kg: 25.0, first_aid_dressings: 1, second: None, radio: None },
         physio: Physio { mass_kg: 75.0, energy_kj: 0.0, fatigue: 0.0 },
         busy: Busy::Free, aim: None, last_shot_t: -1e9, watch: None, belief: Belief::default(), carrying: None, out_of_action: false,
     }
@@ -82,7 +82,7 @@ pub fn test_world() -> World {
         thrown: vec![],
         blank_fire: false,
         fires: vec![],
-        light: Default::default(), platforms: vec![], aboard: vec![],
+        light: Default::default(), platforms: vec![], aboard: vec![], phones: vec![],
     }
 }
 

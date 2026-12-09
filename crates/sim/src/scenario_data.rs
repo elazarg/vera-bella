@@ -205,6 +205,7 @@ fn man(b: &mut Builder, unit: UnitId, m: &ManDef, q: Quality, cfg: &ScenarioConf
     if !(m.unless.is_none_or(|f| !cfg.variant(f)) && m.only.is_none_or(|f| cfg.variant(f))) { return }
     let pos = match m.jitter { Some((sd, k)) => { let j = b.jitter(sd); m.at + j * k } None => m.at };
     let id = b.person(unit, m.role, m.weapon, m.spare, m.grenades, pos, m.facing.unwrap_or(0.0), q);
+    b.issue(id, m.second, m.radio);
     if let Some(c) = m.foxhole { b.w.terrain.excavations.push(Excavation::foxhole(pos, c)); }
     if let Some(p) = m.posture { later.postures.push((id, p)); }
     if let Some(t) = m.alert_toward { later.alerts.push((id, t)); }
@@ -412,6 +413,7 @@ fn platform(w: &mut World, pd: &PlatformDef, cfg: &ScenarioConfig) {
     for (s, c) in pl.crew.iter().enumerate() {
         if let Some(c) = c { w.aboard[c.0 as usize] = Some(Aboard { platform: pid, slot: s as u8 }); w.person_mut(*c).posture = Posture::Kneeling; }
     }
+    if pd.phone { w.phones.push(pid); }
     w.platforms.push(pl);
     // Every crewman holds the orders (any of them may have to command the vehicle).
     give(w, u, &pd.orders, true, pd.at, pd.facing);

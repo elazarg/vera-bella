@@ -79,6 +79,8 @@ pub struct PlatformDef {
     pub crew_weapon: Option<&'static str>,
     /// A range target (training field): no crew.
     pub target: bool,
+    /// Fitted with an infantry telephone on the hull (docs/15).
+    pub phone: bool,
     pub orders: Vec<OrderDef>,
     pub timetable: Vec<(f64, OrderDef)>,
 }
@@ -181,6 +183,10 @@ pub struct ManDef {
     pub alert_toward: Option<V2>,
     /// For a table force: into this squad of the table (1-based); default its headquarters.
     pub squad: Option<usize>,
+    /// A second weapon slung (an anti-tank weapon besides his own; docs/15) with its spare
+    /// rounds, and the radio net of a set he carries ("tank", "infantry").
+    pub second: Option<(&'static str, u32)>,
+    pub radio: Option<&'static str>,
 }
 
 /// A sub-unit of a force, built after the force's own men: written out man by man, or an
@@ -670,7 +676,7 @@ fn orders(c: &Ctx, t: &Table, ctx: &str, formed: bool, from: V2) -> Result<(Vec<
     Ok((v, read::opt_bool(t, "briefed", ctx)?))
 }
 
-const MAN_KEYS: &[&str] = &["role", "weapon", "spare", "grenades", "at", "on_trench", "facing", "posture", "unless", "only", "jitter_m", "jitter_scale", "foxhole_cover_m", "alert_toward", "squad", "label"];
+const MAN_KEYS: &[&str] = &["role", "weapon", "spare", "grenades", "at", "on_trench", "facing", "posture", "unless", "only", "jitter_m", "jitter_scale", "foxhole_cover_m", "alert_toward", "squad", "label", "second", "second_spare", "radio"];
 
 fn man(c: &Ctx, t: &'static Table, ctx: &str, facing0: f64) -> Result<ManDef> {
     c.only(t, MAN_KEYS, ctx);
@@ -694,6 +700,8 @@ fn man(c: &Ctx, t: &'static Table, ctx: &str, facing0: f64) -> Result<ManDef> {
         foxhole: opt_num(t, "foxhole_cover_m", ctx)?,
         alert_toward: c.opt_point(t, "alert_toward", ctx)?,
         squad: opt_u32(t, "squad", ctx)?.map(|n| n as usize),
+        second: opt_str(t, "second", ctx)?.map(|w| Ok::<_, Error>((w, opt_u32(t, "second_spare", ctx)?.unwrap_or(0)))).transpose()?,
+        radio: opt_str(t, "radio", ctx)?.map(|n| crate::org::net(n, &format!("{ctx}.radio")).map(|_| n)).transpose()?,
     })
 }
 
@@ -913,7 +921,7 @@ fn outcome(c: &Ctx, t: &'static Table) -> Result<OutcomeDef> {
 fn platforms(c: &Ctx, t: &'static Table) -> Vec<PlatformDef> {
     c.ok(tables(t, "platform", "scenario")).unwrap_or_default().into_iter().filter_map(|(pc, p)| {
         let pc = pc.replacen("scenario.", "", 1);
-        c.only(p, &["label", "type", "side", "at", "facing", "name", "quality", "crew", "hatch_open", "crew_weapon", "target", "order", "orders", "timetable"], &pc);
+        c.only(p, &["label", "type", "side", "at", "facing", "name", "quality", "crew", "hatch_open", "crew_weapon", "target", "phone", "order", "orders", "timetable"], &pc);
         c.ok((|| {
             let at = c.point_at(p, "at", &pc)?;
             let facing = c.facing_at(p, "facing", at, &pc)?;
@@ -936,6 +944,7 @@ fn platforms(c: &Ctx, t: &'static Table) -> Vec<PlatformDef> {
                 hatch_open: read::opt_bool(p, "hatch_open", &pc)?,
                 crew_weapon: opt_str(p, "crew_weapon", &pc)?,
                 target: read::opt_bool(p, "target", &pc)?,
+                phone: read::opt_bool(p, "phone", &pc)?,
                 orders, timetable,
             })
         })())

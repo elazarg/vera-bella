@@ -125,6 +125,25 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     let mut pshots: Vec<String> = vec![];
     let mut pstat: Vec<String> = vec![];
     let mut pstat_last: Vec<String> = vec![];
+    // Each vehicle's task and target as its commander's doctrine gives them (docs/15),
+    // written when they change: render/SCHEMA.md `ptask`.
+    let mut ptask: Vec<String> = vec![];
+    let mut ptask_last: Vec<String> = vec![];
+    // A vehicle's current target as [kind, id, x, y]: "v" a vehicle (platform index), "p" a
+    // person (index), "a" a point, "" none.
+    let vtarget = |sim: &rb_sim::Sim, k: usize| -> (&'static str, Option<(&'static str, i64, f64, f64)>) {
+        let w = &sim.w;
+        let Some((why, tgt)) = w.platforms[k].crew.iter().flatten().find_map(|c| sim.controllers[c.0 as usize].vehicle_task()) else { return ("", None) };
+        let t = tgt.map(|a| match a {
+            rb_core::control::AimPoint::Area(p) => ("a", -1, p.x, p.y),
+            rb_core::control::AimPoint::Contact(key) => match rb_core::platform::key_platform(key) {
+                Some(pid) if (pid.0 as usize) < w.platforms.len() => { let q = w.platforms[pid.0 as usize].pos; ("v", pid.0 as i64, q.x, q.y) }
+                _ if (key.0 as usize) < w.persons.len() => { let q = w.persons[key.0 as usize].pos; ("p", key.0 as i64, q.x, q.y) }
+                _ => ("", -1, 0.0, 0.0),
+            },
+        }).filter(|x| !x.0.is_empty());
+        (why, t)
+    };
     let outcome = loop {
         e.step(&mut sim);
         // Collect shot lines and hits every tick from the event log.
@@ -141,7 +160,10 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                 Event::Grenade { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},0", t, thrower.0, at.x, at.y)),
                 Event::Smoke { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},1", t, thrower.0, at.x, at.y)),
                 Event::Wounded { t, who, region, ais } => w2.push(format!("{:.2},{},{},{}", t, who.0, *region as u8, ais)),
-                Event::PlatformShot { t, platform, mount, by, round, from, aim } => pshots.push(format!("[{:.2},{},{},{},\"{}\",{:.1},{:.1},{:.1},{:.1}]", t, platform.0, mount, by.0, esc(round), from.x, from.y, aim.x, aim.y)),
+                Event::PlatformShot { t, platform, mount, by, round, from, aim } => {
+                    let tg = vtarget(&sim, platform.0 as usize).1.map_or("\"\",-1".to_string(), |x| format!("\"{}\",{}", x.0, x.1));
+                    pshots.push(format!("[{:.2},{},{},{},\"{}\",{:.1},{:.1},{:.1},{:.1},{}]", t, platform.0, mount, by.0, esc(round), from.x, from.y, aim.x, aim.y, tg))
+                }
                 _ => {}
             }
             if matches!(e, Event::Shot { .. } | Event::Detonation { .. } | Event::Hit { .. } | Event::NearMiss { .. } | Event::Grenade { .. } | Event::Smoke { .. } | Event::Wounded { .. }) { last_combat = sim.w.t; }
@@ -224,6 +246,12 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                     format!("{:.1},{:.1},{:.3},{:.3},{}", p.pos.x, p.pos.y, p.heading, p.turret_bearing(), st)
                 }).collect();
                 ptrack.push(format!("[{:.1},{}]", sim.w.t, row.join(",")));
+                ptask_last.resize(sim.w.platforms.len(), String::new());
+                for k in 0..sim.w.platforms.len() {
+                    let (why, tg) = vtarget(&sim, k);
+                    let rec = match tg { Some((kind, id, x, y)) => format!("\"{}\",\"{}\",{},{:.1},{:.1}", esc(why), kind, id, x, y), None => format!("\"{}\",\"\",-1,0,0", esc(why)) };
+                    if ptask_last[k] != rec { ptask.push(format!("[{:.1},{},{}]", sim.w.t, k, rec)); ptask_last[k] = rec; }
+                }
                 let w = &sim.w;
                 pstat_last.resize(w.platforms.len(), String::new());
                 for (k, p) in w.platforms.iter().enumerate() {
@@ -292,7 +320,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     ev2.pop();
     let (msgs, reasons, trace) = trace_json(w, &orders0);
     write!(s, "],\"msgs\":[{msgs}],\"reasons\":[{reasons}],\"trace\":[{trace}]").unwrap();
-    if !w.platforms.is_empty() { write!(s, ",{},\"pshots\":[{}],\"pstat\":[{}]", platforms_json(w, &ptrack), pshots.join(","), pstat.join(",")).unwrap(); }
+    if !w.platforms.is_empty() { write!(s, ",{},\"pshots\":[{}],\"pstat\":[{}],\"ptask\":[{}]", platforms_json(w, &ptrack), pshots.join(","), pstat.join(","), ptask.join(",")).unwrap(); }
     write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, sc.name, esc(sc.summary), sim.w.t).unwrap();
     (s, sim, outcome)
 }

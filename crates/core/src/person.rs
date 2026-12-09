@@ -90,6 +90,12 @@ pub struct Kit {
     /// Everything carried, kg (clothing, equipment, weapon, ammunition).
     pub carried_kg: f64,
     pub first_aid_dressings: u32,
+    /// A second weapon carried slung (an anti-tank weapon besides his rifle: a Panzerfaust, a
+    /// bazooka, a rifle grenade, a close-assault charge; docs/15). `Act::SwitchWeapon` takes it
+    /// in hand and slings the other.
+    pub second: Option<WeaponState>,
+    /// The radio set he carries (or works, aboard a vehicle the vehicle's), by the net it is on.
+    pub radio: Option<crate::c2::Net>,
 }
 
 #[derive(Clone, Debug)]

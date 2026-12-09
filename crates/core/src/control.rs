@@ -60,6 +60,16 @@ pub struct SelfView {
     /// Mid-utterance (voice, whistle or briefing a runner) until this time: no new utterance
     /// can start before it unless the current one is broken off with [`Act::Interrupt`].
     pub speaking_until: Option<Time>,
+    /// His slung second weapon (docs/15): its class and the rounds for it (loaded + spare).
+    pub second: Option<WeaponClass>,
+    pub second_rounds: u32,
+    /// Battle-sight zero of the weapon in hand and of the slung one, m: what a man knows of
+    /// the range his anti-tank weapon is meant for (a Panzerfaust 60's 60 m, a bazooka's 100 m,
+    /// a charge placed by hand ~2 m).
+    pub weapon_range_m: f64,
+    pub second_range_m: f64,
+    /// The net of the radio set he carries, if any.
+    pub radio: Option<crate::c2::Net>,
 }
 
 /// Where this person sits in the organisation and what they know of it.
@@ -222,6 +232,8 @@ pub enum Act {
     /// Fire mount `mount` of his vehicle at `at` (laid and fired by the mount's operator slot;
     /// `round`: the round to load next, None the one in the breech or the same type).
     FireMount { mount: u8, at: AimPoint, round: Option<crate::platform::RoundTypeId>, rounds: u32 },
+    /// Sling the weapon in hand and take up the second one (docs/15; busy a few seconds).
+    SwitchWeapon,
 }
 impl Act {
     /// Short name of the act's kind (event log).
@@ -233,7 +245,7 @@ impl Act {
             Act::Say { .. } => "say", Act::Interrupt => "interrupt", Act::Treat(_) => "treat", Act::Surrender => "surrender",
             Act::March { .. } => "march", Act::Strike { .. } => "strike",
             Act::Board { .. } => "board", Act::Dismount => "dismount", Act::Hatch(_) => "hatch", Act::Drive { .. } => "drive",
-            Act::Traverse(_) => "traverse", Act::FireMount { .. } => "fire mount",
+            Act::Traverse(_) => "traverse", Act::FireMount { .. } => "fire mount", Act::SwitchWeapon => "switch weapon",
         }
     }
 }
@@ -246,4 +258,7 @@ pub trait Controller: Send {
     /// Id of the order the last decision acted on (the one the controller selected among those
     /// held, its trigger considered), if any (for the event log and after-action review).
     fn active_order(&self) -> Option<u64> { None }
+    /// Aboard a vehicle and commanding it: the task he is on and what he is engaging (the
+    /// contact or point), for the replay (docs/15). None otherwise.
+    fn vehicle_task(&self) -> Option<(&'static str, Option<AimPoint>)> { None }
 }

@@ -30,6 +30,21 @@ pub const FEAR_R_M: f64 = 300.0;
 /// crews and infantry were trained on silhouettes; beyond ~1.5 km only "a tank").
 pub const RECOGNISE_M: f64 = 1500.0;
 
+/// Tank fright by training and situation (docs/15): green troops (3 months' training) ×1.6,
+/// trained (8 months) ×1, veterans (12 months) ×0.6, interpolated; ×0.5 in a hole or trench
+/// (men drilled to let a tank pass over their slit trench feared it less: the US and German
+/// "overrun" training of 1943-44, "Überrollen lassen"; grade C for the practice, D for the
+/// figures); ×0.7 with an anti-tank weapon of his own, in hand or slung (grade D).
+fn tank_fear_k(w: &rb_core::World, i: usize) -> f64 {
+    let p = &w.persons[i];
+    let m = p.skills.training_months;
+    let train = if m <= 3.0 { 1.6 } else if m <= 8.0 { 1.6 - 0.6 * (m - 3.0) / 5.0 } else if m <= 12.0 { 1.0 - 0.4 * (m - 8.0) / 4.0 } else { 0.6 };
+    let hole = if w.terrain.excavation_at(p.pos).is_some() { 0.5 } else { 1.0 };
+    let at = |ws: &Option<rb_core::person::WeaponState>| ws.as_ref().is_some_and(|ws| w.catalogue.weapon(ws.ty).class == rb_core::data::WeaponClass::AntiTank && ws.loaded + ws.spare > 0);
+    let means = if at(&p.kit.weapon) || at(&p.kit.second) { 0.7 } else { 1.0 };
+    train * hole * means
+}
+
 impl Sim {
     pub(super) fn platform_senses(&mut self, sched: &rb_core::ports::Schedule) {
         let t = self.w.t;
@@ -109,7 +124,7 @@ impl Sim {
             }
             // Forget what is long out of sight and hearing.
             pm.belief.vehicles.retain(|v| t - v.last_seen.max(v.last_heard) < 600.0);
-            if fear > 0.0 { pm.nerve.stress = (pm.nerve.stress + fear).min(1.0); }
+            if fear > 0.0 { let k = tank_fear_k(&self.w, i); let pm = &mut self.w.persons[i]; pm.nerve.stress = (pm.nerve.stress + fear * k).min(1.0); }
         }
     }
 }

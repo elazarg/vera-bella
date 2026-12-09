@@ -150,6 +150,39 @@ pub mod params {
         "multiplier on P(noticed) when nerve.suppression > 1 (head down); estimate");
     pub const HAND_MISREAD: Param = Param::new(0.04, "1", D, "P(a seen signal is misread as another); estimate");
 
+    // --- radio, vehicle telephone and hull, target indication (docs/15) ---------------------
+    pub const RADIO_CALL_S: Param = Param::new(3.0, "s", D,
+        "net call-up and procedure words before and after a voice message on a radio net (call sign, 'over'); estimate");
+    pub const RADIO_TANK_RANGE_M: Param = Param::new(8000.0, "m", C,
+        "tank sets on the move by voice: SCR-508/528 FM some 10 miles vehicle to vehicle (TM 11-600), Fu 5 (10 W) some 4-6 km by voice; \
+         the shorter German figure taken as the reliable range of both (beyond the battlefields modelled)");
+    pub const RADIO_INFANTRY_RANGE_M: Param = Param::new(1500.0, "m", C,
+        "SCR-536 'handie-talkie' about 1 mile over open ground, much less in woods and villages (TM 11-235; units' complaints); \
+         SCR-300 3-5 miles; the 536's figure taken for the platoon sets");
+    pub const RADIO_P_CLEAR_TANK: Param = Param::new(0.95, "1", D,
+        "P(a voice message on the tank net is understood) within range: FM sets worked well vehicle to vehicle; estimate");
+    pub const RADIO_P_CLEAR_INFANTRY: Param = Param::new(0.8, "1", D,
+        "P(understood) on an infantry set within range: the SCR-536 was fragile and its batteries short-lived; estimate");
+    pub const RADIO_P_CROSS_NET: Param = Param::new(0.1, "1", D,
+        "P(an infantry set's message reaches a tank crew): the SCR-536 (3.5-6 MHz AM) and the tank SCR-508/528 (20-27.9 MHz FM) \
+         could not talk; it worked only where a tank carried an infantry set or a liaison set was netted (after-action reports \
+         of 1944 call radio contact between tanks and infantry rarely working; Doubler, Closing with the Enemy, 1994); estimate");
+    pub const PHONE_S: Param = Param::new(2.0, "s", D, "taking the handset from the box on the hull and calling the crew; estimate");
+    pub const PHONE_P_CLEAR: Param = Param::new(0.95, "1", D,
+        "P(understood) on the infantry telephone (an EE-8 field telephone in a box on the rear of the hull, wired into the \
+         interphone; fitted in the field from mid-1944, e.g. 2nd Armored and 29th Infantry Divisions in Normandy; Doubler 1994); estimate");
+    pub const HULL_S: Param = Param::new(8.0, "s", D,
+        "climbing onto the hull, banging on the turret and shouting through the hatch or vision port; estimate");
+    pub const HULL_P_CLEAR_OPEN: Param = Param::new(0.85, "1", D, "P(understood) by a commander with his head out, shouted from the deck; estimate");
+    pub const HULL_P_CLEAR_SHUT: Param = Param::new(0.4, "1", D,
+        "P(understood) through a shut hatch over the engine: the banging is noticed, the words mostly not; estimate");
+    pub const INDICATE_S: Param = Param::new(3.0, "s", D, "a burst of tracer (or a smoke round) on the target and the watching of it; estimate");
+    pub const INDICATE_MAX_M: Param = Param::new(800.0, "m", D,
+        "farthest a target marked by tracer is picked out by the man it is meant for (tracer burns out at ~700-900 m); estimate");
+    pub const INDICATE_P_HEAD_OUT: Param = Param::new(0.8, "1", D, "P(noticed) by a man on foot or with his head out who can see the target; estimate");
+    pub const INDICATE_P_BUTTONED: Param = Param::new(0.3, "1", D,
+        "P(noticed) through periscopes and vision blocks (narrow fields, crews buttoned up saw little; docs/13 §5); estimate");
+
     /// All parameters, for the harness's provenance listing.
     pub fn all() -> Vec<(&'static str, Param)> {
         vec![
@@ -170,6 +203,13 @@ pub mod params {
             ("comms.hand_p_attending", HAND_P_ATTENDING), ("comms.hand_p_scanning", HAND_P_SCANNING),
             ("comms.hand_p_away", HAND_P_AWAY), ("comms.hand_suppressed_factor", HAND_SUPPRESSED_FACTOR),
             ("comms.hand_misread", HAND_MISREAD),
+            ("comms.radio_call_s", RADIO_CALL_S), ("comms.radio_tank_range_m", RADIO_TANK_RANGE_M),
+            ("comms.radio_infantry_range_m", RADIO_INFANTRY_RANGE_M), ("comms.radio_p_clear_tank", RADIO_P_CLEAR_TANK),
+            ("comms.radio_p_clear_infantry", RADIO_P_CLEAR_INFANTRY), ("comms.radio_p_cross_net", RADIO_P_CROSS_NET),
+            ("comms.phone_s", PHONE_S), ("comms.phone_p_clear", PHONE_P_CLEAR), ("comms.hull_s", HULL_S),
+            ("comms.hull_p_clear_open", HULL_P_CLEAR_OPEN), ("comms.hull_p_clear_shut", HULL_P_CLEAR_SHUT),
+            ("comms.indicate_s", INDICATE_S), ("comms.indicate_max_m", INDICATE_MAX_M),
+            ("comms.indicate_p_head_out", INDICATE_P_HEAD_OUT), ("comms.indicate_p_buttoned", INDICATE_P_BUTTONED),
         ]
     }
 }
@@ -185,7 +225,7 @@ pub fn source_level_db(channel: Channel) -> Option<f64> {
         Channel::Voice { shout: false } => Some(VOICE_NORMAL_DB_1M.v()),
         Channel::Voice { shout: true } => Some(VOICE_SHOUT_DB_1M.v()),
         Channel::Whistle => Some(WHISTLE_DB_1M.v()),
-        Channel::HandSignal | Channel::Runner { .. } => None,
+        Channel::HandSignal | Channel::Runner { .. } | Channel::Radio { .. } | Channel::Vehicle { .. } | Channel::Indicate => None,
     }
 }
 
@@ -205,6 +245,10 @@ pub fn expected_duration(content: &Content, channel: Channel) -> f64 {
         Channel::Whistle => whistle_blasts(content) as f64 * WHISTLE_S_PER_BLAST.v(),
         Channel::HandSignal => HAND_SIGNAL_S.v(),
         Channel::Runner { .. } => 0.0,
+        Channel::Radio { .. } => RADIO_CALL_S.v() + content.words() as f64 / VOICE_WORDS_PER_S.v(),
+        Channel::Vehicle { phone: true, .. } => PHONE_S.v() + content.words() as f64 / VOICE_WORDS_PER_S.v(),
+        Channel::Vehicle { phone: false, .. } => HULL_S.v() + content.words() as f64 / SHOUT_WORDS_PER_S.v(),
+        Channel::Indicate => INDICATE_S.v(),
     }
 }
 
@@ -402,6 +446,9 @@ pub fn summary(m: &Message) -> String {
         Channel::Whistle => "Whistle".to_string(),
         Channel::HandSignal => "Hand signal".to_string(),
         Channel::Runner { messenger } => format!("Runner {}", messenger.0),
+        Channel::Radio { net } => format!("Radio {net:?}"),
+        Channel::Vehicle { platform, phone } => format!("{} vehicle {}", if phone { "Telephone" } else { "Hull" }, platform.0),
+        Channel::Indicate => "Tracer".to_string(),
     };
     let to = match m.to {
         Addressee::Person(p) => format!("Person({})", p.0),
@@ -573,7 +620,62 @@ fn receive(w: &World, msg: &Message, r: PersonId, rng: &mut Rng) -> Outcome {
         }
         Channel::HandSignal => hand_signal(w, msg, r, src, dst, rng),
         Channel::Runner { .. } => Outcome::Lost("runner not handled by comms"),
+        Channel::Radio { net } => radio(w, msg, net, r, rng),
+        Channel::Vehicle { platform, phone } => at_vehicle(w, msg, platform, phone, r, rng),
+        Channel::Indicate => indicate(w, msg, r, rng),
     }
+}
+
+/// Does `r` have a set on `net`: his own, or (the tank net) the vehicle he is in?
+fn on_net(w: &World, r: PersonId, net: rb_core::c2::Net) -> bool {
+    let p = w.person(r);
+    p.kit.radio == Some(net) || (net == rb_core::c2::Net::Tank && w.aboard_of(r).is_some_and(|a| !w.platforms[a.platform.0 as usize].destroyed))
+}
+
+/// A voice message on a radio net (docs/15): received by the men with a set on the net within
+/// its range; a tank crew gets an infantry set's message only rarely (`RADIO_P_CROSS_NET`).
+/// Never by the enemy (other nets, other language, codes).
+fn radio(w: &World, msg: &Message, net: rb_core::c2::Net, r: PersonId, rng: &mut Rng) -> Outcome {
+    use rb_core::c2::Net;
+    let rp = w.person(r);
+    if rp.side != msg.sender_side { return Outcome::Lost("not on our nets") }
+    let cross = !on_net(w, r, net);
+    if cross && !(net == Net::Infantry && on_net(w, r, Net::Tank)) { return Outcome::Lost("no set on the net") }
+    let (range, p) = match net { Net::Tank => (RADIO_TANK_RANGE_M.v(), RADIO_P_CLEAR_TANK.v()), Net::Infantry => (RADIO_INFANTRY_RANGE_M.v(), RADIO_P_CLEAR_INFANTRY.v()) };
+    let d = msg.origin.dist(rp.pos);
+    let fall = (1.0 - (d - range) / (0.5 * range)).clamp(0.0, 1.0);
+    let p = p * fall * if cross { RADIO_P_CROSS_NET.v() } else { 1.0 };
+    let u = rng.f64();
+    if u < p { Outcome::Got(Reception::Clear, msg.content.clone()) }
+    else if u < p + 0.5 * (1.0 - p) * fall { Outcome::Got(Reception::Partial, partial(&msg.content, rng)) }
+    else { Outcome::Lost(if fall < 1.0 { "out of radio range" } else { "radio: not got through" }) }
+}
+
+/// At the vehicle: its telephone, or a man on the hull. Only the crew of `platform` receive it.
+fn at_vehicle(w: &World, msg: &Message, platform: rb_core::platform::PlatformId, phone: bool, r: PersonId, rng: &mut Rng) -> Outcome {
+    let Some(a) = w.aboard_of(r).filter(|a| a.platform == platform) else { return Outcome::Lost("not of that crew") };
+    let p = if phone { PHONE_P_CLEAR.v() } else if w.head_out(w.person(r), a) { HULL_P_CLEAR_OPEN.v() } else { HULL_P_CLEAR_SHUT.v() };
+    let u = rng.f64();
+    if u < p { Outcome::Got(Reception::Clear, msg.content.clone()) }
+    else if u < p + 0.6 * (1.0 - p) { Outcome::Got(Reception::Partial, partial(&msg.content, rng)) }
+    else { Outcome::Got(Reception::Garbled, Content::Command(Command::OnMe)) }
+}
+
+/// Tracer (or smoke) on a target: the addressee picks it out if he can see the target point
+/// within `INDICATE_MAX_M`, better on foot or with his head out than through periscopes.
+/// Only a target report (contact, armour) can be shown this way.
+fn indicate(w: &World, msg: &Message, r: PersonId, rng: &mut Rng) -> Outcome {
+    let at = match msg.content { Content::Report(Report::Contact { at, .. }) | Content::Report(Report::Armour { at, .. }) => at, _ => return Outcome::Lost("nothing to show") };
+    let rp = w.person(r);
+    if rp.side != msg.sender_side { return Outcome::Lost("enemy") }
+    if at.dist(rp.pos) > INDICATE_MAX_M.v() { return Outcome::Lost("too far to pick out the tracer") }
+    let eye = rp.eye(w.body_base(rp));
+    let tgt = at.with_z(w.ground_at(at) + 0.5);
+    let sight = w.terrain.sight(eye, tgt);
+    if sight.blocked { return Outcome::Lost("target not in view") }
+    let buttoned = w.aboard_of(r).is_some_and(|a| !w.head_out(rp, a));
+    let p = if buttoned { INDICATE_P_BUTTONED.v() } else { INDICATE_P_HEAD_OUT.v() } * sight.transmittance.clamp(0.0, 1.0) * w.smoke_transmittance(eye, tgt).clamp(0.0, 1.0);
+    if rng.chance(p) { Outcome::Got(Reception::Clear, msg.content.clone()) } else { Outcome::Lost("tracer not picked out") }
 }
 
 /// Level at the listener's head, dB SPL.

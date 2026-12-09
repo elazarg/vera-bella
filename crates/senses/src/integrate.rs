@@ -530,8 +530,19 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 Report::Wounded => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Wounded)); } }
                 // A report he could not make out is not taken as a position (he knows he did not
                 // understand it; the garbled version is wrong by up to ~80 m).
+                // A warning of enemy armour (docs/15): a vehicle he did not see himself is put
+                // where the report says, as last seen then; one he sees keeps his own sight.
+                Report::Armour { .. } if r.quality == rb_core::c2::Reception::Garbled => {}
+                Report::Armour { key: Some(key), at, observed_at } => {
+                    let enemy = Some(rb_core::Side(1 - my_side.0.min(1)));
+                    match b.vehicles.iter_mut().find(|v| v.key == key) {
+                        Some(v) => if !v.visible && observed_at > v.last_seen { v.pos = at; v.last_seen = observed_at; v.heard_only = false; },
+                        None => b.vehicles.push(rb_core::belief::VehicleContact { key, pos: at, err_m: k::REPORT_ERR_M.v(), side: enemy, class: Some(rb_core::platform::PlatformClass::Tank), heading: (r.msg.origin - at).angle(), turret_bearing: None, moving: false, visible: false, heard_only: false, last_seen: observed_at, last_heard: -1e9, last_fired: -1e9, knocked_out: false, type_name: None }),
+                    }
+                }
                 Report::Contact { .. } if r.quality == rb_core::c2::Reception::Garbled => {}
-                Report::Contact { at, err_m, count: _, side, observed_at } => {
+                Report::Contact { at, observed_at, .. } | Report::Armour { key: None, at, observed_at } => {
+                    let (err_m, side) = match *rep { Report::Contact { err_m, side, .. } => (err_m, side), _ => (0.0, Some(rb_core::Side(1 - my_side.0.min(1)))) };
                     // The sender's own error, the description's (REPORT_ERR_M), a partly heard
                     // report's (30 m per axis), and the report's age.
                     let partial = if r.quality == rb_core::c2::Reception::Partial { 30.0 * std::f64::consts::SQRT_2 } else { 0.0 };

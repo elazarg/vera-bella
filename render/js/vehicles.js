@@ -1,4 +1,4 @@
-// Vehicles (replay `platforms`, `ptrack`, `pshots`, `pstat`; render/SCHEMA.md, docs/14).
+// Vehicles (replay `platforms`, `ptrack`, `pshots`, `pstat`, `ptask`; render/SCHEMA.md, docs/14, docs/15).
 //
 // Each vehicle is a small lit mesh rebuilt every frame at true scale (or enlarged in readable
 // mode): hull, tracks and running gear, turret (turned to its recorded bearing) with mantlet
@@ -10,7 +10,8 @@
 // sparks where rounds strike, fire and a smoke column when burning. Hit marks at their points,
 // coloured by result (perforated red, stopped amber, bounced pale blue), when zoomed in; at
 // overview zoom a map symbol with status badges (overlay canvas). The inspector text of a
-// vehicle: crew by seat, parts, ammunition, the hit list.
+// vehicle: its commander's task and target (`ptask`) and its last shot, crew by seat, parts,
+// ammunition, the hit list; a selected vehicle shows a faint aim line to its target.
 import { BIO, LOOK, M, SCENE, Selection } from './state.js';
 import { SIDES, TUNE } from './config.js';
 import { clamp, fmtT, h2, lerp, rgb } from './math.js';
@@ -26,9 +27,11 @@ const MOB = /Engine|Transmission|Track/, FIRE = /MainGun|TurretRing/;
 // Replay data: per-vehicle state records, shots, aboard intervals (built once per replay).
 function prep() {
   if (M.vx && M.vx.src === M) return M.vx;
-  const P = M.platforms || [], n = P.length, X = { src: M, pst: P.map(() => []), shots: P.map(() => []), dist: [], stateAt: [], spec: [], aboard: new Map(), crew0: [] };
+  const P = M.platforms || [], n = P.length, X = { src: M, pst: P.map(() => []), shots: P.map(() => []), task: P.map(() => []), dist: [], stateAt: [], spec: [], aboard: new Map(), crew0: [] };
   for (const r of M.pstatRaw || []) { const [t, k, speed, crew, hatch, comps, ammo] = r; if (k < n) X.pst[k].push({ t, speed, crew, hatch, comps, ammo }); }
-  for (const s of M.pshotsRaw || []) { const [t, k, mount, by, round, fx, fy, ax, ay] = s; if (k < n) X.shots[k].push({ t, mount, by, round, fx, fy, ax, ay }); }
+  for (const s of M.pshotsRaw || []) { const [t, k, mount, by, round, fx, fy, ax, ay, tk, tid] = s; if (k < n) X.shots[k].push({ t, mount, by, round, fx, fy, ax, ay, tk: tk || '', tid: tid ?? -1 }); }
+  // the commander's task and target (docs/15; absent in older files)
+  for (const r of M.ptaskRaw || []) { const [t, k, why, tk, tid, tx, ty] = r; if (k < n) X.task[k].push({ t, why, tk, tid, tx, ty }); }
   P.forEach((v, k) => {
     // records missing (a replay written before pstat): crew from the static list, hatches shut
     if (!X.pst[k].length) X.pst[k].push({ t: 0, speed: 0, crew: v.crew.map(c => c[1]), hatch: v.crew.map(() => 0), comps: v.components.map(() => 'O').join(''), ammo: [] });
@@ -54,6 +57,16 @@ function prep() {
   });
   M.vx = X; return X;
 }
+// The commander's task and target at t (the last record at or before t), or null.
+function taskAt(k, t) { const L = prep().task[k]; let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m].t <= t) lo = m + 1; else hi = m; } return lo ? L[lo - 1] : null; }
+// Where a task's target is at t: a vehicle's or a person's place then, or the point.
+function targetPos(r, t) {
+  if (!r || !r.tk) return null;
+  if (r.tk === 'v') { const p = poseAt(r.tid, t); return p ? [p[0], p[1]] : [r.tx, r.ty]; }
+  if (r.tk === 'p') { const [s0, s1, fr] = sampleAt(M, t), ps = { ...PS }; personAt(M, r.tid, s0, s1, fr, ps); return Number.isFinite(ps.x) ? [ps.x, ps.y] : [r.tx, r.ty]; }
+  return [r.tx, r.ty];
+}
+const TGT = (r) => !r || !r.tk ? 'none' : r.tk === 'v' ? (M.platforms[r.tid]?.name || `vehicle ${r.tid}`) : r.tk === 'p' ? (M.persons[r.tid]?.name || `person ${r.tid}`) : `area ${Math.round(r.tx)}, ${Math.round(r.ty)}`;
 function recAt(k, t) { const L = prep().pst[k]; let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m].t <= t) lo = m + 1; else hi = m; } return L[Math.max(0, lo - 1)]; }
 // The vehicle and seat person i sits in at time t, or null.
 export function aboardAt(i, t) {
@@ -396,7 +409,7 @@ export function buildVehicles(C) {
     const S = prep().spec[k], st = statusAt(k, t), rec = recAt(k, t), sc = vehScale(v, C.k), sel = Selection.veh === k, hov = Selection.vhover === k;
     const fr = buildMesh(k, v, S, pose, t, st, rec, sc, sel || hov);
     const [x, y, hd] = pose, g = groundZ(x, y), L = S.L * sc, W = S.W * sc, c = Math.cos(hd), s = Math.sin(hd);
-    FR[k] = { pose, S, fr, st, sc };
+    FR[k] = { pose, S, fr, st, sc, t };
     // shadows: a contact shadow under the hull and the cast shadow along the sun
     decRect(dec, A.shadow, x, y, g, c, s, L * 0.6, W * 0.62, 0.6);
     for (const f of [-0.3, 0, 0.3]) dec.push(x + c * L * f, y + s * L * f, g, (S.T + (v.turret ? v.turret.height_m * 0.6 : 0)) * sc, W * 0.5, W * 0.55, 0, 0, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.42);
@@ -552,6 +565,16 @@ export function drawVehicleOverlay(og) {
       let bx = small ? sx + 13 : sx + 8, by = small ? sy - 14 : sy - Math.max(26, lenPx * 0.5 + 18) - 22;
       for (const b of badges) { badge(og, bx, by, b); bx += 13; }
     }
+    // a faint aim line to the commander's current target when the vehicle is selected (docs/15)
+    if (Selection.veh === k && !st.ko) {
+      const tp = targetPos(taskAt(k, F.t), F.t);
+      if (tp) {
+        const [tx, ty] = project(tp[0], tp[1], groundZ(tp[0], tp[1]) + 1);
+        og.save(); og.strokeStyle = rgb(mc, 1, 0.45); og.lineWidth = 1.2; og.setLineDash([5, 4]);
+        og.beginPath(); og.moveTo(sx, sy); og.lineTo(tx, ty); og.stroke(); og.setLineDash([]);
+        og.beginPath(); og.arc(tx, ty, 5, 0, 7); og.stroke(); og.restore();
+      }
+    }
     if (Selection.veh === k || Selection.vhover === k) {
       const txt = `${v.name} · ${v.type}`, ty = sy - Math.max(26, lenPx * 0.5 + 18);
       og.font = '11px "Courier New", monospace'; const w = og.measureText(txt).width + 10;
@@ -622,7 +645,10 @@ export function vehicleInspect(k, t) {
   const state = st.destroyed ? 'destroyed' : st.burning ? 'burning' : st.ko ? 'knocked out' : 'running';
   const flags = [st.mob && 'mobility kill', st.fire && 'firepower kill'].filter(Boolean).join(', ');
   const spd = speedAt(k, t);
+  const task = taskAt(k, t), lastShot = X.shots[k].filter(s => s.t <= t).pop();
   const rows = [['Type', `${v.type} (${v.class.replace(/_/g, ' ')})`], ['Side', M.meta.sides?.[v.side] || SIDES[v.side % SIDES.length].name], ['State', state + (flags ? ' · ' + flags : '')],
+    ...(task ? [['Task', task.why || '—'], ['Target', TGT(task)]] : []),
+    ...(lastShot ? [['Last shot', `${fmtT(lastShot.t)} ${lastShot.round} at ${lastShot.tk ? TGT({ tk: lastShot.tk, tid: lastShot.tid, tx: lastShot.ax, ty: lastShot.ay }) : `${Math.round(lastShot.ax)}, ${Math.round(lastShot.ay)}`}`]] : []),
     ['Movement', spd > 0.3 ? `${spd.toFixed(1)} m/s` : 'halted'], ['Position', p ? `${p[0].toFixed(0)}, ${p[1].toFixed(0)} m` : '—']];
   // parts: tracks grouped, the rest one by one
   const parts = []; const trk = { O: 0, D: 0, X: 0 };
@@ -647,7 +673,7 @@ export function vehicleInspect(k, t) {
     `<div class="sec">Parts</div>` + parts.map(([n, s, note]) => row(esc(n), note || SC[s][0], SC[s][1])).join('') +
     (ammo.length ? `<div class="sec">Ammunition</div>` + ammo.map(([n, a]) => row(esc(n), a)).join('') : '') +
     `<div class="sec">Hits (${hits.length})</div>` + (hitRows || '<div class="row"><span>none yet</span></div>');
-  const key = k + '|' + rec.t + '|' + hits.length + '|' + state + '|' + (spd > 0.3 ? Math.round(spd * 2) : 0) + '|' + (p ? Math.round(p[0] / 5) + ',' + Math.round(p[1] / 5) : '') + '|' + crew.map(c => c[2]).join();
+  const key = k + '|' + rec.t + '|' + (task ? task.t : '') + '|' + (lastShot ? lastShot.t : '') + '|' + hits.length + '|' + state + '|' + (spd > 0.3 ? Math.round(spd * 2) : 0) + '|' + (p ? Math.round(p[0] / 5) + ',' + Math.round(p[1] / 5) : '') + '|' + crew.map(c => c[2]).join();
   return { key, title: v.name, kicker: `Vehicle · #${k} · ${v.class.replace(/_/g, ' ')}`, html };
 }
 // Short text of a crewman's vehicle for his own inspector.

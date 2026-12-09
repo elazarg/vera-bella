@@ -222,6 +222,9 @@ pub struct Sim {
 /// upright pace. Grade D: a crouched gait is roughly half to two thirds of the upright one, and a
 /// 1.2 m trench with traverses slows him further (estimate).
 pub const CROUCH_SPEED_F: f64 = 0.6;
+/// Time to sling one weapon and take up the other, s (grade D: unsling a bazooka or raise and
+/// arm a Panzerfaust's sight, a few seconds; docs/15).
+pub const SWITCH_WEAPON_S: f64 = 3.0;
 pub fn base_speed(p: Pace) -> f64 { match p { Pace::Crawl => 0.4, Pace::Walk => 1.5, Pace::Quick => 2.7, Pace::Rush => 4.2 } }
 
 /// Metabolic rate while walking with a load, W (Pandolf, Givoni & Goldman 1977).
@@ -853,6 +856,16 @@ impl Sim {
             Act::March { to, speed } => self.march(who, to, speed),
             Act::Strike { at } => self.strike(who, at),
             Act::Board { .. } | Act::Dismount | Act::Hatch(_) | Act::Drive { .. } | Act::Traverse(_) | Act::FireMount { .. } => self.refuse(who, "no vehicle"),
+            Act::SwitchWeapon => {
+                // Sling one weapon, take up the other (a Panzerfaust's sight raised and armed, a
+                // bazooka unslung; docs/15): busy for `SWITCH_WEAPON_S`.
+                if !self.free(who) { return self.refuse(who, "busy") }
+                if p.kit.second.is_none() { return self.refuse(who, "no second weapon") }
+                let pm = self.w.person_mut(who);
+                std::mem::swap(&mut pm.kit.weapon, &mut pm.kit.second);
+                pm.aim = None;
+                pm.busy = Busy::ChangingPosture { until: t + SWITCH_WEAPON_S };
+            }
         }
     }
 
@@ -1112,6 +1125,43 @@ impl Sim {
             Channel::HandSignal => {
                 if arms < 0.3 { return self.refuse(who, "cannot signal") }
                 let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: 1.5 };
+                self.models.comms.emit(&self.w, msg);
+                self.stats.msgs_sent += 1;
+            }
+            // Radio, the telephone or the hull of a vehicle, target indication (docs/15): the
+            // means are checked here, reception in rb-comms.
+            Channel::Radio { net } => {
+                let aboard = self.w.aboard_of(who).is_some();
+                let has = self.w.person(who).kit.radio == Some(net) || (aboard && net == rb_core::c2::Net::Tank);
+                if !has { return self.refuse(who, "no set on that net") }
+                let dur = rb_comms::expected_duration(&content, channel);
+                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                self.models.comms.emit(&self.w, msg);
+                let pm = self.w.person_mut(who);
+                if matches!(pm.busy, Busy::Free) { pm.busy = Busy::Speaking { until: t + dur }; }
+                self.speaking[who.0 as usize] = Some((id, t + dur, channel));
+                self.stats.msgs_sent += 1;
+            }
+            Channel::Vehicle { platform, phone } => {
+                if self.w.aboard_of(who).is_some() { return self.refuse(who, "aboard") }
+                let Some(pl) = self.w.platforms.get(platform.0 as usize) else { return self.refuse(who, "no such vehicle") };
+                if pl.side != p_side || pl.destroyed { return self.refuse(who, "not a friendly vehicle") }
+                let reach = 0.5 * self.w.platform_type(platform).hull.length_m + 2.0;
+                if pl.pos.dist(p_pos) > reach { return self.refuse(who, "not at the vehicle") }
+                if phone && !self.w.phones.contains(&platform) { return self.refuse(who, "no telephone on it") }
+                let dur = rb_comms::expected_duration(&content, channel);
+                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
+                self.models.comms.emit(&self.w, msg);
+                let pm = self.w.person_mut(who);
+                if matches!(pm.busy, Busy::Free) { pm.busy = Busy::Speaking { until: t + dur }; }
+                // On the hull he stands up on the deck to bang on the turret and shout.
+                if !phone { pm.posture = Posture::Standing; pm.move_to = None; }
+                self.speaking[who.0 as usize] = Some((id, t + dur, channel));
+                self.stats.msgs_sent += 1;
+            }
+            Channel::Indicate => {
+                let dur = rb_comms::expected_duration(&content, channel);
+                let msg = Message { id, sender: who, sender_side: p_side, channel, to, content, emitted_at: t, origin: p_pos, duration_s: dur };
                 self.models.comms.emit(&self.w, msg);
                 self.stats.msgs_sent += 1;
             }
@@ -1416,7 +1466,10 @@ impl Views<'_> {
             aiming: p.aim.as_ref().map(|a| a.at), aim_since: p.aim.as_ref().map(|a| a.since),
             refused: self.refused[id.0 as usize].clone(), noise_db: self.w.noise.level_at(p.pos, self.w.t), smoke_grenades: p.kit.smoke_grenades,
             carrying_message: p.carrying.is_some(), carry_to: p.carrying.as_ref().map(|c| c.1),
-            speaking_until: self.speaking[id.0 as usize].map(|s| s.1).filter(|&u| u > self.w.t + 1e-9) }
+            speaking_until: self.speaking[id.0 as usize].map(|s| s.1).filter(|&u| u > self.w.t + 1e-9),
+            second: p.kit.second.as_ref().map(|ws| self.w.catalogue.weapon(ws.ty).class), second_rounds: p.kit.second.as_ref().map_or(0, |ws| ws.loaded + ws.spare),
+            weapon_range_m: p.kit.weapon.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()), second_range_m: p.kit.second.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()),
+            radio: p.kit.radio }
     }
 
     fn billet_view(&self, id: PersonId) -> BilletView {

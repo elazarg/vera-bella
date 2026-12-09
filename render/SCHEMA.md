@@ -254,8 +254,19 @@ vehicle in index order; bearings in rad (0 east, counter-clockwise); state 0 run
 out, 2 burning, 3 destroyed. Vehicle events are in `events2` with kind `vehicle` (hits, parts
 disabled, fires, knock-outs, men getting out, men run over), not in the v1 `events`.
 
-`pshots` = `[[t, k, mount, shooter, round, from_x, from_y, aim_x, aim_y], …]`: every shot of a
-vehicle's mounts (main gun and machine guns), in time order; these are not in the persons' shots.
+`pshots` = `[[t, k, mount, shooter, round, from_x, from_y, aim_x, aim_y, target_kind, target_id], …]`:
+every shot of a vehicle's mounts (main gun and machine guns), in time order; these are not in the
+persons' shots. `target_kind` / `target_id` (added later, absent in older files): what the
+commander was engaging when it was fired: `"v"` a vehicle (index in `platforms`), `"p"` a person
+(index in `persons`), `"a"` a point (the aim), `""` none (-1).
+
+`ptask` = `[[t, k, why, target_kind, target_id, target_x, target_y], …]` (added later, docs/15):
+vehicle k's task as its commander's doctrine gives it (`why`: "drive", "wait for the infantry",
+"wait: infantry lead in close country", "overwatch halt", "engage tank", "HE on infantry", "HE on a
+target the infantry showed", "back out of a frontal threat", …) and its target (kinds as in
+`pshots`; the place is where the target was at `t`), written at the 1 s samples when either
+changes. The viewer shows them in the vehicle inspector and draws a faint aim line from a
+selected vehicle to its target.
 
 `pstat` = `[[t, k, speed_mps, [person per seat or -1], [hatch open 0/1 per seat], parts, ammo], …]`:
 vehicle k's state, written at the 1 s samples when anything in it changed (speed to 0.5 m/s).
@@ -263,7 +274,7 @@ vehicle k's state, written at the 1 s samples when anything in it changed (speed
 destroyed. `ammo` per mount: `[round in the breech or "", [[round, stowed], …], belt rounds]`.
 A man is aboard (and not drawn as a figure) while a record lists him in a seat.
 
-`pshots`, `pstat`, `slots`, `mounts` and the hit obliquity were added later (still v3, additive);
+`pshots`, `pstat`, `ptask`, the shot targets, `slots`, `mounts` and the hit obliquity were added later (still v3, additive);
 without them the viewer takes the crew from `crew`, hatches shut, parts working.
 
 The viewer (`js/vehicles.js`) draws each vehicle as a lit mesh at true scale (enlarged in readable

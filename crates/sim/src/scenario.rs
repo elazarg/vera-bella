@@ -102,7 +102,7 @@ impl<'a> Builder<'a> {
             body: Body::default(), nerve: Nerve::default(),
             skills: Skills { hold_mrad: hold, fieldcraft: (0.5 + 0.15 * r.normal()).clamp(0.1, 0.95), leadership: if leader { (0.65 + 0.15 * r.normal()).clamp(0.2, 1.0) } else { (0.35 + 0.1 * r.normal()).clamp(0.0, 0.8) }, training_months: q.training_months, combat_days: 0.0 },
             // Carried load: clothing/equipment ~15 kg (grade D estimate, cf. FM 21-18 fighting load), weapon, ammunition (WeaponType::cartridge_kg).
-            kit: Kit { weapon: Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false }), grenades, smoke_grenades: if leader { 1 } else { 0 }, grenade_type, smoke_type, carried_kg: 15.0 + wmass + spare as f64 * cartridge_kg + grenades as f64 * grenade_kg, first_aid_dressings: 1 },
+            kit: Kit { weapon: Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false }), grenades, smoke_grenades: if leader { 1 } else { 0 }, grenade_type, smoke_type, carried_kg: 15.0 + wmass + spare as f64 * cartridge_kg + grenades as f64 * grenade_kg, first_aid_dressings: 1, second: None, radio: None },
             physio: Physio { mass_kg: (70.0 + 7.0 * r.normal()).clamp(55.0, 95.0), energy_kj: 0.0, fatigue: 0.0 },
             busy: Busy::Free, aim: None, last_shot_t: -1e9, watch: None, belief: Belief::default(), carrying: None, out_of_action: false,
         };
@@ -111,11 +111,31 @@ impl<'a> Builder<'a> {
         id
     }
 
+    /// Give a man a second weapon slung (with its spare rounds) and a radio set (docs/15); his
+    /// load grows by their mass. Nothing changes when neither is given.
+    pub fn issue(&mut self, id: PersonId, second: Option<(&str, u32)>, radio: Option<&str>) {
+        if let Some((w, spare)) = second {
+            let wt = self.w.catalogue.find(w).unwrap_or_else(|| panic!("unknown weapon {w}"));
+            let t = self.w.catalogue.weapon(wt);
+            let (cap, kg) = (t.capacity, t.mass_kg.v() + spare as f64 * t.cartridge_kg.v());
+            let p = self.w.person_mut(id);
+            p.kit.second = Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false });
+            p.kit.carried_kg += kg;
+        }
+        if let Some(n) = radio {
+            let net = rb_data::org::net(n, "radio").unwrap_or_else(|e| panic!("{e}"));
+            let p = self.w.person_mut(id);
+            p.kit.radio = Some(net);
+            // SCR-536 with its batteries ~2.3 kg (5 lb; TM 11-235 as commonly quoted, grade B).
+            p.kit.carried_kg += if net == rb_core::c2::Net::Infantry { 2.3 } else { 0.0 };
+        }
+    }
+
     pub fn jitter(&mut self, sd: f64) -> V2 { V2::new(self.rng.gauss(0.0, sd), self.rng.gauss(0.0, sd)) }
 }
 
 pub fn empty_world(seed: u64, terrain: Terrain, catalogue: Catalogue) -> World {
-    World { t: 0.0, tick: 0, dt: 0.1, seed, terrain, catalogue, sides: vec![SideInfo { name: "US".into() }, SideInfo { name: "German".into() }], persons: vec![], units: vec![], noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 2.0 }, log: EventLog::default(), next_msg: 1, wind: V2::new(3.0, 0.0), smoke: vec![], thrown: vec![], blank_fire: false, fires: vec![], light: Default::default(), platforms: vec![], aboard: vec![] }
+    World { t: 0.0, tick: 0, dt: 0.1, seed, terrain, catalogue, sides: vec![SideInfo { name: "US".into() }, SideInfo { name: "German".into() }], persons: vec![], units: vec![], noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 2.0 }, log: EventLog::default(), next_msg: 1, wind: V2::new(3.0, 0.0), smoke: vec![], thrown: vec![], blank_fire: false, fires: vec![], light: Default::default(), platforms: vec![], aboard: vec![], phones: vec![] }
 }
 
 /// Offset of member `i` in a formation, in the leader's frame (x forward, y left), m.
@@ -149,7 +169,8 @@ pub fn build_unit(b: &mut Builder, org: &str, centre: V2, facing: f64, frontage:
     let hq = centre - fwd * h.behind_m;
     for (i, m) in h.group.roster(&flag).into_iter().enumerate() {
         let j = b.jitter(h.group.jitter_m);
-        b.person(plt, m.role, m.weapon, m.spare, m.grenades.unwrap_or(h.group.grenades), hq + left * (i as f64 * h.step_m + h.first_m) + j, facing, q);
+        let id = b.person(plt, m.role, m.weapon, m.spare, m.grenades.unwrap_or(h.group.grenades), hq + left * (i as f64 * h.step_m + h.first_m) + j, facing, q);
+        b.issue(id, m.second, m.radio);
     }
     let mid = (sqs.names.len() as f64 - 1.0) / 2.0;
     for (s, name) in sqs.names.iter().enumerate() {
@@ -163,7 +184,8 @@ pub fn build_unit(b: &mut Builder, org: &str, centre: V2, facing: f64, frontage:
         for (i, m) in sqs.group.roster(&flag).into_iter().enumerate() {
             let o = formation_offset(sqs.formation, i, sqs.place_interval_m);
             let j = b.jitter(sqs.group.jitter_m);
-            b.person(sq, m.role, m.weapon, m.spare, m.grenades.unwrap_or(sqs.group.grenades), base + fwd * o.x + left * o.y + j, facing, q);
+            let id = b.person(sq, m.role, m.weapon, m.spare, m.grenades.unwrap_or(sqs.group.grenades), base + fwd * o.x + left * o.y + j, facing, q);
+            b.issue(id, m.second, m.radio);
         }
     }
     plt

@@ -110,6 +110,10 @@ pub struct Member {
     pub only: Option<&'static str>,
     /// Hand grenades he carries, if not his group's number.
     pub grenades: Option<u32>,
+    /// A second weapon slung besides his own (an anti-tank weapon; docs/15) and its spare
+    /// rounds, and the net of the radio set he carries.
+    pub second: Option<(&'static str, u32)>,
+    pub radio: Option<&'static str>,
 }
 
 impl Member {
@@ -180,7 +184,7 @@ fn group(t: &'static Table, ctx: &str) -> Result<Group> {
     for (i, v) in read::array(t, "members", ctx)?.iter().enumerate() {
         let ctx = format!("{ctx}.members[{i}]");
         let m = v.as_table().ok_or_else(|| Error(format!("{ctx}: expected {{ role, weapon, spare }}")))?;
-        read::only(m, &["role", "weapon", "spare", "unless", "only", "grenades"], &ctx)?;
+        read::only(m, &["role", "weapon", "spare", "unless", "only", "grenades", "second", "second_spare", "radio"], &ctx)?;
         let flag = |k: &str| m.get(k).map(|_| read::string(m, k, &ctx)).transpose();
         members.push(Member {
             role: role(read::string(m, "role", &ctx)?, &ctx)?,
@@ -189,9 +193,16 @@ fn group(t: &'static Table, ctx: &str) -> Result<Group> {
             unless: flag("unless")?,
             only: flag("only")?,
             grenades: m.get("grenades").map(|_| read::int(m, "grenades", &ctx).and_then(|g| u32::try_from(g).map_err(|_| Error(format!("{ctx}.grenades: too large"))))).transpose()?,
+            second: flag("second")?.map(|w| Ok::<_, Error>((w, m.get("second_spare").map(|_| read::int(m, "second_spare", &ctx)).transpose()?.unwrap_or(0) as u32))).transpose()?,
+            radio: flag("radio")?.map(|n| net(n, &format!("{ctx}.radio")).map(|_| n)).transpose()?,
         });
     }
     Ok(Group { members, grenades: u32::try_from(read::int(t, "grenades", ctx)?).map_err(|_| Error(format!("{ctx}.grenades: too large")))?, jitter_m: read::num(t, "jitter_m", ctx)? })
+}
+
+/// A radio net's name: "tank" or "infantry" (rb-core `c2::Net`).
+pub fn net(s: &str, ctx: &str) -> Result<rb_core::c2::Net> {
+    match s { "tank" => Ok(rb_core::c2::Net::Tank), "infantry" => Ok(rb_core::c2::Net::Infantry), _ => Err(Error(format!("{ctx}: unknown radio net {s:?} (tank, infantry)"))) }
 }
 
 pub fn unit(pack: &'static Pack, id: &str) -> Result<OrgUnit> {

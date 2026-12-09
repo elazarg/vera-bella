@@ -11,7 +11,8 @@
 //! [`TankHunt`]: a man with an anti-tank weapon works toward the flank of an enemy tank he
 //! knows of to within his weapon's range and fires from kneeling once aimed.
 use crate::util::current_order;
-use rb_core::c2::Task;
+use rb_core::belief::ContactKey;
+use rb_core::c2::{Addressee, Channel, Command, Content, Net, Order, Report, Task};
 use rb_core::control::{Act, AimPoint, Observation, VehicleView};
 use rb_core::data::WeaponClass;
 use rb_core::person::{NerveState, Pace, Posture};
@@ -36,10 +37,10 @@ pub const AMBUSH_M: f64 = 400.0;
 /// `HATCH_SHUT_M` (grade T).
 pub const HATCH_SHUT_S: f64 = 30.0;
 pub const HATCH_SHUT_M: f64 = 150.0;
-/// Infantry anti-tank weapons: fired within this range, m, stalked from up to this (grade T;
-/// drafts/platforms.toml bazooka effective 120 m, Panzerfaust 60 m nominal 60).
+/// Infantry anti-tank weapons: fired within this range at most (and within the weapon's own
+/// battle-sight range: a Panzerfaust 60 at 60 m), m (grade T; drafts/platforms.toml bazooka
+/// effective 120 m, Panzerfaust 60 m nominal 60).
 pub const AT_FIRE_M: f64 = 90.0;
-pub const AT_STALK_M: f64 = 400.0;
 /// Aiming time before an anti-tank shot, s (grade T).
 pub const AT_AIM_S: f64 = 2.0;
 /// Reversing out of the sight of a tank whose gun beats our front and whose front our gun
@@ -47,6 +48,29 @@ pub const AT_AIM_S: f64 = 2.0;
 /// US crews' practice against Panthers: back into defilade and look for a flank).
 pub const BACK_OFF_M: f64 = 40.0;
 pub const BACK_HOLD_S: f64 = 60.0;
+
+// --- Tanks with infantry (docs/15) ------------------------------------------------------------
+/// In open country a tank may lead the infantry it works with by up to this, m: tanks led or
+/// overwatched across open ground, the infantry following 50-100 m behind (FM 17-36, 1944,
+/// Employment of Tanks with Infantry; FM 7-10, 1944; grade C for the practice, the figure D).
+pub const TANK_LEAD_OPEN_M: f64 = 150.0;
+/// In close country (a village, woods, hedgerows) the infantry lead and protect the tanks from
+/// close anti-tank weapons; the tank keeps this far behind their front, m (FM 17-36; Doubler,
+/// Closing with the Enemy, 1994, on the hedgerows and villages; grade C, the figure D).
+pub const INF_LEAD_CLOSE_M: f64 = 15.0;
+/// Friendly infantry counted as the tank's own: seen within this along and across its route, m.
+pub const COOP_RANGE_M: f64 = 500.0;
+/// In open country under fire (or with the enemy known near), the tank moves in bounds of this,
+/// m, halting to overwatch this long, s (grade D).
+pub const BOUND_M: f64 = 120.0;
+pub const OVERWATCH_S: f64 = 15.0;
+/// "Move up" from the infantry overrides waiting for this long, s; "hold" holds this long, s.
+pub const URGED_S: f64 = 45.0;
+pub const HOLD_S: f64 = 45.0;
+/// A target shown by the infantry (tracer, telephone, hull, radio) is engaged this long, s.
+pub const INDICATED_S: f64 = 45.0;
+/// Enemy armour seen is called on the tank net once per vehicle per this long, s.
+pub const ARMOUR_CALL_S: f64 = 120.0;
 
 fn rank(r: SlotRole) -> u8 { match r { SlotRole::Commander => 0, SlotRole::Gunner => 1, SlotRole::Loader => 2, SlotRole::Driver => 3, SlotRole::BowGunner => 4, SlotRole::Passenger => 5 } }
 
@@ -70,6 +94,35 @@ fn task_place(t: &Task) -> (Option<V2>, Option<V2>) {
     }
 }
 
+/// Is the country close (houses, walls, woods, hedgerows) about `p` and ahead of it along
+/// `dir`? Sampled every 25 m for 100 m ahead within 40 m either side: close when a third of the
+/// samples have a wall or bank higher than 1 m within 15 m or vegetation over 2 m.
+pub(crate) fn close_country(map: &rb_core::terrain::Terrain, p: V2, dir: V2) -> bool {
+    let (mut n, mut close) = (0, 0);
+    for k in 0..5 {
+        for s in [-40.0, 0.0, 40.0] {
+            let q = p + dir * (k as f64 * 25.0) + dir.perp() * s;
+            if !map.contains(q) { continue }
+            n += 1;
+            let mut wall = false;
+            map.for_walls_near(q, 15.0, |_, w| if !wall && w.height_m > 1.0 && rb_core::geom::point_segment(q, w.a, w.b).0 < 15.0 { wall = true; });
+            if wall || map.veg_at(q).0 > 2.0 { close += 1; }
+        }
+    }
+    n > 0 && close * 3 >= n
+}
+
+/// Friendly infantry a vehicle's crew believe in: comrades on foot seen in the last minute
+/// (not men close by a friendly vehicle, its crew), within `COOP_RANGE_M`.
+pub(crate) fn our_infantry(obs: &Observation, at: V2) -> Vec<V2> {
+    let t = obs.t;
+    let friendly_v: Vec<V2> = obs.belief.vehicles.iter().filter(|c| c.side == Some(obs.me.side)).map(|c| c.pos).collect();
+    obs.belief.friends.iter()
+        .filter(|f| t - f.at < 60.0 && f.status != rb_core::belief::FriendStatus::Down && f.pos.dist(at) < COOP_RANGE_M)
+        .filter(|f| !friendly_v.iter().any(|v| v.dist(f.pos) < 4.0) && f.pos.dist(at) > 4.0)
+        .map(|f| f.pos).collect()
+}
+
 /// The crew drill of a man aboard a vehicle.
 #[derive(Default)]
 pub struct Crew {
@@ -80,6 +133,19 @@ pub struct Crew {
     bail_stage: u8,
     /// Backing out of a frontal threat's sight: the place backed to, and holding until.
     backing: Option<(V2, Time)>,
+    /// Commanding the vehicle at the last step (for the replay), and what he engages.
+    pub commanding: bool,
+    pub target: Option<AimPoint>,
+    /// A target the infantry showed him, and when.
+    indicated: Option<(V2, Time)>,
+    /// "Move up" heard until; "hold" heard until.
+    urged_until: Time,
+    hold_until: Time,
+    /// Bounding in open country: where the bound began, and halted to overwatch until.
+    bound_from: Option<V2>,
+    overwatch_until: Time,
+    /// Enemy vehicles he has called on the tank net, and when.
+    called: Vec<(ContactKey, Time)>,
 }
 
 impl Crew {
@@ -95,7 +161,22 @@ impl Crew {
             self.bailed = Some(v.pos);
             return vec![Act::Dismount];
         }
-        if !commands(v) { self.why = "crew"; return vec![] }
+        self.commanding = commands(v);
+        if !self.commanding { self.why = "crew"; self.target = None; return vec![] }
+        self.target = None;
+        self.why = "watch";
+        // What the infantry tell him (docs/15): a target shown by tracer or over the telephone,
+        // the hull or the radio; "move up"; "hold". Only by those means (overheard talk among
+        // the infantry is theirs).
+        for r in obs.inbox {
+            if r.msg.sender_side != me.side || !matches!(r.msg.channel, Channel::Vehicle { .. } | Channel::Indicate | Channel::Radio { .. }) { continue }
+            match &r.understood {
+                Content::Report(Report::Contact { at, .. }) if r.msg.channel != Channel::Radio { net: Net::Tank } => self.indicated = Some((*at, t)),
+                Content::Command(Command::Advance | Command::Forward) => { self.urged_until = t + URGED_S; self.hold_until = 0.0; }
+                Content::Command(Command::Halt) => self.hold_until = t + HOLD_S,
+                _ => {}
+            }
+        }
         let mut acts = vec![];
         let under_fire = obs.belief.under_fire_at.is_some_and(|u| t - u < HATCH_SHUT_S);
         let enemy_inf: Vec<(V2, f64, rb_core::belief::ContactKey, bool)> = obs.belief.contacts.iter()
@@ -130,6 +211,15 @@ impl Crew {
             })
             .filter(|x| x.1 < AP_RANGE_M && !hold_fire)
             .collect::<Vec<_>>();
+        // Enemy armour seen is called on the tank net, so every tank of ours knows of it (the
+        // radio was the tanks' great advantage over infantry: SCR-508/528, Fu 5; docs/15).
+        if obs.me.speaking_until.is_none() && !matches!(obs.me.busy, rb_core::person::Busy::Speaking { .. }) {
+            self.called.retain(|c| t - c.1 < ARMOUR_CALL_S);
+            if let Some(c) = obs.belief.vehicles.iter().find(|c| c.side.is_some_and(|s| s != me.side) && c.visible && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && !self.called.iter().any(|x| x.0 == c.key)) {
+                self.called.push((c.key, t));
+                acts.push(Act::Say { channel: Channel::Radio { net: Net::Tank }, to: Addressee::All, content: Content::Report(Report::Armour { key: Some(c.key), at: c.pos, observed_at: t }) });
+            }
+        }
         // The threat to back away from (the most pressing one), and the armour to engage (one
         // whose shown face we beat, or any within `AP_HOPELESS_M`).
         let threat = foe.iter().filter(|x| x.4).min_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.3);
@@ -171,12 +261,23 @@ impl Crew {
                     fired = true;
                 }
             }
+            self.target = Some(AimPoint::Contact(key));
             self.why = if r < 400.0 { "engage tank close" } else { "engage tank" };
         }
         if !fired {
             // Infantry: the nearest seen; MGs, or HE at a group or a man under cover.
-            let tgt = enemy_inf.iter().filter(|c| c.1 < HE_RANGE_M && !hold_fire).min_by(|a, b| a.1.total_cmp(&b.1)).copied();
+            let mut tgt = enemy_inf.iter().filter(|c| c.1 < HE_RANGE_M && !hold_fire).min_by(|a, b| a.1.total_cmp(&b.1)).copied();
+            let mut shown = false;
+            // A target the infantry showed him, when he has none of his own (docs/15).
+            if tgt.is_none() && !hold_fire {
+                if let Some((at, since)) = self.indicated.filter(|x| t - x.1 < INDICATED_S && x.0.dist(v.pos) < HE_RANGE_M) {
+                    let _ = since;
+                    tgt = Some((at, at.dist(v.pos), ContactKey(u32::MAX), false));
+                    shown = true;
+                }
+            }
             if let Some((pos, r, key, vis)) = tgt {
+                self.target = Some(if vis { AimPoint::Contact(key) } else { AimPoint::Area(pos) });
                 if foe.is_none() { acts.push(Act::Traverse((pos - v.pos).angle())); }
                 let group = enemy_inf.iter().filter(|c| c.0.dist(pos) < 15.0).count();
                 let at = if vis { AimPoint::Contact(key) } else { AimPoint::Area(pos) };
@@ -186,7 +287,7 @@ impl Crew {
                         if let Some(rd) = round_of(g, &[RoundKind::He]) {
                             acts.push(Act::FireMount { mount: g as u8, at, round: Some(rd), rounds: 1 });
                             done = true;
-                            self.why = "HE on infantry";
+                            self.why = if shown { "HE on a target the infantry showed" } else { "HE on infantry" };
                         }
                     }
                 }
@@ -197,24 +298,59 @@ impl Crew {
                         if let Some((h, half)) = m.arc { if rb_core::geom::angle_diff((pos - v.pos).angle(), h).abs() > half { continue } }
                         let burst = if r < 200.0 { 15 } else { 25 };
                         acts.push(Act::FireMount { mount: k as u8, at, round: None, rounds: burst });
-                        self.why = "MG on infantry";
+                        self.why = if shown { "MG on a target the infantry showed" } else { "MG on infantry" };
                     }
                 }
             } else if let (Some(a), Some(g)) = (area, ready_gun) {
                 // An area to fire on (support by fire, suppress): HE and the coax.
                 acts.push(Act::Traverse((a - v.pos).angle()));
                 if let Some(rd) = round_of(g, &[RoundKind::He]) { acts.push(Act::FireMount { mount: g as u8, at: AimPoint::Area(a), round: Some(rd), rounds: 1 }); }
+                self.target = Some(AimPoint::Area(a));
                 self.why = "fire on area";
             }
         }
         // Movement: to the order's place, halting to fight armour.
-        let drive_to = if halt || holding || !v.can_move { None } else { place.filter(|p| p.dist(v.pos) > 6.0) };
+        let mut drive_to = if halt || holding || !v.can_move { None } else { place.filter(|p| p.dist(v.pos) > 6.0) };
+        // With infantry (docs/15): in open country the tank leads or overwatches, at most
+        // `TANK_LEAD_OPEN_M` ahead of the infantry; in close country they lead and it follows
+        // `INF_LEAD_CLOSE_M` behind their front; it waits for them rather than running ahead,
+        // unless they call it on ("move up"), and holds when they say so. Bounds with halts to
+        // overwatch once the enemy is about.
+        let advancing = order.as_ref().is_some_and(|o| matches!(o.task, Task::Move { .. } | Task::Assault { .. }));
+        if let (Some(p), true) = (drive_to, advancing) {
+            let d = (p - v.pos).norm();
+            let mut along: Vec<f64> = our_infantry(obs, v.pos).iter().map(|q| (*q - v.pos).dot(d)).collect();
+            let close = close_country(obs.map, v.pos, d);
+            if t < self.hold_until {
+                drive_to = None;
+                self.why = "hold: the infantry said so";
+            } else if along.len() >= 3 && t > self.urged_until {
+                along.sort_by(f64::total_cmp);
+                let front = along[(along.len() * 3) / 4];
+                let may = if close { front - INF_LEAD_CLOSE_M } else { front + TANK_LEAD_OPEN_M };
+                if may < 5.0 {
+                    drive_to = None;
+                    self.why = if close { "wait: infantry lead in close country" } else { "wait for the infantry" };
+                } else if may < p.dist(v.pos) {
+                    drive_to = Some(obs.map.clamp(v.pos + d * may));
+                }
+            }
+            // Bounds and overwatch halts in open country once the enemy is about.
+            let enemy_about = obs.belief.under_fire_at.is_some_and(|u| t - u < 120.0) || !enemy_inf.is_empty();
+            if drive_to.is_some() && !close && enemy_about {
+                if t < self.overwatch_until { drive_to = None; self.why = "overwatch halt"; }
+                else {
+                    let from = *self.bound_from.get_or_insert(v.pos);
+                    if v.pos.dist(from) > BOUND_M { self.bound_from = Some(v.pos); self.overwatch_until = t + OVERWATCH_S; drive_to = None; self.why = "overwatch halt"; }
+                }
+            } else if drive_to.is_none() { self.bound_from = None; }
+        }
+        let drive_to = drive_to;
         match drive_to {
-            Some(p) if v.moving_to.is_none_or(|m| m.dist(p) > 2.0) => { acts.push(Act::Drive { to: Some(p), speed: 0.0 }); if self.why.is_empty() || self.why == "crew" { self.why = "drive"; } }
+            Some(p) if v.moving_to.is_none_or(|m| m.dist(p) > 2.0) => { acts.push(Act::Drive { to: Some(p), speed: 0.0 }); if self.why.is_empty() || self.why == "crew" || self.why == "watch" { self.why = "drive"; } }
             None if v.moving_to.is_some() && !v.reversing => acts.push(Act::Drive { to: None, speed: 0.0 }),
             _ => {}
         }
-        if acts.is_empty() { self.why = "watch"; }
         acts
     }
 
@@ -245,44 +381,119 @@ impl Crew {
     }
 }
 
-/// The anti-tank man's stalk and shot.
+/// The anti-tank man's stalk and shot, and the close assault (docs/15).
 #[derive(Default)]
-pub struct TankHunt { pub why: &'static str, aimed_at: Option<(rb_core::belief::ContactKey, Time)> }
+pub struct TankHunt {
+    pub why: &'static str,
+    aimed_at: Option<(ContactKey, Time)>,
+    /// Last time an enemy tank was within his reach (to sling the AT weapon again after).
+    last_tank_t: Time,
+}
+
+/// A stalk is begun from at most this far, m: attacking or moving (grade T; drafts/platforms.toml
+/// bazooka effective 120 m, Panzerfaust 30-60 m), in a defence (the man leaves his hole only
+/// for a tank close by: tank-hunting teams, H.Dv. 469/3 Panzernahbekämpfung 1944, FM 7-10
+/// 1944; grade C for the practice, the figures T). Under an order holding fire (an ambush) he
+/// does not stalk at all: he fires when it comes within his weapon's range.
+pub const AT_STALK_ATTACK_M: f64 = 300.0;
+pub const AT_STALK_DEFEND_M: f64 = 150.0;
+/// A charge placed by hand (a weapon whose range is this or less, m) is a close assault: only on
+/// a tank that cannot see or answer him well: standing still, or with no infantry of its own near
+/// it (`CLOSE_ESCORT_M`), from this far at most (grade C for the conditions: "Panzernahbekämpfung"
+/// taught attacking tanks that had lost their infantry or stopped; the figures T).
+pub const PLACED_M: f64 = 5.0;
+pub const CLOSE_ASSAULT_M: f64 = 60.0;
+pub const CLOSE_ESCORT_M: f64 = 50.0;
+/// Hand grenades are thrown at a tank (its open hatch, a head-out commander) from this close, m,
+/// on the same conditions (grade T).
+pub const GRENADE_TANK_M: f64 = 20.0;
+/// The AT weapon is taken up when the target is this much beyond its range, m, and slung again
+/// after this long without a tank in reach, s (grade T).
+pub const TAKE_UP_M: f64 = 80.0;
+pub const SLING_AFTER_S: f64 = 30.0;
 
 impl TankHunt {
-    pub fn step(&mut self, obs: &Observation) -> Option<Vec<Act>> {
+    pub fn step(&mut self, obs: &Observation, order: Option<&Order>) -> Option<Vec<Act>> {
         let me = obs.me;
-        if me.weapon != Some(WeaponClass::AntiTank) || me.loaded + me.spare == 0 { return None }
-        if matches!(me.nerve, NerveState::Pinned | NerveState::FallingBack | NerveState::Broken) { return None }
         let t = obs.t;
-        let (r, key, pos, vis, heading) = obs.belief.vehicles.iter()
+        let in_hand = me.weapon == Some(WeaponClass::AntiTank);
+        let slung = me.second == Some(WeaponClass::AntiTank) && me.second_rounds > 0;
+        let free = me.busy == rb_core::person::Busy::Free;
+        // A spent Panzerfaust thrown away, or the AT weapon slung again when no tank is about:
+        // the rifle back in hand.
+        if in_hand && me.second.is_some_and(|c| c != WeaponClass::AntiTank) && (me.loaded + me.spare == 0 || t - self.last_tank_t > SLING_AFTER_S) {
+            if !free { return Some(vec![]) }
+            self.why = "rifle back in hand";
+            return Some(vec![Act::SwitchWeapon]);
+        }
+        let rounds = if in_hand { me.loaded + me.spare } else if slung { me.second_rounds } else { 0 };
+        if rounds == 0 { return None }
+        if matches!(me.nerve, NerveState::Pinned | NerveState::FallingBack | NerveState::Broken) { return None }
+        let range = if in_hand { me.weapon_range_m } else { me.second_range_m }.max(1.0);
+        let placed = range <= PLACED_M;
+        let defending = order.is_some_and(|o| matches!(o.task, Task::Defend { .. } | Task::SupportByFire { .. } | Task::Suppress { .. } | Task::Halt));
+        let hold = order.is_some_and(|o| !o.fire_at_will) && obs.belief.under_fire_at.is_none_or(|u| t - u > 30.0);
+        let stalk = if hold { 0.0 } else if placed { CLOSE_ASSAULT_M } else if defending { AT_STALK_DEFEND_M } else { AT_STALK_ATTACK_M };
+        let fire_r = if placed { 4.5 } else { range.min(AT_FIRE_M) };
+        let enemy_inf: Vec<V2> = obs.belief.contacts.iter().filter(|c| c.side.is_some_and(|s| s != me.side) && !c.down && t - c.last_seen < 30.0).map(|c| c.pos).collect();
+        let (r, key, pos, vis, heading, moving, gun) = obs.belief.vehicles.iter()
             .filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && t - c.last_seen < 30.0)
-            .map(|c| (c.pos.dist(me.pos), c.key, c.pos, c.visible, c.heading))
-            .filter(|x| x.0 < AT_STALK_M)
+            .map(|c| (c.pos.dist(me.pos), c.key, c.pos, c.visible, c.heading, c.moving, c.turret_bearing.unwrap_or(c.heading)))
+            .filter(|x| x.0 < stalk.max(fire_r))
+            // A placed charge only on a tank standing still or without its infantry about it.
+            .filter(|x| !placed || !x.5 || !enemy_inf.iter().any(|q| q.dist(x.2) < CLOSE_ESCORT_M))
             .min_by(|a, b| a.0.total_cmp(&b.0))?;
-        if r <= AT_FIRE_M && vis {
+        self.last_tank_t = t;
+        // Take the AT weapon up when the tank is coming within reach.
+        if !in_hand {
+            if r > fire_r + if placed { 15.0 } else { TAKE_UP_M } { return self.stalk(obs, r, pos, heading, gun, fire_r, placed) }
+            if !free { return Some(vec![]) }
+            self.why = if placed { "take up the charge" } else { "take up the AT weapon" };
+            return Some(vec![Act::SwitchWeapon]);
+        }
+        if r <= fire_r && vis {
             let mut acts = vec![];
-            if me.posture == Posture::Prone { acts.push(Act::Posture(Posture::Kneeling)); }
+            if me.posture == Posture::Prone && !placed { acts.push(Act::Posture(Posture::Kneeling)); }
             let at = AimPoint::Contact(key);
+            let aim_s = if placed { 1.0 } else { AT_AIM_S };
             match self.aimed_at {
-                Some((k, since)) if k == key && me.aiming == Some(at) && t - since >= AT_AIM_S && me.loaded > 0 => {
+                Some((k, since)) if k == key && me.aiming == Some(at) && t - since >= aim_s && me.loaded > 0 => {
                     acts.push(Act::Fire { at, rounds: 1 });
                     self.aimed_at = None;
-                    self.why = "fire at tank";
+                    self.why = if placed { "close assault: charge on the tank" } else { "fire at tank" };
                 }
-                Some((k, _)) if k == key && me.aiming == Some(at) => { self.why = "aim at tank"; }
+                Some((k, _)) if k == key && me.aiming == Some(at) => { self.why = if placed { "close assault: placing the charge" } else { "aim at tank" }; }
                 _ => { acts.push(Act::Aim(at)); self.aimed_at = Some((key, t)); self.why = "aim at tank"; }
             }
             if me.loaded == 0 { acts = vec![Act::Reload]; self.why = "reload AT"; }
+            let _ = moving;
             return Some(acts)
         }
-        // Stalk: to a point at firing range off its flank, on his own side of it, crawling when close.
-        let side = V2::from_angle(heading).perp();
+        if hold { self.why = "AT: waiting for it to come into range"; return None }
+        self.stalk(obs, r, pos, heading, gun, fire_r, placed)
+    }
+
+    /// Work toward a firing point off its flank, toward its rear, on his own side of it; into
+    /// cover first while its gun bears on him; crawling when close.
+    fn stalk(&mut self, obs: &Observation, r: f64, pos: V2, heading: f64, gun: f64, fire_r: f64, placed: bool) -> Option<Vec<Act>> {
+        let me = obs.me;
+        let to_me = (me.pos - pos).angle();
+        if r < 200.0 && rb_core::geom::angle_diff(gun, to_me).abs() < 0.4 && !crate::util::in_cut(obs.map, me.pos) {
+            if let Some(c) = obs.map.cover_near(me.pos, pos, 20.0).filter(|c| c.dist(me.pos) > 1.5) {
+                self.why = "stalk: into cover from its gun";
+                if me.moving_to.is_some_and(|m| m.dist(c) < 2.0) { return Some(vec![]) }
+                return Some(vec![Act::Move { to: c, pace: Pace::Crawl }]);
+            }
+        }
+        let fwd = V2::from_angle(heading);
+        let side = fwd.perp();
         let s = if (me.pos - pos).dot(side) >= 0.0 { 1.0 } else { -1.0 };
-        let to = pos + side * (s * 0.8 * AT_FIRE_M);
-        let pace = if r < 200.0 { Pace::Crawl } else { Pace::Quick };
-        self.why = "stalk tank";
-        if me.moving_to.is_some_and(|m| m.dist(to) < 10.0) { return Some(vec![]) }
+        let off = if placed { 2.0 } else { 0.8 * fire_r };
+        // Off the flank and a little to the rear (away from the bow MG and the driver's view).
+        let to = pos + side * (s * off) - fwd * (if placed { 1.5 } else { 0.3 * fire_r });
+        let pace = if r < 200.0 && !placed { Pace::Crawl } else if placed && r < 30.0 { Pace::Rush } else if r < 200.0 { Pace::Crawl } else { Pace::Quick };
+        self.why = if placed { "close assault: to its rear" } else { "stalk tank" };
+        if me.moving_to.is_some_and(|m| m.dist(to) < 3.0) { return Some(vec![]) }
         Some(vec![Act::Move { to: obs.map.clamp(to), pace }])
     }
 }

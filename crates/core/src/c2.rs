@@ -107,6 +107,10 @@ pub enum Report {
     SayAgain(MsgId),
     /// "Medic!" / "I'm hit".
     Wounded,
+    /// Enemy armour or an anti-tank weapon at `at` (a tank, a gun, a Panzerschreck): the warning
+    /// infantry and tanks gave each other (docs/15). `key` is the vehicle's contact key when it
+    /// is one (rb-core `platform::key_platform`), so the receiver merges it with what he knows.
+    Armour { key: Option<crate::belief::ContactKey>, at: V2, observed_at: Time },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -135,7 +139,7 @@ impl Content {
     /// estimate). 15 words: ~6 s spoken, ~7.5 s shouted. A warning of an enemy grenade is the one
     /// word "Grenade!".
     pub fn words(&self) -> u32 {
-        match self { Content::Order(_) => 15,Content::Report(Report::Contact { .. }) => 12, Content::Report(_) => 5, Content::Command(Command::Incoming { .. }) => 1, Content::Command(_) => 2, Content::Code(_) => 1 }
+        match self { Content::Order(_) => 15,Content::Report(Report::Contact { .. } | Report::Armour { .. }) => 12, Content::Report(_) => 5, Content::Command(Command::Incoming { .. }) => 1, Content::Command(_) => 2, Content::Code(_) => 1 }
     }
 }
 
@@ -147,7 +151,19 @@ pub enum Channel {
     HandSignal,
     /// Carried by a messenger.
     Runner { messenger: PersonId },
+    /// A radio set on a net (docs/15): the tank net (SCR-508/528/538, Fu 5) or an infantry set
+    /// (SCR-536, SCR-300, Torn.Fu). Only men with a set on the net receive it.
+    Radio { net: Net },
+    /// At a vehicle: the infantry telephone on its hull (`phone`), or a man on the hull banging
+    /// on the turret and shouting through the hatch.
+    Vehicle { platform: crate::platform::PlatformId, phone: bool },
+    /// Target indication by tracer or a smoke round fired at the target: seen, not heard.
+    Indicate,
 }
+
+/// Radio nets (docs/15): the sets of tanks and of infantry were on different bands in 1944.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Net { Tank, Infantry }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Addressee { Person(PersonId), Unit(UnitId), All }

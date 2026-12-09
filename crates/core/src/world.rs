@@ -244,6 +244,9 @@ pub struct World {
     /// Per person (index = PersonId): the platform and slot he sits in. Empty when there are no
     /// platforms (a side table, so the person record and its digest are unchanged).
     pub aboard: Vec<Option<crate::platform::Aboard>>,
+    /// Vehicles fitted with an infantry telephone on the hull (docs/15; the EE-8 box on the
+    /// back of some Shermans from mid-1944). Empty in most scenarios.
+    pub phones: Vec<crate::platform::PlatformId>,
 }
 impl World {
     pub fn person(&self, id: PersonId) -> &Person { &self.persons[id.0 as usize] }
