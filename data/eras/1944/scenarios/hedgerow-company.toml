@@ -81,7 +81,7 @@ order = { task = "defend" }    # where it stands, facing its front
 # The German company: its commander's plan (docs/16) puts the main effort on the west, where
 # the hedgerow on the flank gives cover; one platoon is the base of fire on the ridge; the
 # third is held back, its covering-fire place and its approach left to the commander. The
-# assault fires a green flare at the phase line 150 m short of the wall, and the base of fire
+# assault fires a green flare at the phase line 200 m short of the wall, and the base of fire
 # lifts into the wood behind it (docs/16 §2.3; by the same rule as Lanzerath).
 [[force]]
 label = "Schützenkompanie"
@@ -150,7 +150,7 @@ unit = "1. Zug"
 role = "assault"
 obj = [220, 1100]
 main_effort = true
-phase_line = [[0, 950], [600, 950]]   # 150 m short of the wall: green flare, the fire lifts
+phase_line = [[0, 900], [600, 900]]   # 200 m short of the wall: green flare, the fire lifts
 
 [[force.plan.task]]
 unit = "2. Zug"
