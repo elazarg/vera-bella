@@ -75,6 +75,9 @@ const FALLBACK_AGAIN_S: f64 = 40.0;
 /// A routed man runs until no enemy he knows of is within this distance and he is not under
 /// fire, then lies hidden (m, grade D: out of effective small-arms range in close country).
 const ROUT_CLEAR_M: f64 = 250.0;
+/// A man falling back in a hole of the position he holds stays in it while no enemy is seen
+/// within this distance (m, grade D: grenade range and the final rush, as CLOSE_ASSAULT_M).
+const FALLBACK_HOLD_CLEAR_M: f64 = 30.0;
 const WITHDRAW_CLEAR_M: f64 = 10.0;
 /// Shorter than this a withdrawal is no way out (he is at the end of the work), m.
 const WITHDRAW_MIN_M: f64 = 5.0;
@@ -2047,8 +2050,10 @@ impl Individual {
     /// Falling back (docs/10 §3): back to cover in the rear, to his leader if he is behind him,
     /// else to the nearest friend behind him, else FALLBACK_STEP_M straight back; there he lies
     /// in cover facing the threat until his nerve recovers (rb-senses: quiet, cohesion, a leader
-    /// rallying him), and goes back again if the fire finds him there. A man in a hole under
-    /// fire keeps his head down in it until the fire slackens: leaving it is worse. A man whose
+    /// rallying him), and goes back again if the fire finds him there. A man in a hole keeps his
+    /// head down in it: holding a position, until he recovers (leaving a foxhole under fire was
+    /// worse than staying in it; docs/03 V1, the I&R platoon held in its holes); otherwise
+    /// until the fire slackens. A man whose
     /// orders already take him back (a withdrawal) goes with them. Movement toward the threat is
     /// refused (`finish`), so he rejoins only once recovered. False when no
     /// threat is known (he then behaves as a shaken man).
@@ -2067,8 +2072,13 @@ impl Individual {
                 return true;
             }
         }
-        if in_cut(obs.map, me.pos) && sit.under_fire {
-            plan.stay(85, "falling back: head down in the hole until the fire slackens");
+        // In a hole: the hole is his cover. Holding a position he stays down in it while the enemy
+        // is not close; otherwise (the assault on him, or not holding) he leaves it once the fire
+        // slackens (an enemy on him: `close_assault` / `give_up`).
+        let close = obs.belief.hostiles(me.side).any(|c| !c.heard_only && t - c.last_seen <= 10.0 && c.pos.dist(me.pos) <= FALLBACK_HOLD_CLEAR_M);
+        let holding = !close && matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Defend { .. }));
+        if in_cut(obs.map, me.pos) && (sit.under_fire || holding) {
+            plan.stay(85, "falling back: head down in the hole");
             plan.set_posture(85, Posture::Kneeling);
             plan.face = Some(bearing(me.pos, th));
             plan.hold_fire = true;
