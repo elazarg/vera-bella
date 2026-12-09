@@ -880,7 +880,7 @@ impl Sim {
         // a burst of anaerobic work (docs/19).
         if p.posture == Posture::Prone && to == Posture::Standing && !p.body.dead {
             let kj = physique::rise_work_kj(p, if p.pace == Pace::Rush { base_speed(Pace::Rush) * physique::speed_factor(p, Pace::Rush) } else { 0.0 });
-            physique::book_work(&mut p.physio, kj);
+            physique::book_work(&mut p.physio, kj, dur);
         }
         p.posture = to;
         if matches!(p.busy, Busy::Free) { p.busy = Busy::ChangingPosture { until: t + dur }; }

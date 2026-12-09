@@ -13,7 +13,9 @@
 //!   faster, so lying recovers faster than standing under a load, and a slow walk still recovers;
 //! - a work rate that is the fraction `a` of VO2max can be kept up for
 //!   `5700 · 10^(−3.1 a)` minutes (Bink 1962: 8 h at 35 %, 1 h at 64 %); `endurance` fills at
-//!   the inverse of that time, and recovers slowly below `ENDURANCE_REST_FRACTION`.
+//!   the inverse of that time, with the rate capped at CP (above it the excess is W''s: Bink's
+//!   law extrapolated past VO2max would spend a sixth of a man's endurance in a 5-s rush), and
+//!   recovers slowly below `ENDURANCE_REST_FRACTION`.
 //!
 //! Effects ([`speed_factor`], [`rise_factor`], [`climb_factor`]; the aim through `fatigue` in
 //! rb-effects `ballistics`): load relative to body mass and both states slow him; load slows
@@ -122,23 +124,26 @@ pub fn book(ph: &mut Physio, watts: f64, dt: f64) {
     let (cp, wp) = (cp_w(ph), ph.w_prime_kj * 1000.0);
     if watts > cp { ph.fatigue = (ph.fatigue + (watts - cp) * dt / wp).min(1.0) }
     else { ph.fatigue *= (-dt * (cp - watts) / wp).exp() } // Skiba et al. 2015: tau = W' / (CP − P)
-    let a = watts / vo2max_w(ph);
+    // Bink's law is one of sustained (aerobic) work: the rate above CP is W''s, not endurance's.
+    let a = watts.min(cp) / vo2max_w(ph);
     if a <= ENDURANCE_REST_FRACTION.v() { ph.endurance *= (-dt / ENDURANCE_REST_TAU.v()).exp() }
     else { ph.endurance = (ph.endurance + dt / endurance_s(a)).min(1.0) }
 }
 
 /// Metabolic work of getting up from the prone with his load, kJ: lifting body and load by
 /// `RISE_LIFT_M`, and, getting up into a rush, their kinetic energy at speed `v` (0 otherwise),
-/// at `MUSCLE_EFFICIENCY`. A burst far above any steady rate: booked as anaerobic work
-/// ([`book_work`]). What makes repeated short rushes tiring beyond their running cost.
+/// at `MUSCLE_EFFICIENCY`. A burst far above any steady rate: what CP does not supply over the
+/// rise comes from W' ([`book_work`]). What makes repeated short rushes tiring beyond their running cost.
 pub fn rise_work_kj(p: &Person, v: f64) -> f64 {
     (p.physio.mass_kg + p.kit.carried_kg) * (9.81 * RISE_LIFT_M.v() + 0.5 * v * v) / MUSCLE_EFFICIENCY.v() / 1000.0
 }
 
-/// Book a burst of `kj` metabolic work spent from W' (and as energy).
-pub fn book_work(ph: &mut Physio, kj: f64) {
+/// Book a burst of `kj` metabolic work done over `over_s` seconds: all of it as energy, the
+/// part above what his critical power supplies in that time from W'.
+pub fn book_work(ph: &mut Physio, kj: f64, over_s: f64) {
     ph.energy_kj += kj;
-    ph.fatigue = (ph.fatigue + kj / ph.w_prime_kj).min(1.0);
+    let anaerobic = (kj - cp_w(ph) * over_s / 1000.0).max(0.0);
+    ph.fatigue = (ph.fatigue + anaerobic / ph.w_prime_kj).min(1.0);
 }
 
 /// The load slowing factor: 1 up to `LOAD_FREE_FRACTION` of body mass, then `LOAD_SLOW` per unit.

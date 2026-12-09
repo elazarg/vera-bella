@@ -43,7 +43,10 @@ recovers. Stress and cold: no source found that gives a size; not modelled.
 
 **Endurance** (`book`): a rate that is the fraction a of VO2max can be kept up for
 t(a) = 5700 · 10^(−3.1 a) min (Bink 1962: 8 h at 35 %, 1 h at 64 %, 9 min at 90 %).
-`endurance` fills at 1/t(a); below 30 % of VO2max it recovers with τ = 40 min.
+`endurance` fills at 1/t(a), with the rate capped at CP (the excess is W''s; extrapolated past
+VO2max, Bink's law spent a sixth of a man's endurance in one 5-s rush, which in the first
+validation crop slowed every attacker within minutes); below 30 % of VO2max it recovers with
+τ = 40 min.
 
 Both updates are exact for a constant rate over the step, so a 1-s element step books what ten
 0.1-s entity steps book (unit test `coarse_step_matches_fine`).
@@ -125,4 +128,62 @@ worn equipment bears on a man; a gunner's rounds leave his mates' loads first.
 
 ## 6. Drills and results
 
-(filled in below)
+All from `crates/sim/tests/physique.rs` (seed 1 unless said; `-- --nocapture` prints them).
+
+**Force generation** (`heavy_roles_go_to_the_stronger_men`, 30 seeds of the German Zug): MG team
+and BAR team 73.4 kg, VO2max 52.6; riflemen 67.6 kg, 48.7. MG 42 team loads: gunner 34.9 kg
+(18 kg of his rounds carried by his mates), Nr 2 35.4 kg, Nr 3 31.4 kg (was 49 / 22 / 22).
+
+**Rush drill** (`rush_drill`; a rifleman 65 kg with 23 kg, a BAR gunner 75 kg with 31 kg):
+
+| | rifleman | BAR gunner |
+|---|---:|---:|
+| rush speed, metabolic rate | 4.04 m/s, 1.54 kW | 3.92 m/s, 1.80 kW |
+| getting up into it (all of it energy; above CP from W') | 5.8 kJ | 6.8 kJ |
+| one long run: fatigue 0.5 / 0.9 after | 77 s / 217 s | 75 s / 299 s |
+| 20 bounds of 5 s, 25 s down between: fatigue | 0.24 | 0.19 |
+| 20 bounds of 5 s, 10 s down between: fatigue | 0.50 | 0.42 |
+| fatigue 0.8 → 0.2, lying / standing | 120 s / 124 s | 85 s / 87 s |
+
+Before: a rush cost 3.3 kW (Pandolf's v²), the same for every man; walking with the load filled
+fatigue. The BAR gunner tires less than the rifleman because the selection gave him a fitter
+man (CP 1170 W against 914 W).
+
+**March drill** (`march_drill`; `drill-march-us`, `drill-march-ger`, approach-march load, 8 km in
+column at the walk, no halts): median arrival 99-101 min, **4.8 km/h**, against FM 21-18's
+2.5 mph with a 10-min halt each hour (~4.8 km/h on the move); the German Zug all in within
+97-101 min. Endurance used at arrival: riflemen 0.58, MG team 0.79-0.84 (past 0.5 they slow);
+across the men it follows (body + load)/(VO2max × body mass), r = 0.75 (German), 0.48 (US).
+~390 kJ/km for a rifleman with 36 kg, ~470 kJ/km for the MG team with 43-47 kg.
+Found on the way (doctrine, not changed here): the US platoon HQ (leader, sergeant, guide,
+messengers) halts for good at ~3.6 km, ~48 min, with its Move order still held; one man
+stops 60 m short. The same on level and rolling ground.
+
+**Coarse and fine** (`coarse_and_fine_book_the_same_energy_and_fatigue`, company march, 1500 s,
+12 switches, 172 000 element man-s): mean energy 764.0 coarse / 766.6 kJ fine, fatigue 0.021 /
+0.019, endurance 0.122 / 0.122. Every switch conserves energy, fatigue, endurance and load
+exactly (`fidelity::invariants`, asserted).
+
+**Validation crops** (8 runs each, reference a943725 → this model; `rb validate --only`):
+
+| | before | after |
+|---|---:|---:|
+| Lanzerath: attacker / defender incap | 36.8 / 7.6 | 33.5 / 3.8 |
+| Lanzerath: frontal assaults fail (0.8-1.0) | 0.75 MISS | 1.00 ok |
+| Kommerscheidt: German / US incap | 31.0 / 59.1 | 16.0 / 60.2 |
+| Kommerscheidt: German tanks lost (1-6) | 0.88 MISS | 1.12 ok |
+| Singling: US mediums lost (1-4) | 4.25 MISS | 4.00 ok |
+| Singling: Germans who gave themselves up (5-40) | 5.38 ok | 3.12 MISS |
+| Brécourt: German incap (15-40) | 5.1 MISS | 3.4 MISS |
+| raid-1916: raiders incap or taken (0-0.25) | 0.57 MISS | 0.60 MISS |
+| Maida: gap at the break (10-35 m) | 8.4 MISS | 13.7 ok |
+| MISS count (1944 / 1916 / Maida) | 8 / 1 / 2 | 5 / 1 / 1 |
+
+Why the attacks changed: men who bound often now tire. Getting up from the prone with a load is
+5-7 kJ, most of it above critical power; German attackers at Kommerscheidt, bounding every
+15-20 s, hold fatigue at 0.5-0.6 (speed × 0.77, hold error × 1.6) and come on slower and
+shoot worse, so they lose fewer men and the defenders at Lanzerath fewer too. With the rising
+work left out (ablation, 8 runs) the battles come back to the reference (Lanzerath defender incap
+8.8, Kommerscheidt attacker 26.9). A first version booked the whole rise against W' and let
+Bink's law run above VO2max (a 5-s rush spent a sixth of a man's endurance); both were fixed
+before these numbers (§2).

@@ -70,7 +70,8 @@ fn rush_drill() {
             for _ in 0..20 {
                 p.posture = Posture::Standing;
                 let kj = physique::rise_work_kj(&p, speed(&p));
-                physique::book_work(&mut p.physio, kj);
+                let rise_s = 1.5 * physique::agility_factor(&p);
+                physique::book_work(&mut p.physio, kj, rise_s);
                 for _ in 0..50 { let v = speed(&p); let w = metabolic_w(&p, v, 0.0, false); book(&mut p.physio, w, 0.1); }
                 p.posture = Posture::Prone;
                 for _ in 0..down * 10 { let w = metabolic_w(&p, 0.0, 0.0, false); book(&mut p.physio, w, 0.1); }
