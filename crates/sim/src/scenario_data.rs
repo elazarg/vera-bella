@@ -23,7 +23,8 @@ use rb_core::person::Busy;
 use rb_core::terrain::Terrain;
 use rb_core::world::{SideInfo, World};
 use rb_core::{Side, UnitId, V2};
-use rb_data::scenario::{Body, Cond, End, ForceDef, LightDef, ManDef, MapDef, OrderDef, QualityDef, Relief, ScenarioDef, SideRef, SubunitDef, TriggerDef};
+use rb_core::org::{Billet, Echelon};
+use rb_data::scenario::{Body, Cond, End, ForceDef, LightDef, ManDef, MapDef, OrderDef, PlatformDef, QualityDef, Relief, ScenarioDef, SideRef, SubunitDef, TriggerDef};
 use rb_data::Pack;
 use std::f64::consts::{FRAC_PI_2, PI};
 use std::sync::{Arc, Mutex};
@@ -368,7 +369,59 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
         let by = leader(&w, f.by);
         w.light.flares.push(Flare { at: f.at, from: f.from_s, until: f.until_s, radius_m: f.radius_m, level: f.level, by });
     }
+    for pd in &def.platforms { platform(&mut w, pd, cfg); }
     w
+}
+
+/// A vehicle and its crew (docs/14): the crew a unit of its own (commander first: its leader),
+/// each man in his seat, aboard; the unit's orders or timetable.
+fn platform(w: &mut World, pd: &PlatformDef, cfg: &ScenarioConfig) {
+    use rb_core::platform::*;
+    let tyid = w.catalogue.find_platform(pd.ty).unwrap_or_else(|| panic!("platform {}: no vehicle type {:?} in the pack", pd.label, pd.ty));
+    let ty = w.catalogue.platform(tyid).clone();
+    let side = Side(pd.side);
+    let c = force_cfg(pd.quality.as_ref(), pd.side, cfg);
+    let q = c.quality(side);
+    let pid = PlatformId(w.platforms.len() as u32);
+    let name = pd.name.or((!pd.label.is_empty()).then_some(pd.label)).map(str::to_string).unwrap_or_else(|| format!("{} {}", ty.name, pid.0 + 1));
+    let weapon = pd.crew_weapon.unwrap_or(if pd.side == 0 { "M1A1 Thompson" } else { "MP 40" });
+    let n = if pd.target { 0 } else { pd.crew.map_or(ty.slots.len(), |k| (k as usize).min(ty.slots.len())) };
+    // Seats filled in order of importance: commander, driver, gunner, loader, the rest.
+    let rank = |r: SlotRole| match r { SlotRole::Commander => 0, SlotRole::Driver => 1, SlotRole::Gunner => 2, SlotRole::Loader => 3, _ => 4 };
+    let mut seats: Vec<usize> = (0..ty.slots.len()).collect();
+    seats.sort_by_key(|&s| rank(ty.slots[s].role));
+    seats.truncate(n);
+    seats.sort_by_key(|&s| (ty.slots[s].role != SlotRole::Commander, s));
+    let mut pl = Platform::new(pid, tyid, &ty, name.clone(), side, pd.at, pd.facing);
+    pl.target = pd.target;
+    if n == 0 { w.platforms.push(pl); return }
+    let u;
+    {
+        let mut b = Builder::new(w);
+        let sig = if cfg.no_whistles { Default::default() } else { pack::current().signals(side) };
+        u = b.unit(&name, side, Echelon::Squad, None, sig, q);
+        for &s in &seats {
+            let billet = if ty.slots[s].role == SlotRole::Commander { Billet::SquadLeader } else { Billet::Rifleman };
+            let id = b.person(u, billet, weapon, 2, 0, pd.at, pd.facing, q);
+            pl.crew[s] = Some(id);
+        }
+    }
+    pl.unit = Some(u);
+    if pd.hatch_open { for (s, sl) in ty.slots.iter().enumerate() { if sl.hatch && sl.role == SlotRole::Commander { pl.hatch_open[s] = true; } } }
+    w.aboard.resize(w.persons.len(), None);
+    for (s, c) in pl.crew.iter().enumerate() {
+        if let Some(c) = c { w.aboard[c.0 as usize] = Some(Aboard { platform: pid, slot: s as u8 }); w.person_mut(*c).posture = Posture::Kneeling; }
+    }
+    w.platforms.push(pl);
+    // Every crewman holds the orders (any of them may have to command the vehicle).
+    give(w, u, &pd.orders, true, pd.at, pd.facing);
+    if !pd.timetable.is_empty() {
+        let steps: Vec<(f64, Task, bool)> = pd.timetable.iter().map(|(at, o)| (*at, o.task.resolve(pd.at, pd.facing), o.fire_at_will)).collect();
+        timetable(w, u, &steps);
+        let held = w.unit(u).orders.clone();
+        let leader = w.unit_leader(u);
+        for m in w.unit(u).members.clone() { if Some(m) != leader { w.person_mut(m).belief.orders.extend(held.iter().cloned()); } }
+    }
 }
 
 /// The squads a table built for a force (its first children, before written-out sub-units),

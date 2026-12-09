@@ -44,6 +44,12 @@ pub enum Percept {
     /// makes out it comes down or lies, with his error. Whose it is and what it is are not
     /// told: a man takes anything thrown at him for a grenade.
     Incoming { at: V2, landed: bool, heard: bool },
+    /// Saw a vehicle (docs/14): its contact key, where, its side if made out, what kind of
+    /// vehicle (recognised at shorter range), hull heading, turret bearing, whether it moves or
+    /// fires, and whether it looks knocked out (burning, abandoned).
+    SawPlatform { key: ContactKey, pos: V2, err_m: f64, side: Option<Side>, class: Option<crate::platform::PlatformClass>, heading: f64, turret_bearing: Option<f64>, moving: bool, firing: bool, knocked_out: bool },
+    /// Heard a vehicle's engine and tracks: bearing, rough range, moving or idling.
+    HeardPlatform { key: ContactKey, bearing: f64, range_est_m: f64, moving: bool },
 }
 
 /// Detail level reached on a sighted person, after the Johnson criteria (docs/04 §2.1):
@@ -203,10 +209,50 @@ pub struct RoundOutcome {
     pub end: Option<V3>,
     /// People the round passed close to: (who, miss distance m, supersonic there).
     pub near: Vec<(PersonId, f64, bool)>,
+    /// The round struck a vehicle (docs/14): where and how; the kernel resolves the armour.
+    pub platform: Option<PlatformStrike>,
+}
+
+/// A round striking a vehicle: the point in the frame of the part struck, the face, the
+/// round's direction in that frame and its speed there, and what it was.
+#[derive(Clone, Debug)]
+pub struct PlatformStrike {
+    pub platform: crate::platform::PlatformId,
+    pub shooter: PersonId,
+    pub part: crate::platform::Part,
+    pub face: crate::platform::Face,
+    pub local: V3,
+    pub dir_local: V3,
+    pub velocity: f64,
+    pub range_m: f64,
+    /// The round with terminal data (a gun's, an anti-tank weapon's, a bullet's with a
+    /// penetration table), or None: a bullet with none (ball: stopped by any armour).
+    pub round: Option<crate::platform::RoundTypeId>,
+    pub mass_kg: f64,
+}
+
+/// Rounds fired from a vehicle's mount (docs/14): the weapon (a gun's round as a weapon type,
+/// or the MG of the catalogue) under the id its zero table is kept by, the muzzle and the point
+/// laid on (world, m above datum), the layer's range estimate, his laying error (1 sd, mrad,
+/// each axis), rounds in the burst and the walk per round of a burst (mrad).
+#[derive(Clone, Debug)]
+pub struct MountShot {
+    pub shooter: PersonId,
+    pub platform: crate::platform::PlatformId,
+    pub weapon: crate::data::WeaponType,
+    pub weapon_id: crate::data::WeaponTypeId,
+    pub muzzle: V3,
+    pub aim: V3,
+    pub range_est_m: f64,
+    pub sd_mrad: f64,
+    pub rounds: u32,
+    pub burst_step_mrad: f64,
 }
 
 /// Fire and its physical effects on bodies (sections 3.3, 3.4).
 pub trait BallisticsModel: Send {
+    /// Rounds from a vehicle's mount (docs/14). Default: none fly.
+    fn fire_mount(&self, _w: &World, _req: &MountShot, _rng: &mut crate::Rng) -> Vec<RoundOutcome> { Vec::new() }
     /// Resolve the rounds of one trigger pull or burst. Pure: does not modify the world.
     fn fire(&self, w: &World, req: &ShotRequest, rng: &mut crate::Rng) -> Vec<RoundOutcome>;
     /// Resolve a hand grenade landing at `at` (thrower's aim point; error applied inside).

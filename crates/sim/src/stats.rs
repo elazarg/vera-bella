@@ -3,7 +3,9 @@ use rb_core::data::WeaponClass;
 use rb_core::events::Event;
 use rb_core::{Side, Time, World, V2};
 
-pub fn class_ix(c: WeaponClass) -> usize { match c { WeaponClass::Rifle => 0, WeaponClass::Carbine => 1, WeaponClass::Smg => 2, WeaponClass::Lmg => 3, WeaponClass::Gpmg => 4, WeaponClass::Pistol => 5, WeaponClass::Grenade => 6 } }
+pub fn class_ix(c: WeaponClass) -> usize { match c { WeaponClass::Rifle => 0, WeaponClass::Carbine => 1, WeaponClass::Smg => 2, WeaponClass::Lmg => 3, WeaponClass::Gpmg => 4, WeaponClass::Pistol => 5, WeaponClass::Grenade => 6,
+    // Vehicle guns and infantry anti-tank weapons (docs/14) are counted with the explosive arms.
+    WeaponClass::AntiTank | WeaponClass::Cannon => 6 } }
 pub const CLASS_NAMES: [&str; 7] = ["rifle", "carbine", "smg", "lmg", "gpmg", "pistol", "grenade"];
 
 /// Width of a range bin: 50 yd, the bands of ORO-T-160 Table 1 (docs/03 section 4 row 5).

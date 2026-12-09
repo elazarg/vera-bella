@@ -1,0 +1,448 @@
+//! Platforms (docs/14-platforms.md; docs/arch-review/arms.md §2.1; docs/09 WP 3.4, 3.7): vehicles
+//! with seats, weapon mounts, armour plates and components. The crew are Persons who sit in
+//! the platform's slots (`World::aboard`); their acts are routed through the slot they hold
+//! (the driver drives, the gunner lays and fires). A platform is truth (P3): the kernel moves
+//! it and resolves hits on it, the senses decide who sees and hears it.
+//!
+//! Frames: a platform's position is the centre of its hull's footprint on the ground; its hull
+//! frame has x forward (along `heading`), y to the left, z up from the ground. The turret frame
+//! is the hull frame turned by `turret_az` about the turret ring (`TurretBox::ring_x_m`).
+//!
+//! Fidelity (P9): a platform is `coarse` when nothing is near it and it has not been hit: its
+//! commander perceives and decides for the crew (the other crew are carried, like the men of
+//! an Element); it refines on any hit, boarding or dismounting, infantry close by or a seat.
+//! The physics (slots, mounts, plates, components, hits at points) is the same in both modes.
+use crate::data::{FragSpec, Param, WeaponTypeId};
+use crate::terrain::Material;
+use crate::{PersonId, Side, Time, UnitId, V2, V3};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct PlatformId(pub u32);
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PlatformTypeId(pub u16);
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct RoundTypeId(pub u16);
+
+/// What kind of vehicle it is, as an observer could tell (recognition class).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlatformClass { Tank, AssaultGun, TankDestroyer, HalfTrack, Truck }
+impl PlatformClass {
+    pub fn name(self) -> &'static str { match self { PlatformClass::Tank => "tank", PlatformClass::AssaultGun => "assault_gun", PlatformClass::TankDestroyer => "tank_destroyer", PlatformClass::HalfTrack => "half_track", PlatformClass::Truck => "truck" } }
+    pub fn from_name(s: &str) -> Option<PlatformClass> { [PlatformClass::Tank, PlatformClass::AssaultGun, PlatformClass::TankDestroyer, PlatformClass::HalfTrack, PlatformClass::Truck].into_iter().find(|c| c.name() == s) }
+    pub fn armoured(self) -> bool { !matches!(self, PlatformClass::Truck) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Part { Hull, Turret }
+
+/// Face of a box a round strikes. Left and right sides share their plate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Face { Front, Side, Rear, Top, Bottom }
+impl Face {
+    pub fn name(self) -> &'static str { match self { Face::Front => "front", Face::Side => "side", Face::Rear => "rear", Face::Top => "top", Face::Bottom => "bottom" } }
+    pub fn from_name(s: &str) -> Option<Face> { [Face::Front, Face::Side, Face::Rear, Face::Top, Face::Bottom].into_iter().find(|f| f.name() == s) }
+}
+
+/// An armour plate covering one face of the hull or turret: thickness and slope from the
+/// vertical (0 = upright; a glacis at 56° is laid back 56° from the vertical). Top and bottom
+/// plates are horizontal (slope ignored).
+#[derive(Clone, Copy, Debug)]
+///
+/// A face may have several plates one above the other (an upper glacis over a nose):
+/// `z_range` (frame of the part) says which height each covers. `quality`: resistance relative
+/// to rolled homogeneous plate of the same thickness (cast armour ~0.9).
+pub struct Plate { pub part: Part, pub face: Face, pub thickness_mm: Param, pub slope_deg: f64, pub quality: f64, pub z_range: Option<(f64, f64)> }
+
+/// Hull box: `length_m` along x, `width_m` along y, from `clearance_m` above the ground to
+/// `clearance_m + height_m` (tracks and running gear fill the space below and on the sides).
+#[derive(Clone, Copy, Debug)]
+pub struct HullBox { pub length_m: f64, pub width_m: f64, pub height_m: f64, pub clearance_m: f64 }
+impl HullBox { pub fn top_m(&self) -> f64 { self.clearance_m + self.height_m } }
+
+/// Turret box on the hull roof, turning about the ring at `ring_x_m` (hull frame x).
+#[derive(Clone, Copy, Debug)]
+pub struct TurretBox { pub length_m: f64, pub width_m: f64, pub height_m: f64, pub ring_x_m: f64 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ComponentKind { Engine, Transmission, Track, Fuel, Ammo, MainGun, TurretRing, Radio, Optics, Mg }
+impl ComponentKind {
+    pub fn name(self) -> &'static str {
+        match self { ComponentKind::Engine => "engine", ComponentKind::Transmission => "transmission", ComponentKind::Track => "track", ComponentKind::Fuel => "fuel", ComponentKind::Ammo => "ammo",
+            ComponentKind::MainGun => "main_gun", ComponentKind::TurretRing => "turret_ring", ComponentKind::Radio => "radio", ComponentKind::Optics => "optics", ComponentKind::Mg => "mg" }
+    }
+    pub fn from_name(s: &str) -> Option<ComponentKind> {
+        use ComponentKind::*;
+        [Engine, Transmission, Track, Fuel, Ammo, MainGun, TurretRing, Radio, Optics, Mg].into_iter().find(|c| c.name() == s)
+    }
+    /// Losing it stops the vehicle moving (mobility kill).
+    pub fn mobility(self) -> bool { matches!(self, ComponentKind::Engine | ComponentKind::Transmission | ComponentKind::Track) }
+    /// Losing it stops the main armament (firepower kill).
+    pub fn firepower(self) -> bool { matches!(self, ComponentKind::MainGun | ComponentKind::TurretRing) }
+}
+
+/// A component: a sphere of `radius_m` at `at` (frame of `part`). `p_kill`: chance a spall
+/// fragment (or the projectile) striking it disables it; `p_fire`: chance a strike that
+/// disables it sets it alight (fuel, ammunition). `external`: on the outside of the armour
+/// (tracks, optics heads): struck by any round that meets it, not only by what perforates.
+#[derive(Clone, Copy, Debug)]
+pub struct ComponentType { pub name: &'static str, pub kind: ComponentKind, pub part: Part, pub at: V3, pub radius_m: f64, pub external: bool, pub p_kill: Param, pub p_fire: Param }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SlotRole { Commander, Gunner, Loader, Driver, BowGunner, Passenger }
+impl SlotRole {
+    pub fn name(self) -> &'static str { match self { SlotRole::Commander => "commander", SlotRole::Gunner => "gunner", SlotRole::Loader => "loader", SlotRole::Driver => "driver", SlotRole::BowGunner => "bow_gunner", SlotRole::Passenger => "passenger" } }
+    pub fn from_name(s: &str) -> Option<SlotRole> {
+        use SlotRole::*;
+        [Commander, Gunner, Loader, Driver, BowGunner, Passenger].into_iter().find(|r| r.name() == s)
+    }
+}
+
+/// What a man in a slot sees through, buttoned up: a vision port, periscope or sight, centred
+/// on `az` (rad, relative to the part's x axis), `half_width` rad either side, magnifying `mag`.
+#[derive(Clone, Copy, Debug)]
+pub struct ViewPort { pub az: f64, pub half_width: f64, pub mag: f64 }
+
+/// A seat. `seat`: centre of the man's torso, frame of `part`; `eye`: his eye buttoned up;
+/// `eye_open_z`: height of his eye above the ground with his hatch open, head out (a commander
+/// standing in his cupola); `hatch`: he has a hatch of his own; `exit_s`: time to get out
+/// through it (bailing out).
+#[derive(Clone, Debug)]
+pub struct SlotType { pub role: SlotRole, pub part: Part, pub seat: V3, pub eye: V3, pub hatch: bool, pub eye_open_z: f64, pub ports: Vec<ViewPort>, pub exit_s: Param }
+
+/// What a mount fires: a gun with its rounds (stowed counts), or a machine gun of the
+/// catalogue fed from belts.
+#[derive(Clone, Debug)]
+pub enum Armament {
+    Gun { rounds: Vec<(RoundTypeId, u32)>, load_s: Param, lay_s: Param },
+    Mg { weapon: WeaponTypeId, rounds: u32 },
+}
+
+/// A weapon mount: where its muzzle is (`at`, frame of `part`), the slot that lays and fires it,
+/// the slot that loads it (a gun), and for a hull mount the arc it traverses (`arc_half` rad
+/// either side of the hull's x axis; a turret mount turns with the turret).
+#[derive(Clone, Debug)]
+pub struct MountType { pub name: &'static str, pub part: Part, pub at: V3, pub arc_half: f64, pub operator: usize, pub loader: Option<usize>, pub armament: Armament, pub dispersion_mrad: Param }
+
+/// Mobility. Speeds are on firm level ground; vegetation, slope and walls reduce them.
+/// `breach`: materials of walls the vehicle can push through and the seconds it takes
+/// (a hedge; a bocage bank only with a cutter, so not listed for a plain tank).
+#[derive(Clone, Debug)]
+pub struct Mobility {
+    pub road_mps: Param,
+    pub cross_mps: Param,
+    pub reverse_mps: Param,
+    pub turn_rad_s: Param,
+    pub turret_rad_s: Param,
+    /// Steepest slope it climbs, rad.
+    pub max_slope: Param,
+    /// Accelerating from rest to cross-country speed, m/s².
+    pub accel_mps2: Param,
+    pub mass_t: Param,
+    pub breach: Vec<(Material, f64)>,
+    /// Engine and tracks at speed, dB at 1 m (sound for hearing and masking); idling.
+    pub moving_db: Param,
+    pub idle_db: Param,
+}
+
+#[derive(Clone, Debug)]
+pub struct PlatformType {
+    pub name: &'static str,
+    pub class: PlatformClass,
+    pub hull: HullBox,
+    pub turret: Option<TurretBox>,
+    pub plates: Vec<Plate>,
+    pub components: Vec<ComponentType>,
+    pub slots: Vec<SlotType>,
+    pub mounts: Vec<MountType>,
+    pub mobility: Mobility,
+    /// Grade T placeholder values (no source yet) are in this type.
+    pub placeholder: bool,
+}
+impl PlatformType {
+    pub fn plate(&self, part: Part, face: Face) -> Option<&Plate> { self.plates.iter().find(|p| p.part == part && p.face == face) }
+    /// The plate of a face at height `z` (frame of the part): the one whose height range holds
+    /// it, else the nearest in height.
+    pub fn plate_at(&self, part: Part, face: Face, z: f64) -> Option<&Plate> {
+        let d = |p: &Plate| p.z_range.map_or(0.0, |(a, b)| if z < a { a - z } else if z > b { z - b } else { 0.0 });
+        self.plates.iter().filter(|p| p.part == part && p.face == face).min_by(|a, b| d(a).total_cmp(&d(b)))
+    }
+    pub fn slot_of(&self, role: SlotRole) -> Option<usize> { self.slots.iter().position(|s| s.role == role) }
+    /// Height of the highest point (turret roof or hull roof), m above the ground.
+    pub fn height_m(&self) -> f64 { self.hull.top_m() + self.turret.map_or(0.0, |t| t.height_m) }
+    /// Frontal area presented, m² (hull + turret front), for sight.
+    pub fn frontal_m2(&self) -> f64 { self.hull.width_m * self.hull.height_m + self.turret.map_or(0.0, |t| t.width_m * t.height_m) }
+}
+
+/// What strikes armour and how it defeats it (docs/14 §3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RoundKind {
+    /// Full-calibre armour piercing shot (capped or not; a filler in `filler_kg` bursts behind the plate).
+    Ap,
+    /// Composite-rigid / HVAP: a hard core; high penetration close in, falling fast.
+    Apcr,
+    /// Shaped charge (bazooka, Panzerfaust, Panzerschreck, rifle grenade): penetration does not
+    /// fall with range.
+    Heat,
+    /// High explosive: bursts on impact; defeats thin plate only, fragments outside.
+    He,
+    /// Small-arms bullet (ball or AP).
+    Bullet,
+}
+impl RoundKind {
+    pub fn name(self) -> &'static str { match self { RoundKind::Ap => "ap", RoundKind::Apcr => "apcr", RoundKind::Heat => "heat", RoundKind::He => "he", RoundKind::Bullet => "bullet" } }
+    pub fn from_name(s: &str) -> Option<RoundKind> { [RoundKind::Ap, RoundKind::Apcr, RoundKind::Heat, RoundKind::He, RoundKind::Bullet].into_iter().find(|k| k.name() == s) }
+}
+
+/// A round (projectile) with its terminal data. `pen_mm`: penetration of rolled homogeneous
+/// plate, mm, against range, m, at plate angle `pen_ref_deg` from the vertical (the convention
+/// of the source table); interpolated, held flat past the ends. `obliquity_exp`: line-of-sight
+/// law exponent n, effective plate = t / cos(θ)^n (n = 1 pure geometry; > 1 for shot that
+/// does not normalise, < 1 for capped shot that does). `weapon`: the catalogue weapon it is
+/// fired from when a man fires it (a bazooka) or the small-arms weapon it is the bullet of.
+#[derive(Clone, Debug)]
+pub struct RoundType {
+    pub name: &'static str,
+    pub kind: RoundKind,
+    pub calibre_mm: f64,
+    pub mass_kg: Param,
+    pub muzzle_v: Param,
+    pub bc_g1: Param,
+    pub pen_mm: Vec<(f64, f64)>,
+    pub pen_ref_deg: f64,
+    pub obliquity_exp: f64,
+    /// Exponent above 45° obliquity, and the obliquity beyond which full-calibre shot glances
+    /// off, degrees.
+    pub obliquity_exp_high: f64,
+    pub ricochet_deg: f64,
+    /// Explosive filler, kg (APHE shell, HE shell, shaped charge): blast and fragments.
+    pub filler_kg: f64,
+    /// Fragments of its burst (HE): as an area-fire munition's.
+    pub frag: Option<FragSpec>,
+    pub report_db: Param,
+    pub weapon: Option<WeaponTypeId>,
+}
+impl RoundType {
+    /// Penetration at range `r`, mm, against a plate at `pen_ref_deg`.
+    pub fn pen_at(&self, r: f64) -> f64 {
+        let t = &self.pen_mm;
+        if t.is_empty() { return 0.0 }
+        if r <= t[0].0 { return t[0].1 }
+        for w in t.windows(2) { if r <= w[1].0 { let f = (r - w[0].0) / (w[1].0 - w[0].0).max(1e-9); return w[0].1 + (w[1].1 - w[0].1) * f } }
+        t[t.len() - 1].1
+    }
+}
+
+/// Where a man sits: the platform and the slot index.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Aboard { pub platform: PlatformId, pub slot: u8 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CompState { Ok, Damaged, Destroyed }
+
+/// State of a mount: the round in the breech (a gun) or rounds in the belt (an MG), rounds
+/// stowed by type, when it can fire next, and the man's laying on a target: the target, when
+/// he started laying, and his range error (fraction), corrected after each observed shot.
+#[derive(Clone, Debug)]
+pub struct MountState {
+    pub loaded: Option<RoundTypeId>,
+    pub stowed: Vec<(RoundTypeId, u32)>,
+    pub belt: u32,
+    pub ready_at: Time,
+    pub laid_on: Option<crate::control::AimPoint>,
+    pub laid_since: Time,
+    pub range_err: f64,
+    pub shots_at_target: u32,
+}
+
+/// A hit on a platform, recorded at the point it struck (hull coordinates), whatever the
+/// fidelity of its effects: the face, the plate and the nearest component, what defeated what.
+#[derive(Clone, Debug)]
+pub struct PlatformHit {
+    pub t: Time,
+    pub by: PersonId,
+    pub round: &'static str,
+    /// Point struck in the frame of `part`, m.
+    pub at: V3,
+    pub part: Part,
+    pub face: Face,
+    /// Plate thickness, mm, angle of the strike to the plate's normal, rad, and the
+    /// line-of-sight thickness the round met, mm.
+    pub plate_mm: f64,
+    pub obliquity: f64,
+    pub los_mm: f64,
+    /// Penetration of the round at that range and velocity, mm (normalised to the plate's angle).
+    pub pen_mm: f64,
+    pub perforated: bool,
+    pub range_m: f64,
+    /// Index of the component nearest the point struck.
+    pub nearest: Option<u8>,
+    /// What it did: components disabled, crew struck.
+    pub effects: Vec<String>,
+}
+
+/// A vehicle on the field. `crew[i]` is the man in slot i; `hatch_open[i]` his hatch.
+#[derive(Clone, Debug)]
+pub struct Platform {
+    pub id: PlatformId,
+    pub ty: PlatformTypeId,
+    pub name: String,
+    pub side: Side,
+    /// Unit of its crew (their organisation), if any.
+    pub unit: Option<UnitId>,
+    pub pos: V2,
+    /// Heading of the hull, rad (0 = east).
+    pub heading: f64,
+    /// Turret bearing relative to the hull, rad.
+    pub turret_az: f64,
+    /// Turret bearing it is turning to (relative to the hull).
+    pub turret_to: f64,
+    /// Ground speed, m/s (negative reversing).
+    pub speed: f64,
+    pub move_to: Option<V2>,
+    /// Speed the driver was told, m/s.
+    pub speed_cmd: f64,
+    pub crew: Vec<Option<PersonId>>,
+    pub hatch_open: Vec<bool>,
+    pub mounts: Vec<MountState>,
+    pub components: Vec<CompState>,
+    /// Burning since (fuel or ammunition fire).
+    pub burning: Option<Time>,
+    /// Ammunition exploded / gutted: a wreck.
+    pub destroyed: bool,
+    /// Knocked out: abandoned by its crew or unable to move and fire.
+    pub knocked_out: bool,
+    /// Coarse (commander perceives for the crew) or fine.
+    pub coarse: bool,
+    pub refined_at: Time,
+    /// Pushing through a wall: (wall index, done at).
+    pub breaching: Option<(usize, Time)>,
+    pub hits: Vec<PlatformHit>,
+    /// Last time it fired a main gun (flash, sound).
+    pub last_fired: Time,
+    /// A range target: no crew, never counted knocked out for want of one.
+    pub target: bool,
+}
+impl Platform {
+    /// A vehicle of type `ty` at `pos` heading `heading`, crewless, its mounts stowed, every
+    /// part working, fine (the policy coarsens it).
+    pub fn new(id: PlatformId, tyid: PlatformTypeId, ty: &PlatformType, name: String, side: Side, pos: V2, heading: f64) -> Platform {
+        Platform { id, ty: tyid, name, side, unit: None, pos, heading, turret_az: 0.0, turret_to: 0.0, speed: 0.0, move_to: None, speed_cmd: 0.0,
+            crew: vec![None; ty.slots.len()], hatch_open: vec![false; ty.slots.len()], mounts: ty.mounts.iter().map(initial_mount).collect(),
+            components: vec![CompState::Ok; ty.components.len()], burning: None, destroyed: false, knocked_out: false, coarse: false, refined_at: 0.0,
+            breaching: None, hits: vec![], last_fired: -1e9, target: false }
+    }
+    pub fn can_move(&self, ty: &PlatformType) -> bool {
+        !self.destroyed && !ty.components.iter().zip(&self.components).any(|(c, s)| c.kind.mobility() && *s == CompState::Destroyed)
+    }
+    pub fn gun_ok(&self, ty: &PlatformType) -> bool {
+        !self.destroyed && !ty.components.iter().zip(&self.components).any(|(c, s)| c.kind.firepower() && *s == CompState::Destroyed)
+    }
+    /// Bearing of the turret in the world, rad.
+    pub fn turret_bearing(&self) -> f64 { self.heading + self.turret_az }
+    /// Frame of `part`: origin (world, z = height above the ground under the platform) and
+    /// bearing of its x axis.
+    pub fn frame(&self, ty: &PlatformType, part: Part) -> (V3, f64) {
+        match (part, ty.turret) {
+            (Part::Turret, Some(tb)) => { let o = self.pos + V2::from_angle(self.heading) * tb.ring_x_m; (o.with_z(ty.hull.top_m()), self.turret_bearing()) }
+            _ => (self.pos.with_z(0.0), self.heading),
+        }
+    }
+    /// A point of `part`'s frame in the world (z above the ground under the platform's centre).
+    pub fn to_world(&self, ty: &PlatformType, part: Part, p: V3) -> V3 {
+        let (o, b) = self.frame(ty, part);
+        let xy = o.xy() + p.xy().rotate(b);
+        xy.with_z(o.z + p.z)
+    }
+    /// A world point (z above the ground under the platform) in `part`'s frame.
+    pub fn to_local(&self, ty: &PlatformType, part: Part, p: V3) -> V3 {
+        let (o, b) = self.frame(ty, part);
+        let xy = (p.xy() - o.xy()).rotate(-b);
+        xy.with_z(p.z - o.z)
+    }
+    /// The man in the slot of `role`, if any.
+    pub fn crew_in(&self, ty: &PlatformType, role: SlotRole) -> Option<PersonId> { ty.slot_of(role).and_then(|s| self.crew[s]) }
+}
+
+/// Entry and exit parameters of a ray (origin `o`, direction `d`, any length) through an
+/// axis-aligned box [lo, hi], and the axis and sign of the entry face (axis 0 x, 1 y, 2 z;
+/// sign -1 the low face). None if it misses or the box is behind.
+pub fn ray_aabb(o: V3, d: V3, lo: V3, hi: V3) -> Option<(f64, f64, usize, f64)> {
+    let (mut t0, mut t1, mut ax, mut sg) = (f64::NEG_INFINITY, f64::INFINITY, 0usize, 0.0);
+    for (k, (oo, dd, l, h)) in [(o.x, d.x, lo.x, hi.x), (o.y, d.y, lo.y, hi.y), (o.z, d.z, lo.z, hi.z)].into_iter().enumerate() {
+        if dd.abs() < 1e-12 {
+            if oo < l || oo > h { return None }
+        } else {
+            let (a, b) = ((l - oo) / dd, (h - oo) / dd);
+            let (near, far, s) = if a < b { (a, b, -1.0) } else { (b, a, 1.0) };
+            if near > t0 { t0 = near; ax = k; sg = s; }
+            if far < t1 { t1 = far; }
+        }
+    }
+    if t0 > t1 || t1 < 0.0 { return None }
+    Some((t0, t1, ax, sg))
+}
+
+/// A box of a platform: its part, half extents and centre in the part's frame.
+pub fn part_box(ty: &PlatformType, part: Part) -> Option<(V3, V3)> {
+    match part {
+        Part::Hull => { let h = ty.hull; Some((V3::new(-h.length_m / 2.0, -h.width_m / 2.0, h.clearance_m), V3::new(h.length_m / 2.0, h.width_m / 2.0, h.top_m()))) }
+        Part::Turret => ty.turret.map(|t| (V3::new(-t.length_m / 2.0, -t.width_m / 2.0, 0.0), V3::new(t.length_m / 2.0, t.width_m / 2.0, t.height_m))),
+    }
+}
+
+/// The face of a box from the entry axis and sign (x+ front, x- rear, y side, z+ top).
+pub fn face_of(axis: usize, sign: f64) -> Face {
+    match (axis, sign > 0.0) { (0, true) => Face::Front, (0, false) => Face::Rear, (1, _) => Face::Side, (2, true) => Face::Top, _ => Face::Bottom }
+}
+
+/// Where a segment a→b (world, z above datum; `ground` the height of the ground under the
+/// platform) first meets the platform: (fraction along the segment, part, face, point in the
+/// part's frame, the segment's direction in that frame).
+pub fn segment_hit(p: &Platform, ty: &PlatformType, ground: f64, a: V3, b: V3) -> Option<(f64, Part, Face, V3, V3)> {
+    let mut best: Option<(f64, Part, Face, V3, V3)> = None;
+    for part in [Part::Hull, Part::Turret] {
+        let Some((lo, hi)) = part_box(ty, part) else { continue };
+        let la = p.to_local(ty, part, V3::new(a.x, a.y, a.z - ground));
+        let lb = p.to_local(ty, part, V3::new(b.x, b.y, b.z - ground));
+        let d = lb - la;
+        if let Some((t0, _t1, ax, sg)) = ray_aabb(la, d, lo, hi) {
+            let t = t0.max(0.0);
+            if t > 1.0 { continue }
+            if best.as_ref().is_none_or(|x| t < x.0) {
+                // The entry face is the face crossed going in (`ray_aabb`'s sign).
+                let face = face_of(ax, sg);
+                best = Some((t, part, face, la + d * t, d.norm()));
+            }
+        }
+    }
+    best
+}
+
+/// Outward normal of a plate in its part's frame (front leans back by its slope).
+pub fn plate_normal(face: Face, slope_deg: f64, local_y: f64) -> V3 {
+    let s = slope_deg.to_radians();
+    match face {
+        Face::Front => V3::new(s.cos(), 0.0, s.sin()),
+        Face::Rear => V3::new(-s.cos(), 0.0, s.sin()),
+        Face::Side => V3::new(0.0, local_y.signum() * s.cos(), s.sin()),
+        Face::Top => V3::new(0.0, 0.0, 1.0),
+        Face::Bottom => V3::new(0.0, 0.0, -1.0),
+    }
+}
+
+/// Default number of rounds a mount starts with.
+pub fn initial_mount(m: &MountType) -> MountState {
+    match &m.armament {
+        Armament::Gun { rounds, .. } => MountState { loaded: rounds.first().map(|r| r.0), stowed: rounds.iter().map(|&(r, n)| (r, if Some(r) == rounds.first().map(|x| x.0) { n.saturating_sub(1) } else { n })).collect(), belt: 0, ready_at: 0.0, laid_on: None, laid_since: 0.0, range_err: 0.0, shots_at_target: 0 },
+        Armament::Mg { rounds, .. } => MountState { loaded: None, stowed: vec![], belt: *rounds, ready_at: 0.0, laid_on: None, laid_since: 0.0, range_err: 0.0, shots_at_target: 0 },
+    }
+}
+
+/// Height of a man's head and shoulders out of a hatch, m (from the top of his silhouette).
+pub const HEAD_OUT_M: f64 = 0.45;
+
+/// Base of the contact keys of platforms (rb-core `ContactKey`): a platform seen is a contact
+/// `PLATFORM_KEY_BASE + id`, never a person's key.
+pub const PLATFORM_KEY_BASE: u32 = 0xF000_0000;
+pub fn platform_key(id: PlatformId) -> crate::belief::ContactKey { crate::belief::ContactKey(PLATFORM_KEY_BASE + id.0) }
+pub fn key_platform(k: crate::belief::ContactKey) -> Option<PlatformId> { (k.0 >= PLATFORM_KEY_BASE).then(|| PlatformId(k.0 - PLATFORM_KEY_BASE)) }

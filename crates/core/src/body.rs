@@ -10,7 +10,9 @@ impl Region {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mechanism { Bullet, Fragment, Blunt, Blade }
+pub enum Mechanism { Bullet, Fragment, Blunt, Blade,
+    /// Burns (a vehicle on fire, docs/14): wound tables of fragments at M1.
+    Burn }
 
 #[derive(Clone, Debug)]
 pub struct Wound {

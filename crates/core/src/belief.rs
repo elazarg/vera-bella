@@ -55,7 +55,7 @@ pub struct ElementMark {
     pub at: Time,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct Belief {
     pub contacts: Vec<Contact>,
     pub friends: Vec<FriendMark>,
@@ -72,6 +72,44 @@ pub struct Belief {
     /// Thrown objects (grenades) he has seen coming down or lying, or heard land, near him and
     /// not yet burst as far as he knows.
     pub incoming: Vec<IncomingMark>,
+    /// Vehicles he knows of (docs/14): seen or heard, his own side's and the enemy's.
+    pub vehicles: Vec<VehicleContact>,
+}
+
+// Written out (not derived) so that a belief with no vehicles prints exactly as before the
+// field existed: the run digests (`rb fingerprint`) of scenarios without vehicles stay equal.
+impl std::fmt::Debug for Belief {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut d = f.debug_struct("Belief");
+        d.field("contacts", &self.contacts).field("friends", &self.friends).field("elements", &self.elements).field("orders", &self.orders)
+            .field("under_fire_at", &self.under_fire_at).field("threat_bearing", &self.threat_bearing).field("situation", &self.situation).field("incoming", &self.incoming);
+        if !self.vehicles.is_empty() { d.field("vehicles", &self.vehicles); }
+        d.finish()
+    }
+}
+
+/// A vehicle known to him: by contact key (rb-core `platform::platform_key`), believed
+/// position and error, side if made out, kind if recognised, heading and turret bearing when
+/// seen, whether it moved or fired, when last seen and heard.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VehicleContact {
+    pub key: ContactKey,
+    pub pos: V2,
+    pub err_m: f64,
+    pub side: Option<Side>,
+    pub class: Option<crate::platform::PlatformClass>,
+    pub heading: f64,
+    pub turret_bearing: Option<f64>,
+    pub moving: bool,
+    pub visible: bool,
+    pub heard_only: bool,
+    pub last_seen: Time,
+    pub last_heard: Time,
+    pub last_fired: Time,
+    pub knocked_out: bool,
+}
+impl Belief {
+    pub fn vehicle(&self, k: ContactKey) -> Option<&VehicleContact> { self.vehicles.iter().find(|v| v.key == k) }
 }
 
 /// A grenade (or other thrown object) known to be coming down or lying at `at`, from his own

@@ -60,7 +60,12 @@ impl std::fmt::Debug for Tunable {
 pub struct WeaponTypeId(pub u16);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WeaponClass { Rifle, Carbine, Smg, Lmg, Gpmg, Pistol, Grenade }
+pub enum WeaponClass { Rifle, Carbine, Smg, Lmg, Gpmg, Pistol, Grenade,
+    /// An infantry anti-tank weapon (rocket launcher, recoilless projector, rifle grenade
+    /// launcher, anti-tank rifle): fired at vehicles (docs/14).
+    AntiTank,
+    /// A vehicle's main gun (fired from a mount, never from a man's kit).
+    Cannon }
 
 #[derive(Clone, Debug)]
 pub struct WeaponType {
@@ -191,6 +196,10 @@ pub struct ThrowableType {
 pub struct Catalogue {
     pub weapons: Vec<WeaponType>,
     pub throwables: Vec<ThrowableType>,
+    /// Vehicle types and the rounds of their guns and of infantry anti-tank weapons (rb-core
+    /// `platform`, docs/14); empty in packs without vehicles.
+    pub platforms: Vec<crate::platform::PlatformType>,
+    pub rounds: Vec<crate::platform::RoundType>,
 }
 impl Catalogue {
     pub fn weapon(&self, id: WeaponTypeId) -> &WeaponType { &self.weapons[id.0 as usize] }
@@ -198,6 +207,13 @@ impl Catalogue {
         self.weapons.iter().position(|w| w.name == name).map(|i| WeaponTypeId(i as u16))
     }
     pub fn throwable(&self, id: ThrowableTypeId) -> &ThrowableType { &self.throwables[id.0 as usize] }
+    pub fn platform(&self, id: crate::platform::PlatformTypeId) -> &crate::platform::PlatformType { &self.platforms[id.0 as usize] }
+    pub fn round(&self, id: crate::platform::RoundTypeId) -> &crate::platform::RoundType { &self.rounds[id.0 as usize] }
+    pub fn find_platform(&self, name: &str) -> Option<crate::platform::PlatformTypeId> { self.platforms.iter().position(|t| t.name == name).map(|i| crate::platform::PlatformTypeId(i as u16)) }
+    pub fn find_round(&self, name: &str) -> Option<crate::platform::RoundTypeId> { self.rounds.iter().position(|t| t.name == name).map(|i| crate::platform::RoundTypeId(i as u16)) }
+    /// The round a man's weapon fires, when it has terminal data (an anti-tank weapon, or a
+    /// bullet with a penetration table).
+    pub fn round_of_weapon(&self, w: WeaponTypeId) -> Option<crate::platform::RoundTypeId> { self.rounds.iter().position(|r| r.weapon == Some(w)).map(|i| crate::platform::RoundTypeId(i as u16)) }
     pub fn find_throwable(&self, name: &str) -> Option<ThrowableTypeId> {
         self.throwables.iter().position(|t| t.name == name).map(|i| ThrowableTypeId(i as u16))
     }

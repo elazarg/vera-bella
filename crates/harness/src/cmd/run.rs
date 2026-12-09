@@ -38,8 +38,24 @@ fn timeline(sim: &rb_sim::Sim) {
             Event::FidelityChange { t, unit, to } => Some((*t, format!("LOD     {} -> {:?}", w.unit(*unit).name, to))),
             Event::Grenade { t, thrower, .. } => Some((*t, format!("GRENADE {}", name(*thrower)))),
             Event::Note { t, text, .. } => Some((*t, format!("NOTE    {text}"))),
+            // Vehicles (docs/14).
+            Event::PlatformShot { t, platform, by, round, aim, from, .. } => Some((*t, format!("GUN     {} ({}) fires {} at {:.0} m", w.platforms[platform.0 as usize].name, name(*by), round, from.dist(*aim)))),
+            Event::PlatformHit { t, platform, by, round, part, face, los_mm, pen_mm, perforated, range_m } => Some((*t, format!("STRIKE  {} hit by {} ({}) on {:?} {:?} at {:.0} m: armour {:.0} mm, pen {:.0} mm, {}",
+                w.platforms[platform.0 as usize].name, name(*by), round, part, face, range_m, los_mm, pen_mm, if *perforated { "PERFORATED" } else { "stopped" }))),
+            Event::PlatformState { t, platform, what } => Some((*t, format!("VEHICLE {} {what}", w.platforms[platform.0 as usize].name))),
+            Event::Boarded { t, who, platform, .. } => Some((*t, format!("BOARD   {} into {}", name(*who), w.platforms[platform.0 as usize].name))),
+            Event::Dismounted { t, who, platform } => Some((*t, format!("BAIL    {} out of {}", name(*who), w.platforms[platform.0 as usize].name))),
+            Event::RunOver { t, platform, who } => Some((*t, format!("RUNOVER {} by {}", name(*who), w.platforms[platform.0 as usize].name))),
             _ => None,
         };
         if let Some((t, l)) = line { println!("{:>4}:{:04.1}  {l}", (t / 60.0) as u32, t % 60.0); }
+    }
+    for p in &w.platforms {
+        let ty = w.catalogue.platform(p.ty);
+        let perf = p.hits.iter().filter(|h| h.perforated).count();
+        let dead: Vec<&str> = ty.components.iter().zip(&p.components).filter(|(_, s)| **s != rb_core::platform::CompState::Ok).map(|(c, _)| c.name).collect();
+        let crew = p.crew.iter().flatten().filter(|c| w.aboard_of(**c).is_some() && w.person(**c).can_act()).count();
+        println!("  vehicle {}: at ({:.0}, {:.0}) heading {:.0} deg, {} hits ({perf} perforated), crew able aboard {crew}, {}{}{}, parts out: {:?}", p.name, p.pos.x, p.pos.y, p.heading.to_degrees(), p.hits.len(),
+            if p.destroyed { "destroyed" } else if p.knocked_out { "knocked out" } else { "running" }, if p.burning.is_some() { ", burning" } else { "" }, if p.coarse { ", coarse" } else { "" }, dead);
     }
 }

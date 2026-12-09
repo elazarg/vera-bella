@@ -8,7 +8,7 @@ use rb_core::world::SmokeKind;
 
 pub fn weapon_class(s: &str, ctx: &str) -> Result<WeaponClass> {
     use WeaponClass::*;
-    Ok(match s { "rifle" => Rifle, "carbine" => Carbine, "smg" => Smg, "lmg" => Lmg, "gpmg" => Gpmg, "pistol" => Pistol, "grenade" => Grenade, _ => return err(format!("{ctx}: unknown weapon class {s:?}")) })
+    Ok(match s { "rifle" => Rifle, "carbine" => Carbine, "smg" => Smg, "lmg" => Lmg, "gpmg" => Gpmg, "pistol" => Pistol, "grenade" => Grenade, "anti_tank" => AntiTank, "cannon" => Cannon, _ => return err(format!("{ctx}: unknown weapon class {s:?}")) })
 }
 
 fn entries(pack: &'static Pack, key: &str) -> Result<Vec<&'static Table>> {
@@ -113,7 +113,7 @@ pub fn catalogue(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -
     };
     names(weapons.iter().map(|w| w.name).collect())?;
     names(throwables.iter().map(|w| w.name).collect())?;
-    Ok(Catalogue { weapons, throwables })
+    Ok(Catalogue { weapons, throwables, ..Default::default() })
 }
 
 /// The area-fire munitions of `pack`: `[[munition]]` entries (rb-core `Munition`), each with

@@ -45,7 +45,7 @@ pub fn catalogue() -> Catalogue {
                 stoppage_per_round: p(0.0, "1/round"), cartridge_kg: p(0.025, "kg"), extra: Default::default(),
             },
         ],
-        throwables: vec![],
+        throwables: vec![], ..Default::default()
     }
 }
 
@@ -82,7 +82,7 @@ pub fn test_world() -> World {
         thrown: vec![],
         blank_fire: false,
         fires: vec![],
-        light: Default::default(),
+        light: Default::default(), platforms: vec![], aboard: vec![],
     }
 }
 

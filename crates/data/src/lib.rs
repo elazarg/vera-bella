@@ -19,6 +19,7 @@ pub mod catalogue;
 pub mod expr;
 pub mod formed;
 pub mod org;
+pub mod platform;
 pub mod scenario;
 pub mod toml;
 
@@ -163,14 +164,15 @@ pub fn builtin(id: &str) -> Option<&'static Pack> {
     Some(PACKS[i].get_or_init(|| parse_builtin(id).expect("a built-in id").unwrap_or_else(|e| panic!("built-in pack {id}: {e}"))))
 }
 
-/// Parse a pack from a directory: every `*.toml` below it, paths relative to it.
+/// Parse a pack from a directory: every `*.toml` below it (but under `drafts/`), paths relative to it.
 pub fn from_dir(dir: &Path) -> Result<Pack> {
     fn walk(dir: &Path, rel: &str, out: &mut Vec<(String, String)>) -> std::io::Result<()> {
         for e in std::fs::read_dir(dir)? {
             let e = e?;
             let name = e.file_name().to_string_lossy().into_owned();
             let rel = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
-            if e.file_type()?.is_dir() { walk(&e.path(), &rel, out)?; } else if name.ends_with(".toml") { out.push((rel, std::fs::read_to_string(e.path())?)); }
+            // `drafts/`: research data not yet part of the pack (docs/13, docs/14 copy from it).
+            if e.file_type()?.is_dir() { if name != "drafts" { walk(&e.path(), &rel, out)?; } } else if name.ends_with(".toml") { out.push((rel, std::fs::read_to_string(e.path())?)); }
         }
         Ok(())
     }

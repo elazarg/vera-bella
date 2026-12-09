@@ -160,7 +160,7 @@ impl Fx {
     fn new() -> Fx { Fx { map: Terrain::flat(1000.0, 1000.0, 2.0), wind: V2::new(3.0, 0.0) } }
     #[allow(clippy::too_many_arguments)]
     fn step(&self, c: &mut dyn Controller, t: f64, me: &SelfView, percepts: &[Percept], inbox: &[Received], belief: &Belief, billet: &BilletView) -> Vec<Act> {
-        let obs = Observation { t, me, percepts, inbox, belief, billet, map: &self.map, seed: 1, wind: self.wind };
+        let obs = Observation { t, me, percepts, inbox, belief, billet, map: &self.map, seed: 1, wind: self.wind, vehicle: None };
         c.step(&obs)
     }
 }

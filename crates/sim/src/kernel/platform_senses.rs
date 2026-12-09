@@ -1,0 +1,121 @@
+//! What men see and hear of vehicles (docs/14 §6): a first, coarse model kept apart from the
+//! person-to-person senses (rb-senses), run after them for the men due to perceive. A vehicle
+//! is a large target: seen along a clear sight line to its turret top or hull with a detection
+//! rate that falls with range and rises when it moves or fires; heard by its engine and tracks
+//! (dB at 1 m from its type) over the ambient. A crewman buttoned up sees only through his
+//! vision ports (their arcs and magnification); with his head out, all round. What is seen
+//! goes into the man's `Belief::vehicles`, never into his infantry contacts. An enemy tank
+//! seen close weighs on a man on foot (stress; docs/10, grade T).
+use super::*;
+use rb_core::belief::VehicleContact;
+use rb_core::platform::*;
+use super::platform::able_aboard;
+
+/// Range at which a still vehicle in the open is found at the base rate (per second), m, and
+/// the base rate (grade T, to fit: a tank in the open is found within seconds out to ~1 km).
+pub const DETECT_R0_M: f64 = 700.0;
+pub const DETECT_RATE: f64 = 1.0;
+/// Moving or firing multiply the rate (grade T).
+pub const MOVING_MULT_SEEN: f64 = 3.0;
+pub const FIRING_MULT_SEEN: f64 = 6.0;
+/// A vehicle is heard while its sound is this far over the ambient, dB (grade D).
+pub const HEAR_MARGIN_DB: f64 = 6.0;
+/// Air absorption, dB/m (grade D, low frequencies of engines and tracks).
+pub const ABSORB_DB_M: f64 = 0.004;
+/// Stress per second on a man on foot who sees an enemy tank within `FEAR_R_M` (grade T;
+/// "tank fright", docs/13 §5), scaled by closeness.
+pub const FEAR_PER_S: f64 = 0.004;
+pub const FEAR_R_M: f64 = 300.0;
+
+impl Sim {
+    pub(super) fn platform_senses(&mut self, sched: &rb_core::ports::Schedule) {
+        let t = self.w.t;
+        let dt_p = self.periods.perceive as f64 * self.w.dt;
+        let n = self.w.persons.len();
+        let light = self.w.light.ambient.clamp(0.02, 1.0);
+        for i in 0..n {
+            if !sched.due(i) { continue }
+            let p = &self.w.persons[i];
+            if p.body.dead || !p.can_act() { continue }
+            let my = self.w.aboard_of(p.id).map(|a| a.platform);
+            let eye = p.eye(self.w.body_base(p));
+            let side = p.side;
+            // Ports of a crewman buttoned up: (world bearing, half width, magnification).
+            let ports: Option<Vec<(f64, f64, f64)>> = self.w.aboard_of(p.id).and_then(|a| {
+                if self.w.head_out(p, a) { return None }
+                let pl = self.w.platform(a.platform);
+                let ty = self.w.catalogue.platform(pl.ty);
+                let sl = &ty.slots[a.slot as usize];
+                let base = if sl.part == Part::Turret { pl.turret_bearing() } else { pl.heading };
+                Some(sl.ports.iter().map(|v| (base + v.az, v.half_width, v.mag)).collect())
+            });
+            let mut seen: Vec<VehicleContact> = vec![];
+            let mut fear = 0.0;
+            for j in 0..self.w.platforms.len() {
+                let pl = &self.w.platforms[j];
+                if Some(pl.id) == my { continue }
+                let ty = self.w.catalogue.platform(pl.ty);
+                let r = eye.xy().dist(pl.pos).max(1.0);
+                let key = platform_key(pl.id);
+                let prev = p.belief.vehicle(key);
+                let bearing = (pl.pos - eye.xy()).angle();
+                // Sight: through a port's arc when buttoned, then the sight line.
+                let mag = match &ports {
+                    None => Some(1.0),
+                    Some(v) => v.iter().filter(|(b, h, _)| rb_core::geom::angle_diff(bearing, *b).abs() <= *h).map(|x| x.2).fold(None, |a: Option<f64>, m| Some(a.map_or(m, |a| a.max(m)))),
+                };
+                let mut visible = false;
+                if let Some(mag) = mag {
+                    let g = self.w.ground_at(pl.pos);
+                    let top = g + ty.height_m() - 0.1;
+                    let mid = g + ty.hull.clearance_m + 0.5 * ty.hull.height_m;
+                    let tr = [top, mid].iter().map(|&z| { let s = self.w.terrain.sight(eye, pl.pos.with_z(z)); if s.blocked { 0.0 } else { s.transmittance } }).fold(0.0, f64::max);
+                    if tr > 0.05 {
+                        if prev.is_some_and(|v| v.visible) && tr > 0.1 { visible = true; } else {
+                            let r0 = DETECT_R0_M * mag * light.sqrt();
+                            let mut rate = DETECT_RATE * tr / (1.0 + (r / r0).powi(2));
+                            if pl.speed.abs() > 0.5 { rate *= MOVING_MULT_SEEN; }
+                            if t - pl.last_fired < 10.0 { rate *= FIRING_MULT_SEEN; }
+                            let mut rng = Rng::stream(self.w.seed, &[tag::PLATFORM, 0x5EE, i as u64, j as u64, self.w.tick]);
+                            visible = rng.chance(1.0 - (-rate * dt_p).exp());
+                        }
+                    }
+                }
+                // Hearing (not inside a vehicle: its own engine drowns the rest).
+                let running = !pl.destroyed && able_aboard(&self.w, pl) > 0;
+                let db = if !running { 0.0 } else if pl.speed.abs() > 0.3 { ty.mobility.moving_db.v() } else { ty.mobility.idle_db.v() };
+                let heard = my.is_none() && running && db - 20.0 * r.log10() - ABSORB_DB_M * r > self.w.noise.ambient_db + HEAR_MARGIN_DB;
+                if !visible && !heard { continue }
+                let mut rng = Rng::stream(self.w.seed, &[tag::PLATFORM, 0xEA2, i as u64, j as u64, self.w.tick]);
+                // Seen: where it is (a vehicle in view is its own aiming mark; the range to it is
+                // estimated by whoever lays a weapon on it, rb-sim `platform`).
+                let (pos, err_m) = if visible { (pl.pos, 0.5 + 0.005 * r) } else {
+                    // Heard: the bearing to within ~10°, the range to within ~40 %.
+                    let b = bearing + rng.gauss(0.0, 0.17);
+                    let rr = r * (1.0 + rng.gauss(0.0, 0.4)).clamp(0.4, 2.0);
+                    (eye.xy() + V2::from_angle(b) * rr, 0.4 * r)
+                };
+                let last = prev.cloned();
+                let enemy = pl.side != side;
+                seen.push(VehicleContact { key, pos: if !visible { last.as_ref().filter(|v| t - v.last_seen < 20.0).map_or(pos, |v| v.pos) } else { pos }, err_m,
+                    side: if visible || last.as_ref().is_some_and(|v| v.side.is_some()) { Some(pl.side) } else { None },
+                    class: if visible { Some(ty.class) } else { last.as_ref().and_then(|v| v.class) },
+                    heading: pl.heading, turret_bearing: ty.turret.as_ref().map(|_| pl.turret_bearing()), moving: pl.speed.abs() > 0.3, visible,
+                    heard_only: !visible && last.as_ref().is_none_or(|v| v.heard_only),
+                    last_seen: if visible { t } else { last.as_ref().map_or(-1e9, |v| v.last_seen) },
+                    last_heard: if heard { t } else { last.as_ref().map_or(-1e9, |v| v.last_heard) },
+                    last_fired: if visible && t - pl.last_fired < dt_p + 0.1 || heard && t - pl.last_fired < dt_p + 0.1 { pl.last_fired } else { last.as_ref().map_or(-1e9, |v| v.last_fired) },
+                    knocked_out: if visible { pl.knocked_out } else { last.as_ref().is_some_and(|v| v.knocked_out) } });
+                if visible && enemy && my.is_none() && !pl.knocked_out && ty.class.armoured() && r < FEAR_R_M { fear += FEAR_PER_S * dt_p * (1.0 - r / FEAR_R_M); }
+            }
+            let pm = &mut self.w.persons[i];
+            for v in &mut pm.belief.vehicles { v.visible = false; }
+            for v in seen {
+                match pm.belief.vehicles.iter_mut().find(|x| x.key == v.key) { Some(x) => *x = v, None => pm.belief.vehicles.push(v) }
+            }
+            // Forget what is long out of sight and hearing.
+            pm.belief.vehicles.retain(|v| t - v.last_seen.max(v.last_heard) < 600.0);
+            if fear > 0.0 { pm.nerve.stress = (pm.nerve.stress + fear).min(1.0); }
+        }
+    }
+}

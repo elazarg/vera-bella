@@ -22,6 +22,8 @@ pub mod tag {
     pub const SETUP: u64 = 8;
     pub const FIDELITY: u64 = 9;
     pub const ARBITRATION: u64 = 10;
+    /// Vehicles (docs/14): their fire, armour and crews.
+    pub const PLATFORM: u64 = 11;
 }
 
 #[derive(Clone, Debug)]

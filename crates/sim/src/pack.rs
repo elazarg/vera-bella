@@ -40,7 +40,8 @@ fn model_param(name: &str) -> Option<Param> { rb_effects::params::all().into_ite
 
 fn load(pack: &'static Pack) -> Result<Era, rb_data::Error> {
     rb_data::install_roles(Some(pack))?;
-    let catalogue = rb_data::catalogue::catalogue(pack, &model_param)?;
+    let mut catalogue = rb_data::catalogue::catalogue(pack, &model_param)?;
+    rb_data::platform::load(pack, &mut catalogue)?;
     let sides = rb_data::org::sides(pack)?;
     let mut doctrines = vec![];
     let mut signals = vec![];

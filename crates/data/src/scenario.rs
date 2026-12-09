@@ -54,7 +54,33 @@ pub struct ScenarioDef {
     pub smoke: Vec<SmokeDef>,
     /// Illuminating flares to a timetable.
     pub flares: Vec<FlareDef>,
+    /// Vehicles with their crews (`[[platform]]`, docs/14), built after the forces.
+    pub platforms: Vec<PlatformDef>,
     pub outcome: OutcomeDef,
+}
+
+/// A vehicle of a scenario (`[[platform]]`, docs/14-platforms.md): its type (a `[[platform]]`
+/// of the pack's platforms.toml), side, place and facing, its crew (a unit of its own, one man
+/// per seat unless `crew` gives fewer) with their quality, the hatches open, and the crew's
+/// orders or timetable (as a force's: `move` orders make its route).
+#[derive(Clone, Debug)]
+pub struct PlatformDef {
+    pub label: &'static str,
+    pub ty: &'static str,
+    pub side: u8,
+    pub at: V2,
+    pub facing: f64,
+    pub name: Option<&'static str>,
+    pub quality: Option<QualityDef>,
+    pub crew: Option<u32>,
+    /// Hatches open from the start (commander's head out).
+    pub hatch_open: bool,
+    /// Personal weapon of the crew (default: the side's first submachine gun or carbine).
+    pub crew_weapon: Option<&'static str>,
+    /// A range target (training field): no crew.
+    pub target: bool,
+    pub orders: Vec<OrderDef>,
+    pub timetable: Vec<(f64, OrderDef)>,
 }
 
 pub const SECTIONS: &[&str] = &["history", "battle", "drill", "cqb", "other"];
@@ -884,6 +910,38 @@ fn outcome(c: &Ctx, t: &'static Table) -> Result<OutcomeDef> {
     }
 }
 
+fn platforms(c: &Ctx, t: &'static Table) -> Vec<PlatformDef> {
+    c.ok(tables(t, "platform", "scenario")).unwrap_or_default().into_iter().filter_map(|(pc, p)| {
+        let pc = pc.replacen("scenario.", "", 1);
+        c.only(p, &["label", "type", "side", "at", "facing", "name", "quality", "crew", "hatch_open", "crew_weapon", "target", "order", "orders", "timetable"], &pc);
+        c.ok((|| {
+            let at = c.point_at(p, "at", &pc)?;
+            let facing = c.facing_at(p, "facing", at, &pc)?;
+            let (orders, _) = orders(c, p, &pc, false, at)?;
+            let mut timetable = vec![];
+            for (oc, o) in tables(p, "timetable", &pc)? {
+                let at_s = read::num(o, "at_s", &oc)?;
+                if timetable.last().is_some_and(|(t0, _): &(f64, OrderDef)| at_s < *t0) { return err(format!("{oc}.at_s: timetable times must not decrease")) }
+                timetable.push((at_s, order(c, o, &oc, false, at, true)?));
+            }
+            if !orders.is_empty() && !timetable.is_empty() { return err(format!("{pc}: give orders or a timetable, not both")) }
+            Ok(PlatformDef {
+                label: opt_str(p, "label", &pc)?.unwrap_or(""),
+                ty: read::string(p, "type", &pc)?,
+                side: c.side(read::get(p, "side", &pc)?, &format!("{pc}.side"))?,
+                at, facing,
+                name: opt_str(p, "name", &pc)?,
+                quality: opt_quality(p, &pc)?,
+                crew: opt_u32(p, "crew", &pc)?,
+                hatch_open: read::opt_bool(p, "hatch_open", &pc)?,
+                crew_weapon: opt_str(p, "crew_weapon", &pc)?,
+                target: read::opt_bool(p, "target", &pc)?,
+                orders, timetable,
+            })
+        })())
+    }).collect()
+}
+
 fn fires(c: &Ctx, t: &'static Table) -> Vec<FireDef> {
     c.ok(tables(t, "fire", "scenario")).unwrap_or_default().into_iter().filter_map(|(fc, f)| {
         let fc = fc.replacen("scenario.", "", 1);
@@ -928,7 +986,7 @@ pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Resu
     let ctx = "scenario";
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
     let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], errs: RefCell::new(vec![]) };
-    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "gallery", "wind", "blank_fire", "light", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "outcome"], ctx);
+    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "gallery", "wind", "blank_fire", "light", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome"], ctx);
     let r = parse_in(&mut c, path, t);
     let mut errs = c.errs.into_inner();
     match r {
@@ -973,6 +1031,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
     let fires = fires(c, t);
     let smoke = smoke(c, t);
     let flares = flares(c, t);
+    let platforms = platforms(c, t);
     let outcome = c.ok(read::table(t, "outcome", ctx).and_then(|o| outcome(c, o)));
     let order = c.ok(read::int(t, "order", ctx).and_then(|v| u32::try_from(v).map_err(|_| Error("order: too large".into()))));
     let title = c.ok(read::string(t, "title", ctx));
@@ -990,7 +1049,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         biome: c.ok(opt_str(t, "biome", ctx)).flatten(),
         summary,
         gallery_limit_s: gl, gallery_hz: gh, gallery_seeds: gs,
-        map, wind, blank_fire, light, ambient_db, forces, fires, smoke, flares, outcome,
+        map, wind, blank_fire, light, ambient_db, forces, fires, smoke, flares, platforms, outcome,
     })
 }
 

@@ -51,6 +51,19 @@ pub enum Event {
     /// Training field: the exercise umpire declared `who` a casualty (killed, or wounded with
     /// the wound logged next to it). Not a combat casualty: no shooter (rb-sim `drills`).
     UmpireCasualty { t: Time, who: PersonId, killed: bool },
+    /// A mount of a vehicle fired (docs/14): which, what round, from where at what.
+    PlatformShot { t: Time, platform: crate::platform::PlatformId, mount: u8, by: PersonId, round: &'static str, from: V2, aim: V2 },
+    /// A round struck a vehicle: where (part and face), line-of-sight armour met against the
+    /// round's penetration there, whether it perforated. The full record is in the platform's
+    /// `hits`.
+    PlatformHit { t: Time, platform: crate::platform::PlatformId, by: PersonId, round: &'static str, part: crate::platform::Part, face: crate::platform::Face, los_mm: f64, pen_mm: f64, perforated: bool, range_m: f64 },
+    /// A vehicle's state changed: "mobility kill", "firepower kill", "burning", "destroyed",
+    /// "knocked out", "breached <material>", "refined", "coarsened".
+    PlatformState { t: Time, platform: crate::platform::PlatformId, what: String },
+    Boarded { t: Time, who: PersonId, platform: crate::platform::PlatformId, slot: u8 },
+    Dismounted { t: Time, who: PersonId, platform: crate::platform::PlatformId },
+    /// A vehicle drove over a man who could not get out of its way.
+    RunOver { t: Time, platform: crate::platform::PlatformId, who: PersonId },
 }
 
 #[derive(Clone, Debug, Default)]

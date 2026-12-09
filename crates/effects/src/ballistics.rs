@@ -209,6 +209,37 @@ struct Scratch {
     near: Vec<(usize, f64, f64)>,
     /// (along-ray position, wall index) where the current ray crosses a wall's line (any height).
     walls: Vec<(f64, usize)>,
+    /// Vehicles near the current ray: (platform index, along-ray position of its centre, radius
+    /// of its footprint), docs/14; and a vehicle the round cannot strike (the one firing it).
+    plats: Vec<(usize, f64, f64)>,
+    skip_platform: Option<usize>,
+    /// Below this speed a round is spent, m/s (`P::SPENT_SPEED`; slower for rockets).
+    spent: f64,
+}
+
+/// Vehicles near a ray (origin o, unit dir d, length s_max): those whose footprint comes within
+/// the near-miss radius of it.
+fn build_plats(w: &World, skip: Option<usize>, o: V2, d: V2, s_max: f64, out: &mut Vec<(usize, f64, f64)>) {
+    out.clear();
+    if w.platforms.is_empty() { return }
+    for (i, p) in w.platforms.iter().enumerate() {
+        if Some(i) == skip { continue }
+        let ty = w.catalogue.platform(p.ty);
+        let r = 0.5 * ty.hull.length_m.hypot(ty.hull.width_m);
+        let rel = p.pos - o;
+        let s = rel.dot(d);
+        if s < -r || s > s_max + r || d.cross(rel).abs() > r { continue }
+        out.push((i, s, r));
+    }
+}
+
+/// A man aboard a vehicle as a target of fire: None if he is not aboard; Some(None) enclosed
+/// (the vehicle is struck, not he); Some(Some((base, height))) the part of him out of his hatch.
+fn aboard_span(w: &World, p: &Person) -> Option<Option<(f64, f64)>> {
+    if w.aboard.is_empty() { return None }
+    w.aboard_of(p.id)?;
+    let (lo, hi) = w.exposed_span(p);
+    Some((hi > lo + 1e-6).then_some((lo, hi - lo)))
 }
 
 fn lying(p: &Person) -> bool {
@@ -304,9 +335,12 @@ fn build_cands(w: &World, shooter: Option<usize>, o: V2, d: V2, s_max: f64, out:
         if s < -nm || s > s_max + nm { continue }
         let lat = d.cross(rel);
         if lat.abs() >= nm { continue }
-        let ground = body_base(w, p);
-        let top = body_top(p);
-        let (s_in, s_out) = if lying(p) {
+        let (ground, top) = match aboard_span(w, p) {
+            None => (body_base(w, p), body_top(p)),
+            Some(None) => continue,
+            Some(Some(x)) => x,
+        };
+        let (s_in, s_out) = if lying(p) && aboard_span(w, p).is_none() {
             ray_box(o, d, p.pos, p.facing)
         } else {
             let r = body_radius(p);
@@ -447,16 +481,18 @@ impl PointMassBallistics {
         let mut s_done = 0.0; // horizontal distance flown before the current ray
         build_cands(w, Some(shooter), o, d, max_range, &mut sc.cands);
         build_walls(w, o, d, max_range, &mut sc.walls);
+        build_plats(w, sc.skip_platform, o, d, max_range, &mut sc.plats);
         sc.near.clear();
+        let mut struck: Option<rb_core::ports::PlatformStrike> = None;
         let mut hit: Option<Hit> = None;
         let end: V3;
         loop {
             let speed = vel.len();
-            if speed < P::SPENT_SPEED.v() || s_done + s_ray > max_range || !w.terrain.contains(pos.xy()) { end = pos; break }
+            if speed < sc.spent || s_done + s_ray > max_range || !w.terrain.contains(pos.xy()) { end = pos; break }
             let s0 = s_ray;
             // Past everyone: nothing left to hit or pass close to. Only find where the round
             // comes down (ground at segment ends, 4x longer steps; walls ignored), which is cheap.
-            let clear = sc.cands.iter().all(|c| c.s + nm < s0);
+            let clear = sc.cands.iter().all(|c| c.s + nm < s0) && sc.plats.iter().all(|c| c.1 + c.2 < s0);
             let dt = P::FLIGHT_STEP.v() / speed * if clear { 4.0 } else { 1.0 };
             let (mut p1, mut v1) = pr.step(pos, vel, dt);
             let ds = (p1.xy() - pos.xy()).len().max(1e-9);
@@ -505,6 +541,27 @@ impl PointMassBallistics {
                 }
             }
 
+            // A vehicle struck in this segment before the body (docs/14): the round ends on it.
+            let mut plat: Option<(f64, rb_core::ports::PlatformStrike)> = None;
+            for &(pi, ps, pr_) in &sc.plats {
+                if ps + pr_ < s0 || ps - pr_ > s1 { continue }
+                let pl = &w.platforms[pi];
+                let ty = w.catalogue.platform(pl.ty);
+                let g = w.ground_at(pl.pos);
+                if let Some((f, part, face, local, dir)) = rb_core::platform::segment_hit(pl, ty, g, pos, p1) {
+                    let sh = s0 + f * ds;
+                    if plat.as_ref().is_none_or(|x| sh < x.0) {
+                        let v_here = (vel + (v1 - vel) * f).len();
+                        plat = Some((sh, rb_core::ports::PlatformStrike { platform: pl.id, shooter: PersonId(shooter as u32), part, face, local, dir_local: dir, velocity: v_here, range_m: s_done + sh, round: sc_round(w, wt), mass_kg: pr.mass }));
+                    }
+                }
+            }
+            if let Some((ps, _)) = &plat {
+                if body.is_some_and(|(bs, _)| *ps < bs) { body = None; }
+                if fold.is_some_and(|f| *ps < f) { fold = None; }
+                if body.is_some() { plat = None; }
+            }
+
             // Terrain and walls before that.
             let mut stop: Option<V3> = None;
             let mut redirect = false;
@@ -519,8 +576,9 @@ impl PointMassBallistics {
             // Only the first crossing matters: it stops the round, or a perforation truncates
             // this segment there and the ray is re-cast from the far side.
             let first = if near_ground || wall_here { first_crossing(w, pos, p1, &sc.walls, s0, s1) } else { None };
-            let first = first.filter(|cr| body.or(fold.map(|f| (f, 0))).is_none_or(|(bs, _)| s0 + cr.t * ds < bs));
+            let first = first.filter(|cr| body.or(fold.map(|f| (f, 0))).or(plat.as_ref().map(|x| (x.0, 0))).is_none_or(|(bs, _)| s0 + cr.t * ds < bs));
             if first.is_none() { if let Some(f) = fold { stop = Some(pos.lerp(p1, (f - s0) / ds)); } }
+            if first.is_none() { if let Some((ps, st)) = plat.take() { stop = Some(pos.lerp(p1, (ps - s0) / ds)); struck = Some(st); } }
             if let Some(cr) = first {
                 let s_cr = s0 + cr.t * ds;
                 let at = pos.lerp(p1, cr.t);
@@ -543,6 +601,7 @@ impl PointMassBallistics {
                         p1 = at + v1 * (0.01 / sp.max(1e-9));
                         s1 = s_cr;
                         body = None;
+                        let _ = plat.take();
                         redirect = true;
                         }
                     }
@@ -604,6 +663,7 @@ impl PointMassBallistics {
                 d = vel.xy().norm();
                 build_cands(w, Some(shooter), o, d, (max_range - s_done).max(0.0), &mut sc.cands);
                 build_walls(w, o, d, (max_range - s_done).max(0.0), &mut sc.walls);
+                build_plats(w, sc.skip_platform, o, d, (max_range - s_done).max(0.0), &mut sc.plats);
             } else {
                 s_ray = s1;
             }
@@ -613,7 +673,7 @@ impl PointMassBallistics {
             .filter(|n| Some(n.0) != victim && n.1 < nm)
             .map(|n| (PersonId(n.0 as u32), n.1, n.2 > P::SOUND_SPEED.v()))
             .collect();
-        RoundOutcome { hit, end: Some(end), near }
+        RoundOutcome { hit, end: Some(end), near, platform: struck }
     }
 
     /// Fragments of a grenade bursting at `at` (ground point). Public for tests and for
@@ -631,13 +691,12 @@ impl PointMassBallistics {
         // overhead cover against grenades and shell splinters; grade C/D).
         let floor = w.ground_at(at) - w.terrain.burst_base(at);
         let burst = at.with_z(w.terrain.burst_base(at) + frag.burst_height_m.v());
-        let mut summary = RoundOutcome { hit: None, end: Some(burst), near: Vec::new() };
+        let mut summary = RoundOutcome { hit: None, end: Some(burst), near: Vec::new(), platform: None };
         let mut out = Vec::new();
         let rmax = frag.radius_m.v();
         for p in &w.persons {
             if p.pos.dist(at) > rmax { continue }
-            let g = body_base(w, p);
-            let top = body_top(p);
+            let (g, top) = match aboard_span(w, p) { None => (body_base(w, p), body_top(p)), Some(None) => continue, Some(Some(x)) => x };
             let mut centre = p.pos.with_z(g + top * 0.5);
             let mut sight = w.terrain.sight(burst, centre);
             // A man in a cut, or a burst in one: the walls may hide part of him. Test four heights
@@ -688,6 +747,7 @@ impl PointMassBallistics {
                         }),
                         end: Some(centre),
                         near: Vec::new(),
+                        platform: None,
                     });
                 }
             }
@@ -803,6 +863,19 @@ pub fn throw_landing(w: &World, thrower: PersonId, at: V2, rng: &mut Rng) -> V2 
     w.terrain.clamp(land)
 }
 
+/// Speed below which a round of this weapon is spent: `P::SPENT_SPEED`, or for a slow
+/// anti-tank projectile (a rocket, a recoilless bomb) a third of its muzzle velocity (docs/14).
+fn spent_speed(wt: &WeaponType) -> f64 {
+    if wt.class == rb_core::data::WeaponClass::AntiTank || wt.class == rb_core::data::WeaponClass::Cannon { (wt.muzzle_v.v() / 3.0).min(P::SPENT_SPEED.v()) } else { P::SPENT_SPEED.v() }
+}
+
+/// The round with terminal data a weapon fires (a gun's round is found by its synthetic id).
+fn sc_round(w: &World, wt: &WeaponType) -> Option<rb_core::platform::RoundTypeId> {
+    if let Some(i) = w.catalogue.rounds.iter().position(|r| r.name == wt.name) { return Some(rb_core::platform::RoundTypeId(i as u16)) }
+    let id = w.catalogue.find(wt.name)?;
+    w.catalogue.round_of_weapon(id)
+}
+
 /// Battle-sight zero of a weapon: its catalogue value, or the crate default if the catalogue
 /// gives none (zero, negative or not finite).
 pub fn battle_zero_m(wt: &WeaponType) -> f64 {
@@ -811,6 +884,32 @@ pub fn battle_zero_m(wt: &WeaponType) -> f64 {
 }
 
 impl BallisticsModel for PointMassBallistics {
+    fn fire_mount(&self, w: &World, req: &rb_core::ports::MountShot, rng: &mut Rng) -> Vec<RoundOutcome> {
+        if req.rounds == 0 { return Vec::new() }
+        let wt = &req.weapon;
+        let zt = self.table(req.weapon_id, wt);
+        let dxy = req.aim.xy() - req.muzzle.xy();
+        let range = dxy.len().max(1.0);
+        let az0 = dxy.y.atan2(dxy.x);
+        let el_los = (req.aim.z - req.muzzle.z).atan2(range);
+        // The layer sets the sight for the range he estimates; the error of that estimate puts
+        // the round short or over (docs/14 §4).
+        let sight_el = zt.el(req.range_est_m.max(1.0));
+        let sd = (req.sd_mrad.powi(2) + wt.dispersion_mrad.v().powi(2)).sqrt() * 1e-3;
+        let mut sc = Scratch { spent: spent_speed(wt), skip_platform: Some(req.platform.0 as usize), ..Default::default() };
+        let (bh, bv) = (rng.gauss(0.0, sd), rng.gauss(0.0, sd));
+        let (mut wh, mut wv) = (0.0, 0.0);
+        let mut out = Vec::with_capacity(req.rounds as usize);
+        for k in 0..req.rounds {
+            if k > 0 { wh += rng.gauss(0.0, req.burst_step_mrad * 1e-3); wv += rng.gauss(0.0, req.burst_step_mrad * 1e-3); }
+            let d = wt.dispersion_mrad.v() * 1e-3;
+            let az = az0 + bh + wh + rng.gauss(0.0, d);
+            let el = el_los + sight_el + bv + wv + rng.gauss(0.0, d);
+            out.push(self.fly(w, req.shooter.0 as usize, wt, req.muzzle, az, el, rng, &mut sc));
+        }
+        out
+    }
+
     fn fire(&self, w: &World, req: &ShotRequest, rng: &mut Rng) -> Vec<RoundOutcome> {
         let si = req.shooter.0 as usize;
         let Some(shooter) = w.persons.get(si) else { return Vec::new() };
@@ -861,7 +960,7 @@ impl BallisticsModel for PointMassBallistics {
         let sd_w = wt.dispersion_mrad.v() * 1e-3;
         // Scatter left from swinging onto this point (P::SWING_ERR_FRAC), settling as the hold.
         let swing = |t_on: f64| P::SWING_ERR_FRAC.v() * req.swing_rad.abs() * (-t_on.max(0.0) / P::AIM_TIME_TAU.v()).exp();
-        let mut sc = Scratch::default();
+        let mut sc = Scratch { spent: spent_speed(wt), ..Default::default() };
         let mut out = Vec::with_capacity(req.rounds as usize);
         if wt.automatic && req.rounds > 1 {
             // One aim error for the burst, a random walk per round, weapon dispersion per round.

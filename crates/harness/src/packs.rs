@@ -14,12 +14,14 @@ const P1944: PackFiles = &[
     ("org/us.toml", include_str!("../../../data/eras/1944/org/us.toml")),
     ("org/german.toml", include_str!("../../../data/eras/1944/org/german.toml")),
     ("validation.toml", include_str!("../../../data/eras/1944/validation.toml")),
+    ("platforms.toml", include_str!("../../../data/eras/1944/platforms.toml")),
     ("scenarios/hedgerow.toml", include_str!("../../../data/eras/1944/scenarios/hedgerow.toml")),
     ("scenarios/drill-squad-us.toml", include_str!("../../../data/eras/1944/scenarios/drill-squad-us.toml")),
     ("scenarios/bocage.toml", include_str!("../../../data/eras/1944/scenarios/bocage.toml")),
     ("scenarios/lanzerath.toml", include_str!("../../../data/eras/1944/scenarios/lanzerath.toml")),
     ("scenarios/brecourt.toml", include_str!("../../../data/eras/1944/scenarios/brecourt.toml")),
     ("scenarios/cqb-pair-supported.toml", include_str!("../../../data/eras/1944/scenarios/cqb-pair-supported.toml")),
+    ("scenarios/drill-tank-range.toml", include_str!("../../../data/eras/1944/scenarios/drill-tank-range.toml")),
 ];
 const P1916: PackFiles = &[
     ("pack.toml", include_str!("../../../data/eras/1916/pack.toml")),

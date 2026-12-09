@@ -228,3 +228,63 @@ name = "Nb.Hgr. 39"
 kind = "smoke"
 smoke = "nb39"
 mass_kg = 0.5
+
+# Infantry anti-tank weapons (docs/14; data from drafts/platforms.toml, evidence docs/13 §3).
+# Appended after every other weapon so the earlier type ids do not change. Their rounds'
+# terminal data (shaped-charge penetration, warhead fragments) are in platforms.toml. A man
+# carries the launcher as his weapon: `capacity` 1 round loaded, `spare` rounds carried for it
+# (a Panzerfaust is one shot: spare = further Panzerfausts he carries). The rocket's flight is
+# the point-mass law with the G1 drag; the launcher is aimed by the range the firer estimates.
+[[weapon]]
+name = "M9 rocket launcher"
+class = "anti_tank"
+bullet_kg = 1.59
+muzzle_v = 82.0
+bc_g1 = { value = 0.4, unit = "lb/in2", grade = "D", source = "estimate from the rocket's sectional density (2.36 in, 1.59 kg)" }
+dispersion_mrad = { value = 4.0, unit = "mrad", grade = "D", source = "launcher and rocket dispersion, estimate; hit chances of drafts/platforms.toml bazooka_m9 are dominated by range error" }
+capacity = 1
+cyclic_rpm = 0.0
+min_interval_s = 1.0
+reload_s = { value = 10.0, unit = "s", grade = "D", source = "2-man team: 4-6 aimed rounds/min (drafts/platforms.toml bazooka_m9 rate_rpm)" }
+mass_kg = 7.2
+automatic = false
+bipod = false
+report_db = { value = 150.0, unit = "dB SPL @1m", grade = "D", source = "rocket motor and backblast, estimate" }
+battle_zero_m = 100.0
+cartridge_kg = { value = 1.59, unit = "kg", grade = "A", source = "rocket M6A3 (fm23_30 via drafts)" }
+
+[[weapon]]
+name = "Panzerfaust 60"
+class = "anti_tank"
+bullet_kg = 3.0
+muzzle_v = 45.0
+bc_g1 = { value = 0.1, unit = "lb/in2", grade = "D", source = "estimate: 149 mm head, 3 kg" }
+dispersion_mrad = { value = 6.0, unit = "mrad", grade = "D", source = "estimate (simple open sight)" }
+capacity = 1
+cyclic_rpm = 0.0
+min_interval_s = 1.0
+reload_s = { value = 6.0, unit = "s", grade = "D", source = "drop the spent tube, take and arm another, estimate" }
+mass_kg = 6.1
+automatic = false
+bipod = false
+report_db = { value = 150.0, unit = "dB SPL @1m", grade = "D", source = "propellant charge and backblast, estimate" }
+battle_zero_m = 60.0
+cartridge_kg = { value = 6.1, unit = "kg", grade = "A", source = "a whole Panzerfaust 60 (drafts warhead 3.0 kg + tube)" }
+
+[[weapon]]
+name = "Panzerschreck"
+class = "anti_tank"
+bullet_kg = 3.25
+muzzle_v = 110.0
+bc_g1 = { value = 0.35, unit = "lb/in2", grade = "D", source = "estimate from the rocket's sectional density (88 mm, 3.25 kg)" }
+dispersion_mrad = { value = 4.0, unit = "mrad", grade = "D", source = "estimate" }
+capacity = 1
+cyclic_rpm = 0.0
+min_interval_s = 1.0
+reload_s = { value = 12.0, unit = "s", grade = "D", source = "2-man team: ~4 rounds/min (drafts/platforms.toml panzerschreck)" }
+mass_kg = 11.0
+automatic = false
+bipod = false
+report_db = { value = 150.0, unit = "dB SPL @1m", grade = "D", source = "rocket motor and backblast, estimate" }
+battle_zero_m = 150.0
+cartridge_kg = { value = 3.25, unit = "kg", grade = "A", source = "rocket (drafts/platforms.toml)" }

@@ -238,6 +238,12 @@ pub struct World {
     pub fires: Vec<AreaFire>,
     /// Light on the field (default: daylight).
     pub light: Light,
+    /// Vehicles on the field (rb-core `platform`, docs/14); empty in most scenarios, and then
+    /// nothing below differs from a world without them.
+    pub platforms: Vec<crate::platform::Platform>,
+    /// Per person (index = PersonId): the platform and slot he sits in. Empty when there are no
+    /// platforms (a side table, so the person record and its digest are unchanged).
+    pub aboard: Vec<Option<crate::platform::Aboard>>,
 }
 impl World {
     pub fn person(&self, id: PersonId) -> &Person { &self.persons[id.0 as usize] }
@@ -248,6 +254,7 @@ impl World {
     /// Height of a person's feet, m above datum: the ground, or the floor (fire step when
     /// standing) of the excavation he is in. A casualty lies on the floor.
     pub fn body_base(&self, p: &crate::person::Person) -> f64 {
+        if let Some(a) = self.aboard_of(p.id) { return self.aboard_base(p, a) }
         let posture = if p.is_casualty() { crate::person::Posture::Prone } else { p.posture };
         self.terrain.base_z(p.pos, posture)
     }
@@ -263,6 +270,11 @@ impl World {
     /// when he is crouched below cover.
     pub fn exposed_span(&self, p: &crate::person::Person) -> (f64, f64) {
         let (b, t) = self.body_span(p);
+        if let Some(a) = self.aboard_of(p.id) {
+            // In a vehicle: nothing shows buttoned up (or down in it); head and shoulders with
+            // his hatch open (docs/14 §2).
+            return if self.head_out(p, a) { ((t - crate::platform::HEAD_OUT_M).max(b), t) } else { (t, t) }
+        }
         match self.terrain.excavation_at(p.pos) {
             Some(e) => ((self.terrain.ground(p.pos) + e.parapet_height_m).max(b), t),
             // Outside a dug position the ground's micro-relief hides and shields the lowest part
@@ -282,6 +294,32 @@ impl World {
     /// succession, as the comment always said; the check was missing.)
     pub fn unit_leader(&self, u: UnitId) -> Option<PersonId> {
         self.unit(u).members.iter().copied().find(|&m| { let p = self.person(m); p.can_act() && !p.is_casualty() && !p.nerve.state.routed() })
+    }
+    /// The platform and slot a person sits in, if any.
+    #[inline]
+    pub fn aboard_of(&self, id: PersonId) -> Option<crate::platform::Aboard> { self.aboard.get(id.0 as usize).copied().flatten() }
+    pub fn platform(&self, id: crate::platform::PlatformId) -> &crate::platform::Platform { &self.platforms[id.0 as usize] }
+    pub fn platform_mut(&mut self, id: crate::platform::PlatformId) -> &mut crate::platform::Platform { &mut self.platforms[id.0 as usize] }
+    pub fn platform_type(&self, id: crate::platform::PlatformId) -> &crate::platform::PlatformType { self.catalogue.platform(self.platforms[id.0 as usize].ty) }
+    /// Is a man aboard with his head out of his hatch (able, hatch open)?
+    pub fn head_out(&self, p: &crate::person::Person, a: crate::platform::Aboard) -> bool {
+        let pl = self.platform(a.platform);
+        let ty = self.catalogue.platform(pl.ty);
+        ty.slots[a.slot as usize].hatch && pl.hatch_open[a.slot as usize] && p.can_act() && !p.is_casualty()
+    }
+    /// His eye, m above datum, in his seat (buttoned: at his port; head out: above his hatch).
+    pub fn aboard_eye_z(&self, p: &crate::person::Person, a: crate::platform::Aboard) -> f64 {
+        let pl = self.platform(a.platform);
+        let ty = self.catalogue.platform(pl.ty);
+        let s = &ty.slots[a.slot as usize];
+        let g = self.terrain.ground(pl.pos);
+        if self.head_out(p, a) { g + s.eye_open_z } else { g + pl.to_world(ty, s.part, s.eye).z }
+    }
+    /// Base of a man aboard: his eye less his posture's eye height (so eye and silhouette sit
+    /// where his seat puts them); a casualty lies on the hull floor.
+    fn aboard_base(&self, p: &crate::person::Person, a: crate::platform::Aboard) -> f64 {
+        if p.is_casualty() { let pl = self.platform(a.platform); return self.terrain.ground(pl.pos) + self.catalogue.platform(pl.ty).hull.clearance_m }
+        self.aboard_eye_z(p, a) - p.posture.eye_height_m()
     }
     pub fn rng(&self, tags: &[u64]) -> crate::Rng { crate::Rng::stream(self.seed, tags) }
     pub fn side_of(&self, id: PersonId) -> Side { self.person(id).side }

@@ -7,6 +7,8 @@ use std::time::Instant;
 use crate::stats::Stats;
 mod musket;
 mod walls;
+pub mod platform;
+mod platform_senses;
 /// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
 pub use rb_senses::par;
 use rb_core::belief::ContactKey;
@@ -209,6 +211,8 @@ pub struct Sim {
     loose_n: usize,
     /// Close-order and muzzle-loader mechanisms (`musket`): cadence, fouling, thrusts.
     pub close: musket::CloseState,
+    /// Vehicles' pending boardings and dismounts (`platform`, docs/14).
+    pub plat: platform::PlatState,
 }
 
 /// Movement speed by pace on level open ground for an unloaded man, m/s.
@@ -238,7 +242,7 @@ impl Sim {
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
             speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n], last_order: vec![None; n],
-            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), walls: Default::default(), believed }
+            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), walls: Default::default(), believed, plat: Default::default() }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -289,6 +293,7 @@ impl Sim {
             for (i, ib) in inbox.iter_mut().enumerate() { if sched.due(i) { std::mem::swap(ib, &mut self.inbox_belief[i]); } }
             self.note_held_orders(&inbox);
             self.models.senses.integrate_scheduled(&mut self.w, &self.percepts, &inbox, &sched);
+            if !self.w.platforms.is_empty() { self.platform_senses(&sched); }
             self.log_adoptions(&inbox);
             self.toc(Stage::Integrate, t0);
             self.sched = sched;
@@ -301,6 +306,8 @@ impl Sim {
         self.toc(Stage::Busy, t0);
         let t0 = self.tic();
         self.movement(dt);
+        // Vehicles move after the men, and carry their crews (docs/14).
+        if !self.w.platforms.is_empty() { self.platforms_step(dt); }
         self.toc(Stage::Movement, t0);
         let t0 = self.tic();
         self.detonations();
@@ -407,7 +414,9 @@ impl Sim {
             let u = &self.w.units[p.unit.0 as usize];
             let coarse = u.fidelity != Fidelity::Entity && p.carrying.is_none();
             let leader = self.leaders[p.unit.0 as usize] == Some(p.id);
-            if coarse && !leader {
+            // The crew of a coarse vehicle: its commander perceives for them (docs/14).
+            let carried = !self.w.platforms.is_empty() && platform::inactive_crew(&self.w, i);
+            if (coarse && !leader) || carried {
                 if let Some(pf) = self.prof.as_mut() { pf.by_state[3] += 1; }
                 s.state[i] = Schedule::INACTIVE;
                 self.last_perceived[i] = f64::NAN;
@@ -426,6 +435,9 @@ impl Sim {
                 let pc = calls(period);
                 woken || (step + (i as u64 & 3)) % pc == 0 || t - last >= period - 1e-6
             };
+            if !self.w.platforms.is_empty() {
+                if let Some(a) = self.w.aboard_of(p.id) { let pl = self.w.platform(a.platform); if pl.coarse { s.eyes[i] = platform::able_aboard(&self.w, pl).max(1) as f64; } }
+            }
             if coarse {
                 // He searches for the element: every able member not detached.
                 s.eyes[i] = u.members.iter().filter(|&&m| { let q = &self.w.persons[m.0 as usize]; q.can_act() && q.carrying.is_none() }).count().max(1) as f64;
@@ -634,7 +646,8 @@ impl Sim {
                 let t1 = timed.then(Instant::now);
                 let a = {
                     let billet = &bill.as_ref().unwrap().1;
-                    let obs = Observation { t: w.t, me: &me, percepts: &percepts[i], inbox: &inbox_ctrl[i], belief: &p.belief, billet, map: believed.map_or(&w.terrain, |b| b.map_for(i, &w.terrain)), seed: w.seed, wind: w.wind };
+                    let vv = if w.platforms.is_empty() { None } else { platform::vehicle_view(w, p.id) };
+                    let obs = Observation { t: w.t, me: &me, percepts: &percepts[i], inbox: &inbox_ctrl[i], belief: &p.belief, billet, map: believed.map_or(&w.terrain, |b| b.map_for(i, &w.terrain)), seed: w.seed, wind: w.wind, vehicle: vv.as_ref() };
                     ctrl.step(&obs)
                 };
                 if let (Some(t0), Some(t1)) = (t0, t1) { t_views += (t1 - t0).as_secs_f64(); t_ctrl += t1.elapsed().as_secs_f64(); }
@@ -704,6 +717,10 @@ impl Sim {
     }
 
     fn apply_inner(&mut self, who: PersonId, act: Act) {
+        if !self.w.platforms.is_empty() {
+            if !self.w.person(who).can_act() { return self.refuse(who, "cannot act") }
+            if self.platform_act(who, &act) { return }
+        }
         let t = self.w.t;
         let p = self.w.person(who);
         if !p.can_act() { return self.refuse(who, "cannot act") }
@@ -835,6 +852,7 @@ impl Sim {
             }
             Act::March { to, speed } => self.march(who, to, speed),
             Act::Strike { at } => self.strike(who, at),
+            Act::Board { .. } | Act::Dismount | Act::Hatch(_) | Act::Drive { .. } | Act::Traverse(_) | Act::FireMount { .. } => self.refuse(who, "no vehicle"),
         }
     }
 
@@ -864,7 +882,11 @@ impl Sim {
         // Resolve the aim point from belief, never from truth (P3).
         let (aim2, seen, target) = match at {
             AimPoint::Area(a) => (a, false, None),
-            AimPoint::Contact(k) => match p.belief.contact(k) { Some(c) => (c.pos, c.visible, Some(k)), None => return self.refuse(who, "unknown contact") },
+            AimPoint::Contact(k) => match p.belief.contact(k) {
+                Some(c) => (c.pos, c.visible, Some(k)),
+                // A vehicle he knows of (docs/14): aimed at its believed position.
+                None => match p.belief.vehicle(k) { Some(v) => (v.pos, v.visible, Some(k)), None => return self.refuse(who, "unknown contact") },
+            },
         };
         let ground = self.w.ground_at(aim2);
         // What the shooter sees of a visible target is its posture, and of a man in a dug position
@@ -877,7 +899,10 @@ impl Sim {
         // rounds a run along the bay with no hit).
         let eye = self.w.body_base(p) + p.posture.eye_height_m();
         let eye = p.pos.with_z(eye);
-        let h = match target { Some(ContactKey(k)) if seen && (k as usize) < self.w.persons.len() => {
+        let h = match target {
+            // A vehicle: the middle of its hull.
+            Some(k) if rb_core::platform::key_platform(k).is_some() => 1.2,
+            Some(ContactKey(k)) if seen && (k as usize) < self.w.persons.len() => {
             let q = &self.w.persons[k as usize];
             let (b, top) = self.w.body_span(q);
             let (lo, hi) = self.w.exposed_span(q);
@@ -942,8 +967,18 @@ impl Sim {
         let mut rng = self.rng(&[tag::BALLISTICS, self.w.tick, who.0 as u64]);
         let t0 = self.tic();
         // Blank ammunition (World::blank_fire): the shot is fired, heard and counted, but no round flies.
-        let outcomes = if self.w.blank_fire { Vec::new() } else { self.models.ballistics.fire(&self.w, &req, &mut rng) };
+        let mut outcomes = if self.w.blank_fire { Vec::new() } else { self.models.ballistics.fire(&self.w, &req, &mut rng) };
         self.toc(Stage::Ballistics, t0);
+        // A warhead (an anti-tank rocket, docs/14) bursts where its round ends.
+        if !self.w.catalogue.rounds.is_empty() {
+            if let Some(rt) = self.w.catalogue.round_of_weapon(ws.ty).map(|r| self.w.catalogue.round(r).clone()) {
+                if let Some(frag) = rt.frag {
+                    let mut extra = vec![];
+                    for o in &outcomes { if let Some(end) = o.end { extra.extend(self.he_burst(who, end, &rt, &frag, None, &mut rng)); } }
+                    outcomes.extend(extra);
+                }
+            }
+        }
         // Burst duration delays the next trigger pull.
         let burst_s = if wt.automatic && wt.cyclic_rpm.v() > 0.0 { rounds as f64 * 60.0 / wt.cyclic_rpm.v() } else { 0.0 };
         let stop_p = wt.stoppage_per_round.v();
@@ -995,6 +1030,7 @@ impl Sim {
         // a casualty: the field measures (rounds per hit, Hitchman) count men struck, not wounds on bodies.
         let mut counted: Vec<PersonId> = Vec::new();
         for o in outcomes {
+            if let Some(ps) = o.platform { self.platform_strike(ps, rng); }
             for (victim, miss, supersonic) in o.near {
                 if self.w.log.verbose { self.w.log.push(Event::NearMiss { t, shooter, victim, miss_m: miss }); }
                 self.stimuli.push(Stimulus::NearMiss { shooter, victim, miss_m: miss, supersonic, from });
@@ -1287,6 +1323,7 @@ impl Sim {
         let side = self.w.person(by).side.0 as usize;
         let mut counted: Vec<PersonId> = Vec::new();
         for o in outcomes {
+            if let Some(ps) = o.platform { self.platform_strike(ps, rng); }
             for (victim, miss, supersonic) in o.near {
                 self.stimuli.push(Stimulus::NearMiss { shooter: by, victim, miss_m: miss, supersonic, from });
             }

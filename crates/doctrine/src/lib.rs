@@ -32,6 +32,7 @@ mod messenger;
 mod pack;
 mod platoon;
 mod squad;
+mod tank;
 mod util;
 #[cfg(test)]
 mod tests;
@@ -147,22 +148,23 @@ impl DoctrineParams {
 
     /// Range, m, at which a man opens fire on his own initiative (fire at will, not fired upon).
     pub fn open_range_m(&self, class: WeaponClass, defending: bool) -> f64 {
-        let (attack, defence) = self.open_range_m[class as usize];
+        // Anti-tank weapons and guns are not used on men by this table (rb-doctrine `tank`).
+        let Some(&(attack, defence)) = self.open_range_m.get(class as usize) else { return 0.0 };
         if defending { defence } else { attack }
     }
 
     /// Longest range, m, at which the weapon is used at all (return fire, suppression).
-    pub fn max_range_m(&self, class: WeaponClass) -> f64 { self.max_range_m[class as usize] }
+    pub fn max_range_m(&self, class: WeaponClass) -> f64 { self.max_range_m.get(class as usize).copied().unwrap_or(0.0) }
 
     /// Interval between trigger pulls / bursts, s. Aimed fire at a contact, or area fire.
     pub fn fire_interval_s(&self, class: WeaponClass, area: bool) -> f64 {
-        let (aimed, area_s) = self.fire_interval_s[class as usize];
+        let (aimed, area_s) = self.fire_interval_s.get(class as usize).copied().unwrap_or((5.0, 5.0));
         if area { area_s } else { aimed }
     }
 
     /// Rounds per trigger pull.
     pub fn burst(&self, class: WeaponClass, rng: &mut Rng) -> u32 {
-        let (lo, hi) = self.burst[class as usize];
+        let (lo, hi) = self.burst.get(class as usize).copied().unwrap_or((1, 1));
         lo + rng.below((hi - lo + 1) as usize) as u32
     }
 
@@ -224,6 +226,9 @@ pub struct Soldier {
     pub squad: SquadLeaderDrill,
     pub platoon: PlatoonLeaderPlan,
     pub messenger: MessengerDuty,
+    /// Vehicle crew drill and the anti-tank man's stalk (docs/14; idle without vehicles).
+    pub crew: tank::Crew,
+    pub hunt: tank::TankHunt,
     log: util::ReasonLog,
 }
 
@@ -236,6 +241,8 @@ impl Soldier {
             platoon: PlatoonLeaderPlan::new(doc.clone()),
             doc,
             messenger: MessengerDuty::new(),
+            crew: Default::default(),
+            hunt: Default::default(),
             log: util::ReasonLog::default(),
         }
     }
@@ -250,6 +257,18 @@ impl Controller for Soldier {
             self.individual.on_refused(obs);
             self.squad.on_refused(obs);
             self.platoon.on_refused(obs);
+        }
+        // Aboard a vehicle: the crew drill alone (docs/14).
+        if let Some(v) = obs.vehicle {
+            let acts = self.crew.step(obs, v);
+            self.log.note(obs.t, self.crew.why);
+            return acts;
+        }
+        if self.crew.bailed.is_some() {
+            if let Some(acts) = self.crew.bailed_out(obs) { self.log.note(obs.t, self.crew.why); return acts; }
+        }
+        if !obs.belief.vehicles.is_empty() {
+            if let Some(acts) = self.hunt.step(obs) { self.log.note(obs.t, self.hunt.why); return acts; }
         }
         let sit = self.individual.assess(obs);
         // the enemy on him, his nerve gone and no way out: he gives himself up (Individual::give_up)

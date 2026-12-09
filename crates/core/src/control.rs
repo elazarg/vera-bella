@@ -105,6 +105,55 @@ pub struct Observation<'a> {
     pub seed: u64,
     /// Wind the person can feel (m/s, toward), for placing smoke.
     pub wind: V2,
+    /// The vehicle he sits in, as its crew knows it (docs/14); None on foot.
+    pub vehicle: Option<&'a VehicleView>,
+}
+
+/// A crewman's view of his own vehicle (P3: what the crew know of it from inside).
+#[derive(Clone, Debug)]
+pub struct VehicleView {
+    pub platform: crate::platform::PlatformId,
+    pub type_name: &'static str,
+    pub class: crate::platform::PlatformClass,
+    /// His slot and its role.
+    pub slot: u8,
+    pub role: crate::platform::SlotRole,
+    pub pos: V2,
+    pub heading: f64,
+    /// Turret bearing in the world (the hull's for a vehicle without a turret).
+    pub turret_bearing: f64,
+    pub speed: f64,
+    pub moving_to: Option<V2>,
+    pub hatch_open: bool,
+    pub has_hatch: bool,
+    pub can_move: bool,
+    pub gun_ok: bool,
+    pub burning: bool,
+    pub knocked_out: bool,
+    /// Crew by slot: role and whether the man there can act.
+    pub crew: Vec<(crate::platform::SlotRole, bool)>,
+    pub mounts: Vec<MountView>,
+    /// Coarse: he decides for the crew.
+    pub coarse: bool,
+    pub length_m: f64,
+    pub width_m: f64,
+}
+
+/// A mount as its crew knows it: whether it is a gun, who lays it, what is in it and stowed.
+#[derive(Clone, Debug)]
+pub struct MountView {
+    pub name: &'static str,
+    pub gun: bool,
+    pub turret: bool,
+    pub operator: u8,
+    pub operator_able: bool,
+    pub loaded: Option<crate::platform::RoundTypeId>,
+    /// Rounds stowed by type: (round, its kind, count).
+    pub stowed: Vec<(crate::platform::RoundTypeId, crate::platform::RoundKind, u32)>,
+    pub belt: u32,
+    pub ready: bool,
+    /// Bearing of the mount's arc centre in the world and its half width (a hull mount), rad.
+    pub arc: Option<(f64, f64)>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -139,6 +188,20 @@ pub enum Act {
     /// A melee thrust (bayonet) at a seen contact within his weapon's reach
     /// (`WeaponExtra::bayonet`).
     Strike { at: ContactKey },
+    /// Climb into a vehicle's seat (within reach of it).
+    Board { platform: crate::platform::PlatformId, slot: u8 },
+    /// Get out of the vehicle he is in (busy for his slot's exit time).
+    Dismount,
+    /// Open (true) or close his hatch.
+    Hatch(bool),
+    /// Drive the vehicle he is in to `to` at up to `speed` m/s (0: the cross-country speed);
+    /// `to` None: halt. Carried out by the driver's slot (refused with no able driver).
+    Drive { to: Option<V2>, speed: f64 },
+    /// Turn the turret to a world bearing, rad.
+    Traverse(f64),
+    /// Fire mount `mount` of his vehicle at `at` (laid and fired by the mount's operator slot;
+    /// `round`: the round to load next, None the one in the breech or the same type).
+    FireMount { mount: u8, at: AimPoint, round: Option<crate::platform::RoundTypeId>, rounds: u32 },
 }
 impl Act {
     /// Short name of the act's kind (event log).
@@ -149,6 +212,8 @@ impl Act {
             Act::ClearStoppage => "clear stoppage", Act::ThrowGrenade { .. } => "grenade", Act::ThrowSmoke { .. } => "smoke",
             Act::Say { .. } => "say", Act::Interrupt => "interrupt", Act::Treat(_) => "treat", Act::Surrender => "surrender",
             Act::March { .. } => "march", Act::Strike { .. } => "strike",
+            Act::Board { .. } => "board", Act::Dismount => "dismount", Act::Hatch(_) => "hatch", Act::Drive { .. } => "drive",
+            Act::Traverse(_) => "traverse", Act::FireMount { .. } => "fire mount",
         }
     }
 }

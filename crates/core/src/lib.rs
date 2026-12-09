@@ -21,6 +21,7 @@ pub mod control;
 pub mod events;
 pub mod world;
 pub mod ports;
+pub mod platform;
 
 pub use geom::{V2, V3};
 pub use rng::Rng;

@@ -50,6 +50,7 @@
 //!   obscurant. WP bursts may burn people within 3 m. See [`smoke`].
 //!
 //! Every scalar constant is a [`rb_core::data::Param`] in [`mod@params`]; [`params()`] lists them.
+pub mod armour;
 pub mod ballistics;
 pub mod body;
 pub mod params;

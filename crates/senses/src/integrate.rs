@@ -510,6 +510,8 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 }
             }
             Percept::SawFire { .. } | Percept::SawThrow { .. } => {}
+            // Vehicles: rb-senses `platforms` (their own list in the belief).
+            Percept::SawPlatform { .. } | Percept::HeardPlatform { .. } => {}
             Percept::SawElement { unit, pos, extent_m, strength, down, posture } => {
                 let m = ElementMark { unit, pos, extent_m, strength, down, posture, at: t };
                 match b.elements.iter_mut().find(|e| e.unit == unit) { Some(e) => *e = m, None => b.elements.push(m) }
