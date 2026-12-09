@@ -120,6 +120,11 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     let mut recs: Vec<[i64; 5]> = Vec::with_capacity(np);
     // v3 (additive, docs/14): vehicle tracks, one sample a second, only when there are vehicles.
     let mut ptrack: Vec<String> = vec![];
+    // Vehicle shots (every mount) and per-vehicle state records written when they change
+    // (crew by seat, hatches, parts, ammunition; speed), render/SCHEMA.md `pshots`, `pstat`.
+    let mut pshots: Vec<String> = vec![];
+    let mut pstat: Vec<String> = vec![];
+    let mut pstat_last: Vec<String> = vec![];
     let outcome = loop {
         e.step(&mut sim);
         // Collect shot lines and hits every tick from the event log.
@@ -136,6 +141,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                 Event::Grenade { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},0", t, thrower.0, at.x, at.y)),
                 Event::Smoke { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},1", t, thrower.0, at.x, at.y)),
                 Event::Wounded { t, who, region, ais } => w2.push(format!("{:.2},{},{},{}", t, who.0, *region as u8, ais)),
+                Event::PlatformShot { t, platform, mount, by, round, from, aim } => pshots.push(format!("[{:.2},{},{},{},\"{}\",{:.1},{:.1},{:.1},{:.1}]", t, platform.0, mount, by.0, esc(round), from.x, from.y, aim.x, aim.y)),
                 _ => {}
             }
             if matches!(e, Event::Shot { .. } | Event::Detonation { .. } | Event::Hit { .. } | Event::NearMiss { .. } | Event::Grenade { .. } | Event::Smoke { .. } | Event::Wounded { .. }) { last_combat = sim.w.t; }
@@ -218,6 +224,19 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                     format!("{:.1},{:.1},{:.3},{:.3},{}", p.pos.x, p.pos.y, p.heading, p.turret_bearing(), st)
                 }).collect();
                 ptrack.push(format!("[{:.1},{}]", sim.w.t, row.join(",")));
+                let w = &sim.w;
+                pstat_last.resize(w.platforms.len(), String::new());
+                for (k, p) in w.platforms.iter().enumerate() {
+                    let crew: Vec<String> = p.crew.iter().map(|c| c.map_or(-1, |c| c.0 as i64).to_string()).collect();
+                    let hatch: Vec<&str> = p.hatch_open.iter().map(|h| if *h { "1" } else { "0" }).collect();
+                    let comps: String = p.components.iter().map(|c| match c { rb_core::platform::CompState::Ok => 'O', rb_core::platform::CompState::Damaged => 'D', rb_core::platform::CompState::Destroyed => 'X' }).collect();
+                    let ammo: Vec<String> = p.mounts.iter().map(|m| {
+                        let st: Vec<String> = m.stowed.iter().map(|(r, n)| format!("[\"{}\",{}]", esc(w.catalogue.round(*r).name), n)).collect();
+                        format!("[\"{}\",[{}],{}]", m.loaded.map_or(String::new(), |r| esc(w.catalogue.round(r).name)), st.join(","), m.belt)
+                    }).collect();
+                    let rec = format!("{:.1},[{}],[{}],\"{}\",[{}]", (p.speed * 2.0).round() / 2.0, crew.join(","), hatch.join(","), comps, ammo.join(","));
+                    if rec != pstat_last[k] { pstat.push(format!("[{:.1},{},{}]", w.t, k, rec)); pstat_last[k] = rec; }
+                }
             }
             if !o.no_legacy {
                 write!(s, "{{\"t\":{:.1},\"p\":[", sim.w.t).unwrap();
@@ -273,7 +292,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     ev2.pop();
     let (msgs, reasons, trace) = trace_json(w, &orders0);
     write!(s, "],\"msgs\":[{msgs}],\"reasons\":[{reasons}],\"trace\":[{trace}]").unwrap();
-    if !w.platforms.is_empty() { write!(s, ",{}", platforms_json(w, &ptrack)).unwrap(); }
+    if !w.platforms.is_empty() { write!(s, ",{},\"pshots\":[{}],\"pstat\":[{}]", platforms_json(w, &ptrack), pshots.join(","), pstat.join(",")).unwrap(); }
     write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, sc.name, esc(sc.summary), sim.w.t).unwrap();
     (s, sim, outcome)
 }
@@ -290,11 +309,13 @@ fn platforms_json(w: &rb_core::World, ptrack: &[String]) -> String {
         let tur = ty.turret.map_or("null".to_string(), |t| format!("{{\"length_m\":{:.2},\"width_m\":{:.2},\"height_m\":{:.2},\"ring_x_m\":{:.2}}}", t.length_m, t.width_m, t.height_m, t.ring_x_m));
         let crew: Vec<String> = ty.slots.iter().zip(&p.crew).map(|(sl, c)| format!("[\"{}\",{}]", sl.role.name(), c.map_or(-1, |c| c.0 as i64))).collect();
         let comps: Vec<String> = ty.components.iter().zip(&p.components).map(|(c, st)| format!("[\"{}\",\"{:?}\",\"{:?}\",[{:.2},{:.2},{:.2}],{:.2},\"{:?}\"]", c.name, c.kind, c.part, c.at.x, c.at.y, c.at.z, c.radius_m, st)).collect();
-        let hits: Vec<String> = p.hits.iter().map(|h| format!("[{:.2},{},\"{}\",\"{:?}\",\"{:?}\",[{:.2},{:.2},{:.2}],{:.0},{:.0},{:.0},{},{:.0},{},\"{}\"]",
-            h.t, h.by.0, esc(h.round), h.part, h.face, h.at.x, h.at.y, h.at.z, h.plate_mm, h.los_mm, h.pen_mm, h.perforated, h.range_m, h.nearest.map_or(-1, |n| n as i64), esc(&h.effects.join("; ")))).collect();
+        let hits: Vec<String> = p.hits.iter().map(|h| format!("[{:.2},{},\"{}\",\"{:?}\",\"{:?}\",[{:.2},{:.2},{:.2}],{:.0},{:.0},{:.0},{},{:.0},{},\"{}\",{:.0}]",
+            h.t, h.by.0, esc(h.round), h.part, h.face, h.at.x, h.at.y, h.at.z, h.plate_mm, h.los_mm, h.pen_mm, h.perforated, h.range_m, h.nearest.map_or(-1, |n| n as i64), esc(&h.effects.join("; ")), h.obliquity.to_degrees())).collect();
+        let slots: Vec<String> = ty.slots.iter().map(|sl| format!("[\"{}\",\"{:?}\",[{:.2},{:.2},{:.2}],{},{:.2}]", sl.role.name(), sl.part, sl.seat.x, sl.seat.y, sl.seat.z, sl.hatch, sl.eye_open_z)).collect();
+        let mounts: Vec<String> = ty.mounts.iter().map(|m| format!("[\"{}\",\"{:?}\",[{:.2},{:.2},{:.2}],\"{}\"]", esc(m.name), m.part, m.at.x, m.at.y, m.at.z, match m.armament { rb_core::platform::Armament::Gun { .. } => "gun", rb_core::platform::Armament::Mg { .. } => "mg" })).collect();
         let state = if p.destroyed { "destroyed" } else if p.burning.is_some() { "burning" } else if p.knocked_out { "knocked_out" } else { "running" };
-        write!(s, "{{\"name\":\"{}\",\"type\":\"{}\",\"class\":\"{}\",\"side\":{},\"hull\":{{\"length_m\":{:.2},\"width_m\":{:.2},\"height_m\":{:.2},\"clearance_m\":{:.2}}},\"turret\":{},\"crew\":[{}],\"components\":[{}],\"hits\":[{}],\"state\":\"{}\"}},",
-            esc(&p.name), esc(ty.name), ty.class.name(), p.side.0, ty.hull.length_m, ty.hull.width_m, ty.hull.height_m, ty.hull.clearance_m, tur, crew.join(","), comps.join(","), hits.join(","), state).unwrap();
+        write!(s, "{{\"name\":\"{}\",\"type\":\"{}\",\"class\":\"{}\",\"side\":{},\"hull\":{{\"length_m\":{:.2},\"width_m\":{:.2},\"height_m\":{:.2},\"clearance_m\":{:.2}}},\"turret\":{},\"crew\":[{}],\"components\":[{}],\"hits\":[{}],\"state\":\"{}\",\"slots\":[{}],\"mounts\":[{}]}},",
+            esc(&p.name), esc(ty.name), ty.class.name(), p.side.0, ty.hull.length_m, ty.hull.width_m, ty.hull.height_m, ty.hull.clearance_m, tur, crew.join(","), comps.join(","), hits.join(","), state, slots.join(","), mounts.join(",")).unwrap();
     }
     s.pop();
     write!(s, "],\"ptrack\":[{}]", ptrack.join(",")).unwrap();
