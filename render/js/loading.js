@@ -55,7 +55,7 @@ function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel
   if (q.has('t')) set({ tNow: +q.get('t') });
   if (q.has('rot')) { const r = +q.get('rot'); cam.rot = r; cam.yaw = cam.yawTarget = cam.yaw0 + r * Math.PI / 2; }
   if (q.has('x')) cam.tx = +q.get('x'); if (q.has('y')) cam.ty = +q.get('y');
-  if (q.has('zoom')) cam.zoom = +q.get('zoom');
+  if (q.has('zoom')) cam.zoom = cam.zoomT = +q.get('zoom');
   if (q.has('sel')) Selection.id = +q.get('sel');
   if (q.has('tab')) setInspectTab(q.get('tab') === 'trace' ? 'trace' : 'state');
   if (q.has('follow')) { cam.follow = +q.get('follow'); Selection.id = cam.follow; const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); cam.tx = st.x; cam.ty = st.y; }

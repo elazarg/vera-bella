@@ -30,8 +30,19 @@ import { clampCam } from './input.js';
 import { openReplay } from './loading.js';
 import { GAL, setupGallery, toggleGallery } from './browser.js';
 import { vehiclePos } from './vehicles.js';
+import { gl } from './gl.js';
 
 let lastFrame = performance.now();
+// ?perf=N: after the replay is shown, time N frames back to back (render, then a 1-pixel read to wait for the GPU) and log
+// the mean and worst frame time (ms) to the console. For comparing renderer changes.
+const PERF = +(new URLSearchParams(location.search).get('perf') || 0);
+let perfWait = 3, perfDone = false; const PX = new Uint8Array(4);
+function perfRun() {
+  const T = [], C = [];
+  for (let i = 0; i < PERF; i++) { const t0 = performance.now(); render(); const t1 = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, PX); T.push(performance.now() - t0); C.push(t1 - t0); }
+  const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+  console.log(`perf: ${PERF} frames, ${cam.W}x${cam.H}, zoom ${cam.zoom.toFixed(1)}: frame ${mean(T).toFixed(1)} ms mean, ${Math.max(...T).toFixed(1)} ms worst; CPU (build + submit) ${mean(C).toFixed(1)} ms`);
+}
 
 function frame(now) {
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
@@ -45,6 +56,7 @@ function frame(now) {
     }
     if (cam.follow >= 0) { const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); cam.tx = lerp(cam.tx, st.x, Math.min(1, dt * 4)); cam.ty = lerp(cam.ty, st.y, Math.min(1, dt * 4)); }
     if (cam.followVeh >= 0) { const p = vehiclePos(cam.followVeh, tNow); if (p) { cam.tx = lerp(cam.tx, p[0], Math.min(1, dt * 4)); cam.ty = lerp(cam.ty, p[1], Math.min(1, dt * 4)); } }
+    if (PERF && !perfDone && --perfWait < 0) { perfDone = true; perfRun(); }
     render(); drawOverlay(); drawTimeline(); drawMinimap(); updateHUD();
   }
   requestAnimationFrame(frame);
