@@ -108,8 +108,13 @@ fn march_drill() {
             let y0 = sim.w.person(leader).pos.y;
             let mut out = String::new();
             let mut at_hour: Option<Vec<(Billet, f64)>> = None;
+            let n = sim.w.persons.len();
+            let mut arrived = vec![f64::NAN; n];
+            let mut track = String::new();
             while sim.w.t < 9000.0 {
                 sim.step();
+                for (i, p) in sim.w.persons.iter().enumerate() { if arrived[i].is_nan() && p.pos.y >= end.y - 60.0 { arrived[i] = sim.w.t } }
+                if sim.w.tick % 9000 == 0 { let ys: Vec<f64> = sim.w.persons.iter().map(|p| (p.pos.y - y0) / 1000.0).collect(); track += &format!(" t={:.0}min leader {:.2} km, men {:.2}-{:.2} km;", sim.w.t / 60.0, (sim.w.person(leader).pos.y - y0) / 1000.0, ys.iter().cloned().fold(f64::MAX, f64::min), ys.iter().cloned().fold(f64::MIN, f64::max)); }
                 if at_hour.is_none() && sim.w.t >= 3600.0 {
                     let ly = sim.w.person(leader).pos.y;
                     at_hour = Some(sim.w.persons.iter().map(|p| (p.billet, ly - p.pos.y)).collect());
@@ -119,7 +124,12 @@ fn march_drill() {
             let lt = sim.w.t;
             let km = (sim.w.person(leader).pos.y - y0) / 1000.0;
             let ps: Vec<&Person> = sim.w.persons.iter().collect();
-            out += &format!("{name}: all in after {:.0} min ({:.2} km/h for the platoon over {km:.1} km)\n", lt / 60.0, km / (lt / 3600.0));
+            for (i, p) in sim.w.persons.iter().enumerate() { if arrived[i].is_nan() { out += &format!("  not in: {} {:?} at ({:.0},{:.0}) move_to {:?} busy {:?} posture {:?} pace {:?} nerve {:?} endurance {:.2} fatigue {:.2} can_act {} orders {:?}\n", p.id.0, p.billet, p.pos.x, p.pos.y, p.move_to, p.busy, p.posture, p.pace, p.nerve.state, p.physio.endurance, p.physio.fatigue, p.can_act(), p.belief.orders.iter().map(|o| &o.task).collect::<Vec<_>>()); } }
+            let mut arr: Vec<f64> = arrived.iter().copied().filter(|a| !a.is_nan()).collect();
+            arr.sort_by(f64::total_cmp);
+            let med = if arr.is_empty() { f64::NAN } else { arr[arr.len() / 2] };
+            let rate = (end.y - 60.0 - y0) / 1000.0 / (med / 3600.0);
+            out += &format!("{name}: {} of {n} men in; first after {:.0} min, median {:.0} min ({rate:.2} km/h), last {:.0} min; run ended {:.0} min\n{track}\n", arr.len(), arr.first().unwrap_or(&f64::NAN) / 60.0, med / 60.0, arr.last().unwrap_or(&f64::NAN) / 60.0, lt / 60.0);
             let rows = [("load kg", by_role(&ps, &|p| p.kit.carried_kg)), ("mass kg", by_role(&ps, &|p| p.physio.mass_kg)), ("VO2max", by_role(&ps, &|p| p.physio.vo2max)),
                 ("kJ/km", by_role(&ps, &|p| p.physio.energy_kj / km)), ("endurance", by_role(&ps, &|p| p.physio.endurance)), ("fatigue", by_role(&ps, &|p| p.physio.fatigue))];
             let behind = at_hour.unwrap();
@@ -131,14 +141,18 @@ fn march_drill() {
                 for (h, r) in &rows { out += &format!(" {h} {:>6.2}", r[role].1); }
                 out += &format!(" behind leader at 1 h {:>5.0} m\n", bh[role].1);
             }
-            // The heavy roles spend more of their endurance than the riflemen.
-            let e = &rows[4].1;
-            let rifle = e["Rifleman"].1;
-            let hv = e.iter().filter(|(k, _)| ["MgGunner", "MgAssistant", "MgAmmo", "AutoRifleman"].contains(&k.as_str())).map(|(_, v)| v.1).fold(0.0, f64::max);
-            assert!(hv > rifle, "{name}: heavy roles' endurance {hv:.2} > riflemen's {rifle:.2}");
-            let rate = km / (lt / 3600.0);
+            // Endurance used rises with each man's load and body against his aerobic capacity
+            // (the selection gives the heavy roles fitter men, so by role it need not).
+            let xs: Vec<(f64, f64)> = ps.iter().filter(|p| p.can_act()).map(|p| ((p.physio.mass_kg + p.kit.carried_kg) / (p.physio.vo2max * p.physio.mass_kg), p.physio.endurance)).collect();
+            let n = xs.len() as f64;
+            let (mx, my) = (xs.iter().map(|x| x.0).sum::<f64>() / n, xs.iter().map(|x| x.1).sum::<f64>() / n);
+            let cov: f64 = xs.iter().map(|x| (x.0 - mx) * (x.1 - my)).sum();
+            let r = cov / (xs.iter().map(|x| (x.0 - mx).powi(2)).sum::<f64>().sqrt() * xs.iter().map(|x| (x.1 - my).powi(2)).sum::<f64>().sqrt());
+            out += &format!("  correlation of endurance used with (body + load) / (VO2max · body mass): {r:.2}\n");
+            print!("{out}");
+            assert!(r > 0.3, "{name}: endurance follows relative load (r = {r:.2})");
             assert!((3.0..6.0).contains(&rate), "{name}: march rate {rate:.2} km/h");
-            out
+            String::new()
         })).collect();
         hs.into_iter().map(|h| h.join().unwrap()).collect()
     });

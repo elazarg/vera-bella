@@ -38,8 +38,8 @@ fn elements_see_elements_as_groups() {
     assert_eq!(sim.w.unit(other).fidelity, Fidelity::Element);
     let now = sim.w.t;
     let lp = sim.w.person(l).pos;
-    let near: Vec<_> = sim.w.unit(other).members.iter().copied().filter(|&p| p != ol && sim.w.person(p).pos.dist(lp) < 50.0).collect();
+    let near: Vec<_> = sim.w.unit(other).members.iter().copied().filter(|&p| p != ol && sim.w.person(p).pos.dist(lp) < 60.0).collect(); // (the squads march 60 m apart)
     assert!(!near.is_empty());
     let b = &sim.w.person(l).belief;
-    for p in near { assert!(b.friend(p).is_some_and(|f| now - f.at <= 2.5), "man {} within 50 m read as a man", p.0); }
+    for p in near { assert!(b.friend(p).is_some_and(|f| now - f.at <= 2.5), "man {} within 60 m read as a man", p.0); }
 }
