@@ -2048,8 +2048,9 @@ impl Individual {
     /// else to the nearest friend behind him, else FALLBACK_STEP_M straight back; there he lies
     /// in cover facing the threat until his nerve recovers (rb-senses: quiet, cohesion, a leader
     /// rallying him), and goes back again if the fire finds him there. A man in a hole under
-    /// fire keeps his head down in it until the fire slackens: leaving it is worse. Movement
-    /// toward the threat is refused (kernel), so he rejoins only once recovered. False when no
+    /// fire keeps his head down in it until the fire slackens: leaving it is worse. A man whose
+    /// orders already take him back (a withdrawal) goes with them. Movement toward the threat is
+    /// refused (`finish`), so he rejoins only once recovered. False when no
     /// threat is known (he then behaves as a shaken man).
     fn fall_back(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) -> bool {
         let me = obs.me;
@@ -2058,6 +2059,14 @@ impl Individual {
             self.fallback = None;
             return false;
         };
+        let d_me = me.pos.dist(th);
+        // already going back by his orders (a withdrawal, "fall back!"): he goes with them
+        if let Some((Motion::Go(to, _), _)) = plan.motion {
+            if to.dist(th) > d_me + 5.0 {
+                plan.hold_fire = true;
+                return true;
+            }
+        }
         if in_cut(obs.map, me.pos) && sit.under_fire {
             plan.stay(85, "falling back: head down in the hole until the fire slackens");
             plan.set_posture(85, Posture::Kneeling);
@@ -2065,7 +2074,6 @@ impl Individual {
             plan.hold_fire = true;
             return true;
         }
-        let d_me = me.pos.dist(th);
         let again = self.fallback.is_some_and(|(to, since)| to.dist(me.pos) <= 3.0 && sit.under_fire && t - since > FALLBACK_AGAIN_S);
         if self.fallback.is_none() || again {
             let behind = |p: &V2| p.dist(th) >= d_me + 15.0;

@@ -48,8 +48,11 @@ pub struct Nerve {
     pub stress: f64,
     pub state: NerveState,
     pub last_fire_t: Time,
+    /// Last time rounds or a burst came at him (near miss, hit, blast): out of the fire since then
+    /// even if he still hears it (docs/10, STRESS_RELIEF_RATE).
+    pub last_struck_t: Time,
 }
-impl Default for Nerve { fn default() -> Self { Nerve { suppression: 0.0, stress: 0.0, state: NerveState::Steady, last_fire_t: -1e9 } } }
+impl Default for Nerve { fn default() -> Self { Nerve { suppression: 0.0, stress: 0.0, state: NerveState::Steady, last_fire_t: -1e9, last_struck_t: -1e9 } } }
 
 #[derive(Clone, Debug)]
 pub struct Skills {

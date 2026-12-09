@@ -633,6 +633,7 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     let n = &mut p.nerve;
     n.suppression = n.suppression * (-dt / tau).exp() + add * susceptibility;
     if add > 0.0 || cues.hostile_fire_near || cues.hit { n.last_fire_t = t; }
+    if add > 0.0 || cues.hit { n.last_struck_t = t; }
 
     // Stress.
     let resil = ((1.3 - 0.3 * ctx.cohesion - 0.2 * ctx.proficiency - 0.2 * tr).clamp(0.4, 1.4)) * (1.0 - 0.3 * lead);
@@ -659,6 +660,8 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     if ctx.close_order { impulse += k::CO_DOWN_SHOCK.v() * cues.friends_fell_near as f64; }
     let mut fall = k::STRESS_MOMENTUM_RATE.v() * sit.momentum.max(0.0);
     if t - n.last_fire_t > k::QUIET_S.v() { fall += k::STRESS_QUIET_RATE.v() * (0.5 + 0.5 * ctx.cohesion); }
+    // out of the fire (nothing has come at him for QUIET_S) though he still hears it (docs/10)
+    if t - n.last_struck_t > k::QUIET_S.v() { fall += k::STRESS_RELIEF_RATE.v() * (0.5 + 0.5 * ctx.cohesion); }
     fall += k::STRESS_LEADER_RATE.v() * rally;
     n.stress = (n.stress + resil * (rise * dt + impulse) - fall * dt).clamp(0.0, 1.0);
 

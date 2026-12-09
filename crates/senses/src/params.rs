@@ -255,15 +255,15 @@ pub static FALLBACK_OFF: Tunable = Tunable::new("FALLBACK_OFF", 0.68, "1", Grade
 /// ROUT_K_FLANK times the evidence of an enemy on his flank or in his rear, ROUT_K_GREEN times
 /// (1 - cohesion), and ROUT_K_CLOSE in close order. Stress alone, however high, leaves a man
 /// gone to ground or falling back: he routs only when something besides the fire drives him.
-/// With the defaults a trained man (cohesion 0.6: 0.2) routs with his leader down and a third
-/// of the men around him running, or with an enemy in his rear; a green one (0.35) with any
-/// one of these; a man in close order whenever his stress is high enough.
+/// With the defaults a trained man (cohesion 0.6: 0.2) routs with his leader down and a quarter
+/// of the men around him running, or with an enemy in his rear and a few running; a green one
+/// (0.35) with his leader down or an enemy in his rear; a man in close order whenever his stress is high enough.
 /// Grade T. Qualitative: flight of individuals was the exception in WWII infantry and came with
 /// green troops, the loss of the leader, a threat to flank or rear and the sight of others
 /// running (Shils & Janowitz 1948; Rowland 2006; Marshall 1947; docs/10 §2); in close order
 /// whole bodies broke together (docs/07 §8.2 item 9).
 pub static ROUT_ON: Tunable = Tunable::new("ROUT_ON", 0.95, "1", Grade::T, "stress index; docs/10 §3");
-pub static ROUT_DRIVE_MIN: Tunable = Tunable::new("ROUT_DRIVE_MIN", 0.5, "1", Grade::T, "drive index; docs/10 §3");
+pub static ROUT_DRIVE_MIN: Tunable = Tunable::new("ROUT_DRIVE_MIN", 0.6, "1", Grade::T, "drive index; docs/10 §3");
 pub static ROUT_K_FLIGHT: Tunable = Tunable::new("ROUT_K_FLIGHT", 0.6, "1", Grade::T, "contagion of flight; docs/10 §3");
 pub static ROUT_K_LEADER: Tunable = Tunable::new("ROUT_K_LEADER", 0.25, "1", Grade::T, "leader believed down; docs/10 §3");
 pub static ROUT_K_FLANK: Tunable = Tunable::new("ROUT_K_FLANK", 0.3, "1", Grade::T, "enemy on the flank or in the rear; docs/10 §3");
@@ -298,6 +298,13 @@ pub static STRESS_HIT: Tunable = Tunable::new("STRESS_HIT", 0.2, "1", Grade::T, 
 pub static QUIET_S: Tunable = Tunable::new("QUIET_S", 30.0, "s", Grade::D, "lull");
 pub static STRESS_QUIET_RATE: Tunable = Tunable::new("STRESS_QUIET_RATE", 0.002, "1/s", Grade::T, "recovers over minutes");
 pub const LEADER_R_M: Param = Param::new(25.0, "m", Grade::D, "leader present");
+/// Relief: stress recovery when nothing has come at him for QUIET_S though the fight goes on
+/// around him (times 0.5 + 0.5 cohesion; on top of STRESS_QUIET_RATE once all is quiet). A man
+/// who has got out of the fire, in cover behind the line, settles in minutes: men gone to ground
+/// or fallen back were collected and sent forward again in the same action (docs/10 §2).
+/// Grade T. Without it a man fallen back 50 m stayed shaken for the rest of a 30-min battle,
+/// as long as he could hear shots within HEARD_FIRE_NEAR_M.
+pub static STRESS_RELIEF_RATE: Tunable = Tunable::new("STRESS_RELIEF_RATE", 0.0012, "1/s", Grade::T, "docs/10 §3; tuned on lanzerath, bocage, meeting");
 pub static STRESS_LEADER_RATE: Tunable = Tunable::new("STRESS_LEADER_RATE", 0.003, "1/s", Grade::T, "leader presence");
 /// Rallying (section 3.5: "leaders restore a pinned man by presence and voice"). A leader who can
 /// act and is not shaken or broken rallies the men of his side within LEADER_R_M whom his voice
@@ -585,7 +592,7 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &SUPP_TAU_S, &PIN_ON, &PIN_OFF, &SHAKEN_ON, &SHAKEN_OFF, &FALLBACK_ON, &FALLBACK_OFF, &ROUT_ON, &ROUT_OFF, &ROUT_DRIVE_MIN, &ROUT_SEE_R_M,
         &ROUT_K_FLIGHT, &ROUT_K_LEADER, &ROUT_K_FLANK, &ROUT_K_GREEN, &ROUT_K_CLOSE,
         &STRESS_SUPP_RATE, &STRESS_WOUND_RATE, &STRESS_ISOLATED_FIRE_RATE, &STRESS_ISOLATED_RATE, &PROTECTED_STRESS_K,
-        &STRESS_HIT, &QUIET_S, &STRESS_QUIET_RATE, &STRESS_LEADER_RATE, &RALLY_SUPP_DECAY_K, &RALLY_PIN_ON_K,
+        &STRESS_HIT, &QUIET_S, &STRESS_QUIET_RATE, &STRESS_RELIEF_RATE, &STRESS_LEADER_RATE, &RALLY_SUPP_DECAY_K, &RALLY_PIN_ON_K,
         &RALLY_PIN_OFF_K, &ASSAULT_PIN_ON_K, &RALLY_SHAKEN_OFF, &STRESS_ASSAULTED_RATE, &STRESS_SEVERITY_RATE,
         &STRESS_MOMENTUM_RATE, &CO_PIN_K, &CO_DOWN_SHOCK, &CO_FLIGHT_RATE,
     ]
