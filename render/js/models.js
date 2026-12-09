@@ -1,0 +1,487 @@
+// Models: a mesh for each vehicle, built once from the replay's hull and turret boxes and its
+// type (pack platforms.toml), in three parts drawn with their own transforms (vehicles.js):
+//   hull   (hull frame: x forward from the hull centre, y left, z up from the ground), with the
+//          running gear (wheels turn with the distance run; track links scroll, meshVS / meshFS)
+//   turret (turret frame: from the ring on the hull roof, turned with the turret)
+//   gun    (gun frame: from the mount, x along the bore; recoils)
+// Types: Sherman M4A3(75)W and (76)W, Pz.Kpfw. IV Ausf. H, Panther Ausf. A / G, StuG III Ausf. G;
+// anything else is a plain armoured box inside its boxes. Shapes follow the vehicles' drawings
+// at the replay's dimensions; all geometry is generated here (no external models or textures).
+import { MeshBuilder, Rx, Ry, Rz, T, add, freeVAO, meshVAO, mul34 } from './mesh.js';
+import { h2 } from './math.js';
+
+const D2R = Math.PI / 180;
+// Colours: paint parts carry a grey factor (the paint itself is a uniform: nation and scheme).
+const P1 = [1, 1, 1], P9 = [0.9, 0.9, 0.9], P8 = [0.78, 0.78, 0.78], P6 = [0.6, 0.6, 0.6];
+const STEEL = [0.27, 0.26, 0.24], DARK = [0.06, 0.06, 0.055], RUB = [0.11, 0.105, 0.1], TRK = [0.33, 0.31, 0.29];
+const CANVAS = [0.44, 0.41, 0.3], WOOD = [0.46, 0.34, 0.2], BRASS = [0.5, 0.42, 0.22];
+const paint = (mb, cast = 0) => mb.mat(0, cast, 0);
+
+// ---------------------------------------------------------------------------------------------
+// Running gear
+// The belt round the wheels: circles [{x, z, r}] in travel order (down the front, back along the
+// ground, up the rear, forward along the top), the belt outside them. Points on its inner face
+// with the outward normal (x-z plane, side view).
+function beltPath(C) {
+  const n = C.length, tan = [];
+  for (let i = 0; i < n; i++) {
+    const a = C[i], b = C[(i + 1) % n], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+    const k = Math.max(-1, Math.min(1, (a.r - b.r) / L)), s = Math.sqrt(1 - k * k);
+    tan.push([k * ux - s * uz, k * uz + s * ux]); // normal of the tangent from i to i+1 (left of travel)
+  }
+  const P = [];
+  for (let i = 0; i < n; i++) {
+    const c = C[i], nin = tan[(i - 1 + n) % n], nout = tan[i];
+    let a0 = Math.atan2(nin[1], nin[0]), a1 = Math.atan2(nout[1], nout[0]);
+    let d = a0 - a1; while (d < 0) d += 2 * Math.PI; while (d >= 2 * Math.PI) d -= 2 * Math.PI; // clockwise sweep
+    if (d > 1.5 * Math.PI) d -= 2 * Math.PI; // concave (a roller below its neighbours): the short way
+    const steps = Math.max(1, Math.ceil(Math.abs(d) / (12 * D2R)));
+    for (let s = 0; s <= steps; s++) { const a = a0 - d * s / steps; P.push({ p: [c.x + Math.cos(a) * c.r, c.z + Math.sin(a) * c.r], n: [Math.cos(a), Math.sin(a)] }); }
+  }
+  return P;
+}
+// Track belt between y0 and y1 (y0 < y1), th thick. Material 3: a = distance round the loop
+// (scaled to a whole number of 0.155 m links), b = across the track (-1..1).
+function belt(mb, C, y0, y1, th) {
+  const P = beltPath(C), n = P.length, s = [0];
+  for (let i = 1; i <= n; i++) { const a = P[i - 1].p, b = P[i % n].p; s.push(s[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const tot = s[n], k = Math.max(1, Math.round(tot / 0.155)) * 0.155 / tot;
+  const V = (q, y, out, nn, ss, b) => mb.vert([q.p[0] + (out ? q.n[0] * th : 0), y, q.p[1] + (out ? q.n[1] * th : 0)], nn, TRK, [3, ss * k, b, 0]);
+  for (let i = 0; i < n; i++) {
+    const A = P[i], B = P[(i + 1) % n], sa = s[i], sb = s[i + 1];
+    const nA = [A.n[0], 0, A.n[1]], nB = [B.n[0], 0, B.n[1]], iA = nA.map(v => -v), iB = nB.map(v => -v), py = [0, 1, 0], my = [0, -1, 0];
+    // outer face (grousers), inner face, the two edges
+    V(A, y0, 1, nA, sa, -1); V(B, y0, 1, nB, sb, -1); V(B, y1, 1, nB, sb, 1); V(A, y0, 1, nA, sa, -1); V(B, y1, 1, nB, sb, 1); V(A, y1, 1, nA, sa, 1);
+    V(A, y1, 0, iA, sa, 1); V(B, y1, 0, iB, sb, 1); V(B, y0, 0, iB, sb, -1); V(A, y1, 0, iA, sa, 1); V(B, y0, 0, iB, sb, -1); V(A, y0, 0, iA, sa, -1);
+    V(A, y1, 1, py, sa, 1); V(B, y1, 1, py, sb, 1); V(B, y1, 0, py, sb, 1); V(A, y1, 1, py, sa, 1); V(B, y1, 0, py, sb, 1); V(A, y1, 0, py, sa, 1);
+    V(A, y0, 0, my, sa, -1); V(B, y0, 0, my, sb, -1); V(B, y0, 1, my, sb, -1); V(A, y0, 0, my, sa, -1); V(B, y0, 1, my, sb, -1); V(A, y0, 1, my, sa, -1);
+  }
+}
+// A road wheel at (x, z), radius r, from yIn to yOut (the outer face; either side). style:
+// 'spoke' (Sherman pressed spokes), 'disc' (dished, Pz III/IV), 'dish' (Panther: large dished disc
+// with a bolted rim), 'steel' (no tyre: idler). Turns with the distance run.
+function wheel(mb, x, z, r, yIn, yOut, style, n = 14) {
+  const sd = Math.sign(yOut - yIn), spin = 1 / r, tyre = style === 'steel' ? 0 : r * 0.16, ri = r - tyre;
+  if (tyre) { mb.mat(2); mb.lathe(x, z, [[ri * 0.98, yIn], [r, yIn + sd * 0.012], [r, yOut - sd * 0.012], [ri * 0.98, yOut]], n, RUB, { spin }); }
+  paint(mb);
+  const rim = style === 'steel' ? [[r, yIn], [r, yOut], [r * 0.86, yOut]] : [[ri, yOut]];
+  const dishD = style === 'dish' ? 0.045 : style === 'spoke' ? 0.012 : 0.03;
+  const prof = [...rim, [ri * 0.92, yOut + sd * 0.008], [ri * 0.55, yOut + sd * dishD], [r * 0.28, yOut + sd * (dishD + 0.012)], [r * 0.24, yOut + sd * (dishD + 0.05)], [r * 0.12, yOut + sd * (dishD + 0.06)], [0.001, yOut + sd * (dishD + 0.062)]];
+  mb.lathe(x, z, prof, n, P9, { spin });
+  mb.lathe(x, z, [[ri, yIn], [0.001, yIn]], n, P6, { spin }); // the inner face
+  const m0 = mb.m; mb.m = [0, x, z, spin];
+  if (style === 'spoke') for (let i = 0; i < 6; i++) { // pressed spokes: ribs from hub to rim
+    mb.push(mul34(T(x, yOut + sd * 0.008, z), Ry(i * Math.PI / 3)));
+    mb.box(r * 0.26, ri * 0.92, -0.012, 0.012, -0.028, 0.028, P8, 0.008); mb.pop();
+  } else if (style === 'dish') for (let i = 0; i < 12; i++) { // rim bolts
+    const a = i / 12 * 2 * Math.PI; mb.push(T(x + Math.cos(a) * ri * 0.88, yOut + sd * 0.012, z + Math.sin(a) * ri * 0.88)); mb.box(-0.012, 0.012, -0.012, 0.012, -0.012, 0.012, P8, 0.004); mb.pop();
+  } else if (style === 'steel') for (let i = 0; i < 6; i++) { // idler spokes
+    mb.push(mul34(T(x, yOut - sd * 0.02, z), Ry(i * Math.PI / 3))); mb.box(r * 0.2, r * 0.86, -0.02, 0.02, -0.03, 0.03, P8, 0.008); mb.pop();
+  }
+  mb.m = m0;
+}
+// Drive sprocket: hub, two toothed rings, turned with the track.
+function sprocket(mb, x, z, r, yIn, yOut, teeth) {
+  const sd = Math.sign(yOut - yIn), spin = 1 / r, w = Math.abs(yOut - yIn);
+  paint(mb);
+  for (const yf of [0.25, 0.75]) {
+    const yc = yIn + sd * w * yf;
+    mb.lathe(x, z, [[r * 0.86, yc - sd * 0.025], [r * 0.9, yc], [r * 0.86, yc + sd * 0.025], [r * 0.35, yc + sd * 0.03], [0.001, yc + sd * 0.03]], 16, P9, { spin });
+    const m0 = mb.m; mb.m = [0, x, z, spin];
+    for (let i = 0; i < teeth; i++) { mb.push(mul34(T(x, yc, z), Ry(i / teeth * 2 * Math.PI))); mb.box(r * 0.84, r * 1.06, -0.022, 0.022, -0.035, 0.035, P8, 0.01); mb.pop(); }
+    mb.m = m0;
+  }
+  mb.lathe(x, z, [[r * 0.32, yOut + sd * 0.0], [r * 0.3, yOut + sd * 0.08], [r * 0.18, yOut + sd * 0.12], [0.001, yOut + sd * 0.13]], 12, P8, { spin }); // final drive hub
+}
+// Running gear of one side: wheels, rollers, sprocket, idler and the belt. G: {th (track
+// thickness), tw (track width), y0 (inner edge, positive: left side), wheels: [{x, r, dual, inner}],
+// style, rollers: [{x, z, r}], spr: {x, z, r, teeth}, idl: {x, z, r}, topRun (wheels carry the top run)}.
+function runningGear(mb, G, sd) {
+  const yi = sd * G.y0, yo = sd * (G.y0 + G.tw), yc = (yi + yo) / 2, wz = r => G.th + r;
+  const circles = [{ x: G.spr.x, z: G.spr.z, r: G.spr.r * 0.92 }];
+  for (const w of G.wheels) circles.push({ x: w.x, z: wz(w.r), r: w.r });
+  circles.push({ x: G.idl.x, z: G.idl.z, r: G.idl.r });
+  if (G.rollers) for (const q of G.rollers.slice().reverse()) circles.push({ x: q.x, z: q.z, r: q.r });
+  else for (const w of G.wheels.slice().reverse()) circles.push({ x: w.x, z: wz(w.r), r: w.r }); // the top run rests on the wheels
+  belt(mb, circles, Math.min(yi, yo), Math.max(yi, yo), G.th);
+  // wheels: outer face just inside the belt's edge; duals have a twin on the inner half
+  const gap = 0.02;
+  for (const w of G.wheels) {
+    const z = wz(w.r);
+    if (w.dual) { wheel(mb, w.x, z, w.r, yc + sd * gap, yo - sd * 0.02, G.style); wheel(mb, w.x, z, w.r, yc - sd * gap, yi + sd * 0.02, G.style, 10); }
+    else { const off = w.inner ? -G.tw * 0.36 : 0; wheel(mb, w.x, z, w.r, yi + sd * (0.03 + Math.max(0, -off) * 0), yo - sd * 0.03 + sd * off, G.style); }
+  }
+  if (G.rollers) for (const q of G.rollers) { mb.mat(2); wheel(mb, q.x, q.z, q.r, yc - sd * G.tw * 0.25, yc + sd * G.tw * 0.25, 'disc', 10); }
+  sprocket(mb, G.spr.x, G.spr.z, G.spr.r, yi, yo, G.spr.teeth);
+  wheel(mb, G.idl.x, G.idl.z, G.idl.r, yi + sd * 0.03, yo - sd * 0.03, G.idlStyle || 'steel');
+}
+
+// ---------------------------------------------------------------------------------------------
+// Shape helpers
+// A ring (counter-clockwise from above) of a hull or casemate at height z: front xf, rear xr,
+// half width w, corners chamfered by c.
+const ring = (z, xf, xr, w, c = 0.03) => [[xf, -w + c], [xf, w - c], [xf - c, w], [xr + c, w], [xr, w - c], [xr, -w + c], [xr + c, -w], [xf - c, -w]].map(p => [p[0], p[1], z]);
+// Bevelled block whose front, rear and half width vary with height: F(z) -> [xf, xr, w].
+function block(mb, z0, z1, F, col, b = 0.025, { top = true, bottom = true, topCol = col } = {}) {
+  const r = (z, i) => { const [xf, xr, w] = F(z); return ring(z, xf - i, xr + i, w - i, 0.03); };
+  mb.loft([r(z0, b), r(z0 + b, 0), r(z1 - b, 0), r(z1, b)], col, { top, bottom, topCol });
+}
+// A smooth cast body (turret, cupola): rings of a rounded outline (superellipse, rounder at the
+// front) at heights; rows [z, xf, xr, w] in metres; e: exponents [front, rear].
+function castBody(mb, rows, col, e = [2.4, 3.2], n = 32, { top = true } = {}) {
+  const R = rows.map(([z, xf, xr, w]) => Array.from({ length: n }, (_, i) => {
+    const a = i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), p = c >= 0 ? e[0] : e[1];
+    return [Math.sign(c) * Math.pow(Math.abs(c), 2 / p) * (c >= 0 ? xf : xr), Math.sign(s) * Math.pow(Math.abs(s), 2 / p) * w, z];
+  }));
+  mb.smooth(R, col, { top });
+}
+// A plate laid on a slope: frame at p, tilted so local z is the plate's normal (pitched by a about y).
+const onSlope = (x, y, z, a) => mul34(T(x, y, z), Ry(a));
+// Machine gun (barrel along +x from the origin): receiver, barrel or jacket.
+function mg(mb, len, jacket = 0.022, col = DARK) { mb.mat(1); mb.box(-0.3, 0.02, -0.04, 0.04, -0.05, 0.05, col, 0.01); mb.tube([0, 0, 0], [len, 0, 0], jacket, jacket * 0.9, 6, col); }
+function periscope(mb, x, y, z, a = 0) { mb.push(mul34(T(x, y, z), Rz(a))); paint(mb); mb.box(-0.07, 0.07, -0.09, 0.09, 0, 0.09, P8, 0.012); mb.mat(5); mb.box(0.06, 0.075, -0.07, 0.07, 0.03, 0.075, P1, 0.004); mb.pop(); }
+function headlight(mb, x, y, z) { mb.mat(1); mb.tube([x - 0.05, y, z], [x + 0.06, y, z], 0.07, 0.075, 10, DARK); mb.mat(5); mb.disc(x + 0.065, y, z, 0.06, 10, 1, P1); }
+// A main gun along +x from the mount: sleeve, tube, muzzle (brake 'double', 'weight', 'thread' or none).
+function gunTube(mb, G) {
+  mb.mat(0); const L = G.len;
+  mb.tube([-0.15, 0, 0], [0.35, 0, 0], G.r * 1.75, G.r * 1.6, 14, P9, { cap0: false });
+  mb.tube([0.35, 0, 0], [L, 0, 0], G.r * 1.3, G.r, 14, P9, { cap1: false });
+  if (G.brake === 'double') { // two-baffle muzzle brake
+    mb.tube([L - 0.02, 0, 0], [L + 0.4, 0, 0], G.r * 1.7, G.r * 1.7, 14, P8, { rings: [[0, G.r * 1.45], [0.05, G.r * 1.8], [0.4, G.r * 1.8], [0.45, G.r * 1.45], [0.55, G.r * 1.45], [0.6, G.r * 1.8], [0.95, G.r * 1.8], [1, G.r * 1.55]] });
+    mb.mat(1); mb.disc(0, 0, 0, 0, 3, 1, DARK);
+  } else if (G.brake === 'weight') mb.tube([L - 0.32, 0, 0], [L, 0, 0], G.r * 1.25, G.r * 1.25, 14, P8, { rings: [[0, G.r], [0.1, G.r * 1.3], [0.9, G.r * 1.3], [1, G.r * 1.2]] });
+  else if (G.brake === 'thread') mb.tube([L - 0.12, 0, 0], [L, 0, 0], G.r * 1.15, G.r * 1.15, 14, P8);
+  else mb.tube([L - 0.04, 0, 0], [L, 0, 0], G.r * 1.1, G.r * 1.1, 14, P8, { cap1: false });
+  mb.mat(1); const tip = L + (G.brake === 'double' ? 0.4 : 0); mb.push(T(tip + 0.002, 0, 0)); mb.push(Ry(Math.PI / 2)); mb.disc(0, 0, 0, G.r * 0.62, 10, -1, DARK); mb.pop(); mb.pop();
+}
+// stowage: tarp roll, boxes, cans (seeded per vehicle)
+function stowage(mb, k, x0, x1, y0, y1, z, us) {
+  const n = 2 + Math.floor(h2(k, 91) * 3);
+  for (let i = 0; i < n; i++) {
+    const r = h2(k, 100 + i), x = x0 + (x1 - x0) * (i + 0.5) / n, y = y0 + (y1 - y0) * h2(k, 120 + i);
+    if (r < 0.4) { mb.mat(6); mb.tube([x, y - 0.45, z + 0.13], [x, y + 0.45, z + 0.13], 0.13, 0.13, 10, CANVAS.map(c => c * (0.85 + 0.3 * h2(k, 130 + i)))); }
+    else if (r < 0.7) { mb.mat(6); mb.box(x - 0.2, x + 0.2, y - 0.28, y + 0.28, z, z + 0.25, WOOD.map(c => c * (0.8 + 0.3 * h2(k, 140 + i))), 0.01); }
+    else { mb.mat(9); for (let j = 0; j < 2; j++) mb.box(x - 0.17, x + 0.17, y - 0.25 + j * 0.27, y - 0.02 + j * 0.27, z, z + 0.47, us ? [0.3, 0.32, 0.2] : [0.36, 0.33, 0.24], 0.015); }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sherman M4A3(75)W and (76)W: welded hull with the 47-degree glacis and a cast nose, VVSS bogies,
+// cast turret (75: low and rounded, M34A1 mantlet; 76: the larger T23 turret, M62 mantlet).
+function sherman(H, Tu, v, k, is76) {
+  const L = v.hull.length_m, W = v.hull.width_m, c = v.hull.clearance_m, Tz = c + v.hull.height_m, hl = L / 2, hw = W / 2;
+  const tw = 0.42, ti = hw - tw, th = 0.05, rw = 0.254;
+  const G = { th, tw, y0: ti, style: 'spoke', wheels: [], rollers: [], spr: { x: hl - 0.3, z: 0.8, r: 0.31, teeth: 13 }, idl: { x: -hl + 0.3, z: 0.42, r: 0.27 }, idlStyle: 'spoke' };
+  for (const bx of [1.5, 0, -1.5]) { G.wheels.push({ x: bx + 0.33, r: rw, dual: true }, { x: bx - 0.33, r: rw, dual: true }); G.rollers.push({ x: bx - 0.16, z: 0.8, r: 0.1 }); }
+  for (const sd of [1, -1]) {
+    runningGear(H, G, sd);
+    for (const bx of [1.5, 0, -1.5]) { // VVSS bogie: bracket, volute spring, arms to the wheels, roller bracket
+      const yc = sd * (ti + tw / 2); paint(H);
+      H.box(bx - 0.2, bx + 0.2, yc - 0.06, yc + 0.06, 0.28, 0.72, P8, 0.02);
+      H.tube([bx, yc, 0.3], [bx, yc, 0.58], 0.1, 0.1, 10, P8);
+      for (const s of [1, -1]) H.push(mul34(T(bx + s * 0.17, yc, 0.44), Ry(s * 0.6))).box(-0.04, 0.04, -0.1, 0.1, -0.14, 0.14, P8, 0.015).pop();
+      H.box(bx - 0.25, bx - 0.05, yc - 0.05, yc + 0.05, 0.62, 0.76, P8, 0.015);
+    }
+  }
+  // lower hull and the cast nose (final drive housing)
+  paint(H); H.prismY([[-hl + 0.12, c + 0.02], [hl - 0.75, c + 0.02], [hl - 0.75, 1.04], [-hl + 0.05, 1.04], [-hl + 0.02, 0.62]], -ti, ti, P8);
+  H.mat(0, 1); H.prismY([[hl - 0.85, c + 0.03], [hl - 0.45, c + 0.13], [hl - 0.18, c + 0.3], [hl - 0.04, c + 0.52], [hl, c + 0.66], [hl - 0.02, 1.07], [hl - 0.85, 1.07]], -ti - 0.14, ti + 0.14, P9, true);
+  // upper hull: sponsons over the tracks, glacis, slightly sloped rear
+  const gl = z => hl - 0.08 - (z - 1.04) * Math.tan(47 * D2R), rear = z => -hl + 0.02 + (z - 1.0) * 0.12;
+  paint(H); block(H, 1.0, Tz, z => [gl(z), rear(z), hw - 0.005], P1, 0.03, { topCol: P1 });
+  // glacis details: bow MG ball, headlights with guards, spare track blocks, lifting eyes
+  const bm = (v.mounts || []).find(m => m[1] === 'Hull'), bz = bm ? bm[2][2] : 1.35, by = bm ? bm[2][1] : -0.55;
+  H.mat(0, 1); H.ellipsoid([gl(bz) + 0.02, by, bz], 0.13, 0.15, 0.15, 12, 6, P9, -0.6, 1); H.push(T(gl(bz) + 0.08, by, bz)); mg(H, 0.25, 0.022); H.pop();
+  for (const s of [1, -1]) { headlight(H, gl(1.12) + 0.02, s * (hw - 0.22), 1.14); H.mat(1); H.tube([gl(1.12) + 0.1, s * (hw - 0.36), 1.05], [gl(1.12) + 0.12, s * (hw - 0.36), 1.26], 0.012, 0.012, 5, DARK); H.tube([gl(1.12) + 0.1, s * (hw - 0.08), 1.05], [gl(1.12) + 0.12, s * (hw - 0.08), 1.26], 0.012, 0.012, 5, DARK); H.tube([gl(1.12) + 0.12, s * (hw - 0.36), 1.26], [gl(1.12) + 0.12, s * (hw - 0.08), 1.26], 0.012, 0.012, 5, DARK); }
+  if (h2(k, 7) < 0.75) { // spare track blocks across the glacis (rubber chevron blocks)
+    H.push(onSlope(gl(1.5), 0, 1.5, 47 * D2R));
+    for (let j = 0; j < 2; j++) for (let i = -2; i <= 2; i++) { if (h2(k * 13 + i, j) < 0.2) continue; H.mat(2); H.box(-0.07 + j * 0.17, 0.07 + j * 0.17, i * 0.42 - 0.19, i * 0.42 + 0.19, 0.0, 0.05, RUB, 0.012); H.mat(1); H.box(-0.02 + j * 0.17, 0.02 + j * 0.17, i * 0.42 - 0.21, i * 0.42 + 0.21, 0.02, 0.06, STEEL, 0.008); }
+    H.pop();
+  }
+  // front fenders over the sprockets, rear exhaust deflector, tow shackles
+  paint(H); for (const s of [1, -1]) { const y0 = s > 0 ? ti : -hw, y1 = s > 0 ? hw : -ti; H.box(hl - 0.75, hl - 0.05, y0, y1, 1.02, 1.05, P8, 0.008); }
+  H.push(mul34(T(-hl - 0.02, 0, 0.8), Ry(-25 * D2R))).box(-0.03, 0.03, -ti, ti, -0.22, 0.2, P8, 0.01).pop();
+  H.mat(1); for (const s of [1, -1]) H.tube([hl - 0.05, s * 0.6, c + 0.55], [hl + 0.08, s * 0.6, c + 0.55], 0.04, 0.04, 8, DARK);
+  // engine deck: two grille doors, fuel caps, tools, stowage
+  const dz = Tz;
+  paint(H); H.box(-hl + 0.25, -1.05, -0.9, -0.03, dz, dz + 0.025, P9, 0.01); H.box(-hl + 0.25, -1.05, 0.03, 0.9, dz, dz + 0.025, P9, 0.01);
+  H.mat(1); for (let i = 0; i < 7; i++) H.box(-hl + 0.12 + i * 0.03, -hl + 0.135 + i * 0.03, -0.95, 0.95, dz - 0.01, dz + 0.012, DARK, 0);
+  for (const s of [1, -1]) H.tube([-1.2, s * 1.05, dz], [-1.2, s * 1.05, dz + 0.04], 0.07, 0.07, 10, STEEL);
+  H.mat(6); H.box(-2.0, -1.0, hw - 0.12, hw - 0.04, dz, dz + 0.04, WOOD, 0.01); H.mat(1); H.box(-1.08, -0.92, hw - 0.14, hw - 0.02, dz, dz + 0.03, STEEL, 0.005);
+  stowage(H, k, -hl + 0.6, -1.2, -0.7, 0.7, dz + 0.025, true);
+  // markings: the star on both hull sides (and the deck, for aircraft)
+  for (const s of [1, -1]) { const x = -0.3, y = s * (hw + 0.004), r = 0.32, z = 1.45; H.decal(s > 0 ? [[x + r, y, z - r], [x - r, y, z - r], [x - r, y, z + r], [x + r, y, z + r]] : [[x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r]], MARK.uv.star); }
+  { const x = -1.9, r = 0.5, z = dz + 0.03; H.decal([[x - r, -r, z], [x + r, -r, z], [x + r, r, z], [x - r, r, z]].map(p => [p[0], p[1], p[2] + 0.002]), MARK.uv.starC); }
+  // turret
+  const Tt = v.turret, Lh = Tt.length_m / 2, Wh = Tt.width_m / 2, Ht = Tt.height_m;
+  const gunAt = ((v.mounts || []).find(m => m[3] === 'gun') || [0, 0, [Lh, 0, Ht * 0.42]])[2];
+  Tu.mat(0, 1);
+  if (!is76) castBody(Tu, [[-0.06, 0.82 * Lh, Lh * 0.98, Wh * 0.92], [0.12, 0.88 * Lh, Lh, Wh * 0.98], [0.5 * Ht, 0.86 * Lh, Lh * 0.98, Wh], [0.82 * Ht, 0.72 * Lh, 0.9 * Lh, 0.88 * Wh], [Ht, 0.5 * Lh, 0.8 * Lh, 0.72 * Wh]], P1, [2.3, 3.0]);
+  else castBody(Tu, [[-0.06, 0.8 * Lh, Lh * 0.92, Wh * 0.92], [0.1, 0.86 * Lh, Lh * 0.98, Wh * 0.98], [0.45 * Ht, 0.84 * Lh, Lh, Wh], [0.85 * Ht, 0.7 * Lh, 0.95 * Lh, 0.9 * Wh], [Ht, 0.55 * Lh, 0.88 * Lh, 0.78 * Wh]], P1, [3.2, 4.2]);
+  // mantlet (curved face plate) with the gun, coax and telescope openings
+  const mx = gunAt[0] - 0.12, mz = gunAt[2], mw = is76 ? 0.55 : 0.5, mh = is76 ? 0.32 : 0.3;
+  Tu.mat(0, 1);
+  const mR = [mz - mh, mz - mh + 0.03, mz + mh - 0.03, mz + mh].map((z, i) => { const ins = i === 0 || i === 3 ? 0.03 : 0; return Array.from({ length: 14 }, (_, j) => { const u = j / 13 * 2 - 1; return [mx + 0.05 + (is76 ? 0.1 : 0.12) * Math.sqrt(Math.max(0, 1 - u * u * 0.9)) - ins, (u) * (mw - ins), z]; }).concat([[mx - 0.25, mw - ins, z], [mx - 0.25, -mw + ins, z]]); });
+  for (const r of mR) r.reverse();
+  Tu.smooth(mR.map(r => r.slice()), P9, { top: true, bottom: true });
+  Tu.mat(1); Tu.disc(mx + 0.2, 0, mz, 0.1, 10, 1, DARK); // placeholder for the bore (the gun covers it)
+  Tu.push(T(mx + 0.18, -0.2, mz)); mg(Tu, 0.12, 0.018); Tu.pop();
+  Tu.mat(5); Tu.push(T(mx + 0.17, 0.22, mz + 0.08)); Tu.tube([0, 0, 0], [0.03, 0, 0], 0.035, 0.035, 8, P1); Tu.pop();
+  // roof: commander's vision cupola (or split hatch ring), loader's hatch ring, periscopes, vent, antenna, .50 cal
+  const slots = v.slots || [], hz = {};
+  slots.forEach((sl, si) => { if (sl[1] !== 'Turret' || !sl[3]) return; const [sx, sy] = sl[2];
+    if (sl[0] === 'commander') { Tu.mat(0, 1); Tu.tube([sx, sy, Ht - 0.03], [sx, sy, Ht + 0.17], 0.33, 0.31, 18, P9, { cap1: false });
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * Math.PI + 0.3; Tu.mat(5); Tu.push(mul34(T(sx + Math.cos(a) * 0.3, sy + Math.sin(a) * 0.3, Ht + 0.1), Rz(a))).box(-0.01, 0.02, -0.06, 0.06, -0.025, 0.025, P1, 0.004).pop(); }
+      hz[si] = Ht + 0.17; }
+    else { paint(Tu); Tu.box(sx - 0.33, sx + 0.33, sy - 0.27, sy + 0.27, Ht - 0.02, Ht + 0.03, P8, 0.015); hz[si] = Ht + 0.03; }
+  });
+  periscope(Tu, 0.45, -0.5, Ht - 0.01); periscope(Tu, 0.2, 0.55, Ht - 0.01);
+  paint(Tu); Tu.ellipsoid([0.0, 0.62 * Wh, Ht - 0.02], 0.13, 0.13, 0.08, 12, 4, P8, 0, 1);
+  Tu.mat(1); Tu.tube([-0.82 * Lh, 0.5 * Wh, Ht], [-0.82 * Lh, 0.5 * Wh, Ht + 0.12], 0.05, 0.05, 8, STEEL); Tu.tube([-0.82 * Lh, 0.5 * Wh, Ht + 0.12], [-0.82 * Lh - 0.15, 0.5 * Wh, Ht + 2.0], 0.008, 0.004, 4, DARK, { cap1: false });
+  const m50 = (v.mounts || []).find(m => /M2|\.50/.test(m[0]));
+  if (m50) { const [ax, ay, az] = m50[2]; Tu.mat(1); Tu.tube([ax - 0.05, ay, Ht + 0.05], [ax - 0.05, ay, az], 0.025, 0.025, 6, DARK); Tu.push(mul34(T(ax, ay, az + 0.05), Ry(-6 * D2R))); Tu.box(-0.45, 0.05, -0.07, 0.07, -0.08, 0.08, DARK, 0.012); Tu.tube([0.05, 0, 0.0], [1.2, 0, 0.0], 0.028, 0.024, 8, DARK); Tu.tube([1.1, 0, 0], [1.25, 0, 0], 0.03, 0.03, 8, DARK); Tu.mat(9); Tu.box(-0.3, -0.05, 0.08, 0.2, -0.12, 0.05, [0.32, 0.33, 0.21], 0.01); Tu.pop(); }
+  // pistol port, lifting rings, bustle stowage
+  paint(Tu); Tu.push(T(-0.25, Wh * 0.99, 0.42)).push(Rx(-Math.PI / 2)).tube([0, 0, 0], [0, 0, 0.05], 0.1, 0.09, 10, P8).pop().pop();
+  if (h2(k, 9) < 0.6) { Tu.mat(6); Tu.tube([-Lh * 0.98, -0.5, 0.5], [-Lh * 0.98, 0.5, 0.5], 0.14, 0.14, 10, CANVAS); }
+  // a star on the turret sides on some
+  if (h2(k, 11) < 0.4) for (const s of [1, -1]) { const x = -0.2, y = s * (Wh * 1.0 + 0.003), r = 0.22, z = 0.42; Tu.decal(s > 0 ? [[x + r, y, z - r], [x - r, y, z - r], [x - r, y, z + r], [x + r, y, z + r]] : [[x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r]], MARK.uv.star); }
+  return { gunAt, gun: is76 ? { len: 3.05, r: 0.047, brake: 'thread' } : { len: 1.95, r: 0.052, brake: 'weight' }, hz, hullZ: Tz };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pz.Kpfw. IV Ausf. H: box hull with the vertical driver's plate, fenders, Schuerzen on the hull
+// and round the turret, eight small wheels in leaf-spring pairs, long 7.5 cm with its brake.
+function pz4(H, Tu, v, k, cross) {
+  const L = v.hull.length_m, W = v.hull.width_m, c = v.hull.clearance_m, Tz = c + v.hull.height_m, hl = L / 2, hw = W / 2;
+  const tw = 0.4, tOut = hw - 0.12, ti = tOut - tw, th = 0.05, rw = 0.235;
+  const G = { th, tw, y0: ti, style: 'disc', wheels: [], rollers: [], spr: { x: hl - 0.38, z: 0.66, r: 0.33, teeth: 20 }, idl: { x: -hl + 0.3, z: 0.6, r: 0.3 } };
+  for (const bx of [1.45, 0.48, -0.48, -1.45]) G.wheels.push({ x: bx + 0.26, r: rw, dual: true }, { x: bx - 0.26, r: rw, dual: true });
+  for (const x of [1.75, 0.6, -0.6, -1.7]) G.rollers.push({ x, z: 0.8, r: 0.1 });
+  for (const sd of [1, -1]) {
+    runningGear(H, G, sd);
+    for (const bx of [1.45, 0.48, -0.48, -1.45]) { const yc = sd * (ti + tw / 2); paint(H); H.box(bx - 0.36, bx + 0.36, yc - 0.05, yc + 0.05, 0.28, 0.4, P8, 0.015); H.box(bx - 0.08, bx + 0.08, yc - 0.06, yc + 0.06, 0.3, 0.6, P8, 0.015); }
+  }
+  paint(H);
+  H.prismY([[-hl + 0.15, c], [hl - 0.62, c], [hl - 0.12, 0.86], [hl - 0.12, 0.98], [-hl + 0.05, 0.98], [-hl, 0.62]], -ti, ti, P8);
+  // nose: the sloped transmission cover up to the vertical driver's plate
+  const xd = hl - 0.62;
+  H.prismY([[hl - 0.12, 0.86], [hl - 0.02, 0.98], [xd + 0.02, 1.2], [xd, 1.2], [xd, 0.98]], -ti - 0.1, ti + 0.1, P9);
+  block(H, 0.98, Tz, z => [xd, -hl + 0.12, ti + 0.17], P1, 0.025);
+  // fenders the full length, front mudguards turned up
+  for (const s of [1, -1]) { const y0 = s > 0 ? ti + 0.17 : -tOut - 0.02, y1 = s > 0 ? tOut + 0.02 : -ti - 0.17; H.box(-hl + 0.02, hl - 0.25, y0, y1, 0.98, 1.0, P9, 0.006); H.push(mul34(T(hl - 0.25, 0, 0.99), Ry(-35 * D2R))).box(0, 0.32, y0, y1, -0.01, 0.01, P9, 0.005).pop(); }
+  // driver's visor and the bow MG ball on the driver's plate
+  H.mat(0, 1); H.box(xd - 0.02, xd + 0.08, 0.3, 0.72, 1.42, 1.58, P9, 0.02); H.mat(5); H.box(xd + 0.075, xd + 0.085, 0.42, 0.6, 1.48, 1.51, P1, 0);
+  const bm = (v.mounts || []).find(m => m[1] === 'Hull'), by = bm ? bm[2][1] : -0.5, bz = bm ? bm[2][2] : 1.4;
+  H.mat(0, 1); H.ellipsoid([xd + 0.02, by, bz], 0.12, 0.13, 0.13, 12, 6, P9, -0.8, 1); H.push(T(xd + 0.1, by, bz)); mg(H, 0.2, 0.02); H.pop();
+  headlight(H, hl - 0.3, 0.75, 1.12); H.mat(1); H.tube([hl - 0.3, 0.75, 0.99], [hl - 0.3, 0.75, 1.05], 0.02, 0.02, 6, DARK);
+  // engine deck (lower), hatches, air intakes; the big silencer across the rear
+  paint(H); H.box(-hl + 0.1, -0.95, -ti - 0.15, ti + 0.15, Tz - 0.02, Tz + 0.02, P9, 0.01);
+  for (const s of [1, -1]) { H.mat(1); for (let i = 0; i < 6; i++) H.box(-1.6 + i * 0.09, -1.56 + i * 0.09, s * 0.6 - 0.25, s * 0.6 + 0.25, Tz + 0.015, Tz + 0.03, DARK, 0); }
+  H.mat(1); H.tube([-hl - 0.15, -0.65, 0.85], [-hl - 0.15, 0.55, 0.85], 0.16, 0.16, 12, [0.24, 0.16, 0.1]); H.tube([-hl - 0.15, 0.55, 0.85], [-hl - 0.15, 0.55, 1.15], 0.05, 0.05, 8, [0.2, 0.13, 0.08]);
+  // spare wheels and track links on the nose, tools on the fenders
+  for (const s of [1, -1]) wheel(H, hl - 0.4, 1.1, rw, s * (ti + 0.2), s * (ti + 0.32), 'disc', 12);
+  H.push(onSlope(hl - 0.25, 0, 0.92, 72 * D2R)); for (let i = -3; i <= 3; i++) { H.mat(1); H.box(-0.08, 0.08, i * 0.17 - 0.07, i * 0.17 + 0.07, 0.0, 0.03, TRK, 0.01); } H.pop();
+  H.mat(6); H.box(-1.2, -0.2, tOut - 0.15, tOut - 0.08, 1.0, 1.04, WOOD, 0.01);
+  stowage(H, k, -hl + 0.5, -1.1, -0.5, 0.5, Tz + 0.02, false);
+  // Schuerzen: plates on rails along the hull sides, a few lost
+  const yS = hw - 0.01;
+  for (const s of [1, -1]) {
+    H.mat(1); H.box(-hl + 0.4, hl - 0.7, s * (yS - 0.08) - 0.015, s * (yS - 0.08) + 0.015, 1.06, 1.09, DARK, 0.004);
+    for (let i = 0; i < 5; i++) {
+      if (h2(k * 7 + i, s > 0 ? 3 : 5) < 0.15) continue;
+      const x0 = -hl + 0.42 + i * (L - 1.15) / 5 + 0.015, x1 = x0 + (L - 1.15) / 5 - 0.03, tilt = (h2(k * 7 + i, 9) - 0.5) * 0.06;
+      paint(H); H.push(mul34(T((x0 + x1) / 2, s * yS, 1.1), Rx(s * tilt))).box((x0 - x1) / 2, (x1 - x0) / 2, -0.004, 0.004, -0.72, 0.06, P1, 0.004).pop();
+    }
+    if (cross) { const x = 0.25, y = s * (yS + 0.006), r = 0.24, z = 0.75; H.decal(s > 0 ? [[x + r, y, z - r], [x - r, y, z - r], [x - r, y, z + r], [x + r, y, z + r]] : [[x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r]], MARK.uv.cross); }
+  }
+  // turret: faceted, sloped sides, cupola at the rear, side doors; skirt round it
+  const Tt = v.turret, Lh = Tt.length_m / 2, Wh = Tt.width_m / 2, Ht = Tt.height_m;
+  const tr = (z, xf, hf, xm, w, xb, xr, hr) => [[xf, -hf], [xf, hf], [xm, w], [xb, w], [xr, hr], [xr, -hr], [xb, -w], [xm, -w]].map(p => [p[0], p[1], z]);
+  paint(Tu); Tu.loft([tr(-0.05, 0.84 * Lh, 0.52, 0.42 * Lh, Wh * 0.92, -0.86 * Lh, -Lh, Wh * 0.62), tr(0.02, 0.86 * Lh, 0.56, 0.42 * Lh, Wh * 0.95, -0.86 * Lh, -Lh, Wh * 0.64), tr(Ht - 0.03, 0.74 * Lh, 0.42, 0.3 * Lh, Wh * 0.74, -0.8 * Lh, -0.94 * Lh, Wh * 0.52), tr(Ht, 0.71 * Lh, 0.39, 0.28 * Lh, Wh * 0.71, -0.78 * Lh, -0.92 * Lh, Wh * 0.5)], P1);
+  const gunAt = ((v.mounts || []).find(m => m[3] === 'gun') || [0, 0, [Lh, 0, 0.3]])[2];
+  Tu.mat(0, 0); Tu.box(gunAt[0] - 0.22, gunAt[0] + 0.05, -0.32, 0.32, gunAt[2] - 0.2, gunAt[2] + 0.2, P9, 0.025); // mantlet
+  Tu.mat(0, 1); Tu.tube([gunAt[0], 0, gunAt[2]], [gunAt[0] + 0.25, 0, gunAt[2]], 0.13, 0.12, 12, P9);
+  Tu.push(T(gunAt[0] + 0.06, 0.2, gunAt[2])); mg(Tu, 0.1, 0.02); Tu.pop();
+  Tu.mat(5); Tu.box(gunAt[0] + 0.04, gunAt[0] + 0.055, -0.24, -0.16, gunAt[2] + 0.06, gunAt[2] + 0.1, P1, 0);
+  for (const s of [1, -1]) { paint(Tu); Tu.push(T(0.05, s * Wh * 0.84, 0.15)).push(Rx(s * -16 * D2R)).box(-0.3, 0.3, -0.012, 0.012, 0, 0.55, P9, 0.012).pop().pop(); }
+  const slots = v.slots || [], hz = {};
+  slots.forEach((sl, si) => { if (sl[1] !== 'Turret' || !sl[3]) return; const [sx, sy] = sl[2];
+    if (sl[0] === 'commander') { Tu.mat(0, 1); Tu.tube([sx, sy, Ht - 0.03], [sx, sy, Ht + 0.22], 0.33, 0.32, 18, P9, { cap1: false }); Tu.mat(5); for (let i = 0; i < 5; i++) { const a = (i / 5 - 0.5) * Math.PI * 1.4; Tu.push(mul34(T(sx + Math.cos(a) * 0.326, sy + Math.sin(a) * 0.326, Ht + 0.12), Rz(a))).box(-0.005, 0.005, -0.06, 0.06, -0.02, 0.02, P1, 0).pop(); } hz[si] = Ht + 0.22; }
+    else hz[si] = Ht;
+  });
+  // turret Schuerzen: round the sides and rear on brackets, with doors
+  const ring2 = [[0.55, 1.0], [-0.1, 1.12], [-0.75, 1.12], [-1.18, 0.88], [-1.26, 0.3], [-1.26, -0.3], [-1.18, -0.88], [-0.75, -1.12], [-0.1, -1.12], [0.55, -1.0]].map(([a, b]) => [a * Lh, b * (Wh + 0.12)]);
+  paint(Tu);
+  for (let i = 0; i + 1 < ring2.length; i++) { const [a, b] = [ring2[i], ring2[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); Tu.push(mul34(T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -0.12), Rz(Math.atan2(dy, dx)))).box(-l / 2 - 0.005, l / 2 + 0.005, -0.006, 0.006, 0, Ht * 0.8, P1, 0.004).pop(); }
+  for (const s of [1, -1]) { Tu.mat(1); Tu.tube([-0.2, s * Wh * 0.85, 0.45], [-0.2, s * (Wh + 0.1), 0.45], 0.012, 0.012, 4, DARK); }
+  // the turret number on the skirt
+  const num = MARK.uv.num[k]; if (num) for (const s of [1, -1]) { const x = -0.35, y = s * (Wh + 0.125), w = 0.36, z = 0.32, hh = 0.12; Tu.decal(s > 0 ? [[x + w, y, z - hh], [x - w, y, z - hh], [x - w, y, z + hh], [x + w, y, z + hh]] : [[x - w, y, z - hh], [x + w, y, z - hh], [x + w, y, z + hh], [x - w, y, z + hh]], num); }
+  return { gunAt, gun: { len: 3.0, r: 0.045, brake: 'double' }, hz, hullZ: Tz };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Panther Ausf. A / G: sloped glacis and sloped sponson sides over the tracks, interleaved large
+// dished wheels, curved cast mantlet (A) with the long 7.5 cm L/70.
+function panther(H, Tu, v, k, cross) {
+  const L = v.hull.length_m, W = v.hull.width_m, c = v.hull.clearance_m, Tz = c + v.hull.height_m, hl = L / 2, hw = W / 2;
+  const tw = 0.66, tOut = hw - 0.06, ti = tOut - tw, th = 0.06, rw = 0.43;
+  const G = { th, tw, y0: ti, style: 'dish', wheels: [], rollers: null, spr: { x: hl - 0.45, z: 0.85, r: 0.39, teeth: 17 }, idl: { x: -hl + 0.42, z: 0.75, r: 0.32 } };
+  const xs = Array.from({ length: 8 }, (_, i) => hl - 1.15 - i * 0.56);
+  xs.forEach((x, i) => G.wheels.push({ x, r: rw, dual: false, inner: i % 2 === 1 }));
+  for (const sd of [1, -1]) {
+    runningGear(H, G, sd);
+    // the inner row of the interleaving shows between the outer wheels
+    xs.forEach((x, i) => { if (i % 2) return; wheel(H, x + 0.28, th + rw, rw, sd * (ti + 0.06), sd * (ti + tw * 0.42), 'dish', 12); });
+  }
+  const gz = 0.95, glx = z => hl - (z - gz) * Math.tan(55 * D2R), spz = 1.28;
+  paint(H);
+  H.prismY([[hl - 0.55, c], [hl, gz], [glx(spz), spz], [-hl + 0.38, spz], [-hl + 0.02, 0.8], [-hl + 0.3, c]], -ti, ti, P8);
+  // upper hull: sponsons with sloped sides, glacis, sloped rear
+  block(H, spz, Tz, z => { const f = (z - spz) / (Tz - spz); return [glx(z), -hl + 0.38 + f * 0.3, hw - 0.02 - f * (Tz - spz) * Math.tan(40 * D2R)]; }, P1, 0.03);
+  // glacis: driver's visor (A: none on late), bow MG ball; tow shackles, spare track
+  const bm = (v.mounts || []).find(m => m[1] === 'Hull'), by = bm ? bm[2][1] : -0.65, bz = bm ? bm[2][2] : 1.45;
+  H.mat(0, 1); H.push(onSlope(glx(bz), by, bz, 55 * D2R)); H.ellipsoid([0, 0, 0], 0.13, 0.13, 0.1, 12, 5, P9, 0, 1); H.pop(); H.push(T(glx(bz) + 0.06, by, bz + 0.03)); mg(H, 0.22, 0.02); H.pop();
+  H.mat(1); for (const s of [1, -1]) H.push(onSlope(hl - 0.15, s * 0.75, gz - 0.1, -35 * D2R)).box(-0.1, 0.1, -0.05, 0.05, 0, 0.12, DARK, 0.01).pop();
+  headlight(H, glx(1.6) + 0.04, 0.95, 1.62);
+  H.push(onSlope(glx(1.25), 0, 1.25, 55 * D2R)); for (let i = -4; i <= 4; i++) { if (h2(k * 5 + i, 3) < 0.3) continue; H.mat(1); H.box(-0.09, 0.09, i * 0.2 - 0.09, i * 0.2 + 0.09, 0, 0.03, TRK, 0.01); } H.pop();
+  // engine deck: two round fan grilles, intake grilles; rear: exhausts and stowage bins
+  const dz = Tz;
+  for (const s of [1, -1]) { H.mat(1); H.tube([-1.9, s * 0.5, dz], [-1.9, s * 0.5, dz + 0.04], 0.3, 0.3, 16, DARK); for (let i = -2; i <= 2; i++) H.box(-1.9 - 0.27, -1.9 + 0.27, s * 0.5 + i * 0.1 - 0.01, s * 0.5 + i * 0.1 + 0.01, dz + 0.04, dz + 0.055, STEEL, 0); }
+  H.mat(1); for (let i = 0; i < 6; i++) H.box(-1.25 + i * 0.07, -1.22 + i * 0.07, -0.45, 0.45, dz, dz + 0.02, DARK, 0);
+  for (const s of [1, -1]) { H.mat(1); H.tube([-hl + 0.2, s * 0.35, 1.25], [-hl + 0.18, s * 0.35, 2.05], 0.065, 0.065, 10, [0.26, 0.15, 0.09]); paint(H); H.box(-hl - 0.05, -hl + 0.25, s * 0.85 - 0.28, s * 0.85 + 0.28, 0.95, 1.35, P8, 0.02); }
+  H.mat(6); H.box(-0.3, 1.0, hw - 0.5, hw - 0.42, Tz - 0.35, Tz - 0.3, WOOD, 0.01);
+  stowage(H, k, -hl + 0.5, -1.4, -0.4, 0.4, dz + 0.02, false);
+  // Schuerzen: flat plates below the sponson edge over the top run
+  for (const s of [1, -1]) {
+    for (let i = 0; i < 5; i++) {
+      if (h2(k * 11 + i, s > 0 ? 3 : 5) < 0.2) continue;
+      const x0 = -hl + 0.5 + i * (L - 1.3) / 5 + 0.01, x1 = x0 + (L - 1.3) / 5 - 0.02;
+      paint(H); H.box(x0, x1, s * (hw - 0.012) - 0.005, s * (hw - 0.012) + 0.005, 0.86, spz + 0.02, P1, 0.004);
+    }
+    if (cross) { const x = 0.0, y = s * (hw - 0.003), r = 0.21, z = 1.07; H.decal(s > 0 ? [[x + r, y, z - r], [x - r, y, z - r], [x - r, y, z + r], [x + r, y, z + r]] : [[x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r]], MARK.uv.cross); }
+  }
+  // turret: narrow front, sloped sides and rear, the curved mantlet
+  const Tt = v.turret, Lh = Tt.length_m / 2, Wh = Tt.width_m / 2, Ht = Tt.height_m;
+  const tr = (z, xf, hf, xm, w, xb, xr, hr) => [[xf, -hf], [xf, hf], [xm, w], [xb, w], [xr, hr], [xr, -hr], [xb, -w], [xm, -w]].map(p => [p[0], p[1], z]);
+  paint(Tu); Tu.loft([tr(-0.04, 0.88 * Lh, 0.62, 0.4 * Lh, Wh, -0.82 * Lh, -Lh, Wh * 0.82), tr(0.03, 0.88 * Lh, 0.62, 0.4 * Lh, Wh, -0.82 * Lh, -Lh, Wh * 0.82), tr(Ht - 0.03, 0.78 * Lh, 0.46, 0.3 * Lh, Wh - Ht * 0.45, -0.8 * Lh, -0.92 * Lh, Wh * 0.6), tr(Ht, 0.76 * Lh, 0.44, 0.28 * Lh, Wh - Ht * 0.47, -0.79 * Lh, -0.9 * Lh, Wh * 0.58)], P1);
+  const gunAt = ((v.mounts || []).find(m => m[3] === 'gun') || [0, 0, [Lh, 0, 0.35]])[2];
+  const mx = 0.88 * Lh - 0.1, mz = gunAt[2], mr = 0.4;
+  Tu.mat(0, 1); { // curved mantlet: a horizontal half cylinder across the front
+    const rows = [0.92, -0.92].map(y => Array.from({ length: 9 }, (_, j) => { const a = (-70 + 140 * j / 8) * D2R; return [mx + Math.cos(a) * mr * 0.6, y * 0.66, mz + Math.sin(a) * mr]; }));
+    Tu.smooth(rows, P9, { closed: false });
+    for (const y of [0.66, -0.66]) { const P = Array.from({ length: 9 }, (_, j) => { const a = (-70 + 140 * j / 8) * D2R; return [mx + Math.cos(a) * mr * 0.6, y, mz + Math.sin(a) * mr]; }); P.push([mx - 0.05, y, mz]); Tu.poly(y > 0 ? P.slice().reverse() : P, P9); }
+  }
+  Tu.mat(0, 1); Tu.tube([mx + 0.18, 0, mz], [mx + 0.48, 0, mz], 0.14, 0.12, 12, P9);
+  Tu.push(T(mx + 0.22, 0.25, mz)); mg(Tu, 0.08, 0.02); Tu.pop();
+  const slots = v.slots || [], hz = {};
+  slots.forEach((sl, si) => { if (sl[1] !== 'Turret' || !sl[3]) return; const [sx, sy] = sl[2];
+    if (sl[0] === 'commander') { Tu.mat(0, 1); Tu.tube([sx, sy, Ht - 0.03], [sx, sy, Ht + 0.24], 0.36, 0.31, 18, P9, { cap1: false, rings: [[0, 0.37], [0.5, 0.37], [1, 0.31]] }); Tu.mat(5); for (let i = 0; i < 7; i++) { const a = i / 7 * 2 * Math.PI; Tu.push(mul34(T(sx + Math.cos(a) * 0.35, sy + Math.sin(a) * 0.35, Ht + 0.13), Rz(a))).box(-0.005, 0.006, -0.05, 0.05, -0.02, 0.02, P1, 0).pop(); } hz[si] = Ht + 0.24; }
+    else hz[si] = Ht;
+  });
+  paint(Tu); Tu.push(T(-Lh * 0.95, 0, 0.45)).push(Ry(-Math.PI / 2)).tube([0, 0, 0], [0, 0, 0.05], 0.25, 0.24, 14, P9).pop().pop(); // rear escape hatch
+  for (const s of [1, -1]) { paint(Tu); Tu.push(T(-0.4, s * (Wh - 0.2), 0.45)).push(Rx(-s * (Math.PI / 2 - 0.45))).tube([0, 0, 0], [0, 0, 0.04], 0.07, 0.06, 8, P8).pop().pop(); }
+  const num = MARK.uv.num[k]; if (num) for (const s of [1, -1]) { const x = -0.35, y = s * (Wh - 0.21), w = 0.33, z = 0.48, hh = 0.11; Tu.push(T(0, y, 0)).push(Rx(-s * 25 * D2R)); Tu.decal(s > 0 ? [[x + w, 0.012, -hh], [x - w, 0.012, -hh], [x - w, 0.012, hh], [x + w, 0.012, hh]].map(p => [p[0], p[1], p[2] + z - 0.03]) : [[x - w, -0.012, -hh], [x + w, -0.012, -hh], [x + w, -0.012, hh], [x - w, -0.012, hh]].map(p => [p[0], p[1], p[2] + z - 0.03]), num); Tu.pop().pop(); }
+  return { gunAt: [mx + 0.3, 0, mz], gun: { len: 4.6, r: 0.044, brake: 'double' }, hz, hullZ: Tz };
+}
+
+// ---------------------------------------------------------------------------------------------
+// StuG III Ausf. G: Pz III running gear, low casemate with the gun in a cast Saukopf mantlet,
+// commander's cupola, loader's MG shield, skirts.
+function stug(H, v, k, cross) {
+  const L = v.hull.length_m, W = v.hull.width_m, c = v.hull.clearance_m, Tz = c + v.hull.height_m, hl = L / 2, hw = W / 2;
+  const tw = 0.4, tOut = hw - 0.12, ti = tOut - tw, th = 0.05, rw = 0.26;
+  const G = { th, tw, y0: ti, style: 'disc', wheels: [], rollers: [], spr: { x: hl - 0.38, z: 0.68, r: 0.33, teeth: 21 }, idl: { x: -hl + 0.3, z: 0.6, r: 0.3 } };
+  for (const x of [1.6, 1.0, 0.4, -0.4, -1.0, -1.6]) G.wheels.push({ x, r: rw, dual: true });
+  for (const x of [1.3, 0.0, -1.3]) G.rollers.push({ x, z: 0.82, r: 0.1 });
+  for (const sd of [1, -1]) runningGear(H, G, sd);
+  paint(H);
+  H.prismY([[-hl + 0.12, c], [hl - 0.55, c], [hl - 0.06, 0.82], [hl - 0.08, 0.98], [-hl + 0.05, 0.98], [-hl, 0.62]], -ti, ti, P8);
+  H.prismY([[hl - 0.06, 0.82], [hl - 0.02, 0.98], [hl - 0.45, 1.12], [hl - 0.5, 1.1], [hl - 0.5, 0.95]], -ti - 0.1, ti + 0.1, P9);
+  for (const s of [1, -1]) { const y0 = s > 0 ? ti + 0.15 : -tOut - 0.02, y1 = s > 0 ? tOut + 0.02 : -ti - 0.15; H.box(-hl + 0.02, hl - 0.25, y0, y1, 0.98, 1.0, P9, 0.006); }
+  // casemate: front plates laid back, sides in over the fenders, flat roof
+  const front = z => hl - 0.5 - (z - 0.98) * 0.45 - Math.max(0, z - 1.55) * 1.2, back = -0.85;
+  block(H, 0.98, Tz, z => [front(z), back - (z - 0.98) * 0.06, hw - 0.16 - (z - 0.98) * 0.12], P1, 0.03);
+  paint(H); H.box(-hl + 0.1, back, -ti - 0.15, ti + 0.15, 0.98, 1.6, P8, 0.025); // engine deck
+  H.mat(1); for (let i = 0; i < 6; i++) H.box(-1.9 + i * 0.09, -1.86 + i * 0.09, -0.55, 0.55, 1.59, 1.615, DARK, 0);
+  H.mat(1); H.tube([-hl - 0.12, -0.6, 0.85], [-hl - 0.12, 0.6, 0.85], 0.14, 0.14, 12, [0.24, 0.16, 0.1]);
+  const gm = (v.mounts || []).find(m => m[3] === 'gun'), gunAt = gm ? gm[2] : [hl - 1.2, 0.1, Tz - 0.35];
+  H.mat(0, 1); H.tube([gunAt[0] - 0.55, gunAt[1], gunAt[2]], [gunAt[0] + 0.5, gunAt[1], gunAt[2]], 0.3, 0.1, 16, P9, { rings: [[0, 0.33], [0.25, 0.36], [0.55, 0.3], [0.85, 0.2], [1, 0.12]] }); // Saukopf
+  const slots = v.slots || [], hz = {};
+  slots.forEach((sl, si) => { if (sl[1] !== 'Hull' || !sl[3]) return; const [sx, sy] = sl[2];
+    if (sl[0] === 'commander') { H.mat(0, 1); H.tube([sx, sy, Tz - 0.02], [sx, sy, Tz + 0.18], 0.31, 0.3, 18, P9, { cap1: false }); H.mat(5); for (let i = 0; i < 7; i++) { const a = i / 7 * 2 * Math.PI; H.push(mul34(T(sx + Math.cos(a) * 0.305, sy + Math.sin(a) * 0.305, Tz + 0.1), Rz(a))).box(-0.005, 0.005, -0.05, 0.05, -0.02, 0.02, P1, 0).pop(); } hz[si] = Tz + 0.18; }
+    else if (sl[0] === 'loader') { paint(H); H.push(mul34(T(sx + 0.45, sy, Tz), Rz(0))).box(-0.012, 0.012, -0.32, 0.32, 0, 0.38, P9, 0.008).pop(); const rm = (v.mounts || []).find(m => /roof/i.test(m[0])); if (rm) { H.push(T(sx + 0.47, sy, rm[2][2])); mg(H, 0.35, 0.02); H.pop(); } hz[si] = Tz; }
+    else hz[si] = Tz;
+  });
+  periscope(H, gunAt[0] - 0.35, 0.5, Tz - 0.01);
+  stowage(H, k, -hl + 0.45, back - 0.2, -0.5, 0.5, 1.6, false);
+  for (const s of [1, -1]) {
+    for (let i = 0; i < 5; i++) { if (h2(k * 3 + i, s > 0 ? 3 : 5) < 0.18) continue; const x0 = -hl + 0.45 + i * (L - 1.1) / 5 + 0.015, x1 = x0 + (L - 1.1) / 5 - 0.03; paint(H); H.box(x0, x1, s * (hw - 0.01) - 0.004, s * (hw - 0.01) + 0.004, 0.42, 1.08, P1, 0.004); }
+    if (cross) { const x = -0.6, y = s * (hw - 0.004), r = 0.22, z = 0.75; H.decal(s > 0 ? [[x + r, y, z - r], [x - r, y, z - r], [x - r, y, z + r], [x + r, y, z + r]] : [[x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r]], MARK.uv.cross); }
+  }
+  return { gunAt: [gunAt[0] + 0.45, gunAt[1], gunAt[2]], gun: { len: 2.55, r: 0.045, brake: 'double' }, hz, hullZ: Tz, casemate: true };
+}
+
+// Any other type: bevelled boxes with tracks and wheels inside the replay's boxes.
+function generic(H, Tu, v, k) {
+  const L = v.hull.length_m, W = v.hull.width_m, c = v.hull.clearance_m, Tz = c + v.hull.height_m, hl = L / 2, hw = W / 2;
+  const tw = Math.min(0.5, W * 0.16), ti = hw - tw, th = 0.05, rw = Math.max(0.2, Math.min(0.4, c * 0.6));
+  const n = Math.max(4, Math.round((L - 1.4) / (2.2 * rw))), G = { th, tw, y0: ti, style: 'disc', wheels: [], rollers: null, spr: { x: hl - 0.35, z: c + 0.25, r: 0.3, teeth: 14 }, idl: { x: -hl + 0.35, z: c + 0.15, r: 0.28 } };
+  for (let i = 0; i < n; i++) G.wheels.push({ x: (L - 1.6) / 2 - i * (L - 1.6) / (n - 1), r: rw, dual: false });
+  for (const sd of [1, -1]) runningGear(H, G, sd);
+  paint(H); H.box(-hl + 0.1, hl - 0.2, -ti, ti, c, c + 0.6, P8, 0.03);
+  block(H, c + 0.55, Tz, z => [hl - 0.05 - (z - c - 0.55) * 0.4, -hl + 0.05, hw - 0.02], P1, 0.03);
+  const hz = {}; let gunAt = null;
+  if (v.turret) {
+    const Tt = v.turret, Lh = Tt.length_m / 2, Wh = Tt.width_m / 2, Ht = Tt.height_m;
+    paint(Tu); Tu.loft([ring(-0.04, Lh, -Lh, Wh, 0.1), ring(0.04, Lh, -Lh, Wh, 0.1), ring(Ht - 0.04, Lh * 0.85, -Lh * 0.95, Wh * 0.85, 0.1), ring(Ht, Lh * 0.82, -Lh * 0.92, Wh * 0.82, 0.1)], P1);
+    gunAt = ((v.mounts || []).find(m => m[3] === 'gun') || [0, 0, [Lh, 0, Ht * 0.45]])[2];
+    (v.slots || []).forEach((sl, si) => { if (sl[1] === 'Turret' && sl[3]) hz[si] = Ht; });
+  }
+  (v.slots || []).forEach((sl, si) => { if (sl[1] === 'Hull' && sl[3]) hz[si] = Tz; });
+  return { gunAt: gunAt || [hl - 0.3, 0, Tz - 0.4], gun: { len: 2.8, r: 0.05, brake: '' }, hz, hullZ: Tz, casemate: !v.turret };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Markings atlas: the US star (plain, and in a ring for the deck), the Balkenkreuz, and each
+// German vehicle's turret number. One canvas per replay.
+const MARK = { cv: null, uv: { num: [] } };
+function buildMarks(platforms) {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d');
+  const star = (cx, cy, R, fill) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.382 : R; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.closePath(); g.fillStyle = fill; g.fill(); };
+  star(64, 64, 60, '#e8e6dc'); MARK.uv.star = [0, 0, 128 / 1024, 128 / 512];
+  g.strokeStyle = '#e8e6dc'; g.lineWidth = 9; g.beginPath(); g.arc(192, 64, 56, 0, 7); g.stroke(); star(192, 64, 50, '#e8e6dc'); MARK.uv.starC = [128 / 1024, 0, 256 / 1024, 128 / 512];
+  // Balkenkreuz: white outline, black centre
+  const bk = (cx, cy, R, a, col) => { g.fillStyle = col; g.fillRect(cx - a, cy - R, 2 * a, 2 * R); g.fillRect(cx - R, cy - a, 2 * R, 2 * a); };
+  g.fillStyle = '#16140f'; bk(320, 64, 58, 22, '#e6e2d6'); bk(320, 64, 50, 12, '#16140f'); MARK.uv.cross = [256 / 1024, 0, 384 / 1024, 128 / 512];
+  MARK.uv.num = [];
+  let slot = 0;
+  platforms.forEach((v, k) => {
+    if (v.side === 0 || slot >= 24) return;
+    const col = slot % 6, row = Math.floor(slot / 6), x = col * 170, y = 140 + row * 90; slot++;
+    const n = `${4 + Math.floor(h2(k, 1) * 5)}${1 + (k % 4)}${1 + Math.floor(h2(k, 2) * 4)}`;
+    g.font = 'bold 76px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 8; g.strokeStyle = '#e6e2d6'; g.strokeText(n, x + 85, y + 45); g.fillStyle = h2(k, 3) < 0.5 ? '#8e1f16' : '#17150f'; g.fillText(n, x + 85, y + 45);
+    MARK.uv.num[k] = [x / 1024, y / 512, (x + 170) / 1024, (y + 90) / 512];
+  });
+  MARK.cv = cv;
+  return cv;
+}
+
+// Build the parts of vehicle k (GPU buffers). spec: from vehicles.js specOf (kind, paint).
+function buildModel(v, k, S) {
+  const H = new MeshBuilder(16384), Tu = new MeshBuilder(8192), Gn = new MeshBuilder(1024);
+  const ger = S.paint === 'dg', t = (v.type + ' ' + v.name).toLowerCase();
+  let info;
+  if (S.kind === 'sherman') info = sherman(H, Tu, v, k, /76/.test(t));
+  else if (S.kind === 'pz4') info = pz4(H, Tu, v, k, ger);
+  else if (S.kind === 'panther') info = panther(H, Tu, v, k, ger);
+  else if (S.kind === 'stug') info = stug(H, v, k, ger);
+  else info = generic(H, Tu, v, k);
+  gunTube(Gn, info.gun);
+  const o = { ...info, hull: meshVAO(H.data()), turret: Tu.count ? meshVAO(Tu.data()) : null, gunMesh: meshVAO(Gn.data()) };
+  o.tris = (o.hull.count + (o.turret ? o.turret.count : 0) + o.gunMesh.count) / 3;
+  return o;
+}
+function freeModel(o) { if (!o) return; freeVAO(o.hull); freeVAO(o.turret); freeVAO(o.gunMesh); }
+
+export { MARK, buildMarks, buildModel, freeModel };

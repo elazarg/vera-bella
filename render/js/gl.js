@@ -17,6 +17,8 @@ const PR = {
   terrain: compile(SH.terrainVS, SH.terrainFS), wall: compile(SH.wallVS, SH.wallFS),
   sprite: compile(SH.spriteVS, SH.spriteFS), decal: compile(SH.decalVS, SH.spriteFS), line: compile(SH.lineVS, SH.lineFS),
   cut: compile(SH.cutVS, SH.cutFS),
+  mesh: compile(SH.meshVS, SH.meshFS), fig: compile(SH.figVS, SH.meshFS),
+  meshDepth: compile(SH.meshVS, SH.depthFS), figDepth: compile(SH.figVS, SH.depthFS),
 };
 function texFromCanvas(cv, mip = true) {
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);

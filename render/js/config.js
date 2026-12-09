@@ -42,6 +42,8 @@ const TUNE = {
   minFigurePx: 15,
   maxFigureScale: 5,
   bulletV: 760,               // m/s, for tracer travel (decoration only)
+  fig3dPx: +(new URLSearchParams(location.search).get('fig3d') ?? 14), // men at least this many px tall are drawn as 3D figures (0: always, 9999: never)
+  shadowMaxM: 260,            // sun shadow map on while the ground in view fits a circle this wide (radius, m)
 };
 
 export { SIDES, TUNE, detectEra, sideStyles };

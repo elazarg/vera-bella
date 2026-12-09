@@ -4,7 +4,8 @@ import { SIDES, TUNE } from './config.js';
 import { bsearch, clamp, gauss, h2, lerp, mix3 } from './math.js';
 import { NERVE_DOT, footDepth } from './decode.js';
 import { PS, cloudAt, lastBefore, personAt, sampleAt } from './query.js';
-import { VP, cam, camR, camU, project, sunDir, sunOff, updateCamera } from './camera.js';
+import { VP, cam, camF, camR, camU, project, sunDir, sunOff, updateCamera } from './camera.js';
+import { SHM, bindShadow, renderShadow, updateShadow } from './shadow.js';
 import { AI, NA, NCRAWL, NWALK, SPR } from './sprites.js';
 import { MSAA, PR, gl, glc } from './gl.js';
 import { groundZ } from './scene.js';
@@ -269,7 +270,10 @@ function render() {
   const W = glc.clientWidth, H = glc.clientHeight;
   if (glc.width !== Math.round(W * dpr) || glc.height !== Math.round(H * dpr)) { glc.width = Math.round(W * dpr); glc.height = Math.round(H * dpr); }
   cam.W = W; cam.H = H; updateCamera();
+  updateShadow();
   buildFrame();
+  // sun shadow map: vehicles and men near the camera
+  renderShadow(LM => { const q = PR.meshDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawVehicleMesh(q, true); });
   gl.viewport(0, 0, glc.width, glc.height);
   const bg = BIO.bg; gl.clearColor(bg[0] / 255, bg[1] / 255, bg[2] / 255, 1); gl.clearDepth(1);
   gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
@@ -285,14 +289,19 @@ function render() {
   gl.uniform3fv(p.u.u_sun, sunDir); gl.uniform3fv(p.u.u_sunCol, sunCol); gl.uniform3fv(p.u.u_amb, amb);
   gl.uniform2f(p.u.u_size, TER.w, TER.h); gl.uniform2f(p.u.u_vegN, TER.nx, TER.ny); gl.uniform1f(p.u.u_cell, TER.cell);
   gl.uniform1f(p.u.u_snow, BIO.snow); gl.uniform1f(p.u.u_zEx, TUNE.zEx); gl.uniform3fv(p.u.u_soil, BIO.soil.map(v => v / 255));
-  gl.uniform4fv(p.u.u_flash, S.flash); haze(p);
+  gl.uniform4fv(p.u.u_flash, S.flash); haze(p); bindShadow(p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.albedo); gl.uniform1i(p.u.u_alb, 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.veg); gl.uniform1i(p.u.u_veg, 1);
   gl.bindVertexArray(S.terrain.vao); gl.drawElements(gl.TRIANGLES, S.terrain.count, gl.UNSIGNED_INT, 0);
   const wallProg = () => {
     const q = PR.wall; gl.useProgram(q.p);
     gl.uniformMatrix4fv(q.u.u_vp, false, VP); gl.uniform3fv(q.u.u_sun, sunDir); gl.uniform3fv(q.u.u_sunCol, sunCol); gl.uniform3fv(q.u.u_amb, amb);
-    gl.uniform1f(q.u.u_snow, BIO.snow); gl.uniform3fv(q.u.u_top, BIO.earthTop.map(v => v / 255)); haze(q);
+    gl.uniform1f(q.u.u_snow, BIO.snow); gl.uniform3fv(q.u.u_top, BIO.earthTop.map(v => v / 255)); haze(q); bindShadow(q);
+  };
+  const view = [-camF[0] * Math.cos(TUNE.pitch), -camF[1] * Math.cos(TUNE.pitch), Math.sin(TUNE.pitch)];
+  const litProg = q => { // lit meshes: vehicles and 3D figures
+    gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, VP); gl.uniform3fv(q.u.u_sun, sunDir); gl.uniform3fv(q.u.u_sunCol, sunCol); gl.uniform3fv(q.u.u_amb, amb);
+    gl.uniform3fv(q.u.u_view, view); gl.uniform4fv(q.u.u_flash, S.flash); haze(q); bindShadow(q);
   };
   // dug positions: mark the visible mouths in the stencil, push depth back to the far plane
   // there, then draw the walls and floors below ground inside the marked pixels
@@ -311,7 +320,7 @@ function render() {
   // walls
   wallProg();
   gl.bindVertexArray(S.walls.vao); gl.drawArrays(gl.TRIANGLES, 0, S.walls.count);
-  drawVehicleMesh(); // vehicles: lit meshes through the wall program (materials 5-7)
+  litProg(PR.mesh); drawVehicleMesh(PR.mesh); // vehicles: lit, shadowed meshes (models.js)
   // ground decals: scorch, shadows, markers
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.atlasTex);
   p = PR.decal; gl.useProgram(p.p);
