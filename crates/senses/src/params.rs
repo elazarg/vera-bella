@@ -249,21 +249,27 @@ pub static SHAKEN_OFF: Tunable = Tunable::new("SHAKEN_OFF", 0.45, "1", Grade::T,
 /// once (H.Dv. 130/2a; docs/10 §2).
 pub static FALLBACK_ON: Tunable = Tunable::new("FALLBACK_ON", 0.8, "1", Grade::T, "stress index; docs/10 §3");
 pub static FALLBACK_OFF: Tunable = Tunable::new("FALLBACK_OFF", 0.68, "1", Grade::T, "stress index; docs/10 §3");
-/// Rout: stress above ROUT_ON + 0.05 leadership - drive, where drive (>= 0) adds ROUT_K_FLIGHT
-/// times the evidence of friends seen falling back or fleeing (contagion), ROUT_K_LEADER if his
-/// leader is believed down, ROUT_K_FLANK times the evidence of an enemy on the flank or in the
-/// rear, ROUT_K_GREEN times (1 - cohesion) and ROUT_K_CLOSE in close order. With ROUT_ON at 1
-/// (stress is capped at 1) a trained man routs only when something besides fire drives him.
+/// Rout: stress above ROUT_ON (+ 0.05 leadership for a leader) and a drive of at least
+/// ROUT_DRIVE_MIN, where drive adds ROUT_K_FLIGHT times the share of the friends he sees within
+/// ROUT_SEE_R_M who are fleeing (contagion), ROUT_K_LEADER if his leader is believed down,
+/// ROUT_K_FLANK times the evidence of an enemy on his flank or in his rear, ROUT_K_GREEN times
+/// (1 - cohesion), and ROUT_K_CLOSE in close order. Stress alone, however high, leaves a man
+/// gone to ground or falling back: he routs only when something besides the fire drives him.
+/// With the defaults a trained man (cohesion 0.6: 0.2) routs with his leader down and a third
+/// of the men around him running, or with an enemy in his rear; a green one (0.35) with any
+/// one of these; a man in close order whenever his stress is high enough.
 /// Grade T. Qualitative: flight of individuals was the exception in WWII infantry and came with
 /// green troops, the loss of the leader, a threat to flank or rear and the sight of others
 /// running (Shils & Janowitz 1948; Rowland 2006; Marshall 1947; docs/10 §2); in close order
 /// whole bodies broke together (docs/07 §8.2 item 9).
-pub static ROUT_ON: Tunable = Tunable::new("ROUT_ON", 1.0, "1", Grade::T, "stress index; docs/10 §3");
-pub static ROUT_K_FLIGHT: Tunable = Tunable::new("ROUT_K_FLIGHT", 0.1, "1", Grade::T, "contagion of flight; docs/10 §3");
-pub static ROUT_K_LEADER: Tunable = Tunable::new("ROUT_K_LEADER", 0.06, "1", Grade::T, "leader believed down; docs/10 §3");
-pub static ROUT_K_FLANK: Tunable = Tunable::new("ROUT_K_FLANK", 0.08, "1", Grade::T, "enemy on the flank or in the rear; docs/10 §3");
-pub static ROUT_K_GREEN: Tunable = Tunable::new("ROUT_K_GREEN", 0.1, "1", Grade::T, "times (1 - cohesion); docs/10 §3");
-pub static ROUT_K_CLOSE: Tunable = Tunable::new("ROUT_K_CLOSE", 0.1, "1", Grade::T, "close order: the body breaks as a whole; docs/10 §3");
+pub static ROUT_ON: Tunable = Tunable::new("ROUT_ON", 0.95, "1", Grade::T, "stress index; docs/10 §3");
+pub static ROUT_DRIVE_MIN: Tunable = Tunable::new("ROUT_DRIVE_MIN", 0.5, "1", Grade::T, "drive index; docs/10 §3");
+pub static ROUT_K_FLIGHT: Tunable = Tunable::new("ROUT_K_FLIGHT", 0.6, "1", Grade::T, "contagion of flight; docs/10 §3");
+pub static ROUT_K_LEADER: Tunable = Tunable::new("ROUT_K_LEADER", 0.25, "1", Grade::T, "leader believed down; docs/10 §3");
+pub static ROUT_K_FLANK: Tunable = Tunable::new("ROUT_K_FLANK", 0.3, "1", Grade::T, "enemy on the flank or in the rear; docs/10 §3");
+pub static ROUT_K_GREEN: Tunable = Tunable::new("ROUT_K_GREEN", 0.5, "1", Grade::T, "times (1 - cohesion); docs/10 §3");
+pub static ROUT_K_CLOSE: Tunable = Tunable::new("ROUT_K_CLOSE", 1.0, "1", Grade::T, "close order: the body breaks as a whole; docs/10 §3");
+pub static ROUT_SEE_R_M: Tunable = Tunable::new("ROUT_SEE_R_M", 50.0, "m", Grade::D, "the men of his section and the next; estimate");
 /// A routed man recovers (to Shaken) once his stress is below ROUT_OFF (+ RALLY_SHAKEN_OFF r
 /// with a leader rallying him): far from the fight, after minutes of quiet. Grade T.
 pub static ROUT_OFF: Tunable = Tunable::new("ROUT_OFF", 0.3, "1", Grade::T, "stress index; rarely reached in a fight; docs/10 §3");
@@ -576,7 +582,7 @@ pub static CO_FLIGHT_RATE: Tunable = Tunable::new("CO_FLIGHT_RATE", 0.15, "1/s",
 /// The parameters an era pack may override by name (`[params]`; rb-sim `pack`; docs/10 §4).
 pub fn tunables() -> Vec<&'static Tunable> {
     vec![
-        &SUPP_TAU_S, &PIN_ON, &PIN_OFF, &SHAKEN_ON, &SHAKEN_OFF, &FALLBACK_ON, &FALLBACK_OFF, &ROUT_ON, &ROUT_OFF,
+        &SUPP_TAU_S, &PIN_ON, &PIN_OFF, &SHAKEN_ON, &SHAKEN_OFF, &FALLBACK_ON, &FALLBACK_OFF, &ROUT_ON, &ROUT_OFF, &ROUT_DRIVE_MIN, &ROUT_SEE_R_M,
         &ROUT_K_FLIGHT, &ROUT_K_LEADER, &ROUT_K_FLANK, &ROUT_K_GREEN, &ROUT_K_CLOSE,
         &STRESS_SUPP_RATE, &STRESS_WOUND_RATE, &STRESS_ISOLATED_FIRE_RATE, &STRESS_ISOLATED_RATE, &PROTECTED_STRESS_K,
         &STRESS_HIT, &QUIET_S, &STRESS_QUIET_RATE, &STRESS_LEADER_RATE, &RALLY_SUPP_DECAY_K, &RALLY_PIN_ON_K,

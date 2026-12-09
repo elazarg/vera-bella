@@ -19,6 +19,9 @@ struct Cues {
     /// there who are fleeing (read only in close order).
     friends_fell_near: u32,
     friends_fleeing: f64,
+    /// Share of the friends he saw within ROUT_SEE_R_M who are fleeing (routed and on the move):
+    /// the contagion of flight that drives a rout (docs/10).
+    friends_routing: f64,
 }
 
 /// Context about a person's surroundings read from the world before mutating them.
@@ -181,6 +184,17 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
                 let mut keys = 0u32;
                 let mut cues = update_belief(p, ps, ib, t, dt, &mut keys, nt);
                 if keys > 0 { made.push((i, keys)); }
+                {
+                    let (mut seen, mut fleeing) = (0u32, 0u32);
+                    for x in ps {
+                        if let Percept::SawFriend { pos, down: false, cues: c, .. } = x {
+                            if !pos.dist_le(p.pos, k::ROUT_SEE_R_M.v()) { continue }
+                            seen += 1;
+                            if c.display == rb_core::ports::Display::Fleeing { fleeing += 1; }
+                        }
+                    }
+                    cues.friends_routing = if seen > 0 { fleeing as f64 / seen as f64 } else { 0.0 };
+                }
                 if ctx.close_order {
                     cues.friends_fell_near = nt.friends_newly_down.iter().filter(|x| x.1.dist_le(p.pos, k::CO_SHOCK_R_M.v())).count() as u32;
                     let (mut seen, mut fleeing) = (0u32, 0u32);
@@ -662,16 +676,16 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     let prior = k::EV_PRIOR.v();
     let sat = k::EV_SAT.v();
     let leader_down = matches!(sit.leader, rb_core::belief::LeaderState::Down { .. });
-    let drive = k::ROUT_K_FLIGHT.v() * sit.friends_falling_back.above(prior, sat)
+    let drive = k::ROUT_K_FLIGHT.v() * cues.friends_routing
         + if leader_down { k::ROUT_K_LEADER.v() } else { 0.0 }
         + k::ROUT_K_FLANK.v() * sit.flank_or_rear_threat.above(prior, sat)
         + k::ROUT_K_GREEN.v() * (1.0 - ctx.cohesion).clamp(0.0, 1.0)
         + if ctx.close_order { k::ROUT_K_CLOSE.v() } else { 0.0 };
-    let rout_on = k::ROUT_ON.v() + 0.05 * lead - drive;
+    let rout = n.stress > k::ROUT_ON.v() + 0.05 * lead && drive >= k::ROUT_DRIVE_MIN.v();
     let rout_off = k::ROUT_OFF.v() + k::RALLY_SHAKEN_OFF.v() * rally;
     let to = if from == NerveState::Broken && n.stress >= rout_off {
         NerveState::Broken
-    } else if from != NerveState::Broken && n.stress > rout_on {
+    } else if from != NerveState::Broken && rout {
         NerveState::Broken
     } else if !ctx.close_order && from != NerveState::Broken && (n.stress > fall_on || (from == NerveState::FallingBack && n.stress > fall_off)) {
         NerveState::FallingBack

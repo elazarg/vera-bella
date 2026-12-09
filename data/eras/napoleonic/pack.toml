@@ -20,3 +20,13 @@ version = 1
 
 # The army of each scenario side, by side index (side 0 British, side 1 French).
 sides = ["british", "french"]
+
+# Model-parameter overrides (docs/10 §4): `[params]` names a parameter of
+# rb-senses `params::tunables()` and gives its value with unit, grade and source. Parameters not
+# named keep their compiled-in (1944) value.
+
+[params]
+# A formed body breaks as a whole at a lower stress than open-order men rout: the threshold the
+# Maida bands were tuned with before docs/10 (BROKEN_ON 0.9; break at 10-35 m after 2-4 volleys,
+# docs/07 §7 N1). Close order always supplies the drive (ROUT_K_CLOSE).
+ROUT_ON = { value = 0.9, unit = "1", grade = "T", source = "tuned to the Maida bands (docs/07 §7 N1) as BROKEN_ON before docs/10" }
