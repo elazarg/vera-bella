@@ -465,9 +465,11 @@ class Daemon:
             newest = max(j["submitted"] for j in jobs_of_src)
             if now() - newest < DEBOUNCE_S and now() - oldest < DEBOUNCE_MAX_S:
                 return False  # gather more jobs for this source
-        cpus = BUILD_CPUS if needs_build else 1
-        mem = self.estimate({"kind": "build", "args": [], "cpus": cpus}) if needs_build else 100
         cu, mu = self.usage()
+        # A build takes the cores that are free (at least 1, at most BUILD_CPUS): an incremental
+        # build on 2 cores costs seconds more, waiting for 4 behind a long validate costs minutes.
+        cpus = max(1, min(BUILD_CPUS, CPU_BUDGET - cu)) if needs_build else 1
+        mem = self.estimate({"kind": "build", "args": [], "cpus": cpus}) if needs_build else 100
         if cu + cpus > CPU_BUDGET or (mu + mem > MEM_BUDGET and self.running()):
             return False
         d = os.path.join(SRCS, src["key"], "prep")
@@ -625,8 +627,14 @@ class Daemon:
                 src = ready.get(j["source"]["key"])
                 if src is None:
                     continue
-            need = self.estimate(j)
             cpus = max(1, j["cpus"])
+            if j["kind"] == "test" and self.running():
+                # Tests, like builds, run on the cores that are free (at least 2) instead of
+                # holding the queue until all of their requested cores are.
+                free = CPU_BUDGET - cu
+                if 2 <= free < cpus:
+                    cpus = j["cpus"] = free
+            need = self.estimate(j)
             fits = cu + cpus <= CPU_BUDGET and mu + need <= MEM_BUDGET and need <= avail - MEM_RESERVE
             if not self.running():
                 fits = cu + cpus <= CPU_BUDGET  # alone: always admitted
