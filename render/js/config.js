@@ -43,6 +43,8 @@ const TUNE = {
   maxFigureScale: 5,
   bulletV: 760,               // m/s, for tracer travel (decoration only)
   fig3dPx: +(new URLSearchParams(location.search).get('fig3d') ?? 14), // men at least this many px tall are drawn as 3D figures (0: always, 9999: never)
+  fig3dMax: +(new URLSearchParams(location.search).get('fig3dmax') ?? 400), // at most about this many 3D figures: those nearest the middle of the view, the rest sprites
+  figShadowMax: 200, // with more 3D figures than this they do not cast into the shadow map (blob shadows instead)
   shadowMaxM: 260,            // sun shadow map on while the ground in view fits a circle this wide (radius, m)
 };
 

@@ -10,7 +10,7 @@ import { AI, NA, NCRAWL, NWALK, SPR } from './sprites.js';
 import { MSAA, PR, gl, glc } from './gl.js';
 import { groundZ } from './scene.js';
 import { aboardAt, buildVehicles, drawVehicleMesh } from './vehicles.js';
-import { beginFigures, drawFigures, pushFigure, uploadFigures } from './figures.js';
+import { FIG, beginFigures, drawFigures, pushFigure, uploadFigures } from './figures.js';
 
 const FX_SORT = [];
 
@@ -38,6 +38,16 @@ function buildFrame() {
   M.screen = M.screen || new Float32Array(M.np * 3);
   // men at least TUNE.fig3dPx tall on screen are 3D figures; smaller, sprites (and dots)
   const fig3d = LOOK.fslot && 1.8 * Math.cos(TUNE.pitch) * cam.zoom * k >= TUNE.fig3dPx;
+  // budget: only the TUNE.fig3dMax men nearest the middle of the view (by last frame's screen
+  // positions) are 3D; the rest stay sprites. Figures cast into the shadow map only when few.
+  const cxs = cam.W / 2, cys = cam.H / 2;
+  let r3d2 = Infinity;
+  if (fig3d && M.np > TUNE.fig3dMax) {
+    const S = M.screen, d = FIG.dist = FIG.dist && FIG.dist.length === M.np ? FIG.dist : new Float32Array(M.np);
+    for (let j = 0; j < M.np; j++) { const x = S[j * 3], y = S[j * 3 + 1]; d[j] = x > -80 && x < cam.W + 80 && y > -80 && y < cam.H + 120 ? (x - cxs) ** 2 + (y - cys) ** 2 : Infinity; }
+    const srt = Float32Array.from(d).sort(); r3d2 = srt[TUNE.fig3dMax - 1];
+  }
+  const figCast = !(fig3d && r3d2 === Infinity && M.np > TUNE.figShadowMax) && (FIG.n || 0) <= TUNE.figShadowMax;
   beginFigures();
   const hasVeh = M.platforms && M.platforms.length > 0;
   for (let i = 0; i < M.np; i++) {
@@ -71,7 +81,7 @@ function buildFrame() {
     const bias = (st.posture === 2 || down ? 0.7 : 0.25) * k;
     const dug = footDepth(st.x, st.y, st.posture, down);
     const sc = project(st.x, st.y, z);
-    const in3d = fig3d && sc[0] > -80 && sc[0] < cam.W + 80 && sc[1] > -80 && sc[1] < cam.H + 120;
+    const in3d = fig3d && sc[0] > -80 && sc[0] < cam.W + 80 && sc[1] > -80 && sc[1] < cam.H + 120 && (sc[0] - cxs) ** 2 + (sc[1] - cys) ** 2 <= r3d2;
     if (in3d) { // a 3D figure (figures.js): feet on the floor of a cut if he is in one; the ground hides the rest
       const base = anim.replace(/\d+$/, ''), gait = base === 'walk' ? st.dist / 1.52 : base === 'run' ? st.dist / 2.2 : base === 'crawl' ? st.dist / 0.9 : 0;
       const cls = st.status === 3 ? 4 : down ? 3 : st.posture === 2 ? 2 : (st.posture === 1 || st.busy === 5) ? 1 : 0;
@@ -89,7 +99,7 @@ function buildFrame() {
     const flat = st.posture === 2 || down;
     const shH = Math.max(0.1, (flat ? 0.25 : st.posture === 1 ? 1.1 : 1.75) - dug);
     const sr = (flat ? 0.55 : 0.32) * k;
-    if (!(in3d && SHM.on)) dec.push(st.x, st.y, z - dug, shH * k, sr, sr * (flat ? 0.75 : 0.9), 0, 0, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.55);
+    if (!(in3d && SHM.on && figCast)) dec.push(st.x, st.y, z - dug, shH * k, sr, sr * (flat ? 0.75 : 0.9), 0, 0, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.55);
     // contact shadow under the man (and along a man lying down), so he sits on the ground
     if (!dug) { const cf = Math.cos(st.f), sf = Math.sin(st.f), la = (flat ? 0.75 : 0.26) * k, lb = (flat ? 0.3 : 0.22) * k, ofs = flat ? -0.25 * k : 0;
       dec.push(st.x + cf * ofs, st.y + sf * ofs, z, 0, cf * la, sf * la, -sf * lb, cf * lb, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.42); }
@@ -286,7 +296,7 @@ function render() {
   // sun shadow map: vehicles and men near the camera
   renderShadow(LM => {
     let q = PR.meshDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawVehicleMesh(q, true);
-    q = PR.figDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawFigures(q);
+    if (FIG.n <= TUNE.figShadowMax) { q = PR.figDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawFigures(q); }
   });
   gl.viewport(0, 0, glc.width, glc.height);
   const bg = BIO.bg; gl.clearColor(bg[0] / 255, bg[1] / 255, bg[2] / 255, 1); gl.clearDepth(1);
