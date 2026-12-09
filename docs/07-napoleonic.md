@@ -543,3 +543,226 @@ What exists, so the gaps above can be read against it.
   charge (7: prisoners come only from broken men overtaken), drum and bugle codes (§4.4),
   weather on the lock (11), lying down on order (13), cavalry and artillery, the full-scale
   fight (every man perceives every man: ~3 CPU s per simulated s at 2,300 men).
+
+---
+
+## 11. Hougoumont, 18 June 1815: the held-out test
+
+Scenario `hougoumont-1815` (data/eras/napoleonic/scenarios/hougoumont-1815.toml), added
+2026-12-09 as the out-of-sample check of docs/12 §2 step 3: the second Napoleonic action, run
+with the pack exactly as fitted on Maida (no parameter, drill or nerve value touched), then
+graded against the sources. Its new stress is enclosed ground: wood, hedge, orchard, a high
+loopholed wall.
+
+### 11.1 Sources
+
+- **Siborne**, *History of the War in France and Belgium in 1815*, 3rd ed. (1848), Gutenberg
+  #58268 (read, text). Ch. IX: the ground and the garrison: the four light companies of Cooke's
+  division, 1/2nd Nassau, a company of Hanoverian field riflemen and 100 men of the Lüneburg
+  field battalion; the Nassauers and Hanoverians mainly in the wood; the wood ~350 yd long
+  (south–north) and ~280 yd wide; its north edge a hedge, prolonged east as the south hedge of
+  the great orchard; the south garden wall of brick, "high", ~30 yd beyond that hedge, with a
+  row of apple trees between that hid it from the wood; loopholes cut in the night, platforms
+  raised inside and earth banked against the wall "to fire down from the tops of the Walls".
+  Ch. X pp. 375–379: the battle begins "about half past eleven"; a column from the right of
+  Jérôme's division "rapidly extended itself into a strong line of Skirmishers"; the
+  skirmishers and supports "soon drove the Nassau Battalion and Hanoverian Riflemen before
+  them"; after a counter-attack by the Guards light companies the renewed attack "gained the
+  Wood"; the French rushed the hedge at the *pas de charge*, were stopped by fire "from the loop
+  holes and platforms" ("laid prostrate the leading Files"), did not try an escalade and kept up
+  "a popping fire" from the hedge and trees. Siborne gives no times after 11:30, no strengths by
+  unit and no casualties for the episode. Grade C for the sequence and the ground, D for any
+  number derived from it. His account rests on letters solicited from British officers (the National
+  Army Museum's note on his model, NAM 1975-05-56-1, cited); French and German testimony is
+  thin.
+- **Paget & Saunders, *Hougoumont* (1992); Adkin, *The Waterloo Companion* (2001)**: not
+  obtained in this session. Their strengths, times (the wood is commonly said to have taken
+  about an hour to clear) and casualty estimates are **memory** and are not used for a band.
+- **Waterloo Uncovered** (2015–2019 seasons): the activity reports were not readable here (the
+  2018 report returns 403). Press summaries (University of Glasgow, 30 April 2015, cited) say
+  musket balls lie along one path through the former wood and at its southern tip, and pistol
+  balls near them: fire along routes through the wood, not on a front. Cited only; no number.
+
+### 11.2 The episode as built
+
+Bauduin's first attack, from the open fields south of the wood to the south garden wall, 30
+simulated minutes, about half scale as Maida (P9 cost): two French battalions of six companies
+in column of divisions (~1,200) against three Nassau companies, each in line two deep just
+inside the south edge of the wood and posted along it (~300), and two companies on the garden
+wall (~190). Historically ~4,000
+of Bauduin's brigade against a garrison of ~1,500 (strengths by unit not in Siborne; grade D).
+
+Ground (data only, existing features): the wood as `forest` going with extinction 0.10/m
+(undergrowth not described, grade D); the hedge along its north edge (`hedge` wall, 2 m, a gap
+for the lane); the apple row (`orchard`) between hedge and wall; the south and east garden walls
+brick, 2.3 m (no man climbs above 2.2 m without a ladder: rb-core `Wall::climb_s`, which gives
+Siborne's "not venturing upon an escalade" for free); the buildings a closed block of 6 m walls;
+the great orchard empty. `walls_block = true`.
+
+Loopholes could not be cut: a gap in a wall is a passage (rb-core `nav`), so a loophole would be
+a door. Siborne's platforms and banks were modelled instead: the garden ground is raised 1 m,
+so the defenders' heads and shoulders clear the wall top by ~0.3 m and they fire over it; the
+foot of the wall is dead ground to them (which is what the loopholes were for).
+
+New pack data: formed bodies (`nassau_left`, `nassau_centre`, `nassau_right`, one company each,
+and `garden_garrison` under the British army; `bauduin_battalion` under the French), no new
+parameter. The Nassauers take Dundas's drill
+(two deep, volleys from 120 m), the drill of the side's army, which they did not use.
+
+New code: two validation metrics in the harness (`defender_breaks`, `defender_break_s`,
+rb-harness `validate/line.rs`: the share of runs the defender breaks and when, from the same
+`LineLog::break_at` as `attacker_breaks`). Nothing in the simulation changed: Maida is
+bit-identical by construction and by `rb fingerprint --scenario maida-1806 --limit 0` against
+the build before (3 of 3 runs to their end IDENTICAL).
+
+### 11.3 The first run, and the one change made after it
+
+Seed 1 of the first layout (the three Nassau companies dressed as one battalion, 87 m of line
+across the middle of the 256 m wood front; 1,689 men; 860 CPU s for 30 simulated minutes):
+
+- 0:48 the Nassau line, 6 m inside the wood, gives its first volley at 110 m at the western
+  column crossing the open field (Dundas's `first_volley_m` 120 m: they see out of the wood's
+  edge). The column comes on at the charge step, is shaken and breaks in two minutes, 60 m out;
+  the Nassauers charge (`charge_m` 35 m) and take ~120 prisoners. This is Maida again, in the
+  field south of the wood.
+- The eastern column, whose track passed the Nassau line's flank, marched straight on, untouched
+  (0 hit), through the wood (about 6 min for its 312 m, at the ordinary step), across the
+  hedge, and halted at the foot of the garden wall at 9 min. There it stood for 21 minutes, 594
+  able men, with 7 casualties: the defenders on their platforms could not see the foot of the
+  wall over its top, and the French at its foot could not see the defenders' heads. Nobody
+  climbed (2.3 m), nobody went back to the hedge, nobody went round.
+- A garden company charged when it judged the French to waver and, its slots now beyond a wall
+  it could not cross, walked round the east end of the garden into the wood (~70 men).
+
+The first point is a fault of the authoring, not of the model: Siborne has the Nassauers holding
+the wood, not 87 m of it. The three companies were therefore posted apart along the edge (one in
+front of each column, one to the west), before any band was computed. Nothing else was changed.
+
+The wall phase is a second file, `hougoumont-1815-wall`: the same ground with the wood already
+taken (no Nassauers), one French battalion starting 190 m inside the wood against the two
+garden companies, 20 minutes. It isolates the enclosed ground from the fight for the wood, which
+in the model is decided at the wood's edge (below).
+
+### 11.4 Results (8 runs each; HEAD 69956ae / af431a5 with these files; Maida pack unchanged)
+
+**hougoumont-1815** (both columns, the wood, the wall). Every run ends the same way, at
+2 min 12 s – 2 min 25 s (median 142 s): the Nassau companies give their first volley at 109 m
+(first shot 49 s), the columns come on at the charge step and meet the companies at the edge of
+the wood; at the point of contact both break, the French first and wholesale (the attack rules
+end the run when fewer than a quarter of the attackers are able). French: 283 incapacitated
+(23.5 %), 168 taken; Nassauers: 98 incapacitated, 58 taken (half of the three companies out
+of the fight). No Frenchman entered the garden ground or reached the wall.
+
+| Band | Value | Band | Grade | Verdict |
+|---|---:|---|---|---|
+| French get into the garden | 0.00 | 0–0.10 | C | ok (trivially: they never reach the wall) |
+| Wood garrison driven out (defender breaks) | 0.00 | 0.50–1.00 | C | **MISS** |
+| Sustained melee | 0.12 | 0–0.20 | D | ok |
+| Loss ratio, attacker : defender | 2.71 | 1.5–20 | D | ok |
+| Attacker killed and wounded | 0.26 | 0.05–0.40 | D | ok |
+
+**hougoumont-1815-wall** (out of the wood, across the hedge, at the wall). Every run ends the same
+way at 4–4.5 min: the column comes through the wood unseen, the garden companies on their
+platforms give their first volley at ~60 m (first shot 201 s, as the head of the column clears
+the edge of the trees), and within about a minute the column breaks at the hedge, ~30 m from the
+wall, having fired ~95 rounds. French 78 incapacitated (13 %), of 168 wounded; the garden
+companies 2 incapacitated (rounds per hit: French 24, British 2.1).
+
+| Band | Value | Band | Grade | Verdict |
+|---|---:|---|---|---|
+| French get into the garden | 0.00 | 0–0.10 | C | ok |
+| Sustained melee | 0.00 | 0–0.20 | C | ok |
+| Attacker killed and wounded | 0.30 | 0.05–0.40 | D | ok |
+| Loss ratio, attacker : defender | 35.4 | 2–30 | D | **MISS** (too one-sided) |
+
+How to read them against Siborne:
+
+- **The wall**: the place (stopped at the hedge, ~30 yd from the wall), the absence of an escalade
+  and the one-sidedness are Siborne's. What is not is the time and the manner: the French did not
+  break and run within a minute; they "took advantage of such cover as was afforded by the hedge
+  and trees; whence they kept up a popping fire", and the wall was fought over for hours. In the
+  model a formed body has two states, in its ranks or broken: it cannot go to ground behind a
+  hedge and fire from cover, so the only alternative to standing in the open at 30 m from a
+  concealed line is flight. The loss ratio misses for the same reason: the French fire ~95
+  rounds in the minute they stand, at heads above a wall.
+- **The wood**: not reproduced. Siborne's French went into the wood as "a strong line of
+  Skirmishers" followed by supports, and drove the Nassauers "from tree to tree"; the wood
+  changed hands more than once. The model has only formed bodies, so the fight for the wood
+  becomes Maida at the wood's edge: a column against a line, decided in two minutes at 0–20 m.
+  The French lose; the Nassauers break too. The wood itself plays almost no part (the
+  Nassauers stand 6 m inside its edge and see out of it).
+- **The first layout** (§11.3) showed the third behaviour: a column that meets nobody marches
+  through the wood in 6 minutes, comes to the foot of the wall and stands there, out of sight of
+  the defenders on their platforms, for twenty minutes. Nothing makes it go back to the hedge,
+  go round, or fire.
+
+### 11.5 What transferred from Maida, and what did not
+
+Transferred unchanged and behaving as the sources describe, or at least not against them:
+musket ballistics and smoke; volleys on the word of command at a range set by sight (109 m in
+the open, ~60 m out of the trees); the column's charge step and its break under close volleys;
+no bayonet fighting at a wall nobody can climb; the formed bodies keeping their order in a
+wood (the column marched its ~310 m of wood in ~6 min, its ordinary step of 0.82 m/s: in the
+`forest` going, 4.5 m between trunks, a man's walk is still faster than the cadence, so trees
+cost a column nothing: doubtful for dressed ranks among trunks, left as found); walls
+and hedges as obstacles (the 2.3 m wall, unclimbable without ladders, gives "not venturing
+upon an escalade" with no rule written for it); men on raised ground firing over a wall.
+
+Did not transfer:
+1. **Open order.** The attack on the wood was a skirmish attack and the defence of it a
+   skirmish defence. The pack has no open-order controller (rb-doctrine `controller_for` gives
+   every man of a close-order army a `close_order::Formed`): skirmishers, a chain of men using
+   trees, extending from a column into a line of skirmishers and closing again, have nothing to
+   run on. This decides the wood fight. **Gap; large** (a Napoleonic open-order controller, or the
+   1944 individual controllers under a period doctrine; not attempted).
+2. **Formed body to cover.** A formed body under fire it cannot return cannot leave its ranks
+   for the hedge and fire from cover, then form again; it holds or it breaks (and broken men
+   only run). Siborne's French at the hedge are exactly this. **Gap; medium** (a "dispersed"
+   mode of `close_order::Formed`: break ranks to cover within N m, fire at will, re-form on the
+   word; with nerve inputs for it).
+3. **Formed bodies do not manoeuvre.** Each company advances straight along its frame to its
+   line; it does not wheel to an enemy on its flank, stop at an obstacle it cannot pass and
+   choose to go round, or fall back from dead ground (§11.3). **Gap; medium** (the frame would
+   need a route and a re-planning rule: `Ground::assault_route` exists for the 1944 company).
+4. **Loopholes.** A gap in a wall is a passage for the router (rb-core `nav`): a loophole
+   cannot be cut. Platforms (raised ground) stand in for them; the foot of the wall is then dead
+   ground both ways. **Gap; small** (a wall opening with a sill height that passes sight and fire
+   but not men: a field on `[[map.gap]]` read by `Terrain::sight` and ignored by `nav`).
+5. **The defenders' sortie.** A garden company that charges from behind its wall walks round the
+   end of the garden after its slots (§11.3). Siborne has the Guards dashing out "from the
+   flanks", so the act is right; the route is a side effect of gap 3.
+6. **Armies and drill.** The Nassauers fight with Dundas's two-deep drill because a side's drill
+   is its army's (pack `sides`); they drilled three deep on the French model. Small; a third army
+   on a side needs the side to map to several armies.
+7. **Time.** Formed bodies decide in minutes; the first attack on Hougoumont lasted the better
+   part of an hour (Siborne gives no times after 11:30; the hour is commonly given, memory). The
+   model's timescale here comes from gap 1–2, not from a parameter.
+
+None of these was coded: each is larger than "the smallest general change", and the episode
+was run with what exists. No docs/12 §7 row (the only code is two harness metrics, which
+measure; they are not a mechanism).
+
+### 11.6 Claims (docs/18 §4)
+
+| Claim | Source | Status | Used for |
+|---|---|---|---|
+| Wood ~350 × 280 yd; hedge on its north edge; garden wall ~30 yd beyond; apple row between | Siborne ch. IX (1848, from his survey and correspondence) | attested (one chain: Siborne) | map |
+| Garden walls brick, "high", loopholed, platforms and banks inside | Siborne ch. IX | attested; 2.3 m and the 1 m platform are authored | map |
+| Nassauers and Hanoverians hold the wood; light companies of the 2nd Guards brigade the buildings and garden | Siborne ch. IX, ch. X p. 375 | attested; strengths by unit authored (D) | forces |
+| French attack by a line of skirmishers with columns behind, ~11:30 | Siborne ch. X p. 375 | attested | not expressible (gap 1) |
+| French stopped at the hedge by fire from the wall, no escalade, fire from cover | Siborne ch. X p. 378 | attested | bands; gap 2 |
+| Musket balls along one path through the wood | Waterloo Uncovered press note 2015 | cited | not used |
+| The wood took about an hour; casualty figures | Paget & Saunders; Adkin | memory, not read | not used |
+
+Construction and test are not kept apart here (docs/18 §4): Siborne sets the scene and is the
+only constraint on behaviour; a reserved source (Paget & Saunders, or French accounts) is the
+next check.
+
+### 11.7 Cost
+
+1,690 men in the first file: ~250 CPU s a run for its ~2.5 simulated minutes (the first
+minute is the setup and the march across the field); the first layout's 30-minute run took
+860 CPU s (2× real time per core); the wall file (791 men) ~30 CPU s a run. Run with
+`rb validate --era napoleonic --only hougoumont-1815,hougoumont-1815-wall --runs 8` (`--only`
+was another agent's uncommitted harness change when these were run). The numbers of §11.4 predate
+c5afd67 (per-man physique and fatigue), which changes every run; rerun before comparing.

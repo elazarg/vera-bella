@@ -80,3 +80,93 @@ grade = "C"
 
 # Prisoners are counted separately and have no band yet: ~430 of 1,810 (24%) at Maida, taken in
 # a pursuit the scenario ends before (docs/07 §7 N1: "≈ 20-30% when a pursuit is modelled").
+
+# Hougoumont, 18 June 1815 (docs/07 §11): Bauduin's first attack through the wood to the south
+# garden wall. Held out: the pack is Maida's, unchanged; these bands were written from the
+# sources, not fitted. Siborne (3rd ed. 1848) ch. X pp. 375-379 gives the sequence but no times
+# after 11:30, no strengths by unit and no losses for the episode, so the bands are outcome and
+# behaviour tripwires, wide, and the loss bands grade D.
+
+[[band]]
+metric = "attacker_wins"
+scenario = "hougoumont-1815"
+label = "French get into the garden (share of runs)"
+lo = 0.0
+hi = 0.10
+source = "Siborne ch. X p. 378: stopped by the fire from the loopholes and platforms, 'not venturing upon an escalade'; the garden was held all day"
+grade = "C"
+
+[[band]]
+metric = "defender_breaks"
+scenario = "hougoumont-1815"
+label = "wood garrison driven out: defender breaks (share of runs)"
+lo = 0.50
+hi = 1.00
+source = "Siborne ch. X p. 376: the skirmishers and supports 'soon drove the Nassau Battalion and Hanoverian Riflemen before them' (the Nassauers are 61% of the scenario's defenders: the band asks that most of them break)"
+grade = "C"
+
+[[band]]
+metric = "melee_share"
+scenario = "hougoumont-1815"
+label = "sustained melee (share of runs)"
+lo = 0.0
+hi = 0.20
+source = "Siborne ch. X pp. 376-378: fire in the wood ('blazing away in the very faces of their opponents'), a fire fight from the hedge; no escalade; estimate"
+grade = "D"
+
+[[band]]
+metric = "kw_loss_ratio"
+scenario = "hougoumont-1815"
+label = "loss ratio, killed and wounded (attacker : defender)"
+lo = 1.5
+hi = 20.0
+source = "Siborne ch. X p. 378: the French fired from the hedge 'at fearful odds' against men concealed by the wall; the wood garrison 'suffered most severely' (p. 378, of the Guards light companies); no figures: estimate"
+grade = "D"
+
+[[band]]
+metric = "attacker_kw_share"
+scenario = "hougoumont-1815"
+label = "attacker killed and wounded, share (30 min)"
+lo = 0.05
+hi = 0.40
+source = "no figure for the episode; Siborne p. 378: 'laid prostrate the leading Files'; Maida's 24% for a repulsed column as a scale; estimate"
+grade = "D"
+
+# Hougoumont, the garden wall (hougoumont-1815-wall): one French battalion out of the wood,
+# across the hedge, against the two companies on the garden wall's platforms. Held out as above.
+
+[[band]]
+metric = "attacker_wins"
+scenario = "hougoumont-1815-wall"
+label = "French get into the garden (share of runs)"
+lo = 0.0
+hi = 0.10
+source = "Siborne ch. X p. 378: stopped by the fire from the loopholes and platforms; 'not venturing upon an escalade'"
+grade = "C"
+
+[[band]]
+metric = "melee_share"
+scenario = "hougoumont-1815-wall"
+label = "sustained melee (share of runs)"
+lo = 0.0
+hi = 0.20
+source = "Siborne ch. X p. 378: no escalade; a fire fight from the hedge and trees"
+grade = "C"
+
+[[band]]
+metric = "attacker_kw_share"
+scenario = "hougoumont-1815-wall"
+label = "attacker killed and wounded, share (20 min)"
+lo = 0.05
+hi = 0.40
+source = "Siborne ch. X p. 378: the fire 'laid prostrate the leading Files'; no figure; Maida's 24% as a scale; estimate"
+grade = "D"
+
+[[band]]
+metric = "kw_loss_ratio"
+scenario = "hougoumont-1815-wall"
+label = "loss ratio, killed and wounded (attacker : defender)"
+lo = 2.0
+hi = 30.0
+source = "Siborne ch. X p. 378: the French fired 'at fearful odds, with opponents so well concealed by the wall'; no figure; estimate"
+grade = "D"

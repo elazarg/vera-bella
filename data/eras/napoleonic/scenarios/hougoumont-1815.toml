@@ -1,0 +1,202 @@
+# Hougoumont, 18 June 1815, about 11:30 (docs/07 §11): the first attack of Bauduin's brigade
+# on the wood south of the château and the south wall of the great garden. A held-out test of
+# the Napoleonic model fitted on Maida: no parameter of the pack was changed for it (the drill,
+# nerve and weapons are Maida's); only the ground and the bodies are new.
+#
+# Sources: Siborne, History of the War in France and Belgium in 1815 (3rd ed. 1848, Gutenberg
+# #58268), ch. IX (the ground and the garrison) and ch. X pp. 375-379 (the first attacks):
+# the wood ~350 yd (320 m) south to north and ~280 yd (256 m) wide; along its north edge a
+# hedge, prolonged east as the south hedge of the great orchard; the south garden wall about
+# thirty yards (27 m) beyond the hedge, with a row of apple trees between them that hid the wall
+# from the wood; the garden walls of brick, "high", loopholed, with platforms raised inside and
+# earth banked against them to fire from the top. The French came on as a strong line of
+# skirmishers with columns behind, drove the Nassauers and Hanoverians out of the wood, rushed
+# the hedge at the pas de charge, were stopped by the fire from the wall, did not try an
+# escalade and kept up a fire from the hedge and trees (p. 378). Paget & Saunders and Adkin:
+# not read here (docs/07 §11).
+#
+# What the model cannot do and what is used instead (docs/07 §11.4):
+# - Skirmish order: the pack has only close-order controllers. Both the French and the
+#   Nassauers in the wood fight as formed bodies in close order (the French in column of
+#   divisions, the Nassauers by companies in line two deep just inside the south edge of the
+#   wood: one in front of each column, one on the west). A first version with the three
+#   companies dressed as one battalion (87 m of the 256 m front) let the eastern column pass
+#   its flank untouched: posting them along the edge follows Siborne (the Nassauers held the
+#   wood) and was changed after that first run, before any band was read (docs/07 §11.3).
+# - Loopholes: a gap in a wall is a passage (rb-core nav), so loopholes cannot be cut. The
+#   platforms are modelled instead: the ground inside the garden is raised 1 m (the platforms
+#   and banks of Siborne), so the defenders' heads and shoulders clear the 2.3 m wall, which no
+#   man can climb without a ladder (rb-core `Wall::climb_s`, > 2.2 m).
+# - The buildings west of the garden are a closed block of high walls; the great orchard to the
+#   east is orchard going with its hedge, empty (Saltoun's companies left out).
+# - No artillery: Bull's howitzers shelled the wood (p. 379); left out.
+#
+# Scale (as Maida, P9 cost): about half. Two battalions of Bauduin's brigade (~1,200) against
+# three companies of the Nassauers in the wood (~300) and two companies on the garden wall
+# (~190). Historically ~4,000 French of Bauduin's brigade against a garrison of ~1,500.
+#
+# Grid: x east, y north; the French start 150 m south of the wood, facing north.
+name = "hougoumont-1815"
+order = 121
+title = "Hougoumont"
+subtitle = "18 June 1815 · Waterloo · the wood and the garden wall"
+section = "history"
+summary = "Hougoumont, 18 Jun 1815 (docs/07 §11): Bauduin's columns through the wood against the Nassauers, then the loopholed garden wall; Maida's parameters unchanged"
+wind = [2, 0]
+
+[gallery]
+limit_s = 1800
+seeds = 1
+
+[map]
+size_m = [400, 780]
+cell_m = 4
+walls_block = true
+# The garden (150 <= x <= 330, 640 <= y <= 740) raised 1 m behind its wall: the platforms and
+# banks of Siborne ch. IX. The wall stands on the outside ground (its line y = 640 is a grid node).
+height = "1.0 * (y > 641 && y < 739 && x > 151 && x < 329)"
+
+# The wood: 256 m wide, 312 m deep (Siborne ch. IX: ~280 x 350 yd). Tall trees; the undergrowth
+# is not described: extinction 0.10/m (1944 woods 0.10-0.12), grade D.
+[[map.vegetation]]
+label = "wood"
+where = "72 <= x && x < 328 && 300 <= y && y < 612"
+height_m = 18
+extinction = 0.10
+kind = "forest"
+
+# The row of apple trees between the hedge and the garden wall (Siborne ch. IX).
+[[map.vegetation]]
+label = "apple trees"
+where = "150 <= x && x < 330 && 620 <= y && y < 636"
+height_m = 5
+extinction = 0.05
+kind = "orchard"
+
+# The great orchard east of the garden (empty in this episode).
+[[map.vegetation]]
+label = "great orchard"
+where = "334 <= x && y >= 616 && y < 760"
+height_m = 5
+extinction = 0.05
+kind = "orchard"
+
+# The hedge along the north edge of the wood, prolonged east as the south hedge of the great
+# orchard (Siborne ch. IX), with the lane to the south gate cut through it.
+[[map.wall]]
+from = [72, 614]
+to = [400, 614]
+height_m = 2.0
+thickness_m = 1.0
+material = "hedge"
+
+[[map.gap]]
+material = "hedge"
+at = [[120, 614]]
+width_m = 4
+
+# The south garden wall: brick, "high" (Siborne ch. IX), 2.3 m taken (grade D: about 7 ft).
+[[map.wall]]
+from = [150, 640]
+to = [330, 640]
+height_m = 2.3
+thickness_m = 0.4
+material = "brick"
+
+# The east garden wall, along the great orchard.
+[[map.wall]]
+from = [330, 640]
+to = [330, 740]
+height_m = 2.3
+thickness_m = 0.4
+material = "brick"
+
+# The château, farm and barns west of the garden: a closed block (no gate modelled).
+[[map.wall]]
+from = [90, 640]
+to = [150, 640]
+height_m = 6.0
+thickness_m = 0.6
+material = "brick"
+
+[[map.wall]]
+from = [90, 640]
+to = [90, 740]
+height_m = 6.0
+thickness_m = 0.6
+material = "brick"
+
+[[map.wall]]
+from = [150, 640]
+to = [150, 740]
+height_m = 6.0
+thickness_m = 0.6
+material = "brick"
+
+# The Nassauers: three companies in line two deep just inside the south edge of the wood,
+# facing the French, posted along it (the wood's front is 256 m; a company's line is ~25 m).
+[[force]]
+label = "1/2nd Nassau, 1. Kompanie (wood, west)"
+formed = "nassau_left"
+at = [115, 306]
+facing = "south"
+order = { task = "defend" }
+
+[[force]]
+label = "1/2nd Nassau, 2. Kompanie (wood, centre)"
+formed = "nassau_centre"
+at = [200, 306]
+facing = "south"
+order = { task = "defend" }
+
+[[force]]
+label = "1/2nd Nassau, 3. Kompanie (wood, east)"
+formed = "nassau_right"
+at = [285, 306]
+facing = "south"
+order = { task = "defend" }
+
+# The garden wall: two companies in line on the platforms, the front rank 4.5 m behind the wall.
+[[force]]
+label = "Garden garrison"
+formed = "garden_garrison"
+at = [240, 644.5]
+facing = "south"
+order = { task = "defend" }
+
+# Bauduin's brigade: two battalions in column of divisions, marching north through the wood to
+# the garden (each company straight on to 3 m beyond the wall line: a man whose place falls just
+# beyond a wall he cannot pass stops at it).
+[[force]]
+label = "Bauduin, 1st battalion"
+formed = "bauduin_battalion"
+per_row = 2
+at = [195, 150]
+facing = "north"
+order = { task = "assault", to_y = 643 }
+
+[[force]]
+label = "Bauduin, 2nd battalion"
+formed = "bauduin_battalion"
+per_row = 2
+at = [285, 150]
+facing = "north"
+order = { task = "assault", to_y = 643 }
+
+# Ends: the French break, or get into the garden, or the time runs out with the garden held.
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = [240, 690]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 45, at_least = 4 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true

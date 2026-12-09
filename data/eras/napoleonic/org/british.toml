@@ -27,3 +27,82 @@ drummers = 2
 rank_and_file = 88
 names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Bugler", Rifleman = "Private" }
 staff_names = { PlatoonLeader = "Lt-Col", PlatoonSergeant = "Major" }
+
+# Hougoumont, 18 June 1815 (scenario hougoumont-1815, docs/07 §11). Siborne (3rd ed., 1848; Gutenberg #58268)
+# ch. IX (the description of Hougomont) names the garrison: the four light companies of Cooke's Guards division,
+# the 1st Battalion of the 2nd Nassau Regiment, a company of Hanoverian field riflemen and 100
+# men of the Lüneburg field battalion; the Nassauers and Hanoverians held the wood, the light
+# companies of the 2nd Guards brigade (Macdonell) the buildings and the garden. Siborne gives no
+# strengths by unit; the splits below are estimates (grade D). There is no Nassau or Guards
+# army or drill in this pack: both are formed under the British army and Dundas's drill (the
+# Nassau regiment, formerly of the Rheinbund, drilled three deep on the French model: a known
+# misfit, docs/07 §11).
+#
+# The Nassauers in the wood: three companies of ~100, half the battalion at the scenario's half
+# scale, each its own detachment under a field officer so that they can be posted apart along
+# the wood's edge (a formed battalion dresses its companies 4 m apart, `company_gap_m`; Siborne
+# has the Nassauers and Hanoverians holding the wood, not one stretch of it). Company split an
+# estimate. French-pattern muskets (former Rheinbund contingent, estimate).
+[formed.nassau_left]
+army = "british"
+name = "1/2nd Nassau"
+source = "Siborne 1848 ch. IX (the battalion in the wood); strength and split by company an estimate"
+weapon = "Charleville 1777 AN IX"
+spare = 60
+staff = ["PlatoonLeader"]
+companies = ["1. Kompanie"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 5
+drummers = 2
+rank_and_file = 88
+names = { PlatoonLeader = "Hauptmann", PlatoonSergeant = "Leutnant", SquadLeader = "Sergeant", Messenger = "Tambour", Rifleman = "Musketier" }
+staff_names = { PlatoonLeader = "Stabsoffizier" }
+
+[formed.nassau_centre]
+army = "british"
+name = "1/2nd Nassau"
+source = "Siborne 1848 ch. IX (the battalion in the wood); strength and split by company an estimate"
+weapon = "Charleville 1777 AN IX"
+spare = 60
+staff = ["PlatoonLeader"]
+companies = ["2. Kompanie"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 5
+drummers = 2
+rank_and_file = 88
+names = { PlatoonLeader = "Hauptmann", PlatoonSergeant = "Leutnant", SquadLeader = "Sergeant", Messenger = "Tambour", Rifleman = "Musketier" }
+staff_names = { PlatoonLeader = "Stabsoffizier" }
+
+[formed.nassau_right]
+army = "british"
+name = "1/2nd Nassau"
+source = "Siborne 1848 ch. IX (the battalion in the wood); strength and split by company an estimate"
+weapon = "Charleville 1777 AN IX"
+spare = 60
+staff = ["PlatoonLeader"]
+companies = ["3. Kompanie"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 5
+drummers = 2
+rank_and_file = 88
+names = { PlatoonLeader = "Hauptmann", PlatoonSergeant = "Leutnant", SquadLeader = "Sergeant", Messenger = "Tambour", Rifleman = "Musketier" }
+staff_names = { PlatoonLeader = "Stabsoffizier" }
+
+# The garden wall: two companies at the loopholes and on the platforms of the south garden wall
+# (Siborne ch. X p. 378: "a deadly fire bursting forth from the loop holes and platforms along the
+# Garden Wall"). Who stood there in the first attack is not given by Siborne (Macdonell's light
+# companies held "the Buildings and the Gardens", ch. IX); a composite of ~190, estimate.
+[formed.garden_garrison]
+army = "british"
+name = "Garden garrison"
+source = "Siborne 1848 ch. IX; ch. X p. 378; strength an estimate"
+weapon = "Brown Bess India Pattern"
+spare = 60
+staff = ["PlatoonLeader"]
+companies = ["Light Coy, Coldstream", "Light Coy, 3rd Guards"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 4
+drummers = 1
+rank_and_file = 86
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Ensign", SquadLeader = "Sergeant", Messenger = "Bugler", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Lt-Col" }

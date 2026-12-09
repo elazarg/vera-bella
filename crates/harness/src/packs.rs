@@ -51,6 +51,8 @@ const NAPOLEONIC: PackFiles = &[
     ("org/french.toml", include_str!("../../../data/eras/napoleonic/org/french.toml")),
     ("validation.toml", include_str!("../../../data/eras/napoleonic/validation.toml")),
     ("scenarios/maida-1806.toml", include_str!("../../../data/eras/napoleonic/scenarios/maida-1806.toml")),
+    ("scenarios/hougoumont-1815.toml", include_str!("../../../data/eras/napoleonic/scenarios/hougoumont-1815.toml")),
+    ("scenarios/hougoumont-1815-wall.toml", include_str!("../../../data/eras/napoleonic/scenarios/hougoumont-1815-wall.toml")),
 ];
 
 /// Every built-in pack (rb-data `BUILTIN`), by id.

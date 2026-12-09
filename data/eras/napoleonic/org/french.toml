@@ -23,3 +23,23 @@ drummers = 2
 rank_and_file = 90
 names = { PlatoonLeader = "Capitaine", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergent", Messenger = "Tambour", Rifleman = "Chasseur" }
 staff_names = { PlatoonLeader = "Chef de bataillon", PlatoonSergeant = "Adjudant-major" }
+
+# Hougoumont, 18 June 1815 (scenario hougoumont-1815, docs/07 §11): a battalion of Bauduin's
+# brigade of Jérôme's division (1er Léger, three battalions, and 3e Ligne, two; Siborne 1848
+# ch. IX pp. 355-359). Six companies since the decree of 18 February 1808 (four of chasseurs, one of
+# carabiniers, one of voltigeurs; not separated here); ~100 a company in 1815, an estimate
+# (Siborne gives no battalion strengths).
+[formed.bauduin_battalion]
+army = "french"
+name = "Bauduin's brigade"
+source = "Siborne 1848 ch. IX pp. 355-359 (composition); six companies (1808 establishment); strength an estimate"
+weapon = "Charleville 1777 AN IX"
+spare = 50
+staff = ["PlatoonLeader", "PlatoonSergeant"]
+companies = ["1re Cie", "2e Cie", "3e Cie", "4e Cie", "5e Cie", "6e Cie"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 5
+drummers = 2
+rank_and_file = 90
+names = { PlatoonLeader = "Capitaine", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergent", Messenger = "Tambour", Rifleman = "Chasseur" }
+staff_names = { PlatoonLeader = "Chef de bataillon", PlatoonSergeant = "Adjudant-major" }
