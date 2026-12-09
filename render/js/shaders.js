@@ -329,8 +329,8 @@ void main(){
   float shd = shadowAt(v_w, N);
   float ndl = max(dot(N, u_sun), 0.0);
   vec3 H = normalize(u_sun + u_view); float sp = pow(max(dot(N, H), 0.0), shin)*spec*(shin + 8.0)/24.0;
-  float sky = 0.62 + 0.38*N.z, ao = mix(0.55, 1.0, smoothstep(0.0, 0.9, v_h));
-  vec3 bounce = u_dustCol*0.35*max(-N.z, 0.0);
+  float sky = 0.62 + 0.38*N.z, ao = mix(0.74, 1.0, smoothstep(0.0, 0.9, v_h));
+  vec3 bounce = u_dustCol*0.45*max(-N.z, 0.0) + u_dustCol*0.12*(1.0 - abs(N.z));
   vec3 col = alb*(u_amb*sky*ao + bounce + u_sunCol*ndl*shd) + u_sunCol*sp*shd;
   float fd = length(v_w - u_flash.xyz); col += alb*vec3(1.0,0.72,0.42)*u_flash.w*pow(max(0.0, 1.0 - fd/16.0), 2.0)*2.2;
   col *= u_wear.w;

@@ -216,7 +216,7 @@ function sherman(H, Tu, v, k, is76) {
   const Tt = v.turret, Lh = Tt.length_m / 2, Wh = Tt.width_m / 2, Ht = Tt.height_m;
   const gunAt = ((v.mounts || []).find(m => m[3] === 'gun') || [0, 0, [Lh, 0, Ht * 0.42]])[2];
   Tu.mat(0, 1);
-  if (!is76) castBody(Tu, [[-0.06, 0.82 * Lh, Lh * 0.98, Wh * 0.92], [0.12, 0.88 * Lh, Lh, Wh * 0.98], [0.5 * Ht, 0.86 * Lh, Lh * 0.98, Wh], [0.82 * Ht, 0.72 * Lh, 0.9 * Lh, 0.88 * Wh], [Ht, 0.5 * Lh, 0.8 * Lh, 0.72 * Wh]], P1, [2.3, 3.0]);
+  if (!is76) castBody(Tu, [[-0.06, 0.82 * Lh, Lh * 0.98, Wh * 0.94], [0.12, 0.88 * Lh, Lh, Wh * 0.99], [0.55 * Ht, 0.87 * Lh, Lh * 0.99, Wh], [0.86 * Ht, 0.78 * Lh, 0.94 * Lh, 0.95 * Wh], [Ht, 0.6 * Lh, 0.86 * Lh, 0.84 * Wh]], P1, [2.4, 3.4]);
   else castBody(Tu, [[-0.06, 0.8 * Lh, Lh * 0.92, Wh * 0.92], [0.1, 0.86 * Lh, Lh * 0.98, Wh * 0.98], [0.45 * Ht, 0.84 * Lh, Lh, Wh], [0.85 * Ht, 0.7 * Lh, 0.95 * Lh, 0.9 * Wh], [Ht, 0.55 * Lh, 0.88 * Lh, 0.78 * Wh]], P1, [3.2, 4.2]);
   // mantlet (curved face plate) with the gun, coax and telescope openings
   const mx = gunAt[0] - 0.12, mz = gunAt[2], mw = is76 ? 0.55 : 0.5, mh = is76 ? 0.32 : 0.3;

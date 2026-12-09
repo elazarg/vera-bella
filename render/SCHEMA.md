@@ -279,10 +279,12 @@ be absent).
 `pshots`, `pstat`, `ptask`, the shot targets, `slots`, `mounts` and the hit obliquity were added later (still v3, additive);
 without them the viewer takes the crew from `crew`, hatches shut, parts working.
 
-The viewer (`js/vehicles.js`) draws each vehicle as a lit mesh at true scale (enlarged in readable
-mode): a silhouette by type inside the hull and turret boxes (Sherman 75 / 76, Pz IV, StuG III,
-Panther, Tiger; a plain box otherwise), the turret at its bearing, paint by nation, hatches open
-with the man's head out, dust when moving, flash, blast and smoke when a mount fires, fire and a
+The viewer (`js/vehicles.js`, models in `js/models.js`) draws each vehicle as a lit mesh at true
+scale (enlarged in readable mode), built once per vehicle from its type and the spec's boxes
+(Sherman 75 / 76, Pz IV H, Panther, StuG III G modelled with their running gear; a plain box
+otherwise), tracks that scroll and wheels that turn with the distance run, paint by nation and
+season, markings, the turret at its bearing, shadows from the sun close up, hatches open with the
+man standing in them (a 3D figure close up, `js/figures.js`, which also draws the men), dust when moving, flash, blast and smoke when a mount fires, fire and a
 smoke column when burning, a dark hulk when knocked out; hit marks at their points coloured by
 result (perforated red, stopped amber, bounced pale blue) when zoomed in. At overview zoom each
 vehicle is a map symbol in its side's colour with status badges (M immobilised, F gun out,

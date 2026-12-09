@@ -18,10 +18,20 @@ let tallyCache = '', lastTickerKey = '', inspectKey = '', inspectTab = 'state';
 function resetHUD() { tallyCache = ''; lastTickerKey = ''; inspectKey = ''; inspectTab = 'state'; mmBase = null; }
 function setInspectTab(tab) { inspectTab = tab; }
 
+// Kicker: era and season. The season comes from a date in the place or summary line when there
+// is one (6 December 1944: winter), else from the ground's palette; no place name (the place line has it).
+const MONTH_SEASON = { january: 'winter', february: 'winter', march: 'early spring', april: 'spring', may: 'late spring', june: 'early summer', july: 'summer', august: 'late summer', september: 'early autumn', october: 'autumn', november: 'late autumn', december: 'winter' };
+function setKicker() {
+  if (!LOOK.E) return;
+  const txt = `${$('place')?.textContent || ''} ${$('sub')?.textContent || ''} ${M?.summary || ''}`.toLowerCase();
+  const m = txt.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b(?=[^.]*\b1[5-9]\d\d\b)/);
+  const season = m ? MONTH_SEASON[m[1]] : BIO.season;
+  $('kick').textContent = ['After-action replay', LOOK.E.label, season].filter(Boolean).join(' · ');
+}
 function setupUI() {
   $('title').textContent = M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1); // browser.js describeCurrent names it properly
   $('sub').textContent = M.summary + (M.version < 2 ? ' (schema v1 replay: reduced detail)' : ''); $('sub').title = M.summary;
-  $('kick').textContent = `After-action replay · ${LOOK.E.label} · ${BIO.label}`;
+  setKicker();
   // minimap base: albedo with hill shading, fitted into ~220 px
   const t = TER, maxS = 220; mmScale = Math.min(maxS / t.w, maxS / t.h);
   mm.width = Math.round(t.w * mmScale); mm.height = Math.round(t.h * mmScale);
@@ -280,4 +290,4 @@ function pick(px, py) { // nearest figure to a screen point → person index or 
   return best;
 }
 
-export { $, drawMinimap, drawOverlay, drawTimeline, esc, mm, mmScale, pick, resetHUD, setInspectTab, setupUI, tl, updateHUD };
+export { $, drawMinimap, drawOverlay, drawTimeline, esc, mm, mmScale, pick, resetHUD, setInspectTab, setKicker, setupUI, tl, updateHUD };

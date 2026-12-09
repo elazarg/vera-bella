@@ -5,7 +5,7 @@ import { CAT, ERA_INFO, KIND_SEC } from './catalogue.js';
 import { M } from './state.js';
 import { manifestBiome } from './state.js';
 import { fmtT } from './math.js';
-import { $, esc } from './ui.js';
+import { $, esc, setKicker } from './ui.js';
 import { openReplay } from './loading.js';
 
 // Reads a gallery manifest written by `rb gallery` (render/SCHEMA.md, "Gallery manifest"):
@@ -138,7 +138,10 @@ function renderGallery() {
   $('galTitle').textContent = `Replays · ${nScen} scenario${nScen === 1 ? '' : 's'}${shown.length !== GAL.entries.length ? ' shown' : ''}`;
   const pos = GAL.cards.findIndex(i => runsOf(i).includes(GAL.cur));
   $('galPrev').disabled = $('galNext').disabled = GAL.cards.length < 2;
-  $('galPos').textContent = GAL.cards.length ? (pos >= 0 ? `scenario ${pos + 1} of ${GAL.cards.length}` : `${GAL.cards.length} scenarios listed`) : '';
+  // the stepper walks the cards of the list as shown (search, era and the hidden training shelf apply)
+  const shut = SHELVES.filter(([k]) => GAL.shut.has(k)).map(([, l]) => l.toLowerCase()), filt = GAL.q || GAL.era !== 'all';
+  const scope = `in open shelves${filt ? ', filtered' : ''}${shut.length ? ` (${shut.join(', ')} closed)` : ''}`;
+  $('galPos').textContent = GAL.cards.length ? (pos >= 0 ? `${pos + 1} of ${GAL.cards.length} ${scope}` : `${GAL.cards.length} ${scope}`) : '';
   if (GAL.open) $('galList').querySelector('.run.cur')?.scrollIntoView({ block: 'nearest' });
 }
 // The title plate: what is being watched (the gallery's title and place line, else the
@@ -151,6 +154,7 @@ function describeCurrent() {
   $('place').textContent = (e ? e.cat.place : c?.subtitle) || '';
   $('place').style.display = $('place').textContent ? '' : 'none';
   if (e) $('sub').textContent = blurbOf(e);
+  setKicker();
   const runs = e ? runsOf(GAL.cur) : [], k = runs.indexOf(GAL.cur), seed = M.meta.seed;
   const nav = $('runnav');
   if (runs.length > 1) {

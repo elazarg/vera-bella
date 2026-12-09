@@ -219,14 +219,22 @@ function buildMesh(k, v, S, pose, t, st, rec, sc, sel) {
 }
 // A hatch at (x, y) on a roof at z: shut, a lid; open, the lid stands up behind it; head: eye
 // height of a man out of it (0: nobody), drawn as head and shoulders in his crew dress.
-function hatch(x, y, z, open, size, P, head, crewCol, side) {
-  const r = size / 2;
+// cmd: the commander's round cupola hatch; the others are smaller rectangular lids.
+function hatch(x, y, z, open, size, P, head, crewCol, side, cmd) {
+  const r = cmd ? size / 2 : 0.2, hw = 0.17;
   const lid = P.col.map(q => q * (P.burn ? 0.25 : 0.95));
   DYN.mat(9);
-  if (!open) { DYN.push(T3(x, y, z)); DYN.tube([0, 0, -0.01], [0, 0, 0.04], r, r * 0.94, 14, lid); DYN.pop(); return; }
-  DYN.mat(1); DYN.push(T3(x, y, z + 0.004)); DYN.disc(0, 0, 0, 0, 3, 1, [0, 0, 0]); DYN.tube([0, 0, -0.02], [0, 0, 0.005], r * 0.98, r * 0.98, 14, [0.03, 0.03, 0.03]); DYN.pop();
+  if (!open) {
+    DYN.push(T3(x, y, z));
+    if (cmd) DYN.tube([0, 0, -0.01], [0, 0, 0.035], r, r * 0.94, 14, lid); else DYN.box(-r, r, -hw, hw, -0.01, 0.03, lid, 0.012);
+    DYN.pop(); return;
+  }
+  DYN.mat(1); DYN.push(T3(x, y, z + 0.004));
+  if (cmd) DYN.tube([0, 0, -0.02], [0, 0, 0.005], r * 0.98, r * 0.98, 14, [0.03, 0.03, 0.03]); else DYN.box(-r * 0.92, r * 0.92, -hw * 0.9, hw * 0.9, -0.02, 0.006, [0.03, 0.03, 0.03]);
+  DYN.pop();
   DYN.mat(9); DYN.push(T3(x - r - 0.02, y, z)); DYN.push([0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0]); // lid hinged at the rear, standing up
-  DYN.tube([-r, 0, 0], [-r, 0, 0.04], r, r * 0.94, 14, lid); DYN.pop(); DYN.pop();
+  if (cmd) DYN.tube([-r, 0, 0], [-r, 0, 0.035], r, r * 0.94, 14, lid); else DYN.box(-2 * r, 0, -hw, hw, 0, 0.03, lid, 0.012);
+  DYN.pop(); DYN.pop();
   if (head > 0) { // head and shoulders (the man stands in the hatch)
     DYN.mat(7); DYN.push(T3(x, y, 0));
     DYN.tube([0, 0, z - 0.1], [0, 0, head - 0.18], 0.2, 0.22, 10, crewCol, { rings: [[0, 0.17], [0.7, 0.2], [0.9, 0.21], [1, 0.12]] });
@@ -308,7 +316,7 @@ export function buildVehicles(C) {
     if (!SHM.on) for (const f of [-0.3, 0, 0.3]) dec.push(x + c * L * f, y + s * L * f, g, (S.T + (v.turret ? v.turret.height_m * 0.6 : 0)) * sc, W * 0.5, W * 0.55, 0, 0, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.42);
     // side marker: an oval ring round the hull in the side's colour, as round the men
     const mc = SIDES[v.side % SIDES.length].marker;
-    if (C.markers || sel || hov) decRect(dec, A.ring, x, y, g, c, s, L * 0.62 + 0.6, W * 0.7 + 0.6, sel ? 0.95 : hov ? 0.8 : 0.45, mc.map(q => q / 255));
+    if (C.markers || sel || hov) decRect(dec, A.ring, x, y, g, c, s, L * 0.62 + 0.6, W * 0.7 + 0.6, (C.fig3d ? 0.5 : 1) * (sel ? 0.95 : hov ? 0.8 : 0.45), mc.map(q => q / 255));
     // moving: dust from the tracks, trailing along the path behind
     const spd = speedAt(k, t);
     if (spd > 0.6 && !BIO.snow) for (let j = 0; j < 8; j++) {
