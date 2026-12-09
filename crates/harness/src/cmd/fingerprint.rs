@@ -86,7 +86,7 @@ fn main(args: &[String]) {
 /// state digest: every person, unit and event and the summary (but its wall-clock time),
 /// formatted with `{:?}` (floats print their shortest exact form, so equal digests mean equal
 /// bits). The `reply` of `MsgReceived` (an export-only record of what a receiver understood,
-/// added 2026-12-08), the summary's `lived_s` (2026-12-09) and empty `Kit::second`/`radio` are cut from the digest so that
+/// added 2026-12-08), the summary's `lived_s` (2026-12-09), `SignalPlan::flare` (2026-12-09) and empty `Kit::second`/`radio` are cut from the digest so that
 /// digests compare with older binaries.
 fn one(args: &[String]) {
     use std::fmt::Write;
@@ -104,7 +104,12 @@ fn one(args: &[String]) {
     // (`Kit::second` and `Kit::radio`, added 2026-12-09 with combined arms, docs/15: cut when
     // empty, the same; a man issued either digests differently, as he should)
     let persons = format!("{:?}", sim.w.persons).replace(", second: None, radio: None }", " }");
-    write!(h, "{:?}|{}|{persons}|{:?}|{evs}|{rs}", sim.w.t, sim.w.tick, sim.w.units).unwrap();
+    // (`SignalPlan::flare`, added 2026-12-09 with lift signals, docs/16 §2.3: cut, the same;
+    // a flare fired shows in the events)
+    let cut_flare = |mut s: String| { while let Some(a) = s.find(", flare: [") { let b = a + s[a..].find(']').unwrap(); s.replace_range(a..=b, ""); } s };
+    let persons = cut_flare(persons);
+    let units = cut_flare(format!("{:?}", sim.w.units));
+    write!(h, "{:?}|{}|{persons}|{units}|{evs}|{rs}", sim.w.t, sim.w.tick).unwrap();
     println!("state {}", h.hex());
     println!("outcome {:?} after {:.0} s, {} events", r.outcome, r.duration_s, sim.w.log.events.len());
 }

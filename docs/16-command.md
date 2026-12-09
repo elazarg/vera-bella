@@ -86,9 +86,44 @@ target = [330, 426]
 # via = [[x, y], ...]    # optional: a covered approach it takes when committed (a flank)
 ```
 
+Fire control (§2.3) adds three optional keys to a task:
+
+```toml
+phase_line = [[0, 274], [520, 274]]  # assault only: crossing it, its leader fires the lift flare
+shift = [260, 500]                   # base_of_fire / reserve with fire: where the fire lifts to
+lift_s = 600                         # ... and a time at which it lifts in any case
+```
+
 A force with a plan takes no `order` or timetable, and the sub-units named in it take no orders
 of their own. Every other force, and `at_s` / `on_code` orders, work as before. The plan is
 compiled into the orders of §2.1 by rb-sim `scenario_data::plan`.
+
+### 2.3 Lifting the fire: phase lines, flares, the shift target
+
+Supporting fire lifts on a signal, on a phase line reached, or at a time (FM 7-10 1944; H.Dv.
+130/2a: "Feuer vorverlegen", a green star). It is part of the plan:
+
+- every task with a fire position gets a held **lift order**: `SupportByFire { pos, target:
+  shift }` (no `shift`: 100 m beyond its target), on the army's `ShiftFire` flare code, or at
+  `lift_s`. The commander and (briefed) the platoon leader hold it.
+- an assault with a `phase_line` gets a held `Signal { cmd: ShiftFire }` order on
+  `Trigger::OnLine`. Its platoon leader fires the flare when he or his men are within 5 m of the
+  line or past it, once per order he is carrying out, and only while assaulting or moving.
+
+Phase lines work for any order: `on_line = [[x, y], [x, y]]` on a scenario order is a trigger as
+`at_s` and `on_code` are (one of the three). The far side is the side away from where the unit
+stands when it gets the order. A unit has reached it when the holder believes that he, his
+leader, a man of his unit or a sub-unit's leader is there (seen within a minute; a sub-unit
+leader within 3 minutes).
+
+The **flare** is a new comms channel (`Channel::Flare`, rb-comms). It carries a code only, is
+fired by a leader (a signal pistol), and is seen by every man within 2 km whose sight line to a
+star 60 m up is clear: 0.9 if facing that way, 0.5 if not, times the air's transmittance, smoke
+and his vision, halved when he is suppressed, misread 3 % of the time (grade C/D, FM 23-30;
+H.Dv. 130/3). The pack gives each army's flare codes (`[signals] flare = [[10, "ShiftFire"]]`
+in the doctrine file), the same command names as whistles. Every friend who sees the
+`ShiftFire` star lifts his fire 100 m (the command's existing meaning), and a unit that holds a
+lift order on that code adopts it.
 
 ## 3. What he does (rb-doctrine `company.rs`)
 
@@ -141,8 +176,11 @@ He gives every attack `first_look_s` before judging it. Then, in this order:
    them, at the main effort. After `attempts` attacks he holds what he has (`Defend` at the
    rally point).
 
-The base of fire lifts off our men when the front comes within `shift_m` of the enemy. It shifts
-onto the enemy farthest from them, if any is far enough. The reserve gives covering fire while
+The base of fire lifts once per attack, at the first of: the `ShiftFire` flare seen since the
+attack began, an attacking platoon's leader known past its phase line, the lift time (first
+attack only), or the front within `shift_m` of the enemy. He re-orders the base (and the reserve,
+while not committed) onto its shift target, else the enemy farthest from our men, else 100 m
+beyond. When he renews the attack he puts them back on their first fire orders. The reserve gives covering fire while
 held back (`reserve_fires`). It fires from the place the plan gives or from the nearest place
 the terrain survey finds that sees the objective (`Ground::support_position`). He stays at his
 command post during the attack (where the scenario puts his headquarters, central to his
@@ -155,7 +193,45 @@ walks to the platoon leader if he is within 120 m, else he waits for a runner. A
 platoon voids the older ones not yet delivered. A refused runner or an undelivered order is tried again. A new
 acting platoon leader (succession) gets the order again.
 
-### 3.1 Doctrine data (`[doctrine.<id>.company]`)
+### 3.1 Fire past friends (`individual.rs`)
+
+Every firer (not only the base of fire) now holds fire past friends he believes in, which takes
+the beaten zone and the burst's spread into account (FM 23-55 1940 and H.Dv. 130/3 on overhead
+fire: not over troops nearer than ~30 m below the line at the target, nor into a lane around
+them; grade C for the rule, D for the figures). Beyond 40 m (nearer, the kernel's own cone
+check applies), a friend stops the shot if he is in the firer's lane (automatic 2 m + 0.02 per
+m, aimed 1.5 m + 0.012 per m) at or up to 30 m (automatic) or 10 m (aimed) beyond the aim, or
+short of it where the line passes less than 2 m + 0.01 per m above the ground at him.
+
+Comrades out of sight are not forgotten: a man last seen moving, and not down, is presumed
+anywhere along his heading since then at 1 m/s up to 300 m (for 10 minutes), and to either side
+of it by 0.05 m/s up to 25 m. This is what a base of fire knows of an assault 150-300 m out,
+which it cannot see (comrades are seen within 60 m, 150 m standing); without it, every
+fratricide hit at Lanzerath was a base MG or rifle firing along the line of an assault 150-320 m
+ahead.
+
+### 3.2 Runners (`messenger.rs`)
+
+A runner goes straight to the addressee if he sees him, else to his believed place. Not finding
+him there, he goes among the nearest groups of men of other units he believes in, within 250 m,
+each once, to see from there (the asking itself is not modelled: what the men there know of the
+addressee is not passed to him by word). Then he
+follows the addressee's last heading, or the direction he was sent in, in legs of 50, 100, 150
+m. After 4 minutes he goes back to his own leader and reports the order undelivered
+(`Report::Unable`); the sender re-sends it (a minute later he searches again if still holding
+it). Under fire he moves in 20 m rushes from cover to cover, 3 s down between; he crawls when
+pinned. Before, he stood at the believed point.
+
+### 3.3 Covered approach for a renewal
+
+When a frontal attack has failed and he renews it, he looks for a covered approach to the
+objective or to either end of the enemy line he believes in (at least 40 m from the objective),
+from the rally point, on the map as he believes it (`Ground::survey`, `assault_route`). The best
+route whose exposure is at most `flank_gain` of the straight line's is taken: the platoons go by
+it as `Move`s, then assault. The reserve's commitment uses the same search. Otherwise they go in
+frontally as before.
+
+### 3.4 Doctrine data (`[doctrine.<id>.company]`)
 
 The numbers are doctrine parameters, `data/eras/1944/doctrine/german.toml`, each with unit, grade
 and source. Packs without the table get the same values as defaults
@@ -188,8 +264,14 @@ and paragraph numbers were not checked against the German):
 - H.Dv. 130/2a, *Ausbildungsvorschrift für die Infanterie, Heft 2a: Die Schützenkompanie*
   (1941/42): the company attacks with its machine guns as the base of fire, assaulting platoons,
   and a platoon held back.
-- The US counterpart (FM 7-10, *Rifle Company*, 1944) is not yet entered. US companies get the
-  German defaults until it is.
+- FM 7-10, *Rifle Company, Rifle Regiment* (1944), and FM 100-5 (1944) for the US table
+  `[doctrine.us.company]` (grade C for the principles, D for the figures): the support platoon
+  is used to exploit success or to envelop, not to reinforce a frontal failure
+  (`reserve_to_stalled = false`); it may support by fire while held (`reserve_fires`);
+  envelopment is preferred to the frontal attack, so a covered approach is taken more readily
+  (`flank_gain` 0.7 against the German 0.5); supporting fires lift as the assault nears the
+  objective. The other values are the German ones, as estimates: nothing in FM 7-10 gives the
+  times. No 1944 scenario has a US company plan yet, so the table is not exercised.
 
 ## 4. Lanzerath (fit by feel, docs/12 §2)
 
