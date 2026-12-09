@@ -1,0 +1,500 @@
+# raid-1916: a British trench raid on a German front-line trench at night, 1916 (era pack 1916,
+# docs/06 "The 1916 pack"). An exercise on the pattern of the 7th Bn CEF's Petite Douve raid
+# of 16/17 Nov 1915 (data/eras/1916/validation.toml), not a reconstruction of it: the Douve
+# crossing, the ground and the German dispositions of that night are not modelled.
+#
+# The scheme, as raid orders of 1915-16 set it out (Petite Douve operation order as quoted
+# secondhand; SS 135, Dec 1916; the bombing drill of "The Training and Employment of Bombers",
+# Sept 1916):
+# - Night (dark: rb-senses LIGHT_DARK_NIGHT). The German wire has been cut in two lanes by the
+#   artillery in the days before (gaps 5 m wide, grade D).
+# - t = 0: the raiding party (a commander's party of 5 and four bombing squads of 9, pack table
+#   `raid_party`) is lying out in front of its own wire, ~190 m from the German trench; a
+#   covering party with a Lewis gun lies out on the right flank. The squads walk forward, in
+#   file, to their staging points 85 m short of the trench, in front of the two gaps; in the
+#   last minute before ZERO four 18-pounders fire on the raided stretch.
+# - ZERO (t = 240 s): the bombardment lifts onto a box round the raided stretch (both flanks of
+#   the front trench and the support line behind) and stays there until after the withdrawal;
+#   the squads go in through the gaps, two at each, enter the trench and bomb along it (the
+#   trench-clearing drill of rb-doctrine `clearing`); Germans with the raiders on them and their
+#   nerve gone give themselves up (rb-doctrine `Individual::give_up`): the prisoners.
+# - WITHDRAW (ZERO + 15 min; Petite Douve withdrew "exactly twenty minutes" after the breach):
+#   the raid commander, at the western gap, gives the withdrawal by whistle (three blasts; at
+#   Petite Douve one long and three short) and every squad, briefed on the code, goes back
+#   through the gaps to its own trench; a man who has not heard it (the barrage drowns
+#   whistles) goes back by his watch a minute later.
+# - The garrison: a Zug of 28 and an MG 08 crew in the raided stretch (pack table
+#   `trench_platoon`), sentries at the parapet and the rest crouched in the bays.
+#
+# Not modelled (docs/06 "The 1916 pack"): dugouts (most of a garrison sat in deep dugouts by
+# night and was bombed in them), escorting the prisoners and carrying back the wounded (they
+# are counted where they are), melee (clubs, bayonets, knives), German flares and their SOS
+# barrage on no man's land, the field telephone to the battalion, wire cutting by hand.
+#
+# Expectations stated before the first run (an exercise, docs/03 standards): the party gets into
+# the trench in most runs, takes a few prisoners (the band is 1-15 a raid, Petite Douve 12),
+# loses well under a quarter of its strength, and is back out in its own lines in most runs.
+# (Moved from crates/sim/src/scenarios/1916/raid.rs; same runs bit for bit.)
+order = 110
+title = "Trench raid by night"
+subtitle = "Western Front · wire gaps, box barrage, bombing along the trench"
+section = "battle"
+summary = "Trench raid, Western Front 1916 (exercise after the Petite Douve raid of Nov 1915): a British raiding party of 52 crosses no man's land at night through wire gaps under a box barrage, bombs along the German front trench, takes prisoners and withdraws on the whistle"
+light = "dark_night"
+
+# Timetable: ZERO = 240 s; WITHDRAW = ZERO + 15 min = 1140 s (Petite Douve withdrew "exactly
+# twenty minutes" after the breach); a man who has not heard the whistle (the barrage drowns
+# it) goes back by his watch a minute later (1200 s, grade D); the box stays on until 300 s
+# after the withdrawal (grade D).
+[points]
+objective = [180, 300]     # the raided stretch of the front trench runs x = 100-265
+western_gap = [144, 255]   # the raid commander's place, at the western gap
+
+# 360 x 420 m of flat, shell-torn ground between the lines (micro-relief of open farmland
+# doubled for the shell holes: grade D).
+[map]
+size_m = [360, 420]
+cell_m = 4
+relief = 0.5
+
+[[map.trench]]
+label = "German front trench"
+# a traversed fire trench with bays ~10 m long (grade D)
+zigzag = { from = [40, 300], to = [320, 300], legs = 28, swing_m = 1.5 }
+
+[[map.trench]]
+label = "British front trench"
+trace = [[20, 40], [340, 40]]
+
+# German wire: one belt 15 m deep centred 30 m in front of the trench (grade D: a quiet-sector
+# belt of 1915-16; on the Somme in 1916 two belts each ~30 yd deep, secondary), with two lanes
+# cut by the artillery, 5 m wide (grade D), at x = 150 and 210. A man caught in uncut wire picks
+# and cuts his way through at 0.05 m/s (grade D: some minutes for a belt 15 m deep).
+[[map.wire]]
+from = [10, 270]
+to = [350, 270]
+depth_m = 15
+pass_speed_mps = 0.05
+gaps = [[140, 5], [200, 5]]
+
+[[map.wire]]
+label = "own wire in front of the British trench, with lanes opposite the gaps"
+from = [10, 60]
+to = [350, 60]
+depth_m = 8
+pass_speed_mps = 0.05
+gaps = [[140, 5], [200, 5], [280, 5]]
+
+# The raiding party lies out in front of its own wire. The bombing squads take their orders
+# from the raid's timetable, not from the raid commander's plan: he keeps them as his unit's
+# subordinates for his signals (a code addressed to his unit reaches its sub-units) but makes
+# no plan for them (commands = false). Every order is briefed and rehearsed before the raid. The
+# raiders hold their fire on the way across (raid orders of 1915-16, grade C).
+[[force]]
+label = "Raiding party"
+unit = "raid_party"
+at = [180, 85]
+facing = "north"
+posture = "prone"
+commands = false
+briefed = true
+
+# Raid commander: forward to the western gap (the point of entry), then the withdrawal at its
+# time, which he signals by whistle (rb-doctrine `platoon`, a timetabled Withdraw).
+[[force.orders]]
+id = 3000
+task = "move"
+to = "western_gap"
+formation = "file"
+fire_at_will = false
+
+[[force.orders]]
+id = 3001
+task = "withdraw"
+to = [180, 40]
+at_s = 1140
+
+# No. 1 bombing squad: to its staging point 85 m short of the trench, in front of the gap at
+# x = 150; in at ZERO a few metres from the other squad at its gap; back on the whistle, or by
+# the watch.
+[[force.squad]]
+squad = 1
+briefed = true
+
+[[force.squad.orders]]
+id = 3100
+task = "move"
+to = [146, 245]
+formation = "file"
+fire_at_will = false
+
+[[force.squad.orders]]
+id = 3101
+task = "assault"
+obj = [146, 299.7]
+at_s = 240
+
+[[force.squad.orders]]
+id = 3102
+task = "withdraw"
+to = [150, 40]
+on_code = "FallBack"
+
+[[force.squad.orders]]
+id = 3103
+task = "withdraw"
+to = [150, 40]
+at_s = 1200
+
+# No. 2 bombing squad: to its staging point 85 m short of the trench, in front of the gap at
+# x = 150; in at ZERO a few metres from the other squad at its gap; back on the whistle, or by
+# the watch.
+[[force.squad]]
+squad = 2
+briefed = true
+
+[[force.squad.orders]]
+id = 3110
+task = "move"
+to = [154, 245]
+formation = "file"
+fire_at_will = false
+
+[[force.squad.orders]]
+id = 3111
+task = "assault"
+obj = [154, 299.7]
+at_s = 240
+
+[[force.squad.orders]]
+id = 3112
+task = "withdraw"
+to = [150, 40]
+on_code = "FallBack"
+
+[[force.squad.orders]]
+id = 3113
+task = "withdraw"
+to = [150, 40]
+at_s = 1200
+
+# No. 3 bombing squad: to its staging point 85 m short of the trench, in front of the gap at
+# x = 210; in at ZERO a few metres from the other squad at its gap; back on the whistle, or by
+# the watch.
+[[force.squad]]
+squad = 3
+briefed = true
+
+[[force.squad.orders]]
+id = 3120
+task = "move"
+to = [206, 245]
+formation = "file"
+fire_at_will = false
+
+[[force.squad.orders]]
+id = 3121
+task = "assault"
+obj = [206, 299.7]
+at_s = 240
+
+[[force.squad.orders]]
+id = 3122
+task = "withdraw"
+to = [210, 40]
+on_code = "FallBack"
+
+[[force.squad.orders]]
+id = 3123
+task = "withdraw"
+to = [210, 40]
+at_s = 1200
+
+# No. 4 bombing squad: to its staging point 85 m short of the trench, in front of the gap at
+# x = 210; in at ZERO a few metres from the other squad at its gap; back on the whistle, or by
+# the watch.
+[[force.squad]]
+squad = 4
+briefed = true
+
+[[force.squad.orders]]
+id = 3130
+task = "move"
+to = [214, 245]
+formation = "file"
+fire_at_will = false
+
+[[force.squad.orders]]
+id = 3131
+task = "assault"
+obj = [214, 299.7]
+at_s = 240
+
+[[force.squad.orders]]
+id = 3132
+task = "withdraw"
+to = [210, 40]
+on_code = "FallBack"
+
+[[force.squad.orders]]
+id = 3133
+task = "withdraw"
+to = [210, 40]
+at_s = 1200
+
+# Covering party (Petite Douve: 2 NCOs and 9 men): a Lewis team and riflemen on the right flank.
+[[force.subunit]]
+name = "Covering party"
+formation = "line"
+briefed = true
+
+[[force.subunit.orders]]
+id = 3200
+task = "defend"
+pos = [285, 225]
+facing = "north"
+fire_at_will = false
+
+[[force.subunit.orders]]
+id = 3201
+issued_s = 2
+task = "withdraw"
+to = [280, 40]
+on_code = "FallBack"
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 50
+grenades = 2
+at = [262, 90]
+jitter_m = 0.5
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "SMLE Mk III"
+spare = 50
+grenades = 2
+at = [265, 90]
+jitter_m = 0.5
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "Lewis gun"
+spare = 376
+grenades = 0
+at = [268, 90]
+jitter_m = 0.5
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "SMLE Mk III"
+spare = 50
+grenades = 2
+at = [271, 90]
+jitter_m = 0.5
+
+[[force.subunit.man]]
+role = "AmmoBearer"
+weapon = "SMLE Mk III"
+spare = 50
+grenades = 2
+at = [274, 90]
+jitter_m = 0.5
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+grenades = 2
+at = [277, 90]
+jitter_m = 0.5
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+grenades = 2
+at = [280, 90]
+jitter_m = 0.5
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+grenades = 2
+at = [283, 90]
+jitter_m = 0.5
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+grenades = 2
+at = [286, 90]
+jitter_m = 0.5
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+grenades = 2
+at = [289, 90]
+jitter_m = 0.5
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+grenades = 2
+at = [292, 90]
+jitter_m = 0.5
+
+# The garrison: a Zug of 28 and an MG 08 crew in the raided stretch, in the trench a man every
+# ~5 m from the west end of the raided stretch, the MG 08 in the middle of the eastern half;
+# every fourth man a sentry at the parapet, the rest crouched in the bays. Every man knows his
+# place and the standing order to fire on anything seen in front of the wire.
+[[force]]
+label = "Garrison"
+unit = "trench_platoon"
+at = "objective"
+facing = "south"
+briefed = true
+order = { id = 3300, task = "defend" }
+place_on_trench = "German front trench"
+place = [[105, 300], [110, 300], [115, 300], [120, 300], [125, 300], [130, 300], [135, 300], [140, 300], [145, 300], [150, 300], [155, 300], [160, 300], [165, 300], [170, 300], [175, 300], [180, 300], [185, 300], [190, 300], [195, 300], [200, 300], [205, 300], [210, 300], [215, 300], [220, 300], [225, 300], [230, 300], [235, 300], [240, 300], [235, 300], [238, 300], [232, 300]]
+place_postures = ["standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling"]
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 08"
+spare = 750
+grenades = 2
+at = "objective"
+squad = 3
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 2
+at = "objective"
+squad = 3
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 2
+at = "objective"
+squad = 3
+
+[[force.squad]]
+squad = 1
+briefed = true
+order = { id = 3310, task = "defend", pos = [127.5, 300], facing = "south" }
+
+[[force.squad]]
+squad = 2
+briefed = true
+order = { id = 3311, task = "defend", pos = [182.5, 300], facing = "south" }
+
+[[force.squad]]
+squad = 3
+briefed = true
+order = { id = 3312, task = "defend", pos = [237.5, 300], facing = "south" }
+
+# Artillery, the raid commander's fire plan with the supporting batteries: four 18-pounders on
+# the raided stretch in the minute before ZERO (a "hurricane" bombardment; grade D: many raids
+# had none), then the box: two guns on each flank of the front trench and six on the support
+# line, 4 rounds a gun a minute (the 18-pounder's sustained rate, Farndale via Wikipedia,
+# secondary), at half that after ZERO + 5 min (grade D). Dispersion of a field gun at ~2-3 km:
+# 1 sd ~20 m in range and ~5 m in line (grade D: 50 % zones of 25-35 m in range).
+[[fire]]
+label = "hurricane on the raided stretch"
+by = "Raiding party"
+munition = "18-pdr HE"
+from = [110, 300]
+to = [255, 300]
+start_s = 180
+end_s = 240
+rounds_per_min = 16
+sd_along_m = 5
+sd_across_m = 20
+
+[[fire]]
+label = "box: western flank"
+by = "Raiding party"
+munition = "18-pdr HE"
+from = [75, 290]
+to = [75, 350]
+start_s = 240
+end_s = 540
+rounds_per_min = 8
+sd_along_m = 20
+sd_across_m = 5
+
+[[fire]]
+label = "box: western flank, after ZERO + 5 min"
+by = "Raiding party"
+munition = "18-pdr HE"
+from = [75, 290]
+to = [75, 350]
+start_s = 540
+end_s = 1440
+rounds_per_min = 4
+sd_along_m = 20
+sd_across_m = 5
+
+[[fire]]
+label = "box: eastern flank"
+by = "Raiding party"
+munition = "18-pdr HE"
+from = [290, 290]
+to = [290, 350]
+start_s = 240
+end_s = 540
+rounds_per_min = 8
+sd_along_m = 20
+sd_across_m = 5
+
+[[fire]]
+label = "box: eastern flank, after ZERO + 5 min"
+by = "Raiding party"
+munition = "18-pdr HE"
+from = [290, 290]
+to = [290, 350]
+start_s = 540
+end_s = 1440
+rounds_per_min = 4
+sd_along_m = 20
+sd_across_m = 5
+
+[[fire]]
+label = "box: support line"
+by = "Raiding party"
+munition = "18-pdr HE"
+from = [75, 370]
+to = [290, 370]
+start_s = 240
+end_s = 540
+rounds_per_min = 24
+sd_along_m = 5
+sd_across_m = 20
+
+[[fire]]
+label = "box: support line, after ZERO + 5 min"
+by = "Raiding party"
+munition = "18-pdr HE"
+from = [75, 370]
+to = [290, 370]
+start_s = 540
+end_s = 1440
+rounds_per_min = 12
+sd_along_m = 5
+sd_across_m = 20
+
+[outcome]
+kind = "raid"
+attacker = "british"
+objective = "objective"

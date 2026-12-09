@@ -1,0 +1,908 @@
+# brecourt: Brécourt Manor, 6 Jun 1944, a historical vignette (docs/03-sources-and-vignettes.md V2).
+#
+# ------------------------------------------------------------------ Brécourt Manor (vignette V2)
+#
+# Sources (docs/03 V2): Winters, *Beyond Band of Brothers* (2006); Ambrose, *Band of Brothers*
+# (1992); S.L.A. Marshall's interview with Winters (reported in both); Wikipedia "Brécourt Manor
+# assault" for the casualty infobox. No German record found. Grade: medium for the US side (one
+# principal witness), D for German strength (Winters' estimate) and for every distance below
+# (no source gives distances between the guns or from the base of fire to the trench).
+#
+# Modelled:
+# - Terrain: bocage fields (Doubler 1988 field and bank dimensions, docs/03 section 3). The German
+#   position is a trench along the south side of an E-W hedgerow: an improved drainage ditch
+#   with logs and sandbags (docs/03 V2), modelled as a fire trench (core `Excavation::trench`:
+#   1.5 m deep, fire step, 0.3 m parapet) whose trace zig-zags every ~10 m (traverses, the
+#   standard trace that keeps fire and fragments within one bay; FM 5-15, 1944; zig-zag
+#   amplitude grade D). Four gun pits (`Excavation::gun_pit`) on the field side of the trench,
+#   60 m apart (unverified), and an MG pit for the MG 42 at the western end. A N-S hedgerow meets the gun
+#   hedgerow 30 m west of the trench's western end: the covered approach used by the assault.
+#   The US line of departure is the next E-W hedgerow ~215 m south (distance grade D, chosen so
+#   that the base of fire falls within the doctrine's 200–600 m support band); opposite the gun
+#   field it is a bare bank without hedge, so that the base of fire can see the trench over it
+#   (the doctrine's support-position search does not use firing ports cut through a hedge).
+# - US: Winters and 12 men of E Co., 506th PIR (13): two M1919A4 teams as a base of fire behind
+#   the bank ~220 m from the trench, an assault team (three M1A1 Thompsons, M1 rifles) with
+#   Winters at the attack position behind the N-S hedgerow ~70 m from the western end; 4 grenades
+#   a man. The scenario opens after Winters' reconnaissance with both teams in place. Orders go
+#   straight to the teams: SupportByFire on the trench at x = 145, just east of the entry point
+#   (the MG 42 and the Gruppe there are what stops the assault; traversing fire sweeps ±25 m of
+#   the trench and lifts ahead of the assault when it closes), the assault team moves to an
+#   attack position at (104, 286) and assaults the entry (x = 125) at t = 60 s. The German
+#   sections are briefed (Defend at their guns) from t = 0: the battery had been in position
+#   before D-Day. Not the platoon
+#   leader's own plan: with the teams 170 m apart and no runner it walks him across the open
+#   field to brief the base of fire before the assault team (see doctrine requests below).
+# - German: ~53 men: a battery HQ, four gun sections of artillerymen (rifles, leader with MP 40)
+#   at the guns, and an infantry Gruppe with the MG 42 at the western end. Quality green
+#   (gunners) to average (infantry); fire held until the enemy is within 150 m or fires (the
+#   battery did not see the approach); the guns never fire at the attackers (as in the sources).
+#
+# Not modelled: TNT demolition of the guns (objective only), Lt Speirs' reinforcement (~5 men of
+# D Co.) and gun 4, the MG fire from the manor buildings that ended the action, German movement
+# between the trench and the manor, guarding and escorting prisoners, the approach march. Time
+# is compressed: the action lasted ~2–3 h; here it runs to the configured time limit (30 min by
+# default).
+#
+# Win condition (Kind::Attack, objective the western end of the trench at x = 150): 4 attackers
+# within 60 m and no able German within 120 m, i.e. the MG 42 and the infantry Gruppe, gun 1's
+# section and the western half of gun 2's, within 30 min. Reviewed 2026-12-08 against the
+# sources: Winters' group took the MG 42 and then gun 1, gun 2 and gun 3 in turn, and the whole
+# action, with a pause to send back for ammunition and Speirs' arrival for gun 4, took 2–3 h
+# (docs/03 V2; no source times a single gun). The first phase, the MG 42 and gun 1, is what
+# this condition asks for; 30 min for it is a grade-D allowance (2–3 h over four guns and a
+# resupply is ~30–45 min a gun). Not changed: in no run does the assault get past the Gruppe
+# (at the time limit 3–10 of its 10 men are still able and gun 1's section is untouched), so
+# neither a looser radius nor a longer limit would change the result; the band (taken in at
+# least half the runs, from one historical success) stays as it is.
+# Check (harness `validate`): attacker success likely; US losses small (historically 4 killed,
+# 2 wounded of ~13–18) against German losses several times larger (~20 killed, 12 captured;
+# a man who surrenders counts as a loss, `Person::is_casualty`).
+# Sensitivity (docs/03 V2 "validation use"): replacing the two M1919s with rifles should cut
+# attacker success (`rb batch --scenario brecourt --no-bar`).
+#
+# State after the base-of-fire round of 2026-12-08 (48 runs, with M1919s / with rifles):
+# taken 0 % / 0 %, AttackerBroken 58 % / 50 % (before 62 % / 40 %), German incapacitated
+# median 2 / 3, p90 10 / 11 (before 1 / 2, p90 7 / 7), US 7 / 7. Diagnosis from replays and a
+# per-seed tally (16 seeds, common random numbers):
+# - The M1919s do suppress: 35 % of the Gruppe is pinned in the 30 s before the entry with them,
+#   4–6 % without, and the team takes 1 hit from the Gruppe before the entry instead of 4. They
+#   hurt in two ways: the crews draw fire from the gun sections' riflemen at 220–300 m (base of
+#   fire incapacitated 2.1 against 1.4 with rifles before this round; 1.6 against 1.8 after), and the outcome counts
+#   any 75 % of the 13 men out of action, so those losses tip runs into AttackerBroken. They do
+#   not alert the Germans (the Gruppe sees the team through the hedge at ~70 m in the first
+#   seconds either way) nor make the assault wait (the entry comes 45 s earlier with them).
+# - Fixed this round: the traverse swept 50 m a burst step at a time, so the MG 42 and the
+#   Gruppe leader at the western end were fired on every 30–60 s, against a 5 s decay of
+#   suppression; each gun now traverses its own share of the target (FM 23-55). The beaten-zone
+#   danger close ignored masking (fire lifted while the team was behind the N-S hedgerow). Range
+#   estimates of fire heard at a few metres were x1.5 wrong (now sharp under ~15 m). In the
+#   trench, a comrade lying on the floor or outside the cut blocked every shot, a pinned man
+#   could not throw, the 8 m minimum throw and the 12 m friend rule kept grenades out of a
+#   trench at grenade range, and `friend_in_line` kept a 5 m ring round every target, so men 2–3
+#   m apart could not fire at each other. Men holding the trench now withdraw along it or give
+#   themselves up when the enemy is on them and their nerve is gone (rb-doctrine
+#   `Individual::give_up`; 0–6 a run, mean ~1.5); the lead pair grenades over a traverse before
+#   rounding it.
+# - Still lost in the trench: the team enters piecemeal (often 3 of 7 in the cut; the rest go to
+#   ground in the open or stay in fire and movement 60 m back), and the Gruppe leader's MP 40 and
+#   the MG 42 crew, firing from inside the cut, score ~4 hits for every US hit at 1–15 m. The
+#   hedge in front of the trench lets the Gruppe see the approach (transmittance 0.0235, just
+#   above the 0.02 sight threshold); historically the battery did not see it.
+#
+# Doctrine gaps this vignette exposes (not fixed here): no trench clearing (roll along a trench
+# by bounds with grenades after the entry); consolidation sends the assault team beyond the
+# objective (north of the hedgerow) instead of holding the trench; assault teams bunch at the
+# objective (one grenade can hit 4–5 men); no shift of supporting fire without the platoon plan;
+# the platoon leader issues orders in list order and blocks on an unreachable squad.
+# (Moved from crates/sim/src/scenarios/1944/brecourt.rs; same runs bit for bit.)
+order = 50
+title = "Brécourt Manor"
+subtitle = "6 Jun 1944 · Normandy · 13 paratroopers v a gun battery"
+section = "history"
+biome = "summer"
+summary = "Brécourt Manor, 6 Jun 1944 (docs/03 V2): 13 men of E Co. 506th PIR, two M1919s as a base of fire, assault along a trench held by ~53 Germans at a 105 mm battery"
+
+[points]
+objective = [150, 296.2]       # the western end of the trench (MG 42 position)
+assault_position = [104, 286]  # behind the N-S hedgerow, 8 m short of its gate, ~20 m from the trench's end
+entry = [125, 296.5959731543624]  # the trench's western end by the hedgerow corner, on its centre line
+support_target = [145, 296.2]  # just east of the entry: the MG 42 and the Gruppe
+
+# 440 x 420 m of bocage. y runs north (towards the manor), x east.
+[map]
+size_m = [440, 420]
+cell_m = 4
+relief = "open_field"    # farmland micro-relief (grade D)
+height = "0.003 * y + 0.5 * sin(x / 80) * cos(y / 120)"
+
+[[map.vegetation]]
+label = "Brécourt Manor grounds north of the gun field (no buildings in the terrain model yet)"
+where = "280 <= x && x < 400 && y > 385"
+height_m = 8.0
+extinction = 0.3
+
+[[map.wall]]
+label = "gun hedgerow: hedgerow bank (Doubler 1988: 3-15 ft high incl. vegetation; earth base 1-4 ft thick)"
+from = [10, 300]
+to = [430, 300]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+from = [10, 300]
+to = [430, 300]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.wall]]
+label = "US line of departure, west: hedgerow bank (Doubler 1988: 3-15 ft high incl. vegetation; earth base 1-4 ft thick)"
+from = [10, 80]
+to = [150, 80]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+from = [10, 80]
+to = [150, 80]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.wall]]
+label = "US line of departure, east: hedgerow bank (Doubler 1988: 3-15 ft high incl. vegetation; earth base 1-4 ft thick)"
+from = [330, 80]
+to = [430, 80]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+from = [330, 80]
+to = [430, 80]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.wall]]
+label = "line of departure thinned to a bare bank opposite the gun field (the base of fire sees the trench over it)"
+from = [150, 80]
+to = [330, 80]
+height_m = 0.8
+thickness_m = 1.5
+material = "earth"
+
+[[map.wall]]
+label = "the covered approach: hedgerow bank (Doubler 1988: 3-15 ft high incl. vegetation; earth base 1-4 ft thick)"
+from = [110, 80]
+to = [110, 300]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+from = [110, 80]
+to = [110, 300]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.wall]]
+label = "east: hedgerow bank (Doubler 1988: 3-15 ft high incl. vegetation; earth base 1-4 ft thick)"
+from = [430, 10]
+to = [430, 410]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+from = [430, 10]
+to = [430, 410]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.wall]]
+label = "west: hedgerow bank (Doubler 1988: 3-15 ft high incl. vegetation; earth base 1-4 ft thick)"
+from = [10, 10]
+to = [10, 410]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+from = [10, 10]
+to = [10, 410]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.trench]]
+label = "battery trench"
+# a zig-zag fire trench, legs ~10 m, swinging 1 m either side of y = 296.2
+zigzag = { from = [122, 296.2], to = [420, 296.2], legs = 30, swing_m = 1.0 }
+
+[[map.gun_pit]]
+label = "gun 1: ~7 m across on the field side of the gun, reaching the trench"
+at = [215, 291.2]
+
+[[map.gun_pit]]
+label = "gun 2: ~7 m across on the field side of the gun, reaching the trench"
+at = [275, 291.2]
+
+[[map.gun_pit]]
+label = "gun 3: ~7 m across on the field side of the gun, reaching the trench"
+at = [335, 291.2]
+
+[[map.gun_pit]]
+label = "gun 4: ~7 m across on the field side of the gun, reaching the trench"
+at = [395, 291.2]
+
+[[map.mg_pit]]
+label = "the MG 42's pit at the western end, on the trench (where the Gruppe's gunner stands)"
+at = [135.75, 296]
+on_trench = "battery trench"
+
+[[map.gap]]
+label = "gates: one in each hedgerow corner used by the approach, and the gun hedgerow's farm gate"
+material = "hedge"
+at = [[90, 80], [110, 280], [60, 300]]
+width_m = 4
+
+# E Co. 506th: trained since 1942, first action but well above line average (grade D). The
+# scenario opens after Winters' reconnaissance: the MG teams behind the bank facing the trench,
+# Winters and the assault team at the attack position behind the N-S hedgerow, ~70 m from the
+# western end of the trench (docs/03 V2 timeline). They kneel behind their cover. Winters
+# briefed both teams before the assault (docs/03 V2), so every man holds his team's orders
+# from the start (briefed). Orders go straight to the teams: the platoon leader's own plan would
+# walk him across the open field to brief the base of fire first.
+[[force]]
+label = "E Co. (Winters)"
+side = "us"
+name = "E Co. (Winters)"
+echelon = "platoon"
+at = [92, 228]
+facing = "north"
+quality = { hold_mrad = 0.75, training_months = 20, proficiency = 0.75, cohesion = 0.8 }
+posture = "kneeling"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [92, 228]
+
+# Base of fire: two M1919A4 teams (gunner + assistant) and their section leader; ~3 belts a gun
+# (D). `--no-bar` (sensitivity test): M1 rifles in place of the machine guns. They open on the
+# trench (traversing fire sweeps +-25 m of it and lifts ahead of the assault when it closes).
+[[force.subunit]]
+name = "MG section"
+formation = "line"
+briefed = true
+order = { task = "support_by_fire", pos = [175, 78.6], target = "support_target" }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [163, 77.5]
+jitter_m = 1.0
+jitter_scale = 0.3
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "M1919A4"
+spare = 750
+grenades = 4
+at = [169, 77.5]
+jitter_m = 1.0
+jitter_scale = 0.3
+unless = "no_bar"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [169, 77.5]
+jitter_m = 1.0
+jitter_scale = 0.3
+only = "no_bar"
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "M1 rifle"
+spare = 120
+grenades = 4
+at = [175, 77.5]
+jitter_m = 1.0
+jitter_scale = 0.3
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "M1919A4"
+spare = 750
+grenades = 4
+at = [181, 77.5]
+jitter_m = 1.0
+jitter_scale = 0.3
+unless = "no_bar"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [181, 77.5]
+jitter_m = 1.0
+jitter_scale = 0.3
+only = "no_bar"
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "M1 rifle"
+spare = 120
+grenades = 4
+at = [187, 77.5]
+jitter_m = 1.0
+jitter_scale = 0.3
+
+# Assault team: Thompsons and rifles (Lt Compton's group in Winters' account). It first moves up
+# the covered approach, in file behind the N-S hedgerow, to an assault position within grenade
+# range of the western end (Winters 2006), then assaults the entry at t = 60 s, once the base of
+# fire has been firing a minute (grade D).
+[[force.subunit]]
+name = "Assault team"
+formation = "column"
+briefed = true
+
+[[force.subunit.orders]]
+task = "move"
+to = "assault_position"
+formation = "column"
+pace = "quick"
+
+[[force.subunit.orders]]
+task = "assault"
+obj = "entry"
+at_s = 60
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1A1 Thompson"
+spare = 180
+grenades = 4
+at = [97, 240]
+jitter_m = 1.0
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [93, 236]
+jitter_m = 1.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1A1 Thompson"
+spare = 180
+grenades = 4
+at = [97, 232]
+jitter_m = 1.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1A1 Thompson"
+spare = 180
+grenades = 4
+at = [93, 228]
+jitter_m = 1.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [97, 224]
+jitter_m = 1.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [93, 220]
+jitter_m = 1.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [97, 216]
+jitter_m = 1.0
+
+# German: battery HQ, infantry Gruppe at the western end, four gun sections, standing in their
+# trench (the battery had not seen the approach). Battery gunners green as infantry, the Gruppe
+# average (grade D; unit uncertain, docs/03 V2). Fire held until the enemy is close or fires (the
+# US base of fire opened the action). The battery had held the position since before 6 June:
+# every man knew his section's place and the standing fire order (briefed). The sections stand
+# where the platoon leader's own defend_line puts them: 60 m apart along the trench, centred on
+# gun 2, the outer ones turned 0.2 rad outward.
+[[force]]
+label = "Batterie"
+side = "german"
+name = "Batterie"
+echelon = "platoon"
+at = [275, 296.2]
+facing = "south"
+quality = { hold_mrad = 1.3, training_months = 4, proficiency = 0.35, cohesion = 0.45 }
+posture = "standing"
+briefed = true
+order = { task = "defend", pos = [275, 296.2], facing = "south", fire_at_will = false }
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "MP 40"
+spare = 160
+grenades = 2
+at = [270, 296]
+on_trench = "battery trench"
+
+[[force.man]]
+role = "Messenger"
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [274, 296]
+on_trench = "battery trench"
+
+[[force.man]]
+role = "Messenger"
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [278, 296]
+on_trench = "battery trench"
+
+[[force.subunit]]
+name = "Infanteriegruppe"
+formation = "line"
+quality = { hold_mrad = 1.0, training_months = 6, proficiency = 0.5, cohesion = 0.5 }
+briefed = true
+order = { task = "defend", pos = [155, 296.2], facing = { rad = -1.3707963267948966 }, fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+grenades = 3
+at = [130.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 1200
+grenades = 3
+at = [135.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+grenades = 3
+at = [141.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "MgAmmo"
+weapon = "Kar 98k"
+spare = 60
+grenades = 3
+at = [146.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "Kar 98k"
+spare = 60
+grenades = 3
+at = [152.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+grenades = 3
+at = [157.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+grenades = 3
+at = [163.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+grenades = 3
+at = [168.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+grenades = 3
+at = [174.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+grenades = 3
+at = [179.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit]]
+name = "Geschütz 1"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [215, 296.2], facing = { rad = -1.3707963267948966 }, fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 96
+grenades = 3
+at = [190.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [195.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [201.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [206.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [212.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [217.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [223.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [228.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [234.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [239.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit]]
+name = "Geschütz 2"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [275, 296.2], facing = { rad = -1.7707963267948965 }, fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 96
+grenades = 3
+at = [250.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [255.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [261.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [266.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [272.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [277.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [283.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [288.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [294.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [299.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit]]
+name = "Geschütz 3"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [335, 296.2], facing = { rad = -1.7707963267948965 }, fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 96
+grenades = 3
+at = [310.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [315.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [321.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [326.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [332.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [337.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [343.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [348.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [354.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [359.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit]]
+name = "Geschütz 4"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [395, 296.2], facing = { rad = -1.7707963267948965 }, fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 96
+grenades = 3
+at = [370.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [375.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [381.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [386.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [392.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [397.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [403.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [408.75, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [414.25, 296]
+on_trench = "battery trench"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 45
+grenades = 3
+at = [419.75, 296]
+on_trench = "battery trench"
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = "objective"

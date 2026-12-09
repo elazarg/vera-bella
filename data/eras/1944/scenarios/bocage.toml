@@ -1,0 +1,171 @@
+# bocage: a US platoon attacks across one Normandy field onto the next hedgerow bank.
+# (Moved from crates/sim/src/scenarios/1944/bocage.rs; same runs bit for bit.)
+# Normandy bocage: small fields enclosed by earth banks topped with dense hedges. Banks ~1 m
+# high and 1.5-2 m thick stop small-arms fire; the hedge on top hides men behind it.
+# (Dimensions grade D from general descriptions, e.g. US Army CMH "St-Lo" (1946): fields of a
+# few acres, banks 3-4 ft high topped with hedges; Doubler 1988 gives ~180 x 370 m typical,
+# irregular; see docs/03.) Format: docs/11-scenario-authoring.md.
+order = 20
+title = "Bocage field attack"
+subtitle = "Normandy · one 150 m field into the next hedgerow bank"
+section = "battle"
+biome = "summer"
+summary = "Normandy fields: US platoon attacks across one 150 m field onto a German platoon in the next hedgerow bank"
+
+# Fields ~180 m wide and 200 m deep.
+[map]
+size_m = [560, 700]
+cell_m = 4
+relief = "open_field"    # farmland micro-relief (grade D)
+height = "0.004 * y + 0.8 * sin(x / 90) * cos(y / 130)"
+
+[[map.vegetation]]
+label = "crops in every third field, away from the fight"
+where = "(floor(x / 180) + floor(y / 200)) % 3 == 0 && !(100 <= y && y < 500)"
+height_m = 0.8
+extinction = 0.04
+
+[[map.wall]]
+label = "bank (10, 100) - (550, 100): earth"
+from = [10, 100]
+to = [550, 100]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+label = "... and its hedge"
+from = [10, 100]
+to = [550, 100]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.wall]]
+label = "bank (10, 300) - (550, 300): earth"
+from = [10, 300]
+to = [550, 300]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+label = "... and its hedge"
+from = [10, 300]
+to = [550, 300]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.wall]]
+label = "bank (10, 500) - (550, 500): earth"
+from = [10, 500]
+to = [550, 500]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+label = "... and its hedge"
+from = [10, 500]
+to = [550, 500]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.wall]]
+label = "bank (10, 10) - (10, 690): earth"
+from = [10, 10]
+to = [10, 690]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+label = "... and its hedge"
+from = [10, 10]
+to = [10, 690]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.wall]]
+label = "bank (190, 10) - (190, 690): earth"
+from = [190, 10]
+to = [190, 690]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+label = "... and its hedge"
+from = [190, 10]
+to = [190, 690]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.wall]]
+label = "bank (370, 10) - (370, 690): earth"
+from = [370, 10]
+to = [370, 690]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+label = "... and its hedge"
+from = [370, 10]
+to = [370, 690]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.wall]]
+label = "bank (550, 10) - (550, 690): earth"
+from = [550, 10]
+to = [550, 690]
+height_m = 1.0
+thickness_m = 1.8
+material = "earth"
+
+[[map.wall]]
+label = "... and its hedge"
+from = [550, 10]
+to = [550, 690]
+height_m = 2.8
+thickness_m = 1.5
+material = "hedge"
+
+[[map.gap]]
+label = "two gates per field side (cut after the firing ports)"
+material = "hedge"
+at = [[100, 300], [460, 300], [230, 100], [330, 100]]
+width_m = 4
+after_ports = true
+
+[[force]]
+label = "US rifle platoon"
+unit = "us_platoon"
+at = [280, 75]
+facing = "north"
+posture = "kneeling"
+y_max = 97                # behind its bank
+ports = { material = "hedge", y = 100, width_m = 1.2 }   # a firing port at each man's place
+order = { task = "assault", obj = [280, 302] }
+
+[[force]]
+label = "German platoon in the bank"
+unit = "german_platoon"
+at = [280, 304]
+facing = "south"
+frontage_m = 300
+posture = "kneeling"
+y_min = 302
+ports = { material = "hedge", y = 300, width_m = 1.2 }
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = [280, 302]

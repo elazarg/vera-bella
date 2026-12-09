@@ -1,0 +1,133 @@
+# cqb-pair-supported: close-combat test bed (rb-sim `exercises`, expectations in
+# `exercises::EXPECT`): cqb-pair (no grenades) with an M1919 team firing on the bay from 85 m to
+# the south-west, as the M1919s did at Brécourt (docs/03 V2).
+# (Moved from crates/sim/src/scenarios/1944/cqb/pair_supported.rs; same runs bit for bit.)
+# Every man is of the trained quality whatever the run's --quality, so that a difference
+# between the sides comes from the situation, not the men. "Alert": the man heard firing close
+# by a few seconds before the start and knows the enemy's direction (see exercises.rs).
+name = "cqb-pair-supported"
+order = 260
+title = "Pair assault with MG support"
+subtitle = "M1919 on the bay from 85 m"
+section = "cqb"
+group = "Trench fighting"
+summary = "Close combat: cqb-pair (no grenades) with an M1919 firing on the bay from 85 m"
+
+[gallery]
+limit_s = 180
+hz = 5
+seeds = 1
+
+[points]
+bay = [80, 80]
+
+# The trench bay (straight trench along y = 80) with an earth bank 20 m south of it, 1 m high:
+# the assault position the attackers lie behind.
+[map]
+size_m = [160, 160]
+cell_m = 2
+
+[[map.trench]]
+trace = [[40, 80], [120, 80]]
+
+[[map.wall]]
+from = [30, 60]
+to = [130, 60]
+height_m = 1.0
+thickness_m = 1.5
+material = "earth"
+
+# A section HQ without men of its own, parent of the pair and its base of fire, so that both
+# share one signal plan (the assault's "shift fire" whistle reaches the base of fire).
+[[force]]
+label = "Section"
+side = "us"
+name = "Section"
+echelon = "platoon"
+formation = "line"
+interval_m = 4
+at = [80, 58]
+facing = "north"
+quality = "trained"
+
+[[force.subunit]]
+name = "Assault pair"
+formation = "line"
+interval_m = 4
+briefed = true
+order = { task = "assault", obj = "bay" }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1A1 Thompson"
+spare = 180
+at = [77, 58]
+posture = "prone"
+alert_toward = "bay"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [83, 58]
+posture = "prone"
+alert_toward = "bay"
+
+# The base of fire: an M1919A4 team (gunner and assistant) and its leader, firing on the bay
+# from where the gun is.
+[[force.subunit]]
+name = "MG team"
+formation = "line"
+interval_m = 4
+at = [20, 20]
+facing = { toward = "bay" }
+briefed = true
+order = { task = "support_by_fire", pos = [20, 20], target = "bay" }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+at = [16, 20]
+posture = "prone"
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "M1919A4"
+spare = 750
+at = [20, 20]
+posture = "prone"
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "M1 rifle"
+spare = 88
+at = [21, 19.5]
+posture = "prone"
+
+# One alert rifleman standing in the bay, holding it.
+[[force]]
+label = "German"
+side = "german"
+name = "German"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [80, 80]
+facing = "south"
+quality = "trained"
+briefed = true
+order = { task = "defend", facing = "south" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Kar 98k"
+spare = 60
+at = [80, 80]
+posture = "standing"
+alert_toward = [80, 58]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = "bay"

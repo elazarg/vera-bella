@@ -4,7 +4,7 @@ Status: December 2026 (docs/09 WP 2.7, decision D5). Who it is for: anyone addin
 engagement, a drill or a historical action to an era pack. A scenario is now a TOML file in
 its pack, `data/eras/<pack>/scenarios/<name>.toml`. You don't write Rust and you don't edit a
 list. The Rust scenarios (`crates/sim/src/scenarios/<era>/*.rs`) are still there for anything
-that needs code, and both kinds appear in the same lists (`scenario::all`).
+that needs code (§6), and both kinds appear in the same lists (`scenario::all`).
 
 Converted so far, each producing exactly the same runs as the Rust version it replaced
 (`rb fingerprint --vs`, seeds 1-3, IDENTICAL):
@@ -12,7 +12,12 @@ Converted so far, each producing exactly the same runs as the Rust version it re
 | file | kind | shows |
 |---|---|---|
 | `data/eras/1944/scenarios/hedgerow.toml` | battle (attack) | height formula, vegetation, walls, two platoons, posture, the attack's end rules written out |
+| `data/eras/1944/scenarios/bocage.toml` | battle (attack) | banks (earth + hedge walls), crops from a field formula with `floor` and `%`, a firing port at each man's place, gates cut after the ports |
+| `data/eras/1944/scenarios/lanzerath.toml` | historical action | a platoon written out man by man in foxholes, briefed orders held back (`fire_at_will = false`), renamed table platoons of a custom quality, a second wave at 20 min (`at_s`) |
+| `data/eras/1944/scenarios/brecourt.toml` | historical action | a zig-zag trench and men put on it (`on_trench`), gun and MG pits, teams and sections with their own quality, an attached MG section with a `--no-bar` variant, named points, an order sequence (move, then assault at 60 s) |
+| `data/eras/1944/scenarios/cqb-pair-supported.toml` | close-combat exercise | a headquarters without men over a pair and an MG team, men alert from the start, facing `{ toward = ... }` |
 | `data/eras/1944/scenarios/drill-squad-us.toml` | training-field drill | a lone squad in file, a timetable of formation changes, the drill's end rules |
+| `data/eras/1916/scenarios/raid-1916.toml` | battle (raid) | night, wire with gaps, a box barrage with its lifts (`[[fire]]`), orders on a whistle code (`on_code`), orders to a table's squads, men added to a table's squad, the garrison placed man by man along the trench |
 | `data/eras/napoleonic/scenarios/maida-1806.toml` | historical action | formed bodies in close order (line and column), wind, the built-in attack rules |
 
 The parser is in `crates/data/src/scenario.rs` (formulas: `crates/data/src/expr.rs`), the
@@ -162,6 +167,142 @@ the force's), `assault` (obj; formed bodies also to_x / to_y), `support_by_fire`
 target), `suppress` (target), `withdraw` (to), `rally` (at). Every order also takes
 `fire_at_will` (default true).
 
+### 2.1 Units written out man by man
+
+When no organisation table fits (a single team, a squad of picked men, a gun battery, a
+platoon whose men each have a foxhole), write the unit out. A force with `side` and `name`
+instead of `unit` is such a unit; its men are `[[force.man]]` and its sub-units
+`[[force.subunit]]`, which nest (`[[force.subunit.subunit]]`, `[[force.subunit.man]]`). A
+sub-unit may also be a table's platoon (`unit = "us_platoon"`, `at`, `facing`), which gives a
+company of platoons; written-out sub-units under a table force are attached weapons (an MG
+section, a mortar team).
+
+```toml
+[points]                     # named points: any point may be written as its name
+entry = [125, 296.6]
+
+[[force]]
+label = "E Co. (Winters)"
+side = "us"                  # an army of pack.toml `sides`, or its index
+name = "E Co. (Winters)"     # the unit's name (shown in logs and the viewer)
+echelon = "platoon"          # team | squad | platoon | company; default platoon (sub-units: squad)
+# formation = "wedge"        # the unit's formation; default wedge
+# interval_m = 10            # default 10
+at = [92, 228]               # the force's place: default for its orders' places
+facing = "north"             # also degrees, { rad = -1.77 } or { toward = [x, y] } (from `at`)
+quality = { hold_mrad = 0.75, training_months = 20, proficiency = 0.75, cohesion = 0.8 }   # or a preset name
+posture = "kneeling"         # every man of the force, sub-units included
+# briefed = true             # every man holds the unit's orders from the start, not only its leader
+
+[[force.man]]                # built in file order: the unit, its men, then its sub-units
+role = "PlatoonLeader"       # a role of org/roles.toml (PlatoonLeader, SquadLeader, Rifleman, MgGunner, ...)
+weapon = "M1 rifle"          # a weapon of the pack's catalogue
+spare = 150                  # rounds besides the loaded magazine; default 0
+grenades = 4                 # default 0
+at = [92, 228]
+# facing = ...               # default the unit's
+# posture = "prone"          # this man's own (after the force's)
+# on_trench = "battery trench"   # y put on that trench's centre line at x (a labelled map.trench)
+# foxhole_cover_m = 0.3      # his own foxhole at his place, with that overhead cover
+# jitter_m = 1.0             # a random offset drawn from the setup stream (sd per axis)
+# jitter_scale = 0.3         # ... times this
+# unless = "no_bar"          # left out under that variant flag (`only`: present only under it)
+# alert_toward = [80, 80]    # alert from the start: fire heard from there a few seconds ago
+
+[[force.subunit]]
+name = "MG section"
+formation = "line"
+# at, facing, quality: default the parent's
+briefed = true
+order = { task = "support_by_fire", pos = [175, 78.6], target = [145, 296.2] }
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "M1919A4"
+spare = 750
+at = [169, 77.5]
+```
+
+A table force can be changed after it is built: `name` and `squad_prefix` rename it and its
+squads, `[[force.man]]` with `squad = 3` adds men to its third squad (no `squad`: to its
+headquarters), `place = [[x, y], ...]` (with `place_on_trench`) and `place_postures` give its
+men, in build order, new places and postures, and `ports = { material = "hedge", y = 100,
+width_m = 1.2 }` cuts a firing port through the wall at each man's place (a `[[map.gap]]` with
+`after_ports = true` is cut after the ports, as gates were in bocage). `commands = false`: the
+unit's leader makes no plan for its sub-units, which keep it as their parent (his whistle
+codes reach them) and take their orders from the file.
+
+### 2.2 Orders, phases and triggers
+
+Each unit (force, sub-unit, or a table's squad through `[[force.squad]] squad = N`) has a list
+of orders, all known from the start, each with its trigger:
+
+```toml
+[[force.subunit.orders]]     # (or a single order = { ... })
+task = "move"
+to = "assault_position"
+formation = "column"
+pace = "quick"
+
+[[force.subunit.orders]]
+task = "assault"
+obj = "entry"
+at_s = 60                    # in force from 60 s (default: at once)
+
+[[force.squad.orders]]
+task = "withdraw"
+to = [150, 40]
+on_code = "FallBack"         # when the side's whistle code for that command is heard
+# id = 3102, issued_s = 2    # order id and time of issue (default 1000 × (k + 1) + unit index, and k)
+```
+
+`on_code` takes a command of the side's signal plan (`GetDown`, `FollowMe`, `OpenFire`,
+`CeaseFire`, `Advance`, `FallBack`, `Rally`, `ShiftFire`, `OnMe`, `Halt`, `Forward`): a code
+word or whistle signal heard by the unit. A leader holding a timetabled `withdraw` signals it
+(the raid commander). The timetable (`[[force.timetable]]`) remains for drills.
+
+### 2.3 Trenches, world settings and scripted fire
+
+```toml
+light = "dark_night"         # day | moon | dark_night (rb-senses LIGHT_*) or a level in [0, 1]
+# ambient_db = 40            # ambient noise, dB
+
+[[map.trench]]
+label = "German front trench"
+zigzag = { from = [40, 300], to = [320, 300], legs = 28, swing_m = 1.5 }   # or trace = [[x, y], ...]
+
+[[fire]]                     # area fire to a timetable (rb-core AreaFire): a barrage, a box, its lift
+by = "Raiding party"         # the force whose leader fires it (label or 1-based index)
+munition = "18-pdr HE"       # an area-fire munition of the pack
+from = [110, 300]
+to = [255, 300]
+start_s = 180
+end_s = 240
+rounds_per_min = 16
+sd_along_m = 5               # 1-sd error of the fall along the line and across it
+sd_across_m = 20
+
+[[smoke]]                    # a smoke cloud on the field
+kind = "hc"                  # hc | wp | nb39
+at = [200, 300]
+sigma_m = 15
+height_m = 8
+centre_depth = 4             # optical depth through the centre (3 or more is opaque)
+emit_until_s = 600
+# born_s = 0
+
+[[flare]]                    # an illuminating flare
+by = "Garrison"
+at = [180, 260]
+from_s = 300
+until_s = 340
+radius_m = 120
+level = 0.2
+```
+
+Dug positions (`trench`, `foxhole`, `mg_pit`, `gun_pit`) are dug in the order their keys
+first appear in the file; a pit can sit on a trench (`on_trench = "label"`, as `at`'s y).
+
 ## 3. Formulas
 
 `height` and each vegetation `where` are formulas in `x` and `y`, evaluated at every grid
@@ -226,9 +367,10 @@ the drill rules.
 1. **Ground (15 min).** Size, cell 4 m, relief. Build the height from two or three shapes (§3),
    then vegetation, then walls. Put sources or a grade-D note in comments.
 2. **Forces (10 min).** Use units from the pack's organisation tables (`rb check-pack` lists
-   them: `[unit.*]`, `[formed.*]`). The table's army sets the side. Set where each force
+   them: `[unit.*]`, `[formed.*]`), or write a unit out man by man (§2.1). The table's army sets the side. Set where each force
    stands and which way it faces, plus posture or limits if men must stay behind cover.
-3. **Orders (10 min).** Give one order each, or a timetable for a scripted exercise.
+3. **Orders (10 min).** Give each unit its order, or a sequence with triggers (§2.2), or a
+   timetable for a scripted exercise. Barrages, smoke, flares and the light: §2.3.
 4. **End (5 min).** Pick a `kind`, the attacker and the objective. Add `[[outcome.end]]` only
    if the built-in rules don't fit.
 5. **Check (1 min).** `rb check-pack data/eras/<pack>` must report `ok   scenario files` and
@@ -239,7 +381,8 @@ the drill rules.
    validation bands to the pack's `validation.toml` if it is a historical action. Commit it
    with `tools/commit.sh`.
 
-The errors `rb check-pack` reports name the file and the entry, for example:
+`rb check-pack` reports every problem of a file, one line each (not only the first), naming the
+file and the entry, for example:
 
 ```
 FAIL scenario file: scenarios/my-fight.toml: force[2].unit: no organisation table us_platon
@@ -251,32 +394,32 @@ FAIL scenario file: scenarios/my-fight.toml: scenario: unknown key sumary
 
 ## 6. What the format cannot express yet (use a Rust scenario)
 
-- **Scripted events during the run.** The 1916 raid's barrage timetable and box barrage
-  (`AreaFire`), lifts, and orders triggered by code words or signals (`Trigger::OnCode`) are
-  out of reach. Only times are available (`timetable`).
-- **Ground generated by code.** Ground that follows a trench trace generator, the march
-  terrain's road network, or cells set from integer arithmetic (bocage crop fields) can't be
-  written. Roads, rivers, water and buildings have no terrain model to describe yet. Walls
-  already block movement under a rule flag that the terrain work owns, and there is no
-  building feature. The format will gain them once rb-core has them.
-- **Per-man placement.** Bocage cuts a firing port at each man's place after building, and
-  Lanzerath, Brécourt and the CQB exercises place men and weapons one by one. A file can only
-  place whole tables (platoon, lone squad, formed body).
-- **Units below or above the tables.** There is no single team, company or battalion of
-  platoons with its own headquarters, no attached weapons such as an MG section or mortars,
-  and no vehicles or guns: the organisation tables have none yet.
-- **A phase plan.** Phase lines, rally points and triggers other than time (an objective
-  taken, a casualty share) can't be written, and neither can a second order issued on an
-  event. Each force has one order or a fixed timetable.
-- **Results beyond the six above.** For example, there is no "draw" or "attacker repulsed".
-  rb-sim `stats::Outcome` would need them.
-- **Quality and kit variants by scenario.** `quality` replaces the run's `--quality` for a
-  force. There is no "default unless the run says otherwise", and there is no per-force kit
-  change (spare ammunition, grenades).
-- **Fields the Rust scenarios set by hand.** World light (night, dusk), `World::fires`, and
-  smoke at the start can't be set.
+- **Triggers other than time and code words.** The sim's orders take effect at once, at a time
+  or on a whistle code (rb-core `Trigger`: `Now`, `AtTime`, `OnCode`). An order on a unit
+  reaching a phase line, on the enemy seen, on a casualty share or on an objective taken needs
+  new triggers in rb-core and the doctrine that checks them; phase lines and rally points as
+  such have nothing to act on until then (a rally point is a `rally` order's place).
+- **Ground generated by code.** The march terrain's road network and cells set from data
+  tables can't be written. Roads, rivers, water and buildings have no terrain model to
+  describe yet. Walls blocking movement is a rule of the terrain work, not of the file.
+- **Vehicles and guns.** No organisation table or person has them yet.
+- **Results beyond the six above.** There is no "draw" or "attacker repulsed": rb-sim
+  `stats::Outcome` would need them (none of the converted scenarios needs one).
+- **Quality and kit by scenario.** A force's `quality` replaces the run's `--quality`;
+  there is no "default unless the run says otherwise". Kit is per man written out (weapon,
+  spare rounds, grenades); a table force's kit can't be changed.
+- **Scripted events other than fire, smoke and flares.** A barrage's lift is two `[[fire]]`
+  entries; there is no fire plan that lifts on a code word or a phase line, no reinforcement
+  arriving at a time (a force's order `at_s` only holds it back), and no dugouts.
 
-Differences from the Rust builders: the `squad_file` layout honours `--no-whistles` and the
-variant flags, where `drills::lone_squad` ignores both. Runs without those flags are
+Remaining Rust scenarios, and why: `approach`, `counterattack`, `meeting`, `relay`, `relay2`,
+`march` (generated ground or command tests that read the run's flags), the drills under
+`1944/drills/` and the other CQB exercises (they could be converted now with §2.1; each is a
+few minutes of writing), `sides.rs` (constants).
+
+Differences from the Rust builders: the `squad_file` layout and written-out units honour
+`--no-whistles` (empty signal plans), where `drills::lone_squad`, Lanzerath's, the raid's
+covering party and the CQB exercises' Rust builders ignored it; `squad_file` honours the variant
+flags, where `drills::lone_squad` ignored them. Runs without those flags are
 identical. A data scenario always takes its side names from the pack (`pack.toml` `sides`);
 for 1944 these are the same names the Rust builders use.

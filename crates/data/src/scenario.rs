@@ -1,18 +1,22 @@
 //! Scenario files of a pack (`scenarios/<name>.toml`, docs/09 D5 and WP 2.7; how to write one:
-//! docs/11-scenario-authoring.md): presentation, map, forces, orders and named end conditions,
-//! parsed and checked here into a [`ScenarioDef`] that rb-sim (`scenario_data`) builds.
+//! docs/11-scenario-authoring.md): presentation, map, forces, orders, world settings and named
+//! end conditions, parsed and checked here into a [`ScenarioDef`] that rb-sim (`scenario_data`)
+//! builds.
 //!
 //! A scenario file is not merged into the pack's root table (each file is one scenario, its
 //! keys at top level); it is part of the pack's hash. Every table is checked for unknown keys,
-//! every organisation table or formed body against the pack, every point against the map.
+//! every organisation table or formed body against the pack, every point against the map. A
+//! file with several problems reports every one of them (one line each), not only the first.
 use crate::expr::Expr;
 use crate::read;
 use crate::{err, Error, Pack, Result, Table, Value};
-use rb_core::c2::Task;
-use rb_core::org::Formation;
+use rb_core::c2::{Command, Task};
+use rb_core::org::{Billet, Echelon, Formation};
 use rb_core::person::{Pace, Posture};
 use rb_core::terrain::{Excavation, Material, Obstacle, Wall};
+use rb_core::world::SmokeKind;
 use rb_core::V2;
+use std::cell::RefCell;
 use std::f64::consts::{FRAC_PI_2, PI};
 
 /// A scenario as written in its file, checked.
@@ -39,7 +43,17 @@ pub struct ScenarioDef {
     pub wind: Option<V2>,
     /// Blank fire (training-field drills: weapons fire, no round is resolved).
     pub blank_fire: bool,
+    /// Ambient light at the start (`None`: daylight).
+    pub light: Option<LightDef>,
+    /// Ambient noise, dB (`None`: the world's default).
+    pub ambient_db: Option<f64>,
     pub forces: Vec<ForceDef>,
+    /// Area fire to a timetable (barrages, box barrages and their lifts).
+    pub fires: Vec<FireDef>,
+    /// Smoke clouds on the field from the start (or from their time).
+    pub smoke: Vec<SmokeDef>,
+    /// Illuminating flares to a timetable.
+    pub flares: Vec<FlareDef>,
     pub outcome: OutcomeDef,
 }
 
@@ -47,6 +61,11 @@ pub const SECTIONS: &[&str] = &["history", "battle", "drill", "cqb", "other"];
 pub const KINDS: &[&str] = &["attack", "meeting", "exercise", "raid"];
 /// Results an end condition may give (rb-sim `stats::Outcome`).
 pub const RESULTS: &[&str] = &["attacker_took_objective", "defender_held", "attacker_broken", "defender_broken", "time_limit", "withdrew"];
+/// Named light levels (rb-senses `LIGHT_*`).
+pub const LIGHTS: &[&str] = &["day", "moon", "dark_night"];
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum LightDef { Named(&'static str), Level(f64) }
 
 #[derive(Clone, Debug)]
 pub struct MapDef {
@@ -59,10 +78,13 @@ pub struct MapDef {
     /// In file order: where several cover a cell, the last wins.
     pub vegetation: Vec<Vegetation>,
     pub walls: Vec<Wall>,
+    /// Dug positions in file order (trenches, foxholes, MG and gun pits as they come).
     pub excavations: Vec<Excavation>,
     pub obstacles: Vec<Obstacle>,
     /// Gaps cut through walls of a material after every wall is placed.
     pub gaps: Vec<Gap>,
+    /// Gaps cut after the forces' firing ports (`after_ports = true`).
+    pub late_gaps: Vec<Gap>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -73,6 +95,18 @@ pub struct Vegetation { pub area: Expr, pub height_m: f32, pub extinction: f32 }
 
 #[derive(Clone, Debug)]
 pub struct Gap { pub material: Material, pub at: Vec<V2>, pub width_m: f64 }
+
+/// A labelled trench line men or pits can be put on (`on_trench`): its centre line, and the y
+/// given past its ends (a zig-zag's nominal line, or the trace's last point).
+#[derive(Clone, Debug)]
+struct TrenchLine { label: String, trace: Vec<V2>, past_end_y: f64 }
+
+impl TrenchLine {
+    /// y of the centre line at x (the first leg reaching x; clamped within it).
+    fn y_at(&self, x: f64) -> f64 {
+        self.trace.windows(2).find(|s| x <= s[1].x).map_or(self.past_end_y, |s| s[0].y + (s[1].y - s[0].y) * ((x - s[0].x) / (s[1].x - s[0].x)).clamp(0.0, 1.0))
+    }
+}
 
 /// How a force's men are put on the ground.
 #[derive(Clone, Debug, PartialEq)]
@@ -85,31 +119,121 @@ pub enum Body {
     /// A formed body (`[formed.<id>]`) in close order: `companies` of them (default all),
     /// `per_row` abreast (default all: in line), front centre at `at`.
     Formed { id: &'static str, companies: Option<usize>, per_row: Option<usize> },
+    /// A unit written out man by man (`name`, `echelon`, `[[force.man]]`): a team, a squad,
+    /// a headquarters without men of its own over `[[force.subunit]]`s.
+    Custom { name: &'static str, echelon: Echelon, formation: Formation, interval_m: f64 },
 }
+
+/// Troop quality: a preset name (rb-sim `Quality::PRESETS`) or the four values.
+#[derive(Clone, Debug, PartialEq)]
+pub enum QualityDef {
+    Named(&'static str),
+    Custom { hold_mrad: f64, training_months: f64, proficiency: f64, cohesion: f64 },
+}
+
+/// One man, written out.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ManDef {
+    pub role: Billet,
+    pub weapon: &'static str,
+    pub spare: u32,
+    pub grenades: u32,
+    /// Where he stands (y already put on the trench for `on_trench`), and his facing.
+    pub at: V2,
+    pub facing: Option<f64>,
+    pub posture: Option<Posture>,
+    /// Variant flags: left out when `unless` is set, present only when `only` is set.
+    pub unless: Option<&'static str>,
+    pub only: Option<&'static str>,
+    /// Placement jitter: sd per axis, m, and a factor applied to the drawn offset.
+    pub jitter: Option<(f64, f64)>,
+    /// His own foxhole at his place, with this overhead cover, m.
+    pub foxhole: Option<f64>,
+    /// Alert from the start (fire heard a few seconds ago from this point).
+    pub alert_toward: Option<V2>,
+    /// For a table force: into this squad of the table (1-based); default its headquarters.
+    pub squad: Option<usize>,
+}
+
+/// A sub-unit of a force, built after the force's own men: written out man by man, or an
+/// organisation table's platoon (a company of platoons).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SubunitDef {
+    pub body: Body,
+    pub at: V2,
+    pub facing: f64,
+    /// Name, and a prefix for its squads' names (table platoons).
+    pub name: Option<&'static str>,
+    pub squad_prefix: Option<&'static str>,
+    pub quality: Option<QualityDef>,
+    pub men: Vec<ManDef>,
+    pub subunits: Vec<SubunitDef>,
+    pub orders: Vec<OrderDef>,
+    pub briefed: bool,
+}
+
+/// Orders for one squad of a table force (`[[force.squad]]`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SquadOrders { pub squad: usize, pub orders: Vec<OrderDef>, pub briefed: bool }
+
+/// Firing ports cut through walls of `material` at each man's place, on the line `x = ` or
+/// `y = ` (a hedge bank the men lie behind).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ports { pub material: Material, pub x: Option<f64>, pub y: Option<f64>, pub width_m: f64 }
 
 #[derive(Clone, Debug)]
 pub struct ForceDef {
+    pub label: &'static str,
     pub body: Body,
-    /// Side index (the army of its table, pack.toml `sides`).
+    /// Side index (the army of its table, pack.toml `sides`; `side` for a written-out unit).
     pub side: u8,
     pub at: V2,
     /// Facing, rad.
     pub facing: f64,
-    /// A troop quality preset that replaces the run's for this force (rb-sim `Quality::PRESETS`).
-    pub quality: Option<&'static str>,
+    /// Troop quality that replaces the run's for this force.
+    pub quality: Option<QualityDef>,
+    /// Renames: the force's unit, and a prefix for its squads' names.
+    pub name: Option<&'static str>,
+    pub squad_prefix: Option<&'static str>,
     /// After building: every man's posture, his squads' formation, and limits on where he
     /// stands (`[x_min, x_max, y_min, y_max]`: keep men on their side of a wall).
     pub posture: Option<Posture>,
     pub squad_formation: Option<Formation>,
     pub limits: [Option<f64>; 4],
-    /// The order it starts with (`order`), or its timetable (`[[force.timetable]]`, each order
-    /// in force from its time).
-    pub order: Option<OrderDef>,
+    /// Men written out: a written-out unit's own, or men added to a table's units.
+    pub men: Vec<ManDef>,
+    pub subunits: Vec<SubunitDef>,
+    /// Places (and postures) given to the force's men in build order, after building.
+    pub place: Vec<V2>,
+    pub place_postures: Vec<Posture>,
+    /// The orders it holds from the start (`order`, `[[force.orders]]`), each with its trigger.
+    pub orders: Vec<OrderDef>,
+    /// Every man of the unit holds its orders from the start (briefed), not only its leader.
+    pub briefed: bool,
+    /// Orders of the table's squads.
+    pub squad_orders: Vec<SquadOrders>,
+    /// The timetable (`[[force.timetable]]`, each order in force from its time; drills).
     pub timetable: Vec<(f64, OrderDef)>,
+    /// `commands = false`: the leader makes no plan for its sub-units (they keep it as their
+    /// parent for its signals but take their orders from the file).
+    pub commands: bool,
+    pub ports: Option<Ports>,
 }
 
+/// When an order takes effect.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TriggerDef { Now, At(f64), Code(Command) }
+
 #[derive(Clone, Debug, PartialEq)]
-pub struct OrderDef { pub task: TaskDef, pub fire_at_will: bool }
+pub struct OrderDef {
+    pub task: TaskDef,
+    pub fire_at_will: bool,
+    pub trigger: TriggerDef,
+    /// Order id and time of issue (default: 1000 × (k + 1) + the unit's index, and k, for the
+    /// unit's k-th order).
+    pub id: Option<u64>,
+    pub issued_s: Option<f64>,
+}
 
 /// A task, with what it may leave to the force: a defence's place and facing (default: the
 /// force's, or each company's own for a formed body), an assault straight on to a line.
@@ -131,6 +255,26 @@ impl TaskDef {
         }
     }
 }
+
+/// Area fire (rb-core `AreaFire`), fired by the leader of force `by` (index).
+#[derive(Clone, Debug, PartialEq)]
+pub struct FireDef {
+    pub by: usize,
+    pub munition: &'static str,
+    pub a: V2,
+    pub b: V2,
+    pub start_s: f64,
+    pub end_s: f64,
+    pub rounds_per_min: f64,
+    pub sd_along_m: f64,
+    pub sd_across_m: f64,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SmokeDef { pub kind: SmokeKind, pub at: V2, pub sigma_m: f64, pub height_m: f64, pub centre_depth: f64, pub born_s: f64, pub emit_until_s: f64 }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct FlareDef { pub by: usize, pub at: V2, pub from_s: f64, pub until_s: f64, pub radius_m: f64, pub level: f64 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum SideRef { Attacker, Defender, Index(u8) }
@@ -173,12 +317,19 @@ pub enum Cond {
 
 // ------------------------------------------------------------------ parsing
 
-/// Facing from a compass word (`north` is +y) or degrees counter-clockwise from +x (east).
-/// Multiples of 90° give exactly the constants a Rust builder writes (`FRAC_PI_2`, `-FRAC_PI_2`
-/// for south or 270°, `PI` for west).
+/// A facing as written: a compass word (`north` is +y), degrees counter-clockwise from +x
+/// (east), `{ rad = r }`, or `{ toward = [x, y] }` (from the place it belongs to).
+#[derive(Clone, Copy, Debug)]
+enum FacingDef { Rad(f64), Toward(V2) }
+impl FacingDef {
+    fn from(self, at: V2) -> f64 { match self { FacingDef::Rad(r) => r, FacingDef::Toward(p) => (p - at).angle() } }
+}
+
+/// Facing from a compass word or degrees. Multiples of 90° give exactly the constants a Rust
+/// builder writes (`FRAC_PI_2`, `-FRAC_PI_2` for south or 270°, `PI` for west).
 pub fn facing(v: &Value, ctx: &str) -> Result<f64> {
     if let Some(s) = v.as_str() {
-        return Ok(match s { "north" => FRAC_PI_2, "south" => -FRAC_PI_2, "east" => 0.0, "west" => PI, _ => return err(format!("{ctx}: facing {s:?}: north, south, east, west or degrees")) })
+        return Ok(match s { "north" => FRAC_PI_2, "south" => -FRAC_PI_2, "east" => 0.0, "west" => PI, _ => return err(format!("{ctx}: facing {s:?}: north, south, east, west, degrees, {{ rad = r }} or {{ toward = [x, y] }}")) })
     }
     let d = read::num_of(v, ctx)?;
     let r = d.rem_euclid(360.0);
@@ -193,6 +344,15 @@ fn pace(s: &str, ctx: &str) -> Result<Pace> {
 }
 fn posture(s: &str, ctx: &str) -> Result<Posture> {
     Ok(match s { "standing" => Posture::Standing, "kneeling" => Posture::Kneeling, "prone" => Posture::Prone, _ => return err(format!("{ctx}: posture {s:?}: standing, kneeling or prone")) })
+}
+/// A command a whistle code can stand for (as the signal plans name them).
+fn command(s: &str, ctx: &str) -> Result<Command> {
+    Ok(match s {
+        "GetDown" => Command::GetDown, "FollowMe" => Command::FollowMe, "OpenFire" => Command::OpenFire, "CeaseFire" => Command::CeaseFire,
+        "Advance" => Command::Advance, "FallBack" => Command::FallBack, "Rally" => Command::Rally, "ShiftFire" => Command::ShiftFire,
+        "OnMe" => Command::OnMe, "Halt" => Command::Halt, "Forward" => Command::Forward,
+        _ => return err(format!("{ctx}: {s:?}: a command of the signal plan (GetDown, FollowMe, OpenFire, CeaseFire, Advance, FallBack, Rally, ShiftFire, OnMe, Halt, Forward)")),
+    })
 }
 
 /// A number written for an `f32` field, rounded once from its text (as a Rust `f32` literal).
@@ -209,21 +369,63 @@ struct Ctx<'p> {
     width: f64,
     depth: f64,
     sides: &'p [&'static str],
+    /// Named points (`[points]`).
+    points: Vec<(&'static str, V2)>,
+    trenches: Vec<TrenchLine>,
+    /// Force labels in file order (`by = "label"`).
+    labels: Vec<&'static str>,
+    /// Every problem found so far, one line each.
+    errs: RefCell<Vec<String>>,
 }
 
 impl Ctx<'_> {
-    fn point(&self, v: &Value, ctx: &str) -> Result<V2> {
-        let (x, y) = read::pair(v, ctx)?;
+    /// Keep going past an error: record it, return `None`.
+    fn ok<T>(&self, r: Result<T>) -> Option<T> {
+        match r { Ok(v) => Some(v), Err(e) => { if !e.0.is_empty() { self.errs.borrow_mut().push(e.0) } None } }
+    }
+    /// Unknown keys are recorded, not fatal.
+    fn only(&self, t: &Table, known: &[&str], ctx: &str) {
+        for k in t.keys().filter(|k| !known.contains(k)) { self.errs.borrow_mut().push(format!("{ctx}: unknown key {k}")); }
+    }
+    fn check(&self, x: f64, y: f64, ctx: &str) -> Result<V2> {
         if !(0.0..=self.width).contains(&x) || !(0.0..=self.depth).contains(&y) {
             return err(format!("{ctx}: [{x}, {y}] is outside the map (0..{} × 0..{} m)", self.width, self.depth))
         }
         Ok(V2::new(x, y))
+    }
+    /// A point: `[x, y]`, or the name of a `[points]` entry.
+    fn point(&self, v: &Value, ctx: &str) -> Result<V2> {
+        if let Some(s) = v.as_str() {
+            return self.points.iter().find(|p| p.0 == s).map(|p| p.1).ok_or_else(|| Error(format!("{ctx}: no point {s:?} in [points]{}", if self.points.is_empty() { String::new() } else { format!(" ({})", self.points.iter().map(|p| p.0).collect::<Vec<_>>().join(", ")) })))
+        }
+        let (x, y) = read::pair(v, ctx)?;
+        self.check(x, y, ctx)
     }
     fn point_at(&self, t: &Table, key: &str, ctx: &str) -> Result<V2> { self.point(read::get(t, key, ctx)?, &format!("{ctx}.{key}")) }
     fn opt_point(&self, t: &Table, key: &str, ctx: &str) -> Result<Option<V2>> { t.get(key).map(|_| self.point_at(t, key, ctx)).transpose() }
     fn points(&self, t: &Table, key: &str, ctx: &str) -> Result<Vec<V2>> {
         read::array(t, key, ctx)?.iter().enumerate().map(|(i, v)| self.point(v, &format!("{ctx}.{key}[{i}]"))).collect()
     }
+    fn trench(&self, label: &str, ctx: &str) -> Result<&TrenchLine> {
+        self.trenches.iter().find(|t| t.label == label).ok_or_else(|| Error(format!("{ctx}: no trench labelled {label:?} before this entry (map.trench label)")))
+    }
+    /// A point at `key`, with its y put on the trench named by `on_trench` (if given).
+    fn place(&self, t: &Table, key: &str, ctx: &str) -> Result<V2> {
+        let p = self.point_at(t, key, ctx)?;
+        match opt_str(t, "on_trench", ctx)? { None => Ok(p), Some(l) => self.check(p.x, self.trench(l, &format!("{ctx}.on_trench"))?.y_at(p.x), &format!("{ctx}.{key} on the trench")) }
+    }
+    fn facing_def(&self, v: &Value, ctx: &str) -> Result<FacingDef> {
+        if let Some(t) = v.as_table() {
+            read::only(t, &["rad", "toward"], ctx)?;
+            return match (t.get("rad"), t.get("toward")) {
+                (Some(_), None) => Ok(FacingDef::Rad(read::num(t, "rad", ctx)?)),
+                (None, Some(_)) => Ok(FacingDef::Toward(self.point_at(t, "toward", ctx)?)),
+                _ => err(format!("{ctx}: {{ rad = r }} or {{ toward = [x, y] }}")),
+            }
+        }
+        facing(v, ctx).map(FacingDef::Rad)
+    }
+    fn facing_at(&self, t: &Table, key: &str, from: V2, ctx: &str) -> Result<f64> { Ok(self.facing_def(read::get(t, key, ctx)?, &format!("{ctx}.{key}"))?.from(from)) }
     /// A side: an army id of pack.toml `sides`, or its index.
     fn side(&self, v: &Value, ctx: &str) -> Result<u8> {
         if let Some(s) = v.as_str() {
@@ -238,6 +440,14 @@ impl Ctx<'_> {
             Some("defender") => Ok(SideRef::Defender),
             _ => self.side(v, ctx).map(SideRef::Index),
         }
+    }
+    /// A force by its label (or 1-based index).
+    fn force_ref(&self, v: &Value, ctx: &str) -> Result<usize> {
+        if let Some(s) = v.as_str() {
+            return self.labels.iter().position(|l| *l == s).ok_or_else(|| Error(format!("{ctx}: no force labelled {s:?}")))
+        }
+        let i = read::int_of(v, ctx)? as usize;
+        if (1..=self.labels.len()).contains(&i) { Ok(i - 1) } else { err(format!("{ctx}: force {i}: there are {}", self.labels.len())) }
     }
 }
 
@@ -257,66 +467,112 @@ fn tables<'t>(t: &'t Table, key: &str, ctx: &str) -> Result<Vec<(String, &'t Tab
         v.as_table().map(|x| (c.clone(), x)).ok_or_else(|| Error(format!("{c}: expected a table")))
     }).collect()
 }
+fn quality(v: &'static Value, ctx: &str) -> Result<QualityDef> {
+    if let Some(s) = v.as_str() { return Ok(QualityDef::Named(s)) }
+    let t = v.as_table().ok_or_else(|| Error(format!("{ctx}: a preset name or {{ hold_mrad, training_months, proficiency, cohesion }}")))?;
+    read::only(t, &["hold_mrad", "training_months", "proficiency", "cohesion"], ctx)?;
+    Ok(QualityDef::Custom { hold_mrad: read::num(t, "hold_mrad", ctx)?, training_months: read::num(t, "training_months", ctx)?, proficiency: read::num(t, "proficiency", ctx)?, cohesion: read::num(t, "cohesion", ctx)? })
+}
+fn opt_quality(t: &'static Table, ctx: &str) -> Result<Option<QualityDef>> { t.get("quality").map(|v| quality(v, &format!("{ctx}.quality"))).transpose() }
 
 fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     let ctx = "map";
-    read::only(t, &["size_m", "cell_m", "relief", "height", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap"], ctx)?;
+    c.only(t, &["size_m", "cell_m", "relief", "height", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap"], ctx);
     let (width_m, depth_m) = read::pair(read::get(t, "size_m", ctx)?, "map.size_m")?;
     if width_m <= 0.0 || depth_m <= 0.0 || width_m > 20_000.0 || depth_m > 20_000.0 { return err("map.size_m: each side must be in (0, 20000] m") }
-    let cell_m = read::num(t, "cell_m", ctx)?;
-    if !(0.5..=50.0).contains(&cell_m) { return err("map.cell_m: must be in [0.5, 50] m") }
     (c.width, c.depth) = (width_m, depth_m);
-    let relief = match t.get("relief") {
-        None => Relief::None,
-        Some(Value::Str(s)) if s == "open_field" => Relief::OpenField,
-        Some(v @ Value::Num(_)) => Relief::M(read::num_of(v, "map.relief")?),
-        Some(_) => return err("map.relief: \"open_field\" or a number of metres"),
-    };
-    let height = t.get("height").map(|_| expr(t, "height", ctx)).transpose()?;
+    let cell_m = c.ok(read::num(t, "cell_m", ctx).and_then(|v| if (0.5..=50.0).contains(&v) { Ok(v) } else { err("map.cell_m: must be in [0.5, 50] m") })).unwrap_or(4.0);
+    let relief = c.ok(match t.get("relief") {
+        None => Ok(Relief::None),
+        Some(Value::Str(s)) if s == "open_field" => Ok(Relief::OpenField),
+        Some(v @ Value::Num(_)) => read::num_of(v, "map.relief").map(Relief::M),
+        Some(_) => err("map.relief: \"open_field\" or a number of metres"),
+    }).unwrap_or(Relief::None);
+    let height = t.get("height").and_then(|_| c.ok(expr(t, "height", ctx)));
     let mut vegetation = vec![];
-    for (vc, v) in tables(t, "vegetation", ctx)? {
-        read::only(v, &["label", "where", "height_m", "extinction"], &vc)?;
-        vegetation.push(Vegetation { area: expr(v, "where", &vc)?, height_m: num32(v, "height_m", &vc)?, extinction: num32(v, "extinction", &vc)? });
+    for (vc, v) in c.ok(tables(t, "vegetation", ctx)).unwrap_or_default() {
+        c.only(v, &["label", "where", "height_m", "extinction"], &vc);
+        if let Some(x) = c.ok((|| Ok(Vegetation { area: expr(v, "where", &vc)?, height_m: num32(v, "height_m", &vc)?, extinction: num32(v, "extinction", &vc)? }))()) { vegetation.push(x) }
     }
     let mut walls = vec![];
-    for (wc, w) in tables(t, "wall", ctx)? {
-        read::only(w, &["label", "from", "to", "height_m", "thickness_m", "material"], &wc)?;
-        walls.push(Wall { a: c.point_at(w, "from", &wc)?, b: c.point_at(w, "to", &wc)?, height_m: read::num(w, "height_m", &wc)?, thickness_m: read::num(w, "thickness_m", &wc)?, material: material(read::string(w, "material", &wc)?, &wc)? });
+    for (wc, w) in c.ok(tables(t, "wall", ctx)).unwrap_or_default() {
+        c.only(w, &["label", "from", "to", "height_m", "thickness_m", "material"], &wc);
+        if let Some(x) = c.ok((|| Ok(Wall { a: c.point_at(w, "from", &wc)?, b: c.point_at(w, "to", &wc)?, height_m: read::num(w, "height_m", &wc)?, thickness_m: read::num(w, "thickness_m", &wc)?, material: material(read::string(w, "material", &wc)?, &wc)? }))()) { walls.push(x) }
     }
+    // Dug positions in the order their keys first appear in the file.
     let mut excavations = vec![];
-    for (ec, e) in tables(t, "trench", ctx)? {
-        read::only(e, &["label", "trace"], &ec)?;
-        let trace = c.points(e, "trace", &ec)?;
-        if trace.len() < 2 { return err(format!("{ec}.trace: a trench needs two points or more")) }
-        excavations.push(Excavation::trench(trace));
-    }
-    for (key, mk) in [("foxhole", 0), ("mg_pit", 1), ("gun_pit", 2)] {
-        for (ec, e) in tables(t, key, ctx)? {
-            read::only(e, &["label", "at", "overhead_cover_m"], &ec)?;
-            let at = c.point_at(e, "at", &ec)?;
-            let cover = opt_num(e, "overhead_cover_m", &ec)?;
-            if mk != 0 && cover.is_some() { return err(format!("{ec}: overhead_cover_m is for foxholes")) }
-            excavations.push(match mk { 0 => Excavation::foxhole(at, cover.unwrap_or(0.0)), 1 => Excavation::mg_pit(at), _ => Excavation::gun_pit(at) });
+    let keys: Vec<String> = t.keys().filter(|k| ["trench", "foxhole", "mg_pit", "gun_pit"].contains(k)).map(str::to_string).collect();
+    for key in keys {
+        for (ec, e) in c.ok(tables(t, &key, ctx)).unwrap_or_default() {
+            if key == "trench" {
+                c.only(e, &["label", "trace", "zigzag"], &ec);
+                if let Some((trace, past)) = c.ok(trench(c, e, &ec)) {
+                    if let Some(l) = opt_str(e, "label", &ec).ok().flatten() { c.trenches.push(TrenchLine { label: l.to_string(), trace: trace.clone(), past_end_y: past }) }
+                    excavations.push(Excavation::trench(trace));
+                }
+                continue
+            }
+            c.only(e, &["label", "at", "on_trench", "overhead_cover_m"], &ec);
+            let r = (|| {
+                let at = c.place(e, "at", &ec)?;
+                let cover = opt_num(e, "overhead_cover_m", &ec)?;
+                if key != "foxhole" && cover.is_some() { return err(format!("{ec}: overhead_cover_m is for foxholes")) }
+                Ok(match key.as_str() { "foxhole" => Excavation::foxhole(at, cover.unwrap_or(0.0)), "mg_pit" => Excavation::mg_pit(at), _ => Excavation::gun_pit(at) })
+            })();
+            if let Some(x) = c.ok(r) { excavations.push(x) }
         }
     }
     let mut obstacles = vec![];
-    for (oc, o) in tables(t, "wire", ctx)? {
-        read::only(o, &["label", "from", "to", "depth_m", "pass_speed_mps", "gaps"], &oc)?;
-        let gaps = match o.get("gaps") { None => vec![], Some(_) => read::array(o, "gaps", &oc)?.iter().map(|g| read::pair(g, &format!("{oc}.gaps"))).collect::<Result<_>>()? };
-        obstacles.push(Obstacle { a: c.point_at(o, "from", &oc)?, b: c.point_at(o, "to", &oc)?, depth_m: read::num(o, "depth_m", &oc)?, pass_speed_mps: read::num(o, "pass_speed_mps", &oc)?, gaps });
+    for (oc, o) in c.ok(tables(t, "wire", ctx)).unwrap_or_default() {
+        c.only(o, &["label", "from", "to", "depth_m", "pass_speed_mps", "gaps"], &oc);
+        let r = (|| {
+            let gaps = match o.get("gaps") { None => vec![], Some(_) => read::array(o, "gaps", &oc)?.iter().map(|g| read::pair(g, &format!("{oc}.gaps"))).collect::<Result<_>>()? };
+            Ok(Obstacle { a: c.point_at(o, "from", &oc)?, b: c.point_at(o, "to", &oc)?, depth_m: read::num(o, "depth_m", &oc)?, pass_speed_mps: read::num(o, "pass_speed_mps", &oc)?, gaps })
+        })();
+        if let Some(x) = c.ok(r) { obstacles.push(x) }
     }
-    let mut gaps = vec![];
-    for (gc, g) in tables(t, "gap", ctx)? {
-        read::only(g, &["label", "material", "at", "width_m"], &gc)?;
-        gaps.push(Gap { material: material(read::string(g, "material", &gc)?, &gc)?, at: c.points(g, "at", &gc)?, width_m: read::num(g, "width_m", &gc)? });
+    let (mut gaps, mut late_gaps) = (vec![], vec![]);
+    for (gc, g) in c.ok(tables(t, "gap", ctx)).unwrap_or_default() {
+        c.only(g, &["label", "material", "at", "width_m", "after_ports"], &gc);
+        let r = (|| Ok((Gap { material: material(read::string(g, "material", &gc)?, &gc)?, at: c.points(g, "at", &gc)?, width_m: read::num(g, "width_m", &gc)? }, read::opt_bool(g, "after_ports", &gc)?)))();
+        if let Some((x, late)) = c.ok(r) { if late { late_gaps.push(x) } else { gaps.push(x) } }
     }
-    Ok(MapDef { width_m, depth_m, cell_m, relief, height, vegetation, walls, excavations, obstacles, gaps })
+    Ok(MapDef { width_m, depth_m, cell_m, relief, height, vegetation, walls, excavations, obstacles, gaps, late_gaps })
 }
 
-fn order(c: &Ctx, t: &Table, ctx: &str, formed: bool, extra: &[&str]) -> Result<OrderDef> {
-    let mut known = vec!["task", "to", "obj", "pos", "target", "at", "facing", "formation", "pace", "fire_at_will", "to_x", "to_y"];
-    known.extend_from_slice(extra);
-    read::only(t, &known, ctx)?;
+/// A trench's centre line: `trace = [[x, y], ...]`, or `zigzag = { from, to, legs, swing_m }`
+/// (legs of equal length along the x axis, the points swinging `swing_m` either side of the
+/// line, the first to the north), and the y given past its ends.
+fn trench(c: &Ctx, e: &Table, ec: &str) -> Result<(Vec<V2>, f64)> {
+    match (e.get("trace"), e.get("zigzag")) {
+        (Some(_), None) => {
+            let trace = c.points(e, "trace", ec)?;
+            if trace.len() < 2 { return err(format!("{ec}.trace: a trench needs two points or more")) }
+            let y = trace[trace.len() - 1].y;
+            Ok((trace, y))
+        }
+        (None, Some(z)) => {
+            let zc = format!("{ec}.zigzag");
+            let z = z.as_table().ok_or_else(|| Error(format!("{zc}: expected {{ from, to, legs, swing_m }}")))?;
+            read::only(z, &["from", "to", "legs", "swing_m"], &zc)?;
+            let (a, b) = (c.point_at(z, "from", &zc)?, c.point_at(z, "to", &zc)?);
+            if a.y != b.y || b.x <= a.x { return err(format!("{zc}: from and to on one line of y, from west to east")) }
+            let legs = read::int(z, "legs", &zc)? as usize;
+            if legs == 0 { return err(format!("{zc}.legs: at least 1")) }
+            let swing = read::num(z, "swing_m", &zc)?;
+            let trace = (0..=legs).map(|k| V2::new(a.x + (b.x - a.x) * k as f64 / legs as f64, a.y + if k % 2 == 0 { swing } else { -swing })).collect();
+            Ok((trace, a.y))
+        }
+        _ => err(format!("{ec}: give trace = [[x, y], ...] or zigzag = {{ from, to, legs, swing_m }}")),
+    }
+}
+
+const ORDER_KEYS: &[&str] = &["task", "to", "obj", "pos", "target", "at", "facing", "formation", "pace", "fire_at_will", "to_x", "to_y", "at_s", "on_code", "id", "issued_s"];
+
+/// One order. `timetable`: inside `[[force.timetable]]` (its `at_s` is the step's time, not a
+/// trigger of this order).
+fn order(c: &Ctx, t: &Table, ctx: &str, formed: bool, from: V2, timetable: bool) -> Result<OrderDef> {
+    read::only(t, ORDER_KEYS, ctx)?;
     let task = read::string(t, "task", ctx)?;
     let allowed: &[&str] = match task {
         "move" => &["to", "formation", "pace"],
@@ -329,14 +585,18 @@ fn order(c: &Ctx, t: &Table, ctx: &str, formed: bool, extra: &[&str]) -> Result<
         "rally" => &["at"],
         _ => return err(format!("{ctx}.task: {task:?}: move, halt, defend, assault, support_by_fire, suppress, withdraw or rally")),
     };
-    if let Some(k) = t.keys().find(|k| !["task", "fire_at_will"].contains(k) && !extra.contains(k) && !allowed.contains(k)) {
+    let common: &[&str] = if timetable { &["task", "fire_at_will", "at_s"] } else { &["task", "fire_at_will", "at_s", "on_code", "id", "issued_s"] };
+    if let Some(k) = t.keys().find(|k| !common.contains(k) && !allowed.contains(k)) {
         return err(format!("{ctx}: {k} is not a field of task {task} (its fields: {})", allowed.join(", ")))
     }
     let p = |k: &str| c.point_at(t, k, ctx);
     let td = match task {
         "move" => TaskDef::Fixed(Task::Move { to: p("to")?, formation: crate::org::formation(read::string(t, "formation", ctx)?, &format!("{ctx}.formation"))?, pace: match opt_str(t, "pace", ctx)? { Some(s) => pace(s, &format!("{ctx}.pace"))?, None => Pace::Walk } }),
         "halt" => TaskDef::Fixed(Task::Halt),
-        "defend" => TaskDef::Defend { pos: c.opt_point(t, "pos", ctx)?, facing: t.get("facing").map(|v| facing(v, &format!("{ctx}.facing"))).transpose()? },
+        "defend" => {
+            let pos = c.opt_point(t, "pos", ctx)?;
+            TaskDef::Defend { pos, facing: t.get("facing").map(|_| c.facing_at(t, "facing", pos.unwrap_or(from), ctx)).transpose()? }
+        }
         "assault" => match (t.get("obj"), opt_num(t, "to_x", ctx)?, opt_num(t, "to_y", ctx)?) {
             (Some(_), None, None) => TaskDef::Fixed(Task::Assault { obj: p("obj")? }),
             (None, x, y) if x.is_some() || y.is_some() => {
@@ -351,12 +611,114 @@ fn order(c: &Ctx, t: &Table, ctx: &str, formed: bool, extra: &[&str]) -> Result<
         "withdraw" => TaskDef::Fixed(Task::Withdraw { to: p("to")? }),
         _ => TaskDef::Fixed(Task::Rally { at: p("at")? }),
     };
-    Ok(OrderDef { task: td, fire_at_will: if t.get("fire_at_will").is_some() { read::boolean(t, "fire_at_will", ctx)? } else { true } })
+    let trigger = if timetable { TriggerDef::Now } else {
+        match (opt_num(t, "at_s", ctx)?, opt_str(t, "on_code", ctx)?) {
+            (None, None) => TriggerDef::Now,
+            (Some(at), None) => TriggerDef::At(at),
+            (None, Some(s)) => TriggerDef::Code(command(s, &format!("{ctx}.on_code"))?),
+            _ => return err(format!("{ctx}: give at_s or on_code, not both")),
+        }
+    };
+    if formed && trigger != TriggerDef::Now { return err(format!("{ctx}: a formed body's order takes effect at once (no at_s, on_code)")) }
+    Ok(OrderDef {
+        task: td, fire_at_will: if t.get("fire_at_will").is_some() { read::boolean(t, "fire_at_will", ctx)? } else { true }, trigger,
+        id: if timetable { None } else { t.get("id").map(|_| read::int(t, "id", ctx)).transpose()? },
+        issued_s: if timetable { None } else { opt_num(t, "issued_s", ctx)? },
+    })
 }
 
+/// A unit's orders: `order = { ... }` or `[[orders]]`, and `briefed`.
+fn orders(c: &Ctx, t: &Table, ctx: &str, formed: bool, from: V2) -> Result<(Vec<OrderDef>, bool)> {
+    let mut v = vec![];
+    if let Some(o) = t.get("order") {
+        let oc = format!("{ctx}.order");
+        let o = o.as_table().ok_or_else(|| Error(format!("{oc}: expected a table {{ task = ... }}")))?;
+        if let Some(x) = c.ok(order(c, o, &oc, formed, from, false)) { v.push(x) }
+    }
+    let list = tables(t, "orders", ctx)?;
+    if !v.is_empty() && !list.is_empty() { return err(format!("{ctx}: give order or [[orders]], not both")) }
+    for (oc, o) in list { if let Some(x) = c.ok(order(c, o, &oc, formed, from, false)) { v.push(x) } }
+    Ok((v, read::opt_bool(t, "briefed", ctx)?))
+}
+
+const MAN_KEYS: &[&str] = &["role", "weapon", "spare", "grenades", "at", "on_trench", "facing", "posture", "unless", "only", "jitter_m", "jitter_scale", "foxhole_cover_m", "alert_toward", "squad", "label"];
+
+fn man(c: &Ctx, t: &'static Table, ctx: &str, facing0: f64) -> Result<ManDef> {
+    c.only(t, MAN_KEYS, ctx);
+    let at = c.place(t, "at", ctx)?;
+    let jitter = match (opt_num(t, "jitter_m", ctx)?, opt_num(t, "jitter_scale", ctx)?) {
+        (None, None) => None,
+        (Some(sd), k) => Some((sd, k.unwrap_or(1.0))),
+        (None, Some(_)) => return err(format!("{ctx}.jitter_scale: give jitter_m too")),
+    };
+    Ok(ManDef {
+        role: crate::org::role(read::string(t, "role", ctx)?, &format!("{ctx}.role"))?,
+        weapon: read::string(t, "weapon", ctx)?,
+        spare: opt_u32(t, "spare", ctx)?.unwrap_or(0),
+        grenades: opt_u32(t, "grenades", ctx)?.unwrap_or(0),
+        at,
+        facing: Some(match t.get("facing") { Some(_) => c.facing_at(t, "facing", at, ctx)?, None => facing0 }),
+        posture: opt_str(t, "posture", ctx)?.map(|s| posture(s, &format!("{ctx}.posture"))).transpose()?,
+        unless: opt_str(t, "unless", ctx)?,
+        only: opt_str(t, "only", ctx)?,
+        jitter,
+        foxhole: opt_num(t, "foxhole_cover_m", ctx)?,
+        alert_toward: c.opt_point(t, "alert_toward", ctx)?,
+        squad: opt_u32(t, "squad", ctx)?.map(|n| n as usize),
+    })
+}
+
+fn men(c: &Ctx, t: &'static Table, ctx: &str, facing0: f64) -> Vec<ManDef> {
+    c.ok(tables(t, "man", ctx)).unwrap_or_default().into_iter().filter_map(|(mc, m)| c.ok(man(c, m, &mc, facing0))).collect()
+}
+
+/// A written-out unit's body (`name`, `echelon`, `formation`, `interval_m`).
+fn custom_body(t: &'static Table, ctx: &str, default_echelon: &str) -> Result<Body> {
+    Ok(Body::Custom {
+        name: read::string(t, "name", ctx)?,
+        echelon: crate::org::echelon(opt_str(t, "echelon", ctx)?.unwrap_or(default_echelon), &format!("{ctx}.echelon"))?,
+        formation: crate::org::formation(opt_str(t, "formation", ctx)?.unwrap_or("wedge"), &format!("{ctx}.formation"))?,
+        interval_m: opt_num(t, "interval_m", ctx)?.unwrap_or(10.0),
+    })
+}
+
+const SUB_KEYS: &[&str] = &["label", "name", "unit", "frontage_m", "squad_prefix", "echelon", "formation", "interval_m", "at", "facing", "quality", "man", "subunit", "order", "orders", "briefed"];
+
+fn subunit(c: &Ctx, t: &'static Table, ctx: &str, at0: V2, facing0: f64) -> Result<SubunitDef> {
+    c.only(t, SUB_KEYS, ctx);
+    let at = c.opt_point(t, "at", ctx)?.unwrap_or(at0);
+    let facing = match t.get("facing") { Some(_) => c.facing_at(t, "facing", at, ctx)?, None => facing0 };
+    let body = match opt_str(t, "unit", ctx)? {
+        Some(org) => {
+            let u = crate::org::unit(c.pack, org).map_err(|e| Error(format!("{ctx}.unit: {e}")))?;
+            let frontage_m = opt_num(t, "frontage_m", ctx)?;
+            if frontage_m.is_none() && matches!(u.squads.spacing, crate::org::Spacing::FrontageShare(_)) { return err(format!("{ctx}: table {org} spreads its squads over a frontage: give frontage_m")) }
+            if t.get("at").is_none() { return err(format!("{ctx}: a table sub-unit needs at")) }
+            Body::Platoon { org: u.id, frontage_m }
+        }
+        None => custom_body(t, ctx, "squad")?,
+    };
+    let custom = matches!(body, Body::Custom { .. });
+    let (orders, briefed) = orders(c, t, ctx, false, at)?;
+    Ok(SubunitDef {
+        name: if custom { None } else { opt_str(t, "name", ctx)? },
+        squad_prefix: opt_str(t, "squad_prefix", ctx)?,
+        quality: opt_quality(t, ctx)?,
+        men: men(c, t, ctx, facing),
+        subunits: c.ok(tables(t, "subunit", ctx)).unwrap_or_default().into_iter().filter_map(|(sc, s)| c.ok(subunit(c, s, &sc, at, facing))).collect(),
+        body, at, facing, orders, briefed,
+    })
+}
+
+const FORCE_KEYS: &[&str] = &["label", "unit", "layout", "frontage_m", "formed", "companies", "per_row", "side", "name", "echelon", "formation", "interval_m", "squad_prefix",
+    "at", "facing", "quality", "posture", "squad_formation", "x_min", "x_max", "y_min", "y_max", "order", "orders", "briefed", "timetable", "man", "subunit", "squad",
+    "place", "place_on_trench", "place_postures", "commands", "ports"];
+
 fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
-    read::only(t, &["label", "unit", "layout", "frontage_m", "formed", "companies", "per_row", "at", "facing", "quality", "posture", "squad_formation", "x_min", "x_max", "y_min", "y_max", "order", "timetable"], ctx)?;
-    let (body, army) = match (opt_str(t, "unit", ctx)?, opt_str(t, "formed", ctx)?) {
+    c.only(t, FORCE_KEYS, ctx);
+    let at = c.point_at(t, "at", ctx)?;
+    let facing = c.facing_at(t, "facing", at, ctx)?;
+    let (body, side) = match (opt_str(t, "unit", ctx)?, opt_str(t, "formed", ctx)?) {
         (Some(org), None) => {
             let u = crate::org::unit(c.pack, org).map_err(|e| Error(format!("{ctx}.unit: {e}")))?;
             let body = match opt_str(t, "layout", ctx)?.unwrap_or("platoon") {
@@ -367,45 +729,88 @@ fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
             if matches!(body, Body::Platoon { frontage_m: None, .. }) && matches!(u.squads.spacing, crate::org::Spacing::FrontageShare(_)) {
                 return err(format!("{ctx}: table {org} spreads its squads over a frontage: give frontage_m"))
             }
-            for k in ["companies", "per_row"] { if t.get(k).is_some() { return err(format!("{ctx}.{k}: for formed bodies")) } }
-            (body, u.army)
+            for k in ["companies", "per_row", "side", "echelon", "formation", "interval_m"] { if t.get(k).is_some() { return err(format!("{ctx}.{k}: not for organisation tables")) } }
+            (body, army_side(c, u.army, ctx)?)
         }
         (None, Some(id)) => {
             let f = crate::formed::formed(c.pack, id).map_err(|e| Error(format!("{ctx}.formed: {e}")))?;
-            for k in ["layout", "frontage_m", "squad_formation"] { if t.get(k).is_some() { return err(format!("{ctx}.{k}: not for formed bodies")) } }
+            for k in ["layout", "frontage_m", "squad_formation", "side", "name", "echelon", "formation", "interval_m", "squad_prefix", "man", "subunit", "squad", "place", "commands", "briefed", "orders"] { if t.get(k).is_some() { return err(format!("{ctx}.{k}: not for formed bodies")) } }
             let companies = opt_u32(t, "companies", ctx)?.map(|n| n as usize);
             if companies.is_some_and(|n| n == 0 || n > f.companies.len()) { return err(format!("{ctx}.companies: 1 to {} ({id})", f.companies.len())) }
             let per_row = opt_u32(t, "per_row", ctx)?.map(|n| n as usize);
             if per_row == Some(0) { return err(format!("{ctx}.per_row: at least 1")) }
-            (Body::Formed { id: f.id, companies, per_row }, f.army)
+            (Body::Formed { id: f.id, companies, per_row }, army_side(c, f.army, ctx)?)
+        }
+        (None, None) => {
+            for k in ["layout", "frontage_m", "companies", "per_row", "squad_prefix", "squad", "place"] { if t.get(k).is_some() { return err(format!("{ctx}.{k}: for organisation tables")) } }
+            let side = c.side(read::get(t, "side", ctx).map_err(|_| Error(format!("{ctx}: give unit (an organisation table), formed (a formed body), or side and name (a unit written out man by man)")))?, &format!("{ctx}.side"))?;
+            (custom_body(t, ctx, "platoon")?, side)
         }
         _ => return err(format!("{ctx}: give one of unit (an organisation table) and formed (a formed body)")),
     };
-    let side = c.sides.iter().position(|a| *a == army).ok_or_else(|| Error(format!("{ctx}: army {army} fights on no side (pack.toml sides)")))? as u8;
     let formed = matches!(body, Body::Formed { .. });
-    let order_v = match t.get("order") {
-        None => None,
-        Some(v) => Some(order(c, v.as_table().ok_or_else(|| Error(format!("{ctx}.order: expected a table {{ task = ... }}")))?, &format!("{ctx}.order"), formed, &[])?),
-    };
+    let table = matches!(body, Body::Platoon { .. } | Body::SquadFile { .. });
+    let (orders, briefed) = orders(c, t, ctx, formed, at)?;
     let mut timetable = vec![];
     for (oc, o) in tables(t, "timetable", ctx)? {
-        let at = read::num(o, "at_s", &oc)?;
-        if timetable.last().is_some_and(|(t0, _): &(f64, OrderDef)| at < *t0) { return err(format!("{oc}.at_s: timetable times must not decrease")) }
-        timetable.push((at, order(c, o, &oc, formed, &["at_s"])?));
+        let Some(at_s) = c.ok(read::num(o, "at_s", &oc)) else { continue };
+        if timetable.last().is_some_and(|(t0, _): &(f64, OrderDef)| at_s < *t0) { c.ok::<()>(err(format!("{oc}.at_s: timetable times must not decrease"))); }
+        if let Some(x) = c.ok(order(c, o, &oc, formed, at, true)) { timetable.push((at_s, x)) }
     }
-    if order_v.is_some() && !timetable.is_empty() { return err(format!("{ctx}: give an order or a timetable, not both")) }
+    if !orders.is_empty() && !timetable.is_empty() { return err(format!("{ctx}: give orders or a timetable, not both")) }
     if formed && !timetable.is_empty() { return err(format!("{ctx}.timetable: formed bodies take one order")) }
-    if formed && order_v.is_none() { return err(format!("{ctx}: a formed body needs its order (order = {{ task = ... }})")) }
-    let limits = [opt_num(t, "x_min", ctx)?, opt_num(t, "x_max", ctx)?, opt_num(t, "y_min", ctx)?, opt_num(t, "y_max", ctx)?];
+    if formed && orders.len() != 1 { return err(format!("{ctx}: a formed body needs its order (order = {{ task = ... }})")) }
+    let mut squad_orders = vec![];
+    for (sc, s) in tables(t, "squad", ctx)? {
+        c.only(s, &["squad", "order", "orders", "briefed"], &sc);
+        if !table { c.ok::<()>(err(format!("{sc}: [[force.squad]] gives orders to a table's squads"))); continue }
+        if let Some(x) = c.ok((|| { let (o, b) = self::orders(c, s, &sc, false, at)?; Ok(SquadOrders { squad: read::int(s, "squad", &sc)? as usize, orders: o, briefed: b }) })()) {
+            if x.squad == 0 { c.ok::<()>(err(format!("{sc}.squad: squads count from 1"))); } else { squad_orders.push(x) }
+        }
+    }
+    let men = men(c, t, ctx, facing);
+    if !table && men.iter().any(|m| m.squad.is_some()) { c.ok::<()>(err(format!("{ctx}.man: squad is for men added to a table's squads"))); }
+    let place = match t.get("place") {
+        None => vec![],
+        Some(_) => {
+            let pts = c.points(t, "place", ctx)?;
+            match opt_str(t, "place_on_trench", ctx)? {
+                None => pts,
+                Some(l) => { let tr = c.trench(l, &format!("{ctx}.place_on_trench"))?; pts.into_iter().map(|p| c.check(p.x, tr.y_at(p.x), &format!("{ctx}.place on the trench"))).collect::<Result<_>>()? }
+            }
+        }
+    };
+    let place_postures = match t.get("place_postures") { None => vec![], Some(_) => read::array(t, "place_postures", ctx)?.iter().map(|v| posture(v.as_str().unwrap_or("?"), &format!("{ctx}.place_postures"))).collect::<Result<_>>()? };
+    let ports = match t.get("ports") {
+        None => None,
+        Some(v) => {
+            let pc = format!("{ctx}.ports");
+            let p = v.as_table().ok_or_else(|| Error(format!("{pc}: expected {{ material, y (or x), width_m }}")))?;
+            read::only(p, &["material", "x", "y", "width_m"], &pc)?;
+            let (x, y) = (opt_num(p, "x", &pc)?, opt_num(p, "y", &pc)?);
+            if x.is_some() == y.is_some() { return err(format!("{pc}: give one of x and y (the line of the wall)")) }
+            Some(Ports { material: material(read::string(p, "material", &pc)?, &pc)?, x, y, width_m: read::num(p, "width_m", &pc)? })
+        }
+    };
     Ok(ForceDef {
-        body, side,
-        at: c.point_at(t, "at", ctx)?,
-        facing: facing(read::get(t, "facing", ctx)?, &format!("{ctx}.facing"))?,
-        quality: opt_str(t, "quality", ctx)?,
+        label: opt_str(t, "label", ctx)?.unwrap_or(""),
+        side, at, facing,
+        quality: opt_quality(t, ctx)?,
+        name: if matches!(body, Body::Custom { .. }) { None } else { opt_str(t, "name", ctx)? },
+        squad_prefix: opt_str(t, "squad_prefix", ctx)?,
         posture: opt_str(t, "posture", ctx)?.map(|s| posture(s, &format!("{ctx}.posture"))).transpose()?,
         squad_formation: opt_str(t, "squad_formation", ctx)?.map(|s| crate::org::formation(s, &format!("{ctx}.squad_formation"))).transpose()?,
-        limits, order: order_v, timetable,
+        limits: [opt_num(t, "x_min", ctx)?, opt_num(t, "x_max", ctx)?, opt_num(t, "y_min", ctx)?, opt_num(t, "y_max", ctx)?],
+        men,
+        subunits: c.ok(tables(t, "subunit", ctx)).unwrap_or_default().into_iter().filter_map(|(sc, s)| c.ok(subunit(c, s, &sc, at, facing))).collect(),
+        place, place_postures, orders, briefed, squad_orders, timetable,
+        commands: if t.get("commands").is_some() { read::boolean(t, "commands", ctx)? } else { true },
+        ports, body,
     })
+}
+
+fn army_side(c: &Ctx, army: &str, ctx: &str) -> Result<u8> {
+    c.sides.iter().position(|a| *a == army).map(|i| i as u8).ok_or_else(|| Error(format!("{ctx}: army {army} fights on no side (pack.toml sides)")))
 }
 
 fn cond(c: &Ctx, key: &str, v: &Value, ctx: &str) -> Result<Cond> {
@@ -448,65 +853,204 @@ const CONDS: &[&str] = &["time_up", "after_s", "able_below", "near", "clear", "w
 
 fn outcome(c: &Ctx, t: &'static Table) -> Result<OutcomeDef> {
     let ctx = "outcome";
-    read::only(t, &["kind", "attacker", "objective", "end"], ctx)?;
+    c.only(t, &["kind", "attacker", "objective", "end"], ctx);
     let kind = read::string(t, "kind", ctx)?;
-    let kind = KINDS.iter().find(|k| **k == kind).copied().ok_or_else(|| Error(format!("outcome.kind: {kind:?}: one of {}", KINDS.join(", "))))?;
+    let kind = KINDS.iter().find(|k| **k == kind).copied().ok_or_else(|| Error(format!("outcome.kind: {kind:?}: one of {}", KINDS.join(", "))));
+    let kind = c.ok(kind);
     let mut ends = vec![];
-    for (ec, e) in tables(t, "end", ctx)? {
+    for (ec, e) in c.ok(tables(t, "end", ctx)).unwrap_or_default() {
         let mut known = vec!["label", "result"];
         known.extend_from_slice(CONDS);
-        read::only(e, &known, &ec)?;
-        let result = read::string(e, "result", &ec)?;
-        let result = RESULTS.iter().find(|r| **r == result).copied().ok_or_else(|| Error(format!("{ec}.result: {result:?}: one of {}", RESULTS.join(", "))))?;
-        let when = e.entries.iter().filter(|(k, _)| CONDS.contains(&k.as_str())).map(|(k, v)| cond(c, k, v, &ec)).collect::<Result<Vec<_>>>()?;
-        ends.push(End { label: opt_str(e, "label", &ec)?.unwrap_or(""), result, when });
+        c.only(e, &known, &ec);
+        let r = (|| {
+            let result = read::string(e, "result", &ec)?;
+            let result = RESULTS.iter().find(|r| **r == result).copied().ok_or_else(|| Error(format!("{ec}.result: {result:?}: one of {}", RESULTS.join(", "))))?;
+            let when = e.entries.iter().filter(|(k, _)| CONDS.contains(&k.as_str())).filter_map(|(k, v)| c.ok(cond(c, k, v, &ec))).collect::<Vec<_>>();
+            Ok(End { label: opt_str(e, "label", &ec)?.unwrap_or(""), result, when })
+        })();
+        if let Some(x) = c.ok(r) { ends.push(x) }
     }
     if !ends.is_empty() && !ends.iter().any(|e| e.when == [Cond::TimeUp]) {
-        return err("outcome.end: no entry ends the run at the time limit; add one with only time_up = true (e.g. result = \"time_limit\")")
+        c.ok::<()>(err("outcome.end: no entry ends the run at the time limit; add one with only time_up = true (e.g. result = \"time_limit\")"));
     }
-    Ok(OutcomeDef { kind, attacker: c.side(read::get(t, "attacker", ctx)?, "outcome.attacker")?, objective: c.point_at(t, "objective", ctx)?, ends })
+    let attacker = c.ok(c.side(read::get(t, "attacker", ctx)?, "outcome.attacker"));
+    let objective = c.ok(c.point_at(t, "objective", ctx));
+    match (kind, attacker, objective) {
+        (Some(kind), Some(attacker), Some(objective)) => Ok(OutcomeDef { kind, attacker, objective, ends }),
+        _ => err(""),
+    }
 }
 
-/// Parse and check the scenario file `path` of `pack` (its table `t`).
+fn fires(c: &Ctx, t: &'static Table) -> Vec<FireDef> {
+    c.ok(tables(t, "fire", "scenario")).unwrap_or_default().into_iter().filter_map(|(fc, f)| {
+        let fc = fc.replacen("scenario.", "", 1);
+        c.only(f, &["label", "by", "munition", "from", "to", "start_s", "end_s", "rounds_per_min", "sd_along_m", "sd_across_m"], &fc);
+        c.ok((|| Ok(FireDef {
+            by: c.force_ref(read::get(f, "by", &fc)?, &format!("{fc}.by"))?,
+            munition: read::string(f, "munition", &fc)?,
+            a: c.point_at(f, "from", &fc)?, b: c.point_at(f, "to", &fc)?,
+            start_s: read::num(f, "start_s", &fc)?, end_s: read::num(f, "end_s", &fc)?,
+            rounds_per_min: read::num(f, "rounds_per_min", &fc)?,
+            sd_along_m: read::num(f, "sd_along_m", &fc)?, sd_across_m: read::num(f, "sd_across_m", &fc)?,
+        }))())
+    }).collect()
+}
+
+fn smoke(c: &Ctx, t: &'static Table) -> Vec<SmokeDef> {
+    c.ok(tables(t, "smoke", "scenario")).unwrap_or_default().into_iter().filter_map(|(sc, s)| {
+        let sc = sc.replacen("scenario.", "", 1);
+        c.only(s, &["label", "kind", "at", "sigma_m", "height_m", "centre_depth", "born_s", "emit_until_s"], &sc);
+        c.ok((|| Ok(SmokeDef {
+            kind: match read::string(s, "kind", &sc)? { "hc" => SmokeKind::Hc, "wp" => SmokeKind::Wp, "nb39" => SmokeKind::Nb39, k => return err(format!("{sc}.kind: {k:?}: hc, wp or nb39")) },
+            at: c.point_at(s, "at", &sc)?, sigma_m: read::num(s, "sigma_m", &sc)?, height_m: read::num(s, "height_m", &sc)?, centre_depth: read::num(s, "centre_depth", &sc)?,
+            born_s: opt_num(s, "born_s", &sc)?.unwrap_or(0.0), emit_until_s: read::num(s, "emit_until_s", &sc)?,
+        }))())
+    }).collect()
+}
+
+fn flares(c: &Ctx, t: &'static Table) -> Vec<FlareDef> {
+    c.ok(tables(t, "flare", "scenario")).unwrap_or_default().into_iter().filter_map(|(fc, f)| {
+        let fc = fc.replacen("scenario.", "", 1);
+        c.only(f, &["label", "by", "at", "from_s", "until_s", "radius_m", "level"], &fc);
+        c.ok((|| Ok(FlareDef {
+            by: c.force_ref(read::get(f, "by", &fc)?, &format!("{fc}.by"))?, at: c.point_at(f, "at", &fc)?,
+            from_s: read::num(f, "from_s", &fc)?, until_s: read::num(f, "until_s", &fc)?, radius_m: read::num(f, "radius_m", &fc)?, level: read::num(f, "level", &fc)?,
+        }))())
+    }).collect()
+}
+
+/// Parse and check the scenario file `path` of `pack` (its table `t`). An error holds every
+/// problem found, one per line.
 pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Result<ScenarioDef> {
     let ctx = "scenario";
-    read::only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "gallery", "wind", "blank_fire", "map", "force", "outcome"], ctx)?;
-    let stem = path.rsplit('/').next().unwrap_or(path).trim_end_matches(".toml");
-    let name = opt_str(t, "name", ctx)?.unwrap_or(stem);
-    if name.is_empty() || !name.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_') { return err(format!("name {name:?}: letters, digits, - and _ only")) }
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
-    let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides };
-    let map = map(&mut c, read::table(t, "map", ctx)?)?;
-    let section = read::string(t, "section", ctx)?;
-    let section = SECTIONS.iter().find(|s| **s == section).copied().ok_or_else(|| Error(format!("section {section:?}: one of {}", SECTIONS.join(", "))))?;
-    let ready = match opt_str(t, "status", ctx)?.unwrap_or("ready") { "ready" => true, "wip" => false, s => return err(format!("status {s:?}: ready or wip")) };
+    let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], errs: RefCell::new(vec![]) };
+    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "gallery", "wind", "blank_fire", "light", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "outcome"], ctx);
+    let r = parse_in(&mut c, path, t);
+    let mut errs = c.errs.into_inner();
+    match r {
+        Ok(d) if errs.is_empty() => Ok(d),
+        Ok(_) => Err(Error(errs.join("\n"))),
+        Err(e) => { if !e.0.is_empty() { errs.push(e.0) } Err(Error(errs.join("\n"))) }
+    }
+}
+
+fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<ScenarioDef> {
+    let ctx = "scenario";
+    let stem = path.rsplit('/').next().unwrap_or(path).trim_end_matches(".toml");
+    let name = c.ok(opt_str(t, "name", ctx)).flatten().unwrap_or(stem);
+    if name.is_empty() || !name.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_') { c.ok::<()>(err(format!("name {name:?}: letters, digits, - and _ only"))); }
+    let mt = read::table(t, "map", ctx)?;
+    (c.width, c.depth) = read::pair(read::get(mt, "size_m", "map")?, "map.size_m")?;
+    if let Some(p) = t.get("points") {
+        match p.as_table() {
+            None => { c.ok::<()>(err("points: expected a table of name = [x, y]")); }
+            Some(p) => for (k, v) in &p.entries { if let Some(x) = c.ok(c.point(v, &format!("points.{k}"))) { c.points.push((k.as_str(), x)) } },
+        }
+    }
+    let map = map(c, mt)?;
+    let section = c.ok(read::string(t, "section", ctx).and_then(|s| SECTIONS.iter().find(|x| **x == s).copied().ok_or_else(|| Error(format!("section {s:?}: one of {}", SECTIONS.join(", "))))));
+    let ready = c.ok(match opt_str(t, "status", ctx)?.unwrap_or("ready") { "ready" => Ok(true), "wip" => Ok(false), s => err(format!("status {s:?}: ready or wip")) }).unwrap_or(true);
     let (mut gl, mut gh, mut gs) = (None, None, None);
     if let Some(g) = t.get("gallery") {
-        let g = g.as_table().ok_or_else(|| Error("gallery: expected a table".into()))?;
-        read::only(g, &["limit_s", "hz", "seeds"], "gallery")?;
-        (gl, gh, gs) = (opt_num(g, "limit_s", "gallery")?, opt_u32(g, "hz", "gallery")?, opt_u32(g, "seeds", "gallery")?);
+        if let Some(g) = c.ok(g.as_table().ok_or_else(|| Error("gallery: expected a table".into()))) {
+            c.only(g, &["limit_s", "hz", "seeds"], "gallery");
+            (gl, gh, gs) = (c.ok(opt_num(g, "limit_s", "gallery")).flatten(), c.ok(opt_u32(g, "hz", "gallery")).flatten(), c.ok(opt_u32(g, "seeds", "gallery")).flatten());
+        }
     }
-    let forces = tables(t, "force", ctx)?.into_iter().map(|(fc, f)| force(&c, f, &fc.replacen("scenario.", "", 1))).collect::<Result<Vec<_>>>()?;
-    if forces.is_empty() { return err("no [[force]]") }
-    let order = u32::try_from(read::int(t, "order", ctx)?).map_err(|_| Error("order: too large".into()))?;
+    let ftabs = tables(t, "force", ctx)?;
+    c.labels = ftabs.iter().map(|(_, f)| f.get("label").and_then(Value::as_str).unwrap_or("")).collect();
+    let n_forces = ftabs.len();
+    let forces: Vec<ForceDef> = ftabs.into_iter().filter_map(|(fc, f)| c.ok(force(c, f, &fc.replacen("scenario.", "", 1)))).collect();
+    if n_forces == 0 { c.ok::<()>(err("no [[force]]")); }
+    let light = t.get("light").and_then(|v| c.ok(match v {
+        Value::Str(s) => LIGHTS.iter().find(|l| **l == s.as_str()).map(|l| LightDef::Named(*l)).ok_or_else(|| Error(format!("light {s:?}: {} or a level (fraction of daylight)", LIGHTS.join(", ")))),
+        v => read::num_of(v, "light").and_then(|x| if (0.0..=1.0).contains(&x) { Ok(LightDef::Level(x)) } else { err("light: a level in [0, 1]") }),
+    }));
+    let fires = fires(c, t);
+    let smoke = smoke(c, t);
+    let flares = flares(c, t);
+    let outcome = c.ok(read::table(t, "outcome", ctx).and_then(|o| outcome(c, o)));
+    let order = c.ok(read::int(t, "order", ctx).and_then(|v| u32::try_from(v).map_err(|_| Error("order: too large".into()))));
+    let title = c.ok(read::string(t, "title", ctx));
+    let summary = c.ok(read::string(t, "summary", ctx));
+    let wind = c.ok(t.get("wind").map(|v| read::pair(v, "wind").map(|(x, y)| V2::new(x, y))).transpose()).flatten();
+    let blank_fire = c.ok(read::opt_bool(t, "blank_fire", ctx)).unwrap_or(false);
+    let ambient_db = c.ok(opt_num(t, "ambient_db", ctx)).flatten();
+    let (Some(section), Some(outcome), Some(order), Some(title), Some(summary)) = (section, outcome, order, title, summary) else { return err("") };
+    if forces.len() != n_forces { return err("") }
     Ok(ScenarioDef {
-        path, name, order, ready,
-        title: read::string(t, "title", ctx)?,
-        subtitle: opt_str(t, "subtitle", ctx)?.unwrap_or(""),
+        path, name, order, ready, title,
+        subtitle: c.ok(opt_str(t, "subtitle", ctx)).flatten().unwrap_or(""),
         section,
-        group: opt_str(t, "group", ctx)?.unwrap_or(""),
-        biome: opt_str(t, "biome", ctx)?,
-        summary: read::string(t, "summary", ctx)?,
+        group: c.ok(opt_str(t, "group", ctx)).flatten().unwrap_or(""),
+        biome: c.ok(opt_str(t, "biome", ctx)).flatten(),
+        summary,
         gallery_limit_s: gl, gallery_hz: gh, gallery_seeds: gs,
-        map,
-        wind: t.get("wind").map(|v| read::pair(v, "wind").map(|(x, y)| V2::new(x, y))).transpose()?,
-        blank_fire: read::opt_bool(t, "blank_fire", ctx)?,
-        forces,
-        outcome: outcome(&c, read::table(t, "outcome", ctx)?)?,
+        map, wind, blank_fire, light, ambient_db, forces, fires, smoke, flares, outcome,
     })
 }
 
-/// Every scenario file of a pack, parsed: the scenario or the error, prefixed with its path.
+/// Every scenario file of a pack, parsed: the scenario or the error, each of its lines
+/// prefixed with the file's path.
 pub fn all(pack: &'static Pack) -> Vec<Result<ScenarioDef>> {
-    pack.scenarios.iter().map(|(p, t)| parse(pack, p, t).map_err(|e| Error(format!("{p}: {e}")))).collect()
+    pack.scenarios.iter().map(|(p, t)| parse(pack, p, t).map_err(|e| Error(e.0.lines().map(|l| format!("{p}: {l}")).collect::<Vec<_>>().join("\n")))).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn zigzag_and_trench_y() {
+        let tr = TrenchLine { label: "t".into(), trace: (0..=30).map(|k| V2::new(122.0 + (420.0 - 122.0) * k as f64 / 30.0, 296.2 + if k % 2 == 0 { 1.0 } else { -1.0 })).collect(), past_end_y: 296.2 };
+        assert_eq!(tr.y_at(122.0), 297.2);
+        assert_eq!(tr.y_at(500.0), 296.2);
+    }
+
+    /// Every problem of a file is reported, one line each, not only the first.
+    #[test]
+    fn every_error_is_reported() {
+        let pack = crate::builtin("1944").unwrap();
+        let src = r#"
+order = 1
+title = "t"
+summary = "s"
+section = "battle"
+sumary = "typo"
+[map]
+size_m = [100, 100]
+cell_m = 4
+[[map.wall]]
+from = [0, 0]
+to = [200, 0]
+height_m = 1
+thickness_m = 1
+material = "stone"
+[[force]]
+unit = "us_platon"
+at = [50, 10]
+facing = "north"
+[[force]]
+side = "german"
+name = "A team"
+at = [50, 90]
+facing = "south"
+order = { task = "assault", formation = "line", obj = [50, 10] }
+[[force.man]]
+role = "Rifelman"
+weapon = "Kar 98k"
+at = [50, 90]
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = [50, 300]
+"#;
+        let t: &'static Table = Box::leak(Box::new(crate::toml::parse(src).unwrap()));
+        let e = parse(pack, "scenarios/x.toml", t).unwrap_err().0;
+        for want in ["unknown key sumary", "map.wall[1].to: [200, 0] is outside the map", "force[1].unit", "formation is not a field of task assault", "unknown role \"Rifelman\"", "outcome.objective: [50, 300] is outside the map"] {
+            assert!(e.contains(want), "missing {want:?} in:\n{e}");
+        }
+        assert!(e.lines().count() >= 6, "{e}");
+    }
 }

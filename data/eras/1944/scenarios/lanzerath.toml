@@ -1,0 +1,325 @@
+# lanzerath: Lanzerath ridge, 16 Dec 1944 (docs/03 V1).
+# (Moved from crates/sim/src/scenarios/1944/lanzerath.rs; same runs bit for bit.)
+#
+# Source: docs/03-sources-and-vignettes.md V1 (Della-Giustina 1996; Finch & Mordica 1992;
+# Wijers 2009). Modelled: the frontal phase. Two German platoons assault at once, two more after
+# 20 minutes (compressed; historically the attacks were hours apart). Every US man is in his
+# own log-covered foxhole. Not modelled: the opening barrage (no US casualties), the .50 on the
+# jeep, the wire fence (no movement obstacles yet), snow (no surface layer yet), the dusk flank
+# attack through the woods. Check: frontal assaults fail with attacker losses far above
+# defender losses.
+order = 40
+title = "Lanzerath ridge"
+subtitle = "16 Dec 1944 · Ardennes · I&R platoon holds a wood edge"
+section = "history"
+biome = "snow"
+summary = "Lanzerath ridge, 16 Dec 1944 (docs/03 V1): a US I&R platoon in foxholes at a wood edge meets frontal assaults by German paratroop platoons across open pasture"
+
+# 520 x 560 m: road with a ditch at y ~ 180, open pasture rising ~9 m to a pine forest whose
+# edge is at y ~ 420; US foxholes just inside the edge on a ~275 m front. y runs from the
+# assembly area (south) to the forest (north).
+[map]
+size_m = [520, 560]
+cell_m = 4
+relief = "open_field"    # farmland micro-relief (grade D)
+# The rise to the ridge, a low fold south of the road and rolling ground. The fold (y ~ 110)
+# hides the assembly area from the ridge. 5 m: the least height whose dead ground (seen from a
+# kneeling man on the ridge 9 m up and ~320 m away) covers a standing man to ~200 m behind the
+# crest, so the platoons form up unseen and are first seen coming over it at ~320 m.
+# Historically the attackers formed up in and behind Lanzerath village and its road ditches,
+# out of sight of the ridge (docs/03 V1); the fold stands in for that dead ground (grade T:
+# terrain sketch, not survey).
+height = "9 * min(max((y - 180) / 240, 0), 1) + 5 * exp(-((y - 110) / 30)^2) + 0.6 * sin(x / 70)"
+
+[[map.vegetation]]
+label = "pines"
+where = "y > 420"
+height_m = 14.0
+extinction = 0.10
+
+[[map.vegetation]]
+label = "village edge (no building model yet)"
+where = "x > 420 && y < 200"
+height_m = 6.0
+extinction = 0.3
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its north side"
+from = [0, 186]
+to = [520, 186]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+# The I&R platoon: 18 men + 4-man FO team = 22 (docs/03 V1): HQ of 4 and three squads of 6.
+# Weapons: M1 rifles and carbines, 2 BAR, 1 light MG. Picked men (grade D). Every man in his own
+# foxhole, log-covered (docs/03 V1: "log-covered, snow-camouflaged"; occupied since 11 Dec;
+# overhead cover 0.3 m, grade D: a layer of 6-8 in logs and a little spoil, FM 5-15, 1944):
+# standing on its floor he shows head and shoulders over the parapet; crouched he is below
+# ground. The US stand in their holes watching their sectors.
+# Bouck's platoon held fire until the attackers reached the wire ~100 m out (docs/03 V1). Every
+# man had been briefed on his squad's sector and on the fire order before the attack, so the
+# orders are in each man's belief from the start (briefed).
+[[force]]
+label = "I&R platoon"
+side = "us"
+name = "I&R Platoon"
+echelon = "platoon"
+at = [260, 464]
+facing = "north"
+quality = { hold_mrad = 0.8, training_months = 10, proficiency = 0.7, cohesion = 0.7 }
+posture = "standing"
+briefed = true
+order = { task = "defend", pos = [260, 426], facing = "south", fire_at_will = false }
+
+# The HQ starts where the platoon leader's drill places him in a defence (40 m behind the line),
+# so nobody has to move at the start.
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 90
+grenades = 3
+at = [252, 464]
+foxhole_cover_m = 0.3
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "M1 rifle"
+spare = 150
+grenades = 3
+at = [257, 464]
+foxhole_cover_m = 0.3
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 rifle"
+spare = 120
+grenades = 3
+at = [262, 464]
+foxhole_cover_m = 0.3
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 90
+grenades = 3
+at = [267, 464]
+foxhole_cover_m = 0.3
+
+[[force.subunit]]
+name = "1st Squad"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [162.5, 426], facing = "south", fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [130, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 400
+grenades = 4
+at = [143, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [156, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [169, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [182, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 90
+grenades = 4
+at = [195, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit]]
+name = "2nd Squad"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [254.5, 426], facing = "south", fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [222, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "M1919A4"
+spare = 1250
+grenades = 4
+at = [235, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [248, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [261, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [274, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 90
+grenades = 4
+at = [287, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit]]
+name = "3rd Squad"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [346.5, 426], facing = "south", fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [314, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 400
+grenades = 4
+at = [327, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [340, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [353, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [366, 426]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 90
+grenades = 4
+at = [379, 426]
+foxhole_cover_m = 0.3
+
+# German paratroop platoons (9th FJ Regt: newly raised, ex-Luftwaffe personnel; grade D,
+# docs/03 V1), formed up behind the road ditch, lying in the assembly area. The second wave
+# goes 20 minutes after the first.
+[[force]]
+label = "FJ Zug 1"
+unit = "german_platoon"
+name = "FJ Zug 1"
+squad_prefix = "FJ1 "
+at = [170, 70]
+facing = "north"
+frontage_m = 140
+quality = { hold_mrad = 1.1, training_months = 3, proficiency = 0.35, cohesion = 0.4 }
+posture = "prone"
+order = { task = "assault", obj = [200, 424] }
+
+[[force]]
+label = "FJ Zug 2"
+unit = "german_platoon"
+name = "FJ Zug 2"
+squad_prefix = "FJ2 "
+at = [350, 70]
+facing = "north"
+frontage_m = 140
+quality = { hold_mrad = 1.1, training_months = 3, proficiency = 0.35, cohesion = 0.4 }
+posture = "prone"
+order = { task = "assault", obj = [320, 424] }
+
+[[force]]
+label = "FJ Zug 3"
+unit = "german_platoon"
+name = "FJ Zug 3"
+squad_prefix = "FJ3 "
+at = [120, 40]
+facing = "north"
+frontage_m = 140
+quality = { hold_mrad = 1.1, training_months = 3, proficiency = 0.35, cohesion = 0.4 }
+posture = "prone"
+order = { task = "assault", obj = [160, 424], at_s = 1200 }
+
+[[force]]
+label = "FJ Zug 4"
+unit = "german_platoon"
+name = "FJ Zug 4"
+squad_prefix = "FJ4 "
+at = [400, 40]
+facing = "north"
+frontage_m = 140
+quality = { hold_mrad = 1.1, training_months = 3, proficiency = 0.35, cohesion = 0.4 }
+posture = "prone"
+order = { task = "assault", obj = [360, 424], at_s = 1200 }
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = [260, 424]

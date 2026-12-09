@@ -14,12 +14,16 @@ use crate::scenario_formed;
 use crate::stats::Outcome;
 use crate::Sim;
 use rb_core::c2::{Order, Task, Trigger};
+use rb_core::person::Posture;
+use rb_core::terrain::Excavation;
+use rb_core::world::{AreaFire, Flare, SmokeCloud};
+use rb_core::PersonId;
 use rb_core::org::Formation;
 use rb_core::person::Busy;
 use rb_core::terrain::Terrain;
 use rb_core::world::{SideInfo, World};
 use rb_core::{Side, UnitId, V2};
-use rb_data::scenario::{Body, Cond, End, ForceDef, MapDef, OrderDef, Relief, ScenarioDef, SideRef};
+use rb_data::scenario::{Body, Cond, End, ForceDef, LightDef, ManDef, MapDef, OrderDef, QualityDef, Relief, ScenarioDef, SideRef, SubunitDef, TriggerDef};
 use rb_data::Pack;
 use std::f64::consts::{FRAC_PI_2, PI};
 use std::sync::{Arc, Mutex};
@@ -156,30 +160,128 @@ fn timetable(w: &mut World, unit: UnitId, steps: &[(f64, Task, bool)]) {
     }
 }
 
+/// A quality as written: a preset or the four values.
+fn quality_of(q: &QualityDef) -> Quality {
+    match q {
+        QualityDef::Named(n) => Quality::named(n).unwrap_or_else(|| panic!("quality {n:?}: one of trained, green, veteran")),
+        QualityDef::Custom { hold_mrad, training_months, proficiency, cohesion } => Quality { hold_mrad: *hold_mrad, training_months: *training_months, proficiency: *proficiency, cohesion: *cohesion },
+    }
+}
+
 /// The run's configuration for one force: its own troop quality, if it names one.
-fn force_cfg(f: &ForceDef, cfg: &ScenarioConfig) -> ScenarioConfig {
+fn force_cfg(q: Option<&QualityDef>, side: u8, cfg: &ScenarioConfig) -> ScenarioConfig {
     let mut c = cfg.clone();
-    if let Some(q) = f.quality {
-        let q = Quality::named(q).unwrap_or_else(|| panic!("quality {q:?}: one of trained, green, veteran"));
-        let i = f.side as usize;
-        if i < c.quality.len() { c.quality[i] = q; }
+    if let Some(q) = q {
+        let i = side as usize;
+        if i < c.quality.len() { c.quality[i] = quality_of(q); }
     }
     c
 }
 
-/// The world of a scenario file: forces in file order (one setup stream for all), then each
-/// force's formation, posture and limits, then its orders.
+/// What building leaves for after every force is built: each written-out man's own posture
+/// and alert.
+#[derive(Default)]
+struct Later { postures: Vec<(PersonId, Posture)>, alerts: Vec<(PersonId, V2)> }
+
+/// A written-out unit: the unit, then its men in file order (jitter drawn before each man,
+/// his foxhole dug at his place), then its sub-units.
+fn custom(b: &mut Builder, body: &Body, side: Side, parent: Option<UnitId>, q: Quality, cfg: &ScenarioConfig) -> UnitId {
+    let Body::Custom { name, echelon, formation, interval_m } = body else { unreachable!() };
+    let sig = if cfg.no_whistles { Default::default() } else { pack::current().signals(side) };
+    let u = b.unit(name, side, *echelon, parent, sig, q);
+    b.w.unit_mut(u).formation = *formation;
+    b.w.unit_mut(u).interval_m = *interval_m;
+    u
+}
+
+fn man(b: &mut Builder, unit: UnitId, m: &ManDef, q: Quality, cfg: &ScenarioConfig, later: &mut Later) {
+    if !(m.unless.is_none_or(|f| !cfg.variant(f)) && m.only.is_none_or(|f| cfg.variant(f))) { return }
+    let pos = match m.jitter { Some((sd, k)) => { let j = b.jitter(sd); m.at + j * k } None => m.at };
+    let id = b.person(unit, m.role, m.weapon, m.spare, m.grenades, pos, m.facing.unwrap_or(0.0), q);
+    if let Some(c) = m.foxhole { b.w.terrain.excavations.push(Excavation::foxhole(pos, c)); }
+    if let Some(p) = m.posture { later.postures.push((id, p)); }
+    if let Some(t) = m.alert_toward { later.alerts.push((id, t)); }
+}
+
+/// Rename a table's unit and its squads.
+fn rename(w: &mut World, u: UnitId, name: Option<&str>, prefix: Option<&str>) {
+    if let Some(n) = name { w.unit_mut(u).name = n.to_string(); }
+    if let Some(p) = prefix { for c in w.unit(u).children.clone() { let n = format!("{p}{}", w.unit(c).name); w.unit_mut(c).name = n; } }
+}
+
+/// A sub-unit under `parent`: written out, or a table's platoon attached to it.
+fn subunit(b: &mut Builder, s: &SubunitDef, side: Side, parent: UnitId, q: Quality, cfg: &ScenarioConfig, later: &mut Later) -> UnitId {
+    let q = s.quality.as_ref().map(quality_of).unwrap_or(q);
+    let u = match &s.body {
+        Body::Platoon { org, frontage_m } => {
+            let mut c = cfg.clone();
+            if let Some(i) = c.quality.get_mut(side.0 as usize) { *i = q; }
+            let u = build_unit(b, org, s.at, s.facing, *frontage_m, &c);
+            b.w.unit_mut(u).parent = Some(parent);
+            b.w.unit_mut(parent).children.push(u);
+            rename(b.w, u, s.name, s.squad_prefix);
+            u
+        }
+        body => custom(b, body, side, Some(parent), q, cfg),
+    };
+    for m in &s.men { man(b, u, m, q, cfg, later); }
+    for x in &s.subunits { subunit(b, x, side, u, q, cfg, later); }
+    u
+}
+
+/// Give a unit its orders (the k-th: id 1000 × (k + 1) + unit, issued at k s, unless the file
+/// gives them), held by its leader or, briefed, by every man of it.
+fn give(w: &mut World, unit: UnitId, orders: &[OrderDef], briefed: bool, anchor: V2, facing: f64) {
+    if orders.is_empty() { return }
+    let leader = w.unit_leader(unit).expect("unit has a leader");
+    let side = w.unit(unit).side;
+    for (k, o) in orders.iter().enumerate() {
+        let trigger = match o.trigger {
+            TriggerDef::Now => Trigger::Now,
+            TriggerDef::At(t) => Trigger::AtTime(t),
+            TriggerDef::Code(c) => Trigger::OnCode(pack::current().signals(side).whistle_code(c).unwrap_or_else(|| panic!("no whistle code for {c:?} in the signal plan of side {}", side.0))),
+        };
+        let ord = Order { id: o.id.unwrap_or(1000 * (k as u64 + 1) + unit.0 as u64), issuer: leader, to: unit, task: o.task.resolve(anchor, facing), trigger, fire_at_will: o.fire_at_will, issued_at: o.issued_s.unwrap_or(k as f64) };
+        w.unit_mut(unit).orders.push(ord.clone());
+        if briefed { for m in w.unit(unit).members.clone() { w.person_mut(m).belief.orders.push(ord.clone()); } } else { w.person_mut(leader).belief.orders.push(ord); }
+    }
+}
+
+fn give_sub(w: &mut World, u: UnitId, s: &SubunitDef) {
+    give(w, u, &s.orders, s.briefed, s.at, s.facing);
+    // (a table platoon's squads come first among the units under it, then written-out sub-units)
+    let kids: Vec<UnitId> = w.units.iter().filter(|x| x.parent == Some(u)).map(|x| x.id).collect();
+    let skip = kids.len() - s.subunits.len();
+    for (x, c) in s.subunits.iter().zip(&kids[skip..]) { give_sub(w, *c, x); }
+}
+
+/// The world of a scenario file: forces in file order (one setup stream for all: each force's
+/// body, the men added to it, its sub-units), then each force's formation, posture, limits and
+/// places, firing ports and the gaps cut after them, orders, alerts, then the area fire, smoke
+/// and flares.
 pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> World {
     let era = pack::current();
     let mut w = empty_world(cfg.seed, terrain.clone(), pack::catalogue());
     w.sides = era.sides.iter().map(|a| SideInfo { name: a.name.into() }).collect();
     if let Some(v) = def.wind { w.wind = v; }
     w.blank_fire = def.blank_fire;
+    if let Some(l) = def.light {
+        w.light.ambient = match l {
+            LightDef::Level(x) => x,
+            LightDef::Named("dark_night") => rb_senses::params::LIGHT_DARK_NIGHT.v(),
+            LightDef::Named("moon") => rb_senses::params::LIGHT_MOON.v(),
+            LightDef::Named(_) => rb_senses::params::LIGHT_DAY.v(),
+        };
+    }
+    if let Some(db) = def.ambient_db { w.noise.ambient_db = db; }
     let mut built = vec![];
+    let mut later = Later::default();
     {
         let mut b = Builder::new(&mut w);
         for f in &def.forces {
-            let c = force_cfg(f, cfg);
+            let c = force_cfg(f.quality.as_ref(), f.side, cfg);
+            let side = Side(f.side);
+            let q = c.quality(side);
             let p0 = b.w.persons.len();
             let u = match &f.body {
                 Body::Platoon { org, frontage_m } => build_unit(&mut b, org, f.at, f.facing, *frontage_m, &c),
@@ -187,11 +289,18 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
                 Body::Formed { id, companies, per_row } => {
                     let body = rb_data::formed::formed(era.pack, id).unwrap_or_else(|e| panic!("pack {}: {e}", era.pack.id));
                     let n = companies.unwrap_or(body.companies.len());
-                    let task = f.order.as_ref().map(|o| o.task.clone()).expect("a formed body has an order (rb-data checks)");
+                    let task = f.orders[0].task.clone();
                     let facing = f.facing;
-                    scenario_formed::battalion(&mut b, &body, n, Side(f.side), f.at, facing, per_row.unwrap_or(n), c.quality(Side(f.side)), &move |a: V2| task.resolve(a, facing))
+                    scenario_formed::battalion(&mut b, &body, n, side, f.at, facing, per_row.unwrap_or(n), q, &move |a: V2| task.resolve(a, facing))
                 }
+                body @ Body::Custom { .. } => custom(&mut b, body, side, None, q, &c),
             };
+            rename(b.w, u, f.name, f.squad_prefix);
+            for m in &f.men {
+                let into = match m.squad { Some(k) => b.w.unit(u).children.get(k - 1).copied().unwrap_or_else(|| panic!("force {}: no squad {k}", f.label)), None => u };
+                man(&mut b, into, m, q, &c, &mut later);
+            }
+            for s in &f.subunits { subunit(&mut b, s, side, u, q, &c, &mut later); }
             built.push((u, p0..b.w.persons.len()));
         }
     }
@@ -206,15 +315,66 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
             if let Some(v) = y1 { p.pos.y = p.pos.y.min(v); }
         }
     }
+    for (id, s) in &later.postures { w.person_mut(*id).posture = *s; }
+    for (f, (_, men)) in def.forces.iter().zip(&built) {
+        for (p, at) in w.persons[men.clone()].iter_mut().zip(&f.place) { p.pos = *at; }
+        for (p, s) in w.persons[men.clone()].iter_mut().zip(&f.place_postures) { p.posture = *s; }
+    }
+    // Firing ports at each man's place (all forces, in build order), then the gaps cut after them.
+    for (f, (_, men)) in def.forces.iter().zip(&built) {
+        if let Some(pt) = f.ports {
+            let at: Vec<V2> = w.persons[men.clone()].iter().map(|p| V2::new(pt.x.unwrap_or(p.pos.x), pt.y.unwrap_or(p.pos.y))).collect();
+            w.terrain.cut_gaps(pt.material, &at, pt.width_m);
+        }
+    }
+    for g in &def.map.late_gaps { w.terrain.cut_gaps(g.material, &g.at, g.width_m); }
+    for (f, (u, _)) in def.forces.iter().zip(&built) {
+        if !f.commands { w.unit_mut(*u).children.clear(); }
+    }
     for (f, (u, _)) in def.forces.iter().zip(&built) {
         if matches!(f.body, Body::Formed { .. }) { continue } // (briefed when built)
-        if let Some(OrderDef { task, fire_at_will }) = &f.order { give_order(&mut w, *u, task.resolve(f.at, f.facing), *fire_at_will); }
+        give(&mut w, *u, &f.orders, f.briefed, f.at, f.facing);
+        for so in &f.squad_orders {
+            let sq = *built_squads(&w, *u, f).get(so.squad - 1).unwrap_or_else(|| panic!("force {}: no squad {}", f.label, so.squad));
+            give(&mut w, sq, &so.orders, so.briefed, f.at, f.facing);
+        }
+        let subs = sub_units(&w, *u, f);
+        for (s, su) in f.subunits.iter().zip(subs) { give_sub(&mut w, su, s); }
         if !f.timetable.is_empty() {
             let steps: Vec<(f64, Task, bool)> = f.timetable.iter().map(|(at, o)| (*at, o.task.resolve(f.at, f.facing), o.fire_at_will)).collect();
             timetable(&mut w, *u, &steps);
         }
     }
+    for (id, t) in &later.alerts {
+        let p = w.person_mut(*id);
+        p.belief.under_fire_at = Some(-5.0);
+        p.belief.threat_bearing = Some((*t - p.pos).angle());
+    }
+    let leader = |w: &World, i: usize| w.unit_leader(built[i].0).unwrap_or_else(|| panic!("force {}: no leader to fire or light", def.forces[i].label));
+    for f in &def.fires {
+        let by = leader(&w, f.by);
+        w.fires.push(AreaFire { by, munition: era.munition(f.munition).clone(), a: f.a, b: f.b, start: f.start_s, end: f.end_s, rounds_per_min: f.rounds_per_min, sd_along_m: f.sd_along_m, sd_across_m: f.sd_across_m });
+    }
+    for s in &def.smoke {
+        w.smoke.push(SmokeCloud { kind: s.kind, source: None, pos: s.at, sigma_m: s.sigma_m, height_m: s.height_m, centre_depth: s.centre_depth, born: s.born_s, emit_until: s.emit_until_s });
+    }
+    for f in &def.flares {
+        let by = leader(&w, f.by);
+        w.light.flares.push(Flare { at: f.at, from: f.from_s, until: f.until_s, radius_m: f.radius_m, level: f.level, by });
+    }
     w
+}
+
+/// The squads a table built for a force (its first children, before written-out sub-units),
+/// read from the units' parents (`commands = false` clears the list of children).
+fn built_squads(w: &World, u: UnitId, f: &ForceDef) -> Vec<UnitId> {
+    let kids: Vec<UnitId> = w.units.iter().filter(|x| x.parent == Some(u)).map(|x| x.id).collect();
+    kids[..kids.len() - f.subunits.len()].to_vec()
+}
+/// The written-out sub-units of a force, in file order.
+fn sub_units(w: &World, u: UnitId, f: &ForceDef) -> Vec<UnitId> {
+    let kids: Vec<UnitId> = w.units.iter().filter(|x| x.parent == Some(u)).map(|x| x.id).collect();
+    kids[kids.len() - f.subunits.len()..].to_vec()
 }
 
 /// The first of a scenario's named end conditions that holds (`crate::outcome` for a scenario
@@ -257,11 +417,26 @@ pub fn outcome(sim: &Sim, sc: &Scenario, ends: &[End], limit: f64) -> Option<Out
 /// troop quality names, names shared with another scenario. Each problem as one line.
 pub fn check(pack: &'static Pack) -> (usize, Vec<String>) {
     let mut errs: Vec<String> = vec![];
-    let defs: Vec<ScenarioDef> = rb_data::scenario::all(pack).into_iter().filter_map(|r| r.map_err(|e| errs.push(e.0)).ok()).collect();
+    let defs: Vec<ScenarioDef> = rb_data::scenario::all(pack).into_iter().filter_map(|r| r.map_err(|e| errs.extend(e.0.lines().map(str::to_string))).ok()).collect();
     let rust: Vec<&'static str> = crate::scenarios::collect().iter().map(|s| s.name).collect();
     for (i, d) in defs.iter().enumerate() {
+        let era = (crate::pack::current().pack.id == pack.id).then(crate::pack::current);
         for (k, f) in d.forces.iter().enumerate() {
-            if let Some(q) = f.quality { if Quality::named(q).is_none() { errs.push(format!("{}: force[{}].quality: {q:?}: one of trained, green, veteran", d.path, k + 1)) } }
+            let fc = format!("{}: force[{}]", d.path, k + 1);
+            let mut quals: Vec<&QualityDef> = f.quality.iter().collect();
+            let mut men: Vec<&ManDef> = f.men.iter().collect();
+            let mut stack: Vec<&SubunitDef> = f.subunits.iter().collect();
+            while let Some(s) = stack.pop() { quals.extend(s.quality.iter()); men.extend(s.men.iter()); stack.extend(s.subunits.iter()); }
+            for q in quals { if let QualityDef::Named(q) = q { if Quality::named(q).is_none() { errs.push(format!("{fc}.quality: {q:?}: one of trained, green, veteran")) } } }
+            let Some(era) = era else { continue };
+            for m in men { if era.catalogue.find(m.weapon).is_none() { errs.push(format!("{fc}.man: weapon {:?} is not in the pack's catalogue", m.weapon)) } }
+            let sig = era.signals(Side(f.side));
+            for o in f.orders.iter().chain(f.squad_orders.iter().flat_map(|s| &s.orders)) {
+                if let TriggerDef::Code(c) = o.trigger { if sig.whistle_code(c).is_none() { errs.push(format!("{fc}: on_code {c:?}: the side's signal plan has no whistle code for it")) } }
+            }
+        }
+        if let Some(era) = (crate::pack::current().pack.id == pack.id).then(crate::pack::current) {
+            for (k, fd) in d.fires.iter().enumerate() { if !era.munitions.iter().any(|m| m.name == fd.munition) { errs.push(format!("{}: fire[{}].munition: {:?} is not a munition of the pack", d.path, k + 1, fd.munition)) } }
         }
         if rust.contains(&d.name) { errs.push(format!("{}: name {}: also a Rust scenario (src/scenarios); rename one", d.path, d.name)) }
         if defs[..i].iter().any(|e| e.name == d.name) { errs.push(format!("{}: name {}: given twice in this pack", d.path, d.name)) }
