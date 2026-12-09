@@ -24,7 +24,7 @@ pub const MG_RANGE_M: f64 = 600.0;
 pub const HE_RANGE_M: f64 = 1200.0;
 /// Enemy armour engaged out to this range, m (grade T: US and German doctrine opened at
 /// 600-1000 m against tanks; docs/13 §2.4).
-pub const AP_RANGE_M: f64 = 1000.0;
+pub const AP_RANGE_M: f64 = 1400.0;
 /// The hatch is shut while fire came in within this many seconds or enemy infantry are within
 /// `HATCH_SHUT_M` (grade T).
 pub const HATCH_SHUT_S: f64 = 30.0;
