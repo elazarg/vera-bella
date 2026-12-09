@@ -25,6 +25,7 @@ pub const BODY_RADIUS_KNEELING: Param = Param::new(0.25, "m", Grade::D, "cylinde
 pub const LYING_LENGTH: Param = Param::new(1.7, "m", Grade::D, "length of the box standing for a lying body (estimate)");
 pub const LYING_WIDTH: Param = Param::new(0.5, "m", Grade::D, "width of the lying-body box (estimate)");
 pub const LYING_HEIGHT: Param = Param::new(0.35, "m", Grade::D, "height of the lying-body box (equals Posture::Prone top)");
+pub const FALL_S: Param = Param::new(0.7, "s", Grade::D, "time for a man struck by a bullet to drop: later rounds of the same burst meet him lying (free fall of the centre of mass from standing ~0.4 s, plus the knees giving; estimate)");
 pub const LYING_HEAD_HALF_WIDTH: Param = Param::new(0.14, "m", Grade::D, "half width of the head strip at the head end of the lying box; strikes further out are shoulder or arm (M1 helmet ~0.28 m wide; estimate)");
 pub const RELIEF_FOLD_DIST: Param = Param::new(1.5, "m", Grade::D, "distance in front of a body at which the micro-relief fold masking it stands (core Terrain::relief_mask_m; estimate: furrows and hummocks repeat every 1-3 m)");
 pub const MUZZLE_BELOW_EYE: Param = Param::new(0.05, "m", Grade::D, "bore line below the eye when aiming (estimate)");
@@ -177,6 +178,7 @@ pub const CLOT_TAU_AIS3: Param = Param::new(1200.0, "s", Grade::D, "time constan
 pub const LOSS_IMPAIRED: Param = Param::new(0.30, "fraction", Grade::B, "blood loss giving class III haemorrhage: confusion, impaired (ATLS classes)");
 pub const LOSS_UNCONSCIOUS: Param = Param::new(0.40, "fraction", Grade::B, "blood loss giving class IV haemorrhage: loss of consciousness (ATLS classes)");
 pub const LOSS_DEATH: Param = Param::new(0.55, "fraction", Grade::D, "blood loss treated as fatal without resuscitation (estimate within the 50-60 % band)");
+pub const BLEED_FLOW_AT_DEATH: Param = Param::new(0.35, "fraction", Grade::D, "bleeding rate at LOSS_DEATH as a fraction of the rate at normal pressure (flow follows arterial pressure; mean pressure about a third to half of normal in class IV shock; estimate, docs/17 §3)");
 pub const LOSS_MOBILITY_ONSET: Param = Param::new(0.15, "fraction", Grade::D, "blood loss above which mobility falls (class II onset; estimate)");
 pub const FATIGUE_REST_TAU: Param = Param::new(120.0, "s", Grade::D, "time constant of short-term fatigue recovery at rest (estimate; minutes)");
 pub const REST_SPEED: Param = Param::new(0.2, "m/s", Grade::D, "below this ground speed a man counts as resting (matches Person::moving)");
@@ -248,7 +250,7 @@ pub fn all() -> Vec<(&'static str, Param)> {
     list!(
         GRAVITY, AIR_DENSITY, SOUND_SPEED, BC_LB_IN2_TO_KG_M2,
         FLIGHT_STEP, MAX_RANGE, SPENT_SPEED, NEAR_MISS_RADIUS, BODY_RADIUS_STANDING, BODY_RADIUS_KNEELING,
-        LYING_LENGTH, LYING_WIDTH, LYING_HEIGHT, LYING_HEAD_HALF_WIDTH, RELIEF_FOLD_DIST, MUZZLE_BELOW_EYE,
+        LYING_LENGTH, LYING_WIDTH, LYING_HEIGHT, FALL_S, LYING_HEAD_HALF_WIDTH, RELIEF_FOLD_DIST, MUZZLE_BELOW_EYE,
         POSTURE_PRONE_BIPOD, POSTURE_KNEELING, POSTURE_STANDING, POSTURE_RESTED, HEAVY_WEAPON_UPRIGHT, MOVING_FACTOR,
         AIM_TIME_EXCESS, AIM_TIME_TAU, FATIGUE_FACTOR, ARM_FACTOR, IMPAIRED_FACTOR, STRESS_HOLD_FACTOR,
         UNAIMED_MRAD, SUPPRESSION_HALF, STRESS_UNAIMED, PINNED_UNAIMED, SHAKEN_UNAIMED,
@@ -259,7 +261,7 @@ pub fn all() -> Vec<(&'static str, Param)> {
         GRENADE_WALL_BLOCK, BURST_HEIGHT, FRAG_RADIUS, FRAG_COUNT, FRAG_MASS_MEDIAN, FRAG_MASS_LOGSD, FRAG_V0,
         FRAG_DECAY_M, FRAG_E_MAX, BLAST_NEAR,
         BULLET_E_REF, FRAG_E_REF, MAJOR_VESSEL_P, AIS5_DEATH_RATE, CLOT_TAU_AIS1, CLOT_TAU_AIS2, CLOT_TAU_AIS3,
-        LOSS_IMPAIRED, LOSS_UNCONSCIOUS, LOSS_DEATH, LOSS_MOBILITY_ONSET, FATIGUE_REST_TAU, REST_SPEED, HEARING_TAU,
+        LOSS_IMPAIRED, LOSS_UNCONSCIOUS, LOSS_DEATH, BLEED_FLOW_AT_DEATH, LOSS_MOBILITY_ONSET, FATIGUE_REST_TAU, REST_SPEED, HEARING_TAU,
         TREAT_TAU, TREAT_LIMB, TREAT_HEAD, TREAT_NECK, TREAT_TORSO, TREAT_MEDIC_SPEEDUP, TREAT_REACH,
         HC_BUILD, HC_BURN, HC_EMIT, HC_SIGMA0, HC_HEIGHT0, HC_HEIGHT_MAX, HC_LOSS_TAU,
         NB39_BUILD, NB39_BURN, NB39_EMIT,

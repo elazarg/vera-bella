@@ -324,7 +324,8 @@ fn wounds_by_region() {
     });
     let f = |k: i32| k as f64 / n as f64;
     println!("head dead {:.2} thorax casualty {:.2} leg unconscious {:.2}", f(dead_head), f(incap_thorax), f(incap_leg));
-    assert!(f(dead_head) > 0.4);
+    // AIS 6 on the head: 0.36 (docs/17 §3; was 0.40 before 2026-12-09).
+    assert!(f(dead_head) > 0.3);
     assert!(f(incap_thorax) > 0.5);
     assert!(f(incap_leg) < 0.05);
     // Events are written.
@@ -349,7 +350,8 @@ fn bleeding_kills_and_dressing_helps_limbs() {
     println!("untreated 10 ml/s: unconscious at {t_unc:?} s, dead at {:?} s", w.persons[1].body.died_at);
     assert!(w.persons[1].body.dead);
     let td = w.persons[1].body.died_at.unwrap();
-    assert!((200.0..400.0).contains(&td));
+    // ~400 s: the flow falls with the pressure past 15 % loss (`perfusion`, docs/17 §3).
+    assert!((200.0..500.0).contains(&td));
     assert!(w.log.events.iter().any(|e| matches!(e, Event::Died { who: PersonId(1), .. })));
 
     // Buddy (person 0) moves up and dresses it.

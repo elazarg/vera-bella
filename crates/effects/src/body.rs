@@ -34,9 +34,16 @@ fn class(r: Region) -> Class {
 /// derived from Reister's regional shares (head ~40 % of KIA vs ~15 % of WIA at ~0.22 KIA
 /// per hit gives a pre-aid-station case fatality of ~0.45 for head hits, all agents; rifle
 /// bullets somewhat above). The previous row (0.80 AIS 5-6) gave ~0.70 dead per head hit.
+///
+/// Head and neck rows revised 2026-12-09 (docs/17 §3; grade D, tuned T on the regional
+/// fatality *derived* from Reister 1973 T38 + T45, grade C): measured over the 1944 roster a
+/// single bullet killed 0.53 of the men it struck in the head and 0.62 in the neck (targets
+/// 0.46 and 0.48), and head and neck made 0.68 of the single-bullet dead (Reister T45 KIA:
+/// head, face and neck ~0.49 of the KIA with a known region). AIS 6 0.40 -> 0.36 and AIS 5
+/// 0.12 -> 0.11 on the head; neck AIS 5-6 0.25/0.25 -> 0.20/0.20.
 const AIS_BULLET: [[f64; 6]; 7] = [
-    [0.05, 0.12, 0.18, 0.13, 0.12, 0.40], // head (incl. face, scalp)
-    [0.00, 0.10, 0.20, 0.20, 0.25, 0.25], // neck
+    [0.05, 0.13, 0.20, 0.15, 0.11, 0.36], // head (incl. face, scalp)
+    [0.00, 0.12, 0.25, 0.23, 0.20, 0.20], // neck
     [0.00, 0.05, 0.30, 0.35, 0.25, 0.05], // thorax
     [0.00, 0.05, 0.35, 0.35, 0.22, 0.03], // abdomen
     [0.00, 0.15, 0.40, 0.30, 0.15, 0.00], // pelvis
@@ -44,14 +51,24 @@ const AIS_BULLET: [[f64; 6]; 7] = [
     [0.05, 0.45, 0.40, 0.10, 0.00, 0.00], // leg (femur, femoral vessels: AIS 3-4)
 ];
 /// P(AIS = 1..6) for a grenade fragment (~150 J). Grade D estimate.
+///
+/// Revised 2026-12-09 (docs/17 §3; grade D, tuned T on Beebe & DeBakey 1952 T67-T68, grade C:
+/// grenade fragments 5 KIA per 100 men hit, artillery 15, mortar 9). The old rows killed 0.15
+/// of the men struck by one fragment (0.06 even at under 150 J) and 0.38-0.40 of all the men
+/// with fragment wounds only. A small fragment mostly makes a skin and muscle wound (AIS 1-2)
+/// and only now and then reaches a vessel, the lung or the brain: weight moved to AIS 1-2,
+/// most of it from AIS 4-6; AIS 3, which with the several wounds of a near burst still puts a
+/// man down (INCAP), was cut least. The thorax keeps more of its AIS 4-5 (a fragment through
+/// the chest wall makes a haemopneumothorax): with the thorax row cut like the others the
+/// thorax share of the surviving wounded rose above Reister's band (0.13).
 const AIS_FRAG: [[f64; 6]; 7] = [
-    [0.10, 0.25, 0.25, 0.20, 0.15, 0.05],
-    [0.10, 0.30, 0.30, 0.15, 0.10, 0.05],
-    [0.15, 0.35, 0.30, 0.15, 0.05, 0.00],
-    [0.10, 0.35, 0.35, 0.15, 0.05, 0.00],
-    [0.20, 0.45, 0.25, 0.10, 0.00, 0.00],
-    [0.45, 0.45, 0.10, 0.00, 0.00, 0.00],
-    [0.35, 0.45, 0.17, 0.03, 0.00, 0.00],
+    [0.25, 0.35, 0.20, 0.10, 0.07, 0.03],
+    [0.25, 0.35, 0.25, 0.08, 0.05, 0.02],
+    [0.20, 0.40, 0.24, 0.12, 0.04, 0.00],
+    [0.25, 0.40, 0.25, 0.08, 0.02, 0.00],
+    [0.35, 0.40, 0.20, 0.05, 0.00, 0.00],
+    [0.60, 0.35, 0.05, 0.00, 0.00, 0.00],
+    [0.50, 0.40, 0.09, 0.01, 0.00, 0.00],
 ];
 /// Bleeding band (ml/s, sampled log-uniformly) by class and AIS 1..6. Grade D estimate.
 ///
@@ -93,6 +110,21 @@ fn sample_ais(table: &[f64; 6], rng: &mut Rng) -> u8 {
         x -= p;
     }
     6
+}
+
+/// Bleeding rate as a fraction of a wound's rate at normal pressure, for a blood loss fraction
+/// `loss`: 1 while the loss is compensated (up to `LOSS_MOBILITY_ONSET`, ATLS class I-II, blood
+/// pressure held), then falling linearly with the arterial pressure to `BLEED_FLOW_AT_DEATH` at
+/// `LOSS_DEATH` (class IV). Flow through an open vessel goes with the pressure across it, and
+/// the pressure falls once compensation fails (ATLS classes; Guyton's physiology; grade C for
+/// the shape, D for the numbers). Before 2026-12-09 a wound bled at its full rate to the end,
+/// so a torso wound of 2-6 ml/s that no dressing can stop killed every man it struck within
+/// 8-25 min (docs/17 §3).
+fn perfusion(loss: f64) -> f64 {
+    let (on, end) = (P::LOSS_MOBILITY_ONSET.v(), P::LOSS_DEATH.v());
+    if loss <= on { return 1.0 }
+    let f = ((loss - on) / (end - on).max(1e-9)).clamp(0.0, 1.0);
+    1.0 - (1.0 - P::BLEED_FLOW_AT_DEATH.v()) * f
 }
 
 /// Haemostasis a pressure dressing can reach on a region.
@@ -199,11 +231,14 @@ impl BodyModel for RegionalBody {
             b.hearing_shift_db *= (-dt / P::HEARING_TAU.v()).exp();
             if b.wounds.is_empty() { continue }
 
-            // Bleeding and spontaneous clotting of small wounds.
+            // Bleeding and spontaneous clotting of small wounds. Flow from a wound follows the
+            // pressure driving it (`perfusion`): full while the loss is compensated, falling as
+            // the pressure falls in class III-IV shock.
             let mut ais5 = 0;
+            let pf = perfusion(b.blood_loss_fraction());
             for wd in b.wounds.iter_mut() {
                 let tau = match wd.ais { 1 => P::CLOT_TAU_AIS1.v(), 2 => P::CLOT_TAU_AIS2.v(), 3 => P::CLOT_TAU_AIS3.v(), _ => f64::INFINITY };
-                let rate = wd.bleed_ml_s * (1.0 - wd.haemostasis);
+                let rate = wd.bleed_ml_s * (1.0 - wd.haemostasis) * pf;
                 b.blood_ml -= rate * dt;
                 // Clotting closes the remaining open fraction: (1 - haemostasis) decays with tau.
                 if tau.is_finite() { wd.haemostasis = 1.0 - (1.0 - wd.haemostasis) * (-dt / tau).exp() }

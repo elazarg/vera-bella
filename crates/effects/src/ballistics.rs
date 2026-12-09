@@ -218,6 +218,37 @@ struct Scratch {
     /// A shell with an impact fuze (a vehicle's HE): it bursts on the first wall it meets
     /// instead of going through (docs/14 §2).
     impact_fuze: bool,
+    /// Men struck earlier in this burst who have had time to drop (`P::FALL_S`): later rounds
+    /// of the burst meet them lying, whatever the world says yet.
+    fallen: Vec<usize>,
+}
+
+/// Rounds of one burst or string of shots, in order, at `dt` s apart: a man struck by one of
+/// them drops, and the rounds that come `P::FALL_S` or more after the one that struck him meet
+/// him lying (lower and shorter along the line of fire), as in `fly`. Before 2026-12-09 every
+/// round of a burst met the man standing as at the first (docs/17 §2-3). It matters for the
+/// slower guns: a 1200 rounds/min burst of 15 has gone by before he is down.
+struct Burst { dt: f64, struck: Vec<(usize, f64)> }
+impl Burst {
+    fn new(dt: f64) -> Self { Burst { dt: dt.max(0.0), struck: Vec::new() } }
+    /// Set `sc.fallen` for round `k`.
+    fn before(&self, k: u32, sc: &mut Scratch) {
+        let t = k as f64 * self.dt;
+        sc.fallen.clear();
+        sc.fallen.extend(self.struck.iter().filter(|s| t - s.1 >= P::FALL_S.v()).map(|s| s.0));
+    }
+    /// Record the man round `k` struck.
+    fn after(&mut self, k: u32, o: &RoundOutcome) {
+        if let Some(h) = &o.hit {
+            let v = h.victim.0 as usize;
+            if !self.struck.iter().any(|s| s.0 == v) { self.struck.push((v, k as f64 * self.dt)) }
+        }
+    }
+}
+/// Interval between rounds of an automatic burst, s.
+fn round_interval(wt: &WeaponType) -> f64 {
+    let rpm = wt.cyclic_rpm.v();
+    if rpm.is_finite() && rpm > 0.0 { 60.0 / rpm } else { wt.min_interval_s.v() }
 }
 
 /// Vehicles near a ray (origin o, unit dir d, length s_max): those whose footprint comes within
@@ -328,7 +359,7 @@ pub(crate) fn first_crossing(w: &World, a: V3, b: V3, walls: &[(f64, usize)], s0
     best
 }
 
-fn build_cands(w: &World, shooter: Option<usize>, o: V2, d: V2, s_max: f64, out: &mut Vec<Cand>) {
+fn build_cands(w: &World, shooter: Option<usize>, o: V2, d: V2, s_max: f64, fallen: &[usize], out: &mut Vec<Cand>) {
     out.clear();
     let nm = P::NEAR_MISS_RADIUS.v();
     for (idx, p) in w.persons.iter().enumerate() {
@@ -338,12 +369,14 @@ fn build_cands(w: &World, shooter: Option<usize>, o: V2, d: V2, s_max: f64, out:
         if s < -nm || s > s_max + nm { continue }
         let lat = d.cross(rel);
         if lat.abs() >= nm { continue }
+        let dropped = fallen.contains(&idx);
         let (ground, top) = match aboard_span(w, p) {
+            None if dropped => (w.terrain.base_z(p.pos, Posture::Prone), P::LYING_HEIGHT.v()),
             None => (body_base(w, p), body_top(p)),
             Some(None) => continue,
             Some(Some(x)) => x,
         };
-        let (s_in, s_out) = if lying(p) && aboard_span(w, p).is_none() {
+        let (s_in, s_out) = if (lying(p) || dropped) && aboard_span(w, p).is_none() {
             ray_box(o, d, p.pos, p.facing)
         } else {
             let r = body_radius(p);
@@ -482,7 +515,7 @@ impl PointMassBallistics {
         let mut d = V2::from_angle(az);
         let mut s_ray = 0.0; // along current ray
         let mut s_done = 0.0; // horizontal distance flown before the current ray
-        build_cands(w, Some(shooter), o, d, max_range, &mut sc.cands);
+        build_cands(w, Some(shooter), o, d, max_range, &sc.fallen, &mut sc.cands);
         build_walls(w, o, d, max_range, &mut sc.walls);
         build_plats(w, sc.skip_platform, o, d, max_range, &mut sc.plats);
         sc.near.clear();
@@ -636,7 +669,7 @@ impl PointMassBallistics {
                 let rel = at.xy() - victim.pos;
                 let right_v = V2::from_angle(victim.facing - std::f64::consts::FRAC_PI_2);
                 let right = rel.dot(right_v) > 0.0;
-                let region = if lying(victim) {
+                let region = if lying(victim) || (sc.fallen.contains(&c.idx) && aboard_span(w, victim).is_none()) {
                     let half = P::LYING_LENGTH.v() * 0.5;
                     let u = ((half - rel.dot(V2::from_angle(victim.facing))) / (2.0 * half)).clamp(0.0, 1.0);
                     region_lying(u, rel.dot(right_v).abs(), right, rng)
@@ -664,7 +697,7 @@ impl PointMassBallistics {
                 s_ray = 0.0;
                 o = pos.xy();
                 d = vel.xy().norm();
-                build_cands(w, Some(shooter), o, d, (max_range - s_done).max(0.0), &mut sc.cands);
+                build_cands(w, Some(shooter), o, d, (max_range - s_done).max(0.0), &sc.fallen, &mut sc.cands);
                 build_walls(w, o, d, (max_range - s_done).max(0.0), &mut sc.walls);
                 build_plats(w, sc.skip_platform, o, d, (max_range - s_done).max(0.0), &mut sc.plats);
             } else {
@@ -903,12 +936,16 @@ impl BallisticsModel for PointMassBallistics {
         let (bh, bv) = (rng.gauss(0.0, sd), rng.gauss(0.0, sd));
         let (mut wh, mut wv) = (0.0, 0.0);
         let mut out = Vec::with_capacity(req.rounds as usize);
+        let mut burst = Burst::new(round_interval(wt));
         for k in 0..req.rounds {
             if k > 0 { wh += rng.gauss(0.0, req.burst_step_mrad * 1e-3); wv += rng.gauss(0.0, req.burst_step_mrad * 1e-3); }
             let d = wt.dispersion_mrad.v() * 1e-3;
             let az = az0 + bh + wh + rng.gauss(0.0, d);
             let el = el_los + sight_el + bv + wv + rng.gauss(0.0, d);
-            out.push(self.fly(w, req.shooter.0 as usize, wt, req.muzzle, az, el, rng, &mut sc));
+            burst.before(k, &mut sc);
+            let o = self.fly(w, req.shooter.0 as usize, wt, req.muzzle, az, el, rng, &mut sc);
+            burst.after(k, &o);
+            out.push(o);
         }
         out
     }
@@ -980,6 +1017,7 @@ impl BallisticsModel for PointMassBallistics {
                 P::BURST_CLIMB_RECOIL.v() * 1e-3 * wt.bullet_kg.v() * wt.muzzle_v.v() / wt.mass_kg.v().max(1.0)
             };
             let (mut wh, mut wv) = (0.0, 0.0);
+            let mut burst = Burst::new(round_interval(wt));
             for k in 0..req.rounds {
                 if k > 0 {
                     wh += rng.gauss(0.0, step);
@@ -987,9 +1025,13 @@ impl BallisticsModel for PointMassBallistics {
                 }
                 let az = az0 + bh + wh + rng.gauss(0.0, sd_w);
                 let el = el_los + sight_el + bv + wv + rng.gauss(0.0, sd_w);
-                out.push(self.fly(w, si, wt, muzzle, az, el, rng, &mut sc));
+                burst.before(k, &mut sc);
+                let o = self.fly(w, si, wt, muzzle, az, el, rng, &mut sc);
+                burst.after(k, &o);
+                out.push(o);
             }
         } else {
+            let mut burst = Burst::new(wt.min_interval_s.v());
             for k in 0..req.rounds {
                 let t_aim = if k == 0 { req.aim_time_s } else { wt.min_interval_s.v() };
                 let sd_h = sigma_hold_mrad(shooter, wt, t_aim, u, rested) * 1e-3;
@@ -997,7 +1039,10 @@ impl BallisticsModel for PointMassBallistics {
                 let sd = (sd_h * sd_h + sd_w * sd_w + sd_lead * sd_lead + sw * sw).sqrt();
                 let az = az0 + rng.gauss(0.0, sd);
                 let el = el_los + sight_el + rng.gauss(0.0, sd);
-                out.push(self.fly(w, si, wt, muzzle, az, el, rng, &mut sc));
+                burst.before(k, &mut sc);
+                let o = self.fly(w, si, wt, muzzle, az, el, rng, &mut sc);
+                burst.after(k, &o);
+                out.push(o);
             }
         }
         out
