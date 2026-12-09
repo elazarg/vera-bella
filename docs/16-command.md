@@ -320,6 +320,47 @@ Tried and dropped:
 - Commander's post beside the flank base of fire: his runners took minutes to reach the far
   platoon or never did.
 
+### 4.1 Fire control (lift on a phase line, fire past friends, runners, flank)
+
+Zug 1 and 2 carry a phase line 200 m short of the wood edge (y = 224); Zug 3 lifts onto
+[260, 500] and Zug 4 onto [330, 500], 75 m into the wood. The line is set by rule, 200 m short of
+the objective, the same in hedgerow-company.
+
+Before: 422551e/6456f52. After: this work. `rb batch` (seeds from 1, 30 min) and `rb validate
+--runs 24`; the replay signs (engaged share, waves, flares, lifts) from replays of seeds 1-10 at
+1 Hz (`rb replay --hz 1`, the same script for both).
+
+| | before | after |
+|---|---|---|
+| frontal assaults fail, validate 24 runs (band 0.8-1.0) | 1.00 | 0.88 |
+| German / US incapacitated, validate mean (ratio; band 4-100) | 29.5 / 10.0 (2.93) | 36.2 / 9.6 (3.76) |
+| German fratricide hits per run, batch | 12.8 (rifle 5.0, MG 42 7.8; 6 runs) | 1.2 (24 runs) |
+| same, replays (counted per hit record) | 12.7 | 5.8 |
+| engaged share, 2-min bins 0-30 min (replays) | .44 .73 .70 .66 .36 .22 .15 .10 .09 .08 .07 .09 .11 .14 .17 | .37 .72 .55 .39 .27 .19 .19 .27 .28 .31 .27 .26 .28 .29 .33 |
+| new assaults after the first (replays, platoon leaders adopting an Assault) | 0.4 per run | 0.9 per run |
+| flares fired per run | (none) | 2.6: the two assault leaders at ~140-230 s, and on renewals |
+| base of fire lifted (Zug 3 and 4 adopting the lift order) | never by signal | every run, 40-50 s after the flares |
+| covered approach taken on a renewal | (not modelled) | 0 of 10: the pasture has no fold or hedge the survey accepts |
+
+At the 150 m line the attack broke in more often (attacker success 0.25 over 24 runs, 0.33 over
+12): with its own base of fire no longer hitting it, the assault reached the wood edge in
+strength. With the line at 200 m it broke in 0.125 (24 runs). The base of fire now lifts within a
+minute of the flares; the fire then falls into the wood behind the US line, and the US fire on the
+last 200 m is unsuppressed, as happened.
+
+Tried and dropped: a lift 100 m short (attacker success 0.33, 12 runs).
+
+The loss ratio rose from 2.93 to 3.76 and still misses the band (4-100, the whole day's). Other
+1944 bands that moved (validate, 24 runs, before -> after): hits under 300 yd 0.79 MISS -> 0.81
+ok; small-arms rounds per hit 106 -> 78 (band 75-300: men hold fire past friends); rifle
+Ph/P(hit) highest 102 -> 73; Singling US mediums lost 4.17 -> 4.04 (MISS), Germans who gave
+themselves up 3.88 -> 3.67 (MISS); Brécourt German incapacitated 6.0 -> 5.3, loss ratio 0.87 ->
+0.73 (both MISS before and after); raid party back out 0.46 MISS -> 0.58 ok. The others moved by
+less than 0.1 of their value. Not refitted on any of them.
+
+Still fratricide: men of an assaulting platoon hitting their own men within 10-40 m (inside the
+kernel's own cone check), and base fire on men who moved out of their presumed corridor.
+
 ## 5. Held out: hedgerow-company
 
 No existing attack scenario has more than one platoon on a side, so the check is a new one,
@@ -335,6 +376,16 @@ seen as the base re-tasked rather than a new assault. The reserve is never commi
 break-in, and the third attack (with the reserve) falls after 30 minutes. It looks reasonable for
 one platoon against a dug-in hedge, though too cautious for a 3:1 company.
 
+### 5.1 Fire control, held out
+
+The 200 m rule puts the 1. Zug's line at y = 900; 2. Zug lifts onto [300, 1175]. It was not tuned
+on this scenario. `rb batch --runs 24`: the US held 24/24 (6/6 before); German fratricide 2.7 per
+run before (6 runs), 1.6 after (1.8 with the line at 150 m); US incapacitated median 16 before (6
+runs), 13 after; German 13 before, 9 after. The assault leader fires the flare late (1080-1450 s
+in replays, when he reaches the line) and the commander's lift on the front closing comes
+earlier. In replays at the 150 m line, one in six took a covered approach on the renewal (a `Move` adopted at 1036 s).
+No refit was needed.
+
 ## 6. Bit-identity
 
 `rb fingerprint` of this build against 5facda1 (the start): 36 scenarios × seeds 1-3, 300 s: only Lanzerath differs (3 of 108 runs), all others IDENTICAL. The plan layer
@@ -348,17 +399,22 @@ only when he has a superior, and none had one before.
   `Casualties`, `Complete`). Platoon leaders do not yet report position, ammunition or "falling
   back" on their own, and he does not ask them. A comrade is seen within 60 m (150 m standing),
   so a commander with field glasses sees far less of his attack than he should.
-- The base of fire fires over and through its own assaulting platoons: German fratricide rose
-  from 2.5 to 9.7 hits per run in Lanzerath. The lift (`shift_m`) waits on the commander seeing
-  the front close, which he seldom does. Lifting by the platoon's own time or phase line is
-  needed.
-- Runners search for a platoon leader where the commander believes him to be. When the
-  leader has moved, they search the old place and lie there under fire (Lanzerath, from the
-  assembly area). This is the messenger's behaviour (`MessengerDuty`), not the commander's.
+- Fire past friends is a doctrine-side rule over believed friends (§3.1). Vehicle weapons
+  (`platform.rs`) do not use it: Singling's MG fratricide did not fall (gpmg 3.2 -> 4.8 hits per
+  run, 6 runs each; grenades 5.8 -> 7.3, not touched by this). A man out of sight is presumed
+  along one straight heading; one who turned is not covered.
+- The phase line is a scenario's, set by a rule (200 m short of the objective). Nobody chooses
+  it from the ground, and the flare is the only lift signal (no runner or telephone to the base).
+- A runner who searches does not ask: men he passes do not tell him where the addressee went
+  (beliefs are not shared by word). He reports "not found" with `Report::Unable(MsgId(0))`, a
+  reserved id.
+- The covered approach is taken only from the rally point and to the objective or the ends of
+  the believed enemy line. At Lanzerath there is none (0 of 10 replays); the US table's
+  `flank_gain` (0.7) is not yet exercised by any scenario.
 - No company weapons (heavy MGs, mortars) in the 1944 organisation tables. The base of fire is
   a rifle platoon's three MG 42.
 - The plan is the scenario's. A commander does not yet make his own plan from an order and the
   map, as the platoon leader does (`PlatoonLeaderPlan::make_plan`). That is the next step for
   battalion orders and for the US side.
-- One renewed attack goes in where the first did. Shifting the main effort to a weaker part of
+- Without a covered approach, a renewed attack goes in where the first did. Shifting the main effort to a weaker part of
   the enemy line is not modelled.
