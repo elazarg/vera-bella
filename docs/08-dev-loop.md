@@ -72,8 +72,8 @@ How it works:
   once, waits for the running jobs to end, and runs alone.
 - **Result cache.** Deterministic commands (run, batch, validate, cqb, drill, lodcheck, ab,
   trace, facing, fingerprint-one; not with `--out`) are looked up in `~/.cache/rb-runs` under the
-  same key as `rb memo` (hash of the binary's bytes and the arguments, `--pack` contents
-  included) and stored there after success: an identical job returns at once, without a slot.
+  same key as `rb memo` (hash of the binary's bytes and the arguments; a run with `--pack DIR`
+  is never cached, since the directory can change while it runs) and stored there after success: an identical job returns at once, without a slot.
 - **Tests** (`rbq test`): `tools/refbin.sh --test` syncs the clean copy and runs `tools/test.sh`
   on it under the reference lock (the tests read data files from the copy), with the whole budget.
 
@@ -184,7 +184,7 @@ same sign in several scenarios. `rb ab` stays the tool for two variants of one b
 ## 6. The result cache: `rb memo`, and validation in chunks
 
 Every child run of `fingerprint`, `xab` and `validate-quick` is stored under the hash of the
-binary's bytes and its arguments (and the files of a `--pack DIR`): the same build never
+binary's bytes and its arguments (runs with `--pack DIR` are not cached): the same build never
 simulates the same run twice. The same for any deterministic command:
 
 ```
