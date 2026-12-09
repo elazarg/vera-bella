@@ -138,12 +138,18 @@ because the vehicle's own policy governs them.
   - Otherwise he fights infantry: MGs within 600 m (the bow MG within its arc), and HE at a
     group, an unseen man or out to 1,200 m. He fires HE and the coaxial MG on a
     support-by-fire or suppress target.
-  - Fire is held while the order says `fire_at_will = false`, unless fire comes in.
+  - Armour whose shown face his gun does not beat (from the foe judgement: rounds' tables
+    against the plates) is not engaged beyond 500 m (`AP_HOPELESS_M`).
+  - A frontal threat (its gun on him, its front proof against his gun, his front not proof
+    against its): he reverses 40 m out of its sight, shuts the hatch and holds 60 s.
+  - Fire is held while the order says `fire_at_will = false` (an ambush), unless fire comes in
+    or enemy armour comes within 400 m (`AMBUSH_M`).
   - The hatch is shut under fire or with enemy infantry within 150 m, and opened after 90 s
     quiet.
-  - Every crewman gets out when the vehicle burns or is knocked out, or when his nerve breaks
-    under fire. On foot after bailing out, he gets clear (60 m away from the threat) and lies
-    down.
+  - Every crewman gets out when the vehicle burns or is knocked out, once a round has gone
+    through its armour, or when his nerve breaks under fire. On foot he first gets down behind
+    the hull (4 m from it, away from the threat), then, after 45 s without fire, crawls 100 m
+    clear.
 - **`TankHunt`.** A man with an `anti_tank` weapon, not pinned or worse, works toward an enemy
   armoured vehicle he knows of within 400 m. He goes to a point at firing range off its flank,
   on his own side of it, crawling inside 200 m. Within 90 m of a visible vehicle he kneels, aims
@@ -158,8 +164,10 @@ because the vehicle's own policy governs them.
   Panzerfaust 60 head, RPzB.Gr. 4322).
   - Every entry has a grade and a source; the header lists the translations from the draft.
   - The German MG 34 is stood in by the catalogue's MG 42.
-  - The Sherman's .50 AA gun and the Pz IV's Schürzen are left out.
-  - StuG III, Panther, Tiger and the 76 mm Sherman are in the draft but not yet translated.
+  - Added since: M4A3(76)W, Panther A and G, StuG III G and their rounds (76 mm M62, M93
+    HVAP, M42A1 HE; Pzgr. 39/42, Sprgr. 42), the .50 M2 HB on the Shermans' cupolas
+    (`head_out`: fired only with the operator's head out). The Pz IV's Schürzen and the
+    Tiger are left out.
 - **`weapons.toml`.** The infantry AT launchers (M9, Panzerfaust 60, Panzerschreck), class
   `anti_tank`, are appended at the end so earlier weapon ids keep their values.
 - **Pack loading.** `drafts/` is not read as part of the pack (rb-data `from_dir`).
@@ -167,9 +175,18 @@ because the vehicle's own policy governs them.
   - Keys: `label`, `type`, `side`, `at`, `facing`, `name`, `quality`, `crew` (fewer than the
     seats), `hatch_open`, `crew_weapon`, `target` (a crewless range target), and
     `order` / `[[orders]]` / `[[platform.timetable]]` as for a force.
-  - The crew are a unit of their own: commander first (as SquadLeader), the others as
-    Riflemen, seated in order commander, driver, gunner, loader, rest. Every crewman holds the
-    orders.
+  - The crew are a unit of their own, with billets by seat (Commander, Gunner, Loader, Driver,
+    BowGunner: `org/roles.toml`; a pack without vehicles may leave them out), seated in order
+    commander, driver, gunner, loader, rest. Every crewman holds the orders.
+  - Burns, the ammunition exploding and run-overs are put down to the firer of the last round
+    through the armour (or the driver), so the hit list and kill causes read right.
+- **Area fire.** `[[munition]]` entries appended to `weapons.toml`: 105 mm HE M1, 10.5 cm FH 18
+  HE, 8 cm Wgr. 34 (masses graded, fragment data estimates), fired by a scenario's `[[fire]]`.
+- **Run summary.** `RunSummary::vehicles`: fielded, knocked out, destroyed, cause (gun AP,
+  infantry AT, other), range of the killing round, crew and crew hit, strikes and perforations,
+  per side. It is cut from `rb fingerprint-one`'s digest. Report lines and validate metrics
+  (`attacker_vehicles_lost`, `defender_vehicles_lost`, `vehicles_lost_to_infantry_share`,
+  `crew_hit_per_vehicle_lost`) read it.
 
 ## 5. Replay and viewer
 
@@ -205,29 +222,113 @@ because the vehicle's own policy governs them.
   (docs/13 §2.4: first-round 20–50% at 1,000 m). The next fit should use more seeds and a
   hit-rate table by range and round number.
 
-## 7. First engagement: `singling-lite` (status wip)
+### 6.1 Gunnery range: `drill-tank-gunnery`
 
-- **Setup.** A reduced Singling (docs/13 §6.1): 5 Shermans and a US rifle platoon attack the
-  walled south edge of a village. It is held by a German platoon with a Panzerschreck team, two
-  Pz IV H in the village and one on the ridge ~1 km north. The Pz IVs stand in for Panthers and
-  SP guns. There is no artillery, no houses with interiors and no smoke.
-- **Results** (4 seeds, after tuning):
-  - US tanks knocked out: 0–1 of 5. The band scaled from 2–8 of 14 is ≈ 0.7–2.9, so the low
-    end is in it.
-  - German vehicles knocked out: 3 of 3 in every run. The band is 1–4, but the reduced version
-    has no Panthers, so the frontal immunity that shaped the real fight is missing.
-  - The US took the objective in every run. Historically the village was half taken.
-  - Germans killed: 28–38 of ~45. That is far too many: tank MGs and HE dominate the walled
-    gardens.
-- **Fit not reached.** The causes are known:
-  - no Panthers;
-  - no German artillery or mortars;
-  - buttoned crew see infantry without port masks: the person-to-person senses do not apply
-    ports yet, which overstates their vision;
-  - HE accuracy against men behind walls is untested;
-  - Kommerscheidt (held out) has not been built.
+Eight lanes 1.5 km apart, one tank against one frontal crewless target per lane: Sherman 75 at
+400 / 800 / 1,200 m, Pz IV H at 800 / 1,200 m, Panther A at 800 / 1,200 m, Sherman 76 at 800 m.
+Fitted on the Sherman 75 against docs/13 §2.4 (M61 first round 35-50 % at 1,000 m), 30-50 seeds:
 
-### What was tuned, and on what
+| Change | Result |
+|---|---|
+| range error 0.20 -> 0.11 of range (drawn per new target) | M61 first round ≈ 0.40 at 1 km (0.10 gave 0.48, 0.12 gave 0.33); 400 m ≈ 0.97 |
+| bracketing keeps 0.6 -> 0.5 of the error per round | second-round gain ≈ 2× (0.4 gave 2.5×, 0.6 1.5×) |
+| lay settles 3 -> 0.5 mrad over the laying time, first round waits for it | (was a fixed 0.8 mrad) |
+
+Out of sample: KwK 40 ≈ 0.5 and KwK 42 ≈ 0.6-0.65 first round at 1 km (higher velocity,
+flatter trajectory), inside the docs/13 ranges.
+
+### 6.2 HE against men in cover: `drill-tank-he`
+
+Three Shermans fire HE (and MG) on a German platoon at 300 m for 240 s, one lane each: behind a
+1.2 m stone wall, prone in the open, in a trench. Before: HE passed through walls (its energy is
+above a wall's stopping threshold) and burst behind them. Now a vehicle's HE has an impact fuze
+and bursts on the near face of the first wall or vehicle it strikes, at the height struck.
+10 seeds: men down per HE round 0.02 behind the wall, 0.22 in the open (MG included), 0.08 in
+the trench.
+
+## 7. Singling (`singling`, ready) and Kommerscheidt (`kommerscheidt`, held out, ready)
+
+### 7.1 Singling, half scale (docs/13 §6.1)
+
+- **Setup.** 7 M4A3(75)W start 1.15 km south of the village; 28 armoured infantry (riders not
+  modelled) start dismounted at the hedge south of the town. Three German platoons (102 men):
+  two at the windows of the south house fronts (6 m stone walls with 1 m sills, one man per
+  window), one in the street; a Panzerschreck team. Panther A in the street's west end facing
+  down it, Panther G on the ridge 1.1 km north, StuG III G behind the east garden walls; the
+  village tanks hold fire (an ambush). Area fire: US 105 mm preparation on the gardens (54
+  rounds, 0-180 s), two German 81 mm mortars on the approach, a 5-minute 10.5 cm concentration on
+  the south edge. At 1,000 s three Shermans push through the lanes into the street (the
+  afternoon, compressed). Default time limit 30 min.
+- **Before → after** (6-10 seeds each):
+
+  | Version | US tanks lost (of 7) | German AFVs lost (of 3) | US incap. | German incap. | Notes |
+  |---|---|---|---|---|---|
+  | first build: US tanks start 850 m off in view, village tanks fire at will | 7 (all within 4 min) | 0 | — | — | the west-end Panther kills every Sherman at 850-950 m; frontal M61 hits on the StuG and Panther all fail |
+  | village tanks hidden and holding fire, US start 1.15 km | 1-2 | 1-2 | 4-21 | 79-97 | 105 mm preparation and tank MGs annihilate Germans kneeling in the gardens |
+  | Germans at windows with sills | 1-3 | 1 | 6-24 | 41-65 | the US stay at the south edge; ridge Panther never fires |
+  | three tanks push into the street; crews bail out on perforation, behind the hull first | 2-6 | 0-1 | 16-33 | 39-76 | street tanks lost to the west-end Panther at 110-360 m |
+  | final (prep off the StuG, push at 1,000 s, 30 min; 10 seeds) | 1-6, mean 3.2 | 0-2, mean 1.1 | 9-30, mean 21 | 32-97, mean 58 | |
+
+- **Final against the bands** (validation.toml, halved from §6.1):
+
+  | Band | Range | Final | |
+  |---|---|---|---|
+  | village not cleared | 0-0.3 wins | 0 of 10 (all time limit) | in |
+  | US mediums lost | 1-4 | 3.2 | in |
+  | German AFVs lost | 0.5-2 | 1.1 | in |
+  | share lost to infantry AT | ≤ 0.25 | 0.14 (6 of 43: Panzerschreck on Shermans at ~60 m) | in |
+  | US incapacitated | 5-20 | 21 | just out (high) |
+  | crewmen hit per vehicle lost | 0.4-2 | 2.0 | at the edge (high) |
+  | Germans surrendered | 5-40 | 4.8 | just out (low) |
+
+- **Signs.** Kill causes are gun AP from the village tanks at 100-150 m (west-end Panther on
+  the tanks at the garden lanes, StuG on the eastern tanks), 110-360 m in the street, and the
+  StuG on the right-hand tank at 700-870 m during the approach when the preparation lands
+  near it; Shermans kill the StuG with side or lower-front shots at 85-150 m; frontal 75 mm hits
+  on Panthers fail; the Panther is never killed (historically two). The US hold the south edge
+  and the gardens and never clear the street: the outcome is right. Crews lost after bailing
+  out are mostly shot by German infantry from the windows at 40-80 m: the excess over ~1 per
+  tank. The ridge Panther rarely engages: the street tanks are masked by the north house fronts.
+
+### 7.2 Kommerscheidt, held out (docs/13 §6.2)
+
+- **Setup.** Three M4A3(75)W, two bazooka teams and three US platoons (120 men) hold the
+  village; five tanks (three Pz IV H, two Panther A) and two German platoons come from the SE,
+  1.1 km off. Tanks at full scale, infantry at half.
+- **As first built, with Singling's parameters (6 seeds): fails.** The Shermans stood at a
+  wood's edge in view; the German tanks saw and killed all three at 1.06-1.17 km within the
+  first minute (Pz IV 75 mm through the Sherman's front at 1.1 km, which is right for the gun);
+  the Germans took the village in every run at 16-19 min; US 111-120 incapacitated, Germans 1-8.
+- **Diagnosis.** Two departures from the source, not from the model. The US infantry were
+  prone in the open while the source has them dug in, and German HE and MGs at 300-1,000 m
+  killed them. Fleig's tanks were in a draw that the text sketch gives no terrain for, and they
+  engaged the German tanks only as these came close.
+- **Corrected scenario, no parameter changed** (10 seeds, 30 min):
+  - every US infantryman is written out with a foxhole;
+  - the tanks stand masked behind the houses (a stand-in for the draw) with fire held.
+
+  The village holds in 10 of 10 runs (9 time limit, 1 attacker broken). German tanks lost
+  0-2 (mean 1.7; band 1-6). US tanks lost 1-2 (mean 1.8; band 0-3; none historically). The
+  signs match the source: Sherman flank shots on the Pz IVs at 300-450 m, a Panther killed by
+  a side shot at 30 m, a bazooka kill at 27 m in one run, and frontal hits on Panthers failing.
+  US infantry casualties are heavy (44-76 of 128; the source says "numerous").
+- **Refit across both: none.** Kommerscheidt passes its bands with Singling's parameters once
+  the scenario follows the source. The remaining misses (Singling's US and crew casualties,
+  surrenders) are not touched by a refit on one battle.
+
+### 7.3 Consistency, coarse against fine (P9)
+
+`rb lodcheck` gained vehicle metrics: strikes, perforations and vehicles knocked out per side.
+On `singling` (8 paired seeds, 20 min) it reports:
+- first shot, strikes on German vehicles, perforations and knock-outs on both sides:
+  identical;
+- US strikes: −7 ± 9, consistent;
+- US incapacitated: +0.75 ± 0.72, flagged DIFFERENT at the margin (infantry, not vehicles).
+
+`drill-tank-range` is an exercise, which runs all-fine either way, so it does not test the
+switch.
+
+### 7.4 What was tuned, and on what
 
 | Parameter | From → to | On |
 |---|---|---|
@@ -240,6 +341,13 @@ because the vehicle's own policy governs them.
 | bracketing | 0.45 → 0.6 of the range error kept per round | same |
 | tank AP opening range | 1,200 → 1,000 → 1,400 m | singling-lite: the ridge tank never fired (historically 1,100–1,300 m) |
 | believed position of a seen vehicle | ±1 % of range per look → as seen | drill: aim jumped ±10 m at 1 km |
+| range error | 0.20 → 0.11 of range | drill-tank-gunnery: M61 first round at 1 km (docs/13 §2.4) |
+| bracketing | 0.6 → 0.5 | same |
+| settled lay | 0.8 mrad fixed → 3 → 0.5 mrad over the laying time | same |
+| HE fuze (vehicle HE) | through walls → impact, near face | drill-tank-he |
+| armour not beaten | engaged to 1,400 m → not beyond 500 m | singling: Shermans gave themselves away firing at the StuG's front at 860 m |
+| hold-fire order | until fired on → also when enemy armour within 400 m | singling: an ambush must spring |
+| bail-out | on knock-out or fire → also on any perforation; first down behind the hull, crawl clear after 45 s quiet (was: rush 60 m) | singling: 3-4 crewmen lost per tank, crews kept fighting through 4 perforations, then were shot rushing across open ground |
 
 Bug fixed on the drill: `segment_hit` took the exit face for the entry face, so frontal hits
 were recorded as rear hits at a grazing 89°.
@@ -248,28 +356,51 @@ were recorded as rear hits at a grazing 89°.
 
 With no vehicles everything is inert. `rb fingerprint --vs` the build of 36a5909 (HEAD when this
 work started being committed; b2c6ed5 was the original start, and the commits in between touch
-tools and reports only) gives IDENTICAL 93 of 93 runs. The roster adds `drill-tank-range`.
-`singling-lite` is wip.
+tools and reports only) gives IDENTICAL 93 of 93 runs. The roster adds `drill-tank-range`,
+`drill-tank-gunnery`, `drill-tank-he`, `singling` and `kommerscheidt`; `singling-lite` stays
+wip. `RunSummary::vehicles` is cut from the digest; the crew billets are new `Billet` variants
+after the old ones, so the old indices hold.
 
 ## 9. Gaps and next steps
 
-1. **Port masks for infantry.** Buttoned crew should see men only through ports: a hook in
-   rb-senses (the observer's arc).
-2. **More vehicle types.** Panther, StuG III G and M4A3(76)W from the draft, and the .50 AA
-   mount (needs an M2 HB in the catalogue).
-3. **Movement.** No reversing or hull-down seeking; no route planning around walls (a vehicle
-   stops at a wall it cannot breach); collisions are capsules; walls lower than 0.8 m are
-   climbed with no further cost.
-4. **Mounts.** No elevation limits or gun depression; the coaxial MG shares the turret's
-   bearing, but its laying is independent of the gun's.
-5. **Effects of a hit.** There is no damaged state for parts (only destroyed), no track
-   repair, and no partial crew injuries from shock. Infantry anti-tank grenades and AT rifle
-   grenades are not in the catalogue; Panzerfaust back-blast is not modelled.
-6. **Infantry against tanks.**
-   - Riders on tanks: seats with `Passenger` exist, but there are no scenario keys or drill.
-   - Infantry close assault on tanks (grenades on the deck) is not modelled.
-   - `TankHunt` does not choose cover on its approach.
-7. **Fitting.** Hit rates by range and round number against docs/13 §2.4; loss causes;
-   Singling with Panthers and artillery; then Kommerscheidt held out.
-8. **Viewer.** Vehicles are outlines; sprites or models in the 2.5D style are still to come.
-   Clicking a hull does not select the vehicle (select a crewman).
+1. **Bailed-out crews** are shot from windows at 40-80 m (Singling ≈ 2 crewmen per tank lost
+   against ≈ 1): they take cover from the tank that hit them, not from infantry.
+2. **Singling** stops at 30 min of a day-long fight: few surrenders, no clearing of houses
+   (no interiors), the ridge tanks rarely engage; the Panthers are never killed (historically
+   two, by Fitzgerald at < 150 yd and ≈ 800 yd).
+3. **Terrain for defilade.** Kommerscheidt's draw is stood in by houses: there is no hull-down
+   seeking, and a vehicle's visibility uses its turret top and hull centre only.
+4. **Movement.** Collisions are capsules; walls lower than 0.8 m are climbed at no cost;
+   detours take the nearer wall end only.
+5. **Mounts.** No elevation limits or gun depression; an MG burst at 40 m puts most rounds into
+   one man.
+6. **Effects of a hit.** No damaged state for parts, no track repair, no partial crew injuries
+   from shock. No infantry AT grenades; no Panzerfaust back-blast.
+7. **Infantry against tanks.** No riders (Singling's infantry start dismounted); no close
+   assault with grenades; `TankHunt` does not choose cover.
+8. **Range error per crew quality.** One law for all crews; the drill fits a trained crew.
+
+## 10. Where the vehicle code departs from the system-of-systems rule (P8/P9)
+
+The rule (docs/01 §13a, docs/12 §7): each node has a coarse model standing in for its parts,
+refinable into them, conserving declared invariants. The vehicle code has one switch for the
+whole vehicle, and its parts are hard-wired:
+
+1. **Fidelity is per vehicle, not per part.** `Platform::coarse` only changes who perceives and
+   decides (the commander for the crew). Mounts, armour, mobility and crew have no coarse model
+   of their own.
+2. **Crew are always seated persons.** There is no crew-as-capacities stand-in (commanding,
+   spotting, laying, loading and driving rates) for a vehicle far from any infantry.
+3. **Armour is always plates and components.** There is no coarse protection table by aspect
+   (los_mm by face) with an invariant check against the plates.
+4. **Gunnery is always round by round.** There is no coarse hit-probability law (from the same
+   range error, bracketing and dispersion) for distant duels, and so no check that the two
+   agree.
+5. **Behind-armour effects are one fine sequence** (spall, components, fire). There is no
+   P(kill | perforation) stand-in.
+6. **Mobility is one model** (terrain speed, walls, detours). There is no coarse route model
+   with an arrival-time invariant.
+7. **Laws and constants are in code** (laying, fuzing, doctrine ranges; see docs/12 §7), not
+   node parameters in the data.
+
+The one consistency check so far is §7.3: perception coarse against fine, on Singling.

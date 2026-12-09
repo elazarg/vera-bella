@@ -22,7 +22,7 @@ biome = "autumn"
 summary = "Kommerscheidt, 4 Nov 1944 (held-out test): three Shermans, bazookas and ~120 US infantry hold a village against five Pz IV and Panthers with infantry from the draw toward Schmidt"
 
 [gallery]
-limit_s = 2700
+limit_s = 1800
 seeds = 1
 
 [points]
@@ -167,33 +167,1119 @@ width_m = 5
 
 [[force]]
 label = "Co. I (west flank)"
-unit = "us_platoon"
+side = "us"
 name = "Co. I (west flank)"
+echelon = "platoon"
 at = [760, 1285]
 facing = { toward = [1300, 600] }
-frontage_m = 220
-posture = "prone"
 order = { task = "defend" }
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 45
+grenades = 2
+at = [760, 1310]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [766, 1310]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "1st Squad"
+echelon = "squad"
+formation = "line"
+interval_m = 6
+at = [687, 1285]
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [654, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [660, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [666, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [672, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [678, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [684, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [690, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [696, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [702, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [708, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [714, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [720, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "2nd Squad"
+echelon = "squad"
+formation = "line"
+interval_m = 6
+at = [760, 1285]
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [727, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [733, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [739, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [745, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [751, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [757, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [763, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [769, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [775, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [781, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [787, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [793, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "3rd Squad"
+echelon = "squad"
+formation = "line"
+interval_m = 6
+at = [833, 1285]
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [800, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [806, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [812, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [818, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [824, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [830, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [836, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [842, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [848, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [854, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [860, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [866, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
 
 [[force]]
 label = "Co. L and K (south of the houses)"
-unit = "us_platoon"
+side = "us"
 name = "Co. L and K (south of the houses)"
+echelon = "platoon"
 at = [1040, 1285]
 facing = { toward = [1300, 600] }
-frontage_m = 260
-posture = "prone"
 order = { task = "defend" }
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 45
+grenades = 2
+at = [1040, 1310]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1046, 1310]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "1st Squad"
+echelon = "squad"
+formation = "line"
+interval_m = 6
+at = [953, 1285]
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [920, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [926, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [932, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [938, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [944, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [950, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [956, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [962, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [968, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [974, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [980, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [986, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "2nd Squad"
+echelon = "squad"
+formation = "line"
+interval_m = 6
+at = [1040, 1285]
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1007, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1013, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [1019, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1025, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1031, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1037, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1043, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1049, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1055, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1061, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1067, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1073, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "3rd Squad"
+echelon = "squad"
+formation = "line"
+interval_m = 6
+at = [1127, 1285]
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1094, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1100, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [1106, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1112, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1118, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1124, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1130, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1136, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1142, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1148, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1154, 1285]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1160, 1288]
+posture = "prone"
+foxhole_cover_m = 0.0
 
 [[force]]
 label = "Co. A (east flank)"
-unit = "us_platoon"
+side = "us"
 name = "Co. A (east flank)"
+echelon = "platoon"
 at = [1340, 1330]
 facing = { toward = [1500, 800] }
-frontage_m = 200
-posture = "prone"
 order = { task = "defend" }
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 45
+grenades = 2
+at = [1340, 1355]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1346, 1355]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "1st Squad"
+echelon = "squad"
+formation = "line"
+interval_m = 6
+at = [1273, 1330]
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1240, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1246, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [1252, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1258, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1264, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1270, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1276, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1282, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1288, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1294, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1300, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1306, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "2nd Squad"
+echelon = "squad"
+formation = "line"
+interval_m = 6
+at = [1340, 1330]
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1307, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1313, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [1319, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1325, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1331, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1337, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1343, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1349, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1355, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1361, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1367, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1373, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "3rd Squad"
+echelon = "squad"
+formation = "line"
+interval_m = 6
+at = [1407, 1330]
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1374, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstSquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1380, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [1386, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1392, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1398, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1404, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1410, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1416, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1422, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1428, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1434, 1330]
+posture = "prone"
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1440, 1333]
+posture = "prone"
+foxhole_cover_m = 0.0
 
 [[force]]
 label = "Bazooka team 1"
@@ -249,28 +1335,28 @@ posture = "kneeling"
 label = "Fleig"
 type = "M4A3(75)W"
 side = "us"
-at = [600, 1330]
+at = [790, 1446]
 facing = { toward = [1300, 700] }
 hatch_open = true
-order = { task = "defend", pos = [600, 1330] }
+order = { task = "defend", pos = [790, 1446], fire_at_will = false }
 
 [[platform]]
 label = "Barton"
 type = "M4A3(75)W"
 side = "us"
-at = [620, 1370]
+at = [985, 1446]
 facing = { toward = [1300, 700] }
 hatch_open = true
-order = { task = "defend", pos = [620, 1370] }
+order = { task = "defend", pos = [985, 1446], fire_at_will = false }
 
 [[platform]]
 label = "Spooner"
 type = "M4A3(75)W"
 side = "us"
-at = [590, 1290]
+at = [1190, 1446]
 facing = { toward = [1300, 700] }
 hatch_open = true
-order = { task = "defend", pos = [590, 1290] }
+order = { task = "defend", pos = [1190, 1446], fire_at_will = false }
 
 [[platform]]
 label = "Pz IV 1"

@@ -197,3 +197,98 @@ bin_yd = 50.0
 values = [1.00, 0.93, 0.76, 0.54, 0.38, 0.28, 0.22, 0.17]
 source = "ORO-T-160 (Hitchman 1952) Table 1 and Fig. 6"
 grade = "B"
+
+# Vehicles (docs/14 §7). Singling is run at half scale (7 mediums, 28 armoured infantry against
+# three weak platoons, two Panthers and a StuG): the docs/13 §6.1 bands for 14 mediums are
+# halved. Wide bands: the action is known from one interview-based account (grade C), and the
+# run covers the first hour of a day-long fight.
+[[band]]
+scenario = "singling"
+metric = "attacker_wins"
+label = "singling: the village is not cleared"
+lo = 0.0
+hi = 0.3
+source = "docs/13 §6.1: village half taken, the west and north never cleared"
+grade = "C"
+
+[[band]]
+scenario = "singling"
+metric = "attacker_vehicles_lost"
+label = "singling: US mediums lost (of 7)"
+lo = 1.0
+hi = 4.0
+source = "docs/13 §6.1: 2-8 of 14 (5 lost historically, 4 of Team B), halved"
+grade = "C"
+
+[[band]]
+scenario = "singling"
+metric = "defender_vehicles_lost"
+label = "singling: German AFVs lost (of 3)"
+lo = 0.5
+hi = 2.0
+source = "docs/13 §6.1: 1-4 (2 Panthers, 1 SP crew driven out), halved"
+grade = "C"
+
+[[band]]
+scenario = "singling"
+metric = "vehicles_lost_to_infantry_share"
+label = "singling: share of vehicles lost to infantry AT"
+lo = 0.0
+hi = 0.25
+source = "docs/13 §6.1: few or none to Panzerfaust (the source mentions none); the bazooka drove one SP crew out"
+grade = "D"
+
+[[band]]
+scenario = "singling"
+metric = "attacker_incapacitated"
+label = "singling: US men incapacitated"
+lo = 5.0
+hi = 20.0
+source = "docs/13 §6.1: 10-40 (22 historically, 6 killed), halved"
+grade = "C"
+
+[[band]]
+scenario = "singling"
+metric = "crew_hit_per_vehicle_lost"
+label = "singling: crewmen hit per vehicle lost"
+lo = 0.4
+hi = 2.0
+source = "docs/13 §4.2, §6.1: about one crewman per tank lost"
+grade = "C"
+
+[[band]]
+scenario = "singling"
+metric = "prisoners_taken"
+label = "singling: Germans who gave themselves up"
+lo = 5.0
+hi = 40.0
+source = "docs/13 §6.1: 10-80 when US infantry and tanks reach the houses (56 historically), halved"
+grade = "C"
+
+# Kommerscheidt (held out, docs/13 §6.2): tanks at full scale, infantry halved.
+[[band]]
+scenario = "kommerscheidt"
+metric = "attacker_fails"
+label = "kommerscheidt: the village holds"
+lo = 0.5
+hi = 1.0
+source = "docs/13 §6.2: held that day (lost on 7 November)"
+grade = "C"
+
+[[band]]
+scenario = "kommerscheidt"
+metric = "attacker_vehicles_lost"
+label = "kommerscheidt: German tanks lost (of 5)"
+lo = 1.0
+hi = 6.0
+source = "docs/13 §6.2: >= 5 knocked out (claims, some by air and artillery, which are left out)"
+grade = "C"
+
+[[band]]
+scenario = "kommerscheidt"
+metric = "defender_vehicles_lost"
+label = "kommerscheidt: US tanks lost (of 3)"
+lo = 0.0
+hi = 3.0
+source = "docs/13 §6.2: none of the three lost that afternoon"
+grade = "C"

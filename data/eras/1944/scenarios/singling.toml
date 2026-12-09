@@ -26,7 +26,7 @@ biome = "winter"
 summary = "Singling, 6 Dec 1944 (half scale): 7 Shermans and 28 armoured infantry attack a walled village held by Panzer-Grenadiers with Panthers in the west end and on the ridge, a StuG, mortars and artillery"
 
 [gallery]
-limit_s = 3600
+limit_s = 1800
 seeds = 1
 
 [points]
@@ -1627,7 +1627,7 @@ to = [800, 1525]
 formation = "line"
 
 [[platform.timetable]]
-at_s = 1500
+at_s = 1000
 task = "move"
 to = [660, 1603]
 formation = "line"
@@ -1647,7 +1647,7 @@ to = [900, 1530]
 formation = "line"
 
 [[platform.timetable]]
-at_s = 1500
+at_s = 1000
 task = "move"
 to = [900, 1603]
 formation = "line"
@@ -1667,7 +1667,7 @@ to = [1160, 1600]
 formation = "line"
 
 [[platform.timetable]]
-at_s = 1500
+at_s = 1000
 task = "move"
 to = [1160, 1603]
 formation = "line"
