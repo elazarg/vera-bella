@@ -1,0 +1,1648 @@
+# DRAFT: armoured platforms, their guns and ammunition, and infantry anti-tank weapons of the
+# 1944 pack. Evidence and layout rationale: docs/13-armour.md (§7 for this file's layout).
+# Not loaded by any code yet; the platform code wires it up and may rename fields.
+#
+# Every number is a Param: { value, unit, grade, source } inline, or a bare value whose unit,
+# grade and source come from the matching [defaults.*] table. Grades: A engineering/measurement,
+# B trials, C combat records, D informed estimate (docs/01 §14). `source` names a key of
+# [sources] plus page or note. Ranges between sources go in the source text; `value` is central.
+#
+# Frames (metres): HULL frame: origin on the ground below the centre of the hull footprint,
+# x forward, y left, z up. TURRET frame: origin at the turret-ring centre on the ring plane,
+# same axes with the turret facing forward; `turret.ring_hull` places it in the hull frame.
+# Armour obliquity: degrees of the plate normal from horizontal (0 = vertical plate) for front,
+# side and rear faces; from vertical for top and floor (0 = flat roof). Positions of crew,
+# components and plate extents are grade D unless marked: scaled from published drawings.
+#
+# Coarse use: read `face`, `thickness_mm`, `obliquity_deg`, `area_m2` per plate, `crew.slot`
+# roles as capacities, mounts and ammunition. Fine use: trace a ray in the hull frame to a plate
+# extent, then the behind-armour cone through `component` boxes and crew `seat` points.
+
+[sources]
+hunnicutt = "R. P. Hunnicutt, Sherman: A History of the American Medium Tank (Presidio, 1978); data sheets, armour diagrams, p. 562 penetration"
+tm9_759 = "War Department TM 9-759, Medium Tank M4A3 (1942-44): crew, stowage, sights"
+fm17_12 = "War Department FM 17-12, Tank Gunnery (1943)"
+zaloga_at = "S. J. Zaloga, Armored Thunderbolt (Stackpole, 2008)"
+jentz_panther = "T. L. Jentz, Germany's Panther Tank (Schiffer, 1995)"
+jentz_tiger = "T. L. Jentz, Germany's Tiger Tanks (Schiffer, 1996); 8.8 cm table p. 9 via Wikipedia 8.8 cm KwK 36"
+doyle_jentz_p4 = "H. Doyle & T. L. Jentz, Panzerkampfwagen IV Ausf. G, H and J (Osprey NV 39, 2001); Panzer Tracts 4"
+spielberger_stug = "W. Spielberger, Sturmgeschuetz and its Variants (Schiffer); Panzer Tracts 8"
+bl = "L. R. Bird & R. D. Livingston, WWII Ballistics: Armor and Gunnery (Overmatch, 2001), pp. 61-63, 0 deg US/UK 50% criterion"
+wiki_kwk42 = "https://en.wikipedia.org/wiki/7.5_cm_KwK_42 (Jentz 1995 p. 125; B&L p. 61)"
+wiki_kwk40 = "https://en.wikipedia.org/wiki/7.5_cm_KwK_40 (Doyle & Jentz; Spielberger; B&L)"
+wiki_75m3 = "https://en.wikipedia.org/wiki/75_mm_gun_M2/M3/M6 (Hunnicutt p. 562; B&L pp. 62-63)"
+wiki_76m1 = "https://en.wikipedia.org/wiki/76_mm_gun_M1 (Leventhal 1996; Bovington 1975; Zaloga & Sarson 1993)"
+copp = "T. Copp, Montgomery's Scientists (2000); https://terrycopp.com/2017/05/19/mayhem-in-normandy/ (AFV School ORS, 2ORS)"
+dupuy = "T. N. Dupuy, Attrition (1990) pp. 80-81 via https://dupuyinstitute.org/2016/08/26/u-s-tank-losses-and-crew-casualties-in-world-war-ii/"
+oro_t117 = "A. D. Coox & L. Van Loan Naisawald, ORO-T-117 Survey of Allied Tank Casualties in WWII (1951); quoted, not read"
+fm23_30 = "War Department FM 23-30, Rocket Launcher (1944)"
+est = "estimate in docs/13-armour.md; scaled from published drawings or period practice"
+
+# ---------------------------------------------------------------------------------------------
+# Field conventions (units) shared by every platform; grade/source given per value or below.
+[defaults.platform]
+length_m = { unit = "m", grade = "A", source = "type's data sheet, see platform source" }
+width_m = { unit = "m", grade = "A", source = "type's data sheet" }
+height_m = { unit = "m", grade = "A", source = "type's data sheet" }
+mass_t = { unit = "t", grade = "A", source = "combat mass, type's data sheet" }
+road_kmh = { unit = "km/h", grade = "A", source = "maximum sustained road speed, data sheet" }
+cross_kmh = { unit = "km/h", grade = "D", source = "typical cross-country speed, estimate; field and weather dependent" }
+fuel_l = { unit = "L", grade = "A", source = "fuel capacity, data sheet" }
+
+[defaults.plate]
+thickness_mm = { unit = "mm", grade = "A", source = "nominal plate thickness, platform source" }
+obliquity_deg = { unit = "deg", grade = "A", source = "nominal angle from vertical, platform source" }
+area_m2 = { unit = "m2", grade = "D", source = "presented area of the plate, derived from drawings" }
+# Resistance relative to RHA of the same thickness at the same angle (1.0 = RHA). Cast 0.9.
+quality = { value = 1.0, unit = "ratio", grade = "D", source = "RHA nominal; cast 0.85-0.95 (B&L); fit later" }
+material = "RHA"
+
+[defaults.component]
+# Probabilities given a perforating hit (shot or jet reaches the box).
+p_fire_if_hit = { value = 0.0, unit = "probability", grade = "D", source = "est" }
+p_explode_if_hit = { value = 0.0, unit = "probability", grade = "D", source = "est" }
+
+[defaults.vision]
+fov_h_deg = { unit = "deg", grade = "D", source = "horizontal field of view, estimate from device descriptions" }
+fov_v_deg = { unit = "deg", grade = "D", source = "vertical field of view, estimate" }
+magnification = { unit = "x", grade = "A", source = "device magnification, TM / H.Dv." }
+
+# =============================================================================================
+# AMMUNITION
+# pen_0deg_mm: penetration of RHA at 0 deg obliquity, US/UK 50% criterion (B&L), at pen_ranges_m.
+# Obliquity model (docs/13 §2.2): effective thickness = T * quality / cos(theta)^n, n given by
+# obliquity_exponent below 45 deg and obliquity_exponent_high above; ricochet_deg is where
+# ricochet becomes likely. pen_30deg_published keeps the published 30 deg table (criterion noted).
+[defaults.ammo]
+mass_kg = { unit = "kg", grade = "A", source = "projectile mass, see round source" }
+muzzle_v = { unit = "m/s", grade = "A", source = "muzzle velocity, see round source" }
+he_filler_kg = { unit = "kg", grade = "A", source = "HE filler mass, see round source" }
+obliquity_exponent = { value = 1.0, unit = "exponent", grade = "B", source = "M61 0/30 deg tables agree with n = 1 (docs/13 §2.2, derived)" }
+obliquity_exponent_high = { value = 1.4, unit = "exponent", grade = "D", source = "1.3-1.6 above 45 deg for T/d ~ 1 (B&L; Okun 1999); fit" }
+ricochet_deg = { value = 65.0, unit = "deg", grade = "D", source = "60-70 deg for capped AP (est)" }
+pen_ranges_m = [100, 500, 1000, 1500, 2000]
+
+[[ammo]]
+id = "us_75_m61"
+name = "75 mm APC M61"
+gun = "75 mm M3"
+kind = "apcbc"
+mass_kg = 6.79
+muzzle_v = 619.0
+he_filler_kg = { value = 0.064, unit = "kg", grade = "D", source = "Explosive D bursting charge; often shipped inert in 1944 (wiki_75m3)" }
+pen_0deg_mm = { value = [88, 77, 69, 64, 59], unit = "mm", grade = "B", source = "bl via wiki_75m3; 1500 m interpolated" }
+pen_30deg_published = { value = [0, 66, 60, 55, 50], unit = "mm", grade = "B", source = "hunnicutt p. 562 at 500/1000/1500/2000 yd (457-1829 m), RHA; placed at the nearest metric column; 0 = not given" }
+
+[[ammo]]
+id = "us_75_m48"
+name = "75 mm HE M48 (supercharge)"
+gun = "75 mm M3"
+kind = "he"
+mass_kg = 6.67
+muzzle_v = 604.0
+he_filler_kg = 0.67
+
+[[ammo]]
+id = "us_75_m89"
+name = "75 mm smoke M89 (WP)"
+gun = "75 mm M3"
+kind = "smoke"
+mass_kg = 3.0
+muzzle_v = 259.0
+he_filler_kg = 0.0
+
+[[ammo]]
+id = "us_76_m88"
+name = "76 mm smoke M88 (HC)"
+gun = "76 mm M1A1"
+kind = "smoke"
+mass_kg = 3.4
+muzzle_v = 274.0
+he_filler_kg = 0.0
+
+[[ammo]]
+id = "us_76_m62"
+name = "76 mm APC M62"
+gun = "76 mm M1A1"
+kind = "apcbc"
+mass_kg = 7.0
+muzzle_v = 792.0
+he_filler_kg = 0.065
+pen_0deg_mm = { value = [125, 116, 109, 101, 94], unit = "mm", grade = "D", source = "B&L as quoted in secondary sources (unverified); 1500-2000 m extrapolated" }
+pen_30deg_published = { value = [0, 93, 88, 82, 75], unit = "mm", grade = "B", source = "wiki_76m1: Bovington 1975 at 500-2000 yd; Zaloga & Sarson 98/90 at 500/1000 m" }
+
+[[ammo]]
+id = "us_76_m93"
+name = "76 mm HVAP M93"
+gun = "76 mm M1A1"
+kind = "apcr"
+mass_kg = 3.4
+muzzle_v = 1036.0
+he_filler_kg = 0.0
+pen_30deg_published = { value = [0, 157, 135, 116, 98], unit = "mm", grade = "B", source = "wiki_76m1 (Bovington 1975), yd columns; scarce in Dec 1944" }
+
+[[ammo]]
+id = "us_76_m42"
+name = "76 mm HE M42A1"
+gun = "76 mm M1A1"
+kind = "he"
+mass_kg = 5.84
+muzzle_v = 820.0
+he_filler_kg = 0.39
+
+[[ammo]]
+id = "ger_75l48_pzgr39"
+name = "7.5 cm Pzgr. 39 (KwK 40 / StuK 40 L/48)"
+gun = "7.5 cm KwK 40 L/48"
+kind = "apcbc"
+mass_kg = 6.8
+muzzle_v = 750.0
+he_filler_kg = { value = 0.018, unit = "kg", grade = "D", source = "small bursting charge, est" }
+pen_0deg_mm = { value = [135, 123, 110, 99, 89], unit = "mm", grade = "D", source = "bl 100 m = 135 (via wiki_kwk40); others interpolated toward bl 3000 m = 68 with KwK 42 decay shape" }
+pen_30deg_published = { value = [106, 96, 85, 74, 64], unit = "mm", grade = "B", source = "wiki_kwk40 (Doyle & Jentz; Spielberger), German criterion" }
+
+[[ammo]]
+id = "ger_75l48_sprgr34"
+name = "7.5 cm Sprgr. 34 (L/48)"
+gun = "7.5 cm KwK 40 L/48"
+kind = "he"
+mass_kg = 5.74
+muzzle_v = 550.0
+he_filler_kg = { value = 0.68, unit = "kg", grade = "A", source = "amatol, doyle_jentz_p4" }
+
+[[ammo]]
+id = "ger_75l48_gr38hl"
+name = "7.5 cm Gr. 38 HL/C (HEAT)"
+gun = "7.5 cm KwK 40 L/48"
+kind = "heat"
+mass_kg = 4.8
+muzzle_v = 450.0
+he_filler_kg = { value = 0.5, unit = "kg", grade = "D", source = "est" }
+pen_0deg_mm = { value = [100, 100, 100, 100, 100], unit = "mm", grade = "B", source = "wiki_kwk40 gives 100 mm at 30 deg at all ranges; hollow charge does not fall with range" }
+
+[[ammo]]
+id = "ger_75l70_pzgr3942"
+name = "7.5 cm Pzgr. 39/42 (KwK 42 L/70)"
+gun = "7.5 cm KwK 42 L/70"
+kind = "apcbc"
+mass_kg = { value = 6.8, unit = "kg", grade = "A", source = "wiki_kwk42: 6.8 or 7.2 kg (page inconsistent)" }
+muzzle_v = { value = 935.0, unit = "m/s", grade = "A", source = "jentz_panther; 925-935 in sources" }
+he_filler_kg = { value = 0.017, unit = "kg", grade = "D", source = "est" }
+pen_0deg_mm = { value = [185, 168, 149, 132, 116], unit = "mm", grade = "B", source = "bl p. 61 via wiki_kwk42" }
+pen_30deg_published = { value = [138, 124, 112, 99, 89], unit = "mm", grade = "B", source = "jentz_panther p. 125, German criterion" }
+
+[[ammo]]
+id = "ger_75l70_sprgr42"
+name = "7.5 cm Sprgr. 42 (KwK 42 L/70)"
+gun = "7.5 cm KwK 42 L/70"
+kind = "he"
+mass_kg = 5.74
+muzzle_v = 700.0
+he_filler_kg = { value = 0.65, unit = "kg", grade = "D", source = "0.6-0.7 kg amatol, est" }
+
+[[ammo]]
+id = "ger_88l56_pzgr39"
+name = "8.8 cm Pzgr. 39 (KwK 36 L/56)"
+gun = "8.8 cm KwK 36 L/56"
+kind = "apcbc"
+mass_kg = 10.2
+muzzle_v = { value = 773.0, unit = "m/s", grade = "A", source = "H.Dv. 481/60 via jentz_tiger; 780 in some tables" }
+he_filler_kg = { value = 0.06, unit = "kg", grade = "D", source = "est" }
+pen_0deg_mm = { value = [162, 151, 138, 126, 116], unit = "mm", grade = "B", source = "bl p. 61 via wikipedia 8.8 cm KwK 36" }
+pen_30deg_published = { value = [132, 110, 99, 91, 83], unit = "mm", grade = "B", source = "jentz_tiger p. 9, German criterion (some tables 120/110/100/91/84)" }
+
+[[ammo]]
+id = "ger_88l56_sprgr"
+name = "8.8 cm Sprgr. (KwK 36)"
+gun = "8.8 cm KwK 36 L/56"
+kind = "he"
+mass_kg = 9.0
+muzzle_v = { value = 820.0, unit = "m/s", grade = "D", source = "est; not in hand" }
+he_filler_kg = { value = 0.9, unit = "kg", grade = "D", source = "est" }
+
+# =============================================================================================
+# GUNS: accuracy and service. Hit tables are vs a 2.5 m wide x 2.0 m high target (Jentz).
+[defaults.gun]
+dispersion_mil = { unit = "mil (1 sd per axis)", grade = "D", source = "gun + ammunition dispersion, typical tank guns 1944 (docs/13 §2.4)" }
+rate_aimed_rpm = { unit = "rounds/min", grade = "D", source = "sustained aimed rate from the ready rack (docs/13 §2.5)" }
+load_s = { unit = "s", grade = "D", source = "loader's time per round from the ready rack" }
+hit_ranges_m = [100, 500, 1000, 1500, 2000, 2500, 3000]
+
+[[gun]]
+id = "us_75_m3"
+name = "75 mm M3 L/40"
+calibre_mm = 75
+dispersion_mil = 0.30
+rate_aimed_rpm = 8.0
+load_s = 5.0
+
+[[gun]]
+id = "us_76_m1a1"
+name = "76 mm M1A1 L/52"
+calibre_mm = 76
+dispersion_mil = 0.28
+rate_aimed_rpm = 7.0
+load_s = 6.0
+
+[[gun]]
+id = "ger_75_l48"
+name = "7.5 cm KwK 40 / StuK 40 L/48"
+calibre_mm = 75
+dispersion_mil = 0.25
+rate_aimed_rpm = 8.0
+load_s = 5.5
+hit_test_pct = { value = [100, 100, 100, 95, 85, 71, 58], unit = "%", grade = "B", source = "Jentz/Doyle test column as recalled, unverified; check Doyle & Jentz" }
+hit_practice_pct = { value = [100, 100, 85, 61, 43, 30, 18], unit = "%", grade = "B", source = "Jentz practice column as recalled, unverified" }
+
+[[gun]]
+id = "ger_75_l70"
+name = "7.5 cm KwK 42 L/70"
+calibre_mm = 75
+dispersion_mil = 0.22
+rate_aimed_rpm = 6.0
+load_s = 7.0
+hit_test_pct = { value = [100, 100, 100, 97, 89, 77, 64], unit = "%", grade = "B", source = "jentz_panther test column as recalled, unverified" }
+hit_practice_pct = { value = [100, 100, 89, 66, 47, 32, 20], unit = "%", grade = "B", source = "jentz_panther practice column as recalled, unverified" }
+
+[[gun]]
+id = "ger_88_l56"
+name = "8.8 cm KwK 36 L/56"
+calibre_mm = 88
+dispersion_mil = 0.22
+rate_aimed_rpm = 6.0
+load_s = 8.0
+hit_test_pct = { value = [100, 100, 100, 98, 87, 71, 53], unit = "%", grade = "B", source = "jentz_tiger p. 9 (Pzgr. 39) via Wikipedia" }
+hit_practice_pct = { value = [100, 100, 93, 74, 50, 31, 19], unit = "%", grade = "B", source = "jentz_tiger p. 9 (Pzgr. 39) via Wikipedia" }
+
+# Laying and fire control shared by every tank gun (docs/13 §2.4-2.5).
+[fire_control]
+range_error_sd_frac = { value = 0.20, unit = "fraction of range", grade = "D", source = "eye range estimation 15-25% sd (post-war US trials); no rangefinders in these tanks; fit (T)" }
+detect_to_fire_s = { value = [6.0, 20.0], unit = "s", grade = "D", source = "target near the gun line .. well off it, docs/13 §2.5" }
+moving_dispersion_mult = { value = 4.0, unit = "ratio", grade = "D", source = "firing on the move, 3-5x" }
+bracket_second_round_mult = { value = 2.0, unit = "ratio", grade = "D", source = "second round after an observed miss roughly doubles hit chance (FM 17-12 bracket drill)" }
+
+# =============================================================================================
+# PLATFORMS
+# crew.slot: role, seat (hull or turret frame), eye_in (head down, using devices) and eye_out
+# (head out of the hatch) offsets, hatch, devices, and what the slot is needed for
+# (`required_for`: drive, fire, load, command, radio). A tank short of a role loses that function
+# (coarse) or another man moves seats (fine; time D).
+# component: id, frame, box [x0, x1, y0, y1, z0, z1], effect when perforated.
+# plate: face, frame, extent [x0, x1, y0, y1, z0, z1], thickness, obliquity.
+
+# ---------------------------------------------------------------------------------------------
+[[platform]]
+id = "m4a3_75w"
+name = "Medium Tank M4A3(75)W (also stands for M4/M4A1 75 mm; see dry_stowage)"
+source = "hunnicutt; tm9_759"
+crew_size = 5
+length_m = 5.88
+width_m = 2.62
+height_m = { value = 2.95, unit = "m", grade = "A", source = "hunnicutt; 2.74 M4A1 to 2.95 M4A3 with AA mount" }
+mass_t = 31.6
+road_kmh = { value = 42.0, unit = "km/h", grade = "A", source = "hunnicutt: 26 mph sustained" }
+cross_kmh = 20.0
+fuel_l = 636.0
+fuel_kind = "gasoline"
+ground_pressure_kgcm2 = { value = 0.95, unit = "kg/cm2", grade = "A", source = "hunnicutt (VVSS)" }
+# Wet stowage cuts fire after perforation; dry-stowage variants (M4, M4A1 in Normandy) set it false.
+dry_stowage = false
+radio = { value = "SCR-508/528 (FM, tank net)", grade = "A", source = "hunnicutt" }
+infantry_phone = { value = "EE-8 field telephone on the rear deck, First Army from July 1944", grade = "C", source = "Doubler, Busting the Bocage (CSI 1988)" }
+presented_area_m2 = { value = { front = 5.0, side = 12.0, rear = 5.0, turret_front = 1.6 }, unit = "m2", grade = "D", source = "derived, docs/13 §1.1" }
+
+[platform.turret]
+ring_hull = { value = [0.35, 0.0, 1.88], unit = "m", grade = "D", source = "est from drawings" }
+traverse_power_deg_s = { value = 24.0, unit = "deg/s", grade = "B", source = "hunnicutt: 360 deg in ~15 s (Oilgear/Westinghouse)" }
+traverse_hand_deg_s = { value = 5.0, unit = "deg/s", grade = "D", source = "60-90 s per 360 deg by hand" }
+power_needs_engine = false
+
+[[platform.crew.slot]]
+role = "commander"
+frame = "turret"
+seat = [-0.45, -0.35, -0.30]
+eye_in = [-0.45, -0.35, 0.80]
+eye_out = [-0.45, -0.35, 1.25]
+hatch = "cupola"
+devices = ["m4a3_cupola_blocks", "m6_periscope"]
+required_for = ["command"]
+
+[[platform.crew.slot]]
+role = "gunner"
+frame = "turret"
+seat = [0.15, -0.40, -0.45]
+eye_in = [0.30, -0.40, 0.55]
+hatch = "cupola"
+devices = ["m4_periscope_sight", "m70f_telescope"]
+required_for = ["fire"]
+
+[[platform.crew.slot]]
+role = "loader"
+frame = "turret"
+seat = [-0.10, 0.45, -0.45]
+eye_in = [-0.10, 0.45, 0.80]
+eye_out = [-0.10, 0.45, 1.20]
+hatch = "loader_oval"
+devices = ["m6_periscope"]
+required_for = ["load", "radio"]
+
+[[platform.crew.slot]]
+role = "driver"
+frame = "hull"
+seat = [1.75, 0.55, 0.85]
+eye_in = [1.95, 0.55, 1.70]
+eye_out = [1.95, 0.55, 2.20]
+hatch = "driver"
+devices = ["m6_periscope"]
+required_for = ["drive"]
+
+[[platform.crew.slot]]
+role = "bow_gunner"
+frame = "hull"
+seat = [1.75, -0.55, 0.85]
+eye_in = [1.95, -0.55, 1.70]
+eye_out = [1.95, -0.55, 2.20]
+hatch = "co_driver"
+devices = ["m6_periscope"]
+required_for = []
+
+[[platform.vision]]
+id = "m6_periscope"
+fov_h_deg = 35.0
+fov_v_deg = 8.0
+magnification = 1.0
+rotates = true
+[[platform.vision]]
+id = "m4a3_cupola_blocks"
+fov_h_deg = 360.0
+fov_v_deg = 10.0
+magnification = 1.0
+rotates = false
+note = "6 vision blocks; gaps between blocks; 1944 production (earlier: split hatch + M6)"
+[[platform.vision]]
+id = "m4_periscope_sight"
+fov_h_deg = 9.0
+fov_v_deg = 9.0
+magnification = { value = 1.44, unit = "x", grade = "A", source = "tm9_759" }
+rotates = false
+[[platform.vision]]
+id = "m70f_telescope"
+fov_h_deg = 12.5
+fov_v_deg = 12.5
+magnification = { value = 3.0, unit = "x", grade = "A", source = "tm9_759" }
+rotates = false
+
+[[platform.mount]]
+id = "main"
+gun = "us_75_m3"
+frame = "turret"
+pos = { value = [1.10, 0.0, 0.35], unit = "m", grade = "D", source = "est" }
+traverse_deg = [-180.0, 180.0]
+elevation_deg = { value = [-10.0, 25.0], unit = "deg", grade = "A", source = "hunnicutt (M34A1 mount)" }
+fired_by = "gunner"
+loaded_by = "loader"
+ammo = [ { id = "us_75_m61", rounds = 50 }, { id = "us_75_m48", rounds = 46 }, { id = "us_75_m89", rounds = 8 } ]
+rounds_total = { value = 104, unit = "rounds", grade = "A", source = "hunnicutt (M4A3(75)W); dry M4/M4A1 97; mix D" }
+ready_rounds = { value = 8, unit = "rounds", grade = "D", source = "turret ready rack; rest in floor bins" }
+stabiliser = "elevation gyro (often unused, D)"
+
+[[platform.mount]]
+id = "coax"
+weapon = "M1919A4"
+frame = "turret"
+pos = [1.00, -0.20, 0.35]
+fired_by = "gunner"
+rounds = { value = 2500, unit = "rounds", grade = "D", source = "share of 4,750 .30 (hunnicutt)" }
+
+[[platform.mount]]
+id = "bow"
+weapon = "M1919A4"
+frame = "hull"
+pos = [2.55, -0.55, 1.35]
+traverse_deg = [-12.0, 12.0]
+elevation_deg = [-6.0, 15.0]
+fired_by = "bow_gunner"
+rounds = { value = 2250, unit = "rounds", grade = "D", source = "share of 4,750 .30 (hunnicutt)" }
+
+[[platform.mount]]
+id = "aa"
+weapon = "M2 HB .50"
+frame = "turret"
+pos = [-0.40, -0.35, 0.95]
+fired_by = "commander"
+needs_head_out = true
+rounds = { value = 300, unit = "rounds", grade = "A", source = "hunnicutt (300-600)" }
+
+# Plates (central values; extents in hull frame unless frame = "turret").
+[[platform.plate]]
+face = "front"
+part = "upper_glacis"
+extent = [2.10, 2.75, -1.10, 1.10, 1.05, 1.80]
+thickness_mm = 63.5
+obliquity_deg = 47.0
+area_m2 = 2.6
+note = "47 deg hull 1944; earlier welded 51 mm at 56; cast M4A1 51 mm at 37-55"
+[[platform.plate]]
+face = "front"
+part = "lower_nose"
+extent = [2.30, 2.95, -1.10, 1.10, 0.40, 1.05]
+thickness_mm = { value = 75.0, unit = "mm", grade = "A", source = "hunnicutt: cast differential housing 51-108 mm, rounded" }
+obliquity_deg = { value = 40.0, unit = "deg", grade = "D", source = "rounded 0-56 deg; mean est" }
+area_m2 = 1.4
+material = "CHA"
+quality = 0.9
+[[platform.plate]]
+face = "side"
+part = "upper_hull_side"
+extent = [-2.94, 2.10, 1.15, 1.31, 0.95, 1.88]
+thickness_mm = 38.0
+obliquity_deg = 0.0
+area_m2 = 4.6
+note = "+25 mm applique over sponson racks on dry hulls"
+[[platform.plate]]
+face = "side"
+part = "lower_hull_side_behind_bogies"
+extent = [-2.94, 2.30, 0.85, 1.15, 0.40, 0.95]
+thickness_mm = 38.0
+obliquity_deg = 0.0
+area_m2 = 2.9
+[[platform.plate]]
+face = "rear"
+part = "hull_rear"
+extent = [-2.94, -2.80, -1.10, 1.10, 0.40, 1.88]
+thickness_mm = 38.0
+obliquity_deg = 10.0
+area_m2 = 3.0
+[[platform.plate]]
+face = "top"
+part = "hull_roof"
+extent = [-2.94, 2.10, -1.31, 1.31, 1.80, 1.88]
+thickness_mm = 19.0
+obliquity_deg = 0.0
+area_m2 = 10.0
+[[platform.plate]]
+face = "floor"
+part = "floor"
+extent = [-2.94, 2.30, -1.10, 1.10, 0.40, 0.45]
+thickness_mm = 19.0
+obliquity_deg = 0.0
+area_m2 = 10.0
+note = "13 mm rear to 25 mm front"
+[[platform.plate]]
+face = "turret_front"
+frame = "turret"
+part = "gun_shield"
+extent = [0.95, 1.15, -0.45, 0.45, 0.05, 0.65]
+thickness_mm = 89.0
+obliquity_deg = 0.0
+area_m2 = 0.5
+material = "CHA"
+quality = 0.9
+[[platform.plate]]
+face = "turret_front"
+frame = "turret"
+part = "turret_front"
+extent = [0.70, 1.00, -0.85, 0.85, 0.0, 0.80]
+thickness_mm = 76.0
+obliquity_deg = 30.0
+area_m2 = 1.1
+material = "CHA"
+quality = 0.9
+[[platform.plate]]
+face = "turret_side"
+frame = "turret"
+part = "turret_side"
+extent = [-1.10, 0.80, 0.80, 0.95, 0.0, 0.80]
+thickness_mm = 51.0
+obliquity_deg = 5.0
+area_m2 = 1.4
+material = "CHA"
+quality = 0.9
+[[platform.plate]]
+face = "turret_rear"
+frame = "turret"
+part = "turret_rear_bustle"
+extent = [-1.25, -1.10, -0.80, 0.80, 0.0, 0.70]
+thickness_mm = 51.0
+obliquity_deg = 0.0
+area_m2 = 1.0
+material = "CHA"
+quality = 0.9
+[[platform.plate]]
+face = "turret_top"
+frame = "turret"
+part = "turret_roof"
+extent = [-1.25, 1.00, -0.95, 0.95, 0.80, 0.85]
+thickness_mm = 25.0
+obliquity_deg = 0.0
+area_m2 = 3.0
+
+[[platform.component]]
+id = "ammo_floor_wet"
+kind = "ammo"
+frame = "hull"
+box = [-0.60, 1.00, -0.90, 0.90, 0.45, 0.85]
+rounds = 90
+p_fire_if_hit = { value = 0.15, unit = "probability", grade = "C", source = "oro_t117 as quoted: wet stowage 10-15% of penetrated tanks burned" }
+p_explode_if_hit = { value = 0.05, unit = "probability", grade = "D", source = "est" }
+[[platform.component]]
+id = "ammo_sponsons_dry"
+kind = "ammo"
+frame = "hull"
+only_if = "dry_stowage"
+box = [-0.80, 0.90, 0.70, 1.25, 0.95, 1.80]
+mirror_y = true
+rounds = 60
+p_fire_if_hit = { value = 0.75, unit = "probability", grade = "C", source = "copp: 73% of 45 Normandy Shermans brewed up; oro_t117 dry 60-80%" }
+p_explode_if_hit = { value = 0.20, unit = "probability", grade = "D", source = "est" }
+[[platform.component]]
+id = "ammo_ready_turret"
+kind = "ammo"
+frame = "turret"
+box = [-0.50, 0.10, 0.20, 0.70, -0.50, -0.10]
+rounds = 8
+p_fire_if_hit = { value = 0.6, unit = "probability", grade = "D", source = "est (dry rack)" }
+p_explode_if_hit = { value = 0.15, unit = "probability", grade = "D", source = "est" }
+[[platform.component]]
+id = "fuel"
+kind = "fuel"
+frame = "hull"
+box = [-2.30, -0.70, -1.25, 1.25, 0.50, 1.75]
+p_fire_if_hit = { value = 0.3, unit = "probability", grade = "D", source = "gasoline; fewer fires from fuel than ammunition (copp; oro_t117 qualitative)" }
+[[platform.component]]
+id = "engine"
+kind = "engine"
+frame = "hull"
+box = [-2.80, -0.80, -0.75, 0.75, 0.50, 1.75]
+effect = "mobility_kill"
+p_fire_if_hit = { value = 0.10, unit = "probability", grade = "D", source = "est" }
+[[platform.component]]
+id = "transmission"
+kind = "transmission"
+frame = "hull"
+box = [2.10, 2.90, -0.80, 0.80, 0.45, 1.10]
+effect = "mobility_kill"
+[[platform.component]]
+id = "gun_breech"
+kind = "gun"
+frame = "turret"
+box = [0.10, 0.95, -0.20, 0.20, 0.15, 0.55]
+effect = "firepower_kill"
+[[platform.component]]
+id = "radio"
+kind = "radio"
+frame = "turret"
+box = [-1.25, -0.80, -0.60, 0.60, 0.05, 0.60]
+effect = "comms_loss"
+[[platform.component]]
+id = "track_left"
+kind = "track"
+frame = "hull"
+box = [-2.94, 2.94, 0.85, 1.31, 0.0, 0.95]
+effect = "mobility_kill"
+[[platform.component]]
+id = "track_right"
+kind = "track"
+frame = "hull"
+box = [-2.94, 2.94, -1.31, -0.85, 0.0, 0.95]
+effect = "mobility_kill"
+
+# ---------------------------------------------------------------------------------------------
+# M4A3(76)W: the M4A3(75)W with the T23 turret and 76 mm gun. Same crew slots, components and
+# hull plates (inherit); only what differs is given.
+[[platform]]
+id = "m4a3_76w"
+name = "Medium Tank M4A3(76)W (VVSS; M4A3E8 = HVSS, 33.7 t)"
+inherits = "m4a3_75w"
+source = "hunnicutt; zaloga_at"
+mass_t = 32.0
+height_m = 2.97
+
+[[platform.mount]]
+id = "main"
+gun = "us_76_m1a1"
+frame = "turret"
+pos = [1.20, 0.0, 0.40]
+traverse_deg = [-180.0, 180.0]
+elevation_deg = { value = [-10.0, 25.0], unit = "deg", grade = "A", source = "hunnicutt" }
+fired_by = "gunner"
+loaded_by = "loader"
+ammo = [ { id = "us_76_m62", rounds = 35 }, { id = "us_76_m42", rounds = 32 }, { id = "us_76_m93", rounds = 2 }, { id = "us_76_m88", rounds = 2 } ]
+rounds_total = { value = 71, unit = "rounds", grade = "A", source = "hunnicutt; mix D, HVAP 0-5 per tank in late 1944 (zaloga_at)" }
+ready_rounds = { value = 6, unit = "rounds", grade = "D", source = "est" }
+
+[[platform.plate]]
+face = "turret_front"
+frame = "turret"
+part = "t23_mantlet"
+extent = [0.95, 1.20, -0.50, 0.50, 0.05, 0.70]
+thickness_mm = 89.0
+obliquity_deg = 0.0
+area_m2 = 0.6
+material = "CHA"
+quality = 0.9
+[[platform.plate]]
+face = "turret_front"
+frame = "turret"
+part = "t23_front"
+extent = [0.75, 1.00, -0.90, 0.90, 0.0, 0.80]
+thickness_mm = 64.0
+obliquity_deg = { value = 30.0, unit = "deg", grade = "D", source = "cast, 0-40 deg; est" }
+area_m2 = 1.0
+material = "CHA"
+quality = 0.9
+[[platform.plate]]
+face = "turret_side"
+frame = "turret"
+part = "t23_side"
+extent = [-1.20, 0.80, 0.85, 1.00, 0.0, 0.80]
+thickness_mm = 64.0
+obliquity_deg = 13.0
+area_m2 = 1.5
+material = "CHA"
+quality = 0.9
+
+# ---------------------------------------------------------------------------------------------
+[[platform]]
+id = "pz4_h"
+name = "Pz.Kpfw. IV Ausf. H (Ausf. J: hand traverse, 680 L fuel)"
+source = "doyle_jentz_p4"
+crew_size = 5
+length_m = { value = 5.89, unit = "m", grade = "A", source = "hull; 7.02 with gun" }
+width_m = { value = 2.88, unit = "m", grade = "A", source = "3.29 with Schuerzen" }
+height_m = 2.68
+mass_t = 25.0
+road_kmh = 38.0
+cross_kmh = 20.0
+fuel_l = { value = 470.0, unit = "L", grade = "A", source = "doyle_jentz_p4; J 680" }
+fuel_kind = "gasoline"
+radio = { value = "Fu 5 + Fu 2 (commanders)", grade = "A", source = "doyle_jentz_p4" }
+presented_area_m2 = { value = { front = 4.6, side = 11.5, rear = 4.6, turret_front = 1.2 }, unit = "m2", grade = "D", source = "derived" }
+
+[platform.turret]
+ring_hull = [0.10, 0.0, 1.70]
+traverse_power_deg_s = { value = 18.0, unit = "deg/s", grade = "D", source = "electric (DKW generator); 14-26 s per 360 in sources" }
+traverse_hand_deg_s = { value = 5.0, unit = "deg/s", grade = "D", source = "60-75 s per 360; Ausf. J hand only" }
+power_needs_engine = false
+
+[[platform.crew.slot]]
+role = "commander"
+frame = "turret"
+seat = [-0.70, 0.0, -0.20]
+eye_in = [-0.70, 0.0, 0.85]
+eye_out = [-0.70, 0.0, 1.25]
+hatch = "cupola"
+devices = ["pz4_cupola"]
+required_for = ["command"]
+[[platform.crew.slot]]
+role = "gunner"
+frame = "turret"
+seat = [0.20, 0.40, -0.40]
+eye_in = [0.40, 0.25, 0.40]
+devices = ["tzf5f"]
+hatch = "turret_side_left"
+required_for = ["fire"]
+[[platform.crew.slot]]
+role = "loader"
+frame = "turret"
+seat = [0.0, -0.45, -0.40]
+eye_in = [0.0, -0.55, 0.50]
+devices = ["side_port"]
+hatch = "turret_side_right"
+required_for = ["load"]
+[[platform.crew.slot]]
+role = "driver"
+frame = "hull"
+seat = [1.75, 0.50, 0.80]
+eye_in = [2.05, 0.50, 1.55]
+eye_out = [2.0, 0.50, 2.10]
+hatch = "driver"
+devices = ["fahrersehklappe"]
+required_for = ["drive"]
+[[platform.crew.slot]]
+role = "radio_bow_gunner"
+frame = "hull"
+seat = [1.75, -0.50, 0.80]
+eye_in = [2.05, -0.50, 1.55]
+hatch = "radio_op"
+devices = ["kzf2"]
+required_for = ["radio"]
+
+[[platform.vision]]
+id = "pz4_cupola"
+fov_h_deg = 360.0
+fov_v_deg = 12.0
+magnification = 1.0
+rotates = false
+note = "5 armoured-glass vision blocks; gaps"
+[[platform.vision]]
+id = "tzf5f"
+fov_h_deg = 25.0
+fov_v_deg = 25.0
+magnification = { value = 2.5, unit = "x", grade = "A", source = "doyle_jentz_p4 (TZF 5f/5f1)" }
+rotates = false
+[[platform.vision]]
+id = "side_port"
+fov_h_deg = 40.0
+fov_v_deg = 8.0
+magnification = 1.0
+rotates = false
+[[platform.vision]]
+id = "fahrersehklappe"
+fov_h_deg = 50.0
+fov_v_deg = 10.0
+magnification = 1.0
+rotates = false
+[[platform.vision]]
+id = "kzf2"
+fov_h_deg = 18.0
+fov_v_deg = 18.0
+magnification = { value = 1.75, unit = "x", grade = "A", source = "doyle_jentz_p4" }
+rotates = false
+
+[[platform.mount]]
+id = "main"
+gun = "ger_75_l48"
+frame = "turret"
+pos = [1.0, 0.0, 0.30]
+traverse_deg = [-180.0, 180.0]
+elevation_deg = { value = [-8.0, 20.0], unit = "deg", grade = "A", source = "doyle_jentz_p4" }
+fired_by = "gunner"
+loaded_by = "loader"
+ammo = [ { id = "ger_75l48_pzgr39", rounds = 40 }, { id = "ger_75l48_sprgr34", rounds = 40 }, { id = "ger_75l48_gr38hl", rounds = 7 } ]
+rounds_total = { value = 87, unit = "rounds", grade = "A", source = "doyle_jentz_p4; mix D" }
+ready_rounds = { value = 12, unit = "rounds", grade = "D", source = "est" }
+[[platform.mount]]
+id = "coax"
+weapon = "MG 34"
+frame = "turret"
+pos = [0.95, 0.20, 0.30]
+fired_by = "gunner"
+rounds = { value = 1600, unit = "rounds", grade = "D", source = "share of 3,150 (doyle_jentz_p4)" }
+[[platform.mount]]
+id = "bow"
+weapon = "MG 34"
+frame = "hull"
+pos = [2.45, -0.50, 1.40]
+traverse_deg = [-15.0, 15.0]
+elevation_deg = [-10.0, 20.0]
+fired_by = "radio_bow_gunner"
+rounds = { value = 1550, unit = "rounds", grade = "D", source = "share of 3,150" }
+
+[[platform.plate]]
+face = "front"
+part = "driver_plate"
+extent = [2.35, 2.45, -1.05, 1.05, 1.15, 1.70]
+thickness_mm = 80.0
+obliquity_deg = 10.0
+area_m2 = 1.2
+[[platform.plate]]
+face = "front"
+part = "glacis"
+extent = [2.45, 2.80, -1.05, 1.05, 0.95, 1.15]
+thickness_mm = 25.0
+obliquity_deg = 72.0
+area_m2 = 0.4
+[[platform.plate]]
+face = "front"
+part = "nose"
+extent = [2.80, 2.95, -1.05, 1.05, 0.45, 0.95]
+thickness_mm = 80.0
+obliquity_deg = 14.0
+area_m2 = 1.0
+[[platform.plate]]
+face = "side"
+part = "hull_side"
+extent = [-2.94, 2.35, 1.30, 1.44, 0.45, 1.70]
+thickness_mm = 30.0
+obliquity_deg = 0.0
+area_m2 = 6.0
+[[platform.plate]]
+face = "side"
+part = "schuerzen"
+extent = [-2.30, 1.80, 1.44, 1.64, 0.80, 1.70]
+thickness_mm = 5.0
+obliquity_deg = 0.0
+area_m2 = 3.7
+note = "spaced skirt, often lost in the field; stops AT-rifle rounds; little effect on bazooka/Panzerfaust (D)"
+[[platform.plate]]
+face = "rear"
+part = "hull_rear"
+extent = [-2.95, -2.85, -1.05, 1.05, 0.45, 1.60]
+thickness_mm = 20.0
+obliquity_deg = 10.0
+area_m2 = 2.4
+[[platform.plate]]
+face = "top"
+part = "hull_roof"
+extent = [-2.94, 2.35, -1.44, 1.44, 1.65, 1.70]
+thickness_mm = 12.0
+obliquity_deg = 0.0
+area_m2 = 9.0
+[[platform.plate]]
+face = "floor"
+part = "floor"
+extent = [-2.94, 2.80, -1.05, 1.05, 0.40, 0.45]
+thickness_mm = 10.0
+obliquity_deg = 0.0
+area_m2 = 10.0
+[[platform.plate]]
+face = "turret_front"
+frame = "turret"
+part = "turret_front_and_mantlet"
+extent = [0.75, 0.95, -0.80, 0.80, 0.0, 0.80]
+thickness_mm = 50.0
+obliquity_deg = 10.0
+area_m2 = 1.2
+[[platform.plate]]
+face = "turret_side"
+frame = "turret"
+part = "turret_side"
+extent = [-1.0, 0.75, 0.80, 0.95, 0.0, 0.80]
+thickness_mm = 30.0
+obliquity_deg = 25.0
+area_m2 = 1.3
+[[platform.plate]]
+face = "turret_rear"
+frame = "turret"
+part = "turret_rear"
+extent = [-1.10, -1.0, -0.70, 0.70, 0.0, 0.75]
+thickness_mm = 30.0
+obliquity_deg = 15.0
+area_m2 = 0.9
+[[platform.plate]]
+face = "turret_top"
+frame = "turret"
+part = "turret_roof"
+extent = [-1.10, 0.95, -0.95, 0.95, 0.80, 0.85]
+thickness_mm = 16.0
+obliquity_deg = 0.0
+area_m2 = 2.8
+
+[[platform.component]]
+id = "ammo_sponsons"
+kind = "ammo"
+frame = "hull"
+box = [-0.80, 1.20, 0.75, 1.30, 0.90, 1.60]
+mirror_y = true
+rounds = 60
+p_fire_if_hit = { value = 0.6, unit = "probability", grade = "D", source = "dry racks; German tanks often burned (2ORS via copp, qualitative)" }
+p_explode_if_hit = { value = 0.2, unit = "probability", grade = "D", source = "est" }
+[[platform.component]]
+id = "ammo_floor"
+kind = "ammo"
+frame = "hull"
+box = [-0.60, 0.80, -0.70, 0.70, 0.45, 0.75]
+rounds = 27
+p_fire_if_hit = { value = 0.6, unit = "probability", grade = "D", source = "est" }
+p_explode_if_hit = { value = 0.2, unit = "probability", grade = "D", source = "est" }
+[[platform.component]]
+id = "fuel_under_floor"
+kind = "fuel"
+frame = "hull"
+box = [-1.20, 0.60, -1.20, 1.20, 0.40, 0.70]
+p_fire_if_hit = { value = 0.5, unit = "probability", grade = "D", source = "gasoline tanks under the fighting compartment (doyle_jentz_p4); est" }
+[[platform.component]]
+id = "engine"
+kind = "engine"
+frame = "hull"
+box = [-2.85, -1.20, -0.75, 0.75, 0.45, 1.60]
+effect = "mobility_kill"
+p_fire_if_hit = { value = 0.10, unit = "probability", grade = "D", source = "est" }
+[[platform.component]]
+id = "transmission"
+kind = "transmission"
+frame = "hull"
+box = [1.20, 2.40, -0.60, 0.60, 0.45, 1.10]
+effect = "mobility_kill"
+[[platform.component]]
+id = "gun_breech"
+kind = "gun"
+frame = "turret"
+box = [0.0, 0.75, -0.20, 0.20, 0.15, 0.50]
+effect = "firepower_kill"
+[[platform.component]]
+id = "track_left"
+kind = "track"
+frame = "hull"
+box = [-2.94, 2.94, 1.04, 1.44, 0.0, 0.95]
+effect = "mobility_kill"
+[[platform.component]]
+id = "track_right"
+kind = "track"
+frame = "hull"
+box = [-2.94, 2.94, -1.44, -1.04, 0.0, 0.95]
+effect = "mobility_kill"
+
+# ---------------------------------------------------------------------------------------------
+# StuG III G: casemate, no turret: the gun traverses 10 deg each side; beyond that the hull slews.
+[[platform]]
+id = "stug3_g"
+name = "Sturmgeschuetz III Ausf. G (1944)"
+source = "spielberger_stug"
+crew_size = 4
+length_m = { value = 5.40, unit = "m", grade = "A", source = "hull; 6.77 with gun" }
+width_m = { value = 2.95, unit = "m", grade = "A", source = "3.41 with Schuerzen" }
+height_m = 2.16
+mass_t = 23.9
+road_kmh = 40.0
+cross_kmh = 20.0
+fuel_l = 310.0
+fuel_kind = "gasoline"
+radio = { value = "Fu 15 or Fu 16", grade = "A", source = "spielberger_stug" }
+hull_slew_deg_s = { value = 15.0, unit = "deg/s", grade = "D", source = "neutral/pivot turn est; ~5-10 s to lay off-axis targets" }
+presented_area_m2 = { value = { front = 3.8, side = 9.0, rear = 3.8 }, unit = "m2", grade = "D", source = "derived" }
+
+[[platform.crew.slot]]
+role = "commander"
+frame = "hull"
+seat = [-0.30, 0.55, 0.70]
+eye_in = [-0.30, 0.55, 2.10]
+eye_out = [-0.30, 0.55, 2.50]
+hatch = "cupola"
+devices = ["stug_cupola", "sf14z"]
+required_for = ["command"]
+[[platform.crew.slot]]
+role = "gunner"
+frame = "hull"
+seat = [0.40, 0.55, 0.70]
+eye_in = [0.55, 0.55, 1.95]
+devices = ["sfl_zf1a"]
+hatch = "cupola"
+required_for = ["fire"]
+[[platform.crew.slot]]
+role = "loader"
+frame = "hull"
+seat = [0.0, -0.55, 0.70]
+eye_in = [0.0, -0.55, 2.05]
+eye_out = [0.0, -0.55, 2.45]
+hatch = "loader"
+devices = ["periscope_1x"]
+required_for = ["load", "radio"]
+[[platform.crew.slot]]
+role = "driver"
+frame = "hull"
+seat = [1.50, 0.50, 0.65]
+eye_in = [1.80, 0.50, 1.45]
+devices = ["fahrersehklappe"]
+hatch = "cupola"
+required_for = ["drive"]
+
+[[platform.vision]]
+id = "stug_cupola"
+fov_h_deg = 360.0
+fov_v_deg = 10.0
+magnification = 1.0
+rotates = false
+note = "7 periscopes, late 1943 on"
+[[platform.vision]]
+id = "sf14z"
+fov_h_deg = 5.0
+fov_v_deg = 5.0
+magnification = { value = 10.0, unit = "x", grade = "A", source = "spielberger_stug (scissors binocular)" }
+rotates = true
+[[platform.vision]]
+id = "sfl_zf1a"
+fov_h_deg = 8.0
+fov_v_deg = 8.0
+magnification = { value = 5.0, unit = "x", grade = "A", source = "spielberger_stug" }
+rotates = false
+[[platform.vision]]
+id = "periscope_1x"
+fov_h_deg = 35.0
+fov_v_deg = 8.0
+magnification = 1.0
+rotates = true
+[[platform.vision]]
+id = "fahrersehklappe"
+fov_h_deg = 50.0
+fov_v_deg = 10.0
+magnification = 1.0
+rotates = false
+
+[[platform.mount]]
+id = "main"
+gun = "ger_75_l48"
+frame = "hull"
+pos = [1.40, 0.10, 1.65]
+traverse_deg = { value = [-10.0, 10.0], unit = "deg", grade = "A", source = "spielberger_stug" }
+traverse_hand_deg_s = { value = 3.0, unit = "deg/s", grade = "D", source = "est" }
+elevation_deg = { value = [-6.0, 20.0], unit = "deg", grade = "A", source = "spielberger_stug" }
+fired_by = "gunner"
+loaded_by = "loader"
+ammo = [ { id = "ger_75l48_pzgr39", rounds = 25 }, { id = "ger_75l48_sprgr34", rounds = 25 }, { id = "ger_75l48_gr38hl", rounds = 4 } ]
+rounds_total = { value = 54, unit = "rounds", grade = "A", source = "spielberger_stug; mix D" }
+ready_rounds = { value = 10, unit = "rounds", grade = "D", source = "est" }
+[[platform.mount]]
+id = "roof_mg"
+weapon = "MG 34"
+frame = "hull"
+pos = [0.20, -0.55, 2.25]
+traverse_deg = [-180.0, 180.0]
+fired_by = "loader"
+needs_head_out = true
+rounds = { value = 600, unit = "rounds", grade = "A", source = "spielberger_stug" }
+
+[[platform.plate]]
+face = "front"
+part = "superstructure_front"
+extent = [1.30, 1.45, -0.95, 0.95, 1.20, 2.00]
+thickness_mm = 80.0
+obliquity_deg = 10.0
+area_m2 = 1.4
+note = "50 + 30 bolted, or 80 single plate 1944"
+[[platform.plate]]
+face = "front"
+part = "gun_mantlet"
+extent = [1.45, 1.70, -0.20, 0.40, 1.40, 1.90]
+thickness_mm = { value = 50.0, unit = "mm", grade = "B", source = "Topfblende 50; cast Saukopf 45-60 curved" }
+obliquity_deg = { value = 30.0, unit = "deg", grade = "D", source = "curved, est" }
+area_m2 = 0.3
+material = "CHA"
+quality = 0.9
+[[platform.plate]]
+face = "front"
+part = "hull_nose"
+extent = [2.35, 2.70, -1.0, 1.0, 0.40, 1.20]
+thickness_mm = 80.0
+obliquity_deg = 21.0
+area_m2 = 1.6
+[[platform.plate]]
+face = "side"
+part = "hull_side"
+extent = [-2.70, 2.35, 1.30, 1.47, 0.40, 1.20]
+thickness_mm = 30.0
+obliquity_deg = 0.0
+area_m2 = 4.0
+[[platform.plate]]
+face = "side"
+part = "superstructure_side"
+extent = [-1.80, 1.30, 0.95, 1.30, 1.20, 2.00]
+thickness_mm = 30.0
+obliquity_deg = 11.0
+area_m2 = 2.5
+[[platform.plate]]
+face = "rear"
+part = "hull_rear"
+extent = [-2.70, -2.60, -1.0, 1.0, 0.40, 1.40]
+thickness_mm = 50.0
+obliquity_deg = 10.0
+area_m2 = 2.0
+[[platform.plate]]
+face = "top"
+part = "roof"
+extent = [-2.70, 1.45, -1.30, 1.30, 1.95, 2.00]
+thickness_mm = 12.0
+obliquity_deg = 0.0
+area_m2 = 7.0
+[[platform.plate]]
+face = "floor"
+part = "floor"
+extent = [-2.70, 2.35, -1.0, 1.0, 0.40, 0.45]
+thickness_mm = 15.0
+obliquity_deg = 0.0
+area_m2 = 9.0
+
+[[platform.component]]
+id = "ammo_racks"
+kind = "ammo"
+frame = "hull"
+box = [-0.80, 1.20, -1.20, 1.20, 0.50, 1.40]
+rounds = 54
+p_fire_if_hit = { value = 0.55, unit = "probability", grade = "D", source = "est" }
+p_explode_if_hit = { value = 0.2, unit = "probability", grade = "D", source = "est" }
+[[platform.component]]
+id = "fuel"
+kind = "fuel"
+frame = "hull"
+box = [-2.10, -1.20, -1.20, 1.20, 0.45, 1.10]
+p_fire_if_hit = { value = 0.4, unit = "probability", grade = "D", source = "est" }
+[[platform.component]]
+id = "engine"
+kind = "engine"
+frame = "hull"
+box = [-2.65, -1.20, -0.75, 0.75, 0.45, 1.40]
+effect = "mobility_kill"
+[[platform.component]]
+id = "gun_breech"
+kind = "gun"
+frame = "hull"
+box = [0.40, 1.40, -0.10, 0.30, 1.40, 1.80]
+effect = "firepower_kill"
+[[platform.component]]
+id = "track_left"
+kind = "track"
+frame = "hull"
+box = [-2.70, 2.70, 1.07, 1.47, 0.0, 0.95]
+effect = "mobility_kill"
+[[platform.component]]
+id = "track_right"
+kind = "track"
+frame = "hull"
+box = [-2.70, 2.70, -1.47, -1.07, 0.0, 0.95]
+effect = "mobility_kill"
+
+# ---------------------------------------------------------------------------------------------
+[[platform]]
+id = "panther_a"
+name = "Pz.Kpfw. V Panther Ausf. A (Ausf. G: hull sides 50 at 30, no driver visor, 82 rounds)"
+source = "jentz_panther"
+crew_size = 5
+length_m = { value = 6.87, unit = "m", grade = "A", source = "hull; 8.86 with gun" }
+width_m = { value = 3.27, unit = "m", grade = "A", source = "3.42 with Schuerzen" }
+height_m = 2.99
+mass_t = { value = 44.8, unit = "t", grade = "A", source = "jentz_panther; G 45.5" }
+road_kmh = { value = 46.0, unit = "km/h", grade = "A", source = "jentz_panther; 55 ungoverned" }
+cross_kmh = 24.0
+fuel_l = 730.0
+fuel_kind = "gasoline"
+mechanical_reliability = { value = "poor (final drives); many 1944 losses abandoned after breakdown", grade = "C", source = "2ORS via copp; Gullachsen, Canadian Military History 25(2), 2016" }
+radio = { value = "Fu 5 + Fu 2; Fu 8 for commanders", grade = "A", source = "jentz_panther" }
+presented_area_m2 = { value = { front = 6.0, side = 15.0, rear = 6.0, turret_front = 1.6 }, unit = "m2", grade = "D", source = "derived" }
+
+[platform.turret]
+ring_hull = [0.20, 0.0, 1.90]
+traverse_power_deg_s = { value = 24.0, unit = "deg/s", grade = "A", source = "jentz_panther: 360 deg in ~15 s at 3,000 rpm; ~18 s at 2,500" }
+traverse_idle_deg_s = { value = 6.0, unit = "deg/s", grade = "D", source = "engine at idle, ~60 s per 360 (est from rpm dependence)" }
+traverse_hand_deg_s = { value = 4.0, unit = "deg/s", grade = "D", source = "~90 s per 360 by hand" }
+power_needs_engine = true
+
+[[platform.crew.slot]]
+role = "commander"
+frame = "turret"
+seat = [-0.50, 0.40, -0.20]
+eye_in = [-0.55, 0.45, 0.90]
+eye_out = [-0.55, 0.45, 1.30]
+hatch = "cupola"
+devices = ["panther_cupola"]
+required_for = ["command"]
+[[platform.crew.slot]]
+role = "gunner"
+frame = "turret"
+seat = [0.30, 0.45, -0.40]
+eye_in = [0.55, 0.30, 0.45]
+hatch = "cupola"
+devices = ["tzf12a"]
+required_for = ["fire"]
+[[platform.crew.slot]]
+role = "loader"
+frame = "turret"
+seat = [0.0, -0.50, -0.40]
+eye_in = [0.0, -0.50, 0.90]
+hatch = "turret_rear_escape"
+devices = ["periscope_1x"]
+required_for = ["load"]
+[[platform.crew.slot]]
+role = "driver"
+frame = "hull"
+seat = [2.00, 0.65, 0.85]
+eye_in = [2.25, 0.65, 1.75]
+eye_out = [2.20, 0.65, 2.30]
+hatch = "driver"
+devices = ["fahrersehklappe", "periscope_1x"]
+required_for = ["drive"]
+[[platform.crew.slot]]
+role = "radio_bow_gunner"
+frame = "hull"
+seat = [2.00, -0.65, 0.85]
+eye_in = [2.25, -0.65, 1.75]
+hatch = "radio_op"
+devices = ["kzf2", "periscope_1x"]
+required_for = ["radio"]
+
+[[platform.vision]]
+id = "panther_cupola"
+fov_h_deg = 360.0
+fov_v_deg = 12.0
+magnification = 1.0
+rotates = false
+note = "7 periscopes, overlapping, no gaps (jentz_panther); AA MG ring"
+[[platform.vision]]
+id = "tzf12a"
+fov_h_deg = { value = 30.0, unit = "deg", grade = "A", source = "jentz_panther: 2.5x/30 deg, 5x/15 deg (monocular, Ausf. A/G)" }
+fov_v_deg = 30.0
+magnification = { value = 2.5, unit = "x", grade = "A", source = "jentz_panther; switchable to 5x" }
+rotates = false
+[[platform.vision]]
+id = "periscope_1x"
+fov_h_deg = 35.0
+fov_v_deg = 8.0
+magnification = 1.0
+rotates = true
+[[platform.vision]]
+id = "fahrersehklappe"
+fov_h_deg = 50.0
+fov_v_deg = 10.0
+magnification = 1.0
+rotates = false
+note = "Ausf. A only; G has a rotating periscope instead"
+[[platform.vision]]
+id = "kzf2"
+fov_h_deg = 18.0
+fov_v_deg = 18.0
+magnification = { value = 1.75, unit = "x", grade = "A", source = "jentz_panther" }
+rotates = false
+
+[[platform.mount]]
+id = "main"
+gun = "ger_75_l70"
+frame = "turret"
+pos = [1.20, 0.0, 0.35]
+traverse_deg = [-180.0, 180.0]
+elevation_deg = { value = [-8.0, 18.0], unit = "deg", grade = "A", source = "jentz_panther" }
+fired_by = "gunner"
+loaded_by = "loader"
+ammo = [ { id = "ger_75l70_pzgr3942", rounds = 40 }, { id = "ger_75l70_sprgr42", rounds = 39 } ]
+rounds_total = { value = 79, unit = "rounds", grade = "A", source = "jentz_panther (A 79, G 82); mix D, ~half AP" }
+ready_rounds = { value = 6, unit = "rounds", grade = "D", source = "est; most rounds in hull sponsons" }
+[[platform.mount]]
+id = "coax"
+weapon = "MG 34"
+frame = "turret"
+pos = [1.10, 0.25, 0.35]
+fired_by = "gunner"
+rounds = { value = 2500, unit = "rounds", grade = "D", source = "share of ~4,800-5,100 (jentz_panther)" }
+[[platform.mount]]
+id = "bow"
+weapon = "MG 34"
+frame = "hull"
+pos = [3.00, -0.65, 1.45]
+traverse_deg = [-15.0, 15.0]
+elevation_deg = [-10.0, 15.0]
+fired_by = "radio_bow_gunner"
+rounds = { value = 2400, unit = "rounds", grade = "D", source = "share of ~4,800-5,100" }
+
+[[platform.plate]]
+face = "front"
+part = "upper_glacis"
+extent = [2.60, 3.45, -1.30, 1.30, 1.10, 1.85]
+thickness_mm = 80.0
+obliquity_deg = 55.0
+area_m2 = 2.5
+note = "2ORS: front survived ~75% of hits incl. 17-pdr (copp, C)"
+[[platform.plate]]
+face = "front"
+part = "lower_nose"
+extent = [3.00, 3.45, -1.30, 1.30, 0.50, 1.10]
+thickness_mm = { value = 60.0, unit = "mm", grade = "A", source = "jentz_panther; G 50" }
+obliquity_deg = 55.0
+area_m2 = 1.6
+[[platform.plate]]
+face = "side"
+part = "upper_side_sponson"
+extent = [-3.43, 2.60, 1.40, 1.63, 1.15, 1.85]
+thickness_mm = 40.0
+obliquity_deg = { value = 40.0, unit = "deg", grade = "A", source = "jentz_panther; G 50 mm at 30" }
+area_m2 = 4.2
+[[platform.plate]]
+face = "side"
+part = "lower_side"
+extent = [-3.43, 2.60, 1.00, 1.10, 0.50, 1.15]
+thickness_mm = 40.0
+obliquity_deg = 0.0
+area_m2 = 3.9
+note = "behind interleaved road wheels and Schuerzen; wheels absorb some shot (D)"
+[[platform.plate]]
+face = "rear"
+part = "hull_rear"
+extent = [-3.43, -3.30, -1.30, 1.30, 0.50, 1.80]
+thickness_mm = 40.0
+obliquity_deg = 30.0
+area_m2 = 3.2
+[[platform.plate]]
+face = "top"
+part = "hull_roof"
+extent = [-3.43, 2.60, -1.63, 1.63, 1.80, 1.90]
+thickness_mm = 16.0
+obliquity_deg = 0.0
+area_m2 = 15.0
+note = "40 mm over the driver/radio operator"
+[[platform.plate]]
+face = "floor"
+part = "floor"
+extent = [-3.43, 3.00, -1.30, 1.30, 0.50, 0.55]
+thickness_mm = 16.0
+obliquity_deg = 0.0
+area_m2 = 16.0
+note = "30 mm forward"
+[[platform.plate]]
+face = "turret_front"
+frame = "turret"
+part = "mantlet"
+extent = [0.95, 1.25, -0.55, 0.55, 0.05, 0.75]
+thickness_mm = 100.0
+obliquity_deg = { value = 0.0, unit = "deg", grade = "D", source = "curved: 0 at centre, rising to ~60 top and bottom; lower half deflects shot into hull roof (A, G late 1944 'chin' fixes)" }
+area_m2 = 0.8
+material = "CHA"
+quality = 0.9
+[[platform.plate]]
+face = "turret_front"
+frame = "turret"
+part = "turret_front"
+extent = [0.80, 1.00, -0.85, 0.85, 0.0, 0.80]
+thickness_mm = 100.0
+obliquity_deg = 12.0
+area_m2 = 0.6
+[[platform.plate]]
+face = "turret_side"
+frame = "turret"
+part = "turret_side"
+extent = [-1.30, 0.80, 0.85, 1.05, 0.0, 0.85]
+thickness_mm = 45.0
+obliquity_deg = 25.0
+area_m2 = 1.8
+[[platform.plate]]
+face = "turret_rear"
+frame = "turret"
+part = "turret_rear"
+extent = [-1.40, -1.30, -0.80, 0.80, 0.0, 0.80]
+thickness_mm = 45.0
+obliquity_deg = 25.0
+area_m2 = 1.2
+[[platform.plate]]
+face = "turret_top"
+frame = "turret"
+part = "turret_roof"
+extent = [-1.40, 1.00, -1.05, 1.05, 0.80, 0.85]
+thickness_mm = 16.0
+obliquity_deg = 0.0
+area_m2 = 4.0
+
+[[platform.component]]
+id = "ammo_sponsons"
+kind = "ammo"
+frame = "hull"
+box = [-1.20, 1.80, 1.05, 1.60, 1.10, 1.80]
+mirror_y = true
+rounds = 72
+p_fire_if_hit = { value = 0.6, unit = "probability", grade = "D", source = "est; German tanks often burned (2ORS via copp, qualitative)" }
+p_explode_if_hit = { value = 0.2, unit = "probability", grade = "D", source = "est" }
+[[platform.component]]
+id = "ammo_turret_floor"
+kind = "ammo"
+frame = "hull"
+box = [-0.50, 0.90, -0.40, 0.40, 0.55, 0.80]
+rounds = 7
+p_fire_if_hit = { value = 0.6, unit = "probability", grade = "D", source = "est" }
+p_explode_if_hit = { value = 0.2, unit = "probability", grade = "D", source = "est" }
+[[platform.component]]
+id = "fuel"
+kind = "fuel"
+frame = "hull"
+box = [-3.20, -1.40, -1.55, 1.55, 0.55, 1.70]
+p_fire_if_hit = { value = 0.4, unit = "probability", grade = "D", source = "four tanks in the engine compartment behind a firewall (jentz_panther); est" }
+[[platform.component]]
+id = "engine"
+kind = "engine"
+frame = "hull"
+box = [-3.30, -1.50, -0.80, 0.80, 0.55, 1.75]
+effect = "mobility_kill"
+p_fire_if_hit = { value = 0.15, unit = "probability", grade = "D", source = "est; engine fires were a known Panther fault" }
+[[platform.component]]
+id = "transmission"
+kind = "transmission"
+frame = "hull"
+box = [2.40, 3.30, -0.80, 0.80, 0.55, 1.30]
+effect = "mobility_kill"
+[[platform.component]]
+id = "gun_breech"
+kind = "gun"
+frame = "turret"
+box = [-0.40, 0.95, -0.20, 0.20, 0.15, 0.55]
+effect = "firepower_kill"
+[[platform.component]]
+id = "track_left"
+kind = "track"
+frame = "hull"
+box = [-3.43, 3.43, 1.00, 1.63, 0.0, 1.10]
+effect = "mobility_kill"
+[[platform.component]]
+id = "track_right"
+kind = "track"
+frame = "hull"
+box = [-3.43, 3.43, -1.63, -1.00, 0.0, 1.10]
+effect = "mobility_kill"
+
+# ---------------------------------------------------------------------------------------------
+# Tiger I: optional, coarse only (faces); not needed for Singling or Kommerscheidt.
+[[platform]]
+id = "tiger1_e"
+name = "Pz.Kpfw. VI Tiger Ausf. E (coarse)"
+source = "jentz_tiger"
+crew_size = 5
+length_m = { value = 6.32, unit = "m", grade = "A", source = "hull; 8.45 with gun" }
+width_m = 3.70
+height_m = 3.00
+mass_t = { value = 56.0, unit = "t", grade = "A", source = "54-57 by production batch" }
+road_kmh = { value = 40.0, unit = "km/h", grade = "A", source = "38-45 by gearbox/governor" }
+cross_kmh = 20.0
+fuel_l = 534.0
+fuel_kind = "gasoline"
+coarse_only = true
+
+[platform.turret]
+traverse_power_deg_s = { value = 6.0, unit = "deg/s", grade = "B", source = "jentz_tiger: ~60 s per 360 at normal rpm" }
+power_needs_engine = true
+
+[[platform.crew.slot]]
+role = "commander"
+required_for = ["command"]
+[[platform.crew.slot]]
+role = "gunner"
+required_for = ["fire"]
+[[platform.crew.slot]]
+role = "loader"
+required_for = ["load"]
+[[platform.crew.slot]]
+role = "driver"
+required_for = ["drive"]
+[[platform.crew.slot]]
+role = "radio_bow_gunner"
+required_for = ["radio"]
+
+[[platform.mount]]
+id = "main"
+gun = "ger_88_l56"
+frame = "turret"
+ammo = [ { id = "ger_88l56_pzgr39", rounds = 46 }, { id = "ger_88l56_sprgr", rounds = 46 } ]
+rounds_total = { value = 92, unit = "rounds", grade = "A", source = "jentz_tiger; mix D" }
+
+[[platform.plate]]
+face = "front"
+part = "driver_plate"
+thickness_mm = 100.0
+obliquity_deg = 10.0
+area_m2 = 2.5
+[[platform.plate]]
+face = "side"
+part = "upper_side"
+thickness_mm = 80.0
+obliquity_deg = 0.0
+area_m2 = 6.0
+note = "lower side 60 mm behind the wheels"
+[[platform.plate]]
+face = "rear"
+part = "rear"
+thickness_mm = 80.0
+obliquity_deg = 8.0
+area_m2 = 4.0
+[[platform.plate]]
+face = "top"
+part = "roof"
+thickness_mm = 25.0
+obliquity_deg = 0.0
+area_m2 = 14.0
+[[platform.plate]]
+face = "turret_front"
+part = "mantlet"
+thickness_mm = { value = 120.0, unit = "mm", grade = "A", source = "jentz_tiger: 100-145, to ~200 locally" }
+obliquity_deg = 0.0
+area_m2 = 1.5
+[[platform.plate]]
+face = "turret_side"
+part = "turret_side"
+thickness_mm = 80.0
+obliquity_deg = 0.0
+area_m2 = 2.0
+
+# =============================================================================================
+# INFANTRY AND TOWED ANTI-TANK WEAPONS (docs/13 §3). Hit-probability curves are vs a stationary
+# tank side (~ 2.5 x 5 m), first round, unsuppressed firer; halve vs a moving tank (D).
+[defaults.at_weapon]
+pen_mm = { unit = "mm RHA at 0 deg", grade = "B", source = "service/Ordnance figure, see weapon source" }
+effective_range_m = { unit = "m", grade = "C", source = "practical range vs tanks, see weapon source" }
+muzzle_v = { unit = "m/s", grade = "A", source = "see weapon source" }
+hit_ranges_m = [30, 50, 100, 150]
+
+[[at_weapon]]
+id = "bazooka_m9"
+name = "2.36-in rocket launcher M1A1 / M9, rocket M6A3"
+kind = "rocket_launcher"
+crew = 2
+pen_mm = { value = 90.0, unit = "mm", grade = "B", source = "M6A1 ~80-90, M6A3 ~100 (Ordnance data as commonly quoted, unverified)" }
+muzzle_v = 82.0
+rocket_kg = { value = 1.59, unit = "kg", grade = "A", source = "fm23_30" }
+effective_range_m = { value = 120.0, unit = "m", grade = "C", source = "100-140 m practical; fm23_30 doctrinal 300 yd stationary / 200 yd moving" }
+max_range_m = { value = 640.0, unit = "m", grade = "A", source = "fm23_30" }
+rate_rpm = { value = 5.0, unit = "rounds/min", grade = "D", source = "4-6 aimed, 2-man team" }
+rounds_carried = { value = 6, unit = "rockets", grade = "D", source = "est per team; more on vehicles" }
+hit_p = { value = [0.75, 0.65, 0.40, 0.15], unit = "probability", grade = "D", source = "docs/13 §3 (range error dominates at ~82 m/s)" }
+backblast = true
+
+[[at_weapon]]
+id = "panzerfaust_60"
+name = "Panzerfaust 60 (Panzerfaust 30 for pre-Sept 1944: range 30 m, 30 m/s)"
+kind = "recoilless_single_shot"
+crew = 1
+pen_mm = 200.0
+muzzle_v = 45.0
+warhead_kg = { value = 3.0, unit = "kg", grade = "A", source = "0.8 kg hollow-charge filler (H.Dv. figures as commonly quoted)" }
+effective_range_m = { value = 40.0, unit = "m", grade = "C", source = "sight 30/60/80 m; practical 30-40 m (Gander, Tank Destroyers, unverified)" }
+rate_rpm = { value = 0.0, unit = "rounds/min", grade = "A", source = "single shot, tube discarded" }
+hit_p = { value = [0.70, 0.45, 0.10, 0.0], unit = "probability", grade = "D", source = "docs/13 §3" }
+backblast = true
+issue_from = "1944-09"
+
+[[at_weapon]]
+id = "panzerschreck"
+name = "8.8 cm RPzB 54 Panzerschreck"
+kind = "rocket_launcher"
+crew = 2
+pen_mm = { value = 160.0, unit = "mm", grade = "B", source = "160-210 in sources; 160 service figure most often given" }
+muzzle_v = 110.0
+rocket_kg = 3.25
+effective_range_m = { value = 150.0, unit = "m", grade = "C", source = "RPzB 54/1: 180 m" }
+rate_rpm = { value = 4.0, unit = "rounds/min", grade = "D", source = "est" }
+rounds_carried = { value = 6, unit = "rockets", grade = "D", source = "est per team" }
+hit_p = { value = [0.80, 0.70, 0.45, 0.25], unit = "probability", grade = "D", source = "docs/13 §3 (faster than bazooka)" }
+backblast = true
+
+[[at_weapon]]
+id = "piat"
+name = "PIAT (British; optional)"
+kind = "spigot"
+crew = 2
+pen_mm = 100.0
+muzzle_v = 77.0
+effective_range_m = 105.0
+rate_rpm = { value = 2.5, unit = "rounds/min", grade = "D", source = "cocking and loading est" }
+hit_p = { value = [0.70, 0.60, 0.35, 0.10], unit = "probability", grade = "D", source = "est as bazooka" }
+backblast = false
+
+[[at_weapon]]
+id = "m9a1_rifle_grenade"
+name = "AT rifle grenade M9A1 (M1 rifle + M7 launcher)"
+kind = "rifle_grenade"
+crew = 1
+pen_mm = { value = 50.0, unit = "mm", grade = "D", source = "50-100 quoted; practically weak (unverified)" }
+muzzle_v = { value = 55.0, unit = "m/s", grade = "D", source = "est" }
+effective_range_m = { value = 60.0, unit = "m", grade = "D", source = "est" }
+rate_rpm = { value = 2.0, unit = "rounds/min", grade = "D", source = "est" }
+hit_p = { value = [0.5, 0.35, 0.10, 0.0], unit = "probability", grade = "D", source = "est" }
+
+[[at_weapon]]
+id = "gross_panzergranate"
+name = "Gross Gewehr-Panzergranate 61 (Kar 98k Schiessbecher)"
+kind = "rifle_grenade"
+crew = 1
+pen_mm = { value = 80.0, unit = "mm", grade = "D", source = "70-80 (Gross 46/61); small 30/40 mm types useless vs tanks" }
+muzzle_v = { value = 50.0, unit = "m/s", grade = "D", source = "est" }
+effective_range_m = { value = 50.0, unit = "m", grade = "D", source = "est" }
+rate_rpm = 2.0
+hit_p = { value = [0.5, 0.35, 0.10, 0.0], unit = "probability", grade = "D", source = "est" }
+
+[[at_weapon]]
+id = "us_57mm_m1"
+name = "57 mm Gun M1 (6-pdr), towed"
+kind = "towed_gun"
+crew = { value = 10, unit = "men", grade = "A", source = "T/O; 5-6 serve the gun" }
+mass_kg = 1230.0
+ammo = "M86 APC: 2.85 kg, 823 m/s"
+pen_30deg_published = { value = [0, 70, 60, 50, 42], unit = "mm", grade = "B", source = "hunnicutt-style US 30 deg table as commonly quoted, cols 100/500/1000/1500/2000 m, unverified; British APCBC 74/63 at 500/1000 yd; APDS scarce in US use" }
+effective_range_m = { value = 700.0, unit = "m", grade = "C", source = "500-900 m" }
+rate_rpm = { value = 12.0, unit = "rounds/min", grade = "B", source = "10-15" }
+height_m = { value = 1.3, unit = "m", grade = "D", source = "est" }
+
+[[at_weapon]]
+id = "pak40"
+name = "7.5 cm PaK 40 L/46, towed"
+kind = "towed_gun"
+crew = { value = 6, unit = "men", grade = "A", source = "German establishment" }
+mass_kg = 1425.0
+ammo = "Pzgr. 39: 6.8 kg, 792 m/s (ballistics close to KwK 40 L/48, slightly better)"
+pen_ref = "ger_75l48_pzgr39"
+pen_scale = { value = 1.03, unit = "ratio", grade = "D", source = "higher MV than KwK 40; Jentz/Spielberger tables not in hand" }
+effective_range_m = { value = 1200.0, unit = "m", grade = "C", source = "1,000-1,500 m vs Shermans" }
+rate_rpm = { value = 12.0, unit = "rounds/min", grade = "B", source = "10-15" }
+height_m = { value = 1.2, unit = "m", grade = "A", source = "low, hard to see" }
+
+[[mine]]
+id = "tellermine_42"
+name = "Tellermine 42/43"
+charge_kg = { value = 5.5, unit = "kg TNT", grade = "A", source = "German data as commonly quoted" }
+trigger_kg = { value = 140.0, unit = "kg", grade = "B", source = "~100-180 kg; men do not set it off" }
+effect = { value = "track and 1-2 road wheels broken; hull floor of light vehicles; tank crew casualties ~0.1-0.3 per hit", grade = "C", source = "oro_t117 as quoted; est" }
+
+[[mine]]
+id = "us_m1a1_at"
+name = "US AT mine M1A1"
+charge_kg = { value = 2.7, unit = "kg TNT", grade = "A", source = "TM 9-1940 as commonly quoted" }
+trigger_kg = { value = 230.0, unit = "kg", grade = "D", source = "230-360 kg, unverified" }
+effect = { value = "track break", grade = "D", source = "est" }
+
+# =============================================================================================
+# EFFECTS AND FITTING TARGETS (docs/13 §4-5). Targets for bands, not mechanism parameters.
+[effects]
+crew_casualties_per_tank_lost = { value = 1.0, unit = "men", grade = "C", source = "dupuy: US First Army 898 tanks; burning 1.28, not burning 0.78" }
+crew_casualties_per_tank_ko_british = { value = 1.4, unit = "men", grade = "C", source = "WO 205/1165 via forum, unverified; 38% of them killed" }
+killed_share_of_crew_casualties = { value = 0.38, unit = "fraction", grade = "C", source = "WO 205/1165 via forum, unverified" }
+sherman_burned_share_mixed = { value = 0.40, unit = "fraction", grade = "C", source = "dupuy (First Army sample, mixed stowage)" }
+sherman_brewed_up_normandy_dry = { value = 0.73, unit = "fraction", grade = "C", source = "copp (AFV School, 45 tanks)" }
+p_out_of_action_after_perforation_sherman = { value = 0.9, unit = "probability", grade = "D", source = "'almost every hit penetrated' and crews bailed out (copp)" }
+p_out_of_action_after_perforation_german = { value = 0.75, unit = "probability", grade = "C", source = "Panthers often survived 1-2 perforations (copp)" }
+behind_armour_cone_half_angle_deg = { value = 35.0, unit = "deg", grade = "D", source = "30-45 for AP shot; narrower for hollow charge (BRL vulnerability practice)" }
+inner_spall_p_nonperforating = { value = 0.07, unit = "probability", grade = "D", source = "5-10% of large-calibre non-perforating hits; cast and brittle 1944 plate higher" }
+bail_out_s = { value = [5.0, 15.0], unit = "s", grade = "D", source = "drilled crew through hatches; longer without own hatch" }
+he_track_break_p = { value = 0.3, unit = "probability", grade = "D", source = "75 mm HE hit on track" }
+loss_causes_us_eto = { value = { gunfire = 0.51, infantry_at = 0.14, mines = 0.20, artillery = 0.08, other = 0.07 }, unit = "fraction", grade = "C", source = "oro_t117 as quoted (1,051 of 2,065 gunfire); rest D split; other samples differ (docs/13 §5.1)" }
+panzerfaust_share = { value = { normandy = 0.07, dec_1944 = 0.15, spring_1945 = 0.30 }, unit = "fraction", grade = "D", source = "docs/13 §5.1: small in Normandy, ~30% in 1945 (2ORS as widely quoted, unverified)" }
