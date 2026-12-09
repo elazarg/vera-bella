@@ -28,6 +28,9 @@
 //! - "move from rest": its leader moves off after a halt of `rest_s` or more;
 //! - "turn": the route turns by more than `turn_refine_rad` (more than a right angle);
 //! - "terrain": a member would enter or leave vegetation that changes his speed, or a work;
+//! - "wall": on a map where walls block (`TerrainRules::walls_block`), a member would cross a
+//!   wall or step onto its footprint heading into it (climbing, or going round one he cannot
+//!   climb, is the fine model's: the element would carry him through);
 //! - "seat" / "focus": a human seat or an observer's focus (`Sim::set_focus`) is on it.
 use crate::kernel::{base_speed, pandolf_w, Sim};
 use rb_core::events::Event;
@@ -494,6 +497,14 @@ fn transition(sim: &Sim, a: V2, b: V2) -> bool {
     (fa - fb).abs() > sim.policy.veg_step * fa.max(fb) || ex
 }
 
+/// Does going from `a` to `b` meet a wall, on a map where walls block movement? (crossing its
+/// line, or stepping onto its footprint heading into it: `Terrain::climb_cap`)
+fn meets_wall(tr: &Terrain, a: V2, b: V2) -> bool {
+    let d = b - a;
+    if d.len2() == 0.0 { return false }
+    rb_core::nav::crosses_wall(tr, a, b) || tr.climb_cap(b, Some(d.norm())).is_some()
+}
+
 /// Advance every Element-fidelity unit by dt: the element moves toward its destination and
 /// carries its members in their layout; per-person energy is booked by Pandolf. Units that hit
 /// a refinement trigger are refined instead and move on as men.
@@ -571,6 +582,14 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
         if v > 0.0 && moves.iter().any(|&(m, _, _, to, _)| transition(sim, sim.w.person(m).pos, to)) {
             sim.lod.track[ui] = track;
             refine(sim, u, "terrain");
+            continue
+        }
+        // Walls that block (WP 3.2): the men cross or go round them as men (any move, halted
+        // or not: a man catching up on his place moves too).
+        let tr = &sim.w.terrain;
+        if tr.rules.walls_block && !tr.walls.is_empty() && moves.iter().any(|&(m, _, _, to, _)| meets_wall(tr, sim.w.person(m).pos, to)) {
+            sim.lod.track[ui] = track;
+            refine(sim, u, "wall");
             continue
         }
         // Turning points behind the rearmost man (and the corner after him) are no longer needed.
