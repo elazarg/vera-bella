@@ -66,6 +66,15 @@ const CLOSE_ASSAULT_ERR_M: f64 = 5.0;
 /// enemy, m (about two bays; grade D), if no enemy is believed on that stretch within this much
 /// beyond it, m.
 const WITHDRAW_BOUND_M: f64 = 20.0;
+/// Falling back (docs/10 §3): with no leader or friend behind him to go to, a man goes this far
+/// back from where he is, away from the threat, to the nearest cover there (grade D: the next
+/// hedge, bank or fold of ground behind, a field's depth in close country).
+const FALLBACK_STEP_M: f64 = 50.0;
+/// ... and if still under fire this long after reaching it, he goes back again (s, grade D).
+const FALLBACK_AGAIN_S: f64 = 40.0;
+/// A routed man runs until no enemy he knows of is within this distance and he is not under
+/// fire, then lies hidden (m, grade D: out of effective small-arms range in close country).
+const ROUT_CLEAR_M: f64 = 250.0;
 const WITHDRAW_CLEAR_M: f64 = 10.0;
 /// Shorter than this a withdrawal is no way out (he is at the end of the work), m.
 const WITHDRAW_MIN_M: f64 = 5.0;
@@ -280,6 +289,8 @@ pub struct Individual {
     /// order is adopted), and movement signals seen or heard but not yet acted on (time due).
     formation_cmd: Option<Formation>,
     signals_due: Vec<(Time, Command)>,
+    /// Falling back (docs/10): where to, and when chosen.
+    fallback: Option<(V2, Time)>,
     /// Memoised terrain queries and voice reach (exact; performance only).
     memo: TerrainMemo,
 }
@@ -343,6 +354,7 @@ impl Individual {
             traverse_k: 0,
             fire_mask: None,
             fire_up: None,
+            fallback: None,
             acks: VecDeque::new(),
             formation_cmd: None,
             signals_due: Vec::new(),
@@ -1554,7 +1566,7 @@ impl Individual {
                 plan.note(50, "wounded: calling for aid");
             }
         }
-        if me.nerve == NerveState::Broken || me.capacities.weapon_handling() < 0.2 {
+        if matches!(me.nerve, NerveState::Broken | NerveState::FallingBack) || me.capacities.weapon_handling() < 0.2 {
             return;
         }
         let medic = self.role.traits().medic;
@@ -1624,13 +1636,28 @@ impl Individual {
         if self.close_assault(obs, sit, plan) {
             return;
         }
+        if me.nerve != NerveState::FallingBack {
+            self.fallback = None;
+        }
         match me.nerve {
             NerveState::Broken => {
-                let away = sit.threat_bearing.map_or(me.facing + PI, |b| b + PI);
-                let to = obs.map.clamp(me.pos + V2::from_angle(away) * 60.0);
-                plan.go(to, Pace::Rush, 100, "broken: running from the threat");
+                // Out of the fight: away from the threat until clear of it, then hidden.
+                let clear = !sit.under_fire && sit.threat.is_none_or(|th| th.dist(me.pos) > ROUT_CLEAR_M);
+                if clear {
+                    plan.stay(100, "routed: out of the fight, lying hidden");
+                    plan.set_posture(100, Posture::Prone);
+                } else {
+                    let away = sit.threat.map(|th| (me.pos - th).angle()).or(sit.threat_bearing.map(|b| b + PI)).unwrap_or(me.facing + PI);
+                    let to = obs.map.clamp(me.pos + V2::from_angle(away) * 60.0);
+                    plan.go(to, if sit.fire_recent { Pace::Rush } else { Pace::Quick }, 100, "routed: running from the fight");
+                }
                 plan.hold_fire = true;
                 return;
+            }
+            NerveState::FallingBack => {
+                if self.fall_back(obs, sit, plan) {
+                    return;
+                }
             }
             NerveState::Pinned if in_cut(obs.map, me.pos) => {
                 // Pinned in a trench or hole: suppression keeps his head below the parapet (he
@@ -2017,6 +2044,58 @@ impl Individual {
         (!blocked).then(|| w.point_in(obs.map, to))
     }
 
+    /// Falling back (docs/10 §3): back to cover in the rear, to his leader if he is behind him,
+    /// else to the nearest friend behind him, else FALLBACK_STEP_M straight back; there he lies
+    /// in cover facing the threat until his nerve recovers (rb-senses: quiet, cohesion, a leader
+    /// rallying him), and goes back again if the fire finds him there. A man in a hole under
+    /// fire keeps his head down in it until the fire slackens: leaving it is worse. Movement
+    /// toward the threat is refused (kernel), so he rejoins only once recovered. False when no
+    /// threat is known (he then behaves as a shaken man).
+    fn fall_back(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) -> bool {
+        let me = obs.me;
+        let t = obs.t;
+        let Some(th) = sit.threat.or_else(|| sit.threat_bearing.map(|b| me.pos + V2::from_angle(b) * 100.0)) else {
+            self.fallback = None;
+            return false;
+        };
+        if in_cut(obs.map, me.pos) && sit.under_fire {
+            plan.stay(85, "falling back: head down in the hole until the fire slackens");
+            plan.set_posture(85, Posture::Kneeling);
+            plan.face = Some(bearing(me.pos, th));
+            plan.hold_fire = true;
+            return true;
+        }
+        let d_me = me.pos.dist(th);
+        let again = self.fallback.is_some_and(|(to, since)| to.dist(me.pos) <= 3.0 && sit.under_fire && t - since > FALLBACK_AGAIN_S);
+        if self.fallback.is_none() || again {
+            let behind = |p: &V2| p.dist(th) >= d_me + 15.0;
+            let leader = obs.billet.unit_leader.filter(|&l| l != me.id).and_then(|l| sit.friend_pos(obs, l)).filter(|p| behind(p) && p.dist(me.pos) <= 150.0);
+            let friend = || {
+                obs.belief
+                    .friends
+                    .iter()
+                    .filter(|f| f.who != me.id && f.status != FriendStatus::Down && t - f.at <= 30.0)
+                    .map(|f| sit.friend_pos(obs, f.who).unwrap_or(f.pos))
+                    .filter(|p| behind(p) && p.dist(me.pos) <= 80.0)
+                    .min_by(|a, b| a.dist(me.pos).total_cmp(&b.dist(me.pos)))
+            };
+            let base = leader.or_else(friend).unwrap_or(me.pos + (me.pos - th).norm() * FALLBACK_STEP_M);
+            let to = self.memo.cover_near(obs.map, base, th, 15.0).filter(|c| c.dist(th) >= d_me + 10.0).unwrap_or(base);
+            self.fallback = Some((obs.map.clamp(to), t));
+        }
+        let Some((to, _)) = self.fallback else { return false };
+        if to.dist(me.pos) > 2.0 {
+            plan.go(to, if sit.under_fire { Pace::Rush } else { Pace::Quick }, 85, "falling back: to cover in the rear");
+            plan.hold_fire = true;
+        } else {
+            plan.stay(85, "fallen back: in cover, recovering");
+            plan.set_posture(85, Posture::Prone);
+            plan.face = Some(bearing(me.pos, th));
+            plan.watch = Some(Some((bearing(me.pos, th), 0.6)));
+        }
+        true
+    }
+
     /// Close assault on a man holding a position (a Defend order): the enemy is on him (in his trench or at its lip,
     /// `enemy_on_me`) and his nerve has gone (shaken or broken). He gets away along the trench
     /// if he can (`close_assault`, in the reflex layer), else he gives himself up: weapon down,
@@ -2037,7 +2116,7 @@ impl Individual {
     /// outcome, checked against the Brécourt band, not fitted to it.
     pub(crate) fn give_up(&mut self, obs: &Observation, sit: &Sit) -> bool {
         let me = obs.me;
-        if !matches!(me.nerve, NerveState::Shaken | NerveState::Broken) {
+        if !me.nerve.stressed() {
             return false;
         }
         // (a man holding a position: an attacker who has broken into the work and loses his nerve
@@ -2055,7 +2134,7 @@ impl Individual {
     /// across the open (the broken reflex) or staying to be killed. True when he does.
     fn close_assault(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) -> bool {
         let me = obs.me;
-        if !matches!(me.nerve, NerveState::Shaken | NerveState::Broken) || !in_cut(obs.map, me.pos) || !matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Defend { .. })) {
+        if !me.nerve.stressed() || !in_cut(obs.map, me.pos) || !matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Defend { .. })) {
             return false;
         }
         let Some(enemy) = self.enemy_on_me(obs) else { return false };
@@ -2484,7 +2563,7 @@ impl Individual {
                     motion = Some((Motion::Stay, 90));
                 }
             }
-            NerveState::Shaken => {
+            NerveState::Shaken | NerveState::FallingBack => {
                 if let Some((Motion::Go(to, _), p)) = motion {
                     let danger = sit.threat.or_else(|| match sit.order.as_ref().map(|o| &o.task) {
                         Some(Task::Assault { obj }) => Some(*obj),

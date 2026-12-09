@@ -58,7 +58,37 @@ fn load(pack: &'static Pack) -> Result<Era, rb_data::Error> {
         }
     }
     let munitions = rb_data::catalogue::munitions(pack, &model_param)?;
+    apply_params(pack)?;
     Ok(Era { pack, catalogue, sides, doctrines, signals, units, munitions })
+}
+
+/// Model-parameter overrides of a pack: its `[params]` table, `NAME = { value, unit, grade,
+/// source }` (every part required: an override carries its own provenance), in file order.
+fn params(pack: &'static Pack) -> Result<Vec<(&'static str, Param)>, rb_data::Error> {
+    let Some(v) = pack.root.get("params") else { return Ok(vec![]) };
+    let t = v.as_table().ok_or_else(|| rb_data::Error(format!("params: expected a table, found {}", v.type_name())))?;
+    let mut out = vec![];
+    for k in t.keys() {
+        if t.get(k).and_then(rb_data::Value::as_table).is_none() { return Err(rb_data::Error(format!("params.{k}: expected a {{ value, unit, grade, source }} record"))) }
+        out.push((k, rb_data::read::param(t, k, None, &|_| None, "params")?));
+    }
+    Ok(out)
+}
+
+/// Set the pack's model-parameter overrides (`[params]`, docs/10 §4) on the overridable
+/// parameters (rb-senses `params::tunables`); every other one gets its compiled-in value. An
+/// unknown name, or a unit other than the parameter's, is an error (`rb check-pack`).
+fn apply_params(pack: &'static Pack) -> Result<(), rb_data::Error> {
+    let all = rb_senses::params::tunables();
+    let given = params(pack)?;
+    for (name, p) in &given {
+        let t = all.iter().find(|t| t.name == *name).ok_or_else(|| rb_data::Error(format!("params.{name}: no such overridable parameter (rb-senses params::tunables)")))?;
+        if p.unit != t.default.unit { return Err(rb_data::Error(format!("params.{name}: unit {:?}, the parameter's is {:?}", p.unit, t.default.unit))) }
+    }
+    for t in &all {
+        match given.iter().find(|(n, _)| *n == t.name) { Some((_, p)) => t.set(p.value), None => t.reset() }
+    }
+    Ok(())
 }
 
 /// Use `pack` for this process. It must come before the first scenario is built; choosing

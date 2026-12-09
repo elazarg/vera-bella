@@ -372,7 +372,7 @@ fn unaimedness(p: &Person) -> f64 {
     match p.nerve.state {
         NerveState::Steady => {}
         NerveState::Pinned => u = u.max(P::PINNED_UNAIMED.v()),
-        NerveState::Shaken => u = u.max(P::SHAKEN_UNAIMED.v()),
+        NerveState::Shaken | NerveState::FallingBack => u = u.max(P::SHAKEN_UNAIMED.v()),
         NerveState::Broken => u = 1.0,
     }
     u

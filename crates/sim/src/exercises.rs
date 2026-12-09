@@ -340,7 +340,7 @@ fn state_of(p: &rb_core::person::Person) -> usize {
         NerveState::Steady if p.nerve.suppression >= 0.5 => 1,
         NerveState::Steady => 0,
         NerveState::Pinned => 2,
-        NerveState::Shaken | NerveState::Broken => 3,
+        NerveState::Shaken | NerveState::FallingBack | NerveState::Broken => 3,
     }
 }
 

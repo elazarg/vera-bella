@@ -655,10 +655,27 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     let pin_off = comfort * k::PIN_OFF.v() * (1.0 + k::RALLY_PIN_OFF_K.v() * rally);
     let shaken_on = k::SHAKEN_ON.v() + 0.1 * lead;
     let shaken_off = (k::SHAKEN_OFF.v() + k::RALLY_SHAKEN_OFF.v() * rally).min(shaken_on - 0.01);
-    let broken_on = k::BROKEN_ON.v() + 0.05 * lead;
-    let to = if from == NerveState::Broken || n.stress > broken_on {
+    // Graded responses to stress (docs/10 §3). Falling back is for open order only: a man in the
+    // ranks holds with his body or breaks with it.
+    let fall_on = k::FALLBACK_ON.v() + 0.05 * lead;
+    let fall_off = (k::FALLBACK_OFF.v() + k::RALLY_SHAKEN_OFF.v() * rally).min(fall_on - 0.01);
+    let prior = k::EV_PRIOR.v();
+    let sat = k::EV_SAT.v();
+    let leader_down = matches!(sit.leader, rb_core::belief::LeaderState::Down { .. });
+    let drive = k::ROUT_K_FLIGHT.v() * sit.friends_falling_back.above(prior, sat)
+        + if leader_down { k::ROUT_K_LEADER.v() } else { 0.0 }
+        + k::ROUT_K_FLANK.v() * sit.flank_or_rear_threat.above(prior, sat)
+        + k::ROUT_K_GREEN.v() * (1.0 - ctx.cohesion).clamp(0.0, 1.0)
+        + if ctx.close_order { k::ROUT_K_CLOSE.v() } else { 0.0 };
+    let rout_on = k::ROUT_ON.v() + 0.05 * lead - drive;
+    let rout_off = k::ROUT_OFF.v() + k::RALLY_SHAKEN_OFF.v() * rally;
+    let to = if from == NerveState::Broken && n.stress >= rout_off {
         NerveState::Broken
-    } else if n.stress > shaken_on || (from == NerveState::Shaken && n.stress > shaken_off) {
+    } else if from != NerveState::Broken && n.stress > rout_on {
+        NerveState::Broken
+    } else if !ctx.close_order && from != NerveState::Broken && (n.stress > fall_on || (from == NerveState::FallingBack && n.stress > fall_off)) {
+        NerveState::FallingBack
+    } else if n.stress > shaken_on || (from.stressed() && n.stress > shaken_off) {
         NerveState::Shaken
     } else if n.suppression > pin_on || (matches!(from, NerveState::Pinned | NerveState::Shaken) && n.suppression > pin_off) {
         NerveState::Pinned

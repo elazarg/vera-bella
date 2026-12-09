@@ -79,7 +79,7 @@ pub struct CloseOrder {
     pub waver_frac: f64,
     /// Distance a charge follows the enemy before the halt, m.
     pub pursue_m: f64,
-    /// A broken man gives himself up when an enemy is this close, m.
+    /// A routed man gives himself up when an enemy is this close, m.
     pub surrender_m: f64,
     /// An advancing body takes the charge step when the enemy is this close, m; 0: never.
     pub charge_pace_m: f64,
@@ -410,7 +410,7 @@ impl Controller for Formed {
         let dt = (obs.t - self.last_t).max(0.0);
         self.last_t = obs.t;
 
-        // Broken: away from the enemy as fast as he can go; he gives himself up to an enemy on him.
+        // Routed: away from the enemy as fast as he can go; he gives himself up to an enemy on him.
         if me.nerve == NerveState::Broken {
             let side = me.side;
             // (to an enemy he sees on him and standing his ground, not to one running too)
@@ -419,7 +419,7 @@ impl Controller for Formed {
             if close { self.reason = "surrenders"; return vec![Act::Surrender] }
             let away = match self.frame { Some(f) => f.facing + std::f64::consts::PI, None => me.facing + std::f64::consts::PI };
             let away = obs.belief.threat_bearing.map_or(away, |b| b + std::f64::consts::PI);
-            self.reason = "broken: runs";
+            self.reason = "routed: runs";
             return vec![Act::Move { to: me.pos + V2::from_angle(away) * 60.0, pace: Pace::Rush }];
         }
         // Wounded: falls out of the ranks.

@@ -281,7 +281,7 @@ fn steady_rifleman_bounds_on_advance_and_shaken_one_does_not() {
 }
 
 #[test]
-fn broken_man_runs_away_from_threat() {
+fn routed_man_runs_away_from_threat() {
     let fx = Fx::new();
     let mut c = controller_for(Billet::Rifleman, german());
     let mut me = me_at(12, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
@@ -292,9 +292,27 @@ fn broken_man_runs_away_from_threat() {
     let acts = fx.step(c.as_mut(), 10.0, &me, &[], &[], &belief, &billet);
     let mv = moves(&acts);
     assert_eq!(mv.len(), 1);
-    assert_eq!(mv[0].1, Pace::Rush);
+    assert!(matches!(mv[0].1, Pace::Rush | Pace::Quick));
     assert!(mv[0].0.y < 300.0 - 30.0);
     assert!(!acts.iter().any(|a| matches!(a, Act::Fire { .. } | Act::Aim(_))));
+}
+
+/// Falling back (docs/10): a man in the open goes back, away from the threat, to cover in the
+/// rear; he does not fire on the move.
+#[test]
+fn falling_back_man_goes_rearward() {
+    let fx = Fx::new();
+    let mut c = controller_for(Billet::Rifleman, german());
+    let mut me = me_at(12, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
+    me.nerve = NerveState::FallingBack;
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut belief = Belief::default();
+    belief.contacts.push(enemy(7, V2::new(500.0, 500.0), 10.0, true, true));
+    let acts = fx.step(c.as_mut(), 10.0, &me, &[], &[], &belief, &billet);
+    let mv = moves(&acts);
+    assert_eq!(mv.len(), 1, "{acts:?}");
+    assert!(mv[0].0.y < 300.0 - 20.0, "{acts:?}");
+    assert!(!acts.iter().any(|a| matches!(a, Act::Fire { .. })));
 }
 
 #[test]

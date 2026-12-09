@@ -37,7 +37,7 @@ impl MessengerDuty {
             return;
         }
         match me.nerve {
-            NerveState::Pinned | NerveState::Shaken => plan.go(dest, Pace::Crawl, 95, "runner: crawling on with the message"),
+            NerveState::Pinned | NerveState::Shaken | NerveState::FallingBack => plan.go(dest, Pace::Crawl, 95, "runner: crawling on with the message"),
             _ if sit.under_fire || sit.fire_recent && sit.last_fire_age < 10.0 => {
                 if t < self.rest_until {
                     plan.stay(80, "runner: down between rushes");

@@ -395,7 +395,7 @@ impl Sampler {
         Sampler { side, squads: squads.clone(), tracks, rush: vec![(0.0, 0.0); n], last_vel: vec![V2::ZERO; n], m: DrillMetrics::default(), calls: vec![], aiding: BTreeMap::new(), squad_moving: vec![vec![]; squads.len()], ev_seen: 0 }
     }
 
-    fn able(p: &rb_core::person::Person) -> bool { p.can_act() && !p.is_casualty() && p.nerve.state != rb_core::person::NerveState::Broken }
+    fn able(p: &rb_core::person::Person) -> bool { p.can_act() && !p.is_casualty() && !p.nerve.state.routed() }
 
     /// Every tick: rushes (runs at ≥ 3 m/s, the rush pace) per man.
     pub fn tick(&mut self, sim: &Sim) {

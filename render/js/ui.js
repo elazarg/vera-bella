@@ -99,9 +99,9 @@ function updateHUD() {
   $('clock').textContent = fmtT(tNow);
   $('outcome').textContent = tNow >= M.duration - 0.5 ? M.outcome.replace(/([a-z])([A-Z])/g, '$1 $2') : (playing ? `▶ ${speed}×` : '❚❚ paused');
   const [s0, s1, fr] = sampleAt(M, tNow), st = { ...PS };
-  const c = [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]];
-  for (let i = 0; i < M.np; i++) { personAt(M, i, s0, s1, fr, st); const r = c[M.persons[i].side]; r[0]++; if (st.status === 3) r[3]++; else if (st.status === 2) r[2]++; else { r[1]++; if (st.status === 1) r[4]++; if (st.nerve >= 1) r[5]++; } }
-  const html = [0, 1].map(s => `<div class="side" style="color:${rgb(SIDES[s].marker)}"><i style="background:${rgb(SIDES[s].marker)}"></i>${M.meta.sides?.[s] || SIDES[s].name}</div><div class="n"><b>${c[s][1]}</b>/${c[s][0]} in action · ${c[s][4]} wnd · ${c[s][5]} pinned+<br><b>${c[s][2]}</b> down · <b>${c[s][3]}</b> dead</div>`).join('');
+  const c = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]];
+  for (let i = 0; i < M.np; i++) { personAt(M, i, s0, s1, fr, st); const r = c[M.persons[i].side]; r[0]++; if (st.status === 3) r[3]++; else if (st.status === 2) r[2]++; else { r[1]++; if (st.status === 1) r[4]++; if (st.nerve >= 1) r[5]++; if (st.nerve === 4) r[6]++; if (st.nerve === 3) r[7]++; } }
+  const html = [0, 1].map(s => `<div class="side" style="color:${rgb(SIDES[s].marker)}"><i style="background:${rgb(SIDES[s].marker)}"></i>${M.meta.sides?.[s] || SIDES[s].name}</div><div class="n"><b>${c[s][1]}</b>/${c[s][0]} in action · ${c[s][4]} wnd · ${c[s][5]} pinned+ · ${c[s][6]} falling back · ${c[s][7]} routed<br><b>${c[s][2]}</b> down · <b>${c[s][3]}</b> dead</div>`).join('');
   if (html !== tallyCache) { $('tally').innerHTML = html; tallyCache = html; }
   // ticker: last events before now
   let j = M.events.length; { let lo = 0, hi = M.events.length; while (lo < hi) { const m = (lo + hi) >> 1; if (M.events[m].t <= tNow) lo = m + 1; else hi = m; } j = lo; }
@@ -127,7 +127,7 @@ function updateInspect(s0, s1, fr) {
   let fired = 0; { const ts = M.shotsBy[i]; let lo = 0, hi = ts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ts[m] <= tNow) lo = m + 1; else hi = m; } if (lo > 0) fired = M.roundsBy[i][lo - 1]; }
   const rows = [
     ['Side', M.meta.sides?.[P.side] || SIDES[P.side].name], ['Unit', unit + leaderNote], ['Billet', P.billet.replace(/([a-z])([A-Z])/g, '$1 $2')], ['Weapon', P.weapon || P.wclass],
-    ['Condition', STATUS[st.status] + (st.ooa ? ' · out of action' : '')], ['Nerve', NERVE[st.nerve]], ['Suppression', st.sup.toFixed(2)],
+    ['Condition', STATUS[st.status] + (st.ooa ? ' · out of action' : '')], ['Nerve', NERVE[st.nerve] || '?'], ['Suppression', st.sup.toFixed(2)],
     ['Posture', POSTURE[st.posture]], ['Movement', st.status >= 2 ? '—' : PACE[st.pace] + (st.speed > 0.2 ? ` (${st.speed.toFixed(1)} m/s)` : '')],
     ['Busy', BUSY[st.busy] || '—'], ['Rounds carried', M.version >= 2 ? String(st.ammo) : 'n/a'], ['Grenades', M.version >= 2 ? String(st.gren) : 'n/a'],
     ['Rounds fired', String(fired)], ['Position', `${st.x.toFixed(0)}, ${st.y.toFixed(0)} m`],

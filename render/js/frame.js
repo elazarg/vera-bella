@@ -2,7 +2,7 @@
 import { BIO, LOOK, M, SCENE, Selection, TER, depthRange, showMarkers, speed, tNow } from './state.js';
 import { SIDES, TUNE } from './config.js';
 import { bsearch, clamp, gauss, h2, lerp, mix3 } from './math.js';
-import { footDepth } from './decode.js';
+import { NERVE_DOT, footDepth } from './decode.js';
 import { PS, cloudAt, lastBefore, personAt, sampleAt } from './query.js';
 import { VP, cam, camR, camU, project, sunDir, sunOff, updateCamera } from './camera.js';
 import { AI, NA, SPR } from './sprites.js';
@@ -84,6 +84,9 @@ function buildFrame() {
       if (tiny) { const rd = 5 / cam.zoom, lt = v => (v + (255 - v) * 0.45) / 255; dec.push(st.x, st.y, z, 0, rd, 0, 0, rd, A.dot.u0, A.dot.v0, A.dot.u1, A.dot.v1, lt(c[0]), lt(c[1]), lt(c[2]), hov ? 1 : st.lod ? 0.6 : 1); }
       else dec.push(st.x, st.y, z, 0, r, 0, 0, r, A.ring.u0, A.ring.v0, A.ring.u1, A.ring.v1, c[0] / 255, c[1] / 255, c[2] / 255, sel ? 0.95 : hov ? 0.8 : st.lod ? 0.28 : 0.5);
     }
+    // nerve dot inside the ring (docs/10): gone to ground amber, falling back orange, routed red
+    const nd = !down && (showMarkers || sel || hov) ? NERVE_DOT[st.nerve] : null;
+    if (nd) { const rd = Math.max(0.28 * k, (TUNE.trueScale ? 2.2 : 4) / cam.zoom); dec.push(st.x, st.y, z, 0, rd, 0, 0, rd, A.dot.u0, A.dot.v0, A.dot.u1, A.dot.v1, nd[0], nd[1], nd[2], 0.9); }
     const sc = project(st.x, st.y, z); M.screen[i * 3] = sc[0]; M.screen[i * 3 + 1] = sc[1]; M.screen[i * 3 + 2] = down ? 1 : 0;
   }
   // ---- shots: muzzle flashes, tracers, impact dust; black powder leaves a cloud per shot

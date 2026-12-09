@@ -19,7 +19,7 @@ pub fn replay(o: &Opts) -> String { replay_run(o).0 }
 /// `replay`, also returning the finished simulation and its outcome (for `rb gallery`).
 pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     use std::fmt::Write as _;
-    use rb_core::person::{Busy, NerveState, Pace, Posture};
+    use rb_core::person::{Busy, Pace, Posture};
     let sc = &scenarios(o)[0];
     // (a drill is watched man by man: `Experiment::resolve` turns its Element tier off)
     let e = experiment(o, sc, o.cfg.seed);
@@ -145,13 +145,14 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             recs.clear();
             for p in &w.persons {
                 let st = if p.body.dead { 3 } else if p.is_casualty() { 2 } else if p.body.is_wounded() { 1 } else { 0 };
-                let nv = match p.nerve.state { NerveState::Steady => 0, NerveState::Pinned => 1, NerveState::Shaken => 2, NerveState::Broken => 3 };
+                let nv = p.nerve.state.code() as i64;
                 let po = match p.posture { Posture::Standing => 0, Posture::Kneeling => 1, Posture::Prone => 2 };
                 let mv = if !p.moving() { 0 } else { match p.pace { Pace::Crawl => 1, Pace::Walk => 2, Pace::Quick => 3, Pace::Rush => 4 } };
                 let lod = (w.unit(p.unit).fidelity == rb_core::org::Fidelity::Element) as i64;
                 let busy = match p.busy { Busy::Free => 0, Busy::Reloading { .. } => 1, Busy::ClearingStoppage { .. } => 2, Busy::Speaking { .. } => 3, Busy::Throwing { .. } => 4, Busy::Treating { .. } => 5, Busy::ChangingPosture { .. } => 6 };
                 let sup = (p.nerve.suppression * 4.0).round().clamp(0.0, 15.0) as i64;
-                let packed = po | st << 2 | nv << 4 | mv << 6 | lod << 9 | busy << 10 | sup << 13 | (p.out_of_action as i64) << 17 | (p.kit.grenades.min(15) as i64) << 18;
+                // nerve: codes 0-3 in bits 4-5, code 4 (falling back) as bit 22 over them (render/SCHEMA.md)
+                let packed = po | st << 2 | (nv & 3) << 4 | mv << 6 | lod << 9 | busy << 10 | sup << 13 | (p.out_of_action as i64) << 17 | (p.kit.grenades.min(15) as i64) << 18 | (nv >> 2) << 22;
                 let fq = ((p.facing / std::f64::consts::TAU * 64.0).round() as i64).rem_euclid(64);
                 let ammo = p.kit.weapon.as_ref().map(|ws| (ws.loaded + ws.spare) as i64).unwrap_or(0);
                 recs.push([(p.pos.x * 10.0).round() as i64, (p.pos.y * 10.0).round() as i64, fq, packed, ammo]);
@@ -159,7 +160,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             let mut lead = vec![];
             for ui in 0..w.units.len() {
                 // The kernel's rule (`Sim::acting_leader`): who his men take as leader, which
-                // passes over a broken leader and waits for the successor to know.
+                // passes over a routed leader and waits for the successor to know.
                 let l = sim.acting_leader(rb_core::UnitId(ui as u32)).map_or(-1, |m| m.0 as i64);
                 if l != last_leader[ui] { lead.push(format!("{ui},{l}")); last_leader[ui] = l; }
             }
@@ -213,7 +214,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                 write!(s, "{{\"t\":{:.1},\"p\":[", sim.w.t).unwrap();
                 for p in &sim.w.persons {
                     let st = if p.body.dead { 3 } else if p.is_casualty() { 2 } else if p.body.is_wounded() { 1 } else { 0 };
-                    let nv = match p.nerve.state { NerveState::Steady => 0, NerveState::Pinned => 1, NerveState::Shaken => 2, NerveState::Broken => 3 };
+                    let nv = p.nerve.state.code();
                     let po = match p.posture { Posture::Standing => 0, Posture::Kneeling => 1, Posture::Prone => 2 };
                     let lod = (sim.w.unit(p.unit).fidelity == rb_core::org::Fidelity::Element) as u8;
                     write!(s, "[{:.1},{:.1},{},{},{},{:.2},{}],", p.pos.x, p.pos.y, st, nv, po, p.nerve.suppression, lod).unwrap();

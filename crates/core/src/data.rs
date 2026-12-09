@@ -28,6 +28,34 @@ impl Param {
     pub fn v(&self) -> f64 { self.value }
 }
 
+/// A model parameter an era pack may override by name (`[params]` in the pack, docs/10 §4;
+/// docs/09 D6, WP 2.3). The compiled-in value is the default; the scenario layer sets the
+/// pack's value once, when the pack is selected, before anything is built (one pack per
+/// process, like the role table). Reading it is one relaxed atomic load.
+pub struct Tunable {
+    pub name: &'static str,
+    /// The compiled-in value with its unit, grade and source.
+    pub default: Param,
+    bits: std::sync::atomic::AtomicU64,
+}
+impl Tunable {
+    pub const fn new(name: &'static str, value: f64, unit: &'static str, grade: Grade, source: &'static str) -> Tunable {
+        Tunable { name, default: Param::new(value, unit, grade, source), bits: std::sync::atomic::AtomicU64::new(value.to_bits()) }
+    }
+    /// The value in force.
+    #[inline]
+    pub fn v(&self) -> f64 { f64::from_bits(self.bits.load(std::sync::atomic::Ordering::Relaxed)) }
+    /// Override the value for the rest of the process (or until the next `set`/`reset`).
+    pub fn set(&self, v: f64) { self.bits.store(v.to_bits(), std::sync::atomic::Ordering::Relaxed) }
+    /// Back to the compiled-in value.
+    pub fn reset(&self) { self.set(self.default.value) }
+    /// The value in force as a `Param` (unit, grade and source of the default).
+    pub fn param(&self) -> Param { Param { value: self.v(), ..self.default } }
+}
+impl std::fmt::Debug for Tunable {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { write!(f, "{} = {}", self.name, self.v()) }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct WeaponTypeId(pub u16);
 

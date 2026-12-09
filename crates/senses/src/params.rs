@@ -1,6 +1,6 @@
 //! Model constants with provenance. Most are tuned (grade T) against the calibration cases in
 //! the task description and docs/02-platoon.md section 3.2 / 3.5; see the unit tests that pin them.
-use rb_core::data::{Grade, Param};
+use rb_core::data::{Grade, Param, Tunable};
 
 // ---------------------------------------------------------------- vision
 
@@ -198,7 +198,7 @@ pub const ISOLATION_AGE_S: Param = Param::new(30.0, "s", Grade::D, "recently see
 // ---------------------------------------------------------------- nerve
 
 /// Suppression decay time constant, s.
-pub const SUPP_TAU_S: Param = Param::new(5.0, "s", Grade::T, "Rowland/DSTL: suppression lasts seconds after fire stops");
+pub static SUPP_TAU_S: Tunable = Tunable::new("SUPP_TAU_S", 5.0, "s", Grade::T, "Rowland/DSTL: suppression lasts seconds after fire stops");
 /// Near-miss weight: w = (REF / miss)^EXP, capped. Crack at 2 m ~ 1.0, at 10 m ~ 0.1.
 pub const NM_REF_M: Param = Param::new(2.0, "m", Grade::T, "crack at 2 m = one unit");
 pub const NM_EXP: Param = Param::new(1.43, "1", Grade::T, "gives 0.1 at 10 m");
@@ -231,23 +231,54 @@ pub const BLAST_EXPECTED_S: Param = Param::new(8.0, "s", Grade::D, "fuse 4-5 s a
 /// Suppression from being hit.
 pub const HIT_SUPP: Param = Param::new(3.0, "1", Grade::T, "being hit: drops at once");
 /// Thresholds: Pinned above PIN_ON, released below PIN_OFF.
-pub const PIN_ON: Param = Param::new(1.5, "1", Grade::T, "hysteresis upper");
-pub const PIN_OFF: Param = Param::new(0.5, "1", Grade::T, "hysteresis lower");
-pub const SHAKEN_ON: Param = Param::new(0.6, "1", Grade::T, "stress index");
-pub const SHAKEN_OFF: Param = Param::new(0.45, "1", Grade::T, "stress index");
-pub const BROKEN_ON: Param = Param::new(0.9, "1", Grade::T, "stress index; sticky");
+pub static PIN_ON: Tunable = Tunable::new("PIN_ON", 1.5, "1", Grade::T, "hysteresis upper");
+pub static PIN_OFF: Tunable = Tunable::new("PIN_OFF", 0.5, "1", Grade::T, "hysteresis lower");
+pub static SHAKEN_ON: Tunable = Tunable::new("SHAKEN_ON", 0.6, "1", Grade::T, "stress index");
+pub static SHAKEN_OFF: Tunable = Tunable::new("SHAKEN_OFF", 0.45, "1", Grade::T, "stress index");
+// Graded responses to stress (docs/10). Stress (0..1) moves a man through: Shaken (gone to
+// ground: stays in or crawls to the nearest cover, will not advance, fires little), FallingBack
+// (goes back to cover in the rear, to his leader or to friends, then recovers and rejoins), and
+// Routed (leaves the fight; recovers rarely). Each state has hysteresis and a way back.
+/// Falls back above FALLBACK_ON (+ 0.05 leadership for a leader), back to Shaken below
+/// FALLBACK_OFF (+ RALLY_SHAKEN_OFF r with a leader rallying him). Not in close order: a man in
+/// the ranks holds or breaks with his body.
+/// Grade T. Qualitative: men under fire they could not answer went to ground first, drifted back
+/// to cover and to other men when it went on, and were collected and brought forward again
+/// (Stouffer et al. 1949 vol. 2 ch. 2; Marshall, Men Against Fire, 1947; Rowland 2006 ch. 9;
+/// docs/10 §2); German practice was to fall back to the next position and counterattack at
+/// once (H.Dv. 130/2a; docs/10 §2).
+pub static FALLBACK_ON: Tunable = Tunable::new("FALLBACK_ON", 0.8, "1", Grade::T, "stress index; docs/10 §3");
+pub static FALLBACK_OFF: Tunable = Tunable::new("FALLBACK_OFF", 0.68, "1", Grade::T, "stress index; docs/10 §3");
+/// Rout: stress above ROUT_ON + 0.05 leadership - drive, where drive (>= 0) adds ROUT_K_FLIGHT
+/// times the evidence of friends seen falling back or fleeing (contagion), ROUT_K_LEADER if his
+/// leader is believed down, ROUT_K_FLANK times the evidence of an enemy on the flank or in the
+/// rear, ROUT_K_GREEN times (1 - cohesion) and ROUT_K_CLOSE in close order. With ROUT_ON at 1
+/// (stress is capped at 1) a trained man routs only when something besides fire drives him.
+/// Grade T. Qualitative: flight of individuals was the exception in WWII infantry and came with
+/// green troops, the loss of the leader, a threat to flank or rear and the sight of others
+/// running (Shils & Janowitz 1948; Rowland 2006; Marshall 1947; docs/10 §2); in close order
+/// whole bodies broke together (docs/07 §8.2 item 9).
+pub static ROUT_ON: Tunable = Tunable::new("ROUT_ON", 1.0, "1", Grade::T, "stress index; docs/10 §3");
+pub static ROUT_K_FLIGHT: Tunable = Tunable::new("ROUT_K_FLIGHT", 0.1, "1", Grade::T, "contagion of flight; docs/10 §3");
+pub static ROUT_K_LEADER: Tunable = Tunable::new("ROUT_K_LEADER", 0.06, "1", Grade::T, "leader believed down; docs/10 §3");
+pub static ROUT_K_FLANK: Tunable = Tunable::new("ROUT_K_FLANK", 0.08, "1", Grade::T, "enemy on the flank or in the rear; docs/10 §3");
+pub static ROUT_K_GREEN: Tunable = Tunable::new("ROUT_K_GREEN", 0.1, "1", Grade::T, "times (1 - cohesion); docs/10 §3");
+pub static ROUT_K_CLOSE: Tunable = Tunable::new("ROUT_K_CLOSE", 0.1, "1", Grade::T, "close order: the body breaks as a whole; docs/10 §3");
+/// A routed man recovers (to Shaken) once his stress is below ROUT_OFF (+ RALLY_SHAKEN_OFF r
+/// with a leader rallying him): far from the fight, after minutes of quiet. Grade T.
+pub static ROUT_OFF: Tunable = Tunable::new("ROUT_OFF", 0.3, "1", Grade::T, "stress index; rarely reached in a fight; docs/10 §3");
 /// Stress rates, 1/s per unit suppression, while wounded, isolated under fire, isolated quiet.
-pub const STRESS_SUPP_RATE: Param = Param::new(0.003, "1/s", Grade::T, "~2 min pinned (s~2) to Shaken");
-pub const STRESS_WOUND_RATE: Param = Param::new(0.001, "1/s", Grade::T, "wounded man's fear grows");
-pub const STRESS_ISOLATED_FIRE_RATE: Param = Param::new(0.0015, "1/s", Grade::T, "alone under fire");
-pub const STRESS_ISOLATED_RATE: Param = Param::new(0.0003, "1/s", Grade::T, "alone, quiet");
+pub static STRESS_SUPP_RATE: Tunable = Tunable::new("STRESS_SUPP_RATE", 0.003, "1/s", Grade::T, "~2 min pinned (s~2) to Shaken");
+pub static STRESS_WOUND_RATE: Tunable = Tunable::new("STRESS_WOUND_RATE", 0.001, "1/s", Grade::T, "wounded man's fear grows");
+pub static STRESS_ISOLATED_FIRE_RATE: Tunable = Tunable::new("STRESS_ISOLATED_FIRE_RATE", 0.0015, "1/s", Grade::T, "alone under fire");
+pub static STRESS_ISOLATED_RATE: Tunable = Tunable::new("STRESS_ISOLATED_RATE", 0.0003, "1/s", Grade::T, "alone, quiet");
 /// Protection: a man behind a parapet facing the threat (foxhole, bank, wall) that he can drop
 /// behind accumulates stress from suppression at PROTECTED_STRESS_K of the rate in the open.
 /// Grade T, qualitative support only: men in good holes held under heavy small-arms fire
 /// (docs/03 V1: the I&R platoon in log-covered foxholes held through three assaults); Stouffer et
 /// al., The American Soldier vol. 2 (1949), ch. 2, report fear rising with felt helplessness and
 /// exposure rather than with the noise of fire as such (unverified page). Value tuned, not measured.
-pub const PROTECTED_STRESS_K: Param = Param::new(0.35, "1", Grade::T, "estimate; dug-in men tolerate suppression longer");
+pub static PROTECTED_STRESS_K: Tunable = Tunable::new("PROTECTED_STRESS_K", 0.35, "1", Grade::T, "estimate; dug-in men tolerate suppression longer");
 /// Least parapet height that counts as protection, m (a man lying behind it is covered: prone
 /// top 0.35 m), and how far his body may be from its near face, m.
 pub const PROTECT_MIN_H_M: Param = Param::new(0.45, "m", Grade::D, "covers a prone man");
@@ -256,12 +287,12 @@ pub const PROTECT_REACH_M: Param = Param::new(1.0, "m", Grade::D, "lying against
 /// through the situation estimate's severity, STRESS_SEVERITY_RATE; kept for reference); own hit.
 pub const STRESS_FRIEND_DOWN: Param = Param::new(0.08, "1", Grade::T, "casualty seen nearby");
 pub const FRIEND_DOWN_R_M: Param = Param::new(30.0, "m", Grade::D, "nearby");
-pub const STRESS_HIT: Param = Param::new(0.2, "1", Grade::T, "own wound");
+pub static STRESS_HIT: Tunable = Tunable::new("STRESS_HIT", 0.2, "1", Grade::T, "own wound");
 /// Stress recovery: after QUIET_S without fire; with leader within LEADER_R_M (times leadership).
-pub const QUIET_S: Param = Param::new(30.0, "s", Grade::D, "lull");
-pub const STRESS_QUIET_RATE: Param = Param::new(0.002, "1/s", Grade::T, "recovers over minutes");
+pub static QUIET_S: Tunable = Tunable::new("QUIET_S", 30.0, "s", Grade::D, "lull");
+pub static STRESS_QUIET_RATE: Tunable = Tunable::new("STRESS_QUIET_RATE", 0.002, "1/s", Grade::T, "recovers over minutes");
 pub const LEADER_R_M: Param = Param::new(25.0, "m", Grade::D, "leader present");
-pub const STRESS_LEADER_RATE: Param = Param::new(0.003, "1/s", Grade::T, "leader presence");
+pub static STRESS_LEADER_RATE: Tunable = Tunable::new("STRESS_LEADER_RATE", 0.003, "1/s", Grade::T, "leader presence");
 /// Rallying (section 3.5: "leaders restore a pinned man by presence and voice"). A leader who can
 /// act and is not shaken or broken rallies the men of his side within LEADER_R_M whom his voice
 /// reaches (or within RALLY_TOUCH_M regardless of noise), with weight r = leadership (halved if
@@ -269,9 +300,9 @@ pub const STRESS_LEADER_RATE: Param = Param::new(0.003, "1/s", Grade::T, "leader
 /// suppression decays with time constant SUPP_TAU_S / (1 + RALLY_SUPP_DECAY_K r), the pinning
 /// threshold rises by (1 + RALLY_PIN_ON_K r), the release threshold by (1 + RALLY_PIN_OFF_K r),
 /// and a shaken man steadies RALLY_SHAKEN_OFF r earlier.
-pub const RALLY_SUPP_DECAY_K: Param = Param::new(1.0, "1", Grade::T, "heads come up sooner when the leader calls; estimate");
-pub const RALLY_PIN_ON_K: Param = Param::new(0.3, "1", Grade::T, "men near a steady leader take more before going to ground; estimate");
-pub const RALLY_PIN_OFF_K: Param = Param::new(1.5, "1", Grade::T, "a pinned man gets up and fires again at the leader's order; estimate");
+pub static RALLY_SUPP_DECAY_K: Tunable = Tunable::new("RALLY_SUPP_DECAY_K", 1.0, "1", Grade::T, "heads come up sooner when the leader calls; estimate");
+pub static RALLY_PIN_ON_K: Tunable = Tunable::new("RALLY_PIN_ON_K", 0.3, "1", Grade::T, "men near a steady leader take more before going to ground; estimate");
+pub static RALLY_PIN_OFF_K: Tunable = Tunable::new("RALLY_PIN_OFF_K", 1.5, "1", Grade::T, "a pinned man gets up and fires again at the leader's order; estimate");
 /// Commitment of the assault. A man launched in the assault (an Assault order, going for its
 /// objective at the double or a rush, within ASSAULT_COMMIT_M of it) takes more fire before he
 /// goes to ground: the pinning threshold rises by (1 + ASSAULT_PIN_ON_K c), c the mean of his
@@ -282,9 +313,9 @@ pub const RALLY_PIN_OFF_K: Param = Param::new(1.5, "1", Grade::T, "a pinned man 
 /// Grade T for the size: no measurement of the effect was found. Before 2026-12-08 a man in the
 /// final rush was pinned at the same suppression as a man lying in a field, and assaults broke
 /// up man by man 5-15 m short (cqb-pair, cqb-team).
-pub const ASSAULT_PIN_ON_K: Param = Param::new(1.0, "1", Grade::T, "assault momentum; qualitative support FM 7-10 (1944) and FM 21-100 (1941), see doc comment");
+pub static ASSAULT_PIN_ON_K: Tunable = Tunable::new("ASSAULT_PIN_ON_K", 1.0, "1", Grade::T, "assault momentum; qualitative support FM 7-10 (1944) and FM 21-100 (1941), see doc comment");
 pub const ASSAULT_COMMIT_M: Param = Param::new(40.0, "m", Grade::D, "the final assault is launched from ~30-40 m (docs/04 6.3; the assault position)");
-pub const RALLY_SHAKEN_OFF: Param = Param::new(0.1, "1", Grade::T, "encouragement shortens recovery from shaken; estimate");
+pub static RALLY_SHAKEN_OFF: Tunable = Tunable::new("RALLY_SHAKEN_OFF", 0.1, "1", Grade::T, "encouragement shortens recovery from shaken; estimate");
 /// Shouted voice at 1 m, dB SPL (same as comms' shout).
 pub const RALLY_SHOUT_DB_1M: Param = Param::new(88.0, "dB", Grade::D, "shouted speech ~85-90 dB at 1 m");
 /// Reduction of the impulsive noise level for hearing a voice between shots, dB.
@@ -472,11 +503,11 @@ pub const SEV_W_WOUND: Param = Param::new(0.2, "1", Grade::T, "estimate");
 /// succeeded where exercises said the defence should hold; docs/03 V2: the Brécourt gun crews
 /// ran or surrendered when the trench was entered). Grade T: no rate is published; with full
 /// evidence a man of average resilience goes from calm to Shaken in about 40 s.
-pub const STRESS_ASSAULTED_RATE: Param = Param::new(0.015, "1/s", Grade::T, "close-assault shock; calibrated to the qualitative target in the doc comment");
+pub static STRESS_ASSAULTED_RATE: Tunable = Tunable::new("STRESS_ASSAULTED_RATE", 0.015, "1/s", Grade::T, "close-assault shock; calibrated to the qualitative target in the doc comment");
 pub const CLOSE_ASSAULT_M: Param = Param::new(30.0, "m", Grade::D, "grenade range and the final rush (assault position ~30-40 m, docs/04 6.3)");
-pub const STRESS_SEVERITY_RATE: Param = Param::new(0.004, "1/s", Grade::T, "calibrated: SEV_W_DOWN x (1/EV_SAT) x TAU_DOWN_S x rate ~ 0.08 per friend down near");
+pub static STRESS_SEVERITY_RATE: Tunable = Tunable::new("STRESS_SEVERITY_RATE", 0.004, "1/s", Grade::T, "calibrated: SEV_W_DOWN x (1/EV_SAT) x TAU_DOWN_S x rate ~ 0.08 per friend down near");
 /// Momentum speeds stress recovery: extra fall rate per unit of positive momentum, 1/s.
-pub const STRESS_MOMENTUM_RATE: Param = Param::new(0.001, "1/s", Grade::T, "docs/04 §3.3: winning men recover faster; estimate");
+pub static STRESS_MOMENTUM_RATE: Tunable = Tunable::new("STRESS_MOMENTUM_RATE", 0.001, "1/s", Grade::T, "docs/04 §3.3: winning men recover faster; estimate");
 
 // ------------------------------------------------------------------ thrown objects (thrown.rs)
 // A hand grenade coming down near a man: seen in the air, seen lying, heard landing. No trial
@@ -531,13 +562,25 @@ pub const INCOMING_KEEP_S: Param = Param::new(6.0, "s", Grade::D, "longer than a
 /// Formation comfort: a man in the ranks, shoulder to shoulder with his file closers behind,
 /// does not go to ground under fire: the suppression at which he is pinned is this many times
 /// the open-order threshold (drill makes the halt the only response to fire short of breaking).
-pub const CO_PIN_K: Param = Param::new(3.0, "1", Grade::T, "docs/07 §4: close-order bodies took fire standing; tuned so a column falters (pinned: half pace) under volleys at 30-80 m rather than at the first volley");
+pub static CO_PIN_K: Tunable = Tunable::new("CO_PIN_K", 3.0, "1", Grade::T, "docs/07 §4: close-order bodies took fire standing; tuned so a column falters (pinned: half pace) under volleys at 30-80 m rather than at the first volley");
 /// Shock of the men falling around him: stress added for each friend he sees fall within
 /// CO_SHOCK_R_M (a volley drops many at once). Reynier's column broke at 15 paces after three
 /// volleys (docs/07 §7 N1).
-pub const CO_DOWN_SHOCK: Param = Param::new(0.03, "1/friend", Grade::T, "tuned to the Maida bands (break at 10-35 m after 2-4 volleys, docs/07 §7 N1)");
+pub static CO_DOWN_SHOCK: Tunable = Tunable::new("CO_DOWN_SHOCK", 0.03, "1/friend", Grade::T, "tuned to the Maida bands (break at 10-35 m after 2-4 volleys, docs/07 §7 N1)");
 pub const CO_SHOCK_R_M: Param = Param::new(10.0, "m", Grade::D, "the files and ranks around him in a formed body, estimate");
 /// Contagion of flight in a formed body: stress per second times the share of the friends he
 /// sees within CO_SHOCK_R_M who are fleeing. When the files around a man turn, he goes with
 /// them: a body breaks as a whole (docs/07 §8.2 item 9; Reynier: the column broke at 15 paces).
-pub const CO_FLIGHT_RATE: Param = Param::new(0.15, "1/s", Grade::T, "tuned: half the men around fleeing breaks a steady man in ~10 s");
+pub static CO_FLIGHT_RATE: Tunable = Tunable::new("CO_FLIGHT_RATE", 0.15, "1/s", Grade::T, "tuned: half the men around fleeing breaks a steady man in ~10 s");
+
+/// The parameters an era pack may override by name (`[params]`; rb-sim `pack`; docs/10 §4).
+pub fn tunables() -> Vec<&'static Tunable> {
+    vec![
+        &SUPP_TAU_S, &PIN_ON, &PIN_OFF, &SHAKEN_ON, &SHAKEN_OFF, &FALLBACK_ON, &FALLBACK_OFF, &ROUT_ON, &ROUT_OFF,
+        &ROUT_K_FLIGHT, &ROUT_K_LEADER, &ROUT_K_FLANK, &ROUT_K_GREEN, &ROUT_K_CLOSE,
+        &STRESS_SUPP_RATE, &STRESS_WOUND_RATE, &STRESS_ISOLATED_FIRE_RATE, &STRESS_ISOLATED_RATE, &PROTECTED_STRESS_K,
+        &STRESS_HIT, &QUIET_S, &STRESS_QUIET_RATE, &STRESS_LEADER_RATE, &RALLY_SUPP_DECAY_K, &RALLY_PIN_ON_K,
+        &RALLY_PIN_OFF_K, &ASSAULT_PIN_ON_K, &RALLY_SHAKEN_OFF, &STRESS_ASSAULTED_RATE, &STRESS_SEVERITY_RATE,
+        &STRESS_MOMENTUM_RATE, &CO_PIN_K, &CO_DOWN_SHOCK, &CO_FLIGHT_RATE,
+    ]
+}

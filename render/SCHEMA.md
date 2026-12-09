@@ -139,13 +139,14 @@ starts between two samples is interpolated across the gap, so his speed is appro
     |---|---|---|
     | 0–1 | posture | 0 standing, 1 kneeling, 2 prone |
     | 2–3 | status | 0 unhurt, 1 wounded, 2 casualty (down: dead, unconscious, immobile or out of action), 3 dead |
-    | 4–5 | nerve | 0 steady, 1 pinned, 2 shaken, 3 broken |
+    | 4–5 | nerve | 0 steady, 1 pinned, 2 shaken (gone to ground), 3 routed (before docs/10: "broken", permanent; now it can end); with bit 22 set, 4 falling back (bits 4–5 then 0) |
     | 6–8 | movement | 0 still, 1 crawl, 2 walk, 3 quick, 4 rush (pace while `vel` > 0.2 m/s) |
     | 9 | lod | his unit is simulated as a coarse element |
     | 10–12 | busy | 0 free, 1 reloading, 2 clearing a stoppage, 3 speaking, 4 throwing, 5 treating, 6 changing posture |
     | 13–16 | suppression | suppression = value / 4, clamped to 0–3.75 |
     | 17 | out of action | prisoner or fled |
     | 18–21 | grenades | grenades carried, clamped to 15 |
+    | 22 | nerve, high bit | nerve = bits 4–5 + 4 × bit 22 (0 in replays written before docs/10) |
 
   To reconstruct the state at time t, take the latest record at or before t. Interpolate
   position and facing to the next sample.
@@ -161,7 +162,7 @@ starts between two samples is interpolated across the gap, so his speed is appro
 * **`w`** holds wounds: `[t, who, region, ais]` flattened.
 * **`L`** holds unit-leader changes: `[unit, person]` flattened, where person is the unit's
   acting leader as the simulation has it (rb-sim `acting_leader`: the man his men take as
-  leader; a broken leader is passed over, and a successor leads only once he knows the men
+  leader; a routed leader is passed over, and a successor leads only once he knows the men
   before him are down) or -1. All units appear in the first sample; a change forces a sample,
   so each succession in the event log shows in the next sample. Files written before
   2026-12-08 hold the first able member instead, which can differ from the log.
@@ -233,6 +234,7 @@ from the sent `text`.
 ### v1 frames (unchanged)
 
 `{t, p:[[x, y, status, nerve, posture, suppression, lod] per person], shots:[[t, shooter, fx, fy, ax, ay, rounds]], booms:[[x, y]], smoke:[[x, y, sigma, depth]]}`
+`nerve` as in v2 (0–4; 4 falling back).
 
 ## Gallery manifest
 
@@ -264,7 +266,7 @@ older grouping, kept for viewers that predate `section`.
 | `seed` | seed of the run |
 | `flags` | the variant flags that differ from the defaults, as `rb replay` takes them (e.g. `--limit 3600`, `--umpire-casualties 1/120s`) |
 | `outcome`, `duration_s` | end of the run, as in the replay |
-| `sides[k]` | `{name, strength, killed, wounded, incapacitated, broken}` at the end. `wounded` is wounded and alive; `incapacitated` (unable to fight: dead, unconscious, immobile) includes the killed |
+| `sides[k]` | `{name, strength, killed, wounded, incapacitated, broken}` at the end. `wounded` is wounded and alive; `incapacitated` (unable to fight: dead, unconscious, immobile) includes the killed; `broken` is the men routed at the end (docs/10: a rout can end, so men who rallied are not in it) |
 | `bytes` | size of the replay file |
 | `build`, `pack` | build id and era pack (`{id, hash}`) that wrote it, as `meta.build`, `meta.pack`, `meta.pack_hash` |
 | `options` | the replay's `meta.options` |

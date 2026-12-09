@@ -149,7 +149,7 @@ impl Sim {
         let Some(ws) = p.kit.weapon.as_ref() else { return self.refuse(who, "no weapon") };
         let wt = self.w.catalogue.weapon(ws.ty).clone();
         let Some(b) = wt.extra.bayonet else { return self.refuse(who, "no bayonet") };
-        if p.nerve.state == NerveState::Broken { return self.refuse(who, "broken") }
+        if p.nerve.state == NerveState::Broken { return self.refuse(who, "routed") }
         if p.body.capacities.weapon_handling() < 0.2 { return self.refuse(who, "cannot handle weapon") }
         let k = at.0 as usize;
         if k >= self.w.persons.len() || p.belief.contact(at).is_none() { return self.refuse(who, "unknown contact") }
@@ -164,7 +164,7 @@ impl Sim {
         let to_striker = (p.pos - q.pos).angle();
         let facing = rb_core::geom::angle_diff(q.facing, to_striker).abs() < std::f64::consts::FRAC_PI_2;
         let guarded = facing && q.can_act() && !q.is_casualty() && q.nerve.state != NerveState::Broken && q.kit.weapon.is_some();
-        let striker = p.body.capacities.weapon_handling() * if p.nerve.state == NerveState::Shaken { 0.6 } else { 1.0 };
+        let striker = p.body.capacities.weapon_handling() * if matches!(p.nerve.state, NerveState::Shaken | NerveState::FallingBack) { 0.6 } else { 1.0 };
         let pw = (b.p_wound.v() * striker * if guarded { 1.0 } else { 2.5 }).clamp(0.0, 0.95);
         let (side, vside, victim) = (p.side, q.side, q.id);
         self.close.last_strike[who.0 as usize] = t;

@@ -84,6 +84,23 @@ pub struct SideSummary {
     pub hits: u64,
     /// Men who gave themselves up (`Event::Surrendered`): prisoners of the other side.
     pub surrendered: usize,
+    /// Nerve over the run (docs/10), from the `NerveChange` events.
+    pub nerve: NerveSummary,
+}
+
+/// Nerve of one side over a run, indexed by `NerveState::code` (0 steady, 1 pinned, 2 shaken,
+/// 3 routed, 4 falling back).
+#[derive(Clone, Debug, Default)]
+pub struct NerveSummary {
+    /// Men ever in the state.
+    pub ever: [usize; 5],
+    /// Man-seconds in the state (while able to act or not: the state a man was left in).
+    pub man_s: [f64; 5],
+    /// Men who came out of falling back, or out of a rout, to a lower state at least once.
+    pub rallied_fallback: usize,
+    pub rallied_rout: usize,
+    /// Times men entered the state (a man may fall back several times).
+    pub entries: [usize; 5],
 }
 
 #[derive(Clone, Debug)]
@@ -129,10 +146,40 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
         s.strength += 1;
         if p.body.dead { s.killed += 1 } else if p.body.is_wounded() { s.wounded += 1 }
         if p.is_casualty() { s.incapacitated += 1 }
-        if p.nerve.state == rb_core::person::NerveState::Broken { s.broken += 1 }
+        if p.nerve.state.routed() { s.broken += 1 }
     }
     for i in 0..2 { sides[i].rounds = stats.rounds[i].iter().sum(); sides[i].hits = stats.hits[i].iter().sum(); }
     for e in &w.log.events { if let Event::Surrendered { who, .. } = e { sides[w.person(*who).side.0 as usize].surrendered += 1; } }
+    // Nerve: walk each man's state changes (the log is in time order).
+    {
+        let n = w.persons.len();
+        let mut cur = vec![(0usize, 0.0f64); n];
+        let mut seen = vec![[false; 5]; n];
+        let mut rallied = vec![(false, false); n];
+        // (everyone starts steady: `Nerve::default`)
+        for x in seen.iter_mut() { x[0] = true; }
+        for e in &w.log.events {
+            if let Event::NerveChange { t, who, from, to } = e {
+                let i = who.0 as usize;
+                let side = &mut sides[w.persons[i].side.0 as usize].nerve;
+                side.man_s[cur[i].0] += t - cur[i].1;
+                let (f, k) = (from.code() as usize, to.code() as usize);
+                cur[i] = (k, *t);
+                seen[i][k] = true;
+                side.entries[k] += 1;
+                let low = matches!(k, 0..=2);
+                if f == 4 && low { rallied[i].0 = true; }
+                if f == 3 && (low || k == 4) { rallied[i].1 = true; }
+            }
+        }
+        for (i, p) in w.persons.iter().enumerate() {
+            let side = &mut sides[p.side.0 as usize].nerve;
+            side.man_s[cur[i].0] += w.t - cur[i].1;
+            for k in 0..5 { if seen[i][k] { side.ever[k] += 1; } }
+            side.rallied_fallback += rallied[i].0 as usize;
+            side.rallied_rout += rallied[i].1 as usize;
+        }
+    }
     let (mut men_hit, mut men_hit_killed, mut regions) = (0, 0, [0u32; 9]);
     let (mut frag_hit, mut frag_hit_killed) = (0, 0);
     let (mut bullet_only_hit, mut bullet_only_killed, mut frag_only_hit, mut frag_only_killed) = (0, 0, 0, 0);

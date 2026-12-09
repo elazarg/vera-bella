@@ -14,7 +14,7 @@ function personAt(M, i, s0, s1, fr, out = PS) {
   out.x = lerp(M.X[a], M.X[b], fr); out.y = lerp(M.Y[a], M.Y[b], fr);
   let df = M.FA[b] - M.FA[a]; df = Math.atan2(Math.sin(df), Math.cos(df)); out.f = M.FA[a] + df * fr;
   const k = M.K[a];
-  out.posture = k & 3; out.status = (k >> 2) & 3; out.nerve = (k >> 4) & 3; out.pace = (k >> 6) & 7; out.lod = (k >> 9) & 1;
+  out.posture = k & 3; out.status = (k >> 2) & 3; out.nerve = ((k >> 4) & 3) | ((k >> 22) & 1) << 2; out.pace = (k >> 6) & 7; out.lod = (k >> 9) & 1;
   out.busy = (k >> 10) & 7; out.sup = ((k >> 13) & 15) / 4; out.ooa = (k >> 17) & 1; out.gren = (k >> 18) & 15; out.ammo = M.A[a];
   out.dist = lerp(M.D[a], M.D[b], fr);
   out.speed = s1 > s0 ? (M.D[b] - M.D[a]) / (M.T[s1] - M.T[s0]) : 0;

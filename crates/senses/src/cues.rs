@@ -122,14 +122,15 @@ pub(crate) fn gait(moving: bool, pace: rb_core::person::Pace) -> Gait {
     match pace { Pace::Crawl => Gait::Crawl, Pace::Walk | Pace::Quick => Gait::Walk, Pace::Rush => Gait::Rush }
 }
 
-/// Nerve display: a broken man on the move flees; a pinned, shaken or broken man who is not
-/// firing cowers.
+/// Nerve display: a routed man on the move flees; a pinned, shaken, falling-back or routed man
+/// who is lying down and not firing cowers (a man falling back on the move shows only his gait
+/// and direction: rearward at a run is read as flight by the situation estimate).
 #[inline]
 pub(crate) fn display(p: &rb_core::person::Person, firing: bool) -> Display {
     use rb_core::person::NerveState::*;
     match p.nerve.state {
         Broken if p.moving() => Display::Fleeing,
-        Pinned | Shaken | Broken if !firing && p.posture == Posture::Prone || p.nerve.state == Broken => Display::Cowering,
+        Pinned | Shaken | FallingBack | Broken if !firing && p.posture == Posture::Prone || p.nerve.state == Broken => Display::Cowering,
         _ => Display::None,
     }
 }

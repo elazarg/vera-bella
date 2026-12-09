@@ -38,6 +38,17 @@ pub fn report(name: &str, rs: &[RunSummary]) {
     }
     let mut hr: Vec<f64> = rs.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();
     println!("  hit range (m)                      p10 {:9.1}  median {:9.1}  p90 {:9.1}", q(&mut hr, 0.1), q(&mut hr, 0.5), q(&mut hr, 0.9));
+    // Nerve (docs/10): share of the side ever in each state, men who came back from falling
+    // back or a rout, minutes per man in each state, pooled over the runs.
+    for k in 0..2 {
+        let men: f64 = rs.iter().map(|r| r.sides[k].strength as f64).sum::<f64>().max(1.0);
+        let ever = |c: usize| 100.0 * rs.iter().map(|r| r.sides[k].nerve.ever[c] as f64).sum::<f64>() / men;
+        let mins = |c: usize| rs.iter().map(|r| r.sides[k].nerve.man_s[c]).sum::<f64>() / men / 60.0;
+        let back = |f: &dyn Fn(&rb_sim::stats::NerveSummary) -> usize| 100.0 * rs.iter().map(|r| f(&r.sides[k].nerve) as f64).sum::<f64>() / men;
+        let per = |c: usize| rs.iter().map(|r| r.sides[k].nerve.entries[c] as f64).sum::<f64>() / men;
+        println!("  {} nerve: ever pinned {:.0}%, shaken {:.0}%, fell back {:.0}% ({:.2}/man), routed {:.0}%; rallied from falling back {:.0}%, from rout {:.0}%; min/man shaken {:.1}, falling back {:.1}, routed {:.1}",
+            era.sides[k].name, ever(1), ever(2), ever(4), per(4), ever(3), back(&|x| x.rallied_fallback), back(&|x| x.rallied_rout), mins(2), mins(4), mins(3));
+    }
     line("messages sent", &|r| r.stats.msgs_sent as f64);
     line("messages lost (runner down)", &|r| r.stats.msgs_lost as f64);
     line("acts refused", &|r| r.stats.refused as f64);

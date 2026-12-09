@@ -277,11 +277,11 @@ impl World {
         let (lo, hi) = self.exposed_span(p);
         ((hi - lo) / (t - b).max(1e-6)).clamp(0.0, 1.0)
     }
-    /// Acting leader: first member in succession order who can act and is not broken.
-    /// (A broken leader running from the threat no longer leads: command passes down the
+    /// Acting leader: first member in succession order who can act and has not routed.
+    /// (A routed leader running from the threat no longer leads: command passes down the
     /// succession, as the comment always said; the check was missing.)
     pub fn unit_leader(&self, u: UnitId) -> Option<PersonId> {
-        self.unit(u).members.iter().copied().find(|&m| { let p = self.person(m); p.can_act() && !p.is_casualty() && p.nerve.state != crate::person::NerveState::Broken })
+        self.unit(u).members.iter().copied().find(|&m| { let p = self.person(m); p.can_act() && !p.is_casualty() && !p.nerve.state.routed() })
     }
     pub fn rng(&self, tags: &[u64]) -> crate::Rng { crate::Rng::stream(self.seed, tags) }
     pub fn side_of(&self, id: PersonId) -> Side { self.person(id).side }

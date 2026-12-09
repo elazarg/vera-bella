@@ -1192,3 +1192,47 @@ fn bench_crowd_perceive() {
     // (panics so that tools/test.sh prints the line)
     panic!("BENCH crowd 600v600 perceive: {:.2} ms/call; percepts in last call {n}", tp / steps as f64 * 1e3);
 }
+
+/// Graded nerve (docs/10): sustained close fire takes a trained man in the open past Shaken to
+/// FallingBack, but not to Routed (nothing besides fire drives him: ROUT_ON 1); in quiet he
+/// comes back to Steady within minutes.
+#[test]
+fn sustained_fire_falls_back_then_recovers() {
+    let mut w = squad(60.0);
+    let mut s = HumanSenses::new();
+    let mut seen = vec![];
+    for _ in 0..6000 {
+        let mut pc = friend_percepts(&w);
+        pc[0].push(Percept::NearMiss { miss_m: 2.0, from_bearing: None, supersonic: true });
+        s.integrate(&mut w, &pc, &[], STEP);
+        advance(&mut w);
+        let st = w.persons[0].nerve.state;
+        if !seen.contains(&st) { seen.push(st); }
+        if st == NerveState::FallingBack { break }
+    }
+    assert!(seen.contains(&NerveState::FallingBack), "{seen:?}");
+    assert!(!seen.contains(&NerveState::Broken), "{seen:?}");
+    // he gets out of the fire (falling back): no suppression carried over
+    w.persons[0].nerve.suppression = 0.0;
+    let mut back = None;
+    for i in 0..12000 {
+        let pc = friend_percepts(&w);
+        s.integrate(&mut w, &pc, &[], STEP);
+        advance(&mut w);
+        assert_ne!(w.persons[0].nerve.state, NerveState::Broken);
+        if w.persons[0].nerve.state == NerveState::Steady { back = Some(i as f64 * STEP); break }
+    }
+    let back = back.expect("recovers in quiet");
+    println!("fell back via {seen:?}; steady again after {back} s of quiet");
+    assert!(back > 60.0 && back < 900.0, "{back}");
+}
+
+/// The overridable parameters have unique names, each its own static's name.
+#[test]
+fn tunable_names_are_unique() {
+    let t = crate::params::tunables();
+    for (i, a) in t.iter().enumerate() {
+        assert!(!t[i + 1..].iter().any(|b| b.name == a.name), "{} twice", a.name);
+        assert!(a.name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'));
+    }
+}

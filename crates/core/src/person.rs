@@ -21,8 +21,24 @@ impl Posture {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pace { Crawl, Walk, Quick, Rush }
 
+/// A man's nerve (docs/10): graded, each state with a way back.
+/// - `Pinned`: suppressed, down where he is (seconds; suppression).
+/// - `Shaken`: gone to ground (stress): stays in or crawls to cover, will not advance, fires little.
+/// - `FallingBack`: goes back to cover in the rear, toward his leader or friends; recovers and rejoins.
+/// - `Broken`: routed, has left the fight (runs from it, gives himself up if caught); recovers
+///   rarely. (Before docs/10 this was the only response to stress, and permanent.)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NerveState { Steady, Pinned, Shaken, Broken }
+pub enum NerveState { Steady, Pinned, Shaken, FallingBack, Broken }
+impl NerveState {
+    /// Out of the fight: not counted as able (outcomes, succession, the body's strength).
+    pub fn routed(self) -> bool { self == NerveState::Broken }
+    /// Shaken, falling back or routed: stress, not suppression, rules him.
+    pub fn stressed(self) -> bool { matches!(self, NerveState::Shaken | NerveState::FallingBack | NerveState::Broken) }
+    /// Replay code (render/SCHEMA.md): 0 steady, 1 pinned, 2 shaken, 3 routed (the former
+    /// permanent "broken"), 4 falling back.
+    pub fn code(self) -> u8 { match self { NerveState::Steady => 0, NerveState::Pinned => 1, NerveState::Shaken => 2, NerveState::Broken => 3, NerveState::FallingBack => 4 } }
+    pub const ALL: [NerveState; 5] = [NerveState::Steady, NerveState::Pinned, NerveState::Shaken, NerveState::Broken, NerveState::FallingBack];
+}
 
 #[derive(Clone, Debug)]
 pub struct Nerve {

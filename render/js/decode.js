@@ -5,7 +5,11 @@ import { TER } from './state.js';
 const REGIONS = ['head', 'neck', 'thorax', 'abdomen', 'pelvis', 'left arm', 'right arm', 'left leg', 'right leg'];
 const BUSY = ['', 'reloading', 'clearing stoppage', 'speaking', 'throwing', 'treating a casualty', 'changing posture'];
 const PACE = ['still', 'crawling', 'walking', 'moving quickly', 'rushing'];
-const NERVE = ['steady', 'pinned', 'shaken', 'broken'];
+// Nerve codes (render/SCHEMA.md): 3 was "broken" (permanent) before docs/10; it is now a rout, which
+// may end. 4 (falling back) arrives as bit 22 of the packed field over bits 4-5.
+const NERVE = ['steady', 'pinned', 'gone to ground (shaken)', 'routed', 'falling back'];
+// Marker dot per nerve code (rgb 0-1), null for none: shaken amber, routed red, falling back orange.
+const NERVE_DOT = [null, null, [0.95, 0.8, 0.25], [0.9, 0.15, 0.1], [1.0, 0.5, 0.1]];
 const POSTURE = ['standing', 'kneeling', 'prone'];
 const STATUS = ['unhurt', 'lightly wounded', 'down', 'dead'];
 
@@ -168,7 +172,7 @@ function decodeV1(M, d) { // 1 Hz frames, no facing: facing from motion, then fr
       let mv = 0;
       if (s > 0) { const dx = q[0] - X[o - np + i], dy = q[1] - Y[o - np + i], dl = Math.hypot(dx, dy); cd[i] += dl; if (dl > 0.3) { lastF[i] = Math.atan2(dy, dx); mv = dl > 2.5 ? 3 : 2; } }
       FA[o + i] = lastF[i]; D[o + i] = cd[i];
-      K[o + i] = q[4] | q[2] << 2 | q[3] << 4 | mv << 6 | (q[6] || 0) << 9 | Math.min(15, Math.round(q[5] * 4)) << 13;
+      K[o + i] = q[4] | q[2] << 2 | (q[3] & 3) << 4 | mv << 6 | (q[6] || 0) << 9 | Math.min(15, Math.round(q[5] * 4)) << 13 | (q[3] >> 2) << 22;
     });
     for (const sh of f.shots) { shots.push(sh); const o2 = s * np + sh[1]; FA[o2] = Math.atan2(sh[5] - sh[3], sh[4] - sh[2]); lastF[sh[1]] = FA[o2]; }
     for (const b of f.booms || []) booms.push({ t: f.t - 0.5, x: b[0], y: b[1] });
@@ -180,4 +184,4 @@ function decodeV1(M, d) { // 1 Hz frames, no facing: facing from motion, then fr
   M.clouds = [];
 }
 
-export { BUSY, NERVE, PACE, POSTURE, REGIONS, STATUS, decode, footDepth, replyKindSent };
+export { BUSY, NERVE, NERVE_DOT, PACE, POSTURE, REGIONS, STATUS, decode, footDepth, replyKindSent };
