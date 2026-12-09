@@ -66,14 +66,17 @@ fn main(args: &[String]) {
 /// `rb fingerprint-one [run flags]` (the child of `rb fingerprint`): run one seed and print the
 /// state digest: every person, unit and event and the summary (but its wall-clock time),
 /// formatted with `{:?}` (floats print their shortest exact form, so equal digests mean equal
-/// bits).
+/// bits). The `reply` of `MsgReceived` (an export-only record of what a receiver understood,
+/// added 2026-12-08) is cut from the digest so that digests compare with older binaries.
 fn one(args: &[String]) {
     use std::fmt::Write;
     let (a, _) = crate::opts::sim_opts(args);
     let (sim, mut r) = crate::runner::run_one(&a, a.cfg.seed, true);
     r.cpu_s = 0.0;
     let mut h = Fnv::new();
-    write!(h, "{:?}|{}|{:?}|{:?}|{:?}|{r:?}", sim.w.t, sim.w.tick, sim.w.persons, sim.w.units, sim.w.log.events).unwrap();
+    let mut evs = format!("{:?}", sim.w.log.events);
+    for k in ["None", "Some(Ack)", "Some(Unable)", "Some(SayAgain)"] { evs = evs.replace(&format!(", reply: {k} }}"), " }"); }
+    write!(h, "{:?}|{}|{:?}|{:?}|{evs}|{r:?}", sim.w.t, sim.w.tick, sim.w.persons, sim.w.units).unwrap();
     println!("state {}", h.hex());
     println!("outcome {:?} after {:.0} s, {} events", r.outcome, r.duration_s, sim.w.log.events.len());
 }

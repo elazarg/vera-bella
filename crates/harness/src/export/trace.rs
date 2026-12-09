@@ -48,10 +48,12 @@ pub fn trace_json(w: &rb_core::World, orders0: &[(usize, u64, String)]) -> (Stri
                 write!(msgs, "{{\"id\":{},\"t\":{:.2},\"from\":{},\"ch\":\"{}\",\"to\":\"{}\",\"order\":{},\"re\":{},\"dur\":{:.2},\"text\":\"{}\"}},",
                     id.0, t, sender.0, channel_name(*channel), addressee_name(*to), order.map_or("null".into(), |o| o.to_string()), re.map_or("null".into(), |m| m.0.to_string()), dur_s, esc(summary)).unwrap();
             }
-            Event::MsgReceived { t, id, receiver, quality, addressed } => {
+            Event::MsgReceived { t, id, receiver, quality, addressed, reply } => {
                 if !addressed && !is_order.get(&id.0).copied().unwrap_or(false) { continue }
                 let q = match quality { Reception::Clear => 0, Reception::Partial => 1, Reception::Garbled => 2 };
-                write!(tr, "[{:.2},\"recv\",{},{},{},\"{}\"],", t, receiver.0, id.0, q, if *addressed { "a" } else { "o" }).unwrap();
+                // A reply's 7th element: its kind as the receiver understood it.
+                let rk = reply.map_or(String::new(), |k| format!(",\"{}\"", k.name()));
+                write!(tr, "[{:.2},\"recv\",{},{},{},\"{}\"{rk}],", t, receiver.0, id.0, q, if *addressed { "a" } else { "o" }).unwrap();
             }
             Event::MsgLost { why: "receiver incapacitated", .. } => {}
             Event::MsgLost { t, id, receiver, why } => { write!(tr, "[{:.2},\"lost\",{},{},0,\"{}\"],", t, receiver.map_or(-1, |r| r.0 as i64), id.0, esc(why)).unwrap(); }

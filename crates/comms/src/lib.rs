@@ -526,7 +526,7 @@ fn resolve(w: &mut World, msg: Message, eavesdrop: bool, said: f64, out: &mut Ve
         match o {
             Outcome::Got(quality, understood) => {
                 any = true;
-                w.log.push(Event::MsgReceived { t, id: msg.id, receiver: r, quality, addressed: addressed || broadcast });
+                w.log.push(Event::MsgReceived { t, id: msg.id, receiver: r, quality, addressed: addressed || broadcast, reply: understood.reply() });
                 out.push(Delivery { receiver: r, received: Received { msg: msg.clone(), at: t, quality, understood } });
             }
             // A broadcast is not "lost" on every person on the field; one summary event below.

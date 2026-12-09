@@ -27,6 +27,12 @@ fn main(args: &[String]) {
 /// and what was refused, in time order; for each order he sent, what he knows of its delivery
 /// (an acknowledgement heard) next to the observer's record (receipt and adoption); his beliefs
 /// at the end.
+/// What a sender takes a reply to his order to mean, from its kind as he understood it.
+fn heard_as(reply: Option<rb_core::c2::Reply>) -> &'static str {
+    use rb_core::c2::Reply;
+    match reply { Some(Reply::Ack) => "acknowledged", Some(Reply::Unable) => "reported unable", Some(Reply::SayAgain) => "asked again", None => "answered" }
+}
+
 fn print_trace(sim: &rb_sim::Sim) {
     use rb_core::c2::Reception;
     let w = &sim.w;
@@ -45,9 +51,10 @@ fn print_trace(sim: &rb_sim::Sim) {
         for e in &w.log.events {
             let l = match e {
                 Event::MsgSent { t, id, sender, .. } if *sender == me => Some((*t, format!("SENT     msg {} {}", id.0, sent[&id.0].2))),
-                Event::MsgReceived { t, id, receiver, quality, addressed } if *receiver == me => {
+                Event::MsgReceived { t, id, receiver, quality, addressed, reply } if *receiver == me => {
                     let what = sent.get(&id.0).map_or(String::new(), |m| format!(" from #{}: {}", m.1 .0, m.2));
-                    Some((*t, format!("RECEIVED msg {} {} ({}){}", id.0, q(quality), if *addressed { "addressed" } else { "overheard" }, what)))
+                    let heard = reply.map_or(String::new(), |k| format!(" [heard as {}]", k.name()));
+                    Some((*t, format!("RECEIVED msg {} {} ({}){}{heard}", id.0, q(quality), if *addressed { "addressed" } else { "overheard" }, what)))
                 }
                 Event::MsgLost { t, id, receiver: Some(r), why } if *r == me => Some((*t, format!("MISSED   msg {} ({why})", id.0))),
                 Event::MsgInterrupted { t, id, sender, said } if *sender == me => Some((*t, format!("BROKE OFF msg {} after {:.0}%", id.0, said * 100.0))),
@@ -65,11 +72,11 @@ fn print_trace(sim: &rb_sim::Sim) {
         // His orders sent: what he knows (an acknowledgement or request to repeat heard) against the truth.
         for (id, (t, _, _, order, _, to)) in sent.iter().filter(|(_, m)| m.1 == me && m.3.is_some()) {
             let heard: Vec<String> = w.log.events.iter().filter_map(|e| match e {
-                Event::MsgReceived { t: tr, id: rid, receiver, quality, .. } if *receiver == me => sent.get(&rid.0).filter(|m| m.4 == Some(*id)).map(|m| format!("{} at {:.1} s ({})", if m.2.contains("Ack") { "acknowledged" } else { "asked again" }, tr, q(quality))),
+                Event::MsgReceived { t: tr, id: rid, receiver, quality, reply, .. } if *receiver == me => sent.get(&rid.0).filter(|m| m.4 == Some(*id)).map(|_| format!("{} at {:.1} s ({})", heard_as(*reply), tr, q(quality))),
                 _ => None,
             }).collect();
             let truth: Vec<String> = w.log.events.iter().filter_map(|e| match e {
-                Event::MsgReceived { t: tr, id: rid, receiver, quality, addressed: true } if rid.0 == *id => Some(format!("#{} received {} at {:.1} s", receiver.0, q(quality), tr)),
+                Event::MsgReceived { t: tr, id: rid, receiver, quality, addressed: true, .. } if rid.0 == *id => Some(format!("#{} received {} at {:.1} s", receiver.0, q(quality), tr)),
                 Event::MsgLost { t: tr, id: rid, receiver, why } if rid.0 == *id => Some(format!("lost for {} at {:.1} s ({why})", receiver.map_or("all".into(), |r| format!("#{}", r.0)), tr)),
                 Event::OrderAdopted { t: tr, who, msg, .. } if msg.0 == *id => Some(format!("#{} adopted it at {:.1} s", who.0, tr)),
                 _ => None,

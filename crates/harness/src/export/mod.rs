@@ -31,3 +31,6 @@ pub fn options_json(o: &Opts, e: &Experiment, batch: bool) -> String {
     format!("{{\"scenario\":\"{}\",{seeds},\"time_limit_s\":{},\"us_quality\":{},\"ger_quality\":{},\"no_bar\":{},\"no_mg\":{},\"quality\":[{}],\"variants\":[{}],\"no_whistles\":{},\"lod\":{},\"umpire\":{},\"hz\":{},\"no_legacy\":{},\"thin_s\":{}}}",
         o.scenario, c.time_limit_s, q(&c.quality[0]), q(&c.quality[1]), c.variant("no_bar"), c.variant("no_mg"), c.quality.iter().map(q).collect::<Vec<_>>().join(","), variants.join(","), c.no_whistles, e.lod, umpire_json(&e.umpire), o.hz, o.no_legacy, o.thin)
 }
+
+#[cfg(test)]
+mod tests;

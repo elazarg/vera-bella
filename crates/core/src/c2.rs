@@ -124,6 +124,10 @@ impl Content {
     pub fn answers(&self) -> Option<MsgId> {
         match self { Content::Report(Report::Ack(m) | Report::SayAgain(m) | Report::Unable(m)) => Some(*m), _ => None }
     }
+    /// The kind of reply this content is (acknowledgement, unable, request to repeat), if any.
+    pub fn reply(&self) -> Option<Reply> {
+        match self { Content::Report(Report::Ack(_)) => Some(Reply::Ack), Content::Report(Report::Unable(_)) => Some(Reply::Unable), Content::Report(Report::SayAgain(_)) => Some(Reply::SayAgain), _ => None }
+    }
     /// Approximate number of words needed to say this aloud (sets voice duration and loss).
     /// A voice order in combat is a short fragmentary order, ~10–20 words ("Second squad, move
     /// to the hedge corner, two hundred yards, now"); a full five-paragraph order belongs to a
@@ -164,6 +168,14 @@ pub struct Message {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reception { Clear, Partial, Garbled }
+
+/// A reply to a message (`Report::Ack`, `Unable`, `SayAgain`) without the id it answers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reply { Ack, Unable, SayAgain }
+impl Reply {
+    /// Lower-case name used in replay files and `rb trace` (`ack`, `unable`, `sayagain`).
+    pub fn name(self) -> &'static str { match self { Reply::Ack => "ack", Reply::Unable => "unable", Reply::SayAgain => "sayagain" } }
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Received {

@@ -43,7 +43,7 @@ fn sent_by(sim: &Sim, who: PersonId) -> Vec<(f64, MsgId, f64, Option<u64>)> {
 }
 
 fn received(sim: &Sim, id: MsgId, who: PersonId) -> Option<(f64, Reception, bool)> {
-    sim.w.log.events.iter().find_map(|e| match e { Event::MsgReceived { t, id: i, receiver, quality, addressed } if *i == id && *receiver == who => Some((*t, *quality, *addressed)), _ => None })
+    sim.w.log.events.iter().find_map(|e| match e { Event::MsgReceived { t, id: i, receiver, quality, addressed, .. } if *i == id && *receiver == who => Some((*t, *quality, *addressed)), _ => None })
 }
 
 fn adopted(sim: &Sim, who: PersonId) -> Vec<(f64, u64, MsgId)> {

@@ -1197,7 +1197,7 @@ impl Sim {
                 let partial = matches!(msg.content, Content::Order(_)) && r.chance(0.1);
                 let quality = if partial { Reception::Partial } else { Reception::Clear };
                 let rec = Received { msg: msg.clone(), at: t, quality, understood: msg.content.clone() };
-                self.w.log.push(Event::MsgReceived { t, id: msg.id, receiver: target, quality, addressed: true });
+                self.w.log.push(Event::MsgReceived { t, id: msg.id, receiver: target, quality, addressed: true, reply: rec.understood.reply() });
                 self.w.persons[i].carrying = None;
                 self.w.persons[i].busy = Busy::Speaking { until: t + msg.duration_s * 0.5 };
                 self.deliver(target, rec);

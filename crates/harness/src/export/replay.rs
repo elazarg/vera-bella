@@ -157,8 +157,10 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                 recs.push([(p.pos.x * 10.0).round() as i64, (p.pos.y * 10.0).round() as i64, fq, packed, ammo]);
             }
             let mut lead = vec![];
-            for (ui, u) in w.units.iter().enumerate() {
-                let l = u.members.iter().find(|m| w.person(**m).can_act() && !w.person(**m).is_casualty()).map(|m| m.0 as i64).unwrap_or(-1);
+            for ui in 0..w.units.len() {
+                // The kernel's rule (`Sim::acting_leader`): who his men take as leader, which
+                // passes over a broken leader and waits for the successor to know.
+                let l = sim.acting_leader(rb_core::UnitId(ui as u32)).map_or(-1, |m| m.0 as i64);
                 if l != last_leader[ui] { lead.push(format!("{ui},{l}")); last_leader[ui] = l; }
             }
             // Smoke clouds: a keyed sample when the quantised state changed and at least

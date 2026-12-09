@@ -2,7 +2,7 @@
 import { BIO, LOOK, M, SCENE, Selection, TER, playing, speed, tNow } from './state.js';
 import { SIDES, TUNE } from './config.js';
 import { bsearch, clamp, fmtT, rgb } from './math.js';
-import { BUSY, NERVE, PACE, POSTURE, REGIONS, STATUS } from './decode.js';
+import { BUSY, NERVE, PACE, POSTURE, REGIONS, STATUS, replyKindSent } from './decode.js';
 import { PS, personAt, sampleAt } from './query.js';
 import { cam, project, unproject } from './camera.js';
 import { groundH, groundZ } from './scene.js';
@@ -155,6 +155,7 @@ function updateInspect(s0, s1, fr) {
 // refusals); and for his own orders what HE knows (acknowledgements heard) kept apart from
 // what the observer knows (receipt and adoption by the addressee).
 const QUAL = ['clear', 'partial', 'garbled'];
+const HEARD = { ack: 'acknowledged', unable: 'reported unable', sayagain: 'asked to repeat' };
 function whoName(k) { const P = M.persons[k]; return P ? `${P.name}` : `#${k}`; }
 function toName(to) { const m = /^([PU])(\d+)$/.exec(to || ''); if (!m) return to || '?'; return m[1] === 'P' ? whoName(+m[2]) : (M.units[+m[2]]?.name || to); }
 function msgWhat(m) { return m ? m.text.replace(/^.*?: /, '') : '?'; }
@@ -173,7 +174,7 @@ function traceHTML(i) {
     const m = M.msgs.get(r.msg);
     switch (r.kind) {
       case 'send': return `▸ ${m.ch} → ${toName(m.to)}: ${msgWhat(m)} [${m.id}]`;
-      case 'recv': return `◂ ${m ? whoName(m.from) + ': ' + msgWhat(m) : 'msg ' + r.msg} — ${QUAL[r.x] || '?'}${r.text === 'o' ? ', overheard' : ''} [${r.msg}]`;
+      case 'recv': return `◂ ${m ? whoName(m.from) + ': ' + msgWhat(m) : 'msg ' + r.msg} — ${QUAL[r.x] || '?'}${r.heard && m && r.heard !== replyKindSent(m.text) ? `, heard as ${HEARD[r.heard] || r.heard}` : ''}${r.text === 'o' ? ', overheard' : ''} [${r.msg}]`;
       case 'adopt': return r.msg < 0 ? `✓ order held from the start: ${r.text}` : `✓ adopted order: ${r.text} [${r.msg}]`;
       case 'reason': return `· ${M.reasons[r.x] ?? r.text}`;
       case 'active': return r.x < 0 ? '► no order in force' : `► acting on: ${held.get(r.x)?.text ?? 'order ' + r.x}`;
@@ -187,7 +188,7 @@ function traceHTML(i) {
   const mine = past.filter(r => r.kind === 'send' && M.msgs.get(r.msg)?.order !== null).slice(-4);
   const ords = mine.map(r => {
     const m = M.msgs.get(r.msg), acks = (M.acksOf.get(m.id) || []).filter(a => a.t <= tNow);
-    const know = acks.length ? acks.map(a => `${a.again ? 'asked to repeat' : 'acknowledged'} by ${whoName(a.from)} ${fmtT(a.t)}`).join('; ') : (tNow < m.t + m.dur ? 'still speaking' : 'no acknowledgement heard');
+    const know = acks.length ? acks.map(a => `${HEARD[a.kind]} by ${whoName(a.from)} ${fmtT(a.t)}`).join('; ') : (tNow < m.t + m.dur ? 'still speaking' : 'no acknowledgement heard');
     const tgt = /^P(\d+)$/.exec(m.to); const addr = tgt ? +tgt[1] : -1;
     const truth = [];
     if (M.traceBy) for (const k of (addr >= 0 ? [addr] : M.persons.map((_, q) => q))) for (const x of M.traceBy[k]) {

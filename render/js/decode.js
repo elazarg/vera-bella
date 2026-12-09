@@ -101,17 +101,19 @@ function decodeTrace(M, d) {
   M.msgs = new Map(); M.traceBy = null; M.reasons = d.reasons || [];
   if (!d.trace || !d.msgs) return;
   M.traceBy = Array.from({ length: M.np }, () => []);
-  M.acksOf = new Map(); // order message id -> [{t, from, q, say again?}] as heard by its sender
+  M.acksOf = new Map(); // order message id -> [{t, from, q, kind}] as heard by its sender; kind 'ack' | 'unable' | 'sayagain'
   for (const m of d.msgs) { M.msgs.set(m.id, m); if (m.from >= 0 && m.from < M.np) M.traceBy[m.from].push({ t: m.t, kind: 'send', msg: m.id }); }
   for (const r of d.trace) {
-    const [t, kind, who, msg, x, text] = r;
-    if (who >= 0 && who < M.np) M.traceBy[who].push({ t, kind, msg, x, text });
-    if (kind === 'recv') { const m = M.msgs.get(msg); if (m && m.re !== null && M.msgs.get(m.re)?.from === who) { const a = M.acksOf.get(m.re) || []; a.push({ t, from: m.from, q: x, again: /SayAgain/.test(m.text) }); M.acksOf.set(m.re, a); } }
+    const [t, kind, who, msg, x, text, heard] = r;
+    if (who >= 0 && who < M.np) M.traceBy[who].push({ t, kind, msg, x, text, heard });
+    if (kind === 'recv') { const m = M.msgs.get(msg); if (m && m.re !== null && M.msgs.get(m.re)?.from === who) { const a = M.acksOf.get(m.re) || []; a.push({ t, from: m.from, q: x, kind: heard || replyKindSent(m.text) }); M.acksOf.set(m.re, a); } }
   }
   M.hasActive = d.trace.some(r => r[1] === 'active'); // files before 'active' rows: fall back to the last adoption
   const rank = { recv: 0, lost: 1, adopt: 2, active: 2.5, interrupt: 3, reason: 4, send: 5, refused: 6 }; // same instant: cause before effect
   for (const l of M.traceBy) l.sort((a, b) => a.t - b.t || (rank[a.kind] ?? 9) - (rank[b.kind] ?? 9));
 }
+// Replays before the understood reply kind (7th element of a 'recv' row): the kind as sent.
+function replyKindSent(text) { return /SayAgain/.test(text) ? 'sayagain' : /Unable/.test(text) ? 'unable' : 'ack'; }
 function guessClass(b) { return b === 'MgGunner' ? 'Gpmg' : b === 'AutoRifleman' ? 'Lmg' : 'Rifle'; }
 
 function decodeV2(M, d) {
@@ -178,4 +180,4 @@ function decodeV1(M, d) { // 1 Hz frames, no facing: facing from motion, then fr
   M.clouds = [];
 }
 
-export { BUSY, NERVE, PACE, POSTURE, REGIONS, STATUS, decode, footDepth };
+export { BUSY, NERVE, PACE, POSTURE, REGIONS, STATUS, decode, footDepth, replyKindSent };

@@ -159,8 +159,12 @@ starts between two samples is interpolated across the gap, so his speed is appro
   fragmentation grenade and kind 1 is smoke. The time is the moment of the throw.
 * **`b`** holds detonations: `[t, x, y]` flattened.
 * **`w`** holds wounds: `[t, who, region, ais]` flattened.
-* **`L`** holds unit-leader changes: `[unit, person]` flattened, where person is the first
-  able member or -1. All units appear in the first sample.
+* **`L`** holds unit-leader changes: `[unit, person]` flattened, where person is the unit's
+  acting leader as the simulation has it (rb-sim `acting_leader`: the man his men take as
+  leader; a broken leader is passed over, and a successor leads only once he knows the men
+  before him are down) or -1. All units appear in the first sample; a change forces a sample,
+  so each succession in the event log shows in the next sample. Files written before
+  2026-12-08 hold the first able member instead, which can differ from the log.
 * **`k`** holds smoke-cloud keys: `[id, x, y, sigma_m, height_m, centre_depth, kind]`
   flattened.
   * A cloud is keyed when it first appears. After that it is keyed when its quantised
@@ -197,6 +201,11 @@ rows come first. `who` is a person index; `msg` a message id or -1.
 | kind | who | msg | x | text |
 |---|---|---|---|---|
 | `recv` | receiver | message | understood: 0 clear (all of it), 1 partial (the gist, a detail missing), 2 garbled (understood as something else) | `a` addressed to him, `o` overheard |
+
+A `recv` row of a reply (a message with `re`) has a 7th element: the reply as the receiver
+understood it, `ack`, `unable` or `sayagain` (a garbled acknowledgement or `Unable` is heard as
+a request to repeat). Files written before 2026-12-08 lack it; readers then take the kind
+from the sent `text`.
 | `lost` | intended receiver, or -1 for all | message | 0 | why: `masked by noise`, `signal not seen`, `broken off before the gist`, … |
 | `interrupt` | sender | message | fraction said before he broke off (0–1) | (empty) |
 | `adopt` | person | message it came in, or -1 for an order held from the start | order id | the task as he holds it, e.g. `Move to (230, 300)` |
@@ -208,7 +217,7 @@ rows come first. `who` is a person index; `msg` a message id or -1.
   meant for someone else has a `recv` row (`o`) and no `adopt` row.
 * A sender's knowledge of an order's delivery is what he has heard back: the `recv` rows, for
   him, of messages whose `re` is the order's message id (an acknowledgement or a request to
-  repeat). The observer's record is the addressee's `recv` and `adopt` rows. The inspector
+  repeat), each read as its 7th element says (what he understood, not what was sent). The observer's record is the addressee's `recv` and `adopt` rows. The inspector
   shows the two apart.
 * To keep files bounded the export leaves out overheard receptions of anything but orders,
   losses on receivers already incapacitated, reasons that held for less than 1 s, and a

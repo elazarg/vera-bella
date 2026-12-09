@@ -1,6 +1,6 @@
 //! The event log (P7): everything that happens, for replay, statistics and validation.
 use crate::body::Region;
-use crate::c2::{Addressee, Channel, Reception};
+use crate::c2::{Addressee, Channel, Reception, Reply};
 use crate::org::Fidelity;
 use crate::person::NerveState;
 use crate::{MsgId, PersonId, Time, UnitId, V2};
@@ -21,7 +21,10 @@ pub enum Event {
     MsgSent { t: Time, id: MsgId, sender: PersonId, channel: Channel, summary: String, to: Addressee, order: Option<u64>, re: Option<MsgId>, dur_s: f64 },
     /// A message reached `receiver` and was understood as `quality` (clear = full, partial,
     /// garbled). `addressed`: he was one of its intended receivers (else he overheard it).
-    MsgReceived { t: Time, id: MsgId, receiver: PersonId, quality: Reception, addressed: bool },
+    /// `reply`: for a reply, its kind as the receiver understood it (a garbled
+    /// acknowledgement is heard as a request to repeat); None for anything else. Recorded only
+    /// (no model reads it); `rb fingerprint` leaves it out of the digest.
+    MsgReceived { t: Time, id: MsgId, receiver: PersonId, quality: Reception, addressed: bool, reply: Option<Reply> },
     MsgLost { t: Time, id: MsgId, receiver: Option<PersonId>, why: &'static str },
     /// The speaker broke off an utterance after saying `said` (0..1) of it; listeners get what
     /// was said so far (comms decides how much of it they understand).
