@@ -304,7 +304,7 @@ pub const LEADER_R_M: Param = Param::new(25.0, "m", Grade::D, "leader present");
 /// or fallen back were collected and sent forward again in the same action (docs/10 §2).
 /// Grade T. Without it a man fallen back 50 m stayed shaken for the rest of a 30-min battle,
 /// as long as he could hear shots within HEARD_FIRE_NEAR_M.
-pub static STRESS_RELIEF_RATE: Tunable = Tunable::new("STRESS_RELIEF_RATE", 0.0012, "1/s", Grade::T, "docs/10 §3; tuned on lanzerath, bocage, meeting");
+pub static STRESS_RELIEF_RATE: Tunable = Tunable::new("STRESS_RELIEF_RATE", 0.002, "1/s", Grade::T, "docs/10 §3; tuned on lanzerath, bocage, meeting");
 pub static STRESS_LEADER_RATE: Tunable = Tunable::new("STRESS_LEADER_RATE", 0.003, "1/s", Grade::T, "leader presence");
 /// Rallying (section 3.5: "leaders restore a pinned man by presence and voice"). A leader who can
 /// act and is not shaken or broken rallies the men of his side within LEADER_R_M whom his voice
