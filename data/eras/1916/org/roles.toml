@@ -82,3 +82,26 @@ assistant_to = "MgGunner"
 [role.MgAmmo]
 crew_number = 2
 assistant_to = "MgGunner"
+
+# Carried load besides weapons, rounds and grenades (rb-sim `physique`, docs/19; the 1944 pack's
+# org/roles.toml explains the fields).
+[load]
+equipment_kg = { value = 9.0, unit = "kg", grade = "D", source = "raiders in light order: no packs or greatcoats, cap comforter or helmet, cardigan, bandolier, water bottle, entrenching tool or knobkerrie ([7Bn] operation order, [SS-Bombers]; estimate of the weights). The garrison stands in its trench (the load is borne only on the move)" }
+
+[load.role.MgAssistant]
+crew_ammo_share = { value = 0.35, unit = "1", grade = "D", source = "the MG 08's belt boxes carried by its crew (estimate)" }
+
+[load.role.MgAmmo]
+crew_ammo_share = { value = 0.35, unit = "1", grade = "D", source = "as MgAssistant" }
+
+[load.role.AsstAutoRifleman]
+kg = { value = 6.0, unit = "kg", grade = "D", source = "Lewis magazines in a carrier for the gunner (47-round pans ~2 kg each, several per carrier); not fired in the model" }
+
+[load.role.AmmoBearer]
+kg = { value = 6.0, unit = "kg", grade = "D", source = "as AsstAutoRifleman" }
+
+[load.selection]
+exempt = ["PlatoonLeader", "PlatoonSergeant", "Guide", "Messenger", "Medic", "SquadLeader", "AsstSquadLeader"]
+mass_weight = { value = 1.0, unit = "1", grade = "D", source = "as the 1944 pack" }
+vo2max_weight = { value = 1.0, unit = "1", grade = "D", source = "as the 1944 pack" }
+noise_sd = { value = 1.0, unit = "1", grade = "D", source = "as the 1944 pack" }

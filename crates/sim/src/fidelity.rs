@@ -32,7 +32,8 @@
 //!   wall or step onto its footprint heading into it (climbing, or going round one he cannot
 //!   climb, is the fine model's: the element would carry him through);
 //! - "seat" / "focus": a human seat or an observer's focus (`Sim::set_focus`) is on it.
-use crate::kernel::{base_speed, pandolf_w, Sim};
+use crate::kernel::{base_speed, Sim};
+use crate::physique;
 use rb_core::events::Event;
 use rb_core::geom::angle_diff;
 use rb_core::org::{ElementState, Fidelity};
@@ -145,7 +146,7 @@ impl Sim {
 
 /// Quantities that every fidelity switch must conserve for a unit.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Invariants { pub headcount: usize, pub able: usize, pub rounds: u64, pub grenades: u64, pub energy_kj_bits: u64 }
+pub struct Invariants { pub headcount: usize, pub able: usize, pub rounds: u64, pub grenades: u64, pub energy_kj_bits: u64, pub fatigue_bits: u64, pub endurance_bits: u64, pub carried_kg_bits: u64 }
 
 pub fn invariants(sim: &Sim, u: UnitId) -> Invariants {
     let w = &sim.w;
@@ -156,7 +157,10 @@ pub fn invariants(sim: &Sim, u: UnitId) -> Invariants {
         able: ps.clone().filter(|p| p.can_act() && !p.is_casualty()).count(),
         rounds: ps.clone().map(|p| p.kit.weapon.as_ref().map_or(0, |ws| (ws.loaded + ws.spare) as u64)).sum(),
         grenades: ps.clone().map(|p| p.kit.grenades as u64).sum(),
-        energy_kj_bits: ps.map(|p| p.physio.energy_kj).sum::<f64>().to_bits(),
+        energy_kj_bits: ps.clone().map(|p| p.physio.energy_kj).sum::<f64>().to_bits(),
+        fatigue_bits: ps.clone().map(|p| p.physio.fatigue).sum::<f64>().to_bits(),
+        endurance_bits: ps.clone().map(|p| p.physio.endurance).sum::<f64>().to_bits(),
+        carried_kg_bits: ps.map(|p| p.kit.carried_kg).sum::<f64>().to_bits(),
     }
 }
 
@@ -428,11 +432,10 @@ fn element_speed(sim: &Sim, u: UnitId, pace: Pace) -> f64 {
 /// Rushes are not sustained over a march.
 fn march_pace(pace: Pace) -> Pace { if pace == Pace::Rush { Pace::Quick } else { pace } }
 
-/// A man's speed at `pace` on level open ground by the kernel's Entity speed law (load,
-/// mobility, fatigue).
+/// A man's speed at `pace` on level open ground by the kernel's Entity speed law (load, fatigue
+/// and endurance by `physique::speed_factor`, mobility).
 fn own_speed(p: &rb_core::person::Person, pace: Pace) -> f64 {
-    let load_f = if pace == Pace::Crawl { 1.0 } else { (1.0 - 0.008 * (p.kit.carried_kg - 20.0).max(0.0)).clamp(0.5, 1.0) };
-    base_speed(pace) * load_f * p.body.capacities.mobility * (1.0 - 0.4 * p.physio.fatigue)
+    base_speed(pace) * physique::speed_factor(p, pace) * p.body.capacities.mobility
 }
 
 /// The doctrine's station-keeping distances for unit `u` (crates/doctrine `tasking`): within
@@ -607,11 +610,11 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
             // where the column bends is the same, shortened a little on the rounded corner).
             p.vel = d.norm() * s;
             if s > 0.1 { p.facing = phi; if p.posture != Posture::Standing { p.posture = Posture::Standing; } }
-            // Energy and fatigue as the kernel books them for a man on the move (`book_energy`):
-            // work above the sustainable 450 W fills the short-term capacity of 120 kJ.
-            let watts = pandolf_w(p.physio.mass_kg, p.kit.carried_kg, s, grade, 1.2);
-            p.physio.energy_kj += watts * dt / 1000.0;
-            p.physio.fatigue = (p.physio.fatigue + (watts - 450.0).max(0.0) * dt / 120_000.0).min(1.0);
+            // Energy, fatigue and endurance by the kernel's law (`book_energy`, `physique::book`),
+            // at his own speed; exact for a steady rate over the step, so the coarse step books
+            // what the fine ones would.
+            let watts = physique::metabolic_w(p, s, grade, false);
+            physique::book(&mut p.physio, watts, dt);
             p.rush_s = (p.rush_s - dt * 0.5).max(0.0); // breath recovers on the march (kernel `movement`)
         }
         sim.lod.element_man_s += n as f64 * dt;

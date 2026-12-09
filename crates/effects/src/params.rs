@@ -180,7 +180,6 @@ pub const LOSS_UNCONSCIOUS: Param = Param::new(0.40, "fraction", Grade::B, "bloo
 pub const LOSS_DEATH: Param = Param::new(0.55, "fraction", Grade::D, "blood loss treated as fatal without resuscitation (estimate within the 50-60 % band)");
 pub const BLEED_FLOW_AT_DEATH: Param = Param::new(0.35, "fraction", Grade::D, "bleeding rate at LOSS_DEATH as a fraction of the rate at normal pressure (flow follows arterial pressure; mean pressure about a third to half of normal in class IV shock; estimate, docs/17 §3)");
 pub const LOSS_MOBILITY_ONSET: Param = Param::new(0.15, "fraction", Grade::D, "blood loss above which mobility falls (class II onset; estimate)");
-pub const FATIGUE_REST_TAU: Param = Param::new(120.0, "s", Grade::D, "time constant of short-term fatigue recovery at rest (estimate; minutes)");
 pub const REST_SPEED: Param = Param::new(0.2, "m/s", Grade::D, "below this ground speed a man counts as resting (matches Person::moving)");
 pub const HEARING_TAU: Param = Param::new(600.0, "s", Grade::D, "time constant of recovery of temporary hearing threshold shift (estimate; real recovery is slower and non-exponential)");
 
@@ -261,7 +260,7 @@ pub fn all() -> Vec<(&'static str, Param)> {
         GRENADE_WALL_BLOCK, BURST_HEIGHT, FRAG_RADIUS, FRAG_COUNT, FRAG_MASS_MEDIAN, FRAG_MASS_LOGSD, FRAG_V0,
         FRAG_DECAY_M, FRAG_E_MAX, BLAST_NEAR,
         BULLET_E_REF, FRAG_E_REF, MAJOR_VESSEL_P, AIS5_DEATH_RATE, CLOT_TAU_AIS1, CLOT_TAU_AIS2, CLOT_TAU_AIS3,
-        LOSS_IMPAIRED, LOSS_UNCONSCIOUS, LOSS_DEATH, BLEED_FLOW_AT_DEATH, LOSS_MOBILITY_ONSET, FATIGUE_REST_TAU, REST_SPEED, HEARING_TAU,
+        LOSS_IMPAIRED, LOSS_UNCONSCIOUS, LOSS_DEATH, BLEED_FLOW_AT_DEATH, LOSS_MOBILITY_ONSET, REST_SPEED, HEARING_TAU,
         TREAT_TAU, TREAT_LIMB, TREAT_HEAD, TREAT_NECK, TREAT_TORSO, TREAT_MEDIC_SPEEDUP, TREAT_REACH,
         HC_BUILD, HC_BURN, HC_EMIT, HC_SIGMA0, HC_HEIGHT0, HC_HEIGHT_MAX, HC_LOSS_TAU,
         NB39_BUILD, NB39_BURN, NB39_EMIT,

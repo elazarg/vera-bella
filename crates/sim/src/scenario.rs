@@ -70,10 +70,13 @@ impl ScenarioConfig {
 pub struct Builder<'a> {
     pub w: &'a mut World,
     rng: Rng,
+    /// Men built from now on carry the approach-march load (the pack's `load.approach_kg` on
+    /// top of the fighting load's equipment): a march, not an assault.
+    pub approach_load: bool,
 }
 
 impl<'a> Builder<'a> {
-    pub fn new(w: &'a mut World) -> Self { let rng = Rng::stream(w.seed, &[tag::SETUP]); Builder { w, rng } }
+    pub fn new(w: &'a mut World) -> Self { let rng = Rng::stream(w.seed, &[tag::SETUP]); Builder { w, rng, approach_load: false } }
 
     pub fn unit(&mut self, name: &str, side: Side, echelon: Echelon, parent: Option<UnitId>, signals: SignalPlan, q: Quality) -> UnitId {
         let id = UnitId(self.w.units.len() as u32);
@@ -93,6 +96,11 @@ impl<'a> Builder<'a> {
         let grenade_type = self.w.catalogue.find_throwable(grenade_name);
         let smoke_type = self.w.catalogue.find_throwable(smoke_name);
         let grenade_kg = grenade_type.map_or(0.0, |g| self.w.catalogue.throwable(g).mass_kg.v());
+        let phy = &pack::current().physique;
+        let role_kg = phy.role(billet).map_or(0.0, |r| r.kg);
+        let equipment_kg = phy.equipment_kg + if self.approach_load { phy.approach_kg } else { 0.0 };
+        let build = phy.build(q.name());
+        let seed = self.w.seed;
         let r = &mut self.rng;
         let hold = (q.hold_mrad * (1.0 + 0.25 * r.normal())).clamp(0.4, 3.0);
         let leader = billet.is_leader();
@@ -101,9 +109,15 @@ impl<'a> Builder<'a> {
             pos, facing, posture: Posture::Standing, vel: V2::ZERO, move_to: None, pace: Pace::Walk, rush_s: 0.0,
             body: Body::default(), nerve: Nerve::default(),
             skills: Skills { hold_mrad: hold, fieldcraft: (0.5 + 0.15 * r.normal()).clamp(0.1, 0.95), leadership: if leader { (0.65 + 0.15 * r.normal()).clamp(0.2, 1.0) } else { (0.35 + 0.1 * r.normal()).clamp(0.0, 0.8) }, training_months: q.training_months, combat_days: 0.0 },
-            // Carried load: clothing/equipment ~15 kg (grade D estimate, cf. FM 21-18 fighting load), weapon, ammunition (WeaponType::cartridge_kg).
-            kit: Kit { weapon: Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false }), grenades, smoke_grenades: if leader { 1 } else { 0 }, grenade_type, smoke_type, carried_kg: 15.0 + wmass + spare as f64 * cartridge_kg + grenades as f64 * grenade_kg, first_aid_dressings: 1, second: None, radio: None },
-            physio: Physio { mass_kg: (70.0 + 7.0 * r.normal()).clamp(55.0, 95.0), energy_kj: 0.0, fatigue: 0.0 },
+            // Carried load (docs/19): clothing and equipment of the fighting (or approach-march)
+            // load and his role's equipment from the pack (`[load]`), weapon, ammunition
+            // (WeaponType::cartridge_kg), grenades. A crew's ammunition is shared out and the
+            // heavy roles go to the stronger men after the world is built (`physique::assign`).
+            kit: Kit { weapon: Some(WeaponState { ty: wt, loaded: cap, spare, stoppage: false }), grenades, smoke_grenades: if leader { 1 } else { 0 }, grenade_type, smoke_type,
+                carried_kg: equipment_kg + role_kg + wmass + spare as f64 * cartridge_kg + grenades as f64 * grenade_kg,
+                load: Load { equipment_kg, role_kg, crew_ammo_kg: 0.0, mates_ammo_kg: 0.0 }, first_aid_dressings: 1, second: None, radio: None },
+            // (the body-mass draw stays at its place in the setup stream; fitness has its own)
+            physio: crate::physique::draw(build, r.normal(), seed, id.0),
             busy: Busy::Free, aim: None, last_shot_t: -1e9, watch: None, belief: Belief::default(), carrying: None, out_of_action: false,
         };
         self.w.persons.push(p);
@@ -299,6 +313,12 @@ pub fn all() -> Vec<Scenario> {
     let mut v = crate::scenarios::collect();
     v.extend(crate::scenario_data::scenarios());
     v.sort_by(|a, b| a.order.cmp(&b.order).then(a.name.cmp(b.name)));
+    // Force generation after every build: crew ammunition shared out, heavy roles to the
+    // stronger men (`physique::assign`, the pack's `[load]`).
+    for s in &mut v {
+        let build = s.build.clone();
+        s.build = Arc::new(move |cfg: &ScenarioConfig, t: &Terrain| { let mut w = build(cfg, t); crate::physique::assign(&mut w, &pack::current().physique); w });
+    }
     v
 }
 

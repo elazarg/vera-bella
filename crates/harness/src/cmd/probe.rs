@@ -18,6 +18,9 @@ fn main(args: &[String]) {
     while sim.w.t < at { e.step(&mut sim); }
     let w = &sim.w; let p = w.person(rb_core::PersonId(who));
     println!("t={:.1} {} ({}) at ({:.0},{:.0}) {:?} nerve {:?} supp {:.2} stress {:.2}", w.t, p.name, w.unit(p.unit).name, p.pos.x, p.pos.y, p.posture, p.nerve.state, p.nerve.suppression, p.nerve.stress);
+    let (ph, ld) = (&p.physio, &p.kit.load);
+    println!("physique: {:?} {:.0} kg, VO2max {:.1} ml/kg/min, W' {:.0} kJ (CP {:.0} W) | load {:.1} kg (equipment {:.1}, role {:.1}, crew ammo {:.1}; {:.1} of his own rounds carried by mates) | fatigue {:.2}, endurance used {:.2}, energy {:.0} kJ",
+        p.billet, ph.mass_kg, ph.vo2max, ph.w_prime_kj, rb_sim::physique::cp_w(ph), p.kit.carried_kg, ld.equipment_kg, ld.role_kg, ld.crew_ammo_kg, ld.mates_ammo_kg, ph.fatigue, ph.endurance, ph.energy_kj);
     println!("orders: {:?}", p.belief.orders.iter().map(|o| &o.task).collect::<Vec<_>>());
     println!("threat bearing {:?}, under fire at {:?}", p.belief.threat_bearing, p.belief.under_fire_at);
     for f in &p.belief.friends {

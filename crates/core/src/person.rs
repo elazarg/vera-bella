@@ -87,8 +87,12 @@ pub struct Kit {
     /// a type even when he carries none of it: it is what he knows of such an item.
     pub grenade_type: Option<ThrowableTypeId>,
     pub smoke_type: Option<ThrowableTypeId>,
-    /// Everything carried, kg (clothing, equipment, weapon, ammunition).
+    /// Everything carried, kg (clothing, equipment, weapon, ammunition): the total that the
+    /// speed and energy laws read. Its parts besides the weapons, rounds and grenades are in
+    /// `load`.
     pub carried_kg: f64,
+    /// What the load is made of, beyond weapons and their rounds (rb-sim `physique`, docs/19).
+    pub load: Load,
     pub first_aid_dressings: u32,
     /// A second weapon carried slung (an anti-tank weapon besides his rifle: a Panzerfaust, a
     /// bazooka, a rifle grenade, a close-assault charge; docs/15). `Act::SwitchWeapon` takes it
@@ -98,14 +102,45 @@ pub struct Kit {
     pub radio: Option<crate::c2::Net>,
 }
 
+/// The parts of a man's load besides his weapons, their rounds and his grenades, kg
+/// (docs/19). All are included in `Kit::carried_kg`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Load {
+    /// Clothing and personal equipment: the fighting load's helmet, belt, water, entrenching
+    /// tool, haversack; with the approach-march load, the pack, blanket and rations too.
+    pub equipment_kg: f64,
+    /// Equipment of his role: a spare-barrel case, a tool roll, magazines for the team's
+    /// automatic rifle he cannot fire himself.
+    pub role_kg: f64,
+    /// Rounds he carries for a crew mate's weapon (an MG's belts and boxes); they go as the
+    /// gunner fires them.
+    pub crew_ammo_kg: f64,
+    /// A gunner: the part of his spare rounds' mass his crew mates carry (`crew_ammo_kg`), not
+    /// in his own `carried_kg`.
+    pub mates_ammo_kg: f64,
+}
+
 #[derive(Clone, Debug)]
 pub struct Physio {
     /// Body mass, kg.
     pub mass_kg: f64,
     /// Energy spent since start, kJ.
     pub energy_kj: f64,
-    /// Fatigue 0..1 (fraction of short-term work capacity used; recovers at rest).
+    /// Fatigue 0..1: the fraction of his anaerobic work capacity (`w_prime_kj`) used. Fills
+    /// while he works above his critical power, recovers below it, faster the further below
+    /// (rb-sim `physique`, docs/19).
     pub fatigue: f64,
+    /// Aerobic capacity: maximal oxygen uptake, ml O2 per kg body mass per minute.
+    pub vo2max: f64,
+    /// Anaerobic work capacity above critical power (W'), kJ of metabolic energy.
+    pub w_prime_kj: f64,
+    /// Endurance used 0..1: the fraction of the time he could keep up his work rate spent at it
+    /// (Bink 1962); recovers slowly at rest.
+    pub endurance: f64,
+}
+impl Physio {
+    /// A man of `mass_kg` with the reference fitness of rb-sim `physique` (a trained soldier).
+    pub fn new(mass_kg: f64) -> Physio { Physio { mass_kg, energy_kj: 0.0, fatigue: 0.0, vo2max: 48.0, w_prime_kj: 80.0, endurance: 0.0 } }
 }
 
 /// What the body is busy with. Started and ended by arbitration.

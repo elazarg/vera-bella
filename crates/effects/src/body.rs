@@ -224,8 +224,8 @@ impl BodyModel for RegionalBody {
         for p in w.persons.iter_mut() {
             let b = &mut p.body;
             if b.dead { continue }
-            // Fatigue recovery at rest, hearing recovery.
-            if p.vel.len() < P::REST_SPEED.v() { p.physio.fatigue *= (-dt / P::FATIGUE_REST_TAU.v()).exp() }
+            // Hearing recovery. (Fatigue is booked with energy, at rest and on the move, by
+            // rb-sim `physique::book`: recovery below critical power, docs/19.)
             b.hearing_shift_db *= (-dt / P::HEARING_TAU.v()).exp();
             if b.wounds.is_empty() { continue }
 

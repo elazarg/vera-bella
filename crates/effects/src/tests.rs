@@ -56,8 +56,8 @@ pub fn person(id: u32, side: u8, pos: V2, posture: Posture, weapon: Option<Weapo
         pos, facing: 0.0, posture, vel: V2::ZERO, move_to: None, pace: Pace::Walk, rush_s: 0.0,
         body: Body::default(), nerve: Nerve::default(),
         skills: Skills { hold_mrad: 1.0, fieldcraft: 0.5, leadership: 0.3, training_months: 6.0, combat_days: 0.0 },
-        kit: Kit { weapon: weapon.map(|ty| WeaponState { ty, loaded: 50, spare: 200, stoppage: false }), grenades: 2, smoke_grenades: 1, grenade_type: None, smoke_type: None, carried_kg: 25.0, first_aid_dressings: 1, second: None, radio: None },
-        physio: Physio { mass_kg: 75.0, energy_kj: 0.0, fatigue: 0.0 },
+        kit: Kit { weapon: weapon.map(|ty| WeaponState { ty, loaded: 50, spare: 200, stoppage: false }), grenades: 2, smoke_grenades: 1, grenade_type: None, smoke_type: None, carried_kg: 25.0, load: Default::default(), first_aid_dressings: 1, second: None, radio: None },
+        physio: Physio::new(75.0),
         busy: Busy::Free, aim: None, last_shot_t: -1e9, watch: None, belief: Belief::default(), carrying: None, out_of_action: false,
     }
 }
@@ -371,18 +371,6 @@ fn bleeding_kills_and_dressing_helps_limbs() {
     wt2.persons[1].body.wounds.push(rb_core::body::Wound { region: Region::Thorax, mechanism: Mechanism::Bullet, ais: 4, bleed_ml_s: 10.0, haemostasis: 0.0, inflicted_at: 0.0, energy_j: 3000.0, dressed: false });
     for _ in 0..120 { body.treat(&mut wt2, PersonId(0), PersonId(1), 1.0) }
     assert!(wt2.persons[1].body.wounds[0].haemostasis <= 0.2 + 1e-9);
-}
-
-#[test]
-fn fatigue_recovers_at_rest() {
-    let body = RegionalBody::new();
-    let mut w = test_world();
-    w.persons[0].physio.fatigue = 0.8;
-    w.persons[1].physio.fatigue = 0.8;
-    w.persons[1].vel = V2::new(1.5, 0.0);
-    for _ in 0..240 { body.physiology(&mut w, 1.0) }
-    assert!(w.persons[0].physio.fatigue < 0.15);
-    assert!((w.persons[1].physio.fatigue - 0.8).abs() < 1e-12);
 }
 
 /// ORO-T-160 p. 21 (grade B): 5-round bursts of an automatic weapon fired from the shoulder at a

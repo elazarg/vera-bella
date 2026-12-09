@@ -16,3 +16,26 @@ version = 1
 # The army of each scenario side, by side index (rb-sim `scenario::US` = 0, `GER` = 1): the
 # doctrine its men follow and the grenades they are issued unless a unit says otherwise.
 sides = ["us", "german"]
+
+# Physique of the men by troop quality (rb-sim `physique`, docs/19): body mass, aerobic capacity
+# (VO2max) and anaerobic work capacity above critical power (W', metabolic kJ), each a normal
+# distribution clamped to [min, max], drawn per man as he is built (the scenario's `--quality`
+# preset picks the table; `trained` is the default and the fallback). One table for both armies.
+# No VO2max was measured on 1940s infantry: the values are modern army data taken as a proxy
+# (grade D), the men of 1944 being at least as used to walking and labour as today's.
+[physique.trained]
+mass_kg = { mean = 70.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "C", source = "US WWII inductees ~68-70 kg, ~173 cm (Karpinos 1958, Height and weight of Selective Service registrants, as commonly cited); German recruits similar; the kernel's earlier draw kept" }
+vo2max = { mean = 50.0, sd = 5.0, min = 36.0, max = 65.0, unit = "ml/kg/min", grade = "D", source = "trained infantry ~50-55 ml/kg/min with sd ~5-6 in US Army field studies (reviewed by Knapik et al. 2004, Mil Med 169:45, and Knapik 1989); proxy for 1944" }
+w_prime_kj = { mean = 80.0, sd = 16.0, min = 40.0, max = 130.0, unit = "kJ", grade = "D", source = "W' ~15-25 kJ of mechanical work in active men (Jones et al. 2010, MSSE 42:1876) over a gross efficiency ~0.25" }
+
+# Replacements fresh from 13-17 weeks of replacement training: fitter than recruits on entry
+# (~45 ml/kg/min), less than men hardened in the line.
+[physique.green]
+mass_kg = { mean = 69.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "C", source = "as trained" }
+vo2max = { mean = 47.0, sd = 6.0, min = 34.0, max = 62.0, unit = "ml/kg/min", grade = "D", source = "US Army recruits ~45 rising ~5-10 % over basic training (Patton, Daniels & Vogel 1980; Knapik et al. 2006); estimate between" }
+w_prime_kj = { mean = 72.0, sd = 16.0, min = 36.0, max = 120.0, unit = "kJ", grade = "D", source = "as trained, less trained (estimate)" }
+
+[physique.veteran]
+mass_kg = { mean = 69.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "D", source = "as trained, a little weight lost in the line (estimate)" }
+vo2max = { mean = 51.0, sd = 5.0, min = 38.0, max = 65.0, unit = "ml/kg/min", grade = "D", source = "as trained; hardened by marching and digging, worn by sustained combat (Swank & Marchand 1946): estimate" }
+w_prime_kj = { mean = 80.0, sd = 16.0, min = 40.0, max = 130.0, unit = "kJ", grade = "D", source = "as trained" }

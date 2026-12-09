@@ -52,3 +52,9 @@ hq = true
 [role.MgGunner]
 [role.MgAssistant]
 [role.MgAmmo]
+
+# Carried load besides musket, cartridges and grenades (rb-sim `physique`, docs/19; the 1944
+# pack's org/roles.toml explains the fields). Line infantry fought with packs on. No heavy roles:
+# no selection.
+[load]
+equipment_kg = { value = 19.0, unit = "kg", grade = "D", source = "knapsack with greatcoat, blanket, spare shoes and shirt, haversack with rations, canteen, cartridge box and bayonet: the British private's load in the Peninsula is commonly put at ~60 lb (27 kg) with musket (~5 kg) and 60 rounds (~2.6 kg) (Haythornthwaite, Weapons and Equipment of the Napoleonic Wars, as commonly quoted; secondary)" }

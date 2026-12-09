@@ -2,6 +2,7 @@
 //! physical side of runners, grenades and movement. Subsystems are reached only through
 //! the ports in `rb_core::ports` (P8); controllers only through `Controller` (P4).
 use crate::fidelity::FidelityPolicy;
+use crate::physique;
 use crate::profile::{Profile, Stage};
 use std::time::Instant;
 use crate::stats::Stats;
@@ -873,7 +874,14 @@ impl Sim {
     fn change_posture(&mut self, who: PersonId, to: Posture) {
         let t = self.w.t;
         let p = self.w.person_mut(who);
-        let dur = match (p.posture, to) { (Posture::Prone, Posture::Standing) => 1.5, (_, Posture::Prone) => 1.0, _ => 0.7 };
+        // Rising takes longer under a load and tired (docs/19); going down does not.
+        let dur = match (p.posture, to) { (Posture::Prone, Posture::Standing) => 1.5 * physique::agility_factor(p), (_, Posture::Prone) => 1.0, (Posture::Prone, _) => 0.7 * physique::agility_factor(p), _ => 0.7 };
+        // Getting up from the prone lifts him and his load (into a rush: and sets them moving):
+        // a burst of anaerobic work (docs/19).
+        if p.posture == Posture::Prone && to == Posture::Standing && !p.body.dead {
+            let kj = physique::rise_work_kj(p, if p.pace == Pace::Rush { base_speed(Pace::Rush) * physique::speed_factor(p, Pace::Rush) } else { 0.0 });
+            physique::book_work(&mut p.physio, kj);
+        }
         p.posture = to;
         if matches!(p.busy, Busy::Free) { p.busy = Busy::ChangingPosture { until: t + dur }; }
     }
@@ -1004,7 +1012,14 @@ impl Sim {
             let w = pm.kit.weapon.as_mut().unwrap();
             w.loaded -= rounds; if jam { w.stoppage = true; }
             pm.last_shot_t = t + burst_s;
-            pm.kit.carried_kg -= rounds as f64 * wt.cartridge_kg.v();
+            // The rounds' mass leaves the load: first from what his crew mates carry for him
+            // (`Load::mates_ammo_kg`, belts handed up), then from his own.
+            let kg = rounds as f64 * wt.cartridge_kg.v();
+            let mates = kg.min(pm.kit.load.mates_ammo_kg);
+            pm.kit.load.mates_ammo_kg -= mates;
+            pm.kit.carried_kg -= kg - mates;
+            if mates > 0.0 { self.draw_crew_ammo(who, mates); }
+            let pm = self.w.person_mut(who);
             pm.nerve.last_fire_t = t;
             if let Some(a) = &mut pm.aim { if !wt.automatic { a.since = t - 0.3; } } // recover from recoil, keep sight picture
         }
@@ -1230,7 +1245,7 @@ impl Sim {
             };
             let d = dest - p.pos;
             let dist = d.len();
-            if dist < 0.3 { let p = &mut self.w.persons[i]; p.move_to = None; p.vel = V2::ZERO; continue }
+            if dist < 0.3 { let p = &mut self.w.persons[i]; p.move_to = None; p.vel = V2::ZERO; self.book_energy(i, 0.0, 0.0, dt); continue }
             // Walls that block (WP 3.2): steer for the next waypoint round or over them.
             let walls_on = self.walls_block();
             let dir = if walls_on {
@@ -1251,24 +1266,24 @@ impl Sim {
             let veg = self.w.terrain.foot_going(p.pos);
             // Tobler-style slope factor normalised to 1 on the flat (grade D adaptation for foot troops).
             let slope_f = ((-3.5 * (slope + 0.05).abs()).exp() / (-0.175f64).exp()).min(1.0);
-            let load = p.kit.carried_kg;
-            let load_f = (1.0 - 0.008 * (load - 20.0).max(0.0)).clamp(0.5, 1.0);
             let mut pace = p.pace;
             // Rushes are bounded by breath and doctrine: after ~5 s of rushing, a man slows unless rested.
             if pace == Pace::Rush && p.rush_s > 6.0 + 4.0 * (1.0 - p.physio.fatigue) { pace = Pace::Quick; }
-            let fat_f = 1.0 - 0.4 * p.physio.fatigue;
+            // Load against body mass, fatigue (W' used) and spent endurance (docs/19).
+            let phys_f = physique::speed_factor(p, pace);
             let mob = p.body.capacities.mobility;
             // Crouched (kneeling posture on the move: along a trench) a man goes at CROUCH_SPEED_F of
             // his upright pace.
             let crouch = if p.posture == Posture::Kneeling && pace != Pace::Crawl { CROUCH_SPEED_F } else { 1.0 };
-            let mut v = (base_speed(pace) * slope_f * veg * if pace == Pace::Crawl { 1.0 } else { load_f } * fat_f * mob * crouch).min(dist / dt);
+            let mut v = (base_speed(pace) * slope_f * veg * phys_f * mob * crouch).min(dist / dt);
             // An obstacle belt (wire) where he is or steps to holds him to its pass speed.
             if !self.w.terrain.obstacles.is_empty() {
                 let t = &self.w.terrain;
                 if let Some(cap) = t.obstacle_speed(p.pos).or_else(|| t.obstacle_speed(p.pos + dir * (v * dt))) { v = v.min(cap); }
             }
-            // On a wall's footprint: no faster than climbing it allows; never onto one he cannot climb.
-            if walls_on { if let Some(cap) = walls::wall_cap(&self.w.terrain, p.pos, p.pos + dir * (v * dt), dir) { v = v.min(cap); } }
+            // On a wall's footprint: no faster than climbing it allows (slower under a load or
+            // tired, docs/19); never onto one he cannot climb.
+            if walls_on { if let Some(cap) = walls::wall_cap(&self.w.terrain, p.pos, p.pos + dir * (v * dt), dir) { v = v.min(cap / physique::agility_factor(p)); } }
             // Marching in step (`Act::March`): no faster than the cadence.
             if let Some(cap) = self.cadence_cap(i, dest) { v = v.min(cap); }
             let p = &mut self.w.persons[i];
@@ -1276,22 +1291,35 @@ impl Sim {
             p.pos = p.pos + p.vel * dt;
             p.facing = dir.angle();
             if pace == Pace::Rush { p.rush_s += dt } else { p.rush_s = (p.rush_s - dt * 0.5).max(0.0) }
-            let crawl_mult = if pace == Pace::Crawl { 3.0 } else { 1.0 }; // crawling costs far more per metre
-            self.book_energy(i, v, slope * 100.0, dt * crawl_mult);
+            self.book_energy_gait(i, v, slope * 100.0, pace == Pace::Crawl, dt);
         }
         self.loose = loose;
     }
 
-    /// Energy and fatigue: Pandolf metabolic rate; fatigue fills above a sustainable rate.
-    fn book_energy(&mut self, i: usize, v: f64, grade_pct: f64, dt: f64) {
+    /// Energy, fatigue and endurance of a man going at `v` (0: at rest) for `dt`
+    /// (`physique::book`: metabolic rate against his critical power and VO2max; docs/19).
+    fn book_energy(&mut self, i: usize, v: f64, grade_pct: f64, dt: f64) { self.book_energy_gait(i, v, grade_pct, false, dt) }
+    fn book_energy_gait(&mut self, i: usize, v: f64, grade_pct: f64, crawling: bool, dt: f64) {
         let p = &mut self.w.persons[i];
-        let m = p.physio.mass_kg; let l = p.kit.carried_kg;
-        let watts = pandolf_w(m, l, v, grade_pct.max(0.0), 1.2);
-        p.physio.energy_kj += watts * dt / 1000.0;
-        // Sustainable ~ 450 W for hours (grade D, after common military work-rate guidance);
-        // work above it fills short-term capacity of ~ 120 kJ (T).
-        let excess = (watts - 450.0).max(0.0);
-        p.physio.fatigue = (p.physio.fatigue + excess * dt / 120_000.0).min(1.0);
+        if p.body.dead { return }
+        let watts = physique::metabolic_w(p, v, grade_pct, crawling);
+        physique::book(&mut p.physio, watts, dt);
+    }
+
+    /// `kg` of a gunner's rounds fired from what his crew mates carry for him: taken from his
+    /// mates in his unit in proportion to what each still carries.
+    fn draw_crew_ammo(&mut self, gunner: PersonId, kg: f64) {
+        let g = self.w.person(gunner);
+        let (gb, u) = (g.billet, g.unit);
+        let mates: Vec<PersonId> = self.w.unit(u).members.iter().copied().filter(|&m| { let p = self.w.person(m); p.billet.traits().assistant_to == Some(gb) && p.kit.load.crew_ammo_kg > 0.0 }).collect();
+        let total: f64 = mates.iter().map(|&m| self.w.person(m).kit.load.crew_ammo_kg).sum();
+        if total <= 0.0 { return }
+        let f = (kg / total).min(1.0);
+        for m in mates {
+            let p = self.w.person_mut(m);
+            let d = p.kit.load.crew_ammo_kg * f;
+            p.kit.load.crew_ammo_kg -= d; p.kit.carried_kg -= d;
+        }
     }
 
     fn runners(&mut self) {

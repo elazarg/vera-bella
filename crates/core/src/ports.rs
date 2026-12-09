@@ -273,7 +273,7 @@ pub trait BallisticsModel: Send {
 pub trait BodyModel: Send {
     /// Turn a hit into a wound on the victim. Writes Wounded/Incapacitated events.
     fn apply_hit(&self, w: &mut World, hit: &Hit, rng: &mut crate::Rng);
-    /// Advance bleeding, shock, consciousness, death, and fatigue recovery for everyone.
+    /// Advance bleeding, shock, consciousness, death, and hearing recovery for everyone (fatigue is booked with energy, rb-sim `physique`).
     fn physiology(&self, w: &mut World, dt: f64);
     /// One step of first aid by `medic` on `patient` (dt seconds of work).
     fn treat(&self, w: &mut World, medic: PersonId, patient: PersonId, dt: f64);

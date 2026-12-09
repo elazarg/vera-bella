@@ -30,3 +30,12 @@ sides = ["british", "french"]
 # Maida bands were tuned with before docs/10 (BROKEN_ON 0.9; break at 10-35 m after 2-4 volleys,
 # docs/07 §7 N1). Close order always supplies the drive (ROUT_K_CLOSE).
 ROUT_ON = { value = 0.9, unit = "1", grade = "T", source = "tuned to the Maida bands (docs/07 §7 N1) as BROKEN_ON before docs/10" }
+
+# Physique of the men (rb-sim `physique`, docs/19; the 1944 pack explains the fields). One table
+# for both armies: the French conscript was a little shorter than the British regular, both far
+# lighter than a 1944 soldier. No VO2max was measured on them (grade D: men who walked
+# everywhere, poorly fed; modern army data as the proxy).
+[physique.trained]
+mass_kg = { mean = 60.0, sd = 6.0, min = 45.0, max = 80.0, unit = "kg", grade = "D", source = "French conscripts of c. 1800-1815 ~164 cm, British line ~167 cm (army stature series as summarised by Komlos and by Floud, Wachter & Gregory 1990); mass from a BMI of ~21-22 (estimate)" }
+vo2max = { mean = 48.0, sd = 5.0, min = 34.0, max = 62.0, unit = "ml/kg/min", grade = "D", source = "estimate: habitual marching (25-30 km a day on campaign, docs/07) against poor nutrition; modern army data as proxy" }
+w_prime_kj = { mean = 68.0, sd = 14.0, min = 34.0, max = 110.0, unit = "kJ", grade = "D", source = "as the 1944 pack, scaled to body mass" }

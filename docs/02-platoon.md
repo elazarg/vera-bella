@@ -36,6 +36,8 @@ Doctrinal contrast the simulation must reproduce: the US squad's fire is spread 
 
 Speed by posture and pace (walk, quick, rush, crawl) from trial data, reduced by slope, vegetation and load. Energy cost by the Pandolf equation; cumulative energy feeds fatigue. Rushes are limited in duration (3–5 s: "I'm up, he sees me, I'm down") by doctrine and by fatigue.
 
+Body mass, fitness (VO2max, W'), the itemised load, fatigue (W' used, recovering below critical power) and endurance (Bink), who carries what and who gets the heavy roles: docs/19-physique.md.
+
 ### 3.2 Perception (port: `Senses`)
 
 Per observer–target pair, each perception tick (0.5 s):

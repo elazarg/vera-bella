@@ -40,7 +40,7 @@
 //!   capacity loss (legs: mobility, arms: arm use, torso: both). AIS 6 kills at once. Physiology
 //!   bleeds the blood volume (Impaired > 30 % loss, Unconscious > 40 %, dead at 55 %), lets small
 //!   wounds clot (raising haemostasis), applies a death hazard to AIS 5 wounds, caps mobility
-//!   by blood loss, recovers fatigue at rest and hearing shift. Treatment is a pressure dressing
+//!   by blood loss, recovers hearing shift (fatigue: rb-sim `physique`). Treatment is a pressure dressing
 //!   (one per wound, sets `Wound::dressed`, from the helper's kit first): haemostasis rises with
 //!   tau 20 s toward 0.8 on limbs, 0.2 on the torso.
 //!

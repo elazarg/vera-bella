@@ -89,3 +89,39 @@ rank = 7
 [role.Driver]
 
 [role.BowGunner]
+
+# Carried load besides weapons, rounds and grenades (rb-sim `physique`, docs/19). A man's load
+# is `equipment_kg` (+ `approach_kg` on an approach march) + his role's `kg` + his weapons and
+# their spare rounds (weapons.toml mass_kg, cartridge_kg) + grenades + a radio set. A crew mate
+# with `crew_ammo_share` carries that share of his gunner's spare rounds (by mass); they leave his
+# load as the gunner fires them. Then, in each unit, the men not `exempt` are given their
+# physiques by load: the heaviest load to the strongest (body mass and VO2max, as z-scores in the
+# unit, weighted), with noise for an imperfect choice.
+[load]
+equipment_kg = { value = 15.0, unit = "kg", grade = "D", source = "fighting load besides weapon, rounds and grenades: steel helmet ~1.4, wool uniform and boots ~5, cartridge belt with canteen (full ~1.6), first-aid pouch, bayonet ~0.6, entrenching tool ~1.3, combat pack with a day's K-ration ~3-4 kg (FM 21-15 items, weights as commonly quoted); the German Sturmgepaeck similar; the kernel's earlier 15 kg" }
+approach_kg = { value = 12.0, unit = "kg", grade = "D", source = "pack (cargo pack or Tornister), blanket and shelter half, raincoat, extra rations and water: approach-march loads of 30-40 kg (Knapik et al. 2004, Mil Med 169:45, table of historical loads; Marshall 1950, The Soldier's Load, with care)" }
+
+[load.role.MgGunner]
+kg = { value = 2.0, unit = "kg", grade = "D", source = "pistol with holster and the MG's tool pouch (estimate)" }
+
+[load.role.MgAssistant]
+kg = { value = 4.0, unit = "kg", grade = "D", source = "spare-barrel case with a barrel (~1.8 kg each with case) and belt drum (estimate)" }
+crew_ammo_share = { value = 0.4, unit = "1", grade = "D", source = "Schuetze 2 and 3 carry the ammunition boxes, Schuetze 1 the gun with a belt (H.Dv. 130/2a as described in secondary works); shares estimated: gunner 0.2, each mate 0.4" }
+
+[load.role.MgAmmo]
+crew_ammo_share = { value = 0.4, unit = "1", grade = "D", source = "as MgAssistant" }
+
+[load.role.AsstAutoRifleman]
+kg = { value = 4.0, unit = "kg", grade = "D", source = "BAR magazines carried for the gunner on an assistant's belt (FM 7-10, 1944: the assistant and the ammunition bearer carry BAR magazines); ~6 magazines of ~0.65 kg; not fired in the model" }
+
+[load.role.AmmoBearer]
+kg = { value = 4.0, unit = "kg", grade = "D", source = "as AsstAutoRifleman" }
+
+[load.role.Medic]
+kg = { value = 3.0, unit = "kg", grade = "D", source = "two aid pouches (estimate)" }
+
+[load.selection]
+exempt = ["PlatoonLeader", "PlatoonSergeant", "Guide", "Messenger", "Medic", "SquadLeader", "AsstSquadLeader", "Commander", "Gunner", "Loader", "Driver", "BowGunner"]
+mass_weight = { value = 1.0, unit = "1", grade = "D", source = "the bigger, stronger men took the MG, the BAR and the ammunition (a pattern of memoirs and unit practice, not a measured rule); mass and aerobic fitness weighted alike" }
+vo2max_weight = { value = 1.0, unit = "1", grade = "D", source = "as mass_weight" }
+noise_sd = { value = 1.0, unit = "1", grade = "D", source = "an imperfect choice: rank correlation of strength and load ~0.8 in a squad (estimate)" }

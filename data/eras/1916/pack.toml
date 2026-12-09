@@ -29,3 +29,11 @@ version = 1
 
 # The army of each scenario side, by side index: 0 the raiders, 1 the garrison.
 sides = ["british", "german"]
+
+# Physique of the men (rb-sim `physique`, docs/19; the 1944 pack explains the fields). British
+# and German soldiers of 1916 were smaller and lighter than those of 1944; no VO2max was
+# measured on them (grade D, modern army data as the proxy, as in the 1944 pack).
+[physique.trained]
+mass_kg = { mean = 63.0, sd = 6.5, min = 48.0, max = 88.0, unit = "kg", grade = "D", source = "British recruits of 1914-18 averaged ~5 ft 6 in (168 cm) and ~9 st 10 lb (62 kg) (estimate from the stature series of Floud, Wachter & Gregory 1990, as commonly cited)" }
+vo2max = { mean = 48.0, sd = 5.0, min = 34.0, max = 62.0, unit = "ml/kg/min", grade = "D", source = "trained infantry, modern army data as proxy (Knapik et al. 2004), a little lower for poorer nutrition (estimate)" }
+w_prime_kj = { mean = 72.0, sd = 15.0, min = 36.0, max = 120.0, unit = "kJ", grade = "D", source = "as the 1944 pack, scaled to body mass" }
