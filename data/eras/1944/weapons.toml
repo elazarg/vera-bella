@@ -317,6 +317,7 @@ cartridge_kg = { value = 0.117, unit = "kg", grade = "A", source = ".50 BMG cart
 # (Gurney speed for the charge-to-mass ratio), as for the 1916 pack's 18-pdr HE.
 [[munition]]
 name = "105 mm HE M1"
+filler_kg = 2.18
 mass_kg = { value = 15.0, unit = "kg", grade = "A", source = "105 mm howitzer M2A1, shell HE M1: 33 lb, 2.2 kg TNT (TM 9-1901 as commonly quoted)" }
 burst_db = { value = 188.0, unit = "dB SPL @1m", grade = "D", source = "burst of ~2.2 kg of TNT, estimate" }
 wire_gap_m = { value = 3.0, unit = "m", grade = "D", source = "estimate" }
@@ -324,6 +325,7 @@ frag = { count = { value = 2500.0, unit = "fragments", grade = "D", source = "ef
 
 [[munition]]
 name = "10.5 cm FH 18 HE"
+filler_kg = 1.4
 mass_kg = { value = 14.8, unit = "kg", grade = "A", source = "10.5 cm leFH 18, F.H.Gr.: 14.8 kg, ~1.4-1.85 kg amatol/TNT (as commonly quoted)" }
 burst_db = { value = 187.0, unit = "dB SPL @1m", grade = "D", source = "estimate" }
 wire_gap_m = { value = 3.0, unit = "m", grade = "D", source = "estimate" }
@@ -331,6 +333,7 @@ frag = { count = { value = 2200.0, unit = "fragments", grade = "D", source = "es
 
 [[munition]]
 name = "8 cm Wgr. 34"
+filler_kg = 0.46
 mass_kg = { value = 3.5, unit = "kg", grade = "A", source = "8 cm s.Gr.W. 34 bomb Wgr. 34: 3.5 kg, ~0.5 kg TNT (as commonly quoted)" }
 burst_db = { value = 180.0, unit = "dB SPL @1m", grade = "D", source = "estimate" }
 wire_gap_m = { value = 1.5, unit = "m", grade = "D", source = "estimate" }

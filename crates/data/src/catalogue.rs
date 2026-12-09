@@ -123,7 +123,7 @@ pub fn munitions(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -
     for t in entries(pack, "munition")? {
         let name = read::string(t, "name", "munition")?;
         let ctx = format!("munition {name:?}");
-        read::only(t, &["name", "mass_kg", "burst_db", "wire_gap_m", "frag"], &ctx)?;
+        read::only(t, &["name", "mass_kg", "burst_db", "wire_gap_m", "frag", "filler_kg"], &ctx)?;
         let p = |k: &str| param(t, k, None, resolve, &ctx);
         let f = read::table(t, "frag", &ctx)?;
         let fctx = format!("{ctx}.frag");
@@ -135,6 +135,7 @@ pub fn munitions(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -
             mass_kg: p("mass_kg")?,
             burst_db: p("burst_db")?,
             wire_gap_m: p("wire_gap_m")?,
+            filler_kg: if t.get("filler_kg").is_some() { read::num(t, "filler_kg", &ctx)? } else { 0.0 },
             frag: FragSpec { count: q("count")?, mass_median_kg: q("mass_median_kg")?, mass_logsd: q("mass_logsd")?, v0_mps: q("v0_mps")?, decay_m: q("decay_m")?, e_max_j: q("e_max_j")?, burst_height_m: q("burst_height_m")?, radius_m: q("radius_m")? },
         });
     }

@@ -247,4 +247,7 @@ pub struct Munition {
     pub frag: FragSpec,
     /// Width of the gap a burst cuts in a wire belt it lands in, m (0: none).
     pub wire_gap_m: Param,
+    /// High-explosive filling, kg TNT equivalent (0: unknown; walls take no damage from it;
+    /// structures, docs/14 §12).
+    pub filler_kg: f64,
 }

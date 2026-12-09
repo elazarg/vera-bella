@@ -46,6 +46,7 @@ fn timeline(sim: &rb_sim::Sim) {
             Event::Boarded { t, who, platform, .. } => Some((*t, format!("BOARD   {} into {}", name(*who), w.platforms[platform.0 as usize].name))),
             Event::Dismounted { t, who, platform } => Some((*t, format!("BAIL    {} out of {}", name(*who), w.platforms[platform.0 as usize].name))),
             Event::RunOver { t, platform, who } => Some((*t, format!("RUNOVER {} by {}", name(*who), w.platforms[platform.0 as usize].name))),
+            Event::WallDamaged { t, at, state, open_m } => Some((*t, format!("WALL    {} at ({:.0}, {:.0}), {:.1} m open", rb_core::terrain::wall_state_name(*state), at.x, at.y, open_m))),
             _ => None,
         };
         if let Some((t, l)) = line { println!("{:>4}:{:04.1}  {l}", (t / 60.0) as u32, t % 60.0); }

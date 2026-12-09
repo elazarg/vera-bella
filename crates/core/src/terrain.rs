@@ -292,7 +292,112 @@ pub struct Terrain {
     /// Kept only when `rules.believed_maps` is on (a believed map is truth with the changes a man
     /// has not perceived undone: `Terrain::as_known`).
     pub changes: Vec<Change>,
+    /// Going of the vegetation per cell (`Going`): 0 none given (read from the optics, as before
+    /// going existed: `Going::from_optics`), k > 0 the entry `goings[k - 1]`. Empty when no cell
+    /// has any (every cell 0).
+    pub going: Vec<u8>,
+    pub goings: Vec<Going>,
+    /// Damage done to walls (structures, docs/14 §12): one record per spot struck, the
+    /// equivalent contact charge accumulated there. Empty until something strikes a wall with
+    /// `rules.walls_damage`.
+    pub wall_damage: Vec<WallDamage>,
 }
+
+// ------------------------------------------------------------------ going (trafficability)
+//
+// What vegetation does to movement, apart from what it hides (`veg_extinction` is optical). A
+// cell's going is a description of what is on the ground: stems (spacing, trunk diameter, in
+// rows or at random), low growth (brush, crops, bramble), the ground itself, and a road or track
+// through it. Men and vehicles read the same description (`Going::foot`, rb-core platform
+// `vehicle_going_mps`). Scenario files give a `kind` with defaults (`Going::kind`) and may
+// override each field. A cell with none given keeps the law of before: men slowed by the optical
+// extinction (`foot_legacy`), vehicles by the kind inferred from height and extinction
+// (`Going::from_optics`). Grades: D throughout (field manuals and forestry rules of thumb, docs/14 §11).
+
+/// A road or track through a cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Way { #[default] None, Track, Road }
+
+/// Going of a cell's vegetation (see above).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Going {
+    /// Mean spacing of stems (trunks) a vehicle must go round or push over, m (0: none).
+    pub stem_spacing_m: f64,
+    /// Their diameter at breast height, m.
+    pub stem_diam_m: f64,
+    /// Low growth that hinders walking and, less, driving (brush, bramble, standing crops), 0..1.
+    pub brush: f64,
+    /// Speed factor of the ground itself, 0..1 (1 firm; a soft forest floor or wet meadow less).
+    pub ground: f64,
+    pub way: Way,
+}
+
+/// The kinds a scenario may name, with their default going (grade D: stem spacings and
+/// diameters are typical forestry figures, 400-600 stems/ha of 30-40 cm in a mature stand, an
+/// orchard planted 8-10 m apart, a young plantation 1.5 m apart).
+pub const GOING_KINDS: &[&str] = &["open", "crops", "orchard", "hedgerow", "plantation", "forest", "brush", "track", "road"];
+
+impl Going {
+    pub const OPEN: Going = Going { stem_spacing_m: 0.0, stem_diam_m: 0.0, brush: 0.0, ground: 1.0, way: Way::None };
+    /// Defaults of a named kind (`GOING_KINDS`).
+    pub fn kind(name: &str) -> Option<Going> {
+        let g = |s: f64, d: f64, brush: f64, ground: f64| Going { stem_spacing_m: s, stem_diam_m: d, brush, ground, way: Way::None };
+        Some(match name {
+            "open" => Going::OPEN,
+            "crops" => g(0.0, 0.0, 0.1, 1.0),
+            "orchard" => g(9.0, 0.25, 0.05, 1.0),
+            "hedgerow" => g(1.2, 0.15, 0.8, 1.0),
+            "plantation" => g(1.5, 0.08, 0.4, 0.95),
+            "forest" => g(4.5, 0.35, 0.25, 0.9),
+            "brush" => g(2.0, 0.05, 0.4, 1.0),
+            "track" => Going { way: Way::Track, ground: 0.95, ..Going::OPEN },
+            "road" => Going { way: Way::Road, ..Going::OPEN },
+            _ => return None,
+        })
+    }
+    /// The going a cell with no description is taken to have, from its optics (for vehicles; men
+    /// keep `foot_legacy`): tall dense growth a forest, tall thin growth an orchard, low growth
+    /// brush or crops.
+    pub fn from_optics(vh: f64, vk: f64) -> Going {
+        if vk <= 0.0 { Going::OPEN }
+        else if vh > 2.0 { Going::kind(if vk >= 0.1 { "forest" } else { "orchard" }).unwrap() }
+        else if vh > 0.5 { Going::kind(if vk >= 0.08 { "brush" } else { "crops" }).unwrap() }
+        else { Going::OPEN }
+    }
+    /// Speed factor for a man on foot (1 in the open): low growth hinders most, stems a little
+    /// (each metre crossed brings 1/spacing of them to step round), and the ground.
+    pub fn foot(&self) -> f64 {
+        if self.way != Way::None { return self.ground }
+        let stems = if self.stem_spacing_m > 0.0 { 0.5 / self.stem_spacing_m.max(0.5) } else { 0.0 };
+        self.ground / (1.0 + 2.0 * self.brush + stems)
+    }
+}
+
+/// The law of men's speed in vegetation before going existed (from the optics): kept for cells
+/// with no going given, so maps without it move men exactly as before.
+pub fn foot_legacy(vh: f64, vk: f64) -> f64 { if vh > 0.3 { 1.0 / (1.0 + 4.0 * vk) } else { 1.0 } }
+
+/// Damage at one spot of a wall (structures, docs/14 §12): where (on the wall's line), the height
+/// struck, the wall's material and thickness there, and the equivalent contact charge, kg TNT,
+/// accumulated by the bursts and shots that struck it.
+#[derive(Clone, Debug)]
+pub struct WallDamage {
+    pub at: V2,
+    /// Unit vector along the wall.
+    pub along: V2,
+    pub z_m: f64,
+    pub material: Material,
+    pub thickness_m: f64,
+    pub height_m: f64,
+    pub charge_kg: f64,
+    /// State reached: 0 intact (cratered), 1 holed, 2 breached, 3 collapsed.
+    pub state: u8,
+    /// Width of the opening made, m.
+    pub open_m: f64,
+}
+
+/// Name of a `WallDamage::state`.
+pub fn wall_state_name(s: u8) -> &'static str { ["cratered", "holed", "breached", "collapsed"][s.min(3) as usize] }
 
 /// Rules of a map (scenario or pack options). Default: all off, the behaviour before they existed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -303,6 +408,10 @@ pub struct TerrainRules {
     /// Controllers read a believed map, truth minus the changes their man has not perceived
     /// (`crate::believed`). Off: they read the true map.
     pub believed_maps: bool,
+    /// Walls take damage (structures, docs/14 §12): HE bursts, shots and vehicles pushing
+    /// through hole, breach or bring down sections. Off: walls are indestructible except for
+    /// gaps cut on purpose (as before).
+    pub walls_damage: bool,
 }
 
 /// The features a mutation can change.
@@ -475,7 +584,7 @@ impl Terrain {
     pub fn flat(width_m: f64, height_m: f64, cell_m: f64) -> Terrain {
         let nx = (width_m / cell_m).ceil() as usize + 1;
         let ny = (height_m / cell_m).ceil() as usize + 1;
-        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![], version: 0, sight_version: 0, rules: TerrainRules::default(), changes: vec![] }
+        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![], version: 0, sight_version: 0, rules: TerrainRules::default(), changes: vec![], going: vec![], goings: vec![], wall_damage: vec![] }
     }
     pub fn width_m(&self) -> f64 { (self.nx - 1) as f64 * self.cell_m }
     pub fn depth_m(&self) -> f64 { (self.ny - 1) as f64 * self.cell_m }
@@ -505,6 +614,32 @@ impl Terrain {
         let (i, j) = self.cell_of(p);
         let k = self.idx(i, j);
         (self.veg_height_m[k] as f64, self.veg_extinction[k] as f64)
+    }
+    /// Going at p (`Going`): the description given, else the one inferred from the optics.
+    pub fn going_at(&self, p: V2) -> Going {
+        let (i, j) = self.cell_of(p);
+        let k = self.idx(i, j);
+        match self.going.get(k).copied().unwrap_or(0) {
+            0 => Going::from_optics(self.veg_height_m[k] as f64, self.veg_extinction[k] as f64),
+            g => self.goings[g as usize - 1],
+        }
+    }
+    /// Speed factor of a man on foot at p from the vegetation (1 in the open): the going given,
+    /// else the law of before (`foot_legacy`).
+    pub fn foot_going(&self, p: V2) -> f64 {
+        let (i, j) = self.cell_of(p);
+        let k = self.idx(i, j);
+        match self.going.get(k).copied().unwrap_or(0) {
+            0 => foot_legacy(self.veg_height_m[k] as f64, self.veg_extinction[k] as f64),
+            g => self.goings[g as usize - 1].foot(),
+        }
+    }
+    /// Set the going of the cell at grid node (i, j) (scenario builders): its index in `goings`
+    /// (added if new).
+    pub fn set_going(&mut self, k: usize, g: Going) {
+        if self.going.is_empty() { self.going = vec![0; self.nx * self.ny]; }
+        let gi = match self.goings.iter().position(|x| *x == g) { Some(i) => i, None => { assert!(self.goings.len() < 255, "too many kinds of going"); self.goings.push(g); self.goings.len() - 1 } };
+        self.going[k] = (gi + 1) as u8;
     }
     /// Height of the micro-relief fold that masks the lowest part of a man lying (or standing)
     /// at p, m above the ground: uniform in [0, relief_m], fixed per `RELIEF_CELL` square of
@@ -731,6 +866,60 @@ impl Terrain {
         }
     }
 
+    /// Lower every wall on the line through `at` (direction `along`) to `height_m` over `half_m`
+    /// either side of `at`, the lowered piece thickened by `spread_m` (rubble): a hole, a breach
+    /// or a collapse (structures, docs/14 §12). Walls already that low are left; a lowered piece
+    /// under 0.05 m is removed (a clean gap). One change of the features.
+    pub fn lower_span(&mut self, at: V2, along: V2, half_m: f64, height_m: f64, spread_m: f64) {
+        let along = along.norm();
+        self.mutate(at, Touch::Walls, |tr| {
+            let mut out = Vec::with_capacity(tr.walls.len() + 2);
+            for w in std::mem::take(&mut tr.walls) {
+                let len = w.a.dist(w.b);
+                if len < 1e-6 || w.height_m <= height_m { out.push(w); continue }
+                let dir = (w.b - w.a) * (1.0 / len);
+                let c = (at - w.a).dot(dir);
+                let off = (at - w.a).dot(dir.perp()).abs();
+                let (s0, s1) = ((c - half_m).max(0.0), (c + half_m).min(len));
+                if off > 0.5 * w.thickness_m + 0.3 || dir.cross(along).abs() > 0.2 || s1 <= s0 { out.push(w); continue }
+                if s0 > 1e-3 { out.push(Wall { b: w.a + dir * s0, ..w.clone() }); }
+                if height_m >= 0.05 { out.push(Wall { a: w.a + dir * s0, b: w.a + dir * s1, height_m, thickness_m: w.thickness_m + spread_m, ..w.clone() }); }
+                if s1 < len - 1e-3 { out.push(Wall { a: w.a + dir * s1, ..w.clone() }); }
+            }
+            tr.walls = out;
+        });
+    }
+
+    /// A span of the wall line through `at` (direction `along`) comes down: every piece on the
+    /// line is cut away over `half_m` either side of `at` (whatever its height: holes, sills,
+    /// gaps) and one heap of rubble `height_m` high and `spread_m` thicker than the wall is put
+    /// in its place, within the line's extent (structures, docs/14 §12). One change.
+    pub fn rubble_span(&mut self, at: V2, along: V2, half_m: f64, height_m: f64, spread_m: f64) {
+        let along = along.norm();
+        self.mutate(at, Touch::Walls, |tr| {
+            let mut out = Vec::with_capacity(tr.walls.len() + 2);
+            let (mut lo, mut hi, mut heap): (f64, f64, Option<Wall>) = (f64::INFINITY, f64::NEG_INFINITY, None);
+            for w in std::mem::take(&mut tr.walls) {
+                let len = w.a.dist(w.b);
+                if len < 1e-6 { out.push(w); continue }
+                let dir = (w.b - w.a) * (1.0 / len);
+                let c = (at - w.a).dot(dir);
+                let off = (at - w.a).dot(dir.perp()).abs();
+                let (s0, s1) = ((c - half_m).max(0.0), (c + half_m).min(len));
+                if off > 0.5 * w.thickness_m + 0.3 || dir.cross(along).abs() > 0.2 || s1 <= s0 { out.push(w); continue }
+                if s0 > 1e-3 { out.push(Wall { b: w.a + dir * s0, ..w.clone() }); }
+                if s1 < len - 1e-3 { out.push(Wall { a: w.a + dir * s1, ..w.clone() }); }
+                // The heap's extent along `along` from `at`.
+                for p in [w.a + dir * s0, w.a + dir * s1] { let u = (p - at).dot(along); lo = lo.min(u); hi = hi.max(u); }
+                if heap.as_ref().is_none_or(|h| w.thickness_m > h.thickness_m) { heap = Some(w.clone()); }
+            }
+            if let Some(h) = heap {
+                if height_m >= 0.05 && hi > lo { out.push(Wall { a: at + along * lo, b: at + along * hi, height_m, thickness_m: h.thickness_m + spread_m, ..h }); }
+            }
+            tr.walls = out;
+        });
+    }
+
     /// Nearest point within `radius` that is behind a wall relative to `threat` (cover search).
     /// Returns None if there is no wall nearby. Simple M1 helper for doctrine.
     pub fn cover_near(&self, p: V2, threat: V2, radius: f64) -> Option<V2> {
@@ -846,7 +1035,7 @@ impl Terrain {
     }
     fn clone_rasters(&self) -> Terrain {
         Terrain { cell_m: self.cell_m, nx: self.nx, ny: self.ny, height_m: self.height_m.clone(), veg_height_m: self.veg_height_m.clone(), veg_extinction: self.veg_extinction.clone(),
-            walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: self.relief_m, obstacles: vec![], version: self.version, sight_version: self.sight_version, rules: self.rules, changes: vec![] }
+            walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: self.relief_m, obstacles: vec![], version: self.version, sight_version: self.sight_version, rules: self.rules, changes: vec![], going: self.going.clone(), goings: self.goings.clone(), wall_damage: vec![] }
     }
 
     /// The speed limit walls put on a man at `p` heading `dir` (None: any heading), m/s, with

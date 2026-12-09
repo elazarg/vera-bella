@@ -116,12 +116,18 @@ pub fn terrain(m: &MapDef) -> Terrain {
     let mut t = Terrain::flat(m.width_m, m.depth_m, m.cell_m);
     match m.relief { Relief::None => {} Relief::OpenField => t.relief_m = rb_core::terrain::RELIEF_OPEN_FIELD.v(), Relief::M(v) => t.relief_m = v }
     t.rules.walls_block = m.walls_block;
+    t.rules.walls_damage = m.walls_damage;
     if m.height.is_some() || !m.vegetation.is_empty() {
         for j in 0..t.ny { for i in 0..t.nx {
             let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
             let k = j * t.nx + i;
             if let Some(h) = &m.height { t.height_m[k] = h.eval(x, y) as f32; }
-            for v in &m.vegetation { if v.area.holds(x, y) { t.veg_height_m[k] = v.height_m; t.veg_extinction[k] = v.extinction; } }
+            for v in &m.vegetation {
+                if !v.area.holds(x, y) { continue }
+                if let Some((h, e)) = v.optics { t.veg_height_m[k] = h; t.veg_extinction[k] = e; }
+                // Going given: set; optics alone: the law read from them (as before going).
+                match v.going { Some(g) => t.set_going(k, g), None => if let Some(x) = t.going.get_mut(k) { *x = 0 } }
+            }
         }}
     }
     t.walls.extend(m.walls.iter().cloned());

@@ -62,6 +62,9 @@ pub enum Event {
     PlatformState { t: Time, platform: crate::platform::PlatformId, what: String },
     Boarded { t: Time, who: PersonId, platform: crate::platform::PlatformId, slot: u8 },
     Dismounted { t: Time, who: PersonId, platform: crate::platform::PlatformId },
+    /// A wall was damaged (structures, docs/14 §12): where, the state reached (1 holed,
+    /// 2 breached, 3 collapsed) and the width opened, m.
+    WallDamaged { t: Time, at: V2, state: u8, open_m: f64 },
     /// A vehicle drove over a man who could not get out of its way.
     RunOver { t: Time, platform: crate::platform::PlatformId, who: PersonId },
 }

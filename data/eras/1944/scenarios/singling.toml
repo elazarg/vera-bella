@@ -38,6 +38,8 @@ size_m = [1800, 3000]
 cell_m = 4
 relief = "open_field"
 walls_block = true
+# Walls take damage: HE, shot and tanks pushing through (docs/14 §12).
+walls_damage = true
 # Hill 356 (US support) to the south, the village on the lower slope, an open valley north of
 # it and the ridge at y ~ 2750, ~15 m above the valley.
 height = "8 * exp(-((y - 200) / 500)^2) + 0.002 * (1600 - abs(y - 1600)) + 15 * exp(-((y - 2760) / 170)^2) + 0.6 * sin(x / 140) * cos(y / 230)"
@@ -47,12 +49,14 @@ label = "orchards south of the village"
 where = "600 <= x && x < 1250 && 1390 <= y && y < 1500"
 height_m = 5.0
 extinction = 0.05
+kind = "orchard"
 
 [[map.vegetation]]
 label = "trees in the gardens and yards"
 where = "520 <= x && x < 1290 && 1548 <= y && y < 1582 && sin(x / 23) > 0.6"
 height_m = 7.0
 extinction = 0.08
+kind = "orchard"
 
 [[map.wall]]
 label = "hedge south of the town (the infantry dismount behind it)"

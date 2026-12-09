@@ -64,13 +64,18 @@ because the vehicle's own policy governs them.
   - `Traverse(bearing)`, and `FireMount{mount, at, round, rounds}`, which is laid and fired by
     the mount's operator seat whoever orders it.
 - **Movement** runs after the men's, each tick:
-  - the hull turns toward the destination at the type's turn rate and slows to pivot;
-  - speed is the cross-country speed × vegetation (woods slow it hard) × slope (zero beyond the
-    type's maximum slope), capped by acceleration and by braking distance;
+  - sent somewhere new, it plans a least-time route round costly going and walls it cannot
+    cross (§11), and follows its waypoints;
+  - the hull turns toward the next point at the type's turn rate and slows to pivot;
+  - speed is the speed of the going at the hull's front (§11: road, track, open, weaving among
+    stems, pushing them over, or none) × slope (zero beyond the type's maximum slope), capped by
+    acceleration and by braking distance;
   - **walls:** walls ≤ 0.8 m are climbed at 1 m/s. A material in the type's breach table
     (hedges: 10 s) holds the vehicle for the breach time, then a gap of hull width + 1 m is cut
-    (`Terrain::cut_gaps`, which bumps `sight_version`). Any other wall stops it, so tanks stop
-    at banks and stone;
+    (`Terrain::cut_gaps`, which bumps `sight_version`). A free-standing masonry wall small
+    enough (`push_wall_m2`) is pushed down into rubble (§12). Any other wall stops it, so tanks
+    stop at banks and house fronts;
+  - it burns fuel; out of fuel it cannot move (§13);
   - **other vehicles:** hull capsules may not overlap;
   - **men in the path:** an able man on foot steps aside. The vehicle halts for a friendly man
     who cannot. An enemy who cannot is run over (`RunOver` event, a crushing wound), unless he
@@ -404,3 +409,147 @@ whole vehicle, and its parts are hard-wired:
    node parameters in the data.
 
 The one consistency check so far is §7.3: perception coarse against fine, on Singling.
+
+## 11. Going and routes (rb-core `terrain::Going`, `platform::vehicle_going_mps`; rb-sim `kernel/platform_route.rs`)
+
+**The fault.** Vehicles read the vegetation's *optical* extinction as if it were density
+(`1/(1 + 3k)` with k per metre: an orchard, k = 0.05, cost 13 %), so tanks crossed orchards and
+woods almost as fast as fields. What hides a tank and what stops it are different properties.
+
+**Going.** A cell's vegetation now has a second description, its going, apart from its optics:
+
+| Field | Meaning |
+|---|---|
+| `stem_spacing_m`, `stem_diam_m` | mean spacing of stems (trunks) and their diameter at breast height |
+| `brush` | low growth that hinders walking and, less, driving (brush, bramble, standing crops), 0-1 |
+| `ground` | speed factor of the ground itself (soft forest floor, wet meadow), 0-1 |
+| `way` | `road` or `track` through the cell |
+
+Scenario files give `kind` (defaults below) and may override any field. An entry may give
+going without optics (a track through a wood keeps the wood's optics), optics without going
+(the law of before), or both. `rb check-pack` refuses an unknown kind and values out of range.
+
+| Kind | Stems: spacing, diameter | Brush | Ground | Men | Sherman | Panther |
+|---|---|---|---|---|---|---|
+| open | none | 0 | 1 | 1.00 | 5.6 m/s | 6.7 m/s |
+| crops | none | 0.1 | 1 | 0.83 | 5.3 | 6.4 |
+| orchard | 9 m, 0.25 m | 0.05 | 1 | 0.87 | 2.2 (weaves) | 1.8 |
+| hedgerow | 1.2 m, 0.15 m | 0.8 | 1 | 0.33 | 0.15 (fells) | 0.18 |
+| plantation | 1.5 m, 0.08 m | 0.4 | 0.95 | 0.45 | 0.72 (fells) | 0.83 |
+| forest | 4.5 m, 0.35 m | 0.25 | 0.9 | 0.56 | 0 (cannot) | 0 |
+| brush | 2 m, 0.05 m | 0.4 | 1 | 0.49 | 1.8 (fells) | 2.1 |
+| track / road | none | 0 | 0.95 / 1 | 0.95 / 1 | 5.3 / 11.7 | 6.4 / 12.8 |
+
+Grades: D throughout (typical forestry figures: a mature stand 400-600 stems/ha of 30-40 cm, an
+orchard planted 8-10 m apart, a young plantation 1.5 m apart; "a medium tank can knock down
+trees up to about 8 in."; walking in a wood with undergrowth at half pace).
+
+**The law for a hull** (`vehicle_going_mps`, shared: the route planner uses it, and doctrine may):
+- road: road speed × ground; track: cross-country speed × ground;
+- among stems: the mean free path for its width is λ = spacing² / (hull width + trunk). With
+  λ ≥ 1.5 hull lengths it weaves at 0.08 λ per second (grade T/D: an orchard at 8 km/h for a
+  Sherman); else, if the trunks are no thicker than it can push over (`fell_m`, default 0.2 m at
+  30 t as √mass), it fells its way: with f = d / fell_m, speed 1 / (f / 1.5 m/s + (1 − f) /
+  cross-country speed + trees per metre × 4 s × f²) (a crawl among the largest it can fell,
+  nearly full speed through saplings); else it cannot pass;
+- then × ground / (1 + 0.5 brush).
+
+A hull already in ground it cannot cross (it started there) creeps out at 0.3 m/s; speed is
+read at its front, so it stops at a forest edge rather than nosing in.
+
+**Men** read the same description: speed × ground / (1 + 2 brush + 0.5 / spacing). A cell
+with no going given keeps the old law from the optics (`1/(1 + 4k)` above 0.3 m), so every map
+written before is unchanged for men. For vehicles such a cell is taken as forest (tall, k ≥ 0.1),
+orchard (tall, thinner), brush or crops (low), or open (`Going::from_optics`), never again as a
+fraction of the optics.
+
+**Routes.** Sent somewhere new (more than 10 m from the last destination planned for), a
+vehicle plans a least-time route (A*, 8 m grid, searched within 300 m or half the distance
+beyond the box of start and goal): legs cost their driving time from the going and slope
+sampled every 4 m, plus 2 s for a wall climbed and the breach or push time for one cut or
+pushed through; a wall it cannot cross, or going it cannot enter, closes the leg. The path is
+straightened wherever a straight leg costs no more than 5 % over the path, and dropped
+altogether when the straight line is as good (open ground: no planning). If the goal cannot be
+reached it goes to the reachable point nearest it. The reactive detour round a wall stays as the
+fallback. Infantry routes do not yet use going (they route round walls only).
+
+## 12. Structures: walls take damage (rb-effects `structures`; docs/09 WP 3.9, first slice)
+
+**The fault.** HE burst on a wall's face and the wall stood as before.
+
+**Model.** With `[map] walls_damage = true` (rb-core `TerrainRules::walls_damage`; off by
+default, so maps written before are unchanged), a wall is struck at *spots*. Each spot (on one
+wall line, within 1 m plus half its opening) accumulates an equivalent contact charge, kg TNT:
+
+- an HE burst: the nearest piece of each wall line within its reach takes
+  `P × (1 − r/R₀)³`, where P is the filler × 0.5 (`SHELL_COUPLING`, grade T/D: a shell's case
+  and an instantaneous fuze waste much of it on a wall), R₀ its breaching radius in that
+  material and r the stand-off from the face (a burst within 0.3 m of the face counts as on
+  it; above the wall's top or below its foot counts vertically). Tank HE (impact fuze),
+  infantry AT warheads and area fire (`[[munition]] filler_kg`) all go through it;
+- a shot that goes through (AP, APCR): the charge that would hole the wall about its calibre
+  at the far face (a loophole);
+- a vehicle pushing through a wall it can (§2): the span comes down at once.
+
+From the charge, the US Army breaching formula P = R³ K C (FM 5-25, 1945, see docs/13 §8) gives
+the depth R the damage reaches. Below the thickness t the spot is only cratered. Through it,
+the hole's width at the far face, 2√(R² − t²), sets the state:
+
+| State | When | What changes |
+|---|---|---|
+| cratered | R < t | nothing but the record |
+| holed | opening < 0.6 m | the span over the hole is lowered to its sill (sight and fire through) |
+| breached | opening ≥ 0.6 m (a man) | as holed; men climb through over the sill |
+| collapsed | opening ≥ max(1.2 m, 0.4 × height) | a span of twice the opening (≥ 3 m) becomes a heap of rubble: ¼ of the height + 0.2 m (≤ 1.2 m), 0.3 × height thicker; rubble is not brought down again |
+
+The geometry goes through the mutation API (`Terrain::lower_span`, `Terrain::rubble_span`), so
+`version` and `sight_version` move and sight, cover and the vehicles' routes see it. Hedges are
+not damaged by this law (they are cut through, as before). Each change is logged
+(`Event::WallDamaged`: `rb run --log` WALL lines, replay `events2` kind `wall`).
+
+**What a wall takes** (good masonry, contact bursts on one spot; 75 mm HE M48 0.67 kg TNT,
+105 mm HE M1 2.18 kg):
+
+| Wall | First hole | Man-sized breach | Collapse |
+|---|---|---|---|
+| garden wall, stone 0.4 m × 1.2 m | 5 × 75 mm (2 × 105 mm) | 10 × 75 mm (3 × 105 mm) | 29 × 75 mm (9 × 105 mm) |
+| house front, stone 0.6 m × 6 m | 17 × 75 mm (5 × 105 mm) | 23 × 75 mm (7 × 105 mm) | needs a 2.4 m opening: 180 × 75 mm (56 × 105 mm) |
+| brick, 0.25 m × 2.5 m | 1 × 75 mm | 4 × 75 mm (2 × 105 mm) | 17 × 75 mm (5 × 105 mm) |
+
+A hole leaves less to hit: a round through it bursts beyond, so a breach is widened by rounds on
+its edges, as gunners did. A shot of 75 mm through a 0.25 m brick wall leaves a 7.5 cm hole.
+
+**Limits.** A hole is a slot from its sill to the wall's top (walls have no upper edge per
+span); a spot keeps the height of its first strike; holes narrower than a man still let him
+"climb" through (the walking code does not check the opening's width); roofs, floors and
+interiors are not modelled.
+
+**Drill.** `drill-tank-he` now has `walls_damage`: lane 1's 1.2 m garden wall.
+
+## 13. Fuel and ammunition
+
+**Fuel** (`mobility.fuel = { capacity_l, road_l_km, cross_l_km, idle_l_h }`, optional: a type
+without it is not tracked). The coarse law (`Sim::burn_fuel`): while the engine runs (an able
+man aboard, not knocked out), a vehicle burns litres per km driven (road rate on a road cell,
+else the cross-country rate × √(cross-country speed / the speed the going allows), up to 3×) or
+per hour idling, and counts engine seconds (`Platform::engine_s`). A fuel component destroyed
+leaks its share of what is aboard (capacity split evenly over the fuel components) at 1 L/s.
+Out of fuel it cannot move ("out of fuel" in the log). A fine model would draw per tank (the
+fuel components are there); nothing needs it yet.
+
+| Type | Capacity | Road | Cross-country | Idling |
+|---|---|---|---|---|
+| M4A3(75)W, M4A3(76)W | 636 L (A) | 4.0 L/km (B: ~100 mi) | 6.5 L/km (D) | 10 L/h (D) |
+| Pz IV H | 470 L (A) | 2.2 L/km (B: 210 km) | 3.6 L/km (B: 130 km) | 7 L/h (D) |
+| Panther A, G | 730 L (A) | 3.65 L/km (B: 200 km) | 7.3 L/km (B: 100 km) | 15 L/h (D) |
+| StuG III G | 310 L (A) | 2.0 L/km (B: 155 km) | 3.3 L/km (B: 95 km) | 7 L/h (D) |
+
+At these rates a 30-minute battle costs a tank 10-30 L: fuel does not bind in Singling or
+Kommerscheidt; it will in a day's march or a counter-attack after one.
+
+**Ammunition** counts were already exact: a round is taken from stowage when loaded and when a
+different type is loaded the one in the breech goes back; an MG's belt loses each round fired.
+
+**Replay.** `pstat` records gain a last field, fuel aboard in whole litres (−1: not tracked)
+(render/SCHEMA.md).
+

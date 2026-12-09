@@ -114,7 +114,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
         };
         let m = sub(t, "mobility", &ctx)?;
         let mc = format!("{ctx}.mobility");
-        read::only(m, &["road_mps", "cross_mps", "reverse_mps", "turn_deg_s", "turret_deg_s", "max_slope_deg", "accel_mps2", "mass_t", "moving_db", "idle_db", "breach"], &mc)?;
+        read::only(m, &["road_mps", "cross_mps", "reverse_mps", "turn_deg_s", "turret_deg_s", "max_slope_deg", "accel_mps2", "mass_t", "moving_db", "idle_db", "breach", "fell_m", "push_wall_m2", "fuel"], &mc)?;
         let mut breach = vec![];
         if let Some(b) = m.get("breach") {
             let b = b.as_table().ok_or_else(|| Error(format!("{mc}.breach: a table of material = seconds")))?;
@@ -126,6 +126,24 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
             turn_rad_s: deg("turn_deg_s", "rad/s")?, turret_rad_s: deg("turret_deg_s", "rad/s")?, max_slope: deg("max_slope_deg", "rad")?,
             accel_mps2: pv.p(m, "accel_mps2", "m/s2", &mc)?, mass_t: pv.p(m, "mass_t", "t", &mc)?, breach,
             moving_db: pv.p(m, "moving_db", "dB SPL @1m", &mc)?, idle_db: pv.p(m, "idle_db", "dB SPL @1m", &mc)?,
+            // Largest trunk pushed over: given, else 0.2 m at 30 t, as the square root of the
+            // mass (grade D: "a medium tank knocks down trees up to 8 in.", docs/14 §11).
+            fell_m: if m.get("fell_m").is_some() { pv.p(m, "fell_m", "m", &mc)? } else {
+                let mt = read::num(m, "mass_t", &mc)?;
+                Param::new(0.2 * (mt / 30.0).max(0.0).sqrt(), "m", Grade::D, "0.2 m at 30 t, as sqrt(mass) (docs/14 §11)")
+            },
+            push_wall_m2: if m.get("push_wall_m2").is_some() { read::num(m, "push_wall_m2", &mc)? } else { 0.0 },
+            fuel: match m.get("fuel") {
+                None => None,
+                Some(_) => {
+                    let f = sub(m, "fuel", &mc)?;
+                    let fc = format!("{mc}.fuel");
+                    read::only(f, &["capacity_l", "road_l_km", "cross_l_km", "idle_l_h"], &fc)?;
+                    let spec = FuelSpec { capacity_l: pv.p(f, "capacity_l", "L", &fc)?, road_l_km: pv.p(f, "road_l_km", "L/km", &fc)?, cross_l_km: pv.p(f, "cross_l_km", "L/km", &fc)?, idle_l_h: pv.p(f, "idle_l_h", "L/h", &fc)? };
+                    if spec.capacity_l.v() <= 0.0 || spec.road_l_km.v() < 0.0 || spec.cross_l_km.v() < 0.0 || spec.idle_l_h.v() < 0.0 { return Err(Error(format!("{fc}: capacity > 0 and rates >= 0"))) }
+                    Some(spec)
+                }
+            },
         };
         let mut plates = vec![];
         for (i, p) in list(t, "plates", &ctx)?.into_iter().enumerate() {

@@ -46,6 +46,9 @@ pub const REFINE_HIT_S: f64 = 60.0;
 /// (grade D: tanks climb 0.6-0.9 m steps).
 pub const CLIMB_MPS: f64 = 1.0;
 pub const CLIMB_MAX_M: f64 = 0.8;
+/// A holed fuel tank leaks at this rate, L/s (grade D: a tank of 150-200 L through a fragment
+/// hole low down empties in a few minutes).
+pub const FUEL_LEAK_LPS: f64 = 1.0;
 
 fn able(p: &rb_core::person::Person) -> bool { p.can_act() && !p.is_casualty() }
 
@@ -358,6 +361,15 @@ impl Sim {
         self.w.log.push(Event::PlatformShot { t, platform: pid, mount: m as u8, by: op, round: weapon.name, from: muzzle.xy(), aim: aim2 });
         self.w.person_mut(op).nerve.last_fire_t = t;
         self.w.person_mut(op).last_shot_t = t;
+        // A shot holes the walls it goes through (structures; only with `walls_damage`).
+        if matches!(kind, Some(RoundKind::Ap | RoundKind::Apcr)) && self.w.terrain.rules.walls_damage {
+            let cal = self.w.catalogue.round(rid.unwrap()).calibre_mm;
+            for o in &outcomes {
+                let Some(end) = o.end else { continue };
+                let d = rb_effects::structures::shot_through(&mut self.w.terrain, muzzle, end, cal);
+                self.walls_damaged(d);
+            }
+        }
         // A high-explosive round bursts where it ends (on the ground, a wall or a vehicle).
         if kind == Some(RoundKind::He) {
             let rt = self.w.catalogue.round(rid.unwrap()).clone();
@@ -388,6 +400,11 @@ impl Sim {
             (at.xy() - (at.xy() - from).norm() * 0.3, f2)
         } else { (at.xy(), *frag) };
         let outs = if self.w.blank_fire { vec![] } else { self.models.ballistics.shell(&self.w, by, xy, &f2, rng) };
+        // Walls near the burst take its blast (structures; only with `walls_damage`).
+        if !self.w.blank_fire && self.w.terrain.rules.walls_damage {
+            let d = rb_effects::structures::blast(&mut self.w.terrain, xy.with_z(at.z), rt.filler_kg);
+            self.walls_damaged(d);
+        }
         let db = 185.0;
         self.w.noise.recent.push(Sound { pos: at.xy(), db_1m: db, t, source: Some(by), kind: SoundKind::Explosion });
         self.stimuli.push(Stimulus::Blast { at: at.xy(), db_1m: db });
@@ -406,6 +423,12 @@ impl Sim {
         outs
     }
 
+    /// Log the walls damaged (structures) and let the men's maps know (the terrain version moved).
+    pub(super) fn walls_damaged(&mut self, d: Vec<rb_effects::structures::Damage>) {
+        let t = self.w.t;
+        for x in d { self.w.log.push(Event::WallDamaged { t, at: x.at, state: x.state, open_m: x.open_m }); }
+    }
+
     fn crew_shock(&mut self, pid: PlatformId, by: PersonId, miss_m: f64, from: V2) {
         let crew: Vec<PersonId> = self.w.platform(pid).crew.iter().flatten().copied().filter(|&c| self.w.aboard_of(c).is_some()).collect();
         for c in crew { self.stimuli.push(Stimulus::NearMiss { shooter: by, victim: c, miss_m, supersonic: true, from }); }
@@ -418,8 +441,16 @@ impl Sim {
         let pl = self.w.platform_mut(pid);
         let was_move = pl.can_move(&ty);
         let was_gun = pl.gun_ok(&ty);
+        let already = pl.components[c] == CompState::Destroyed;
         pl.components[c] = CompState::Destroyed;
         let mut notes = vec![why.to_string()];
+        // A holed fuel tank leaks its share of what is aboard (the type's fuel split evenly
+        // over its fuel components).
+        if !already && ty.components[c].kind == ComponentKind::Fuel && pl.fuel_l.is_finite() {
+            let n = ty.components.iter().filter(|x| x.kind == ComponentKind::Fuel).count().max(1) as f64;
+            pl.fuel_leak_l += pl.fuel_l / n;
+            notes.push("fuel leaking".into());
+        }
         if !pl.can_move(&ty) && was_move { notes.push("mobility kill".into()); pl.move_to = None; }
         if !pl.gun_ok(&ty) && was_gun { notes.push("firepower kill".into()); }
         if fire && pl.burning.is_none() {
@@ -575,15 +606,14 @@ impl Sim {
         }
     }
 
-    /// Terrain speed of a vehicle at `p` heading `dir`: cross-country speed reduced by woods and
-    /// slope (0 on a slope steeper than it climbs).
+    /// Terrain speed of a vehicle at `p` heading `dir` (going and slope, `platform_route`): read
+    /// at the hull's front; a hull already in ground it cannot cross creeps out of it.
     fn terrain_speed(&self, ty: &PlatformType, p: V2, dir: V2) -> f64 {
-        let (vh, vk) = self.w.terrain.veg_at(p);
-        let veg = if vh > 2.0 { 1.0 / (1.0 + 3.0 * vk) } else if vh > 0.5 { 1.0 / (1.0 + vk) } else { 1.0 };
-        let slope = self.w.terrain.slope(p, dir);
-        let max = ty.mobility.max_slope.v().tan();
-        let sl = if slope > max { 0.0 } else if slope > 0.0 { 1.0 - 0.6 * slope / max } else { 1.0 };
-        ty.mobility.cross_mps.v() * veg * sl
+        let t = &self.w.terrain;
+        let front = t.clamp(p + dir * (0.5 * ty.hull.length_m));
+        let v = super::platform_route::ground_speed(t, ty, front, dir);
+        if v > 0.0 { return v }
+        if super::platform_route::ground_speed(t, ty, p, dir) <= 0.0 { super::platform_route::CREEP_MPS } else { 0.0 }
     }
 
     fn platform_move(&mut self, i: usize, dt: f64) {
@@ -604,16 +634,31 @@ impl Sim {
         let mut v_target = 0.0;
         let mut heading = pl.heading;
         let accel = ty.mobility.accel_mps2.v();
-        let mobile = driver_ok && pl.can_move(&ty) && !pl.knocked_out;
-        // The next point: the first waypoint of a detour round a wall, else the destination.
+        let mobile = driver_ok && pl.can_move(&ty) && !pl.knocked_out && pl.fuel_l > 0.0;
+        // Its route: planned round costly going and walls when it is sent somewhere new
+        // (`platform_route`), dropped when it has nowhere to go.
+        match pl.move_to {
+            Some(dest) if mobile && pl.route_for.is_none_or(|r| r.dist(dest) > super::platform_route::REPLAN_M) => {
+                let route = super::platform_route::plan(&self.w.terrain, &ty, pl.pos, dest);
+                let pm = &mut self.w.platforms[i];
+                pm.route = route; pm.route_for = Some(dest);
+            }
+            None if pl.route_for.is_some() => { let pm = &mut self.w.platforms[i]; pm.route.clear(); pm.route_for = None; }
+            _ => {}
+        }
+        let pl = &self.w.platforms[i];
+        // The next point: the first waypoint of a detour round a wall, else of its route, else the destination.
         if mobile && pl.detour.first().is_some_and(|w0| w0.dist(pl.pos) < 3.0) { self.w.platforms[i].detour.remove(0); }
         let pl = &self.w.platforms[i];
+        if mobile && pl.detour.is_empty() && pl.route.len() > 1 && pl.route.first().is_some_and(|w0| w0.dist(pl.pos) < 4.0) { self.w.platforms[i].route.remove(0); }
+        let pl = &self.w.platforms[i];
         let rev = pl.reversing;
-        let target = if pl.move_to.is_some() { pl.detour.first().copied().or(pl.move_to) } else { None };
+        let ways = !pl.detour.is_empty() || pl.route.len() > 1;
+        let target = if pl.move_to.is_some() { pl.detour.first().copied().or(pl.route.first().copied()).or(pl.move_to) } else { None };
         if let (Some(dest), true) = (target, mobile) {
             let d = dest - pl.pos;
             let dist = d.len();
-            if dist < 1.5 && pl.detour.is_empty() { let pm = &mut self.w.platforms[i]; pm.move_to = None; pm.reversing = false; } else {
+            if dist < 1.5 && !ways { let pm = &mut self.w.platforms[i]; pm.move_to = None; pm.reversing = false; pm.route.clear(); } else {
                 // Reversing: the hull's rear toward the place.
                 let want = if rev { (V2::ZERO - d).angle() } else { d.angle() };
                 let dh = rb_core::geom::angle_diff(want, heading);
@@ -621,7 +666,7 @@ impl Sim {
                 heading += dh.clamp(-step, step);
                 let dir = V2::from_angle(heading);
                 let cmd = if rev { ty.mobility.reverse_mps.v() } else if pl.speed_cmd > 0.0 { pl.speed_cmd } else { f64::INFINITY };
-                v_target = self.terrain_speed(&ty, pl.pos, if rev { V2::ZERO - dir } else { dir }).min(cmd).min((2.0 * accel * dist.max(if pl.detour.is_empty() { 0.0 } else { 10.0 })).sqrt());
+                v_target = self.terrain_speed(&ty, pl.pos, if rev { V2::ZERO - dir } else { dir }).min(cmd).min((2.0 * accel * dist.max(if ways { 10.0 } else { 0.0 })).sqrt());
                 // Turning hard: it slows to pivot (grade D).
                 if dh.abs() > 0.8 { v_target *= 0.2; } else if dh.abs() > 0.3 { v_target *= 0.6; }
                 if rev { v_target = -v_target; }
@@ -649,14 +694,17 @@ impl Sim {
             self.w.terrain.for_walls_crossing(a, b, |wi, w| {
                 if rb_core::geom::seg_intersect(a, b, w.a, w.b).is_some() && hit.is_none_or(|h| w.height_m > h.1) { hit = Some((wi, w.height_m, w.material)); }
             });
-            if let Some((wi, h, mat)) = hit {
-                if h <= CLIMB_MAX_M { speed = speed.clamp(-CLIMB_MPS, CLIMB_MPS); next = pl.pos + dir * (speed * dt); }
-                else if let (Some(&(_, secs)), true) = (ty.mobility.breach.iter().find(|b| b.0 == mat), speed > 0.0) {
+            if let Some((wi, _, mat)) = hit {
+                let pass = super::platform_route::wall_pass(&ty, &self.w.terrain.walls[wi]);
+                if pass == super::platform_route::WallPass::Climb { speed = speed.clamp(-CLIMB_MPS, CLIMB_MPS); next = pl.pos + dir * (speed * dt); }
+                else if let (super::platform_route::WallPass::Cut(secs) | super::platform_route::WallPass::Push(secs), true) = (pass, speed > 0.0) {
                     match self.w.platforms[i].breaching {
                         Some((w0, done)) if w0 == wi && t >= done => {
-                            let w = &self.w.terrain.walls[wi];
+                            let w = self.w.terrain.walls[wi].clone();
                             let at = { let (_, u) = rb_core::geom::seg_intersect(a, b, w.a, w.b).unwrap_or((0.0, 0.5)); w.a.lerp(w.b, u) };
-                            self.w.terrain.cut_gaps(mat, &[at], ty.hull.width_m + 1.0);
+                            // A hedge is cut through (a gap); masonry is pushed down (rubble, structures).
+                            if let super::platform_route::WallPass::Push(_) = pass { rb_effects::structures::pushed_through(&mut self.w.terrain, &w, at, ty.hull.width_m + 1.0); }
+                            else { self.w.terrain.cut_gaps(mat, &[at], ty.hull.width_m + 1.0); }
                             self.w.platforms[i].breaching = None;
                             self.w.log.push(Event::PlatformState { t, platform: pid, what: format!("breached {mat:?}") });
                         }
@@ -716,10 +764,12 @@ impl Sim {
                 }
             }
         }
+        let moved = next.dist(self.w.platforms[i].pos);
         let pl = &mut self.w.platforms[i];
         pl.heading = rb_core::geom::angle_diff(heading, 0.0);
         pl.speed = speed;
         pl.pos = self.w.terrain.clamp(next);
+        self.burn_fuel(i, &ty, driver_ok, moved, dt);
         // The crew are carried: each at his seat, facing the way his part faces.
         let pl = self.w.platforms[i].clone();
         for (s, c) in pl.crew.iter().enumerate() {
@@ -733,6 +783,40 @@ impl Sim {
         }
     }
 
+    /// Fuel (docs/14 §13), the coarse law: while its engine runs (a man able aboard, not knocked
+    /// out, fuel left) it burns litres per km driven (road or cross-country, more where the going
+    /// holds it to a fraction of its speed: × √(cross speed / speed the going allows), to 3×) or
+    /// per hour idling; holed tanks leak their contents. Out of fuel it cannot move.
+    fn burn_fuel(&mut self, i: usize, ty: &PlatformType, driver_ok: bool, moved_m: f64, dt: f64) {
+        let Some(f) = ty.mobility.fuel else { return };
+        let t = self.w.t;
+        let pl = &self.w.platforms[i];
+        let before = pl.fuel_l;
+        if before <= 0.0 { return }
+        let running = !pl.knocked_out && !pl.destroyed && (driver_ok || able_aboard(&self.w, pl) > 0);
+        let mut used = 0.0;
+        if running {
+            if moved_m > 0.05 {
+                let g = self.w.terrain.going_at(pl.pos);
+                let per_km = if g.way == rb_core::terrain::Way::Road { f.road_l_km.v() } else {
+                    let v = vehicle_going_mps(ty, &g).max(1e-3);
+                    f.cross_l_km.v() * (ty.mobility.cross_mps.v() / v).sqrt().clamp(1.0, 3.0)
+                };
+                used += per_km * moved_m / 1000.0;
+            } else { used += f.idle_l_h.v() * dt / 3600.0; }
+        }
+        let leak = pl.fuel_leak_l.min(FUEL_LEAK_LPS * dt);
+        let pm = &mut self.w.platforms[i];
+        if running { pm.engine_s += dt; }
+        pm.fuel_leak_l -= leak;
+        pm.fuel_l = (pm.fuel_l - used - leak).max(0.0);
+        if pm.fuel_l <= 0.0 {
+            pm.move_to = None; pm.speed = 0.0;
+            let pid = pm.id;
+            self.w.log.push(Event::PlatformState { t, platform: pid, what: "out of fuel".into() });
+        }
+    }
+
     /// Waypoints round wall `wi` for a vehicle of type `ty` at `pos` bound for `dest`: through
     /// the passage beyond one of its ends (a free end, or a gap to the next wall it cannot cross
     /// on about the same line, wide enough for the hull), the one of least total distance.
@@ -743,7 +827,7 @@ impl Sim {
         if len < 1e-6 { return vec![] }
         let u = (w.b - w.a) * (1.0 / len);
         let need = ty.hull.width_m + 1.0;
-        let blocks = |o: &rb_core::terrain::Wall| o.height_m > CLIMB_MAX_M && !ty.mobility.breach.iter().any(|b| b.0 == o.material);
+        let blocks = |o: &rb_core::terrain::Wall| super::platform_route::wall_pass(ty, o) == super::platform_route::WallPass::Block;
         let mut best: Option<(f64, V2)> = None;
         for (end, out) in [(w.a, V2::ZERO - u), (w.b, u)] {
             // The gap beyond this end: to the nearest end of another blocking wall near the line.

@@ -145,6 +145,58 @@ pub struct Mobility {
     /// Engine and tracks at speed, dB at 1 m (sound for hearing and masking); idling.
     pub moving_db: Param,
     pub idle_db: Param,
+    /// Largest trunk it pushes over, m (diameter at breast height; going, docs/14 §11).
+    pub fell_m: Param,
+    /// Masonry it pushes through: a wall of stone or brick whose thickness × height is at most
+    /// this, m² (0: none; structures, docs/14 §12).
+    pub push_wall_m2: f64,
+    /// Fuel (None: not tracked).
+    pub fuel: Option<FuelSpec>,
+}
+
+/// Fuel of a vehicle type (docs/14 §13): capacity, use per km on roads and across country, and
+/// idling per hour. The coarse law: litres per km driven (road or cross-country, more in heavy
+/// going) or per hour idling; a fine model would draw per tank (`ComponentKind::Fuel`).
+#[derive(Clone, Copy, Debug)]
+pub struct FuelSpec { pub capacity_l: Param, pub road_l_km: Param, pub cross_l_km: Param, pub idle_l_h: Param }
+
+/// Weaving between stems: speed per metre of mean free path, 1/s (grade T/D: an orchard at
+/// 8 km/h for a medium tank).
+pub const WEAVE_PER_S: f64 = 0.08;
+/// Weaving needs a mean free path of this many hull lengths; below it the vehicle must push
+/// the stems over or cannot pass.
+pub const WEAVE_MIN_LENGTHS: f64 = 1.5;
+/// Pushing stems over: speed between them at the largest diameter it can fell (a crawl; less
+/// thick, nearer cross-country speed), m/s, and seconds per trunk at that diameter (∝ diameter²)
+/// (grade D: "a crawl" in tank manuals).
+pub const FELL_CRAWL_MPS: f64 = 1.5;
+pub const FELL_S: f64 = 4.0;
+
+/// Speed of a vehicle of type `ty` through going `g` on the level, m/s (0: it cannot pass): road
+/// speed on a road, cross-country speed on a track or in the open; among stems it weaves if
+/// their mean free path (spacing² over its width plus a trunk) is long enough, else pushes them
+/// over at a crawl if it can, else cannot pass; brush and the ground slow it further. The
+/// shared route-cost law (vehicles' routes, and doctrine if it wants one).
+pub fn vehicle_going_mps(ty: &PlatformType, g: &crate::terrain::Going) -> f64 {
+    use crate::terrain::Way;
+    let m = &ty.mobility;
+    let cross = m.cross_mps.v();
+    match g.way { Way::Road => return m.road_mps.v() * g.ground, Way::Track => return cross * g.ground, Way::None => {} }
+    let mut v = cross;
+    if g.stem_spacing_m > 0.0 {
+        let (s, d, w) = (g.stem_spacing_m, g.stem_diam_m, ty.hull.width_m);
+        let free = s * s / (w + d);
+        v = if free >= WEAVE_MIN_LENGTHS * ty.hull.length_m { (WEAVE_PER_S * free).min(cross) }
+            else if d <= m.fell_m.v() {
+                // Between trunks: from cross-country speed for saplings to a crawl at the largest
+                // it fells; then the time to push each over.
+                let f = d / m.fell_m.v().max(1e-3);
+                let per_m = (w + d) / (s * s);
+                (1.0 / (f / FELL_CRAWL_MPS + (1.0 - f) / cross + per_m * FELL_S * f * f)).min(cross)
+            }
+            else { 0.0 };
+    }
+    v * g.ground / (1.0 + 0.5 * g.brush)
 }
 
 #[derive(Clone, Debug)]
@@ -330,6 +382,15 @@ pub struct Platform {
     pub reversing: bool,
     /// Waypoints round a wall it cannot cross, taken before `move_to` (first is next).
     pub detour: Vec<V2>,
+    /// Its planned route to `route_for` (waypoints round costly going and walls, first is next).
+    pub route: Vec<V2>,
+    pub route_for: Option<V2>,
+    /// Fuel aboard, litres (infinite when the type does not track it), and litres still to leak
+    /// from holed tanks.
+    pub fuel_l: f64,
+    pub fuel_leak_l: f64,
+    /// Engine running time, s.
+    pub engine_s: f64,
 }
 impl Platform {
     /// A vehicle of type `ty` at `pos` heading `heading`, crewless, its mounts stowed, every
@@ -338,7 +399,8 @@ impl Platform {
         Platform { id, ty: tyid, name, side, unit: None, pos, heading, turret_az: 0.0, turret_to: 0.0, speed: 0.0, move_to: None, speed_cmd: 0.0,
             crew: vec![None; ty.slots.len()], hatch_open: vec![false; ty.slots.len()], mounts: ty.mounts.iter().map(initial_mount).collect(),
             components: vec![CompState::Ok; ty.components.len()], burning: None, destroyed: false, knocked_out: false, coarse: false, refined_at: 0.0,
-            breaching: None, hits: vec![], last_fired: -1e9, target: false, slew_to: None, reversing: false, detour: vec![] }
+            breaching: None, hits: vec![], last_fired: -1e9, target: false, slew_to: None, reversing: false, detour: vec![],
+            route: vec![], route_for: None, fuel_l: ty.mobility.fuel.map_or(f64::INFINITY, |f| f.capacity_l.v()), fuel_leak_l: 0.0, engine_s: 0.0 }
     }
     pub fn can_move(&self, ty: &PlatformType) -> bool {
         !self.destroyed && !ty.components.iter().zip(&self.components).any(|(c, s)| c.kind.mobility() && *s == CompState::Destroyed)

@@ -13,7 +13,7 @@ use crate::{err, Error, Pack, Result, Table, Value};
 use rb_core::c2::{Command, Task};
 use rb_core::org::{Billet, Echelon, Formation};
 use rb_core::person::{Pace, Posture};
-use rb_core::terrain::{Excavation, Material, Obstacle, Wall};
+use rb_core::terrain::{Excavation, Going, Material, Obstacle, Wall, Way};
 use rb_core::world::SmokeKind;
 use rb_core::V2;
 use std::cell::RefCell;
@@ -115,13 +115,21 @@ pub struct MapDef {
     pub late_gaps: Vec<Gap>,
     /// Walls block movement (rb-core `TerrainRules::walls_block`, docs/09 WP 3.2); default off.
     pub walls_block: bool,
+    /// Walls take damage (rb-core `TerrainRules::walls_damage`, docs/14 §12); default off.
+    pub walls_damage: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Relief { None, OpenField, M(f64) }
 
 #[derive(Clone, Debug)]
-pub struct Vegetation { pub area: Expr, pub height_m: f32, pub extinction: f32 }
+pub struct Vegetation {
+    pub area: Expr,
+    /// Optics (None: the entry leaves what is there, e.g. a track through a wood).
+    pub optics: Option<(f32, f32)>,
+    /// Going (trafficability, rb-core terrain `Going`): None keeps the law read from the optics.
+    pub going: Option<Going>,
+}
 
 #[derive(Clone, Debug)]
 pub struct Gap { pub material: Material, pub at: Vec<V2>, pub width_m: f64 }
@@ -511,7 +519,7 @@ fn opt_quality(t: &'static Table, ctx: &str) -> Result<Option<QualityDef>> { t.g
 
 fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     let ctx = "map";
-    c.only(t, &["size_m", "cell_m", "relief", "height", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block"], ctx);
+    c.only(t, &["size_m", "cell_m", "relief", "height", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block", "walls_damage"], ctx);
     let (width_m, depth_m) = read::pair(read::get(t, "size_m", ctx)?, "map.size_m")?;
     if width_m <= 0.0 || depth_m <= 0.0 || width_m > 20_000.0 || depth_m > 20_000.0 { return err("map.size_m: each side must be in (0, 20000] m") }
     (c.width, c.depth) = (width_m, depth_m);
@@ -525,8 +533,8 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     let height = t.get("height").and_then(|_| c.ok(expr(t, "height", ctx)));
     let mut vegetation = vec![];
     for (vc, v) in c.ok(tables(t, "vegetation", ctx)).unwrap_or_default() {
-        c.only(v, &["label", "where", "height_m", "extinction"], &vc);
-        if let Some(x) = c.ok((|| Ok(Vegetation { area: expr(v, "where", &vc)?, height_m: num32(v, "height_m", &vc)?, extinction: num32(v, "extinction", &vc)? }))()) { vegetation.push(x) }
+        c.only(v, &["label", "where", "height_m", "extinction", "kind", "stem_spacing_m", "stem_diam_m", "brush", "ground", "way"], &vc);
+        if let Some(x) = c.ok(vegetation_entry(v, &vc)) { vegetation.push(x) }
     }
     let mut walls = vec![];
     for (wc, w) in c.ok(tables(t, "wall", ctx)).unwrap_or_default() {
@@ -572,7 +580,41 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
         if let Some((x, late)) = c.ok(r) { if late { late_gaps.push(x) } else { gaps.push(x) } }
     }
     let walls_block = c.ok(read::opt_bool(t, "walls_block", ctx)).unwrap_or(false);
-    Ok(MapDef { width_m, depth_m, cell_m, relief, height, vegetation, walls, excavations, obstacles, gaps, late_gaps, walls_block })
+    let walls_damage = c.ok(read::opt_bool(t, "walls_damage", ctx)).unwrap_or(false);
+    Ok(MapDef { width_m, depth_m, cell_m, relief, height, vegetation, walls, excavations, obstacles, gaps, late_gaps, walls_block, walls_damage })
+}
+
+/// A `[[map.vegetation]]` entry: optics (`height_m`, `extinction`, both or neither) and going
+/// (`kind` with its defaults, each field overridable; docs/14 §11). One of the two is needed.
+fn vegetation_entry(v: &Table, vc: &str) -> Result<Vegetation> {
+    let area = expr(v, "where", vc)?;
+    let optics = match (v.get("height_m").is_some(), v.get("extinction").is_some()) {
+        (true, true) => {
+            let (h, k) = (num32(v, "height_m", vc)?, num32(v, "extinction", vc)?);
+            if h < 0.0 || k < 0.0 { return err(format!("{vc}: height_m and extinction must be >= 0")) }
+            Some((h, k))
+        }
+        (false, false) => None,
+        _ => return err(format!("{vc}: height_m and extinction go together")),
+    };
+    let fields = ["stem_spacing_m", "stem_diam_m", "brush", "ground", "way"];
+    let kind = opt_str(v, "kind", vc)?;
+    let going = if kind.is_none() && !fields.iter().any(|f| v.get(f).is_some()) { None } else {
+        let mut g = match kind {
+            Some(k) => Going::kind(k).ok_or_else(|| Error(format!("{vc}.kind: {k:?}: one of {}", rb_core::terrain::GOING_KINDS.join(", "))))?,
+            None => Going::OPEN,
+        };
+        if let Some(x) = opt_num(v, "stem_spacing_m", vc)? { if !(x == 0.0 || (0.3..=100.0).contains(&x)) { return err(format!("{vc}.stem_spacing_m: 0 (none) or 0.3-100 m")) } g.stem_spacing_m = x; }
+        if let Some(x) = opt_num(v, "stem_diam_m", vc)? { if !(0.0..=3.0).contains(&x) { return err(format!("{vc}.stem_diam_m: 0-3 m")) } g.stem_diam_m = x; }
+        if let Some(x) = opt_num(v, "brush", vc)? { if !(0.0..=1.0).contains(&x) { return err(format!("{vc}.brush: 0-1")) } g.brush = x; }
+        if let Some(x) = opt_num(v, "ground", vc)? { if !(0.05..=1.0).contains(&x) { return err(format!("{vc}.ground: 0.05-1")) } g.ground = x; }
+        if let Some(w) = opt_str(v, "way", vc)? { g.way = match w { "none" => Way::None, "track" => Way::Track, "road" => Way::Road, _ => return err(format!("{vc}.way: none, track or road")) }; }
+        if g.stem_spacing_m > 0.0 && g.stem_diam_m <= 0.0 { return err(format!("{vc}: stems need stem_diam_m > 0")) }
+        if g.stem_spacing_m > 0.0 && g.stem_diam_m >= g.stem_spacing_m { return err(format!("{vc}: stem_diam_m must be under stem_spacing_m")) }
+        Some(g)
+    };
+    if optics.is_none() && going.is_none() { return err(format!("{vc}: give height_m and extinction, or a kind (going), or both")) }
+    Ok(Vegetation { area, optics, going })
 }
 
 /// A trench's centre line: `trace = [[x, y], ...]`, or `zigzag = { from, to, legs, swing_m }`

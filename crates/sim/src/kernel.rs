@@ -8,6 +8,7 @@ use crate::stats::Stats;
 mod musket;
 mod walls;
 pub mod platform;
+pub mod platform_route;
 mod platform_senses;
 /// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
 pub use rb_senses::par;
@@ -1236,8 +1237,8 @@ impl Sim {
             } else { d * (1.0 / dist) };
             let p = &self.w.persons[i];
             let slope = self.w.terrain.slope(p.pos, dir);
-            let (vh, vk) = self.w.terrain.veg_at(p.pos);
-            let veg = if vh > 0.3 { 1.0 / (1.0 + 4.0 * vk) } else { 1.0 };
+            // Vegetation: the cell's going (rb-core terrain `Going`, the law of before where none is given).
+            let veg = self.w.terrain.foot_going(p.pos);
             // Tobler-style slope factor normalised to 1 on the flat (grade D adaptation for foot troops).
             let slope_f = ((-3.5 * (slope + 0.05).abs()).exp() / (-0.175f64).exp()).min(1.0);
             let load = p.kit.carried_kg;
@@ -1360,6 +1361,13 @@ impl Sim {
                 self.stimuli.push(Stimulus::Blast { at, db_1m });
                 self.w.log.push(Event::Detonation { t, at });
                 if gap > 0.0 { self.w.terrain.cut_obstacles(at, gap); }
+                // Walls near the burst take its blast (structures, docs/14 §12; only with `walls_damage`).
+                let filler = self.w.fires[k].munition.filler_kg;
+                if self.w.terrain.rules.walls_damage && filler > 0.0 && !self.w.blank_fire {
+                    let z = self.w.terrain.ground(at) + frag.burst_height_m.v();
+                    let d = rb_effects::structures::blast(&mut self.w.terrain, at.with_z(z), filler);
+                    self.walls_damaged(d);
+                }
                 let side = self.w.person(by).side.0 as usize;
                 self.stats.area_rounds[side] += 1;
                 self.resolve_area(by, at, outcomes, &mut rng);

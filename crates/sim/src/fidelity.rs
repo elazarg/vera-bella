@@ -484,10 +484,7 @@ pub fn steer(sim: &mut Sim, u: UnitId, to: Option<V2>, pace: Pace) {
 }
 
 /// Vegetation speed factor of the kernel's movement law at `p` (1 in the open).
-fn veg_factor(tr: &Terrain, p: V2) -> f64 {
-    let (vh, vk) = tr.veg_at(p);
-    if vh > 0.3 { 1.0 / (1.0 + 4.0 * vk) } else { 1.0 }
-}
+fn veg_factor(tr: &Terrain, p: V2) -> f64 { tr.foot_going(p) }
 
 /// Does going from `a` to `b` cross a terrain transition the element does not represent?
 fn transition(sim: &Sim, a: V2, b: V2) -> bool {

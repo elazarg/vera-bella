@@ -33,6 +33,7 @@ size_m = [2000, 2400]
 cell_m = 4
 relief = "open_field"
 walls_block = true
+walls_damage = true
 # The village on the lower slope; the open slope rises SE toward Schmidt (~1 km), a draw
 # curving up to the SE from the village's south-east.
 height = "0.02 * (2400 - y) * 0.5 + 0.01 * x - 6 * exp(-((x - 0.5 * y - 800) / 60)^2) * (y < 1300) + 0.5 * sin(x / 120) * cos(y / 170)"
@@ -42,18 +43,21 @@ label = "wood west of the village (the tanks' draw)"
 where = "x < 560 && 1300 <= y && y < 1800"
 height_m = 16.0
 extinction = 0.12
+kind = "forest"
 
 [[map.vegetation]]
 label = "brush in the south-east draw"
 where = "abs(x - 0.5 * y - 800) < 40 && y < 1250 && 500 <= y"
 height_m = 3.0
 extinction = 0.05
+kind = "brush"
 
 [[map.vegetation]]
 label = "orchard north of the village (battalion CP)"
 where = "850 <= x && x < 1150 && 1460 <= y && y < 1560"
 height_m = 5.0
 extinction = 0.05
+kind = "orchard"
 
 [[map.wall]]
 label = "house"

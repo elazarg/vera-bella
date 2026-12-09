@@ -2,21 +2,23 @@
 # mixed ground (open field, a gentle rise, a wood, a hedge they push through), then meet three
 # Pz IV H range targets (no crew; the section holds its fire on the drive, then from 150 s
 # fires from the firing line) at about 300, 650 and 1000 m, one side-on: hits,
-# penetrations and kills against range. Format: docs/11-scenario-authoring.md, `[[platform]]`
+# penetrations and kills against range. Three more stand off the line of advance (40° left at
+# ~400 m, 70° right at ~500 m side-on, abeam right at ~750 m) so the turrets traverse and switch
+# targets (docs/14 §6). Format: docs/11-scenario-authoring.md, `[[platform]]`
 # docs/14 §4.
 order = 320
 title = "Tank section: drive and range shoot"
-subtitle = "Two Shermans, mixed ground, targets at 300-1000 m"
+subtitle = "Two Shermans, mixed ground, six targets at 300-1000 m, ahead and to the flanks"
 section = "drill"
 group = "Vehicles"
-summary = "Training field: two M4A3(75)W drive 600 m over open ground, past a wood and through a hedge, then engage three Pz IV H targets at 300, 650 and 1000 m"
+summary = "Training field: two M4A3(75)W drive 600 m over open ground, past a wood and through a hedge, then engage six Pz IV H targets at 300-1000 m, three ahead and three off to the left and right"
 
 [gallery]
 limit_s = 600
 seeds = 1
 
 [map]
-size_m = [600, 1900]
+size_m = [1300, 1900]
 cell_m = 4
 relief = "open_field"
 walls_block = true
@@ -27,6 +29,7 @@ label = "wood west of the route"
 where = "x < 200 && 250 <= y && y < 450"
 height_m = 14.0
 extinction = 0.12
+kind = "forest"
 
 [[map.wall]]
 label = "hedge across the route"
@@ -118,6 +121,30 @@ type = "Pz.Kpfw. IV Ausf. H"
 side = "german"
 at = [400, 1700]
 facing = "south"
+target = true
+
+[[platform]]
+label = "Target 400 m, half left"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [20, 1000]
+facing = "south"
+target = true
+
+[[platform]]
+label = "Target 500 m, right, side-on"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [800, 900]
+facing = "north"
+target = true
+
+[[platform]]
+label = "Target 750 m, abeam right"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [1100, 720]
+facing = "west"
 target = true
 
 [outcome]

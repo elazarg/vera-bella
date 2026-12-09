@@ -33,6 +33,7 @@ label = "orchards south of the village"
 where = "300 <= x && x < 900 && 1050 <= y && y < 1150"
 height_m = 5.0
 extinction = 0.05
+kind = "orchard"
 
 [[map.wall]]
 label = "garden walls south of the street (4 ft concrete)"

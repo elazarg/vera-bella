@@ -121,7 +121,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     // v3 (additive, docs/14): vehicle tracks, one sample a second, only when there are vehicles.
     let mut ptrack: Vec<String> = vec![];
     // Vehicle shots (every mount) and per-vehicle state records written when they change
-    // (crew by seat, hatches, parts, ammunition; speed), render/SCHEMA.md `pshots`, `pstat`.
+    // (crew by seat, hatches, parts, ammunition, fuel; speed), render/SCHEMA.md `pshots`, `pstat`.
     let mut pshots: Vec<String> = vec![];
     let mut pstat: Vec<String> = vec![];
     let mut pstat_last: Vec<String> = vec![];
@@ -262,7 +262,9 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                         let st: Vec<String> = m.stowed.iter().map(|(r, n)| format!("[\"{}\",{}]", esc(w.catalogue.round(*r).name), n)).collect();
                         format!("[\"{}\",[{}],{}]", m.loaded.map_or(String::new(), |r| esc(w.catalogue.round(r).name)), st.join(","), m.belt)
                     }).collect();
-                    let rec = format!("{:.1},[{}],[{}],\"{}\",[{}]", (p.speed * 2.0).round() / 2.0, crew.join(","), hatch.join(","), comps, ammo.join(","));
+                    // Fuel aboard, whole litres (-1: not tracked; docs/14 §13), after the ammunition.
+                    let fuel = if p.fuel_l.is_finite() { p.fuel_l.floor() as i64 } else { -1 };
+                    let rec = format!("{:.1},[{}],[{}],\"{}\",[{}],{}", (p.speed * 2.0).round() / 2.0, crew.join(","), hatch.join(","), comps, ammo.join(","), fuel);
                     if rec != pstat_last[k] { pstat.push(format!("[{:.1},{},{}]", w.t, k, rec)); pstat_last[k] = rec; }
                 }
             }
@@ -307,6 +309,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             Event::PlatformState { t, platform, what } => Some((*t, format!("{}: {}", w.platforms[platform.0 as usize].name, what), "vehicle", None, None)),
             Event::Dismounted { t, who, platform } => Some((*t, format!("{} gets out of {}", name(*who), w.platforms[platform.0 as usize].name), "vehicle", Some(*who), None)),
             Event::RunOver { t, platform, who } => Some((*t, format!("{} run over by {}", name(*who), w.platforms[platform.0 as usize].name), "vehicle", Some(*who), None)),
+            Event::WallDamaged { t, at, state, open_m } => Some((*t, format!("wall {} at ({:.0}, {:.0}), {:.1} m open", rb_core::terrain::wall_state_name(*state), at.x, at.y, open_m), "wall", None, None)),
             _ => None,
         };
         if let Some((t, l, kind, a, b)) = l {

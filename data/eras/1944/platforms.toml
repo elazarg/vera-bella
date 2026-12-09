@@ -24,6 +24,15 @@
 # - The draft's `inherits` (M4A3(76)W from M4A3(75)W) is written out in full.
 # - Left out: smoke rounds, the StuG's Gr. 38 HL/C and the Pz IV's and Panther's Schuerzen (spaced
 #   skirts against rifles and rockets, not modelled), the Panther's 40 mm roof over the driver.
+# - Going, walls and fuel (docs/14 §11-12), grade D unless stated: `fell_m` (largest trunk pushed
+#   over) is left to its default, 0.2 m at 30 t as sqrt(mass) ("a medium tank can knock down
+#   trees up to about 8 in."). `push_wall_m2`: a free-standing masonry wall of thickness x height
+#   up to this is pushed down (~0.016 m2 per tonne: a Sherman goes through a 1 m x 0.45 m garden
+#   wall, not a house front). `fuel`: capacity (A: M4A3 168 US gal = 636 L, Hunnicutt; Pz IV H
+#   470 L, StuG III G 310 L, Panther 730 L, Jentz / Doyle & Jentz); litres per km from the road and
+#   cross-country ranges (B: M4A3 ~100 mi on roads; Pz IV 210 / 130 km, StuG 155 / 95 km, Panther
+#   200 / 100 km); M4A3 cross-country as 60 % of its road range (D); idling per hour (D: a
+#   V-8 or V-12 petrol engine of 400-700 hp at fast idle, 7-15 L/h).
 # Grades: each entry's `grade` applies to its numbers (the draft grades value by value; where it
 # mixes, the weakest grade of the numbers that matter is given and the draft holds the detail).
 
@@ -226,7 +235,7 @@ grade = "D"
 source = "drafts/platforms.toml m4a3_75w (hunnicutt, tm9_759; positions D scaled from drawings)"
 hull = { length_m = 5.88, width_m = 2.62, height_m = 1.48, clearance_m = 0.40 }
 turret = { length_m = 2.3, width_m = 1.9, height_m = 0.85, ring_x_m = 0.35 }
-mobility = { road_mps = 11.7, cross_mps = 5.6, reverse_mps = 2.5, turn_deg_s = 20, turret_deg_s = 24, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 31.6, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 } }
+mobility = { road_mps = 11.7, cross_mps = 5.6, reverse_mps = 2.5, turn_deg_s = 20, turret_deg_s = 24, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 31.6, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.5, fuel = { capacity_l = 636, road_l_km = 4.0, cross_l_km = 6.5, idle_l_h = 10 } }
 plates = [
   { part = "hull", face = "front", mm = 63.5, slope_deg = 47, z = [1.05, 1.88] },
   { part = "hull", face = "front", mm = 75, slope_deg = 40, quality = 0.9, z = [0.40, 1.05] },
@@ -276,7 +285,7 @@ grade = "D"
 source = "drafts/platforms.toml pz4_h (doyle_jentz_p4; positions D scaled from drawings); Schuerzen (5 mm spaced skirts) left out"
 hull = { length_m = 5.89, width_m = 2.88, height_m = 1.25, clearance_m = 0.45 }
 turret = { length_m = 2.05, width_m = 1.9, height_m = 0.85, ring_x_m = 0.10 }
-mobility = { road_mps = 10.6, cross_mps = 5.6, reverse_mps = 2.0, turn_deg_s = 18, turret_deg_s = 18, max_slope_deg = 30, accel_mps2 = 0.7, mass_t = 25.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 } }
+mobility = { road_mps = 10.6, cross_mps = 5.6, reverse_mps = 2.0, turn_deg_s = 18, turret_deg_s = 18, max_slope_deg = 30, accel_mps2 = 0.7, mass_t = 25.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.4, fuel = { capacity_l = 470, road_l_km = 2.2, cross_l_km = 3.6, idle_l_h = 7 } }
 plates = [
   { part = "hull", face = "front", mm = 80, slope_deg = 10, z = [1.15, 1.70] },
   { part = "hull", face = "front", mm = 25, slope_deg = 72, z = [0.95, 1.15] },
@@ -328,7 +337,7 @@ grade = "D"
 source = "drafts/platforms.toml m4a3_76w (hunnicutt, zaloga_at); T23 turret plates D (cast, 0-40 deg); positions as the 75W"
 hull = { length_m = 5.88, width_m = 2.62, height_m = 1.48, clearance_m = 0.40 }
 turret = { length_m = 2.4, width_m = 2.0, height_m = 0.9, ring_x_m = 0.35 }
-mobility = { road_mps = 11.7, cross_mps = 5.6, reverse_mps = 2.5, turn_deg_s = 20, turret_deg_s = 24, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 32.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 } }
+mobility = { road_mps = 11.7, cross_mps = 5.6, reverse_mps = 2.5, turn_deg_s = 20, turret_deg_s = 24, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 32.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.5, fuel = { capacity_l = 636, road_l_km = 4.0, cross_l_km = 6.5, idle_l_h = 10 } }
 plates = [
   { part = "hull", face = "front", mm = 63.5, slope_deg = 47, z = [1.05, 1.88] },
   { part = "hull", face = "front", mm = 75, slope_deg = 40, quality = 0.9, z = [0.40, 1.05] },
@@ -383,7 +392,7 @@ grade = "D"
 source = "drafts/platforms.toml panther_a (jentz_panther; plates A, positions D scaled from drawings); turret traverse D (power traverse 24 deg/s at full engine speed, ~6 at idle: 10 taken as a fighting mean, docs/13 §2.5)"
 hull = { length_m = 6.87, width_m = 3.27, height_m = 1.40, clearance_m = 0.50 }
 turret = { length_m = 2.5, width_m = 2.1, height_m = 0.85, ring_x_m = 0.20 }
-mobility = { road_mps = 12.8, cross_mps = 6.7, reverse_mps = 1.2, turn_deg_s = 15, turret_deg_s = 10, max_slope_deg = 35, accel_mps2 = 0.7, mass_t = 44.8, moving_db = 114, idle_db = 96, breach = { hedge = 8.0 } }
+mobility = { road_mps = 12.8, cross_mps = 6.7, reverse_mps = 1.2, turn_deg_s = 15, turret_deg_s = 10, max_slope_deg = 35, accel_mps2 = 0.7, mass_t = 44.8, moving_db = 114, idle_db = 96, breach = { hedge = 8.0 }, push_wall_m2 = 0.7, fuel = { capacity_l = 730, road_l_km = 3.65, cross_l_km = 7.3, idle_l_h = 15 } }
 plates = [
   { part = "hull", face = "front", mm = 80, slope_deg = 55, z = [1.10, 1.90] },
   { part = "hull", face = "front", mm = 60, slope_deg = 55, z = [0.50, 1.10] },
@@ -437,7 +446,7 @@ grade = "D"
 source = "drafts/platforms.toml panther_a variant note (jentz_panther: G hull sides 50 at 30, nose 50, 82 rounds); else as the Ausf. A"
 hull = { length_m = 6.87, width_m = 3.27, height_m = 1.40, clearance_m = 0.50 }
 turret = { length_m = 2.5, width_m = 2.1, height_m = 0.85, ring_x_m = 0.20 }
-mobility = { road_mps = 12.8, cross_mps = 6.7, reverse_mps = 1.2, turn_deg_s = 15, turret_deg_s = 10, max_slope_deg = 35, accel_mps2 = 0.7, mass_t = 45.5, moving_db = 114, idle_db = 96, breach = { hedge = 8.0 } }
+mobility = { road_mps = 12.8, cross_mps = 6.7, reverse_mps = 1.2, turn_deg_s = 15, turret_deg_s = 10, max_slope_deg = 35, accel_mps2 = 0.7, mass_t = 45.5, moving_db = 114, idle_db = 96, breach = { hedge = 8.0 }, push_wall_m2 = 0.7, fuel = { capacity_l = 730, road_l_km = 3.65, cross_l_km = 7.3, idle_l_h = 15 } }
 plates = [
   { part = "hull", face = "front", mm = 80, slope_deg = 55, z = [1.10, 1.90] },
   { part = "hull", face = "front", mm = 50, slope_deg = 55, z = [0.50, 1.10] },
@@ -493,7 +502,7 @@ class = "assault_gun"
 grade = "D"
 source = "drafts/platforms.toml stug3_g (spielberger_stug; plates A, positions D); hull slew 15 deg/s D"
 hull = { length_m = 5.40, width_m = 2.95, height_m = 1.60, clearance_m = 0.40 }
-mobility = { road_mps = 11.1, cross_mps = 5.6, reverse_mps = 2.0, turn_deg_s = 15, turret_deg_s = 0, max_slope_deg = 30, accel_mps2 = 0.7, mass_t = 23.9, moving_db = 110, idle_db = 93, breach = { hedge = 10.0 } }
+mobility = { road_mps = 11.1, cross_mps = 5.6, reverse_mps = 2.0, turn_deg_s = 15, turret_deg_s = 0, max_slope_deg = 30, accel_mps2 = 0.7, mass_t = 23.9, moving_db = 110, idle_db = 93, breach = { hedge = 10.0 }, push_wall_m2 = 0.4, fuel = { capacity_l = 310, road_l_km = 2.0, cross_l_km = 3.3, idle_l_h = 7 } }
 plates = [
   { part = "hull", face = "front", mm = 80, slope_deg = 10, z = [1.20, 2.00] },
   { part = "hull", face = "front", mm = 80, slope_deg = 21, z = [0.40, 1.20] },
