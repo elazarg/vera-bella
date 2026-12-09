@@ -1,14 +1,17 @@
 # drill-tank-he: what a tank's high explosive does to infantry (docs/13 §2.3, docs/14 §6.3).
 # Three lanes 1,500 m apart: in each a Sherman at the halt engages a German platoon 300 m away
 # with HE on the platoon's position (support by fire) for four minutes: behind a 1.2 m garden wall (lane 1), in the
-# open (lane 2), in a trench (lane 3). The platoons hold their fire and stay. Read with
-# `rb run --log`: casualties from fragments (hits at under 60 m from a burst) per HE round.
+# open (lane 2), in a trench (lane 3). A measurement drill with static target platoons: they are
+# ordered to hold and not fire, and at 300 m they are beyond the reach of their own anti-tank
+# weapons and of the reactions to tanks (docs/15), so they neither move away nor stalk; what
+# infantry do about a tank is in the battles, not here. Read with `rb run --log`: casualties
+# from fragments (hits at under 60 m from a burst) per HE round.
 order = 324
-title = "Tank HE against infantry"
+title = "Tank HE against static target platoons"
 subtitle = "Behind a wall, in the open, in a trench, at 300 m"
 section = "drill"
 group = "Vehicles"
-summary = "Training field: three Shermans fire HE and MG for four minutes at platoons 300 m away behind a wall, in the open and in a trench"
+summary = "Measurement drill, static target platoons (ordered to hold and not fire): three Shermans fire HE and MG for four minutes at platoons 300 m away behind a wall, in the open and in a trench"
 
 [gallery]
 limit_s = 240

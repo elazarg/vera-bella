@@ -9,6 +9,21 @@ smoke = "Nb.Hgr. 39"
 
 # German rifle platoon (Schützenzug, 1944 pattern, simplified): Zugtrupp of 4 and three
 # 10-man Gruppen, in line (Schützenkette) across the given frontage.
+# Anti-tank means (docs/15-combined-arms.md), as `second` (a weapon slung besides his own):
+# - Panzerfaust: issued as ammunition, not by table, in great numbers from autumn 1944
+#   (production about a million a month by November 1944); companies kept a stock and handed
+#   them to riflemen (Zaloga, Panzerfaust and Panzerschreck, Osprey New Vanguard, 2006; grade D
+#   for the number): one Panzerfaust 60 a squad here, three a platoon (two a squad put a third
+#   of Singling's tank losses on infantry AT against a source naming none: refit, docs/15 §6). The Panzerfaust 30 of the
+#   summer of 1944 is not modelled (the 60 stands in).
+# - Close assault: a bundled charge (geballte Ladung) of stick-grenade heads made up in each
+#   squad (Merkblatt "Panzernahbekaempfung", 1944; grade C for the practice): one a squad. The
+#   Hafthohlladung 3 (weapons.toml) was withdrawn in 1944 and is given only by scenarios.
+# - Panzerschreck: in the regiment's Panzerjaeger company (36-54 launchers in teams of two,
+#   KStN 1944, attached to the rifle companies in defence; grade C): teams in the scenarios, not
+#   in this table.
+# - Radio: rifle platoons had none (company and battalion by telephone and runner); armoured
+#   Panzergrenadier platoons in SPW had the vehicle sets (not modelled: no SPW).
 [unit.german_platoon]
 army = "german"
 name = "Zug"
@@ -45,9 +60,9 @@ members = [
     { role = "Rifleman", weapon = "Kar 98k", spare = 60, only = "no_mg" },
     { role = "Rifleman", weapon = "Kar 98k", spare = 60, only = "no_mg" },
     { role = "Rifleman", weapon = "Kar 98k", spare = 60, only = "no_mg" },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, second = "Panzerfaust 60" },
     { role = "Rifleman", weapon = "Kar 98k", spare = 60 },
-    { role = "Rifleman", weapon = "Kar 98k", spare = 60 },
-    { role = "Rifleman", weapon = "Kar 98k", spare = 60 },
+    { role = "Rifleman", weapon = "Kar 98k", spare = 60, second = "Geballte Ladung" },
     { role = "Rifleman", weapon = "Kar 98k", spare = 60 },
     { role = "Rifleman", weapon = "Kar 98k", spare = 60 },
 ]

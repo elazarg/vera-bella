@@ -19,6 +19,18 @@ grenade = "Mk II"
 smoke = "M8 HC"
 
 # US rifle platoon (T/O&E 7-17, 1944), simplified: HQ of 5 and three 12-man squads.
+#
+# Anti-tank means and radio (docs/15-combined-arms.md), as `second` (a weapon slung besides his
+# own) and `radio`:
+# - Bazooka: T/O&E 7-17 (26 Feb 1944) gave the rifle company 5 rocket launchers M9/M1A1 with no
+#   crews of their own, issued at the company commander's discretion, as a rule one to each
+#   rifle platoon (grade B for the count, C for who carried it: here the platoon guide, with 2
+#   spare rockets; his assistant's rockets are not modelled).
+# - Rifle grenades: the squad's grenadier fired the M7 launcher from his M1; anti-tank M9A1
+#   grenades were carried with the fragmentation ones (FM 7-10, 1944; grade C): 3 here.
+# - Radio: T/O&E 7-17 (1944) gave the rifle company six SCR-536 "handie-talkies", one to each
+#   platoon headquarters (grade B); on the infantry net, not the tanks' (rb-comms).
+# Sticky and Gammon grenades were British and airborne issue, not the rifle company's (not given).
 [unit.us_platoon]
 army = "us"
 name = "1st Platoon"
@@ -32,9 +44,9 @@ step_m = 4.0
 jitter_m = 1.0
 grenades = 2
 members = [
-    { role = "PlatoonLeader", weapon = "M1 carbine", spare = 45 },
+    { role = "PlatoonLeader", weapon = "M1 carbine", spare = 45, radio = "infantry" },
     { role = "PlatoonSergeant", weapon = "M1 rifle", spare = 88 },
-    { role = "Guide", weapon = "M1 rifle", spare = 88 },
+    { role = "Guide", weapon = "M1 rifle", spare = 88, second = "M9 rocket launcher", second_spare = 2 },
     { role = "Messenger", weapon = "M1 rifle", spare = 88 },
     { role = "Messenger", weapon = "M1 rifle", spare = 88 },
 ]
@@ -62,5 +74,5 @@ members = [
     { role = "Rifleman", weapon = "M1 rifle", spare = 88 },
     { role = "Rifleman", weapon = "M1 rifle", spare = 88 },
     { role = "Rifleman", weapon = "M1 rifle", spare = 88 },
-    { role = "Grenadier", weapon = "M1 rifle", spare = 88 },
+    { role = "Grenadier", weapon = "M1 rifle", spare = 88, second = "M9A1 rifle grenade", second_spare = 2 },
 ]

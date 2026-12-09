@@ -1331,6 +1331,7 @@ order = { task = "assault", obj = "southeast" }
 
 [[force.man]]
 role = "PlatoonLeader"
+radio = "infantry"
 weapon = "M1 carbine"
 spare = 45
 grenades = 2
@@ -1373,6 +1374,8 @@ at = [876, 935]
 
 [[force.subunit.man]]
 role = "Rifleman"
+second = "M9A1 rifle grenade"
+second_spare = 2
 weapon = "M1 rifle"
 spare = 88
 grenades = 2
@@ -1380,6 +1383,8 @@ at = [880, 932]
 
 [[force.subunit.man]]
 role = "Rifleman"
+second = "M9 rocket launcher"
+second_spare = 2
 weapon = "M1 rifle"
 spare = 88
 grenades = 2
@@ -1443,6 +1448,8 @@ at = [996, 935]
 
 [[force.subunit.man]]
 role = "Rifleman"
+second = "M9A1 rifle grenade"
+second_spare = 2
 weapon = "M1 rifle"
 spare = 88
 grenades = 2
@@ -1450,6 +1457,8 @@ at = [1000, 932]
 
 [[force.subunit.man]]
 role = "Rifleman"
+second = "M9 rocket launcher"
+second_spare = 2
 weapon = "M1 rifle"
 spare = 88
 grenades = 2
@@ -1513,6 +1522,8 @@ at = [1116, 935]
 
 [[force.subunit.man]]
 role = "Rifleman"
+second = "M9A1 rifle grenade"
+second_spare = 2
 weapon = "M1 rifle"
 spare = 88
 grenades = 2
@@ -1520,6 +1531,8 @@ at = [1120, 932]
 
 [[force.subunit.man]]
 role = "Rifleman"
+second = "M9 rocket launcher"
+second_spare = 2
 weapon = "M1 rifle"
 spare = 88
 grenades = 2
@@ -1623,18 +1636,9 @@ side = "us"
 at = [830, 440]
 facing = "north"
 hatch_open = true
-
-[[platform.timetable]]
-at_s = 0
-task = "move"
-to = [800, 1525]
-formation = "line"
-
-[[platform.timetable]]
-at_s = 1000
-task = "move"
-to = [660, 1603]
-formation = "line"
+# One order to the street; when it goes in is the doctrine's (docs/15: tanks follow the
+# infantry in close country, wait for them, are called on), not a timetable.
+order = { task = "move", to = [660, 1603], formation = "line" }
 
 [[platform]]
 label = "Hayward"
@@ -1643,18 +1647,9 @@ side = "us"
 at = [940, 460]
 facing = "north"
 hatch_open = true
-
-[[platform.timetable]]
-at_s = 0
-task = "move"
-to = [900, 1530]
-formation = "line"
-
-[[platform.timetable]]
-at_s = 1000
-task = "move"
-to = [900, 1603]
-formation = "line"
+# One order to the street; when it goes in is the doctrine's (docs/15: tanks follow the
+# infantry in close country, wait for them, are called on), not a timetable.
+order = { task = "move", to = [900, 1603], formation = "line" }
 
 [[platform]]
 label = "Goble"
@@ -1663,18 +1658,9 @@ side = "us"
 at = [1050, 440]
 facing = "north"
 hatch_open = true
-
-[[platform.timetable]]
-at_s = 0
-task = "move"
-to = [1160, 1600]
-formation = "line"
-
-[[platform.timetable]]
-at_s = 1000
-task = "move"
-to = [1160, 1603]
-formation = "line"
+# One order to the street; when it goes in is the doctrine's (docs/15: tanks follow the
+# infantry in close country, wait for them, are called on), not a timetable.
+order = { task = "move", to = [1160, 1603], formation = "line" }
 
 [[platform]]
 label = "Gray"

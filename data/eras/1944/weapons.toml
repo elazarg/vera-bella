@@ -338,3 +338,108 @@ mass_kg = { value = 3.5, unit = "kg", grade = "A", source = "8 cm s.Gr.W. 34 bom
 burst_db = { value = 180.0, unit = "dB SPL @1m", grade = "D", source = "estimate" }
 wire_gap_m = { value = 1.5, unit = "m", grade = "D", source = "estimate" }
 frag = { count = { value = 900.0, unit = "fragments", grade = "D", source = "estimate; mortar bombs burst on the surface with a wide side spray" }, mass_median_kg = { value = 0.002, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 900.0, unit = "m/s", grade = "D", source = "Gurney estimate for a thin-walled bomb" }, decay_m = { value = 30.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 2000.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.3, unit = "m", grade = "D", source = "surface burst" }, radius_m = { value = 40.0, unit = "m", grade = "D", source = "estimate" } }
+
+# Close-assault and rifle-grenade anti-tank weapons (docs/15-combined-arms.md), appended after
+# every other weapon so earlier type ids keep their values; carried as a man's second weapon
+# (`second` in org tables and scenarios). Their rounds follow (as the launchers' rounds in
+# platforms.toml). A charge "placed by hand" is a weapon whose battle-sight range is a few metres:
+# the doctrine uses it only from beside the hull (rb-doctrine `tank::TankHunt`, close assault);
+# its flight over the last metres is the point-mass law at a low speed.
+[[weapon]]
+name = "M9A1 rifle grenade"
+class = "anti_tank"
+bullet_kg = 0.59
+muzzle_v = { value = 50.0, unit = "m/s", grade = "C", source = "M9A1 AT rifle grenade from the M7 launcher on the M1 rifle with the M3 grenade cartridge: ~45-55 m/s, ~250 yd at 45 deg (FM 23-30, 1944, as commonly quoted)" }
+bc_g1 = { value = 0.08, unit = "lb/in2", grade = "D", source = "estimate: 51 mm head, finned tail, 0.59 kg" }
+dispersion_mrad = { value = 10.0, unit = "mrad", grade = "D", source = "estimate: rifle-grenade sight on the launcher, fired from the shoulder" }
+capacity = 1
+cyclic_rpm = 0.0
+min_interval_s = 1.0
+reload_s = { value = 12.0, unit = "s", grade = "D", source = "fit the next grenade on the launcher and load the grenade cartridge, estimate" }
+mass_kg = { value = 0.95, unit = "kg", grade = "B", source = "M7 launcher 0.36 kg + one M9A1 grenade 0.59 kg (1.3 lb)" }
+automatic = false
+bipod = false
+report_db = { value = 155.0, unit = "dB SPL @1m", grade = "D", source = "grenade cartridge, estimate" }
+battle_zero_m = { value = 75.0, unit = "m", grade = "C", source = "effective range against vehicles ~75-100 yd (FM 23-30, 1944, as commonly quoted)" }
+cartridge_kg = { value = 0.59, unit = "kg", grade = "B", source = "one M9A1 grenade" }
+
+[[weapon]]
+name = "Geballte Ladung"
+class = "anti_tank"
+bullet_kg = 2.6
+muzzle_v = { value = 15.0, unit = "m/s", grade = "D", source = "placed or thrown onto the deck or tracks from beside the tank: the last metres as a slow projection" }
+bc_g1 = { value = 0.05, unit = "lb/in2", grade = "D", source = "estimate" }
+dispersion_mrad = { value = 20.0, unit = "mrad", grade = "D", source = "estimate" }
+capacity = 1
+cyclic_rpm = 0.0
+min_interval_s = 1.0
+reload_s = { value = 30.0, unit = "s", grade = "D", source = "estimate (a second charge would be made up)" }
+mass_kg = { value = 2.6, unit = "kg", grade = "C", source = "bundled charge: six Stielhandgranate 24 heads wired round a whole grenade (~7 x 0.17 kg TNT; Merkblatt 'Panzernahbekaempfung', H.Dv. 469/3, 1944, as described in secondary sources)" }
+automatic = false
+bipod = false
+report_db = { value = 150.0, unit = "dB SPL @1m", grade = "D", source = "estimate" }
+battle_zero_m = { value = 2.0, unit = "m", grade = "C", source = "placed on the engine deck, under the turret overhang or on a track by a man beside the hull" }
+cartridge_kg = { value = 2.6, unit = "kg", grade = "C", source = "one charge" }
+
+[[weapon]]
+name = "Hafthohlladung 3"
+class = "anti_tank"
+bullet_kg = 3.0
+muzzle_v = { value = 15.0, unit = "m/s", grade = "D", source = "placed by hand on the hull side (magnets): the last metres as a slow projection" }
+bc_g1 = { value = 0.05, unit = "lb/in2", grade = "D", source = "estimate" }
+dispersion_mrad = { value = 15.0, unit = "mrad", grade = "D", source = "estimate" }
+capacity = 1
+cyclic_rpm = 0.0
+min_interval_s = 1.0
+reload_s = { value = 30.0, unit = "s", grade = "D", source = "estimate" }
+mass_kg = { value = 3.0, unit = "kg", grade = "B", source = "Hafthohlladung 3 (magnetic hollow charge): 3 kg; issued from late 1942, withdrawn from production in 1944 as Panzerfausts came (as commonly quoted)" }
+automatic = false
+bipod = false
+report_db = { value = 150.0, unit = "dB SPL @1m", grade = "D", source = "estimate" }
+battle_zero_m = { value = 2.0, unit = "m", grade = "B", source = "placed by hand on the hull" }
+cartridge_kg = { value = 3.0, unit = "kg", grade = "B", source = "one charge" }
+
+[[round]]
+name = "M9A1 HEAT rifle grenade"
+kind = "heat"
+calibre_mm = 51
+mass_kg = 0.59
+muzzle_v = 50.0
+bc_g1 = 0.08
+pen_mm = [[0, 55]]
+filler_kg = 0.11
+weapon = "M9A1 rifle grenade"
+report_db = 155
+frag = { count = 40, mass_median_kg = 0.002, mass_logsd = 1.0, v0_mps = 1000, decay_m = 20, e_max_j = 800, burst_height_m = 0.2, radius_m = 12 }
+grade = "C"
+source = "M9A1: ~50-100 mm at normal by sources (TM 9-1985-type figures and Zaloga give ~50 mm in service); 55 mm taken (grade C); filler and fragments D"
+
+[[round]]
+name = "Geballte Ladung charge"
+kind = "he"
+calibre_mm = 120
+mass_kg = 2.6
+muzzle_v = 15.0
+bc_g1 = 0.05
+pen_mm = [[0, 25]]
+filler_kg = 1.2
+weapon = "Geballte Ladung"
+report_db = 175
+frag = { count = 30, mass_median_kg = 0.004, mass_logsd = 1.0, v0_mps = 800, decay_m = 15, e_max_j = 1500, burst_height_m = 0.3, radius_m = 10 }
+grade = "D"
+source = "~1.2 kg TNT in contact: breaks a track or the thin engine deck (~13-20 mm), not side or front armour; fragments few (thin heads); estimate"
+
+[[round]]
+name = "Hafthohlladung 3 charge"
+kind = "heat"
+calibre_mm = 150
+mass_kg = 3.0
+muzzle_v = 15.0
+bc_g1 = 0.05
+pen_mm = [[0, 140]]
+filler_kg = 1.5
+weapon = "Hafthohlladung 3"
+report_db = 175
+frag = { count = 30, mass_median_kg = 0.004, mass_logsd = 1.0, v0_mps = 800, decay_m = 15, e_max_j = 1500, burst_height_m = 0.3, radius_m = 10 }
+grade = "C"
+source = "penetration ~140 mm (Hafthohlladung 3, as commonly quoted); filler ~1.5 kg TNT/RDX D; fragments D"
