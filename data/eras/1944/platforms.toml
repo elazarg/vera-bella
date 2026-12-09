@@ -26,9 +26,10 @@
 #   skirts against rifles and rockets, not modelled), the Panther's 40 mm roof over the driver.
 # - Going, walls and fuel (docs/14 §11-12), grade D unless stated: `fell_m` (largest trunk pushed
 #   over) is left to its default, 0.2 m at 30 t as sqrt(mass) ("a medium tank can knock down
-#   trees up to about 8 in."). `push_wall_m2`: a free-standing masonry wall of thickness x height
-#   up to this is pushed down (~0.016 m2 per tonne: a Sherman goes through a 1 m x 0.45 m garden
-#   wall, not a house front). `fuel`: capacity (A: M4A3 168 US gal = 636 L, Hunnicutt; Pz IV H
+#   trees up to about 8 in."). `push_wall_m2`: a free-standing wall of ordinary masonry (brick) of
+#   thickness x height up to this is pushed down, stone or concrete counting 0.45/0.35 more
+#   (~0.016 m2 per tonne: a Sherman goes through a 1 m x 0.45 m brick wall or a 1 m x 0.35 m
+#   stone one, not a 1.2 m x 0.4 m concrete garden wall or a house front). `fuel`: capacity (A: M4A3 168 US gal = 636 L, Hunnicutt; Pz IV H
 #   470 L, StuG III G 310 L, Panther 730 L, Jentz / Doyle & Jentz); litres per km from the road and
 #   cross-country ranges (B: M4A3 ~100 mi on roads; Pz IV 210 / 130 km, StuG 155 / 95 km, Panther
 #   200 / 100 km); M4A3 cross-country as 60 % of its road range (D); idling per hour (D: a

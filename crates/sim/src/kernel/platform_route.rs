@@ -29,8 +29,10 @@ pub enum WallPass { Climb, Cut(f64), Push(f64), Block }
 pub fn wall_pass(ty: &PlatformType, w: &Wall) -> WallPass {
     if w.height_m <= CLIMB_MAX_M { return WallPass::Climb }
     if let Some(&(_, s)) = ty.mobility.breach.iter().find(|b| b.0 == w.material) { return WallPass::Cut(s) }
+    // What it pushes is given for ordinary masonry (brick); stronger material counts for more
+    // (the breaching law's material factor: stone or concrete 0.45 against brick's 0.35).
     let push = ty.mobility.push_wall_m2;
-    let area = w.thickness_m * w.height_m;
+    let area = w.thickness_m * w.height_m * rb_effects::structures::material_k(w.material).unwrap_or(1.0) / 0.35;
     if push > 0.0 && matches!(w.material, Material::Stone | Material::Brick | Material::Timber) && area <= push {
         return WallPass::Push(5.0 + (PUSH_WALL_S - 5.0) * area / push)
     }

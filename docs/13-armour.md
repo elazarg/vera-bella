@@ -677,3 +677,25 @@ persons in seats with their own senses through the listed vision devices.
 - **Panzerfaust and bazooka hit probabilities** are D; Panzerfaust share over time partly D.
 - German 30° penetration tables use a different criterion; use B&L 0° for the model.
 - Cast-armour and 1944 German plate quality factors: qualitative only.
+
+## 9. Walls, going and fuel (sources for docs/14 §11-13)
+
+- **Masonry against HE (grade C/D).** The US Army breaching formula P = R³ K C (FM 5-25
+  *Explosives and Demolitions*, 1945; the same in FM 5-250 later): P lb TNT to breach a wall of
+  thickness R ft; K material factor (earth 0.07; poor masonry, timber and earth construction
+  0.23; ordinary masonry and concrete 0.35; dense concrete and first-class masonry 0.45, for
+  breaching radii under ~5 ft; reinforced concrete higher); C tamping factor (≈ 3.5 untamped
+  against the face). Values are as recalled, not checked against the manual's table: verify.
+  How much of a shell's filling counts as a placed charge is not in hand (fuze delay and case
+  matter): 0.5 is an estimate (D/T). The street-fighting accounts (FM 31-50 *Attack on a
+  Fortified Position and Combat in Towns*, 1944) say tank and 105 mm fire "breach walls for
+  entry" with several rounds on one spot, and that thick stone walls resist 75 mm HE: the law
+  gives one 75 mm round per first hole in brick, 5 in a 0.4 m stone garden wall, 17 in a
+  0.6 m stone house front.
+- **Going (D).** Tanks "can knock down trees up to about 8 in. in diameter" (US tank field
+  manuals, as commonly quoted; German practice similar); mature stands of 400-600 stems/ha;
+  orchards planted 8-10 m apart. No trafficability trial data in hand (the post-war WES / NRMM
+  vegetation override model uses stem diameter and spacing, the same description).
+- **Fuel (A/B).** Capacities and road / cross-country ranges: Hunnicutt *Sherman* (M4A3,
+  168 US gal, ~100 mi on roads); Jentz and Doyle & Jentz (Pz IV H 470 L, 210 / 130 km; StuG III
+  G 310 L, 155 / 95 km; Panther 730 L, 200 / 100 km). Idling consumption is not in hand (D).

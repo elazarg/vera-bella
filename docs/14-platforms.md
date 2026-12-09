@@ -73,7 +73,8 @@ because the vehicle's own policy governs them.
   - **walls:** walls ≤ 0.8 m are climbed at 1 m/s. A material in the type's breach table
     (hedges: 10 s) holds the vehicle for the breach time, then a gap of hull width + 1 m is cut
     (`Terrain::cut_gaps`, which bumps `sight_version`). A free-standing masonry wall small
-    enough (`push_wall_m2`) is pushed down into rubble (§12). Any other wall stops it, so tanks
+    enough (`push_wall_m2`: thickness × height of brick; stone counts 0.45/0.35 more) is pushed
+    down into rubble (§12). Any other wall stops it, so tanks
     stop at banks and house fronts;
   - it burns fuel; out of fuel it cannot move (§13);
   - **other vehicles:** hull capsules may not overlap;
@@ -223,6 +224,13 @@ because the vehicle's own policy governs them.
 - **Before tuning,** the 1 %-of-range scatter of the believed position made the aim point jump
   ±10 m at 1,000 m (8 rounds per hit). Seen vehicles are now believed where they are; the range
   error is the gunner's.
+- **Targets off the line of advance** (added with §11-13): the three targets above are all
+  ahead, so turrets never traversed far. Three more stand 40° left at ~400 m (frontal), 70°
+  right at ~500 m (side-on) and abeam right at ~750 m (frontal to the line). Seed 1: after the
+  300 m target, Sherman 1 traverses 40° left and kills the half-left target with its first round
+  (side, 400 m), Sherman 2 swings 90° right to the abeam target (turret front, 740 m) and then
+  to the side-on one (490 m); the 1,000 m target falls to the eighth round and the 650 m one
+  last. All six in 3 min 30 s of shooting.
 - **Assessment.** Hit chances are probably too high on stationary targets after bracketing
   (docs/13 §2.4: first-round 20–50% at 1,000 m). The next fit should use more seeds and a
   hit-rate table by range and round number.
@@ -250,6 +258,10 @@ above a wall's stopping threshold) and burst behind them. Now a vehicle's HE has
 and bursts on the near face of the first wall or vehicle it strikes, at the height struck.
 10 seeds: men down per HE round 0.02 behind the wall, 0.22 in the open (MG included), 0.08 in
 the trench.
+
+With walls that take damage (§12) lane 1's wall (stone, 0.4 m × 1.2 m) is holed by the fifth
+round on one spot (0:29), breached for a man at 0:54 and comes down over 3 m at 3:39 (seed 1;
+the 42nd HE round in the lane, most of them on that spot).
 
 ## 7. Singling (`singling`, ready) and Kommerscheidt (`kommerscheidt`, held out, ready)
 
@@ -376,14 +388,21 @@ after the old ones, so the old indices hold.
 3. **Terrain for defilade.** Kommerscheidt's draw is stood in by houses: there is no hull-down
    seeking, and a vehicle's visibility uses its turret top and hull centre only.
 4. **Movement.** Collisions are capsules; walls lower than 0.8 m are climbed at no cost;
-   detours take the nearer wall end only.
-5. **Mounts.** No elevation limits or gun depression; an MG burst at 40 m puts most rounds into
+   the route planner works on an 8 m grid and plans once per destination (a wall breached or
+   brought down later is used only at the next plan); infantry routes ignore the going; no
+   mud, snow or wet ground by weather (the `ground` factor is per scenario); turret power
+   traverse does not depend on the engine or fuel.
+5. **Structures.** Walls only (§12): a hole is a slot to the top, houses have no roofs, floors
+   or interiors, and blast inside a building does nothing to it; masonry strength is by
+   `Material` (no concrete or reinforced concrete); bridges, bunkers and pillboxes are not
+   structures yet.
+6. **Mounts.** No elevation limits or gun depression; an MG burst at 40 m puts most rounds into
    one man.
-6. **Effects of a hit.** No damaged state for parts, no track repair, no partial crew injuries
+7. **Effects of a hit.** No damaged state for parts, no track repair, no partial crew injuries
    from shock. No infantry AT grenades; no Panzerfaust back-blast.
-7. **Infantry against tanks.** No riders (Singling's infantry start dismounted); no close
+8. **Infantry against tanks.** No riders (Singling's infantry start dismounted); no close
    assault with grenades; `TankHunt` does not choose cover.
-8. **Range error per crew quality.** One law for all crews; the drill fits a trained crew.
+9. **Range error per crew quality.** One law for all crews; the drill fits a trained crew.
 
 ## 10. Where the vehicle code departs from the system-of-systems rule (P8/P9)
 
@@ -403,8 +422,8 @@ whole vehicle, and its parts are hard-wired:
    agree.
 5. **Behind-armour effects are one fine sequence** (spall, components, fire). There is no
    P(kill | perforation) stand-in.
-6. **Mobility is one model** (terrain speed, walls, detours). There is no coarse route model
-   with an arrival-time invariant.
+6. **Mobility is one model** (going, slope, walls, routes). There is no coarse route model
+   with an arrival-time invariant. Fuel is the coarse law only (per vehicle, not per tank).
 7. **Laws and constants are in code** (laying, fuzing, doctrine ranges; see docs/12 §7), not
    node parameters in the data.
 
@@ -491,7 +510,7 @@ wall line, within 1 m plus half its opening) accumulates an equivalent contact c
   at the far face (a loophole);
 - a vehicle pushing through a wall it can (§2): the span comes down at once.
 
-From the charge, the US Army breaching formula P = R³ K C (FM 5-25, 1945, see docs/13 §8) gives
+From the charge, the US Army breaching formula P = R³ K C (FM 5-25, 1945, see docs/13 §9) gives
 the depth R the damage reaches. Below the thickness t the spot is only cratered. Through it,
 the hole's width at the far face, 2√(R² − t²), sets the state:
 
