@@ -1138,7 +1138,13 @@ impl Sim {
             let walls_on = self.walls_block();
             let dir = if walls_on {
                 let pos = p.pos;
-                let aim = self.wall_waypoint(i, pos, dest) - pos;
+                let Some(aim) = self.wall_waypoint(i, pos, dest) else {
+                    // stopped short at a wall: he stays, his destination kept
+                    self.w.persons[i].vel = V2::ZERO;
+                    self.book_energy(i, 0.0, 0.0, dt);
+                    continue
+                };
+                let aim = aim - pos;
                 let l = aim.len();
                 if l > 1e-9 { aim * (1.0 / l) } else { d * (1.0 / dist) }
             } else { d * (1.0 / dist) };
@@ -1165,7 +1171,7 @@ impl Sim {
                 if let Some(cap) = t.obstacle_speed(p.pos).or_else(|| t.obstacle_speed(p.pos + dir * (v * dt))) { v = v.min(cap); }
             }
             // On a wall's footprint: no faster than climbing it allows; never onto one he cannot climb.
-            if walls_on { if let Some(cap) = walls::wall_cap(&self.w.terrain, p.pos, p.pos + dir * (v * dt)) { v = v.min(cap); } }
+            if walls_on { if let Some(cap) = walls::wall_cap(&self.w.terrain, p.pos, p.pos + dir * (v * dt), dir) { v = v.min(cap); } }
             // Marching in step (`Act::March`): no faster than the cadence.
             if let Some(cap) = self.cadence_cap(i, dest) { v = v.min(cap); }
             let p = &mut self.w.persons[i];

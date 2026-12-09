@@ -849,14 +849,21 @@ impl Terrain {
             walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: self.relief_m, obstacles: vec![], version: self.version, sight_version: self.sight_version, rules: self.rules, changes: vec![] }
     }
 
-    /// The speed limit walls put on a man at `p`, m/s, with `TerrainRules::walls_block`: the
-    /// widest footprint he is in over the summed climbing time of the walls there (a hedge on a
-    /// bank: both). `Some(0.0)` if one of them cannot be climbed; None if he is on no wall.
-    pub fn climb_cap(&self, p: V2) -> Option<f64> {
+    /// The speed limit walls put on a man at `p` heading `dir` (None: any heading), m/s, with
+    /// `TerrainRules::walls_block`: the widest footprint he is in over the summed climbing time of
+    /// the walls there (a hedge on a bank: both). In the margin beside a wall (outside its
+    /// thickness) a wall counts only if he heads into it: walking along a wall or away from it is
+    /// free. `Some(0.0)` if one of them cannot be climbed; None if no wall holds him.
+    pub fn climb_cap(&self, p: V2, dir: Option<V2>) -> Option<f64> {
         let (mut width, mut secs, mut blocked) = (0.0f64, 0.0, false);
         let r = self.max_wall_half_thickness() + FOOT_MARGIN_M;
         self.for_walls_near(p, r, |_, w| {
             if !w.on_foot(p) { return }
+            if let Some(dir) = dir {
+                let (d, t) = crate::geom::point_segment(p, w.a, w.b);
+                let into = (w.a.lerp(w.b, t) - p).dot(dir);
+                if d > 0.5 * w.thickness_m && into <= 0.3 * d { return }
+            }
             match w.climb_s() { Some(s) => { secs += s; width = width.max(2.0 * w.foot_half_m()); } None => blocked = true }
         });
         if blocked { Some(0.0) } else if secs > 0.0 { Some(width / secs) } else { None }
@@ -913,11 +920,16 @@ mod mutation_tests {
         let mut t = Terrain::flat(100.0, 100.0, 4.0);
         t.walls.push(bank); t.walls.push(hedge);
         t.index_walls();
-        assert!(t.climb_cap(V2::new(50.0, 40.0)).is_none());
-        let cap = t.climb_cap(V2::new(50.0, 50.0)).unwrap();
+        assert!(t.climb_cap(V2::new(50.0, 40.0), None).is_none());
+        let cap = t.climb_cap(V2::new(50.0, 50.0), None).unwrap();
         assert!((cap - 2.4 / 18.15).abs() < 1e-9, "{cap}");
-        assert!(t.climb_cap(V2::new(50.0, 48.9)).unwrap() > cap, "outer band: the bank only");
-        assert!(t.climb_cap(V2::new(-0.5, 50.0)).is_none(), "beyond the end: off the wall");
+        assert!(t.climb_cap(V2::new(50.0, 48.9), None).unwrap() > cap, "outer band: the bank only");
+        assert!(t.climb_cap(V2::new(-0.5, 50.0), None).is_none(), "beyond the end: off the wall");
+        // in the margin (outside the bank's 0.9 m half thickness): heading in is held, along or away is free
+        let m = V2::new(50.0, 48.95);
+        assert!(t.climb_cap(m, Some(V2::new(0.0, 1.0))).is_some());
+        assert!(t.climb_cap(m, Some(V2::new(1.0, 0.0))).is_none());
+        assert!(t.climb_cap(m, Some(V2::new(0.0, -1.0))).is_none());
     }
 }
 

@@ -3,12 +3,16 @@
 //!
 //! A man on his way to a point walks it straight if no wall is in the way; otherwise he follows
 //! the cheapest route of `rb_core::nav` (to a gap, or over the wall where climbing is cheaper),
-//! replanned when his destination moves, the map changes, or every `REPLAN_S`. On a wall's
-//! footprint he goes no faster than `Terrain::climb_cap` (the climbing time), and he cannot step
-//! onto a wall that cannot be climbed. This is the body finding its way round what is in front
+//! replanned when his destination moves, the map changes, or every `REPLAN_S`. A destination
+//! just beyond a wall (within `NEAR_M`) that would take more than `SHORT_M` of extra going to
+//! reach he takes to mean "at the wall": he stops on his own side of it (a formation slot that
+//! falls across a hedge, a cover spot on the far side of a bank with no gap near). On a wall's
+//! footprint he goes no faster than `Terrain::climb_cap` (the climbing time) when heading into
+//! it, and he cannot step onto a wall that cannot be climbed. This is the body finding its way round what is in front
 //! of it; controllers keep choosing destinations as before and need not know about walls.
 use super::Sim;
-use rb_core::nav::NavGraph;
+use rb_core::geom::{point_segment, seg_intersect};
+use rb_core::nav::{crosses_wall, NavGraph};
 use rb_core::terrain::Terrain;
 use rb_core::{Time, V2};
 
@@ -20,9 +24,16 @@ const REPLAN_MOVE_M: f64 = 1.0;
 const WAYPOINT_M: f64 = 0.5;
 /// Speed of a man who finds himself on a wall he could not climb (placed there): he gets off.
 const OFF_WALL_MPS: f64 = 0.3;
+/// A destination this close beyond a wall may be taken to mean "at the wall", m (grade T).
+const NEAR_M: f64 = 5.0;
+/// ... when reaching it would cost more than this beyond the straight distance, m of walking
+/// (grade T, tuned on hedgerow: a squad advancing astride the flank hedge).
+const SHORT_M: f64 = 20.0;
+/// Stand-off from the wall line of the near-side spot, beyond the footprint, m.
+const NEAR_STANDOFF_M: f64 = 0.3;
 
 #[derive(Clone, Debug)]
-struct Route { dest: V2, version: u64, at: Time, wps: Vec<V2> }
+struct Route { dest: V2, version: u64, at: Time, wps: Vec<V2>, short: bool }
 
 /// Route state per person and the route graph of the current map (empty until a man meets a
 /// wall on a map where walls block).
@@ -37,8 +48,8 @@ impl Sim {
     pub(super) fn walls_block(&self) -> bool { self.w.terrain.rules.walls_block && !self.w.terrain.walls.is_empty() }
 
     /// The point man `i` at `pos` steers for on his way to `dest`: `dest`, or the next waypoint
-    /// of his route round or over the walls.
-    pub(super) fn wall_waypoint(&mut self, i: usize, pos: V2, dest: V2) -> V2 {
+    /// of his route round or over the walls; None when he has stopped short at a wall.
+    pub(super) fn wall_waypoint(&mut self, i: usize, pos: V2, dest: V2) -> Option<V2> {
         let (t, now) = (&self.w.terrain, self.w.t);
         let nav = &mut self.walls;
         if nav.graph.as_ref().is_none_or(|g| !g.current(t)) {
@@ -52,18 +63,47 @@ impl Sim {
         };
         if stale {
             let g = nav.graph.as_mut().unwrap();
-            let wps = g.route(t, pos, dest).map_or_else(|| vec![dest], |r| r.0);
-            nav.routes[i] = Some(Route { dest, version: t.version, at: now, wps });
+            let route = g.route(t, pos, dest);
+            let extra = route.as_ref().map_or(f64::INFINITY, |r| r.1 - pos.dist(dest));
+            let near = if extra > SHORT_M { near_side(t, pos, dest) } else { None };
+            let (wps, short) = match (near, route) {
+                (Some(p), _) => (vec![p], true),
+                (None, Some(r)) => (r.0, false),
+                (None, None) => (vec![dest], false),
+            };
+            nav.routes[i] = Some(Route { dest, version: t.version, at: now, wps, short });
         }
         let r = nav.routes[i].as_mut().unwrap();
         while r.wps.len() > 1 && pos.dist(r.wps[0]) < WAYPOINT_M { r.wps.remove(0); }
-        r.wps[0]
+        if r.short && pos.dist(r.wps[0]) < WAYPOINT_M { return None }
+        Some(r.wps[0])
     }
 }
 
-/// The speed limit walls put on a step from `pos` to `next`, m/s (None: no wall there).
-pub(super) fn wall_cap(t: &Terrain, pos: V2, next: V2) -> Option<f64> {
-    let (a, b) = (t.climb_cap(pos), t.climb_cap(next));
+/// The spot on `pos`'s side of the wall just short of `dest`: `dest` reflected back across the
+/// line of the wall nearest `dest` that the straight walk crosses, at least clear of its
+/// footprint. None if `dest` is not within `NEAR_M` of such a wall, or the spot is itself across
+/// a wall.
+fn near_side(t: &Terrain, pos: V2, dest: V2) -> Option<V2> {
+    let mut best: Option<(f64, V2)> = None;
+    t.for_walls_crossing(pos, dest, |_, w| {
+        if seg_intersect(pos, dest, w.a, w.b).is_none() { return }
+        let (d, _) = point_segment(dest, w.a, w.b);
+        if d > NEAR_M || best.is_some_and(|(bd, _)| bd <= d) { return }
+        let n = (w.b - w.a).norm().perp();
+        let (sd, sp) = ((dest - w.a).dot(n), (pos - w.a).dot(n));
+        if sp == 0.0 { return }
+        let off = sd.abs().max(w.foot_half_m() + NEAR_STANDOFF_M);
+        best = Some((d, dest - n * sd + n * (sp.signum() * off)));
+    });
+    let (_, p) = best?;
+    (t.contains(p) && !crosses_wall(t, pos, p)).then_some(p)
+}
+
+/// The speed limit walls put on a step heading `dir` from `pos` to `next`, m/s (None: no wall
+/// holds him).
+pub(super) fn wall_cap(t: &Terrain, pos: V2, next: V2, dir: V2) -> Option<f64> {
+    let (a, b) = (t.climb_cap(pos, Some(dir)), t.climb_cap(next, Some(dir)));
     if a == Some(0.0) { return Some(OFF_WALL_MPS) }
     if b == Some(0.0) { return Some(0.0) }
     [a, b].into_iter().flatten().reduce(f64::min)

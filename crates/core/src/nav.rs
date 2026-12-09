@@ -57,7 +57,7 @@ impl NavGraph {
             for (end, out) in [(w.a, u * -NODE_ALONG_M), (w.b, u * NODE_ALONG_M)] {
                 for side in [off, off * -1.0] {
                     let p = end + out + side;
-                    if !t.contains(p) || t.climb_cap(p) == Some(0.0) { continue }
+                    if !t.contains(p) || t.climb_cap(p, None) == Some(0.0) { continue }
                     if nodes.iter().any(|q| q.dist(p) < 0.3) { continue }
                     nodes.push(p);
                 }
