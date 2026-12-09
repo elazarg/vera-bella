@@ -1,0 +1,183 @@
+# drill-tank-gunnery: a gunnery range for fitting the hit chances of tank guns by range and
+# round (docs/13 §2.4, docs/14 §6). Eight lanes 1,500 m apart on level open ground, each a
+# tank at the halt firing at a crewless range target (frontal, stationary) at 400-1,200 m:
+# the 75 mm M3 at 400/800/1200 m, the KwK 40 and KwK 42 at 800/1200 m, the 76 mm M1A1 at 800 m.
+# The firers open fire as soon as they see their target; a target is called knocked out at its
+# first perforation. Read with `rb run --log` over many seeds: rounds to the first hit per lane.
+order = 322
+title = "Tank gunnery range"
+subtitle = "Eight lanes, frontal targets at 400-1200 m"
+section = "drill"
+group = "Vehicles"
+summary = "Training field: Sherman (75 and 76), Pz IV and Panther crews at the halt fire on frontal range targets at 400-1200 m: hit chance by range and round"
+
+[gallery]
+limit_s = 180
+seeds = 1
+
+[map]
+size_m = [12000, 1500]
+cell_m = 8
+
+# Somebody has to watch the range: a range officer behind the firing line.
+[[force]]
+label = "Range"
+side = "us"
+name = "Range party"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [100, 30]
+facing = "north"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 carbine"
+spare = 30
+at = [100, 30]
+posture = "kneeling"
+
+[[platform]]
+label = "Sherman 75 at 400 m"
+type = "M4A3(75)W"
+side = "us"
+at = [750, 100]
+facing = "north"
+hatch_open = true
+order = { task = "defend", pos = [750, 100] }
+
+[[platform]]
+label = "Target 1, 400 m"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [750, 500]
+facing = "south"
+target = true
+
+[[platform]]
+label = "Sherman 75 at 800 m"
+type = "M4A3(75)W"
+side = "us"
+at = [2250, 100]
+facing = "north"
+hatch_open = true
+order = { task = "defend", pos = [2250, 100] }
+
+[[platform]]
+label = "Target 2, 800 m"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [2250, 900]
+facing = "south"
+target = true
+
+[[platform]]
+label = "Sherman 75 at 1200 m"
+type = "M4A3(75)W"
+side = "us"
+at = [3750, 100]
+facing = "north"
+hatch_open = true
+order = { task = "defend", pos = [3750, 100] }
+
+[[platform]]
+label = "Target 3, 1200 m"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [3750, 1300]
+facing = "south"
+target = true
+
+[[platform]]
+label = "Pz IV at 800 m"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [5250, 100]
+facing = "north"
+hatch_open = true
+order = { task = "defend", pos = [5250, 100] }
+
+[[platform]]
+label = "Target 4, 800 m"
+type = "M4A3(75)W"
+side = "us"
+at = [5250, 900]
+facing = "south"
+target = true
+
+[[platform]]
+label = "Pz IV at 1200 m"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [6750, 100]
+facing = "north"
+hatch_open = true
+order = { task = "defend", pos = [6750, 100] }
+
+[[platform]]
+label = "Target 5, 1200 m"
+type = "M4A3(75)W"
+side = "us"
+at = [6750, 1300]
+facing = "south"
+target = true
+
+[[platform]]
+label = "Panther at 800 m"
+type = "Pz.Kpfw. V Panther Ausf. A"
+side = "german"
+at = [8250, 100]
+facing = "north"
+hatch_open = true
+order = { task = "defend", pos = [8250, 100] }
+
+[[platform]]
+label = "Target 6, 800 m"
+type = "M4A3(75)W"
+side = "us"
+at = [8250, 900]
+facing = "south"
+target = true
+
+[[platform]]
+label = "Panther at 1200 m"
+type = "Pz.Kpfw. V Panther Ausf. A"
+side = "german"
+at = [9750, 100]
+facing = "north"
+hatch_open = true
+order = { task = "defend", pos = [9750, 100] }
+
+[[platform]]
+label = "Target 7, 1200 m"
+type = "M4A3(75)W"
+side = "us"
+at = [9750, 1300]
+facing = "south"
+target = true
+
+[[platform]]
+label = "Sherman 76 at 800 m"
+type = "M4A3(76)W"
+side = "us"
+at = [11250, 100]
+facing = "north"
+hatch_open = true
+order = { task = "defend", pos = [11250, 100] }
+
+[[platform]]
+label = "Target 8, 800 m"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [11250, 900]
+facing = "south"
+target = true
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [750, 100]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -247,6 +247,8 @@ pub struct MountShot {
     pub sd_mrad: f64,
     pub rounds: u32,
     pub burst_step_mrad: f64,
+    /// A shell that bursts on the first thing it strikes (HE), never passing through a wall.
+    pub impact_fuze: bool,
 }
 
 /// Fire and its physical effects on bodies (sections 3.3, 3.4).

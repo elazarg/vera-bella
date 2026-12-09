@@ -14,15 +14,19 @@ pub struct PlatState {
     pub pending: Vec<(PersonId, Time, Option<(PlatformId, u8)>)>,
 }
 
-/// Laying error of a tank gunner on a new target, 1 sd as a fraction of the range: eye range
-/// estimation without a rangefinder (drafts/platforms.toml fire_control.range_error_sd_frac 0.20,
-/// grade D; to be fitted).
-pub const RANGE_ERR_SD: f64 = 0.20;
+/// Range error of a tank gunner laying on a new target, 1 sd as a fraction of the range (no
+/// rangefinder: the commander's estimate and the sight's graticule). Grade T, fitted on
+/// drill-tank-gunnery (docs/14 §6.2): first-round hits of the 75 mm M61 at 1,000 m 35-50 %
+/// (docs/13 §2.4, D); the draft's 0.20 (eye estimation by untrained observers, 15-25 %) gave
+/// ~20 %. The KwK 40 and KwK 42 with the same error come out at ~50 % and ~65 % (out of sample).
+pub const RANGE_ERR_SD: f64 = 0.11;
 /// Range error left after each observed round (bracketing; FM 17-12 bracket drill: the second
-/// round after an observed miss roughly doubles the hit chance, docs/13 §2.4). Grade T.
-pub const BRACKET_KEEP: f64 = 0.6;
-/// Laying error once settled and while settling, mrad (1 sd per axis). Grade T.
-pub const LAY_SETTLED_MRAD: f64 = 0.8;
+/// round after an observed miss roughly doubles the hit chance, docs/13 §2.4). Grade T, fitted
+/// on drill-tank-gunnery (second round after a miss at 1,200 m).
+pub const BRACKET_KEEP: f64 = 0.5;
+/// Laying error once settled and while settling, mrad (1 sd per axis); it settles over the
+/// gun's laying time (95 % settled), and the first round waits for it. Grade T.
+pub const LAY_SETTLED_MRAD: f64 = 0.5;
 pub const LAY_START_MRAD: f64 = 3.0;
 /// Firing on the move multiplies the laying error (drafts fire_control.moving_dispersion_mult 4,
 /// grade D).
@@ -286,7 +290,7 @@ impl Sim {
         let ms = &pl.mounts[m];
         let opp = self.w.person(op);
         let handling = opp.body.capacities.weapon_handling().max(0.2);
-        if is_gun && t - ms.laid_since < lay_s * 0.5 / handling { return self.refuse(who, "laying") }
+        if is_gun && t - ms.laid_since < lay_s / handling { return self.refuse(who, "laying") }
         // Which round: the one asked for (loaded next if another is in the breech), else the one in it.
         let (weapon, wid, n, class, kind, rid) = match &mt.armament {
             Armament::Gun { load_s, .. } => {
@@ -317,12 +321,12 @@ impl Sim {
         // hurt hands or under fire.
         let since = t - ms.laid_since;
         let moving = pl.speed.abs() > 0.5;
-        let sd = (LAY_SETTLED_MRAD + (LAY_START_MRAD - LAY_SETTLED_MRAD) * (-since / lay_s.max(0.1)).exp()) * if moving { MOVING_MULT } else { 1.0 }
+        let sd = (LAY_SETTLED_MRAD + (LAY_START_MRAD - LAY_SETTLED_MRAD) * (-3.0 * since / lay_s.max(0.1)).exp()) * if moving { MOVING_MULT } else { 1.0 }
             / handling * (1.0 + 0.5 * opp.nerve.suppression.min(4.0));
         let range_est = range * (1.0 + ms.range_err).max(0.3);
         let aim = aim2.with_z(self.w.ground_at(aim2) + h);
         let loader_f = match mt.loader.and_then(|l| pl.crew[l]) { Some(l) if able(self.w.person(l)) && self.w.aboard_of(l).is_some() => 1.0 / self.w.person(l).body.capacities.weapon_handling().max(0.3), _ => 2.5 };
-        let req = MountShot { shooter: op, platform: pid, weapon: weapon.clone(), weapon_id: wid, muzzle, aim, range_est_m: range_est, sd_mrad: sd, rounds: n, burst_step_mrad: 1.0 };
+        let req = MountShot { shooter: op, platform: pid, weapon: weapon.clone(), weapon_id: wid, muzzle, aim, range_est_m: range_est, sd_mrad: sd, rounds: n, burst_step_mrad: 1.0, impact_fuze: kind == Some(RoundKind::He) };
         let mut rng = self.rng(&[tag::PLATFORM, self.w.tick, pid.0 as u64, m as u64]);
         let t0 = self.tic();
         let mut outcomes = if self.w.blank_fire { vec![] } else { self.models.ballistics.fire_mount(&self.w, &req, &mut rng) };

@@ -215,6 +215,9 @@ struct Scratch {
     skip_platform: Option<usize>,
     /// Below this speed a round is spent, m/s (`P::SPENT_SPEED`; slower for rockets).
     spent: f64,
+    /// A shell with an impact fuze (a vehicle's HE): it bursts on the first wall it meets
+    /// instead of going through (docs/14 §2).
+    impact_fuze: bool,
 }
 
 /// Vehicles near a ray (origin o, unit dir d, length s_max): those whose footprint comes within
@@ -588,7 +591,7 @@ impl PointMassBallistics {
                         let v_here = vel + (v1 - vel) * cr.t;
                         let e = 0.5 * pr.mass * v_here.dot(v_here);
                         let stop_m = w.terrain.walls[index].material.stop_thickness_m() * e / P::STOP_REF_ENERGY.v();
-                        if path_thickness_m >= stop_m { stop = Some(at) } else {
+                        if path_thickness_m >= stop_m || sc.impact_fuze { stop = Some(at) } else {
                         let lost = path_thickness_m / stop_m;
                         let k = (1.0 - lost).max(0.0).sqrt();
                         // Deflect the residual velocity and restart the ray from the far face.
@@ -896,7 +899,7 @@ impl BallisticsModel for PointMassBallistics {
         // the round short or over (docs/14 §4).
         let sight_el = zt.el(req.range_est_m.max(1.0));
         let sd = (req.sd_mrad.powi(2) + wt.dispersion_mrad.v().powi(2)).sqrt() * 1e-3;
-        let mut sc = Scratch { spent: spent_speed(wt), skip_platform: Some(req.platform.0 as usize), ..Default::default() };
+        let mut sc = Scratch { spent: spent_speed(wt), skip_platform: Some(req.platform.0 as usize), impact_fuze: req.impact_fuze, ..Default::default() };
         let (bh, bv) = (rng.gauss(0.0, sd), rng.gauss(0.0, sd));
         let (mut wh, mut wv) = (0.0, 0.0);
         let mut out = Vec::with_capacity(req.rounds as usize);

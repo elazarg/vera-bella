@@ -1,0 +1,99 @@
+# drill-tank-he: what a tank's high explosive does to infantry (docs/13 §2.3, docs/14 §6.3).
+# Three lanes 1,500 m apart: in each a Sherman at the halt engages a German platoon 300 m away
+# with HE on the platoon's position (support by fire) for four minutes: behind a 1.2 m garden wall (lane 1), in the
+# open (lane 2), in a trench (lane 3). The platoons hold their fire and stay. Read with
+# `rb run --log`: casualties from fragments (hits at under 60 m from a burst) per HE round.
+order = 324
+title = "Tank HE against infantry"
+subtitle = "Behind a wall, in the open, in a trench, at 300 m"
+section = "drill"
+group = "Vehicles"
+summary = "Training field: three Shermans fire HE and MG for four minutes at platoons 300 m away behind a wall, in the open and in a trench"
+
+[gallery]
+limit_s = 240
+seeds = 1
+
+[map]
+size_m = [4500, 700]
+cell_m = 4
+relief = "open_field"
+walls_block = true
+
+[[map.wall]]
+label = "garden wall in front of lane 1"
+from = [670, 394]
+to = [830, 394]
+height_m = 1.2
+thickness_m = 0.4
+material = "stone"
+
+[[map.trench]]
+label = "trench of lane 3"
+trace = [[3680, 400], [3820, 400]]
+
+[[force]]
+label = "Platoon, lane 1"
+unit = "german_platoon"
+at = [750, 400]
+facing = "south"
+frontage_m = 100
+posture = "kneeling"
+y_min = 396
+order = { task = "defend", fire_at_will = false }
+
+[[force]]
+label = "Platoon, lane 2"
+unit = "german_platoon"
+at = [2250, 400]
+facing = "south"
+frontage_m = 100
+posture = "prone"
+y_min = 396
+order = { task = "defend", fire_at_will = false }
+
+[[force]]
+label = "Platoon, lane 3"
+unit = "german_platoon"
+at = [3750, 400]
+facing = "south"
+frontage_m = 100
+posture = "kneeling"
+y_min = 396
+order = { task = "defend", fire_at_will = false }
+
+[[platform]]
+label = "Sherman, lane 1"
+type = "M4A3(75)W"
+side = "us"
+at = [750, 100]
+facing = "north"
+hatch_open = true
+order = { task = "support_by_fire", pos = [750, 100], target = [750, 398] }
+
+[[platform]]
+label = "Sherman, lane 2"
+type = "M4A3(75)W"
+side = "us"
+at = [2250, 100]
+facing = "north"
+hatch_open = true
+order = { task = "support_by_fire", pos = [2250, 100], target = [2250, 398] }
+
+[[platform]]
+label = "Sherman, lane 3"
+type = "M4A3(75)W"
+side = "us"
+at = [3750, 100]
+facing = "north"
+hatch_open = true
+order = { task = "support_by_fire", pos = [3750, 100], target = [3750, 398] }
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [750, 100]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

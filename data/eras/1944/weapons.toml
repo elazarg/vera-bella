@@ -309,3 +309,29 @@ report_db = { value = 168.0, unit = "dB SPL @1m", grade = "D", source = "estimat
 battle_zero_m = 500.0
 tracer_ratio = { value = 0.2, source = "belts with a tracer every 5th round, period practice as usually described" }
 cartridge_kg = { value = 0.117, unit = "kg", grade = "A", source = ".50 BMG cartridge" }
+
+# Area-fire munitions (rb-core `Munition`, fired by a scenario's `[[fire]]`: artillery and
+# mortars as scripted concentrations, docs/11 §2.3, docs/14 §7). Shell masses and fillings as
+# commonly published (FM 6-40, TM 9-1901; German H.Dv. figures via secondary sources); no
+# fragment data in hand: counts, masses and speeds are estimates scaled from the filling
+# (Gurney speed for the charge-to-mass ratio), as for the 1916 pack's 18-pdr HE.
+[[munition]]
+name = "105 mm HE M1"
+mass_kg = { value = 15.0, unit = "kg", grade = "A", source = "105 mm howitzer M2A1, shell HE M1: 33 lb, 2.2 kg TNT (TM 9-1901 as commonly quoted)" }
+burst_db = { value = 188.0, unit = "dB SPL @1m", grade = "D", source = "burst of ~2.2 kg of TNT, estimate" }
+wire_gap_m = { value = 3.0, unit = "m", grade = "D", source = "estimate" }
+frag = { count = { value = 2500.0, unit = "fragments", grade = "D", source = "effective wounding fragments of a 105 mm HE graze burst, estimate (lethal radius ~20-30 m standing, FM 6-40 rules of thumb)" }, mass_median_kg = { value = 0.003, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.1, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 1000.0, unit = "m/s", grade = "D", source = "Gurney estimate for a ~15 % charge-to-mass shell" }, decay_m = { value = 45.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 4000.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.3, unit = "m", grade = "D", source = "graze burst, superquick fuze" }, radius_m = { value = 60.0, unit = "m", grade = "D", source = "estimate" } }
+
+[[munition]]
+name = "10.5 cm FH 18 HE"
+mass_kg = { value = 14.8, unit = "kg", grade = "A", source = "10.5 cm leFH 18, F.H.Gr.: 14.8 kg, ~1.4-1.85 kg amatol/TNT (as commonly quoted)" }
+burst_db = { value = 187.0, unit = "dB SPL @1m", grade = "D", source = "estimate" }
+wire_gap_m = { value = 3.0, unit = "m", grade = "D", source = "estimate" }
+frag = { count = { value = 2200.0, unit = "fragments", grade = "D", source = "estimate, as the US 105 mm with a smaller filling" }, mass_median_kg = { value = 0.003, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.1, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 950.0, unit = "m/s", grade = "D", source = "Gurney estimate" }, decay_m = { value = 45.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 4000.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.3, unit = "m", grade = "D", source = "graze burst" }, radius_m = { value = 60.0, unit = "m", grade = "D", source = "estimate" } }
+
+[[munition]]
+name = "8 cm Wgr. 34"
+mass_kg = { value = 3.5, unit = "kg", grade = "A", source = "8 cm s.Gr.W. 34 bomb Wgr. 34: 3.5 kg, ~0.5 kg TNT (as commonly quoted)" }
+burst_db = { value = 180.0, unit = "dB SPL @1m", grade = "D", source = "estimate" }
+wire_gap_m = { value = 1.5, unit = "m", grade = "D", source = "estimate" }
+frag = { count = { value = 900.0, unit = "fragments", grade = "D", source = "estimate; mortar bombs burst on the surface with a wide side spray" }, mass_median_kg = { value = 0.002, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 900.0, unit = "m/s", grade = "D", source = "Gurney estimate for a thin-walled bomb" }, decay_m = { value = 30.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 2000.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.3, unit = "m", grade = "D", source = "surface burst" }, radius_m = { value = 40.0, unit = "m", grade = "D", source = "estimate" } }
