@@ -44,6 +44,11 @@ button.on { background:linear-gradient(180deg, #5a4e31, #463c26); border-color:v
 #inspect .hist div { padding:1px 0; }
 #inspect .hist div.past { color:var(--ink); }
 #inspect .x { position:absolute; right:8px; top:6px; cursor:pointer; color:var(--dim); }
+#inspect a.plink, #inspect a.vlink { color:var(--ink); cursor:pointer; text-decoration:underline dotted; }
+#inspect i { font-style:normal; color:var(--dim); } #inspect .warn { color:#e6c25a; } #inspect .bad { color:var(--hit); }
+#inspect .vhit { font-size:11px; margin:4px 0; padding:2px 5px; border-left:3px solid #6f6858; color:var(--ink); }
+#inspect .vhit.perforated { border-color:#ff5a3a; } #inspect .vhit.stopped { border-color:#ffc840; } #inspect .vhit.bounced { border-color:#b4d8ff; }
+#inspect .vhit .t { color:var(--faint); } #inspect .vhit .from { color:var(--dim); } #inspect .vhit .fx { color:var(--faint); font-size:10.5px; }
 #inspect .tabs { margin:2px 0 4px; font-size:11px; } #inspect .tabs span { cursor:pointer; color:var(--dim); margin-right:10px; } #inspect .tabs span.on { color:var(--ink); border-bottom:1px solid var(--brass); }
 #inspect .sec { margin-top:8px; color:var(--brass); font-size:10px; letter-spacing:.08em; text-transform:uppercase; border-bottom:1px solid var(--rule); }
 #inspect .tr { font-size:11px; color:var(--dim); }

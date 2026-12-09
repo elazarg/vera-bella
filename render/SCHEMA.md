@@ -244,7 +244,9 @@ Written only when the scenario has vehicles. `platforms[k]` (vehicle index k, th
 | `turret` | `{length_m, width_m, height_m, ring_x_m}` or null: the turret box, centred on the ring `ring_x_m` forward of the hull centre, on the hull roof |
 | `crew` | `[[role, person index or -1], …]` by seat |
 | `components` | `[[name, kind, part, [x, y, z], radius_m, state], …]`; state `Ok` / `Damaged` / `Destroyed` at the end |
-| `hits` | `[[t, shooter, round, part, face, [x, y, z], plate_mm, los_mm, pen_mm, perforated, range_m, nearest component or -1, effects], …]` in time order; the point in the part's frame (hull: x forward, y left, z up from the ground under the hull centre; turret: from the ring on the hull roof, turned with the turret) |
+| `hits` | `[[t, shooter, round, part, face, [x, y, z], plate_mm, los_mm, pen_mm, perforated, range_m, nearest component or -1, effects, obliquity_deg], …]` in time order; the point in the part's frame (hull: x forward, y left, z up from the ground under the hull centre; turret: from the ring on the hull roof, turned with the turret); `obliquity_deg` (angle of the strike to the plate's normal) is absent in older files |
+| `slots` | `[[role, part, [x, y, z] seat, hatch (bool), eye_open_z], …]` by seat (absent in older files): where each man sits, whether he has a hatch, the height of his eye above the ground with his head out |
+| `mounts` | `[[name, part, [x, y, z] muzzle, "gun" / "mg"], …]` (absent in older files) |
 | `state` | `running`, `knocked_out`, `burning`, `destroyed` at the end |
 
 `ptrack[s]` = `[t, x, y, heading, turret_bearing, state, …]`: one sample a second, five numbers per
@@ -252,9 +254,27 @@ vehicle in index order; bearings in rad (0 east, counter-clockwise); state 0 run
 out, 2 burning, 3 destroyed. Vehicle events are in `events2` with kind `vehicle` (hits, parts
 disabled, fires, knock-outs, men getting out, men run over), not in the v1 `events`.
 
-The viewer (`js/vehicles.js`) draws each vehicle at true scale as hull and turret boxes with the
-gun, hit marks at their points, and shows a crewman's vehicle (crew, parts out, hits) in the
-inspector.
+`pshots` = `[[t, k, mount, shooter, round, from_x, from_y, aim_x, aim_y], …]`: every shot of a
+vehicle's mounts (main gun and machine guns), in time order; these are not in the persons' shots.
+
+`pstat` = `[[t, k, speed_mps, [person per seat or -1], [hatch open 0/1 per seat], parts, ammo], …]`:
+vehicle k's state, written at the 1 s samples when anything in it changed (speed to 0.5 m/s).
+`parts` is a string, one letter per entry of `components`: `O` working, `D` damaged, `X`
+destroyed. `ammo` per mount: `[round in the breech or "", [[round, stowed], …], belt rounds]`.
+A man is aboard (and not drawn as a figure) while a record lists him in a seat.
+
+`pshots`, `pstat`, `slots`, `mounts` and the hit obliquity were added later (still v3, additive);
+without them the viewer takes the crew from `crew`, hatches shut, parts working.
+
+The viewer (`js/vehicles.js`) draws each vehicle as a lit mesh at true scale (enlarged in readable
+mode): a silhouette by type inside the hull and turret boxes (Sherman 75 / 76, Pz IV, StuG III,
+Panther, Tiger; a plain box otherwise), the turret at its bearing, paint by nation, hatches open
+with the man's head out, dust when moving, flash, blast and smoke when a mount fires, fire and a
+smoke column when burning, a dark hulk when knocked out; hit marks at their points coloured by
+result (perforated red, stopped amber, bounced pale blue) when zoomed in. At overview zoom each
+vehicle is a map symbol in its side's colour with status badges (M immobilised, F gun out,
+burning, wreck). Clicking a vehicle (or Tab / Shift+Tab) selects it: the inspector lists crew by
+seat (in, head out, bailed out; wounded, down, killed), parts, ammunition and the hit list.
 
 ### v1 frames (unchanged)
 

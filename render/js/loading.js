@@ -9,10 +9,12 @@ import { decode } from './decode.js';
 import { PS, personAt, sampleAt } from './query.js';
 import { cam } from './camera.js';
 import { glc } from './gl.js';
-import { buildScene, disposeScene } from './scene.js';
+import { buildScene, disposeScene, groundZ } from './scene.js';
+import { TUNE } from './config.js';
 import { $, resetHUD, setInspectTab, setupUI } from './ui.js';
 import { setSpeed, togglePlay } from './input.js';
 import { GAL, renderGallery } from './browser.js';
+import { vehiclePos } from './vehicles.js';
 
 function status(msg) {
   if (!M) { $('lmsg').textContent = msg; return; }
@@ -20,7 +22,7 @@ function status(msg) {
 }
 function resetView() {
   set({ playing: false }); $('play').textContent = '▶ Play'; set({ tNow: 0 });
-  Selection.id = -1; Selection.hover = -1; cam.follow = -1; cam.rot = 0; set({ drag: null });
+  Selection.id = -1; Selection.hover = -1; Selection.veh = -1; Selection.vhover = -1; cam.follow = -1; cam.followVeh = -1; cam.rot = 0; set({ drag: null });
   resetHUD();
   $('ticker').innerHTML = ''; $('inspect').style.display = 'none'; $('inspect').innerHTML = '';
 }
@@ -48,7 +50,7 @@ async function loadJSON(obj, initial, token = loadToken) {
   $('loading').style.display = 'none'; status('');
   console.log(`scene built in ${(performance.now() - t0).toFixed(0)} ms: ${M.np} persons, ${M.ns} samples, ${SCENE.statics.length} scenery sprites, ${M.nShots} shots`);
 }
-function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel, follow, x, y, play, speed, markers, tab (state|trace)
+function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel, follow, veh (select a vehicle and centre on it), x, y, play, speed, markers, tab (state|trace)
   const q = new URLSearchParams(location.search);
   if (q.has('t')) set({ tNow: +q.get('t') });
   if (q.has('rot')) { const r = +q.get('rot'); cam.rot = r; cam.yaw = cam.yawTarget = cam.yaw0 + r * Math.PI / 2; }
@@ -57,6 +59,7 @@ function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel
   if (q.has('sel')) Selection.id = +q.get('sel');
   if (q.has('tab')) setInspectTab(q.get('tab') === 'trace' ? 'trace' : 'state');
   if (q.has('follow')) { cam.follow = +q.get('follow'); Selection.id = cam.follow; const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); cam.tx = st.x; cam.ty = st.y; }
+  if (q.has('veh')) { const k = +q.get('veh'), p = vehiclePos(k, tNow); if (p) { Selection.veh = k; if (!q.has('x')) { const f = (groundZ(p[0], p[1]) - cam.tz) / Math.tan(TUNE.pitch); cam.tx = p[0] - Math.sin(cam.yaw) * f; cam.ty = p[1] + Math.cos(cam.yaw) * f; } } }
   if (q.has('speed')) setSpeed(+q.get('speed'));
   if (q.has('markers')) { set({ showMarkers: q.get('markers') !== '0' }); $('mk').classList.toggle('on', showMarkers); }
   if (q.get('play') === '1') togglePlay();

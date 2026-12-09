@@ -8,7 +8,7 @@ import { VP, cam, camR, camU, project, sunDir, sunOff, updateCamera } from './ca
 import { AI, NA, SPR } from './sprites.js';
 import { MSAA, PR, gl, glc } from './gl.js';
 import { groundZ } from './scene.js';
-import { drawVehicles } from './vehicles.js';
+import { aboardAt, buildVehicles, drawVehicleMesh } from './vehicles.js';
 
 const FX_SORT = [];
 
@@ -34,8 +34,10 @@ function buildFrame() {
   const SW = S.soldierCv.width, SHt = S.soldierCv.height;
   const st = { ...PS };
   M.screen = M.screen || new Float32Array(M.np * 3);
+  const hasVeh = M.platforms && M.platforms.length > 0;
   for (let i = 0; i < M.np; i++) {
     const P = M.persons[i]; personAt(M, i, s0, s1, fr, st);
+    if (hasVeh && aboardAt(i, t)) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } // inside a vehicle (drawn with it)
     const z = groundZ(st.x, st.y);
     let anim;
     const down = st.status >= 2;
@@ -248,7 +250,7 @@ function buildFrame() {
       FX_SORT.push([s.x + ox, s.y + oy, zz, size, 'puff' + (j % 3), col, dens * 0.5]);
     }
   }
-  drawVehicles(lines, t);
+  buildVehicles({ lines, dec, add, alp, fx: FX_SORT, A, effS, k, t, wind, markers: showMarkers });
   // sort alpha particles back to front and append
   const depthOf = (x, y, z) => VP[2] * x + VP[6] * y + VP[10] * z;
   const nF = FX_SORT.length, dep = new Float32Array(nF), ord = new Uint32Array(nF);
@@ -305,6 +307,7 @@ function render() {
   // walls
   wallProg();
   gl.bindVertexArray(S.walls.vao); gl.drawArrays(gl.TRIANGLES, 0, S.walls.count);
+  drawVehicleMesh(); // vehicles: lit meshes through the wall program (materials 5-7)
   // ground decals: scorch, shadows, markers
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.atlasTex);
   p = PR.decal; gl.useProgram(p.p);

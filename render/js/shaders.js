@@ -74,6 +74,28 @@ ${HAZE_GLSL}
 // v is height above the foot for walls, and minus the depth below ground inside a dug position.
 void main(){
   vec3 n = normalize(v_n); vec3 c = v_c; float u = v_m.x, v = v_m.y, mat = v_m.z;
+  if (mat > 4.5) { // vehicles (js/vehicles.js): 5 + 0.1*camouflage painted steel, 6 tracks, 7 plain; u, v: the part's own coordinates
+    vec2 q = vec2(u, v);
+    if (mat < 5.95) {
+      float kind = floor((mat - 5.0)*10.0 + 0.5);
+      if (kind > 0.5 && kind < 1.5) { // three-tone: green and brown over dark yellow, soft-edged
+        float a = vn(q*0.8 + 3.7), b = vn(q*0.8 + 41.2);
+        c = mix(c, vec3(0.30,0.34,0.20), smoothstep(0.56,0.64,a)*0.8);
+        c = mix(c, vec3(0.40,0.28,0.18), smoothstep(0.6,0.68,b)*0.75);
+      } else if (kind > 1.5 && kind < 2.5) { // burnt out: soot, bare rusting steel
+        float r = vn(q*2.3) + 0.4*vn(q*7.0);
+        c = mix(vec3(0.07,0.065,0.06), vec3(0.34,0.19,0.1), smoothstep(0.75,1.15,r));
+      } else if (kind > 2.5) { // winter whitewash, worn through
+        c = mix(c, vec3(0.86,0.87,0.84), smoothstep(0.3,0.42,vn(q*1.6))*0.85);
+      }
+      c *= 0.9 + 0.12*vn(q*9.0) + 0.06*vn(q*27.0); // weathering
+    } else if (mat < 6.5) { // track links
+      float f = fract(u/0.16); c *= 0.62 + 0.45*smoothstep(0.0,0.25,f)*smoothstep(1.0,0.7,f);
+    }
+    float ndl = max(dot(n,u_sun),0.);
+    vec3 col = c*(u_amb*(0.78+0.22*n.z) + u_sunCol*ndl);
+    o = vec4(haze(col), 1.); return;
+  }
   if (mat < 0.5) { // stone/brick: coursed blocks with mortar
     float row = floor(v/0.24); float uu = u/0.42 + row*0.5 + hsh(vec2(row,3.))*0.3;
     vec2 cell = vec2(floor(uu), row); vec2 f = vec2(fract(uu), fract(v/0.24));

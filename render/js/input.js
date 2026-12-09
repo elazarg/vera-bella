@@ -6,17 +6,21 @@ import { cam, camF, camR, unproject } from './camera.js';
 import { glc } from './gl.js';
 import { $, mm, mmScale, pick, tl } from './ui.js';
 import { GAL, stepReplay, toggleGallery } from './browser.js';
+import { pickVehicle } from './vehicles.js';
 
 glc.addEventListener('mousedown', e => { set({ drag: { x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty, moved: false } }); });
 addEventListener('mouseup', e => {
-  if (drag && !drag.moved && e.target === glc) { const i = pick(e.clientX, e.clientY); Selection.id = i; if (i < 0) cam.follow = -1; }
+  if (drag && !drag.moved && e.target === glc) { // a man, else a vehicle under the cursor
+    const i = pick(e.clientX, e.clientY), v = i < 0 ? pickVehicle(e.clientX, e.clientY) : -1;
+    Selection.id = i; Selection.veh = v; if (i < 0 && v < 0) { cam.follow = -1; cam.followVeh = -1; }
+  }
   set({ drag: null });
 });
 addEventListener('mousemove', e => {
   if (drag) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
-    if (drag.moved) { cam.follow = -1; const f = dy / cam.zoom / Math.sin(TUNE.pitch), r = -dx / cam.zoom; cam.tx = drag.tx + camR[0] * r + camF[0] * f; cam.ty = drag.ty + camR[1] * r + camF[1] * f; clampCam(); }
-  } else if (e.target === glc && M) Selection.hover = pick(e.clientX, e.clientY);
+    if (drag.moved) { cam.follow = -1; cam.followVeh = -1; const f = dy / cam.zoom / Math.sin(TUNE.pitch), r = -dx / cam.zoom; cam.tx = drag.tx + camR[0] * r + camF[0] * f; cam.ty = drag.ty + camR[1] * r + camF[1] * f; clampCam(); }
+  } else if (e.target === glc && M) { Selection.hover = pick(e.clientX, e.clientY); Selection.vhover = Selection.hover < 0 ? pickVehicle(e.clientX, e.clientY) : -1; }
 });
 glc.addEventListener('wheel', e => {
   e.preventDefault(); if (!M) return;
@@ -45,6 +49,12 @@ addEventListener('keydown', e => {
     if (k === '/' && GAL.open) { e.preventDefault(); $('galSearch').focus(); return; }
   }
   if (!M) return;
+  if (e.key === 'Tab' && M.platforms && M.platforms.length) { // cycle through the vehicles
+    e.preventDefault(); const n = M.platforms.length, cur = Selection.veh;
+    Selection.veh = cur < 0 ? (e.shiftKey ? n - 1 : 0) : (cur + (e.shiftKey ? n - 1 : 1)) % n; Selection.id = -1;
+    if (cam.follow >= 0 || cam.followVeh >= 0) { cam.follow = -1; cam.followVeh = Selection.veh; }
+    return;
+  }
   if (k === ' ') { e.preventDefault(); togglePlay(); }
   else if (k === 'q') rotate(-1); else if (k === 'e') rotate(1);
   else if (k === 'arrowleft') set({ tNow: Math.max(0, tNow - 10) }); else if (k === 'arrowright') set({ tNow: Math.min(M.duration, tNow + 10) });
@@ -52,8 +62,8 @@ addEventListener('keydown', e => {
   else if (k === 'a') { cam.tx -= camR[0] * pan; cam.ty -= camR[1] * pan; } else if (k === 'd') { cam.tx += camR[0] * pan; cam.ty += camR[1] * pan; }
   else if (k === '+' || k === '=') { cam.zoomT = Math.min(60, (cam.zoomT || cam.zoom) * 1.25); cam.anchor = null; } else if (k === '-') { cam.zoomT = Math.max(0.25, (cam.zoomT || cam.zoom) / 1.25); cam.anchor = null; }
   else if (k === 't') { TUNE.trueScale = !TUNE.trueScale; localStorage.setItem('rb.scale', TUNE.trueScale ? 'true' : 'big'); const el = $('status'); el.textContent = TUNE.trueScale ? 'True scale: men drawn at their real size' : 'Readable scale: men enlarged, so spacing looks tighter than it is'; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 2500); }
-  else if (k === 'm') $('mk').click(); else if (k === 'f' && Selection.id >= 0) cam.follow = Selection.id;
-  else if (k === 'escape') { Selection.id = -1; cam.follow = -1; }
+  else if (k === 'm') $('mk').click(); else if (k === 'f' && Selection.id >= 0) { cam.follow = Selection.id; cam.followVeh = -1; } else if (k === 'f' && Selection.veh >= 0) { cam.followVeh = Selection.veh; cam.follow = -1; }
+  else if (k === 'escape') { Selection.id = -1; Selection.veh = -1; cam.follow = -1; cam.followVeh = -1; }
   else if ('1234'.includes(k)) setSpeed([1, 4, 16, 64][+k - 1]);
 });
 

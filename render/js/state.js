@@ -10,7 +10,7 @@ let M = null, TER = null, BIO = BIOMES.summer, SCENE = null, LOOK = null;
 // Playback.
 let tNow = 0, playing = false, speed = 4, showMarkers = true;
 // Selected and hovered person (-1: none). The hook for a future command layer.
-const Selection = { id: -1, hover: -1 };
+const Selection = { id: -1, hover: -1, veh: -1, vhover: -1 }; // veh, vhover: vehicle index (render/js/vehicles.js)
 // Camera depth range (set per scene from the terrain size).
 let depthRange = 4000;
 // Mouse drag on the map in progress (input).

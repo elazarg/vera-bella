@@ -1,6 +1,6 @@
 // UI: HUD, timeline, minimap, inspect panel, overlay labels, picking.
 import { BIO, LOOK, M, SCENE, Selection, TER, playing, speed, tNow } from './state.js';
-import { vehicleInfo } from './vehicles.js';
+import { drawVehicleOverlay, drawVehiclesMinimap, vehicleInfo, vehicleInspect } from './vehicles.js';
 import { SIDES, TUNE } from './config.js';
 import { bsearch, clamp, fmtT, rgb } from './math.js';
 import { BUSY, NERVE, PACE, POSTURE, REGIONS, STATUS, replyKindSent } from './decode.js';
@@ -85,6 +85,7 @@ function drawMinimap() {
     mg.fillStyle = 'rgba(0,0,0,.55)'; mg.fillRect(x - 2, y - 2, 4, 4);
     mg.fillStyle = rgb(c); mg.fillRect(x - 1.5, y - 1.5, 3, 3);
   }
+  drawVehiclesMinimap(mg, X, Y, tNow);
   if (M.meta.objective) { // objective: a brass diamond
     const [ox, oy] = M.meta.objective, x = X(ox), y = Y(oy);
     mg.strokeStyle = 'rgba(0,0,0,.6)'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(x, y - 5); mg.lineTo(x + 5, y); mg.lineTo(x, y + 5); mg.lineTo(x - 5, y); mg.closePath(); mg.stroke();
@@ -119,6 +120,7 @@ const prettyEvent = s => s.replace(/\(Voice \{ shout: (true|false) \}\)/g, (m, a
 
 function updateInspect(s0, s1, fr) {
   const el = $('inspect'), i = Selection.id;
+  if (i < 0 && Selection.veh >= 0 && M.platforms?.[Selection.veh]) { inspectVehicle(el, Selection.veh); return; }
   if (i < 0) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
   const P = M.persons[i], st = personAt(M, i, s0, s1, fr, { ...PS });
   const unit = M.units[P.unit]?.name || '';
@@ -153,6 +155,22 @@ function updateInspect(s0, s1, fr) {
   el.style.display = 'block';
   if (tabs) { $('itS').onclick = () => { inspectTab = 'state'; inspectKey = ''; }; $('itT').onclick = () => { inspectTab = 'trace'; inspectKey = ''; }; }
   $('ix').onclick = () => { Selection.id = -1; cam.follow = -1; };
+  wireLinks(el);
+}
+// Links inside the panel: a crewman's name selects him, "inspect vehicle" selects his vehicle.
+function wireLinks(el) {
+  for (const a of el.querySelectorAll('a.plink')) a.onclick = () => { Selection.id = +a.dataset.p; Selection.veh = -1; inspectKey = ''; };
+  for (const a of el.querySelectorAll('a.vlink')) a.onclick = () => { Selection.veh = +a.dataset.v; Selection.id = -1; inspectKey = ''; };
+}
+// The vehicle panel (js/vehicles.js vehicleInspect): type, state, crew by seat, parts, ammunition, hits.
+function inspectVehicle(el, k) {
+  const V = vehicleInspect(k, tNow), key = 'v' + V.key;
+  if (key === inspectKey && el.style.display === 'block') return;
+  inspectKey = key;
+  el.innerHTML = `<span class="x" id="ix">✕</span><div class="kicker">${esc(V.kicker)}</div><h2>${esc(V.title)}</h2>` + V.html;
+  el.style.display = 'block';
+  $('ix').onclick = () => { Selection.veh = -1; cam.followVeh = -1; };
+  wireLinks(el);
 }
 
 // The order trace of person i up to now (v3 replays): active order and the rest held; timestamped rows (orders
@@ -236,13 +254,14 @@ function drawOverlay() {
       og.font = '10px "Courier New", monospace'; og.fillStyle = 'rgba(236,227,204,.9)'; og.textAlign = 'center'; og.fillText('OBJ', x, y - 10); og.textAlign = 'left';
     }
   }
+  drawVehicleOverlay(og);
   // scale bar
   const m = cam.zoom >= 8 ? 10 : cam.zoom >= 2 ? 50 : 100, px = m * cam.zoom;
   og.shadowColor = 'rgba(0,0,0,.8)'; og.shadowBlur = 3; // readable over snow and smoke
   og.fillStyle = 'rgba(236,227,204,.9)'; og.fillRect(W - 250 - px, H - 106, px, 2); og.fillRect(W - 250 - px, H - 110, 1, 6); og.fillRect(W - 250, H - 110, 1, 6);
   og.font = '10px "Courier New", monospace'; og.fillText(`${m} m`, W - 250 - px, H - 113);
   // compass: north arrow
-  const nx = Math.sin(-cam.yaw) , ny = Math.cos(-cam.yaw) * Math.sin(TUNE.pitch);
+  const nx = Math.sin(cam.yaw), ny = Math.cos(-cam.yaw) * Math.sin(TUNE.pitch);
   const cx = W - 254 - px - 30, cy = H - 108, L = 12, nl = Math.hypot(nx, ny);
   og.strokeStyle = 'rgba(236,227,204,.85)'; og.beginPath(); og.moveTo(cx - nx / nl * L, cy + ny / nl * L); og.lineTo(cx + nx / nl * L, cy - ny / nl * L); og.stroke();
   og.fillText('N', cx + nx / nl * (L + 6) - 3, cy - ny / nl * (L + 6) + 3);

@@ -29,6 +29,7 @@ import { $, drawMinimap, drawOverlay, drawTimeline, updateHUD } from './ui.js';
 import { clampCam } from './input.js';
 import { openReplay } from './loading.js';
 import { GAL, setupGallery, toggleGallery } from './browser.js';
+import { vehiclePos } from './vehicles.js';
 
 let lastFrame = performance.now();
 
@@ -40,9 +41,10 @@ function frame(now) {
     if (cam.zoomT && cam.zoomT !== cam.zoom) { // ease the zoom in log space, re-anchoring under the cursor
       const lz = Math.log(cam.zoomT / cam.zoom);
       cam.zoom = Math.abs(lz) < 0.002 ? cam.zoomT : cam.zoom * Math.exp(lz * Math.min(1, dt * 14));
-      if (cam.anchor && cam.follow < 0) { updateCamera(); const [hx, hy] = unproject(cam.anchor[0], cam.anchor[1]); cam.tx += cam.anchor[2] - hx; cam.ty += cam.anchor[3] - hy; clampCam(); }
+      if (cam.anchor && cam.follow < 0 && !(cam.followVeh >= 0)) { updateCamera(); const [hx, hy] = unproject(cam.anchor[0], cam.anchor[1]); cam.tx += cam.anchor[2] - hx; cam.ty += cam.anchor[3] - hy; clampCam(); }
     }
     if (cam.follow >= 0) { const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); cam.tx = lerp(cam.tx, st.x, Math.min(1, dt * 4)); cam.ty = lerp(cam.ty, st.y, Math.min(1, dt * 4)); }
+    if (cam.followVeh >= 0) { const p = vehiclePos(cam.followVeh, tNow); if (p) { cam.tx = lerp(cam.tx, p[0], Math.min(1, dt * 4)); cam.ty = lerp(cam.ty, p[1], Math.min(1, dt * 4)); } }
     render(); drawOverlay(); drawTimeline(); drawMinimap(); updateHUD();
   }
   requestAnimationFrame(frame);
