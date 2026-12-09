@@ -179,6 +179,14 @@ exactly (`fidelity::invariants`, asserted).
 | Maida: gap at the break (10-35 m) | 8.4 MISS | 13.7 ok |
 | MISS count (1944 / 1916 / Maida) | 8 / 1 / 2 | 5 / 1 / 1 |
 
+**Full validation** (`rb validate --runs 24`, a943725 → 5e0a885; the 39 bands both have): MISS
+13 → 9. Now ok: survivor thorax 0.13, rounds per small-arms hit 72 → 88, Lanzerath frontal
+assaults fail 0.79 → 1.00 and losses 3.9 → 14.6, Singling US mediums lost 4.25 → 3.92,
+Kommerscheidt German tanks lost 0.96 → 1.12. Now MISS: hits under 274 m 0.82 → 0.79 (band
+0.80), Maida sustained melee 0.17 → 0.25 (band 0.20; 0.38 in both 8-run crops, so noisy).
+Still MISS: bullet lethality 0.44 → 0.42, Singling crewmen per vehicle and surrenders (3.9 →
+2.7), Brécourt ×3, raid losses. (Hougoumont's bands are new in 5e0a885's tree and not compared.)
+
 Why the attacks changed: men who bound often now tire. Getting up from the prone with a load is
 5-7 kJ, most of it above critical power; German attackers at Kommerscheidt, bounding every
 15-20 s, hold fatigue at 0.5-0.6 (speed × 0.77, hold error × 1.6) and come on slower and
