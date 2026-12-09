@@ -6,7 +6,8 @@
 //! replanned when his destination moves, the map changes, or every `REPLAN_S`. A destination
 //! just beyond a wall (within `NEAR_M`) that would take more than `SHORT_M` of extra going to
 //! reach he takes to mean "at the wall": he stops on his own side of it (a formation slot that
-//! falls across a hedge, a cover spot on the far side of a bank with no gap near). On a wall's
+//! falls across a hedge, a cover spot on the far side of a bank with no gap near). A runner
+//! carrying a message never stops short: he must reach his man. On a wall's
 //! footprint he goes no faster than `Terrain::climb_cap` (the climbing time) when heading into
 //! it, and he cannot step onto a wall that cannot be climbed. This is the body finding its way round what is in front
 //! of it; controllers keep choosing destinations as before and need not know about walls.
@@ -51,6 +52,7 @@ impl Sim {
     /// of his route round or over the walls; None when he has stopped short at a wall.
     pub(super) fn wall_waypoint(&mut self, i: usize, pos: V2, dest: V2) -> Option<V2> {
         let (t, now) = (&self.w.terrain, self.w.t);
+        let may_stop_short = self.w.persons[i].carrying.is_none();
         let nav = &mut self.walls;
         if nav.graph.as_ref().is_none_or(|g| !g.current(t)) {
             nav.graph = Some(NavGraph::new(t));
@@ -59,13 +61,13 @@ impl Sim {
         if nav.routes.len() <= i { nav.routes.resize(i + 1, None); }
         let stale = match &nav.routes[i] {
             None => true,
-            Some(r) => r.dest.dist(dest) > REPLAN_MOVE_M || r.version != t.version || now - r.at >= REPLAN_S,
+            Some(r) => r.dest.dist(dest) > REPLAN_MOVE_M || r.version != t.version || now - r.at >= REPLAN_S || (r.short && !may_stop_short),
         };
         if stale {
             let g = nav.graph.as_mut().unwrap();
             let route = g.route(t, pos, dest);
             let extra = route.as_ref().map_or(f64::INFINITY, |r| r.1 - pos.dist(dest));
-            let near = if extra > SHORT_M { near_side(t, pos, dest) } else { None };
+            let near = if may_stop_short && extra > SHORT_M { near_side(t, pos, dest) } else { None };
             let (wps, short) = match (near, route) {
                 (Some(p), _) => (vec![p], true),
                 (None, Some(r)) => (r.0, false),
