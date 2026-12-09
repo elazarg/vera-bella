@@ -24,7 +24,7 @@ use rb_core::terrain::Terrain;
 use rb_core::world::{SideInfo, World};
 use rb_core::{Side, UnitId, V2};
 use rb_core::org::{Billet, Echelon};
-use rb_data::scenario::{Body, Cond, End, ForceDef, LightDef, ManDef, MapDef, OrderDef, PlatformDef, QualityDef, Relief, ScenarioDef, SideRef, SubunitDef, TriggerDef};
+use rb_data::scenario::{Body, Cond, End, ForceDef, LightDef, ManDef, MapDef, OrderDef, PlanDef, PlanRole, PlatformDef, QualityDef, Relief, ScenarioDef, SideRef, SubunitDef, TriggerDef};
 use rb_data::Pack;
 use std::f64::consts::{FRAC_PI_2, PI};
 use std::sync::{Arc, Mutex};
@@ -261,6 +261,51 @@ fn give(w: &mut World, unit: UnitId, orders: &[OrderDef], briefed: bool, anchor:
     }
 }
 
+/// A commander's plan (`[force.plan]`, docs/16): in his belief, his own order (an assault on
+/// the main effort's objective), the rally point and the reserve's tasks held on order
+/// (`Trigger::OnCode(rb_doctrine::company::ON_ORDER)`), and each sub-unit's first task;
+/// briefed, the sub-units' leaders hold their first tasks too (given at the orders group a
+/// minute before the start), else he gives them when the run starts. `briefed` on the force:
+/// every man of its headquarters holds the plan (any of them may succeed him).
+fn plan(w: &mut World, u: UnitId, f: &ForceDef, p: &PlanDef) {
+    let Some(cmdr) = w.unit_leader(u) else { return };
+    let subs = sub_units(w, u, f);
+    let at = if p.briefed { -60.0 } else { 0.0 };
+    let on_order = Trigger::OnCode(rb_doctrine::company::ON_ORDER);
+    let main = p.main_obj();
+    let mut k = 0u64;
+    let mut mk = |to: UnitId, task: Task, trigger: Trigger| {
+        k += 1;
+        Order { id: 7_000_000_000 + 1000 * u.0 as u64 + k, issuer: cmdr, to, task, trigger, fire_at_will: true, issued_at: at }
+    };
+    let mission = mk(u, Task::Assault { obj: main }, Trigger::Now);
+    w.unit_mut(u).orders.push(mission.clone());
+    let mut held = vec![mission, mk(u, Task::Rally { at: p.rally.unwrap_or(f.at) }, on_order.clone())];
+    for t in &p.tasks {
+        let su = subs[t.sub];
+        let first = match t.role {
+            PlanRole::Assault => t.obj.map(|obj| Task::Assault { obj }),
+            PlanRole::BaseOfFire | PlanRole::Reserve => t.fire.map(|(pos, target)| Task::SupportByFire { pos, target }),
+        };
+        if let Some(task) = first {
+            let o = mk(su, task, Trigger::Now);
+            held.push(o.clone());
+            if p.briefed {
+                if let Some(l) = w.unit_leader(su) {
+                    w.unit_mut(su).orders.push(o.clone());
+                    w.person_mut(l).belief.orders.push(o);
+                }
+            }
+        }
+        if t.role == PlanRole::Reserve {
+            for v in &t.via { held.push(mk(su, Task::Move { to: *v, formation: Formation::Column, pace: rb_core::person::Pace::Quick }, on_order.clone())); }
+            held.push(mk(su, Task::Assault { obj: t.obj.unwrap_or(main) }, on_order.clone()));
+        }
+    }
+    let to = if f.briefed { w.unit(u).members.clone() } else { vec![cmdr] };
+    for m in to { w.person_mut(m).belief.orders.extend(held.iter().cloned()); }
+}
+
 fn give_sub(w: &mut World, u: UnitId, s: &SubunitDef) {
     give(w, u, &s.orders, s.briefed, s.at, s.facing);
     // (a table platoon's squads come first among the units under it, then written-out sub-units)
@@ -354,6 +399,7 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
         }
         let subs = sub_units(&w, *u, f);
         for (s, su) in f.subunits.iter().zip(subs) { give_sub(&mut w, su, s); }
+        if let Some(p) = &f.plan { plan(&mut w, *u, f, p); }
         if !f.timetable.is_empty() {
             let steps: Vec<(f64, Task, bool)> = f.timetable.iter().map(|(at, o)| (*at, o.task.resolve(f.at, f.facing), o.fire_at_will)).collect();
             timetable(&mut w, *u, &steps);

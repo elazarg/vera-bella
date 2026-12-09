@@ -260,6 +260,40 @@ pub struct ForceDef {
     /// parent for its signals but take their orders from the file).
     pub commands: bool,
     pub ports: Option<Ports>,
+    /// A commander's plan for the force's sub-units (`[force.plan]`, docs/16): replaces their
+    /// own orders; None for every force without one.
+    pub plan: Option<PlanDef>,
+}
+
+/// A commander's plan for his sub-units (`[force.plan]`, docs/16-command.md): each sub-unit's
+/// part (an assault, the base of fire, the reserve), the rally point, and whether the orders
+/// were given before the start (at the orders group) or are still to go out by voice or runner.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlanDef {
+    pub tasks: Vec<PlanTaskDef>,
+    /// Where the men of a failed attack are collected (default: the force's place).
+    pub rally: Option<V2>,
+    /// The sub-units' leaders hold their first tasks from the start.
+    pub briefed: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlanRole { Assault, BaseOfFire, Reserve }
+
+/// One sub-unit's part in a plan.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlanTaskDef {
+    /// The sub-unit: index among the force's `[[force.subunit]]` (0-based).
+    pub sub: usize,
+    pub role: PlanRole,
+    /// The point of main effort (Schwerpunkt): one assault (default the first).
+    pub main_effort: bool,
+    /// Assault: its objective; reserve: the objective it is held for (default the main effort's).
+    pub obj: Option<V2>,
+    /// Base of fire, or a reserve's covering fire while held back: from `pos` on `target`.
+    pub fire: Option<(V2, V2)>,
+    /// Reserve: a covered approach it takes when committed (a flank), waypoints.
+    pub via: Vec<V2>,
 }
 
 /// When an order takes effect.
@@ -791,7 +825,7 @@ fn subunit(c: &Ctx, t: &'static Table, ctx: &str, at0: V2, facing0: f64) -> Resu
 
 const FORCE_KEYS: &[&str] = &["label", "unit", "layout", "frontage_m", "formed", "companies", "per_row", "side", "name", "echelon", "formation", "interval_m", "squad_prefix",
     "at", "facing", "quality", "posture", "squad_formation", "x_min", "x_max", "y_min", "y_max", "order", "orders", "briefed", "timetable", "man", "subunit", "squad",
-    "place", "place_on_trench", "place_postures", "commands", "ports"];
+    "place", "place_on_trench", "place_postures", "commands", "ports", "plan"];
 
 fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
     c.only(t, FORCE_KEYS, ctx);
@@ -871,6 +905,13 @@ fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
             Some(Ports { material: material(read::string(p, "material", &pc)?, &pc)?, x, y, width_m: read::num(p, "width_m", &pc)? })
         }
     };
+    let plan_def = match t.get("plan") {
+        None => None,
+        Some(_) => {
+            if !orders.is_empty() || !timetable.is_empty() { return err(format!("{ctx}: a plan gives the force its order (the main effort's objective); give no order or timetable")) }
+            Some(plan(c, read::table(t, "plan", ctx)?, &format!("{ctx}.plan"), t)?)
+        }
+    };
     Ok(ForceDef {
         label: opt_str(t, "label", ctx)?.unwrap_or(""),
         side, at, facing,
@@ -884,8 +925,62 @@ fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
         subunits: c.ok(tables(t, "subunit", ctx)).unwrap_or_default().into_iter().filter_map(|(sc, s)| c.ok(subunit(c, s, &sc, at, facing))).collect(),
         place, place_postures, orders, briefed, squad_orders, timetable,
         commands: if t.get("commands").is_some() { read::boolean(t, "commands", ctx)? } else { true },
+        plan: plan_def,
         ports, body,
     })
+}
+
+/// `[force.plan]` with its `[[force.plan.task]]`s (docs/16 §2); sub-units named by their
+/// `name` (or 1-based index), each with at most one part and no orders of its own.
+fn plan(c: &Ctx, p: &'static Table, ctx: &str, force: &'static Table) -> Result<PlanDef> {
+    read::only(p, &["rally", "briefed", "task"], ctx)?;
+    let subs = tables(force, "subunit", ctx)?;
+    if subs.is_empty() { return err(format!("{ctx}: a plan is for a force with [[force.subunit]]s")) }
+    let mut tasks: Vec<PlanTaskDef> = vec![];
+    for (tc, x) in tables(p, "task", ctx)? {
+        read::only(x, &["unit", "role", "main_effort", "obj", "pos", "target", "via"], &tc)?;
+        let sub = match read::get(x, "unit", &tc)? {
+            Value::Str(n) => subs.iter().position(|(_, s)| s.get("name").and_then(Value::as_str) == Some(n.as_str()))
+                .ok_or_else(|| Error(format!("{tc}.unit: no sub-unit named {n:?}")))?,
+            v => { let k = read::num_of(v, &format!("{tc}.unit"))?; if k < 1.0 || k.fract() != 0.0 || k as usize > subs.len() { return err(format!("{tc}.unit: 1 to {}", subs.len())) } k as usize - 1 }
+        };
+        if tasks.iter().any(|t| t.sub == sub) { return err(format!("{tc}.unit: that sub-unit has a part already")) }
+        let (st, s) = &subs[sub];
+        if s.get("order").is_some() || s.get("orders").is_some() { return err(format!("{st}: its part is in the plan ({tc}); give it no order")) }
+        let role = match read::string(x, "role", &tc)? {
+            "assault" => PlanRole::Assault,
+            "base_of_fire" => PlanRole::BaseOfFire,
+            "reserve" => PlanRole::Reserve,
+            r => return err(format!("{tc}.role: {r:?}: assault, base_of_fire or reserve")),
+        };
+        let obj = c.opt_point(x, "obj", &tc)?;
+        let fire = match (c.opt_point(x, "pos", &tc)?, c.opt_point(x, "target", &tc)?) {
+            (Some(a), Some(b)) => Some((a, b)),
+            (None, None) => None,
+            _ => return err(format!("{tc}: pos and target go together")),
+        };
+        let via = if x.get("via").is_some() { c.points(x, "via", &tc)? } else { vec![] };
+        let main_effort = read::opt_bool(x, "main_effort", &tc)?;
+        match role {
+            PlanRole::Assault if obj.is_none() => return err(format!("{tc}: an assault needs obj")),
+            PlanRole::BaseOfFire if fire.is_none() => return err(format!("{tc}: a base of fire needs pos and target")),
+            PlanRole::Assault => if fire.is_some() || !via.is_empty() { return err(format!("{tc}: an assault takes obj (and main_effort) only")) },
+            PlanRole::BaseOfFire => if obj.is_some() || !via.is_empty() || main_effort { return err(format!("{tc}: a base of fire takes pos and target only")) },
+            PlanRole::Reserve => if main_effort { return err(format!("{tc}: main_effort is an assault's")) },
+        }
+        tasks.push(PlanTaskDef { sub, role, main_effort, obj, fire, via });
+    }
+    if !tasks.iter().any(|t| t.role == PlanRole::Assault) { return err(format!("{ctx}: no assault ([[{ctx}.task]] role = \"assault\")")) }
+    if tasks.iter().filter(|t| t.main_effort).count() > 1 { return err(format!("{ctx}: one main effort")) }
+    Ok(PlanDef { tasks, rally: c.opt_point(p, "rally", ctx)?, briefed: read::opt_bool(p, "briefed", ctx)? })
+}
+
+impl PlanDef {
+    /// The main effort's objective (the force's own order: the point of main effort).
+    pub fn main_obj(&self) -> V2 {
+        let me = self.tasks.iter().find(|t| t.main_effort).or_else(|| self.tasks.iter().find(|t| t.role == PlanRole::Assault));
+        me.and_then(|t| t.obj).unwrap_or(V2::ZERO)
+    }
 }
 
 fn army_side(c: &Ctx, army: &str, ctx: &str) -> Result<u8> {

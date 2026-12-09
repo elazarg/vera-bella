@@ -83,6 +83,9 @@ pub struct PlatoonLeaderPlan {
     /// The movement in force (destination, formation), a halt held, and halted by it.
     last_move: Option<(V2, Formation)>,
     halt_held: bool,
+    /// Casualties last reported by each squad, and the total last passed up to company (docs/16).
+    casualties: Vec<(UnitId, u32, u32)>,
+    casualties_up: (u32, u32, Time),
 }
 
 impl PlatoonLeaderPlan {
@@ -104,6 +107,8 @@ impl PlatoonLeaderPlan {
             fire_at_will: true,
             last_move: None,
             halt_held: false,
+            casualties: Vec::new(),
+            casualties_up: (0, 0, -1e9),
         }
     }
 
@@ -236,6 +241,19 @@ impl PlatoonLeaderPlan {
                     let assault_unit = self.scheme.as_ref().is_some_and(|s| s.kind == SchemeKind::Assault && s.assault.contains(&u));
                     if assault_unit {
                         self.consolidate(obs);
+                    }
+                }
+                // the platoon's losses, passed up to a company commander when they have grown
+                // by 3 or more, at most once a minute (docs/16)
+                Report::Casualties { wounded, killed } if obs.billet.superior.is_some() => {
+                    self.casualties.retain(|c| c.0 != u);
+                    self.casualties.push((u, wounded, killed));
+                    let (w, k) = self.casualties.iter().fold((0, 0), |a, c| (a.0 + c.1, a.1 + c.2));
+                    let (w0, k0, at) = self.casualties_up;
+                    if w + k >= w0 + k0 + 3 && t - at >= 60.0 {
+                        self.casualties_up = (w, k, t);
+                        self.pending.retain(|r| !matches!(r, Report::Casualties { .. }));
+                        self.pending.push(Report::Casualties { wounded: w, killed: k });
                     }
                 }
                 _ => {}
@@ -538,6 +556,10 @@ impl PlatoonLeaderPlan {
         }
         self.handled_pinned.retain(|h| h.0 != u);
         self.handled_pinned.push((u, t));
+        // passed up to a company commander, who judges the attack partly by it (docs/16)
+        if obs.billet.superior.is_some() {
+            self.pending.push(Report::Pinned);
+        }
         // shift the base of fire onto whatever holds the pinned squad
         if let Some(su) = s.support {
             let lp = Self::leader_of(obs, u).and_then(|l| obs.belief.friend(l)).map(|f| f.pos);

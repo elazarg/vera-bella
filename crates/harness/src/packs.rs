@@ -27,6 +27,7 @@ const P1944: PackFiles = &[
     ("scenarios/drill-tank-he.toml", include_str!("../../../data/eras/1944/scenarios/drill-tank-he.toml")),
     ("scenarios/singling.toml", include_str!("../../../data/eras/1944/scenarios/singling.toml")),
     ("scenarios/kommerscheidt.toml", include_str!("../../../data/eras/1944/scenarios/kommerscheidt.toml")),
+    ("scenarios/hedgerow-company.toml", include_str!("../../../data/eras/1944/scenarios/hedgerow-company.toml")),
 ];
 const P1916: PackFiles = &[
     ("pack.toml", include_str!("../../../data/eras/1916/pack.toml")),

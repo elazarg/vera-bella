@@ -2,8 +2,9 @@
 # (Moved from crates/sim/src/scenarios/1944/lanzerath.rs; same runs bit for bit.)
 #
 # Source: docs/03-sources-and-vignettes.md V1 (Della-Giustina 1996; Finch & Mordica 1992;
-# Wijers 2009). Modelled: the frontal phase. Two German platoons assault at once, two more after
-# 20 minutes (compressed; historically the attacks were hours apart). Every US man is in his
+# Wijers 2009). Modelled: the frontal phase. A German company of four platoons under its
+# commander (docs/16): two assault, one is the base of fire, one the reserve; failed attacks
+# are renewed after reorganising (compressed; historically hours apart). Every US man is in his
 # own log-covered foxhole. Not modelled: the opening barrage (no US casualties), the .50 on the
 # jeep, the wire fence (no movement obstacles yet), snow (no surface layer yet), the dusk flank
 # attack through the woods. Check: frontal assaults fail with attacker losses far above
@@ -269,56 +270,112 @@ grenades = 4
 at = [379, 426]
 foxhole_cover_m = 0.3
 
-# German paratroop platoons (9th FJ Regt: newly raised, ex-Luftwaffe personnel; grade D,
-# docs/03 V1), formed up behind the road ditch, lying in the assembly area. The second wave
-# goes 20 minutes after the first.
+# German paratroop company (2nd Company, I./FJR 9: newly raised, ex-Luftwaffe personnel; grade D,
+# docs/03 V1): four platoons under a company commander with his headquarters (Kompanietrupp:
+# commander, his second, two runners), formed up behind the fold in the assembly area. His plan
+# (docs/16-command.md), given at the orders group before the start: two platoons assault across
+# the pasture, the right one (Zug 2) the point of main effort; Zug 3 is the base of fire on the
+# fold crest; Zug 4 is held back as his reserve and gives covering fire from the east end of the
+# fold until he commits it. Men who fall back are collected behind the fold. The commander
+# renews the attack after reorganising (H.Dv. 300; docs/03 V1: three assaults), so the attacks
+# come at intervals instead of the old scripted second wave at 20 min (compressed: historically
+# hours apart).
 [[force]]
+label = "2. Kompanie"
+side = "german"
+name = "2./FJR 9"
+echelon = "company"
+at = [260, 80]
+facing = "north"
+quality = { hold_mrad = 1.1, training_months = 3, proficiency = 0.35, cohesion = 0.4 }
+posture = "prone"
+
+[[force.man]]
+role = "PlatoonLeader"   # the Kompanieführer
+weapon = "MP 40"
+spare = 160
+grenades = 2
+at = [260, 80]
+
+[[force.man]]
+role = "PlatoonSergeant" # the Kompanietruppführer
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [254, 76]
+
+[[force.man]]
+role = "Messenger"
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [266, 76]
+
+[[force.man]]
+role = "Messenger"
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [260, 72]
+
+[[force.subunit]]
 label = "FJ Zug 1"
 unit = "german_platoon"
 name = "FJ Zug 1"
 squad_prefix = "FJ1 "
 at = [170, 70]
-facing = "north"
 frontage_m = 140
-quality = { hold_mrad = 1.1, training_months = 3, proficiency = 0.35, cohesion = 0.4 }
-posture = "prone"
-order = { task = "assault", obj = [200, 424] }
 
-[[force]]
+[[force.subunit]]
 label = "FJ Zug 2"
 unit = "german_platoon"
 name = "FJ Zug 2"
 squad_prefix = "FJ2 "
 at = [350, 70]
-facing = "north"
 frontage_m = 140
-quality = { hold_mrad = 1.1, training_months = 3, proficiency = 0.35, cohesion = 0.4 }
-posture = "prone"
-order = { task = "assault", obj = [320, 424] }
 
-[[force]]
+[[force.subunit]]
 label = "FJ Zug 3"
 unit = "german_platoon"
 name = "FJ Zug 3"
 squad_prefix = "FJ3 "
-at = [120, 40]
-facing = "north"
+at = [170, 100]       # in its fire position behind the crest from the start
 frontage_m = 140
-quality = { hold_mrad = 1.1, training_months = 3, proficiency = 0.35, cohesion = 0.4 }
-posture = "prone"
-order = { task = "assault", obj = [160, 424], at_s = 1200 }
 
-[[force]]
+[[force.subunit]]
 label = "FJ Zug 4"
 unit = "german_platoon"
 name = "FJ Zug 4"
 squad_prefix = "FJ4 "
-at = [400, 40]
-facing = "north"
+at = [390, 100]       # in its fire position behind the crest from the start
 frontage_m = 140
-quality = { hold_mrad = 1.1, training_months = 3, proficiency = 0.35, cohesion = 0.4 }
-posture = "prone"
-order = { task = "assault", obj = [360, 424], at_s = 1200 }
+
+[force.plan]
+rally = [260, 60]        # behind the fold, out of sight of the ridge
+briefed = true           # orders given in the assembly area before the attack
+
+[[force.plan.task]]
+unit = "FJ Zug 1"
+role = "assault"
+obj = [200, 424]
+
+[[force.plan.task]]
+unit = "FJ Zug 2"
+role = "assault"
+obj = [320, 424]
+main_effort = true
+
+[[force.plan.task]]
+unit = "FJ Zug 3"
+role = "base_of_fire"
+pos = [170, 118]         # the fold crest: sees the wood edge ~310 m off
+target = [260, 426]
+
+[[force.plan.task]]
+unit = "FJ Zug 4"
+role = "reserve"
+pos = [390, 122]         # covering fire from the east end of the fold while held back
+target = [330, 426]
 
 [outcome]
 kind = "attack"

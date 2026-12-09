@@ -26,6 +26,7 @@ use std::sync::Arc;
 
 mod clearing;
 mod close_order;
+pub mod company;
 mod coop;
 mod ground;
 mod individual;
@@ -100,6 +101,9 @@ pub struct DoctrineParams {
     /// Close-order drill (docs/07 §4, §8): when present, the army's men fight in formed bodies
     /// under the close-order controllers (`close_order`), not the 1944 ones.
     pub close_order: Option<CloseOrder>,
+    /// The commander's judgement above platoon (`[doctrine.<id>.company]`, docs/16); None:
+    /// the defaults of `CompanyDoctrine`.
+    pub company: Option<company::CompanyDoctrine>,
 }
 
 /// Where the platoon leader places himself while the platoon moves.
@@ -232,6 +236,8 @@ pub struct Soldier {
     pub hunt: tank::TankHunt,
     /// Infantry with and against tanks (docs/15; idle without vehicles).
     pub coop: coop::Coop,
+    /// Commander above platoon holding a plan for his sub-units (docs/16; idle without one).
+    pub command: company::Commander,
     log: util::ReasonLog,
 }
 
@@ -242,6 +248,7 @@ impl Soldier {
             individual: Individual::new(role, doc.clone()),
             squad: SquadLeaderDrill::new(doc.clone()),
             platoon: PlatoonLeaderPlan::new(doc.clone()),
+            command: company::Commander::new(doc.clone()),
             doc,
             messenger: MessengerDuty::new(),
             crew: Default::default(),
@@ -261,6 +268,7 @@ impl Controller for Soldier {
             self.individual.on_refused(obs);
             self.squad.on_refused(obs);
             self.platoon.on_refused(obs);
+            self.command.on_refused(obs);
         }
         // Aboard a vehicle: the crew drill alone (docs/14).
         if let Some(v) = obs.vehicle {
@@ -285,7 +293,9 @@ impl Controller for Soldier {
         let mut plan = util::Plan::default();
         self.individual.acknowledge(obs, &sit, &mut plan);
         let b = obs.billet;
-        if b.is_leader && matches!(b.echelon, Echelon::Platoon | Echelon::Company) {
+        if company::holds_plan(obs) {
+            self.command.step(obs, &sit, &mut self.individual, &mut plan);
+        } else if b.is_leader && matches!(b.echelon, Echelon::Platoon | Echelon::Company) {
             self.platoon.step(obs, &sit, &mut self.individual, &mut plan);
         } else if b.is_leader {
             self.squad.step(obs, &sit, &mut self.individual, &mut plan);

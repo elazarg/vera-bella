@@ -24,3 +24,30 @@ rifle = [3.0, 5.0] # Kar 98k bolt action
 
 [doctrine.german.signals]
 whistle = [[1, "OpenFire"], [2, "Advance"], [3, "CeaseFire"], [4, "ShiftFire"], [5, "FallBack"]]
+
+# The company commander's judgement (rb-doctrine `company`, docs/16-command.md §3). Principles
+# from H.Dv. 300/1 Truppenführung (1933) and H.Dv. 130/2a (Schützenkompanie): the attack has a
+# point of main effort (Schwerpunkt) with the most fire behind it; the machine guns form a base
+# of fire; a platoon is held back as the commander's reserve, his means of influencing the fight,
+# committed where success shows or at the Schwerpunkt and not fed into a failed attack; a
+# failed attack is renewed only after reorganising and fresh fire preparation (grade C for the
+# principles, paragraphs not checked against the German text). Every number is a grade D
+# estimate; times are for a hasty renewed attack by one company, not the hours a battalion
+# took to mount a new one.
+[doctrine.german.company]
+update_s = { value = 5.0, unit = "s", grade = "D", source = "the commander watching his attack re-reads it every few seconds; estimate" }
+first_look_s = { value = 180.0, unit = "s", grade = "D", source = "an assault is given ~3 min to develop before it is judged; estimate" }
+stall_s = { value = 120.0, unit = "s", grade = "D", source = "no ground gained for 2 min: the attack has stalled; estimate" }
+pinned_share = { value = 0.5, unit = "1", grade = "D", source = "half the men forward seen pinned: stalled; estimate" }
+fallen_back_share = { value = 0.4, unit = "1", grade = "D", source = "men forward down to 40 % of their most: the attack has fallen back; estimate" }
+losses_share = { value = 0.4, unit = "1", grade = "D", source = "losses of 40 % of the men forward in one attack: it has bled and is broken off; estimate" }
+break_in_m = { value = 30.0, unit = "m", grade = "D", source = "a man of ours within 30 m of the enemy (grenade range and a rush): a break-in; estimate" }
+assault_zone_m = { value = 200.0, unit = "m", grade = "D", source = "men within 200 m of the objective or the enemy are the attack; estimate" }
+shift_m = { value = 80.0, unit = "m", grade = "D", source = "the base of fire lifts off ground within 80 m of our men (MG cone, safety); estimate" }
+reorganise_min_s = { value = 300.0, unit = "s", grade = "D", source = "a company reorganises for a hasty renewed attack in 5-10 min; estimate" }
+reorganise_max_s = { value = 600.0, unit = "s", grade = "D", source = "a company reorganises for a hasty renewed attack in 5-10 min; estimate" }
+rally_radius_m = { value = 60.0, unit = "m", grade = "D", source = "men within 60 m of the rally point count as gathered; estimate" }
+attempts = { value = 3.0, unit = "1", grade = "D", source = "attacks before the company holds what it has; Lanzerath saw three (docs/03 V1)" }
+reserve_fires = true   # the reserve gives covering fire while held back (grade D: practice, not a rule)
+reserve_to_stalled = false   # H.Dv. 300: the reserve goes in where success shows, not into a failing attack (grade C)
+flank_gain = { value = 0.5, unit = "1", grade = "D", source = "a covered approach is worth taking if seen from the objective at most half as much as the straight one; estimate" }

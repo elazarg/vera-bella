@@ -1,0 +1,190 @@
+# hedgerow-company: the ground of `hedgerow` with the sides turned round: a German rifle
+# company of three platoons under its commander (docs/16-command.md) attacks a US rifle
+# platoon holding the stone wall at the wood edge. Held out from the fit of the company
+# commander on Lanzerath (docs/16 §5): built once, run without retuning. Not a historical
+# action. Format: docs/11-scenario-authoring.md.
+order = 11
+status = "wip"
+title = "Company attack on a walled position"
+subtitle = "Open rolling ground · ~1 km approach · German company v US platoon"
+section = "battle"
+biome = "summer"
+summary = "A German rifle company (one platoon assaulting, one as base of fire, one in reserve) attacks a US platoon behind a stone wall across ~1 km of open ground"
+
+# Hedgerow country, 600 m × 1600 m (as `hedgerow`). A US platoon holds the low stone wall along
+# the wood edge at y ≈ 1100; the German company forms up behind the low ridge at y ≈ 120.
+[map]
+size_m = [600, 1600]
+cell_m = 4
+relief = "open_field"    # farmland micro-relief (grade D)
+walls_block = true       # men route to gaps or climb (docs/09 WP 3.2)
+# a low ridge at y = 380, a gentle rise northward and rolling ground
+height = "7 * exp(-((y - 380) / 90)^2) + (0.006 * y + 1.5 * (sin(x / 120) * cos(y / 210)))"
+
+[[map.vegetation]]
+label = "standing wheat"
+where = "620 <= y && y < 820"
+height_m = 0.9
+extinction = 0.04
+
+[[map.vegetation]]
+label = "wood behind the German line"
+where = "y > 1115"
+height_m = 15.0
+extinction = 0.12
+
+[[map.vegetation]]
+label = "copse"
+where = "80 <= x && x < 160 && 880 <= y && y < 960"
+height_m = 6.0
+extinction = 0.15
+
+[[map.wall]]
+label = "German line: low stone wall at the wood edge"
+from = [60, 1100]
+to = [540, 1100]
+height_m = 0.8
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+label = "broken field wall halfway"
+from = [200, 760]
+to = [330, 760]
+height_m = 1.0
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+from = [400, 770]
+to = [470, 772]
+height_m = 1.0
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+label = "hedgerow on the west flank"
+from = [60, 300]
+to = [60, 1080]
+height_m = 2.5
+thickness_m = 1.5
+material = "hedge"
+
+[[force]]
+label = "US rifle platoon on the wall"
+unit = "us_platoon"
+at = [300, 1106]
+facing = "south"
+posture = "kneeling"
+order = { task = "defend" }    # where it stands, facing its front
+
+# The German company: its commander's plan (docs/16) puts the main effort on the west, where
+# the hedgerow on the flank gives cover; one platoon is the base of fire on the ridge; the
+# third is held back, its covering-fire place and its approach left to the commander.
+[[force]]
+label = "Schützenkompanie"
+side = "german"
+name = "Kompanie"
+echelon = "company"
+at = [300, 90]
+facing = "north"
+quality = "trained"
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "MP 40"
+spare = 160
+grenades = 2
+at = [300, 90]
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [294, 86]
+
+[[force.man]]
+role = "Messenger"
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [306, 86]
+
+[[force.man]]
+role = "Messenger"
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [300, 82]
+
+[[force.subunit]]
+unit = "german_platoon"
+name = "1. Zug"
+squad_prefix = "1/"
+at = [180, 130]
+frontage_m = 140
+
+[[force.subunit]]
+unit = "german_platoon"
+name = "2. Zug"
+squad_prefix = "2/"
+at = [380, 130]
+frontage_m = 140
+
+[[force.subunit]]
+unit = "german_platoon"
+name = "3. Zug"
+squad_prefix = "3/"
+at = [300, 50]
+frontage_m = 140
+
+[force.plan]
+rally = [300, 300]       # behind the ridge
+briefed = true
+
+[[force.plan.task]]
+unit = "1. Zug"
+role = "assault"
+obj = [220, 1100]
+main_effort = true
+
+[[force.plan.task]]
+unit = "2. Zug"
+role = "base_of_fire"
+pos = [360, 400]         # the ridge crest, ~700 m from the wall
+target = [300, 1100]
+
+[[force.plan.task]]
+unit = "3. Zug"
+role = "reserve"
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = [300, 1100]
+
+# The attack's end rules, written out (the same as kind = "attack" alone).
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+label = "wall taken"
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 60, at_least = 4 }
+clear = { side = "defender", within_m = 120 }
+
+[[outcome.end]]
+label = "wall held at the time limit"
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 150 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

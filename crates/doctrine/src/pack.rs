@@ -1,4 +1,5 @@
 //! `DoctrineParams` from an era pack (`[doctrine.<id>]`, docs/06 §3.5 and step 4).
+use crate::company::CompanyDoctrine;
 use crate::{CloseOrder, DoctrineParams, GunnerSlot, LeaderPlace};
 use rb_data::read;
 use rb_data::{Error, Pack, Result, Table};
@@ -30,12 +31,43 @@ fn levels<T: Copy + Default>(t: &'static Table, key: &str, ctx: &str, f: impl Fn
     Ok(out)
 }
 
+/// `[doctrine.<id>.company]`: the commander's judgement above platoon (rb-doctrine `company`,
+/// docs/16 §3); every key is needed (a child doctrine inherits its parent's table key by key).
+fn company(t: &'static Table, ctx: &str) -> Result<CompanyDoctrine> {
+    const KEYS: [&str; 16] = ["update_s", "first_look_s", "stall_s", "pinned_share", "fallen_back_share", "losses_share", "break_in_m", "assault_zone_m", "shift_m",
+        "reorganise_min_s", "reorganise_max_s", "rally_radius_m", "attempts", "reserve_fires", "reserve_to_stalled", "flank_gain"];
+    read::only(t, &KEYS, ctx)?;
+    let none = |_: &str| None;
+    let v = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
+    let attempts = v("attempts")?;
+    if !(attempts >= 1.0 && attempts.fract() == 0.0) { return Err(Error(format!("{ctx}.attempts: a whole number, at least 1"))) }
+    let c = CompanyDoctrine {
+        update_s: v("update_s")?,
+        first_look_s: v("first_look_s")?,
+        stall_s: v("stall_s")?,
+        pinned_share: v("pinned_share")?,
+        fallen_back_share: v("fallen_back_share")?,
+        losses_share: v("losses_share")?,
+        break_in_m: v("break_in_m")?,
+        assault_zone_m: v("assault_zone_m")?,
+        shift_m: v("shift_m")?,
+        reorganise_s: (v("reorganise_min_s")?, v("reorganise_max_s")?),
+        rally_radius_m: v("rally_radius_m")?,
+        attempts: attempts as u32,
+        reserve_fires: read::boolean(t, "reserve_fires", ctx)?,
+        reserve_to_stalled: read::boolean(t, "reserve_to_stalled", ctx)?,
+        flank_gain: v("flank_gain")?,
+    };
+    if c.update_s <= 0.0 || c.reorganise_s.0 > c.reorganise_s.1 { return Err(Error(format!("{ctx}: update_s > 0 and reorganise_min_s <= reorganise_max_s"))) }
+    Ok(c)
+}
+
 impl DoctrineParams {
     /// The doctrine `id` of `pack`, its parent chain resolved.
     pub fn from_pack(pack: &'static Pack, id: &str) -> Result<DoctrineParams> {
         let t: &'static Table = pack.doctrine(id)?;
         let ctx = format!("doctrine.{id}");
-        read::only(t, &["name", "scouts_lead", "scout_team", "support_standoff_m", "squad_frontage_m", "base_displace_m", "react_range_m", "leader_place", "gunner_slot", "prone_throw_m", "standing_throw_m", "entry_throw_m", "open_range_m", "max_range_m", "fire_interval_s", "burst", "signal_latency_s", "interval_kept", "signals", "incoming_react_s", "incoming_stress_k", "incoming_escape_m", "incoming_danger_m", "close_order"], &ctx)?;
+        read::only(t, &["name", "scouts_lead", "scout_team", "support_standoff_m", "squad_frontage_m", "base_displace_m", "react_range_m", "leader_place", "gunner_slot", "prone_throw_m", "standing_throw_m", "entry_throw_m", "open_range_m", "max_range_m", "fire_interval_s", "burst", "signal_latency_s", "interval_kept", "signals", "incoming_react_s", "incoming_stress_k", "incoming_escape_m", "incoming_danger_m", "close_order", "company"], &ctx)?;
         let none = |_: &str| None;
         let scalar = |k: &str| read::param(t, k, None, &none, &ctx).map(|p| p.value);
         let lp = read::table(t, "leader_place", &ctx)?;
@@ -88,6 +120,7 @@ impl DoctrineParams {
             incoming_escape_m: scalar("incoming_escape_m")?,
             incoming_danger_m: scalar("incoming_danger_m")?,
             close_order: if t.get("close_order").is_some() { Some(CloseOrder::from_table(read::table(t, "close_order", &ctx)?, &format!("{ctx}.close_order"))?) } else { None },
+            company: if t.get("company").is_some() { Some(company(read::table(t, "company", &ctx)?, &format!("{ctx}.company"))?) } else { None },
         })
     }
 }
