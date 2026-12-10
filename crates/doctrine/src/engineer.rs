@@ -112,6 +112,24 @@ fn way_out(obs: &Observation, from: V2, dir: V2, max: f64) -> Option<V2> {
     (start + 1..=max as usize).map(|d| from + dir * d as f64).find(|&p| !mined(p)).map(|p| p + dir * 1.0)
 }
 
+/// The nearest place to `to` he does not believe mined, searched in rings a metre apart out to
+/// `CLEAR_PLACE_M` (in a ring, the point nearest `from`); `to` itself when it is clear or nothing
+/// is (Omaha: bound points of fire and movement fell inside a signed field, and the men halted at
+/// its edge for good).
+fn clear_place(obs: &Observation, to: V2, from: V2) -> V2 {
+    let mined = |p: V2| believed_mined(&obs.belief.mines, &obs.belief.lanes, p);
+    if !mined(to) { return to }
+    for r in 1..=CLEAR_PLACE_M as usize {
+        let best = (0..16).map(|k| to + V2::from_angle(k as f64 * std::f64::consts::PI / 8.0) * r as f64)
+            .filter(|&p| !mined(p)).min_by(|a, b| a.dist(from).total_cmp(&b.dist(from)));
+        if let Some(p) = best { return obs.map.clamp(p) }
+    }
+    to
+}
+
+/// How far from a place he believes mined he looks for a clear one, m (grade D).
+pub const CLEAR_PLACE_M: f64 = 40.0;
+
 impl Engineer {
     /// The engineer's and the minefield's acts that take a man over (None: the other layers
     /// decide).
@@ -270,7 +288,8 @@ impl Engineer {
         let t = obs.t;
         if me.eng.work.is_some() { return }
         let mut fix = |to: V2| -> V2 {
-            let mut to = to;
+            // a place he believes mined is not taken: the nearest clear place by it instead
+            let mut to = if believed_mined(&obs.belief.mines, &obs.belief.lanes, me.pos) { to } else { clear_place(obs, to, me.pos) };
             match mine_route(&obs.belief.mines, &obs.belief.lanes, me.pos, to) {
                 MineRoute::Through(p) | MineRoute::Around(p) | MineRoute::Halt(p) => to = p,
             }

@@ -104,6 +104,8 @@ Every man, on his beliefs:
 - His way crosses uncut wire of a kind with no gap he knows of: halts `WIRE_HALT_M` short of it
   and waits up to `WIRE_WAIT_S` (300 s, T) for a gap, then picks his way in. A gap he knows is
   taken (`Terrain::obstacle_detour`, unchanged).
+- A place he is sent to (a bound, an objective) that he believes mined is not taken: the
+  nearest clear place within 40 m instead (rings a metre apart, the point nearest him).
 - His way crosses ground he believes mined: through a lane he believes in if it is not much
   longer; round the end of the mark if that is at most 1.6 × the direct way; else he halts 3 m
   short (`mine_route`). Into a lane he goes by its mouth, then along its axis: more than
