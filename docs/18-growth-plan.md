@@ -115,3 +115,73 @@ Label each scenario and subsystem by the claim it has actually demonstrated:
 
 A credible message chain earns credit for communications only. It says nothing about combat,
 machines or scale.
+
+## 7. Architecture decisions (review of `938cc52`, 2026-12-10)
+
+From an external architecture review (`tmp/ARCHITECTURE-REVIEW-938cc52.md`). The review ranked the
+live relay seat first. The project owner decided that human players are not this round's work,
+so the seat stays at §3. The points below hold regardless and are kept here.
+
+**Do now (they fix behaviour for AI as well as for a future seat):**
+
+- **Observations must not leak truth.** `Controller::step(&Observation)` restricts what a
+  controller reads, but whoever builds the observation decides whose knowledge it is.
+  `Views::billet_view` takes a subordinate unit's acting leader and its able roles from the world
+  (the "M1 shortcut"), so a parent learns of a distant succession before any report arrives.
+  Fix: build those fields from the person's beliefs (briefed roster, then reports). Test with
+  paired worlds: change a remote fact in one world only. The two observations — including the
+  action menu, since availability also reveals facts — must be identical until a receipt or
+  observation could carry the change, and the difference must then trace to that receipt.
+- **One owner for "advance a tick and check the end".** `Experiment::run`, the replay loop and the
+  facing diagnostic each re-implement the end check. Give `Experiment` one advance-and-check
+  operation; callers sample the completed tick at their own rate. Raw stepping stays for probes.
+  Extend the run/batch/replay parity test with a last-tick intervention and a terminal sample.
+- **Results say how a fact got there.** For a claim about knowledge, record whether the fact was
+  briefed at setup, observed or received, and when. The trace already marks setup adoptions with
+  a sentinel message id. Example: formed bodies are briefed at setup, while the relay drill
+  receives its order during the run. Both end with everyone holding an order; only the drill
+  tests delivery.
+- **A claim record per new case** (extends §4), next to its write-up:
+  - what was frozen before the first run;
+  - what was authored;
+  - what observation could challenge the claim;
+  - what changed after anyone saw a result.
+
+  Keep the first result next to any correction. Keep it as prose until a second report needs to
+  query it. Use the right tool for each question:
+  - a fresh seed tests sampling variability;
+  - a fresh scenario tests transfer;
+  - a reserved source tests the historical claim;
+  - more seeds answer only the first.
+
+**Decided now, built later:**
+
+- **Inputs are explicit and recorded.** A seat's tick-stamped choices, including refused ones,
+  and its seat changes form a small ordered input record, separate from the visual replay. The
+  replay is for watching; the record is for re-simulation.
+- **The camera is not a simulation input.** In a live client, camera motion affects drawing only.
+  If explicit focus ever drives fidelity (`Sim::set_focus`), its changes go into the input
+  record. Check: the same recorded choices with two different camera paths give the same events.
+- **Handback rule.** The first seat is locked: no handback. Settle the handback rule (fresh AI,
+  revived AI, or an AI that kept observing) when takeover becomes a playable feature.
+
+**Watch, at the next consumer:**
+
+- **Replay memory.** The v2 decoder (`render/js/decode.js`) allocates six 4-byte arrays per person
+  per retained sample. A division at 15,000 men over 2 h at 1 Hz is about 2.6 GB before anything
+  else. Before a division-sized gallery, prototype a bounded time window with restart points.
+  Those must restore cumulative fields (distance, current leadership), not only positions. A live
+  seat keeps only the person's view and the history it displays.
+- **Latency.** For a playable seat, measure the wall time from an input becoming eligible to the
+  next displayed observation during a busy interval, not only batch throughput.
+- **Echelon labels.** The formed-body builder labels a battalion staff `Echelon::Company` and its
+  companies `Platoon`. Give consumers the pack's display name and an explicit parent; revisit the
+  enum when a second hierarchy needs different behaviour at the same depth.
+- **Where data earns its cost.** Promote a construct to the file format when an author can
+  explain what it means in two cases, what invalid input looks like, and how both run through one
+  implementation. The map expression language is the model. A scripting engine, a universal
+  entity tree and hot-swappable packs wait for a consumer (compare docs/12 §7).
+- **Keep `Sim::step` explicit.** Do not turn the tick into a generic list of registered systems.
+  The order (whether a delivery can affect a decision this tick; every controller sees the state
+  before application; fixed merge order) must stay readable in one place. Cut the kernel at the
+  observation builder first.
