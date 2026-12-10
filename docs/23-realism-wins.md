@@ -156,6 +156,30 @@ once the Shermans were at the walls with the infantry; docs/13 §6.1), D for 30 
 up 3.25 → 7.5 a run (z 3.0; band 5-40), US rounds fired 128 → 215 (z 3.0), German incapacitated 64.5 → 67.4 (z 1.4), other
 metrics |z| < 2.2.
 
+## 5. Hougoumont: skirmish order (docs/07 §11.8)
+
+The French stood formed 30-60 m behind the hedge because the pack had no open order: a formed body
+could only stand in its ranks or break. A battalion's light company (`[formed.*] light`) is now
+dressed 80 m ahead of the column as a chain of pairs (rb-doctrine `close_order::skirmish`,
+`[doctrine.french.close_order.skirmish]`, all grade D). It halts on contact; each man goes to the
+cover nearest his place and fires at will. It goes on by bounds after a quiet minute and falls
+back 30 m at the run (`close`) when an enemy comes on within 50 m. The other companies are its
+supports: they halt when they hear fire in front, lie down when rounds reach them, go on when the
+front has gone quiet, and do not take the charge step meanwhile. A formed company in loose order
+forms again when an enemy closes within 50 m. Men in loose order lie flat without cover and kneel
+behind it. Paired on 7138af2:
+
+- hougoumont-1815-wall (4 runs): attacker killed and wounded 0.50 MISS → 0.34 ok; loss ratio
+  18.4 → 11.8; incapacitated attacker/defender 173/21 → 105/11.8.
+- hougoumont-1815 (cut at 600 s, 2 runs): attacker killed and wounded 0.27 → 0.19; loss ratio
+  3.5 → 13.4; the wood garrison is still not driven out (MISS: nothing sends the supports forward).
+- Maida: fingerprint identical.
+
+Open: ~60 % of French hits in the wall file fall on the supports 100 m inside the wood, overs from
+the garden's fire, because tree trunks do not stop balls (only hedges do); the two men of a pair
+do not take turns firing; the Nassauers have no screen. Replay: `units[k].formation =
+"skirmish"`. Commits fee6707, 56494fb.
+
 ## 6. Smoke and WP rounds (1944), and Kommerscheidt at 60 min
 
 A `[[munition]]` may carry `smoke = { kind = "wp" | "hc" | "nb39", grenades = PARAM }` (rb-core
