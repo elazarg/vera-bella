@@ -22,7 +22,7 @@ html,body { margin:0; height:100%; background:#1b1a16; color:var(--ink); font:12
 #clockbox { left:50%; transform:translateX(-50%); top:12px; padding:5px 16px 6px; text-align:center; }
 #clock { font:22px/1 var(--mono); letter-spacing:.06em; font-variant-numeric:tabular-nums; }
 #outcome { font-size:10px; color:var(--brass); letter-spacing:.15em; text-transform:uppercase; margin-top:3px; }
-#ticker { position:absolute; left:12px; bottom:96px; width:470px; pointer-events:none; }
+#ticker { position:absolute; left:12px; bottom:96px; width:min(460px, calc(100% - 24px)); pointer-events:none; }
 #ticker div { background:linear-gradient(90deg, rgba(20,19,15,.84), rgba(20,19,15,.66)); border-left:2px solid var(--rule); padding:2px 8px; margin-top:2px; font-size:11px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:opacity .4s; }
 #ticker div.hit { border-left-color:var(--hit); color:var(--ink); }
 #ticker div .t { color:var(--faint); margin-right:6px; }
@@ -103,9 +103,9 @@ button.on { background:linear-gradient(180deg, #5a4e31, #463c26); border-color:v
 #gallery .hd { display:flex; align-items:center; gap:6px; padding:0 12px 6px; border-bottom:1px solid var(--rule); }
 #gallery .hd .kicker { flex:1; }
 #gallery .hd button { padding:1px 7px; }
-#galNav { display:flex; align-items:center; gap:6px; padding:6px 12px; border-bottom:1px solid var(--rule); }
+#galNav { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 6px; padding:6px 12px; border-bottom:1px solid var(--rule); }
 #galNav button { padding:2px 8px; font-size:11px; } #galNav button:disabled { opacity:.4; cursor:default; }
-#galPos { flex:1; text-align:center; color:var(--faint); font-size:10.5px; }
+#galPos { order:3; flex:1 0 100%; text-align:center; color:var(--faint); font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #galList { overflow:auto; flex:1; padding:2px 0 8px; scrollbar-width:thin; scrollbar-color:rgba(201,168,90,.35) transparent; }
 #galList::-webkit-scrollbar { width:8px; } #galList::-webkit-scrollbar-track { background:transparent; } #galList::-webkit-scrollbar-thumb { background:rgba(201,168,90,.3); border-radius:4px; }
 #galTools { padding:7px 12px 6px; border-bottom:1px solid var(--rule); display:flex; flex-direction:column; gap:6px; }
