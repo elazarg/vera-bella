@@ -53,10 +53,10 @@ function aidsPreFrame() {
   if (cur) C.set([cur[0] * dpr, Hd - cur[1] * dpr, r * dpr, 1], 4);
   // smoke thinning (sprite program, effects only) when X-ray is on
   const p = PR.sprite; gl.useProgram(p.p);
-  if (p.u.u_cut) gl.uniform4fv(p.u.u_cut, AIDS.xray ? C : new Float32Array(8));
+  { const L = p.u.u_cut || p.u['u_cut[0]']; if (L) gl.uniform4fv(L, AIDS.xray ? C : new Float32Array(8)); }
   // the roofs open with the canopy (wall program)
   const w = PR.wall; gl.useProgram(w.p);
-  if (w.u.u_cut) gl.uniform4fv(w.u.u_cut, VEG.mode === 1 ? C : VEG.mode === 0 ? new Float32Array(8) : C.map((v, i) => i % 4 === 3 ? 0 : v));
+  { const L = w.u.u_cut || w.u['u_cut[0]']; if (L) gl.uniform4fv(L, VEG.mode === 1 ? C : VEG.mode === 0 ? new Float32Array(8) : C.map((v, i) => i % 4 === 3 ? 0 : v)); }
   if (w.u.u_roofMode) gl.uniform1i(w.u.u_roofMode, VEG.mode);
   // live smoke clouds nearest the view, for the silhouettes of men inside them
   AIDS.smoke.length = 0;

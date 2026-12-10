@@ -381,7 +381,7 @@ function terrainPreFrame() {
   gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(p.u.u_mat, MAT_UNIT); gl.uniform1i(p.u.u_crat, S.craters ? CRAT_UNIT : MAT_UNIT);
   gl.uniform4fv(p.u.u_cratM, S.craters ? S.craters.M : [0, 0, 1, 0]); gl.uniform1f(p.u.u_t, tNow); gl.uniform1f(p.u.u_season, S.season);
-  if (p.u.u_cut) gl.uniform4fv(p.u.u_cut, VEG.mode === 1 ? VEG.cuts : NO_CUT);
+  { const L = p.u.u_cut || p.u['u_cut[0]']; if (L) gl.uniform4fv(L, VEG.mode === 1 ? VEG.cuts : NO_CUT); }
 }
 const NO_CUT = new Float32Array(8);
 
