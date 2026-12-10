@@ -339,6 +339,52 @@ burst_db = { value = 180.0, unit = "dB SPL @1m", grade = "D", source = "estimate
 wire_gap_m = { value = 1.5, unit = "m", grade = "D", source = "estimate" }
 frag = { count = { value = 900.0, unit = "fragments", grade = "D", source = "estimate; mortar bombs burst on the surface with a wide side spray" }, mass_median_kg = { value = 0.002, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 900.0, unit = "m/s", grade = "D", source = "Gurney estimate for a thin-walled bomb" }, decay_m = { value = 30.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 2000.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.3, unit = "m", grade = "D", source = "surface burst" }, radius_m = { value = 40.0, unit = "m", grade = "D", source = "estimate" } }
 
+# Smoke rounds (area fire with a `smoke` filling, rb-core `ShellSmoke`; docs/23 §2). Each lands
+# as a burst (its small burster's fragments, as for HE) and releases `grenades` grenade fillings
+# of its kind where it lands: the cloud model of the smoke grenades (rb-effects `smoke`), the
+# sources scattered round the burst point (SHELL_SMOKE_SPREAD_M); WP also burns men within
+# WP_BURN_RADIUS x sqrt(grenades). One WP grenade filling is the M15's ~0.4 kg (WP_CONTENT).
+# Left out: a 60 mm smoke round. The US 60 mm M2 had HE (M49A2) and illuminating (M83) rounds
+# in 1944; its WP round (M302) came after the war (FM 23-85 lists, as commonly quoted; grade C).
+[[munition]]
+name = "81 mm WP M57"
+filler_kg = 0.1
+mass_kg = { value = 4.9, unit = "kg", grade = "C", source = "81 mm mortar M1, shell WP M57: ~10.7 lb with ~4 lb WP and a small tetryl burster (TM 9-1901 / FM 23-90 as commonly quoted; not checked against the page)" }
+burst_db = { value = 170.0, unit = "dB SPL @1m", grade = "D", source = "burster of ~0.1 kg, estimate" }
+wire_gap_m = { value = 0.0, unit = "m", grade = "D", source = "a smoke burst cuts no wire" }
+smoke = { kind = "wp", grenades = { value = 4.5, unit = "M15 fillings", grade = "C", source = "~1.8 kg WP against the M15 grenade's ~0.4 kg (TM 9-1901 as commonly quoted)" } }
+frag = { count = { value = 120.0, unit = "fragments", grade = "D", source = "body fragments of a thin-walled bomb opened by a small burster, estimate" }, mass_median_kg = { value = 0.003, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 400.0, unit = "m/s", grade = "D", source = "Gurney estimate for a ~2 % burster-to-mass ratio" }, decay_m = { value = 15.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 800.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.2, unit = "m", grade = "D", source = "surface burst" }, radius_m = { value = 20.0, unit = "m", grade = "D", source = "estimate" } }
+
+[[munition]]
+name = "75 mm WP M64"
+filler_kg = 0.1
+mass_kg = { value = 6.8, unit = "kg", grade = "C", source = "75 mm gun M3 / howitzer M1A1, shell WP M64: ~15 lb with ~1.9 lb WP (TM 9-1901 as commonly quoted; not checked against the page)" }
+burst_db = { value = 172.0, unit = "dB SPL @1m", grade = "D", source = "burster, estimate" }
+wire_gap_m = { value = 0.0, unit = "m", grade = "D", source = "a smoke burst cuts no wire" }
+smoke = { kind = "wp", grenades = { value = 2.0, unit = "M15 fillings", grade = "C", source = "~0.9 kg WP against the M15's ~0.4 kg" } }
+frag = { count = { value = 200.0, unit = "fragments", grade = "D", source = "body fragments of a forged shell opened by a small burster, estimate" }, mass_median_kg = { value = 0.004, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 350.0, unit = "m/s", grade = "D", source = "Gurney estimate for a small burster" }, decay_m = { value = 15.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 900.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.2, unit = "m", grade = "D", source = "graze burst" }, radius_m = { value = 20.0, unit = "m", grade = "D", source = "estimate" } }
+
+# German smoke rounds: oleum (sulphur trioxide in sulphuric acid) soaked into pumice, scattered by
+# a small burster, which goes on fuming for a minute or more. Taken as Nb.Hgr. 39 fillings (a
+# burning source of ~100 s) for want of a burst-type acid smoke kind (grade D).
+[[munition]]
+name = "8 cm Wgr. 34 Nb"
+filler_kg = 0.05
+mass_kg = { value = 3.5, unit = "kg", grade = "C", source = "8 cm s.Gr.W. 34, Wurfgranate 34 Nb (smoke): as the HE bomb, 3.5 kg (as commonly quoted)" }
+burst_db = { value = 168.0, unit = "dB SPL @1m", grade = "D", source = "small burster, estimate" }
+wire_gap_m = { value = 0.0, unit = "m", grade = "D", source = "a smoke burst cuts no wire" }
+smoke = { kind = "nb39", grenades = { value = 2.0, unit = "Nb.Hgr. 39 fillings", grade = "D", source = "~0.5 kg of smoke acid in pumice, estimate (no figure in hand)" } }
+frag = { count = { value = 80.0, unit = "fragments", grade = "D", source = "estimate" }, mass_median_kg = { value = 0.002, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 350.0, unit = "m/s", grade = "D", source = "estimate" }, decay_m = { value = 12.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 600.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.2, unit = "m", grade = "D", source = "surface burst" }, radius_m = { value = 15.0, unit = "m", grade = "D", source = "estimate" } }
+
+[[munition]]
+name = "7.5 cm Nbgr."
+filler_kg = 0.05
+mass_kg = { value = 6.2, unit = "kg", grade = "D", source = "7.5 cm Nebelgranate for the KwK 40 / StuK 40, ~6.2 kg (as commonly quoted, not checked)" }
+burst_db = { value = 170.0, unit = "dB SPL @1m", grade = "D", source = "small burster, estimate" }
+wire_gap_m = { value = 0.0, unit = "m", grade = "D", source = "a smoke burst cuts no wire" }
+smoke = { kind = "nb39", grenades = { value = 1.5, unit = "Nb.Hgr. 39 fillings", grade = "D", source = "estimate (no figure in hand)" } }
+frag = { count = { value = 150.0, unit = "fragments", grade = "D", source = "estimate" }, mass_median_kg = { value = 0.004, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 350.0, unit = "m/s", grade = "D", source = "estimate" }, decay_m = { value = 15.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 900.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.2, unit = "m", grade = "D", source = "graze burst" }, radius_m = { value = 20.0, unit = "m", grade = "D", source = "estimate" } }
+
 # Close-assault and rifle-grenade anti-tank weapons (docs/15-combined-arms.md), appended after
 # every other weapon so earlier type ids keep their values; carried as a man's second weapon
 # (`second` in org tables and scenarios). Their rounds follow (as the launchers' rounds in

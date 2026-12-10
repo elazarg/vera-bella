@@ -164,6 +164,21 @@ shift = [300, 1175]      # lifted into the wood behind the wall
 unit = "3. Zug"
 role = "reserve"
 
+# The battalion's 8 cm mortars blind the wall with smoke while the company crosses the open
+# ground (Nebel on the enemy's position, German practice; docs/23 §2): two tubes, ~2 rounds a
+# minute each, along the wall front from when the assault is under way until it is close.
+[[fire]]
+label = "8 cm smoke on the wall"
+by = "Schützenkompanie"
+munition = "8 cm Wgr. 34 Nb"
+from = [100, 1085]
+to = [500, 1085]
+start_s = 300
+end_s = 1500
+rounds_per_min = 4
+sd_along_m = 30
+sd_across_m = 40
+
 [outcome]
 kind = "attack"
 attacker = "german"

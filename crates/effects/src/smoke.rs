@@ -113,8 +113,7 @@ impl FieldSmoke {
     pub fn new() -> Self { FieldSmoke }
 
     /// Phosphorus burns around a WP burst (see the module documentation).
-    fn wp_burns(&self, w: &mut World, source: PersonId, at: V2, rng: &mut Rng) {
-        let radius = P::WP_BURN_RADIUS.v();
+    fn wp_burns(&self, w: &mut World, source: PersonId, at: V2, radius: f64, rng: &mut Rng) {
         let victims: Vec<(PersonId, f64)> = w.persons.iter()
             .filter(|p| !p.body.dead)
             .map(|p| (p.id, p.pos.dist(at)))
@@ -140,7 +139,24 @@ impl ObscurantModel for FieldSmoke {
             centre_depth: 0.0, born: t, emit_until: t + k.burn_s.max(1e-3),
         });
         w.log.push(Event::Smoke { t, thrower: source, at: land });
-        if kind == SmokeKind::Wp { self.wp_burns(w, source, land, rng) }
+        if kind == SmokeKind::Wp { self.wp_burns(w, source, land, P::WP_BURN_RADIUS.v(), rng) }
+    }
+
+    /// A smoke shell or bomb: `grenades` grenade fillings, as round(grenades) clouds of the
+    /// kind (at least one) scattered by its burster round the burst point (sd
+    /// SHELL_SMOKE_SPREAD_M); WP burns within WP_BURN_RADIUS x sqrt(grenades) (the burster
+    /// throws a larger filling further).
+    fn shell(&self, w: &mut World, source: PersonId, at: V2, kind: SmokeKind, grenades: f64, rng: &mut Rng) {
+        let k = kind_params(kind);
+        let t = w.t;
+        let n = grenades.round().max(1.0) as usize;
+        let sd = P::SHELL_SMOKE_SPREAD_M.v();
+        for _ in 0..n {
+            let pos = w.terrain.clamp(at + V2::new(rng.gauss(0.0, sd), rng.gauss(0.0, sd)));
+            w.smoke.push(SmokeCloud { kind, source: Some(source), pos, sigma_m: k.sigma0_m, height_m: k.height0_m, centre_depth: 0.0, born: t, emit_until: t + k.burn_s.max(1e-3) });
+        }
+        w.log.push(Event::Smoke { t, thrower: source, at });
+        if kind == SmokeKind::Wp { self.wp_burns(w, source, at, P::WP_BURN_RADIUS.v() * grenades.max(1.0).sqrt(), rng) }
     }
 
     fn discharge(&self, w: &mut World, source: PersonId, at: V2, solids_kg: f64) { crate::powder::discharge(w, source, at, solids_kg) }

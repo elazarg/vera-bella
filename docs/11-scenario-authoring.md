@@ -284,7 +284,7 @@ zigzag = { from = [40, 300], to = [320, 300], legs = 28, swing_m = 1.5 }   # or 
 
 [[fire]]                     # area fire to a timetable (rb-core AreaFire): a barrage, a box, its lift
 by = "Raiding party"         # the force whose leader fires it (label or 1-based index)
-munition = "18-pdr HE"       # an area-fire munition of the pack
+munition = "18-pdr HE"       # an area-fire munition of the pack (a smoke round, e.g. "81 mm WP M57", lays smoke where it lands)
 from = [110, 300]
 to = [255, 300]
 start_s = 180

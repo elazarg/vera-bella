@@ -227,3 +227,29 @@ fn indexed_smoke_sum_is_bit_identical() {
         assert_eq!(w.smoke_transmittance(a, b).to_bits(), w.smoke_transmittance_on(a, b, &ix, f64::INFINITY).to_bits());
     }
 }
+
+/// A smoke shell (docs/23 §2): round(grenades) sources round the burst, no throw (the firer is
+/// far off), one `Smoke` event; an 81 mm WP bomb screens a 400 m sight line through it at
+/// once, and burns men further out than a grenade does.
+#[test]
+fn smoke_shell_lays_its_fillings_where_it_lands() {
+    let m = FieldSmoke::new();
+    let at = V2::new(500.0, 300.0);
+    let mut w = smoke_world(0.0);
+    m.shell(&mut w, PersonId(0), at, SmokeKind::Wp, 4.5, &mut Rng::stream(5, &[1]));
+    assert_eq!(w.smoke.len(), 5);
+    assert!(w.smoke.iter().all(|c| c.pos.dist(at) < 30.0), "sources near the burst, not at the firer");
+    assert_eq!(w.log.events.iter().filter(|e| matches!(e, Event::Smoke { .. })).count(), 1);
+    run(&mut w, &m, 2.0, 0.5);
+    let t = w.smoke_transmittance(V3::new(at.x, at.y - 200.0, EYE), V3::new(at.x, at.y + 200.0, EYE));
+    assert!(t < 0.05, "transmittance through the burst {t}");
+    // Burns at 5 m: beyond a grenade's WP_BURN_RADIUS (3 m), within 3 x sqrt(4.5) = 6.4 m.
+    let mut burnt = 0;
+    for i in 0..300 {
+        let mut w = smoke_world(0.0);
+        w.persons.push(person(1, 1, at + V2::new(5.0, 0.0), Posture::Standing, None));
+        m.shell(&mut w, PersonId(0), at, SmokeKind::Wp, 4.5, &mut Rng::stream(7, &[i]));
+        if w.persons[1].body.is_wounded() { burnt += 1 }
+    }
+    assert!(burnt > 0 && burnt < 150, "burnt {burnt} of 300 at 5 m");
+}

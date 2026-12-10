@@ -292,6 +292,9 @@ pub trait ObscurantModel: Send {
     /// A firearm discharge at `at` (the muzzle) put `solids_kg` of smoke into the air (black
     /// powder, `WeaponExtra::smoke_kg`). Default: no smoke.
     fn discharge(&self, _w: &mut World, _source: PersonId, _at: V2, _solids_kg: f64) {}
+    /// A smoke shell or mortar bomb fired by `source` burst at `at` (where it landed, no throw):
+    /// `grenades` grenade fillings of `kind`. Default: no smoke.
+    fn shell(&self, _w: &mut World, _source: PersonId, _at: V2, _kind: SmokeKind, _grenades: f64, _rng: &mut crate::Rng) {}
 }
 
 pub use crate::world::{SmokeCloud, SmokeKind};

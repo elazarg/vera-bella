@@ -221,6 +221,7 @@ pub const WP_HEIGHT_MAX: Param = Param::new(12.0, "m", Grade::D, "height the hot
 pub const WP_LOSS_TAU: Param = Param::new(30.0, "s", Grade::D, "time constant of loss of WP obscurant from the ground layer by buoyant rise (pillaring) (estimate; gives ~60 s useful screen)");
 pub const WP_BURN_RADIUS: Param = Param::new(3.0, "m", Grade::D, "radius within which burning phosphorus may wound (estimate; particles fly further but rarely wound)");
 pub const WP_BURN_P: Param = Param::new(0.6, "probability", Grade::D, "chance of a phosphorus burn at the burst point, falling linearly to 0 at WP_BURN_RADIUS (estimate)");
+pub const SHELL_SMOKE_SPREAD_M: Param = Param::new(6.0, "m", Grade::D, "1-sd scatter of the smoke sources of a bursting smoke shell or mortar bomb round its burst point (estimate: WP particles and ejected HC canisters land ~5-20 m from the burst, FM 23-90 / TM 9-1901 general descriptions)");
 pub const WP_BURN_ENERGY: Param = Param::new(30.0, "J", Grade::D, "equivalent fragment energy used to grade a phosphorus burn in the fragment AIS table (estimate: mostly AIS 1-2)");
 
 pub const SMOKE_SIGMA_GROWTH: Param = Param::new(0.2, "m per m travelled", Grade::D, "growth of a puff's 1-sd radius with distance drifted (Gaussian puff; Pasquill-Gifford neutral-stability ballpark, near-ground meander included; estimate within 0.15-0.3)");
@@ -264,7 +265,7 @@ pub fn all() -> Vec<(&'static str, Param)> {
         TREAT_TAU, TREAT_LIMB, TREAT_HEAD, TREAT_NECK, TREAT_TORSO, TREAT_MEDIC_SPEEDUP, TREAT_REACH,
         HC_BUILD, HC_BURN, HC_EMIT, HC_SIGMA0, HC_HEIGHT0, HC_HEIGHT_MAX, HC_LOSS_TAU,
         NB39_BUILD, NB39_BURN, NB39_EMIT,
-        WP_BURN, WP_CONTENT, WP_SIGMA0, WP_HEIGHT0, WP_HEIGHT_MAX, WP_LOSS_TAU, WP_BURN_RADIUS, WP_BURN_P, WP_BURN_ENERGY,
+        WP_BURN, WP_CONTENT, WP_SIGMA0, WP_HEIGHT0, WP_HEIGHT_MAX, WP_LOSS_TAU, WP_BURN_RADIUS, WP_BURN_P, WP_BURN_ENERGY, SHELL_SMOKE_SPREAD_M,
         SMOKE_SIGMA_GROWTH, SMOKE_HEIGHT_GROWTH, SMOKE_CALM_SPEED, SMOKE_PUFF_INTERVAL, SMOKE_RELEASE_FRACTION, SMOKE_MIN_DEPTH,
         BP_EXTINCTION, BP_SIGMA0, BP_HEIGHT0, BP_HEIGHT_MAX, BP_LOSS_TAU, BP_MERGE_M,
     )

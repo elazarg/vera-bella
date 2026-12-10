@@ -1423,6 +1423,10 @@ impl Sim {
                 self.stimuli.push(Stimulus::Blast { at, db_1m });
                 self.w.log.push(Event::Detonation { t, at });
                 if gap > 0.0 { self.w.terrain.cut_obstacles(at, gap); }
+                // A smoke round releases its filling where it lands (rb-effects `smoke`).
+                if let Some(sm) = self.w.fires[k].munition.smoke {
+                    if !self.w.blank_fire { self.models.obscurants.shell(&mut self.w, by, at, sm.kind, sm.grenades.v(), &mut rng); }
+                }
                 // Walls near the burst take its blast (structures, docs/14 §12; only with `walls_damage`).
                 let filler = self.w.fires[k].munition.filler_kg;
                 if self.w.terrain.rules.walls_damage && filler > 0.0 && !self.w.blank_fire {

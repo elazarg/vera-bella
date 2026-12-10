@@ -188,6 +188,14 @@ because the vehicle's own policy governs them.
     through the armour (or the driver), so the hit list and kill causes read right.
 - **Area fire.** `[[munition]]` entries appended to `weapons.toml`: 105 mm HE M1, 10.5 cm FH 18
   HE, 8 cm Wgr. 34 (masses graded, fragment data estimates), fired by a scenario's `[[fire]]`.
+  Smoke rounds (December 2026, docs/23 §2): 81 mm WP M57, 75 mm WP M64, 8 cm Wgr. 34 Nb and
+  7.5 cm Nbgr. carry `smoke = { kind = "wp" | "hc" | "nb39", grenades = PARAM }`: where one
+  lands its small burster's fragments fly as for HE, and the kernel calls
+  `ObscurantModel::shell`, which puts round(grenades) grenade clouds of that kind (rb-effects
+  `smoke`) scattered round the burst (SHELL_SMOKE_SPREAD_M, 6 m, D); WP burns men within
+  WP_BURN_RADIUS × sqrt(grenades). No 60 mm smoke round: the US 60 mm had none in 1944 (M302
+  WP came after the war). The replay shows them as any smoke cloud (`Event::Smoke` at the
+  burst, the clouds in the smoke samples): no new field.
 - **Run summary.** `RunSummary::vehicles`: fielded, knocked out, destroyed, cause (gun AP,
   infantry AT, other), range of the killing round, crew and crew hit, strikes and perforations,
   per side. It is cut from `rb fingerprint-one`'s digest. Report lines and validate metrics
@@ -329,6 +337,10 @@ the 42nd HE round in the lane, most of them on that spot).
   signs match the source: Sherman flank shots on the Pz IVs at 300-450 m, a Panther killed by
   a side shot at 30 m, a bazooka kill at 27 m in one run, and frontal hits on Panthers failing.
   US infantry casualties are heavy (44-76 of 128; the source says "numerous").
+- **Validated over 60 min** (validation.toml `[[run_limit]]`, December 2026; was the
+  default 30): since the physique (docs/19) the grenadiers need ~30 min to cross the open
+  slope, so 30-min runs ended as the fight for the village began. The gallery replay runs 60
+  min too. A validation run costs ~128 CPU-s instead of ~64. Numbers: docs/23 §2.
 - **Refit across both: none.** Kommerscheidt passes its bands with Singling's parameters once
   the scenario follows the source. The remaining misses (Singling's US and crew casualties,
   surrenders) are not touched by a refit on one battle.

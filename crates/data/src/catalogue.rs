@@ -123,14 +123,29 @@ pub fn munitions(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -
     for t in entries(pack, "munition")? {
         let name = read::string(t, "name", "munition")?;
         let ctx = format!("munition {name:?}");
-        read::only(t, &["name", "mass_kg", "burst_db", "wire_gap_m", "frag", "filler_kg"], &ctx)?;
+        read::only(t, &["name", "mass_kg", "burst_db", "wire_gap_m", "frag", "filler_kg", "smoke"], &ctx)?;
         let p = |k: &str| param(t, k, None, resolve, &ctx);
         let f = read::table(t, "frag", &ctx)?;
         let fctx = format!("{ctx}.frag");
         read::only(f, &["count", "mass_median_kg", "mass_logsd", "v0_mps", "decay_m", "e_max_j", "burst_height_m", "radius_m"], &fctx)?;
         let q = |k: &str| param(f, k, None, resolve, &fctx);
         if out.iter().any(|m| m.name == name) { return err(format!("{ctx}: listed twice")) }
+        // A smoke round: `smoke = { kind = "wp" | "hc" | "nb39", grenades = PARAM }`.
+        let smoke = match t.get("smoke") {
+            None => None,
+            Some(_) => {
+                let st = read::table(t, "smoke", &ctx)?;
+                let sctx = format!("{ctx}.smoke");
+                read::only(st, &["kind", "grenades"], &sctx)?;
+                let kind = match read::string(st, "kind", &sctx)? {
+                    "hc" => SmokeKind::Hc, "wp" => SmokeKind::Wp, "nb39" => SmokeKind::Nb39,
+                    k => return err(format!("{sctx}.kind: {k:?}: hc, wp or nb39")),
+                };
+                Some(rb_core::data::ShellSmoke { kind, grenades: param(st, "grenades", None, resolve, &sctx)? })
+            }
+        };
         out.push(Munition {
+            smoke,
             name,
             mass_kg: p("mass_kg")?,
             burst_db: p("burst_db")?,

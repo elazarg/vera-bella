@@ -250,4 +250,16 @@ pub struct Munition {
     /// High-explosive filling, kg TNT equivalent (0: unknown; walls take no damage from it;
     /// structures, docs/14 §12).
     pub filler_kg: f64,
+    /// A smoke round: the obscurant it releases where it lands (None: a plain HE round).
+    pub smoke: Option<ShellSmoke>,
+}
+
+/// The smoke filling of a shell or mortar bomb: its kind (the cloud model of a smoke grenade of
+/// that kind, rb-effects `smoke`) and its size in grenade fillings of that kind.
+#[derive(Clone, Copy, Debug)]
+pub struct ShellSmoke {
+    pub kind: SmokeKind,
+    /// Filling as a multiple of one grenade's (WP: the M15's ~0.4 kg; HC: the M8's; Nb39: the
+    /// Nb.Hgr. 39's).
+    pub grenades: Param,
 }
