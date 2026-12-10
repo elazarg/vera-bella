@@ -251,3 +251,34 @@ later iterations, in this order:
   - Hull cover already counts for fire. This is the movement half.
   - Check at the same time whether men keep any spacing from each other (docs/12 §1, "no men
     packed like electrons").
+  - **Done (2026-12-10, rb-sim `kernel/hulls.rs`, test `crates/sim/tests/hulls.rs`).**
+    - Footprint: a capsule along the hull's longer dimension (a towed gun's carriage box is
+      wider than long), radius half the narrower one plus `HULL_CLEAR_M` = 0.3 m (D).
+    - A man on foot whose way (to his destination, or to the next waypoint round a wall) runs
+      into one within `LOOK_M` = 6 m turns along the edge of its silhouette grown by 0.4 m, round
+      the end that makes the shorter way; touching it he slides along its side; a step deeper
+      into it is turned along it, held for the tick only when he is wedged between two hulls.
+      A destination inside a footprint (a man sent to the vehicle itself) becomes the spot at its
+      side nearest it, where he has arrived.
+    - Exceptions by mechanism: men aboard (crew, riders) are not on foot; the boarding reach
+      (0.5 diagonal + 2 m), the hull-talk reach (0.5 L + 2 m, the leader's errand spot 3.8 m
+      behind), the bail-out spot (4 m) and a placed charge's spot (2 m off the flank) all lie
+      outside the footprint; dismounted men are put 1.2 m beyond the side. A towed gun's own
+      detachment ignore its footprint (their posts are inside the carriage box). A knocked-out
+      or destroyed hull still blocks; men sheltering behind it stop at its side.
+    - Cost: each platform's footprint once a tick, then a distance test per man per platform
+      within 10 m (no spatial index: a few dozen platforms at most). Kommerscheidt, 1800 s,
+      `rb run --profile`: Movement 2.31 -> 2.46 s of an 89 s kernel (0.2 %).
+    - Not done: horses (the same step, but no scenario mixes them with vehicles yet), men of
+      a unit carried as an Element (coarse, away from the player; P8), and vehicles against
+      guns: `platform.rs`'s `cap()` takes the axis along the heading with length L - W, which
+      for a gun's carriage (L < W) is the wrong axis (small: 0.8 m of a 2 m box).
+  - Spacing between men (finding): the kernel keeps none. Men pass through each other, and two
+    men may stand on one spot; spacing comes only from what doctrine chooses: formation slots at
+    the unit's interval (`formation_offset`), cover spots searched from each man's own slot,
+    the clearing drill's "do not bunch", the defending squad spread along a wall (doctrine test
+    `defending_squad_leader_takes_the_wall_and_holds_without_bunching`). Where several men are
+    sent to the same point (a rally, a cover spot found from neighbouring slots, a vehicle) they
+    can overlap. Not changed here: a separation step for every man would change every scenario,
+    and close order (files at ~0.55 m frontage, docs/07) needs its own rule; a cheap first step
+    would be a per-destination offset in doctrine rather than kernel repulsion.
