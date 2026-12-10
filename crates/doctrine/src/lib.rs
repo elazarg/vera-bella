@@ -28,6 +28,7 @@ mod clearing;
 mod close_order;
 pub mod company;
 mod coop;
+pub mod demolition;
 mod ground;
 mod individual;
 mod messenger;
@@ -234,6 +235,8 @@ pub struct Soldier {
     /// Vehicle crew drill and the anti-tank man's stalk (docs/14; idle without vehicles).
     pub crew: tank::Crew,
     pub hunt: tank::TankHunt,
+    /// A man with a demolition charge and an enemy gun cleared of its crew (idle otherwise).
+    pub demo: demolition::Demolition,
     /// Infantry with and against tanks (docs/15; idle without vehicles).
     pub coop: coop::Coop,
     /// Commander above platoon holding a plan for his sub-units (docs/16; idle without one).
@@ -253,6 +256,7 @@ impl Soldier {
             messenger: MessengerDuty::new(),
             crew: Default::default(),
             hunt: Default::default(),
+            demo: Default::default(),
             coop: Default::default(),
             log: util::ReasonLog::default(),
         }
@@ -281,6 +285,7 @@ impl Controller for Soldier {
         }
         let tanks_about = !obs.belief.vehicles.is_empty();
         if tanks_about {
+            if let Some(acts) = self.demo.step(obs) { self.log.note(obs.t, self.demo.why); return acts; }
             let order = util::current_order(obs, &[&obs.belief.orders], &[]);
             if let Some(acts) = self.hunt.step(obs, order.as_ref()) { self.log.note(obs.t, self.hunt.why); return acts; }
         }

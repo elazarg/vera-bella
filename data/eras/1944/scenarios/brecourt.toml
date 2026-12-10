@@ -38,23 +38,32 @@
 #   (gunners) to average (infantry); fire held until the enemy is within 150 m or fires (the
 #   battery did not see the approach); the guns never fire at the attackers (as in the sources).
 #
-# Not modelled: TNT demolition of the guns (objective only), Lt Speirs' reinforcement (~5 men of
-# D Co.) and gun 4, the MG fire from the manor buildings that ended the action, German movement
+# Not modelled: Lt Speirs' reinforcement (~5 men of D Co.) and gun 4, the MG fire from the manor
+# buildings that ended the action (the withdrawal is ordered, not forced by it), German movement
 # between the trench and the manor, guarding and escorting prisoners, the approach march. Time
 # is compressed: the action lasted ~2–3 h; here it runs to the configured time limit (30 min by
 # default).
 #
-# Win condition (Kind::Attack, objective the western end of the trench at x = 150): 4 attackers
-# within 60 m and no able German within 120 m, i.e. the MG 42 and the infantry Gruppe, gun 1's
-# section and the western half of gun 2's, within 30 min. Reviewed 2026-12-08 against the
-# sources: Winters' group took the MG 42 and then gun 1, gun 2 and gun 3 in turn, and the whole
-# action, with a pause to send back for ammunition and Speirs' arrival for gun 4, took 2–3 h
-# (docs/03 V2; no source times a single gun). The first phase, the MG 42 and gun 1, is what
-# this condition asks for; 30 min for it is a grade-D allowance (2–3 h over four guns and a
-# resupply is ~30–45 min a gun). Not changed: in no run does the assault get past the Gruppe
-# (at the time limit 3–10 of its 10 men are still able and gun 1's section is untouched), so
-# neither a looser radius nor a longer limit would change the result; the band (taken in at
-# least half the runs, from one historical success) stays as it is.
+# Objective (2026-12-10): the guns, not a point. Until then the objective was the western end of
+# the trench (4 attackers within 60 m, no able German within 120 m): the assault team's only
+# task was the entry, so once it had the trench end and the MG crew (seed 1: by 2:50) it
+# consolidated there for the rest of the run while the gun sections were never attacked
+# ("nothing happens after reaching the objective"). Now:
+# - The four 10.5 cm leFH 18 are platforms of class `gun` in their pits (crewless range targets:
+#   their sections fight on foot), destroyed by a TNT charge set in them (weapons.toml, "TNT
+#   demolition charge"; the two last riflemen of the team carry one each, Winters 2006). A man
+#   with a charge goes to a gun once no enemy he has seen in 30 s is within 20 m of it and takes
+#   20 s at it (rb-doctrine `demolition`; grade D).
+# - The team rolls up the trench gun by gun (assault orders on phase lines across the trench at
+#   x = 150, 212, 272) and withdraws to the hedgerow once past gun 3 (x = 332), or at 15 min if
+#   the assault has stalled.
+# - The base of fire lifts to gun 4's end of the trench on the "shift fire" whistle or at 3 min:
+#   left on the trench end it hit its own men in the bays they could not see into (3 of 8 runs,
+#   12 hits in all; after: 1 hit in 8 runs).
+# - Taken (attacker_took_objective) when three guns are destroyed and the team has pulled back
+#   (no attacker within 100 m of gun 2), or three destroyed at the time limit; attacker_broken
+#   at a quarter able; defender_broken likewise; else defender_held at the time limit.
+#   History: guns 1-3 by Winters' group, gun 4 by Speirs' (left out), so three of four.
 # Check (harness `validate`): attacker success likely; US losses small (historically 4 killed,
 # 2 wounded of ~13–18) against German losses several times larger (~20 killed, 12 captured;
 # a man who surrenders counts as a loss, `Person::is_casualty`).
@@ -137,6 +146,11 @@ objective = [150, 296.2]       # the western end of the trench (MG 42 position)
 assault_position = [104, 286]  # behind the N-S hedgerow, 8 m short of its gate, ~20 m from the trench's end
 entry = [125, 296.5959731543624]  # the trench's western end by the hedgerow corner, on its centre line
 support_target = [145, 296.2]  # just east of the entry: the MG 42 and the Gruppe
+gun1_trench = [215, 296.2]     # the trench beside each gun: the assault rolls up it gun by gun
+gun2_trench = [275, 296.2]
+gun3_trench = [335, 296.2]
+gun4_trench = [395, 296.2]
+rally = [96, 215]              # behind the N-S hedgerow, where the assault team formed up
 
 # 440 x 420 m of bocage. y runs north (towards the manor), x east.
 [map]
@@ -313,7 +327,29 @@ at = [92, 228]
 name = "MG section"
 formation = "line"
 briefed = true
-order = { task = "support_by_fire", pos = [175, 78.6], target = "support_target" }
+
+[[force.subunit.orders]]
+task = "support_by_fire"
+pos = [175, 78.6]
+target = "support_target"
+
+# On the assault leader's "shift fire" whistle, or two minutes into the assault if it is not
+# heard (the first whistle, at the entry, is often lost: seed 1 traces show it received but not
+# acted on; not fixed here), the guns lift to the far end of the trench, gun 4 and beyond, ahead
+# of the team rolling up it (FM 7-10, 1944: the base of fire shifts beyond the objective; grade
+# D for the point and the time). Without it they went on firing on the trench where the team
+# was, which they could not see below the parapet (3 of 8 runs hit their own men, 2-5 hits).
+[[force.subunit.orders]]
+task = "support_by_fire"
+pos = [175, 78.6]
+target = "gun4_trench"
+on_code = "ShiftFire"
+
+[[force.subunit.orders]]
+task = "support_by_fire"
+pos = [175, 78.6]
+target = "gun4_trench"
+at_s = 180
 
 [[force.subunit.man]]
 role = "SquadLeader"
@@ -402,6 +438,40 @@ task = "assault"
 obj = "entry"
 at_s = 60
 
+# Then up the trench gun by gun (Winters 2006: the MG 42 and gun 1, then guns 2 and 3 in turn,
+# each spiked as it was taken): each assault given as a man of the team is in the trench past
+# the last (phase lines across the trench; grade D for the points), and the withdrawal to the
+# hedgerow corner once the team is at gun 3 (Winters pulled the group back once the guns were
+# spiked, under fire from the manor; the manor's fire is not modelled). The charges are set by
+# the men who carry them, whatever the team's order, once a gun's crew is gone (rb-doctrine
+# `demolition`).
+[[force.subunit.orders]]
+task = "assault"
+obj = "gun1_trench"
+on_line = [[150, 330], [150, 250]]
+
+[[force.subunit.orders]]
+task = "assault"
+obj = "gun2_trench"
+on_line = [[212, 330], [212, 250]]
+
+[[force.subunit.orders]]
+task = "assault"
+obj = "gun3_trench"
+on_line = [[272, 330], [272, 250]]
+
+[[force.subunit.orders]]
+task = "withdraw"
+to = "rally"
+on_line = [[332, 330], [332, 250]]
+
+# A stalled assault is broken off: if the team is not at gun 3 by 15 min it pulls back to the
+# hedgerow (the trench fight is decided in the first 3-5 min of every run; grade D).
+[[force.subunit.orders]]
+task = "withdraw"
+to = "rally"
+at_s = 900
+
 [[force.subunit.man]]
 role = "SquadLeader"
 weapon = "M1A1 Thompson"
@@ -441,6 +511,8 @@ spare = 150
 grenades = 4
 at = [97, 224]
 jitter_m = 1.0
+second = "TNT demolition charge"
+second_spare = 1
 
 [[force.subunit.man]]
 role = "Rifleman"
@@ -457,6 +529,8 @@ spare = 150
 grenades = 4
 at = [97, 216]
 jitter_m = 1.0
+second = "TNT demolition charge"
+second_spare = 1
 
 # German: battery HQ, infantry Gruppe at the western end, four gun sections, standing in their
 # trench (the battery had not seen the approach). Battery gunners green as infantry, the Gruppe
@@ -932,7 +1006,71 @@ grenades = 3
 at = [419.75, 296]
 on_trench = "battery trench"
 
+# The four guns (10.5 cm leFH 18) in their pits: the objective. Not crewed: their sections
+# fight on foot in the trench (the guns never fired at the attackers, as in the sources). A gun
+# is destroyed by a charge set in it (rb-doctrine `demolition`).
+[[platform]]
+label = "Gun 1"
+type = "10.5 cm leFH 18"
+side = "german"
+at = [215, 291.2]
+facing = "east"
+target = true
+
+[[platform]]
+label = "Gun 2"
+type = "10.5 cm leFH 18"
+side = "german"
+at = [275, 291.2]
+facing = "east"
+target = true
+
+[[platform]]
+label = "Gun 3"
+type = "10.5 cm leFH 18"
+side = "german"
+at = [335, 291.2]
+facing = "east"
+target = true
+
+[[platform]]
+label = "Gun 4"
+type = "10.5 cm leFH 18"
+side = "german"
+at = [395, 291.2]
+facing = "east"
+target = true
+
+# Outcome: E Company's task was to silence the guns. Taken (attacker_took_objective) once three
+# of the four are destroyed (Winters' group spiked guns 1-3; gun 4 fell to Speirs' men, who are
+# left out) and the team has pulled back from the gun line, or holds there with three destroyed
+# when time is up; the attack fails when a quarter of the attackers are left able, or the guns
+# stand at the time limit. The garrison broken (a quarter able) also counts for the attacker.
 [outcome]
 kind = "attack"
 attacker = "us"
 objective = "objective"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+label = "guns 1-3 destroyed, the team pulled back"
+result = "attacker_took_objective"
+knocked_out = { side = "defender", at_least = 3 }
+clear = { side = "attacker", within_m = 100, at = "gun2_trench" }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+label = "guns destroyed, held at the time limit"
+result = "attacker_took_objective"
+knocked_out = { side = "defender", at_least = 3 }
+time_up = true
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true

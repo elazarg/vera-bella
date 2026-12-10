@@ -398,6 +398,9 @@ pub enum Cond {
     /// After `after_s`, no order of any timetable still to come and no able man of the side
     /// moving or speaking.
     AtRest { side: SideRef, after_s: f64 },
+    /// At least `at_least` of the side's platforms knocked out (its guns destroyed, its tanks
+    /// out of action; range targets included).
+    KnockedOut { side: SideRef, at_least: usize },
 }
 
 // ------------------------------------------------------------------ parsing
@@ -1043,6 +1046,10 @@ fn cond(c: &Ctx, key: &str, v: &Value, ctx: &str) -> Result<Cond> {
             let t = sub(v, &["side", "within_m", "at"], &ctx)?;
             Cond::Clear { side: side(t)?, within_m: read::num(t, "within_m", &ctx)?, at: c.opt_point(t, "at", &ctx)? }
         }
+        "knocked_out" => {
+            let t = sub(v, &["side", "at_least"], &ctx)?;
+            Cond::KnockedOut { side: side(t)?, at_least: read::int(t, "at_least", &ctx)? as usize }
+        }
         "at_rest" => {
             let t = sub(v, &["side", "after_s"], &ctx)?;
             Cond::AtRest { side: side(t)?, after_s: opt_num(t, "after_s", &ctx)?.unwrap_or(0.0) }
@@ -1051,7 +1058,7 @@ fn cond(c: &Ctx, key: &str, v: &Value, ctx: &str) -> Result<Cond> {
     })
 }
 
-const CONDS: &[&str] = &["time_up", "after_s", "able_below", "near", "clear", "withdrawal_due", "at_rest"];
+const CONDS: &[&str] = &["time_up", "after_s", "able_below", "near", "clear", "withdrawal_due", "at_rest", "knocked_out"];
 
 fn outcome(c: &Ctx, t: &'static Table) -> Result<OutcomeDef> {
     let ctx = "outcome";

@@ -23,13 +23,16 @@ pub struct PlatformTypeId(pub u16);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RoundTypeId(pub u16);
 
-/// What kind of vehicle it is, as an observer could tell (recognition class).
+/// What kind of vehicle it is, as an observer could tell (recognition class). `Gun`: a towed or
+/// emplaced gun (a field howitzer in its pit): not armoured, no tank fright, not stalked as a
+/// tank; its crew fight on foot beside it. Destroyed by a demolition charge set at it
+/// (rb-doctrine `demolition`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PlatformClass { Tank, AssaultGun, TankDestroyer, HalfTrack, Truck }
+pub enum PlatformClass { Tank, AssaultGun, TankDestroyer, HalfTrack, Truck, Gun }
 impl PlatformClass {
-    pub fn name(self) -> &'static str { match self { PlatformClass::Tank => "tank", PlatformClass::AssaultGun => "assault_gun", PlatformClass::TankDestroyer => "tank_destroyer", PlatformClass::HalfTrack => "half_track", PlatformClass::Truck => "truck" } }
-    pub fn from_name(s: &str) -> Option<PlatformClass> { [PlatformClass::Tank, PlatformClass::AssaultGun, PlatformClass::TankDestroyer, PlatformClass::HalfTrack, PlatformClass::Truck].into_iter().find(|c| c.name() == s) }
-    pub fn armoured(self) -> bool { !matches!(self, PlatformClass::Truck) }
+    pub fn name(self) -> &'static str { match self { PlatformClass::Tank => "tank", PlatformClass::AssaultGun => "assault_gun", PlatformClass::TankDestroyer => "tank_destroyer", PlatformClass::HalfTrack => "half_track", PlatformClass::Truck => "truck", PlatformClass::Gun => "gun" } }
+    pub fn from_name(s: &str) -> Option<PlatformClass> { [PlatformClass::Tank, PlatformClass::AssaultGun, PlatformClass::TankDestroyer, PlatformClass::HalfTrack, PlatformClass::Truck, PlatformClass::Gun].into_iter().find(|c| c.name() == s) }
+    pub fn armoured(self) -> bool { !matches!(self, PlatformClass::Truck | PlatformClass::Gun) }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

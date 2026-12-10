@@ -545,3 +545,32 @@ mounts = [
   { name = "7.5 cm StuK 40 L/48", part = "hull", at = [1.45, 0.10, 1.65], arc_deg = 10, operator = "gunner", loader = "loader", gun = { rounds = [["7.5 cm Pzgr. 39", 27], ["7.5 cm Sprgr. 34", 27]], load_s = 5.5, lay_s = 4.0 }, dispersion_mrad = 0.25 },
   { name = "roof MG 34", part = "hull", at = [0.20, -0.55, 2.25], operator = "loader", head_out = true, mg = { weapon = "MG 34", rounds = 600 }, dispersion_mrad = 1.5 },
 ]
+
+# 10.5 cm leichte Feldhaubitze 18 in its pit (Brécourt, docs/03 V2): not a vehicle but a
+# platform the battery stands by, so that it is seen, struck and destroyed as one (class "gun":
+# no tank fright, not stalked as a tank; it carries no crew: the gunners fight on foot in the
+# trench beside it). The box is the gun in battery, trails spread (~6 m x 2 m, 1.5 m with the
+# shield; the leFH 18 is 6.1 m long in draught, 1.98 m wide, 1.88 m high, as commonly quoted).
+# The "plates" are not armour: they stand for the steel of the breech, cradle and recoil system,
+# which a rifle bullet or a grenade does not put out of action and a demolition charge set in the
+# breech does (40 mm everywhere, grade D). A placed charge that defeats them disables the breech
+# and the gun counts as destroyed (a crewless platform is knocked out at its first perforation).
+[[platform]]
+name = "10.5 cm leFH 18"
+class = "gun"
+grade = "D"
+source = "leFH 18 dimensions as commonly quoted; 'plates' a stand-in for the gun's steel (see the note above)"
+hull = { length_m = 6.0, width_m = 2.0, height_m = 1.2, clearance_m = 0.3 }
+mobility = { road_mps = 0.0, cross_mps = 0.0, reverse_mps = 0.0, turn_deg_s = 0, turret_deg_s = 0, max_slope_deg = 0, accel_mps2 = 0.0, mass_t = 2.0, moving_db = 0, idle_db = 0 }
+plates = [
+  { part = "hull", face = "front", mm = 40 },
+  { part = "hull", face = "side", mm = 40 },
+  { part = "hull", face = "rear", mm = 40 },
+  { part = "hull", face = "top", mm = 40 },
+  { part = "hull", face = "bottom", mm = 40 },
+]
+components = [
+  { name = "gun_breech", kind = "main_gun", part = "hull", at = [1.0, 0.0, 0.6], radius_m = 0.4, p_kill = 1.0 },
+]
+slots = []
+mounts = []

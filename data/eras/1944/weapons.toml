@@ -465,3 +465,43 @@ report_db = 162.0
 battle_zero_m = 200.0
 tracer_ratio = { value = 0.2, source = "as the MG 42 (same belts)" }
 rounds_per_stoppage = { value = 2000, source = "stoppage rate, estimate (as the MG 42)" }
+
+# Gun demolition (Brécourt, docs/03 V2): the charge E Company's men set in each 105 mm gun's
+# breech or bore to destroy it. Winters (2006) and Ambrose (1992) tell of TNT blocks put into the
+# guns (Lt Lipton's "blocks of TNT", a quarter-pound to half-pound block with a fuse lighter and
+# a short time fuse) and of thermite grenades; FM 5-25 (1943) gives a block of TNT in the breech
+# or a charge in the bore to wreck a gun. Carried slung (`second`), set by a man at the gun for
+# `rb-doctrine demolition::SET_S`; its round is written as a contact charge that defeats
+# whatever steel it touches (pen 300 mm at any range: the gun's breech and recoil system) and
+# throws no fragments at the man who set it: the time fuse let him take cover first, which the
+# kernel does not model (docs/12 §7). Appended so that existing weapon ids do not move.
+[[weapon]]
+name = "TNT demolition charge"
+class = "anti_tank"
+bullet_kg = 0.23
+muzzle_v = { value = 3.0, unit = "m/s", grade = "D", source = "set by hand in the breech: the last metre as a slow projection" }
+bc_g1 = { value = 0.05, unit = "lb/in2", grade = "D", source = "estimate" }
+dispersion_mrad = { value = 20.0, unit = "mrad", grade = "D", source = "estimate" }
+capacity = 1
+cyclic_rpm = 0.0
+min_interval_s = 1.0
+reload_s = { value = 20.0, unit = "s", grade = "D", source = "estimate (a second block made ready)" }
+mass_kg = { value = 0.5, unit = "kg", grade = "C", source = "1/2-lb TNT block with fuse lighter and time fuse (FM 5-25, 1943)" }
+automatic = false
+bipod = false
+report_db = { value = 170.0, unit = "dB SPL @1m", grade = "D", source = "estimate" }
+battle_zero_m = { value = 1.0, unit = "m", grade = "C", source = "set by a man at the gun" }
+cartridge_kg = { value = 0.5, unit = "kg", grade = "C", source = "one charge" }
+
+[[round]]
+name = "TNT demolition charge"
+kind = "heat"
+calibre_mm = 50
+mass_kg = 0.23
+muzzle_v = 3.0
+bc_g1 = 0.05
+pen_mm = [[0, 300]]
+weapon = "TNT demolition charge"
+report_db = 170
+grade = "D"
+source = "a contact charge in a gun's breech wrecks it (FM 5-25, 1943); written as a range-independent defeat (kind heat) so that the angle it is set at does not matter; no fragments (the man has taken cover before the time fuse fires; not modelled)"

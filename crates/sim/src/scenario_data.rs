@@ -533,6 +533,7 @@ pub fn outcome(sim: &Sim, sc: &Scenario, ends: &[End], limit: f64) -> Option<Out
             let due = w.units.iter().filter(|u| u.side == att).flat_map(|u| u.orders.iter()).filter_map(|o| match o.trigger { Trigger::AtTime(at) => Some(at), _ => None }).fold(0.0, f64::max);
             w.t >= due
         }
+        Cond::KnockedOut { side: s, at_least } => w.platforms.iter().filter(|pl| pl.side == side(s) && pl.knocked_out).count() >= at_least,
         Cond::AtRest { side: s, after_s } => {
             let s = side(s);
             let scheduled = w.units.iter().any(|u| u.orders.iter().any(|o| matches!(o.trigger, Trigger::AtTime(at) if at > w.t)));

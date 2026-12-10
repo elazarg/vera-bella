@@ -98,7 +98,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
         let ctx = format!("platform {name:?}");
         read::only(t, &["name", "class", "hull", "turret", "mobility", "plates", "components", "slots", "mounts", "grade", "source"], &ctx)?;
         let pv = Prov::of(t, &ctx)?;
-        let class = PlatformClass::from_name(read::string(t, "class", &ctx)?).ok_or_else(|| Error(format!("{ctx}.class: tank, assault_gun, tank_destroyer, half_track or truck")))?;
+        let class = PlatformClass::from_name(read::string(t, "class", &ctx)?).ok_or_else(|| Error(format!("{ctx}.class: tank, assault_gun, tank_destroyer, half_track, truck or gun")))?;
         let h = sub(t, "hull", &ctx)?;
         let hc = format!("{ctx}.hull");
         read::only(h, &["length_m", "width_m", "height_m", "clearance_m"], &hc)?;
