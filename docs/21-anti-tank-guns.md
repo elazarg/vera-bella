@@ -143,8 +143,8 @@ Gun crews are persons, so the old rules (HE on infantry, MG at men) still apply 
    400 m gets one or two tanks before it is found): at least one tank more often than not
    (drills are not in the validation registry; read with `rb run --log`).
 3. `drill-atgun-displace`: a Pak 40 and a 3-inch M5 in shallow pits (not camouflaged) fire on a
-   side-on target at 900 m; their blast shows them to two tanks 1.5 km off (frontal, beyond what
-   the guns can beat), which answer with HE and MG; with nothing left to shoot, the detachment
+   side-on target at 900 m; their blast shows them to two tanks 1-1.2 km off (frontal, beyond
+   what the guns can beat: M4A3(76)W against the Pak 40, Panthers against the 3-inch), which answer with HE and MG; with nothing left to shoot, the detachment
    limbers up and pushes back to cover ~60 m behind. Reads: time to limber, push speed, men hit,
    crew staying.
 
@@ -169,10 +169,35 @@ The R35 and H39 (grade C): cast armour 40-45 mm (quality 0.9), a one-man turret 
 lays, loads and fires the 37 mm and its coaxial MG, whose MAC 31 the MG 34 stands in for), the
 R35's short SA 18 (12 mm at 500 m: it cannot hurt a tank, it fires HE at men) and the H39's SA 38.
 
-## 7. Results
+## 7. Results (8 seeds each, `rb batch --runs 8`, commit 5f0731f)
 
-(See the commit messages of this work for the measured runs; summary filled in below as runs
-are made.)
+- **drill-atgun-column.** Seed 1, before the lead fix: 0 hits in 40 rounds (Pak 40 19, 57 mm 21)
+  at tanks crossing at 600-700 m. After: the Pak 40 knocks out the three Shermans at ~700 m with 8
+  rounds, the 57 mm a Pz IV with 5. Over 8 seeds: Shermans lost to the Pak 40 median 3 (p10 1),
+  Pz IV lost to the 57 mm median 3 (p10 1); each column finds its gun only after it has fired
+  (turn front, HE and MG from ~140-190 s), and the 57 mm (6 mm shield) is usually knocked out by
+  Pz IV HE, the Pak 40 survives more often. The 57 mm detachment limbered and displaced in seed 1.
+  Plausible for a surprise flank engagement at 700 m by a hidden gun (grade D reading; Pak 40
+  first-round hit chances at 500-1,000 m on a stationary target are ~70-90 % in German trials,
+  panzerworld/H.Dv. 119/324).
+- **drill-atgun-assault.** The 57 mm opening at 400 m takes median 1 Pz IV (p10 0, p90 2), but
+  the Pz IV often find it before it opens (at ~900 m after ~150 s, seed 1) and silence it with
+  HE; the German platoon then takes the position (8/8). Open: how the tanks find it so early
+  (see §9).
+- **drill-atgun-displace.** First version (guns in the open, tanks ordered to shell the gun's
+  place from the start): both guns knocked out or deserted within a minute. Second (tanks at
+  1.5 km holding the line): the guns kill their targets (Pak 40 2 rounds, 3-inch 1) and are never
+  seen over the field's undulations at 1.5 km. Third (as now, seed 1): the guns kill their
+  targets, the crews judge they can beat the answering tanks' fronts (Pak 40 the M4A3(76)W at
+  1,150 m, the 3-inch the Panthers at 1,000 m, and the 3-inch does knock one out frontally) and
+  fight on until tank HE knocks them out (Pak 40 at 38 s, 3-inch at 156 s). Displacement itself is
+  seen in drill-atgun-column (the 57 mm, seed 1: limbered at 102-116 s, pushed from 176 s) but this
+  drill does not yet show it reliably (§9).
+- **la-fiere.** The bridge holds 8/8 (time limit, attacker short of the objective); German tanks
+  knocked out median 2 of 3 (p10 0, p90 2; the 57 mm destroys the lead R35 at ~370 m in seed 1,
+  the Hotchkiss backs out of its arc and shells it); US incapacitated median 42 (37-70) of 166,
+  German 10 of ~70: the tanks' MG and 37 mm HE do the damage, the grenadiers wading the marsh
+  barely close. Bands: holds (≥ 0.5) met; tanks lost 1.5-3 at the edge.
 
 ## 8. Replay fields (render/SCHEMA.md)
 
@@ -189,3 +214,21 @@ are made.)
   the bearing the trail is being swung to, or null.
 - Its task and target are in `ptask` (the No. 1's: "gun: hold fire", "gun: flank shot", "gun:
   swing the trail", "gun: spotted: limber up and displace", …).
+
+## 9. Open issues
+
+- Mines: the La Fière necklace (TODO in the scenario, docs/20 not in HEAD when written).
+- Drill-atgun-assault: the Pz IV find a dug-in camouflaged 57 mm at ~900 m before it fires more
+  often than the concealment factors (~1/1,700 of a still tank) suggest; whether the crew
+  (persons on foot, seen by infantry rules and reported) or the gun gives it away is not yet
+  traced.
+- One HE hit on the shield (6-8 mm against an HE round's 15 mm "penetration") always perforates
+  and usually puts the breech out; plausible for a direct hit, but there is no partial damage.
+- A served gun keeps firing at a tank already knocked out until the crew's belief catches up.
+- The R35 commander fires his own MP 40 from the hatch at 600 m (existing crew rules).
+- No 57 mm HE (historically right for June 1944), so the 57 mm cannot answer infantry.
+- Displacement is rare: the detachment displaces only when spotted with nothing it may shoot at;
+  in drill-atgun-displace the crews judge the answering tanks beatable and fight on.
+- The lead change in `fire_mount` alters all vehicle gunnery at moving vehicles (Kommerscheidt,
+  Singling and the tank drills): their bands and fingerprints were not rerun here (a full
+  validate is needed; ~10-15 CPU-min for the vehicle battles).

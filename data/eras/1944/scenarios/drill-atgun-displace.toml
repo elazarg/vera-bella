@@ -1,7 +1,8 @@
 # drill-atgun-displace: a gun fires and is answered (docs/21 §5.3). In each of two lanes a gun in
 # action in a shallow pit, not camouflaged, has a crewless range target side-on at 900 m; two
-# tanks 1,500 m off, frontal (their front plate beats the gun's rounds at that range, so it does
-# not engage them), hold the line (defend, fire at will). The gun kills its target; its blast
+# tanks off its front, frontal (their front plate beats the gun's rounds at that range, so it
+# does not engage them: M4A3(76)W at 1,150 m against the Pak 40, Panthers at 1,000 m against the
+# 3-inch), hold the line (defend, fire at will). The gun kills its target; its blast
 # shows it to the tanks, which answer with HE and MG; with nothing left it may shoot at, the
 # detachment limbers up and pushes it back to cover ~60 m behind (a bocage hedge), then comes
 # into action again, unless the crew goes to ground or leaves the gun under the HE. Lane 1 a
@@ -10,17 +11,17 @@
 # fast, men hit, whether the crew stayed.
 order = 333
 title = "Anti-tank gun displacing under fire"
-subtitle = "Pak 40 and 3-inch M5, answered by tank HE from 1.5 km"
+subtitle = "Pak 40 and 3-inch M5, answered by tank HE from 1-1.2 km"
 section = "drill"
 group = "Vehicles"
-summary = "Training field: a Pak 40 and a 3-inch gun in shallow pits knock out a side-on target, are answered by tank HE from 1.5 km, and limber up and manhandle back to cover"
+summary = "Training field: a Pak 40 and a 3-inch gun in shallow pits knock out a side-on target, are answered by tank HE from 1-1.2 km, and limber up and manhandle back to cover"
 
 [gallery]
 limit_s = 420
 seeds = 1
 
 [map]
-size_m = [4000, 1900]
+size_m = [4000, 1500]
 cell_m = 8
 relief = "open_field"
 hedge = "bocage"
@@ -78,21 +79,21 @@ target = true
 
 [[platform]]
 label = "Sherman A1"
-type = "M4A3(75)W"
+type = "M4A3(76)W"
 side = "us"
-at = [850, 1700]
+at = [850, 1340]
 facing = "south"
 hatch_open = true
-order = { task = "defend", pos = [850, 1700] }
+order = { task = "defend", pos = [850, 1340] }
 
 [[platform]]
 label = "Sherman A2"
-type = "M4A3(75)W"
+type = "M4A3(76)W"
 side = "us"
-at = [1150, 1700]
+at = [1150, 1340]
 facing = "south"
 hatch_open = true
-order = { task = "defend", pos = [1150, 1700] }
+order = { task = "defend", pos = [1150, 1340] }
 
 [[platform]]
 label = "3-inch M5"
@@ -115,19 +116,19 @@ target = true
 label = "Panther B1"
 type = "Pz.Kpfw. V Panther Ausf. A"
 side = "german"
-at = [2850, 1700]
+at = [2850, 1190]
 facing = "south"
 hatch_open = true
-order = { task = "defend", pos = [2850, 1700] }
+order = { task = "defend", pos = [2850, 1190] }
 
 [[platform]]
 label = "Panther B2"
 type = "Pz.Kpfw. V Panther Ausf. A"
 side = "german"
-at = [3150, 1700]
+at = [3150, 1190]
 facing = "south"
 hatch_open = true
-order = { task = "defend", pos = [3150, 1700] }
+order = { task = "defend", pos = [3150, 1190] }
 
 [outcome]
 kind = "exercise"
