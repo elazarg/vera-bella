@@ -33,7 +33,7 @@ order = { task = "defend" }
 label = "5e Lanciers"
 formed = "lanciers_5e"
 companies = 1
-at = [350, 900]
+at = [350, 520]
 facing = "south"
 order = { task = "move", to = [350, 450], formation = "line" }
 

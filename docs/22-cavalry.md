@@ -180,7 +180,44 @@ Only when the world has horses (additive; viewer support pending):
 
 ## 8. Measurements and open issues
 
-See the commit messages for the measured runs. Known gaps:
+Measured: `rb validate --era napoleonic --only <the five cavalry scenarios> --runs 4`. The first
+column is commit de80e33. The second adds the shy-off at a square's face (a horse will not go
+onto a steady man of a square whose bayonet points at it, even alone).
+
+| band | de80e33 | + shy-off | band range |
+|---|---|---|---|
+| drill-cavalry-square: square peak share | 1.00 | 1.00 | 0.6–1.0 |
+| drill-cavalry-square: square breaks | 0.00 | 0.00 | 0–0.2 |
+| drill-cavalry-square: ridden down per man | 0.46 | 0.39 | 0–0.05 MISS |
+| drill-cavalry-square: horses killed per horseman | 0.08 | 0.08 | 0.02–0.4 |
+| drill-cavalry-line: ridden down per man | 0.68 MISS | 0.41 | 0.05–0.6 |
+| drill-cavalry-line: killed and wounded share | 0.33 | 0.24 | 0.05–0.6 |
+| quatre-bras-1815: 42nd breaks | 0.00 | 0.00 | 0–0.4 |
+| quatre-bras-1815: 42nd killed and wounded | 0.13 | 0.12 | 0.03–0.4 |
+| quatre-bras-1815: 42nd colour taken | 0.25 | 0.00* | 0–0.4 |
+| quatre-bras-1815-69th: colour taken | 0.75 | 0.25* | 0.3–1.0 |
+| quatre-bras-1815-69th: ridden down per man | 0.63 MISS | 0.36 | 0.05–0.6 |
+| quatre-bras-1815-69th: killed and wounded | 0.22 | 0.16 | 0.05–0.5 |
+| drill-square-forming: half in square, s | NaN MISS | NaN MISS | 30–150 |
+
+\* That run also had a charge that rode on to the briefed objective. It lowered the 69th's colour
+count, so it was reverted. These numbers come from 4 runs, so a colour count is 0, 1, 2, 3 or 4
+runs in 4.
+
+Maida-1806 and hougoumont-1815 were identical before and after de80e33 (4 runs).
+
+Open issues:
+
+- The square still loses men "ridden down" (0.39 per man, band 0.05). Most likely causes:
+  - men knocked over in the intervals between companies before the faces close;
+  - riders pursuing men who leave the faces (Broken).
+  This needs a look at a replay.
+- drill-square-forming never registers half the battalion in square (NaN). The squadron now
+  starts 320 m off (threat_m 300), but no square word is logged. The halted squadron is
+  probably not taken as a threat (the drill's trigger wants horse that is advancing or seen
+  within threat_m). Not yet found.
+
+Known gaps:
 
 - Carbines are not modelled (every horseman has the AN XIII pistol); the rear rank of lancers
   had carbines.

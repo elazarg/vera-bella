@@ -159,13 +159,23 @@ impl Sim {
         let half = self.w.riders[i].as_ref().map_or(1.2, |r| 0.5 * r.horse.ty.length_m);
         let reach = v * dt + half;
         let mut struck = vec![];
+        let mut bayonet = false;
         for q in &self.w.persons {
             if q.side == side || !q.can_act() || q.is_casualty() || q.posture == Posture::Prone { continue }
             let rel = q.pos - pos;
             let along = rel.dot(dir);
             if along < 0.0 || along > reach || rel.cross(dir).abs() > RIDE_DOWN_LATERAL_M.v() { continue }
             if !self.w.riders.is_empty() && self.w.mounted(q.id).is_some() { continue }
+            // A man of a square's face, steady, his bayonet towards the horse: it will not go
+            // onto the point even alone (riding along a face, or at a corner), it shies off.
+            let presents = q.nerve.in_square && q.nerve.state != rb_core::person::NerveState::Broken
+                && rb_core::geom::angle_diff(q.facing, (pos - q.pos).angle()).abs() <= REFUSE_FACING_RAD.v();
+            if presents { bayonet = true; continue }
             struck.push(q.id);
+        }
+        if bayonet {
+            self.w.riders[i].as_mut().expect("mounted").horse.refused_at = self.w.t;
+            return 0.0;
         }
         let mut v = v;
         for q in struck {

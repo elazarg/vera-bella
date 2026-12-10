@@ -50,8 +50,8 @@ fn a_long_charge_blows_the_horse_and_it_recovers_at_the_walk() {
     assert!(h.blown, "blown after a kilometre at the charge: fatigue {}", h.physio.fatigue);
     assert!(h.max_speed() <= h.ty.trot_m_s + 1e-9);
     // Its wind back after some minutes at the walk, not in seconds.
-    let mut t = 0.0;
-    while h.blown && t < 1800.0 { book_horse(&mut h, h.ty.walk_m_s, 1.0); t += 1.0; }
+    let (mut t, walk) = (0.0, h.ty.walk_m_s);
+    while h.blown && t < 1800.0 { book_horse(&mut h, walk, 1.0); t += 1.0; }
     assert!(!h.blown, "never recovered");
     assert!((60.0..900.0).contains(&t), "recovered in {t} s");
 }
