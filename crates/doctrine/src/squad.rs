@@ -31,6 +31,9 @@ const RALLY_REPEAT_S: f64 = 20.0;
 /// ASSEMBLE_MAX_S (grade D).
 const ASSEMBLE_SLACK_M: f64 = 10.0;
 const ASSEMBLE_MAX_S: f64 = 90.0;
+/// The assault leader signals "shift fire" this close to the objective, m (`assault`, Final
+/// phase): at the lip of a trench, the entry grenades thrown (grade D).
+const SHIFT_AT_M: f64 = 12.0;
 /// While bounding the leader repeats "Advance!" at most this often, s (grade D).
 const ADVANCE_REPEAT_S: f64 = 60.0;
 /// The base of fire's target is designated again when its bearing has changed by more than
@@ -703,14 +706,6 @@ impl SquadLeaderDrill {
                     if assembled && (suppressed || t - ws >= 60.0) {
                         self.shout(Command::FollowMe);
                         self.set_phase(Phase::Final, t);
-                        // The supporting fire is shifted on the assault echelon's signal as it
-                        // goes in, not once it is in (FM 7-10, 1944: supporting fires are lifted
-                        // or shifted on signal when the assault is launched; grade C). Called only
-                        // after the entry, the signal never came when the leader was pinned or
-                        // fell at the lip, and a base of fire that could not see the party (220 m
-                        // off, the men below the parapet) kept its traverse on them: at Brécourt
-                        // ~100 rounds a minute within 10 m of the assault team for minutes.
-                        self.call_shift(obs);
                     } else {
                         plan.stay(50, "assault position: waiting for fire superiority");
                         plan.set_posture(50, Posture::Prone);
@@ -749,6 +744,21 @@ impl SquadLeaderDrill {
                 // back below the parapet, and his comrades' fire was held for the friend beside
                 // the target (cqb-pair before 2026-12-08: entry in 19 % of runs).
                 let entry = if in_cut(obs.map, obj) && !in_cut(obs.map, me.pos) { obs.map.snap_into_cut(me.pos, 8.0).filter(|e| e.dist(obj) <= 10.0) } else { None };
+                // The supporting fire is shifted on the assault's signal as the men go in: the
+                // leader at the lip, the entry grenades thrown (FM 7-10, 1944: supporting fires
+                // are kept on the objective until the assault is about to enter, then lifted or
+                // shifted on signal; grade C, SHIFT_AT_M grade D). Called only after the entry,
+                // the signal never came when the leader was pinned or fell at the lip, and a base
+                // that could not see the party kept its traverse on it (Brécourt, ~100 rounds a
+                // minute within 10 m of the team); called as the final assault set off 20-30 m
+                // out (2026-12-09), it lifted the fire off the MG 42 and the Gruppe leader 11 m
+                // from the entry for the 20-40 s the team took to cross, and they shot it down
+                // at the lip (2026-12-10, once the whistle was no longer broken off). A leader
+                // hit before he whistles is followed by his successor, who gives it on taking
+                // over the clearing (`start_clearing`).
+                if d <= SHIFT_AT_M {
+                    self.call_shift(obs);
+                }
                 if let Some(e) = entry.filter(|_| d <= 10.0) {
                     plan.go(e, Pace::Rush, 75, "final assault: into the trench");
                 } else if d <= 8.0 {

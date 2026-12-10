@@ -230,7 +230,7 @@ pub struct Person {
 
 impl Person {
     pub fn can_act(&self) -> bool { self.body.can_act() && !self.out_of_action }
-    pub fn is_casualty(&self) -> bool { self.body.dead || self.body.consciousness == crate::body::Consciousness::Unconscious || self.body.capacities.mobility < 0.3 || self.out_of_action }
+    pub fn is_casualty(&self) -> bool { self.body.dead || self.body.consciousness == crate::body::Consciousness::Unconscious || !self.body.capacities.can_walk() || self.out_of_action }
     pub fn eye(&self, ground: f64) -> crate::V3 { self.pos.with_z(ground + self.posture.eye_height_m()) }
     pub fn moving(&self) -> bool { self.vel.len() > 0.2 }
 }

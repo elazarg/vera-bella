@@ -140,5 +140,65 @@ Maida (napoleonic, musket balls) and the 1916 raid were not looked at while tuni
   no sight and laid by tracer. Not changed here.
 - **Wounded men stay in the fire.** Men lightly wounded stay up and are hit again (`laterUp`
   ~14 % of bullet casualties, dead ~0.5), men down in the open are hit again by fire meant for
-  others. Walking wounded going back, and buddies dragging men into cover, are doctrine.
+  others. Walking wounded going back, and buddies dragging men into cover, are doctrine
+  (the first done in §7; dragging and carrying not yet).
 - No source found for the share of WWII bullet casualties with more than one bullet wound.
+
+## 7. What a wound leaves a man able to do: gait and the casualty's choices (2026-12-10)
+
+**Found** (gallery 938cc52, measured again at f7f4150): men down with thorax, abdomen or pelvis
+wounds walked with the assault for minutes (Lanzerath seed 1: #51 thorax AIS 3 at 0.36 m/s for
+15 min), leg AIS 3 men walked, leg AIS 2 men rushed at 1.6-2.0 m/s, and a man with a head and a
+pelvis AIS 3 rushed at 2.2-2.9 m/s. Causes: a wound only scaled the speed (`mobility`: leg AIS 2
+×0.5, thorax AIS 3 ×0.55, an immediate incapacitation capped it at 0.2), a man moved at all from
+0.15 and walked from 0.5, so "down" (mobility < 0.3) men still walked at 0.3 m/s; and nothing in
+the doctrine took a wounded man out of the fight: he followed his orders at whatever pace the
+kernel let him.
+
+**Model.**
+
+- rb-core `Gait` (Immobile < Crawl < Walk < Quick < Run) in `Capacities::gait`, beside
+  `mobility`, which is now the speed at that gait as a fraction of a sound man's. The kernel
+  turns a move into the fastest pace the gait allows (`Act::Move`: crawl-only men crawl, also
+  along a trench floor; walking men do not jog or rush; Quick, no rush) and refuses one to an
+  immobile man. `Person::is_casualty` is "cannot walk" (was mobility < 0.3).
+- rb-effects `body::GAIT[class][AIS 1..5]`: the gait and speed each wound leaves; several
+  wounds: the least gait, the product of the speeds. Leg: AIS 1 run ×0.95, AIS 2 walk (a limp)
+  ×0.6, AIS 3 crawl ×0.5 (femoral or open tibial fracture, a major vessel: no weight on the
+  leg), AIS 4 crawl ×0.25, AIS 5 immobile. Pelvis as the leg. Thorax: AIS 2 quick ×0.8, AIS 3
+  walk ×0.5 (haemo/pneumothorax: slow, breathless), AIS 4 crawl ×0.4, AIS 5 immobile. Abdomen
+  as the thorax, a little slower (bent double). Head and neck: AIS 3 walk ×0.6 (dizzy), AIS 4
+  crawl, AIS 5 immobile. Arm: AIS 3 quick, AIS 4 walk. Grade C for the categories (AAAM AIS
+  dictionary: what each cell holds; FM 8-10, 1942, and FM 21-11, 1944: walking wounded make
+  their own way to the aid station, litter cases are fractures of thigh and leg, chest,
+  abdominal and severe head wounds, a fractured leg is splinted where the man lies; Beebe &
+  DeBakey 1952 and the aid-station accounts the same), D for the cells and speeds.
+- Blood loss (`loss_gait`, ATLS classes, C/D): from class II (15 %) walk at most, from class III
+  (30 %) crawl at most (he faints standing), class IV unconscious as before.
+- An immediate incapacitation (`INCAP`) leaves a crawl at half speed (`Capacities::down`), as
+  "down" did before.
+- Doctrine (rb-doctrine `Individual::casualty`, above orders, under rout; grade C rules, D
+  distances): a man who cannot walk crawls to cover within 10 m if he is in the open with fire
+  about, else lies still for the aid man (flat in a trench). A walking wounded man (can walk but
+  not run, or cannot hold his weapon), not a leader or aid man: his own dressing first, cover
+  while fire is about, then walks back 200 m from the threat ("to the aid station"), weapon
+  slung, and lies down there. A leader who can walk keeps command; a man who can still run fights
+  on. Buddy aid and the medic as before.
+
+Not modelled: a comrade helping a man walk or carrying him (no casualty carrying, docs/19 §5),
+litter bearers, the aid station itself (the walking wounded stop 200 m back), a wounded man's
+choice to fight on from where he lies beyond firing his weapon (he does, if his arms allow).
+
+**Results** (replays seed 1-2 Lanzerath, seed 1 Kommerscheidt, f7f4150 → this change; time a
+man moved upright at more than 0.15 m/s after his first wound of the kind, and the 90th
+percentile of his upright speed):
+
+| | Lanzerath s1 | Lanzerath s2 | Kommerscheidt s1 |
+|---|---|---|---|
+| leg/pelvis AIS 3+: upright moving | 1371 s → 2 s | 1032 s → 2 s | 1872 s → 0 s |
+| leg/pelvis AIS 2: > 1.6 m/s; p90 speed | 247 s, 1.60 → 19 s, 0.85 | 632 s, 1.81 → 0 s, 1.00 | 152 s, 1.65 → 6 s, 0.89 |
+| torso AIS 3+: upright moving; p90 speed | 1648 s, 1.56 → 588 s, 0.63 | 208 s, 1.41 → 410 s, 0.72 | 480 s, 2.00 → 196 s, 0.82 |
+| men "down" moving upright (all men) | 3990 s → 1 s | 1298 s → 0 s | 2300 s → 0 s |
+
+(The remaining upright movement after a torso AIS 3 is the walking wounded going back at a
+walk; the few seconds above 1.6 m/s are the sample in which a man was hit.)

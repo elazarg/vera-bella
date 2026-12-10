@@ -34,6 +34,12 @@ pub(crate) const ASSAULT_POSITION_M: f64 = 40.0;
 /// the same point, m (grade D: one or two grenades into the bay to be entered, FM 21-100, 1941).
 const ENTRY_GRENADES_PER_POINT: usize = 2;
 const ENTRY_SAME_POINT_M: f64 = 5.0;
+/// A comrade's grenade at the point still counts this long after its burst, s: the men rush in
+/// as the grenades burst, they do not throw again (grade D). Before, the count fell to nothing
+/// once a grenade had burst and the next men threw a second volley, and every man held clear of
+/// each burst: Brécourt's final 20 m took 30 s (seed 4: grenades at 1:09, then 1:16-1:17) while
+/// the MG 42 crew came up again.
+const ENTRY_VOLLEY_S: f64 = 10.0;
 /// An enemy believed in a cut within this distance of the objective is the entry grenade's
 /// target, m (grade D).
 const ENTRY_TARGET_R_M: f64 = 15.0;
@@ -115,6 +121,17 @@ pub(crate) const MIN_SPACING_M: f64 = 3.5;
 /// (FM 23-45, 1940: distributed fire, the gun traversed between bursts; a section's target is
 /// about a squad's frontage; grade D for both figures: ~50 m, ~20 mils at 250 m).
 const SUPPORT_TRAVERSE_HALF_M: f64 = 25.0;
+/// A casualty who cannot walk drags himself to cover no farther than this, m (`casualty`;
+/// grade D: a few body lengths on the elbows under fire).
+const CASUALTY_CRAWL_M: f64 = 10.0;
+/// The walking wounded go back this far from the threat toward the aid station, m (`casualty`;
+/// FM 8-10, 1942: the battalion aid station some hundreds of yards behind the companies; grade D,
+/// shortened to what the maps hold).
+const AID_BACK_M: f64 = 200.0;
+/// The pace a base of fire presumes a clearing party out of its sight makes along the work,
+/// m/s: a bay (~10 m) and its traverse every 40 s or so, grenade, burst, rush and search
+/// (grade D; Brécourt seed 1 at 133acd7: the leader 58 m along the trench in 200 s).
+const CLEAR_PRESUMED_M_S: f64 = 0.25;
 /// A supporting MG engages a man seen within this distance beyond its traverse of the target
 /// point, m, and off its target only an enemy within SUPPORT_SELF_DEFENCE_M of itself (grade D:
 /// the enemy at the point of the assault, and an enemy close enough to rush the gun).
@@ -246,6 +263,8 @@ pub struct Individual {
     last_shot: Time,
     pub(crate) last_grenade: Time,
     last_wounded_call: Time,
+    /// Where a walking wounded man is making for (`casualty`): back toward the aid station.
+    aid_point: Option<V2>,
     last_t: Time,
     track: Option<V2>,
     track_heading: Option<f64>,
@@ -275,8 +294,13 @@ pub struct Individual {
     prepared_checked: bool,
     /// "Grenade!" warnings heard, and my own throws: (aim point, time by which it has burst).
     pub(crate) grenade_warn: Vec<(V2, Time)>,
+    /// Grenades of ours called at a point and when they burst (+0.5 s), kept ENTRY_VOLLEY_S
+    /// after (`entry_grenade`).
+    entry_volley: Vec<(V2, Time)>,
     /// A grenade I have just thrown, to be announced with the shout: (aim point, time thrown).
     throw_shout: Option<(V2, Time)>,
+    /// Blowing a whistle signal until this time (`finish`): the "Grenade!" warning waits for it.
+    whistle_until: Time,
     /// Grenades I carried at the start (taken as every man's load) and the throws heard from
     /// each comrade: who in the squad still has grenades, as far as I can tell.
     grenade_load: u32,
@@ -305,6 +329,9 @@ pub struct Individual {
     clear_at_hold: Option<Time>,
     /// Base of fire: the direction its fire shifts along a work (latched once chosen).
     shift_dir: Option<bool>,
+    /// When "shift fire" was taken (`party_front`: from then the party is presumed to work
+    /// along the work ahead of the target point).
+    shifted_at: Time,
     /// Base of fire: bursts fired in traversing area fire along a work (the gunner's place in
     /// his sweep across the target).
     traverse_k: u32,
@@ -355,6 +382,7 @@ impl Individual {
             last_shot: -1e9,
             last_grenade: -1e9,
             last_wounded_call: -1e9,
+            aid_point: None,
             last_t: 0.0,
             track: None,
             track_heading: None,
@@ -375,7 +403,9 @@ impl Individual {
             prepared: None,
             prepared_checked: false,
             grenade_warn: Vec::new(),
+            entry_volley: Vec::new(),
             throw_shout: None,
+            whistle_until: -1e9,
             grenade_load: 0,
             thrown_by: Vec::new(),
             warned: Vec::new(),
@@ -390,6 +420,7 @@ impl Individual {
             clear_burst: None,
             clear_at_hold: None,
             shift_dir: None,
+            shifted_at: -1e9,
             traverse_k: 0,
             fire_mask: None,
             fire_up: None,
@@ -513,6 +544,7 @@ impl Individual {
                 // "Grenade!" from any comrade: keep clear of where it goes until it has burst
                 Content::Command(Command::Grenade { at }) => {
                     self.grenade_warn.push((*at, m.emitted_at + me.grenade_fuse_s + 0.5));
+                    self.entry_volley.push((*at, m.emitted_at + me.grenade_fuse_s + 0.5));
                     match self.thrown_by.iter_mut().find(|x| x.0 == m.sender) {
                         Some(x) => x.1 += 1,
                         None => self.thrown_by.push((m.sender, 1)),
@@ -790,7 +822,12 @@ impl Individual {
                 self.shifted = false;
             }
             Command::CeaseFire => self.fire_perm = Some(false),
-            Command::ShiftFire => self.shifted = true,
+            Command::ShiftFire => {
+                if !self.shifted {
+                    self.shifted_at = t;
+                }
+                self.shifted = true;
+            }
             Command::Enemy { bearing } => self.enemy_bearing = Some((bearing, t)),
             Command::FallBack => self.mode = Mode::FallBack { since: t },
             Command::Rally | Command::OnMe => self.mode = Mode::Rally { since: t },
@@ -1642,6 +1679,81 @@ impl Individual {
         }
     }
 
+    // ------------------------------------------------------------------ casualty
+
+    /// A wounded man out of the fight (docs/17 §7). FM 8-10 (1942) and FM 21-11 (1944): a man
+    /// who is hit gets into cover and gives himself first aid; the walking wounded make their own
+    /// way back to the aid station when the fire allows; litter cases (a fractured leg, chest,
+    /// abdominal and severe head wounds) lie where they are, in cover if they can drag themselves
+    /// to it, until the aid men and litter bearers reach them. Grade C for the rules, D for the
+    /// distances.
+    /// - Cannot walk (his `Gait` is a crawl at most): crawls to cover within CASUALTY_CRAWL_M of
+    ///   him if he is in the open and fire is about, else lies still.
+    /// - Walking wounded (can walk but not run, or cannot hold his weapon): in cover until the
+    ///   fire slackens (30 s without fire), then walks back AID_BACK_M from the threat, weapon
+    ///   slung. Leaders and aid men carry on while they can walk (a wounded leader keeping
+    ///   command is the commonplace of the accounts); so does a man who can still run.
+    /// Before 2026-12-10 the wounded followed their orders at whatever speed the wound left:
+    /// Lanzerath and Kommerscheidt men down with thorax, abdomen or pelvis wounds walked with the
+    /// assault for minutes, leg-wounded men rushed (gallery 938cc52).
+    pub(crate) fn casualty(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
+        const PRIO: u8 = 92;
+        let me = obs.me;
+        let caps = &me.capacities;
+        if !me.wounded {
+            return;
+        }
+        let medic = self.role.traits().medic;
+        let leader = obs.billet.is_leader;
+        let walking = caps.can_walk() && !medic && !leader && (caps.gait <= rb_core::body::Gait::Walk || caps.weapon_handling() < 0.3);
+        if caps.can_walk() && !walking {
+            return; // fights on
+        }
+        let threat = sit.threat;
+        let threat_dir = sit.threat_bearing.unwrap_or(me.facing);
+        let in_hole = in_cut(obs.map, me.pos);
+        let in_cover = in_hole || self.memo.prepared_position(obs.map, me.pos, threat_dir).is_some();
+        let cover_within = |memo: &mut TerrainMemo, r: f64| threat.and_then(|th| memo.cover_near(obs.map, me.pos, th, r)).filter(|c| c.dist(me.pos) > 1.0);
+        if !caps.can_walk() {
+            if !in_cover && sit.fire_recent {
+                if let Some(c) = cover_within(&mut self.memo, CASUALTY_CRAWL_M) {
+                    plan.go(c, Pace::Crawl, 95, "wounded: crawling to cover");
+                    plan.set_posture(95, Posture::Prone);
+                    return;
+                }
+            }
+            plan.stay(PRIO, "wounded: down, waiting for the aid man");
+            plan.set_posture(PRIO, Posture::Prone);
+            plan.flat = in_hole;
+            return;
+        }
+        // walking wounded: his own first aid first (`personal`), out of the fire
+        let dressing = me.bleeding && self.treated.iter().find(|x| x.0 == me.id).map_or(0.0, |x| x.1) < 60.0;
+        if sit.fire_recent || dressing {
+            if !in_cover && sit.fire_recent {
+                if let Some(c) = cover_within(&mut self.memo, CASUALTY_CRAWL_M) {
+                    plan.go(c, Pace::Crawl, 95, "walking wounded: to cover");
+                    plan.set_posture(95, Posture::Prone);
+                    return;
+                }
+            }
+            if !dressing {
+                plan.stay(PRIO, "walking wounded: in cover until the fire slackens");
+                plan.set_posture(PRIO, Posture::Prone);
+            }
+            return;
+        }
+        let away = threat.map(|th| (me.pos - th).norm()).unwrap_or_else(|| V2::from_angle(threat_dir + PI));
+        let to = *self.aid_point.get_or_insert_with(|| obs.map.clamp(me.pos + away * AID_BACK_M));
+        if to.dist(me.pos) > 3.0 {
+            plan.go(to, Pace::Walk, PRIO, "walking wounded: back to the aid station");
+            plan.hold_fire = true;
+        } else {
+            plan.stay(PRIO, "walking wounded: at the aid station");
+            plan.set_posture(PRIO, Posture::Prone);
+        }
+    }
+
     // ------------------------------------------------------------------ personal
 
     /// Calling for aid, buddy aid (medics: their main job), self-aid.
@@ -2248,7 +2360,7 @@ impl Individual {
             return false;
         }
         let Some(enemy) = self.enemy_on_me(obs) else { return false };
-        me.capacities.mobility < 0.3 || !in_cut(obs.map, me.pos) || self.withdraw_route(obs, enemy).is_none()
+        !me.capacities.can_walk() || !in_cut(obs.map, me.pos) || self.withdraw_route(obs, enemy).is_none()
     }
 
     /// The other half of `give_up`: a shaken or broken man in a trench with the enemy on him and
@@ -2352,8 +2464,27 @@ impl Individual {
             if (m - s_pt).abs() <= SUPPORT_TRAVERSE_HALF_M { m < work.len() * 0.5 } else { m <= s_pt }
         });
         let w = if dir { work } else { work.flipped() };
-        let front = far.iter().filter(|p| w.holds(**p, 8.0, 5.0)).map(|p| w.along(*p)).fold(f64::NEG_INFINITY, f64::max);
-        let front = if front.is_finite() { front } else { w.along(point) };
+        // The party's front: the farthest friend believed on the work, presumed to have cleared
+        // on along it since he was last seen, at the pace of the drill (CLEAR_PRESUMED_M_S);
+        // after "shift fire", at least the target point, presumed cleared on from it since the
+        // signal. A party below the parapet is not seen from the base of fire 200 m off, and
+        // its front stood still at the target point or the last place a man was seen: fire 35
+        // m ahead of that fell into the bays the party held a minute later (FM 7-10, 1944:
+        // supporting fire shifts by the assault's progress; grade C for the rule, D for the
+        // pace; Brécourt, docs/03 V2).
+        let t = obs.t;
+        let me = obs.me.id;
+        let units = &obs.billet.unit_members;
+        let seen = obs
+            .belief
+            .friends
+            .iter()
+            .filter(|f| f.who != me && !units.contains(&f.who) && t - f.at <= 180.0 && w.holds(f.pos, 8.0, 5.0))
+            .map(|f| w.along(f.pos) + CLEAR_PRESUMED_M_S * (t - f.at))
+            .fold(f64::NEG_INFINITY, f64::max);
+        let signalled = if self.shifted { w.along(point) + CLEAR_PRESUMED_M_S * (t - self.shifted_at).max(0.0) } else { f64::NEG_INFINITY };
+        let front = seen.max(signalled);
+        let front = if front.is_finite() { front.min(w.len()) } else { w.along(point) };
         Some((w, front))
     }
 
@@ -2581,7 +2712,9 @@ impl Individual {
         if !(8.0..=self.doc.entry_throw_m).contains(&d) {
             return false;
         }
-        if self.grenade_warn.iter().filter(|w| w.1 > t && w.0.dist(at) < ENTRY_SAME_POINT_M).count() >= ENTRY_GRENADES_PER_POINT {
+        self.entry_volley.retain(|w| w.1 + ENTRY_VOLLEY_S > t);
+        let volley = self.entry_volley.iter().filter(|w| w.0.dist(at) < ENTRY_SAME_POINT_M).count();
+        if volley >= ENTRY_GRENADES_PER_POINT || (volley > 0 && self.entry_volley.iter().any(|w| w.0.dist(at) < ENTRY_SAME_POINT_M && w.1 <= t)) {
             self.entry_thrown = Some(oid);
             return false;
         }
@@ -2778,7 +2911,7 @@ impl Individual {
         }
         // (a man whose legs no longer carry him does not try: the kernel refuses a move below
         // 0.15 mobility, ~700 refusals a run at Lanzerath)
-        let can_move = matches!(me.busy, Busy::Free | Busy::Speaking { .. } | Busy::Reloading { .. }) && me.capacities.mobility >= 0.15;
+        let can_move = matches!(me.busy, Busy::Free | Busy::Speaking { .. } | Busy::Reloading { .. }) && me.capacities.can_move();
         let mut posture = plan.posture;
         // In a dug position a man never lies down to fight: "down" is a crouch below the parapet
         // (covered, but he can neither fire nor observe over it); he stands to fire and observe
@@ -2864,10 +2997,17 @@ impl Individual {
         }
         // "Grenade!": shouted as the grenade leaves the hand (the step after the throw was
         // accepted; a shout is allowed while throwing). Listeners keep clear of the burst.
+        // A whistle signal being blown is finished first: broken off, its blasts so far are
+        // the signal heard (rb-comms `resolve`), so a leader who threw as he whistled "shift
+        // fire" (four blasts) was heard to blow one, "open fire", and the base of fire never
+        // shifted (Brécourt seed 1: the whistle at 1:09 broken off after 0.5 s by the warning
+        // for his own entry grenade). The warning follows the whistle, before the burst.
         if let Some((at, thrown)) = self.throw_shout.take() {
-            if matches!(me.busy, Busy::Throwing { .. }) {
-                // the warning cuts into anything he was saying
-                if me.speaking_until.is_some() {
+            if t < self.whistle_until && t < thrown + me.grenade_fuse_s - 1.0 {
+                self.throw_shout = Some((at, thrown));
+            } else if matches!(me.busy, Busy::Throwing { .. }) || t < thrown + me.grenade_fuse_s - 1.0 {
+                // the warning cuts into anything else he was saying
+                if me.speaking_until.is_some() && t >= self.whistle_until {
                     acts.push(Act::Interrupt);
                 }
                 acts.push(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::All, content: Content::Command(Command::Grenade { at }) });
@@ -2901,10 +3041,20 @@ impl Individual {
             // one utterance at a time: a new one waits for the current one to end, unless a
             // layer cut in (urgent): then the current one is broken off first
             let speaking = obs.me.speaking_until.is_some();
-            if plan.interrupt && speaking && !matches!(me.busy, Busy::Treating { .. }) {
+            let whistle = |a: &Act| match a {
+                Act::Say { channel: Channel::Whistle, content: Content::Code(c), .. } => Some(0.5 * *c as f64),
+                _ => None,
+            };
+            let said = if plan.interrupt && speaking && !matches!(me.busy, Busy::Treating { .. }) && t >= self.whistle_until {
                 acts.push(Act::Interrupt);
-                acts.push(s);
-            } else if can_say(obs) {
+                true
+            } else {
+                can_say(obs)
+            };
+            if said {
+                if let Some(d) = whistle(&s) {
+                    self.whistle_until = t + d + 0.5;
+                }
                 acts.push(s);
             }
         }

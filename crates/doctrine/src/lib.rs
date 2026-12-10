@@ -312,6 +312,7 @@ impl Controller for Soldier {
         if tanks_about && ((b.is_leader && matches!(b.echelon, Echelon::Platoon | Echelon::Company)) || (b.is_leader && b.superior.is_none())) {
             self.coop.leader(obs, &sit, &mut plan);
         }
+        self.individual.casualty(obs, &sit, &mut plan);
         self.individual.personal(obs, &sit, &mut plan);
         self.individual.reflex(obs, &sit, &mut plan);
         if tanks_about { self.coop.react(obs, &sit, &mut plan); }

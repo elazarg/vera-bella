@@ -124,7 +124,7 @@ impl Sim {
         let pinned = self.w.person(who).nerve.state == NerveState::Pinned;
         if pinned {
             let p = self.w.person(who);
-            if p.body.capacities.mobility < 0.15 { return self.refuse(who, "immobile") }
+            if !p.body.capacities.can_walk() { return self.refuse(who, "cannot walk") }
             let to = self.w.terrain.clamp(to);
             if p.posture != Posture::Standing { self.change_posture(who, Posture::Standing); }
             let pm = self.w.person_mut(who);

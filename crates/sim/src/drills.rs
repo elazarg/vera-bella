@@ -261,7 +261,7 @@ fn declare(sim: &mut Sim, who: PersonId, kill: bool) {
         b.dead = true;
         b.died_at = Some(t);
         b.consciousness = Consciousness::Unconscious;
-        b.capacities.mobility = 0.0; b.capacities.arm_left = 0.0; b.capacities.arm_right = 0.0;
+        b.capacities.none();
         p.move_to = None;
         sim.w.log.push(Event::Died { t, who });
         return;

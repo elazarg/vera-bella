@@ -5,7 +5,7 @@
 //! wound-ballistics and AIS literature (head and neck rifle wounds mostly critical or
 //! unsurvivable, torso wounds serious to critical, limb wounds mostly moderate). They are
 //! not taken from a specific table and must be replaced when a source is entered.
-use rb_core::body::{Consciousness, Mechanism, Region, Wound};
+use rb_core::body::{Consciousness, Gait, Mechanism, Region, Wound};
 use rb_core::events::Event;
 use rb_core::ports::{BodyModel, Hit};
 use rb_core::rng::tag;
@@ -101,6 +101,54 @@ const INCAP: [[f64; 6]; 7] = [
     [0.00, 0.05, 0.15, 0.30, 0.40, 0.40],
 ];
 
+/// What a wound leaves a man able to do on his legs, by class and AIS 1..5 (AIS 6 kills): the
+/// fastest gait and his speed at it as a fraction of a sound man's (docs/17 §7). Several wounds:
+/// the least gait, the product of the speeds. Grade C for the categories, D for the cells.
+///
+/// The AIS dictionary (AAAM, AIS 1990/2005) fixes what each cell holds: a leg AIS 2 is a
+/// through-and-through muscle wound or a closed tibia or fibula fracture, AIS 3 a femoral shaft
+/// or open tibial fracture or a major vessel (no weight on the leg), AIS 4 a mangled limb or
+/// traumatic amputation; pelvis AIS 2 a buttock or stable ring wound, AIS 3 an unstable ring
+/// fracture, AIS 4-5 an open or crushed pelvis; thorax AIS 3 a haemothorax or pneumothorax, AIS 4
+/// a tension pneumothorax, flail chest or major lung laceration; abdomen AIS 3 a minor
+/// liver/spleen/bowel injury, AIS 4 a major one. What a man can still do with each: FM 8-10 (1942,
+/// Medical Service of Field Units) and FM 21-11 (1944, First Aid for Soldiers) sort the wounded
+/// into walking wounded, who make their own way to the aid station, and litter cases (fractures
+/// of the thigh and leg, chest, abdominal and severe head wounds), who are carried; a fractured
+/// leg is splinted where the man lies and he is not to walk on it. Beebe & DeBakey (1952) and the
+/// WWII aid-station accounts give the same sorting (abdominal wounded "should not walk"; chest
+/// wounded may walk short distances, breathless). A man who cannot take weight on a leg can still
+/// drag himself on his elbows (crawl); the crawl speed then is a fraction of the sound crawl.
+/// Before 2026-12-10 the only limit was a speed factor (leg AIS 2 x0.5, thorax AIS 3 x0.55,
+/// incapacitation x0.2, a man moving at all from 0.15): men down with a thorax AIS 3 walked at
+/// 0.36 m/s for 15 min, leg AIS 3 men walked and leg AIS 2 men rushed at 1.6-2.0 m/s
+/// (Lanzerath, Kommerscheidt gallery 938cc52).
+const GAIT: [[(Gait, f64); 5]; 7] = [
+    // head: concussion and dizziness from AIS 3, a conscious AIS 4 (depressed fracture) crawls
+    [(Gait::Run, 1.0), (Gait::Run, 0.9), (Gait::Walk, 0.6), (Gait::Crawl, 0.4), (Gait::Immobile, 0.0)],
+    // neck
+    [(Gait::Run, 1.0), (Gait::Quick, 0.9), (Gait::Walk, 0.6), (Gait::Crawl, 0.4), (Gait::Immobile, 0.0)],
+    // thorax: haemo/pneumothorax walks slowly, breathless; AIS 4 crawls at most
+    [(Gait::Run, 1.0), (Gait::Quick, 0.8), (Gait::Walk, 0.5), (Gait::Crawl, 0.4), (Gait::Immobile, 0.0)],
+    // abdomen: bent double; AIS 4 crawls at most
+    [(Gait::Run, 1.0), (Gait::Quick, 0.8), (Gait::Walk, 0.4), (Gait::Crawl, 0.3), (Gait::Immobile, 0.0)],
+    // pelvis: a buttock wound limps, a ring fracture takes no weight
+    [(Gait::Run, 0.95), (Gait::Walk, 0.6), (Gait::Crawl, 0.5), (Gait::Crawl, 0.25), (Gait::Immobile, 0.0)],
+    // arm: the legs are sound; a shattered arm will not let him run
+    [(Gait::Run, 1.0), (Gait::Run, 1.0), (Gait::Quick, 0.9), (Gait::Walk, 0.8), (Gait::Walk, 0.6)],
+    // leg: a limp, then no weight on it
+    [(Gait::Run, 0.95), (Gait::Walk, 0.6), (Gait::Crawl, 0.5), (Gait::Crawl, 0.25), (Gait::Immobile, 0.0)],
+];
+
+/// The gait blood loss leaves (docs/17 §7): from class II (15 %, `LOSS_MOBILITY_ONSET`) a man
+/// can walk but not run (tachycardia, faintness on exertion); from class III (30 %,
+/// `LOSS_IMPAIRED`) he cannot stand without fainting (hypotension, confusion) and at most
+/// crawls; class IV (40 %) is unconsciousness. ATLS haemorrhage classes; grade C for the classes,
+/// D for the gaits.
+fn loss_gait(loss: f64) -> Gait {
+    if loss >= P::LOSS_IMPAIRED.v() { Gait::Crawl } else if loss >= P::LOSS_MOBILITY_ONSET.v() { Gait::Walk } else { Gait::Run }
+}
+
 fn sample_ais(table: &[f64; 6], rng: &mut Rng) -> u8 {
     let mut x = rng.f64() * table.iter().sum::<f64>();
     for (i, &p) in table.iter().enumerate() {
@@ -178,7 +226,7 @@ impl BodyModel for RegionalBody {
             b.dead = true;
             b.died_at = Some(t);
             b.consciousness = Consciousness::Unconscious;
-            b.capacities.mobility = 0.0; b.capacities.arm_left = 0.0; b.capacities.arm_right = 0.0;
+            b.capacities.none();
             events.push(Event::Died { t, who: p.id });
             w.log.events.extend(events);
             return;
@@ -188,13 +236,14 @@ impl BodyModel for RegionalBody {
         // Functional capacity loss.
         let caps = &mut p.body.capacities;
         let a = ais as usize - 1;
+        let (g, f) = GAIT[c as usize][a.min(4)];
+        caps.gait = caps.gait.min(g);
+        caps.mobility *= f;
         match hit.region {
-            Region::LegL | Region::LegR => caps.mobility *= [0.9, 0.5, 0.2, 0.05, 0.0][a.min(4)],
+            Region::LegL | Region::LegR | Region::Pelvis => {}
             Region::ArmL => caps.arm_left *= [0.8, 0.4, 0.1, 0.0, 0.0][a.min(4)],
             Region::ArmR => caps.arm_right *= [0.8, 0.4, 0.1, 0.0, 0.0][a.min(4)],
-            Region::Pelvis => caps.mobility *= if ais >= 3 { 0.3 } else { 0.7 },
             Region::Thorax | Region::Abdomen => {
-                caps.mobility *= (1.0 - 0.15 * ais as f64).max(0.1);
                 caps.arm_left *= (1.0 - 0.1 * ais as f64).max(0.2);
                 caps.arm_right *= (1.0 - 0.1 * ais as f64).max(0.2);
             }
@@ -210,7 +259,8 @@ impl BodyModel for RegionalBody {
             } else if b.consciousness == Consciousness::Alert {
                 b.consciousness = Consciousness::Impaired;
             }
-            b.capacities.mobility = b.capacities.mobility.min(0.2);
+            // down where he was hit: at most crawling, at half a sound man's crawl
+            b.capacities.down(0.5);
             b.capacities.arm_left = b.capacities.arm_left.min(0.3);
             b.capacities.arm_right = b.capacities.arm_right.min(0.3);
             if !was_down { events.push(Event::Incapacitated { t, who: p.id }) }
@@ -251,6 +301,7 @@ impl BodyModel for RegionalBody {
                 else if loss <= P::LOSS_UNCONSCIOUS.v() { 1.0 - 0.8 * (loss - onset) / (P::LOSS_UNCONSCIOUS.v() - onset) }
                 else { (0.2 * (P::LOSS_DEATH.v() - loss) / (P::LOSS_DEATH.v() - P::LOSS_UNCONSCIOUS.v())).max(0.0) };
             b.capacities.mobility = b.capacities.mobility.min(cap);
+            b.capacities.gait = b.capacities.gait.min(loss_gait(loss));
             b.capacities.arm_left = b.capacities.arm_left.min(cap.max(0.0));
             b.capacities.arm_right = b.capacities.arm_right.min(cap.max(0.0));
 

@@ -31,21 +31,49 @@ pub struct Wound {
     pub dressed: bool,
 }
 
+/// The fastest way a man can still get about, as his wounds and blood loss leave him (rb-effects
+/// `body`, docs/17 §7): ordered, so the least of several limits is `min`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Gait {
+    /// Cannot move himself at all.
+    Immobile,
+    /// Can only crawl or drag himself (no weight on a leg, or too weak to stand).
+    Crawl,
+    /// Can walk, limping or bent, but not run.
+    Walk,
+    /// Can jog (quick time) but not rush.
+    Quick,
+    /// Unimpaired.
+    Run,
+}
+
 /// What the body can still do, each 0 (none) .. 1 (unimpaired).
 #[derive(Clone, Copy, Debug)]
 pub struct Capacities {
+    /// Speed at whatever gait he can still use, as a fraction of a sound man's.
     pub mobility: f64,
+    /// The fastest gait left to him.
+    pub gait: Gait,
     pub arm_left: f64,
     pub arm_right: f64,
     pub vision: f64,
     pub hearing: f64,
 }
 impl Default for Capacities {
-    fn default() -> Self { Capacities { mobility: 1.0, arm_left: 1.0, arm_right: 1.0, vision: 1.0, hearing: 1.0 } }
+    fn default() -> Self { Capacities { mobility: 1.0, gait: Gait::Run, arm_left: 1.0, arm_right: 1.0, vision: 1.0, hearing: 1.0 } }
 }
 impl Capacities {
     /// Ability to operate a two-handed weapon.
     pub fn weapon_handling(&self) -> f64 { (self.arm_left.min(self.arm_right) * 0.6 + self.arm_left.max(self.arm_right) * 0.4).clamp(0.0, 1.0) }
+    /// Can he get about on his feet (walk at least)? A man who cannot is a casualty
+    /// (`Person::is_casualty`): down where he fell, at most crawling.
+    pub fn can_walk(&self) -> bool { self.gait >= Gait::Walk }
+    /// Can he move himself at all (crawl at least)?
+    pub fn can_move(&self) -> bool { self.gait >= Gait::Crawl }
+    /// Out of action at once: no faster than a crawl, at `speed` of a sound man's.
+    pub fn down(&mut self, speed: f64) { self.gait = self.gait.min(Gait::Crawl); self.mobility = self.mobility.min(speed); }
+    /// Nothing left: no movement, no use of the arms.
+    pub fn none(&mut self) { self.gait = Gait::Immobile; self.mobility = 0.0; self.arm_left = 0.0; self.arm_right = 0.0; }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

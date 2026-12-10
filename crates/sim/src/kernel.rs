@@ -14,7 +14,7 @@ mod platform_senses;
 /// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
 pub use rb_senses::par;
 use rb_core::belief::ContactKey;
-use rb_core::body::Consciousness;
+use rb_core::body::{Consciousness, Gait};
 use rb_core::c2::{Addressee, Channel, Content, Message, Received, Reception};
 use rb_core::control::{Act, AimPoint, BilletView, Controller, Observation, SelfView};
 use rb_core::data::{ThrowableKind, WeaponClass};
@@ -732,10 +732,18 @@ impl Sim {
         let nerve = p.nerve.state;
         match act {
             Act::Move { to, pace } => {
-                if p.body.capacities.mobility < 0.15 { return self.refuse(who, "immobile") }
+                // His wounds and blood loss give the fastest gait left to him (rb-effects `body`
+                // GAIT, docs/17 §7): a man who cannot walk crawls, one who cannot run walks.
+                let gait = p.body.capacities.gait;
+                if gait == Gait::Immobile { return self.refuse(who, "immobile") }
                 let to = self.w.terrain.clamp(to);
                 let mut pace = pace;
-                if p.body.capacities.mobility < 0.5 && pace != Pace::Crawl { pace = Pace::Walk; }
+                pace = match gait {
+                    Gait::Crawl => Pace::Crawl,
+                    Gait::Walk if pace != Pace::Crawl => Pace::Walk,
+                    Gait::Quick if pace == Pace::Rush => Pace::Quick,
+                    _ => pace,
+                };
                 if nerve == NerveState::Pinned && pace != Pace::Crawl {
                     // A pinned man will crawl, not get up (unless the move takes him away from the fire).
                     let away = p.belief.threat_bearing.map_or(false, |b| (to - p.pos).dot(V2::from_angle(b)) < 0.0);
@@ -746,7 +754,8 @@ impl Sim {
                 }
                 // Along a trench (from a cut to a cut) a man moves crouched below the parapet;
                 // a crawl there is a crouched walk too (no room to crawl).
-                let in_cut = self.w.terrain.excavation_at(p.pos).is_some() && self.w.terrain.excavation_at(to).is_some();
+                // (a man who cannot walk drags himself along its floor)
+                let in_cut = self.w.terrain.excavation_at(p.pos).is_some() && self.w.terrain.excavation_at(to).is_some() && gait >= Gait::Walk;
                 if in_cut && pace == Pace::Crawl { pace = Pace::Walk; }
                 let need = if in_cut { Posture::Kneeling } else if pace == Pace::Crawl { Posture::Prone } else { Posture::Standing };
                 let pm = self.w.person_mut(who);
@@ -1242,7 +1251,7 @@ impl Sim {
             let i = i as usize;
             let p = &self.w.persons[i];
             if self.w.units[p.unit.0 as usize].fidelity != Fidelity::Entity && p.carrying.is_none() { continue }
-            let can_move = p.body.can_act() && p.body.capacities.mobility >= 0.15 && !matches!(p.busy, Busy::ChangingPosture { .. } | Busy::Treating { .. } | Busy::Throwing { .. });
+            let can_move = p.body.can_act() && p.body.capacities.can_move() && !matches!(p.busy, Busy::ChangingPosture { .. } | Busy::Treating { .. } | Busy::Throwing { .. });
             let Some(dest) = p.move_to.filter(|_| can_move) else {
                 let p = &mut self.w.persons[i]; p.vel = V2::ZERO; p.rush_s = (p.rush_s - dt * 0.5).max(0.0);
                 self.book_energy(i, 0.0, 0.0, dt);

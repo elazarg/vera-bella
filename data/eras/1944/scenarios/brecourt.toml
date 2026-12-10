@@ -128,6 +128,25 @@
 # (24 runs: German incapacitated median 4, AttackerBroken 17 %). The German nerve hardly moves
 # (shaken 4 %); historically the gunners left the trench or gave up as the assault rolled along it.
 #
+# Round of 2026-12-10 (8 runs, `rb validate --only brecourt`; 48a1a22 -> after): taken 0.00 ->
+# 0.00, US incapacitated 8.75 -> 8.88, German 4.25 -> 5.12, ratio 0.49 -> 0.58. Fixed: (1) the
+# shift whistle was broken off by the leader's own "Grenade!" (thrown as he whistled) and heard
+# as one blast, "open fire": the base never shifted on it, only at 3 min; (2) once it did, the
+# leader blew it as the final assault set off 20-30 m out, and the fire left the MG 42 and the
+# Gruppe leader 11 m from the entry while the team took 20-40 s to cross: now at the lip (12 m);
+# (3) the base took the party's front as the target point or where a man was last seen, and
+# fired into bays the party held a minute later: now presumed to clear on at 0.25 m/s; (4) both
+# charge men ran 60 m ahead of the party across the open toward gun 1 at 100 s (no enemy *seen*
+# there for 30 s) and were shot from its trench: now only a gun the party holds; (5) the entry
+# grenades came in two waves (each man held clear of each burst): now one volley, then the rush.
+# Also tried: the base's shift kept on the trench (rolling ahead of the party) instead of the
+# lift to gun 4 (US 7.1, German 3.9, ratio 0.54: no better; the lift kept). Still lost at the
+# entry, the cause now: the first bay (x 122-132) holds the Gruppe leader (MP 40) 5 m from the
+# entry and the MG crew in the next; the team, bunched at the lip in a file, is pinned there
+# (US ever pinned 92 %, fell back 69 % in seed 4) by his fire and the Gruppe's grenades (5 German
+# against 1 US grenade in the first 2.5 min), the men behind the first cannot fire past him
+# (123 "friend in line of fire" refusals), and the Germans' nerve never goes (shaken 0 %).
+#
 # Doctrine gaps this vignette exposes (not fixed here): no trench clearing (roll along a trench
 # by bounds with grenades after the entry); consolidation sends the assault team beyond the
 # objective (north of the hedgerow) instead of holding the trench; assault teams bunch at the
@@ -334,8 +353,8 @@ pos = [175, 78.6]
 target = "support_target"
 
 # On the assault leader's "shift fire" whistle, or two minutes into the assault if it is not
-# heard (the first whistle, at the entry, is often lost: seed 1 traces show it received but not
-# acted on; not fixed here), the guns lift to the far end of the trench, gun 4 and beyond, ahead
+# heard (until 2026-12-10 the first whistle was broken off by the leader's own "Grenade!" and
+# heard as one blast, "open fire"; fixed in rb-doctrine `finish`), the guns lift to the far end of the trench, gun 4 and beyond, ahead
 # of the team rolling up it (FM 7-10, 1944: the base of fire shifts beyond the objective; grade
 # D for the point and the time). Without it they went on firing on the trench where the team
 # was, which they could not see below the parapet (3 of 8 runs hit their own men, 2-5 hits).

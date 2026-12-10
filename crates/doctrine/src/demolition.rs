@@ -19,9 +19,17 @@ pub const PLACED_M: f64 = 5.0;
 /// He goes for a gun within this of him, m (along the trench he is clearing; grade D).
 pub const SEEK_M: f64 = 120.0;
 /// ... once no able enemy he has seen in the last `CLEAR_SEEN_S` is within this of it, m: the
-/// crew killed, taken or driven off (grade D).
+/// crew killed, taken or driven off (grade D). 120 s, not 30: a crew that ducked into its
+/// trench is still there (Brécourt seed 1: both charge men ran 60 m ahead of the clearing
+/// party across the open at 100 s, toward gun 1, whose section they had not seen for 30 s, and
+/// were shot down from its trench at 20 m).
 pub const CLEAR_M: f64 = 20.0;
-pub const CLEAR_SEEN_S: f64 = 30.0;
+pub const CLEAR_SEEN_S: f64 = 120.0;
+/// ... and once the gun is in our hands: he is himself this close to it, or a comrade he has
+/// seen in the last minute is (the charge is set in a gun the assault has reached, by a man
+/// following it; FM 5-25, 1943, demolition parties with the assault; grade D).
+pub const HELD_M: f64 = 25.0;
+pub const HELD_SEEN_S: f64 = 60.0;
 /// He sets the charge from this close, m, and takes this long at the gun to set it: open the
 /// breech or find the bore, put the block in, fit and light the fuse (grade D: FM 5-25, 1943,
 /// gun destruction with a TNT block in the breech; seconds to a minute by the accounts).
@@ -49,6 +57,7 @@ impl Demolition {
             .filter(|c| c.side.is_some_and(|s| s != me.side) && c.class == Some(PlatformClass::Gun) && !c.knocked_out)
             .map(|c| (c.pos.dist(me.pos), c.key, c.pos))
             .filter(|x| x.0 < SEEK_M && !enemy.iter().any(|e| e.dist(x.2) < CLEAR_M))
+            .filter(|x| x.0 <= HELD_M || obs.belief.friends.iter().any(|f| f.who != me.id && t - f.at <= HELD_SEEN_S && matches!(f.status, rb_core::belief::FriendStatus::Ok | rb_core::belief::FriendStatus::Pinned) && f.pos.dist(x.2) <= HELD_M))
             .min_by(|a, b| a.0.total_cmp(&b.0))?;
         if r > AT_GUN_M + 1.0 {
             self.setting = None;

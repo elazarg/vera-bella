@@ -479,7 +479,7 @@ impl Controller for Formed {
             return vec![Act::Move { to: me.pos + V2::from_angle(away) * 60.0, pace: Pace::Rush }];
         }
         // Wounded: falls out of the ranks.
-        if me.wounded || me.capacities.mobility < 0.3 {
+        if me.wounded || !me.capacities.can_walk() {
             self.reason = "wounded: falls out";
             if me.posture != Posture::Prone { return vec![Act::Stop, Act::Posture(Posture::Prone)] }
             return vec![];
