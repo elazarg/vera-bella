@@ -1,0 +1,8 @@
+# IDF, 1973: the army record (docs/06 step 5). Tank crews are built by the scenario from their
+# vehicles' seats (rb-sim scenario_data `platform`); no infantry tables are needed by the slice.
+
+[army.israel]
+name = "Israel"
+doctrine = "israel"
+grenade = "M26"
+smoke = "M18 smoke"

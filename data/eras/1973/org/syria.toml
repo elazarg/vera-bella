@@ -1,0 +1,8 @@
+# Syrian Arab Army, 1973: the army record. Tank and BMP crews are built from their vehicles'
+# seats by the scenario.
+
+[army.syria]
+name = "Syria"
+doctrine = "syria"
+grenade = "F-1"
+smoke = "RDG-2"

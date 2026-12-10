@@ -1,0 +1,1960 @@
+# valley-of-tears: the Valley of Tears (Emek HaBacha), Golan Heights, morning of 9 October 1973,
+# compressed (docs/24-golan-1973.md). The remnant of the 7th Armoured Brigade (77th Bn,
+# Kahalani, with what was left of the 74th and 82nd) holds the ramps on the Booster-Hermonit
+# ridge against the last Syrian push (7th Division's 78th and 81st Bdes and the Republican
+# Guard: about 100 tanks, T-55 and T-62) after the heaviest barrage of the war on the Golan; at
+# midday Ben-Hanan's scratch force of ~13 repaired Centurions comes in on the Syrian flank and
+# the Syrians turn back. Sources: [Kahalani] pp. ~150-200; [Asher] pp. 232-234; [Rabinovich]
+# pp. 296-301; [Herzog] pp. 109-113; [Dunstan] Campaign 118 (pack.toml).
+#
+# Abstracted (grade D): the ground is turned so the Syrians come from the north (in truth from
+# the east, down the valley between Hermonit and Booster); the ridge is a smooth crest 30 m
+# above a level basalt valley, its reverse slope gentle; the ramps (earth firing positions
+# bulldozed before the war, Asher p. 29) are short earth berms 1.6 m high on the crest. The
+# anti-tank ditch had been bridged and crossed on 6-8 October and is left out of the slice. The
+# morning's five hours are compressed to ~80 min; the two echelons are 60 and 40 tanks; the
+# Syrian infantry, the BMPs, the helicopters and the air strikes are left out (first build).
+name = "valley-of-tears"
+order = 200
+status = "wip"
+title = "Valley of Tears: the last Syrian push"
+subtitle = "Golan Heights · 9 October 1973"
+section = "history"
+group = "Vehicles"
+biome = "late"
+summary = "Valley of Tears, 9 Oct 1973: the remnant of the 77th Bn on the Booster ramps against ~100 Syrian T-55s and T-62s; Ben-Hanan's tanks on the flank"
+
+[gallery]
+limit_s = 4800
+seeds = 1
+
+[points]
+ridge = [1500, 720]
+
+[map]
+size_m = [3000, 4500]
+cell_m = 8
+relief = "open_field"
+walls_block = true
+# Crest along y = 750, 30 m above the valley; reverse slope falling gently to the south.
+height = "30 * exp(-((y - 750) / 230)^2) * (y >= 750) + (30 * exp(-((y - 750) / 520)^2)) * (y < 750) + 0.6 * sin(x / 170) * cos(y / 230)"
+
+[[map.wall]]
+label = "ramp berm"
+from = [374, 730]
+to = [386, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [534, 730]
+to = [546, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [694, 730]
+to = [706, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [854, 730]
+to = [866, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1014, 730]
+to = [1026, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1174, 730]
+to = [1186, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1334, 730]
+to = [1346, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1494, 730]
+to = [1506, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1654, 730]
+to = [1666, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1814, 730]
+to = [1826, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1974, 730]
+to = [1986, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [2134, 730]
+to = [2146, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [2294, 730]
+to = [2306, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [2454, 730]
+to = [2466, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [2614, 730]
+to = [2626, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [454, 730]
+to = [466, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [614, 730]
+to = [626, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [774, 730]
+to = [786, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [934, 730]
+to = [946, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1094, 730]
+to = [1106, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1254, 730]
+to = [1266, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1414, 730]
+to = [1426, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1574, 730]
+to = [1586, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1734, 730]
+to = [1746, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [1894, 730]
+to = [1906, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [2054, 730]
+to = [2066, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [2214, 730]
+to = [2226, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [2374, 730]
+to = [2386, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [2534, 730]
+to = [2546, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "ramp berm"
+from = [2694, 730]
+to = [2706, 730]
+height_m = 1.6
+thickness_m = 3.0
+material = "earth"
+
+[[platform]]
+label = "77th 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [380, 722]
+facing = { toward = [380, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [380, 722] }
+
+[[platform]]
+label = "77th 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [540, 722]
+facing = { toward = [540, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [540, 722] }
+
+[[platform]]
+label = "77th 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [700, 722]
+facing = { toward = [700, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [700, 722] }
+
+[[platform]]
+label = "77th 4"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [860, 722]
+facing = { toward = [860, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [860, 722] }
+
+[[platform]]
+label = "77th 5"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1020, 722]
+facing = { toward = [1020, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [1020, 722] }
+
+[[platform]]
+label = "77th 6"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1180, 722]
+facing = { toward = [1180, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [1180, 722] }
+
+[[platform]]
+label = "77th 7"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1340, 722]
+facing = { toward = [1340, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [1340, 722] }
+
+[[platform]]
+label = "77th 8"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1500, 722]
+facing = { toward = [1500, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [1500, 722] }
+
+[[platform]]
+label = "77th 9"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1660, 722]
+facing = { toward = [1660, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [1660, 722] }
+
+[[platform]]
+label = "77th 10"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1820, 722]
+facing = { toward = [1820, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [1820, 722] }
+
+[[platform]]
+label = "77th 11"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [1980, 722]
+facing = { toward = [1980, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [1980, 722] }
+
+[[platform]]
+label = "77th 12"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2140, 722]
+facing = { toward = [2140, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [2140, 722] }
+
+[[platform]]
+label = "77th 13"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2300, 722]
+facing = { toward = [2300, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [2300, 722] }
+
+[[platform]]
+label = "77th 14"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2460, 722]
+facing = { toward = [2460, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [2460, 722] }
+
+[[platform]]
+label = "77th 15"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [2620, 722]
+facing = { toward = [2620, 3000] }
+hatch_open = true
+crew_weapon = "Uzi"
+order = { task = "defend", pos = [2620, 722] }
+
+[[platform]]
+label = "Ben-Hanan 1"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [150, 120]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [150, 120]
+
+[[platform.orders]]
+task = "move"
+to = [300, 1350]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "Ben-Hanan 2"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [190, 120]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [190, 120]
+
+[[platform.orders]]
+task = "move"
+to = [360, 1380]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "Ben-Hanan 3"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [230, 120]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [230, 120]
+
+[[platform.orders]]
+task = "move"
+to = [420, 1410]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "Ben-Hanan 4"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [270, 120]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [270, 120]
+
+[[platform.orders]]
+task = "move"
+to = [480, 1350]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "Ben-Hanan 5"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [310, 120]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [310, 120]
+
+[[platform.orders]]
+task = "move"
+to = [540, 1380]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "Ben-Hanan 6"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [150, 160]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [150, 160]
+
+[[platform.orders]]
+task = "move"
+to = [600, 1410]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "Ben-Hanan 7"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [190, 160]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [190, 160]
+
+[[platform.orders]]
+task = "move"
+to = [660, 1350]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "Ben-Hanan 8"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [230, 160]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [230, 160]
+
+[[platform.orders]]
+task = "move"
+to = [720, 1380]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "Ben-Hanan 9"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [270, 160]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [270, 160]
+
+[[platform.orders]]
+task = "move"
+to = [780, 1410]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "Ben-Hanan 10"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [310, 160]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [310, 160]
+
+[[platform.orders]]
+task = "move"
+to = [840, 1350]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "Ben-Hanan 11"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [150, 200]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [150, 200]
+
+[[platform.orders]]
+task = "move"
+to = [900, 1380]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "Ben-Hanan 12"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [190, 200]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [190, 200]
+
+[[platform.orders]]
+task = "move"
+to = [960, 1410]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "Ben-Hanan 13"
+type = "Centurion Sho't Kal"
+side = "israel"
+at = [230, 200]
+facing = "north"
+hatch_open = true
+crew_weapon = "Uzi"
+
+[[platform.orders]]
+task = "defend"
+pos = [230, 200]
+
+[[platform.orders]]
+task = "move"
+to = [1020, 1350]
+formation = "line"
+at_s = 2700
+
+[[platform]]
+label = "1st echelon 1"
+type = "T-55"
+side = "syria"
+at = [234, 3683]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [652, 700] }
+
+[[platform]]
+label = "1st echelon 2"
+type = "T-55"
+side = "syria"
+at = [387, 3698]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [760, 700] }
+
+[[platform]]
+label = "1st echelon 3"
+type = "T-55"
+side = "syria"
+at = [504, 3715]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [860, 700] }
+
+[[platform]]
+label = "1st echelon 4"
+type = "T-55"
+side = "syria"
+at = [627, 3699]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [872, 700] }
+
+[[platform]]
+label = "1st echelon 5"
+type = "T-55"
+side = "syria"
+at = [774, 3710]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1029, 700] }
+
+[[platform]]
+label = "1st echelon 6"
+type = "T-55"
+side = "syria"
+at = [911, 3700]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1090, 700] }
+
+[[platform]]
+label = "1st echelon 7"
+type = "T-55"
+side = "syria"
+at = [1016, 3695]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1206, 700] }
+
+[[platform]]
+label = "1st echelon 8"
+type = "T-55"
+side = "syria"
+at = [1168, 3697]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1278, 700] }
+
+[[platform]]
+label = "1st echelon 9"
+type = "T-55"
+side = "syria"
+at = [1268, 3688]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1368, 700] }
+
+[[platform]]
+label = "1st echelon 10"
+type = "T-55"
+side = "syria"
+at = [1433, 3681]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1503, 700] }
+
+[[platform]]
+label = "1st echelon 11"
+type = "T-62"
+side = "syria"
+at = [1542, 3703]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1578, 700] }
+
+[[platform]]
+label = "1st echelon 12"
+type = "T-62"
+side = "syria"
+at = [1695, 3710]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1607, 700] }
+
+[[platform]]
+label = "1st echelon 13"
+type = "T-62"
+side = "syria"
+at = [1798, 3706]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1676, 700] }
+
+[[platform]]
+label = "1st echelon 14"
+type = "T-62"
+side = "syria"
+at = [1936, 3681]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1785, 700] }
+
+[[platform]]
+label = "1st echelon 15"
+type = "T-62"
+side = "syria"
+at = [2086, 3682]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1948, 700] }
+
+[[platform]]
+label = "1st echelon 16"
+type = "T-62"
+side = "syria"
+at = [2216, 3700]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1990, 700] }
+
+[[platform]]
+label = "1st echelon 17"
+type = "T-62"
+side = "syria"
+at = [2305, 3693]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [2074, 700] }
+
+[[platform]]
+label = "1st echelon 18"
+type = "T-62"
+side = "syria"
+at = [2455, 3699]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [2214, 700] }
+
+[[platform]]
+label = "1st echelon 19"
+type = "T-62"
+side = "syria"
+at = [2573, 3701]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [2281, 700] }
+
+[[platform]]
+label = "1st echelon 20"
+type = "T-62"
+side = "syria"
+at = [2703, 3699]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [2345, 700] }
+
+[[platform]]
+label = "1st echelon 21"
+type = "T-55"
+side = "syria"
+at = [248, 3822]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [652, 700] }
+
+[[platform]]
+label = "1st echelon 22"
+type = "T-55"
+side = "syria"
+at = [403, 3827]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [727, 700] }
+
+[[platform]]
+label = "1st echelon 23"
+type = "T-55"
+side = "syria"
+at = [532, 3811]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [791, 700] }
+
+[[platform]]
+label = "1st echelon 24"
+type = "T-55"
+side = "syria"
+at = [621, 3820]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [930, 700] }
+
+[[platform]]
+label = "1st echelon 25"
+type = "T-55"
+side = "syria"
+at = [758, 3831]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [968, 700] }
+
+[[platform]]
+label = "1st echelon 26"
+type = "T-55"
+side = "syria"
+at = [879, 3836]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1026, 700] }
+
+[[platform]]
+label = "1st echelon 27"
+type = "T-55"
+side = "syria"
+at = [1016, 3827]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1179, 700] }
+
+[[platform]]
+label = "1st echelon 28"
+type = "T-55"
+side = "syria"
+at = [1161, 3803]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1255, 700] }
+
+[[platform]]
+label = "1st echelon 29"
+type = "T-55"
+side = "syria"
+at = [1267, 3802]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1281, 700] }
+
+[[platform]]
+label = "1st echelon 30"
+type = "T-55"
+side = "syria"
+at = [1436, 3827]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1504, 700] }
+
+[[platform]]
+label = "1st echelon 31"
+type = "T-62"
+side = "syria"
+at = [1532, 3834]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1469, 700] }
+
+[[platform]]
+label = "1st echelon 32"
+type = "T-62"
+side = "syria"
+at = [1681, 3837]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1600, 700] }
+
+[[platform]]
+label = "1st echelon 33"
+type = "T-62"
+side = "syria"
+at = [1799, 3823]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1687, 700] }
+
+[[platform]]
+label = "1st echelon 34"
+type = "T-62"
+side = "syria"
+at = [1937, 3816]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1802, 700] }
+
+[[platform]]
+label = "1st echelon 35"
+type = "T-62"
+side = "syria"
+at = [2060, 3809]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1885, 700] }
+
+[[platform]]
+label = "1st echelon 36"
+type = "T-62"
+side = "syria"
+at = [2209, 3818]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1957, 700] }
+
+[[platform]]
+label = "1st echelon 37"
+type = "T-62"
+side = "syria"
+at = [2333, 3825]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [2138, 700] }
+
+[[platform]]
+label = "1st echelon 38"
+type = "T-62"
+side = "syria"
+at = [2485, 3827]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [2239, 700] }
+
+[[platform]]
+label = "1st echelon 39"
+type = "T-62"
+side = "syria"
+at = [2615, 3820]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [2286, 700] }
+
+[[platform]]
+label = "1st echelon 40"
+type = "T-62"
+side = "syria"
+at = [2696, 3835]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [2355, 700] }
+
+[[platform]]
+label = "1st echelon 41"
+type = "T-55"
+side = "syria"
+at = [229, 3933]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [598, 700] }
+
+[[platform]]
+label = "1st echelon 42"
+type = "T-55"
+side = "syria"
+at = [365, 3950]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [757, 700] }
+
+[[platform]]
+label = "1st echelon 43"
+type = "T-55"
+side = "syria"
+at = [534, 3936]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [782, 700] }
+
+[[platform]]
+label = "1st echelon 44"
+type = "T-55"
+side = "syria"
+at = [635, 3955]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [922, 700] }
+
+[[platform]]
+label = "1st echelon 45"
+type = "T-55"
+side = "syria"
+at = [793, 3924]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [950, 700] }
+
+[[platform]]
+label = "1st echelon 46"
+type = "T-55"
+side = "syria"
+at = [910, 3952]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1067, 700] }
+
+[[platform]]
+label = "1st echelon 47"
+type = "T-55"
+side = "syria"
+at = [1051, 3921]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1175, 700] }
+
+[[platform]]
+label = "1st echelon 48"
+type = "T-55"
+side = "syria"
+at = [1155, 3941]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1217, 700] }
+
+[[platform]]
+label = "1st echelon 49"
+type = "T-55"
+side = "syria"
+at = [1275, 3955]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1324, 700] }
+
+[[platform]]
+label = "1st echelon 50"
+type = "T-55"
+side = "syria"
+at = [1396, 3927]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1423, 700] }
+
+[[platform]]
+label = "1st echelon 51"
+type = "T-62"
+side = "syria"
+at = [1542, 3959]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1575, 700] }
+
+[[platform]]
+label = "1st echelon 52"
+type = "T-62"
+side = "syria"
+at = [1665, 3957]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1601, 700] }
+
+[[platform]]
+label = "1st echelon 53"
+type = "T-62"
+side = "syria"
+at = [1820, 3957]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1697, 700] }
+
+[[platform]]
+label = "1st echelon 54"
+type = "T-62"
+side = "syria"
+at = [1956, 3951]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1842, 700] }
+
+[[platform]]
+label = "1st echelon 55"
+type = "T-62"
+side = "syria"
+at = [2082, 3943]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1911, 700] }
+
+[[platform]]
+label = "1st echelon 56"
+type = "T-62"
+side = "syria"
+at = [2209, 3939]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [1960, 700] }
+
+[[platform]]
+label = "1st echelon 57"
+type = "T-62"
+side = "syria"
+at = [2340, 3942]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [2088, 700] }
+
+[[platform]]
+label = "1st echelon 58"
+type = "T-62"
+side = "syria"
+at = [2481, 3945]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [2204, 700] }
+
+[[platform]]
+label = "1st echelon 59"
+type = "T-62"
+side = "syria"
+at = [2566, 3921]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [2227, 700] }
+
+[[platform]]
+label = "1st echelon 60"
+type = "T-62"
+side = "syria"
+at = [2710, 3938]
+facing = "south"
+crew_weapon = "AKM"
+order = { task = "assault", obj = [2345, 700] }
+
+[[platform]]
+label = "2nd echelon 1"
+type = "T-55"
+side = "syria"
+at = [242, 4132]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [242, 4132]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [592, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 2"
+type = "T-55"
+side = "syria"
+at = [371, 4150]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [371, 4150]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [738, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 3"
+type = "T-55"
+side = "syria"
+at = [487, 4141]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [487, 4141]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [842, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 4"
+type = "T-55"
+side = "syria"
+at = [648, 4135]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [648, 4135]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [905, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 5"
+type = "T-55"
+side = "syria"
+at = [765, 4162]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [765, 4162]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [999, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 6"
+type = "T-55"
+side = "syria"
+at = [903, 4167]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [903, 4167]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1116, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 7"
+type = "T-55"
+side = "syria"
+at = [1013, 4159]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1013, 4159]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1199, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 8"
+type = "T-55"
+side = "syria"
+at = [1184, 4145]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1184, 4145]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1295, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 9"
+type = "T-55"
+side = "syria"
+at = [1305, 4150]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1305, 4150]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1389, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 10"
+type = "T-55"
+side = "syria"
+at = [1433, 4135]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1433, 4135]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1484, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 11"
+type = "T-55"
+side = "syria"
+at = [1573, 4165]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1573, 4165]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1558, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 12"
+type = "T-62"
+side = "syria"
+at = [1701, 4163]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1701, 4163]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1635, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 13"
+type = "T-62"
+side = "syria"
+at = [1796, 4133]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1796, 4133]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1695, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 14"
+type = "T-62"
+side = "syria"
+at = [1927, 4149]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1927, 4149]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1820, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 15"
+type = "T-62"
+side = "syria"
+at = [2055, 4160]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [2055, 4160]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1939, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 16"
+type = "T-62"
+side = "syria"
+at = [2190, 4166]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [2190, 4166]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1999, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 17"
+type = "T-62"
+side = "syria"
+at = [2329, 4162]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [2329, 4162]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [2036, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 18"
+type = "T-62"
+side = "syria"
+at = [2452, 4134]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [2452, 4134]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [2225, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 19"
+type = "T-62"
+side = "syria"
+at = [2586, 4140]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [2586, 4140]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [2219, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 20"
+type = "T-62"
+side = "syria"
+at = [2744, 4164]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [2744, 4164]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [2356, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 21"
+type = "T-55"
+side = "syria"
+at = [266, 4253]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [266, 4253]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [634, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 22"
+type = "T-55"
+side = "syria"
+at = [390, 4260]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [390, 4260]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [733, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 23"
+type = "T-55"
+side = "syria"
+at = [494, 4254]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [494, 4254]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [763, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 24"
+type = "T-55"
+side = "syria"
+at = [646, 4279]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [646, 4279]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [873, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 25"
+type = "T-55"
+side = "syria"
+at = [784, 4263]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [784, 4263]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1041, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 26"
+type = "T-55"
+side = "syria"
+at = [907, 4281]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [907, 4281]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1135, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 27"
+type = "T-55"
+side = "syria"
+at = [1050, 4250]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1050, 4250]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1132, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 28"
+type = "T-55"
+side = "syria"
+at = [1171, 4285]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1171, 4285]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1259, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 29"
+type = "T-55"
+side = "syria"
+at = [1297, 4269]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1297, 4269]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1371, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 30"
+type = "T-55"
+side = "syria"
+at = [1437, 4271]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1437, 4271]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1398, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 31"
+type = "T-55"
+side = "syria"
+at = [1557, 4269]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1557, 4269]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1532, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 32"
+type = "T-55"
+side = "syria"
+at = [1696, 4285]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1696, 4285]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1628, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 33"
+type = "T-62"
+side = "syria"
+at = [1819, 4280]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1819, 4280]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1752, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 34"
+type = "T-62"
+side = "syria"
+at = [1957, 4274]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [1957, 4274]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1812, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 35"
+type = "T-62"
+side = "syria"
+at = [2093, 4261]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [2093, 4261]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [1906, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 36"
+type = "T-62"
+side = "syria"
+at = [2217, 4274]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [2217, 4274]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [2038, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 37"
+type = "T-62"
+side = "syria"
+at = [2331, 4278]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [2331, 4278]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [2081, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 38"
+type = "T-62"
+side = "syria"
+at = [2467, 4269]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [2467, 4269]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [2139, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 39"
+type = "T-62"
+side = "syria"
+at = [2577, 4277]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [2577, 4277]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [2196, 700]
+at_s = 1200
+
+[[platform]]
+label = "2nd echelon 40"
+type = "T-62"
+side = "syria"
+at = [2711, 4275]
+facing = "south"
+crew_weapon = "AKM"
+
+[[platform.orders]]
+task = "defend"
+pos = [2711, 4275]
+fire_at_will = false
+
+[[platform.orders]]
+task = "assault"
+obj = [2291, 700]
+at_s = 1200
+
+[outcome]
+kind = "attack"
+attacker = "syria"
+objective = "ridge"
+
+[[outcome.end]]
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 400, at_least = 12 }
+clear = { side = "defender", within_m = 500 }
+
+[[outcome.end]]
+result = "attacker_broken"
+knocked_out = { side = "attacker", at_least = 70 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true
+near = { side = "defender", within_m = 900 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -79,5 +79,18 @@ const NAPOLEONIC: PackFiles = &[
     ("scenarios/drill-square-forming.toml", include_str!("../../../data/eras/napoleonic/scenarios/drill-square-forming.toml")),
 ];
 
+const P1973: PackFiles = &[
+    ("pack.toml", include_str!("../../../data/eras/1973/pack.toml")),
+    ("weapons.toml", include_str!("../../../data/eras/1973/weapons.toml")),
+    ("platforms.toml", include_str!("../../../data/eras/1973/platforms.toml")),
+    ("doctrine/israel.toml", include_str!("../../../data/eras/1973/doctrine/israel.toml")),
+    ("doctrine/syria.toml", include_str!("../../../data/eras/1973/doctrine/syria.toml")),
+    ("org/roles.toml", include_str!("../../../data/eras/1973/org/roles.toml")),
+    ("org/israel.toml", include_str!("../../../data/eras/1973/org/israel.toml")),
+    ("org/syria.toml", include_str!("../../../data/eras/1973/org/syria.toml")),
+    ("validation.toml", include_str!("../../../data/eras/1973/validation.toml")),
+    ("scenarios/valley-of-tears.toml", include_str!("../../../data/eras/1973/scenarios/valley-of-tears.toml")),
+];
+
 /// Every built-in pack (rb-data `BUILTIN`), by id.
-pub const BUILTIN: &[(&str, PackFiles)] = &[("1944", P1944), ("1916", P1916), ("napoleonic", NAPOLEONIC)];
+pub const BUILTIN: &[(&str, PackFiles)] = &[("1944", P1944), ("1916", P1916), ("napoleonic", NAPOLEONIC), ("1973", P1973)];

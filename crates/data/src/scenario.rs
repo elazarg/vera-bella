@@ -1283,7 +1283,8 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
     c.labels = ftabs.iter().map(|(_, f)| f.get("label").and_then(Value::as_str).unwrap_or("")).collect();
     let n_forces = ftabs.len();
     let forces: Vec<ForceDef> = ftabs.into_iter().filter_map(|(fc, f)| c.ok(force(c, f, &fc.replacen("scenario.", "", 1)))).collect();
-    if n_forces == 0 { c.ok::<()>(err("no [[force]]")); }
+    // A battle of vehicles alone (docs/24: the Valley of Tears) has platforms and no force.
+    if n_forces == 0 && t.get("platform").is_none() { c.ok::<()>(err("no [[force]] or [[platform]]")); }
     let light_of = |v: &Value, ctx: &str| -> Result<LightDef> { match v {
         Value::Str(s) => LIGHTS.iter().find(|l| **l == s.as_str()).map(|l| LightDef::Named(*l)).ok_or_else(|| Error(format!("{ctx} {s:?}: {} or a level (fraction of daylight)", LIGHTS.join(", ")))),
         v => read::num_of(v, ctx).and_then(|x| if (0.0..=1.0).contains(&x) { Ok(LightDef::Level(x)) } else { err(format!("{ctx}: a level in [0, 1]")) }),

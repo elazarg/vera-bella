@@ -1,0 +1,12 @@
+# Syrian doctrine, 1973: Soviet pattern (the Syrian army was trained and equipped by the Soviet
+# Union from the late 1950s; Pollack, Arabs at War, 2002, ch. 5). Infantry drill values not given
+# here are the Israeli ones (`parent`), grade D; the tank doctrine below is what the slice reads.
+
+[doctrine.syria]
+parent = "israel"
+name = "Syria 1973"
+scouts_lead = false
+scout_team = false
+
+[doctrine.syria.signals]
+whistle = [[1, "OpenFire"], [2, "Advance"], [3, "CeaseFire"], [4, "ShiftFire"], [5, "FallBack"]]

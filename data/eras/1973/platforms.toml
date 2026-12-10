@@ -1,0 +1,421 @@
+# Vehicles and rounds of the 1973 pack (Golan Heights, October 1973; docs/24-golan-1973.md).
+# Layout and frames as data/eras/1944/platforms.toml (docs/14 §1): hull x forward, y left, z up
+# from the ground; turret frame at the ring on the hull roof; plates one per face or split by
+# height `z`; components as spheres; seats with eyes and vision ports [az_deg, half_width_deg,
+# magnification]; mounts with their operator and loader seats.
+#
+# Sources (grades per entry; "as commonly published" = read in a secondary work or reference
+# that cites the primary source, not in the primary itself):
+#   [Hunnicutt] R. P. Hunnicutt, Patton (1984) and Abrams (1990): the 105 mm L7/M68 and its
+#     ammunition (M392 APDS, M456 HEAT), the US firing data.
+#   [Dunstan] S. Dunstan, Centurion Universal Tank 1943-2003 (Osprey New Vanguard 68, 2003) and
+#     The Yom Kippur War 1973 (1): The Golan Heights (Osprey Campaign 118, 2003): the Sho't Kal,
+#     its stowage, the IDF's lack of night sights; Syrian T-55/T-62 and IR equipment.
+#   [Zaloga] S. Zaloga, T-54 and T-55 Main Battle Tanks 1944-2004 (New Vanguard 102, 2004); T-62
+#     Main Battle Tank 1965-2005 (New Vanguard 108, 2004); BMP Infantry Fighting Vehicle
+#     1967-94 (New Vanguard 12, 1994); armour, sights (TSh2B, TPN-1, L-2 "Luna"), ammunition.
+#   [WP] English Wikipedia articles on the vehicles, guns and rounds (read 2026-12-10), citing
+#     the above and Jane's; used where the Ospreys were not to hand (grade C at best).
+# Penetration tables are mm of RHA at the stated reference angle against range, the 50 %
+# criterion as commonly quoted; where a source gives one figure the table is extended with the
+# velocity loss of the round (grade D). Kinetic sub-calibre rounds (APDS, APFSDS) are kind
+# "apcr" (a hard core falling off with range; the existing obliquity law with its own
+# exponents). HESH is entered as kind "heat" (range-independent defeat of a plate up to ~1.3
+# calibres, little hurt by slope): its scabbing is taken as the shaped charge's spall, which is
+# the nearest behind-armour effect the model has (grade D; docs/24 §3).
+
+# ---------------------------------------------------------------------------------------- rounds
+[[round]]
+name = "105 mm APDS L28A1"
+kind = "apcr"
+calibre_mm = 105
+mass_kg = 4.1
+muzzle_v = 1470.0
+bc_g1 = 2.6
+pen_mm = [[0, 325], [1000, 300], [2000, 275], [3000, 250]]
+pen_ref_deg = 0
+obliquity_exp = 1.0
+obliquity_exp_high = 1.3
+ricochet_deg = 72
+filler_kg = 0.0
+report_db = 186
+grade = "C"
+source = "[WP] Royal Ordnance L7 / [Hunnicutt] M392: APDS ~1,470 m/s, ~300 mm RHA at normal at 1 km (L28/L52 class); sub-projectile mass and bc D; velocity loss ~25 mm/km D; APDS fares worse than full-calibre shot at high obliquity (exponent 1.3 above 45 deg, D)"
+
+[[round]]
+name = "105 mm HEAT M456"
+kind = "heat"
+calibre_mm = 105
+mass_kg = 10.5
+muzzle_v = 1173.0
+bc_g1 = 1.0
+pen_mm = [[0, 380]]
+filler_kg = 1.0
+report_db = 186
+grade = "C"
+source = "[Hunnicutt] M456 HEAT-T: projectile ~10.5 kg at 1,173 m/s; penetration ~380-430 mm (as commonly published; 380 taken); bc D"
+
+[[round]]
+name = "105 mm HESH L35"
+kind = "heat"
+calibre_mm = 105
+mass_kg = 11.3
+muzzle_v = 732.0
+bc_g1 = 1.1
+pen_mm = [[0, 140]]
+obliquity_exp = 0.5
+obliquity_exp_high = 0.5
+filler_kg = 4.0
+report_db = 186
+grade = "D"
+source = "[WP] L35 HESH ~11.3 kg at 732 m/s, ~4 kg PE4 filling (C); plate defeated by scabbing ~1.3 calibres (140 mm), little hurt by slope (exponent 0.5): D estimates; treated as a range-independent charge (header)"
+
+[[round]]
+name = "100 mm APHE BR-412D"
+kind = "ap"
+calibre_mm = 100
+mass_kg = 15.9
+muzzle_v = 887.0
+bc_g1 = 1.6
+pen_mm = [[0, 200], [1000, 185], [2000, 165], [3000, 148]]
+pen_ref_deg = 0
+obliquity_exp = 1.0
+obliquity_exp_high = 1.4
+ricochet_deg = 65
+filler_kg = 0.065
+report_db = 185
+grade = "C"
+source = "[Zaloga] T-54/55: BR-412D APHE-T 15.88 kg at 887 m/s, ~185 mm at normal at 1 km (as commonly published); table extended with the shot's velocity loss (D); bc D"
+
+[[round]]
+name = "100 mm HEAT 3BK5"
+kind = "heat"
+calibre_mm = 100
+mass_kg = 12.2
+muzzle_v = 900.0
+bc_g1 = 0.9
+pen_mm = [[0, 380]]
+filler_kg = 1.0
+report_db = 185
+grade = "C"
+source = "[Zaloga] 3BK5 HEAT-FS for the D-10T: ~12.2 kg at ~900 m/s, ~380 mm (as commonly published); bc D"
+
+[[round]]
+name = "100 mm HE OF-412"
+kind = "he"
+calibre_mm = 100
+mass_kg = 15.6
+muzzle_v = 900.0
+bc_g1 = 1.3
+pen_mm = [[0, 20]]
+filler_kg = 1.46
+report_db = 185
+frag = { count = 1300, mass_median_kg = 0.004, mass_logsd = 1.2, v0_mps = 1300, decay_m = 60, e_max_j = 5000, burst_height_m = 0.3, radius_m = 60 }
+grade = "D"
+source = "[Zaloga] OF-412 HE-Frag 15.6 kg, 1.46 kg TNT at ~900 m/s (C); plate defeat and fragments estimates scaled from the 1944 75 mm by filling"
+
+[[round]]
+name = "115 mm APFSDS 3BM3"
+kind = "apcr"
+calibre_mm = 115
+mass_kg = 4.0
+muzzle_v = 1615.0
+bc_g1 = 3.0
+pen_mm = [[0, 320], [1000, 300], [2000, 280], [3000, 260]]
+pen_ref_deg = 0
+obliquity_exp = 1.0
+obliquity_exp_high = 1.2
+ricochet_deg = 75
+filler_kg = 0.0
+report_db = 187
+grade = "C"
+source = "[Zaloga] T-62: 3BM3 APFSDS at ~1,615 m/s, ~300 mm at normal at 1 km (as commonly published); dart mass, bc and fall with range D; a long rod keeps its bite at obliquity better than APDS (1.2 above 45 deg, D)"
+
+[[round]]
+name = "115 mm HEAT 3BK4"
+kind = "heat"
+calibre_mm = 115
+mass_kg = 12.97
+muzzle_v = 950.0
+bc_g1 = 0.9
+pen_mm = [[0, 440]]
+filler_kg = 1.5
+report_db = 187
+grade = "C"
+source = "[Zaloga] 3BK4 HEAT-FS ~13 kg at ~950 m/s, ~440 mm (as commonly published); bc D"
+
+[[round]]
+name = "115 mm HE OF-18"
+kind = "he"
+calibre_mm = 115
+mass_kg = 17.86
+muzzle_v = 905.0
+bc_g1 = 1.3
+pen_mm = [[0, 20]]
+filler_kg = 2.7
+report_db = 187
+frag = { count = 1800, mass_median_kg = 0.004, mass_logsd = 1.2, v0_mps = 1300, decay_m = 60, e_max_j = 5000, burst_height_m = 0.3, radius_m = 65 }
+grade = "D"
+source = "[Zaloga] OF-18 HE-Frag 17.86 kg at 905 m/s (C); filling ~2.7 kg and fragments estimates"
+
+[[round]]
+name = "73 mm HEAT PG-15V"
+kind = "heat"
+calibre_mm = 73
+mass_kg = 2.6
+muzzle_v = 665.0
+bc_g1 = 0.5
+pen_mm = [[0, 300]]
+filler_kg = 0.3
+report_db = 175
+grade = "C"
+source = "[Zaloga] BMP: 2A28 Grom, PG-15V fin-stabilised rocket-assisted grenade, 400 m/s at the muzzle and ~665 m/s after the motor, ~300 mm; effective ~800 m against a tank (as commonly published); mean speed taken; bc D"
+
+[[round]]
+name = "9M14 Malyutka"
+kind = "heat"
+calibre_mm = 125
+mass_kg = 10.9
+muzzle_v = 115.0
+bc_g1 = 0.5
+pen_mm = [[0, 400]]
+filler_kg = 2.6
+report_db = 160
+grade = "C"
+source = "[Zaloga] 9M14 Malyutka (AT-3 Sagger): 10.9 kg, ~115 m/s cruise, 500-3,000 m, ~400 mm (as commonly published); flown as a guided missile (mount `guided`), not as a ballistic round"
+
+[[round]]
+name = "PG-7V"
+kind = "heat"
+calibre_mm = 85
+mass_kg = 2.2
+muzzle_v = 250.0
+bc_g1 = 0.5
+pen_mm = [[0, 260]]
+filler_kg = 0.73
+weapon = "RPG-7"
+report_db = 170
+frag = { count = 60, mass_median_kg = 0.002, mass_logsd = 1.0, v0_mps = 1200, decay_m = 20, e_max_j = 1000, burst_height_m = 0.3, radius_m = 15 }
+grade = "C"
+source = "[WP] PG-7V: 2.2 kg, 85 mm head, ~260 mm RHA (as commonly published); filling 0.73 kg A-IX-1 (C); fragments D"
+
+# -------------------------------------------------------------------------------------- vehicles
+# Centurion Sho't Kal (Mk 5 with the 105 mm L7 and the Continental AVDS-1790 diesel, the IDF
+# conversion of 1970-73). Hull and turret armour as the Centurion Mk 5/7 (the Sho't kept them):
+# glacis 76 mm at ~57 deg over a 76 mm nose, sides 51 mm (with 6 mm skirts, left out), turret
+# front ~152 mm cast. Crew four: commander and gunner on the right of the gun, loader on the left,
+# driver front right. 72 rounds of 105 mm stowed (Sho't Kal; the Mk 5/2 carried 64). The IDF
+# fought with APDS and HEAT against tanks and HESH against everything else (Dunstan 2003); the
+# split of the 72 below is an estimate (D). No night sight: Israeli Centurions had none in 1973
+# (Dunstan; Asher 1987: the crews located Syrian tanks at night by noise, flares and the Syrians'
+# own IR searchlights). The commander fought head out with binoculars (IDF practice: Kahalani
+# 1984; head out he searches all round, the model's ports apply buttoned up).
+[[platform]]
+name = "Centurion Sho't Kal"
+class = "tank"
+grade = "C"
+source = "[Dunstan] Centurion (NV 68) and Golan 1973 (Campaign 118); [WP] Centurion (tank), Sho't: dimensions, armour, mobility (C); positions of seats, mounts and components D, scaled from drawings"
+hull = { length_m = 7.6, width_m = 3.38, height_m = 1.65, clearance_m = 0.51 }
+turret = { length_m = 3.0, width_m = 2.7, height_m = 0.85, ring_x_m = 0.6 }
+mobility = { road_mps = 12.0, cross_mps = 6.5, reverse_mps = 3.0, turn_deg_s = 16, turret_deg_s = 24, max_slope_deg = 31, accel_mps2 = 0.7, mass_t = 51.8, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.8, fuel = { capacity_l = 1037, road_l_km = 2.6, cross_l_km = 4.5, idle_l_h = 12 } }
+plates = [
+  { part = "hull", face = "front", mm = 76, slope_deg = 57, z = [1.25, 2.16] },
+  { part = "hull", face = "front", mm = 76, slope_deg = 46, z = [0.51, 1.25] },
+  { part = "hull", face = "side", mm = 51, slope_deg = 12 },
+  { part = "hull", face = "rear", mm = 38, slope_deg = 10 },
+  { part = "hull", face = "top", mm = 29 },
+  { part = "hull", face = "bottom", mm = 17 },
+  { part = "turret", face = "front", mm = 152, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "side", mm = 89, slope_deg = 15, quality = 0.9 },
+  { part = "turret", face = "rear", mm = 89, slope_deg = 5, quality = 0.9 },
+  { part = "turret", face = "top", mm = 25 },
+]
+components = [
+  { name = "ammo_hull_front", kind = "ammo", part = "hull", at = [2.3, 0.7, 1.2], radius_m = 0.55, p_kill = 1.0, p_fire = 0.5 },
+  { name = "ammo_turret_ready", kind = "ammo", part = "turret", at = [0.2, 0.9, -0.2], radius_m = 0.35, p_kill = 1.0, p_fire = 0.6 },
+  { name = "fuel_left", kind = "fuel", part = "hull", at = [-1.8, 1.1, 1.2], radius_m = 0.6, p_kill = 1.0, p_fire = 0.15 },
+  { name = "fuel_right", kind = "fuel", part = "hull", at = [-1.8, -1.1, 1.2], radius_m = 0.6, p_kill = 1.0, p_fire = 0.15 },
+  { name = "engine", kind = "engine", part = "hull", at = [-2.4, 0.0, 1.3], radius_m = 0.8, p_kill = 0.5, p_fire = 0.1 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [-3.3, 0.0, 1.0], radius_m = 0.5, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.3, 0.0, 0.4], radius_m = 0.3, p_kill = 0.5 },
+  { name = "turret_ring", kind = "turret_ring", part = "turret", at = [0.0, 0.0, 0.0], radius_m = 0.25, p_kill = 0.3 },
+  { name = "radio", kind = "radio", part = "turret", at = [-1.2, 0.0, 0.3], radius_m = 0.35, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.6, 1.45, 0.5], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_mid", kind = "track", part = "hull", at = [0.0, 1.45, 0.5], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.6, 1.45, 0.5], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.6, -1.45, 0.5], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_mid", kind = "track", part = "hull", at = [0.0, -1.45, 0.5], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.6, -1.45, 0.5], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "commander_periscope", kind = "optics", part = "turret", at = [-0.6, -0.6, 0.95], radius_m = 0.12, p_kill = 0.5, external = true },
+  { name = "gunner_sight", kind = "optics", part = "turret", at = [0.7, -0.6, 0.9], radius_m = 0.1, p_kill = 0.5, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.6, -0.6, -0.30], eye = [-0.6, -0.6, 0.85], hatch = true, eye_open_z = 3.5, exit_s = 6, ports = [[0, 180, 1.0]] },
+  { role = "gunner", part = "turret", seat = [0.4, -0.6, -0.40], eye = [0.6, -0.6, 0.70], exit_s = 10, ports = [[0, 4.5, 6.0]] },
+  { role = "loader", part = "turret", seat = [-0.1, 0.7, -0.40], eye = [-0.1, 0.7, 0.85], hatch = true, eye_open_z = 3.4, exit_s = 6, ports = [[0, 180, 1.0]] },
+  { role = "driver", part = "hull", seat = [2.4, -0.75, 0.95], eye = [2.6, -0.75, 1.95], hatch = true, eye_open_z = 2.6, exit_s = 7, ports = [[0, 45, 1.0]] },
+]
+mounts = [
+  { name = "105 mm L7", part = "turret", at = [1.5, 0.0, 0.40], operator = "gunner", loader = "loader", gun = { rounds = [["105 mm APDS L28A1", 32], ["105 mm HEAT M456", 18], ["105 mm HESH L35", 22]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.25 },
+  { name = "coax M1919", part = "turret", at = [1.45, -0.25, 0.40], operator = "gunner", mg = { weapon = "M1919A4", rounds = 3000 }, dispersion_mrad = 1.0 },
+  { name = "M1919 on the cupola", part = "turret", at = [-0.55, -0.6, 1.0], operator = "commander", head_out = true, mg = { weapon = "M1919A4", rounds = 1000 }, dispersion_mrad = 1.5 },
+]
+
+# T-55 (Syrian 78th Bde and others): 100 mm D-10T2S, two-plane stabiliser STP-2. Armour: glacis
+# 100 mm at 60 deg, nose 100 mm at 55 deg, sides 79 mm, cast dome turret ~200 mm at the front
+# (its curve taken as 30 deg), 43 rounds (the T-55's 43; Syrian loads as the Soviet: about half
+# HE-Frag, the rest APHE and HEAT, D). Sights: gunner TSh2B-32P x3.5/x7 (x7 taken), commander's
+# TKN-1 binocular periscope x5 in a rotating cupola; night: gunner TPN-1-22-11 (x5.5), commander
+# TKN-1 (its night channel), driver TVN-2, with the L-2 "Luna" IR searchlight on the gun mantlet
+# and the OU-3 on the cupola (night devices: docs/24 §4; data in `night` below when the pack
+# reads it). Bow SGMT fixed in the glacis, fired by the driver (most T-55s still had it).
+[[platform]]
+name = "T-55"
+class = "tank"
+grade = "C"
+source = "[Zaloga] T-54/55 (NV 102); [WP] T-54/T-55: dimensions, armour, mobility, sights (C); positions D scaled from drawings"
+hull = { length_m = 6.2, width_m = 3.27, height_m = 1.40, clearance_m = 0.425 }
+turret = { length_m = 2.3, width_m = 2.2, height_m = 0.55, ring_x_m = 0.75 }
+mobility = { road_mps = 13.9, cross_mps = 7.0, reverse_mps = 2.2, turn_deg_s = 20, turret_deg_s = 20, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 36.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.6, fuel = { capacity_l = 960, road_l_km = 1.9, cross_l_km = 3.2, idle_l_h = 10 } }
+plates = [
+  { part = "hull", face = "front", mm = 100, slope_deg = 60, z = [1.05, 1.83] },
+  { part = "hull", face = "front", mm = 100, slope_deg = 55, z = [0.425, 1.05] },
+  { part = "hull", face = "side", mm = 79, slope_deg = 0 },
+  { part = "hull", face = "rear", mm = 45, slope_deg = 17 },
+  { part = "hull", face = "top", mm = 33 },
+  { part = "hull", face = "bottom", mm = 20 },
+  { part = "turret", face = "front", mm = 200, slope_deg = 30, quality = 0.9 },
+  { part = "turret", face = "side", mm = 130, slope_deg = 35, quality = 0.9 },
+  { part = "turret", face = "rear", mm = 65, slope_deg = 30, quality = 0.9 },
+  { part = "turret", face = "top", mm = 30 },
+]
+components = [
+  { name = "ammo_fuel_rack_front", kind = "ammo", part = "hull", at = [2.0, -0.8, 1.0], radius_m = 0.55, p_kill = 1.0, p_fire = 0.7 },
+  { name = "ammo_turret_floor", kind = "ammo", part = "hull", at = [0.3, 0.0, 0.7], radius_m = 0.5, p_kill = 1.0, p_fire = 0.6 },
+  { name = "fuel_front", kind = "fuel", part = "hull", at = [2.1, -1.0, 1.4], radius_m = 0.45, p_kill = 1.0, p_fire = 0.25 },
+  { name = "fuel_sides", kind = "fuel", part = "hull", at = [-0.8, -1.2, 1.4], radius_m = 0.45, p_kill = 1.0, p_fire = 0.2 },
+  { name = "engine", kind = "engine", part = "hull", at = [-1.8, 0.0, 1.1], radius_m = 0.75, p_kill = 0.5, p_fire = 0.1 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [-2.7, 0.0, 0.9], radius_m = 0.5, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.1, 0.0, 0.3], radius_m = 0.3, p_kill = 0.5 },
+  { name = "turret_ring", kind = "turret_ring", part = "turret", at = [0.0, 0.0, 0.0], radius_m = 0.25, p_kill = 0.3 },
+  { name = "radio", kind = "radio", part = "turret", at = [-0.8, 0.4, 0.2], radius_m = 0.3, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.1, 1.4, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_mid", kind = "track", part = "hull", at = [0.0, 1.4, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.1, 1.4, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.1, -1.4, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_mid", kind = "track", part = "hull", at = [0.0, -1.4, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.1, -1.4, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "commander_periscope", kind = "optics", part = "turret", at = [-0.4, 0.5, 0.65], radius_m = 0.12, p_kill = 0.5, external = true },
+  { name = "gunner_sight", kind = "optics", part = "turret", at = [0.6, 0.45, 0.6], radius_m = 0.1, p_kill = 0.5, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.4, 0.5, -0.30], eye = [-0.4, 0.5, 0.60], hatch = true, eye_open_z = 2.9, exit_s = 6, ports = [[0, 180, 2.5]] },
+  { role = "gunner", part = "turret", seat = [0.3, 0.45, -0.40], eye = [0.5, 0.45, 0.45], exit_s = 10, ports = [[0, 4.5, 7.0]] },
+  { role = "loader", part = "turret", seat = [-0.1, -0.55, -0.40], eye = [-0.1, -0.55, 0.60], hatch = true, eye_open_z = 2.85, exit_s = 6, ports = [[0, 45, 1.0]] },
+  { role = "driver", part = "hull", seat = [2.3, 0.8, 0.85], eye = [2.5, 0.8, 1.75], hatch = true, eye_open_z = 2.3, exit_s = 7, ports = [[0, 30, 1.0]] },
+]
+mounts = [
+  { name = "100 mm D-10T2S", part = "turret", at = [1.15, 0.0, 0.30], operator = "gunner", loader = "loader", gun = { rounds = [["100 mm APHE BR-412D", 14], ["100 mm HEAT 3BK5", 8], ["100 mm HE OF-412", 21]], load_s = 8.0, lay_s = 5.0 }, dispersion_mrad = 0.30 },
+  { name = "coax SGMT", part = "turret", at = [1.1, -0.3, 0.30], operator = "gunner", mg = { weapon = "SGMT", rounds = 3500 }, dispersion_mrad = 1.0 },
+  { name = "bow SGMT", part = "hull", at = [3.0, -0.6, 1.4], arc_deg = 2, operator = "driver", mg = { weapon = "SGMT", rounds = 500 }, dispersion_mrad = 3.0 },
+]
+
+# T-62 (Syrian 81st Bde and the Republican Guard): 115 mm U-5TS smoothbore, 40 rounds, automatic
+# spent-case ejection (the loader's rate 3-4 a minute: the turret must index the gun to load).
+# Armour as the T-55's hull with a larger cast turret (~242 mm at the front). Sights TSh2B-41
+# x3.5/x7, night TPN-1-41-11 with the L-2G searchlight; commander TKN-1 with the OU-3GK.
+[[platform]]
+name = "T-62"
+class = "tank"
+grade = "C"
+source = "[Zaloga] T-62 (NV 108); [WP] T-62: dimensions, armour, mobility, sights, loading (C); positions D"
+hull = { length_m = 6.63, width_m = 3.30, height_m = 1.40, clearance_m = 0.43 }
+turret = { length_m = 2.45, width_m = 2.35, height_m = 0.57, ring_x_m = 0.6 }
+mobility = { road_mps = 13.9, cross_mps = 7.0, reverse_mps = 2.2, turn_deg_s = 20, turret_deg_s = 20, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 37.5, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.6, fuel = { capacity_l = 960, road_l_km = 2.0, cross_l_km = 3.3, idle_l_h = 10 } }
+plates = [
+  { part = "hull", face = "front", mm = 100, slope_deg = 60, z = [1.05, 1.83] },
+  { part = "hull", face = "front", mm = 100, slope_deg = 55, z = [0.43, 1.05] },
+  { part = "hull", face = "side", mm = 79, slope_deg = 0 },
+  { part = "hull", face = "rear", mm = 45, slope_deg = 17 },
+  { part = "hull", face = "top", mm = 31 },
+  { part = "hull", face = "bottom", mm = 20 },
+  { part = "turret", face = "front", mm = 242, slope_deg = 30, quality = 0.9 },
+  { part = "turret", face = "side", mm = 153, slope_deg = 35, quality = 0.9 },
+  { part = "turret", face = "rear", mm = 65, slope_deg = 30, quality = 0.9 },
+  { part = "turret", face = "top", mm = 30 },
+]
+components = [
+  { name = "ammo_fuel_rack_front", kind = "ammo", part = "hull", at = [2.2, -0.8, 1.0], radius_m = 0.55, p_kill = 1.0, p_fire = 0.7 },
+  { name = "ammo_turret_floor", kind = "ammo", part = "hull", at = [0.3, 0.0, 0.7], radius_m = 0.5, p_kill = 1.0, p_fire = 0.6 },
+  { name = "fuel_front", kind = "fuel", part = "hull", at = [2.3, -1.0, 1.4], radius_m = 0.45, p_kill = 1.0, p_fire = 0.25 },
+  { name = "fuel_sides", kind = "fuel", part = "hull", at = [-0.8, -1.2, 1.4], radius_m = 0.45, p_kill = 1.0, p_fire = 0.2 },
+  { name = "engine", kind = "engine", part = "hull", at = [-2.0, 0.0, 1.1], radius_m = 0.75, p_kill = 0.5, p_fire = 0.1 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [-2.9, 0.0, 0.9], radius_m = 0.5, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.1, 0.0, 0.3], radius_m = 0.3, p_kill = 0.5 },
+  { name = "turret_ring", kind = "turret_ring", part = "turret", at = [0.0, 0.0, 0.0], radius_m = 0.25, p_kill = 0.3 },
+  { name = "radio", kind = "radio", part = "turret", at = [-0.8, 0.4, 0.2], radius_m = 0.3, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.2, 1.4, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_mid", kind = "track", part = "hull", at = [0.0, 1.4, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.2, 1.4, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.2, -1.4, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_mid", kind = "track", part = "hull", at = [0.0, -1.4, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.2, -1.4, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "commander_periscope", kind = "optics", part = "turret", at = [-0.4, 0.5, 0.67], radius_m = 0.12, p_kill = 0.5, external = true },
+  { name = "gunner_sight", kind = "optics", part = "turret", at = [0.6, 0.45, 0.62], radius_m = 0.1, p_kill = 0.5, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.4, 0.5, -0.30], eye = [-0.4, 0.5, 0.62], hatch = true, eye_open_z = 2.9, exit_s = 6, ports = [[0, 180, 2.5]] },
+  { role = "gunner", part = "turret", seat = [0.3, 0.45, -0.40], eye = [0.5, 0.45, 0.47], exit_s = 10, ports = [[0, 4.5, 7.0]] },
+  { role = "loader", part = "turret", seat = [-0.1, -0.55, -0.40], eye = [-0.1, -0.55, 0.62], hatch = true, eye_open_z = 2.85, exit_s = 6, ports = [[0, 45, 1.0]] },
+  { role = "driver", part = "hull", seat = [2.4, 0.8, 0.85], eye = [2.6, 0.8, 1.75], hatch = true, eye_open_z = 2.3, exit_s = 7, ports = [[0, 30, 1.0]] },
+]
+mounts = [
+  { name = "115 mm U-5TS", part = "turret", at = [1.2, 0.0, 0.30], operator = "gunner", loader = "loader", gun = { rounds = [["115 mm APFSDS 3BM3", 12], ["115 mm HEAT 3BK4", 10], ["115 mm HE OF-18", 18]], load_s = 9.0, lay_s = 5.0 }, dispersion_mrad = 0.30 },
+  { name = "coax PKT", part = "turret", at = [1.15, -0.3, 0.30], operator = "gunner", mg = { weapon = "PKT", rounds = 2500 }, dispersion_mrad = 1.0 },
+]
+
+# BMP-1 (a few with the Syrian brigades in October 1973): 73 mm 2A28 low-pressure gun with an
+# autoloader (7-8 rounds a minute), the 9M14 Malyutka on a rail over the gun (4 carried, loaded
+# by hand through the roof hatch), coaxial PKT. Welded steel 6-33 mm. Crew three (driver,
+# commander behind him, gunner in the one-man turret); the eight dismounts are left out of the
+# slice (no infantry fight on the ridge in it).
+[[platform]]
+name = "BMP-1"
+class = "half_track"
+grade = "C"
+source = "[Zaloga] BMP (NV 12); [WP] BMP-1: dimensions, armour, mobility, armament (C); positions D"
+hull = { length_m = 6.74, width_m = 2.94, height_m = 1.36, clearance_m = 0.39 }
+turret = { length_m = 1.5, width_m = 1.5, height_m = 0.32, ring_x_m = 0.3 }
+mobility = { road_mps = 18.0, cross_mps = 9.0, reverse_mps = 3.0, turn_deg_s = 30, turret_deg_s = 30, max_slope_deg = 30, accel_mps2 = 1.2, mass_t = 13.3, moving_db = 108, idle_db = 92, breach = { hedge = 12.0 }, push_wall_m2 = 0.2, fuel = { capacity_l = 462, road_l_km = 0.8, cross_l_km = 1.5, idle_l_h = 6 } }
+plates = [
+  { part = "hull", face = "front", mm = 7, slope_deg = 80, z = [1.1, 1.75] },
+  { part = "hull", face = "front", mm = 19, slope_deg = 57, z = [0.39, 1.1] },
+  { part = "hull", face = "side", mm = 16, slope_deg = 15 },
+  { part = "hull", face = "rear", mm = 16, slope_deg = 0 },
+  { part = "hull", face = "top", mm = 6 },
+  { part = "hull", face = "bottom", mm = 6 },
+  { part = "turret", face = "front", mm = 23, slope_deg = 42 },
+  { part = "turret", face = "side", mm = 19, slope_deg = 42 },
+  { part = "turret", face = "rear", mm = 13, slope_deg = 30 },
+  { part = "turret", face = "top", mm = 6 },
+]
+components = [
+  { name = "ammo_ring", kind = "ammo", part = "hull", at = [0.3, 0.0, 0.8], radius_m = 0.5, p_kill = 1.0, p_fire = 0.5 },
+  { name = "fuel_doors", kind = "fuel", part = "hull", at = [-2.8, 0.0, 0.9], radius_m = 0.6, p_kill = 1.0, p_fire = 0.4 },
+  { name = "engine", kind = "engine", part = "hull", at = [2.2, -0.5, 1.0], radius_m = 0.6, p_kill = 0.5, p_fire = 0.1 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [2.8, 0.0, 0.8], radius_m = 0.45, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.0, 0.0, 0.2], radius_m = 0.25, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.2, 1.3, 0.4], radius_m = 0.45, p_kill = 0.4, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.2, 1.3, 0.4], radius_m = 0.45, p_kill = 0.4, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.2, -1.3, 0.4], radius_m = 0.45, p_kill = 0.4, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.2, -1.3, 0.4], radius_m = 0.45, p_kill = 0.4, external = true },
+]
+slots = [
+  { role = "commander", part = "hull", seat = [1.2, 0.55, 0.9], eye = [1.3, 0.55, 1.8], hatch = true, eye_open_z = 2.5, exit_s = 6, ports = [[0, 60, 5.0]] },
+  { role = "gunner", part = "turret", seat = [0.0, 0.0, -0.4], eye = [0.3, 0.2, 0.3], hatch = true, eye_open_z = 2.6, exit_s = 6, ports = [[0, 7.5, 6.0]] },
+  { role = "driver", part = "hull", seat = [2.2, 0.55, 0.9], eye = [2.4, 0.55, 1.75], hatch = true, eye_open_z = 2.4, exit_s = 6, ports = [[0, 45, 1.0]] },
+]
+mounts = [
+  { name = "73 mm 2A28", part = "turret", at = [0.75, 0.0, 0.2], operator = "gunner", loader = "gunner", gun = { rounds = [["73 mm HEAT PG-15V", 40]], load_s = 8.0, lay_s = 4.0 }, dispersion_mrad = 1.0 },
+  { name = "coax PKT", part = "turret", at = [0.7, -0.2, 0.2], operator = "gunner", mg = { weapon = "PKT", rounds = 2000 }, dispersion_mrad = 1.0 },
+]

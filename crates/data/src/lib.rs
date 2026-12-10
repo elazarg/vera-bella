@@ -128,7 +128,7 @@ pub type PackFiles = &'static [(&'static str, &'static str)];
 /// Ids of the built-in packs (directories under `data/eras/`; `pack.toml`'s `id`). Adding a
 /// pack is one entry here and its table in the `rb` binary's `crates/harness/src/packs.rs`
 /// (docs/06 §3.1, "Scenarios name their pack").
-pub const BUILTIN: &[&str] = &["1944", "1916", "napoleonic"];
+pub const BUILTIN: &[&str] = &["1944", "1916", "napoleonic", "1973"];
 
 /// The source tree's `data/eras`, where the built-in packs are read from when no embedded
 /// copy is installed (tests, tools): the TOML files are then not a compile-time input of any
