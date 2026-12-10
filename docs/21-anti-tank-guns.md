@@ -89,7 +89,20 @@ camouflaged, servers, pushing, shifting since):
   A dug-in, camouflaged gun is ~1/1,700 of a still tank to find (a tank platoon's ~15 pairs of
   eyes: mean ~4 min at 400 m, ~15 min at 1 km), unseen until it fires; after a round, about as
   visible as a tank. Grade T: the first values (0.3 each, 1/40) let tanks find a dug-in gun at
-  1.1 km within 30 s, before it had fired.
+  1.1 km within 30 s, before it had fired. That estimate counted only a tank platoon's still
+  eyes; the hazard is per observer, and in drill-atgun-assault the ~35 grenadiers walking up and
+  the crews driving on add up (traced, seeds 1-4: every early find was of the gun itself, by
+  `platform_senses`, never through its crew: a grenadier at 1.0-1.3 km or a tank commander at
+  850-900 m, before the gun had fired; the tank then put HE on the gun). Searching for a still,
+  concealed gun on the move goes at `MOVING_SEARCH` (0.2) of the rate of a still observer (a man
+  walking or running, a crewman in a moving vehicle; grade D: "halt to observe" in FM 17-12 and
+  FM 17-30, 1942-43), the muzzle blast excepted: the tanks' overwatch halts are when they find it.
+- **A kill as the enemy reads it** (`platform_senses.rs::seen_dead`). Seen, a vehicle is
+  believed knocked out when it is (wrecked, burning, gun out, crew gone) and also when most of
+  its crew seats are seen empty, its men having bailed out (grade C: the bail-out and the
+  brew-up were how gunners read a kill). Before, a gun went on putting rounds into a tank whose
+  crew had bailed while one wounded man stayed inside (drill-atgun-column: 13 such hits in 8
+  runs, now 0). Not for towed guns or crewless range targets.
 
 A gun is knocked out when wrecked, burning or its gun destroyed, not when its men leave it (it
 can be served again). The men are persons on foot: they are hit by small arms (except through
@@ -109,12 +122,27 @@ A man whose unit owns a gun (and who is not aboard anything) gets the gun drill 
   - **Fire discipline.** Under a hold-fire order (`fire_at_will = false`) he opens on a tank
     showing its flank within `effective_m` (1,200 m Pak 40, 900 m 57 mm) or on any tank inside
     `open_fire_m` (600 m / 400 m), grade D after German Pak teaching and FM 23-75. Once the gun has
-    fired (or is spotted) it engages every tank in range. Targets: the nearest, a front weighted
-    ×1.5; faces its rounds do not beat are not fired at beyond 300 m. APCR first under 500 m.
+    fired (or is spotted) it engages every tank in range, except that under hold fire, or once
+    located, it does not take on a tank showing its front beyond `open_fire_m`: having fired does
+    not free it for a long frontal duel it would lose to the tanks' HE (German teaching: the Pak's
+    main strength opens at 150-300 yd, armour engaged at no more than 800 yd; US Intelligence
+    Bulletin, Feb. 1944, "Notes on German Antitank Tactics"; grade C). Targets: the nearest, a
+    front weighted ×1.5; faces its rounds do not beat are not fired at beyond 300 m. APCR first
+    under 500 m.
   - Beyond the carriage's traverse he has the trail swung.
   - **Spotted.** After firing, rounds on the gun or a tank's gun turned on it (within 0.25 rad)
     mean it has been found. With nothing it may shoot at, he limbers up and displaces 60 m back
     from the threat to cover within 30 m of that point, then comes into action again.
+  - **The attack beaten off.** A gun that has fired from where it stands, and has seen no armour
+    it may engage for `LULL_S` (30 s), changes to an alternate position the same way, once for
+    each place it fought from (grade C for the practice: "As soon as an attack has been
+    repelled, these guns change position", two or three alternate positions prepared for each
+    gun: Intelligence Bulletin, Feb. 1944; US towed tank destroyers the same, primary and
+    alternate positions with routes between them, FM 18-12, 1944). What crews did not manage was
+    the textbook rotation under fire (one gun drawing fire, then withdrawing while another took
+    over): a captured Pak crewman called it unworkable when fire opened at 400 yd (Intelligence
+    Bulletin, Feb. 1945, as summarised on lonesentry.com), so nothing here moves a gun in the
+    middle of a fight it can still fight.
   - At will and with no armour in range, HE at groups of enemy infantry (three within 15 m) within
     800 m.
 - **Guarding the gun** (`GunDrill::guard`). Riflemen and gunners defending within 120 m of a
@@ -142,11 +170,11 @@ Gun crews are persons, so the old rules (HE on infantry, MG at men) still apply 
    mm with a rifle squad beside it; opening range 400 m. Expected (grade D, practice: a concealed gun opening at
    400 m gets one or two tanks before it is found): at least one tank more often than not
    (drills are not in the validation registry; read with `rb run --log`).
-3. `drill-atgun-displace`: a Pak 40 and a 3-inch M5 in shallow pits (not camouflaged) fire on a
-   side-on target at 900 m; their blast shows them to two tanks 1-1.2 km off (frontal, beyond
-   what the guns can beat: M4A3(76)W against the Pak 40, Panthers against the 3-inch), which answer with HE and MG; with nothing left to shoot, the detachment
-   limbers up and pushes back to cover ~60 m behind. Reads: time to limber, push speed, men hit,
-   crew staying.
+3. `drill-atgun-displace`: a Pak 40 and a 3-inch M5 in shallow pits (not camouflaged), under hold
+   fire, fire on a side-on target at 900 m; their blast shows them to two tanks 1-1.2 km off
+   (frontal: M4A3(76)W against the Pak 40, Panthers against the 3-inch), which answer with HE and
+   MG; with nothing left it may shoot at, the detachment limbers up and pushes back to cover ~60 m
+   behind. Reads: time to limber, push speed, men hit, crew staying.
 
 Measured numbers: see §7.
 
@@ -225,23 +253,55 @@ R35's short SA 18 (12 mm at 500 m: it cannot hurt a tank, it fires HE at men) an
 - Its task and target are in `ptask` (the No. 1's: "gun: hold fire", "gun: flank shot", "gun:
   swing the trail", "gun: spotted: limber up and displace", …).
 
+### 7.1 Displacement, the early find, firing on a dead tank (8 seeds each, `rb run --log`)
+
+Before: HEAD 8ea0876; after: the changes of §2 (`MOVING_SEARCH`, `seen_dead`) and §3 (far fronts
+barred under hold fire or once located, the attack beaten off), and drill-atgun-displace under
+hold fire.
+
+| drill | measure | before | after |
+|---|---|---|---|
+| displace | runs with a gun limbering / limberings | 0 / 0 | 8 / 16 |
+| displace | guns knocked out (of 16) | 16 | 16 |
+| displace | runs in which a gun fired on the tanks (1-1.15 km, frontal) | 8 | 0 |
+| column | limberings (8 runs, 16 guns) | 13 | 23 |
+| column | gun hits on a tank most of whose crew had bailed | 13 | 0 |
+| column | tanks knocked out (of 48) | 37 | 40 |
+| assault | 57 mm hit before its first shot | 4 of 8 | 2 of 8 |
+| assault | Pz IV knocked out by the 57 mm (total) | 7 | 9 |
+| la-fiere (16 runs, on e067187) | tanks lost of 3 (band 1.5-3) / bridge holds | 1.31 MISS / 1.00 | 1.19 MISS / 1.00 |
+
+Reading. drill-atgun-displace: every gun now kills its target and then, located (the tanks'
+guns on it, HE coming), limbers up instead of duelling the fronts; but limbering in a pit takes
+90-135 s and the tanks' HE at 1-1.15 km wrecks every gun before it is out (14-136 s): changing
+position under accurate fire fails, as the 1945 bulletin says it did. The beaten-off rule is the
+one that moves guns (drill-atgun-column: both guns limber after the column is shot up). The
+2 remaining early finds in drill-atgun-assault are by halted observers (seed 7: Pz IV 1's
+commander at 1,176 m at 18 s, before the tanks move off). La Fière moves within noise (one
+tank fewer in 16 runs; the 57 mm already opened inside 400 m). Fingerprint (300 s, seeds 1-2):
+kommerscheidt, singling, lanzerath and drill-tank-range identical; drill-atgun-column differs.
+
 ## 9. Open issues
 
 - La Fière: the tanks-lost band is missed (1.25-1.31 over 16 runs) because the 57 mm stops the
   column ~375 m out and the wreck blocks the causeway; the mine necklace (in since 476f0ad) is
   never reached. Whether the gun's sight down the causeway, its fire discipline or the tanks'
   answer to a wreck on a causeway is wrong is not yet traced.
-- Drill-atgun-assault: the Pz IV find a dug-in camouflaged 57 mm at ~900 m before it fires more
-  often than the concealment factors (~1/1,700 of a still tank) suggest; whether the crew
-  (persons on foot, seen by infantry rules and reported) or the gun gives it away is not yet
-  traced.
+- Drill-atgun-assault, traced (§2): the gun, not its crew, gave it away, to many observers on
+  the move; now 2 of 8 runs (halted observers) against 4 of 8.
 - One HE hit on the shield (6-8 mm against an HE round's 15 mm "penetration") always perforates
   and usually puts the breech out; plausible for a direct hit, but there is no partial damage.
-- A served gun keeps firing at a tank already knocked out until the crew's belief catches up.
+- Firing on a dead tank: fixed for a bail-out or a fire seen (§2 `seen_dead`); a tank perforated
+  with its crew dead inside is knocked out at once, but one with its crew alive and still aboard
+  is fired on until they bail out or it burns (as German gunners did).
+- A limbered gun is rarely pushed far: in drill-atgun-column the men stop after 2-3 m (the
+  servers drop to none, most likely going flat under the tanks' fire; not traced) and the No. 1
+  brings it into action where it stands after 30 s (no "moved by hand" in 16 runs, before or
+  after).
+- Under HE from tanks it cannot answer, a located crew limbers (and is wrecked doing it, §7.1);
+  taking cover in the pit and moving in a lull is not modelled.
 - The R35 commander fires his own MP 40 from the hatch at 600 m (existing crew rules).
 - No 57 mm HE (historically right for June 1944), so the 57 mm cannot answer infantry.
-- Displacement is rare: the detachment displaces only when spotted with nothing it may shoot at;
-  in drill-atgun-displace the crews judge the answering tanks beatable and fight on.
 - The lead change in `fire_mount` alters all vehicle gunnery at moving vehicles (Kommerscheidt,
   Singling and the tank drills): their bands and fingerprints were not rerun here (a full
   validate is needed; ~10-15 CPU-min for the vehicle battles).

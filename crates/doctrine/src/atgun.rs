@@ -38,6 +38,15 @@ pub const DISPLACE_COVER_M: f64 = 30.0;
 /// Pushing that makes no headway for this long is given up: the gun is brought into action
 /// where it stands (grade D).
 pub const STUCK_S: f64 = 30.0;
+/// Changing position once the attack is beaten off (grade C for the practice: "As soon as an
+/// attack has been repelled, these guns change position", with two or three alternate positions
+/// prepared for each gun: US Intelligence Bulletin, February 1944, "Notes on German Antitank
+/// Tactics"; US towed tank-destroyer practice the same: primary and alternate positions with
+/// routes between them, FM 18-12, 1944). A gun that has fired and has seen no armour it may
+/// engage for `LULL_S` takes the attack as over and goes to an alternate position (grade D).
+pub const LULL_S: f64 = 30.0;
+/// ... if it fired within this, s (its blast was the last thing that showed it; grade D).
+pub const MOVE_AFTER_FIRE_S: f64 = 600.0;
 /// High explosive at enemy infantry: a group of this many within 15 m, within this range, m.
 pub const HE_GROUP: usize = 3;
 pub const HE_INF_M: f64 = 800.0;
@@ -60,6 +69,11 @@ pub struct GunDrill {
     displacing: Option<V2>,
     /// Pushing without headway since (and from where).
     stuck: Option<(Time, V2)>,
+    /// Last time it had armour it might engage, and since when he has seen it in action here
+    /// (every man of the detachment keeps it: a No. 1 taking over knows it too). A gun changes
+    /// position once for each engagement it fought from a place.
+    last_target: Time,
+    in_action_since: Option<Time>,
     last_guard_fire: Time,
 }
 
@@ -74,6 +88,7 @@ impl GunDrill {
         let t = obs.t;
         self.commanding = false;
         self.target = None;
+        if g.mode != GunMode::InAction { self.in_action_since = None; } else if self.in_action_since.is_none() { self.in_action_since = Some(t); }
         if matches!(me.nerve, NerveState::FallingBack | NerveState::Broken) || v.knocked_out || !v.gun_ok { self.why = "gun: left it"; return None }
         if me.nerve == NerveState::Pinned {
             self.why = "gun: pinned at the gun";
@@ -148,9 +163,18 @@ impl GunDrill {
         // Fire discipline: under a hold-fire order, a flank within the effective range or any
         // armour inside the opening range; once revealed, every tank in range.
         let revealed = fired_lately || self.spotted_at.is_some();
-        let may = |x: &(f64, ContactKey, V2, f64, bool, bool)| fire_at_will || revealed || x.0 < g.open_fire_m || (!x.4 && x.0 < g.effective_m);
+        // Under hold fire, or located (answered by fire, a tank's gun on it), a gun does not
+        // take on tanks showing their front beyond its opening range: having fired does not
+        // free it for a long frontal duel it would lose to their HE (German teaching kept the
+        // Pak's main strength for 150-300 yd and a flank, and engaged armour at no more than
+        // 800 yd: Intelligence Bulletin, Feb. 1944; grade C). Located, it changes position
+        // instead (below).
+        let far_front_barred = self.spotted_at.is_some() || !fire_at_will;
+        let may = |x: &(f64, ContactKey, V2, f64, bool, bool)| !(far_front_barred && x.4 && x.0 >= g.open_fire_m)
+            && (fire_at_will || revealed || x.0 < g.open_fire_m || (!x.4 && x.0 < g.effective_m));
         let target = armour.iter().filter(|x| may(x) && (x.5 || x.0 < HOPELESS_M))
             .min_by(|a, b| (a.0 * if a.4 { 1.5 } else { 1.0 }).total_cmp(&(b.0 * if b.4 { 1.5 } else { 1.0 })));
+        if target.is_some() { self.last_target = t; }
         let m = v.mounts.first();
         if let (Some(&(r, key, pos, _, front, _)), Some(m)) = (target, m) {
             let bearing = (pos - v.pos).angle();
@@ -166,15 +190,17 @@ impl GunDrill {
             self.why = if front { "gun: engage tank" } else { "gun: flank shot" };
             return Some(acts)
         }
-        // Spotted with nothing in reach to fight: displace if the men can move it.
-        if self.spotted_at.is_some() && g.servers >= g.min_men && self.displacing.is_none() && armour.iter().all(|x| !may(x)) {
+        // Spotted with nothing in reach to fight, or the attack it fired on beaten off: displace
+        // (to an alternate position) if the men can move it.
+        let beaten_off = self.in_action_since.is_some_and(|s| g.last_fired > s) && t - g.last_fired < MOVE_AFTER_FIRE_S && t - g.last_fired >= LULL_S && t - self.last_target >= LULL_S;
+        if (self.spotted_at.is_some() || beaten_off) && g.servers >= g.min_men && self.displacing.is_none() && armour.iter().all(|x| !may(x)) {
             let threat = obs.belief.threat_bearing.map(V2::from_angle)
                 .or_else(|| obs.belief.vehicles.iter().filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out).min_by(|a, b| a.pos.dist(v.pos).total_cmp(&b.pos.dist(v.pos))).map(|c| (c.pos - v.pos).norm()))
                 .unwrap_or(V2::from_angle(v.heading));
             let alt = obs.map.clamp(v.pos - threat * DISPLACE_M);
             let alt = obs.map.cover_near(alt, v.pos + threat * 300.0, DISPLACE_COVER_M).unwrap_or(alt);
             self.displacing = Some(alt);
-            self.why = "gun: spotted: limber up and displace";
+            self.why = if self.spotted_at.is_some() { "gun: spotted: limber up and displace" } else { "gun: attack beaten off: to an alternate position" };
             acts.push(Act::Emplace(false));
             return Some(acts)
         }

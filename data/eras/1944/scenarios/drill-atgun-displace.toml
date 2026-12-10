@@ -2,7 +2,9 @@
 # action in a shallow pit, not camouflaged, has a crewless range target side-on at 900 m; two
 # tanks off its front, frontal (their front plate beats the gun's rounds at that range, so it
 # does not engage them: M4A3(76)W at 1,150 m against the Pak 40, Panthers at 1,000 m against the
-# 3-inch), hold the line (defend, fire at will). The gun kills its target; its blast
+# 3-inch), hold the line (defend, fire at will). The guns are under hold fire (a flank within
+# their effective range, anything inside their opening range): fire discipline, not the crews'
+# reading of the tanks' armour, keeps them off the tanks' fronts. The gun kills its target; its blast
 # shows it to the tanks, which answer with HE and MG; with nothing left it may shoot at, the
 # detachment limbers up and pushes it back to cover ~60 m behind (a bocage hedge), then comes
 # into action again, unless the crew goes to ground or leaves the gun under the HE. Lane 1 a
@@ -67,7 +69,7 @@ side = "german"
 at = [1000, 200]
 facing = "north"
 dug_in = true
-order = { task = "defend", pos = [1000, 200] }
+order = { task = "defend", pos = [1000, 200], fire_at_will = false }
 
 [[platform]]
 label = "Target 1, side-on, 900 m"
@@ -102,7 +104,7 @@ side = "us"
 at = [3000, 200]
 facing = "north"
 dug_in = true
-order = { task = "defend", pos = [3000, 200] }
+order = { task = "defend", pos = [3000, 200], fire_at_will = false }
 
 [[platform]]
 label = "Target 2, side-on, 900 m"

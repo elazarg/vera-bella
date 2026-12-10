@@ -29,6 +29,15 @@ pub const FEAR_R_M: f64 = 300.0;
 /// A vehicle seen within this range is recognised by type (a Panther from a Pz IV), m (grade T:
 /// crews and infantry were trained on silhouettes; beyond ~1.5 km only "a tank").
 pub const RECOGNISE_M: f64 = 1500.0;
+/// A still, concealed towed gun (docs/21 §2) is found by deliberate search: an observer on the
+/// move (a man walking or running, a crewman in a moving vehicle) searches for one at this
+/// share of the rate of a still observer (grade D: the halt to observe of tank and infantry
+/// teaching, "halt, observe, then move", FM 17-12 and FM 17-30, 1942-43; detection of small
+/// low-contrast targets from moving vehicles is a fraction of that from the halt in later
+/// field trials). Its muzzle blast is seen moving or not. Before this, the German platoon's
+/// ~35 men walking up and the tank crews driving on found a dug-in, camouflaged 57 mm at
+/// 850-1,300 m in 2 of 4 runs before it fired (drill-atgun-assault, seeds 1-4).
+pub const MOVING_SEARCH: f64 = 0.2;
 
 /// Tank fright by training and situation (docs/15): green troops (3 months' training) ×1.6,
 /// trained (8 months) ×1, veterans (12 months) ×0.6, interpolated; ×0.5 in a hole or trench
@@ -43,6 +52,23 @@ fn tank_fear_k(w: &rb_core::World, i: usize) -> f64 {
     let at = |ws: &Option<rb_core::person::WeaponState>| ws.as_ref().is_some_and(|ws| w.catalogue.weapon(ws.ty).class == rb_core::data::WeaponClass::AntiTank && ws.loaded + ws.spare > 0);
     let means = if at(&p.kit.weapon) || at(&p.kit.second) { 0.7 } else { 1.0 };
     train * hole * means
+}
+
+/// What an observer takes for a kill before the vehicle is knocked out in truth (docs/21 §9): it
+/// burns, or most of its crew are seen to have bailed out (grade C: the bail-out and the
+/// "brew-up" were how gunners and tank crews read a kill; a perforation alone was not seen for
+/// certain, and German gunners fired on until a tank burned or was abandoned). Before, a gun
+/// went on putting rounds into a tank whose crew had bailed while one wounded man stayed
+/// inside (drill-atgun-column seed 1: two more Pak 40 rounds into Sherman 2). Not for towed
+/// guns (their men are never aboard) or crewless range targets.
+fn seen_dead(w: &rb_core::World, pl: &Platform) -> bool {
+    if pl.gun.is_some() || pl.target || pl.knocked_out { return pl.knocked_out }
+    let ty = w.catalogue.platform(pl.ty);
+    // (the crew's seats only: passengers dismounting is not a bail-out; a man who bails out
+    // leaves his seat empty)
+    let seats = ty.slots.iter().filter(|s| s.role != SlotRole::Passenger).count();
+    let aboard = pl.crew.iter().enumerate().filter(|(k, c)| c.is_some_and(|c| w.aboard_of(c).is_some()) && ty.slots.get(*k).is_none_or(|s| s.role != SlotRole::Passenger)).count();
+    pl.burning.is_some() || (seats > 0 && 2 * aboard < seats)
 }
 
 impl Sim {
@@ -60,6 +86,7 @@ impl Sim {
             let side = p.side;
             // Ports of a crewman buttoned up: (world bearing, half width, magnification).
             let ports = view_ports(&self.w, p);
+            let on_the_move = match my { Some(pid) => self.w.platform(pid).speed.abs() > 0.5, None => p.vel.len() > 0.5 };
             let mut seen: Vec<VehicleContact> = vec![];
             let mut fear = 0.0;
             for j in 0..self.w.platforms.len() {
@@ -89,7 +116,7 @@ impl Sim {
                             // the muzzle blast and the dust it raises give it away.
                             if let (Some(gs), Some(spec)) = (&pl.gun, ty.gun) {
                                 rate *= spec.conceal_open.v() * if gs.dug_in { spec.conceal_dug.v() } else { 1.0 } * if gs.camouflaged { spec.conceal_camo.v() } else { 1.0 };
-                                if t - pl.last_fired < spec.blast_s.v() { rate *= spec.blast_mult.v() / FIRING_MULT_SEEN; }
+                                if t - pl.last_fired < spec.blast_s.v() { rate *= spec.blast_mult.v() / FIRING_MULT_SEEN; } else if on_the_move { rate *= MOVING_SEARCH; }
                             }
                             let mut rng = Rng::stream(self.w.seed, &[tag::PLATFORM, 0x5EE, i as u64, j as u64, self.w.tick]);
                             visible = rng.chance(1.0 - (-rate * dt_p).exp());
@@ -120,7 +147,7 @@ impl Sim {
                     last_seen: if visible { t } else { last.as_ref().map_or(-1e9, |v| v.last_seen) },
                     last_heard: if heard { t } else { last.as_ref().map_or(-1e9, |v| v.last_heard) },
                     last_fired: if visible && t - pl.last_fired < dt_p + 0.1 || heard && t - pl.last_fired < dt_p + 0.1 { pl.last_fired } else { last.as_ref().map_or(-1e9, |v| v.last_fired) },
-                    knocked_out: if visible { pl.knocked_out } else { last.as_ref().is_some_and(|v| v.knocked_out) },
+                    knocked_out: if visible { pl.knocked_out || seen_dead(&self.w, pl) } else { last.as_ref().is_some_and(|v| v.knocked_out) },
                     type_name: if visible && r < RECOGNISE_M { Some(ty.name) } else { last.as_ref().and_then(|v| v.type_name) } });
                 if visible && enemy && my.is_none() && !pl.knocked_out && ty.class.armoured() && r < FEAR_R_M { fear += FEAR_PER_S * dt_p * (1.0 - r / FEAR_R_M); }
             }
