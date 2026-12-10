@@ -9,6 +9,8 @@ use crate::stats::{self, Outcome, RunSummary};
 use crate::Sim;
 use rb_core::terrain::Terrain;
 
+pub const FORMATION_PERCEPTION_VARIANT: &str = "formation_perception";
+
 #[derive(Clone)]
 pub struct Experiment {
     pub sc: Scenario,
@@ -33,7 +35,11 @@ impl Experiment {
         let mut w = (self.sc.build)(&self.cfg, terrain);
         w.log.verbose = verbose;
         let ctrls = crate::default_controllers(&w);
-        let mut sim = Sim::new(w, crate::default_models(), ctrls);
+        let mut models = crate::default_models();
+        if self.cfg.variant(FORMATION_PERCEPTION_VARIANT) {
+            models.senses = Box::new(rb_senses::HumanSenses::with_formation_perception(true));
+        }
+        let mut sim = Sim::new(w, models, ctrls);
         sim.policy.enabled = self.lod;
         sim
     }

@@ -224,6 +224,10 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &mut Noticed, members: 
                     }
                 }
             }
+            Percept::SawFormation(mark) if !mark.friendly => {
+                let d = mark.pos - me;
+                threat_add(s, d.angle(), kc.keep_seen, Some(d.len()), true, t);
+            }
             Percept::SawFriend { who, pos, down, cues } => {
                 if who == my_id || down { continue }
                 if cues.level >= Detail::L1 { visible += 1; }

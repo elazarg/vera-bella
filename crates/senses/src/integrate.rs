@@ -24,6 +24,23 @@ struct Cues {
     friends_routing: f64,
 }
 
+#[derive(Default)]
+struct FlightCount {
+    seen: u32,
+    fleeing: u32,
+}
+
+impl FlightCount {
+    fn observe(&mut self, fleeing: bool) {
+        self.seen += 1;
+        self.fleeing += u32::from(fleeing);
+    }
+
+    fn fraction(&self) -> f64 {
+        if self.seen == 0 { 0.0 } else { self.fleeing as f64 / self.seen as f64 }
+    }
+}
+
 /// Context about a person's surroundings read from the world before mutating them.
 struct Ctx {
     /// Rallying weight (leadership, halved if the leader is pinned himself) of the best leader
@@ -185,30 +202,10 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
                 nt.clear();
                 crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, true);
                 let mut keys = 0u32;
-                let mut cues = update_belief(p, ps, ib, t, dt, &mut keys, nt);
+                let mut cues = update_belief(p, ps, ib, t, dt, &mut keys, nt, ctx.close_order);
                 if keys > 0 { made.push((i, keys)); }
-                {
-                    let (mut seen, mut fleeing) = (0u32, 0u32);
-                    for x in ps {
-                        if let Percept::SawFriend { pos, down: false, cues: c, .. } = x {
-                            if !pos.dist_le(p.pos, k::ROUT_SEE_R_M.v()) { continue }
-                            seen += 1;
-                            if c.display == rb_core::ports::Display::Fleeing { fleeing += 1; }
-                        }
-                    }
-                    cues.friends_routing = if seen > 0 { fleeing as f64 / seen as f64 } else { 0.0 };
-                }
                 if ctx.close_order {
                     cues.friends_fell_near = nt.friends_newly_down.iter().filter(|x| x.1.dist_le(p.pos, k::CO_SHOCK_R_M.v())).count() as u32;
-                    let (mut seen, mut fleeing) = (0u32, 0u32);
-                    for x in ps {
-                        if let Percept::SawFriend { pos, down: false, cues: c, .. } = x {
-                            if !pos.dist_le(p.pos, k::CO_SHOCK_R_M.v()) { continue }
-                            seen += 1;
-                            if c.display == rb_core::ports::Display::Fleeing { fleeing += 1; }
-                        }
-                    }
-                    cues.friends_fleeing = if seen > 0 { fleeing as f64 / seen as f64 } else { 0.0 };
                 }
                 let members: &[PersonId] = units.get(p.unit.0 as usize).map_or(&[], |u| u.members.as_slice());
                 crate::situation::update(p, ps, nt, members, &unit_leaders, ctx.cohesion, cues.isolated, t, &kc);
@@ -349,13 +346,14 @@ fn upsert_friend(b: &mut Belief, fidx: &mut [u32], who: PersonId, pos: V2, at: T
     }
 }
 
-fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f64, made: &mut u32, nt: &mut Noticed) -> Cues {
+fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f64, made: &mut u32, nt: &mut Noticed, close_order: bool) -> Cues {
     let me = p.pos;
     let my_side = p.side;
     let my_id = p.id;
     let my_unit = p.unit;
     let b = &mut p.belief;
     let mut cues = Cues::default();
+    b.formations.clear();
     for c in b.contacts.iter_mut() { c.visible = false; }
     // Contact index (person keys, first wins) and the synthetic contacts in ascending order.
     nt.synth.clear();
@@ -366,6 +364,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
         if c.key.0 & SYNTH_KEY_BASE != 0 { nt.synth.push(j as u32); }
     }
 
+    let (mut routing, mut shock) = (FlightCount::default(), FlightCount::default());
     for x in ps {
         match *x {
             Percept::Saw { key, pos, err_m, side, posture: _, firing, down, class, cues: pcues } => {
@@ -407,7 +406,12 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                     }
                 }
             }
-            Percept::SawFriend { who, pos, down, .. } => {
+            Percept::SawFriend { who, pos, down, cues: friend } => {
+                if !down {
+                    let fleeing = friend.display == rb_core::ports::Display::Fleeing;
+                    if pos.dist_le(me, k::ROUT_SEE_R_M.v()) { routing.observe(fleeing); }
+                    if close_order && pos.dist_le(me, k::CO_SHOCK_R_M.v()) { shock.observe(fleeing); }
+                }
                 let prevs = crate::situation::friend_ix(&nt.fidx, &b.friends, who).map(|i| b.friends[i].status);
                 let status = if down { Some(FriendStatus::Down) } else if prevs == Some(FriendStatus::Down) { Some(FriendStatus::Ok) } else { None };
                 upsert_friend(b, &mut nt.fidx, who, pos, t, status);
@@ -519,12 +523,16 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
             Percept::SawFire { .. } | Percept::SawThrow { .. } => {}
             // Vehicles: rb-senses `platforms` (their own list in the belief).
             Percept::SawPlatform { .. } | Percept::HeardPlatform { .. } => {}
+            Percept::SawFormation(mark) => b.formations.push(mark),
             Percept::SawElement { unit, pos, extent_m, strength, down, posture } => {
                 let m = ElementMark { unit, pos, extent_m, strength, down, posture, at: t };
                 match b.elements.iter_mut().find(|e| e.unit == unit) { Some(e) => *e = m, None => b.elements.push(m) }
             }
         }
     }
+
+    cues.friends_routing = routing.fraction();
+    cues.friends_fleeing = shock.fraction();
 
     for r in ib {
         if r.msg.sender_side != my_side { continue }

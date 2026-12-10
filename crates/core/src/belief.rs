@@ -57,12 +57,44 @@ pub struct ElementMark {
     pub at: Time,
 }
 
+/// Rough visual magnitude for an unresolved group. Individual contacts represent people
+/// who can be picked out separately.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ApparentSize {
+    Several,
+    Dozens,
+    Many,
+}
+
+impl ApparentSize {
+    pub fn for_group(count: usize) -> Self {
+        match count {
+            0..=11 => Self::Several,
+            12..=35 => Self::Dozens,
+            _ => Self::Many,
+        }
+    }
+}
+
+/// What one observer can make out of a compact section of a formed body.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FormationMark {
+    pub pos: V2,
+    pub extent_m: f64,
+    /// Recognized as friendly. Other bodies may be unidentified.
+    pub friendly: bool,
+    pub size: ApparentSize,
+    pub motion: crate::ports::RelDir,
+}
+
 #[derive(Clone, Default)]
 pub struct Belief {
     pub contacts: Vec<Contact>,
     pub friends: Vec<FriendMark>,
     /// Friendly units last seen as groups (one mark per unit).
     pub elements: Vec<ElementMark>,
+    /// Formations as they appeared on the last look.
+    pub formations: Vec<FormationMark>,
     /// Orders this person holds (as received, possibly incomplete).
     pub orders: Vec<Order>,
     /// Time of the last incoming fire noticed.
@@ -94,6 +126,7 @@ impl std::fmt::Debug for Belief {
         let mut d = f.debug_struct("Belief");
         d.field("contacts", &self.contacts).field("friends", &self.friends).field("elements", &self.elements).field("orders", &self.orders)
             .field("under_fire_at", &self.under_fire_at).field("threat_bearing", &self.threat_bearing).field("situation", &self.situation).field("incoming", &self.incoming);
+        if !self.formations.is_empty() { d.field("formations", &self.formations); }
         if !self.vehicles.is_empty() { d.field("vehicles", &self.vehicles); }
         if !self.commands.is_empty() { d.field("commands", &self.commands); }
         if !self.mines.is_empty() { d.field("mines", &self.mines); }

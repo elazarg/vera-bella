@@ -23,6 +23,8 @@ pub enum Percept {
     /// `pos`: centre of the group; `extent_m`: its radius about that centre; `strength`: men in
     /// it (`down` of them casualties); `posture`: that of most of them.
     SawElement { unit: UnitId, pos: V2, extent_m: f64, strength: u16, down: u16, posture: Posture },
+    /// Saw a formed body as one impression, with a rough extent and quantity.
+    SawFormation(crate::belief::FormationMark),
     /// Saw a line of fire: a tracer line (`from` = where it starts, roughly) or only strikes
     /// kicking up dust around `toward` (`from` = None: the shooter is not placed).
     SawFire { from: Option<V2>, toward: V2, class: Option<WeaponClass> },

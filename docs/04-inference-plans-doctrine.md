@@ -64,7 +64,14 @@ Rules:
 
 ### 2.2 Cost
 
-There are 80–200 men, with about 10 relevant friends each within 150 m. Friend cues are cheap: no detection hazard is needed within about 50 m by day (he knows where his neighbours are). Beyond that, the existing line-of-sight cache is reused. Cue levels are a few comparisons per pair. Budget: under 30 µs per call for 40v40.
+Friend cues come from sight or hearing. A nearby voice or footfall can reveal presence, while
+reading posture and movement requires sight. Per-observer caches reuse those readings between
+looks. Dense battles still pay for many pairs and for passing their observations to inference.
+
+The [formation perception pilot](05-performance.md#formation-perception-pilot) allows a
+distant close-order body to be seen as one impression with rough size, extent and motion.
+Small sets can be recognized rapidly when the people can be picked out individually. A dense
+group calls for a coarser judgment, especially when only part of it can be seen.
 
 ---
 

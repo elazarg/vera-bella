@@ -12,6 +12,7 @@ mod pairs;
 mod rows;
 pub mod par;
 mod thrown;
+mod formations;
 
 #[cfg(test)]
 mod fixtures;
@@ -123,6 +124,8 @@ struct ShotSrc {
 /// update, and suppression/stress nerve dynamics.
 #[derive(Debug, Default)]
 pub struct HumanSenses {
+    formation_perception: bool,
+    formations: formations::Formations,
     n: usize,
     /// Per observer: his pair state (tracks, sight cache, friend cues; sparse, `rows`) and
     /// vision bookkeeping.
@@ -233,6 +236,7 @@ struct ObsState {
 /// Scratch of one thread of the observer loop, and what it collects for the merge.
 #[derive(Clone, Debug, Default)]
 struct Scratch {
+    grouped: Vec<bool>,
     pairs: pairs::Scratch,
     /// Friends of the current observer within the friend ranges (index, range²).
     fnear: Vec<(u32, f64)>,
@@ -489,6 +493,10 @@ fn lit_ranges(r: f64, light: f64) -> (f64, f64, f64) {
 }
 
 impl HumanSenses {
+    pub fn with_formation_perception(enabled: bool) -> Self {
+        Self { formation_perception: enabled, ..Self::default() }
+    }
+
     pub fn new() -> Self { Self::default() }
 
     /// Same as `World::smoke_transmittance`, with the clouds' ground heights cached per call.
@@ -712,10 +720,12 @@ impl HumanSenses {
         // comrades within the friend ranges are visited, in ascending index as in the full loop.
         let max_r = k::MAX_VISUAL_RANGE.v();
         pi.build_enemy_grid(max_r);
+        if self.formation_perception { self.formations.rebuild(w, sched, &tg); }
         self.clearance.prepare(&w.terrain);
         let light = k::LIGHT_DAY.v();
         let cx = Look {
             w, sched, tg: &tg, pi, ground: &self.ground, clr: &self.clearance, smoke_ix: &self.smoke_ix, gstat: &self.gstat,
+            formations: &self.formations,
             opaque_depth: self.opaque_depth, smoke_born: self.smoke_born, calls: self.calls,
             light,
             // No cue on a man is read beyond this range (posture, rush: 400 m; an MG firing: 350 m).
@@ -747,6 +757,7 @@ struct Look<'a> {
     clr: &'a clearance::Clearance,
     smoke_ix: &'a rb_core::smokeindex::SmokeIndex,
     gstat: &'a [(u16, u16, Posture)],
+    formations: &'a formations::Formations,
     opaque_depth: f64,
     smoke_born: f64,
     calls: u64,
@@ -814,11 +825,15 @@ impl Look<'_> {
                 None => if step.wrapping_sub(1) == u32::MAX { let i = row.slot(t as usize); row.fseen[i] = step; },
             }
         }
+        self.formations.observe(self, o, eye, row, &mut sc.grouped, &mut sc.los, out);
         // Friends in range: cues read in `friend_pass` below, out of this hot loop. The leader
         // of an Element reads only his own men among those carried by Elements; other
         // Elements he sees as groups (`friend_pass`).
         let own = coarse_observer(w, obs).then_some(obs.unit.0 + 1);
-        pi.friends_near(o, &mut sc.fnear, own.map_or(pairs::Carried::All, pairs::Carried::Own), &mut sc.pairs);
+        pi.friends_near(o, &mut sc.fnear, own.map_or(pairs::Carried::All, pairs::Carried::Own));
+        if !sc.grouped.is_empty() {
+            sc.fnear.retain(|&(t, _)| self.formations.uses_individual(t as usize, &sc.grouped));
+        }
         for &(t, _) in &sc.fnear {
             let i = row.slot(t as usize);
             if row.fseen[i] != step.wrapping_sub(1) { row.fdwell[i] = f64::NAN; }
@@ -839,6 +854,10 @@ impl Look<'_> {
         let enemies = if grouped { sc.pairs.escratch.as_slice() } else if near { sc.pairs.ecand.as_slice() } else { all };
         for &t in enemies {
             let t = t as usize;
+            if !self.formations.uses_individual(t, &sc.grouped) {
+                row.drop_track(t);
+                continue;
+            }
             let tgt = &tg[t];
             let d = tgt.pos - obs.pos;
             let r2 = d.len2();

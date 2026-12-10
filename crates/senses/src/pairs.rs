@@ -1,21 +1,23 @@
-//! Per-step structure-of-arrays snapshot of the people and a uniform spatial hash for the pair
+//! Per-step structure-of-arrays snapshot of the people and a uniform spatial grid for the pair
 //! loops of perception (performance only; docs/05-performance.md §10).
 //!
 //! The vision pass used to visit every (observer, target) pair and branch on side, presence and
 //! range per pair. It now visits, per observer: the present men of the other sides (one list per
 //! side, ascending), and his comrades within the friend ranges, found by scanning his side's list
-//! or, for a large side, by a uniform spatial hash. Candidates always come in ascending person
+//! or, for a large side, by a uniform spatial grid. Candidates always come in ascending person
 //! index, so the order of percepts, cache updates, random draws and float accumulation is the
 //! one of the full loop: results are identical bit for bit.
 //!
 //! Members of an Element unit who are carried by it (the kernel's INACTIVE persons, P9) are kept
-//! out of the side lists and the hash: they are grouped per unit with a bounding circle
+//! out of the side lists and grid: they are grouped per unit with a bounding circle
 //! (`Elem`), so a pass that does not need them man by man pays one test per unit
 //! (docs/05-performance.md §12). Without such men every list is what it was.
 
-/// Above this many present men on a side, comrades are found with the spatial hash; below it a
+use std::collections::BTreeMap;
+
+/// Above this many present men on a side, comrades are found with the spatial grid; below it a
 /// scan of the side's list is cheaper (no gathering and sorting of candidates).
-pub(crate) const HASH_MIN_SIDE: usize = 96;
+pub(crate) const FRIEND_GRID_MIN: usize = 96;
 
 /// An observer's enemies are gathered from the enemy grid only when his side's list of enemies
 /// has at least this many men (and the grid then holds fewer than half of them near him).
@@ -38,12 +40,12 @@ pub(crate) struct PairIndex {
     pub enemies: Vec<Vec<u32>>,
     /// Men out of action (never a target).
     pub absent: Vec<u32>,
-    /// Spatial hash: cell size (>= the largest friend range), bucket count - 1, bucket starts
-    /// and the persons in each bucket (ascending), for sides of HASH_MIN_SIDE or more.
+    /// Cell size (at least the largest friend range).
     cell: f64,
-    mask: u64,
-    start: Vec<u32>,
-    items: Vec<u32>,
+    /// Candidate list index by observer. Small sides use their whole side list.
+    friend_cell_of: Vec<Option<usize>>,
+    /// Sorted friendly candidates from the cell and its eight neighbours.
+    friend_cells: Vec<Vec<u32>>,
     /// Per person: 1 + index in `elems` of the Element group he is carried in, 0 if he is not.
     pub elem_of: Vec<u32>,
     /// Element groups, by ascending key (the caller's unit index + 1), and their members
@@ -67,8 +69,6 @@ pub(crate) struct Scratch {
     pub escratch: Vec<u32>,
     /// The candidates of the last `enemies_near` query, ascending.
     pub ecand: Vec<u32>,
-    /// A hash query's candidates.
-    cand: Vec<u32>,
 }
 
 /// The carried members of one Element unit: key, side, centre, radius about it, members.
@@ -90,12 +90,6 @@ pub(crate) enum Carried {
     All,
     /// Only those of the group with this key (the leader of that Element: his own men).
     Own(u32),
-}
-
-#[inline]
-fn bucket(cx: i64, cy: i64, side: u8, mask: u64) -> usize {
-    let h = (cx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (cy as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F) ^ (side as u64).wrapping_mul(0x1656_67B1_9E37_79F9);
-    ((h ^ (h >> 29)) & mask) as usize
 }
 
 impl PairIndex {
@@ -133,32 +127,41 @@ impl PairIndex {
             if ns > 2 { e.sort_unstable(); }
             self.enemies[s] = e;
         }
-        // Spatial hash over the men of the large sides.
         self.cell = cell;
-        let hashed: usize = self.by_side.iter().filter(|l| l.len() >= HASH_MIN_SIDE).map(|l| l.len()).sum();
-        self.start.clear(); self.items.clear();
-        if hashed == 0 { return }
-        let nb = (2 * hashed).next_power_of_two();
-        self.mask = nb as u64 - 1;
-        self.start.resize(nb + 1, 0);
-        for l in self.by_side.iter().filter(|l| l.len() >= HASH_MIN_SIDE) {
-            for &i in l {
-                let (cx, cy) = self.cell_of(self.x[i as usize], self.y[i as usize]);
-                self.start[bucket(cx, cy, self.side[i as usize], self.mask) + 1] += 1;
+        self.build_friend_cells();
+    }
+
+    fn build_friend_cells(&mut self) {
+        self.friend_cell_of.clear();
+        self.friend_cell_of.resize(self.x.len(), None);
+        if self.by_side.iter().all(|ids| ids.len() < FRIEND_GRID_MIN) { return }
+
+        // Include observer cells even if all their occupants are carried by Elements.
+        let mut cells = BTreeMap::new();
+        for (i, &side) in self.side.iter().enumerate() {
+            if self.by_side.get(side as usize).is_none_or(|ids| ids.len() < FRIEND_GRID_MIN) {
+                continue;
             }
+            let (x, y) = self.cell_of(self.x[i], self.y[i]);
+            let next = cells.len();
+            let (index, targets) = cells.entry((side, x, y)).or_insert_with(|| (next, Vec::new()));
+            self.friend_cell_of[i] = Some(*index);
+            if self.listed[i] { targets.push(i as u32); }
         }
-        for b in 0..nb { self.start[b + 1] += self.start[b]; }
-        self.items.resize(hashed, 0);
-        let mut fill: Vec<u32> = self.start[..nb].to_vec();
-        // Persons inserted in ascending index (side lists are ascending, sides in turn): each
-        // bucket's run is ascending within a side.
-        for l in self.by_side.iter().filter(|l| l.len() >= HASH_MIN_SIDE) {
-            for &i in l {
-                let (cx, cy) = self.cell_of(self.x[i as usize], self.y[i as usize]);
-                let b = bucket(cx, cy, self.side[i as usize], self.mask);
-                self.items[fill[b] as usize] = i;
-                fill[b] += 1;
+        if self.friend_cells.len() < cells.len() {
+            self.friend_cells.resize_with(cells.len(), Vec::new);
+        }
+        for (&(side, x, y), (index, _)) in &cells {
+            let candidates = &mut self.friend_cells[*index];
+            candidates.clear();
+            for dy in -1..=1 {
+                for dx in -1..=1 {
+                    if let Some((_, targets)) = cells.get(&(side, x + dx, y + dy)) {
+                        candidates.extend_from_slice(targets);
+                    }
+                }
             }
+            candidates.sort_unstable();
         }
     }
 
@@ -270,8 +273,8 @@ impl PairIndex {
 
     /// Comrades of `o` within their friend range (`r² <= lim2[t]`), with r², ascending: what the
     /// full pair loop pushed to `fnear`. Men carried by Elements are included as `carried` says.
-    pub fn friends_near(&self, o: usize, out: &mut Vec<(u32, f64)>, carried: Carried, sc: &mut Scratch) {
-        self.friends_near_listed(o, out, sc);
+    pub fn friends_near(&self, o: usize, out: &mut Vec<(u32, f64)>, carried: Carried) {
+        self.friends_near_listed(o, out);
         if self.elems.is_empty() { return }
         let (ox, oy, side) = (self.x[o], self.y[o], self.side[o]);
         let n0 = out.len();
@@ -292,40 +295,20 @@ impl PairIndex {
         if out.len() > n0 { out.sort_unstable_by_key(|x| x.0); }
     }
 
-    /// `friends_near` over the side lists and the hash (men not carried by an Element).
-    fn friends_near_listed(&self, o: usize, out: &mut Vec<(u32, f64)>, sc: &mut Scratch) {
+    /// `friends_near` over the side lists and grid (men not carried by an Element).
+    fn friends_near_listed(&self, o: usize, out: &mut Vec<(u32, f64)>) {
         out.clear();
         let (ox, oy, side) = (self.x[o], self.y[o], self.side[o]);
         let s = side as usize;
         let Some(list) = self.by_side.get(s) else { return };
-        let test = |t: u32, out: &mut Vec<(u32, f64)>| {
-            let t = t as usize;
-            if t == o { return }
-            // Same arithmetic as (tgt.pos - obs.pos).len2().
+        let candidates = self.friend_cell_of[o].map_or(list, |cell| &self.friend_cells[cell]);
+        for &target in candidates {
+            let t = target as usize;
+            if t == o { continue }
             let (dx, dy) = (self.x[t] - ox, self.y[t] - oy);
             let r2 = dx * dx + dy * dy;
-            if r2 <= self.lim2[t] { out.push((t as u32, r2)); }
-        };
-        if list.len() < HASH_MIN_SIDE || self.start.is_empty() {
-            for &t in list { test(t, out); }
-            return
+            if r2 <= self.lim2[t] { out.push((target, r2)); }
         }
-        let cand = &mut sc.cand;
-        cand.clear();
-        let (cx, cy) = self.cell_of(ox, oy);
-        let mut seen = [usize::MAX; 9];
-        let mut k = 0;
-        for dy in -1..=1 { for dx in -1..=1 {
-            let b = bucket(cx + dx, cy + dy, side, self.mask);
-            // Neighbouring cells may share a bucket: gather each bucket once.
-            if seen[..k].contains(&b) { continue }
-            seen[k] = b; k += 1;
-            for &t in &self.items[self.start[b] as usize..self.start[b + 1] as usize] {
-                if self.side[t as usize] == side { cand.push(t); }
-            }
-        } }
-        cand.sort_unstable();
-        for &t in cand.iter() { test(t, out); }
     }
 }
 
@@ -333,7 +316,7 @@ impl PairIndex {
 mod tests {
     use super::*;
 
-    /// The hash and the list scan give exactly the brute-force friend set, in ascending order.
+    /// The grid and the list scan give exactly the brute-force friend set, in ascending order.
     #[test]
     fn friends_near_matches_brute_force() {
         let mut rng = rb_core::Rng::stream(7, &[1]);
@@ -343,11 +326,10 @@ mod tests {
                 (i % 17 != 5, rng.range(-900.0, 900.0), rng.range(-300.0, 2500.0), (i % 2) as u8, lim * lim, 0)
             }).collect();
             let mut pi = PairIndex::default();
-            let mut sc = Scratch::default();
             pi.build(people.iter().copied(), 150.0 * (1.0 + 1e-6) + 1e-3);
             let mut got = Vec::new();
             for o in 0..n {
-                pi.friends_near(o, &mut got, Carried::All, &mut sc);
+                pi.friends_near(o, &mut got, Carried::All);
                 let want: Vec<(u32, f64)> = (0..n).filter(|&t| t != o && people[t].0 && people[t].3 == people[o].3).filter_map(|t| {
                     let (dx, dy) = (people[t].1 - people[o].1, people[t].2 - people[o].2);
                     let r2 = dx * dx + dy * dy;
@@ -415,11 +397,11 @@ mod tests {
         let (mut got, mut want) = (Vec::new(), Vec::new());
         for o in 0..n {
             if people[o].5 != 0 { continue }
-            pi.friends_near(o, &mut got, Carried::All, &mut sc);
-            pf.friends_near(o, &mut want, Carried::All, &mut sc);
+            pi.friends_near(o, &mut got, Carried::All);
+            pf.friends_near(o, &mut want, Carried::All);
             assert_eq!(got, want, "observer {o}");
             let own = 3 + 7 * (o % 2) as u32;
-            pi.friends_near(o, &mut got, Carried::Own(own), &mut sc);
+            pi.friends_near(o, &mut got, Carried::Own(own));
             let w2: Vec<(u32, f64)> = want.iter().copied().filter(|&(t, _)| people[t as usize].5 == 0 || people[t as usize].5 == own).collect();
             assert_eq!(got, w2, "observer {o}, own group");
             assert!(pi.enemies_with_groups(o, 1200.0, &mut sc));
