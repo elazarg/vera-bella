@@ -160,6 +160,20 @@ and tg still sequential; 1.5 volley hearing not started.
 - Close-order army selection (per army) and the senses `close_order` flag (per unit) can disagree.
 - Napoleonic drummers carry the messenger trait; open-order runner logic would grab them.
 - Deputy saw a fallen leader through a 3 m bank at 25 m (succession test note) — check sight
-  through banks at short range.
+  through banks at short range. Cause found 2026-12-10: rb-senses `friend_pass` delivers a
+  `SawFriend` for every comrade within FRIEND_RANGE (60 m; 150 m for a man upright) with his
+  true position and `down` flag, sight line or not ("known by sight and sound"); a man who falls
+  drops to the 60 m range and out of the list. A P3 leak in the senses, not in the observation
+  builder: presence and falls behind a bank are known at once. Open (perception model change;
+  every scenario moves).
+- Observation builder read truth (review 938cc52 §1), fixed 2026-12-10: subordinate leaders,
+  a leader's superior, subordinate units' able roles and the runners on offer were the world's;
+  refusals told a far runner's state and believed friends' true state. Now beliefs and the
+  briefed roster (docs/01 §6.1; test `observations`). Remaining: the true map unless
+  `believed_maps` (D9); message ids are a global count (bookkeeping only); kernel "who leads"
+  (`acting_leader`, which also decides `is_leader`) passes over a routed leader by truth and
+  keeps an able leader his deputy believes out.
+- The end of a run was checked in six loops (run, replay, facing, two drill runners, the
+  exercises), fixed 2026-12-10: `Experiment::advance` (review 938cc52 §3).
 - Staleness constants count perception calls, not seconds (`senses/lib.rs:228-232`); harmless at
   fixed rates, wrong under multi-rate stepping.

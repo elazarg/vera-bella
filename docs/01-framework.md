@@ -136,6 +136,24 @@ enum Act {
 
 The observation type is the enforcement point for P3: a controller is never handed anything else.
 
+The type restricts what a controller reads; the code that builds the observation decides whose
+knowledge each field is (review 938cc52 §1). Every field is the person's own: his body and kit as
+felt, what his senses delivered, the messages that reached him, his beliefs, and a billet view
+built from the briefed roster (units, their succession lists and roles) and his beliefs. Who
+leads another unit, which of its men can still act, and which runners are within call come from
+his friend marks and from the successions reported to him; a successor's first report upward is
+"I have command" (`Report::Command`). Whether he himself leads follows the kernel's succession
+rule, which waits for his own belief that those before him are out. The action menu is part of
+the observation too: an act is a request (§6.2), and a refusal reveals only what he could see (a
+runner within call; comrades within 40 m, believed ones beyond). The check is a pair of worlds
+that differ in one remote fact: his observations and choices must be identical until something
+he perceives or receives differs, and the difference must trace to that receipt
+(`crates/sim/tests/observations.rs`). Known remaining truth in the observation: the true map
+unless the terrain rules turn believed maps on (docs/09 D9), the crew state inside his own
+vehicle (seen from inside), message ids (a running count of utterances, used only to pair a
+reply with its message), and in the percepts the presence and fall of comrades within 60 m (150 m
+for a man upright) whatever the sight line (rb-senses `friend_pass`; docs/09 §5).
+
 ### 6.2 Three layers inside one person
 
 | Layer | Owned by | Examples |

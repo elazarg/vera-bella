@@ -124,7 +124,7 @@ so the seat stays at §3. The points below hold regardless and are kept here.
 
 **Do now (they fix behaviour for AI as well as for a future seat):**
 
-- **Observations must not leak truth.** `Controller::step(&Observation)` restricts what a
+- **Done 2026-12-10 (`ec07721`): observations must not leak truth.** `Controller::step(&Observation)` restricts what a
   controller reads, but whoever builds the observation decides whose knowledge it is.
   `Views::billet_view` takes a subordinate unit's acting leader and its able roles from the world
   (the "M1 shortcut"), so a parent learns of a distant succession before any report arrives.
@@ -132,10 +132,23 @@ so the seat stays at §3. The points below hold regardless and are kept here.
   paired worlds: change a remote fact in one world only. The two observations — including the
   action menu, since availability also reveals facts — must be identical until a receipt or
   observation could carry the change, and the difference must then trace to that receipt.
-- **One owner for "advance a tick and check the end".** `Experiment::run`, the replay loop and the
+  *Done:* the billet view's leaders of other units, their able roles and the runners on offer
+  come from the briefed roster and the person's beliefs; a successor reports "I have command"
+  (`Report::Command`); refusals reveal only what he could see. Paired-world test
+  `crates/sim/tests/observations.rs`; audit and what remains in docs/01 §6.1 and docs/09 §5.
+  Behaviour (xab 16 seeds, validate 4-8 runs, all bands as before): Lanzerath refusals +130 a
+  run (z 2.7; mostly "friend in line of fire": a comrade fallen unseen still blocks fire),
+  messages -46 (z -2.6), US incapacitated 3.0 → 2.0 (z -1.8); hedgerow-company US
+  incapacitated 11.3 → 8.8 (z -2.0), German rounds -9 % (z -2.1); Kommerscheidt and Maida
+  within noise (Maida's sustained-melee MISS is unchanged; its gap-at-break 8.4 → 11.6 m, now
+  inside the band).
+- **Done 2026-12-10 (`7529836`): one owner for "advance a tick and check the end".** `Experiment::run`, the replay loop and the
   facing diagnostic each re-implement the end check. Give `Experiment` one advance-and-check
   operation; callers sample the completed tick at their own rate. Raw stepping stays for probes.
   Extend the run/batch/replay parity test with a last-tick intervention and a terminal sample.
+  *Done:* `Experiment::advance`; run, replay, facing, drill and exercise loops use it;
+  `Experiment::step` stays for probes. Fingerprint IDENTICAL; test
+  `a_last_tick_intervention_reaches_every_runner_and_the_terminal_sample`.
 - **Results say how a fact got there.** For a claim about knowledge, record whether the fact was
   briefed at setup, observed or received, and when. The trace already marks setup adoptions with
   a sentinel message id. Example: formed bodies are briefed at setup, while the relay drill
