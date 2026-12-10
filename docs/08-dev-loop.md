@@ -40,7 +40,7 @@ tools/rbq status | log ID | cancel ID...
 Options: one source (`--rev REV` | `--with FILE...` | `--bin PATH`; default `--rev HEAD`, the
 last commit); `--cpus C` (default 1, 4 for the pool commands batch / validate / gallery / drill /
 facing / lodcheck / fingerprint / xab / validate-quick, the whole budget for tests), `--mem-mb M`,
-`--priority P` (higher first), `--name N`, `--no-cache`, `--exclusive`. `rbq run run --scenario
+`--priority P` (response ratio × 2^P), `--name N`, `--no-cache`, `--exclusive`. `rbq run run --scenario
 X` works without `--`. `rbq wait` prints the paths of the job's stdout and stderr and its exit
 status; `rbq run` prints the output itself (`-q`: no queue chatter).
 
@@ -68,9 +68,17 @@ How it works:
   600 + 400 × cpus MB. The peak is measured over the job's whole process tree (`/proc`, every
   0.25 s) and from `rb`'s own `peak RSS` line; learned values are in `~/.cache/rbq/mem.json`.
   A job alone on the machine is always admitted.
-- **Order**: priority, then submission. Smaller jobs may start ahead of one that does not fit
-  (backfill) until it has waited 60 s (`RBQ_BACKFILL_S`); an `--exclusive` job stops backfill at
-  once, waits for the running jobs to end, and runs alone.
+- **Order**: highest response ratio next (HRRN): the queued job with the largest
+  (waited + expected) / expected × 2^priority goes first (`--priority` clamped to ±4, so it
+  speeds a job up without letting a stream of urgent jobs starve the rest). The expected run time is learned per
+  command, like memory: a moving average of past wall times in `mem.json`, scaled by cores for a
+  rough match. Defaults are a test 600 s, a build 240 s, anything else 300 s; `rbq status` shows
+  the expected time and the ratio. Short jobs (one drill, a cropped validate) therefore overtake
+  long ones, as in shortest-job-first. A long job's ratio grows as it waits, so it cannot
+  starve: once it has waited k times its length it outranks every fresh job. Running jobs are
+  never pre-empted, since a killed simulation loses its work. Smaller jobs may start ahead of the
+  head job when it does not fit (backfill) until it has waited 60 s (`RBQ_BACKFILL_S`). An
+  `--exclusive` job stops backfill at once, waits for the running jobs to end, and runs alone.
 - **Result cache.** Deterministic commands (run, batch, validate, cqb, drill, lodcheck, ab,
   trace, facing, fingerprint-one; not with `--out`) are looked up in `~/.cache/rb-runs` under the
   same key as `rb memo` (versioned "rb-cache-key v2": the binary's bytes, the kind, the

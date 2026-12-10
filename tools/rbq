@@ -15,8 +15,12 @@ SOURCE (default: --rev HEAD, the last commit, without anybody's uncommitted chan
   --with FILE...      HEAD plus these working-tree files, copied when submitted (your edits only)
   --bin PATH          a ready binary, copied when submitted
 JOB OPTIONS:
-  --name N  --cpus C  --mem-mb M  --priority P (higher first, default 0)  --no-cache
+  --name N  --cpus C  --mem-mb M  --priority P (ratio x 2^P, default 0)  --no-cache
   --exclusive         run alone: nothing else is admitted while it runs (for timings; never cached)
+
+Order: highest response ratio next, (waited + expected) / expected x 2^priority (clamped to +-4), with the
+expected run time learned per command (mem.json): short jobs go first, and a long one gains rank as it
+waits, so nothing starves. Running jobs are never pre-empted.
 
 A scheduler daemon (one at most: flock) is started by the first command that needs it and exits
 after RBQ_IDLE_S (300) idle seconds. It builds each distinct source once (tools/refbin.sh, after
@@ -366,12 +370,44 @@ def ensure_daemon():
 
 def mem_key(job):
     a = job["args"]
+    if job["kind"] == "test":
+        return "test " + " ".join(a), "test"  # a whole-workspace test and a one-crate test differ
     if job["kind"] != "rb":
         return job["kind"], job["kind"]
     sc = next((a[i + 1] for i in range(len(a) - 1) if a[i] in ("--scenario", "--era", "--pack")), "")
     rough = f"{a[0] if a else ''} {sc}".strip()
     exact = " ".join(a) + f" @{job['cpus']}"
     return exact, rough
+
+
+DEFAULT_S = {"test": 600, "build": 240}  # expected run time when nothing is learned yet, s
+
+
+def expected_s(mem, job):
+    """Expected run time of a job, s: learned from earlier jobs with the same command (exact, then
+    the rough scenario key scaled by cores), else a default by kind."""
+    exact, rough = mem_key(job)
+    if mem.get(exact, {}).get("wall"):
+        return max(5.0, mem[exact]["wall"])
+    r = mem.get(rough, {})
+    if r.get("wall"):
+        return max(5.0, r["wall"] * max(1, r.get("cpus", 1)) / max(1, job["cpus"]))
+    return DEFAULT_S.get(job["kind"], 300)
+
+
+def order_key(mem, job, t):
+    """Admission order: highest response ratio next (HRRN), scaled by the priority (boost):
+    (waited + expected) / expected. Short jobs go first, as in shortest-job-first, but a long job's
+    ratio grows while it waits, so it cannot starve (a job that has waited as long as it will run
+    ranks with a fresh job; one that has waited k times its length beats any fresh job of ratio < k+1)."""
+    e = expected_s(mem, job)
+    return (-boost(job) * ((t - job["submitted"]) + e) / e, job["id"])
+
+
+def boost(job):
+    """--priority P multiplies the response ratio by 2^P (P clamped to -4..4) instead of ranking
+    above everything, so a stream of high-priority jobs cannot starve the rest either."""
+    return 2.0 ** max(-4, min(4, job["priority"]))
 
 
 class Daemon:
@@ -384,6 +420,8 @@ class Daemon:
         self.idle_since = now()
         self.last_gc = 0
         self.blocked_since = {}
+        if not any("wall" in v for v in self.mem.values()):
+            self.seed_walls()
         self.log("daemon started", f"pid {os.getpid()}, cpus {CPU_BUDGET} (cores {self.free_cores}), mem {MEM_BUDGET} MB")
         os.makedirs(SRCS, exist_ok=True)
         for key in os.listdir(SRCS):
@@ -443,13 +481,26 @@ class Daemon:
             return int(m["peak"] * max(1.0, j["cpus"] / max(1, m["cpus"])) * 1.25) + 50
         return {"test": 3000, "build": 1500}.get(j["kind"], 600 + 400 * j["cpus"])
 
-    def learn(self, j, peak):
-        if not peak:
+    def learn(self, j, peak, wall=None):
+        if not peak and not wall:
             return
         for k in mem_key(j):
             old = self.mem.get(k, {"peak": 0})
-            self.mem[k] = {"peak": round(max(peak, old["peak"] * 0.8), 1), "cpus": j["cpus"], "t": int(now())}
+            ent = {"peak": round(max(peak or 0, old["peak"] * 0.8), 1), "cpus": j["cpus"], "t": int(now())}
+            if wall:
+                # Run time: a moving average (the same command can be cropped differently).
+                ent["wall"] = round(wall if not old.get("wall") else 0.5 * old["wall"] + 0.5 * wall, 1)
+            elif old.get("wall"):
+                ent["wall"] = old["wall"]
+            self.mem[k] = ent
         write_json(os.path.join(HOME, "mem.json"), self.mem)
+
+    def seed_walls(self):
+        """First start with run-time learning: learn run times from the job records still kept."""
+        for n in sorted((int(x) for x in os.listdir(JOBS) if x.isdigit())):
+            j = load_job(str(n))
+            if j and j.get("state") == "done" and j.get("wall") and not j.get("cached"):
+                self.learn(j, j.get("peak_mb"), j["wall"])
 
     def spawn(self, ent, cmd, cwd, env, outdir, cpus):
         cores = self.free_cores[:max(1, cpus)]
@@ -525,7 +576,7 @@ class Daemon:
         if res and res["rc"] == 0 and out:
             s.update(state="ready", bin=out["bin"], fnv=out["fnv"], built=now(), wall=res.get("wall"))
             if s.get("build"):
-                self.learn({"kind": "build", "args": [], "cpus": len(s["cores"])}, res.get("peak_mb"))
+                self.learn({"kind": "build", "args": [], "cpus": len(s["cores"])}, res.get("peak_mb"), res.get("wall"))
             self.log(f"source {s['label']} ready in {res.get('wall', 0):.1f} s (peak {res.get('peak_mb')} MB)")
         else:
             s.update(state="failed", failed=now())
@@ -578,7 +629,7 @@ class Daemon:
         if os.path.exists(os.path.join(job_dir(j["id"]), "cancel")):
             return self.finish(j, "cancelled", res["rc"])
         if res["rc"] == 0:
-            self.learn(j, res.get("peak_mb"))
+            self.learn(j, res.get("peak_mb"), res.get("wall"))
             cp = cache_path(j, self.srcs.get(j["source"]["key"], {}).get("fnv", "")) if j["kind"] == "rb" else None
             if cp:
                 try:
@@ -647,12 +698,13 @@ class Daemon:
                         os.utime(cp)
                         self.finish(j, "done", 0, None)
 
-        # Admission, highest priority first; later jobs may backfill unless one waits too long.
+        # Admission in HRRN order (order_key); later jobs may backfill unless one waits too long.
         cu, mu = self.usage()
         avail = meminfo().get("MemAvailable", 10**6)
         lockbusy = any(e.get("lockuser") for e in self.running())
         reserve = False
-        for j in sorted((j for j in self.jobs.values() if j["state"] == "queued"), key=lambda j: (-j["priority"], j["id"])):
+        t = now()
+        for j in sorted((j for j in self.jobs.values() if j["state"] == "queued"), key=lambda j: order_key(self.mem, j, t)):
             if j["kind"] == "test":
                 src = None
                 if lockbusy:
@@ -953,8 +1005,12 @@ def cmd_status():
         print(f"  {j['id']:>5}  {fmt_dur(now() - j['started']):>8}  cores {','.join(map(str, j.get('cores', [])))}  ~{j.get('mem_est')} MB  {j['name']}  [{j['source']['label']}]")
     q = [j for j in live if j["state"] == "queued"]
     print(f"queued ({len(q)}):")
-    for j in sorted(q, key=lambda j: (-j["priority"], j["id"])):
-        print(f"  {j['id']:>5}  waiting {fmt_dur(now() - j['submitted']):>8}  prio {j['priority']}  cpus {j['cpus']}  {j['name']}  [{j['source']['label']}]")
+    mem = read_json(os.path.join(HOME, "mem.json"), {})
+    t = now()
+    for j in sorted(q, key=lambda j: order_key(mem, j, t)):
+        e = expected_s(mem, j)
+        print(f"  {j['id']:>5}  waiting {fmt_dur(t - j['submitted']):>8}  ~{fmt_dur(e):>7}  ratio {boost(j) * ((t - j['submitted']) + e) / e:5.1f}"
+              f"  prio {j['priority']}  cpus {j['cpus']}  {j['name']}  [{j['source']['label']}]")
     done = [j for j in jobs if j["state"] in TERMINAL][-10:]
     print("recent:")
     for j in done:
