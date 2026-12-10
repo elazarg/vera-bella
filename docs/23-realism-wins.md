@@ -37,3 +37,30 @@ fall known, no cues; the wall gone: seen). `smoke_blocks_friend_cues_and_what_th
 expects no percept of a comrade 30 m off behind smoke (before: his presence without cues).
 
 Measured: see §1.1.
+
+### 1.1 Measured (paired seeds, `rb xab`, 2836fc7 → 8de6e53)
+
+| scenario (seeds) | metric | before | after | z |
+|---|---|---:|---:|---:|
+| lanzerath (16) | US incapacitated | 2.00 | 4.75 | +2.4 |
+| | German incapacitated | 37.6 | 33.9 | −1.9 |
+| | attacker/defender loss ratio (of means) | 18.8 | 7.1 | |
+| | acts refused | 431 | 254 | −2.5 |
+| | US rounds fired | 4382 | 3413 | −3.6 |
+| | hit range, m | 165 | 106 | −3.3 |
+| brecourt (16)\* | German incapacitated | 5.81 | 4.31 | −2.2 |
+| | US incapacitated | 8.75 | 8.88 | +0.3 |
+| raid-1916 (16)\* | German incapacitated | 19.3 | 14.2 | −3.1 |
+| | British wounded | 18.5 | 14.9 | −3.1 |
+| | Germans who gave themselves up | 6.3 | 4.3 | −2.7 |
+| maida-1806 (8)\* | every casualty metric | | | \|z\| < 1.7 |
+
+\* measured on the first version of the fix, which still read the cues of a comrade within
+20 m through a wall (corrected before the commit; the Lanzerath row is the committed code).
+
+Lanzerath (fault 7 of this round): the loss ratio had gone to ~18 after the observation fix
+(ec07721) against ~6 historically (Wijers: 92 German against ~15 US over the day). With comrades
+known only by sense, the US men in their log-covered holes no longer know at once where every
+neighbour is, and the German base of fire and assault platoons no longer refresh one another's
+true positions over the pasture: fewer refusals, more fire reaching the holes, and the ratio is
+back to ~7 (band 4-100 met before and after). See §7 for the refusals themselves.

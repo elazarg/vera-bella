@@ -164,8 +164,9 @@ and tg still sequential; 1.5 volley hearing not started.
   `SawFriend` for every comrade within FRIEND_RANGE (60 m; 150 m for a man upright) with his
   true position and `down` flag, sight line or not ("known by sight and sound"); a man who falls
   drops to the 60 m range and out of the list. A P3 leak in the senses, not in the observation
-  builder: presence and falls behind a bank are known at once. Open (perception model change;
-  every scenario moves).
+  builder: presence and falls behind a bank are known at once. Fixed 2026-12-10 (docs/23 §1):
+  heard within FRIEND_HEAR_M (20 m), seen with a sight line, placed by his voice, or reported;
+  Lanzerath's loss ratio ~19 -> ~7 (historical ~6).
 - Observation builder read truth (review 938cc52 §1), fixed 2026-12-10: subordinate leaders,
   a leader's superior, subordinate units' able roles and the runners on offer were the world's;
   refusals told a far runner's state and believed friends' true state. Now beliefs and the

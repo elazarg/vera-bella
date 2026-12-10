@@ -150,9 +150,11 @@ that differ in one remote fact: his observations and choices must be identical u
 he perceives or receives differs, and the difference must trace to that receipt
 (`crates/sim/tests/observations.rs`). Known remaining truth in the observation: the true map
 unless the terrain rules turn believed maps on (docs/09 D9), the crew state inside his own
-vehicle (seen from inside), message ids (a running count of utterances, used only to pair a
-reply with its message), and in the percepts the presence and fall of comrades within 60 m (150 m
-for a man upright) whatever the sight line (rb-senses `friend_pass`; docs/09 §5).
+vehicle (seen from inside), and message ids (a running count of utterances, used only to pair a
+reply with its message). Comrades reach the percepts only through a sense (fixed 2026-12-10,
+docs/23 §1): heard within 20 m, seen with a sight line, placed where they spoke, or reported;
+before, every comrade within 60 m (150 m upright) was given with his true position and fall
+whatever the sight line.
 
 ### 6.2 Three layers inside one person
 
