@@ -268,12 +268,42 @@ impl LinearWork {
     }
     /// The same work traversed the other way.
     pub fn flipped(&self) -> LinearWork { LinearWork { a: self.b, b: self.a, ..*self } }
-    /// Point at distance `s` along the work where a man stands in it: on a trench, the nearest
-    /// place inside the cut (its trace zig-zags about the axis); else on the line.
+    /// Point at distance `s` along the work where a man stands in it: on a trench, on the centre
+    /// line of the cut nearest the axis (its trace zig-zags about the axis); else on the line.
+    /// (Before 2026-12-10 the nearest place inside the cut: 0.1 m inside its edge, so a man
+    /// coming from the other side stopped at his destination's 0.3 m arrival margin still on the
+    /// lip, outside the trench, and never got in: Brécourt seed 4, the lead pair "rushing" for
+    /// 10 s on the spot at the trench end while the Gruppe grenaded it.)
     pub fn point_in(&self, map: &Terrain, s: f64) -> V2 {
         let p = self.point(s);
-        if self.trench { map.snap_into_cut(p, 4.0).unwrap_or(p) } else { p }
+        if !self.trench {
+            return p;
+        }
+        let Some(q) = map.snap_into_cut(p, 4.0) else { return p };
+        // the cut's centre there: midway between its two edges, found by snapping from either
+        // side of the axis (each snap lies just inside the edge nearest it)
+        let n = self.dir().perp() * 4.0;
+        match (map.snap_into_cut(q + n, 4.5), map.snap_into_cut(q - n, 4.5)) {
+            (Some(e1), Some(e2)) if map.excavation_at(e1.lerp(e2, 0.5)).is_some() => e1.lerp(e2, 0.5),
+            _ => q,
+        }
     }
+}
+
+/// Where a man at `from` gets into the nearest cut within `reach` m: a place a full half-width
+/// inside its near edge (about its centre line), not the nearest point of it. `snap_into_cut`
+/// gives a point 0.1 m inside the edge, and a man walks to within 0.3 m of his destination: he
+/// stopped 0.2 m short, on the lip, and was "in" the trench only as far as his orders went
+/// (Brécourt 2026-12-10: most of the assault team lay on the lip at the trench end, where they
+/// could not see into the bay and the Gruppe leader in it, on his fire step, shot them).
+pub(crate) fn step_into_cut(map: &Terrain, from: V2, reach: f64) -> Option<V2> {
+    let q = map.snap_into_cut(from, reach)?;
+    if q.dist(from) < 1e-6 {
+        return Some(q);
+    }
+    let half = map.excavation_at(q).map_or(0.0, |e| (0.5 * e.width_m - 0.1).max(0.0));
+    let c = q + (q - from).norm() * half;
+    Some(if map.excavation_at(c).is_some() { c } else { q })
 }
 
 /// A trench shorter than this is not cleared as a linear work, m.

@@ -112,6 +112,57 @@ the defenders below the parapet throw at the men they see at the lip. Not yet tr
 attackers throw so few (whether their grenade needs a bay in sight, or their stocks). That is
 the next thing to look at, with the German grenade stocks in the scenario.
 
+**Grenades traced (round of 2026-12-10, later).** The US men carry 4 grenades each (the Germans
+2-3), so stocks are not the cause. They throw few because: the entry grenade is thrown once per
+man per order, only from 8-25 m, not when pinned, never from inside the cut, at most two per
+point and none after the first burst; in the trench only the lead pair throws, and only at an
+enemy at least 8 m off in the same bay (3 m round a traverse); otherwise `grenade_target` needs
+a contact seen within 15 s and placed within 8 m, and a German crouched below his parapet is
+not seen. The Germans in the cut see the US men at the lip and the entry and throw at them.
+Trace seed 2: the team halted on the lip, outside the cut, could not see the Gruppe leader
+(MP 40) crouched 5 m along the first bay, and he shot them: 15 hits at 4-8 m, none back.
+
+**Changes kept** (doctrine only; grade and source at each constant):
+- The pair rushing along a bay fires on the move at a visible enemy within CLEAR_RUSH_FIRE_M
+  (20 m, D; FM 7-10 and FM 21-100: assault fire), instead of running past him unable to fire.
+- The assistant leader goes last in the clearing roster (FM 7-10: he brings up the rear).
+- A clearing spot is reached when the man is in the cut, not on its lip 1.5 m from the spot
+  (`at_spot`); clearing and entry spots are the centre of the cut (`LinearWork::point_in`,
+  `ground::step_into_cut`), not 0.1 m inside its far edge, where the 0.3 m arrival margin left
+  men "rushing" on the lip.
+- A man outside a cut grenades a defender in it whom he heard fire within the close-return
+  window and placed within HEARD_GRENADE_ERR_M (4 m, D), if within his prone reach: the answer
+  to a man firing from below a parapet is a grenade (FM 21-100).
+- Prone throwing reach is scaled by the thrower's weapon handling everywhere it is checked
+  (`prone_reach`): a wounded prone man retried an out-of-reach throw every step (274 refusals
+  in seed 4).
+- The final assault goes straight for the objective when the way to the entry would follow a
+  wall higher than 1.5 m crossed more than 8 m from the objective (`wall_short_of`, D): in seed 2
+  a rifleman ran north along the wrong side of the N-S hedgerow, held short of it by the kernel.
+
+**Measured** (`rb validate --only brecourt`, 32 runs, HEAD a331694 → with all the above):
+taken 0.00 → 0.00 (band ≥ 0.5), US incapacitated 8.75 → 8.66 (2-8), German incapacitated
+5.41 → 4.78 (15-40), ratio 0.62 → 0.55 (≥ 2). No significant change. The traces show each fix
+doing its work (seed 4: the team gets into the trench and kills the Gruppe leader, the MG 42
+gunner and his number 2; seed 1: the cascade of shaken Germans who give up), but in most seeds
+the team is still ground down at the entry by the Gruppe leader and the MG 42 crew at 2-13 m.
+raid-1916 (16 runs): back out 0.06 → 0.44, prisoners 8.4 → 5.4, raiders' loss 0.42 → 0.44,
+defenders incapacitated 22.2 → 17.4 (noisy). cqb (16 runs): duels and traverse unchanged; pair
+88 → 81 %, pair-grenade 88 → 100 %, pair-supported 75 → 56 %, team 56 → 50 %, team-supported
+69 → 62 %.
+
+**Tried and dropped.** Grenade, then rush: no assault-fire pauses in the final assault until
+6 s after the entry grenades burst (the team took 13-20 s over the last 20 m and came in one
+at a time after the burst). Seed 2: the Gruppe leader killed at 1:33, US 7 / German 4
+incapacitated, but the MG 42 gunner then shot the men at 9-14 m as before; not measured at 32 runs
+(the queue was full); not committed.
+
+**Still open.** The entry is a 4 m gate in the N-S hedgerow from an assault position behind it,
+so the team arrives in file whatever the drill; the base of fire never suppresses the MG pit at
+the trench's western end; the German 1944 doctrine's prone_throw_m (17 m) exceeds the M24's
+prone reach (~15 m). Next: the approach (a second gap, or the team abreast along the hedge) and
+the base of fire's target at the MG pit, rather than the drill in the trench.
+
 ## 3. Weather, light and barrel heat (realism survey)
 
 A world now carries weather (`World::weather`: rain in mm/h; ground normal, dusty, wet or mud) and

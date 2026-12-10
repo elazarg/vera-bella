@@ -59,6 +59,12 @@ const CLOSE_RETURN_FIRE_M: f64 = 25.0;
 /// grenade is dropped into a hole a few metres off; FM 21-100, 1941, trench and dugout clearing;
 /// whether the thrower is clear is still checked against the burst, `burst_reaches`).
 const MIN_THROW_M: f64 = 8.0;
+/// The clearing pair fires on the move at an enemy it sees within this distance (`clear_drill`),
+/// m (grade D: a bay and the next, the reach of fire from the hip along a trench).
+const CLEAR_RUSH_FIRE_M: f64 = 20.0;
+/// An enemy in a cut placed by his fire alone (`grenade_target`) is grenaded only when placed
+/// within this error, m (grade D: about the radius within which a burst in a 1.2 m cut disables).
+const HEARD_GRENADE_ERR_M: f64 = 4.0;
 const CUT_MIN_THROW_M: f64 = 3.0;
 /// Close assault on a man in a position (`close_assault`, `give_up`): an enemy believed within
 /// CLOSE_ASSAULT_ENEMY_M of him (seen, or heard firing within CLOSE_ASSAULT_HEARD_S and placed
@@ -960,9 +966,20 @@ impl Individual {
                         let abreast = to_world(lp, h, off);
                         let ahead = (abreast - me.pos).dot(V2::from_angle(h)) > 1.0 && sit.leader.is_some_and(|_| self.leader_going(obs));
                         let mut to = if ahead { abreast } else { lane };
+                        // A wall across my lane short of the objective (a hedgerow between the
+                        // assault position and the enemy) is passed at its gap on the way to the
+                        // objective itself, not taken for my place: a lane point just beyond a
+                        // hedge is read by the body as "at the hedge" (kernel `walls`, NEAR_M),
+                        // and at Brécourt a man of the team ran north along the wrong side of the
+                        // N-S hedgerow to its corner and lay there 20 s while the others went in
+                        // through the gate one by one (seed 4). Grade C: the assault goes onto the
+                        // objective by the way open to it (FM 7-10, 1944; the bocage gaps, docs/03).
+                        if obs.map.rules.walls_block && wall_short_of(obs.map, me.pos, to, obj) {
+                            to = obj;
+                        }
                         // into the cut if the objective lies in one (`squad::assault`, Final)
                         if in_cut(obs.map, obj) && !in_cut(obs.map, me.pos) && me.pos.dist(obj) <= 12.0 {
-                            if let Some(e) = obs.map.snap_into_cut(me.pos, 8.0) { to = e; }
+                            if let Some(e) = crate::ground::step_into_cut(obs.map, me.pos, 8.0) { to = e; }
                         }
                         plan.go(to, Pace::Rush, 75, "final assault: rushing in with the leader");
                         self.assault_fire = true;
@@ -1087,7 +1104,13 @@ impl Individual {
                 obs.belief.friend(m).is_none_or(|f| f.status == FriendStatus::Ok || (f.status == FriendStatus::Pinned && obs.t - f.at > 30.0))
             }
         };
-        let men: Vec<PersonId> = b.unit_members.iter().copied().filter(|&m| Some(m) != b.unit_leader && Self::alive(obs, m)).filter(|&m| m == me.id || obs.belief.friend(m).is_none_or(|f| f.status != FriendStatus::Wounded)).collect();
+        let mut men: Vec<PersonId> = b.unit_members.iter().copied().filter(|&m| Some(m) != b.unit_leader && Self::alive(obs, m)).filter(|&m| m == me.id || obs.belief.friend(m).is_none_or(|f| f.status != FriendStatus::Wounded)).collect();
+        // The assistant leader is not named to the lead pair: he keeps the rear of the party and
+        // takes over if the leader falls (FM 7-10, 1944: the assistant squad leader at the rear
+        // of the squad; grade C). Before, being second in the roster, he led the clearing at
+        // Brécourt with his rifle while the team's Thompson men followed in file behind him.
+        let asl = |m: &PersonId| b.member_roles.iter().any(|x| x.0 == *m && x.1.traits().assistant_leader);
+        men.sort_by_key(|m| asl(m));
         let pair: Vec<PersonId> = men.iter().copied().filter(|&m| able(m)).take(2).collect();
         let rest = men.into_iter().filter(|m| !pair.contains(m)).collect();
         (pair, rest)
@@ -1138,11 +1161,19 @@ impl Individual {
             // never past the nearest enemy: close up to him and fight
             let target = hold.min((f.enemy_s - 2.0 - PAIR_GAP_M * i).max(s_me.min(hold)));
             let spot = w.point_in(obs.map, target);
-            if me.pos.dist(spot) > 1.5 {
+            if !at_spot(obs.map, me.pos, spot) {
                 // flat out into the burst, no slowing for assault fire at the suspected places:
                 // the grenade's shock is the suppression and lasts only seconds (an enemy in
                 // sight is still fired at, `weapon`)
                 plan.go(spot, Pace::Rush, 75, "clearing: rushing the next stretch of the work");
+                // ... but an enemy in sight along the work is fired at as the pair goes in: the
+                // rush is made firing from the hip (FM 7-10, 1944, and FM 21-100, 1941: the
+                // bay is rushed as the grenade bursts, the leading men firing as they go; grade
+                // C). Before, the pair's rush carried no fire at all (`weapon` fires on the move
+                // only with assault fire), so a pair closing on a German SMG gunner 5 m along
+                // the first bay at Brécourt rushed at him for up to 20 s without a shot while he
+                // shot them down (seed 2: 15 hits at 4-8 m, none in return).
+                self.assault_fire = sit.target.as_ref().is_some_and(|tg| tg.visible && tg.dist <= CLEAR_RUSH_FIRE_M);
                 self.clear_at_hold = None;
                 return;
             }
@@ -1169,7 +1200,10 @@ impl Individual {
             };
             let min_gap = if round_traverse { CUT_MIN_THROW_M } else { MIN_THROW_M };
             if mine > 0 && my_turn && t - self.last_grenade >= 6.0 && f.enemy_s - s_me >= min_gap {
-                let reach = self.doc.standing_throw_m * me.capacities.weapon_handling().max(0.3);
+                // (lying, as a wounded man of the pair does, only as far as a prone throw: the
+                // kernel refuses a longer one, and the refusal clears the 6 s wait, so he asked
+                // again every step, 274 times in Brécourt seed 4)
+                let reach = if me.posture == Posture::Prone { self.prone_reach(obs) } else { self.doc.standing_throw_m * me.capacities.weapon_handling().max(0.3) };
                 // in a trench with traverses, into the next bay (the traverse shields the thrower);
                 // in a straight work, beyond the fragment danger radius
                 let ahead = if w.trench && w.traversed { TRAVERSE_THROW_AHEAD_M } else { THROW_AHEAD_M };
@@ -1198,7 +1232,7 @@ impl Individual {
         let side = if !w.trench || w.traversed { 0.0 } else if j % 2 == 0 { 0.6 } else { -0.6 };
         let spot = if w.traversed { w.point_in(obs.map, s) } else { w.point(s) + w.dir().perp() * side };
         let dist = me.pos.dist(spot);
-        if dist > 1.5 {
+        if !at_spot(obs.map, me.pos, spot) {
             plan.go(spot, if dist > 8.0 { Pace::Rush } else { Pace::Quick }, 72, "clearing: following along the work, covering ahead");
             self.assault_fire = true;
         } else {
@@ -1980,10 +2014,10 @@ impl Individual {
             // their rifles could not reach below the parapet, while he shot and grenaded them
             // (102 near misses and five men hit in 80 s, seed 9).
             let pinned = me.nerve == NerveState::Pinned;
-            let target = self.grenade_target(obs).filter(|(at, _)| !pinned || (in_cut(obs.map, *at) && !in_cut(obs.map, me.pos) && at.dist(me.pos) <= self.doc.prone_throw_m));
+            let target = self.grenade_target(obs).filter(|(at, _)| !pinned || (in_cut(obs.map, *at) && !in_cut(obs.map, me.pos) && at.dist(me.pos) <= self.prone_reach(obs)));
             if let Some((at, behind_wall)) = target {
                 let d = at.dist(me.pos);
-                if me.posture == Posture::Prone && d > self.doc.prone_throw_m {
+                if me.posture == Posture::Prone && d > self.prone_reach(obs) {
                     // too far to throw lying down: come up on a knee first
                     plan.set_posture(80, Posture::Kneeling);
                     plan.stay(80, "grenade: coming up to throw");
@@ -2751,7 +2785,7 @@ impl Individual {
         if self.friend_in_burst(obs, at, d) || (d < me.grenade_danger_m && Self::burst_reaches(obs, at, me.pos, me.posture)) {
             return false;
         }
-        if me.posture == Posture::Prone && d > self.doc.prone_throw_m {
+        if me.posture == Posture::Prone && d > self.prone_reach(obs) {
             plan.set_posture(80, Posture::Kneeling);
             plan.stay(80, "assault: coming up to throw a grenade into the trench");
             return true;
@@ -2775,7 +2809,15 @@ impl Individual {
             // (inside MIN_THROW_M only into a cut the thrower is not in: its walls take the
             // fragments, `burst_reaches` below)
             let min = if in_cut(obs.map, c.pos) && !in_cut(obs.map, me.pos) { CUT_MIN_THROW_M } else { MIN_THROW_M };
-            if !(min..=reach).contains(&d) || c.heard_only || c.err_m > 8.0 || t - c.last_seen > 15.0 {
+            // A man firing from a trench or hole within a prone throw is grenaded where his
+            // fire comes from, though nobody has seen him below the parapet: the report and the
+            // flash at a few metres place him (FM 21-100, 1941, and FM 23-30, 1944: the grenade
+            // is the weapon against an enemy in a trench or hole whom rifle fire cannot reach;
+            // grade C/D). Before, a grenade went only at a man seen in the last 15 s, and at the
+            // Brécourt trench end the Gruppe leader crouched in his bay, unseen, shot the team
+            // lying a few metres off on the lip while none of them threw (docs/23 §2).
+            let placed_by_fire = !c.down && in_cut(obs.map, c.pos) && !in_cut(obs.map, me.pos) && t - c.last_fired <= CLOSE_RETURN_FIRE_S && c.err_m <= HEARD_GRENADE_ERR_M && d <= self.prone_reach(obs);
+            if !(min..=reach).contains(&d) || ((c.heard_only || c.err_m > 8.0 || t - c.last_seen > 15.0) && !placed_by_fire) {
                 continue;
             }
             // (a man in a foxhole or trench is as good as behind a wall: rifle fire reaches only
@@ -2799,6 +2841,11 @@ impl Individual {
         }
         best.map(|b| (b.1, b.2))
     }
+
+    /// How far I can throw lying down, m: the doctrinal prone throw, shortened as the kernel
+    /// shortens it for a wounded arm or hand (`weapon_handling`), so that a wounded man does not
+    /// ask for a throw the kernel refuses.
+    fn prone_reach(&self, obs: &Observation) -> f64 { self.doc.prone_throw_m * obs.me.capacities.weapon_handling().max(0.3) }
 
     /// Clearance a thrower keeps between his aim point and any comrade, m: the fragment danger
     /// radius of his grenade (less the margin the kernel allows) plus about two standard
@@ -3111,6 +3158,28 @@ impl PaceExt for Pace {
 /// (the kernel refuses fire at a sprint). FM 7-10 (1944): assault fire is delivered while
 /// advancing, from the hip or shoulder (grade C); before, every such shot in a final assault or
 /// a clearing rush was refused ("cannot fire on the run") and the assault went in silent.
+/// Does the way from `me` to `to` cross a wall (that he cannot see or step over: higher than
+/// WALL_SHORT_OF_H_M) more than WALL_SHORT_OF_M from the objective `obj`? (A wall at the
+/// objective is the objective's own: a hedgerow held by the enemy.)
+fn wall_short_of(map: &rb_core::terrain::Terrain, me: V2, to: V2, obj: V2) -> bool {
+    map.walls.iter().any(|w| {
+        w.height_m > WALL_SHORT_OF_H_M && rb_core::geom::seg_intersect(me, to, w.a, w.b).is_some_and(|(t, _)| me.lerp(to, t).dist(obj) > WALL_SHORT_OF_M)
+    })
+}
+/// See `wall_short_of`: m (grade D: a man's height; the objective's extent).
+const WALL_SHORT_OF_H_M: f64 = 1.5;
+const WALL_SHORT_OF_M: f64 = 8.0;
+
+/// Is a man of the clearing party at his spot along the work: within 1.5 m of it, and in the
+/// cut if the spot is in one. The spots lie just inside an edge of the cut (`LinearWork::point_in`
+/// snaps the work's straight line into the zig-zag cut), so a man coming from the other side
+/// was within 1.5 m of his spot while still lying on the near lip: at Brécourt most of the
+/// party halted there, outside the trench, where they could not see the German crouched in the
+/// bay 5 m along it while he, on his fire step, shot them (seed 2: 15 hits at 4-8 m, none back).
+fn at_spot(map: &rb_core::terrain::Terrain, me: V2, spot: V2) -> bool {
+    me.dist(spot) <= 1.5 && (in_cut(map, me) || !in_cut(map, spot))
+}
+
 fn jog_to_fire(plan: &mut Plan) {
     if let Some((Motion::Go(to, Pace::Rush), p)) = plan.motion {
         plan.motion = Some((Motion::Go(to, Pace::Quick), p));

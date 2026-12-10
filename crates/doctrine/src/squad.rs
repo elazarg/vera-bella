@@ -766,7 +766,7 @@ impl SquadLeaderDrill {
                 // where the defender on the fire step shot down at him and he could not fire
                 // back below the parapet, and his comrades' fire was held for the friend beside
                 // the target (cqb-pair before 2026-12-08: entry in 19 % of runs).
-                let entry = if in_cut(obs.map, obj) && !in_cut(obs.map, me.pos) { obs.map.snap_into_cut(me.pos, 8.0).filter(|e| e.dist(obj) <= 10.0) } else { None };
+                let entry = if in_cut(obs.map, obj) && !in_cut(obs.map, me.pos) { crate::ground::step_into_cut(obs.map, me.pos, 8.0).filter(|e| e.dist(obj) <= 10.0) } else { None };
                 // The supporting fire is shifted on the assault's signal as the men go in: the
                 // leader at the lip, the entry grenades thrown (FM 7-10, 1944: supporting fires
                 // are kept on the objective until the assault is about to enter, then lifted or
