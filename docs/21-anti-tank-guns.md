@@ -73,10 +73,15 @@ camouflaged, servers, pushing, shifting since):
   Moving, the speed is the power the men give (0.8 of their critical power at 25 % efficiency)
   over the resistance, at most 1 m/s, and each man is debited the work (docs/19 `book_work`),
   so a long push tires them. A Pak 40 with six fresh men: ~1,100 N to roll on grass against
-  1,800 N of push, ~0.3 m/s; with three men it does not start, and a 5 % upslope stops six. The
-  3-inch (2.2 t) with nine: ~0.3 m/s on the level. A first version (grass 0.10, the 1.5
-  breakaway on the resistance, half the critical power) left a Pak 40 with six fresh men unable
-  to start on a level field.
+  1,800 N of push; with three men it does not start, and a 5 % upslope stops six. Six fresh men
+  give ~200 W each of mechanical work (0.8 × 0.75 VO2max × 0.25), so on the level the gun goes at
+  the 1 m/s cap (drill-atgun-column seed 1: the Pak 40 pushed 59 m in 63 s, §7.2); the 3-inch
+  (2.2 t) with nine likewise. A first version (grass 0.10, the 1.5 breakaway on the resistance,
+  half the critical power) left a Pak 40 with six fresh men unable to start on a level field.
+  The gun is moved only here (`guns_step`): until §7.2 the vehicle step (`platform_move`) also
+  carried it along its heading at the pushed speed (no driver, `accel_mps2` 0, so the speed
+  never decayed); pushed trail first, that undid the men's push every tick and the gun crept
+  2-3 m before the No. 1 gave it up as too heavy.
 - **Dug in.** A gun placed `dug_in` sits `dug_sink_m` (0.3 m; 0.35 m the 3-inch) down in a
   shallow pit ~6 m across with a 0.25 m parapet, its spoil spread low so the barrel clears it over
   the whole traverse (FM 5-15, 1944: the gun "just clear of the ground"; grade D). Its box and
@@ -130,9 +135,23 @@ A man whose unit owns a gun (and who is not aboard anything) gets the gun drill 
     front weighted ×1.5; faces its rounds do not beat are not fired at beyond 300 m. APCR first
     under 500 m.
   - Beyond the carriage's traverse he has the trail swung.
+  - **Covering a place.** A gun whose order is `support_by_fire` with a `target` (the place it
+    was sited to cover: a bridge, an obstacle, a road's exit) and under hold fire opens only on
+    armour within `COVER_AREA_M` (40 m) of that place or nearer the gun than that, flank or
+    front (grade C for the practice: anti-tank guns sited to cover obstacles and the likely
+    approaches held fire until the tanks were at the obstacle at short range, FM 7-35 and FM
+    18-5, 1944; German teaching the same, Intelligence Bulletin, Feb. 1944; D for the figure).
   - **Spotted.** After firing, rounds on the gun or a tank's gun turned on it (within 0.25 rad)
-    mean it has been found. With nothing it may shoot at, he limbers up and displaces 60 m back
-    from the threat to cover within 30 m of that point, then comes into action again.
+    mean it has been found (every man of the detachment judges it from what he perceives).
+    With fire coming in (fire near him within `COVER_LULL_S`, 30 s, or a tank's gun seen laid on
+    the gun within that time) and nothing it may shoot at, the detachment gets down in the pit
+    beside the gun (prone at their posts: not serving) and waits for the lull; a limbering
+    under way stops while they are down (below `min_men` the clock stands). In the lull the No.
+    1 limbers up and displaces 60 m back from the threat to cover within 30 m of that point,
+    then comes into action again (grade C for the practice: crews took cover in the slits by
+    the gun while shelled and changed position in a lull or after dark, FM 18-5, 1944, FM 23-75,
+    1943; D for the figure). Before, a located gun limbered at once, under the tanks' HE, and
+    took 90-135 s to get out of its pit (§7.1).
   - **The attack beaten off.** A gun that has fired from where it stands, and has seen no armour
     it may engage for `LULL_S` (30 s), changes to an alternate position the same way, once for
     each place it fought from (grade C for the practice: "As soon as an attack has been
@@ -157,7 +176,17 @@ target and an enemy gun is believed within HE range (seen, or seen in the last 6
   fires HE (AP if it has no HE) and its machine guns at it (within MG range);
 - not seen now, but we are within its arc (0.7 rad of its line of fire) and it beats our front:
   the tank reverses 30 m back and 30 m out of the arc, front kept to it, searching its place with
-  HE, and holds that position 60 s (the existing back-off).
+  HE, and holds that position 60 s (the existing back-off); not in a defile (below).
+
+**Defiles** (`in_defile`, `DEFILE_*`). The way ahead is a defile when on both sides, 12 m off
+it, every point for the next 40 m (every 20 m) has ground a vehicle can barely use (going
+`ground` under 0.35: flood, marsh, river; grade D): a causeway, a road between bogs, a bridge.
+A defile under fire is passed at once, not halted in (FM 100-5, 1941, on the passage of
+defiles; Truppenführung, 1933, the same for "Engen"; grade C): the column cannot deploy or leave
+the road, every halt holds it in the enemy's sight, and its infantry cannot come up past it. In
+a defile a tank does not wait for its infantry (`TANK_LEAD_OPEN_M`) nor make overwatch halts,
+and it does not back sideways out of an anti-tank gun's arc (there is no ground to back onto);
+it still keeps the line with its own tanks, halts for mines it sees and fights what it sees.
 
 Gun crews are persons, so the old rules (HE on infantry, MG at men) still apply to them.
 
@@ -195,7 +224,17 @@ Tellers, strung across the causeway (`row = true`) and lying on the surface (`su
 docs/20 §1, §3), so a German crew sees them within 40 m and its driver halts short of them or goes
 round them (docs/20 §4). Historically the lead tank "stopped at the line of mines" and the second
 "wandered to the side of the causeway, trying to avoid the mines" (Historynet, "Capturing the La
-Fière causeway", after Marshall). In the runs so far no tank reaches them (§7).
+Fière causeway", after Marshall). Until §7.2 no tank reached them.
+
+**The 57 mm** at the bend of the road ~150 yd (500 ft) behind the bridge had "a direct line of
+fire down the causeway" (Historynet, "La Fière bridge"; Armchair General, "Walk where they
+fought: La Fière": "at the bend in the road above the manor overlooking the causeway"): the
+long view was there, but it was sited to cover the bridge, and on 7 June its crew held fire
+until the lead tank "geared onto the bridge" (same). Its order is `support_by_fire` on the
+bridge's west end (632, 400) under hold fire (§3, covering a place): it opens at ~210 m, when
+the tanks reach the necklace. The 6 June tanks came over the causeway to the mine line, their
+infantry behind them; none reversed (Historynet; the 82nd's accounts as told by Marshall and
+Dolan): §4's defile rule.
 
 The R35 and H39 (grade C): cast armour 40-45 mm (quality 0.9), a one-man turret (the commander
 lays, loads and fires the 37 mm and its coaxial MG, whose MAC 31 the MG 34 stands in for), the
@@ -251,7 +290,9 @@ R35's short SA 18 (12 mm at 500 m: it cannot hurt a tank, it fires HE at men) an
   `blast_s` after it; shots are also in `pshots`); `pushing` 1 while the men push it; `slew_to`
   the bearing the trail is being swung to, or null.
 - Its task and target are in `ptask` (the No. 1's: "gun: hold fire", "gun: flank shot", "gun:
-  swing the trail", "gun: spotted: limber up and displace", …).
+  swing the trail", "gun: spotted: limber up and displace", "gun: located and shelled: down in the pit", …). No new
+  replay field: a crew down in the pit is drawn from the men's posture (prone) and `pgun`'s
+  serving list (empty).
 
 ### 7.1 Displacement, the early find, firing on a dead tank (8 seeds each, `rb run --log`)
 
@@ -281,25 +322,64 @@ commander at 1,176 m at 18 s, before the tanks move off). La Fière moves within
 tank fewer in 16 runs; the 57 mm already opened inside 400 m). Fingerprint (300 s, seeds 1-2):
 kommerscheidt, singling, lanzerath and drill-tank-range identical; drill-atgun-column differs.
 
+### 7.2 Manhandling, cover in the pit, La Fière (8 seeds each, `rb run --log`; la-fiere 16 runs)
+
+Before: e2bce85 (= ec9518b for the simulation); after: 1549f87 (§2 manhandling, §3 covering a
+place and cover in the pit, §4 defiles, §6 the 57 mm's order).
+
+| drill | measure | before | after |
+|---|---|---|---|
+| column | limberings (16 guns) / guns moved by hand | 23 / 0 | 13 / 9 |
+| column | tanks knocked out (of 48) | 40 | 39 |
+| assault | limberings / moved by hand / Pz IV knocked out by the 57 mm | 6 / 0 / 9 | 3 / 2 / 11 |
+| displace | limberings (16 guns) / guns knocked out while limbering | 16 / 16 | 2 / 2 |
+| displace | guns knocked out (of 16), at the same times | 16 | 16 |
+| displace | men of the detachments down (of 120) | 65 | 48 |
+| la-fiere (16 runs) | tanks lost of 3 (band 1.5-3) / bridge holds | 1.19 MISS / 1.00 | 1.94 ok / 1.00 |
+
+Reading.
+- **Manhandling.** Traced (drill-atgun-column seed 1, the Pak 40 changing position after the
+  column was shot up): before, the men did not go flat; all six served, the push was ample, and
+  the gun still moved 4 m in 30 s: `platform_move` carried it back along its heading every tick
+  (§2). After, it goes 59 m in 63 s to its alternate position and comes into action there.
+- **Cover in the pit.** In drill-atgun-displace both guns are found by their blast and the
+  tanks' HE comes at once; the detachments now get down instead of limbering (16 → 2), and
+  fewer of their men are hit (65 → 48 down), but the guns are wrecked in the pit at the same
+  moments as before: one HE hit on the shield always wrecks the gun (§9). In drill-atgun-column
+  the crews go down under the Pz IV's fire and limber in the lull.
+- **La Fière.** The tanks no longer wait at ~420 m for grenadiers who cannot come up across the
+  marsh, and the 57 mm holds its fire until they reach the necklace. Seed 1: the second R35 is
+  knocked out by Bolderson's bazooka at 76 m, the lead R35 at the mines by the 57 mm (195-175
+  m) and Heim's bazooka, the Hotchkiss by both bazookas; seed 2: the 57 mm knocks out both R35
+  at 190-170 m, the Hotchkiss wanders off the road by the mines and survives. Then the 57 mm
+  changes position in the lull (moved by hand to its alternate position, seed 2). As in the
+  accounts: the tanks came to the mine line and were knocked out there by bazookas and the gun.
+- Fingerprint (`run --log` text, 300 s, seeds 1-2, e2bce85 against 1549f87's simulation):
+  kommerscheidt and singling identical (no towed guns; their tanks never find a defile).
+
 ## 9. Open issues
 
-- La Fière: the tanks-lost band is missed (1.25-1.31 over 16 runs) because the 57 mm stops the
-  column ~375 m out and the wreck blocks the causeway; the mine necklace (in since 476f0ad) is
-  never reached. Whether the gun's sight down the causeway, its fire discipline or the tanks'
-  answer to a wreck on a causeway is wrong is not yet traced.
+- La Fière (traced, fixed in §7.2): the tanks waited at ~420 m for grenadiers held in the marsh
+  and at Cauquigny (`TANK_LEAD_OPEN_M`), the 57 mm opened at its type's 400 m on the halted lead
+  tank, and its wreck shielded the two others (4-5 m behind it) for the rest of the run, the gun
+  firing into the wreck at the tank behind. Left: the three tanks close up nose to tail (no
+  interval kept in a column of separate move orders), and a tank blocked by a wreck on a road
+  does not go round it (the hulls' capsule check only stops it).
 - Drill-atgun-assault, traced (§2): the gun, not its crew, gave it away, to many observers on
   the move; now 2 of 8 runs (halted observers) against 4 of 8.
 - One HE hit on the shield (6-8 mm against an HE round's 15 mm "penetration") always perforates
   and usually puts the breech out; plausible for a direct hit, but there is no partial damage.
 - Firing on a dead tank: fixed for a bail-out or a fire seen (§2 `seen_dead`); a tank perforated
   with its crew dead inside is knocked out at once, but one with its crew alive and still aboard
-  is fired on until they bail out or it burns (as German gunners did).
-- A limbered gun is rarely pushed far: in drill-atgun-column the men stop after 2-3 m (the
-  servers drop to none, most likely going flat under the tanks' fire; not traced) and the No. 1
-  brings it into action where it stands after 30 s (no "moved by hand" in 16 runs, before or
-  after).
-- Under HE from tanks it cannot answer, a located crew limbers (and is wrecked doing it, §7.1);
-  taking cover in the pit and moving in a lull is not modelled.
+  is fired on until they bail out or it burns. Kept on purpose (checked 2026-12-10): a perforated
+  tank whose crew stays in can still fire and move, and gunners of both sides kept firing until
+  it burned or the crew were seen to bail out (the practice in the accounts; grade C, no manual
+  wording found). What the gunner sees decides it, as now.
+- Manhandling (fixed, §7.2): the gun was moved back by the vehicle step. The push now reaches
+  the 1 m/s cap with six fresh men on grass (~200 W of work each, `PUSH_CP_SHARE` 0.8 of their
+  critical power, D): perhaps fast for a 1.4 t gun over a field; not checked against a source.
+- Cover in the pit (§3, §7.2) saves men, not guns: the tanks' HE still wrecks the gun in its pit
+  within a minute in drill-atgun-displace (the shield rule above).
 - The R35 commander fires his own MP 40 from the hatch at 600 m (existing crew rules).
 - No 57 mm HE (historically right for June 1944), so the 57 mm cannot answer infantry.
 - The lead change in `fire_mount` alters all vehicle gunnery at moving vehicles (Kommerscheidt,
