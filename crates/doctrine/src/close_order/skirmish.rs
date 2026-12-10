@@ -17,8 +17,9 @@
 //!   the screen; he goes on again after `reform_quiet_s` with no fire heard in front and no round
 //!   near. While he holds his company as a support he does not take the charge step.
 //! - **Committing the supports** (the battalion's commanding officer, whose staff waits with
-//!   the supports): when the fight in front has gone on for `commit_s` without a lull (fire heard
-//!   in front within the last 10 s all that time: the screen is held up), he gives `commit` (the
+//!   the supports): when the fight in front has gone on for `commit_s` without a lull (no quiet
+//!   of `reform_quiet_s` in it, the quiet on which the supports would go on: the screen is held
+//!   up), while he holds the supports, he gives `commit` (the
 //!   drum beating the charge): the supports fall in if they lay down, and go forward as columns
 //!   behind the screen and through it, and no longer halt for the fire in front; they take the
 //!   charge step at the drill's `charge_pace_m` as any advancing column (Siborne ch. X p. 376:
@@ -294,14 +295,15 @@ impl Formed {
     }
 
     /// Fire heard in front of his company (a shot within 60 degrees of its facing, over 20 m off),
-    /// and the spell of it (`engaged_since`).
+    /// and the spell of it (`engaged_since`): a spell ends only with a lull of `reform_quiet_s`,
+    /// the quiet on which he would send his company on (volleys come 20-30 s apart).
     fn hear_front(&mut self, obs: &Observation, fr: &Frame) {
         for p in obs.percepts {
             if let Percept::HeardShot { bearing, range_est_m, .. } = p {
                 if *range_est_m > 20.0 && rb_core::geom::angle_diff(*bearing, fr.facing).abs() < 1.05 { self.sk.front_fire_at = obs.t; }
             }
         }
-        let engaged = obs.t - self.sk.front_fire_at < 10.0;
+        let engaged = obs.t - self.sk.front_fire_at < self.co().reform_quiet_s;
         if engaged && !self.sk.was_engaged { self.sk.engaged_since = obs.t; }
         self.sk.was_engaged = engaged;
     }
