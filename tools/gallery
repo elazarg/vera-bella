@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""tools/gallery [SOURCE] [-- GALLERY ARGS]: `rb gallery` as one rbq job per replay, so the
+replays spread over this machine and the remote workers (docs/08-dev-loop.md).
+
+  SOURCE        rbq's (--rev REV, --with FILE..., --bin PATH; default HEAD), built once
+  GALLERY ARGS  as `rb gallery` takes them; --out DIR (default render/gallery)
+
+1. `rb gallery --plan` lists the replays of every pack; 2. each is a job `rb gallery --era ID
+--one STEM --out DIR/STEM.TAG.json` (generation TAG in RB_GALLERY_GEN), the slowest known first;
+3. once all are done, `rb gallery --entries FILE --out DIR` publishes the index in one rename.
+Any failure: the other jobs are cancelled, this generation's files removed, the index kept.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+RBQ = os.path.join(HERE, "rbq")
+JOBS = os.path.expanduser(os.path.join(os.environ.get("RBQ_HOME", "~/.cache/rbq"), "jobs"))
+WALLS = os.path.expanduser(os.path.join(os.environ.get("RBQ_HOME", "~/.cache/rbq"), "gallery-walls.json"))
+
+
+def rbq(*a, env=None, out=True):
+    r = subprocess.run([RBQ, *a], env=env, stdout=subprocess.PIPE if out else None, text=True)
+    return r.returncode, (r.stdout or "")
+
+
+def job(i):
+    with open(os.path.join(JOBS, str(i), "job.json")) as f:
+        return json.load(f)
+
+
+def main(argv):
+    if argv[:1] in (["-h"], ["--help"]):
+        print(__doc__)
+        return 0
+    src, ga = (argv[:argv.index("--")], argv[argv.index("--") + 1:]) if "--" in argv else (argv, [])
+    out = "render/gallery"
+    if "--out" in ga:
+        k = ga.index("--out")
+        out, ga = ga[k + 1], ga[:k] + ga[k + 2:]
+    d = os.path.abspath(out)
+    os.makedirs(d, exist_ok=True)
+
+    rc, b = rbq("build", *src)
+    if rc != 0:
+        sys.exit(f"gallery: build failed")
+    binp = b.strip().splitlines()[-1]
+    tag = f"g{int(time.time())}-{os.getpid()}"
+    env = dict(os.environ, RB_GALLERY_GEN=tag)
+
+    rc, plan = rbq("run", "-q", "--bin", binp, "--name", "gallery-plan", "--", "gallery", "--plan", *ga)
+    items = [l.split()[1:4] for l in plan.splitlines() if l.startswith("PLAN ")]
+    if rc != 0 or not items:
+        sys.exit("gallery: --plan failed")
+
+    # Slowest known first: HRRN priority from the last generation's walls (else the time limit).
+    try:
+        walls = json.load(open(WALLS))
+    except (OSError, ValueError):
+        walls = {}
+    est = {s: walls.get(f"{e} {s}", float(lim) / 30) for e, s, lim in items}
+    med = sorted(est.values())[len(est) // 2] or 1
+    ids = {}
+    for e, s, _ in sorted(items, key=lambda x: -est[x[1]]):
+        prio = max(-4, min(4, round(math.log2(max(est[s], 1) / med))))
+        rc, o = rbq("submit", "--bin", binp, "--name", f"gal {s}", "--cpus", "1", "--priority", str(prio), "--",
+                    "gallery", "--era", e, "--one", s, "--out", f"{d}/{s}.{tag}.json", *ga, env=env)
+        if rc != 0:
+            fail(ids, d, tag, f"submit {s}")
+        ids[(e, s)] = o.strip().splitlines()[-1]
+    print(f"gallery {tag}: {len(ids)} replay jobs", file=sys.stderr)
+
+    rbq("wait", *ids.values(), out=True)
+    bad = [s for (e, s), i in ids.items() if job(i)["state"] != "done" or job(i).get("rc", 0) not in (0, None)]
+    if bad:
+        fail(ids, d, tag, f"{len(bad)} replay(s) failed: {', '.join(bad[:5])}")
+
+    lines, walls2 = [], dict(walls)
+    for e, s, _ in items:  # plan order: the manifest keeps the gallery's own order
+        i = ids[(e, s)]
+        ent = [l for l in open(os.path.join(JOBS, i, "stdout")) if l.startswith("ENTRY ")]
+        if len(ent) != 1:
+            fail(ids, d, tag, f"{s}: no manifest entry")
+        lines.append(ent[0])
+        walls2[f"{e} {s}"] = job(i).get("wall") or walls2.get(f"{e} {s}", 0)
+    ef = os.path.join(d, f".entries.{tag}")
+    with open(ef, "w") as f:
+        f.writelines(lines)
+    rc, o = rbq("run", "-q", "--bin", binp, "--name", "gallery-index", "--", "gallery", "--entries", ef, "--out", d, *ga, env=env)
+    os.unlink(ef)
+    if rc != 0:
+        fail(ids, d, tag, "the index was not published")
+    with open(WALLS + ".tmp", "w") as f:
+        json.dump(walls2, f)
+    os.replace(WALLS + ".tmp", WALLS)
+    print(f"gallery {tag}: published {len(lines)} replays in {d}", file=sys.stderr)
+    return 0
+
+
+def fail(ids, d, tag, why):
+    live = [i for i in ids.values() if job(i)["state"] in ("queued", "running")]
+    if live:
+        rbq("cancel", *live)
+    for n in os.listdir(d):
+        if n.endswith(f".{tag}.json") or n == f".entries.{tag}":
+            os.unlink(os.path.join(d, n))
+    sys.exit(f"gallery {tag}: {why}; this generation removed, the index unchanged")
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

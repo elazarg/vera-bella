@@ -22,7 +22,7 @@
 //! previous one are removed when an index is replaced (the previous one stays readable for
 //! viewers that loaded its index just before), and so are orphans of failed generations.
 use super::{Command, Group};
-use crate::{export::replay::replay_run, opts::{sim_opts, Opts}, BUILD_ID};
+use crate::{export::replay::replay_run, opts::{own_flag, sim_opts_with, Opts}, BUILD_ID};
 use rb_sim::scenario::{Scenario, ScenarioConfig};
 use std::fmt::Write as _;
 
@@ -86,21 +86,136 @@ fn flags(o: &Opts) -> Vec<String> {
 pub const CMD: Command = Command { name: "gallery", group: Group::Sim, run: main, help:
 "  rb gallery --out DIR [--runs-per N] [--seed0 N]   curated replays of every scenario, exercise and drill
             [--hz N] [--thin S]                     plus DIR/index.json for the viewer's browser
+            --plan | --one STEM --out FILE | --entries FILE --out DIR
+                                                    the same, one job per replay (tools/gallery)
 " };
 
+/// The flags of the split gallery (`tools/gallery`): `--plan` lists the replays, `PLAN <era>
+/// <stem> <limit s>` a line, of every pack; `--one STEM --out FILE` writes one (with the
+/// generation `RB_GALLERY_GEN`) and prints its manifest line, `ENTRY <kind> <bytes> <json>`;
+/// `--entries FILE --out DIR` publishes the manifest of those lines (`publish`) once every file
+/// it lists is in DIR.
+const OWN: &[crate::opts::OwnFlag] = &[("--plan", false), ("--one", true), ("--entries", true)];
+
 fn main(args: &[String]) {
-    let (a, _) = sim_opts(args);
+    let (a, _) = sim_opts_with(args, OWN);
+    if own_flag(&a, "--plan").is_some() { return plan(&a, args) }
+    if let Some(stem) = own_flag(&a, "--one") { return one(&a, args, stem) }
+    if let Some(f) = own_flag(&a, "--entries") { return assemble(&a, args, f) }
     run(&a, args);
+}
+
+/// The settings `run` takes from the command line: runs per scenario, track rate, thinning.
+fn settings(a: &Opts, args: &[String]) -> (usize, Option<u32>, f64) {
+    let given = |f: &str| args.iter().any(|x| x == f);
+    let runs_per = if given("--runs-per") || given("--runs") { a.runs.max(1) } else { 2 };
+    (runs_per, given("--hz").then_some(a.hz), if given("--thin") { a.thin } else { GALLERY_THIN_S })
+}
+
+fn plan(a: &Opts, args: &[String]) {
+    let g = Generation::new(std::path::Path::new("."), Some("g0-0".into()));
+    let (runs_per, hz, thin) = settings(a, args);
+    let era = rb_sim::pack::current();
+    for j in jobs(a, runs_per, hz, thin, &g) {
+        println!("PLAN {} {} {}", era.pack.id, j.file.strip_suffix(".g0-0.json").unwrap_or(&j.file), j.opts.cfg.time_limit_s);
+    }
+    crate::runner::run_other_packs(a, args, true);
+}
+
+fn one(a: &Opts, args: &[String], stem: &str) {
+    let bad = |m: String| -> ! { eprintln!("rb gallery --one {stem}: {m}"); std::process::exit(2) };
+    let Some(out) = a.out.clone() else { bad("--out FILE is required".into()) };
+    let Some(tag) = std::env::var("RB_GALLERY_GEN").ok().filter(|t| is_tag(t)) else { bad("RB_GALLERY_GEN must name the generation".into()) };
+    let g = Generation::new(std::path::Path::new("."), Some(tag));
+    let (runs_per, hz, thin) = settings(a, args);
+    let file = g.file(stem);
+    let Some(j) = jobs(a, runs_per, hz, thin, &g).into_iter().find(|j| j.file == file) else { bad("no such replay in the gallery of this pack".into()) };
+    let path = std::path::PathBuf::from(&out);
+    let d = replay_one(&j, &path).unwrap_or_else(|e| bad(e));
+    let (k, e) = entry(&j, &d);
+    println!("ENTRY {k} {} {e}", d.0);
+}
+
+fn assemble(a: &Opts, args: &[String], file: &str) {
+    let dir = std::path::PathBuf::from(a.out.clone().unwrap_or_else(|| "render/gallery".into()));
+    let Some(tag) = std::env::var("RB_GALLERY_GEN").ok().filter(|t| is_tag(t)) else { eprintln!("rb gallery --entries: RB_GALLERY_GEN must name the generation"); std::process::exit(2) };
+    let generation = Generation::new(&dir, Some(tag));
+    let text = std::fs::read_to_string(file).unwrap_or_else(|e| { eprintln!("{file}: {e}"); std::process::exit(2) });
+    let (mut entries, mut total) = (vec![], 0);
+    for l in text.lines() {
+        let Some((k, b, json)) = parse_entry(l) else { continue };
+        total += b;
+        entries.push((k, json.to_string()));
+    }
+    // Every file listed must be there, of this generation: else nothing is published.
+    let listed: Vec<String> = entries.iter().filter_map(|e| e.1.strip_prefix("{\"file\":\"").and_then(|r| r.split('"').next()).map(String::from)).collect();
+    if let Some(f) = listed.iter().find(|f| Generation::tag_of(f) != Some(generation.tag.as_str()) || !dir.join(f).is_file()) {
+        eprintln!("rb gallery --entries: {f} is missing or of another generation; the index is not replaced");
+        std::process::exit(1)
+    }
+    let (_, hz, thin) = settings(a, args);
+    // The pack in use first, then the others in registry order (as `run` lists them).
+    let era = rb_sim::pack::current();
+    let mut packs = vec![format!("{{\"id\":{},\"hash\":{}}}", js(&era.pack.id), js(&era.pack.hash_hex()))];
+    for sc in rb_sim::scenario::registry() {
+        if let Some(p) = rb_data::builtin(sc.pack) {
+            let p = format!("{{\"id\":{},\"hash\":{}}}", js(&p.id), js(&p.hash_hex()));
+            if entries.iter().any(|e| e.1.contains(&format!("\"pack\":{p}"))) && !packs.contains(&p) { packs.push(p) }
+        }
+    }
+    write_manifest(&dir, &generation, entries, packs, total, hz, thin);
+}
+
+/// `ENTRY <kind> <bytes> <json>`.
+fn parse_entry(l: &str) -> Option<(usize, usize, &str)> {
+    let mut f = l.strip_prefix("ENTRY ")?.splitn(3, ' ');
+    Some((f.next()?.parse().unwrap_or(KINDS.len()), f.next()?.parse().unwrap_or(0), f.next()?))
+}
+
+/// What a finished replay contributes to its manifest entry: bytes, outcome, duration, sides.
+type Done = (usize, String, f64, Vec<String>);
+
+/// Run one replay and write it to `path`.
+fn replay_one(j: &Job, path: &std::path::Path) -> Result<Done, String> {
+    let (json, sim, outcome) = replay_run(&j.opts);
+    std::fs::write(path, json.as_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
+    let r = rb_sim::stats::summarise(&sim.w, &sim.stats, outcome, j.opts.cfg.seed, 0.0);
+    let sides: Vec<String> = r.sides.iter().enumerate().map(|(i, x)| format!("{{\"name\":{},\"strength\":{},\"killed\":{},\"wounded\":{},\"incapacitated\":{},\"broken\":{}}}",
+        js(sim.w.sides.get(i).map_or("", |s| s.name.as_str())), x.strength, x.killed, x.wounded, x.incapacitated, x.broken)).collect();
+    eprintln!("  {:<34} {:>6.2} MB  {:?} after {:.0} s", j.file, json.len() as f64 / 1048576.0, outcome, r.duration_s);
+    Ok((json.len(), format!("{:?}", outcome), r.duration_s, sides))
+}
+
+/// A replay's manifest entry and the index of its kind (`KINDS`).
+fn entry(j: &Job, d: &Done) -> (usize, String) {
+    let era = rb_sim::pack::current();
+    let (bytes, outcome, dur, sides) = d;
+    let fl: Vec<String> = flags(&j.opts).iter().map(|f| js(f)).collect();
+    let sc = &j.sc;
+    (KINDS.iter().position(|k| *k == j.kind).unwrap_or(KINDS.len()),
+     format!("{{\"file\":{},\"scenario\":{},\"title\":{},\"subtitle\":{},\"section\":{},\"group\":{},\"biome\":{},\"description\":{},\"kind\":{},\"variant\":{},\"seed\":{},\"flags\":[{}],\"outcome\":{},\"duration_s\":{:.1},\"sides\":[{}],\"bytes\":{},\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"options\":{}}}",
+        js(&j.file), js(sc.name), js(sc.title), js(sc.subtitle), js(sc.section.id()), js(sc.group), sc.biome.map_or("null".into(), js), js(sc.summary), js(j.kind), js(&j.variant), j.opts.cfg.seed, fl.join(","), js(outcome), dur, sides.join(","), bytes,
+        js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), crate::export::options_json(&j.opts, &crate::opts::experiment(&j.opts, &j.sc, j.opts.cfg.seed), false)))
+}
+
+/// Sort the entries (by kind, then as given: a stable sort) and publish their manifest.
+fn write_manifest(dir: &std::path::Path, generation: &Generation, mut entries: Vec<(usize, String)>, packs: Vec<String>, total: usize, hz: Option<u32>, thin: f64) {
+    let era = rb_sim::pack::current();
+    entries.sort_by_key(|e| e.0);
+    let n_entries = entries.len();
+    let entries: Vec<String> = entries.into_iter().map(|e| e.1).collect();
+    let manifest = format!("{{\"format\":\"rb-gallery\",\"version\":1,\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"packs\":[{}],\"hz\":{},\"thin_s\":{thin},\"kinds\":[{}],\"total_bytes\":{total},\"entries\":[\n{}\n]}}\n",
+        js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), packs.join(","), hz.unwrap_or(GALLERY_HZ), KINDS.iter().map(|k| js(k)).collect::<Vec<_>>().join(","), entries.join(",\n"));
+    let path = dir.join(INDEX);
+    generation.publish(&manifest).unwrap_or_else(|e| { eprintln!("{}: {e}; the previous index is kept", path.display()); generation.abandon(); std::process::exit(1) });
+    eprintln!("wrote {} ({} replays, {:.1} MB, generation {})", path.display(), n_entries, total as f64 / 1048576.0, generation.tag);
 }
 
 /// `rb gallery --out DIR [--runs-per N] [--seed0 N] [--hz N] [--thin S] [variant flags]`.
 pub fn run(a: &Opts, args: &[String]) {
     let dir = std::path::PathBuf::from(a.out.clone().unwrap_or_else(|| "render/gallery".into()));
     std::fs::create_dir_all(&dir).unwrap_or_else(|e| { eprintln!("{}: {e}", dir.display()); std::process::exit(2) });
-    let given = |f: &str| args.iter().any(|x| x == f);
-    let runs_per = if given("--runs-per") || given("--runs") { a.runs.max(1) } else { 2 };
-    let hz = given("--hz").then_some(a.hz);
-    let thin = if given("--thin") { a.thin } else { GALLERY_THIN_S };
+    let (runs_per, hz, thin) = settings(a, args);
     let generation = Generation::new(&dir, std::env::var("RB_GALLERY_GEN").ok());
     let jobs = jobs(a, runs_per, hz, thin, &generation);
     eprintln!("rb gallery: {} replays into {} (hz {}, thin {thin} s)", jobs.len(), dir.display(), hz.map_or(format!("{GALLERY_HZ}, or the scenario's own"), |h| h.to_string()));
@@ -116,36 +231,21 @@ pub fn run(a: &Opts, args: &[String]) {
         let k = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         if k >= order.len() || failed.load(std::sync::atomic::Ordering::Relaxed) { break }
         let j = &jobs[order[k]];
-        let (json, sim, outcome) = replay_run(&j.opts);
-        let path = dir.join(&j.file);
-        if let Err(e) = std::fs::write(&path, json.as_bytes()) { eprintln!("{}: {e}", path.display()); failed.store(true, std::sync::atomic::Ordering::Relaxed); break }
-        let r = rb_sim::stats::summarise(&sim.w, &sim.stats, outcome, j.opts.cfg.seed, 0.0);
-        let sides: Vec<String> = r.sides.iter().enumerate().map(|(i, x)| format!("{{\"name\":{},\"strength\":{},\"killed\":{},\"wounded\":{},\"incapacitated\":{},\"broken\":{}}}",
-            js(sim.w.sides.get(i).map_or("", |s| s.name.as_str())), x.strength, x.killed, x.wounded, x.incapacitated, x.broken)).collect();
-        eprintln!("  {:<34} {:>6.2} MB  {:?} after {:.0} s", j.file, json.len() as f64 / 1048576.0, outcome, r.duration_s);
-        done.lock().unwrap()[order[k]] = Some((json.len(), format!("{:?}", outcome), r.duration_s, sides));
+        match replay_one(j, &dir.join(&j.file)) {
+            Ok(d) => done.lock().unwrap()[order[k]] = Some(d),
+            Err(e) => { eprintln!("{e}"); failed.store(true, std::sync::atomic::Ordering::Relaxed); break }
+        }
     }); } });
     let done = done.into_inner().unwrap();
     if failed.into_inner() { if !a.child { generation.abandon(); } std::process::exit(1) }
 
     let era = rb_sim::pack::current();
-    let mut idx: Vec<usize> = (0..jobs.len()).collect();
-    idx.sort_by_key(|&i| (KINDS.iter().position(|k| *k == jobs[i].kind).unwrap_or(KINDS.len()), i));
     let mut total = 0;
-    let mut entries: Vec<(usize, String)> = idx.iter().map(|&i| {
-        let (j, (bytes, outcome, dur, sides)) = (&jobs[i], done[i].as_ref().unwrap());
-        total += bytes;
-        let fl: Vec<String> = flags(&j.opts).iter().map(|f| js(f)).collect();
-        let sc = &j.sc;
-        format!("{{\"file\":{},\"scenario\":{},\"title\":{},\"subtitle\":{},\"section\":{},\"group\":{},\"biome\":{},\"description\":{},\"kind\":{},\"variant\":{},\"seed\":{},\"flags\":[{}],\"outcome\":{},\"duration_s\":{:.1},\"sides\":[{}],\"bytes\":{},\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"options\":{}}}",
-            js(&j.file), js(sc.name), js(sc.title), js(sc.subtitle), js(sc.section.id()), js(sc.group), sc.biome.map_or("null".into(), js), js(sc.summary), js(j.kind), js(&j.variant), j.opts.cfg.seed, fl.join(","), js(outcome), dur, sides.join(","), bytes,
-            js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), crate::export::options_json(&j.opts, &crate::opts::experiment(&j.opts, &j.sc, j.opts.cfg.seed), false))
-    }).map(|e| (0, e)).collect();
-    for (e, &i) in entries.iter_mut().zip(&idx) { e.0 = KINDS.iter().position(|k| *k == jobs[i].kind).unwrap_or(KINDS.len()); }
+    let mut entries: Vec<(usize, String)> = (0..jobs.len()).map(|i| { let d = done[i].as_ref().unwrap(); total += d.0; entry(&jobs[i], d) }).collect();
     // A child process (one pack of a gallery over several): the entries go back to the parent,
     // one per line, `ENTRY <kind index> <bytes> <json>`; the parent writes the manifest.
     if a.child {
-        for (e, &i) in entries.iter().zip(&idx) { println!("ENTRY {} {} {}", e.0, done[i].as_ref().unwrap().0, e.1); }
+        for (e, d) in entries.iter().zip(&done) { println!("ENTRY {} {} {}", e.0, d.as_ref().unwrap().0, e.1); }
         return;
     }
     let mut packs = vec![format!("{{\"id\":{},\"hash\":{}}}", js(&era.pack.id), js(&era.pack.hash_hex()))];
@@ -156,22 +256,12 @@ pub fn run(a: &Opts, args: &[String]) {
         let p = rb_data::builtin(id).expect("built-in pack");
         packs.push(format!("{{\"id\":{},\"hash\":{}}}", js(&p.id), js(&p.hash_hex())));
         for l in String::from_utf8_lossy(&out.stdout).lines() {
-            let Some(rest) = l.strip_prefix("ENTRY ") else { continue };
-            let mut f = rest.splitn(3, ' ');
-            let (Some(k), Some(b), Some(json)) = (f.next(), f.next(), f.next()) else { continue };
-            total += b.parse::<usize>().unwrap_or(0);
-            entries.push((k.parse().unwrap_or(KINDS.len()), json.to_string()));
+            let Some((k, b, json)) = parse_entry(l) else { continue };
+            total += b;
+            entries.push((k, json.to_string()));
         }
     }
-    // by kind, then pack, then the order within the pack (a stable sort)
-    entries.sort_by_key(|e| e.0);
-    let n_entries = entries.len();
-    let entries: Vec<String> = entries.into_iter().map(|e| e.1).collect();
-    let manifest = format!("{{\"format\":\"rb-gallery\",\"version\":1,\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"packs\":[{}],\"hz\":{},\"thin_s\":{thin},\"kinds\":[{}],\"total_bytes\":{total},\"entries\":[\n{}\n]}}\n",
-        js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), packs.join(","), hz.unwrap_or(GALLERY_HZ), KINDS.iter().map(|k| js(k)).collect::<Vec<_>>().join(","), entries.join(",\n"));
-    let path = dir.join("index.json");
-    generation.publish(&manifest).unwrap_or_else(|e| { eprintln!("{}: {e}; the previous index is kept", path.display()); generation.abandon(); std::process::exit(1) });
-    eprintln!("wrote {} ({} replays, {:.1} MB, generation {})", path.display(), n_entries, total as f64 / 1048576.0, generation.tag);
+    write_manifest(&dir, &generation, entries, packs, total, hz, thin);
 }
 
 /// The index of a gallery directory.

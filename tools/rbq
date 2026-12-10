@@ -27,7 +27,7 @@ Remote pool: deterministic simulation jobs (run, batch, validate, drill, ...; no
 empty by default; RBQ_REMOTE=none turns them off), the most idle reachable one first, the binary shipped once by hash to
 ~/RBQ_REMOTE_DIR (work/rbq). Unreachable: the job runs here; dropped mid-run: queued again (here
 after a second loss). Cancelling kills the remote process. Results go to the same cache.
-`replay --out FILE` also runs remotely when FILE is a single file under your home (not .git, not
+`replay --out FILE` (and `gallery --one STEM --out FILE`, tools/gallery) also runs remotely when FILE is a single file under your home (not .git, not
 a symlink or directory, its directory existing): the worker writes it in a private directory, and
 it is copied back (at most 256 MB) and renamed into place only after a clean exit.
 
@@ -86,7 +86,7 @@ REMOTE_DIR = os.environ.get("RBQ_REMOTE_DIR", "work/rbq")
 # of its own (REMOTE_DIR/out/<token>), the file is fetched back after a clean exit only, capped in
 # size, written beside the destination and renamed into place (a failed or cancelled job leaves
 # the destination untouched), and the remote directory is removed.
-REMOTE_WRITERS = {"replay"}
+REMOTE_WRITERS = {"replay", "gallery"}  # gallery only one replay of it (--one, tools/gallery)
 REMOTE_OUT_MAX = 256 << 20
 REMOTE_PROBE_S = 60
 REMOTE_LOST = 255  # ssh's own failure code: connection refused, dropped, host asleep
@@ -570,7 +570,7 @@ class Daemon:
         if not src.get("fnv") or a[0] == "ab" or a[0] not in CACHEABLE | REMOTE_WRITERS:
             return False
         if a[0] in REMOTE_WRITERS:
-            if remote_dest(j) is None:
+            if remote_dest(j) is None or (a[0] == "gallery" and "--one" not in a):
                 return False
             a = strip_out(a)
         return not any(x.startswith(("--out", "--pack", "--vs", "--bin")) or "/" in x for x in a)
