@@ -74,7 +74,7 @@ def main(argv):
         ids[(e, s)] = o.strip().splitlines()[-1]
     print(f"gallery {tag}: {len(ids)} replay jobs", file=sys.stderr)
 
-    rbq("wait", *ids.values(), out=True)
+    progress(ids, est)
     bad = [s for (e, s), i in ids.items() if job(i)["state"] != "done" or job(i).get("rc", 0) not in (0, None)]
     if bad:
         fail(ids, d, tag, f"{len(bad)} replay(s) failed: {', '.join(bad[:5])}")
@@ -99,6 +99,34 @@ def main(argv):
     os.replace(WALLS + ".tmp", WALLS)
     print(f"gallery {tag}: published {len(lines)} replays in {d}", file=sys.stderr)
     return 0
+
+
+def progress(ids, est):
+    """Until every job has ended: a bar of replays done, and the running ones with their elapsed
+    time against the expected (the last generation's wall), on stderr every 10 s (one line in
+    place on a terminal)."""
+    tty = sys.stderr.isatty()
+    last = ""
+    while True:
+        js = {s: job(i) for (_, s), i in ids.items()}
+        ended = [s for s, j in js.items() if j["state"] in ("done", "failed", "cancelled")]
+        bad = sum(j["state"] != "done" for s, j in js.items() if s in ended)
+        n, w = len(js), 30
+        f = w * len(ended) // n
+        run = sorted(((time.time() - j["started"], s) for s, j in js.items() if j["state"] == "running" and j.get("started")), reverse=True)
+        slow = "  ".join(f"{s} {t / 60:.0f}/{est.get(s, 0) / 60:.0f} min" for t, s in run[:2])
+        line = (f"[{'#' * f}{'.' * (w - f)}] {len(ended)}/{n} done" + (f", {bad} failed" if bad else "")
+                + f", {len(run)} running" + (f"  ({slow})" if slow else ""))
+        if tty:
+            print("\r\033[K" + line, end="", file=sys.stderr, flush=True)
+        elif line != last:
+            print(line, file=sys.stderr, flush=True)
+        last = line
+        if len(ended) == n:
+            if tty:
+                print(file=sys.stderr)
+            return
+        time.sleep(10)
 
 
 def fail(ids, d, tag, why):
