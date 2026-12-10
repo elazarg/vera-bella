@@ -678,15 +678,20 @@ impl PointMassBallistics {
                     let lat_frac = (rel.len() / body_radius(victim)).clamp(0.0, 1.0);
                     region_upright(frac, lat_frac, right, victim.posture == Posture::Kneeling, rng)
                 };
-                hit = Some(Hit {
-                    shooter: PersonId(shooter as u32),
-                    victim: victim.id,
-                    region,
-                    mechanism: Mechanism::Bullet,
-                    energy_j: 0.5 * pr.mass * v_hit * v_hit,
-                    velocity: v_hit,
-                    range_m: s_done + bs,
-                });
+                // A dead body stops the round but is no longer a man hit: nothing is reported or
+                // counted, and the corpse gathers no wounds (a burst or a shell among the fallen
+                // used to log "X hits Y" on a man minutes dead).
+                if !victim.body.dead {
+                    hit = Some(Hit {
+                        shooter: PersonId(shooter as u32),
+                        victim: victim.id,
+                        region,
+                        mechanism: Mechanism::Bullet,
+                        energy_j: 0.5 * pr.mass * v_hit * v_hit,
+                        velocity: v_hit,
+                        range_m: s_done + bs,
+                    });
+                }
                 end = at;
                 break;
             }
@@ -771,7 +776,8 @@ impl PointMassBallistics {
                 hits = poisson(lambda, rng);
                 // lowest visible point, as a fraction of his height
                 let low = if cut { 1.0 - shown } else { masked / top }.clamp(0.0, 0.95);
-                for _ in 0..hits {
+                // (fragments into a dead body are absorbed, not reported: as for bullets)
+                for _ in 0..if p.body.dead { 0 } else { hits } {
                     let m = frag.mass_median_kg.v() * rng.gauss(0.0, frag.mass_logsd.v()).exp();
                     let decay = frag.decay_m.v() * (m / frag.mass_median_kg.v()).cbrt();
                     let v = frag.v0_mps.v() * (-r / decay).exp();

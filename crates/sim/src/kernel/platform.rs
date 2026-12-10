@@ -485,7 +485,7 @@ impl Sim {
         let pm = self.w.platform_mut(pid);
         pm.destroyed = true; pm.burning.get_or_insert(t); pm.move_to = None; pm.speed = 0.0;
         self.w.log.push(Event::PlatformState { t, platform: pid, what: "destroyed (ammunition exploded)".into() });
-        let crew: Vec<PersonId> = self.w.platform(pid).crew.iter().flatten().copied().filter(|&c| self.w.aboard_of(c).is_some()).collect();
+        let crew: Vec<PersonId> = self.w.platform(pid).crew.iter().flatten().copied().filter(|&c| self.w.aboard_of(c).is_some() && !self.w.person(c).body.dead).collect();
         for c in crew {
             for _ in 0..3 {
                 let shooter = by.unwrap_or(c);
@@ -509,6 +509,8 @@ impl Sim {
         let from = self.w.person(s.shooter).pos;
         self.crew_shock(pid, s.shooter, if d.perforated { 0.3 } else if big { 1.0 } else { 3.0 }, from);
         for h in &aft.wounds {
+            // (a dead crewman is not hit again: as in `rb_effects::ballistics`)
+            if self.w.person(h.victim).body.dead { continue }
             self.w.log.push(Event::Hit { t, shooter: h.shooter, victim: h.victim, region: h.region, energy_j: h.energy_j, range_m: h.range_m });
             self.stimuli.push(Stimulus::Hit { shooter: h.shooter, victim: h.victim, region: h.region });
             self.loose_dirty = true;
