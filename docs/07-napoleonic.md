@@ -716,7 +716,7 @@ Did not transfer:
    every man of a close-order army a `close_order::Formed`): skirmishers, a chain of men using
    trees, extending from a column into a line of skirmishers and closing again, have nothing to
    run on. This decides the wood fight. **Gap; large** (a Napoleonic open-order controller, or the
-   1944 individual controllers under a period doctrine; not attempted).
+   1944 individual controllers under a period doctrine; not attempted then). **Built 2026-12-10 for a battalion's light company and its supports, §11.8.**
 2. **Formed body to cover.** A formed body under fire it cannot return cannot leave its ranks
    for the hedge and fire from cover, then form again; it holds or it breaks (and broken men
    only run). Siborne's French at the hedge are exactly this. **Gap; medium** (a "dispersed"
@@ -843,7 +843,7 @@ and the dead ground at the foot of the wall. Not tuned: the parameters above wer
 Maida: unchanged by construction (no wall or hedge on its map, so no officer can give "cover",
 and men in the ranks keep the coarse pinning rule) and checked: see the fingerprint below.
 
-**Gap 1, skirmish order (design only).** Loose order here is a formed body dispersing where it
+**Gap 1, skirmish order: the design.** Loose order here is a formed body dispersing where it
 stands; a skirmish screen is a different body: light companies or voltigeurs sent ahead of the
 column in extended order (2-6 paces, docs/07 §4.3) in pairs, advancing by bounds from cover to
 cover, firing at will at aimed ranges (100-200 m), supported by a formed reserve behind, and
@@ -856,4 +856,68 @@ the other loads and moves: the 1944 `pair` logic, with the musket's 15-20 s load
 words "extend" and "close"; (d) the opposing screen's fight (the Nassauers "driven from tree to
 tree"), which needs falling back by bounds for formed light troops. Estimated one to two days;
 not started.
+
+**Gap 1, skirmish order (built December 2026).** Loose order above is a formed body dispersing
+where it stands; a skirmish screen is a different body, sent ahead. Built (rb-doctrine
+`close_order::skirmish`, data `[doctrine.french.close_order.skirmish]`, `[formed.*] light`):
+
+- *The screen.* A battalion's light companies (`light = N`: the last N of its companies; the
+  1808 battalion's voltigeurs, `bauduin_battalion` has `light = 1`) are dressed by the builder
+  `screen_m` (80 m) ahead of the column as a chain of pairs, files `interval_m` (3 m) apart, the
+  rear man 1.5 m behind his file partner (`CloseOrder::skirmish_places`), unit formation
+  `Skirmish`. Every man of the chain is out of the ranks from the first step (open-order nerve,
+  docs/10 §6). The chain advances with its frame at the ordinary step, each man walking to his
+  own place. Its captain gives `halt` on contact (an enemy seen in front within `fire_m`, 150 m,
+  or rounds near him): each man goes to the cover nearest his place in the chain (wall, hedge or
+  bank within `cover_m`), kneels behind it and fires at will from it (the loose-order fire);
+  after `reform_quiet_s` with no contact he gives `forward` (the next bound). When an enemy comes
+  on within `retire_m` (50 m), closing at over 0.3 m/s, he gives `close` (word 10): the chain
+  falls back `bound_m` (30 m) at the run, and again while the enemy keeps coming.
+- *The supports.* The battalion's other companies and its staff get unit formation `Column`. An
+  officer of a support halts his company when he hears fire in front of it (a shot heard within
+  60 degrees of its facing, over 20 m off) or has rounds near him; with rounds coming in where he
+  waits he gives `cover`, and his men, with no cover at hand, lie down where they stand (loose
+  order without cover is now prone; behind cover they kneel to see and fire over it). He goes
+  on (`forward`, which now restores the briefed goal of the advance) after `reform_quiet_s` with
+  no fire heard in front and none near. While he holds his company as a support he does not
+  take the charge step.
+- *Falling back from loose order.* A formed company in loose order (the `cover` of §11.8 above)
+  whose officer sees an enemy in front come on within `retire_m`, closing, is given `form`: it
+  falls in to receive him in its ranks.
+- Replay: `units[k].formation = "skirmish"` on a screen (render/SCHEMA.md).
+
+Not built: pairs alternating their fire (each man fires when loaded; the 1.5 m pair is a
+position only), the Nassauers' own screen (their companies are formed bodies; gap 1 (d)), and
+any rule for when the supports are launched at the enemy (they wait for the screen's fight to
+go quiet). All parameters grade D, set once.
+
+**Results** (paired builds: 7138af2, after the senses fix of docs/23 §1, against 7138af2 with
+these files; `rb validate --era napoleonic --only S`):
+
+| | wall, before | wall, after | main file (600 s), before | main file (600 s), after |
+|---|---:|---:|---:|---:|
+| runs | 4 | 4 | 2 | 2 |
+| attacker killed and wounded (0.05–0.40) | 0.50 **MISS** | 0.34 ok | 0.27 ok | 0.19 ok |
+| loss ratio (wall 2–30; main 1.5–20) | 18.4 | 11.8 | 3.5 | 13.4 |
+| attacker / defender incapacitated (mean) | 173 / 21.0 | 105 / 11.8 | 291 / 68 | 148 / 51 |
+| rounds per hit | 7 | 10 | 3 | 12 |
+| French in the garden, sustained melee | 0, 0 | 0, 0 | 0, 0 | 0, 0 |
+| wood garrison driven out (main, 0.5–1) | | | 0.00 **MISS** | 0.00 **MISS** |
+
+The main file is cropped to 600 s (`--limit 600`; its runs before end in ~2.5 min, so the crop
+changes only the new runs, which now last): the columns no longer meet the Nassau line at the
+wood's edge and break there; the voltigeurs engage the Nassauers at 100-150 m from the open
+field, the columns halt behind them out of the fight, and French losses halve. The Nassauers
+are still not driven out of the wood (the band still misses): nothing launches the supports at
+them, and the screen's fire at 100-150 m does not break a formed line.
+
+Seed 1 of the wall file over time: the voltigeurs halt at the wood's edge at ~110 s on seeing the
+garden companies, go to the hedge and keep up a fire from it for the rest of the 20 minutes
+(~900 rounds); the five formed companies halt ~130 m from the wall, 100 m inside the wood, at
+~110 s on hearing it, and lie down when balls reach them; they stay there, forming after quiet
+minutes and going down again. Their losses (~60 % of the French hits) are overs from the
+garden's fire at the chain, carried 100 m through the wood: the forest going thins sight
+(extinction) but nothing in it stops or turns a ball (only hedges do, rb-core `HedgeWood`);
+trunks in a wood would take some of these, an open issue. Maida: identical (`rb fingerprint --scenario maida-1806` against 7138af2, 3 of 3 runs IDENTICAL):
+its formed bodies have no light company, so no screen, no support and no loose order.
 
