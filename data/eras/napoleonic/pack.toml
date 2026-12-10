@@ -30,6 +30,10 @@ sides = ["british", "french"]
 # Maida bands were tuned with before docs/10 (BROKEN_ON 0.9; break at 10-35 m after 2-4 volleys,
 # docs/07 §7 N1). Close order always supplies the drive (ROUT_K_CLOSE).
 ROUT_ON = { value = 0.9, unit = "1", grade = "T", source = "tuned to the Maida bands (docs/07 §7 N1) as BROKEN_ON before docs/10" }
+# Pinned as the man's own appraisal near contact (docs/10 §6). Men in the ranks of a formed body
+# keep the coarse threshold (CO_PIN_K); the appraisal applies to men out of the ranks (loose order
+# behind cover, docs/07 §11), so Maida, fought in the ranks in the open, is unchanged.
+PIN_FINE = { value = 1.0, unit = "1", grade = "T", source = "fidelity switch on for this pack (docs/10 §6)" }
 
 # Physique of the men (rb-sim `physique`, docs/19; the 1944 pack explains the fields). One table
 # for both armies: the French conscript was a little shorter than the British regular, both far

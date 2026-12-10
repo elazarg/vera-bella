@@ -34,6 +34,8 @@ pub struct SelfView {
     pub suppression: f64,
     pub stress: f64,
     pub nerve: NerveState,
+    /// What his appraisal of the fire chose (rb-senses `appraisal`; `Nerve::choice`).
+    pub pin_choice: crate::person::PinChoice,
     pub fatigue: f64,
     pub weapon: Option<WeaponClass>,
     pub loaded: u32,
@@ -234,6 +236,9 @@ pub enum Act {
     FireMount { mount: u8, at: AimPoint, round: Option<crate::platform::RoundTypeId>, rounds: u32 },
     /// Sling the weapon in hand and take up the second one (docs/15; busy a few seconds).
     SwitchWeapon,
+    /// A man of a formed body falls in (true) or leaves the ranks for cover in loose order
+    /// (false), on his officer's word (rb-doctrine `close_order`; `Nerve::out_of_ranks`).
+    Ranks(bool),
 }
 impl Act {
     /// Short name of the act's kind (event log).
@@ -246,6 +251,7 @@ impl Act {
             Act::March { .. } => "march", Act::Strike { .. } => "strike",
             Act::Board { .. } => "board", Act::Dismount => "dismount", Act::Hatch(_) => "hatch", Act::Drive { .. } => "drive",
             Act::Traverse(_) => "traverse", Act::FireMount { .. } => "fire mount", Act::SwitchWeapon => "switch weapon",
+            Act::Ranks(_) => "ranks",
         }
     }
 }

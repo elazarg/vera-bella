@@ -37,7 +37,7 @@ pub enum FireControl {
 
 /// The codes of the words of command carried by voice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Words { pub make_ready: u8, pub present: u8, pub fire: u8, pub charge: u8, pub halt: u8, pub forward: u8, pub fire_at_will: u8 }
+pub struct Words { pub make_ready: u8, pub present: u8, pub fire: u8, pub charge: u8, pub halt: u8, pub forward: u8, pub fire_at_will: u8, pub cover: u8, pub form: u8 }
 
 /// A close-order drill (`[doctrine.<id>.close_order]`; every field a pack Param, values here).
 #[derive(Clone, Debug, PartialEq)]
@@ -83,6 +83,16 @@ pub struct CloseOrder {
     pub surrender_m: f64,
     /// An advancing body takes the charge step when the enemy is this close, m; 0: never.
     pub charge_pace_m: f64,
+    /// Taking cover (docs/07 §11 gap 2): the officer sends his men to cover in loose order when
+    /// cover (a wall, hedge or bank) lies within `cover_m` of the head of his company and he has
+    /// seen `cover_losses` of the men round him fall; 0: never. In loose order each man goes to
+    /// the cover nearest the place his file would have at `loose_k` times its interval, fires at
+    /// will from it, and falls in again on the word `form`, which the officer gives when no
+    /// round has come near him for `reform_quiet_s`.
+    pub cover_m: f64,
+    pub cover_losses: f64,
+    pub loose_k: f64,
+    pub reform_quiet_s: f64,
     pub words: Words,
 }
 
@@ -91,7 +101,7 @@ impl CloseOrder {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<CloseOrder> {
         use rb_data::{read, Error};
         read::only(t, &["file_m", "rank_m", "line_ranks", "column_ranks", "firing_ranks", "closer_m", "company_gap_m", "column_gap_m", "ordinary_m_s", "quick_m_s", "charge_m_s",
-            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "words"], ctx)?;
+            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "words"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let n = |k: &str| -> rb_data::Result<usize> {
@@ -101,7 +111,7 @@ impl CloseOrder {
         };
         let wt = read::table(t, "words", ctx)?;
         let wctx = format!("{ctx}.words");
-        read::only(wt, &["make_ready", "present", "fire", "charge", "halt", "forward", "fire_at_will"], &wctx)?;
+        read::only(wt, &["make_ready", "present", "fire", "charge", "halt", "forward", "fire_at_will", "cover", "form"], &wctx)?;
         let w = |k: &str| -> rb_data::Result<u8> { u8::try_from(read::int(wt, k, &wctx)?).map_err(|_| Error(format!("{wctx}.{k}: too large"))) };
         let co = CloseOrder {
             file_m: f("file_m")?, rank_m: f("rank_m")?,
@@ -116,7 +126,8 @@ impl CloseOrder {
             },
             first_volley_m: f("first_volley_m")?, volley_wait_s: f("volley_wait_s")?, fire_at_will_m: f("fire_at_will_m")?, close_fire_m: f("close_fire_m")?,
             charge_m: f("charge_m")?, waver_frac: f("waver_frac")?, pursue_m: f("pursue_m")?, surrender_m: f("surrender_m")?, charge_pace_m: f("charge_pace_m")?,
-            words: Words { make_ready: w("make_ready")?, present: w("present")?, fire: w("fire")?, charge: w("charge")?, halt: w("halt")?, forward: w("forward")?, fire_at_will: w("fire_at_will")? },
+            cover_m: f("cover_m")?, cover_losses: f("cover_losses")?, loose_k: f("loose_k")?, reform_quiet_s: f("reform_quiet_s")?,
+            words: Words { make_ready: w("make_ready")?, present: w("present")?, fire: w("fire")?, charge: w("charge")?, halt: w("halt")?, forward: w("forward")?, fire_at_will: w("fire_at_will")?, cover: w("cover")?, form: w("form")? },
         };
         if co.file_m <= 0.0 || co.rank_m <= 0.0 { return Err(Error(format!("{ctx}: file_m and rank_m must be positive"))) }
         Ok(co)
@@ -159,6 +170,9 @@ impl CloseOrder {
 /// A sergeant or a subaltern: in the supernumerary rank.
 fn is_closer(r: Billet) -> bool { matches!(r, Billet::SquadLeader | Billet::PlatoonSergeant | Billet::PlatoonLeader | Billet::Guide) }
 
+/// A man in loose order fires at an enemy he saw this recently, where he saw him, s.
+const LOOSE_MARK_S: f64 = 90.0;
+
 /// What a man of a formed body is doing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Mode {
@@ -166,6 +180,9 @@ enum Mode {
     Ranks,
     /// Charging with the bayonet: the frame advances at the charge pace.
     Charge { from_s: f64 },
+    /// Out of the ranks in loose order behind cover (the word `cover`), at this spot once
+    /// chosen; the frame stands where the body was.
+    Loose { spot: Option<V2> },
 }
 
 /// The officer's fire control: words of a volley in progress.
@@ -200,6 +217,11 @@ pub struct Formed {
     last_t: Time,
     reason: &'static str,
     rng_ctr: u64,
+    /// Loose order: when the body left its ranks, and the last time rounds came near him.
+    loose_since: Time,
+    last_fire: Time,
+    /// Men round him he had seen fall when he last fell in: he takes cover again only on new losses.
+    downs_at_form: u32,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -208,7 +230,7 @@ struct Frame { anchor0: V2, facing: f64, s: f64, speed: f64, goal: Option<f64> }
 impl Formed {
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Formed {
         Formed { doc, role, frame: None, mode: Mode::Ranks, pending: vec![], presented: None, at_will: false, volley: Volley::Idle, last_volley: -1e9, volleys: 0, charged: false,
-            seen_range: vec![], relay: vec![], superior_word_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0 }
+            seen_range: vec![], relay: vec![], superior_word_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0 }
     }
 
     fn co(&self) -> &CloseOrder { self.doc.close_order.as_ref().expect("close-order doctrine") }
@@ -308,6 +330,8 @@ impl Formed {
             else if c == co.words.charge && fr.speed == 0.0 { self.charged = true; self.mode = Mode::Charge { from_s: fr.s }; if let Some(f) = self.frame.as_mut() { f.speed = co.charge_m_s; f.goal = None; } }
             else if c == co.words.charge { if let Some(f) = self.frame.as_mut() { f.speed = co.charge_m_s; } }
             else if c == co.words.halt { self.mode = Mode::Ranks; if let Some(f) = self.frame.as_mut() { f.speed = 0.0; f.goal = Some(f.s); } }
+            else if c == co.words.cover && co.cover_m > 0.0 { self.go_loose(obs, acts); }
+            else if c == co.words.form { self.fall_in(acts); }
             if !me.speaking_until.is_some_and(|u| u > obs.t) && !acts.iter().any(|a| matches!(a, Act::Say { .. })) { acts.push(self.say(c, obs)); self.reason = "repeats the word"; }
         }
         if acts.iter().any(|a| matches!(a, Act::Say { .. })) || me.speaking_until.is_some_and(|u| u > obs.t) { return }
@@ -339,7 +363,38 @@ impl Formed {
                 }
                 return;
             }
+            Mode::Loose { .. } => {
+                // Fall in again once no round has come near him for reform_quiet_s.
+                if obs.t - self.loose_since >= co.reform_quiet_s && obs.t - self.last_fire >= co.reform_quiet_s && !commanded {
+                    self.downs_at_form = obs.belief.friends.iter().filter(|f| f.pos.dist_le(anchor, COVER_LOSS_R_M) && matches!(f.status, FriendStatus::Down | FriendStatus::Wounded)).count() as u32;
+                    acts.push(self.say(co.words.form, obs));
+                    self.fall_in(acts);
+                    self.reason = "form: falls in";
+                }
+                return;
+            }
             Mode::Ranks => {}
+        }
+        // Take cover (docs/07 §11 gap 2): men falling round him to a fire he cannot close with,
+        // and cover within reach of the head of his company: out of the ranks to it. His own
+        // judgement, before a superior's words (the captain's eye).
+        if co.cover_m > 0.0 && !self.charged && near > co.close_fire_m && obs.t - self.last_fire < 10.0 {
+            let r = COVER_LOSS_R_M;
+            let (mut seen, mut down) = (0u32, 0u32);
+            for f in &obs.belief.friends {
+                if !f.pos.dist_le(anchor, r) { continue }
+                seen += 1;
+                if matches!(f.status, FriendStatus::Down | FriendStatus::Wounded) { down += 1; }
+            }
+            if seen > 0 && down as f64 >= co.cover_losses * seen as f64 && down > self.downs_at_form {
+                let threat = front.iter().min_by(|a, b| a.1.total_cmp(&b.1)).map(|x| x.0).unwrap_or(anchor + V2::from_angle(fr.facing) * 100.0);
+                if obs.map.cover_near(anchor, threat, co.cover_m).is_some_and(|c| c.dist(anchor) <= co.cover_m) {
+                    acts.push(self.say(co.words.cover, obs));
+                    self.go_loose(obs, acts);
+                    self.reason = "take cover";
+                    return;
+                }
+            }
         }
         // The advance: the charge step within charge_pace_m.
         if commanded { return }
@@ -350,7 +405,8 @@ impl Formed {
             return;
         }
         // The charge from the halt, when the enemy is close and wavers.
-        if co.charge_m > 0.0 && !self.charged && near < co.charge_m && wavers && matches!(self.volley, Volley::Idle) && self.volleys > 0 {
+        let barred = front.iter().min_by(|a, b| a.1.total_cmp(&b.1)).is_some_and(|x| barred(obs.map, anchor, x.0));
+        if co.charge_m > 0.0 && !self.charged && near < co.charge_m && wavers && matches!(self.volley, Volley::Idle) && self.volleys > 0 && !barred {
             acts.push(self.say(co.words.charge, obs));
             self.charged = true;
             self.mode = Mode::Charge { from_s: fr.s };
@@ -448,6 +504,10 @@ impl Controller for Formed {
                 fr.speed = co.ordinary_m_s;
             } else if w == co.words.fire_at_will {
                 self.at_will = true;
+            } else if w == co.words.cover && co.cover_m > 0.0 {
+                if !matches!(self.mode, Mode::Loose { .. }) { self.go_loose(obs, &mut acts); fr.speed = 0.0; fr.goal = Some(fr.s); }
+            } else if w == co.words.form {
+                self.fall_in(&mut acts);
             } else if w == co.words.present || w == co.words.fire || w == co.words.make_ready {
                 self.pending_fire(w, obs, &fr, rank, &mut acts);
             }
@@ -460,7 +520,12 @@ impl Controller for Formed {
         self.frame = Some(fr);
 
         let leads = obs.billet.is_leader && matches!(self.role, Billet::PlatoonLeader | Billet::PlatoonSergeant | Billet::SquadLeader);
+        if obs.percepts.iter().any(|x| matches!(x, rb_core::ports::Percept::NearMiss { .. } | rb_core::ports::Percept::Hit { .. })) { self.last_fire = obs.t; }
         if leads { self.command(obs, &fr, &mut acts); fr = self.frame.unwrap_or(fr); }
+        if let Mode::Loose { .. } = self.mode {
+            self.loose(obs, &fr, off, &mut acts);
+            return acts;
+        }
 
         // His place: in the frame, looking ahead along the advance.
         let fwd = V2::from_angle(fr.facing);
@@ -525,7 +590,111 @@ impl Controller for Formed {
     }
 }
 
+/// Is the way from `a` to `b` barred by a wall a man cannot climb (`Wall::climb_s`)? An officer
+/// does not order a charge across it (docs/07 §11.8: the garden companies charged out round the
+/// end of their wall).
+fn barred(map: &rb_core::terrain::Terrain, a: V2, b: V2) -> bool {
+    let mut out = false;
+    map.for_walls_crossing(a, b, |_, w| {
+        if out || w.climb_s().is_some() { return }
+        let (d1, d2) = ((b - a).cross(w.a - a), (b - a).cross(w.b - a));
+        let (d3, d4) = ((w.b - w.a).cross(a - w.a), (w.b - w.a).cross(b - w.a));
+        out = d1 * d2 < 0.0 && d3 * d4 < 0.0;
+    });
+    out
+}
+
+/// Radius round the head of his company within which an officer counts the men he has seen fall
+/// (the decision to take cover), m.
+const COVER_LOSS_R_M: f64 = 40.0;
+
 impl Formed {
+    /// Out of the ranks for cover (the word `cover`): the frame halts where it is.
+    fn go_loose(&mut self, obs: &Observation, acts: &mut Vec<Act>) {
+        self.mode = Mode::Loose { spot: None };
+        self.loose_since = obs.t;
+        self.presented = None;
+        if let Some(f) = self.frame.as_mut() { f.speed = 0.0; f.goal = Some(f.s); }
+        acts.push(Act::Ranks(false));
+    }
+
+    /// Fall in again (the word `form`): back to his place in the halted frame.
+    fn fall_in(&mut self, acts: &mut Vec<Act>) {
+        if !matches!(self.mode, Mode::Loose { .. }) { return }
+        self.mode = Mode::Ranks;
+        self.presented = None;
+        acts.push(Act::Ranks(true));
+    }
+
+    /// A man in loose order: to the cover nearest the place of his file spread out `loose_k`
+    /// times (rear ranks a little behind), down behind it, and firing at will from it at the
+    /// enemy he saw last (through a hedge too: the popping fire of Siborne's French at the
+    /// garden wall); pinned or shaken, he stays down.
+    fn loose(&mut self, obs: &Observation, fr: &Frame, off: V2, acts: &mut Vec<Act>) {
+        let co = self.co().clone();
+        let me = obs.me;
+        let fwd = V2::from_angle(fr.facing);
+        let range = co.fire_at_will_m.max(co.close_fire_m).max(self.doc.open_range_m(rb_core::data::WeaponClass::Rifle, false));
+        let foe = Self::front(obs, me.pos, fr.facing).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(c, d)| (c.pos, d));
+        let spot = match self.mode {
+            Mode::Loose { spot: Some(s) } => s,
+            _ => {
+                let threat = foe.map_or(me.pos + fwd * 100.0, |x| x.0);
+                let lateral = off.rotate(fr.facing) - fwd * off.x;
+                let base = me.pos + lateral * (co.loose_k - 1.0);
+                let back = (-off.x).max(0.0) * 0.7;
+                let s = obs.map.cover_near(base, threat, co.cover_m)
+                    .filter(|c| c.dist(me.pos) <= 1.5 * co.cover_m)
+                    .map(|c| obs.map.clamp(c - fwd * back))
+                    .unwrap_or(me.pos);
+                self.mode = Mode::Loose { spot: Some(s) };
+                s
+            }
+        };
+        // Shaken, he will not go forward to it (the kernel refuses): down where he is.
+        let spot = if matches!(me.nerve, NerveState::Shaken | NerveState::FallingBack) && (spot - me.pos).dot(fwd) > 2.0 {
+            self.mode = Mode::Loose { spot: Some(me.pos) };
+            me.pos
+        } else { spot };
+        let gap = spot.dist(me.pos);
+        let fire_near = obs.t - self.last_fire < 10.0;
+        if gap > 1.0 {
+            acts.push(Act::Move { to: spot, pace: if fire_near { Pace::Rush } else { Pace::Quick } });
+            self.reason = "loose order: to cover";
+            return;
+        }
+        if me.moving_to.is_some() { acts.push(Act::Stop); }
+        if rb_core::geom::angle_diff(me.facing, fr.facing).abs() > 0.3 && me.aiming.is_none() { acts.push(Act::Face(fr.facing)); }
+        let steady = me.nerve == NerveState::Steady;
+        let down = !steady || me.suppression > 0.5;
+        let mut want = if down { Posture::Prone } else { Posture::Kneeling };
+        self.reason = if steady { "loose order: in cover" } else { "loose order: down in cover" };
+        if self.role == Billet::Rifleman && matches!(me.busy, Busy::Free) && steady {
+            if me.stoppage { acts.push(Act::ClearStoppage); }
+            else if me.loaded == 0 && me.spare > 0 { self.presented = None; acts.push(Act::Reload); want = Posture::Kneeling; self.reason = "loose order: loads"; }
+            else if me.loaded > 0 {
+                // His mark: the nearest enemy in front, seen in the last LOOSE_MARK_S (fired at
+                // where he was seen when out of sight).
+                let mark = obs.belief.contacts.iter()
+                    .filter(|c| c.side.is_some_and(|s| s != me.side) && !c.down && obs.t - c.last_seen < LOOSE_MARK_S && c.pos.dist_le(me.pos, range))
+                    .filter(|c| rb_core::geom::angle_diff((c.pos - me.pos).angle(), fr.facing).abs() < 1.22)
+                    .min_by(|a, b| (!a.visible, a.pos.dist(me.pos)).partial_cmp(&(!b.visible, b.pos.dist(me.pos))).unwrap_or(std::cmp::Ordering::Equal))
+                    .map(|c| if c.visible { AimPoint::Contact(c.key) } else { AimPoint::Area(c.pos) });
+                if let Some(m) = mark {
+                    want = Posture::Kneeling;
+                    if self.presented.is_none() || me.aiming.is_none() {
+                        acts.push(Act::Aim(m)); self.presented = Some(m); self.reason = "loose order: presents";
+                    } else if me.aim_since.is_some_and(|a| obs.t - a >= 1.5) && me.posture == Posture::Kneeling {
+                        let m = self.presented.take().unwrap_or(m);
+                        acts.push(Act::Fire { at: m, rounds: 1 });
+                        self.reason = "loose order: fires";
+                    }
+                }
+            }
+        }
+        if me.posture != want { acts.push(Act::Posture(want)); }
+    }
+
     /// A word of the volley, its latency run: present (aim at his mark) and fire.
     fn pending_fire(&mut self, w: u8, obs: &Observation, fr: &Frame, rank: Option<usize>, acts: &mut Vec<Act>) {
         let co = self.co().clone();

@@ -586,6 +586,47 @@ pub const CO_SHOCK_R_M: Param = Param::new(10.0, "m", Grade::D, "the files and r
 /// them: a body breaks as a whole (docs/07 §8.2 item 9; Reynier: the column broke at 15 paces).
 pub static CO_FLIGHT_RATE: Tunable = Tunable::new("CO_FLIGHT_RATE", 0.15, "1/s", Grade::T, "tuned: half the men around fleeing breaks a steady man in ~10 s");
 
+// Pinned as the man's own appraisal (docs/10 §6; `appraisal`): the fine model of the Pinned
+// state. The coarse model compares his suppression S with PIN_ON / PIN_OFF; the fine one compares
+// S x g, g the product of the factors below, each 1 in the reference situation (in the open, no
+// cover within a short rush, fire half aimed at him, no task urging him on, no comrade moving,
+// fresh and calm), where the two models are the same. Sources (none gives these numbers; all
+// grade D/T): Rowland, *The Stress of Battle* (2006) and Rowland & Speight's DERA field trials
+// as summarised there: suppression grows with the closeness and the volume of fire and lasts
+// seconds after it; men who could see where the fire came from and had cover within reach went
+// on fighting; the US Army (ARI) and DSTL work on suppression and behaviour under fire, known
+// here only from secondary summaries: men weigh the danger of moving against the danger of
+// staying, and an attack goes on where some men move and leaders are up. None was read for this
+// change; the shape is theirs, every number an estimate.
+/// Fidelity: 0 the coarse threshold model for everyone; 1 the appraisal for a man near contact
+/// (an enemy believed within PIN_FINE_R_M, or rounds near him), the threshold elsewhere.
+pub static PIN_FINE: Tunable = Tunable::new("PIN_FINE", 0.0, "1", Grade::T, "fidelity switch (docs/10 §6); off in the compiled-in (1944) calibration");
+pub static PIN_FINE_R_M: Tunable = Tunable::new("PIN_FINE_R_M", 400.0, "m", Grade::D, "near contact: within effective rifle and musket range; P9 fidelity policy");
+/// A round passing within this distance counts as aimed at him (`Nerve::aimed`).
+pub static AIMED_MISS_M: Tunable = Tunable::new("AIMED_MISS_M", 1.0, "m", Grade::D, "aimed rifle fire at a man groups within about a metre of him at combat ranges (docs/02 dispersion); area fire spreads metres; estimate");
+/// Aimed fire pins harder than area fire: g x (1 + PIN_AIM_K (a - 0.5)), a the aimed share.
+pub static PIN_AIM_K: Tunable = Tunable::new("PIN_AIM_K", 0.6, "1", Grade::D, "aimed fire follows the man who moves, area fire does not; Rowland 2006 (proximity of rounds), estimate: g 0.7-1.3");
+/// Cover within a short rush: rising costs T = rise + d / v of exposure instead of the
+/// reference bound PIN_T0_S: g x clamp(T / PIN_T0_S, PIN_COVER_GMIN, 1).
+pub static PIN_RUSH_M: Tunable = Tunable::new("PIN_RUSH_M", 15.0, "m", Grade::D, "a short rush, 3-5 s (FM 21-100 1941: 'I'm up, he sees me, I'm down'), as the reflex's cover search");
+pub static PIN_CRAWL_M: Tunable = Tunable::new("PIN_CRAWL_M", 10.0, "m", Grade::D, "a pinned man crawls to cover this close rather than lying in the open; estimate");
+pub static PIN_T0_S: Tunable = Tunable::new("PIN_T0_S", 5.0, "s", Grade::D, "the reference exposure of rising and moving on in the open: one 3-5 s bound");
+pub static PIN_RISE_S: Tunable = Tunable::new("PIN_RISE_S", 1.5, "s", Grade::D, "prone to running, trained man (docs/19 rising; DERA trials ~1-2 s), estimate");
+pub static PIN_RUSH_MPS: Tunable = Tunable::new("PIN_RUSH_MPS", 3.5, "m/s", Grade::C, "a loaded man's rush (docs/19)");
+pub static PIN_COVER_GMIN: Tunable = Tunable::new("PIN_COVER_GMIN", 0.4, "1", Grade::D, "floor of the cover factor; estimate");
+/// Task urgency: an Assault or Move order he is carrying out: g / (1 + PIN_TASK_K) (the final
+/// assault's commitment is ASSAULT_PIN_ON_K, in both models).
+pub static PIN_TASK_K: Tunable = Tunable::new("PIN_TASK_K", 0.3, "1", Grade::D, "a man with somewhere to go under orders gets up sooner; estimate");
+/// Comrades moving: g / (1 + PIN_COMRADES_K s), s the share of the friends he sees within
+/// ROUT_SEE_R_M who are on the move toward the enemy.
+pub static PIN_COMRADES_K: Tunable = Tunable::new("PIN_COMRADES_K", 0.5, "1", Grade::D, "men go when the men beside them go (Marshall 1947, Stouffer 1949; qualitative), estimate");
+/// Fatigue (docs/19): rising and rushing cost more: g x (1 + PIN_FATIGUE_K fatigue).
+pub static PIN_FATIGUE_K: Tunable = Tunable::new("PIN_FATIGUE_K", 0.5, "1", Grade::D, "a blown man stays down (docs/19); estimate");
+/// Fear: g x (1 + PIN_STRESS_K stress).
+pub static PIN_STRESS_K: Tunable = Tunable::new("PIN_STRESS_K", 0.5, "1", Grade::D, "a frightened man rates the danger higher (Rachman 1978); estimate");
+pub static PIN_G_MIN: Tunable = Tunable::new("PIN_G_MIN", 0.3, "1", Grade::D, "bounds of the factor: the fine model stays within a factor ~3 of the coarse (invariant, docs/10 §6)");
+pub static PIN_G_MAX: Tunable = Tunable::new("PIN_G_MAX", 3.0, "1", Grade::D, "as PIN_G_MIN");
+
 /// The parameters an era pack may override by name (`[params]`; rb-sim `pack`; docs/10 §4).
 pub fn tunables() -> Vec<&'static Tunable> {
     vec![
@@ -595,5 +636,7 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &STRESS_HIT, &QUIET_S, &STRESS_QUIET_RATE, &STRESS_RELIEF_RATE, &STRESS_LEADER_RATE, &RALLY_SUPP_DECAY_K, &RALLY_PIN_ON_K,
         &RALLY_PIN_OFF_K, &ASSAULT_PIN_ON_K, &RALLY_SHAKEN_OFF, &STRESS_ASSAULTED_RATE, &STRESS_SEVERITY_RATE,
         &STRESS_MOMENTUM_RATE, &CO_PIN_K, &CO_DOWN_SHOCK, &CO_FLIGHT_RATE,
+        &PIN_FINE, &PIN_FINE_R_M, &AIMED_MISS_M, &PIN_AIM_K, &PIN_RUSH_M, &PIN_CRAWL_M, &PIN_T0_S, &PIN_RISE_S, &PIN_RUSH_MPS, &PIN_COVER_GMIN,
+        &PIN_TASK_K, &PIN_COMRADES_K, &PIN_FATIGUE_K, &PIN_STRESS_K, &PIN_G_MIN, &PIN_G_MAX,
     ]
 }

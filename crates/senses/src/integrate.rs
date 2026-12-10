@@ -33,7 +33,8 @@ struct Ctx {
     proficiency: f64,
     /// Behind a parapet facing the threat (foxhole, bank, wall), within reach.
     protected: bool,
-    /// His unit is a formed body in close order (`Unit::close_order`).
+    /// His unit is a formed body in close order (`Unit::close_order`) and he is in its ranks
+    /// (not dispersed to cover: `Nerve::out_of_ranks`).
     close_order: bool,
 }
 
@@ -214,7 +215,7 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
             } else {
                 Cues { hit: ps.iter().any(|x| matches!(x, Percept::Hit { .. })), ..Cues::default() }
             };
-            if let Some(e) = update_nerve(p, ps, &cues, ctx, t, dt) { events.push(e); }
+            if let Some(e) = update_nerve(p, ps, &cues, ctx, env.terrain, t, dt) { events.push(e); }
         }
         (events, made)
     });
@@ -300,7 +301,7 @@ fn context(env: &Env, p: &Person, all: &[Rallier], grid: &RallierGrid, cand: &mu
         let heard = reach.get_or_insert_with(|| rally_reach(env.noise, env.t, p.pos)).max(k::RALLY_TOUCH_M.v());
         if d <= heard { leader_near = Some(l); }
     }
-    Ctx { leader_near, cohesion: unit.map_or(0.5, |u| u.cohesion), proficiency: unit.map_or(0.5, |u| u.proficiency), protected: protected_on(env.terrain, p), close_order: unit.is_some_and(|u| u.close_order) }
+    Ctx { leader_near, cohesion: unit.map_or(0.5, |u| u.cohesion), proficiency: unit.map_or(0.5, |u| u.proficiency), protected: protected_on(env.terrain, p), close_order: unit.is_some_and(|u| u.close_order) && !p.nerve.out_of_ranks }
 }
 
 /// Is the man behind a parapet toward the threat he believes in (or toward his front if he
@@ -612,7 +613,7 @@ pub(crate) fn near_miss_weight(miss_m: f64, supersonic: bool) -> f64 {
     if supersonic { w } else { w * k::NM_SUBSONIC.v() }
 }
 
-fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time, dt: f64) -> Option<Event> {
+fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, terrain: &rb_core::terrain::Terrain, t: Time, dt: f64) -> Option<Event> {
     let tr = (p.skills.training_months / 12.0).clamp(0.0, 1.0);
     let is_leader = p.billet.is_leader();
     let lead = if is_leader { p.skills.leadership.clamp(0.0, 1.0) } else { 0.0 };
@@ -621,9 +622,14 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     if matches!(p.busy, rb_core::person::Busy::Throwing { .. }) { p.belief.situation.friend_throw_at = Some(t); }
     let expected = p.belief.situation.friend_throw_at.is_some_and(|x| t - x < k::BLAST_EXPECTED_S.v());
     let mut add = 0.0;
+    let mut aim_add = 0.0;
     for x in ps {
         match *x {
-            Percept::NearMiss { miss_m, supersonic, .. } => add += near_miss_weight(miss_m, supersonic),
+            Percept::NearMiss { miss_m, supersonic, .. } => {
+                let w = near_miss_weight(miss_m, supersonic);
+                add += w;
+                if miss_m < k::AIMED_MISS_M.v() { aim_add += w; }
+            }
             Percept::Blast { dist_m, .. } => {
                 let w = (k::BLAST_REF_M.v() / dist_m.max(1.0)).powf(1.5).min(3.0);
                 add += if expected && dist_m >= k::BLAST_EXPECTED_MIN_M.v() { w * k::BLAST_EXPECTED_K.v() } else { w };
@@ -644,7 +650,9 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     let rally = ctx.leader_near.unwrap_or(0.0);
     let tau = k::SUPP_TAU_S.v() / (1.0 + k::RALLY_SUPP_DECAY_K.v() * rally);
     let n = &mut p.nerve;
-    n.suppression = n.suppression * (-dt / tau).exp() + add * susceptibility;
+    let decay = (-dt / tau).exp();
+    n.suppression = n.suppression * decay + add * susceptibility;
+    n.aimed = (n.aimed * decay + aim_add * susceptibility).min(n.suppression);
     if add > 0.0 || cues.hostile_fire_near || cues.hit { n.last_fire_t = t; }
     if add > 0.0 || cues.hit { n.last_struck_t = t; }
 
@@ -679,6 +687,14 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
     n.stress = (n.stress + resil * (rise * dt + impulse) - fall * dt).clamp(0.0, 1.0);
 
     if !p.body.can_act() { return None }
+    // Pinned: the coarse threshold on suppression, or (near contact, PIN_FINE) the man's own
+    // appraisal of moving against staying, which scales it (docs/10 §6, `appraisal`).
+    let fine = fine_pin(p, ps, ctx, terrain, t);
+    let n = &mut p.nerve;
+    let (s_eff, inputs) = match fine {
+        Some(i) => { let g = crate::appraisal::factor(&i); n.pin_g = g; (n.suppression * g, Some(i)) }
+        None => { n.pin_g = 1.0; (n.suppression, None) }
+    };
     let from = n.state;
     let comfort = if ctx.close_order { k::CO_PIN_K.v() } else { 1.0 };
     let pin_on = comfort * k::PIN_ON.v() * (1.0 + 0.3 * lead) * (1.0 + k::RALLY_PIN_ON_K.v() * rally) * (1.0 + k::ASSAULT_PIN_ON_K.v() * commit);
@@ -707,13 +723,43 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, t: Time,
         NerveState::FallingBack
     } else if n.stress > shaken_on || (from.stressed() && n.stress > shaken_off) {
         NerveState::Shaken
-    } else if n.suppression > pin_on || (matches!(from, NerveState::Pinned | NerveState::Shaken) && n.suppression > pin_off) {
+    } else if crate::appraisal::pinned(s_eff, matches!(from, NerveState::Pinned | NerveState::Shaken), pin_on, pin_off) {
         NerveState::Pinned
     } else {
         NerveState::Steady
+    };
+    let pinned = to == NerveState::Pinned;
+    n.choice = match inputs {
+        Some(i) => crate::appraisal::choose(pinned, t - n.last_struck_t < k::SUPP_TAU_S.v(), &i),
+        None => if pinned { rb_core::person::PinChoice::StayDown } else { rb_core::person::PinChoice::Go },
     };
     if to != from {
         n.state = to;
         Some(Event::NerveChange { t, who: p.id, from, to })
     } else { None }
+}
+
+/// The appraisal's inputs when the fine Pinned model applies to him (PIN_FINE on, rounds near
+/// him and an enemy believed within PIN_FINE_R_M: near contact, docs/01 P9), else None.
+fn fine_pin(p: &Person, ps: &[Percept], ctx: &Ctx, terrain: &rb_core::terrain::Terrain, t: Time) -> Option<crate::appraisal::Inputs> {
+    if k::PIN_FINE.v() < 0.5 || ctx.close_order || p.nerve.suppression <= 1e-3 { return None }
+    let r = k::PIN_FINE_R_M.v();
+    let near = p.belief.contacts.iter().any(|c| c.side.is_some_and(|s| s != p.side) && !c.down && t - c.last_seen <= 60.0 && c.pos.dist_le(p.pos, r));
+    if !near { return None }
+    let in_cover = ctx.protected;
+    let cover_m = if in_cover { None } else {
+        let dir = V2::from_angle(p.belief.threat_bearing.unwrap_or(p.facing));
+        terrain.cover_near(p.pos, p.pos + dir * 100.0, k::PIN_RUSH_M.v()).map(|c| c.dist(p.pos)).filter(|d| *d <= k::PIN_RUSH_M.v())
+    };
+    let urgency = if p.belief.orders.iter().any(|o| matches!(o.task, rb_core::c2::Task::Assault { .. } | rb_core::c2::Task::Move { .. })) { 1.0 } else { 0.0 };
+    let (mut seen, mut moving) = (0u32, 0u32);
+    for x in ps {
+        if let Percept::SawFriend { pos, down: false, cues: c, .. } = x {
+            if !pos.dist_le(p.pos, k::ROUT_SEE_R_M.v()) { continue }
+            seen += 1;
+            if c.motion.is_some_and(|m| matches!(m.gait, rb_core::ports::Gait::Walk | rb_core::ports::Gait::Rush) && m.dir == rb_core::ports::RelDir::Toward) { moving += 1; }
+        }
+    }
+    let comrades_moving = if seen > 0 { moving as f64 / seen as f64 } else { 0.0 };
+    Some(crate::appraisal::Inputs { suppression: p.nerve.suppression, aimed: p.nerve.aimed, in_cover, cover_m, urgency, comrades_moving, fatigue: p.physio.fatigue, stress: p.nerve.stress })
 }

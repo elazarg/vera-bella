@@ -4,6 +4,7 @@
 //! See docs/02-platoon.md sections 3.2 and 3.5. Constants with provenance are in [`params`].
 pub mod params;
 mod integrate;
+pub mod appraisal;
 mod clearance;
 mod cues;
 mod situation;

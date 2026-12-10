@@ -719,7 +719,7 @@ Did not transfer:
    for the hedge and fire from cover, then form again; it holds or it breaks (and broken men
    only run). Siborne's French at the hedge are exactly this. **Gap; medium** (a "dispersed"
    mode of `close_order::Formed`: break ranks to cover within N m, fire at will, re-form on the
-   word; with nerve inputs for it).
+   word; with nerve inputs for it). **Built 2026-12-10, §11.8.**
 3. **Formed bodies do not manoeuvre.** Each company advances straight along its frame to its
    line; it does not wheel to an enemy on its flank, stop at an obstacle it cannot pass and
    choose to go round, or fall back from dead ground (§11.3). **Gap; medium** (the frame would
@@ -766,3 +766,86 @@ minute is the setup and the march across the field); the first layout's 30-minut
 `rb validate --era napoleonic --only hougoumont-1815,hougoumont-1815-wall --runs 8` (`--only`
 was another agent's uncommitted harness change when these were run). The numbers of §11.4 predate
 c5afd67 (per-man physique and fatigue), which changes every run; rerun before comparing.
+
+### 11.8 The quiet garden, and formed bodies taking cover (December 2026)
+
+**Why nothing happened** (seed 1 at 938cc52, as in the gallery; 1 Hz replay frames, both sides
+per 10 s). The run lasted 264 s. For the first 200 s the French column marched through the wood
+at the ordinary step (0.82 m/s, mean y 420 → 567) out of sight of the garden: no shot, no near
+miss, every man of both sides Steady. Nobody was pinned, shaken, out of range or without
+orders: the two bodies could not see each other through ~30 m of trees, the apple row and the
+hedge. The first volley came at 204 s, at ~65 m as the head of the column cleared the trees; the
+column marched on to the hedge under three volleys (76 men pinned for a few seconds, i.e. at
+half pace), was shaken at 240 s and routed at 260 s (197 routed, 87 incapacitated, French 64
+rounds fired in all). So the quiet is the approach march, three quarters of the run, and the
+rest a one-minute rout: the pinning rule played no part in it. What was missing is what Siborne
+describes: the column taking cover at the hedge and keeping up a fire.
+
+**What was built** (all generic; Maida unchanged, see below):
+- *Loose order in a formed body* (`close_order::Formed`, `Mode::Loose`; data
+  `[doctrine.*.close_order]` `cover_m`, `cover_losses`, `loose_k`, `reform_quiet_s`, words
+  `cover` = 8 and `form` = 9). An officer (company or battalion) gives "cover" when rounds have
+  come near him in the last 10 s, he has seen `cover_losses` (0.1) of the men within 40 m of the
+  head of his company fall (more than when he last fell in), no enemy is within `close_fire_m`,
+  and a wall, hedge or bank lies within `cover_m` (40 m) of the head. His men leave the ranks
+  (`Act::Ranks(false)`): each goes to the cover nearest the place of his file spread `loose_k`
+  (3) times, rear ranks a little behind, at the run under fire (a pinned man crawls, a shaken
+  one will not go forward and lies down where he is), lies down behind it and, steady, kneels
+  to fire at will at the enemy he saw last (in the last 90 s, at where he saw him; through a
+  hedge too). The officer says "form" after `reform_quiet_s` (60 s) with no round near him; the
+  men march back to their places in the halted frame.
+- *Out of the ranks, a man's nerve follows the open-order rules*: no formation comfort
+  (CO_PIN_K), no close-order shock and contagion; pinned by his own appraisal (docs/10 §6,
+  PIN_FINE = 1 in this pack); he can fall back.
+- *No charge across a wall a man cannot climb* (`barred`): the garden companies' charge from the
+  halt, which before took them round the end of the wall into the open (§11.3, gap 5), is not
+  ordered when such a wall stands between the body and the nearest enemy in front.
+
+**Results** (`rb validate --era napoleonic --only hougoumont-1815-wall --runs 4`; before:
+938cc52; after: HEAD eda1ce7 with these files):
+
+| | before | after |
+|---|---:|---|
+| duration (seed 1) | 264 s, attacker broken | 1200 s, defender held |
+| French get into the garden | 0.00 ok | 0.00 ok |
+| sustained melee | 0.00 ok | 0.00 ok |
+| attacker killed and wounded (0.05–0.40) | 0.31 ok | 0.57 **MISS** |
+| loss ratio (2–30) | 82.3 **MISS** | 11.0 ok |
+| attacker / defender incapacitated (mean) | 86.8 / 1.0 | 190 / 22.5 |
+| rounds per hit (both sides) | 2 | 8 |
+
+Seed 1 over time: the first volley at 180-200 s as before; at 254 s the chef de bataillon orders
+the charge step and, a second later, cover; the leading companies go to ground along the south
+side of the hedge (prone 140-200, kneeling 100-130 at any time) and fire 40-80 rounds a minute
+for the next 15 minutes; ~100 men had routed before the word reached them; the garden companies
+stay on their platforms and fire 100-350 rounds a minute; French hits taper from 180 per two
+minutes to a few after 14 min; companies that have had a quiet minute form and, hit again, take
+cover again. The British lose 34 men hit in 20 minutes (none before), the French ~560.
+
+How to read it: the manner now is Siborne's (stopped at the hedge, a "popping fire" from cover,
+no escalade, the wall held for the whole period), and the loss ratio comes into its band
+because the French fire for 20 minutes instead of one. The French losses are now too high
+(0.57 of the battalion hit in 20 minutes). The hedge is the cause: in the model a hedge is
+concealment, not cover (`Material::Hedge` stops a ball only after 4 m), and the garden companies,
+firing down from their platforms, keep volleying into it at 30 m. Whether the Hougoumont hedge
+and the trees stopped balls is not in Siborne; a bank under the hedge, or the French using the
+apple trees and the dead ground at the foot of the wall, would change it. Not tuned: the
+parameters above were set once (grade D/T) and tried on this file only.
+
+Maida: unchanged by construction (no wall or hedge on its map, so no officer can give "cover",
+and men in the ranks keep the coarse pinning rule) and checked: see the fingerprint below.
+
+**Gap 1, skirmish order (design only).** Loose order here is a formed body dispersing where it
+stands; a skirmish screen is a different body: light companies or voltigeurs sent ahead of the
+column in extended order (2-6 paces, docs/07 §4.3) in pairs, advancing by bounds from cover to
+cover, firing at will at aimed ranges (100-200 m), supported by a formed reserve behind, and
+closed back on the column or the reserve on the drum. The pieces exist: the loose mode (cover
+spot, fire at will, form), the 1944 individual layer (bounds, cover search, pairs), and the
+appraisal. What is missing: (a) a scenario/organisation flag that a company is light (its drill
+`skirmish = true`, a screen distance and interval); (b) a `Mode::Skirmish` in `Formed` whose frame
+moves ahead of the parent at the screen distance and whose men bound in pairs (one fires while
+the other loads and moves: the 1944 `pair` logic, with the musket's 15-20 s load); (c) the
+words "extend" and "close"; (d) the opposing screen's fight (the Nassauers "driven from tree to
+tree"), which needs falling back by bounds for formed light troops. Estimated one to two days;
+not started.
+

@@ -1775,7 +1775,15 @@ impl Individual {
                 return;
             }
             NerveState::Pinned => {
-                plan.stay(90, "pinned: staying down");
+                // His appraisal (docs/10 §6, fine model only) chose to crawl to cover a few
+                // metres off rather than lie in the open.
+                let crawl_to = if me.pin_choice == rb_core::person::PinChoice::Crawl {
+                    sit.threat.and_then(|th| self.memo.cover_near(obs.map, me.pos, th, 10.0)).filter(|c| c.dist(me.pos) > 1.5)
+                } else { None };
+                match crawl_to {
+                    Some(c) => plan.go(c, Pace::Crawl, 90, "pinned: crawling to cover"),
+                    None => plan.stay(90, "pinned: staying down"),
+                }
                 plan.set_posture(90, Posture::Prone);
                 if let Some(b) = sit.threat_bearing {
                     plan.face = Some(b);

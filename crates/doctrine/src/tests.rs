@@ -36,6 +36,7 @@ fn me_at(id: u32, pos: V2, weapon: Option<WeaponClass>) -> SelfView {
         suppression: 0.0,
         stress: 0.0,
         nerve: NerveState::Steady,
+        pin_choice: rb_core::person::PinChoice::Go,
         fatigue: 0.0,
         weapon,
         loaded: 8,

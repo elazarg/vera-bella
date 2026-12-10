@@ -163,3 +163,59 @@ Open: no one leads the fallen-back men forward as a body (a leader's "rally and 
 order); the routed come back straight to Steady; raid stragglers after the withdrawal are
 mostly medics and buddy aid at the objective, not nerve; brecourt was outside its attacker-wins
 band before and after.
+
+## 6. Pinned as the man's own appraisal (the fine model, December 2026)
+
+The threshold of §1 (Pinned while suppression S > PIN_ON, released below PIN_OFF) stays as the
+coarse model. The fine model (`rb_senses::appraisal`, called from `integrate::update_nerve`) makes
+Pinned the man's own judgement of the danger of getting up against the danger of staying down,
+from what he perceives and believes (P3). It keeps the coarse structure and its factors (leader,
+rally, assault commitment, close-order comfort) and scales S by a factor g, the product of:
+
+| factor | reads | g | grade |
+|---|---|---|---|
+| aimed or area | share a of S from rounds within AIMED_MISS_M (1 m) of him (`Nerve::aimed`) | 1 + PIN_AIM_K (a − 0.5), K 0.6 | D |
+| cover within a short rush | not in cover, cover (`Terrain::cover_near`) d ≤ PIN_RUSH_M (15 m) from him away from the threat | clamp((PIN_RISE_S (1 + fatigue) + d / PIN_RUSH_MPS) / PIN_T0_S, 0.4, 1): getting up costs a dash, not a 5-s bound | D |
+| task | an Assault or Move order he holds | 1 / (1 + PIN_TASK_K), K 0.3 | D |
+| comrades | share of the friends he sees within 50 m on the move toward the enemy | 1 / (1 + PIN_COMRADES_K s), K 0.5 | D |
+| fatigue (docs/19) | `Physio::fatigue` | 1 + PIN_FATIGUE_K f, K 0.5 | D |
+| fear | stress | 1 + PIN_STRESS_K stress, K 0.5 | D |
+
+g is clamped to [PIN_G_MIN, PIN_G_MAX] = [0.3, 3]. Pinned when g S passes the coarse threshold,
+released below the coarse lower one (`appraisal::pinned`, shared by both models). His choice is
+recorded (`Nerve::choice`, `SelfView::pin_choice`): pinned, he stays down, or crawls to cover
+within PIN_CRAWL_M (10 m; the 1944 reflex then crawls to it); not pinned under fire, he fights
+from the cover he is in, bounds to cover within a rush, or goes on.
+
+In cover (behind a parapet or in a hole) the cover factor is 1: the coarse model's behaviour,
+kept because Rowland's central finding is that defenders in positions are suppressed by fire.
+
+**Fidelity (P9).** PIN_FINE = 0 (the compiled-in value): the coarse model everywhere, so the 1944
+calibration is unchanged. PIN_FINE = 1 (the napoleonic pack): the appraisal for a man near
+contact (an enemy believed within PIN_FINE_R_M = 400 m and rounds near him), the threshold
+elsewhere. Men in the ranks of a formed body always keep the coarse rule (CO_PIN_K): their choice
+is the drill's, not theirs; out of the ranks (loose order, docs/07 §11.8) they appraise.
+
+**Invariants the two share** (tested: `appraisal::tests`):
+1. In the reference situation (in the open, no cover within a rush, fire half aimed at him, no
+   task, no comrade moving, fresh, calm) g = 1: the two models give the same states at the same
+   steps.
+2. No fire, no pin, in either.
+3. The same thresholds on the effective suppression; g bounded, so under the same fire the fine
+   model pins no earlier than a coarse man with PIN_ON / PIN_G_MAX, and after the fire stops
+   releases within SUPP_TAU_S |ln g| of the coarse release.
+4. More fire never unpins (monotone in S at fixed situation).
+5. What Pinned makes a man do (stay down, crawl; the kernel's refusals) is the same.
+
+The coarse-against-fine test runs one man's suppression under the same fire with both models in
+the reference and four other situations and checks 1-4.
+
+**Sources.** No source gives these numbers; the shape follows the suppression literature as
+known here from secondary summaries, none re-read for this change: Rowland, *The Stress of
+Battle* (2006), and the DERA/DSTL field trials summarised there (suppression grows with the
+closeness and volume of fire and lasts seconds after it; men with cover within reach and a
+known source of fire went on fighting); the US Army (ARI) work on behaviour under fire (men
+weigh moving against staying; an attack goes on where some men move and leaders are up);
+Marshall (1947, D) and Stouffer (1949, C) for comrades and leaders; docs/19 for fatigue.
+Every K above is grade D or T: they want a trial (the training field: a line of men under a
+fixed stream of near misses with and without cover at 5-15 m) before any is trusted.

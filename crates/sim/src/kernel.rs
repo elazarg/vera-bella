@@ -858,6 +858,7 @@ impl Sim {
             Act::March { to, speed } => self.march(who, to, speed),
             Act::Strike { at } => self.strike(who, at),
             Act::Board { .. } | Act::Dismount | Act::Hatch(_) | Act::Drive { .. } | Act::Traverse(_) | Act::FireMount { .. } => self.refuse(who, "no vehicle"),
+            Act::Ranks(fall_in) => { self.w.person_mut(who).nerve.out_of_ranks = !fall_in; }
             Act::SwitchWeapon => {
                 // Sling one weapon, take up the other (a Panzerfaust's sight raised and armed, a
                 // bazooka unslung; docs/15): busy for `SWITCH_WEAPON_S`.
@@ -1507,7 +1508,7 @@ impl Views<'_> {
         let (grenade_fuse_s, grenade_danger_m) = p.kit.grenade_type.map_or((0.0, 0.0), |g| { let gt = self.w.catalogue.throwable(g); (gt.throw_s.v() + gt.fuse_s.v(), gt.danger_radius_m.v()) });
         SelfView { id, side: p.side, pos: p.pos, facing: p.facing, posture: p.posture, moving_to: p.move_to, pace: p.pace, rush_s: p.rush_s,
             capacities: p.body.capacities, consciousness: p.body.consciousness, wounded: p.body.is_wounded(), bleeding: p.body.total_bleed_ml_s() > 0.05,
-            suppression: p.nerve.suppression, stress: p.nerve.stress, nerve: p.nerve.state, fatigue: p.physio.fatigue,
+            suppression: p.nerve.suppression, stress: p.nerve.stress, nerve: p.nerve.state, pin_choice: p.nerve.choice, fatigue: p.physio.fatigue,
             weapon: class, loaded, spare, capacity: cap, stoppage: stop, grenades: p.kit.grenades, grenade_fuse_s, grenade_danger_m, busy: p.busy.clone(),
             aiming: p.aim.as_ref().map(|a| a.at), aim_since: p.aim.as_ref().map(|a| a.since),
             refused: self.refused[id.0 as usize].clone(), noise_db: self.w.noise.level_at(p.pos, self.w.t), smoke_grenades: p.kit.smoke_grenades,

@@ -51,8 +51,40 @@ pub struct Nerve {
     /// Last time rounds or a burst came at him (near miss, hit, blast): out of the fire since then
     /// even if he still hears it (docs/10, STRESS_RELIEF_RATE).
     pub last_struck_t: Time,
+    /// The part of `suppression` from rounds that passed within `AIMED_MISS_M` of him (decaying
+    /// alike): fire aimed at him rather than at the area (rb-senses `appraisal`, docs/10 §6).
+    pub aimed: f64,
+    /// The fine pinning appraisal's factor on suppression (1: the coarse threshold model; docs/10
+    /// §6) at his last nerve step, and what he chose to do about the fire.
+    pub pin_g: f64,
+    pub choice: PinChoice,
+    /// A man of a formed body out of its ranks: dispersed to cover in loose order on his
+    /// officer's word (rb-doctrine `close_order`, docs/07 §11). His nerve then follows the
+    /// open-order rules; set by `Act::Ranks`.
+    pub out_of_ranks: bool,
 }
-impl Default for Nerve { fn default() -> Self { Nerve { suppression: 0.0, stress: 0.0, state: NerveState::Steady, last_fire_t: -1e9, last_struck_t: -1e9 } } }
+impl Default for Nerve { fn default() -> Self { Nerve { suppression: 0.0, stress: 0.0, state: NerveState::Steady, last_fire_t: -1e9, last_struck_t: -1e9, aimed: 0.0, pin_g: 1.0, choice: PinChoice::Go, out_of_ranks: false } } }
+
+/// What a man under fire chooses to do about it (rb-senses `appraisal`, docs/10 §6): the first
+/// two are `Pinned`, the rest are not. The coarse model records only `StayDown` and `Go`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum PinChoice {
+    /// Stays down where he is.
+    StayDown,
+    /// Crawls to better cover a few metres off.
+    Crawl,
+    /// Fights from the cover he is in.
+    ReturnFire,
+    /// Rushes to cover within a short bound.
+    Bound,
+    /// Gets on with his task.
+    #[default]
+    Go,
+}
+impl PinChoice {
+    /// Does this choice keep him down (the `Pinned` state)?
+    pub fn pinned(self) -> bool { matches!(self, PinChoice::StayDown | PinChoice::Crawl) }
+}
 
 #[derive(Clone, Debug)]
 pub struct Skills {
