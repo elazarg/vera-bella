@@ -1,5 +1,6 @@
 // Decode: replay JSON (v2, with v1 fallback; render/SCHEMA.md) -> Model (dense typed arrays).
 import { TER } from './state.js';
+import { decodeEngineering } from './engineering.js';
 
 // Model: everything the view needs, in dense arrays. Built once per replay.
 const REGIONS = ['head', 'neck', 'thorax', 'abdomen', 'pelvis', 'left arm', 'right arm', 'left leg', 'right leg'];
@@ -88,6 +89,7 @@ function decode(d) {
   M.events = (d.events2 || (d.events || []).map(e => [e[0], 'note', -1, -1, e[1]])).map(e => ({ t: e[0], kind: e[1], a: e[2], b: e[3], text: e[4] }));
   if (d.frames2 && d.frames2.length) decodeV2(M, d); else decodeV1(M, d);
   M.duration = d.duration || M.T[M.ns - 1];
+  decodeEngineering(d, M); // wire belts and their gaps over time, mines, lanes, charges (docs/20 §8; js/engineering.js)
   // per-person shot times (for firing poses) and wounds
   M.shotsBy = Array.from({ length: M.np }, () => []);
   M.roundsBy = Array.from({ length: M.np }, () => []);

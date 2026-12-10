@@ -11,6 +11,7 @@ import { setupFigures } from './figures.js';
 import { SHM } from './shadow.js';
 import { aidsPreFrame, drawXray } from './aids.js';
 import { buildHouses } from './buildings.js';
+import { engWire } from './engineering.js';
 import { VEG, buildVegetation, woodFloor, disposeVegetation, drawVegShadow, drawVegetation, vegBlobShadows, vegPreFrame } from './vegetation.js';
 
 function groundH(x, y) { // raw metres
@@ -567,7 +568,7 @@ function buildScene() {
   scen.veg = buildVegTexture();
   scen.walls = buildWalls(scen);
   scen.wallShadows.upload();
-  scen.wireLines = scen.wire.length ? buildWire(scen.wire) : null;
+  scen.wireLines = engWire(() => tNow) || (scen.wire.length ? buildWire(scen.wire) : null); // belts by kind, gaps opening in time (js/engineering.js)
   scen.cuts = buildCuts(scen.feat.exc);
   if (!VEG.on) buildScenery(scen); else buildVegetation(groundZ, scen.hedges);
   scen.static = buildStaticBatches(scen);

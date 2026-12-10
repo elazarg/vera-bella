@@ -10,6 +10,7 @@ import { AI, GAITS, NA, NCRAWL, NWALK, SPR, gaitPhase } from './sprites.js';
 import { MSAA, PR, gl, glc } from './gl.js';
 import { groundZ } from './scene.js';
 import { aboardAt, buildVehicles, drawVehicleMesh } from './vehicles.js';
+import { engFrame } from './engineering.js';
 import { FIG, beginFigures, drawFigures, pushFigure, uploadFigures } from './figures.js';
 
 const FX_SORT = [];
@@ -286,7 +287,8 @@ function buildFrame() {
       FX_SORT.push([s.x + ox, s.y + oy, zz, size, 'puff' + (j % 3), col, dens * 0.5]);
     }
   }
-  buildVehicles({ lines, dec, add, alp, fx: FX_SORT, A, effS, k, t, wind, markers: showMarkers, fig3d });
+  const VC = { lines, dec, add, alp, fx: FX_SORT, A, effS, k, t, wind, markers: showMarkers, fig3d };
+  buildVehicles(VC); engFrame(VC); // vehicles; mines, lanes, charges (js/engineering.js)
   // sort alpha particles back to front and append
   const depthOf = (x, y, z) => VP[2] * x + VP[6] * y + VP[10] * z;
   const nF = FX_SORT.length, dep = new Float32Array(nF), ord = new Uint32Array(nF);
