@@ -112,6 +112,32 @@ the defenders below the parapet throw at the men they see at the lip. Not yet tr
 attackers throw so few (whether their grenade needs a bay in sight, or their stocks). That is
 the next thing to look at, with the German grenade stocks in the scenario.
 
+## 3. Weather, light and barrel heat (realism survey)
+
+A world now carries weather (`World::weather`: rain in mm/h; ground normal, dusty, wet or mud) and
+the light can change during a run (`Light::change`: dawn or dusk, log-linear). Both default to
+nothing, and MG barrel heat is weapon data, so a scenario without them runs as before
+(fingerprint against 76e4647 identical 12/12). Code: rb-sim `kernel/weather.rs`,
+`kernel/barrel.rs`. Data: `[weather]`, `[light_change]` (docs/11 §2.3); `barrel_hot_rounds`,
+`barrel_cool_s`, `barrel_change_s` on a weapon. Already present and not redone: stoppages by
+weapon type, fatigue in aim, black-powder smoke banks, night light levels and flares. Skipped as
+not cheap: ammunition resupply runs, casualty evacuation. Commit be4253f.
+
+| item | mechanism | grade, source | measured |
+|---|---|---|---|
+| Rain → flintlock misfires | +0.25 a pull at 4 mm/h, with the rain, at most 0.6 | D: Katzbach, Dresden 1813; Hughes 1974 | `drill-musketry-rain`, 6 seeds, dry → 6 mm/h: British rounds 188 → 160; British company broke 17 % → 33 % |
+| Rain noise | 45 dB at 1 mm/h, +10 dB a decade of rate, added to the ambient | D | ~53 dB at 6 mm/h (words of command masked) |
+| Wet and muddy ground | foot speed ×0.9 wet, ×0.65 mud | D: Pandolf 1977 | used in the rain and dawn drills |
+| Dawn and dusk | ambient light log-linear over a set time | D: civil twilight 30-40 min | `drill-dawn-patrol`, 6 seeds, dark → dawn over 900 s: first shot 936 → 656 s; patrol broke the post 17 % → 83 % |
+| Vehicle dust | a puff every 8 m on dusty ground, 12 m² a metre, settles in ~60 s | D: FM 17-10; Stokes settling | `drill-tank-dust`: transmittance of the sight line to the 300 m target 1.000 → 0.866 |
+| MG barrel heat | hot past 250 rounds (BAR 200), cools with a 300-400 s time constant, stoppages ×10 when hot; quick-change barrels swapped in 7-8 s | C/D: TM-E 30-451; FM 23-45 | `drill-mg-sustained`: 1-2 barrel changes per 600 s; Lanzerath and hedgerow, 8 paired seeds: no metric with abs(z) > 1.6 |
+
+Drills (training field): `drill-musketry-rain` (napoleonic), `drill-mg-sustained`,
+`drill-dawn-patrol`, `drill-tank-dust`. Replay fields: `meta.light.change {from, to, from_s,
+to_s}`, `meta.weather {rain_mm_h, ground}`, smoke key `k` kind 4 = dust (render/SCHEMA.md).
+Open: the ×10 hot-barrel stoppage factor has no source; mud costs no extra energy; dust hides but
+does not reveal the vehicle raising it.
+
 ## 4. Singling: defenders give themselves up to a tank at the wall
 
 **Fault.** Singling's "Germans who gave themselves up" band (5-40 a run, docs/13 §6.1: 56
@@ -129,31 +155,6 @@ once the Shermans were at the walls with the infantry; docs/13 §6.1), D for 30 
 **Measured** (`rb xab`, singling, 8 paired seeds, 8de6e53 → this): Germans who gave themselves
 up 3.25 → 7.5 a run (z 3.0; band 5-40), US rounds fired 128 → 215 (z 3.0), German incapacitated 64.5 → 67.4 (z 1.4), other
 metrics |z| < 2.2.
-
-## 7. Lanzerath: the loss ratio and the "friend in line of fire" refusals
-
-**Fault.** After the observation fix (ec07721) the attacker/defender loss ratio went to ~18
-(band 4-100, historical ~6: Wijers, 92 German against ~15 US over the whole day), with more
-"friend in line of fire" refusals (8 runs: 226 → 273 a run).
-
-**Who refuses, and is it right?** `rb trace --scenario lanzerath --seed 2` before the
-observation fix (7529836), after it (2836fc7) and after the senses fix (8de6e53): 156, 196 and
-244 refusals, all but 4 of 592 by German riflemen of the assault Gruppen (FJ 1-4, 2. and 3.
-Gruppe most); 4 were by the US. By their units
-(not traced man by man) they are men of the assault waves crossing the open pasture whose muzzle has a comrade of the
-leading wave in front of it: the kernel refuses a shot through a comrade within 40 m whom the
-firer sees in front of his muzzle (truth: his own sight picture, which is legitimate), and the
-doctrine's own check (`friend_in_line`, by his friend marks) did not foresee it because his marks
-of those comrades are a second or two old, or (since the senses fix) were last refreshed when
-he could see them. The refusals are right in effect (a man does not fire through his comrade);
-they cost the firer the decision step, and he then stays off that target a while
-(`fire_refused`). They are not what moved the loss ratio: the extra refusals after the senses
-fix come with a ratio back near history.
-
-**Fix.** None to the refusals; the ratio came back with §1 (18.8 → 7.1 over 16 paired seeds).
-Open: a German in the second wave could hold fire by himself instead of trying and being
-refused (doctrine reading the comrades in front of him at the moment of the shot, as the kernel
-does); it changes no result that matters here.
 
 ## 6. Smoke and WP rounds (1944), and Kommerscheidt at 60 min
 
@@ -187,3 +188,28 @@ the grenadiers need ~30 min to cross the slope, so 30-min runs ended as the vill
 began. ~128 CPU-s a run instead of ~64. 8 seeds, 30 → 60 min: village holds 1.00 → 1.00,
 German tanks lost 1.75 → 1.75, US tanks lost 2.00 → 2.12, attacker incapacitated 19.4 → 45.2,
 defender 56.1 → 64.9; every band ok.
+
+## 7. Lanzerath: the loss ratio and the "friend in line of fire" refusals
+
+**Fault.** After the observation fix (ec07721) the attacker/defender loss ratio went to ~18
+(band 4-100, historical ~6: Wijers, 92 German against ~15 US over the whole day), with more
+"friend in line of fire" refusals (8 runs: 226 → 273 a run).
+
+**Who refuses, and is it right?** `rb trace --scenario lanzerath --seed 2` before the
+observation fix (7529836), after it (2836fc7) and after the senses fix (8de6e53): 156, 196 and
+244 refusals, all but 4 of 592 by German riflemen of the assault Gruppen (FJ 1-4, 2. and 3.
+Gruppe most); 4 were by the US. By their units
+(not traced man by man) they are men of the assault waves crossing the open pasture whose muzzle has a comrade of the
+leading wave in front of it: the kernel refuses a shot through a comrade within 40 m whom the
+firer sees in front of his muzzle (truth: his own sight picture, which is legitimate), and the
+doctrine's own check (`friend_in_line`, by his friend marks) did not foresee it because his marks
+of those comrades are a second or two old, or (since the senses fix) were last refreshed when
+he could see them. The refusals are right in effect (a man does not fire through his comrade);
+they cost the firer the decision step, and he then stays off that target a while
+(`fire_refused`). They are not what moved the loss ratio: the extra refusals after the senses
+fix come with a ratio back near history.
+
+**Fix.** None to the refusals; the ratio came back with §1 (18.8 → 7.1 over 16 paired seeds).
+Open: a German in the second wave could hold fire by himself instead of trying and being
+refused (doctrine reading the comrades in front of him at the moment of the shot, as the kernel
+does); it changes no result that matters here.
