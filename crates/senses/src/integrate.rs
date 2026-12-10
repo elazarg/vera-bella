@@ -674,6 +674,7 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, terrain:
     });
     let commit = if assaulting { 0.5 * (ctx.proficiency + ctx.cohesion).clamp(0.0, 2.0) } else { 0.0 };
     let susceptibility = 1.15 - 0.3 * tr;
+    let enemy_close_k = enemy_close(p, t);
     // Rallying by a leader present and heard (section 3.5): men get their heads up sooner.
     let rally = ctx.leader_near.unwrap_or(0.0);
     let tau = k::SUPP_TAU_S.v() / (1.0 + k::RALLY_SUPP_DECAY_K.v() * rally);
@@ -698,6 +699,9 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, terrain:
     let assaulted = if close { p.belief.situation.enemy_assaulting.above(k::EV_PRIOR.v(), k::EV_SAT.v()) } else { 0.0 };
     let cover = if ctx.protected && assaulted <= 0.0 { k::PROTECTED_STRESS_K.v() } else { 1.0 };
     let mut rise = k::STRESS_SUPP_RATE.v() * n.suppression * cover + k::STRESS_ASSAULTED_RATE.v() * assaulted;
+    // An enemy at grenade range (docs/23 §2): seen, or placed by his fire, within
+    // CLOSE_ASSAULT_M; the nearer the worse, and no parapet lessens it (STRESS_ENEMY_CLOSE_RATE).
+    rise += k::STRESS_ENEMY_CLOSE_RATE.v() * enemy_close_k;
     if p.body.is_wounded() { rise += k::STRESS_WOUND_RATE.v(); }
     if cues.isolated { rise += if under_fire_recent { k::STRESS_ISOLATED_FIRE_RATE.v() } else { k::STRESS_ISOLATED_RATE.v() }; }
     // Appraisal of the situation (docs/04 §3.2 severity; replaces the former friend-down impulse),
@@ -792,4 +796,20 @@ fn fine_pin(p: &Person, ps: &[Percept], ctx: &Ctx, terrain: &rb_core::terrain::T
     }
     let comrades_moving = if seen > 0 { moving as f64 / seen as f64 } else { 0.0 };
     Some(crate::appraisal::Inputs { suppression: p.nerve.suppression, aimed: p.nerve.aimed, in_cover, cover_m, urgency, comrades_moving, fatigue: p.physio.fatigue, stress: p.nerve.stress })
+}
+
+/// How close the nearest enemy he knows of at grenade range is, 0..1: (1 - d / CLOSE_ASSAULT_M)²
+/// over the enemies seen in the last 10 s or heard firing in the last 10 s and placed within
+/// CLOSE_HEARD_ERR_M (`STRESS_ENEMY_CLOSE_RATE`, docs/23 §2), for a man holding a position.
+/// His beliefs and orders only.
+fn enemy_close(p: &Person, t: Time) -> f64 {
+    // (felt by a man holding a position: the attacker at the lip has the initiative and his
+    // own assault's momentum, STRESS_ASSAULTED_RATE's counterpart)
+    if !p.belief.orders.last().is_some_and(|o| matches!(o.task, rb_core::c2::Task::Defend { .. })) { return 0.0 }
+    let r = k::CLOSE_ASSAULT_M.v();
+    p.belief.contacts.iter()
+        .filter(|c| c.side.is_some_and(|s| s != p.side) && !c.down && c.pos.dist_le(p.pos, r))
+        .filter(|c| (!c.heard_only && t - c.last_seen <= 10.0) || (t - c.last_fired <= 10.0 && c.err_m <= k::CLOSE_HEARD_ERR_M.v()))
+        .map(|c| (1.0 - c.pos.dist(p.pos) / r).powi(2))
+        .fold(0.0, f64::max)
 }

@@ -523,6 +523,20 @@ pub const SEV_W_WOUND: Param = Param::new(0.2, "1", Grade::T, "estimate");
 /// ran or surrendered when the trench was entered). Grade T: no rate is published; with full
 /// evidence a man of average resilience goes from calm to Shaken in about 40 s.
 pub static STRESS_ASSAULTED_RATE: Tunable = Tunable::new("STRESS_ASSAULTED_RATE", 0.015, "1/s", Grade::T, "close-assault shock; calibrated to the qualitative target in the doc comment");
+/// An enemy at grenade range, whatever he is doing (docs/23 §2): stress per second
+/// STRESS_ENEMY_CLOSE_RATE x (1 - d / CLOSE_ASSAULT_M)² for the nearest enemy seen or placed by
+/// his fire (within CLOSE_HEARD_ERR_M) in the last 10 s, not lessened by a parapet. An enemy
+/// lying 5 m from a trench bay or a foxhole frightens its men whether or not he is rushing:
+/// at that range the next grenade or burst decides (Rowland 2006 via docs/03 row 21: defenders
+/// reached by the assault withdrew or surrendered; Stouffer 1949: fear rose with felt
+/// helplessness). Felt by men holding a position (a Defend order): the attacker lying at the
+/// lip has the initiative and the momentum of his own assault (tried on both sides: Brécourt's
+/// team broke more often, 50 % -> 75 % of 16 paired seeds). Grade T: an
+/// enemy at 5 m alone takes a calm man of average resilience to Shaken in ~3 min, an enemy at
+/// 15 m in ~10 min (with the assault evidence of STRESS_ASSAULTED_RATE, much sooner).
+pub static STRESS_ENEMY_CLOSE_RATE: Tunable = Tunable::new("STRESS_ENEMY_CLOSE_RATE", 0.005, "1/s", Grade::T, "close-combat fear; Brécourt German nerve (docs/23 §2)");
+/// An enemy heard firing counts as placed (STRESS_ENEMY_CLOSE_RATE) within this error, m.
+pub const CLOSE_HEARD_ERR_M: Param = Param::new(8.0, "m", Grade::D, "a burst a few metres round a traverse is placed by ear to a few metres");
 pub const CLOSE_ASSAULT_M: Param = Param::new(30.0, "m", Grade::D, "grenade range and the final rush (assault position ~30-40 m, docs/04 6.3)");
 pub static STRESS_SEVERITY_RATE: Tunable = Tunable::new("STRESS_SEVERITY_RATE", 0.004, "1/s", Grade::T, "calibrated: SEV_W_DOWN x (1/EV_SAT) x TAU_DOWN_S x rate ~ 0.08 per friend down near");
 /// Momentum speeds stress recovery: extra fall rate per unit of positive momentum, 1/s.
@@ -656,5 +670,6 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &STRESS_MOMENTUM_RATE, &CO_PIN_K, &CO_DOWN_SHOCK, &CO_FLIGHT_RATE, &CAV_FEAR_RATE, &CAV_SQUARE_K, &CAV_LOOSE_K,
         &PIN_FINE, &PIN_FINE_R_M, &AIMED_MISS_M, &PIN_AIM_K, &PIN_RUSH_M, &PIN_CRAWL_M, &PIN_T0_S, &PIN_RISE_S, &PIN_RUSH_MPS, &PIN_COVER_GMIN,
         &PIN_TASK_K, &PIN_COMRADES_K, &PIN_FATIGUE_K, &PIN_STRESS_K, &PIN_G_MIN, &PIN_G_MAX,
+        &STRESS_ENEMY_CLOSE_RATE,
     ]
 }

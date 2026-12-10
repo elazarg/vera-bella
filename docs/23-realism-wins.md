@@ -65,6 +65,53 @@ neighbour is, and the German base of fire and assault platoons no longer refresh
 true positions over the pasture: fewer refusals, more fire reaching the holes, and the ratio is
 back to ~7 (band 4-100 met before and after). See §7 for the refusals themselves.
 
+## 2. Brécourt: the stall at the trench entry, and trench fighting generally
+
+**Fault** (scenario notes in `brecourt.toml`, round of 2026-12-10). The assault team stalls at
+the western end of the trench: it bunches at the lip in a file, the men behind the first cannot
+fire past him (friend-in-line refusals), the Germans throw ~5 grenades to every US one, and the
+German nerve never goes (shaken 0 %).
+
+**Diagnosis** (`rb trace --scenario brecourt --seed 2`). The final assault lasts ~9 s; the
+clearing drill (`clear_drill`) then put every man but the lead pair in file in the cut behind
+the leader, where only the front man can fire along a bay and one grenade takes several. The
+Germans, below their parapet, saw an enemy lying at the lip a few metres off, but nothing in
+the nerve model answered to that: the close-assault shock (STRESS_ASSAULTED_RATE) needs
+evidence of an assault (men rushing at him, grenades), which stops as soon as the team is
+pinned at the lip.
+
+**Change kept.** A man holding a position (Defend order) gains stress from an enemy at grenade
+range, whatever the enemy is doing: STRESS_ENEMY_CLOSE_RATE (0.005/s, T) × (1 − d/30 m)² for the
+nearest hostile seen in the last 10 s, or heard firing and placed within CLOSE_HEARD_ERR_M (8 m,
+D). His parapet does not lessen it (rb-senses `enemy_close`; Rowland 2006 via docs/03, Stouffer
+1949: the enemy at close quarters is what breaks a defender, more than his fire). Commit below.
+
+**Measured** (`rb xab`, 16 paired seeds, HEAD de80e33 → with it):
+
+| | brecourt | raid-1916 |
+|---|---|---|
+| German gave themselves up | n/s | 4.2 → 7.4 (z 3.3) |
+| attacker incapacitated | 9.12 → n/s | 25.8 → 23.3 (z −2.2) |
+| defender incapacitated | 4.38 → n/s | 15.6 → 17.9 (z 2.1) |
+| German rounds fired | 1281 → 1055 (z −1.7) | n/s |
+| raid withdrew | — | 0.38 → 0.31 (n/s) |
+
+**Tried and dropped.**
+- The same stress on both sides (the attacker at the lip feels it too): Brécourt's team broke in
+  75 % of 16 paired seeds instead of 50 %.
+- Lip men: two of the clearing party along the lip abreast of the lead pair, kneeling and firing
+  down into the bays (SS 143, 1917; Winters 2006), and the final rush spread along the lip
+  instead of converging on the entry. No significant change at Brécourt (the lip men are
+  grenaded and pinned in turn, trace seed 2); in the raid more Germans hit (15.6 → 20.0, z 2.0)
+  but the party stayed in the trench past its signal (withdrew 0.38 → 0.12 with the stress
+  change, raid band 0.5-1.0). Not committed.
+
+**Still open at Brécourt.** The team still stalls at the entry (attacker takes the position 0 of
+16; US incapacitated 9.1 of 13 against the band 2-8). The German grenade advantage is the core:
+the defenders below the parapet throw at the men they see at the lip. Not yet traced: why the
+attackers throw so few (whether their grenade needs a bay in sight, or their stocks). That is
+the next thing to look at, with the German grenade stocks in the scenario.
+
 ## 4. Singling: defenders give themselves up to a tank at the wall
 
 **Fault.** Singling's "Germans who gave themselves up" band (5-40 a run, docs/13 §6.1: 56
@@ -82,3 +129,61 @@ once the Shermans were at the walls with the infantry; docs/13 §6.1), D for 30 
 **Measured** (`rb xab`, singling, 8 paired seeds, 8de6e53 → this): Germans who gave themselves
 up 3.25 → 7.5 a run (z 3.0; band 5-40), US rounds fired 128 → 215 (z 3.0), German incapacitated 64.5 → 67.4 (z 1.4), other
 metrics |z| < 2.2.
+
+## 7. Lanzerath: the loss ratio and the "friend in line of fire" refusals
+
+**Fault.** After the observation fix (ec07721) the attacker/defender loss ratio went to ~18
+(band 4-100, historical ~6: Wijers, 92 German against ~15 US over the whole day), with more
+"friend in line of fire" refusals (8 runs: 226 → 273 a run).
+
+**Who refuses, and is it right?** `rb trace --scenario lanzerath --seed 2` before the
+observation fix (7529836), after it (2836fc7) and after the senses fix (8de6e53): 156, 196 and
+244 refusals, all but 4 of 592 by German riflemen of the assault Gruppen (FJ 1-4, 2. and 3.
+Gruppe most); 4 were by the US. By their units
+(not traced man by man) they are men of the assault waves crossing the open pasture whose muzzle has a comrade of the
+leading wave in front of it: the kernel refuses a shot through a comrade within 40 m whom the
+firer sees in front of his muzzle (truth: his own sight picture, which is legitimate), and the
+doctrine's own check (`friend_in_line`, by his friend marks) did not foresee it because his marks
+of those comrades are a second or two old, or (since the senses fix) were last refreshed when
+he could see them. The refusals are right in effect (a man does not fire through his comrade);
+they cost the firer the decision step, and he then stays off that target a while
+(`fire_refused`). They are not what moved the loss ratio: the extra refusals after the senses
+fix come with a ratio back near history.
+
+**Fix.** None to the refusals; the ratio came back with §1 (18.8 → 7.1 over 16 paired seeds).
+Open: a German in the second wave could hold fire by himself instead of trying and being
+refused (doctrine reading the comrades in front of him at the moment of the shot, as the kernel
+does); it changes no result that matters here.
+
+## 6. Smoke and WP rounds (1944), and Kommerscheidt at 60 min
+
+A `[[munition]]` may carry `smoke = { kind = "wp" | "hc" | "nb39", grenades = PARAM }` (rb-core
+`ShellSmoke`). Where such a round lands its small burster's fragments fly as for HE (a few
+hundred fragments, 15-20 m, D) and the kernel calls `ObscurantModel::shell`; in rb-effects
+`FieldSmoke` that puts round(grenades) grenade clouds of the kind with the existing smoke model
+(WP: instant cloud of ~60 s; HC/Nb39: burning sources), scattered round the burst with
+SHELL_SMOKE_SPREAD_M = 6 m sd (D). WP burns men within WP_BURN_RADIUS × √grenades (81 mm: 6.4 m).
+
+| round | filling | grade |
+|---|---|---|
+| 81 mm WP M57 | ~1.8 kg WP, 4.5 M15 fillings | C |
+| 75 mm WP M64 | ~0.9 kg, 2.0 fillings | C |
+| 8 cm Wgr. 34 Nb | 2.0 Nb39 fillings | D |
+| 7.5 cm Nbgr. | 1.5 Nb39 fillings | D |
+
+No 60 mm smoke round: the US 60 mm M2 fired HE and illuminating in 1944; its WP round (M302)
+came after the war (C, from the field-manual lists; not re-checked at a primary source).
+
+Fire is still scripted (`[[fire]]`): hedgerow-company now has the battalion's 8 cm smoke on the
+US wall, 300-1500 s, 4 rounds/min. 8 seeds, before → after (medians): US rounds fired 2409 →
+864 (the defenders blinded), hit range 239 → 20 m (the assault reaches the wall), US
+incapacitated 11 → 14, German 8 → 11, US surrenders 1 → 4; the wall still held in 8 of 8.
+Open: German acid smoke modelled as Nb39 burning sources (no burst-type kind); shell clouds are
+whole grenade multiples; no doctrine calls for smoke yet. Commit 198288b.
+
+Kommerscheidt is validated over 60 min, as the gallery (`validation.toml` `[[run_limit]]`;
+`rb validate` uses it unless `--limit` is given; commit ed69b62). Since the physique (docs/19)
+the grenadiers need ~30 min to cross the slope, so 30-min runs ended as the village fight
+began. ~128 CPU-s a run instead of ~64. 8 seeds, 30 → 60 min: village holds 1.00 → 1.00,
+German tanks lost 1.75 → 1.75, US tanks lost 2.00 → 2.12, attacker incapacitated 19.4 → 45.2,
+defender 56.1 → 64.9; every band ok.

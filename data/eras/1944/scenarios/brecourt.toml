@@ -147,6 +147,11 @@
 # against 1 US grenade in the first 2.5 min), the men behind the first cannot fire past him
 # (123 "friend in line of fire" refusals), and the Germans' nerve never goes (shaken 0 %).
 #
+# Round of 2026-12-10 (b) (docs/23 §1, §2): comrades known only by sight, hearing and reports
+# (German incapacitated 5.8 -> 4.3 over 16 paired seeds); the defenders' fear of an enemy at
+# grenade range (STRESS_ENEMY_CLOSE_RATE) moved nothing significant here. Still lost at the
+# entry to the German grenades.
+#
 # Doctrine gaps this vignette exposes (not fixed here): no trench clearing (roll along a trench
 # by bounds with grenades after the entry); consolidation sends the assault team beyond the
 # objective (north of the hedgerow) instead of holding the trench; assault teams bunch at the
