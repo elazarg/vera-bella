@@ -652,6 +652,11 @@ impl Sim {
     }
 
     fn platform_move(&mut self, i: usize, dt: f64) {
+        // A towed gun is moved by its men (`guns_step`, docs/21 §2), never driven. Before, this
+        // also carried it along its heading at the speed the men gave it (no driver, accel 0:
+        // the speed never decayed); run trail first, that undid their push every tick and it
+        // crept 2-3 m (drill-atgun-column: no "moved by hand" in 16 runs).
+        if self.w.platforms[i].gun.is_some() { return }
         let t = self.w.t;
         let ty = self.w.catalogue.platform(self.w.platforms[i].ty).clone();
         let pid = self.w.platforms[i].id;

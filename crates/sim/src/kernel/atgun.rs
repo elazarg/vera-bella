@@ -150,7 +150,12 @@ impl Sim {
                     _ => { self.refuse(who, "already so"); return true }
                 };
                 let pm = self.w.platform_mut(pid);
+                // Brought into action at the end of a push (the No. 1 calls it within 2 m of the
+                // place): the push ends here.
+                let pushed = pm.gun.as_ref().unwrap().pushing;
+                if pushed { pm.gun.as_mut().unwrap().pushing = false; pm.move_to = None; pm.speed = 0.0; }
                 pm.gun.as_mut().unwrap().mode = new; pm.slew_to = None;
+                if pushed { self.w.log.push(Event::PlatformState { t, platform: pid, what: "moved by hand".into() }); }
                 self.w.log.push(Event::PlatformState { t, platform: pid, what: if on { "coming into action".into() } else { "limbering up".into() } });
             }
             Act::Traverse(b) => {

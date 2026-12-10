@@ -47,6 +47,20 @@ pub const STUCK_S: f64 = 30.0;
 pub const LULL_S: f64 = 30.0;
 /// ... if it fired within this, s (its blast was the last thing that showed it; grade D).
 pub const MOVE_AFTER_FIRE_S: f64 = 600.0;
+/// Located and shelled, the detachment stays down in the pit until no fire has come near and
+/// no tank's gun has been seen laid on it for this long, s (grade D: a lull of half a minute, a tank's HE coming every 5-15 s while it
+/// still sees the gun).
+pub const COVER_LULL_S: f64 = 30.0;
+/// A gun ordered to cover a place under hold fire (`support_by_fire` with its `target`: a bridge,
+/// an obstacle, a road's exit) opens on armour only once it is within this of the place or
+/// nearer the gun than that, m (grade D for the figure). The practice (grade C): anti-tank guns
+/// were sited to cover the obstacles and the likely tank approaches and held their fire until
+/// the tanks were held at the obstacle at short range, for surprise and a sure first hit (FM
+/// 7-35, 1944, Antitank Company; FM 18-5, 1944; German teaching the same, Intelligence Bulletin,
+/// Feb. 1944). At La Fière the 57 mm at the road bend had a direct line down the causeway but
+/// covered the bridge: on 7 June its crew held fire until the lead tank "geared onto the
+/// bridge" (Historynet, "La Fière bridge", after the 82nd's accounts; docs/21 §6).
+pub const COVER_AREA_M: f64 = 40.0;
 /// High explosive at enemy infantry: a group of this many within 15 m, within this range, m.
 pub const HE_GROUP: usize = 3;
 pub const HE_INF_M: f64 = 800.0;
@@ -75,6 +89,8 @@ pub struct GunDrill {
     last_target: Time,
     in_action_since: Option<Time>,
     last_guard_fire: Time,
+    /// Fire last came near him, or a tank's gun was last seen laid on the gun.
+    threatened_at: Option<Time>,
 }
 
 /// The face of a vehicle at `pos` heading `heading` shown to a point at `from`: true if its front.
@@ -89,6 +105,8 @@ impl GunDrill {
         self.commanding = false;
         self.target = None;
         if g.mode != GunMode::InAction { self.in_action_since = None; } else if self.in_action_since.is_none() { self.in_action_since = Some(t); }
+        // Coming into action (at a new place): no longer located.
+        if matches!(g.mode, GunMode::Emplacing { .. }) { self.spotted_at = None; }
         if matches!(me.nerve, NerveState::FallingBack | NerveState::Broken) || v.knocked_out || !v.gun_ok { self.why = "gun: left it"; return None }
         if me.nerve == NerveState::Pinned {
             self.why = "gun: pinned at the gun";
@@ -104,12 +122,6 @@ impl GunDrill {
         }
         let mut acts = vec![];
         let leads = obs.billet.is_leader;
-        // The No. 1 observes standing in a pit (over the parapet), kneeling in the open; the rest kneel.
-        let want = if leads && g.dug_in { Posture::Standing } else { Posture::Kneeling };
-        if me.posture != want && me.busy == rb_core::person::Busy::Free { acts.push(Act::Posture(want)); }
-        if angle_diff(me.facing, v.heading).abs() > 0.5 { acts.push(Act::Face(v.heading)); }
-        if !leads { self.why = if g.servers as u32 >= 1 { "gun: serving" } else { "gun: at my post" }; return Some(acts) }
-        self.commanding = true;
         let order = current_order(obs, &[&obs.belief.orders], &[]);
         let place = order.as_ref().and_then(|o| match o.task { Task::Defend { pos, .. } | Task::Move { to: pos, .. } | Task::SupportByFire { pos, .. } => Some(pos), _ => None });
         let fire_at_will = order.as_ref().is_none_or(|o| o.fire_at_will);
@@ -124,12 +136,54 @@ impl GunDrill {
                 let beat = fa.is_none_or(|f| if front { f.we_beat_front } else { f.we_beat_side });
                 (r, c.key, c.pos, c.heading, front, beat)
             }).filter(|x| x.0 < g.effective_m).collect();
-        // Spotted: we fired and the enemy answers (fire on us, a tank's gun turned on us).
+        // Spotted: we fired and the enemy answers (fire on us, a tank's gun turned on us). Every
+        // man of the detachment judges it from what he perceives.
         let fired_lately = t - g.last_fired < SPOTTED_AFTER_FIRE_S;
         let gun_on_us = obs.belief.vehicles.iter().any(|c| c.side.is_some_and(|s| s != me.side) && c.visible && !c.knocked_out && c.class.is_some_and(|k| k.armoured())
             && angle_diff(c.turret_bearing.unwrap_or(c.heading), (v.pos - c.pos).angle()).abs() < GUN_ON_US_RAD && c.pos.dist(v.pos) < 1500.0);
         if fired_lately && (under_fire || gun_on_us) && self.spotted_at.is_none() { self.spotted_at = Some(t); }
         if self.spotted_at.is_some_and(|s| t - s > 300.0) { self.spotted_at = None; }
+        // Fire discipline: under a hold-fire order, a flank within the effective range or any
+        // armour inside the opening range; once revealed, every tank in range.
+        let revealed = fired_lately || self.spotted_at.is_some();
+        // Under hold fire, or located (answered by fire, a tank's gun on it), a gun does not
+        // take on tanks showing their front beyond its opening range: having fired does not
+        // free it for a long frontal duel it would lose to their HE (German teaching kept the
+        // Pak's main strength for 150-300 yd and a flank, and engaged armour at no more than
+        // 800 yd: Intelligence Bulletin, Feb. 1944; grade C). Located, it changes position
+        // instead (below).
+        let far_front_barred = self.spotted_at.is_some() || !fire_at_will;
+        // A gun sited to cover a place (its order: support by fire on it) holds its fire until
+        // armour reaches that place (`COVER_AREA_M`), flank or front.
+        let area = order.as_ref().and_then(|o| match o.task { Task::SupportByFire { target, .. } => Some(target), _ => None }).filter(|_| !fire_at_will);
+        let open_m = area.map_or(g.open_fire_m, |a| g.open_fire_m.min(a.dist(v.pos) + COVER_AREA_M));
+        let flank_m = if area.is_some() { open_m } else { g.effective_m };
+        let may = |x: &(f64, ContactKey, V2, f64, bool, bool)| !(far_front_barred && x.4 && x.0 >= g.open_fire_m)
+            && (fire_at_will || revealed || x.0 < open_m || (!x.4 && x.0 < flank_m));
+        let target = armour.iter().filter(|x| may(x) && (x.5 || x.0 < HOPELESS_M))
+            .min_by(|a, b| (a.0 * if a.4 { 1.5 } else { 1.0 }).total_cmp(&(b.0 * if b.4 { 1.5 } else { 1.0 })));
+        // Located, with fire coming in and nothing it may answer: the detachment gets down in
+        // the pit beside the gun and waits for a lull (`COVER_LULL_S` without fire near), then
+        // moves it (below). Getting a gun out of its pit takes one to two minutes on the spades
+        // and trail, which under aimed HE wrecks gun and crew (drill-atgun-displace: every gun
+        // limbering under the tanks' fire was knocked out, docs/21 §7.1). Crew practice: take
+        // cover in the slits by the gun while shelled, change position in a lull or after dark
+        // (FM 18-5, 1944, and FM 23-75, 1943, on alternate positions and crew protection; the
+        // German Pak the same: positions changed "as soon as an attack has been repelled",
+        // Intelligence Bulletin, Feb. 1944; grade C for the practice, D for the figure).
+        if gun_on_us { self.threatened_at = Some(t); }
+        let shelled = obs.belief.under_fire_at.into_iter().chain(self.threatened_at).any(|u| t - u < COVER_LULL_S);
+        if self.spotted_at.is_some() && shelled && target.is_none() && matches!(g.mode, GunMode::InAction | GunMode::Limbering { .. }) {
+            self.commanding = leads;
+            self.why = "gun: located and shelled: down in the pit";
+            return Some(if me.posture != Posture::Prone { vec![Act::Posture(Posture::Prone)] } else { vec![] });
+        }
+        // The No. 1 observes standing in a pit (over the parapet), kneeling in the open; the rest kneel.
+        let want = if leads && g.dug_in { Posture::Standing } else { Posture::Kneeling };
+        if me.posture != want && me.busy == rb_core::person::Busy::Free { acts.push(Act::Posture(want)); }
+        if angle_diff(me.facing, v.heading).abs() > 0.5 { acts.push(Act::Face(v.heading)); }
+        if !leads { self.why = if g.servers as u32 >= 1 { "gun: serving" } else { "gun: at my post" }; return Some(acts) }
+        self.commanding = true;
         match g.mode {
             GunMode::Limbered => {
                 // Displacing or going to the order's place: push it there, then into action.
@@ -160,20 +214,6 @@ impl GunDrill {
             GunMode::Limbering { .. } => { self.why = "gun: limbering up"; return Some(acts) }
             GunMode::InAction => {}
         }
-        // Fire discipline: under a hold-fire order, a flank within the effective range or any
-        // armour inside the opening range; once revealed, every tank in range.
-        let revealed = fired_lately || self.spotted_at.is_some();
-        // Under hold fire, or located (answered by fire, a tank's gun on it), a gun does not
-        // take on tanks showing their front beyond its opening range: having fired does not
-        // free it for a long frontal duel it would lose to their HE (German teaching kept the
-        // Pak's main strength for 150-300 yd and a flank, and engaged armour at no more than
-        // 800 yd: Intelligence Bulletin, Feb. 1944; grade C). Located, it changes position
-        // instead (below).
-        let far_front_barred = self.spotted_at.is_some() || !fire_at_will;
-        let may = |x: &(f64, ContactKey, V2, f64, bool, bool)| !(far_front_barred && x.4 && x.0 >= g.open_fire_m)
-            && (fire_at_will || revealed || x.0 < g.open_fire_m || (!x.4 && x.0 < g.effective_m));
-        let target = armour.iter().filter(|x| may(x) && (x.5 || x.0 < HOPELESS_M))
-            .min_by(|a, b| (a.0 * if a.4 { 1.5 } else { 1.0 }).total_cmp(&(b.0 * if b.4 { 1.5 } else { 1.0 })));
         if target.is_some() { self.last_target = t; }
         let m = v.mounts.first();
         if let (Some(&(r, key, pos, _, front, _)), Some(m)) = (target, m) {

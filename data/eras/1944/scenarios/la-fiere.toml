@@ -183,6 +183,14 @@ label = "Heim and Peterson, by the manoir"
 at = [668, 408]
 
 # ------------------------------------------------------------------------------ US: Co. A, 1/505
+# The 57 mm at the bend of the road ~150 yd (500 ft) behind the bridge, "with a direct line of
+# fire down the causeway" (Historynet, "La Fière bridge"; Armchair General, "Walk where they
+# fought: La Fière": "at the bend in the road above the manor overlooking the causeway"), sited
+# to cover the bridge and the mine necklace: it holds fire until the tanks reach them (its order:
+# support by fire on the bridge's west end under hold fire; rb-doctrine atgun `COVER_AREA_M`,
+# docs/21 §3). On 7 June its crew held fire until the lead tank "geared onto the bridge". Before,
+# it defended under hold fire and opened at its type's 400 m on the lead tank, ~380 m out on the
+# causeway: the wreck there blocked the others (docs/21 §7).
 [[platform]]
 label = "57 mm gun (at the bend)"
 type = "57 mm Gun M1"
@@ -191,7 +199,7 @@ at = [800, 394]
 facing = "west"
 dug_in = true
 camouflaged = true
-order = { task = "defend", pos = [800, 394], fire_at_will = false }
+order = { task = "support_by_fire", pos = [800, 394], target = [632, 400], fire_at_will = false }
 
 [[force]]
 label = "Bazooka team Heim/Peterson"

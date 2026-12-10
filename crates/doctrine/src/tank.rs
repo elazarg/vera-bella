@@ -108,6 +108,21 @@ pub const ATG_MEMORY_S: f64 = 60.0;
 pub const ATG_ARC_RAD: f64 = 0.7;
 pub const ATG_BACK_M: f64 = 30.0;
 pub const ATG_FACE_RAD: f64 = 0.4;
+/// A defile: the way ahead has, on both sides, only ground a vehicle cannot use or can barely
+/// use (a causeway over a flood or marsh, a road between bogs; a bridge): ground factor under
+/// `DEFILE_GROUND` at `DEFILE_SIDE_M` either side, sampled every `DEFILE_STEP_M` for
+/// `DEFILE_AHEAD_M` (grade D). A defile under fire is passed at once, not halted in: the column
+/// cannot deploy or leave the road, every halt holds it in the enemy's sight, and its infantry
+/// cannot come up past it (FM 100-5, 1941, on the passage of defiles; H.Dv. 300/1,
+/// Truppenführung, 1933, the same for "Engen"; grade C for the practice). So in a defile a tank
+/// neither waits for its infantry nor makes overwatch halts, and it does not try to back out of
+/// an anti-tank gun's arc sideways (there is no ground to the side; it fights the gun or goes
+/// on). Pz.Ers.Abt. 100's light tanks at La Fière, 6 June 1944, came straight over the ~450 m
+/// causeway to the mine necklace by the bridge, their infantry behind them (docs/21 §6).
+pub const DEFILE_GROUND: f64 = 0.35;
+pub const DEFILE_SIDE_M: f64 = 12.0;
+pub const DEFILE_AHEAD_M: f64 = 40.0;
+pub const DEFILE_STEP_M: f64 = 20.0;
 
 
 fn rank(r: SlotRole) -> u8 { match r { SlotRole::Commander => 0, SlotRole::Gunner => 1, SlotRole::Loader => 2, SlotRole::Driver => 3, SlotRole::BowGunner => 4, SlotRole::Passenger => 5 } }
@@ -148,6 +163,20 @@ pub(crate) fn close_country(map: &rb_core::terrain::Terrain, p: V2, dir: V2) -> 
         }
     }
     n > 0 && close * 3 >= n
+}
+
+/// Is the way from `p` along `dir` a defile (`DEFILE_GROUND`)? Points off the map count as
+/// unusable ground.
+pub(crate) fn in_defile(map: &rb_core::terrain::Terrain, p: V2, dir: V2) -> bool {
+    let mut k = 0.0;
+    while k <= DEFILE_AHEAD_M {
+        for s in [-1.0, 1.0] {
+            let q = p + dir * k + dir.perp() * (s * DEFILE_SIDE_M);
+            if map.contains(q) && map.going_at(q).ground >= DEFILE_GROUND { return false }
+        }
+        k += DEFILE_STEP_M;
+    }
+    true
 }
 
 /// Friendly infantry a vehicle's crew believe in: comrades on foot seen in the last minute
@@ -377,7 +406,7 @@ impl Crew {
                 let in_arc = rb_core::geom::angle_diff(c.heading, (v.pos - c.pos).angle()).abs() < ATG_ARC_RAD;
                 let dangerous = v.foes.iter().find(|f| f.key == c.key).is_none_or(|f| f.it_beats_our_front);
                 let he = ready_gun.and_then(|g| round_of(g, &[RoundKind::He]).or_else(|| round_of(g, &[RoundKind::Ap, RoundKind::Apcr])).map(|rd| (g, rd)));
-                if !c.visible && in_arc && dangerous && v.can_move && !withdrawing && self.backing.is_none() {
+                if !c.visible && in_arc && dangerous && v.can_move && !withdrawing && self.backing.is_none() && !in_defile(obs.map, v.pos, V2::from_angle(v.heading)) {
                     let across = V2::from_angle(c.heading).perp();
                     let s = if (v.pos - c.pos).dot(across) >= 0.0 { 1.0 } else { -1.0 };
                     let back = obs.map.clamp(v.pos - to_gun * ATG_BACK_M + across * (s * ATG_BACK_M));
@@ -473,10 +502,12 @@ impl Crew {
             let d = (p - v.pos).norm();
             let mut along: Vec<f64> = our_infantry(obs, v.pos).iter().map(|q| (*q - v.pos).dot(d)).collect();
             let close = close_country(obs.map, v.pos, d);
+            let defile = in_defile(obs.map, v.pos, d);
+            if defile { self.bound_from = None; }
             if t < self.hold_until {
                 drive_to = None;
                 self.why = "hold: the infantry said so";
-            } else if along.len() >= 3 && t > self.urged_until {
+            } else if along.len() >= 3 && t > self.urged_until && !defile {
                 along.sort_by(f64::total_cmp);
                 let front = along[(along.len() * 3) / 4];
                 let may = if close { front - INF_LEAD_CLOSE_M } else { front + TANK_LEAD_OPEN_M };
@@ -509,7 +540,7 @@ impl Crew {
             } else { self.line_wait_since = None; }
             // Bounds and overwatch halts in open country once the enemy is about.
             let enemy_about = obs.belief.under_fire_at.is_some_and(|u| t - u < 120.0) || !enemy_inf.is_empty();
-            if drive_to.is_some() && !close && enemy_about {
+            if drive_to.is_some() && !close && !defile && enemy_about {
                 if t < self.overwatch_until { drive_to = None; self.why = "overwatch halt"; }
                 else {
                     let from = *self.bound_from.get_or_insert(v.pos);
