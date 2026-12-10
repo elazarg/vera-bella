@@ -41,5 +41,8 @@ officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
 sergeants = 5
 drummers = 2
 rank_and_file = 90
+# The 6e Cie as the voltigeurs (1808 establishment: one company of voltigeurs), sent ahead as the
+# battalion's skirmish screen (Siborne ch. X p. 375; docs/07 §11.8).
+light = 1
 names = { PlatoonLeader = "Capitaine", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergent", Messenger = "Tambour", Rifleman = "Chasseur" }
 staff_names = { PlatoonLeader = "Chef de bataillon", PlatoonSergeant = "Adjudant-major" }

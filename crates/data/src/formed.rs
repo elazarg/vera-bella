@@ -28,6 +28,9 @@ pub struct Formed {
     pub sergeants: u32,
     pub drummers: u32,
     pub rank_and_file: u32,
+    /// How many of the companies, counted from the last, are light companies (voltigeurs, light
+    /// infantry): dressed ahead of the battalion as its skirmish screen (docs/07 §11.8). 0: none.
+    pub light: u32,
     /// What the log calls each role in a company, and in the staff.
     pub names: Vec<(Billet, &'static str)>,
     pub staff_names: Vec<(Billet, &'static str)>,
@@ -58,7 +61,7 @@ pub fn formed(pack: &'static Pack, id: &str) -> Result<Formed> {
     let (id, _) = all.entries.iter().find(|(k, _)| k == id).ok_or_else(|| Error(format!("no formed body {id}")))?;
     let ctx = format!("formed.{id}");
     let t = read::table(all, id, "formed")?;
-    read::only(t, &["army", "name", "source", "weapon", "spare", "staff", "companies", "officers", "sergeants", "drummers", "rank_and_file", "names", "staff_names"], &ctx)?;
+    read::only(t, &["army", "name", "source", "weapon", "spare", "staff", "companies", "officers", "sergeants", "drummers", "rank_and_file", "light", "names", "staff_names"], &ctx)?;
     let army = read::string(t, "army", &ctx)?;
     crate::org::army(pack, army)?;
     let officers = roles(t, "officers", &ctx)?;
@@ -75,6 +78,7 @@ pub fn formed(pack: &'static Pack, id: &str) -> Result<Formed> {
         sergeants: count(t, "sergeants", &ctx)?,
         drummers: count(t, "drummers", &ctx)?,
         rank_and_file: count(t, "rank_and_file", &ctx)?,
+        light: if t.get("light").is_some() { count(t, "light", &ctx)? } else { 0 },
         names: names(t, "names", &ctx)?,
         staff_names: if t.get("staff_names").is_some() { names(t, "staff_names", &ctx)? } else { vec![] },
     })

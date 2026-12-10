@@ -42,7 +42,7 @@ counter-clockwise.
 | `terrain2` | 2 | full-resolution rasters, see below |
 | `excavations` | 2 | dug positions (foxholes, trenches, weapon pits), see below. Additive: absent in older v2 files, and empty on maps without fieldworks |
 | `obstacles` | 2 | obstacle belts (wire), see below. Additive: present only on maps that have them |
-| `units[k]` | 1+2 | `{name, side}`. v2 adds `echelon`, `parent` (unit index or -1) and `members` (person indices in order of succession) |
+| `units[k]` | 1+2 | `{name, side}`. v2 adds `echelon`, `parent` (unit index or -1) and `members` (person indices in order of succession). Additive: `formation: "skirmish"` on a unit extended as a skirmish screen (a light company in open order ahead of its battalion, docs/07 §11.8; its men stand apart in pairs, out of the ranks); absent for every other unit |
 | `persons[i]` | 1+2 | `{name, side, unit, billet}`. v2 adds `weapon` (catalogue name), `wclass` (`Rifle Carbine Smg Lmg Gpmg Pistol Grenade None`) and `leader` (billet is a leader billet) |
 | `frames` | 1 | 1 Hz full snapshots (see v1 frames below). Empty with `--no-legacy` |
 | `frames2` | 2 | change-only samples at `meta.hz`, plus exact-time effects (see below) |

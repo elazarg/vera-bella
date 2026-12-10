@@ -25,6 +25,8 @@ use rb_core::rng::{tag, Rng};
 use rb_core::{Time, V2};
 use std::sync::Arc;
 
+mod skirmish;
+pub use skirmish::Drill as SkirmishDrill;
 mod square;
 pub use square::Drill as SquareDrill;
 
@@ -97,6 +99,8 @@ pub struct CloseOrder {
     pub loose_k: f64,
     pub reform_quiet_s: f64,
     pub words: Words,
+    /// The skirmish drill (`skirmish` sub-table; docs/07 §11.8): None, no screens or supports.
+    pub skirmish: Option<SkirmishDrill>,
     /// The square against horse (`square` sub-table; docs/22): None, no square.
     pub square: Option<SquareDrill>,
 }
@@ -106,7 +110,7 @@ impl CloseOrder {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<CloseOrder> {
         use rb_data::{read, Error};
         read::only(t, &["file_m", "rank_m", "line_ranks", "column_ranks", "firing_ranks", "closer_m", "company_gap_m", "column_gap_m", "ordinary_m_s", "quick_m_s", "charge_m_s",
-            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "words", "square"], ctx)?;
+            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "words", "skirmish", "square"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let n = |k: &str| -> rb_data::Result<usize> {
@@ -133,6 +137,7 @@ impl CloseOrder {
             charge_m: f("charge_m")?, waver_frac: f("waver_frac")?, pursue_m: f("pursue_m")?, surrender_m: f("surrender_m")?, charge_pace_m: f("charge_pace_m")?,
             cover_m: f("cover_m")?, cover_losses: f("cover_losses")?, loose_k: f("loose_k")?, reform_quiet_s: f("reform_quiet_s")?,
             words: Words { make_ready: w("make_ready")?, present: w("present")?, fire: w("fire")?, charge: w("charge")?, halt: w("halt")?, forward: w("forward")?, fire_at_will: w("fire_at_will")?, cover: w("cover")?, form: w("form")? },
+            skirmish: if t.get("skirmish").is_some() { Some(SkirmishDrill::from_table(read::table(t, "skirmish", ctx)?, &format!("{ctx}.skirmish"))?) } else { None },
             square: if t.get("square").is_some() { Some(SquareDrill::from_table(read::table(t, "square", ctx)?, &format!("{ctx}.square"))?) } else { None },
         };
         if co.file_m <= 0.0 || co.rank_m <= 0.0 { return Err(Error(format!("{ctx}: file_m and rank_m must be positive"))) }
@@ -228,6 +233,8 @@ pub struct Formed {
     last_fire: Time,
     /// Men round him he had seen fall when he last fell in: he takes cover again only on new losses.
     downs_at_form: u32,
+    /// Skirmish order: a man of a screen, or an officer of its supports (`skirmish`).
+    sk: skirmish::State,
     /// The square against horse (`square`), and a man on a horse (rb-doctrine `cavalry`).
     sq: square::State,
     cav: Option<Box<crate::cavalry::Rider>>,
@@ -239,7 +246,7 @@ struct Frame { anchor0: V2, facing: f64, s: f64, speed: f64, goal: Option<f64> }
 impl Formed {
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Formed {
         Formed { doc, role, frame: None, mode: Mode::Ranks, pending: vec![], presented: None, at_will: false, volley: Volley::Idle, last_volley: -1e9, volleys: 0, charged: false,
-            seen_range: vec![], relay: vec![], superior_word_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sq: Default::default(), cav: None }
+            seen_range: vec![], relay: vec![], superior_word_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sk: Default::default(), sq: Default::default(), cav: None }
     }
 
     fn co(&self) -> &CloseOrder { self.doc.close_order.as_ref().expect("close-order doctrine") }
@@ -294,6 +301,7 @@ impl Formed {
             _ => Frame { anchor0: p - off.rotate(obs.me.facing), facing: obs.me.facing, s: 0.0, speed: 0.0, goal: Some(0.0) },
         };
         self.frame = Some(fr);
+        self.note_goal0(fr.goal);
     }
 
     /// Enemy contacts in front of the company (within 70 degrees of its facing), believed up.
@@ -375,6 +383,7 @@ impl Formed {
                 return;
             }
             Mode::Loose { .. } => {
+                if self.form_under_threat(obs, near, acts) { return }
                 // Fall in again once no round has come near him for reform_quiet_s.
                 if obs.t - self.loose_since >= co.reform_quiet_s && obs.t - self.last_fire >= co.reform_quiet_s && !commanded {
                     self.downs_at_form = obs.belief.friends.iter().filter(|f| f.pos.dist_le(anchor, COVER_LOSS_R_M) && matches!(f.status, FriendStatus::Down | FriendStatus::Wounded)).count() as u32;
@@ -407,6 +416,8 @@ impl Formed {
                 }
             }
         }
+        // A support behind its screen halts and waits (`skirmish`).
+        if self.support(obs, fr, acts) { return }
         // The advance: the charge step within charge_pace_m.
         if commanded { return }
         if co.charge_pace_m > 0.0 && fr.speed > 0.0 && fr.speed < co.charge_m_s && near < co.charge_pace_m {
@@ -505,6 +516,7 @@ impl Controller for Formed {
             if me.posture != Posture::Prone { return vec![Act::Stop, Act::Posture(Posture::Prone)] }
             return vec![];
         }
+        if self.skirmisher(obs) { return self.skirmish_step(obs, acts) }
 
         // Words heard whose latency has run.
         let due: Vec<u8> = { let t = obs.t; let (d, keep): (Vec<_>, Vec<_>) = self.pending.iter().partition(|x| x.1 <= t); self.pending = keep; d.into_iter().map(|x| x.0).collect() };
@@ -524,6 +536,7 @@ impl Controller for Formed {
                 fr.goal = Some(fr.s);
             } else if w == co.words.forward {
                 fr.speed = co.ordinary_m_s;
+                fr.goal = self.goal0(&fr);
             } else if w == co.words.fire_at_will {
                 self.at_will = true;
             } else if w == co.words.cover && co.cover_m > 0.0 {
@@ -693,7 +706,11 @@ impl Formed {
         if me.moving_to.is_some() { acts.push(Act::Stop); }
         if rb_core::geom::angle_diff(me.facing, fr.facing).abs() > 0.3 && me.aiming.is_none() { acts.push(Act::Face(fr.facing)); }
         let steady = me.nerve == NerveState::Steady;
-        let down = !steady || me.suppression > 0.5;
+        // Behind cover, on one knee (to see and fire over it); with no wall, hedge or bank at
+        // hand, or not steady, or under heavy fire, flat on the ground (docs/07 §11.8).
+        let threat = foe.map_or(me.pos + fwd * 100.0, |x| x.0);
+        let covered = obs.map.cover_near(me.pos, threat, 3.0).is_some();
+        let down = !steady || me.suppression > 0.5 || !covered;
         let mut want = if down { Posture::Prone } else { Posture::Kneeling };
         self.reason = if steady { "loose order: in cover" } else { "loose order: down in cover" };
         if self.role == Billet::Rifleman && matches!(me.busy, Busy::Free) && steady {

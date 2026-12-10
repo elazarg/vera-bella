@@ -32,6 +32,11 @@ pub fn brief(w: &mut World, unit: UnitId, task: Task) {
 /// Dress a battalion: its companies `per_row` abreast, rows one behind the other (in line:
 /// all abreast), front centre at `front`, facing `facing`; each company's order from `task` of
 /// its anchor. Returns the battalion's staff unit.
+///
+/// Light companies (`Formed::light`, the last of those dressed) with a skirmish drill in the
+/// doctrine (docs/07 §11.8): extended as a chain (`CloseOrder::skirmish_places`), side by side,
+/// `screen_m` ahead of `front`, unit formation `Skirmish`; the other companies and the staff are
+/// then its supports (formation `Column`). Without either, every company is dressed as before.
 pub fn battalion(b: &mut Builder, f: &Formed, companies: usize, side: Side, front: V2, facing: f64, per_row: usize, q: Quality, task: &dyn Fn(V2) -> Task) -> UnitId {
     let era = pack::current();
     let co = era.doctrine(side).close_order.clone().expect("close-order doctrine");
@@ -44,20 +49,33 @@ pub fn battalion(b: &mut Builder, f: &Formed, companies: usize, side: Side, fron
     let files = (f.rank_and_file as usize).div_ceil(ranks) as f64;
     let width = (files + 1.0) * co.file_m;
     let depth = (ranks as f64 - 1.0) * co.rank_m + co.closer_m + 1.0;
-    let rows = companies.min(f.companies.len()).div_ceil(per_row);
+    let companies = companies.min(f.companies.len());
+    let light = if co.skirmish.is_some() && (f.light as usize) < companies { f.light as usize } else { 0 };
+    let formed = companies - light;
+    let main = if light > 0 { Formation::Column } else { Formation::Line };
+    let rows = formed.div_ceil(per_row);
     let staff = b.unit(f.name, side, Echelon::Company, None, sig.clone(), q);
-    b.w.unit_mut(staff).formation = Formation::Line;
+    b.w.unit_mut(staff).formation = main;
     b.w.unit_mut(staff).close_order = true;
     let mut anchors = vec![];
+    let chain = if light > 0 { co.skirmish_places(&roles) } else { vec![] };
+    let chain_w = chain.iter().map(|p| p.y.abs()).fold(0.0, f64::max) * 2.0 + 10.0;
     for (i, name) in f.companies.iter().take(companies).enumerate() {
-        let (row, col) = (i / per_row, i % per_row);
-        // Companies from the right: the right of the line (or of a row) is -left.
-        let lat = (col as f64 - (per_row as f64 - 1.0) / 2.0) * (width + co.company_gap_m);
-        let anchor = front - left * lat - fwd * row as f64 * (depth + co.column_gap_m);
+        let is_light = i >= formed;
+        let (anchor, places) = if is_light {
+            let k = i - formed;
+            let lat = (k as f64 - (light as f64 - 1.0) / 2.0) * chain_w;
+            (front - left * lat + fwd * co.skirmish.as_ref().map_or(0.0, |d| d.screen_m), &chain)
+        } else {
+            let (row, col) = (i / per_row, i % per_row);
+            // Companies from the right: the right of the line (or of a row) is -left.
+            let lat = (col as f64 - (per_row as f64 - 1.0) / 2.0) * (width + co.company_gap_m);
+            (front - left * lat - fwd * row as f64 * (depth + co.column_gap_m), &places)
+        };
         let u = b.unit(&format!("{} {}", f.name, name), side, Echelon::Platoon, Some(staff), sig.clone(), q);
-        b.w.unit_mut(u).formation = Formation::Line;
+        b.w.unit_mut(u).formation = if is_light { Formation::Skirmish } else { main };
         b.w.unit_mut(u).close_order = true;
-        for (r, off) in roles.iter().zip(&places) {
+        for (r, off) in roles.iter().zip(places) {
             let id = b.person(u, *r, f.weapon, f.spare, 0, anchor + fwd * off.x + left * off.y, facing, q);
             b.w.person_mut(id).name = format!("{} {} ({})", f.name_of(*r, false), id.0, name);
         }

@@ -91,8 +91,10 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     s.push_str("\"units\":[");
     for u in &sim.w.units {
         let parent = u.parent.map(|p| p.0 as i64).unwrap_or(-1);
-        write!(s, "{{\"name\":\"{}\",\"side\":{},\"echelon\":\"{:?}\",\"parent\":{},\"members\":[{}]}},", esc(&u.name), u.side.0, u.echelon, parent,
-            u.members.iter().map(|m| m.0.to_string()).collect::<Vec<_>>().join(",")).unwrap();
+        // `formation` only for a skirmish screen (docs/07 §11.8; additive).
+        let fm = if u.formation == rb_core::org::Formation::Skirmish { ",\"formation\":\"skirmish\"" } else { "" };
+        write!(s, "{{\"name\":\"{}\",\"side\":{},\"echelon\":\"{:?}\",\"parent\":{},\"members\":[{}]{}}},", esc(&u.name), u.side.0, u.echelon, parent,
+            u.members.iter().map(|m| m.0.to_string()).collect::<Vec<_>>().join(","), fm).unwrap();
     }
     s.pop(); s.push_str("],\"persons\":[");
     for p in &sim.w.persons {
