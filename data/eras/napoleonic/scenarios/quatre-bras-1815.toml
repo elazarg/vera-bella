@@ -1,0 +1,73 @@
+# Quatre Bras, 16 June 1815: the 42nd Highlanders and Piré's lancers (docs/22 §6), at small
+# scale. Siborne (4th ed. 1894, Gutenberg #58268, pp. 159-161) and Anton (Retrospect of a
+# Military Life, 1841, pp. 191-195): the 42nd and 2/44th of Pack's brigade had advanced in line
+# into the rye, which stood above the men's heads; lancers came at them through it, taken at
+# first for Brunswickers; the 42nd formed a rallying square with its flank companies running in,
+# and lancers who had got inside the square as it closed were bayoneted there; its commanding
+# officer, Sir Robert Macara, was killed by a lance, and four commanding officers in a few
+# minutes. The 44th received them in line, its rear rank faced about. Strengths: 42nd 39
+# officers and 550 men; 5e Lanciers 412 (two squadrons here).
+#
+# What is the scenario's and what is the model's: the ground (rye 1.9 m from 5 m in front of
+# the line), the forces and where they stand are the scenario's; the battalion's commanding
+# officer forms square when he sees the horse (the model's perception through the corn), the
+# companies wheel into their faces at the quick step, and a horse refuses or rides over the men
+# in front of it (rb-sim kernel `cavalry`): nothing is told to break. The mistaken identity is
+# not modelled (a man knows an enemy as one when he sees him clearly); the corn does the same
+# work, late sight.
+name = "quatre-bras-1815"
+order = 125
+title = "Quatre Bras 1815: the 42nd and the lancers"
+subtitle = "16 June 1815 · lancers out of the rye on the 42nd in line · small scale"
+section = "history"
+group = "Napoleonic"
+summary = "Two squadrons of the 5e Lanciers come through rye above head height on the 42nd Highlanders in line; the battalion forms a rallying square as they strike"
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[map]
+size_m = [900, 900]
+cell_m = 4
+
+[[map.vegetation]]
+label = "rye"
+where = "y > 205"
+height_m = 1.9
+extinction = 0.05
+kind = "crops"
+
+[[force]]
+label = "42nd Highlanders"
+formed = "highlanders_42nd"
+at = [450, 200]
+facing = "north"
+order = { task = "defend" }
+
+# Two squadrons come on from the front and right front (Siborne: from the direction of the
+# wood of Bossu side, across the 42nd's front), straight on at the line.
+[[force]]
+label = "5e Lanciers"
+formed = "lanciers_5e"
+companies = 2
+at = [520, 750]
+facing = "south"
+order = { task = "assault", to_y = 200 }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = [450, 200]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.4 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.5 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

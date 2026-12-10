@@ -426,7 +426,7 @@ fn disaggregate(sim: &mut Sim, u: UnitId) {
 /// unit moves at his pace, not at that of its slowest member.
 fn element_speed(sim: &Sim, u: UnitId, pace: Pace) -> f64 {
     let Some(l) = sim.w.unit_leader(u).or(sim.w.unit(u).members.first().copied()) else { return 0.0 };
-    own_speed(sim.w.person(l), march_pace(pace))
+    own_speed(&sim.w, sim.w.person(l), march_pace(pace))
 }
 
 /// Rushes are not sustained over a march.
@@ -434,7 +434,10 @@ fn march_pace(pace: Pace) -> Pace { if pace == Pace::Rush { Pace::Quick } else {
 
 /// A man's speed at `pace` on level open ground by the kernel's Entity speed law (load, fatigue
 /// and endurance by `physique::speed_factor`, mobility).
-fn own_speed(p: &rb_core::person::Person, pace: Pace) -> f64 {
+/// A man on a horse goes at his horse's gait for the pace, within what it can do now (rb-sim
+/// kernel `cavalry::pace_speed`, `Horse::max_speed`: the fine model's law; docs/22 §4).
+fn own_speed(w: &rb_core::World, p: &rb_core::person::Person, pace: Pace) -> f64 {
+    if let Some(r) = if w.riders.is_empty() { None } else { w.mounted(p.id) } { return crate::kernel::cavalry::pace_speed(&r.horse, pace).min(r.horse.max_speed()) }
     base_speed(pace) * physique::speed_factor(p, pace) * p.body.capacities.mobility
 }
 
@@ -458,9 +461,9 @@ fn station_tolerance(sim: &Sim, u: UnitId) -> (f64, f64) {
 /// fine ones with the seeded lag; follower fatigue +0.03 and energy within 0.1 %. Returns his
 /// speed for this step.
 #[allow(clippy::too_many_arguments)]
-fn keep_station(p: &rb_core::person::Person, lag: &mut f64, pace: Pace, v: f64, terr: f64, tol: f64, dt: f64) -> f64 {
+fn keep_station(w: &rb_core::World, p: &rb_core::person::Person, lag: &mut f64, pace: Pace, v: f64, terr: f64, tol: f64, dt: f64) -> f64 {
     if v == 0.0 && *lag <= tol { return 0.0 }
-    let s = own_speed(p, if *lag > tol { Pace::Quick } else { pace }) * terr;
+    let s = own_speed(w, p, if *lag > tol { Pace::Quick } else { pace }) * terr;
     let s = s.min(v + *lag / dt); // he stops at his place, not beyond it
     *lag = (*lag + (v - s) * dt).max(0.0);
     s
@@ -569,7 +572,7 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
             let p = sim.w.person(m);
             if !carried(p) { continue }
             let mut lag = sim.lod.lag[mi];
-            let s = if leader == Some(m) { v } else { keep_station(p, &mut lag, pace, v, terr, tol, dt) };
+            let s = if leader == Some(m) { v } else { keep_station(&sim.w, p, &mut lag, pace, v, terr, tol, dt) };
             let behind = sim.lod.place[mi].0 + lag;
             rear = rear.max(behind);
             let (to, phi) = if leader == Some(m) { (el.pos, el.heading) } else {
@@ -578,7 +581,7 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
             };
             // A man ahead of the leader (a scout) whose place swings with a turn goes there at
             // most at the quick time.
-            let to = sim.w.terrain.clamp(chase(p.pos, to, own_speed(p, Pace::Quick) * terr * dt));
+            let to = sim.w.terrain.clamp(chase(p.pos, to, own_speed(&sim.w, p, Pace::Quick) * terr * dt));
             moves.push((m, lag, s, to, phi));
         }
         if v > 0.0 && moves.iter().any(|&(m, _, _, to, _)| transition(sim, sim.w.person(m).pos, to)) {
@@ -601,6 +604,7 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
         if turned { sim.lod.frame[ui] = el.heading; }
         let grade = sim.w.terrain.slope(el.pos, V2::from_angle(el.heading)).max(0.0) * 100.0;
         let n = moves.len();
+        let riding: Vec<rb_core::PersonId> = if sim.w.riders.is_empty() { vec![] } else { moves.iter().map(|x| x.0).filter(|&m| sim.w.mounted(m).is_some()).collect() };
         for (m, lag, s, to, phi) in moves {
             sim.lod.lag[m.0 as usize] = lag;
             let p = sim.w.person_mut(m);
@@ -613,7 +617,9 @@ pub fn element_step(sim: &mut Sim, dt: f64) {
             // Energy, fatigue and endurance by the kernel's law (`book_energy`, `physique::book`),
             // at his own speed; exact for a steady rate over the step, so the coarse step books
             // what the fine ones would.
-            let watts = physique::metabolic_w(p, s, grade, false);
+            // A man on a horse sits (the kernel books him at rest and his horse by `cavalry::book_horse`
+            // from his velocity, every tick on either tier: docs/22 §4).
+            let watts = if riding.contains(&m) { physique::metabolic_w(p, 0.0, 0.0, false) } else { physique::metabolic_w(p, s, grade, false) };
             physique::book(&mut p.physio, watts, dt);
             p.rush_s = (p.rush_s - dt * 0.5).max(0.0); // breath recovers on the march (kernel `movement`)
         }

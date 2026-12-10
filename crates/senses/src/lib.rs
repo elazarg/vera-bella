@@ -104,6 +104,8 @@ struct Tgt {
     tracer: bool,
     /// Still, not firing, no activity, display or missing weapon: only posture and facing to read.
     idle: bool,
+    /// On a horse (docs/22).
+    mounted: bool,
 }
 
 /// One distinct shooter heard this step.
@@ -687,9 +689,12 @@ impl HumanSenses {
                 rate: if automatic { FireRate::Burst } else if h.0 - h.1 < k::RAPID_INTERVAL_S.v() { FireRate::Rapid } else { FireRate::Single },
                 tracer: firing && self.tracers.contains(&p.id),
                 idle: false,
+                mounted: false,
             };
             if full { tg.push(x) } else { tg[i] = x }
             let x = &mut tg[i];
+            // A man on a horse (docs/22): seen as a horseman, and at a trot or faster his gait is a run.
+            if !w.riders.is_empty() && w.mounted(p.id).is_some() { x.mounted = true; if p.vel.len() > 2.5 { x.gait = Gait::Rush; } }
             x.idle = x.gait == Gait::Still && !x.firing && x.activity == Activity::None && x.display == Display::None && !x.unarmed;
         }
         // `tg` is out of self for the loop, so targets are read by reference while each

@@ -24,6 +24,7 @@ use rb_core::org::{Billet, Echelon};
 use rb_core::{Rng, Time};
 use std::sync::Arc;
 
+pub mod cavalry;
 pub mod atgun;
 mod clearing;
 mod close_order;
@@ -106,6 +107,9 @@ pub struct DoctrineParams {
     /// The commander's judgement above platoon (`[doctrine.<id>.company]`, docs/16); None:
     /// the defaults of `CompanyDoctrine`.
     pub company: Option<company::CompanyDoctrine>,
+    /// The cavalry drill (`[doctrine.<id>.cavalry]`, docs/22): how this army's horsemen ride
+    /// and charge (rb-doctrine `cavalry`); None, no horsemen.
+    pub cavalry: Option<cavalry::Drill>,
 }
 
 /// Where the platoon leader places himself while the platoon moves.

@@ -203,6 +203,8 @@ struct Cand {
     relief: f64,
     /// Body reference point for near-miss distance (centre of the silhouette).
     centre: V3,
+    /// The horse under the man `idx` (docs/22): its body box, not the man.
+    horse: bool,
 }
 
 /// Re-used buffers for one `fire` call.
@@ -297,7 +299,10 @@ fn in_fire_position(w: &World, p: &Person) -> bool {
 fn body_radius(p: &Person) -> f64 { if p.posture == Posture::Kneeling { P::BODY_RADIUS_KNEELING.v() } else { P::BODY_RADIUS_STANDING.v() } }
 
 /// 2D ray (origin o, unit dir d) against the lying-body box: entry and exit s.
-fn ray_box(o: V2, d: V2, centre: V2, facing: f64) -> (f64, f64) {
+fn ray_box(o: V2, d: V2, centre: V2, facing: f64) -> (f64, f64) { ray_box_dims(o, d, centre, facing, P::LYING_LENGTH.v() * 0.5, P::LYING_WIDTH.v() * 0.5) }
+
+/// 2D ray against a box of half length `hl` (along `facing`) and half width `hw`.
+fn ray_box_dims(o: V2, d: V2, centre: V2, facing: f64, hl: f64, hw: f64) -> (f64, f64) {
     let a = V2::from_angle(facing);
     let b = a.perp();
     let rel = o - centre;
@@ -305,7 +310,7 @@ fn ray_box(o: V2, d: V2, centre: V2, facing: f64) -> (f64, f64) {
     let (du, dw) = (d.dot(a), d.dot(b));
     let mut tin = f64::NEG_INFINITY;
     let mut tout = f64::INFINITY;
-    for (oo, dd, h) in [(ou, du, P::LYING_LENGTH.v() * 0.5), (ow, dw, P::LYING_WIDTH.v() * 0.5)] {
+    for (oo, dd, h) in [(ou, du, hl), (ow, dw, hw)] {
         if dd.abs() < 1e-12 {
             if oo.abs() > h { return (1.0, 0.0) }
         } else {
@@ -387,7 +392,18 @@ fn build_cands(w: &World, shooter: Option<usize>, o: V2, d: V2, s_max: f64, fall
             if lat.abs() < r { let h = (r * r - lat * lat).sqrt(); (s - h, s + h) } else { (1.0, 0.0) }
         };
         let relief = w.terrain.relief_mask_m(p.pos);
-        out.push(Cand { idx, s, s_in, s_out, ground, top, relief, centre: p.pos.with_z(ground + top * 0.5) });
+        out.push(Cand { idx, s, s_in, s_out, ground, top, relief, centre: p.pos.with_z(ground + top * 0.5), horse: false });
+        // His horse (docs/22): a box of the horse's length and width along its heading, from
+        // the belly to above the withers, centred under him.
+        if !w.riders.is_empty() {
+            if let Some(r) = w.mounted(p.id) {
+                let ty = &r.horse.ty;
+                let (s_in, s_out) = ray_box_dims(o, d, p.pos, r.horse.heading, 0.5 * ty.length_m, 0.5 * ty.width_m);
+                let g = w.terrain.ground(p.pos);
+                let (lo, hi) = (rb_core::mount::horse_belly_m(ty), rb_core::mount::horse_top_m(ty));
+                out.push(Cand { idx, s, s_in, s_out, ground: g + lo, top: hi - lo, relief: 0.0, centre: p.pos.with_z(g + 0.5 * (lo + hi)), horse: true });
+            }
+        }
     }
 }
 
@@ -525,6 +541,7 @@ impl PointMassBallistics {
         sc.near.clear();
         let mut struck: Option<rb_core::ports::PlatformStrike> = None;
         let mut hit: Option<Hit> = None;
+        let mut horse: Option<rb_core::mount::HorseStrike> = None;
         let end: V3;
         loop {
             let speed = vel.len();
@@ -665,9 +682,9 @@ impl PointMassBallistics {
             let s_end = if let Some(st) = stop { s0 + (st.xy() - pos.xy()).len() } else if let Some((bs, _)) = body { bs } else { s1 };
             let seg_end = if let Some(st) = stop { st } else if let Some((bs, _)) = body { let f = (bs - s0) / ds; pos.lerp(p1, f) } else { p1 };
 
-            // Near misses along [pos, seg_end].
+            // Near misses along [pos, seg_end] (felt by men; a horse's are its rider's).
             for c in &sc.cands {
-                if c.s < s0 - nm || c.s > s_end + nm { continue }
+                if c.horse || c.s < s0 - nm || c.s > s_end + nm { continue }
                 let (dist, t) = seg_point(pos, seg_end, c.centre);
                 if dist >= nm { continue }
                 let vh = (vel + (v1 - vel) * (t * (s_end - s0) / ds).clamp(0.0, 1.0)).len();
@@ -684,6 +701,16 @@ impl PointMassBallistics {
                 let at = pos.lerp(p1, f);
                 let v_hit = (vel + (v1 - vel) * f).len();
                 let victim = &w.persons[c.idx];
+                // A horse struck (docs/22): where along it and how high; the kernel draws the wound.
+                if c.horse {
+                    if let Some(r) = w.rider(victim.id) {
+                        let along = 0.5 + (at.xy() - victim.pos).dot(V2::from_angle(r.horse.heading)) / r.horse.ty.length_m.max(0.1);
+                        horse = Some(rb_core::mount::HorseStrike { rider: victim.id, shooter: PersonId(shooter as u32), along: along.clamp(0.0, 1.0),
+                            height: ((at.z - c.ground) / c.top.max(0.1)).clamp(0.0, 1.0), energy_j: 0.5 * pr.mass * v_hit * v_hit, range_m: s_done + bs });
+                    }
+                    end = at;
+                    break;
+                }
                 let rel = at.xy() - victim.pos;
                 let right_v = V2::from_angle(victim.facing - std::f64::consts::FRAC_PI_2);
                 let right = rel.dot(right_v) > 0.0;
@@ -732,7 +759,7 @@ impl PointMassBallistics {
             .filter(|n| Some(n.0) != victim && n.1 < nm)
             .map(|n| (PersonId(n.0 as u32), n.1, n.2 > P::SOUND_SPEED.v()))
             .collect();
-        RoundOutcome { hit, end: Some(end), near, platform: struck }
+        RoundOutcome { hit, end: Some(end), near, platform: struck, horse }
     }
 
     /// Fragments of a grenade bursting at `at` (ground point). Public for tests and for
@@ -750,7 +777,7 @@ impl PointMassBallistics {
         // overhead cover against grenades and shell splinters; grade C/D).
         let floor = w.ground_at(at) - w.terrain.burst_base(at);
         let burst = at.with_z(w.terrain.burst_base(at) + frag.burst_height_m.v());
-        let mut summary = RoundOutcome { hit: None, end: Some(burst), near: Vec::new(), platform: None };
+        let mut summary = RoundOutcome { hit: None, end: Some(burst), near: Vec::new(), platform: None, horse: None };
         let mut out = Vec::new();
         let rmax = frag.radius_m.v();
         for p in &w.persons {
@@ -808,6 +835,7 @@ impl PointMassBallistics {
                         end: Some(centre),
                         near: Vec::new(),
                         platform: None,
+                        horse: None,
                     });
                 }
             }

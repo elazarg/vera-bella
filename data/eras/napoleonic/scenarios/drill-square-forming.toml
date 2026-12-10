@@ -1,0 +1,55 @@
+# drill-square-forming: training field, no contact (docs/22 §5.3; the no-live-fire baseline of
+# docs/12). A British battalion of ten companies in line two deep; a squadron of lancers walks
+# to 250 m in front of it and halts there. The commanding officer forms square when he sees
+# them within 300 m; the drill measures the time from the word to half the battalion standing
+# in its places in square (the walk of the flank companies at the quick step and the words'
+# latency), with no fire and no charge. Sources for the time: ~100 s for a battalion from line,
+# ~30 s from column (French 1791 drill as cited, unverified; docs/22 §1).
+name = "drill-square-forming"
+order = 342
+title = "Forming square"
+subtitle = "A battalion of ten companies, from line, horse halted at 250 m"
+section = "battle"
+group = "Cavalry"
+summary = "Training field: a British battalion in line forms square as a squadron of lancers halts 250 m off; how long the flank companies take to wheel into their faces"
+
+[gallery]
+limit_s = 300
+seeds = 1
+
+[map]
+size_m = [700, 1000]
+cell_m = 4
+
+[[force]]
+label = "British battalion"
+formed = "highlanders_42nd"
+companies = 10
+at = [350, 200]
+facing = "north"
+order = { task = "defend" }
+
+[[force]]
+label = "5e Lanciers"
+formed = "lanciers_5e"
+companies = 1
+at = [350, 900]
+facing = "south"
+order = { task = "move", to = [350, 450], formation = "line" }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = [350, 200]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.4 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.5 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

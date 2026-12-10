@@ -374,7 +374,10 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
                     let n = companies.unwrap_or(body.companies.len());
                     let task = f.orders[0].task.clone();
                     let facing = f.facing;
-                    scenario_formed::battalion(&mut b, &body, n, side, f.at, facing, per_row.unwrap_or(n), q, &move |a: V2| task.resolve(a, facing))
+                    match rb_data::mounted::mounted(era.pack, id).unwrap_or_else(|e| panic!("pack {}: {e}", era.pack.id)) {
+                        Some(m) => crate::scenario_mounted::squadrons(&mut b, &body, &m, n, side, f.at, facing, per_row.unwrap_or(n), q, &move |a: V2| task.resolve(a, facing)),
+                        None => scenario_formed::battalion(&mut b, &body, n, side, f.at, facing, per_row.unwrap_or(n), q, &move |a: V2| task.resolve(a, facing)),
+                    }
                 }
                 body @ Body::Custom { .. } => custom(&mut b, body, side, None, q, &c),
             };

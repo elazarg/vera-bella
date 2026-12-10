@@ -36,6 +36,8 @@ struct Ctx {
     /// His unit is a formed body in close order (`Unit::close_order`) and he is in its ranks
     /// (not dispersed to cover: `Nerve::out_of_ranks`).
     close_order: bool,
+    /// He is on a horse (docs/22): no fear of horsemen as a man on foot's.
+    mounted: bool,
 }
 
 /// Synthetic keys made during the parallel belief step are placeholders: the man's own count
@@ -161,7 +163,7 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
     // Each man's context, belief, situation and nerve: he writes only himself. His context
     // reads only himself (before his own update, as the sequential loop did), the units, the
     // noise field and the map, none of which this step changes.
-    let env = Env { units: &w.units, noise: &w.noise, terrain: &w.terrain, t };
+    let env = Env { units: &w.units, noise: &w.noise, terrain: &w.terrain, t, riders: &w.riders };
     let (units, persons) = (env.units, &mut w.persons);
     let chunks = persons.chunks_mut(CHUNK).enumerate();
     let out = crate::par::map(scratch, chunks, |sc, (ci, ps_)| {
@@ -284,6 +286,8 @@ struct Env<'a> {
     noise: &'a rb_core::world::NoiseField,
     terrain: &'a rb_core::terrain::Terrain,
     t: Time,
+    /// Riders and horses (docs/22; empty in a world without horses).
+    riders: &'a [Option<rb_core::mount::Rider>],
 }
 
 fn context(env: &Env, p: &Person, all: &[Rallier], grid: &RallierGrid, cand: &mut Vec<u32>) -> Ctx {
@@ -301,7 +305,8 @@ fn context(env: &Env, p: &Person, all: &[Rallier], grid: &RallierGrid, cand: &mu
         let heard = reach.get_or_insert_with(|| rally_reach(env.noise, env.t, p.pos)).max(k::RALLY_TOUCH_M.v());
         if d <= heard { leader_near = Some(l); }
     }
-    Ctx { leader_near, cohesion: unit.map_or(0.5, |u| u.cohesion), proficiency: unit.map_or(0.5, |u| u.proficiency), protected: protected_on(env.terrain, p), close_order: unit.is_some_and(|u| u.close_order) && !p.nerve.out_of_ranks }
+    Ctx { leader_near, cohesion: unit.map_or(0.5, |u| u.cohesion), proficiency: unit.map_or(0.5, |u| u.proficiency), protected: protected_on(env.terrain, p), close_order: unit.is_some_and(|u| u.close_order) && !p.nerve.out_of_ranks,
+        mounted: env.riders.get(p.id.0 as usize).and_then(|r| r.as_ref()).is_some_and(|r| r.mounted && !r.horse.down) }
 }
 
 /// Is the man behind a parapet toward the threat he believes in (or toward his front if he
@@ -393,11 +398,12 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                         c.heard_only = false;
                         if class.is_some() { c.class = class; }
                         c.source = ContactSource::Seen;
+                        if pcues.mounted { c.mounted = true; }
                     }
                     None => {
                         if let Some(x) = nt.cidx.get_mut(key.0 as usize) { if *x == u32::MAX { *x = b.contacts.len() as u32; } }
                         if key.0 & SYNTH_KEY_BASE != 0 { nt.synth.push(b.contacts.len() as u32); }
-                        b.contacts.push(Contact { key, pos, err_m, last_seen: t, visible: true, side, class, last_fired: if firing { t } else { -1e9 }, down, heard_only: false, source: ContactSource::Seen })
+                        b.contacts.push(Contact { key, pos, err_m, last_seen: t, visible: true, side, class, last_fired: if firing { t } else { -1e9 }, down, heard_only: false, source: ContactSource::Seen, mounted: pcues.mounted })
                     }
                 }
             }
@@ -485,7 +491,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                         None => {
                             let key = new_key(made);
                             nt.synth.push(b.contacts.len() as u32);
-                            b.contacts.push(Contact { key, pos: est, err_m: err, last_seen: t, visible: false, side: None, class, last_fired: t, down: false, heard_only: true, source: ContactSource::Heard });
+                            b.contacts.push(Contact { key, pos: est, err_m: err, last_seen: t, visible: false, side: None, class, last_fired: t, down: false, heard_only: true, source: ContactSource::Heard, mounted: false });
                         }
                     }
                 }
@@ -575,7 +581,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                         None => {
                             let key = new_key(made);
                             nt.synth.push(b.contacts.len() as u32);
-                            b.contacts.push(Contact { key, pos: at, err_m: err, last_seen: observed_at, visible: false, side, class: None, last_fired: -1e9, down: false, heard_only: false, source: ContactSource::Reported(sender) });
+                            b.contacts.push(Contact { key, pos: at, err_m: err, last_seen: observed_at, visible: false, side, class: None, last_fired: -1e9, down: false, heard_only: false, source: ContactSource::Reported(sender), mounted: false });
                         }
                     }
                 }
@@ -623,6 +629,18 @@ pub(crate) fn near_miss_weight(miss_m: f64, supersonic: bool) -> f64 {
     if supersonic { w } else { w * k::NM_SUBSONIC.v() }
 }
 
+/// Stress per second from enemy horsemen he has seen coming (docs/22 §5; `CAV_FEAR_RATE`): his
+/// beliefs only (contacts marked mounted), his own place in a square or out of the ranks.
+fn cavalry_fear(p: &Person, ctx: &Ctx, t: Time) -> f64 {
+    if p.belief.contacts.iter().all(|c| !c.mounted) || ctx.mounted { return 0.0 }
+    let r = k::CAV_FEAR_M.v();
+    let n: f64 = p.belief.contacts.iter()
+        .filter(|c| c.mounted && c.side.is_some_and(|s| s != p.side) && !c.down && t - c.last_seen <= k::CAV_SEEN_S.v() && c.pos.dist_le(p.pos, r))
+        .map(|c| (1.0 - c.pos.dist(p.pos) / r).powi(2)).sum();
+    let exposure = if p.nerve.in_square { k::CAV_SQUARE_K.v() } else if !ctx.close_order { k::CAV_LOOSE_K.v() } else { 1.0 };
+    k::CAV_FEAR_RATE.v() * (n / k::CAV_FEAR_N.v()).min(1.0) * exposure
+}
+
 fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, terrain: &rb_core::terrain::Terrain, t: Time, dt: f64) -> Option<Event> {
     let tr = (p.skills.training_months / 12.0).clamp(0.0, 1.0);
     let is_leader = p.billet.is_leader();
@@ -659,6 +677,7 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, terrain:
     // Rallying by a leader present and heard (section 3.5): men get their heads up sooner.
     let rally = ctx.leader_near.unwrap_or(0.0);
     let tau = k::SUPP_TAU_S.v() / (1.0 + k::RALLY_SUPP_DECAY_K.v() * rally);
+    let cav_fear = cavalry_fear(p, ctx, t);
     let n = &mut p.nerve;
     let decay = (-dt / tau).exp();
     n.suppression = n.suppression * decay + add * susceptibility;
@@ -686,6 +705,7 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, terrain:
     let sit = &p.belief.situation;
     rise += k::STRESS_SEVERITY_RATE.v() * sit.severity_appraisal * cover;
     if ctx.close_order { rise += k::CO_FLIGHT_RATE.v() * cues.friends_fleeing; }
+    rise += cav_fear;
     let mut impulse = 0.0;
     if cues.hit { impulse += k::STRESS_HIT.v(); }
     if ctx.close_order { impulse += k::CO_DOWN_SHOCK.v() * cues.friends_fell_near as f64; }

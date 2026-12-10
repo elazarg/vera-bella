@@ -380,3 +380,21 @@ by era, the rest by `group`. Seeds of one scenario and variant are one card; `[ 
   `excavations` key (fallback only).
 * Each person's view or beliefs beyond his orders (these are available through `rb probe`).
   Orders adopted are in the v3 trace.
+
+## Horses (docs/22 §7)
+
+Present only when the world has horses (additive; older readers ignore them).
+
+- `horses`: one entry per horse, `[rider, type, blade, lance, withers_m, length_m, width_m]`:
+  `rider` the person index of the man who rides it from the start, `type` the pack's horse id,
+  `blade` the pack's blade id ("" none), `lance` 0/1, and its size, m.
+- `hstat`: `[t, rider, gait, state, mounted, x, y, heading]`, written whenever a horse's gait,
+  state or rider changes. `gait` 0 halt, 1 walk, 2 trot, 3 canter, 4 gallop; `state` 0 fresh,
+  1 tired, 2 blown, 3 lame, 4 down, 5 dead; `mounted` 0/1. While mounted the horse is under its
+  rider (draw it at his track position and facing, his body raised by the seat); `x, y,
+  heading` are where it lies once it is not.
+- `uform`: `[t, unit, state]`, written whenever the formation state reported by a unit's
+  leader changes: `square_forming`, `square` (a battalion or company forming or in square), a
+  squadron's `halted`, `walk`, `trot`, `gallop`, `charge`, `rally`; "" none.
+- `events2` kind `horse`: horse events (a horse goes down or is killed, men ridden down or
+  struck by a falling horse, a colour taken), with the rider or victim as the first person.

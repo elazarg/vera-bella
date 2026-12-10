@@ -57,6 +57,13 @@ const NAPOLEONIC: PackFiles = &[
     ("scenarios/maida-1806.toml", include_str!("../../../data/eras/napoleonic/scenarios/maida-1806.toml")),
     ("scenarios/hougoumont-1815.toml", include_str!("../../../data/eras/napoleonic/scenarios/hougoumont-1815.toml")),
     ("scenarios/hougoumont-1815-wall.toml", include_str!("../../../data/eras/napoleonic/scenarios/hougoumont-1815-wall.toml")),
+    ("cavalry.toml", include_str!("../../../data/eras/napoleonic/cavalry.toml")),
+    ("org/quatre_bras.toml", include_str!("../../../data/eras/napoleonic/org/quatre_bras.toml")),
+    ("scenarios/quatre-bras-1815.toml", include_str!("../../../data/eras/napoleonic/scenarios/quatre-bras-1815.toml")),
+    ("scenarios/quatre-bras-1815-69th.toml", include_str!("../../../data/eras/napoleonic/scenarios/quatre-bras-1815-69th.toml")),
+    ("scenarios/drill-cavalry-square.toml", include_str!("../../../data/eras/napoleonic/scenarios/drill-cavalry-square.toml")),
+    ("scenarios/drill-cavalry-line.toml", include_str!("../../../data/eras/napoleonic/scenarios/drill-cavalry-line.toml")),
+    ("scenarios/drill-square-forming.toml", include_str!("../../../data/eras/napoleonic/scenarios/drill-square-forming.toml")),
 ];
 
 /// Every built-in pack (rb-data `BUILTIN`), by id.

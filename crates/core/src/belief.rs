@@ -26,6 +26,8 @@ pub struct Contact {
     pub heard_only: bool,
     /// Where this belief came from most recently.
     pub source: ContactSource,
+    /// Seen on a horse (docs/22).
+    pub mounted: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

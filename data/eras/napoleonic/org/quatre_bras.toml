@@ -1,0 +1,35 @@
+# British battalions of the Quatre Bras scenarios, 16 June 1815 (docs/22 §6). Strengths from
+# Siborne (4th ed., 1894; Gutenberg #58268), the returns of Picton's and Halkett's brigades:
+# 42nd 39 officers and 550 men, 2/44th 36 and 427, 69th 38 and 495. Ten companies each; the
+# split by company (3 officers, 3 sergeants, a drummer, the rank and file) is an estimate.
+# The light company is not detached (`light` not given: every company in the line).
+
+[formed.highlanders_42nd]
+army = "british"
+name = "42nd Highlanders"
+source = "Siborne 1894 p. 159ff and the returns (39 officers, 550 men); split by company an estimate"
+weapon = "Brown Bess India Pattern"
+spare = 60
+staff = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+companies = ["Grenadier Coy", "No. 1 Coy", "No. 2 Coy", "No. 3 Coy", "No. 4 Coy", "No. 5 Coy", "No. 6 Coy", "No. 7 Coy", "No. 8 Coy", "Light Coy"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 3
+drummers = 1
+rank_and_file = 52
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Drummer", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Lt-Col", PlatoonSergeant = "Major" }
+
+[formed.foot_69th]
+army = "british"
+name = "69th Foot"
+source = "Siborne 1894 p. 178 and the returns (38 officers, 495 men); split by company an estimate"
+weapon = "Brown Bess India Pattern"
+spare = 60
+staff = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+companies = ["Grenadier Coy", "No. 1 Coy", "No. 2 Coy", "No. 3 Coy", "No. 4 Coy", "No. 5 Coy", "No. 6 Coy", "No. 7 Coy", "No. 8 Coy", "Light Coy"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 3
+drummers = 1
+rank_and_file = 46
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Drummer", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Lt-Col", PlatoonSergeant = "Major" }

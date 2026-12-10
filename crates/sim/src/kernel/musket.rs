@@ -148,7 +148,9 @@ impl Sim {
         if !matches!(p.busy, Busy::Free) { return self.refuse(who, "busy") }
         let Some(ws) = p.kit.weapon.as_ref() else { return self.refuse(who, "no weapon") };
         let wt = self.w.catalogue.weapon(ws.ty).clone();
-        let Some(b) = wt.extra.bayonet else { return self.refuse(who, "no bayonet") };
+        // From the saddle his blade (a sabre or lance, docs/22); on foot his bayonet.
+        let blade = if self.w.riders.is_empty() { None } else { self.w.mounted(who).and_then(|r| r.blade).map(|b| b.strike) };
+        let Some(b) = blade.or(wt.extra.bayonet) else { return self.refuse(who, "no bayonet") };
         if p.nerve.state == NerveState::Broken { return self.refuse(who, "routed") }
         if p.body.capacities.weapon_handling() < 0.2 { return self.refuse(who, "cannot handle weapon") }
         let k = at.0 as usize;
@@ -184,6 +186,7 @@ impl Sim {
             if already_down { self.stats.hits_on_casualties += 1 } else { self.stats.on_hit(side, vside, wt.class, range); }
             self.stimuli.push(Stimulus::Hit { shooter: who, victim, region });
             self.models.body.apply_hit(&mut self.w, &hit, &mut rng);
+            if !self.w.riders.is_empty() { self.colour_taken(who, victim); }
         } else {
             // A thrust that misses or is parried is felt as a very near miss.
             self.stimuli.push(Stimulus::NearMiss { shooter: who, victim, miss_m: 0.3, supersonic: false, from: self.w.person(who).pos });

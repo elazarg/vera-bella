@@ -77,6 +77,8 @@ fn check(target: &str) -> i32 {
         }
         Err(e) => { fail("load", &e.to_string()); None }
     };
+    // Horses, blades and mounted bodies (docs/22).
+    if let Err(e) = rb_data::mounted::check(pack) { fail("mounted", &e.to_string()); }
 
     // 3. Validation bands against the metric registry and the pack's scenarios.
     let mine = |v: Vec<Scenario>| -> Vec<Scenario> { v.into_iter().filter(|s| s.pack == pack.id).collect() };

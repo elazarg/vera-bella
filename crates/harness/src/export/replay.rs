@@ -129,6 +129,13 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     // written when they change: render/SCHEMA.md `ptask`.
     let mut ptask: Vec<String> = vec![];
     let mut ptask_last: Vec<String> = vec![];
+    // Horses (docs/22 §7): a record per horse when its gait, state or rider changes (and where
+    // it lies when not under him), and each unit's formation state from its leader's controller
+    // (square forming or formed; a squadron's gait, charge, rally) when it changes.
+    let mut hstat: Vec<String> = vec![];
+    let mut hstat_last: Vec<String> = vec![];
+    let mut uform: Vec<String> = vec![];
+    let mut uform_last: Vec<&'static str> = vec![];
     // Towed guns (docs/21): mode, trail, pit, the men serving, last round, written when they
     // change: render/SCHEMA.md `pgun`.
     let mut pgun: Vec<String> = vec![];
@@ -246,6 +253,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             }
         }
         if sim.w.tick % ticks_per_s == 0 {
+            if !sim.w.riders.is_empty() { horse_records(&sim, &mut hstat, &mut hstat_last, &mut uform, &mut uform_last); }
             if !sim.w.platforms.is_empty() {
                 let row: Vec<String> = sim.w.platforms.iter().map(|p| {
                     let st = if p.destroyed { 3 } else if p.burning.is_some() { 2 } else if p.knocked_out { 1 } else { 0 };
@@ -323,6 +331,8 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             Event::PlatformState { t, platform, what } => Some((*t, format!("{}: {}", w.platforms[platform.0 as usize].name, what), "vehicle", None, None)),
             Event::Dismounted { t, who, platform } => Some((*t, format!("{} gets out of {}", name(*who), w.platforms[platform.0 as usize].name), "vehicle", Some(*who), None)),
             Event::RunOver { t, platform, who } => Some((*t, format!("{} run over by {}", name(*who), w.platforms[platform.0 as usize].name), "vehicle", Some(*who), None)),
+            // Horses (docs/22): kernel notes "horse: ...", events2 kind "horse".
+            Event::Note { t, who, text } if text.starts_with("horse: ") => Some((*t, format!("{}: {}", who.map_or(String::new(), name), &text[7..]), "horse", *who, None)),
             Event::WallDamaged { t, at, state, open_m } => Some((*t, format!("wall {} at ({:.0}, {:.0}), {:.1} m open", rb_core::terrain::wall_state_name(*state), at.x, at.y, open_m), "wall", None, None)),
             _ => None,
         };
@@ -338,6 +348,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     let (msgs, reasons, trace) = trace_json(w, &orders0);
     write!(s, "],\"msgs\":[{msgs}],\"reasons\":[{reasons}],\"trace\":[{trace}]").unwrap();
     if !w.platforms.is_empty() { write!(s, ",{},\"pshots\":[{}],\"pstat\":[{}],\"ptask\":[{}],\"pgun\":[{}]", platforms_json(w, &ptrack), pshots.join(","), pstat.join(","), ptask.join(","), pgun.join(",")).unwrap(); }
+    if !w.riders.is_empty() { write!(s, ",{},\"hstat\":[{}],\"uform\":[{}]", horses_json(w), hstat.join(","), uform.join(",")).unwrap(); }
     write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, esc(sc.name), esc(sc.summary), sim.w.t).unwrap();
     (s, sim, outcome)
 }
@@ -348,6 +359,43 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
 /// tick nearest after its due time; every tick at `hz >= ticks_per_s`. At 1, 2, 5 and 10 Hz of
 /// 10 ticks a second these are every 10th, 5th, 2nd tick and every tick, as before; 4 and 6 Hz
 /// were every 2nd and every tick (5 and 10 samples a second: review 938cc52, finding 6).
+/// `horses` (docs/22 §7, render/SCHEMA.md): one entry per horse, [rider, type, blade, lance,
+/// withers_m, length_m, width_m]: the horse a man rides from the start.
+fn horses_json(w: &rb_core::World) -> String {
+    let esc = super::json_esc;
+    let v: Vec<String> = w.riders.iter().enumerate().filter_map(|(i, r)| r.as_ref().map(|r| {
+        let (bid, lance) = r.blade.map_or(("", false), |b| (b.id, b.lance));
+        format!("[{},\"{}\",\"{}\",{},{:.2},{:.2},{:.2}]", i, esc(r.horse.ty.id), esc(bid), lance as u8, r.horse.ty.withers_m, r.horse.ty.length_m, r.horse.ty.width_m)
+    })).collect();
+    format!("\"horses\":[{}]", v.join(","))
+}
+
+/// `hstat` and `uform` records (docs/22 §7): [t, rider, gait, state, mounted, x, y, heading]
+/// when the horse's gait (rb-core mount `Gait::code`), state (`HorseState::code`) or rider
+/// changes (x, y, heading: the horse's own, where it lies when not under its rider); [t, unit,
+/// state] when the formation state its leader's controller reports changes ("" none).
+fn horse_records(sim: &rb_sim::Sim, hstat: &mut Vec<String>, last: &mut Vec<String>, uform: &mut Vec<String>, ulast: &mut Vec<&'static str>) {
+    let w = &sim.w;
+    last.resize(w.riders.len(), String::new());
+    for (i, r) in w.riders.iter().enumerate() {
+        let Some(r) = r else { continue };
+        let h = &r.horse;
+        let on = r.mounted && !h.down;
+        let key = format!("{},{},{}", h.gait().code(), h.state().code(), on as u8);
+        if key != last[i] {
+            let (pos, hd) = if on { (w.persons[i].pos, w.persons[i].facing) } else { (h.pos, h.heading) };
+            hstat.push(format!("[{:.1},{},{},{:.1},{:.1},{:.3}]", w.t, i, key, pos.x, pos.y, hd));
+            last[i] = key;
+        }
+    }
+    ulast.resize(w.units.len(), "");
+    for u in &w.units {
+        let st = w.unit_leader(u.id).and_then(|l| sim.controllers.get(l.0 as usize)).and_then(|c| c.formation_state()).unwrap_or("");
+        let k = u.id.0 as usize;
+        if st != ulast[k] { uform.push(format!("[{:.1},{},\"{}\"]", w.t, k, st)); ulast[k] = st; }
+    }
+}
+
 pub(crate) fn sample_due(tick: u64, hz: u64, ticks_per_s: u64) -> bool {
     hz >= ticks_per_s || (tick * hz) % ticks_per_s < hz
 }

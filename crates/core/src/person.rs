@@ -62,8 +62,11 @@ pub struct Nerve {
     /// officer's word (rb-doctrine `close_order`, docs/07 §11). His nerve then follows the
     /// open-order rules; set by `Act::Ranks`.
     pub out_of_ranks: bool,
+    /// In a square against horse (docs/22): his fear of horsemen coming at him is the square's,
+    /// not the line's (rb-senses `CAV_SQUARE_K`); set by `Act::Square`.
+    pub in_square: bool,
 }
-impl Default for Nerve { fn default() -> Self { Nerve { suppression: 0.0, stress: 0.0, state: NerveState::Steady, last_fire_t: -1e9, last_struck_t: -1e9, aimed: 0.0, pin_g: 1.0, choice: PinChoice::Go, out_of_ranks: false } } }
+impl Default for Nerve { fn default() -> Self { Nerve { suppression: 0.0, stress: 0.0, state: NerveState::Steady, last_fire_t: -1e9, last_struck_t: -1e9, aimed: 0.0, pin_g: 1.0, choice: PinChoice::Go, out_of_ranks: false, in_square: false } } }
 
 /// What a man under fire chooses to do about it (rb-senses `appraisal`, docs/10 §6): the first
 /// two are `Pinned`, the rest are not. The coarse model records only `StayDown` and `Go`.

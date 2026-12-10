@@ -247,6 +247,9 @@ pub struct World {
     /// Vehicles fitted with an infantry telephone on the hull (docs/15; the EE-8 box on the
     /// back of some Shermans from mid-1944). Empty in most scenarios.
     pub phones: Vec<crate::platform::PlatformId>,
+    /// Per person (index = PersonId): his horse, if he has one (rb-core `mount`, docs/22).
+    /// Empty when no one is mounted (a side table, as `aboard`).
+    pub riders: Vec<Option<crate::mount::Rider>>,
 }
 impl World {
     pub fn person(&self, id: PersonId) -> &Person { &self.persons[id.0 as usize] }
@@ -259,8 +262,17 @@ impl World {
     pub fn body_base(&self, p: &crate::person::Person) -> f64 {
         if let Some(a) = self.aboard_of(p.id) { return self.aboard_base(p, a) }
         let posture = if p.is_casualty() { crate::person::Posture::Prone } else { p.posture };
-        self.terrain.base_z(p.pos, posture)
+        let base = self.terrain.base_z(p.pos, posture);
+        // In the saddle: lifted by his horse (docs/22).
+        if let Some(r) = self.mounted(p.id) { if !p.is_casualty() { return base + crate::mount::rider_raise_m(&r.horse.ty) } }
+        base
     }
+    /// His horse record, if he has one (mounted or not).
+    #[inline]
+    pub fn rider(&self, id: PersonId) -> Option<&crate::mount::Rider> { self.riders.get(id.0 as usize).and_then(|r| r.as_ref()) }
+    /// His horse record if he is in the saddle of a horse that is up.
+    #[inline]
+    pub fn mounted(&self, id: PersonId) -> Option<&crate::mount::Rider> { self.rider(id).filter(|r| r.mounted && !r.horse.down) }
     /// Vertical extent of a person's body, (base, top), m above datum: [base, base + posture
     /// height]. The same span is used by fire (effects) and sight (senses).
     pub fn body_span(&self, p: &crate::person::Person) -> (f64, f64) {

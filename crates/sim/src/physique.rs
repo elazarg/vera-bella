@@ -119,11 +119,17 @@ pub fn endurance_s(a: f64) -> f64 { 60.0 * BINK_T0_MIN.v() * 10f64.powf(-BINK_SL
 
 /// Book `watts` for `dt` seconds: energy, W' (fatigue) and endurance. Exact for a constant rate
 /// over the step, so a coarse step of 1 s books what ten fine steps of 0.1 s do.
-pub fn book(ph: &mut Physio, watts: f64, dt: f64) {
+pub fn book(ph: &mut Physio, watts: f64, dt: f64) { book_with(ph, watts, dt, cp_w(ph), 1.0) }
+
+/// `book` at critical power `cp` W, with W' recovering `recovery_k` times slower than the human
+/// law (a horse, rb-sim `kernel/cavalry`, docs/22: the same laws with the animal's own CP, W' and
+/// VO2max; `book` is this with the man's CP and 1).
+pub fn book_with(ph: &mut Physio, watts: f64, dt: f64, cp: f64, recovery_k: f64) {
     ph.energy_kj += watts * dt / 1000.0;
-    let (cp, wp) = (cp_w(ph), ph.w_prime_kj * 1000.0);
+    let wp = ph.w_prime_kj * 1000.0;
     if watts > cp { ph.fatigue = (ph.fatigue + (watts - cp) * dt / wp).min(1.0) }
-    else { ph.fatigue *= (-dt * (cp - watts) / wp).exp() } // Skiba et al. 2015: tau = W' / (CP − P)
+    else if recovery_k == 1.0 { ph.fatigue *= (-dt * (cp - watts) / wp).exp() } // Skiba et al. 2015: tau = W' / (CP − P)
+    else { ph.fatigue *= (-dt * (cp - watts) / (wp * recovery_k)).exp() }
     // Bink's law is one of sustained (aerobic) work: the rate above CP is W''s, not endurance's.
     let a = watts.min(cp) / vo2max_w(ph);
     if a <= ENDURANCE_REST_FRACTION.v() { ph.endurance *= (-dt / ENDURANCE_REST_TAU.v()).exp() }

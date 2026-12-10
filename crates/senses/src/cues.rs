@@ -49,6 +49,8 @@ pub(crate) fn read(tgt: &Tgt, r: f64, v: &View, toward: V2, aim_err: impl FnOnce
     let mut level = Detail::L0;
     if rs <= lim(k::CUE_POSTURE_M, k::CUE_POSTURE_PERIPH_M, f) {
         c.posture = Some(tgt.posture);
+        // A man on a horse is seen to be one as soon as his posture is (docs/22).
+        c.mounted = tgt.mounted;
         level = Detail::L1;
     }
     if tgt.down { c.level = level; return c }

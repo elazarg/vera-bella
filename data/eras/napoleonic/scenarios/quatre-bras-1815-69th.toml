@@ -1,0 +1,68 @@
+# Quatre Bras, 16 June 1815: the 69th taken in line by Kellermann's cuirassiers (docs/22 §6),
+# at small scale. Siborne (4th ed. 1894, p. 178): Halkett's brigade came up late in the
+# afternoon; the 69th had begun to form square against the cavalry when the Prince of Orange
+# ordered it back into line; the cuirassiers of Guiton's brigade, hidden by the rye, rode into
+# its flank and through it; a colour of the 69th was taken (by Lami of the 8e Cuirassiers).
+# Strengths: 69th 38 officers and 495 men; 8e Cuirassiers 425 (two squadrons here).
+#
+# The Prince's order is the scenario's: the battalion stands in line facing the French
+# infantry (north). The rest is the model's: the cuirassiers come through the rye from the east
+# against its right flank; the commanding officer sees them only out of the corn and gives the
+# word for square; men who face south or are walking to their places are no solid front to a
+# horse (rb-sim kernel `cavalry`) and are ridden over; an ensign of the colour party cut or
+# ridden down by a horseman is a colour taken (`colour_taken`).
+name = "quatre-bras-1815-69th"
+order = 126
+title = "Quatre Bras 1815: the 69th and the cuirassiers"
+subtitle = "16 June 1815 · cuirassiers out of the rye on the 69th's flank · small scale"
+section = "history"
+group = "Napoleonic"
+summary = "Two squadrons of the 8e Cuirassiers come through the rye on the right flank of the 69th in line; it tries to form square too late, and may lose a colour"
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[map]
+size_m = [1100, 700]
+cell_m = 4
+
+[[map.vegetation]]
+label = "rye"
+where = "x > 640"
+height_m = 1.9
+extinction = 0.05
+kind = "crops"
+
+[[force]]
+label = "69th Foot"
+formed = "foot_69th"
+at = [400, 300]
+facing = "north"
+order = { task = "defend" }
+
+[[force]]
+label = "8e Cuirassiers"
+formed = "cuirassiers_8e"
+companies = 2
+per_row = 1
+at = [1000, 300]
+facing = "west"
+order = { task = "assault", to_x = 400 }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = [400, 300]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.4 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.5 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

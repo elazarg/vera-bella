@@ -590,6 +590,18 @@ pub const CO_SHOCK_R_M: Param = Param::new(10.0, "m", Grade::D, "the files and r
 /// Contagion of flight in a formed body: stress per second times the share of the friends he
 /// sees within CO_SHOCK_R_M who are fleeing. When the files around a man turn, he goes with
 /// them: a body breaks as a whole (docs/07 §8.2 item 9; Reynier: the column broke at 15 paces).
+// Horsemen coming at a man on foot (docs/22 §5). Threat: the enemy horsemen he has seen in the
+// last CAV_SEEN_S within CAV_FEAR_M, each weighted (1 - d/CAV_FEAR_M)^2, over CAV_FEAR_N (a
+// squadron's front rank close by), at most 1. Stress per second CAV_FEAR_RATE times the threat
+// times his exposure: 1 in a line or column, CAV_SQUARE_K in a square (`Nerve::in_square`: his
+// rear is the other faces'), CAV_LOOSE_K out of the ranks (loose order, skirmishers: nothing
+// between him and the sabre). Not felt by a man himself on a horse.
+pub const CAV_FEAR_M: Param = Param::new(300.0, "m", Grade::D, "a charge launched at the trot from ~250 yd (1799 Regulations, docs/22 §2): fear from when it is coming");
+pub const CAV_SEEN_S: Param = Param::new(10.0, "s", Grade::D, "as the close-assault evidence (CLOSE_ASSAULT_M)");
+pub const CAV_FEAR_N: Param = Param::new(12.0, "horsemen", Grade::D, "estimate: a troop's front in view close by is the full threat");
+pub static CAV_FEAR_RATE: Tunable = Tunable::new("CAV_FEAR_RATE", 0.02, "1/s", Grade::T, "tuned: a steady line facing a squadron at the gallop is shaken (0.6) after ~30 s, as the 44th at Quatre Bras was not broken (Siborne) but the 69th taken in flank was");
+pub static CAV_SQUARE_K: Tunable = Tunable::new("CAV_SQUARE_K", 0.15, "1", Grade::T, "estimate: men in square 'felt safe' (Gronow, Mercer); squares broke only after fire or a falling horse (Garcia Hernandez)");
+pub static CAV_LOOSE_K: Tunable = Tunable::new("CAV_LOOSE_K", 1.5, "1", Grade::T, "estimate: skirmishers caught by horse ran for the nearest formed body (Nosworthy, Battle Tactics of Napoleon, ch. 9)");
 pub static CO_FLIGHT_RATE: Tunable = Tunable::new("CO_FLIGHT_RATE", 0.15, "1/s", Grade::T, "tuned: half the men around fleeing breaks a steady man in ~10 s");
 
 // Pinned as the man's own appraisal (docs/10 §6; `appraisal`): the fine model of the Pinned
@@ -641,7 +653,7 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &STRESS_SUPP_RATE, &STRESS_WOUND_RATE, &STRESS_ISOLATED_FIRE_RATE, &STRESS_ISOLATED_RATE, &PROTECTED_STRESS_K,
         &STRESS_HIT, &QUIET_S, &STRESS_QUIET_RATE, &STRESS_RELIEF_RATE, &STRESS_LEADER_RATE, &RALLY_SUPP_DECAY_K, &RALLY_PIN_ON_K,
         &RALLY_PIN_OFF_K, &ASSAULT_PIN_ON_K, &RALLY_SHAKEN_OFF, &STRESS_ASSAULTED_RATE, &STRESS_SEVERITY_RATE,
-        &STRESS_MOMENTUM_RATE, &CO_PIN_K, &CO_DOWN_SHOCK, &CO_FLIGHT_RATE,
+        &STRESS_MOMENTUM_RATE, &CO_PIN_K, &CO_DOWN_SHOCK, &CO_FLIGHT_RATE, &CAV_FEAR_RATE, &CAV_SQUARE_K, &CAV_LOOSE_K,
         &PIN_FINE, &PIN_FINE_R_M, &AIMED_MISS_M, &PIN_AIM_K, &PIN_RUSH_M, &PIN_CRAWL_M, &PIN_T0_S, &PIN_RISE_S, &PIN_RUSH_MPS, &PIN_COVER_GMIN,
         &PIN_TASK_K, &PIN_COMRADES_K, &PIN_FATIGUE_K, &PIN_STRESS_K, &PIN_G_MIN, &PIN_G_MAX,
     ]

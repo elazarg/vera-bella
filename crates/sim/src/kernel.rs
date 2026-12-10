@@ -7,6 +7,7 @@ use crate::profile::{Profile, Stage};
 use std::time::Instant;
 use crate::stats::Stats;
 mod musket;
+pub mod cavalry;
 mod walls;
 pub mod platform;
 pub mod platform_route;
@@ -314,6 +315,7 @@ impl Sim {
         self.movement(dt);
         // Vehicles move after the men, and carry their crews (docs/14).
         if !self.w.platforms.is_empty() { self.platforms_step(dt); }
+        if !self.w.riders.is_empty() { self.horses_step(dt); }
         self.toc(Stage::Movement, t0);
         let t0 = self.tic();
         self.detonations();
@@ -875,6 +877,11 @@ impl Sim {
             Act::Strike { at } => self.strike(who, at),
             Act::Board { .. } | Act::Dismount | Act::Hatch(_) | Act::Drive { .. } | Act::Traverse(_) | Act::FireMount { .. } | Act::Emplace(_) => self.refuse(who, "no vehicle"),
             Act::Ranks(fall_in) => { self.w.person_mut(who).nerve.out_of_ranks = !fall_in; }
+            Act::Square(on) => {
+                let p = self.w.person_mut(who);
+                if p.nerve.in_square != on { let s = p.side.0.min(1) as usize; self.stats.line.square[s].push((self.w.t, if on { 1 } else { -1 })); }
+                self.w.person_mut(who).nerve.in_square = on;
+            }
             Act::SwitchWeapon => {
                 // Sling one weapon, take up the other (a Panzerfaust's sight raised and armed, a
                 // bazooka unslung; docs/15): busy for `SWITCH_WEAPON_S`.
@@ -1081,6 +1088,7 @@ impl Sim {
         let mut counted: Vec<PersonId> = Vec::new();
         for o in outcomes {
             if let Some(ps) = o.platform { self.platform_strike(ps, rng); }
+            if let Some(h) = o.horse { self.horse_hit(h, rng); }
             for (victim, miss, supersonic) in o.near {
                 if self.w.log.verbose { self.w.log.push(Event::NearMiss { t, shooter, victim, miss_m: miss }); }
                 self.stimuli.push(Stimulus::NearMiss { shooter, victim, miss_m: miss, supersonic, from });
@@ -1261,7 +1269,8 @@ impl Sim {
             let i = i as usize;
             let p = &self.w.persons[i];
             if self.w.units[p.unit.0 as usize].fidelity != Fidelity::Entity && p.carrying.is_none() { continue }
-            let can_move = p.body.can_act() && p.body.capacities.can_move() && !matches!(p.busy, Busy::ChangingPosture { .. } | Busy::Treating { .. } | Busy::Throwing { .. });
+            let can_move = p.body.can_act() && p.body.capacities.can_move() && !matches!(p.busy, Busy::ChangingPosture { .. } | Busy::Treating { .. } | Busy::Throwing { .. })
+                && (self.w.riders.is_empty() || !self.trapped(i));
             let Some(dest) = p.move_to.filter(|_| can_move) else {
                 let p = &mut self.w.persons[i]; p.vel = V2::ZERO; p.rush_s = (p.rush_s - dt * 0.5).max(0.0);
                 self.book_energy(i, 0.0, 0.0, dt);
@@ -1290,6 +1299,16 @@ impl Sim {
             let veg = self.w.terrain.foot_going(p.pos);
             // Tobler-style slope factor normalised to 1 on the flat (grade D adaptation for foot troops).
             let slope_f = ((-3.5 * (slope + 0.05).abs()).exp() / (-0.175f64).exp()).min(1.0);
+            // In the saddle: the horse's gait, wind and refusals (docs/22, kernel `cavalry`).
+            if !self.w.riders.is_empty() && self.w.mounted(PersonId(i as u32)).is_some() {
+                let v = self.horse_speed(i, dest, dir, dist, slope_f, dt);
+                let p = &mut self.w.persons[i];
+                p.vel = dir * v;
+                p.pos = p.pos + p.vel * dt;
+                if v > 0.05 { p.facing = dir.angle(); }
+                self.book_energy(i, 0.0, 0.0, dt);
+                continue;
+            }
             let mut pace = p.pace;
             // Rushes are bounded by breath and doctrine: after ~5 s of rushing, a man slows unless rested.
             if pace == Pace::Rush && p.rush_s > 6.0 + 4.0 * (1.0 - p.physio.fatigue) { pace = Pace::Quick; }
@@ -1543,7 +1562,7 @@ impl Views<'_> {
             speaking_until: self.speaking[id.0 as usize].map(|s| s.1).filter(|&u| u > self.w.t + 1e-9),
             second: p.kit.second.as_ref().map(|ws| self.w.catalogue.weapon(ws.ty).class), second_rounds: p.kit.second.as_ref().map_or(0, |ws| ws.loaded + ws.spare),
             weapon_range_m: p.kit.weapon.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()), second_range_m: p.kit.second.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()),
-            radio: p.kit.radio }
+            radio: p.kit.radio, mount: if self.w.riders.is_empty() { None } else { cavalry::mount_view(self.w, id) } }
     }
 
     /// Where he sits in the organisation and what he knows of it (docs/01 P3). His own unit's
@@ -1570,7 +1589,8 @@ impl Views<'_> {
             parent_unit: u.parent, subordinates, unit_members: u.members.clone(), formation: u.formation, interval_m: u.interval_m,
             signals: u.signals.clone(), messengers: vec![], proficiency: u.proficiency,
             member_roles: u.members.iter().map(|&m| (m, w.person(m).billet)).collect(),
-            subordinate_roles: u.children.iter().map(|&c| (c, w.unit(c).members.iter().filter(|&&m| !b.believes_out(m)).map(|&m| w.person(m).billet).collect())).collect() };
+            subordinate_roles: u.children.iter().map(|&c| (c, w.unit(c).members.iter().filter(|&&m| !b.believes_out(m)).map(|&m| w.person(m).billet).collect())).collect(),
+            place_in_parent: u.parent.and_then(|pu| { let ch = &w.unit(pu).children; ch.iter().position(|&c| c == u.id).map(|i| (i, ch.len())) }) };
         v.messengers = self.messengers(id, &v);
         v
     }

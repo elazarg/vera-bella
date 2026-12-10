@@ -29,6 +29,16 @@ pub struct LineLog {
     pub strike_wounds: [u64; 2],
     /// Misfires by side.
     pub misfires: [u64; 2],
+    /// Cavalry (docs/22), by the side that did it: men knocked over by horses, balls that struck
+    /// a horse, horses killed outright by fire.
+    pub ridden_down: [u64; 2],
+    pub horse_hits: [u64; 2],
+    pub horses_killed: [u64; 2],
+    /// Men taking (+1) or leaving (-1) their place in a square, by the side of the man: time.
+    pub square: [Vec<(Time, i8)>; 2],
+    /// Colours taken by horsemen (an ensign of a battalion's colour party cut or ridden down,
+    /// rb-sim kernel `cavalry::colour_taken`): time, the side that took it, the staff unit.
+    pub colours: Vec<(Time, u8, u32)>,
 }
 
 /// A volley: shots of one side bunched in time. Shots no more than `VOLLEY_GAP_S` apart belong

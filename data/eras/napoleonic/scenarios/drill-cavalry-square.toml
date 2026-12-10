@@ -1,0 +1,57 @@
+# drill-cavalry-square: training field (docs/22 §5.1). A British battalion of six companies in
+# line two deep on open level ground sees two squadrons of lancers come on from 700 m: its
+# commanding officer forms square when they are within 300 m (`[doctrine.british.close_order.
+# square]`), the companies wheel back into a square four deep, and the lancers charge it at the
+# trot, the gallop and the charge (`[doctrine.french.cavalry]`). Whether the horses go home is
+# theirs (rb-sim kernel `cavalry`: a horse refuses a solid front of standing men facing it);
+# the squadrons rally 150 m back and charge again when their horses have their wind (up to three
+# charges): the drill of charge, rally and second charge. Read with `rb run --log`: when the
+# square is formed, the refusals, the horses shot, the rallies and the horses' wind.
+name = "drill-cavalry-square"
+order = 340
+title = "Lancers against a square"
+subtitle = "Two squadrons, a battalion forms square at 300 m · charge, rally, charge again"
+section = "battle"
+group = "Cavalry"
+summary = "Training field: a British battalion forms square as two squadrons of lancers come on from 700 m; the horses refuse the steady faces, the squadrons rally and charge again as their wind allows"
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[map]
+size_m = [600, 1000]
+cell_m = 4
+
+[[force]]
+label = "British battalion"
+formed = "highlanders_42nd"
+companies = 6
+at = [300, 200]
+facing = "north"
+order = { task = "defend" }
+
+[[force]]
+label = "5e Lanciers"
+formed = "lanciers_5e"
+companies = 2
+at = [300, 900]
+facing = "south"
+order = { task = "assault", to_y = 200 }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = [300, 200]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.4 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.5 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

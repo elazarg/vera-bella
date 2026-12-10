@@ -25,6 +25,9 @@ use rb_core::rng::{tag, Rng};
 use rb_core::{Time, V2};
 use std::sync::Arc;
 
+mod square;
+pub use square::Drill as SquareDrill;
+
 /// How a company's fire is given.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FireControl {
@@ -94,6 +97,8 @@ pub struct CloseOrder {
     pub loose_k: f64,
     pub reform_quiet_s: f64,
     pub words: Words,
+    /// The square against horse (`square` sub-table; docs/22): None, no square.
+    pub square: Option<SquareDrill>,
 }
 
 impl CloseOrder {
@@ -101,7 +106,7 @@ impl CloseOrder {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<CloseOrder> {
         use rb_data::{read, Error};
         read::only(t, &["file_m", "rank_m", "line_ranks", "column_ranks", "firing_ranks", "closer_m", "company_gap_m", "column_gap_m", "ordinary_m_s", "quick_m_s", "charge_m_s",
-            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "words"], ctx)?;
+            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "words", "square"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let n = |k: &str| -> rb_data::Result<usize> {
@@ -128,6 +133,7 @@ impl CloseOrder {
             charge_m: f("charge_m")?, waver_frac: f("waver_frac")?, pursue_m: f("pursue_m")?, surrender_m: f("surrender_m")?, charge_pace_m: f("charge_pace_m")?,
             cover_m: f("cover_m")?, cover_losses: f("cover_losses")?, loose_k: f("loose_k")?, reform_quiet_s: f("reform_quiet_s")?,
             words: Words { make_ready: w("make_ready")?, present: w("present")?, fire: w("fire")?, charge: w("charge")?, halt: w("halt")?, forward: w("forward")?, fire_at_will: w("fire_at_will")?, cover: w("cover")?, form: w("form")? },
+            square: if t.get("square").is_some() { Some(SquareDrill::from_table(read::table(t, "square", ctx)?, &format!("{ctx}.square"))?) } else { None },
         };
         if co.file_m <= 0.0 || co.rank_m <= 0.0 { return Err(Error(format!("{ctx}: file_m and rank_m must be positive"))) }
         Ok(co)
@@ -222,6 +228,9 @@ pub struct Formed {
     last_fire: Time,
     /// Men round him he had seen fall when he last fell in: he takes cover again only on new losses.
     downs_at_form: u32,
+    /// The square against horse (`square`), and a man on a horse (rb-doctrine `cavalry`).
+    sq: square::State,
+    cav: Option<Box<crate::cavalry::Rider>>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -230,7 +239,7 @@ struct Frame { anchor0: V2, facing: f64, s: f64, speed: f64, goal: Option<f64> }
 impl Formed {
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Formed {
         Formed { doc, role, frame: None, mode: Mode::Ranks, pending: vec![], presented: None, at_will: false, volley: Volley::Idle, last_volley: -1e9, volleys: 0, charged: false,
-            seen_range: vec![], relay: vec![], superior_word_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0 }
+            seen_range: vec![], relay: vec![], superior_word_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sq: Default::default(), cav: None }
     }
 
     fn co(&self) -> &CloseOrder { self.doc.close_order.as_ref().expect("close-order doctrine") }
@@ -325,7 +334,8 @@ impl Formed {
         // Words from the commanding officer: the company acts on them and the captain repeats
         // them (Dundas: the officers of companies repeat the commanding officer's words).
         for c in std::mem::take(&mut self.relay) {
-            if c == co.words.fire { self.last_volley = obs.t; self.volleys += 1; self.volley = Volley::Idle; }
+            if self.square_word(c, obs, fr) {}
+            else if c == co.words.fire { self.last_volley = obs.t; self.volleys += 1; self.volley = Volley::Idle; }
             else if c == co.words.make_ready || c == co.words.present { self.volley = Volley::Said { word: c, at: obs.t }; }
             else if c == co.words.charge && fr.speed == 0.0 { self.charged = true; self.mode = Mode::Charge { from_s: fr.s }; if let Some(f) = self.frame.as_mut() { f.speed = co.charge_m_s; f.goal = None; } }
             else if c == co.words.charge { if let Some(f) = self.frame.as_mut() { f.speed = co.charge_m_s; } }
@@ -352,6 +362,7 @@ impl Formed {
         // none have come for a while and the enemy is close.
         let commanded = obs.billet.superior.is_some() && obs.billet.subordinates.is_empty()
             && (obs.t - self.superior_word_at < 2.0 * co.volley_wait_s || near > 0.6 * co.first_volley_m);
+        if self.square_command(obs, fr, anchor, commanded, acts) { return }
         match self.mode {
             Mode::Charge { from_s } => {
                 // Halt when the pursuit has gone its distance or nothing stands in front.
@@ -454,11 +465,21 @@ impl Formed {
 impl Controller for Formed {
     fn kind(&self) -> &'static str { "close order" }
     fn reason(&self) -> &str { self.reason }
+    fn formation_state(&self) -> Option<&'static str> { if let Some(c) = &self.cav { return Some(c.state()) } self.square_state(self.last_t) }
 
     fn step(&mut self, obs: &Observation) -> Vec<Act> {
         let me = obs.me;
         let mut acts = vec![];
         self.reason = "";
+        // A man on a horse: the cavalry drill (docs/22).
+        if let Some(d) = self.doc.cavalry.as_ref().filter(|_| me.mount.is_some()) {
+            let roles: Vec<Billet> = obs.billet.member_roles.iter().map(|x| x.1).collect();
+            let off = obs.billet.member_roles.iter().position(|x| x.0 == me.id).map_or(V2::ZERO, |i| d.places(&roles)[i]);
+            let cav = self.cav.get_or_insert_with(|| Box::new(crate::cavalry::Rider::new(obs, off)));
+            let acts = cav.step(&self.doc, self.role, off, obs);
+            self.reason = cav.reason;
+            return acts;
+        }
         let (off, _ranks, rank) = self.place(obs);
         if self.frame.is_none() { self.init_frame(obs, off); }
         self.hear(obs);
@@ -489,6 +510,7 @@ impl Controller for Formed {
         let due: Vec<u8> = { let t = obs.t; let (d, keep): (Vec<_>, Vec<_>) = self.pending.iter().partition(|x| x.1 <= t); self.pending = keep; d.into_iter().map(|x| x.0).collect() };
         let Some(mut fr) = self.frame else { return acts };
         for w in due {
+            if self.square_word(w, obs, &fr) { if self.sq.on.is_some() { fr.speed = 0.0; fr.goal = Some(fr.s); } continue }
             if w == co.words.charge {
                 if fr.goal.is_some_and(|g| g <= fr.s + 1e-6) || fr.speed == 0.0 {
                     // From the halt: the bayonet charge.
@@ -526,6 +548,11 @@ impl Controller for Formed {
             self.loose(obs, &fr, off, &mut acts);
             return acts;
         }
+        if self.sq.on.is_some() {
+            if leads { self.square_judge(obs, &fr); }
+            return self.square_step(obs, &fr, off, acts);
+        }
+        if self.sq.placed { acts.push(Act::Square(false)); self.sq.placed = false; }
 
         // His place: in the frame, looking ahead along the advance.
         let fwd = V2::from_angle(fr.facing);

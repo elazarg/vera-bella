@@ -103,6 +103,8 @@ pub struct PersonCues {
     pub display: Display,
     /// L2: no weapon in his hands.
     pub unarmed: bool,
+    /// L1: on a horse (docs/22).
+    pub mounted: bool,
 }
 
 /// Who was seen doing something: a friend by identity, anyone else by contact key.
@@ -211,6 +213,8 @@ pub struct RoundOutcome {
     pub near: Vec<(PersonId, f64, bool)>,
     /// The round struck a vehicle (docs/14): where and how; the kernel resolves the armour.
     pub platform: Option<PlatformStrike>,
+    /// The round struck a horse (docs/22); the kernel resolves the wound.
+    pub horse: Option<crate::mount::HorseStrike>,
 }
 
 /// A round striking a vehicle: the point in the frame of the part struck, the face, the

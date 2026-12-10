@@ -1,0 +1,405 @@
+//! Horsemen in close order (docs/22 §4): a squadron dressed two deep, knee to knee, that
+//! advances at the walk, takes the trot, the gallop and at the last the charge on its officer's
+//! words, strikes with sabre or lance, pursues broken men, rallies behind and charges again when
+//! its horses have their wind. Run by `close_order::Formed` for every man on a horse
+//! (`SelfView::mount`); the drill is the doctrine's `[doctrine.<id>.cavalry]` table (`Drill`).
+//!
+//! Nothing here decides an outcome. Whether a charge goes home is the horses' (rb-sim kernel
+//! `cavalry`): a horse refuses a solid front of standing, facing men and rides over men who are
+//! not one; whether men stand is their nerve (rb-senses `cavalry_fear`); what a horse can still
+//! do is its wind (physique). The officer acts on what he sees (P3): the enemy in front, his own
+//! horse's wind, his men refusing round him.
+use crate::DoctrineParams;
+use rb_core::belief::Contact;
+use rb_core::c2::{Addressee, Channel, Content, Task};
+use rb_core::control::{Act, AimPoint, Observation};
+use rb_core::mount::Gait;
+use rb_core::org::Billet;
+use rb_core::person::{Busy, NerveState, Pace, Posture};
+use rb_core::ports::{Display, Percept};
+use rb_core::rng::{tag, Rng};
+use rb_core::{Time, V2};
+
+/// The cavalry drill of a doctrine (`[doctrine.<id>.cavalry]`; every field a pack Param).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Drill {
+    /// Front of one file (a horse and the space to its neighbour), and front rank to rear rank, m.
+    pub file_m: f64,
+    pub rank_m: f64,
+    /// The officer leads this far ahead of the front rank, m.
+    pub officer_ahead_m: f64,
+    /// Distances to the enemy at which the officer takes the trot, the gallop and the charge, m.
+    pub trot_m: f64,
+    pub gallop_m: f64,
+    pub charge_m: f64,
+    /// The charge rides on this far past where the enemy stood, m.
+    pub through_m: f64,
+    /// Rally: this far back from where the charge ended, s to stand there at least, and the wind
+    /// (W' used, 0..1) the officer waits for on his own horse before he charges again.
+    pub rally_m: f64,
+    pub rally_s: f64,
+    pub recharge_fatigue: f64,
+    /// Charges the officer leads before he stays rallied.
+    pub max_charges: u32,
+    /// A trooper rides after a fleeing man this close, m, and the officer sounds the rally after
+    /// this long in the mêlée or pursuit, s.
+    pub pursue_m: f64,
+    pub melee_s: f64,
+    /// A trooper fires his pistol or carbine at a man this close, m (refused, or in the mêlée).
+    pub pistol_m: f64,
+    pub words: Words,
+}
+
+/// Words (trumpet calls) of the cavalry drill, carried as voice codes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Words { pub walk: u8, pub trot: u8, pub gallop: u8, pub charge: u8, pub halt: u8, pub rally: u8 }
+
+impl Drill {
+    pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<Drill> {
+        use rb_data::{read, Error};
+        read::only(t, &["file_m", "rank_m", "officer_ahead_m", "trot_m", "gallop_m", "charge_m", "through_m", "rally_m", "rally_s", "recharge_fatigue", "max_charges",
+            "pursue_m", "melee_s", "pistol_m", "words"], ctx)?;
+        let none = |_: &str| None;
+        let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
+        let wt = read::table(t, "words", ctx)?;
+        let wctx = format!("{ctx}.words");
+        read::only(wt, &["walk", "trot", "gallop", "charge", "halt", "rally"], &wctx)?;
+        let w = |k: &str| -> rb_data::Result<u8> { u8::try_from(read::int(wt, k, &wctx)?).map_err(|_| Error(format!("{wctx}.{k}: too large"))) };
+        let d = Drill {
+            file_m: f("file_m")?, rank_m: f("rank_m")?, officer_ahead_m: f("officer_ahead_m")?, trot_m: f("trot_m")?, gallop_m: f("gallop_m")?, charge_m: f("charge_m")?,
+            through_m: f("through_m")?, rally_m: f("rally_m")?, rally_s: f("rally_s")?, recharge_fatigue: f("recharge_fatigue")?, max_charges: f("max_charges")? as u32,
+            pursue_m: f("pursue_m")?, melee_s: f("melee_s")?, pistol_m: f("pistol_m")?,
+            words: Words { walk: w("walk")?, trot: w("trot")?, gallop: w("gallop")?, charge: w("charge")?, halt: w("halt")?, rally: w("rally")? },
+        };
+        if !(d.charge_m < d.gallop_m && d.gallop_m < d.trot_m) { return Err(Error(format!("{ctx}: expected charge_m < gallop_m < trot_m"))) }
+        if d.file_m <= 0.0 || d.rank_m <= 0.0 { return Err(Error(format!("{ctx}: file_m and rank_m must be positive"))) }
+        Ok(d)
+    }
+
+    /// Place of each member of a squadron in its frame (x forward from the centre of the front
+    /// rank, y to the left), m, by roll order: its commander ahead of the centre, the troopers
+    /// by files of two from the right, the other officers and the sergeants (maréchaux des logis)
+    /// at the flanks of the front rank and behind the rear rank, the trumpeter by the commander.
+    pub fn places(&self, roles: &[Billet]) -> Vec<V2> {
+        let n = roles.iter().filter(|r| **r == Billet::Rifleman).count();
+        let files = n.div_ceil(2).max(1);
+        let half = (files as f64 - 1.0) / 2.0;
+        let (mut k, mut c, mut d) = (0usize, 0usize, 0usize);
+        roles.iter().enumerate().map(|(i, r)| {
+            if i == 0 { return V2::new(self.officer_ahead_m, 0.0) }
+            match r {
+                Billet::Rifleman => {
+                    let (file, rank) = (k / 2, k % 2);
+                    k += 1;
+                    V2::new(-(rank as f64) * self.rank_m, (half - file as f64) * self.file_m)
+                }
+                Billet::Messenger => { d += 1; V2::new(self.officer_ahead_m - 1.0, 2.0 * d as f64) }
+                _ => {
+                    // Flank of the front rank (right, left), then behind the rear rank.
+                    c += 1;
+                    match c {
+                        1 => V2::new(0.0, -(half + 1.0) * self.file_m),
+                        2 => V2::new(0.0, (half + 1.0) * self.file_m),
+                        j => V2::new(-2.0 * self.rank_m, ((j as f64 - 3.0) * 6.0 - half * self.file_m * 0.5).clamp(-half * self.file_m, half * self.file_m)),
+                    }
+                }
+            }
+        }).collect()
+    }
+}
+
+/// What the squadron is doing, as this man understands it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Phase {
+    /// Formed, at the halt or advancing at the gait last ordered.
+    Formed,
+    /// The charge: from this frame distance; when it reached the enemy.
+    Charge { from_s: f64, contact: Option<Time> },
+    /// Rallying: the frame was put back; since this time.
+    Rally { since: Time },
+}
+
+/// One horseman's state (in `close_order::Formed`).
+#[derive(Clone, Debug)]
+pub struct Rider {
+    anchor0: V2,
+    facing: f64,
+    s: f64,
+    speed: f64,
+    goal: Option<f64>,
+    pub phase: Phase,
+    pending: Vec<(u8, Time)>,
+    gait: Gait,
+    /// Under an assault order (a move order never takes the gallop or charges).
+    assault: bool,
+    charges: u32,
+    last_t: Time,
+    pistol_aimed: Option<AimPoint>,
+    rng_ctr: u64,
+    pub reason: &'static str,
+}
+
+/// The rally sounded to men who see no one in front a while after the charge, s.
+const EMPTY_FRONT_S: f64 = 6.0;
+
+impl Rider {
+    pub fn new(obs: &Observation, off: V2) -> Rider {
+        let p = obs.me.pos;
+        let task = obs.belief.orders.iter().rev().find(|o| o.to == obs.billet.unit).map(|o| o.task.clone());
+        let assault = matches!(task, Some(Task::Assault { .. }));
+        let (anchor0, facing, goal) = match task {
+            Some(Task::Assault { obj: to } | Task::Move { to, .. }) => {
+                let mut f = (to - p).angle();
+                let mut a = p;
+                for _ in 0..4 { a = p - off.rotate(f); f = (to - a).angle(); }
+                (a, f, Some(to.dist(a)))
+            }
+            Some(Task::Defend { pos, facing }) => (pos, facing, Some(0.0)),
+            _ => (p - off.rotate(obs.me.facing), obs.me.facing, Some(0.0)),
+        };
+        Rider { anchor0, facing, s: 0.0, speed: 0.0, goal, phase: Phase::Formed, pending: vec![], gait: Gait::Halt, assault, charges: 0, last_t: obs.t, pistol_aimed: None, rng_ctr: 0, reason: "" }
+    }
+
+    fn draw(&mut self, obs: &Observation) -> f64 {
+        self.rng_ctr += 1;
+        Rng::stream(obs.seed, &[tag::DOCTRINE, 0xCA, obs.me.id.0 as u64, self.rng_ctr]).f64()
+    }
+
+    fn say(code: u8, obs: &Observation) -> Act { Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::Unit(obs.billet.unit), content: Content::Code(code) } }
+
+    fn anchor(&self) -> V2 { self.anchor0 + V2::from_angle(self.facing) * self.s }
+
+    /// Enemy men believed up in front of `from` (within 70 degrees of `facing`), with range.
+    fn front<'a>(obs: &'a Observation, from: V2, facing: f64) -> impl Iterator<Item = (&'a Contact, f64)> + 'a {
+        let side = obs.me.side;
+        obs.belief.contacts.iter().filter(move |c| c.side.is_some_and(|s| s != side) && !c.down && obs.t - c.last_seen < 15.0)
+            .filter_map(move |c| { let d = c.pos - from; (rb_core::geom::angle_diff(d.angle(), facing).abs() < 1.22).then_some((c, d.len())) })
+    }
+
+    /// Speed of a gait for this man's horse, m/s.
+    fn gait_speed(obs: &Observation, g: Gait) -> f64 {
+        let Some(m) = obs.me.mount else { return 0.0 };
+        match g { Gait::Halt => 0.0, Gait::Walk => m.walk_m_s, Gait::Trot => m.trot_m_s, Gait::Canter | Gait::Gallop => m.gallop_m_s, }
+    }
+
+    /// Act on a word: the frame takes the gait, halts, or goes back to rally.
+    fn on_word(&mut self, w: u8, d: &Drill, obs: &Observation) {
+        let ws = d.words;
+        if w == ws.walk || w == ws.trot || w == ws.gallop {
+            let g = if w == ws.walk { Gait::Walk } else if w == ws.trot { Gait::Trot } else { Gait::Gallop };
+            self.gait = g;
+            self.speed = Self::gait_speed(obs, g);
+            if matches!(self.phase, Phase::Rally { .. }) { self.phase = Phase::Formed; }
+        } else if w == ws.charge {
+            self.gait = Gait::Gallop;
+            self.speed = obs.me.mount.map_or(0.0, |m| m.charge_m_s);
+            if !matches!(self.phase, Phase::Charge { .. }) { self.phase = Phase::Charge { from_s: self.s, contact: None }; }
+            // The charge rides through: the goal is past the enemy.
+            let a = self.anchor();
+            let near = Self::front(obs, a, self.facing).map(|x| x.1).fold(f64::INFINITY, f64::min);
+            self.goal = Some(if near.is_finite() { self.s + near + d.through_m } else { self.goal.unwrap_or(self.s) + d.through_m });
+        } else if w == ws.halt {
+            self.speed = 0.0;
+            self.goal = Some(self.s);
+            self.gait = Gait::Halt;
+        } else if w == ws.rally {
+            // Back `rally_m` from where the frame stands, facing the enemy again; the rally point
+            // is each man's own reckoning of the frame (as the advance was).
+            let back = (self.s - d.rally_m).max(-d.rally_m);
+            self.anchor0 = self.anchor0 + V2::from_angle(self.facing) * back;
+            self.s = 0.0;
+            self.speed = 0.0;
+            self.goal = Some(0.0);
+            self.gait = Gait::Halt;
+            self.phase = Phase::Rally { since: obs.t };
+        }
+    }
+
+    /// The officer's decisions: the gait by the range of the enemy in front, the rally when the
+    /// charge is spent, the next charge when the horses have their wind.
+    fn command(&mut self, d: &Drill, obs: &Observation, acts: &mut Vec<Act>) {
+        let me = obs.me;
+        if me.speaking_until.is_some_and(|u| u > obs.t) { return }
+        let Some(m) = me.mount else { return };
+        let a = self.anchor();
+        let near = Self::front(obs, a, self.facing).map(|x| x.1).fold(f64::INFINITY, f64::min);
+        let ws = d.words;
+        let word = |w: u8, why: &'static str, this: &mut Self, acts: &mut Vec<Act>| { acts.push(Self::say(w, obs)); this.on_word(w, d, obs); this.reason = why; };
+        match self.phase {
+            Phase::Formed => {
+                // Only an advancing squadron (a goal ahead) takes up the pace.
+                let advancing = self.goal.is_none_or(|g| g > self.s + 0.5) || near.is_finite() && self.speed > 0.0;
+                if !advancing { return }
+                // Under an assault order the enemy is where he was briefed to be (the goal) when
+                // he cannot be seen (standing corn); a move order goes at the walk, the trot if far.
+                let to_goal = self.goal.map_or(f64::INFINITY, |g| g - self.s);
+                let want = if !self.assault { Some(if to_goal > d.trot_m { Gait::Trot } else { Gait::Walk }) } else {
+                    let near = near.min(to_goal);
+                    if near <= d.charge_m { None } else if near <= d.gallop_m { Some(Gait::Gallop) } else if near <= d.trot_m { Some(Gait::Trot) } else { Some(Gait::Walk) }
+                };
+                match want {
+                    None if m.mounted => { self.charges += 1; word(ws.charge, "charge!", self, acts) }
+                    Some(g) if g != self.gait => {
+                        let w = match g { Gait::Walk => ws.walk, Gait::Trot => ws.trot, _ => ws.gallop };
+                        word(w, match g { Gait::Walk => "walk", Gait::Trot => "trot", _ => "gallop" }, self, acts)
+                    }
+                    _ => {}
+                }
+            }
+            Phase::Charge { from_s, contact } => {
+                // Contact: an enemy within a few lengths of the front; spent: rode through or
+                // past, nobody in front for a while, his own horse refused or blown, or the
+                // mêlée has lasted its time.
+                if contact.is_none() && near < 6.0 { self.phase = Phase::Charge { from_s, contact: Some(obs.t) }; }
+                let since = match self.phase { Phase::Charge { contact: Some(c), .. } => obs.t - c, _ => 0.0 };
+                let through = self.goal.is_some_and(|g| self.s >= g - 0.5);
+                let empty = !near.is_finite() && self.s - from_s > 20.0;
+                let refused = m.refusing;
+                if through || empty && since > EMPTY_FRONT_S || refused && since > 2.0 || since > d.melee_s || !m.mounted {
+                    word(ws.rally, "rally", self, acts);
+                }
+            }
+            Phase::Rally { since } => {
+                let rested = m.fatigue <= d.recharge_fatigue && obs.t - since >= d.rally_s;
+                if rested && near.is_finite() && near < 2.0 * d.trot_m && self.charges < d.max_charges && m.mounted {
+                    // Face the enemy afresh and go again.
+                    if let Some((c, _)) = Self::front(obs, a, self.facing).min_by(|x, y| x.1.total_cmp(&y.1)) {
+                        let f = (c.pos - a).angle();
+                        self.anchor0 = a;
+                        self.facing = f;
+                        self.s = 0.0;
+                        self.goal = Some(a.dist(c.pos) + d.through_m);
+                    }
+                    let g = if near <= d.gallop_m { ws.gallop } else if near <= d.trot_m { ws.trot } else { ws.walk };
+                    word(g, "advances again", self, acts);
+                    self.phase = Phase::Formed;
+                }
+            }
+        }
+    }
+
+    /// One step of a man on a horse (or of a horseman whose horse is down).
+    pub fn step(&mut self, doc: &DoctrineParams, role: Billet, off: V2, obs: &Observation) -> Vec<Act> {
+        let me = obs.me;
+        let Some(d) = doc.cavalry.as_ref() else { return vec![] };
+        let Some(m) = me.mount else { return vec![] };
+        let mut acts = vec![];
+        self.reason = "";
+        let dt = (obs.t - self.last_t).max(0.0);
+        self.last_t = obs.t;
+        // Words heard (own side, own squadron or its parent), after his latency.
+        for r in obs.inbox {
+            let Content::Code(c) = r.understood else { continue };
+            if r.msg.sender_side != me.side || r.msg.sender == me.id { continue }
+            let mine = match r.msg.to { Addressee::Unit(u) => u == obs.billet.unit || Some(u) == obs.billet.parent_unit, Addressee::All => true, Addressee::Person(p) => p == me.id };
+            if !mine { continue }
+            let u = self.draw(obs);
+            self.pending.push((c, r.at + doc.signal_latency(obs.billet.proficiency, u)));
+        }
+        let due: Vec<u8> = { let t = obs.t; let (dd, keep): (Vec<_>, Vec<_>) = self.pending.iter().partition(|x| x.1 <= t); self.pending = keep; dd.into_iter().map(|x| x.0).collect() };
+        for w in due { self.on_word(w, d, obs); }
+        // The frame advances at the ordered gait to its goal.
+        if self.speed > 0.0 {
+            self.s += self.speed * dt;
+            if let Some(g) = self.goal { if self.s >= g { self.s = g; self.speed = 0.0; if matches!(self.phase, Phase::Formed) { self.gait = Gait::Halt; } } }
+        }
+
+        // Broken: away at his horse's best.
+        if me.nerve == NerveState::Broken {
+            self.reason = "routed: gallops off";
+            let away = obs.belief.threat_bearing.map_or(self.facing + std::f64::consts::PI, |b| b + std::f64::consts::PI);
+            return vec![Act::March { to: me.pos + V2::from_angle(away) * 80.0, speed: m.charge_m_s }];
+        }
+        // Unhorsed: on foot, back to his own side (or pinned under his horse).
+        if !m.mounted {
+            if m.trapped { self.reason = "pinned under his horse"; return vec![] }
+            if me.wounded || !me.capacities.can_walk() { self.reason = "unhorsed, hurt"; return if me.posture != Posture::Prone { vec![Act::Posture(Posture::Prone)] } else { vec![] } }
+            self.reason = "unhorsed: makes for his own side";
+            let mut v = vec![];
+            if me.posture != Posture::Standing { v.push(Act::Posture(Posture::Standing)); }
+            v.push(Act::Move { to: me.pos - V2::from_angle(self.facing) * 60.0, pace: Pace::Quick });
+            return v;
+        }
+        if me.wounded && !me.capacities.can_walk() { self.reason = "wounded: rides to the rear"; return vec![Act::March { to: me.pos - V2::from_angle(self.facing) * 40.0, speed: m.trot_m_s }] }
+
+        let leads = obs.billet.is_leader && matches!(role, Billet::PlatoonLeader | Billet::PlatoonSergeant);
+        if leads { self.command(d, obs, &mut acts); }
+
+        let fwd = V2::from_angle(self.facing);
+        // His blade: an enemy within reach.
+        let close = Self::front(obs, me.pos, me.facing).chain(Self::behind(obs, me.pos)).filter(|x| x.0.visible).min_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((c, dist)) = close {
+            if dist <= m.reach_m && matches!(me.busy, Busy::Free) { self.reason = "cuts"; acts.push(Act::Strike { at: c.key }); }
+        }
+        let fleeing = |obs: &Observation, from: V2, r: f64| obs.percepts.iter().filter_map(|x| match x {
+            Percept::Saw { key, pos, side: Some(s), down: false, cues, .. } if *s != obs.me.side && cues.display == Display::Fleeing && pos.dist(from) < r => Some((*key, *pos, pos.dist(from))),
+            _ => None,
+        }).min_by(|a, b| a.2.total_cmp(&b.2));
+
+        match self.phase {
+            Phase::Charge { .. } => {
+                // Pursue a fleeing man; ride at the man in front; round a refusal, the pistol.
+                if let Some((_, pos, _)) = fleeing(obs, me.pos, d.pursue_m) {
+                    if self.reason.is_empty() { self.reason = "pursues"; }
+                    acts.push(Act::March { to: pos + (pos - me.pos).norm() * 2.0, speed: m.charge_m_s });
+                    return acts;
+                }
+                if m.refusing {
+                    // His horse will not go on: along the face, firing his pistol at it.
+                    let side = if (me.id.0 % 2) == 0 { 1.0 } else { -1.0 };
+                    let lat = V2::new(-fwd.y, fwd.x) * side;
+                    acts.push(Act::March { to: me.pos + lat * 10.0 - fwd * 3.0, speed: m.trot_m_s });
+                    self.pistol(d, obs, &mut acts);
+                    if self.reason.is_empty() { self.reason = "refused: wheels along the face"; }
+                    return acts;
+                }
+                if let Some((c, dist)) = Self::front(obs, me.pos, me.facing).filter(|x| x.0.visible).min_by(|a, b| a.1.total_cmp(&b.1)) {
+                    if dist < 15.0 {
+                        if self.reason.is_empty() { self.reason = "rides at him"; }
+                        acts.push(Act::March { to: c.pos + (c.pos - me.pos).norm() * 3.0, speed: m.charge_m_s });
+                        return acts;
+                    }
+                }
+            }
+            Phase::Rally { .. } | Phase::Formed => {
+                if m.refusing || close.is_some_and(|x| x.1 < d.pistol_m) { self.pistol(d, obs, &mut acts); }
+            }
+        }
+        // Keep his place: the slot ahead along the advance, at the frame's pace.
+        let lead_s = if self.speed > 0.0 { self.speed * 1.0 } else { 0.0 };
+        let mut s = self.s + lead_s;
+        if let Some(g) = self.goal { s = s.min(g); }
+        let slot = self.anchor0 + fwd * s + off.rotate(self.facing);
+        let gap = slot.dist(me.pos);
+        let pace = if self.speed > 0.0 { self.speed } else { m.walk_m_s };
+        if gap > 0.5 {
+            let speed = if gap > 3.0 { (pace * 1.2).max(m.trot_m_s).min(m.charge_m_s) } else { pace };
+            acts.push(Act::March { to: slot, speed });
+        } else if me.moving_to.is_some() && self.speed == 0.0 {
+            acts.push(Act::Stop);
+        }
+        if gap <= 0.5 && rb_core::geom::angle_diff(me.facing, self.facing).abs() > 0.2 { acts.push(Act::Face(self.facing)); }
+        if self.reason.is_empty() { self.reason = if self.speed > 0.0 { "rides in his place" } else { "stands in his place" }; }
+        acts
+    }
+
+    /// Enemy men believed up close round him on any side (the mêlée), with range.
+    fn behind<'a>(obs: &'a Observation, from: V2) -> impl Iterator<Item = (&'a Contact, f64)> + 'a {
+        let side = obs.me.side;
+        obs.belief.contacts.iter().filter(move |c| c.side.is_some_and(|s| s != side) && !c.down && obs.t - c.last_seen < 3.0 && c.pos.dist_le(from, 3.0)).map(move |c| (c, c.pos.dist(from)))
+    }
+
+    /// His pistol or carbine at the nearest enemy within `pistol_m`: present, then fire.
+    fn pistol(&mut self, d: &Drill, obs: &Observation, acts: &mut Vec<Act>) {
+        let me = obs.me;
+        if !matches!(me.busy, Busy::Free) || me.loaded == 0 || acts.iter().any(|a| matches!(a, Act::Strike { .. })) { return }
+        let Some((c, _)) = Self::front(obs, me.pos, me.facing).chain(Self::behind(obs, me.pos)).filter(|x| x.0.visible && x.1 <= d.pistol_m).min_by(|a, b| a.1.total_cmp(&b.1)) else { return };
+        if self.pistol_aimed.is_none() || me.aiming.is_none() { acts.push(Act::Aim(AimPoint::Contact(c.key))); self.pistol_aimed = Some(AimPoint::Contact(c.key)); self.reason = "presents his pistol"; }
+        else if me.aim_since.is_some_and(|a| obs.t - a >= 0.7) { acts.push(Act::Fire { at: self.pistol_aimed.take().unwrap(), rounds: 1 }); self.reason = "fires his pistol"; }
+    }
+
+    /// Unit formation state for the replay.
+    pub fn state(&self) -> &'static str {
+        match self.phase { Phase::Charge { .. } => "charge", Phase::Rally { .. } => "rally", Phase::Formed => match self.gait { Gait::Halt => "halted", Gait::Walk => "walk", Gait::Trot => "trot", _ => "gallop" } }
+    }
+}

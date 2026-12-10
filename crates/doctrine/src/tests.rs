@@ -60,6 +60,7 @@ fn me_at(id: u32, pos: V2, weapon: Option<WeaponClass>) -> SelfView {
         weapon_range_m: 300.0,
         second_range_m: 0.0,
         radio: None,
+        mount: None,
     }
 }
 
@@ -91,6 +92,7 @@ fn squad_billet(role: Billet, leader: bool) -> BilletView {
         proficiency: 0.7,
         member_roles: squad_roles(),
         subordinate_roles: vec![],
+        place_in_parent: None,
     }
 }
 
@@ -118,6 +120,7 @@ fn platoon_billet() -> BilletView {
             (PersonId(5), Billet::Messenger),
         ],
         subordinate_roles: vec![(UnitId(1), us_squad_billets()), (UnitId(2), us_squad_billets()), (UnitId(3), us_squad_billets())],
+        place_in_parent: None,
     }
 }
 
@@ -133,6 +136,7 @@ fn enemy(key: u32, pos: V2, t: f64, visible: bool, firing: bool) -> Contact {
         last_fired: if firing { t - 0.5 } else { -1e9 },
         down: false,
         heard_only: false,
+        mounted: false,
         source: rb_core::belief::ContactSource::Seen,
     }
 }

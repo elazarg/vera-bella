@@ -72,6 +72,8 @@ pub struct SelfView {
     pub second_range_m: f64,
     /// The net of the radio set he carries, if any.
     pub radio: Option<crate::c2::Net>,
+    /// His horse, if he has one (docs/22).
+    pub mount: Option<crate::mount::MountView>,
 }
 
 /// Where this person sits in the organisation and what they know of it.
@@ -102,6 +104,9 @@ pub struct BilletView {
     pub member_roles: Vec<(PersonId, Billet)>,
     /// Billets of each subordinate unit's members, for choosing tasks by weapons.
     pub subordinate_roles: Vec<(UnitId, Vec<Billet>)>,
+    /// My unit's place among its parent's units, and how many there are (the briefed order of
+    /// battle: a company's place in its battalion's line, for forming square, docs/22).
+    pub place_in_parent: Option<(usize, usize)>,
 }
 
 pub struct Observation<'a> {
@@ -268,6 +273,9 @@ pub enum Act {
     /// A man of a formed body falls in (true) or leaves the ranks for cover in loose order
     /// (false), on his officer's word (rb-doctrine `close_order`; `Nerve::out_of_ranks`).
     Ranks(bool),
+    /// A man of a formed body takes (true) or leaves his place in a square against horse, on his
+    /// officer's word (rb-doctrine `close_order`, docs/22; `Nerve::in_square`).
+    Square(bool),
     /// A towed gun's detachment (docs/21): bring the gun he serves into action (true: trails
     /// spread, spades in) or limber it up to move (false). Takes the gun type's time, longer
     /// with fewer men at their posts.
@@ -284,7 +292,7 @@ impl Act {
             Act::March { .. } => "march", Act::Strike { .. } => "strike",
             Act::Board { .. } => "board", Act::Dismount => "dismount", Act::Hatch(_) => "hatch", Act::Drive { .. } => "drive",
             Act::Traverse(_) => "traverse", Act::FireMount { .. } => "fire mount", Act::SwitchWeapon => "switch weapon",
-            Act::Ranks(_) => "ranks", Act::Emplace(_) => "emplace",
+            Act::Ranks(_) => "ranks", Act::Emplace(_) => "emplace", Act::Square(_) => "square",
         }
     }
 }
@@ -300,4 +308,7 @@ pub trait Controller: Send {
     /// Aboard a vehicle and commanding it: the task he is on and what he is engaging (the
     /// contact or point), for the replay (docs/15). None otherwise.
     fn vehicle_task(&self) -> Option<(&'static str, Option<AimPoint>)> { None }
+    /// A formed body's drill state as its leader holds it ("line", "square forming", "square",
+    /// "charge", "rally", ...), for the replay (docs/22). None where it has no meaning.
+    fn formation_state(&self) -> Option<&'static str> { None }
 }

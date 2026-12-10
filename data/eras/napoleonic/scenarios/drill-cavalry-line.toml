@@ -1,0 +1,64 @@
+# drill-cavalry-line: training field (docs/22 §5.2), the pair of drill-cavalry-square. The same
+# battalion and the same ground, but standing rye 1.9 m high runs from 5 m in front of the line
+# to the horizon (Siborne on Quatre Bras: the rye above the men's heads). The battalion sees the
+# squadrons only when they come out of it, inside ~80 m (rb-senses: the sight line passes
+# through the corn), so its commanding officer gives the word too late: the horses meet men
+# still walking to their places, who are no solid front (rb-sim kernel `cavalry`), and ride
+# them down. The difference between the two drills is the warning time and nothing else.
+name = "drill-cavalry-line"
+order = 341
+title = "Lancers out of the corn"
+subtitle = "The same battalion, horse hidden in tall rye until ~80 m · caught forming square"
+section = "battle"
+group = "Cavalry"
+summary = "Training field: the battalion of drill-cavalry-square, but the lancers come through rye above head height and are seen only at ~80 m: the square is not formed when they strike"
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[map]
+size_m = [600, 1000]
+cell_m = 4
+
+# Rye above head height (Siborne 1894 p. 159: the corn hid the French cavalry; Anton), from
+# 5 m in front of the line. Extinction of standing corn ~0.04-0.05 /m (docs/11), estimate.
+[[map.vegetation]]
+label = "rye"
+where = "y > 205"
+height_m = 1.9
+extinction = 0.05
+kind = "crops"
+
+[[force]]
+label = "British battalion"
+formed = "highlanders_42nd"
+companies = 6
+at = [300, 200]
+facing = "north"
+order = { task = "defend" }
+
+[[force]]
+label = "5e Lanciers"
+formed = "lanciers_5e"
+companies = 2
+at = [300, 900]
+facing = "south"
+order = { task = "assault", to_y = 200 }
+
+[outcome]
+kind = "attack"
+attacker = "french"
+objective = [300, 200]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.4 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.5 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

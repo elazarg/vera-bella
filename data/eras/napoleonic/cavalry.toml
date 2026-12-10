@@ -1,0 +1,311 @@
+# Cavalry of the napoleonic pack (docs/22): horses, blades, the horsemen's firearms, the
+# French cavalry drill, the British square against horse and the mounted bodies of the Quatre
+# Bras scenarios. Tables here merge with those of the other files (`[doctrine.*]`, `[formed.*]`,
+# `[[weapon]]`).
+#
+# Sources read (docs/22 §1 quotes them with pages): the British Instructions and Regulations
+# for the Formations and Movements of the Cavalry (1799; 1801 ed.), Nolan, Cavalry: its History
+# and Tactics (1853), Warnery, Remarks on Cavalry (1798 tr.), de Brack, Avant-postes de
+# cavalerie légère (1831), Minetti et al. 1999 (J Exp Biol 202: 2329-2338, the cost of
+# locomotion of the horse), Hoyt & Taylor 1981 (Nature 292: 239-240), Siborne, History of the
+# War in France and Belgium in 1815 (4th ed. 1894, Gutenberg #58268), Anton, Retrospect of a
+# Military Life (1841). Grades as docs/01 §14.
+
+# ---------------------------------------------------------------- horses (rb-core mount::HorseType)
+# Size, gaits and physiology. The cost of going is the horse's metabolic power per kg of horse
+# and load, cost_a + cost_b v + cost_c v², W/kg: standing ~0.65 W/kg (Minetti 1999: 1.94 ml
+# O2/kg/min), ~1.5-2.2 J/kg/m at the walk, trot and gallop (Minetti 1999) rising toward ~4 J/kg/m
+# at racing speed (Hoyt & Taylor 1981 ponies, ~0.2 ml O2/kg/m). Critical power is cp_fraction of
+# VO2max (rb-sim physique, the man's law); above it W' is spent and the horse is blown at
+# blown_at of it used (no faster than the trot until it is back to recover_at).
+
+[horse.heavy]
+mass_kg = { value = 520.0, unit = "kg", grade = "D", source = "a troop horse of 15.2-15.3 hands (the cuirassier remount of 1.55-1.60 m) of the Norman and German breeds; mass by withers height of modern warmbloods, estimate" }
+withers_m = { value = 1.57, unit = "m", grade = "D", source = "cuirassier remounts 1.55-1.60 m at the withers (French remount rules as summarised in the secondary literature; not read at source)" }
+length_m = { value = 2.4, unit = "m", grade = "C", source = "a horse's length ~7-8 ft nose to tail (1799 Regulations reckon ranks by horse lengths; docs/22 §1)" }
+width_m = { value = 0.7, unit = "m", grade = "D", source = "a troop horse's barrel and the rider's knees, estimate (a file of 0.86-0.91 m knee to knee, 1799 Regulations, Nolan)" }
+walk_m_s = { value = 1.7, unit = "m/s", grade = "C", source = "the regulation walk ~4 mph (1799 Regulations); de Brack ~1.4 m/s for light cavalry on the march" }
+trot_m_s = { value = 3.6, unit = "m/s", grade = "B", source = "Nolan 1853: the trot 8 miles an hour" }
+canter_m_s = { value = 5.0, unit = "m/s", grade = "D", source = "between Nolan's trot and gallop, estimate" }
+gallop_m_s = { value = 6.3, unit = "m/s", grade = "B", source = "Nolan 1853: the gallop 14 miles an hour" }
+charge_m_s = { value = 8.0, unit = "m/s", grade = "D", source = "the last 50-80 yd at the horse's best (1799 Regulations: 'Charge!' at 80 yd; Warnery: full speed at 70-80 yd); a loaded troop horse's full gallop ~28-30 km/h, estimate" }
+vo2max = { value = 110.0, unit = "ml/kg/min", grade = "D", source = "below the Thoroughbred's 160-180 (Mukai 2023) and the fit warmblood's ~140: a campaign remount on short forage, estimate" }
+w_prime_kj = { value = 120.0, unit = "kJ", grade = "D", source = "anaerobic capacity scaled from the man's (~0.3 kJ per kg of muscle-bearing mass), estimate: a horse charging at 8 m/s is blown after ~500 m" }
+cp_fraction = { value = 0.7, unit = "1", grade = "D", source = "critical power ~70 % of VO2max as in man (docs/19); horses' lactate threshold (VLa4) near 9.5 m/s in fit warmbloods (Léguillette 2020) lies above, estimate" }
+recovery_k = { value = 15.0, unit = "1", grade = "T", source = "a horse blown by a charge needs minutes to recover its wind (heart rate back toward rest in 5-10 min after a gallop); the man's Skiba recovery (tau = W'/(CP-P)) gives seconds at a horse's power, so it is slowed this many times; tuned to ~3 min" }
+cost_a = { value = 0.65, unit = "W/kg", grade = "B", source = "standing metabolic rate 1.94 ml O2/kg/min (Minetti 1999)" }
+cost_b = { value = 2.0, unit = "J/kg/m", grade = "C", source = "cost of transport ~1.5-2.2 J/kg/m at the walk, trot and gallop (Minetti 1999), with load" }
+cost_c = { value = 0.12, unit = "J s/kg/m2", grade = "D", source = "the cost rising toward ~4 J/kg/m at racing speed (Hoyt & Taylor 1981), estimate" }
+blown_at = { value = 0.85, unit = "1", grade = "D", source = "estimate: blown (no more than a trot) when most of W' is spent" }
+recover_at = { value = 0.35, unit = "1", grade = "D", source = "estimate: its wind back when two thirds of W' has come back" }
+
+[horse.light]
+mass_kg = { value = 430.0, unit = "kg", grade = "D", source = "light cavalry and lancer remounts of 1.47-1.52 m (14.2-15 hands), estimate" }
+withers_m = { value = 1.5, unit = "m", grade = "D", source = "light cavalry remounts 1.47-1.52 m at the withers (secondary literature; not read at source)" }
+length_m = { value = 2.3, unit = "m", grade = "C", source = "a smaller horse than the heavy, ~7 ft (1799 Regulations reckon a horse's length so)" }
+width_m = { value = 0.65, unit = "m", grade = "D", source = "estimate" }
+walk_m_s = { value = 1.7, unit = "m/s", grade = "C", source = "as the heavy horse (1799 Regulations walk; de Brack)" }
+trot_m_s = { value = 3.6, unit = "m/s", grade = "B", source = "Nolan 1853: the trot 8 miles an hour" }
+canter_m_s = { value = 5.0, unit = "m/s", grade = "D", source = "estimate" }
+gallop_m_s = { value = 6.3, unit = "m/s", grade = "B", source = "Nolan 1853: the gallop 14 miles an hour" }
+charge_m_s = { value = 8.3, unit = "m/s", grade = "D", source = "lighter horse and load, a little faster at its best than the heavy, estimate" }
+vo2max = { value = 115.0, unit = "ml/kg/min", grade = "D", source = "as the heavy horse, a little higher for the lighter, finer breeds, estimate" }
+w_prime_kj = { value = 100.0, unit = "kJ", grade = "D", source = "as the heavy horse, scaled to mass" }
+cp_fraction = { value = 0.7, unit = "1", grade = "D", source = "as the heavy horse" }
+recovery_k = { value = 15.0, unit = "1", grade = "T", source = "as the heavy horse" }
+cost_a = { value = 0.65, unit = "W/kg", grade = "B", source = "Minetti 1999" }
+cost_b = { value = 2.0, unit = "J/kg/m", grade = "C", source = "Minetti 1999" }
+cost_c = { value = 0.12, unit = "J s/kg/m2", grade = "D", source = "as the heavy horse" }
+blown_at = { value = 0.85, unit = "1", grade = "D", source = "as the heavy horse" }
+recover_at = { value = 0.35, unit = "1", grade = "D", source = "as the heavy horse" }
+
+# ---------------------------------------------------------------- blades (rb-core mount::Blade)
+# Reach from the rider (the horse's centre) to the man struck: the horse's forehand ~1.2 m
+# ahead of the seat. A strike's chance is x2.5 against a man turned away, down or fleeing (rb-sim
+# kernel `strike`), which is what makes pursuit deadly.
+
+[blade.lance]
+lance = true
+reach_m = { value = 3.1, unit = "m", grade = "D", source = "the French lance of 1811, 2.75 m, held at a third: the point ~1.9 m beyond the hand, ahead of the horse's head (estimate)" }
+interval_s = { value = 3.0, unit = "s", grade = "D", source = "a thrust and its recovery from the saddle, estimate" }
+p_wound = { value = 0.3, unit = "1", grade = "D", source = "estimate: the lance outreached the bayonet and men in line or loose order had no guard against it (Siborne p. 160: the lancers at the 42nd; Anton pp. 191-195)" }
+energy_j = { value = 200.0, unit = "J", grade = "D", source = "a thrust with the horse's way behind it, estimate (docs/06 §2.3: a spear thrust on foot ~100 J)" }
+
+[blade.heavy_sabre]
+reach_m = { value = 1.9, unit = "m", grade = "D", source = "the straight heavy cavalry sword AN XI (0.97 m blade) at arm's length from the saddle, to a man beside the horse's shoulder, estimate" }
+interval_s = { value = 2.0, unit = "s", grade = "D", source = "a cut or thrust and recovery, estimate" }
+p_wound = { value = 0.25, unit = "1", grade = "D", source = "estimate: the point (which the French heavy cavalry were taught) wounds more surely than the cut" }
+energy_j = { value = 90.0, unit = "J", grade = "D", source = "a sword thrust or cut with the horse's way behind it, estimate" }
+
+[blade.light_sabre]
+reach_m = { value = 1.8, unit = "m", grade = "D", source = "the curved light cavalry sabre AN XI (0.88 m blade) from the saddle, estimate" }
+interval_s = { value = 1.8, unit = "s", grade = "D", source = "estimate" }
+p_wound = { value = 0.2, unit = "1", grade = "D", source = "estimate: many cuts were turned by shako, coat and pack" }
+energy_j = { value = 70.0, unit = "J", grade = "D", source = "estimate" }
+
+# ---------------------------------------------------------------- the horsemen's firearms
+[[weapon]]
+name = "Pistolet AN XIII"
+class = "pistol"
+capacity = 1
+automatic = false
+bipod = false
+drag = "sphere"
+bullet_kg = 0.0215
+ball_diameter_m = 0.0153
+muzzle_v = { value = 300.0, unit = "m/s", grade = "D", source = "short barrel (0.2 m) and a reduced charge, estimate below the Graz musket mean" }
+dispersion_mrad = { value = 25.0, unit = "mrad", grade = "D", source = "a smoothbore pistol fired from a moving horse: effective only at a few paces, estimate" }
+reload_s = { value = 45.0, unit = "s", grade = "D", source = "loading a pistol in the saddle, estimate" }
+mass_kg = 1.27
+rounds_per_stoppage = 6.5
+cartridge_kg = 0.031
+battle_zero_m = { value = 10.0, unit = "m", grade = "D", source = "pointed, not aimed: a few paces" }
+muzzle_ahead_m = { value = 0.5, unit = "m", grade = "A", source = "pistol at arm's length" }
+smoke_kg = 0.004
+misfire = true
+fouling_per_round = 0.01
+
+# ---------------------------------------------------------------- mounted bodies (rb-data mounted)
+# A regiment of squadrons: `companies` are its squadrons (two compagnies each), the staff its
+# colonel and chef d'escadron. Strengths: Siborne (4th ed.) returns for Kellermann's and
+# Piré's divisions, 16 June (docs/22 §6); split by squadron an estimate.
+
+[formed.lanciers_5e]
+army = "french"
+name = "5e Lanciers"
+source = "Siborne 1894 (Gutenberg #58268), French returns: 5e Chevau-légers lanciers 412 (Piré's division); split into three squadrons of ~136 an estimate"
+weapon = "Pistolet AN XIII"
+spare = 10
+staff = ["PlatoonLeader", "PlatoonSergeant"]
+companies = ["1er escadron", "2e escadron", "3e escadron"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 4
+drummers = 1
+rank_and_file = 128
+names = { PlatoonLeader = "Capitaine", PlatoonSergeant = "Lieutenant", SquadLeader = "Maréchal des logis", Messenger = "Trompette", Rifleman = "Lancier" }
+staff_names = { PlatoonLeader = "Colonel", PlatoonSergeant = "Chef d'escadron" }
+
+[mounted.lanciers_5e]
+horse = "light"
+blade = "lance"
+rear_blade = "light_sabre"
+kit_kg = { value = 45.0, unit = "kg", grade = "D", source = "saddle, bridle, valise, cloak, lance and forage besides the man; Nolan's troop horse carried 20-21 stone (127-133 kg) with its rider, estimate split" }
+source = "lancer regiments of 1811-15: the front rank with lances, the rear rank with sabres and carbines (carbines not modelled: pistols for all)"
+
+[formed.cuirassiers_8e]
+army = "french"
+name = "8e Cuirassiers"
+source = "Siborne 1894, French returns: 8e Cuirassiers 425 (Kellermann's corps, Guiton's brigade); split into three squadrons of ~141 an estimate"
+weapon = "Pistolet AN XIII"
+spare = 10
+staff = ["PlatoonLeader", "PlatoonSergeant"]
+companies = ["1er escadron", "2e escadron", "3e escadron"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 4
+drummers = 1
+rank_and_file = 132
+names = { PlatoonLeader = "Capitaine", PlatoonSergeant = "Lieutenant", SquadLeader = "Maréchal des logis", Messenger = "Trompette", Rifleman = "Cuirassier" }
+staff_names = { PlatoonLeader = "Colonel", PlatoonSergeant = "Chef d'escadron" }
+
+[mounted.cuirassiers_8e]
+horse = "heavy"
+blade = "heavy_sabre"
+kit_kg = { value = 62.0, unit = "kg", grade = "D", source = "saddle and kit as the lancers', with the cuirass (7.5 kg) and helmet; estimate" }
+source = "cuirassiers: straight sword AN XI and pistol"
+
+# ---------------------------------------------------------------- drills
+# The French cavalry's charge as a drill of ranges (rb-doctrine `cavalry::Drill`). The
+# Ordonnance of 1 vendémiaire XIII was not read; the ranges are those of the British 1799
+# Regulations and Warnery, which describe the same practice (docs/22 §2).
+[doctrine.french.cavalry]
+file_m = { value = 0.91, unit = "m", grade = "B", source = "Nolan 1853: a squadron of 160 horses has a front of 80 yards in two ranks" }
+rank_m = { value = 3.2, unit = "m", grade = "B", source = "1799 Regulations: the rear rank half a horse's length (3.5 ft) behind the front rank's horses (~7 ft): ~10.5 ft from rank to rank" }
+officer_ahead_m = { value = 3.0, unit = "m", grade = "D", source = "the squadron leader a horse's length ahead of the centre, estimate" }
+trot_m = { value = 500.0, unit = "m", grade = "D", source = "the advance at the walk until within ~600 paces, then the trot (estimate; the 1799 Regulations take the brisk trot to 250 yd)" }
+gallop_m = { value = 229.0, unit = "m", grade = "B", source = "1799 Regulations: the trot to within 250 yards, then the gallop (Warnery: the gallop at 150-200 paces)" }
+charge_m = { value = 73.0, unit = "m", grade = "B", source = "1799 Regulations: 'Charge!' at 80 yards, the horses at their best (Warnery: full speed at 70-80 yd)" }
+through_m = { value = 40.0, unit = "m", grade = "D", source = "the charge rides through and past a broken body before the rally, estimate" }
+rally_m = { value = 150.0, unit = "m", grade = "D", source = "the squadron rallies behind, out of musket range of a square's face, estimate (Siborne p. 160: the lancers drew off to re-form)" }
+rally_s = { value = 120.0, unit = "s", grade = "D", source = "to rally and dress the ranks, estimate" }
+recharge_fatigue = { value = 0.3, unit = "1", grade = "D", source = "the officer waits for his horses' wind (W' used) before he charges again, estimate" }
+max_charges = { value = 3.0, unit = "charges", grade = "D", source = "Ney's cuirassiers charged the squares at Quatre Bras and Waterloo again and again; three here, estimate" }
+pursue_m = { value = 60.0, unit = "m", grade = "D", source = "a trooper rides at a fleeing man this close, estimate" }
+melee_s = { value = 60.0, unit = "s", grade = "D", source = "the mêlée or pursuit before the trumpet sounds the rally, estimate" }
+pistol_m = { value = 8.0, unit = "m", grade = "D", source = "pistols fired at a few paces (troopers riding round a square), estimate" }
+words = { walk = 21, trot = 22, gallop = 23, charge = 24, halt = 25, rally = 26 }
+
+# The British square against horse (rb-doctrine `close_order::square`).
+[doctrine.british.close_order.square]
+ranks = { value = 4.0, unit = "ranks", grade = "B", source = "Dundas 1798: the square four deep (a two-deep line doubles its files)" }
+threat_m = { value = 300.0, unit = "m", grade = "D", source = "the commanding officer forms square when he sees horse coming within ~300 m, estimate (at the trot it closes 300 m in ~80 s; 1799 Regulations take the gallop at 250 yd)" }
+rally_m = { value = 150.0, unit = "m", grade = "D", source = "a captain without a word from his commanding officer forms a rallying square on his company, estimate (Siborne p. 160: the 42nd's rallying square)" }
+reform_s = { value = 90.0, unit = "s", grade = "D", source = "back to line after 90 s with no horse seen within threat_m, estimate" }
+fire_m = { value = 60.0, unit = "m", grade = "D", source = "the faces of a square held their fire to ~30-60 yards (Mercer, Gronow on Waterloo squares), estimate" }
+square = 10
+rally = 12
+line = 11
+
+# ---------------------------------------------------------------- validation bands (docs/22 §5-6)
+# Read by `rb validate` with the bands of validation.toml. The scenario's attacker is the horse.
+
+# drill-square-forming: from line, ten companies (~50 files each): the flank files walk ~70 m.
+[[band]]
+metric = "square_formed_s"
+scenario = "drill-square-forming"
+label = "drill-square-forming: half the battalion in square, s from start"
+lo = 30.0
+hi = 150.0
+source = "~100 s for a battalion from line (French 1791 drill, cited second-hand, docs/22 §1); the horse is seen at once (250-700 m), so from the start; estimate"
+grade = "D"
+
+# drill-cavalry-square: a square formed in time is safe from horse.
+[[band]]
+metric = "square_peak_share"
+scenario = "drill-cavalry-square"
+label = "drill-cavalry-square: most of the battalion in square at once"
+lo = 0.6
+hi = 1.0
+source = "the battalion forms square with 300 m of warning (docs/22 §4); the officers and drummers inside are not counted, ~0.15 of strength"
+grade = "D"
+
+[[band]]
+metric = "defender_breaks"
+scenario = "drill-cavalry-square"
+label = "drill-cavalry-square: the square breaks (share of runs)"
+lo = 0.0
+hi = 0.2
+source = "formed squares were rarely broken by horse alone (Waterloo: none of the allied squares; Garcia Hernandez the famous exception, a falling horse; docs/22 §1)"
+grade = "C"
+
+[[band]]
+metric = "ridden_down_share"
+scenario = "drill-cavalry-square"
+label = "drill-cavalry-square: men ridden down per man of the battalion"
+lo = 0.0
+hi = 0.05
+source = "a steady square's faces are not ridden over (docs/22 §3); a few men at corners or as it closes; estimate"
+grade = "D"
+
+[[band]]
+metric = "horses_killed_share"
+scenario = "drill-cavalry-square"
+label = "drill-cavalry-square: horses killed by fire per horseman"
+lo = 0.02
+hi = 0.4
+source = "the faces' fire at close range brought down horses (Garcia Hernandez: 67 horses killed; Waterloo returns: horses killed about equal to men); estimate"
+grade = "D"
+
+# drill-cavalry-line: the same battalion, the horse hidden until ~80 m.
+[[band]]
+metric = "ridden_down_share"
+scenario = "drill-cavalry-line"
+label = "drill-cavalry-line: men ridden down per man of the battalion"
+lo = 0.05
+hi = 0.6
+source = "a battalion caught forming square is ridden through (the 69th at Quatre Bras, Siborne p. 178; the 3rd Buffs at Albuera); estimate"
+grade = "D"
+
+[[band]]
+metric = "defender_kw_share"
+scenario = "drill-cavalry-line"
+label = "drill-cavalry-line: battalion killed and wounded, share"
+lo = 0.05
+hi = 0.6
+source = "Albuera, Colborne's brigade caught in line by lancers: ~60 % lost (Oman, History of the Peninsular War IV); the 69th at Quatre Bras ~28 % for the day (Siborne returns); estimate"
+grade = "D"
+
+# Quatre Bras: the 42nd held (C).
+[[band]]
+metric = "defender_breaks"
+scenario = "quatre-bras-1815"
+label = "quatre-bras-1815: the 42nd breaks (share of runs)"
+lo = 0.0
+hi = 0.4
+source = "the 42nd formed its rallying square and held (Siborne 1894 pp. 159-161; Anton pp. 191-195); one case"
+grade = "C"
+
+[[band]]
+metric = "defender_kw_share"
+scenario = "quatre-bras-1815"
+label = "quatre-bras-1815: 42nd killed and wounded, share"
+lo = 0.03
+hi = 0.4
+source = "the 42nd lost 288 of 589 over the whole day (Siborne returns), much of it to the lancers' first onset and the cuirassiers later; estimate"
+grade = "C"
+
+[[band]]
+metric = "colour_taken"
+scenario = "quatre-bras-1815"
+label = "quatre-bras-1815: a colour of the 42nd taken (share of runs)"
+lo = 0.0
+hi = 0.4
+source = "the 42nd kept its colours (Siborne)"
+grade = "C"
+
+# Quatre Bras: the 69th caught in line, a colour taken (C).
+[[band]]
+metric = "colour_taken"
+scenario = "quatre-bras-1815-69th"
+label = "quatre-bras-1815-69th: a colour taken (share of runs)"
+lo = 0.3
+hi = 1.0
+source = "a colour of the 69th taken by Lami of the 8e Cuirassiers (Siborne 1894 p. 178); one case"
+grade = "C"
+
+[[band]]
+metric = "ridden_down_share"
+scenario = "quatre-bras-1815-69th"
+label = "quatre-bras-1815-69th: men ridden down per man"
+lo = 0.05
+hi = 0.6
+source = "the cuirassiers rode through the 69th (Siborne p. 178); estimate"
+grade = "C"
+
+[[band]]
+metric = "defender_kw_share"
+scenario = "quatre-bras-1815-69th"
+label = "quatre-bras-1815-69th: 69th killed and wounded, share"
+lo = 0.05
+hi = 0.5
+source = "the 69th lost 150 of 533 at Quatre Bras (1+37 killed, 3+109 wounded; Siborne returns), most in this charge; estimate"
+grade = "C"
