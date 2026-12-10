@@ -9,7 +9,7 @@
 // at the replay's dimensions; all geometry is generated here (no external models or textures).
 import { MeshBuilder, Rx, Ry, Rz, T, add, freeVAO, meshVAO, mul34 } from './mesh.js';
 import { h2 } from './math.js';
-
+import { buildGunModel } from './atguns.js';
 const D2R = Math.PI / 180;
 // Colours: paint parts carry a grey factor (the paint itself is a uniform: nation and scheme).
 const P1 = [1, 1, 1], P9 = [0.9, 0.9, 0.9], P8 = [0.78, 0.78, 0.78], P6 = [0.6, 0.6, 0.6];
@@ -476,6 +476,7 @@ function buildModel(v, k, S) {
   else if (S.kind === 'pz4') info = pz4(H, Tu, v, k, ger);
   else if (S.kind === 'panther') info = panther(H, Tu, v, k, ger);
   else if (S.kind === 'stug') info = stug(H, v, k, ger);
+  else if (S.kind === 'atgun') info = buildGunModel(H, v); // towed gun: upper carriage (js/atguns.js)
   else info = generic(H, Tu, v, k);
   gunTube(Gn, info.gun);
   const o = { ...info, hull: meshVAO(H.data()), turret: Tu.count ? meshVAO(Tu.data()) : null, gunMesh: meshVAO(Gn.data()) };

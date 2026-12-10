@@ -84,6 +84,7 @@ function decode(d) {
   M.np = M.persons.length;
   // Vehicles (additive, docs/14): static records and their 1 s pose samples.
   M.platforms = d.platforms || []; M.ptrack = d.ptrack || []; M.pshotsRaw = d.pshots || []; M.pstatRaw = d.pstat || []; M.ptaskRaw = d.ptask || [];
+  M.pgunRaw = d.pgun || []; // towed guns' state (docs/21 §8; js/atguns.js)
   M.events = (d.events2 || (d.events || []).map(e => [e[0], 'note', -1, -1, e[1]])).map(e => ({ t: e[0], kind: e[1], a: e[2], b: e[3], text: e[4] }));
   if (d.frames2 && d.frames2.length) decodeV2(M, d); else decodeV1(M, d);
   M.duration = d.duration || M.T[M.ns - 1];

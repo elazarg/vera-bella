@@ -23,6 +23,7 @@ import { MeshBuilder, meshVAO } from './mesh.js';
 import { buildMarks, buildModel, freeModel } from './models.js';
 import { SHM } from './shadow.js';
 import { pushFigure } from './figures.js';
+import { drawCarriage, gunAt, gunRows, isGun } from './atguns.js';
 
 const D2R = Math.PI / 180;
 const MOB = /Engine|Transmission|Track/, FIRE = /MainGun|TurretRing/;
@@ -126,6 +127,7 @@ function specOf(v) {
   else if (/panther/.test(t)) Object.assign(S, { kind: 'panther', paint: 'dg', tw: 0.66, f: c + 0.62, wheels: { n: 8, r: 0.42, style: 'interleaved' }, skirts: true, tur: TUR.panther, gun: { len: 4.6, r: 0.055, brake: 0.11 }, mantlet: 'round' });
   else if (/tiger/.test(t)) Object.assign(S, { kind: 'tiger', paint: 'dg', tw: 0.72, f: c + 0.62, wheels: { n: 8, r: 0.4, style: 'interleaved' }, tur: TUR.tiger, gun: { len: 4.1, r: 0.07, brake: 0.13 }, mantlet: 'flat' });
   else if (/pz.*iv|panzer ?iv|pzkpfw ?iv/.test(t)) Object.assign(S, { kind: 'pz4', paint: 'dg', tw: 0.4, f: c + 0.55, wheels: { n: 8, r: 0.235, style: 'pairs' }, skirts: true, tskirts: true, tur: TUR.pz4, gun: { len: 3.0, r: 0.05, brake: 0.1 }, mantlet: 'box' });
+  if (isGun(v)) Object.assign(S, { kind: 'atgun', paint: v.side === 1 ? 'dg' : 'od', tur: null, skirts: false }); // towed gun (js/atguns.js)
   if (!v.turret) S.tur = null;
   const f = S.f, hi = hw - S.tw, R = (z, xf, xr, w, cf = 0, cr = 0) => [z, xf, xr, w, cf, cr];
   const g = (d, h) => Math.tan(d * D2R) * h; // run of a plate laid back d degrees over a rise h
@@ -190,6 +192,7 @@ function buildMesh(k, v, S, pose, t, st, rec, sc, sel) {
   const dzx = clamp((groundZ(x + c * ex, y + s * ex) - groundZ(x - c * ex, y - s * ex)) / (2 * ex), -0.4, 0.4);
   const dzy = clamp((groundZ(x - s * ey, y + c * ey) - groundZ(x + s * ey, y - c * ey)) / (2 * ey), -0.4, 0.4);
   const H = [c * sc, -s * sc, 0, x, s * sc, c * sc, 0, y, dzx * sc, dzy * sc, sc, g];
+  if (md.atgun) return gunMesh(k, v, S, pose, t, st, H, md, sel);
   const shot = lastShot(k, t, 0), recoil = shot && t - shot.t < 0.35 ? (1 - (t - shot.t) / 0.35) * 0.3 : 0;
   let Tm = null;
   if (v.turret && md.turret) Tm = mul(H, rotZ(tb - hd, v.turret.ring_x_m, 0, T0));
@@ -216,6 +219,17 @@ function buildMesh(k, v, S, pose, t, st, rec, sc, sel) {
     }
   });
   return { H, Tm, G, draws, U };
+}
+// A towed gun's draws: the upper carriage and barrel at the barrel's heading, the lower carriage
+// (wheels, trail legs) along the trail into DYN, all lowered into its pit when dug in.
+function gunMesh(k, v, S, pose, t, st, H, md, sel) {
+  const P = paintOf(k, S, st, t), col = P.burn ? P.col.map(q => q * 0.25) : P.col.map(q => q * (1 - P.ko * 0.3));
+  const r = gunAt(k, t); if (r && r.sink) H[11] -= r.sink;
+  drawCarriage(DYN, H, k, v, md.atgun, pose, t, col);
+  const shot = lastShot(k, t, 0), recoil = shot && t - shot.t < 0.3 ? (1 - (t - shot.t) / 0.3) * 0.55 : 0;
+  const ga = md.gunAt, G = mul(H, [1, 0, 0, ga[0] - recoil, 0, 1, 0, ga[1], 0, 0, 1, ga[2]]);
+  const U = { paint: P.col, veh: [P.scheme, P.burn, P.ko, (k * 7.31) % 10], hl: sel ? 1.18 : 1, phase: 0 };
+  return { H, Tm: null, G, draws: [{ o: md.hull, M: col4(H), zoff: 0, U }, { o: md.gunMesh, M: col4(G), zoff: ga[2], U }], U };
 }
 // A hatch at (x, y) on a roof at z: shut, a lid; open, the lid stands up behind it; head: eye
 // height of a man out of it (0: nobody), drawn as head and shoulders in his crew dress.
@@ -313,6 +327,7 @@ export function buildVehicles(C) {
     FR[k] = { pose, S, fr, st, sc, t };
     // shadows: a contact shadow under the hull and the cast shadow along the sun
     decRect(dec, A.shadow, x, y, g, c, s, L * 0.58, W * 0.6, SHM.on ? 0.5 : 0.6);
+    if (S.kind === 'atgun') { const r = gunAt(k, t); if (r && r.sink > 0.05) decRect(dec, A.shadow, x - c * 0.6 * sc, y - s * 0.6 * sc, g, c, s, 2.6 * sc, 1.9 * sc, 0.75); } // its pit (when the file has no excavation for it)
     if (!SHM.on) for (const f of [-0.3, 0, 0.3]) dec.push(x + c * L * f, y + s * L * f, g, (S.T + (v.turret ? v.turret.height_m * 0.6 : 0)) * sc, W * 0.5, W * 0.55, 0, 0, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.42);
     // side marker: an oval ring round the hull in the side's colour, as round the men
     const mc = SIDES[v.side % SIDES.length].marker;
@@ -459,7 +474,17 @@ export function drawVehicleOverlay(og) {
     const lenPx = v.hull.length_m * F.sc * cam.zoom, small = lenPx < 18, st = F.st;
     const mc = SIDES[v.side % SIDES.length].marker;
     const scr = (a, d) => { const p = project(x + Math.cos(a) * d, y + Math.sin(a) * d, g + 1); const dx = p[0] - sx, dy = p[1] - sy, l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
-    if (small) {
+    if (small && F.S.kind === 'atgun') { // a gun: barrel along its line, two trail legs, the wheels' axle
+      const [ax, ay] = scr(hd, 10), r = gunAt(k, F.t), tr = r && Number.isFinite(r.trail) ? r.trail : hd + Math.PI, spr = r && r.mode === 0 ? 0.08 : 0.45;
+      og.save(); og.translate(sx, sy); og.lineCap = 'round';
+      const leg = a => { const [lx, ly] = scr(a, 10); og.moveTo(0, 0); og.lineTo(lx * 11, ly * 11); };
+      for (const [w, c] of [[5, 'rgba(16,14,10,.9)'], [2.6, st.ko ? 'rgba(120,114,104,1)' : rgb(mc, 1, 1)]]) {
+        og.strokeStyle = c; og.lineWidth = w; og.beginPath(); og.moveTo(0, 0); og.lineTo(ax * 15, ay * 15); leg(tr + spr); leg(tr - spr);
+        const [bx, by] = scr(hd + Math.PI / 2, 10); og.moveTo(-bx * 6, -by * 6); og.lineTo(bx * 6, by * 6); og.stroke();
+      }
+      if (Selection.veh === k) { og.strokeStyle = 'rgba(236,227,204,.95)'; og.lineWidth = 1.2; og.beginPath(); og.arc(0, 0, 15, 0, 7); og.stroke(); }
+      og.restore();
+    } else if (small) {
       const [ax, ay] = scr(hd, 10), [bx, by] = [-ay, ax], hl = 10, hw = 6;
       og.save(); og.translate(sx, sy);
       og.beginPath(); og.moveTo(ax * hl + bx * hw, ay * hl + by * hw); og.lineTo(ax * hl - bx * hw, ay * hl - by * hw); og.lineTo(-ax * hl - bx * hw, -ay * hl - by * hw); og.lineTo(-ax * hl + bx * hw, -ay * hl + by * hw); og.closePath();
@@ -569,7 +594,7 @@ export function vehicleInspect(k, t) {
     ['Task', task ? task.why || '—' : '—'], ['Target', task ? TGT(task) : '—'],
     ['Last shot', lastShot ? `${fmtT(lastShot.t)} ${lastShot.round}` : '—'],
     ['Shot at', lastShot ? (lastShot.tk ? TGT({ tk: lastShot.tk, tid: lastShot.tid, tx: lastShot.ax, ty: lastShot.ay }) : `${Math.round(lastShot.ax)}, ${Math.round(lastShot.ay)}`) : '—'],
-    ['Movement', spd > 0.3 ? `${spd.toFixed(1)} m/s` : 'halted'], ['Position', p ? `${p[0].toFixed(0)}, ${p[1].toFixed(0)} m` : '—']];
+    ['Movement', spd > 0.3 ? `${spd.toFixed(1)} m/s` : 'halted'], ['Position', p ? `${p[0].toFixed(0)}, ${p[1].toFixed(0)} m` : '—'], ...gunRows(k, t)];
   // parts: tracks grouped, the rest one by one
   const parts = []; const trk = { O: 0, D: 0, X: 0 };
   v.components.forEach((c, j) => { const s = rec.comps[j] || 'O'; if (c[1] === 'Track') trk[s]++; else parts.push([PART(c[0]), s]); });
