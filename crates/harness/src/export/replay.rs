@@ -110,7 +110,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     let mut last_rec: Vec<Option<[i64; 5]>> = vec![None; np];
     let mut smoke_last: BTreeMap<i64, (f64, String)> = BTreeMap::new();
     let mut last_leader: Vec<i64> = vec![-2; sim.w.units.len()];
-    let ticks_per_s = (1.0 / sim.w.dt).round().max(1.0) as u64;
+    let ticks_per_s = rb_sim::experiment::ticks_per_s(&sim);
     let hz = o.hz as u64;
     let mut last_ev = 0;
     let mut first = true;
@@ -145,7 +145,8 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         (why, t)
     };
     let outcome = loop {
-        e.step(&mut sim);
+        // one tick and the end check (`Experiment::advance`); the terminal tick is sampled below
+        let end = e.advance(&mut sim);
         // Collect shot lines and hits every tick from the event log.
         let evs = &sim.w.log.events;
         for e in &evs[last_ev..] {
@@ -169,7 +170,6 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             if matches!(e, Event::Shot { .. } | Event::Detonation { .. } | Event::Hit { .. } | Event::NearMiss { .. } | Event::Grenade { .. } | Event::Smoke { .. } | Event::Wounded { .. }) { last_combat = sim.w.t; }
         }
         last_ev = evs.len();
-        let end = if sim.w.tick % ticks_per_s == 0 { rb_sim::outcome(&sim, sc, e.cfg.time_limit_s) } else { None };
         if sample_due(sim.w.tick, hz, ticks_per_s) || end.is_some() {
             let w = &sim.w;
             recs.clear();

@@ -5,7 +5,7 @@
 //! identify one experiment (P7): a surprising batch seed opened as a replay behaves the same.
 use crate::drills::Umpire;
 use crate::scenario::{Scenario, ScenarioConfig};
-use crate::stats::{self, RunSummary};
+use crate::stats::{self, Outcome, RunSummary};
 use crate::Sim;
 use rb_core::terrain::Terrain;
 
@@ -38,10 +38,29 @@ impl Experiment {
         sim
     }
 
-    /// One tick: the kernel, then the scheduled interventions due in it.
+    /// One tick: the kernel, then the scheduled interventions due in it. Raw stepping, for
+    /// probes that inspect a chosen time; a run to its end advances with [`Experiment::advance`].
     pub fn step(&self, sim: &mut Sim) {
         sim.step();
         self.umpire.step(sim);
+    }
+
+    /// Is the end checked after the tick just completed? Once a simulated second (every 10th
+    /// tick of 0.1 s).
+    pub fn end_check_due(sim: &Sim) -> bool { sim.w.tick % ticks_per_s(sim) == 0 }
+
+    /// The one owner of "advance a tick and check the end" (review 938cc52 §3): the kernel, the
+    /// interventions due in the tick, then, on a check tick, the end condition on the completed
+    /// tick. `Some(outcome)` once the run is over: the tick just completed is the last one, and a
+    /// caller that samples (a replay, a live client) samples it as the terminal state. Every way
+    /// of running a seed to its end goes through this, so they agree on the last tick.
+    pub fn advance(&self, sim: &mut Sim) -> Option<Outcome> {
+        self.step(sim);
+        if !Self::end_check_due(sim) { return None }
+        let t0 = sim.tic();
+        let o = crate::outcome(sim, &self.sc, self.cfg.time_limit_s);
+        sim.toc(crate::profile::Stage::Outcome, t0);
+        o
     }
 
     /// Run to the scenario's end; `profile`: per-stage timers (`Sim::prof`).
@@ -52,18 +71,14 @@ impl Experiment {
         if profile { sim.prof = Some(Box::default()); }
         let mut arrival = None;
         let o = loop {
-            self.step(&mut sim);
-            if sim.w.tick % 10 == 0 {
-                if arrival.is_none() {
-                    let (mut n, mut near) = (0, 0);
-                    for p in sim.w.persons.iter().filter(|p| p.side == sc.attacker && p.can_act()) { n += 1; near += p.pos.dist_le(sc.objective, stats::ARRIVAL_M) as usize; }
-                    if 2 * near >= n && n > 0 { arrival = Some(sim.w.t); }
-                }
-                let t0 = sim.tic();
-                let o = crate::outcome(&sim, sc, self.cfg.time_limit_s);
-                sim.toc(crate::profile::Stage::Outcome, t0);
-                if let Some(o) = o { break o }
+            let end = self.advance(&mut sim);
+            // arrival, sampled at the end-check rate (before 2026-12-10 inside the same check)
+            if arrival.is_none() && Self::end_check_due(&sim) {
+                let (mut n, mut near) = (0, 0);
+                for p in sim.w.persons.iter().filter(|p| p.side == sc.attacker && p.can_act()) { n += 1; near += p.pos.dist_le(sc.objective, stats::ARRIVAL_M) as usize; }
+                if 2 * near >= n && n > 0 { arrival = Some(sim.w.t); }
             }
+            if let Some(o) = end { break o }
         };
         let mut s = stats::summarise(&sim.w, &sim.stats, o, self.cfg.seed, start.elapsed().as_secs_f64());
         s.arrival_t = arrival;
@@ -72,3 +87,6 @@ impl Experiment {
         (sim, s)
     }
 }
+
+/// Ticks in a simulated second.
+pub fn ticks_per_s(sim: &Sim) -> u64 { (1.0 / sim.w.dt).round().max(1.0) as u64 }

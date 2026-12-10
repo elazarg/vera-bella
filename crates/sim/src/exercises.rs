@@ -346,10 +346,8 @@ fn state_of(p: &rb_core::person::Person) -> usize {
 
 /// Run one exercise to its end, recording the measures of [`ExRun`].
 pub fn run_exercise(sc: &Scenario, cfg: &ScenarioConfig, terrain: &Terrain) -> ExRun {
-    let w = (sc.build)(cfg, terrain);
-    let ctrls = crate::default_controllers(&w);
-    let mut sim = Sim::new(w, crate::default_models(), ctrls);
-    sim.policy.enabled = false;
+    let e = crate::experiment::Experiment { sc: sc.clone(), cfg: cfg.clone(), lod: false, umpire: Default::default() };
+    let mut sim = e.sim(terrain, false);
     let n = sim.w.persons.len();
     let side = |s: &Sim, i: usize| s.w.persons[i].side.0 as usize;
     // the assault unit: the attacker's unit holding an Assault or Move order (not a base of fire)
@@ -364,7 +362,7 @@ pub fn run_exercise(sc: &Scenario, cfg: &ScenarioConfig, terrain: &Terrain) -> E
     // out of the fight before the current tick (a man hit by this tick's fire still counts as a target)
     let mut down_prev = vec![false; n];
     let outcome = loop {
-        sim.step();
+        let end = e.advance(&mut sim);
         let t = sim.w.t;
         // new events since the last tick
         let seen_before = seen;
@@ -437,9 +435,7 @@ pub fn run_exercise(sc: &Scenario, cfg: &ScenarioConfig, terrain: &Terrain) -> E
             if r.entries[k].is_nan() && p.can_act() && sim.w.terrain.excavation_at(p.pos).is_some() { r.entries[k] = t; }
         }
         for (i, d) in down_prev.iter_mut().enumerate() { let p = &sim.w.persons[i]; *d = !p.can_act() || p.is_casualty(); }
-        if sim.w.tick % 10 == 0 {
-            if let Some(o) = crate::outcome(&sim, sc, cfg.time_limit_s) { break o }
-        }
+        if let Some(o) = end { break o }
     };
     r.outcome = outcome;
     r.duration_s = sim.w.t;

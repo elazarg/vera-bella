@@ -165,18 +165,14 @@ pub fn sample(sim: &rb_sim::Sim, scenario: &'static str, seed: u64) -> Sample {
 
 /// Run one scenario and seed, sampling at each time in `at` (stops at the scenario's end).
 pub fn run(sc: &Scenario, cfg: &ScenarioConfig, terrain: &rb_core::terrain::Terrain, lod: bool, at: &[f64]) -> Vec<(f64, Sample)> {
-    let mut w = (sc.build)(cfg, terrain);
-    w.log.verbose = false;
-    let ctrls = rb_sim::default_controllers(&w);
-    let mut sim = rb_sim::Sim::new(w, rb_sim::default_models(), ctrls);
-    sim.policy.enabled = lod;
+    let e = rb_sim::experiment::Experiment::resolve(sc, cfg, lod, &Default::default());
+    let mut sim = e.sim(terrain, false);
     let mut times: Vec<f64> = at.to_vec();
     times.sort_by(f64::total_cmp);
     let mut out = vec![];
     for &t in &times {
         while sim.w.t < t - 1e-9 {
-            sim.step();
-            if sim.w.tick % 10 == 0 && rb_sim::outcome(&sim, sc, cfg.time_limit_s).is_some() { return out }
+            if e.advance(&mut sim).is_some() { return out }
         }
         out.push((t, sample(&sim, sc.name, cfg.seed)));
     }

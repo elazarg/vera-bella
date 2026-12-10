@@ -24,6 +24,7 @@
 //! **Umpire.** The exercise controller may declare men casualties ([`Umpire`]): it sees truth
 //! (it is not in the units), but acts only on bodies (a wound from the body model, or death). The
 //! units learn of it as they would of a real casualty, by seeing him fall or hearing him call.
+use crate::experiment::Experiment;
 use crate::pack;
 use crate::scenario::*;
 use crate::scenarios::era1944::sides::{GER, US};
@@ -575,21 +576,18 @@ pub enum Phase { All, PreContact, InContact }
 /// measures need). `phases`: split the samples at the first shot (combat scenarios).
 pub fn run_measured(sc: &Scenario, cfg: &ScenarioConfig, terrain: &Terrain, side: Side, umpire: &Umpire, phases: bool) -> (RunSummary, Vec<(Phase, DrillMetrics)>) {
     let start = std::time::Instant::now();
-    let w = (sc.build)(cfg, terrain);
-    let ctrls = crate::default_controllers(&w);
-    let mut sim = Sim::new(w, crate::default_models(), ctrls);
-    sim.policy.enabled = false;
+    let e = Experiment { sc: sc.clone(), cfg: cfg.clone(), lod: false, umpire: umpire.clone() };
+    let mut sim = e.sim(terrain, false);
     let mut pre = Sampler::new(&sim.w, side);
     let mut post = Sampler::new(&sim.w, side);
-    let per_s = (1.0 / sim.w.dt).round().max(1.0) as u64;
+    let per_s = crate::experiment::ticks_per_s(&sim);
     let o = loop {
-        sim.step();
-        umpire.step(&mut sim);
+        let end = e.advance(&mut sim);
         let contact = phases && sim.stats.first_shot_t.is_some();
         let s = if contact { &mut post } else { &mut pre };
         s.tick(&sim);
         if sim.w.tick % per_s == 0 { s.second(&sim); }
-        if sim.w.tick % 10 == 0 { if let Some(o) = crate::outcome(&sim, sc, cfg.time_limit_s) { break o } }
+        if let Some(o) = end { break o }
     };
     pre.finish(&sim, o);
     post.finish(&sim, o);
@@ -600,19 +598,7 @@ pub fn run_measured(sc: &Scenario, cfg: &ScenarioConfig, terrain: &Terrain, side
 
 /// One run with the umpire and the full event log, for `rb trace` (no metrics).
 pub fn run_traced(sc: &Scenario, cfg: &ScenarioConfig, terrain: &Terrain, umpire: &Umpire, lod: bool) -> (Sim, RunSummary) {
-    let start = std::time::Instant::now();
-    let mut w = (sc.build)(cfg, terrain);
-    w.log.verbose = true;
-    let ctrls = crate::default_controllers(&w);
-    let mut sim = Sim::new(w, crate::default_models(), ctrls);
-    sim.policy.enabled = lod;
-    let o = loop {
-        sim.step();
-        umpire.step(&mut sim);
-        if sim.w.tick % 10 == 0 { if let Some(o) = crate::outcome(&sim, sc, cfg.time_limit_s) { break o } }
-    };
-    let r = crate::stats::summarise(&sim.w, &sim.stats, o, cfg.seed, start.elapsed().as_secs_f64());
-    (sim, r)
+    Experiment { sc: sc.clone(), cfg: cfg.clone(), lod, umpire: umpire.clone() }.run(terrain, true, false)
 }
 
 // ------------------------------------------------------------------ report
