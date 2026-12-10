@@ -226,3 +226,28 @@ later iterations, in this order:
    hand-off, meaning stable IDs, pending messages and campaign records (docs/01), waits until
    this proves interesting, because the scenario builders and `Sim::new` reassign IDs and seed
    beliefs.
+
+## 9. Backlog (found, not yet scheduled)
+
+- **Men walk through vehicles** (reported from the viewer, 2026-12-10). The viewer draws each
+  hull at its true size from the replay's `hull.length_m` and `width_m` (render/js/models.js), so
+  what is drawn is what the simulation holds.
+  - Movement of men on foot (`kernel.rs`, the step after `base_speed`) caps speed for slope,
+    vegetation, wire or lanes (`eng_cap` / `obstacle_speed`), walls (`walls::wall_cap`) and
+    cadence. It never checks a vehicle's footprint.
+  - Only the vehicle side handles it: a moving hull makes a man step aside, halts for a helpless
+    friend, or runs him over (kernel/platform.rs, "Men in its path"). Vehicles also keep apart
+    from each other.
+  - So a man's own route and step go straight through a halted or slow tank, an AT gun, or a
+    limber.
+  - Fix:
+    - treat each platform as a moving obstacle for men on foot: a capsule with its hull's length
+      and width plus ~0.3 m, the same `cap()` shape vehicles use against each other. Route round
+      it, and slide along it when blocked;
+    - keep the deliberate exceptions: crews mounting and dismounting at their door or hatch,
+      riders on the deck, a man at the hull to bang on the turret (reach 0.5 L + 2 m), and the
+      detachment at an AT gun's posts;
+    - a cheap path: test each man's step against the few platforms within ~10 m.
+  - Hull cover already counts for fire. This is the movement half.
+  - Check at the same time whether men keep any spacing from each other (docs/12 §1, "no men
+    packed like electrons").
