@@ -97,6 +97,15 @@ pub const FUTILE_PLACE_M: f64 = 40.0;
 pub const FLANK_MIN_M: f64 = 150.0;
 pub const FLANK_MAX_M: f64 = 400.0;
 pub const FLANK_S: f64 = 180.0;
+/// An enemy anti-tank gun (docs/21): remembered this long after it was last seen, s; we are in
+/// its arc within this of its trail's line, rad (a Pak 40's 32.5 deg carriage traverse and a
+/// margin); backing out of the arc goes this far back and as far to the side, m; the hull is
+/// turned to it when more than this off, rad (grade D).
+pub const ATG_MEMORY_S: f64 = 60.0;
+pub const ATG_ARC_RAD: f64 = 0.7;
+pub const ATG_BACK_M: f64 = 30.0;
+pub const ATG_FACE_RAD: f64 = 0.4;
+
 
 fn rank(r: SlotRole) -> u8 { match r { SlotRole::Commander => 0, SlotRole::Gunner => 1, SlotRole::Loader => 2, SlotRole::Driver => 3, SlotRole::BowGunner => 4, SlotRole::Passenger => 5 } }
 
@@ -349,7 +358,55 @@ impl Crew {
             self.target = Some(AimPoint::Contact(key));
             self.why = if r < 400.0 { "engage tank close" } else { "engage tank" };
         }
+        // An enemy anti-tank gun (docs/21), when no armour is engaged: seen, turn the front to it
+        // and put high explosive and the machine guns on it; lost from sight while we are in its
+        // arc and its gun beats our front, back out of the arc (reversing, front kept to it) and
+        // search its place with HE. Tank crews' practice against Pak (FM 17-30, 1942; Doubler,
+        // Closing with the Enemy, 1994; grade C for the practice, D for the figures).
+        let mut face_gun: Option<V2> = None;
+        if !fired && foe.is_none() {
+            let atg = obs.belief.vehicles.iter()
+                .filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && c.class == Some(rb_core::platform::PlatformClass::Gun) && !c.heard_only && (c.visible || t - c.last_seen < ATG_MEMORY_S))
+                .map(|c| (c.pos.dist(v.pos), c)).filter(|x| x.0 < HE_RANGE_M).min_by(|a, b| a.0.total_cmp(&b.0));
+            if let Some((r, c)) = atg {
+                let to_gun = (c.pos - v.pos).norm();
+                let bearing = to_gun.angle();
+                let in_arc = rb_core::geom::angle_diff(c.heading, (v.pos - c.pos).angle()).abs() < ATG_ARC_RAD;
+                let dangerous = v.foes.iter().find(|f| f.key == c.key).is_none_or(|f| f.it_beats_our_front);
+                let he = ready_gun.and_then(|g| round_of(g, &[RoundKind::He]).or_else(|| round_of(g, &[RoundKind::Ap, RoundKind::Apcr])).map(|rd| (g, rd)));
+                if !c.visible && in_arc && dangerous && v.can_move && !withdrawing && self.backing.is_none() {
+                    let across = V2::from_angle(c.heading).perp();
+                    let s = if (v.pos - c.pos).dot(across) >= 0.0 { 1.0 } else { -1.0 };
+                    let back = obs.map.clamp(v.pos - to_gun * ATG_BACK_M + across * (s * ATG_BACK_M));
+                    self.backing = Some((back, t + BACK_HOLD_S));
+                    self.why = "back out of an anti-tank gun's arc";
+                    acts.push(Act::Traverse(bearing));
+                    acts.push(Act::Drive { to: Some(back), speed: -1.0 });
+                    if let Some((g, rd)) = he { acts.push(Act::FireMount { mount: g as u8, at: AimPoint::Area(c.pos), round: Some(rd), rounds: 1 }); }
+                    self.target = Some(AimPoint::Area(c.pos));
+                    return acts
+                }
+                if c.visible && !hold_fire {
+                    acts.push(Act::Traverse(bearing));
+                    if !withdrawing { halt = true; }
+                    if v.can_move && !withdrawing && rb_core::geom::angle_diff(v.heading, bearing).abs() > ATG_FACE_RAD { face_gun = Some(c.pos); }
+                    if let Some((g, rd)) = he { acts.push(Act::FireMount { mount: g as u8, at: AimPoint::Area(c.pos), round: Some(rd), rounds: 1 }); fired = true; }
+                    if r < MG_RANGE_M {
+                        for (k, m) in v.mounts.iter().enumerate() {
+                            if m.gun || !m.ready || !m.usable || m.belt == 0 { continue }
+                            if let Some((h, half)) = m.arc { if rb_core::geom::angle_diff(bearing, h).abs() > half { continue } }
+                            let mut rng = crate::util::rng_for(obs, 60 + k as u64);
+                            acts.push(Act::FireMount { mount: k as u8, at: AimPoint::Area(c.pos), round: None, rounds: doc.burst(WeaponClass::Gpmg, &mut rng) });
+                            fired = true;
+                        }
+                    }
+                    self.target = Some(AimPoint::Area(c.pos));
+                    self.why = "HE and MG on an anti-tank gun";
+                }
+            }
+        }
         if !fired {
+
             // Infantry: the nearest seen; MGs, or HE at a group or a man under cover.
             let mut tgt = enemy_inf.iter().filter(|c| c.1 < HE_RANGE_M && !hold_fire).min_by(|a, b| a.1.total_cmp(&b.1)).copied();
             let mut shown = false;
@@ -461,8 +518,11 @@ impl Crew {
             drive_to = Some(to);
             self.why = "to its flank: our gun did nothing from here";
         }
+        // Turning the front to an anti-tank gun: a short pivot toward it.
+        if let Some(gp) = face_gun { drive_to = Some(obs.map.clamp(v.pos + (gp - v.pos).norm() * 4.0)); self.why = "turn the front to an anti-tank gun"; }
         let drive_to = drive_to;
         match drive_to {
+
             Some(p) if v.moving_to.is_none_or(|m| m.dist(p) > 2.0) => { acts.push(Act::Drive { to: Some(p), speed: 0.0 }); if self.why.is_empty() || self.why == "crew" || self.why == "watch" { self.why = "drive"; } }
             None if v.moving_to.is_some() && !v.reversing => acts.push(Act::Drive { to: None, speed: 0.0 }),
             _ => {}

@@ -300,3 +300,28 @@ lo = 0.0
 hi = 3.0
 source = "docs/13 §6.2: none of the three lost that afternoon"
 grade = "C"
+
+# La Fière, 6 June 1944 evening (docs/21 §6): the bridge held; all three tanks knocked out.
+[[run_limit]]
+scenario = "la-fiere"
+limit_s = 1800
+source = "docs/21 §6: the first attack (tanks and a company on the causeway) was beaten off within the hour; 30 min matches the gallery replay"
+
+[[band]]
+scenario = "la-fiere"
+metric = "attacker_fails"
+label = "la-fiere: the bridge holds"
+lo = 0.5
+hi = 1.0
+source = "docs/21 §6: Marshall, Night Drop; Dolan's letter (1959): held on 6 June (and through 9 June)"
+grade = "C"
+
+[[band]]
+scenario = "la-fiere"
+metric = "attacker_vehicles_lost"
+label = "la-fiere: French tanks lost (of 3)"
+lo = 1.5
+hi = 3.0
+source = "docs/21 §6: Dolan: all three knocked out (two by bazookas, the rest by the 57 mm; accounts differ, S)"
+grade = "C"
+

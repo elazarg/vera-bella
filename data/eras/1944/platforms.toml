@@ -574,3 +574,339 @@ components = [
 ]
 slots = []
 mounts = []
+
+# ======================================================================== towed anti-tank guns
+# docs/21-anti-tank-guns.md. Class "gun" with a `gun` table: served by a detachment on foot
+# (rb-sim `atgun`), not crewed aboard. The hull box is the shield, cradle and top carriage (the
+# trail legs are not a body); the box's front plate is the shield, its other faces the carriage
+# steel (a stand-in, as for the leFH 18 above: a bullet does not put the gun out, a shell or a
+# charge does). `slots` are the detachment's posts, in the order the men are numbered
+# (commander, layer, loader, ammunition numbers): the seat is where the man kneels, in the hull
+# frame (x toward the muzzle). The mount's `arc_deg` is the carriage's traverse either side of
+# the trail; beyond it the trail is swung (`gun.shift_deg_s`). Grades and sources per entry;
+# `gun` table fields (docs/21 §2):
+# - crew_full, min_men: the detachment and the fewest who can bring it into action or swing it
+#   (two men lift a trail end of these guns; grade D).
+# - emplace_s / limber_s: coming into action from the move / closing up (grade D: drill books
+#   give "about a minute" for an anti-tank gun with a trained detachment; FM 23-75, 1944, and
+#   the British 6-pdr drill; not checked to the page).
+# - shift_deg_s: swinging the trail with the full detachment (grade D: a 90-degree switch in
+#   ~30 s).
+# - dug_sink_m: how deep it sits in its pit when dug in (grade D: the shield top over the parapet).
+# - conceal_open: detection rate against a tank's for the gun still in the open: its frontal area
+#   (~1.5 m2 against ~5 m2 for a medium tank; derived, D); conceal_dug, conceal_camo: further
+#   factors in a pit and under nets and branches (grade T, set on drill-atgun-assault: a dug-in
+#   camouflaged gun is not found by tanks at 400-800 m until it fires).
+# - blast_mult, blast_s: muzzle blast and the dust raised by the muzzle brake give it away
+#   (grade T for the size; C for the effect: "the first shot gave its position away" is a
+#   standing complaint of anti-tank gunners, e.g. the Pak 40's muzzle brake dust).
+# - open_fire_m, effective_m: fire discipline under a hold-fire order (doctrine, grade D:
+#   German "Pak" teaching was to let tanks come close, open at 500-800 m or on a flank; US FM
+#   23-75 / FM 18-5 likewise held fire for close or flank shots).
+
+# 7.5 cm Pzgr. 39 from the Pak 40 (L/46): faster than the KwK 40 L/48's (790 against 750 m/s).
+# Penetration as published, 30 deg from vertical, German criterion (stricter than the US/UK 50 %
+# criterion of the pack's other tables by ~10 %; not converted, docs/21 §1); 2000 m extrapolated.
+[[round]]
+name = "7.5 cm Pzgr. 39 (Pak 40)"
+kind = "ap"
+calibre_mm = 75
+mass_kg = 6.8
+muzzle_v = 790.0
+bc_g1 = 1.3
+pen_mm = [[100, 108], [500, 96], [1000, 80], [1500, 64], [2000, 52]]
+pen_ref_deg = 30
+obliquity_exp = 1.0
+obliquity_exp_high = 1.4
+ricochet_deg = 65
+filler_kg = 0.018
+report_db = 182
+grade = "B"
+source = "en.wikipedia.org/wiki/7.5_cm_Pak_40 (mass, MV, penetration at 30 deg, 100-1500 m); 2000 m extrapolated D; bc_g1 D"
+
+[[round]]
+name = "7.5 cm Pzgr. 40 (Pak 40)"
+kind = "apcr"
+calibre_mm = 75
+mass_kg = 4.05
+muzzle_v = 990.0
+bc_g1 = 0.9
+pen_mm = [[100, 143], [500, 120], [1000, 97], [1500, 77], [2000, 60]]
+pen_ref_deg = 30
+obliquity_exp = 1.0
+obliquity_exp_high = 1.6
+ricochet_deg = 60
+report_db = 182
+grade = "B"
+source = "en.wikipedia.org/wiki/7.5_cm_Pak_40 (mass, MV, penetration at 30 deg, 100-1500 m); 2000 m extrapolated D; scarce in 1944"
+
+# 57 mm M86 APC (US 57 mm Gun M1, the 6-pounder): against vertical plate, US 50 % criterion.
+[[round]]
+name = "57 mm APC M86"
+kind = "ap"
+calibre_mm = 57
+mass_kg = 3.30
+muzzle_v = 823.0
+bc_g1 = 1.0
+pen_mm = [[100, 110], [500, 98], [1000, 85], [1500, 73], [2000, 64]]
+pen_ref_deg = 0
+obliquity_exp = 1.0
+obliquity_exp_high = 1.4
+ricochet_deg = 65
+filler_kg = 0.034
+report_db = 180
+grade = "B"
+source = "en.wikipedia.org/wiki/Ordnance_QF_6-pounder (US M86 APC: 3.30 kg, 823 m/s, 34 g Dunnite, penetration vs vertical plate 100-2000 m); bc_g1 D"
+
+# French 37 mm SA 18 L/21 (Renault R35, many H35/H39): a short infantry-support gun.
+[[round]]
+name = "37 mm APX SA 18 AP"
+kind = "ap"
+calibre_mm = 37
+mass_kg = 0.50
+muzzle_v = 388.0
+bc_g1 = 0.4
+pen_mm = [[100, 20], [500, 12], [1000, 8]]
+pen_ref_deg = 0
+obliquity_exp = 1.2
+obliquity_exp_high = 1.6
+ricochet_deg = 60
+report_db = 172
+grade = "D"
+source = "en.wikipedia.org/wiki/Renault_R35 ('only 12 mm at 500 m'); 100 and 1000 m, mass and MV (~388 m/s) recalled, D"
+
+[[round]]
+name = "37 mm SA 18 HE"
+kind = "he"
+calibre_mm = 37
+mass_kg = 0.555
+muzzle_v = 365.0
+bc_g1 = 0.4
+pen_mm = [[0, 5]]
+filler_kg = 0.03
+report_db = 172
+frag = { count = 120, mass_median_kg = 0.002, mass_logsd = 1.1, v0_mps = 1100, decay_m = 40, e_max_j = 1500, burst_height_m = 0.3, radius_m = 25 }
+grade = "D"
+source = "37 mm Mle 1916 HE family (~0.55 kg, ~30 g filler), recalled; fragments scaled from the 75 mm HE entries, D"
+
+# French 37 mm SA 38 L/33 (some H39): a longer gun, ~30 mm at 1 km.
+[[round]]
+name = "37 mm SA 38 AP"
+kind = "ap"
+calibre_mm = 37
+mass_kg = 0.70
+muzzle_v = 701.0
+bc_g1 = 0.5
+pen_mm = [[100, 45], [500, 38], [1000, 30]]
+pen_ref_deg = 0
+obliquity_exp = 1.2
+obliquity_exp_high = 1.6
+ricochet_deg = 60
+report_db = 174
+grade = "D"
+source = "en.wikipedia.org/wiki/Hotchkiss_H35 (SA 38: 30 mm at 1 km); 100 and 500 m, mass and MV recalled, D"
+
+# 7.5 cm Pak 40 (1,425 kg in action, 1.2-1.25 m high, 65 deg traverse, crew 6, 14 rds/min):
+# en.wikipedia.org/wiki/7.5_cm_Pak_40. Shield two spaced 4 mm plates (recalled, D: one 8 mm
+# plate here). Dispersion: H.Dv. 119/324 via panzerworld.com/german-gun-dispersion-and-accuracy,
+# KwK 40 L/48 Pzgr. 39 50 % zone 0.5 m wide x 0.6 m high at 1000 m -> sd ~0.4 mrad (B).
+[[platform]]
+name = "7.5 cm Pak 40"
+class = "gun"
+grade = "B"
+source = "en.wikipedia.org/wiki/7.5_cm_Pak_40 (mass, height, traverse, crew, rate); posts, box and components D (docs/21 §1)"
+hull = { length_m = 1.2, width_m = 2.0, height_m = 0.95, clearance_m = 0.25 }
+mobility = { road_mps = 0.0, cross_mps = 0.0, reverse_mps = 0.0, turn_deg_s = 0, turret_deg_s = 0, max_slope_deg = 0, accel_mps2 = 0.0, mass_t = 1.425, moving_db = 0, idle_db = 0 }
+plates = [
+  { part = "hull", face = "front", mm = 8, slope_deg = 20 },
+  { part = "hull", face = "side", mm = 10 },
+  { part = "hull", face = "rear", mm = 10 },
+  { part = "hull", face = "top", mm = 6 },
+  { part = "hull", face = "bottom", mm = 6 },
+]
+components = [
+  { name = "gun_breech", kind = "main_gun", part = "hull", at = [-0.3, 0.0, 0.85], radius_m = 0.3, p_kill = 0.6 },
+  { name = "recoil_system", kind = "main_gun", part = "hull", at = [0.3, 0.0, 0.8], radius_m = 0.2, p_kill = 0.5 },
+  { name = "sight", kind = "optics", part = "hull", at = [-0.1, 0.4, 1.05], radius_m = 0.1, p_kill = 0.5, external = true },
+  { name = "barrel", kind = "main_gun", part = "hull", at = [1.6, 0.0, 0.85], radius_m = 0.1, p_kill = 0.3, external = true },
+  { name = "wheel_left", kind = "track", part = "hull", at = [-0.1, 0.9, 0.4], radius_m = 0.4, p_kill = 0.3, external = true },
+  { name = "wheel_right", kind = "track", part = "hull", at = [-0.1, -0.9, 0.4], radius_m = 0.4, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "hull", seat = [-1.2, 0.85, 0.5], eye = [-1.2, 0.85, 1.0], exit_s = 1 },
+  { role = "gunner", part = "hull", seat = [-0.9, 0.45, 0.5], eye = [-0.9, 0.45, 1.0], exit_s = 1 },
+  { role = "loader", part = "hull", seat = [-0.9, -0.45, 0.5], eye = [-0.9, -0.45, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-2.0, -0.9, 0.5], eye = [-2.0, -0.9, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-2.6, 0.9, 0.5], eye = [-2.6, 0.9, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-3.2, -0.6, 0.5], eye = [-3.2, -0.6, 1.0], exit_s = 1 },
+]
+mounts = [
+  { name = "7.5 cm Pak 40 L/46", part = "hull", at = [2.6, 0.0, 0.85], arc_deg = 32.5, operator = "gunner", loader = "loader", gun = { rounds = [["7.5 cm Pzgr. 39 (Pak 40)", 24], ["7.5 cm Pzgr. 40 (Pak 40)", 4], ["7.5 cm Sprgr. 34", 12]], load_s = 4.0, lay_s = 3.0 }, dispersion_mrad = 0.4 },
+]
+gun = { crew_full = 6, min_men = 2, emplace_s = 60, limber_s = 60, shift_deg_s = 3.0, dug_sink_m = 0.5, conceal_open = 0.3, conceal_dug = 0.3, conceal_camo = 0.3, blast_mult = 30, blast_s = 6, open_fire_m = 600, effective_m = 1200 }
+
+# US 57 mm Gun M1 (the 6-pounder; 1,215 kg, 90 deg traverse, 15 rds/min, crew 6 serving of a
+# 10-man squad in 1944): en.wikipedia.org/wiki/Ordnance_QF_6-pounder. No HE in Normandy (M303
+# authorised March 1944, issued after the campaign: same page). Shield ~6 mm (D).
+[[platform]]
+name = "57 mm Gun M1"
+class = "gun"
+grade = "B"
+source = "en.wikipedia.org/wiki/Ordnance_QF_6-pounder (mass, traverse, rate, crew, no HE in June 1944); posts, box and components D (docs/21 §1)"
+hull = { length_m = 1.1, width_m = 1.9, height_m = 0.95, clearance_m = 0.3 }
+mobility = { road_mps = 0.0, cross_mps = 0.0, reverse_mps = 0.0, turn_deg_s = 0, turret_deg_s = 0, max_slope_deg = 0, accel_mps2 = 0.0, mass_t = 1.215, moving_db = 0, idle_db = 0 }
+plates = [
+  { part = "hull", face = "front", mm = 6, slope_deg = 15 },
+  { part = "hull", face = "side", mm = 10 },
+  { part = "hull", face = "rear", mm = 10 },
+  { part = "hull", face = "top", mm = 6 },
+  { part = "hull", face = "bottom", mm = 6 },
+]
+components = [
+  { name = "gun_breech", kind = "main_gun", part = "hull", at = [-0.3, 0.0, 0.85], radius_m = 0.25, p_kill = 0.6 },
+  { name = "recoil_system", kind = "main_gun", part = "hull", at = [0.3, 0.0, 0.8], radius_m = 0.2, p_kill = 0.5 },
+  { name = "sight", kind = "optics", part = "hull", at = [-0.1, 0.35, 1.05], radius_m = 0.1, p_kill = 0.5, external = true },
+  { name = "barrel", kind = "main_gun", part = "hull", at = [1.5, 0.0, 0.85], radius_m = 0.08, p_kill = 0.3, external = true },
+  { name = "wheel_left", kind = "track", part = "hull", at = [-0.1, 0.85, 0.4], radius_m = 0.38, p_kill = 0.3, external = true },
+  { name = "wheel_right", kind = "track", part = "hull", at = [-0.1, -0.85, 0.4], radius_m = 0.38, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "hull", seat = [-1.2, 0.8, 0.5], eye = [-1.2, 0.8, 1.0], exit_s = 1 },
+  { role = "gunner", part = "hull", seat = [-0.9, 0.45, 0.5], eye = [-0.9, 0.45, 1.0], exit_s = 1 },
+  { role = "loader", part = "hull", seat = [-0.9, -0.45, 0.5], eye = [-0.9, -0.45, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-2.0, -0.85, 0.5], eye = [-2.0, -0.85, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-2.6, 0.85, 0.5], eye = [-2.6, 0.85, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-3.2, -0.6, 0.5], eye = [-3.2, -0.6, 1.0], exit_s = 1 },
+]
+mounts = [
+  { name = "57 mm Gun M1", part = "hull", at = [2.3, 0.0, 0.85], arc_deg = 45, operator = "gunner", loader = "loader", gun = { rounds = [["57 mm APC M86", 40]], load_s = 3.5, lay_s = 3.0 }, dispersion_mrad = 0.4 },
+]
+gun = { crew_full = 6, min_men = 2, emplace_s = 45, limber_s = 45, shift_deg_s = 3.5, dug_sink_m = 0.5, conceal_open = 0.3, conceal_dug = 0.3, conceal_camo = 0.3, blast_mult = 25, blast_s = 5, open_fire_m = 400, effective_m = 900 }
+
+# US 3-inch Gun M5 on carriage M6 (2,210 kg, 45 deg traverse, crew 9, 12 rds/min): fires the 76 mm
+# M62 APC and M42A1 HE of the M4A3(76)W (same projectiles, 792 m/s):
+# en.wikipedia.org/wiki/3-inch_gun_M5. Too heavy to manhandle far (it comes out of the physics).
+[[platform]]
+name = "3-inch Gun M5"
+class = "gun"
+grade = "B"
+source = "en.wikipedia.org/wiki/3-inch_gun_M5 (mass, traverse, crew, rate, MV, M62 table as the pack's 76 mm M62); posts, box, components D (docs/21 §1)"
+hull = { length_m = 1.4, width_m = 2.2, height_m = 1.1, clearance_m = 0.3 }
+mobility = { road_mps = 0.0, cross_mps = 0.0, reverse_mps = 0.0, turn_deg_s = 0, turret_deg_s = 0, max_slope_deg = 0, accel_mps2 = 0.0, mass_t = 2.21, moving_db = 0, idle_db = 0 }
+plates = [
+  { part = "hull", face = "front", mm = 8, slope_deg = 25 },
+  { part = "hull", face = "side", mm = 12 },
+  { part = "hull", face = "rear", mm = 12 },
+  { part = "hull", face = "top", mm = 6 },
+  { part = "hull", face = "bottom", mm = 6 },
+]
+components = [
+  { name = "gun_breech", kind = "main_gun", part = "hull", at = [-0.4, 0.0, 1.0], radius_m = 0.3, p_kill = 0.6 },
+  { name = "recoil_system", kind = "main_gun", part = "hull", at = [0.3, 0.0, 0.95], radius_m = 0.25, p_kill = 0.5 },
+  { name = "sight", kind = "optics", part = "hull", at = [-0.2, 0.45, 1.2], radius_m = 0.1, p_kill = 0.5, external = true },
+  { name = "barrel", kind = "main_gun", part = "hull", at = [2.0, 0.0, 1.0], radius_m = 0.1, p_kill = 0.3, external = true },
+  { name = "wheel_left", kind = "track", part = "hull", at = [-0.1, 1.0, 0.45], radius_m = 0.45, p_kill = 0.3, external = true },
+  { name = "wheel_right", kind = "track", part = "hull", at = [-0.1, -1.0, 0.45], radius_m = 0.45, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "hull", seat = [-1.4, 0.95, 0.5], eye = [-1.4, 0.95, 1.0], exit_s = 1 },
+  { role = "gunner", part = "hull", seat = [-1.0, 0.5, 0.5], eye = [-1.0, 0.5, 1.0], exit_s = 1 },
+  { role = "loader", part = "hull", seat = [-1.0, -0.5, 0.5], eye = [-1.0, -0.5, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-2.2, -1.0, 0.5], eye = [-2.2, -1.0, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-2.8, 1.0, 0.5], eye = [-2.8, 1.0, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-3.4, -0.8, 0.5], eye = [-3.4, -0.8, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-4.0, 0.8, 0.5], eye = [-4.0, 0.8, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-4.4, -0.8, 0.5], eye = [-4.4, -0.8, 1.0], exit_s = 1 },
+  { role = "passenger", part = "hull", seat = [-4.8, 0.8, 0.5], eye = [-4.8, 0.8, 1.0], exit_s = 1 },
+]
+mounts = [
+  { name = "3-inch Gun M5", part = "hull", at = [3.4, 0.0, 1.0], arc_deg = 22.5, operator = "gunner", loader = "loader", gun = { rounds = [["76 mm APC M62", 30], ["76 mm HE M42A1", 20]], load_s = 4.5, lay_s = 3.5 }, dispersion_mrad = 0.35 },
+]
+gun = { crew_full = 9, min_men = 3, emplace_s = 90, limber_s = 90, shift_deg_s = 2.0, dug_sink_m = 0.6, conceal_open = 0.4, conceal_dug = 0.3, conceal_camo = 0.3, blast_mult = 30, blast_s = 6, open_fire_m = 600, effective_m = 1200 }
+
+# ============================================================ captured French light tanks (1944)
+# Panzer-Ersatz-Abteilung 100 in the Cotentin (La Fiere, 6-9 June 1944) had mostly Renault R35
+# (14 per en.wikipedia.org/wiki/Renault_R35, tagged unsourced) and some Hotchkiss H38/H39, with a
+# Somua and a Char B1 (forum lists, S). Both are two-man tanks with a one-man cast turret: the
+# commander lays, loads and fires the 37 mm and the coaxial MAC 31 (the catalogue's MG 34 stands
+# in), the driver drives. Cast armour (quality 0.9). Positions D, scaled from drawings.
+
+# Renault R35 (Pz.Kpfw. 35R 731(f)): 10.6 t, 4.02 x 1.87 x 2.13 m, 20 km/h road, 14 km/h across
+# country, 43 mm maximum (32-43 mm hull front, 40 sides, 32 rear, APX-R turret 40, recalled D).
+[[platform]]
+name = "Renault R35 (f)"
+class = "tank"
+grade = "C"
+source = "en.wikipedia.org/wiki/Renault_R35 (mass, size, speeds, crew, gun); plate split by face recalled D; positions D"
+hull = { length_m = 4.02, width_m = 1.87, height_m = 1.05, clearance_m = 0.35 }
+turret = { length_m = 1.35, width_m = 1.3, height_m = 0.73, ring_x_m = 0.2 }
+mobility = { road_mps = 5.6, cross_mps = 3.0, reverse_mps = 1.5, turn_deg_s = 20, turret_deg_s = 12, max_slope_deg = 30, accel_mps2 = 0.5, mass_t = 10.6, moving_db = 104, idle_db = 88, breach = { hedge = 15.0 }, fuel = { capacity_l = 166, road_l_km = 1.2, cross_l_km = 2.0, idle_l_h = 4 } }
+plates = [
+  { part = "hull", face = "front", mm = 40, slope_deg = 30, quality = 0.9 },
+  { part = "hull", face = "side", mm = 40, slope_deg = 0, quality = 0.9 },
+  { part = "hull", face = "rear", mm = 32, slope_deg = 20, quality = 0.9 },
+  { part = "hull", face = "top", mm = 25 },
+  { part = "hull", face = "bottom", mm = 10 },
+  { part = "turret", face = "front", mm = 40, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "side", mm = 40, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "rear", mm = 40, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "top", mm = 25 },
+]
+components = [
+  { name = "ammo", kind = "ammo", part = "hull", at = [0.2, -0.5, 0.7], radius_m = 0.35, p_kill = 1.0, p_fire = 0.4 },
+  { name = "fuel", kind = "fuel", part = "hull", at = [-1.2, 0.5, 0.8], radius_m = 0.45, p_kill = 1.0, p_fire = 0.5 },
+  { name = "engine", kind = "engine", part = "hull", at = [-1.3, -0.2, 0.85], radius_m = 0.5, p_kill = 0.5, p_fire = 0.15 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [1.5, 0.0, 0.7], radius_m = 0.4, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.2, 0.0, 0.35], radius_m = 0.2, p_kill = 0.5 },
+  { name = "track_left", kind = "track", part = "hull", at = [0.0, 0.8, 0.4], radius_m = 0.6, p_kill = 0.3, external = true },
+  { name = "track_right", kind = "track", part = "hull", at = [0.0, -0.8, 0.4], radius_m = 0.6, p_kill = 0.3, external = true },
+  { name = "cupola", kind = "optics", part = "turret", at = [-0.3, 0.0, 0.8], radius_m = 0.12, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.2, 0.0, -0.35], eye = [0.0, 0.0, 0.6], hatch = true, eye_open_z = 2.55, exit_s = 8, ports = [[0, 30, 1.0], [0, 8, 1.5]] },
+  { role = "driver", part = "hull", seat = [1.1, 0.35, 0.6], eye = [1.4, 0.35, 1.25], hatch = true, exit_s = 8, ports = [[0, 25, 1.0]] },
+]
+mounts = [
+  { name = "37 mm SA 18 L/21", part = "turret", at = [0.75, 0.05, 0.35], operator = "commander", loader = "commander", gun = { rounds = [["37 mm APX SA 18 AP", 42], ["37 mm SA 18 HE", 58]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.6 },
+  { name = "coax MAC 31", part = "turret", at = [0.7, -0.15, 0.35], operator = "commander", mg = { weapon = "MG 34", rounds = 2400 }, dispersion_mrad = 1.0 },
+]
+
+# Hotchkiss H39 (Pz.Kpfw. 38H 735(f)): ~12.1 t, 4.22 x 1.95 x 2.15 m, 36.5 km/h road; 45 mm
+# cast hull and turret; SA 38 L/33 in late hulls (en.wikipedia.org/wiki/Hotchkiss_H35).
+[[platform]]
+name = "Hotchkiss H39 (f)"
+class = "tank"
+grade = "C"
+source = "en.wikipedia.org/wiki/Hotchkiss_H35 (mass, size, road speed, armour 45 mm, crew, SA 38); cross-country speed and positions D"
+hull = { length_m = 4.22, width_m = 1.95, height_m = 1.07, clearance_m = 0.35 }
+turret = { length_m = 1.35, width_m = 1.3, height_m = 0.73, ring_x_m = 0.1 }
+mobility = { road_mps = 10.1, cross_mps = 4.5, reverse_mps = 1.5, turn_deg_s = 20, turret_deg_s = 12, max_slope_deg = 30, accel_mps2 = 0.6, mass_t = 12.1, moving_db = 106, idle_db = 90, breach = { hedge = 15.0 }, fuel = { capacity_l = 207, road_l_km = 1.6, cross_l_km = 2.6, idle_l_h = 5 } }
+plates = [
+  { part = "hull", face = "front", mm = 45, slope_deg = 30, quality = 0.9 },
+  { part = "hull", face = "side", mm = 40, slope_deg = 0, quality = 0.9 },
+  { part = "hull", face = "rear", mm = 40, slope_deg = 20, quality = 0.9 },
+  { part = "hull", face = "top", mm = 20 },
+  { part = "hull", face = "bottom", mm = 10 },
+  { part = "turret", face = "front", mm = 45, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "side", mm = 40, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "rear", mm = 40, slope_deg = 20, quality = 0.9 },
+  { part = "turret", face = "top", mm = 20 },
+]
+components = [
+  { name = "ammo", kind = "ammo", part = "hull", at = [0.2, -0.5, 0.7], radius_m = 0.35, p_kill = 1.0, p_fire = 0.4 },
+  { name = "fuel", kind = "fuel", part = "hull", at = [-1.3, 0.5, 0.8], radius_m = 0.45, p_kill = 1.0, p_fire = 0.5 },
+  { name = "engine", kind = "engine", part = "hull", at = [-1.4, -0.2, 0.85], radius_m = 0.5, p_kill = 0.5, p_fire = 0.15 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [1.6, 0.0, 0.7], radius_m = 0.4, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.2, 0.0, 0.35], radius_m = 0.2, p_kill = 0.5 },
+  { name = "track_left", kind = "track", part = "hull", at = [0.0, 0.85, 0.4], radius_m = 0.6, p_kill = 0.3, external = true },
+  { name = "track_right", kind = "track", part = "hull", at = [0.0, -0.85, 0.4], radius_m = 0.6, p_kill = 0.3, external = true },
+  { name = "cupola", kind = "optics", part = "turret", at = [-0.3, 0.0, 0.8], radius_m = 0.12, p_kill = 0.3, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.2, 0.0, -0.35], eye = [0.0, 0.0, 0.6], hatch = true, eye_open_z = 2.55, exit_s = 8, ports = [[0, 30, 1.0], [0, 8, 1.5]] },
+  { role = "driver", part = "hull", seat = [1.2, 0.35, 0.6], eye = [1.5, 0.35, 1.25], hatch = true, exit_s = 8, ports = [[0, 25, 1.0]] },
+]
+mounts = [
+  { name = "37 mm SA 38 L/33", part = "turret", at = [0.9, 0.05, 0.35], operator = "commander", loader = "commander", gun = { rounds = [["37 mm SA 38 AP", 50], ["37 mm SA 18 HE", 50]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.5 },
+  { name = "coax MAC 31", part = "turret", at = [0.85, -0.15, 0.35], operator = "commander", mg = { weapon = "MG 34", rounds = 2400 }, dispersion_mrad = 1.0 },
+]

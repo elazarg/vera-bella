@@ -62,7 +62,8 @@ pub fn crew_rep(w: &World, pl: &Platform) -> Option<PersonId> {
 
 /// A crewman's view of his vehicle (rb-core `VehicleView`).
 pub fn vehicle_view(w: &World, id: PersonId) -> Option<VehicleView> {
-    let a = w.aboard_of(id)?;
+    // A towed gun's detachment on foot see their gun (docs/21).
+    let Some(a) = w.aboard_of(id) else { return super::atgun::gun_view(w, id) };
     let pl = w.platform(a.platform);
     let ty = w.catalogue.platform(pl.ty);
     let slot = &ty.slots[a.slot as usize];
@@ -80,7 +81,7 @@ pub fn vehicle_view(w: &World, id: PersonId) -> Option<VehicleView> {
     Some(VehicleView { platform: pl.id, type_name: ty.name, class: ty.class, slot: a.slot, role: slot.role, pos: pl.pos, heading: pl.heading,
         turret_bearing: pl.turret_bearing(), speed: pl.speed, moving_to: pl.move_to, hatch_open: pl.hatch_open[a.slot as usize], has_hatch: slot.hatch,
         can_move: pl.can_move(ty), gun_ok: pl.gun_ok(ty), burning: pl.burning.is_some(), knocked_out: pl.knocked_out, crew, mounts, coarse: pl.coarse,
-        length_m: ty.hull.length_m, width_m: ty.hull.width_m, hit_at: pl.hits.last().map(|h| h.t), perforated_at: pl.hits.iter().rev().find(|h| h.perforated).map(|h| h.t), turretless: ty.turret.is_none(), reversing: pl.reversing, foes })
+        length_m: ty.hull.length_m, width_m: ty.hull.width_m, hit_at: pl.hits.last().map(|h| h.t), perforated_at: pl.hits.iter().rev().find(|h| h.perforated).map(|h| h.t), turretless: ty.turret.is_none(), reversing: pl.reversing, foes, gun: None })
 }
 
 /// Line-of-sight resistance of a face of a vehicle type to round `r` struck square on in the
@@ -104,7 +105,7 @@ fn ap_rounds(cat: &rb_core::data::Catalogue, ty: &PlatformType) -> Vec<RoundType
 /// The crew's judgement of each enemy vehicle they believe in (rb-core `FoeAssessment`): a type
 /// they have recognised is judged by its armour and gun at its range; an unrecognised one is
 /// taken to be beatable and harmless to the front.
-fn assess_foes(w: &World, id: PersonId, pl: &Platform, ty: &PlatformType) -> Vec<rb_core::control::FoeAssessment> {
+pub(super) fn assess_foes(w: &World, id: PersonId, pl: &Platform, ty: &PlatformType) -> Vec<rb_core::control::FoeAssessment> {
     let me = w.person(id);
     let cat = &w.catalogue;
     let ours: Vec<&RoundType> = ap_rounds(cat, ty).into_iter().map(|r| cat.round(r)).collect();
@@ -149,6 +150,8 @@ impl Sim {
     /// Acts that only a man aboard (or boarding) can make; refuses what a man aboard cannot do.
     /// Returns true if the act was handled here.
     pub(super) fn platform_act(&mut self, who: PersonId, act: &Act) -> bool {
+        // A towed gun's detachment act on it from their posts (docs/21, `atgun`).
+        if self.w.aboard_of(who).is_none() && self.gun_act(who, act) { return true }
         let aboard = self.w.aboard_of(who);
         match *act {
             Act::Board { platform, slot } => { self.board(who, platform, slot); true }
@@ -247,10 +250,11 @@ impl Sim {
         }
     }
 
-    fn fire_mount(&mut self, who: PersonId, m: usize, at: AimPoint, round: Option<RoundTypeId>, rounds: u32) {
+    pub(super) fn fire_mount(&mut self, who: PersonId, m: usize, at: AimPoint, round: Option<RoundTypeId>, rounds: u32) {
         let t = self.w.t;
-        let Some(a) = self.w.aboard_of(who) else { return self.refuse(who, "not aboard") };
-        let pid = a.platform;
+        // A man serving a towed gun on foot (docs/21): its layer and the loading by the men left.
+        let served = if self.w.aboard_of(who).is_none() { super::atgun::serve(&self.w, who) } else { None };
+        let Some(pid) = self.w.aboard_of(who).map(|a| a.platform).or(served.map(|s| s.0)) else { return self.refuse(who, "not aboard") };
         let pl = self.w.platform(pid);
         let ty = self.w.catalogue.platform(pl.ty).clone();
         if m >= ty.mounts.len() { return self.refuse(who, "no such mount") }
@@ -258,7 +262,8 @@ impl Sim {
         let is_gun = matches!(mt.armament, Armament::Gun { .. });
         if pl.destroyed { return self.refuse(who, "vehicle wrecked") }
         if is_gun && !pl.gun_ok(&ty) { return self.refuse(who, "gun out of action") }
-        let Some(op) = pl.crew[mt.operator].filter(|&o| able(self.w.person(o)) && self.w.aboard_of(o).is_some()) else { return self.refuse(who, "nobody at the gun") };
+        if let Some(g) = &pl.gun { if g.mode != GunMode::InAction { return self.refuse(who, "not in action") } if pl.slew_to.is_some() { return self.refuse(who, "shifting the trail") } }
+        let Some(op) = served.map(|s| s.1).or(pl.crew[mt.operator]).filter(|&o| able(self.w.person(o)) && (served.is_some() || self.w.aboard_of(o).is_some())) else { return self.refuse(who, "nobody at the gun") };
         if self.w.person(op).nerve.state == NerveState::Broken { return self.refuse(who, "gunner broken") }
         let Some((aim2, h, _target_pl)) = self.mount_aim(who, at) else { return self.refuse(who, "unknown contact") };
         let g0 = self.w.ground_at(pl.pos);
@@ -334,7 +339,7 @@ impl Sim {
             / handling * (1.0 + 0.5 * opp.nerve.suppression.min(4.0));
         let range_est = range * (1.0 + ms.range_err).max(0.3);
         let aim = aim2.with_z(self.w.ground_at(aim2) + h);
-        let loader_f = match mt.loader.and_then(|l| pl.crew[l]) { Some(l) if able(self.w.person(l)) && self.w.aboard_of(l).is_some() => 1.0 / self.w.person(l).body.capacities.weapon_handling().max(0.3), _ => 2.5 };
+        let loader_f = if let Some(s) = served { s.2 / self.w.person(op).body.capacities.weapon_handling().max(0.3) } else { match mt.loader.and_then(|l| pl.crew[l]) { Some(l) if able(self.w.person(l)) && self.w.aboard_of(l).is_some() => 1.0 / self.w.person(l).body.capacities.weapon_handling().max(0.3), _ => 2.5 } };
         let req = MountShot { shooter: op, platform: pid, weapon: weapon.clone(), weapon_id: wid, muzzle, aim, range_est_m: range_est, sd_mrad: sd, rounds: n, burst_step_mrad: 1.0, impact_fuze: kind == Some(RoundKind::He) };
         let mut rng = self.rng(&[tag::PLATFORM, self.w.tick, pid.0 as u64, m as u64]);
         let t0 = self.tic();
@@ -566,6 +571,7 @@ impl Sim {
             }
         }
         for i in 0..self.w.platforms.len() { self.platform_move(i, dt); }
+        self.guns_step(dt);
         // Fires and knock-outs.
         for i in 0..self.w.platforms.len() {
             let pid = self.w.platforms[i].id;
@@ -585,7 +591,8 @@ impl Sim {
             }
             let pl = &self.w.platforms[i];
             let ty = self.w.catalogue.platform(pl.ty);
-            let ko = pl.destroyed || pl.burning.is_some() || (!pl.target && ((!pl.can_move(ty) && !pl.gun_ok(ty)) || able_aboard(&self.w, pl) == 0));
+            // A served gun is out when wrecked or its gun is (its men may leave and come back).
+            let ko = pl.destroyed || pl.burning.is_some() || (!pl.target && pl.gun.is_some() && !pl.gun_ok(ty)) || (!pl.target && pl.gun.is_none() && ((!pl.can_move(ty) && !pl.gun_ok(ty)) || able_aboard(&self.w, pl) == 0));
             if ko && !pl.knocked_out {
                 self.w.platforms[i].knocked_out = true;
                 self.w.platforms[i].move_to = None;

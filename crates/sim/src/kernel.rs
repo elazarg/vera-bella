@@ -11,6 +11,7 @@ mod walls;
 pub mod platform;
 pub mod platform_route;
 mod platform_senses;
+pub mod atgun;
 /// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
 pub use rb_senses::par;
 use rb_core::belief::{ContactKey, FriendStatus};
@@ -872,7 +873,7 @@ impl Sim {
             }
             Act::March { to, speed } => self.march(who, to, speed),
             Act::Strike { at } => self.strike(who, at),
-            Act::Board { .. } | Act::Dismount | Act::Hatch(_) | Act::Drive { .. } | Act::Traverse(_) | Act::FireMount { .. } => self.refuse(who, "no vehicle"),
+            Act::Board { .. } | Act::Dismount | Act::Hatch(_) | Act::Drive { .. } | Act::Traverse(_) | Act::FireMount { .. } | Act::Emplace(_) => self.refuse(who, "no vehicle"),
             Act::Ranks(fall_in) => { self.w.person_mut(who).nerve.out_of_ranks = !fall_in; }
             Act::SwitchWeapon => {
                 // Sling one weapon, take up the other (a Panzerfaust's sight raised and armed, a

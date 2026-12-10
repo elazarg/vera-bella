@@ -81,6 +81,11 @@ pub struct PlatformDef {
     pub target: bool,
     /// Fitted with an infantry telephone on the hull (docs/15).
     pub phone: bool,
+    /// A towed gun (docs/21): limbered (on the move) rather than in action; dug into a gun pit
+    /// (a pit is dug at its place); camouflaged.
+    pub limbered: bool,
+    pub dug_in: bool,
+    pub camouflaged: bool,
     pub orders: Vec<OrderDef>,
     pub timetable: Vec<(f64, OrderDef)>,
 }
@@ -1114,7 +1119,7 @@ fn outcome(c: &Ctx, t: &'static Table) -> Result<OutcomeDef> {
 fn platforms(c: &Ctx, t: &'static Table) -> Vec<PlatformDef> {
     c.ok(tables(t, "platform", "scenario")).unwrap_or_default().into_iter().filter_map(|(pc, p)| {
         let pc = pc.replacen("scenario.", "", 1);
-        c.only(p, &["label", "type", "side", "at", "facing", "name", "quality", "crew", "hatch_open", "crew_weapon", "target", "phone", "order", "orders", "timetable"], &pc);
+        c.only(p, &["label", "type", "side", "at", "facing", "name", "quality", "crew", "hatch_open", "crew_weapon", "target", "phone", "limbered", "dug_in", "camouflaged", "order", "orders", "timetable"], &pc);
         c.ok((|| {
             let at = c.point_at(p, "at", &pc)?;
             let facing = c.facing_at(p, "facing", at, &pc)?;
@@ -1138,6 +1143,9 @@ fn platforms(c: &Ctx, t: &'static Table) -> Vec<PlatformDef> {
                 crew_weapon: opt_str(p, "crew_weapon", &pc)?,
                 target: read::opt_bool(p, "target", &pc)?,
                 phone: read::opt_bool(p, "phone", &pc)?,
+                limbered: read::opt_bool(p, "limbered", &pc)?,
+                dug_in: read::opt_bool(p, "dug_in", &pc)?,
+                camouflaged: read::opt_bool(p, "camouflaged", &pc)?,
                 orders, timetable,
             })
         })())

@@ -1,0 +1,141 @@
+# drill-atgun-assault: a tank platoon attacks across open fields toward a screened anti-tank gun
+# (docs/21 §5.2). A US 57 mm M1, dug in and camouflaged in open fields, with a rifle squad prone
+# beside it to protect it, holds fire until the tanks are inside 400 m (its opening range) or show
+# a flank; three Pz IV H advance 1,200 m from the north with a German platoon behind them. Read
+# with `rb run --log`: range at the gun's first shot, tanks knocked out by it, whether and when
+# the tanks see it (after its first shot), their reaction (front to it, HE and MG on it, backing
+# out of its arc), and whether the crew stays at the gun.
+order = 329
+title = "Tank platoon against a screened anti-tank gun"
+subtitle = "57 mm M1 dug in with a rifle squad, three Pz IV and a platoon"
+section = "drill"
+group = "Vehicles"
+summary = "Training field: three Pz IV and a German platoon advance 1,200 m on a dug-in, camouflaged 57 mm gun with a rifle squad beside it; it holds fire to 400 m"
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[points]
+gun = [1000, 300]
+
+[map]
+size_m = [2000, 1700]
+cell_m = 4
+relief = "open_field"
+
+[[platform]]
+label = "57 mm M1"
+type = "57 mm Gun M1"
+side = "us"
+at = [1000, 300]
+facing = "north"
+dug_in = true
+camouflaged = true
+order = { task = "defend", pos = [1000, 300], fire_at_will = false }
+
+[[force]]
+label = "Rifle squad"
+side = "us"
+name = "1st Squad"
+echelon = "squad"
+formation = "line"
+interval_m = 5
+at = [1040, 310]
+facing = "north"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [1040, 312]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [1046, 312]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [1052, 312]
+posture = "prone"
+
+[[force.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 260
+at = [960, 312]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [954, 312]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [948, 312]
+posture = "prone"
+
+[[platform]]
+label = "Pz IV 1"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [900, 1500]
+facing = "south"
+order = { task = "move", to = [900, 380], formation = "line" }
+
+[[platform]]
+label = "Pz IV 2"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [1000, 1520]
+facing = "south"
+order = { task = "move", to = [1000, 380], formation = "line" }
+
+[[platform]]
+label = "Pz IV 3"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [1100, 1500]
+facing = "south"
+order = { task = "move", to = [1100, 380], formation = "line" }
+
+[[force]]
+label = "Grenadiers"
+unit = "german_platoon"
+name = "1. Zug"
+at = [1000, 1620]
+facing = "south"
+frontage_m = 150
+order = { task = "assault", obj = "gun" }
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = "gun"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.3 }
+
+[[outcome.end]]
+label = "gun position taken"
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 60, at_least = 4 }
+clear = { side = "defender", within_m = 120 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

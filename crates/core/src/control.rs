@@ -161,6 +161,35 @@ pub struct VehicleView {
     /// own drill knowledge of armour and guns): per contact, can our best armour-piercing round
     /// defeat its front at its range, can it defeat its side, and can its gun defeat our front.
     pub foes: Vec<FoeAssessment>,
+    /// A towed gun's detachment on foot (docs/21): what its men know of their gun; None aboard
+    /// a vehicle.
+    pub gun: Option<GunView>,
+}
+
+/// A towed gun as its detachment knows it (docs/21-anti-tank-guns.md): its mode, the carriage's
+/// traverse about the trail's bearing (the vehicle's heading), the men at their posts, his post.
+#[derive(Clone, Debug)]
+pub struct GunView {
+    pub mode: crate::platform::GunMode,
+    pub dug_in: bool,
+    /// Trail being swung to a new bearing.
+    pub shifting: bool,
+    /// Being moved by hand.
+    pub pushing: bool,
+    /// Men serving it now, and its full detachment and the fewest who can work it.
+    pub servers: u8,
+    pub crew_full: u8,
+    pub min_men: u8,
+    /// Half width of the carriage's traverse, rad.
+    pub arc_half: f64,
+    /// His post (world) and whether he is at it.
+    pub post: V2,
+    pub at_post: bool,
+    /// Fire discipline from the type (`GunSpec`): open on armour within, take a flank within, m.
+    pub open_fire_m: f64,
+    pub effective_m: f64,
+    /// When it last fired.
+    pub last_fired: crate::Time,
 }
 
 /// The crew's judgement of an enemy vehicle (docs/14 §3): recognised by type when seen, with
@@ -239,6 +268,10 @@ pub enum Act {
     /// A man of a formed body falls in (true) or leaves the ranks for cover in loose order
     /// (false), on his officer's word (rb-doctrine `close_order`; `Nerve::out_of_ranks`).
     Ranks(bool),
+    /// A towed gun's detachment (docs/21): bring the gun he serves into action (true: trails
+    /// spread, spades in) or limber it up to move (false). Takes the gun type's time, longer
+    /// with fewer men at their posts.
+    Emplace(bool),
 }
 impl Act {
     /// Short name of the act's kind (event log).
@@ -251,7 +284,7 @@ impl Act {
             Act::March { .. } => "march", Act::Strike { .. } => "strike",
             Act::Board { .. } => "board", Act::Dismount => "dismount", Act::Hatch(_) => "hatch", Act::Drive { .. } => "drive",
             Act::Traverse(_) => "traverse", Act::FireMount { .. } => "fire mount", Act::SwitchWeapon => "switch weapon",
-            Act::Ranks(_) => "ranks",
+            Act::Ranks(_) => "ranks", Act::Emplace(_) => "emplace",
         }
     }
 }

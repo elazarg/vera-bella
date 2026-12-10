@@ -24,6 +24,7 @@ use rb_core::org::{Billet, Echelon};
 use rb_core::{Rng, Time};
 use std::sync::Arc;
 
+pub mod atgun;
 mod clearing;
 mod close_order;
 pub mod company;
@@ -237,6 +238,8 @@ pub struct Soldier {
     pub hunt: tank::TankHunt,
     /// A man with a demolition charge and an enemy gun cleared of its crew (idle otherwise).
     pub demo: demolition::Demolition,
+    /// A towed gun's detachment, and infantry guarding a gun (docs/21; idle otherwise).
+    pub gun: atgun::GunDrill,
     /// Infantry with and against tanks (docs/15; idle without vehicles).
     pub coop: coop::Coop,
     /// Commander above platoon holding a plan for his sub-units (docs/16; idle without one).
@@ -257,6 +260,7 @@ impl Soldier {
             crew: Default::default(),
             hunt: Default::default(),
             demo: Default::default(),
+            gun: Default::default(),
             coop: Default::default(),
             log: util::ReasonLog::default(),
         }
@@ -275,7 +279,11 @@ impl Controller for Soldier {
             self.command.on_refused(obs);
         }
         // Aboard a vehicle: the crew drill alone (docs/14).
-        if let Some(v) = obs.vehicle {
+        // A towed gun's detachment on foot: the gun drill while they serve it (docs/21); a man
+        // who leaves it falls through to the infantry layers.
+        if let Some((v, g)) = obs.vehicle.and_then(|v| v.gun.as_ref().map(|g| (v, g))) {
+            if let Some(acts) = self.gun.step(obs, v, g) { self.log.note(obs.t, self.gun.why); return acts; }
+        } else if let Some(v) = obs.vehicle {
             let acts = self.crew.step(obs, v, &self.doc);
             self.log.note(obs.t, self.crew.why);
             return acts;
@@ -320,6 +328,7 @@ impl Controller for Soldier {
         if tanks_about {
             let interval = obs.me.weapon.map_or(5.0, |c| self.doc.fire_interval_s(c, false));
             self.coop.cover_fire(obs, &sit, &mut plan, interval);
+            self.gun.guard(obs, &sit, &mut plan, interval);
         }
         self.individual.grenade_caution(obs, &mut plan);
         self.individual.incoming(obs, &mut plan);
@@ -356,6 +365,7 @@ impl Controller for Soldier {
     fn reason(&self) -> &str { self.log.last }
     fn active_order(&self) -> Option<u64> { self.individual.active_order() }
     fn vehicle_task(&self) -> Option<(&'static str, Option<rb_core::control::AimPoint>)> {
+        if self.gun.commanding { return Some((self.gun.why, self.gun.target)) }
         if self.crew.commanding && self.crew.bailed.is_none() { Some((self.crew.why, self.crew.target)) } else { None }
     }
 }

@@ -461,7 +461,8 @@ fn platform(w: &mut World, pd: &PlatformDef, cfg: &ScenarioConfig) {
     let q = c.quality(side);
     let pid = PlatformId(w.platforms.len() as u32);
     let name = pd.name.or((!pd.label.is_empty()).then_some(pd.label)).map(str::to_string).unwrap_or_else(|| format!("{} {}", ty.name, pid.0 + 1));
-    let weapon = pd.crew_weapon.unwrap_or(if pd.side == 0 { "M1A1 Thompson" } else { "MP 40" });
+    // A towed gun's detachment carry rifles and carbines (docs/21), a vehicle crew machine pistols.
+    let weapon = pd.crew_weapon.unwrap_or(match (ty.gun.is_some(), pd.side == 0) { (true, true) => "M1 carbine", (true, false) => "Kar 98k", (false, true) => "M1A1 Thompson", (false, false) => "MP 40" });
     let n = if pd.target { 0 } else { pd.crew.map_or(ty.slots.len(), |k| (k as usize).min(ty.slots.len())) };
     // Seats filled in order of importance: commander, driver, gunner, loader, the rest.
     let rank = |r: SlotRole| match r { SlotRole::Commander => 0, SlotRole::Driver => 1, SlotRole::Gunner => 2, SlotRole::Loader => 3, _ => 4 };
@@ -484,6 +485,29 @@ fn platform(w: &mut World, pd: &PlatformDef, cfg: &ScenarioConfig) {
         }
     }
     pl.unit = Some(u);
+    // A towed gun (docs/21): its detachment stand at their posts on foot, kneeling, not aboard; the
+    // gun limbered or in action, dug into a gun pit, camouflaged.
+    if let (Some(spec), true) = (ty.gun, pl.gun.is_some()) {
+        let dug = pd.dug_in && !pd.limbered;
+        if let Some(gs) = pl.gun.as_mut() {
+            if pd.limbered { gs.mode = GunMode::Limbered; }
+            gs.camouflaged = pd.camouflaged;
+            gs.dug_in = dug;
+        }
+        if dug {
+            pl.sink_m = spec.dug_sink_m.v();
+            w.terrain.excavations.push(rb_core::terrain::Excavation::gun_pit(pd.at));
+        }
+        let men: Vec<(usize, rb_core::PersonId)> = pl.crew.iter_mut().enumerate().filter_map(|(s, c)| c.take().map(|id| (s, id))).collect();
+        for (s, id) in men {
+            let at = pl.to_world(&ty, Part::Hull, ty.slots[s].seat).xy();
+            let pm = w.person_mut(id);
+            pm.pos = at; pm.posture = Posture::Kneeling; pm.facing = pd.facing;
+        }
+        w.platforms.push(pl);
+        give(w, u, &pd.orders, true, pd.at, pd.facing);
+        return;
+    }
     if pd.hatch_open { for (s, sl) in ty.slots.iter().enumerate() { if sl.hatch && sl.role == SlotRole::Commander { pl.hatch_open[s] = true; } } }
     w.aboard.resize(w.persons.len(), None);
     for (s, c) in pl.crew.iter().enumerate() {

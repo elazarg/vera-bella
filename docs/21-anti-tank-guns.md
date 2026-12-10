@@ -1,0 +1,174 @@
+# 21. Towed anti-tank guns
+
+A towed anti-tank gun is a platform of class `gun` (docs/14) served by a detachment **on foot**:
+the men are not aboard, they kneel at posts behind the shield, and the kernel counts who is at
+his post. Everything a gun does (its rate of fire, coming into action, swinging the trail, being
+pushed) follows from how many men are serving it and from their bodies (docs/19). The 1944 pack
+has the German 7.5 cm Pak 40, the US 57 mm M1 (the British 6-pounder) and the US 3-inch M5, and,
+for La Fière, the captured French Renault R35 and Hotchkiss H39 light tanks.
+
+## 1. The guns (data/eras/1944/platforms.toml)
+
+| | Pak 40 | 57 mm M1 | 3-inch M5 |
+|---|---|---|---|
+| mass in action | 1,425 kg | 1,215 kg | 2,210 kg |
+| traverse (carriage) | 65° (±32.5°) | 90° (±45°) | 45° (±22.5°) |
+| detachment serving / full | 6 | 6 (of a 10-man squad) | 9 |
+| rate (practical) | 14/min → load 4.0 s | 15/min → 3.5 s | 12/min → 4.5 s |
+| rounds | Pzgr. 39 (790 m/s), Pzgr. 40 APCR, Sprgr. 34 HE | M86 APC (823 m/s), no HE in June 1944 | M62 APC, M42A1 HE (the 76 mm M1's) |
+| penetration | 108/96/80/64 mm at 100/500/1000/1500 m, 30° (German criterion) | 110/98/85/73/64 mm at 100-2000 m, 0° | as the pack's 76 mm M62 |
+| shield | 8 mm, 20° (two 4 mm spaced plates in fact) | 6 mm | 8 mm |
+
+Sources and grades are on each entry: mass, traverse, crew, rate, muzzle velocity and penetration
+from the guns' standard references (Wikipedia's articles, which cite Hogg, Gander and Chamberlain,
+and the US TM 9-1900 / FM 23-75), grade B; the Pak 40 dispersion (0.4 mrad sd) from the H.Dv.
+119/324 50 % zones for the KwK 40 (panzerworld.com, B). The German penetration criterion is
+stricter than the US/UK 50 % one by about 10 %; it is not converted (the Pz IV's KwK 40 tables
+are in the same form). The 57 mm had no HE in Normandy: the M303 HE was authorised in March 1944
+and reached units after the campaign.
+
+**The box.** The hull box is the shield, cradle and top carriage (~1.2 m deep, 2 m wide, 0.95 m
+high, 0.25 m off the ground, so its top is at 1.2 m: the Pak 40's height). Its front plate is the
+shield: rifle and MG fire from in front stops on it (`Ballistics` tests every vehicle box on every
+ray; a man kneeling behind it is screened), from the side or behind it is open. The trail legs
+are not a body. Components: breech and recoil system (`main_gun`), the sight (`optics`), the
+barrel and the two wheels (external). A bullet does not put a gun out; a shell or a charge does
+(the leFH 18's rule, docs/14).
+
+**The posts.** `slots` are posts in the hull frame, in the order the detachment is numbered:
+commander (No. 1), layer (gunner), loader, then ammunition numbers. A man is "at his post"
+within 2.5 m of it.
+
+## 2. The gun in the kernel (crates/sim/src/kernel/atgun.rs)
+
+`GunSpec` (data, `gun = {...}` on the platform) and `GunState` (per gun: mode, dug in,
+camouflaged, servers, pushing, shifting since):
+
+- **Modes.** `Limbered` (trail closed: it can be pushed, not fired), `Emplacing` (coming into
+  action), `InAction`, `Limbering`. `Act::Emplace(true/false)` from the man leading the detachment
+  starts the change; it takes `emplace_s` / `limber_s` (60 s Pak 40, 45 s 57 mm, 90 s 3-inch,
+  grade D: "about a minute" with a trained detachment) × crew_full / men at their posts, and
+  limbering a dug-in gun × 1.5 (getting the spades and the trail out of the pit). Below `min_men`
+  (2, 3 for the 3-inch) the clock stops.
+- **Rate of fire.** The loading time is the mount's `load_s` × a factor of the men at their posts:
+  4+ men 1.0, three 1.2, two 1.6, one man alone 3.0 (he loads and lays; grade D, after the 6-pdr
+  drill's numbers). The layer is the man in the Gunner billet if he serves, else whoever serves.
+  Losing loaders slows the gun; losing the layer moves the sight to another man.
+- **Traverse and the trail.** A target beyond `arc_half` of the trail's line needs the trail
+  swung: `Act::Traverse(bearing)`. After `SPADES_OUT_S` (5 s, ×2 dug in) the gun turns at
+  `shift_deg_s` × men/full (×0.5 in a pit), the men serving going round with it; it cannot fire
+  while shifting. Pak 40: 3°/s with six men, a 90° switch in ~35 s.
+- **Manhandling** (`Act::Drive` while limbered). The men's push: 300 N each sustained (Snook &
+  Ciriello 1991, initial push forces of men for a few metres; grade B), less 40 % at full fatigue,
+  times their mobility (wounds). The resistance: m g (C_rr + slope), C_rr 0.03 road, 0.05 track,
+  0.10 field (Wong 2001, pneumatic tyres on soil, D). Not enough to start it (×1.5 breakaway from
+  rest): it does not move ("too heavy to move here"). Moving, the speed is the power the men can
+  give (half their critical power at 25 % efficiency) over the resistance, at most 1 m/s. Each man
+  is debited the work (docs/19 `book_work`), so a long push tires them. A Pak 40 with six fresh men
+  moves at ~0.6-0.8 m/s across a field; with three it stalls on an upslope; the 3-inch with nine
+  barely moves across a field.
+- **Dug in.** A gun placed `dug_in` sits `dug_sink_m` (0.5 m) down in a gun pit (the terrain's
+  `Excavation::gun_pit`): its box and sight are lowered (the frame's `sink_m`), so it shows only the
+  shield's top over the parapet.
+- **Being seen** (`platform_senses.rs`). A gun's detection rate is a tank's × `conceal_open` (0.3:
+  its frontal area ~1.5 m² against ~5 m²), × `conceal_dug` (0.3) in a pit, × `conceal_camo` (0.3)
+  under nets and branches; firing, the rate is × `blast_mult` (25-30) for `blast_s` (5-6 s): the
+  muzzle blast and the dust raised by the muzzle brake give it away. A dug-in, camouflaged gun is
+  about 1/40 of a tank to find; after a shot, a little less visible than a tank firing.
+
+A gun is knocked out when wrecked, burning or its gun destroyed, not when its men leave it (it
+can be served again). The men are persons on foot: they are hit by small arms (except through
+the shield), fragments and blast like anyone, and their nerve is their own.
+
+## 3. The detachment's drill (crates/doctrine/src/atgun.rs)
+
+A man whose unit owns a gun (and who is not aboard anything) gets the gun drill (`GunDrill`):
+
+- **To his post**, rushing under fire; there he kneels facing the line of fire (the No. 1 stands in
+  a pit to see over the parapet).
+- **Nerve.** Pinned: flat at his post (not serving: the gun slows or stops). Falling back or
+  broken: he leaves the gun, and the infantry layers take him. A crew under HE and MG "bails out"
+  by its men's nerve, not by a rule.
+- **The No. 1** (the man leading the unit, by succession) brings the gun into action at its
+  order's place (pushing it there if it is limbered; given up after 30 s without headway), then:
+  - **Fire discipline.** Under a hold-fire order (`fire_at_will = false`) he opens on a tank
+    showing its flank within `effective_m` (1,200 m Pak 40, 900 m 57 mm) or on any tank inside
+    `open_fire_m` (600 m / 400 m), grade D after German Pak teaching and FM 23-75. Once the gun has
+    fired (or is spotted) it engages every tank in range. Targets: the nearest, a front weighted
+    ×1.5; faces its rounds do not beat are not fired at beyond 300 m. APCR first under 500 m.
+  - Beyond the carriage's traverse he has the trail swung.
+  - **Spotted.** After firing, rounds on the gun or a tank's gun turned on it (within 0.25 rad)
+    mean it has been found. With nothing it may shoot at, he limbers up and displaces 60 m back
+    from the threat to cover within 30 m of that point, then comes into action again.
+  - At will and with no armour in range, HE at groups of enemy infantry (three within 15 m) within
+    800 m.
+- **Guarding the gun** (`GunDrill::guard`). Riflemen and gunners defending within 120 m of a
+  friendly gun they know of turn their fire on enemy infantry seen within 100 m of it.
+
+## 4. Tanks against an anti-tank gun (crates/doctrine/src/tank.rs)
+
+The tank crew's drill (docs/14, docs/15) is extended, not replaced: when no enemy armour is the
+target and an enemy gun is believed within HE range (seen, or seen in the last 60 s):
+
+- seen: the turret is put on it, the tank halts, turns its front to it (more than 0.4 rad off),
+  fires HE (AP if it has no HE) and its machine guns at it (within MG range);
+- not seen now, but we are within its arc (0.7 rad of its line of fire) and it beats our front:
+  the tank reverses 30 m back and 30 m out of the arc, front kept to it, searching its place with
+  HE, and holds that position 60 s (the existing back-off).
+
+Gun crews are persons, so the old rules (HE on infantry, MG at men) still apply to them.
+
+## 5. Drills (training field)
+
+1. `drill-atgun-column`: a dug-in, camouflaged Pak 40 and 57 mm M1 under hold fire; a column of
+   three tanks (Shermans, Pz IV H) crosses 600 m ahead on a road, flank on. Reads: time to the
+   first shot, rounds to the first hit, tanks lost, whether the column finds the gun.
+2. `drill-atgun-assault`: three Pz IV and a platoon advance 1,200 m on a dug-in, camouflaged 57
+   mm with a rifle squad beside it; opening range 400 m. Expected (grade D, practice: a concealed gun opening at
+   400 m gets one or two tanks before it is found): at least one tank more often than not
+   (drills are not in the validation registry; read with `rb run --log`).
+3. `drill-atgun-displace`: a Pak 40 and a 3-inch M5 in the open fire on a side-on target at 900 m
+   and are answered by tank HE from 1 km; with nothing left to shoot they limber up and push back
+   to cover 60 m behind. Reads: time to limber, push speed, men hit, crew staying.
+
+Measured numbers: see §7.
+
+## 6. La Fière, 6 June 1944 (`la-fiere`)
+
+Co. A, 1/505th PIR (Dolan) with men of the 507th holds the east end of the La Fière bridge over
+the flooded Merderet against the first German counter-attack from Cauquigny: two R35 and a
+Hotchkiss of Pz.Ers.Abt. 100 leading a company of the 1057th Grenadier Regiment along the ~450 m
+causeway. A 57 mm gun dug in at the bend of the road ~140 m behind the bridge, bazooka teams on
+both sides of the road at the bridge, riflemen along the bank and in the manoir. Historically all
+three tanks were knocked out (accounts differ between bazookas and the 57 mm) and the attack
+failed. Bands (validation.toml, grade C): the bridge holds (attacker fails ≥ 0.5), German tanks
+lost 1.5-3 of 3. Run limit 30 min.
+
+**Mines: TODO.** The anti-tank mine necklace across the road 15-20 m beyond the bridge is not in
+the scenario: the mines subsystem (docs/20-obstacles-engineers.md) did not exist when it was
+built. The TODO is marked in the scenario header.
+
+The R35 and H39 (grade C): cast armour 40-45 mm (quality 0.9), a one-man turret (the commander
+lays, loads and fires the 37 mm and its coaxial MG, whose MAC 31 the MG 34 stands in for), the
+R35's short SA 18 (12 mm at 500 m: it cannot hurt a tank, it fires HE at men) and the H39's SA 38.
+
+## 7. Results
+
+(See the commit messages of this work for the measured runs; summary filled in below as runs
+are made.)
+
+## 8. Replay fields (render/SCHEMA.md)
+
+- `platforms[k].gun` (static, towed guns only): `{arc_deg, crew_full, detachment: [person
+  index, …]}`: the carriage's traverse either side of the trail and the men of its detachment in
+  post order (No. 1, layer, loader, ammunition numbers). The detachment are drawn as figures (they
+  are never listed in a `pstat` seat).
+- `pgun` = `[[t, k, mode, trail_bearing, dug_in, sink_m, [serving person indices], last_fired,
+  pushing, slew_to], …]`, written at the 1 s samples when anything changes: `mode` 0 limbered, 1
+  emplacing, 2 in action, 3 limbering; `trail_bearing` (rad) the direction the trail points (the
+  barrel's line is `ptrack`'s heading, the trail opposite); `sink_m` how far down in its pit;
+  `last_fired` the time of its last round (-1 none: the muzzle flash and dust are drawn for
+  `blast_s` after it; shots are also in `pshots`); `pushing` 1 while the men push it; `slew_to`
+  the bearing the trail is being swung to, or null.
+- Its task and target are in `ptask` (the No. 1's: "gun: hold fire", "gun: flank shot", "gun:
+  swing the trail", "gun: spotted: limber up and displace", …).

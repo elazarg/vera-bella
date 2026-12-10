@@ -129,11 +129,17 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     // written when they change: render/SCHEMA.md `ptask`.
     let mut ptask: Vec<String> = vec![];
     let mut ptask_last: Vec<String> = vec![];
+    // Towed guns (docs/21): mode, trail, pit, the men serving, last round, written when they
+    // change: render/SCHEMA.md `pgun`.
+    let mut pgun: Vec<String> = vec![];
+    let mut pgun_last: Vec<String> = vec![];
     // A vehicle's current target as [kind, id, x, y]: "v" a vehicle (platform index), "p" a
     // person (index), "a" a point, "" none.
     let vtarget = |sim: &rb_sim::Sim, k: usize| -> (&'static str, Option<(&'static str, i64, f64, f64)>) {
         let w = &sim.w;
-        let Some((why, tgt)) = w.platforms[k].crew.iter().flatten().find_map(|c| sim.controllers[c.0 as usize].vehicle_task()) else { return ("", None) };
+        // (a towed gun: its detachment on foot, docs/21)
+        let gun_men: Vec<rb_core::PersonId> = match (&w.platforms[k].gun, w.platforms[k].unit) { (Some(_), Some(u)) => w.unit(u).members.clone(), _ => vec![] };
+        let Some((why, tgt)) = w.platforms[k].crew.iter().flatten().chain(gun_men.iter()).find_map(|c| sim.controllers[c.0 as usize].vehicle_task()) else { return ("", None) };
         let t = tgt.map(|a| match a {
             rb_core::control::AimPoint::Area(p) => ("a", -1, p.x, p.y),
             rb_core::control::AimPoint::Contact(key) => match rb_core::platform::key_platform(key) {
@@ -267,6 +273,14 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                     let rec = format!("{:.1},[{}],[{}],\"{}\",[{}],{}", (p.speed * 2.0).round() / 2.0, crew.join(","), hatch.join(","), comps, ammo.join(","), fuel);
                     if rec != pstat_last[k] { pstat.push(format!("[{:.1},{},{}]", w.t, k, rec)); pstat_last[k] = rec; }
                 }
+                pgun_last.resize(w.platforms.len(), String::new());
+                for (k, p) in w.platforms.iter().enumerate() {
+                    let Some(g) = &p.gun else { continue };
+                    let srv: Vec<String> = rb_sim::kernel::atgun::servers(w, p).iter().map(|m| m.0.to_string()).collect();
+                    let rec = format!("{},{:.2},{},{:.2},[{}],{:.1},{},{}", g.mode.code(), rb_core::geom::angle_diff(p.heading + std::f64::consts::PI, 0.0), g.dug_in as u8, p.sink_m, srv.join(","),
+                        if p.last_fired > -1e8 { p.last_fired } else { -1.0 }, g.pushing as u8, p.slew_to.map_or("null".to_string(), |b| format!("{b:.2}")));
+                    if rec != pgun_last[k] { pgun.push(format!("[{:.1},{},{}]", w.t, k, rec)); pgun_last[k] = rec; }
+                }
             }
             if !o.no_legacy {
                 write!(s, "{{\"t\":{:.1},\"p\":[", sim.w.t).unwrap();
@@ -323,7 +337,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     ev2.pop();
     let (msgs, reasons, trace) = trace_json(w, &orders0);
     write!(s, "],\"msgs\":[{msgs}],\"reasons\":[{reasons}],\"trace\":[{trace}]").unwrap();
-    if !w.platforms.is_empty() { write!(s, ",{},\"pshots\":[{}],\"pstat\":[{}],\"ptask\":[{}]", platforms_json(w, &ptrack), pshots.join(","), pstat.join(","), ptask.join(",")).unwrap(); }
+    if !w.platforms.is_empty() { write!(s, ",{},\"pshots\":[{}],\"pstat\":[{}],\"ptask\":[{}],\"pgun\":[{}]", platforms_json(w, &ptrack), pshots.join(","), pstat.join(","), ptask.join(","), pgun.join(",")).unwrap(); }
     write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, esc(sc.name), esc(sc.summary), sim.w.t).unwrap();
     (s, sim, outcome)
 }
@@ -355,8 +369,14 @@ fn platforms_json(w: &rb_core::World, ptrack: &[String]) -> String {
         let slots: Vec<String> = ty.slots.iter().map(|sl| format!("[\"{}\",\"{:?}\",[{:.2},{:.2},{:.2}],{},{:.2}]", esc(sl.role.name()), sl.part, sl.seat.x, sl.seat.y, sl.seat.z, sl.hatch, sl.eye_open_z)).collect();
         let mounts: Vec<String> = ty.mounts.iter().map(|m| format!("[\"{}\",\"{:?}\",[{:.2},{:.2},{:.2}],\"{}\"]", esc(m.name), m.part, m.at.x, m.at.y, m.at.z, match m.armament { rb_core::platform::Armament::Gun { .. } => "gun", rb_core::platform::Armament::Mg { .. } => "mg" })).collect();
         let state = if p.destroyed { "destroyed" } else if p.burning.is_some() { "burning" } else if p.knocked_out { "knocked_out" } else { "running" };
-        write!(s, "{{\"name\":\"{}\",\"type\":\"{}\",\"class\":\"{}\",\"side\":{},\"hull\":{{\"length_m\":{:.2},\"width_m\":{:.2},\"height_m\":{:.2},\"clearance_m\":{:.2}}},\"turret\":{},\"crew\":[{}],\"components\":[{}],\"hits\":[{}],\"state\":\"{}\",\"slots\":[{}],\"mounts\":[{}]}},",
-            esc(&p.name), esc(ty.name), esc(ty.class.name()), p.side.0, ty.hull.length_m, ty.hull.width_m, ty.hull.height_m, ty.hull.clearance_m, tur, crew.join(","), comps.join(","), hits.join(","), state, slots.join(","), mounts.join(",")).unwrap();
+        // A towed gun (docs/21): carriage traverse, its detachment (person indices, post order).
+        let gun = match (ty.gun, p.unit, &p.gun) {
+            (Some(spec), Some(u), Some(_)) => format!(",\"gun\":{{\"arc_deg\":{:.1},\"crew_full\":{},\"detachment\":[{}]}}", ty.mounts.first().map_or(0.0, |m| m.arc_half.to_degrees()), spec.crew_full,
+                w.unit(u).members.iter().map(|m| m.0.to_string()).collect::<Vec<_>>().join(",")),
+            _ => String::new(),
+        };
+        write!(s, "{{\"name\":\"{}\",\"type\":\"{}\",\"class\":\"{}\",\"side\":{},\"hull\":{{\"length_m\":{:.2},\"width_m\":{:.2},\"height_m\":{:.2},\"clearance_m\":{:.2}}},\"turret\":{},\"crew\":[{}],\"components\":[{}],\"hits\":[{}],\"state\":\"{}\",\"slots\":[{}],\"mounts\":[{}]{}}},",
+            esc(&p.name), esc(ty.name), esc(ty.class.name()), p.side.0, ty.hull.length_m, ty.hull.width_m, ty.hull.height_m, ty.hull.clearance_m, tur, crew.join(","), comps.join(","), hits.join(","), state, slots.join(","), mounts.join(","), gun).unwrap();
     }
     s.pop();
     write!(s, "],\"ptrack\":[{}]", ptrack.join(",")).unwrap();

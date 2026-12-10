@@ -217,6 +217,75 @@ pub struct PlatformType {
     pub mobility: Mobility,
     /// Grade T placeholder values (no source yet) are in this type.
     pub placeholder: bool,
+    /// A towed gun served by a detachment on foot (docs/21): None for vehicles and crewless guns.
+    pub gun: Option<GunSpec>,
+}
+
+/// A towed gun served by its detachment on foot (docs/21-anti-tank-guns.md): its men are not
+/// aboard (`World::aboard`) but serve it from their posts (`slots`: the seat is the man's place
+/// in the hull frame, kneeling beside or behind the shield). The hull box is the shield, cradle
+/// and carriage; the trail is not modelled as a body. What it takes to bring it into action,
+/// swing its trail beyond the carriage's traverse (the mount's `arc_deg`), how it shows and how
+/// its doctrine opens fire. Moving it by hand is the kernel's (rb-sim `atgun`: rolling resistance
+/// of the ground against what its men can push, docs/19).
+#[derive(Clone, Copy, Debug)]
+pub struct GunSpec {
+    /// The full detachment, men.
+    pub crew_full: u32,
+    /// Fewest men who can bring it into action, limber it or swing its trail.
+    pub min_men: u32,
+    /// Bringing it into action from the move (trail legs opened, spades set, sight fitted) and
+    /// closing it up again, s, with the full detachment (longer with fewer: × full / n).
+    pub emplace_s: Param,
+    pub limber_s: Param,
+    /// Swinging the trail beyond the carriage's traverse, rad/s with the full detachment.
+    pub shift_rad_s: Param,
+    /// Depth it sits in its pit when dug in, m (the shield top shows over the parapet).
+    pub dug_sink_m: Param,
+    /// Detection-rate factors against a tank's: still in the open (its low silhouette), dug in,
+    /// camouflaged (nets, cut branches).
+    pub conceal_open: Param,
+    pub conceal_dug: Param,
+    pub conceal_camo: Param,
+    /// Muzzle blast and the dust it raises: detection rate × `blast_mult` for `blast_s` after a
+    /// round (in place of the vehicles' firing factor).
+    pub blast_mult: Param,
+    pub blast_s: Param,
+    /// Fire discipline of its doctrine: under a hold-fire order, open on armour only within
+    /// `open_fire_m`, or on a flank shown within `effective_m`.
+    pub open_fire_m: Param,
+    pub effective_m: Param,
+}
+
+/// What a towed gun is doing (docs/21).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum GunMode {
+    /// Trails closed: it can be moved (towed or by hand), not fired.
+    Limbered,
+    /// Coming into action until `done`.
+    Emplacing { done: crate::Time },
+    /// In action: trails spread, spades in, it can be laid and fired.
+    InAction,
+    /// Being limbered up until `done`.
+    Limbering { done: crate::Time },
+}
+impl GunMode {
+    pub fn code(self) -> u8 { match self { GunMode::Limbered => 0, GunMode::Emplacing { .. } => 1, GunMode::InAction => 2, GunMode::Limbering { .. } => 3 } }
+}
+
+/// The state of a towed gun on the field (docs/21): its mode, whether it is dug in and
+/// camouflaged, how many men served it at the last step, and whether they are moving it.
+#[derive(Clone, Debug)]
+pub struct GunState {
+    pub mode: GunMode,
+    pub dug_in: bool,
+    pub camouflaged: bool,
+    /// Men at their posts serving it (rb-sim `atgun::servers`), counted each tick.
+    pub servers: u8,
+    /// Being moved by hand (to `Platform::move_to`).
+    pub pushing: bool,
+    /// Its trail being swung toward `Platform::slew_to` (spades out since).
+    pub shifting_since: Option<crate::Time>,
 }
 impl PlatformType {
     pub fn plate(&self, part: Part, face: Face) -> Option<&Plate> { self.plates.iter().find(|p| p.part == part && p.face == face) }
@@ -396,6 +465,10 @@ pub struct Platform {
     pub fuel_leak_l: f64,
     /// Engine running time, s.
     pub engine_s: f64,
+    /// A towed gun's state (docs/21); None for a vehicle.
+    pub gun: Option<GunState>,
+    /// Sunk below the ground in its pit, m (a gun dug in): its frames sit this much lower.
+    pub sink_m: f64,
 }
 impl Platform {
     /// A vehicle of type `ty` at `pos` heading `heading`, crewless, its mounts stowed, every
@@ -405,7 +478,8 @@ impl Platform {
             crew: vec![None; ty.slots.len()], hatch_open: vec![false; ty.slots.len()], mounts: ty.mounts.iter().map(initial_mount).collect(),
             components: vec![CompState::Ok; ty.components.len()], burning: None, destroyed: false, knocked_out: false, coarse: false, refined_at: 0.0,
             breaching: None, hits: vec![], last_fired: -1e9, target: false, slew_to: None, reversing: false, detour: vec![],
-            route: vec![], route_for: None, fuel_l: ty.mobility.fuel.map_or(f64::INFINITY, |f| f.capacity_l.v()), fuel_leak_l: 0.0, engine_s: 0.0 }
+            route: vec![], route_for: None, fuel_l: ty.mobility.fuel.map_or(f64::INFINITY, |f| f.capacity_l.v()), fuel_leak_l: 0.0, engine_s: 0.0,
+            gun: ty.gun.map(|_| GunState { mode: GunMode::InAction, dug_in: false, camouflaged: false, servers: 0, pushing: false, shifting_since: None }), sink_m: 0.0 }
     }
     pub fn can_move(&self, ty: &PlatformType) -> bool {
         !self.destroyed && !ty.components.iter().zip(&self.components).any(|(c, s)| c.kind.mobility() && *s == CompState::Destroyed)
@@ -419,8 +493,8 @@ impl Platform {
     /// bearing of its x axis.
     pub fn frame(&self, ty: &PlatformType, part: Part) -> (V3, f64) {
         match (part, ty.turret) {
-            (Part::Turret, Some(tb)) => { let o = self.pos + V2::from_angle(self.heading) * tb.ring_x_m; (o.with_z(ty.hull.top_m()), self.turret_bearing()) }
-            _ => (self.pos.with_z(0.0), self.heading),
+            (Part::Turret, Some(tb)) => { let o = self.pos + V2::from_angle(self.heading) * tb.ring_x_m; (o.with_z(ty.hull.top_m() - self.sink_m), self.turret_bearing()) }
+            _ => (self.pos.with_z(-self.sink_m), self.heading),
         }
     }
     /// A point of `part`'s frame in the world (z above the ground under the platform's centre).

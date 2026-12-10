@@ -75,8 +75,9 @@ impl Sim {
                 let mut visible = false;
                 if let Some(mag) = mag {
                     let g = self.w.ground_at(pl.pos);
-                    let top = g + ty.height_m() - 0.1;
-                    let mid = g + ty.hull.clearance_m + 0.5 * ty.hull.height_m;
+                    // (a gun dug in sits `sink_m` down in its pit, docs/21)
+                    let top = g + ty.height_m() - 0.1 - pl.sink_m;
+                    let mid = g + ty.hull.clearance_m + 0.5 * ty.hull.height_m - pl.sink_m;
                     let tr = [top, mid].iter().map(|&z| { let s = self.w.terrain.sight(eye, pl.pos.with_z(z)); if s.blocked { 0.0 } else { s.transmittance } }).fold(0.0, f64::max);
                     if tr > 0.05 {
                         if prev.is_some_and(|v| v.visible) && tr > 0.1 { visible = true; } else {
@@ -84,6 +85,12 @@ impl Sim {
                             let mut rate = DETECT_RATE * tr / (1.0 + (r / r0).powi(2));
                             if pl.speed.abs() > 0.5 { rate *= MOVING_MULT_SEEN; }
                             if t - pl.last_fired < 10.0 { rate *= FIRING_MULT_SEEN; }
+                            // A towed gun (docs/21): its low silhouette, its pit and camouflage;
+                            // the muzzle blast and the dust it raises give it away.
+                            if let (Some(gs), Some(spec)) = (&pl.gun, ty.gun) {
+                                rate *= spec.conceal_open.v() * if gs.dug_in { spec.conceal_dug.v() } else { 1.0 } * if gs.camouflaged { spec.conceal_camo.v() } else { 1.0 };
+                                if t - pl.last_fired < spec.blast_s.v() { rate *= spec.blast_mult.v() / FIRING_MULT_SEEN; }
+                            }
                             let mut rng = Rng::stream(self.w.seed, &[tag::PLATFORM, 0x5EE, i as u64, j as u64, self.w.tick]);
                             visible = rng.chance(1.0 - (-rate * dt_p).exp());
                         }

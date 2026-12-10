@@ -276,6 +276,21 @@ A man is aboard (and not drawn as a figure) while a record lists him in a seat.
 `fuel_l`: fuel aboard in whole litres, −1 when the type does not track fuel (added later; may
 be absent).
 
+`platforms[k].gun` (towed anti-tank guns only, docs/21 §8; absent otherwise) =
+`{arc_deg, crew_full, detachment: [person index, …]}`: the carriage's traverse either side of the
+trail, and the men of the gun's detachment in post order (No. 1, layer, loader, ammunition
+numbers). They serve it on foot and are drawn as figures (never in a `pstat` seat).
+
+`pgun` = `[[t, k, mode, trail_bearing, dug_in, sink_m, [serving person indices], last_fired, pushing, slew_to], …]`
+(towed guns, docs/21 §8), written at the 1 s samples when anything changes: `mode` 0 limbered
+(trail closed, can be pushed), 1 emplacing, 2 in action, 3 limbering; `trail_bearing` the
+direction the trail legs point, rad (opposite the barrel's line, which is `ptrack`'s heading);
+`dug_in` 0/1 and `sink_m` how far the gun sits down in its pit; the men at their posts serving
+it; `last_fired` the time of its last round (−1 none): draw the muzzle flash and a dust cloud
+from the muzzle brake for ~5 s after it (its shots are also in `pshots`); `pushing` 1 while the
+men push it by hand (draw them at the trail and wheels); `slew_to` the bearing the trail is being
+swung to (null if not).
+
 `pshots`, `pstat`, `ptask`, the shot targets, `slots`, `mounts` and the hit obliquity were added later (still v3, additive);
 without them the viewer takes the crew from `crew`, hatches shut, parts working.
 

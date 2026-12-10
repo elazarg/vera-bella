@@ -1,0 +1,333 @@
+# la-fiere: the La Fière causeway over the Merderet, 6 June 1944, evening (docs/21 §6). Co. A,
+# 1st Bn 505th PIR (Dolan), with men of the 507th in the manoir, holds the east end of the bridge
+# against the first German counter-attack from Cauquigny: three captured French tanks of
+# Panzer-Ersatz-Abteilung 100 (two Renault R35, a Hotchkiss) leading a company of the 1057th
+# Grenadier Regiment along the causeway. The defence: a 57 mm gun dug in at the bend of the road
+# behind the bridge, two bazooka teams forward on either side of the road (Heim and Peterson by
+# the manoir, Bolderson and Pryne south of the road), riflemen and an MG along the river bank and
+# in the manoir yard, and a necklace of anti-tank mines drawn across the road beyond the bridge
+# (with a broken-down German truck). All three tanks were knocked out (two by the bazookas, the
+# lead tank's successors by the 57 mm) and the grenadiers fell back; the 7 June attack with more
+# tanks is left out.
+#
+# Sources: S. L. A. Marshall, Night Drop (1962), ch. on La Fière; J. Dolan's letter to Gen. Gavin
+# (1959, quoted in Gavin, On to Berlin, and widely reproduced); M. Bando and others' battlefield
+# accounts; Utah Beach to Cherbourg (CMH, 1948) pp. 34-38; R35 and H39 of Pz.Ers.Abt. 100 from
+# the wreck photographs and en.wikipedia.org/wiki/Renault_R35. Geometry (grade D): the causeway
+# ~500 yd (450 m) of raised road across the flooded marsh, the bridge at its east end, the manoir
+# north of the road just east of the bridge, the gun ~150 yd behind the bridge where the road
+# bends. Accounts differ on which weapon killed which tank (grade S); the band is the outcome.
+#
+# Scale: tanks full (3), US infantry half (two platoons ~80 men for the ~200 of Co. A and the
+# 507th), German infantry two platoons for the company. Left out: artillery and mortars on both
+# sides (heavy German mortaring preceded the attacks), the Cauquigny chapel and the 507th's
+# lost hold on the west end, the flooded marsh's depth (wading is modelled as very slow going).
+#
+# TODO(mines, docs/20-obstacles-engineers.md): the anti-tank mine necklace across the road ~15-20 m
+# west of the bridge (Dolan: "50-60 feet beyond the bridge"; Marshall: a string of Hawkins and
+# Teller mines laid on the road) and the broken truck beside it are not in the scenario: the mines
+# subsystem did not exist when this was built. Add `[[map.mine]]`-style entries (whatever docs/20
+# names them) at x 630-635 across the causeway once it does.
+name = "la-fiere"
+order = 44
+title = "La Fière: holding the causeway"
+subtitle = "Merderet · 6 June 1944 · held"
+section = "battle"
+group = "Vehicles"
+summary = "La Fière, 6 June 1944: paratroopers of the 505th with a 57 mm gun and two bazooka teams hold the bridge against three captured French tanks leading grenadiers along the causeway"
+
+[gallery]
+limit_s = 1800
+seeds = 1
+
+[points]
+bridge = [690, 400]
+cauquigny = [80, 400]
+
+[map]
+size_m = [1300, 800]
+cell_m = 4
+walls_block = true
+walls_damage = true
+hedge = "bocage"
+# The marsh flat at 0; the causeway raised ~1.5 m on its 7 m crest (sides 1:1); the east bank
+# rising 0.02 east of the river; Cauquigny's knoll in the west.
+height = "1.5 * max(0, min(1, (5 - abs(y - 400)) / 1.5)) * (x < 660) + (x >= 660) * (1.5 + 0.02 * (x - 660)) + (x < 150) * (1.5 + 0.02 * (150 - x))"
+
+[[map.vegetation]]
+label = "flooded marsh (Merderet flood, waist-deep)"
+where = "150 <= x && x < 640 && abs(y - 400) >= 5"
+kind = "open"
+ground = 0.08
+
+[[map.vegetation]]
+label = "reeds and rushes along the flood's edge"
+where = "((150 <= x && x < 200) || (610 <= x && x < 640)) && abs(y - 400) >= 5"
+height_m = 1.5
+extinction = 0.15
+
+[[map.vegetation]]
+label = "the causeway road"
+where = "abs(y - 400) < 3.5"
+kind = "road"
+
+[[map.vegetation]]
+label = "the river (Merderet), unfordable here"
+where = "640 <= x && x < 660 && abs(y - 400) >= 4"
+kind = "open"
+ground = 0.05
+
+[[map.vegetation]]
+label = "road to Ste-Mère-Église, bending north-east behind the bridge"
+where = "x >= 660 && abs(y - 400 - max(0, x - 800) * 0.6) < 3.5"
+kind = "road"
+
+[[map.vegetation]]
+label = "orchard south of the road"
+where = "720 <= x && x < 950 && 230 <= y && y < 380"
+height_m = 6.0
+extinction = 0.06
+kind = "orchard"
+
+[[map.vegetation]]
+label = "Cauquigny hedges and orchard"
+where = "x < 140 && abs(y - 400) > 15"
+height_m = 6.0
+extinction = 0.08
+kind = "orchard"
+
+# the bridge's stone parapets
+[[map.wall]]
+label = "bridge parapet north"
+from = [640, 404]
+to = [660, 404]
+height_m = 0.8
+thickness_m = 0.4
+material = "stone"
+
+[[map.wall]]
+label = "bridge parapet south"
+from = [640, 396]
+to = [660, 396]
+height_m = 0.8
+thickness_m = 0.4
+material = "stone"
+
+# the Manoir de la Fière: house, barn and yard wall north of the road by the bridge
+[[map.wall]]
+label = "manoir house, south face"
+from = [680, 430]
+to = [720, 430]
+height_m = 7.0
+thickness_m = 0.7
+material = "stone"
+
+[[map.wall]]
+label = "manoir house, west face"
+from = [680, 430]
+to = [680, 445]
+height_m = 7.0
+thickness_m = 0.7
+material = "stone"
+
+[[map.wall]]
+label = "manoir house, north face"
+from = [680, 445]
+to = [720, 445]
+height_m = 7.0
+thickness_m = 0.7
+material = "stone"
+
+[[map.wall]]
+label = "manoir house, east face"
+from = [720, 430]
+to = [720, 445]
+height_m = 7.0
+thickness_m = 0.7
+material = "stone"
+
+[[map.wall]]
+label = "manoir barn"
+from = [730, 455]
+to = [770, 455]
+height_m = 6.0
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "manoir yard wall along the road"
+from = [665, 412]
+to = [760, 412]
+height_m = 1.8
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+label = "manoir yard wall along the river"
+from = [665, 412]
+to = [665, 470]
+height_m = 1.8
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+label = "hedgerow south of the road on the east bank"
+from = [670, 380]
+to = [720, 330]
+height_m = 2.5
+thickness_m = 1.5
+material = "hedge"
+
+[[map.foxhole]]
+label = "Bolderson and Pryne, south of the road"
+at = [668, 388]
+
+[[map.foxhole]]
+label = "Heim and Peterson, by the manoir"
+at = [668, 408]
+
+# ------------------------------------------------------------------------------ US: Co. A, 1/505
+[[platform]]
+label = "57 mm gun (at the bend)"
+type = "57 mm Gun M1"
+side = "us"
+at = [800, 394]
+facing = "west"
+dug_in = true
+camouflaged = true
+order = { task = "defend", pos = [800, 394], fire_at_will = false }
+
+[[force]]
+label = "Bazooka team Heim/Peterson"
+side = "us"
+name = "Bazooka Heim"
+echelon = "squad"
+formation = "line"
+interval_m = 2
+at = [668, 408]
+facing = "west"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M9 rocket launcher"
+spare = 6
+at = [668, 408]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [669, 410]
+posture = "kneeling"
+
+[[force]]
+label = "Bazooka team Bolderson/Pryne"
+side = "us"
+name = "Bazooka Bolderson"
+echelon = "squad"
+formation = "line"
+interval_m = 2
+at = [668, 388]
+facing = "west"
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M9 rocket launcher"
+spare = 6
+at = [668, 388]
+posture = "kneeling"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+at = [669, 386]
+posture = "kneeling"
+
+[[force]]
+label = "1st Platoon (south of the road, river bank)"
+unit = "us_platoon"
+name = "1st Platoon"
+at = [685, 340]
+facing = "west"
+frontage_m = 90
+posture = "prone"
+order = { task = "defend" }
+
+[[force]]
+label = "507th men in the manoir yard"
+unit = "us_platoon"
+name = "507th group"
+at = [690, 460]
+facing = "west"
+frontage_m = 70
+posture = "kneeling"
+order = { task = "defend" }
+
+# --------------------------------------------- German: Pz.Ers.Abt. 100 and a company of 1057 GR
+[[platform]]
+label = "R35 (lead)"
+type = "Renault R35 (f)"
+side = "german"
+at = [150, 400]
+facing = "east"
+hatch_open = true
+order = { task = "move", to = [820, 400], formation = "column" }
+
+[[platform]]
+label = "R35 (second)"
+type = "Renault R35 (f)"
+side = "german"
+at = [110, 400]
+facing = "east"
+hatch_open = true
+order = { task = "move", to = [800, 400], formation = "column" }
+
+[[platform]]
+label = "Hotchkiss (third)"
+type = "Hotchkiss H39 (f)"
+side = "german"
+at = [70, 400]
+facing = "east"
+hatch_open = true
+order = { task = "move", to = [780, 400], formation = "column" }
+
+[[force]]
+label = "Grenadiers 1 (1057 GR)"
+unit = "german_platoon"
+name = "1. Zug"
+at = [60, 380]
+facing = "east"
+frontage_m = 40
+order = { task = "assault", obj = "bridge" }
+
+[[force]]
+label = "Grenadiers 2 (1057 GR)"
+unit = "german_platoon"
+name = "2. Zug"
+at = [30, 420]
+facing = "east"
+frontage_m = 40
+order = { task = "assault", obj = "bridge" }
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = "bridge"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.4 }
+
+[[outcome.end]]
+label = "bridge taken"
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 60, at_least = 6 }
+clear = { side = "defender", within_m = 120 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

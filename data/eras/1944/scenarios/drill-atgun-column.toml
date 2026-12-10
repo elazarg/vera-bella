@@ -1,0 +1,128 @@
+# drill-atgun-column: an anti-tank gun dug in and camouflaged, under a hold-fire order, lets a
+# tank column cross its front on a road 600 m ahead and engages it in the flank (docs/21 §5.1).
+# Two lanes 3 km apart on level open ground: a 7.5 cm Pak 40 against three Shermans, a US 57 mm
+# M1 against three Pz IV H. The tanks are ordered to drive along the road (they do not know of the
+# gun); the gun opens when a tank shows its flank within its effective range (docs/21 §3). Read
+# with `rb run --log`: time to the first shot, rounds to the first hit, tanks knocked out, and
+# whether the column finds the gun (from its first shot: the muzzle blast and dust).
+order = 325
+title = "Anti-tank gun against a tank column"
+subtitle = "Pak 40 and 57 mm, dug in, flank shots at 600 m"
+section = "drill"
+group = "Vehicles"
+summary = "Training field: a dug-in, camouflaged Pak 40 and a 57 mm M1 hold fire until a tank column crossing 600 m ahead shows its flank, then engage; the tanks react to the gun once they see it"
+
+[gallery]
+limit_s = 300
+seeds = 1
+
+[map]
+size_m = [6000, 1200]
+cell_m = 8
+relief = "open_field"
+
+[[map.vegetation]]
+label = "the column's road"
+where = "abs(y - 800) < 4"
+kind = "road"
+
+# Somebody has to watch the range: a range officer well behind the firing line.
+[[force]]
+label = "Range"
+side = "us"
+name = "Range party"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [200, 20]
+facing = "north"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 carbine"
+spare = 30
+at = [200, 20]
+posture = "kneeling"
+
+[[platform]]
+label = "Pak 40"
+type = "7.5 cm Pak 40"
+side = "german"
+at = [1500, 200]
+facing = "north"
+dug_in = true
+camouflaged = true
+order = { task = "defend", pos = [1500, 200], fire_at_will = false }
+
+[[platform]]
+label = "Sherman 1"
+type = "M4A3(75)W"
+side = "us"
+at = [700, 800]
+facing = "east"
+hatch_open = true
+order = { task = "move", to = [2900, 800], formation = "column" }
+
+[[platform]]
+label = "Sherman 2"
+type = "M4A3(75)W"
+side = "us"
+at = [640, 800]
+facing = "east"
+hatch_open = true
+order = { task = "move", to = [2840, 800], formation = "column" }
+
+[[platform]]
+label = "Sherman 3"
+type = "M4A3(75)W"
+side = "us"
+at = [580, 800]
+facing = "east"
+hatch_open = true
+order = { task = "move", to = [2780, 800], formation = "column" }
+
+[[platform]]
+label = "57 mm M1"
+type = "57 mm Gun M1"
+side = "us"
+at = [4500, 200]
+facing = "north"
+dug_in = true
+camouflaged = true
+order = { task = "defend", pos = [4500, 200], fire_at_will = false }
+
+[[platform]]
+label = "Pz IV 1"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [3700, 800]
+facing = "east"
+hatch_open = true
+order = { task = "move", to = [5900, 800], formation = "column" }
+
+[[platform]]
+label = "Pz IV 2"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [3640, 800]
+facing = "east"
+hatch_open = true
+order = { task = "move", to = [5840, 800], formation = "column" }
+
+[[platform]]
+label = "Pz IV 3"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [3580, 800]
+facing = "east"
+hatch_open = true
+order = { task = "move", to = [5780, 800], formation = "column" }
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [1500, 200]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

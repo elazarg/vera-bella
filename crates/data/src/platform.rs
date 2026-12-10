@@ -96,7 +96,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
     for t in entries(pack, "platform")? {
         let name = read::string(t, "name", "platform")?;
         let ctx = format!("platform {name:?}");
-        read::only(t, &["name", "class", "hull", "turret", "mobility", "plates", "components", "slots", "mounts", "grade", "source"], &ctx)?;
+        read::only(t, &["name", "class", "hull", "turret", "mobility", "plates", "components", "slots", "mounts", "gun", "grade", "source"], &ctx)?;
         let pv = Prov::of(t, &ctx)?;
         let class = PlatformClass::from_name(read::string(t, "class", &ctx)?).ok_or_else(|| Error(format!("{ctx}.class: tank, assault_gun, tank_destroyer, half_track, truck or gun")))?;
         let h = sub(t, "hull", &ctx)?;
@@ -217,7 +217,29 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
         }
         if turret.is_none() && (slots.iter().any(|s| s.part == Part::Turret) || mounts.iter().any(|m| m.part == Part::Turret)) { return err(format!("{ctx}: turret parts without a turret")) }
         if cat.platforms.iter().any(|p| p.name == name) { return err(format!("{ctx}: listed twice")) }
-        cat.platforms.push(PlatformType { name, class, hull, turret, plates, components, slots, mounts, mobility, placeholder: pv.grade == Grade::T });
+        // A towed gun served by a detachment on foot (docs/21): `gun = { ... }`.
+        let gun = match t.get("gun") {
+            None => None,
+            Some(_) => {
+                let g = sub(t, "gun", &ctx)?;
+                let gc = format!("{ctx}.gun");
+                read::only(g, &["crew_full", "min_men", "emplace_s", "limber_s", "shift_deg_s", "dug_sink_m", "conceal_open", "conceal_dug", "conceal_camo", "blast_mult", "blast_s", "open_fire_m", "effective_m"], &gc)?;
+                let sh = pv.p(g, "shift_deg_s", "rad/s", &gc)?;
+                let spec = GunSpec {
+                    crew_full: read::int(g, "crew_full", &gc)? as u32, min_men: read::int(g, "min_men", &gc)? as u32,
+                    emplace_s: pv.p(g, "emplace_s", "s", &gc)?, limber_s: pv.p(g, "limber_s", "s", &gc)?,
+                    shift_rad_s: Param::new(sh.value.to_radians(), "rad/s", sh.grade, sh.source),
+                    dug_sink_m: pv.p(g, "dug_sink_m", "m", &gc)?, conceal_open: pv.p(g, "conceal_open", "1", &gc)?, conceal_dug: pv.p(g, "conceal_dug", "1", &gc)?,
+                    conceal_camo: pv.p(g, "conceal_camo", "1", &gc)?, blast_mult: pv.p(g, "blast_mult", "1", &gc)?, blast_s: pv.p(g, "blast_s", "s", &gc)?,
+                    open_fire_m: pv.p(g, "open_fire_m", "m", &gc)?, effective_m: pv.p(g, "effective_m", "m", &gc)?,
+                };
+                if class != PlatformClass::Gun { return err(format!("{gc}: only a platform of class gun is served on foot")) }
+                if spec.min_men == 0 || spec.min_men > spec.crew_full || spec.crew_full as usize > slots.len() { return err(format!("{gc}: 0 < min_men <= crew_full <= posts (slots)")) }
+                if mounts.is_empty() { return err(format!("{gc}: a served gun needs a mount")) }
+                Some(spec)
+            }
+        };
+        cat.platforms.push(PlatformType { name, class, hull, turret, plates, components, slots, mounts, mobility, placeholder: pv.grade == Grade::T, gun });
     }
     Ok(())
 }
