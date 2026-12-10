@@ -10,6 +10,7 @@ mod barrel;
 mod musket;
 pub mod cavalry;
 mod walls;
+mod hulls;
 pub mod engineering;
 pub mod platform;
 pub mod platform_route;
@@ -1287,6 +1288,8 @@ impl Sim {
 
     fn movement(&mut self, dt: f64) {
         let loose = std::mem::take(&mut self.loose);
+        // Vehicles and towed guns: obstacles to men on foot (`hulls`, docs/18 §9).
+        let hulls = if self.w.platforms.is_empty() { Vec::new() } else { hulls::obstacles(&self.w) };
         for &i in &loose {
             let i = i as usize;
             let p = &self.w.persons[i];
@@ -1303,6 +1306,7 @@ impl Sim {
             if dist < 0.3 { let p = &mut self.w.persons[i]; p.move_to = None; p.vel = V2::ZERO; self.book_energy(i, 0.0, 0.0, dt); continue }
             // Walls that block (WP 3.2): steer for the next waypoint round or over them.
             let walls_on = self.walls_block();
+            let mut goal = dest;
             let dir = if walls_on {
                 let pos = p.pos;
                 let Some(aim) = self.wall_waypoint(i, pos, dest) else {
@@ -1311,10 +1315,20 @@ impl Sim {
                     self.book_energy(i, 0.0, 0.0, dt);
                     continue
                 };
+                goal = aim;
                 let aim = aim - pos;
                 let l = aim.len();
                 if l > 1e-9 { aim * (1.0 / l) } else { d * (1.0 / dist) }
             } else { d * (1.0 / dist) };
+            // Round a vehicle or gun in his way, along its side when touching it (`hulls`).
+            let dir = if hulls.is_empty() { dir } else {
+                match self.hull_step(&hulls, i, goal, goal == dest, base_speed(self.w.persons[i].pace) * dt) {
+                    None => dir,
+                    Some(hulls::HullStep::Go(h)) => h,
+                    Some(hulls::HullStep::Hold) => { self.w.persons[i].vel = V2::ZERO; self.book_energy(i, 0.0, 0.0, dt); continue }
+                    Some(hulls::HullStep::Arrived) => { let p = &mut self.w.persons[i]; p.move_to = None; p.vel = V2::ZERO; self.book_energy(i, 0.0, 0.0, dt); continue }
+                }
+            };
             let p = &self.w.persons[i];
             let slope = self.w.terrain.slope(p.pos, dir);
             // Vegetation: the cell's going (rb-core terrain `Going`, the law of before where none is given).
