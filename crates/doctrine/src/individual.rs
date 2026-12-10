@@ -2353,7 +2353,16 @@ impl Individual {
     /// outcome, checked against the Brécourt band, not fitted to it.
     pub(crate) fn give_up(&mut self, obs: &Observation, sit: &Sit) -> bool {
         let me = obs.me;
-        if !me.nerve.stressed() {
+        // A man with nothing left to fight with (no round for either weapon, no grenade) has
+        // no choice to make when the enemy is on him, whatever his nerve: he gives himself up
+        // if he cannot get away along the work. Before, a German rifleman who had fired his
+        // last round stayed steady in his pit at Omaha until the end, 40 m from the Americans
+        // on the crest. Shils & Janowitz (1948) on the Wehrmacht's prisoners: surrender once
+        // the means of resistance were gone ("out of ammunition") was accepted in the units
+        // themselves as a soldier's end of the fight (grade C, qualitative); Stouffer (1949):
+        // fear rose with helplessness.
+        let disarmed = me.loaded + me.spare + me.second_rounds == 0 && me.grenades == 0;
+        if !me.nerve.stressed() && !disarmed {
             return false;
         }
         // (a man holding a position: an attacker who has broken into the work and loses his nerve

@@ -991,7 +991,13 @@ impl Sim {
             // (Nobody behind the muzzle is in the way: a musket's muzzle reaches past the man in
             // the rank in front, `WeaponExtra::muzzle_ahead_m`.)
             let muzzle = wt.extra.muzzle_ahead_m.map_or(0.7, |m| m.v());
-            let in_cone = |c: V2| { let d = c - p.pos; let along = d.dot(dir); along > muzzle && along < range && d.cross(dir).abs() < 0.45 + 0.03 * along };
+            // (A body whose point lies up to BODY_REACH_M short of the muzzle still reaches past
+            // it: the half width of a lying body's box, the radius of an upright one, rb-effects.
+            // Before, a comrade lying across the line 0.5 m in front of the shooter, his box over
+            // the muzzle, was not in the way, and the round struck him at the muzzle, "at 0 m":
+            // Omaha seed 2, an assistant BAR man hit his ammunition bearer 7 times in 90 s.)
+            const BODY_REACH_M: f64 = 0.3;
+            let in_cone = |c: V2| { let d = c - p.pos; let along = d.dot(dir); along > muzzle - BODY_REACH_M && along < range && d.cross(dir).abs() < 0.45 + 0.03 * along.max(0.0) };
             // A body lying in front blocks only where the line of fire passes low over it: from
             // the muzzle (eye height of the shooter's posture over his base) to the aim point
             // (below), with a 0.15 m margin over the top of the

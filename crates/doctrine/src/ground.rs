@@ -25,7 +25,7 @@ const MIN_T: f64 = 0.3;
 pub(crate) const SUPPORT_MIN_M: f64 = 200.0;
 pub(crate) const SUPPORT_MAX_M: f64 = 600.0;
 
-fn sees(map: &Terrain, a: V2, ha: f64, b: V2, hb: f64) -> bool {
+pub(crate) fn sees(map: &Terrain, a: V2, ha: f64, b: V2, hb: f64) -> bool {
     let s = map.sight(a.with_z(map.ground(a) + ha), b.with_z(map.ground(b) + hb));
     !s.blocked && s.transmittance >= MIN_T
 }

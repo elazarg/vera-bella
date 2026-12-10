@@ -76,6 +76,10 @@ pub struct SquadLeaderDrill {
     pub(crate) phase: Phase,
     since: Time,
     relayed: bool,
+    /// The order in force is a support-by-fire order, and the new one moves a base of fire
+    /// that already held one (`displacing`): briefed even under fire.
+    supporting: bool,
+    displacing: bool,
     shouts: VecDeque<Command>,
     pending: Vec<(Report, Time)>,
     /// The unit he has reported taking command of (a successor's `Report::Command`).
@@ -130,6 +134,8 @@ impl SquadLeaderDrill {
             phase: Phase::Waiting,
             since: 0.0,
             relayed: false,
+            supporting: false,
+            displacing: false,
             shouts: VecDeque::new(),
             pending: Vec::new(),
             announced: None,
@@ -239,8 +245,16 @@ impl SquadLeaderDrill {
                 self.last_move = Some((*to, *formation));
             }
             self.halt_held = matches!(order.as_ref().map(|o| &o.task), Some(Task::Halt));
+            // A base of fire ordered to a new position (the platoon's `displace_base`): the
+            // leader gives his men the new position and target at once, under fire too, as he
+            // would a fire command (FM 7-10, 1944: the squad leader moves his squad forward by
+            // bounds; the fire order is short, "position, target"; grade C). Held back until
+            // the fire stopped, as a full briefing is, it never reached them: at Omaha the
+            // flanking MG 42 kept the beach under fire, and the leader went up alone.
+            self.displacing = self.supporting && matches!(order.as_ref().map(|o| &o.task), Some(Task::SupportByFire { .. }));
         }
         let task = order.as_ref().map(|o| o.task.clone());
+        self.supporting = matches!(task, Some(Task::SupportByFire { .. }));
 
         // commands from the superior (voice, runner, whistle) passed on to the unit
         for &(from, c) in &ind.cmds_in {
@@ -288,7 +302,7 @@ impl SquadLeaderDrill {
                 } else {
                     self.run_task(obs, sit, ind, plan, &o);
                 }
-                if !self.relayed && !sit.fire_recent && obs.billet.unit_members.len() > 1 && can_say(obs) && self.shouts.is_empty() {
+                if !self.relayed && (!sit.fire_recent || self.displacing) && obs.billet.unit_members.len() > 1 && can_say(obs) && self.shouts.is_empty() {
                     let mut relay = o.clone();
                     relay.to = obs.billet.unit;
                     // raise the voice if some of the men are beyond normal speech

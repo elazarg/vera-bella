@@ -22,6 +22,28 @@ const STAGE_TIMEOUT_S: f64 = 240.0;
 /// (`movement_place`; grade D).
 const MARCH_PRESUMED_AFTER_S: f64 = 10.0;
 const MARCH_PRESUMED_MPS: f64 = 1.33;
+/// The base of fire is ordered forward at most this often, s (`displace_base`; grade D: a
+/// bound and the time to settle and find the targets again).
+const DISPLACE_EVERY_S: f64 = 90.0;
+/// ... to about this far behind the rearmost assault squad leader, m (grade D: close behind
+/// the assault, as the squad's BAR team displaces 25 m behind its leader, `Individual::bound`,
+/// a little more for a whole squad).
+const BASE_BEHIND_M: f64 = 30.0;
+/// A friend mark older than this does not place a squad leader for the platoon leader's
+/// decisions, s (grade D).
+const FRIEND_AGE_S: f64 = 120.0;
+/// Mopping up (`mop_up`): a position is sent against when the enemy in it is placed within
+/// MOP_ERR_M (grade D: a squad sent at a point finds the hole within a few tens of metres);
+/// the enemy believed within MOP_SAME_M of it is still there; it goes back into the line after MOP_MAX_S at most, and the next squad goes no
+/// sooner than MOP_PAUSE_S after (grade D: time to reorganize and give the order).
+const MOP_ERR_M: f64 = 25.0;
+/// A squad's report "done" counts for its assault when the platoon leader places its leader
+/// within this distance of the assault's objective, m (the squad's own end of the assault is
+/// 8 m from it, `SquadLeaderDrill::assault`; plus the error of his picture; grade D).
+const COMPLETE_NEAR_M: f64 = 25.0;
+const MOP_SAME_M: f64 = 15.0;
+const MOP_MAX_S: f64 = 600.0;
+const MOP_PAUSE_S: f64 = 60.0;
 
 #[derive(Clone, Debug)]
 struct Issue {
@@ -68,6 +90,13 @@ pub struct Scheme {
     pub orders_out_at: Option<Time>,
     /// Covered approach of each assault squad (attack / assault positions), if any.
     pub routes: Vec<(UnitId, Vec<V2>)>,
+    /// When the base of fire was last ordered forward (`displace_base`).
+    pub displaced_at: Option<Time>,
+    /// A squad sent from the objective to clear a position the enemy still holds by it
+    /// (`mop_up`): the squad, the position, since when, its leader has reported it done; and
+    /// when the last one ended.
+    pub mop: Option<(UnitId, V2, Time, bool)>,
+    pub mop_ended: Time,
 }
 
 /// The platoon leader layer (also run by whoever succeeds him).
@@ -279,8 +308,24 @@ impl PlatoonLeaderPlan {
                 }
                 Report::Complete if self.staging.iter().any(|s| s.unit == u) => self.next_stage(obs, u),
                 Report::Complete => {
+                    // Done with the assault he gave it: the squad's leader is where he believes
+                    // its objective is. A report of another task done does not count: the wire
+                    // team at Omaha reported its move to the road done as the platoon left the
+                    // sea wall, and the platoon leader took it for the crest taken and ordered
+                    // the platoon to consolidate on the crest 280 m off (the squads walked up
+                    // at the quick time to their places in the line instead of advancing by
+                    // fire and movement).
+                    let its_obj = self.issues.iter().rev().find(|i| i.unit == u && i.sent_to.is_some()).and_then(|i| match i.order.task {
+                        Task::Assault { obj } => Some(obj),
+                        _ => None,
+                    });
+                    let done = its_obj.zip(sit.friend_pos(obs, r.from)).is_some_and(|(o, p)| p.dist(o) <= COMPLETE_NEAR_M);
+                    // a squad sent to clear a position: its leader is at it (`mop_up`)
+                    if let Some(m) = self.scheme.as_mut().and_then(|s| s.mop.as_mut()).filter(|m| m.0 == u && done) {
+                        m.3 = true;
+                    }
                     let assault_unit = self.scheme.as_ref().is_some_and(|s| s.kind == SchemeKind::Assault && s.assault.contains(&u));
-                    if assault_unit {
+                    if assault_unit && done {
                         self.consolidate(obs);
                     }
                 }
@@ -312,6 +357,8 @@ impl PlatoonLeaderPlan {
 
         self.check_staging(obs);
         self.release_and_shift(obs);
+        self.displace_base(obs);
+        self.mop_up(obs);
         self.give_signals(obs, ind);
 
         // communication: one utterance per step
@@ -456,7 +503,29 @@ impl PlatoonLeaderPlan {
                     consolidated: false,
                     orders_out_at: None,
                     routes,
+                    displaced_at: None,
+                    mop: None,
+                    mop_ended: f64::NEG_INFINITY,
                 });
+                // A successor taking over with squads already on the objective holds the
+                // assault order, but the assault is over: he reorganizes the platoon on the
+                // objective (FM 7-10, 1944: the reorganization on the objective; grade C), he
+                // does not launch it again. Before, a platoon sergeant who took over after the
+                // crest was taken re-issued the whole plan: base of fire back to a support
+                // position, assault orders on the objective the squads were lying on (Omaha).
+                let successor = obs.billet.unit_members.first() != Some(&me.id);
+                let fresh = |l: PersonId| obs.belief.friend(l).filter(|f| obs.t - f.at <= FRIEND_AGE_S && f.status != rb_core::belief::FriendStatus::Down).map(|f| f.pos);
+                let taken = subs.iter().filter_map(|u| Self::leader_of(obs, *u)).filter_map(fresh).any(|p| p.dist(obj) <= 15.0);
+                if successor && taken {
+                    self.issues.clear();
+                    self.staging.clear();
+                    if let Some(s) = self.scheme.as_mut() {
+                        s.released_at = Some(obs.t);
+                        s.shifted = true;
+                        s.support_ready = true;
+                    }
+                    self.consolidate(obs);
+                }
             }
             Task::Defend { pos, facing } => {
                 self.defend_line(obs, pos, facing, &subs, 1.0);
@@ -536,6 +605,9 @@ impl PlatoonLeaderPlan {
             consolidated: false,
             orders_out_at: None,
             routes: Vec::new(),
+            displaced_at: None,
+            mop: None,
+            mop_ended: f64::NEG_INFINITY,
         }
     }
 
@@ -600,13 +672,158 @@ impl PlatoonLeaderPlan {
     /// (the BARs / MGs sit on the squad flanks in the individual layer).
     fn defend_line(&mut self, obs: &Observation, pos: V2, facing: f64, subs: &[UnitId], scale: f64) {
         let n = subs.len();
-        let lat = V2::from_angle(facing + PI / 2.0);
         for (i, u) in subs.iter().enumerate() {
-            let s = i as f64 - (n as f64 - 1.0) / 2.0;
-            let p = obs.map.clamp(pos + lat * (s * self.doc.squad_frontage_m * scale));
-            let f = facing - 0.2 * s.signum();
+            let (p, f) = self.line_slot(obs, pos, facing, i, n, scale);
             let ord = self.new_order(obs, *u, Task::Defend { pos: p, facing: f }, Trigger::Now);
             self.push_issue(*u, ord, false);
+        }
+    }
+
+    /// The place and facing of the i-th of n squads in a line at `pos` (`defend_line`).
+    fn line_slot(&self, obs: &Observation, pos: V2, facing: f64, i: usize, n: usize, scale: f64) -> (V2, f64) {
+        let lat = V2::from_angle(facing + PI / 2.0);
+        let s = i as f64 - (n as f64 - 1.0) / 2.0;
+        (obs.map.clamp(pos + lat * (s * self.doc.squad_frontage_m * scale)), facing - 0.2 * s.signum())
+    }
+
+    /// The base of fire bounds forward behind the assault (FM 7-10, 1942 and 1944, the rifle
+    /// platoon in the attack: the support element is moved forward by bounds when the advance
+    /// of the assault masks its fire or carries the fight beyond its effective support, to
+    /// positions from which it can continue to support; grade C). Once every assault squad
+    /// leader he can place is `base_displace_m` (the squad's own rule for its BAR team,
+    /// `Individual::bound`) nearer the objective than the base, the platoon leader orders it
+    /// to a new position BASE_BEHIND_M behind the rearmost of them, on the base's side of
+    /// them, from which a man lying or kneeling sees the objective, not on ground he believes
+    /// mined, at most every DISPLACE_EVERY_S, and not once the fire has been shifted (the
+    /// assault is on the objective; consolidation brings the base up). Before, the base stayed
+    /// where the plan put it: at Omaha on the open beach 300-340 m from the crest, in the view
+    /// of the flanking MG 42, while the assault squads fought the rifle pits alone.
+    fn displace_base(&mut self, obs: &Observation) {
+        let t = obs.t;
+        let Some(s) = self.scheme.as_ref() else { return };
+        if s.kind != SchemeKind::Assault || s.released_at.is_none() || s.shifted || s.consolidated {
+            return;
+        }
+        let Some(su) = s.support else { return };
+        if s.displaced_at.is_some_and(|d| t - d < DISPLACE_EVERY_S) {
+            return;
+        }
+        let (obj, spos) = (s.obj, s.support_pos);
+        let lps: Vec<V2> = s
+            .assault
+            .iter()
+            .filter_map(|u| Self::leader_of(obs, *u))
+            .filter_map(|l| obs.belief.friend(l))
+            .filter(|f| f.status != rb_core::belief::FriendStatus::Down && t - f.at <= FRIEND_AGE_S)
+            .map(|f| f.pos)
+            .collect();
+        let Some(rear) = lps.iter().copied().max_by(|a, b| a.dist(obj).total_cmp(&b.dist(obj))) else { return };
+        if rear.dist(obj) + self.doc.base_displace_m > spos.dist(obj) {
+            return;
+        }
+        let back = (spos - rear).norm();
+        let side = back.perp();
+        let mined = |p: V2| rb_core::engineering::believed_mined(&obs.belief.mines, &obs.belief.lanes, p);
+        let mut best: Option<(f64, V2)> = None;
+        for k in 0..=6 {
+            for j in -2..=2 {
+                let want = rear + back * BASE_BEHIND_M;
+                let p = obs.map.clamp(rear + back * (10.0 * k as f64 + 10.0) + side * (10.0 * j as f64));
+                if mined(p) || p.dist(obj) <= ASSAULT_POSITION_M + 20.0 {
+                    continue;
+                }
+                let sees = crate::ground::sees(obs.map, p, 0.5, obj, 1.0) || crate::ground::sees(obs.map, p, 1.0, obj, 1.0);
+                if !sees {
+                    continue;
+                }
+                let cost = p.dist(want);
+                if best.is_none_or(|b| cost < b.0) {
+                    best = Some((cost, p));
+                }
+            }
+        }
+        if let Some(s) = self.scheme.as_mut() {
+            s.displaced_at = Some(t);
+        }
+        let Some((_, to)) = best else { return };
+        let to = obs.map.cover_near(to, obj, 10.0).filter(|c| !mined(*c)).unwrap_or(to);
+        let ord = self.new_order(obs, su, Task::SupportByFire { pos: to, target: obj }, Trigger::Now);
+        self.push_issue(su, ord, false);
+        if let Some(s) = self.scheme.as_mut() {
+            s.support_pos = to;
+        }
+    }
+
+    /// Mopping up (FM 7-10, 1942 and 1944, the assault and the reorganization: the objective
+    /// is mopped up as it is taken, every position on it cleared, and the platoon reorganizes
+    /// on it ready to repel a counterattack; FM 21-100, 1941: the enemy in a position is
+    /// presumed there until it has been cleared; grade C). Consolidated on the objective, the
+    /// platoon leader sends one squad at a time from the line at the nearest position he
+    /// believes the enemy still holds within `clearing::CLEAR_REACH_M` of the objective (the
+    /// reach of aimed small-arms fire on it; the same reach as the clearing drill along a
+    /// work), placed within MOP_ERR_M: an assault order on it, the squad nearest it, while the
+    /// rest hold the line and fire. The squad goes back into the line when its leader reports the
+    /// assault done (8 m from the position, `SquadLeaderDrill::assault`), the enemy is no longer believed there, or after MOP_MAX_S. Before, the
+    /// assault stopped at the objective point: a German rifleman in a pit 40-50 m off was left
+    /// there for the rest of the hour, firing on the men consolidating (Omaha).
+    fn mop_up(&mut self, obs: &Observation) {
+        let t = obs.t;
+        let side = obs.me.side;
+        let Some(s) = self.scheme.as_ref() else { return };
+        if s.kind != SchemeKind::Assault || !s.consolidated {
+            return;
+        }
+        let (obj, dir) = (s.obj, s.dir);
+        let held = |c: &rb_core::belief::Contact| {
+            !c.down && !c.mounted && c.err_m <= MOP_ERR_M && c.pos.dist(obj) <= crate::clearing::CLEAR_REACH_M && !c.heard_only
+        };
+        let subs: Vec<UnitId> = obs.billet.subordinates.iter().map(|s| s.0).collect();
+        if let Some((u, at, since, done)) = s.mop {
+            let still = obs.belief.hostiles(side).any(|c| held(c) && c.pos.dist(at) <= MOP_SAME_M);
+            let gone = Self::leader_of(obs, u).and_then(|l| obs.belief.friend(l)).is_none_or(|f| f.status == rb_core::belief::FriendStatus::Down);
+            if still && !done && !gone && t - since < MOP_MAX_S {
+                return;
+            }
+            // back into the line
+            let i = subs.iter().position(|x| *x == u).unwrap_or(0);
+            let (p, f) = self.line_slot(obs, obj, dir, i, subs.len(), 0.6);
+            let ord = self.new_order(obs, u, Task::Defend { pos: p, facing: f }, Trigger::Now);
+            self.push_issue(u, ord, false);
+            if let Some(s) = self.scheme.as_mut() {
+                s.mop = None;
+                s.mop_ended = t;
+            }
+            return;
+        }
+        if t - s.mop_ended < MOP_PAUSE_S {
+            return;
+        }
+        let Some(at) = obs
+            .belief
+            .hostiles(side)
+            .filter(|c| held(c))
+            .min_by(|a, b| a.pos.dist(obj).total_cmp(&b.pos.dist(obj)).then(a.key.0.cmp(&b.key.0)))
+            .map(|c| c.pos)
+        else {
+            return;
+        };
+        // the squad whose leader is nearest the position, among those he can place and still led
+        let Some(u) = subs
+            .iter()
+            .copied()
+            .filter_map(|u| {
+                let f = Self::leader_of(obs, u).and_then(|l| obs.belief.friend(l))?;
+                (f.status != rb_core::belief::FriendStatus::Down && t - f.at <= FRIEND_AGE_S).then_some((u, f.pos.dist(at)))
+            })
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|x| x.0)
+        else {
+            return;
+        };
+        let ord = self.new_order(obs, u, Task::Assault { obj: at }, Trigger::Now);
+        self.push_issue(u, ord, false);
+        if let Some(s) = self.scheme.as_mut() {
+            s.mop = Some((u, at, t, false));
         }
     }
 
