@@ -693,8 +693,11 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, terrain:
     // than the same fire in the open (section 3.5; PROTECTED_STRESS_K).
     // The close assault (STRESS_ASSAULTED_RATE): evidence of being assaulted, with an enemy seen
     // within CLOSE_ASSAULT_M; the parapet then no longer lessens his fear.
+    // (In square, horse at the faces is weighed by `cavalry_fear` with CAV_SQUARE_K, not as men
+    // on foot closing with him: the bayonets of the face stop it, docs/22 §4.)
+    let in_square = n.in_square;
     let close = p.belief.contacts.iter().any(|c| {
-        c.side.is_some_and(|s| s != p.side) && !c.down && !c.heard_only && t - c.last_seen <= 10.0 && c.pos.dist_le(p.pos, k::CLOSE_ASSAULT_M.v())
+        c.side.is_some_and(|s| s != p.side) && !c.down && !c.heard_only && t - c.last_seen <= 10.0 && c.pos.dist_le(p.pos, k::CLOSE_ASSAULT_M.v()) && !(in_square && c.mounted)
     });
     let assaulted = if close { p.belief.situation.enemy_assaulting.above(k::EV_PRIOR.v(), k::EV_SAT.v()) } else { 0.0 };
     let cover = if ctx.protected && assaulted <= 0.0 { k::PROTECTED_STRESS_K.v() } else { 1.0 };
@@ -807,8 +810,9 @@ fn enemy_close(p: &Person, t: Time) -> f64 {
     // own assault's momentum, STRESS_ASSAULTED_RATE's counterpart)
     if !p.belief.orders.last().is_some_and(|o| matches!(o.task, rb_core::c2::Task::Defend { .. })) { return 0.0 }
     let r = k::CLOSE_ASSAULT_M.v();
+    let in_square = p.nerve.in_square;
     p.belief.contacts.iter()
-        .filter(|c| c.side.is_some_and(|s| s != p.side) && !c.down && c.pos.dist_le(p.pos, r))
+        .filter(|c| c.side.is_some_and(|s| s != p.side) && !c.down && c.pos.dist_le(p.pos, r) && !(in_square && c.mounted))
         .filter(|c| (!c.heard_only && t - c.last_seen <= 10.0) || (t - c.last_fired <= 10.0 && c.err_m <= k::CLOSE_HEARD_ERR_M.v()))
         .map(|c| (1.0 - c.pos.dist(p.pos) / r).powi(2))
         .fold(0.0, f64::max)

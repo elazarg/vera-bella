@@ -42,6 +42,11 @@ kind = "attack"
 attacker = "french"
 objective = [350, 200]
 
+# The drill is over after five minutes: the square is formed (or not) long before.
+[[outcome.end]]
+result = "time_limit"
+after_s = 300
+
 [[outcome.end]]
 result = "attacker_broken"
 able_below = { side = "attacker", share = 0.4 }

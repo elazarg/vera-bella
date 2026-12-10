@@ -107,13 +107,16 @@ impl Sim {
         let going = self.w.terrain.foot_going(pos).clamp(0.3, 1.0);
         let cap = h.max_speed() * slope_f * going;
         let prev = h.speed;
+        // The rider sits over the middle of the horse (the target box is centred on him): its
+        // chest is half its length ahead of him.
+        let chest = 0.5 * h.ty.length_m;
         let (acc, dec) = (ACCEL.v(), DECEL.v());
         let mut v = want.min(cap).min((2.0 * dec * dist).sqrt());
         v = v.clamp((prev - dec * dt).max(0.0), prev + acc * dt).min(dist / dt);
         // The refusal: a solid front in its path within its stopping distance (and a few metres).
-        let look = REFUSE_LOOK_M.v().max(v * v / (2.0 * dec) + STOP_SHORT_M.v() + 1.0);
+        let look = chest + REFUSE_LOOK_M.v().max(v * v / (2.0 * dec) + STOP_SHORT_M.v() + 1.0);
         if let Some(df) = self.solid_front(i, pos, dir, look) {
-            let room = (df - STOP_SHORT_M.v()).max(0.0);
+            let room = (df - chest - STOP_SHORT_M.v()).max(0.0);
             let allow = (2.0 * dec * room).sqrt().min(room / dt);
             if v >= allow {
                 v = allow;
@@ -197,7 +200,8 @@ impl Sim {
             q.vel = V2::ZERO;
         }
         self.loose_dirty = true;
-        self.w.log.push(Event::Note { t, who: Some(who), text: format!("horse: {what} at {v:.1} m/s") });
+        let how = { let q = self.w.person(who); if q.nerve.state == rb_core::person::NerveState::Broken { "broken" } else if q.nerve.in_square { "in his place in square" } else if q.nerve.out_of_ranks { "out of the ranks" } else { "in the ranks" } };
+        self.w.log.push(Event::Note { t, who: Some(who), text: format!("horse: {what} at {v:.1} m/s ({how})") });
         self.stats.line.ridden_down[self.w.person(by).side.0.min(1) as usize] += 1;
         if rng.chance((RIDE_DOWN_INJURY.v() * v).min(0.9)) {
             let u = rng.f64();

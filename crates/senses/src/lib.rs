@@ -942,7 +942,7 @@ impl Look<'_> {
             let los = d * (1.0 / r);
             let pos = tgt.pos + los * (tr.bias.0 * s) + los.perp() * (tr.bias.1 * lat);
             let firing = tgt.firing;
-            let side = if r < k::IDENT_RANGE.v() {
+            let side = if r < k::IDENT_RANGE.v() || tgt.mounted && r < k::IDENT_RANGE_MOUNTED.v() {
                 Some(tgt.side)
             } else if firing {
                 // Within ENEMY_CONE_RAD of the reference bearing, by dot product (no atan2).
@@ -1292,6 +1292,9 @@ impl HumanSenses {
                     // him) is his own side's fire going out, not fire at him (k::OUTGOING_SLACK_M).
                     let sh = &w.persons[shooter.0 as usize];
                     if sh.side == v.side && from.dist(v.pos) <= miss_m + k::OUTGOING_SLACK_M.v() { continue }
+                    // In square (docs/22) every face fires outward, its rear ranks over its front
+                    // ranks (Dundas): a ball of his own square is its fire going out, not fire at him.
+                    if sh.side == v.side && v.nerve.in_square && sh.nerve.in_square { continue }
                     let mut rng = Rng::stream(w.seed, &[tag::PERCEPTION, w.tick, victim.0 as u64]).fork(0x4E4D_0000 ^ i as u64);
                     let vi = victim.0 as usize;
                     let heard = self.shots.iter().position(|x| x.shooter == shooter).map(|si| self.snr[vi * ns + si]).filter(|x| !x.is_nan());
