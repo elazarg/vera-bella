@@ -120,7 +120,7 @@ pub fn run(a: &Opts) {
     let (lines, ok) = check(&ra, &rb, exercise);
     for l in lines { println!("{l}"); }
     let (ca, cb): (f64, f64) = (ra.iter().map(|r| r.cpu_s).sum(), rb.iter().map(|r| r.cpu_s).sum());
-    println!("  cpu: coarse-enabled {ca:.1} s, all-fine {cb:.1} s");
+    println!("  summed run wall time: coarse-enabled {ca:.1} s, all-fine {cb:.1} s");
     let man_s: f64 = ra.iter().map(|r| r.duration_s * r.sides.iter().map(|s| s.strength).sum::<usize>() as f64).sum();
     let mut why: BTreeMap<&str, u64> = BTreeMap::new();
     for r in &ra { for (k, v) in &r.refined { *why.entry(k).or_default() += v; } }

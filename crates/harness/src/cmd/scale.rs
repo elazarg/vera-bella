@@ -35,7 +35,7 @@ fn main(args: &[String]) {
     }
     let wall = start.elapsed().as_secs_f64();
     println!("== scale: {} platoons, {men} men in {units} units, map {:.1} × {:.1} km, lod {}", a.platoons, wm / 1000.0, dm / 1000.0, !a.no_lod);
-    println!("  simulated {:.0} s in {wall:.2} s wall: {:.0}x real time on one core ({:.2} µs per man-second)", sim.w.t, sim.w.t / wall, 1e6 * wall / (sim.w.t * men as f64));
+    println!("  simulated {:.0} s in {wall:.2} s wall: {:.0}x real time ({:.2} wall µs per man-second)", sim.w.t, sim.w.t / wall, 1e6 * wall / (sim.w.t * men as f64));
     println!("  memory: {}", mem::peak_rss());
     println!("  element share {:.1} % of man-seconds; coarsenings {}; refinements: {}", 100.0 * sim.lod.element_man_s / (sim.w.t * men as f64), sim.lod.coarsened,
         sim.lod.refined.iter().map(|(k, v)| format!("{k} {v}")).collect::<Vec<_>>().join(", "));

@@ -313,7 +313,11 @@ impl Sim {
             for (i, ib) in inbox.iter_mut().enumerate() { if sched.due(i) { std::mem::swap(ib, &mut self.inbox_belief[i]); } }
             self.note_held_orders(&inbox);
             self.models.senses.integrate_scheduled(&mut self.w, &self.percepts, &inbox, &sched);
-            if !self.w.platforms.is_empty() { self.platform_senses(&sched); }
+            if !self.w.platforms.is_empty() {
+                let t_platform = self.tic();
+                self.platform_senses(&sched);
+                self.toc(Stage::PlatformSenses, t_platform);
+            }
             self.log_adoptions(&inbox);
             self.toc(Stage::Integrate, t0);
             self.sched = sched;

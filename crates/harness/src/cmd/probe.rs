@@ -26,6 +26,10 @@ fn main(args: &[String]) {
     for f in &p.belief.friends {
         println!("  friend {:>3} believed ({:.0},{:.0}) {:?} age {:.0} s | truth at ({:.0},{:.0})", f.who.0, f.pos.x, f.pos.y, f.status, w.t - f.at, w.person(f.who).pos.x, w.person(f.who).pos.y);
     }
+    for mark in &p.belief.formations {
+        println!("  formation {:?} near ({:.0},{:.0}), extent {:.0} m, motion {:?}, recognized friendly {}",
+            mark.size, mark.pos.x, mark.pos.y, mark.extent_m, mark.motion, mark.friendly);
+    }
     for c in &p.belief.contacts {
         if c.key.0 as usize >= w.persons.len() { println!("  contact synth believed ({:.0},{:.0}) ±{:.0} side {:?} visible {} heard_only {}", c.pos.x, c.pos.y, c.err_m, c.side, c.visible, c.heard_only); continue }
         let truth = w.person(rb_core::PersonId(c.key.0));

@@ -79,7 +79,8 @@ pub fn report(name: &str, rs: &[RunSummary]) {
     let mut why: Vec<_> = why.into_iter().collect(); why.sort_by(|a, b| b.1.cmp(&a.1));
     println!("  refusals per run: {}", why.iter().take(8).map(|(k, v)| format!("{k} {:.0}", *v as f64 / n)).collect::<Vec<_>>().join(", "));
     line("fidelity switches", &|r| r.stats.fidelity_switches as f64);
-    line("cpu per run (s)", &|r| r.cpu_s);
-    let sim_s: f64 = rs.iter().map(|r| r.duration_s).sum(); let cpu: f64 = rs.iter().map(|r| r.cpu_s).sum();
-    println!("  speed: {:.0}x real time per core", sim_s / cpu.max(1e-9));
+    line("wall time per run (s)", &|r| r.cpu_s);
+    let sim_s: f64 = rs.iter().map(|r| r.duration_s).sum();
+    let run_wall_s: f64 = rs.iter().map(|r| r.cpu_s).sum();
+    println!("  speed: {:.2} simulated s per run wall s", sim_s / run_wall_s.max(1e-9));
 }
