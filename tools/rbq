@@ -801,7 +801,9 @@ class Daemon:
                 src = ready.get(j["source"]["key"])
                 if src is None:
                     continue
-            cpus = max(1, j["cpus"])
+            # A job may ask for more cores than this machine has (to use the remote pool): here it
+            # runs on all of them.
+            cpus = max(1, min(j["cpus"], CPU_BUDGET))
             if j["kind"] == "test" and self.running():
                 # Tests, like builds, run on the cores that are free (at least 2) instead of
                 # holding the queue until all of their requested cores are.
@@ -815,7 +817,7 @@ class Daemon:
             if any(e.get("exclusive") for e in self.running()) or (j.get("exclusive") and self.running()):
                 fits = False  # an exclusive job runs alone (timings)
             if (not fits or reserve) and self.remote_eligible(j, src):
-                rcpus = min(cpus, REMOTE_CPUS)
+                rcpus = min(max(1, j["cpus"]), REMOTE_CPUS)
                 if len(self.rfree) >= rcpus and self.remote_mem() + need <= REMOTE_MEM_MB and self.remote_reachable():
                     self.start_remote(j, src, rcpus)
                     self.blocked_since.pop(j["id"], None)
