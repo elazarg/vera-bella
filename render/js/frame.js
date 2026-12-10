@@ -11,6 +11,7 @@ import { MSAA, PR, gl, glc } from './gl.js';
 import { groundZ } from './scene.js';
 import { aboardAt, buildVehicles, drawVehicleMesh } from './vehicles.js';
 import { engFrame } from './engineering.js';
+import { buildHorses, drawHorseMesh, rideAt } from './horses.js';
 import { FIG, beginFigures, drawFigures, pushFigure, uploadFigures } from './figures.js';
 
 const FX_SORT = [];
@@ -83,6 +84,9 @@ function buildFrame() {
     else if (moving) { const run = pace >= 3 || st.speed > 2.4; gaitB = limp ? (run ? 'limprun' : 'limp') + limp : down ? 'stagger' : post === 1 || st.busy === 5 ? 'walk' : run ? 'run' : 'walk'; }
     else if (st.posture === 1 || st.busy === 5) anim = firing ? (recoil ? 'kneelFire' : 'kneelAim') : 'kneel';
     else anim = throwing ? 'throw' : firing ? (recoil ? 'fire' : 'aim') : 'idle';
+    // a horseman: seated on his horse (js/horses.js draws it under him), raised by the seat
+    const seat = M.hs ? rideAt(i, t, st).raise : 0;
+    if (seat > 0) { gaitB = null; anim = firing ? (recoil ? 'fire' : 'aim') : 'idle'; }
     // gait frames step with the distance walked (sprites.js GAITS: stride, sprite cycle, limp)
     const gph = gaitB ? gaitPhase(gaitB, st.dist) : 0;
     if (gaitB) { const sc = GAITS[gaitB][1], n = sc === 'crawl' ? NCRAWL : NWALK; anim = sc + (((Math.floor(gph * n) % n) + n) % n); }
@@ -97,7 +101,7 @@ function buildFrame() {
     const in3d = fig3d && sc[0] > -80 && sc[0] < cam.W + 80 && sc[1] > -80 && sc[1] < cam.H + 120 && (sc[0] - cxs) ** 2 + (sc[1] - cys) ** 2 <= r3d2;
     if (in3d) { // a 3D figure (figures.js): feet on the floor of a cut if he is in one; the ground hides the rest
       const cls = st.status === 3 ? 4 : down && !moving ? 3 : post === 2 ? 2 : !moving && (st.posture === 1 || st.busy === 5) ? 1 : 0;
-      pushFigure(LOOK.fslot[i], st.x, st.y, z - dug, st.f, k, hl * tr, gaitB ? gaitB + '0' : anim, gph, cls, t, i, (i * 0.618) % 7);
+      pushFigure(LOOK.fslot[i], st.x, st.y, z - dug + seat, st.f, k, hl * tr, gaitB ? gaitB + '0' : seat > 0 && anim === 'idle' ? 'ride' : anim, gph, cls, t, i, (i * 0.618) % 7);
     } else if (dug > 0) {
       // In a cut: the figure stands on the floor or fire step and only the part above ground
       // shows (head and shoulders standing to fire; a helmet's crown when crouched).
@@ -106,7 +110,7 @@ function buildFrame() {
       const f = 1 - cut / SPR.ch;
       sold.push(st.x, st.y, z, 0.08 * k, sw * k, shh * k * f, 0, 0, (cx + 0.5) / SW, (cy + 0.5) / SHt, (cx + SPR.cw - 0.5) / SW, (cy + SPR.ch - cut) / SHt, hl * tr, hl * tr, hl * tr * 0.97, 1);
     } else
-    sold.push(st.x, st.y, z, bias, sw * k, shh * k, sAnchor, 0, (cx + 0.5) / SW, (cy + 0.5) / SHt, (cx + SPR.cw - 0.5) / SW, (cy + SPR.ch - 0.5) / SHt, hl * tr, hl * tr, hl * tr * 0.97, 1);
+    sold.push(st.x, st.y, z + seat, bias, sw * k, shh * k, sAnchor, 0, (cx + 0.5) / SW, (cy + 0.5) / SHt, (cx + SPR.cw - 0.5) / SW, (cy + SPR.ch - 0.5) / SHt, hl * tr, hl * tr, hl * tr * 0.97, 1);
     // shadow (on the floor of a cut when he is in one)
     const flat = flatNow;
     const shH = Math.max(0.1, (flat ? 0.25 : post === 1 ? 1.1 : 1.75) - dug);
@@ -288,7 +292,7 @@ function buildFrame() {
     }
   }
   const VC = { lines, dec, add, alp, fx: FX_SORT, A, effS, k, t, wind, markers: showMarkers, fig3d };
-  buildVehicles(VC); engFrame(VC); // vehicles; mines, lanes, charges (js/engineering.js)
+  buildVehicles(VC); engFrame(VC); buildHorses(VC); // vehicles; mines, lanes, charges (js/engineering.js); horses, squares (js/horses.js)
   // sort alpha particles back to front and append
   const depthOf = (x, y, z) => VP[2] * x + VP[6] * y + VP[10] * z;
   const nF = FX_SORT.length, dep = new Float32Array(nF), ord = new Uint32Array(nF);
@@ -308,7 +312,7 @@ function render() {
   uploadFigures();
   // sun shadow map: vehicles and men near the camera
   renderShadow(LM => {
-    let q = PR.meshDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawVehicleMesh(q, true);
+    let q = PR.meshDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawVehicleMesh(q, true); drawHorseMesh(q, true);
     if (FIG.n <= TUNE.figShadowMax) { q = PR.figDepth; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.u_vp, false, LM); drawFigures(q); }
   });
   gl.viewport(0, 0, glc.width, glc.height);
@@ -357,7 +361,7 @@ function render() {
   // walls
   wallProg();
   gl.bindVertexArray(S.walls.vao); gl.drawArrays(gl.TRIANGLES, 0, S.walls.count);
-  litProg(PR.mesh); drawVehicleMesh(PR.mesh); // vehicles: lit, shadowed meshes (models.js)
+  litProg(PR.mesh); drawVehicleMesh(PR.mesh); drawHorseMesh(PR.mesh, false, BIO.dust.map(q => q / 255)); // vehicles: lit, shadowed meshes (models.js); horses (horses.js)
   litProg(PR.fig); drawFigures(PR.fig); // men close up: 3D figures (figures.js)
   // ground decals: scorch, shadows, markers
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.atlasTex);

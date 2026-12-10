@@ -190,7 +190,7 @@ function jointsOf(W, anim, ph) {
   const key = `${W.kind}|${W.len}|${W.carry}|${anim}|${ph}`;
   let A = JC.get(key); if (A) return A;
   const base = anim.replace(/\d+$/, ''), cyc = base === 'crawl' ? NPC : GAITS[base] ? NPH : 0;
-  const P = anim === 'crew' ? crewPose() : pose(cyc ? base + '0' : anim, W, cyc ? ph / cyc : undefined);
+  const P = anim === 'crew' ? crewPose() : anim === 'ride' ? ridePose(W) : pose(cyc ? base + '0' : anim, W, cyc ? ph / cyc : undefined);
   A = new Float32Array(NJ * 3);
   const put = (j, p) => { A[j * 3] = p[0]; A[j * 3 + 1] = p[1]; A[j * 3 + 2] = p[2]; };
   for (const k of ['pelvis', 'chest', 'head', 'shL', 'shR', 'elL', 'elR', 'hL', 'hR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR']) put(J[k], P[k]);
@@ -213,6 +213,14 @@ function jointsOf(W, anim, ph) {
   A.mask = (P.gun ? 1 << G_WPN : 0) | (P.bipod ? 1 << G_BIPOD : 0) | (P.nade ? 1 << G_NADE : 0) | (P.dressing ? 1 << G_DRESS : 0) | (1 << G_PACK) | (P.gun && !P.dead && !P.hurt ? 1 << G_BAY : 0);
   JC.set(key, A);
   return A;
+}
+// A man seated astride a horse (js/horses.js): knees out round the barrel, feet in the stirrups,
+// the reins in his left hand, his arm carried as on foot. The figure is raised by the seat.
+function ridePose(W) {
+  const P = pose('idle', W);
+  for (const [s, g] of [['L', 1], ['R', -1]]) { P['hip' + s] = [0, 0.11 * g, 0.93]; P['knee' + s] = [0.3, 0.3 * g, 0.66]; P['foot' + s] = [0.12, 0.3 * g, 0.24]; }
+  P.hL = [0.36, 0.08, 1.02]; P.elL = [0.16, 0.24, 1.08];
+  return P;
 }
 // A man standing in a hatch, forearms on the rim.
 function crewPose() {

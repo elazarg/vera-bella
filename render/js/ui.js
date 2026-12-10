@@ -8,6 +8,8 @@ import { PS, personAt, sampleAt } from './query.js';
 import { cam, project, unproject } from './camera.js';
 import { groundH, groundZ } from './scene.js';
 import { figureScale } from './frame.js';
+import { horseRows } from './horses.js';
+import { engPersonRows } from './engineering.js';
 
 const $ = id => document.getElementById(id);
 const ov = $('ov'), og = ov.getContext('2d');
@@ -179,6 +181,7 @@ function updateInspect(s0, s1, fr) {
     ['Posture', POSTURE[st.posture]], ['Movement', st.status >= 3 ? '—' : PACE[st.pace] + (st.speed > 0.2 ? ` (${st.speed.toFixed(1)} m/s)` : '')],
     ['Busy', BUSY[st.busy] || '—'], ['Ammo carried', M.version >= 2 ? String(st.ammo) : 'n/a'], ['Grenades', M.version >= 2 ? String(st.gren) : 'n/a'],
     ['Rounds fired', String(fired)], ['Position', `${st.x.toFixed(0)}, ${st.y.toFixed(0)} m`], ['Fidelity', st.lod ? 'element (coarse)' : 'individual'],
+    ...horseRows(i, tNow), ...engPersonRows(i, tNow), // his horse (js/horses.js); held in wire, engineer work (js/engineering.js)
   ];
   const hist = M.eventsBy[i].filter(e => e.kind !== 'lod' && e.t <= tNow).slice(-12);
   const trace = traceHTML(i);

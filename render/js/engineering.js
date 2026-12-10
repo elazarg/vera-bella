@@ -287,12 +287,11 @@ function engFrame(C) {
 }
 // Inspector rows for person i at t: held in wire, engineer work in hand.
 function engPersonRows(i, t) {
-  const eng = M.eng; if (!eng) return [];
-  const out = [];
-  const c = eng.caught.find(q => q.who === i && t >= q.t && t <= q.until); if (c) out.push(['Wire', `caught, ${Math.max(0, c.until - t).toFixed(0)} s to get free`]);
+  const eng = M.eng; if (!eng || !(eng.caught.length || eng.work.length)) return [];
+  // a fixed pair of rows in a replay with engineering (the panel keeps its shape)
+  const c = eng.caught.find(q => q.who === i && t >= q.t && t <= q.until);
   let w = null; for (const q of eng.work) { if (q.who !== i || q.t > t) continue; w = q.start ? q : null; }
-  if (w) out.push(['Work', `${w.what} since ${(t - w.t).toFixed(0)} s`]);
-  return out;
+  return [['Wire', c ? `caught, ${Math.max(0, c.until - t).toFixed(0)} s to get free` : '—', c ? 'warn' : ''], ['Work', w ? `${w.what} since ${(t - w.t).toFixed(0)} s` : '—']];
 }
 
 export { decodeEngineering, engFrame, engPersonRows, engWire };
