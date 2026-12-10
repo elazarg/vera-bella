@@ -75,7 +75,8 @@ pub const FRIEND_RANGE_STANDING: Param = Param::new(150.0, "m", Grade::D, "uprig
 /// Side identification by uniform and silhouette within this range, m.
 pub const IDENT_RANGE: Param = Param::new(150.0, "m", Grade::D, "uniform/helmet shape readable at ~150 m");
 /// ... and a man on a horse within this range, m (docs/22): a horseman stands ~2.5 m, and the
-/// colour of his coat, his headdress and a lance's pennon read farther than a man's shape on foot.
+/// colour of his coat, his headdress and a lance's pennon read farther than a man's shape on foot;
+/// not in standing corn above his horse's withers (only his head and shoulders show).
 pub const IDENT_RANGE_MOUNTED: Param = Param::new(400.0, "m", Grade::D, "horse told friend from foe at ~400 m by the colour of the coats, the headdress and lance pennons on a body of horse ~2.5 m high (British judging-distance tables: the colour of a uniform reads to ~400 yd, cited from memory, unverified); estimate. Not farther: at Quatre Bras the 44th and 42nd took French lancers for allied horse until close (Siborne, cited second-hand)");
 /// Half-width of the "enemy direction" cone for identification by firing, rad.
 pub const ENEMY_CONE_RAD: Param = Param::new(1.05, "rad", Grade::D, "+-60 degrees around the threat direction");

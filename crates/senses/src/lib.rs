@@ -942,7 +942,11 @@ impl Look<'_> {
             let los = d * (1.0 / r);
             let pos = tgt.pos + los * (tr.bias.0 * s) + los.perp() * (tr.bias.1 * lat);
             let firing = tgt.firing;
-            let side = if r < k::IDENT_RANGE.v() || tgt.mounted && r < k::IDENT_RANGE_MOUNTED.v() {
+            // A horseman's coat and his horse read farther than a man on foot, unless he rides in
+            // standing corn above the horse's withers: then only his head and shoulders show.
+            let coat_seen = tgt.mounted && r < k::IDENT_RANGE_MOUNTED.v()
+                && w.rider(PersonId(t as u32)).is_some_and(|rd| w.terrain.veg_at(tgt.pos).0 < rd.horse.ty.withers_m);
+            let side = if r < k::IDENT_RANGE.v() || coat_seen {
                 Some(tgt.side)
             } else if firing {
                 // Within ENEMY_CONE_RAD of the reference bearing, by dot product (no atan2).

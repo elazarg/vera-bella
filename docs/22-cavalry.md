@@ -61,6 +61,11 @@ W'; a pursuit of half a kilometre blows the horse. Test: crates/sim/tests/cavalr
 **Rider.** A mounted man's body is raised by `rider_raise_m` (withers − seat + seated eye −
 standing eye: +0.46 m on a 1.55 m horse): he sees farther and is seen and hit higher
 (`World::body_base`). He walks no more: the kernel books him at rest and his horse at his speed.
+He is told friend from foe farther than a man on foot: rb-senses `IDENT_RANGE_MOUNTED` (400 m,
+D: the colour of the coats, the headdress and the lance pennons of a body of horse ~2.5 m high;
+the man on foot's `IDENT_RANGE` is 150 m). Horse seen but not known as the enemy's is not a
+threat to anyone's drill (`Contact::side` is None), so this is what lets a commanding officer
+form square at `threat_m`.
 
 **The horse as a target.** Each mounted horse is a box in the ballistic candidate list (rb-effects
 `ballistics`): belly to top, length and width along its heading. A ball that strikes it stops
@@ -81,7 +86,9 @@ opens it (Garcia Hernandez).
 1. **Refusal.** A horse will not run onto a solid front: within `REFUSE_LOOK_M` (5 m) ahead, a
    corridor `REFUSE_LATERAL_M` wide holding at least two enemy men on foot who stand, upright,
    able, not broken, facing the horse (within 1.3 rad) and not moving away. The horse is brought
-   to a stand `STOP_SHORT_M` from them, whatever its rider asks. Grade D: the universal testimony
+   to a stand with its chest `STOP_SHORT_M` from them, whatever its rider asks (the rider sits
+   half a horse's length behind the chest, ~2.7 m from the front rank: a lance of 3.1 m reaches
+   the front rank, a sabre of 1.9 m does not). Grade D: the universal testimony
    of the period (horses swerve from or stop at a steady face; squares were broken by fire, by a
    falling horse, or because they were not formed) turned into geometry.
 2. **Riding down.** Men in its path who are not such a front — walking to their places,
@@ -130,7 +137,12 @@ the quick step.
 **Nerve.** rb-senses `cavalry_fear` (docs/10): a man on foot who has seen enemy horsemen within
 `CAV_FEAR_M` (300 m) in the last 10 s gains stress at `CAV_FEAR_RATE` (0.02/s, T) times the threat
 (each horseman weighted (1 − d/300)², over 12) times his exposure: 1 in line or column,
-`CAV_SQUARE_K` (0.15) in square, `CAV_LOOSE_K` (1.5) out of the ranks. The contact must be known
+`CAV_SQUARE_K` (0.15) in square, `CAV_LOOSE_K` (1.5) out of the ranks. In square, horse at the faces is
+weighed by this alone: mounted contacts do not count toward the close-assault channels
+(`STRESS_ASSAULTED_RATE`, `STRESS_ENEMY_CLOSE_RATE`, made for men on foot closing with grenade and
+bayonet), which otherwise broke formed squares whose bayonets were holding the horse off. And
+every face fires outward, its rear ranks over its front ranks (Dundas), so a ball of his own
+square going past a man in square is outgoing fire, not a near miss at him. The contact must be known
 as mounted: seen as such (`PersonCues::mounted` at posture range), carried into the belief
 (`Contact::mounted`). A man on a horse does not feel it.
 
@@ -180,42 +192,67 @@ Only when the world has horses (additive; viewer support pending):
 
 ## 8. Measurements and open issues
 
-Measured: `rb validate --era napoleonic --only <the five cavalry scenarios> --runs 4`. The first
-column is commit de80e33. The second adds the shy-off at a square's face (a horse will not go
-onto a steady man of a square whose bayonet points at it, even alone).
+Measured: `rb validate --era napoleonic --only <scenario> --runs 4` at de80e33 and f1f9079 (the
+shy-off at a square's face); the last column is 16 runs (seeds 1-16, in chunks of 4 or 8 runs
+averaged) after the fixes below (262d320 and the corn rule that follows it).
 
-| band | de80e33 | + shy-off | band range |
-|---|---|---|---|
-| drill-cavalry-square: square peak share | 1.00 | 1.00 | 0.6–1.0 |
-| drill-cavalry-square: square breaks | 0.00 | 0.00 | 0–0.2 |
-| drill-cavalry-square: ridden down per man | 0.46 | 0.39 | 0–0.05 MISS |
-| drill-cavalry-square: horses killed per horseman | 0.08 | 0.08 | 0.02–0.4 |
-| drill-cavalry-line: ridden down per man | 0.68 MISS | 0.41 | 0.05–0.6 |
-| drill-cavalry-line: killed and wounded share | 0.33 | 0.24 | 0.05–0.6 |
-| quatre-bras-1815: 42nd breaks | 0.00 | 0.00 | 0–0.4 |
-| quatre-bras-1815: 42nd killed and wounded | 0.13 | 0.12 | 0.03–0.4 |
-| quatre-bras-1815: 42nd colour taken | 0.25 | 0.00* | 0–0.4 |
-| quatre-bras-1815-69th: colour taken | 0.75 | 0.25* | 0.3–1.0 |
-| quatre-bras-1815-69th: ridden down per man | 0.63 MISS | 0.36 | 0.05–0.6 |
-| quatre-bras-1815-69th: killed and wounded | 0.22 | 0.16 | 0.05–0.5 |
-| drill-square-forming: half in square, s | NaN MISS | NaN MISS | 30–150 |
+| band | de80e33 | f1f9079 | fixes, 16 runs | band range |
+|---|---|---|---|---|
+| drill-cavalry-square: square peak share | 1.00 | 1.00 | 1.00 | 0.6–1.0 |
+| drill-cavalry-square: square breaks | 0.00 | 0.00 | 0.00 | 0–0.2 |
+| drill-cavalry-square: ridden down per man | 0.46 | 0.39 MISS | 0.00 | 0–0.05 |
+| drill-cavalry-square: horses killed per horseman | 0.08 | 0.08 | 0.16 | 0.02–0.4 |
+| drill-cavalry-line: ridden down per man | 0.68 MISS | 0.41 | 0.53 | 0.05–0.6 |
+| drill-cavalry-line: killed and wounded share | 0.33 | 0.24 | 0.33 | 0.05–0.6 |
+| quatre-bras-1815: 42nd breaks | 0.00 | 0.00 | 0.00 | 0–0.4 |
+| quatre-bras-1815: 42nd killed and wounded | 0.13 | 0.12 | 0.13 | 0.03–0.4 |
+| quatre-bras-1815: 42nd colour taken | 0.25 | 0.00 | 0.06 | 0–0.4 |
+| quatre-bras-1815-69th: colour taken | 0.75 | 0.25 | 0.12 MISS | 0.3–1.0 |
+| quatre-bras-1815-69th: ridden down per man | 0.63 MISS | 0.36 | 0.12 | 0.05–0.6 |
+| quatre-bras-1815-69th: killed and wounded | 0.22 | 0.16 | 0.07 | 0.05–0.5 |
+| drill-square-forming: half in square, s | NaN MISS | NaN MISS | 45 | 30–150 |
 
-\* That run also had a charge that rode on to the briefed objective. It lowered the 69th's colour
-count, so it was reverted. These numbers come from 4 runs, so a colour count is 0, 1, 2, 3 or 4
-runs in 4.
+Maida-1806 and hougoumont-1815 are identical before and after the fixes (`rb fingerprint`,
+2 seeds each, 7c8301b against 262d320; the corn rule touches only mounted men).
 
-Maida-1806 and hougoumont-1815 were identical before and after de80e33 (4 runs).
+What was wrong, found from `rb run --log` and `rb probe` of the drills:
+
+1. **Horse was not known as the enemy's beyond 150 m** (rb-senses `IDENT_RANGE`, the infantryman's
+   uniform-and-helmet range). The commanding officer's square word wants horse he believes
+   hostile, so at drill-square-forming (horse halted at 250 m) it never came (NaN), and at
+   drill-cavalry-square it came only at ~150 m, after the captains had formed rallying squares
+   of their own companies (they then ignore the battalion's word, `square_word`). The horse
+   reached those small squares and rode down men at their corners: 98 of the 99 men ridden
+   down in seed 1 were in their places in square (the log note now says how each man stood),
+   none in a gap and one broken. Fix: `IDENT_RANGE_MOUNTED` (400 m, §2), except for a horseman
+   in standing corn above his horse's withers (only his head and shoulders show, so he reads
+   as a man on foot). The square is now formed at ~300 m; no man is ridden down.
+2. **The horse stood among the bayonets.** The refusal stopped the rider, who sits over the
+   middle of the horse, `STOP_SHORT_M` from the front rank, so the horse's chest was inside it
+   and lance and sabre reached the second rank. It now stops its chest there (§3).
+3. **Formed squares then broke** (6 of 16 runs) once they were formed in time. A temporary trace
+   of the stress inputs (rb-senses `update_nerve`) showed it: the man in square gained ~0.02/s from the close-assault
+   channels (`STRESS_ASSAULTED_RATE`, `STRESS_ENEMY_CLOSE_RATE`), which read horsemen at the face
+   as men on foot closing with grenade and bayonet, against 0.003/s from `cavalry_fear` in
+   square. In square, horse at the face now counts only through `cavalry_fear`; and a ball of his
+   own square (every face fires outward) is not a near miss at him (§4).
+4. drill-square-forming ran 1800 s of nothing; it now ends at 300 s.
 
 Open issues:
 
-- The square still loses men "ridden down" (0.39 per man, band 0.05). Most likely causes:
-  - men knocked over in the intervals between companies before the faces close;
-  - riders pursuing men who leave the faces (Broken).
-  This needs a look at a replay.
-- drill-square-forming never registers half the battalion in square (NaN). The squadron now
-  starts 320 m off (threat_m 300), but no square word is logged. The halted squadron is
-  probably not taken as a threat (the drill's trigger wants horse that is advancing or seen
-  within threat_m). Not yet found.
+- **The 69th's colour (0.12 against 0.3–1.0).** The 69th now forms square when its commanding
+  officer sees the cuirassiers come out of the rye (~240 m), and is less often caught. Before,
+  the late identification (150 m) stood in for what actually happened: the 69th began to form
+  square and the Prince of Orange ordered it back into line (Siborne p. 178). That counter-order
+  is not modelled: an order from a superior to stay in line, which the commanding officer obeys
+  until he judges the horse too close, would make the scenario's premise the model's.
+- A company already in a rallying square ignores the battalion's word to form square
+  (`square_word`), so the battalion fights as company squares. Whether it should run to the
+  battalion's square with horse at 150 m is a judgement left open.
+- A man of a two-deep line whose rear rank fires past him still feels its balls as near misses
+  (only a square's own fire is exempt): a line's own volleys suppress its front rank. Not
+  changed, since Maida and Hougoumont are calibrated with it.
+- drill-cavalry-line's ridden down (0.53) is near the top of its band (0.6).
 
 Known gaps:
 
