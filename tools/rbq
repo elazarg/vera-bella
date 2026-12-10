@@ -173,12 +173,46 @@ def cache_path(job, fnv):
     # would be stored under the key of edit B. Such runs are never cached (`rb memo` agrees).
     if any(a == "--pack" or a.startswith("--pack=") for a in args):
         return None
+    wip = job.get("env", {}).get("RB_WIP") == "1"
+    return os.path.join(RUN_CACHE, fnv, cache_key("memo", wip, args))
+
+
+# The key of a cached result, shared with `rb` (crates/harness/src/devtools.rs `cache_key`; both
+# are checked against tools/cache-key-fixture.tsv). v2 adds the effective work-in-progress
+# policy (`RB_WIP=1`: `rb_sim::scenario::with_wip`), which changes the rosters of `all`,
+# validate and batch; the version tag keeps v1 entries, made under either policy, from matching.
+CACHE_KEY_VERSION = b"rb-cache-key v2\0"
+
+
+def cache_key(kind, wip, args):
     h = Fnv()
-    h.bytes(b"memo")
+    h.bytes(CACHE_KEY_VERSION)
+    h.bytes(kind.encode())
+    h.bytes(b"\0wip=1\0" if wip else b"\0wip=0\0")
     for a in args:
         h.bytes(a.encode())
         h.bytes(b"\0")
-    return os.path.join(RUN_CACHE, fnv, h.hex())
+    return h.hex()
+
+
+def keycheck(path=None):
+    """`rbq _keycheck [FILE]`: every line of the fixture (key, kind, wip, args..., tab-separated)
+    gives its key here; exit 1 on the first that does not."""
+    path = path or os.path.join(REPO, "tools", "cache-key-fixture.tsv")
+    n = 0
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            if not line or line.startswith("#"):
+                continue
+            key, kind, wip, *args = line.split("\t")
+            got = cache_key(kind, wip == "1", args)
+            if got != key:
+                print(f"rbq: cache key {got} != fixture {key} for {kind} wip={wip} {args}", file=sys.stderr)
+                return 1
+            n += 1
+    print(f"rbq: {n} cache keys agree with {path}")
+    return 0
 
 
 # ---------------------------------------------------------------------------------------------
@@ -966,6 +1000,8 @@ def main():
         return exec_main(rest)
     if cmd == "_prep":
         return prep_main(rest[0])
+    if cmd == "_keycheck":
+        return keycheck(rest[0] if rest else None)
     if cmd == "submit":
         opts, args = parse(rest, "rb")
         print(submit("rb", opts, args))

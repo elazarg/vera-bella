@@ -20,7 +20,7 @@ fn main(args: &[String]) {
     let cmd = &args[sep + 1..];
     if cmd.is_empty() { die(MEMO_USAGE) }
     if cache.get(&bin, "memo", cmd).is_some() { eprintln!("memo: stored result of {} {}", bin.path.display(), cmd.join(" ")); }
-    match bin.cached(&cache, "memo", cmd, &|out| out.to_string()) {
+    match bin.cached(&cache, "memo", cmd, &|out| Ok(out.to_string())) {
         Ok(out) => { print!("{out}"); cache.prune(); }
         Err(e) => die(&e),
     }

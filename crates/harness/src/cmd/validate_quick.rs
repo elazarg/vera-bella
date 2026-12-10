@@ -9,13 +9,13 @@ pub const CMD: Command = Command { name: "validate-quick", group: Group::Dev, ru
                                                     stops when every band is decided
 " };
 
-const VQ_USAGE: &str = "rb validate-quick [--bin RB] [--chunk N] [--max-runs N] [--seed0 N] [--no-cache] [validate flags...]
+const VQ_USAGE: &str = "rb validate-quick [--bin RB] [--chunk N] [--max-runs N] [--seed0 N] [--limit S] [--no-cache] [validate flags...]
   `rb validate` in chunks of N seeds (default 6: seeds 1-6, 7-12, ...), each chunk a cached
   `RB validate --runs N --seed0 S --stats`. A band's value pools the chunks' sums (the full
   validation's value over the same seeds), with a 95% t-interval from the spread of the chunk
   values (batch means, full precision). Stops once every band is decided, the interval
   inside the band (ok) or outside it (MISS), after at least 3 chunks, or at --max-runs (default
-  48). Undecided bands are marked `?`. The interval of a metric that is a minimum or maximum over
+  48, at least one chunk). --limit and the validate flags go to every chunk. Undecided bands are marked `?`. The interval of a metric that is a minimum or maximum over
   range bins comes from biased small chunks: confirm a close result with a full `rb validate`.";
 
 /// Two-sided 95% Student t quantile for `df` degrees of freedom.
@@ -66,18 +66,9 @@ fn band_lines(out: &str) -> Vec<BandValue> {
 fn main(args: &[String]) {
     let args = &args[1..];
     if args.iter().any(|a| a == "-h" || a == "--help") { println!("{VQ_USAGE}"); return }
-    let (mut chunk, mut max_runs) = (6u64, 48u64);
-    let mut rest = vec![];
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--chunk" => { i += 1; chunk = args.get(i).and_then(|x| x.parse::<u64>().ok()).unwrap_or_else(|| die("--chunk N")).max(1); }
-            "--max-runs" => { i += 1; max_runs = args.get(i).and_then(|x| x.parse::<u64>().ok()).unwrap_or_else(|| die("--max-runs N")); }
-            a => rest.push(a.to_string()),
-        }
-        i += 1;
-    }
-    let o = tool_opts(&rest, 0, None);
+    let p = plan(args).unwrap_or_else(|e| die(&e));
+    let (chunk, max_runs) = (p.chunk, p.max_runs);
+    let o = &p.o;
     let bin = Bin::new(o.bins.get("--bin").map(String::as_str));
     let cache = Cache::new(o.cache);
     let start = std::time::Instant::now();
@@ -85,10 +76,9 @@ fn main(args: &[String]) {
     let mut header = String::new();
     loop {
         let seed0 = o.seed0 + chunks.len() as u64 * chunk;
-        let mut a: Vec<String> = vec!["validate".into(), "--runs".into(), chunk.to_string(), "--seed0".into(), seed0.to_string(), "--stats".into()];
-        a.extend(o.rest.iter().cloned());
+        let a = p.child_args(seed0);
         let hit = cache.get(&bin, "memo", &a).is_some();
-        let out = bin.cached(&cache, "memo", &a, &|out| out.to_string()).unwrap_or_else(|e| die(&e));
+        let out = bin.cached(&cache, "memo", &a, &|out| Ok(out.to_string())).unwrap_or_else(|e| die(&e));
         if header.is_empty() { header = out.lines().find(|l| l.starts_with("# build")).unwrap_or("").to_string(); }
         let bands = band_lines(&out);
         if bands.is_empty() { die("no band lines in the validate output") }
@@ -108,6 +98,45 @@ fn main(args: &[String]) {
             println!("  ok {} · MISS {} · undecided {}", n("ok"), n("MISS"), n("?"));
             return
         }
+    }
+}
+
+/// What `validate-quick` runs: chunks of `chunk` seeds, at most `max_runs` seeds, each chunk
+/// a child `validate` with the effective validation flags (the time limit too).
+struct Plan { chunk: u64, max_runs: u64, limit: Option<String>, o: crate::devtools::ToolOpts }
+
+/// The plan of the arguments; an error for a budget smaller than one chunk (no chunk would be
+/// run whole: the interval needs equal-sized chunks) and for flags that only the other tools
+/// take (`--runs`: the chunks decide; `--scenario`: `--only S` selects scenarios of validate).
+fn plan(args: &[String]) -> Result<Plan, String> {
+    let (mut chunk, mut max_runs, mut limit) = (6u64, 48u64, None);
+    let mut rest = vec![];
+    let mut i = 0;
+    while i < args.len() {
+        let flag = args[i].clone();
+        let mut val = |what: &str| { i += 1; args.get(i).cloned().ok_or_else(|| format!("{what} needs a value")) };
+        match flag.as_str() {
+            "--chunk" => { chunk = val("--chunk N")?.parse::<u64>().map_err(|_| "--chunk N")?.max(1); }
+            "--max-runs" => { max_runs = val("--max-runs N")?.parse::<u64>().map_err(|_| "--max-runs N")?; }
+            // (forwarded as given: `0`, each scenario's own limit, too)
+            "--limit" => { let v = val("--limit S")?; v.parse::<f64>().map_err(|_| format!("--limit {v}: seconds"))?; limit = Some(v); }
+            "--runs" | "--seeds" => return Err("validate-quick: --runs is set by the chunks (--chunk N, --max-runs N)".into()),
+            "--scenario" => return Err("validate-quick: --scenario is not a validate flag (--only S[,S...] selects scenarios)".into()),
+            a => rest.push(a.to_string()),
+        }
+        i += 1;
+    }
+    if max_runs < chunk { return Err(format!("validate-quick: --max-runs {max_runs} is less than one chunk of {chunk} seeds (--chunk N)")) }
+    Ok(Plan { chunk, max_runs, limit, o: tool_opts(&rest, 0, None) })
+}
+
+impl Plan {
+    /// The child invocation of the chunk starting at `seed0`.
+    fn child_args(&self, seed0: u64) -> Vec<String> {
+        let mut a: Vec<String> = vec!["validate".into(), "--runs".into(), self.chunk.to_string(), "--seed0".into(), seed0.to_string(), "--stats".into()];
+        if let Some(l) = &self.limit { a.extend(["--limit".into(), l.clone()]); }
+        a.extend(self.o.rest.iter().cloned());
+        a
     }
 }
 
@@ -158,6 +187,23 @@ mod tests {
         let c = || vec![band("x", 0.204, Some(r(204.0, 1000.0)))];
         let rows = summarize(&[c(), c(), c()]);
         assert_eq!((rows[0].1, rows[0].4), (0.204, "MISS"));
+    }
+
+    fn argv(s: &str) -> Vec<String> { s.split_whitespace().map(String::from).collect() }
+
+    /// The review's case (938cc52, finding 3): `--limit 60` reaches every child, after the seed
+    /// range; a budget below one chunk is refused before any child runs.
+    #[test]
+    fn child_args_carry_the_limit() {
+        let p = plan(&argv("--limit 60 --chunk 4 --only bocage --no-cache")).unwrap();
+        assert_eq!(p.child_args(1), argv("validate --runs 4 --seed0 1 --stats --limit 60 --only bocage"));
+        assert_eq!(p.child_args(5), argv("validate --runs 4 --seed0 5 --stats --limit 60 --only bocage"));
+        assert!(!p.o.cache);
+        assert_eq!(plan(&argv("--limit 0")).unwrap().child_args(7), argv("validate --runs 6 --seed0 7 --stats --limit 0"));
+        assert_eq!(plan(&argv("")).unwrap().child_args(1), argv("validate --runs 6 --seed0 1 --stats"));
+        assert!(plan(&argv("--chunk 6 --max-runs 2")).is_err());
+        assert!(plan(&argv("--chunk 6 --max-runs 6")).is_ok());
+        assert!(plan(&argv("--runs 12")).is_err() && plan(&argv("--scenario bocage")).is_err() && plan(&argv("--limit x")).is_err());
     }
 
     /// `#stat` lines round-trip through `band_lines`, labels numbered as repeated.

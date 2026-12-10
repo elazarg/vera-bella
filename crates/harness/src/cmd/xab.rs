@@ -44,22 +44,18 @@ fn main(args: &[String]) {
         let mut args: Vec<String> = vec!["run".into(), "--quiet".into(), "--scenario".into(), sc.clone(), "--seed".into(), seed.to_string()];
         if let Some(l) = &o.limit { args.extend(["--limit".into(), l.clone()]); }
         args.extend(o.rest.iter().cloned());
-        bins[*bi].cached(&cache, "run", &args, &|out| out.lines().filter(|l| !volatile(l)).collect::<Vec<_>>().join("\n"))
+        bins[*bi].cached(&cache, "run", &args, &|out| Ok(out.lines().filter(|l| !volatile(l)).collect::<Vec<_>>().join("\n")))
     });
     cache.prune();
     println!("# xab · A {} · B {}", bins[0].path.display(), bins[1].path.display());
     println!("# {} · seeds {}..{} · {}", scs.join(","), o.seed0, o.seed0 + o.runs - 1, o.rest.join(" "));
+    let (mut requested, mut failed) = (0, 0);
     for sc in &scs {
-        let mut pairs: Vec<(BTreeMap<String, f64>, BTreeMap<String, f64>)> = vec![];
-        let mut identical = 0;
-        for (k, j) in jobs.chunks(2).zip(res.chunks(2)) {
-            if &k[0].1 != sc { continue }
-            match (&j[0], &j[1]) {
-                (Ok(x), Ok(y)) => { identical += (x == y) as usize; pairs.push((metrics(x), metrics(y))); }
-                (x, y) => { for e in [x, y].into_iter().filter_map(|r| r.as_ref().err()) { println!("  seed {}: {e}", k[0].2); } }
-            }
-        }
-        println!("== {sc}: {} paired seeds, {identical} identical", pairs.len());
+        let p = pairs_of(sc, &jobs, &res);
+        requested += p.requested; failed += p.failed.len();
+        for (seed, e) in &p.failed { println!("  seed {seed}: {e}"); }
+        let (pairs, identical) = (p.pairs, p.identical);
+        println!("== {sc}: {} paired seeds of {} requested, {} failed, {identical} identical", pairs.len(), p.requested, p.failed.len());
         let mut names: Vec<&String> = pairs.iter().flat_map(|(a, b)| a.keys().chain(b.keys())).collect();
         names.sort(); names.dedup();
         let mut rows = vec![];
@@ -85,4 +81,51 @@ fn main(args: &[String]) {
         }
     }
     println!("# {:.0} s; * |z| >= 2, ** |z| >= 3 (with many metrics a few * are expected by chance)", start.elapsed().as_secs_f64());
+    println!("# pairs: {requested} requested, {} completed, {failed} failed", requested - failed);
+    if failed > 0 {
+        println!("INCOMPLETE: {failed} of {requested} pairs failed; the means above are over the completed pairs only");
+        std::process::exit(1)
+    }
+}
+
+/// The pairs of one scenario: the metrics of both runs of every seed that ran on both binaries,
+/// how many of those were identical, and the seeds where either child failed (with its error).
+struct Pairs { requested: usize, pairs: Vec<(BTreeMap<String, f64>, BTreeMap<String, f64>)>, identical: usize, failed: Vec<(u64, String)> }
+
+fn pairs_of(sc: &str, jobs: &[(usize, String, u64)], res: &[Result<String, String>]) -> Pairs {
+    let mut p = Pairs { requested: 0, pairs: vec![], identical: 0, failed: vec![] };
+    for (k, j) in jobs.chunks(2).zip(res.chunks(2)) {
+        if k[0].1 != sc { continue }
+        p.requested += 1;
+        match (&j[0], &j[1]) {
+            (Ok(x), Ok(y)) => { p.identical += (x == y) as usize; p.pairs.push((metrics(x), metrics(y))); }
+            (x, y) => {
+                let e: Vec<String> = [("A", x), ("B", y)].into_iter().filter_map(|(w, r)| r.as_ref().err().map(|e| format!("{w}: {e}"))).collect();
+                p.failed.push((k[0].2, e.join("; ")));
+            }
+        }
+    }
+    p
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The review's cases (938cc52, finding 4): a failed seed among successful ones is counted
+    /// (requested 3, completed 2, failed 1), not dropped; equal runs are paired and identical.
+    #[test]
+    fn failed_pairs_counted() {
+        let out = "  incapacitated p10 1 median 2 p90 3\n  outcome: Timeout after 300 s\n".to_string();
+        let jobs: Vec<(usize, String, u64)> = (1..=3).flat_map(|s| [(0, "hedgerow".to_string(), s), (1, "hedgerow".to_string(), s)]).collect();
+        let mut res: Vec<Result<String, String>> = jobs.iter().map(|_| Ok(out.clone())).collect();
+        let p = pairs_of("hedgerow", &jobs, &res);
+        assert_eq!((p.requested, p.pairs.len(), p.identical, p.failed.len()), (3, 3, 3, 0));
+        assert_eq!(p.pairs[0].0.get("incapacitated"), Some(&2.0));
+        res[3] = Err("panicked (exit status: 101)".into());
+        let p = pairs_of("hedgerow", &jobs, &res);
+        assert_eq!((p.requested, p.pairs.len(), p.identical), (3, 2, 2));
+        assert_eq!(p.failed, vec![(2, "B: panicked (exit status: 101)".to_string())]);
+        assert_eq!(pairs_of("bocage", &jobs, &res).requested, 0);
+    }
 }

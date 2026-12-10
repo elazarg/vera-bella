@@ -1,0 +1,15 @@
+# The result cache key (tools/rbq `cache_key`, crates/harness/src/devtools.rs `cache_key`), v2.
+# key<TAB>kind<TAB>wip (0|1)<TAB>args... Checked by `rbq _keycheck` and the rb-harness test
+# devtools::tests::cache_key_fixture (which also runs the former). Regenerate only with a new version.
+523188660119c21fac525b4614f1e985	memo	0	validate	--runs	24
+9a00a6324cd86838af663436e049cddc	memo	1	validate	--runs	24
+35a8331e044c021e6dde708097470f08	memo	0	batch	--scenario	all	--runs	4
+1931ab2a40ba5827f7137c9ad7e4eb45	memo	1	batch	--scenario	all	--runs	4
+9a07518961cd34e111705cc77dbe2f85	memo	0	validate	--runs	6	--seed0	7	--stats	--limit	60
+0fde2a802b7845a8469301c480d3fc19	run	0	run	--quiet	--scenario	hedgerow	--seed	1
+587ff259b44cb4175dbaf2c3c41bac8a	run	1	run	--quiet	--scenario	hedgerow	--seed	1
+78fec80d74f8adc9c9b980f60f89dc71	fingerprint-state	0	fingerprint-one	--scenario	bocage	--seed	3	--limit	300
+bcc09933e8c4fe5ed26d5a9621f221ce	fingerprint-text	1	run	--scenario	bocage	--seed	3	--log
+7c0d337fb6e47b78e83fa56002fd483e	memo	0	run	--variant	a "b" c\d	--scenario	maida-lite é
+11e2eaf68d0e96d947aa3cbfdfd74e8e	memo	0
+6a829ef1aae25410f4f8feb75bf9e95e	memo	1	

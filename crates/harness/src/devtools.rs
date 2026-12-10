@@ -41,6 +41,19 @@ pub(crate) fn volatile(line: &str) -> bool {
 // ---------------------------------------------------------------------------------------------
 // The result cache.
 
+/// The key of a cached result, shared with tools/rbq (`cache_key`; both are checked against
+/// tools/cache-key-fixture.tsv): the kind, the effective work-in-progress policy (`RB_WIP=1`,
+/// inherited by the children: it changes the rosters of `all`, validate and batch) and the
+/// arguments. The version tag keeps v1 entries, which could come from either policy, from matching.
+pub(crate) fn cache_key(kind: &str, wip: bool, args: &[String]) -> String {
+    let mut h = Fnv::new();
+    h.bytes(b"rb-cache-key v2\0");
+    h.bytes(kind.as_bytes());
+    h.bytes(if wip { b"\0wip=1\0" } else { b"\0wip=0\0" });
+    for a in args { h.bytes(a.as_bytes()); h.bytes(&[0]); }
+    h.hex()
+}
+
 pub(crate) struct Cache { dir: Option<PathBuf> }
 
 impl Cache {
@@ -50,15 +63,16 @@ impl Cache {
         Cache { dir }
     }
 
+    /// A cache in `dir` (tests).
+    #[cfg(test)]
+    pub(crate) fn at(dir: PathBuf) -> Cache { Cache { dir: Some(dir) } }
+
     /// The entry of a run; none for a run reading a pack from a directory (`--pack DIR`): its
     /// files can change while the child runs, so the output of one edit could be stored under
     /// the key of the next (such runs are never cached; the built-in packs are in the binary).
     pub(crate) fn path(&self, bin: &Bin, kind: &str, args: &[String]) -> Option<PathBuf> {
-        if args.iter().any(|a| a == "--pack") { return None }
-        let mut h = Fnv::new();
-        h.bytes(kind.as_bytes());
-        for a in args { h.bytes(a.as_bytes()); h.bytes(&[0]); }
-        Some(self.dir.as_ref()?.join(&bin.hash).join(h.hex()))
+        if args.iter().any(|a| a == "--pack" || a.starts_with("--pack=")) { return None }
+        Some(self.dir.as_ref()?.join(&bin.hash).join(cache_key(kind, rb_sim::scenario::with_wip(), args)))
     }
 
     pub(crate) fn get(&self, bin: &Bin, kind: &str, args: &[String]) -> Option<String> { std::fs::read_to_string(self.path(bin, kind, args)?).ok() }
@@ -100,10 +114,18 @@ impl Bin {
         Ok(String::from_utf8_lossy(&out.stdout).into_owned())
     }
 
-    /// Run through the cache; `digest` reduces the output to what is stored.
-    pub(crate) fn cached(&self, cache: &Cache, kind: &str, args: &[String], digest: &dyn Fn(&str) -> String) -> Result<String, String> {
-        if let Some(v) = cache.get(self, kind, args) { return Ok(v) }
-        let v = digest(&self.run(args)?);
+    /// Run through the cache; `digest` reduces the output to what is stored (an error: nothing
+    /// usable in the output, not stored).
+    pub(crate) fn cached(&self, cache: &Cache, kind: &str, args: &[String], digest: &dyn Fn(&str) -> Result<String, String>) -> Result<String, String> {
+        self.cached_valid(cache, kind, args, digest, &|_| true)
+    }
+
+    /// `cached`, a stored value used only if `valid` (else the run is made again), a digest stored
+    /// only if `valid` (else an error).
+    pub(crate) fn cached_valid(&self, cache: &Cache, kind: &str, args: &[String], digest: &dyn Fn(&str) -> Result<String, String>, valid: &dyn Fn(&str) -> bool) -> Result<String, String> {
+        if let Some(v) = cache.get(self, kind, args).filter(|v| valid(v)) { return Ok(v) }
+        let v = digest(&self.run(args)?)?;
+        if !valid(&v) { return Err(format!("unusable result {v:?}")) }
         cache.put(self, kind, args, &v);
         Ok(v)
     }
@@ -210,4 +232,31 @@ pub(crate) fn scenario_list(o: &ToolOpts, bins: &[&Bin], default: &[&str]) -> Ve
     let r = roster(o, bins, default);
     for l in r.lines(&bins[0].path.display().to_string()) { eprintln!("{l}"); }
     r.names
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cache_key;
+
+    /// The cache key agrees with tools/rbq's on the shared fixture (and rbq's own check of it,
+    /// when python3 is there), and differs when only the work-in-progress policy does.
+    #[test]
+    fn cache_key_fixture() {
+        let fixture = include_str!("../../../tools/cache-key-fixture.tsv");
+        let mut n = 0;
+        for line in fixture.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
+            let mut f = line.split('\t');
+            let (key, kind, wip) = (f.next().unwrap(), f.next().unwrap(), f.next().unwrap());
+            let args: Vec<String> = f.map(String::from).collect();
+            assert_eq!(cache_key(kind, wip == "1", &args), key, "{line:?}");
+            assert_ne!(cache_key(kind, wip != "1", &args), key, "the WIP policy must change the key: {line:?}");
+            n += 1;
+        }
+        assert!(n >= 10);
+        let tools = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
+        match std::process::Command::new("python3").arg(tools.join("rbq")).arg("_keycheck").arg(tools.join("cache-key-fixture.tsv")).output() {
+            Ok(o) => assert!(o.status.success(), "rbq _keycheck: {}", String::from_utf8_lossy(&o.stderr)),
+            Err(e) => eprintln!("cache_key_fixture: python3 not run ({e}); the Rust side agrees"),
+        }
+    }
 }
