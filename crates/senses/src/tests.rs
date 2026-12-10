@@ -764,8 +764,9 @@ fn smoke_blocks_friend_cues_and_what_they_tell() {
     w.smoke.push(cloud(V2::new(115.0, 500.0), 8.0));
     advance(&mut w);
     s.perceive(&w, &[], STEP, &mut out);
-    let c = friend_cues(&out, 0, 1).expect("he still knows where his neighbour is");
-    assert_eq!(c, PersonCues::default(), "screened: nothing of him is made out");
+    // 30 m off, beyond earshot (FRIEND_HEAR_M) and screened: no percept of him at all (his
+    // friend mark keeps where he was last seen).
+    assert!(friend_cues(&out, 0, 1).is_none(), "screened beyond earshot: not perceived");
     // Situation: a screened rush tells the rear man nothing.
     let mut s2 = HumanSenses::new();
     for _ in 0..10 { step_world(&mut w); w.smoke[0].pos = (w.persons[0].pos + w.persons[1].pos) * 0.5; s2.perceive(&w, &[], STEP, &mut out); s2.integrate(&mut w, &out, &[], STEP); }
@@ -1235,4 +1236,30 @@ fn tunable_names_are_unique() {
         assert!(!t[i + 1..].iter().any(|b| b.name == a.name), "{} twice", a.name);
         assert!(a.name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'));
     }
+}
+
+/// docs/23 §1 (the senses leak, docs/09 §5): a comrade behind a bank or wall beyond earshot is
+/// not perceived (no position, no fall); within FRIEND_HEAR_M he is heard (presence and fall,
+/// no cues); in sight he is seen.
+#[test]
+fn comrades_are_perceived_by_sight_or_hearing_only() {
+    let mut w = blue_squad(&[(100.0, 500.0), (140.0, 500.0), (112.0, 500.0)], 0);
+    w.terrain.walls.push(Wall { a: V2::new(106.0, 400.0), b: V2::new(106.0, 600.0), height_m: 3.0, thickness_m: 0.5, material: Material::Brick });
+    let mut s = HumanSenses::new();
+    let mut out = Vec::new();
+    for _ in 0..4 { s.perceive(&w, &[], STEP, &mut out); advance(&mut w); }
+    assert!(friend_cues(&out, 0, 1).is_none(), "40 m behind a wall: neither seen nor heard");
+    let c = friend_cues(&out, 0, 2).expect("12 m behind the wall: heard");
+    assert_eq!(c, PersonCues::default(), "heard only: no cues");
+    // He falls behind the wall: the far one's fall is not known, the near one's is.
+    w.persons[1].body.dead = true; w.persons[2].body.dead = true;
+    for _ in 0..4 { s.perceive(&w, &[], STEP, &mut out); advance(&mut w); }
+    assert!(!out[0].iter().any(|p| matches!(p, Percept::SawFriend { who: PersonId(1), .. })));
+    assert!(out[0].iter().any(|p| matches!(p, Percept::SawFriend { who: PersonId(2), down: true, .. })));
+    // Wall gone: the far man is seen.
+    w.persons[1].body.dead = false;
+    w.terrain.walls.clear();
+    advance(&mut w);
+    for _ in 0..6 { s.perceive(&w, &[], STEP, &mut out); advance(&mut w); }
+    assert!(friend_cues(&out, 0, 1).is_some(), "in sight: seen");
 }

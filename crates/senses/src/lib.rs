@@ -193,9 +193,12 @@ struct FriendCue {
     at: f64,
     /// Was he in the observer's watched sector then?
     sec: bool,
+    /// How he knew of him then: 0 not at all (out of sight and earshot), 1 heard (within
+    /// FRIEND_HEAR_M, no sight line), 2 seen.
+    pres: u8,
     cues: PersonCues,
 }
-impl Default for FriendCue { fn default() -> Self { FriendCue { at: f64::NAN, sec: false, cues: PersonCues::default() } } }
+impl Default for FriendCue { fn default() -> Self { FriendCue { at: f64::NAN, sec: false, pres: 0, cues: PersonCues::default() } } }
 
 /// Cached smoke transmittance of one (observer, target) pair.
 #[derive(Clone, Copy, Debug)]
@@ -283,6 +286,10 @@ fn posture_code(p: Posture) -> u8 {
 /// Cache-key quantization. Truncation (not floor: floor is a libm call on baseline x86-64);
 /// the cell straddling 0 is merely twice as wide, which is harmless for a cache key.
 fn quant(p: V2, inv_cell: f64) -> (i32, i32) { ((p.x * inv_cell) as i32, (p.y * inv_cell) as i32) }
+
+/// Within this distance a comrade is seen and felt whatever the sight-line trace says (the
+/// trace from eye to head can graze a parapet between two men side by side), m.
+const FRIEND_TOUCH_M: f64 = 2.0;
 
 /// Range² within which a comrade is seen (FRIEND_RANGE, FRIEND_RANGE_STANDING for a man upright).
 fn friend_lim2(p: &Person) -> f64 {
@@ -969,7 +976,7 @@ impl Look<'_> {
     }
 
     /// The leader of an Element sees each other Element of his side within the friend range
-    /// (bounding circle) as one group: centre, extent, men, posture (`Percept::SawElement`).
+    /// (bounding circle) and heard or in sight (a sight line to its centre) as one group: centre, extent, men, posture (`Percept::SawElement`).
     fn element_cues(&self, o: usize, own: u32, side: u8, out: &mut Vec<Percept>) {
         let pi = self.pi;
         for (g, e) in pi.elems.iter().enumerate() {
@@ -977,16 +984,28 @@ impl Look<'_> {
             let (up, down, posture) = self.gstat[g];
             let lim = if posture == Posture::Standing { k::FRIEND_RANGE_STANDING.v() } else { k::FRIEND_RANGE.v() };
             if !pi.elem_within(e, o, lim) { continue }
+            // Heard (within FRIEND_HEAR_M of its edge) or seen: a sight line to its centre.
+            let c = V2::new(e.cx, e.cy);
+            if !pi.elem_within(e, o, k::FRIEND_HEAR_M.v()) {
+                let eye = self.w.persons[o].eye(self.ground[o]);
+                if line_of_sight(self.clr, &self.w.terrain, eye, c, self.w.terrain.ground(c), posture).is_none() { continue }
+            }
             out.push(Percept::SawElement { unit: rb_core::UnitId(e.key - 1), pos: V2::new(e.cx, e.cy), extent_m: e.r, strength: up, down, posture });
         }
     }
 
-    /// Friend percepts of observer `o`: presence by distance (FRIEND_RANGE, or
-    /// FRIEND_RANGE_STANDING for a man upright), with cues read as `friend_cues`.
+    /// Friend percepts of observer `o`. The candidates are the comrades within FRIEND_RANGE
+    /// (FRIEND_RANGE_STANDING for a man upright); each is perceived only through a sense
+    /// (P3): heard within FRIEND_HEAR_M (presence and a fall, no cues), else seen (a sight
+    /// line, light enough for his range, no screening smoke). A comrade out of sight and
+    /// earshot gives no percept: his friend mark keeps its last position until he is seen,
+    /// heard or reports. The reading (presence and cues) is refreshed at FRIEND_REFRESH_S
+    /// (FRIEND_REFRESH_NEAR_S near or in the watched sector); between readings a comrade
+    /// perceived at the last one is followed (position and fall current).
     #[inline(never)]
     #[allow(clippy::too_many_arguments)]
     fn friend_pass(&self, o: usize, row: &mut rows::Row, eye: V3, qk_o: [(i32, i32); 3], po: u8, key_f: u64, element_eye: bool, fnear: &[(u32, f64)], los: &mut u64, out: &mut Vec<Percept>) {
-        let (w, tg, light) = (self.w, self.tg, self.light);
+        let (w, tg) = (self.w, self.tg);
         let obs = &w.persons[o];
         let me = tg[o];
         // "Toward" for a friend's motion: toward the enemy as this observer believes.
@@ -1005,32 +1024,24 @@ impl Look<'_> {
             // Attention on his bearing (sector test by dot product: no atan2 per pair).
             let in_sector = watch_v.is_some_and(|(u, ch)| d.dot(u) >= r * ch);
             let sec = match watch_v { Some(_) => if in_sector { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
-            // Peripheral awareness of comrades is refreshed at FRIEND_REFRESH_S; a neighbour
-            // (within FRIEND_NEAR_M) or a man in the watched sector at FRIEND_REFRESH_NEAR_S.
-            // Between readings his position is current (presence is known by sight and sound),
-            // his cues are those last read.
             let every = if in_sector || r <= k::FRIEND_NEAR_M.v() { k::FRIEND_REFRESH_NEAR_S.v() } else { k::FRIEND_REFRESH_S.v() };
-            // Only the reading's time and sector are needed to decide (the cues are copied out
-            // only when reused).
+            // Only the reading's time and sector are needed to decide (the presence and cues
+            // are copied out only when reused).
             let ix = row.ix(t);
             let (c_at, c_sec) = ix.map_or((f64::NAN, false), |i| (row.fcue[i].at, row.fcue[i].sec));
             // Attention moving onto him or away from him is a fresh look; so is a comrade
             // throwing (the throwing motion draws the eye, and a grenade must not go unseen).
             let salient = tgt.activity == Activity::Throwing;
             let refresh = c_at.is_nan() || w.t - c_at >= every - 1e-6 || c_sec != in_sector || salient;
-            let cues = if refresh {
-                // An Element's leader (searching for its members, `Schedule::eyes`) knows his
-                // marching comrades by presence: no sight line or smoke per pair.
-                let cues = if element_eye {
-                    let view = cues::View { att: cues::attended(me.att * sec), scale: light, flash: light, dwell: f64::INFINITY };
-                    cues::read(tgt, r, &view, toward, || cues::normal(pair_draw(key_f, t), pair_draw(key_f ^ 1, t)))
-                } else { self.friend_cues(tgt, cues::attended(me.att * sec), row, t, r, eye, qk_o, po, toward, key_f, los) };
+            let (pres, cues) = if refresh {
+                let (pres, cues) = self.friend_look(tgt, cues::attended(me.att * sec), row, t, r, eye, qk_o, po, toward, key_f, los, element_eye);
                 // First reading: stagger the pair's refresh phase (ticks stay balanced).
                 let at = if c_at.is_nan() { w.t - every * (((o + 3 * t) & 3) as f64 * 0.25) } else { w.t };
                 let i = row.slot(t);
-                row.fcue[i] = FriendCue { at, sec: in_sector, cues };
-                cues
-            } else { ix.map_or_else(PersonCues::default, |i| row.fcue[i].cues) };
+                row.fcue[i] = FriendCue { at, sec: in_sector, pres, cues };
+                (pres, cues)
+            } else { ix.map_or((0, PersonCues::default()), |i| (row.fcue[i].pres, row.fcue[i].cues)) };
+            if pres == 0 { continue }
             out.push(Percept::SawFriend { who: PersonId(t as u32), pos: tgt.pos, down: tgt.down, cues });
             if refresh && cues.activity == Activity::Throwing {
                 out.push(Percept::SawThrow { by: Sighted::Friend(PersonId(t as u32)), toward: tgt.pos + V2::from_angle(tgt.facing) * 20.0 });
@@ -1038,12 +1049,21 @@ impl Look<'_> {
         }
     }
 
-    /// Cues of friend `t` seen by the observer of `row` (presence is known within the friend
-    /// ranges; detail needs a sight line beyond FRIEND_NEAR_M, and no screening smoke).
+    /// One reading of friend `t` by the observer of `row`: how he perceives him (0 not at
+    /// all, 1 heard, 2 seen; `FriendCue::pres`) and the cues he reads. Within FRIEND_HEAR_M
+    /// he is heard whatever the sight line (presence only); seen, with cues, needs a sight
+    /// line beyond FRIEND_TOUCH_M (re-traced at most every
+    /// FRIEND_REFRESH_S), light for his range (`lit_ranges`, as for an enemy) and no
+    /// screening smoke. An Element's leader (searching for its members, `Schedule::eyes`)
+    /// reads a seen member's cues at full dwell (he knows his marching men).
     #[allow(clippy::too_many_arguments)]
-    fn friend_cues(&self, tgt: &Tgt, att: f64, row: &mut rows::Row, t: usize, r: f64, eye: V3, qk_o: [(i32, i32); 3], po: u8, toward: V2, key_f: u64, los: &mut u64) -> PersonCues {
+    fn friend_look(&self, tgt: &Tgt, att: f64, row: &mut rows::Row, t: usize, r: f64, eye: V3, qk_o: [(i32, i32); 3], po: u8, toward: V2, key_f: u64, los: &mut u64, element_eye: bool) -> (u8, PersonCues) {
         let (w, light) = (self.w, self.light);
-        if r > k::FRIEND_NEAR_M.v() {
+        let heard = r <= k::FRIEND_HEAR_M.v();
+        let unseen = |row: &mut rows::Row| { let i = row.slot(t); row.fdwell[i] = f64::NAN; (heard as u8, PersonCues::default()) };
+        // (within arm's reach he is felt and seen whatever the trace says)
+        if r > FRIEND_TOUCH_M {
+            if lit_ranges(r, tgt.light).2 == 0.0 { return unseen(row) }
             let qlev: u8 = if r < 200.0 { 0 } else { 1 };
             let key = SightKey { o: qk_o[qlev as usize], t: tgt.qk[qlev as usize], po, pt: tgt.pc, q: qlev };
             let calls = self.calls;
@@ -1060,7 +1080,7 @@ impl Look<'_> {
                     tau
                 }
             };
-            if tau.is_none() { let i = row.slot(t); row.fdwell[i] = f64::NAN; return PersonCues::default() }
+            if tau.is_none() { return unseen(row) }
         }
         let mut ts = 1.0;
         if !w.smoke.is_empty() {
@@ -1073,12 +1093,16 @@ impl Look<'_> {
                 row.esmoke[i] = PairSmoke { ts: x as f32, at: w.t, ko: qk_o[0], kt: tgt.qk[0] };
                 x
             };
-            if ts < k::SMOKE_OPAQUE.v() { let i = row.slot(t); row.fdwell[i] = f64::NAN; return PersonCues::default() }
+            if ts < k::SMOKE_OPAQUE.v() { return unseen(row) }
+        }
+        if element_eye {
+            let view = cues::View { att, scale: light * ts, flash: light * ts.sqrt(), dwell: f64::INFINITY };
+            return (2, cues::read(tgt, r, &view, toward, || cues::normal(pair_draw(key_f, t), pair_draw(key_f ^ 1, t))))
         }
         let i = row.slot(t);
         let since = if row.fdwell[i].is_nan() { row.fdwell[i] = w.t; w.t } else { row.fdwell[i] };
         let view = cues::View { att, scale: light * ts, flash: light * ts.sqrt(), dwell: w.t - since };
-        cues::read(tgt, r, &view, toward, || cues::normal(pair_draw(key_f, t), pair_draw(key_f ^ 1, t)))
+        (2, cues::read(tgt, r, &view, toward, || cues::normal(pair_draw(key_f, t), pair_draw(key_f ^ 1, t))))
     }
 }
 
@@ -1122,7 +1146,8 @@ impl HumanSenses {
         for s in stimuli {
             if let Stimulus::NearMiss { victim, .. } = *s { if !self.victims.contains(&victim) { self.victims.push(victim); } }
         }
-        let near2 = k::FRIEND_NEAR_M.v().powi(2);
+        // (a sight line is needed beyond arm's reach, docs/23 §1; before, within FRIEND_NEAR_M)
+        let near2 = FRIEND_TOUCH_M.powi(2);
         for vi in 0..self.victims.len() {
             let v = self.victims[vi].0 as usize;
             let vp = self.tg[v].pos;
@@ -1132,7 +1157,7 @@ impl HumanSenses {
                 let dv = vp - obs.pos;
                 let r2 = dv.len2();
                 if r2 > k::CUE_STRIKES_M.v().powi(2) { continue }
-                // Seen ground near him: a neighbour, or a sight line to him known from the cache.
+                // Seen ground near him: a sight line to him known from the cache.
                 if r2 > near2 && !self.obs[o].row.ix(v).and_then(|i| self.obs[o].row.sight[i]).is_some_and(|e| e.tau.is_some()) { continue }
                 let f = cues::attended(self.tg[o].att * sector_factor(obs, dv.angle()));
                 let mut scale = light;

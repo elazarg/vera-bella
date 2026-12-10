@@ -66,7 +66,8 @@ pub const ATT_SUPPRESSION_K: Param = Param::new(2.0, "1", Grade::T, "heads down 
 /// Extra attention multiplier when pinned (face in the dirt).
 pub const ATT_PINNED: Param = Param::new(0.5, "1", Grade::T, "pinned man barely observes");
 
-/// Friends are perceived by distance only (no LOS): within this range always, m.
+/// Comrades are looked for within this range, m (candidates of `friend_pass`; each is then
+/// perceived only if heard within FRIEND_HEAR_M or seen: sight line, light, smoke).
 pub const FRIEND_RANGE: Param = Param::new(60.0, "m", Grade::D, "comrades nearby are known by sight and sound");
 /// ... or within this range if the friend is standing, m.
 pub const FRIEND_RANGE_STANDING: Param = Param::new(150.0, "m", Grade::D, "upright friends visible at section scale");
@@ -345,8 +346,13 @@ pub const RALLY_TOUCH_M: Param = Param::new(3.0, "m", Grade::D, "beside the man"
 // and by the smoke transmittance of the sight line (the square root of it for a muzzle flash
 // or tracer, which are bright point sources).
 
-/// Within this range a man knows where his neighbours are by day: no line of sight needed.
-pub const FRIEND_NEAR_M: Param = Param::new(50.0, "m", Grade::D, "docs/04 §2.2: neighbours known by sight and sound");
+/// Neighbours within this range are glanced at more often (FRIEND_REFRESH_NEAR_S), m.
+pub const FRIEND_NEAR_M: Param = Param::new(50.0, "m", Grade::D, "docs/04 §2.2: neighbours watched more closely");
+/// Within this range a comrade is heard whatever the sight line (movement, kit, breathing,
+/// calls, a cry when hit): his presence and a fall are known, not his cues, m. Beyond it he
+/// must be seen. Grade D estimate: FM 21-75 (1944) and Dawkins (1916) put a man moving at
+/// night audible at roughly 20-40 m in quiet; battle noise shortens it. docs/23 §1.
+pub const FRIEND_HEAR_M: Param = Param::new(20.0, "m", Grade::D, "comrade moving heard at ~20 m in battle noise (estimate after FM 21-75, Dawkins 1916)");
 pub const CUE_POSTURE_M: Param = Param::new(400.0, "m", Grade::D, "docs/04 §2.1: up/kneeling/down, attended");
 pub const CUE_POSTURE_PERIPH_M: Param = Param::new(150.0, "m", Grade::D, "docs/04 §2.1");
 pub const CUE_RUSH_M: Param = Param::new(400.0, "m", Grade::D, "docs/04 §2.1: rushing man, attended");

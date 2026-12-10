@@ -363,7 +363,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
 
     for x in ps {
         match *x {
-            Percept::Saw { key, pos, err_m, side, posture: _, firing, down, class, cues: _ } => {
+            Percept::Saw { key, pos, err_m, side, posture: _, firing, down, class, cues: pcues } => {
                 let idx = contact_ix(&nt.cidx, &b.contacts, key).or_else(|| {
                     // Merge with a heard-only or reported contact that this sighting explains
                     // (the synthetic contacts in ascending order: the first of equal distance).
@@ -523,6 +523,12 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
     for r in ib {
         if r.msg.sender_side != my_side { continue }
         let sender = r.msg.sender;
+        // A comrade heard speaking or shouting is placed where he spoke (docs/23 §1), unless
+        // he was seen or heard since.
+        if matches!(r.msg.channel, rb_core::c2::Channel::Voice { .. }) && sender != my_id && r.quality != rb_core::c2::Reception::Garbled {
+            let newer = crate::situation::friend_ix(&nt.fidx, &b.friends, sender).is_some_and(|i| b.friends[i].at >= r.msg.emitted_at);
+            if !newer { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.msg.emitted_at, None); }
+        }
         match &r.understood {
             Content::Report(rep) => match *rep {
                 Report::Position { at } => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, at, r.at, None); } }
