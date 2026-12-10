@@ -25,7 +25,7 @@ import { SH } from './shaders.js';
 import { SHM, bindShadow } from './shadow.js';
 
 const Q = new URLSearchParams(location.search);
-TUNE.vegMax3D = +(Q.get('veg3d') ?? 900);  // at most this many trees as full meshes (the rest impostors)
+TUNE.vegMax3D = +(Q.get('veg3d') ?? 500);  // at most this many trees as full meshes (the rest impostors)
 TUNE.vegImpPx = 34;                         // trees shorter than this on screen are always impostors
 const LEAF_UNIT = 7, IMP_UNIT = 8;
 const VEG = { mode: 1, cuts: new Float32Array(8), on: !(Q.get('veg') === '0'), stats: '' };
@@ -95,7 +95,7 @@ const c01 = c => c.map(v => v / 255);
 function palette(S) {
   const B = BIO;
   const bark = c01(mix3(B.trunk || [66, 52, 40], [96, 92, 84], 0.25)), barkDark = c01(mix3(B.trunk || [66, 52, 40], [30, 28, 24], 0.35));
-  let leaf = c01(B.leaf), leaf2 = c01(B.leaf2), hedge = c01(B.hedge), pine = c01(B.pine);
+  let leaf = c01(B.leaf).map(v => v * 1.2), leaf2 = c01(B.leaf2).map(v => v * 1.2), hedge = c01(B.hedge).map(v => v * 1.15), pine = c01(B.pine).map(v => v * 1.15);
   if (S.autumn) { leaf = c01([150, 98, 40]); leaf2 = c01([176, 136, 52]); hedge = c01([118, 96, 46]); }
   // leaf cards carry their own lightness (texture); shells are the darker inside of the crown
   return { bark, barkDark, leaf, leaf2, hedge, pine, twig: c01(mix3(B.trunk || [66, 52, 40], [120, 112, 100], 0.3)) };
@@ -103,7 +103,8 @@ function palette(S) {
 
 // ---------------------------------------------------------------------------------------------
 // Species generators: nominal size; the instance scale fits them to the raster's height.
-// lod: 0 full, 1 light (shadow pass, small hedges).
+// lod: 0 full, 1 light (small hedges, trunks-only overview), 2 shadow caster (trunk and a few big
+// foliage shells, no cards).
 function leafColour(P, S, rnd, k) {
   const base = mix3(P.leaf, P.leaf2, rnd(k)), q = 0.85 + 0.3 * rnd(k + 1);
   if (S.autumn) { const r = rnd(k + 2); return r < 0.3 ? mix3(base, [0.42, 0.38, 0.16], 0.5).map(v => v * q) : r < 0.45 ? [0.46, 0.22, 0.1].map(v => v * q) : base.map(v => v * q); }
@@ -112,15 +113,15 @@ function leafColour(P, S, rnd, k) {
 // Foliage clump: shell plus leaf cards on its surface (normals blended toward the crown's).
 function clump(B, c, r, rnd, seed, col, cen, crownR, cell, lod, sway, cardK = 1) {
   const ao = clamp(0.6 + 0.5 * Math.hypot(c[0] - cen[0], c[1] - cen[1], (c[2] - cen[2]) * 1.2) / crownR, 0.55, 1);
-  B.shell(c, r * 0.5, col.map(v => v * 0.8), ao, sway, k => rnd(seed * 31 + k), cen);
-  const n = Math.round((lod ? 3 : clamp(r * r * 4.2, 8, 22)) * cardK);
+  B.shell(c, r * (lod === 2 ? 0.8 : 0.5), col.map(v => v * 0.8), ao, sway, k => rnd(seed * 31 + k), cen);
+  const n = lod === 2 ? 0 : Math.round((lod ? 3 : clamp(r * r * 3.0, 6, 15)) * cardK);
   for (let k = 0; k < n; k++) {
     const u = rnd(seed * 97 + k * 3) * 2 - 1, th = rnd(seed * 97 + k * 3 + 1) * 6.2832, s = Math.sqrt(1 - u * u);
     const d = [s * Math.cos(th), s * Math.sin(th), u * 0.85 + 0.15];
     const p = add(c, nrm(d), r * (0.5 + 0.45 * rnd(seed * 13 + k)));
     const cn = nrm(add(nrm(add(p, cen, -1)), nrm(d), 1.0));
     const tn = nrm(add(cn, [gauss(rnd(seed + k * 7 + 1), rnd(seed + k * 7 + 2)) * 0.6, gauss(rnd(seed + k * 7 + 3), rnd(seed + k * 7 + 4)) * 0.6, 0.4], 1));
-    const a = perp(tn), b = crs(tn, a), sz = r * (0.7 + 0.45 * rnd(seed * 5 + k)), rot = rnd(seed * 11 + k) * 6.2832;
+    const a = perp(tn), b = crs(tn, a), sz = r * (0.82 + 0.45 * rnd(seed * 5 + k)), rot = rnd(seed * 11 + k) * 6.2832;
     const A = add([0, 0, 0], a, Math.cos(rot) * sz), Bv = crs(tn, A);
     B.card(p, A, Bv, cn, col.map(v => v * (0.9 + 0.2 * rnd(seed * 3 + k))), clamp(ao + 0.12 * rnd(k), 0, 1), sway, cell);
   }
@@ -153,7 +154,7 @@ function broadleaf(S, P, seed, lod, kind = 'oak') {
     const r1 = trunk.rs[k] * 0.55;
     const br = bough(base, dir, L1, r1, r1 * 0.45, rnd, 100 + b * 10, apple ? 0.08 : 0.16);
     B.tube(br.pts, br.rs, lod ? 4 : 6, P.bark, sway, H);
-    const n2 = lod ? 2 : 3;
+    const n2 = lod === 2 ? 0 : lod ? 2 : 3;
     for (let c = 0; c < n2; c++) {
       const f = 0.45 + 0.55 * c / Math.max(1, n2 - 1), kk = Math.min(br.pts.length - 1, Math.round(f * (br.pts.length - 1))), bp = br.pts[kk];
       const a2 = az + (rnd(200 + b * 5 + c) - 0.5) * 2.2, e2 = el + (rnd(300 + b * 5 + c) - 0.4) * 0.9;
@@ -163,7 +164,7 @@ function broadleaf(S, P, seed, lod, kind = 'oak') {
       B.tube(tw.pts, tw.rs, lod ? 3 : 4, P.bark, sway, H);
       ends.push({ p: tw.end, d: tw.dir, L: L2, r: r2 * 0.4, k: b * 5 + c });
     }
-    ends.push({ p: br.end, d: br.dir, L: L1 * 0.5, r: r1 * 0.45, k: 90 + b });
+    ends.push({ p: br.end, d: br.dir, L: L1 * 0.5, r: r1 * 0.45, k: 90 + b, big: lod === 2 });
   }
   ends.push({ p: trunk.end, d: [0, 0, 1], L: crownR * 0.5, r: r0 * 0.5, k: 99 });
   if (bare || S.shattered) { // winter: a third order of thin branches ending in twig cards
@@ -186,7 +187,7 @@ function broadleaf(S, P, seed, lod, kind = 'oak') {
     let k = 0;
     for (const e of ends) {
       if (S.shattered && rnd(e.k + 700) < 0.75) continue;
-      const r = (apple ? 1.25 : crownR * 0.42) * (0.8 + 0.4 * rnd(e.k + 800));
+      const r = (apple ? 1.25 : crownR * 0.42) * (0.8 + 0.4 * rnd(e.k + 800)) * (e.big ? 1.45 : 1);
       const c = add(e.p, e.d, r * 0.25);
       clump(B, c, r, rnd, seed * 7 + k++, leafColour(P, S, rnd, e.k * 3 + 1000), cen, crownR, apple ? 3 : 0, lod, sway, S.leafy);
     }
@@ -199,10 +200,10 @@ function conifer(S, P, seed, lod) {
   B.tube(trunk.pts, trunk.rs, lod ? 5 : 7, P.bark, 0.6, H);
   const cen = [0, 0, (zb + H) / 2], col = P.pine;
   // dark inner cone, so the crown is not see-through between the boughs
-  { const n = lod ? 5 : 8, z0 = zb + 0.3, rr = Rc * 0.55, cc = col.map(v => v * 0.5);
+  { const n = lod ? 5 : 8, z0 = zb + 0.3, rr = Rc * (lod === 2 ? 0.95 : 0.55), cc = col.map(v => v * 0.5);
     for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832; const p0 = [Math.cos(a0) * rr, Math.sin(a0) * rr, z0], p1 = [Math.cos(a1) * rr, Math.sin(a1) * rr, z0], top = [0, 0, H - 0.3];
       for (const [p, a] of [[p0, a0], [p1, a1], [top, (a0 + a1) / 2]]) B.V(B.fol, p, nrm([Math.cos(a), Math.sin(a), 0.5]), cc, 2, 0.6, 0.3, 0, 0, 0); } }
-  const step = lod ? 1.5 : 0.75;
+  const step = lod === 2 ? 99 : lod ? 1.5 : 0.75;
   let w = 0;
   for (let z = zb; z < H - 0.5; z += step * (0.85 + 0.3 * rnd(w + 7)), w++) {
     const f = (z - zb) / (H - zb), L = Rc * Math.pow(1 - f, 0.85) + 0.35, nb = lod ? 4 : 5 + Math.floor(rnd(w) * 3);
@@ -237,7 +238,7 @@ function bush(S, P, seed, lod) {
       B.card(m, add([0, 0, 0], d, sz), add([0, 0, 0], c % 2 ? a : crs(d, a), sz * 0.8), nrm(add(nrm(add(m, cen, -1)), [0, 0, 0.6])), P.twig, 0.85, 0.5, 2);
     }
   } else {
-    const nc = lod ? 4 : 7;
+    const nc = lod === 2 ? 3 : lod ? 4 : 7;
     for (let k = 0; k < nc; k++) {
       const az = k * 2.39996, rr = R * 0.55 * Math.sqrt(rnd(k + 60)), z = 0.7 + (H - 1.4) * rnd(k + 70);
       clump(B, [Math.cos(az) * rr, Math.sin(az) * rr, z], R * (0.5 + 0.2 * rnd(k + 80)), rnd, seed * 3 + k, leafColour(P, S, rnd, k * 5 + 300).map(v => v * 0.92), cen, R, 3, lod, 0.5, S.leafy);
@@ -259,7 +260,7 @@ function hedgeUnit(S, P, seed, lod) {
     }
   }
   if (!bare) {
-    const nc = lod ? 3 : 7;
+    const nc = lod === 2 ? 2 : lod ? 3 : 7;
     for (let k = 0; k < nc; k++) {
       const x = -1.35 + 2.7 * (k + 0.5) / nc + (rnd(k) - 0.5) * 0.3, z = 0.55 + 1.0 * rnd(k + 40) + (k % 2) * 0.3;
       const col = mix3(P.hedge, P.leaf2, 0.3 * rnd(k + 9)).map(v => v * (0.85 + 0.3 * rnd(k + 19)));
@@ -365,10 +366,10 @@ function drawInstanced(m, first, n, barkOnly = false) {
 const CELL = 256;
 function captureImpostors(V) {
   const P = progs(), list = V.variants.filter(v => v.imp);
+  { const p = P.tree; gl.useProgram(p.p); treeUniforms(p); } // first: bindShadow may create the shadow map's framebuffer and unbind ours
   const cols = 8, rows = Math.ceil(list.length * 4 / cols), AW = cols * CELL, AH = rows * CELL;
   const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + IMP_UNIT); gl.bindTexture(gl.TEXTURE_2D, tex);
-  const levels = Math.floor(Math.log2(Math.max(AW, AH))) + 1;
-  gl.texStorage2D(gl.TEXTURE_2D, levels, gl.RGBA8, AW, AH);
+  gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(AW, AH))) + 1, gl.RGBA8, AW, AH);
   const fbo = gl.createFramebuffer(), rb = gl.createRenderbuffer();
   gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, AW, AH);
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -377,7 +378,7 @@ function captureImpostors(V) {
   gl.viewport(0, 0, AW, AH); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.disable(gl.CULL_FACE);
   const sp = Math.sin(TUNE.pitch), cp = Math.cos(TUNE.pitch);
-  const p = P.tree; gl.useProgram(p.p); treeUniforms(p);
+  const p = P.tree; gl.useProgram(p.p);
   // the sun as the camera sees it, for a camera at yaw 0 (camera.js updateCamera)
   const el = BIO.sunEl * Math.PI / 180, ce = Math.cos(el), hl = Math.hypot(0.86, 0.5);
   gl.uniform3f(p.u.u_sun, -0.86 / hl * ce, 0.5 / hl * ce, Math.sin(el)); gl.uniform3f(p.u.u_view, 0, -cp, sp);
@@ -403,7 +404,6 @@ function captureImpostors(V) {
       v.cells.push({ u0: gx / AW, v0: gy / AH, u1: (gx + CELL) / AW, v1: (gy + CELL) / AH, wm: S, ox: (0 - (cx - hw)) / S, anchor: (0 - (cy - hw)) / S });
     }
   }
-  if (Q.has('vegdebug')) { const px = new Uint8Array(CELL * CELL * 4); gl.readPixels(0, 0, CELL, CELL, gl.RGBA, gl.UNSIGNED_BYTE, px); let n = 0, sr = 0, sg = 0, sa = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3]) { n++; sr += px[i]; sg += px[i + 1]; } console.log(`impostor cell 0: ${n} px covered, mean rgb ${(sr / Math.max(1, n)).toFixed(0)},${(sg / Math.max(1, n)).toFixed(0)}`); }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fbo); gl.deleteRenderbuffer(rb);
   gl.activeTexture(gl.TEXTURE0 + IMP_UNIT); gl.bindTexture(gl.TEXTURE_2D, tex); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -422,19 +422,19 @@ function buildVegetation(groundZ, hedges) {
   disposeVegetation();
   const S = season(), Pl = palette(S);
   const variants = [];
-  const mk = (name, fn, n, imp, H) => { const out = []; for (let k = 0; k < n; k++) { const seed = 101 + k * 17 + name.length * 1000; const hi = fn(S, Pl, seed, 0), lo = fn(S, Pl, seed, 1); const v = { name, hi, lo, imp, H, idx: variants.length }; variants.push(v); out.push(v); } return out; };
+  const mk = (name, fn, n, imp, H) => { const out = []; for (let k = 0; k < n; k++) { const seed = 101 + k * 17 + name.length * 1000; const hi = fn(S, Pl, seed, 0), lo = fn(S, Pl, seed, 1), sh = fn(S, Pl, seed, 2); const v = { name, hi, lo, sh, imp, H, idx: variants.length }; variants.push(v); out.push(v); } return out; };
   const oak = mk('oak', (S, P, s, l) => broadleaf(S, P, s, l), 4, true, 16);
   const pine = mk('pine', conifer, 3, true, 18);
   const apple = mk('apple', (S, P, s, l) => broadleaf(S, P, s, l, 'apple'), 3, true, 5.5);
   const shrub = mk('bush', bush, 3, true, 3.5);
   const hedge = mk('hedge', hedgeUnit, 3, false, 2);
-  for (const v of variants) { v.hiGL = meshVAO(v.hi); v.loGL = meshVAO(v.lo); v.tris = v.hi.count / 3; }
+  for (const v of variants) { v.hiGL = meshVAO(v.hi); v.loGL = meshVAO(v.lo); v.shGL = meshVAO(v.sh); v.tris = v.hi.count / 3; v.shTris = v.sh.count / 3; }
   // instances
-  const I = { x: [], y: [], z: [], s: [], rk: [], tint: [], seed: [], sx: [], sy: [], sz: [], ang: [], v: [] };
+  const I = { x: [], y: [], z: [], s: [], rk: [], tint: [], seed: [], sx: [], sy: [], sz: [], ang: [], v: [], dense: [] };
   const push = (x, y, s, v, rk, o = {}) => {
     I.x.push(x); I.y.push(y); I.z.push(groundZ(x, y) - 0.05); I.s.push(s); I.v.push(v.idx); I.rk.push(rk);
     I.tint.push(o.tint ?? 0.88 + 0.24 * h2(Math.round(x * 13), Math.round(y * 7))); I.seed.push(h2(Math.round(x * 7), Math.round(y * 11)));
-    I.sx.push(o.sx ?? 1); I.sy.push(o.sy ?? 1); I.sz.push(o.sz ?? 1); I.ang.push(o.ang ?? NaN);
+    I.sx.push(o.sx ?? 1); I.sy.push(o.sy ?? 1); I.sz.push(o.sz ?? 1); I.ang.push(o.ang ?? NaN); I.dense.push(o.dense ? 1 : 0);
   };
   const t = TER;
   for (let j = 0; j < t.ny; j++) for (let i = 0; i < t.nx; i++) {
@@ -456,7 +456,7 @@ function buildVegetation(groundZ, hedges) {
     if (x < 0.5 || y < 0.5 || x > t.w - 0.5 || y > t.h - 0.5) continue;
     const con = thicket ? h2(i + 3, j) < 0.85 * Math.max(S.conifer, 0.5) + 0.15 : h2(i + 3, j) < S.conifer;
     const v = con ? pick(pine) : pick(oak);
-    push(x, y, vh / v.H * (con ? 0.8 + 0.35 * h2(i, j + 2) : 0.75 + 0.4 * h2(i, j + 2)), v, rk);
+    push(x, y, vh / v.H * (con ? 0.8 + 0.35 * h2(i, j + 2) : 0.75 + 0.4 * h2(i, j + 2)), v, rk, { dense: vh >= 9 || thicket });
   }
   // hedges: sections along each Hedge wall, on its bank; hedgerow trees in the thick ones
   for (const w of hedges) {
@@ -482,16 +482,26 @@ function buildVegetation(groundZ, hedges) {
   for (let q = 0; q < n; q++) tiles[clamp(Math.floor(A.y[q] / TS), 0, th - 1) * tw + clamp(Math.floor(A.x[q] / TS), 0, tw - 1)].push(q);
   V = { S, variants, A, n, tiles: tiles.map(a => Uint32Array.from(a)), TS, tw, th, leaf: leafTexture(), sel: new Uint32Array(n), key: new Float32Array(n), cls: new Uint8Array(n), imp: new Batch(256, true), counts: [], shadowCounts: [] };
   V.impTex = captureImpostors(V);
-  let tris = 0; for (const v of variants) tris = Math.max(tris, v.tris);
-  console.log(`vegetation: ${n} plants (${variants.length} variants, up to ${Math.round(tris)} triangles), season ${S.winter ? 'winter' : S.autumn ? 'autumn' : S.shattered ? 'shattered' : 'summer'}${S.snow ? ' snow' : ''}`);
+  let tris = 0, sht = 0; for (const v of variants) { tris = Math.max(tris, v.tris); sht = Math.max(sht, v.shTris); }
+  console.log(`vegetation: ${n} plants (${variants.length} variants, up to ${Math.round(tris)} triangles, ${Math.round(sht)} as shadow casters), season ${S.winter ? 'winter' : S.autumn ? 'autumn' : S.shattered ? 'shattered' : 'summer'}${S.snow ? ' snow' : ''}`);
   return n;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Per frame: cull, choose the level of each plant, fill the instance buffer (3D: per variant, in
 // two blocks, full meshes then light meshes) and the impostor batch.
+// Graceful degradation: the full-mesh budget follows the frame time (time between two calls):
+// halved while frames take over 50 ms, grown back by a tenth while under 25 ms. ?veg3d= fixes it.
+const ADAPT = { last: 0, ema: 0, k: 1, fixed: Q.has('veg3d') };
+function adapt() {
+  const now = performance.now(), dt = ADAPT.last ? now - ADAPT.last : 0; ADAPT.last = now;
+  if (!dt || dt > 2000 || ADAPT.fixed) return; // first frame, or the tab was away
+  ADAPT.ema = ADAPT.ema ? ADAPT.ema * 0.8 + dt * 0.2 : dt;
+  if (ADAPT.ema > 50) ADAPT.k = Math.max(0.05, ADAPT.k * 0.9); else if (ADAPT.ema < 25) ADAPT.k = Math.min(1, ADAPT.k * 1.05 + 0.01);
+}
 function vegPreFrame() {
   if (!V || !VEG.on) return;
+  adapt();
   const A = V.A, W = cam.W, H = cam.H, z = cam.zoom, cp = Math.cos(TUNE.pitch), sp = Math.sin(TUNE.pitch);
   const marg = 30 * z;
   // ground rectangle in view (generous), in tiles
@@ -526,7 +536,8 @@ function vegPreFrame() {
   }
   // the TUNE.vegMax3D candidates nearest the middle (and all near a cut) as full meshes
   let lim = Infinity;
-  if (nCand > TUNE.vegMax3D) { const k2 = key.slice(0, nCand).sort(); lim = k2[TUNE.vegMax3D - 1]; }
+  const budget = Math.round(TUNE.vegMax3D * ADAPT.k);
+  if (nCand > budget) { const k2 = key.slice(0, nCand).sort(); lim = budget > 0 ? k2[budget - 1] : -Infinity; }
   // pass 2: bucket by variant and level; candidates over the limit become impostors
   const nv = V.variants.length, cnt = new Int32Array(nv * 2), list = [];
   let ci = 0, imp = V.imp; imp.clear();
@@ -563,7 +574,6 @@ function vegPreFrame() {
     }
     V.shadowCounts = sc; sh = nVis;
   }
-  if (Q.get('vegdebug') === 'atlas') imp.push(cam.tx, cam.ty, A.z[0] + 5, 0.5, 900 / cam.zoom, 900 / cam.zoom, 0.5, 0, 0, 0, 1, 1, 1, 1, 1, 1);
   gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferData(gl.ARRAY_BUFFER, D.subarray(0, (tot + sh) * IST), gl.STREAM_DRAW);
   imp.upload();
   V.counts = cnt; V.start = start;
@@ -616,7 +626,7 @@ function drawVegetation() {
 function vegBlobShadows(uv) {
   const b = new Batch(Math.max(16, V ? V.n : 16), false);
   if (V) { const A = V.A; for (let q = 0; q < V.n; q++) { const v = V.variants[A.v[q]], s = A.s[q], hgt = v.H * s * A.sz[q], cr = (v.name === 'pine' ? 3.2 : v.name === 'apple' ? 3 : v.name === 'bush' ? 1.9 : v.name === 'hedge' ? 1.6 * A.sx[q] : 4.6) * s * (v.name === 'hedge' ? 1 : 1);
-    b.push(A.x[q], A.y[q], A.z[q], hgt * 0.9, cr * 0.8, cr, 0, 0, uv.u0, uv.v0, uv.u1, uv.v1, 1, 1, 1, v.name === 'pine' ? 0.4 : 0.48); } }
+    b.push(A.x[q], A.y[q], A.z[q], hgt * 0.9, cr * 0.8, cr, 0, 0, uv.u0, uv.v0, uv.u1, uv.v1, 1, 1, 1, A.dense[q] ? 0.14 : v.name === 'pine' ? 0.4 : 0.48); } } // in a wood they overlap: lighter
   b.upload(); return b;
 }
 // Shadow pass (shadow.js renderShadow): light meshes of every plant in view.
@@ -625,12 +635,12 @@ function drawVegShadow(LM) {
   const p = progs().depth; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.u_vp, false, LM);
   gl.activeTexture(gl.TEXTURE0 + LEAF_UNIT); gl.bindTexture(gl.TEXTURE_2D, V.leaf); gl.uniform1i(p.u.u_leaf, LEAF_UNIT); gl.activeTexture(gl.TEXTURE0);
   gl.uniform2f(p.u.u_wind, 0, 0);
-  for (let b = 0; b < V.variants.length; b++) drawInstanced(V.variants[b].loGL, V.shadowStart[b], V.shadowCounts[b], VEG.mode === 2);
+  for (let b = 0; b < V.variants.length; b++) drawInstanced(V.variants[b].shGL, V.shadowStart[b], V.shadowCounts[b], VEG.mode === 2);
   gl.bindVertexArray(null);
 }
 function disposeVegetation() {
   if (!V) return;
-  for (const v of V.variants) for (const m of [v.hiGL, v.loGL]) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.buf); }
+  for (const v of V.variants) for (const m of [v.hiGL, v.loGL, v.shGL]) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.buf); }
   gl.deleteTexture(V.leaf); gl.deleteTexture(V.impTex); V.imp.dispose(); V = null;
 }
 const vegCount = () => V ? V.n : 0;

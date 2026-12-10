@@ -108,6 +108,18 @@ void main(){
     float lit = vn(wp*3.3)*0.6 + vn(wp*11.0)*0.4;
     alb = mix(alb, mix(vec3(0.24, 0.2, 0.13), vec3(0.2, 0.25, 0.12), vn(wp*0.4)) * (0.75 + 0.5*lit), wood*0.55*det1);
   }
+  // close up: grass blades (short streaks, dark between, pale tips) and crop stalks in rows
+  float near2 = 1.0 - smoothstep(0.02, 0.07, fw);
+  if (near2 > 0.0 && !snow) {
+    float ang = vn(wp*0.15)*3.0; mat2 R = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
+    vec2 q = R*wp; float b1 = vn(q*vec2(16.0, 3.2)), b2 = vn((R*R)*wp*vec2(21.0, 4.0) + 5.0), bl = max(b1, b2);
+    float grassy = (1.0 - wear)*(1.0 - wood*0.7)*(u_season > 0.5 ? 1.0 - field : 1.0);
+    alb *= mix(1.0, 0.62 + 0.6*smoothstep(0.35, 0.85, bl), near2*grassy*0.8);
+    if (u_season < 0.5 && field > 0.05) { // standing crop: stalks in drill rows, ears catching the light
+      float rq = fract((dot(wp, vec2(0.2, 0.98)) + vn(wp*0.05)*1.5)/0.17), st = vn(wp*vec2(30.0, 30.0)), ear = step(0.8, hsh(floor(wp*11.0)));
+      alb *= mix(1.0, (0.55 + 0.6*smoothstep(0.15, 0.5, rq)*smoothstep(0.95, 0.6, rq))*(0.85 + 0.3*st) + ear*0.25, near2*field*0.8);
+    }
+  }
   float wet = 0.0;
   if (mud > 0.05 || (winter && !snow)) { // standing water in hollows of churned or wet ground
     float pd = smoothstep(0.62, 0.7, vn(wp*0.35 + 2.0)*0.7 + vn(wp*1.3)*0.3) * max(mud, winter ? wear*0.8 : 0.0);
@@ -149,7 +161,7 @@ void main(){
   }
   vec3 c = alb*(amb*(0.85 + 0.15*shd) + u_sunCol*ndl*(0.7+0.3*ao)*shd);
   if (u_season > 2.5) { // snow: glints in the sun, a cold blue in shade
-    float gl_ = step(0.985, hsh(floor(wp*14.0)))*det2*shd*ndl; c += vec3(0.6)*gl_;
+    float glint = step(0.985, hsh(floor(wp*14.0)))*det2*shd*ndl; c += vec3(0.6)*glint;
     c = mix(c, c*vec3(0.88, 0.94, 1.08), (1.0 - shd)*0.6);
   }
   if (wet > 0.0) { vec3 R = reflect(-u_sun, n); c += vec3(0.25, 0.27, 0.3)*wet*pow(max(R.z, 0.0), 6.0)*0.5 + wet*0.04; }
