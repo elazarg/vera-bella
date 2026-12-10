@@ -2,7 +2,7 @@
 # compressed (docs/24-golan-1973.md). The remnant of the 7th Armoured Brigade (77th Bn,
 # Kahalani, with what was left of the 74th and 82nd) holds the ramps on the Booster-Hermonit
 # ridge against the last Syrian push (7th Division's 78th and 81st Bdes and the Republican
-# Guard: about 100 tanks, T-55 and T-62) after the heaviest barrage of the war on the Golan; at
+# Guard: T-55 and T-62) after the heaviest barrage of the war on the Golan; at
 # midday Ben-Hanan's scratch force of ~13 repaired Centurions comes in on the Syrian flank and
 # the Syrians turn back. Sources: [Kahalani] pp. ~150-200; [Asher] pp. 232-234; [Rabinovich]
 # pp. 296-301; [Herzog] pp. 109-113; [Dunstan] Campaign 118 (pack.toml).
@@ -12,8 +12,8 @@
 # above a level basalt valley, its reverse slope gentle; the ramps (earth firing positions
 # bulldozed before the war, Asher p. 29) are short earth berms 1.6 m high on the crest. The
 # anti-tank ditch had been bridged and crossed on 6-8 October and is left out of the slice. The
-# morning's five hours are compressed to ~80 min; the two echelons are 60 and 40 tanks; the
-# Syrian infantry, the BMPs, the helicopters and the air strikes are left out (first build).
+# decisive phase is compressed into a 12-minute scenario. The two echelons represent 36
+# and 24 local tanks. Infantry, BMPs, helicopters and air strikes are outside this slice.
 name = "valley-of-tears"
 order = 200
 status = "wip"
@@ -22,10 +22,10 @@ subtitle = "Golan Heights · 9 October 1973"
 section = "history"
 group = "Vehicles"
 biome = "late"
-summary = "Valley of Tears, 9 Oct 1973: the remnant of the 77th Bn on the Booster ramps against ~100 Syrian T-55s and T-62s; Ben-Hanan's tanks on the flank"
+summary = "Valley of Tears, 9 Oct 1973: the remnant of the 77th Bn on the Booster ramps against 60 Syrian T-55s and T-62s in the modeled sector; Ben-Hanan's tanks on the flank"
 
 [gallery]
-limit_s = 4800
+limit_s = 720
 seeds = 1
 
 [points]
@@ -446,7 +446,7 @@ pos = [150, 120]
 task = "move"
 to = [300, 1350]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "Ben-Hanan 2"
@@ -465,7 +465,7 @@ pos = [190, 120]
 task = "move"
 to = [360, 1380]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "Ben-Hanan 3"
@@ -484,7 +484,7 @@ pos = [230, 120]
 task = "move"
 to = [420, 1410]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "Ben-Hanan 4"
@@ -503,7 +503,7 @@ pos = [270, 120]
 task = "move"
 to = [480, 1350]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "Ben-Hanan 5"
@@ -522,7 +522,7 @@ pos = [310, 120]
 task = "move"
 to = [540, 1380]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "Ben-Hanan 6"
@@ -541,7 +541,7 @@ pos = [150, 160]
 task = "move"
 to = [600, 1410]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "Ben-Hanan 7"
@@ -560,7 +560,7 @@ pos = [190, 160]
 task = "move"
 to = [660, 1350]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "Ben-Hanan 8"
@@ -579,7 +579,7 @@ pos = [230, 160]
 task = "move"
 to = [720, 1380]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "Ben-Hanan 9"
@@ -598,7 +598,7 @@ pos = [270, 160]
 task = "move"
 to = [780, 1410]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "Ben-Hanan 10"
@@ -617,7 +617,7 @@ pos = [310, 160]
 task = "move"
 to = [840, 1350]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "Ben-Hanan 11"
@@ -636,7 +636,7 @@ pos = [150, 200]
 task = "move"
 to = [900, 1380]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "Ben-Hanan 12"
@@ -655,7 +655,7 @@ pos = [190, 200]
 task = "move"
 to = [960, 1410]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "Ben-Hanan 13"
@@ -674,7 +674,7 @@ pos = [230, 200]
 task = "move"
 to = [1020, 1350]
 formation = "line"
-at_s = 2700
+at_s = 120
 
 [[platform]]
 label = "1st echelon 1"
@@ -686,15 +686,6 @@ crew_weapon = "AKM"
 order = { task = "assault", obj = [652, 700] }
 
 [[platform]]
-label = "1st echelon 2"
-type = "T-55"
-side = "syria"
-at = [387, 3698]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [760, 700] }
-
-[[platform]]
 label = "1st echelon 3"
 type = "T-55"
 side = "syria"
@@ -702,15 +693,6 @@ at = [504, 3715]
 facing = "south"
 crew_weapon = "AKM"
 order = { task = "assault", obj = [860, 700] }
-
-[[platform]]
-label = "1st echelon 4"
-type = "T-55"
-side = "syria"
-at = [627, 3699]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [872, 700] }
 
 [[platform]]
 label = "1st echelon 5"
@@ -731,15 +713,6 @@ crew_weapon = "AKM"
 order = { task = "assault", obj = [1090, 700] }
 
 [[platform]]
-label = "1st echelon 7"
-type = "T-55"
-side = "syria"
-at = [1016, 3695]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [1206, 700] }
-
-[[platform]]
 label = "1st echelon 8"
 type = "T-55"
 side = "syria"
@@ -747,15 +720,6 @@ at = [1168, 3697]
 facing = "south"
 crew_weapon = "AKM"
 order = { task = "assault", obj = [1278, 700] }
-
-[[platform]]
-label = "1st echelon 9"
-type = "T-55"
-side = "syria"
-at = [1268, 3688]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [1368, 700] }
 
 [[platform]]
 label = "1st echelon 10"
@@ -776,15 +740,6 @@ crew_weapon = "AKM"
 order = { task = "assault", obj = [1578, 700] }
 
 [[platform]]
-label = "1st echelon 12"
-type = "T-62"
-side = "syria"
-at = [1695, 3710]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [1607, 700] }
-
-[[platform]]
 label = "1st echelon 13"
 type = "T-62"
 side = "syria"
@@ -792,15 +747,6 @@ at = [1798, 3706]
 facing = "south"
 crew_weapon = "AKM"
 order = { task = "assault", obj = [1676, 700] }
-
-[[platform]]
-label = "1st echelon 14"
-type = "T-62"
-side = "syria"
-at = [1936, 3681]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [1785, 700] }
 
 [[platform]]
 label = "1st echelon 15"
@@ -821,15 +767,6 @@ crew_weapon = "AKM"
 order = { task = "assault", obj = [1990, 700] }
 
 [[platform]]
-label = "1st echelon 17"
-type = "T-62"
-side = "syria"
-at = [2305, 3693]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [2074, 700] }
-
-[[platform]]
 label = "1st echelon 18"
 type = "T-62"
 side = "syria"
@@ -837,15 +774,6 @@ at = [2455, 3699]
 facing = "south"
 crew_weapon = "AKM"
 order = { task = "assault", obj = [2214, 700] }
-
-[[platform]]
-label = "1st echelon 19"
-type = "T-62"
-side = "syria"
-at = [2573, 3701]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [2281, 700] }
 
 [[platform]]
 label = "1st echelon 20"
@@ -866,15 +794,6 @@ crew_weapon = "AKM"
 order = { task = "assault", obj = [652, 700] }
 
 [[platform]]
-label = "1st echelon 22"
-type = "T-55"
-side = "syria"
-at = [403, 3827]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [727, 700] }
-
-[[platform]]
 label = "1st echelon 23"
 type = "T-55"
 side = "syria"
@@ -882,15 +801,6 @@ at = [532, 3811]
 facing = "south"
 crew_weapon = "AKM"
 order = { task = "assault", obj = [791, 700] }
-
-[[platform]]
-label = "1st echelon 24"
-type = "T-55"
-side = "syria"
-at = [621, 3820]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [930, 700] }
 
 [[platform]]
 label = "1st echelon 25"
@@ -911,15 +821,6 @@ crew_weapon = "AKM"
 order = { task = "assault", obj = [1026, 700] }
 
 [[platform]]
-label = "1st echelon 27"
-type = "T-55"
-side = "syria"
-at = [1016, 3827]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [1179, 700] }
-
-[[platform]]
 label = "1st echelon 28"
 type = "T-55"
 side = "syria"
@@ -927,15 +828,6 @@ at = [1161, 3803]
 facing = "south"
 crew_weapon = "AKM"
 order = { task = "assault", obj = [1255, 700] }
-
-[[platform]]
-label = "1st echelon 29"
-type = "T-55"
-side = "syria"
-at = [1267, 3802]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [1281, 700] }
 
 [[platform]]
 label = "1st echelon 30"
@@ -956,15 +848,6 @@ crew_weapon = "AKM"
 order = { task = "assault", obj = [1469, 700] }
 
 [[platform]]
-label = "1st echelon 32"
-type = "T-62"
-side = "syria"
-at = [1681, 3837]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [1600, 700] }
-
-[[platform]]
 label = "1st echelon 33"
 type = "T-62"
 side = "syria"
@@ -972,15 +855,6 @@ at = [1799, 3823]
 facing = "south"
 crew_weapon = "AKM"
 order = { task = "assault", obj = [1687, 700] }
-
-[[platform]]
-label = "1st echelon 34"
-type = "T-62"
-side = "syria"
-at = [1937, 3816]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [1802, 700] }
 
 [[platform]]
 label = "1st echelon 35"
@@ -1001,15 +875,6 @@ crew_weapon = "AKM"
 order = { task = "assault", obj = [1957, 700] }
 
 [[platform]]
-label = "1st echelon 37"
-type = "T-62"
-side = "syria"
-at = [2333, 3825]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [2138, 700] }
-
-[[platform]]
 label = "1st echelon 38"
 type = "T-62"
 side = "syria"
@@ -1017,15 +882,6 @@ at = [2485, 3827]
 facing = "south"
 crew_weapon = "AKM"
 order = { task = "assault", obj = [2239, 700] }
-
-[[platform]]
-label = "1st echelon 39"
-type = "T-62"
-side = "syria"
-at = [2615, 3820]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [2286, 700] }
 
 [[platform]]
 label = "1st echelon 40"
@@ -1046,15 +902,6 @@ crew_weapon = "AKM"
 order = { task = "assault", obj = [598, 700] }
 
 [[platform]]
-label = "1st echelon 42"
-type = "T-55"
-side = "syria"
-at = [365, 3950]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [757, 700] }
-
-[[platform]]
 label = "1st echelon 43"
 type = "T-55"
 side = "syria"
@@ -1062,15 +909,6 @@ at = [534, 3936]
 facing = "south"
 crew_weapon = "AKM"
 order = { task = "assault", obj = [782, 700] }
-
-[[platform]]
-label = "1st echelon 44"
-type = "T-55"
-side = "syria"
-at = [635, 3955]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [922, 700] }
 
 [[platform]]
 label = "1st echelon 45"
@@ -1091,15 +929,6 @@ crew_weapon = "AKM"
 order = { task = "assault", obj = [1067, 700] }
 
 [[platform]]
-label = "1st echelon 47"
-type = "T-55"
-side = "syria"
-at = [1051, 3921]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [1175, 700] }
-
-[[platform]]
 label = "1st echelon 48"
 type = "T-55"
 side = "syria"
@@ -1107,15 +936,6 @@ at = [1155, 3941]
 facing = "south"
 crew_weapon = "AKM"
 order = { task = "assault", obj = [1217, 700] }
-
-[[platform]]
-label = "1st echelon 49"
-type = "T-55"
-side = "syria"
-at = [1275, 3955]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [1324, 700] }
 
 [[platform]]
 label = "1st echelon 50"
@@ -1136,15 +956,6 @@ crew_weapon = "AKM"
 order = { task = "assault", obj = [1575, 700] }
 
 [[platform]]
-label = "1st echelon 52"
-type = "T-62"
-side = "syria"
-at = [1665, 3957]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [1601, 700] }
-
-[[platform]]
 label = "1st echelon 53"
 type = "T-62"
 side = "syria"
@@ -1152,15 +963,6 @@ at = [1820, 3957]
 facing = "south"
 crew_weapon = "AKM"
 order = { task = "assault", obj = [1697, 700] }
-
-[[platform]]
-label = "1st echelon 54"
-type = "T-62"
-side = "syria"
-at = [1956, 3951]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [1842, 700] }
 
 [[platform]]
 label = "1st echelon 55"
@@ -1181,15 +983,6 @@ crew_weapon = "AKM"
 order = { task = "assault", obj = [1960, 700] }
 
 [[platform]]
-label = "1st echelon 57"
-type = "T-62"
-side = "syria"
-at = [2340, 3942]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [2088, 700] }
-
-[[platform]]
 label = "1st echelon 58"
 type = "T-62"
 side = "syria"
@@ -1197,15 +990,6 @@ at = [2481, 3945]
 facing = "south"
 crew_weapon = "AKM"
 order = { task = "assault", obj = [2204, 700] }
-
-[[platform]]
-label = "1st echelon 59"
-type = "T-62"
-side = "syria"
-at = [2566, 3921]
-facing = "south"
-crew_weapon = "AKM"
-order = { task = "assault", obj = [2227, 700] }
 
 [[platform]]
 label = "1st echelon 60"
@@ -1232,25 +1016,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [592, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 2"
-type = "T-55"
-side = "syria"
-at = [371, 4150]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [371, 4150]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [738, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 3"
@@ -1268,25 +1034,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [842, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 4"
-type = "T-55"
-side = "syria"
-at = [648, 4135]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [648, 4135]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [905, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 5"
@@ -1304,7 +1052,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [999, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 6"
@@ -1322,25 +1070,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1116, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 7"
-type = "T-55"
-side = "syria"
-at = [1013, 4159]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [1013, 4159]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [1199, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 8"
@@ -1358,25 +1088,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1295, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 9"
-type = "T-55"
-side = "syria"
-at = [1305, 4150]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [1305, 4150]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [1389, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 10"
@@ -1394,7 +1106,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1484, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 11"
@@ -1412,25 +1124,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1558, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 12"
-type = "T-62"
-side = "syria"
-at = [1701, 4163]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [1701, 4163]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [1635, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 13"
@@ -1448,25 +1142,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1695, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 14"
-type = "T-62"
-side = "syria"
-at = [1927, 4149]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [1927, 4149]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [1820, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 15"
@@ -1484,7 +1160,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1939, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 16"
@@ -1502,25 +1178,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1999, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 17"
-type = "T-62"
-side = "syria"
-at = [2329, 4162]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [2329, 4162]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [2036, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 18"
@@ -1538,25 +1196,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [2225, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 19"
-type = "T-62"
-side = "syria"
-at = [2586, 4140]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [2586, 4140]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [2219, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 20"
@@ -1574,7 +1214,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [2356, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 21"
@@ -1592,25 +1232,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [634, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 22"
-type = "T-55"
-side = "syria"
-at = [390, 4260]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [390, 4260]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [733, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 23"
@@ -1628,25 +1250,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [763, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 24"
-type = "T-55"
-side = "syria"
-at = [646, 4279]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [646, 4279]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [873, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 25"
@@ -1664,7 +1268,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1041, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 26"
@@ -1682,25 +1286,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1135, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 27"
-type = "T-55"
-side = "syria"
-at = [1050, 4250]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [1050, 4250]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [1132, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 28"
@@ -1718,25 +1304,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1259, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 29"
-type = "T-55"
-side = "syria"
-at = [1297, 4269]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [1297, 4269]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [1371, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 30"
@@ -1754,7 +1322,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1398, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 31"
@@ -1772,25 +1340,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1532, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 32"
-type = "T-55"
-side = "syria"
-at = [1696, 4285]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [1696, 4285]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [1628, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 33"
@@ -1808,25 +1358,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1752, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 34"
-type = "T-62"
-side = "syria"
-at = [1957, 4274]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [1957, 4274]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [1812, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 35"
@@ -1844,7 +1376,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [1906, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 36"
@@ -1862,25 +1394,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [2038, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 37"
-type = "T-62"
-side = "syria"
-at = [2331, 4278]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [2331, 4278]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [2081, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 38"
@@ -1898,25 +1412,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [2139, 700]
-at_s = 1200
-
-[[platform]]
-label = "2nd echelon 39"
-type = "T-62"
-side = "syria"
-at = [2577, 4277]
-facing = "south"
-crew_weapon = "AKM"
-
-[[platform.orders]]
-task = "defend"
-pos = [2577, 4277]
-fire_at_will = false
-
-[[platform.orders]]
-task = "assault"
-obj = [2196, 700]
-at_s = 1200
+at_s = 150
 
 [[platform]]
 label = "2nd echelon 40"
@@ -1934,7 +1430,7 @@ fire_at_will = false
 [[platform.orders]]
 task = "assault"
 obj = [2291, 700]
-at_s = 1200
+at_s = 150
 
 [outcome]
 kind = "attack"
@@ -1943,19 +1439,25 @@ objective = "ridge"
 
 [[outcome.end]]
 result = "attacker_took_objective"
-near = { side = "attacker", within_m = 400, at_least = 12 }
-clear = { side = "defender", within_m = 500 }
+vehicles_near = { side = "attacker", within_m = 400, at_least = 3 }
+vehicles_clear = { side = "defender", within_m = 900 }
 
 [[outcome.end]]
 result = "attacker_broken"
-knocked_out = { side = "attacker", at_least = 70 }
+# A scenario-level proxy for a withdrawal ordered beyond the map.
+after_s = 300
+knocked_out = { side = "attacker", at_least = 20 }
+vehicles_near = { side = "defender", within_m = 900, at_least = 2 }
 
 [[outcome.end]]
 result = "defender_held"
-time_up = true
-# A shorter diagnostic run can hit its limit before either scheduled order.
-after_s = 4800
-near = { side = "defender", within_m = 900 }
+after_s = 720
+vehicles_near = { side = "defender", within_m = 900, at_least = 2 }
+vehicles_clear = { side = "attacker", within_m = 400 }
+
+[[outcome.end]]
+result = "time_limit"
+after_s = 720
 
 [[outcome.end]]
 result = "time_limit"

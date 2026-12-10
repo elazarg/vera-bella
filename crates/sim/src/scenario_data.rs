@@ -589,6 +589,12 @@ pub fn outcome(sim: &Sim, sc: &Scenario, ends: &[End], limit: f64) -> Option<Out
         Cond::AbleBelow { side: s, share } => (sim.side_able(side(s)) as f64) < share * total(side(s)) as f64,
         Cond::Near { side: s, within_m, at_least, at } => near(side(s), at.unwrap_or(sc.objective), within_m) >= at_least,
         Cond::Clear { side: s, within_m, at } => near(side(s), at.unwrap_or(sc.objective), within_m) == 0,
+        Cond::VehiclesNear { side: s, within_m, at_least, at_most } => {
+            let count = w.platforms.iter().filter(|pl| {
+                pl.side == side(s) && !pl.target && !pl.knocked_out && pl.pos.dist(sc.objective) < within_m
+            }).count();
+            (at_least..=at_most).contains(&count)
+        }
         Cond::WithdrawalDue => {
             let due = w.units.iter().filter(|u| u.side == att).flat_map(|u| u.orders.iter()).filter_map(|o| match o.trigger { Trigger::AtTime(at) => Some(at), _ => None }).fold(0.0, f64::max);
             w.t >= due

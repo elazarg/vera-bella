@@ -415,6 +415,9 @@ the time limit.
 | `able_below = { side, share }` | fewer than `share` of the side's men are able (not hit, not broken) |
 | `near = { side, within_m, at_least = 1, at = objective }` | at least that many able men of the side are within the distance |
 | `clear = { side, within_m, at = objective }` | no able man of the side is within the distance |
+| `vehicles_near = { side, within_m, at_least = 1 }` | at least that many platforms of the side within the distance of the objective are still in action, excluding range targets |
+| `vehicles_clear = { side, within_m }` | no platform of the side within the distance of the objective is still in action, excluding range targets |
+| `knocked_out = { side, at_least }` | at least that many platforms of the side have been knocked out |
 | `withdrawal_due = true` | the latest order time of the attacker's units has come |
 | `at_rest = { side, after_s = 0 }` | after that time, no timetable order is still to come and no able man of the side is moving or speaking |
 

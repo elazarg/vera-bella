@@ -39,6 +39,40 @@ fn different_seeds_differ() {
     assert_ne!(pa, pb);
 }
 
+#[test]
+fn vehicle_objective_counts_only_platforms_still_in_action() {
+    use rb_core::V2;
+    use rb_data::scenario::{Cond, End, SideRef};
+    use rb_sim::stats::Outcome;
+
+    let sc = rb_sim::scenario::find("singling").unwrap();
+    let exp = rb_sim::experiment::Experiment::resolve(&sc, &short(1), true, &Default::default());
+    let mut sim = exp.sim(&(sc.terrain)(), false);
+    let condition = |side, at_least, at_most| Cond::VehiclesNear {
+        side, within_m: 25.0, at_least, at_most,
+    };
+    let ends = [End {
+        label: "armoured objective",
+        result: "attacker_took_objective",
+        when: vec![
+            condition(SideRef::Attacker, 1, usize::MAX),
+            condition(SideRef::Defender, 0, 0),
+        ],
+    }];
+    for platform in &mut sim.w.platforms {
+        platform.pos = sc.objective + V2::new(100.0, 0.0);
+    }
+    let attacker = sim.w.platforms.iter().position(|p| p.side == sc.attacker).unwrap();
+    let defender = sim.w.platforms.iter().position(|p| p.side != sc.attacker).unwrap();
+    sim.w.platforms[attacker].pos = sc.objective;
+    sim.w.platforms[defender].pos = sc.objective;
+    assert_eq!(rb_sim::scenario_data::outcome(&sim, &sc, &ends, 240.0), None);
+    sim.w.platforms[defender].knocked_out = true;
+    assert_eq!(rb_sim::scenario_data::outcome(&sim, &sc, &ends, 240.0), Some(Outcome::AttackerTookObjective));
+    sim.w.platforms[attacker].target = true;
+    assert_eq!(rb_sim::scenario_data::outcome(&sim, &sc, &ends, 240.0), None);
+}
+
 /// P9 on the march: the squads and HQs of a company become Elements once their layout is steady
 /// and stay coarse on a march out of contact; an observer's focus refines the unit it rests on,
 /// and only that unit.

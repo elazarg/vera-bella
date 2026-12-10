@@ -433,6 +433,8 @@ pub enum Cond {
     Near { side: SideRef, within_m: f64, at_least: usize, at: Option<V2> },
     /// No able man of the side within `within_m` of `at`.
     Clear { side: SideRef, within_m: f64, at: Option<V2> },
+    /// Number of active, non-target platforms inside the objective area.
+    VehiclesNear { side: SideRef, within_m: f64, at_least: usize, at_most: usize },
     /// The latest order time of the attacker's timetable has come (a raid's withdrawal).
     WithdrawalDue,
     /// After `after_s`, no order of any timetable still to come and no able man of the side
@@ -1122,6 +1124,24 @@ fn cond(c: &Ctx, key: &str, v: &Value, ctx: &str) -> Result<Cond> {
             let t = sub(v, &["side", "within_m", "at"], &ctx)?;
             Cond::Clear { side: side(t)?, within_m: read::num(t, "within_m", &ctx)?, at: c.opt_point(t, "at", &ctx)? }
         }
+        "vehicles_near" | "vehicles_clear" => {
+            let (keys, default_min, at_most) = if key == "vehicles_clear" {
+                (&["side", "within_m"][..], 0, 0)
+            } else {
+                (&["side", "within_m", "at_least"][..], 1, usize::MAX)
+            };
+            let t = sub(v, keys, &ctx)?;
+            let within_m = read::num(t, "within_m", &ctx)?;
+            if !(within_m.is_finite() && within_m > 0.0) {
+                return err(format!("{ctx}.within_m: expected a positive radius"));
+            }
+            let at_least = match t.get("at_least") {
+                Some(_) => usize::try_from(read::int(t, "at_least", &ctx)?).ok().filter(|&n| n > 0)
+                    .ok_or_else(|| Error(format!("{ctx}.at_least: expected a positive count")))?,
+                None => default_min,
+            };
+            Cond::VehiclesNear { side: side(t)?, within_m, at_least, at_most }
+        }
         "knocked_out" => {
             let t = sub(v, &["side", "at_least"], &ctx)?;
             Cond::KnockedOut { side: side(t)?, at_least: read::int(t, "at_least", &ctx)? as usize }
@@ -1134,7 +1154,7 @@ fn cond(c: &Ctx, key: &str, v: &Value, ctx: &str) -> Result<Cond> {
     })
 }
 
-const CONDS: &[&str] = &["time_up", "after_s", "able_below", "near", "clear", "withdrawal_due", "at_rest", "knocked_out"];
+const CONDS: &[&str] = &["time_up", "after_s", "able_below", "near", "clear", "vehicles_near", "vehicles_clear", "withdrawal_due", "at_rest", "knocked_out"];
 
 fn outcome(c: &Ctx, t: &'static Table) -> Result<OutcomeDef> {
     let ctx = "outcome";

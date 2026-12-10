@@ -1,6 +1,6 @@
 [[run_limit]]
 scenario = "valley-of-tears"
-limit_s = 4800
+limit_s = 720
 source = "Scenario gallery duration, including both scheduled orders"
 
 # The 9 October attack was repelled. The lower bound is a provisional majority-of-seeds
@@ -12,4 +12,22 @@ label = "Valley of Tears: Israeli defence holds"
 lo = 0.5
 hi = 1.0
 source = "Uri Bar-Joseph, The 1973 Yom Kippur War, The Second Stage"
+grade = "D"
+
+[[band]]
+scenario = "valley-of-tears"
+metric = "defender_vehicles_lost"
+label = "Valley of Tears: Israeli tanks knocked out"
+lo = 5
+hi = 18
+source = "Authored interval for the slice; Kichen describes the depleted Israeli force at the crisis and 13 repaired tanks joining"
+grade = "D"
+
+[[band]]
+scenario = "valley-of-tears"
+metric = "attacker_vehicles_lost"
+label = "Valley of Tears: Syrian tanks knocked out"
+lo = 18
+hi = 45
+source = "Authored interval; Asher and Hammel report about 30 losses in the reinforcing action, with uncertain extent and categories"
 grade = "D"
