@@ -27,6 +27,9 @@ Remote pool: deterministic simulation jobs (run, batch, validate, drill, ...; no
 empty by default; RBQ_REMOTE=none turns them off), the most idle reachable one first, the binary shipped once by hash to
 ~/RBQ_REMOTE_DIR (work/rbq). Unreachable: the job runs here; dropped mid-run: queued again (here
 after a second loss). Cancelling kills the remote process. Results go to the same cache.
+`replay --out FILE` also runs remotely when FILE is a single file under your home (not .git, not
+a symlink or directory, its directory existing): the worker writes it in a private directory, and
+it is copied back (at most 256 MB) and renamed into place only after a clean exit.
 
 A scheduler daemon (one at most: flock) is started by the first command that needs it and exits
 after RBQ_IDLE_S (300) idle seconds. It builds each distinct source once (tools/refbin.sh, after
@@ -44,6 +47,7 @@ import json
 import os
 import re
 import resource
+import secrets
 import shlex
 import shutil
 import signal
@@ -78,6 +82,12 @@ REMOTES = [] if os.environ.get("RBQ_REMOTE") == "none" else [
     (h, int(c), int(m)) for h, c, m in (w.split(":") for w in os.environ.get("RBQ_REMOTES", "").split(",") if w)]
 REMOTE_HOSTS = {h: (c, m) for h, c, m in REMOTES}
 REMOTE_DIR = os.environ.get("RBQ_REMOTE_DIR", "work/rbq")
+# Remote jobs that write a file: only `replay --out FILE`. The worker writes into a fresh directory
+# of its own (REMOTE_DIR/out/<token>), the file is fetched back after a clean exit only, capped in
+# size, written beside the destination and renamed into place (a failed or cancelled job leaves
+# the destination untouched), and the remote directory is removed.
+REMOTE_WRITERS = {"replay"}
+REMOTE_OUT_MAX = 256 << 20
 REMOTE_PROBE_S = 60
 REMOTE_LOST = 255  # ssh's own failure code: connection refused, dropped, host asleep
 SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4"]
@@ -557,8 +567,12 @@ class Daemon:
         a = j["args"]
         if not REMOTES or j["kind"] != "rb" or j.get("exclusive") or j.get("no_remote") or not a or not src:
             return False
-        if a[0] not in CACHEABLE or a[0] == "ab" or not src.get("fnv"):
+        if not src.get("fnv") or a[0] == "ab" or a[0] not in CACHEABLE | REMOTE_WRITERS:
             return False
+        if a[0] in REMOTE_WRITERS:
+            if remote_dest(j) is None:
+                return False
+            a = strip_out(a)
         return not any(x.startswith(("--out", "--pack", "--vs", "--bin")) or "/" in x for x in a)
 
     def remote_reachable(self, host):
@@ -594,8 +608,9 @@ class Daemon:
         rc = pool["free"][:cpus]
         pool["free"] = pool["free"][len(rc):]
         env = {k: v for k, v in j["env"].items() if k.startswith("RB_") and k != "RB_THREADS"}
+        dest = remote_dest(j) if j["args"][0] in REMOTE_WRITERS else None
         cmd = [sys.executable, os.path.realpath(__file__), "_remote", host, src["bin"], src["fnv"], str(len(rc)),
-               json.dumps(env), "--", *j["args"]]
+               json.dumps(env), dest or "-", "--", *(strip_out(j["args"]) if dest else j["args"])]
         j.update(state="running", mem_est=self.estimate(j), bin=src.get("bin"), remote=host, cpus_remote=len(rc))
         self.spawn(j, cmd, HOME, os.environ, d, 0, cores=[])
         j["rcores"] = rc
@@ -965,13 +980,52 @@ def exec_main(argv):
                {"rc": p.returncode, "peak_mb": round(peak, 1), "wall": round(now() - t0, 2), "cpu_s": round(ru.ru_utime + ru.ru_stime, 2)})
 
 
+def strip_out(args):
+    """args without their --out FILE / --out=FILE."""
+    r, skip = [], False
+    for x in args:
+        if skip:
+            skip = False
+        elif x == "--out":
+            skip = True
+        elif not x.startswith("--out="):
+            r.append(x)
+    return r
+
+
+def remote_dest(j):
+    """The absolute local file a writer job's single --out names, or None if a worker may not
+    produce it: no --out or several, a directory, a symlink, outside the user's home, inside .git, or a
+    parent directory that does not exist."""
+    a, outs = j["args"], []
+    for i, x in enumerate(a):
+        if x == "--out" and i + 1 < len(a):
+            outs.append(a[i + 1])
+        elif x.startswith("--out="):
+            outs.append(x[6:])
+    if len(outs) != 1 or not outs[0] or outs[0].endswith("/"):
+        return None
+    d = os.path.normpath(os.path.join(j.get("cwd") or HOME, os.path.expanduser(outs[0])))
+    home = os.path.realpath(os.path.expanduser("~"))
+    parent = os.path.realpath(os.path.dirname(d))
+    if not (parent == home or parent.startswith(home + os.sep)) or "/.git" in parent + "/":
+        return None
+    if not os.path.isdir(parent) or os.path.islink(d) or os.path.isdir(d):
+        return None
+    return os.path.join(parent, os.path.basename(d))
+
+
 def remote_main(argv):
     """_remote HOST BIN FNV THREADS ENVJSON -- ARGS: run `rb ARGS` on worker HOST with RB_THREADS
     and the job's RB_* variables, shipping BIN there first (once per hash). The rb process is
     killed when this ssh ends (its stdin closes: a cancelled job). Exit REMOTE_LOST if the host
     cannot be reached or drops."""
-    host, b, fnv, threads, envj = argv[0], argv[1], argv[2], argv[3], argv[4]
-    args = argv[6:]
+    host, b, fnv, threads, envj, dest = argv[:6]
+    args = argv[7:]
+    rout = None
+    if dest != "-":
+        rout = f"{REMOTE_DIR}/out/{os.getpid()}-{secrets.token_hex(6)}"
+        args = [*args, "--out", f"{rout}/{os.path.basename(dest)}"]
     rbin = f"{REMOTE_DIR}/bin/{fnv}/rb"
     ship = (f"test -x {rbin} || {{ mkdir -p {REMOTE_DIR}/bin/{fnv} && cat > {rbin}.tmp$$ && chmod +x {rbin}.tmp$$ "
             f"&& mv -f {rbin}.tmp$$ {rbin}; }}")
@@ -984,8 +1038,46 @@ def remote_main(argv):
     # The watchdog holds the ssh stdin: when the local side ends (cancel), it kills rb.
     script = (f"exec 3<&0; {run} </dev/null & pid=$!; (cat <&3 >/dev/null; kill $pid 2>/dev/null) </dev/null "
               f">/dev/null 2>&1 & exec 3<&-; wait $pid; rc=$?; [ $rc = {REMOTE_LOST} ] && rc=254; exit $rc")
+    if rout:
+        script = f"mkdir -p {rout} && {{ {script}; }}"
     p = subprocess.Popen([*SSH, host, "sh", "-c", shlex.quote(script)], stdin=subprocess.PIPE)
-    sys.exit(p.wait())
+    rc = p.wait()
+    if rout:
+        if rc == 0:
+            rc = fetch_remote(host, f"{rout}/{os.path.basename(dest)}", dest)
+        subprocess.run([*SSH, host, f"rm -rf -- {shlex.quote(rout)}"], stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    sys.exit(rc)
+
+
+def fetch_remote(host, rpath, dest):
+    """Copy a worker's output file to dest: written beside it, at most REMOTE_OUT_MAX bytes,
+    renamed into place only when complete. Returns an exit code (REMOTE_LOST if the copy drops)."""
+    tmp = f"{dest}.rbq-{os.getpid()}.tmp"
+    try:
+        with open(tmp, "wb") as f:
+            p = subprocess.Popen([*SSH, host, f"cat -- {shlex.quote(rpath)}"], stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE)
+            n = 0
+            for chunk in iter(lambda: p.stdout.read(1 << 20), b""):
+                n += len(chunk)
+                if n > REMOTE_OUT_MAX:
+                    p.kill()
+                    print(f"rbq: remote output over {REMOTE_OUT_MAX >> 20} MB, not kept", file=sys.stderr)
+                    os.unlink(tmp)
+                    return 3
+                f.write(chunk)
+            if p.wait() != 0:
+                os.unlink(tmp)
+                return REMOTE_LOST
+        os.replace(tmp, dest)
+        print(f"rbq: fetched {dest} ({n} bytes)", file=sys.stderr)
+        return 0
+    except OSError as e:
+        print(f"rbq: cannot write {dest}: {e}", file=sys.stderr)
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        return 3
 
 
 def prep_main(key):
