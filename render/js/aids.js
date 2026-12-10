@@ -44,7 +44,7 @@ const ST = { ...PS };
 function aidsPreFrame() {
   if (!M) return;
   const dpr = glc.width / Math.max(1, cam.W), Hd = glc.height, C = VEG.cuts;
-  const r = clamp(13 * cam.zoom, 70, 300);
+  const r = clamp(18 * cam.zoom, 90, 360);
   C.fill(0);
   const put = (k, x, y, z) => { const [sx, sy] = project(x, y, z); C.set([sx * dpr, Hd - sy * dpr, r * dpr, 1], k * 4); };
   if (Selection.id >= 0 && Selection.id < M.np) { const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, Selection.id, s0, s1, fr, ST); put(0, st.x, st.y, groundZ(st.x, st.y) + 1); }
