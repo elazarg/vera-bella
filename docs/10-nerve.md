@@ -219,3 +219,26 @@ weigh moving against staying; an attack goes on where some men move and leaders 
 Marshall (1947, D) and Stouffer (1949, C) for comrades and leaders; docs/19 for fatigue.
 Every K above is grade D or T: they want a trial (the training field: a line of men under a
 fixed stream of near misses with and without cover at 5-15 m) before any is trusted.
+
+**1944 check (out of sample; nothing tuned).** The same binary (fe4f7c3 + the change), the 1944
+pack as committed and with `PIN_FINE = 1`, `rb validate --only lanzerath,hedgerow --runs 8`:
+
+| | coarse | fine |
+|---|---:|---:|
+| lanzerath: frontal assaults fail (0.8–1) | 1.00 ok | 1.00 ok |
+| lanzerath: attacker/defender losses (≥ 4) | 8.9 ok | 13.0 ok |
+| lanzerath incapacitated, German / US | 33.5 / 3.8 | 35.9 / 2.8 |
+| hedgerow: attacker success | 0 % | 12.5 % (1 of 8) |
+| hedgerow incapacitated, US / German | 7.5 / 4.2 | 9.0 / 4.2 |
+| killed / men hit, both scenarios | 0.31 | 0.37 |
+
+Both Lanzerath bands hold; the attackers, urged up by their orders and by men moving beside
+them, stay up a little more and lose a little more, the US defenders in their holes (cover
+factor 1) are unchanged in kind. Eight seeds cannot separate these shifts from noise (hedgerow's
+one success is one seed). The fine model stays off for 1944 until a full 24-run validate of the
+pack with it on (about 700 CPU s by docs/08 §1, more since docs/19) is run and read.
+
+Gaps: cover to the appraisal is walls only (`Terrain::cover_near`): holes, vegetation, smoke and
+dead ground are not; "aimed" is a miss distance, not the man's belief that a shooter has him in
+his sights; the choice is recorded and used for the pinned crawl, while bound / return fire are
+still the 1944 doctrine's own rules; no player seat exists yet to drive the fidelity policy.
