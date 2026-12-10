@@ -198,3 +198,31 @@ so the seat stays at §3. The points below hold regardless and are kept here.
   The order (whether a delivery can affect a decision this tick; every controller sees the state
   before application; fixed merge order) must stay readable in one place. Cut the kernel at the
   observation builder first.
+
+## 8. Same-budget ideas (review of `5cf08dc`, 2026-12-10; tmp/SAME-BUDGET-REVIEW-5cf08dc.md)
+
+Three ideas that raise the value of the simulation without more CPU. All three are adopted for
+later iterations, in this order:
+
+1. **Batch picks the gallery seeds (next gallery regeneration).** When a batch is already being
+   run, keep one small row per seed: the resolved experiment identity, the outcome, the duration
+   and a few named measures. Then export the seed nearest the median as a full replay, plus one
+   contrasting seed labelled with its frequency. Show the sample count, the runs that hit the time
+   limit, and how each replay was chosen. Before attaching a replay to a batch, check that the
+   build, the pack hash, the effective time limit, the fidelity and the interventions all match.
+   The validate time limit and the gallery time limit can differ. The cost stays the same number
+   of runs and exports. Without this, Brécourt's two gallery runs, ending at 550 s and 1,800 s,
+   cannot say which is usual.
+2. **Replay inquiry.** This is editorial and viewer work, with no new runs. Pause a recorded
+   replay at a point where knowledge is unequal, ask a question, then reveal the receipt that
+   decides it. The first example: relay2 at 12 s, "whose acknowledgement has the sender
+   actually heard?" (person 1's at 10 s; person 2's only at 18 s). Use only facts the file
+   records, since the compact export omits some overheard traffic.
+3. **Two chapters in one run (continuity).** Keep one simulation with the same people, map,
+   clock and controllers, and add an authored transition. The second chapter issues the same
+   request in both versions. One earlier legitimate choice varies, such as passing on a revised
+   time, and the seed stays fixed. The test is that the later behaviour differs because of who
+   received what, and that the difference can be traced to that receipt. Cross-scenario
+   hand-off, meaning stable IDs, pending messages and campaign records (docs/01), waits until
+   this proves interesting, because the scenario builders and `Sim::new` reassign IDs and seed
+   beliefs.
