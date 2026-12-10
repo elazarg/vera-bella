@@ -202,6 +202,12 @@ R35's short SA 18 (12 mm at 500 m: it cannot hurt a tank, it fires HE at men) an
   the Hotchkiss backs out of its arc and shells it); US incapacitated median 42 (37-70) of 166,
   German 10 of ~70: the tanks' MG and 37 mm HE do the damage, the grenadiers wading the marsh
   barely close. Bands: holds (≥ 0.5) met; tanks lost 1.5-3 at the edge.
+  Re-checked with 16 runs (2026-12-10): tanks lost 1.25 on 8ea0876 (no mines) and 1.31 on
+  ef889b0 (with the necklace): below the band (MISS). Seeds 1-2: the 57 mm opens at ~375 m
+  (inside its `open_fire_m` 400 m) and knocks out the lead R35 at x ≈ 424; its wreck blocks the
+  causeway and the two others, at x 416-420, back out of the gun's arc and survive. No tank comes
+  within reach of the bazookas or of the mine necklace (x 624), so the mines change nothing yet.
+  Historically the tanks reached the necklace and the bazookas at the bridge.
 
 ## 8. Replay fields (render/SCHEMA.md)
 
@@ -221,7 +227,10 @@ R35's short SA 18 (12 mm at 500 m: it cannot hurt a tank, it fires HE at men) an
 
 ## 9. Open issues
 
-- Mines: the La Fière necklace (TODO in the scenario, docs/20 not in HEAD when written).
+- La Fière: the tanks-lost band is missed (1.25-1.31 over 16 runs) because the 57 mm stops the
+  column ~375 m out and the wreck blocks the causeway; the mine necklace (in since 476f0ad) is
+  never reached. Whether the gun's sight down the causeway, its fire discipline or the tanks'
+  answer to a wreck on a causeway is wrong is not yet traced.
 - Drill-atgun-assault: the Pz IV find a dug-in camouflaged 57 mm at ~900 m before it fires more
   often than the concealment factors (~1/1,700 of a still tank) suggest; whether the crew
   (persons on foot, seen by infantry rules and reported) or the gun gives it away is not yet
