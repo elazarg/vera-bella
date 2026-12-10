@@ -47,3 +47,5 @@ fire_m = { value = 150.0, unit = "m", grade = "D", source = "the chain halts and
 retire_m = { value = 50.0, unit = "m", grade = "D", source = "a chain falls back (a formed company in loose order forms) when an enemy comes on within this range: about the distance a charge covers in the time to load one round (1.3 m/s x 20 s ~ 26 m) twice over; estimate" }
 bound_m = { value = 30.0, unit = "m", grade = "D", source = "one bound back of a retiring chain, cover to cover; estimate" }
 close = 10
+commit_s = { value = 180.0, unit = "s", grade = "D", source = "the commanding officer sends his supports forward when the skirmish fight in front has gone on this long without a lull (the screen held up): the columns followed the skirmishers into the wood (Siborne 1848 ch. X p. 376: 'the skirmishers and supports soon drove the Nassau Battalion'); the skirmish preparation before a column went in lasted minutes (Nosworthy, With Musket, Cannon and Sword, 1996, on the attack in column behind a screen: memory, not read); estimate" }
+commit = 11

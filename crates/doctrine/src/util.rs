@@ -57,7 +57,7 @@ pub(crate) fn task_point(t: &Task) -> Option<V2> {
         Task::Defend { pos, .. } => Some(pos),
         Task::Withdraw { to } => Some(to),
         Task::Rally { at } => Some(at),
-        Task::Halt | Task::Suppress { .. } | Task::Signal { .. } => None,
+        Task::Halt | Task::Suppress { .. } | Task::Signal { .. } | Task::Word { .. } => None,
     }
 }
 
@@ -71,7 +71,7 @@ pub(crate) fn current_order(obs: &Observation, sources: &[&[Order]], codes: &[(u
     for list in sources {
         for o in list.iter() {
             let prio = if o.to == b.unit { 2 } else if Some(o.to) == b.parent_unit { 1 } else { continue };
-            if matches!(o.task, Task::Signal { .. }) {
+            if matches!(o.task, Task::Signal { .. } | Task::Word { .. }) {
                 continue;
             }
             let active = trigger_met(o, obs, codes);

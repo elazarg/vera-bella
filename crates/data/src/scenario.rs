@@ -299,6 +299,10 @@ pub struct ForceDef {
     /// A commander's plan for the force's sub-units (`[force.plan]`, docs/16): replaces their
     /// own orders; None for every force without one.
     pub plan: Option<PlanDef>,
+    /// A formed body under the leader of another force (`under = "<its label>"`): the staff of
+    /// the battalion becomes a sub-unit of that force's unit, whose leader is then its
+    /// commanding officer's superior (his words are relayed; docs/22 §6, the Prince of Orange).
+    pub under: Option<&'static str>,
 }
 
 /// A commander's plan for his sub-units (`[force.plan]`, docs/16-command.md): each sub-unit's
@@ -749,10 +753,14 @@ fn trench(c: &Ctx, e: &Table, ec: &str) -> Result<(Vec<V2>, f64)> {
     }
 }
 
-const ORDER_KEYS: &[&str] = &["task", "to", "obj", "pos", "target", "at", "facing", "formation", "pace", "fire_at_will", "to_x", "to_y", "at_s", "on_code", "on_line", "cmd", "id", "issued_s"];
+const ORDER_KEYS: &[&str] = &["task", "to", "obj", "pos", "target", "at", "facing", "formation", "pace", "fire_at_will", "to_x", "to_y", "at_s", "on_code", "on_line", "cmd", "word", "id", "issued_s"];
 
 /// One order. `timetable`: inside `[[force.timetable]]` (its `at_s` is the step's time, not a
 /// trigger of this order).
+/// Words of command a superior's order may give the formed bodies under him (`task = "word"`;
+/// the names of rb-doctrine `CloseOrder` words and its square drill's).
+pub const CLOSE_ORDER_WORDS: &[&str] = &["halt", "forward", "form", "line", "square"];
+
 fn order(c: &Ctx, t: &Table, ctx: &str, formed: bool, from: V2, timetable: bool) -> Result<OrderDef> {
     read::only(t, ORDER_KEYS, ctx)?;
     let task = read::string(t, "task", ctx)?;
@@ -766,7 +774,8 @@ fn order(c: &Ctx, t: &Table, ctx: &str, formed: bool, from: V2, timetable: bool)
         "withdraw" => &["to"],
         "rally" => &["at"],
         "signal" => &["cmd"],
-        _ => return err(format!("{ctx}.task: {task:?}: move, halt, defend, assault, support_by_fire, suppress, withdraw, rally or signal")),
+        "word" => &["word"],
+        _ => return err(format!("{ctx}.task: {task:?}: move, halt, defend, assault, support_by_fire, suppress, withdraw, rally, signal or word")),
     };
     let common: &[&str] = if timetable { &["task", "fire_at_will", "at_s"] } else { &["task", "fire_at_will", "at_s", "on_code", "on_line", "id", "issued_s"] };
     if let Some(k) = t.keys().find(|k| !common.contains(k) && !allowed.contains(k)) {
@@ -793,6 +802,11 @@ fn order(c: &Ctx, t: &Table, ctx: &str, formed: bool, from: V2, timetable: bool)
         "suppress" => TaskDef::Fixed(Task::Suppress { target: p("target")? }),
         "withdraw" => TaskDef::Fixed(Task::Withdraw { to: p("to")? }),
         "signal" => TaskDef::Fixed(Task::Signal { cmd: command(read::string(t, "cmd", ctx)?, &format!("{ctx}.cmd"))? }),
+        "word" => {
+            let w = read::string(t, "word", ctx)?;
+            let Some(w) = CLOSE_ORDER_WORDS.iter().find(|x| **x == w) else { return err(format!("{ctx}.word: {w:?}: one of {}", CLOSE_ORDER_WORDS.join(", "))) };
+            TaskDef::Fixed(Task::Word { word: w })
+        }
         _ => TaskDef::Fixed(Task::Rally { at: p("at")? }),
     };
     let trigger = if timetable { TriggerDef::Now } else {
@@ -911,7 +925,7 @@ fn subunit(c: &Ctx, t: &'static Table, ctx: &str, at0: V2, facing0: f64) -> Resu
 
 const FORCE_KEYS: &[&str] = &["label", "unit", "layout", "frontage_m", "formed", "companies", "per_row", "side", "name", "echelon", "formation", "interval_m", "squad_prefix",
     "at", "facing", "quality", "posture", "squad_formation", "x_min", "x_max", "y_min", "y_max", "order", "orders", "briefed", "timetable", "man", "subunit", "squad",
-    "place", "place_on_trench", "place_postures", "commands", "ports", "plan"];
+    "place", "place_on_trench", "place_postures", "commands", "ports", "plan", "under"];
 
 fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
     c.only(t, FORCE_KEYS, ctx);
@@ -948,6 +962,7 @@ fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
         _ => return err(format!("{ctx}: give one of unit (an organisation table) and formed (a formed body)")),
     };
     let formed = matches!(body, Body::Formed { .. });
+    if !formed && t.get("under").is_some() { return err(format!("{ctx}.under: for formed bodies")) }
     let table = matches!(body, Body::Platoon { .. } | Body::SquadFile { .. });
     let (orders, briefed) = orders(c, t, ctx, formed, at)?;
     let mut timetable = vec![];
@@ -1012,6 +1027,7 @@ fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
         place, place_postures, orders, briefed, squad_orders, timetable,
         commands: if t.get("commands").is_some() { read::boolean(t, "commands", ctx)? } else { true },
         plan: plan_def,
+        under: opt_str(t, "under", ctx)?,
         ports, body,
     })
 }

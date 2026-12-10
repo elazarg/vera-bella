@@ -436,6 +436,15 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
     for (f, (u, _)) in def.forces.iter().zip(&built) {
         if !f.commands { w.unit_mut(*u).children.clear(); }
     }
+    // A formed body under another force's leader (`under`): its staff becomes a sub-unit of
+    // that force's unit (docs/22 §6).
+    for (f, (u, _)) in def.forces.iter().zip(&built) {
+        let Some(l) = f.under else { continue };
+        let k = def.forces.iter().position(|g| g.label == l).unwrap_or_else(|| panic!("force {}: under {l:?}: no force with that label", f.label));
+        let sup = built[k].0;
+        w.unit_mut(*u).parent = Some(sup);
+        if !w.unit(sup).children.contains(u) { w.unit_mut(sup).children.push(*u); }
+    }
     for (f, (u, _)) in def.forces.iter().zip(&built) {
         if matches!(f.body, Body::Formed { .. }) { continue } // (briefed when built)
         give(&mut w, *u, &f.orders, f.briefed, f.at, f.facing);

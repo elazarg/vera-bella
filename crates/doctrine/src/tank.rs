@@ -128,7 +128,7 @@ fn task_place(t: &Task) -> (Option<V2>, Option<V2>) {
         Task::Defend { pos, .. } => (Some(pos), None),
         Task::SupportByFire { pos, target } => (Some(pos), Some(target)),
         Task::Suppress { target } => (None, Some(target)),
-        Task::Halt | Task::Signal { .. } => (None, None),
+        Task::Halt | Task::Signal { .. } | Task::Word { .. } => (None, None),
     }
 }
 

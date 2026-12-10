@@ -5,12 +5,15 @@
 # its flank and through it; a colour of the 69th was taken (by Lami of the 8e Cuirassiers).
 # Strengths: 69th 38 officers and 495 men; 8e Cuirassiers 425 (two squadrons here).
 #
-# The Prince's order is the scenario's: the battalion stands in line facing the French
-# infantry (north). The rest is the model's: the cuirassiers come through the rye from the east
-# against its right flank; the commanding officer sees them only out of the corn and gives the
-# word for square; men who face south or are walking to their places are no solid front to a
-# horse (rb-sim kernel `cavalry`) and are ridden over; an ensign of the colour party cut or
-# ridden down by a horseman is a colour taken (`colour_taken`).
+# The Prince's order is the scenario's, and only the order: the Prince of Orange stands behind
+# the battalion as its superior (`under`) and gives its commanding officer the word "form line"
+# at the start (docs/22 §6; a standing order here, where historically it countermanded a square
+# begun). The rest is the model's: the commanding officer obeys a superior's order to stand in
+# line until he judges the horse too close (within the drill's rally_m, or within threat_m once
+# his own fear of the horse has pinned or shaken him); the cuirassiers come through the rye from
+# the east against its right flank; men who face south or are walking to their places are no
+# solid front to a horse (rb-sim kernel `cavalry`) and are ridden over; an ensign of the colour
+# party cut or ridden down by a horseman is a colour taken (`colour_taken`).
 name = "quatre-bras-1815-69th"
 order = 126
 title = "Quatre Bras 1815: the 69th and the cuirassiers"
@@ -34,9 +37,26 @@ height_m = 1.9
 extinction = 0.05
 kind = "crops"
 
+# The Prince of Orange (commanding I Corps; Siborne p. 178), on foot here (a mounted officer
+# would be drilled as a horseman), ~40 m behind the 69th's centre.
+[[force]]
+label = "Prince of Orange"
+side = "british"
+name = "Prince of Orange"
+echelon = "company"
+at = [400, 255]
+facing = "north"
+order = { task = "word", word = "line" }
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "Brown Bess India Pattern"
+at = [400, 255]
+
 [[force]]
 label = "69th Foot"
 formed = "foot_69th"
+under = "Prince of Orange"
 at = [400, 300]
 facing = "north"
 order = { task = "defend" }

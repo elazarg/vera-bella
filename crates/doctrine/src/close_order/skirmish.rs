@@ -16,6 +16,14 @@
 //!   hears fire in front of his company (or has rounds near him) halts it, where it is, behind
 //!   the screen; he goes on again after `reform_quiet_s` with no fire heard in front and no round
 //!   near. While he holds his company as a support he does not take the charge step.
+//! - **Committing the supports** (the battalion's commanding officer, whose staff waits with
+//!   the supports): when the fight in front has gone on for `commit_s` without a lull (fire heard
+//!   in front within the last 10 s all that time: the screen is held up), he gives `commit` (the
+//!   drum beating the charge): the supports fall in if they lay down, and go forward as columns
+//!   behind the screen and through it, and no longer halt for the fire in front; they take the
+//!   charge step at the drill's `charge_pace_m` as any advancing column (Siborne ch. X p. 376:
+//!   the skirmishers *and supports* drove the Nassauers from the wood; Foy's and Bachelu's
+//!   columns behind their skirmishers later in the day).
 //! - **Loose order under a close threat** (a formed company out of its ranks for cover): its
 //!   officer gives `form` when an enemy in front comes on within `retire_m`: the men fall in to
 //!   receive him in their ranks.
@@ -46,17 +54,23 @@ pub struct Drill {
     pub bound_m: f64,
     /// Word of command to fall back.
     pub close: u8,
+    /// The commanding officer commits the supports when the fight in front has lasted this
+    /// long without a lull, s; and the word for it.
+    pub commit_s: f64,
+    pub commit: u8,
 }
 
 impl Drill {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<Drill> {
         use rb_data::{read, Error};
-        read::only(t, &["screen_m", "interval_m", "fire_m", "retire_m", "bound_m", "close"], ctx)?;
+        read::only(t, &["screen_m", "interval_m", "fire_m", "retire_m", "bound_m", "close", "commit_s", "commit"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let d = Drill {
             screen_m: f("screen_m")?, interval_m: f("interval_m")?, fire_m: f("fire_m")?, retire_m: f("retire_m")?, bound_m: f("bound_m")?,
             close: u8::try_from(read::int(t, "close", ctx)?).map_err(|_| Error(format!("{ctx}.close: too large")))?,
+            commit_s: f("commit_s")?,
+            commit: u8::try_from(read::int(t, "commit", ctx)?).map_err(|_| Error(format!("{ctx}.commit: too large")))?,
         };
         if d.interval_m <= 0.0 { return Err(Error(format!("{ctx}.interval_m must be positive"))) }
         Ok(d)
@@ -113,16 +127,21 @@ pub struct State {
     /// Officer of a support: last fire heard in front of his company, and whether he holds it.
     front_fire_at: Time,
     pub supporting: bool,
+    /// Officer of a support: start of the present spell of fire heard in front (no lull of 10 s),
+    /// and whether the supports have been committed (they no longer halt for fire in front).
+    engaged_since: Time,
+    was_engaged: bool,
+    pub committed: bool,
     /// Time of his last skirmish step (NaN before the first).
     last_t: Time,
 }
 
 impl Default for State {
-    fn default() -> State { State { init: false, goal0: None, extended: false, spot: None, contact_at: -1e9, front_fire_at: -1e9, supporting: false, last_t: f64::NAN } }
+    fn default() -> State { State { init: false, goal0: None, extended: false, spot: None, contact_at: -1e9, front_fire_at: -1e9, supporting: false, engaged_since: -1e9, was_engaged: false, committed: false, last_t: f64::NAN } }
 }
 
 impl Formed {
-    fn drill(&self) -> Option<&Drill> { self.doc.close_order.as_ref().and_then(|c| c.skirmish.as_ref()) }
+    pub(super) fn drill(&self) -> Option<&Drill> { self.doc.close_order.as_ref().and_then(|c| c.skirmish.as_ref()) }
 
     /// The goal of the briefed advance (restored by `forward`).
     pub(super) fn goal0(&mut self, fr: &Frame) -> Option<f64> { *self.sk.goal0.get_or_insert(fr.goal) }
@@ -241,13 +260,9 @@ impl Formed {
     /// holds his company (no charge step) or when he has spoken.
     pub(super) fn support(&mut self, obs: &Observation, fr: &Frame, acts: &mut Vec<Act>) -> bool {
         let Some(_) = self.drill() else { return false };
-        if obs.billet.formation != Formation::Column || self.charged || !matches!(self.mode, Mode::Ranks) { return false }
+        if obs.billet.formation != Formation::Column || self.charged || self.sk.committed || !matches!(self.mode, Mode::Ranks) { return false }
         let co = self.co().clone();
-        for p in obs.percepts {
-            if let Percept::HeardShot { bearing, range_est_m, .. } = p {
-                if *range_est_m > 20.0 && rb_core::geom::angle_diff(*bearing, fr.facing).abs() < 1.05 { self.sk.front_fire_at = obs.t; }
-            }
-        }
+        self.hear_front(obs, fr);
         let goal0 = self.goal0(fr);
         let engaged = obs.t - self.sk.front_fire_at < 10.0 || obs.t - self.last_fire < 10.0;
         if !self.sk.supporting {
@@ -276,6 +291,44 @@ impl Formed {
             self.reason = "support: forward (the screen has gone on)";
         }
         true
+    }
+
+    /// Fire heard in front of his company (a shot within 60 degrees of its facing, over 20 m off),
+    /// and the spell of it (`engaged_since`).
+    fn hear_front(&mut self, obs: &Observation, fr: &Frame) {
+        for p in obs.percepts {
+            if let Percept::HeardShot { bearing, range_est_m, .. } = p {
+                if *range_est_m > 20.0 && rb_core::geom::angle_diff(*bearing, fr.facing).abs() < 1.05 { self.sk.front_fire_at = obs.t; }
+            }
+        }
+        let engaged = obs.t - self.sk.front_fire_at < 10.0;
+        if engaged && !self.sk.was_engaged { self.sk.engaged_since = obs.t; }
+        self.sk.was_engaged = engaged;
+    }
+
+    /// The commanding officer of a battalion with a screen, holding its supports: when the
+    /// screen's fight has gone on for `commit_s` without a lull he commits them (`commit`). True
+    /// when he gave the word.
+    pub(super) fn commit(&mut self, obs: &Observation, fr: &Frame, acts: &mut Vec<Act>) -> bool {
+        let Some(d) = self.drill().cloned() else { return false };
+        if obs.billet.formation != Formation::Column || self.charged || self.sk.committed || obs.billet.subordinates.is_empty() { return false }
+        self.hear_front(obs, fr);
+        if !self.sk.supporting || !self.sk.was_engaged || obs.t - self.sk.engaged_since < d.commit_s { return false }
+        acts.push(self.say(d.commit, obs));
+        self.on_commit(acts);
+        self.reason = "commits the supports (the screen is held up)";
+        true
+    }
+
+    /// The word `commit` acted on (an officer of a support, or his commanding officer): in his
+    /// ranks again and forward to the briefed goal, no longer a support.
+    pub(super) fn on_commit(&mut self, acts: &mut Vec<Act>) {
+        self.sk.committed = true;
+        self.sk.supporting = false;
+        self.fall_in(acts);
+        let co = self.co().clone();
+        let g = self.sk.goal0.flatten();
+        if let Some(f) = self.frame.as_mut() { f.speed = co.ordinary_m_s; f.goal = g; }
     }
 
     /// A formed company in loose order with an enemy coming on within the skirmish drill's

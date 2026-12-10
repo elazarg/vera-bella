@@ -564,6 +564,29 @@ impl PointMassBallistics {
                 pos = p1; vel = v1; s_ray = s0 + ds;
                 continue;
             }
+            // The trunks of a wood (rb-core `Terrain::stems_at`, the stems of the cell's going as
+            // the scenario describes it): struck as the stems of a hedge are (`HedgeWood::draw`)
+            // over this segment's path below the crowns; the segment then ends at the first
+            // strike, which the round meets after anything nearer (bodies, walls) in it.
+            let mut trunk: Option<(f64, u32)> = None;
+            if !sc.impact_fuze {
+                let mid = pos.lerp(p1, 0.5);
+                if let Some((n, dm, h)) = w.terrain.stems_at(mid.xy()) {
+                    let above = mid.z - w.ground_at(mid.xy());
+                    if above > 0.0 && above < h {
+                        let calibre = match wt.extra.drag { Drag::Sphere { diameter_m } => diameter_m, Drag::G1 => BULLET_CALIBRE_M };
+                        let field = rb_core::terrain::HedgeWood { stems_per_m2: n, stem_diam_m: dm, trunks_per_m2: 0.0, trunk_diam_m: 0.0 };
+                        let (wood, strikes) = field.draw(ds, calibre, rng);
+                        if strikes > 0 {
+                            let f = rng.f64().max(1e-3);
+                            p1 = pos.lerp(p1, f);
+                            v1 = vel + (v1 - vel) * f;
+                            trunk = Some((wood, strikes));
+                        }
+                    }
+                }
+            }
+            let ds = (p1.xy() - pos.xy()).len().max(1e-9);
             let mut s1 = s0 + ds;
             let zat = |s: f64| pos.z + (p1.z - pos.z) * ((s - s0) / ds);
 
@@ -739,6 +762,20 @@ impl PointMassBallistics {
                 }
                 end = at;
                 break;
+            }
+            // A trunk struck at the end of the segment: stopped in it, or through it (or glancing
+            // off it) with the energy left and turned.
+            if let Some((wood, strikes)) = trunk.filter(|_| !redirect) {
+                let e = 0.5 * pr.mass * v1.dot(v1);
+                let lost = wood / (Material::Timber.stop_thickness_m() * e / P::STOP_REF_ENERGY.v());
+                if lost >= 1.0 { end = p1; break }
+                let k = (1.0 - lost).max(0.0).sqrt();
+                let sd = (strikes as f64).sqrt() * rb_core::terrain::STEM_DEFLECT.v();
+                let (h0, sp) = (v1.xy().len(), v1.len() * k);
+                let az2 = v1.y.atan2(v1.x) + rng.gauss(0.0, sd);
+                let el2 = v1.z.atan2(h0) + rng.gauss(0.0, sd);
+                v1 = V3::new(el2.cos() * az2.cos(), el2.cos() * az2.sin(), el2.sin()) * sp;
+                redirect = true;
             }
             pos = p1;
             vel = v1;

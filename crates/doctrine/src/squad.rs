@@ -485,7 +485,7 @@ impl SquadLeaderDrill {
         match o.task.clone() {
             Task::Assault { obj } => self.assault(obs, sit, ind, plan, obj),
             // (never the order in force: `current_order` skips it)
-            Task::Signal { .. } => {}
+            Task::Signal { .. } | Task::Word { .. } => {}
             Task::SupportByFire { pos, target } => self.occupy(obs, sit, ind, plan, pos, bearing(pos, target), true, o.fire_at_will),
             Task::Defend { pos, facing } => self.occupy(obs, sit, ind, plan, pos, facing, false, o.fire_at_will),
             Task::Suppress { target } => {

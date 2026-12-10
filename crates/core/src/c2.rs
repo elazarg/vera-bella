@@ -25,6 +25,12 @@ pub enum Task {
     /// flare" (docs/16 §2.3). Never the order in force: it is held beside it and re-armed by
     /// every new order the holder adopts.
     Signal { cmd: Command },
+    /// Give a word of command of the close-order drill (`line`, `square`, `halt`, ...; the
+    /// names of rb-doctrine `CloseOrder`) by voice to the units under the holder, once, when the
+    /// order's trigger is met: a superior's order to the formed bodies under him (docs/22 §6,
+    /// the Prince of Orange ordering the 69th into line). Like `Signal`, never the order in
+    /// force.
+    Word { word: &'static str },
 }
 
 impl Task {
@@ -41,6 +47,7 @@ impl Task {
             Task::Withdraw { to } => format!("Withdraw to {}", p(to)),
             Task::Rally { at } => format!("Rally at {}", p(at)),
             Task::Signal { cmd } => format!("Signal {cmd:?}"),
+            Task::Word { word } => format!("Word {word:?}"),
         }
     }
 }

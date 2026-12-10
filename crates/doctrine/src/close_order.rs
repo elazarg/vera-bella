@@ -29,6 +29,7 @@ mod skirmish;
 pub use skirmish::Drill as SkirmishDrill;
 mod square;
 pub use square::Drill as SquareDrill;
+mod superior;
 
 /// How a company's fire is given.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -238,6 +239,8 @@ pub struct Formed {
     /// The square against horse (`square`), and a man on a horse (rb-doctrine `cavalry`).
     sq: square::State,
     cav: Option<Box<crate::cavalry::Rider>>,
+    /// An officer over formed bodies (`superior`): the words of his orders already given.
+    given: Vec<u64>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -246,7 +249,7 @@ struct Frame { anchor0: V2, facing: f64, s: f64, speed: f64, goal: Option<f64> }
 impl Formed {
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Formed {
         Formed { doc, role, frame: None, mode: Mode::Ranks, pending: vec![], presented: None, at_will: false, volley: Volley::Idle, last_volley: -1e9, volleys: 0, charged: false,
-            seen_range: vec![], relay: vec![], superior_word_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sk: Default::default(), sq: Default::default(), cav: None }
+            seen_range: vec![], relay: vec![], superior_word_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sk: Default::default(), sq: Default::default(), cav: None, given: vec![] }
     }
 
     fn co(&self) -> &CloseOrder { self.doc.close_order.as_ref().expect("close-order doctrine") }
@@ -342,6 +345,9 @@ impl Formed {
         // Words from the commanding officer: the company acts on them and the captain repeats
         // them (Dundas: the officers of companies repeat the commanding officer's words).
         for c in std::mem::take(&mut self.relay) {
+            // A superior's word `line` to a commanding officer is an order to stand in line
+            // (`square::State::ordered_line`, docs/22 §6).
+            if !obs.billet.subordinates.is_empty() && self.square_drill().is_some_and(|d| d.line == c) { self.sq.ordered_line = true; }
             if self.square_word(c, obs, fr) {}
             else if c == co.words.fire { self.last_volley = obs.t; self.volleys += 1; self.volley = Volley::Idle; }
             else if c == co.words.make_ready || c == co.words.present { self.volley = Volley::Said { word: c, at: obs.t }; }
@@ -350,6 +356,7 @@ impl Formed {
             else if c == co.words.halt { self.mode = Mode::Ranks; if let Some(f) = self.frame.as_mut() { f.speed = 0.0; f.goal = Some(f.s); } }
             else if c == co.words.cover && co.cover_m > 0.0 { self.go_loose(obs, acts); }
             else if c == co.words.form { self.fall_in(acts); }
+            else if self.drill().is_some_and(|d| d.commit == c) && obs.billet.formation == Formation::Column { self.on_commit(acts); }
             if !me.speaking_until.is_some_and(|u| u > obs.t) && !acts.iter().any(|a| matches!(a, Act::Say { .. })) { acts.push(self.say(c, obs)); self.reason = "repeats the word"; }
         }
         if acts.iter().any(|a| matches!(a, Act::Say { .. })) || me.speaking_until.is_some_and(|u| u > obs.t) { return }
@@ -371,6 +378,8 @@ impl Formed {
         let commanded = obs.billet.superior.is_some() && obs.billet.subordinates.is_empty()
             && (obs.t - self.superior_word_at < 2.0 * co.volley_wait_s || near > 0.6 * co.first_volley_m);
         if self.square_command(obs, fr, anchor, commanded, acts) { return }
+        // The commanding officer commits his supports when the screen is held up (`skirmish`).
+        if self.commit(obs, fr, acts) { return }
         match self.mode {
             Mode::Charge { from_s } => {
                 // Halt when the pursuit has gone its distance or nothing stands in front.
@@ -516,6 +525,8 @@ impl Controller for Formed {
             if me.posture != Posture::Prone { return vec![Act::Stop, Act::Posture(Posture::Prone)] }
             return vec![];
         }
+        // An officer over battalions (no men of the ranks under him directly): his orders.
+        if Self::is_superior(obs) { return self.superior_step(obs) }
         if self.skirmisher(obs) { return self.skirmish_step(obs, acts) }
 
         // Words heard whose latency has run.
@@ -543,6 +554,12 @@ impl Controller for Formed {
                 if !matches!(self.mode, Mode::Loose { .. }) { self.go_loose(obs, &mut acts); fr.speed = 0.0; fr.goal = Some(fr.s); }
             } else if w == co.words.form {
                 self.fall_in(&mut acts);
+            } else if self.drill().is_some_and(|d| d.commit == w) && obs.billet.formation == Formation::Column {
+                // Committed: in the ranks again and forward with the column.
+                self.fall_in(&mut acts);
+                self.sk.committed = true;
+                fr.speed = co.ordinary_m_s;
+                fr.goal = self.goal0(&fr);
             } else if w == co.words.present || w == co.words.fire || w == co.words.make_ready {
                 self.pending_fire(w, obs, &fr, rank, &mut acts);
             }

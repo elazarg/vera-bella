@@ -67,13 +67,16 @@ pub struct State {
     pub formed_at: Option<Time>,
     /// Where the square was formed: its centre and front facing (fixed at the word).
     pub centre: Option<(V2, f64)>,
+    /// The commanding officer holds a superior's order to stand in line (the word `line` from
+    /// his superior, docs/22 §6): he forms square only when he judges the horse too close.
+    pub ordered_line: bool,
 }
 
 /// Geometry of the square for a company: its centre, front facing and side, m.
 struct Geo { centre: V2, facing: f64, side: f64, k: usize, n: usize, files: usize, half_line: f64, company_w: f64 }
 
 impl Formed {
-    fn square_drill(&self) -> Option<&Drill> { self.doc.close_order.as_ref().and_then(|c| c.square.as_ref()) }
+    pub(super) fn square_drill(&self) -> Option<&Drill> { self.doc.close_order.as_ref().and_then(|c| c.square.as_ref()) }
 
     /// Is `w` a word of the square drill? Act on it.
     pub(super) fn square_word(&mut self, w: u8, obs: &Observation, fr: &Frame) -> bool {
@@ -207,6 +210,15 @@ impl Formed {
         if horse <= d.threat_m { self.sq.horse_seen = obs.t; }
         match self.sq.on {
             None => {
+                // Under a superior's order to stand in line he obeys it until he judges the horse
+                // too close: within rally_m (where a captain forms square without waiting for a
+                // word), or within threat_m once his own nerve has gone (his fear of the horse,
+                // rb-senses `cavalry_fear`, has pinned or shaken him).
+                if self.sq.ordered_line {
+                    let too_close = horse <= d.rally_m || (horse <= d.threat_m && obs.me.nerve != rb_core::person::NerveState::Steady);
+                    if !too_close { return false }
+                    self.sq.ordered_line = false;
+                }
                 // The commanding officer (or a captain alone) at threat_m; a captain under him
                 // without his word, at rally_m.
                 let word = if !commanded && horse <= d.threat_m { Some(if obs.billet.place_in_parent.is_some() && obs.billet.subordinates.is_empty() && obs.billet.superior.is_some() { d.rally } else { d.square }) }

@@ -721,6 +721,19 @@ impl Terrain {
         let k = self.idx(i, j);
         (self.veg_height_m[k] as f64, self.veg_extinction[k] as f64)
     }
+    /// The stems of the going at p as the scenario describes it (`[[map.vegetation]] kind`, a
+    /// trunk field that stops or turns rounds, rb-effects ballistics): stems per m², their
+    /// diameter and the vegetation's height, m. None where the going is inferred from the
+    /// optics (the law of before: such woods stop nothing) or has no stems.
+    pub fn stems_at(&self, p: V2) -> Option<(f64, f64, f64)> {
+        let (i, j) = self.cell_of(p);
+        let k = self.idx(i, j);
+        let g = self.going.get(k).copied().unwrap_or(0);
+        if g == 0 { return None }
+        let go = self.goings[g as usize - 1];
+        if go.stem_spacing_m <= 0.0 || go.stem_diam_m <= 0.0 { return None }
+        Some((1.0 / (go.stem_spacing_m * go.stem_spacing_m), go.stem_diam_m, self.veg_height_m[k] as f64))
+    }
     /// Going at p (`Going`): the description given, else the one inferred from the optics.
     pub fn going_at(&self, p: V2) -> Going {
         let (i, j) = self.cell_of(p);

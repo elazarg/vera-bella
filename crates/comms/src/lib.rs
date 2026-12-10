@@ -500,7 +500,7 @@ fn task_name(t: &Task) -> &'static str {
         Task::Move { .. } => "Move", Task::Halt => "Halt", Task::Defend { .. } => "Defend",
         Task::SupportByFire { .. } => "SupportByFire", Task::Assault { .. } => "Assault",
         Task::Suppress { .. } => "Suppress", Task::Withdraw { .. } => "Withdraw", Task::Rally { .. } => "Rally",
-        Task::Signal { .. } => "Signal",
+        Task::Signal { .. } => "Signal", Task::Word { .. } => "Word",
     }
 }
 
@@ -909,6 +909,7 @@ fn confuse_task(t: &Task, rng: &mut Rng) -> Task {
         Task::Withdraw { to } => Task::Rally { at: *to },
         Task::Rally { at } => Task::Withdraw { to: *at },
         Task::Signal { cmd } => Task::Signal { cmd: *cmd },
+        Task::Word { word } => Task::Word { word },
     }
 }
 
@@ -922,7 +923,7 @@ fn jitter_task(t: &mut Task, sd: f64, rng: &mut Rng) {
         Task::Assault { obj } => *obj = jitter(*obj, sd, rng),
         Task::Suppress { target } => *target = jitter(*target, sd, rng),
         Task::Rally { at } => *at = jitter(*at, sd, rng),
-        Task::Halt | Task::Signal { .. } => {}
+        Task::Halt | Task::Signal { .. } | Task::Word { .. } => {}
     }
 }
 
