@@ -1,6 +1,6 @@
 # drill-atgun-displace: a gun in the open fires and is answered (docs/21 §5.3). In each of two
 # lanes a gun in action in the open (not dug in) has a crewless Sherman range target side-on at
-# 900 m; two Shermans 1,000 m off, frontal (their front plate beats the gun's rounds at that
+# 900 m; two tanks 1,500 m off, frontal (their front plate beats the gun's rounds at that
 # range, so it does not engage them), are ordered to fire high explosive on the gun's place from
 # the start. The gun kills its target, is answered, and with nothing left it may shoot at it
 # limbers up and is pushed back by its detachment to cover 60 m behind, then comes into action
@@ -12,14 +12,14 @@ title = "Anti-tank gun displacing under fire"
 subtitle = "Pak 40 and 3-inch M5 in the open, answered by tank HE"
 section = "drill"
 group = "Vehicles"
-summary = "Training field: a Pak 40 and a 3-inch gun in the open knock out a side-on target, are answered by tank HE from 1 km, and limber up and manhandle back to cover"
+summary = "Training field: a Pak 40 and a 3-inch gun in the open knock out a side-on target, are answered by tank HE from 1.5 km, and limber up and manhandle back to cover"
 
 [gallery]
 limit_s = 420
 seeds = 1
 
 [map]
-size_m = [4000, 1400]
+size_m = [4000, 1900]
 cell_m = 8
 relief = "open_field"
 hedge = "bocage"
@@ -78,19 +78,19 @@ target = true
 label = "Sherman A1"
 type = "M4A3(75)W"
 side = "us"
-at = [850, 1200]
+at = [850, 1700]
 facing = "south"
 hatch_open = true
-order = { task = "support_by_fire", pos = [850, 1200], target = [1000, 200] }
+order = { task = "support_by_fire", pos = [850, 1700], target = [1000, 200] }
 
 [[platform]]
 label = "Sherman A2"
 type = "M4A3(75)W"
 side = "us"
-at = [1150, 1200]
+at = [1150, 1700]
 facing = "south"
 hatch_open = true
-order = { task = "support_by_fire", pos = [1150, 1200], target = [1000, 200] }
+order = { task = "support_by_fire", pos = [1150, 1700], target = [1000, 200] }
 
 [[platform]]
 label = "3-inch M5"
@@ -112,19 +112,19 @@ target = true
 label = "Panther B1"
 type = "Pz.Kpfw. V Panther Ausf. A"
 side = "german"
-at = [2850, 1200]
+at = [2850, 1700]
 facing = "south"
 hatch_open = true
-order = { task = "support_by_fire", pos = [2850, 1200], target = [3000, 200] }
+order = { task = "support_by_fire", pos = [2850, 1700], target = [3000, 200] }
 
 [[platform]]
 label = "Panther B2"
 type = "Pz.Kpfw. V Panther Ausf. A"
 side = "german"
-at = [3150, 1200]
+at = [3150, 1700]
 facing = "south"
 hatch_open = true
-order = { task = "support_by_fire", pos = [3150, 1200], target = [3000, 200] }
+order = { task = "support_by_fire", pos = [3150, 1700], target = [3000, 200] }
 
 [outcome]
 kind = "exercise"

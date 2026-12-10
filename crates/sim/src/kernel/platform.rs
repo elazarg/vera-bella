@@ -24,6 +24,8 @@ pub const RANGE_ERR_SD: f64 = 0.11;
 /// round after an observed miss roughly doubles the hit chance, docs/13 §2.4). Grade T, fitted
 /// on drill-tank-gunnery (second round after a miss at 1,200 m).
 pub const BRACKET_KEEP: f64 = 0.5;
+/// Error of the lead on a moving vehicle, as a share of the lead (1 sd; grade D, docs/21 §2).
+pub const LEAD_ERR: f64 = 0.3;
 /// Laying error once settled and while settling, mrad (1 sd per axis); it settles over the
 /// gun's laying time (95 % settled), and the first round waits for it. Grade T.
 pub const LAY_SETTLED_MRAD: f64 = 0.5;
@@ -268,6 +270,22 @@ impl Sim {
         let Some((aim2, h, _target_pl)) = self.mount_aim(who, at) else { return self.refuse(who, "unknown contact") };
         let g0 = self.w.ground_at(pl.pos);
         let muzzle = { let x = pl.to_world(&ty, mt.part, mt.at); V3::new(x.x, x.y, x.z + g0) };
+        // Lead on a vehicle seen moving (docs/21 §2): the layer aims ahead by its crossing speed
+        // times the round's flight time, judged by eye from its motion over the lay (error 30 %
+        // of the lead, 1 sd, drawn per lay; grade D: gunnery manuals taught leads in mils by
+        // apparent speed, FM 17-12, 1943). Before, every gun aimed at a moving vehicle's
+        // present place and missed anything crossing at more than a few m/s.
+        let aim2 = match _target_pl {
+            Some(tp) if self.w.person(who).belief.vehicle(platform_key(tp)).is_some_and(|v| v.visible) && self.w.platform(tp).speed.abs() > 0.5 => {
+                let tpl = self.w.platform(tp);
+                let vel = V2::from_angle(tpl.heading) * tpl.speed;
+                let mv = match &mt.armament { Armament::Gun { .. } => pl.mounts[m].loaded.or(round).map_or(700.0, |r| self.w.catalogue.round(r).muzzle_v.v()), Armament::Mg { weapon, .. } => self.w.catalogue.weapon(*weapon).muzzle_v.v() };
+                let tof = aim2.dist(muzzle.xy()) / (0.9 * mv.max(100.0));
+                let mut r = self.rng(&[tag::PLATFORM, 0x1EAD, pid.0 as u64, m as u64, (pl.mounts[m].laid_since * 10.0) as u64]);
+                aim2 + vel * (tof * (1.0 + r.gauss(0.0, LEAD_ERR)))
+            }
+            _ => aim2,
+        };
         let bearing = (aim2 - muzzle.xy()).angle();
         let range = aim2.dist(muzzle.xy());
         // The turret must be on the bearing (it is ordered round); a hull mount within its arc.

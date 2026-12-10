@@ -743,7 +743,7 @@ slots = [
 mounts = [
   { name = "7.5 cm Pak 40 L/46", part = "hull", at = [2.6, 0.0, 0.85], arc_deg = 32.5, operator = "gunner", loader = "loader", gun = { rounds = [["7.5 cm Pzgr. 39 (Pak 40)", 24], ["7.5 cm Pzgr. 40 (Pak 40)", 4], ["7.5 cm Sprgr. 34", 12]], load_s = 4.0, lay_s = 3.0 }, dispersion_mrad = 0.4 },
 ]
-gun = { crew_full = 6, min_men = 2, emplace_s = 60, limber_s = 60, shift_deg_s = 3.0, dug_sink_m = 0.5, conceal_open = 0.3, conceal_dug = 0.3, conceal_camo = 0.3, blast_mult = 30, blast_s = 6, open_fire_m = 600, effective_m = 1200 }
+gun = { crew_full = 6, min_men = 2, emplace_s = 60, limber_s = 60, shift_deg_s = 3.0, dug_sink_m = 0.3, conceal_open = 0.2, conceal_dug = 0.1, conceal_camo = 0.03, blast_mult = 30, blast_s = 6, open_fire_m = 600, effective_m = 1200 }
 
 # US 57 mm Gun M1 (the 6-pounder; 1,215 kg, 90 deg traverse, 15 rds/min, crew 6 serving of a
 # 10-man squad in 1944): en.wikipedia.org/wiki/Ordnance_QF_6-pounder. No HE in Normandy (M303
@@ -781,7 +781,7 @@ slots = [
 mounts = [
   { name = "57 mm Gun M1", part = "hull", at = [2.3, 0.0, 0.85], arc_deg = 45, operator = "gunner", loader = "loader", gun = { rounds = [["57 mm APC M86", 40]], load_s = 3.5, lay_s = 3.0 }, dispersion_mrad = 0.4 },
 ]
-gun = { crew_full = 6, min_men = 2, emplace_s = 45, limber_s = 45, shift_deg_s = 3.5, dug_sink_m = 0.5, conceal_open = 0.3, conceal_dug = 0.3, conceal_camo = 0.3, blast_mult = 25, blast_s = 5, open_fire_m = 400, effective_m = 900 }
+gun = { crew_full = 6, min_men = 2, emplace_s = 45, limber_s = 45, shift_deg_s = 3.5, dug_sink_m = 0.3, conceal_open = 0.2, conceal_dug = 0.1, conceal_camo = 0.03, blast_mult = 25, blast_s = 5, open_fire_m = 400, effective_m = 900 }
 
 # US 3-inch Gun M5 on carriage M6 (2,210 kg, 45 deg traverse, crew 9, 12 rds/min): fires the 76 mm
 # M62 APC and M42A1 HE of the M4A3(76)W (same projectiles, 792 m/s):
@@ -822,7 +822,7 @@ slots = [
 mounts = [
   { name = "3-inch Gun M5", part = "hull", at = [3.4, 0.0, 1.0], arc_deg = 22.5, operator = "gunner", loader = "loader", gun = { rounds = [["76 mm APC M62", 30], ["76 mm HE M42A1", 20]], load_s = 4.5, lay_s = 3.5 }, dispersion_mrad = 0.35 },
 ]
-gun = { crew_full = 9, min_men = 3, emplace_s = 90, limber_s = 90, shift_deg_s = 2.0, dug_sink_m = 0.6, conceal_open = 0.4, conceal_dug = 0.3, conceal_camo = 0.3, blast_mult = 30, blast_s = 6, open_fire_m = 600, effective_m = 1200 }
+gun = { crew_full = 9, min_men = 3, emplace_s = 90, limber_s = 90, shift_deg_s = 2.0, dug_sink_m = 0.35, conceal_open = 0.3, conceal_dug = 0.1, conceal_camo = 0.03, blast_mult = 30, blast_s = 6, open_fire_m = 600, effective_m = 1200 }
 
 # ============================================================ captured French light tanks (1944)
 # Panzer-Ersatz-Abteilung 100 in the Cotentin (La Fiere, 6-9 June 1944) had mostly Renault R35

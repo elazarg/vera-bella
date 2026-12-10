@@ -50,14 +50,19 @@ camouflaged, servers, pushing, shifting since):
   grade D: "about a minute" with a trained detachment) × crew_full / men at their posts, and
   limbering a dug-in gun × 1.5 (getting the spades and the trail out of the pit). Below `min_men`
   (2, 3 for the 3-inch) the clock stops.
+- **Lead.** Any mount firing at a vehicle seen moving aims ahead by its velocity times the
+  round's flight time, with a 30 % (1 sd) error drawn per lay (`LEAD_ERR`, grade D; manuals taught
+  leads by apparent speed, FM 17-12, 1943). This is a kernel change for every vehicle gun: before,
+  all mounts aimed at a moving vehicle's present place, and 40 rounds of Pak 40 and 57 mm at
+  crossing tanks at 600-700 m (7 m/s) all missed.
 - **Rate of fire.** The loading time is the mount's `load_s` × a factor of the men at their posts:
   4+ men 1.0, three 1.2, two 1.6, one man alone 3.0 (he loads and lays; grade D, after the 6-pdr
   drill's numbers). The layer is the man in the Gunner billet if he serves, else whoever serves.
   Losing loaders slows the gun; losing the layer moves the sight to another man.
 - **Traverse and the trail.** A target beyond `arc_half` of the trail's line needs the trail
   swung: `Act::Traverse(bearing)`. After `SPADES_OUT_S` (5 s, ×2 dug in) the gun turns at
-  `shift_deg_s` × men/full (×0.5 in a pit), the men serving going round with it; it cannot fire
-  while shifting. Pak 40: 3°/s with six men, a 90° switch in ~35 s.
+  `shift_deg_s` × men/full (×0.5 in a pit), the men serving going round with it, until the target
+  is within half the carriage's traverse; it cannot fire while shifting. Pak 40: 3°/s with six men, a 90° switch in ~35 s.
 - **Manhandling** (`Act::Drive` while limbered). The men's push: 300 N each sustained (Snook &
   Ciriello 1991, initial push forces of men for a few metres; grade B), less 40 % at full fatigue,
   times their mobility (wounds). The resistance: m g (C_rr + slope), C_rr 0.03 road, 0.05 track,
@@ -67,14 +72,19 @@ camouflaged, servers, pushing, shifting since):
   is debited the work (docs/19 `book_work`), so a long push tires them. A Pak 40 with six fresh men
   moves at ~0.6-0.8 m/s across a field; with three it stalls on an upslope; the 3-inch with nine
   barely moves across a field.
-- **Dug in.** A gun placed `dug_in` sits `dug_sink_m` (0.5 m) down in a gun pit (the terrain's
-  `Excavation::gun_pit`): its box and sight are lowered (the frame's `sink_m`), so it shows only the
-  shield's top over the parapet.
-- **Being seen** (`platform_senses.rs`). A gun's detection rate is a tank's × `conceal_open` (0.3:
-  its frontal area ~1.5 m² against ~5 m²), × `conceal_dug` (0.3) in a pit, × `conceal_camo` (0.3)
-  under nets and branches; firing, the rate is × `blast_mult` (25-30) for `blast_s` (5-6 s): the
-  muzzle blast and the dust raised by the muzzle brake give it away. A dug-in, camouflaged gun is
-  about 1/40 of a tank to find; after a shot, a little less visible than a tank firing.
+- **Dug in.** A gun placed `dug_in` sits `dug_sink_m` (0.3 m; 0.35 m the 3-inch) down in a
+  shallow pit ~6 m across with a 0.25 m parapet, its spoil spread low so the barrel clears it over
+  the whole traverse (FM 5-15, 1944: the gun "just clear of the ground"; grade D). Its box and
+  sight are lowered (the frame's `sink_m`). A first version put it 0.5 m down in a field-gun pit
+  (0.6 m parapet): every round went into the parapet.
+- **Being seen** (`platform_senses.rs`). A gun's detection rate is a tank's × `conceal_open` (0.2:
+  its frontal area ~1.5 m² against ~5 m², and still; 0.3 the 3-inch), × `conceal_dug` (0.1) in a
+  pit, × `conceal_camo` (0.03) under nets and branches; firing, the rate is × `blast_mult` (25-30)
+  for `blast_s` (5-6 s): the muzzle blast and the dust raised by the muzzle brake give it away.
+  A dug-in, camouflaged gun is ~1/1,700 of a still tank to find (a tank platoon's ~15 pairs of
+  eyes: mean ~4 min at 400 m, ~15 min at 1 km), unseen until it fires; after a round, about as
+  visible as a tank. Grade T: the first values (0.3 each, 1/40) let tanks find a dug-in gun at
+  1.1 km within 30 s, before it had fired.
 
 A gun is knocked out when wrecked, burning or its gun destroyed, not when its men leave it (it
 can be served again). The men are persons on foot: they are hit by small arms (except through

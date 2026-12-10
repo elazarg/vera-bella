@@ -209,7 +209,11 @@ impl Sim {
                     for &m in &srv { let pm = self.w.person_mut(m); pm.pos = c + (pm.pos - c).rotate(step); pm.facing += step; }
                     let pm = &mut self.w.platforms[i];
                     pm.heading = rb_core::geom::angle_diff(pm.heading + step, 0.0);
-                    if (d - step).abs() < 1e-3 {
+                    // Done once the target bearing is well inside the carriage's traverse (the
+                    // layer takes it from there with the handwheel).
+                    let half = self.w.catalogue.platform(self.w.platforms[i].ty).mounts.first().map_or(0.0, |m| m.arc_half);
+                    let pm = &mut self.w.platforms[i];
+                    if (d - step).abs() < (0.5 * half).max(1e-3) {
                         pm.slew_to = None; pm.gun.as_mut().unwrap().shifting_since = None;
                         self.w.log.push(Event::PlatformState { t, platform: pid, what: "trail shifted".into() });
                     }

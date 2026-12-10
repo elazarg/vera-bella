@@ -496,7 +496,10 @@ fn platform(w: &mut World, pd: &PlatformDef, cfg: &ScenarioConfig) {
         }
         if dug {
             pl.sink_m = spec.dug_sink_m.v();
-            w.terrain.excavations.push(rb_core::terrain::Excavation::gun_pit(pd.at));
+            // An anti-tank gun's pit is shallow, its spoil spread low in front so the barrel
+            // clears it over the whole traverse (FM 5-15, 1944: the gun "just clear of the
+            // ground"; grade D): ~6 m across, `dug_sink_m` deep, a 0.25 m parapet.
+            w.terrain.excavations.push(rb_core::terrain::Excavation::new(rb_core::terrain::ExcavationKind::GunPit, vec![pd.at], 6.0, spec.dug_sink_m.v(), 0.25, false, 0.0));
         }
         let men: Vec<(usize, rb_core::PersonId)> = pl.crew.iter_mut().enumerate().filter_map(|(s, c)| c.take().map(|id| (s, id))).collect();
         for (s, id) in men {
