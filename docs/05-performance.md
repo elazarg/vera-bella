@@ -1037,6 +1037,8 @@ Where terrain, walls or smoke may hide people between the samples, the magnitude
 based on apparent width, light and attention. Its distances, bands and search rate are
 simulation estimates. Group sight checks use their own geometry and do not fill individual
 sight caches. In the pilot, observing a ground strike also checks its own sight line.
+Group and event rays each have a bounded memo keyed by exact endpoints and invalidated
+by terrain changes. Smoke is checked on every observation.
 
 Some members of a steady formation make fewer routine forward searches. This happens only
 when standing comrades actually screen them from ahead. Close observation, flank watches,
@@ -1046,6 +1048,7 @@ formation the screen can disappear as people move or drop out of the ranks.
 
 Group impressions can persist briefly through missed glances. A leader can report one
 through the existing voice channel, carrying its observation time and uncertainty.
+Orders and other speech already due that step take priority over the report.
 A recent group impression of unknown affiliation can raise attention. Individual contact
 and group tracks remain separate, and aiming still uses the established contact model.
 Inspect the group evidence with `rb probe --scenario hougoumont-1815 --variant formation_perception --out 0@3`.
@@ -1053,3 +1056,27 @@ Inspect the group evidence with `rb probe --scenario hougoumont-1815 --variant f
 The [earlier investigation](arch-review/perception.md) compared both algorithms on each
 trajectory. Its timings and fixture findings apply to the original fixed-grid version.
 The formation experiment remains opt-in while speed and scenario results are evaluated.
+
+#### Replacing the fixed-grid pilot
+
+Hougoumont seed 1, first 300 simulated seconds, on the same host with four cores allocated.
+A gallery job was active on a separate core. The comparison includes the work generated
+by each model's own trajectory.
+
+| Pilot | Run wall time | Process CPU time | Perception wall time | Out of action, defenders / attackers | Surrenders |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fixed-grid patches | 97.0 s | 351.1 s | 73.6 s | 82 / 94 | 71 |
+| Body tree | 139.2 s | 512.5 s | 108.2 s | 4 / 136 | 0 |
+| Body tree with exact ray memo | 132.7 s | 488.3 s | 101.7 s | 4 / 136 | 0 |
+
+These runs ended with the defender holding. The body tree skips branches before listing
+their members, but the new model did more work overall on this seed. The change affects
+what observers notice, when they search and how they report. The two body-tree runs with the same reporting rule agreed on all 21 checked summary lines.
+The casualty and surrender differences do not establish which trajectory is more plausible. The fixture tests cover
+translation, rotation, screening, expiry, reports and a nearby blast. The normal replay
+entry point records the variant.
+
+The pilot's search cadence and visibility cutoffs remain estimates. It still uses unit
+membership to build internal bounds, processes loose people individually, and may need to
+descend to individuals in screened terrain. These limits matter most in large scenes where
+little of the terrain permits an uninterrupted view of a body.

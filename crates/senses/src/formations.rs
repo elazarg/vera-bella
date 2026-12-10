@@ -7,7 +7,7 @@ use rb_core::person::{NerveState, Posture};
 use rb_core::ports::{Activity, Percept, RelDir, Schedule, Stimulus};
 use rb_core::{UnitId, V2, V3, World};
 
-use super::{fails, k, line_of_sight, pair_draw, sector_factor, Look, Tgt};
+use super::{clearance::RayMemo, fails, k, pair_draw, sector_factor, Look, Tgt};
 
 const MIN_MEMBERS: usize = 8;
 const MAX_BODY_RADIUS_M: f64 = 36.0;
@@ -201,13 +201,13 @@ impl Formations {
 
     pub(crate) fn candidates(
         &self, look: &Look<'_>, observer: usize, eye: V3, car: super::pairs::Carried,
-        friends: &mut Vec<(u32, f64)>, enemies: &mut Vec<u32>, los: &mut u64, out: &mut Vec<Percept>,
+        friends: &mut Vec<(u32, f64)>, enemies: &mut Vec<u32>, rays: &mut RayMemo, los: &mut u64, out: &mut Vec<Percept>,
     ) {
         let obs = &look.w.persons[observer];
         friends.clear();
         enemies.clear();
         let mut visit = Visit {
-            look, observer, eye, friends, enemies, los, out,
+            look, observer, eye, friends, enemies, rays, los, out,
             key: rb_core::Rng::stream(look.w.seed, &[rb_core::rng::tag::PERCEPTION, 0xF047, look.w.tick, observer as u64]).u64(),
         };
         visit.individuals(&self.loose);
@@ -237,6 +237,7 @@ struct Visit<'a, 'w> {
     eye: V3,
     friends: &'a mut Vec<(u32, f64)>,
     enemies: &'a mut Vec<u32>,
+    rays: &'a mut RayMemo,
     los: &'a mut u64,
     out: &'a mut Vec<Percept>,
     key: u64,
@@ -308,8 +309,11 @@ impl Visit<'_, '_> {
         for &sample in &b.samples {
             let t = &self.look.tg[sample as usize];
             if !clear {
-                *self.los += 1;
-                let tau = line_of_sight(self.look.clr, &w.terrain, self.eye, t.pos, t.ground, t.posture);
+                let end = t.pos.with_z(t.ground + top);
+                let tau = self.rays.trace(self.eye, sample as usize, end, || {
+                    *self.los += 1;
+                    self.look.clr.sight(&w.terrain, self.eye, end, k::MIN_TRANSMITTANCE.v())
+                });
                 let aim = t.pos.with_z(t.ground + top * k::AIM_HEIGHT_FRAC.v());
                 if !tau.is_some_and(|transmission| transmission >= 0.5)
                     || self.look.smoke_ts(self.eye, aim) < 0.65

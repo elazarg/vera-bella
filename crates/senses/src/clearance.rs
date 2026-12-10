@@ -11,6 +11,38 @@ use rb_core::geom::seg_intersect;
 use rb_core::terrain::Terrain;
 use rb_core::V3;
 
+/// Bounded per-observer memo of exact terrain rays used for group and event observations.
+/// It has no track state. Smoke is tested live by the caller.
+#[derive(Debug, Default, Clone)]
+pub(crate) struct RayMemo {
+    eye: V3,
+    entries: Vec<Option<RayEntry>>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct RayEntry {
+    end: V3,
+    tau: Option<f64>,
+}
+
+impl RayMemo {
+    pub(crate) fn clear(&mut self) { self.entries.fill(None); }
+
+    pub(crate) fn trace(&mut self, eye: V3, target: usize, end: V3, compute: impl FnOnce() -> Option<f64>) -> Option<f64> {
+        const SLOTS: usize = 128;
+        if self.eye != eye {
+            self.eye = eye;
+            self.clear();
+        }
+        if self.entries.is_empty() { self.entries.resize(SLOTS, None); }
+        let entry = &mut self.entries[target % SLOTS];
+        if let Some(ray) = entry.filter(|ray| ray.end == end) { return ray.tau }
+        let tau = compute();
+        *entry = Some(RayEntry { end, tau });
+        tau
+    }
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct Clearance {
     nx: usize,

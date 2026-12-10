@@ -472,6 +472,31 @@ impl Formed {
         }
     }
 
+    /// Report a recent sighting when the leader has finished giving any orders due this step.
+    fn report_formation(&mut self, obs: &Observation, acts: &mut Vec<Act>) {
+        let me = obs.me;
+        if obs.belief.formations.is_empty() || obs.t - self.formation_report_at < rb_core::belief::FORMATION_MEMORY_S
+            || !matches!(me.busy, Busy::Free) || me.speaking_until.is_some_and(|until| until > obs.t)
+            || !matches!(self.mode, Mode::Ranks) || me.nerve != NerveState::Steady
+            || acts.iter().any(|a| matches!(a, Act::Say { .. } | Act::Interrupt))
+        {
+            return;
+        }
+        let Some(to) = obs.billet.superior else { return };
+        let seen = obs.belief.formations.iter().filter(|mark| {
+            mark.reported_by.is_none() && mark.side != Some(me.side) && mark.observed_at > self.formation_report_at
+                && obs.t - mark.observed_at <= 2.0
+        }).min_by(|a, b| a.pos.dist(me.pos).total_cmp(&b.pos.dist(me.pos)));
+        if let Some(mark) = seen {
+            self.formation_report_at = obs.t;
+            acts.push(Act::Say {
+                channel: Channel::Voice { shout: true },
+                to: Addressee::Person(to),
+                content: Content::Report(rb_core::c2::Report::Formation(*mark)),
+            });
+        }
+    }
+
     /// A mark for his musket: the enemy in front of his own file, nearest his line of fire.
     fn mark(obs: &Observation, fr: &Frame, range: f64) -> Option<AimPoint> {
         let me = obs.me;
@@ -504,22 +529,6 @@ impl Controller for Formed {
         let (off, _ranks, rank) = self.place(obs);
         if self.frame.is_none() { self.init_frame(obs, off); }
         self.hear(obs);
-        if obs.billet.is_leader && obs.t - self.formation_report_at >= rb_core::belief::FORMATION_MEMORY_S {
-            if let Some(to) = obs.billet.superior {
-                let seen = obs.belief.formations.iter().filter(|m| {
-                    m.reported_by.is_none() && m.side != Some(me.side) && m.observed_at > self.formation_report_at
-                        && obs.t - m.observed_at <= 2.0
-                }).min_by(|a, b| a.pos.dist(me.pos).total_cmp(&b.pos.dist(me.pos)));
-                if let Some(mark) = seen {
-                    self.formation_report_at = obs.t;
-                    acts.push(Act::Say {
-                        channel: Channel::Voice { shout: true },
-                        to: Addressee::Person(to),
-                        content: Content::Report(rb_core::c2::Report::Formation(*mark)),
-                    });
-                }
-            }
-        }
         let co = self.co().clone();
         let dt = (obs.t - self.last_t).max(0.0);
         self.last_t = obs.t;
@@ -590,7 +599,11 @@ impl Controller for Formed {
 
         let leads = obs.billet.is_leader && matches!(self.role, Billet::PlatoonLeader | Billet::PlatoonSergeant | Billet::SquadLeader);
         if obs.percepts.iter().any(|x| matches!(x, rb_core::ports::Percept::NearMiss { .. } | rb_core::ports::Percept::Hit { .. })) { self.last_fire = obs.t; }
-        if leads { self.command(obs, &fr, &mut acts); fr = self.frame.unwrap_or(fr); }
+        if leads {
+            self.command(obs, &fr, &mut acts);
+            fr = self.frame.unwrap_or(fr);
+            self.report_formation(obs, &mut acts);
+        }
         if let Mode::Loose { .. } = self.mode {
             self.loose(obs, &fr, off, &mut acts);
             return acts;

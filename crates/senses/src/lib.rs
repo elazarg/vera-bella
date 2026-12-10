@@ -159,6 +159,7 @@ pub struct HumanSenses {
     /// Per-thread scratch of the belief step and of the observer loop (`par`).
     iscratch: Vec<integrate::Scratch>,
     vscratch: Vec<Scratch>,
+    event_rays: Vec<clearance::RayMemo>,
     /// Smoke clouds indexed this call (ground under each, grid; rb_core::smokeindex).
     smoke_ix: rb_core::smokeindex::SmokeIndex,
     /// Optical depth beyond which a line is surely opaque (-ln SMOKE_OPAQUE, plus a margin).
@@ -220,6 +221,7 @@ struct ObsState {
     /// FRIEND_REFRESH_NEAR_S; docs/05 §6.1); enemy pair smoke is reused for
     /// SMOKE_PAIR_REFRESH_S while both ends stay in their 2-m cells and no new canister landed.
     row: rows::Row,
+    group_rays: clearance::RayMemo,
     /// Vision steps taken (due and able to act). A friend whose `fseen` is not the previous
     /// step was not within the friend range then: his in-view time (`fdwell`) restarts, as the
     /// full pair loop did by clearing it at every step he was out of range.
@@ -518,7 +520,11 @@ impl HumanSenses {
     /// (`Terrain::sight_version`) and a change in wall count are detected automatically; call
     /// this after editing the rasters or features in place by hand.
     pub fn clear_sight_cache(&mut self) {
-        for st in self.obs.iter_mut() { st.row.sight.iter_mut().for_each(|x| *x = None); }
+        for st in &mut self.obs {
+            st.row.sight.fill(None);
+            st.group_rays.clear();
+        }
+        for rays in &mut self.event_rays { rays.clear(); }
         self.clearance.invalidate();
         self.body.clear();
     }
@@ -831,7 +837,7 @@ impl Look<'_> {
         let all = pi.enemies.get(obs.side.0 as usize).map_or(&[][..], Vec::as_slice);
         let mut near = false;
         let enemies = if formed {
-            self.formations.candidates(self, o, eye, carried, &mut sc.fnear, &mut sc.pairs.ecand, &mut sc.los, out);
+            self.formations.candidates(self, o, eye, carried, &mut sc.fnear, &mut sc.pairs.ecand, &mut st.group_rays, &mut sc.los, out);
             sc.tracks.clear();
             sc.pairs.ecand.as_slice()
         } else {
@@ -1165,18 +1171,24 @@ impl HumanSenses {
         }
         if self.tracers.is_empty() && self.victims.is_empty() { return }
         let mut slots = vec![(); threads_for(sched, self.n)];
-        let chunks = out[..self.n].chunks_mut(CHUNK).enumerate();
-        par::map(&mut slots, chunks, |_, (ci, observers)| {
+        let mut event_rays = std::mem::take(&mut self.event_rays);
+        if self.formation_perception { event_rays.resize_with(self.n, Default::default); }
+        let mut rays = event_rays.chunks_mut(CHUNK);
+        let chunks = out[..self.n].chunks_mut(CHUNK).map(|chunk| (chunk, rays.next())).enumerate();
+        par::map(&mut slots, chunks, |_, (ci, (observers, mut rays))| {
             for (j, percepts) in observers.iter_mut().enumerate() {
                 let o = ci * CHUNK + j;
-                if w.persons[o].can_act() && sched.due(o) { self.fire_seen_by(w, o, percepts); }
+                if w.persons[o].can_act() && sched.due(o) {
+                    let rays = rays.as_deref_mut().map(|r| &mut r[j]);
+                    self.fire_seen_by(w, o, rays, percepts);
+                }
             }
         });
+        self.event_rays = event_rays;
     }
 
-    // Observers own disjoint outputs. Each receives tracers and then strikes in their
-    // original emission order, with the same counter-based draws as the serial pass.
-    fn fire_seen_by(&self, w: &World, o: usize, percepts: &mut Vec<Percept>) {
+    // Observers own disjoint outputs. Each receives tracers and then strikes in emission order.
+    fn fire_seen_by(&self, w: &World, o: usize, mut rays: Option<&mut clearance::RayMemo>, percepts: &mut Vec<Percept>) {
         let obs = &w.persons[o];
         let light = k::LIGHT_DAY.v();
         for &id in &self.tracers {
@@ -1221,8 +1233,10 @@ impl HumanSenses {
             let lim = k::CUE_STRIKES_PERIPH_M.v() + (k::CUE_STRIKES_M.v() - k::CUE_STRIKES_PERIPH_M.v()) * f;
             if r2 > (lim * scale).powi(2) { continue }
             if r2 > near2 {
-                let sight = if self.formation_perception {
-                    line_of_sight(&self.clearance, &w.terrain, obs.eye(self.ground[o]), vp, self.ground[v], self.tg[v].posture).is_some()
+                let sight = if let Some(rays) = rays.as_deref_mut() {
+                    let eye = obs.eye(self.ground[o]);
+                    let end = vp.with_z(self.ground[v] + self.tg[v].posture.top_m());
+                    rays.trace(eye, v, end, || self.clearance.sight(&w.terrain, eye, end, k::MIN_TRANSMITTANCE.v())).is_some()
                 } else {
                     self.obs[o].row.ix(v).and_then(|i| self.obs[o].row.sight[i]).is_some_and(|e| e.tau.is_some())
                 };
