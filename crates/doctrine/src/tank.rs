@@ -16,7 +16,7 @@ use rb_core::c2::{Addressee, Channel, Command, Content, Net, Order, Report, Task
 use rb_core::control::{Act, AimPoint, Observation, VehicleView};
 use rb_core::data::WeaponClass;
 use rb_core::person::{NerveState, Pace, Posture};
-use rb_core::platform::{PlatformClass, RoundKind, SlotRole};
+use rb_core::platform::{RoundKind, SlotRole};
 use rb_core::{Time, V2};
 
 /// Infantry engaged by the machine guns out to this range, m, and by high explosive out to
@@ -71,6 +71,32 @@ pub const HOLD_S: f64 = 45.0;
 pub const INDICATED_S: f64 = 45.0;
 /// Enemy armour seen is called on the tank net once per vehicle per this long, s.
 pub const ARMOUR_CALL_S: f64 = 120.0;
+/// Keeping the line: on an advance a tank goes no more than this ahead of the foremost other
+/// tank of ours it knows of, m (a platoon moved in line or wedge on its leader, FM 17-30 1942,
+/// H.Dv. 470/7; grade C for the practice, D for the figure); it waits for them at most this
+/// long, s, then goes on (a mate stuck or lost).
+pub const LINE_LEAD_M: f64 = 50.0;
+pub const LINE_WAIT_MAX_S: f64 = 120.0;
+/// A target shown by the infantry or an area to fire on is not fired on with friends believed
+/// this close to it, m: a friendly vehicle, our infantry (grade D).
+pub const CLEAR_OF_VEHICLE_M: f64 = 50.0;
+pub const CLEAR_OF_INFANTRY_M: f64 = 30.0;
+/// Judging the gun futile against a tank from where we are: armour-piercing rounds fired at it
+/// from one place (within `FUTILE_PLACE_M`) at the face it shows, without knocking it out —
+/// fewer when that face is one our drill says our gun does not beat. A crew saw its own tracer
+/// strike and glance off (US crews against the Panther's front, 1944: "bounced off"; Jarymowycz,
+/// Tank Tactics, 2001; grade C for the practice, T for the counts).
+pub const FUTILE_ROUNDS_PROOF: u32 = 3;
+pub const FUTILE_ROUNDS: u32 = 6;
+pub const FUTILE_PLACE_M: f64 = 40.0;
+/// Then: work round to its flank — to a point off its side and a little behind its front, at
+/// the present range held to this band, m — for up to this long, s (US doctrine and practice
+/// against the Panther: hold its front with fire or smoke and manoeuvre a section to its flank,
+/// FM 17-30; grade C for the practice, D for the figures). Smoke is not carried in the pack's
+/// rounds yet (docs/12 §7): the blind is left out.
+pub const FLANK_MIN_M: f64 = 150.0;
+pub const FLANK_MAX_M: f64 = 400.0;
+pub const FLANK_S: f64 = 180.0;
 
 fn rank(r: SlotRole) -> u8 { match r { SlotRole::Commander => 0, SlotRole::Gunner => 1, SlotRole::Loader => 2, SlotRole::Driver => 3, SlotRole::BowGunner => 4, SlotRole::Passenger => 5 } }
 
@@ -123,6 +149,13 @@ pub(crate) fn our_infantry(obs: &Observation, at: V2) -> Vec<V2> {
         .map(|f| f.pos).collect()
 }
 
+/// Is `at` clear of friends he believes in (a vehicle of ours, our infantry), to fire on?
+fn clear_of_friends(obs: &Observation, at: V2) -> bool {
+    let t = obs.t;
+    !obs.belief.vehicles.iter().any(|c| c.side == Some(obs.me.side) && t - c.last_seen < 120.0 && c.pos.dist(at) < CLEAR_OF_VEHICLE_M)
+        && !obs.belief.friends.iter().any(|f| t - f.at < 120.0 && f.status != rb_core::belief::FriendStatus::Down && f.pos.dist(at) < CLEAR_OF_INFANTRY_M)
+}
+
 /// The crew drill of a man aboard a vehicle.
 #[derive(Default)]
 pub struct Crew {
@@ -146,6 +179,17 @@ pub struct Crew {
     overwatch_until: Time,
     /// Enemy vehicles he has called on the tank net, and when.
     called: Vec<(ContactKey, Time)>,
+    /// Armour-piercing rounds fired at each enemy vehicle: (its key, whether it showed its front,
+    /// rounds, where we fired from). Counted from the gun's stock of AP rounds going down while
+    /// that vehicle was the target.
+    shots_at: Vec<(ContactKey, bool, u32, V2)>,
+    ap_last: Option<u32>,
+    ap_target: Option<(ContactKey, bool)>,
+    /// Working round to the flank of a vehicle our gun did nothing to from here: the place, the
+    /// vehicle, until when.
+    flanking: Option<(V2, ContactKey, Time)>,
+    /// Held back by the line of our tanks since.
+    line_wait_since: Option<Time>,
 }
 
 impl Crew {
@@ -196,7 +240,7 @@ impl Crew {
         // Targets: enemy armour first (the most dangerous: closest, with its gun on us).
         let foe = obs.belief.vehicles.iter()
             .filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && (c.visible || t - c.last_seen < 15.0) && !c.heard_only)
-            .filter(|c| c.class.is_some_and(|k| k != PlatformClass::Truck))
+            .filter(|c| c.class.is_some_and(|k| k.armoured()))
             .map(|c| {
                 let r = c.pos.dist(v.pos);
                 let to_us = (v.pos - c.pos).angle();
@@ -207,10 +251,33 @@ impl Crew {
                 let fa = v.foes.iter().find(|f| f.key == c.key);
                 let we_beat = fa.is_none_or(|f| if front { f.we_beat_front } else { f.we_beat_side });
                 let threat = on_us && front && fa.is_some_and(|f| f.it_beats_our_front && !f.we_beat_front);
-                (r * if on_us { 0.5 } else { 1.0 } * if we_beat { 1.0 } else { 2.0 }, r, c.key, c.pos, threat && c.visible, we_beat)
+                (r * if on_us { 0.5 } else { 1.0 } * if we_beat { 1.0 } else { 2.0 }, r, c.key, c.pos, threat && c.visible, we_beat, front, c.heading)
             })
             .filter(|x| x.1 < AP_RANGE_M && !hold_fire)
             .collect::<Vec<_>>();
+        // Rounds gone from the AP stock since the last step went at what he engaged then.
+        let ap_now: u32 = v.mounts.iter().filter(|m| m.gun).map(|m| {
+            let ap = |k: RoundKind| matches!(k, RoundKind::Ap | RoundKind::Apcr | RoundKind::Heat);
+            m.stowed.iter().filter(|s| ap(s.1)).map(|s| s.2).sum::<u32>() + m.loaded.filter(|r| m.stowed.iter().any(|s| s.0 == *r && ap(s.1))).map_or(0, |_| 1)
+        }).sum();
+        if let (Some(prev), Some((k, fr))) = (self.ap_last, self.ap_target) {
+            if ap_now < prev {
+                match self.shots_at.iter_mut().find(|x| x.0 == k && x.1 == fr) {
+                    Some(x) if x.3.dist(v.pos) < FUTILE_PLACE_M => x.2 += prev - ap_now,
+                    Some(x) => { x.2 = prev - ap_now; x.3 = v.pos; }
+                    None => self.shots_at.push((k, fr, prev - ap_now, v.pos)),
+                }
+            }
+        }
+        self.ap_last = Some(ap_now);
+        self.ap_target = None;
+        // A vehicle our rounds did nothing to from here, at the face it shows: not engaged
+        // from here again (the crew of Singling seed 1 fired 48 rounds of APC from 135 m into
+        // a Panther's side at 73 deg, every one stopped).
+        let futile = |k: ContactKey, front: bool, we_beat: bool, at: V2| self.shots_at.iter()
+            .any(|x| x.0 == k && x.1 == front && x.3.dist(at) < FUTILE_PLACE_M && x.2 >= if we_beat { FUTILE_ROUNDS } else { FUTILE_ROUNDS_PROOF });
+        let proof: Vec<(f64, ContactKey, V2, f64)> = foe.iter().filter(|x| futile(x.2, x.6, x.5, v.pos)).map(|x| (x.1, x.2, x.3, x.7)).collect();
+        let foe: Vec<_> = foe.into_iter().filter(|x| !futile(x.2, x.6, x.5, v.pos)).collect();
         // Enemy armour seen is called on the tank net, so every tank of ours knows of it (the
         // radio was the tanks' great advantage over infantry: SCR-508/528, Fu 5; docs/15).
         if obs.me.speaking_until.is_none() && !matches!(obs.me.busy, rb_core::person::Busy::Speaking { .. }) {
@@ -224,6 +291,23 @@ impl Crew {
         // whose shown face we beat, or any within `AP_HOPELESS_M`).
         let threat = foe.iter().filter(|x| x.4).min_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.3);
         let foe = foe.into_iter().filter(|x| x.5 || x.1 < AP_HOPELESS_M).min_by(|a, b| a.0.total_cmp(&b.0));
+        // Our gun did nothing to the nearest of them from here: work round to its flank, out of
+        // the line of its gun, and take it from the side (or, unable to move, leave it to others
+        // and keep calling it on the net).
+        if let Some(f) = self.flanking {
+            let gone = obs.belief.vehicle(f.1).is_none_or(|c| c.knocked_out) || t > f.2 || v.pos.dist(f.0) < 10.0;
+            if gone { self.flanking = None; }
+        }
+        if self.flanking.is_none() && v.can_move && !withdrawing {
+            if let Some(&(r, key, pos, heading)) = proof.iter().min_by(|a, b| a.0.total_cmp(&b.0)) {
+                let fwd = V2::from_angle(heading);
+                let side = fwd.perp();
+                let s = if (v.pos - pos).dot(side) >= 0.0 { 1.0 } else { -1.0 };
+                let rr = r.clamp(FLANK_MIN_M, FLANK_MAX_M);
+                let to = obs.map.clamp(pos + side * (s * rr) - fwd * (0.3 * rr));
+                self.flanking = Some((to, key, t + FLANK_S));
+            }
+        }
         // A frontal threat (its gun on us, its front proof against ours, ours not against its):
         // back out of its sight, then hold before going on (the order's place).
         if let Some((pos, until)) = self.backing {
@@ -251,7 +335,8 @@ impl Crew {
         };
         let mut halt = false;
         let mut fired = false;
-        if let Some((_, r, key, pos, _, _)) = foe {
+        if let Some((_, r, key, pos, _, _, front, _)) = foe {
+            self.ap_target = Some((key, front));
             // Armour: turn the turret on it, halt, fire armour-piercing.
             acts.push(Act::Traverse((pos - v.pos).angle()));
             if !withdrawing { halt = true; }
@@ -270,7 +355,7 @@ impl Crew {
             let mut shown = false;
             // A target the infantry showed him, when he has none of his own (docs/15).
             if tgt.is_none() && !hold_fire {
-                if let Some((at, since)) = self.indicated.filter(|x| t - x.1 < INDICATED_S && x.0.dist(v.pos) < HE_RANGE_M) {
+                if let Some((at, since)) = self.indicated.filter(|x| t - x.1 < INDICATED_S && x.0.dist(v.pos) < HE_RANGE_M && clear_of_friends(obs, x.0)) {
                     let _ = since;
                     tgt = Some((at, at.dist(v.pos), ContactKey(u32::MAX), false));
                     shown = true;
@@ -308,7 +393,7 @@ impl Crew {
                         self.why = if shown { "MG on a target the infantry showed" } else { "MG on infantry" };
                     }
                 }
-            } else if let (Some(a), Some(g)) = (area, ready_gun) {
+            } else if let (Some(a), Some(g), true) = (area, ready_gun, area.is_some_and(|a| clear_of_friends(obs, a))) {
                 // An area to fire on (support by fire, suppress): HE and the coax.
                 acts.push(Act::Traverse((a - v.pos).angle()));
                 if let Some(rd) = round_of(g, &[RoundKind::He]) { acts.push(Act::FireMount { mount: g as u8, at: AimPoint::Area(a), round: Some(rd), rounds: 1 }); }
@@ -342,6 +427,26 @@ impl Crew {
                     drive_to = Some(obs.map.clamp(v.pos + d * may));
                 }
             }
+            // Keep the line with our other tanks: not more than LINE_LEAD_M ahead of the
+            // foremost of them (Kommerscheidt seed 1: Panther 1, which saw none of the grenadiers
+            // behind it, drove into the village alone while the four others waited for them).
+            let mates: Vec<f64> = obs.belief.vehicles.iter()
+                .filter(|c| c.side == Some(me.side) && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && t - c.last_seen < 60.0 && c.pos.dist(v.pos) < COOP_RANGE_M)
+                .map(|c| (c.pos - v.pos).dot(d)).collect();
+            if let (Some(q), true) = (drive_to, !mates.is_empty() && t > self.urged_until) {
+                let front = mates.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+                let may = front + LINE_LEAD_M;
+                let since = *self.line_wait_since.get_or_insert(t);
+                if t - since > LINE_WAIT_MAX_S {
+                    // waited long enough: on alone
+                } else if may < 5.0 {
+                    drive_to = None;
+                    self.why = "keep the line with our tanks";
+                } else if may < q.dist(v.pos) {
+                    drive_to = Some(obs.map.clamp(v.pos + d * may));
+                    self.line_wait_since = None;
+                } else { self.line_wait_since = None; }
+            } else { self.line_wait_since = None; }
             // Bounds and overwatch halts in open country once the enemy is about.
             let enemy_about = obs.belief.under_fire_at.is_some_and(|u| t - u < 120.0) || !enemy_inf.is_empty();
             if drive_to.is_some() && !close && enemy_about {
@@ -351,6 +456,10 @@ impl Crew {
                     if v.pos.dist(from) > BOUND_M { self.bound_from = Some(v.pos); self.overwatch_until = t + OVERWATCH_S; drive_to = None; self.why = "overwatch halt"; }
                 }
             } else if drive_to.is_none() { self.bound_from = None; }
+        }
+        if let (Some((to, _, _)), false, true) = (self.flanking, halt || holding, v.can_move) {
+            drive_to = Some(to);
+            self.why = "to its flank: our gun did nothing from here";
         }
         let drive_to = drive_to;
         match drive_to {

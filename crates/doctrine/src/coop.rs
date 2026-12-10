@@ -239,8 +239,12 @@ impl Coop {
             self.tell(obs, plan, nearest, Content::Report(Report::Armour { key: Some(e.key), at: e.pos, observed_at: t }));
             return;
         }
-        // Show them the enemy that holds his men up.
-        if let Some(th) = sit.threat.filter(|_| sit.fire_recent) {
+        // Show them the enemy that holds his men up: one he sees, to put his tracer on. Not the
+        // believed threat, which may be only a bearing (a point 200 m out along where the fire
+        // came from): shown with tracer it sent a tank's HE onto open ground, next to one of our
+        // own tanks (Kommerscheidt seed 1, 2:12: Panther 1 turned its turret and fired back
+        // 540 m at a point 10 m from Pz IV 1).
+        if let Some(th) = sit.target.as_ref().filter(|tg| tg.visible && sit.fire_recent).map(|tg| tg.pos) {
             if t - self.last_show > SHOW_EVERY_S && nearest.pos.dist(me.pos) < SHOW_M && th.dist(nearest.pos) < 1200.0 {
                 self.last_show = t;
                 self.tell(obs, plan, nearest, Content::Report(Report::Contact { at: th, err_m: 15.0, count: 1, side: None, observed_at: t }));
