@@ -529,6 +529,10 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 Report::InPosition => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Ok)); } }
                 Report::Pinned => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Pinned)); } }
                 Report::Wounded => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Wounded)); } }
+                // "I have command": the succession he is told of (a garbled one is not taken).
+                Report::Command { unit } if r.quality != rb_core::c2::Reception::Garbled && sender != my_id => {
+                    match b.commands.iter_mut().find(|c| c.0 == unit) { Some(c) => *c = (unit, sender, r.at), None => b.commands.push((unit, sender, r.at)) }
+                }
                 // A report he could not make out is not taken as a position (he knows he did not
                 // understand it; the garbled version is wrong by up to ~80 m).
                 // A warning of enemy armour (docs/15): a vehicle he did not see himself is put

@@ -13,7 +13,7 @@ pub mod platform_route;
 mod platform_senses;
 /// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
 pub use rb_senses::par;
-use rb_core::belief::ContactKey;
+use rb_core::belief::{ContactKey, FriendStatus};
 use rb_core::body::{Consciousness, Gait};
 use rb_core::c2::{Addressee, Channel, Content, Message, Received, Reception};
 use rb_core::control::{Act, AimPoint, BilletView, Controller, Observation, SelfView};
@@ -647,7 +647,13 @@ impl Sim {
                 let coarse = coarse && !detached;
                 let t0 = timed.then(Instant::now);
                 let me = cx.self_view(p.id);
-                if bill.as_ref().is_none_or(|b| b.0 != org_print) { *bill = Some((org_print, cx.billet_view(p_id(i)))); }
+                // Cached while the organisation and what he believes of it are unchanged; his
+                // runners within call are looked at every time.
+                let key = org_print ^ cx.belief_print(p.id).rotate_left(1);
+                match bill.as_mut() {
+                    Some(b) if b.0 == key => { let m = cx.messengers(p.id, &b.1); b.1.messengers = m; }
+                    _ => *bill = Some((key, cx.billet_view(p_id(i)))),
+                }
                 let t1 = timed.then(Instant::now);
                 let a = {
                     let billet = &bill.as_ref().unwrap().1;
@@ -809,7 +815,7 @@ impl Sim {
                 let exposed = |q: &rb_core::person::Person, w: &World| q.pos.dist(at) < danger && !w.terrain.sight(at.with_z(g_at + 0.3), q.pos.with_z(w.body_base(q) + q.posture.top_m() * 0.6)).blocked;
                 if exposed(p, &self.w) { return self.refuse(who, "too close to throw without cover") }
                 let near_friend = self.w.persons.iter().any(|q| q.id != who && q.side == p.side && q.can_act() && q.pos.dist(p.pos) < 40.0 && exposed(q, &self.w))
-                    || p.belief.friends.iter().any(|f| f.pos.dist(at) < danger * 0.8 && self.w.person(f.who).can_act());
+                    || p.belief.friends.iter().any(|f| f.pos.dist(at) < danger * 0.8 && f.status != FriendStatus::Down);
                 if near_friend { return self.refuse(who, "friend near grenade target") }
                 let side = p.side;
                 // Where it lands is settled by the throw, from where he is and as he is now.
@@ -990,7 +996,7 @@ impl Sim {
             let believed = p.belief.friends.iter().any(|f| {
                 let d = f.pos - p.pos;
                 let along = d.dot(dir);
-                along > 40.0 && along < range + 10.0 && d.cross(dir).abs() < 1.5 + 0.01 * along && self.w.person(f.who).can_act()
+                along > 40.0 && along < range + 10.0 && d.cross(dir).abs() < 1.5 + 0.01 * along && f.status != FriendStatus::Down
             });
             if blocked || believed { return self.refuse(who, "friend in line of fire") }
         }
@@ -1112,9 +1118,12 @@ impl Sim {
             Channel::Runner { messenger } => {
                 let m = self.w.person(messenger);
                 if !m.billet.traits().messenger || m.unit != p_unit { return self.refuse(who, "not my messenger") }
+                // Within call first: only a runner by him is seen able or busy (P3).
+                if m.pos.dist(p_pos) > MESSENGER_CALL_M { return self.refuse(who, "messenger not within call") }
                 if !m.can_act() || m.carrying.is_some() { return self.refuse(who, "messenger unavailable") }
-                if m.pos.dist(p_pos) > 40.0 { return self.refuse(who, "messenger not within call") }
-                let target = match to { Addressee::Person(x) => Some(x), Addressee::Unit(u) => self.w.unit_leader(u), Addressee::All => None };
+                // To a unit: to the man the sender believes leads it (the runner hands it to
+                // whoever leads there if that man is down when he arrives: `runners`).
+                let target = match to { Addressee::Person(x) => Some(x), Addressee::Unit(u) => p.belief.leader_of(u, &self.w.unit(u).members, who), Addressee::All => None };
                 let Some(target) = target else { return self.refuse(who, "no addressee") };
                 // Briefing the runner takes time: verbal order at ~2.5 words/s.
                 let dur = words / 2.5;
@@ -1532,25 +1541,65 @@ impl Views<'_> {
             radio: p.kit.radio }
     }
 
+    /// Where he sits in the organisation and what he knows of it (docs/01 P3). His own unit's
+    /// succession and the roles of its men are the briefed roster; whether he leads is the
+    /// kernel's rule (`acting_leader`, which waits for his own belief that those before him are
+    /// out). Who leads any other unit, and which of its men can act, come from his beliefs: the
+    /// roster, his friend marks and the successions reported to him (`Report::Command`). Before
+    /// 2026-12-10 they were the truth (the "M1 shortcut"): a platoon leader learnt of a squad's
+    /// succession, or of who in it could still act, before any report or sight of it (review
+    /// 938cc52 §1; test `observations`).
     fn billet_view(&self, id: PersonId) -> BilletView {
         let w = &self.w;
         let p = w.person(id);
+        let b = &p.belief;
         let u = w.unit(p.unit);
-        let leader = acting_leader(w, u.id);
-        let superior = u.parent.and_then(|pu| acting_leader(w, pu));
-        let is_leader = leader == Some(id);
-        // M1 shortcut: a leader knows who currently leads each subordinate unit (truth).
-        let subordinates = u.children.iter().map(|&c| (c, acting_leader(w, c))).collect();
-        let messengers = if is_leader && u.echelon == Echelon::Platoon {
-            u.members.iter().copied().filter(|&m| m != id && w.person(m).billet.traits().messenger && w.person(m).can_act() && w.person(m).carrying.is_none()).collect()
-        } else { vec![] };
-        BilletView { unit: u.id, echelon: u.echelon, role: p.billet, is_leader, unit_leader: leader, superior: if is_leader { superior } else { leader },
+        let is_leader = acting_leader(w, u.id) == Some(id);
+        let believed = |c: UnitId| b.leader_of(c, &w.unit(c).members, id);
+        // My own leader as I believe; if I would be next but am not leading, the man before me
+        // whom I wrongly believe out still leads (the kernel's rule; he is of my own unit).
+        let leader = if is_leader { Some(id) } else { match believed(u.id) { Some(l) if l == id => acting_leader(w, u.id), l => l } };
+        let superior = if is_leader { u.parent.and_then(|pu| believed(pu)) } else { leader };
+        let subordinates = u.children.iter().map(|&c| (c, believed(c))).collect();
+        let mut v = BilletView { unit: u.id, echelon: u.echelon, role: p.billet, is_leader, unit_leader: leader, superior,
             parent_unit: u.parent, subordinates, unit_members: u.members.clone(), formation: u.formation, interval_m: u.interval_m,
-            signals: u.signals.clone(), messengers, proficiency: u.proficiency,
+            signals: u.signals.clone(), messengers: vec![], proficiency: u.proficiency,
             member_roles: u.members.iter().map(|&m| (m, w.person(m).billet)).collect(),
-            subordinate_roles: u.children.iter().map(|&c| (c, w.unit(c).members.iter().filter(|&&m| w.person(m).can_act()).map(|&m| w.person(m).billet).collect())).collect() }
+            subordinate_roles: u.children.iter().map(|&c| (c, w.unit(c).members.iter().filter(|&&m| !b.believes_out(m)).map(|&m| w.person(m).billet).collect())).collect() };
+        v.messengers = self.messengers(id, &v);
+        v
+    }
+
+    /// The messengers a platoon leader can call on: his HQ's runners he has seen close by
+    /// (within call, `MESSENGER_CALL_M`, in the last `MESSENGER_SEEN_S`) and does not believe
+    /// down or wounded. Before 2026-12-10, every runner of his HQ able and not carrying,
+    /// wherever he was (truth: a runner far off who had delivered his message was offered as
+    /// soon as he had).
+    fn messengers(&self, id: PersonId, v: &BilletView) -> Vec<PersonId> {
+        if !v.is_leader || v.echelon != Echelon::Platoon { return vec![] }
+        let (w, me) = (&self.w, self.w.person(id));
+        v.unit_members.iter().copied().filter(|&m| m != id && w.person(m).billet.traits().messenger && me.belief.friend(m).is_some_and(|f| {
+            !matches!(f.status, FriendStatus::Down | FriendStatus::Wounded) && w.t - f.at <= MESSENGER_SEEN_S && f.pos.dist_le(me.pos, MESSENGER_CALL_M)
+        })).collect()
+    }
+
+    /// What a billet view is built from in his beliefs (the status of each friend he knows of,
+    /// the successions reported to him), hashed: with `Sim::org_print`, its cache key.
+    fn belief_print(&self, id: PersonId) -> u64 {
+        let b = &self.w.person(id).belief;
+        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        let mut mix = |x: u64| h = (h ^ x).wrapping_mul(0x0000_0100_0000_01b3);
+        for f in &b.friends { mix((f.who.0 as u64) << 3 | f.status as u64); }
+        for c in &b.commands { mix(0xC0 << 40 | (c.0 .0 as u64) << 20 | c.1 .0 as u64); }
+        h
     }
 }
+
+/// A runner is within call of his leader at this distance, m (the kernel refuses one farther
+/// off: `Sim::say`).
+const MESSENGER_CALL_M: f64 = 40.0;
+/// A runner is offered to his leader if seen within call this recently, s.
+const MESSENGER_SEEN_S: f64 = 30.0;
 
 /// `Sim::acting_leader` on a world.
 pub fn acting_leader(w: &World, u: UnitId) -> Option<PersonId> {

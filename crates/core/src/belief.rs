@@ -74,6 +74,10 @@ pub struct Belief {
     pub incoming: Vec<IncomingMark>,
     /// Vehicles he knows of (docs/14): seen or heard, his own side's and the enemy's.
     pub vehicles: Vec<VehicleContact>,
+    /// Successions he has been told of: (unit, the man who reported he has command of it, when
+    /// received). One entry per unit, the latest. With the briefed roster (the units' succession
+    /// lists) and his friend marks, what `BilletView`'s leaders of other units are built from.
+    pub commands: Vec<(crate::UnitId, PersonId, Time)>,
 }
 
 // Written out (not derived) so that a belief with no vehicles prints exactly as before the
@@ -84,6 +88,7 @@ impl std::fmt::Debug for Belief {
         d.field("contacts", &self.contacts).field("friends", &self.friends).field("elements", &self.elements).field("orders", &self.orders)
             .field("under_fire_at", &self.under_fire_at).field("threat_bearing", &self.threat_bearing).field("situation", &self.situation).field("incoming", &self.incoming);
         if !self.vehicles.is_empty() { d.field("vehicles", &self.vehicles); }
+        if !self.commands.is_empty() { d.field("commands", &self.commands); }
         d.finish()
     }
 }
@@ -246,6 +251,16 @@ impl SituationEstimate {
 impl Belief {
     pub fn contact(&self, k: ContactKey) -> Option<&Contact> { self.contacts.iter().find(|c| c.key == k) }
     pub fn friend(&self, who: PersonId) -> Option<&FriendMark> { self.friends.iter().find(|f| f.who == who) }
+    /// Does he believe `who` out of the fight (seen down or wounded)?
+    pub fn believes_out(&self, who: PersonId) -> bool { self.friend(who).is_some_and(|f| matches!(f.status, FriendStatus::Down | FriendStatus::Wounded)) }
+    /// Who he believes leads the unit with succession list `members` (`u`): from the man who last
+    /// reported having command of it (or the designated leader, the briefed roster), the first
+    /// he does not believe down or wounded (docs/01 P3: never the truth of a unit out of sight).
+    /// `me` is never passed over.
+    pub fn leader_of(&self, u: crate::UnitId, members: &[PersonId], me: PersonId) -> Option<PersonId> {
+        let from = self.commands.iter().find(|c| c.0 == u).and_then(|c| members.iter().position(|&m| m == c.1)).unwrap_or(0);
+        members[from..].iter().copied().find(|&m| m == me || !self.believes_out(m))
+    }
     /// Enemy contacts (known enemy side or unknown) not believed down.
     pub fn hostiles(&self, my_side: Side) -> impl Iterator<Item = &Contact> {
         self.contacts.iter().filter(move |c| c.side != Some(my_side) && !c.down)

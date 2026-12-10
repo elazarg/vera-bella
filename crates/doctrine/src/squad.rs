@@ -8,7 +8,7 @@ use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task};
 use rb_core::control::{Act, Observation};
 use rb_core::org::Formation;
 use rb_core::person::{NerveState, Pace, Posture};
-use rb_core::{PersonId, Time, V2};
+use rb_core::{PersonId, Time, UnitId, V2};
 
 use crate::individual::{Individual, Sit, ASSAULT_POSITION_M, BOUND_M, BOUND_S, CLOSE_RANGE_M};
 use crate::util::*;
@@ -78,6 +78,8 @@ pub struct SquadLeaderDrill {
     relayed: bool,
     shouts: VecDeque<Command>,
     pending: Vec<(Report, Time)>,
+    /// The unit he has reported taking command of (a successor's `Report::Command`).
+    announced: Option<UnitId>,
     contact_reacted: bool,
     inpos_sent: bool,
     complete_sent: bool,
@@ -130,6 +132,7 @@ impl SquadLeaderDrill {
             relayed: false,
             shouts: VecDeque::new(),
             pending: Vec::new(),
+            announced: None,
             contact_reacted: false,
             inpos_sent: false,
             complete_sent: false,
@@ -198,6 +201,12 @@ impl SquadLeaderDrill {
     }
 
     pub(crate) fn step(&mut self, obs: &Observation, sit: &Sit, ind: &mut Individual, plan: &mut Plan) {
+        // A successor's first report to his superior: "I have command" (FM 7-10, 1944; grade C).
+        // A superior out of sight of the unit learns of the succession only from it (docs/01 P3).
+        if obs.billet.is_leader && obs.billet.unit_members.first() != Some(&obs.me.id) && self.announced != Some(obs.billet.unit) {
+            self.announced = Some(obs.billet.unit);
+            self.pending.insert(0, (Report::Command { unit: obs.billet.unit }, obs.t));
+        }
         let me = obs.me;
         let t = obs.t;
         let order = sit.order.clone();

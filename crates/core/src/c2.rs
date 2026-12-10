@@ -142,6 +142,10 @@ pub enum Report {
     /// infantry and tanks gave each other (docs/15). `key` is the vehicle's contact key when it
     /// is one (rb-core `platform::key_platform`), so the receiver merges it with what he knows.
     Armour { key: Option<crate::belief::ContactKey>, at: V2, observed_at: Time },
+    /// "I have command of `unit`": a successor's report to his superior when he takes over
+    /// (FM 7-10, 1944: the next in command takes over and reports it; grade C). The only way a
+    /// superior out of sight learns of a succession below him (docs/01 P3; review 938cc52 §1).
+    Command { unit: crate::UnitId },
 }
 
 #[derive(Clone, Debug, PartialEq)]

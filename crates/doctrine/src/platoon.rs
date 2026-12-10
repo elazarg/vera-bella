@@ -83,6 +83,8 @@ pub struct PlatoonLeaderPlan {
     commands: VecDeque<(UnitId, Command)>,
     whistles: VecDeque<u8>,
     pending: Vec<Report>,
+    /// The unit he has reported taking command of (a successor's `Report::Command`).
+    announced: Option<UnitId>,
     used_runner: bool,
     staging: Vec<Stage>,
     /// Fire control of the order in force (passed on to the squads).
@@ -116,6 +118,7 @@ impl PlatoonLeaderPlan {
             commands: VecDeque::new(),
             whistles: VecDeque::new(),
             pending: Vec::new(),
+            announced: None,
             used_runner: false,
             staging: Vec::new(),
             fire_at_will: true,
@@ -202,6 +205,12 @@ impl PlatoonLeaderPlan {
     fn unit_of(obs: &Observation, p: PersonId) -> Option<UnitId> { obs.billet.subordinates.iter().find(|s| s.1 == Some(p)).map(|s| s.0) }
 
     pub(crate) fn step(&mut self, obs: &Observation, sit: &Sit, ind: &mut Individual, plan: &mut Plan) {
+        // A successor's first report to his superior: "I have command" (FM 7-10, 1944; grade C).
+        // A superior out of sight of the unit learns of the succession only from it (docs/01 P3).
+        if obs.billet.is_leader && obs.billet.unit_members.first() != Some(&obs.me.id) && self.announced != Some(obs.billet.unit) {
+            self.announced = Some(obs.billet.unit);
+            self.pending.insert(0, Report::Command { unit: obs.billet.unit });
+        }
         let t = obs.t;
         let me = obs.me;
         let order = sit.order.clone();
