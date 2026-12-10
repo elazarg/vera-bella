@@ -1,13 +1,17 @@
 // Scene: terrain mesh, albedo (with worn ground), walls and their shadows, dug positions,
 // wire, scenery. Built once per replay (buildScene), freed by disposeScene.
-import { BIO, LOOK, M, TER, manifestBiome, set } from './state.js';
+import { BIO, LOOK, M, SCENE, TER, manifestBiome, set, tNow } from './state.js';
 import { BIOMES, ERAS, SCENARIO_BIOME } from './catalogue.js';
 import { TUNE, detectEra, sideStyles } from './config.js';
 import { clamp, fbm, h2, h3, lerp, mix3, smooth, vnoise } from './math.js';
 import { cam } from './camera.js';
 import { buildSoldierAtlas, fxSprites, makeAtlas, treeSprite, wkind } from './sprites.js';
-import { Batch, gl, lineQuad, texFromCanvas } from './gl.js';
+import { Batch, PR, gl, lineQuad, texFromCanvas } from './gl.js';
 import { setupFigures } from './figures.js';
+import { SHM } from './shadow.js';
+import { aidsPreFrame, drawXray } from './aids.js';
+import { buildHouses } from './buildings.js';
+import { VEG, buildVegetation, disposeVegetation, drawVegShadow, drawVegetation, vegBlobShadows, vegPreFrame } from './vegetation.js';
 
 function groundH(x, y) { // raw metres
   const t = TER, fx = clamp(x / t.cell, 0, t.nx - 1.001), fy = clamp(y / t.cell, 0, t.ny - 1.001);
@@ -252,6 +256,7 @@ function buildAlbedo(feat) {
   const W = Math.ceil(t.w * ppm), H = Math.ceil(t.h * ppm);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), img = g.createImageData(W, H), D = img.data, B = BIO;
+  const MT = new Uint8Array(W * H * 4); // material map (terrain shader): worn track, field (crop or plough), forest floor, mud
   const vegBil = (x, y, arr) => { const fx = clamp(x / t.cell, 0, t.nx - 1.001), fy = clamp(y / t.cell, 0, t.ny - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, k = j * t.nx + i; return lerp(lerp(arr[k], arr[k + 1], u), lerp(arr[k + t.nx], arr[k + t.nx + 1], u), v); };
   for (let py = 0; py < H; py++) {
     const y = t.h - (py + 0.5) / ppm;
@@ -280,6 +285,7 @@ function buildAlbedo(feat) {
       const wr = wear(x, y) * (1 - forest * 0.6);
       if (wr > 0.01) c = mix3(c, B.snow ? [178, 180, 186] : mix3(B.dry, B.soil, B.mud ? 0.8 : 0.45 + 0.3 * crop), wr * (B.snow ? 0.6 : 0.5));
       const o = (py * W + px) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255;
+      MT[o] = clamp(wr * 300, 0, 255); MT[o + 1] = crop * 255; MT[o + 2] = forest * 255; MT[o + 3] = B.mud ? clamp((fbm(x * 0.022 + 3.1, y * 0.022 - 7.7, 4) - 0.5) * 900, 0, 255) * (1 - forest) : 0;
     }
   }
   g.putImageData(img, 0, 0);
@@ -322,7 +328,57 @@ function buildAlbedo(feat) {
     gr = g.createRadialGradient(x, y, 0, x, y, 0.75 * ppm); gr.addColorStop(0, 'rgba(14,11,8,1)'); gr.addColorStop(0.8, 'rgba(26,20,14,0.95)'); gr.addColorStop(1, 'rgba(26,20,14,0)');
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, 0.75 * ppm, 0, 7); g.fill();
   }
+  cv.mat = { data: MT, W, H };
   return cv;
+}
+
+// Textures the terrain shader reads besides the albedo: the material map (unit 9) and the crater
+// map (unit 6): for each cell of a grid over the detonations, the first crater that reaches it,
+// [time, centre - cell centre (x, y), radius] (32-bit float, nearest). A crater is 0.55 m round for
+// a hand grenade (a throw near it just before), else 1.5 m (shell or mortar; the calibre is not
+// in the replay), and shows from its detonation on.
+const MAT_UNIT = 9, CRAT_UNIT = 6;
+function rawTex(unit, w, h, ifmt, fmt, type, data, filter) {
+  const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0);
+  return tex;
+}
+function buildCraters() {
+  const B = M.booms || []; if (!B.length) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const b of B) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x); y1 = Math.max(y1, b.y); }
+  x0 -= 5; y0 -= 5; x1 += 5; y1 += 5;
+  const cell = Math.max(0.5, Math.max(x1 - x0, y1 - y0) / 1024), w = Math.ceil((x1 - x0) / cell), h = Math.ceil((y1 - y0) / cell);
+  const D = new Float32Array(w * h * 4), G = (M.grenades || []).filter(g => !g.smoke);
+  const order = B.slice().sort((a, b) => a.t - b.t);
+  for (const b of order) {
+    const gren = G.some(g => g.t <= b.t && b.t - g.t < 8 && Math.hypot(g.x - b.x, g.y - b.y) < 8);
+    const R = gren ? 0.55 : 1.5 * (0.8 + 0.4 * h2(Math.round(b.x * 10), Math.round(b.y * 10))), reach = R * 2.3;
+    const i0 = Math.max(0, Math.floor((b.x - reach - x0) / cell)), i1 = Math.min(w - 1, Math.floor((b.x + reach - x0) / cell));
+    const j0 = Math.max(0, Math.floor((b.y - reach - y0) / cell)), j1 = Math.min(h - 1, Math.floor((b.y + reach - y0) / cell));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const o = (j * w + i) * 4; if (D[o + 3] > 0) continue;
+      const cx = x0 + (i + 0.5) * cell, cy = y0 + (j + 0.5) * cell;
+      if (Math.hypot(cx - b.x, cy - b.y) > reach + cell) continue;
+      D[o] = b.t; D[o + 1] = b.x - cx; D[o + 2] = b.y - cy; D[o + 3] = R;
+    }
+  }
+  return { tex: rawTex(CRAT_UNIT, w, h, gl.RGBA32F, gl.RGBA, gl.FLOAT, D, gl.NEAREST), M: [x0, y0, cell, 1], n: B.length };
+}
+function seasonCode() { const s = String(BIO.season || '').toLowerCase(); return BIO.snow ? 3 : /winter/.test(s) ? 2 : /autumn/.test(s) ? 1 : 0; }
+// Once a frame (shadow.js pre hook): the terrain program's time, textures and season.
+function terrainPreFrame() {
+  const S = SCENE; if (!S || !S.matTex) return;
+  const p = PR.terrain; gl.useProgram(p.p);
+  gl.activeTexture(gl.TEXTURE0 + MAT_UNIT); gl.bindTexture(gl.TEXTURE_2D, S.matTex);
+  gl.activeTexture(gl.TEXTURE0 + CRAT_UNIT); gl.bindTexture(gl.TEXTURE_2D, S.craters ? S.craters.tex : S.matTex);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(p.u.u_mat, MAT_UNIT); gl.uniform1i(p.u.u_crat, S.craters ? CRAT_UNIT : MAT_UNIT);
+  gl.uniform4fv(p.u.u_cratM, S.craters ? S.craters.M : [0, 0, 1, 0]); gl.uniform1f(p.u.u_t, tNow); gl.uniform1f(p.u.u_season, S.season);
 }
 
 function buildVegTexture() {
@@ -347,9 +403,13 @@ function buildWalls(scen) {
     if (/wire/i.test(w.mat)) { scen.wire.push(w); continue; }
     const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     const hedge = w.mat === 'Hedge', bags = !!w.parapet && LOOK.E.revet === 'sandbag', earth = w.mat === 'Earth' && !bags;
-    const mat = bags ? 2 : earth || hedge ? 1 : w.mat === 'Timber' ? 3 : 0;
+    const tall = w.hgt >= 3 && (w.mat === 'Stone' || w.mat === 'Brick');
+    const mat = bags ? 2 : earth || hedge ? 1 : w.mat === 'Timber' ? 3 : tall ? (w.mat === 'Brick' ? 11 : 10) : w.mat === 'Brick' ? 13 : 0;
+    const coping = (mat === 0 || mat === 13) && w.hgt >= 0.6;
     let col = bags ? [150, 132, 98] : earth ? B.soil : hedge ? mix3(B.hedge, [30, 34, 22], 0.4) : w.mat === 'Brick' ? [150, 84, 62] : w.mat === 'Timber' ? [110, 86, 60] : B.stone;
-    const hgt = hedge ? Math.min(0.55, w.hgt * 0.25) : w.hgt;
+    // a hedge stands on its bank: a bocage bank (thick hedges) up to 1.3 m, else a low one
+    if (hedge) w.bank = w.th >= 1.4 ? clamp(w.hgt * 0.4, 0.5, 1.3) : clamp(w.hgt * 0.15, 0.2, 0.4);
+    const hgt = hedge ? w.bank : w.hgt;
     const halfB = (hedge ? w.th * 0.4 : w.th / 2), halfT = earth ? halfB * 0.45 : hedge ? halfB * 0.7 : bags ? halfB * 0.75 : halfB * 0.92;
     const steps = Math.max(1, Math.ceil(L / 3));
     for (let s = 0; s < steps; s++) {
@@ -376,12 +436,23 @@ function buildWalls(scen) {
       const tn = earth ? 0.6 : 0;
       quad([tl0, c0, c1, tl1], [nx * tn, ny * tn, 1], col, [[u0, hgt, mat], [u0, hgt, mat], [u1, hgt, mat], [u1, hgt, mat]]);
       quad([c0, tr0, tr1, c1], [-nx * tn, -ny * tn, 1], col, [[u0, hgt, mat], [u0, hgt, mat], [u1, hgt, mat], [u1, hgt, mat]]);
+      // coping: a dressed stone cap, a little wider than the wall, pitched to shed rain
+      if (coping) {
+        const cw = halfT + 0.06, zc0 = z0 - 0.1, zc1 = z1 - 0.1, ch = 0.16, cc = B.snow ? [200, 200, 196] : mix3(B.stone, [196, 190, 176], 0.35);
+        for (const sg of [1, -1]) {
+          const P0 = [x0 + nx * cw * sg, y0 + ny * cw * sg], P1 = [x1 + nx * cw * sg, y1 + ny * cw * sg];
+          quad([[P0[0], P0[1], zc0], [P1[0], P1[1], zc1], [P1[0], P1[1], zc1 + ch], [P0[0], P0[1], zc0 + ch]], [nx * sg, ny * sg, 0], cc, [[u0, 0, 12], [u1, 0, 12], [u1, ch, 12], [u0, ch, 12]]);
+          quad([[P0[0], P0[1], zc0 + ch], [P1[0], P1[1], zc1 + ch], [x1, y1, zc1 + ch + 0.06], [x0, y0, zc0 + ch + 0.06]], [nx * sg * 0.35, ny * sg * 0.35, 1], cc, [[u0, ch, 12], [u1, ch, 12], [u1, ch, 12], [u0, ch, 12]]);
+          quad([[P0[0], P0[1], zc0], [P1[0], P1[1], zc1], [x1 + nx * halfT * sg, y1 + ny * halfT * sg, zc1], [x0 + nx * halfT * sg, y0 + ny * halfT * sg, zc0]], [0, 0, -1], cc.map(v => v * 0.6), [[u0, 0, 12], [u1, 0, 12], [u1, 0, 12], [u0, 0, 12]]);
+        }
+      }
       // end caps
       if (s === 0) quad([[x0 - nx * halfB, y0 - ny * halfB, g0 - 0.3], [x0 + nx * halfB, y0 + ny * halfB, g0 - 0.3], [x0 + nx * halfT, y0 + ny * halfT, z0], [x0 - nx * halfT, y0 - ny * halfT, z0]], [-ux, -uy, 0], col, [[0, 0, mat], [0, 0, mat], [0, hgt, mat], [0, hgt, mat]]);
       if (s === steps - 1) quad([[x1 + nx * halfB, y1 + ny * halfB, g1 - 0.3], [x1 - nx * halfB, y1 - ny * halfB, g1 - 0.3], [x1 - nx * halfT, y1 - ny * halfT, z1], [x1 + nx * halfT, y1 + ny * halfT, z1]], [ux, uy, 0], col, [[L, 0, mat], [L, 0, mat], [L, hgt, mat], [L, hgt, mat]]);
     }
-    // hedges: foliage clumps along the line, and a few hedgerow trees
-    if (hedge) {
+    // hedges: 3D hedge sections (vegetation.js), or sprite clumps and a few hedgerow trees
+    if (hedge && VEG.on) scen.hedges.push(w);
+    else if (hedge) {
       const n = Math.max(1, Math.round(L / 1.15));
       for (let k = 0; k < n; k++) {
         const tt = (k + 0.5) / n, r1 = h3(Math.round(w.ax * 10), Math.round(w.ay * 10), k);
@@ -393,6 +464,7 @@ function buildWalls(scen) {
       }
     }
   }
+  scen.houses = buildHouses(TER.walls, quad, groundZ);
   const data = new Float32Array(V);
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -474,36 +546,57 @@ function buildScene() {
   }
   const atlas = makeAtlas(2048, 2048);
   fxSprites(atlas, BIO);
-  const scen = { atlas, statics: [], treeSprites: [], pineSprites: [], bushSprites: [], hedgeSprites: [], wallShadows: new Batch(256, false), wire: [] };
+  const scen = { atlas, statics: [], treeSprites: [], pineSprites: [], bushSprites: [], hedgeSprites: [], hedges: [], wallShadows: new Batch(256, false), wire: [] };
+  if (!VEG.on) { // ?veg=0: the older flat sprites
   for (let v = 0; v < 6; v++) { const s = treeSprite(atlas, 'tree' + v, 'tree', 10 + v * 1.6, 100 + v, BIO); s.kind = 'tree'; scen.treeSprites.push(s); }
   for (let v = 0; v < 6; v++) { const s = treeSprite(atlas, 'pine' + v, 'pine', 11 + v * 1.4, 200 + v, BIO); s.kind = 'pine'; scen.pineSprites.push(s); }
   for (let v = 0; v < 4; v++) { const s = treeSprite(atlas, 'bush' + v, 'bush', 2.4 + v * 0.5, 300 + v, BIO); s.kind = 'bush'; scen.bushSprites.push(s); }
   for (let v = 0; v < 6; v++) { const s = treeSprite(atlas, 'hedge' + v, 'hedge', 2.6, 400 + v, BIO); s.kind = 'hedge'; scen.hedgeSprites.push(s); }
+  }
   scen.feat = groundFeatures();
   scen.terrain = buildTerrainMesh();
   scen.albedoCv = buildAlbedo(scen.feat);
   scen.albedo = texFromCanvas(scen.albedoCv);
+  { const mt = scen.albedoCv.mat; scen.matTex = rawTex(MAT_UNIT, mt.W, mt.H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, mt.data, gl.LINEAR); scen.albedoCv.mat = null; }
+  scen.craters = buildCraters(); scen.season = seasonCode();
   scen.veg = buildVegTexture();
   scen.walls = buildWalls(scen);
   scen.wallShadows.upload();
   scen.wireLines = scen.wire.length ? buildWire(scen.wire) : null;
   scen.cuts = buildCuts(scen.feat.exc);
-  buildScenery(scen);
+  if (!VEG.on) buildScenery(scen); else buildVegetation(groundZ, scen.hedges);
   scen.static = buildStaticBatches(scen);
   scen.atlasTex = texFromCanvas(atlas.cv);
+  if (VEG.on) hookVegetation(scen);
+  if (!SHM.pre.includes(terrainPreFrame)) SHM.pre.push(terrainPreFrame);
+  if (!SHM.pre.includes(aidsPreFrame)) SHM.pre.unshift(aidsPreFrame); // before the vegetation's culling (it reads the cut-away circles)
   scen.soldierCv = buildSoldierAtlas(LOOK);
   scen.soldierTex = texFromCanvas(scen.soldierCv);
   scen.flash = new Float32Array(4);
   scen.dyn = { soldiers: new Batch(512), decals: new Batch(1024), fxAdd: new Batch(512), fxAlpha: new Batch(2048), lines: new Batch(1024, true, lineQuad), scorch: new Batch(256) };
+  { const L = scen.dyn.lines, d = L.draw.bind(L); L.draw = () => { d(); drawXray(); }; } // the X-ray silhouettes (aids.js) go after the last draw of the frame
   let hs = 0; for (const h of TER.height) hs += h; cam.tz = hs / TER.height.length * TUNE.zEx;
   set({ depthRange: Math.hypot(TER.w, TER.h) + 400 });
   return scen;
 }
 
+// The vegetation draws where frame.js draws the scenery sprites (SCENE.static.sb, with the sprite
+// program bound and alpha to coverage on) and its blob shadows with theirs (SCENE.static.sh, only
+// when the sun shadow map is off: with it on, the plants cast into it). The per-frame culling and
+// the shadow casters run from shadow.js's hooks.
+function hookVegetation(scen) {
+  if (!SHM.pre.includes(vegPreFrame)) SHM.pre.push(vegPreFrame);
+  if (!SHM.cast.includes(drawVegShadow)) SHM.cast.push(drawVegShadow);
+  const sb0 = scen.static.sb, sh0 = scen.static.sh, blobs = vegBlobShadows(scen.atlas.items.shadow);
+  scen.static.sb = { n: 1, draw() { sb0.draw(); drawVegetation(); gl.useProgram(PR.sprite.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scen.atlasTex); }, dispose() { sb0.dispose(); } };
+  scen.static.sh = { n: 1, draw() { sh0.draw(); if (!SHM.on) blobs.draw(); }, dispose() { sh0.dispose(); blobs.dispose(); } };
+}
+
 // Free every GL object of a scene (before another replay is loaded).
 function disposeScene(S) {
   if (!S) return;
-  for (const t of [S.albedo, S.veg, S.atlasTex, S.soldierTex]) gl.deleteTexture(t);
+  disposeVegetation();
+  for (const t of [S.albedo, S.veg, S.atlasTex, S.soldierTex, S.matTex, S.craters && S.craters.tex]) if (t) gl.deleteTexture(t);
   for (const o of [S.terrain, S.walls]) { gl.deleteVertexArray(o.vao); for (const b of o.bufs) gl.deleteBuffer(b); }
   if (S.cuts) for (const o of [S.cuts.inner, S.cuts.mouth]) { gl.deleteVertexArray(o.vao); gl.deleteBuffer(o.buf); }
   for (const b of [S.static.sb, S.static.sh, S.wallShadows, S.wireLines, ...Object.values(S.dyn)]) if (b) b.dispose();

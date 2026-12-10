@@ -31,6 +31,15 @@ vec3 bump(vec3 n, vec3 p, float h, float k){
   vec3 g = (dhx*r1 + dhy*r2)/det;
   return normalize(n - k*g);
 }`;
+
+// Viewer aids (js/aids.js): canopy and roof cut-away circles around the cursor and the selection,
+// in device pixels [x, y, radius, on]; interleaved-gradient noise for dithered fades (no sorting).
+const AIDS_GLSL = `
+uniform vec4 u_cut[2];
+float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+float cutKeep(){ float k = 1.0;
+  for (int i = 0; i < 2; i++) { vec4 c = u_cut[i]; if (c.w > 0.0) { float d = length(gl_FragCoord.xy - c.xy); k = min(k, mix(1.0, smoothstep(c.z*0.72, c.z, d), c.w)); } }
+  return k; }`;
 const SH = {
 terrainVS: `#version 300 es
 layout(location=0) in vec3 a_p; layout(location=1) in vec3 a_n; layout(location=2) in float a_ao;
@@ -42,6 +51,9 @@ in vec3 v_w; in vec3 v_n; in float v_ao; out vec4 o;
 uniform sampler2D u_alb; uniform sampler2D u_veg; uniform vec2 u_size; uniform vec2 u_vegN; uniform float u_cell;
 uniform vec3 u_sun; uniform vec3 u_sunCol; uniform vec3 u_amb; uniform float u_snow; uniform float u_zEx; uniform vec3 u_soil;
 uniform vec4 u_flash;
+// scene.js: material map [worn track, field, forest floor, mud], crater map (time, offset, radius),
+// replay time, season (0 summer, 1 autumn, 2 winter, 3 snow)
+uniform sampler2D u_mat; uniform highp sampler2D u_crat; uniform vec4 u_cratM; uniform float u_t; uniform float u_season;
 ${NOISE_GLSL}
 ${HAZE_GLSL}
 ${SHADOW_GLSL}
@@ -74,6 +86,54 @@ void main(){
   alb *= 1.0 + det;
   // broad patches of greener and yellower grass (sward varies over tens of metres)
   if (u_snow < 0.5) { float tint = vn(wp*0.021 + 5.3) - 0.5; alb *= vec3(1.0 + 0.10*tint, 1.0 + 0.04*tint, 1.0 - 0.12*tint); }
+  // ---- ground materials close up (they fade to the albedo with distance)
+  vec4 mt = texture(u_mat, uv); float wear = mt.r, field = mt.g, wood = mt.b, mud = mt.a;
+  float det1 = 1.0 - smoothstep(0.06, 0.35, fw), det2 = 1.0 - smoothstep(0.03, 0.12, fw);
+  bool snow = u_season > 2.5, winter = u_season > 1.5;
+  if (field > 0.05 && u_season > 0.5) { // autumn and winter fields: ploughed, furrows 0.35 m apart, frost or snow in them
+    float fq = dot(wp, vec2(0.2, 0.98)) + vn(wp*0.05)*1.5, f = fract(fq/0.35), ridge = sin(f*6.2832);
+    vec3 nf = bump(n, v_w, ridge*0.05*det1, 1.0); n = normalize(mix(n, nf, field));
+    vec3 soil = u_soil*(0.82 + 0.25*vn(wp*4.0))*(0.9 + 0.12*ridge);
+    if (snow) soil = mix(soil, vec3(0.9, 0.92, 0.96), smoothstep(-0.2, 0.6, -ridge)*0.85 + 0.1);
+    else if (winter) soil = mix(soil, vec3(0.62, 0.6, 0.56), smoothstep(0.3, 1.0, -ridge)*0.25);
+    alb = mix(alb, soil, field*0.85);
+  }
+  if (wear > 0.03) { // trodden ground: tracks and assembly areas, ruts and puddles in the mud
+    float w = smoothstep(0.03, 0.6, wear), rut = vn(wp*vec2(1.7, 0.6))*0.6 + vn(wp*6.0)*0.4;
+    vec3 trod = snow ? vec3(0.62, 0.62, 0.62) + 0.06*rut : u_soil*(0.78 + 0.35*rut);
+    alb = mix(alb, trod, w*(snow ? 0.35 : 0.5));
+    n = normalize(mix(n, bump(n, v_w, rut*0.04*det1, 1.0), w));
+  }
+  if (wood > 0.1 && !snow) { // forest floor: leaf litter and moss
+    float lit = vn(wp*3.3)*0.6 + vn(wp*11.0)*0.4;
+    alb = mix(alb, mix(vec3(0.24, 0.2, 0.13), vec3(0.2, 0.25, 0.12), vn(wp*0.4)) * (0.75 + 0.5*lit), wood*0.55*det1);
+  }
+  float wet = 0.0;
+  if (mud > 0.05 || (winter && !snow)) { // standing water in hollows of churned or wet ground
+    float pd = smoothstep(0.62, 0.7, vn(wp*0.35 + 2.0)*0.7 + vn(wp*1.3)*0.3) * max(mud, winter ? wear*0.8 : 0.0);
+    wet = pd; alb = mix(alb, alb*0.55, pd);
+  }
+  // shell and grenade craters from the replay, from the moment of detonation
+  if (u_cratM.w > 0.5) {
+    ivec2 sz = textureSize(u_crat, 0); ivec2 ci = ivec2(floor((wp - u_cratM.xy)/u_cratM.z));
+    if (ci.x >= 0 && ci.y >= 0 && ci.x < sz.x && ci.y < sz.y) {
+      vec4 cr = texelFetch(u_crat, ci, 0);
+      if (cr.w > 0.0 && cr.x <= u_t) {
+        vec2 tc = u_cratM.xy + (vec2(ci) + 0.5)*u_cratM.z, d = wp - (tc + cr.yz); float R = cr.w, q = length(d)/R;
+        if (q < 2.3) {
+          float age = clamp((u_t - cr.x)/0.4, 0.0, 1.0), ragged = q + (vn(d*3.0/R + cr.yz) - 0.5)*0.25;
+          float bowl = 1.0 - smoothstep(0.85, 1.0, ragged), rim = exp(-pow((ragged - 1.05)/0.2, 2.0));
+          vec2 dir = d/max(length(d), 1e-3);
+          float dh = (ragged < 1.0 ? -1.2*ragged : 0.0) + rim*(1.05 - ragged)*6.0; // the bowl falls toward the centre, the rim rises
+          n = normalize(n + vec3(dir*dh*0.35, 0.0)*age);
+          vec3 earth = u_soil*(0.55 + 0.35*vn(wp*6.0));
+          float ej = smoothstep(0.5, 0.72, vn(wp*2.5/R + cr.yz*3.0))*(1.0 - smoothstep(1.2, 2.3, ragged));
+          alb = mix(alb, earth, age*clamp(max(bowl*0.95, rim*0.85) + ej*0.75, 0.0, 1.0));
+          alb *= 1.0 - 0.35*age*bowl*(1.0 - ragged);
+        }
+      }
+    }
+  }
   // steep banks show bare soil
   float slope = 1.0 - n.z;
   if (u_snow < 0.5) alb = mix(alb, u_soil*1.12, smoothstep(0.5, 0.85, slope)*0.45);
@@ -83,7 +143,16 @@ void main(){
   amb += vec3(0.05,0.04,0.02)*max(dot(n,-vec3(u_sun.xy,0.)),0.); // warm bounce on the shaded side
   if (u_snow > 0.5) amb *= vec3(0.92,0.97,1.08);
   float shd = shadowAt(v_w, n);
+  if (u_season > 1.5 && u_season < 2.5) { // winter without snow: hoar frost lingers where the sun does not reach
+    float fr = (1.0 - shd*smoothstep(0.1, 0.5, ndl))*(0.55 + 0.45*vn(wp*0.9))*(1.0 - wear)*(1.0 - wet);
+    alb = mix(alb, vec3(0.74, 0.76, 0.78), fr*0.4*(1.0 - field*0.5));
+  }
   vec3 c = alb*(amb*(0.85 + 0.15*shd) + u_sunCol*ndl*(0.7+0.3*ao)*shd);
+  if (u_season > 2.5) { // snow: glints in the sun, a cold blue in shade
+    float gl_ = step(0.985, hsh(floor(wp*14.0)))*det2*shd*ndl; c += vec3(0.6)*gl_;
+    c = mix(c, c*vec3(0.88, 0.94, 1.08), (1.0 - shd)*0.6);
+  }
+  if (wet > 0.0) { vec3 R = reflect(-u_sun, n); c += vec3(0.25, 0.27, 0.3)*wet*pow(max(R.z, 0.0), 6.0)*0.5 + wet*0.04; }
   // light of a detonation
   float fd = length(v_w - u_flash.xyz);
   c += alb*vec3(1.0,0.72,0.42)*u_flash.w*pow(max(0.0, 1.0 - fd/16.0), 2.0)*2.2;
@@ -99,14 +168,76 @@ void main(){ gl_Position = u_vp*vec4(a_p,1.); v_n=a_n; v_c=a_c; v_m=a_m; v_w=a_p
 wallFS: `#version 300 es
 precision highp float;
 in vec3 v_n; in vec3 v_c; in vec3 v_m; in vec3 v_w; out vec4 o;
-uniform vec3 u_sun; uniform vec3 u_sunCol; uniform vec3 u_amb; uniform float u_snow; uniform vec3 u_top;
+uniform vec3 u_sun; uniform vec3 u_sunCol; uniform vec3 u_amb; uniform float u_snow; uniform vec3 u_top; uniform int u_roofMode;
 ${NOISE_GLSL}
 ${HAZE_GLSL}
 ${SHADOW_GLSL}
-// mat: 0 stone/brick, 1 earth bank, 2 sandbags, 3 planks (timber, duckboards), 4 cut earth.
+${AIDS_GLSL}
+// Windows and doors on a house wall: storeys of 2.9 m, bays of 3.3 m; upper: no ground floor
+// (the replay's own openings are there). Returns the dressed colour, and in w how much is glass.
+vec4 windows(vec3 c, float u, float v, bool upper, float seed){
+  float fl = floor(v/2.9); if (v < 0.0 || fl > 1.5 || (upper && fl < 0.5)) return vec4(c, 0.0);
+  float vy = v - fl*2.9, bi = floor(u/3.3), bx = u - bi*3.3, r = hsh(vec2(bi + seed, fl + 3.0));
+  bool door = fl < 0.5 && r < 0.28; if (!door && r > 0.88) return vec4(c, 0.0);
+  vec2 lo = door ? vec2(1.1, 0.0) : vec2(1.2, 0.95), hi = door ? vec2(2.2, 2.2) : vec2(2.1, 2.3);
+  vec3 sh = hsh(vec2(seed, 9.0)) < 0.33 ? vec3(0.22,0.32,0.22) : hsh(vec2(seed, 9.0)) < 0.66 ? vec3(0.36,0.24,0.16) : vec3(0.42,0.46,0.48);
+  float shut = step(0.1, vy - lo.y)*step(vy, hi.y)*(step(lo.x - 0.48, bx)*step(bx, lo.x) + step(hi.x, bx)*step(bx, hi.x + 0.48));
+  if (!door && shut > 0.5 && fl > 0.5) return vec4(sh*(0.75 + 0.25*step(0.5, fract(vy*6.0))), 0.0);
+  if (bx > lo.x - 0.12 && bx < hi.x + 0.12 && vy > lo.y - 0.12 && vy < lo.y && !door) return vec4(c*1.15 + 0.05, 0.0); // sill
+  if (bx > lo.x - 0.1 && bx < hi.x + 0.1 && vy > hi.y && vy < hi.y + 0.18) return vec4(c*0.85, 0.0);                   // lintel
+  if (bx < lo.x || bx > hi.x || vy < lo.y || vy > hi.y) return vec4(c, 0.0);
+  float f = 0.07, fx = min(bx - lo.x, hi.x - bx), fy = min(vy - lo.y, hi.y - vy);
+  if (door) { float pl = fract((bx - lo.x)/0.18); return vec4(vec3(0.3,0.2,0.13)*(0.7 + 0.3*smoothstep(0.0,0.15,pl)) * (fx < f || fy < f ? 0.7 : 1.0), 0.0); }
+  if (fx < f || fy < f || abs(bx - (lo.x + hi.x)/2.0) < 0.03 || abs(vy - (lo.y + hi.y)*0.5 - 0.15) < 0.03) return vec4(vec3(0.72,0.7,0.64), 0.0); // frame, mullion, transom
+  return vec4(mix(vec3(0.05,0.06,0.07), vec3(0.3,0.34,0.38), smoothstep(lo.y, hi.y, vy)*0.7), 1.0);
+}
+// mat: 0 stone/brick, 1 earth bank, 2 sandbags, 3 planks (timber, duckboards), 4 cut earth;
+// buildings and dressings (js/buildings.js, scene.js): 8 rendered house wall with windows, 9 roof
+// tiles, 10 stone house front (upper windows), 11 brick house front (upper windows), 12 coping,
+// 13 brick wall, 14 brick house wall with windows.
 // v is height above the foot for walls, and minus the depth below ground inside a dug position.
 void main(){
   vec3 n = normalize(v_n); vec3 c = v_c; float u = v_m.x, v = v_m.y, mat = v_m.z;
+  if (mat > 7.5) {
+    float m = floor(mat + 0.5), glass = 0.0, seed = floor(u/9.0);
+    if (m == 9.0) { // roof tiles, opened by the canopy aids like the trees
+      if (u_roofMode == 2) discard;
+      float keep = u_roofMode == 1 ? cutKeep() : u_roofMode == 3 ? 0.3 : 1.0;
+      if (keep < 0.999 && keep <= ign(gl_FragCoord.xy)) discard;
+      float row = floor(v/0.3), cu = u/0.24 + row*0.5, fu = fract(cu), fv = fract(v/0.3);
+      c *= (0.72 + 0.28*sin(fu*3.14159))*(0.7 + 0.3*smoothstep(0.0, 0.22, fv))*(0.86 + 0.28*hsh(vec2(floor(cu), row)));
+      c = mix(c, c*vec3(0.72,0.78,0.6), smoothstep(0.55, 0.85, vn(v_w.xy*0.6 + v*0.3))*0.55);
+      c *= 0.82 + 0.18*smoothstep(0.0, 0.8, v);
+      if (u_snow > 0.5) c = mix(c, vec3(0.92,0.94,0.97), 0.85*smoothstep(0.35, 0.6, vn(v_w.xy*0.8) + 0.3));
+    } else if (m == 12.0) { // coping stones
+      float j = fract(u/0.6); c *= (0.95 + 0.12*hsh(vec2(floor(u/0.6), 1.0)))*(0.72 + 0.28*smoothstep(0.0, 0.03, j)*smoothstep(1.0, 0.97, j));
+      if (u_snow > 0.5 && n.z > 0.5) c = mix(c, vec3(0.93,0.95,0.98), 0.85);
+    } else {
+      if (m == 11.0 || m == 13.0 || m == 14.0) { // brick, Flemish bond: stretchers and headers alternating, courses offset
+        float row = floor(v/0.075), off = mod(row, 2.0)*0.17, cu = (u + off)/0.34, k = floor(cu), fu = fract(cu)*2.0, half_ = floor(fu);
+        float fx = fract(fu), fy = fract(v/0.075), id = k*2.0 + half_;
+        float mort = smoothstep(0.0, 0.07, fx)*smoothstep(1.0, 0.93, fx)*smoothstep(0.0, 0.12, fy)*smoothstep(1.0, 0.88, fy);
+        vec3 b = c*(0.82 + 0.3*hsh(vec2(id, row)))*(half_ > 0.5 ? 0.86 : 1.0);
+        c = mix(vec3(0.62,0.58,0.52), b, mort);
+      } else if (m == 10.0) { // stone house front: rubble courses
+        float row = floor(v/0.26 + 0.25*vn(vec2(u*0.4, 1.0))), uu = u/(0.35 + 0.25*hsh(vec2(row, 4.0))) + row*0.5;
+        vec2 f = vec2(fract(uu), fract(v/0.26)); float mort = smoothstep(0.0, 0.07, f.x)*smoothstep(1.0, 0.93, f.x)*smoothstep(0.0, 0.1, f.y)*smoothstep(1.0, 0.9, f.y);
+        c *= (0.8 + 0.32*hsh(vec2(floor(uu), row)))*(0.66 + 0.34*mort);
+      } else { // rendered (lime plaster) wall, weathered, damp at the foot
+        c *= 0.9 + 0.12*vn(v_w.xy*1.3 + v*0.7) - 0.06*vn(vec2(u*3.0, v*0.4));
+        c = mix(c, c*0.7, (1.0 - smoothstep(0.0, 0.7, v))*0.6);
+        float patch_ = smoothstep(0.62, 0.7, vn(vec2(u, v)*0.9 + 7.0)); c = mix(c, vec3(0.5,0.42,0.34), patch_*0.6); // render fallen off
+      }
+      if (m == 8.0 || m == 14.0 || m == 10.0 || m == 11.0) {
+        vec4 w = windows(c, u, v, m == 10.0 || m == 11.0, seed); c = w.rgb; glass = w.a;
+      }
+      if (u_roofMode == 1 && v > 1.6 && m != 13.0) { float keep = cutKeep(); if (keep < 0.999 && keep <= ign(gl_FragCoord.xy)) discard; } // the upper walls open with the roof
+    }
+    float ndl = max(dot(n, u_sun), 0.0), shd = shadowAt(v_w, n);
+    vec3 col = c*(u_amb*(0.7 + 0.3*n.z) + u_sunCol*ndl*shd);
+    if (glass > 0.5) col += vec3(0.5,0.55,0.6)*pow(max(dot(reflect(-u_sun, n), vec3(0.0, 0.0, 1.0)), 0.0), 8.0)*0.15;
+    o = vec4(haze(col), 1.); return;
+  }
   if (mat > 4.5) { // vehicles (js/vehicles.js): 5 + 0.1*camouflage painted steel, 6 tracks, 7 plain; u, v: the part's own coordinates
     vec2 q = vec2(u, v);
     if (mat < 5.95) {
@@ -169,6 +300,7 @@ spriteFS: `#version 300 es
 precision highp float;
 uniform sampler2D u_tex; uniform int u_mode; uniform int u_msaa; in vec2 v_uv; in vec4 v_t; out vec4 o;
 ${HAZE_GLSL}
+${AIDS_GLSL}
 void main(){
   vec4 c = texture(u_tex, v_uv);
   if (u_mode == 0) { // alpha-to-coverage, crisp edges at every mip level
@@ -177,7 +309,7 @@ void main(){
     float s = clamp((a-0.45)/max(fwidth(a),1e-4)+0.5, 0., 1.);
     if (u_msaa == 0 && s < 0.5) discard; // no multisampling: plain alpha test
     o = vec4(col, s*v_t.a);
-  } else { o = vec4(c.rgb*v_t.rgb, c.a)*v_t.a; }
+  } else { o = vec4(c.rgb*v_t.rgb, c.a)*v_t.a*mix(0.1, 1.0, cutKeep()); } // effects: smoke thinned in the aids' circles (js/aids.js; off unless set)
 }`,
 decalVS: `#version 300 es
 layout(location=0) in vec2 a_c; layout(location=1) in vec4 i_p; layout(location=2) in vec4 i_a; layout(location=3) in vec4 i_uv; layout(location=4) in vec4 i_t;
@@ -337,6 +469,133 @@ void main(){
   o = vec4(haze(col), 1.0);
 }`,
 // Depth only (the shadow map).
+
+// ---- Vegetation (js/vegetation.js): instanced trees, bushes and hedges. Vertex: position,
+// normal, colour, [material (0 bark, 1 leaf card, 2 foliage shell), ao, sway, card cell], uv.
+// Instance: [x, y, z, scale], [cos, sin, tint, seed], [sx, sy, sz, -].
+treeVS: `#version 300 es
+layout(location=0) in vec3 a_p; layout(location=1) in vec3 a_n; layout(location=2) in vec3 a_c; layout(location=3) in vec4 a_m; layout(location=4) in vec2 a_uv;
+layout(location=5) in vec4 i_a; layout(location=6) in vec4 i_b; layout(location=7) in vec4 i_c;
+uniform mat4 u_vp; uniform vec2 u_wind;
+out vec3 v_w; out vec3 v_n; out vec3 v_c; out vec4 v_m; out vec2 v_uv; out float v_hz;
+void main(){
+  vec3 p = a_p*i_c.xyz*i_a.w;
+  float ph = u_wind.y*1.3 + i_b.w*6.283 + a_p.z*0.25;
+  p.xy += a_m.z*u_wind.x*vec2(sin(ph), cos(ph*0.83 + 1.1))*0.06*i_a.w;
+  float c = i_b.x, s = i_b.y;
+  vec3 w = i_a.xyz + vec3(c*p.x - s*p.y, s*p.x + c*p.y, p.z);
+  vec3 n = normalize(a_n/i_c.xyz);
+  v_w = w; v_n = vec3(c*n.x - s*n.y, s*n.x + c*n.y, n.z);
+  float h = fract(i_b.w*7.31) - 0.5;
+  v_c = a_c*i_b.z*vec3(1.0 + 0.12*h, 1.0, 1.0 - 0.12*h); v_m = a_m; v_uv = a_uv; v_hz = p.z;
+  gl_Position = u_vp*vec4(w, 1.0);
+}`,
+// u_mode: 0 full, 1 cut-away circles, 2 trunks and branches only, 3 translucent canopy.
+treeFS: `#version 300 es
+precision highp float;
+in vec3 v_w; in vec3 v_n; in vec3 v_c; in vec4 v_m; in vec2 v_uv; in float v_hz; out vec4 o;
+uniform sampler2D u_leaf; uniform vec3 u_sun; uniform vec3 u_sunCol; uniform vec3 u_amb; uniform vec3 u_view;
+uniform float u_snow; uniform int u_mode; uniform int u_msaa; uniform vec4 u_flash;
+${NOISE_GLSL}
+${HAZE_GLSL}
+${SHADOW_GLSL}
+${AIDS_GLSL}
+void main(){
+  float mat = v_m.x; vec3 alb = v_c; float a = 1.0;
+  bool leaf = mat > 0.5;
+  if (mat > 0.5 && mat < 1.5) {
+    float cell = v_m.w; vec2 cc = vec2(mod(cell, 2.0), floor(cell*0.5));
+    vec4 t = texture(u_leaf, (cc + clamp(v_uv, 0.004, 0.996))*0.5);
+    a = t.a; alb *= t.rgb/max(t.a, 1e-3);
+  }
+  float keep = 1.0;
+  if (u_mode == 1 && !(mat < 0.5 && v_hz < 2.6)) keep = cutKeep();
+  else if (u_mode == 2 && leaf) discard;
+  else if (u_mode == 3 && leaf) keep = 0.3;
+  if (keep < 0.999 && keep <= ign(gl_FragCoord.xy)) discard;
+  float s = clamp((a - 0.5)/max(fwidth(a), 1e-4) + 0.5, 0.0, 1.0);
+  if (s <= 0.0 || (u_msaa == 0 && s < 0.5)) discard;
+  vec3 N = normalize(v_n);
+  if (!leaf && dot(N, u_view) < -0.2) N = -N;
+  if (mat > 1.5) alb *= 0.78 + 0.4*vn(v_w.xy*3.1 + v_w.z*2.3);
+  if (mat < 0.5) alb *= 0.8 + 0.3*vn(vec2((v_w.x + v_w.y)*9.0, v_w.z*1.7)); // bark furrows
+  if (u_snow > 0.5) { // snow lying on branches and on the upper boughs
+    float up = smoothstep(0.25, 0.75, N.z)*smoothstep(0.3, 0.55, vn(v_w.xy*2.7 + v_w.z*1.9));
+    alb = mix(alb, vec3(0.9, 0.92, 0.96), up*(leaf ? 0.75 : 0.9));
+  }
+  float ao = v_m.y;
+  float d = dot(N, u_sun);
+  float ndl = leaf ? clamp((d + 0.4)/1.4, 0.0, 1.0) : max(d, 0.0);          // foliage wraps the light
+  float shd = shadowAt(v_w, N);
+  vec3 col = alb*(u_amb*(0.62 + 0.38*N.z)*ao + u_sunCol*ndl*shd*(0.45 + 0.55*ao));
+  if (leaf) col += alb*u_sunCol*0.18*max(-d, 0.0)*shd;                      // light through the leaves
+  float fd = length(v_w - u_flash.xyz); col += alb*vec3(1.0,0.72,0.42)*u_flash.w*pow(max(0.0, 1.0 - fd/16.0), 2.0)*2.2;
+  o = vec4(haze(col), u_msaa == 0 ? 1.0 : s);
+}`,
+treeDepthFS: `#version 300 es
+precision mediump float;
+in vec4 v_m; in vec2 v_uv; uniform sampler2D u_leaf; out vec4 o;
+void main(){
+  if (v_m.x > 0.5 && v_m.x < 1.5) { vec2 cc = vec2(mod(v_m.w, 2.0), floor(v_m.w*0.5)); if (texture(u_leaf, (cc + clamp(v_uv, 0.004, 0.996))*0.5).a < 0.5) discard; }
+  o = vec4(1.0);
+}`,
+// Impostors: far trees as billboards of their own 3D mesh, captured at load (same pitch, the sun
+// fixed to the camera, so they match the 3D tree they stand in for).
+impVS: `#version 300 es
+layout(location=0) in vec2 a_c; layout(location=1) in vec4 i_p; layout(location=2) in vec4 i_s; layout(location=3) in vec4 i_uv; layout(location=4) in vec4 i_t;
+uniform mat4 u_vp; uniform vec3 u_R; uniform vec3 u_U;
+out vec2 v_uv; out vec4 v_t;
+void main(){
+  vec3 p = i_p.xyz + u_R*((a_c.x - i_p.w)*i_s.x) + u_U*((a_c.y - i_s.z)*i_s.y);
+  gl_Position = u_vp*vec4(p, 1.0);
+  v_uv = vec2(mix(i_uv.x, i_uv.z, a_c.x), mix(i_uv.y, i_uv.w, a_c.y)); v_t = i_t;
+}`,
+impFS: `#version 300 es
+precision highp float;
+uniform sampler2D u_imp; uniform int u_mode; uniform int u_msaa; in vec2 v_uv; in vec4 v_t; out vec4 o;
+${HAZE_GLSL}
+${AIDS_GLSL}
+void main(){
+  vec4 c = texture(u_imp, v_uv); float a = c.a; if (a < 0.02) discard;
+  float keep = u_mode == 1 ? cutKeep() : u_mode == 3 ? 0.3 : 1.0;
+  if (keep < 0.999 && keep <= ign(gl_FragCoord.xy)) discard;
+  float s = clamp((a - 0.45)/max(fwidth(a), 1e-4) + 0.5, 0.0, 1.0);
+  if (s <= 0.0 || (u_msaa == 0 && s < 0.5)) discard;
+  o = vec4(haze(c.rgb/a*v_t.rgb), u_msaa == 0 ? 1.0 : s);
+}`,
+// ---- See-through aids (js/aids.js): side-coloured silhouettes of men and vehicles hidden behind
+// trees, walls and roofs (and inside smoke). silFS goes with figVS or meshVS; ghostVS/FS draw a
+// man-shaped marker for men drawn as sprites or dots.
+silFS: `#version 300 es
+precision highp float;
+in vec3 v_w; in vec3 v_n; out vec4 o;
+uniform vec4 u_sil; uniform vec3 u_view; uniform int u_pass; uniform vec4 u_smoke[16]; uniform int u_nSmoke;
+float smokeAt(vec2 p){ float s = 0.0; for (int i = 0; i < 16; i++) { if (i >= u_nSmoke) break; vec4 c = u_smoke[i]; vec2 d = p - c.xy; s += c.w*exp(-dot(d, d)/(2.0*c.z*c.z)); } return s; }
+void main(){
+  vec3 N = normalize(v_n); float rim = 1.0 - abs(dot(N, u_view));
+  float a = u_sil.a;
+  if (u_pass == 1) { a *= smoothstep(0.8, 2.5, smokeAt(v_w.xy)); if (a < 0.02) discard; }
+  o = vec4(u_sil.rgb*(0.7 + 0.6*rim*rim)*a, a);
+}`,
+ghostVS: `#version 300 es
+layout(location=0) in vec2 a_c; layout(location=1) in vec4 i_p; layout(location=2) in vec4 i_s; layout(location=3) in vec4 i_uv; layout(location=4) in vec4 i_t;
+uniform mat4 u_vp; uniform vec3 u_R; uniform vec3 u_U; uniform vec3 u_toCam;
+out vec2 v_q; out vec4 v_t; out float v_flat;
+void main(){
+  vec3 p = i_p.xyz + u_toCam*1.2 + u_R*((a_c.x - 0.5)*i_s.x) + u_U*(a_c.y*i_s.y);
+  gl_Position = u_vp*vec4(p, 1.0); v_q = vec2(a_c.x - 0.5, a_c.y); v_t = i_t; v_flat = i_s.z;
+}`,
+ghostFS: `#version 300 es
+precision highp float; in vec2 v_q; in vec4 v_t; in float v_flat; out vec4 o;
+void main(){ // a head and a body, or a figure lying down
+  vec2 q = v_q; float d;
+  if (v_flat > 0.5) { d = length(vec2(q.x*1.0, (q.y - 0.5)*3.2)) - 0.44; }
+  else { float head = length(vec2(q.x, q.y - 0.86)*vec2(1.0, 1.25)) - 0.13; vec2 b = vec2(abs(q.x)*1.7, q.y - 0.45); float body = length(vec2(b.x, max(abs(b.y) - 0.27, 0.0))) - 0.3; d = min(head, body); }
+  float w = fwidth(d); float fill = 1.0 - smoothstep(-w, w, d); if (fill < 0.01) discard;
+  float edge = smoothstep(-0.09, -0.02, d);
+  vec3 c = mix(v_t.rgb*0.75, vec3(1.0) - (vec3(1.0) - v_t.rgb)*0.35, edge);
+  float a = v_t.a*fill*(0.55 + 0.45*edge); o = vec4(c*a, a);
+}`,
 depthFS: `#version 300 es
 precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }`,
 };

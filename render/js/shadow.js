@@ -6,7 +6,9 @@ import { PR, gl } from './gl.js';
 import { cam, camF, camR, sunDir } from './camera.js';
 
 const SIZE = 2048, UNIT = 5;
-const SHM = { on: false, M: new Float32Array(16), texel: 1 / SIZE, ext: 0, tex: null, fbo: null };
+// hooks: pre (once a frame, after the camera and before anything is built or drawn: vegetation
+// culling, viewer aids) and cast (extra shadow casters: vegetation), registered by those modules.
+const SHM = { on: false, M: new Float32Array(16), texel: 1 / SIZE, ext: 0, tex: null, fbo: null, pre: [], cast: [] };
 function ensure() {
   if (SHM.tex) return;
   SHM.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + UNIT); gl.bindTexture(gl.TEXTURE_2D, SHM.tex);
@@ -28,7 +30,7 @@ function updateShadow() {
   const viewW = cam.W / cam.zoom, viewD = cam.H / cam.zoom / Math.sin(TUNE.pitch);
   const R = 0.5 * Math.hypot(viewW, viewD) + 6;
   SHM.on = !OFF && !SHM.broken && R < TUNE.shadowMaxM;
-  if (!SHM.on) return false;
+  if (!SHM.on) { for (const f of SHM.pre) f(); return false; }
   const f = [-sunDir[0], -sunDir[1], -sunDir[2]];
   let r = [f[1], -f[0], 0]; const rl = Math.hypot(r[0], r[1]) || 1; r = [r[0] / rl, r[1] / rl, 0];
   const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
@@ -41,6 +43,7 @@ function updateShadow() {
   // clip = [r·p - a, u·p - b, f·p - c] scaled; column-major
   SHM.M.set([r[0] * kx, u[0] * kx, f[0] * kz, 0, r[1] * kx, u[1] * kx, f[1] * kz, 0, r[2] * kx, u[2] * kx, f[2] * kz, 0, -a * kx, -b * kx, -c * kz, 1]);
   SHM.ext = R; SHM.texel = 1 / SIZE;
+  for (const f of SHM.pre) f();
   return true;
 }
 // Render casters into the map: draw(prog) draws them with a depth-only program already set up
@@ -53,6 +56,7 @@ function renderShadow(drawCasters) {
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND);
   gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3.0);
   drawCasters(SHM.M);
+  for (const f of SHM.cast) f(SHM.M);
   gl.disable(gl.POLYGON_OFFSET_FILL);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.activeTexture(gl.TEXTURE0 + UNIT); gl.bindTexture(gl.TEXTURE_2D, SHM.tex); gl.activeTexture(gl.TEXTURE0);
