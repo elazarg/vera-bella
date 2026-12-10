@@ -22,7 +22,7 @@ pub fn addressee_name(a: rb_core::c2::Addressee) -> String {
 pub fn trace_json(w: &rb_core::World, orders0: &[(usize, u64, String)]) -> (String, String, String) {
     use std::fmt::Write as _;
     use rb_core::c2::Reception;
-    let esc = |x: &str| x.replace('\\', "\\\\").replace('"', "'");
+    let esc = super::json_esc;
     let ev = &w.log.events;
     let np = w.persons.len();
     // Reasons that held at least 1 s (the next change for that person came 1 s or more later).

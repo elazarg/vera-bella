@@ -13,6 +13,14 @@
 //! gallery ... --era ID --child`), which writes its replays into the same directory and passes
 //! its manifest entries back on standard output; the manifest lists every pack used (`packs`),
 //! each entry its own (`pack`).
+//!
+//! Generations: a refresh writes its replays under new names (`<name>-s1.<generation>.json`, in
+//! the same flat directory; the children of other packs use the parent's generation), then
+//! replaces `index.json` in one rename once every replay of every pack is written. Until then a
+//! reader sees the previous index and its files, unchanged; a refresh that fails removes its own
+//! files and leaves the previous index in place. The files of the generation before the
+//! previous one are removed when an index is replaced (the previous one stays readable for
+//! viewers that loaded its index just before), and so are orphans of failed generations.
 use super::{Command, Group};
 use crate::{export::replay::replay_run, opts::{sim_opts, Opts}, BUILD_ID};
 use rb_sim::scenario::{Scenario, ScenarioConfig};
@@ -29,7 +37,7 @@ const KINDS: [&str; 5] = ["battle", "historical vignette", "close-combat exercis
 
 struct Job { file: String, sc: Scenario, kind: &'static str, variant: String, opts: Opts }
 
-fn jobs(a: &Opts, runs_per: usize, hz: Option<u32>, thin: f64) -> Vec<Job> {
+fn jobs(a: &Opts, runs_per: usize, hz: Option<u32>, thin: f64, generation: &Generation) -> Vec<Job> {
     let user_limit = (a.cfg.time_limit_s != ScenarioConfig::default().time_limit_s).then_some(a.cfg.time_limit_s);
     let mut v = vec![];
     let mut add = |sc: &Scenario, seed: u64, umpire: Option<f64>| {
@@ -42,7 +50,7 @@ fn jobs(a: &Opts, runs_per: usize, hz: Option<u32>, thin: f64) -> Vec<Job> {
         o.umpire = Default::default();
         let mut variant = String::new();
         if let Some(r) = umpire { o.umpire.rate_s = Some(r); variant = format!("umpire casualties 1/{r:.0}s"); }
-        let file = format!("{}{}-s{seed}.json", sc.name, if umpire.is_some() { "-umpire" } else { "" });
+        let file = generation.file(&format!("{}{}-s{seed}", sc.name, if umpire.is_some() { "-umpire" } else { "" }));
         v.push(Job { file, sc: sc.clone(), kind: sc.section.legacy_kind(), variant, opts: o });
     };
     // Every finished scenario (`Wip` ones only with RB_WIP=1), in registry order; only those of
@@ -55,20 +63,8 @@ fn jobs(a: &Opts, runs_per: usize, hz: Option<u32>, thin: f64) -> Vec<Job> {
     v
 }
 
-/// JSON string literal.
-fn js(s: &str) -> String {
-    let mut o = String::with_capacity(s.len() + 2);
-    o.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => o.push_str("\\\""), '\\' => o.push_str("\\\\"), '\n' => o.push_str("\\n"),
-            c if (c as u32) < 0x20 => { write!(o, "\\u{:04x}", c as u32).unwrap(); }
-            c => o.push(c),
-        }
-    }
-    o.push('"');
-    o
-}
+/// JSON string literal (the exports' writer, `export::json_str`).
+use crate::export::json_str as js;
 
 /// The variant flags of a run, as `rb replay` would take them (defaults left out).
 fn flags(o: &Opts) -> Vec<String> {
@@ -105,7 +101,8 @@ pub fn run(a: &Opts, args: &[String]) {
     let runs_per = if given("--runs-per") || given("--runs") { a.runs.max(1) } else { 2 };
     let hz = given("--hz").then_some(a.hz);
     let thin = if given("--thin") { a.thin } else { GALLERY_THIN_S };
-    let jobs = jobs(a, runs_per, hz, thin);
+    let generation = Generation::new(&dir, std::env::var("RB_GALLERY_GEN").ok());
+    let jobs = jobs(a, runs_per, hz, thin, &generation);
     eprintln!("rb gallery: {} replays into {} (hz {}, thin {thin} s)", jobs.len(), dir.display(), hz.map_or(format!("{GALLERY_HZ}, or the scenario's own"), |h| h.to_string()));
 
     // Longest runs first (the long-limit ones and the battles), on all cores.
@@ -114,13 +111,14 @@ pub fn run(a: &Opts, args: &[String]) {
     let threads = crate::pool::threads().min(jobs.len().max(1));
     let next = std::sync::atomic::AtomicUsize::new(0);
     let done = std::sync::Mutex::new(vec![None; jobs.len()]);
+    let failed = std::sync::atomic::AtomicBool::new(false);
     std::thread::scope(|s| { for _ in 0..threads { s.spawn(|| loop {
         let k = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if k >= order.len() { break }
+        if k >= order.len() || failed.load(std::sync::atomic::Ordering::Relaxed) { break }
         let j = &jobs[order[k]];
         let (json, sim, outcome) = replay_run(&j.opts);
         let path = dir.join(&j.file);
-        std::fs::write(&path, json.as_bytes()).unwrap_or_else(|e| { eprintln!("{}: {e}", path.display()); std::process::exit(1) });
+        if let Err(e) = std::fs::write(&path, json.as_bytes()) { eprintln!("{}: {e}", path.display()); failed.store(true, std::sync::atomic::Ordering::Relaxed); break }
         let r = rb_sim::stats::summarise(&sim.w, &sim.stats, outcome, j.opts.cfg.seed, 0.0);
         let sides: Vec<String> = r.sides.iter().enumerate().map(|(i, x)| format!("{{\"name\":{},\"strength\":{},\"killed\":{},\"wounded\":{},\"incapacitated\":{},\"broken\":{}}}",
             js(sim.w.sides.get(i).map_or("", |s| s.name.as_str())), x.strength, x.killed, x.wounded, x.incapacitated, x.broken)).collect();
@@ -128,6 +126,7 @@ pub fn run(a: &Opts, args: &[String]) {
         done.lock().unwrap()[order[k]] = Some((json.len(), format!("{:?}", outcome), r.duration_s, sides));
     }); } });
     let done = done.into_inner().unwrap();
+    if failed.into_inner() { if !a.child { generation.abandon(); } std::process::exit(1) }
 
     let era = rb_sim::pack::current();
     let mut idx: Vec<usize> = (0..jobs.len()).collect();
@@ -151,8 +150,9 @@ pub fn run(a: &Opts, args: &[String]) {
     }
     let mut packs = vec![format!("{{\"id\":{},\"hash\":{}}}", js(&era.pack.id), js(&era.pack.hash_hex()))];
     for id in crate::runner::other_packs(a, true) {
-        let out = crate::runner::child(args, id).stderr(std::process::Stdio::inherit()).output().unwrap_or_else(|e| { eprintln!("rb gallery --era {id}: {e}"); std::process::exit(1) });
-        if !out.status.success() { std::process::exit(out.status.code().unwrap_or(1)) }
+        let out = crate::runner::child(args, id).env("RB_GALLERY_GEN", &generation.tag).stderr(std::process::Stdio::inherit()).output()
+            .unwrap_or_else(|e| { eprintln!("rb gallery --era {id}: {e}"); generation.abandon(); std::process::exit(1) });
+        if !out.status.success() { eprintln!("rb gallery --era {id} failed: the index is not replaced"); generation.abandon(); std::process::exit(out.status.code().unwrap_or(1)) }
         let p = rb_data::builtin(id).expect("built-in pack");
         packs.push(format!("{{\"id\":{},\"hash\":{}}}", js(&p.id), js(&p.hash_hex())));
         for l in String::from_utf8_lossy(&out.stdout).lines() {
@@ -170,6 +170,117 @@ pub fn run(a: &Opts, args: &[String]) {
     let manifest = format!("{{\"format\":\"rb-gallery\",\"version\":1,\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"packs\":[{}],\"hz\":{},\"thin_s\":{thin},\"kinds\":[{}],\"total_bytes\":{total},\"entries\":[\n{}\n]}}\n",
         js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), packs.join(","), hz.unwrap_or(GALLERY_HZ), KINDS.iter().map(|k| js(k)).collect::<Vec<_>>().join(","), entries.join(",\n"));
     let path = dir.join("index.json");
-    std::fs::write(&path, manifest).unwrap_or_else(|e| { eprintln!("{}: {e}", path.display()); std::process::exit(1) });
-    eprintln!("wrote {} ({} replays, {:.1} MB)", path.display(), n_entries, total as f64 / 1048576.0);
+    generation.publish(&manifest).unwrap_or_else(|e| { eprintln!("{}: {e}; the previous index is kept", path.display()); generation.abandon(); std::process::exit(1) });
+    eprintln!("wrote {} ({} replays, {:.1} MB, generation {})", path.display(), n_entries, total as f64 / 1048576.0, generation.tag);
+}
+
+/// The index of a gallery directory.
+const INDEX: &str = "index.json";
+
+/// One refresh of a gallery directory: its replays are `<stem>.<tag>.json`, published together
+/// by replacing `index.json` (module doc).
+struct Generation { dir: std::path::PathBuf, tag: String }
+
+impl Generation {
+    /// `tag`: the parent's (a child process), else a new one (`g<unix seconds>-<pid>`).
+    fn new(dir: &std::path::Path, tag: Option<String>) -> Generation {
+        let tag = tag.filter(|t| is_tag(t)).unwrap_or_else(|| {
+            let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+            format!("g{secs}-{}", std::process::id())
+        });
+        Generation { dir: dir.to_path_buf(), tag }
+    }
+
+    /// The file name of a replay of this generation.
+    fn file(&self, stem: &str) -> String { format!("{stem}.{}.json", self.tag) }
+
+    /// The generation of a file name (`<stem>.<tag>.json`), if it has one.
+    fn tag_of(name: &str) -> Option<&str> { name.strip_suffix(".json")?.rsplit_once('.').map(|x| x.1).filter(|t| is_tag(t)) }
+
+    /// The files an index lists (`"file":"..."` of its entries; none if it cannot be read).
+    fn listed(&self) -> Vec<String> {
+        let Ok(s) = std::fs::read_to_string(self.dir.join(INDEX)) else { return vec![] };
+        s.split("{\"file\":\"").skip(1).filter_map(|r| r.find('"').map(|e| r[..e].to_string())).collect()
+    }
+
+    /// Replace the index with `manifest` in one rename, then remove the replays of older
+    /// generations that neither it nor the index it replaced lists.
+    fn publish(&self, manifest: &str) -> std::io::Result<()> {
+        let prev = self.listed();
+        let tmp = self.dir.join(format!(".{INDEX}.{}.tmp", self.tag));
+        std::fs::write(&tmp, manifest).and_then(|_| std::fs::rename(&tmp, self.dir.join(INDEX))).inspect_err(|_| { std::fs::remove_file(&tmp).ok(); })?;
+        let keep: std::collections::BTreeSet<String> = prev.into_iter().chain(self.listed()).collect();
+        for e in std::fs::read_dir(&self.dir)?.flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if Self::tag_of(&name).is_some_and(|t| t != self.tag) && !keep.contains(&name) { std::fs::remove_file(e.path()).ok(); }
+        }
+        Ok(())
+    }
+
+    /// Remove this generation's replays (a failed refresh; the index is not touched).
+    fn abandon(&self) {
+        let Ok(rd) = std::fs::read_dir(&self.dir) else { return };
+        for e in rd.flatten() {
+            if Self::tag_of(&e.file_name().to_string_lossy()) == Some(self.tag.as_str()) { std::fs::remove_file(e.path()).ok(); }
+        }
+    }
+}
+
+/// A generation tag: `g<digits>-<digits>`.
+fn is_tag(t: &str) -> bool {
+    t.strip_prefix('g').and_then(|r| r.split_once('-')).is_some_and(|(a, b)| !a.is_empty() && !b.is_empty() && a.bytes().chain(b.bytes()).all(|c| c.is_ascii_digit()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn index(files: &[&str]) -> String {
+        format!("{{\"format\":\"rb-gallery\",\"entries\":[\n{}\n]}}\n", files.iter().map(|f| format!("{{\"file\":{},\"scenario\":\"x\"}}", js(f))).collect::<Vec<_>>().join(",\n"))
+    }
+
+    /// Review 938cc52, finding 7: a refresh that fails (here after its last pack's replays are
+    /// written) leaves the previous index and every file it lists readable and unchanged; one
+    /// that succeeds replaces the index at once, keeps the generation before it for readers that
+    /// loaded the old index, and removes older ones and orphans (never untagged files).
+    #[test]
+    fn generations_publish_atomically() {
+        let dir = std::env::temp_dir().join(format!("rb-gallery-gen-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let rd = |f: &str| std::fs::read_to_string(dir.join(f)).ok();
+        let write = |f: &str, s: &str| std::fs::write(dir.join(f), s).unwrap();
+        // the previous generation, and an untagged file of the old layout
+        let g1 = Generation::new(&dir, Some("g1-1".into()));
+        let (a1, b1) = (g1.file("bocage-s1"), g1.file("drill-s1"));
+        assert_eq!(a1, "bocage-s1.g1-1.json");
+        write(&a1, "A1"); write(&b1, "B1"); write("legacy-s1.json", "L");
+        g1.publish(&index(&[&a1, &b1])).unwrap();
+        let idx1 = rd(INDEX).unwrap();
+        // a refresh that fails in its last child: its files go, the previous index stays
+        let g2 = Generation::new(&dir, Some("g2-2".into()));
+        write(&g2.file("bocage-s1"), "A2"); write(&g2.file("napoleonic-s1"), "N2");
+        g2.abandon();
+        assert_eq!(rd(INDEX).as_deref(), Some(idx1.as_str()));
+        assert_eq!((rd(&a1).as_deref(), rd(&b1).as_deref()), (Some("A1"), Some("B1")));
+        assert!(rd(&g2.file("bocage-s1")).is_none() && rd(&g2.file("napoleonic-s1")).is_none());
+        // a refresh that succeeds: new index, the previous generation still readable
+        let g3 = Generation::new(&dir, Some("g3-3".into()));
+        let a3 = g3.file("bocage-s1");
+        write(&a3, "A3"); write("orphan-s1.g0-9.json", "O");
+        g3.publish(&index(&[&a3])).unwrap();
+        assert_eq!(g3.listed(), vec![a3.clone()]);
+        assert_eq!((rd(&a1).as_deref(), rd(&b1).as_deref(), rd(&a3).as_deref()), (Some("A1"), Some("B1"), Some("A3")));
+        assert!(rd("orphan-s1.g0-9.json").is_none(), "an orphan of a failed generation is removed");
+        // the next one removes the generation before the previous
+        let g4 = Generation::new(&dir, Some("g4-4".into()));
+        let a4 = g4.file("bocage-s1");
+        write(&a4, "A4");
+        g4.publish(&index(&[&a4])).unwrap();
+        assert!(rd(&a1).is_none() && rd(&b1).is_none());
+        assert_eq!((rd(&a3).as_deref(), rd(&a4).as_deref(), rd("legacy-s1.json").as_deref()), (Some("A3"), Some("A4"), Some("L")));
+        assert!(std::fs::read_dir(&dir).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().ends_with(".tmp")));
+        assert!(is_tag("g1765400000-1234") && !is_tag("s1") && !is_tag("g-1") && Generation::tag_of("bocage-s1.json").is_none());
+        std::fs::remove_dir_all(&dir).ok();
+    }
 }
