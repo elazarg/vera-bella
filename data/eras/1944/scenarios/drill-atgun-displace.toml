@@ -1,18 +1,19 @@
-# drill-atgun-displace: a gun in the open fires and is answered (docs/21 §5.3). In each of two
-# lanes a gun in action in the open (not dug in) has a crewless Sherman range target side-on at
-# 900 m; two tanks 1,500 m off, frontal (their front plate beats the gun's rounds at that
-# range, so it does not engage them), are ordered to fire high explosive on the gun's place from
-# the start. The gun kills its target, is answered, and with nothing left it may shoot at it
-# limbers up and is pushed back by its detachment to cover 60 m behind, then comes into action
-# again; or the crew goes to ground or leaves the gun under the HE. Lane 1 a Pak 40 (1.4 t, six
-# men), lane 2 a 3-inch M5 (2.2 t, nine men). Read with `rb run --log`: time to limber, metres
-# pushed and how fast, men hit, whether the crew stayed.
+# drill-atgun-displace: a gun fires and is answered (docs/21 §5.3). In each of two lanes a gun in
+# action in a shallow pit, not camouflaged, has a crewless range target side-on at 900 m; two
+# tanks 1,500 m off, frontal (their front plate beats the gun's rounds at that range, so it does
+# not engage them), hold the line (defend, fire at will). The gun kills its target; its blast
+# shows it to the tanks, which answer with HE and MG; with nothing left it may shoot at, the
+# detachment limbers up and pushes it back to cover ~60 m behind (a bocage hedge), then comes
+# into action again, unless the crew goes to ground or leaves the gun under the HE. Lane 1 a
+# Pak 40 (1.4 t, six men) against Shermans, lane 2 a 3-inch M5 (2.2 t, nine men) against
+# Panthers. Read with `rb run --log` or the replay (`pgun`): time to limber, metres pushed and how
+# fast, men hit, whether the crew stayed.
 order = 333
 title = "Anti-tank gun displacing under fire"
-subtitle = "Pak 40 and 3-inch M5 in the open, answered by tank HE"
+subtitle = "Pak 40 and 3-inch M5, answered by tank HE from 1.5 km"
 section = "drill"
 group = "Vehicles"
-summary = "Training field: a Pak 40 and a 3-inch gun in the open knock out a side-on target, are answered by tank HE from 1.5 km, and limber up and manhandle back to cover"
+summary = "Training field: a Pak 40 and a 3-inch gun in shallow pits knock out a side-on target, are answered by tank HE from 1.5 km, and limber up and manhandle back to cover"
 
 [gallery]
 limit_s = 420
@@ -64,6 +65,7 @@ type = "7.5 cm Pak 40"
 side = "german"
 at = [1000, 200]
 facing = "north"
+dug_in = true
 order = { task = "defend", pos = [1000, 200] }
 
 [[platform]]
@@ -81,7 +83,7 @@ side = "us"
 at = [850, 1700]
 facing = "south"
 hatch_open = true
-order = { task = "support_by_fire", pos = [850, 1700], target = [1000, 200] }
+order = { task = "defend", pos = [850, 1700] }
 
 [[platform]]
 label = "Sherman A2"
@@ -90,7 +92,7 @@ side = "us"
 at = [1150, 1700]
 facing = "south"
 hatch_open = true
-order = { task = "support_by_fire", pos = [1150, 1700], target = [1000, 200] }
+order = { task = "defend", pos = [1150, 1700] }
 
 [[platform]]
 label = "3-inch M5"
@@ -98,6 +100,7 @@ type = "3-inch Gun M5"
 side = "us"
 at = [3000, 200]
 facing = "north"
+dug_in = true
 order = { task = "defend", pos = [3000, 200] }
 
 [[platform]]
@@ -115,7 +118,7 @@ side = "german"
 at = [2850, 1700]
 facing = "south"
 hatch_open = true
-order = { task = "support_by_fire", pos = [2850, 1700], target = [3000, 200] }
+order = { task = "defend", pos = [2850, 1700] }
 
 [[platform]]
 label = "Panther B2"
@@ -124,7 +127,7 @@ side = "german"
 at = [3150, 1700]
 facing = "south"
 hatch_open = true
-order = { task = "support_by_fire", pos = [3150, 1700], target = [3000, 200] }
+order = { task = "defend", pos = [3150, 1700] }
 
 [outcome]
 kind = "exercise"

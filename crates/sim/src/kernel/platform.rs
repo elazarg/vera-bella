@@ -270,19 +270,21 @@ impl Sim {
         let Some((aim2, h, _target_pl)) = self.mount_aim(who, at) else { return self.refuse(who, "unknown contact") };
         let g0 = self.w.ground_at(pl.pos);
         let muzzle = { let x = pl.to_world(&ty, mt.part, mt.at); V3::new(x.x, x.y, x.z + g0) };
-        // Lead on a vehicle seen moving (docs/21 §2): the layer aims ahead by its crossing speed
-        // times the round's flight time, judged by eye from its motion over the lay (error 30 %
-        // of the lead, 1 sd, drawn per lay; grade D: gunnery manuals taught leads in mils by
-        // apparent speed, FM 17-12, 1943). Before, every gun aimed at a moving vehicle's
-        // present place and missed anything crossing at more than a few m/s.
+        // A vehicle seen moving (docs/21 §2): the layer tracks it in his sight while he lays (its
+        // present place, not the last perception), and the lead he gives it is judged by eye:
+        // the rounds fly in no time here (the ballistics are a ray at the instant of the shot),
+        // so the lead enters only as its error, 30 % of the lead (velocity x flight time at 0.9
+        // MV), 1 sd, drawn per lay (grade D: leads by apparent speed, FM 17-12, 1943). Before,
+        // a gun aimed at where the vehicle was last perceived, up to a second behind: 0 hits in
+        // 40 rounds of Pak 40 and 57 mm at tanks crossing at 600-700 m (drill-atgun-column).
         let aim2 = match _target_pl {
             Some(tp) if self.w.person(who).belief.vehicle(platform_key(tp)).is_some_and(|v| v.visible) && self.w.platform(tp).speed.abs() > 0.5 => {
                 let tpl = self.w.platform(tp);
                 let vel = V2::from_angle(tpl.heading) * tpl.speed;
                 let mv = match &mt.armament { Armament::Gun { .. } => pl.mounts[m].loaded.or(round).map_or(700.0, |r| self.w.catalogue.round(r).muzzle_v.v()), Armament::Mg { weapon, .. } => self.w.catalogue.weapon(*weapon).muzzle_v.v() };
-                let tof = aim2.dist(muzzle.xy()) / (0.9 * mv.max(100.0));
+                let tof = tpl.pos.dist(muzzle.xy()) / (0.9 * mv.max(100.0));
                 let mut r = self.rng(&[tag::PLATFORM, 0x1EAD, pid.0 as u64, m as u64, (pl.mounts[m].laid_since * 10.0) as u64]);
-                aim2 + vel * (tof * (1.0 + r.gauss(0.0, LEAD_ERR)))
+                tpl.pos + vel * (tof * r.gauss(0.0, LEAD_ERR))
             }
             _ => aim2,
         };

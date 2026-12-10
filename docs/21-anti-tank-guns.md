@@ -50,11 +50,12 @@ camouflaged, servers, pushing, shifting since):
   grade D: "about a minute" with a trained detachment) × crew_full / men at their posts, and
   limbering a dug-in gun × 1.5 (getting the spades and the trail out of the pit). Below `min_men`
   (2, 3 for the 3-inch) the clock stops.
-- **Lead.** Any mount firing at a vehicle seen moving aims ahead by its velocity times the
-  round's flight time, with a 30 % (1 sd) error drawn per lay (`LEAD_ERR`, grade D; manuals taught
-  leads by apparent speed, FM 17-12, 1943). This is a kernel change for every vehicle gun: before,
-  all mounts aimed at a moving vehicle's present place, and 40 rounds of Pak 40 and 57 mm at
-  crossing tanks at 600-700 m (7 m/s) all missed.
+- **Lead.** A mount laying on a vehicle seen moving tracks it in the sight: it aims at the
+  vehicle's present place (not the last perception, up to a second old), and the lead the layer
+  gives it enters as an error, 30 % (1 sd, per lay) of velocity × flight time (`LEAD_ERR`, grade
+  D; manuals taught leads by apparent speed, FM 17-12, 1943), because rounds here are rays
+  resolved at the instant of the shot. A kernel change for every vehicle gun: before, 40 rounds of
+  Pak 40 and 57 mm at tanks crossing at 600-700 m (5-7 m/s) all missed (drill-atgun-column, seed 1).
 - **Rate of fire.** The loading time is the mount's `load_s` × a factor of the men at their posts:
   4+ men 1.0, three 1.2, two 1.6, one man alone 3.0 (he loads and lays; grade D, after the 6-pdr
   drill's numbers). The layer is the man in the Gunner billet if he serves, else whoever serves.
@@ -64,14 +65,18 @@ camouflaged, servers, pushing, shifting since):
   `shift_deg_s` × men/full (×0.5 in a pit), the men serving going round with it, until the target
   is within half the carriage's traverse; it cannot fire while shifting. Pak 40: 3°/s with six men, a 90° switch in ~35 s.
 - **Manhandling** (`Act::Drive` while limbered). The men's push: 300 N each sustained (Snook &
-  Ciriello 1991, initial push forces of men for a few metres; grade B), less 40 % at full fatigue,
-  times their mobility (wounds). The resistance: m g (C_rr + slope), C_rr 0.03 road, 0.05 track,
-  0.10 field (Wong 2001, pneumatic tyres on soil, D). Not enough to start it (×1.5 breakaway from
-  rest): it does not move ("too heavy to move here"). Moving, the speed is the power the men can
-  give (half their critical power at 25 % efficiency) over the resistance, at most 1 m/s. Each man
-  is debited the work (docs/19 `book_work`), so a long push tires them. A Pak 40 with six fresh men
-  moves at ~0.6-0.8 m/s across a field; with three it stalls on an upslope; the 3-inch with nine
-  barely moves across a field.
+  Ciriello 1991, push forces men sustain at walking pace; grade B), less 40 % at full fatigue,
+  times their mobility (wounds), and 1.5 times that to start it (their initial force). The
+  resistance: m g (C_rr + upslope), C_rr 0.03 road, 0.05 track, 0.08 grass (Wong 2001,
+  pneumatic tyres; D), × 1.2 to start it from rest. Not enough: it does not move ("too heavy to
+  move here"; the No. 1 brings it into action where it stands after 30 s without headway).
+  Moving, the speed is the power the men give (0.8 of their critical power at 25 % efficiency)
+  over the resistance, at most 1 m/s, and each man is debited the work (docs/19 `book_work`),
+  so a long push tires them. A Pak 40 with six fresh men: ~1,100 N to roll on grass against
+  1,800 N of push, ~0.3 m/s; with three men it does not start, and a 5 % upslope stops six. The
+  3-inch (2.2 t) with nine: ~0.3 m/s on the level. A first version (grass 0.10, the 1.5
+  breakaway on the resistance, half the critical power) left a Pak 40 with six fresh men unable
+  to start on a level field.
 - **Dug in.** A gun placed `dug_in` sits `dug_sink_m` (0.3 m; 0.35 m the 3-inch) down in a
   shallow pit ~6 m across with a 0.25 m parapet, its spoil spread low so the barrel clears it over
   the whole traverse (FM 5-15, 1944: the gun "just clear of the ground"; grade D). Its box and
@@ -137,9 +142,11 @@ Gun crews are persons, so the old rules (HE on infantry, MG at men) still apply 
    mm with a rifle squad beside it; opening range 400 m. Expected (grade D, practice: a concealed gun opening at
    400 m gets one or two tanks before it is found): at least one tank more often than not
    (drills are not in the validation registry; read with `rb run --log`).
-3. `drill-atgun-displace`: a Pak 40 and a 3-inch M5 in the open fire on a side-on target at 900 m
-   and are answered by tank HE from 1 km; with nothing left to shoot they limber up and push back
-   to cover 60 m behind. Reads: time to limber, push speed, men hit, crew staying.
+3. `drill-atgun-displace`: a Pak 40 and a 3-inch M5 in shallow pits (not camouflaged) fire on a
+   side-on target at 900 m; their blast shows them to two tanks 1.5 km off (frontal, beyond what
+   the guns can beat), which answer with HE and MG; with nothing left to shoot, the detachment
+   limbers up and pushes back to cover ~60 m behind. Reads: time to limber, push speed, men hit,
+   crew staying.
 
 Measured numbers: see §7.
 

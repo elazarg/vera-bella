@@ -16,12 +16,16 @@ pub const POST_REACH_M: f64 = 2.5;
 pub const SPADES_OUT_S: f64 = 5.0;
 /// Sustained horizontal push of one man, N (grade B: Snook & Ciriello 1991, Ergonomics 34:1197,
 /// maximum acceptable sustained push forces of men, ~250-350 N at walking pace; the initial,
-/// breakaway force ~1.5 times that).
+/// initial force ~1.5 times that, `BREAKAWAY`). Starting a gun from rest takes `STATIC` times its
+/// rolling resistance (tyres settled into the ground; grade D).
 pub const PUSH_N: f64 = 300.0;
 pub const BREAKAWAY: f64 = 1.5;
-/// Share of a man's critical power he puts into pushing as mechanical work (grade D: half his
-/// sustainable metabolic rate, the rest walking under the load) at muscle efficiency 0.25.
-pub const PUSH_CP_SHARE: f64 = 0.5;
+pub const STATIC: f64 = 1.2;
+/// Share of a man's critical power he puts into pushing as mechanical work (grade D: most of his
+/// sustainable metabolic rate, the rest walking) at muscle efficiency 0.25. Was 0.5 (with
+/// grass at 0.10 and the breakaway on the resistance a Pak 40 with six fresh men did not move
+/// on a level field: drill-atgun-column).
+pub const PUSH_CP_SHARE: f64 = 0.8;
 /// Fastest a gun is run by hand, m/s (grade D: a brisk walk on a road).
 pub const PUSH_MAX_MPS: f64 = 1.0;
 /// Turning the gun while pushing, rad/s (grade D).
@@ -31,7 +35,7 @@ pub const PUSH_TURN_RAD_S: f64 = 0.4;
 /// soft or ploughed ground; Wong, Theory of Ground Vehicles, 2001, ch. 1 and 2).
 pub const CRR_ROAD: f64 = 0.03;
 pub const CRR_TRACK: f64 = 0.05;
-pub const CRR_FIELD: f64 = 0.10;
+pub const CRR_FIELD: f64 = 0.08;
 
 /// Loading slows with fewer men (grade D: the detachment's drill splits laying, loading and the
 /// handing up of rounds; with the layer and a loader alone the loader fetches each round, with
@@ -230,7 +234,7 @@ impl Sim {
             let resist = mass * 9.81 * (crr_at(&self.w.terrain, pl.pos) + slope);
             let force: f64 = srv.iter().map(|&m| { let p = self.w.person(m); PUSH_N * (1.0 - 0.4 * p.physio.fatigue) * p.body.capacities.mobility.clamp(0.0, 1.0) }).sum();
             let power: f64 = srv.iter().map(|&m| PUSH_CP_SHARE * physique::MUSCLE_EFFICIENCY.v() * physique::cp_w(&self.w.person(m).physio)).sum();
-            let need = if pl.speed.abs() < 0.05 { resist * BREAKAWAY } else { resist };
+            let (need, force) = if pl.speed.abs() < 0.05 { (resist * STATIC, force * BREAKAWAY) } else { (resist, force) };
             let v = if n == 0 || force < need { 0.0 } else { (power / resist.max(1.0)).min(PUSH_MAX_MPS) };
             if v == 0.0 {
                 if pl.speed != 0.0 || g.servers != n as u8 || self.w.tick % 200 == 0 {
