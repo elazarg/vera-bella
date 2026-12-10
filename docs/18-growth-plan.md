@@ -289,3 +289,23 @@ later iterations, in this order:
     can overlap. Not changed here: a separation step for every man would change every scenario,
     and close order (files at ~0.55 m frontage, docs/07) needs its own rule; a cheap first step
     would be a per-destination offset in doctrine rather than kernel repulsion.
+- **Running people over: vehicles and horses** (asked 2026-12-10). What exists:
+  - In `kernel/platform.rs` ("Men in its path"), an able man in a moving hull's path is moved
+    aside at once, with no perception, reaction time or movement. The hull halts for a helpless
+    friend, which is truth the driver may not have. Anyone else is crushed (a 20 kJ blunt thorax
+    wound) unless he is in a hole. There is no deliberate overrun and no steering round men.
+  - In `kernel/cavalry.rs` (`ride_down`), a horse above 3 m/s knocks over a lone man, with the
+    injury chance growing with speed. Two men or more make a front the horse refuses.
+
+  Plan:
+  - A dodge act gated by perception (noise, sight), a reaction time and the man's own movement.
+    Prone, wounded, pinned and caught men often cannot dodge.
+  - The driver's field of view, including the periscope blind zone of a buttoned-up driver.
+    He avoids or halts for friends he sees, not for the truth.
+  - Deliberate overruns of known positions (pivoting on a foxhole) as tank doctrine. A pivot can
+    collapse a shallow hole; a deep slit trench protects. Infantry stay down under an overrun
+    (the "tank overrun" training of 1943–44).
+  - Horses shy from men lying down except at the gallop.
+
+  The run-time cost is negligible: the same swept-box check, a few vehicles. The work is in
+  behaviour. Re-check the tank battles afterwards.
