@@ -345,6 +345,8 @@ depth_m = 60                 # across it
 side = "german"              # whose field (his men know it)
 marked = true                # warning signs: read by others within 60 m in sight
 # known = true               # briefed to the other sides from the start
+# surface = true             # laid on top of the ground: the mines are seen within 40 m in sight
+# row = true                 # strung evenly along from-to (a necklace), not scattered in the strip
 mines = [{ type = "S-mine 35", count = 120 }, { type = "Schu-mine 42", count = 60 }]
 
 [[force.man]]

@@ -161,9 +161,13 @@ three tanks were knocked out (accounts differ between bazookas and the 57 mm) an
 failed. Bands (validation.toml, grade C): the bridge holds (attacker fails ≥ 0.5), German tanks
 lost 1.5-3 of 3. Run limit 30 min.
 
-**Mines: TODO.** The anti-tank mine necklace across the road 15-20 m beyond the bridge is not in
-the scenario: the mines subsystem (docs/20-obstacles-engineers.md) did not exist when it was
-built. The TODO is marked in the scenario header.
+**Mines.** The anti-tank necklace across the road 17 m west of the bridge (Dolan: "50-60 feet
+beyond the bridge") is in: eight Tellermine 35 standing in for the Hawkins grenades and captured
+Tellers, strung across the causeway (`row = true`) and lying on the surface (`surface = true`,
+docs/20 §1, §3), so a German crew sees them within 40 m and its driver halts short of them or goes
+round them (docs/20 §4). Historically the lead tank "stopped at the line of mines" and the second
+"wandered to the side of the causeway, trying to avoid the mines" (Historynet, "Capturing the La
+Fière causeway", after Marshall). In the runs so far no tank reaches them (§7).
 
 The R35 and H39 (grade C): cast armour 40-45 mm (quality 0.9), a one-man turret (the commander
 lays, loads and fires the 37 mm and its coaxial MG, whose MAC 31 the MG 34 stands in for), the

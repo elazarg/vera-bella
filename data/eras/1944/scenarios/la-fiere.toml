@@ -23,22 +23,7 @@
 # sides (heavy German mortaring preceded the attacks), the Cauquigny chapel and the 507th's
 # lost hold on the west end, the flooded marsh's depth (wading is modelled as very slow going).
 #
-# TODO(mines, docs/20-obstacles-engineers.md): the anti-tank mine necklace across the road ~15-20 m
-# west of the bridge (Dolan: "50-60 feet beyond the bridge"; Marshall: a string of Hawkins and
-# Teller mines laid on the road) and the broken truck beside it are not in the scenario: the mines
-# subsystem did not exist when this was built. Add `[[map.mine]]`-style entries (whatever docs/20
-# names them) at x 630-635 across the causeway once it does. docs/20's `[[minefield]]` exists in
-# another agent's uncommitted work as of this commit; once it is in HEAD, uncomment (Teller mines
-# as the stand-in for the US Hawkins grenades and captured Tellers on the road; laid on the
-# surface in daylight, visible: Marshall):
-# [[minefield]]
-# label = "mine necklace across the causeway beyond the bridge"
-# from = [628, 400]
-# to = [634, 400]
-# depth_m = 8
-# side = "us"
-# marked = false
-# mines = [{ type = "Tellermine 35", count = 8 }]
+# Mines: the anti-tank necklace beyond the bridge, see [[minefield]] at the end.
 name = "la-fiere"
 order = 44
 title = "La Fière: holding the causeway"
@@ -342,3 +327,23 @@ clear = { side = "defender", within_m = 120 }
 [[outcome.end]]
 result = "time_limit"
 time_up = true
+
+# Mines (docs/20 §3): the necklace of anti-tank mines Co. A drew across the road ~50-60 ft
+# beyond the bridge (Dolan; Marshall: Hawkins grenades and captured Teller mines laid on the road
+# in daylight, beside a broken-down truck pushed across it). Eight Tellermine 35 as the stand-in,
+# strung at even intervals across the causeway (`row`) and lying on the surface (`surface`): the
+# German crews see them within a few tens of metres. The lead tank "stopped at the line of mines"
+# and the second "wandered to the side of the causeway, trying to avoid the mines" (Historynet,
+# "Capturing the La Fière causeway", after Marshall): their halting in front of the bazookas is
+# the crews' doing, not scripted. Placed x 624 (17 m west of the bridge's west end at 640, grade
+# C/D), across the 10 m of crest and shoulders. The truck is left out.
+[[minefield]]
+label = "mine necklace across the causeway beyond the bridge"
+from = [624, 395]
+to = [624, 405]
+depth_m = 1
+side = "us"
+marked = false
+surface = true
+row = true
+mines = [{ type = "Tellermine 35", count = 8 }]

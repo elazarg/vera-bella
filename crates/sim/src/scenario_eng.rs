@@ -62,19 +62,25 @@ pub fn finish(w: &mut World, def: &ScenarioDef) {
     if w.eng.kit.len() < n { w.eng.kit.resize(n, Kit::default()); }
     let mut rng = Rng::stream(w.seed, &[rb_core::rng::tag::SETUP, 0xE161]);
     for (fi, f) in e.minefields.iter().enumerate() {
-        w.eng.fields.push(Minefield { label: f.label.clone(), a: f.a, b: f.b, depth_m: f.depth_m, side: Side(f.side), marked: f.marked });
         let dir = (f.b - f.a).norm();
         let len = f.a.dist(f.b);
+        let total: u32 = f.mines.iter().map(|m| m.1).sum();
+        let mut k = 0u32;
+        let mut at_only = true;
         for (name, count) in &f.mines {
             let ty = w.eng.mine_type(name).unwrap_or_else(|| panic!("minefield {:?}: no mine type {name:?} in pack {}", f.label, pack::current().pack.id));
+            at_only &= w.eng.mine_types[ty as usize].class == MineClass::AntiTank;
             for _ in 0..*count {
-                let pos = f.a + dir * (len * rng.f64()) + dir.perp() * (f.depth_m * (rng.f64() - 0.5));
+                // a row: evenly along the line (a necklace); else scattered in the strip
+                let pos = if f.row { f.a + dir * (len * (k as f64 + 0.5) / total.max(1) as f64) } else { f.a + dir * (len * rng.f64()) + dir.perp() * (f.depth_m * (rng.f64() - 0.5)) };
+                k += 1;
                 w.eng.mines.push(Mine { pos: w.terrain.clamp(pos), ty, field: fi as u16, state: MineState::Live });
             }
         }
+        w.eng.fields.push(Minefield { label: f.label.clone(), a: f.a, b: f.b, depth_m: f.depth_m, side: Side(f.side), marked: f.marked, surface: f.surface, at_only });
         if f.known {
             // charted: the other side's men are told of it in their briefing
-            let m = MineMark { a: f.a, b: f.b, half_w: 0.5 * f.depth_m, at: 0.0, cue: MineCue::Told };
+            let m = MineMark { a: f.a, b: f.b, half_w: 0.5 * f.depth_m, at: 0.0, cue: MineCue::Told, at_only };
             for p in w.persons.iter_mut().filter(|p| p.side.0 != f.side) { p.belief.mines.push(m); }
         }
     }

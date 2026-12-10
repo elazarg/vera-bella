@@ -15,6 +15,9 @@ pub struct EngDef {
 /// signs and a fence or not, holding `mines` (type name of the pack's `[[mine]]`, count),
 /// scattered at random within it (the setup stream of the run). `known` (default false): the
 /// other side's men are told of it in their briefing (a field charted by patrols or air photos).
+/// `surface` (default false): laid on top of the ground (a hasty road block), so the mines are
+/// seen. `row` (default false): strung at even intervals along the line from `from` to `to` (a
+/// necklace, a daisy chain), not scattered in the strip.
 #[derive(Clone, Debug)]
 pub struct MinefieldDef {
     pub label: String,
@@ -24,13 +27,15 @@ pub struct MinefieldDef {
     pub side: u8,
     pub marked: bool,
     pub known: bool,
+    pub surface: bool,
+    pub row: bool,
     pub mines: Vec<(&'static str, u32)>,
 }
 
 pub(super) fn parse(c: &Ctx, t: &'static Table) -> EngDef {
     let mut out = EngDef::default();
     for (mc, m) in c.ok(tables(t, "minefield", "scenario")).unwrap_or_default() {
-        c.only(m, &["label", "from", "to", "depth_m", "side", "marked", "known", "mines"], &mc);
+        c.only(m, &["label", "from", "to", "depth_m", "side", "marked", "known", "surface", "row", "mines"], &mc);
         let r = (|| {
             let mines = read::array(m, "mines", &mc)?.iter().enumerate().map(|(i, v)| {
                 let ctx = format!("{mc}.mines[{i}]");
@@ -46,6 +51,8 @@ pub(super) fn parse(c: &Ctx, t: &'static Table) -> EngDef {
                 side: c.side(read::get(m, "side", &mc)?, &format!("{mc}.side"))?,
                 marked: read::opt_bool(m, "marked", &mc)?,
                 known: read::opt_bool(m, "known", &mc)?,
+                surface: read::opt_bool(m, "surface", &mc)?,
+                row: read::opt_bool(m, "row", &mc)?,
                 mines,
             })
         })();

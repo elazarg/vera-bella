@@ -129,6 +129,8 @@ gap_m = { value = 3.5, unit = "m", grade = "B", source = "FM 5-250 via Wikipedia
 place_s = { value = 40.0, unit = "s", grade = "D", source = "pushing a pre-assembled torpedo under the wire from the prone and fitting the igniter (estimate; no figure found)" }
 fuse_s = { value = 15.0, unit = "s", grade = "D", source = "friction igniter and a short time fuse (estimate; delay unverified)" }
 mine_clear_m = { value = 1.0, unit = "m", grade = "D", source = "pressure mines under or just beside the charge go off (qualitative, Wikipedia); it does not clear a lane reliably" }
+misfire_p = { value = 0.15, unit = "1", grade = "D", source = "estimate, no rate found: friction igniters and time fuse soaked in a wet landing failed often enough to be remembered; of the Dog White Bangalores in Omaha Beachhead (1945) Lambert's failed and had to be re-primed by Schwartz, the 5th Rangers' four fired" }
+reprime_s = { value = 20.0, unit = "s", grade = "D", source = "estimate: crawl to the near end, cut the old fuse, crimp and fit a new igniter, pull" }
 munition = "Bangalore torpedo M1A1, 2 sections"
 mass_kg = { value = 11.8, unit = "kg", grade = "B", source = "[OSI]: 2 x 13 lb" }
 

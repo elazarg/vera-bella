@@ -94,7 +94,9 @@ pub struct MineType {
 
 /// A minefield laid in the scenario (`[[minefield]]`): a strip from `a` to `b`, `depth_m` deep
 /// across the line (centred on it), laid by `side`, with or without warning signs and a fence
-/// along its edges (`marked`).
+/// along its edges (`marked`). `surface`: laid on top of the ground, not buried (a road
+/// necklace laid in haste): the mines themselves are seen (docs/20 §1). `at_only`: every mine in
+/// it is an anti-tank mine (men on foot walk over it unharmed, and know it).
 #[derive(Clone, Debug)]
 pub struct Minefield {
     pub label: String,
@@ -103,6 +105,8 @@ pub struct Minefield {
     pub depth_m: f64,
     pub side: Side,
     pub marked: bool,
+    pub surface: bool,
+    pub at_only: bool,
 }
 impl Minefield {
     pub fn covers(&self, p: V2) -> bool { strip_covers(self.a, self.b, 0.5 * self.depth_m, p) }
@@ -145,8 +149,10 @@ pub enum ToolKind {
     /// A Bangalore torpedo of `sections` joined lengths of `section_m`: pushed into a belt from
     /// its edge (`place_s`), fired (`fuse_s` after he pulls the igniter), it blows a gap `gap_m`
     /// wide along its length and sets off the mines within `mine_clear_m` of it. Its blast and
-    /// fragments are the pack munition `munition`.
-    Bangalore { section_m: Param, sections: u32, gap_m: Param, place_s: Param, fuse_s: Param, mine_clear_m: Param, munition: &'static str },
+    /// fragments are the pack munition `munition`. It fails to fire with chance `misfire_p` (a
+    /// dud igniter or a fuse gone out); then a man crawls back to it and fits a new igniter
+    /// (`reprime_s`), and it fires `fuse_s` after that.
+    Bangalore { section_m: Param, sections: u32, gap_m: Param, place_s: Param, fuse_s: Param, mine_clear_m: Param, munition: &'static str, misfire_p: Param, reprime_s: Param },
     /// A mine detector: sweeps a lane `lane_m` wide at `speed_mps`, finding a metal mine with
     /// chance `p_metal` (`p_other` a wooden or glass one); `lift_s` to mark or lift each find.
     Detector { lane_m: Param, speed_mps: Param, p_metal: Param, p_other: Param, lift_s: Param },
@@ -189,6 +195,9 @@ pub struct EngView {
     pub caught: bool,
     /// A Bangalore of his is placed and lit, firing at this time.
     pub charge_fires_at: Option<Time>,
+    /// A Bangalore that did not go off: his own, or a mate's beside him who is down (its near
+    /// end; he knows: no blast came when it was due).
+    pub failed_charge: Option<V2>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -210,12 +219,14 @@ pub enum Work {
     /// Clearing a lane from `start` to `to` with tool `tool` (a detector, or a probe/bayonet:
     /// `tool` None), held at a find until `lift_until`.
     Clear { start: V2, to: V2, tool: Option<u16>, detector: bool, lift_until: Time },
+    /// Fitting a new igniter to the failed Bangalore lying from `at`, until `until`.
+    Reprime { at: V2, until: Time },
 }
 impl Work {
     pub fn view(&self) -> WorkView {
         match *self {
             Work::Cut { to, .. } => WorkView::Cutting { to },
-            Work::Place { until, .. } => WorkView::Placing { until },
+            Work::Place { until, .. } | Work::Reprime { until, .. } => WorkView::Placing { until },
             Work::Clear { to, detector: true, .. } => WorkView::Sweeping { to },
             Work::Clear { to, .. } => WorkView::Probing { to },
         }
@@ -223,9 +234,10 @@ impl Work {
 }
 
 /// A Bangalore lit: lying from `at` (the belt's edge) toward `to`, `length_m` long, firing at
-/// `fires`; placed by `by` with tool `tool`, into belt `belt`.
+/// `fires`; placed by `by` with tool `tool`, into belt `belt`. `failed`: it did not go off when
+/// due (a misfire), and lies there until a man re-primes it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Charge { pub at: V2, pub to: V2, pub length_m: f64, pub fires: Time, pub by: PersonId, pub tool: u16, pub belt: u16 }
+pub struct Charge { pub at: V2, pub to: V2, pub length_m: f64, pub fires: Time, pub by: PersonId, pub tool: u16, pub belt: u16, pub failed: bool }
 
 /// Engineer acts (`Act::Engineer`). Each is a request the kernel checks (P2).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -239,6 +251,9 @@ pub enum EngAct {
     /// Clear a lane by probing to `to` (prone), or by sweeping with his detector (upright).
     Probe { to: V2 },
     Sweep { to: V2 },
+    /// Fit a new igniter to the failed Bangalore he is at (busy the tool's `reprime_s`; it fires
+    /// `fuse_s` later).
+    Reprime,
     /// Stop engineer work.
     Stop,
 }
@@ -247,11 +262,14 @@ pub enum EngAct {
 
 /// How a man came to believe in mines somewhere.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MineCue { Sign, Blast, Found, Told }
+/// `Seen`: the mines themselves, laid on the surface (docs/20 §1).
+pub enum MineCue { Sign, Blast, Found, Told, Seen }
 
 /// A stretch of ground a man believes mined: within `half_w` of the segment `a`-`b`.
+/// `at_only`: he knows them for anti-tank mines (a man on foot does not set them off, so only a
+/// vehicle keeps off them).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct MineMark { pub a: V2, pub b: V2, pub half_w: f64, pub at: Time, pub cue: MineCue }
+pub struct MineMark { pub a: V2, pub b: V2, pub half_w: f64, pub at: Time, pub cue: MineCue, pub at_only: bool }
 impl MineMark {
     /// A disc round a point (a blast, a find, a report) or the rectangle of a signed field.
     pub fn covers(&self, p: V2) -> bool { if self.a == self.b { p.dist(self.a) <= self.half_w } else { strip_covers(self.a, self.b, self.half_w, p) } }
@@ -277,18 +295,24 @@ pub fn strip_covers(a: V2, b: V2, h: f64, p: V2) -> bool {
 /// Within `h` of the segment `a`-`b` (round ends).
 pub fn strip_covers_round(a: V2, b: V2, h: f64, p: V2) -> bool { point_segment(p, a, b).0 <= h }
 
-/// Is `p` in a believed mined area and in no believed lane?
-pub fn believed_mined(mines: &[MineMark], lanes: &[LaneMark], p: V2) -> bool {
-    mines.iter().any(|m| m.covers(p)) && !lanes.iter().any(|l| l.covers(p))
+/// Is `p` in a believed mined area and in no believed lane (for a man on foot: anti-tank mines
+/// he knows for what they are do not count)?
+pub fn believed_mined(mines: &[MineMark], lanes: &[LaneMark], p: V2) -> bool { believed_mined_by(mines, lanes, p, false) }
+
+/// The same for a man on foot (`vehicle` false) or a vehicle (every mark counts).
+pub fn believed_mined_by(mines: &[MineMark], lanes: &[LaneMark], p: V2, vehicle: bool) -> bool {
+    mines.iter().any(|m| (vehicle || !m.at_only) && m.covers(p)) && !lanes.iter().any(|l| l.covers(p))
 }
 
 /// The first point of the straight way `from`-`to` (sampled each metre) that he believes mined
 /// (outside his believed lanes), with the distance to it.
-pub fn first_mined(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2) -> Option<(V2, f64)> {
+pub fn first_mined(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2) -> Option<(V2, f64)> { first_mined_by(mines, lanes, from, to, false) }
+
+pub fn first_mined_by(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2, vehicle: bool) -> Option<(V2, f64)> {
     if mines.is_empty() { return None }
     let l = from.dist(to);
     let n = (l.ceil() as usize).max(1);
-    (0..=n).map(|i| from.lerp(to, i as f64 / n as f64)).find(|&p| believed_mined(mines, lanes, p)).map(|p| (p, p.dist(from)))
+    (0..=n).map(|i| from.lerp(to, i as f64 / n as f64)).find(|&p| believed_mined_by(mines, lanes, p, vehicle)).map(|p| (p, p.dist(from)))
 }
 
 // ------------------------------------------------------------------ the record
@@ -309,8 +333,10 @@ pub enum EngLog {
     FieldKnown { t: Time, field: u16, side: Side },
     /// A lane cleared and (if `marked`) taped.
     Lane { t: Time, a: V2, b: V2, width_m: f64, side: Side, marked: bool },
-    /// A Bangalore placed at `at` toward `to` by `who`, firing at `fires`.
+    /// A Bangalore placed (or re-primed) at `at` toward `to` by `who`, firing at `fires`.
     Charge { t: Time, at: V2, to: V2, who: PersonId, fires: Time },
+    /// A Bangalore placed by `who` at `at` that did not fire when due.
+    Misfire { t: Time, at: V2, who: PersonId },
     /// Engineer work started or ended by `who` ("cut", "probe", "sweep", "place").
     Work { t: Time, who: PersonId, what: &'static str, start: bool, at: V2 },
 }
@@ -401,13 +427,20 @@ pub enum MineRoute { Through(V2), Halt(V2), Around(V2) }
 pub const HALT_SHORT_M: f64 = 3.0;
 /// Room left round the end of a believed mined strip, m (grade D).
 pub const ROUND_END_M: f64 = 8.0;
+/// In a lane, a man further than this off its axis steers back onto it, m (grade D: the tape
+/// either side of a 1.5 m lane; a file walks its middle).
+pub const LANE_AXIS_M: f64 = 0.3;
 /// A way round is taken when no longer than this times the straight way (grade D).
 pub const ROUND_MAX_F: f64 = 1.6;
 
 /// The way from `from` to `to` given his believed mines and lanes: through a lane that crosses
 /// the believed mined ground (the near end, then the far end), round its end if that is short,
 /// else halt short of it.
-pub fn mine_route(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2) -> MineRoute {
+pub fn mine_route(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2) -> MineRoute { mine_route_by(mines, lanes, from, to, false) }
+
+/// `mine_route` for a man on foot (`vehicle` false) or a vehicle's driver (every mark counts).
+pub fn mine_route_by(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2, vehicle: bool) -> MineRoute {
+    let first_mined = |m: &[MineMark], l: &[LaneMark], a: V2, b: V2| first_mined_by(m, l, a, b, vehicle);
     let Some((hit, d)) = first_mined(mines, lanes, from, to) else { return MineRoute::Through(to) };
     // already in it: no route (the caller probes or freezes)
     if d < 0.5 { return MineRoute::Halt(from) }
@@ -415,33 +448,57 @@ pub fn mine_route(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2) -> M
     // a lane: the one whose near end is nearest, if going through it is not much longer
     let mut best: Option<(f64, V2)> = None;
     for l in lanes {
-        let (near, far) = if from.dist(l.a) <= from.dist(l.b) { (l.a, l.b) } else { (l.b, l.a) };
-        let len = from.dist(near) + near.dist(far) + far.dist(to);
+        // in the lane: its way out is the end nearer the goal; outside it: its mouth is the end
+        // nearer him (a man past the middle of a lane chose the end behind him before, and walked
+        // off the lane's side toward his goal)
+        let inside = l.covers(from);
+        let (near, far) = if inside { if l.a.dist(to) >= l.b.dist(to) { (l.a, l.b) } else { (l.b, l.a) } }
+            else if from.dist(l.a) <= from.dist(l.b) { (l.a, l.b) } else { (l.b, l.a) };
+        let len = if inside { from.dist(far) + far.dist(to) } else { from.dist(near) + near.dist(far) + far.dist(to) };
         if len > 2.5 * direct + 50.0 { continue }
         // the lane must lead toward the goal, and nothing believed mined on the way to its mouth
         if far.dist(to) >= near.dist(to) { continue }
-        if first_mined(mines, lanes, from, near).is_some_and(|(_, dd)| dd > 0.5) { continue }
+        if !inside && first_mined(mines, lanes, from, near).is_some_and(|(_, dd)| dd > 0.5) { continue }
         if best.is_none_or(|b| len < b.0) {
-            // (into its mouth first, close: a lane is a metre or two wide, and a man a metre off its
-            // axis at the mouth would walk beside it)
-            let at = if from.dist(near) <= 0.6 || l.covers(from) { far + (far - near).norm() * 1.0 } else { near };
+            // into its mouth first, close; in it, along its axis: a lane is a metre or two wide,
+            // and a man a metre off its axis walks beside it, on ground nobody swept. Off the
+            // axis he steers back onto it a couple of metres on (grade D).
+            let at = if inside || from.dist(near) <= 0.6 {
+                let ax = (far - near).norm();
+                let s = (from - near).dot(ax);
+                let off = (from - (near + ax * s)).len();
+                if off > LANE_AXIS_M && s + 2.0 < near.dist(far) { near + ax * (s.max(0.0) + 2.0) } else { far + ax * 1.0 }
+            } else { near };
             best = Some((len, at));
         }
     }
     if let Some((_, at)) = best { return MineRoute::Through(at) }
     // round the end of the mark that blocks the way
-    if let Some(m) = mines.iter().find(|m| m.covers(hit)) {
+    if let Some(m) = mines.iter().find(|m| (vehicle || !m.at_only) && m.covers(hit)) {
         let dir = (m.b - m.a).norm();
         let ends = if dir.len2() > 0.0 { [m.a - dir * ROUND_END_M, m.b + dir * ROUND_END_M] } else {
             let side = (to - from).norm().perp();
             [m.a + side * (m.half_w + ROUND_END_M), m.a - side * (m.half_w + ROUND_END_M)]
         };
+        // each end: straight to it, or (a strip whose near corner the straight leg would clip)
+        // by the corner on his side, then the far corner (Omaha: men beside the 44 m fold between
+        // two signed fields halted short of them for good, every way to an end clipping a corner)
+        let n = { let n = dir.perp(); if (from - m.a).dot(n) < 0.0 { n * -1.0 } else { n } };
         let mut way: Option<(f64, V2)> = None;
         for e in ends {
-            let len = from.dist(e) + e.dist(to);
-            if len > ROUND_MAX_F * direct { continue }
-            if first_mined(mines, lanes, from, e).is_some() || first_mined(mines, lanes, e, to).is_some() { continue }
-            if way.is_none_or(|w| len < w.0) { way = Some((len, e)); }
+            let mut cands: Vec<Vec<V2>> = vec![vec![e]];
+            if dir.len2() > 0.0 { let (nc, fc) = (e + n * (m.half_w + 2.0), e - n * (m.half_w + 2.0)); cands.push(vec![nc, e]); cands.push(vec![nc, fc]); }
+            for c in cands {
+                let mut pts = vec![from];
+                pts.extend(c.iter().copied());
+                pts.push(to);
+                let len: f64 = pts.windows(2).map(|w| w[0].dist(w[1])).sum();
+                if len > ROUND_MAX_F * direct { continue }
+                if pts.windows(2).any(|w| first_mined(mines, lanes, w[0], w[1]).is_some()) { continue }
+                // the first waypoint not under his feet (he does not re-pick a corner he is at)
+                let next = c.iter().copied().find(|p| p.dist(from) > 2.0).unwrap_or(to);
+                if way.is_none_or(|w| len < w.0) { way = Some((len, next)); }
+            }
         }
         if let Some((_, e)) = way { return MineRoute::Around(e) }
     }
@@ -454,7 +511,7 @@ mod tests {
     use super::*;
     #[test]
     fn route_halts_short_goes_round_or_through_a_lane() {
-        let m = MineMark { a: V2::new(0.0, 50.0), b: V2::new(200.0, 50.0), half_w: 10.0, at: 0.0, cue: MineCue::Sign };
+        let m = MineMark { a: V2::new(0.0, 50.0), b: V2::new(200.0, 50.0), half_w: 10.0, at: 0.0, cue: MineCue::Sign, at_only: false };
         // halt short: the strip is too long to go round
         match mine_route(&[m], &[], V2::new(100.0, 0.0), V2::new(100.0, 100.0)) {
             MineRoute::Halt(p) => assert!((p.y - 37.0).abs() < 1.1, "{p:?}"),
@@ -473,5 +530,26 @@ mod tests {
             MineRoute::Through(p) => assert!(p.y > 62.0, "{p:?}"),
             r => panic!("{r:?}"),
         }
+        // in the lane past its middle: still out by the end toward the goal, on its axis
+        match mine_route(&[m], &[lane], V2::new(110.0, 55.0), V2::new(100.0, 100.0)) {
+            MineRoute::Through(p) => assert!(p.y > 62.0 && (p.x - 110.0).abs() < 0.01, "{p:?}"),
+            r => panic!("{r:?}"),
+        }
+        // off its axis: back onto it a little further on
+        match mine_route(&[m], &[lane], V2::new(110.6, 45.0), V2::new(100.0, 100.0)) {
+            MineRoute::Through(p) => assert!((p.x - 110.0).abs() < 0.01 && (p.y - 47.0).abs() < 0.01, "{p:?}"),
+            r => panic!("{r:?}"),
+        }
+        // beside a gap between two fields (Omaha's fold): round the near field's end by its corners
+        let west = MineMark { a: V2::new(40.0, 280.0), b: V2::new(178.0, 280.0), half_w: 30.0, ..m };
+        let east = MineMark { a: V2::new(222.0, 280.0), b: V2::new(380.0, 280.0), half_w: 30.0, ..m };
+        match mine_route(&[west, east], &[], V2::new(226.0, 247.0), V2::new(235.0, 350.0)) {
+            MineRoute::Around(p) => assert!(p.x < 222.0, "{p:?}"),
+            r => panic!("{r:?}"),
+        }
+        // anti-tank mines: a man walks on, a vehicle halts
+        let at = MineMark { at_only: true, ..m };
+        assert_eq!(mine_route(&[at], &[], V2::new(100.0, 0.0), V2::new(100.0, 100.0)), MineRoute::Through(V2::new(100.0, 100.0)));
+        assert!(matches!(mine_route_by(&[at], &[], V2::new(100.0, 0.0), V2::new(100.0, 100.0), true), MineRoute::Halt(_)));
     }
 }

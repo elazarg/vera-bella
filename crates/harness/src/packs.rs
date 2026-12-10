@@ -20,6 +20,7 @@ const P1944: PackFiles = &[
     ("scenarios/drill-wire-bangalore.toml", include_str!("../../../data/eras/1944/scenarios/drill-wire-bangalore.toml")),
     ("scenarios/drill-mine-lane.toml", include_str!("../../../data/eras/1944/scenarios/drill-mine-lane.toml")),
     ("scenarios/drill-mine-blunder.toml", include_str!("../../../data/eras/1944/scenarios/drill-mine-blunder.toml")),
+    ("scenarios/drill-tank-mines.toml", include_str!("../../../data/eras/1944/scenarios/drill-tank-mines.toml")),
     ("scenarios/omaha-dog-white.toml", include_str!("../../../data/eras/1944/scenarios/omaha-dog-white.toml")),
     ("scenarios/hedgerow.toml", include_str!("../../../data/eras/1944/scenarios/hedgerow.toml")),
     ("scenarios/drill-squad-us.toml", include_str!("../../../data/eras/1944/scenarios/drill-squad-us.toml")),

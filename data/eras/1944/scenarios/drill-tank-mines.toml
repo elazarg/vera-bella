@@ -1,0 +1,103 @@
+# drill-tank-mines: training field (docs/20 §3-4). Two M4A3(75)W in column drive a farm track
+# into a belt of buried, unmarked Tellermine 35 laid across it (a road block nobody has told them
+# of). A track over a pressure plate breaks (a mobility kill: the track component destroyed, the
+# tank stopped, a crewman hurt one time in five); the blast is seen and heard by the second crew,
+# who now believe the ground round it mined and halt short of it or go round it if that is short
+# (rb-doctrine `tank`, `mine_route_by`). Reads: the lead tank's track kill (`mines_fired` with a
+# vehicle, `pstat` components), where the second tank stops. Format: docs/11, `[[platform]]`
+# docs/14 §4.
+name = "drill-tank-mines"
+order = 335
+title = "Tanks into a mined road"
+subtitle = "Two Shermans, a buried Teller belt across the track"
+section = "drill"
+group = "Obstacles and mines"
+summary = "Training field: two Shermans in column drive into an unmarked belt of buried Teller mines across a track; the lead tank loses a track, the second halts short of the blast"
+
+[gallery]
+limit_s = 300
+seeds = 1
+
+[map]
+size_m = [400, 600]
+cell_m = 4
+relief = "open_field"
+
+[[map.vegetation]]
+label = "farm track"
+where = "abs(x - 200) < 3"
+kind = "road"
+
+# 10 m deep across the track and 30 m either side of it: 30 Tellers in 600 m² (~1 per 20 m²,
+# a road block in depth; densities after the Alamein fields, TTT, D).
+[[minefield]]
+label = "Teller belt across the track"
+from = [170, 330]
+to = [230, 330]
+depth_m = 10
+side = "german"
+mines = [{ type = "Tellermine 35", count = 30 }]
+
+[[force]]
+label = "Range"
+side = "us"
+name = "Range party"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [40, 100]
+facing = "north"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 carbine"
+spare = 30
+at = [40, 100]
+posture = "kneeling"
+
+[[platform]]
+label = "Sherman 1"
+type = "M4A3(75)W"
+side = "us"
+at = [200, 200]
+facing = "north"
+hatch_open = true
+
+[[platform.timetable]]
+at_s = 0
+task = "move"
+to = [200, 520]
+formation = "column"
+fire_at_will = false
+
+[[platform]]
+label = "Sherman 2"
+type = "M4A3(75)W"
+side = "us"
+at = [200, 150]
+facing = "north"
+hatch_open = true
+
+[[platform.timetable]]
+at_s = 0
+task = "move"
+to = [200, 470]
+formation = "column"
+fire_at_will = false
+
+[[platform]]
+label = "Target"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [380, 590]
+facing = "south"
+target = true
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [200, 500]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -19,7 +19,7 @@ pub(crate) fn engineering_json(w: &World) -> Option<String> {
         first = false;
         write!(s, "{{\"belt\":{k},\"kind\":\"{}\",\"a\":[{:.2},{:.2}],\"b\":[{:.2},{:.2}],\"depth_m\":{:.2},\"height_m\":{:.2}}}", esc(sp.kind), o.a.x, o.a.y, o.b.x, o.b.y, o.depth_m, sp.height_m).unwrap();
     }
-    let (mut gaps, mut caught, mut mines, mut found, mut lanes, mut charges, mut work) = (vec![], vec![], vec![], vec![], vec![], vec![], vec![]);
+    let (mut gaps, mut caught, mut mines, mut found, mut lanes, mut charges, mut work, mut misfires) = (vec![], vec![], vec![], vec![], vec![], vec![], vec![], vec![]);
     let mut shown: Vec<Option<f64>> = vec![None; e.fields.len()];
     let mut known: Vec<Vec<String>> = vec![vec![]; e.fields.len()];
     let first_t = |x: &mut Option<f64>, t: f64| { if x.is_none_or(|v| t < v) { *x = Some(t) } };
@@ -36,16 +36,19 @@ pub(crate) fn engineering_json(w: &World) -> Option<String> {
             EngLog::FieldKnown { t, field, side } => { first_t(&mut shown[*field as usize], *t); known[*field as usize].push(format!("[{t:.1},{}]", side.0)); }
             EngLog::Lane { t, a, b, width_m, side, marked } => lanes.push(format!("[{t:.1},{:.2},{:.2},{:.2},{:.2},{width_m:.2},{},{}]", a.x, a.y, b.x, b.y, side.0, *marked as u8)),
             EngLog::Charge { t, at, to, who, fires } => charges.push(format!("[{t:.1},{fires:.1},{:.2},{:.2},{:.2},{:.2},{}]", at.x, at.y, to.x, to.y, who.0)),
+            EngLog::Misfire { t, at, who } => misfires.push(format!("[{t:.1},{:.2},{:.2},{}]", at.x, at.y, who.0)),
             EngLog::Work { t, who, what, start, at } => work.push(format!("[{t:.1},{},\"{what}\",{},{:.2},{:.2}]", who.0, *start as u8, at.x, at.y)),
         }
     }
     let mut fields = vec![];
     for (k, f) in e.fields.iter().enumerate() {
         let Some(from) = shown[k] else { continue };
-        fields.push(format!("{{\"field\":{k},\"label\":\"{}\",\"a\":[{:.2},{:.2}],\"b\":[{:.2},{:.2}],\"depth_m\":{:.2},\"side\":{},\"marked\":{},\"shown_from\":{from:.1},\"known\":[{}]}}",
-            esc(&f.label), f.a.x, f.a.y, f.b.x, f.b.y, f.depth_m, f.side.0, f.marked, known[k].join(",")));
+        // a field laid on the surface: its mines are in plain sight, so they are drawn
+        let surf: Vec<String> = if f.surface { e.mines.iter().filter(|m| m.field as usize == k).map(|m| format!("[{:.2},{:.2}]", m.pos.x, m.pos.y)).collect() } else { vec![] };
+        fields.push(format!("{{\"field\":{k},\"label\":\"{}\",\"a\":[{:.2},{:.2}],\"b\":[{:.2},{:.2}],\"depth_m\":{:.2},\"side\":{},\"marked\":{},\"surface\":{},\"shown_from\":{from:.1},\"known\":[{}],\"mines\":[{}]}}",
+            esc(&f.label), f.a.x, f.a.y, f.b.x, f.b.y, f.depth_m, f.side.0, f.marked, f.surface, known[k].join(","), surf.join(",")));
     }
-    write!(s, "],\"gaps\":[{}],\"caught\":[{}],\"minefields\":[{}],\"mines_fired\":[{}],\"mines_found\":[{}],\"lanes\":[{}],\"charges\":[{}],\"work\":[{}]}}",
-        gaps.join(","), caught.join(","), fields.join(","), mines.join(","), found.join(","), lanes.join(","), charges.join(","), work.join(",")).unwrap();
+    write!(s, "],\"gaps\":[{}],\"caught\":[{}],\"minefields\":[{}],\"mines_fired\":[{}],\"mines_found\":[{}],\"lanes\":[{}],\"charges\":[{}],\"misfires\":[{}],\"work\":[{}]}}",
+        gaps.join(","), caught.join(","), fields.join(","), mines.join(","), found.join(","), lanes.join(","), charges.join(","), misfires.join(","), work.join(",")).unwrap();
     Some(s)
 }

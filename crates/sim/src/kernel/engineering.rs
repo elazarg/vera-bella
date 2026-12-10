@@ -32,6 +32,19 @@ pub const BLAST_SEE_M: f64 = 150.0;
 pub const SIGN_SEE_M: f64 = 60.0;
 /// Height of a warning sign on its picket, m (grade D).
 const SIGN_H_M: f64 = 1.0;
+/// Mines laid on the surface (a road necklace) are seen for what they are within this by day, m
+/// (grade D: a Teller mine is a 32 cm disc 8 cm high [TME]; on a road, from a tank's hatch or a
+/// man standing, a few tens of metres. At La Fière on 6 June the lead tank "stopped at the line
+/// of mines" and the second "wandered to the side of the causeway, trying to avoid the mines"
+/// (Historynet, "Capturing the La Fière causeway", after Marshall's Night Drop): they were seen
+/// in time to stop.)
+pub const SURFACE_SEE_M: f64 = 40.0;
+/// Height of a surface mine above the road, m (TME: the Teller 35 ~8 cm; grade B).
+const SURFACE_H_M: f64 = 0.08;
+/// Half width of the ground a driver keeps off round a row of mines he has seen, m (grade D).
+const SURFACE_KEEP_M: f64 = 1.5;
+/// A mate's Bangalore that failed is taken over by an engineer within this of it, m (grade D).
+const MISFIRE_SEE_M: f64 = 30.0;
 /// White tape of a lane is seen within this by day, m (grade D).
 pub const TAPE_SEE_M: f64 = 50.0;
 /// Least light (fraction of daylight) for the day ranges; below it they shrink with the light's
@@ -92,7 +105,9 @@ pub(super) fn view(w: &World, id: PersonId) -> EngView {
         engineer: w.person(id).billet.traits().engineer,
         work: e.work.get(i).copied().flatten().map(|x| x.view()),
         caught: e.caught_until.get(i).is_some_and(|&u| u > w.t),
-        charge_fires_at: e.charges.iter().filter(|c| c.by == id).map(|c| c.fires).reduce(f64::min),
+        charge_fires_at: e.charges.iter().filter(|c| c.by == id && !c.failed).map(|c| c.fires).reduce(f64::min),
+        // his own dud, or one beside him whose placer is down (he sees his mate hit; an engineer)
+        failed_charge: e.charges.iter().find(|c| c.failed && (c.by == id || (w.person(id).billet.traits().engineer && !w.person(c.by).can_act() && w.person(id).pos.dist(c.at) < MISFIRE_SEE_M))).map(|c| c.at),
     }
 }
 
@@ -138,7 +153,7 @@ impl Sim {
                 let _ = detector;
                 v = v.min(speed);
             }
-            Some(Work::Place { .. }) => return 0.0,
+            Some(Work::Place { .. } | Work::Reprime { .. }) => return 0.0,
             None => {}
         }
         let tr = &self.w.terrain;
@@ -186,6 +201,16 @@ impl Sim {
                 p.posture = Posture::Prone;
                 self.w.eng.log.push(EngLog::Work { t, who, what: "place", start: true, at: pos });
             }
+            EngAct::Reprime => {
+                let Some(c) = self.w.eng.charges.iter().find(|c| c.failed && c.at.dist(pos) <= AT_WIRE_M) else { self.refuse(who, "no failed Bangalore here"); return };
+                let ToolKind::Bangalore { reprime_s, .. } = self.w.eng.tools[c.tool as usize].kind else { return };
+                let at = c.at;
+                self.w.eng.work[i] = Some(Work::Reprime { at, until: t + reprime_s.v() });
+                let p = self.w.person_mut(who);
+                p.move_to = None;
+                p.posture = Posture::Prone;
+                self.w.eng.log.push(EngLog::Work { t, who, what: "reprime", start: true, at: pos });
+            }
             EngAct::Probe { to } | EngAct::Sweep { to } => {
                 let detector = matches!(a, EngAct::Sweep { .. });
                 let tool = if detector { self.w.eng.first(i, |k| matches!(k, ToolKind::Detector { .. })) } else { self.w.eng.first(i, |k| matches!(k, ToolKind::Probe { .. })) }.map(|(k, _)| k);
@@ -207,7 +232,11 @@ impl Sim {
         match r.understood {
             Content::Report(Report::Mines { at, r_m }) => {
                 let b = &mut self.w.person_mut(to).belief;
-                if !b.mines.iter().any(|m| m.a.dist(at) < 5.0 && m.half_w >= r_m * 0.5) { b.mines.push(MineMark { a: at, b: at, half_w: r_m, at: t, cue: MineCue::Told }); self.wake[to.0 as usize] = true; }
+                match b.mines.iter_mut().find(|m| m.a.dist(at) < 5.0 && m.half_w >= r_m * 0.5) {
+                    // he knew it himself: now he knows it has been shouted (he need not shout it)
+                    Some(m) => { if matches!(m.cue, MineCue::Blast | MineCue::Found) { m.cue = MineCue::Told; } }
+                    None => { b.mines.push(MineMark { a: at, b: at, half_w: r_m, at: t, cue: MineCue::Told, at_only: false }); self.wake[to.0 as usize] = true; }
+                }
             }
             Content::Report(Report::Lane { a, b, half_w }) => {
                 let bl = &mut self.w.person_mut(to).belief;
@@ -303,10 +332,26 @@ impl Sim {
                     let far = o.a + o.dir() * s + o.dir().perp() * (side * 0.5 * o.depth_m);
                     let length_m = section_m.v() * sections as f64;
                     let fires = t + fuse_s.v();
-                    self.w.eng.charges.push(Charge { at: near, to: far, length_m, fires, by: who, tool, belt });
+                    self.w.eng.charges.push(Charge { at: near, to: far, length_m, fires, by: who, tool, belt, failed: false });
                     self.w.eng.use_one(i, tool);
                     self.w.eng.log.push(EngLog::Charge { t, at: near, to: far, who, fires });
                     self.w.eng.work[i] = None;
+                }
+                Work::Reprime { at, until } => {
+                    if p.posture != Posture::Prone { self.w.persons[i].posture = Posture::Prone; }
+                    if t < until { continue }
+                    let pos = self.w.persons[i].pos;
+                    if let Some(k) = self.w.eng.charges.iter().position(|c| c.failed && c.at == at) {
+                        let ToolKind::Bangalore { fuse_s, .. } = self.w.eng.tools[self.w.eng.charges[k].tool as usize].kind else { continue };
+                        let c = &mut self.w.eng.charges[k];
+                        c.failed = false;
+                        c.fires = t + fuse_s.v();
+                        c.by = who;
+                        let (a, b, f) = (c.at, c.to, c.fires);
+                        self.w.eng.log.push(EngLog::Charge { t, at: a, to: b, who, fires: f });
+                    }
+                    self.w.eng.work[i] = None;
+                    self.w.eng.log.push(EngLog::Work { t, who, what: "reprime", start: false, at: pos });
                 }
                 Work::Clear { start, to, tool, detector, lift_until } => {
                     if p.move_to != Some(to) && p.pos.dist(to) > 1.0 { self.w.eng.work[i] = None; self.w.eng.log.push(EngLog::Work { t, who, what: "clear", start: false, at: p.pos }); continue }
@@ -333,20 +378,26 @@ impl Sim {
                             self.w.eng.log.push(EngLog::MineFound { t, at: mi.pos, who });
                             self.w.eng.summary.mines_found += 1;
                             if let Some(Work::Clear { lift_until, .. }) = self.w.eng.work[i].as_mut() { *lift_until = t + lift_s; }
+                            let at_only = self.w.eng.fields.get(mi.field as usize).is_some_and(|f| f.at_only);
                             let b = &mut self.w.persons[i].belief;
-                            if !b.mines.iter().any(|x| x.covers(mi.pos)) { b.mines.push(MineMark { a: mi.pos, b: mi.pos, half_w: SUSPECT_M, at: t, cue: MineCue::Found }); }
+                            if !b.mines.iter().any(|x| x.covers(mi.pos)) { b.mines.push(MineMark { a: mi.pos, b: mi.pos, half_w: SUSPECT_M, at: t, cue: MineCue::Found, at_only }); }
                             break
                         }
                     }
                     let p = &self.w.persons[i];
                     if p.pos.dist(to) <= 0.8 {
                         let width = lane;
-                        let marked = self.w.eng.count(i, |k| matches!(k, ToolKind::Tape)) > 0;
-                        let side = p.side;
-                        self.w.eng.lanes.push(Lane { a: start, b: to, width_m: width, side, t, marked, by: who });
-                        self.w.eng.log.push(EngLog::Lane { t, a: start, b: to, width_m: width, side, marked });
-                        self.w.eng.summary.lanes += 1;
-                        self.w.eng.summary.first_lane_s.get_or_insert(t);
+                        // a lane for others only when an engineer cleared it (the breach); an
+                        // ordinary man who probed his own way off mined ground knows his path, and
+                        // that is all (docs/20 §4)
+                        if p.billet.traits().engineer {
+                            let marked = self.w.eng.count(i, |k| matches!(k, ToolKind::Tape)) > 0;
+                            let side = p.side;
+                            self.w.eng.lanes.push(Lane { a: start, b: to, width_m: width, side, t, marked, by: who });
+                            self.w.eng.log.push(EngLog::Lane { t, a: start, b: to, width_m: width, side, marked });
+                            self.w.eng.summary.lanes += 1;
+                            self.w.eng.summary.first_lane_s.get_or_insert(t);
+                        }
                         self.w.eng.work[i] = None;
                         self.w.persons[i].belief.lanes.push(LaneMark { a: start, b: to, half_w: 0.5 * width, at: t });
                     }
@@ -389,8 +440,20 @@ impl Sim {
     /// gap along it, the mines beside it set off.
     fn charges_step(&mut self, rng: &mut Rng) {
         let t = self.w.t;
-        let due: Vec<Charge> = self.w.eng.charges.iter().copied().filter(|c| c.fires <= t).collect();
-        if due.is_empty() { return }
+        if !self.w.eng.charges.iter().any(|c| c.fires <= t && !c.failed) { return }
+        let mut due = vec![];
+        for k in 0..self.w.eng.charges.len() {
+            let c = self.w.eng.charges[k];
+            if c.fires > t || c.failed { continue }
+            let ToolKind::Bangalore { misfire_p, .. } = self.w.eng.tools[c.tool as usize].kind else { continue };
+            // a dud igniter or a fuse gone out: it lies there unfired (docs/20 §2)
+            if misfire_p.v() > 0.0 && rng.chance(misfire_p.v()) {
+                let c = &mut self.w.eng.charges[k];
+                c.failed = true;
+                c.fires = f64::INFINITY;
+                self.w.eng.log.push(EngLog::Misfire { t, at: c.at, who: c.by });
+            } else { due.push(c); }
+        }
         self.w.eng.charges.retain(|c| c.fires > t);
         for c in due {
             let ToolKind::Bangalore { gap_m, mine_clear_m, munition, .. } = self.w.eng.tools[c.tool as usize].kind else { continue };
@@ -522,6 +585,8 @@ impl Sim {
                         .map(|(j, _)| j);
                     if let Some(j) = best { self.w.platforms[k].components[j] = rb_core::platform::CompState::Destroyed; }
                     self.w.platforms[k].move_to = None;
+                    // (a track blown off: it stops within a few metres, not by braking)
+                    self.w.platforms[k].speed = 0.0;
                     self.w.eng.summary.vehicles_mined += 1;
                     if rng.chance(CREW_HIT_P) {
                         let crew: Vec<PersonId> = self.w.platforms[k].crew.iter().flatten().copied().collect();
@@ -542,7 +607,7 @@ impl Sim {
         let t = self.w.t;
         let light = self.w.light.ambient;
         let see = BLAST_SEE_M * (light / DAY_LIGHT).min(1.0).sqrt();
-        let mark = MineMark { a: at, b: at, half_w: SUSPECT_M, at: t, cue: MineCue::Blast };
+        let mark = MineMark { a: at, b: at, half_w: SUSPECT_M, at: t, cue: MineCue::Blast, at_only: false };
         for i in 0..self.w.persons.len() {
             let p = &self.w.persons[i];
             if !p.can_act() { continue }
@@ -562,7 +627,7 @@ impl Sim {
     fn cues(&mut self) {
         let t = self.w.t;
         let light = (self.w.light.ambient / DAY_LIGHT).min(1.0).sqrt();
-        let (sign_m, tape_m) = (SIGN_SEE_M * light, TAPE_SEE_M * light);
+        let (sign_m, tape_m, mine_m) = (SIGN_SEE_M * light, TAPE_SEE_M * light, SURFACE_SEE_M * light);
         let nf = self.w.eng.fields.len();
         if self.eng.known.len() < nf { self.eng.known.resize(nf, [false; 4]); }
         for i in 0..self.w.persons.len() {
@@ -570,19 +635,24 @@ impl Sim {
             let pos = self.w.persons[i].pos;
             for f in 0..nf {
                 let fd = &self.w.eng.fields[f];
-                if !fd.marked || self.w.persons[i].side == fd.side { continue }
+                if !(fd.marked || fd.surface) || self.w.persons[i].side == fd.side { continue }
                 let (d, u) = rb_core::geom::point_segment(pos, fd.a, fd.b);
                 let edge = (d - 0.5 * fd.depth_m).max(0.0);
-                if edge > sign_m { continue }
-                if self.w.persons[i].belief.mines.iter().any(|m| m.cue == MineCue::Sign && m.a == fd.a && m.b == fd.b) { continue }
+                // the signs of a marked field, or the mines themselves lying on the surface
+                let cue = if fd.marked && edge <= sign_m { MineCue::Sign } else if fd.surface && edge <= mine_m { MineCue::Seen } else { continue };
+                if self.w.persons[i].belief.mines.iter().any(|m| matches!(m.cue, MineCue::Sign | MineCue::Seen) && m.a == fd.a && m.b == fd.b) { continue }
                 // the nearest point of its edge in sight
                 let c = fd.a.lerp(fd.b, u);
                 let q = if d > 0.5 * fd.depth_m { c + (pos - c).norm() * (0.5 * fd.depth_m) } else { pos };
                 let tr = &self.w.terrain;
                 let p = &self.w.persons[i];
-                let s = tr.sight(p.eye(tr.ground(p.pos)), q.with_z(tr.ground(q) + SIGN_H_M));
+                let h = if cue == MineCue::Sign { SIGN_H_M } else { SURFACE_H_M };
+                let s = tr.sight(p.eye(tr.ground(p.pos)), q.with_z(tr.ground(q) + h));
                 if edge > 2.0 && (s.blocked || s.transmittance < 0.3) { continue }
-                let mark = MineMark { a: fd.a, b: fd.b, half_w: 0.5 * fd.depth_m, at: t, cue: MineCue::Sign };
+                // (a row of mines on the ground is a strip a few metres deep to a driver: he keeps
+                // a mine's width and a track's off it; grade D)
+                let half_w = if cue == MineCue::Seen { (0.5 * fd.depth_m).max(SURFACE_KEEP_M) } else { 0.5 * fd.depth_m };
+                let mark = MineMark { a: fd.a, b: fd.b, half_w, at: t, cue, at_only: fd.at_only };
                 self.w.persons[i].belief.mines.push(mark);
                 // (a new belief: he decides again now, not at his next scheduled look)
                 self.wake[i] = true;

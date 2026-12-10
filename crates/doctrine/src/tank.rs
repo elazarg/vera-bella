@@ -33,6 +33,9 @@ pub const AP_HOPELESS_M: f64 = 500.0;
 /// A vehicle holding fire (an order without fire at will: an ambush) opens up when enemy
 /// armour comes within this range, m, or when fired on (grade T).
 pub const AMBUSH_M: f64 = 400.0;
+/// A tank halting short of mines it has seen stops this much further back than a man would
+/// (its front ~3 m ahead of its centre; grade D).
+const MINE_HALT_EXTRA_M: f64 = 4.0;
 /// The hatch is shut while fire came in within this many seconds or enemy infantry are within
 /// `HATCH_SHUT_M` (grade T).
 pub const HATCH_SHUT_S: f64 = 30.0;
@@ -520,6 +523,16 @@ impl Crew {
         }
         // Turning the front to an anti-tank gun: a short pivot toward it.
         if let Some(gp) = face_gun { drive_to = Some(obs.map.clamp(v.pos + (gp - v.pos).norm() * 4.0)); self.why = "turn the front to an anti-tank gun"; }
+        // Mines he has seen or been told of (docs/20 §4): the driver goes round them if the way
+        // round is short, else halts short of them (a tank's front some metres ahead of its centre).
+        if let Some(p) = drive_to.filter(|_| !obs.belief.mines.is_empty()) {
+            use rb_core::engineering::{mine_route_by, MineRoute};
+            drive_to = match mine_route_by(&obs.belief.mines, &obs.belief.lanes, v.pos, p, true) {
+                MineRoute::Through(q) => Some(q),
+                MineRoute::Around(q) => { self.why = "round the mines"; Some(q) }
+                MineRoute::Halt(q) => { self.why = "mines ahead: halt"; let d = (q - v.pos).norm(); let q = q - d * MINE_HALT_EXTRA_M; if (q - v.pos).dot(d) > 1.0 { Some(q) } else { None } }
+            };
+        }
         let drive_to = drive_to;
         match drive_to {
 

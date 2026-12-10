@@ -50,7 +50,7 @@ pub fn load(pack: &'static Pack, munitions: &[&str]) -> Result<Engineering> {
         let kind = read::string(t, "kind", &ctx)?;
         let keys: &[&str] = match kind {
             "cutters" => &["rate"],
-            "bangalore" => &["section_m", "sections", "gap_m", "place_s", "fuse_s", "mine_clear_m", "munition"],
+            "bangalore" => &["section_m", "sections", "gap_m", "place_s", "fuse_s", "mine_clear_m", "munition", "misfire_p", "reprime_s"],
             "detector" => &["lane_m", "speed_mps", "p_metal", "p_other", "lift_s"],
             "probe" => &["lane_m", "speed_mps", "p_find", "lift_s"],
             "tape" => &[],
@@ -64,7 +64,10 @@ pub fn load(pack: &'static Pack, munitions: &[&str]) -> Result<Engineering> {
             "bangalore" => {
                 let m = read::string(t, "munition", &ctx)?;
                 if !munitions.contains(&m) { return err(format!("{ctx}.munition: no [[munition]] {m:?}")) }
-                ToolKind::Bangalore { section_m: p("section_m")?, sections: read::int(t, "sections", &ctx)?.max(1) as u32, gap_m: p("gap_m")?, place_s: p("place_s")?, fuse_s: p("fuse_s")?, mine_clear_m: p("mine_clear_m")?, munition: m }
+                ToolKind::Bangalore { section_m: p("section_m")?, sections: read::int(t, "sections", &ctx)?.max(1) as u32, gap_m: p("gap_m")?, place_s: p("place_s")?, fuse_s: p("fuse_s")?, mine_clear_m: p("mine_clear_m")?, munition: m,
+                    // (optional: a pack without them has igniters that never fail)
+                    misfire_p: if t.get("misfire_p").is_some() { p("misfire_p")? } else { Param::new(0.0, "1", rb_core::data::Grade::T, "not given: never fails") },
+                    reprime_s: if t.get("reprime_s").is_some() { p("reprime_s")? } else { Param::new(20.0, "s", rb_core::data::Grade::T, "not given") } }
             }
             "detector" => ToolKind::Detector { lane_m: p("lane_m")?, speed_mps: p("speed_mps")?, p_metal: p("p_metal")?, p_other: p("p_other")?, lift_s: p("lift_s")? },
             "probe" => ToolKind::Probe { lane_m: p("lane_m")?, speed_mps: p("speed_mps")?, p_find: p("p_find")?, lift_s: p("lift_s")? },

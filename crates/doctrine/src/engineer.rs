@@ -37,6 +37,15 @@ pub const WIRE_WAIT_S: f64 = 300.0;
 pub const FREEZE_S: f64 = 10.0;
 /// A believed mine mark this old or newer is shouted to his unit, s (grade D).
 const WARN_S: f64 = 30.0;
+/// A Bangalore that has not gone off when due: he waits this long for a hang-fire before going
+/// back to it, s (grade D: peacetime demolition rules wait 30 min for a safety fuse (FM 5-25);
+/// in combat men went back at once: at Omaha Lambert's igniter failed and Schwartz fixed and
+/// fired it under fire [Omaha Beachhead, 1945]).
+pub const MISFIRE_WAIT_S: f64 = 30.0;
+/// ... and does not fire it again while friends are within this of it, m (grade D: inside the
+/// torpedo's fragment zone in the open; Omaha seed 1 before this rule: a re-fired dud 9 m from
+/// the gap the other torpedo had opened hit nine men going through it).
+pub const MISFIRE_CLEAR_M: f64 = 20.0;
 
 #[derive(Default)]
 pub struct Engineer {
@@ -45,8 +54,12 @@ pub struct Engineer {
     wire_wait: Option<Time>,
     /// Froze on believed mined ground at.
     froze: Option<Time>,
-    /// Mine marks already shouted (their place).
-    warned: Vec<V2>,
+    /// Mine marks already shouted (their place and radius).
+    warned: Vec<(V2, f64)>,
+    /// His Bangalore failed to fire: since when he has known.
+    misfire_since: Option<Time>,
+    /// Failed Bangalores he has given up (a gap is open near them).
+    abandoned: Vec<V2>,
     /// The work he was at at his last decision, and where it began (to shout the lane).
     last_work: Option<(WorkView, V2)>,
     /// The way he cleared or cut, to report: (from, to).
@@ -123,6 +136,42 @@ impl Engineer {
             self.why = match w { WorkView::Cutting { .. } => "cutting the wire", WorkView::Placing { .. } => "placing the Bangalore", WorkView::Probing { .. } => "probing a lane", WorkView::Sweeping { .. } => "sweeping a lane", WorkView::Lifting { .. } => "lifting a mine" };
             return Some(vec![])
         }
+        // a Bangalore that failed to fire (his, or a fallen mate's beside him): wait for a
+        // hang-fire, then crawl back to it and fit a new igniter (the misfire drill)
+        let failed = e.failed_charge.filter(|&at| !broken && me.nerve != NerveState::Pinned && !self.abandoned.iter().any(|a| a.dist(at) < 1.0));
+        // a gap known near it already: the breach is made, the dud is left where it lies (the
+        // rule of a fresh breach, `gap_near`)
+        if let Some(at) = failed {
+            let belt = obs.map.obstacles.iter().enumerate().find(|(_, o)| o.covers_within(at, 3.0));
+            if belt.is_some_and(|(k, o)| gap_near(obs, k, o.frame(at).0)) { self.abandoned.push(at); self.cover = None; }
+        }
+        if let Some(at) = failed.filter(|&at| !self.abandoned.iter().any(|a| a.dist(at) < 1.0)) {
+            let since = *self.misfire_since.get_or_insert(t);
+            if t - since < MISFIRE_WAIT_S {
+                self.why = "Bangalore misfire: waiting";
+                return Some(if me.moving_to.is_some() { vec![Act::Stop] } else { vec![] })
+            }
+            if me.pos.dist(at) > 1.5 {
+                self.why = "Bangalore misfire: back to it";
+                if me.moving_to.is_some_and(|m| m.dist(at) < 1.0) { return Some(vec![]) }
+                let pace = if obs.belief.under_fire_at.is_some_and(|u| t - u < 10.0) { Pace::Crawl } else { Pace::Quick };
+                return Some(vec![Act::Move { to: at, pace }])
+            }
+            // not while friends he sees are near it (going through the wire, say): it would go off
+            // among them (grade D)
+            if obs.belief.friends.iter().any(|f| t - f.at < 10.0 && f.status != rb_core::belief::FriendStatus::Down && f.pos.dist(at) < MISFIRE_CLEAR_M && f.pos.dist(me.pos) > 1.0) {
+                self.why = "Bangalore misfire: friends at the charge, waiting";
+                return Some(vec![])
+            }
+            self.why = "Bangalore misfire: re-priming";
+            if self.cover.is_none() {
+                // a mate's charge: he takes cover as the placer would have
+                let back = obs.map.clamp(me.pos + (me.pos - at).norm() * BACK_M);
+                self.cover = Some((back, at));
+            }
+            return Some(vec![Act::Engineer(EngAct::Reprime), Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::All, content: Content::Command(rb_core::c2::Command::GetDown) }])
+        }
+        self.misfire_since = None;
         // his Bangalore lit: back from it, down
         if let Some(fires) = e.charge_fires_at {
             if let Some((c, _)) = self.cover {
@@ -248,12 +297,22 @@ impl Engineer {
         // shouts
         if me.speaking_until.is_some_and(|s| s > t) { return }
         if let Some((a, b)) = self.lane.take() {
-            acts.push(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::All, content: Content::Report(Report::Lane { a, b, half_w: 1.0 }) });
-            return
+            // (an engineer's breach; a man who probed his own way out keeps it to himself)
+            if me.eng.engineer {
+                // the width he cleared, as he believes it (a gap in wire: a Bangalore's few metres)
+                let half_w = obs.belief.lanes.iter().filter(|l| l.a.dist(a) < 2.0 || l.b.dist(b) < 2.0).map(|l| l.half_w).fold(f64::NAN, f64::min);
+                let half_w = if half_w.is_nan() { 1.0 } else { half_w };
+                acts.push(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::All, content: Content::Report(Report::Lane { a, b, half_w }) });
+                return
+            }
         }
-        let fresh = obs.belief.mines.iter().find(|m| m.cue != MineCue::Told && m.cue != MineCue::Sign && t - m.at <= WARN_S && !self.warned.iter().any(|w| w.dist(m.a) < 5.0));
+        // "Mines!": once for ground he learnt of himself, not again for ground he has already
+        // shouted or has heard shouted (docs/20 §4)
+        let fresh = obs.belief.mines.iter().find(|m| !matches!(m.cue, MineCue::Told | MineCue::Sign | MineCue::Seen) && t - m.at <= WARN_S
+            && !self.warned.iter().any(|&(w, r)| w.dist(m.a) < r.max(5.0))
+            && !obs.belief.mines.iter().any(|o| o.cue == MineCue::Told && o.covers(m.a)));
         if let Some(m) = fresh {
-            self.warned.push(m.a);
+            self.warned.push((m.a, m.half_w));
             acts.push(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::All, content: Content::Report(Report::Mines { at: m.a, r_m: m.half_w }) });
         }
     }
