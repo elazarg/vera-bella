@@ -137,7 +137,7 @@ name = "SCR-625 mine detector"
 kind = "detector"
 lane_m = { value = 1.5, unit = "m", grade = "B", source = "[TTT] enemy mine clearance: one detector and one neutraliser to a 5-ft lane" }
 speed_mps = { value = 0.04, unit = "m/s", grade = "D", source = "100-200 m2/h for a detector team (IEEE Spectrum on the Polish detector, C/D) over a 1.5 m lane: 0.02-0.04 m/s" }
-p_metal = { value = 0.85, unit = "1", grade = "D", source = "estimate: rated to 24 in for an AT mine, 6-12 in in practice; misses in wet or iron-strewn ground" }
+p_metal = { value = 0.95, unit = "1", grade = "D", source = "estimate: a careful sweep finds nearly every metal-cased mine in its lane (rated to 24 in for an AT mine, 6-12 in in practice); misses in wet or iron-strewn ground" }
 p_other = { value = 0.05, unit = "1", grade = "C", source = "wooden and glass mines (Schu-mine, Glasmine) carried too little metal for the SCR-625" }
 lift_s = { value = 60.0, unit = "s", grade = "D", source = "mark it, probe round it, lift or blow it in place (estimate)" }
 mass_kg = { value = 3.4, unit = "kg", grade = "C", source = "7.5 lb as carried (web histories; TM 11-1122 not read)" }

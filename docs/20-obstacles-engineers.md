@@ -162,4 +162,42 @@ existing `events` (Detonation) and hits.
 
 ## 9. Results
 
-(filled in below by the runs of 2026-12-10.)
+Runs of 2026-12-10 (`rb validate --only ...`; drills 12 runs, Omaha 4 runs at 3600 s, 1916 drill 4 runs).
+
+| scenario | metric | value | band | |
+|---|---|---|---|---|
+| drill-wire-bangalore | first_gap_s | 84 | 60-240 (D) | ok |
+| drill-wire-cutters | first_gap_s | 302 | 180-600 (D) | ok |
+| drill-wire-cutters | crossed_share | 0.71 | 0.6-1 (T) | ok |
+| drill-mine-lane | first_lane_s | 1154 | 900-2700 (D) | ok |
+| drill-mine-lane | mine_casualties | 0.50 | 0-0.3 (D) | MISS |
+| drill-mine-blunder | mine_casualties | 1.25 | 0.5-4 (D) | ok |
+| drill-wire-shelling-1916 | gaps_shelled | 29 | 15-60 (C) | ok |
+| drill-wire-shelling-1916 | crossed_share | 1.00 | 0.75-1 (T) | ok |
+| omaha-dog-white | gap_opened | 1.00 | 0.7-1 (B) | ok |
+| omaha-dog-white | mine_casualties | 0.00 | 0-0.5 (C) | ok |
+| omaha-dog-white | crossed_s | 563 | 600-1800 (C) | MISS (early) |
+| omaha-dog-white | attacker_incapacitated | 12.5 | 0-6 (C) | MISS |
+
+What the runs show:
+
+- **Bangalore.** The engineer places it in about 40 s and it fires 15 s later. The squad, halted 20 m short and lying down on the shout, takes no harm. The squad goes through the 3.5 m gap within about 2 minutes.
+- **Cutters.** The engineer cuts a 1 m lane through 3 m of double apron in about 4 minutes of kneeling work. A file 10 m apart is 120 m long, so its tail is still short of the belt when the head reaches the objective; that is why the crossed share is 0.7.
+- **Mine lane.** A detector team takes about 19 minutes to sweep a 1.5 m by 40 m lane. Where a mine is missed, or a man steps off the lane's axis at its mouth, it fires (one man in two runs on average). Men who believe they are in mines freeze and probe out. Each such exit is logged as a lane, and one man can loop between probing and re-entering (open issue 3).
+- **Blunder.** The first Schu-mine stops the file. Everyone within sight or earshot believes there are mines, and about 1.25 men are hurt before they have probed out.
+- **1916 shelling.** 600 rounds of 18-pdr on 100 m of belt cut about 29 separate 2 m lanes, and the section finds one.
+- **Omaha.**
+  - Both Bangalores fire at about 63 s and the gap is always blown.
+  - Mines cost nothing: the signed fields are seen and the platoon goes round them by the fold.
+  - The platoon loses about twice the historical toll. Nearly all of it comes from the single flanking MG 42, whose fire along the beach at 500-700 m is not hidden enough by two HC clouds (the 1944 grass fire and smoke were thicker).
+  - Half the platoon is at the bluff foot slightly early, but the crest pits are not taken in 3600 s: the attack stalls at the rifle pits.
+
+Open issues:
+
+1. The Omaha casualties are too high (MG lethality at long range through smoke). The attack also stalls at the crest pits.
+2. A swept lane still costs about 0.5 men a run (detector misses, lane mouth).
+3. A man probing out of believed mined ground logs a lane, and he can loop: probe out, re-enter, probe out again.
+4. Men repeat the Mines shout.
+5. Bangalore igniters never fail.
+6. Tellermines and the track kill are covered by unit tests only; no vehicle scenario uses them.
+

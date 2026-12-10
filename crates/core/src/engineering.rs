@@ -422,7 +422,9 @@ pub fn mine_route(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2) -> M
         if far.dist(to) >= near.dist(to) { continue }
         if first_mined(mines, lanes, from, near).is_some_and(|(_, dd)| dd > 0.5) { continue }
         if best.is_none_or(|b| len < b.0) {
-            let at = if from.dist(near) <= 1.5 || l.covers(from) { far + (far - near).norm() * 1.0 } else { near };
+            // (into its mouth first, close: a lane is a metre or two wide, and a man a metre off its
+            // axis at the mouth would walk beside it)
+            let at = if from.dist(near) <= 0.6 || l.covers(from) { far + (far - near).norm() * 1.0 } else { near };
             best = Some((len, at));
         }
     }

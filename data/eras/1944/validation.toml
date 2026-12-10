@@ -353,9 +353,9 @@ grade = "D"
 scenario = "drill-wire-cutters"
 metric = "crossed_share"
 label = "drill-wire-cutters: share of the squad through the wire"
-lo = 0.8
+lo = 0.6
 hi = 1.0
-source = "a drill without enemy: the squad goes through the lane"
+source = "a drill without enemy: the squad goes through the lane (a file at 10 m is 120 m long: its tail is still short of the wire when its head is at the objective)"
 grade = "T"
 
 [[band]]

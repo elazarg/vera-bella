@@ -22,7 +22,7 @@
 # Simplifications (grade D): one platoon of the company (the table US platoon, ~40 men) with
 # two men carrying Bangalores (the assault sections' wire-cutting teams; the role `Engineer`
 # here is a man with breaching tools); the igniter failure is not modelled; the German defence
-# is five riflemen in pits on the crest and one MG 42 on the bluff ~350 m to the east firing
+# is five riflemen in pits on the crest and one MG 42 on the bluff ~600 m to the east firing
 # along the road; the smoke of the grass fires is one drifting HC-like cloud over the slope.
 # Not re-enactment: the time to the crest and the losses must come from the breach, the fire
 # and the men's caution about mines.
@@ -35,7 +35,7 @@ group = "Normandy 1944"
 summary = "Omaha Beach, Dog White, 6 June 1944: a C/116th platoon at the sea wall blows the wire with a Bangalore, crosses 150 yd of marsh and climbs the bluff between signed minefields to the lightly held crest"
 
 # The platoon is "on the bluff" when half of it is past the foot of the slope.
-crossing = { from = [0, 230], to = [400, 230], side = "us", share = 0.5 }
+crossing = { from = [0, 230], to = [800, 230], side = "us", share = 0.5 }
 
 [gallery]
 limit_s = 3600
@@ -50,7 +50,7 @@ gap_road = [200, 88]
 # German trenches beyond, the marsh, and the bluff: ~40 m high (130 ft [OB]), its slope from
 # y ~240 to ~330, a fold (a shallow draw) at x ~200 that the climb follows.
 [map]
-size_m = [400, 400]
+size_m = [800, 400]
 cell_m = 4
 relief = "open_field"
 height = "40 / (1 + exp(-(y - 285) / 16)) - 7 * exp(-((x - 200) / 30)^2) / (1 + exp(-(y - 270) / 14))"
@@ -64,7 +64,7 @@ extinction = 0.05
 [[map.wall]]
 label = "timber sea wall"
 from = [0, 70]
-to = [400, 70]
+to = [800, 70]
 height_m = 1.2
 thickness_m = 0.4
 material = "timber"
@@ -73,7 +73,7 @@ material = "timber"
 label = "double apron fence along the promenade road"
 kind = "double_apron"
 from = [0, 84]
-to = [400, 84]
+to = [800, 84]
 
 [[map.trench]]
 label = "empty German trench past the road"
@@ -103,7 +103,7 @@ mines = [{ type = "S-mine 35", count = 140 }, { type = "Schu-mine 42", count = 6
 [[minefield]]
 label = "marsh at the bluff foot"
 from = [250, 225]
-to = [400, 225]
+to = [420, 225]
 depth_m = 20
 side = "german"
 marked = true
@@ -113,18 +113,18 @@ mines = [{ type = "S-mine 35", count = 60 }]
 # of the fold from the German positions to the east (two drifting clouds, grade D).
 [[smoke]]
 kind = "hc"
-at = [150, 290]
-sigma_m = 30
+at = [190, 290]
+sigma_m = 40
 height_m = 15
-centre_depth = 2
+centre_depth = 3
 emit_until_s = 3600
 
 [[smoke]]
 kind = "hc"
-at = [320, 200]
-sigma_m = 35
-height_m = 20
-centre_depth = 3
+at = [600, 240]
+sigma_m = 60
+height_m = 25
+centre_depth = 4
 emit_until_s = 3600
 
 # The platoon of C/116 at the wall, crouched behind it; its order: through the wire and up to
@@ -218,7 +218,8 @@ spare = 60
 at = [250, 340]
 foxhole_cover_m = 0.0
 
-# A flanking MG 42 team on the bluff to the east, firing along the road.
+# A flanking MG 42 team on the bluff ~600 m to the east, firing along the beach and the road
+# (the flanking fire from the strongpoints toward Dog Red [OB]; its place is a guess, grade D).
 [[force]]
 label = "Flanking MG 42"
 side = "german"
@@ -226,7 +227,7 @@ name = "MG 42 team"
 echelon = "team"
 formation = "line"
 interval_m = 3
-at = [390, 310]
+at = [780, 320]
 facing = { toward = "gap_road" }
 quality = "trained"
 order = { task = "defend" }
@@ -235,14 +236,14 @@ order = { task = "defend" }
 role = "MgGunner"
 weapon = "MG 42"
 spare = 1200
-at = [390, 310]
+at = [780, 320]
 foxhole_cover_m = 0.0
 
 [[force.man]]
 role = "MgAssistant"
 weapon = "Kar 98k"
 spare = 60
-at = [392, 308]
+at = [782, 318]
 foxhole_cover_m = 0.0
 
 [outcome]
