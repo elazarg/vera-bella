@@ -269,6 +269,13 @@ later iterations, in this order:
     - Cost: each platform's footprint once a tick, then a distance test per man per platform
       within 10 m (no spatial index: a few dozen platforms at most). Kommerscheidt, 1800 s,
       `rb run --profile`: Movement 2.31 -> 2.46 s of an 89 s kernel (0.2 %).
+    - Paired, 8 seeds, bf22e4f against a331694 (`rb xab`): no metric with |z| >= 3. Kommerscheidt
+      US wounded 27.4 -> 24.8 (z -2.3), the rest |z| < 1.2; La Fière German vehicles knocked
+      out 1.38 -> 1.75 (z 2.0), German wounded 9.8 -> 6.3 (z -2.0); Singling Germans giving
+      themselves up 9.1 -> 11.7 (z 2.6), German incapacitated 66.8 -> 60.4 (z -1.9);
+      drill-atgun-assault none above |z| 1.5 (3 of 8 seeds identical). With ~30 metrics a few
+      |z| ~ 2 come by chance; none repeats across scenarios. Hedgerow (no platforms): state
+      fingerprints identical.
     - Not done: horses (the same step, but no scenario mixes them with vehicles yet), men of
       a unit carried as an Element (coarse, away from the player; P8), and vehicles against
       guns: `platform.rs`'s `cap()` takes the axis along the heading with length L - W, which
