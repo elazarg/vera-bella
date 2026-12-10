@@ -180,6 +180,10 @@ pub fn check(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenari
         }
         if let Some(s) = b.scenario { if !registry.iter().any(|sc| sc.name == s) { errs.push(format!("{:?}: no scenario {s} in the registry", b.label)) } }
     }
+    match rb_data::bands::run_limits(pack) {
+        Err(e) => errs.push(e.to_string()),
+        Ok(ls) => for (s, _) in ls { if !registry.iter().any(|sc| sc.name == s) { errs.push(format!("run_limit: no scenario {s} in the registry")) } },
+    }
     if !bands.iter().any(|b| b.scenario.is_none() && find(b.metric).is_some_and(|m| m.oro_ph)) { return (bands, vec![], errs) }
     let oro = (|| -> Result<Vec<f64>, String> {
         let (oro, oro_t) = rb_data::bands::reference(pack, "oro_ph").map_err(|e| e.to_string())?;
@@ -217,7 +221,11 @@ pub fn run(a: &crate::opts::Opts) {
         }
     };
 
-    let all: Vec<(&'static str, Vec<RunSummary>)> = registry.iter().map(|sc| sc.name).zip(crate::pool::batch_many(a, &registry)).collect();
+    // Run lengths: the pack's `[[run_limit]]` per scenario, unless `--limit` was given.
+    let limits = rb_data::bands::run_limits(pack).unwrap_or_else(|e| fail(e.to_string()));
+    let user_limit = a.cfg.time_limit_s != rb_sim::scenario::ScenarioConfig::default().time_limit_s;
+    let limit = |sc: &rb_sim::scenario::Scenario| if user_limit { None } else { limits.iter().find(|l| l.0 == sc.name).map(|l| l.1) };
+    let all: Vec<(&'static str, Vec<RunSummary>)> = registry.iter().map(|sc| sc.name).zip(crate::pool::batch_many(a, &registry, &limit)).collect();
     let every: Vec<&RunSummary> = all.iter().flat_map(|x| x.1.iter()).collect();
     match &only {
         None => println!("== validation over {} scenarios × {} runs", all.len(), a.runs),

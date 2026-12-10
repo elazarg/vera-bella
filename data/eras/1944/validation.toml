@@ -266,6 +266,14 @@ source = "docs/13 §6.1: 10-80 when US infantry and tanks reach the houses (56 h
 grade = "C"
 
 # Kommerscheidt (held out, docs/13 §6.2): tanks at full scale, infantry halved.
+# Validated over 60 min, as the gallery (was the default 30): since the physique (docs/19) the
+# grenadiers need ~30 min to cross the open slope, so a 30-min run ended as the fight for the
+# village began. A run line of `rb validate` costs ~128 CPU-s here instead of ~64.
+[[run_limit]]
+scenario = "kommerscheidt"
+limit_s = 3600
+source = "docs/13 §6.2: the afternoon's action ran 2-3 h; 60 min matches the gallery replay (scenario [gallery] limit_s)"
+
 [[band]]
 scenario = "kommerscheidt"
 metric = "attacker_fails"

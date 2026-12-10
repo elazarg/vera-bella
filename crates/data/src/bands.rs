@@ -50,6 +50,23 @@ pub fn bands(pack: &'static Pack) -> Result<Vec<Band>> {
     }).collect()
 }
 
+/// Validation run lengths that differ from the default: `[[run_limit]]` entries of
+/// validation.toml (`scenario`, `limit_s`, `source`), as (scenario, seconds). A band is
+/// defined for the run length its scenario is validated at.
+pub fn run_limits(pack: &'static Pack) -> Result<Vec<(&'static str, f64)>> {
+    let Some(v) = pack.root.get("run_limit") else { return Ok(vec![]) };
+    let Some(a) = v.as_array() else { return err("run_limit: expected [[run_limit]] tables") };
+    a.iter().enumerate().map(|(i, v)| {
+        let t = v.as_table().ok_or_else(|| Error(format!("run_limit[{i}]: expected a table")))?;
+        let ctx = format!("run_limit[{i}]");
+        read::only(t, &["scenario", "limit_s", "source"], &ctx)?;
+        read::string(t, "source", &ctx)?;
+        let s = read::num(t, "limit_s", &ctx)?;
+        if s <= 0.0 { return err(format!("{ctx}.limit_s: must be positive")) }
+        Ok((read::string(t, "scenario", &ctx)?, s))
+    }).collect()
+}
+
 /// A reference table of a pack's validation data, e.g. `[oro_ph]`: its `values` with the
 /// table for the rest (bin width, source).
 pub fn reference(pack: &'static Pack, key: &str) -> Result<(Vec<f64>, &'static Table)> {

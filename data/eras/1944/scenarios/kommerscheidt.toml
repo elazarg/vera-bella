@@ -27,7 +27,7 @@ summary = "Kommerscheidt, 4 Nov 1944 (held-out test): three Shermans, bazookas a
 # south of the village (y 1300) after ~30 min, against ~20 min before (e6a92f3), so the 30-min
 # replay ended just as the fight for the village began. Nothing ends the run early: 8/8 seeds
 # reach the time limit before and after, and 4/4 are still undecided at 90 min. The afternoon's
-# action ran two to three hours (docs/13 §6.2). Validation keeps the default 30 min.
+# action ran two to three hours (docs/13 §6.2). Validation runs 60 min too (validation.toml [[run_limit]]).
 limit_s = 3600
 seeds = 1
 

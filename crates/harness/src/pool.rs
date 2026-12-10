@@ -22,9 +22,11 @@ pub(crate) fn threads() -> usize {
         .unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4))
 }
 
-/// `o.runs` seeds from `o.seed0` of every scenario; per scenario, in seed order.
-pub(crate) fn batch_many(o: &super::Opts, scs: &[Scenario]) -> Vec<Vec<RunSummary>> {
+/// `o.runs` seeds from `o.seed0` of every scenario; per scenario, in seed order. `limit`:
+/// a scenario's own run length (s) in place of `o`'s, if any (validation, `[[run_limit]]`).
+pub(crate) fn batch_many(o: &super::Opts, scs: &[Scenario], limit: &dyn Fn(&Scenario) -> Option<f64>) -> Vec<Vec<RunSummary>> {
     let threads = threads();
+    let opts: Vec<super::Opts> = scs.iter().map(|sc| { let mut x = o.clone(); if let Some(l) = limit(sc) { x.cfg.time_limit_s = l; } x }).collect();
     let terrains: Vec<_> = scs.iter().map(|sc| (sc.terrain)()).collect();
     // Heaviest first, by the number of men (a cost estimate; any order gives the same results).
     let men: Vec<usize> = scs.iter().zip(&terrains).map(|(sc, t)| super::experiment(o, sc, o.seed0).sim(t, false).w.persons.len()).collect();
@@ -38,7 +40,7 @@ pub(crate) fn batch_many(o: &super::Opts, scs: &[Scenario]) -> Vec<Vec<RunSummar
             s.spawn(|| loop {
                 let i = next.fetch_add(1, Ordering::Relaxed);
                 let Some(&(sc, seed)) = jobs.get(i) else { break };
-                let (_, r) = super::experiment(o, &scs[sc], seed).run(&terrains[sc], false, false);
+                let (_, r) = super::experiment(&opts[sc], &scs[sc], seed).run(&terrains[sc], false, false);
                 results[sc].lock().unwrap().push(r);
                 if (i + 1).is_multiple_of(50) { eprint!("."); }
             });
