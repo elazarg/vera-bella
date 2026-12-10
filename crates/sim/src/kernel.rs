@@ -965,9 +965,13 @@ impl Sim {
             let az = ground + h;
             let lying_blocks = |c: V2, top: f64| { let s = ((c - p.pos).dot(dir) / range.max(0.1)).clamp(0.0, 1.0); mz + (az - mz) * s < top + 0.15 };
             let blocked = self.w.persons.iter().any(|q| {
-                if q.id == who || q.side != side || q.out_of_action { return false }
+                // A comrade who gave himself up (`out_of_action`) is still a comrade in front of the
+                // muzzle, kneeling with his hands up: he blocks as an upright man. (Before, he was
+                // skipped, and a German fired at the enemy beyond him every 3 s, hitting him 26
+                // times: Brécourt 938cc52 seed 1, 14:27-15:44.)
+                if q.id == who || q.side != side { return false }
                 if (q.pos - p.pos).len2() > 1600.0 { return false }
-                if q.posture == Posture::Prone || q.is_casualty() {
+                if q.posture == Posture::Prone || (q.is_casualty() && !q.out_of_action) {
                     let ax = V2::from_angle(q.facing) * 0.85;
                     let top = self.w.body_span(q).1;
                     (0..=4).any(|i| { let c = q.pos + ax * (i as f64 / 2.0 - 1.0); in_cone(c) && lying_blocks(c, top) })
