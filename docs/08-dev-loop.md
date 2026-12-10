@@ -79,6 +79,30 @@ How it works:
   never pre-empted, since a killed simulation loses its work. Smaller jobs may start ahead of the
   head job when it does not fit (backfill) until it has waited 60 s (`RBQ_BACKFILL_S`). An
   `--exclusive` job stops backfill at once, waits for the running jobs to end, and runs alone.
+- **Optional SSH workers**. Fresh checkouts run locally. Set `RBQ_REMOTES`
+  to a comma-separated list of `host:cpus:mem_mb` entries, or save the list
+  for this checkout with `git config --local rbq.remotes 'worker.example:2:4096'`.
+  Replace the example with your SSH alias and resource limits. The environment
+  takes precedence. `RBQ_REMOTE=none` disables all workers. The daemon reads
+  these settings when it starts. Keep SSH aliases and queue logs private.
+  Published panels use numbered worker labels scoped to each report.
+  - **What runs there:** deterministic rb jobs (`CACHEABLE` minus `ab`) that read nothing but
+    their binary, meaning no `--out`, `--pack`, `--vs` or other paths, and not `--exclusive`.
+    Builds and tests stay here.
+  - **When:** a job goes remote only when it does not fit here, or when backfill is reserved
+    for a waiting job.
+  - **The binary:** rb embeds its packs, so the binary is the only input. It is shipped once
+    per hash to `~/work/rbq/bin/<fnv>/rb`.
+  - **How it runs:** `rbq _remote` runs it over ssh with the job's `RB_*` variables and
+    `RB_THREADS`. A watchdog on the ssh stdin kills the remote rb when the local side ends, so a
+    cancelled job stops there too.
+  - **Reachability**. Unavailable workers are probed periodically.
+  - **Results:** they go to the same result cache as local runs. Remote output was checked
+    identical to a local run of the same job, except the speed line.
+  - **Learning:** a remote job teaches the queue its run time but not its memory. The measured
+    peak is the ssh client's, unless rb prints its own.
+  - `RBQ_REMOTE_DIR` selects the worker's storage directory. The local
+    `rbq status` display includes worker names and CPU allocations.
 - **Result cache.** Deterministic commands (run, batch, validate, cqb, drill, lodcheck, ab,
   trace, facing, fingerprint-one; not with `--out`) are looked up in `~/.cache/rb-runs` under the
   same key as `rb memo` (versioned "rb-cache-key v2": the binary's bytes, the kind, the

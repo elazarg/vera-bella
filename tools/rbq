@@ -22,6 +22,12 @@ Order: highest response ratio next, (waited + expected) / expected x 2^priority 
 expected run time learned per command (mem.json): short jobs go first, and a long one gains rank as it
 waits, so nothing starves. Running jobs are never pre-empted.
 
+Remote pool: deterministic simulation jobs (run, batch, validate, drill, ...; no --out, paths,
+--pack or --exclusive) that do not fit here go to the ssh host RBQ_REMOTE (default "none", which
+turns it off; RBQ_REMOTE_CPUS 2, RBQ_REMOTE_MEM_MB 4096), the binary shipped once by hash to
+~/RBQ_REMOTE_DIR (work/rbq). Unreachable: the job runs here; dropped mid-run: queued again (here
+after a second loss). Cancelling kills the remote process. Results go to the same cache.
+
 A scheduler daemon (one at most: flock) is started by the first command that needs it and exits
 after RBQ_IDLE_S (300) idle seconds. It builds each distinct source once (tools/refbin.sh, after
 a debounce that gathers its jobs), then runs the jobs within a CPU budget (RBQ_CPUS, default
@@ -38,6 +44,7 @@ import json
 import os
 import re
 import resource
+import shlex
 import shutil
 import signal
 import subprocess
@@ -63,6 +70,16 @@ BACKFILL_S = float(os.environ.get("RBQ_BACKFILL_S", 60))  # a job blocked this l
 TICK = 0.3
 TERMINAL = ("done", "failed", "cancelled")
 # rb commands whose standard output depends only on the binary and the arguments.
+# A second pool on another machine (ssh host RBQ_REMOTE; "none" turns it off): deterministic
+# simulation jobs only, the rb binary shipped once by hash (it embeds the packs). Used when the
+# job does not fit here; unreachable or dropped: the job runs here instead (docs/08 §0).
+REMOTE = os.environ.get("RBQ_REMOTE", "none")
+REMOTE_CPUS = int(os.environ.get("RBQ_REMOTE_CPUS", 2))
+REMOTE_MEM_MB = int(os.environ.get("RBQ_REMOTE_MEM_MB", 4096))
+REMOTE_DIR = os.environ.get("RBQ_REMOTE_DIR", "work/rbq")
+REMOTE_PROBE_S = 60
+REMOTE_LOST = 255  # ssh's own failure code: connection refused, dropped, host asleep
+SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4"]
 CACHEABLE = {"run", "batch", "validate", "cqb", "drill", "lodcheck", "ab", "fingerprint-one", "trace", "facing"}
 # rb commands that run a worker pool (pool.rs, gallery, drill, facing, devtools): default cpus.
 PARALLEL = {"batch", "validate", "gallery", "drill", "facing", "fingerprint", "xab", "validate-quick", "lodcheck"}
@@ -420,6 +437,8 @@ class Daemon:
         self.idle_since = now()
         self.last_gc = 0
         self.blocked_since = {}
+        self.rfree = list(range(REMOTE_CPUS)) if REMOTE != "none" else []
+        self.remote_ok, self.remote_probed = False, 0.0
         if not any("wall" in v for v in self.mem.values()):
             self.seed_walls()
         self.log("daemon started", f"pid {os.getpid()}, cpus {CPU_BUDGET} (cores {self.free_cores}), mem {MEM_BUDGET} MB")
@@ -440,6 +459,9 @@ class Daemon:
                     for c in ent.get("cores", []):
                         if c in self.free_cores:
                             self.free_cores.remove(c)
+                    for c in ent.get("rcores", []):
+                        if c in self.rfree:
+                            self.rfree.remove(c)
                     self.log("adopted", self.label(ent))
 
     # -- helpers --
@@ -502,9 +524,10 @@ class Daemon:
             if j and j.get("state") == "done" and j.get("wall") and not j.get("cached"):
                 self.learn(j, j.get("peak_mb"), j["wall"])
 
-    def spawn(self, ent, cmd, cwd, env, outdir, cpus):
-        cores = self.free_cores[:max(1, cpus)]
-        self.free_cores = self.free_cores[len(cores):]
+    def spawn(self, ent, cmd, cwd, env, outdir, cpus, cores=None):
+        if cores is None:
+            cores = self.free_cores[:max(1, cpus)]
+            self.free_cores = self.free_cores[len(cores):]
         e = dict(env)
         e.update(RB_THREADS=str(len(cores)), CARGO_BUILD_JOBS=str(len(cores)))
         with open(os.path.join(outdir, "stderr"), "a") as err:
@@ -518,6 +541,53 @@ class Daemon:
             if c not in self.free_cores:
                 self.free_cores.append(c)
         self.free_cores.sort()
+        for c in ent.pop("rcores", []):
+            if c not in self.rfree:
+                self.rfree.append(c)
+        self.rfree.sort()
+
+    # -- the remote pool --
+    def remote_eligible(self, j, src):
+        """Deterministic rb commands that read nothing but their binary: no --out, no live pack
+        directory, no paths (another binary to compare with, a file), not a timing."""
+        a = j["args"]
+        if REMOTE == "none" or j["kind"] != "rb" or j.get("exclusive") or j.get("no_remote") or not a or not src:
+            return False
+        if a[0] not in CACHEABLE or a[0] == "ab" or not src.get("fnv"):
+            return False
+        return not any(x.startswith(("--out", "--pack", "--vs", "--bin")) or "/" in x for x in a)
+
+    def remote_reachable(self):
+        """Whether the remote host answers (probed at most once a REMOTE_PROBE_S)."""
+        if not self.rfree and not any(j.get("remote") for j in self.running()):
+            return False
+        if now() - self.remote_probed > REMOTE_PROBE_S:
+            self.remote_probed = now()
+            try:
+                ok = subprocess.run([*SSH, REMOTE, "true"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL, timeout=12).returncode == 0
+            except (OSError, subprocess.TimeoutExpired):
+                ok = False
+            if ok != self.remote_ok:
+                self.log(f"remote {REMOTE}: {'reachable' if ok else 'unreachable'}")
+            self.remote_ok = ok
+        return self.remote_ok
+
+    def remote_mem(self):
+        return sum(j.get("mem_est", 0) for j in self.running() if j.get("remote"))
+
+    def start_remote(self, j, src, cpus):
+        d = job_dir(j["id"])
+        rc = self.rfree[:cpus]
+        self.rfree = self.rfree[len(rc):]
+        env = {k: v for k, v in j["env"].items() if k.startswith("RB_") and k != "RB_THREADS"}
+        cmd = [sys.executable, os.path.realpath(__file__), "_remote", src["bin"], src["fnv"], str(len(rc)),
+               json.dumps(env), "--", *j["args"]]
+        j.update(state="running", mem_est=self.estimate(j), bin=src.get("bin"), remote=REMOTE, cpus_remote=len(rc))
+        self.spawn(j, cmd, HOME, os.environ, d, 0, cores=[])
+        j["rcores"] = rc
+        self.save_job(j)
+        self.log(f"job {j['id']} started on {REMOTE} ({len(rc)} cpus): {j['name']}")
 
     def running(self):
         r = [j for j in self.jobs.values() if j["state"] == "running"]
@@ -525,7 +595,7 @@ class Daemon:
         return r
 
     def usage(self):
-        r = self.running()
+        r = [e for e in self.running() if not e.get("remote")]  # the remote pool is counted apart
         return sum(len(e.get("cores", [])) for e in r), sum(e.get("mem_est", 0) for e in r)
 
     # -- sources --
@@ -628,8 +698,26 @@ class Daemon:
         j.update(peak_mb=res.get("peak_mb"), wall=res.get("wall"), cpu_s=res.get("cpu_s"))
         if os.path.exists(os.path.join(job_dir(j["id"]), "cancel")):
             return self.finish(j, "cancelled", res["rc"])
+        if j.get("remote") and res["rc"] == REMOTE_LOST:
+            # The remote host went away (asleep, network): run the job again, here if need be.
+            self.remote_ok, self.remote_probed = False, now()
+            d = job_dir(j["id"])
+            with open(os.path.join(d, "stderr"), "a") as f:
+                f.write(f"rbq: lost {j['remote']} after {res.get('wall', 0):.0f} s; queued again\n")
+            for f in ("result.json", "stdout"):
+                try:
+                    os.remove(os.path.join(d, f))
+                except OSError:
+                    pass
+            for k in ("remote", "pid", "pstart", "cores", "started", "mem_est", "cpus_remote"):
+                j.pop(k, None)
+            j.update(state="queued", requeued=j.get("requeued", 0) + 1, no_remote=j.get("requeued", 0) >= 1)
+            self.save_job(j)
+            self.log(f"job {j['id']} lost on the remote; queued again")
+            return
         if res["rc"] == 0:
-            self.learn(j, res.get("peak_mb"), res.get("wall"))
+            # A remote job's peak is the ssh client's, not rb's: learn its run time only.
+            self.learn(j, None if j.get("remote") else res.get("peak_mb"), res.get("wall"))
             cp = cache_path(j, self.srcs.get(j["source"]["key"], {}).get("fnv", "")) if j["kind"] == "rb" else None
             if cp:
                 try:
@@ -722,10 +810,16 @@ class Daemon:
                     cpus = j["cpus"] = free
             need = self.estimate(j)
             fits = cu + cpus <= CPU_BUDGET and mu + need <= MEM_BUDGET and need <= avail - MEM_RESERVE
-            if not self.running():
-                fits = cu + cpus <= CPU_BUDGET  # alone: always admitted
+            if not any(not e.get("remote") for e in self.running()):
+                fits = cu + cpus <= CPU_BUDGET  # alone here: always admitted
             if any(e.get("exclusive") for e in self.running()) or (j.get("exclusive") and self.running()):
                 fits = False  # an exclusive job runs alone (timings)
+            if (not fits or reserve) and self.remote_eligible(j, src):
+                rcpus = min(cpus, REMOTE_CPUS)
+                if len(self.rfree) >= rcpus and self.remote_mem() + need <= REMOTE_MEM_MB and self.remote_reachable():
+                    self.start_remote(j, src, rcpus)
+                    self.blocked_since.pop(j["id"], None)
+                    continue
             if fits and not reserve:
                 self.start_job(j, src)
                 self.blocked_since.pop(j["id"], None)
@@ -853,6 +947,29 @@ def exec_main(argv):
         pass
     write_json(os.path.join(outdir, "result.json"),
                {"rc": p.returncode, "peak_mb": round(peak, 1), "wall": round(now() - t0, 2), "cpu_s": round(ru.ru_utime + ru.ru_stime, 2)})
+
+
+def remote_main(argv):
+    """_remote BIN FNV THREADS ENVJSON -- ARGS: run `rb ARGS` on the remote host with RB_THREADS
+    and the job's RB_* variables, shipping BIN there first (once per hash). The rb process is
+    killed when this ssh ends (its stdin closes: a cancelled job). Exit REMOTE_LOST if the host
+    cannot be reached or drops."""
+    b, fnv, threads, envj = argv[0], argv[1], argv[2], argv[3]
+    args = argv[5:]
+    rbin = f"{REMOTE_DIR}/bin/{fnv}/rb"
+    ship = (f"test -x {rbin} || {{ mkdir -p {REMOTE_DIR}/bin/{fnv} && cat > {rbin}.tmp$$ && chmod +x {rbin}.tmp$$ "
+            f"&& mv -f {rbin}.tmp$$ {rbin}; }}")
+    with open(b, "rb") as f:
+        r = subprocess.run([*SSH, REMOTE, ship], stdin=f)
+    if r.returncode != 0:
+        sys.exit(REMOTE_LOST)
+    env = dict(json.loads(envj), RB_THREADS=threads)
+    run = " ".join(f"{k}={shlex.quote(v)}" for k, v in env.items()) + " " + shlex.join([rbin, *args])
+    # The watchdog holds the ssh stdin: when the local side ends (cancel), it kills rb.
+    script = (f"exec 3<&0; {run} </dev/null & pid=$!; (cat <&3 >/dev/null; kill $pid 2>/dev/null) </dev/null "
+              f">/dev/null 2>&1 & exec 3<&-; wait $pid; rc=$?; [ $rc = {REMOTE_LOST} ] && rc=254; exit $rc")
+    p = subprocess.Popen([*SSH, REMOTE, "sh", "-c", shlex.quote(script)], stdin=subprocess.PIPE)
+    sys.exit(p.wait())
 
 
 def prep_main(key):
@@ -991,18 +1108,21 @@ def cmd_status():
     srcs = [s for s in (read_json(os.path.join(SRCS, k, "state.json")) for k in (os.listdir(SRCS) if os.path.isdir(SRCS) else [])) if s]
     building = [s for s in srcs if s.get("state") == "building"]
     run = [j for j in live if j["state"] == "running"]
-    est = sum(j.get("mem_est", 0) for j in run) + sum(s.get("mem_est", 0) for s in building)
+    est = sum(j.get("mem_est", 0) for j in run if not j.get("remote")) + sum(s.get("mem_est", 0) for s in building)
+    rcpu = sum(j.get("cpus_remote", 0) for j in run if j.get("remote"))
     cpus = sum(len(j.get("cores", [])) for j in run) + sum(len(s.get("cores", [])) for s in building)
     mi = meminfo()
     la = os.getloadavg()
     print(f"daemon: {'running, pid ' + pidinfo[0] if up and pidinfo else 'not running'}   budget: {cpus}/{CPU_BUDGET} cpus, "
           f"{est}/{MEM_BUDGET} MB   load {la[0]:.1f} {la[1]:.1f} {la[2]:.1f}   memory available {mi.get('MemAvailable', 0)} MB "
-          f"of {mi.get('MemTotal', 0)}, swap used {mi.get('SwapTotal', 0) - mi.get('SwapFree', 0)} MB")
+          f"of {mi.get('MemTotal', 0)}, swap used {mi.get('SwapTotal', 0) - mi.get('SwapFree', 0)} MB"
+          + (f"   remote {REMOTE}: {rcpu}/{REMOTE_CPUS} cpus" if REMOTE != "none" else ""))
     for s in building:
         print(f"  building  {s['label']}  cores {s.get('cores')}  {fmt_dur(now() - s.get('started', now()))}")
     print(f"running ({len(run)}):")
     for j in run:
-        print(f"  {j['id']:>5}  {fmt_dur(now() - j['started']):>8}  cores {','.join(map(str, j.get('cores', [])))}  ~{j.get('mem_est')} MB  {j['name']}  [{j['source']['label']}]")
+        where = f"{j['remote']} x{j.get('cpus_remote')}" if j.get("remote") else f"cores {','.join(map(str, j.get('cores', [])))}"
+        print(f"  {j['id']:>5}  {fmt_dur(now() - j['started']):>8}  {where}  ~{j.get('mem_est')} MB  {j['name']}  [{j['source']['label']}]")
     q = [j for j in live if j["state"] == "queued"]
     print(f"queued ({len(q)}):")
     mem = read_json(os.path.join(HOME, "mem.json"), {})
@@ -1052,6 +1172,8 @@ def main():
     cmd, rest = argv[0], argv[1:]
     if cmd == "_daemon":
         return daemon_main()
+    if cmd == "_remote":
+        return remote_main(rest)
     if cmd == "_exec":
         return exec_main(rest)
     if cmd == "_prep":
