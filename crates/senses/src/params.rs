@@ -86,6 +86,24 @@ pub const CLASS_SIGHT_SMALL_M: Param = Param::new(100.0, "m", Grade::D, "rifle v
 
 /// Smoke transmittance below which a sight line is opaque (Beer-Lambert optical depth ~3).
 pub const SMOKE_OPAQUE: Param = Param::new(0.05, "1", Grade::D, "optical depth 3: screening-smoke criterion; nothing of a man is seen");
+/// A man seen through smoke: his apparent contrast is his inherent contrast times the smoke's
+/// transmittance (Koschmieder's law, the path radiance of sunlit white smoke being about that of
+/// the sky behind it; Middleton, Vision through the Atmosphere, 1952, grade B for the law), and
+/// he is seen only while that is above the eye's threshold contrast for his angular size, which
+/// for small targets rises as the inverse of their area (Ricco's law; Blackwell, "Contrast
+/// thresholds of the human eye", JOSA 36, 1946: daylight thresholds ~0.003-0.005 for large
+/// targets, ~0.02 at 3.6 arcmin, ~0.3 at 0.6 arcmin, 50 % in the laboratory). Threshold
+/// C_th = SMOKE_CONTRAST_INF x (1 + (SMOKE_RICCO_MRAD / x)^2), x = sqrt(frontal area) / range,
+/// mrad (magnified by an optic). So the same cloud that leaves a man 50 m off in plain view (at
+/// least SMOKE_OPAQUE) hides a prone man 650 m off at a transmittance of ~0.25 (Omaha Dog White:
+/// a flanking MG 42 kept its tracks on prone men 650 m off through T ~0.15 of HC smoke for an
+/// hour, docs/20 §9). Nothing changes without smoke.
+pub const SMOKE_MAN_CONTRAST: Param = Param::new(0.4, "1", Grade::D, "inherent contrast of a man in field uniform against grass, sand or the smoke's own luminance, 0.3-0.5 (estimate)");
+pub const SMOKE_CONTRAST_INF: Param = Param::new(0.01, "1", Grade::D, "Blackwell 1946 large-target daylight threshold ~0.004 x a field factor ~2-3 for search outside the laboratory (Middleton 1952; Duntley)");
+/// Light (fraction of daylight) below which a firing man's muzzle flash shows through smoke as a
+/// point source (only its intensity counts) instead of being read as contrast like the man.
+pub const SMOKE_FLASH_LIGHT: Param = Param::new(0.5, "1", Grade::D, "dusk: small-arms flash is faint in daylight (flash-hiders, smokeless powder), plain at dusk and at night; estimate");
+pub const SMOKE_RICCO_MRAD: Param = Param::new(1.8, "mrad", Grade::D, "~6 arcmin: below it Blackwell's thresholds follow Ricco's law (C x area constant); gives ~0.04 at 3.6 arcmin with the field factor");
 
 /// Position error: base, plus fraction of range (1 sd radius), m and 1.
 pub const POS_ERR_BASE_M: Param = Param::new(1.0, "m", Grade::D, "eyeball placement");

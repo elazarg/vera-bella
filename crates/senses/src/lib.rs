@@ -322,6 +322,15 @@ pub fn size_response(posture: Posture, range_m: f64) -> f64 {
     kx / (kx + 1.0)
 }
 
+/// Is a man of `posture` at (effective) range `range_m` seen through smoke of transmittance `ts`:
+/// his apparent contrast (inherent x ts, Koschmieder) above the threshold for his angular size
+/// (Blackwell 1946, Ricco's law; k::SMOKE_MAN_CONTRAST).
+pub fn smoke_contrast_seen(posture: Posture, range_m: f64, ts: f64) -> bool {
+    let x = posture.frontal_area_m2().sqrt() / range_m.max(1.0) * 1000.0;
+    let q = k::SMOKE_RICCO_MRAD.v() / x.max(1e-6);
+    k::SMOKE_MAN_CONTRAST.v() * ts >= k::SMOKE_CONTRAST_INF.v() * (1.0 + q * q)
+}
+
 /// Cues of a tracked enemy (attended: he is looking at him), out of the hot pair loop.
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -902,6 +911,12 @@ impl Look<'_> {
                     x
                 };
                 if ts < k::SMOKE_OPAQUE.v() { if let Some(i) = ix { row.trk[i] = None; } continue }
+                // A man through smoke: his contrast against the eye's threshold for his angular
+                // size (k::SMOKE_MAN_CONTRAST). Firing in the dark, his flash is a point source
+                // and shows through; by day a rifle's flash is faint and what shows is the dust
+                // and smoke of the shot round him, subject to the same rule (k::SMOKE_FLASH_LIGHT).
+                let flash = tgt.firing && tgt.light < k::SMOKE_FLASH_LIGHT.v();
+                if !flash && ts < 1.0 && !smoke_contrast_seen(posture, r / pmag, ts) { if let Some(i) = ix { row.trk[i] = None; } continue }
                 // A muzzle flash is a bright point source: it loses only intensity, whereas a
                 // man's contrast is also washed out by light scattered in the smoke.
                 tau *= if tgt.firing { ts.sqrt() } else { ts };

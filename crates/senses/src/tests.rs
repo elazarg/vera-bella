@@ -1263,3 +1263,20 @@ fn comrades_are_perceived_by_sight_or_hearing_only() {
     for _ in 0..6 { s.perceive(&w, &[], STEP, &mut out); advance(&mut w); }
     assert!(friend_cues(&out, 0, 1).is_some(), "in sight: seen");
 }
+
+/// Seeing a man through smoke (k::SMOKE_MAN_CONTRAST): a cloud that leaves a man near at hand in
+/// view hides a small, distant one (Koschmieder contrast against Blackwell's thresholds).
+#[test]
+fn smoke_hides_a_distant_man_before_a_near_one() {
+    use crate::smoke_contrast_seen as seen;
+    // near: anything short of the opaque criterion
+    assert!(seen(Posture::Prone, 50.0, 0.06));
+    assert!(seen(Posture::Standing, 100.0, 0.06));
+    // a prone man 650 m off: lost through T 0.15, seen through T 0.3
+    assert!(!seen(Posture::Prone, 650.0, 0.15));
+    assert!(seen(Posture::Prone, 650.0, 0.3));
+    // a standing man 650 m off is larger: still seen through T 0.15
+    assert!(seen(Posture::Standing, 650.0, 0.15));
+    // clear air: always
+    assert!(seen(Posture::Prone, 1200.0, 1.0));
+}
