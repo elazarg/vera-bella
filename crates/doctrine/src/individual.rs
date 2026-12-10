@@ -66,6 +66,9 @@ const CUT_MIN_THROW_M: f64 = 3.0;
 /// Grade D: grenade-burst and point-blank range, the distance at which the fight in a trench is
 /// decided (FM 21-100, 1941, trench clearing by bays of ~10 m).
 const CLOSE_ASSAULT_ENEMY_M: f64 = 10.0;
+/// An enemy tank this close, seen this recently, is "on him" for giving up (`tank_on_me`), m, s.
+const TANK_ON_ME_M: f64 = 30.0;
+const TANK_ON_ME_S: f64 = 10.0;
 const CLOSE_ASSAULT_HEARD_S: f64 = 5.0;
 const CLOSE_ASSAULT_ERR_M: f64 = 5.0;
 /// A shaken or broken man withdraws along his trench this far from where he is, away from the
@@ -2359,8 +2362,26 @@ impl Individual {
         if !in_position {
             return false;
         }
-        let Some(enemy) = self.enemy_on_me(obs) else { return false };
+        let Some(enemy) = self.enemy_on_me(obs).or_else(|| Self::tank_on_me(obs)) else { return false };
         !me.capacities.can_walk() || !in_cut(obs.map, me.pos) || self.withdraw_route(obs, enemy).is_none()
+    }
+
+    /// An enemy fighting vehicle (tank, assault gun; not knocked out) seen in the last
+    /// TANK_ON_ME_S within TANK_ON_ME_M of me: a shaken man holding a house or a hole gives
+    /// himself up to it as to infantry on him (`give_up`; docs/23 §4). Singling (docs/13 §6.1):
+    /// the grenadiers in the houses surrendered once the Shermans were at the walls with the
+    /// infantry (56 prisoners); a tank's machine guns and gun at a few tens of metres leave no
+    /// fighting chance to men with rifles. Grade C for the behaviour, D for the distance (a
+    /// tank at the wall of the house or across the street).
+    fn tank_on_me(obs: &Observation) -> Option<V2> {
+        let me = obs.me;
+        obs.belief
+            .vehicles
+            .iter()
+            .filter(|v| !v.knocked_out && v.side.is_some_and(|s| s != me.side) && !v.heard_only && (v.visible || obs.t - v.last_seen <= TANK_ON_ME_S))
+            .map(|v| v.pos)
+            .filter(|p| p.dist(me.pos) <= TANK_ON_ME_M)
+            .min_by(|a, b| a.dist(me.pos).total_cmp(&b.dist(me.pos)))
     }
 
     /// The other half of `give_up`: a shaken or broken man in a trench with the enemy on him and

@@ -64,3 +64,21 @@ known only by sense, the US men in their log-covered holes no longer know at onc
 neighbour is, and the German base of fire and assault platoons no longer refresh one another's
 true positions over the pasture: fewer refusals, more fire reaching the holes, and the ratio is
 back to ~7 (band 4-100 met before and after). See §7 for the refusals themselves.
+
+## 4. Singling: defenders give themselves up to a tank at the wall
+
+**Fault.** Singling's "Germans who gave themselves up" band (5-40 a run, docs/13 §6.1: 56
+historically, halved) was missed at 4.62. `Individual::give_up` needs an enemy "on him": an
+enemy man seen within 10 m (CLOSE_ASSAULT_ENEMY_M). In Singling the US infantry seldom gets that
+close to the houses (hit range median ~70 m); the Shermans do, and their machine guns did most
+of the killing (US hits 84 % by MG), so a shaken grenadier in a house died rather than gave up.
+
+**Fix** (rb-doctrine `Individual::tank_on_me`). An enemy fighting vehicle, not knocked out,
+seen in the last 10 s within 30 m is "on him" for giving up, as an enemy infantryman within
+10 m is; the rest of `give_up` is unchanged (a shaken or worse man holding a position, no way
+out along a trench). Grade C for the behaviour (Singling: the grenadiers in the houses gave up
+once the Shermans were at the walls with the infantry; docs/13 §6.1), D for 30 m and 10 s.
+
+**Measured** (`rb xab`, singling, 8 paired seeds, 8de6e53 → this): Germans who gave themselves
+up 3.25 → 7.5 a run (z 3.0; band 5-40), US rounds fired 128 → 215 (z 3.0), German incapacitated 64.5 → 67.4 (z 1.4), other
+metrics |z| < 2.2.
