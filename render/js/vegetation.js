@@ -492,13 +492,16 @@ function buildVegetation(groundZ, hedges) {
 // Per frame: cull, choose the level of each plant, fill the instance buffer (3D: per variant, in
 // two blocks, full meshes then light meshes) and the impostor batch.
 // Graceful degradation: the full-mesh budget follows the frame time (time between two calls):
-// halved while frames take over 50 ms, grown back by a tenth while under 25 ms. ?veg3d= fixes it.
+// cut by a tenth (by half when a frame takes over 200 ms) while frames take over 50 ms, grown back
+// while under 25 ms. ?veg3d= fixes it.
 const ADAPT = { last: 0, ema: 0, k: 1, fixed: Q.has('veg3d') };
 function adapt() {
   const now = performance.now(), dt = ADAPT.last ? now - ADAPT.last : 0; ADAPT.last = now;
-  if (!dt || dt > 2000 || ADAPT.fixed) return; // first frame, or the tab was away
+  if (!dt || ADAPT.fixed) return;
+  if (document.hidden || dt > 20000) { ADAPT.last = 0; return; } // the tab was away
   ADAPT.ema = ADAPT.ema ? ADAPT.ema * 0.8 + dt * 0.2 : dt;
-  if (ADAPT.ema > 50) ADAPT.k = Math.max(0.05, ADAPT.k * 0.9); else if (ADAPT.ema < 25) ADAPT.k = Math.min(1, ADAPT.k * 1.05 + 0.01);
+  if (ADAPT.ema > 50) ADAPT.k = Math.max(0, ADAPT.k * (dt > 200 ? 0.5 : 0.9) - (ADAPT.k < 0.08 ? 0.02 : 0)); // very slow (software GL): impostors only within a few frames
+  else if (ADAPT.ema < 25) ADAPT.k = Math.min(1, ADAPT.k * 1.05 + 0.01);
 }
 function vegPreFrame() {
   if (!V || !VEG.on) return;
