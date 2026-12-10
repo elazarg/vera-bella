@@ -4,8 +4,7 @@ The replays the viewer's browser lists (`render/index.html`, key `G`). The JSON 
 generated and not committed. Regenerate them from the repository root:
 
 ```
-cargo build --release -p rb-harness
-target/release/rb gallery --out render/gallery
+tools/rbq run -q -- gallery --out $PWD/render/gallery
 ```
 
 This writes one replay per run and the manifest `index.json` (format: `render/SCHEMA.md`,
@@ -13,8 +12,15 @@ This writes one replay per run and the manifest `index.json` (format: `render/SC
 vignettes with 2 seeds each), every close-combat exercise and training drill (1 seed each), and
 one drill under umpire casualties. Options: `--runs-per N` seeds per battle, `--seed0 N` first
 seed, `--hz N` track rate, `--thin S` quiet-stretch sampling, and the usual variant flags
-(`--us-green`, `--pack DIR`, ...). Remove old `*.json` files first if the set shrinks: files the
-manifest does not list are not shown.
+(`--us-green`, `--pack DIR`, ...).
+
+Each refresh is a generation. Replay files carry its tag (`bocage-s1.g<tag>.json`), and
+`index.json` is swapped in one rename only after every pack has succeeded. A failed refresh
+leaves the previous index and its files intact. The previous generation is kept readable while
+it may be in use; older ones and leftovers of failed refreshes are removed at the next publish.
+Untagged files from the old layout are never removed automatically. Don't run two refreshes into
+one directory at once. To publish or copy the gallery, take `index.json` and the files its entries
+list, not `*.json`, which would include the previous generation.
 
 To view, serve `render/` over HTTP (the page fetches the files) and open `index.html`:
 
@@ -22,5 +28,5 @@ To view, serve `render/` over HTTP (the page fetches the files) and open `index.
 python3 -m http.server -d render 8000    # http://localhost:8000/
 ```
 
-`?replay=gallery/<file>` opens one replay directly; `?gallery=<url>` points the browser at
+`?replay=gallery/<file>` opens one replay directly (the tagged name, from `index.json`); `?gallery=<url>` points the browser at
 another manifest.

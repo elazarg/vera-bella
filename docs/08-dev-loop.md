@@ -54,8 +54,9 @@ How it works:
   `tools/refbin.sh` (clean copy of the commit plus the snapshot of the `--with` files, its own
   target directory under `~/.cache/rb-ref`, one build at a time), after a debounce of 3 s from
   the newest job of that source (at most 15 s from the oldest) to gather the jobs that come
-  together; then all its jobs run. A build takes 4 of the budget's cores (`CARGO_BUILD_JOBS`,
-  `RBQ_BUILD_CPUS`). A source already built (`~/.cache/rb-ref/bin`) needs no build.
+  together; then all its jobs run. A build takes the free cores, at least 1 and at most 4
+  (`CARGO_BUILD_JOBS`, `RBQ_BUILD_CPUS`); a test takes the free cores, at least 2, so neither waits
+  behind a long validate. A source already built (`~/.cache/rb-ref/bin`) needs no build.
 - **CPU budget**: By default the queue leaves one core free, with at least one for jobs. Set `RBQ_CPUS` to override this. Each job is pinned
   to its own cores (CPU affinity) and gets `RB_THREADS` = its cpus: `rb`'s worker pools
   (`pool::threads()`) use exactly that many threads, and older binaries do too because
@@ -72,7 +73,9 @@ How it works:
   once, waits for the running jobs to end, and runs alone.
 - **Result cache.** Deterministic commands (run, batch, validate, cqb, drill, lodcheck, ab,
   trace, facing, fingerprint-one; not with `--out`) are looked up in `~/.cache/rb-runs` under the
-  same key as `rb memo` (hash of the binary's bytes and the arguments; a run with `--pack DIR`
+  same key as `rb memo` (versioned "rb-cache-key v2": the binary's bytes, the kind, the
+  effective `RB_WIP` setting and the arguments, one implementation each in `tools/rbq` and
+  `harness/devtools.rs` checked against `tools/cache-key-fixture.tsv`; a run with `--pack DIR`
   is never cached, since the directory can change while it runs) and stored there after success: an identical job returns at once, without a slot.
 - **Tests** (`rbq test`): `tools/refbin.sh --test` syncs the clean copy and runs `tools/test.sh`
   on it under the reference lock (the tests read data files from the copy), with the whole budget.
@@ -258,8 +261,12 @@ With other agents active, everything CPU-heavy goes through the queue (§0):
    chrome-headless-shell from `~/.cache/ms-playwright`, sandbox on, SwiftShader WebGL;
    `--port N` for parallel runs, `--root DIR` to serve another copy of the viewer), with the
    replay written by `tools/rbq run --with <files> -- gallery --out DIR` or `replay --out FILE`.
-7. Commit: `tools/commit.sh -m MSG <your files>` (refuses if anything else is staged, builds
-   HEAD + your files, commits only them). Calibration changes: a full
+7. Commit: `tools/commit.sh -m MSG <your files>`. It writes one candidate commit (HEAD plus
+   your files as they are, deletions included) from a private index, builds that commit, runs
+   `rb check-pack` on that commit's own copy of each touched pack, and lands exactly that commit
+   only if HEAD has not moved (`git update-ref HEAD NEW OLD`). If HEAD or one of your files moved
+   meanwhile, it says which and rechecks, up to 5 times. Others' staged or unstaged changes are
+   neither committed nor a reason to refuse (fixture: `tools/test-commit.sh`). Calibration changes: a full
    `tools/rbq run --with <files> -- validate --runs 48` first.
 
 Alone on the machine, the commands of §1–8 can be run directly as written.
