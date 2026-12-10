@@ -921,3 +921,52 @@ garden's fire at the chain, carried 100 m through the wood: the forest going thi
 trunks in a wood would take some of these, an open issue. Maida: identical (`rb fingerprint --scenario maida-1806` against 7138af2, 3 of 3 runs IDENTICAL):
 its formed bodies have no light company, so no screen, no support and no loose order.
 
+
+**Committing the supports, and trunks that stop balls (December 2026).** Two gaps left above:
+nothing launched the supports, and a ball crossed any width of wood untouched.
+
+- *The supports committed* (rb-doctrine `close_order::skirmish`, `Formed::commit`; data
+  `[doctrine.french.close_order.skirmish]` `commit_s` = 180 s, grade D, and the word `commit` = 11).
+  The battalion's commanding officer, who waits with his supports, commits them when the fight in
+  front has gone on for `commit_s` while he holds them and without a lull of `reform_quiet_s` (the
+  quiet on which the supports would go on anyway: the screen is held up, not through). On his word
+  every officer of a support stops holding his company (it no longer halts for fire in front),
+  falls in if his men lay down, and goes on to the briefed goal at the ordinary step; within the
+  drill's `charge_pace_m` the column takes the charge step as any advancing column (Siborne
+  ch. X p. 376, the skirmishers *and supports*; Foy's and Bachelu's columns later in the day).
+  Maida has no screen, so no supports and no commit.
+- *Trunks* (rb-core `Terrain::stems_at`, rb-effects ballistics). A cell whose going the scenario
+  describes (`[[map.vegetation]] kind`) with stems (forest: 4.5 m spacing, 35 cm trunks; orchard
+  9 m, 25 cm; brush, plantation, hedgerow their own) is a field of trunks below the vegetation's
+  height, struck as the stems of a hedge are (`HedgeWood::draw`: Poisson with mean
+  n·(d + calibre)·path per 7.5 m flight step; each strike costs the round the chord of wood it
+  crosses against `Material::Timber`, and turns it by `STEM_DEFLECT` per strike). Cells whose going
+  is inferred from height and extinction keep the law of before (they stop nothing), so only
+  scenarios that name a kind change: hougoumont-1815 and -wall (the wood, the apple row, the great
+  orchard), and in the 1944 pack kommerscheidt, la-fiere, singling, singling-lite and
+  drill-tank-range (fingerprint below). Impact-fuzed rounds pass (no tree bursts: open issue).
+
+Measured (`rb validate --only ... --era napoleonic`; main file 2 runs at `--limit 900`, the wall
+4 runs; before = e2bce85, after = bb7213e):
+
+| band | before | after |
+|---|---|---|
+| hougoumont-1815: garden entered (0–0.10) | 0.00 ok | 0.00 ok |
+| hougoumont-1815: defender breaks (0.50–1.00) | 0.00 MISS | 0.00 MISS |
+| hougoumont-1815: sustained melee (0–0.20) | 0.00 ok | 0.50 MISS |
+| hougoumont-1815: loss ratio (1.5–20) | 14.79 ok | 14.08 ok |
+| hougoumont-1815: attacker K+W share (0.05–0.40) | 0.23 ok | 0.42 MISS |
+| hougoumont-1815-wall: garden entered (0–0.10) | 0.00 ok | 0.00 ok |
+| hougoumont-1815-wall: sustained melee (0–0.20) | 0.00 ok | 0.00 ok |
+| hougoumont-1815-wall: attacker K+W share (0.05–0.40) | 0.30 ok | 0.14 ok |
+| hougoumont-1815-wall: loss ratio (2–30) | 8.91 ok | 3.36 ok |
+
+Seed 1 (900 s): both commanding officers give the commit at 3:03, the companies repeat it, and
+the columns take the charge step at 3:31-3:34; the Nassau companies counter-charge at 5:18 and
+5:54. The garrison still does not break, and now there is a melee in one run of two, because the
+French screen hardly fires: 369 rounds against the Nassauers' 4379 in seed 1 (0 rounds in the
+first 300 s before this change as well). The chain halts on the wood's edge and does not mark the
+Nassauers a few metres inside it (sight through the wood and its smoke, 4aa96e7), so the columns
+go in against a garrison nobody has shaken. That is the open gap; the commit is not tuned to hide
+it. The wall file's French losses halve because trunks of the orchard and wood now stop the
+overs that carried through to the supports.

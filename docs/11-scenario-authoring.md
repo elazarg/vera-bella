@@ -267,6 +267,15 @@ on_code = "FallBack"         # when the side's whistle code for that command is 
 # id = 3102, issued_s = 2    # order id and time of issue (default 1000 × (k + 1) + unit index, and k)
 ```
 
+A superior's word to formed bodies: a written-out force (an officer over battalions, with no men
+of the ranks) holding `task = "word"` with `word` one of `halt`, `forward`, `form`, `line`,
+`square` gives that word of the close-order drill by voice to the units under him, once, when its
+trigger is met (rb-core `Task::Word`, rb-doctrine `close_order::superior`). A formed body is put
+under him with `under = "<his force's label>"` on the formed force: its staff becomes a sub-unit
+of his unit and he is its commanding officer's superior (Quatre Bras: the Prince of Orange's
+"form line" to the 69th, docs/22 §6). A commanding officer holds a superior's `line` as an order
+to stand in line until he judges horse too close.
+
 `on_code` takes a command of the side's signal plan (`GetDown`, `FollowMe`, `OpenFire`,
 `CeaseFire`, `Advance`, `FallBack`, `Rally`, `ShiftFire`, `OnMe`, `Halt`, `Forward`): a code
 word or whistle signal heard by the unit. A leader holding a timetabled `withdraw` signals it

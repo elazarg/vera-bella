@@ -163,9 +163,45 @@ as mounted: seen as such (`PersonCues::mounted` at posture range), carried into 
 of the 5e Lanciers (~270) come through it on them. Siborne and Anton: the lancers, at first taken
 for Brunswickers, struck the 42nd as it formed a rallying square with its flank companies running
 in; lancers who got inside as it closed were bayoneted; Macara and three other commanding officers
-fell within minutes; the 42nd held. **quatre-bras-1815-69th**: the 69th (~530) in line (the Prince
-of Orange's order, the scenario's), two squadrons of the 8e Cuirassiers come through the rye on
-its right flank; Siborne p. 178: ridden through, a colour taken (by Lami of the 8e Cuirassiers).
+fell within minutes; the 42nd held. **quatre-bras-1815-69th**: the 69th (~530) in line, two
+squadrons of the 8e Cuirassiers come through the rye on its right flank; Siborne p. 178: the 69th
+had begun to form square when the Prince of Orange ordered it back into line; ridden through, a
+colour taken (by Lami of the 8e Cuirassiers).
+
+**The Prince's order** (December 2026). The Prince of Orange is a person in the scenario, a
+written-out force of one man ~40 m behind the 69th's centre (on foot: a mounted officer would be
+drilled as a horseman), and the 69th is `under` him (its staff is a sub-unit of his unit, so he is
+its commanding officer's superior). His order is authored data, `order = { task = "word",
+word = "line" }` (rb-core `Task::Word`): he gives the square drill's word `line` by voice to the
+units under him once, at the start (rb-doctrine `close_order::superior`). Nothing else of the
+outcome is authored. The commanding officer hears it as his superior's word, repeats it to his
+companies as any word, and holds it as an order to stand in line (`square::State::ordered_line`):
+he does not form square when he sees horse within `threat_m`, but only when he judges it too close:
+horse within `rally_m` (where a captain forms square without waiting for a word), or within
+`threat_m` once his own nerve has gone (his fear of the horse, rb-senses `cavalry_fear`, has
+pinned or shaken him). His captains are not bound by it: each still forms a rallying square of
+his company with horse within `rally_m` of it. A standing order here, where historically it
+countermanded a square already begun; the word arrives in the same way at any time if authored
+with `at_s`. Seed 1: the Prince's word at 0 s, repeated by the Lt-Col and his ten captains by
+1.5 s; the cuirassiers out of the rye at ~2 min; the right-flank captains form rallying squares
+from 1:58 as the horse comes within 150 m of each, the Lt-Col gives "form square" at 2:10.5; the
+horse is among the companies from 2:20 while they close.
+
+Measured, 16 runs (before e2bce85, after the Prince's order):
+
+| band | before | after |
+|---|---|---|
+| quatre-bras-1815-69th: a colour taken (0.30–1.00) | 0.12 MISS | 0.00 MISS |
+| quatre-bras-1815-69th: men ridden down per man (0.05–0.60) | 0.11 ok | 0.47 ok |
+| quatre-bras-1815-69th: 69th killed and wounded (0.05–0.50) | 0.07 ok | 0.19 ok |
+| quatre-bras-1815: 42nd breaks / K+W / colour | 0.00 / 0.13 / 0.06 ok | unchanged |
+
+The order does what it should to the battalion (caught in line, ridden through: four times the
+men ridden down, nearly three times the loss), but no colour is taken: the horse comes in on the
+flank companies, which form their own rallying squares at `rally_m`, and does not reach the
+colour party with the Lt-Col at the centre (in seed 1 neither ensign is touched). The cuirassiers'
+"success" falls from 88 % to 0 %. Open: what carries the horse through to the centre (the
+squadrons' aim at the colours, or the companies' squares breaking up), not a tuning of this order.
 
 A colour is modelled as its ensigns: a subaltern of a battalion's staff (`PlatoonSergeant` of the
 unit with companies) cut down or ridden over by a horseman is a colour taken (`LineLog::colours`).
