@@ -11,7 +11,7 @@ import { setupFigures } from './figures.js';
 import { SHM } from './shadow.js';
 import { aidsPreFrame, drawXray } from './aids.js';
 import { buildHouses } from './buildings.js';
-import { VEG, buildVegetation, disposeVegetation, drawVegShadow, drawVegetation, vegBlobShadows, vegPreFrame } from './vegetation.js';
+import { VEG, buildVegetation, woodFloor, disposeVegetation, drawVegShadow, drawVegetation, vegBlobShadows, vegPreFrame } from './vegetation.js';
 
 function groundH(x, y) { // raw metres
   const t = TER, fx = clamp(x / t.cell, 0, t.nx - 1.001), fy = clamp(y / t.cell, 0, t.ny - 1.001);
@@ -277,7 +277,7 @@ function buildAlbedo(feat) {
       }
       const crop = smooth(0.3, 0.55, vh + edgeN * 0.25) * (1 - smooth(2.5, 3.2, vh));
       if (crop > 0) c = mix3(c, mix3(B.crop, B.crop2, pc), crop * 0.9);
-      const forest = smooth(2.5, 4.0, vh + edgeN * 1.5);
+      const forest = VEG.on ? woodFloor(x, y, smooth(2.5, 4.0, vh + edgeN * 1.5)) : smooth(2.5, 4.0, vh + edgeN * 1.5);
       if (forest > 0) { const fc = mix3(VEG.on && !B.snow ? FLOOR : B.forest, B.snow ? [140, 135, 120] : VEG.on ? [84, 74, 50] : [40, 36, 24], n3 * 0.5 * (B.snow ? 0.5 : 1)); c = mix3(c, fc, forest); }
       if (B.mud) { // churned ground: bare mud patches, wetter in their middle
         const m = fbm(x * 0.022 + 3.1, y * 0.022 - 7.7, 4) + (n3 - 0.5) * 0.25;
@@ -410,11 +410,12 @@ function buildWalls(scen) {
     const tall = w.hgt >= 3 && (w.mat === 'Stone' || w.mat === 'Brick');
     const mat = bags ? 2 : earth || hedge ? 1 : w.mat === 'Timber' ? 3 : tall ? (w.mat === 'Brick' ? 11 : 10) : w.mat === 'Brick' ? 13 : 0;
     const coping = (mat === 0 || mat === 13) && w.hgt >= 0.6;
-    let col = bags ? [150, 132, 98] : earth ? B.soil : hedge ? mix3(B.hedge, [30, 34, 22], 0.4) : w.mat === 'Brick' ? [150, 84, 62] : w.mat === 'Timber' ? [110, 86, 60] : B.stone;
-    // a hedge stands on its bank: a bocage bank (thick hedges) up to 1.3 m, else a low one
-    if (hedge) w.bank = w.th >= 1.4 ? clamp(w.hgt * 0.4, 0.5, 1.3) : clamp(w.hgt * 0.15, 0.2, 0.4);
+    let col = bags ? [150, 132, 98] : earth ? B.soil : hedge ? (w.th >= 1.4 ? mix3(B.soil, mix3(B.hedge, [30, 34, 22], 0.4), 0.45) : mix3(B.hedge, [30, 34, 22], 0.4)) : w.mat === 'Brick' ? [150, 84, 62] : w.mat === 'Timber' ? [110, 86, 60] : B.stone;
+    // a hedge stands on its bank: a bocage bank (thick hedges: Normandy's banks are 1-2 m, with 3-5 m
+    // of growth on top, vegetation.js) of 1-1.6 m, else a low one
+    if (hedge) w.bank = w.th >= 1.4 ? clamp(w.hgt * 0.5, 1.0, 1.6) : clamp(w.hgt * 0.15, 0.2, 0.4);
     const hgt = hedge ? w.bank : w.hgt;
-    const halfB = (hedge ? w.th * 0.4 : w.th / 2), halfT = earth ? halfB * 0.45 : hedge ? halfB * 0.7 : bags ? halfB * 0.75 : halfB * 0.92;
+    const halfB = (hedge ? (w.th >= 1.4 ? Math.max(w.th * 0.5, w.bank * 0.75) : w.th * 0.4) : w.th / 2), halfT = earth ? halfB * 0.45 : hedge ? halfB * 0.7 : bags ? halfB * 0.75 : halfB * 0.92;
     const steps = Math.max(1, Math.ceil(L / 3));
     for (let s = 0; s < steps; s++) {
       const t0 = s / steps, t1 = (s + 1) / steps;

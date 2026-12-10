@@ -539,9 +539,12 @@ void main(){
   }
   float ao = v_m.y;
   float d = dot(N, u_sun);
-  float ndl = leaf ? clamp((d + 0.4)/1.4, 0.0, 1.0) : max(d, 0.0);          // foliage wraps the light
+  float ndl = leaf ? clamp((d + 0.4)/1.4, 0.0, 1.0) : clamp((d + 0.2)/1.2, 0.0, 1.0); // foliage wraps the light; bark a little
   float shd = shadowAt(v_w, N);
-  vec3 col = alb*(u_amb*(0.62 + 0.38*N.z)*ao + u_sunCol*ndl*shd*(0.45 + 0.55*ao));
+  // bark: more sky and bounce light (light off the leaves and the ground round a trunk), so a trunk
+  // in the canopy's shadow reads as wood, not as a black stroke
+  float ambK = leaf ? 1.0 : 1.6;
+  vec3 col = alb*(u_amb*(0.62 + 0.38*N.z)*ao*ambK + u_sunCol*ndl*shd*(0.45 + 0.55*ao));
   if (leaf) col += alb*u_sunCol*0.18*max(-d, 0.0)*shd;                      // light through the leaves
   float fd = length(v_w - u_flash.xyz); col += alb*vec3(1.0,0.72,0.42)*u_flash.w*pow(max(0.0, 1.0 - fd/16.0), 2.0)*2.2;
   o = vec4(haze(col), u_msaa == 0 ? 1.0 : s);

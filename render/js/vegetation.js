@@ -18,7 +18,7 @@
 // trunks and branches only, 3 translucent canopy, 0 full.
 import { BIO, M, SCENE, TER } from './state.js';
 import { TUNE } from './config.js';
-import { clamp, gauss, h2, h3, lerp, mix3 } from './math.js';
+import { clamp, fbm, gauss, h2, h3, lerp, mix3, vnoise } from './math.js';
 import { VP, cam, camR, camU, camF, project, sunDir } from './camera.js';
 import { Batch, MSAA, gl, glc } from './gl.js';
 import { SH } from './shaders.js';
@@ -94,8 +94,10 @@ function season() {
 const c01 = c => c.map(v => v / 255);
 function palette(S) {
   const B = BIO;
-  const bark = c01(mix3(B.trunk || [66, 52, 40], [96, 92, 84], 0.25)), barkDark = c01(mix3(B.trunk || [66, 52, 40], [30, 28, 24], 0.35));
-  let leaf = c01(B.leaf).map(v => v * 1.2), leaf2 = c01(B.leaf2).map(v => v * 1.2), hedge = c01(B.hedge).map(v => v * 1.15), pine = c01(B.pine).map(v => v * 1.15);
+  // bark: grey-brown, lighter than the biome's trunk swatch (which reads black once shaded under a
+  // canopy: bark in the shade of a wood is lit by the sky and the leaves around it, not by the sun)
+  const bark = c01(mix3(B.trunk || [66, 52, 40], [138, 128, 112], 0.5)), barkDark = c01(mix3(B.trunk || [66, 52, 40], [30, 28, 24], 0.35));
+  let leaf = c01(B.leaf).map(v => v * 1.2), leaf2 = c01(B.leaf2).map(v => v * 1.2), hedge = c01(B.hedge).map(v => v * 1.15), pine = c01(B.pine).map(v => v * 1.5); // conifers are dark, but at 1.15 they drew black
   if (S.autumn) { leaf = c01([150, 98, 40]); leaf2 = c01([176, 136, 52]); hedge = c01([118, 96, 46]); }
   // leaf cards carry their own lightness (texture); shells are the darker inside of the crown
   return { bark, barkDark, leaf, leaf2, hedge, pine, twig: c01(mix3(B.trunk || [66, 52, 40], [120, 112, 100], 0.3)) };
@@ -200,7 +202,7 @@ function conifer(S, P, seed, lod) {
   B.tube(trunk.pts, trunk.rs, lod ? 5 : 7, P.bark, 0.6, H);
   const cen = [0, 0, (zb + H) / 2], col = P.pine;
   // dark inner cone, so the crown is not see-through between the boughs
-  { const n = lod ? 5 : 8, z0 = zb + 0.3, rr = Rc * (lod === 2 ? 0.95 : 0.55), cc = col.map(v => v * 0.5);
+  { const n = lod ? 5 : 8, z0 = zb + 0.3, rr = Rc * (lod === 2 ? 0.95 : 0.55), cc = col.map(v => v * 0.62);
     for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832; const p0 = [Math.cos(a0) * rr, Math.sin(a0) * rr, z0], p1 = [Math.cos(a1) * rr, Math.sin(a1) * rr, z0], top = [0, 0, H - 0.3];
       for (const [p, a] of [[p0, a0], [p1, a1], [top, (a0 + a1) / 2]]) B.V(B.fol, p, nrm([Math.cos(a), Math.sin(a), 0.5]), cc, 2, 0.6, 0.3, 0, 0, 0); } }
   const step = lod === 2 ? 99 : lod ? 1.5 : 0.75;
@@ -246,26 +248,43 @@ function bush(S, P, seed, lod) {
   }
   return B.data();
 }
-// Hedge section: 3 m along x, 1.2 m across, 2 m high (scaled to the wall), standing on its bank.
-function hedgeUnit(S, P, seed, lod) {
-  const rnd = k => h2(seed + 9000, k), B = new TB(), bare = S.leafy < 0.05, cen = [0, 0, 1];
-  const ns = lod ? 2 : 5;
+// Hedge section: 3 m along x, 1.2 m across, H high (2 m: a field hedge; 4.2 m: Normandy bocage,
+// scaled to the drawn growth), standing on its bank. Bocage growth is coppiced hazel, thorn and
+// holly on the bank: tall rods, a dense lower wall and a ragged top with bites out of it.
+function hedgeUnit(S, P, seed, lod, H = 2) {
+  const rnd = k => h2(seed + 9000, k), B = new TB(), bare = S.leafy < 0.05, tall = H > 3;
+  const ns = lod ? (tall ? 3 : 2) : tall ? 8 : 5;
   for (let s = 0; s < ns; s++) {
     const x = -1.4 + 2.8 * (s + rnd(s)) / ns;
-    const br = bough([x, (rnd(s + 9) - 0.5) * 0.5, -0.3], nrm([(rnd(s + 20) - 0.5) * 0.6, (rnd(s + 30) - 0.5) * 0.5, 1]), 2.1, 0.05, 0.015, rnd, 50 + s, 0.05, 2);
-    B.tube(br.pts, br.rs, 3, P.bark, 0.4, 2);
-    if (bare) for (let c = 0; c < (lod ? 1 : 3); c++) {
-      const m = add(br.pts[0], br.dir, 0.6 + 0.6 * c), a = [1, 0, 0], sz = 0.75 + 0.3 * rnd(s * 3 + c);
+    const br = bough([x, (rnd(s + 9) - 0.5) * 0.5, -0.3], nrm([(rnd(s + 20) - 0.5) * 0.6, (rnd(s + 30) - 0.5) * 0.5, 1]), H * (tall ? 0.85 + 0.3 * rnd(s + 40) : 1.05), tall ? 0.07 : 0.05, 0.015, rnd, 50 + s, 0.05, 2);
+    B.tube(br.pts, br.rs, 3, P.bark, 0.4, H);
+    if (bare) for (let c = 0; c < (lod ? 1 : tall ? 4 : 3); c++) {
+      const m = add(br.pts[0], br.dir, (0.6 + 0.6 * c) * H / 2), a = [1, 0, 0], sz = (0.75 + 0.3 * rnd(s * 3 + c)) * (tall ? 1.3 : 1);
       B.card(m, add([0, 0, 0], br.dir, sz), add([0, 0, 0], c % 2 ? a : [0, 1, 0], sz * 0.9), nrm([0, c % 2 ? 1 : -1, 0.6]), P.twig, 0.8, 0.4, 2);
     }
   }
   if (!bare) {
-    // a dense wall of foliage: big clumps with big shells (a hedge is not see-through), two tiers
-    const nc = lod === 2 ? 3 : lod ? 4 : 9;
-    for (let k = 0; k < nc; k++) {
-      const x = -1.3 + 2.6 * (k + 0.5) / nc + (rnd(k) - 0.5) * 0.25, z = (k % 2 ? 1.35 : 0.7) + 0.35 * rnd(k + 40);
-      const col = mix3(P.hedge, P.leaf2, 0.3 * rnd(k + 9)).map(v => v * (0.85 + 0.3 * rnd(k + 19)));
-      clump(B, [x, (rnd(k + 50) - 0.5) * 0.3, z], 0.8 + 0.25 * rnd(k + 60), rnd, seed * 5 + k, col, [x, 0, 1.0], 1.2, 3, lod, 0.4, S.leafy * 2, 0.65);
+    // a dense wall of foliage: big clumps with big shells (a hedge is not see-through), in tiers;
+    // a tall hedge thins upward into separate crowns of rods, its top uneven
+    if (!tall) {
+      const nc = lod === 2 ? 3 : lod ? 4 : 9;
+      for (let k = 0; k < nc; k++) {
+        const x = -1.3 + 2.6 * (k + 0.5) / nc + (rnd(k) - 0.5) * 0.25, z = (k % 2 ? 1.35 : 0.7) + 0.35 * rnd(k + 40);
+        const col = mix3(P.hedge, P.leaf2, 0.3 * rnd(k + 9)).map(v => v * (0.85 + 0.3 * rnd(k + 19)));
+        clump(B, [x, (rnd(k + 50) - 0.5) * 0.3, z], 0.8 + 0.25 * rnd(k + 60), rnd, seed * 5 + k, col, [x, 0, 1.0], 1.2, 3, lod, 0.4, S.leafy * 2, 0.65);
+      }
+    } else {
+      const tiers = 4, per = lod === 2 ? 2 : lod ? 3 : 5;
+      let k = 0;
+      for (let tr = 0; tr < tiers; tr++) {
+        const n = Math.max(2, per - (tr >> 1));
+        for (let q = 0; q < n; q++, k++) {
+          if (tr === tiers - 1 && rnd(k + 70) < 0.35) continue; // bites out of the top
+          const x = -1.3 + 2.6 * (q + 0.5) / n + (rnd(k) - 0.5) * 0.35, z = 0.7 + (H - 1.4) * (tr + 0.3 * rnd(k + 40)) / (tiers - 1);
+          const col = mix3(P.hedge, P.leaf2, (0.15 + 0.12 * tr) * rnd(k + 9)).map(v => v * (0.85 + 0.3 * rnd(k + 19)));
+          clump(B, [x, (rnd(k + 50) - 0.5) * 0.5, z], 0.95 - 0.12 * tr + 0.25 * rnd(k + 60), rnd, seed * 5 + k, col, [x, 0, z], 1.4, 3, lod, 0.4, S.leafy * 2, 0.65);
+        }
+      }
     }
   }
   return B.data();
@@ -418,6 +437,54 @@ function instData(n) { if (IDATA.length < n * IST) IDATA = new Float32Array(n * 
 
 // ---------------------------------------------------------------------------------------------
 // Build: variants, instances (struct of arrays), tiles.
+// Woods' edges (decoration): which raster nodes are wood (tall or dense vegetation, not orchard),
+// each node's distance in metres to the edge from inside (dIn) and from outside (dOut, with the
+// nearest wood node), nodes by a wall (the edge does not cross a wall, a hedge or a house), and
+// the edge's offset at a point: metres it is drawn outward (+) or inward (-) of the raster's line.
+function woodEdges(t) {
+  const nx = t.nx, ny = t.ny, N = nx * ny, c = t.cell, BIG = 1e9;
+  const wood = new Uint8Array(N);
+  for (let k = 0; k < N; k++) { const vh = t.vegH[k], vk = t.vegK[k] * 1000; wood[k] = vh >= 6.5 || (vh >= 4.5 && vk > 60) ? 1 : 0; }
+  // chamfer distance transform from the seeds (cells where seed(k)), with the nearest seed
+  const chamfer = (seed) => {
+    const D = new Float32Array(N).fill(BIG), near = new Int32Array(N).fill(-1);
+    for (let k = 0; k < N; k++) if (seed(k)) { D[k] = 0; near[k] = k; }
+    const relax = (k, q, w) => { if (D[q] + w < D[k]) { D[k] = D[q] + w; near[k] = near[q]; } };
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i;
+      if (i > 0) relax(k, k - 1, c); if (j > 0) { relax(k, k - nx, c); if (i > 0) relax(k, k - nx - 1, c * 1.414); if (i < nx - 1) relax(k, k - nx + 1, c * 1.414); } }
+    for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const k = j * nx + i;
+      if (i < nx - 1) relax(k, k + 1, c); if (j < ny - 1) { relax(k, k + nx, c); if (i < nx - 1) relax(k, k + nx + 1, c * 1.414); if (i > 0) relax(k, k + nx - 1, c * 1.414); } }
+    return { D, near };
+  };
+  const out = chamfer(k => wood[k]), inn = chamfer(k => !wood[k]);
+  const wall = new Uint8Array(N);
+  for (const w of t.walls || []) {
+    const L = Math.hypot(w.bx - w.ax, w.by - w.ay), n = Math.ceil(L / (c * 0.5)) + 1, rr = Math.ceil((w.th / 2 + 3) / c);
+    for (let s = 0; s <= n; s++) {
+      const x = w.ax + (w.bx - w.ax) * s / n, y = w.ay + (w.by - w.ay) * s / n, ci = Math.round(x / c), cj = Math.round(y / c);
+      for (let dj = -rr; dj <= rr; dj++) for (let di = -rr; di <= rr; di++) { const i = ci + di, j = cj + dj; if (i >= 0 && j >= 0 && i < nx && j < ny && Math.hypot(di, dj) * c <= w.th / 2 + 3 + c * 0.5) wall[j * nx + i] = 1; }
+    }
+  }
+  // about -9 to +13 m: a long wander (34 m) and a short one (9 m)
+  const off = (x, y) => 24 * (fbm(x / 34 + 3.1, y / 34 - 7.7, 3) - 0.5) + 5 * (vnoise(x / 9 + 11.3, y / 9 + 2.9) - 0.5) + 2;
+  const dIn = inn.D.map(d => d - c * 0.5), dOut = out.D.map(d => d - c * 0.5), sd = new Float32Array(N);
+  for (let k = 0; k < N; k++) sd[k] = wood[k] ? dIn[k] : -dOut[k];
+  return { t, wood, dIn, dOut, sd, near: out.near, wall, off };
+}
+let EDGE = null;
+const edgesOf = t => (EDGE && EDGE.t === t ? EDGE : (EDGE = woodEdges(t)));
+// Forest floor at (x, y) as the ragged edge draws it (scene.js buildAlbedo): f, the floor fraction
+// the raster gives, moved out under the trees drawn beyond the raster's line and thinned inside
+// where the edge is drawn in.
+function woodFloor(x, y, f) {
+  const E = edgesOf(TER), t = TER, fx = clamp(x / t.cell, 0, t.nx - 1.001), fy = clamp(y / t.cell, 0, t.ny - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, k = j * t.nx + i;
+  const S = E.sd, d = lerp(lerp(S[k], S[k + 1], u), lerp(S[k + t.nx], S[k + t.nx + 1], u), v);
+  if (d < -22 || d > 14) return f;
+  const g = clamp((d + E.off(x, y) + 2) / 4, 0, 1), q = g * g * (3 - 2 * g);
+  if (d < 0) return E.wall[Math.round(fy) * t.nx + Math.round(fx)] ? f : Math.max(f, q * 0.85);
+  return f * (0.45 + 0.55 * q);
+}
+
 let V = null;
 function buildVegetation(groundZ, hedges) {
   disposeVegetation();
@@ -429,6 +496,7 @@ function buildVegetation(groundZ, hedges) {
   const apple = mk('apple', (S, P, s, l) => broadleaf(S, P, s, l, 'apple'), 3, true, 5.5);
   const shrub = mk('bush', bush, 3, true, 3.5);
   const hedge = mk('hedge', hedgeUnit, 3, false, 2);
+  const bocage = mk('bocage', (S, P, s, l) => hedgeUnit(S, P, s, l, 4.2), 3, false, 4.2);
   for (const v of variants) { v.hiGL = meshVAO(v.hi); v.loGL = meshVAO(v.lo); v.shGL = meshVAO(v.sh); v.tris = v.hi.count / 3; v.shTris = v.sh.count / 3; }
   // instances
   const I = { x: [], y: [], z: [], s: [], rk: [], tint: [], seed: [], sx: [], sy: [], sz: [], ang: [], v: [], dense: [] };
@@ -437,12 +505,22 @@ function buildVegetation(groundZ, hedges) {
     I.tint.push(o.tint ?? 0.88 + 0.24 * h2(Math.round(x * 13), Math.round(y * 7))); I.seed.push(h2(Math.round(x * 7), Math.round(y * 11)));
     I.sx.push(o.sx ?? 1); I.sy.push(o.sy ?? 1); I.sz.push(o.sz ?? 1); I.ang.push(o.ang ?? NaN); I.dense.push(o.dense ? 1 : 0);
   };
-  const t = TER;
+  const t = TER, edge = edgesOf(t);
   for (let j = 0; j < t.ny; j++) for (let i = 0; i < t.nx; i++) {
-    const k = j * t.nx + i, vh = t.vegH[k], vk = t.vegK[k] * 1000;
-    if (vh < 2.5) continue;
+    const k = j * t.nx + i;
+    let vh = t.vegH[k], vk = t.vegK[k] * 1000, densK = 1, sK = 1;
     const r = h2(i * 7 + 1, j * 13 + 5), pick = arr => arr[Math.floor(h2(i, j * 7 + 3) * arr.length)], rk = Math.floor(h2(i * 3, j * 5 + 1) * 4);
     let x = (i + h2(i, j * 3) - 0.5) * t.cell, y = (j + h2(i * 5, j) - 0.5) * t.cell;
+    // a wood's edge drawn ragged (decoration): it wanders in and out of the raster's line along a
+    // noise field (thinned up to ~9 m in, scattered trees up to ~13 m out), with a fringe of scrub
+    const e = edge.off(x, y), dIn = edge.dIn[k], dOut = edge.dOut[k];
+    if (edge.wood[k] && dIn < -e) { densK = 0.3; sK = 0.75; } // drawn thinned, not cleared: the sim's wood is there
+    else if (!edge.wood[k] && vh < 0.5 && !edge.wall[k] && dOut < 20) {
+      const nk = edge.near[k];
+      if (nk >= 0 && dOut < e) { vh = t.vegH[nk]; vk = t.vegK[nk] * 1000; densK = 0.25 + 0.4 * (1 - dOut / e); sK = 0.7 + 0.2 * (1 - dOut / e); }
+      else if (nk >= 0 && dOut < e + 5 && !S.snow) { if (r < 0.16) { const v = pick(shrub); push(x, y, (2 + 1.2 * h2(i, j + 9)) / v.H, v, rk); } continue; }
+    }
+    if (vh < 2.5) continue;
     if (vh < 4.5) { // scrub
       if (r > clamp(vk / 80, 0.3, 0.75)) continue;
       const v = pick(shrub); push(x, y, vh / v.H * (0.75 + 0.5 * h2(i, j + 9)), v, rk); continue;
@@ -452,28 +530,35 @@ function buildVegetation(groundZ, hedges) {
       x = i * t.cell + (h2(i, j + 31) - 0.5) * 0.6; y = j * t.cell + (h2(i + 31, j) - 0.5) * 0.6;
       const v = pick(apple); push(x, y, vh / v.H * (0.85 + 0.3 * h2(i, j + 2)), v, rk); continue;
     }
-    const thicket = vh < 9 && vk >= 200, dens = thicket ? 0.95 : clamp(vk / 120, 0.35, 1) * (vh >= 8 ? 0.62 : 0.8);
+    const thicket = vh < 9 && vk >= 200, dens = (thicket ? 0.95 : clamp(vk / 120, 0.35, 1) * (vh >= 8 ? 0.62 : 0.8)) * densK;
     if (r > dens) continue;
     if (x < 0.5 || y < 0.5 || x > t.w - 0.5 || y > t.h - 0.5) continue;
     const con = thicket ? h2(i + 3, j) < 0.85 * Math.max(S.conifer, 0.5) + 0.15 : h2(i + 3, j) < S.conifer;
     const v = con ? pick(pine) : pick(oak);
-    push(x, y, vh / v.H * (con ? 0.8 + 0.35 * h2(i, j + 2) : 0.75 + 0.4 * h2(i, j + 2)), v, rk, { dense: vh >= 9 || thicket });
+    push(x, y, vh / v.H * sK * (con ? 0.8 + 0.35 * h2(i, j + 2) : 0.75 + 0.4 * h2(i, j + 2)), v, rk, { dense: (vh >= 9 || thicket) && densK === 1 });
   }
-  // hedges: sections along each Hedge wall, on its bank; hedgerow trees in the thick ones
+  // hedges: sections along each Hedge wall, on its bank; hedgerow trees in the thick ones. A thick
+  // hedge (1.4 m or more: the replay's Normandy bocage and hedgerows) is drawn as bocage: an earth
+  // bank of 1-1.6 m with 3-5 m of coppice growth on it, varying along its length, and a standard
+  // tree every 8-10 m (Doubler 1988; the replay's hedge height is the sim's, kept as a floor).
   for (const w of hedges) {
     const dx = w.bx - w.ax, dy = w.by - w.ay, L = Math.hypot(dx, dy); if (L < 0.5) continue;
-    const n = Math.max(1, Math.round(L / 2.6)), ang = Math.atan2(dy, dx), bank = w.bank, hh = Math.max(0.6, w.hgt - bank);
+    const boc = w.th >= 1.4, set = boc ? bocage : hedge, H0 = set[0].H;
+    const n = Math.max(1, Math.round(L / 2.6)), ang = Math.atan2(dy, dx), bank = w.bank;
     const ux = dx / L, uy = dy / L;
     for (let k = 0; k < n; k++) {
-      const tt = (k + 0.5) / n, x = w.ax + dx * tt, y = w.ay + dy * tt, v = hedge[Math.floor(h3(Math.round(w.ax), Math.round(w.ay), k) * hedge.length)];
+      const tt = (k + 0.5) / n, x = w.ax + dx * tt, y = w.ay + dy * tt, v = set[Math.floor(h3(Math.round(w.ax), Math.round(w.ay), k) * set.length)];
       const flip = h2(k, Math.round(w.ax + w.ay)) < 0.5 ? Math.PI : 0;
-      push(x, y, 1, v, 0, { sx: L / n / 2.8 * 1.15, sy: w.th * 0.85 / 1.2, sz: hh / 2 * (0.9 + 0.2 * h2(k, 3)), ang: ang + flip });
+      const grow = boc ? Math.max(w.hgt - bank, 3 + 2 * vnoise(x / 11 + 0.37, y / 11 + 5.1)) : Math.max(0.6, w.hgt - bank);
+      push(x, y, 1, v, 0, { sx: L / n / 2.8 * 1.15, sy: w.th * (boc ? 0.75 : 0.85) / 1.2, sz: grow / H0 * (0.9 + 0.2 * h2(k, 3)), ang: ang + flip });
       I.z[I.z.length - 1] += bank;
     }
-    const gap = w.th >= 1.4 ? 14 : 40;
-    for (let d = gap * h2(Math.round(w.ax), 9); d < L; d += gap * (0.6 + 0.8 * h2(Math.round(d), Math.round(w.ay)))) {
+    const gap = boc ? 9 : 40;
+    for (let d = gap * h2(Math.round(w.ax), 9); d < L; d += gap * (0.75 + 0.5 * h2(Math.round(d), Math.round(w.ay)))) {
+      if (boc && h2(Math.round(d), 41) < 0.12) continue; // a felled one
       const x = w.ax + ux * d, y = w.ay + uy * d, oakv = oak[Math.floor(h2(Math.round(d), 77) * oak.length)];
-      push(x, y, (w.th >= 1.4 ? 13 : 10) / oakv.H * (0.75 + 0.5 * h2(Math.round(d), 5)), oakv, Math.floor(h2(Math.round(d), 3) * 4));
+      push(x, y, (boc ? 12 : 10) / oakv.H * (0.7 + 0.55 * h2(Math.round(d), 5)), oakv, Math.floor(h2(Math.round(d), 3) * 4));
+      I.z[I.z.length - 1] += boc ? bank * 0.8 : 0;
     }
   }
   const n = I.x.length, A = {};
@@ -629,7 +714,7 @@ function drawVegetation() {
 // Soft round shadows under every plant, for when the sun shadow map is off (overview zoom).
 function vegBlobShadows(uv) {
   const b = new Batch(Math.max(16, V ? V.n : 16), false);
-  if (V) { const A = V.A; for (let q = 0; q < V.n; q++) { const v = V.variants[A.v[q]], s = A.s[q], hgt = v.H * s * A.sz[q], cr = (v.name === 'pine' ? 3.2 : v.name === 'apple' ? 3 : v.name === 'bush' ? 1.9 : v.name === 'hedge' ? 1.6 * A.sx[q] : 4.6) * s * (v.name === 'hedge' ? 1 : 1);
+  if (V) { const A = V.A; for (let q = 0; q < V.n; q++) { const v = V.variants[A.v[q]], s = A.s[q], hgt = v.H * s * A.sz[q], cr = (v.name === 'pine' ? 3.2 : v.name === 'apple' ? 3 : v.name === 'bush' ? 1.9 : v.name === 'hedge' || v.name === 'bocage' ? 1.6 * A.sx[q] : 4.6) * s;
     b.push(A.x[q], A.y[q], A.z[q], hgt * 0.9, cr * 0.8, cr, 0, 0, uv.u0, uv.v0, uv.u1, uv.v1, 1, 1, 1, A.dense[q] ? 0.14 : v.name === 'pine' ? 0.4 : 0.48); } } // in a wood they overlap: lighter
   b.upload(); return b;
 }
@@ -649,4 +734,4 @@ function disposeVegetation() {
 }
 const vegCount = () => V ? V.n : 0;
 
-export { VEG, buildVegetation, disposeVegetation, drawVegShadow, drawVegetation, vegBlobShadows, vegCount, vegPreFrame };
+export { VEG, buildVegetation, woodFloor, disposeVegetation, drawVegShadow, drawVegetation, vegBlobShadows, vegCount, vegPreFrame };
