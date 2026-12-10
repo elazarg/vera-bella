@@ -251,6 +251,8 @@ function wearRaster() {
   return (x, y) => { const gx = clamp(Math.floor(x / cs), 0, gw - 1), gy = clamp(Math.floor(y / cs), 0, gh - 1); return 1 - Math.exp(-A[gy * gw + gx] / 6); };
 }
 
+// under 3D trees the ground is the forest floor (leaf litter and moss), not the canopy's colour
+const FLOOR = [122, 108, 72];
 function buildAlbedo(feat) {
   const t = TER, ppm = Math.min(2, 2048 / Math.max(t.w, t.h)), wear = wearRaster();
   const W = Math.ceil(t.w * ppm), H = Math.ceil(t.h * ppm);
@@ -276,7 +278,7 @@ function buildAlbedo(feat) {
       const crop = smooth(0.3, 0.55, vh + edgeN * 0.25) * (1 - smooth(2.5, 3.2, vh));
       if (crop > 0) c = mix3(c, mix3(B.crop, B.crop2, pc), crop * 0.9);
       const forest = smooth(2.5, 4.0, vh + edgeN * 1.5);
-      if (forest > 0) { const fc = mix3(B.forest, B.snow ? [140, 135, 120] : [40, 36, 24], n3 * 0.5 * (B.snow ? 0.5 : 1)); c = mix3(c, fc, forest); }
+      if (forest > 0) { const fc = mix3(VEG.on && !B.snow ? FLOOR : B.forest, B.snow ? [140, 135, 120] : VEG.on ? [84, 74, 50] : [40, 36, 24], n3 * 0.5 * (B.snow ? 0.5 : 1)); c = mix3(c, fc, forest); }
       if (B.mud) { // churned ground: bare mud patches, wetter in their middle
         const m = fbm(x * 0.022 + 3.1, y * 0.022 - 7.7, 4) + (n3 - 0.5) * 0.25;
         c = mix3(c, mix3(B.soil, [70, 60, 46], n2), smooth(0.55, 0.7, m) * 0.8 * (1 - forest));
@@ -379,7 +381,9 @@ function terrainPreFrame() {
   gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(p.u.u_mat, MAT_UNIT); gl.uniform1i(p.u.u_crat, S.craters ? CRAT_UNIT : MAT_UNIT);
   gl.uniform4fv(p.u.u_cratM, S.craters ? S.craters.M : [0, 0, 1, 0]); gl.uniform1f(p.u.u_t, tNow); gl.uniform1f(p.u.u_season, S.season);
+  if (p.u.u_cut) gl.uniform4fv(p.u.u_cut, VEG.mode === 1 ? VEG.cuts : NO_CUT);
 }
+const NO_CUT = new Float32Array(8);
 
 function buildVegTexture() {
   const t = TER, n = t.nx * t.ny, A = new Uint8Array(n * 4);

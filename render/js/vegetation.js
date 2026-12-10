@@ -111,9 +111,9 @@ function leafColour(P, S, rnd, k) {
   return base.map(v => v * q);
 }
 // Foliage clump: shell plus leaf cards on its surface (normals blended toward the crown's).
-function clump(B, c, r, rnd, seed, col, cen, crownR, cell, lod, sway, cardK = 1) {
+function clump(B, c, r, rnd, seed, col, cen, crownR, cell, lod, sway, cardK = 1, shellK = 0.5) {
   const ao = clamp(0.6 + 0.5 * Math.hypot(c[0] - cen[0], c[1] - cen[1], (c[2] - cen[2]) * 1.2) / crownR, 0.55, 1);
-  B.shell(c, r * (lod === 2 ? 0.8 : 0.5), col.map(v => v * 0.8), ao, sway, k => rnd(seed * 31 + k), cen);
+  B.shell(c, r * (lod === 2 ? Math.max(0.8, shellK) : shellK), col.map(v => v * 0.8), ao, sway, k => rnd(seed * 31 + k), cen);
   const n = lod === 2 ? 0 : Math.round((lod ? 3 : clamp(r * r * 3.0, 6, 15)) * cardK);
   for (let k = 0; k < n; k++) {
     const u = rnd(seed * 97 + k * 3) * 2 - 1, th = rnd(seed * 97 + k * 3 + 1) * 6.2832, s = Math.sqrt(1 - u * u);
@@ -260,11 +260,12 @@ function hedgeUnit(S, P, seed, lod) {
     }
   }
   if (!bare) {
-    const nc = lod === 2 ? 2 : lod ? 3 : 7;
+    // a dense wall of foliage: big clumps with big shells (a hedge is not see-through), two tiers
+    const nc = lod === 2 ? 3 : lod ? 4 : 9;
     for (let k = 0; k < nc; k++) {
-      const x = -1.35 + 2.7 * (k + 0.5) / nc + (rnd(k) - 0.5) * 0.3, z = 0.55 + 1.0 * rnd(k + 40) + (k % 2) * 0.3;
+      const x = -1.3 + 2.6 * (k + 0.5) / nc + (rnd(k) - 0.5) * 0.25, z = (k % 2 ? 1.35 : 0.7) + 0.35 * rnd(k + 40);
       const col = mix3(P.hedge, P.leaf2, 0.3 * rnd(k + 9)).map(v => v * (0.85 + 0.3 * rnd(k + 19)));
-      clump(B, [x, (rnd(k + 50) - 0.5) * 0.35, z], 0.62 + 0.22 * rnd(k + 60), rnd, seed * 5 + k, col, [x, 0, 0.9], 1.0, 3, lod, 0.4, S.leafy);
+      clump(B, [x, (rnd(k + 50) - 0.5) * 0.3, z], 0.8 + 0.25 * rnd(k + 60), rnd, seed * 5 + k, col, [x, 0, 1.0], 1.2, 3, lod, 0.4, S.leafy * 2, 0.65);
     }
   }
   return B.data();

@@ -135,7 +135,6 @@ function drawXray() {
     if (ns) { const d = smokeAt(st.x, st.y); if (d > 0.8) GS.push(st.x, st.y, z, 0, w, h, flat ? 1 : 0, 0, 0, 0, 0, 0, c[0] / 255, c[1] / 255, c[2] / 255, a * clamp((d - 0.8) / 1.7, 0, 1)); }
   }
   const g = P.ghost; gl.useProgram(g.p); gl.uniformMatrix4fv(g.u.u_vp, false, VP); gl.uniform3fv(g.u.u_R, camR); gl.uniform3fv(g.u.u_U, camU); gl.uniform3fv(g.u.u_toCam, view);
-  if (Q.has('aidsdebug') && !AIDS.dbg) { AIDS.dbg = 1; console.log(`xray: ${G.n} ghosts, ${GS.n} in smoke, figs ${FIG.n}, first ${Array.from(G.data.subarray(0, 16)).map(v => v.toFixed(2)).join(' ')}`); }
   if (G.n) { G.upload(); gl.depthFunc(gl.GREATER); G.draw(); }
   if (GS.n) { GS.upload(); gl.depthFunc(gl.LEQUAL); GS.draw(); }
   gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(null); gl.useProgram(PR.line.p);

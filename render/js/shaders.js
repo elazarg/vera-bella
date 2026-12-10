@@ -51,6 +51,7 @@ in vec3 v_w; in vec3 v_n; in float v_ao; out vec4 o;
 uniform sampler2D u_alb; uniform sampler2D u_veg; uniform vec2 u_size; uniform vec2 u_vegN; uniform float u_cell;
 uniform vec3 u_sun; uniform vec3 u_sunCol; uniform vec3 u_amb; uniform float u_snow; uniform float u_zEx; uniform vec3 u_soil;
 uniform vec4 u_flash;
+${AIDS_GLSL}
 // scene.js: material map [worn track, field, forest floor, mud], crater map (time, offset, radius),
 // replay time, season (0 summer, 1 autumn, 2 winter, 3 snow)
 uniform sampler2D u_mat; uniform highp sampler2D u_crat; uniform vec4 u_cratM; uniform float u_t; uniform float u_season;
@@ -106,7 +107,7 @@ void main(){
   }
   if (wood > 0.1 && !snow) { // forest floor: leaf litter and moss
     float lit = vn(wp*3.3)*0.6 + vn(wp*11.0)*0.4;
-    alb = mix(alb, mix(vec3(0.24, 0.2, 0.13), vec3(0.2, 0.25, 0.12), vn(wp*0.4)) * (0.75 + 0.5*lit), wood*0.55*det1);
+    alb = mix(alb, mix(vec3(0.38, 0.31, 0.19), vec3(0.3, 0.36, 0.17), vn(wp*0.4)) * (0.75 + 0.5*lit), wood*0.55*det1);
   }
   // close up: grass blades (short streaks, dark between, pale tips) and crop stalks in rows
   float near2 = 1.0 - smoothstep(0.02, 0.07, fw);
@@ -155,6 +156,7 @@ void main(){
   amb += vec3(0.05,0.04,0.02)*max(dot(n,-vec3(u_sun.xy,0.)),0.); // warm bounce on the shaded side
   if (u_snow > 0.5) amb *= vec3(0.92,0.97,1.08);
   float shd = shadowAt(v_w, n);
+  shd = max(shd, (1.0 - cutKeep())*0.75); // inside a canopy cut-away (viewer aid) the ground is lit enough to read
   if (u_season > 1.5 && u_season < 2.5) { // winter without snow: hoar frost lingers where the sun does not reach
     float fr = (1.0 - shd*smoothstep(0.1, 0.5, ndl))*(0.55 + 0.45*vn(wp*0.9))*(1.0 - wear)*(1.0 - wet);
     alb = mix(alb, vec3(0.74, 0.76, 0.78), fr*0.4*(1.0 - field*0.5));

@@ -82,10 +82,10 @@ function buildHouses(walls, quad, groundZ) {
       const r = h2(Math.round(f.o * 3 + s), k + 7);
       let len = 8 + 7 * r; if (f.s1 - (s + len) < 6) len = f.s1 - s;
       const s1 = s + len, D = f.depth, seed = Math.round(f.o * 7 + s * 3);
-      const eave = f.hgt + 0.15 + 0.55 * h2(seed, 1), ridgeH = eave + D / 2 * Math.tan(pitch) * (0.9 + 0.2 * h2(seed, 2));
+      const eave = f.hgt + 0.15 + 0.55 * h2(seed, 1), ridgeH = eave + D / 2 * Math.tan(pitch) * (0.8 + 0.45 * h2(seed, 2));
       const zs = [P(f, s, 0, 0), P(f, s1, 0, 0), P(f, s1, D, 0), P(f, s, D, 0)].map(p => groundZ(p[0], p[1]));
       const zg = Math.min(...zs) - 0.3, zt = Math.max(...zs);
-      const rc = roofCols[Math.floor(h2(seed, 3) * roofCols.length)], wc = f.mat === 'Brick' ? [150, 84, 62] : renders[Math.floor(h2(seed, 4) * renders.length)];
+      const rc = roofCols[Math.floor(h2(seed, 3) * roofCols.length)].map(v => v * (0.82 + 0.36 * h2(seed, 7))), wc = f.mat === 'Brick' ? [150, 84, 62] : renders[Math.floor(h2(seed, 4) * renders.length)];
       const wm = f.mat === 'Brick' ? 14 : 8;
       // back wall (windows and doors) and the two ends, up to the eaves
       const bA = P(f, s, D, zg), bB = P(f, s1, D, zg);
