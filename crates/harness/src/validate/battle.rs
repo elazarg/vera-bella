@@ -6,6 +6,10 @@ use rb_sim::stats::Outcome;
 pub const METRICS: &[Metric] = &[
     Metric { name: "attacker_wins", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![wins(c), n(c)]) },
     Metric { name: "attacker_fails", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::OneMinusRatio, vec![wins(c), n(c)]) },
+    Metric { name: "defender_holds", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| {
+        let holds = c.runs.iter().filter(|r| matches!(r.outcome, Outcome::DefenderHeld | Outcome::AttackerBroken)).count() as f64;
+        Stat::new(Fin::Ratio, vec![holds, n(c)])
+    } },
     Metric { name: "attacker_incapacitated", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![incap(c, c.att()), n(c)]) },
     Metric { name: "defender_incapacitated", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![incap(c, c.def()), n(c)]) },
     Metric { name: "attacker_defender_losses", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::MeansRatio, vec![incap(c, c.att()), incap(c, c.def()), n(c)]) },

@@ -221,6 +221,7 @@ pub struct Sim {
     pub close: musket::CloseState,
     /// Vehicles' pending boardings and dismounts (`platform`, docs/14).
     pub plat: platform::PlatState,
+    vehicle_sight: platform_senses::VehicleSightCache,
     /// Machine-gun barrel heat (`barrel`, docs/23).
     pub barrel: barrel::BarrelState,
     /// Dust raised by vehicles (`weather`, docs/23).
@@ -260,7 +261,7 @@ impl Sim {
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
             speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n], last_order: vec![None; n],
-            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), walls: Default::default(), believed, plat: Default::default(), barrel: Default::default(), weather: Default::default(), eng }
+            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), walls: Default::default(), believed, plat: Default::default(), vehicle_sight: Default::default(), barrel: Default::default(), weather: Default::default(), eng }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).

@@ -1953,6 +1953,8 @@ knocked_out = { side = "attacker", at_least = 70 }
 [[outcome.end]]
 result = "defender_held"
 time_up = true
+# A shorter diagnostic run can hit its limit before either scheduled order.
+after_s = 4800
 near = { side = "defender", within_m = 900 }
 
 [[outcome.end]]

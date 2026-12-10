@@ -9,6 +9,7 @@
 use super::*;
 use rb_core::belief::VehicleContact;
 use rb_core::platform::*;
+use rb_core::V3;
 use super::platform::able_aboard;
 
 /// Range at which a still vehicle in the open is found at the base rate (per second), m, and
@@ -54,6 +55,35 @@ fn tank_fear_k(w: &rb_core::World, i: usize) -> f64 {
     train * hole * means
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rb_core::terrain::{Material, Terrain, Wall};
+
+    #[test]
+    fn sight_cache_refreshes_after_a_wall_change_or_observer_movement() {
+        let mut terrain = Terrain::flat(100.0, 100.0, 4.0);
+        let mut cache = VehicleSightCache::default();
+        let eye = V3 { x: 10.0, y: 50.0, z: 1.0 };
+        let top = V3 { x: 90.0, y: 50.0, z: 1.5 };
+        cache.prepare(terrain.sight_version, 1);
+        assert_eq!(cache.transmittance(&terrain, 0, eye, top, 0.5), 1.0);
+
+        terrain.add_wall(Wall {
+            a: V2::new(50.0, 40.0),
+            b: V2::new(50.0, 60.0),
+            height_m: 2.0,
+            thickness_m: 0.5,
+            material: Material::Stone,
+        });
+        cache.prepare(terrain.sight_version, 1);
+        assert_eq!(cache.transmittance(&terrain, 0, eye, top, 0.5), 0.0);
+
+        let raised_eye = V3 { z: 4.0, ..eye };
+        assert_eq!(cache.transmittance(&terrain, 0, raised_eye, top, 0.5), 1.0);
+    }
+}
+
 /// What an observer takes for a kill before the vehicle is knocked out in truth (docs/21 §9): it
 /// burns, or most of its crew are seen to have bailed out (grade C: the bail-out and the
 /// "brew-up" were how gunners and tank crews read a kill; a perforation alone was not seen for
@@ -71,11 +101,56 @@ fn seen_dead(w: &rb_core::World, pl: &Platform) -> bool {
     pl.burning.is_some() || (seats > 0 && 2 * aboard < seats)
 }
 
+#[derive(Clone, Copy)]
+struct VehicleSight {
+    eye: V3,
+    top: V3,
+    mid_z: f64,
+    transmittance: f64,
+}
+
+/// Reuse terrain queries while the endpoints and the terrain's sight geometry stay fixed.
+/// A slot collision only evicts a result. The storage stays bounded on large scenarios.
+#[derive(Default)]
+pub(super) struct VehicleSightCache {
+    terrain_version: u64,
+    slots: Vec<Option<VehicleSight>>,
+}
+
+impl VehicleSightCache {
+    fn prepare(&mut self, terrain_version: u64, pairs: usize) {
+        let size = pairs.min(65_536);
+        if self.terrain_version != terrain_version || self.slots.len() != size {
+            self.slots.resize(size, None);
+            self.slots.fill(None);
+            self.terrain_version = terrain_version;
+        }
+    }
+
+    fn transmittance(&mut self, terrain: &rb_core::terrain::Terrain, pair: usize, eye: V3, top: V3, mid_z: f64) -> f64 {
+        let idx = pair % self.slots.len();
+        let slot = &mut self.slots[idx];
+        if let Some(s) = slot {
+            if s.eye == eye && s.top == top && s.mid_z == mid_z { return s.transmittance; }
+        }
+        let trace = |target| {
+            let sight = terrain.sight(eye, target);
+            if sight.blocked { 0.0 } else { sight.transmittance }
+        };
+        let top_tr = trace(top);
+        let transmittance = if top_tr == 1.0 { 1.0 } else { top_tr.max(trace(top.xy().with_z(mid_z))) };
+        *slot = Some(VehicleSight { eye, top, mid_z, transmittance });
+        transmittance
+    }
+}
+
 impl Sim {
     pub(super) fn platform_senses(&mut self, sched: &rb_core::ports::Schedule) {
         let t = self.w.t;
         let dt_p = self.periods.perceive as f64 * self.w.dt;
         let n = self.w.persons.len();
+        let platforms = self.w.platforms.len();
+        self.vehicle_sight.prepare(self.w.terrain.sight_version, n.saturating_mul(platforms));
         let light = self.w.light.ambient.clamp(0.02, 1.0);
         for i in 0..n {
             if !sched.due(i) { continue }
@@ -89,7 +164,7 @@ impl Sim {
             let on_the_move = match my { Some(pid) => self.w.platform(pid).speed.abs() > 0.5, None => p.vel.len() > 0.5 };
             let mut seen: Vec<VehicleContact> = vec![];
             let mut fear = 0.0;
-            for j in 0..self.w.platforms.len() {
+            for j in 0..platforms {
                 let pl = &self.w.platforms[j];
                 if Some(pl.id) == my { continue }
                 let ty = self.w.catalogue.platform(pl.ty);
@@ -105,7 +180,7 @@ impl Sim {
                     // (a gun dug in sits `sink_m` down in its pit, docs/21)
                     let top = g + ty.height_m() - 0.1 - pl.sink_m;
                     let mid = g + ty.hull.clearance_m + 0.5 * ty.hull.height_m - pl.sink_m;
-                    let tr = [top, mid].iter().map(|&z| { let s = self.w.terrain.sight(eye, pl.pos.with_z(z)); if s.blocked { 0.0 } else { s.transmittance } }).fold(0.0, f64::max);
+                    let tr = self.vehicle_sight.transmittance(&self.w.terrain, i * platforms + j, eye, pl.pos.with_z(top), mid);
                     if tr > 0.05 {
                         if prev.is_some_and(|v| v.visible) && tr > 0.1 { visible = true; } else {
                             let r0 = DETECT_R0_M * mag * light.sqrt();
@@ -124,9 +199,10 @@ impl Sim {
                     }
                 }
                 // Hearing (not inside a vehicle: its own engine drowns the rest).
-                let running = !pl.destroyed && able_aboard(&self.w, pl) > 0;
-                let db = if !running { 0.0 } else if pl.speed.abs() > 0.3 { ty.mobility.moving_db.v() } else { ty.mobility.idle_db.v() };
-                let heard = my.is_none() && running && db - 20.0 * r.log10() - ABSORB_DB_M * r > self.w.noise.ambient_db + HEAR_MARGIN_DB;
+                let heard = my.is_none() && !pl.destroyed && able_aboard(&self.w, pl) > 0 && {
+                    let db = if pl.speed.abs() > 0.3 { ty.mobility.moving_db.v() } else { ty.mobility.idle_db.v() };
+                    db - 20.0 * r.log10() - ABSORB_DB_M * r > self.w.noise.ambient_db + HEAR_MARGIN_DB
+                };
                 if !visible && !heard { continue }
                 let mut rng = Rng::stream(self.w.seed, &[tag::PLATFORM, 0xEA2, i as u64, j as u64, self.w.tick]);
                 // Seen: where it is (a vehicle in view is its own aiming mark; the range to it is

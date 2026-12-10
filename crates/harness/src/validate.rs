@@ -170,7 +170,11 @@ pub(crate) fn sa_hits(r: &RunSummary) -> f64 { (0..2).map(|s| r.stats.hits[s][..
 /// length against the statistics' range bins). Returns the bands, the table's values (empty
 /// when no metric uses it) and every problem found.
 pub fn check(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenario]) -> (Vec<Band>, Vec<f64>, Vec<String>) {
+    use rb_sim::scenario::{Section, Status};
     let bands = match rb_data::bands::bands(pack) { Ok(b) => b, Err(e) => return (vec![], vec![], vec![e.to_string()]) };
+    // Work-in-progress battles can carry bands and limits before they join default validation.
+    let known = |name| registry.iter().any(|sc| sc.name == name) || rb_sim::scenario::find(name).is_some_and(|sc|
+        sc.pack == pack.id && sc.status == Status::Wip && !matches!(sc.section, Section::Cqb | Section::Drill));
     let mut errs = vec![];
     for b in &bands {
         let scope = if b.scenario.is_some() { Scope::Scenario } else { Scope::All };
@@ -180,11 +184,11 @@ pub fn check(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenari
             Some(m) => if let Some(Err(e)) = m.args.map(|f| f(b)) { errs.push(e) },
         }
         // (a training drill may have bands of its own: docs/20 §6)
-        if let Some(s) = b.scenario { if !registry.iter().any(|sc| sc.name == s) && !rb_sim::drills::registry().iter().any(|d| d.name == s && d.pack == pack.id) { errs.push(format!("{:?}: no scenario {s} in the registry", b.label)) } }
+        if let Some(s) = b.scenario { if !known(s) && !rb_sim::drills::registry().iter().any(|d| d.name == s && d.pack == pack.id) { errs.push(format!("{:?}: no scenario {s} in the registry", b.label)) } }
     }
     match rb_data::bands::run_limits(pack) {
         Err(e) => errs.push(e.to_string()),
-        Ok(ls) => for (s, _) in ls { if !registry.iter().any(|sc| sc.name == s) { errs.push(format!("run_limit: no scenario {s} in the registry")) } },
+        Ok(ls) => for (s, _) in ls { if !known(s) { errs.push(format!("run_limit: no scenario {s} in the registry")) } },
     }
     if !bands.iter().any(|b| b.scenario.is_none() && find(b.metric).is_some_and(|m| m.oro_ph)) { return (bands, vec![], errs) }
     let oro = (|| -> Result<Vec<f64>, String> {
