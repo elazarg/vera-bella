@@ -12,8 +12,11 @@ impl Material {
     /// Grade D placeholder from common field-fortification tables (e.g. FM 5-15 era
     /// protection tables give roughly 0.5 m brick, 1 m packed earth for rifle fire);
     /// to be checked against the source before calibration.
+    /// A hedge's figure is its leaves and twigs only (grade D: a rifle bullet loses about a
+    /// tenth of its energy in 2 m of them); the stems and trunks in it are drawn round by round
+    /// from the map's `HedgeWood` (rb-effects ballistics).
     pub fn stop_thickness_m(self) -> f64 {
-        match self { Material::Stone => 0.30, Material::Brick => 0.45, Material::Earth => 0.90, Material::Timber => 0.60, Material::Hedge => 4.0 }
+        match self { Material::Stone => 0.30, Material::Brick => 0.45, Material::Earth => 0.90, Material::Timber => 0.60, Material::Hedge => 20.0 }
     }
     /// Optical: is this material see-through? Hedges are treated as dense vegetation.
     pub fn opaque(self) -> bool { !matches!(self, Material::Hedge) }
@@ -21,6 +24,85 @@ impl Material {
     /// Mature bocage hedges are described as impenetrable to sight except at gaps and cut
     /// firing ports (Doubler 1988, ch. II): 2.5 /m makes a 1.5 m hedge pass ~2% (grade D).
     pub fn optical_depth_per_m(self) -> f64 { match self { Material::Hedge => 2.5, _ => f64::INFINITY } }
+}
+
+// ------------------------------------------------------------------ the wood in a hedge
+//
+// A hedge is concealment, not cover: leaves and twigs hardly slow a bullet or a ball ("bushes,
+// hedges ... afford concealment but little or no protection from fire", the cover-and-
+// concealment rule of every field manual, e.g. FM 21-75, 1944; grade C for the rule). What
+// stops or turns a round is the wood in it: the stems of the hedge plants and the trunks of the
+// trees standing in the line. They are a random field in the hedge's footprint: a round going
+// a path L through it meets on average n·(d + c)·L of them (n per m² of footprint, d their
+// diameter, c the round's calibre). Each strike costs it the wood it goes through (the chord
+// at its offset, against `Material::Timber`'s stopping thickness) and turns it by a random
+// angle (`STEM_DEFLECT`). A thin trimmed hedge holds a few thin stems and mostly turns rounds;
+// a Normandy hedge on its bank (the bank is an earth wall of its own) holds coppice stools and
+// a tree every few metres, which stop what strikes them squarely.
+//
+// Figures (grade D): stems from hedge planting practice (a staggered double row of 5-7 whips per
+// metre, each laid or cut back into several stems; Rackham 1986, *The History of the
+// Countryside*, ch. 9, for quickset hedges since the 17th century; modern planting guides give
+// the same rows), diameters by management: trimmed every year or two (2 cm), a farm hedge left
+// to grow out (4 cm, an occasional tree), bocage coppiced on a 10-15-year cycle with pollard or
+// standard oaks, chestnuts and ashes every 8-10 m (8 cm stems, 40 cm trunks; Doubler 1988,
+// *Busting the Bocage*, ch. II; the hedges of Normandy as described in US Army CMH, *St-Lo*,
+// 1946). The deflection per strike is an estimate (several degrees: bullets turned or set
+// yawing by twigs and dowels in shooting-reconstruction tests, Haag 2006, *Shooting Incident
+// Reconstruction*, ch. on intermediate targets).
+
+/// The wood in the hedges of a map (`Material::Hedge` walls), per m² of their footprint.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HedgeWood {
+    /// Woody stems of the hedge plants, per m², and their mean diameter, m.
+    pub stems_per_m2: f64,
+    pub stem_diam_m: f64,
+    /// Trunks of trees standing in the hedge line (standards, pollards), per m², diameter, m.
+    pub trunks_per_m2: f64,
+    pub trunk_diam_m: f64,
+}
+
+/// The kinds a scenario may name (`[map] hedge = "..."`), with their wood (`HedgeWood::kind`).
+pub const HEDGE_KINDS: &[&str] = &["trimmed", "field", "bocage"];
+
+/// 1-sd angle a round is turned by each stem or trunk it strikes and goes through, rad (grade D,
+/// see above).
+pub const STEM_DEFLECT: crate::data::Param = crate::data::Param::new(0.06, "rad", crate::data::Grade::D, "deflection per woody strike in a hedge; estimate (Haag 2006, intermediate targets)");
+
+impl HedgeWood {
+    /// A farm hedge left to grow out: the default of a map that names none.
+    pub const FIELD: HedgeWood = HedgeWood { stems_per_m2: 12.0, stem_diam_m: 0.04, trunks_per_m2: 0.03, trunk_diam_m: 0.30 };
+    pub fn kind(name: &str) -> Option<HedgeWood> {
+        Some(match name {
+            "trimmed" => HedgeWood { stems_per_m2: 20.0, stem_diam_m: 0.02, trunks_per_m2: 0.0, trunk_diam_m: 0.0 },
+            "field" => HedgeWood::FIELD,
+            "bocage" => HedgeWood { stems_per_m2: 6.0, stem_diam_m: 0.08, trunks_per_m2: 0.08, trunk_diam_m: 0.40 },
+            _ => return None,
+        })
+    }
+    /// The wood a round of calibre `calibre_m` meets along `path_m` of hedge: the summed chord
+    /// through what it strikes, m, and the number of strikes. Strikes are Poisson with mean
+    /// n·(d + c)·L per class; each strike's offset is uniform across d + c, and a strike outside
+    /// the stem's own width (it grazes the round's edge) goes through no wood but still turns it.
+    pub fn draw(&self, path_m: f64, calibre_m: f64, rng: &mut crate::rng::Rng) -> (f64, u32) {
+        let (mut wood, mut strikes) = (0.0, 0);
+        for (n, d) in [(self.stems_per_m2, self.stem_diam_m), (self.trunks_per_m2, self.trunk_diam_m)] {
+            let width = d + calibre_m;
+            let mean = n * width * path_m;
+            if mean <= 0.0 { continue }
+            // Poisson by multiplication (the means here are a few at most).
+            let lim = (-mean).exp();
+            let mut p = rng.f64();
+            while p > lim && strikes < 64 {
+                strikes += 1;
+                let x = (rng.f64() - 0.5) * width;
+                let h = 0.5 * d;
+                if x.abs() < h { wood += 2.0 * (h * h - x * x).sqrt() }
+                p *= rng.f64();
+            }
+        }
+        (wood, strikes)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -315,6 +397,8 @@ pub struct Terrain {
     /// equivalent contact charge accumulated there. Empty until something strikes a wall with
     /// `rules.walls_damage`.
     pub wall_damage: Vec<WallDamage>,
+    /// The wood in the map's hedges (`HedgeWood`): stems and trunks that stop or turn rounds.
+    pub hedge: HedgeWood,
 }
 
 // ------------------------------------------------------------------ going (trafficability)
@@ -598,7 +682,7 @@ impl Terrain {
     pub fn flat(width_m: f64, height_m: f64, cell_m: f64) -> Terrain {
         let nx = (width_m / cell_m).ceil() as usize + 1;
         let ny = (height_m / cell_m).ceil() as usize + 1;
-        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![], version: 0, sight_version: 0, rules: TerrainRules::default(), changes: vec![], going: vec![], goings: vec![], wall_damage: vec![] }
+        Terrain { cell_m, nx, ny, height_m: vec![0.0; nx * ny], veg_height_m: vec![0.0; nx * ny], veg_extinction: vec![0.0; nx * ny], walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: 0.0, obstacles: vec![], version: 0, sight_version: 0, rules: TerrainRules::default(), changes: vec![], going: vec![], goings: vec![], wall_damage: vec![], hedge: HedgeWood::FIELD }
     }
     pub fn width_m(&self) -> f64 { (self.nx - 1) as f64 * self.cell_m }
     pub fn depth_m(&self) -> f64 { (self.ny - 1) as f64 * self.cell_m }
@@ -1049,7 +1133,7 @@ impl Terrain {
     }
     fn clone_rasters(&self) -> Terrain {
         Terrain { cell_m: self.cell_m, nx: self.nx, ny: self.ny, height_m: self.height_m.clone(), veg_height_m: self.veg_height_m.clone(), veg_extinction: self.veg_extinction.clone(),
-            walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: self.relief_m, obstacles: vec![], version: self.version, sight_version: self.sight_version, rules: self.rules, changes: vec![], going: self.going.clone(), goings: self.goings.clone(), wall_damage: vec![] }
+            walls: vec![], excavations: vec![], wall_grid: Default::default(), relief_m: self.relief_m, obstacles: vec![], version: self.version, sight_version: self.sight_version, rules: self.rules, changes: vec![], going: self.going.clone(), goings: self.goings.clone(), wall_damage: vec![], hedge: self.hedge }
     }
 
     /// The speed limit walls put on a man at `p` heading `dir` (None: any heading), m/s, with

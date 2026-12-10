@@ -13,7 +13,7 @@ use crate::{err, Error, Pack, Result, Table, Value};
 use rb_core::c2::{Command, Task};
 use rb_core::org::{Billet, Echelon, Formation};
 use rb_core::person::{Pace, Posture};
-use rb_core::terrain::{Excavation, Going, Material, Obstacle, Wall, Way};
+use rb_core::terrain::{Excavation, Going, HedgeWood, Material, Obstacle, Wall, Way};
 use rb_core::world::SmokeKind;
 use rb_core::V2;
 use std::cell::RefCell;
@@ -117,6 +117,9 @@ pub struct MapDef {
     pub walls_block: bool,
     /// Walls take damage (rb-core `TerrainRules::walls_damage`, docs/14 §12); default off.
     pub walls_damage: bool,
+    /// The wood in the map's hedges (rb-core `HedgeWood`): `hedge = "kind"` or a table with a
+    /// `kind` and any field overridden; default the `field` kind.
+    pub hedge: HedgeWood,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -565,7 +568,7 @@ fn opt_quality(t: &'static Table, ctx: &str) -> Result<Option<QualityDef>> { t.g
 
 fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     let ctx = "map";
-    c.only(t, &["size_m", "cell_m", "relief", "height", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block", "walls_damage"], ctx);
+    c.only(t, &["size_m", "cell_m", "relief", "height", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block", "walls_damage", "hedge"], ctx);
     let (width_m, depth_m) = read::pair(read::get(t, "size_m", ctx)?, "map.size_m")?;
     if width_m <= 0.0 || depth_m <= 0.0 || width_m > 20_000.0 || depth_m > 20_000.0 { return err("map.size_m: each side must be in (0, 20000] m") }
     (c.width, c.depth) = (width_m, depth_m);
@@ -627,7 +630,25 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     }
     let walls_block = c.ok(read::opt_bool(t, "walls_block", ctx)).unwrap_or(false);
     let walls_damage = c.ok(read::opt_bool(t, "walls_damage", ctx)).unwrap_or(false);
-    Ok(MapDef { width_m, depth_m, cell_m, relief, height, vegetation, walls, excavations, obstacles, gaps, late_gaps, walls_block, walls_damage })
+    let hedge = match t.get("hedge") { None => HedgeWood::FIELD, Some(v) => c.ok(hedge_wood(v, "map.hedge")).unwrap_or(HedgeWood::FIELD) };
+    Ok(MapDef { width_m, depth_m, cell_m, relief, height, vegetation, walls, excavations, obstacles, gaps, late_gaps, walls_block, walls_damage, hedge })
+}
+
+/// `[map] hedge`: a kind's name (`HEDGE_KINDS`), or a table with an optional `kind` (default
+/// `field`) and any of its fields.
+fn hedge_wood(v: &Value, ctx: &str) -> Result<HedgeWood> {
+    let kind = |k: &str| HedgeWood::kind(k).ok_or_else(|| Error(format!("{ctx}: kind {k:?}: one of {}", rb_core::terrain::HEDGE_KINDS.join(", "))));
+    if let Some(k) = v.as_str() { return kind(k) }
+    let t = v.as_table().ok_or_else(|| Error(format!("{ctx}: a kind's name or a table")))?;
+    read::only(t, &["kind", "stems_per_m2", "stem_diam_m", "trunks_per_m2", "trunk_diam_m"], ctx)?;
+    let mut h = match opt_str(t, "kind", ctx)? { Some(k) => kind(k)?, None => HedgeWood::FIELD };
+    for (key, f) in [("stems_per_m2", &mut h.stems_per_m2), ("stem_diam_m", &mut h.stem_diam_m), ("trunks_per_m2", &mut h.trunks_per_m2), ("trunk_diam_m", &mut h.trunk_diam_m)] {
+        if let Some(x) = opt_num(t, key, ctx)? {
+            if x < 0.0 { return err(format!("{ctx}.{key}: must be >= 0")) }
+            *f = x;
+        }
+    }
+    Ok(h)
 }
 
 /// A `[[map.vegetation]]` entry: optics (`height_m`, `extinction`, both or neither) and going

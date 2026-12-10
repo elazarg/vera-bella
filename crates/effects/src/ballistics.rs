@@ -12,7 +12,7 @@ use rb_core::data::{Drag, WeaponType, WeaponTypeId};
 use rb_core::geom::V3;
 use rb_core::person::{NerveState, Person, Posture};
 use rb_core::ports::{BallisticsModel, Hit, RoundOutcome, ShotRequest};
-use rb_core::terrain::{Crossing, CrossingKind};
+use rb_core::terrain::{Crossing, CrossingKind, Material};
 use rb_core::{PersonId, Rng, World, V2};
 
 use crate::params as P;
@@ -77,6 +77,10 @@ pub fn sphere_cd(mach: f64) -> f64 {
     let (m1, c1) = SPHERE[i];
     c0 + (c1 - c0) * (mach - m0) / (m1 - m0)
 }
+
+/// Width of a jacketed bullet striking a stem in a hedge, m (rifle and pistol calibres are
+/// 6.5-9 mm; one figure for all: it is a few per cent of a stem's width).
+const BULLET_CALIBRE_M: f64 = 0.008;
 
 /// Projectile constants for integration. `sphere`: pi d^2 / (8 m) of a round ball, 1/m (0: the
 /// G1 law with `bc_si`).
@@ -623,12 +627,26 @@ impl PointMassBallistics {
                     CrossingKind::Wall { index, path_thickness_m } => {
                         let v_here = vel + (v1 - vel) * cr.t;
                         let e = 0.5 * pr.mass * v_here.dot(v_here);
-                        let stop_m = w.terrain.walls[index].material.stop_thickness_m() * e / P::STOP_REF_ENERGY.v();
-                        if path_thickness_m >= stop_m || sc.impact_fuze { stop = Some(at) } else {
-                        let lost = path_thickness_m / stop_m;
+                        let material = w.terrain.walls[index].material;
+                        let stop_m = material.stop_thickness_m() * e / P::STOP_REF_ENERGY.v();
+                        let mut lost = path_thickness_m / stop_m;
+                        let mut sd = P::PEN_DEFLECT_MRAD.v() * 1e-3 * lost;
+                        // A hedge: the stems and trunks the round strikes on its way through
+                        // (rb-core `HedgeWood`), each costing it the wood it goes through and
+                        // turning it.
+                        if material == Material::Hedge && lost < 1.0 && !sc.impact_fuze {
+                            let calibre = match wt.extra.drag { Drag::Sphere { diameter_m } => diameter_m, Drag::G1 => BULLET_CALIBRE_M };
+                            let (wood, strikes) = w.terrain.hedge.draw(path_thickness_m, calibre, rng);
+                            if strikes > 0 {
+                                lost += wood / (Material::Timber.stop_thickness_m() * e / P::STOP_REF_ENERGY.v());
+                                let turn = rb_core::terrain::STEM_DEFLECT.v();
+                                sd = (sd * sd + strikes as f64 * turn * turn).sqrt();
+                            }
+                        }
+                        let stopped = if material == Material::Hedge { lost >= 1.0 } else { path_thickness_m >= stop_m };
+                        if stopped || sc.impact_fuze { stop = Some(at) } else {
                         let k = (1.0 - lost).max(0.0).sqrt();
                         // Deflect the residual velocity and restart the ray from the far face.
-                        let sd = P::PEN_DEFLECT_MRAD.v() * 1e-3 * lost;
                         let (h0, sp) = (v_here.xy().len(), v_here.len() * k);
                         let az2 = v_here.y.atan2(v_here.x) + rng.gauss(0.0, sd);
                         let el2 = v_here.z.atan2(h0) + rng.gauss(0.0, sd);

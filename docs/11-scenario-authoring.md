@@ -86,6 +86,7 @@ size_m = [600, 1600]         # width (x), depth (y)
 cell_m = 4                   # grid spacing (4 is usual)
 relief = "open_field"        # micro-relief: "open_field" (rb-core RELIEF_OPEN_FIELD) or metres; default none
 walls_block = true           # walls block movement: men route to gaps or climb (docs/09 WP 3.2); default false
+hedge = "bocage"             # the wood in the hedges, which stops or turns rounds: trimmed | field | bocage (rb-core HedgeWood), or { kind = "field", stems_per_m2 = 12, stem_diam_m = 0.04, trunks_per_m2 = 0.03, trunk_diam_m = 0.3 }; default field
 height = "0.004 * y + 0.8 * sin(x / 90) * cos(y / 130)"     # ground height formula, m; default level
 
 [[map.vegetation]]           # later entries win where they overlap

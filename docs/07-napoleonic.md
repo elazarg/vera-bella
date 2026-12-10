@@ -825,12 +825,18 @@ cover again. The British lose 34 men hit in 20 minutes (none before), the French
 How to read it: the manner now is Siborne's (stopped at the hedge, a "popping fire" from cover,
 no escalade, the wall held for the whole period), and the loss ratio comes into its band
 because the French fire for 20 minutes instead of one. The French losses are now too high
-(0.57 of the battalion hit in 20 minutes). The hedge is the cause: in the model a hedge is
-concealment, not cover (`Material::Hedge` stops a ball only after 4 m), and the garden companies,
-firing down from their platforms, keep volleying into it at 30 m. Whether the Hougoumont hedge
-and the trees stopped balls is not in Siborne; a bank under the hedge, or the French using the
-apple trees and the dead ground at the foot of the wall, would change it. Not tuned: the
-parameters above were set once (grade D/T) and tried on this file only.
+(0.57 of the battalion hit in 20 minutes). The hedge was suspected (a hedge stopped a ball only
+after 4 m of it). Since 2026-12-10 the wood in a hedge stops or turns rounds (rb-core
+`HedgeWood`, here the `trimmed` kind: thin stems, mostly turning balls), but it is not the cause:
+attacker killed and wounded 0.58 -> 0.55 (8 runs, hits 3513 -> 3302). In seed 1 every French man
+hit was south of the hedge, 30-60 m from the wall, and 271 of 332 hits fell on men standing: the
+companies not yet in loose order stand in their ranks behind the hedge, and a ball turned by a
+stem still finds a man in a mass three ranks deep. A hedge the British cannot see through
+(optical depth 4/m instead of 2.5, an experiment, not kept) leaves it at 0.48 against 0.46 (6 runs
+each, with the wound changes of e7a1cea) and only cuts the British losses (22 -> 6). What would
+change it is how long the French stand formed behind the hedge before "cover", or the apple trees
+and the dead ground at the foot of the wall. Not tuned: the parameters above were set once
+(grade D/T) and tried on this file only.
 
 Maida: unchanged by construction (no wall or hedge on its map, so no officer can give "cover",
 and men in the ranks keep the coarse pinning rule) and checked: see the fingerprint below.

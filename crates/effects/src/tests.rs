@@ -235,12 +235,20 @@ fn walls_stop_or_slow() {
     let mut stone = w.clone();
     stone.terrain.walls.push(wall(Material::Stone, 0.5));
     let behind_stone = hit_rate(&stone, &req, 500, 1);
-    let mut hedge = w.clone();
-    hedge.terrain.walls.push(wall(Material::Hedge, 1.0));
-    let behind_hedge = hit_rate(&hedge, &req, 500, 1);
-    println!("open {open:.3} stone {behind_stone:.3} hedge {behind_hedge:.3}");
+    // Hedges: what stops or turns a round is the wood in them (rb-core `HedgeWood`). A thin
+    // trimmed hedge lets most through; a bocage hedge stops or turns a good share.
+    let behind = |kind: &str, th: f64| {
+        let mut h = w.clone();
+        h.terrain.hedge = rb_core::terrain::HedgeWood::kind(kind).unwrap();
+        h.terrain.walls.push(wall(Material::Hedge, th));
+        hit_rate(&h, &req, 500, 1)
+    };
+    let (thin, field, bocage) = (behind("trimmed", 0.3), behind("field", 1.0), behind("bocage", 1.5));
+    println!("open {open:.3} stone {behind_stone:.3} hedge: thin trimmed {thin:.3}, field 1 m {field:.3}, bocage 1.5 m {bocage:.3}");
     assert_eq!(behind_stone, 0.0);
-    assert!(behind_hedge > 0.7 * open);
+    assert!(thin > 0.75 * open, "a thin hedge stops little");
+    assert!(bocage < 0.75 * open && bocage > 0.2 * open, "a bocage hedge stops or turns a good share, not all");
+    assert!(thin > field && field > bocage);
 }
 
 #[test]

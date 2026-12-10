@@ -52,6 +52,7 @@ seeds = 1
 size_m = [400, 780]
 cell_m = 4
 walls_block = true
+hedge = "trimmed"        # a kept hedge of thin stems: turns balls more than it stops them (rb-core HedgeWood)
 # The garden (150 <= x <= 330, 640 <= y <= 740) raised 1 m behind its wall: the platforms and
 # banks of Siborne ch. IX. The wall stands on the outside ground (its line y = 640 is a grid node).
 height = "1.0 * (y > 641 && y < 739 && x > 151 && x < 329)"
