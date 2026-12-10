@@ -20,6 +20,7 @@ import time
 HERE = os.path.dirname(os.path.realpath(__file__))
 RBQ = os.path.join(HERE, "rbq")
 JOBS = os.path.expanduser(os.path.join(os.environ.get("RBQ_HOME", "~/.cache/rbq"), "jobs"))
+LONG_S = 600  # expected wall from which a replay gets 4 cores
 WALLS = os.path.expanduser(os.path.join(os.environ.get("RBQ_HOME", "~/.cache/rbq"), "gallery-walls.json"))
 
 
@@ -67,7 +68,10 @@ def main(argv):
     ids = {}
     for e, s, _ in sorted(items, key=lambda x: -est[x[1]]):
         prio = max(-4, min(4, round(math.log2(max(est[s], 1) / med))))
-        rc, o = rbq("submit", "--bin", binp, "--name", f"gal {s}", "--cpus", "1", "--priority", str(prio), "--",
+        # A replay's parallel stages (perception, events) use RB_THREADS = its cpus: the long ones
+        # get 4 (Hougoumont 300 s: 297 s on one core, 105 s on four; docs/05 §15).
+        cpus = "4" if est[s] >= LONG_S else "1"
+        rc, o = rbq("submit", "--bin", binp, "--name", f"gal {s}", "--cpus", cpus, "--priority", str(prio), "--",
                     "gallery", "--era", e, "--one", s, "--out", f"{d}/{s}.{tag}.json", *ga, env=env)
         if rc != 0:
             fail(ids, d, tag, f"submit {s}")
