@@ -538,10 +538,13 @@ export function pickVehicle(px, py) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Inspector of vehicle k at time t: { key, title, kicker, html }.
-const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+// Inspector of vehicle k at time t, as data the panel lays out (ui.js): { key, title, kicker, rows,
+// sections }. A row is [label, text, cls?, html?] (html, when given, replaces the escaped text);
+// a section is { id, title, note, rows, html? } (html: free-form blocks after the rows).
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ROLE = r => r.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 const PART = n => n.replace(/_/g, ' ');
+const stateWord = st => st.destroyed ? 'destroyed' : st.burning ? 'burning' : st.ko ? 'knocked out' : 'running';
 export function vehicleInspect(k, t) {
   const v = M.platforms[k], X = prep(), p = poseAt(k, t), st = statusAt(k, t), rec = recAt(k, t);
   const [s0, s1, fr] = sampleAt(M, t), ps = { ...PS };
@@ -556,45 +559,57 @@ export function vehicleInspect(k, t) {
     if (who >= 0) { personAt(M, who, s0, s1, fr, ps); cond = STATUS[ps.status]; }
     return [ROLE(c[0]), who, where + cond, ps.status >= 2 && who >= 0 ? 'bad' : where === 'bailed out' ? 'warn' : ''];
   });
-  const state = st.destroyed ? 'destroyed' : st.burning ? 'burning' : st.ko ? 'knocked out' : 'running';
+  const state = stateWord(st);
   const flags = [st.mob && 'mobility kill', st.fire && 'firepower kill'].filter(Boolean).join(', ');
   const spd = speedAt(k, t);
   const task = taskAt(k, t), lastShot = X.shots[k].filter(s => s.t <= t).pop();
-  const rows = [['Type', `${v.type} (${v.class.replace(/_/g, ' ')})`], ['Side', M.meta.sides?.[v.side] || SIDES[v.side % SIDES.length].name], ['State', state + (flags ? ' · ' + flags : '')],
-    ...(task ? [['Task', task.why || '—'], ['Target', TGT(task)]] : []),
-    ...(lastShot ? [['Last shot', `${fmtT(lastShot.t)} ${lastShot.round} at ${lastShot.tk ? TGT({ tk: lastShot.tk, tid: lastShot.tid, tx: lastShot.ax, ty: lastShot.ay }) : `${Math.round(lastShot.ax)}, ${Math.round(lastShot.ay)}`}`]] : []),
+  // a fixed set of rows ('—' when empty), so the panel keeps its shape as the battle runs
+  const rows = [['Type', ROLE(v.class)], ['Model', v.type], ['Side', M.meta.sides?.[v.side] || SIDES[v.side % SIDES.length].name],
+    ['State', state, st.destroyed || st.ko || st.burning ? 'bad' : ''], ['Damage', flags || 'none', flags ? 'warn' : ''],
+    ['Task', task ? task.why || '—' : '—'], ['Target', task ? TGT(task) : '—'],
+    ['Last shot', lastShot ? `${fmtT(lastShot.t)} ${lastShot.round}` : '—'],
+    ['Shot at', lastShot ? (lastShot.tk ? TGT({ tk: lastShot.tk, tid: lastShot.tid, tx: lastShot.ax, ty: lastShot.ay }) : `${Math.round(lastShot.ax)}, ${Math.round(lastShot.ay)}`) : '—'],
     ['Movement', spd > 0.3 ? `${spd.toFixed(1)} m/s` : 'halted'], ['Position', p ? `${p[0].toFixed(0)}, ${p[1].toFixed(0)} m` : '—']];
   // parts: tracks grouped, the rest one by one
   const parts = []; const trk = { O: 0, D: 0, X: 0 };
   v.components.forEach((c, j) => { const s = rec.comps[j] || 'O'; if (c[1] === 'Track') trk[s]++; else parts.push([PART(c[0]), s]); });
   if (trk.O + trk.D + trk.X) parts.push([`tracks (${trk.O + trk.D + trk.X} runs)`, trk.X ? 'X' : trk.D ? 'D' : 'O', trk.X ? `${trk.X} broken` : trk.D ? `${trk.D} damaged` : '']);
   const SC = { O: ['working', ''], D: ['damaged', 'warn'], X: ['destroyed', 'bad'] };
-  const ammo = (v.mounts || []).map((m, j) => {
-    const a = rec.ammo[j]; if (!a) return [m[0], '—'];
-    if (m[3] === 'gun') return [m[0], (a[0] ? `in breech: ${a[0]}<br>` : '') + a[1].map(([r, n]) => `${esc(r)}: ${n}`).join('<br>')];
-    return [m[0], `${a[2]} rds`];
+  const nD = parts.filter(q => q[1] === 'D').length, nX = parts.filter(q => q[1] === 'X').length;
+  // ammunition: one row per round type (the breech first), so no row wraps
+  const ammo = [];
+  (v.mounts || []).forEach((m, j) => {
+    const a = rec.ammo[j]; if (!a) { ammo.push([m[0], '—']); return; }
+    if (m[3] !== 'gun') { ammo.push([m[0], `${a[2]} rds`]); return; }
+    const sub = [...(a[0] ? [['in breech', a[0]]] : []), ...a[1].map(([r, n]) => [r, String(n)])];
+    if (!sub.length) ammo.push([m[0], 'none']);
+    sub.forEach(([r, n], q) => ammo.push([q ? '' : m[0], r === 'in breech' ? `in breech: ${n}` : `${r}: ${n}`]));
   });
   const hits = (v.hits || []).filter(h => h[0] <= t);
   const vehOf = i => { for (const [kk, w] of M.platforms.entries()) if (X.crew0[kk].includes(i)) return w.name; return null; };
-  const hitRows = hits.slice().reverse().map(h => {
+  const nPerf = hits.filter(h => hitResult(h) === 'perforated').length;
+  const hitHtml = hits.slice().reverse().map(h => {
     const res = hitResult(h), shooter = vehOf(h[1]), ang = h[13] !== undefined ? `${h[13]}°` : '';
-    return `<div class="vhit ${res}"><div><span class="t">${fmtT(h[0])}</span> <b>${res.toUpperCase()}</b> · ${h[3].toLowerCase()} ${h[4].toLowerCase()} · ${h[6]} mm plate${ang ? ' at ' + ang : ''} · ${h[7]} mm vs ${h[8]} mm</div>` +
-      `<div class="from">${esc(shooter ? `${shooter} (${pname(h[1])})` : pname(h[1]))} · ${esc(h[2])} · ${h[10]} m</div>` + (h[12] ? `<div class="fx">${esc(h[12])}</div>` : '') + '</div>';
+    const l1 = `${res.toUpperCase()} · ${h[3].toLowerCase()} ${h[4].toLowerCase()} · ${h[6]} mm plate${ang ? ' at ' + ang : ''} · ${h[7]} mm vs ${h[8]} mm`;
+    const l2 = `${shooter ? `${shooter} (${pname(h[1])})` : pname(h[1])} · ${h[2]} · ${h[10]} m`;
+    return `<div class="vhit ${res}"><div title="${esc(l1)}"><span class="t">${fmtT(h[0])}</span> <b>${res.toUpperCase()}</b>${esc(l1.slice(res.length))}</div>` +
+      `<div class="from" title="${esc(l2)}">${esc(l2)}</div>` + (h[12] ? `<div class="fx" title="${esc(h[12])}">${esc(h[12])}</div>` : '') + '</div>';
   }).join('');
-  const row = (a, b, cls = '') => `<div class="row"><span>${a}</span><span class="${cls}" style="text-align:right">${b}</span></div>`;
-  const html = rows.map(r => row(r[0], esc(r[1]))).join('') +
-    `<div class="sec">Crew</div>` + crew.map(([role, who, where, cls]) => `<div class="row"><span>${role}</span><span style="text-align:right">${who >= 0 ? `<a class="plink" data-p="${who}">${esc(pname(who))}</a>` : '—'} <i class="${cls}">${esc(where)}</i></span></div>`).join('') +
-    `<div class="sec">Parts</div>` + parts.map(([n, s, note]) => row(esc(n), note || SC[s][0], SC[s][1])).join('') +
-    (ammo.length ? `<div class="sec">Ammunition</div>` + ammo.map(([n, a]) => row(esc(n), a)).join('') : '') +
-    `<div class="sec">Hits (${hits.length})</div>` + (hitRows || '<div class="row"><span>none yet</span></div>');
+  const sections = [
+    { id: 'vcrew', title: 'Crew', note: `${crew.filter(c => c[1] >= 0 && c[3] !== 'bad' && /^(in|head)/.test(c[2])).length} of ${crew.length} aboard, able`,
+      rows: crew.map(([role, who, where, cls]) => [role, `${pname(who)} · ${where}`, '', `${who >= 0 ? `<a class="plink" data-p="${who}">${esc(pname(who))}</a>` : '—'} <i class="${cls}">${esc(where)}</i>`]) },
+    { id: 'vparts', title: 'Parts', note: nX || nD ? [nX && `${nX} destroyed`, nD && `${nD} damaged`].filter(Boolean).join(', ') : 'all working',
+      rows: parts.map(([n, s, note]) => [n, note || SC[s][0], SC[s][1]]) },
+    ...(ammo.length ? [{ id: 'vammo', title: 'Ammunition', note: '', rows: ammo }] : []),
+    { id: 'vhits', title: 'Hits', note: hits.length ? `${hits.length}${nPerf ? `, ${nPerf} perforated` : ''}` : 'none yet', rows: [], html: hitHtml },
+  ];
   const key = k + '|' + rec.t + '|' + (task ? task.t : '') + '|' + (lastShot ? lastShot.t : '') + '|' + hits.length + '|' + state + '|' + (spd > 0.3 ? Math.round(spd * 2) : 0) + '|' + (p ? Math.round(p[0] / 5) + ',' + Math.round(p[1] / 5) : '') + '|' + crew.map(c => c[2]).join();
-  return { key, title: v.name, kicker: `Vehicle · #${k} · ${v.class.replace(/_/g, ' ')}`, html };
+  return { key, title: v.name, kicker: `Vehicle · #${k} · ${ROLE(v.class)}`, rows, sections };
 }
-// Short text of a crewman's vehicle for his own inspector.
+// A crewman's vehicle, for his own inspector: { k, name, type, model, state (text), cls, hits }.
 export function vehicleInfo(k, t) {
   const v = M.platforms[k], st = statusAt(k, t);
-  const state = st.destroyed ? 'destroyed' : st.burning ? 'burning' : st.ko ? 'knocked out' : 'running';
   const hits = (v.hits || []).filter(h => h[0] <= t).length;
-  return `<b>${esc(v.name)}</b> (${esc(v.type)}) — ${state}${st.mob ? ', immobilised' : ''}${st.fire ? ', gun out' : ''} · ${hits} hit${hits === 1 ? '' : 's'} · <a class="vlink" data-v="${k}">inspect vehicle</a>`;
+  return { k, name: v.name, type: ROLE(v.class), model: v.type, state: stateWord(st) + (st.mob ? ', immobilised' : '') + (st.fire ? ', gun out' : ''), cls: st.destroyed || st.ko || st.burning ? 'bad' : st.mob || st.fire ? 'warn' : '', hits };
 }
 export function vehiclePos(k, t) { const p = poseAt(k, t); return p ? [p[0], p[1]] : null; }

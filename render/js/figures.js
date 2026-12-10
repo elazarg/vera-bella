@@ -7,7 +7,7 @@
 // place and facing, scale, tint, seed and which optional parts show), and each slot is one
 // instanced draw. Joints come from sprites.js pose() (the same poses as the sprites): walk, run
 // and crawl at a continuous phase of the gait, and a change of posture blends over 0.35 s.
-import { pose } from './sprites.js';
+import { GAITS, pose } from './sprites.js';
 import { gl } from './gl.js';
 import { clamp, h2 } from './math.js';
 
@@ -189,7 +189,7 @@ const JC = new Map();
 function jointsOf(W, anim, ph) {
   const key = `${W.kind}|${W.len}|${W.carry}|${anim}|${ph}`;
   let A = JC.get(key); if (A) return A;
-  const base = anim.replace(/\d+$/, ''), cyc = base === 'walk' || base === 'run' ? NPH : base === 'crawl' ? NPC : 0;
+  const base = anim.replace(/\d+$/, ''), cyc = base === 'crawl' ? NPC : GAITS[base] ? NPH : 0;
   const P = anim === 'crew' ? crewPose() : pose(cyc ? base + '0' : anim, W, cyc ? ph / cyc : undefined);
   A = new Float32Array(NJ * 3);
   const put = (j, p) => { A[j * 3] = p[0]; A[j * 3 + 1] = p[1]; A[j * 3 + 2] = p[2]; };
@@ -246,7 +246,7 @@ function beginFigures() { FIG.frame++; for (const L of FIG.list) L.length = 0; }
 // (for blending), replay time; id: the person (-1: no blending), seed for the cloth noise.
 function pushFigure(slot, x, y, z, f, k, tint, anim, phase, cls, t, id, seed, extraMask = 0) {
   const W = FIG.slots[slot].W, base = anim.replace(/\d+$/, '');
-  const cyc = base === 'walk' || base === 'run' ? NPH : base === 'crawl' ? NPC : 0;
+  const cyc = base === 'crawl' ? NPC : GAITS[base] ? NPH : 0;
   let Jt, mask;
   if (cyc) { // between the two nearest cached phases
     const q = ((phase % 1) + 1) % 1 * cyc, i0 = Math.floor(q) % cyc, i1 = (i0 + 1) % cyc, fr = q - Math.floor(q);

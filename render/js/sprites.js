@@ -14,6 +14,13 @@ const NWALK = 6, NCRAWL = 4;
 const cyc = (n, k) => Array.from({ length: k }, (_, i) => n + i);
 const ANIMS = ['idle', 'aim', 'fire', ...cyc('walk', NWALK), ...cyc('run', NWALK), 'kneel', 'kneelAim', 'kneelFire', 'prone', ...cyc('crawl', NCRAWL), 'throw', 'hurt', 'deadA', 'deadB'];
 const AI = Object.fromEntries(ANIMS.map((a, i) => [a, i]));
+// Gaits (frame.js steps them by the distance walked): base -> [stride m, sprite cycle, limp].
+// The limps and the stagger exist as 3D poses only; as sprites they use the walk or run frames.
+// limp > 0 makes the cycle uneven (a short, quick step onto the hurt leg, a long one off it).
+const GAITS = { walk: [1.52, 'walk', 0], run: [2.2, 'run', 0], crawl: [0.9, 'crawl', 0],
+  limpL: [1.0, 'walk', 0.55], limpR: [1.0, 'walk', 0.55], limprunL: [1.5, 'run', 0.45], limprunR: [1.5, 'run', 0.45], stagger: [0.75, 'walk', 0.3] };
+// Phase (cycles, any real) of a gait after d metres, the limp's unevenness applied.
+function gaitPhase(base, d) { const G = GAITS[base], p = d / G[0]; return G[2] ? p + G[2] / (2 * Math.PI) * Math.sin(2 * Math.PI * p) : p; }
 const NA = ANIMS.length;
 // Weapon drawn: 0 long arm (rifle, carbine, musket), 1 machine gun, 2 short arm (SMG, pistol), 3 none.
 const wkind = c => c === 'Gpmg' || c === 'Lmg' ? 1 : c === 'Smg' || c === 'Pistol' ? 2 : c === 'None' ? 3 : 0;
@@ -70,6 +77,35 @@ function pose(anim, W, phase) {
     lean = run ? 0.24 : 0.05; upper((run ? 1.36 : 1.42) + bob, lean); port();
     if (none) { const sw = Math.sin(ph) * (run ? 0.3 : 0.18); P.hL[0] -= sw; P.hR[0] += sw; }
     else { const sw = Math.sin(ph) * (run ? 0.035 : 0.015); for (const q of [P.gun[0], P.gun[1], P.hR, P.hL]) q[2] += sw; } // the arm swings the piece a little
+  } else if (anim.startsWith('limp') || anim.startsWith('stagger')) {
+    // A wounded man on his feet. limp: the hurt leg (L or R) stays stiff and takes a short stride,
+    // the hips drop and lurch over it as it takes his weight, that hand on the thigh (field
+    // dressing), the piece carried low in the other hand. stagger: a casualty shuffling, bent
+    // over, a hand pressed to the wound in his body.
+    const run = anim.startsWith('limprun'), stag = anim.startsWith('stagger'), bad = stag ? '' : anim.replace(/^limp(run)?/, '')[0];
+    const ph = (phase ?? +anim.slice(-1) / NWALK) * Math.PI * 2 + 0.4, sb = bad === 'L' ? 1 : -1;
+    const amp = stag ? 0.2 : run ? 0.5 : 0.32;
+    for (const [side, sgn] of [['L', 1], ['R', -1]]) {
+      const hurt = side === bad, o = side === 'L' ? 0 : Math.PI, A = amp * (hurt ? 0.6 : 1);
+      const a = Math.sin(ph + o) * A, back = Math.max(0, -Math.cos(ph + o));
+      const hipZ = (run ? 0.86 : stag ? 0.84 : 0.89);
+      const hip = [0, 0.1 * sgn, hipZ], knee = [Math.sin(a) * 0.46, 0.11 * sgn, hipZ - Math.cos(a) * 0.46];
+      const kb = a - (hurt ? 0.08 : (run ? 0.8 : 0.5) * (0.3 + back));
+      P['hip' + side] = hip; P['knee' + side] = knee; P['foot' + side] = [knee[0] + Math.sin(kb) * 0.44, 0.12 * sgn, Math.max(0.05, knee[2] - Math.cos(kb) * 0.44)];
+    }
+    // weight on the hurt leg: hips drop, body lurches over it
+    const load = bad ? Math.max(0, Math.cos(ph + (bad === 'L' ? 0 : Math.PI))) : Math.abs(Math.cos(ph)) * 0.5;
+    const dip = (bad ? 0.06 : 0.03) * load, sway = bad ? sb * 0.07 * load : 0;
+    lean = stag ? 0.3 : run ? 0.22 : 0.12;
+    for (const q of [P.hipL, P.hipR, P.kneeL, P.kneeR]) { q[2] -= dip; q[1] += sway * (q === P.kneeL || q === P.kneeR ? 0.5 : 1); }
+    upper((stag ? 1.22 : run ? 1.33 : 1.38) - dip, lean); for (const q of [P.chest, P.shL, P.shR, P.head, P.pelvis]) q[1] += sway * 1.3;
+    const sg = stag ? -1 : -sb, c = P.chest; // sg: the side carrying the piece (+1 left)
+    const good = [c[0] + 0.02, sg * 0.25, c[2] - 0.6];
+    if (!none) { const d = nrm3([0.95, 0.04 * sg, -0.3]); P.gun = [along(good, d, -0.32), along(good, d, L - 0.32)]; }
+    if (stag) { P.hL = [c[0] + 0.12, 0.04, c[2] - 0.3]; P.elL = [c[0] + 0.02, 0.24, c[2] - 0.32]; P.hR = good; P.dressing = [c[0] + 0.12, 0.0, c[2] - 0.28]; }
+    else { const hand = [c[0] * 0.3 + 0.07, sb * 0.18, 0.75 - dip], hk = bad === 'L' ? 'hL' : 'hR'; P[hk] = hand; P[bad === 'L' ? 'hR' : 'hL'] = good; P.dressing = [0.07, sb * 0.13, 0.68 - dip]; }
+    if (none) { P.hR = P.hR || good; }
+    P.limp = true;
   } else if (anim.startsWith('kneel')) {
     P.hipL = [0, 0.1, 0.58]; P.kneeL = [0.42, 0.13, 0.5]; P.footL = [0.44, 0.13, 0.05];
     P.hipR = [0, -0.1, 0.58]; P.kneeR = [0.08, -0.13, 0.06]; P.footR = [-0.38, -0.12, 0.08];
@@ -447,4 +483,4 @@ function fxSprites(atlas, B) {
   atlas.add('shock', 64, 64, radial([[0, 'rgba(255,255,255,0)'], [0.62, 'rgba(255,255,255,0)'], [0.86, 'rgba(255,255,255,0.9)'], [1, 'rgba(255,255,255,0)']]));
 }
 
-export { AI, NA, NCRAWL, NWALK, SPR, buildSoldierAtlas, fxSprites, makeAtlas, pose, treeSprite, wkind };
+export { AI, GAITS, NA, NCRAWL, NWALK, SPR, gaitPhase, buildSoldierAtlas, fxSprites, makeAtlas, pose, treeSprite, wkind };

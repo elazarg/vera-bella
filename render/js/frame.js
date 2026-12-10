@@ -6,7 +6,7 @@ import { NERVE_DOT, footDepth } from './decode.js';
 import { PS, cloudAt, lastBefore, personAt, sampleAt } from './query.js';
 import { VP, cam, camF, camR, camU, project, sunDir, sunOff, updateCamera } from './camera.js';
 import { SHM, bindShadow, renderShadow, updateShadow } from './shadow.js';
-import { AI, NA, NCRAWL, NWALK, SPR } from './sprites.js';
+import { AI, GAITS, NA, NCRAWL, NWALK, SPR, gaitPhase } from './sprites.js';
 import { MSAA, PR, gl, glc } from './gl.js';
 import { groundZ } from './scene.js';
 import { aboardAt, buildVehicles, drawVehicleMesh } from './vehicles.js';
@@ -65,39 +65,50 @@ function buildFrame() {
       recoil = rate ? age < n / rate && (age * rate) % 1 < 0.45 : age < 0.12 * effS;
     }
     const throwing = t - lastBefore(M.throwsBy[i], t) < 0.9 || st.busy === 4;
-    const moving = st.speed > 0.35 && !down;
+    // What the sim says he is doing (render/SCHEMA.md frames2): a man who moves is drawn in a gait,
+    // whatever his status, so no static pose ever slides over the ground.
+    let post = st.posture, pace = st.pace;
+    const moving = st.status < 3 && st.speed > (down ? 0.25 : 0.35); // the down shuffle off at ~0.4 m/s
+    if (moving && pace === 0 && s1 > s0) { const kb = M.K[s1 * M.np + i]; post = kb & 3; pace = (kb >> 6) & 7; } // he sets off within this sample: his posture on the way
+    if (moving && post === 2 && pace !== 1 && st.speed > 1.0) post = 0; // faster than any crawl: up and rushing between samples
+    const flatNow = post === 2 || (down && !moving);
+    // a leg wound (the worst so far) makes him limp on that side; the pelvis counts for both legs
+    let limp = '';
+    if (moving && !flatNow) { let wa = 0; for (const w of M.woundsBy[i]) { if (w.t > t) break; if ((w.region >= 7 || w.region === 4) && w.ais > wa) { wa = w.ais; limp = w.region === 7 ? 'L' : w.region === 8 ? 'R' : (i & 1 ? 'L' : 'R'); } } }
+    let gaitB = null;
     if (st.status === 3) anim = (i % 2) ? 'deadB' : 'deadA';
-    else if (down) anim = 'hurt';
-    // gait frames step with the distance walked: a stride of 1.5 m walking, 2.2 m running, 0.9 m crawling
-    else if (st.posture === 2) anim = moving ? 'crawl' + (Math.floor(st.dist / (0.9 / NCRAWL)) % NCRAWL) : 'prone';
-    else if (st.posture === 1 || st.busy === 5) anim = moving ? 'walk' + (Math.floor(st.dist / (1.52 / NWALK)) % NWALK) : firing ? (recoil ? 'kneelFire' : 'kneelAim') : 'kneel';
-    else if (moving) { const run = st.pace >= 3 || st.speed > 2.4; anim = run ? 'run' + (Math.floor(st.dist / (2.2 / NWALK)) % NWALK) : 'walk' + (Math.floor(st.dist / (1.52 / NWALK)) % NWALK); }
+    else if (down && !moving) anim = 'hurt';
+    else if (post === 2) { if (moving) gaitB = 'crawl'; else anim = 'prone'; }
+    else if (moving) { const run = pace >= 3 || st.speed > 2.4; gaitB = limp ? (run ? 'limprun' : 'limp') + limp : down ? 'stagger' : post === 1 || st.busy === 5 ? 'walk' : run ? 'run' : 'walk'; }
+    else if (st.posture === 1 || st.busy === 5) anim = firing ? (recoil ? 'kneelFire' : 'kneelAim') : 'kneel';
     else anim = throwing ? 'throw' : firing ? (recoil ? 'fire' : 'aim') : 'idle';
+    // gait frames step with the distance walked (sprites.js GAITS: stride, sprite cycle, limp)
+    const gph = gaitB ? gaitPhase(gaitB, st.dist) : 0;
+    if (gaitB) { const sc = GAITS[gaitB][1], n = sc === 'crawl' ? NCRAWL : NWALK; anim = sc + (((Math.floor(gph * n) % n) + n) % n); }
     let rel = st.f - cam.yaw; const fi = ((Math.round(rel / (Math.PI / 4)) % 8) + 8) % 8;
     const idx = (LOOK.pslot[i] * NA + AI[anim]) * 8 + fi;
     const cx = (idx % SPR.cols) * SPR.cw, cy = Math.floor(idx / SPR.cols) * SPR.ch;
     const sel = i === Selection.id, hov = i === Selection.hover;
     const hl = sel ? 1.25 : hov ? 1.12 : 1, tr = st.status === 3 ? 0.74 : down ? 0.86 : 1; // the dead and the down a little darker
-    const bias = (st.posture === 2 || down ? 0.7 : 0.25) * k;
-    const dug = footDepth(st.x, st.y, st.posture, down);
+    const bias = (flatNow ? 0.7 : 0.25) * k;
+    const dug = footDepth(st.x, st.y, flatNow ? 2 : post, down && !moving);
     const sc = project(st.x, st.y, z);
     const in3d = fig3d && sc[0] > -80 && sc[0] < cam.W + 80 && sc[1] > -80 && sc[1] < cam.H + 120 && (sc[0] - cxs) ** 2 + (sc[1] - cys) ** 2 <= r3d2;
     if (in3d) { // a 3D figure (figures.js): feet on the floor of a cut if he is in one; the ground hides the rest
-      const base = anim.replace(/\d+$/, ''), gait = base === 'walk' ? st.dist / 1.52 : base === 'run' ? st.dist / 2.2 : base === 'crawl' ? st.dist / 0.9 : 0;
-      const cls = st.status === 3 ? 4 : down ? 3 : st.posture === 2 ? 2 : (st.posture === 1 || st.busy === 5) ? 1 : 0;
-      pushFigure(LOOK.fslot[i], st.x, st.y, z - dug, st.f, k, hl * tr, anim, gait, cls, t, i, (i * 0.618) % 7);
+      const cls = st.status === 3 ? 4 : down && !moving ? 3 : post === 2 ? 2 : !moving && (st.posture === 1 || st.busy === 5) ? 1 : 0;
+      pushFigure(LOOK.fslot[i], st.x, st.y, z - dug, st.f, k, hl * tr, gaitB ? gaitB + '0' : anim, gph, cls, t, i, (i * 0.618) % 7);
     } else if (dug > 0) {
       // In a cut: the figure stands on the floor or fire step and only the part above ground
       // shows (head and shoulders standing to fire; a helmet's crown when crouched).
-      const figTop = SPR.anchor + (down || st.posture === 2 ? 0.35 : st.posture === 1 ? 1.15 : 1.75) * SPR.ppm;
+      const figTop = SPR.anchor + (flatNow ? 0.35 : post === 1 ? 1.15 : 1.75) * SPR.ppm;
       const cut = Math.min(SPR.anchor + dug * SPR.ppm, figTop - 4);
       const f = 1 - cut / SPR.ch;
       sold.push(st.x, st.y, z, 0.08 * k, sw * k, shh * k * f, 0, 0, (cx + 0.5) / SW, (cy + 0.5) / SHt, (cx + SPR.cw - 0.5) / SW, (cy + SPR.ch - cut) / SHt, hl * tr, hl * tr, hl * tr * 0.97, 1);
     } else
     sold.push(st.x, st.y, z, bias, sw * k, shh * k, sAnchor, 0, (cx + 0.5) / SW, (cy + 0.5) / SHt, (cx + SPR.cw - 0.5) / SW, (cy + SPR.ch - 0.5) / SHt, hl * tr, hl * tr, hl * tr * 0.97, 1);
     // shadow (on the floor of a cut when he is in one)
-    const flat = st.posture === 2 || down;
-    const shH = Math.max(0.1, (flat ? 0.25 : st.posture === 1 ? 1.1 : 1.75) - dug);
+    const flat = flatNow;
+    const shH = Math.max(0.1, (flat ? 0.25 : post === 1 ? 1.1 : 1.75) - dug);
     const sr = (flat ? 0.55 : 0.32) * k;
     if (!(in3d && SHM.on && figCast)) dec.push(st.x, st.y, z - dug, shH * k, sr, sr * (flat ? 0.75 : 0.9), 0, 0, A.shadow.u0, A.shadow.v0, A.shadow.u1, A.shadow.v1, 1, 1, 1, 0.55);
     // contact shadow under the man (and along a man lying down), so he sits on the ground
@@ -115,7 +126,7 @@ function buildFrame() {
     // nerve dot inside the ring (docs/10): gone to ground amber, falling back orange, routed red
     const nd = !down && (showMarkers || sel || hov) ? NERVE_DOT[st.nerve] : null;
     if (nd) { const rd = Math.max(0.28 * k, (TUNE.trueScale ? 2.2 : 4) / cam.zoom); dec.push(st.x, st.y, z, 0, rd, 0, 0, rd, A.dot.u0, A.dot.v0, A.dot.u1, A.dot.v1, nd[0], nd[1], nd[2], 0.9); }
-    M.screen[i * 3] = sc[0]; M.screen[i * 3 + 1] = sc[1]; M.screen[i * 3 + 2] = down ? 1 : 0;
+    M.screen[i * 3] = sc[0]; M.screen[i * 3 + 1] = sc[1]; M.screen[i * 3 + 2] = flatNow ? 1 : 0;
   }
   // ---- shots: muzzle flashes, tracers, impact dust; black powder leaves a cloud per shot
   const win = 2.0 * effS;

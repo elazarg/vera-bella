@@ -113,7 +113,7 @@ function updateHUD() {
   const [s0, s1, fr] = sampleAt(M, tNow), st = { ...PS };
   const c = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]];
   for (let i = 0; i < M.np; i++) { personAt(M, i, s0, s1, fr, st); const r = c[M.persons[i].side]; r[0]++; if (st.status === 3) r[3]++; else if (st.status === 2) r[2]++; else { r[1]++; if (st.status === 1) r[4]++; if (st.nerve >= 1) r[5]++; if (st.nerve === 4) r[6]++; if (st.nerve === 3) r[7]++; } }
-  const html = [0, 1].map(s => `<div class="side" style="color:${rgb(SIDES[s].marker)}"><i style="background:${rgb(SIDES[s].marker)}"></i>${M.meta.sides?.[s] || SIDES[s].name}</div><div class="n"><b>${c[s][1]}</b>/${c[s][0]} in action · ${c[s][4]} wnd · ${c[s][5]} pinned+ · ${c[s][6]} falling back · ${c[s][7]} routed<br><b>${c[s][2]}</b> down · <b>${c[s][3]}</b> dead</div>`).join('');
+  const html = [0, 1].map(s => `<div class="side" style="color:${rgb(SIDES[s].marker)}"><i style="background:${rgb(SIDES[s].marker)}"></i>${M.meta.sides?.[s] || SIDES[s].name}</div><div class="n"><b>${c[s][1]}</b>/${c[s][0]} in action · ${c[s][4]} wnd · <b>${c[s][2]}</b> down · <b>${c[s][3]}</b> dead<br>${c[s][5]} pinned+ · ${c[s][6]} falling back · ${c[s][7]} routed</div>`).join('');
   if (html !== tallyCache) { $('tally').innerHTML = html; tallyCache = html; }
   // ticker: last events before now
   let j = M.events.length; { let lo = 0, hi = M.events.length; while (lo < hi) { const m = (lo + hi) >> 1; if (M.events[m].t <= tNow) lo = m + 1; else hi = m; } j = lo; }
@@ -128,59 +128,95 @@ function updateHUD() {
 const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const prettyEvent = s => s.replace(/\(Voice \{ shout: (true|false) \}\)/g, (m, a) => a === 'true' ? '(shouts)' : '(says)').replace(/\(Runner\)/g, '(runner)').replace(/Person\((\d+)\)/g, (m, i) => M.persons[+i] ? M.persons[+i].name : m).replace(/Unit\((\d+)\)/g, (m, i) => M.units[+i] ? M.units[+i].name : m);
 
+// Inspector layout: a fixed head (kicker, name, tabs) over a body that scrolls inside the panel.
+// Rows are one line each (label column fixed, value ellipsised with the full text as a tooltip), so
+// the panel keeps its shape as values change; sections fold (<details>), their state kept.
+const SEC_OPEN = new Map(); // section id -> open (as the user left it)
+const SEC_DEFAULT = { vparts: false, vhits: false };
+const escA = s => esc(String(s)).replace(/"/g, '&quot;');
+// row: [label, text, cls?, html?]; html (already escaped) replaces the text, the text stays the tooltip
+const rowHTML = ([k, v, cls = '', html = null]) => `<div class="row"><span class="k" title="${escA(k)}">${esc(String(k))}</span><span class="v ${cls}" title="${escA(v)}">${html ?? esc(String(v))}</span></div>`;
+function secHTML({ id, title, note = '', rows = [], html = '' }) {
+  const open = SEC_OPEN.has(id) ? SEC_OPEN.get(id) : SEC_DEFAULT[id] ?? true;
+  return `<details class="isec" data-sec="${id}"${open ? ' open' : ''}><summary><span class="st">${esc(title)}</span><span class="sn" title="${escA(note)}">${esc(note)}</span></summary>${rows.map(rowHTML).join('')}${html}</details>`;
+}
+// Fill the panel; keeps the body's scroll position across rebuilds.
+function fillInspect(el, subj, head, body, onClose) {
+  const old = el.querySelector('.ibody'), top = old && el._subj === subj ? old.scrollTop : 0; el._subj = subj;
+  el.innerHTML = `<div class="ihd"><span class="x" id="ix" title="close (Esc)">✕</span>${head}</div><div class="ibody">${body}</div>`;
+  el.querySelector('.ibody').scrollTop = top;
+  for (const d of el.querySelectorAll('details.isec')) d.addEventListener('toggle', () => SEC_OPEN.set(d.dataset.sec, d.open));
+  $('ix').onclick = onClose;
+  wireLinks(el);
+  placeInspect(el);
+}
+// Fit the panel between the tally plate and the minimap (or the bar), whatever their sizes.
+function placeInspect(el) {
+  const ta = $('tally').getBoundingClientRect(), mmEl = $('minimap'), bar = $('bar').getBoundingClientRect();
+  const lim = mmEl && mmEl.offsetParent ? mmEl.getBoundingClientRect().top : bar.top;
+  const top = Math.round(ta.bottom + 8), mh = Math.max(180, Math.round(lim - 8 - top));
+  if (el._top !== top || el._mh !== mh) { el.style.top = top + 'px'; el.style.maxHeight = mh + 'px'; el._top = top; el._mh = mh; }
+}
+const WCLASS = { Rifle: 'Rifle', Carbine: 'Carbine', Smg: 'Submachine gun', Lmg: 'Light machine gun', Gpmg: 'Machine gun', Pistol: 'Pistol', Grenade: 'Grenades', None: 'None' };
+const spaced = s => s.replace(/([a-z])([A-Z])/g, '$1 $2');
+
 function updateInspect(s0, s1, fr) {
   const el = $('inspect'), i = Selection.id;
   if (i < 0 && Selection.veh >= 0 && M.platforms?.[Selection.veh]) { inspectVehicle(el, Selection.veh); return; }
   if (i < 0) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
   const P = M.persons[i], st = personAt(M, i, s0, s1, fr, { ...PS });
   const unit = M.units[P.unit]?.name || '';
-  let leaderNote = '';
-  if (M.leaders.length) { let cur = -1; for (const l of M.leaders) { if (l.t > tNow) break; if (l.unit === P.unit) cur = l.who; } if (cur === i) leaderNote = ' · leads unit'; }
-  const wounds = M.woundsBy[i].filter(w => w.t <= tNow).map(w => `${REGIONS[w.region] || '?'} (AIS ${w.ais}) at ${fmtT(w.t)}`);
+  let leads = false;
+  if (M.leaders.length) { let cur = -1; for (const l of M.leaders) { if (l.t > tNow) break; if (l.unit === P.unit) cur = l.who; } leads = cur === i; }
+  const wounds = M.woundsBy[i].filter(w => w.t <= tNow);
   let fired = 0; { const ts = M.shotsBy[i]; let lo = 0, hi = ts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ts[m] <= tNow) lo = m + 1; else hi = m; } if (lo > 0) fired = M.roundsBy[i][lo - 1]; }
+  // a fixed set of rows: nothing appears or goes as the battle runs
   const rows = [
-    ['Side', M.meta.sides?.[P.side] || SIDES[P.side].name], ['Unit', unit + leaderNote], ['Billet', P.billet.replace(/([a-z])([A-Z])/g, '$1 $2')], ['Weapon', P.weapon || P.wclass],
-    ['Condition', STATUS[st.status] + (st.ooa ? ' · out of action' : '')], ['Nerve', NERVE[st.nerve] || '?'], ['Suppression', st.sup.toFixed(2)],
-    ['Posture', POSTURE[st.posture]], ['Movement', st.status >= 2 ? '—' : PACE[st.pace] + (st.speed > 0.2 ? ` (${st.speed.toFixed(1)} m/s)` : '')],
-    ['Busy', BUSY[st.busy] || '—'], ['Rounds carried', M.version >= 2 ? String(st.ammo) : 'n/a'], ['Grenades', M.version >= 2 ? String(st.gren) : 'n/a'],
-    ['Rounds fired', String(fired)], ['Position', `${st.x.toFixed(0)}, ${st.y.toFixed(0)} m`],
+    ['Side', M.meta.sides?.[P.side] || SIDES[P.side].name], ['Unit', unit || '—'],
+    ['Role', (spaced(P.billet) || '—') + (leads ? ' · leads' : ''), leads ? 'lead' : ''], ['Weapon', WCLASS[P.wclass] || P.wclass || '—'], ['Model', P.weapon || '—'],
+    ['Condition', STATUS[st.status] + (st.ooa ? ' · out of action' : ''), st.status >= 2 ? 'bad' : st.status === 1 ? 'warn' : ''],
+    ['Nerve', NERVE[st.nerve] || '?', st.nerve >= 3 ? 'bad' : st.nerve >= 1 ? 'warn' : ''], ['Suppression', st.sup.toFixed(2)],
+    ['Posture', POSTURE[st.posture]], ['Movement', st.status >= 3 ? '—' : PACE[st.pace] + (st.speed > 0.2 ? ` (${st.speed.toFixed(1)} m/s)` : '')],
+    ['Busy', BUSY[st.busy] || '—'], ['Ammo carried', M.version >= 2 ? String(st.ammo) : 'n/a'], ['Grenades', M.version >= 2 ? String(st.gren) : 'n/a'],
+    ['Rounds fired', String(fired)], ['Position', `${st.x.toFixed(0)}, ${st.y.toFixed(0)} m`], ['Fidelity', st.lod ? 'element (coarse)' : 'individual'],
   ];
-  if (st.lod) rows.push(['Fidelity', 'element (coarse)']);
-  const hist = M.eventsBy[i].filter(e => e.kind !== 'lod').slice(-60);
+  const hist = M.eventsBy[i].filter(e => e.kind !== 'lod' && e.t <= tNow).slice(-12);
   const trace = traceHTML(i);
   const tab = trace.html ? inspectTab : 'state';
-  // A crewman: his vehicle (crew by seat, parts out, hits so far; docs/14).
+  // A crewman: his vehicle (docs/14).
   const vk = (M.platforms || []).findIndex(v => v.crew.some(c => c[1] === i));
-  const veh = vk >= 0 ? vehicleInfo(vk, tNow) : '';
-  const key = i + '|' + tab + '|' + veh.length + '|' + (tab === 'state' ? rows.map(r => r[1]).join('|') + wounds.join() + (hist.findLast?.(e => e.t <= tNow)?.t ?? '') : trace.key);
-  if (key === inspectKey && el.style.display === 'block') return;
+  const V = vk >= 0 ? vehicleInfo(vk, tNow) : null;
+  const key = i + '|' + tab + '|' + (V ? V.state + V.hits : '') + '|' + (tab === 'state' ? rows.map(r => r[1]).join('|') + wounds.length + '|' + (hist.at(-1)?.t ?? '') : trace.key);
+  if (key === inspectKey && el.style.display === 'flex') { placeInspect(el); return; }
   inspectKey = key;
   const tabs = trace.html ? `<div class="tabs"><span id="itS" class="${tab === 'state' ? 'on' : ''}">State</span><span id="itT" class="${tab === 'trace' ? 'on' : ''}">Order trace</span></div>` : '';
-  el.innerHTML = `<span class="x" id="ix">✕</span><div class="kicker">Inspect · #${i} · ${esc(unit)}</div><h2>${esc(P.name)}</h2>` + tabs +
-    (tab === 'trace' ? trace.html :
-    rows.map(r => `<div class="row"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('') +
-    (veh ? `<div class="hist">${veh}</div>` : '') +
-    (wounds.length ? `<div class="row"><span>Wounds</span><span style="text-align:right">${wounds.map(esc).join('<br>')}</span></div>` : '') +
-    `<div class="hist">${hist.filter(e => e.t <= tNow).slice(-12).map(e => `<div class="past">${fmtT(e.t)} ${esc(prettyEvent(e.text))}</div>`).join('')}</div>`);
-  el.style.display = 'block';
+  const head = `<div class="kicker" title="${escA(`#${i} · ${unit}`)}">Inspect · #${i} · ${esc(unit)}</div><h2 title="${escA(P.name)}">${esc(P.name)}</h2>` + tabs;
+  const worst = wounds.reduce((m, w) => Math.max(m, w.ais), 0);
+  const body = tab === 'trace' ? trace.html :
+    secHTML({ id: 'pstate', title: 'State', rows }) +
+    (V ? secHTML({ id: 'pveh', title: 'Vehicle', note: V.state, rows: [['Vehicle', V.name, '', `<a class="vlink" data-v="${V.k}">${esc(V.name)}</a>`], ['Type', V.type], ['Model', V.model], ['State', V.state, V.cls], ['Hits', String(V.hits)]] }) : '') +
+    secHTML({ id: 'pwounds', title: 'Wounds', note: wounds.length ? `${wounds.length}, worst AIS ${worst}` : 'none',
+      rows: wounds.map(w => [fmtT(w.t), `${REGIONS[w.region] || '?'} · AIS ${w.ais}`, w.ais >= 3 ? 'bad' : 'warn']) }) +
+    secHTML({ id: 'pevents', title: 'Events', note: hist.length ? `last ${hist.length}` : 'none', rows: [],
+      html: `<div class="hist">${hist.map(e => { const tx = prettyEvent(e.text); return `<div class="past" title="${escA(tx)}"><span class="t">${fmtT(e.t)}</span>${esc(tx)}</div>`; }).join('')}</div>` });
+  el.style.display = 'flex';
+  fillInspect(el, 'p' + i + tab, head, body, () => { Selection.id = -1; cam.follow = -1; });
   if (tabs) { $('itS').onclick = () => { inspectTab = 'state'; inspectKey = ''; }; $('itT').onclick = () => { inspectTab = 'trace'; inspectKey = ''; }; }
-  $('ix').onclick = () => { Selection.id = -1; cam.follow = -1; };
-  wireLinks(el);
 }
 // Links inside the panel: a crewman's name selects him, "inspect vehicle" selects his vehicle.
 function wireLinks(el) {
   for (const a of el.querySelectorAll('a.plink')) a.onclick = () => { Selection.id = +a.dataset.p; Selection.veh = -1; inspectKey = ''; };
   for (const a of el.querySelectorAll('a.vlink')) a.onclick = () => { Selection.veh = +a.dataset.v; Selection.id = -1; inspectKey = ''; };
 }
-// The vehicle panel (js/vehicles.js vehicleInspect): type, state, crew by seat, parts, ammunition, hits.
+// The vehicle panel (js/vehicles.js vehicleInspect): type and model, state, crew by seat, parts, ammunition, hits.
 function inspectVehicle(el, k) {
   const V = vehicleInspect(k, tNow), key = 'v' + V.key;
-  if (key === inspectKey && el.style.display === 'block') return;
+  if (key === inspectKey && el.style.display === 'flex') { placeInspect(el); return; }
   inspectKey = key;
-  el.innerHTML = `<span class="x" id="ix">✕</span><div class="kicker">${esc(V.kicker)}</div><h2>${esc(V.title)}</h2>` + V.html;
-  el.style.display = 'block';
-  $('ix').onclick = () => { Selection.veh = -1; cam.followVeh = -1; };
-  wireLinks(el);
+  el.style.display = 'flex';
+  fillInspect(el, 'v' + k, `<div class="kicker">${esc(V.kicker)}</div><h2 title="${escA(V.title)}">${esc(V.title)}</h2>`,
+    secHTML({ id: 'vstate', title: 'State', rows: V.rows }) + V.sections.map(secHTML).join(''),
+    () => { Selection.veh = -1; cam.followVeh = -1; });
 }
 
 // The order trace of person i up to now (v3 replays): active order and the rest held; timestamped rows (orders
@@ -230,12 +266,14 @@ function traceHTML(i) {
       if (x.kind === 'adopt') truth.push(`${whoName(k)} adopted it ${fmtT(x.t)}`);
       if (x.kind === 'lost') truth.push(`lost: ${x.text}`);
     }
-    return `<div class="ord">[${m.id}] ${esc(msgWhat(m))} → ${esc(toName(m.to))} at ${fmtT(m.t)}<br><span class="know">HE KNOWS: ${esc(know)}</span><br><span class="truth">OBSERVER: ${esc(truth.length ? truth.slice(0, 3).join('; ') : (tNow < m.t + m.dur ? 'in transmission' : 'not received'))}</span></div>`;
+    const l1 = `[${m.id}] ${msgWhat(m)} → ${toName(m.to)} at ${fmtT(m.t)}`, l3 = truth.length ? truth.slice(0, 3).join('; ') : (tNow < m.t + m.dur ? 'in transmission' : 'not received');
+    return `<div class="ord"><div title="${escA(l1)}">${esc(l1)}</div><div class="know" title="${escA(know)}">HE KNOWS: ${esc(know)}</div><div class="truth" title="${escA(l3)}">OBSERVER: ${esc(l3)}</div></div>`;
   }).join('');
-  const html = `<div class="row"><span>${M.hasActive ? 'Active order' : 'Last order adopted'}</span><span style="text-align:right">${order ? esc(order.text) + ` <span style="color:var(--faint)">${M.hasActive ? 'since ' + fmtT(orderSince) : order.msg < 0 ? 'from start' : fmtT(order.t)}</span>` : '—'}</span></div>` +
-    (rest.length ? `<div class="sec">Also holds</div>${rest.map(r => `<div class="row"><span style="color:var(--faint)">${r.msg < 0 ? 'from start' : fmtT(r.t)}</span><span style="text-align:right">${esc(r.text)}</span></div>`).join('')}` : '') +
+  const when = order ? (M.hasActive ? 'since ' + fmtT(orderSince) : order.msg < 0 ? 'from start' : fmtT(order.t)) : '';
+  const html = rowHTML([M.hasActive ? 'Active order' : 'Last adopted', order ? `${order.text} (${when})` : '—', '', order ? `${esc(order.text)} <i>${when}</i>` : '—']) +
+    (rest.length ? `<div class="sec">Also holds</div>${rest.map(r => rowHTML([r.msg < 0 ? 'from start' : fmtT(r.t), r.text])).join('')}` : '') +
     (ords ? `<div class="sec">His orders: his view / truth</div>${ords}` : '') +
-    `<div class="tr">${past.slice(-14).map(r => `<div class="k-${r.kind}" title="${esc(line(r))}"><span class="t">${fmtT(r.t)}</span>${esc(line(r))}</div>`).join('')}</div>`;
+    `<div class="tr">${past.slice(-14).map(r => `<div class="k-${r.kind}" title="${escA(line(r))}"><span class="t">${fmtT(r.t)}</span>${esc(line(r))}</div>`).join('')}</div>`;
   return { key: key + '|' + (mine.length ? Math.floor(tNow * 2) : ''), html };
 }
 
