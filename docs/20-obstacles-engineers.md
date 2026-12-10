@@ -110,7 +110,8 @@ Every man, on his beliefs:
   longer; round the end of the mark if that is at most 1.6 × the direct way; else he halts 3 m
   short (`mine_route`). Into a lane he goes by its mouth, then along its axis: more than
   `LANE_AXIS_M` (0.3 m) off it, he steers back onto it 2 m on; in a lane, his way out is the end
-  nearer his goal.
+  nearer his goal. A way is planned only through a lane's inner part (`LANE_KEEP_M`, 0.15 m in
+  from its edge); where he stands, a quarter metre outside it still counts as in it.
 - A tank's driver (rb-doctrine `tank`, the commander's belief) does the same with every mark,
   anti-tank ones included: round mines he has seen if that is short, else he halts ~7 m short
   (`MINE_HALT_EXTRA_M`).
@@ -118,7 +119,11 @@ Every man, on his beliefs:
   that is not much longer than back) at the probing rate, prone.
 - First learning of mines himself (a blast, a find): shouts "Mines!" (`Report::Mines`), once
   for that ground: not for a mark inside ground he has shouted already, and not when he has
-  heard it shouted (a shout about ground he already believes mined marks his own mark told).
+  heard it shouted (a shout about ground he already believes mined marks his own mark told; a
+  shout he could not make out within 10 s of a blast he perceived counts as "Mines!"). The man
+  nearest the blast shouts first: one who sees k mates nearer it waits k × `SHOUT_DEFER_S` (3 s,
+  D). (A shout in the blast's own second is drowned by it, so the next man shouts.)
+- A casualty on ground he believes mined lies still (the kernel refuses him clearing work).
 - Probing out of mined ground, an ordinary man knows his own path (a believed lane), but it is
   not logged as a lane nor shouted: only an engineer's lane is (`Lane`, the replay's `lanes`).
 

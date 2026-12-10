@@ -42,6 +42,9 @@ const WARN_S: f64 = 30.0;
 /// in combat men went back at once: at Omaha Lambert's igniter failed and Schwartz fixed and
 /// fired it under fire [Omaha Beachhead, 1945]).
 pub const MISFIRE_WAIT_S: f64 = 30.0;
+/// A man who sees mates nearer a mine that went off leaves the "Mines!" to them this long each, s
+/// (grade D: drill-mine-blunder before this: eight men shouting at once after every blast).
+pub const SHOUT_DEFER_S: f64 = 3.0;
 /// ... and does not fire it again while friends are within this of it, m (grade D: inside the
 /// torpedo's fragment zone in the open; Omaha seed 1 before this rule: a re-fired dud 9 m from
 /// the gap the other torpedo had opened hit nine men going through it).
@@ -329,7 +332,11 @@ impl Engineer {
         // shouted or has heard shouted (docs/20 §4)
         let fresh = obs.belief.mines.iter().find(|m| !matches!(m.cue, MineCue::Told | MineCue::Sign | MineCue::Seen) && t - m.at <= WARN_S
             && !self.warned.iter().any(|&(w, r)| w.dist(m.a) < r.max(5.0))
-            && !obs.belief.mines.iter().any(|o| o.cue == MineCue::Told && o.covers(m.a)));
+            && !obs.belief.mines.iter().any(|o| o.cue == MineCue::Told && o.covers(m.a))
+            // the man nearest it shouts first; one who sees k mates nearer it holds his tongue
+            // k x SHOUT_DEFER_S, then shouts only if he has not heard it (a shout right after
+            // the blast is drowned by it and nobody hears it; grade D)
+            && t - m.at >= SHOUT_DEFER_S * obs.belief.friends.iter().filter(|f| t - f.at < 5.0 && f.status != rb_core::belief::FriendStatus::Down && f.pos.dist(m.a) + 1.0 < me.pos.dist(m.a)).count() as f64);
         if let Some(m) = fresh {
             self.warned.push((m.a, m.half_w));
             acts.push(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::All, content: Content::Report(Report::Mines { at: m.a, r_m: m.half_w }) });

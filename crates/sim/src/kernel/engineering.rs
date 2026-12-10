@@ -212,6 +212,8 @@ impl Sim {
                 self.w.eng.log.push(EngLog::Work { t, who, what: "reprime", start: true, at: pos });
             }
             EngAct::Probe { to } | EngAct::Sweep { to } => {
+                // (a casualty lies where he is: the work would end at once, docs/20 §4)
+                if self.w.person(who).is_casualty() { self.refuse(who, "too badly hurt to clear"); return }
                 let detector = matches!(a, EngAct::Sweep { .. });
                 let tool = if detector { self.w.eng.first(i, |k| matches!(k, ToolKind::Detector { .. })) } else { self.w.eng.first(i, |k| matches!(k, ToolKind::Probe { .. })) }.map(|(k, _)| k);
                 if detector && tool.is_none() { self.refuse(who, "no mine detector"); return }
@@ -227,8 +229,17 @@ impl Sim {
 
     /// Reports of mines and lanes reaching a man (`deliver`): what he is told he believes.
     pub(super) fn eng_deliver(&mut self, to: PersonId, r: &Received) {
-        if r.quality == Reception::Garbled || r.msg.sender == to || r.msg.sender_side != self.w.person(to).side { return }
+        if r.msg.sender == to || r.msg.sender_side != self.w.person(to).side { return }
         let t = self.w.t;
+        if r.quality == Reception::Garbled {
+            // a shout he could not make out, right after a blast he perceived himself: he takes it
+            // for "Mines!" (his ears ringing; drill-mine-blunder: every man within earshot shouted
+            // after each blast, the first shout drowned by the blast's noise)
+            if matches!(r.msg.content, Content::Report(Report::Mines { .. })) {
+                for m in self.w.person_mut(to).belief.mines.iter_mut().filter(|m| m.cue == MineCue::Blast && t - m.at < 10.0) { m.cue = MineCue::Told; }
+            }
+            return
+        }
         match r.understood {
             Content::Report(Report::Mines { at, r_m }) => {
                 let b = &mut self.w.person_mut(to).belief;

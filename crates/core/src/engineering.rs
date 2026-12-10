@@ -308,12 +308,20 @@ pub fn believed_mined_by(mines: &[MineMark], lanes: &[LaneMark], p: V2, vehicle:
 /// (outside his believed lanes), with the distance to it.
 pub fn first_mined(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2) -> Option<(V2, f64)> { first_mined_by(mines, lanes, from, to, false) }
 
+/// A way is planned inside a lane's tape, `LANE_KEEP_M` within its cleared width (where he
+/// stands, `LaneMark::covers` is more lenient: he does not freeze for a step off the axis).
 pub fn first_mined_by(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2, vehicle: bool) -> Option<(V2, f64)> {
     if mines.is_empty() { return None }
     let l = from.dist(to);
     let n = (l.ceil() as usize).max(1);
-    (0..=n).map(|i| from.lerp(to, i as f64 / n as f64)).find(|&p| believed_mined_by(mines, lanes, p, vehicle)).map(|p| (p, p.dist(from)))
+    let mined = |p: V2| mines.iter().any(|m| (vehicle || !m.at_only) && m.covers(p)) && !lanes.iter().any(|l| strip_covers(l.a, l.b, l.half_w - LANE_KEEP_M, p));
+    (0..=n).map(|i| from.lerp(to, i as f64 / n as f64)).find(|&p| mined(p)).map(|p| (p, p.dist(from)))
 }
+
+/// See `first_mined_by`, m (grade D; drill-mine-lane seed 8: a man bound for a point beyond a
+/// 1.5 m lane walked its last 15 m 0.8 m off its axis, outside the swept band, and set off an
+/// S-mine the detector's sweep had not reached).
+pub const LANE_KEEP_M: f64 = 0.15;
 
 // ------------------------------------------------------------------ the record
 
@@ -442,8 +450,8 @@ pub fn mine_route(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2) -> M
 pub fn mine_route_by(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2, vehicle: bool) -> MineRoute {
     let first_mined = |m: &[MineMark], l: &[LaneMark], a: V2, b: V2| first_mined_by(m, l, a, b, vehicle);
     let Some((hit, d)) = first_mined(mines, lanes, from, to) else { return MineRoute::Through(to) };
-    // already in it: no route (the caller probes or freezes)
-    if d < 0.5 { return MineRoute::Halt(from) }
+    // already in it: no route (the caller probes or freezes); but in a lane he goes on by it
+    if d < 0.5 && !lanes.iter().any(|l| l.covers(from)) { return MineRoute::Halt(from) }
     let direct = from.dist(to);
     // a lane: the one whose near end is nearest, if going through it is not much longer
     let mut best: Option<(f64, V2)> = None;
