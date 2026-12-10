@@ -76,7 +76,7 @@ impl Sim {
     pub(super) fn misfired(&mut self, who: PersonId, wt: &WeaponType) -> bool {
         if !wt.extra.misfire { return false }
         let mut r = self.rng(&[tag::BALLISTICS, 0x4D15, who.0 as u64, self.w.tick]);
-        if !r.chance(wt.stoppage_per_round.v()) { return false }
+        if !r.chance(self.misfire_p(wt.stoppage_per_round.v())) { return false }
         let side = self.w.person(who).side.0 as usize;
         self.stats.line.misfires[side.min(1)] += 1;
         let t = self.w.t;

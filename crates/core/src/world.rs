@@ -64,6 +64,8 @@ pub enum SmokeKind {
     /// Black-powder smoke of firearm discharges: a puff at the muzzle of every shot, merged
     /// with the puffs of the shots beside it (rb-core `ObscurantModel::discharge`).
     BlackPowder,
+    /// Dust raised by a vehicle driving on dry ground (rb-sim kernel `weather`, docs/23).
+    Dust,
 }
 
 /// A smoke cloud: a vertical cylinder of obscurant with a Gaussian density profile.
@@ -183,8 +185,55 @@ pub struct AreaFire {
 pub struct Light {
     pub ambient: f64,
     pub flares: Vec<Flare>,
+    /// Dawn or dusk (docs/23): the ambient level changes from `from` to `to` between `from_s`
+    /// and `to_s`, log-linearly (the eye's reach follows the logarithm of the light; civil
+    /// twilight lasts ~30-40 min at mid-latitudes). The kernel sets `ambient` from it every
+    /// tick (`LightChange::at`). None: the ambient level stays as set.
+    pub change: Option<LightChange>,
 }
-impl Default for Light { fn default() -> Self { Light { ambient: 1.0, flares: vec![] } } }
+impl Default for Light { fn default() -> Self { Light { ambient: 1.0, flares: vec![], change: None } } }
+
+/// A change of the ambient light over time (dawn, dusk): see `Light::change`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LightChange {
+    pub from: f64,
+    pub to: f64,
+    pub from_s: Time,
+    pub to_s: Time,
+}
+impl LightChange {
+    /// Ambient level at `t`: `from` before `from_s`, `to` after `to_s`, log-linear between.
+    pub fn at(&self, t: Time) -> f64 {
+        if t <= self.from_s { return self.from }
+        if t >= self.to_s || self.to_s <= self.from_s { return self.to }
+        let u = (t - self.from_s) / (self.to_s - self.from_s);
+        let (a, b) = (self.from.max(1e-4).ln(), self.to.max(1e-4).ln());
+        (a + (b - a) * u).exp()
+    }
+}
+
+/// State of the ground underfoot (`Weather::ground`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Ground {
+    /// As before weather existed: nothing changes.
+    #[default]
+    Normal,
+    /// Dry and dusty: vehicles raise dust (rb-sim kernel `weather`).
+    Dusty,
+    /// Wet after rain: foot movement slower.
+    Wet,
+    /// Mud: foot movement much slower.
+    Mud,
+}
+
+/// Weather on the field (docs/23): rain and the ground. Default: no rain, normal ground, where
+/// nothing differs from a world without weather.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Weather {
+    /// Rain rate, mm/h (0 none; ~1 light, ~4 moderate, 8 and more heavy).
+    pub rain_mm_h: f64,
+    pub ground: Ground,
+}
 
 /// A flare (an illuminating star) burning above `at` from `from` to `until`: a man within
 /// `radius_m` of the point below it is lit as by `level` (fraction of daylight).
@@ -238,6 +287,8 @@ pub struct World {
     pub fires: Vec<AreaFire>,
     /// Light on the field (default: daylight).
     pub light: Light,
+    /// Rain and ground (default: none, normal ground; docs/23).
+    pub weather: Weather,
     /// Vehicles on the field (rb-core `platform`, docs/14); empty in most scenarios, and then
     /// nothing below differs from a world without them.
     pub platforms: Vec<crate::platform::Platform>,

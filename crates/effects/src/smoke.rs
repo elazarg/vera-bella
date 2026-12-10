@@ -82,6 +82,11 @@ pub fn kind_params(kind: SmokeKind) -> KindParams {
             build_s: 0.0, burn_s: 0.0, emit_m2_s: 0.0,
             sigma0_m: P::BP_SIGMA0.v(), height0_m: P::BP_HEIGHT0.v(), height_max_m: P::BP_HEIGHT_MAX.v(), loss_tau_s: P::BP_LOSS_TAU.v(),
         },
+        // Dust behind a vehicle (rb-sim kernel `weather`): born drifting, settles fast.
+        SmokeKind::Dust => KindParams {
+            build_s: 0.0, burn_s: 0.0, emit_m2_s: 0.0,
+            sigma0_m: P::DUST_SIGMA0.v(), height0_m: P::DUST_HEIGHT0.v(), height_max_m: P::DUST_HEIGHT_MAX.v(), loss_tau_s: P::DUST_LOSS_TAU.v(),
+        },
     }
 }
 

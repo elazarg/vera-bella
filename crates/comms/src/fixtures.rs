@@ -38,7 +38,7 @@ pub fn world(persons: Vec<Person>, units: Vec<Unit>, seed: u64) -> World {
         t: 0.0, tick: 0, dt: 0.1, seed, terrain: Terrain::flat(3000.0, 3000.0, 10.0), catalogue: Catalogue::default(),
         sides: vec![SideInfo { name: "Blue".into() }, SideInfo { name: "Red".into() }],
         persons, units, noise: NoiseField { ambient_db: 40.0, recent: vec![], memory_s: 5.0 }, log: EventLog::default(),
-        next_msg: 0, wind: V2::ZERO, smoke: vec![], thrown: vec![], blank_fire: false, fires: vec![], light: Default::default(), platforms: vec![], aboard: vec![], phones: vec![], riders: vec![], eng: Default::default(),
+        next_msg: 0, wind: V2::ZERO, smoke: vec![], thrown: vec![], blank_fire: false, fires: vec![], light: Default::default(), weather: Default::default(), platforms: vec![], aboard: vec![], phones: vec![], riders: vec![], eng: Default::default(),
     }
 }
 

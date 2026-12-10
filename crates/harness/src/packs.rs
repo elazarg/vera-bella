@@ -38,6 +38,9 @@ const P1944: PackFiles = &[
     ("scenarios/drill-atgun-assault.toml", include_str!("../../../data/eras/1944/scenarios/drill-atgun-assault.toml")),
     ("scenarios/drill-atgun-displace.toml", include_str!("../../../data/eras/1944/scenarios/drill-atgun-displace.toml")),
     ("scenarios/la-fiere.toml", include_str!("../../../data/eras/1944/scenarios/la-fiere.toml")),
+    ("scenarios/drill-mg-sustained.toml", include_str!("../../../data/eras/1944/scenarios/drill-mg-sustained.toml")),
+    ("scenarios/drill-dawn-patrol.toml", include_str!("../../../data/eras/1944/scenarios/drill-dawn-patrol.toml")),
+    ("scenarios/drill-tank-dust.toml", include_str!("../../../data/eras/1944/scenarios/drill-tank-dust.toml")),
 ];
 const P1916: PackFiles = &[
     ("pack.toml", include_str!("../../../data/eras/1916/pack.toml")),
@@ -65,6 +68,7 @@ const NAPOLEONIC: PackFiles = &[
     ("scenarios/maida-1806.toml", include_str!("../../../data/eras/napoleonic/scenarios/maida-1806.toml")),
     ("scenarios/hougoumont-1815.toml", include_str!("../../../data/eras/napoleonic/scenarios/hougoumont-1815.toml")),
     ("scenarios/hougoumont-1815-wall.toml", include_str!("../../../data/eras/napoleonic/scenarios/hougoumont-1815-wall.toml")),
+    ("scenarios/drill-musketry-rain.toml", include_str!("../../../data/eras/napoleonic/scenarios/drill-musketry-rain.toml")),
     ("cavalry.toml", include_str!("../../../data/eras/napoleonic/cavalry.toml")),
     ("org/quatre_bras.toml", include_str!("../../../data/eras/napoleonic/org/quatre_bras.toml")),
     ("scenarios/quatre-bras-1815.toml", include_str!("../../../data/eras/napoleonic/scenarios/quatre-bras-1815.toml")),

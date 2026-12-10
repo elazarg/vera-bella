@@ -1,0 +1,60 @@
+# drill-musketry-rain: training field (docs/23 §3, docs/12 §4 step 3). Two companies in line
+# two deep, 70 m apart on open level ground, both told to hold where they stand: a firefight of
+# formed bodies in steady rain (6 mm/h, `[weather]`). The rain wets the priming in the pans: a
+# flintlock's lock fails ~1 time in 2.6 instead of 1 in 6.5 dry (rb-sim kernel `weather`,
+# RAIN_MISFIRE_*), the rain's noise (~53 dB) masks words of command, and the ground is wet. Run
+# the same file without `[weather]` (`--pack` with a copy) for the dry baseline. Format:
+# docs/11-scenario-authoring.md.
+name = "drill-musketry-rain"
+order = 330
+title = "Musketry in the rain"
+subtitle = "Two companies, 70 m, steady rain · misfires"
+section = "drill"
+group = "Weather and light"
+summary = "Training field: a British and a French company in line exchange fire at 70 m in steady rain; wet priming makes about one lock in three fail"
+wind = [1, 0]
+
+[weather]
+rain_mm_h = 6.0
+ground = "wet"
+
+[gallery]
+limit_s = 300
+seeds = 1
+
+[map]
+size_m = [300, 300]
+cell_m = 4
+
+[[force]]
+label = "British company"
+formed = "kempt_light"
+companies = 1
+at = [150, 115]
+facing = "north"
+order = { task = "defend" }
+
+[[force]]
+label = "French company"
+formed = "leger_battalion"
+companies = 1
+at = [150, 185]
+facing = "south"
+order = { task = "defend" }
+
+[outcome]
+kind = "meeting"
+attacker = "french"
+objective = [150, 115]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.5 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.5 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

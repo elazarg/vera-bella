@@ -243,6 +243,12 @@ because the vehicle's own policy governs them.
   (docs/13 §2.4: first-round 20–50% at 1,000 m). The next fit should use more seeds and a
   hit-rate table by range and round number.
 
+**Dust (docs/23, December 2026).** On dusty ground (`[weather] ground = "dusty"`) a vehicle
+leaves a dust puff at its tail every 8 m driven (`DUST_PER_M` 12 m² of extinction per metre,
+grade D), which drifts with the wind, grows and settles with a 60 s time constant (rb-effects
+`DUST_*`, smoke kind `Dust`, replay `k` kind 4). Training field: `drill-tank-dust`, the range
+drill with the wind blowing the section's dust up the range.
+
 ### 6.1 Gunnery range: `drill-tank-gunnery`
 
 Eight lanes 1.5 km apart, one tank against one frontal crewless target per lane: Sherman 75 at

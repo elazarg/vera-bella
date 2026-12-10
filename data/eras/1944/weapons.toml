@@ -81,6 +81,8 @@ bipod = true
 report_db = 160.0
 battle_zero_m = 275.0
 rounds_per_stoppage = { value = 1500, source = "stoppage rate, estimate" }
+barrel_hot_rounds = { value = 200.0, unit = "rounds", grade = "D", source = "BAR M1918A2: no quick-change barrel; held to ~40-60 rounds a minute sustained, overheats after ~10 magazines of rapid fire (FM 23-15, 1943, rates of fire; the count an estimate)" }
+barrel_cool_s = { value = 300.0, unit = "s", grade = "D", source = "as the MG 42 (air-cooled rifle-calibre barrel), estimate" }
 
 [[weapon]]
 name = "Kar 98k"
@@ -117,6 +119,9 @@ report_db = 162.0
 battle_zero_m = 200.0
 tracer_ratio = { value = 0.2, source = "German MG belts: a Leuchtspur round every 3rd-5th round, period practice as usually described; verify vs H.Dv. 73" }
 rounds_per_stoppage = { value = 2000, source = "stoppage rate, estimate" }
+barrel_hot_rounds = { value = 250.0, unit = "rounds", grade = "C", source = "MG 42: change the barrel after ~250 rounds of continuous fire (TM-E 30-451, Handbook on German Military Forces, 1945, as commonly quoted; German MG manuals 150-250 in rapid fire)" }
+barrel_cool_s = { value = 300.0, unit = "s", grade = "D", source = "time constant of an air-cooled rifle-calibre barrel cooling in still air from ~400-500 C (estimate: a hot barrel is handled again after 5-10 min)" }
+barrel_change_s = { value = 7.0, unit = "s", grade = "D", source = "MG 42 barrel change by the gunner with the asbestos glove: 5-10 s for a trained crew (as commonly described; the crew carried two or three spares)" }
 
 [[weapon]]
 name = "M1919A4"
@@ -135,6 +140,8 @@ bipod = true
 report_db = 162.0
 battle_zero_m = 275.0
 tracer_ratio = { value = 0.2, source = "US .30 belts commonly linked 4 ball (or AP) : 1 tracer, period practice as usually described; verify vs FM 23-45" }
+barrel_hot_rounds = { value = 250.0, unit = "rounds", grade = "D", source = "M1919A4: cook-offs after ~150-250 rounds of continuous fire (FM 23-45, 1943, as commonly quoted: fire in bursts, sustained rate ~60 rounds a minute); no quick-change barrel (a change takes the gun apart)" }
+barrel_cool_s = { value = 400.0, unit = "s", grade = "D", source = "heavy barrel of the A4 cools slower than a light one, estimate" }
 
 [[weapon]]
 name = "MP 40"
@@ -511,6 +518,9 @@ report_db = 162.0
 battle_zero_m = 200.0
 tracer_ratio = { value = 0.2, source = "as the MG 42 (same belts)" }
 rounds_per_stoppage = { value = 2000, source = "stoppage rate, estimate (as the MG 42)" }
+barrel_hot_rounds = { value = 250.0, unit = "rounds", grade = "C", source = "As the MG 42 (MG 34: change the barrel after ~250 rounds of continuous fire (TM-E 30-451, Handbook on German Military Forces, 1945, as commonly quoted; German MG manuals 150-250 in rapid fire))" }
+barrel_cool_s = { value = 300.0, unit = "s", grade = "D", source = "time constant of an air-cooled rifle-calibre barrel cooling in still air from ~400-500 C (estimate: a hot barrel is handled again after 5-10 min)" }
+barrel_change_s = { value = 8.0, unit = "s", grade = "D", source = "MG 34: the receiver is swung aside and the barrel drawn out to the rear, a few seconds more than the MG 42 (estimate)" }
 
 # Gun demolition (Brécourt, docs/03 V2): the charge E Company's men set in each 105 mm gun's
 # breech or bore to destroy it. Winters (2006) and Ambrose (1992) tell of TNT blocks put into the

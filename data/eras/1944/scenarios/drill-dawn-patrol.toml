@@ -1,0 +1,88 @@
+# drill-dawn-patrol: a patrol at first light in drizzle (docs/23 §3). A US rifle squad in file
+# moves 800 m up a gentle rise toward a German listening post of two men; the patrol leaves at
+# the end of a dark night and the light comes up over 15 min (`[light_change]`: from starlight,
+# 0.04 of daylight's reach, to day, log-linearly: civil twilight). Light rain (1 mm/h) adds
+# ~45 dB of noise and the ground is wet (foot speed x0.9; rb-sim kernel `weather`). Who sees
+# whom first depends on when they meet in the growing light. Format: docs/11-scenario-authoring.md.
+order = 328
+title = "Dawn patrol in drizzle"
+subtitle = "Rifle squad, 800 m, first light, wet ground"
+section = "drill"
+group = "Weather and light"
+summary = "A US rifle squad patrols 800 m toward a German two-man listening post as the light comes up over 15 min, in drizzle on wet ground"
+light = "dark_night"
+
+[light_change]
+to = "day"
+from_s = 0
+to_s = 900
+
+[weather]
+rain_mm_h = 1.0
+ground = "wet"
+
+[gallery]
+limit_s = 1200
+seeds = 1
+
+[map]
+size_m = [600, 1100]
+cell_m = 4
+relief = "open_field"
+height = "0.004 * y + 0.6 * sin(x / 110) * cos(y / 190)"
+
+[[map.vegetation]]
+label = "hedge-high scrub by the post"
+where = "260 <= x && x < 340 && 920 <= y && y < 940"
+height_m = 1.5
+extinction = 0.3
+
+[[force]]
+label = "US patrol"
+unit = "us_platoon"
+layout = "squad_file"
+at = [300, 100]
+facing = "north"
+order = { task = "move", to = [300, 900], formation = "file" }
+
+[[force]]
+label = "Listening post"
+side = "german"
+name = "Horchposten"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [300, 945]
+facing = "south"
+order = { task = "defend", facing = "south" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 192
+at = [298, 945]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [303, 945]
+posture = "prone"
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = [300, 945]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.5 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

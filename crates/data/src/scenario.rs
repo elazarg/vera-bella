@@ -51,6 +51,11 @@ pub struct ScenarioDef {
     pub light: Option<LightDef>,
     /// Ambient noise, dB (`None`: the world's default).
     pub ambient_db: Option<f64>,
+    /// Dawn or dusk: the ambient light changes to `to` between `from_s` and `to_s`
+    /// (`[light_change]`, docs/23). `None`: it stays.
+    pub light_change: Option<LightChangeDef>,
+    /// Rain and ground (`[weather]`, docs/23). `None`: dry, normal ground.
+    pub weather: Option<WeatherDef>,
     pub forces: Vec<ForceDef>,
     /// Area fire to a timetable (barrages, box barrages and their lifts).
     pub fires: Vec<FireDef>,
@@ -105,6 +110,17 @@ pub const LIGHTS: &[&str] = &["day", "moon", "dark_night"];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LightDef { Named(&'static str), Level(f64) }
+
+/// `[light_change]`: from the starting light (`light`) to `to` between `from_s` and `to_s`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LightChangeDef { pub to: LightDef, pub from_s: f64, pub to_s: f64 }
+
+/// Named states of the ground (`[weather] ground`; rb-core `Ground`).
+pub const GROUNDS: &[&str] = &["normal", "dusty", "wet", "mud"];
+
+/// `[weather]`: rain rate, mm/h, and the ground (one of `GROUNDS`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WeatherDef { pub rain_mm_h: f64, pub ground: &'static str }
 
 #[derive(Clone, Debug)]
 pub struct MapDef {
@@ -1214,7 +1230,7 @@ pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Resu
     let ctx = "scenario";
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
     let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], errs: RefCell::new(vec![]) };
-    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "gallery", "wind", "blank_fire", "light", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing"], ctx);
+    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing"], ctx);
     let r = parse_in(&mut c, path, t);
     let mut errs = c.errs.into_inner();
     match r {
@@ -1252,10 +1268,24 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
     let n_forces = ftabs.len();
     let forces: Vec<ForceDef> = ftabs.into_iter().filter_map(|(fc, f)| c.ok(force(c, f, &fc.replacen("scenario.", "", 1)))).collect();
     if n_forces == 0 { c.ok::<()>(err("no [[force]]")); }
-    let light = t.get("light").and_then(|v| c.ok(match v {
-        Value::Str(s) => LIGHTS.iter().find(|l| **l == s.as_str()).map(|l| LightDef::Named(*l)).ok_or_else(|| Error(format!("light {s:?}: {} or a level (fraction of daylight)", LIGHTS.join(", ")))),
-        v => read::num_of(v, "light").and_then(|x| if (0.0..=1.0).contains(&x) { Ok(LightDef::Level(x)) } else { err("light: a level in [0, 1]") }),
-    }));
+    let light_of = |v: &Value, ctx: &str| -> Result<LightDef> { match v {
+        Value::Str(s) => LIGHTS.iter().find(|l| **l == s.as_str()).map(|l| LightDef::Named(*l)).ok_or_else(|| Error(format!("{ctx} {s:?}: {} or a level (fraction of daylight)", LIGHTS.join(", ")))),
+        v => read::num_of(v, ctx).and_then(|x| if (0.0..=1.0).contains(&x) { Ok(LightDef::Level(x)) } else { err(format!("{ctx}: a level in [0, 1]")) }),
+    } };
+    let light = t.get("light").and_then(|v| c.ok(light_of(v, "light")));
+    let light_change = t.get("light_change").and_then(|v| c.ok(v.as_table().ok_or_else(|| Error("light_change: expected a table".into())))).and_then(|lc| {
+        c.only(lc, &["to", "from_s", "to_s"], "light_change");
+        let to = c.ok(read::get(lc, "to", "light_change").and_then(|v| light_of(v, "light_change.to")))?;
+        let from_s = c.ok(read::num(lc, "from_s", "light_change"))?;
+        let to_s = c.ok(read::num(lc, "to_s", "light_change").and_then(|x| if x >= from_s { Ok(x) } else { err("light_change.to_s: not before from_s") }))?;
+        Some(LightChangeDef { to, from_s, to_s })
+    });
+    let weather = t.get("weather").and_then(|v| c.ok(v.as_table().ok_or_else(|| Error("weather: expected a table".into())))).and_then(|wt| {
+        c.only(wt, &["rain_mm_h", "ground"], "weather");
+        let rain_mm_h = c.ok(opt_num(wt, "rain_mm_h", "weather").and_then(|x| if x.unwrap_or(0.0) >= 0.0 { Ok(x.unwrap_or(0.0)) } else { err("weather.rain_mm_h: not negative") }))?;
+        let ground = c.ok(opt_str(wt, "ground", "weather").and_then(|g| { let g = g.unwrap_or("normal"); GROUNDS.iter().find(|x| **x == g).copied().ok_or_else(|| Error(format!("weather.ground {g:?}: one of {}", GROUNDS.join(", ")))) }))?;
+        Some(WeatherDef { rain_mm_h, ground })
+    });
     let fires = fires(c, t);
     let smoke = smoke(c, t);
     let flares = flares(c, t);
@@ -1278,7 +1308,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         biome: c.ok(opt_str(t, "biome", ctx)).flatten(),
         summary,
         gallery_limit_s: gl, gallery_hz: gh, gallery_seeds: gs,
-        map, wind, blank_fire, light, ambient_db, forces, fires, smoke, flares, platforms, outcome, eng,
+        map, wind, blank_fire, light, ambient_db, light_change, weather, forces, fires, smoke, flares, platforms, outcome, eng,
     })
 }
 

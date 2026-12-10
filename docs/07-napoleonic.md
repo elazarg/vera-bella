@@ -148,6 +148,8 @@ The trial-to-battle gap is the musket analogue of docs/03 row 6. The data on the
 
 The misfire figure is the weakest number in this section that a mechanism depends on. Docs/06 §2.2 gives "15–25% in damp, grade C/D" without a source; the only number found here is the forum's 1 in 6.5, and it is for dry trials. Keep `rounds_per_stoppage` as a grade D parameter with a weather multiplier (grade T) until the 1834 Ordnance trial report or a period source is found.
 
+**Rain (docs/23, December 2026).** A scenario's `[weather] rain_mm_h` adds a rain misfire chance on top of the dry one: 0.25 per pull at 4 mm/h (moderate rain), proportional to the rate, at most 0.6 (rb-sim kernel `weather`, `RAIN_MISFIRE_*`, grade D after the Katzbach and Dresden accounts). At 6 mm/h a lock fails about 1 time in 2.6. A misfired lock keeps its charge and is re-primed (`Act::ClearStoppage`) as in the dry. The rain's noise (~45 dB at 1 mm/h, +10 dB per tenfold rate) is added to the ambient level and masks words of command. Training field: `drill-musketry-rain`.
+
 ### 1.6 Smoke
 
 | Quantity | Value | Source | Grade | Status |

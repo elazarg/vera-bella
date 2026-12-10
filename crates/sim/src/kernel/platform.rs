@@ -805,6 +805,7 @@ impl Sim {
         pl.speed = speed;
         pl.pos = self.w.terrain.clamp(next);
         self.burn_fuel(i, &ty, driver_ok, moved, dt);
+        self.raise_dust(i, moved);
         // The crew are carried: each at his seat, facing the way his part faces.
         let pl = self.w.platforms[i].clone();
         for (s, c) in pl.crew.iter().enumerate() {

@@ -36,7 +36,7 @@ counter-clockwise.
 | key | v | meaning |
 |---|---|---|
 | `schema_version` | 2 | integer. Absent means v1 |
-| `meta` | 2+3 | `{scenario, seed, dt, hz, attacker (side index), objective:[x,y], wind:[vx,vy] m/s (direction it blows toward), sides:[names], lod (fidelity policy on)}`. v3 adds `build` and `options`, see below. Additive, only where they differ from 1944 daylight: `era` (the pack id, e.g. `"1916"`, for a pack other than 1944) and `light: {ambient, flares:[{at:[x,y], from, until, radius_m, level}]}` (rb-core `Light`: light as a fraction of daylight's reach of the eye; 1 is day, the 1916 raid's dark night is 0.04; a flare lights a disc of `radius_m` at `level` from `from` to `until` s). Absent `light` means daylight |
+| `meta` | 2+3 | `{scenario, seed, dt, hz, attacker (side index), objective:[x,y], wind:[vx,vy] m/s (direction it blows toward), sides:[names], lod (fidelity policy on)}`. v3 adds `build` and `options`, see below. Additive, only where they differ from 1944 daylight: `era` (the pack id, e.g. `"1916"`, for a pack other than 1944) and `light: {ambient, flares:[{at:[x,y], from, until, radius_m, level}]}` (rb-core `Light`: light as a fraction of daylight's reach of the eye; 1 is day, the 1916 raid's dark night is 0.04; a flare lights a disc of `radius_m` at `level` from `from` to `until` s). Absent `light` means daylight. `light.change: {from, to, from_s, to_s}` when the light changes over the run (dawn, dusk; docs/23): the ambient level at t is `from` before `from_s`, `to` after `to_s`, log-linear between (rb-core `LightChange::at`); `ambient` is the level at the start. `weather: {rain_mm_h, ground}` (ground `normal`, `dusty`, `wet` or `mud`) when the scenario has weather (docs/23); absent means no rain, normal ground |
 | `terrain` | 1 | `{w, h, cell, nx, ny, sx, sy, height[sx*sy], veg[sx*sy], walls[]}`. The rasters are downsampled ×2, row-major from the south |
 | `terrain.walls[k]` | 1+2 | `[ax, ay, bx, by, material, height_m, thickness_m]`. v1 has the first 5 only. `material` is one of `Stone Brick Earth Timber Hedge` |
 | `terrain2` | 2 | full-resolution rasters, see below |
@@ -171,7 +171,9 @@ starts between two samples is interpolated across the gap, so his speed is appro
   * A cloud is keyed when it first appears. After that it is keyed when its quantised
     state changes, at most every 2 s. Interpolate between keys.
   * `id` is stable for the life of the cloud (born·10·1000 + source person).
-  * `kind` is 0 HC, 1 WP or 2 Nb39.
+  * `kind` is 0 HC, 1 WP, 2 Nb39, 3 black-powder smoke (a firing line's muzzle smoke) or
+    4 dust (raised behind a vehicle driving on dusty ground, `[weather] ground = "dusty"`;
+    docs/23). The id of a dust puff uses the vehicle's first crewman as its source.
   * `centre_depth` is the optical depth through the centre. A value of 3 or more is opaque.
 * **`kx`** lists the ids of clouds that have gone.
 

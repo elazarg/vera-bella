@@ -278,6 +278,15 @@ word or whistle signal heard by the unit. A leader holding a timetabled `withdra
 light = "dark_night"         # day | moon | dark_night (rb-senses LIGHT_*) or a level in [0, 1]
 # ambient_db = 40            # ambient noise, dB
 
+[light_change]               # dawn or dusk (docs/23): from `light` to `to`, log-linearly
+to = "day"                   # day | moon | dark_night or a level in [0, 1]
+from_s = 0
+to_s = 900                   # civil twilight is ~30-40 min at mid-latitudes
+
+[weather]                    # docs/23; absent: no rain, normal ground (nothing changes)
+rain_mm_h = 4.0              # rain rate: flintlock misfires (~1 in 3 at 4 mm/h), rain noise added to ambient_db
+ground = "wet"               # normal | dusty (vehicles raise dust) | wet (foot x0.9) | mud (foot x0.65)
+
 [[map.trench]]
 label = "German front trench"
 zigzag = { from = [40, 300], to = [320, 300], legs = 28, swing_m = 1.5 }   # or trace = [[x, y], ...]

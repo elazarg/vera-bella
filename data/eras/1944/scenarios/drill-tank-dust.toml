@@ -1,0 +1,119 @@
+# drill-tank-dust: training field for vehicles in dust (docs/23 §3). drill-tank-range's two
+# M4A3(75)W drive 600 m to the firing line over dry, dusty ground (`[weather] ground = "dusty"`)
+# with a 3 m/s wind blowing up the range: every 8 m driven each hull leaves a dust puff that
+# drifts toward the targets, spreads and settles in about a minute (rb-sim kernel `weather`,
+# rb-effects `DUST_*`). The section's own dust hangs between it and the range for the first
+# minutes of shooting. Compare with drill-tank-range (same route and targets, no dust, the
+# default wind). Format: docs/11-scenario-authoring.md, `[[platform]]` docs/14 §4.
+order = 326
+title = "Tank section in dust"
+subtitle = "Two Shermans, dusty ground, wind up the range"
+section = "drill"
+group = "Weather and light"
+summary = "Training field: the tank range drill on dry, dusty ground with the wind blowing up the range; the section's own dust drifts over the targets"
+wind = [0, 3]
+
+[weather]
+ground = "dusty"
+
+[gallery]
+limit_s = 600
+seeds = 1
+
+[map]
+size_m = [1300, 1900]
+cell_m = 4
+relief = "open_field"
+height = "0.004 * y + 0.6 * sin(x / 110) * cos(y / 190)"
+
+[[force]]
+label = "Range"
+side = "us"
+name = "Range party"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [40, 700]
+facing = "north"
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 carbine"
+spare = 30
+at = [40, 700]
+posture = "kneeling"
+
+[[platform]]
+label = "Sherman 1"
+type = "M4A3(75)W"
+side = "us"
+at = [260, 100]
+facing = "north"
+hatch_open = true
+
+[[platform.timetable]]
+at_s = 0
+task = "move"
+to = [260, 700]
+formation = "column"
+fire_at_will = false
+
+[[platform.timetable]]
+at_s = 150
+task = "defend"
+pos = [260, 700]
+facing = "north"
+
+[[platform]]
+label = "Sherman 2"
+type = "M4A3(75)W"
+side = "us"
+at = [360, 100]
+facing = "north"
+hatch_open = true
+
+[[platform.timetable]]
+at_s = 0
+task = "move"
+to = [360, 700]
+formation = "column"
+fire_at_will = false
+
+[[platform.timetable]]
+at_s = 150
+task = "defend"
+pos = [360, 700]
+facing = "north"
+
+[[platform]]
+label = "Target 300 m"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [300, 1000]
+facing = "south"
+target = true
+
+[[platform]]
+label = "Target 650 m, side-on"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [200, 1350]
+facing = "east"
+target = true
+
+[[platform]]
+label = "Target 1000 m"
+type = "Pz.Kpfw. IV Ausf. H"
+side = "german"
+at = [400, 1700]
+facing = "south"
+target = true
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [300, 700]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

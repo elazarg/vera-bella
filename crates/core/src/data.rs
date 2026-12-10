@@ -153,6 +153,12 @@ pub struct WeaponExtra {
     /// last cleaned (black-powder residue in the bore).
     pub fouling_per_round: Option<Param>,
     pub bayonet: Option<Strike>,
+    /// Barrel heat (docs/23): the rounds of continuous fire that make the barrel hot (then it
+    /// jams and cooks off far more often), the time constant of its cooling, s, and the time a
+    /// crew takes to change it, s (None: no quick-change barrel; the hot one stays).
+    pub barrel_hot_rounds: Option<Param>,
+    pub barrel_cool_s: Option<Param>,
+    pub barrel_change_s: Option<Param>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

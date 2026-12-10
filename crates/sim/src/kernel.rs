@@ -6,6 +6,7 @@ use crate::physique;
 use crate::profile::{Profile, Stage};
 use std::time::Instant;
 use crate::stats::Stats;
+mod barrel;
 mod musket;
 pub mod cavalry;
 mod walls;
@@ -13,6 +14,7 @@ pub mod engineering;
 pub mod platform;
 pub mod platform_route;
 mod platform_senses;
+pub mod weather;
 pub mod atgun;
 /// Threads inside one run and the deterministic parallel map (docs/09 WP 1.4; the thread rule).
 pub use rb_senses::par;
@@ -218,6 +220,10 @@ pub struct Sim {
     pub close: musket::CloseState,
     /// Vehicles' pending boardings and dismounts (`platform`, docs/14).
     pub plat: platform::PlatState,
+    /// Machine-gun barrel heat (`barrel`, docs/23).
+    pub barrel: barrel::BarrelState,
+    /// Dust raised by vehicles (`weather`, docs/23).
+    pub weather: weather::WeatherState,
     /// Field engineering (`engineering`, docs/20): inert without wire kinds, mines or kit.
     pub eng: engineering::EngState,
 }
@@ -253,7 +259,7 @@ impl Sim {
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
             speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n], last_order: vec![None; n],
-            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), walls: Default::default(), believed, plat: Default::default(), eng }
+            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), walls: Default::default(), believed, plat: Default::default(), barrel: Default::default(), weather: Default::default(), eng }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -274,6 +280,7 @@ impl Sim {
         let tick = self.w.tick;
         if let Some(p) = self.prof.as_mut() { p.ticks += 1; p.person_ticks += self.w.persons.len() as u64; }
         self.w.noise.prune(self.w.t);
+        self.light_step();
 
         let t0 = self.tic();
         if tick % self.periods.fidelity == 0 { crate::fidelity::apply(self); }
@@ -805,7 +812,8 @@ impl Sim {
             Act::ClearStoppage => {
                 if !self.free(who) { return self.refuse(who, "busy") }
                 if !p.kit.weapon.as_ref().map_or(false, |w| w.stoppage) { return self.refuse(who, "no stoppage") }
-                self.w.person_mut(who).busy = Busy::ClearingStoppage { until: t + 4.0 };
+                let s = self.clear_stoppage_s(who);
+                self.w.person_mut(who).busy = Busy::ClearingStoppage { until: t + s };
             }
             Act::ThrowGrenade { at } => {
                 if !self.free(who) { return self.refuse(who, "busy") }
@@ -1039,7 +1047,7 @@ impl Sim {
         }
         // Burst duration delays the next trigger pull.
         let burst_s = if wt.automatic && wt.cyclic_rpm.v() > 0.0 { rounds as f64 * 60.0 / wt.cyclic_rpm.v() } else { 0.0 };
-        let stop_p = wt.stoppage_per_round.v();
+        let stop_p = self.barrel_fire(who, &wt, rounds, wt.stoppage_per_round.v());
         let jam = !wt.extra.misfire && (0..rounds).any(|_| rng.chance(stop_p));
         let p = self.w.person(who);
         let pos = p.pos; let side = p.side;
@@ -1304,7 +1312,7 @@ impl Sim {
             let p = &self.w.persons[i];
             let slope = self.w.terrain.slope(p.pos, dir);
             // Vegetation: the cell's going (rb-core terrain `Going`, the law of before where none is given).
-            let veg = self.w.terrain.foot_going(p.pos);
+            let veg = self.w.terrain.foot_going(p.pos) * weather::foot_f(&self.w.weather);
             // Tobler-style slope factor normalised to 1 on the flat (grade D adaptation for foot troops).
             let slope_f = ((-3.5 * (slope + 0.05).abs()).exp() / (-0.175f64).exp()).min(1.0);
             // In the saddle: the horse's gait, wind and refusals (docs/22, kernel `cavalry`).

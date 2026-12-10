@@ -244,6 +244,12 @@ pub const BP_HEIGHT_MAX: Param = Param::new(8.0, "m", Grade::D, "height black-po
 pub const BP_LOSS_TAU: Param = Param::new(600.0, "s", Grade::D, "time constant of loss of black-powder obscurant other than dilution (deposition; estimate: the smoke of a battle hangs for many minutes)");
 pub const BP_MERGE_M: Param = Param::new(2.0, "m", Grade::T, "a discharge joins the smoke cloud whose centre is within this distance plus the cloud's 1-sd radius, rather than starting a new puff (numerical: keeps the number of clouds near frontage / spacing, conserves obscurant)");
 
+// ---- Dust raised by vehicles (docs/23; raised by rb-sim kernel `weather` on dusty ground) ------
+pub const DUST_SIGMA0: Param = Param::new(3.0, "m", Grade::D, "1-sd radius of fresh dust behind a hull ~3 m wide");
+pub const DUST_HEIGHT0: Param = Param::new(3.0, "m", Grade::D, "height of fresh dust (thrown up by tracks and wheels: the height of the hull)");
+pub const DUST_HEIGHT_MAX: Param = Param::new(12.0, "m", Grade::D, "height the dust grows to as it drifts (estimate)");
+pub const DUST_LOSS_TAU: Param = Param::new(60.0, "s", Grade::D, "coarse dust settles within a minute or two (Stokes settling of 20-50 um grains from a few metres: 30-120 s)");
+
 /// All scalar parameters, by name, for the harness's provenance listing.
 pub fn all() -> Vec<(&'static str, Param)> {
     macro_rules! list { ($($n:ident),* $(,)?) => { vec![$((stringify!($n), $n)),*] } }
@@ -268,5 +274,6 @@ pub fn all() -> Vec<(&'static str, Param)> {
         WP_BURN, WP_CONTENT, WP_SIGMA0, WP_HEIGHT0, WP_HEIGHT_MAX, WP_LOSS_TAU, WP_BURN_RADIUS, WP_BURN_P, WP_BURN_ENERGY, SHELL_SMOKE_SPREAD_M,
         SMOKE_SIGMA_GROWTH, SMOKE_HEIGHT_GROWTH, SMOKE_CALM_SPEED, SMOKE_PUFF_INTERVAL, SMOKE_RELEASE_FRACTION, SMOKE_MIN_DEPTH,
         BP_EXTINCTION, BP_SIGMA0, BP_HEIGHT0, BP_HEIGHT_MAX, BP_LOSS_TAU, BP_MERGE_M,
+        DUST_SIGMA0, DUST_HEIGHT0, DUST_HEIGHT_MAX, DUST_LOSS_TAU,
     )
 }

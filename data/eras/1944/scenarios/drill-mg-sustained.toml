@@ -1,0 +1,101 @@
+# drill-mg-sustained: a machine gun in sustained fire (docs/23 §3). A German MG 42 team and its
+# squad leader behind a low wall hold against a US rifle platoon coming on across 800 m of open
+# ground. The gun's barrel heats with every round and cools with a time constant of ~5 min;
+# past ~250 rounds of continuous fire it jams and cooks off ten times as often, and the
+# gunner's stoppage drill on a hot gun is a barrel change (~7 s, the spare cooled meanwhile;
+# rb-sim kernel `barrel`). Measures: rounds fired, stoppages, barrel changes, what the platoon
+# loses. Format: docs/11-scenario-authoring.md.
+order = 327
+title = "MG 42 in sustained fire"
+subtitle = "Barrel heat and barrel changes · 800 m of open ground"
+section = "drill"
+group = "Weather and light"
+summary = "Training field: an MG 42 team behind a wall fires on a US rifle platoon crossing 800 m of open ground; hot barrels jam and are changed"
+
+[gallery]
+limit_s = 900
+seeds = 1
+
+[map]
+size_m = [500, 1100]
+cell_m = 4
+relief = "open_field"
+walls_block = true
+height = "0.003 * y + 0.5 * sin(x / 110) * cos(y / 190)"
+
+[[map.wall]]
+label = "low wall in front of the gun"
+from = [200, 952]
+to = [300, 952]
+height_m = 0.8
+thickness_m = 0.5
+material = "stone"
+
+[[force]]
+label = "US rifle platoon"
+unit = "us_platoon"
+at = [250, 120]
+facing = "north"
+order = { task = "assault", obj = [250, 955] }
+
+[[force]]
+label = "MG team"
+side = "german"
+name = "MG-Trupp"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [250, 955]
+facing = "south"
+order = { task = "defend", facing = "south" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 192
+at = [244, 956]
+posture = "kneeling"
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 1200
+at = [250, 955]
+posture = "prone"
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [252, 955.5]
+posture = "prone"
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [258, 956]
+posture = "kneeling"
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = [250, 955]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.25 }
+
+[[outcome.end]]
+label = "gun position taken"
+result = "attacker_took_objective"
+near = { side = "attacker", within_m = 30, at_least = 3 }
+clear = { side = "defender", within_m = 60 }
+
+[[outcome.end]]
+result = "defender_held"
+time_up = true

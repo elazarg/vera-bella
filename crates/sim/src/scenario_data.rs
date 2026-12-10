@@ -359,6 +359,23 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
         };
     }
     if let Some(db) = def.ambient_db { w.noise.ambient_db = db; }
+    if let Some(lc) = def.light_change {
+        let to = match lc.to {
+            LightDef::Level(x) => x,
+            LightDef::Named("dark_night") => rb_senses::params::LIGHT_DARK_NIGHT.v(),
+            LightDef::Named("moon") => rb_senses::params::LIGHT_MOON.v(),
+            LightDef::Named(_) => rb_senses::params::LIGHT_DAY.v(),
+        };
+        w.light.change = Some(rb_core::world::LightChange { from: w.light.ambient, to, from_s: lc.from_s, to_s: lc.to_s });
+    }
+    if let Some(wd) = def.weather {
+        use rb_core::world::Ground;
+        let ground = match wd.ground { "dusty" => Ground::Dusty, "wet" => Ground::Wet, "mud" => Ground::Mud, _ => Ground::Normal };
+        w.weather = rb_core::world::Weather { rain_mm_h: wd.rain_mm_h, ground };
+        // Rain on the ground and the leaves masks sound (docs/23): its noise is added (as power)
+        // to the ambient level.
+        w.noise.ambient_db = crate::kernel::weather::with_rain_noise(w.noise.ambient_db, wd.rain_mm_h);
+    }
     let mut built = vec![];
     let mut later = Later::default();
     {

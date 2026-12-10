@@ -40,7 +40,8 @@ fn extra(t: &'static Table, wd: Option<&'static Table>, p: &dyn Fn(&str) -> Resu
         (Some(reach_m), Some(interval_s), Some(p_wound), Some(energy_j)) => Some(Strike { reach_m, interval_s, p_wound, energy_j }),
         _ => return err(format!("{ctx}: a bayonet needs bayonet_reach_m, bayonet_interval_s, bayonet_p_wound and bayonet_energy_j")),
     };
-    Ok(WeaponExtra { drag, muzzle_ahead_m: opt("muzzle_ahead_m")?, smoke_kg: opt("smoke_kg")?, misfire: read::opt_bool(t, "misfire", ctx)?, fouling_per_round: opt("fouling_per_round")?, bayonet })
+    Ok(WeaponExtra { drag, muzzle_ahead_m: opt("muzzle_ahead_m")?, smoke_kg: opt("smoke_kg")?, misfire: read::opt_bool(t, "misfire", ctx)?, fouling_per_round: opt("fouling_per_round")?, bayonet,
+        barrel_hot_rounds: opt("barrel_hot_rounds")?, barrel_cool_s: opt("barrel_cool_s")?, barrel_change_s: opt("barrel_change_s")? })
 }
 
 /// The catalogue of `pack`. `resolve` looks up model parameters named in the pack
@@ -52,7 +53,7 @@ pub fn catalogue(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -
         let name = read::string(t, "name", "weapon")?;
         let ctx = format!("weapon {name:?}");
         read::only(t, &["name", "class", "bullet_kg", "muzzle_v", "bc_g1", "dispersion_mrad", "capacity", "cyclic_rpm", "min_interval_s", "reload_s", "mass_kg", "automatic", "bipod", "report_db", "battle_zero_m", "tracer_ratio", "rounds_per_stoppage", "cartridge_kg",
-            "drag", "ball_diameter_m", "muzzle_ahead_m", "smoke_kg", "misfire", "fouling_per_round", "bayonet_reach_m", "bayonet_interval_s", "bayonet_p_wound", "bayonet_energy_j"], &ctx)?;
+            "drag", "ball_diameter_m", "muzzle_ahead_m", "smoke_kg", "misfire", "fouling_per_round", "bayonet_reach_m", "bayonet_interval_s", "bayonet_p_wound", "bayonet_energy_j", "barrel_hot_rounds", "barrel_cool_s", "barrel_change_s"], &ctx)?;
         let p = |k: &str| param(t, k, wd, resolve, &ctx);
         // Stored as rounds per stoppage, used as its inverse (computed as in Rust: 1.0 / x).
         let rps = p("rounds_per_stoppage")?;
