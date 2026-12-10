@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+// Regression test of render/js/loading.js (static review 938cc52, finding 8): a slow replay
+// download A superseded by a fast one B. A is served in slow chunks, B at once; A is opened,
+// then B while A is still downloading. Expected: B shown (openReplay true), A's open false,
+// A's request aborted (the server sees the connection closed before A's last chunk), one history
+// update (to B), no progress line of A after B was opened, and a clear status at the end.
+//
+//   node tools/test-loading.mjs [--port 8780] [A.json B.json]   (default: the two smallest
+//   replays of render/gallery/index.json; paths relative to render/)
+//
+// Headless chrome as in tools/shot.mjs (Playwright's chrome-headless-shell, SwiftShader).
+import { spawn } from 'node:child_process';
+import { readdirSync, existsSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join, extname, dirname } from 'node:path';
+import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const args = process.argv.slice(2);
+const opt = (k, d) => { const i = args.indexOf(k); if (i < 0) return d; const v = args[i + 1]; args.splice(i, 2); return v; };
+const port = +opt('--port', 8780);
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'render');
+let [fileA, fileB] = args;
+if (!fileA) {
+  const man = JSON.parse(readFileSync(join(root, 'gallery', 'index.json'), 'utf8'));
+  const e = man.entries.filter(x => x.file).sort((x, y) => x.bytes - y.bytes);
+  [fileB, fileA] = [e[0].file, e[1].file].map(f => 'gallery/' + f);
+}
+const types = { '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.js': 'text/javascript', '.png': 'image/png' };
+const stat = { aAborted: false, aFinished: false, aChunks: 0 };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const server = createServer(async (req, res) => {
+  const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (p === '/slow/A.json') { // headers at once, then 20 chunks 250 ms apart
+    const body = await readFile(join(root, fileA)), n = 20, step = Math.ceil(body.length / n);
+    res.writeHead(200, { 'content-type': 'application/json', 'content-length': body.length });
+    req.on('close', () => { if (!stat.aFinished) stat.aAborted = true; });
+    res.on('close', () => { if (!stat.aFinished) stat.aAborted = true; });
+    for (let i = 0; i < n; i++) {
+      if (stat.aAborted) return;
+      res.write(body.subarray(i * step, (i + 1) * step)); stat.aChunks++;
+      await sleep(250);
+    }
+    stat.aFinished = true; res.end(); return;
+  }
+  const f = p === '/fast/B.json' ? fileB : (p === '/' ? 'index.html' : p);
+  try { const body = await readFile(join(root, f)); res.writeHead(200, { 'content-type': types[extname(f)] || 'application/octet-stream' }); res.end(body); }
+  catch { res.writeHead(404); res.end(); }
+}).listen(port);
+
+const pw = join(homedir(), '.cache', 'ms-playwright');
+const shellDir = existsSync(pw) && readdirSync(pw).filter(d => d.startsWith('chromium_headless_shell')).sort().pop();
+if (!shellDir) { console.error('no chromium_headless_shell in ~/.cache/ms-playwright'); process.exit(1); }
+const bin = join(pw, shellDir, 'chrome-headless-shell-linux64', 'chrome-headless-shell');
+const dbg = port + 1;
+const chrome = spawn(bin, ['--headless', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--remote-debugging-port=${dbg}`, '--window-size=800,600', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const done = code => { try { chrome.kill(); } catch {} server.close(); process.exit(code); };
+setTimeout(() => { console.error('test-loading: timeout'); done(1); }, 180000);
+
+let wsUrl;
+for (let i = 0; i < 600 && !wsUrl; i++) {
+  await sleep(100);
+  try { const t = await (await fetch(`http://127.0.0.1:${dbg}/json`)).json(); wsUrl = t.find(x => x.type === 'page')?.webSocketDebuggerUrl; } catch {}
+}
+if (!wsUrl) { console.error('could not reach the browser'); done(1); }
+const ws = new WebSocket(wsUrl); let id = 0; const pending = new Map(); let built = null;
+const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+ws.onmessage = ev => {
+  const m = JSON.parse(ev.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); return; }
+  if (m.method === 'Runtime.consoleAPICalled') { const s = m.params.args.map(a => a.value ?? a.description).join(' '); if (/scene built/.test(s)) built?.(); }
+  if (m.method === 'Runtime.exceptionThrown') console.log('page error:', m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+};
+await new Promise(r => ws.onopen = r);
+await send('Runtime.enable'); await send('Page.enable');
+const builtP = new Promise(r => built = r);
+await send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?replay=fast/B.json` });
+await builtP; // a replay is shown: later loads run behind it, progress in #status
+
+const script = `(async () => {
+  const L = await import('./js/loading.js');
+  const hist = []; for (const k of ['pushState', 'replaceState']) { const f = history[k].bind(history); history[k] = (s, t, u) => { hist.push(u); return f(s, t, u); }; }
+  const el = document.getElementById('status'), seen = [];
+  new MutationObserver(() => seen.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true });
+  const pa = L.openReplay('slow/A.json', { history: 'push' });
+  await new Promise(r => setTimeout(r, 700)); // A has sent a few chunks
+  const mark = seen.length;
+  const rb = await L.openReplay('fast/B.json', { history: 'push' });
+  const ra = await pa;
+  await new Promise(r => setTimeout(r, 5000)); // past the end of A's 5-s schedule, had it not been aborted
+  return JSON.stringify({ ra, rb, hist, before: seen.slice(0, mark), after: seen.slice(mark), status: el.textContent, shown: el.style.display, url: location.search });
+})()`;
+const r = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true });
+if (!r.result || r.result.type !== 'string') { console.error('evaluate failed:', JSON.stringify(r).slice(0, 500)); done(1); }
+const res = JSON.parse(r.result.value);
+const checks = [
+  ['B shown (openReplay(B) true)', res.rb === true],
+  ['A superseded (openReplay(A) false)', res.ra === false],
+  ['one history update, to B', res.hist.length === 1 && /fast\/B\.json/.test(res.hist[0]) && /fast\/B\.json/.test(res.url)],
+  ['A showed progress before B was opened', res.before.some(s => /Loading A\.json/.test(s))],
+  ['no progress of A after B was opened', !res.after.some(s => /A\.json/.test(s))],
+  ['clear status at the end', res.status === '' && res.shown === 'none'],
+  ['A\'s download aborted', stat.aAborted && !stat.aFinished],
+];
+let ok = true;
+for (const [what, pass] of checks) { console.log(`${pass ? 'ok  ' : 'FAIL'} ${what}`); ok &&= pass; }
+if (!ok) console.log(JSON.stringify({ ...res, server: stat }, null, 1));
+console.log(ok ? 'test-loading: all checks passed' : 'test-loading: FAILED');
+done(ok ? 0 : 1);
