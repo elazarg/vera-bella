@@ -17,6 +17,11 @@ use std::sync::Arc;
 
 /// Longest time an assault squad is given for one leg of its covered approach, s.
 const STAGE_TIMEOUT_S: f64 = 240.0;
+/// A squad leader on the march not seen for this long, s, is presumed to have gone on at this
+/// rate, m/s (the 4.8 km/h of FM 21-18 on the move), no further than the destination
+/// (`movement_place`; grade D).
+const MARCH_PRESUMED_AFTER_S: f64 = 10.0;
+const MARCH_PRESUMED_MPS: f64 = 1.33;
 
 #[derive(Clone, Debug)]
 struct Issue {
@@ -800,8 +805,24 @@ impl PlatoonLeaderPlan {
     /// signal to all of them (FM 7-10, 1944: the platoon leader places himself where he can best
     /// control the platoon; grade C). German: at the head of the Zug, 10 m ahead of the leading
     /// Gruppenführer (H.Dv. 130/2a: the Zugführer leads from in front; grade C, not checked).
+    ///
+    /// A squad leader out of his sight (beyond the friend range: a column on the march stretches
+    /// to 300 m and more, and each man walks at his own rate) is presumed to have marched on
+    /// toward the destination since he was last seen, at `MARCH_PRESUMED_MPS`, no further than
+    /// the destination, while no fire comes in. Before, his last-seen place stood still:
+    /// once the squads were out of sight the platoon headquarters kept its place behind where
+    /// they had been, and stopped for good (drill-march-us: at 3.6 km, 48 min, its Move order
+    /// still held).
     fn movement_place(&self, obs: &Observation, sit: &Sit, obj: V2, dirv: V2) -> Option<V2> {
-        let sls: Vec<V2> = obs.billet.subordinates.iter().filter_map(|s| s.1).filter_map(|l| sit.friend_pos(obs, l)).collect();
+        let quiet = !sit.fire_recent;
+        let sls: Vec<V2> = obs.billet.subordinates.iter().filter_map(|s| s.1).filter_map(|l| {
+            if let Some(p) = sit.saw_friends.iter().find(|f| f.0 == l).map(|f| f.1) { return Some(p) }
+            let f = obs.belief.friend(l)?;
+            let age = obs.t - f.at;
+            if !quiet || age < MARCH_PRESUMED_AFTER_S { return Some(f.pos) }
+            let left = (obj - f.pos).dot(dirv).max(0.0);
+            Some(f.pos + dirv * ((age - MARCH_PRESUMED_AFTER_S) * MARCH_PRESUMED_MPS).min(left))
+        }).collect();
         if sls.is_empty() {
             return None;
         }
