@@ -12,6 +12,7 @@ import { groundZ } from './scene.js';
 import { aboardAt, buildVehicles, drawVehicleMesh } from './vehicles.js';
 import { engFrame } from './engineering.js';
 import { buildHorses, drawHorseMesh, rideAt } from './horses.js';
+import { lightFrame, rainFrame } from './weather.js';
 import { FIG, beginFigures, drawFigures, pushFigure, uploadFigures } from './figures.js';
 
 const FX_SORT = [];
@@ -30,6 +31,7 @@ function buildFrame() {
   const sold = S.dyn.soldiers, dec = S.dyn.decals, add = S.dyn.fxAdd, alp = S.dyn.fxAlpha, lines = S.dyn.lines, scorch = S.dyn.scorch;
   sold.clear(); dec.clear(); add.clear(); alp.clear(); lines.clear(); scorch.clear();
   FX_SORT.length = 0; S.flash[3] = 0;
+  lightFrame(t); // dawn or dusk changing over the battle (js/weather.js; meta.light.change)
   const A = S.atlas.items, k = figureScale(), E = LOOK.E, black = E.powder === 'black';
   const effS = Math.pow(clamp(speed / 4, 1, 16), 0.75); // effects linger longer at high playback speeds so they stay visible
   const pxm = cam.zoom * Math.min(2, window.devicePixelRatio || 1); // device px per metre
@@ -281,7 +283,8 @@ function buildFrame() {
     const z0 = groundZ(s.x, s.y);
     const N = Math.max(5, Math.round(clamp(s.sig * 1.4 + 4, 6, 40) * budget));
     const dens = clamp(1 - Math.exp(-s.dep * 0.5), 0.12, 0.95) * s.fade;
-    const col = c.kind === 1 ? [246, 246, 244] : c.kind === 2 ? [205, 206, 200] : [228, 228, 224];
+    // 1 white phosphorus, 2 HC screen, 3 black powder (dense, a dirty white), 4 dust (the ground's own colour)
+    const col = c.kind === 1 ? [246, 246, 244] : c.kind === 2 ? [205, 206, 200] : c.kind === 3 ? [214, 212, 204] : c.kind === 4 ? mix3(BIO.dust, [200, 190, 170], 0.3) : [228, 228, 224];
     for (let j = 0; j < N; j++) {
       const r1 = h2(c.id % 100000, j), r2 = h2(j, c.id % 7919), r3 = h2(j + 50, c.id % 104729);
       const ph = t * 0.15 + r3 * 6.283;
@@ -292,7 +295,7 @@ function buildFrame() {
     }
   }
   const VC = { lines, dec, add, alp, fx: FX_SORT, A, effS, k, t, wind, markers: showMarkers, fig3d };
-  buildVehicles(VC); engFrame(VC); buildHorses(VC); // vehicles; mines, lanes, charges (js/engineering.js); horses, squares (js/horses.js)
+  buildVehicles(VC); engFrame(VC); buildHorses(VC); rainFrame(VC); // vehicles; mines, lanes, charges (js/engineering.js); horses, squares (js/horses.js)
   // sort alpha particles back to front and append
   const depthOf = (x, y, z) => VP[2] * x + VP[6] * y + VP[10] * z;
   const nF = FX_SORT.length, dep = new Float32Array(nF), ord = new Uint32Array(nF);
