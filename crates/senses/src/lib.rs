@@ -1153,66 +1153,70 @@ impl HumanSenses {
 
     /// Fire seen as such: tracer lines (even with the shooter unseen) and strikes kicking up
     /// dust around a man (docs/04 §2.1 "Fire direction").
-    #[allow(clippy::needless_range_loop)]
     fn fire_seen(&mut self, w: &World, stimuli: &[Stimulus], sched: &Schedule, out: &mut [Vec<Percept>]) {
-        let n = self.n;
-        let light = k::LIGHT_DAY.v();
-        // Tracer lines.
-        for si in 0..self.tracers.len() {
-            let sh = self.tracers[si].0 as usize;
-            let tg = self.tg[sh];
-            let (from, to) = (tg.pos, tg.aim_pt);
-            let class = tg.wclass;
-            for o in 0..n {
-                let obs = &w.persons[o];
-                if o == sh || !obs.can_act() || !sched.due(o) { continue }
-                let (d, u) = rb_core::geom::point_segment(obs.pos, from, to);
-                let near_pt = from.lerp(to, u);
-                let f = cues::attended(self.tg[o].att * sector_factor(obs, (near_pt - obs.pos).angle()));
-                let mut scale = light;
-                if !w.smoke.is_empty() {
-                    let ts = self.smoke_ts(w, obs.eye(self.ground[o]), near_pt.with_z(self.ground[sh] + 1.0));
-                    if ts < k::SMOKE_OPAQUE.v() { continue }
-                    scale *= ts.sqrt();
-                }
-                let lim = k::CUE_TRACER_PERIPH_M.v() + (k::CUE_TRACER_M.v() - k::CUE_TRACER_PERIPH_M.v()) * f;
-                if d > lim * scale { continue }
-                // Where the line starts is placed with an across-line error growing with range.
-                let mut rng = Rng::stream(w.seed, &[tag::PERCEPTION, 0x7AC4, w.tick, o as u64, sh as u64]);
-                let err = k::FIRE_BEARING_SD_TRACER.v() * obs.pos.dist(from) * rng.normal();
-                let across = (to - from).norm().perp();
-                out[o].push(Percept::SawFire { from: Some(from + across * err), toward: to, class });
-            }
-        }
-        // Strikes around near-missed men.
         self.victims.clear();
         for s in stimuli {
             if let Stimulus::NearMiss { victim, .. } = *s { if !self.victims.contains(&victim) { self.victims.push(victim); } }
         }
-        // (a sight line is needed beyond arm's reach, docs/23 §1; before, within FRIEND_NEAR_M)
-        let near2 = FRIEND_TOUCH_M.powi(2);
-        for vi in 0..self.victims.len() {
-            let v = self.victims[vi].0 as usize;
-            let vp = self.tg[v].pos;
-            for o in 0..n {
-                let obs = &w.persons[o];
-                if o == v || !obs.can_act() || !sched.due(o) { continue }
-                let dv = vp - obs.pos;
-                let r2 = dv.len2();
-                if r2 > k::CUE_STRIKES_M.v().powi(2) { continue }
-                // Seen ground near him: a sight line to him known from the cache.
-                if r2 > near2 && !self.obs[o].row.ix(v).and_then(|i| self.obs[o].row.sight[i]).is_some_and(|e| e.tau.is_some()) { continue }
-                let f = cues::attended(self.tg[o].att * sector_factor(obs, dv.angle()));
-                let mut scale = light;
-                if !w.smoke.is_empty() {
-                    let ts = self.smoke_ts(w, obs.eye(self.ground[o]), vp.with_z(self.ground[v] + 0.3));
-                    if ts < k::SMOKE_OPAQUE.v() { continue }
-                    scale *= ts;
-                }
-                let lim = k::CUE_STRIKES_PERIPH_M.v() + (k::CUE_STRIKES_M.v() - k::CUE_STRIKES_PERIPH_M.v()) * f;
-                if r2 > (lim * scale).powi(2) { continue }
-                out[o].push(Percept::SawFire { from: None, toward: vp, class: None });
+        if self.tracers.is_empty() && self.victims.is_empty() { return }
+        let mut slots = vec![(); threads_for(sched, self.n)];
+        let chunks = out[..self.n].chunks_mut(CHUNK).enumerate();
+        par::map(&mut slots, chunks, |_, (ci, observers)| {
+            for (j, percepts) in observers.iter_mut().enumerate() {
+                let o = ci * CHUNK + j;
+                if w.persons[o].can_act() && sched.due(o) { self.fire_seen_by(w, o, percepts); }
             }
+        });
+    }
+
+    // Observers own disjoint outputs. Each receives tracers and then strikes in their
+    // original emission order, with the same counter-based draws as the serial pass.
+    fn fire_seen_by(&self, w: &World, o: usize, percepts: &mut Vec<Percept>) {
+        let obs = &w.persons[o];
+        let light = k::LIGHT_DAY.v();
+        for &id in &self.tracers {
+            let sh = id.0 as usize;
+            if o == sh { continue }
+            let tg = &self.tg[sh];
+            let (from, to) = (tg.pos, tg.aim_pt);
+            let class = tg.wclass;
+            let (d, u) = rb_core::geom::point_segment(obs.pos, from, to);
+            let near_pt = from.lerp(to, u);
+            let f = cues::attended(self.tg[o].att * sector_factor(obs, (near_pt - obs.pos).angle()));
+            let mut scale = light;
+            if !w.smoke.is_empty() {
+                let ts = self.smoke_ts(w, obs.eye(self.ground[o]), near_pt.with_z(self.ground[sh] + 1.0));
+                if ts < k::SMOKE_OPAQUE.v() { continue }
+                scale *= ts.sqrt();
+            }
+            let lim = k::CUE_TRACER_PERIPH_M.v() + (k::CUE_TRACER_M.v() - k::CUE_TRACER_PERIPH_M.v()) * f;
+            if d > lim * scale { continue }
+            // Where the line starts is placed with an across-line error growing with range.
+            let mut rng = Rng::stream(w.seed, &[tag::PERCEPTION, 0x7AC4, w.tick, o as u64, sh as u64]);
+            let err = k::FIRE_BEARING_SD_TRACER.v() * obs.pos.dist(from) * rng.normal();
+            let across = (to - from).norm().perp();
+            percepts.push(Percept::SawFire { from: Some(from + across * err), toward: to, class });
+        }
+        let near2 = FRIEND_TOUCH_M.powi(2);
+        for &id in &self.victims {
+            let v = id.0 as usize;
+            if o == v { continue }
+            let vp = self.tg[v].pos;
+            let dv = vp - obs.pos;
+            let r2 = dv.len2();
+            if r2 > k::CUE_STRIKES_M.v().powi(2) { continue }
+            // Seen ground near him: a sight line to him known from the cache.
+            if r2 > near2 && !self.obs[o].row.ix(v).and_then(|i| self.obs[o].row.sight[i]).is_some_and(|e| e.tau.is_some()) { continue }
+            let f = cues::attended(self.tg[o].att * sector_factor(obs, dv.angle()));
+            let mut scale = light;
+            if !w.smoke.is_empty() {
+                let ts = self.smoke_ts(w, obs.eye(self.ground[o]), vp.with_z(self.ground[v] + 0.3));
+                if ts < k::SMOKE_OPAQUE.v() { continue }
+                scale *= ts;
+            }
+            let lim = k::CUE_STRIKES_PERIPH_M.v() + (k::CUE_STRIKES_M.v() - k::CUE_STRIKES_PERIPH_M.v()) * f;
+            if r2 > (lim * scale).powi(2) { continue }
+            percepts.push(Percept::SawFire { from: None, toward: vp, class: None });
         }
     }
 
