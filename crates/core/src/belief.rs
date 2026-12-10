@@ -61,31 +61,27 @@ pub struct ElementMark {
 /// who can be picked out separately.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ApparentSize {
+    Unclear,
     Several,
     Dozens,
     Many,
 }
 
-impl ApparentSize {
-    pub fn for_group(count: usize) -> Self {
-        match count {
-            0..=11 => Self::Several,
-            12..=35 => Self::Dozens,
-            _ => Self::Many,
-        }
-    }
-}
-
-/// What one observer can make out of a compact section of a formed body.
+/// A remembered visual impression, possibly relayed by someone else.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FormationMark {
     pub pos: V2,
     pub extent_m: f64,
-    /// Recognized as friendly. Other bodies may be unidentified.
-    pub friendly: bool,
+    pub err_m: f64,
+    pub side: Option<crate::Side>,
     pub size: ApparentSize,
+    /// Motion relative to the original observer.
     pub motion: crate::ports::RelDir,
+    pub observed_at: Time,
+    pub reported_by: Option<PersonId>,
 }
+
+pub const FORMATION_MEMORY_S: f64 = 8.0;
 
 #[derive(Clone, Default)]
 pub struct Belief {
@@ -93,7 +89,7 @@ pub struct Belief {
     pub friends: Vec<FriendMark>,
     /// Friendly units last seen as groups (one mark per unit).
     pub elements: Vec<ElementMark>,
-    /// Formations as they appeared on the last look.
+    /// Recent group sightings and reports, with their original observation times.
     pub formations: Vec<FormationMark>,
     /// Orders this person holds (as received, possibly incomplete).
     pub orders: Vec<Order>,

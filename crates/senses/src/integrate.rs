@@ -329,6 +329,25 @@ fn protected_on(terrain: &rb_core::terrain::Terrain, p: &Person) -> bool {
     any
 }
 
+fn remember_formation(b: &mut Belief, mark: rb_core::belief::FormationMark) {
+    // A repeated glimpse refreshes one impression. Coincident marks in the same glance
+    // share a location, and repeated reports cannot tighten the original error.
+    let previous = b.formations.iter_mut()
+        .filter(|m| m.side.is_none() || mark.side.is_none() || m.side == mark.side)
+        .filter(|m| {
+            let same_glance = m.observed_at == mark.observed_at && m.reported_by.is_none() && mark.reported_by.is_none();
+            if same_glance { m.pos == mark.pos }
+            else { m.pos.dist_le(mark.pos, m.err_m.max(mark.err_m)) }
+        })
+        .min_by(|a, c| a.pos.dist(mark.pos).total_cmp(&c.pos.dist(mark.pos)));
+    match previous {
+        Some(old) if mark.observed_at > old.observed_at
+            || (mark.observed_at == old.observed_at && mark.reported_by.is_none() && old.reported_by.is_some()) => *old = mark,
+        Some(_) => {}
+        None => b.formations.push(mark),
+    }
+}
+
 fn upsert_friend(b: &mut Belief, fidx: &mut [u32], who: PersonId, pos: V2, at: Time, status: Option<FriendStatus>) -> Option<FriendStatus> {
     match crate::situation::friend_ix(fidx, &b.friends, who).map(|i| &mut b.friends[i]) {
         Some(f) => {
@@ -353,7 +372,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
     let my_unit = p.unit;
     let b = &mut p.belief;
     let mut cues = Cues::default();
-    b.formations.clear();
+    b.formations.retain(|m| t - m.observed_at <= rb_core::belief::FORMATION_MEMORY_S);
     for c in b.contacts.iter_mut() { c.visible = false; }
     // Contact index (person keys, first wins) and the synthetic contacts in ascending order.
     nt.synth.clear();
@@ -523,7 +542,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
             Percept::SawFire { .. } | Percept::SawThrow { .. } => {}
             // Vehicles: rb-senses `platforms` (their own list in the belief).
             Percept::SawPlatform { .. } | Percept::HeardPlatform { .. } => {}
-            Percept::SawFormation(mark) => b.formations.push(mark),
+            Percept::SawFormation(mark) => remember_formation(b, mark),
             Percept::SawElement { unit, pos, extent_m, strength, down, posture } => {
                 let m = ElementMark { unit, pos, extent_m, strength, down, posture, at: t };
                 match b.elements.iter_mut().find(|e| e.unit == unit) { Some(e) => *e = m, None => b.elements.push(m) }
@@ -545,6 +564,13 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
         }
         match &r.understood {
             Content::Report(rep) => match *rep {
+                Report::Formation(mut mark) if sender != my_id
+                    && r.quality != rb_core::c2::Reception::Garbled
+                    && (0.0..=rb_core::belief::FORMATION_MEMORY_S).contains(&(t - mark.observed_at)) =>
+                {
+                    mark.reported_by = Some(mark.reported_by.unwrap_or(sender));
+                    remember_formation(b, mark);
+                }
                 Report::Position { at } => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, at, r.at, None); } }
                 Report::InPosition => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Ok)); } }
                 Report::Pinned => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Pinned)); } }

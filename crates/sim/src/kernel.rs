@@ -141,6 +141,9 @@ pub fn engagement(p: &rb_core::person::Person, struck_at: Time, t: Time, r: &Rat
     if b.under_fire_at.is_some_and(|x| t - x < r.alert_fire_s) || t - struck_at < r.alert_fire_s || b.contacts.iter().any(|c| c.side != Some(p.side) && !c.down) {
         return Engagement::Alert
     }
+    if b.formations.iter().any(|m| m.side != Some(p.side) && t - m.observed_at <= rb_core::belief::FORMATION_MEMORY_S) {
+        return Engagement::Alert;
+    }
     Engagement::Quiet
 }
 

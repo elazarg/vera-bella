@@ -69,9 +69,16 @@ reading posture and movement requires sight. Per-observer caches reuse those rea
 looks. Dense battles still pay for many pairs and for passing their observations to inference.
 
 The [formation perception pilot](05-performance.md#formation-perception-pilot) allows a
-distant close-order body to be seen as one impression with rough size, extent and motion.
-Small sets can be recognized rapidly when the people can be picked out individually. A dense
-group calls for a coarser judgment, especially when only part of it can be seen.
+distant close-order body to appear as one impression, with rough extent and motion.
+Small separable sets use individual observations. People seen behind smoke or through
+narrow openings can yield a group impression with unclear magnitude. The observer can
+retain an impression through a missed glance and has to infer side from visual evidence.
+
+Position in the ranks changes where a person routinely looks. In the pilot, someone close
+behind two standing comrades defers some searches into the screened sector. The front rank
+and a person looking to the side can still see normally. The rule responds to changes in
+posture and spacing. Close events and sound have their own paths, including a nearby blast
+that interrupts the usual search pattern.
 
 ---
 

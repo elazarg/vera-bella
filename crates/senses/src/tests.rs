@@ -274,6 +274,32 @@ fn messages_update_belief() {
     assert_eq!(b.contacts[0].side, Some(Side(1)), "side from the report kept");
 }
 
+#[test]
+fn a_formation_report_keeps_its_age_and_uncertainty() {
+    use rb_core::belief::{ApparentSize, FormationMark, FORMATION_MEMORY_S};
+    let mut w = pair(1, 300.0, Posture::Prone);
+    w.persons.push(person(2, 0, 0, V2::new(100.0, 560.0), Posture::Prone));
+    w.units[0].members.push(PersonId(2));
+    let mark = FormationMark {
+        pos: V2::new(250.0, 500.0), err_m: 25.0, extent_m: 15.0, side: None,
+        size: ApparentSize::Unclear, motion: rb_core::ports::RelDir::Toward,
+        observed_at: 0.0, reported_by: None,
+    };
+    let heard = msg(2, Addressee::Person(PersonId(0)), Content::Report(Report::Formation(mark)), V2::ZERO);
+    let inbox = [vec![heard], vec![], vec![]];
+    let percepts = [vec![], vec![], vec![]];
+    let mut senses = HumanSenses::new();
+    for t in [2.0, 3.0] {
+        w.t = t;
+        senses.integrate(&mut w, &percepts, &inbox, STEP);
+        assert_eq!(w.persons[0].belief.formations, [FormationMark { reported_by: Some(PersonId(2)), ..mark }]);
+        assert!(w.persons[0].belief.contacts.is_empty());
+    }
+    w.t = FORMATION_MEMORY_S + 1.0;
+    senses.integrate(&mut w, &percepts, &inbox, STEP);
+    assert!(w.persons[0].belief.formations.is_empty());
+}
+
 fn battle(seed: u64) -> (String, String) {
     let mut ps = Vec::new();
     for i in 0..10u32 {

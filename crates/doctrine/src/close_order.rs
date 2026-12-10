@@ -226,6 +226,7 @@ pub struct Formed {
     /// on to the company, and when the last came.
     relay: Vec<u8>,
     superior_word_at: Time,
+    formation_report_at: Time,
     last_t: Time,
     reason: &'static str,
     rng_ctr: u64,
@@ -249,7 +250,7 @@ struct Frame { anchor0: V2, facing: f64, s: f64, speed: f64, goal: Option<f64> }
 impl Formed {
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Formed {
         Formed { doc, role, frame: None, mode: Mode::Ranks, pending: vec![], presented: None, at_will: false, volley: Volley::Idle, last_volley: -1e9, volleys: 0, charged: false,
-            seen_range: vec![], relay: vec![], superior_word_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sk: Default::default(), sq: Default::default(), cav: None, given: vec![] }
+            seen_range: vec![], relay: vec![], superior_word_at: -1e9, formation_report_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sk: Default::default(), sq: Default::default(), cav: None, given: vec![] }
     }
 
     fn co(&self) -> &CloseOrder { self.doc.close_order.as_ref().expect("close-order doctrine") }
@@ -503,6 +504,22 @@ impl Controller for Formed {
         let (off, _ranks, rank) = self.place(obs);
         if self.frame.is_none() { self.init_frame(obs, off); }
         self.hear(obs);
+        if obs.billet.is_leader && obs.t - self.formation_report_at >= rb_core::belief::FORMATION_MEMORY_S {
+            if let Some(to) = obs.billet.superior {
+                let seen = obs.belief.formations.iter().filter(|m| {
+                    m.reported_by.is_none() && m.side != Some(me.side) && m.observed_at > self.formation_report_at
+                        && obs.t - m.observed_at <= 2.0
+                }).min_by(|a, b| a.pos.dist(me.pos).total_cmp(&b.pos.dist(me.pos)));
+                if let Some(mark) = seen {
+                    self.formation_report_at = obs.t;
+                    acts.push(Act::Say {
+                        channel: Channel::Voice { shout: true },
+                        to: Addressee::Person(to),
+                        content: Content::Report(rb_core::c2::Report::Formation(*mark)),
+                    });
+                }
+            }
+        }
         let co = self.co().clone();
         let dt = (obs.t - self.last_t).max(0.0);
         self.last_t = obs.t;

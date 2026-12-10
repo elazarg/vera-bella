@@ -236,7 +236,7 @@ struct ObsState {
 /// Scratch of one thread of the observer loop, and what it collects for the merge.
 #[derive(Clone, Debug, Default)]
 struct Scratch {
-    grouped: Vec<bool>,
+    tracks: Vec<u32>,
     pairs: pairs::Scratch,
     /// Friends of the current observer within the friend ranges (index, range²).
     fnear: Vec<(u32, f64)>,
@@ -720,7 +720,7 @@ impl HumanSenses {
         // comrades within the friend ranges are visited, in ascending index as in the full loop.
         let max_r = k::MAX_VISUAL_RANGE.v();
         pi.build_enemy_grid(max_r);
-        if self.formation_perception { self.formations.rebuild(w, sched, &tg); }
+        if self.formation_perception { self.formations.rebuild(w, sched, &tg, pi, stimuli); }
         self.clearance.prepare(&w.terrain);
         let light = k::LIGHT_DAY.v();
         let cx = Look {
@@ -825,39 +825,29 @@ impl Look<'_> {
                 None => if step.wrapping_sub(1) == u32::MAX { let i = row.slot(t as usize); row.fseen[i] = step; },
             }
         }
-        self.formations.observe(self, o, eye, row, &mut sc.grouped, &mut sc.los, out);
-        // Friends in range: cues read in `friend_pass` below, out of this hot loop. The leader
-        // of an Element reads only his own men among those carried by Elements; other
-        // Elements he sees as groups (`friend_pass`).
         let own = coarse_observer(w, obs).then_some(obs.unit.0 + 1);
-        pi.friends_near(o, &mut sc.fnear, own.map_or(pairs::Carried::All, pairs::Carried::Own));
-        if !sc.grouped.is_empty() {
-            sc.fnear.retain(|&(t, _)| self.formations.uses_individual(t as usize, &sc.grouped));
-        }
+        let carried = own.map_or(pairs::Carried::All, pairs::Carried::Own);
+        let formed = self.formations.available(self, o);
+        let all = pi.enemies.get(obs.side.0 as usize).map_or(&[][..], Vec::as_slice);
+        let mut near = false;
+        let enemies = if formed {
+            self.formations.candidates(self, o, eye, carried, &mut sc.fnear, &mut sc.pairs.ecand, &mut sc.los, out);
+            sc.tracks.clear();
+            sc.pairs.ecand.as_slice()
+        } else {
+            pi.friends_near(o, &mut sc.fnear, carried);
+            let elements = pi.enemies_with_groups(o, max_r, &mut sc.pairs);
+            near = !elements && pi.enemies_near(o, all.len(), &mut sc.pairs);
+            if elements { sc.pairs.escratch.as_slice() } else if near { sc.pairs.ecand.as_slice() } else { all }
+        };
         for &(t, _) in &sc.fnear {
             let i = row.slot(t as usize);
             if row.fseen[i] != step.wrapping_sub(1) { row.fdwell[i] = f64::NAN; }
             row.fseen[i] = step;
         }
-        // Men carried by an enemy Element are beyond visual range by the fidelity policy
-        // (refinement before interaction): their group is passed over by one bounding-circle
-        // test, and merged in man by man should it ever come within range.
-        let none: &[u32] = &[];
-        let grouped = pi.enemies_with_groups(o, max_r, &mut sc.pairs);
-        let n_all = pi.enemies.get(obs.side.0 as usize).map_or(0, |v| v.len());
-        // Many enemies, few of them near: only those of the grid cells round him are
-        // visited (ascending, as in the list). The others are beyond visual range, where
-        // the list loop only drops their tracks: that is done after the loop, through the
-        // list of his tracked men (`etracked`).
-        let near = !grouped && pi.enemies_near(o, n_all, &mut sc.pairs);
-        let all = pi.enemies.get(obs.side.0 as usize).map_or(none, |v| v.as_slice());
-        let enemies = if grouped { sc.pairs.escratch.as_slice() } else if near { sc.pairs.ecand.as_slice() } else { all };
-        for &t in enemies {
-            let t = t as usize;
-            if !self.formations.uses_individual(t, &sc.grouped) {
-                row.drop_track(t);
-                continue;
-            }
+        let rank_screen = self.formations.has_rank_screen(o);
+        for &id in enemies {
+            let t = id as usize;
             let tgt = &tg[t];
             let d = tgt.pos - obs.pos;
             let r2 = d.len2();
@@ -865,10 +855,11 @@ impl Look<'_> {
             // The entry of this pair (found once; refreshed when one is inserted).
             let mut ix = row.ix(t);
             if r2 > max2 { if let Some(i) = ix { row.trk[i] = None; } continue }
+            let tracked = ix.is_some_and(|i| row.trk[i].is_some());
+            if rank_screen && !tracked && self.formations.defer_search(o, d, r2) { continue }
             let u = pair_draw(key_o, t);
             let r = r2.sqrt().max(0.5);
             let posture = tgt.posture;
-            let tracked = ix.is_some_and(|i| row.trk[i].is_some());
             let (pmag, pk) = match &ports {
                 None => (1.0, 1.0),
                 Some(v) => match rb_core::platform::port_mag(v, d.angle()) {
@@ -950,6 +941,7 @@ impl Look<'_> {
                 row.trk[i] = Some(Track { since: w.t, bias: (b.normal(), b.normal()) });
                 sc.pending.push(Event::Detected { t: w.t, observer: obs.id, target: PersonId(t as u32), range_m: r });
             }
+            if formed { sc.tracks.push(id); }
             let tr = ix.and_then(|i| row.trk[i]).unwrap();
             let dur = w.t - tr.since;
             let err = (k::POS_ERR_BASE_M.v() + k::POS_ERR_RANGE_FRAC.v() * r) * (floor + (1.0 - floor) * (-dur / k::TRACK_TAU_S.v()).exp());
@@ -982,7 +974,20 @@ impl Look<'_> {
                 out.push(Percept::SawThrow { by: Sighted::Contact(ContactKey(t as u32)), toward: tgt.pos + V2::from_angle(tgt.facing) * 20.0 });
             }
         }
-        if near { Self::drop_far_tracks(st, all, &sc.pairs.ecand, &pi.listed, obs.side.0, &pi.side); } else { st.etracked_ok = false; }
+        if formed {
+            if !st.etracked_ok { st.row.tracked(&mut st.etracked); }
+            let mut next = sc.tracks.iter().peekable();
+            for &old in &st.etracked {
+                while next.peek().is_some_and(|&&id| id < old) { next.next(); }
+                if next.peek().is_none_or(|&&id| id != old) { st.row.drop_track(old as usize); }
+            }
+            std::mem::swap(&mut st.etracked, &mut sc.tracks);
+            st.etracked_ok = true;
+        } else if near {
+            Self::drop_far_tracks(st, all, &sc.pairs.ecand, &pi.listed, obs.side.0, &pi.side);
+        } else {
+            st.etracked_ok = false;
+        }
         self.friend_pass(o, &mut st.row, eye, qk_o, po, key_f, sched.eyes(o) > 1.0, &sc.fnear, &mut sc.los, out);
         if let Some(key) = own { self.element_cues(o, key, obs.side.0, out); }
     }
@@ -1206,7 +1211,6 @@ impl HumanSenses {
             let r2 = dv.len2();
             if r2 > k::CUE_STRIKES_M.v().powi(2) { continue }
             // Seen ground near him: a sight line to him known from the cache.
-            if r2 > near2 && !self.obs[o].row.ix(v).and_then(|i| self.obs[o].row.sight[i]).is_some_and(|e| e.tau.is_some()) { continue }
             let f = cues::attended(self.tg[o].att * sector_factor(obs, dv.angle()));
             let mut scale = light;
             if !w.smoke.is_empty() {
@@ -1216,6 +1220,14 @@ impl HumanSenses {
             }
             let lim = k::CUE_STRIKES_PERIPH_M.v() + (k::CUE_STRIKES_M.v() - k::CUE_STRIKES_PERIPH_M.v()) * f;
             if r2 > (lim * scale).powi(2) { continue }
+            if r2 > near2 {
+                let sight = if self.formation_perception {
+                    line_of_sight(&self.clearance, &w.terrain, obs.eye(self.ground[o]), vp, self.ground[v], self.tg[v].posture).is_some()
+                } else {
+                    self.obs[o].row.ix(v).and_then(|i| self.obs[o].row.sight[i]).is_some_and(|e| e.tau.is_some())
+                };
+                if !sight { continue }
+            }
             percepts.push(Percept::SawFire { from: None, toward: vp, class: None });
         }
     }

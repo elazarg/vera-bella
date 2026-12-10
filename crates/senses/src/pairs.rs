@@ -275,6 +275,10 @@ impl PairIndex {
     /// full pair loop pushed to `fnear`. Men carried by Elements are included as `carried` says.
     pub fn friends_near(&self, o: usize, out: &mut Vec<(u32, f64)>, carried: Carried) {
         self.friends_near_listed(o, out);
+        self.add_element_friends(o, out, carried);
+    }
+
+    pub fn add_element_friends(&self, o: usize, out: &mut Vec<(u32, f64)>, carried: Carried) {
         if self.elems.is_empty() { return }
         let (ox, oy, side) = (self.x[o], self.y[o], self.side[o]);
         let n0 = out.len();

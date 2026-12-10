@@ -224,7 +224,7 @@ pub(crate) fn update(p: &mut Person, ps: &[Percept], nt: &mut Noticed, members: 
                     }
                 }
             }
-            Percept::SawFormation(mark) if !mark.friendly => {
+            Percept::SawFormation(mark) if mark.side.is_some_and(|side| side != my_side) => {
                 let d = mark.pos - me;
                 threat_add(s, d.angle(), kc.keep_seen, Some(d.len()), true, t);
             }

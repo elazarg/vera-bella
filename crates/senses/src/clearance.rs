@@ -45,6 +45,11 @@ impl Clearance {
         self.global = global;
     }
 
+    /// All raster cells are below this height, including any vegetation that attenuates sight.
+    pub(crate) fn above_raster(&self, height: f64) -> bool {
+        height > self.global + 1e-6
+    }
+
     /// Sight line a→b: `None` if ground or an opaque wall blocks it, or if its transmittance is
     /// at or below `min_tau`; otherwise the transmittance (as `Terrain::sight`).
     pub fn sight(&self, t: &Terrain, a: V3, b: V3, min_tau: f64) -> Option<f64> {

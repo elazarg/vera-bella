@@ -831,6 +831,14 @@ fn partial(c: &Content, rng: &mut Rng) -> Content {
         Content::Report(Report::Contact { at, err_m, count, side, observed_at }) => Content::Report(Report::Contact {
             at: jitter(*at, 30.0, rng), err_m: *err_m, count: *count, side: *side, observed_at: *observed_at,
         }),
+        Content::Report(Report::Formation(mark)) => {
+            let mut mark = *mark;
+            mark.pos = jitter(mark.pos, 30.0, rng);
+            mark.err_m = mark.err_m.hypot(30.0 * std::f64::consts::SQRT_2);
+            mark.size = rb_core::belief::ApparentSize::Unclear;
+            mark.motion = rb_core::ports::RelDir::None;
+            Content::Report(Report::Formation(mark))
+        }
         Content::Command(Command::Enemy { bearing }) => Content::Command(Command::Enemy { bearing: bearing + rng.gauss(0.0, 0.3) }),
         // "Grenade!" heard, the throw half seen: where it goes is known roughly (1 sd 5 m).
         Content::Command(Command::Grenade { at }) => Content::Command(Command::Grenade { at: jitter(*at, 5.0, rng) }),

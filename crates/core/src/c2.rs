@@ -133,6 +133,7 @@ pub enum Report {
     /// "enemy MG in the hedge 200 yards half right" and "fire from somewhere over there" are
     /// different reports.
     Contact { at: V2, err_m: f64, count: u32, side: Option<Side>, observed_at: Time },
+    Formation(crate::belief::FormationMark),
     Position { at: V2 },
     InPosition,
     Complete,
@@ -185,7 +186,7 @@ impl Content {
     /// estimate). 15 words: ~6 s spoken, ~7.5 s shouted. A warning of an enemy grenade is the one
     /// word "Grenade!".
     pub fn words(&self) -> u32 {
-        match self { Content::Order(_) => 15,Content::Report(Report::Contact { .. } | Report::Armour { .. }) => 12, Content::Report(Report::Mines { .. }) => 1, Content::Report(_) => 5, Content::Command(Command::Incoming { .. }) => 1, Content::Command(_) => 2, Content::Code(_) => 1 }
+        match self { Content::Order(_) => 15,Content::Report(Report::Contact { .. } | Report::Armour { .. } | Report::Formation(_)) => 12, Content::Report(Report::Mines { .. }) => 1, Content::Report(_) => 5, Content::Command(Command::Incoming { .. }) => 1, Content::Command(_) => 2, Content::Code(_) => 1 }
     }
 }
 

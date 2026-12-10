@@ -1024,27 +1024,32 @@ uses qualitative apparent size and broad motion when bodies cannot usefully be p
 individually. Its distances and size bands are simulation estimates. [Anobile, Cicchini and
 Burr, *Number As a Primary Perceptual Attribute*](https://pmc.ncbi.nlm.nih.gov/articles/PMC5040510/).
 
-Compact standing members of a close-order unit can appear as one patch. Each observer checks
-three samples across its width with their own terrain and smoke sight lines. Samples use the
-existing per-observer geometry cache. Terrain changes, posture changes and movement between
-2 m cells trigger a fresh trace. Mixed visibility falls back to individuals. Three blocked
-samples suppress the patch, which can miss a narrow opening between sample points. Nearby
-people, one's own ranks, directly subordinate ranks, skirmishers and visible individual firing
-cues keep their individual treatment.
+The current experiment indexes compact bodies before it enumerates person candidates.
+A shared tree bounds standing members of each close-order unit. An observer can skip a
+distant branch, see it as a body, or descend to inspect smaller parts. Closeness, loose
+spacing and uncertain sight open branches. Nearby individuals, own ranks, immediate
+subordinates, skirmishers and individually salient activity keep their detailed treatment.
 
-The impression records an approximate position, extent, size category and motion towards or
-away from the observer. A body of uncertain allegiance can contribute to the observer's sense
-of where a threat lies. Its members are resolved individually again as they come near. Exact
-headcounts belong to the world state and statistical reports. The pilot is opt-in because the
-new observations can change the course of a run.
+A sighting carries a region, placement error, motion, optional affiliation and apparent
+magnitude. On open ground the magnitude uses the projected frontage of visible samples.
+Where terrain, walls or smoke may hide people between the samples, the magnitude is
+`Unclear`. Mixed samples cause further subdivision. The model applies a search probability
+based on apparent width, light and attention. Its distances, bands and search rate are
+simulation estimates. Group sight checks use their own geometry and do not fill individual
+sight caches. In the pilot, observing a ground strike also checks its own sight line.
 
-In the four-core Hougoumont comparison, enabling the pilot brought belief integration from
-20.3 to 15.5 s, but perception rose from 75.2 to 120.6 s. Elapsed time rose from 103.8 to 143.8 s.
-The two sides together had 176 people counted as incapacitated with the option, compared with
-81 at the default setting. The former includes 71 British prisoners. These opening-window
-results for one seed include both the cost of the sampled sight checks and the work generated
-by the changed course of the simulation.
+Some members of a steady formation make fewer routine forward searches. This happens only
+when standing comrades actually screen them from ahead. Close observation, flank watches,
+leaders and the independent event and hearing passes retain their normal update. A nearby
+blast or a direct hit or near miss suspends the restriction. In a broken or dispersed
+formation the screen can disappear as people move or drop out of the ranks.
 
-The [follow-up investigation](arch-review/perception.md) measures both algorithms on each
-trajectory, tests the group sighting against occlusion and grid translation, and follows
-the evidence into beliefs, decisions and reports.
+Group impressions can persist briefly through missed glances. A leader can report one
+through the existing voice channel, carrying its observation time and uncertainty.
+A recent group impression of unknown affiliation can raise attention. Individual contact
+and group tracks remain separate, and aiming still uses the established contact model.
+Inspect the group evidence with `rb probe --scenario hougoumont-1815 --variant formation_perception --out 0@3`.
+
+The [earlier investigation](arch-review/perception.md) compared both algorithms on each
+trajectory. Its timings and fixture findings apply to the original fixed-grid version.
+The formation experiment remains opt-in while speed and scenario results are evaluated.
