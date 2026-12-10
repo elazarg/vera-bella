@@ -179,7 +179,8 @@ pub fn check(pack: &'static rb_data::Pack, registry: &[rb_sim::scenario::Scenari
             // (argument errors name the band themselves)
             Some(m) => if let Some(Err(e)) = m.args.map(|f| f(b)) { errs.push(e) },
         }
-        if let Some(s) = b.scenario { if !registry.iter().any(|sc| sc.name == s) { errs.push(format!("{:?}: no scenario {s} in the registry", b.label)) } }
+        // (a training drill may have bands of its own: docs/20 §6)
+        if let Some(s) = b.scenario { if !registry.iter().any(|sc| sc.name == s) && !rb_sim::drills::registry().iter().any(|d| d.name == s && d.pack == pack.id) { errs.push(format!("{:?}: no scenario {s} in the registry", b.label)) } }
     }
     match rb_data::bands::run_limits(pack) {
         Err(e) => errs.push(e.to_string()),
@@ -207,7 +208,13 @@ pub fn run(a: &crate::opts::Opts) {
     let pack = rb_sim::pack::current().pack;
     // The pack's own scenarios: each pack's bands are checked over its scenarios, in its own
     // process (`run_other_packs`).
-    let registry: Vec<_> = rb_sim::scenario::registry().into_iter().filter(rb_sim::pack::in_use).collect();
+    let mut registry: Vec<_> = rb_sim::scenario::registry().into_iter().filter(rb_sim::pack::in_use).collect();
+    // (training drills with bands of their own are validated too, docs/20 §6; they stay out of
+    // the pack-wide bands, which are over the battles and vignettes)
+    let banded = rb_data::bands::bands(pack).unwrap_or_default();
+    let drills: Vec<_> = rb_sim::drills::registry().into_iter().filter(rb_sim::pack::in_use).filter(|d| banded.iter().any(|b| b.scenario == Some(d.name))).collect();
+    let drill_names: Vec<&str> = drills.iter().map(|d| d.name).collect();
+    registry.extend(drills);
     let (bands, oro) = prepare(pack, &registry).unwrap_or_else(|e| fail(e));
     let stats = crate::opts::own_flag(a, "--stats").is_some();
     // `--only`: a crop of the pack to the scenarios under work. Their own bands are computed
@@ -227,7 +234,7 @@ pub fn run(a: &crate::opts::Opts) {
     let user_limit = a.cfg.time_limit_s != rb_sim::scenario::ScenarioConfig::default().time_limit_s;
     let limit = |sc: &rb_sim::scenario::Scenario| if user_limit { None } else { limits.iter().find(|l| l.0 == sc.name).map(|l| l.1) };
     let all: Vec<(&'static str, Vec<RunSummary>)> = registry.iter().map(|sc| sc.name).zip(crate::pool::batch_many(a, &registry, &limit)).collect();
-    let every: Vec<&RunSummary> = all.iter().flat_map(|x| x.1.iter()).collect();
+    let every: Vec<&RunSummary> = all.iter().filter(|x| !drill_names.contains(&x.0)).flat_map(|x| x.1.iter()).collect();
     match &only {
         None => println!("== validation over {} scenarios × {} runs", all.len(), a.runs),
         Some(_) => println!("== validation over {} of the pack's scenarios × {} runs (--only: pack-wide bands skipped)", all.len(), a.runs),
@@ -346,7 +353,7 @@ mod tests {
             rb_sim::stats::RunSummary { seed: i, outcome: [Outcome::AttackerTookObjective, Outcome::DefenderHeld, Outcome::Withdrew, Outcome::DefenderBroken][(i % 4) as usize],
                 duration_s: 600.0, sides: [side(i), side(i + 2)], stats, cpu_s: 0.0, ticks: 0, men_hit: hit, men_hit_killed: killed, frag_hit: (i % 3) as u32, frag_hit_killed: (i % 2) as u32,
                 bullet_only_hit: hit, bullet_only_killed: killed, frag_only_hit: (i % 3) as u32, frag_only_killed: (i % 6 == 0) as u32,
-                survivor_wound_regions: std::array::from_fn(|k| ((i + k as u64) % 4) as u32), arrival_t: None, element_man_s: 0.0, refined: Default::default(), vehicles: Default::default() }
+                survivor_wound_regions: std::array::from_fn(|k| ((i + k as u64) % 4) as u32), arrival_t: None, element_man_s: 0.0, refined: Default::default(), vehicles: Default::default(), eng: Default::default() }
         };
         let runs: Vec<_> = (1..=30).map(run).collect();
         let all: Vec<&_> = runs.iter().collect();

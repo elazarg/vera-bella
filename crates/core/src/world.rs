@@ -250,6 +250,9 @@ pub struct World {
     /// Per person (index = PersonId): his horse, if he has one (rb-core `mount`, docs/22).
     /// Empty when no one is mounted (a side table, as `aboard`).
     pub riders: Vec<Option<crate::mount::Rider>>,
+    /// Field engineering (docs/20): wire kinds, mines and minefields, engineer kit, lanes.
+    /// Empty in most scenarios, and then nothing in the kernel looks at it.
+    pub eng: crate::engineering::Engineering,
 }
 impl World {
     pub fn person(&self, id: PersonId) -> &Person { &self.persons[id.0 as usize] }

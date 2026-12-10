@@ -31,6 +31,7 @@ mod close_order;
 pub mod company;
 mod coop;
 pub mod demolition;
+pub mod engineer;
 mod ground;
 mod individual;
 mod messenger;
@@ -244,6 +245,8 @@ pub struct Soldier {
     pub demo: demolition::Demolition,
     /// A towed gun's detachment, and infantry guarding a gun (docs/21; idle otherwise).
     pub gun: atgun::GunDrill,
+    /// Wire, mines and engineers (docs/20; idle on ground without them).
+    pub eng: engineer::Engineer,
     /// Infantry with and against tanks (docs/15; idle without vehicles).
     pub coop: coop::Coop,
     /// Commander above platoon holding a plan for his sub-units (docs/16; idle without one).
@@ -265,6 +268,7 @@ impl Soldier {
             hunt: Default::default(),
             demo: Default::default(),
             gun: Default::default(),
+            eng: Default::default(),
             coop: Default::default(),
             log: util::ReasonLog::default(),
         }
@@ -294,6 +298,11 @@ impl Controller for Soldier {
         }
         if self.crew.bailed.is_some() {
             if let Some(acts) = self.crew.bailed_out(obs) { self.log.note(obs.t, self.crew.why); return acts; }
+        }
+        // wire, mines and engineer work (docs/20)
+        let eng_on = engineer::Engineer::wanted(obs);
+        if eng_on {
+            if let Some(acts) = self.eng.step(obs) { self.log.note(obs.t, self.eng.why); return acts; }
         }
         let tanks_about = !obs.belief.vehicles.is_empty();
         if tanks_about {
@@ -338,7 +347,9 @@ impl Controller for Soldier {
         self.individual.incoming(obs, &mut plan);
         let why = plan.why.map_or("idle", |w| w.0);
         self.log.note(obs.t, why);
-        self.individual.finish(obs, &sit, plan)
+        let mut acts = self.individual.finish(obs, &sit, plan);
+        if eng_on { self.eng.filter(obs, &mut acts); }
+        acts
     }
     fn kind(&self) -> &'static str {
         use Billet::*;
@@ -364,6 +375,7 @@ impl Controller for Soldier {
             Loader => "loader",
             Driver => "driver",
             BowGunner => "bow_gunner",
+            Engineer => "engineer",
         }
     }
     fn reason(&self) -> &str { self.log.last }

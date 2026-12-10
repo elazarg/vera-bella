@@ -55,6 +55,12 @@ impl BelievedMaps {
             _ => truth,
         }
     }
+    /// Man `i` is told what another knows of the map ("the gap is here", docs/20 §4): he is
+    /// credited with the first `k` logged changes if he knew fewer (a map known in order).
+    pub fn credit(&mut self, i: usize, k: usize) {
+        if self.known.len() <= i { self.known.resize(i + 1, 0); }
+        if self.known[i] < k { self.known[i] = k; }
+    }
     /// How many logged changes man `i` knows.
     pub fn known(&self, i: usize) -> usize { self.known.get(i).copied().unwrap_or(0) }
 }

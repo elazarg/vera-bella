@@ -1,0 +1,251 @@
+# omaha-dog-white: historical action (docs/20 §7). Omaha Beach, Dog White, 6 June 1944, ~0750:
+# a platoon of C Company, 116th Infantry, at the sea wall ~1000 yd east of the D-1 draw, breaks
+# through the wire along the promenade road with a Bangalore torpedo, crosses the 150 yd of flat
+# marsh and climbs the bluff between signed minefields to the lightly held crest.
+#
+# Sources (docs/20 §7):
+# [OB]  Omaha Beachhead (6 June - 13 June 1944), American Forces in Action, War Department
+#       Historical Division, 1945 (CMH 100-11), pp. 55-61 ("Dog White"), 99-103: grade B.
+# [C116] Combat interview, C Company 116th Infantry (dday-overlord.com, as transcribed): grade C.
+# What they give: C/116 landed at 0710 compact on a 100-yd front, lost 5-6 men reaching the timber
+# sea wall (4 ft); behind it the shingle, a paved promenade road with a double apron fence along
+# it, empty German trenches past the road, then "only 150 yards" of flat marsh and high grass to
+# the foot of the bluff (100-170 ft, grassy, folded), smoke of grass fires drifting over it. Pvt
+# Ingram Lambert pushed a Bangalore under the wire; the igniter failed and he was killed; 2Lt
+# Stanley Schwartz fired it: one gap. The company moved through at ~0750, lost two men killed
+# crossing the road and two wounded in the marsh, and went up the bluff in a narrow column
+# "feeling for mines", reaching the top ~35-50 min after leaving the wall, with ~5-6 losses wall
+# to crest and none to mines: the fields were posted with signs and bypassed (the Rangers beside
+# them bypassed a signed field on the top in which 150 mines were lifted later). The crest was
+# lightly held (rifle pits); the German MGs firing on Dog White were mostly flanking ones.
+#
+# Simplifications (grade D): one platoon of the company (the table US platoon, ~40 men) with
+# two men carrying Bangalores (the assault sections' wire-cutting teams; the role `Engineer`
+# here is a man with breaching tools); the igniter failure is not modelled; the German defence
+# is five riflemen in pits on the crest and one MG 42 on the bluff ~350 m to the east firing
+# along the road; the smoke of the grass fires is one drifting HC-like cloud over the slope.
+# Not re-enactment: the time to the crest and the losses must come from the breach, the fire
+# and the men's caution about mines.
+name = "omaha-dog-white"
+order = 60
+title = "Omaha, Dog White"
+subtitle = "C/116th · Bangalore through the wire, up the bluff between minefields"
+section = "battle"
+group = "Normandy 1944"
+summary = "Omaha Beach, Dog White, 6 June 1944: a C/116th platoon at the sea wall blows the wire with a Bangalore, crosses 150 yd of marsh and climbs the bluff between signed minefields to the lightly held crest"
+
+# The platoon is "on the bluff" when half of it is past the foot of the slope.
+crossing = { from = [0, 230], to = [400, 230], side = "us", share = 0.5 }
+
+[gallery]
+limit_s = 3600
+seeds = 1
+
+[points]
+crest = [200, 350]
+gap_road = [200, 88]
+
+# The shingle and the beach above high water (y < 70); the timber sea wall along y = 70,
+# the promenade road behind it (y 72-80), the wire along the road's inland edge, old
+# German trenches beyond, the marsh, and the bluff: ~40 m high (130 ft [OB]), its slope from
+# y ~240 to ~330, a fold (a shallow draw) at x ~200 that the climb follows.
+[map]
+size_m = [400, 400]
+cell_m = 4
+relief = "open_field"
+height = "40 / (1 + exp(-(y - 285) / 16)) - 7 * exp(-((x - 200) / 30)^2) / (1 + exp(-(y - 270) / 14))"
+
+[[map.vegetation]]
+label = "high grass of the marsh and the bluff"
+where = "y > 90"
+height_m = 0.8
+extinction = 0.05
+
+[[map.wall]]
+label = "timber sea wall"
+from = [0, 70]
+to = [400, 70]
+height_m = 1.2
+thickness_m = 0.4
+material = "timber"
+
+[[map.wire]]
+label = "double apron fence along the promenade road"
+kind = "double_apron"
+from = [0, 84]
+to = [400, 84]
+
+[[map.trench]]
+label = "empty German trench past the road"
+trace = [[150, 96], [260, 96]]
+
+# Signed minefields [OB]: on the slope either side of the fold, and in the marsh at the bluff
+# foot to the east. Densities are guesses of a few hundred mines a field (grade D; one field
+# on the top held 150 [OB]).
+[[minefield]]
+label = "slope west of the fold"
+from = [40, 280]
+to = [178, 280]
+depth_m = 60
+side = "german"
+marked = true
+mines = [{ type = "S-mine 35", count = 120 }, { type = "Schu-mine 42", count = 60 }]
+
+[[minefield]]
+label = "slope east of the fold"
+from = [222, 280]
+to = [380, 280]
+depth_m = 60
+side = "german"
+marked = true
+mines = [{ type = "S-mine 35", count = 140 }, { type = "Schu-mine 42", count = 60 }]
+
+[[minefield]]
+label = "marsh at the bluff foot"
+from = [250, 225]
+to = [400, 225]
+depth_m = 20
+side = "german"
+marked = true
+mines = [{ type = "S-mine 35", count = 60 }]
+
+# The smoke of the grass fires on the bluff [OB]: it hid much of the slope and the beach east
+# of the fold from the German positions to the east (two drifting clouds, grade D).
+[[smoke]]
+kind = "hc"
+at = [150, 290]
+sigma_m = 30
+height_m = 15
+centre_depth = 2
+emit_until_s = 3600
+
+[[smoke]]
+kind = "hc"
+at = [320, 200]
+sigma_m = 35
+height_m = 20
+centre_depth = 3
+emit_until_s = 3600
+
+# The platoon of C/116 at the wall, crouched behind it; its order: through the wire and up to
+# the crest.
+[[force]]
+label = "C/116th platoon"
+unit = "us_platoon"
+at = [200, 64]
+facing = "north"
+posture = "prone"
+briefed = true
+order = { task = "assault", obj = "crest" }
+
+# The assault sections' wire-cutting team (2Lt Schwartz leading; Lambert): two men with
+# Bangalores, briefed to blow the wire on the road and go on to the trench beyond it.
+[[force.subunit]]
+name = "Wire team"
+formation = "line"
+interval_m = 15
+briefed = true
+order = { task = "move", to = [200, 100], formation = "line", pace = "rush" }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 carbine"
+spare = 45
+at = [204, 66]
+posture = "prone"
+
+[[force.subunit.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [196, 67]
+posture = "prone"
+tools = { "Bangalore torpedo" = 1 }
+
+[[force.subunit.man]]
+role = "Engineer"
+weapon = "M1 carbine"
+spare = 45
+at = [212, 67]
+posture = "prone"
+tools = { "Bangalore torpedo" = 1, "wire cutters" = 1 }
+
+# The crest: five riflemen of the 726th Grenadier Regiment's thin line in rifle pits.
+[[force]]
+label = "Crest rifle pits"
+side = "german"
+name = "Rifle pits"
+echelon = "squad"
+formation = "line"
+interval_m = 25
+at = [200, 345]
+facing = "south"
+quality = "green"
+order = { task = "defend", facing = "south" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [200, 348]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [150, 340]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [175, 342]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [225, 342]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [250, 340]
+foxhole_cover_m = 0.0
+
+# A flanking MG 42 team on the bluff to the east, firing along the road.
+[[force]]
+label = "Flanking MG 42"
+side = "german"
+name = "MG 42 team"
+echelon = "team"
+formation = "line"
+interval_m = 3
+at = [390, 310]
+facing = { toward = "gap_road" }
+quality = "trained"
+order = { task = "defend" }
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 42"
+spare = 1200
+at = [390, 310]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Kar 98k"
+spare = 60
+at = [392, 308]
+foxhole_cover_m = 0.0
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = "crest"

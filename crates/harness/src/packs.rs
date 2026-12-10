@@ -15,6 +15,12 @@ const P1944: PackFiles = &[
     ("org/german.toml", include_str!("../../../data/eras/1944/org/german.toml")),
     ("validation.toml", include_str!("../../../data/eras/1944/validation.toml")),
     ("platforms.toml", include_str!("../../../data/eras/1944/platforms.toml")),
+    ("engineering.toml", include_str!("../../../data/eras/1944/engineering.toml")),
+    ("scenarios/drill-wire-cutters.toml", include_str!("../../../data/eras/1944/scenarios/drill-wire-cutters.toml")),
+    ("scenarios/drill-wire-bangalore.toml", include_str!("../../../data/eras/1944/scenarios/drill-wire-bangalore.toml")),
+    ("scenarios/drill-mine-lane.toml", include_str!("../../../data/eras/1944/scenarios/drill-mine-lane.toml")),
+    ("scenarios/drill-mine-blunder.toml", include_str!("../../../data/eras/1944/scenarios/drill-mine-blunder.toml")),
+    ("scenarios/omaha-dog-white.toml", include_str!("../../../data/eras/1944/scenarios/omaha-dog-white.toml")),
     ("scenarios/hedgerow.toml", include_str!("../../../data/eras/1944/scenarios/hedgerow.toml")),
     ("scenarios/drill-squad-us.toml", include_str!("../../../data/eras/1944/scenarios/drill-squad-us.toml")),
     ("scenarios/bocage.toml", include_str!("../../../data/eras/1944/scenarios/bocage.toml")),
@@ -42,7 +48,9 @@ const P1916: PackFiles = &[
     ("org/british.toml", include_str!("../../../data/eras/1916/org/british.toml")),
     ("org/german.toml", include_str!("../../../data/eras/1916/org/german.toml")),
     ("validation.toml", include_str!("../../../data/eras/1916/validation.toml")),
+    ("engineering.toml", include_str!("../../../data/eras/1916/engineering.toml")),
     ("scenarios/raid-1916.toml", include_str!("../../../data/eras/1916/scenarios/raid-1916.toml")),
+    ("scenarios/drill-wire-shelling-1916.toml", include_str!("../../../data/eras/1916/scenarios/drill-wire-shelling-1916.toml")),
 ];
 
 const NAPOLEONIC: PackFiles = &[

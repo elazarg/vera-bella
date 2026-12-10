@@ -61,6 +61,7 @@ fn me_at(id: u32, pos: V2, weapon: Option<WeaponClass>) -> SelfView {
         second_range_m: 0.0,
         radio: None,
         mount: None,
+        eng: Default::default(),
     }
 }
 

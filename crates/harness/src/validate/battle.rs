@@ -21,6 +21,22 @@ pub const METRICS: &[Metric] = &[
     Metric { name: "defender_vehicles_lost", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| { let d = c.def(); Stat::new(Fin::Ratio, vec![c.sum(|r| r.vehicles.knocked_out[d] as f64), n(c)]) } },
     Metric { name: "vehicles_lost_to_infantry_share", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::RatioMax1, vec![c.sum(|r| (r.vehicles.ko_by[0][1] + r.vehicles.ko_by[1][1]) as f64), c.sum(|r| (r.vehicles.knocked_out[0] + r.vehicles.knocked_out[1]) as f64)]) },
     Metric { name: "crew_hit_per_vehicle_lost", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::RatioMax1, vec![c.sum(|r| (r.vehicles.crew_incapacitated[0] + r.vehicles.crew_incapacitated[1]) as f64), c.sum(|r| (r.vehicles.knocked_out[0] + r.vehicles.knocked_out[1]) as f64)]) },
+    // field engineering (docs/20 §7): mean time of the first gap a man opened in wire (cutters
+    // or Bangalore) and of the first lane cleared through mines, over the runs that had one; the
+    // share of runs with such a gap; mean mines fired, men they incapacitated, men caught in
+    // wire, lanes, vehicles stopped; the measured crossing (`crossing`): mean share of the side
+    // past the line by the end, and mean time its `share` first was, over the runs it was
+    Metric { name: "first_gap_s", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.sum(|r| r.eng.first_gap_s.unwrap_or(0.0)), c.sum(|r| r.eng.first_gap_s.is_some() as u8 as f64).max(1.0)]) },
+    Metric { name: "first_lane_s", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.sum(|r| r.eng.first_lane_s.unwrap_or(0.0)), c.sum(|r| r.eng.first_lane_s.is_some() as u8 as f64).max(1.0)]) },
+    Metric { name: "gaps_shelled", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.sum(|r| r.eng.gaps_shelled as f64), n(c)]) },
+    Metric { name: "gap_opened", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.sum(|r| r.eng.first_gap_s.is_some() as u8 as f64), n(c)]) },
+    Metric { name: "mines_fired", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.sum(|r| r.eng.mines_fired as f64), n(c)]) },
+    Metric { name: "mine_casualties", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.sum(|r| r.eng.mine_casualties as f64), n(c)]) },
+    Metric { name: "caught_in_wire", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.sum(|r| r.eng.caught as f64), n(c)]) },
+    Metric { name: "lanes_cleared", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.sum(|r| r.eng.lanes as f64), n(c)]) },
+    Metric { name: "vehicles_mined", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.sum(|r| r.eng.vehicles_mined as f64), n(c)]) },
+    Metric { name: "crossed_share", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| { let a = c.att(); Stat::new(Fin::Ratio, vec![c.sum(|r| r.eng.crossed as f64 / r.sides[a].strength.max(1) as f64), n(c)]) } },
+    Metric { name: "crossed_s", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.sum(|r| r.eng.half_crossed_s.unwrap_or(0.0)), c.sum(|r| r.eng.half_crossed_s.is_some() as u8 as f64).max(1.0)]) },
     Metric { name: "attacker_withdrew", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.runs.iter().filter(|r| r.outcome == Outcome::Withdrew).count() as f64, n(c)]) },
 ];
 

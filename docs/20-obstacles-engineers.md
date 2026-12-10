@@ -1,0 +1,165 @@
+# 20. Obstacles, mines and engineers
+
+Wire, mines and the men who get through them, for any era with barbed wire or buried charges
+(the 1916 and 1944 packs so far). Everything here is a mechanism with its parameters in the pack
+(`engineering.toml`), the scenario (`[[map.wire]] kind`, `[[minefield]]`, a man's `tools`) and a
+few constants in code, each with a grade and a source. Nothing scripts an outcome: a lane opens
+when a man has cut through, a mine fires when a foot or a track passes over it and its fuze
+works, and men slow, stop, go round or probe because of what they believe.
+
+Code: rb-core `engineering` (types, the believed-route rule `mine_route`), rb-data
+`engineering` (the pack file) and `scenario_eng` (scenario keys), rb-sim `scenario_eng` (laying
+the mines, issuing tools) and `kernel/engineering` (the mechanisms), rb-doctrine `engineer`
+(decisions), harness `export/engineering` (the replay). The kernel part is inert unless the
+world has a wire belt with a kind, a mine, an engineer's tool or a measured crossing
+(`EngState::on`): every run without them steps exactly as before (the 1916 raid's plain belts
+keep their pass speed and are cut by every shell, as in docs/06).
+
+## 1. Truth and belief (P3)
+
+- **Wire** is terrain: `Obstacle` with an optional `WireSpec` (kind, height, catch chance,
+  freeing time, cutting rate, lane width). Gaps are terrain mutations (`Terrain::alter_obstacle`),
+  so with `[map] believed_maps = true` (set by any belt with a kind) each man's map has the gaps
+  he has seen (in view within 200 m, docs/01 believed maps) or been told of (a lane report
+  credits him with what the teller knew).
+- **Mines** are not terrain. They live in `World::eng.mines` (position, type, field, state)
+  and are never in an observation. What a man knows is `Belief::mines` (`MineMark`: a strip or a
+  disc, and the cue: a sign read, a blast perceived, a mine found, told) and `Belief::lanes`
+  (`LaneMark`: a lane believed clear).
+- He learns of mines from (a) the signs of a marked field read within 60 m by day with a clear
+  sight line (the whole field, as signed); (b) a mine going off within 40 m, or seen within 150 m
+  by day: the ground within 20 m of it; (c) a mine he finds clearing; (d) a shout `Report::Mines`
+  from a man who learnt it himself; (e) a scenario's `known = true` field (briefed). Of lanes:
+  his own; the white tape of a marked lane of his side within 50 m in sight; a `Report::Lane`.
+
+## 2. Wire
+
+A belt of a kind (pack `[wire.<kind>]`, scenario `kind = "..."`; depth and pass speed default
+to the kind's) acts on a man in it:
+
+- **Crossing**: speed capped at 1 / `cross_s_per_m` (the old `pass_speed_mps` law).
+- **Caught**: per metre crossed, chance 1 − exp(−`catch_per_m`·d) of being snagged; held
+  (speed 0) for an exponential time of mean `free_s`. In uncut wire he stands (to pick his way
+  through), so he is exposed and slow.
+- **Cutters** (`Act::Engineer(Cut)`): kneeling at the edge, he cuts straight across at
+  `cut_s_per_m / rate`; when he is out on the far side a gap `lane_m` wide opens where he went in.
+- **Bangalore** (`PlaceBangalore`): prone at the edge for `place_s`, then the torpedo lies
+  across the belt from his edge; it fires `fuse_s` later at its middle (the munition's burst and
+  fragments on everyone near, through rb-effects `detonate_with`), opens a gap `gap_m` wide if
+  its length reaches across the belt (else logs "bangalore short"), and sets off the mines within
+  `mine_clear_m` of it.
+- **Shells**: a round of area fire bursting in a belt of a kind opens a gap `wire_gap_m` wide
+  with chance `area_m2 / (gap × depth)` (`[[shell_cut]]`): the ground of wire one round cuts.
+  1916: [SS98] asks ~6 rounds of 18-pdr a yard of front at 1800 yd for a belt ~10 yd deep, i.e.
+  ~1.4 m² a round (grade C). A munition not listed, or a plain belt, cuts with every round (as
+  before).
+
+Parameters and sources: `data/eras/1944/engineering.toml` (double apron after the Seabee manual
+[B], concertina and low wire [D]); `data/eras/1916/engineering.toml` (German belt 3-5.5 yd deep
+[AWM, B], Somme belts ~30 yd [OH via secondary, C]). The crossing, catching and cutting rates
+have no source found (grade D estimates: 1-3 man-minutes a metre of depth for a hand-cut lane).
+
+## 3. Mines
+
+A `[[minefield]]` (strip from/to, depth, side, `marked`, `known`, `mines = [{type, count}]`) is
+laid at setup from its own random stream (uniform in the strip). A mine type (`[[mine]]`) has a
+class (AP / AT), an effect, `trigger_w_m`, `fire_p`, `fire_kg`, and for bursts a `munition`.
+
+- **Encounter**: a man's step whose path passes within `trigger_w_m / 2` of a live AP mine,
+  weighing (body + load) at least `fire_kg`, is decided once per (man, mine): fires with
+  `fire_p`. For a field of density ρ this gives P(meet) = 1 − exp(−ρ·w·L) over a path L (the
+  usual encounter law; w ~0.25 m for a Schu-mine lid, ~0.15 m for S-mine prongs, docs/20
+  derivation, grade D). A vehicle's tracks (its Track components' lateral positions, or the hull
+  edges) over an AT mine within `trigger_w_m / 2`: one decision per (vehicle, mine).
+- **Blast** (Schu-mine): the man on it is wounded in a leg at AIS `foot_ais` through the docs/17
+  wound model (`BodyModel::apply_wound`: a given severity, a traumatic amputation at 3), then the
+  munition's small burst on those beside him.
+- **Bounding** (S-mine): the burst `delay_s` (4.5 s [TME]) later, ~1 m up, with its ball load
+  (`S-mine 35 burst`: lethal radius ~20 m, casualties to 100 m [TME]).
+- **Track** (Teller): the track component nearest the plate destroyed (a mobility kill), the
+  vehicle stopped; one crewman wounded with chance 0.2 (docs/13).
+- Every firing is heard (`Sound`, `Stimulus::Blast`), logged (`Event::Detonation`, `Hit`), and
+  marks the ground for those who perceive it (§1).
+
+## 4. Men and mines, men and wire (rb-doctrine `engineer`)
+
+Every man, on his beliefs:
+
+- Caught in wire: works himself free (no other act).
+- His way crosses uncut wire of a kind with no gap he knows of: halts `WIRE_HALT_M` short of it
+  and waits up to `WIRE_WAIT_S` (300 s, T) for a gap, then picks his way in. A gap he knows is
+  taken (`Terrain::obstacle_detour`, unchanged).
+- His way crosses ground he believes mined: through a lane he believes in if it is not much
+  longer; round the end of the mark if that is at most 1.6 × the direct way; else he halts 3 m
+  short (`mine_route`).
+- On ground he believes mined: freezes `FREEZE_S` (10 s), then probes his way out (forward if
+  that is not much longer than back) at the probing rate, prone.
+- First learning of mines himself (a blast, a find): shouts "Mines!" (`Report::Mines`).
+
+An **engineer** (billet trait `engineer`, role `Engineer`) with tools, whose order's way crosses
+a belt with no known gap within 40 m: goes to its edge (quick, or rushing under fire), places a
+Bangalore and gets 12 m back and lies down, or cuts through; with a detector or a probe, at
+ground he believes mined: clears a lane to its far side (`Sweep` upright at the detector's
+rate, `Probe` prone), lifting what he finds (`lift_s`), and tapes it if he carries tape. Then he
+shouts the lane. That is the "reduce" of a breach; suppress, obscure and secure are other units'
+orders (support by fire, smoke, a team through first) in the scenario's plan, so the period
+drill (SOSRA in modern terms) is composed, not coded.
+
+Kit weighs: each tool's `mass_kg` is added to the man's carried load and role load (docs/19).
+
+## 5. Tools (1944)
+
+| tool | key figures | grade, source |
+|---|---|---|
+| wire cutters | rate 1 (the kind's cut_s_per_m) | D |
+| Bangalore torpedo M1A1 (2 sections) | 1.52 m sections, gap 3.5 m, place 40 s, fuse 15 s, 11.8 kg | B [OSI], FM 5-250 gap; times D |
+| SCR-625 detector | lane 1.5 m, 0.04 m/s, finds metal 0.85 / wooden 0.05, lift 60 s, 3.4 kg | B lane [TTT]; rate D from 100-200 m²/h; C wooden mines |
+| probe | lane 0.9 m, 0.02 m/s, finds 0.95, lift 60 s | B lane [TTT]; D |
+| marking tape | 2 kg | D |
+
+## 6. Drills (1944 pack)
+
+| scenario | what | bands (validation.toml) |
+|---|---|---|
+| drill-wire-cutters | an engineer cuts a lane through a 3 m double apron, the squad goes through | see §9 |
+| drill-wire-bangalore | the same with a Bangalore | see §9 |
+| drill-mine-lane | an engineer sweeps and tapes a lane through a marked field 40 m deep, the squad passes | see §9 |
+| drill-mine-blunder | a squad walks into an unmarked field of S- and Schu-mines | see §9 |
+
+## 7. Battle: Omaha, Dog White (omaha-dog-white)
+
+Sources: Omaha Beachhead (War Department Historical Division 1945, CMH 100-11) pp. 55-61 and
+99-103 [B]; the C/116th combat interview (as transcribed on dday-overlord.com) [C]. A platoon of
+C/116th at the timber sea wall; a double apron along the promenade road; 150 yd of flat marsh;
+a 40 m bluff with signed minefields either side of a fold; five riflemen in pits on the crest
+and a flanking MG 42. Lambert's Bangalore (fired by Schwartz) made one gap; the company went up
+"feeling for mines" in a narrow column, no mine casualties, ~5-6 lost wall to crest of ~180,
+the crest 35-50 min after leaving the wall. See the scenario file for the simplifications.
+
+## 8. Replay fields
+
+The replay JSON gets an `engineering` object (written only when the world has engineering):
+
+- `wire`: `[{belt, kind, a:[x,y], b:[x,y], depth_m, height_m}]`, belts with a kind (index
+  `belt` into `obstacles`, which the replay already writes).
+- `gaps`: `[[t, belt, along_m, width_m, how, x, y]]`, each gap as it opens (`how`: "cutters",
+  "bangalore", "shell"; "bangalore short" with width 0: a torpedo too short for the belt).
+- `caught`: `[[t, until, person, x, y]]`, a man held in wire from t to until.
+- `minefields`: `[{field, label, a, b, depth_m, side, marked, shown_from, known:[[t, side]]}]`,
+  only fields some side came to believe in or in which a mine fired; `shown_from` is the first
+  such time (draw from then); `known` lists when each side first believed in it.
+- `mines_fired`: `[[t, x, y, type, person, vehicle]]` (person / vehicle −1 when none).
+- `mines_found`: `[[t, x, y, person]]`, mines lifted by a clearing man.
+- `lanes`: `[[t, ax, ay, bx, by, width_m, side, marked]]`, lanes cleared through mines (marked
+  = taped).
+- `charges`: `[[t, fires_t, ax, ay, bx, by, person]]`, a Bangalore placed at t across the belt
+  from a to b, firing at fires_t.
+- `work`: `[[t, person, what, start, x, y]]`, engineer work begun (start 1) or ended (0):
+  what = "cut", "place", "probe", "sweep", "clear".
+
+Mines nobody knows of and that never fired are never written. Explosions are also in the
+existing `events` (Detonation) and hits.
+
+## 9. Results
+
+(filled in below by the runs of 2026-12-10.)

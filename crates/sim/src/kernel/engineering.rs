@@ -1,0 +1,642 @@
+//! Field engineering in the kernel (docs/20-obstacles-engineers.md): men caught in wire, wire
+//! cut by hand, Bangalores placed and fired, shells cutting wire by chance, mines set off by
+//! feet and tracks and their effects, lanes cleared by probe and detector, and what men learn of
+//! mines and lanes by seeing signs, tape and blasts, or being told.
+//!
+//! Inert unless the world has engineering (`EngState::on`: a wire belt with a kind, a mine, an
+//! engineer's tool, or a measured crossing): then movement and every other step are exactly as
+//! before (the 1916 raid's plain belts keep their pass speed and nothing else).
+use super::Sim;
+use rb_core::body::Region;
+use rb_core::c2::{Content, Received, Reception, Report};
+use rb_core::engineering::*;
+use rb_core::events::Event;
+use rb_core::person::Posture;
+use rb_core::ports::{Hit, Stimulus};
+use rb_core::body::Mechanism;
+use rb_core::world::{Sound, SoundKind};
+use rb_core::{PersonId, Rng, Time, World, V2};
+use std::collections::HashSet;
+
+/// Ground a man presumes mined round a mine he saw or heard go off, or found: radius, m (grade D:
+/// German fields laid mines 3-10 yd apart in rows 5-10 yd apart (TTT, El Alamein minefields), so
+/// one mine means more within some tens of metres).
+pub const SUSPECT_M: f64 = 20.0;
+/// A mine going off is perceived (heard and felt, its cause plain) within this, m (grade D).
+pub const BLAST_NEAR_M: f64 = 40.0;
+/// ... and seen for what it is (a man thrown down with no shell coming in) within this, by day
+/// with a clear line, m (grade D).
+pub const BLAST_SEE_M: f64 = 150.0;
+/// Warning signs and the fence of a marked field ("Achtung Minen", a skull, a single strand on
+/// pickets) are read within this by day, m (grade D: a 30-40 cm board).
+pub const SIGN_SEE_M: f64 = 60.0;
+/// Height of a warning sign on its picket, m (grade D).
+const SIGN_H_M: f64 = 1.0;
+/// White tape of a lane is seen within this by day, m (grade D).
+pub const TAPE_SEE_M: f64 = 50.0;
+/// Least light (fraction of daylight) for the day ranges; below it they shrink with the light's
+/// square root (rb-senses: sight ranges follow the light; grade T).
+const DAY_LIGHT: f64 = 0.5;
+/// How close to a belt's edge a man must be to start cutting or to place a Bangalore, m.
+pub const AT_WIRE_M: f64 = 2.5;
+/// A clearing man looks this far ahead of himself along his lane, m (a probe's reach, the
+/// detector's head; grade D).
+const CLEAR_AHEAD_M: f64 = 1.2;
+/// A mined vehicle: chance one crewman is wounded (docs/13 §8: crew casualties rare, ~0.1-0.3
+/// per mine hit; grade C/D).
+const CREW_HIT_P: f64 = 0.2;
+/// Perception of engineering cues every this many ticks (1 s at 0.1 s ticks).
+const CUE_TICKS: u64 = 10;
+
+/// Kernel state of field engineering.
+#[derive(Default)]
+pub struct EngState {
+    /// Anything to do (set once when the run starts).
+    pub on: bool,
+    /// Positions at the start of the tick (feet and tracks over mines).
+    prev: Vec<V2>,
+    prev_pl: Vec<V2>,
+    /// (person, mine) and (platform, mine) passes already decided, and mines a clearing man has
+    /// already looked at.
+    rolled: HashSet<u64>,
+    vrolled: HashSet<u64>,
+    examined: HashSet<u64>,
+    /// Bounding mines in the air: (burst time, mine, the man who set it off).
+    bursts: Vec<(Time, usize, PersonId)>,
+    /// Fields each side is known to believe in (for the log), [field][side].
+    known: Vec<[bool; 4]>,
+}
+
+impl EngState {
+    pub fn new(w: &World) -> EngState {
+        let wire = w.terrain.obstacles.iter().any(|o| o.wire.is_some());
+        EngState { on: wire || w.eng.active(), known: vec![[false; 4]; w.eng.fields.len()], ..Default::default() }
+    }
+}
+
+fn key(a: usize, b: usize) -> u64 { (a as u64) << 32 | b as u64 }
+
+/// The engineer part of a man's view of himself (`SelfView::eng`).
+pub(super) fn view(w: &World, id: PersonId) -> EngView {
+    let e = &w.eng;
+    let i = id.0 as usize;
+    if e.kit.is_empty() && e.work.is_empty() && e.caught_until.is_empty() { return EngView::default() }
+    let bang = e.first(i, |k| matches!(k, ToolKind::Bangalore { .. }));
+    EngView {
+        cutters: e.count(i, |k| matches!(k, ToolKind::Cutters { .. })) > 0,
+        bangalores: e.count(i, |k| matches!(k, ToolKind::Bangalore { .. })),
+        bangalore_m: bang.map_or(0.0, |(_, t)| match t.kind { ToolKind::Bangalore { section_m, sections, .. } => section_m.v() * sections as f64, _ => 0.0 }),
+        detector: e.count(i, |k| matches!(k, ToolKind::Detector { .. })) > 0,
+        probe: e.count(i, |k| matches!(k, ToolKind::Probe { .. })) > 0,
+        tape: e.count(i, |k| matches!(k, ToolKind::Tape)) > 0,
+        engineer: w.person(id).billet.traits().engineer,
+        work: e.work.get(i).copied().flatten().map(|x| x.view()),
+        caught: e.caught_until.get(i).is_some_and(|&u| u > w.t),
+        charge_fires_at: e.charges.iter().filter(|c| c.by == id).map(|c| c.fires).reduce(f64::min),
+    }
+}
+
+impl Sim {
+    fn eng_sizes(&mut self) {
+        let n = self.w.persons.len();
+        let e = &mut self.w.eng;
+        if e.work.len() < n { e.work.resize(n, None); }
+        if e.caught_until.len() < n { e.caught_until.resize(n, f64::NEG_INFINITY); }
+        if e.kit.len() < n { e.kit.resize(n, Kit::default()); }
+    }
+
+    /// Before movement: where everyone is.
+    pub(super) fn engineering_pre(&mut self) {
+        if !self.eng.on { return }
+        self.eng.prev.clear();
+        self.eng.prev.extend(self.w.persons.iter().map(|p| p.pos));
+        self.eng.prev_pl.clear();
+        self.eng.prev_pl.extend(self.w.platforms.iter().map(|p| p.pos));
+    }
+
+    /// The speed limit of wire and engineer work on man `i` at `pos` heading `dir` at `v` m/s
+    /// (`movement`). A plain belt holds him to its pass speed (as before); in a belt with a kind
+    /// he may be caught (speed 0 until free); cutting, he goes through at the cutting rate;
+    /// clearing a lane, at his tool's rate, stopped while he lifts a find.
+    pub(super) fn eng_cap(&self, i: usize, pos: V2, dir: V2, mut v: f64, dt: f64) -> f64 {
+        let e = &self.w.eng;
+        let t = self.w.t;
+        if e.caught_until.get(i).is_some_and(|&u| u > t) { return 0.0 }
+        match e.work.get(i).copied().flatten() {
+            Some(Work::Cut { belt, .. }) => {
+                let o = &self.w.terrain.obstacles[belt as usize];
+                if o.covers(pos) || o.covers(pos + dir * (v * dt)) {
+                    let rate = e.first(i, |k| matches!(k, ToolKind::Cutters { .. })).map_or(1.0, |(_, t)| match t.kind { ToolKind::Cutters { rate } => rate.v(), _ => 1.0 });
+                    let s_per_m = o.wire.map_or(60.0, |w| w.cut_s_per_m) / rate.max(0.05);
+                    v = v.min(1.0 / s_per_m);
+                }
+                return v
+            }
+            Some(Work::Clear { tool, detector, lift_until, .. }) => {
+                if lift_until > t { return 0.0 }
+                let speed = tool.map(|k| e.tools[k as usize].kind).map_or(PROBE_MPS, |k| match k { ToolKind::Detector { speed_mps, .. } | ToolKind::Probe { speed_mps, .. } => speed_mps.v(), _ => PROBE_MPS });
+                let _ = detector;
+                v = v.min(speed);
+            }
+            Some(Work::Place { .. }) => return 0.0,
+            None => {}
+        }
+        let tr = &self.w.terrain;
+        if !tr.obstacles.is_empty() {
+            if let Some(cap) = tr.obstacle_speed(pos).or_else(|| tr.obstacle_speed(pos + dir * (v * dt))) { v = v.min(cap); }
+        }
+        v
+    }
+
+    /// An engineer act (`Act::Engineer`): checked, then begun.
+    pub(super) fn engineer_act(&mut self, who: PersonId, a: EngAct) {
+        if !self.eng.on { self.refuse(who, "no engineering here"); return }
+        self.eng_sizes();
+        let i = who.0 as usize;
+        let t = self.w.t;
+        let pos = self.w.person(who).pos;
+        let near_belt = |w: &World| -> Option<usize> {
+            w.terrain.obstacles.iter().enumerate().filter(|(_, o)| o.hinders(pos) || (o.covers_within(pos, AT_WIRE_M) && !o.in_gap(pos)))
+                .map(|(k, o)| (k, o.frame(pos).1.abs())).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(k, _)| k)
+        };
+        match a {
+            EngAct::Stop => { self.w.eng.work[i] = None; }
+            EngAct::Cut { to } => {
+                if self.w.eng.count(i, |k| matches!(k, ToolKind::Cutters { .. })) == 0 { self.refuse(who, "no wire cutters"); return }
+                let Some(b) = near_belt(&self.w) else { self.refuse(who, "not at the wire"); return };
+                let o = &self.w.terrain.obstacles[b];
+                let along = o.frame(pos).0.clamp(0.0, o.len());
+                // the far side, straight across the belt from where he is
+                let side = if o.frame(to).1 != 0.0 { o.frame(to).1.signum() } else { -o.frame(pos).1.signum() };
+                let exit = o.a + o.dir() * along + o.dir().perp() * (side * (0.5 * o.depth_m + 1.0));
+                self.w.eng.work[i] = Some(Work::Cut { belt: b as u16, to: exit, along });
+                let p = self.w.person_mut(who);
+                p.move_to = Some(exit);
+                p.pace = rb_core::person::Pace::Walk;
+                p.posture = Posture::Kneeling;
+                self.w.eng.log.push(EngLog::Work { t, who, what: "cut", start: true, at: pos });
+            }
+            EngAct::PlaceBangalore { to } => {
+                let Some((tool, _)) = self.w.eng.first(i, |k| matches!(k, ToolKind::Bangalore { .. })) else { self.refuse(who, "no Bangalore"); return };
+                let Some(b) = near_belt(&self.w) else { self.refuse(who, "not at the wire"); return };
+                let ToolKind::Bangalore { place_s, .. } = self.w.eng.tools[tool as usize].kind else { return };
+                self.w.eng.work[i] = Some(Work::Place { belt: b as u16, to, tool, until: t + place_s.v() });
+                let p = self.w.person_mut(who);
+                p.move_to = None;
+                p.posture = Posture::Prone;
+                self.w.eng.log.push(EngLog::Work { t, who, what: "place", start: true, at: pos });
+            }
+            EngAct::Probe { to } | EngAct::Sweep { to } => {
+                let detector = matches!(a, EngAct::Sweep { .. });
+                let tool = if detector { self.w.eng.first(i, |k| matches!(k, ToolKind::Detector { .. })) } else { self.w.eng.first(i, |k| matches!(k, ToolKind::Probe { .. })) }.map(|(k, _)| k);
+                if detector && tool.is_none() { self.refuse(who, "no mine detector"); return }
+                self.w.eng.work[i] = Some(Work::Clear { start: pos, to, tool, detector, lift_until: f64::NEG_INFINITY });
+                let p = self.w.person_mut(who);
+                p.move_to = Some(to);
+                p.pace = if detector { rb_core::person::Pace::Walk } else { rb_core::person::Pace::Crawl };
+                p.posture = if detector { Posture::Standing } else { Posture::Prone };
+                self.w.eng.log.push(EngLog::Work { t, who, what: if detector { "sweep" } else { "probe" }, start: true, at: pos });
+            }
+        }
+    }
+
+    /// Reports of mines and lanes reaching a man (`deliver`): what he is told he believes.
+    pub(super) fn eng_deliver(&mut self, to: PersonId, r: &Received) {
+        if r.quality == Reception::Garbled || r.msg.sender == to || r.msg.sender_side != self.w.person(to).side { return }
+        let t = self.w.t;
+        match r.understood {
+            Content::Report(Report::Mines { at, r_m }) => {
+                let b = &mut self.w.person_mut(to).belief;
+                if !b.mines.iter().any(|m| m.a.dist(at) < 5.0 && m.half_w >= r_m * 0.5) { b.mines.push(MineMark { a: at, b: at, half_w: r_m, at: t, cue: MineCue::Told }); self.wake[to.0 as usize] = true; }
+            }
+            Content::Report(Report::Lane { a, b, half_w }) => {
+                let bl = &mut self.w.person_mut(to).belief;
+                if !bl.lanes.iter().any(|l| l.a.dist(a) < 2.0 && l.b.dist(b) < 2.0) { bl.lanes.push(LaneMark { a, b, half_w, at: t }); self.wake[to.0 as usize] = true; }
+                // what the teller knows of the wire (its gaps) he now knows (believed maps)
+                if let Some(bm) = self.believed.as_mut() { let k = bm.known(r.msg.sender.0 as usize); bm.credit(to.0 as usize, k); }
+            }
+            _ => {}
+        }
+    }
+
+    /// One tick of field engineering (after movement and detonations).
+    pub(super) fn engineering(&mut self, dt: f64) {
+        if !self.eng.on { return }
+        self.eng_sizes();
+        let t = self.w.t;
+        let tick = self.w.tick;
+        let mut rng = Rng::stream(self.w.seed, &[rb_core::rng::tag::MOVEMENT, 0xE161, tick]);
+        self.wire_step(dt, &mut rng);
+        self.work_step(&mut rng);
+        if !self.w.eng.mines.is_empty() { self.mines_step(&mut rng); }
+        self.charges_step(&mut rng);
+        let due: Vec<(Time, usize, PersonId)> = self.eng.bursts.iter().copied().filter(|b| b.0 <= t).collect();
+        if !due.is_empty() {
+            self.eng.bursts.retain(|b| b.0 > t);
+            for (_, m, by) in due {
+                let ty = &self.w.eng.mine_types[self.w.eng.mines[m].ty as usize];
+                if let Some(mu) = ty.munition { let at = self.w.eng.mines[m].pos; self.eng_burst(at, mu, by, &mut rng); }
+            }
+        }
+        if tick % CUE_TICKS == 0 { self.cues(); }
+        self.crossing();
+    }
+
+    /// Men in wire: held upright, caught by chance per metre crossed, freed after a while.
+    fn wire_step(&mut self, _dt: f64, rng: &mut Rng) {
+        let t = self.w.t;
+        if self.w.terrain.obstacles.iter().all(|o| o.wire.is_none()) { return }
+        for i in 0..self.w.persons.len() {
+            let p = &self.w.persons[i];
+            if !p.can_act() || self.w.aboard_of(p.id).is_some() { continue }
+            let Some(o) = self.w.terrain.obstacles.iter().find(|o| o.wire.is_some() && o.hinders(p.pos)) else { continue };
+            let spec = o.wire.unwrap();
+            let working = matches!(self.w.eng.work[i], Some(Work::Cut { .. } | Work::Place { .. }));
+            // in uncut wire a man stands to pick his way through, hands on the wire (cutters kneel)
+            if !working && p.posture != Posture::Standing && !p.is_casualty() { self.w.persons[i].posture = Posture::Standing; }
+            if working { continue }
+            let moved = self.eng.prev.get(i).map_or(0.0, |q| q.dist(self.w.persons[i].pos));
+            if moved <= 1e-6 || self.w.eng.caught_until[i] > t { continue }
+            let p_catch = 1.0 - (-spec.catch_per_m * moved).exp();
+            if rng.chance(p_catch) {
+                let until = t + spec.free_s * -(1.0 - rng.f64()).max(1e-9).ln();
+                self.w.eng.caught_until[i] = until;
+                let at = self.w.persons[i].pos;
+                self.w.eng.log.push(EngLog::Caught { t, who: PersonId(i as u32), at, until });
+                self.w.eng.summary.caught += 1;
+            }
+        }
+    }
+
+    /// Work in progress: cutting (the lane opens when he is through), placing a Bangalore (lit
+    /// when placed), clearing (finds ahead, the lane when he arrives).
+    fn work_step(&mut self, rng: &mut Rng) {
+        let t = self.w.t;
+        for i in 0..self.w.persons.len() {
+            let Some(work) = self.w.eng.work[i] else { continue };
+            let who = PersonId(i as u32);
+            let p = &self.w.persons[i];
+            if !p.can_act() || p.is_casualty() { self.w.eng.work[i] = None; continue }
+            match work {
+                Work::Cut { belt, to, along } => {
+                    if p.move_to != Some(to) && p.pos.dist(to) > 0.6 { self.w.eng.work[i] = None; continue }
+                    if p.posture != Posture::Kneeling { self.w.persons[i].posture = Posture::Kneeling; }
+                    let o = &self.w.terrain.obstacles[belt as usize];
+                    let pos = self.w.persons[i].pos;
+                    if !o.covers(pos) && o.frame(pos).1.signum() == o.frame(to).1.signum() {
+                        let width = o.wire.map_or(1.0, |w| w.lane_m);
+                        self.open_gap(belt as usize, along, width, "cutters");
+                        self.w.eng.work[i] = None;
+                        self.w.eng.log.push(EngLog::Work { t, who, what: "cut", start: false, at: pos });
+                    }
+                }
+                Work::Place { belt, to, tool, until } => {
+                    if p.posture != Posture::Prone { self.w.persons[i].posture = Posture::Prone; }
+                    if t < until { continue }
+                    let ToolKind::Bangalore { section_m, sections, fuse_s, .. } = self.w.eng.tools[tool as usize].kind else { continue };
+                    let o = &self.w.terrain.obstacles[belt as usize];
+                    let pos = self.w.persons[i].pos;
+                    let (s, _) = o.frame(pos);
+                    let s = s.clamp(0.0, o.len());
+                    let side = if o.frame(to).1 != 0.0 { o.frame(to).1.signum() } else { -o.frame(pos).1.signum() };
+                    let near = o.a + o.dir() * s - o.dir().perp() * (side * 0.5 * o.depth_m);
+                    let far = o.a + o.dir() * s + o.dir().perp() * (side * 0.5 * o.depth_m);
+                    let length_m = section_m.v() * sections as f64;
+                    let fires = t + fuse_s.v();
+                    self.w.eng.charges.push(Charge { at: near, to: far, length_m, fires, by: who, tool, belt });
+                    self.w.eng.use_one(i, tool);
+                    self.w.eng.log.push(EngLog::Charge { t, at: near, to: far, who, fires });
+                    self.w.eng.work[i] = None;
+                }
+                Work::Clear { start, to, tool, detector, lift_until } => {
+                    if p.move_to != Some(to) && p.pos.dist(to) > 1.0 { self.w.eng.work[i] = None; self.w.eng.log.push(EngLog::Work { t, who, what: "clear", start: false, at: p.pos }); continue }
+                    let want = if detector { Posture::Standing } else { Posture::Prone };
+                    if p.posture != want { self.w.persons[i].posture = want; }
+                    if lift_until > t { continue }
+                    let (lane, p_metal, p_other, lift_s) = match tool.map(|k| self.w.eng.tools[k as usize].kind) {
+                        Some(ToolKind::Detector { lane_m, p_metal, p_other, lift_s, .. }) => (lane_m.v(), p_metal.v(), p_other.v(), lift_s.v()),
+                        Some(ToolKind::Probe { lane_m, p_find, lift_s, .. }) => (lane_m.v(), p_find.v(), p_find.v(), lift_s.v()),
+                        _ => (PROBE_LANE_M, PROBE_FIND_P, PROBE_FIND_P, PROBE_LIFT_S),
+                    };
+                    let pos = self.w.persons[i].pos;
+                    let dir = (to - start).norm();
+                    let ahead = pos + dir * CLEAR_AHEAD_M;
+                    for m in 0..self.w.eng.mines.len() {
+                        let mi = self.w.eng.mines[m];
+                        if mi.state != MineState::Live || mi.pos.dist(pos) > CLEAR_AHEAD_M + lane { continue }
+                        let (d, u) = rb_core::geom::point_segment(mi.pos, pos, ahead);
+                        if d > 0.5 * lane || u <= 0.0 { continue }
+                        if !self.eng.examined.insert(key(i, m)) { continue }
+                        let metal = self.w.eng.mine_types[mi.ty as usize].metal;
+                        if rng.chance(if metal { p_metal } else { p_other }) {
+                            self.w.eng.mines[m].state = MineState::Lifted;
+                            self.w.eng.log.push(EngLog::MineFound { t, at: mi.pos, who });
+                            self.w.eng.summary.mines_found += 1;
+                            if let Some(Work::Clear { lift_until, .. }) = self.w.eng.work[i].as_mut() { *lift_until = t + lift_s; }
+                            let b = &mut self.w.persons[i].belief;
+                            if !b.mines.iter().any(|x| x.covers(mi.pos)) { b.mines.push(MineMark { a: mi.pos, b: mi.pos, half_w: SUSPECT_M, at: t, cue: MineCue::Found }); }
+                            break
+                        }
+                    }
+                    let p = &self.w.persons[i];
+                    if p.pos.dist(to) <= 0.8 {
+                        let width = lane;
+                        let marked = self.w.eng.count(i, |k| matches!(k, ToolKind::Tape)) > 0;
+                        let side = p.side;
+                        self.w.eng.lanes.push(Lane { a: start, b: to, width_m: width, side, t, marked, by: who });
+                        self.w.eng.log.push(EngLog::Lane { t, a: start, b: to, width_m: width, side, marked });
+                        self.w.eng.summary.lanes += 1;
+                        self.w.eng.summary.first_lane_s.get_or_insert(t);
+                        self.w.eng.work[i] = None;
+                        self.w.persons[i].belief.lanes.push(LaneMark { a: start, b: to, half_w: 0.5 * width, at: t });
+                    }
+                }
+            }
+        }
+    }
+
+    /// Open a gap in belt `belt` at `along`, `width` wide (a mutation: the believed maps learn it).
+    fn open_gap(&mut self, belt: usize, along: f64, width: f64, how: &'static str) {
+        let t = self.w.t;
+        let o = &self.w.terrain.obstacles[belt];
+        let at = o.a + o.dir() * along;
+        self.w.terrain.alter_obstacle(belt, at, |o| o.gaps.push((along, width)));
+        self.w.eng.log.push(EngLog::Gap { t, belt: belt as u16, along, width_m: width, how, at });
+        let s = &mut self.w.eng.summary;
+        match how { "cutters" => s.gaps_cut += 1, "bangalore" => s.gaps_blown += 1, _ => s.gaps_shelled += 1 }
+        if how != "shell" { s.first_gap_s.get_or_insert(t); }
+    }
+
+    /// A round of area fire bursting at `at` (`area_fire`): in a plain belt it cuts a gap `gap`
+    /// m wide (as before); in a belt of a kind, with the chance that its munition cuts a lane
+    /// through the whole depth: the ground of wire one round cuts (`[[shell_cut]] area_m2`) over
+    /// the lane's area (`gap` × depth). A munition not listed cuts with every round.
+    pub(super) fn shell_cut(&mut self, at: V2, gap: f64, munition: &str, rng: &mut Rng) {
+        let area = self.w.eng.shell_cut.iter().find(|(m, _)| *m == munition).map(|(_, p)| p.v());
+        let kinded = self.w.terrain.obstacles.iter().any(|o| o.wire.is_some() && o.covers(at) && !o.in_gap(at));
+        let (true, Some(area)) = (self.eng.on && kinded, area) else { self.w.terrain.cut_obstacles(at, gap); return };
+        let belts: Vec<usize> = self.w.terrain.obstacles.iter().enumerate().filter(|(_, o)| o.covers(at) && !o.in_gap(at)).map(|(k, _)| k).collect();
+        for b in belts {
+            let o = &self.w.terrain.obstacles[b];
+            let p = if o.wire.is_some() { (area / (gap * o.depth_m.max(0.1))).min(1.0) } else { 1.0 };
+            if p < 1.0 && !rng.chance(p) { continue }
+            let along = o.frame(at).0;
+            self.open_gap(b, along, gap, "shell");
+        }
+    }
+
+    /// Bangalores whose fuse has burnt: the blast and fragments at the middle of the torpedo, a
+    /// gap along it, the mines beside it set off.
+    fn charges_step(&mut self, rng: &mut Rng) {
+        let t = self.w.t;
+        let due: Vec<Charge> = self.w.eng.charges.iter().copied().filter(|c| c.fires <= t).collect();
+        if due.is_empty() { return }
+        self.w.eng.charges.retain(|c| c.fires > t);
+        for c in due {
+            let ToolKind::Bangalore { gap_m, mine_clear_m, munition, .. } = self.w.eng.tools[c.tool as usize].kind else { continue };
+            let dir = (c.to - c.at).norm();
+            let end = c.at + dir * c.length_m;
+            let mid = c.at.lerp(end, 0.5);
+            self.eng_burst(mid, munition, c.by, rng);
+            let o = &self.w.terrain.obstacles[c.belt as usize];
+            let along = o.frame(c.at).0.clamp(0.0, o.len());
+            // a torpedo shorter than the belt is deep leaves its far part uncut (grade D)
+            if c.length_m + 0.5 >= o.depth_m { self.open_gap(c.belt as usize, along, gap_m.v(), "bangalore"); }
+            else { self.w.eng.log.push(EngLog::Gap { t, belt: c.belt, along, width_m: 0.0, how: "bangalore short", at: mid }); }
+            for m in 0..self.w.eng.mines.len() {
+                let mi = self.w.eng.mines[m];
+                if mi.state == MineState::Live && rb_core::geom::point_segment(mi.pos, c.at, end).0 <= mine_clear_m.v() {
+                    self.w.eng.mines[m].state = MineState::Fired;
+                    self.w.eng.log.push(EngLog::MineFired { t, ty: mi.ty, at: mi.pos, who: None, vehicle: None });
+                }
+            }
+        }
+    }
+
+    /// A burst of munition `name` at ground point `at` (a mine, a Bangalore): heard, felt, its
+    /// fragments resolved on everyone near (rb-effects `detonate_with`), answered for by `by`.
+    fn eng_burst(&mut self, at: V2, name: &str, by: PersonId, rng: &mut Rng) {
+        let t = self.w.t;
+        let mu = crate::pack::current().munition(name).clone();
+        self.w.noise.recent.push(Sound { pos: at, db_1m: mu.burst_db.v(), t, source: Some(by), kind: SoundKind::Explosion });
+        self.stimuli.push(Stimulus::Blast { at, db_1m: mu.burst_db.v() });
+        self.w.log.push(Event::Detonation { t, at });
+        if self.w.blank_fire { return }
+        let outcomes = self.models.ballistics.shell(&self.w, by, at, &mu.frag, rng);
+        for o in outcomes {
+            for (victim, miss, supersonic) in o.near { self.stimuli.push(Stimulus::NearMiss { shooter: by, victim, miss_m: miss, supersonic, from: at }); }
+            if let Some(hit) = o.hit {
+                self.loose_dirty = true;
+                let was = self.w.person(hit.victim).is_casualty();
+                self.w.log.push(Event::Hit { t, shooter: by, victim: hit.victim, region: hit.region, energy_j: hit.energy_j, range_m: hit.range_m });
+                self.stimuli.push(Stimulus::Hit { shooter: by, victim: hit.victim, region: hit.region });
+                self.models.body.apply_hit(&mut self.w, &hit, rng);
+                if !was && self.w.person(hit.victim).is_casualty() { self.w.eng.summary.mine_casualties += 1; }
+            }
+        }
+        if let Some(s) = self.struck_at.get_mut(by.0 as usize) { *s = t; }
+    }
+
+    /// Feet and tracks over live mines.
+    fn mines_step(&mut self, rng: &mut Rng) {
+        let n = self.w.persons.len().min(self.eng.prev.len());
+        for i in 0..n {
+            let p = &self.w.persons[i];
+            if p.body.dead || self.w.aboard_of(p.id).is_some() { continue }
+            let (a, b) = (self.eng.prev[i], p.pos);
+            let step = a.dist(b);
+            if step < 1e-6 { continue }
+            let weight = p.physio.mass_kg + p.kit.carried_kg;
+            for m in 0..self.w.eng.mines.len() {
+                let mi = self.w.eng.mines[m];
+                if mi.state != MineState::Live || mi.pos.dist(b) > step + 2.0 { continue }
+                let ty = &self.w.eng.mine_types[mi.ty as usize];
+                if ty.class == MineClass::AntiTank || weight < ty.fire_kg.v() { continue }
+                let (d, u) = rb_core::geom::point_segment(mi.pos, a, b);
+                if d > 0.5 * ty.trigger_w_m.v() || u <= 0.0 || u > 1.0 { continue }
+                if !self.eng.rolled.insert(key(i, m)) { continue }
+                if rng.chance(ty.fire_p.v()) { self.mine_fires(m, Some(PersonId(i as u32)), None, rng); }
+            }
+        }
+        // vehicles: each mine whose plate a track passes over
+        for k in 0..self.w.platforms.len().min(self.eng.prev_pl.len()) {
+            let pl = &self.w.platforms[k];
+            if pl.destroyed { continue }
+            let (a, b) = (self.eng.prev_pl[k], pl.pos);
+            if a.dist(b) < 1e-6 { continue }
+            let ty = self.w.catalogue.platform(pl.ty);
+            let (len, wid) = (ty.hull.length_m, ty.hull.width_m);
+            let tracks: Vec<f64> = { let mut v: Vec<f64> = ty.components.iter().filter(|c| c.kind == rb_core::platform::ComponentKind::Track).map(|c| c.at.y).collect(); v.dedup_by(|x, y| (*x - *y).abs() < 0.1); if v.is_empty() { vec![0.5 * wid - 0.3, -(0.5 * wid - 0.3)] } else { v } };
+            let fwd = V2::from_angle(pl.heading);
+            for m in 0..self.w.eng.mines.len() {
+                let mi = self.w.eng.mines[m];
+                if mi.state != MineState::Live || mi.pos.dist(b) > len { continue }
+                let r = mi.pos - b;
+                let (x, y) = (r.dot(fwd), fwd.cross(r));
+                if x.abs() > 0.5 * len { continue }
+                let mty = &self.w.eng.mine_types[mi.ty as usize];
+                let half = 0.5 * mty.trigger_w_m.v();
+                let Some(&ty_y) = tracks.iter().find(|&&ty_y| (y - ty_y).abs() <= half) else { continue };
+                if !self.eng.vrolled.insert(key(k, m)) { continue }
+                if rng.chance(mty.fire_p.v()) { self.mine_fires(m, None, Some((k, ty_y, x)), rng); }
+            }
+        }
+    }
+
+    /// Mine `m` fires under man `who` or under vehicle `veh` (platform, track side y, x).
+    fn mine_fires(&mut self, m: usize, who: Option<PersonId>, veh: Option<(usize, f64, f64)>, rng: &mut Rng) {
+        let t = self.w.t;
+        self.w.eng.mines[m].state = MineState::Fired;
+        let mi = self.w.eng.mines[m];
+        let ty = self.w.eng.mine_types[mi.ty as usize].clone();
+        self.w.eng.log.push(EngLog::MineFired { t, ty: mi.ty, at: mi.pos, who, vehicle: veh.map(|v| v.0 as u32) });
+        self.w.eng.summary.mines_fired += 1;
+        let by = who.or_else(|| veh.and_then(|(k, _, _)| self.w.platforms[k].crew.iter().flatten().next().copied())).unwrap_or(PersonId(0));
+        match ty.effect {
+            MineEffect::Blast => {
+                if let Some(v) = who {
+                    // the foot and lower leg of the man on it (docs/17 wound model, its severity
+                    // given: a traumatic amputation)
+                    let was = self.w.person(v).is_casualty();
+                    let region = if rng.chance(0.5) { Region::LegL } else { Region::LegR };
+                    let hit = Hit { shooter: v, victim: v, region, mechanism: Mechanism::Fragment, energy_j: 5000.0, velocity: 500.0, range_m: 0.0 };
+                    self.w.log.push(Event::Hit { t, shooter: v, victim: v, region, energy_j: hit.energy_j, range_m: 0.0 });
+                    self.stimuli.push(Stimulus::Hit { shooter: v, victim: v, region });
+                    self.models.body.apply_wound(&mut self.w, &hit, ty.foot_ais.max(1), rng);
+                    if !was && self.w.person(v).is_casualty() { self.w.eng.summary.mine_casualties += 1; }
+                    self.loose_dirty = true;
+                }
+                match ty.munition { Some(mu) => self.eng_burst(mi.pos, mu, by, rng), None => { self.w.log.push(Event::Detonation { t, at: mi.pos }); self.stimuli.push(Stimulus::Blast { at: mi.pos, db_1m: 170.0 }); } }
+            }
+            MineEffect::Bounding => {
+                self.eng.bursts.push((t + ty.delay_s.v(), m, by));
+            }
+            MineEffect::Track => {
+                self.w.log.push(Event::Detonation { t, at: mi.pos });
+                self.stimuli.push(Stimulus::Blast { at: mi.pos, db_1m: 185.0 });
+                if let Some((k, side_y, x)) = veh {
+                    // the track over it broken: the nearest track component on that side
+                    let ty_p = self.w.catalogue.platform(self.w.platforms[k].ty).clone();
+                    let best = ty_p.components.iter().enumerate().filter(|(_, c)| c.kind.mobility())
+                        .min_by(|a, b| ((a.1.at.y - side_y).abs() + 0.2 * (a.1.at.x - x).abs()).total_cmp(&((b.1.at.y - side_y).abs() + 0.2 * (b.1.at.x - x).abs())))
+                        .map(|(j, _)| j);
+                    if let Some(j) = best { self.w.platforms[k].components[j] = rb_core::platform::CompState::Destroyed; }
+                    self.w.platforms[k].move_to = None;
+                    self.w.eng.summary.vehicles_mined += 1;
+                    if rng.chance(CREW_HIT_P) {
+                        let crew: Vec<PersonId> = self.w.platforms[k].crew.iter().flatten().copied().collect();
+                        if !crew.is_empty() {
+                            let v = crew[(rng.f64() * crew.len() as f64) as usize % crew.len()];
+                            let hit = Hit { shooter: v, victim: v, region: if rng.chance(0.5) { Region::LegL } else { Region::LegR }, mechanism: Mechanism::Fragment, energy_j: 300.0, velocity: 300.0, range_m: 0.0 };
+                            self.models.body.apply_hit(&mut self.w, &hit, rng);
+                        }
+                    }
+                }
+            }
+        }
+        self.blast_cue(mi.pos);
+    }
+
+    /// Men who perceive a mine going off believe the ground round it mined.
+    fn blast_cue(&mut self, at: V2) {
+        let t = self.w.t;
+        let light = self.w.light.ambient;
+        let see = BLAST_SEE_M * (light / DAY_LIGHT).min(1.0).sqrt();
+        let mark = MineMark { a: at, b: at, half_w: SUSPECT_M, at: t, cue: MineCue::Blast };
+        for i in 0..self.w.persons.len() {
+            let p = &self.w.persons[i];
+            if !p.can_act() { continue }
+            let d = p.pos.dist(at);
+            if d > BLAST_NEAR_M.max(see) { continue }
+            if d > BLAST_NEAR_M {
+                let tr = &self.w.terrain;
+                let s = tr.sight(p.eye(tr.ground(p.pos)), at.with_z(tr.ground(at) + 0.5));
+                if s.blocked || s.transmittance < 0.3 { continue }
+            }
+            let b = &mut self.w.persons[i].belief;
+            if !b.mines.iter().any(|m| m.cue != MineCue::Sign && m.a.dist(at) < 3.0) { b.mines.push(mark); self.wake[i] = true; }
+        }
+    }
+
+    /// Signs of marked fields and the tape of marked lanes, seen (once a second).
+    fn cues(&mut self) {
+        let t = self.w.t;
+        let light = (self.w.light.ambient / DAY_LIGHT).min(1.0).sqrt();
+        let (sign_m, tape_m) = (SIGN_SEE_M * light, TAPE_SEE_M * light);
+        let nf = self.w.eng.fields.len();
+        if self.eng.known.len() < nf { self.eng.known.resize(nf, [false; 4]); }
+        for i in 0..self.w.persons.len() {
+            if !self.w.persons[i].can_act() { continue }
+            let pos = self.w.persons[i].pos;
+            for f in 0..nf {
+                let fd = &self.w.eng.fields[f];
+                if !fd.marked || self.w.persons[i].side == fd.side { continue }
+                let (d, u) = rb_core::geom::point_segment(pos, fd.a, fd.b);
+                let edge = (d - 0.5 * fd.depth_m).max(0.0);
+                if edge > sign_m { continue }
+                if self.w.persons[i].belief.mines.iter().any(|m| m.cue == MineCue::Sign && m.a == fd.a && m.b == fd.b) { continue }
+                // the nearest point of its edge in sight
+                let c = fd.a.lerp(fd.b, u);
+                let q = if d > 0.5 * fd.depth_m { c + (pos - c).norm() * (0.5 * fd.depth_m) } else { pos };
+                let tr = &self.w.terrain;
+                let p = &self.w.persons[i];
+                let s = tr.sight(p.eye(tr.ground(p.pos)), q.with_z(tr.ground(q) + SIGN_H_M));
+                if edge > 2.0 && (s.blocked || s.transmittance < 0.3) { continue }
+                let mark = MineMark { a: fd.a, b: fd.b, half_w: 0.5 * fd.depth_m, at: t, cue: MineCue::Sign };
+                self.w.persons[i].belief.mines.push(mark);
+                // (a new belief: he decides again now, not at his next scheduled look)
+                self.wake[i] = true;
+            }
+            for l in 0..self.w.eng.lanes.len() {
+                let ln = self.w.eng.lanes[l];
+                if !ln.marked || ln.side != self.w.persons[i].side { continue }
+                let (d, u) = rb_core::geom::point_segment(pos, ln.a, ln.b);
+                if d > tape_m { continue }
+                if self.w.persons[i].belief.lanes.iter().any(|x| x.a == ln.a && x.b == ln.b) { continue }
+                let q = ln.a.lerp(ln.b, u);
+                let tr = &self.w.terrain;
+                let p = &self.w.persons[i];
+                let s = tr.sight(p.eye(tr.ground(p.pos)), q.with_z(tr.ground(q) + 0.3));
+                if d > 3.0 && (s.blocked || s.transmittance < 0.3) { continue }
+                self.w.persons[i].belief.lanes.push(LaneMark { a: ln.a, b: ln.b, half_w: 0.5 * ln.width_m, at: t });
+                self.wake[i] = true;
+            }
+        }
+        // which side believes in which field, for the replay
+        for f in 0..nf {
+            let fd = self.w.eng.fields[f].clone();
+            for s in 0..self.w.sides.len().min(4) {
+                if self.eng.known[f][s] { continue }
+                let c = fd.a.lerp(fd.b, 0.5);
+                let knows = self.w.persons.iter().any(|p| p.side.0 as usize == s && p.can_act() && p.belief.mines.iter().any(|m| m.covers(c) || strip_covers(fd.a, fd.b, 0.5 * fd.depth_m, m.a)));
+                if knows {
+                    self.eng.known[f][s] = true;
+                    self.w.eng.log.push(EngLog::FieldKnown { t, field: f as u16, side: rb_core::Side(s as u8) });
+                }
+            }
+        }
+    }
+
+    /// Men of the measured side past the crossing line.
+    fn crossing(&mut self) {
+        let Some((a, b, side, share)) = self.w.eng.cross_line else { return };
+        let (mut n, mut past) = (0u32, 0u32);
+        for p in &self.w.persons {
+            if p.side != side { continue }
+            n += 1;
+            if p.can_act() && !p.is_casualty() && (b - a).cross(p.pos - a) > 0.0 { past += 1; }
+        }
+        let s = &mut self.w.eng.summary;
+        s.crossed = s.crossed.max(past);
+        if s.half_crossed_s.is_none() && n > 0 && past as f64 >= share * n as f64 { s.half_crossed_s = Some(self.w.t); }
+    }
+}
+
+/// A man probing with his bayonet (no probe issued): speed along the lane, m/s; the lane's
+/// width, m; the chance he finds a mine in it; the time to mark it, s (grade D: FM 5-31, 1943,
+/// teaches every soldier to probe at a shallow angle every few inches; WWII accounts put a probed
+/// lane at a few metres a minute; TTT on German practice: 3-ft probed lanes).
+pub const PROBE_MPS: f64 = 0.03;
+pub const PROBE_LANE_M: f64 = 0.9;
+pub const PROBE_FIND_P: f64 = 0.9;
+pub const PROBE_LIFT_S: f64 = 30.0;

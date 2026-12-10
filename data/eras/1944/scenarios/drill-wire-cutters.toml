@@ -1,0 +1,73 @@
+# drill-wire-cutters: training-field drill (docs/20 §6): an engineer cuts a lane through a
+# double apron fence by hand, kneeling at the wire, and the squad behind him goes through it.
+# No enemy: the time is the work's (compare drill-wire-bangalore). Format: docs/11.
+name = "drill-wire-cutters"
+order = 331
+title = "Wire breach: cutters"
+subtitle = "Double apron · one engineer cutting by hand"
+section = "drill"
+group = "Obstacles and mines"
+summary = "Training field: an engineer cuts a 1 m lane through a 3 m double apron fence with wire cutters; the squad waits short of the wire and goes through"
+
+# The squad is through when 80 % of it is 10 m past the far edge of the wire.
+crossing = { from = [0, 182], to = [200, 182], side = "us", share = 0.8 }
+
+[gallery]
+limit_s = 900
+seeds = 1
+
+[map]
+size_m = [200, 300]
+cell_m = 4
+relief = "open_field"
+
+# A double apron fence across the whole front (FM 5-15; docs/20 §2), no gaps.
+[[map.wire]]
+label = "double apron fence"
+kind = "double_apron"
+from = [0, 170]
+to = [200, 170]
+
+
+# A US rifle squad in file, its head 60 m short of the obstacle (the file runs 110 m back), and a field engineer of the
+# battalion's attached engineers leading it (docs/20 §4: the engineer breaches, the squad
+# waits short of the obstacle and goes through the lane he shouts).
+[[force]]
+unit = "us_platoon"
+layout = "squad_file"
+at = [100, 110]
+facing = "north"
+quality = "trained"
+
+[[force.timetable]]
+at_s = 0
+task = "move"
+to = [100, 260]
+formation = "file"
+fire_at_will = false
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [100, 116]
+tools = { "wire cutters" = 1 }
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [100, 260]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+label = "through and at rest"
+result = "attacker_took_objective"
+at_rest = { side = "attacker", after_s = 30 }
+near = { side = "attacker", within_m = 40, at_least = 3 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

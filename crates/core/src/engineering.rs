@@ -1,0 +1,475 @@
+//! Field engineering (docs/20-obstacles-engineers.md): what wire is made of, mines and
+//! minefields, engineers' tools, cleared lanes, and the believed marks men keep of mines and
+//! lanes. Era-free: the kinds of wire, the mine types and the tools are data of each pack
+//! (`engineering.toml`), every number a `Param` with a grade and a source.
+//!
+//! Truth and belief (docs/01 P3): the mines themselves are in `World::eng` (truth, read only by
+//! the kernel); a man knows of mines through `Belief::mines` (a sign seen, a blast seen or heard,
+//! a mine found, a warning told) and of lanes through `Belief::lanes` (tape seen, a lane he
+//! cleared, a report). Wire belts are terrain (`Terrain::obstacles`): in plain sight, and their
+//! gaps are known through the believed map (`crate::believed`) and reports.
+use crate::data::Param;
+use crate::geom::{point_segment, V2};
+use crate::{PersonId, Side, Time};
+
+// ------------------------------------------------------------------ wire
+
+/// A kind of wire obstacle (pack `[wire.<kind>]`): its build, how it holds a man crossing it and
+/// how fast it is cut by hand.
+#[derive(Clone, Debug)]
+pub struct WireKind {
+    pub name: &'static str,
+    /// Depth of one belt across the line, m (default of a `[[map.wire]]` of this kind).
+    pub depth_m: Param,
+    /// Height of the wire, m (low wire ~0.3; a double apron ~0.9-1.0; concertina ~0.9).
+    pub height_m: Param,
+    /// Time to pick and push through one metre of uncut belt, s (its pass speed is 1 / this).
+    pub cross_s_per_m: Param,
+    /// Chance per metre of uncut belt crossed that a man is caught (snagged, held).
+    pub catch_per_m: Param,
+    /// Mean time to get free once caught, s (exponential).
+    pub free_s: Param,
+    /// Time for one man with wire cutters to cut a lane one metre deeper, s.
+    pub cut_s_per_m: Param,
+    /// Width of a lane cut by hand, m.
+    pub lane_m: Param,
+}
+
+/// The wire of a belt as the kernel reads it (values of its `WireKind`, or the scenario's own).
+/// A belt without one (`Obstacle::wire == None`) is the plain obstacle of the 1916 raid: a pass
+/// speed and nothing else.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WireSpec {
+    pub kind: &'static str,
+    pub height_m: f64,
+    pub catch_per_m: f64,
+    pub free_s: f64,
+    pub cut_s_per_m: f64,
+    pub lane_m: f64,
+}
+
+// ------------------------------------------------------------------ mines
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MineClass { AntiPersonnel, AntiTank }
+
+/// What a mine does when it fires.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MineEffect {
+    /// A small blast mine (Schu-mine): the foot and lower leg of the man on it (`foot_ais`),
+    /// fragments of its `munition` around.
+    Blast,
+    /// A bounding mine (S-mine): after `delay_s` it jumps and bursts at the munition's burst
+    /// height with its fragments.
+    Bounding,
+    /// An anti-tank blast mine (Teller): the track and running gear over it.
+    Track,
+}
+
+/// A mine type (pack `[[mine]]`).
+#[derive(Clone, Debug)]
+pub struct MineType {
+    pub name: &'static str,
+    pub class: MineClass,
+    pub effect: MineEffect,
+    /// Effective width of the trigger for a man walking over it, m: a mine whose centre lies
+    /// within half of it of his path is under his feet (pressure plate and prongs, foot width,
+    /// the share of the path his soles tread), or a tripwire's length. For an anti-tank mine,
+    /// the plate's width added to a track's.
+    pub trigger_w_m: Param,
+    /// Chance it fires when stepped on (or driven over) in that band: reliability of the fuze.
+    pub fire_p: Param,
+    /// Least load that fires it, kg (a Teller mine needs a vehicle).
+    pub fire_kg: Param,
+    /// Bounding mines: time from the trigger to the burst, s.
+    pub delay_s: Param,
+    /// The burst (fragments, sound) as an area-fire munition of the pack (`[[munition]]`), if any.
+    pub munition: Option<&'static str>,
+    /// Blast mines: severity (AIS) of the wound to the leg of the man on it.
+    pub foot_ais: u8,
+    /// A metal case or fuze (found by a detector); a wooden or glass mine is not.
+    pub metal: bool,
+    pub mass_kg: Param,
+}
+
+/// A minefield laid in the scenario (`[[minefield]]`): a strip from `a` to `b`, `depth_m` deep
+/// across the line (centred on it), laid by `side`, with or without warning signs and a fence
+/// along its edges (`marked`).
+#[derive(Clone, Debug)]
+pub struct Minefield {
+    pub label: String,
+    pub a: V2,
+    pub b: V2,
+    pub depth_m: f64,
+    pub side: Side,
+    pub marked: bool,
+}
+impl Minefield {
+    pub fn covers(&self, p: V2) -> bool { strip_covers(self.a, self.b, 0.5 * self.depth_m, p) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MineState { Live, Fired, Lifted }
+
+#[derive(Clone, Copy, Debug)]
+pub struct Mine {
+    pub pos: V2,
+    pub ty: u16,
+    pub field: u16,
+    pub state: MineState,
+}
+
+/// A cleared lane: from `a` to `b`, `width_m` wide, cleared by `side` at `t`, taped (`marked`)
+/// or not.
+#[derive(Clone, Copy, Debug)]
+pub struct Lane {
+    pub a: V2,
+    pub b: V2,
+    pub width_m: f64,
+    pub side: Side,
+    pub t: Time,
+    pub marked: bool,
+    pub by: PersonId,
+}
+impl Lane {
+    pub fn covers(&self, p: V2) -> bool { strip_covers(self.a, self.b, 0.5 * self.width_m, p) }
+}
+
+// ------------------------------------------------------------------ tools
+
+/// An engineer's tool (pack `[[tool]]`) and what it does.
+#[derive(Clone, Copy, Debug)]
+pub enum ToolKind {
+    /// Hand wire cutters: cut a lane at the wire kind's `cut_s_per_m` divided by `rate`.
+    Cutters { rate: Param },
+    /// A Bangalore torpedo of `sections` joined lengths of `section_m`: pushed into a belt from
+    /// its edge (`place_s`), fired (`fuse_s` after he pulls the igniter), it blows a gap `gap_m`
+    /// wide along its length and sets off the mines within `mine_clear_m` of it. Its blast and
+    /// fragments are the pack munition `munition`.
+    Bangalore { section_m: Param, sections: u32, gap_m: Param, place_s: Param, fuse_s: Param, mine_clear_m: Param, munition: &'static str },
+    /// A mine detector: sweeps a lane `lane_m` wide at `speed_mps`, finding a metal mine with
+    /// chance `p_metal` (`p_other` a wooden or glass one); `lift_s` to mark or lift each find.
+    Detector { lane_m: Param, speed_mps: Param, p_metal: Param, p_other: Param, lift_s: Param },
+    /// A probe (prodder, bayonet): a lane `lane_m` wide, prone, at `speed_mps`, finding a mine
+    /// with chance `p_find`, `lift_s` for each.
+    Probe { lane_m: Param, speed_mps: Param, p_find: Param, lift_s: Param },
+    /// Marking tape (white tape on pickets): a cleared lane is marked, seen by others.
+    Tape,
+}
+
+#[derive(Clone, Debug)]
+pub struct Tool {
+    pub name: &'static str,
+    pub kind: ToolKind,
+    pub mass_kg: Param,
+}
+
+/// The engineer kit a man carries: tool index and count (Bangalores and charges are used up).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Kit {
+    pub tools: Vec<(u16, u32)>,
+}
+
+/// What a man knows of his own engineer kit and work (`SelfView::eng`). All zero / false for a
+/// man without any.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct EngView {
+    pub cutters: bool,
+    pub bangalores: u32,
+    /// Length of his Bangalore torpedo, m (sections joined).
+    pub bangalore_m: f64,
+    pub detector: bool,
+    pub probe: bool,
+    pub tape: bool,
+    /// An engineer by role (trained to breach: billet trait `engineer`).
+    pub engineer: bool,
+    /// What he is doing (None: no engineer work).
+    pub work: Option<WorkView>,
+    /// Caught in the wire.
+    pub caught: bool,
+    /// A Bangalore of his is placed and lit, firing at this time.
+    pub charge_fires_at: Option<Time>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum WorkView {
+    Cutting { to: V2 },
+    Placing { until: Time },
+    Probing { to: V2 },
+    Sweeping { to: V2 },
+    Lifting { until: Time },
+}
+
+/// Engineer work in progress (kernel state).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Work {
+    /// Cutting through belt `belt` toward `to` (the far side), at `along` m from its `a`.
+    Cut { belt: u16, to: V2, along: f64 },
+    /// Pushing Bangalore tool `tool` into belt `belt` toward `to`, until `until`.
+    Place { belt: u16, to: V2, tool: u16, until: Time },
+    /// Clearing a lane from `start` to `to` with tool `tool` (a detector, or a probe/bayonet:
+    /// `tool` None), held at a find until `lift_until`.
+    Clear { start: V2, to: V2, tool: Option<u16>, detector: bool, lift_until: Time },
+}
+impl Work {
+    pub fn view(&self) -> WorkView {
+        match *self {
+            Work::Cut { to, .. } => WorkView::Cutting { to },
+            Work::Place { until, .. } => WorkView::Placing { until },
+            Work::Clear { to, detector: true, .. } => WorkView::Sweeping { to },
+            Work::Clear { to, .. } => WorkView::Probing { to },
+        }
+    }
+}
+
+/// A Bangalore lit: lying from `at` (the belt's edge) toward `to`, `length_m` long, firing at
+/// `fires`; placed by `by` with tool `tool`, into belt `belt`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Charge { pub at: V2, pub to: V2, pub length_m: f64, pub fires: Time, pub by: PersonId, pub tool: u16, pub belt: u16 }
+
+/// Engineer acts (`Act::Engineer`). Each is a request the kernel checks (P2).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum EngAct {
+    /// Cut a lane through the wire belt he is at, toward `to` (the far side). Kneeling, at the
+    /// cutting rate; the lane opens when he is through.
+    Cut { to: V2 },
+    /// Push his Bangalore into the belt he is at, toward `to`, and light it (busy `place_s`; it
+    /// fires `fuse_s` later).
+    PlaceBangalore { to: V2 },
+    /// Clear a lane by probing to `to` (prone), or by sweeping with his detector (upright).
+    Probe { to: V2 },
+    Sweep { to: V2 },
+    /// Stop engineer work.
+    Stop,
+}
+
+// ------------------------------------------------------------------ belief
+
+/// How a man came to believe in mines somewhere.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MineCue { Sign, Blast, Found, Told }
+
+/// A stretch of ground a man believes mined: within `half_w` of the segment `a`-`b`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MineMark { pub a: V2, pub b: V2, pub half_w: f64, pub at: Time, pub cue: MineCue }
+impl MineMark {
+    /// A disc round a point (a blast, a find, a report) or the rectangle of a signed field.
+    pub fn covers(&self, p: V2) -> bool { if self.a == self.b { p.dist(self.a) <= self.half_w } else { strip_covers(self.a, self.b, self.half_w, p) } }
+}
+
+/// A lane he believes clear: within `half_w` of `a`-`b`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LaneMark { pub a: V2, pub b: V2, pub half_w: f64, pub at: Time }
+impl LaneMark {
+    pub fn covers(&self, p: V2) -> bool { strip_covers(self.a, self.b, self.half_w + 0.25, p) }
+}
+
+/// Strip from `a` to `b` (flat ends), half width `h`.
+pub fn strip_covers(a: V2, b: V2, h: f64, p: V2) -> bool {
+    let d = b - a;
+    let l = d.len();
+    if l < 1e-9 { return p.dist(a) <= h }
+    let u = d * (1.0 / l);
+    let r = p - a;
+    let s = r.dot(u);
+    s >= 0.0 && s <= l && u.cross(r).abs() <= h
+}
+/// Within `h` of the segment `a`-`b` (round ends).
+pub fn strip_covers_round(a: V2, b: V2, h: f64, p: V2) -> bool { point_segment(p, a, b).0 <= h }
+
+/// Is `p` in a believed mined area and in no believed lane?
+pub fn believed_mined(mines: &[MineMark], lanes: &[LaneMark], p: V2) -> bool {
+    mines.iter().any(|m| m.covers(p)) && !lanes.iter().any(|l| l.covers(p))
+}
+
+/// The first point of the straight way `from`-`to` (sampled each metre) that he believes mined
+/// (outside his believed lanes), with the distance to it.
+pub fn first_mined(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2) -> Option<(V2, f64)> {
+    if mines.is_empty() { return None }
+    let l = from.dist(to);
+    let n = (l.ceil() as usize).max(1);
+    (0..=n).map(|i| from.lerp(to, i as f64 / n as f64)).find(|&p| believed_mined(mines, lanes, p)).map(|p| (p, p.dist(from)))
+}
+
+// ------------------------------------------------------------------ the record
+
+/// Things that happened, for the replay and the run summary (docs/20 §8).
+#[derive(Clone, Debug, PartialEq)]
+pub enum EngLog {
+    /// A gap opened in belt `belt` at `along` m from its `a`, `width_m` wide: `how` "cutters",
+    /// "bangalore", "shell".
+    Gap { t: Time, belt: u16, along: f64, width_m: f64, how: &'static str, at: V2 },
+    /// A man caught in the wire from `t` until `until`.
+    Caught { t: Time, who: PersonId, at: V2, until: Time },
+    /// A mine fired: type, place, the man (or vehicle) that set it off.
+    MineFired { t: Time, ty: u16, at: V2, who: Option<PersonId>, vehicle: Option<u32> },
+    /// A mine found (and marked or lifted) by `who`.
+    MineFound { t: Time, at: V2, who: PersonId },
+    /// Side `side` first believes in field `field` (a man of it does).
+    FieldKnown { t: Time, field: u16, side: Side },
+    /// A lane cleared and (if `marked`) taped.
+    Lane { t: Time, a: V2, b: V2, width_m: f64, side: Side, marked: bool },
+    /// A Bangalore placed at `at` toward `to` by `who`, firing at `fires`.
+    Charge { t: Time, at: V2, to: V2, who: PersonId, fires: Time },
+    /// Engineer work started or ended by `who` ("cut", "probe", "sweep", "place").
+    Work { t: Time, who: PersonId, what: &'static str, start: bool, at: V2 },
+}
+
+/// Counts for the run summary and validation bands (docs/20 §7). Default: none happened.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct EngSummary {
+    /// First gap opened in a belt by a man (cutters or Bangalore) and first lane cleared through
+    /// a minefield, s (None: none).
+    pub first_gap_s: Option<Time>,
+    pub first_lane_s: Option<Time>,
+    pub gaps_cut: u32,
+    pub gaps_blown: u32,
+    pub gaps_shelled: u32,
+    pub lanes: u32,
+    pub caught: u32,
+    /// Mines fired under men, of them by the side who did not lay them; men hit by mines
+    /// (the man on it and those struck by its fragments); vehicles stopped by mines.
+    pub mines_fired: u32,
+    pub mine_casualties: u32,
+    pub vehicles_mined: u32,
+    pub mines_found: u32,
+    /// Men of the attacker (side 0 by default: `crossed_side`) past the far edge of the first
+    /// obstacle (`crossed_line`) and when the share `crossed_share` of them first was, s.
+    pub crossed: u32,
+    pub half_crossed_s: Option<Time>,
+}
+
+/// Field engineering in a world (`World::eng`). Empty (the default) in a scenario without wire
+/// kinds, mines or engineer kit: then nothing in the kernel looks at it.
+#[derive(Clone, Debug, Default)]
+pub struct Engineering {
+    pub wire_kinds: Vec<WireKind>,
+    pub mine_types: Vec<MineType>,
+    pub tools: Vec<Tool>,
+    /// Area-fire munitions that cut wire by chance (pack `[[shell_cut]]`): name, the ground of
+    /// wire one round bursting in a belt cuts, m² (a lane `Munition::wire_gap_m` wide through a
+    /// belt of a kind opens with the chance area / (gap × depth)). A munition not listed cuts
+    /// with every round in the belt (as before, docs/06 "The 1916 pack").
+    pub shell_cut: Vec<(&'static str, Param)>,
+    pub fields: Vec<Minefield>,
+    pub mines: Vec<Mine>,
+    pub lanes: Vec<Lane>,
+    /// Per person (index = PersonId): his engineer kit (empty when nobody has any).
+    pub kit: Vec<Kit>,
+    pub log: Vec<EngLog>,
+    pub summary: EngSummary,
+    /// Per person (index = PersonId): the engineer work he is at, and until when he is caught
+    /// in wire (kernel state, docs/20 §2, §5; empty until someone works or is caught).
+    pub work: Vec<Option<Work>>,
+    pub caught_until: Vec<Time>,
+    /// Bangalores lit and not yet fired.
+    pub charges: Vec<Charge>,
+    /// The line men cross for `EngSummary::crossed` (`a`, `b`, far side the left of a→b), the
+    /// side counted and the share that counts as "the force through".
+    pub cross_line: Option<(V2, V2, Side, f64)>,
+}
+impl Engineering {
+    /// Anything for the kernel to do?
+    pub fn active(&self) -> bool { !self.mines.is_empty() || self.kit.iter().any(|k| !k.tools.is_empty()) || self.cross_line.is_some() }
+    pub fn tool(&self, name: &str) -> Option<u16> { self.tools.iter().position(|t| t.name == name).map(|i| i as u16) }
+    pub fn mine_type(&self, name: &str) -> Option<u16> { self.mine_types.iter().position(|t| t.name == name).map(|i| i as u16) }
+    pub fn wire_kind(&self, name: &str) -> Option<&WireKind> { self.wire_kinds.iter().find(|k| k.name == name) }
+    /// Count of tools of `f`'s kind man `i` carries.
+    pub fn count(&self, i: usize, f: impl Fn(&ToolKind) -> bool) -> u32 {
+        self.kit.get(i).map_or(0, |k| k.tools.iter().filter(|(t, _)| f(&self.tools[*t as usize].kind)).map(|(_, n)| *n).sum())
+    }
+    /// The first tool of `f`'s kind man `i` carries.
+    pub fn first(&self, i: usize, f: impl Fn(&ToolKind) -> bool) -> Option<(u16, &Tool)> {
+        self.kit.get(i)?.tools.iter().filter(|(_, n)| *n > 0).map(|(t, _)| (*t, &self.tools[*t as usize])).find(|(_, t)| f(&t.kind))
+    }
+    /// Use one of tool `t` of man `i`.
+    pub fn use_one(&mut self, i: usize, t: u16) {
+        if let Some(k) = self.kit.get_mut(i) { if let Some(e) = k.tools.iter_mut().find(|e| e.0 == t) { e.1 = e.1.saturating_sub(1); } }
+    }
+    /// Mass of a kit, kg.
+    pub fn kit_kg(&self, k: &Kit) -> f64 { k.tools.iter().map(|(t, n)| self.tools[*t as usize].mass_kg.v() * *n as f64).sum() }
+}
+
+/// Is the believed mine area on the way: where to go instead (docs/20 §4). `Through(p)`: the
+/// way is clear in his belief (p the original goal or a lane end on the way); `Halt(p)`: stop
+/// at `p`, short of the mined ground; `Around(p)`: go round one end of it by `p`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum MineRoute { Through(V2), Halt(V2), Around(V2) }
+
+/// How far short of believed mined ground a man halts, m (grade D: he stops when he sees the
+/// sign or the casualty, a pace or two off).
+pub const HALT_SHORT_M: f64 = 3.0;
+/// Room left round the end of a believed mined strip, m (grade D).
+pub const ROUND_END_M: f64 = 8.0;
+/// A way round is taken when no longer than this times the straight way (grade D).
+pub const ROUND_MAX_F: f64 = 1.6;
+
+/// The way from `from` to `to` given his believed mines and lanes: through a lane that crosses
+/// the believed mined ground (the near end, then the far end), round its end if that is short,
+/// else halt short of it.
+pub fn mine_route(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2) -> MineRoute {
+    let Some((hit, d)) = first_mined(mines, lanes, from, to) else { return MineRoute::Through(to) };
+    // already in it: no route (the caller probes or freezes)
+    if d < 0.5 { return MineRoute::Halt(from) }
+    let direct = from.dist(to);
+    // a lane: the one whose near end is nearest, if going through it is not much longer
+    let mut best: Option<(f64, V2)> = None;
+    for l in lanes {
+        let (near, far) = if from.dist(l.a) <= from.dist(l.b) { (l.a, l.b) } else { (l.b, l.a) };
+        let len = from.dist(near) + near.dist(far) + far.dist(to);
+        if len > 2.5 * direct + 50.0 { continue }
+        // the lane must lead toward the goal, and nothing believed mined on the way to its mouth
+        if far.dist(to) >= near.dist(to) { continue }
+        if first_mined(mines, lanes, from, near).is_some_and(|(_, dd)| dd > 0.5) { continue }
+        if best.is_none_or(|b| len < b.0) {
+            let at = if from.dist(near) <= 1.5 || l.covers(from) { far + (far - near).norm() * 1.0 } else { near };
+            best = Some((len, at));
+        }
+    }
+    if let Some((_, at)) = best { return MineRoute::Through(at) }
+    // round the end of the mark that blocks the way
+    if let Some(m) = mines.iter().find(|m| m.covers(hit)) {
+        let dir = (m.b - m.a).norm();
+        let ends = if dir.len2() > 0.0 { [m.a - dir * ROUND_END_M, m.b + dir * ROUND_END_M] } else {
+            let side = (to - from).norm().perp();
+            [m.a + side * (m.half_w + ROUND_END_M), m.a - side * (m.half_w + ROUND_END_M)]
+        };
+        let mut way: Option<(f64, V2)> = None;
+        for e in ends {
+            let len = from.dist(e) + e.dist(to);
+            if len > ROUND_MAX_F * direct { continue }
+            if first_mined(mines, lanes, from, e).is_some() || first_mined(mines, lanes, e, to).is_some() { continue }
+            if way.is_none_or(|w| len < w.0) { way = Some((len, e)); }
+        }
+        if let Some((_, e)) = way { return MineRoute::Around(e) }
+    }
+    let back = (from - hit).norm();
+    MineRoute::Halt(hit + back * HALT_SHORT_M)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn route_halts_short_goes_round_or_through_a_lane() {
+        let m = MineMark { a: V2::new(0.0, 50.0), b: V2::new(200.0, 50.0), half_w: 10.0, at: 0.0, cue: MineCue::Sign };
+        // halt short: the strip is too long to go round
+        match mine_route(&[m], &[], V2::new(100.0, 0.0), V2::new(100.0, 100.0)) {
+            MineRoute::Halt(p) => assert!((p.y - 37.0).abs() < 1.1, "{p:?}"),
+            r => panic!("{r:?}"),
+        }
+        // round the end: near the end of a short strip
+        let short = MineMark { a: V2::new(90.0, 50.0), b: V2::new(110.0, 50.0), ..m };
+        assert!(matches!(mine_route(&[short], &[], V2::new(100.0, 0.0), V2::new(100.0, 100.0)), MineRoute::Around(_)));
+        // through a lane
+        let lane = LaneMark { a: V2::new(110.0, 38.0), b: V2::new(110.0, 62.0), half_w: 0.5, at: 0.0 };
+        match mine_route(&[m], &[lane], V2::new(100.0, 0.0), V2::new(100.0, 100.0)) {
+            MineRoute::Through(p) => assert!(p.dist(V2::new(110.0, 38.0)) < 0.01, "{p:?}"),
+            r => panic!("{r:?}"),
+        }
+        match mine_route(&[m], &[lane], V2::new(110.0, 39.0), V2::new(100.0, 100.0)) {
+            MineRoute::Through(p) => assert!(p.y > 62.0, "{p:?}"),
+            r => panic!("{r:?}"),
+        }
+    }
+}

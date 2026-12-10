@@ -144,6 +144,9 @@ pub struct RunSummary {
     /// Vehicles of each side (docs/14). Last field: `rb fingerprint-one` cuts it from its
     /// digest, so digests compare with older binaries (all zero without vehicles).
     pub vehicles: VehicleSummary,
+    /// Field engineering (docs/20 §7): gaps, lanes, men caught in wire, mines fired and their
+    /// casualties, the measured crossing. Cut from the digest like `vehicles` (all empty without).
+    pub eng: rb_core::engineering::EngSummary,
 }
 
 /// Vehicles of each side (index = side): how many were fielded, knocked out and destroyed
@@ -260,7 +263,7 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
         vehicles.ko_by[k][cause] += 1;
         if cause < 2 { vehicles.ko_range_sum[k] += last.map_or(0.0, |h| h.range_m); }
     }
-    RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, frag_hit, frag_hit_killed, bullet_only_hit, bullet_only_killed, frag_only_hit, frag_only_killed, survivor_wound_regions: regions, arrival_t: None, element_man_s: 0.0, refined: Default::default(), vehicles }
+    RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, frag_hit, frag_hit_killed, bullet_only_hit, bullet_only_killed, frag_only_hit, frag_only_killed, survivor_wound_regions: regions, arrival_t: None, element_man_s: 0.0, refined: Default::default(), vehicles, eng: w.eng.summary.clone() }
 }
 
 #[cfg(test)]

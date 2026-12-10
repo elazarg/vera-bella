@@ -146,6 +146,10 @@ pub enum Report {
     /// (FM 7-10, 1944: the next in command takes over and reports it; grade C). The only way a
     /// superior out of sight learns of a succession below him (docs/01 P3; review 938cc52 §1).
     Command { unit: crate::UnitId },
+    /// "Mines!": ground the sender believes mined, within `r_m` of `at` (docs/20 §4).
+    Mines { at: V2, r_m: f64 },
+    /// "Lane open" / "gap here": a lane through mines or wire from `a` to `b` (docs/20 §4).
+    Lane { a: V2, b: V2, half_w: f64 },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -174,7 +178,7 @@ impl Content {
     /// estimate). 15 words: ~6 s spoken, ~7.5 s shouted. A warning of an enemy grenade is the one
     /// word "Grenade!".
     pub fn words(&self) -> u32 {
-        match self { Content::Order(_) => 15,Content::Report(Report::Contact { .. } | Report::Armour { .. }) => 12, Content::Report(_) => 5, Content::Command(Command::Incoming { .. }) => 1, Content::Command(_) => 2, Content::Code(_) => 1 }
+        match self { Content::Order(_) => 15,Content::Report(Report::Contact { .. } | Report::Armour { .. }) => 12, Content::Report(Report::Mines { .. }) => 1, Content::Report(_) => 5, Content::Command(Command::Incoming { .. }) => 1, Content::Command(_) => 2, Content::Code(_) => 1 }
     }
 }
 

@@ -32,6 +32,8 @@ pub struct Era {
     pub munitions: Vec<rb_core::data::Munition>,
     /// Physique by troop quality, loads by role and the selection rule (`crate::physique`).
     pub physique: crate::physique::PackPhysique,
+    /// Field engineering (`engineering.toml`, docs/20): wire kinds, mine types, tools.
+    pub eng: rb_core::engineering::Engineering,
 }
 
 static ERA: OnceLock<Era> = OnceLock::new();
@@ -63,7 +65,9 @@ fn load(pack: &'static Pack) -> Result<Era, rb_data::Error> {
     let munitions = rb_data::catalogue::munitions(pack, &model_param)?;
     apply_params(pack)?;
     let physique = crate::physique::load(pack)?;
-    Ok(Era { pack, catalogue, sides, doctrines, signals, units, munitions, physique })
+    let names: Vec<&str> = munitions.iter().map(|m| m.name).collect();
+    let eng = rb_data::engineering::load(pack, &names)?;
+    Ok(Era { pack, catalogue, sides, doctrines, signals, units, munitions, physique, eng })
 }
 
 /// Model-parameter overrides of a pack: its `[params]` table, `NAME = { value, unit, grade,

@@ -74,6 +74,8 @@ pub struct SelfView {
     pub radio: Option<crate::c2::Net>,
     /// His horse, if he has one (docs/22).
     pub mount: Option<crate::mount::MountView>,
+    /// His engineer kit and work (docs/20); all empty for a man without any.
+    pub eng: crate::engineering::EngView,
 }
 
 /// Where this person sits in the organisation and what they know of it.
@@ -280,6 +282,8 @@ pub enum Act {
     /// spread, spades in) or limber it up to move (false). Takes the gun type's time, longer
     /// with fewer men at their posts.
     Emplace(bool),
+    /// Engineer work (docs/20): cut wire, place a Bangalore, probe or sweep a lane.
+    Engineer(crate::engineering::EngAct),
 }
 impl Act {
     /// Short name of the act's kind (event log).
@@ -292,7 +296,7 @@ impl Act {
             Act::March { .. } => "march", Act::Strike { .. } => "strike",
             Act::Board { .. } => "board", Act::Dismount => "dismount", Act::Hatch(_) => "hatch", Act::Drive { .. } => "drive",
             Act::Traverse(_) => "traverse", Act::FireMount { .. } => "fire mount", Act::SwitchWeapon => "switch weapon",
-            Act::Ranks(_) => "ranks", Act::Emplace(_) => "emplace", Act::Square(_) => "square",
+            Act::Ranks(_) => "ranks", Act::Emplace(_) => "emplace", Act::Square(_) => "square", Act::Engineer(_) => "engineer",
         }
     }
 }

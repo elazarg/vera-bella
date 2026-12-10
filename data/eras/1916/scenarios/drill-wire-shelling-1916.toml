@@ -1,0 +1,130 @@
+# drill-wire-shelling-1916: training-field drill (docs/20 §2, §6): an 18-pounder battery cuts a
+# German belt (the October 1916 norm: 3-5.5 yd deep) by HE fire laid on it for ten minutes, then
+# a section goes through the lanes the shells opened. Each round bursting in the belt opens a
+# lane 2 m wide with the chance the ground of wire one round clears (SS 98/5, June 1916: ~6
+# rounds a yard of front at 1800 yd to cut a belt) gives (engineering.toml `[[shell_cut]]`).
+# How much of the front is cut, and whether the section finds a lane, come from where the
+# rounds fall. Format: docs/11.
+name = "drill-wire-shelling-1916"
+order = 335
+title = "Wire cutting by the guns, 1916"
+subtitle = "18-pdr on a German belt · a section through the gaps"
+section = "drill"
+group = "Obstacles and mines"
+summary = "Training field, 1916: an 18-pounder battery fires ten minutes of HE on a German wire belt; a section then goes through the lanes cut"
+
+# The section is through when 6 of its 8 men are past the belt.
+crossing = { from = [0, 205], to = [200, 205], side = "british", share = 0.75 }
+
+[gallery]
+limit_s = 1200
+seeds = 1
+
+[map]
+size_m = [200, 320]
+cell_m = 4
+relief = 0.5
+
+[[map.wire]]
+label = "German belt"
+kind = "german_belt"
+from = [0, 200]
+to = [200, 200]
+
+# Ten minutes at 60 rounds a minute (a six-gun battery firing a round every 6 s) on 100 m of
+# the belt, the fall registered on it (1 sd 4 m across, grade D: SS 98/5 asks that the bursts
+# be on the near edge; "5 yd short has little effect").
+[[fire]]
+label = "wire-cutting fire"
+by = "Section"
+munition = "18-pdr HE"
+from = [50, 200]
+to = [150, 200]
+start_s = 0
+end_s = 600
+rounds_per_min = 60
+sd_along_m = 5
+sd_across_m = 4
+
+# A section lying out 100 m short of the belt; at 11 minutes it goes forward through it.
+[[force]]
+label = "Section"
+side = "british"
+name = "Section"
+echelon = "squad"
+formation = "line"
+interval_m = 8
+at = [100, 100]
+facing = "north"
+posture = "prone"
+briefed = true
+
+[[force.orders]]
+id = 4000
+task = "move"
+to = [100, 290]
+formation = "file"
+at_s = 660
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "SMLE Mk III"
+spare = 50
+at = [100, 100]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+at = [92, 100]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+at = [108, 100]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+at = [84, 100]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+at = [116, 100]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+at = [76, 100]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+at = [124, 100]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "SMLE Mk III"
+spare = 50
+at = [68, 100]
+
+[outcome]
+kind = "exercise"
+attacker = "british"
+objective = [100, 290]
+
+[[outcome.end]]
+label = "through and at rest"
+result = "attacker_took_objective"
+at_rest = { side = "attacker", after_s = 690 }
+near = { side = "attacker", within_m = 40, at_least = 3 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

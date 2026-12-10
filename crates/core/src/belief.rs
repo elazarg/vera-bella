@@ -80,6 +80,11 @@ pub struct Belief {
     /// received). One entry per unit, the latest. With the briefed roster (the units' succession
     /// lists) and his friend marks, what `BilletView`'s leaders of other units are built from.
     pub commands: Vec<(crate::UnitId, PersonId, Time)>,
+    /// Ground he believes mined, and lanes through it he believes clear (docs/20 §4): from a
+    /// sign, a mine fired in his sight or hearing, a mine found, a warning told; tape seen, a
+    /// lane he cleared, a report.
+    pub mines: Vec<crate::engineering::MineMark>,
+    pub lanes: Vec<crate::engineering::LaneMark>,
 }
 
 // Written out (not derived) so that a belief with no vehicles prints exactly as before the
@@ -91,6 +96,8 @@ impl std::fmt::Debug for Belief {
             .field("under_fire_at", &self.under_fire_at).field("threat_bearing", &self.threat_bearing).field("situation", &self.situation).field("incoming", &self.incoming);
         if !self.vehicles.is_empty() { d.field("vehicles", &self.vehicles); }
         if !self.commands.is_empty() { d.field("commands", &self.commands); }
+        if !self.mines.is_empty() { d.field("mines", &self.mines); }
+        if !self.lanes.is_empty() { d.field("lanes", &self.lanes); }
         d.finish()
     }
 }

@@ -17,18 +17,20 @@ pub fn role(s: &str, ctx: &str) -> Result<Billet> { Billet::from_name(s).ok_or_e
 /// The role table `[role.<id>]`, by billet index: every billet must be listed, but the vehicle
 /// crew billets (`Billet::is_crew`), which a pack without vehicles may leave out (the commander
 /// then leads his crew as a squad leader, the others as riflemen).
-pub fn roles(pack: &Pack) -> Result<[BilletTraits; 21]> {
+pub fn roles(pack: &Pack) -> Result<[BilletTraits; 22]> {
     let t = pack.table("role").ok_or_else(|| Error("no [role] tables".into()))?;
     for k in t.keys() { role(k, "role")?; }
-    let mut out = [BilletTraits { leader_echelon: None, assistant_leader: false, hq: false, crew_number: None, assistant_to: None, fire_weight: 0, messenger: false, medic: false, scout: false, file_closer: false, rank: 1 }; 21];
+    let mut out = [BilletTraits { leader_echelon: None, assistant_leader: false, hq: false, crew_number: None, assistant_to: None, fire_weight: 0, messenger: false, medic: false, scout: false, file_closer: false, engineer: false, rank: 1 }; 22];
     for b in Billet::ALL {
         let ctx = format!("role.{}", b.name());
         if b.is_crew() && t.get(b.name()).is_none() {
             if b == Billet::Commander { out[b as usize] = BilletTraits { leader_echelon: Some(Echelon::Squad), hq: true, rank: 7, ..out[b as usize] }; }
             continue
         }
+        // An engineer (docs/20) may be left out by a pack without them: trait `engineer`.
+        if b == Billet::Engineer && t.get(b.name()).is_none() { out[b as usize] = BilletTraits { engineer: true, rank: 2, ..out[b as usize] }; continue }
         let r = read::table(t, b.name(), "role")?;
-        read::only(r, &["leader_echelon", "assistant_leader", "hq", "crew_number", "assistant_to", "fire_weight", "messenger", "medic", "scout", "file_closer", "rank"], &ctx)?;
+        read::only(r, &["leader_echelon", "assistant_leader", "hq", "crew_number", "assistant_to", "fire_weight", "messenger", "medic", "scout", "file_closer", "engineer", "rank"], &ctx)?;
         let small = |k: &str, default: u8| -> Result<u8> {
             if r.get(k).is_none() { return Ok(default) }
             u8::try_from(read::int(r, k, &ctx)?).map_err(|_| Error(format!("{ctx}.{k}: too large")))
@@ -44,6 +46,7 @@ pub fn roles(pack: &Pack) -> Result<[BilletTraits; 21]> {
             medic: read::opt_bool(r, "medic", &ctx)?,
             scout: read::opt_bool(r, "scout", &ctx)?,
             file_closer: read::opt_bool(r, "file_closer", &ctx)?,
+            engineer: read::opt_bool(r, "engineer", &ctx)?,
             rank: small("rank", 1)?,
         };
     }

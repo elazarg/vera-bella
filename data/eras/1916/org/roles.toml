@@ -83,6 +83,12 @@ assistant_to = "MgGunner"
 crew_number = 2
 assistant_to = "MgGunner"
 
+# A field engineer (docs/20): a sapper of a field company or a raid's wire party with cutters or
+# a Bangalore.
+[role.Engineer]
+engineer = true
+rank = 2
+
 # Carried load besides weapons, rounds and grenades (rb-sim `physique`, docs/19; the 1944 pack's
 # org/roles.toml explains the fields).
 [load]

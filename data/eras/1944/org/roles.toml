@@ -90,6 +90,12 @@ rank = 7
 
 [role.BowGunner]
 
+# A field engineer (docs/20): breaches wire and mined ground with the tools he is issued
+# (scenario `tools`), shouts the lane he made.
+[role.Engineer]
+engineer = true
+rank = 2
+
 # Carried load besides weapons, rounds and grenades (rb-sim `physique`, docs/19). A man's load
 # is `equipment_kg` (+ `approach_kg` on an approach march) + his role's `kg` + his weapons and
 # their spare rounds (weapons.toml mass_kg, cartridge_kg) + grenades + a radio set. A crew mate

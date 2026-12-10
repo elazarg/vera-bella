@@ -7,6 +7,7 @@ use rb_sim::experiment::Experiment;
 use rb_sim::scenario::Quality;
 
 pub mod era_meta;
+mod engineering;
 pub mod replay;
 pub mod trace;
 

@@ -1,0 +1,78 @@
+# drill-mine-lane: training-field drill (docs/20 §6): a marked German field (warning signs and
+# a single strand on pickets) lies across the squad's way. The squad halts short of it; the
+# engineer sweeps a lane 1.5 m wide with an SCR-625, lifting what he finds, and tapes it; the
+# squad goes through the taped lane. Format: docs/11.
+name = "drill-mine-lane"
+order = 333
+title = "Mine lane: clear, mark, pass"
+subtitle = "SCR-625 detector · a marked field 40 m deep"
+section = "drill"
+group = "Obstacles and mines"
+summary = "Training field: an engineer sweeps and tapes a lane through a marked field 40 m deep; the squad passes through it"
+
+# The squad is through when 80 % of it is past the far edge of the field.
+crossing = { from = [0, 190], to = [200, 190], side = "us", share = 0.8 }
+
+[gallery]
+limit_s = 2700
+seeds = 1
+
+[map]
+size_m = [200, 300]
+cell_m = 4
+relief = "open_field"
+
+
+# A German field 40 m deep across the whole front (docs/20 §3; densities after the Alamein
+# fields, TTT: a mine every 3-10 yd in rows 5-10 yd apart, ~1 per 20-30 m²).
+[[minefield]]
+label = "German minefield"
+from = [0, 165]
+to = [200, 165]
+depth_m = 40
+side = "german"
+marked = true
+mines = [{ type = "S-mine 35", count = 150 }, { type = "Tellermine 35", count = 40 }]
+
+# A US rifle squad in file, its head 60 m short of the obstacle (the file runs 110 m back), and a field engineer of the
+# battalion's attached engineers leading it (docs/20 §4: the engineer breaches, the squad
+# waits short of the obstacle and goes through the lane he shouts).
+[[force]]
+unit = "us_platoon"
+layout = "squad_file"
+at = [100, 110]
+facing = "north"
+quality = "trained"
+
+[[force.timetable]]
+at_s = 0
+task = "move"
+to = [100, 260]
+formation = "file"
+fire_at_will = false
+
+[[force.man]]
+role = "Engineer"
+weapon = "M1 rifle"
+spare = 88
+at = [100, 116]
+tools = { "SCR-625 mine detector" = 1, "probe" = 1, "marking tape" = 1 }
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [100, 260]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+label = "through and at rest"
+result = "attacker_took_objective"
+at_rest = { side = "attacker", after_s = 30 }
+near = { side = "attacker", within_m = 40, at_least = 3 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,266 @@
+//! Wire, mines and engineers in a man's decisions (docs/20 §4-5). Every rule reads his beliefs
+//! (P3): the wire on his believed map and its known gaps, the ground he believes mined
+//! (`Belief::mines`) and the lanes he believes clear (`Belief::lanes`).
+//!
+//! - **Engineers** (billet trait `engineer`) with a Bangalore or wire cutters breach the first
+//!   uncut belt across the way to their order's objective where no known gap is near: they go to
+//!   its edge, place the torpedo and get back from it, or cut through kneeling; with a detector
+//!   or a probe they clear a lane through ground they believe mined. Then they shout the lane.
+//!   This is the "reduce" of a breach; the suppressing, obscuring and securing are the other
+//!   units' orders (support by fire, smoke, a team through first) in the scenario's plan.
+//! - **Everyone**: a man caught in wire works himself free; a man whose way crosses uncut wire
+//!   of a kind (a belt with `WireSpec`) with no gap he knows of halts short of it for a while
+//!   (the gap may come), then picks his way in; his way is turned through a believed lane or
+//!   round the end of believed mined ground, else he halts short of it; on ground he believes
+//!   mined he freezes, then probes his way out (forward if that is the shorter way out); he
+//!   shouts "Mines!" to his unit when he first learns of mines himself.
+use crate::util;
+use rb_core::c2::{Addressee, Channel, Content, Report, Task};
+use rb_core::control::{Act, Observation};
+use rb_core::engineering::*;
+use rb_core::person::{NerveState, Pace};
+use rb_core::{Time, V2};
+
+/// A breach is made if no known gap in the belt is within this of where his way crosses it, m
+/// (grade D: a squad does not walk 100 m along the wire under fire for a gap).
+pub const GAP_NEAR_M: f64 = 40.0;
+/// After lighting a Bangalore he gets this far back from the belt's edge and lies down, m
+/// (grade D: FM 5-25 safe distances for a few kg of TNT in the open are larger; men at Omaha lay
+/// a few yards off behind the shingle).
+pub const BACK_M: f64 = 12.0;
+/// A man halts this short of uncut wire he has no gap for, m (out of the worst of a friend's
+/// Bangalore; grade D), and waits this long for one before picking his way into it, s (grade T).
+pub const WIRE_HALT_M: f64 = 20.0;
+pub const WIRE_WAIT_S: f64 = 300.0;
+/// On ground he believes mined, he freezes this long before probing his way out, s (grade D:
+/// FM 5-31, 1943: stop, then probe or wait for engineers).
+pub const FREEZE_S: f64 = 10.0;
+/// A believed mine mark this old or newer is shouted to his unit, s (grade D).
+const WARN_S: f64 = 30.0;
+
+#[derive(Default)]
+pub struct Engineer {
+    pub why: &'static str,
+    /// Waiting at uncut wire since.
+    wire_wait: Option<Time>,
+    /// Froze on believed mined ground at.
+    froze: Option<Time>,
+    /// Mine marks already shouted (their place).
+    warned: Vec<V2>,
+    /// The work he was at at his last decision, and where it began (to shout the lane).
+    last_work: Option<(WorkView, V2)>,
+    /// The way he cleared or cut, to report: (from, to).
+    lane: Option<(V2, V2)>,
+    /// His Bangalore is lit: the place he is getting back to, and the edge of the wire.
+    cover: Option<(V2, V2)>,
+}
+
+/// Where his order takes him (None: an order without a place, or none in force).
+pub fn goal(obs: &Observation) -> Option<V2> {
+    let o = util::current_order(obs, &[&obs.belief.orders], &[])?;
+    if !util::trigger_met(&o, obs, &[]) { return None }
+    match o.task {
+        Task::Move { to, .. } | Task::Withdraw { to } => Some(to),
+        Task::Assault { obj } => Some(obj),
+        Task::Rally { at } => Some(at),
+        Task::SupportByFire { pos, .. } | Task::Defend { pos, .. } => Some(pos),
+        _ => None,
+    }
+}
+
+/// The first belt (of the believed map) across the way `from`-`to` outside a gap: (belt, the
+/// point where the way meets its near edge, the distance along the belt of the crossing).
+fn first_belt(obs: &Observation, from: V2, to: V2, kinded_only: bool) -> Option<(usize, V2, f64)> {
+    let mut best: Option<(f64, usize, V2, f64)> = None;
+    for (k, o) in obs.map.obstacles.iter().enumerate() {
+        if kinded_only && o.wire.is_none() { continue }
+        if !o.blocks_path(from, to) { continue }
+        let l = from.dist(to);
+        let n = (l.ceil() as usize).max(1);
+        if let Some(p) = (0..=n).map(|i| from.lerp(to, i as f64 / n as f64)).find(|&p| o.covers(p)) {
+            let d = from.dist(p);
+            if best.is_none_or(|b| d < b.0) { best = Some((d, k, p, o.frame(p).0)); }
+        }
+    }
+    best.map(|b| (b.1, b.2, b.3))
+}
+
+/// Is there a known gap in belt `k` within `GAP_NEAR_M` of `along`?
+fn gap_near(obs: &Observation, k: usize, along: f64) -> bool {
+    obs.map.obstacles[k].gaps.iter().any(|&(c, w)| (c - along).abs() <= GAP_NEAR_M + 0.5 * w)
+}
+
+/// The first point past the believed mined ground he is on, or the first he meets, along
+/// `from`→`dir`, within `max` m (a metre beyond it).
+fn way_out(obs: &Observation, from: V2, dir: V2, max: f64) -> Option<V2> {
+    let mined = |p: V2| believed_mined(&obs.belief.mines, &obs.belief.lanes, p);
+    // (from outside: across the first mined stretch ahead)
+    let start = if mined(from) { 0 } else { (1..=max as usize).find(|&d| mined(from + dir * d as f64))? };
+    (start + 1..=max as usize).map(|d| from + dir * d as f64).find(|&p| !mined(p)).map(|p| p + dir * 1.0)
+}
+
+impl Engineer {
+    /// The engineer's and the minefield's acts that take a man over (None: the other layers
+    /// decide).
+    pub fn step(&mut self, obs: &Observation) -> Option<Vec<Act>> {
+        let me = obs.me;
+        let t = obs.t;
+        let e = &me.eng;
+        // the end of a piece of work: the lane to shout
+        if let Some((w, start)) = self.last_work.take() {
+            if e.work.is_none() {
+                match w {
+                    WorkView::Cutting { to } | WorkView::Probing { to } | WorkView::Sweeping { to } if me.pos.dist(to) < 3.0 && start.dist(me.pos) > 3.0 => self.lane = Some((start, me.pos)),
+                    _ => {}
+                }
+            }
+        }
+        if let Some(w) = e.work { self.last_work = Some((w, self.last_work.map_or(me.pos, |x| x.1))); }
+        if e.caught { self.why = "caught in the wire"; return Some(vec![]) }
+        let broken = matches!(me.nerve, NerveState::FallingBack | NerveState::Broken);
+        if let Some(w) = e.work {
+            if broken { self.last_work = None; return Some(vec![Act::Engineer(EngAct::Stop)]) }
+            self.why = match w { WorkView::Cutting { .. } => "cutting the wire", WorkView::Placing { .. } => "placing the Bangalore", WorkView::Probing { .. } => "probing a lane", WorkView::Sweeping { .. } => "sweeping a lane", WorkView::Lifting { .. } => "lifting a mine" };
+            return Some(vec![])
+        }
+        // his Bangalore lit: back from it, down
+        if let Some(fires) = e.charge_fires_at {
+            if let Some((c, _)) = self.cover {
+                self.why = "Bangalore lit: taking cover";
+                if me.pos.dist(c) > 1.0 && fires - t > 1.0 {
+                    if me.moving_to.is_none_or(|m| m.dist(c) > 1.0) { return Some(vec![Act::Move { to: c, pace: Pace::Rush }]) }
+                    return Some(vec![])
+                }
+                let mut a = vec![];
+                if me.posture != rb_core::person::Posture::Prone { a.push(Act::Posture(rb_core::person::Posture::Prone)); }
+                if me.moving_to.is_some() { a.push(Act::Stop); }
+                return Some(a)
+            }
+        } else if let Some((c, edge)) = self.cover.take() {
+            // fired: the gap, from his side of the wire across it
+            self.lane = Some((c, c + (edge - c).norm() * (BACK_M + 10.0)));
+        }
+        if broken || me.nerve == NerveState::Pinned && !e.engineer { return None }
+        let goal = goal(obs);
+        // an engineer's breach
+        if e.engineer && me.nerve != NerveState::Broken {
+            if let Some(g) = goal {
+                if e.bangalores > 0 || e.cutters {
+                    if let Some((k, edge, along)) = first_belt(obs, me.pos, g, false) {
+                        if !gap_near(obs, k, along) {
+                            let o = &obs.map.obstacles[k];
+                            let in_belt = o.covers(me.pos);
+                            let d = me.pos.dist(edge);
+                            if d > 2.0 && !in_belt {
+                                self.why = "to the wire to breach it";
+                                let to = edge + (me.pos - edge).norm() * 1.0;
+                                let pace = if obs.belief.under_fire_at.is_some_and(|u| t - u < 10.0) { Pace::Rush } else { Pace::Quick };
+                                if me.moving_to.is_some_and(|m| m.dist(to) < 1.0) { return Some(vec![]) }
+                                return Some(vec![Act::Move { to, pace }])
+                            }
+                            if e.bangalores > 0 && !in_belt {
+                                self.why = "placing the Bangalore";
+                                let back = me.pos + (me.pos - edge).norm() * BACK_M;
+                                self.cover = Some((obs.map.clamp(back), edge));
+                                // "Fire in the hole": those in earshot get down
+                                return Some(vec![Act::Engineer(EngAct::PlaceBangalore { to: g }), Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::All, content: Content::Command(rb_core::c2::Command::GetDown) }])
+                            }
+                            if e.cutters {
+                                self.why = "cutting the wire";
+                                return Some(vec![Act::Engineer(EngAct::Cut { to: g })])
+                            }
+                        }
+                    }
+                }
+                if e.detector || e.probe {
+                    if let Some((p, d)) = first_mined(&obs.belief.mines, &obs.belief.lanes, me.pos, g) {
+                        let dir = (g - me.pos).norm();
+                        if d > 2.0 {
+                            self.why = "to the edge of the mines to clear a lane";
+                            let to = p - dir * 1.0;
+                            if me.moving_to.is_some_and(|m| m.dist(to) < 1.0) { return Some(vec![]) }
+                            return Some(vec![Act::Move { to, pace: Pace::Quick }])
+                        }
+                        let out = way_out(obs, me.pos, dir, me.pos.dist(g).min(400.0)).unwrap_or(g);
+                        self.why = "clearing a lane";
+                        let act = if e.detector { EngAct::Sweep { to: out } } else { EngAct::Probe { to: out } };
+                        return Some(vec![Act::Engineer(act)])
+                    }
+                }
+            }
+        }
+        // on ground he believes mined: freeze, then probe his way out
+        if believed_mined(&obs.belief.mines, &obs.belief.lanes, me.pos) {
+            let since = *self.froze.get_or_insert(t);
+            if t - since < FREEZE_S {
+                self.why = "mines: freezing";
+                return Some(if me.moving_to.is_some() { vec![Act::Stop] } else { vec![] })
+            }
+            let g = goal.or(me.moving_to);
+            let fwd = g.map(|g| (g - me.pos).norm()).filter(|d| d.len2() > 0.0).unwrap_or(V2::from_angle(me.facing));
+            let ahead = way_out(obs, me.pos, fwd, 300.0);
+            let back = way_out(obs, me.pos, fwd * -1.0, 300.0);
+            let to = match (ahead, back) {
+                (Some(a), Some(b)) => if me.pos.dist(a) <= 1.5 * me.pos.dist(b) { a } else { b },
+                (Some(a), None) => a,
+                (None, Some(b)) => b,
+                (None, None) => return Some(vec![]),
+            };
+            self.why = "mines: probing his way out";
+            return Some(vec![Act::Engineer(if e.detector { EngAct::Sweep { to } } else { EngAct::Probe { to } })])
+        }
+        self.froze = None;
+        None
+    }
+
+    /// The other layers' acts, with wire and believed mines taken into account: a move turned
+    /// through a lane or round mined ground or halted short of it; a halt at uncut wire; the
+    /// shouts ("Mines!", the lane).
+    pub fn filter(&mut self, obs: &Observation, acts: &mut Vec<Act>) {
+        let me = obs.me;
+        let t = obs.t;
+        if me.eng.work.is_some() { return }
+        let mut fix = |to: V2| -> V2 {
+            let mut to = to;
+            match mine_route(&obs.belief.mines, &obs.belief.lanes, me.pos, to) {
+                MineRoute::Through(p) | MineRoute::Around(p) | MineRoute::Halt(p) => to = p,
+            }
+            // uncut wire of a kind with no gap he knows of: halt short, wait, then go in
+            // (the individual's move already goes by a gap he knows: `Terrain::obstacle_detour`)
+            if let Some((k, edge, _)) = first_belt(obs, me.pos, to, true) {
+                let since = *self.wire_wait.get_or_insert(t);
+                if t - since < WIRE_WAIT_S && !obs.map.obstacles[k].covers(me.pos) {
+                    to = edge + (me.pos - edge).norm() * WIRE_HALT_M;
+                }
+            } else { self.wire_wait = None; }
+            to
+        };
+        let mut moved = false;
+        for a in acts.iter_mut() {
+            if let Act::Move { to, .. } = a { *to = fix(*to); moved = true; }
+        }
+        if !moved {
+            if let Some(m) = me.moving_to {
+                let f = fix(m);
+                if f.dist(m) > 1.0 { acts.push(Act::Move { to: f, pace: me.pace }); }
+            }
+        }
+        // shouts
+        if me.speaking_until.is_some_and(|s| s > t) { return }
+        if let Some((a, b)) = self.lane.take() {
+            acts.push(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::All, content: Content::Report(Report::Lane { a, b, half_w: 1.0 }) });
+            return
+        }
+        let fresh = obs.belief.mines.iter().find(|m| m.cue != MineCue::Told && m.cue != MineCue::Sign && t - m.at <= WARN_S && !self.warned.iter().any(|w| w.dist(m.a) < 5.0));
+        if let Some(m) = fresh {
+            self.warned.push(m.a);
+            acts.push(Act::Say { channel: Channel::Voice { shout: true }, to: Addressee::All, content: Content::Report(Report::Mines { at: m.a, r_m: m.half_w }) });
+        }
+    }
+
+    /// Anything for this layer to look at (cheap test before `step` and `filter`).
+    pub fn wanted(obs: &Observation) -> bool {
+        let e = &obs.me.eng;
+        e.engineer || e.work.is_some() || e.caught || e.charge_fires_at.is_some() || !obs.belief.mines.is_empty() || obs.map.obstacles.iter().any(|o| o.wire.is_some())
+    }
+}

@@ -208,12 +208,11 @@ impl RegionalBody {
     }
 }
 
-impl BodyModel for RegionalBody {
-    fn apply_hit(&self, w: &mut World, hit: &Hit, rng: &mut Rng) {
+impl RegionalBody {
+    /// A wound of severity `ais` from `hit`: bleeding, capacities, incapacitation (docs/17).
+    fn inflict(&self, w: &mut World, hit: &Hit, ais: u8, rng: &mut Rng) {
         let t = w.t;
         let Some(p) = w.persons.get_mut(hit.victim.0 as usize) else { return };
-        if p.body.dead { return }
-        let ais = self.severity(hit.region, hit.mechanism, hit.energy_j, rng);
         let c = class(hit.region);
         let (mut lo, mut hi) = BLEED[c as usize][ais as usize - 1];
         if ais == 3 && matches!(c, Class::Arm | Class::Leg) && rng.chance(P::MAJOR_VESSEL_P.v()) { lo = 5.0; hi = 15.0; }
@@ -266,6 +265,21 @@ impl BodyModel for RegionalBody {
             if !was_down { events.push(Event::Incapacitated { t, who: p.id }) }
         }
         w.log.events.extend(events);
+    }
+}
+
+impl BodyModel for RegionalBody {
+    fn apply_hit(&self, w: &mut World, hit: &Hit, rng: &mut Rng) {
+        let Some(p) = w.persons.get(hit.victim.0 as usize) else { return };
+        if p.body.dead { return }
+        let ais = self.severity(hit.region, hit.mechanism, hit.energy_j, rng);
+        self.inflict(w, hit, ais, rng);
+    }
+
+    fn apply_wound(&self, w: &mut World, hit: &Hit, ais: u8, rng: &mut Rng) {
+        let Some(p) = w.persons.get(hit.victim.0 as usize) else { return };
+        if p.body.dead { return }
+        self.inflict(w, hit, ais.clamp(1, 6), rng);
     }
 
     fn physiology(&self, w: &mut World, dt: f64) {

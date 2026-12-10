@@ -1,0 +1,62 @@
+# Field engineering of the 1916 pack (docs/20-obstacles-engineers.md): kinds of wire, the tools
+# to get through it, and how shells cut it. (No mines: the Western Front of 1916 had mine
+# warfare underground, not anti-personnel fields.) Belts written without a `kind` (the raid's)
+# keep their plain pass speed and are cut by every round that falls in them, as before.
+#
+# Sources:
+# [SS98] GHQ, SS 98/5 "Artillery Notes No. 5: Wire-Cutting", June 1916 (read; docs/20 §2).
+# [AWM]  AWM38 3DRL 606/244/1, German instructions on wire obstacles, Oct 1916 (as quoted).
+# [OH]   Edmonds, Military Operations France and Belgium 1916 vol. I, via secondary works.
+
+[wire.german_belt]
+depth_m = { value = 4.0, unit = "m", grade = "B", source = "[AWM]: German norm of Oct 1916: two or three belts each 3-5.5 yd deep, 5.5-11 yd apart" }
+height_m = { value = 1.2, unit = "m", grade = "C", source = "[OH] via Wikipedia: 3-5 ft high" }
+cross_s_per_m = { value = 40.0, unit = "s/m", grade = "D", source = "estimate: on iron screw pickets, dense, barbed; men could not get through uncut wire under fire (no figure found)" }
+catch_per_m = { value = 0.3, unit = "1/m", grade = "D", source = "estimate" }
+free_s = { value = 30.0, unit = "s", grade = "D", source = "estimate" }
+cut_s_per_m = { value = 120.0, unit = "s/m", grade = "D", source = "estimate: 2-3 man-minutes a metre lying down by night (a cut every 0.3-0.5 m, 10-20 s a cut, the strands thicker than 1944 wire)" }
+lane_m = { value = 1.0, unit = "m", grade = "D", source = "estimate" }
+
+[wire.somme_belt]
+depth_m = { value = 27.0, unit = "m", grade = "C", source = "[OH] via Wikipedia: on the Somme two belts each ~30 yd deep, ~15 yd apart" }
+height_m = { value = 1.2, unit = "m", grade = "C", source = "[OH]: 3-5 ft" }
+cross_s_per_m = { value = 40.0, unit = "s/m", grade = "D", source = "as german_belt" }
+catch_per_m = { value = 0.3, unit = "1/m", grade = "D", source = "as german_belt" }
+free_s = { value = 30.0, unit = "s", grade = "D", source = "as german_belt" }
+cut_s_per_m = { value = 120.0, unit = "s/m", grade = "D", source = "as german_belt" }
+lane_m = { value = 1.0, unit = "m", grade = "D", source = "estimate" }
+
+[[tool]]
+name = "wire cutters"
+kind = "cutters"
+rate = { value = 1.0, unit = "1", grade = "D", source = "the wire kind's cut_s_per_m is for these" }
+mass_kg = { value = 1.0, unit = "kg", grade = "D", source = "estimate" }
+
+[[tool]]
+name = "Bangalore torpedo"
+kind = "bangalore"
+section_m = { value = 1.8, unit = "m", grade = "D", source = "6-ft lengths of pipe charged with ammonal (estimate; the 1912 Madras Sappers design had no fixed length)" }
+sections = 3
+gap_m = { value = 3.0, unit = "m", grade = "D", source = "estimate, as the 1944 M1A1" }
+place_s = { value = 90.0, unit = "s", grade = "D", source = "pushed under the wire by night from the prone, sections joined in place (estimate)" }
+fuse_s = { value = 20.0, unit = "s", grade = "D", source = "safety fuse, estimate" }
+mine_clear_m = { value = 1.0, unit = "m", grade = "D", source = "as the 1944 pack" }
+munition = "Bangalore torpedo, 3 lengths"
+mass_kg = { value = 20.0, unit = "kg", grade = "D", source = "estimate" }
+
+[[munition]]
+name = "Bangalore torpedo, 3 lengths"
+mass_kg = { value = 20.0, unit = "kg", grade = "D", source = "estimate" }
+burst_db = { value = 194.0, unit = "dB SPL @1m", grade = "D", source = "~10 kg ammonal, estimate" }
+wire_gap_m = { value = 0.0, unit = "m", grade = "D", source = "the gap is the tool's gap_m" }
+filler_kg = 10.0
+frag = { count = { value = 1500.0, unit = "fragments", grade = "D", source = "as the 1944 pack's" }, mass_median_kg = { value = 0.003, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 1300.0, unit = "m/s", grade = "D", source = "Gurney estimate" }, decay_m = { value = 30.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 3000.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.1, unit = "m", grade = "D", source = "on the ground" }, radius_m = { value = 50.0, unit = "m", grade = "D", source = "estimate" } }
+
+# Wire cut by shells (belts of a kind only): [SS98] asks for ~6 rounds of 18-pdr shrapnel a yard
+# of front at 1800 yd to cut a belt (the best ranges 1800-2400 yd, fuzed to burst ~4 ft at the
+# near edge, 30-40 % grazes). For a belt ~10 yd deep that is ~8 m2 of wire a yard of front: ~1.4
+# m2 a round, with HE standing in for shrapnel (graze HE before the No. 106 fuze cratered more
+# than it cut: [SS98]).
+[[shell_cut]]
+munition = "18-pdr HE"
+area_m2 = { value = 1.4, unit = "m2", grade = "C", source = "[SS98]: 6 rounds a yard of front at 1800 yd for a ~10-yd belt (docs/20 §2)" }

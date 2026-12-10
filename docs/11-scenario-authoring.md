@@ -314,6 +314,37 @@ level = 0.2
 Dug positions (`trench`, `foxhole`, `mg_pit`, `gun_pit`) are dug in the order their keys
 first appear in the file; a pit can sit on a trench (`on_trench = "label"`, as `at`'s y).
 
+### 2.4 Wire, mines and engineers (docs/20)
+
+```toml
+crossing = { from = [0, 190], to = [400, 190], side = "us", share = 0.5 }   # top-level: the side's
+                             # men past this line (to its left, looking from `from` to `to`) are
+                             # counted; `crossed_s` is when `share` of them first were
+
+[[map.wire]]
+kind = "double_apron"        # a kind of the pack's engineering.toml: depth, crossing time, catching,
+                             # cutting; depth_m / pass_speed_mps default to the kind's. Any belt
+                             # with a kind turns on believed maps (gaps are learnt by sight or word)
+from = [0, 84]
+to = [400, 84]
+
+[[minefield]]                # top-level, laid at setup from its own random stream
+label = "slope west of the fold"
+from = [40, 280]             # the strip's centre line
+to = [178, 280]
+depth_m = 60                 # across it
+side = "german"              # whose field (his men know it)
+marked = true                # warning signs: read by others within 60 m in sight
+# known = true               # briefed to the other sides from the start
+mines = [{ type = "S-mine 35", count = 120 }, { type = "Schu-mine 42", count = 60 }]
+
+[[force.man]]
+role = "Engineer"            # the pack's engineer role (billet trait `engineer`)
+tools = { "Bangalore torpedo" = 1, "wire cutters" = 1 }   # tools of the pack; their mass is carried
+```
+
+`[map] believed_maps = true` turns believed maps on without wire.
+
 ## 3. Formulas
 
 `height` and each vegetation `where` are formulas in `x` and `y`, evaluated at every grid

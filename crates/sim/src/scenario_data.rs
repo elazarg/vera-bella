@@ -134,6 +134,7 @@ pub fn terrain(m: &MapDef) -> Terrain {
     t.walls.extend(m.walls.iter().cloned());
     t.excavations.extend(m.excavations.iter().cloned());
     t.obstacles.extend(m.obstacles.iter().cloned());
+    crate::scenario_eng::wire(&mut t, m);
     for g in &m.gaps { t.cut_gaps(g.material, &g.at, g.width_m); }
     t
 }
@@ -213,6 +214,7 @@ fn man(b: &mut Builder, unit: UnitId, m: &ManDef, q: Quality, cfg: &ScenarioConf
     let pos = match m.jitter { Some((sd, k)) => { let j = b.jitter(sd); m.at + j * k } None => m.at };
     let id = b.person(unit, m.role, m.weapon, m.spare, m.grenades, pos, m.facing.unwrap_or(0.0), q);
     b.issue(id, m.second, m.radio);
+    crate::scenario_eng::issue(b.w, id, &m.tools);
     if let Some(c) = m.foxhole { b.w.terrain.excavations.push(Excavation::foxhole(pos, c)); }
     if let Some(p) = m.posture { later.postures.push((id, p)); }
     if let Some(t) = m.alert_toward { later.alerts.push((id, t)); }
@@ -450,6 +452,7 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
         w.light.flares.push(Flare { at: f.at, from: f.from_s, until: f.until_s, radius_m: f.radius_m, level: f.level, by });
     }
     for pd in &def.platforms { platform(&mut w, pd, cfg); }
+    crate::scenario_eng::finish(&mut w, def);
     w
 }
 

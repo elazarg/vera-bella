@@ -548,17 +548,25 @@ pub struct Obstacle {
     /// Highest speed of a man inside the belt away from a gap, m/s.
     pub pass_speed_mps: f64,
     pub gaps: Vec<(f64, f64)>,
+    /// What the wire is (docs/20 §2): how it catches men, how fast it is cut. None: a plain
+    /// belt (a pass speed only), as before wire kinds existed.
+    pub wire: Option<crate::engineering::WireSpec>,
 }
 
 impl Obstacle {
-    fn len(&self) -> f64 { self.a.dist(self.b) }
-    fn dir(&self) -> V2 { (self.b - self.a).norm() }
+    pub fn len(&self) -> f64 { self.a.dist(self.b) }
+    pub fn dir(&self) -> V2 { (self.b - self.a).norm() }
     /// (along the line from `a`, signed distance across it) of `p`.
-    fn frame(&self, p: V2) -> (f64, f64) { let d = self.dir(); let r = p - self.a; (r.dot(d), d.cross(r)) }
+    pub fn frame(&self, p: V2) -> (f64, f64) { let d = self.dir(); let r = p - self.a; (r.dot(d), d.cross(r)) }
     /// Is `p` within the belt (gaps included)?
     pub fn covers(&self, p: V2) -> bool {
         let (s, n) = self.frame(p);
         s >= 0.0 && s <= self.len() && n.abs() <= 0.5 * self.depth_m
+    }
+    /// Is `p` within `margin` m of the belt (its footprint grown by `margin` all round)?
+    pub fn covers_within(&self, p: V2, margin: f64) -> bool {
+        let (s, n) = self.frame(p);
+        s >= -margin && s <= self.len() + margin && n.abs() <= 0.5 * self.depth_m + margin
     }
     /// Is `p` within a gap's lane (the gap's width, across the whole belt)?
     pub fn in_gap(&self, p: V2) -> bool {
@@ -1175,7 +1183,7 @@ mod mutation_tests {
         let mut hit = vec![];
         t.for_walls_crossing(V2::new(50.0, 55.0), V2::new(50.0, 65.0), |k, _| hit.push(k));
         assert_eq!(hit, vec![0]);
-        t.add_obstacle(Obstacle { a: V2::new(0.0, 20.0), b: V2::new(100.0, 20.0), depth_m: 5.0, pass_speed_mps: 0.1, gaps: vec![] });
+        t.add_obstacle(Obstacle { a: V2::new(0.0, 20.0), b: V2::new(100.0, 20.0), depth_m: 5.0, pass_speed_mps: 0.1, gaps: vec![], wire: None });
         assert_eq!((t.version, t.sight_version), (3, 2));
         assert!(t.cut_obstacles(V2::new(50.0, 20.0), 3.0));
         assert_eq!((t.version, t.sight_version), (4, 2));

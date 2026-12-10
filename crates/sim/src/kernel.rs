@@ -9,6 +9,7 @@ use crate::stats::Stats;
 mod musket;
 pub mod cavalry;
 mod walls;
+pub mod engineering;
 pub mod platform;
 pub mod platform_route;
 mod platform_senses;
@@ -217,6 +218,8 @@ pub struct Sim {
     pub close: musket::CloseState,
     /// Vehicles' pending boardings and dismounts (`platform`, docs/14).
     pub plat: platform::PlatState,
+    /// Field engineering (`engineering`, docs/20): inert without wire kinds, mines or kit.
+    pub eng: engineering::EngState,
 }
 
 /// Movement speed by pace on level open ground for an unloaded man, m/s.
@@ -245,11 +248,12 @@ impl Sim {
         let mut w = w;
         w.terrain.index_walls();
         let believed = w.terrain.rules.believed_maps.then(Default::default);
+        let eng = engineering::EngState::new(&w);
         seed_friend_marks(&mut w);
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
             speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n], last_order: vec![None; n],
-            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), walls: Default::default(), believed, plat: Default::default() }
+            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), walls: Default::default(), believed, plat: Default::default(), eng }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -312,6 +316,7 @@ impl Sim {
         self.finish_busy();
         self.toc(Stage::Busy, t0);
         let t0 = self.tic();
+        self.engineering_pre();
         self.movement(dt);
         // Vehicles move after the men, and carry their crews (docs/14).
         if !self.w.platforms.is_empty() { self.platforms_step(dt); }
@@ -320,6 +325,7 @@ impl Sim {
         let t0 = self.tic();
         self.detonations();
         if !self.w.fires.is_empty() { self.area_fire(); }
+        self.engineering(dt);
         self.toc(Stage::Detonations, t0);
         let t0 = self.tic();
         self.smoke_release();
@@ -500,6 +506,7 @@ impl Sim {
         if mine && commands(&r.understood) && self.w.unit(u).fidelity != Fidelity::Entity && self.w.person(to).carrying.is_none() {
             crate::fidelity::refine(self, u, "order");
         }
+        if self.eng.on { self.eng_deliver(to, &r); }
         self.inbox_belief[to.0 as usize].push(r.clone());
         self.inbox_ctrl[to.0 as usize].push(r);
     }
@@ -882,6 +889,7 @@ impl Sim {
                 if p.nerve.in_square != on { let s = p.side.0.min(1) as usize; self.stats.line.square[s].push((self.w.t, if on { 1 } else { -1 })); }
                 self.w.person_mut(who).nerve.in_square = on;
             }
+            Act::Engineer(a) => self.engineer_act(who, a),
             Act::SwitchWeapon => {
                 // Sling one weapon, take up the other (a Panzerfaust's sight raised and armed, a
                 // bazooka unslung; docs/15): busy for `SWITCH_WEAPON_S`.
@@ -1320,7 +1328,9 @@ impl Sim {
             let crouch = if p.posture == Posture::Kneeling && pace != Pace::Crawl { CROUCH_SPEED_F } else { 1.0 };
             let mut v = (base_speed(pace) * slope_f * veg * phys_f * mob * crouch).min(dist / dt);
             // An obstacle belt (wire) where he is or steps to holds him to its pass speed.
-            if !self.w.terrain.obstacles.is_empty() {
+            // (with field engineering, docs/20: caught in wire, cutting, clearing a lane)
+            if self.eng.on { v = self.eng_cap(i, p.pos, dir, v, dt); }
+            else if !self.w.terrain.obstacles.is_empty() {
                 let t = &self.w.terrain;
                 if let Some(cap) = t.obstacle_speed(p.pos).or_else(|| t.obstacle_speed(p.pos + dir * (v * dt))) { v = v.min(cap); }
             }
@@ -1441,7 +1451,7 @@ impl Sim {
                 self.w.noise.recent.push(Sound { pos: at, db_1m, t, source: Some(by), kind: SoundKind::Explosion });
                 self.stimuli.push(Stimulus::Blast { at, db_1m });
                 self.w.log.push(Event::Detonation { t, at });
-                if gap > 0.0 { self.w.terrain.cut_obstacles(at, gap); }
+                if gap > 0.0 { let name = self.w.fires[k].munition.name; self.shell_cut(at, gap, name, &mut rng); }
                 // A smoke round releases its filling where it lands (rb-effects `smoke`).
                 if let Some(sm) = self.w.fires[k].munition.smoke {
                     if !self.w.blank_fire { self.models.obscurants.shell(&mut self.w, by, at, sm.kind, sm.grenades.v(), &mut rng); }
@@ -1562,7 +1572,7 @@ impl Views<'_> {
             speaking_until: self.speaking[id.0 as usize].map(|s| s.1).filter(|&u| u > self.w.t + 1e-9),
             second: p.kit.second.as_ref().map(|ws| self.w.catalogue.weapon(ws.ty).class), second_rounds: p.kit.second.as_ref().map_or(0, |ws| ws.loaded + ws.spare),
             weapon_range_m: p.kit.weapon.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()), second_range_m: p.kit.second.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()),
-            radio: p.kit.radio, mount: if self.w.riders.is_empty() { None } else { cavalry::mount_view(self.w, id) } }
+            radio: p.kit.radio, mount: if self.w.riders.is_empty() { None } else { cavalry::mount_view(self.w, id) }, eng: engineering::view(self.w, id) }
     }
 
     /// Where he sits in the organisation and what he knows of it (docs/01 P3). His own unit's

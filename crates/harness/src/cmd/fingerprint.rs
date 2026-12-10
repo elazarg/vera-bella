@@ -153,7 +153,8 @@ fn one(args: &[String]) {
     // (`NerveSummary::lived_s`, added 2026-12-09, derived from the events digested above: cut,
     // so that digests compare with older binaries)
     // (`RunSummary::vehicles`, added 2026-12-09 with the vehicles: cut, the same)
-    let mut rs = format!("{r:?}").replace(&format!(", vehicles: {:?}", r.vehicles), "");
+    // (`RunSummary::eng`, added 2026-12-10 with field engineering, docs/20: cut, the same)
+    let mut rs = format!("{r:?}").replace(&format!(", vehicles: {:?}", r.vehicles), "").replace(&format!(", eng: {:?}", r.eng), "");
     while let Some(a) = rs.find(", lived_s: [") { let b = a + rs[a..].find(']').unwrap(); rs.replace_range(a..=b, ""); }
     // (`Kit::second` and `Kit::radio`, added 2026-12-09 with combined arms, docs/15: cut when
     // empty, the same; a man issued either digests differently, as he should)

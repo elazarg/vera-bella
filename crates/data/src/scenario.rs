@@ -19,6 +19,10 @@ use rb_core::V2;
 use std::cell::RefCell;
 use std::f64::consts::{FRAC_PI_2, PI};
 
+#[path = "scenario_eng.rs"]
+mod eng;
+pub use eng::{EngDef, MinefieldDef};
+
 /// A scenario as written in its file, checked.
 #[derive(Clone, Debug)]
 pub struct ScenarioDef {
@@ -57,6 +61,8 @@ pub struct ScenarioDef {
     /// Vehicles with their crews (`[[platform]]`, docs/14), built after the forces.
     pub platforms: Vec<PlatformDef>,
     pub outcome: OutcomeDef,
+    /// Minefields and the measured crossing (docs/20 §6).
+    pub eng: EngDef,
 }
 
 /// A vehicle of a scenario (`[[platform]]`, docs/14-platforms.md): its type (a `[[platform]]`
@@ -114,6 +120,10 @@ pub struct MapDef {
     /// Dug positions in file order (trenches, foxholes, MG and gun pits as they come).
     pub excavations: Vec<Excavation>,
     pub obstacles: Vec<Obstacle>,
+    /// The `kind` of each wire belt (`[wire.<kind>]` of the pack; docs/20 §2), by belt.
+    pub wire_kinds: Vec<Option<String>>,
+    /// Controllers read believed maps (rb-core `believed`): a gap is known once seen or told.
+    pub believed_maps: bool,
     /// Gaps cut through walls of a material after every wall is placed.
     pub gaps: Vec<Gap>,
     /// Gaps cut after the forces' firing ports (`after_ports = true`).
@@ -203,6 +213,8 @@ pub struct ManDef {
     /// rounds, and the radio net of a set he carries ("tank", "infantry").
     pub second: Option<(&'static str, u32)>,
     pub radio: Option<&'static str>,
+    /// Engineer tools (pack `[[tool]]` names) and counts (docs/20).
+    pub tools: Vec<(&'static str, u32)>,
 }
 
 /// A sub-unit of a force, built after the force's own men: written out man by man, or an
@@ -573,7 +585,7 @@ fn opt_quality(t: &'static Table, ctx: &str) -> Result<Option<QualityDef>> { t.g
 
 fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     let ctx = "map";
-    c.only(t, &["size_m", "cell_m", "relief", "height", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block", "walls_damage", "hedge"], ctx);
+    c.only(t, &["size_m", "cell_m", "relief", "height", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block", "walls_damage", "hedge", "believed_maps"], ctx);
     let (width_m, depth_m) = read::pair(read::get(t, "size_m", ctx)?, "map.size_m")?;
     if width_m <= 0.0 || depth_m <= 0.0 || width_m > 20_000.0 || depth_m > 20_000.0 { return err("map.size_m: each side must be in (0, 20000] m") }
     (c.width, c.depth) = (width_m, depth_m);
@@ -618,14 +630,18 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
             if let Some(x) = c.ok(r) { excavations.push(x) }
         }
     }
-    let mut obstacles = vec![];
+    let (mut obstacles, mut wire_kinds) = (vec![], vec![]);
     for (oc, o) in c.ok(tables(t, "wire", ctx)).unwrap_or_default() {
-        c.only(o, &["label", "from", "to", "depth_m", "pass_speed_mps", "gaps"], &oc);
+        c.only(o, &["label", "from", "to", "depth_m", "pass_speed_mps", "gaps", "kind"], &oc);
         let r = (|| {
             let gaps = match o.get("gaps") { None => vec![], Some(_) => read::array(o, "gaps", &oc)?.iter().map(|g| read::pair(g, &format!("{oc}.gaps"))).collect::<Result<_>>()? };
-            Ok(Obstacle { a: c.point_at(o, "from", &oc)?, b: c.point_at(o, "to", &oc)?, depth_m: read::num(o, "depth_m", &oc)?, pass_speed_mps: read::num(o, "pass_speed_mps", &oc)?, gaps })
+            // A kind of the pack's `[wire.<kind>]` (docs/20 §2) gives the depth and pass speed
+            // unless the entry does (NaN here: filled when the scenario is built).
+            let kind = opt_str(o, "kind", &oc)?.map(str::to_string);
+            let num = |k: &str| if kind.is_some() && o.get(k).is_none() { Ok(f64::NAN) } else { read::num(o, k, &oc) };
+            Ok((Obstacle { a: c.point_at(o, "from", &oc)?, b: c.point_at(o, "to", &oc)?, depth_m: num("depth_m")?, pass_speed_mps: num("pass_speed_mps")?, gaps, wire: None }, kind))
         })();
-        if let Some(x) = c.ok(r) { obstacles.push(x) }
+        if let Some((x, k)) = c.ok(r) { obstacles.push(x); wire_kinds.push(k) }
     }
     let (mut gaps, mut late_gaps) = (vec![], vec![]);
     for (gc, g) in c.ok(tables(t, "gap", ctx)).unwrap_or_default() {
@@ -635,8 +651,9 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     }
     let walls_block = c.ok(read::opt_bool(t, "walls_block", ctx)).unwrap_or(false);
     let walls_damage = c.ok(read::opt_bool(t, "walls_damage", ctx)).unwrap_or(false);
+    let believed_maps = c.ok(read::opt_bool(t, "believed_maps", ctx)).unwrap_or(false);
     let hedge = match t.get("hedge") { None => HedgeWood::FIELD, Some(v) => c.ok(hedge_wood(v, "map.hedge")).unwrap_or(HedgeWood::FIELD) };
-    Ok(MapDef { width_m, depth_m, cell_m, relief, height, vegetation, walls, excavations, obstacles, gaps, late_gaps, walls_block, walls_damage, hedge })
+    Ok(MapDef { width_m, depth_m, cell_m, relief, height, vegetation, walls, excavations, obstacles, wire_kinds, believed_maps, gaps, late_gaps, walls_block, walls_damage, hedge })
 }
 
 /// `[map] hedge`: a kind's name (`HEDGE_KINDS`), or a table with an optional `kind` (default
@@ -804,7 +821,7 @@ fn orders(c: &Ctx, t: &Table, ctx: &str, formed: bool, from: V2) -> Result<(Vec<
     Ok((v, read::opt_bool(t, "briefed", ctx)?))
 }
 
-const MAN_KEYS: &[&str] = &["role", "weapon", "spare", "grenades", "at", "on_trench", "facing", "posture", "unless", "only", "jitter_m", "jitter_scale", "foxhole_cover_m", "alert_toward", "squad", "label", "second", "second_spare", "radio"];
+const MAN_KEYS: &[&str] = &["role", "weapon", "spare", "grenades", "at", "on_trench", "facing", "posture", "unless", "only", "jitter_m", "jitter_scale", "foxhole_cover_m", "alert_toward", "squad", "label", "second", "second_spare", "radio", "tools"];
 
 fn man(c: &Ctx, t: &'static Table, ctx: &str, facing0: f64) -> Result<ManDef> {
     c.only(t, MAN_KEYS, ctx);
@@ -830,6 +847,7 @@ fn man(c: &Ctx, t: &'static Table, ctx: &str, facing0: f64) -> Result<ManDef> {
         squad: opt_u32(t, "squad", ctx)?.map(|n| n as usize),
         second: opt_str(t, "second", ctx)?.map(|w| Ok::<_, Error>((w, opt_u32(t, "second_spare", ctx)?.unwrap_or(0)))).transpose()?,
         radio: opt_str(t, "radio", ctx)?.map(|n| crate::org::net(n, &format!("{ctx}.radio")).map(|_| n)).transpose()?,
+        tools: eng::tools(t, ctx)?,
     })
 }
 
@@ -1196,7 +1214,7 @@ pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Resu
     let ctx = "scenario";
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
     let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], errs: RefCell::new(vec![]) };
-    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "gallery", "wind", "blank_fire", "light", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome"], ctx);
+    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "gallery", "wind", "blank_fire", "light", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing"], ctx);
     let r = parse_in(&mut c, path, t);
     let mut errs = c.errs.into_inner();
     match r {
@@ -1242,6 +1260,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
     let smoke = smoke(c, t);
     let flares = flares(c, t);
     let platforms = platforms(c, t);
+    let eng = eng::parse(c, t);
     let outcome = c.ok(read::table(t, "outcome", ctx).and_then(|o| outcome(c, o)));
     let order = c.ok(read::int(t, "order", ctx).and_then(|v| u32::try_from(v).map_err(|_| Error("order: too large".into()))));
     let title = c.ok(read::string(t, "title", ctx));
@@ -1259,7 +1278,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         biome: c.ok(opt_str(t, "biome", ctx)).flatten(),
         summary,
         gallery_limit_s: gl, gallery_hz: gh, gallery_seeds: gs,
-        map, wind, blank_fire, light, ambient_db, forces, fires, smoke, flares, platforms, outcome,
+        map, wind, blank_fire, light, ambient_db, forces, fires, smoke, flares, platforms, outcome, eng,
     })
 }
 

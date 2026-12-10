@@ -10,6 +10,7 @@ pub mod physique;
 pub mod profile;
 pub mod scenario;
 pub mod scenario_data;
+pub mod scenario_eng;
 pub mod scenario_formed;
 pub mod scenario_mounted;
 /// The scenarios, one file each under src/scenarios/<era>/ (module tree and `collect()`

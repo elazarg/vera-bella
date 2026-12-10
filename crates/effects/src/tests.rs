@@ -82,7 +82,7 @@ pub fn test_world() -> World {
         thrown: vec![],
         blank_fire: false,
         fires: vec![],
-        light: Default::default(), platforms: vec![], aboard: vec![], phones: vec![], riders: vec![],
+        light: Default::default(), platforms: vec![], aboard: vec![], phones: vec![], riders: vec![], eng: Default::default(),
     }
 }
 

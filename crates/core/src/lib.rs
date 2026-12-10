@@ -23,6 +23,7 @@ pub mod world;
 pub mod ports;
 pub mod platform;
 pub mod mount;
+pub mod engineering;
 
 pub use geom::{V2, V3};
 pub use rng::Rng;

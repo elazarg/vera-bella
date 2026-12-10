@@ -1,0 +1,166 @@
+# Field engineering of the 1944 pack (docs/20-obstacles-engineers.md): kinds of wire, mines,
+# engineer tools, how area fire cuts wire, and the bursts of mines and Bangalores (as
+# `[[munition]]`s: their fragments go through rb-effects `detonate_with`).
+#
+# Sources (short names used below):
+# [TME] TM-E 30-451 Handbook on German Military Forces, 1945, ch. VIII sec. V (mines), as at
+#       lonesentry.com/manuals/tme30 (verified on the pages by the research note of docs/20).
+# [OSI] Catalogue of Standard Ordnance Items, 1944 (Bangalore torpedo M1A1), as quoted by
+#       Wikipedia "Bangalore torpedo"; FM 5-250 / TM 9-1375-213-12 for the gap.
+# [TTT] Tactical and Technical Trends (War Department, 1942-44), "Enemy mine clearance"
+#       (lonesentry.com/articles/ttt09) and "El Alamein minefields" (ttt07).
+# [SEA] US Navy Seabee manual (tpub.com, 4-46) and USMC amphibious manual ch. VI: double apron
+#       fence layout and man-hours.
+# [LSW] "German barbed wire" (lonesentry.com/articles/barbedwire), wartime intelligence.
+# Everything without a measured figure is an estimate (D) or tuned (T), and says so.
+
+# ------------------------------------------------------------------ wire
+# depth_m: the belt across its line; height_m; cross_s_per_m: a man picking, stepping and
+# pushing through one metre of uncut belt (no source found: estimates); catch_per_m: chance a man
+# going through is snagged and held, per metre; free_s: mean time to get free (exponential);
+# cut_s_per_m: one man with cutters, a lane one metre deeper (no source found: a cut every
+# 0.3-0.5 m of lane depth, 5-15 s a cut by day lying or kneeling, two or three strands at each:
+# 1-3 man-minutes a metre, D); lane_m: width of a hand-cut lane.
+
+[wire.double_apron]
+depth_m = { value = 3.0, unit = "m", grade = "B", source = "[SEA] double apron fence: anchor pickets 2 paces either side of the line of long pickets (~1.5 m each side)" }
+height_m = { value = 1.0, unit = "m", grade = "B", source = "[SEA]/[LSW]: long pickets ~3-4 ft above ground; German apron fence 4-5 ft" }
+cross_s_per_m = { value = 25.0, unit = "s/m", grade = "D", source = "estimate: the diagonal apron wires and the trip wire 4 in off the ground at every step; several minutes for a 10-yd belt (no source found)" }
+catch_per_m = { value = 0.15, unit = "1/m", grade = "D", source = "estimate: one man in two or three snagged going through 3 m" }
+free_s = { value = 20.0, unit = "s", grade = "D", source = "estimate: unhooking clothing and kit from the barbs" }
+cut_s_per_m = { value = 90.0, unit = "s/m", grade = "D", source = "estimate: 1-3 man-minutes per metre of belt for a 1 m lane (docs/20 §2)" }
+lane_m = { value = 1.0, unit = "m", grade = "D", source = "a lane one man wide (estimate)" }
+
+[wire.concertina]
+depth_m = { value = 1.8, unit = "m", grade = "D", source = "triple concertina: two coils of ~0.9 m side by side and one on top (coil size from memory, unverified)" }
+height_m = { value = 1.5, unit = "m", grade = "D", source = "as depth_m" }
+cross_s_per_m = { value = 45.0, unit = "s/m", grade = "D", source = "estimate: springing coils, no footing between them" }
+catch_per_m = { value = 0.4, unit = "1/m", grade = "D", source = "estimate: concertina holds what it touches" }
+free_s = { value = 30.0, unit = "s", grade = "D", source = "estimate" }
+cut_s_per_m = { value = 60.0, unit = "s/m", grade = "D", source = "estimate: fewer strands to a metre than an apron, but each coil cut several times" }
+lane_m = { value = 1.0, unit = "m", grade = "D", source = "estimate" }
+
+[wire.low_wire]
+depth_m = { value = 6.0, unit = "m", grade = "D", source = "low wire entanglement on short pickets, a few metres deep (1911 Manual of Field Engineering dimensions not found)" }
+height_m = { value = 0.45, unit = "m", grade = "D", source = "~18 in (unverified)" }
+cross_s_per_m = { value = 10.0, unit = "s/m", grade = "D", source = "estimate: stepped over strand by strand, high-stepping" }
+catch_per_m = { value = 0.25, unit = "1/m", grade = "D", source = "estimate: it trips men who hurry, and it is hard to see in grass" }
+free_s = { value = 8.0, unit = "s", grade = "D", source = "estimate" }
+cut_s_per_m = { value = 45.0, unit = "s/m", grade = "D", source = "estimate" }
+lane_m = { value = 1.0, unit = "m", grade = "D", source = "estimate" }
+
+# ------------------------------------------------------------------ mines
+# trigger_w_m: the band of a man's path in which a mine is under his feet. For a random field
+# the chance of meeting a mine on a crossing is 1 - exp(-rho w L) (rho mines per m², L the path);
+# w for a walking man ~ 2 feet × (foot width + lid) × (foot length + lid) / stride ~0.25 m for a
+# Schu-mine lid, ~0.15 m for the S-mine's prongs (docs/20 §3, derivation D); a tripwire raises
+# it to its length. For an anti-tank mine, a track's width plus the pressure plate's.
+[[mine]]
+name = "Tellermine 35"
+class = "at"
+effect = "track"
+trigger_w_m = { value = 0.75, unit = "m", grade = "D", source = "Sherman track 16.6 in (0.42 m) + the 0.32 m pressure plate" }
+fire_p = { value = 0.9, unit = "1", grade = "D", source = "fuze reliability, estimate" }
+fire_kg = { value = 80.0, unit = "kg", grade = "B", source = "[TME]: 175 lb at the edge, 400 lb at the centre (buried ~3 in); a man does not set it off" }
+metal = true
+mass_kg = { value = 8.7, unit = "kg", grade = "B", source = "[TME]: 19.2 lb, 11 lb TNT" }
+
+[[mine]]
+name = "S-mine 35"
+class = "ap"
+effect = "bounding"
+trigger_w_m = { value = 0.15, unit = "m", grade = "D", source = "the three prongs ~0.15 m (docs/20 §3 derivation); fields with tripwires (ZZ35) catch far more" }
+fire_p = { value = 0.85, unit = "1", grade = "D", source = "estimate; duds and weathered igniters were common" }
+fire_kg = { value = 7.0, unit = "kg", grade = "B", source = "[TME]: prongs fire at ~15 lb" }
+delay_s = { value = 4.5, unit = "s", grade = "B", source = "[TME]: 3.9 s from firing to ejection, 0.6 s to the burst" }
+munition = "S-mine 35 burst"
+metal = true
+mass_kg = { value = 4.1, unit = "kg", grade = "B", source = "[TME]: 9 lb" }
+
+[[mine]]
+name = "Schu-mine 42"
+class = "ap"
+effect = "blast"
+trigger_w_m = { value = 0.25, unit = "m", grade = "D", source = "the lid ~0.13 x 0.1 m under a walking man's feet (docs/20 §3 derivation)" }
+fire_p = { value = 0.9, unit = "1", grade = "D", source = "estimate" }
+fire_kg = { value = 5.0, unit = "kg", grade = "D", source = "a few kg on the lid (commonly quoted, unverified)" }
+foot_ais = 3
+munition = "Schu-mine 42 blast"
+metal = false
+mass_kg = { value = 0.5, unit = "kg", grade = "B", source = "[TME]: 1.1 lb, 200 g TNT (Sprengkoerper 28); a wooden box: detectors found only its small igniter" }
+
+[[munition]]
+name = "S-mine 35 burst"
+mass_kg = { value = 4.1, unit = "kg", grade = "B", source = "[TME] S.Mi.35: 9 lb" }
+burst_db = { value = 176.0, unit = "dB SPL @1m", grade = "D", source = "~0.25-0.4 kg TNT burst, estimate (a ~0.1 kg grenade filling is 165 dB)" }
+wire_gap_m = { value = 0.0, unit = "m", grade = "D", source = "none" }
+filler_kg = 0.4
+frag = { count = { value = 2000.0, unit = "fragments", grade = "D", source = "~360 steel balls [TME] and the case, thrown mostly near the horizontal from ~1 m: counted as an equivalent isotropic number so a standing man at 20 m (the German lethal radius [TME]) takes ~0.3 hits and one at 5 m several" }, mass_median_kg = { value = 0.003, unit = "kg", grade = "D", source = "steel balls of ~9 mm, estimate" }, mass_logsd = { value = 0.4, unit = "log-sd", grade = "D", source = "balls of one size and case fragments" }, v0_mps = { value = 650.0, unit = "m/s", grade = "D", source = "Gurney estimate for the charge and its load of balls" }, decay_m = { value = 35.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 1200.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 1.0, unit = "m", grade = "B", source = "[TME]: bursts 3-5 ft above the ground" }, radius_m = { value = 100.0, unit = "m", grade = "B", source = "[TME]: casualties out to 100 m (FM 5-31, 1943: 140 m)" } }
+
+[[munition]]
+name = "Schu-mine 42 blast"
+mass_kg = { value = 0.5, unit = "kg", grade = "B", source = "[TME]" }
+burst_db = { value = 168.0, unit = "dB SPL @1m", grade = "D", source = "200 g TNT, estimate" }
+wire_gap_m = { value = 0.0, unit = "m", grade = "D", source = "none" }
+filler_kg = 0.2
+frag = { count = { value = 40.0, unit = "fragments", grade = "D", source = "splinters of the box, the igniter, stones and soil: wounds the man on it and those at his side (estimate)" }, mass_median_kg = { value = 0.001, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 300.0, unit = "m/s", grade = "D", source = "estimate" }, decay_m = { value = 4.0, unit = "m", grade = "D", source = "estimate: light, irregular pieces" }, e_max_j = { value = 150.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.05, unit = "m", grade = "D", source = "buried just below the surface" }, radius_m = { value = 6.0, unit = "m", grade = "D", source = "estimate" } }
+
+[[munition]]
+name = "Bangalore torpedo M1A1, 2 sections"
+mass_kg = { value = 11.8, unit = "kg", grade = "B", source = "[OSI]: 13 lb a 5-ft section" }
+burst_db = { value = 194.0, unit = "dB SPL @1m", grade = "D", source = "~8 kg TNT/amatol, estimate" }
+wire_gap_m = { value = 0.0, unit = "m", grade = "D", source = "the gap is the tool's gap_m" }
+filler_kg = 8.2
+frag = { count = { value = 1500.0, unit = "fragments", grade = "D", source = "the thin steel tube (54 mm, ~1.8 kg of steel a section) broken up by a charge of over twice its mass, estimate" }, mass_median_kg = { value = 0.003, unit = "kg", grade = "D", source = "estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "estimate" }, v0_mps = { value = 1400.0, unit = "m/s", grade = "D", source = "Gurney estimate for a charge-to-metal ratio ~2" }, decay_m = { value = 30.0, unit = "m", grade = "D", source = "estimate" }, e_max_j = { value = 3000.0, unit = "J", grade = "D", source = "estimate" }, burst_height_m = { value = 0.1, unit = "m", grade = "D", source = "lying on the ground under the wire" }, radius_m = { value = 50.0, unit = "m", grade = "D", source = "estimate" } }
+
+# ------------------------------------------------------------------ tools
+[[tool]]
+name = "wire cutters"
+kind = "cutters"
+rate = { value = 1.0, unit = "1", grade = "D", source = "the wire kind's cut_s_per_m is for these" }
+mass_kg = { value = 1.0, unit = "kg", grade = "D", source = "heavy wire cutters, estimate" }
+
+[[tool]]
+name = "Bangalore torpedo"
+kind = "bangalore"
+section_m = { value = 1.52, unit = "m", grade = "B", source = "[OSI]: 5-ft sections" }
+sections = 2
+gap_m = { value = 3.5, unit = "m", grade = "B", source = "FM 5-250 via Wikipedia: clears a gap 3-4 m wide in wire" }
+place_s = { value = 40.0, unit = "s", grade = "D", source = "pushing a pre-assembled torpedo under the wire from the prone and fitting the igniter (estimate; no figure found)" }
+fuse_s = { value = 15.0, unit = "s", grade = "D", source = "friction igniter and a short time fuse (estimate; delay unverified)" }
+mine_clear_m = { value = 1.0, unit = "m", grade = "D", source = "pressure mines under or just beside the charge go off (qualitative, Wikipedia); it does not clear a lane reliably" }
+munition = "Bangalore torpedo M1A1, 2 sections"
+mass_kg = { value = 11.8, unit = "kg", grade = "B", source = "[OSI]: 2 x 13 lb" }
+
+[[tool]]
+name = "SCR-625 mine detector"
+kind = "detector"
+lane_m = { value = 1.5, unit = "m", grade = "B", source = "[TTT] enemy mine clearance: one detector and one neutraliser to a 5-ft lane" }
+speed_mps = { value = 0.04, unit = "m/s", grade = "D", source = "100-200 m2/h for a detector team (IEEE Spectrum on the Polish detector, C/D) over a 1.5 m lane: 0.02-0.04 m/s" }
+p_metal = { value = 0.85, unit = "1", grade = "D", source = "estimate: rated to 24 in for an AT mine, 6-12 in in practice; misses in wet or iron-strewn ground" }
+p_other = { value = 0.05, unit = "1", grade = "C", source = "wooden and glass mines (Schu-mine, Glasmine) carried too little metal for the SCR-625" }
+lift_s = { value = 60.0, unit = "s", grade = "D", source = "mark it, probe round it, lift or blow it in place (estimate)" }
+mass_kg = { value = 3.4, unit = "kg", grade = "C", source = "7.5 lb as carried (web histories; TM 11-1122 not read)" }
+
+[[tool]]
+name = "probe"
+kind = "probe"
+lane_m = { value = 0.9, unit = "m", grade = "B", source = "[TTT]: German probing lanes 3 ft wide" }
+speed_mps = { value = 0.02, unit = "m/s", grade = "D", source = "prone, a probe every few inches at a shallow angle: about a metre a minute (estimate)" }
+p_find = { value = 0.95, unit = "1", grade = "D", source = "estimate: probing finds wooden mines too" }
+lift_s = { value = 60.0, unit = "s", grade = "D", source = "estimate" }
+mass_kg = { value = 0.5, unit = "kg", grade = "D", source = "a probe (the US had none issued: a bayonet)" }
+
+[[tool]]
+name = "marking tape"
+kind = "tape"
+mass_kg = { value = 2.0, unit = "kg", grade = "D", source = "a roll of white tape and pickets for a lane, estimate" }
+
+# ------------------------------------------------------------------ wire cut by area fire
+[[shell_cut]]
+munition = "105 mm HE M1"
+area_m2 = { value = 8.0, unit = "m2", grade = "D", source = "ground of wire one 105 mm superquick burst clears; scaled from the 18-pdr figure of the 1916 pack by the charge (estimate)" }
+
+[[shell_cut]]
+munition = "10.5 cm FH 18 HE"
+area_m2 = { value = 7.0, unit = "m2", grade = "D", source = "as the US 105 mm, a smaller filling (estimate)" }

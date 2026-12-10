@@ -37,3 +37,22 @@ lo = 0.0
 hi = 0.25
 source = "Petite Douve 1915: 1-2 of ~65 (7th Bn); raids with heavier losses were common (D)"
 grade = "D"
+
+# Field engineering (docs/20 §2, §6): wire cut by the guns.
+[[band]]
+scenario = "drill-wire-shelling-1916"
+metric = "gaps_shelled"
+label = "drill-wire-shelling-1916: lanes cut in 100 m of belt by 600 rounds of 18-pdr HE"
+lo = 15.0
+hi = 60.0
+source = "SS 98/5 (June 1916): ~6 rounds a yard of front at 1800 yd cut a belt; 600 rounds on ~110 yd should leave most of the front cut: tens of 2-m lanes, overlapping (docs/20 §2)"
+grade = "C"
+
+[[band]]
+scenario = "drill-wire-shelling-1916"
+metric = "crossed_share"
+label = "drill-wire-shelling-1916: share of the section through the belt"
+lo = 0.75
+hi = 1.0
+source = "a drill without enemy: lanes are cut and found"
+grade = "T"

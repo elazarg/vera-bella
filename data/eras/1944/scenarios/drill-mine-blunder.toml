@@ -1,0 +1,69 @@
+# drill-mine-blunder: training-field drill (docs/20 §6): the field of drill-mine-lane, unmarked,
+# with Schu-mines as well, and no engineer: the squad walks into it unawares. When a mine goes
+# off the men who see or hear it believe the ground mined, freeze, and probe their way out
+# (FM 5-31, 1943). Compare drill-mine-lane. Format: docs/11.
+name = "drill-mine-blunder"
+order = 334
+title = "Mines: blundering in"
+subtitle = "An unmarked field · no engineer"
+section = "drill"
+group = "Obstacles and mines"
+summary = "Training field: a squad walks into an unmarked field of S- and Schu-mines; the first blast stops it and it probes its way out"
+
+# The squad is through when 80 % of it is past the far edge of the field.
+crossing = { from = [0, 190], to = [200, 190], side = "us", share = 0.8 }
+
+[gallery]
+limit_s = 1800
+seeds = 1
+
+[map]
+size_m = [200, 300]
+cell_m = 4
+relief = "open_field"
+
+
+# A German field 40 m deep across the whole front (docs/20 §3; densities after the Alamein
+# fields, TTT: a mine every 3-10 yd in rows 5-10 yd apart, ~1 per 20-30 m²).
+[[minefield]]
+label = "German minefield"
+from = [0, 165]
+to = [200, 165]
+depth_m = 40
+side = "german"
+marked = false
+mines = [{ type = "S-mine 35", count = 100 }, { type = "Schu-mine 42", count = 100 }]
+
+# A US rifle squad in file, its head 35 m short of the field, moving through it.
+[[force]]
+unit = "us_platoon"
+layout = "squad_file"
+at = [100, 110]
+facing = "north"
+quality = "trained"
+
+[[force.timetable]]
+at_s = 0
+task = "move"
+to = [100, 260]
+formation = "file"
+fire_at_will = false
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [100, 260]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+label = "through and at rest"
+result = "attacker_took_objective"
+at_rest = { side = "attacker", after_s = 30 }
+near = { side = "attacker", within_m = 40, at_least = 3 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

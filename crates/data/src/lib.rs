@@ -16,6 +16,7 @@ use std::sync::OnceLock;
 
 pub mod bands;
 pub mod catalogue;
+pub mod engineering;
 pub mod expr;
 pub mod formed;
 pub mod mounted;
