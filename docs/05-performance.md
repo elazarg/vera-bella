@@ -1066,15 +1066,23 @@ by each model's own trajectory.
 | Pilot | Run wall time | Process CPU time | Perception wall time | Out of action, defenders / attackers | Surrenders |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Fixed-grid patches | 97.0 s | 351.1 s | 73.6 s | 82 / 94 | 71 |
-| Body tree | 139.2 s | 512.5 s | 108.2 s | 4 / 136 | 0 |
-| Body tree with exact ray memo | 132.7 s | 488.3 s | 101.7 s | 4 / 136 | 0 |
+| Body tree, initial reporting | 139.2 s | 512.5 s | 108.2 s | 4 / 136 | 0 |
+| Body tree with exact ray memo, initial reporting | 132.7 s | 488.3 s | 101.7 s | 4 / 136 | 0 |
+| Body tree with exact ray memo, orders take priority | 93.9 s | 340.0 s | 66.9 s | 0 / 90 | 0 |
 
-These runs ended with the defender holding. The body tree skips branches before listing
-their members, but the new model did more work overall on this seed. The change affects
-what observers notice, when they search and how they report. The two body-tree runs with the same reporting rule agreed on all 21 checked summary lines.
-The casualty and surrender differences do not establish which trajectory is more plausible. The fixture tests cover
-translation, rotation, screening, expiry, reports and a nearby blast. The normal replay
-entry point records the variant.
+These runs ended with the defender holding. The ray memo saved 6.4 s with the same reporting
+rule, and all 21 checked summary lines agreed. A 90 s fingerprint matched as well. The final
+change moved reports behind orders already due and deferred reports from busy leaders.
+In that run the sides fired 1,986 and zero rounds, compared with 2,201 and 388 before the
+change. Its speed reflects a different course of events. With one seed and concurrent work
+on a separate core, the comparison gives a measured example of replay latency.
+
+The same 14-person line yielded a consistent rough magnitude after translation and rotation.
+A screen blocked that magnitude for the distant observer while a closer observer kept seeing
+individuals. Other checks covered memory expiry, repeated reports and a nearby blast in the
+rear ranks. Three final default fingerprints matched for Hougoumont, Lanzerath and
+Kommerscheidt at 45 s. The normal replay entry point records the variant and logs the reports.
+Queue jobs 2824, 2829, 2834 and 2838 contain the benchmark summaries.
 
 The pilot's search cadence and visibility cutoffs remain estimates. It still uses unit
 membership to build internal bounds, processes loose people individually, and may need to
