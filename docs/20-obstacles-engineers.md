@@ -195,7 +195,7 @@ existing `events` (Detonation) and hits.
 
 ## 9. Results
 
-Runs of 2026-12-10 (`rb validate --only ...`; drills 12 runs, Omaha 4 runs at 3600 s, 1916 drill 4 runs).
+Runs of 2026-12-10 (`rb validate --only ...`; drills 12 runs, Omaha 8 runs at 3600 s on 5cf08dc with the smoke contrast of 4aa96e7, 1916 drill 4 runs).
 
 | scenario | metric | value | band | |
 |---|---|---|---|---|
@@ -209,8 +209,8 @@ Runs of 2026-12-10 (`rb validate --only ...`; drills 12 runs, Omaha 4 runs at 36
 | drill-wire-shelling-1916 | crossed_share | 1.00 | 0.75-1 (T) | ok |
 | omaha-dog-white | gap_opened | 1.00 | 0.7-1 (B) | ok |
 | omaha-dog-white | mine_casualties | 0.00 | 0-0.5 (C) | ok |
-| omaha-dog-white | crossed_s | 563 | 600-1800 (C) | MISS (early) |
-| omaha-dog-white | attacker_incapacitated | 12.5 | 0-6 (C) | MISS |
+| omaha-dog-white | crossed_s | 723 | 600-1800 (C) | ok |
+| omaha-dog-white | attacker_incapacitated | 9.9 | 0-6 (C) | MISS |
 
 What the runs show:
 
@@ -222,12 +222,13 @@ What the runs show:
 - **Omaha.**
   - Both Bangalores fire at about 63 s and the gap is always blown.
   - Mines cost nothing: the signed fields are seen and the platoon goes round them by the fold.
-  - The platoon loses about twice the historical toll. Nearly all of it comes from the single flanking MG 42, whose fire along the beach at 500-700 m is not hidden enough by two HC clouds (the 1944 grass fire and smoke were thicker).
-  - Half the platoon is at the bluff foot slightly early, but the crest pits are not taken in 3600 s: the attack stalls at the rifle pits.
+  - Trace of the casualties (before 4aa96e7): 891 of 1214 rounds of the flanking MG 42, and every one of its hits after ~370 s, went at prone men 650 m off behind the sea wall, on lines of smoke transmittance ~0.15. It was aimed fire at tracked men, not area fire: once a man was tracked he stayed seen through any smoke above SMOKE_OPAQUE whatever his range. Now a man seen through smoke needs an apparent contrast C0·T above a threshold that rises as his angular size falls (Koschmieder; Blackwell 1946 and Ricco's law; rb-senses `smoke_contrast_seen`), so a prone man is lost in thin smoke beyond ~200 m while a near one is still seen. On 5cf08dc, 8 runs: incapacitated 13.0 → 9.9, crossed_s 753 → 723, success 12.5 % → 25 %.
+  - The toll is still about 1.6 times the historical one: ~3 men a run on the open beach in the first two minutes (the MG at 570-650 m before the smoke builds, riflemen at 280-360 m) and ~3-4 on the crest from the pits' riflemen and MP 40 at 20-60 m. Packing the platoon against the wall (placement y 60-67) was tried and was worse in every metric (8 runs: incap 11.6, crossed_s 502, success 0 %), so it is not used.
+  - The attack now reaches the crest in most runs and takes the objective in about a quarter to a half of them (1,500-3,150 s). Where it holds, one German rifleman (or two) is still unhurt in a pit 40-50 m from men consolidating on the crest; nobody clears him, and the outcome needs no able defender within 120 m.
 
 Open issues:
 
-1. The Omaha casualties are too high (MG lethality at long range through smoke). The attack also stalls at the crest pits.
+1. Omaha: casualties ~9.9 against 0-6 (beach losses before the smoke builds, crest losses at the pits). The attack takes the objective in only 25-50 % of runs: the last occupied pit on the crest is not cleared, because no drill sends men from the objective to the next pit, and a rifleman who has fired all his rounds stays steady in his pit (a "go back for rounds" reflex was tried and dropped: 8 runs, success 25 → 50 %, too few to tell, and it changes every defence). The base of fire stays on the beach ~300 m from the crest.
 2. A swept lane still costs about 0.5 men a run (detector misses, lane mouth).
 3. A man probing out of believed mined ground logs a lane, and he can loop: probe out, re-enter, probe out again.
 4. Men repeat the Mines shout.
