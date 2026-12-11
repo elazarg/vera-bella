@@ -55,6 +55,9 @@ const P1916: PackFiles = &[
     ("engineering.toml", include_str!("../../../data/eras/1916/engineering.toml")),
     ("scenarios/raid-1916.toml", include_str!("../../../data/eras/1916/scenarios/raid-1916.toml")),
     ("scenarios/drill-wire-shelling-1916.toml", include_str!("../../../data/eras/1916/scenarios/drill-wire-shelling-1916.toml")),
+    ("platforms.toml", include_str!("../../../data/eras/1916/platforms.toml")),
+    ("scenarios/flers-d1-1916.toml", include_str!("../../../data/eras/1916/scenarios/flers-d1-1916.toml")),
+    ("scenarios/flers-d1-notank-1916.toml", include_str!("../../../data/eras/1916/scenarios/flers-d1-notank-1916.toml")),
 ];
 
 const NAPOLEONIC: PackFiles = &[
@@ -103,6 +106,11 @@ const P1863: PackFiles = &[
     ("org/confederate.toml", include_str!("../../../data/eras/1863/org/confederate.toml")),
     ("validation.toml", include_str!("../../../data/eras/1863/validation.toml")),
     ("scenarios/little-round-top-1863.toml", include_str!("../../../data/eras/1863/scenarios/little-round-top-1863.toml")),
+    ("cavalry.toml", include_str!("../../../data/eras/1863/cavalry.toml")),
+    ("terrain/marsh-creek.toml", include_str!("../../../data/eras/1863/terrain/marsh-creek.toml")),
+    ("scenarios/drill-vedette.toml", include_str!("../../../data/eras/1863/scenarios/drill-vedette.toml")),
+    ("scenarios/vedette-marsh-creek-1863.toml", include_str!("../../../data/eras/1863/scenarios/vedette-marsh-creek-1863.toml")),
+    ("scenarios/vedette-marsh-creek-1863-hold.toml", include_str!("../../../data/eras/1863/scenarios/vedette-marsh-creek-1863-hold.toml")),
 ];
 
 const CLASSICAL: PackFiles = &[
