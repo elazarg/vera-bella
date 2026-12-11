@@ -125,7 +125,7 @@ pursue_m = { value = 150.0, unit = "m", grade = "D", source = "the 20th Maine's 
 surrender_m = { value = 5.0, unit = "m", grade = "D", source = "a broken man gives himself up to an enemy this close: the 20th Maine took ~100 prisoners in the charge (Chamberlain's report, OR 27/1 p. 624, memory); estimate" }
 charge_pace_m = { value = 0.0, unit = "m", grade = "D", source = "the defender receives the attack at the halt" }
 cover_m = { value = 40.0, unit = "m", grade = "D", source = "as the napoleonic pack: in the woods each man used the trees and boulders at hand (Chamberlain's report; Oates 1905; memory)" }
-cover_losses = { value = 0.05, unit = "fraction", grade = "D", source = "men in the woods of 1863 went to cover early; half the napoleonic pack's 0.1, estimate" }
+cover_losses = { value = 0.01, unit = "fraction", grade = "D", source = "a defending line in the woods of 1863 went to the rocks and trees at the first losses (the 20th Maine fought from behind the boulders of the spur: Chamberlain's report, Desjardin 1995, memory); in effect the first man seen to fall within 40 m, estimate" }
 loose_k = { value = 2.0, unit = "1", grade = "D", source = "the line spread only a little behind the rocks (estimate)" }
 reform_quiet_s = { value = 60.0, unit = "s", grade = "D", source = "as the napoleonic pack" }
 words = { make_ready = 1, present = 2, fire = 3, charge = 4, halt = 5, forward = 6, fire_at_will = 7, cover = 8, form = 9 }
@@ -142,3 +142,5 @@ waver_frac = { value = 0.3, unit = "fraction", grade = "D", source = "he sees th
 form_s = { value = 6.0, unit = "s", grade = "D", source = "from 'fix bayonets' (the word to form) to the charge; estimate" }
 renew_s = { value = 240.0, unit = "s", grade = "D", source = "an attacking colonel renews the assault when his line has been halted this long and the enemy still holds: Oates's men 'five times' drove the 20th Maine's line and were driven back over about an hour and a half (Oates 1905; Chamberlain's report; memory), one assault every ~15 min at most; estimate" }
 give_up = { value = 0.45, unit = "fraction", grade = "D", source = "he no longer renews the assault when he has seen this share of his men fall: Oates ordered the retreat with ~40 % of the 15th Alabama down (Oates 1905, memory); estimate" }
+halt_m = { value = 80.0, unit = "m", grade = "D", source = "an attacking officer (captain or over companies) halts his line to open fire when the enemy is this close to him: the Alabamians fired from 40-50 yd and closer between their rushes, and from farther at first (Oates 1905; Chamberlain's report; memory); estimate" }
+stall_losses = { value = 0.06, unit = "fraction", grade = "D", source = "... or when he has seen this share of his men fall since the advance began (the push stalls under fire); estimate" }
