@@ -372,3 +372,19 @@ grade = "C"
 quote = "\"The Kuneitra Gap was dark with armor... scores of tanks were moving doggedly forward. The furthest were a thousand yards distant, the closest only fifty.\" (Rabinovich 2004; page not checked, cited as pp. 300-301)"
 why = "the top of 1500 m is beyond any range the source gives for the 9th"
 
+# ---------------------------------------------------------------------------- 1944 Brécourt
+
+[[band]]
+pack = "1944"
+scenario = "brecourt"
+metric = "attacker_incapacitated"
+label = "brecourt: US incapacitated (of 13)"
+old_lo = 2.0
+old_hi = 8.0
+lo = 1.0
+hi = 5.0
+source = "docs/39 §5: Winters' group (the scenario leaves Speirs' party out): Halls and Hill killed, Wynn wounded (battlefieldtravels; Wikipedia after Ambrose and Alexander); Winters 2004: 'the loss of only one man'. The old 4 killed, 2 wounded include Speirs' three at gun 4 (Houck, a D Co man killed, a D Co man wounded)"
+grade = "C"
+quote = "Winters (HistoryNet 2004): \"with the loss of only one man, Private John Hall, who was killed just in front of me.\" battlefieldtravels.com (paraphrase, not a quotation): Speirs lost two men killed at gun 4, Sgt Julius Houck of F Company and an unidentified D Company soldier (https://battlefieldtravels.com/battle-of-brecourt-manor/)"
+why = "the band counts the losses of a party the scenario does not model"
+

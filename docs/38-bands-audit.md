@@ -94,7 +94,20 @@ failed "less than an hour" after 1140; "by dusk had troops in Lanzerath" (p. 90)
 
 ### 3.4 Brécourt, 6 June 1944 (`brecourt`)
 
-(Written with docs/39 at the end of the audit: see the section "3.4 Brécourt" below §8.)
+The sources and the layout are in docs/39 (read it first). No long narrative (Ambrose, Winters
+2006, Alexander, Marshall's *Night Drop*) was reached as text; the contemporary DSC citation and
+Marshall's unit study were, and the excavation's public summary (Utah Beach Museum, 2026).
+
+| Band | Range | Source as cited | What the sources say | Grade | Verdict |
+|---|---|---|---|---|---|
+| attacker takes the position | 0.5-1.0 | guns 1-3 by Winters' group | later accounts (Ambrose, Winters 2006, the museum): three guns by Winters' group, the fourth by Speirs'; the DSC citation (1 July 1944): "putting out of action two guns of the battery of four ... He returned with tank support and the remaining two guns were put out of action"; Marshall (RUS 3): tanks "brought the battery under fire and destroyed it". | A (DSC), C (later) | **sound as a band**; the success condition behind it (three guns in 30 min) takes the later version and a tighter time than any source (docs/39 §6.5-6). Not a band change: a condition the coordinator should look at. |
+| US incapacitated (of 13) | 2-8 | 4 killed, 2 wounded of 13-18 | the 4 killed and 2 wounded include Speirs' party at gun 4 (Houck, a D Co man killed, a D Co man wounded), which the scenario leaves out; Winters' group: Halls and Hill killed, Wynn wounded (C); Winters 2004: "with the loss of only one man". | C | **measures something not modelled**: proposed 1-5 for Winters' group of 13. |
+| German incapacitated (of 53) | 15-40 | ~20 killed, 12 captured (Wikipedia, D) | 15 (Ambrose and Winters as cited; mvtdday) or 20 (Wikipedia; beachesofnormandy) killed, 12 prisoners, "many more injured" (mvtdday), of ~50-60; gun 4's share (Speirs) included. | C/D | **sound** (wide enough to take the gun 4 share out); the grade stays D-C until Ambrose is read. |
+| defender/attacker losses | 2-15 | ~32 German vs 6 US | 27-32 : 6 with Speirs; without him ~20-28 : 1-3. | C/D | **sound**. |
+
+Unused sourced quantities (docs/39): the covered approach "to within 50 metres of Gun #1"; a second
+MG 42 ~80 m east of gun 2; gun 1 within ~15 min of the base of fire, gun 2 by ~30 min, gun 3 at ~60
+min (a guide's reconstruction, C); an ammunition run back to Le Grand-Chemin; 12 prisoners.
 
 ### 3.5 Singling, 6 December 1944 (`singling`, half scale, "the run covers the first hour")
 
