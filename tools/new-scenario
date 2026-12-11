@@ -38,13 +38,21 @@ def load(path):
         sys.exit(f"new-scenario: {path}: {e}")
 
 
-def pack_facts(era):
-    pack = load(os.path.join(era, "pack.toml"))
-    sides = pack.get("sides") or []
-    if len(sides) < 2:
-        sys.exit(f"new-scenario: {era}/pack.toml: `sides` lists fewer than two armies")
-    armies, units, formed, roles = {}, [], [], []
-    for p in sorted(glob.glob(os.path.join(era, "org", "*.toml"))):
+def base_dir(era, base):
+    """A base pack's directory: the sibling of that name, else data/eras/<base> (docs/06 §3.10)."""
+    for d in (os.path.join(os.path.dirname(os.path.abspath(era)), base),
+              os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "eras", base)):
+        if os.path.exists(os.path.join(d, "pack.toml")):
+            return d
+    sys.exit(f"new-scenario: {era}/pack.toml: base {base!r}: no pack directory found")
+
+
+def own_facts(era):
+    """Armies, organisation tables, formed bodies, roles and weapons a pack's own files write."""
+    armies, units, formed, roles, weapons = {}, [], [], [], []
+    for p in sorted(glob.glob(os.path.join(era, "org", "*.toml"))) + [os.path.join(era, "weapons.toml")]:
+        if not os.path.exists(p):
+            continue
         d = load(p)
         for k, v in d.get("army", {}).items():
             armies[k] = v.get("side", k)
@@ -53,10 +61,45 @@ def pack_facts(era):
         for k, v in d.get("formed", {}).items():
             formed.append((k, v.get("army")))
         roles += list(d.get("role", {}).keys())
-    weapons = []
-    wp = os.path.join(era, "weapons.toml")
-    if os.path.exists(wp):
-        weapons = [w.get("name") for w in load(wp).get("weapon", []) if w.get("name")]
+        weapons += [w.get("name") for w in d.get("weapon", []) if w.get("name")]
+    return armies, units, formed, roles, weapons
+
+
+def own_facts_chain(era):
+    """own_facts of a pack and, for what it does not state, of its base chain (take/drop not applied below the first base)."""
+    armies, units, formed, roles, weapons = own_facts(era)
+    pack = load(os.path.join(era, "pack.toml"))
+    if pack.get("base"):
+        _, bu, bf, br, bw = own_facts_chain(base_dir(era, pack["base"]))
+        units += [u for u in bu if u[0] not in [x[0] for x in units]]
+        formed += [f for f in bf if f[0] not in [x[0] for x in formed]]
+        roles += [r for r in br if r not in roles]
+        weapons += [w for w in bw if w not in weapons]
+    return armies, units, formed, roles, weapons
+
+
+def pack_facts(era):
+    pack = load(os.path.join(era, "pack.toml"))
+    sides = pack.get("sides") or []
+    if len(sides) < 2:
+        sys.exit(f"new-scenario: {era}/pack.toml: `sides` lists fewer than two armies")
+    armies, units, formed, roles, weapons = own_facts(era)
+    # a pack on a base takes the base's tables it does not state, take and drop applied
+    # (armies never: a pack fields its own; docs/06 §3.10)
+    if pack.get("base"):
+        _, bu, bf, br, bw = own_facts_chain(base_dir(era, pack["base"]))
+        take, drop = pack.get("take", {}), pack.get("drop", {})
+        def pick(kind, base_names, local_names):
+            if kind in take:
+                return [n for n in take[kind]] + [n for n in local_names if n not in take[kind]]
+            keep = [n for n in base_names if n not in drop.get(kind, [])]
+            return keep + [n for n in local_names if n not in keep]
+        weapons = pick("weapon", bw, weapons)
+        roles = pick("role", br, roles)
+        names = pick("unit", [u[0] for u in bu], [u[0] for u in units])
+        units = [next(x for x in units + bu if x[0] == n) for n in names]
+        names = pick("formed", [f[0] for f in bf], [f[0] for f in formed])
+        formed = [next(x for x in formed + bf if x[0] == n) for n in names]
     orders = []
     for p in glob.glob(os.path.join(era, "scenarios", "*.toml")):
         m = re.search(r"(?m)^order\s*=\s*(\d+)", open(p, encoding="utf-8").read())

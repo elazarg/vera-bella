@@ -15,6 +15,19 @@ positions and a first run took 10-15 minutes of tool work each; the sources and 
 land cover are the rest of the hour. Every tool is `python3 -I tools/NAME --help`; scratch work
 goes in `~/.cache/rb-agents/<you>/`.
 
+0. **A new pack, only if no pack fits.** An army, theatre or year with its own equipment or
+   doctrine is a pack standing on the nearest one (docs/06 §3.10): `python3 -I tools/new-pack
+   data/eras/<id> --base <pack> [--sides a,b] [--scenario <name>]` writes `pack.toml` with
+   `base`, an army record and a doctrine stub per side (`parent = "<base>:<doctrine>"`, no key
+   of its own), an empty band file and a first wip scenario from the tables it takes (stubs in
+   `drafts/`, which the loader skips). It loads and runs as written: `tools/rbq run -q --
+   check-pack data/eras/<id>` (it prints what the pack states and what it takes), then
+   `RB_WIP=1 tools/rbq run -q -- run --pack data/eras/<id> --scenario <name>`. Then state, one by
+   one with a source each, what differs: a weapon (`[[weapon]]` of the same name replaces the
+   base's; `[take] weapon = [...]` fields only those, in that order), a doctrine key, a physique;
+   `[drop]` leaves base entries out. Never copy a base entry to change nothing. Registering it as
+   a built-in pack (two shared files: `BUILTIN` in rb-data and `crates/harness/src/packs.rs`)
+   waits until it is worth sharing; `--pack DIR` runs need none of it.
 1. **Sources (before anything else).** Two or three, graded (docs/12 §3), one kept back to test
    the result (docs/18 §4). Write down place (lat, lon of two or three named points), date, local
    clock, strengths, positions as the sources give them, and the outcome.

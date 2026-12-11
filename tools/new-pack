@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""tools/new-pack: a new era pack standing on another (docs/06 §3.10), loading and running at once.
+
+    python3 -I tools/new-pack DIR --base BASE [--title T] [--sides A,B] [--scenario NAME]
+
+DIR is the new pack's directory; its last component is the pack id (data/eras/1940-france, or a
+scratch directory). BASE is the pack it stands on: a directory beside DIR, else data/eras/BASE.
+Writes, stating nothing of its own yet:
+  DIR/pack.toml           id, title, version, `base`, `sides`, and a note of what it takes;
+  DIR/org/<army>.toml     one army record per side (armies are never inherited): the base army
+                          of the same side index lends its doctrine name, grenade and smoke
+                          grenade, marked TODO;
+  DIR/doctrine/<army>.toml a doctrine stub per army: `parent = "BASE:<doctrine>"`, a name, no key:
+                          every number is the base's until a source gives this army's;
+  DIR/validation.toml     an empty band file;
+  DIR/scenarios/NAME.toml (--scenario, default `first-contact`) by tools/new-scenario, from the
+                          tables the pack takes from its base; its band and write-up stubs in
+                          DIR/drafts/ (not read by the loader).
+Then: `tools/rbq run -q -- check-pack DIR` and `tools/rbq run -q -- run --pack DIR --scenario NAME`
+(RB_WIP=1 for the wip scenario). The steps after it are docs/11 §0.
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+import tomllib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def load(path):
+    with open(path, "rb") as f:
+        return tomllib.load(f)
+
+
+def base_dir(new_dir, base):
+    for d in (os.path.join(os.path.dirname(os.path.abspath(new_dir)), base), os.path.join(HERE, "..", "data", "eras", base)):
+        if os.path.exists(os.path.join(d, "pack.toml")):
+            return os.path.normpath(d)
+    sys.exit(f"new-pack: base {base!r}: no directory {os.path.dirname(os.path.abspath(new_dir))}/{base} and no data/eras/{base}")
+
+
+def armies_of(d):
+    """Army records of a pack directory and, for a pack on a base, nothing more (armies are not inherited)."""
+    out = {}
+    for root, _, files in os.walk(d):
+        rel = os.path.relpath(root, d)
+        if rel.split(os.sep)[0] in ("scenarios", "terrain", "drafts"):
+            continue
+        for f in sorted(files):
+            if f.endswith(".toml"):
+                out.update(load(os.path.join(root, f)).get("army", {}))
+    return out
+
+
+def base_units(d):
+    """Organisation tables a pack takes from its base chain and writes itself: {unit: army}."""
+    out = {}
+    p = load(os.path.join(d, "pack.toml"))
+    if p.get("base"):
+        dropped = set(p.get("drop", {}).get("unit", []))
+        taken = p.get("take", {}).get("unit")
+        for k, v in base_units(base_dir(d, p["base"])).items():
+            if k not in dropped and (taken is None or k in taken):
+                out[k] = v
+    for root, _, files in os.walk(d):
+        if os.path.relpath(root, d).split(os.sep)[0] in ("scenarios", "terrain", "drafts"):
+            continue
+        for f in files:
+            if f.endswith(".toml"):
+                out.update({k: v.get("army") for k, v in load(os.path.join(root, f)).get("unit", {}).items()})
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="new-pack", description=__doc__.split("\n")[0], epilog=__doc__.split("\n", 2)[2],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("dir", help="the new pack's directory; its name is the pack id")
+    ap.add_argument("--base", required=True, help="the pack it stands on")
+    ap.add_argument("--title", default=None)
+    ap.add_argument("--sides", help="army ids by side index, comma-separated (default: the base's)")
+    ap.add_argument("--scenario", default="first-contact", help="name of the first scenario (default first-contact)")
+    a = ap.parse_args()
+    d = a.dir.rstrip("/")
+    pid = os.path.basename(d)
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", pid):
+        sys.exit("new-pack: the directory name is the pack id: lower-case letters and digits, words joined by hyphens")
+    if os.path.exists(os.path.join(d, "pack.toml")):
+        sys.exit(f"new-pack: {d}/pack.toml exists")
+    bd = base_dir(d, a.base)
+    bp = load(os.path.join(bd, "pack.toml"))
+    if bp.get("id") != a.base:
+        sys.exit(f"new-pack: {bd}/pack.toml has id {bp.get('id')!r}, not {a.base!r}")
+    bsides = bp.get("sides") or []
+    sides = a.sides.split(",") if a.sides else list(bsides)
+    if len(sides) < 2:
+        sys.exit("new-pack: two sides at least (--sides A,B)")
+    barmies = armies_of(bd)
+    title = a.title or f"TODO: armies, theatre and years of pack {pid}"
+    # the base's organisation tables of armies this pack does not field cannot load here
+    foreign = sorted(k for k, army in base_units(bd).items() if army not in sides)
+    drop = f"""
+# The base's organisation tables of armies this pack does not field (an army is never inherited).
+[drop]
+unit = [{", ".join(f'"{u}"' for u in foreign)}]
+""" if foreign else ""
+
+    os.makedirs(os.path.join(d, "org"), exist_ok=True)
+    os.makedirs(os.path.join(d, "doctrine"), exist_ok=True)
+    with open(os.path.join(d, "pack.toml"), "w") as f:
+        f.write(f'''# Era pack {pid}: TODO what it covers (armies, theatre, years, scale) and its main sources.
+#
+# Stands on the {a.base} pack (docs/06 §3.10): every weapon, role, load, physique, default,
+# model parameter and doctrine key not stated in this pack's files is the {a.base} pack's entry,
+# with its grade and source. State here only what differs with a source of its own (docs/27
+# §1.3). To field only some of the base's weapons, in an order of your own (the order is the
+# type id): `[take] weapon = [...]`; to leave base entries out: `[drop] unit = [...]`.
+# `rb check-pack DIR` prints what the pack states and what it takes; `--origins` lists each.
+
+id = "{pid}"
+title = "{title}"
+version = 1
+base = "{a.base}"
+
+# The army of each scenario side, by side index (armies are the pack's own: org/).
+sides = [{", ".join(f'"{s}"' for s in sides)}]
+{drop}''')
+    for i, s in enumerate(sides):
+        ba = barmies.get(bsides[i]) if i < len(bsides) else None
+        ba = ba or next(iter(barmies.values()), {})
+        bdoc = ba.get("doctrine", "TODO")
+        with open(os.path.join(d, "org", f"{s}.toml"), "w") as f:
+            f.write(f'''# Army record of side {i} (`{s}`). TODO: its name, and its grenades when they are not the
+# base army's. Organisation tables are the base's (`[unit.*]`) unless stated here.
+
+[army.{s}]
+name = "{s.capitalize()}"   # TODO
+doctrine = "{s}"
+grenade = "{ba.get("grenade", "")}"   # TODO: the {a.base} {bsides[i] if i < len(bsides) else ""} army's grenade until this army's is entered
+smoke = "{ba.get("smoke", "")}"   # TODO: as grenade
+''')
+        with open(os.path.join(d, "doctrine", f"{s}.toml"), "w") as f:
+            f.write(f'''# Doctrine of `{s}`: the {a.base} pack's `{bdoc}` doctrine (parent), key by key with its grades
+# and sources. State a key here only with a source for this army (docs/27 §1.3); `drop = [...]`
+# leaves a sub-table of the parent out (the code's defaults then apply).
+
+[doctrine.{s}]
+parent = "{a.base}:{bdoc}"
+name = "{s.capitalize()} (TODO: army and year)"
+''')
+    with open(os.path.join(d, "validation.toml"), "w") as f:
+        f.write(f"# Validation bands of the {pid} pack (docs/03 §4), read by `rb validate --pack DIR`. Bands are\n# added with the claim record of docs/18 §7 (never inherited from the base).\n")
+    print(f"wrote {d}/pack.toml, org/, doctrine/, validation.toml (base {a.base} from {bd})")
+    # the band stub and the write-up stub go to drafts/ (not part of the pack: the loader skips it)
+    os.makedirs(os.path.join(d, "drafts"), exist_ok=True)
+    r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "new-scenario"), d, a.scenario,
+                        "--bands-out", os.path.join(d, "drafts", f"{a.scenario}.bands.toml"), "--writeup-out", os.path.join(d, "drafts", f"{a.scenario}.writeup.md")])
+    if r.returncode:
+        sys.exit(r.returncode)
+    print(f"next: tools/rbq run -q -- check-pack {os.path.abspath(d)}\n      RB_WIP=1 tools/rbq run -q -- run --pack {os.path.abspath(d)} --scenario {a.scenario}")
+
+
+if __name__ == "__main__":
+    main()

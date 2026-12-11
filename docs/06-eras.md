@@ -697,6 +697,67 @@ others. Invalid input, through the same code: `take.weapon = ["M1 rifel"]` (name
 `base = "1863"` in napoleonic while 1863 stands on napoleonic (a cycle), a local `[[weapon]]`
 replacing a keyed entry (shape). The unit tests in `crates/data/src/inherit.rs` run each.
 
+**As built (2026-12-11, D1).** `crates/data/src/inherit.rs` (`resolve`, `Origin`, `dump`,
+`summary`; unit tests for resolution, override in place, `take` order, `drop`, a chain of three,
+doctrines on a base doctrine, every error above, and identity without a base) and
+`crates/data/src/lib.rs` (`base`, `Pack::from_files_in` with a `FindBase`, `Pack::{base,
+base_from, local, origins, doctrine_key_from}`, the sibling-or-built-in lookup of `from_dir`,
+`"pack:id"` parents and `drop` in `resolve_doctrine`). `rb check-pack` prints a `base` line for a
+pack on a base; `rb check-pack DIR --dump | --origins`; `rb doctrine-diff` marks a key a pack takes
+from its base `pack/doctrine<base` and `--tsv` has a `from` column. A kind the pack takes none of
+and does not write is left out of the resolved root, as if the base had none. Proof of no change
+for the packs without a base: the root is the files' root by construction (test
+`no_base_is_identity`), the hash is computed as before, and `rb fingerprint` of two scenarios of
+each built-in pack against HEAD is identical (docs/27 §7, D1).
+
+Converted, each an exact refactor (`check-pack --dump` before and after: the same lines but the
+`source` text of the entries that were copies, which is now the base's; then `rb fingerprint`
+of the pack's scenarios, built-in against `--pack` the converted directory: identical):
+
+| Pack | Base | Lines (TOML but scenarios) | Entries / numbers stated by the pack | Taken from the base |
+|---|---|---|---|---|
+| 1943-pacific | 1944 | 582 -> 180 | 76 / 244 -> 6 / 32 (Type 38, Type 96, Type 97, the Japanese doctrine, the US doctrine's name) | 71 entries, 212 numbers: 4 weapons, 2 grenades, 22 roles, 9 load entries, 3 physiques, 30 defaults, the US doctrine |
+| 1863 | napoleonic | 941 -> 832 | 67 / 328 -> 49 / 249 | 19 entries, 79 numbers: 16 roles, 2 parameters, the 68 open-order lines of the Union doctrine equal to the napoleonic one |
+
+**A new pack on a base in one step:** `python3 -I tools/new-pack data/eras/<id> --base <pack>
+[--sides a,b]` (docs/11 §0 step 0) writes `pack.toml` with `base` (and a `[drop] unit` of the
+base's organisation tables of armies it does not field), an army record and a doctrine stub per
+side (`parent = "<base>:<doctrine>"`, no number of its own), an empty band file and a first wip
+scenario by `tools/new-scenario`, which now reads the tables a pack takes from its base. Tried on
+a scratch `1940-france --base 1944 --sides french,german`: 0.7 s to write, `rb check-pack` ok in
+0.4 s (states 3 entries and 0 numbers, takes 146 entries and 3,322 numbers; the scenario builds
+with 36 men).
+
+What the conversions show: the Pacific pack states 32 numbers of its own, all Japanese equipment
+or doctrine; everything else was 1944's. The 1863 pack's copies were smaller (the roles and the
+"not used" open-order keys); its defaults, physique and drill are its own.
+
+**Recipes for the packs not converted here** (their owners convert them; each conversion is
+proven like the two above: `rb check-pack DIR --dump` before and after, `diff`, then
+`rb fingerprint` of their scenarios). Counted with a script over the TOML (2026-12-11):
+
+- **1973 on 1944** (A2). Goes: `org/roles.toml` (22 roles, 6 load roles, `[load]` equal to
+  1944's: 133 lines), the three `[physique.*]` tables in `pack.toml` (equal); in
+  `doctrine/israel.toml` the lines equal to 1944 `us` (90 of 158 key lines exactly, 118 when only
+  the source text differs: the "carried over" lines), with `parent = "1944:us"`; in
+  `[defaults.weapon]`, `.frag`, `.smoke` the 9 fields equal to 1944's (17 more differ only in
+  their source: decide whether the 1973 source is a statement of its own). Stays: every weapon
+  (M1919A4 differs from 1944's; the rest are new), rounds, platforms, munitions, throwables,
+  Syria. Needs `[take]` (or `[drop]`) for what 1944 has and 1973 does not field: `unit = []`,
+  `tool = []`, `mine = []`, `shell_cut = []`, `wire = []`, `doctrine` (drop `us`, `german`),
+  and `weapon`, `throwable`, `munition`, `round`, `platform` as the 1973 lists in their order
+  (the order is the type id). The Israeli doctrine's sub-tables the 1944 `us` has and Israel does
+  not (if any): `drop` in the doctrine.
+- **1991 on 1973** (E7). Goes: `org/roles.toml` (133 lines), the physique, `[defaults.weapon]`,
+  `.frag`, `.smoke` (all equal to 1973's), the weapons AKM and PKT, the four throwables, the
+  BMP-1 and its round 73 mm HEAT PG-15V (equal entries), and in `doctrine/us.toml` 146 of 158 key
+  lines (152 when only the source differs) with `parent = "1973:israel"`. Stays: M240, M2HB,
+  M16A2, the M1A1, Bradley, T-72M1 and their rounds, Iraq. `[take] weapon = ["AKM", "PKT", "M240",
+  "M2HB", "M16A2"]`, `throwable` the four, `round` and `platform` in the 1991 order (the BMP-1 and
+  PG-15V last), `munition = []`; `[drop] doctrine = ["israel", "syria"]` (the Iraqi doctrine's
+  parent becomes the 1991 `us` or `"1973:syria"`, as its sources say). A chain: 1991 on 1973 on
+  1944 works; what 1991 takes through 1973 reports the pack that wrote it.
+
 ## 4. Migration plan
 
 Each step must leave `rb batch --scenario all --runs 8` identical (apart from the build hash, timing and thread ids) and all tests passing, unless the step says otherwise. Steps 0–6 are pure refactors; 7–9 change interfaces with 1944 weights equal to today's; 10–12 add mechanisms.
