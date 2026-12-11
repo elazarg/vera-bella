@@ -427,7 +427,8 @@ impl Rider {
     /// move to strike the nearest enemy body believed ahead (within `guide_cone_rad` of `facing`
     /// and `trot_m`): the body is the men within `guide_gap_m` of one another, grown from the
     /// nearest; a body narrower than the front is struck at its middle, a wider one with the
-    /// least move that puts the whole front on it. None when no one is seen there.
+    /// least move that puts the whole front on it; never closer than two files to friends abreast.
+    /// None when no one is seen there.
     fn guide(d: &Drill, obs: &Observation, a: V2, facing: f64) -> Option<f64> {
         let side = obs.me.side;
         let fwd = V2::from_angle(facing);
@@ -451,7 +452,18 @@ impl Rider {
         for (p, _) in pts.iter().zip(&body).filter(|x| *x.1) { let y = (*p - a).dot(left); lo = lo.min(y); hi = hi.max(y); }
         let n = obs.billet.member_roles.iter().filter(|x| x.1 == Billet::Rifleman).count();
         let h = (n.div_ceil(2).max(1) as f64 - 1.0) / 2.0 * d.file_m;
-        Some(if hi - lo <= 2.0 * h { (lo + hi) / 2.0 } else { 0.0f64.clamp(lo + h, hi - h) })
+        let want = if hi - lo <= 2.0 * h { (lo + hi) / 2.0 } else { 0.0f64.clamp(lo + h, hi - h) };
+        // Not into the squadron (or any friends) abreast: the front keeps an interval of two
+        // files from friends of other units seen beside it in the last few seconds.
+        let (mut room_l, mut room_r) = (f64::INFINITY, f64::INFINITY);
+        let gap = 2.0 * d.file_m;
+        for f in obs.belief.friends.iter().filter(|f| obs.t - f.at < 5.0 && f.status != rb_core::belief::FriendStatus::Down && !obs.billet.unit_members.contains(&f.who)) {
+            let v = f.pos - a;
+            if v.dot(fwd).abs() > 15.0 { continue }
+            let y = v.dot(left);
+            if y > h { room_l = room_l.min(y - h - gap); } else if y < -h { room_r = room_r.min(-y - h - gap); }
+        }
+        Some(want.clamp(-room_r.max(0.0), room_l.max(0.0)))
     }
 
     /// Enemy men believed up close round him on any side (the mêlée), with range.
