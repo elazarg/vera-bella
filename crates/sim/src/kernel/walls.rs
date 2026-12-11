@@ -11,14 +11,23 @@
 //! footprint he goes no faster than `Terrain::climb_cap` (the climbing time) when heading into
 //! it, and he cannot step onto a wall that cannot be climbed. This is the body finding its way round what is in front
 //! of it; controllers keep choosing destinations as before and need not know about walls.
+//!
+//! On a map with walls a man cannot climb (docs/36): a destination inside such a wall's
+//! footprint (a formation place that falls on a rock or in a house) is taken to mean the nearest
+//! point outside it, where he stops; while he follows a route he goes straight for the waypoint
+//! after the next as soon as the way to it is clear (no wall crossed, no footprint entered), and
+//! he replans at once when the leg in front of him is blocked (pushed off his line by a comrade,
+//! a vehicle, or his own overshoot at a corner).
 use super::Sim;
 use rb_core::geom::{point_segment, seg_intersect};
-use rb_core::nav::{crosses_wall, NavGraph};
+use rb_core::nav::{crosses_wall, leg_blocked, outside, walk_cost, NavGraph};
 use rb_core::terrain::Terrain;
 use rb_core::{Time, V2};
 
 /// A route is replanned at least this often, s (he may have been held up or turned aside).
 const REPLAN_S: f64 = 2.0;
+/// A route whose next leg is blocked is replanned, but not more often than this, s.
+const REPLAN_BLOCKED_S: f64 = 0.5;
 /// A destination that moved more than this replans the route, m.
 const REPLAN_MOVE_M: f64 = 1.0;
 /// A waypoint within this distance is reached, m (over a step at a rush, 0.42 m).
@@ -53,30 +62,50 @@ impl Sim {
     pub(super) fn wall_waypoint(&mut self, i: usize, pos: V2, dest: V2) -> Option<V2> {
         let (t, now) = (&self.w.terrain, self.w.t);
         let may_stop_short = self.w.persons[i].carrying.is_none();
+        let solid = t.has_unclimbable();
         let nav = &mut self.walls;
         if nav.graph.as_ref().is_none_or(|g| !g.current(t)) {
             nav.graph = Some(NavGraph::new(t));
             nav.routes.iter_mut().for_each(|r| *r = None);
         }
         if nav.routes.len() <= i { nav.routes.resize(i + 1, None); }
-        let stale = match &nav.routes[i] {
+        let mut stale = match &nav.routes[i] {
             None => true,
             Some(r) => r.dest.dist(dest) > REPLAN_MOVE_M || r.version != t.version || now - r.at >= REPLAN_S || (r.short && !may_stop_short),
         };
+        // The leg in front of him blocked by a wall he cannot climb: replan now.
+        if !stale && solid {
+            let r = nav.routes[i].as_ref().unwrap();
+            if now - r.at >= REPLAN_BLOCKED_S && pos.dist(r.wps[0]) >= WAYPOINT_M && leg_blocked(t, pos, r.wps[0]) { stale = true; }
+        }
         if stale {
+            // A destination inside a wall he cannot climb: the nearest point outside it.
+            let inner = if solid { outside(t, dest) } else { None };
+            let goal = inner.unwrap_or(dest);
             let g = nav.graph.as_mut().unwrap();
-            let route = g.route(t, pos, dest);
-            let extra = route.as_ref().map_or(f64::INFINITY, |r| r.1 - pos.dist(dest));
+            // With walls he cannot climb, a place he cannot reach is approached as near as he can.
+            let (route, nearest) = if solid {
+                let (wps, c, reached) = g.route_near(t, pos, goal);
+                if reached { (Some((wps, c)), None) } else { (None, Some(wps)) }
+            } else { (g.route(t, pos, goal), None) };
+            let extra = route.as_ref().map_or(f64::INFINITY, |r| r.1 - pos.dist(goal));
             let near = if may_stop_short && extra > SHORT_M { near_side(t, pos, dest) } else { None };
-            let (wps, short) = match (near, route) {
-                (Some(p), _) => (vec![p], true),
-                (None, Some(r)) => (r.0, false),
-                (None, None) => (vec![dest], false),
+            let (wps, short) = match (near, route, nearest) {
+                (Some(p), _, _) => (vec![p], true),
+                (None, Some(r), _) => (r.0, inner.is_some()),
+                (None, None, Some(w)) if !w.is_empty() => (w, true),
+                (None, None, Some(_)) => (vec![pos], true),
+                (None, None, None) => (vec![goal], false),
             };
             nav.routes[i] = Some(Route { dest, version: t.version, at: now, wps, short });
         }
         let r = nav.routes[i].as_mut().unwrap();
-        while r.wps.len() > 1 && pos.dist(r.wps[0]) < WAYPOINT_M { r.wps.remove(0); }
+        // (with walls he cannot climb, only if the way on from here is clear: not round a corner)
+        while r.wps.len() > 1 && pos.dist(r.wps[0]) < WAYPOINT_M && !(solid && leg_blocked(t, pos, r.wps[1])) { r.wps.remove(0); }
+        // Straight for the next waypoint but one when the way to it is clear.
+        if solid {
+            while r.wps.len() > 1 && walk_cost(t, pos, r.wps[1]) <= pos.dist(r.wps[1]) { r.wps.remove(0); }
+        }
         if r.short && pos.dist(r.wps[0]) < WAYPOINT_M { return None }
         Some(r.wps[0])
     }

@@ -31,6 +31,8 @@ pub struct WallGrid {
     ids: Vec<u32>,
     /// Largest half thickness of any wall, m.
     pub max_half_thickness_m: f64,
+    /// Is any wall one a man cannot climb (`Wall::climb_s` None)?
+    pub unclimbable: bool,
     /// Per wall: bounding box (min x, min y, max x, max y), widened by 1 µm.
     bb: Vec<[f64; 4]>,
     /// Ground and vegetation tops per block of cells, for skipping sight-line samples.
@@ -111,12 +113,13 @@ impl WallGrid {
         let inv = 1.0 / CELL_M;
         let nx = (((hi.x - lo.x) * inv) as usize + 1).min(4096);
         let ny = (((hi.y - lo.y) * inv) as usize + 1).min(4096);
-        let mut g = WallGrid { n: walls.len(), x0: lo.x, y0: lo.y, inv, nx, ny, start: vec![0; nx * ny + 1], ids: vec![], max_half_thickness_m: 0.0, bb: vec![], blocks: BlockTops::default() };
+        let mut g = WallGrid { n: walls.len(), x0: lo.x, y0: lo.y, inv, nx, ny, start: vec![0; nx * ny + 1], ids: vec![], max_half_thickness_m: 0.0, unclimbable: false, bb: vec![], blocks: BlockTops::default() };
         const EPS: f64 = 1e-6;
         g.bb = walls.iter().map(|w| [w.a.x.min(w.b.x) - EPS, w.a.y.min(w.b.y) - EPS, w.a.x.max(w.b.x) + EPS, w.a.y.max(w.b.y) + EPS]).collect();
         let mut cells: Vec<Vec<u32>> = vec![vec![]; nx * ny];
         for (i, w) in walls.iter().enumerate() {
             g.max_half_thickness_m = g.max_half_thickness_m.max(0.5 * w.thickness_m);
+            g.unclimbable |= w.climb_s().is_none();
             let (wl, wh) = (V2::new(w.a.x.min(w.b.x), w.a.y.min(w.b.y)), V2::new(w.a.x.max(w.b.x), w.a.y.max(w.b.y)));
             let (i0, j0, i1, j1) = g.cell_range(wl, wh);
             for j in j0..=j1 { for k in i0..=i1 { cells[j * nx + k].push(i as u32); } }
@@ -142,6 +145,29 @@ impl WallGrid {
         }
         let nx = self.nx;
         gather(self, (j0..=j1).flat_map(|j| (i0..=i1).map(move |k| j * nx + k)), out);
+    }
+
+    /// Candidate walls within `r` of a segment a→b, ascending, into `out` (`r` < `CELL_M`): the
+    /// rows within `r` of its y extent, each the cells of the segment's x extent over that row
+    /// widened by `r`, then by one cell.
+    fn collect_segment_r(&self, a: V2, b: V2, r: f64, out: &mut Vec<u32>) {
+        let (j0, j1) = (self.cj(a.y.min(b.y) - r), self.cj(a.y.max(b.y) + r));
+        let (xlo, xhi) = (a.x.min(b.x), a.x.max(b.x));
+        let dy = b.y - a.y;
+        let rows = (j0..=j1).flat_map(|j| {
+            let (ylo, yhi) = (self.y0 + j as f64 / self.inv - r, self.y0 + (j + 1) as f64 / self.inv + r);
+            let (mut x0, mut x1) = (xlo, xhi);
+            if dy.abs() > 1e-9 {
+                let ta = ((ylo - a.y) / dy).clamp(0.0, 1.0);
+                let tb = ((yhi - a.y) / dy).clamp(0.0, 1.0);
+                let (p, q) = (a.x + (b.x - a.x) * ta, a.x + (b.x - a.x) * tb);
+                x0 = p.min(q); x1 = p.max(q);
+            }
+            let (i0, i1) = (self.ci(x0 - r).saturating_sub(1), (self.ci(x1 + r) + 1).min(self.nx - 1));
+            let nx = self.nx;
+            (i0..=i1).map(move |k| j * nx + k)
+        });
+        gather(self, rows, out);
     }
 
     /// Candidate walls a segment a→b can cross, ascending, into `out`: for each grid row the
@@ -250,6 +276,24 @@ impl Terrain {
         SCRATCH.set(v);
     }
 
+    /// Visit, in ascending index, every wall whose line may come within `r` of the segment a→b
+    /// (a superset; `r` under the grid cell). For tests against a wall's footprint (`crate::nav`).
+    pub fn for_walls_near_segment(&self, a: V2, b: V2, r: f64, mut f: impl FnMut(usize, &Wall)) {
+        let g = &self.wall_grid;
+        if !g.valid(&self.walls) { for (i, w) in self.walls.iter().enumerate() { f(i, w) } return }
+        if g.n <= LINEAR_SEGMENT_MAX {
+            let (x0, y0, x1, y1) = (a.x.min(b.x) - r, a.y.min(b.y) - r, a.x.max(b.x) + r, a.y.max(b.y) + r);
+            for (i, bb) in g.bb.iter().enumerate() {
+                if bb[0] <= x1 && bb[2] >= x0 && bb[1] <= y1 && bb[3] >= y0 { f(i, &self.walls[i]) }
+            }
+            return;
+        }
+        let mut v = SCRATCH.take();
+        g.collect_segment_r(a, b, r, &mut v);
+        for &i in &v { f(i as usize, &self.walls[i as usize]) }
+        SCRATCH.set(v);
+    }
+
     /// Like `for_walls_crossing`, stopping early when `f` returns true; returns whether it did.
     pub fn any_wall_crossing(&self, a: V2, b: V2, mut f: impl FnMut(usize, &Wall) -> bool) -> bool {
         let g = &self.wall_grid;
@@ -266,6 +310,11 @@ impl Terrain {
     }
 
     /// Largest half thickness of any wall, m (for conservative query radii).
+    /// Is any wall one a man on foot cannot climb?
+    pub fn has_unclimbable(&self) -> bool {
+        if self.wall_grid.valid(&self.walls) { self.wall_grid.unclimbable } else { self.walls.iter().any(|w| w.climb_s().is_none()) }
+    }
+
     pub fn max_wall_half_thickness(&self) -> f64 {
         if self.wall_grid.valid(&self.walls) { self.wall_grid.max_half_thickness_m } else { self.walls.iter().fold(0.0, |m, w| m.max(0.5 * w.thickness_m)) }
     }

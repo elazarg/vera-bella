@@ -1,15 +1,23 @@
-//! Routes on foot round and over walls (docs/09 WP 3.2), for maps with
+//! Routes on foot round and over walls (docs/09 WP 3.2, docs/36), for maps with
 //! `TerrainRules::walls_block`.
 //!
-//! The graph's nodes stand at the ends of every wall segment, on both sides, just clear of its
-//! footprint: an end is a gap (gates and ports are cut by splitting walls) or the end of a wall
-//! one can walk round. An edge is the straight line between two points; its cost is its length
-//! plus `CLIMB_COST_M_PER_S` for each second of climbing over the walls it crosses (infinite
-//! for a wall that cannot be climbed). A* from the man to his destination over these nodes gives
-//! the cheapest mix of walking to a gap and climbing. Edge costs are computed when first needed
-//! and kept while the map is unchanged (`Terrain::version`).
+//! A wall is a rectangle on the ground, its footprint (`Wall::on_foot`: the segment, the
+//! thickness plus `FOOT_MARGIN_M` either side, square ends). A wall a man can climb is crossed
+//! where a route crosses its line, at the cost of climbing it. A wall he cannot climb is an
+//! obstacle with area: no leg of a route may enter its footprint (`leg_blocked`), so a thick
+//! wall met end-on, the corners of a closed outline and the junctions of walls are honoured,
+//! and a man following a leg does not snag on a corner.
+//!
+//! The graph's nodes stand just clear of the corners of every wall's footprint (on both sides
+//! of each end): an end is a gap (gates and ports are cut by splitting walls) or the end of a
+//! wall one can walk round. An edge is the straight line between two points; its cost is its
+//! length plus `CLIMB_COST_M_PER_S` for each second of climbing over the walls it crosses
+//! (infinite if it enters the footprint of a wall that cannot be climbed). A* from the man to
+//! his destination over these nodes (a visibility graph) gives the cheapest mix of walking to a
+//! gap and climbing. Edge costs are computed when first needed and kept while the map is
+//! unchanged (`Terrain::version`).
 use crate::geom::{seg_intersect, V2};
-use crate::terrain::Terrain;
+use crate::terrain::{Terrain, Wall, FOOT_MARGIN_M};
 
 /// Metres of walking one second of climbing is worth to a man choosing between a gap and the
 /// wall in front of him: twice his walking pace, for the effort and for being stuck on top of a
@@ -21,19 +29,95 @@ const NODE_OUT_M: f64 = 0.25;
 /// Node offset past the end of a wall, m (inside a gap: ports are 1.2 m, so under half of that).
 const NODE_ALONG_M: f64 = 0.3;
 
-/// Cost of the straight walk a→b: length plus the climbing it needs (infinite if a wall on the
-/// way cannot be climbed).
+/// The parameter interval [t0, t1] of the segment p→q inside the rectangle of wall `w` with
+/// half width `half` (along the segment only, square ends), or None. With `half` the wall's
+/// half thickness plus half a hull's width it is the test for a vehicle's leg (docs/36 §8).
+pub fn rect_span(w: &Wall, p: V2, q: V2, half: f64) -> Option<(f64, f64)> {
+    let d = w.b - w.a;
+    let len = d.len();
+    if len < 1e-6 { return None }
+    let u = d * (1.0 / len);
+    let n = u.perp();
+    let (ps, pd) = ((p - w.a).dot(u), (p - w.a).dot(n));
+    let (vs, vd) = ((q - p).dot(u), (q - p).dot(n));
+    let (mut t0, mut t1) = (0.0f64, 1.0f64);
+    for (x0, v, lo, hi) in [(ps, vs, 0.0, len), (pd, vd, -half, half)] {
+        if v.abs() < 1e-12 {
+            if x0 <= lo || x0 >= hi { return None }
+        } else {
+            let (a, b) = ((lo - x0) / v, (hi - x0) / v);
+            let (a, b) = if a < b { (a, b) } else { (b, a) };
+            t0 = t0.max(a);
+            t1 = t1.min(b);
+            if t0 >= t1 { return None }
+        }
+    }
+    Some((t0, t1))
+}
+
+/// Does the leg p→q enter the footprint of wall `w`, which he cannot climb? A leg that starts
+/// in the margin beside it (he walks along it, or away) is blocked only if it reaches its
+/// thickness; one that starts in its thickness (placed there) is not: he gets off.
+fn enters(w: &Wall, p: V2, q: V2) -> bool {
+    let Some((t0, _)) = rect_span(w, p, q, w.foot_half_m()) else { return false };
+    if t0 > 1e-9 { return true }
+    let core = 0.5 * w.thickness_m;
+    match rect_span(w, p, q, core) {
+        None => false,
+        Some((c0, _)) => c0 > 1e-9,
+    }
+}
+
+/// Does the straight walk p→q enter the footprint of a wall that cannot be climbed?
+pub fn leg_blocked(t: &Terrain, p: V2, q: V2) -> bool {
+    let r = t.max_wall_half_thickness() + FOOT_MARGIN_M;
+    let mut out = false;
+    t.for_walls_near_segment(p, q, r, |_, w| {
+        if !out && w.climb_s().is_none() && enters(w, p, q) { out = true; }
+    });
+    out
+}
+
+/// Cost of the straight walk a→b: length plus the climbing it needs (infinite if it enters the
+/// footprint of a wall that cannot be climbed).
 pub fn walk_cost(t: &Terrain, a: V2, b: V2) -> f64 {
     let mut climb = 0.0;
+    let mut blocked = false;
     t.for_walls_crossing(a, b, |_, w| {
-        if seg_intersect(a, b, w.a, w.b).is_some() { climb += w.climb_s().unwrap_or(f64::INFINITY); }
+        if let Some(s) = w.climb_s() { if seg_intersect(a, b, w.a, w.b).is_some() { climb += s; } }
     });
-    a.dist(b) + CLIMB_COST_M_PER_S * climb
+    if t.has_unclimbable() { blocked = leg_blocked(t, a, b); }
+    if blocked { f64::INFINITY } else { a.dist(b) + CLIMB_COST_M_PER_S * climb }
 }
 
 /// Does the straight walk a→b cross any wall?
 pub fn crosses_wall(t: &Terrain, a: V2, b: V2) -> bool {
     t.any_wall_crossing(a, b, |_, w| seg_intersect(a, b, w.a, w.b).is_some())
+}
+
+/// The nearest point to `p` outside the footprint of every wall that cannot be climbed, if `p`
+/// is in one (a destination in a rock or a house): out across the nearer face, or past the
+/// nearer end, whichever is shorter, `NODE_OUT_M` clear. None if `p` is in none.
+pub fn outside(t: &Terrain, p: V2) -> Option<V2> {
+    let r = t.max_wall_half_thickness() + FOOT_MARGIN_M;
+    let mut q = p;
+    let mut moved = false;
+    for _ in 0..4 {
+        let mut hit: Option<Wall> = None;
+        t.for_walls_near(q, r, |_, w| { if hit.is_none() && w.climb_s().is_none() && w.on_foot(q) { hit = Some(w.clone()); } });
+        let Some(w) = hit else { break };
+        let len = w.a.dist(w.b);
+        let u = (w.b - w.a) * (1.0 / len);
+        let n = u.perp();
+        let (s, d) = ((q - w.a).dot(u), (q - w.a).dot(n));
+        let h = w.foot_half_m() + NODE_OUT_M;
+        let opts = [(h - d.abs(), q + n * ((if d >= 0.0 { 1.0 } else { -1.0 }) * h - d)), (s + NODE_ALONG_M, q - u * (s + NODE_ALONG_M)), (len - s + NODE_ALONG_M, q + u * (len - s + NODE_ALONG_M))];
+        let best = opts.iter().filter(|o| t.contains(o.1)).fold(None::<(f64, V2)>, |b, o| if b.is_none_or(|b| o.0 < b.0) { Some(*o) } else { b });
+        let Some((_, nq)) = best else { break };
+        q = nq;
+        moved = true;
+    }
+    moved.then_some(q)
 }
 
 /// The route graph of one version of a map.
@@ -83,8 +167,16 @@ impl NavGraph {
     /// The cheapest route from `from` to `to`: its waypoints after `from`, ending with `to`, and
     /// its cost. `[to]` when the straight walk is the cheapest; None when no route exists.
     pub fn route(&mut self, t: &Terrain, from: V2, to: V2) -> Option<(Vec<V2>, f64)> {
+        let (wps, cost, reached) = self.route_near(t, from, to);
+        reached.then_some((wps, cost))
+    }
+
+    /// As `route`, and when `to` cannot be reached (inside a closed outline, beyond walls he
+    /// cannot climb with no way round on the map), the route to the reachable node nearest it
+    /// (empty if none is nearer than `from`) with `false`.
+    pub fn route_near(&mut self, t: &Terrain, from: V2, to: V2) -> (Vec<V2>, f64, bool) {
         let direct = walk_cost(t, from, to);
-        if direct == from.dist(to) { return Some((vec![to], direct)) }
+        if direct == from.dist(to) { return (vec![to], direct, true) }
         let n = self.nodes.len();
         // A* over nodes 0..n, with the goal as node n; heuristic: straight distance (admissible).
         let goal_cost: Vec<f64> = self.nodes.iter().map(|&p| walk_cost(t, p, to)).collect();
@@ -105,7 +197,17 @@ impl NavGraph {
                 if f < best.0 { best = (f, k); }
             }
             let k = best.1;
-            if k == usize::MAX { return None }
+            if k == usize::MAX {
+                // Unreachable: the reached node nearest the goal, if nearer than where he is.
+                let mut near = (from.dist(to), usize::MAX);
+                for j in 0..n { if done[j] && self.nodes[j].dist(to) < near.0 { near = (self.nodes[j].dist(to), j); } }
+                let mut wps = vec![];
+                let mut j = near.1;
+                while j != usize::MAX { wps.push(self.nodes[j]); j = prev[j]; }
+                wps.reverse();
+                let c = if near.1 == usize::MAX { 0.0 } else { g[near.1] };
+                return (wps, c, false)
+            }
             if k == n { break }
             done[k] = true;
             if goal_cost[k].is_finite() && g[k] + goal_cost[k] < g[n] { g[n] = g[k] + goal_cost[k]; prev[n] = k; }
@@ -119,7 +221,7 @@ impl NavGraph {
         let mut k = prev[n];
         while k != usize::MAX { wps.push(self.nodes[k]); k = prev[k]; }
         wps.reverse();
-        Some((wps, g[n]))
+        (wps, g[n], true)
     }
 }
 
@@ -163,5 +265,44 @@ mod tests {
         assert!(wps.iter().any(|p| (p.x - 80.0).abs() < 1.0), "through the port: {wps:?}");
         let (wps, _) = g.route(&t, V2::new(170.0, 80.0), V2::new(170.0, 120.0)).unwrap();
         assert_eq!(wps.len(), 1, "90 m from the port: over the hedge: {wps:?}");
+    }
+
+    /// Every leg of the route from `a` stays out of the footprint of every wall he cannot climb.
+    fn legs_clear(t: &Terrain, a: V2, wps: &[V2]) {
+        let mut at = a;
+        for &p in wps { assert!(!leg_blocked(t, at, p), "{at:?} -> {p:?} enters a wall: {wps:?}"); at = p; }
+    }
+
+    #[test]
+    fn a_thick_wall_met_end_on_and_a_closed_outline_are_walked_round() {
+        // A rock 3 m thick drawn as a segment along the way (docs/29 §6): the straight walk
+        // crosses no wall line but runs into its footprint.
+        let mut t = field();
+        t.walls.push(Wall { a: V2::new(100.0, 92.0), b: V2::new(100.0, 108.0), height_m: 2.5, thickness_m: 3.0, material: Material::Stone });
+        t.index_walls();
+        let (a, b) = (V2::new(100.5, 80.0), V2::new(100.5, 120.0));
+        assert!(!crosses_wall(&t, a, b) && leg_blocked(&t, a, b));
+        let mut g = NavGraph::new(&t);
+        let (wps, cost) = g.route(&t, a, b).unwrap();
+        assert!(wps.len() >= 2 && cost < 50.0, "{wps:?} {cost}");
+        legs_clear(&t, a, &wps);
+        // A house, four walls meeting at the corners.
+        let mut t = field();
+        let c = [(94.0, 96.0), (106.0, 96.0), (106.0, 104.0), (94.0, 104.0)];
+        for k in 0..4 {
+            let (p, q) = (c[k], c[(k + 1) % 4]);
+            t.walls.push(Wall { a: V2::new(p.0, p.1), b: V2::new(q.0, q.1), height_m: 6.0, thickness_m: 0.6, material: Material::Stone });
+        }
+        t.index_walls();
+        let mut g = NavGraph::new(&t);
+        for x in [95.0, 100.0, 105.5] {
+            let (a, b) = (V2::new(x, 80.0), V2::new(x, 120.0));
+            let (wps, cost) = g.route(&t, a, b).unwrap();
+            assert!(cost < 60.0, "{wps:?} {cost}");
+            legs_clear(&t, a, &wps);
+        }
+        // A destination inside the house is taken out of it.
+        let p = outside(&t, V2::new(100.0, 95.9)).unwrap();
+        assert!(t.climb_cap(p, None).is_none() && p.y < 96.0, "{p:?}");
     }
 }

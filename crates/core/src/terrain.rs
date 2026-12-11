@@ -173,6 +173,98 @@ impl Wall {
     }
 }
 
+// ------------------------------------------------------------------ openings in a building outline
+//
+// A building drawn from a map (tools/osm-crop) is a closed ring of walls: with walls that block,
+// a sealed box no man can enter or leave. `outline_walls` cuts openings in such a ring by a rule
+// in data (docs/36 §5): doors (gaps), one on the face toward the street (or the longest face)
+// and one more per `door_per_m` of outline; windows as pieces of the wall lowered to the sill,
+// which pass sight and fire above the sill and which a man can climb through (`Wall::climb_s`
+// of the sill: ~2.6 s for a 0.9 m stone sill). With `door_w_m` 0 the ring stays sealed: entered
+// only through a breach (`Terrain::lower_span`, `rubble_span`, docs/14 §12).
+
+/// Openings cut in a building outline (docs/36 §5).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Openings {
+    /// Width of a door, m; 0: no door (sealed).
+    pub door_w_m: f64,
+    /// One door more per this length of outline, m (at least one when `door_w_m` > 0).
+    pub door_per_m: f64,
+    /// Width of a window, m; 0: no window.
+    pub window_w_m: f64,
+    /// One window per this length of each face, m.
+    pub window_every_m: f64,
+    /// Height of the wall left under a window, m.
+    pub sill_m: f64,
+}
+
+impl Openings {
+    /// A closed ring: no door, no window.
+    pub const SEALED: Openings = Openings { door_w_m: 0.0, door_per_m: f64::INFINITY, window_w_m: 0.0, window_every_m: f64::INFINITY, sill_m: 0.0 };
+}
+
+/// Clearance of a door or window from a corner of the outline, m.
+const OPENING_CORNER_M: f64 = 0.6;
+
+/// The walls of the closed ring `pts` (a building outline: a wall from each point to the next
+/// and from the last to the first), `height_m` high and `thickness_m` thick, with the openings
+/// of `o`. Doors go on distinct faces: first the face whose middle is nearest `front` (a point
+/// on the street; None: the longest face), then the longest of the rest; a face too short for
+/// a door with its corner clearance takes none. Windows are spaced evenly along each face, one
+/// per `window_every_m`, clear of the corners and of the doors.
+pub fn outline_walls(pts: &[V2], height_m: f64, thickness_m: f64, material: Material, o: &Openings, front: Option<V2>) -> Vec<Wall> {
+    let n = pts.len();
+    if n < 2 { return vec![] }
+    let edges: Vec<(V2, V2)> = (0..n).map(|k| (pts[k], pts[(k + 1) % n])).collect();
+    let len: Vec<f64> = edges.iter().map(|e| e.0.dist(e.1)).collect();
+    let perim: f64 = len.iter().sum();
+    // faces in the order doors are given to them
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&i, &j| len[j].total_cmp(&len[i]));
+    if let Some(f) = front {
+        if let Some(k) = (0..n).min_by(|&i, &j| edges[i].0.lerp(edges[i].1, 0.5).dist(f).total_cmp(&edges[j].0.lerp(edges[j].1, 0.5).dist(f))) {
+            order.retain(|&i| i != k);
+            order.insert(0, k);
+        }
+    }
+    let n_doors = if o.door_w_m > 0.0 { ((perim / o.door_per_m).floor() as usize).max(1) } else { 0 };
+    let mut door = vec![false; n];
+    let mut given = 0;
+    for &k in &order {
+        if given == n_doors { break }
+        if len[k] >= o.door_w_m + 2.0 * OPENING_CORNER_M { door[k] = true; given += 1; }
+    }
+    let mut out = vec![];
+    for (k, &(a, b)) in edges.iter().enumerate() {
+        let l = len[k];
+        if l < 1e-6 { continue }
+        // openings on this face: (from, to, height of what is left: None = a gap), along it, m
+        let mut open: Vec<(f64, f64, Option<f64>)> = vec![];
+        if door[k] { open.push((0.5 * (l - o.door_w_m), 0.5 * (l + o.door_w_m), None)); }
+        if o.window_w_m > 0.0 && o.sill_m < height_m {
+            let m = (l / o.window_every_m).floor() as usize;
+            for j in 0..m {
+                let c = l * (j as f64 + 0.5) / m as f64;
+                let (s0, s1) = (c - 0.5 * o.window_w_m, c + 0.5 * o.window_w_m);
+                if s0 < OPENING_CORNER_M || s1 > l - OPENING_CORNER_M { continue }
+                if open.iter().any(|q| s1 > q.0 - OPENING_CORNER_M && s0 < q.1 + OPENING_CORNER_M) { continue }
+                open.push((s0, s1, Some(o.sill_m)));
+            }
+        }
+        open.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let at = |s: f64| a.lerp(b, s / l);
+        let wall = |p: V2, q: V2, h: f64| Wall { a: p, b: q, height_m: h, thickness_m, material };
+        let mut s = 0.0;
+        for (s0, s1, h) in open {
+            if s0 > s { out.push(wall(at(s), at(s0), height_m)); }
+            if let Some(h) = h { if h > 0.0 { out.push(wall(at(s0), at(s1), h)); } }
+            s = s1;
+        }
+        if s < l { out.push(wall(at(s), b, height_m)); }
+    }
+    out
+}
+
 // ------------------------------------------------------------------ excavations
 //
 // Dug positions: foxholes, trenches, weapon pits. A man in one stands on its floor (or on its
@@ -1181,6 +1273,25 @@ impl Terrain {
 #[cfg(test)]
 mod mutation_tests {
     use super::*;
+
+    #[test]
+    fn a_building_outline_gets_a_door_on_the_street_and_windows() {
+        let pts = [V2::new(0.0, 0.0), V2::new(12.0, 0.0), V2::new(12.0, 8.0), V2::new(0.0, 8.0)];
+        let o = Openings { door_w_m: 1.0, door_per_m: 30.0, window_w_m: 1.0, window_every_m: 3.0, sill_m: 0.9 };
+        let w = outline_walls(&pts, 6.0, 0.6, Material::Stone, &o, Some(V2::new(6.0, 20.0)));
+        // the door: a gap in the north face (toward the street), none elsewhere (perimeter 40 m: one door)
+        let north: f64 = w.iter().filter(|w| w.a.y == 8.0 && w.b.y == 8.0).map(|w| w.a.dist(w.b)).sum();
+        assert!((north - 11.0).abs() < 1e-9, "north face less its door: {north}");
+        let south: f64 = w.iter().filter(|w| w.a.y == 0.0 && w.b.y == 0.0).map(|w| w.a.dist(w.b)).sum();
+        assert!((south - 12.0).abs() < 1e-9);
+        // windows: sill pieces a man can climb through; the full walls he cannot climb
+        let sills = w.iter().filter(|w| w.height_m == 0.9).count();
+        assert!(sills >= 6, "{sills} windows");
+        assert!(w.iter().all(|w| if w.height_m == 0.9 { w.climb_s().is_some() } else { w.climb_s().is_none() }));
+        // sealed: the ring as it was
+        let s = outline_walls(&pts, 6.0, 0.6, Material::Stone, &Openings::SEALED, None);
+        assert_eq!(s.len(), 4);
+    }
 
     fn stone(a: V2, b: V2) -> Wall { Wall { a, b, height_m: 1.0, thickness_m: 0.5, material: Material::Stone } }
 
