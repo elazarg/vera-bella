@@ -317,3 +317,115 @@ describe (the line on the spur's south face, the swale, the 15th's right climbin
 and the bands do not move with the ground, so nothing is lost. Before it replaces it, C1 should
 go (a slope rule instead), and its result read again. No band needs a source check because of
 the ground; all six are grade D from memory (docs/25 §1) and need one anyway.
+
+### 6.2 Kommerscheidt (first result, 8 runs each, both at `4c2aaaf`, 60 min)
+
+| band | source band | original | real ground |
+|---|---|---|---|
+| the village holds | 0.5-1 | 1.00 ok | 1.00 ok |
+| German tanks lost (of 5) | 1-6 | 1.38 ok | 1.12 ok |
+| US tanks lost (of 3) | 0-3 (history: 0) | 2.62 ok | 1.12 ok |
+| (incapacitated German / US; hits under 183 m; rounds a hit) | | 33.8 / 66.8; 0.55; 47 | 23.0 / 27.6; 0.71; 15 |
+
+(At `d710c02`, before A2's tank rules of `9e7a77e`, the original gave 1.00, 2.25, 2.38, 42.0 /
+62.8; the real-ground run of that revision was cancelled in the queue.)
+
+Every band in the same state; the fight is a different one. Seed 1 (`rb run --log`, both):
+- **The opening.** On the authored slope the Germans start in full view of the village: the
+  first round at 0:20 (a Pz IV's HE at 762 m), 481 gun and MG events in the first five minutes,
+  and all three Shermans knocked out by 5:55 (German gun hit range median 541 m, p90 884 m). On
+  the real ground the German start on the plateau is dead ground from the village (the lip and
+  the dip 150 m south of the hedge: `site profile` from the centre's prone line, seen 0-430 m,
+  not 480-580 m, seen 620-820 m, not at the start), the first fire is at 2:19 (an MG 34 at 514 m)
+  and one Sherman is lost (Barton, 5:01); Fleig's place north-west of the village sees 2 % of the
+  slope (behind the village's own rise) and is never engaged.
+- **The infantry fight** comes later and closer: hits in the first five minutes 78 against 202;
+  the main fight at 25-35 min (hits 63 and 51 a 5 minutes) when the grenadiers reach the hedge;
+  71 % of hits under 183 m against 55 %. US incapacitated 27.6 against 66.8.
+- **Why:** sight lines. The authored slope (a plane rising 1 % toward Schmidt) let every German
+  gun see every US tank from the start at 500-900 m; the real ground, which MacDonald calls "the
+  lower portion of the Kommerscheidt-Schmidt ridge", hides the approach until 300-500 m. No
+  rule was compensating for the authored ground that the bands can show: the US tank losses
+  move toward the source (none lost) and stay in the band, and the German tank losses stay low
+  in both (the band counts claims that include the P-47s and the artillery, which are left
+  out). The finding for the rules is the other way round: the original's open slope made the
+  long-range tank duel the whole battle; the real ground makes it an infantry and bazooka fight
+  at the hedge, as the account describes (the Panther duel at 200-300 yd, the bazooka at the
+  southern houses).
+
+**Verdict (Kommerscheidt):** **replace** the authored ground with the real one (after a check
+of the woods against a 1944 map, the one thing taken from a modern source unreviewed). Bands to
+check at source when it does: "US tanks lost" (0-3 allows all three lost where the account says
+none were: whether the source supports so wide a band is the question, not the model's numbers), and "German tanks lost" (1-6
+counts the air and artillery claims the scenario leaves out).
+
+### 6.3 Lanzerath ridge (first and second result, 8 runs each, 30 min)
+
+| band | source band | original (`4c2aaaf`) | real, first (`4c2aaaf`) | real, second (`3640311` + fire positions) |
+|---|---|---|---|---|
+| frontal assaults fail | 0.8-1 | 1.00 ok | 1.00 ok | 1.00 ok |
+| attacker / defender losses | 4-100 | 10.70 ok | 10.69 ok | 11.00 ok |
+| (incapacitated German / US; hits under 183 m; rounds a hit) | | 36.1 / 3.4; 0.74; 119 | 17.4 / 1.6; 0.24; 174 | 20.6 / 1.9; 0.27; 201 |
+
+(`4c2aaaf` -> `3640311` changed no 1944 rule or data: the 1991 pack, the jungle patrols, the
+registry.) Both bands in the same state; the fight is fought at three times the range. Seed 1
+(`rb run --log`): the first shot at 30.5 s / 64 s, the opening range 307 m / 297 m (the
+authored fold and the real shoulder both show the attackers first at ~300 m). Then, original:
+hits at 100-200 m by minute 5 and 2-60 m by minutes 10-15 (the assault reaches the wood edge);
+real: hits at 260-380 m for the first 20 minutes, the first phase-line flare at 25:48, the
+closest hits at 80-140 m in the last five minutes. Hit range median 102 m against 308 m.
+
+- **Why (first result):** two things the carry moved. (1) The German base of fire: the carried
+  positions of Zug 3 and Zug 4 do not see the wood edge on the real ground (0 and 2 of 5
+  points of the foxhole line, eye 1 m). That is a description error: the original sited them
+  by the rule "the fold crest: sees the wood edge". **Corrected** to the nearest places that see
+  4 of 5 points (20 m off each: [527, 405] and [504.8, 179.2]; comments in the file): the second
+  result moved little (German incapacitated 17.4 -> 20.6, hits under 183 m 0.24 -> 0.27; seed 1:
+  the first flare at 6:48 instead of 25:48, more hits at 130-280 m, one at 13 m). (2) The
+  ground between first sight and the first cover: on the real ground the attackers come over
+  the shoulder ~300 m out onto 170 m of flat, open field in full view before the road ditch
+  (130 m out); on the original they came over the fold at 316 m with the ditch 76 m ahead at
+  240 m, and went from the ditch. They go to ground at the shoulder and stay there.
+- **What that says about the rules:** historically the paratroopers crossed that field and fell
+  in it, at the fence and on the slope above the road ("charging straight up the hill",
+  "bunched together in the open"; Della-Giustina). The model's assault does not cross 170 m of
+  open ground under fire without cover to bound to: the original's ditch at the right distance
+  was doing that work. **Finding: a missing rule, not a number** (ledger I12 and docs/31, I1's
+  open-order assault): what an attacking squad does when the next cover lies beyond a bound
+  under effective fire: rush it, go round, or halt and fire for the commander to renew; today
+  it stays pinned. The bands (fail 0.8-1, ratio 4-100) cannot see this: both grounds pass.
+  A sign that could: the range at which the attackers fall (the accounts: within ~100 yd).
+
+**Verdict (Lanzerath):** keep **beside** the original as wip. The real ground is right (the
+line 9-10 m above the road 130 m out, as the sources say), but replacing needs: the 1944 wood
+edge (the platoon sat "just inside" it; the line's place along it is carried, not located), the
+fence across the field (no model), and the German assembly (the sources: the village and the
+road ditches; carried: the field east of the road, in dead ground 340 m out, plausible but not
+sourced). And it should wait for the open-ground assault rule above, or it will meet its bands
+for a reason (the fight at 300 m) the sources contradict.
+
+## 7. What the kit and the format lacked (minutes by hand)
+
+| step | Little Round Top | Kommerscheidt | Lanzerath | what would remove it |
+|---|---|---|---|---|
+| locating two points | 10 min (OSM monument node in K1's extract; Overpass now refuses this machine) | 15 min (reading MacDonald, finding the street in OSM) | 20 min (memorial node; the "30 feet above the road" check) | a `tools/site locate NAME` over a saved OSM extract (named nodes and ways with their map x, y) |
+| the frame | 10 min (a rotated crop so the old coordinates hold: a small script for the centre) | 5 min (translation) | 15 min (mirror: carry, then hand work) | `dem-crop --frame OLD_X,OLD_Y=LAT,LON --bearing B` (the centre computed); carry: also `rally`, `phase_line`, `shift`, `pos` inside plan tasks |
+| land cover | 10 min (review of 15 entries) | 10 min (10 entries, merged) | 5 min (nothing usable) | a period-map review sheet: each entry with a keep/drop/change column the scenario header can quote |
+| authored features | 0 (kept) | 0 (kept) | 10 min (the road ditch along the real road, by script) | walls along an OSM way (`osm-crop --only road --as-wall earth,0.45`) |
+| fire positions | - | - | 10 min (a sight scan for the two base-of-fire places) | `site sees-line X,Y --to A,B` (does a place see a line of positions) |
+| committing | 20 min in all: packs.rs held other agents' lines, so the registry lines went in from a private index (the coordinator's method), each candidate built through the queue; a band in validation.toml for a scenario not yet embedded fails `check-pack` of the built-in pack | | | the registry generated from the directory (no list to share) |
+
+The format: no water, no fence (Lanzerath's wire fence across the field, Little Round Top's
+fences), no building but walls; vegetation cannot follow the ground under it (SRTM puts the
+tree tops in the ground: in the Kall gorge and the wooded draws rb adds a 15 m wood on top of
+a surface that already holds it; a `height` correction would need every wood's polygon written
+twice); a formed body's pace ignores the grade (C1).
+
+## 8. Summary for the coordinator
+
+| battle | bands, original -> real | where the fight differs | verdict |
+|---|---|---|---|
+| Little Round Top | 1/6 -> 1/6 (identical states) | nowhere that matters: decided at 20-30 m in the wood on both | replace, after C1 (the Confederate pace fitted to the authored climb) gives way to a slope rule |
+| Kommerscheidt | 3/3 -> 3/3 | the opening: dead ground hides the German start; US tanks lost 2.62 -> 1.12, US incapacitated 66.8 -> 27.6; an infantry fight at the hedge, not a tank duel at 500-900 m | replace, after the woods are checked against a 1944 map; source-check the two tank bands |
+| Lanzerath | 2/2 -> 2/2 (and 2/2 with the fire positions corrected) | the attackers stall at 300 m on 170 m of open field without cover (hits median 308 m against 102 m) | beside, wip; a missing rule (crossing open ground under fire, I12 / docs/31) |
+| Brécourt | 0/4 (not run) | the relief is flat within the hedgerow canopy; the layout is what the sources contradict | request the battery plan georeferenced |

@@ -481,14 +481,14 @@ phase_line = [[472.1, 601], [381.8, 88.9]]
 [[force.plan.task]]
 unit = "FJ Zug 3"
 role = "base_of_fire"
-pos = [547, 415.1]         # the fold crest: sees the wood edge ~310 m off
+pos = [527, 405]           # (G2, second result, docs/34 §6.3) carried [547, 415.1] does not see the wood edge on the real ground; the nearest place 20 m off that sees 4 of 5 points of the foxhole line (the original's own rule: "the fold crest: sees the wood edge ~310 m off")
 target = [228, 380]
 shift = [155.1, 392.8]       # lifted into the depth of the wood
 
 [[force.plan.task]]
 unit = "FJ Zug 4"
 role = "reserve"
-pos = [504.8, 199.2]         # covering fire from the east end of the fold while held back
+pos = [504.8, 179.2]         # (G2, second result) carried [504.8, 199.2] sees 2 of 5 points of the line; 20 m south sees 4 (the original: "covering fire from the east end of the fold while held back")
 target = [215.8, 311.1]
 shift = [143, 323.9]
 
