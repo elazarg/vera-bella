@@ -565,3 +565,21 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   for an even chance at 1,500 m: found verbatim; Freedman (AMRL Project 6-1) "The mean error
   for all 4472 estimates was 26.6%": found, median 20 % (the report is dated 1945, authority
   1942; docs/42 says c. 1943). Three of three as quoted.
+- **20:25, D1 done in 3 h 20** (`5d26f6c`, `ca20198`, `2211f5b`, `b999880`, `250db52`,
+  `31cb9e0`, `7701cc8`; docs/06 §3.10 as built). A pack stands on another: `base = "<id>"`;
+  lists of entries inherited by name, keyed tables key by key, `[take]` and `[drop]` for
+  order and omissions, a doctrine's `parent = "<pack>:<id>"`; identity, sides, bands,
+  scenarios and terrain never inherited; a pack without a base hashes as before. Three packs
+  converted as exact refactors (fingerprints identical): 1943-pacific 582 -> 185 lines
+  (states 6 entries, takes 71), 1863 941 -> 832, 1991 1,084 -> 553 (its US doctrine is the
+  1973 Israeli one with 12 keys of its own). `tools/new-pack DIR --base B --sides a,b`: a
+  scratch 1940 pack on 1944 written in 0.7 s, checked, its first scenario running. Still
+  open: a key added to a table must be restated by every pack with no base (defaults in
+  code); `rbq test` hides compiler errors. A change to a base now reaches the packs on it
+  (told P2: fingerprint 73 Easting when 1973 platforms change).
+- **Started 20:28: D2** the "simpler" half of the direction: defaults in code for keys no
+  pack states; the pack and scenario lists generated from the directory tree instead of
+  kept by hand in Rust (after R1 lands); `tools/pack-lint` (the same entry stated in two
+  packs with different numbers; fits carried from one pack into another; D-grade counts);
+  the test runner to show compiler errors. Exact refactors only. Eleven agents in flight:
+  A3, D2, G3, I3, N1, P2, R1, S1, T1, W1.
