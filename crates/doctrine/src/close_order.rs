@@ -698,12 +698,6 @@ impl Controller for Formed {
         let mut s = fr.s + lead_s;
         if let Some(g) = fr.goal { s = s.min(g); }
         let mut slot = fr.anchor0 + fwd * s + off.rotate(fr.facing);
-        // A shaken man of an attacking body gives ground behind his place (`culminate`, docs/41
-        // §1.2): the men who lose heart shrink back where they can (du Picq), which his officer
-        // sees. A man pressed by the ranks behind him cannot (body space).
-        if let Some(r) = co.culminate.as_ref().filter(|_| me.nerve == NerveState::Shaken && matches!(Self::task(obs), Some(Task::Assault { .. }))) {
-            slot = slot - fwd * (r.hang_m + 1.0);
-        }
         if co.pass_m > 0.0 && fr.speed > 0.0 {
             if let Some(p) = self.pass_by_files(obs, &fr, off, slot - fwd * lead_s) { slot = p + fwd * lead_s; }
         }

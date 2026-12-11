@@ -265,6 +265,31 @@ pub fn pandolf_w(m: f64, l: f64, v: f64, grade_pct: f64, eta: f64) -> f64 {
 }
 
 impl Sim {
+    /// A wound's effect on a man's fire and on his will (`WOUND_WILL`, docs/41 §4), once per
+    /// wound inflicted in the `span` s up to now: his handling cut by its pain (rb-effects
+    /// `body::pain_handling`), and, if he can still walk, a draw of whether he goes back out of
+    /// the fight (`body::leave_p`): his gait capped at a walk, which makes him one of the walking
+    /// wounded (the 1944 controllers send them to the aid station; a man of a formed body falls
+    /// out already when wounded). Its own random stream: no other draw moves.
+    fn wound_will(&mut self, span: f64) {
+        let (t, seed) = (self.w.t, self.w.seed);
+        for p in self.w.persons.iter_mut() {
+            if p.body.dead || p.body.wounds.is_empty() { continue }
+            let new: Vec<(usize, rb_core::body::Region, u8)> = p.body.wounds.iter().enumerate()
+                .filter(|(_, wd)| wd.inflicted_at > t - span + 1e-6 && wd.inflicted_at <= t + 1e-6)
+                .map(|(k, wd)| (k, wd.region, wd.ais)).collect();
+            for (k, region, ais) in new {
+                let caps = &mut p.body.capacities;
+                if !caps.can_walk() { continue }
+                let h = rb_effects::body::pain_handling(region, ais);
+                caps.arm_left *= h;
+                caps.arm_right *= h;
+                let mut rng = Rng::stream(seed, &[tag::WOUNDS, 0x77, p.id.0 as u64, k as u64]);
+                if caps.gait > Gait::Walk && rng.chance(rb_effects::body::leave_p(ais)) { caps.gait = Gait::Walk; }
+            }
+        }
+    }
+
     pub fn new(mut w: World, models: Models, controllers: Vec<Box<dyn Controller>>) -> Sim {
         // What the men of the pack wear (docs/29 §9.4; nothing without a [protection] table).
         protection::equip(&mut w);
@@ -366,7 +391,10 @@ impl Sim {
         self.treatments(dt);
         self.toc(Stage::Treatment, t0);
         let t0 = self.tic();
-        if tick % self.periods.physiology == 0 { self.models.body.physiology(&mut self.w, dt * self.periods.physiology as f64); }
+        if tick % self.periods.physiology == 0 {
+            self.models.body.physiology(&mut self.w, dt * self.periods.physiology as f64);
+            if rb_senses::params::WOUND_WILL.v() >= 0.5 { self.wound_will(dt * self.periods.physiology as f64); }
+        }
         self.toc(Stage::Physiology, t0);
         let t0 = self.tic();
         self.succession();

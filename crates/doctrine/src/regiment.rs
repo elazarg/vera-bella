@@ -295,6 +295,19 @@ impl Regimental {
                 };
                 let holds = t - self.enemy_at <= HOLDS_S;
                 if top && r.renew_s > 0.0 && (over_wings || !self.advancing) && t - self.last_push >= r.renew_s && stands && holds && self.words.is_empty() {
+                    // The push before this one (or the first approach) stalled short of the enemy,
+                    // who still holds: a repulse (docs/41 §1.3, the futility of the last rushes); after
+                    // `max_pushes` of them he orders the retreat instead of a new push.
+                    if let Some(cr) = self.doc.close_order.as_ref().and_then(|co| co.culminate.clone()) {
+                        self.cmd.recoils += 1;
+                        if self.cmd.recoils as f64 >= cr.max_pushes {
+                            self.cmd.retired = true;
+                            self.gave_up = true;
+                            for u in &units { self.words.push((t, *u, cr.retire)); }
+                            self.reason = "regiment: orders the retreat (thrown back again)";
+                            return;
+                        }
+                    }
                     self.last_push = t;
                     self.advancing = true;
                     self.push_fallen = fallen;

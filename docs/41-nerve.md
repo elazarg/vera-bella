@@ -70,12 +70,12 @@ body that is attacking (his company's order is `Assault` or `Move`), from his ow
   most `rally_m` of ground given). Not a rout: the men keep their places and face the enemy;
   none is shown fleeing. du Picq (the body fails through its men, from the rear and the wings,
   not by the arithmetic of losses); Oates's companies "driven back" and coming on again.
-- **The men who lose heart give ground** (added after the first classical runs, before any band
-  was read: no culmination word was ever given there, because a shaken man standing in the
-  ranks shows nothing): a shaken man of an attacking body stands `hang_m` + 1 m behind his place
-  (du Picq: the men who lose heart shrink back where they can). A man pressed by the ranks
-  behind him cannot (body space, docs/29 §9.2), so it is the rear ranks and the files with room
-  that melt first, and his officer sees it as hanging back, halted or on the march.
+- **Tried and removed: the men who lose heart give ground.** Added after the first classical
+  runs (no culmination word was ever given there: a shaken man standing in the ranks shows
+  nothing): a shaken man of an attacking body stood `hang_m` + 1 m behind his place (du Picq).
+  The classical runs did not change (the phalanx is decided by rout before any word); at Maida it
+  spread the French rout from 26 m to 62-70 m (men stepping back read as falling back to their
+  neighbours: 8/8 bands to 5/8 and 4/8). Removed before the a5 runs.
 - **Rally and come again:** a body that has recoiled stands; when at least `rally_s` have passed
   since it stood and fewer than `halt_share` of its men are faltering, its officer (if he has no
   superior over him, or on his superior's word `forward`) gives `forward`: the frame goes on to
@@ -91,7 +91,10 @@ threat to the flank or rear, the adjacent unit giving way, leaders lost, reserve
 repulse; the 15th Alabama withdrew on a flank and rear threat, Oates OR I/27/2 p. 393):
 - he sees `flank_n` enemies up within `flank_m` of his body's centre, level with it or behind it
   (an enemy on his flank or in his rear: Oates's two regiments "not 200 yards distant"), or
-- his body has recoiled `max_pushes` times (repeated repulse), or
+- his body has recoiled `max_pushes` times (repeated repulse; in the 1863 regiment, which
+  holds its line at 80 m and renews the assault when it has stood `renew_s`, each renewal
+  counts the push before it as a repulse: the first seed-1 run showed the Alabamians in a
+  firefight for 30 min that never fell back 50 m and never ended), or
 - his body has recoiled at least once and the losses he has seen reach `spent` (losses one
   input, never alone).
 
@@ -195,3 +198,123 @@ What changes with the arm:
 - **Where the code would live:** `Commander` stays in `close_order/culminate.rs` (or moves to a
   neutral `culminate.rs` in rb-doctrine when a second user appears); calls from `company.rs`
   and `tank.rs` (owned by I3 and P2: requests, not edits of mine).
+
+## 3. The square (task 3): defender incapacitated 27 -> 81 under the contact rules
+
+Measured: one seed (1) of drill-cavalry-square on HEAD with the contact rules on (the pack) and
+with BODY_SPACE, MELEE_REACH and CONTACT_FEAR set to 0 (a copy of the pack), replays.
+
+| | rules on | rules off |
+|---|---|---|
+| hits on the square (all by lancers, at a median 4 m: the lance over the bayonets, and pistols) | 67 | 50 |
+| the 42nd routs (men Broken) | 192, at 540 s | 182, at 420 s |
+| outcome | DefenderBroken at 555 s | DefenderBroken at 463 s |
+
+- The contact fear does not act on horsemen at all (`contact_threat` leaves mounted contacts out),
+  so it cannot explain it; body space and the reach of the foot change the hits by about a third
+  in this seed, no more.
+- The square **routs in both**, by nerve: most of its men are Shaken by 230 s (cavalry fear,
+  `CAV_FEAR_RATE`, tuned on the 44th's line at Quatre Bras), and some 50-70 men hit in a few
+  minutes then tip it over (CO_DOWN_SHOCK, CO_FLIGHT_RATE). The defenders' 27 against 81 in
+  M1's panel follows from how many of the four runs end in that rout (attacker success 0.25
+  against 0.50): the men hit once a square has broken are many more.
+- The band "the square breaks (share of runs)" still reads 0.00: its metric (rb-harness
+  `validate/line.rs` `def_breaks`, `stats.line.break_at`) does not see this rout. A metric defect
+  (not my file): the outcome says DefenderBroken in the same runs.
+
+**Which is nearer the truth: 27, and neither run's rout.** A steady square charged by cavalry
+lost very few and was not broken (Oman V pp. 477-478; Siborne on Waterloo: no square broken by
+the French horse; Garcia Hernandez the exception, a falling horse). Fifty to seventy men hit by
+lances in eight minutes from 357 (14-19 %) is already high; a rout is wrong. Not fixed here:
+the rout comes from the nerve rules (rb-senses: the square's exposure in `cavalry_fear`, the
+close-order down shock) in S1's file, and the hits from the lance against the faces
+(kernel/cavalry.rs, mine, but changing the lance's reach over the bayonets needs a source I do
+not have). Requests: S1 to try `cavalry_fear` exposure for a man in a formed square at a share
+of a man in line (Muir: men in square felt safe from horse); the harness owner to make
+`defender_breaks` see a close-order rout.
+
+## 2. Where a rout starts, the roles, the pursuit (task 2)
+
+**Where the rout starts.** In the classical runs (a3, 4 replays) the first ten men to break stand
+0.0-0.9 m behind the most forward man of their side: the rout starts in the front rank. The
+sources say the opposite: the rear and the wings go first (du Picq; Thucydides 5.73 for the
+wings), the front being held by the enemy at its throat ("makes an about and gets the bayonet in
+the back"). The cause in the model: the nerve rules (rb-senses `update_nerve`, S1's file) load
+the front rank with the hits, the friends falling beside it and the contact threat, and give the
+rear ranks nothing to fear but what they see fall. Not built here. The general rule the sources
+support, as a request to S1: a man's flight drive is not the danger he faces but the danger he
+believes the body faces with nothing holding him: the rear ranks see the front waver (cues of
+the men ahead), hear the noise and have room to turn; a man in contact (an enemy within reach)
+cannot turn without being cut down, so his flight is checked until the men behind him have gone.
+
+**Roles in the pack's org data.** Already there: `file_closer = true` in `org/roles.toml`
+(napoleonic: the platoon sergeant and the squad leaders). Used only by the 1944 individual
+controller (rb-doctrine `individual`, I3's file); the close-order controllers do not read it.
+The colour party is hard-coded in kernel/cavalry.rs ("a subaltern of a staff"): a `colour = true`
+role trait would put it in the data. Not built (the rout-start rule must come first: the file
+closer's part is to stop the rear from going, which only matters once the rear goes first).
+
+**Pursuit.** Classical ridge-open and ridge-outcrop run on to 420 s (the scenarios' `able_below`
+ends removed in a copy of the pack, `after_s` 420), four seeds each, HEAD and with the
+culmination rules; the loser is the side 30 % of whose men are broken first:
+
+| | loser's loss in the fight (at the break) | added by the pursuit (to 420 s) | winner's loss |
+|---|---|---|---|
+| HEAD | 0.34-0.47, mean 0.39 | 0.01-0.13, mean 0.07 | 0.03-0.29 |
+| with culmination | 0.31-0.47, mean 0.36 | 0.00-0.12, mean 0.04 | 0.03-0.23 |
+
+(down = killed, wounded and taken.) Krentz 1985: the vanquished lost ~14 % over a whole battle,
+most of it in the pursuit. The model has it upside down: the fight itself costs the loser two to
+three times the whole historical loss, the pursuit a fraction of it. The culmination rules change
+neither (the phalanx is decided by rout within 80 s of contact, before any halt or recoil word).
+A scenario key to run on a stated time after the break (`[[outcome.end]] run_on_s`) would let
+every battle measure the pursuit; rb-data `scenario.rs` is another agent's file: request.
+
+### 4.1 The wound rule measured (switch on by default in a candidate, against its parent; 2 runs each)
+
+Not a full panel (the queue held ~110 jobs; each pack's battles where wounded men fight on: the
+1944 and 1916 infantry; the close-order packs drop every wounded man already, so the rule moves
+nothing there). Off: raid-1916, lanzerath, bocage identical to the parent (fingerprint).
+
+| scenario | value | parent | on | band |
+|---|---|---|---|---|
+| raid-1916 | raiders incapacitated or taken | 0.60 | 0.38 | 0-0.25 (MISS both; toward it) |
+| | party back out (share) | 1.00 | 0.50 | 0.5-1 (ok both) |
+| | prisoners taken | 6.5 | 12.0 | 1-15 |
+| | defenders incapacitated | 17.0 | 26.0 | |
+| lanzerath | attacker / defender incapacitated | 29.5 / 11.5 | 25.5 / 8.5 | |
+| | loss ratio | 2.57 | 3.00 | 4-100 (MISS both; toward it) |
+| bocage | attacker success | 0 of 2 | 2 of 2 | no band |
+| hedgerow | attacker / defender incapacitated | 10.5 / 1.0 | 9.0 / 0.5 | |
+| counterattack | attacker / defender incapacitated | 5.0 / 7.0 | 6.5 / 10.0 | |
+
+Direction: a wounded man who leaves takes his rifle with him, so the side that takes more hits
+(the defender, once the attack is among it: the raid's trench, the bocage) fights with fewer:
+the raiders lose fewer, take more prisoners, and the bocage attack succeeds in both runs. Size:
+up to a band's width on the raid and a flipped outcome on the bocage, from two runs each. Left
+off everywhere: the two bands it touches it moves toward, but none enters, and the bocage flip
+needs its own bands before it can be judged. To turn it on: a panel at 4 runs of the 1944 and
+1916 packs (~60 CPU-min) and the K&S 1965 limb table (docs/42 §5, grade A) for the arm and leg
+cells in place of the D ones.
+
+## 7. What a measures agent can count (for T2; docs/38 §12)
+
+The culmination states raise no `Event` of their own (a controller cannot push to the log);
+they show in two places a counter can read:
+- **The replay's decision trace** (`trace` entries of kind `reason`, the officer's reason string,
+  set on the step he decides). The strings, one per decision:
+  `regiment: renews the assault` (a separate attack ordered: count these + 1 for the first
+  approach), `regiment: halts the line to fire`, `regiment: charges (cartridges gone, the enemy
+  wavers)` (the charge launched: the colonel's position and the nearest enemy he believes give
+  the range), `regiment: orders the retreat (enemy on his flank or rear | thrown back again |
+  thrown back, spent)`; in close-order bodies without a regiment: `culminate: halts to fire`,
+  `culminate: falls back in order`, `culminate: comes on again`, `culminate: orders the retreat
+  (...)`.
+- **The words of command** (`Event` `say`, Content::Code): the pack's word codes, napoleonic and
+  1863 `forward`, `halt`, `charge` (close_order.words) and the culmination's `recoil` = 31 and
+  `retire` = 32 (`[doctrine.napoleonic.close_order.culminate]`). A `forward` said by the top
+  officer after a halt is a new attack; `recoil` a repulse; `retire` the end.
+
+The cleanest counters for rb-sim `stats` (T2's file): on a `say` of `forward` by an officer with
+no superior while his body stands, `attacks += 1`; on `charge`, record t and the distance from
+the speaker to the nearest enemy up (Chamberlain's "not 30 yards").
