@@ -581,5 +581,5 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   pack states; the pack and scenario lists generated from the directory tree instead of
   kept by hand in Rust (after R1 lands); `tools/pack-lint` (the same entry stated in two
   packs with different numbers; fits carried from one pack into another; D-grade counts);
-  the test runner to show compiler errors. Exact refactors only. Eleven agents in flight:
+  the test runner to show compiler errors. Exact refactors only. Ten agents in flight:
   A3, D2, G3, I3, N1, P2, R1, S1, T1, W1.
