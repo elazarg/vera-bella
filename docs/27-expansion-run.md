@@ -769,9 +769,10 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   binary) carried a memory estimate of 6.3 GB while using 0.7 GB and held every local build
   and test for 50 minutes (36 jobs waiting, some for 70 minutes). The coordinator set the
   running job's estimate to 3.5 GB and restarted the daemon (it adopts running jobs); the
-  local queue moved at once. The estimate comes from the history of the heaviest scenario
-  of a multi-scenario job: the estimator should take the per-child figure times the number
-  of children run at once (open; `tools/rbq`).
+  local queue moved at once. The estimate is 1.25 times the highest peak ever seen for an
+  all-scenario fingerprint (4,990 MB with 4 children on the Napoleonic battles), is not
+  scaled down for 3 cores, and is charged for the whole run though the peak lasts minutes:
+  a long all-scenario job is better sent to the pool or split by pack (open; `tools/rbq`).
 - **Started 22:22: T2** measures, second pass: general metrics that read events (time of
   the n-th event, counts and rates by class, distance at an event, state at a time) so that
   the 29 bands the three new encounters left as comments can be written as TOML; the
