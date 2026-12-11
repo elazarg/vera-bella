@@ -4,8 +4,9 @@
 # trail through primary jungle, its point a few metres ahead, meets a small Japanese party lying
 # beside the trail. Not a reconstruction of one action; authored ground (a few hundred metres of
 # level jungle and a winding track: 30 m elevation data says nothing under a 30 m canopy).
-# Generated with its pair from one template (~/.cache/rb-agents/E6/gen.py, docs/32 §5): the
-# day and night files differ only in light, ambient noise and the men's interval.
+# Generated with its pair from one template (data/eras/1943-pacific/gen_scenarios.py, docs/32
+# §5): the day, dusk and night files differ only in light, ambient noise and the men's interval.
+# The patrol leader is written first: the first man written leads a unit (docs/32 §3).
 # Daylight under the canopy: 1-2 % of open sunlight reaches the floor (Chazdon & Fetcher 1984, grade B for the fraction), still ~500-1,000 lux, in which the adapted eye sees as by day: `day`. The vegetation alone limits sight.
 # Vegetation: primary rainforest understorey, sight 5-20 m by day ([Miller]: "most targets lay
 # less than fifty yards"; the brief's 5-20 m; FM 90-5's later "about 50 m" is for jungle in
@@ -66,6 +67,13 @@ facing = "north"
 briefed = true
 order = { task = "move", to = [90.7, 410], formation = "file", pace = "walk" }
 
+[[force.man]]   # patrol leader
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 45
+grenades = 2
+at = [85.5, 80.0]
+
 [[force.man]]   # point
 role = "Scout"
 weapon = "M1A1 Thompson"
@@ -79,13 +87,6 @@ weapon = "M1 rifle"
 spare = 88
 grenades = 2
 at = [83.6, 85.0]
-
-[[force.man]]   # patrol leader
-role = "PlatoonLeader"
-weapon = "M1 carbine"
-spare = 45
-grenades = 2
-at = [85.5, 80.0]
 
 [[force.man]]   # signaller (SCR-536)
 role = "Messenger"

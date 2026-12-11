@@ -4,8 +4,9 @@
 # trail through primary jungle, its point a few metres ahead, meets a small Japanese party lying
 # beside the trail. Not a reconstruction of one action; authored ground (a few hundred metres of
 # level jungle and a winding track: 30 m elevation data says nothing under a 30 m canopy).
-# Generated with its pair from one template (~/.cache/rb-agents/E6/gen.py, docs/32 §5): the
-# day and night files differ only in light, ambient noise and the men's interval.
+# Generated with its pair from one template (data/eras/1943-pacific/gen_scenarios.py, docs/32
+# §5): the day, dusk and night files differ only in light, ambient noise and the men's interval.
+# The patrol leader is written first: the first man written leads a unit (docs/32 §3).
 # A moonless night under the canopy: starlight (`dark_night`, 0.04, a standing man seen to ~50 m in the open) times what the canopy lets through gives almost nothing; men moved 'by touch and sound', an arm's length to a few metres apart (FM 21-75, 1944, night movement; [Bergerud]). 0.003 puts the farthest a standing man is seen at ~4 m (0.003/0.04 x 50 m): authored from those accounts, grade D. The model has no canopy shading of ambient light (docs/32 §6): the whole map is under canopy, so the scenario's light is the light under it.
 # Vegetation: primary rainforest understorey, sight 5-20 m by day ([Miller]: "most targets lay
 # less than fifty yards"; the brief's 5-20 m; FM 90-5's later "about 50 m" is for jungle in
@@ -66,6 +67,13 @@ facing = "north"
 briefed = true
 order = { task = "move", to = [90.7, 410], formation = "file", pace = "walk" }
 
+[[force.man]]   # patrol leader
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 45
+grenades = 2
+at = [83.3, 86.0]
+
 [[force.man]]   # point
 role = "Scout"
 weapon = "M1A1 Thompson"
@@ -79,13 +87,6 @@ weapon = "M1 rifle"
 spare = 88
 grenades = 2
 at = [82.5, 88.0]
-
-[[force.man]]   # patrol leader
-role = "PlatoonLeader"
-weapon = "M1 carbine"
-spare = 45
-grenades = 2
-at = [83.3, 86.0]
 
 [[force.man]]   # signaller (SCR-536)
 role = "Messenger"

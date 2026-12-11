@@ -44,12 +44,14 @@ fn main(args: &[String]) {
         for &i in &ids {
             if first[i].is_some() { continue }
             let p = &w.persons[i];
-            let enemy = |c: &rb_core::belief::Contact| c.side.is_some_and(|s| s != p.side)
-                || ((c.key.0 as usize) < w.persons.len() && w.persons[c.key.0 as usize].side != p.side);
+            // an enemy man seen or tracked, or a heard contact not known to be ours (a shot heard
+            // with no man to put it on is a synthetic key beyond the persons)
+            let enemy = |c: &rb_core::belief::Contact| if (c.key.0 as usize) < w.persons.len() { w.persons[c.key.0 as usize].side != p.side } else { c.side != Some(p.side) };
             if let Some(c) = p.belief.contacts.iter().find(|c| enemy(c)) {
                 let how = match c.source { ContactSource::Seen => "seen".to_string(), ContactSource::Heard => "heard (shots)".to_string(), ContactSource::Reported(by) => format!("reported by #{}", by.0) };
-                let d = if (c.key.0 as usize) < w.persons.len() { w.persons[c.key.0 as usize].pos.dist(p.pos) } else { f64::NAN };
-                first[i] = Some((w.t, format!("{how}, true range {d:.0} m")));
+                // range to the nearest enemy man, the truth
+                let d = w.persons.iter().filter(|q| q.side != p.side).map(|q| q.pos.dist(p.pos)).fold(f64::MAX, f64::min);
+                first[i] = Some((w.t, format!("{how}{}, nearest enemy {d:.0} m", if c.heard_only { ", heard only" } else { "" })));
             }
         }
         if w.t + 1e-9 >= next || end.is_some() {
