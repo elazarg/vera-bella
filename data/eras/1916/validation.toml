@@ -56,3 +56,47 @@ lo = 0.75
 hi = 1.0
 source = "a drill without enemy: lanes are cut and found"
 grade = "T"
+
+# --- flers-d1-1916: D1 at Hop Alley, 15 Sept 1916 (E3, docs/33) -------------------------------
+# Frozen before the first run (docs/33 §3). The record: D1 reached Hop Trench, the Germans there
+# fled and were shot down by its machine guns, it cleared Ale Alley too, the KOYLI came on behind
+# it [Landships, after Pidgeon 1995; TM]. Nothing in this slice could hurt a Mark I: rifles and
+# one MG with ball ammunition (the K bullet "introduced in mid-1917" [WP-MkI]; none of the field
+# guns that stopped other tanks that day is known at the pocket); the shell that stopped D1 after
+# ~300 yd is not in the slice. KOYLI losses in this action: not found (wide band). The control
+# flers-d1-notank-1916 has no bands: it is the other half of the pair (docs/33 §4).
+[[band]]
+scenario = "flers-d1-1916"
+metric = "attacker_wins"
+label = "Hop Alley taken (share of runs)"
+lo = 0.5
+hi = 1.0
+source = "[Landships] after Pidgeon (1995): D1 cleared Hop Trench and Ale Alley with the KOYLI behind it; one action, so not 1.0"
+grade = "C"
+
+[[band]]
+scenario = "flers-d1-1916"
+metric = "defender_incapacitated"
+label = "German garrison hit, broken or taken, mean per run (of 31)"
+lo = 5.0
+hi = 31.0
+source = "[TM] the Germans 'take one look at the tank and run'; [Landships] 'fled and were shot down by its machine guns'; how many: not given (D for the numbers)"
+grade = "D"
+
+[[band]]
+scenario = "flers-d1-1916"
+metric = "attacker_incapacitated"
+label = "KOYLI bombers hit or broken, mean per run (of 41)"
+lo = 0.0
+hi = 15.0
+source = "no figure found for this action; the pocket was taken behind the tank (D)"
+grade = "D"
+
+[[band]]
+scenario = "flers-d1-1916"
+metric = "attacker_vehicles_lost"
+label = "D1 knocked out by the garrison (mean per run)"
+lo = 0.0
+hi = 0.25
+source = "[WP-MkI] armour proof against ball; K bullet mid-1917; D1 was stopped by a shell after the action (TM: its own artillery), not by the pocket's rifles or MG (C)"
+grade = "C"

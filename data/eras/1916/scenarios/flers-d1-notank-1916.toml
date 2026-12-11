@@ -1,0 +1,163 @@
+# flers-d1-notank-1916 (the control of the pair; see flers-d1-1916): the first tank action. D1 (Capt. H. W. Mortimore, a Mark I male) with bombing
+# parties of the 6th KOYLI against the German pocket east of Delville Wood (Hop Alley, Ale
+# Alley), 15 September 1916, from 05:15, an hour before the general attack of Flers-Courcelette.
+#
+# What and when: t = 0 is 05:15 (British summer time, in force in the BEF and in France from June
+# to 1 October 1916). D1 was to start at 05:10 and started five minutes late; it was to reach the
+# point where Hop Alley abutted the wood at about 05:30, as the infantry attacked; the KOYLI came
+# on behind it; it reached Hop Trench, where the Germans fled and were shot down by its machine
+# guns, then cleared Ale Alley; after about 300 yards it was hit by a shell that broke its track
+# (a British shell, by Mortimore's account through his daughter) and took no further part
+# [Landships] [TM]. Mortimore: the Germans "emerged" from the dugouts and he "shall never forget
+# the looks on their faces"; they "take one look at the tank and run" [TM]. The tanks meant to go
+# with it had broken down; it went in alone [TM]. The slice: 30 minutes from 05:15.
+#
+# Sources (grade): [Landships] "15 September 1916 - Supporting 14th Division", landships site
+# (sites.google.com/site/landships), narrative after Pidgeon, The Tanks at Flers (1995): times,
+# route, outcome (C, secondary); [TM] The Tank Museum, "Morty's Daredevil - the first tank
+# action" (tankmuseum.org): D1 a male, the Germans' reaction, the shell, crew unhurt or lightly
+# hurt (C, secondary, partly family memory); [WP-MkI] Wikipedia "Mark I tank" (the vehicle).
+# Kept back to test the result: Pidgeon's own text and the Official History (Miles 1938), not
+# read here. Not read at all: the KOYLI war diary, German regimental histories.
+#
+# Ground: authored, not real. The SRTM surface of the window (tools/dem-crop at 50.0265 N,
+# 2.8175 E, 1000 x 800 m) is dominated by the modern Delville Wood, 12-17 m of canopy on a
+# plateau that varies by 2-3 m east of the wood; in 1916 the wood was stumps. So the map is
+# level, with the shell-torn micro-relief of the raid (0.5 m, D) doubled for a field shelled for
+# two months (1.0 m, D). Map x east, y north; the wood's east edge is x ~ 110.
+#
+# Positions (all D, from the narrative's words, not a trench map): the British line along the
+# east edge of the wood at y = 80; Hop Alley 170 m beyond, x = 110-400, y = 250, with a thin
+# German belt 25 m in front of it broken in places by two months of shelling; Ale Alley running
+# north from it at x = 300. D1 starts 40 m behind the British line; the KOYLI bombing parties (the
+# pack's raid_party table: a party of 5 and four bombing squads of 9, standing for the two
+# companies' leading bombers) wait in the British line and go at 05:30 (t = 900) on the
+# objective the tank is driving to, the point where it sits astride Hop Alley.
+#
+# Abstracted: the creeping barrage of 06:20 and any fire before it (none known on the pocket at
+# 05:15; the shell that stopped D1 is left out: a shell from either side at a random point is
+# not a situation), dugouts (the Germans "emerged" from them: here they are in the trench),
+# Ale Alley's garrison, the rest of the two companies, the other tanks (broken down).
+#
+# Claims table and claim record: docs/33-mark-i-1916.md, frozen before the first run on 2026-12-11.
+# The pair: flers-d1-notank-1916 is this file without the tank (same seed, same men).
+name = "flers-d1-notank-1916"
+order = 346
+status = "wip"
+title = "D1 at Delville Wood (no tank)"
+subtitle = "Somme · 15 September 1916 · Hop Alley, the first tank action: the control without the tank"
+section = "history"
+group = "Flers-Courcelette 1916"
+summary = "Control for flers-d1-1916: the KOYLI bombers go for Hop Alley at 05:30 without the tank"
+wind = [2, 0]
+sun = { lat = 50.0265, lon = 2.8165, date = "1916-09-15", time = "05:15", utc_offset_h = 1, north_deg = 0 }
+# Nautical twilight at 05:15 BST (sunrise ~06:30 BST at 50 N on 15 Sept, computed, B); full day
+# by sunrise (the light law of docs/23, log-linear; D).
+light = "moon"
+
+[light_change]
+to = "day"
+from_s = 0
+to_s = 4500
+
+[gallery]
+limit_s = 1800
+seeds = 1
+
+[map]
+size_m = [500, 450]
+cell_m = 4
+relief = 1.0
+
+[[map.vegetation]]
+label = "Delville Wood, shattered: stumps and fallen trunks (D)"
+where = "x < 110"
+height_m = 3
+extinction = 0.05
+kind = "brush"
+
+[[map.trench]]
+label = "British line, east edge of the wood"
+trace = [[20, 80], [300, 80]]
+
+[[map.trench]]
+label = "Hop Alley"
+zigzag = { from = [110, 250], to = [400, 250], legs = 29, swing_m = 1.5 }
+
+[[map.trench]]
+label = "Ale Alley"
+trace = [[300, 252], [300, 440]]
+
+# A German belt (pack kind german_belt, 4 m deep), broken by two months of shelling: lanes of 3-6
+# m every 40-60 m (D).
+[[map.wire]]
+kind = "german_belt"
+from = [110, 225]
+to = [400, 225]
+gaps = [[30, 4], [85, 5], [130, 3], [190, 6], [245, 4]]
+
+[points]
+objective = [230, 250]
+
+# 6th KOYLI: the bombing parties wait in the British line and go at 05:30 on the objective.
+[[force]]
+label = "6th KOYLI bombers"
+unit = "raid_party"
+name = "6th KOYLI bombing parties"
+at = [200, 74]
+facing = "north"
+posture = "kneeling"
+briefed = true
+
+[[force.orders]]
+id = 3400
+task = "defend"
+pos = [200, 74]
+facing = "north"
+
+[[force.orders]]
+id = 3401
+task = "assault"
+obj = "objective"
+at_s = 900
+
+# The pocket's garrison: a Zug and an MG 08 crew in Hop Alley, facing the wood.
+[[force]]
+label = "Hop Alley garrison"
+unit = "trench_platoon"
+at = "objective"
+facing = "south"
+briefed = true
+order = { id = 3500, task = "defend" }
+place_on_trench = "Hop Alley"
+place = [[130, 250], [138, 250], [147, 250], [155, 250], [164, 250], [172, 250], [180, 250], [189, 250], [197, 250], [206, 250], [214, 250], [222, 250], [231, 250], [239, 250], [248, 250], [256, 250], [264, 250], [273, 250], [281, 250], [290, 250], [298, 250], [306, 250], [315, 250], [323, 250], [332, 250], [340, 250], [348, 250], [357, 250], [365, 250], [374, 250], [382, 250]]
+place_postures = ["standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling", "kneeling", "standing", "kneeling", "kneeling"]
+
+[[force.man]]
+role = "MgGunner"
+weapon = "MG 08"
+spare = 750
+grenades = 2
+at = "objective"
+squad = 2
+
+[[force.man]]
+role = "MgAssistant"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 2
+at = "objective"
+squad = 2
+
+[[force.man]]
+role = "MgAmmo"
+weapon = "Gewehr 98"
+spare = 60
+grenades = 2
+at = "objective"
+squad = 2
+
+[outcome]
+kind = "attack"
+attacker = "british"
+objective = "objective"

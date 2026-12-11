@@ -207,3 +207,27 @@ mass_kg = { value = 8.4, unit = "kg", grade = "C", source = "[WP] Ordnance QF 18
 burst_db = { value = 180.0, unit = "dB SPL @1m", grade = "D", source = "burst of ~0.37 kg of HE, estimate (a ~0.1 kg grenade filling is taken as 165 dB)" }
 wire_gap_m = { value = 2.0, unit = "m", grade = "D", source = "lane a graze-fused HE burst blows through a wire belt, estimate (1917: 7.5 shrapnel rounds a yard of front to cut wire [WP])" }
 frag = { count = { value = 800.0, unit = "fragments", grade = "D", source = "effective wounding fragments over 4 pi of an 18-pdr HE graze burst, estimate" }, mass_median_kg = { value = 0.002, unit = "kg", grade = "D", source = "median fragment mass, estimate" }, mass_logsd = { value = 1.0, unit = "log-sd", grade = "D", source = "lognormal spread of fragment mass, estimate" }, v0_mps = { value = 600.0, unit = "m/s", grade = "D", source = "Gurney estimate for a ~4.5 % charge-to-mass steel shell" }, decay_m = { value = 30.0, unit = "m", grade = "D", source = "e-folding distance of a median fragment's speed, estimate" }, e_max_j = { value = 2000.0, unit = "J", grade = "D", source = "cap on fragment energy, estimate" }, burst_height_m = { value = 0.3, unit = "m", grade = "D", source = "graze burst on impact, partly in the ground, estimate" }, radius_m = { value = 40.0, unit = "m", grade = "D", source = "distance beyond which fragment hits are ignored, estimate" } }
+
+# --- Tank machine gun (E3, the Mark I tank, docs/33) -------------------------------------------
+# Hotchkiss Mk I (the M1909 Benet-Mercie in .303 British): 12 kg, 400-600 rounds/min, 30-round
+# feed strips [WP "Hotchkiss M1909 Benet-Mercie machine gun", read 2026-12-11, secondary]; the
+# Mk I* with a pistol grip "was widely used in British tanks" [same]. Male Mark I tanks carried
+# three, female one (with four Vickers) [WP "Mark I tank"]. The .303 Mk VII ball as the SMLE's.
+# Fired only from a tank mount here (platforms.toml); `bipod` stands for the mount.
+[[weapon]]
+name = "Hotchkiss Mk I"
+class = "lmg"
+bullet_kg = 0.01128
+muzzle_v = { value = 740.0, unit = "m/s", grade = "D", source = ".303 Mk VII from a 23.5 in barrel, a little under the SMLE's 744 m/s (estimate; WP gives no figure)" }
+bc_g1 = 0.47
+dispersion_mrad = 0.45
+capacity = 30
+cyclic_rpm = { value = 500.0, unit = "rounds/min", grade = "C", source = "[WP] 400-600 rounds/min, mid value" }
+min_interval_s = 0.5
+reload_s = { value = 4.0, unit = "s", grade = "D", source = "a 30-round strip fed in, estimate (as a Lewis pan, a little quicker)" }
+mass_kg = { value = 12.0, unit = "kg", grade = "C", source = "[WP] 12 kg" }
+automatic = true
+bipod = true
+report_db = 160.0
+battle_zero_m = 183.0
+rounds_per_stoppage = { value = 1000, source = "strip-fed gun with a reputation for stoppages, estimate (as the Lewis)" }
