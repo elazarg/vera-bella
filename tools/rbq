@@ -76,6 +76,8 @@ DEBOUNCE_S = float(os.environ.get("RBQ_DEBOUNCE_S", 3))
 DEBOUNCE_MAX_S = float(os.environ.get("RBQ_DEBOUNCE_MAX_S", 15))
 IDLE_S = float(os.environ.get("RBQ_IDLE_S", 300))
 BACKFILL_S = float(os.environ.get("RBQ_BACKFILL_S", 60))  # a job blocked this long stops backfill
+TEST_DUE_S = float(os.environ.get("RBQ_TEST_DUE_S", 300))  # a test queued this long goes before the next build
+TEST_HOLD_S = 300.0  # the queue is held for a due test at most this long (one build ends in about 130 s)
 TICK = 0.3
 TERMINAL = ("done", "failed", "cancelled")
 # rb commands whose standard output depends only on the binary and the arguments.
@@ -498,6 +500,7 @@ class Daemon:
         self.srcs = {}            # key -> source state
         self.mem = read_json(os.path.join(HOME, "mem.json"), {})
         self.free_cores = list(range(NCPU - CPU_BUDGET, NCPU))
+        self.test_hold = {}  # test job id -> when builds were first held for it
         self.idle_since = now()
         self.last_gc = 0
         self.blocked_since = {}
@@ -691,11 +694,34 @@ class Daemon:
             return s
         return None
 
+    def test_due(self):
+        """True when a queued test has waited TEST_DUE_S and memory would let it start: until it
+        does, nothing else starts here (no build, no hashing, no local job; the remote pool goes
+        on), so that the build under way ends and the test finds the build lock and two cores
+        free. With many agents building, builds follow one another without a gap and one-core
+        jobs take the cores between them: tests waited two hours on 2026-12-11. The hold for
+        one test lasts at most TEST_HOLD_S (something else may block it), then not again."""
+        mu = self.usage()[1]
+        avail = meminfo().get("MemAvailable", 10**6)
+        t = now()
+        for j in self.jobs.values():
+            if j["state"] != "queued" or j["kind"] != "test" or t - j["submitted"] < TEST_DUE_S:
+                continue
+            need = self.estimate(j)
+            if mu + need > MEM_BUDGET or need > avail - MEM_RESERVE:
+                continue
+            first = self.test_hold.setdefault(j["id"], t)
+            if t - first <= TEST_HOLD_S:
+                return True
+        return False
+
     def prepare(self, src, jobs_of_src):
         """Start preparing a source: build it (tools/refbin.sh) if needed, hash the binary."""
         needs_build = src["type"] != "bin" and not os.path.exists(refbin_out(src))
         if any(e.get("exclusive") for e in self.running()):
             return False
+        if self.test_due():
+            return False  # a test has waited long enough: nothing else starts here before it
         if needs_build:
             if any(e.get("lockuser") for e in self.running()):
                 return False  # one build or test at a time (refbin's lock serialises them anyway)
@@ -875,6 +901,7 @@ class Daemon:
         avail = meminfo().get("MemAvailable", 10**6)
         lockbusy = any(e.get("lockuser") for e in self.running())
         reserve = False
+        hold = self.test_due()
         t = now()
         for j in sorted((j for j in self.jobs.values() if j["state"] == "queued"), key=lambda j: order_key(self.mem, j, t)):
             if j["kind"] == "test":
@@ -898,6 +925,8 @@ class Daemon:
             fits = cu + cpus <= CPU_BUDGET and mu + need <= MEM_BUDGET and need <= avail - MEM_RESERVE
             if not any(not e.get("remote") for e in self.running()):
                 fits = cu + cpus <= CPU_BUDGET  # alone here: always admitted
+            if hold and j["kind"] != "test":
+                fits = False  # a due test goes first here (test_due); the remote pool is still open
             if any(e.get("exclusive") for e in self.running()) or (j.get("exclusive") and self.running()):
                 fits = False  # an exclusive job runs alone (timings)
             if (not fits or reserve) and self.remote_eligible(j, src):
@@ -917,6 +946,8 @@ class Daemon:
                 if j.get("exclusive"):
                     break
             else:
+                if hold and j["kind"] != "test":
+                    continue  # held for a due test: that does not reserve the queue for this job
                 since = self.blocked_since.setdefault(j["id"], now())
                 if now() - since > BACKFILL_S or j.get("exclusive"):
                     reserve = True  # no more backfilling past this job
