@@ -21,7 +21,7 @@ const paint = (mb, cast = 0) => mb.mat(0, cast, 0);
 // The belt round the wheels: circles [{x, z, r}] in travel order (down the front, back along the
 // ground, up the rear, forward along the top), the belt outside them. Points on its inner face
 // with the outward normal (x-z plane, side view).
-function beltPath(C) {
+function beltPath(C, step = 12) {
   const n = C.length, tan = [];
   for (let i = 0; i < n; i++) {
     const a = C[i], b = C[(i + 1) % n], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
@@ -34,15 +34,15 @@ function beltPath(C) {
     let a0 = Math.atan2(nin[1], nin[0]), a1 = Math.atan2(nout[1], nout[0]);
     let d = a0 - a1; while (d < 0) d += 2 * Math.PI; while (d >= 2 * Math.PI) d -= 2 * Math.PI; // clockwise sweep
     if (d > 1.5 * Math.PI) d -= 2 * Math.PI; // concave (a roller below its neighbours): the short way
-    const steps = Math.max(1, Math.ceil(Math.abs(d) / (12 * D2R)));
+    const steps = Math.max(1, Math.ceil(Math.abs(d) / (step * D2R)));
     for (let s = 0; s <= steps; s++) { const a = a0 - d * s / steps; P.push({ p: [c.x + Math.cos(a) * c.r, c.z + Math.sin(a) * c.r], n: [Math.cos(a), Math.sin(a)] }); }
   }
   return P;
 }
 // Track belt between y0 and y1 (y0 < y1), th thick. Material 3: a = distance round the loop
 // (scaled to a whole number of 0.155 m links), b = across the track (-1..1).
-function belt(mb, C, y0, y1, th) {
-  const P = beltPath(C), n = P.length, s = [0];
+function belt(mb, C, y0, y1, th, step) {
+  const P = beltPath(C, step), n = P.length, s = [0];
   for (let i = 1; i <= n; i++) { const a = P[i - 1].p, b = P[i % n].p; s.push(s[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
   const tot = s[n], k = Math.max(1, Math.round(tot / 0.155)) * 0.155 / tot;
   const V = (q, y, out, nn, ss, b) => mb.vert([q.p[0] + (out ? q.n[0] * th : 0), y, q.p[1] + (out ? q.n[1] * th : 0)], nn, TRK, [3, ss * k, b, 0]);
@@ -95,14 +95,22 @@ function sprocket(mb, x, z, r, yIn, yOut, teeth) {
 // Running gear of one side: wheels, rollers, sprocket, idler and the belt. G: {th (track
 // thickness), tw (track width), y0 (inner edge, positive: left side), wheels: [{x, r, dual, inner}],
 // style, rollers: [{x, z, r}], spr: {x, z, r, teeth}, idl: {x, z, r}, topRun (wheels carry the top run)}.
-function runningGear(mb, G, sd) {
+function runningGear(mb, G, sd, simple = false) {
   const yi = sd * G.y0, yo = sd * (G.y0 + G.tw), yc = (yi + yo) / 2, wz = r => G.th + r;
-  const circles = [{ x: G.spr.x, z: G.spr.z, r: G.spr.r * 0.92 }];
+  const drive = { ...G.spr, r: G.spr.r * 0.92 };
+  const circles = [G.rearDrive ? G.idl : drive];
   for (const w of G.wheels) circles.push({ x: w.x, z: wz(w.r), r: w.r });
-  circles.push({ x: G.idl.x, z: G.idl.z, r: G.idl.r });
+  circles.push(G.rearDrive ? drive : G.idl);
   if (G.rollers) for (const q of G.rollers.slice().reverse()) circles.push({ x: q.x, z: q.z, r: q.r });
   else for (const w of G.wheels.slice().reverse()) circles.push({ x: w.x, z: wz(w.r), r: w.r }); // the top run rests on the wheels
-  belt(mb, circles, Math.min(yi, yo), Math.max(yi, yo), G.th);
+  belt(mb, circles, Math.min(yi, yo), Math.max(yi, yo), G.th, simple ? 30 : 12);
+  if (simple) {
+    for (const w of [...G.wheels.map(w => ({ ...w, z: wz(w.r) })), drive, G.idl]) {
+      paint(mb);
+      mb.lathe(w.x, w.z, [[w.r, yi], [w.r, yo - sd * 0.04], [0, yo - sd * 0.04]], 8, P6);
+    }
+    return;
+  }
   // wheels: outer face just inside the belt's edge; duals have a twin on the inner half
   const gap = 0.02;
   for (const w of G.wheels) {
@@ -425,17 +433,21 @@ function stug(H, v, k, cross) {
 }
 
 // Postwar tank silhouettes. The side panels, curved turret and deck details are visual geometry.
-function postwarTank(H, Tu, v, k, S) {
+export function hasTankDetail(S) { return ['centurion', 't55', 't62'].includes(S.kind) && !!S.tur; }
+
+function postwarTank(H, Tu, v, S, close) {
   const halfLength = S.L / 2, halfWidth = S.W / 2, { n, r } = S.wheels;
   const { length_m: turretLength, width_m: turretWidth, height_m: turretHeight } = v.turret;
-  const centurion = S.kind === 'centurion';
-  const wheels = Array.from({ length: n }, (_, i) => ({ x: S.L * (0.33 - 0.66 * i / (n - 1)), r }));
+  const centurion = S.kind === 'centurion', t62 = S.kind === 't62';
+  const wheelX = centurion ? [0.34, 0.215, 0.075, -0.05, -0.19, -0.315]
+    : S.kind === 't55' ? [0.33, 0.116, -0.026, -0.168, -0.31] : [0.33, 0.19, 0.055, -0.122, -0.31];
+  const wheels = wheelX.slice(0, n).map(x => ({ x: S.L * x, r }));
   const gear = {
-    th: 0.05, tw: S.tw, y0: halfWidth - S.tw - 0.035, style: 'disc', wheels,
-    spr: { x: halfLength - 0.43, z: S.f * 0.54, r: r * 0.78, teeth: 13 },
-    idl: { x: -halfLength + 0.43, z: S.f * 0.53, r: r * 0.81 },
+    th: 0.05, tw: S.tw, y0: halfWidth - S.tw - 0.035, style: 'disc', wheels, rearDrive: true,
+    spr: { x: -halfLength + 0.43, z: S.f * 0.54, r: r * 0.78, teeth: 13 },
+    idl: { x: halfLength - 0.43, z: S.f * 0.53, r: r * 0.81 },
   };
-  for (const side of [-1, 1]) runningGear(H, gear, side);
+  for (const side of [-1, 1]) runningGear(H, gear, side, !close);
   paint(H);
   H.loft(S.lower.map(row => ring(...row)), P8).loft(S.upper.map(row => ring(...row)), P1);
   for (const side of [-1, 1]) {
@@ -445,21 +457,46 @@ function postwarTank(H, Tu, v, k, S) {
     if (centurion) for (let i = 0; i < 4; i++) {
       const x = S.L * (-0.42 + i * 0.21);
       H.box(x, x + S.L * 0.20, skirt - 0.025, skirt + 0.025, S.f - 0.44, S.f + 0.02, P9, 0.01);
+      if (close) for (const bx of [x + 0.07, x + S.L * 0.18]) {
+        H.tube([bx, skirt, S.f - 0.065], [bx, skirt + side * 0.036, S.f - 0.065], 0.023, 0.021, 6, P8);
+      }
     }
     headlight(H, S.L * 0.36, side * halfWidth * 0.82, S.f + 0.13);
+    if (close) {
+      const x = S.L * 0.37, z = S.f + 0.24, w = 0.11;
+      H.mat(1).tube([x, y - w, S.f], [x, y - w, z], 0.014, 0.014, 6, STEEL)
+        .tube([x, y - w, z], [x, y + w, z], 0.014, 0.014, 6, STEEL)
+        .tube([x, y + w, z], [x, y + w, S.f], 0.014, 0.014, 6, STEEL);
+      const binY = side * halfWidth * 0.66, start = -S.L * (centurion ? 0.36 : 0.27);
+      const end = start + S.L * (centurion ? 0.19 : t62 ? 0.28 : 0.23);
+      paint(H);
+      H.box(start, end, binY - 0.13, binY + 0.13, S.T - 0.005, S.T + 0.12, P8, 0.018);
+      H.box(start - 0.015, end + 0.015, binY - 0.145, binY + 0.145, S.T + 0.12, S.T + 0.153, P9, 0.007);
+      if (!centurion) {
+        const lo = side * halfWidth * 0.76, hi = side * halfWidth * 0.93;
+        H.box(-halfLength + 0.09, halfLength - 0.31, Math.min(lo, hi), Math.max(lo, hi), S.f, S.f + 0.072, P8, 0.012);
+      }
+    }
   }
-  H.mat(1);
-  for (let i = 0; i < 8; i++) {
-    const x = -S.L * (0.40 - i * 0.018);
-    H.box(x - 0.023, x + 0.023, -halfWidth * 0.43, halfWidth * 0.43, S.T, S.T + 0.028, DARK);
+  for (const side of [-1, 1]) {
+    const y = side * halfWidth * 0.24, nw = halfWidth * 0.21;
+    const start = -S.L * 0.429, end = -S.L * (centurion ? 0.23 : side > 0 ? 0.29 : 0.25);
+    paint(H);
+    H.box(start - 0.022, end + 0.022, y - nw - 0.023, y + nw + 0.023, S.T - 0.01, S.T + 0.038, P8, 0.012);
+    H.mat(1).box(start, end, y - nw, y + nw, S.T + 0.036, S.T + 0.043, DARK);
+    const slats = close ? 18 : 6, dx = (end - start) / slats;
+    paint(H);
+    for (let i = 0; i < slats; i++) {
+      const x = start + i * dx;
+      H.box(x, x + dx * 0.46, y - nw, y + nw, S.T + 0.041, S.T + 0.058, P8);
+    }
   }
-  stowage(H, k, -S.L * 0.40, -S.L * 0.26, halfWidth * 0.46, halfWidth * 0.68, S.T, centurion);
 
   paint(Tu, 1);
   const rows = S.tur.map(([z, front, , , width, , rear]) => [
     z * turretHeight, front * turretLength / 2, -rear * turretLength / 2, width * turretWidth / 2,
   ]);
-  castBody(Tu, rows, P1, centurion ? [2.7, 3.8] : [2, 2.2], 24);
+  castBody(Tu, rows, P1, centurion ? [2.7, 3.8] : [2, 2.2], close ? 48 : 16);
   const gunAt = (v.mounts || []).find(m => m[3] === 'gun')?.[2] || [turretLength * 0.48, 0, turretHeight * 0.46];
   const [gx, gy, gz] = gunAt;
   if (centurion) {
@@ -473,13 +510,28 @@ function postwarTank(H, Tu, v, k, S) {
   const hz = {};
   (v.slots || []).forEach(([role, part, [x, y], hatch], slot) => {
     if (!hatch) return;
-    const turret = part === 'Turret', mesh = turret ? Tu : H, z = turret ? turretHeight : S.T;
+    const turret = part === 'Turret', mesh = turret ? Tu : H;
+    const [noseZ, noseX] = S.upper[0], [roofZ, roofX] = S.upper.at(-1);
+    const z = turret ? turretHeight : roofZ - Math.max(0, x - roofX) * (roofZ - noseZ) / (noseX - roofX);
     const lift = role === 'commander' ? 0.13 : 0.035;
     paint(mesh);
-    mesh.tube([x, y, z - 0.05], [x, y, z + lift], 0.29, 0.27, 16, P9);
+    mesh.tube([x, y, z - (turret ? 0.05 : 0.17)], [x, y, z + lift], 0.29, 0.27, 16, P9);
     hz[slot] = z + lift;
   });
   periscope(Tu, -turretLength * 0.15, -turretWidth * 0.22, turretHeight);
+  if (close) {
+    if (t62) {
+      paint(Tu);
+      Tu.box(-turretLength * 0.34, -turretLength * 0.24, -0.16, 0.16, turretHeight - 0.025, turretHeight + 0.022, P8, 0.008);
+    }
+    for (const side of [-1, 1]) {
+      const y = side * turretWidth * 0.235, x = -turretLength * 0.12;
+      paint(Tu);
+      Tu.tube([x - 0.095, y, turretHeight], [x - 0.075, y, turretHeight + 0.07], 0.017, 0.017, 8, P8)
+        .tube([x - 0.075, y, turretHeight + 0.07], [x + 0.075, y, turretHeight + 0.07], 0.017, 0.017, 8, P8)
+        .tube([x + 0.075, y, turretHeight + 0.07], [x + 0.095, y, turretHeight], 0.017, 0.017, 8, P8);
+    }
+  }
   Tu.mat(1);
   Tu.tube([-turretLength * 0.29, turretWidth * 0.20, turretHeight * 0.89], [-turretLength * 0.34, turretWidth * 0.24, turretHeight + 0.93], 0.015, 0.006, 5, DARK);
   return { gunAt, gun: S.gun, hz, hullZ: S.T, casemate: false };
@@ -532,7 +584,7 @@ function buildMarks(platforms) {
 }
 
 // Build the parts of vehicle k (GPU buffers). spec: from vehicles.js specOf (kind, paint).
-function buildModel(v, k, S) {
+function buildModel(v, k, S, close = false) {
   const H = new MeshBuilder(16384), Tu = new MeshBuilder(8192), Gn = new MeshBuilder(1024);
   const ger = S.paint === 'dg', t = (v.type + ' ' + v.name).toLowerCase();
   let info;
@@ -541,7 +593,7 @@ function buildModel(v, k, S) {
   else if (S.kind === 'panther') info = panther(H, Tu, v, k, ger);
   else if (S.kind === 'stug') info = stug(H, v, k, ger);
   else if (S.kind === 'atgun') info = buildGunModel(H, v); // towed gun: upper carriage (js/atguns.js)
-  else if (v.turret && ['centurion', 't55', 't62'].includes(S.kind)) info = postwarTank(H, Tu, v, k, S);
+  else if (hasTankDetail(S)) info = postwarTank(H, Tu, v, S, close);
   else info = generic(H, Tu, v, k);
   gunTube(Gn, info.gun);
   const o = { ...info, hull: meshVAO(H.data()), turret: Tu.count ? meshVAO(Tu.data()) : null, gunMesh: meshVAO(Gn.data()) };

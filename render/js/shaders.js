@@ -435,12 +435,30 @@ in vec3 v_w; in vec3 v_n; in vec3 v_c; in vec4 v_m; in vec3 v_l; in vec3 v_ln; i
 uniform vec3 u_sun; uniform vec3 u_sunCol; uniform vec3 u_amb; uniform vec3 u_view;
 uniform vec3 u_paint; uniform vec4 u_veh; uniform vec4 u_wear; uniform vec3 u_dustCol; uniform vec3 u_mudCol;
 uniform float u_phase; uniform sampler2D u_mark; uniform vec4 u_flash;
+uniform sampler2D u_surfaceMap; uniform float u_surface;
 ${NOISE_GLSL}
 ${HAZE_GLSL}
 ${SHADOW_GLSL}
 ${BUMP_GLSL}
+// Packed luminance, roughness and relief from a steel material. Project in the
+// part's frame so the same texture follows the hull and the rotating turret.
+vec3 armourSample(vec3 p, vec3 n) {
+  vec3 w = pow(abs(n), vec3(6.0));
+  w /= w.x + w.y + w.z;
+  return texture(u_surfaceMap, p.yz).rgb*w.x
+       + texture(u_surfaceMap, p.xz).rgb*w.y
+       + texture(u_surfaceMap, p.xy).rgb*w.z;
+}
+float armourSpec(vec3 n, vec3 h, float nl, float rough, float f0) {
+  float nv = max(dot(n, u_view), 0.001), nh = max(dot(n, h), 0.0);
+  float a2 = pow(rough, 4.0);
+  float d = nh*nh*(a2 - 1.0) + 1.0;
+  float v = nl*sqrt(nv*nv*(1.0 - a2) + a2) + nv*sqrt(nl*nl*(1.0 - a2) + a2);
+  float f = f0 + (1.0 - f0)*pow(1.0 - clamp(dot(u_view, h), 0.0, 1.0), 5.0);
+  return nl*f*a2 / (6.2832*d*d*max(v, 0.001));
+}
 void main(){
-  vec3 N = normalize(v_n); float mat = v_m.x; vec3 L = v_l; vec3 ln = normalize(v_ln);
+  vec3 N = normalize(v_n), geometryNormal = N; float mat = v_m.x; vec3 L = v_l; vec3 ln = normalize(v_ln);
   vec2 tp = abs(ln.z) > 0.6 ? L.xy : (abs(ln.x) > abs(ln.y) ? L.yz : L.xz); // planar noise coordinate
   tp += u_veh.w*13.7;
   vec3 alb = v_c; float spec = 0.06, shin = 12.0, dirt = 1.0, hb = 0.0, hk = 0.0;
@@ -482,6 +500,16 @@ void main(){
   else if (mat < 7.5) { alb = v_c*(0.92 + 0.14*vn(tp*5.0)); spec = 0.04; shin = 6.0; dirt = 0.5; }
   else if (mat < 8.5) { alb = v_c; spec = 0.12; shin = 14.0; dirt = 0.0; }
   else { alb = v_c*(0.95 + 0.1*vn(tp*6.0)); spec = 0.14; shin = 16.0; dirt = 0.3; }
+  float photo = 0.0, rough = 0.7, f0 = 0.045;
+  if (u_surface > 0.0 && mat < 3.5) {
+    photo = u_surface*(mat > 1.5 && mat < 2.5 ? 0.25 : 1.0)*(1.0 - 0.7*u_veh.y);
+    vec3 surface = armourSample(L*1.1 + vec3(u_veh.w*0.23), ln);
+    if (mat < 0.5) alb *= v_c; // distinguish fitted panels and bevels from the main body
+    alb *= mix(1.0, 0.58 + 0.72*surface.r, photo);
+    rough = clamp(0.22 + surface.g + (v_m.y > 0.5 && mat < 0.5 ? 0.08 : 0.0), 0.42, 0.91);
+    f0 += mat > 0.5 ? 0.035 : 0.03*smoothstep(0.5, 1.0, v_m.z);
+    N = bump(N, v_w, surface.b, photo*(v_m.y > 0.5 && mat < 0.5 ? 0.018 : 0.009));
+  }
   // dust low down and on flat tops, mud splashed on the running gear and the lower hull
   float low = 1.0 - smoothstep(0.15, 1.25, v_h);
   float splash = vn(tp*3.3 + 1.7)*0.6 + vn(tp*11.0)*0.4;
@@ -499,9 +527,13 @@ void main(){
   N = bump(N, v_w, hb, hk*(1.0 - smoothstep(0.25, 0.8, fwidth(hb)))); // fades out where the bumps are below a pixel
   if (dot(N, u_view) < -0.25) N = -N; // a face wound the wrong way still lights from the front
   // light: sun (shadowed) with a mild highlight, sky above and the ground's bounce below, local AO
-  float shd = shadowAt(v_w, N);
+  float shd = shadowAt(v_w, photo > 0.0 ? geometryNormal : N);
   float ndl = max(dot(N, u_sun), 0.0);
   vec3 H = normalize(u_sun + u_view); float sp = pow(max(dot(N, H), 0.0), shin)*spec*(shin + 8.0)/24.0;
+  if (photo > 0.0) {
+    float coating = max(mud, dust);
+    sp = mix(sp, armourSpec(N, H, ndl, mix(rough, 0.9, coating), f0), photo);
+  }
   float sky = 0.62 + 0.38*N.z, ao = mix(0.74, 1.0, smoothstep(0.0, 0.9, v_h));
   vec3 bounce = u_dustCol*0.45*max(-N.z, 0.0) + u_dustCol*0.12*(1.0 - abs(N.z));
   vec3 col = alb*(u_amb*sky*ao + bounce + u_sunCol*ndl*shd) + u_sunCol*sp*shd;

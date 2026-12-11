@@ -20,7 +20,8 @@ import { cam, project } from './camera.js';
 import { gl, texFromCanvas } from './gl.js';
 import { groundZ } from './scene.js';
 import { MeshBuilder, meshVAO } from './mesh.js';
-import { buildMarks, buildModel, freeModel } from './models.js';
+import { buildMarks, buildModel, freeModel, hasTankDetail } from './models.js';
+import { ARMOUR_UNIT, armourSurface, tankDetail } from './vehicle-detail.js';
 import { SHM } from './shadow.js';
 import { pushFigure } from './figures.js';
 import { drawCarriage, gunAt, gunRows, isGun } from './atguns.js';
@@ -217,8 +218,10 @@ function wearOf() {
 }
 
 // One vehicle's draws for this frame. Returns where things are for effects: { H, Tm, G, draws }.
-function buildMesh(k, v, S, pose, t, st, rec, sc, sel, detail) {
-  const [x, y, hd, tb] = pose, g = groundZ(x, y), T0 = S.T, md = model(k);
+function buildMesh(k, v, S, pose, t, st, rec, sc, sel, detail, closeAt) {
+  const [x, y, hd, tb] = pose, g = groundZ(x, y), T0 = S.T;
+  const lengthPx = S.L * sc * cam.zoom;
+  const close = detail && hasTankDetail(S) && lengthPx >= closeAt, md = model(k, close);
   // tilt with the ground under the hull (exaggerated relief, as drawn)
   const c = Math.cos(hd), s = Math.sin(hd), ex = S.L * 0.4, ey = S.W * 0.4;
   const dzx = clamp((groundZ(x + c * ex, y + s * ex) - groundZ(x - c * ex, y - s * ex)) / (2 * ex), -0.4, 0.4);
@@ -231,7 +234,8 @@ function buildMesh(k, v, S, pose, t, st, rec, sc, sel, detail) {
   const ga = md.gunAt, onT = Tm && !md.casemate, G = mul(onT ? Tm : H, [1, 0, 0, ga[0] - recoil, 0, 1, 0, ga[1], 0, 0, 1, ga[2]]);
   if (!detail) return { H, Tm, G }; // the flash, dust and smoke still use these frames
   const P = paintOf(k, S, st, t), phase = distAt(k, t) / sc;
-  const U = { paint: P.col, veh: [P.scheme, P.burn, P.ko, (k * 7.31) % 10], hl: sel ? 1.18 : 1, phase };
+  const U = { paint: P.col, veh: [P.scheme, P.burn, P.ko, (k * 7.31) % 10], hl: sel ? 1.18 : 1, phase,
+    surface: close ? clamp((lengthPx / closeAt - 1) * 2 + 0.15, 0, 1) : 0 };
   const draws = [{ o: md.hull, M: col4(H), zoff: 0, U }];
   if (Tm) draws.push({ o: md.turret, M: col4(Tm), zoff: T0, U });
   draws.push({ o: md.gunMesh, M: col4(G), zoff: (onT ? T0 : 0) + ga[2], U });
@@ -293,17 +297,42 @@ function hatch(x, y, z, open, size, P, head, crewCol, side, cmd) {
 }
 const T3 = (x, y, z) => [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z];
 
-// Models of the replay's vehicles (built on first use; freed when another replay is shown).
-let LIVE = { src: null, models: [], markTex: null };
-function model(k) {
+// Share geometry across matching postwar tanks. Older vehicles keep their individual markings.
+// Include every replay dimension or attachment that changes the generated geometry.
+function tankGeometryKey(v, S) {
+  return JSON.stringify([S.kind, v.hull.length_m, v.hull.width_m, v.hull.height_m, v.hull.clearance_m,
+    v.turret.length_m, v.turret.width_m, v.turret.height_m, v.mounts?.find(m => m[3] === 'gun')?.[2],
+    v.slots?.map(([role, part, pos, hatch]) => [role, part, pos, hatch])]);
+}
+let LIVE = { src: null, models: [], entries: [], markTex: null, hasNear: false };
+function model(k, close = false) {
   if (LIVE.src !== M) {
-    for (const o of LIVE.models) freeModel(o); if (LIVE.markTex) gl.deleteTexture(LIVE.markTex);
-    LIVE = { src: M, models: [], markTex: texFromCanvas(buildMarks(M.platforms || [])) };
-    let tris = 0; const t0 = performance.now();
-    (M.platforms || []).forEach((v, j) => { LIVE.models[j] = buildModel(v, j, prep().spec[j]); tris += LIVE.models[j].tris; });
-    if (M.platforms && M.platforms.length) console.log(`vehicle models: ${M.platforms.length} vehicles, ${Math.round(tris)} triangles, ${(performance.now() - t0).toFixed(0)} ms`);
+    for (const { base, near } of LIVE.entries) { freeModel(base); freeModel(near); }
+    if (LIVE.markTex) gl.deleteTexture(LIVE.markTex);
+    LIVE = { src: M, models: [], entries: [], markTex: texFromCanvas(buildMarks(M.platforms || [])), hasNear: false };
+    const shared = new Map(), specs = prep().spec, t0 = performance.now();
+    let tris = 0;
+    (M.platforms || []).forEach((v, j) => {
+      const S = specs[j], key = hasTankDetail(S) ? tankGeometryKey(v, S) : j;
+      let entry = shared.get(key);
+      if (!entry) {
+        entry = { base: buildModel(v, j, S), near: null };
+        shared.set(key, entry);
+        LIVE.entries.push(entry);
+        tris += entry.base.tris;
+      }
+      LIVE.models[j] = entry;
+    });
+    console.log(`vehicle models: ${LIVE.models.length} vehicles, ${LIVE.entries.length} base meshes, ${tris} triangles, ${(performance.now() - t0).toFixed(0)} ms`);
   }
-  return LIVE.models[k];
+  const entry = LIVE.models[k];
+  if (!close) return entry.base;
+  if (!entry.near) {
+    entry.near = buildModel(M.platforms[k], k, prep().spec[k], true);
+    LIVE.hasNear = true;
+    console.log(`vehicle close mesh: ${prep().spec[k].kind}, ${entry.near.tris} triangles`);
+  }
+  return entry.near;
 }
 // ---------------------------------------------------------------------------------------------
 function lastShot(k, t, mount) {
@@ -351,6 +380,11 @@ export function buildVehicles(C) {
   DYN.reset(); FR.length = 0; FIGON = !!C.fig3d;
   if (!M.platforms || !M.platforms.length) return;
   prep();
+  const { closeAt } = tankDetail();
+  if (LIVE.hasNear && closeAt === Infinity) {
+    for (const entry of LIVE.entries) { freeModel(entry.near); entry.near = null; }
+    LIVE.hasNear = false;
+  }
   const { lines, dec, add, alp, fx, A, effS, t, wind } = C, pxm = cam.zoom * Math.min(2, window.devicePixelRatio || 1);
   const dust = BIO.dust, icons = !document.body.classList.contains('noui');
   M.platforms.forEach((v, k) => {
@@ -361,7 +395,7 @@ export function buildVehicles(C) {
     // Leave room for the barrel and nearby cast shadows as vehicles pass the edge of the view.
     const pad = 24 + (L + W + 10 * sc) * cam.zoom;
     const detail = (!icons || L * cam.zoom >= 5) && sx > -pad && sx < cam.W + pad && sy > -pad && sy < cam.H + pad;
-    const fr = buildMesh(k, v, S, pose, t, st, rec, sc, sel || hov, detail);
+    const fr = buildMesh(k, v, S, pose, t, st, rec, sc, sel || hov, detail, closeAt);
     FR[k] = { pose, S, fr, st, sc, t };
     // shadows: a contact shadow under the hull and the cast shadow along the sun
     decRect(dec, A.shadow, x, y, g, c, s, L * 0.58, W * 0.6, SHM.on ? 0.5 : 0.6);
@@ -474,20 +508,29 @@ function decRect(dec, uv, x, y, z, c, s, a, b, alpha, col = [1, 1, 1]) {
 export function drawVehicleMesh(p, depth = false) {
   if (!M.platforms || !M.platforms.length || !FR.length) return;
   const wear = wearOf(), dust = BIO.dust.map(q => q / 255), mud = BIO.soil.map(q => q * 0.75 / 255);
+  let steel = null;
   if (!depth) {
     gl.uniform3fv(p.u.u_dustCol, dust); gl.uniform3fv(p.u.u_mudCol, mud);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, LIVE.markTex); gl.uniform1i(p.u.u_mark, 2); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, LIVE.markTex); gl.uniform1i(p.u.u_mark, 2);
+    if (FR.some(F => F?.fr.U?.surface)) steel = armourSurface();
+    gl.uniform1i(p.u.u_surfaceMap, steel ? ARMOUR_UNIT : 2);
+    if (steel) { gl.activeTexture(gl.TEXTURE0 + ARMOUR_UNIT); gl.bindTexture(gl.TEXTURE_2D, steel); }
+    gl.activeTexture(gl.TEXTURE0);
   }
   for (const F of FR) {
     if (!F || !F.fr.draws) continue;
     const U = F.fr.U;
     gl.uniform1f(p.u.u_phase, U.phase);
-    if (!depth) { gl.uniform3fv(p.u.u_paint, U.paint); gl.uniform4fv(p.u.u_veh, U.veh); gl.uniform4f(p.u.u_wear, wear[0], wear[1], wear[2], U.hl); }
+    if (!depth) {
+      gl.uniform3fv(p.u.u_paint, U.paint); gl.uniform4fv(p.u.u_veh, U.veh); gl.uniform4f(p.u.u_wear, wear[0], wear[1], wear[2], U.hl);
+      gl.uniform1f(p.u.u_surface, steel ? U.surface || 0 : 0);
+    }
     for (const d of F.fr.draws) {
       gl.uniformMatrix4fv(p.u.u_model, false, d.M); gl.uniform1f(p.u.u_zoff, d.zoff);
       gl.bindVertexArray(d.o.vao); gl.drawArrays(gl.TRIANGLES, 0, d.o.count);
     }
   }
+  if (!depth) gl.uniform1f(p.u.u_surface, 0); // dynamic world-space hatches and horses
   // hatches (world coordinates)
   if (DYN.n) {
     if (!dynVAO) dynVAO = meshVAO(DYN.data(), true); else { gl.bindBuffer(gl.ARRAY_BUFFER, dynVAO.buf); gl.bufferData(gl.ARRAY_BUFFER, DYN.data(), gl.STREAM_DRAW); dynVAO.count = DYN.count; }
