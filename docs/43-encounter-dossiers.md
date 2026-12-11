@@ -31,9 +31,266 @@ needs and which docs/42 sheet holds the numbers. A band whose metric does not ex
 
 (Being written.)
 
-## 2. Agincourt, 25 October 1415
+## 2. Agincourt, 25 October 1415 (Julian; 3 November Gregorian): the French first division against the English centre
 
-(Being written.)
+Research sub-agent of B3 (key agincourt), 2026-12-11. Written blind to the model (no runs, no panel
+files). Medieval chronicles were read as page text on archive.org (Waurin in Hardy's English, the
+Gesta in Latin, Monstrelet in Johnes's English, the Religieux de Saint-Denis in Latin and Bellaguet's
+French, Le Fèvre in French). The modern books (Curry 2000/2005, Barker, Rogers 2008, Sumption 2015,
+Strickland & Hardy) were **not reached**: their numbers below are "as cited by Wikipedia, not
+verified". English renderings of the Latin are mine and marked (paraphrase).
+
+### 2.1 Why this encounter, and the slice
+
+A held-out test with no firearms. Men in plate who are hard to kill with missiles; ground that
+tires and trips them; a field that narrows; a column so packed that only the front ranks can strike;
+the dead and fallen piling into heaps the defenders climb. The simulator has met formed bodies
+colliding (hoplites, Napoleonic lines). It has not met missiles against which most of the target is
+proof, and it has not met men crushed by their own press.
+**Slice:** one of the three points where the French first division struck the English line: the
+King's own battle (the English centre) at its banners, about 150 m of front. That is the centre
+men-at-arms, some 100 m of them four deep, plus about 25 m each side of them, the inner halves of the
+archer "wedges" placed between the battles. Against them comes the third of the French dismounted
+vanguard that made for the banners there. Time: from the French advance at bowshot (about 10:00-11:00
+local) to the collapse of the first division, between half an hour (Religieux, literal Latin) and two
+or three hours (Gesta). The mounted French wings, the second and third divisions, the baggage raid and
+the killing of the prisoners are outside the slice.
+**Why the centre (from the sources):** the Gesta has the French nobility "diviserunt se in tres
+turmas, invadentes bellum nostrum in tribus locis ubi erant vexilla" (they split into three bodies,
+attacking our battle at the three places where the banners were; paraphrase), and it says the heaps
+rose "in tribus locis ubi erat fortitudo et acies vexillorum nostrorum" (at the three places where our
+strength and the line of our banners stood; p. 55). So the heaps, the press and the man-at-arms combat
+were all at the banners, and the King's banner was at the centre. The Gesta gives one battle under
+York as the right wing and one under Camoys as the left, "et intermiscuisset cuneos sagittariorum
+suorum cuilibet aciei" (and he mixed wedges of his archers into each battle; p. 50). Waurin puts the
+archers on the wings of the whole line instead (see 2.7). A 150 m slice centred on the King's banner
+holds the centre battle either way, plus whatever archers stood next to it.
+
+### 2.2 Sources and grades
+
+| key | source | reached? | grade |
+|---|---|---|---|
+| [Gesta] | *Henrici Quinti Angliae Regis Gesta*, ed. B. Williams (English Historical Society, 1850), Latin; the chaplain's eyewitness account (he was with the baggage, behind the line) https://archive.org/stream/henriciquintiang00bord/henriciquintiang00bord_djvu.txt | text (Latin, pp. 36, 42, 49-58) | A |
+| [Gesta-TR] | Taylor & Roskell, *Gesta Henrici Quinti* (Oxford 1975), translation | not used (an archive.org copy exists but is a pirated upload; not relied on) | — |
+| [Waurin] | Jean de Waurin, *A Collection of the Chronicles... of Great Britain*, vol. 2 (1399-1422), trans. W. & E. Hardy (Rolls Series, 1887); Waurin was in the French army ("I was in this assemblage on the French side") https://archive.org/stream/collectionofchro0000john_q2h4/collectionofchro0000john_q2h4_djvu.txt | text (English, pp. 202-225) | A (participant; written c. 1440s-60s and partly shared with Monstrelet and Le Fèvre) |
+| [LeFèvre] | Jean Le Fèvre de Saint-Rémy, *Chronique*, ed. F. Morand, vol. 1 (SHF, 1876); Le Fèvre was with the English https://archive.org/stream/chroniquedejeanf01lefuoft/chroniquedejeanf01lefuoft_djvu.txt | text (French, pp. 237, 252-253) | A |
+| [Monstrelet] | Enguerrand de Monstrelet, *Chronicles*, trans. T. Johnes, vol. 1 (London 1840), ch. 146-147 https://archive.org/stream/chroniclesengue17monsgoog/chroniclesengue17monsgoog_djvu.txt | text (English, pp. 336-344) | B (not present; contemporary; same source as Waurin) |
+| [RSD] | *Chronique du Religieux de Saint-Denys*, ed. & trans. L. Bellaguet, vol. 5 (Paris 1844), book 36 ch. 8, Latin with French translation https://archive.org/stream/chroniquedurelig05dionuoft/chroniquedurelig05dionuoft_djvu.txt | text (pp. 558-563) | B (contemporary; not present; informants "vera relacione") |
+| [Nicolas] | N. H. Nicolas, *History of the Battle of Agincourt* (1833) | downloaded, not used (time) | B/C |
+| [Juvénal], [Livius], [Ps-Elmham] | Juvénal des Ursins; Titus Livius Foro-Juliensis; Pseudo-Elmham | **not reached** (Livius and Elmham only through Williams's notes to the Gesta, e.g. "Elmham and Livius make it one hundred", p. 55 n.) | — |
+| [Curry00] [Curry05] | A. Curry, *The Battle of Agincourt: Sources and Interpretations* (2000); *Agincourt: A New History* (2005/2006) | **not reached**; as cited by [WP] | B |
+| [Rogers08] | C. J. Rogers, "The Battle of Agincourt", in *The Hundred Years War (Part II)*, ed. Villalon & Kagay (2008) | **not reached**; as cited by [WP] | B |
+| [Sumption15] | J. Sumption, *Cursed Kings* (2015) | **not reached**; as cited by [WP] | B |
+| [Barker] | J. Barker, *Agincourt* (2005; cited ed. 2015) | **not reached**; as cited by [WP]; use with caution | C |
+| [Mortimer] | I. Mortimer, *1415: Henry V's Year of Glory* (2009) | **not reached**; as cited by [WP] | C |
+| [WP] | Wikipedia, "Battle of Agincourt", read 2026-12-11 https://en.wikipedia.org/wiki/Battle_of_Agincourt (index to the modern books only) | text (first 100k chars) | D as a source; its citations are "as cited" |
+| [Williams] | A. Williams, "What can scientific analysis tell us about the effectiveness of medieval arms and armour?", *Wratislavia Antiqua*, pp. 170-172 https://wratislavia.antiqua.uwr.edu.pl/wp-content/uploads/sites/573/2025/02/10-What-can-scientific-analysis-tell-us-about-the-effectiveness-of-medieval-arms-and-armour.pdf | text | B |
+| [Williams03] | A. Williams, *The Knight and the Blast Furnace* (2003) | **not reached** (its test results only as [Williams] reports them) | B |
+| [Jones92] | P. N. Jones, "The metallography and relative effectiveness of arrowheads and armor during the Middle Ages", *Materials Characterization* 29 (1992) 111-117 | **not reached** (bibliographic record only, Smithsonian MCI) | B |
+| [Askew11] | G. N. Askew, F. Formenti, A. E. Minetti, "Limitations imposed by wearing armour on Medieval soldiers' locomotor performance", *Proc. R. Soc. B* (2011), doi:10.1098/rspb.2011.0816 | press release only (ScienceDaily 19 July 2011) | B (paper) / C (release) |
+| [Tod] | Tod's Workshop / J. Todeschini, "Arrows v Armour" (2017 film and blog) https://todsworkshop.com/blogs/blog/arrows-v-s-armour-agincourt-myth-busting | **not reached** (403); a search summary only | C |
+| [C&H04] | R. R. Clements & R. L. Hughes, "Mathematical modelling of a mediaeval battle: the Battle of Agincourt, 1415", *Mathematics and Computers in Simulation* 64 (2004) | as cited (medievalists.net summary in a search result); not read | B |
+| [Suth05] | T. Sutherland, "The Battle of Agincourt: an alternative location?", *Journal of Conflict Archaeology* 1 (2005) | as cited (search result): the 2002 survey of the traditional field found it "archaeologically sterile" | B |
+| [S&H05] | M. Strickland & R. Hardy, *The Great Warbow* (2005) | **not reached** | B |
+| [OSM] | OpenStreetMap (Nominatim, Overpass), retrieved 2026-12-11 | data | B for present-day features |
+
+### 2.3 The ground
+
+| point | WGS84 lat, lon | how fixed | likely error (m) |
+|---|---|---|---|
+| Azincourt village (place node) | 50.46329, 2.12845 | OSM node 287440092 | 100 (village centre) |
+| Centre Azincourt 1415 (the museum, formerly Centre Historique Médiéval), centroid | 50.46317, 2.12729 | OSM way 1482312407 (tourism=museum) | 20 |
+| Site of the old Azincourt castle | 50.46190, 2.13157 | OSM node 13644722312 (historic=archaeological_site) | 30 |
+| Calvaire de la Gacogne: a wayside cross tagged war_memorial, in a small copse (OSM wood way 741344870 around it) | 50.46519, 2.14057 | OSM node 6940284257 | 10 for the cross; whether this is the calvary over the French grave pits is **not verified** (no register reached). No "Calvaire des Anglais" was found in OSM or any source reached. |
+| Stèle "A ceux qui n'ont pas de tombe / Azincourt 1415 2015" | 50.46297, 2.13979 | OSM node 13395893022 | 10 |
+| Stèle to Le Gallois de Fougières ("Ici est tombé le 25 octobre 1415...") | 50.46299, 2.13986 | OSM node 13395893023 | 10 (the spot is tradition) |
+| Le Monument d'Azincourt (1963 memorial), with the observation tower and viewpoint | 50.45409, 2.15128 | OSM node 3203213164; tower way 1059774958 | 10 |
+| Tramecourt village / château | 50.46351, 2.15058 / 50.46232, 2.15268 | OSM node 1709293972; castle way 245981672 | 50 |
+| Tramecourt wood, south-west corner (today) | 50.46450, 2.14558 | OSM way 42196749 (natural=wood; spans 50.4645-50.4778 N, 2.1436-2.1521 E) | 15 |
+| Maisoncelle (the English camp on the night of 24/25 Oct) | 50.44730, 2.14242 | OSM node 1709293730 | 150 (village centre; the camp's extent is unknown) |
+
+**Distances (computed here, flat-earth ±5 m):** Maisoncelle to the Calvaire 1,983 m at 356° (true);
+Maisoncelle to the 2015 stèle 1,743 m at 354°; the Monument d'Azincourt to the stèle 1,276 m at
+320°. So the field's axis runs about N-S: the French to the north (towards Ruisseauville), the English
+to the south (from Maisoncelle).
+**Width between the woods:** across the traditional French line (about 50.462-50.465 N), today's open
+ground runs from the Azincourt castle site to the SW corner of Tramecourt wood, **1,034 m** at 074°;
+from the easternmost Azincourt copse (OSM way 826253904) to Tramecourt wood, **785 m**. So the modern
+narrowest gap is **about 0.8-1.05 km**. [WP] uses "a 750-yard (690 m) part of the defile" (no
+citation). Waurin and Le Fèvre say the French were "between two small thickets" ("entre deux petis
+bois"), which suggests the 1415 woods were *not* great forests. Larger woods in 1415 are commonly
+asserted (Curry, as cited) but **not verified**. No LIDAR study of the woods' 1415 edges was found.
+Sutherland (as cited) found the traditional field "archaeologically sterile" (2002) and proposed an
+alternative site; later trenches (2007, 2013) gave nothing (as cited, a Wikipedia talk page, not
+verified). Check the Cassini map (c. 1750) and the IGN 1950 photographs at remonterletemps.ign.fr for
+the woods' older edges. **Not done.**
+**Window to cut:** 1,400 m (E-W) by 2,200 m (N-S), centred 50.4570 N, 2.1410 E, axis 355°. That holds
+both woods' edges, Azincourt, Tramecourt and Maisoncelle. The slice itself is about 150 m by 600 m,
+centred on the English centre, about 50.4555-50.4580 N, 2.1410 E. The English line's exact position
+is not fixed by any source reached: put it about 700-1,000 m south of the D104 Azincourt-Tramecourt
+road, i.e. somewhat north of the 1963 monument (grade D).
+**What the map must show:** open, gently rolling arable land (loess plateau, about 120-130 m a.s.l.:
+check on SRTM), freshly ploughed and sown with winter wheat ("a fine field of young corn" [Waurin
+p. 202]; "recenter cultro et vomere culto" (newly worked with coulter and ploughshare) [RSD p. 558]).
+Waterlogged mud: "ultra cavillas pedum per lutum" (above the ankles in mud) [RSD p. 558]. Hedged
+closes at Maisoncelle ("clausuris" [Gesta p. 50]). The two woods' edges. The castle of Azincourt and
+the two villages, as walls. **Remove:** the D104 and D71 roads, the modern copses (check against older
+maps), the memorials, the museum, the car parks, the 2015 stèles and the observation tower.
+**Light (computed here):** low-precision solar formulae (Meeus-style), Julian date 25 Oct 1415 = JD
+2238183.5 (equivalent proleptic Gregorian 3 Nov), 50.46 N, 2.14 E. Nautical dawn 05:32 UT; civil dawn
+06:11 UT; **sunrise 06:45 UT (06:53 local mean time)**; transit 11:35 UT, the sun at 24.6°; sunset
+16:26 UT (16:34 LMT); civil dusk 17:01 UT. Solar altitude at 09, 10 and 11 LMT: 15°, 21° and 24°;
+azimuth 139°, 153° and 168°. **So the French, advancing south, faced a low sun (about 20-24° high,
+SSE) during the advance.** Moon: elongation about 267°, a waning moon about 45% lit (last quarter;
+±1 day). Error about ±2 min for the sun. Weather: rain in the night ("it rained" [Waurin p. 209];
+"prodiga inundacione pluviarum" (a lavish flood of rain) [RSD p. 558]); evening rain again after the
+battle ("seeing that it rained and evening was drawing on" [Waurin p. 215]).
+
+### 2.4 Forces by sub-unit
+
+| side | sub-unit | men (range if disputed) | weapons and counts | ammunition | state | source |
+|---|---|---|---|---|---|---|
+| English (whole) | army | 6,000 (Gesta, "sex millia"; Barker/Rogers/Sumption as cited: ~900-1,000 men-at-arms and 5,000 archers) to 8,700-9,000 (Curry, from the pay records, as cited) | longbow; men-at-arms in plate, on foot | — | hungry ("victualium penuria" [Gesta p. 54]; some had "not tasted bread for eight days" [Waurin p. 217]), sick (dysentery after Harfleur), marched about 17 days | Gesta p. 36: "nongentas lanceas et quinque millia sagittariorum" (900 lances and 5,000 archers, at the departure from Harfleur); Gesta p. 57: "nostra paucitas sex millia virorum pugnantium non excessit" |
+| English | the King's battle (centre), in the slice | men-at-arms: 300-500 (a third of 900-1,500), 4 deep ("four deep" is from [WP], uncited: **not verified**) on about 75-125 m | lance (shortened?), poleaxe, sword; plate armour; the King's banners | — | as above | derived here (D) |
+| English | archers next to the centre, in the slice | 400-700 (the inner halves of two "wedges") | longbow; stakes 6 ft, sharpened both ends; hatchets, swords, mauls ("clavam plumbeam", leaden maces [RSD p. 562]) | "sagittae consumptae" (the arrows were used up [Gesta p. 53]); per archer: 60-72 (two or three sheaves of 24; commonly cited, source **not reached**) | lightly equipped, "in their doublets... some barefooted" [Waurin p. 211] | Gesta p. 42 (stakes), p. 50 (cuneos) |
+| French (whole) | army | 12,000 (Curry, as cited); 12,000-15,000 (Schnerb, as cited); 14,000 (Sumption, as cited, after the Religieux); about 24,000 counting the valets (Rogers, as cited). The chroniclers: "at least fifty thousand" (Waurin p. 204); "plus quam LX millia" (Gesta p. 57); "one hundred and fifty thousand" (Monstrelet, Johnes p. 339) | — | — | a night in the rain on wet plough; "hunger and want of sleep" [Waurin p. 210] | |
+| French | first division (vanguard), dismounted men-at-arms | **5,000** ("près de cinq mille hommes" / "ex quinque fere milibus" [RSD p. 561-562]) to **8,000** ("eight thousand knights and esquires" [Waurin p. 205]; "about eight thousand helmets" [Monstrelet p. 340]); Rogers/Sumption/Mortimer: about 10,000 men-at-arms in the whole army (as cited) | lances cut down ("every one should shorten his lance" [Waurin p. 210]), axes, swords; "long coats of steel reaching to the knees or lower... leg harness... plate armour... hooded helmets" (bascinets) [Waurin p. 210] | — | tired, wet, hungry; marched in mud "ultra cavillas" | |
+| French | the vanguard's archers and crossbowmen | 4,000 archers + 1,500 crossbowmen [Waurin p. 205] | — | — | "they would not let them shoot, for the plain was so narrow" [Waurin p. 210]; the crossbows "after a first, too hasty, shot, in which they harmed very few, withdrew" (paraphrase of Gesta p. 52) | |
+| French | in the slice | about 1,700-2,700 men-at-arms (a third of 5,000-8,000), striking on about 100-150 m | as above | — | as above | derived here (D) |
+| French | mounted wings (outside the slice) | 800 to 1,000 under Clugnet de Brabant (Waurin; RSD "mille electos") + 600 to 1,500 under Vendôme (Waurin/Monstrelet) | lance, horse | — | — | of Clugnet's 800, "there were but six score left" at contact [Waurin p. 212]; "seven score" [Monstrelet p. 342] |
+
+### 2.5 The sequence with times
+
+| time (local) | event | source with quotation |
+|---|---|---|
+| night 24/25 | French in the field between Azincourt and Tramecourt, in the rain; ground broken by the horses | "the pages, grooms, and others, in leading about the horses, had broken up the ground, which was so soft that the horses could with difficulty step out of the soil" [Waurin p. 209]; "en pourmenant leurs chevaulx, avoient tout desrompu la place qui estoit molle" [LeFèvre p. 252] |
+| dawn (about 06:10-06:55) | both sides form up; the English after Lauds and Mass, near their quarters | "Gallici, surgente aurora, se constituerunt in aciebus" (the French, at daybreak, formed in battles) [Gesta p. 49]; the King asks the time: "Prime" (MS Cott. Claud. A viii, in Williams's note, p. 49) |
+| to 09:00-10:00 | French wait, seated by companies | "In this state they remained until between nine and ten o'clock in the morning" [Monstrelet p. 340]; "till nine or ten oclock" [Waurin p. 206] |
+| about 09:00-10:00 (?) | parley fails; stakes set; the English advance "in very fine order", halting to shout and take breath, to within bowshot; the archers open | "Inter horam diei nonam et decimam" (between the ninth and tenth hour) the mounted wings were sent against the archers "jam emissos" (already shooting) [RSD p. 560]; "they marched dashingly towards them... and again raised a loud cry as they stopped to take breath. Then the English archers... saw that they were near enough, and began to send their arrows" [Waurin p. 211] |
+| soon after | the mounted wings fail; the horses, maddened by the arrows, bolt back into the vanguard | "their horses had been so wounded by the arrows that the men could no longer manage them" [Waurin p. 212]; RSD p. 560: they fled "as though from lightning" |
+| then | the vanguard advances on foot, heads down against the arrows, losing men before contact | "the French began to hold down their heads... for the impetuosity of the English arrows... Thus they went forward a little, then made a little retreat, but before they could come to close quarters, many of the French were disabled and wounded by the arrows" [Waurin p. 211] |
+| contact | the vanguard splits into three columns onto the banners; the English are driven back about a lance's length, then regain the ground | "in prima mixtione lancearum tam feroci impetu grassati sunt nostros, quod eos fere ad longitudinem lanceae retrocedere compulerunt" (at the first clash of lances they fell on ours with such fury that they forced them back almost a lance's length) [Gesta p. 53] |
+| melee | only the front ranks can strike; the archers shoot into the flanks, then go in with axes, stakes and swords | "so closely pressed one against another that none of them could lift their arms to strike their enemies, except some that were in front" [Waurin p. 211]; "ceux qui étaient au troisième rang pouvaient à peine se servir de leurs épées" (the third rank could barely use their swords) [RSD p. 563]; "cum sagittae consumptae fuerant, arreptis securibus, palis, gladiis..." [Gesta p. 53] |
+| heaps | the front ranks fall and the press behind falls on them; the English climb the heaps | "tanta erat indisciplinata violentia et pressura posterioris multitudinis, quod vivi super mortuos caderent... tanta crevit congeries occisorum... quod nostrates ascenderunt ipsas congeries, quae creverant ultra altitudinem longitudinis hominis" (the press from behind was such that the living fell on the dead... the heaps grew higher than a man's height, and ours climbed them) [Gesta p. 55] |
+| +0.5 h to +3 h | the first division is pierced and crushed; the second is engaged | "post duas vel tres horas perforata et contrita erat vis illa anterior" (after two or three hours that front force was pierced and crushed) [Gesta p. 55]; "ultra diei horam dimidiam... acriter dimicatum" (it was fought fiercely for more than half an hour of the day) [RSD p. 560]. Bellaguet translates this as "jusqu'au milieu du jour" (until midday), p. 561. |
+| later (outside the slice) | the alarm at the rear and the killing of the prisoners; the battle ends; the English stay on the field "more than four hours" and leave in the rain towards evening | [Waurin pp. 213-215]; [Gesta pp. 55-56] |
+
+### 2.6 The quantities
+
+| quantity | value (range) | source | quotation | grade |
+|---|---|---|---|---|
+| stakes | one per archer, 6 ft, sharpened both ends, set to slope towards the enemy at more than a man's mid-height; set before the archers and staggered behind | Gesta p. 42 | "unum palum vel baculum quadratum seu rotundum, sex pedum longitudinis... acutum in utroque fine... ad altitudinem plusquam medii hominis à terra" | A |
+| stakes' hold | poor in soft ground | Waurin p. 212 | "who had their stakes fixed in front of them, but these had little hold in such soft ground" | A |
+| English at Harfleur departure | 900 lances + 5,000 archers | Gesta p. 36 | "nongentas lanceas et quinque millia sagittariorum" | A |
+| | 2,000 men-at-arms + about 13,000 archers | Monstrelet p. 336-337 | "two thousand men-at-arms and about thirteen thousand archers" | B (too high) |
+| English at the battle | 6,000 (Gesta); 8,700-9,000 (Curry, as cited); "about ten thousand good fighting men" (Waurin p. 203) | Gesta p. 57; Waurin p. 203 | "nostra paucitas sex millia virorum pugnantium non excessit" | A/B |
+| English archers on the field | 5,000 (Gesta, Rogers, Sumption as cited); 7,000 (Curry, as cited; [WP] "approximately 1,500 men-at-arms and 7,000 longbowmen", uncited) | | | B |
+| English line depth | 4 deep | [WP], uncited | "placed shoulder to shoulder four deep" | D (not verified) |
+| French vanguard (dismounted) | 5,000 (RSD) to 8,000 (Waurin, Monstrelet) | RSD p. 561; Waurin p. 205 | "Leur avant-garde, qui se composait de près de cinq mille hommes, se trouva d'abord si serrée..." | A/B |
+| French front ranks able to strike | the first 2 (the 3rd barely) | RSD p. 563 | "ceux qui étaient au troisième rang pouvaient à peine se servir de leurs épées" | B |
+| the English recoil at the first clash | about a lance's length (shortened lance: guess 2-4 m) | Gesta p. 53 | "fere ad longitudinem lanceae retrocedere compulerunt" | A |
+| heap height | more than a man's height (> about 1.7 m) at the three banner points | Gesta p. 55 | "ultra altitudinem longitudinis hominis" | A (an eyewitness from behind the line) |
+| mud | above the ankles (not "to the knees": [WP]'s gloss is not what the Religieux's Latin says) | RSD p. 558 | "ultra cavillas pedum per lutum deambulando"; Bellaguet "jusqu'aux chevilles" | B |
+| armour's load on locomotion | more than double the energy cost of walking or running, in armour of 30-50 kg ("typically weighing 30-50kg", press release); Askew's estimate of at least ×4 with mud is as cited (Scientific American), not verified | [Askew11] via ScienceDaily | "would have been using more than twice the amount of energy" | B/C |
+| duration at the line, first division | 0.5 h ("ultra horam dimidiam") to 2-3 h ("post duas vel tres horas") | RSD p. 560; Gesta p. 55 | see 2.5 | A/B |
+| the French dead (all) | Gesta: 3 dukes, 5 counts, 90+ barons and bannerets, "plusquam mille quingenti milites" (1,500+ knights) "et inter quatuor et quinque millia nobilium aliorum" (and 4,000-5,000 other gentlemen), i.e. about 5,600-6,600; Waurin p. 224: "The number of the slain was ten thousand; of whom it is hoped that about sixteen hundred were varlets", with "six score banners"; Curry/Sumption (as cited): about 6,000 | Gesta pp. 57-58; Waurin p. 224 | quoted | A/B |
+| French prisoners | "at least sixteen hundred, all men of note" (Waurin p. 224); 700-2,200 (Barker, as cited) | | | A/C |
+| English dead | Gesta p. 58: "non reperiebantur caesae in campo ultra novem vel decem personae" (no more than 9 or 10 found slain) besides York, Suffolk and two new knights; Elmham/Livius 100 (Williams's note p. 55); 112 at least (Barker, as cited); 600 (Monstrelet as cited by Curry, as cited); "about sixteen hundred men of all ranks" (Waurin p. 214; Monstrelet p. 343) | | | A (but partisan both ways) |
+| the French cavalry wing that reached the archers | 120-140 of 800 | Waurin p. 212 ("six score"); Monstrelet p. 342 ("seven score") | | A/B |
+| arrow energy | 70 J (50 g field arrow at 53 m/s) and 83 J (90 g broadhead at 43 m/s), from an 80 lb yew bow; "archers with powerful bows were able to shoot arrows... delivering as much as 200 J initially" | Williams p. 170 (after McEwen, Bergman et al. 1988) | quoted | B |
+| plate defeat | 55 J to defeat 1 mm of mild steel, 110 J for 1.5 mm, 175 J for 2 mm (flat plate, struck normally); against medium-carbon steel "an arrowhead with 100 J behind it would only penetrate by 9 mm... this means that the plate protected the wearer"; breastplates 1.5-3 mm; limbs thinner | Williams p. 171 | quoted | B |
+| arrows against breastplate vs face and limbs | a good breastplate is proof at all ranges; the limbs (thinner plate), the visor slits, the armpits, the mail and the horses are not. Rogers: arrows could "penetrate the thinner armour on the limbs even at 220 yards (200 m)" (as cited by [WP], not verified). Tod 2017: hits on the hips and thighs did the damage; the visor and arms were hard to penetrate (forum summaries, not verified). The Gesta: the French split into columns "vel timore telorum, quorum adversitas eos reptabat per latera et umbracula cassidum" (for fear of the missiles, which got at them through the sides and the visors of their helmets) [Gesta p. 53] | | | A (Gesta) / B-C |
+| archers' rate | 10-12 a minute (commonly cited; source **not reached**) | — | — | D |
+| first fire | "within bowshot": the English halted at extreme range, about 300 yd (Mortimer, as cited); Rogers: a bowshot apart (as cited) | [WP] | — | C |
+
+### 2.7 What is disputed
+
+- **Numbers.** English: 6,000 (Gesta; Barker, Rogers, Sumption as cited: 900-1,000 men-at-arms + 5,000
+  archers) against 8,700-9,000 (Curry, from the pay records, as cited). French: 12,000 (Curry);
+  12,000-15,000 (Schnerb); 14,000 (Sumption); about 24,000 with valets (Rogers; the brief's "20,000+");
+  the chroniclers 50,000-150,000. Ratio: 4:3 (Curry) to 4:1 or more (Barker, Rogers). The slice
+  avoids most of this: what it needs is the vanguard (5,000-8,000) and the centre battle.
+- **Where the archers stood.** The Gesta has "cuneos sagittariorum" mixed into each battle (wedges
+  between the battles: Burne's reading). Waurin, Monstrelet and Le Fèvre put them on the wings of the
+  whole army ("At each side of the men-at-arms were the archers"; Erpingham "to place his archers in
+  front in two wings"). Monstrelet: "placed the archers in front, and the men-at-arms behind them".
+  Sumption (as cited): "likely" on either flank. The slice takes the centre battle with a strip of
+  archers on each side. If the wings-only reading is right, set those strips to zero; the heaps and
+  the press stand either way.
+- **The 200 archers at Tramecourt** (Monstrelet yes; Waurin "there was nothing of this", on the word of
+  an Englishman who was there). Outside the slice.
+- **How long.** Half an hour (RSD literal) to 2-3 hours (Gesta) for the first division; the brief's
+  30-60 min sits at the short end.
+- **What killed the French.** Arrows (Monstrelet: "numbers of the French were slain and severely
+  wounded by the English bowmen" before the attack) or the press, mud, fatigue and the melee (the
+  Gesta's heaps; Waurin's "kept them as if immovable"; Askew 2011; Clements & Hughes 2004 on the
+  crowd). The armour papers say arrows rarely went through good plate, so the arrows' work was mostly
+  wounds to the limbs and face, horses maddened, and the column made to bunch and stoop.
+- **The site itself** (Sutherland 2005: perhaps further west; no finds on the traditional field).
+- **English dead:** 13+ (Gesta) to 1,600 (Waurin): a factor of 100.
+
+### 2.8 What this encounter tests
+
+Existing mechanisms: men on real SRTM ground with OSM cover; formed bodies in contact (hoplite push,
+Napoleonic lines); culmination, halt, recoil; suppression and morale; missiles with a probability of
+hit; obstacles (the stakes as an obstacle line); light (a low sun in the French eyes). Needs that do
+not exist (one line each, with the data sheet that should hold the numbers):
+- **Archery as a weapon class:** bow, draw weight, arrow mass, energy with range, plunging fire over
+  friends; arrows carried and resupplied. Sheet: the bow sheet (being written by another agent).
+- **Armour as coverage by body region**, and a missile's energy against plate, mail and padding by
+  thickness and material, with glancing hits (Williams's 55/110/175 J for 1/1.5/2 mm mild steel;
+  harder steel proof at 100 J). Sheet: an armour-protection sheet.
+- **Missile fear without wounds:** men stooping and closing up under arrows they are proof against
+  (Waurin "hold down their heads"; Gesta: the split into three columns "for fear of the missiles").
+  This is suppression for armoured men; check that it is allowed when the hit probability is low.
+- **Mud as ground state** (fresh plough, waterlogged; above the ankles): speed and fatigue per step,
+  falls, a fallen armoured man's chance of rising. Sheet: a ground-trafficability sheet (loess, wet
+  plough).
+- **Fatigue from armour load** (Askew: more than twice the energy cost) feeding the contact rules.
+- **The press: depth-limited fighting** (only rank 1-2 strike; RSD's third rank barely) with pressure
+  from behind; **crush deaths and heaps** (fallen bodies as an obstacle that grows and can be climbed:
+  "higher than a man"). Contact today is built on hoplite othismos; it needs the crowd-density limit
+  (Clements & Hughes 2004). Sheet: a crowd/press sheet.
+- **A narrowing field funnelling a column** (route and frontage set by the woods' edges): this exists
+  in routing; check that a formed body compresses instead of overlapping.
+- **Stakes** as a horse obstacle that soft ground weakens (Waurin: "little hold"); horses bolting back
+  through their own foot. Outside the slice, but the obstacle data belongs in the fortifications sheet.
+- **Archers leaving their bows to fight hand to hand** once the arrows are gone (a weapon switch on
+  ammunition out). Exists for firearms? Check.
+- **Taking prisoners from the heaps** (separating the living from the dead) rather than surrender by
+  formed units.
+- **Map:** no new features beyond crops/plough state, the copses, and the absence of modern roads.
+
+### 2.9 Proposed bands
+
+Pack: a new pack **"1415"** standing on **"classical"**. Why: the contact, push and press rules for
+armoured men on foot in dense bodies are the classical (hoplite) ones; 1415 adds bows, plate and mud
+on top of them, and shares nothing with the firearm packs.
+
+| scenario | metric | range | grade | from |
+|---|---|---|---|---|
+| agincourt-centre | attacker_fails | 0.9-1.0 | A | all chroniclers: the vanguard never broke the line |
+| agincourt-centre | defender_holds | 0.9-1.0 | A | Gesta p. 53: pushed back a lance's length, then "repulerunt hostes" |
+| agincourt-centre | attacker_breaks | 0.8-1.0 | A | Gesta p. 55 "perforata et contrita"; Waurin p. 212 |
+| agincourt-centre | attacker_break_s (new) | 1,800-10,800 s | B | RSD p. 560 (> half an hour) to Gesta p. 55 (2-3 h) |
+| agincourt-centre | defender_recoil_m (new) | 1.5-4.5 m | C (text A; lance length estimated) | Gesta p. 53 "fere ad longitudinem lanceae" |
+| agincourt-centre | heap_max_height_m (new) | 1.5-2.5 m | A | Gesta p. 55 "ultra altitudinem longitudinis hominis" |
+| agincourt-centre | attacker_strikers_rank_max (new) | 2-3 | B | RSD p. 563, Waurin p. 211 |
+| agincourt-centre | first_volley_m | 180-280 m | C | "within bowshot", about 300 yd (Mortimer as cited); Waurin p. 211 "near enough" |
+| agincourt-centre | defender_rounds_per_man (archers) | 24-100 | D | Gesta p. 53 arrows "consumptae"; 60-72 carried (as cited) |
+| agincourt-centre | attacker_kw_share | 0.35-0.85 | C | Gesta pp. 57-58 and Waurin p. 224 dead against 10,000-16,000 French men-at-arms on foot |
+| agincourt-centre | defender_kw_share | 0.005-0.15 | C | English dead 13+ (Gesta) to 1,600 (Waurin), with wounded, out of 6,000-9,000; the centre bore the shock |
+| agincourt-centre | attacker_defender_losses | 4-100 | C | French dead about 6,000-10,000 over English 112-1,600 (Barker as cited; Waurin) |
+| agincourt-centre | attacker_prisoner_share | 0.03-0.3 | C | 700-2,200 prisoners (Barker as cited); 1,600 "of note" (Waurin p. 224), out of the engaged men-at-arms |
+
+**Not reached / gaps:** the modern books (Curry, Rogers, Sumption, Barker, Strickland & Hardy): their
+numbers are only as cited by Wikipedia. Jones 1992 and the Royal Armouries / Arms & Armour 2019 test
+paper: not found (the search turned up no such 2019 Arms & Armour article). Tod 2017: blog blocked.
+No study of the Agincourt soil itself was found: the "mud" is Askew 2011 (armour locomotion) plus the
+Religieux's "above the ankles". The crowd model is Clements & Hughes 2004 (Keith Still's work is on
+crowds generally, not on Agincourt). Juvénal des Ursins, Titus Livius and the Pseudo-Elmham were not
+read. Old maps of the woods (Cassini, IGN 1950) were not checked. The "four deep" English line has no
+source reached. The archers' rate of 10-12 a minute has no source reached.
 
 ## 3. The Haukila road cut, Raate road (Suomussalmi), night of 1-2 January 1940
 
