@@ -112,10 +112,60 @@ min for 900 s), peak 960 MB: the full 5400 s slice costs about 63 CPU-minutes a 
 eight seeds were run to 1500 s (the first rush and the first push), 141 CPU-minutes in two
 jobs of four (§7).
 
+**The eight seeds** (`rb validate --pack data/eras/1879 --only rorke-first-assaults --runs 4
+--limit 1500 --stats`, seeds 1-4 and 5-8, rbq 5282 and 5283, build c9fc2508a0fe, pack bytes
+as frozen; 16:30 to 16:55, the first rush, its check and the second push; not the full slice):
+
+| band (held out) | range | model, 8 seeds (4 + 4) | |
+|---|---|---|---|
+| defender_holds (post held through the first assaults) | 0.70-1.00 | 1.00 (1.00, 1.00) | met |
+| first_volley_m (range at which the garrison opened fire) | 320-550 m | 195 m (225, 164) | **missed** |
+| defender_breaks (garrison does not break) | 0.00-0.10 | 0.00 (0.00, 0.00) | met |
+| attacker_breaks (the rushes recoil and rally, no rout) | 0.00-0.30 | 0.25 (0.00, 0.50) | met, at the edge |
+| first_rush_check_m (new metric, read by hand, seed 1) | 30-60 m | about 125 m, then to the wall | missed |
+| outer_line_held_s (new metric) | 4500-7200 s | not reached: runs end at 1500 s | not tested |
+| hospital_lost_share (new metric) | 0.6-1.0 | no hospital fight in the model | not tested |
+
+Over the eight: Zulu incapacitated 98.5 and 105.2 a run (of 1,100), British 2.8 and 0.0 (of 90),
+8 and 9 rounds a hit; 91 % and 87 % of hits inside 183 m (200 yd); killed per man hit 0.16-0.19.
+
 
 ## 5. The fight in the model against the record
 
-(to come)
+Seed 1 to 1500 s with the event log (rbq 5284), against the dossier's sequence:
+
+| | the record (Chard 1879/1880, Reynolds, Hook; docs/panel dossier) | seed 1 |
+|---|---|---|
+| first fire | Chard 1880: "We opened fire on them, between five and six hundred yards"; Reynolds: from the hospital at 600 yards | 561 s, 149 m: the first volley from a north-ledge section at the uThulwana; the south wall's first hits at 780 s at 130 m. No volley was given at 400-550 m on either face |
+| the first rush | at the run from 600 yd over the open toward the south wall; Chard: "within 50 yards of the wall, when they met with such a heavy fire from the wall, and cross fire from the store, that they were checked", then to the cover of the cookhouse and ovens, and round to the hospital front | the iNdluyengwe ran in from about 130 m, the induna halted and recoiled at 805 s about 125 m out, came forward again at 886 s and was at the wall by 900 s: the check came farther out, then did not hold |
+| at the wall | fighting over the mealie bags with spear against bayonet at the hospital front and the north wall (the dossier; read, not quoted here) | 900-1440 s: hand to hand at 0-1 m along the south wall (sections 1 and 2): 29 British hit, 26 of them by the iklwa at 0-1 m, 3 by the ledge's guns at 290-295 m; no Zulu in the yard (the objective end never fired). Whether men climbed is not in the summary; no Zulu reached the yard point |
+| rounds per hit | the whole night's band (rorke-defence, D): 15-80 rounds a hit | 18.4 to 900 s (fire at 130-300 m), 6.9 to 1500 s, when most hits were inside 30 m; 8-9 over the eight seeds to 1500 s |
+| losses by cause | the whole night's bands: 22-35 British incapacitated (A), bullet share of killed and wounded 0.4-0.75 (C) | British 11 incapacitated (14 wounded) by 1500 s, 26 of 29 hits by the iklwa; 7 British gave themselves up at the south wall (21:57-24:16, two sections): the record has no prisoners, and surrender to the Zulu in 1879 was not a choice anyone made |
+| does the attack stop | the rushes came again and again for hours; the attack did not rout and drew off before dawn | iNdluyengwe: halt and recoil (805 s), forward (886 s), retire (1429 s: 13 retire words); uThulwana: charge and recoil at 560 s, retire at 890 s. Seeds 5-8: two of four broke (attacker_breaks 0.5): the culmination table stops the bodies, but after one or two pushes, not a night of them |
+
+**Against the expectations (§3):** (1) missed: no volley at long range; first fire at 150-225 m.
+(2) the check came at about 125 m, not 60-100 m, and the body went on to the wall rather than
+being shot down halted. (3) men did reach the wall and fought over it with the iklwa at 0-1 m
+(reach in plan, as expected); the bayonet did not keep them off. (4) not as expected: no
+section broke as a body (defender_breaks 0), but single men gave themselves up, the rule's
+answer to being outnumbered at arm's length. (5) met: the culmination fired (halt, recoil,
+forward, retire), but the bodies retired after one or two pushes where the record has many.
+(6) met.
+
+**Against the rules** (§3's list): the rush did not reach the wall unhurt over 500 m, because
+it was not fired on over 500 m at all: the first item is not tested until the opening range is.
+Zulu did not pass through the barricade (none reached the yard). The surrenders are the
+third item in another form: men give themselves up at arm's length where the record has none
+(the surrender rule takes no account of an enemy who takes no prisoners). Bodies did not come
+on to the last man.
+
+**Why the opening range missed (not settled, for the owner of senses and close order):** the
+sections are placed facing their walls, and the Zulu came over ground the site profile shows
+seen from the post (`tools/site profile` from the south wall to the iNdluyengwe's start: seen
+to 470 m, dead ground 350 m and beyond 500 m). Either the men were not seen (a running man in
+brush, through the garden, at dusk light at 16:30 is still daylight), or the section commander's
+volley rule did not fire on them (a section's `front` is within 70 deg of its facing). The
+summary cannot tell the two apart; a `--log` of contacts would.
 
 ## 6. What the data could and could not say: the missing general mechanisms
 
