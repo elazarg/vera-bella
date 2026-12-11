@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+"""panel: the cross-battle panel (docs/27 §5, docs/08 §11). Every ready battle and banded drill of
+every pack, a few seeds each, one queue job per scenario, one compact matrix; a general rule is
+measured before and after on every battle with `panel diff`.
+
+  tools/panel [run] [SOURCE] [--runs N] [--seed0 S] [--only-pack P,..] [--only NAME,..]
+                    [--limit S] [--max-job-min M] [--budget-cpu-min B] [--long-s S] [--force] [--whole-packs]
+                    [--dry-run] [--out FILE.json]
+  tools/panel collect FILE.json.pending    wait for a submitted panel's jobs again (after an interruption)
+  tools/panel show FILE.json [--all]       print the matrix of a saved panel (--all: every band)
+  tools/panel diff A.json B.json [--all]   what moved from A to B (values, band status, rates)
+
+SOURCE, passed to tools/rbq: --rev REV (resolved to a commit at the start, so every job runs the
+same code while others commit; default HEAD) | --with FILE... (HEAD plus your files).
+
+How: `validate --era E --runs 0` (no simulation, served from the result cache) lists each pack's
+validate registry: the ready battles and the drills that have bands (wip scenarios are left out,
+as validate leaves them out). Then one job per scenario, `validate --era E --only NAME --runs N
+--seed0 S` (the scenario's own bands, the same runs full validation gives it; pack-wide bands
+are skipped; --whole-packs runs one job per pack instead and keeps them), all submitted, then
+waited in the foreground (`rbq wait`). Identical jobs come from the result cache.
+
+Cost: per-run CPU seconds come from earlier queue jobs of the same scenario (~/.cache/rbq/jobs:
+validate --only first, then batch/run; remote jobs counted as wall x cpus); unknown: 60 s. A
+scenario whose job would take over --max-job-min (10) minutes of wall at its cpus gets fewer runs
+(said in the plan); one whose single run is over the cap is skipped and listed (--force runs it);
+if the whole panel is over --budget-cpu-min (default 60; 0: none), the costliest scenarios of
+--long-s (120) CPU-s a run or more are cut to 2 runs, costliest first, until it fits or none is left. --dry-run prints the plan and the estimate, submits nothing.
+
+Noise: validate prints pooled values, not per-seed ones, so `diff` estimates noise only where it
+honestly can: share-of-runs bands and attacker success (binomial, sd = sqrt(p(1-p)/n) with the
+pooled p of both sides; flagged '*' when |change| > 2 sd; paired seeds make this conservative).
+Everything else is printed as numbers. Python 3 standard library only.
+"""
+import glob
+import json
+import math
+import os
+import re
+import statistics
+import subprocess
+import sys
+import time
+
+REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+RBQ = os.path.join(REPO, "tools", "rbq")
+RBQ_HOME = os.path.expanduser(os.environ.get("RBQ_HOME", "~/.cache/rbq"))
+PACKS = ["1944", "1916", "napoleonic", "1863", "1973"]
+DEFAULT_RUN_S = 60.0
+
+BAND = re.compile(r"^  (.+?)\s+(\S+)   band\s+(\S+)–(\S+)\s+(ok|MISS)\s+\[(.*)\]\s*$")
+SUMMARY = re.compile(r"^  (\S+)\s+attacker success\s+(\S+)%\s+attacker incap\s+(\S+)\s+defender incap\s+(\S+)\s+ratio\s+(\S+)\s+hits<183m\s+(\S+) \((\d+) hits\)\s+rounds/hit\s+(\S+)\s*$")
+HEADER = re.compile(r"^== validation over (\d+) .*× (\d+) runs")
+
+
+def die(msg):
+    print(f"panel: {msg}", file=sys.stderr)
+    sys.exit(2)
+
+
+def num(s):
+    try:
+        return float(s)
+    except ValueError:
+        return float("nan")
+
+
+def jnum(x):
+    """JSON has no NaN: None for it."""
+    return None if isinstance(x, float) and (math.isnan(x) or math.isinf(x)) else x
+
+
+# ---------------------------------------------------------------- parsing validate's output
+
+def parse_validate(text):
+    """Blocks of a validate output: {'pack_wide': [bands], 'scenarios': {name: {summary, bands}}}."""
+    out = {"pack_wide": [], "scenarios": {}, "runs": None}
+    cur = None
+    for line in text.splitlines():
+        m = HEADER.match(line)
+        if m:
+            out["runs"] = int(m.group(2))
+            continue
+        m = SUMMARY.match(line)
+        if m:
+            name = m.group(1)
+            cur = {"summary": {"attacker_success": jnum(num(m.group(2)) / 100.0), "attacker_incap": jnum(num(m.group(3))),
+                               "defender_incap": jnum(num(m.group(4))), "ratio": jnum(num(m.group(5))),
+                               "hits_lt183m": jnum(num(m.group(6))), "hits": int(m.group(7)), "rounds_per_hit": jnum(num(m.group(8)))},
+                   "bands": []}
+            out["scenarios"][name] = cur
+            continue
+        m = BAND.match(line)
+        if m:
+            b = {"label": m.group(1).strip(), "value": jnum(num(m.group(2))), "lo": num(m.group(3)), "hi": num(m.group(4)),
+                 "ok": m.group(5) == "ok", "source": m.group(6)}
+            (cur["bands"] if cur else out["pack_wide"]).append(b)
+    return out
+
+
+# ---------------------------------------------------------------- the queue
+
+def source_args(opts):
+    if opts.get("with"):
+        return ["--with"] + opts["with"]
+    return ["--rev", opts["rev"]]
+
+
+def rbq_run_q(opts, args):
+    r = subprocess.run([RBQ, "run", "-q"] + source_args(opts) + ["--"] + args, capture_output=True, text=True)
+    if r.returncode != 0:
+        die(f"rbq run {' '.join(args)} failed ({r.returncode}):\n{r.stderr[-2000:]}")
+    return r.stdout
+
+
+def rbq_submit(opts, args, cpus, name):
+    r = subprocess.run([RBQ, "submit"] + source_args(opts) + ["--cpus", str(cpus), "--name", name, "--"] + args, capture_output=True, text=True)
+    if r.returncode != 0:
+        die(f"rbq submit {' '.join(args)} failed:\n{r.stderr[-2000:]}")
+    return int(r.stdout.strip().split()[-1])
+
+
+def job_record(jid):
+    d = os.path.join(RBQ_HOME, "jobs", str(jid))
+    try:
+        j = json.load(open(os.path.join(d, "job.json")))
+    except (OSError, ValueError):
+        j = {}
+    try:
+        out = open(os.path.join(d, "stdout"), errors="replace").read()
+    except OSError:
+        out = ""
+    return j, out
+
+
+# ---------------------------------------------------------------- cost from earlier jobs
+
+def history():
+    """Per scenario: list of (job id, kind rank, per-run cpu s) from earlier queue jobs."""
+    h = {}
+    for f in glob.glob(os.path.join(RBQ_HOME, "jobs", "*", "job.json")):
+        try:
+            j = json.load(open(f))
+        except (OSError, ValueError):
+            continue
+        a = j.get("args") or []
+        if j.get("kind") != "rb" or j.get("state") != "done" or j.get("cached") or not a or not j.get("wall"):
+            continue
+        if "--pack" in a or "--limit" in a:
+            continue
+        def val(flag, default=None):
+            return a[a.index(flag) + 1] if flag in a and a.index(flag) + 1 < len(a) else default
+        if a[0] == "validate":
+            sc, rank = val("--only"), 0
+            if not sc or "," in sc:
+                continue
+        elif a[0] in ("batch", "run", "replay"):
+            sc, rank = val("--scenario"), 1 if a[0] != "replay" else 2
+            if not sc or sc == "all":
+                continue
+        else:
+            continue
+        runs = int(val("--runs", "1")) if a[0] != "run" else 1
+        if runs < 1:
+            continue
+        if j.get("remote"):
+            cpu = j["wall"] * min(runs, j.get("cpus_remote") or 1)
+        else:
+            cpu = j.get("cpu_s") or 0.0
+        if cpu < 0.5:
+            continue
+        h.setdefault(sc, []).append((j.get("id", 0), rank, cpu / runs))
+    return h
+
+
+def per_run_cpu(h, name):
+    xs = h.get(name)
+    if not xs:
+        return None, "none"
+    best = min(x[1] for x in xs)
+    xs = sorted([x for x in xs if x[1] == best], key=lambda x: -x[0])[:5]
+    return statistics.median(x[2] for x in xs), ("validate", "batch/run", "replay")[best] + f" x{len(xs)}"
+
+
+# ---------------------------------------------------------------- run
+
+def parse_opts(argv):
+    o = {"rev": "HEAD", "with": None, "runs": 4, "seed0": 1, "only_pack": None, "only": None, "limit": None,
+         "max_job_min": 10.0, "budget": 60.0, "long_s": 120.0, "force": False, "dry": False, "out": None, "whole": False}
+    i = 0
+    takes = {"--rev": "rev", "--runs": "runs", "--seed0": "seed0", "--only-pack": "only_pack", "--only": "only",
+             "--limit": "limit", "--max-job-min": "max_job_min", "--budget-cpu-min": "budget", "--long-s": "long_s", "--out": "out"}
+    while i < len(argv):
+        a = argv[i]
+        if a in takes:
+            if i + 1 >= len(argv):
+                die(f"{a} needs a value")
+            o[takes[a]] = argv[i + 1]
+            i += 2
+        elif a == "--with":
+            i += 1
+            o["with"] = []
+            while i < len(argv) and not argv[i].startswith("--"):
+                o["with"].append(argv[i])
+                i += 1
+        elif a == "--dry-run":
+            o["dry"], i = True, i + 1
+        elif a == "--force":
+            o["force"], i = True, i + 1
+        elif a == "--whole-packs":
+            o["whole"], i = True, i + 1
+        elif a in ("-h", "--help"):
+            print(__doc__)
+            sys.exit(0)
+        else:
+            die(f"unknown option {a} (tools/panel --help)")
+    o["runs"], o["seed0"] = int(o["runs"]), int(o["seed0"])
+    o["max_job_min"], o["long_s"] = float(o["max_job_min"]), float(o["long_s"])
+    o["budget"] = float(o["budget"]) if o["budget"] and float(o["budget"]) > 0 else None
+    for k in ("only_pack", "only"):
+        o[k] = [x for x in o[k].split(",") if x] if o[k] else None
+    if not o["with"]:
+        r = subprocess.run(["git", "-C", REPO, "rev-parse", o["rev"]], capture_output=True, text=True)
+        if r.returncode:
+            die(f"no commit {o['rev']}")
+        o["rev"] = r.stdout.strip()
+    return o
+
+
+def builtin_packs(o):
+    """rb_data::BUILTIN at the panel's commit (the packs a binary of that source knows)."""
+    rev = "HEAD" if o.get("with") else o["rev"]
+    r = subprocess.run(["git", "-C", REPO, "show", f"{rev}:crates/data/src/lib.rs"], capture_output=True, text=True)
+    m = re.search(r"pub const BUILTIN: &\[&str\] = &\[([^\]]*)\]", r.stdout)
+    return re.findall(r'"([^"]+)"', m.group(1)) if m else PACKS
+
+
+def plan(o):
+    packs = o["only_pack"] or builtin_packs(o)
+    h = history()
+    jobs = []
+    for p in packs:
+        listing = parse_validate(rbq_run_q(o, ["validate", "--era", p, "--runs", "0"]))
+        names = list(listing["scenarios"])
+        if o["only"]:
+            names = [n for n in names if n in o["only"]]
+        if not names:
+            print(f"  {p}: no ready scenario{' selected' if o['only'] else ''}")
+            continue
+        costs = {n: per_run_cpu(h, n) for n in names}
+        if o["whole"]:
+            per = sum((c[0] or DEFAULT_RUN_S) for c in costs.values())
+            jobs.append({"pack": p, "scenario": "*", "names": names, "per_run": per, "est_from": "sum", "runs": o["runs"]})
+        else:
+            for n in names:
+                c, frm = costs[n]
+                jobs.append({"pack": p, "scenario": n, "per_run": c if c is not None else DEFAULT_RUN_S, "est_from": frm, "runs": o["runs"]})
+    limit_s = o["max_job_min"] * 60
+    for j in jobs:
+        j["note"] = ""
+        if o["whole"]:
+            continue
+        # wall at min(runs, 4) cpus: ceil(runs / cpus) runs one after another
+        while j["runs"] > 1 and math.ceil(j["runs"] / min(j["runs"], 4)) * j["per_run"] > limit_s:
+            j["runs"] -= 1
+        if j["runs"] < o["runs"]:
+            j["note"] = f"runs {o['runs']}->{j['runs']} (job over {o['max_job_min']:.0f} min)"
+        if j["per_run"] > limit_s and not o["force"]:
+            j["skip"] = True
+            j["note"] = f"SKIPPED: one run ~{j['per_run'] / 60:.0f} CPU-min, over the {o['max_job_min']:.0f}-min job cap (--force to run it)"
+    skipped = [j for j in jobs if j.get("skip")]
+    jobs[:] = [j for j in jobs if not j.get("skip")]
+    if o["budget"]:
+        for j in sorted(jobs, key=lambda j: -j["per_run"] * j["runs"]):
+            if sum(x["per_run"] * x["runs"] for x in jobs) / 60 <= o["budget"]:
+                break
+            if j["runs"] > 2 and j["per_run"] >= o["long_s"] and not o["whole"]:
+                j["note"] = f"runs {j['runs']}->2 (panel over {o['budget']:.0f} CPU-min)"
+                j["runs"] = 2
+    for j in jobs + skipped:
+        j["cpus"] = min(j["runs"], 4)
+        j["est_cpu_s"] = j["per_run"] * j["runs"]
+        j["est_wall_s"] = math.ceil(j["runs"] / j["cpus"]) * j["per_run"]
+    return jobs, skipped
+
+
+def print_plan(o, jobs, skipped):
+    src = f"--with {' '.join(o['with'])}" if o["with"] else f"--rev {o['rev'][:12]}"
+    print(f"panel plan: {len(jobs)} jobs, {src}, runs {o['runs']}, seed0 {o['seed0']}")
+    for j in sorted(jobs, key=lambda j: -j["est_cpu_s"]):
+        print(f"  {j['pack']:<10} {j['scenario']:<26} runs {j['runs']:>2}  cpus {j['cpus']}  ~{j['per_run']:6.0f} s/run ({j['est_from']})  "
+              f"~{j['est_cpu_s'] / 60:5.1f} CPU-min  ~{j['est_wall_s'] / 60:4.1f} min wall  {j['note']}")
+    for j in skipped:
+        print(f"  {j['pack']:<10} {j['scenario']:<26} {j['note']}")
+    tot = sum(j["est_cpu_s"] for j in jobs)
+    print(f"  total ~{tot / 60:.0f} CPU-min (before the result cache); longest job ~{max([j['est_wall_s'] for j in jobs] or [0]) / 60:.1f} min wall")
+
+
+def cmd_run(argv):
+    o = parse_opts(argv)
+    t0 = time.time()
+    jobs, skipped = plan(o)
+    print_plan(o, jobs, skipped)
+    if o["dry"]:
+        return 0
+    for j in sorted(jobs, key=lambda j: -j["est_wall_s"]):
+        args = ["validate", "--era", j["pack"]] + ([] if j["scenario"] == "*" else ["--only", j["scenario"]]) + ["--runs", str(j["runs"]), "--seed0", str(o["seed0"])]
+        if o["limit"]:
+            args += ["--limit", o["limit"]]
+        j["args"] = args
+        j["job"] = rbq_submit(o, args, j["cpus"], f"panel {j['pack']} {j['scenario']}")
+    pending = (o["out"] or os.path.join(os.path.expanduser("~/.cache/rb-agents"), f"panel-{int(t0)}.json")) + ".pending"
+    os.makedirs(os.path.dirname(os.path.abspath(pending)), exist_ok=True)
+    with open(pending, "w") as f:
+        json.dump({"opts": o, "jobs": jobs, "skipped": skipped, "t0": t0}, f, indent=1)
+    print(f"panel: submitted jobs {' '.join(str(j['job']) for j in jobs)}; waiting (if this is interrupted, the jobs keep "
+          f"running: tools/panel collect {pending})", flush=True)
+    return collect(pending)
+
+
+def collect(pending):
+    st = json.load(open(pending))
+    o, jobs, skipped, t0 = st["opts"], st["jobs"], st["skipped"], st["t0"]
+    subprocess.run([RBQ, "wait"] + [str(j["job"]) for j in jobs], stdout=subprocess.DEVNULL)
+    res = {"rev": None if o["with"] else o["rev"], "with": o["with"], "runs": o["runs"], "seed0": o["seed0"], "limit": o["limit"],
+           "created": time.strftime("%Y-%m-%d %H:%M:%S"), "skipped": [{"pack": j["pack"], "scenario": j["scenario"], "note": j["note"]} for j in skipped],
+           "wall_s": None, "cpu_s": 0.0, "scenarios": [], "pack_wide": {}}
+    if o["with"]:
+        res["head"] = subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    last = t0
+    for j in jobs:
+        rec, out = job_record(j["job"])
+        last = max(last, rec.get("finished") or t0)
+        cpu = 0.0 if rec.get("cached") else (rec.get("wall", 0) * min(j["runs"], rec.get("cpus_remote") or 1) if rec.get("remote") else rec.get("cpu_s", 0.0))
+        res["cpu_s"] += cpu or 0.0
+        meta = {"job": j["job"], "state": rec.get("state"), "exit": rec.get("exit"), "cached": bool(rec.get("cached")),
+                "wall_s": rec.get("wall"), "cpu_s": cpu, "remote": rec.get("remote"), "note": j["note"]}
+        parsed = parse_validate(out)
+        if parsed["pack_wide"]:
+            res["pack_wide"][j["pack"]] = parsed["pack_wide"]
+        if not parsed["scenarios"]:
+            res["scenarios"].append({"pack": j["pack"], "scenario": j["scenario"], "runs": j["runs"], "summary": None, "bands": [], **meta})
+        for name, blk in parsed["scenarios"].items():
+            res["scenarios"].append({"pack": j["pack"], "scenario": name, "runs": parsed["runs"] or j["runs"], "summary": blk["summary"], "bands": blk["bands"], **meta})
+    res["wall_s"] = last - t0
+    show(res)
+    out = o["out"] or pending[: -len(".pending")]
+    with open(out, "w") as f:
+        json.dump(res, f, indent=1)
+    os.remove(pending)
+    print(f"panel: wrote {out}")
+    return 0
+
+
+# ---------------------------------------------------------------- show and diff
+
+def fmt(x, w=6, p=2):
+    if x is None or (isinstance(x, float) and math.isnan(x)):
+        return f"{'-':>{w}}"
+    return f"{x:{w}.{p}f}"
+
+
+def show(res, every=False):
+    src = res.get("rev") or f"HEAD {str(res.get('head'))[:12]} + {' '.join(res.get('with') or [])}"
+    print(f"\npanel {str(src)[:40]}  runs {res['runs']} seed0 {res['seed0']}  ({res.get('created')}; "
+          f"{(res.get('cpu_s') or 0) / 60:.1f} CPU-min, {(res.get('wall_s') or 0) / 60:.1f} min wall)")
+    print(f"  {'pack':<10} {'scenario':<26} {'runs':>4} {'bands':>6}  {'att.win':>7} {'att.inc':>7} {'def.inc':>7}  missed (value / band)")
+    tot_ok = tot = 0
+    for s in res["scenarios"]:
+        bs = s["bands"]
+        ok = sum(b["ok"] for b in bs)
+        tot_ok, tot = tot_ok + ok, tot + len(bs)
+        sm = s.get("summary") or {}
+        if s.get("summary") is None:
+            miss = f"NO RESULT (job {s.get('job')} {s.get('state')}, exit {s.get('exit')})"
+        else:
+            miss = "; ".join(f"{short(b['label'], s['scenario'])} {fmt(b['value'], 0)} [{b['lo']:g}-{b['hi']:g}]" for b in bs if not b["ok"])
+        note = f" ({s['runs']} runs)" if s["runs"] != res["runs"] else ""
+        print(f"  {s['pack']:<10} {s['scenario']:<26} {s['runs']:>4} {ok:>2}/{len(bs):<3}  {fmt(sm.get('attacker_success'), 7)} {fmt(sm.get('attacker_incap'), 7, 1)} {fmt(sm.get('defender_incap'), 7, 1)}  {miss}{note}")
+        if every:
+            for b in bs:
+                print(f"      {'ok  ' if b['ok'] else 'MISS'} {b['label'][:70]:<70} {fmt(b['value'], 8)}  [{b['lo']:g}, {b['hi']:g}]")
+    for x in res.get("skipped") or []:
+        print(f"  {x['pack']:<10} {x['scenario']:<26} {x['note']}")
+    for p, bs in (res.get("pack_wide") or {}).items():
+        ok = sum(b["ok"] for b in bs)
+        tot_ok, tot = tot_ok + ok, tot + len(bs)
+        print(f"  {p:<10} {'(pack-wide bands)':<26} {'':>4} {ok:>2}/{len(bs):<3}  " + "; ".join(f"{b['label'][:40]} {fmt(b['value'], 0)} [{b['lo']:g}-{b['hi']:g}]" for b in bs if not b["ok"]))
+    print(f"  bands met: {tot_ok} of {tot}")
+
+
+def short(label, scenario):
+    for pre in (scenario + ": ",):
+        if label.lower().startswith(pre.lower()):
+            label = label[len(pre):]
+    return label if len(label) <= 44 else label[:43] + "…"
+
+
+def binomial(label):
+    l = label.lower()
+    return "share of runs" in l or "(share of runs)" in l
+
+
+def cmd_show(argv):
+    if not argv:
+        die("panel show FILE.json [--all]")
+    show(json.load(open(argv[0])), "--all" in argv)
+
+
+def cmd_diff(argv):
+    files = [a for a in argv if not a.startswith("--")]
+    if len(files) != 2:
+        die("panel diff A.json B.json [--all]")
+    every = "--all" in argv
+    A, B = (json.load(open(f)) for f in files)
+    ka = {(s["pack"], s["scenario"]): s for s in A["scenarios"]}
+    kb = {(s["pack"], s["scenario"]): s for s in B["scenarios"]}
+    print(f"panel diff  A {A.get('rev') or A.get('with')}  ->  B {B.get('rev') or B.get('with')}")
+    if (A["runs"], A["seed0"]) != (B["runs"], B["seed0"]):
+        print(f"  note: runs/seed0 differ (A {A['runs']}/{A['seed0']}, B {B['runs']}/{B['seed0']}): not paired seeds")
+    print("  '*': change over 2 binomial sd (share-of-runs values only); others: numbers, no noise estimate")
+    flips = moved = 0
+    for k in list(ka) + [k for k in kb if k not in ka]:
+        a, b = ka.get(k), kb.get(k)
+        if not a or not b:
+            print(f"  {k[0]:<10} {k[1]:<26} only in {'B' if b else 'A'}")
+            continue
+        lines = []
+        n = min(a["runs"], b["runs"])
+        sa, sb = a.get("summary") or {}, b.get("summary") or {}
+        for key, lab in (("attacker_success", "attacker success"), ("attacker_incap", "attacker incap"), ("defender_incap", "defender incap")):
+            va, vb = sa.get(key), sb.get(key)
+            if va != vb:
+                flag = noise_flag(va, vb, n) if key == "attacker_success" else " "
+                lines.append(f"    {flag} {lab:<60} {fmt(va, 8)} -> {fmt(vb, 8)}")
+        bb = {x["label"]: x for x in b["bands"]}
+        for x in a["bands"]:
+            y = bb.get(x["label"])
+            if not y:
+                lines.append(f"      {x['label'][:60]:<60} only in A")
+                continue
+            if x["value"] == y["value"] and x["ok"] == y["ok"] and not every:
+                continue
+            st = "" if x["ok"] == y["ok"] else (" MISS -> ok" if y["ok"] else " ok -> MISS")
+            flips += bool(st)
+            moved += x["value"] != y["value"]
+            flag = noise_flag(x["value"], y["value"], n) if binomial(x["label"]) else " "
+            lines.append(f"    {flag} {short(x['label'], k[1])[:60]:<60} {fmt(x['value'], 8)} -> {fmt(y['value'], 8)}  [{x['lo']:g}, {x['hi']:g}]{st}")
+        for y in b["bands"]:
+            if y["label"] not in {x["label"] for x in a["bands"]}:
+                lines.append(f"      {y['label'][:60]:<60} only in B")
+        ok_a, ok_b = sum(x["ok"] for x in a["bands"]), sum(x["ok"] for x in b["bands"])
+        if lines or every:
+            print(f"  {k[0]:<10} {k[1]:<26} bands {ok_a}/{len(a['bands'])} -> {ok_b}/{len(b['bands'])}")
+            print("\n".join(lines))
+    print(f"  {moved} band values moved, {flips} band status changes")
+
+
+def noise_flag(va, vb, n):
+    if va is None or vb is None or n < 1:
+        return " "
+    p = (va + vb) / 2
+    sd = math.sqrt(max(p * (1 - p), 0.25 / n) / n) * math.sqrt(2)
+    return "*" if abs(vb - va) > 2 * sd else " "
+
+
+def main():
+    argv = sys.argv[1:]
+    if argv and argv[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0
+    if argv and argv[0] == "diff":
+        return cmd_diff(argv[1:])
+    if argv and argv[0] == "collect":
+        return collect(argv[1]) if len(argv) > 1 else die("panel collect FILE.pending")
+    if argv and argv[0] == "show":
+        return cmd_show(argv[1:])
+    if argv and argv[0] == "run":
+        argv = argv[1:]
+    return cmd_run(argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main() or 0)

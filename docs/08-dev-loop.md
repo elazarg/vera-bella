@@ -320,3 +320,29 @@ refresh, or a change under `render/` that should be seen, republish it:
    first; the last batch holds the viewer and `gallery/index.json`.
 3. Remove the artifact's paths that are not in `served.json`, such as old gallery generations
    (`publish_files` with `remove` and no files).
+
+## 11. The cross-battle panel: `tools/panel`
+
+The before-and-after instrument for a general rule (docs/27 §5): every pack's ready battles and
+banded drills (validate's own registry, listed by `validate --era E --runs 0`, no simulation),
+one queue job each (`validate --era E --only NAME --runs N --seed0 S`; identical jobs come from
+the result cache), one matrix (bands met, the misses with value and band, attacker success and
+incapacitated per side), and a JSON file.
+
+```
+tools/panel --dry-run                               # the jobs and a CPU estimate from past queue jobs
+tools/panel --rev $(git rev-parse --short HEAD) --out docs/panel/X.json    # HEAD, 4 runs, seeds 1-4
+tools/panel --with crates/doctrine/src/tank.rs --only-pack 1944,1973 --out ~/.cache/rb-agents/me/new.json
+tools/panel diff docs/panel/baseline-6ec2661.json new.json   # what moved; band status changes
+tools/panel show X.json --all                       # every band of a saved panel
+tools/panel collect X.json.pending                  # wait again for a panel that was interrupted
+```
+
+Job size: a scenario whose job would take over `--max-job-min` (10) minutes of wall gets fewer
+runs; one whose single run is over it is skipped and listed (Hougoumont 1815, ~27 CPU-min a run;
+`--force` runs it); if the panel is over `--budget-cpu-min` (60), scenarios of `--long-s` (120)
+CPU-seconds a run or more are cut to 2 runs, the costliest first (the Napoleonic battles and
+drills). The plan prints every change. `--whole-packs` runs one job per pack instead, which also
+gives the pack-wide bands (wounds, hit ranges, rounds per hit). Seeds are paired across panels
+with the same `--runs` and `--seed0`; `diff` marks a change '*' only where it can estimate
+noise (share-of-runs values: binomial) and prints the rest as numbers.

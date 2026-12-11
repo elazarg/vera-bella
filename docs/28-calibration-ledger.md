@@ -1,0 +1,220 @@
+# 28. The calibration ledger
+
+Started 2026-12-11 (wave 1 of the expansion run, docs/27 §4). One row per parameter, rule or
+scenario knob that is **not plain equipment data** and that differs between packs, sides or
+scenarios, or was fitted. The count of *queued* and *suspect* rows is the run's measure of
+overfit (docs/27 §1): it should fall wave by wave. The baseline the coordinator diffs against
+is at the end (§9), made with `tools/panel` (docs/08 §11).
+
+States:
+- **general**: one value and the rule on everywhere it applies (it may still have been fitted on
+  one case; the column "built/fitted on" says so).
+- **sourced**: a difference between packs or sides that a source states (a manual, a drill book,
+  an account of the army's practice, an equipment fact).
+- **queued**: built on one battle and on in one pack only, to be tried everywhere it is true
+  (docs/27 §1.4).
+- **suspect**: differs between packs or sides with no source of its own, or was fitted to the
+  very bands it is judged by.
+
+Audited at `6ec2661` (doctrine tables resolved through their `parent` chain and compared key by
+key; pack `[params]`; scenario files; platform `gunnery`; the T-graded tunables of rb-senses).
+Not audited: the `classical` pack (E1, not committed at the audit; E1 appends its rows), the
+Rust-built scenarios of the 1944 pack (hedgerow, bocage, meeting, counterattack, relay, relay2,
+approach, march), weapon and platform tables beyond gunnery (equipment data).
+
+## 1. Counts and the ten most likely overfits
+
+| State | Rows |
+|---|---:|
+| general | 15 |
+| sourced | 14 |
+| queued | 13 |
+| suspect | 30 |
+| **total** | **72** |
+
+(A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
+Queued and suspect together: 43 of 72.)
+
+The ten rows most likely to be overfit (ID links to the row below):
+
+| # | Row | Why it is suspect | What would settle it |
+|---|---|---|---|
+| 1 | G3 `range_err_sd` 0.15 (Sho't Kal) | moved from the general 0.11 against the Valley's own range band (docs/24 §5); the source says "fitted" | the same range error on a second tank battle in open ground (a 1944 desert or plains case, or the 1973 Sinai), or a ranging-accuracy source for eye estimates at 1.5-2.5 km |
+| 2 | T1 Israel `ap_min_p` 0.65 | fitted 0.3→0.5→0.65→0.55→0.6→0.55→0.65 against the Valley kill-range and exchange bands (docs/24 §5-6) | one opening rule (judged first-round chance) for every army, its value from gunnery manuals; measured on the 1944 tank battles with the panel |
+| 3 | T6 Israel `shelled_armour_m` 800 | fitted 1000→600→800 against the Valley bands (docs/24 §6) | the panel with the rule on in Singling and Kommerscheidt; any account of when crews went back up |
+| 4 | N1 `ROUT_ON` 0.9 (napoleonic, 1863) | tuned to Maida's bands; 1863 copies it without a test | Quatre Bras, Hougoumont and Little Round Top with 0.95 (the 1944 value) on the panel |
+| 5 | N3 `FALLBACK_ON/OFF` 0.9/0.75 (1863) | tuned on Little Round Top's fitting seeds; "not yet tested on a second action" (pack.toml) | a second 1863 action; or a general mechanism (men in cover under long fire at 40-100 m) that makes 1944 and 1863 agree on one threshold |
+| 6 | C1 Confederate `ordinary_m_s` 0.6 (T) | the pace measured in the model so the frame does not run ahead of the men up the slope (docs/25 §6 r6): a workaround for a missing general mechanism (the close-order frame ignores slope) | make the frame's pace follow the ground (as men's walking does); then the drill-book 1.07 m/s |
+| 7 | N8 `STRESS_ENEMY_CLOSE_RATE` 0.005 | general constant set for Brécourt's German nerve (docs/23 §2) | the panel: the other close-assault battles (Lanzerath, Hougoumont, Kommerscheidt, raid-1916) with the value halved and doubled |
+| 8 | N4/N5 `CO_DOWN_SHOCK`, `CO_PIN_K` | general close-order nerve constants tuned to the Maida bands | Quatre Bras, Hougoumont and Little Round Top, which were not used to tune them, on the panel |
+| 9 | S7 Valley disengagement end rule (540 s, 30 Syrian KO) | the end condition shares its threshold with the loss band it is judged by (docs/24 baseline table) | an end rule from the attacker's own nerve (losses seen, momentum), as other battles end |
+| 10 | I1-I6 1944 US/German infantry numbers (opening range 300/200 m, rifle interval 2-4/3-5 s, react range 300/400 m, base of fire 250/400 m, flank gain 0.7/0.5) | differ between the two armies as "estimate", grade D, no source for the difference; the 1944 battles were calibrated with them | FM 7-10 / FM 21-100 and H.Dv. 130/2a figures; else one value for both armies and the 1944 panel before and after |
+
+## 2. How to append a row
+
+- One row per key (or per group of keys that move together). Give: ID (next free in the
+  section), `file:key`, value per pack/side (`1944 us=300 · german=200`), grade, source as the
+  data file gives it (short), **what it was built or fitted on** (scenario and seeds; "unknown" if
+  the files and docs do not say), where it is on and off, and the state.
+- A new rule that arrives off in other packs (docs/27 §1.4) is **queued** from the start; say
+  what evidence would turn it on everywhere.
+- A number moved to meet a band of the battle it is judged by is **suspect** even with a grade
+  and a source: say which band and the sequence of values tried.
+- When a generalisation pass changes a row's state, keep the row, change the state and add the
+  panel diff that justified it (file under `docs/panel/`) in the last column.
+- Recount §1 when you add rows (`grep -c` the state words in the tables, or count by hand).
+- Raw material: `python3` over `data/eras/*/doctrine/*.toml` resolved through `parent` (the
+  script used for this audit is described in §8); `rb check-pack` proves the pack still loads.
+
+## 3. Nerve and morale
+
+| ID | Where | Value per pack / side | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| N1 | `pack.toml [params] ROUT_ON` | 1944 0.95 (compiled) · napoleonic 0.9 · 1863 0.9 | T | "tuned to the Maida bands (docs/07 §7 N1) as BROKEN_ON before docs/10"; 1863: "the napoleonic pack's value, kept unchanged" | maida-1806 bands | override in napoleonic, 1863 | suspect |
+| N2 | `[params] PIN_FINE` (fidelity switch, docs/10 §6) | 1944 0 · napoleonic 1 · 1863 1 | T | "fidelity switch on for this pack (docs/10 §6)" | napoleonic loose order (Hougoumont); docs/10 §6 | on in napoleonic, 1863 | queued |
+| N3 | `1863/pack.toml [params] FALLBACK_ON / FALLBACK_OFF` | 1944 0.8 / 0.68 · 1863 0.9 / 0.75 | T | "docs/25 §6, tuned on little-round-top-1863 (fitting seeds)" | little-round-top-1863 seeds 1-4 (r8) | 1863 only | suspect |
+| N4 | `rb-senses params CO_DOWN_SHOCK` 0.03 | one value | T | "tuned to the Maida bands (break at 10-35 m after 2-4 volleys)" | maida-1806 bands | close-order packs read it | suspect |
+| N5 | `CO_PIN_K` 3.0 | one value | T | "tuned so a column falters under volleys at 30-80 m rather than at the first volley" | maida-1806 | close order | suspect |
+| N6 | `CAV_FEAR_RATE` 0.02 | one value | T | "tuned: a steady line facing a squadron at the gallop is shaken after ~30 s, as the 44th at Quatre Bras…" | quatre-bras-1815 (44th, 69th) | horse present | suspect |
+| N7 | `CO_FLIGHT_RATE` 0.15 | one value | T | "tuned: half the men around fleeing breaks a steady man in ~10 s" | a qualitative target, no battle | close order | general |
+| N8 | `STRESS_ENEMY_CLOSE_RATE` 0.005 | one value | T | "close-combat fear; Brécourt German nerve (docs/23 §2)" | brecourt | everywhere | suspect |
+| N9 | `STRESS_RELIEF_RATE` 0.002 | one value | T | "docs/10 §3; tuned on lanzerath, bocage, meeting" | three 1944 battles | everywhere | general |
+| N10 | `STRESS_ASSAULTED_RATE` 0.015, `STRESS_SEVERITY_RATE`, `SEV_W_DOWN` | one value | T | "calibrated to the qualitative target in the doc comment"; "gives ~ the former STRESS_FRIEND_DOWN impulse" | 1944 calibration (docs/04, docs/10) | everywhere | general |
+| N11 | the other ~90 T-graded nerve, evidence and ambiguity weights in `crates/senses/src/params.rs` (`PIN_ON/OFF`, `SHAKEN_*`, `W_*`, `AMB_*`, `TAU_*`, `SEV_W_*`, `RALLY_*`) | one value each | T | "estimate", "docs/04 §3.2", "hysteresis" | the 1944 calibration (docs/04); unknown battle by battle | everywhere | general |
+| N12 | `close_order.cover_losses` | napoleonic british=french=0.1 (T) · 1863 union 0.01 · confederate 0.05 (D) | T / D | napoleonic: "estimate, tried on hougoumont-1815-wall only (docs/07 §11.8)"; 1863: estimates, union "the first man seen to fall within 40 m" | hougoumont-1815-wall; 1863 values on little-round-top | close-order packs | suspect |
+| N13 | `close_order.waver_frac` | british 0.4 · french 0.25 · 1863 0.3 | D | british "estimate"; french "as the British table, estimate" (yet 0.25, not 0.4); 1863 "as the napoleonic pack" (0.3, neither) | unknown | close order | suspect |
+| N14 | `regiment.*` (`charge_ammo` 0.5, `give_up` 0.45, `halt_m` 80, `stall_losses` 0.06, `push_halt_m` 35, `renew_s` 240, `call_rounds` 20, `report_s` 30, `form_s` 6, `charge_m` 90, `waver_frac` 0.3) | 1863 union (both sides through `parent`) only | D | Chamberlain, Oates 1905, Desjardin 1995, "memory"; estimates | little-round-top-1863 runs r2-r10 (docs/25 §6) | 1863 only (napoleonic: no `regiment` table) | queued |
+| N15 | `close_order.surrender_m` | napoleonic 4 · 1863 5 · classical 3 | D | estimates; 1863 "the 20th Maine took ~100 prisoners" | unknown / little-round-top | close order | suspect |
+| N16 | `close_order.pursue_m` | napoleonic 40 · 1863 150 · classical 30 | D | 1863 "the 20th Maine's charge swept down the spur… a few hundred yards"; classical Thucydides 5.73.4; napoleonic estimate | 1863: the battle's own event | close order | queued |
+| N17 | `cavalry.toml recovery_k` 15 (heavy and light horse) | napoleonic only | T | "a horse blown by a charge needs minutes to recover…; slowed this many times" | the cavalry drills (docs/22) | napoleonic | queued |
+| N18 | quality presets `Quality::TRAINED/GREEN/VETERAN` (crates/sim/src/scenario.rs) | one table | — | no grade in code | 1944 calibration | every scenario without a `quality` block | general |
+
+## 4. Fire and gunnery
+
+| ID | Where | Value per pack / side | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| G1 | `platforms.toml gunnery.range_err_sd` etc. (1944 tanks and guns) | 0.11, bracket_keep 0.5, lead_err 0.3, lay 3.0→0.5 mrad, moving x4 | T | "sights without rangefinder (commander's estimate…)" | the 1944 tank drills and battles | 1944 | general |
+| G2 | `gunnery.moving_mult` | 1944 4 · Sho't Kal 4 · T-55, T-62 3 | D | "two-plane stabiliser STP-2… fire on the move at short range, poorly in practice (Zaloga; qualitative C): moving factor 3" | equipment fact | 1973 | sourced |
+| G3 | `gunnery.range_err_sd` Sho't Kal | 0.15 (T-55, T-62, BMP-1 0.11; 1944 0.11) | D | "fitted (D, docs/24 §5: the 1944 0.11 put every kill at 2-2.4 km against 50-900 m in the sources)" | valley-of-tears range band | 1973 Centurion | suspect |
+| G4 | `gunnery.skill_ref_months` 8, `skill_exp` 1.0 (range error scaled by the crew's training months) | 1973 every vehicle · 1944 absent (exp 0: off) | D | in the 1973 gunnery records; docs/24 §6 | valley-of-tears (§6: Syrian 4-month crews) | 1973 only | queued |
+| G5 | mount `elev_deg` (gun depression and elevation limits) | 1973 every mount · 1944 none | equipment | Sho't [-10, 20], T-55 [-5, 17], T-62 [-6, 16], BMP-1 [-4, 33] | valley-of-tears real ground (docs/24 §7) | 1973 only (no limit where absent) | queued (data: 1944 mounts need theirs) |
+| G6 | `weapons.toml dispersion_mrad` musket, rifle | napoleonic | T | "fitted with the standing hold to Scharnhorst 1813 pp. 81-82, 95"; rifle "fitted to Scharnhorst's rifle panel hits" | Scharnhorst's range trials (not a battle) | napoleonic (1863 has its own) | sourced |
+| G7 | doctrine fire tables `open_range_m`, `max_range_m`, `fire_interval_s`, `burst` per weapon class | 1944 us · german (rifle opening 300 / 200 m; rifle interval 2-4 / 3-5 s) · 1916 (night opening 100 m; Lewis 4-8, MG 08 8-15 rounds) · 1973 = 1944 US copy | D | "opening ranges by weapon under fire at will, estimate"; 1916 "[Dawkins] within 30 yards" at night | unknown (the 1944 calibration) | per army | suspect (1944 us/german); sourced (1916 night) |
+| G8 | `tank.ap_range_m` | 1944 1400 · Israel 3000 · Syria 2500 | T / C / D | 1944 "US and German doctrine opened at 600-1000 m against tanks (docs/13 §2.4); fitted"; Israel "Tal trained… long-range fire" (C); Syria FM 100-2-1 (D) | 1944: the 1944 tank battles; 1973: sources | all | suspect (1944: fitted above its own source); sourced (1973) |
+| G9 | `tank.mg_range_m` 600, `he_range_m` 1200, `ap_hopeless_m` 500, `ambush_m` 400 | 1944 = 1973 (copied) | T / D | "docs/13 §4"; 1973 "1944 US figure carried over, not checked for 1973" | 1944 tank battles | all | general |
+| G10 | `anti_tank.*` (9 keys: `at_fire_m` 90, `at_stalk_attack_m` 300, `close_assault_m` 60, …) and `coop.*` (7 keys) | 1944 = 1973 (copied) | T / D | H.Dv. 469/3, FM 7-10 "grade C practice"; 1973 "carried over" | 1944 (Singling, Kommerscheidt, La Fière) | all with infantry and tanks | general |
+| G11 | `rb-senses SUN_GLARE_EYE` 0.7, `SUN_GLARE_BUTTONED` 0.5, `SUN_GLARE_DEG` 10, `SUN_FRONT_LIT` 0.15 | one value | D | CIE 146, FM 21-75, Stiles-Holladay | general physics; read where a scenario places the sun | only valley-of-tears places a sun | general |
+| G12 | `BURST_SHELL_DB` 178, `BURST_NOTICE_DB` 136 (`Percept::Burst`) | one value | D | "between the pack's grenades and its mortar bombs and shells"; FM 6-40 | valley-of-tears (§7) | everywhere; read by `shelled_dead_ground` (1973) | general |
+| G13 | `LAMBDA0`, `SIZE50_MRAD`, `SIGNATURE_*`, `MOTION_*` (detection) | one value | T | "tuned to the three calibration cases (tests::calib_*)"; "tuned to 10-30 s spotting" | the senses calibration tests | everywhere | general |
+
+## 5. Tank doctrine (`[doctrine.<id>.tank]`, rb-doctrine `tank`)
+
+All the 1973 additions below are on in 1973 only (1944 states them "off", grade T) and were built
+on valley-of-tears (docs/24 §5-7). The 1944 off-values were checked identical on Singling,
+Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
+
+| ID | Key | 1944 us/german · Israel · Syria | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| T1 | `ap_min_p` (open fire only at a judged first-round chance) | 0 · 0.65 · 0.55 | T · D · D | Israel: "fitted to the kill-range and exchange bands (docs/24 §5-6)"; Syria: placed at the T-62's direct-fire range | valley-of-tears bands | 1973 | suspect (Israel); queued (the rule) |
+| T2 | `call_armour` (armour seen called on the net) | 1 · 1 · 0 | C · C · D | Syria: "Soviet-pattern radio discipline: line tanks listen… (FM 100-2-1, read secondhand; Pollack)" | valley-of-tears (docs/24 §6) | Syria off | sourced |
+| T3 | `face_armour_rad` (pivot the hull front to the threat) | 0 · 0.6 · 0.6 | T · D · D | 1944: "turning the front to the threat was taught, FM 17-12, 1943, but is not yet calibrated here" | valley-of-tears | 1973 | queued (1944's own source says it was taught) |
+| T4 | `shelled_back_m` (off the position under shelling) | 0 · 450 · 0 | T · D · D | Israel: "on 9 Oct. the barrage drove the 77th Battalion's tanks back off the ramps… 300-500 yd (Rabinovich)" | the account of the battle being fitted | Israel | queued |
+| T5 | `shelled_dead_ground` (back only to ground the front cannot see) | 0 · 1 · 1 | T · D · D | "the crews had sited and rehearsed their ramps" (Kahalani) | valley-of-tears real ground (§7) | 1973 | queued |
+| T6 | `shelled_armour_m` (go back up when armour is this close) | 1000 · 800 · 800 | T · D · D | "back up under fire only when Syrian tanks are believed within 800 m" | fitted 1000→600→800 on the Valley bands (docs/24 §6 table) | 1973 | suspect |
+| T7 | `shelled_quiet_s` | 60 · 90 · 90 | T · D · D | "estimate" | moved in the §5 fit ("the shelled-off quiet time") | 1973 | suspect |
+| T8 | `unseen_advance_mps` (armour last seen advancing reckoned still coming) | 0 · 6 · 6 | T · D · D | "some 20 km/h… Soviet attack rates 200-300 m/min (FM 100-2-1)" | valley-of-tears (§7) | 1973 | queued |
+| T9 | `line_of_fire_m` (no shot with a friend in the line) | 0 · 6 · 6 | T · D · D | "half a hull's width and a few metres' margin (FM 17-12, 1943)"; 1944: "turning it on is a recalibration of the tank battles" | valley-of-tears (§7) | 1973 | queued |
+| T10 | `position_first_m` (onto the firing position before a long duel) | 0 · 600 · 600 | T · D · D | "IDF armour practice on the Golan ramps, Kahalani" | valley-of-tears (§7) | 1973 | queued |
+| T11 | `assault_bound_s` / `assault_halt_s` (fire from short halts) | 0 / 12 · 0 / 12 · 10 / 12 | T · D · D | Syria: FM 100-2-1 (read secondhand; practice C) | doctrine source | Syria | sourced |
+| T12 | `overwatch_s` (bounding overwatch) | 15 · 15 · 0 | D | Syria: "no bounding overwatch in the Soviet-pattern assault (FM 100-2-1)" | doctrine source | Syria | sourced |
+| T13 | the other 1973 tank keys (`back_off_*`, `futile_*`, `flank_*`, `hatch_*`, `line_lead_m`, `bound_m`, …) | 1944 = 1973 | T · D | "1944 US figure carried over, not checked for 1973" | 1944 | all | general |
+
+## 6. Infantry doctrine (open order, the 1944-pattern controllers)
+
+| ID | Key | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| I1 | `react_range_m` | 1944 us 300 · german 400 · 1916 british 200 · german 300 · 1973 300 | D | "a squad reacts to a visible enemy within the riflemen's opening range; estimate"; german "what its MG can reach; estimate" | unknown | all | suspect |
+| I2 | `support_standoff_m` | 1944 us 250 · german 400 · 1916 150 · 1973 250 | D | "estimate"; 1916 "Lewis gun of a covering party firing from no man's land" | unknown | all | suspect |
+| I3 | `squad_frontage_m` | 1944 us 70 · german 60 · 1916 50 · 1973 70 | D | "estimate" | unknown | all | suspect |
+| I4 | `base_displace_m` | 1944 us 100 · german 80 · 1916 100 | D | "estimate" | unknown | all | suspect |
+| I5 | `company.flank_gain` | 1944 us 0.7 · german 0.5 · 1973 0.7 | D | US: "FM 7-10 and FM 100-5 (1944) put envelopment before frontal attack… estimate"; german "estimate" | hedgerow-company, lanzerath (company plans) | 1944, 1973 | suspect |
+| I6 | `open_range_m.rifle` / `fire_interval_s.rifle` | us 300 m, 2-4 s · german 200 m, 3-5 s | D | "estimate" | the 1944 calibration | 1944 | suspect (see G7) |
+| I7 | `scouts_lead`, `scout_team` | us true · german false · 1916 false · 1973 israel true, syria false | — | FM 7-10 (1942/44) squad Able-Baker-Charlie (docs/06 §3.5) | organisation | all | sourced |
+| I8 | `gunner_slot`, `signals.whistle` | per army | — | the armies' signal plans and squad drill (docs/06) | — | all | sourced |
+| I9 | the close-order packs' copies of the open-order keys (`support_standoff_m`, `react_range_m`, `interval_kept`, `signal_latency_s`, the weapon tables, …) | napoleonic, 1863, classical state 0 / "not used by the close-order controllers" | D | "not used" | — | n/a | general (but see §8: these lines exist only because the loader requires every key) |
+| I10 | `signal_latency_s` | open order 3-8 / 1-3 / 0.5-2 s · close order 0.6-1.6 / 0.3-1.0 / 0.2-0.7 s | D | estimates | unknown | by drill | suspect |
+
+## 7. Close order and melee
+
+| ID | Key | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| C1 | `close_order.ordinary_m_s` Confederate | 0.6 (union 1.07, british 0.95, french 0.82, classical 1.0) | T | "as the men could make it up the rocky slope of ~1 in 10 in the model (0.6 m/s measured, run 2026-12-11)" | little-round-top-1863 r6 | Confederate | suspect |
+| C2 | `close_order.first_volley_m` british | 120 (1863 100; french 0) | C | "Kempt held his fire to 115-150 yd… A doctrine input taken from the vignette itself: the band on the first-volley range then tests only perception and timing" | maida-1806 (its own band) | napoleonic british | suspect |
+| C3 | paces and geometry: `file_m`, `rank_m`, `closer_m`, `line_ranks`, `column_ranks`, `quick_m_s`, `charge_m_s`, `volley_wait_s`, `firing_ranks` | per army (Dundas 1798, Règlement 1791, Hardee 1855, Asclepiodotus) | B / D | drill books; 1863 "memory" | drill books | close order | sourced |
+| C4 | `fire_control`, `fire_at_will_m`, `charge_m`, `charge_pace_m` | british volley, 0 m, charge 35 m · french at will 90 m, charge pace 150 m · 1863 at will 150 m | C / D | Maida accounts (Oman, Fortescue), Chamberlain | maida-1806 (british, french); little-round-top (1863) | close order | sourced |
+| C5 | `loose_k`, `column_gap_m`, `company_gap_m` | british 3, 2.3, 4.0 · french 3, 2.6, 2.0 · 1863 2, 2.0, 1.0 | D | "estimate" | unknown | close order | suspect |
+| C6 | `close_order.skirmish.screen_m` | french 80 · nassau 50 | D | "skirmishers commonly 100-300 paces in front (memory)"; nassau "~60 paces, estimate" | hougoumont-1815 | napoleonic | sourced |
+
+## 8. Command, comms, senses, wounds and scenario knobs
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| S1 | `little-round-top-1863` `quality.hold_mrad` 2.5 (both sides, 5 bodies) | presets 0.7-1.3 | T | docs/25 §6 r1 "hold_mrad 2.5 (T)" | little-round-top-1863 seed 1 | that scenario | suspect |
+| S2 | `brecourt` `quality` blocks (US 0.75 mrad / 20 months / 0.75 / 0.8; German 1.3 / 4 / 0.35 / 0.45 and 1.0 / 6 / 0.5 / 0.5) | — | — | none in the file | brecourt | that scenario | suspect (no source in the file; docs/03 V2, docs/23 may hold it) |
+| S3 | `lanzerath` `quality` (US 0.8 / 10 / 0.7 / 0.7; German 1.1 / 3 / 0.35 / 0.4) | — | — | none in the file | lanzerath | that scenario | suspect (as S2; docs/03 V1) |
+| S4 | `valley-of-tears` platform `quality` (Israel 12 months, Syria 4; the rest the trained preset) | — | D | scenario header: "Syrian conscripts of 4 months' training, Israeli regulars of 12 (docs/24 §6, D)" | sources | that scenario | sourced |
+| S5 | `map.walls_block` / `walls_damage` (walls stop movement; walls take damage) | true in bocage, la-fiere, hougoumont-1815-wall, drill-tank-range (block) and la-fiere, singling, kommerscheidt, drill-tank-he (damage); default off | — | "men route to gaps or climb (docs/09 WP 3.2)" | per scenario | per-scenario switch | queued (a rule switched per scenario: docs/27 §1.6 asks for none) |
+| S6 | `valley-of-tears` barrage `fire[].sd_*` and timing | — | D | "the barrage's spread" moved in the §5 fit | valley-of-tears bands | that scenario | suspect |
+| S7 | `valley-of-tears` end rule: disengagement after 540 s with 30 Syrian KO and 2 Israeli survivors | — | — | docs/24 evidence table: "The disengagement cutoff and loss band therefore share an assumption" | valley-of-tears | that scenario | suspect |
+| S8 | `[physique.*]` per pack (mass, VO2max, W') | 1944 70 kg · napoleonic 60 kg · 1863 (Gould 1869) | C / D | army stature series, Knapik, Gould | sources | per pack | sourced |
+| S9 | `validation.toml [[run_limit]]` per scenario | — | — | the time each battle needs | — | validate | general |
+| S10 | `rb-senses RALLY_GLIMPSE_DB` 52, comms calibration | one value | T | "tuned so the comms calibration firefight leaves ~18 m of shouting range" | comms calibration test | everywhere | general |
+| S11 | wound tables, killed/hit bands (rb-effects) | one table | B / C | Beebe & DeBakey 1952, Reister | sources | everywhere | sourced |
+| S12 | 1916 `map.wire[].pass_speed_mps`, `gaps` (raid-1916) | — | D | scenario | raid-1916 | that scenario | sourced (scenario fact) |
+
+### Pack defaults and inheritance (how it works today, and what it would take)
+
+**Today.** Doctrine tables are pack-local. `rb-data` resolves a doctrine through its `parent`
+chain inside one pack (`resolve_doctrine`, `crates/data/src/lib.rs`: the chain is merged key by
+key, tables recursively, the child last; at most 8 deep), so Syria inherits every Israeli key and
+names only its differences, and the German 1944 table only its own. There is no inheritance
+across packs: the 1973 Israeli table is a full copy of the 1944 US one (with "carried over"
+sources), and the close-order packs restate every open-order key as 0 "not used". Then
+`DoctrineParams::from_pack` (`crates/doctrine/src/pack.rs`) reads the resolved table:
+
+- top-level keys and the weapon-class / training-level groups are **required** (`read::param`
+  with no defaults table: "no value (give it in the entry or in its defaults)");
+- the sub-tables `tank`, `anti_tank`, `gun_drill`, `coop` (macro `doctrine_table!` in
+  `crates/doctrine/src/tank.rs`) and `company`, `close_order`, `regiment`, `cavalry` are
+  **all or nothing**: absent, the code's `Default` is used (the 1944 figures, with no grade or
+  source); present, every key is required. That is why each new tank rule needs an "off" line in
+  `1944/doctrine/us.toml`: the 1944 pack has a `tank` table, so a missing key fails the load.
+- `[params]` (pack.toml) is the only true default mechanism: a pack names only the tunables it
+  overrides (`crates/sim/src/pack.rs apply_params`); the rest keep their compiled-in value.
+
+**(a) Code-side defaults with grade and source** (design; not built: the macro is in A1's
+`tank.rs`). Give `doctrine_table!` a third item per field, `$default, $grade, $source`, and make
+`from_table` fall back to it when the key is absent (keeping `read::only` for unknown keys), with
+a `Provenance::Default` recorded so `check-pack` and the ledger can list which keys a pack takes
+from the code. Every pack that loads today states every key, so loaded values cannot change
+(proof: `rb check-pack` on every pack and `rb fingerprint --vs` HEAD, which must say IDENTICAL).
+Then the 1944 "off" lines and the 1973 "carried over" copies can go, and a pack states only its
+sourced differences. The same for the top-level keys (`read::param` with a defaults table built
+from the code values) and, for the close-order packs, a rule that the open-order keys are not
+required when `close_order` is present. Cost: about a day of careful work in
+`crates/doctrine/src/{tank,atgun,coop,company,pack}.rs` and `crates/data/src/read.rs`, plus
+deleting the copied lines from the data. Danger: a default silently used where a pack should
+have stated a value; mitigated by `check-pack` printing the defaulted keys per pack.
+
+**(b) A listing of how one pack's doctrine differs from another's.** For this audit a script
+resolved each doctrine through its parent and compared the flattened keys (value, grade,
+source): 188 keys over 13 doctrines, 81 with differing values, most of them the close-order
+packs' zeros. As a command: `rb doctrine-diff [PACK...]` in `crates/harness/src/cmd/` (one file
+plus one line in the dispatch table) that loads each pack in a child process (role traits are
+process-wide), prints every resolved key per doctrine with value, grade and source, and in the
+parent lists the keys whose values differ (rows) by pack/side (columns), marking keys taken from
+the code's defaults. See the commit log for whether it was built in wave 1.
+
+## 9. Baseline
+
+(filled from `docs/panel/baseline-<rev>.json`; see below)
