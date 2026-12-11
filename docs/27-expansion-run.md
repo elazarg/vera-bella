@@ -376,3 +376,24 @@ material).
   of Tears crisis laid out as their sources have them, as new wip scenarios beside the present
   ones, claim record first, with K2's kit (its first user). Eleven agents in flight: A3, D1,
   E7, G3, I2, M1, P2, R1, S1, V2, W1.
+- **18:15, V2 done in 75 minutes** (`9213290`, `18b4d22`, `a7db3a4`). The viewer for the new
+  encounters: a carried message is drawn on its way (the carrier's letter and trail, a line to
+  the addressee, a ring and "report in at 11:12" on delivery; the Marsh Creek orderly's 3.2 km
+  ride can be followed); a rhomboid tank for the Mark I-V with sponsons and the 1916 paint; a
+  Pacific era with a rainforest look and a canopy that opens when the men are under it; the
+  feed folds repeated nerve changes. Old replays unchanged (raid-1916 pixel-identical;
+  Singling differs only in the folded feed lines). Its judgement: the jungle patrol by day can
+  be followed; the vedette, Flers and the night patrol cannot yet be judged, because what the
+  report said, what Gamble then believes and who believes what about his comrades are not in
+  the replay, and Flers at 05:15 is too dark to tell the tank's shape. All stay wip.
+  Screenshots looked at by the coordinator (`~/.cache/rb-agents/V2/ved-680.png`,
+  `mk1-day2.png`, `flers-630.png`): as described.
+- **18:17, viewer republished** (version `1797013019-3e86`, 112 files: the 11 viewer files
+  V2 changed; replays and index as before).
+- **Ruling, Flers' light:** the simulated light stays (05:15, before sunrise); the display
+  adapts its exposure to the ambient level, as the eye does (V3).
+- **Started 18:20: V3** the export of what a man believes (a report's content, sightings held,
+  marks of comrades and enemies) and the viewer's "as he believes" view; exposure that adapts
+  to the light; the sun from the scenario's place, date and hour; thinner gallery files; the
+  vehicle model from data instead of a name pattern. Eleven agents in flight: A3, D1, E7, G3,
+  I2, M1, P2, R1, S1, V3, W1.
