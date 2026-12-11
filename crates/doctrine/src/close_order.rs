@@ -107,6 +107,11 @@ pub struct CloseOrder {
     /// again once the way ahead of it is clear: the drill of close-order infantry passing an
     /// obstacle, the files obstructed doubling behind those beside them.
     pub pass_m: f64,
+    /// The frame keeps the pace the men can hold on the ground (C1, docs/29 §9.5; off when false,
+    /// today's frame at the drill pace on any grade): the frame advances at its pace times the
+    /// kernel's slope law for men on foot (Tobler-style, rb-sim kernel `movement`) at the centre
+    /// of its front rank, along its facing. Every man of the body computes the same frame.
+    pub frame_slope: bool,
     pub words: Words,
     /// The skirmish drill (`skirmish` sub-table; docs/07 §11.8): None, no screens or supports.
     pub skirmish: Option<SkirmishDrill>,
@@ -119,7 +124,7 @@ impl CloseOrder {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<CloseOrder> {
         use rb_data::{read, Error};
         read::only(t, &["file_m", "rank_m", "line_ranks", "column_ranks", "firing_ranks", "closer_m", "company_gap_m", "column_gap_m", "ordinary_m_s", "quick_m_s", "charge_m_s",
-            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "pass_m", "words", "skirmish", "square"], ctx)?;
+            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "pass_m", "frame_slope", "words", "skirmish", "square"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let n = |k: &str| -> rb_data::Result<usize> {
@@ -146,6 +151,7 @@ impl CloseOrder {
             charge_m: f("charge_m")?, waver_frac: f("waver_frac")?, pursue_m: f("pursue_m")?, surrender_m: f("surrender_m")?, charge_pace_m: f("charge_pace_m")?,
             cover_m: f("cover_m")?, cover_losses: f("cover_losses")?, loose_k: f("loose_k")?, reform_quiet_s: f("reform_quiet_s")?,
             pass_m: if t.get("pass_m").is_some() { f("pass_m")? } else { 0.0 },
+            frame_slope: read::opt_bool(t, "frame_slope", ctx)?,
             words: Words { make_ready: w("make_ready")?, present: w("present")?, fire: w("fire")?, charge: w("charge")?, halt: w("halt")?, forward: w("forward")?, fire_at_will: w("fire_at_will")?, cover: w("cover")?, form: w("form")? },
             skirmish: if t.get("skirmish").is_some() { Some(SkirmishDrill::from_table(read::table(t, "skirmish", ctx)?, &format!("{ctx}.skirmish"))?) } else { None },
             square: if t.get("square").is_some() { Some(SquareDrill::from_table(read::table(t, "square", ctx)?, &format!("{ctx}.square"))?) } else { None },
@@ -644,9 +650,11 @@ impl Controller for Formed {
                 self.pending_fire(w, obs, &fr, rank, &mut acts);
             }
         }
-        // The frame advances at his step to its goal.
+        // The frame advances at his step to its goal (on a grade, at the pace men hold there:
+        // `frame_slope`).
         if fr.speed > 0.0 {
-            fr.s += fr.speed * dt;
+            let k = if co.frame_slope { let fwd = V2::from_angle(fr.facing); slope_factor(obs.map.slope(fr.anchor0 + fwd * fr.s, fwd)) } else { 1.0 };
+            fr.s += fr.speed * k * dt;
             if let Some(g) = fr.goal { if fr.s >= g { fr.s = g; fr.speed = 0.0; } }
         } else if fr.speed < 0.0 {
             // (falling back: `skirmish::support`)
@@ -781,6 +789,10 @@ pub(crate) fn reaches_past(obs: &Observation, to: V2) -> bool {
         .filter(|f| { let r = f.pos - me.pos; let a = r.dot(u); a > 0.1 && a < l - 0.1 && r.cross(u).abs() < 0.3 }).count() as u32;
     n <= me.thrust_past
 }
+
+/// The kernel's slope law for men on foot (rb-sim kernel `movement`: Tobler-style, normalised to
+/// 1 on the flat; grade D): the share of his flat pace a man holds on `slope` (rise over run).
+pub(crate) fn slope_factor(slope: f64) -> f64 { ((-3.5 * (slope + 0.05).abs()).exp() / (-0.175f64).exp()).min(1.0) }
 
 /// Is the way from `a` to `b` clear for a man `half` m wide each side (no wall he cannot climb
 /// across it, nor across the lines `half` either side of it)?
