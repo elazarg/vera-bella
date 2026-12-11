@@ -864,3 +864,27 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
 - **Started 22:41: E11** the Haukila road cut, Raate road, 1-2 January 1940 (a new pack
   on 1944, from data only; a new arena: snow, skis, cold, a forest at night; claim record
   first). Eleven agents in flight: A4, D2, E9, E10, E11, I4, N1, O1, R1, T2, V4.
+- **22:43, E10 done in 1 h 25** (`a598c94`, `9902db6`, `63ba382`; docs/46; pack
+  `data/eras/1415` on classical, not registered; ledger Q1-Q7). **Agincourt, held out: the
+  model does not fight this battle.** 3 of 9 bands met, and only because nothing happens:
+  no arrow ever hits (rb-effects ends any round slower than 90 m/s, a rifle bullet's
+  floor; an arrow leaves at 50-60 m/s); only the front rank shoots (the line-of-fire check
+  is a straight line: 60,000 refusals); and on mud the French column recoils at 150 s with
+  nobody hit: the formation marches at the drill's pace, mud lets a man walk 0.65 of it,
+  every man falls behind his place and N1's culmination rule reads that as hanging back.
+  When the column does reach the line (dry ground) the English four ranks break against
+  sixteen and 93-98 of 140 give themselves up: depth plus the fear of an enemy close
+  decides, with no force between bodies and no crowd limit: the reverse of the sources.
+  Missing, in E10's order: a spent energy per projectile; a formed body's march on the
+  ground it stands on; aiming by elevation and shooting over friends; protection and load
+  per body (the archers wear the men-at-arms' plate); angle of arrival against armour;
+  fallen men as ground; push between bodies; mud with depth; armour's own cost. The pack
+  states 15 entries with 62 numbers and takes 41 with 541 from classical; hand-work 2 h,
+  plus 75 minutes waiting on the queue; 8.4 CPU-minutes a run. Forwarded to N1.
+- **Started 22:47: J1** slow, arcing missiles as general physics: spent by what a
+  projectile can still do, not by a speed; drag for arrows, bolts, javelins, sling
+  bullets against measured speeds at range; aiming by elevation with the range error on
+  the ground; shooting over friends by the arc's height; arrival angle and region against
+  plate, mail and padding by the published tests; protection and load per body; drills
+  from docs/42 §11; then Agincourt unchanged, before and after. Eleven agents in flight:
+  A4, D2, E9, E11, I4, J1, N1, O1, R1, T2, V4.
