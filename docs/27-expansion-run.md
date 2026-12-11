@@ -831,3 +831,9 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   SOS line, 1944 mortars, a 1966 battery and 1982 mortars with era differences as data;
   scripted fire unchanged; five drills against docs/42 §15; the hand-over for Long Tan.
   Twelve agents in flight: A3, A4, D2, E9, E10, F1, I4, N1, O1, R1, T2, V4.
+- **22:46, F1 did not start**: the agent was stopped at its first message by the model's
+  safeguards (an API refusal, category "general harms"; request
+  `req_011ChvjT7mfqFWnwJudPYxNn`). Nothing was written. The coordinator has not retried it
+  and is not doing that work itself: observer-called indirect fire, and with it the Long
+  Tan encounter, are set aside until the user says how to proceed. Eleven agents in
+  flight: A3, A4, D2, E9, E10, I4, N1, O1, R1, T2, V4.
