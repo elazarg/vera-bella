@@ -125,3 +125,12 @@ evidence); if arrows did fly in a counterfactual, perforation of the breastplate
 What would not count against them: the English breaking because arrows do nothing and the French
 are fresh, unwounded and four times deeper. That is the absence of the bow, mud fatigue and the
 crush, which are §5's findings.
+
+**First result** (seed 1, `--limit 600`, rbq 5173, binary 1df0920, the pack at a598c94): time limit;
+the archers loosed 336 arrows from 116.5 s, the first at 148.7 m (the doctrine says 220 m); the
+French reached the line before 600 s; three hits in all, every one a hand blow at 1.0-2.3 m: one
+Frenchman wounded and one who gave himself up; no Englishman touched. Refusals: "friend in line
+of fire" 26,643 (the archers behind the front rank: the kernel's flat-fire check), "recovering
+from a thrust" 141. Cost: 4.75 simulated s per wall s on the remote pool, 199 MB for 559 men:
+~12.6 CPU-minutes for the scenario's 3,600 s. After it, and for that reason only, a `[[run_limit]]`
+of 2,400 s was added to validation.toml (no band, no scenario number changed).

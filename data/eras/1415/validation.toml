@@ -13,6 +13,15 @@
 #   at 220 m (doctrine/england.toml, from the bow's range, not from this band): a met band here
 #   says the doctrine was read, not that the model chose the range.
 
+# The length of a validation run: 2,400 s, not the scenario's 3,600 s, for the queue's sake (one
+# run of 556 men costs ~8 CPU-minutes at 2,400 s on the remote pool: 4.75 simulated s per wall s,
+# E10's first run). The French reach the line at ~400 s; 2,000 s of fight covers the lower end of
+# the sources' half hour to three hours. Added after the first (600 s) run; no band changed.
+[[run_limit]]
+scenario = "agincourt-centre"
+limit_s = 2400
+source = "cost: the queue (docs/27 §2); the band attacker_break_s starts at 1,800 s after contact"
+
 [[band]]
 scenario = "agincourt-centre"
 metric = "attacker_fails"
