@@ -1,0 +1,94 @@
+# Proposed bands, second set (agent B2, stream G, 2026-12-11): docs/35 §9 (73 Easting from the
+# primary reports), docs/38 §11 onward (the bands B1 did not reach), docs/42 (source sheets).
+# Same form as docs/panel/bands-proposed.toml: one [[band]] per proposed change or new band,
+# keys of a validation.toml band (scenario, metric, label, lo, hi, source, grade) as they should
+# read after the change; `pack` names the pack; `old_lo` / `old_hi` the range today (absent for
+# a new band); `quote` the text, verbatim, with page and URL; `why` one line. `new_metric = true`
+# marks a metric no validation.toml uses today (it must be written before the band can be read).
+# Written blind to the model: the ranges come from the texts; no panel file was read for them.
+# (The 73 Easting sub-agent read docs/35 whole, §4 results included; its ranges are from the
+# texts and B2 set every range below from the quotations, not from §4.)
+# The coordinator applies them (or not) after reading docs/35 §9 and docs/38 §11.
+
+# ------------------------------------------------------------------------------------- 1991
+
+[[band]]
+pack = "1991"
+scenario = "eagle-troop-73-easting"
+metric = "attacker_vehicles_lost"
+label = "73 Easting: US vehicles knocked out"
+old_lo = 0.0
+old_hi = 2.0
+lo = 0.0
+hi = 1.0
+source = "McMaster, Battle of 73 Easting (Eagle Troop narrative, Donovan Research Library) pdf p. 23: Eagle reported no casualties; IDA P-2770 (Janus replication) App. A: the three troops lost two Bradleys (one to friendly fire), no tank"
+grade = "A"
+quote = "\"reported that they had taken no casualties\" (McMaster pdf p. 23); \"Ghost, Eagle, and Iron troops lost only two M2 Bradley Fighting Vehicles (one to friendly fire), and no tanks.\" (Christenson and Zirkle, IDA P-2770, 1992, App. A; archive.org DTIC_ADA257266)"
+why = "the scenario is Eagle alone, which lost nothing; Biddle's 2 was a three-troop simulation, not the record; one loss allowed for a single case"
+
+[[band]]
+pack = "1991"
+scenario = "eagle-troop-73-easting"
+metric = "defender_vehicles_lost"
+label = "73 Easting: Iraqi armoured vehicles knocked out"
+old_lo = 30.0
+old_hi = 70.0
+lo = 40.0
+hi = 61.0
+source = "McMaster pdf p. 30: Eagle destroyed 'over thirty enemy tanks, approximately twenty personnel carriers and other armored vehicles'; of the 30 tanks + 14 BMP forward and 17 T-72 in reserve opposite Eagle (pdf pp. 19, 22) = 61"
+grade = "A"
+quote = "\"Our Bradleys and tanks destroyed over thirty enemy tanks, approximately twenty personnel carriers and other armored vehicles, and about thirty trucks.\" (McMaster pdf p. 30); \"An enemy defense consisting of thirty tanks, fourteen BMP's, and several hundred infantry\" (pdf p. 19); \"a reserve of seventeen T-72's were parked in a coil two kilometers further to the east\" (pdf p. 22)"
+why = "the troop's own count is ~50 of ~61; 30-70 admits outcomes the record excludes. Applies once the scenario holds 61 armoured vehicles (docs/35 §9.2 rows 2, 4); with today's 70, hi = 70"
+
+[[band]]
+pack = "1991"
+scenario = "eagle-troop-73-easting"
+metric = "attacker_wins"
+label = "73 Easting: the troop goes through the position"
+old_lo = 0.75
+old_hi = 1.0
+lo = 0.75
+hi = 1.0
+source = "McMaster pdf p. 23: through four kilometres of defended ground in 23 minutes, halted at 16:40 just short of the 74 Easting"
+grade = "A"
+quote = "\"assaulted through four kilometers of heavily defended ground. In twenty-three minutes\"; \"At 4:40 P.M. I finally found a place where I could halt the Troop. It was just short of the 74 easting\" (McMaster pdf p. 23)"
+why = "source string only: the primary narrative in place of the summaries"
+
+[[band]]
+pack = "1991"
+scenario = "eagle-troop-73-easting"
+metric = "attacker_main_gun_rounds_per_kill"
+new_metric = true
+label = "73 Easting: US tank main-gun rounds per Iraqi armoured vehicle knocked out"
+lo = 0.8
+hi = 2.5
+source = "IDA P-2770 p. 14: 125 tank rounds fired in fact by Ghost, Eagle and Iron (477 in the Janus run); App. A: 57 tanks, 28 BMP, 11 MT-LB lost by the Iraqis (some to TOW, at least three tanks to air before); Bloedorn (IDA D-1110): P(hit) 'somewhere around 0.95', kill 'almost binary'"
+grade = "B"
+quote = "\"four times as many tank rounds were fired in the simulation (477 vs 125).\" (IDA P-2770 p. 14, checked on archive.org DTIC_ADA257266); \"the probability of hit was somewhere around 0.95 and the probability of kill here was almost binary\" (IDA D-1110, Bloedorn, pdf p. 128)"
+why = "125 rounds over ~90 armoured kills (a share by 80 TOW and 25 mm) is 1.0-1.4; the band allows misses at long range and the three troops' mix differing from Eagle's"
+
+[[band]]
+pack = "1991"
+scenario = "eagle-troop-73-easting"
+metric = "defender_main_gun_rounds"
+new_metric = true
+label = "73 Easting: Iraqi tank main-gun rounds fired at Eagle"
+lo = 2.0
+hi = 15.0
+source = "McMaster pdf pp. 17-20: two T-72 rounds short of his tank, two more short of DeStefano's, one at Hovermale's Bradley; Iraqi crews mostly out of their vehicles at first (Lute, IDA D-1110 pdf pp. 114-115)"
+grade = "A"
+quote = "\"Two T-72's fired on us but their rounds fell short on either side of the tank.\"; \"Two more enemy tank rounds fell short\" (McMaster pdf pp. 17-18)"
+why = "at least 5 seen by one troop commander; the band's top allows rounds he did not see; hundreds would contradict every account"
+
+[[band]]
+pack = "1991"
+scenario = "eagle-troop-73-easting"
+metric = "attacker_first_fire_range_m"
+new_metric = true
+label = "73 Easting: range of Eagle's first main-gun kill in the main fight"
+lo = 1000.0
+hi = 2000.0
+source = "McMaster pdf p. 16: at the crest, 16:18, a lased 1,420 m; eye visibility 400-600 m (to ~1,000 m) and thermal ~1,500 m or more (IDA P-2770 p. 10)"
+grade = "A"
+quote = "\"Koch hit the button on the laser range finder and the display under the gun sight showed 1420 meters.\" (McMaster pdf p. 16); \"visibility in the optical range was generally limited from 600 to 400 meters, and occasionally dropped as low as 100 meters. Thermal visibility, on the other hand, was as great as 1500 meters or more.\" (IDA P-2770 p. 10)"
+why = "the one place the record measures who sees first and how far: a duel opening at 2.5 km in the storm contradicts it"
