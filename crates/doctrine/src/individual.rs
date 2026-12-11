@@ -322,6 +322,8 @@ pub struct Individual {
     /// place instead of closing on him.
     leader_anchor: Option<V2>,
     leader_moved: bool,
+    /// The man I dress on and where I first perceived him with no orders (`follow`).
+    ahead_anchor: Option<(PersonId, V2)>,
     /// My place on the line: ((order id, men on the line), index).
     line_place: Option<((u64, usize), usize)>,
     /// Posture of the fighting position taken this step (kneeling behind a low wall).
@@ -448,6 +450,7 @@ impl Individual {
             cmds_in: Vec::new(),
             leader_anchor: None,
             leader_moved: false,
+            ahead_anchor: None,
             line_place: None,
             fight_posture: None,
             move_refused: None,
@@ -1626,6 +1629,23 @@ impl Individual {
             if lp.dist(anchor) > 10.0 {
                 self.leader_moved = true;
             }
+            // The man I dress on, perceived, has moved off: the unit is going, and I go with it on
+            // the cue I see, with or without the order (a briefing that reached me garbled, a
+            // leader out of my sight: FM 21-75, 1944, each man follows the man ahead; the cue
+            // observed, docs/04 §6.2; grade C). Before, the last two men of drill-dawn-patrol,
+            // 100-110 m from the leader at the briefing, got it garbled and held their places for
+            // the whole run while the man ahead of them walked off (docs/31 §8.5).
+            let order_m = self.march_order(obs);
+            if let Some((a, _)) = Self::dress_on(&order_m, obs.billet.formation, k) {
+                if Self::in_touch(obs, sit, a) {
+                    if let Some(p) = sit.friend_pos(obs, a) {
+                        let anc = *self.ahead_anchor.get_or_insert((a, p));
+                        if anc.0 == a && anc.1.dist(p) > 10.0 {
+                            self.leader_moved = true;
+                        }
+                    }
+                }
+            }
             if !self.leader_moved && me.pos.dist(lp) <= 8.0 * d {
                 plan.stay(30, "no orders: holding my place");
                 if sit.fire_recent || sit.hostile_near_m < 500.0 {
@@ -1707,6 +1727,19 @@ impl Individual {
                     }
                     match self.touch_station(obs, sit, f, k, kept, heading) {
                         Some(Ok(slot)) => (slot, "keeping touch: station on the man ahead", false),
+                        // Lost for TOUCH_WAIT_S at the place I last perceived him: the file ahead
+                        // halts for me at most that long at a time (`rear_lost`) and does not come
+                        // back, so I go on by the route the order gives, at the quick, and pick the
+                        // man ahead up again where the file waits (FM 21-75, 1944, night movement: a
+                        // man who has lost touch goes on along the route toward the objective or
+                        // rally point, he does not stay put; grade C, wording not checked). Before,
+                        // he waited at the stale mark for good: drill-dawn-patrol seed 1, the last
+                        // two men of the squad stayed within 21 m of the start for the whole run
+                        // while the head went 560 m (docs/31 §8.5).
+                        Some(Err(_)) if self.touch_lost.is_some_and(|l| obs.t - l >= TOUCH_WAIT_S) && matches!(task, Some(Task::Move { .. })) => {
+                            let to = match task { Some(Task::Move { to, .. }) => *to, _ => me.pos };
+                            (to, "lost touch: going on by the route to find the file", false)
+                        }
                         Some(Err(at)) if me.pos.dist(at) > TOUCH_CLOSE_M => (at, "lost touch: closing up to where I last saw the man ahead", false),
                         Some(Err(_)) => {
                             plan.stay(30, "lost touch: halted where I last saw the man ahead");
@@ -2477,7 +2510,15 @@ impl Individual {
                     let j = if k <= n { k } else { 2 * n - k };
                     let s = lo + j as f64 * width / n as f64;
                     let aim = w.point(s);
-                    if !far.iter().any(|f| clearing::endangers(obs.map, Self::gun_eye(obs), aim, *f)) {
+                    // A part of the target the gun cannot reach from where it is (masked by a
+                    // bank, a hedge corner, the lip of the work) is passed over for the next
+                    // part, as a part where friends are (FM 23-55, 1942: the gunner distributes
+                    // his fire over the target he can engage; grade C). Before, the traverse
+                    // stepped on only when a burst was fired, so a gun whose first point was
+                    // masked never fired: at brecourt-real both M1919s were laid on the trench's
+                    // west end behind the hedge corner and fired nothing at their target in the
+                    // first two minutes (seed 1, docs/31 §8.2).
+                    if !far.iter().any(|f| clearing::endangers(obs.map, Self::gun_eye(obs), aim, *f)) && self.line_of_fire(obs, aim).is_some() {
                         return Some(aim);
                     }
                     self.traverse_k = self.traverse_k.wrapping_add(1);

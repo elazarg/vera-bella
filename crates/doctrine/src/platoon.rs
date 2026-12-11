@@ -7,7 +7,7 @@ use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task, Tri
 use rb_core::control::{Act, Observation};
 use rb_core::org::Formation;
 use rb_core::person::{Pace, Posture};
-use rb_core::{PersonId, Time, UnitId, V2};
+use rb_core::{MsgId, PersonId, Time, UnitId, V2};
 
 use crate::ground::Ground;
 use crate::individual::{Individual, Sit, ASSAULT_POSITION_M};
@@ -15,6 +15,13 @@ use crate::util::*;
 use crate::{DoctrineParams, LeaderPlace};
 use std::sync::Arc;
 
+/// The platoon leader's answer to a squad's "unable" (`on_unable`, docs/31 §8): the base of
+/// fire shifted onto what holds it is given ANSWER_FIRE_S before he calls the squad on again
+/// (grade D: a minute of fire for effect on a point target, a few belts of an MG); a squad
+/// checked within CHECKED_MEMORY_S counts as checked when he judges whether the whole platoon
+/// is stopped (grade D).
+const ANSWER_FIRE_S: f64 = 60.0;
+const CHECKED_MEMORY_S: f64 = 300.0;
 /// Longest time an assault squad is given for one leg of its covered approach, s.
 const STAGE_TIMEOUT_S: f64 = 240.0;
 /// A squad leader on the march not seen for this long, s, is presumed to have gone on at this
@@ -131,6 +138,11 @@ pub struct PlatoonLeaderPlan {
     /// Signal orders he holds: a standing part of the plan, kept when later orders replace
     /// the others in his belief.
     signal_orders: Vec<Order>,
+    /// Squads that reported "unable" (when), the "Advance!" due to each once the fire has been
+    /// shifted onto what holds it (when), and the squads sent by another way already.
+    checked: Vec<(UnitId, Time)>,
+    answers: Vec<(UnitId, Time)>,
+    rerouted: Vec<UnitId>,
 }
 
 impl PlatoonLeaderPlan {
@@ -158,6 +170,9 @@ impl PlatoonLeaderPlan {
             signalled: Vec::new(),
             flares: VecDeque::new(),
             signal_orders: Vec::new(),
+            checked: Vec::new(),
+            answers: Vec::new(),
+            rerouted: Vec::new(),
         }
     }
 
@@ -260,6 +275,9 @@ impl PlatoonLeaderPlan {
             self.note_movement(order.as_ref().map(|o| &o.task));
             self.issues.clear();
             self.scheme = None;
+            self.checked.clear();
+            self.answers.clear();
+            self.rerouted.clear();
             if let Some(o) = &order {
                 if trigger_met(o, obs, &ind.codes) {
                     self.make_plan(obs, o);
@@ -306,6 +324,7 @@ impl PlatoonLeaderPlan {
                     self.pinned.push((u, t));
                     self.on_pinned(obs, u);
                 }
+                Report::Unable(_) => self.on_unable(obs, u),
                 Report::Complete if self.staging.iter().any(|s| s.unit == u) => self.next_stage(obs, u),
                 Report::Complete => {
                     // Done with the assault he gave it: the squad's leader is where he believes
@@ -355,6 +374,12 @@ impl PlatoonLeaderPlan {
             }
         }
 
+        // the answer to an "unable": the squad called on once the fire has worked on its obstacle
+        let due: Vec<UnitId> = self.answers.iter().filter(|a| t >= a.1).map(|a| a.0).collect();
+        self.answers.retain(|a| t < a.1);
+        for u in due {
+            self.commands.push_back((u, Command::Advance));
+        }
         self.check_staging(obs);
         self.release_and_shift(obs);
         self.displace_base(obs);
@@ -890,6 +915,72 @@ impl PlatoonLeaderPlan {
             let pinned = self.pinned.iter().any(|p| p.0 == other && t - p.1 < 60.0);
             if !pinned {
                 self.commands.push_back((other, Command::Advance));
+            }
+        }
+    }
+
+    /// A squad reports it cannot advance (`SquadLeaderDrill::check`, docs/31 §8). The platoon
+    /// leader answers by the means he has (FM 7-10, 1944: the platoon leader supports a squad
+    /// held up with the fire of the others and manoeuvres the rest; H.Dv. 130/2a: the
+    /// Zugführer concentrates the fire of his MGs on the enemy holding up a Gruppe; grade C,
+    /// wording not checked):
+    /// - another way: a covered approach from where the squad is onto its objective (the map he
+    ///   carries, `Ground::assault_route`), once per squad: it goes by it;
+    /// - else more fire on the obstacle: the base of fire is put on the enemy nearest the squad
+    ///   and, after ANSWER_FIRE_S of it, the squad is called on ("Advance!"): something has
+    ///   changed; with no base of fire nothing changes by his order, and the squad goes on only
+    ///   when the enemy's fire on it slackens;
+    /// - every assault squad checked: the platoon is stopped, and he says so to company
+    ///   ("unable", the reply to its order).
+    /// The other squads not held are pushed on, as for a pinned squad.
+    fn on_unable(&mut self, obs: &Observation, u: UnitId) {
+        let t = obs.t;
+        let Some(s) = self.scheme.clone() else { return };
+        if s.kind != SchemeKind::Assault || s.support == Some(u) || !s.assault.contains(&u) || s.consolidated {
+            return;
+        }
+        self.checked.retain(|c| c.0 != u);
+        self.checked.push((u, t));
+        let lp = Self::leader_of(obs, u).and_then(|l| obs.belief.friend(l)).filter(|f| t - f.at <= FRIEND_AGE_S).map(|f| f.pos);
+        let its_obj = self.issues.iter().rev().find(|i| i.unit == u).and_then(|i| match i.order.task {
+            Task::Assault { obj } => Some(obj),
+            _ => None,
+        });
+        if let (Some(lp), Some(o), false) = (lp, its_obj, self.rerouted.contains(&u)) {
+            let ground = Ground::survey(obs.map, o, &[lp, obs.me.pos], 250.0);
+            let route = ground.assault_route(lp, o, ASSAULT_POSITION_M + 20.0);
+            if route.len() >= 2 {
+                self.rerouted.push(u);
+                let mut wps: VecDeque<V2> = route.iter().copied().collect();
+                let first = wps.pop_front().unwrap_or(o);
+                let ord = self.new_order(obs, u, Task::Move { to: first, formation: Formation::Column, pace: Pace::Quick }, Trigger::Now);
+                self.push_issue(u, ord, false);
+                self.staging.retain(|st| st.unit != u);
+                self.staging.push(Stage { unit: u, waypoints: wps, obj: o, since: t });
+                return;
+            }
+        }
+        if let (Some(su), Some(lp)) = (s.support, lp) {
+            let c = obs.belief.hostiles(obs.me.side).filter(|c| !c.down && c.pos.dist(lp) <= 300.0).min_by(|a, b| a.pos.dist(lp).total_cmp(&b.pos.dist(lp)).then(a.key.0.cmp(&b.key.0)));
+            if let Some(c) = c {
+                let ord = self.new_order(obs, su, Task::SupportByFire { pos: s.support_pos, target: c.pos }, Trigger::Now);
+                self.push_issue(su, ord, false);
+                self.commands.push_back((su, Command::OpenFire));
+                self.answers.retain(|a| a.0 != u);
+                self.answers.push((u, t + ANSWER_FIRE_S));
+            }
+        }
+        for other in s.assault.iter().copied().filter(|o| *o != u) {
+            let held = self.checked.iter().any(|c| c.0 == other && t - c.1 <= CHECKED_MEMORY_S) || self.pinned.iter().any(|p| p.0 == other && t - p.1 < 60.0);
+            if !held {
+                self.commands.push_back((other, Command::Advance));
+            }
+        }
+        let all = s.assault.iter().all(|a| self.checked.iter().any(|c| c.0 == *a && t - c.1 <= CHECKED_MEMORY_S));
+        if all && obs.billet.superior.is_some() {
+            if let Some(id) = self.order_id.filter(|&i| i != 0) {
+                self.pending.retain(|r| !matches!(r, Report::Unable(_)));
+                self.pending.insert(0, Report::Unable(MsgId(id)));
             }
         }
     }

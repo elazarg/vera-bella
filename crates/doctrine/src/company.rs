@@ -205,6 +205,9 @@ struct Wave {
     /// Men he reckons are in the attack: his men he believes up, times the share of his
     /// sub-units in it (he knows his company's strength, not each man's platoon).
     strength: f64,
+    /// Attacking sub-units (bit k: `subs[k]`) whose leaders have reported "unable" in this
+    /// attack (docs/31 §8).
+    unable: u64,
 }
 
 /// What he sees of his company at one look.
@@ -274,7 +277,7 @@ impl Commander {
             staging: Vec::new(),
             phase: Phase::Opening,
             wave: 0,
-            w: Wave { since: 0.0, down0: 0, peak_forward: 0, best_front: f64::INFINITY, improved_at: 0.0, pinned_reports: 0, gone_in: false, shifted: false, lifted: None, strength: 0.0 },
+            w: Wave { since: 0.0, down0: 0, peak_forward: 0, best_front: f64::INFINITY, improved_at: 0.0, pinned_reports: 0, gone_in: false, shifted: false, lifted: None, strength: 0.0, unable: 0 },
             next_look: 0.0,
             seen: Vec::new(),
             going_back: Vec::new(),
@@ -387,6 +390,13 @@ impl Commander {
             match r.report {
                 Report::Casualties { wounded, killed } => self.subs[k].cas = self.subs[k].cas.max(wounded + killed),
                 Report::Pinned if self.subs[k].attacking => self.w.pinned_reports += 1,
+                // a platoon stopped: every one of its assault squads checked (`platoon::on_unable`)
+                Report::Unable(_) if self.subs[k].attacking && self.phase == Phase::Attack => {
+                    self.w.pinned_reports += 1;
+                    if k < 64 {
+                        self.w.unable |= 1 << k;
+                    }
+                }
                 // the first attacking platoon's assault going in: the attack is judged from now
                 // (H.Dv. 300 and FM 7-10, 1944: the attack is launched from the line of
                 // departure; the time a platoon took to reach its attack position is not time
@@ -475,7 +485,7 @@ impl Commander {
         self.wave += 1;
         self.attacks.push((obs.t, self.wave));
         let strength = self.up_share(obs) * self.subs.iter().filter(|s| s.attacking).count() as f64;
-        self.w = Wave { since: obs.t, down0: down, peak_forward: 0, best_front: f64::INFINITY, improved_at: obs.t, pinned_reports: 0, gone_in: false, shifted: false, lifted: None, strength: 0.0 };
+        self.w = Wave { since: obs.t, down0: down, peak_forward: 0, best_front: f64::INFINITY, improved_at: obs.t, pinned_reports: 0, gone_in: false, shifted: false, lifted: None, strength: 0.0, unable: 0 };
         self.going_back.clear();
         self.w.strength = strength;
         for s in self.subs.iter_mut() {
@@ -638,7 +648,11 @@ impl Commander {
                     }
                 }
                 let overdue = !going_in && (enemy_holds || peak == 0.0) && age >= 2.0 * cd.stall_s;
-                if fell_back || bled || overdue || (stalled && t - self.w.improved_at >= 2.0 * cd.stall_s) {
+                // Every attacking platoon has said it cannot get on: the attack has stopped, and
+                // he does not wait out the stall clock to say so (docs/31 §8; H.Dv. 300: a
+                // failed attack is renewed only after reorganising and fresh fire preparation).
+                let all_unable = n_att > 0 && self.subs.iter().enumerate().filter(|(_, s)| s.attacking).all(|(k, _)| k < 64 && self.w.unable & (1 << k) != 0);
+                if fell_back || bled || overdue || all_unable || (stalled && t - self.w.improved_at >= 2.0 * cd.stall_s) {
                     self.reorganise(obs);
                 }
             }

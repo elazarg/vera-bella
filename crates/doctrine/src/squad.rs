@@ -8,7 +8,7 @@ use rb_core::c2::{Addressee, Channel, Command, Content, Order, Report, Task};
 use rb_core::control::{Act, Observation};
 use rb_core::org::Formation;
 use rb_core::person::{NerveState, Pace, Posture};
-use rb_core::{PersonId, Time, UnitId, V2};
+use rb_core::{MsgId, PersonId, Time, UnitId, V2};
 
 use crate::individual::{Individual, Sit, ASSAULT_POSITION_M, BOUND_M, BOUND_S, CLOSE_RANGE_M};
 use crate::util::*;
@@ -42,6 +42,24 @@ const ADVANCE_REPEAT_S: f64 = 60.0;
 /// The base of fire's target is designated again when its bearing has changed by more than
 /// this, rad (~15 degrees; grade D).
 const DESIGNATE_CHANGE_RAD: f64 = 0.26;
+/// "Checked" (docs/31 §8): a squad in fire and movement judges each cycle of rushes (both
+/// halves once, 2 x BOUND_S) by what its leader perceives: the ground the squad gained (the
+/// median of his own and his riflemen's distances to the objective, as he places them), the
+/// men he knows were hit in it and the men he sees pinned. A cycle under fire that cost a man,
+/// or gained less than CHECK_GAIN_M with half the squad pinned (fire it cannot get through),
+/// has failed; CHECK_CYCLES failed cycles in a row and the squad is checked: down, it
+/// fights from where it is, and its leader reports "unable" up. It goes on only when something
+/// has changed: its superior's "Advance!" after the check (his answer: fire shifted onto what
+/// holds it, `PlatoonLeaderPlan::on_unable`), or no fire on him for the 30 s of `fire_recent`
+/// (the enemy's fire slackened). Sources for the triggers: docs/42 §6 (HERO 1988, Clark 1954:
+/// no loss threshold; close fire that cannot be suppressed or passed, leaders, neighbours,
+/// flank); FM 7-10 (1944) and FM 21-100 (1941): a squad that cannot advance by fire and
+/// movement builds up its fire and reports, the platoon leader supports it with the fire of the
+/// other squads and manoeuvres them; H.Dv. 130/2a: the Gruppe that cannot get forward takes up
+/// the fire fight for fire superiority before the next bound (grade C for the rule, wording not
+/// checked on the page; the numbers grade D: a third of a rush, two cycles).
+const CHECK_GAIN_M: f64 = 6.0;
+const CHECK_CYCLES: u32 = 2;
 /// Error radius a leader gives a contact report he can place by bearing only ("fire from over
 /// there"), m: three quarters of the 200 m at which the point is put (grade D).
 const UNPLACED_REPORT_ERR_M: f64 = 150.0;
@@ -60,6 +78,9 @@ pub enum Phase {
     Bounding,
     /// Assault: grenades and the rush onto the objective.
     Final,
+    /// Assault: checked short of the assault position (CHECK_GAIN_M): down, firing, the
+    /// advance stopped until something changes.
+    Checked,
     /// On the objective, clearing the linear work it lies on (trench, hedgerow bank) by bounds.
     Clearing,
     /// On the objective.
@@ -127,6 +148,13 @@ pub struct SquadLeaderDrill {
     lag_skip_until: Time,
     /// A change of formation signalled: the men are moving to their new places until then.
     deploy_until: Time,
+    /// "Checked" (CHECK_GAIN_M): the cycle of rushes being judged (index, the squad's distance
+    /// to the objective and the men known hit at its start, under fire in it), failed cycles in
+    /// a row, when the squad was last checked, and when the superior last said "Advance!".
+    rush: Option<(i64, f64, u32, bool)>,
+    failed_cycles: u32,
+    pub(crate) checked_at: Option<Time>,
+    sup_advance_at: Time,
 }
 
 impl SquadLeaderDrill {
@@ -170,6 +198,10 @@ impl SquadLeaderDrill {
             lag_wait: None,
             lag_skip_until: f64::NEG_INFINITY,
             deploy_until: f64::NEG_INFINITY,
+            rush: None,
+            failed_cycles: 0,
+            checked_at: None,
+            sup_advance_at: f64::NEG_INFINITY,
         }
     }
 
@@ -235,6 +267,9 @@ impl SquadLeaderDrill {
             self.clear_lost = None;
             self.whistle = None;
             self.halted = false;
+            self.rush = None;
+            self.failed_cycles = 0;
+            self.checked_at = None;
             // A change of formation, a halt or the resumption of the same movement is passed by
             // arm signal and word of command, not by a new briefing (FM 21-100, 1941, and FM 22-5:
             // arm-and-hand signals for the squad formations, "halt", "forward"; H.Dv. 130/2a:
@@ -268,7 +303,10 @@ impl SquadLeaderDrill {
                         self.shout(c);
                     }
                 }
-                Command::Advance if from_sup => self.superior_advance = true,
+                Command::Advance if from_sup => {
+                    self.superior_advance = true;
+                    self.sup_advance_at = t;
+                }
                 // movement signals from the platoon leader, passed on to the squad
                 Command::Formation(_) | Command::Halt | Command::Forward if from_sup => {
                     self.halted = c == Command::Halt;
@@ -438,6 +476,64 @@ impl SquadLeaderDrill {
         if behind.is_empty() { return 0.0 }
         behind.sort_by(f64::total_cmp);
         behind[behind.len() / 2]
+    }
+
+    /// Men of the unit the leader believes hit (wounded or down).
+    fn known_hit(obs: &Observation) -> u32 {
+        obs.billet.unit_members.iter().filter(|&&m| m != obs.me.id).filter_map(|&m| obs.belief.friend(m)).filter(|f| matches!(f.status, FriendStatus::Wounded | FriendStatus::Down)).count() as u32
+    }
+
+    /// The squad's distance to `obj` as its leader places it: the median of his own and his
+    /// able riflemen's (the manoeuvre element's) distances.
+    fn squad_front(&self, obs: &Observation, sit: &Sit, obj: V2) -> f64 {
+        let me = obs.me;
+        let mut d: Vec<f64> = obs.billet.member_roles.iter()
+            .filter(|(m, r)| *m != me.id && self.doc.team_of(*r) == crate::Team::Manoeuvre && !obs.belief.believes_out(*m))
+            .filter_map(|(m, _)| sit.friend_pos(obs, *m))
+            .map(|p| p.dist(obj))
+            .collect();
+        d.push(me.pos.dist(obj));
+        d.sort_by(f64::total_cmp);
+        d[d.len() / 2]
+    }
+
+    /// Judge the cycle of rushes (CHECK_GAIN_M): true when the squad is checked now.
+    fn judge_rushes(&mut self, obs: &Observation, sit: &Sit, obj: V2) -> bool {
+        let t = obs.t;
+        let cyc = ((t - self.since) / (2.0 * BOUND_S)).floor() as i64;
+        let front = self.squad_front(obs, sit, obj);
+        let hit = Self::known_hit(obs);
+        match self.rush {
+            Some((c, f0, h0, fired)) if c == cyc => self.rush = Some((c, f0, h0, fired || sit.under_fire)),
+            prev => {
+                if let Some((_, f0, h0, fired)) = prev {
+                    // pinned: half his men or more (and himself counted) seen pinned lately
+                    let n = obs.billet.unit_members.len().max(1);
+                    let pinned = obs.billet.unit_members.iter().filter(|&&m| m != obs.me.id).filter_map(|&m| obs.belief.friend(m)).filter(|f| f.status == FriendStatus::Pinned && t - f.at <= 30.0).count()
+                        + usize::from(obs.me.nerve == NerveState::Pinned);
+                    let held = 2 * pinned >= n;
+                    let failed = fired && (hit > h0 || (f0 - front < CHECK_GAIN_M && held));
+                    self.failed_cycles = if failed { self.failed_cycles + 1 } else { 0 };
+                }
+                self.rush = Some((cyc, front, hit, sit.under_fire));
+            }
+        }
+        self.failed_cycles >= CHECK_CYCLES
+    }
+
+    /// The squad is checked: down where it is, fighting; "unable" reported up (the reply of the
+    /// order format, carrying the order's id: docs/31 §8).
+    fn check(&mut self, obs: &Observation, o_id: u64) {
+        let t = obs.t;
+        self.set_phase(Phase::Checked, t);
+        self.checked_at = Some(t);
+        self.failed_cycles = 0;
+        self.rush = None;
+        self.shout(Command::GetDown);
+        if o_id != 0 {
+            self.pending.retain(|(r, _)| !matches!(r, Report::Unable(_)));
+            self.pending.insert(0, (Report::Unable(MsgId(o_id)), t));
+        }
     }
 
     /// Casualty and pinned reports from the friendly picture.
@@ -726,6 +822,14 @@ impl SquadLeaderDrill {
                 }
             }
             Phase::Bounding => {
+                // (short of the assault position: the assault once launched is pressed home)
+                if d > ASSAULT_POSITION_M + 2.0 && self.judge_rushes(obs, sit, obj) {
+                    let id = self.order_id.unwrap_or(0);
+                    self.check(obs, id);
+                    plan.stay(70, "checked: down, returning fire, the advance stopped");
+                    plan.set_posture(70, Posture::Prone);
+                    return;
+                }
                 if self.rally(obs, sit, plan) {
                     return;
                 }
@@ -792,6 +896,20 @@ impl SquadLeaderDrill {
                 if t - self.last_advance >= ADVANCE_REPEAT_S {
                     self.last_advance = t;
                     self.shout(Command::Advance);
+                }
+            }
+            Phase::Checked => {
+                // Down, fighting from where he is (his men on "Get down!"), until something
+                // has changed: his superior's "Advance!" given after the check (the answer to
+                // his report), or no fire on him for the 30 s of `fire_recent`.
+                plan.stay(70, "checked: down, returning fire, the advance stopped");
+                plan.set_posture(70, Posture::Prone);
+                let answered = self.checked_at.is_some_and(|c| self.sup_advance_at > c);
+                if (answered || !sit.fire_recent) && me.nerve == NerveState::Steady {
+                    self.shout(Command::Advance);
+                    self.last_advance = t;
+                    self.bound_dest = None;
+                    self.set_phase(Phase::Bounding, t);
                 }
             }
             Phase::Final => {
