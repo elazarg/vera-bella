@@ -910,3 +910,14 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   version 1797018709-522f, now 1797029899-7369. The gallery's replays are still the
   morning's; the new eras appear when the gallery is rebuilt at the end of the run. Ten
   agents in flight: A4, D2, E9, E11, I4, J1, N1, O1, R1, T2.
+- **23:09, the queue** (the coordinator; commit after this entry): tests were starving:
+  five test jobs had waited 30 to 124 minutes. A test needs the build lock and two free
+  cores; with eleven agents building, builds follow one another without a gap, one-core
+  jobs take the cores between them, and R1's all-scenario fingerprint has held three of
+  the five local cores for 100 minutes. Now a test that has waited five minutes holds
+  everything else back on this machine (the pool goes on) until it starts, for at most
+  five minutes. Seen: the oldest senses test started as soon as the build under way
+  ended. Also seen: two agents (I4, T2) keep private build trees (400 MB each) and run
+  the compiler outside the queue to get its errors without the wait: against docs/08 §0,
+  and it takes cores the queue counts as free; left alone for this run, to be replaced by
+  a quick compile-check job in the queue (D2's test.sh work covers the errors).
