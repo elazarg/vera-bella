@@ -53,12 +53,11 @@ hi = 6.0
 source = "Herzog (1975) pp. 111-113 (the 9th: ~15 to 7 Israeli tanks, ~30 Syrian by Ben-Hanan alone); Rabinovich (2004) pp. 296-301; the battle of 6-9 Oct. ~260 Syrian tanks against 60-80 Israeli hit (Herzog p. 113, as commonly summarised); D"
 grade = "D"
 
-# Where the Israeli guns killed: on the 9th the Syrian tanks were met at short range on the
-# ramps (50-910 m; 250-500 yd), on the 6th the first hits came at ~1.8 km.
+# The range of Israeli gun perforations is compared with the reported engagement distances.
 [[band]]
 scenario = "valley-of-tears"
 metric = "defender_kill_range_p50"
-label = "Valley of Tears: median range of the Israeli gun kills (m)"
+label = "Valley of Tears: median Israeli gun perforation range (m)"
 lo = 300
 hi = 1500
 source = "Rabinovich (2004) pp. 300-301: Syrian tanks 50-910 m away when the Israeli tanks opened fire on the 9th; Herzog (1975) p. 111: fighting at 250-500 yd from the ramps, p. 79: hits at ~1.8 km on 6 Oct.; D"

@@ -26,7 +26,7 @@ glc.addEventListener('wheel', e => {
   e.preventDefault(); if (!M) return;
   // eased zoom (see frame) that keeps the ground point under the cursor fixed
   const [gx, gy] = unproject(e.clientX, e.clientY);
-  cam.zoomT = clamp((cam.zoomT || cam.zoom) * Math.pow(1.0018, -e.deltaY), 0.25, 60); cam.anchor = [e.clientX, e.clientY, gx, gy];
+  cam.zoomT = clamp((cam.zoomT || cam.zoom) * Math.pow(1.0018, -e.deltaY), cam.minZoom, 60); cam.anchor = [e.clientX, e.clientY, gx, gy];
 }, { passive: false });
 function clampCam() { cam.tx = clamp(cam.tx, -50, TER.w + 50); cam.ty = clamp(cam.ty, -50, TER.h + 50); }
 function rotate(d) { cam.rot = (cam.rot + d + 4) % 4; cam.yawTarget += d * Math.PI / 2; }
@@ -66,7 +66,7 @@ addEventListener('keydown', e => {
   else if (k === 'arrowleft') set({ tNow: Math.max(0, tNow - 10) }); else if (k === 'arrowright') set({ tNow: Math.min(M.duration, tNow + 10) });
   else if (k === 'w' || k === 'arrowup') { cam.tx += camF[0] * pan; cam.ty += camF[1] * pan; } else if (k === 's' || k === 'arrowdown') { cam.tx -= camF[0] * pan; cam.ty -= camF[1] * pan; }
   else if (k === 'a') { cam.tx -= camR[0] * pan; cam.ty -= camR[1] * pan; } else if (k === 'd') { cam.tx += camR[0] * pan; cam.ty += camR[1] * pan; }
-  else if (k === '+' || k === '=') { cam.zoomT = Math.min(60, (cam.zoomT || cam.zoom) * 1.25); cam.anchor = null; } else if (k === '-') { cam.zoomT = Math.max(0.25, (cam.zoomT || cam.zoom) / 1.25); cam.anchor = null; }
+  else if (k === '+' || k === '=') { cam.zoomT = Math.min(60, (cam.zoomT || cam.zoom) * 1.25); cam.anchor = null; } else if (k === '-') { cam.zoomT = Math.max(cam.minZoom, (cam.zoomT || cam.zoom) / 1.25); cam.anchor = null; }
   else if (k === 't') { TUNE.trueScale = !TUNE.trueScale; localStorage.setItem('rb.scale', TUNE.trueScale ? 'true' : 'big'); const el = $('status'); el.textContent = TUNE.trueScale ? 'True scale: men drawn at their real size' : 'Readable scale: men enlarged, so spacing looks tighter than it is'; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 2500); }
   else if (k === 'm') $('mk').click(); else if (k === 'f' && Selection.id >= 0) { cam.follow = Selection.id; cam.followVeh = -1; } else if (k === 'f' && Selection.veh >= 0) { cam.followVeh = Selection.veh; cam.follow = -1; }
   else if (k === 'escape') { Selection.id = -1; Selection.veh = -1; cam.follow = -1; cam.followVeh = -1; }

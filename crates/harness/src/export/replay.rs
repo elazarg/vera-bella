@@ -85,8 +85,16 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     {
         let w = &sim.w;
         let sides: Vec<String> = w.sides.iter().map(|x| format!("\"{}\"", esc(&x.name))).collect();
-        write!(s, "\"meta\":{{\"scenario\":\"{}\",\"seed\":{},\"dt\":{},\"hz\":{},\"attacker\":{},\"objective\":[{:.1},{:.1}],\"wind\":[{:.2},{:.2}],\"sides\":[{}],\"lod\":{},\"build\":\"{}\",\"pack\":\"{}\",\"pack_hash\":\"{}\",{}\"options\":{}}},",
-            esc(sc.name), e.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), e.lod, esc(BUILD_ID), esc(&rb_sim::pack::current().pack.id), rb_sim::pack::current().pack.hash_hex(), era_meta(w), options_json(o, &e, false)).unwrap();
+        write!(s, "\"meta\":{{\"scenario\":\"{}\",\"seed\":{},\"dt\":{},\"hz\":{},\"attacker\":{},\"objective\":[{:.1},{:.1}],\"wind\":[{:.2},{:.2}],\"sides\":[{}],\"lod\":{},\"build\":\"{}\",\"pack\":\"{}\",\"pack_hash\":\"{}\",{}",
+            esc(sc.name), e.cfg.seed, w.dt, o.hz, sc.attacker.0, sc.objective.x, sc.objective.y, w.wind.x, w.wind.y, sides.join(","), e.lod, esc(BUILD_ID), esc(&rb_sim::pack::current().pack.id), rb_sim::pack::current().pack.hash_hex(), era_meta(w)).unwrap();
+        if sc.status == rb_sim::scenario::Status::Wip {
+            write!(s, "\"status\":\"wip\",\"title\":{},\"subtitle\":{},",
+                super::json_str(sc.title), super::json_str(sc.subtitle)).unwrap();
+            if let Some(biome) = sc.biome {
+                write!(s, "\"biome\":{},", super::json_str(biome)).unwrap();
+            }
+        }
+        write!(s, "\"options\":{}}},", options_json(o, &e, false)).unwrap();
     }
     s.push_str("\"units\":[");
     for u in &sim.w.units {
@@ -427,8 +435,9 @@ fn platforms_json(w: &rb_core::World, ptrack: &[String]) -> String {
                 w.unit(u).members.iter().map(|m| m.0.to_string()).collect::<Vec<_>>().join(",")),
             _ => String::new(),
         };
-        write!(s, "{{\"name\":\"{}\",\"type\":\"{}\",\"class\":\"{}\",\"side\":{},\"hull\":{{\"length_m\":{:.2},\"width_m\":{:.2},\"height_m\":{:.2},\"clearance_m\":{:.2}}},\"turret\":{},\"crew\":[{}],\"components\":[{}],\"hits\":[{}],\"state\":\"{}\",\"slots\":[{}],\"mounts\":[{}]{}}},",
-            esc(&p.name), esc(ty.name), esc(ty.class.name()), p.side.0, ty.hull.length_m, ty.hull.width_m, ty.hull.height_m, ty.hull.clearance_m, tur, crew.join(","), comps.join(","), hits.join(","), state, slots.join(","), mounts.join(","), gun).unwrap();
+        let target = if p.target { ",\"target\":true" } else { "" };
+        write!(s, "{{\"name\":\"{}\",\"type\":\"{}\",\"class\":\"{}\",\"side\":{},\"hull\":{{\"length_m\":{:.2},\"width_m\":{:.2},\"height_m\":{:.2},\"clearance_m\":{:.2}}},\"turret\":{},\"crew\":[{}],\"components\":[{}],\"hits\":[{}],\"state\":\"{}\",\"slots\":[{}],\"mounts\":[{}]{gun}{target}}},",
+            esc(&p.name), esc(ty.name), esc(ty.class.name()), p.side.0, ty.hull.length_m, ty.hull.width_m, ty.hull.height_m, ty.hull.clearance_m, tur, crew.join(","), comps.join(","), hits.join(","), state, slots.join(","), mounts.join(",")).unwrap();
     }
     s.pop();
     write!(s, "],\"ptrack\":[{}]", ptrack.join(",")).unwrap();

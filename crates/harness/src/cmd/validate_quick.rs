@@ -11,7 +11,7 @@ pub const CMD: Command = Command { name: "validate-quick", group: Group::Dev, ru
 
 const VQ_USAGE: &str = "rb validate-quick [--bin RB] [--chunk N] [--max-runs N] [--seed0 N] [--limit S] [--no-cache] [validate flags...]
   `rb validate` in chunks of N seeds (default 6: seeds 1-6, 7-12, ...), each chunk a cached
-  `RB validate --runs N --seed0 S --stats`. A band's value pools the chunks' sums (the full
+  `RB validate --runs N --seed0 S --stats`. A band's value pools the chunks' statistics (the full
   validation's value over the same seeds), with a 95% t-interval from the spread of the chunk
   values (batch means, full precision). Stops once every band is decided, the interval
   inside the band (ok) or outside it (MISS), after at least 3 chunks, or at --max-runs (default

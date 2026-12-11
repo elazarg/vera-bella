@@ -1,6 +1,6 @@
 // UI: HUD, timeline, minimap, inspect panel, overlay labels, picking.
 import { BIO, LOOK, M, SCENE, Selection, TER, playing, speed, tNow } from './state.js';
-import { drawVehicleOverlay, drawVehiclesMinimap, vehicleInfo, vehicleInspect } from './vehicles.js';
+import { drawVehicleOverlay, drawVehiclesMinimap, vehicleInfo, vehicleInspect, vehicleTally } from './vehicles.js';
 import { SIDES, TUNE } from './config.js';
 import { bsearch, clamp, fmtT, rgb } from './math.js';
 import { BUSY, NERVE, PACE, POSTURE, REGIONS, STATUS, replyKindSent } from './decode.js';
@@ -23,12 +23,12 @@ function setInspectTab(tab) { inspectTab = tab; }
 // Kicker: era and season. The season comes from a date in the place or summary line when there
 // is one (6 December 1944: winter), else from the ground's palette; no place name (the place line has it).
 const MONTH_SEASON = { january: 'winter', february: 'winter', march: 'early spring', april: 'spring', may: 'late spring', june: 'early summer', july: 'summer', august: 'late summer', september: 'early autumn', october: 'autumn', november: 'late autumn', december: 'winter' };
-function setKicker() {
+function setKicker(status = M?.meta.status) {
   if (!LOOK.E) return;
   const txt = `${$('place')?.textContent || ''} ${$('sub')?.textContent || ''} ${M?.summary || ''}`.toLowerCase();
   const m = txt.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b(?=[^.]*\b1[5-9]\d\d\b)/);
   const season = m ? MONTH_SEASON[m[1]] : BIO.season;
-  $('kick').textContent = ['After-action replay', LOOK.E.label, season].filter(Boolean).join(' · ');
+  $('kick').textContent = ['After-action replay', LOOK.E.label, season, status === 'wip' ? 'Work in progress' : ''].filter(Boolean).join(' · ');
 }
 function setupUI() {
   $('title').textContent = M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1); // browser.js describeCurrent names it properly
@@ -66,7 +66,12 @@ function drawTimeline() {
   const D = M.duration, X = t => 6 + (W - 12) * t / D;
   // fire intensity histogram
   const bins = Math.max(10, Math.floor((W - 12) / 3));
-  if (!M.hist || M.hist.length !== bins) { M.hist = new Float32Array(bins); for (let q = 0; q < M.nShots; q++) M.hist[Math.min(bins - 1, Math.floor(M.shots[q * 7] / D * bins))] += M.shots[q * 7 + 6]; }
+  if (!M.hist || M.hist.length !== bins) {
+    M.hist = new Float32Array(bins);
+    const binAt = t => Math.min(bins - 1, Math.floor(t / D * bins));
+    for (let q = 0; q < M.nShots; q++) M.hist[binAt(M.shots[q * 7])] += M.shots[q * 7 + 6];
+    for (const [t] of M.pshotsRaw) M.hist[binAt(t)]++;
+  }
   const hist = M.hist; let hm = 1; for (const v of hist) hm = Math.max(hm, v);
   tg.fillStyle = 'rgba(201,168,90,0.35)';
   for (let b = 0; b < bins; b++) { const h = Math.sqrt(hist[b] / hm) * 16; tg.fillRect(6 + b * (W - 12) / bins, 26 - h, Math.max(1, (W - 12) / bins - 0.5), h); }
@@ -115,7 +120,13 @@ function updateHUD() {
   const [s0, s1, fr] = sampleAt(M, tNow), st = { ...PS };
   const c = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]];
   for (let i = 0; i < M.np; i++) { personAt(M, i, s0, s1, fr, st); const r = c[M.persons[i].side]; r[0]++; if (st.status === 3) r[3]++; else if (st.status === 2) r[2]++; else { r[1]++; if (st.status === 1) r[4]++; if (st.nerve >= 1) r[5]++; if (st.nerve === 4) r[6]++; if (st.nerve === 3) r[7]++; } }
-  const html = [0, 1].map(s => `<div class="side" style="color:${rgb(SIDES[s].marker)}"><i style="background:${rgb(SIDES[s].marker)}"></i>${M.meta.sides?.[s] || SIDES[s].name}</div><div class="n"><b>${c[s][1]}</b>/${c[s][0]} in action · ${c[s][4]} wnd · <b>${c[s][2]}</b> down · <b>${c[s][3]}</b> dead<br>${c[s][5]} pinned+ · ${c[s][6]} falling back · ${c[s][7]} routed</div>`).join('');
+  const vehicles = vehicleTally(tNow);
+  const html = c.map(([total, active, down, dead, wounded, pinned, fallingBack, routed], s) => {
+    const color = rgb(SIDES[s].marker), side = esc(M.meta.sides?.[s] || SIDES[s].name);
+    const [fielded, lost] = vehicles[s];
+    const armour = fielded ? `<br><b>${lost}</b>/${fielded} vehicles knocked out` : '';
+    return `<div class="side" style="color:${color}"><i style="background:${color}"></i>${side}</div><div class="n"><b>${active}</b>/${total} in action · ${wounded} wnd · <b>${down}</b> down · <b>${dead}</b> dead<br>${pinned} pinned+ · ${fallingBack} falling back · ${routed} routed${armour}</div>`;
+  }).join('');
   if (html !== tallyCache) { $('tally').innerHTML = html; tallyCache = html; }
   // ticker: last events before now
   let j = M.events.length; { let lo = 0, hi = M.events.length; while (lo < hi) { const m = (lo + hi) >> 1; if (M.events[m].t <= tNow) lo = m + 1; else hi = m; } j = lo; }

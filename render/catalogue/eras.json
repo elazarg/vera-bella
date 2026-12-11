@@ -26,6 +26,19 @@
       "duck": false,
       "browser": { "label": "1944", "long": "Second World War", "year": 1944 }
     },
+    "1973": {
+      "label": "1973",
+      "year": 1973,
+      "biome": "late",
+      "powder": "smokeless",
+      "tracer": true,
+      "longLen": 0.9,
+      "bayonet": 0,
+      "carry": "port",
+      "revet": "earth",
+      "duck": false,
+      "browser": { "label": "1973", "long": "Yom Kippur War", "year": 1973 }
+    },
     "napoleonic": {
       "label": "Napoleonic",
       "year": 1810,

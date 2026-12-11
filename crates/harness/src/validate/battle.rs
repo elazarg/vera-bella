@@ -27,9 +27,9 @@ pub const METRICS: &[Metric] = &[
     Metric { name: "vehicle_exchange_ratio", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| { let (a, d) = (c.att(), c.def()); Stat::new(Fin::MeansRatio, vec![c.sum(|r| r.vehicles.knocked_out[a] as f64), c.sum(|r| r.vehicles.knocked_out[d] as f64), n(c)]) } },
     // range of the defender's gun rounds that went through an enemy vehicle's armour, pooled
     // over the runs: the median and the 10th / 90th percentiles, m (`VehicleSummary`)
-    Metric { name: "defender_kill_range_p50", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![kill_range(c, 0.5), 1.0]) },
-    Metric { name: "defender_kill_range_p10", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![kill_range(c, 0.1), 1.0]) },
-    Metric { name: "defender_kill_range_p90", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![kill_range(c, 0.9), 1.0]) },
+    Metric { name: "defender_kill_range_p50", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| perforation_range(c, 0.5) },
+    Metric { name: "defender_kill_range_p10", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| perforation_range(c, 0.1) },
+    Metric { name: "defender_kill_range_p90", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| perforation_range(c, 0.9) },
     Metric { name: "vehicles_lost_to_infantry_share", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::RatioMax1, vec![c.sum(|r| (r.vehicles.ko_by[0][1] + r.vehicles.ko_by[1][1]) as f64), c.sum(|r| (r.vehicles.knocked_out[0] + r.vehicles.knocked_out[1]) as f64)]) },
     Metric { name: "crew_hit_per_vehicle_lost", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::RatioMax1, vec![c.sum(|r| (r.vehicles.crew_incapacitated[0] + r.vehicles.crew_incapacitated[1]) as f64), c.sum(|r| (r.vehicles.knocked_out[0] + r.vehicles.knocked_out[1]) as f64)]) },
     // field engineering (docs/20 §7): mean time of the first gap a man opened in wire (cutters
@@ -52,10 +52,10 @@ pub const METRICS: &[Metric] = &[
 ];
 
 /// Quantile `p` of the ranges at which the defender's gun rounds went through enemy armour.
-fn kill_range(c: &Ctx, p: f64) -> f64 {
+fn perforation_range(c: &Ctx, p: f64) -> Stat {
     let d = c.def();
-    let mut v: Vec<f64> = c.runs.iter().flat_map(|r| r.vehicles.gun_perforation_ranges[d].iter().copied()).collect();
-    crate::report::q(&mut v, p)
+    let ranges = c.runs.iter().flat_map(|r| r.vehicles.gun_perforation_ranges[d].iter().copied()).filter(|x| x.is_finite()).collect();
+    Stat { fin: Fin::Quantile, sums: ranges, consts: vec![p] }
 }
 
 /// The number of runs.

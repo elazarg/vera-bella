@@ -6,7 +6,7 @@
 // Each open takes a new load token and aborts the download of the one before (URL or file
 // alike); a superseded load stops at its next step: no progress, no parse, no scene, no history.
 import { M, SCENE, Selection, TER, loadToken, set, showMarkers, tNow } from './state.js';
-import { clamp, lerp } from './math.js';
+import { lerp } from './math.js';
 import { decode } from './decode.js';
 import { PS, personAt, sampleAt } from './query.js';
 import { cam } from './camera.js';
@@ -45,7 +45,16 @@ async function loadJSON(obj, initial, token = loadToken) {
   cam.yaw0 = dir - Math.PI / 2 + Math.PI / 4; cam.yaw = cam.yawTarget = cam.yaw0;
   cam.tx = lerp(ax, obj2[0], 0.55); cam.ty = lerp(ay, obj2[1], 0.55);
   const span = Math.hypot(obj2[0] - ax, obj2[1] - ay) + 120;
-  cam.W = glc.clientWidth; cam.H = glc.clientHeight; cam.zoom = clamp(Math.min(cam.W, cam.H * 1.3) / span, 0.6, 12);
+  cam.W = glc.clientWidth; cam.H = glc.clientHeight;
+  cam.minZoom = Math.min(0.25, 0.8 * Math.min(cam.W, cam.H) / Math.hypot(TER.w, TER.h));
+  cam.zoom = Math.min(12, Math.min(cam.W, cam.H * 1.3) / span);
+  if (cam.zoom < 0.6) {
+    // Fit the whole map when the usual opening view would crop a large engagement.
+    const c = Math.abs(Math.cos(cam.yaw)), s = Math.abs(Math.sin(cam.yaw));
+    const w = c * TER.w + s * TER.h, h = (s * TER.w + c * TER.h) * Math.sin(TUNE.pitch);
+    cam.tx = TER.w / 2; cam.ty = TER.h / 2;
+    cam.zoom = 0.85 * Math.min(cam.W / w, cam.H / h);
+  }
   set({ tNow: 0 });
   if (initial) applyParams();
   cam.zoomT = cam.zoom; cam.anchor = null;

@@ -242,6 +242,7 @@ Written only when the scenario has vehicles. `platforms[k]` (vehicle index k, th
 |---|---|
 | `name`, `type`, `class` | label, type name (pack platforms.toml), `tank` / `assault_gun` / … |
 | `side` | side index |
+| `target` | optional, true for an uncrewed range target. These platforms are excluded from vehicle tallies |
 | `hull` | `{length_m, width_m, height_m, clearance_m}`: the hull box, bottom `clearance_m` above the ground |
 | `turret` | `{length_m, width_m, height_m, ring_x_m}` or null: the turret box, centred on the ring `ring_x_m` forward of the hull centre, on the hull roof |
 | `crew` | `[[role, person index or -1], …]` by seat |
@@ -335,6 +336,7 @@ older grouping, kept for viewers that predate `section`.
 | `file` | replay file name, relative to the manifest |
 | `parts` | optional: the replay's bytes split over these files (relative to the manifest, in order), for hosts that cap a file's size; a reader fetches and joins them instead of `file` |
 | `scenario`, `description` | scenario name and its one-line summary from the registry |
+| `status` | `"wip"` for a work-in-progress scenario. Such a replay also carries `status`, `title`, `subtitle` and, when specified, `biome` in its `meta` object for standalone viewing |
 | `kind` | one of `kinds` |
 | `title`, `subtitle` | the scenario's short title and its place/date line (`subtitle` may be empty) |
 | `section` | where the browser lists it: `history`, `battle`, `drill`, `cqb` or `other` |
@@ -344,7 +346,7 @@ older grouping, kept for viewers that predate `section`.
 | `seed` | seed of the run |
 | `flags` | the variant flags that differ from the defaults, as `rb replay` takes them (e.g. `--limit 3600`, `--umpire-casualties 1/120s`) |
 | `outcome`, `duration_s` | end of the run, as in the replay |
-| `sides[k]` | `{name, strength, killed, wounded, incapacitated, broken}` at the end. `wounded` is wounded and alive; `incapacitated` (unable to fight: dead, unconscious, immobile) includes the killed; `broken` is the men routed at the end (docs/10: a rout can end, so men who rallied are not in it) |
+| `sides[k]` | `{name, strength, killed, wounded, incapacitated, broken}` at the end. `wounded` is wounded and alive. `incapacitated` includes the killed. `broken` counts the people routed at the end. If a side fielded vehicles, the entry also includes `vehicles_fielded` and `vehicles_knocked_out`, excluding range targets |
 | `bytes` | size of the replay file |
 | `build`, `pack` | build id and era pack (`{id, hash}`) that wrote it, as `meta.build`, `meta.pack`, `meta.pack_hash` |
 | `options` | the replay's `meta.options` |

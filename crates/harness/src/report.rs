@@ -4,7 +4,7 @@ use rb_sim::stats::{RunSummary, CLASS_NAMES};
 use std::collections::BTreeMap;
 
 /// Quantile p of the finite values (runs with no value for a metric, e.g. no shot fired, carry NaN).
-pub fn q(v: &mut [f64], p: f64) -> f64 {
+pub fn q(v: &[f64], p: f64) -> f64 {
     let mut f: Vec<f64> = v.iter().copied().filter(|x| x.is_finite()).collect();
     if f.is_empty() { return f64::NAN }
     f.sort_by(f64::total_cmp);
@@ -17,7 +17,7 @@ pub fn report(name: &str, rs: &[RunSummary]) {
     let mut outcomes: BTreeMap<String, usize> = BTreeMap::new();
     for r in rs { *outcomes.entry(format!("{:?}", r.outcome)).or_default() += 1; }
     for (k, v) in &outcomes { println!("  {k:<22} {:5.1}%", 100.0 * *v as f64 / n); }
-    let col = |f: &dyn Fn(&RunSummary) -> f64| -> (f64, f64, f64) { let mut v: Vec<f64> = rs.iter().map(f).collect(); (q(&mut v, 0.1), q(&mut v, 0.5), q(&mut v, 0.9)) };
+    let col = |f: &dyn Fn(&RunSummary) -> f64| -> (f64, f64, f64) { let v: Vec<f64> = rs.iter().map(f).collect(); (q(&v, 0.1), q(&v, 0.5), q(&v, 0.9)) };
     let line = |label: &str, f: &dyn Fn(&RunSummary) -> f64| { let (a, b, c) = col(f); println!("  {label:<34} p10 {a:9.1}  median {b:9.1}  p90 {c:9.1}"); };
     line("duration (s)", &|r| r.duration_s);
     // The first shot of anyone: a man's (`Stats`) or a vehicle or towed gun's (`VehicleSummary`).
@@ -42,8 +42,8 @@ pub fn report(name: &str, rs: &[RunSummary]) {
         let shares: Vec<String> = (0..7).filter_map(|c| { let h: f64 = rs.iter().map(|r| r.stats.hits[s][c] as f64).sum(); (h > 0.0).then(|| format!("{} {:.0}%", CLASS_NAMES[c], 100.0 * h / tot)) }).collect();
         println!("  {} hits by weapon: {}", era.sides[s].name, shares.join(", "));
     }
-    let mut hr: Vec<f64> = rs.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();
-    println!("  hit range on men (m)               p10 {:9.1}  median {:9.1}  p90 {:9.1}", q(&mut hr, 0.1), q(&mut hr, 0.5), q(&mut hr, 0.9));
+    let hr: Vec<f64> = rs.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();
+    println!("  hit range on men (m)               p10 {:9.1}  median {:9.1}  p90 {:9.1}", q(&hr, 0.1), q(&hr, 0.5), q(&hr, 0.9));
     // Nerve (docs/10): share of the side ever in each state, men who came back from falling
     // back or a rout, minutes per man in each state, pooled over the runs (the minutes a man
     // lived in it: they stop at his death or incapacitation; per man of the starting strength).
@@ -79,8 +79,8 @@ pub fn report(name: &str, rs: &[RunSummary]) {
             line(&format!("{nm} gun hits on vehicles"), &|r| r.vehicles.gun_hit_ranges[k].len() as f64);
             line(&format!("{nm} gun rounds per vehicle hit"), &|r| r.vehicles.gun_rounds[k] as f64 / (r.vehicles.gun_hit_ranges[k].len() as f64).max(1.0));
             for (lbl, f) in [("gun hit range (m)", (|r: &RunSummary, k: usize| r.vehicles.gun_hit_ranges[k].clone()) as fn(&RunSummary, usize) -> Vec<f64>), ("gun perforation range (m)", |r, k| r.vehicles.gun_perforation_ranges[k].clone())] {
-                let mut v: Vec<f64> = rs.iter().flat_map(|r| f(r, k)).collect();
-                println!("  {:<34} p10 {:9.1}  median {:9.1}  p90 {:9.1}  ({} pooled)", format!("{nm} {lbl}"), q(&mut v, 0.1), q(&mut v, 0.5), q(&mut v, 0.9), v.len());
+                let v: Vec<f64> = rs.iter().flat_map(|r| f(r, k)).collect();
+                println!("  {:<34} p10 {:9.1}  median {:9.1}  p90 {:9.1}  ({} pooled)", format!("{nm} {lbl}"), q(&v, 0.1), q(&v, 0.5), q(&v, 0.9), v.len());
             }
         }
     }

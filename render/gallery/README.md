@@ -20,7 +20,9 @@ leaves the previous index and its files intact. The previous generation is kept 
 it may be in use; older ones and leftovers of failed refreshes are removed at the next publish.
 Untagged files from the old layout are never removed automatically. Don't run two refreshes into
 one directory at once. To publish or copy the gallery, take `index.json` and the files its entries
-list, not `*.json`, which would include the previous generation.
+list. For each entry, copy its `parts` in manifest order when present, or its `file` otherwise.
+Each part holds a consecutive byte range of the replay. The viewer joins those bytes before
+parsing the JSON.
 
 To view, serve `render/` over HTTP (the page fetches the files) and open `index.html`:
 

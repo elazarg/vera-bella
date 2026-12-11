@@ -81,11 +81,29 @@ export function aboardAt(i, t) {
   return null;
 }
 
+function trackSampleAt(t) {
+  const tr = M.ptrack;
+  let lo = 0, hi = tr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (tr[m][0] <= t) lo = m + 1; else hi = m; }
+  return Math.max(0, lo - 1);
+}
+
+export function vehicleTally(t) {
+  const tally = [[0, 0], [0, 0]];
+  const sample = M.ptrack[trackSampleAt(t)];
+  if (!sample) return tally;
+  M.platforms.forEach((v, k) => {
+    if (v.target) return;
+    const side = tally[v.side];
+    side[0]++;
+    if (sample[1 + k * 5 + 4] >= 1) side[1]++;
+  });
+  return tally;
+}
+
 // Pose of vehicle k at time t: [x, y, heading, turret bearing, state] (between the 1 s samples).
 function poseAt(k, t) {
-  const tr = M.ptrack; if (!tr || !tr.length) return null;
-  let lo = 0, hi = tr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (tr[m][0] <= t) lo = m + 1; else hi = m; }
-  const i = Math.max(0, lo - 1);
+  const tr = M.ptrack; if (!tr.length) return null;
+  const i = trackSampleAt(t);
   const a = tr[i], b = tr[Math.min(i + 1, tr.length - 1)];
   const o = 1 + k * 5, f = b[0] > a[0] ? clamp((t - a[0]) / (b[0] - a[0]), 0, 1) : 0;
   const ang = (u, v) => { let d = v - u; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return u + d * f; };
@@ -93,8 +111,7 @@ function poseAt(k, t) {
 }
 function distAt(k, t) {
   const tr = M.ptrack, d = prep().dist[k]; if (!tr.length) return 0;
-  let lo = 0, hi = tr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (tr[m][0] <= t) lo = m + 1; else hi = m; }
-  const i = Math.max(0, lo - 1), j = Math.min(i + 1, tr.length - 1), f = tr[j][0] > tr[i][0] ? clamp((t - tr[i][0]) / (tr[j][0] - tr[i][0]), 0, 1) : 0;
+  const i = trackSampleAt(t), j = Math.min(i + 1, tr.length - 1), f = tr[j][0] > tr[i][0] ? clamp((t - tr[i][0]) / (tr[j][0] - tr[i][0]), 0, 1) : 0;
   return lerp(d[i], d[j], f);
 }
 function speedAt(k, t) { return Math.abs(distAt(k, t + 0.5) - distAt(k, t - 0.5)); }

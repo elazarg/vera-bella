@@ -17,7 +17,7 @@ const GAL = { entries: [], cur: -1, open: false, era: localStorage.getItem('rb.g
 // when its section says `battle` (Singling, Kommerscheidt). `sub` is the sub-heading under a shelf:
 // the era for battles, the manifest's group for the rest.
 const SHELVES = [
-  ['real', 'Historical battles', 'Fights that happened, on their own date and ground, checked against the records'],
+  ['real', 'Historical battles', 'Simulated engagements based on historical events'],
   ['typical', 'Typical actions', 'Platoon and company fights on representative ground, not one particular day'],
   ['small', 'Small fights', 'A few men at 10–80 m: duels, rounding a trench corner, clearing a bay'],
   ['train', 'Training and tests', 'No enemy, or blank fire only: formations, fire and movement, tank ranges, marches, passing orders'],
@@ -85,8 +85,14 @@ function blurbOf(e) { // the description without its title prefix and internal d
   return d.charAt(0).toUpperCase() + d.slice(1);
 }
 function runLabel(e) {
-  const down = (e.sides || []).filter(s => s.strength > 0).map(s => `${s.name} ${s.incapacitated}/${s.strength}`).join(' · ');
-  return `${down} down${e.duration_s !== undefined ? ` · ${fmtT(e.duration_s)}` : ''}${e.flags?.length ? '\n' + e.flags.join(' ') : ''}`;
+  const sides = e.sides || [], lines = [];
+  for (const s of sides) {
+    if (s.strength > 0) lines.push(`${s.name} ${s.incapacitated}/${s.strength} people down`);
+    if (s.vehicles_fielded > 0) lines.push(`${s.name} ${s.vehicles_knocked_out}/${s.vehicles_fielded} vehicles knocked out`);
+  }
+  if (e.duration_s !== undefined) lines.push(fmtT(e.duration_s));
+  if (e.flags?.length) lines.push(e.flags.join(' '));
+  return lines.join('\n');
 }
 // The runs (seeds) of the scenario and variant of entry i, in seed order.
 function runsOf(i) {
@@ -125,7 +131,7 @@ function renderGallery() {
       runs.sort(([a], [b]) => (a.seed ?? 0) - (b.seed ?? 0));
       if (!shut) GAL.cards.push(runs[0][1]);
       const cur = runs.some(([, i]) => i === GAL.cur), era = ERA_INFO[e.era];
-      html += `<div class="card${cur ? ' cur' : ''}"><div class="l1"><span class="nm">${esc(e.cat.title)}${e.variant ? ` <span style="font-weight:400;color:var(--dim);font-size:11.5px">· ${esc(e.variant)}</span>` : ''}</span><span class="era">${esc(era ? era.label : e.era)}</span></div>` +
+      html += `<div class="card${cur ? ' cur' : ''}"><div class="l1"><span class="nm">${esc(e.cat.title)}${e.variant ? ` <span style="font-weight:400;color:var(--dim);font-size:11.5px">· ${esc(e.variant)}</span>` : ''}</span><span class="era">${e.status === 'wip' ? 'Work in progress · ' : ''}${esc(era ? era.label : e.era)}</span></div>` +
         (e.cat.place ? `<div class="pl">${esc(e.cat.place)}</div>` : '') +
         `<div class="ds" title="${escA(e.description || '')}">${esc(blurbOf(e))}</div><div class="runs">` +
         runs.map(([r, i]) => { if (!shut) GAL.order.push(i); const [oc, cls] = outcomeOf(r, r.cat.sec); return `<span class="run${i === GAL.cur ? ' cur' : ''}" data-i="${i}" title="${escA(runLabel(r))}"><span class="dot ${cls}"></span><b>Seed ${esc(String(r.seed ?? '?'))}</b> ${esc(oc)}${r.duration_s !== undefined ? ` · ${fmtT(r.duration_s)}` : ''}</span>`; }).join('') +
@@ -149,12 +155,12 @@ function renderGallery() {
 function describeCurrent() {
   if (!M) return;
   const e = GAL.entries[GAL.cur], c = e ? e.cat : CAT[M.scenario];
-  const name = c?.title || (M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1)).replace(/-/g, ' ');
+  const name = e?.cat.title || M.meta.title || c?.title || (M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1)).replace(/-/g, ' ');
   $('title').textContent = name;
-  $('place').textContent = (e ? e.cat.place : c?.subtitle) || '';
+  $('place').textContent = e?.cat.place ?? M.meta.subtitle ?? c?.subtitle ?? '';
   $('place').style.display = $('place').textContent ? '' : 'none';
   if (e) $('sub').textContent = blurbOf(e);
-  setKicker();
+  setKicker(e?.status ?? M.meta.status);
   const runs = e ? runsOf(GAL.cur) : [], k = runs.indexOf(GAL.cur), seed = M.meta.seed;
   const nav = $('runnav');
   if (runs.length > 1) {

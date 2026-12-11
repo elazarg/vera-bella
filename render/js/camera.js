@@ -4,7 +4,7 @@ import { TUNE } from './config.js';
 import { clamp } from './math.js';
 import { groundZ } from './scene.js';
 
-const cam = { tx: 0, ty: 0, tz: 0, zoom: 2, rot: 0, yaw: 0, yawTarget: 0, yaw0: 0, W: 1, H: 1, follow: -1, followVeh: -1 };
+const cam = { tx: 0, ty: 0, tz: 0, zoom: 2, minZoom: 0.25, rot: 0, yaw: 0, yawTarget: 0, yaw0: 0, W: 1, H: 1, follow: -1, followVeh: -1 };
 const VP = new Float32Array(16);
 let camR = [1, 0, 0], camF = [0, 1, 0], camU = [0, 0, 1], sunDir = [0, 0, 1], sunOff = [0, 0];
 function updateCamera() {

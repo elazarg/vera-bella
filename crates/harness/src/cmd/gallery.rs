@@ -180,8 +180,13 @@ fn replay_one(j: &Job, path: &std::path::Path) -> Result<Done, String> {
     let (json, sim, outcome) = replay_run(&j.opts);
     std::fs::write(path, json.as_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
     let r = rb_sim::stats::summarise(&sim.w, &sim.stats, outcome, j.opts.cfg.seed, 0.0);
-    let sides: Vec<String> = r.sides.iter().enumerate().map(|(i, x)| format!("{{\"name\":{},\"strength\":{},\"killed\":{},\"wounded\":{},\"incapacitated\":{},\"broken\":{}}}",
-        js(sim.w.sides.get(i).map_or("", |s| s.name.as_str())), x.strength, x.killed, x.wounded, x.incapacitated, x.broken)).collect();
+    let sides: Vec<String> = r.sides.iter().enumerate().map(|(i, x)| {
+        let vehicles = if r.vehicles.fielded[i] == 0 { String::new() } else {
+            format!(",\"vehicles_fielded\":{},\"vehicles_knocked_out\":{}", r.vehicles.fielded[i], r.vehicles.knocked_out[i])
+        };
+        format!("{{\"name\":{},\"strength\":{},\"killed\":{},\"wounded\":{},\"incapacitated\":{},\"broken\":{}{vehicles}}}",
+            js(sim.w.sides.get(i).map_or("", |s| s.name.as_str())), x.strength, x.killed, x.wounded, x.incapacitated, x.broken)
+    }).collect();
     eprintln!("  {:<34} {:>6.2} MB  {:?} after {:.0} s", j.file, json.len() as f64 / 1048576.0, outcome, r.duration_s);
     Ok((json.len(), format!("{:?}", outcome), r.duration_s, sides))
 }
@@ -192,8 +197,9 @@ fn entry(j: &Job, d: &Done) -> (usize, String) {
     let (bytes, outcome, dur, sides) = d;
     let fl: Vec<String> = flags(&j.opts).iter().map(|f| js(f)).collect();
     let sc = &j.sc;
+    let status = if sc.status == rb_sim::scenario::Status::Wip { ",\"status\":\"wip\"" } else { "" };
     (KINDS.iter().position(|k| *k == j.kind).unwrap_or(KINDS.len()),
-     format!("{{\"file\":{},\"scenario\":{},\"title\":{},\"subtitle\":{},\"section\":{},\"group\":{},\"biome\":{},\"description\":{},\"kind\":{},\"variant\":{},\"seed\":{},\"flags\":[{}],\"outcome\":{},\"duration_s\":{:.1},\"sides\":[{}],\"bytes\":{},\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"options\":{}}}",
+     format!("{{\"file\":{},\"scenario\":{},\"title\":{},\"subtitle\":{},\"section\":{},\"group\":{},\"biome\":{},\"description\":{},\"kind\":{},\"variant\":{},\"seed\":{},\"flags\":[{}],\"outcome\":{},\"duration_s\":{:.1},\"sides\":[{}],\"bytes\":{},\"build\":{},\"pack\":{{\"id\":{},\"hash\":{}}},\"options\":{}{status}}}",
         js(&j.file), js(sc.name), js(sc.title), js(sc.subtitle), js(sc.section.id()), js(sc.group), sc.biome.map_or("null".into(), js), js(sc.summary), js(j.kind), js(&j.variant), j.opts.cfg.seed, fl.join(","), js(outcome), dur, sides.join(","), bytes,
         js(BUILD_ID), js(&era.pack.id), js(&era.pack.hash_hex()), crate::export::options_json(&j.opts, &crate::opts::experiment(&j.opts, &j.sc, j.opts.cfg.seed), false)))
 }

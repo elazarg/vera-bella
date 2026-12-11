@@ -37,12 +37,12 @@ pub struct Metric {
     pub oro_ph: bool,
     /// Checks the band's own arguments before any run (`None`: the metric takes none).
     pub args: Option<fn(&Band) -> Result<(), String>>,
-    /// The value over `Ctx::runs`, as sums over the runs and how the value follows from them
+    /// The value over `Ctx::runs`, as statistics over the runs and how the value follows from them
     /// ([`Stat`]): chunks of seeds pool exactly (`rb validate-quick`).
     pub value: fn(&Ctx, &Band) -> Stat,
 }
 
-/// How a metric's value follows from its sums.
+/// How a metric's value follows from its statistics.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Fin {
     /// `s0 / s1`.
@@ -59,19 +59,20 @@ pub enum Fin {
     /// over the constants `c` (the `[oro_ph]` reference per range bin; hits, rounds per bin).
     PhMin,
     PhMax,
+    /// The quantile `consts[0]` of the observations stored in `sums`.
+    Quantile,
 }
 
 impl Fin {
-    const ALL: [Fin; 7] = [Fin::Ratio, Fin::RatioMax1, Fin::OneMinusRatio, Fin::MeansRatio, Fin::Mean, Fin::PhMin, Fin::PhMax];
+    const ALL: [Fin; 8] = [Fin::Ratio, Fin::RatioMax1, Fin::OneMinusRatio, Fin::MeansRatio, Fin::Mean, Fin::PhMin, Fin::PhMax, Fin::Quantile];
     fn name(self) -> &'static str {
-        match self { Fin::Ratio => "ratio", Fin::RatioMax1 => "ratio-max1", Fin::OneMinusRatio => "one-minus-ratio", Fin::MeansRatio => "means-ratio", Fin::Mean => "mean", Fin::PhMin => "ph-min", Fin::PhMax => "ph-max" }
+        match self { Fin::Ratio => "ratio", Fin::RatioMax1 => "ratio-max1", Fin::OneMinusRatio => "one-minus-ratio", Fin::MeansRatio => "means-ratio", Fin::Mean => "mean", Fin::PhMin => "ph-min", Fin::PhMax => "ph-max", Fin::Quantile => "quantile" }
     }
 }
 
-/// A metric over a set of runs as sufficient statistics: sums over the runs (`sums`, additive:
-/// the stat of two sets of runs is the element-wise sum) and constants (`consts`, the same for
-/// every set), and the value they give (`fin`). Pooling the stats of chunks of seeds gives the
-/// value over all their runs, as a full `rb validate` computes it.
+/// A metric over a set of runs as sufficient statistics and constants (`consts`, the same for
+/// every set). `sums` is additive except for quantiles, where it holds individual observations.
+/// Pooling chunks of seeds gives the same value as full validation over the combined runs.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Stat { pub fin: Fin, pub sums: Vec<f64>, pub consts: Vec<f64> }
 
@@ -91,13 +92,21 @@ impl Stat {
                 let r = self.consts.iter().enumerate().map(|(i, o)| o / (s[2 * i] / s[2 * i + 1].max(1.0)).max(1e-9));
                 if self.fin == Fin::PhMin { r.fold(f64::INFINITY, f64::min) } else { r.fold(0.0, f64::max) }
             }
+            Fin::Quantile => crate::report::q(&self.sums, self.consts[0]),
         }
     }
 
     /// The stat of the runs of both (same metric and constants).
     pub fn pool(&self, o: &Stat) -> Result<Stat, String> {
-        if self.fin != o.fin || self.sums.len() != o.sums.len() || self.consts != o.consts { return Err(format!("stats of different metrics: {self:?} and {o:?}")) }
-        Ok(Stat { fin: self.fin, sums: self.sums.iter().zip(&o.sums).map(|(a, b)| a + b).collect(), consts: self.consts.clone() })
+        if self.fin != o.fin || self.consts != o.consts || (self.fin != Fin::Quantile && self.sums.len() != o.sums.len()) {
+            return Err(format!("stats of different metrics: {self:?} and {o:?}"));
+        }
+        let sums = if self.fin == Fin::Quantile {
+            self.sums.iter().chain(&o.sums).copied().collect()
+        } else {
+            self.sums.iter().zip(&o.sums).map(|(a, b)| a + b).collect()
+        };
+        Ok(Stat { fin: self.fin, sums, consts: self.consts.clone() })
     }
 
     /// One line, full precision: `FIN SUMS CONSTS` (comma-separated, `-` when empty).
@@ -112,8 +121,13 @@ impl Stat {
         let fin = w.next().and_then(|f| Fin::ALL.into_iter().find(|x| x.name() == f))?;
         let list = |s: &str| -> Option<Vec<f64>> { if s == "-" { Some(vec![]) } else { s.split(',').map(|x| x.parse().ok()).collect() } };
         let (sums, consts) = (list(w.next()?)?, list(w.next()?)?);
-        let need = match fin { Fin::Ratio | Fin::RatioMax1 | Fin::OneMinusRatio | Fin::Mean => 2, Fin::MeansRatio => 3, Fin::PhMin | Fin::PhMax => 2 * consts.len() };
-        (sums.len() == need && w.next().is_none()).then_some(Stat { fin, sums, consts })
+        let valid = match fin {
+            Fin::Ratio | Fin::RatioMax1 | Fin::OneMinusRatio | Fin::Mean => sums.len() == 2,
+            Fin::MeansRatio => sums.len() == 3,
+            Fin::PhMin | Fin::PhMax => sums.len() == 2 * consts.len(),
+            Fin::Quantile => consts.len() == 1 && (0.0..=1.0).contains(&consts[0]) && sums.iter().all(|x| x.is_finite()),
+        };
+        (valid && w.next().is_none()).then_some(Stat { fin, sums, consts })
     }
 }
 
@@ -343,8 +357,7 @@ mod tests {
 
     /// Stored per-seed runs, uneven (a few runs carry most of the hits), partitioned two ways
     /// into chunks: every band's metric's pooled chunk stats give the value over all the runs, as a
-    /// full validation computes it (exactly: the sums here are counts). Averaging the chunk
-    /// values would not.
+    /// full validation computes it, including quantiles over chunks with uneven sample counts.
     #[test]
     fn chunks_pool_to_full_value() {
         use rb_sim::stats::{Outcome, SideSummary, Stats};
@@ -355,10 +368,12 @@ mod tests {
             for k in 0..2 { for b in 0..RANGE_BINS { stats.range_rounds[k][b] = 10 + (i * 7 + b as u64 * 3) % 50; stats.range_hits[k][b] = if i % 4 == 0 { (i + b as u64) % 6 } else { 0 }; } }
             stats.hit_ranges = (0..i % 5).map(|k| 40.0 * k as f64 + i as f64).collect();
             let (hit, killed) = if i % 5 == 0 { (9, 1) } else { ((i % 2) as u32, (i % 2) as u32) };
+            let mut vehicles = rb_sim::stats::VehicleSummary::default();
+            vehicles.gun_perforation_ranges[1] = (0..(i - 1) % 5).map(|k| 100.0 * k as f64 + 10.0 * i as f64).collect();
             rb_sim::stats::RunSummary { seed: i, outcome: [Outcome::AttackerTookObjective, Outcome::DefenderHeld, Outcome::Withdrew, Outcome::DefenderBroken][(i % 4) as usize],
                 duration_s: 600.0, sides: [side(i), side(i + 2)], stats, cpu_s: 0.0, ticks: 0, men_hit: hit, men_hit_killed: killed, frag_hit: (i % 3) as u32, frag_hit_killed: (i % 2) as u32,
                 bullet_only_hit: hit, bullet_only_killed: killed, frag_only_hit: (i % 3) as u32, frag_only_killed: (i % 6 == 0) as u32,
-                survivor_wound_regions: std::array::from_fn(|k| ((i + k as u64) % 4) as u32), arrival_t: None, element_man_s: 0.0, refined: Default::default(), vehicles: Default::default(), eng: Default::default() }
+                survivor_wound_regions: std::array::from_fn(|k| ((i + k as u64) % 4) as u32), arrival_t: None, element_man_s: 0.0, refined: Default::default(), vehicles, eng: Default::default() }
         };
         let runs: Vec<_> = (1..=30).map(run).collect();
         let all: Vec<&_> = runs.iter().collect();

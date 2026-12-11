@@ -1,6 +1,6 @@
 // Config: side markers and fallback uniforms (SIDES), era detection, side uniforms, tunables.
 // Era looks, uniforms and biome palettes are data: render/catalogue/*.json (catalogue.js).
-import { UNIFORMS } from './catalogue.js';
+import { ERAS, UNIFORMS } from './catalogue.js';
 
 // Side markers (HUD, rings, minimap) by side index, and the fallback uniform when no era style matches.
 const SIDES = [
@@ -12,6 +12,7 @@ const SIDES = [
 // Era of a replay: an explicit era, else the pack id, else the weapons carried.
 function detectEra(meta, persons) {
   const tag = String(meta.era || meta.pack || '').toLowerCase();
+  if (Object.hasOwn(ERAS, tag)) return tag;
   const yr = +(/(1[0-9]\d\d)/.exec(tag) || [0, 0])[1];
   if (/napol|musket|line|flint/.test(tag) || (yr && yr < 1870)) return 'napoleonic';
   if (/ww1|great.?war|trench|raid/.test(tag) || (yr >= 1900 && yr < 1930)) return '1916';
