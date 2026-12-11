@@ -561,9 +561,244 @@ vol. 3 itself (only via Wikipedia's citations); Chew 1971, Trotter 1991 (archive
 Soviet 44th Division records (RGVA) beyond the commission figures; Suomussalmi weather observations (FMI);
 ice thickness; road width; forest density; per-company SMG/LMG counts; rounds fired; Soviet losses at the cut.
 
-## 4. The Waal crossing at Nijmegen, 20 September 1944
+## 4. The crossing of the Waal at Nijmegen, 20 September 1944
 
-(Being written.)
+Research sub-agent `waal` for B3, 2026-12-11. Written blind to the model (no runs, no panel files).
+**The weak point first.** The 504th's own papers were not reached as text: the regimental AAR and
+unit journal, Kappel's 1947 Infantry School monograph on H Company (the Donovan Library host would
+not resolve from here; warhistoryonline's copy returned 404/blocked), Cook's and Gavin's accounts,
+Burriss (*Strike and Hold*), Megellas (*All the Way to Berlin*), Carter, Nordyke, Van Lunteren
+(*The Battle of the Bridges*, 2014: the best modern small-unit study), Kershaw (German side) and the
+307th Engineers' history (archive.org copies are lending-only, full text 401). What was reached as
+text: MacDonald's official history ch. VIII (grade B, written from the combat interviews), three
+magazine accounts that quote the participants (C), commemorative pages (C), OpenStreetMap. So the
+crossing's numbers are B (MacDonald) and the dike fight's detail is C.
+
+### 4.1 Why this encounter, and the slice
+
+The held-out test: an **opposed daylight crossing of a wide, fast river in frail boats**, then an
+assault across open flood meadow on a dike line. The simulator has met no water, no boats, no
+current, no men who cannot fire while paddling, and no smoke screen torn by wind. Everything after
+the landing (scattered boat-loads rallying into ad hoc groups, a frontal rush on a dike with
+grenades, a moated fort) tests the existing small-unit mechanisms under total loss of organisation.
+
+**Slice proposed: the first wave only, from launch (H-hour 15:00) to the dike road taken
+(roughly 15:30-16:00; no source reached gives the time: D).** Forces: H and I Companies and the 3rd
+Battalion command group of 3/504 PIR in 26 boats with C Company 307th Airborne Engineer Battalion
+paddlers, against the north-bank defenders between the landing and the dike. Space: the south
+bank by the power station to the dike road, about 1.0 km north-south by 1.5 km east-west. Why
+here: after the dike, later waves (the rest of 3/504, then 1/504, six trips) arrive by time, the
+fort and the railway bridge become separate fights, and from about 17:00 the Germans retreating
+over the railway bridge from Nijmegen enter the slice (267 dead counted on that bridge alone). That
+needs reinforcement on a timetable and a second scenario. A second slice (dike to the north ends of
+the bridges, ~16:00-19:10) is listed in 4.7 as a later option.
+
+### 4.2 Sources and grades
+
+| key | source | reached? | grade |
+|---|---|---|---|
+| [MacD] | Charles B. MacDonald, *The Siegfried Line Campaign* (USA in WWII, OCMH 1963), ch. VIII "Nijmegen and the Groesbeek Hills", pp. 179-182. HyperWar text: https://www.ibiblio.org/hyperwar/USA/USA-E-Siegfried/USA-E-Siegfried-8.html (page = the `--N--` marker that follows the text) | text | B (official history, from combat interviews; fn 13: "Combat interviews on this operation are available in considerable detail") |
+| [Lipp] | David H. Lippman, "3rd Battalion, 504th PIR crosses the Waal River at Nijmegen", Warfare History Network, https://warfarehistorynetwork.com/article/3rd-battalion-504th-pir-crosses-waal-river-nijmegen/ | text | C (quotes Holabird, Keep, Sims, Burriss, Megellas, Vandeleur; no notes) |
+| [HN] | "When in doubt, lash out: the 82nd Airborne's crossing of the Waal River", HistoryNet / Military Times 2019, https://historynet.com/when-in-doubt-lash-out-the-82nd-airbornes-crossing-of-the-waal-river/ | text | C |
+| [Kap] | Capt. Carl W. Kappel, "The Operations of Company H, 504th Parachute Infantry ... in the Invasion of Holland, 17-21 September 1944", Advanced Infantry Officers Course monograph, 1947 (Donovan Research Library) | **as cited only** (search-engine snippets of the warhistoryonline transcription; the page itself 404/blocked) | would be A/B; here D |
+| [Army] | army.mil 2018, "All American engineers honor valor, sacrifice of WWII Waal River crossing", https://www.army.mil/article/212170/ ; Fort Bragg 307th memorial plaque (docsouth.unc.edu/commland/monument/390) | as cited only (search snippets) | C |
+| [Def] | Ministerie van Defensie, "Voor een soldaat is geen brug te ver", 20-9-2024, https://www.defensie.nl/actueel/nieuws/2024/09/20/voor-een-soldaat-is-geen-brug-te-ver | as cited only | C |
+| [WP] | Wikipedia, "Battle of Nijmegen" (index to Saunders, Van Lunteren, Spanjaard) | text, via a summarising tool | C/D: "as cited" |
+| [Burr] [Meg] [Cart] [Nord] [VL] [Kersh] [Ryan] | Burriss *Strike and Hold* (2000); Megellas *All the Way to Berlin* (2003); Carter *Those Devils in Baggy Pants* (1951); Nordyke *All American, All the Way* (2005); Van Lunteren *The Battle of the Bridges* (2014); Kershaw *It Never Snows in September* (1990); Ryan *A Bridge Too Far* (1974) | **not reached** (archive.org lending copies, full text 401); Burriss and Megellas only through [Lipp]'s quotations | — |
+| [AAR] | 504th PIR AAR and unit journal, 82nd Abn Div Market report (NARA RG 407; CARL) | **not reached** | — |
+| [OSM] | OpenStreetMap (Nominatim, Overpass, API 0.6), retrieved 2026-12-11 | data | B for present-day features |
+| [Boeve] | R. Boeve, "En weer verandert Lent", Geografie (on the Ruimte voor de Waal dike relocation) https://geografie.nl/sites/default/files/paragraph/attachment/file/Boeve%20-%20En%20weer%20verandert%20Lent.pdf | text (pdftotext) | C |
+| [Sun] | NOAA solar algorithm computed here for 51.858 N 5.845 E, 20-9-1944 | computed | A (astronomy), time-zone caveat below |
+
+### 4.3 The ground
+
+| point | WGS84 lat, lon | how fixed | likely error (m) |
+|---|---|---|---|
+| Launch area, south bank (east of the Maas-Waal Canal mouth, by the power station) | 51.85611, 5.84008 | south end of the "De Oversteek" bridge, OSM way 845533364; the modern bridge (2013) was sited at the crossing and the Sunset March starts there; [MacD] p.179: "from a point near a power plant a mile northwest of the Nijmegen railway bridge"; [WP]: near the old Gelderland power plant | 200 (the launch was a front of 26 boats, perhaps 200-300 m wide) |
+| South water edge on the crossing line (today) | 51.85645, 5.84150 | OSM river multipolygon rel. 1163441, cut along 5.8415 E | 20 (but see water level) |
+| North water edge on the crossing line (today) | 51.86036, 5.84150 | same polygon | 20 |
+| The 1944 PGEM power station (Cook's observation post, "ninth floor" [Lipp]) | not fixed: somewhere about 51.854-51.857, 5.833-5.840 | the later Centrale Gelderland site (OSM rel. 14972947, now a solar park, 51.8567, 5.8342) is near but is a post-war plant: **do not use its buildings** | 300 |
+| Waal crossing memorial (1984), north bank: "U.S. 82ND AIRB. DIV. WAALCROSSING 20 SEPT. 1944 ... HIER VOND PLAATS OP 20-9-1944 DE HELDHAFTIGE OVERSTEEK VAN DE WAAL" | 51.86368, 5.84713 | OSM node 2824860335 (historic=memorial, inscription as quoted from the OSM tag); 307th memorial stone "WAALCROSSING BRIDGEHEAD • KILLED IN ACTION • DIED OF WOUNDS" beside it, OSM node 13866918204 | 50 for the stone; **unknown whether it stood here in 1984 or was moved during the dike relocation of 2013-2016** |
+| Landing zone, north bank | about 51.8600-51.8605, 5.838-5.848 | no source reached fixes it; opposite the launch, set downstream (west) by the current [MacD p.180: "could do little but point the boats toward the far shore and pray that the current would carry them across"] | 300 |
+| Fort Hof van Holland | 51.86208, 5.85216 (centre; outline 51.8611-51.8631 N, 5.8504-5.8539 E) | OSM way 609411108, "Fort Beneden Lent", historic=fort, moated; identified by position: the only fort west of the railway on the north bank; "Hof van Holland" is the name of the surrounding district (OSM address). Identification grade C | 50 if the identification holds |
+| Railway bridge, north end of the river span | 51.85692, 5.85903 | OSM way 572436049 "Spoorbrug Nijmegen" (north extremity) | 50 |
+| Railway bridge, north foot / Dutch casemate | 51.85809, 5.85966 | OSM way 354337202 "Brugkazemat Lent Zuid" (1936) | 30 |
+| Road (Waal) bridge north end, Lent casemate | 51.85659, 5.87335 | OSM way 693475377 "Brugkazemat Lent Oost" | 50 |
+
+Distances computed here (flat earth, ±5 %): launch to north water edge 483 m at 012°; water edge
+to water edge on 5.8415 E **435 m** (today's OSM polygon, which includes the groyne fields); launch
+to the 1984 memorial 971 m at 030°; launch to the fort 1,063 m; fort to the railway bridge north end
+743 m at 141°; launch to the railway bridge north end 1,305 m at 086°.
+
+**River width, disputed:** [MacD p.179] "the 400-yard width of the Waal" (366 m); [Lipp] "400
+yards"; Military Times/army.mil 2018 "250 yards" (as cited, not verified); OSM today 435 m bank to
+bank. In September at low water the groyne fields dry out and the open water is narrower (300-350 m
+between groyne heads: D, estimate from the OSM groynes, not measured); the open sand and mud on
+both sides lengthen the dash. [MacD p.180]: "Because the water close to the south bank was
+shallow, the paratroopers had to wade far into the stream."
+
+**Meadow and dike, disputed and modern-altered:** [MacD p.180]: "a diked road about 800 yards from
+the water's edge" (730 m). Present-day OSM puts the memorial 535 m and the fort 757 m from the water
+edge on the crossing line (but the fort only ~250-300 m from the nearest bank). **The 1944 dike no
+longer exists in place**: the Ruimte voor de Waal project (2013-2016) removed the old Waal dike at
+Lent, built a new one further north and dug a secondary channel between: [Boeve]: "ligt er een
+nevengeul achter de huidige Waalbandijk, ontstaat er een eiland tussen rivier en nieuwe geul, en is
+de dijk enkele honderden meters 'landinwaarts' verschoven"; a Nijmegen zoning plan gives 350 m (as
+cited by a search engine, not verified). OSM rel. 10364978 (the secondary channel, 51.8627-51.8641
+on 5.8415 E) is modern: **remove it and restore the old dike from a pre-2013 source** (Kadaster
+TOP25/TOP10 of c. 2005, AHN1/AHN2 elevation flown before 2013, or RAF air photographs of 1944).
+Meadow width therefore 250-730 m depending on where one measures and which source: **an open item;
+do not cut the map from today's OSM north of the river**. Dike height: not given by any source reached.
+[Lipp] calls the railway embankment "15-foot-high" (4.6 m). Old Waal dikes here stood about 4-6 m
+above the floodplain (D, estimate); fix it from AHN before 2013.
+
+**Window to cut:** 2.4 km E-W x 1.6 km N-S, centre about 51.8590 N, 5.8500 E, axis 015° (launch to
+dike), extended east to 5.875 E if the bridge slice is wanted. The map must show: the river as
+deep water with a current (the format has no water today), the shallow south-bank margin
+(wadeable), the groynes, the open flood meadow (grass, hedgeless, a few willows/orchards; [Lipp]
+"open field"), the dike road and its embankment, the railway embankment, the moated fort with its
+causeway ([MacD p.181] "swam underwater to get across a moat ... a narrow causeway"), the houses of
+Veur-Lent on the dike, the bridges. Modern and to be removed: the Oversteek bridge (2013) and the
+Gen. James Gavinsingel, the secondary channel and island, the new dike, the new district Hof van
+Holland / Woenderskamp, the post-war Centrale Gelderland, the solar and wind parks.
+
+**Light (computed, [Sun]):** sunrise 05:19 UTC, sunset 17:40 UTC, civil dusk 18:14 UTC. The
+occupied Netherlands kept German summer time (UTC+2) until early October 1944; British forces had
+left double summer time in mid-September (UTC+1) (both D: from memory, not checked). Which clock the 504th's "1500" used is not stated: H-hour
+was 13:00 or 14:00 UTC. In UTC+2 sunset is 19:40, in UTC+1 18:40. Sun elevation 36° at 13:00 UTC,
+23° at 15:00 UTC: **full daylight throughout the slice either way**. Moon 2.7 days old (a thin
+crescent, set soon after the sun): irrelevant to the slice. Weather: not given by any source
+reached except wind: [MacD p.180] "an erratic wind generally denied an effective smoke screen";
+[Lipp]: "A brisk wind ripped apart the 2nd Irish Guards' smoke screen".
+
+**River current, disputed:** [MacD p.179]: "the current is swift, running eight to ten miles an
+hour" (3.6-4.5 m/s). This is high for the Waal at September flows. Hydraulic estimate (D, not
+sourced here): Rhine at Lobith ~1,500-2,000 m³/s in a dry autumn, two-thirds to the Waal, through a
+summer bed of ~300 m x 5-7 m gives a section mean of ~0.6-1.0 m/s and a surface current mid-stream
+of ~1-1.5 m/s. Not found: Rijkswaterstaat's discharge for Lobith in September 1944. Propose a
+current of 1.0-2.0 m/s for the model, with the 8-10 mph figure as the participants' perception.
+
+### 4.4 Forces by sub-unit
+
+| side | sub-unit | men | weapons and counts | ammunition | state | source |
+|---|---|---|---|---|---|---|
+| US | H Co 3/504 PIR (Capt. Carl W. Kappel) | ~100-130 (D: a parachute rifle company of ~8 officers and ~120 men at jump strength, after 3 days' fighting) | M1 rifles, BARs, Thompson SMGs, M1919 LMGs, 60 mm mortar, grenades, Gammon grenades, bazookas ([Lipp]: BARs, Gammon grenades) | not given | veterans of Sicily, Italy and Anzio; tired; **untrained in boats** ([Lipp] Vandeleur: "inexperienced in handling assault boats") | [MacD], [Lipp] |
+| US | I Co 3/504 (Capt. T. Moffatt Burriss) | ~100-130 (D) | as H | not given | as H | [MacD], [Lipp] |
+| US | 3/504 command group (Maj. Julian A. Cook) and part of HQ Co (communications, medics) | ~20-40 (D) | | | | [MacD p.181]: G Co's commander found "parts of the battalion communications and medical sections" |
+| US | first wave in the boats | 26 boats x 13 paratroopers = **~338** + 3 engineers per boat = 78; [Def]/europeremembers: "260 soldiers ... in 26 canvas boats" (as cited) | | | "dangerous overloading" [MacD p.180] | [Kap] as cited: "divided into group of thirteen men (capacity of boats 16 men)" |
+| US | C Co 307th Airborne Engineer Bn (paddlers) | 3 per boat, ~78 | | | had not handled these boats | [MacD p.180]; [Kap] as cited: "Company C, 307 Airborne Engineers would furnish three men to man each assault boat" |
+| US | later waves (outside the slice) | G Co, rest of 3/504, then 1/504 (Maj. Willard Harrison) | | | | [MacD p.181] |
+| Allied support | 2nd (Armoured) Bn Irish Guards, two squadrons of Shermans on the south bank | ~30 tanks (D: two squadrons) | 75 mm HE and WP, overhead MG | ran short of ammunition [Lipp] | | [MacD p.179]: "Two squadrons of British tanks"; [Lipp] |
+| Allied support | artillery (376th PFAB and British) | — | "approximately 100 American and British artillery pieces"; 15-min preparation, HE then WP smoke, then 10 min HE | not given | | [MacD pp.179-180] |
+| Allied support | 2/504 HQ Co MG platoon; 504th mortars | — | .50-cal Brownings [Lipp]; 81 mm mortars "began to cough" [MacD p.180] | | | |
+| Allied support | RAF Typhoons | — | rockets, strafing "for thirty minutes before H-Hour" (plan) | | | [MacD p.179] |
+| German | north-bank defenders between the river and the dike and in the fort | **not found**: no strength reached. [MacD p.179]: "Just what strength the Germans had on the north bank of the Waal, no one on the Allied side knew with any assurance" | MGs on the bank and dike, "machine guns and 20-mm. antiaircraft guns on and near the railway bridge", 20 mm and MGs "firing from [the fort's] towers", occasional artillery and mortars | | mixed: [Lipp]: "ranged from 15-year-old Hitler Youth to 60-year-old Volkssturm men" (C) | [MacD pp.180-181] |
+| German | railway bridge garrison | not found (267 dead counted later include men retreating from Nijmegen) | "34 machine guns, 2 20-mm. antiaircraft guns, and 1 88-mm. dual-purpose gun" [MacD p.181] | | | [MacD] |
+| German | units named (as cited only) | KG Henke (Fallschirmjäger training troops, Oberst Henke; ~750 older men plus flak batteries, as cited by a search summary of an unnamed web source, not verified) on the railway bridge approaches; KG Euling (~500, II/SS-Pz.Gren.Rgt 19 + 1./SS-Pz.Pi.Abt. 10) at the road bridge; KG Reinhold (10th SS) in Lent with 88 mm flak among the houses | | | | [WP] and search summaries of [Kersh]: **not verified** |
+
+### 4.5 The sequence
+
+| time (local, clock unstated) | event | source with quotation |
+|---|---|---|
+| 19 Sep night / 20 Sep morning | crossing planned pre-dawn, postponed for the boats: "delayed from pre-dawn, to 8 am, then to 11 am, and then to 1:30 pm" | [Lipp] (C) |
+| — | "H-Hour eventually was set back an hour to 1500" | [MacD p.179] |
+| 14:00 | 3rd Bn at the (south) dike, divided into boat teams | [Kap] as cited: "arrived at the dike about 1400 hours" (not verified) |
+| 14:30-14:40 | the boats arrive: "Not until twenty minutes before H-Hour ... did the paratroopers get their first look at the frail little craft" ; [Kap] as cited: "arrived at 1430 and were hastily assembled"; [Lipp]: "15 minutes before H-Hour" | [MacD pp.179-180] |
+| H-30 to H | Typhoons on the north bank (plan: 30 min) | [MacD p.179] |
+| 14:45 | "Fifteen minutes before H-Hour, the artillery began to pound the north bank. After ten minutes, the artillerymen changed from high explosive shells to white phosphorus" | [MacD p.180] |
+| 15:00 | boats carried over the dike to the water on shoulders; German shellfire on the launch site; artillery back to "ten minutes of high explosive fire"; tanks' overhead fire; mortars | [MacD p.180] |
+| 15:00-15:15? | the crossing: wading out, the current, a boat "whirled crazily for a while in a dizzy circle"; MG and 20 mm fire; "Some boats sank" ; one capsized "only about twenty yards from the north bank" | [MacD p.180] |
+| ~15:15-15:45? (no time in any source reached) | landing; "Killing more than fifty Germans near where the boats touched ground, the men dashed across an open field exposed to grazing fire to gain a diked road"; "flushed Germans with bayonets, knocked out machine guns with hand grenades" | [MacD pp.180-181] |
+| on the dike | Burriss: a mass grenade volley over the dike, then "Our men, in frenzy over the wholesale slaughter of their buddies, continued to fire until every German on the dike lay dead or dying." | [Lipp], quoting [Burr] (C, not verified against the book) |
+| afternoon | 13 boats start back; "Eleven boats made it"; "these eleven boats made six crossings of the Waal" | [MacD p.181] |
+| afternoon | Fort Hof van Holland taken by a platoon of H Co (Richmond swims the moat); A Co (1/504) later takes 18 prisoners there [Lipp] | [MacD p.181]; [Lipp] |
+| from ~16:20 | in Nijmegen, the tank-infantry assault on the road-bridge approach at 1620 drives Germans back across the railway bridge into H and I Co's fire | [MacD p.181] |
+| 19:10 | "Three tanks reached the far end [of the road bridge]. ... The time was 1910." | [MacD p.182] |
+| dusk | "about 200 to 300 German soldiers approached the Americans to surrender" (railway bridge) | [WP] as cited (Van Lunteren?), not verified |
+
+### 4.6 The quantities
+
+| quantity | value (range) | source | quotation | grade |
+|---|---|---|---|---|
+| boats promised / arrived | 33 (28: Gavin) / 26 | [MacD p.179-180, fn 1] | "There were not thirty-three as expected; only twenty-six." ; fn 1: "Gavin says twenty-eight boats, but most combat interviews say thirty-three." | B |
+| boat | 19 ft (5.8 m), canvas sides, reinforced plywood bottom; sides 30 in; carried by 16 men (heavy) | [MacD p.180]; [Lipp] | "nineteen feet in length, of canvas with a reinforced plywood bottom"; [Lipp] Holabird: "they had to be to carried by 16 men" | B / C |
+| load per boat | 13 paratroopers + 3 engineers (rated 16) | [Kap] as cited; [MacD p.180] | "Three engineers went along in each boat" | B (engineers) / D (13) |
+| paddles | too few; rifle butts used | [HN] | "With only three paddles per boat, many men resorted to furious paddling with the butts of their rifles." | C |
+| boats available for the return | 13 of 26 (half) | [MacD p.180] | "only thirteen of the twenty-six boats remained to make the return trip" | B |
+| boats reaching the north bank, disputed | 13 [Lipp], 11 [HN], "half" [MacD], "at least 16" [WP] | | [HN]: "only 11 made it to the far shore" | B-C |
+| boats back to the south bank | 11 of 13 | [MacD p.181] | "Eleven boats made it." | B |
+| trips that afternoon | 6 (MacDonald); 5 (army.mil) | [MacD p.181]; [Army] as cited | "these eleven boats made six crossings" | B / C |
+| river width | 366 m [MacD] - 435 m [OSM]; 229 m (250 yd, as cited) | | "the 400-yard width of the Waal" | B |
+| current | 3.6-4.5 m/s as stated; 1-1.5 m/s hydraulic estimate | [MacD p.179]; D | "running eight to ten miles an hour" | B (as perceived) / D |
+| meadow, water to dike road | 730 m (800 yd) as stated; 250-550 m on today's map | [MacD p.180]; [OSM] | "a diked road about 800 yards from the water's edge" | B / B (modern) |
+| time on the water | not found (D: 400 m at 0.3-0.6 m/s net cross speed = 11-22 min; at the Rhine 1945, "The leading companies made it in twelve minutes" [MacD Last Offensive p.275], a width not given) | | | D |
+| 3/504 losses, the afternoon | 28 killed, 1 missing, 78 wounded = 107 | [MacD p.182] | "During the afternoon, Major Cook's 3d Battalion alone lost 28 men killed, 1 missing, and 78 wounded." | B |
+| losses, other counts | "Over 40 of Cook's men had been killed. Another 151 wounded." [HN]; 48 killed in the crossing [WP; Def as cited]; two battalions plus 2/505 "probably were about 200" [MacD p.182] | | | C |
+| 307th Engineers C Co | 34 casualties incl. 8 killed (whole operation?) | [Army] memorial plaque, as cited | not verified | C |
+| Germans killed near the landing | > 50 | [MacD p.180] | "Killing more than fifty Germans near where the boats touched ground" | B |
+| Germans dead on the railway bridge | 267 (counted later; includes the retreat from Nijmegen) | [MacD p.182] | "On the railway bridge alone the paratroopers subsequently counted 267 German dead." | B |
+| German weapons on the railway bridge | 34 MG, 2 x 20 mm, 1 x 88 mm | [MacD p.181] | "Armament on this bridge alone totaled 34 machine guns, 2 20-mm. antiaircraft guns, and 1 88-mm. dual-purpose gun." | B |
+| prisoners on the dike | ~0 (Burriss) | [Lipp] quoting [Burr] | "continued to fire until every German on the dike lay dead or dying" | C |
+| prisoners later | 12-14 (Fowler, railway bridge); 18 (A Co at the fort); 200-300 at dusk | [Lipp]; [WP] as cited | [Lipp]: "impressed 12 to 14 others to surrender" | C |
+| unit organisation on landing | lost | [MacD p.180-181] | "Any hope of maintaining unit organization upon touching the far shore was quickly dispelled." ; G Co's commander commanded "much of Company H, a platoon of Company I" | B |
+| smoke | ineffective | [MacD p.180] | "an erratic wind generally denied an effective smoke screen" | B |
+
+### 4.7 What is disputed
+
+- Boats reaching the north bank: 11 [HN], 13 [Lipp, MacD's "half"], 16+ [WP]. MacDonald's 13 is
+  boats *left for the return*; some boats that landed were holed. Range 11-16 of 26.
+- Losses: 107 for 3/504 in the afternoon [MacD, from records] against "over 40 killed, 151
+  wounded" [HN] and 48 killed [WP, Def]. The higher counts probably include 1/504, the engineers
+  and men who died later. Use 107 for 3/504 to 19:10, B.
+- The current: 8-10 mph [MacD] against a hydraulic 1-1.5 m/s (D). Width: 250-475 yd.
+- Meadow depth: 800 yd [MacD; Lipp also puts the fort 800 yd from the river] against 250-550 m
+  on today's map; the old dike line must be restored from a pre-2013 source.
+- The time zone of "1500" (UTC+1 or UTC+2): does not change the daylight.
+- German strength on the north bank: unknown in every source reached.
+- Second slice (not proposed now): dike to the north ends of the bridges, 16:00-19:10, with the
+  fort, the railway embankment fight and the German retreat over the railway bridge (needs
+  reinforcement by time and an enemy entering from the far side).
+- If the small-unit record stays thin after the AARs are read: the **Moselle at Dornot (8-11
+  Sep 1944)** is the best-documented alternative: MacDonald and Mathews, *Three Battles* (CMH
+  1952), is a small-unit study written from interviews, gives river width (90 yd), boat trips,
+  a casualty table by unit and cause (945, A/B), and the swim back.
+
+### 4.8 What this encounter tests
+
+Existing: men on SRTM ground with OSM cover; MGs, 20 mm flak and artillery with ballistics against
+men in the open; suppression, morale and breaking (the defenders on the dike); grenades at close
+range; contact between small groups; culmination; smoke (sight); ammunition per man.
+Needed and absent (one line each; sheet in brackets):
+- **water** as terrain: deep (impassable on foot), shallow (wadeable, slow), with a current vector
+  [new sheet "small boats and opposed river crossings", W.1];
+- **boats** as vehicles: capacity, crew, paddling speed, drift with current, embark and disembark
+  times, carried on shoulders overland [W.1];
+- **boat damage**: canvas holed by bullets and fragments, sinking, capsize; men in water with a load
+  (drowning, walking ashore when shallow) [W.1];
+- **no fire from a boat** (paddlers do not shoot) and loss of formation on landing: boat-loads as
+  the unit on the far bank, regrouping by proximity, not by company [W.1 / docs/42 §6];
+- **smoke torn by wind**: screen density as a function of wind speed and direction [W.1 smoke rows];
+- **overhead fire from tanks across the river** (exists in principle: direct fire at 400-800 m);
+- **reinforcement by waves on a timetable** (later slice);
+- **moat** around the fort (water again) and a causeway;
+- old dike from a pre-2013 elevation model (map pipeline, not a mechanism).
+
+### 4.9 Proposed bands (in docs/panel/claims-next.toml; pack "1944", scenario "waal-crossing-first-wave")
+
+| metric | lo-hi | grade | basis |
+|---|---|---|---|
+| attacker_wins | 0.6-1.0 | B | the first wave took the dike line [MacD] |
+| boats_lost_share (new) | 0.35-0.6 | B/C | 10-15 of 26 boats did not come back into use for the next wave |
+| crossed_share | 0.45-0.8 | B/C | half the boats "made it" [MacD]; 11-16 of 26 boats; men of sunk boats partly reached shore |
+| attacker_incapacitated | 30-107 | B (hi) / D (lo) | 107 is 3/504's afternoon total to 19:10; most fell on the water and the meadow |
+| attacker_kw_share | 0.08-0.35 | B/D | 106 K+W of ~416 embarked (26 x 16) = 0.25 for the whole afternoon; widened both ways |
+| defender_incapacitated | 50-150 | B (lo) / D (hi) | ">50 killed near where the boats touched ground" |
+| prisoners_taken | 0-20 | C | "every German on the dike lay dead or dying" (Burriss); 12-14 and 18 taken later |
+| first_volley_m | 300-900 | B/D | fire opened on the boats at the launch and on the water; river 366-435 m, dike 250-730 m back |
+| boat_trips_afternoon (new; scenario waal-crossing-bridges) | 5-6 | B/C | six crossings [MacD], five [Army]; for the later slice |
+| crossing_minutes (new) | 8-25 | D | not in a source reached; paddling physics and the Rhine 1945 analogue (12 min) |
+| attacker_breaks | 0.0-0.2 | B | no account of the first wave turning back; the boats kept going under fire |
+| defender_breaks | 0.6-1.0 | B/C | the dike line fell to grenades and bayonets; defenders ran or died |
 
 ## 5. Goose Green: Darwin Hill and the gorse gully, 28 May 1982
 

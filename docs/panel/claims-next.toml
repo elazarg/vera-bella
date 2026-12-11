@@ -331,6 +331,161 @@ grade = "B"
 quote = "The fourth, Captain Lassila's battalion, which had been holding its stretch of the road since 2 January, lost ninety-six men that day as the Russians desperately attempted to break through to the east. (p. 28)"
 why = "96 men (K+W+M, cause unstated) in one day (5 Jan) for the ~1,000-man battalion holding the block; count per run over a 24 h scenario, widened +-45%. Only if a day-long scenario is built."
 
+# -------------------------------------------------------------------------------- docs/43 §4: The Waal crossing at Nijmegen, 20 September 1944
+
+# Waal crossing, 20 Sep 1944: 3/504 PIR first wave (H, I Cos + Bn HQ, 26 boats), launch 15:00 to the dike road taken.
+# Sub-agent `waal` for B3, 2026-12-11. [MacD] = C. B. MacDonald, The Siegfried Line Campaign (OCMH 1963), ch. VIII,
+# https://www.ibiblio.org/hyperwar/USA/USA-E-Siegfried/USA-E-Siegfried-8.html (page = the --N-- marker after the text).
+# [Lipp] = D. H. Lippman, Warfare History Network, https://warfarehistorynetwork.com/article/3rd-battalion-504th-pir-crosses-waal-river-nijmegen/
+# [HN] = HistoryNet 2019, https://historynet.com/when-in-doubt-lash-out-the-82nd-airbornes-crossing-of-the-waal-river/
+
+[[band]]
+pack = "1944"
+scenario = "waal-crossing-first-wave"
+metric = "attacker_wins"
+label = "first wave takes the dike line"
+lo = 0.6
+hi = 1.0
+source = "MacDonald, Siegfried Line Campaign, pp. 180-181"
+grade = "B"
+quote = "\"the men dashed across an open field exposed to grazing fire to gain a diked road about 800 yards from the water's edge. Here they flushed Germans with bayonets, knocked out machine guns with hand grenades, and forged a temporary defensive line\" (pp. 180-181, URL above)"
+why = "Share of runs in which the first wave holds the dike road by the end of the slice; one historical success, so a wide band that excludes routine failure."
+
+[[band]]
+pack = "1944"
+scenario = "waal-crossing-first-wave"
+metric = "boats_lost_share"
+new_metric = true
+label = "boats out of use after the first trip"
+lo = 0.35
+hi = 0.6
+source = "MacDonald p. 180; Lippman; HistoryNet; Wikipedia 'Battle of Nijmegen' (as cited)"
+grade = "B"
+quote = "\"only thirteen of the twenty-six boats remained to make the return trip for the next wave\" (MacDonald p. 180); \"Of the 26 boats delivered by the British ... only 11 made it to the far shore\" (HN); \"at least 16 boats survived\" (Wikipedia, as cited, not verified)"
+why = "Share of the 26 boats sunk or unusable after the first crossing: 10/26 = 0.38 to 15/26 = 0.58."
+
+[[band]]
+pack = "1944"
+scenario = "waal-crossing-first-wave"
+metric = "crossed_share"
+label = "first-wave men reaching the north bank"
+lo = 0.45
+hi = 0.8
+source = "MacDonald pp. 180-182"
+grade = "C"
+quote = "\"Almost incredibly, half of the boats made it.\" (p. 180); 3/504 afternoon losses \"28 men killed, 1 missing, and 78 wounded\" (p. 182)"
+why = "Share of men embarked in the first wave who land fit on the north bank: half to two-thirds of boats landed, some men of holed boats got ashore (Jedlicka walked ashore), at most 107 lost all afternoon of ~340 embarked."
+
+[[band]]
+pack = "1944"
+scenario = "waal-crossing-first-wave"
+metric = "attacker_incapacitated"
+label = "first-wave men put out of action, launch to dike"
+lo = 30
+hi = 107
+source = "MacDonald p. 182 (upper); lower bound D"
+grade = "B"
+quote = "\"During the afternoon, Major Cook's 3d Battalion alone lost 28 men killed, 1 missing, and 78 wounded.\" (p. 182). Higher counts: \"Over 40 of Cook's men had been killed. Another 151 wounded.\" (HN, C)"
+why = "Mean count of attackers (paratroopers and engineer paddlers) killed, wounded or missing in the slice; 107 is 3/504's loss for the whole afternoon to 19:10 (so an upper bound for the first wave); the lower bound is a guess that most losses fell on the water and meadow."
+
+[[band]]
+pack = "1944"
+scenario = "waal-crossing-first-wave"
+metric = "attacker_kw_share"
+label = "first-wave killed+wounded share"
+lo = 0.08
+hi = 0.35
+source = "MacDonald pp. 180, 182; Kappel 1947 as cited (13 men per boat)"
+grade = "C"
+quote = "\"28 men killed, 1 missing, and 78 wounded\" (p. 182); \"Three engineers went along in each boat\" (p. 180); \"divided into group of thirteen men (capacity of boats 16 men)\" (Kappel, as cited by search snippet, not verified)"
+why = "106 K+W over ~416 embarked (26 x 16) = 0.25 for the whole afternoon; band widened both ways for the slice and the unknown split by phase."
+
+[[band]]
+pack = "1944"
+scenario = "waal-crossing-first-wave"
+metric = "defender_incapacitated"
+label = "Germans put out of action near the landing and on the dike"
+lo = 50
+hi = 150
+source = "MacDonald p. 180 (lower); Burriss as quoted by Lippman"
+grade = "C"
+quote = "\"Killing more than fifty Germans near where the boats touched ground\" (MacDonald p. 180); \"continued to fire until every German on the dike lay dead or dying\" (Burriss, quoted by Lippman, not verified)"
+why = "Mean count of defenders killed, wounded or captured between the river and the dike road; 50 is a count of the dead only; the upper bound is a guess (the 267 dead on the railway bridge belong to a later phase)."
+
+[[band]]
+pack = "1944"
+scenario = "waal-crossing-first-wave"
+metric = "prisoners_taken"
+label = "prisoners on the meadow and dike"
+lo = 0
+hi = 20
+source = "Burriss quoted by Lippman; Lippman (Fowler, A Co at the fort)"
+grade = "C"
+quote = "\"All along the line, other Germans stood up, ready to surrender. But it was too late. Our men, in frenzy over the wholesale slaughter of their buddies, continued to fire until every German on the dike lay dead or dying.\" (Lippman quoting Burriss); later at the railway bridge \"12 to 14 others to surrender\" and 18 at the fort (outside the slice)"
+why = "Defenders who surrendered in the slice (to the dike road); few or none on the dike itself."
+
+[[band]]
+pack = "1944"
+scenario = "waal-crossing-first-wave"
+metric = "first_volley_m"
+label = "range at which German fire opened on the boats"
+lo = 300
+hi = 900
+source = "MacDonald pp. 179-180"
+grade = "C"
+quote = "\"the launching site lay naked to German observation. German shellfire began to fall.\" (p. 180); \"the 400-yard width of the Waal\" (p. 179); \"a diked road about 800 yards from the water's edge\" (p. 180)"
+why = "Distance from the German small-arms positions (bank, dike, railway bridge) to the boats at first fire: river 366-435 m plus 0-500 m of meadow; artillery excluded."
+
+[[band]]
+pack = "1944"
+scenario = "waal-crossing-first-wave"
+metric = "attacker_breaks"
+label = "first wave turns back"
+lo = 0.0
+hi = 0.2
+source = "MacDonald p. 180; Lippman"
+grade = "B"
+quote = "\"engineers and paratroopers could do little but point the boats toward the far shore and pray that the current would carry them across\" (p. 180); no source reached records a boat-load turning back"
+why = "Share of runs in which the first wave as a whole breaks before landing or on the meadow."
+
+[[band]]
+pack = "1944"
+scenario = "waal-crossing-first-wave"
+metric = "defender_breaks"
+label = "dike defenders break"
+lo = 0.6
+hi = 1.0
+source = "MacDonald pp. 180-181; Lippman"
+grade = "C"
+quote = "\"Here they flushed Germans with bayonets, knocked out machine guns with hand grenades\" (MacDonald pp. 180-181); \"The surviving Germans fled, but Leoleis and his men chased them.\" (Lippman)"
+why = "Share of runs in which the defenders of the bank and dike line break or are destroyed within the slice."
+
+[[band]]
+pack = "1944"
+scenario = "waal-crossing-first-wave"
+metric = "crossing_minutes"
+new_metric = true
+label = "minutes on the water, launch to landing"
+lo = 8
+hi = 25
+source = "No Waal figure reached; MacDonald, The Last Offensive, p. 275 (Rhine at Boppard, 1945) as analogue"
+grade = "D"
+quote = "\"The leading companies made it in twelve minutes, and engineers were back with most of the assault boats in eight more.\" (The Last Offensive p. 275, https://www.ibiblio.org/hyperwar/USA/USA-E-Last/USA-E-Last-13.html)"
+why = "Mean time from launch to touching the north bank for boats that land; 366-435 m at a net 0.3-0.8 m/s across a current; the analogue is a different river at night."
+
+[[band]]
+pack = "1944"
+scenario = "waal-crossing-bridges"
+metric = "boat_trips_afternoon"
+new_metric = true
+label = "crossings made by the surviving boats (later slice)"
+lo = 5
+hi = 6
+source = "MacDonald p. 181; army.mil 2018 (as cited)"
+grade = "C"
+quote = "\"Eleven boats made it. Through the course of the afternoon, engineers and paratroopers manning these eleven boats made six crossings of the Waal\" (p. 181); army.mil: C Company \"conducted five crossings of the river\" (as cited by search snippet, not verified)"
+why = "Number of round trips by the ferrying boats between 15:00 and dusk; for a later slice that ferries 1/504."
+
 # -------------------------------------------------------------------------------- docs/43 §5: Goose Green: Darwin Hill, 28 May 1982
 
 # Goose Green, Darwin Hill and the gorse gully, 28 May 1982 (B3 sub-agent, key goosegreen; docs/43 §5).

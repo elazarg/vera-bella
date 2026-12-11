@@ -1142,6 +1142,100 @@ Keys. FM70-15: War Department, FM 70-15 *Operations in Snow and Extreme Cold*, 4
 - Albert's later CRREL report, *Attenuation of outdoor sound propagation levels by a snow cover* (CRREL Report 93-20, DTIC ADA275387), gives levels in dB for 5-500 Hz over 1-274 m. It was not reached and should be the next source for the sound-in-snow factor.
 - No source was found for how long a man can lie still in snow by temperature and clothing, other than Cartwright 2022 (modern ensemble, −40 °C) and Montross's qualitative "hours".
 
+## 14. Small boats and opposed river crossings
+
+**For the mechanism.** Water as terrain and boats as carriers: a boat is a vehicle with a crew who
+paddle and cannot fire, a passenger capacity, a speed through still water by crew, a drift with the
+current, a carrying weight and the number of men to carry it to the water, a vulnerability (canvas
+and rubber hulls holed by bullets and fragments, plywood less so) and a failure mode (sinking or
+capsize, men in water with a load). The sheet also gives the losses in opposed crossings (whole
+operation) so that a scenario can be checked against them, and what smoke did.
+
+### 14.1 The engineer's table
+
+| quantity | value with unit (range) | conditions | grade | source key |
+|---|---|---|---|---|
+| US M2 assault boat (plywood) | 13 ft (4.0 m) long, > 5 ft (1.5 m) wide, 410 lb (186 kg); 12 men + crew of 2; nested 7 per 2½-ton truck | 1943-45 | B | [Blum] p.329 |
+| M2 assault boats per light ponton company | 70 | T/O 5-87, 1943 | A | [FM5-5] par. 147c(4) |
+| US pneumatic float used as a ferry | 24 men, 14 of them paddling, + 4 men on shore with a rope | Rapido, Jan 1944 | B | [Blum] p.329 |
+| British folding/assault boat (Waal) | 19 ft (5.8 m), canvas sides 30 in on a reinforced plywood bottom; 13 infantry + 3 engineer paddlers (rated 16); carried by ~16 men | Sep 1944 | B (size) / C-D (load) | [MacD] p.180; [Lipp]; [Kap] as cited |
+| carrying distance practical for assault troops | 200-300 yd (180-275 m) | boats and footbridges carried from the dump | B (quoting the engineer commander) | [Blum] p.334 |
+| current, swift European rivers | Waal "eight to ten miles an hour" (3.6-4.5 m/s, perceived); hydraulic estimate 1-1.5 m/s surface (D) | | B / D | [MacD] p.179 |
+| drift | boats carried downstream so that a launch from the planned concealed site would land "too far downstream"; at Rhens 1945 "the swift current snatched assault boats downstream before they could return for subsequent waves" | | B | [MacD] p.179; [MacD-LO] p.275 |
+| crossing time, opposed | Rhine at Boppard (1945): leading companies across in 12 min, boats back in 8 more | width not given in the text, night | B | [MacD-LO] p.275 |
+| crossing time, paddling estimate | 10-20 min for 400 m with 3 paddlers and 13 passengers in a current | D, not sourced | D | — |
+| trips per boat | Waal: 11 boats made 6 crossings in an afternoon; Dornot: "Two crossings per boat were made without mishap until the last boat on its second trip was hit" | | B | [MacD] p.181; [3B] p.29 |
+| boat attrition, first wave under daylight fire | Waal: 13 of 26 left after one crossing (50 %); 11 of 13 got back | | B | [MacD] pp.180-181 |
+| boat attrition, follow-up waves | Rhine 1945 (180th Inf): "more than half the assault boats in the second and third waves were lost" | night, alerted defence | B | [MacD-LO] p.287 |
+| equipment lost before launch | Rapido: "at least 25 percent of the engineer assault equipment was lost" by H-hour; about half the footbridges damaged beyond use before reaching the stream | night, fog, mines, shelling | B | [Blum] p.334 |
+| losses, opposed daylight crossing | Waal: 3/504 lost 28 K, 1 M, 78 W in the afternoon (~107 of ~500) | strong fire, little smoke | B | [MacD] p.182 |
+| losses, failed crossing | Rapido: 36th Div 1,681 in 48 h (143 K, 663 W, 875 M) | night, fog, alerted defence, mines | B | [Blum] p.346 |
+| losses, held then evacuated bridgehead | Dornot: 945 (55 KIA, 90 MIA, 467 WIA, 333 non-battle) | 8-11 Sep 1944 | A/B | [3B] table, p.39 ff. |
+| losses, surprise crossing | Oppenheim: "the entire 11th Infantry incurred only twenty casualties" | night, no preparation, weak defence | B | [MacD-LO] p.270 |
+| losses, alerted night crossing | Rhens: one battalion 7 K, 110 W; Boppard: one battalion 1 K, 17 W; 89th Div at St Goar: 29 K, 146 M, 102 W | Mar 1945 | B | [MacD-LO] p.275-276 |
+| swimming with a load | Dornot: river "only about ninety yards wide and six to seven feet deep ... intensely cold and the current swift, and many men were drowned" (men stripped, used ropes and empty cans) | Sep, at night | B | [3B] p.36 |
+| walking ashore under water | Waal: Pvt. Jedlicka, with a BAR and heavy ammunition, "sank to the bottom in about eight feet of water. Holding his breath, he walked ashore" (20 yd from shore) | anecdote | B | [MacD] p.180 |
+| smoke, wind | Waal: "an erratic wind generally denied an effective smoke screen" (artillery WP + tank WP) | daylight, wind | B | [MacD] p.180 |
+| smoke, generators | Arnaville: M-2 generator ~50 gal fog oil/h; 1,535 smoke pots and ~2,200 gal oil/day for 12 days; German fire on the site "apparently unobserved, possibly because of an area smoke screen" | Sep 1944 | B | [3B] pp.61, 70 |
+| widths of comparison rivers | Moselle at Arnaville ~250 ft (76 m) plus an 80 ft canal; at Dornot ~90 yd (82 m); Waal 366-435 m | | B | [3B] pp.36, 70 |
+
+### 14.2 Sources and quotations
+
+Keys: [Blum] = Martin Blumenson, *Salerno to Cassino* (USA in WWII, OCMH 1969), ch. XIX "The Rapido
+River Crossings", https://www.ibiblio.org/hyperwar/USA/USA-MTO-Salerno/USA-MTO-Salerno-19.html
+(text; B). [3B] = Charles B. MacDonald and Sidney T. Mathews, *Three Battles: Arnaville, Altuzzo,
+and Schmidt* (OCMH 1952), part I, https://www.ibiblio.org/hyperwar/USA/USA-SS-Three/USA-SS-Three-I-1.html
+(-I-2, -I-3) (text; B, written from combat interviews). [MacD-LO] = Charles B. MacDonald, *The Last
+Offensive* (OCMH 1973), ch. XIII, https://www.ibiblio.org/hyperwar/USA/USA-E-Last/USA-E-Last-13.html
+(text; B). [MacD] as in §4.2. [FM5-5] = War Department FM 5-5, *Engineer Field Manual: Engineer
+Troops*, 11 Oct 1943, https://archive.org/details/FM5-5EngineerFieldManualEngineerTroops (OCR text; A).
+Page numbers for the HyperWar texts are those of the `--N--` marker that follows the quoted text.
+
+| quantity | value | source with page and URL | quotation | grade |
+|---|---|---|---|---|
+| M2 assault boat | 13 ft, 410 lb, 12 + 2 | [Blum] p.329 | "The M-2 assault boat, a scow-type plywood boat with square stern and flat bottom, was about 13 feet long and more than 5 feet wide. It weighed 410 pounds. It would hold 12 men and a crew of 2. Designed to be transported in a nest of 7 per 2½-ton truck, the boats were bulky, heavy, and awkward to carry." | B |
+| pneumatic float | 24 men | [Blum] p.329 | "Each would hold 24 men, 14 of whom would have to paddle. In addition, 4 men were needed on shore to pull and guide the craft across the stream by rope. The pneumatic craft, which presented large and attractive targets to enemy fire and were easily punctured by shell fragments and bullets, were hard to beach and difficult to paddle" | B |
+| boats per battalion (Rapido) | 30 recon + 20 assault boats per battalion | [Blum] p.328/329 | "Each battalion was to provide at least 30 pneumatic reconnaissance boats, 20 assault boats, and 4 improvised footbridges" | B |
+| assault boats in a ponton company | 70 | [FM5-5] par. 147c | "(4) Seventy assault boats M2," | A |
+| carrying distance | 200-300 yd | [Blum] p.334 | "It was a mistake to expect troops to carry boats and bridges so far from dump to crossing site--no more than 200 or 300 yards at most was practical" | B |
+| loss before launch | ≥ 25 % | [Blum] p.334 | "By H-hour, as men struggled to get to the crossing site, at least 25 percent of the engineer assault equipment was lost." | B |
+| boats sinking | | [Blum] p.334 | "Some boats were placed in the river despite holes in them and went down quickly, sometimes carrying with them men loaded with combat equipment. Other boats sank because they were improperly launched or incorrectly paddled." | B |
+| Rapido losses | 1,681 | [Blum] p.346 | "the 36th Division had incurred 1,681 casualties in its organic organizations--143 killed, 663 wounded, and 875 missing during the 48-hour operation" | B |
+| Rapido smoke | 600 pots/regiment | [Blum] p.335 | "600 smoke pots per regiment were available at an army dump in the rear" | B |
+| Waal boats | 19 ft canvas | [MacD] p.180 | "They were nineteen feet in length, of canvas with a reinforced plywood bottom. There were not thirty-three as expected; only twenty-six." | B |
+| Waal current | 8-10 mph | [MacD] p.179 | "Not only is the river wide, but the current is swift, running eight to ten miles an hour." | B |
+| Waal smoke | failed | [MacD] p.180 | "After ten minutes, the artillerymen changed from high explosive shells to white phosphorus, but an erratic wind generally denied an effective smoke screen." | B |
+| Waal boats left | 13 of 26 | [MacD] p.180 | "Almost incredibly, half of the boats made it. ... only thirteen of the twenty-six boats remained to make the return trip for the next wave." | B |
+| Waal trips | 11 boats, 6 trips | [MacD] p.181 | "Eleven boats made it. Through the course of the afternoon, engineers and paratroopers manning these eleven boats made six crossings of the Waal" | B |
+| Waal handling | | [MacD] p.180 | "Unfamiliar with the craft and buffeted by the current, the engineers and paratroopers could do little but point the boats toward the far shore and pray that the current would carry them across." | B |
+| Dornot trips | 2 per boat | [3B] p.29 | "Two crossings per boat were made without mishap until the last boat on its second trip was hit near the far shore by an enemy shell and five men were killed." | B |
+| Dornot swim | drowning | [3B] p.36 | "The able-bodied shed their equipment and clothes and began to make their way individually across the river, by swimming, by holding to the one available rope, or by utilizing buoyant devices such as empty water cans or ammunition tins. Although the river was only about ninety yards wide and six to seven feet deep, the water was intensely cold and the current swift, and many men were drowned." | B |
+| Dornot losses | 945 | [3B] table after p.39 | "Total* 55 90 467 333 945" (KIA, MIA, WIA, non-battle, total; "* Exclusive of artillery forward observer parties") | A/B |
+| Arnaville smoke | 50 gal/h | [3B] p.70 | "An M-2 generator consumed an average of fifty gallons of fog oil per hour; during the first twelve days of operation 1,535 smoke pots and a daily average of 2,200 gallons of fog oil were expended." | B |
+| Arnaville smoke effect | | [3B] p.61 | "most of their fire against the crossing site was apparently unobserved, possibly because of an area smoke screen being maintained at Arnaville by the 84th Chemical Smoke Generator Company" | B |
+| Moselle width | 250 ft | [3B] p.70 | "The first was the deep Moselle Canal, 80 feet wide. Next came the Moselle itself, approximately 250 feet wide." | B |
+| Oppenheim | 20 casualties | [MacD-LO] p.270 | "In the assault crossing of the Rhine, the entire 11th Infantry incurred only twenty casualties." | B |
+| Boppard speed | 12 + 8 min | [MacD-LO] p.275 | "The leading companies made it in twelve minutes, and engineers were back with most of the assault boats in eight more. In contrast to 7 men killed and 110 wounded in the battalion of the 347th Infantry that crossed at Rhens, one of the battalions at Boppard lost 1 man killed and 17 wounded." | B |
+| drift, Rhens | | [MacD-LO] p.275 | "the swift current snatched assault boats downstream before they could return for subsequent waves. Reluctance of engineers to leave cover on the east bank to paddle another load of infantrymen across the exposed river added to the problem." | B |
+| St Goar losses | 29 K, 146 M, 102 W | [MacD-LO] p.276 | "Most of the 89th Division's casualties (29 killed, 146 missing, 102 wounded) were sustained by the 354th Infantry." | B |
+| follow-up waves | > 50 % boats lost | [MacD-LO] p.287 | "In the 180th Infantry's sector more than half the assault boats in the second and third waves were lost" | B |
+| boat in water, weight carried | walked ashore | [MacD] p.180 | "Loaded down by an automatic rifle and heavy ammunition, Pvt. Joseph Jedlicka sank to the bottom in about eight feet of water. Holding his breath, he walked ashore without loss of equipment." | B |
+
+**Caveats.** The FM data are thin: FM 5-35 *Reference Data* reached was the 1941 edition (before the
+M2 assault boat; its ponton ferry table is OCR-garbled, not used). Paddling speeds by crew in still
+water were not found in any text reached; the 12-minute Rhine figure is for an unstated width at
+night. Loss figures are whole-operation and mix the water, the far bank and the days after: do not
+read them as losses on the water. The Waal boat's British designation (Mk III folding boat?
+"Goatley"?) is not settled by any source reached: [MacD] says "canvas assault boats" offered by the
+British, 19 ft with a plywood bottom; the Goatley is remembered as a smaller boat (about 12 ft: D, from memory, not
+checked), so the identification is open.
+
+**Not reached.** FM 31-60 *River-Crossing Operations* (archive.org has only 1962-1972 editions);
+FM 5-6 / FM 5-35 of 1943-44; FM 21-18 or FM 21-20 swimming paragraphs; War Office *Notes on River
+Crossings*; German Pionier manuals (H.Dv. 316) and the Sturmboot 39 and large/small Floßsack data;
+the 1944 Rijkswaterstaat discharge; Kappel's monograph and the 504th AAR; the Donovan Library
+(host would not resolve).
+
 ## 15. Indirect fire at small scale
 
 **For the mechanism.** Today the simulator has scripted fire (a barrage at a set time and place)
