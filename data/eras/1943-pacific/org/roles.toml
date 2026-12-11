@@ -1,0 +1,137 @@
+# COPIED from the 1944 pack (every billet must be listed and a pack cannot inherit another
+# pack's role table: docs/32 §6). Stretcher bearers are the Medic role (the only role that goes
+# to the wounded); the signaller is a Messenger carrying the SCR-536 (`radio`).
+#
+# Roles of the 1944 pack and their capability tags (rb-core `BilletTraits`, docs/06 step 3):
+# what a role does, as the kernel, doctrine and effects ask it, not what an army calls it. Role
+# ids are rb-core `Billet` variants; every one must be listed.
+#
+# Keys (absent = no / none): leader_echelon ("team", "squad", "platoon", "company": leads a unit
+# at this echelon, or is its second in command with assistant_leader), assistant_leader, hq
+# (outside the fire teams), crew_number (0 gunner, 1 assistant, 2 ammunition bearer),
+# assistant_to (the gunner's role a crew number 1+ serves), fire_weight (weight of the role's
+# weapon in a squad's fire power as its leaders reckon it), messenger, medic, scout,
+# file_closer, rank (seniority for settling conflicting claims; default 1).
+
+[role.PlatoonLeader]
+leader_echelon = "platoon"
+hq = true
+rank = 9
+
+[role.PlatoonSergeant]
+leader_echelon = "platoon"
+assistant_leader = true
+hq = true
+rank = 8
+
+[role.Guide]
+hq = true
+file_closer = true
+rank = 6
+
+[role.Messenger]
+hq = true
+messenger = true
+
+[role.Medic]
+hq = true
+medic = true
+rank = 3
+
+[role.SquadLeader]
+leader_echelon = "squad"
+hq = true
+rank = 7
+
+[role.AsstSquadLeader]
+leader_echelon = "squad"
+assistant_leader = true
+rank = 5
+
+[role.Scout]
+scout = true
+
+[role.Rifleman]
+
+[role.Grenadier]
+
+[role.AutoRifleman]
+crew_number = 0
+fire_weight = 1
+
+[role.AsstAutoRifleman]
+crew_number = 1
+assistant_to = "AutoRifleman"
+
+[role.AmmoBearer]
+crew_number = 2
+assistant_to = "AutoRifleman"
+
+[role.MgGunner]
+crew_number = 0
+fire_weight = 2
+
+[role.MgAssistant]
+crew_number = 1
+assistant_to = "MgGunner"
+
+[role.MgAmmo]
+crew_number = 2
+assistant_to = "MgGunner"
+
+# Vehicle crews (docs/14), by seat: the commander leads his crew as a squad leader leads a
+# squad; the others are riflemen once they are out of the vehicle.
+[role.Commander]
+leader_echelon = "squad"
+hq = true
+rank = 7
+
+[role.Gunner]
+
+[role.Loader]
+
+[role.Driver]
+
+[role.BowGunner]
+
+# A field engineer (docs/20): breaches wire and mined ground with the tools he is issued
+# (scenario `tools`), shouts the lane he made.
+[role.Engineer]
+engineer = true
+rank = 2
+
+# Carried load besides weapons, rounds and grenades (rb-sim `physique`, docs/19). A man's load
+# is `equipment_kg` (+ `approach_kg` on an approach march) + his role's `kg` + his weapons and
+# their spare rounds (weapons.toml mass_kg, cartridge_kg) + grenades + a radio set. A crew mate
+# with `crew_ammo_share` carries that share of his gunner's spare rounds (by mass); they leave his
+# load as the gunner fires them. Then, in each unit, the men not `exempt` are given their
+# physiques by load: the heaviest load to the strongest (body mass and VO2max, as z-scores in the
+# unit, weighted), with noise for an imperfect choice.
+[load]
+equipment_kg = { value = 15.0, unit = "kg", grade = "D", source = "fighting load besides weapon, rounds and grenades: steel helmet ~1.4, wool uniform and boots ~5, cartridge belt with canteen (full ~1.6), first-aid pouch, bayonet ~0.6, entrenching tool ~1.3, combat pack with a day's K-ration ~3-4 kg (FM 21-15 items, weights as commonly quoted); the German Sturmgepaeck similar; the kernel's earlier 15 kg" }
+approach_kg = { value = 12.0, unit = "kg", grade = "D", source = "pack (cargo pack or Tornister), blanket and shelter half, raincoat, extra rations and water: approach-march loads of 30-40 kg (Knapik et al. 2004, Mil Med 169:45, table of historical loads; Marshall 1950, The Soldier's Load, with care)" }
+
+[load.role.MgGunner]
+kg = { value = 2.0, unit = "kg", grade = "D", source = "pistol with holster and the MG's tool pouch (estimate)" }
+
+[load.role.MgAssistant]
+kg = { value = 4.0, unit = "kg", grade = "D", source = "spare-barrel case with a barrel (~1.8 kg each with case) and belt drum (estimate)" }
+crew_ammo_share = { value = 0.4, unit = "1", grade = "D", source = "Schuetze 2 and 3 carry the ammunition boxes, Schuetze 1 the gun with a belt (H.Dv. 130/2a as described in secondary works); shares estimated: gunner 0.2, each mate 0.4" }
+
+[load.role.MgAmmo]
+crew_ammo_share = { value = 0.4, unit = "1", grade = "D", source = "as MgAssistant" }
+
+[load.role.AsstAutoRifleman]
+kg = { value = 4.0, unit = "kg", grade = "D", source = "BAR magazines carried for the gunner on an assistant's belt (FM 7-10, 1944: the assistant and the ammunition bearer carry BAR magazines); ~6 magazines of ~0.65 kg; not fired in the model" }
+
+[load.role.AmmoBearer]
+kg = { value = 4.0, unit = "kg", grade = "D", source = "as AsstAutoRifleman" }
+
+[load.role.Medic]
+kg = { value = 3.0, unit = "kg", grade = "D", source = "two aid pouches (estimate)" }
+
+[load.selection]
+exempt = ["PlatoonLeader", "PlatoonSergeant", "Guide", "Messenger", "Medic", "SquadLeader", "AsstSquadLeader", "Commander", "Gunner", "Loader", "Driver", "BowGunner"]
+mass_weight = { value = 1.0, unit = "1", grade = "D", source = "the bigger, stronger men took the MG, the BAR and the ammunition (a pattern of memoirs and unit practice, not a measured rule); mass and aerobic fitness weighted alike" }
+vo2max_weight = { value = 1.0, unit = "1", grade = "D", source = "as mass_weight" }
+noise_sd = { value = 1.0, unit = "1", grade = "D", source = "an imperfect choice: rank correlation of strength and load ~0.8 in a squad (estimate)" }

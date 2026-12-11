@@ -1,0 +1,7 @@
+# Japanese Army, 1943: the army record. The ambush party is written out in its scenario.
+
+[army.japanese]
+name = "Japanese"
+doctrine = "japanese"
+grenade = "Type 97"
+smoke = "M8 HC" # no Japanese smoke grenade is entered (none is thrown in the scenario); a placeholder the army record requires

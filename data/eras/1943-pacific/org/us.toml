@@ -1,0 +1,9 @@
+# US Army, South Pacific 1943: the army record. The patrol is written out man by man in its
+# scenario (a patrol was made up for its task, not a table unit: [Miller] "ground patrols,
+# usually of reinforced platoon strength"; reconnaissance patrols a squad or less).
+
+[army.us]
+name = "US"
+doctrine = "us"
+grenade = "Mk II"
+smoke = "M8 HC"

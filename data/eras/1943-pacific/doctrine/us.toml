@@ -1,0 +1,154 @@
+# US doctrine, South Pacific 1942-1943 (rb-doctrine `DoctrineParams`). COPIED from the 1944
+# pack's doctrine/us.toml (its top-level keys and weapon-class tables, which every pack must
+# state in full today: docs/28 §8); sources there, "as 1944" here. The sub-tables company,
+# tank, anti_tank, gun_drill and coop are left out (the code's 1944 defaults apply; a patrol
+# uses none of them). No jungle-specific US figure is stated: nothing in the sources read gives
+# a number that differs from the 1944 table with a source (docs/32 §2), so none is changed.
+
+[doctrine.us]
+name = "US 1943 (South Pacific)"
+# Scouts move ahead of the squad in the approach, and form a team of their own (Able).
+scouts_lead = true
+scout_team = true
+support_standoff_m = { value = 250.0, unit = "m", grade = "D", source = "distance of the platoon's base of fire from the objective, estimate" }
+squad_frontage_m = { value = 70.0, unit = "m", grade = "D", source = "frontage of one squad in a platoon defence, estimate" }
+base_displace_m = { value = 100.0, unit = "m", grade = "D", source = "the base of fire displaces when its leader is this far ahead; estimate" }
+react_range_m = { value = 300.0, unit = "m", grade = "D", source = "a squad reacts to a visible enemy within the riflemen's opening range; estimate" }
+# Among his squads, just behind the centre of their leaders, where he can see and signal to all
+# of them.
+leader_place = { kind = "behind", value = 10.0, unit = "m", grade = "C", source = "FM 7-10 (1944): the platoon leader places himself where he can best control the platoon" }
+gunner_slot = [{ role = "AutoRifleman", slot = "last" }]
+# Hand grenades lying down and standing, m (the kernel's limits are ~18 / 33); entry grenades
+# from at most 25 m (the Mk II and the M24 were thrown 30-35 m standing, docs/03 row 25; an
+# aimed throw into a 1.2 m cut from behind cover is shorter).
+prone_throw_m = { value = 17.0, unit = "m", grade = "D", source = "farthest doctrinal throw lying down, short of the ~18 m limit; estimate" }
+standing_throw_m = { value = 32.0, unit = "m", grade = "D", source = "farthest doctrinal throw standing, short of the 30-35 m reach (docs/03 row 25); estimate" }
+entry_throw_m = { value = 25.0, unit = "m", grade = "D", source = "farthest aimed entry grenade into a cut from behind cover; estimate" }
+# Reaction to an enemy grenade (see [doctrine.us.incoming_react_s] below).
+# Fear lengthens it: at full stress the reaction is this fraction longer (startle, freezing;
+# choice reaction times rise under threat). Grade D.
+incoming_stress_k = { value = 0.5, unit = "1", grade = "D", source = "slowing of choice reaction under acute stress; estimate" }
+# He runs for cover (round a traverse, behind a bank) only if it is this close: ~4 m crouched
+# at the rush is ~1.6 s, about what is left of the fuse once a grenade is down. Farther, he
+# drops where he is.
+incoming_escape_m = { value = 4.0, unit = "m", grade = "D", source = "crouched rush ~2.5 m/s against ~2 s of fuse left after landing; estimate" }
+# He acts on a grenade within this distance of him (the Mk II and M24 bursts kill within ~5 m
+# and wound to ~10-15 m, docs/03 row 25).
+incoming_danger_m = { value = 10.0, unit = "m", grade = "D", source = "casualty radius of a defensive hand grenade ~10 m, docs/03 row 25; estimate" }
+
+# Range at which a man opens fire on his own initiative: [attacking or moving, defending]. Fire
+# at will: the MG opens at long range, the BAR at 400 m, the riflemen at 300 m.
+[doctrine.us.open_range_m]
+unit = "m"
+grade = "D"
+source = "opening ranges by weapon under fire at will, estimate"
+rifle = [300.0, 300.0]
+carbine = [200.0, 200.0]
+smg = [100.0, 100.0]
+lmg = [400.0, 400.0]
+gpmg = [500.0, 600.0]
+pistol = [30.0, 30.0]
+grenade = [0.0, 0.0]
+
+# Longest range at which the weapon is used at all (return fire, suppression).
+[doctrine.us.max_range_m]
+unit = "m"
+grade = "D"
+source = "longest range of use by weapon, estimate"
+rifle = 500.0
+carbine = 250.0
+smg = 150.0
+lmg = 600.0
+gpmg = 1000.0
+pistol = 40.0
+grenade = 0.0
+
+# Interval between trigger pulls or bursts: [aimed fire at a contact, area fire]. Sustained
+# aimed rates from the 1944 manuals (M1 semi-automatic faster than the Kar 98k bolt); MG bursts
+# every 2-3 s in sustained fire.
+[doctrine.us.fire_interval_s]
+unit = "s"
+grade = "D"
+source = "sustained rates of fire from the 1944 manuals, estimate"
+rifle = [2.0, 4.0]
+carbine = [2.0, 4.0]
+smg = [1.5, 3.0]
+lmg = [2.5, 3.5]
+gpmg = [2.0, 2.5]
+pistol = [2.0, 4.0]
+grenade = [8.0, 8.0]
+
+# Rounds per trigger pull [least, most], drawn uniformly: BAR 3-7, MG 5-10, SMG 3-5, single
+# shots otherwise.
+[doctrine.us.burst]
+unit = "rounds"
+grade = "D"
+source = "burst lengths taught for automatic weapons, estimate"
+rifle = [1, 1]
+carbine = [1, 1]
+smg = [3, 5]
+lmg = [3, 7]
+gpmg = [5, 10]
+pistol = [1, 1]
+grenade = [1, 1]
+
+# Latency to start a drill step after its cue: green 3-8 s, trained 1-3 s, veteran 0.5-2 s.
+[doctrine.us.signal_latency_s]
+unit = "s"
+grade = "D"
+source = "docs/04 §6.4"
+green = [3.0, 8.0]
+trained = [1.0, 3.0]
+veteran = [0.5, 2.0]
+
+# Green men bunch at 0.4-0.6 of the doctrinal interval, trained keep 0.8-1.0, veterans 1.0;
+# midpoints taken.
+[doctrine.us.interval_kept]
+unit = "fraction of the ordered interval"
+grade = "D"
+source = "docs/04 §6.4, after Marshall and Rowland"
+green = 0.5
+trained = 0.9
+veteran = 1.0
+
+# An enemy grenade seen coming down, seen lying, heard landing or shouted by a comrade
+# (FM 21-100, 1941, and FM 23-30, 1944: at "Grenade!" men drop flat or get out of the bay; a
+# trench is traversed so that one grenade or shell clears one bay; FM 23-30 wording not
+# checked, grade C for the practice). Time from taking it in to acting: decision time for an
+# unexpected hazard, ~0.7 s when it is expected and ~1.25-1.5 s when it is a surprise (Green
+# 2000, "How long does it take to stop?", Transportation Human Factors 2(3), driver
+# perception-brake times; grade B there, D carried over to a man in a fight), green men slower
+# and more apt to freeze. The fall to the ground (~0.5 s) is not added: the kernel applies a
+# posture change at once and the half-second perception step stands in for it.
+[doctrine.us.incoming_react_s]
+unit = "s"
+grade = "D"
+source = "Green 2000 perception-reaction times (expected ~0.7 s, surprise ~1.5 s), carried over; estimate"
+green = [1.0, 2.5]
+trained = [0.7, 1.6]
+veteran = [0.5, 1.2]
+
+# Throwing the grenade back (or kicking it into a sump) is known from memoirs and Medal of
+# Honor citations but no rate is published: not modelled.
+
+# Whistle codes: blasts and the command each stands for.
+[doctrine.us.signals]
+whistle = [[1, "OpenFire"], [2, "Advance"], [3, "CeaseFire"], [4, "ShiftFire"], [5, "Rally"]]
+# Pyrotechnic signals (ground signal star clusters and parachutes, M17-M22 rifle-grenade or
+# M8 pistol): their meanings were set by the regiment's signal operation instructions; "lift or
+# shift supporting fire" was one of the standing ones (FM 7-10, 1944, and FM 24-5, read
+# secondhand; grade C for the practice, D for the code). 10 = the star the SOI gave for it.
+flare = [[10, "ShiftFire"]]
+
+# The rifle company commander's judgement (rb-doctrine `company`, docs/16 §3.1). FM 7-10,
+# Rifle Company, Rifle Regiment (1942, 1944 changes): the company attacks with two rifle platoons
+# in the assault echelon and one in support, the light machine guns and mortars of the weapons
+# platoon as its base of fire; the support platoon is the commander's means to exploit the
+# success of an assault platoon, to envelop a flank, or to protect a flank, and is not
+# committed frontally to reinforce a failure; a stopped attack is resumed after reorganisation
+# and fire preparation, by manoeuvre round the resistance where the ground allows (FM 7-10
+# 1942, the attack; FM 100-5, 1944, envelopment preferred to frontal attack; grade C for the
+# principles, paragraphs not checked). Numbers are grade D estimates; they differ from the
+# German only where the doctrine reads differently: a covered approach is sought sooner (the
+# US manuals put envelopment first: flank_gain 0.7), and the attack is renewed twice, not
+# held after the third (attempts 3 as the German, by default; no source for more).
