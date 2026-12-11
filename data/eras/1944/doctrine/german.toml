@@ -15,7 +15,7 @@ leader_place = { kind = "ahead_of_front", value = 10.0, unit = "m", grade = "C",
 gunner_slot = [{ role = "MgGunner", slot = "centre_plus_1" }]
 
 [doctrine.german.open_range_m]
-rifle = [200.0, 200.0] # riflemen hold their fire and let the MG lead
+rifle = [300.0, 457.0] # attacking: kept at the US value (no source read); defending: H.Dv. 130/2a para 282, fire on the Gruppenfuehrer's order, examples at Visier 400-450 (B, docs/42 §10; ledger I23, docs/31 §8.4)
 
 [doctrine.german.fire_interval_s]
 rifle = [3.0, 5.0] # Kar 98k bolt action

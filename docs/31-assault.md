@@ -753,3 +753,31 @@ held out: not looked at by I4), Lanzerath and Omaha would test:
 - **Fratricide from a base of fire on its own closing section**: §8.2's traverse rule passes over a
   part with friends in it (`clearing::endangers`), but only for friends the gunner believes are
   there; the 12 m case is a belief or a check-order fault, to trace.
+
+### 8.4 Rifle opening ranges (I23) retried after the checked rule: set
+
+The same values as §7.9 (`open_range_m.rifle` = [300, 457] for US and German 1944), on top of
+847f256 (v4), `validate --runs 8` seeds 1-8, without -> with:
+
+| scenario | band | without | with |
+|---|---|---|---|
+| lanzerath | frontal assaults fail (0.8-1) | 1.00 | 0.88 ok |
+| lanzerath | attacker/defender losses (4-100) | 5.27 | 5.72 |
+| lanzerath | US incap frontal phase (0-1, held out) | 5.50 MISS | 5.75 MISS |
+| lanzerath-real | frontal assaults fail | 1.00 | 1.00 |
+| lanzerath-real | losses ratio | 9.65 | 10.27 |
+| lanzerath-real | US incap frontal (held out) | 2.12 MISS | 1.88 MISS |
+| omaha-dog-white | platoon incapacitated wall to crest (0-6) | 9.25 MISS | **5.12 ok** |
+| omaha-dog-white | half at the bluff foot (600-1800 s) | 891 | 960 |
+| hedgerow | (no band status moved) | ratio 5.6 | 4.3 |
+
+No band lost; one gained. With the checked rule a Fallschirmjäger section stopped by fire at long
+range stays down and reports instead of pressing on, and one seed in eight takes the position
+(0.88, inside 0.8-1) where §7.9 had one in four. Set in data/eras/1944/doctrine us.toml and
+german.toml (ledger I23 sourced). The German attacking value stays at 300 m (no source read).
+Napoleonic fingerprint (maida-1806, quatre-bras-1815, hougoumont-1815-wall, seed 1, 600 s, 847f256
+v4 vs 1df0920): IDENTICAL 3 of 3, so the Napoleonic packs are left out of the panel.
+
+Not covered: anti-tank weapons. Their opening range is `anti_tank.at_fire_m` (90 m, us.toml, read
+by rb-doctrine `tank.rs` l.1100), not this table; La Fière's first round at 181 m (held-out band
+25-60 m) comes by another path, to trace (§8.5).

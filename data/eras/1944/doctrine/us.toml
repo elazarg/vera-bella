@@ -42,8 +42,8 @@ incoming_danger_m = { value = 10.0, unit = "m", grade = "D", source = "casualty 
 [doctrine.us.open_range_m]
 unit = "m"
 grade = "D"
-source = "opening ranges by weapon under fire at will, estimate"
-rifle = [300.0, 300.0]
+source = "opening ranges by weapon under fire at will, estimate; rifle defending: FM 7-10 (1942) para 76a, the defence opens within effective rifle range, 500 yd = 457 m (B, docs/42 §10; ledger I23, docs/31 §8.4)"
+rifle = [300.0, 457.0]
 carbine = [200.0, 200.0]
 smg = [100.0, 100.0]
 lmg = [400.0, 400.0]
