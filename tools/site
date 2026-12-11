@@ -53,13 +53,14 @@ Subcommands:
                the segment --from-frame (old map) lands on the direction of --to-frame (new
                map), first point on first point, lengths kept (a length mismatch is reported).
                --mirror flips the side to the left of the segment. Rewritten: at, toward,
-               alert_toward, pos, obj, to, from, target, objective, trace, place, [points]
-               entries, numeric facings ({ rad } too), wind (rotated), and `where`/`height`
+               alert_toward, pos, obj, to, from, target, objective, trace, place, rally,
+               phase_line, shift, via, on_line (plan tasks and triggers), [points] entries, numeric facings ({ rad } too), wind (rotated), and `where`/`height`
                formulas (x and y replaced by the inverse map, so they stay exact). Not touched:
                sizes (size_m, frontage_m, widths, depths). Flagged for the author: named compass
                facings ("south" changes meaning; --facings-to-degrees replaces them), to_x/to_y,
                x_min..y_max limits, ports, zigzags (they run along x), crossings when mirrored
-               (their side is to the left), sun.north_deg, and map size.
+               (their side is to the left), sun.north_deg, and map size. Any other [x, y] pair
+               left in the file is reported with its key (a coordinate key the tool missed).
 """
 import argparse
 import math
@@ -525,7 +526,14 @@ def cmd_dead_ground(g, a):
 # ---------------------------------------------------------------------------------------------
 # carry
 
-POINT_KEYS = ("alert_toward", "toward", "at", "pos", "obj", "to", "from", "target", "objective", "trace", "place")
+# Every key whose value is a map point or a list of points (crates/data/src/scenario.rs: point_at,
+# opt_point, points, line; scenario_eng.rs; docs/11 §2): keep in step with the parser. The check
+# after the carry reports any [x, y] pair left in the file under another key.
+POINT_KEYS = ("alert_toward", "toward", "at", "pos", "obj", "to", "from", "target", "objective", "trace", "place",
+              "rally", "phase_line", "shift", "via", "on_line")
+NOT_POINT_KEYS = {"size_m": "the map's size", "wind": "a vector (rotated)", "optics": "a sight's magnification and field",
+                  "origin": "an elevation file's corner", "centre": "latitude, longitude",
+                  "gaps": "an obstacle's gaps: distance along it and width (kept by a rigid map)"}
 NUM = r"-?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?"
 FLAG_KEYS = ("to_x", "to_y", "x_min", "x_max", "y_min", "y_max", "ports", "zigzag", "north_deg", "size_m")
 
@@ -679,7 +687,22 @@ def carry_text(text, rig, facings_to_degrees, notes):
     if rig.sg < 0:
         for e in re.finditer(r"(?<![A-Za-z0-9_])crossing\s*=", m):
             notes.append(f"line {lineno(e.start())}: crossing: mirrored, its counted side (left of from->to) is now the other side: swap from and to")
-    edits.sort()
+    # the check: any [x, y] pair of numbers in the code that no rewrite touched, by its key
+    done = [(s0, s1) for s0, s1, _ in edits]
+    for p in re.finditer(r"\[\s*(" + NUM + r")\s*,\s*(" + NUM + r")\s*\]", m):
+        if any(s0 <= p.start(1) < s1 for s0, s1 in done):
+            continue
+        if re.match(r"\s*,\s*" + NUM, m[p.end(2):]):
+            continue  # a longer list of numbers, not a pair
+        key = None
+        for kk in re.finditer(r"([A-Za-z_][A-Za-z0-9_]*)\s*=", m[max(0, p.start() - 400):p.start()]):
+            key = kk.group(1)
+        if key == "wind":
+            continue
+        if key in NOT_POINT_KEYS:
+            continue
+        notes.append(f"line {lineno(p.start())}: [x, y] under `{key}` NOT CARRIED: a coordinate key the tool does not know? carry it by hand and tell the kit's owner")
+    edits = sorted(set(edits))  # a [points] entry named like a point key (objective) is found twice
     for k in range(1, len(edits)):
         if edits[k][0] < edits[k - 1][1]:
             sys.exit(f"site: overlapping rewrites at line {lineno(edits[k][0])}: carry by hand there")
