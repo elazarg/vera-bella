@@ -152,6 +152,7 @@ function specOf(v) {
   else if (/\bcenturion\b/.test(t)) Object.assign(S, { kind: 'centurion', paint: 'stone', f: c + 0.58 * v.hull.height_m, wheels: { n: 6, r: 0.33 }, skirts: true, tur: TUR.centurion, gun: { len: L * 0.47, r: 0.06, collar: 0.36 } });
   else if (/\bt[- ]?55\b/.test(t)) Object.assign(S, { kind: 't55', paint: 'olive', f: c + 0.51 * v.hull.height_m, wheels: { n: 5, r: 0.37 }, tur: TUR.t55, gun: { len: L * 0.50, r: 0.055, collar: 0.85 } });
   else if (/\bt[- ]?62\b/.test(t)) Object.assign(S, { kind: 't62', paint: 'sage', f: c + 0.51 * v.hull.height_m, wheels: { n: 5, r: 0.37 }, tur: TUR.t62, gun: { len: L * 0.55, r: 0.06, collar: 0.59 } });
+  else if (/\bm(ar)?k\.? ?(i|ii|iii|iv|v)\b/.test(t) && !v.turret) Object.assign(S, { kind: 'rhomboid', paint: 'solomon', skirts: false, gun: { len: 1.75, r: 0.04, brake: '' } }); // rhomboid tanks of 1916-18 (models.js rhomboid)
   if (isGun(v)) Object.assign(S, { kind: 'atgun', paint: v.side === 1 ? 'dg' : 'od', tur: null, skirts: false }); // towed gun (js/atguns.js)
   if (!v.turret) S.tur = null;
   const f = S.f, hi = hw - S.tw, R = (z, xf, xr, w, cf = 0, cr = 0) => [z, xf, xr, w, cf, cr];
@@ -200,14 +201,14 @@ const ap = (A, p) => [A[0] * p[0] + A[1] * p[1] + A[2] * p[2] + A[3], A[4] * p[0
 const an = (A, n) => { const x = A[0] * n[0] + A[1] * n[1] + A[2] * n[2], y = A[4] * n[0] + A[5] * n[1] + A[6] * n[2], z = A[8] * n[0] + A[9] * n[1] + A[10] * n[2], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
 const col4 = A => new Float32Array([A[0], A[4], A[8], 0, A[1], A[5], A[9], 0, A[2], A[6], A[10], 0, A[3], A[7], A[11], 1]); // 3x4 row-major -> 4x4 column-major
 
-// Paint by nation; scheme 1: three-tone over dark yellow, 2: winter whitewash.
+// Paint by nation; scheme 1: three-tone over dark yellow, 2: winter whitewash, 3: Solomon's four colours (1916).
 const PAINT = {
-  od: [0.3, 0.31, 0.2], dg: [0.6, 0.52, 0.35],
+  od: [0.3, 0.31, 0.2], dg: [0.6, 0.52, 0.35], solomon: [0.56, 0.52, 0.42],
   stone: [0.44, 0.42, 0.32], olive: [0.29, 0.34, 0.23], sage: [0.34, 0.37, 0.27],
 };
 function paintOf(k, S, st, t) {
   const first = prep().stateAt[k];
-  let scheme = S.paint === 'dg' ? 1 : 0;
+  let scheme = S.paint === 'dg' ? 1 : S.paint === 'solomon' ? 3 : 0;
   if (BIO.snow && h2(k, 21) < 0.7) scheme = 2;
   const burn = st.destroyed ? 1 : st.burning ? clamp((t - first[2]) / 25, 0, 1) : 0;
   return { col: PAINT[S.paint] || PAINT.od, scheme, burn, ko: st.ko && !burn ? 0.35 : 0 };
@@ -382,7 +383,8 @@ function lastShot(k, t, mount) {
 function muzzleOf(v, S, fr, m, k) {
   const mt = (v.mounts || [])[m];
   if (!mt) return ap(fr.H, [S.L / 2, 0, S.T]);
-  if (mt[3] === 'gun') { const g = model(k).gun; return ap(fr.G, [g.len + (g.brake === 'double' ? 0.4 : 0), 0, 0]); }
+  if (mt[3] === 'gun') { const md = model(k), g = md.gun; if (md.rhomboid && Math.abs(md.gunAt[1] - mt[2][1]) > 0.3) return ap(fr.H, [mt[2][0] + g.len, mt[2][1], mt[2][2]]); // a fixed sponson gun
+    return ap(fr.G, [g.len + (g.brake === 'double' ? 0.4 : 0), 0, 0]); }
   const A = mt[1] === 'Turret' && fr.Tm ? fr.Tm : fr.H;
   return ap(A, [mt[2][0] + 0.15, mt[2][1], mt[2][2]]);
 }

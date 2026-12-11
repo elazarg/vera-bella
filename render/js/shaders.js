@@ -495,9 +495,17 @@ void main(){
       float a = vn(tp*0.9 + 3.7) + 0.25*vn(tp*3.1), b = vn(tp*0.8 + 41.2) + 0.25*vn(tp*2.7 + 9.0);
       alb = mix(alb, vec3(0.25,0.29,0.17), smoothstep(0.78,0.86,a)*0.9);
       alb = mix(alb, vec3(0.36,0.22,0.14), smoothstep(0.8,0.88,b)*0.85);
-    } else if (kind > 1.5) { // winter whitewash over the base, worn and streaked
+    } else if (kind > 1.5 && kind < 2.5) { // winter whitewash over the base, worn and streaked
       float w = vn(tp*1.7) + 0.3*vn(vec2(tp.x*6.0, tp.y*0.8));
       alb = mix(alb, vec3(0.84,0.85,0.82), smoothstep(0.35,0.5,w)*0.9);
+    } else if (kind > 2.5) { // Solomon's scheme (1916): large hand-painted patches of brown, green and
+      // pale stone over the base, each edged with a dark line
+      float a = vn(tp*0.55 + 7.1) + 0.2*vn(tp*2.3), b = vn(tp*0.5 + 23.4) + 0.2*vn(tp*2.1 + 4.0);
+      alb = mix(alb, vec3(0.38,0.27,0.17), step(0.62, a));
+      alb = mix(alb, vec3(0.3,0.34,0.21), step(0.62, b)*(1.0 - step(0.62, a)));
+      alb = mix(alb, vec3(0.66,0.62,0.52), step(b, 0.33)*(1.0 - step(0.62, a)));
+      float edge = min(min(abs(a - 0.62), abs(b - 0.62)), abs(b - 0.33));
+      alb = mix(alb, vec3(0.08,0.07,0.06), (1.0 - smoothstep(0.0, 0.022, edge))*0.85);
     }
     float m1 = vn(tp*7.0), m2 = vn(tp*23.0);
     alb *= 0.9 + 0.12*m1 + 0.06*m2;                                         // uneven paint

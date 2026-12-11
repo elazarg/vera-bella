@@ -5,7 +5,7 @@
 //   turret (turret frame: from the ring on the hull roof, turned with the turret)
 //   gun    (gun frame: from the mount, x along the bore; recoils)
 // Vehicle types with custom models include the Sherman, Pz.Kpfw. IV, Panther, StuG III,
-// Centurion, T-55 and T-62. The geometry is generated from replay dimensions and visual presets.
+// Centurion, T-55 and T-62, and the rhomboid tanks of 1916-18 (Mark I). The geometry is generated from replay dimensions and visual presets.
 import { MeshBuilder, Rx, Ry, Rz, T, add, freeVAO, meshVAO, mul34 } from './mesh.js';
 import { h2 } from './math.js';
 import { buildGunModel } from './atguns.js';
@@ -575,6 +575,69 @@ function postwarTank(H, Tu, v, S, close) {
   return { gunAt, gun: S.gun, hz, hullZ: S.T, casemate: false };
 }
 
+// ---------------------------------------------------------------------------------------------
+// Rhomboid tank of 1916-18 (British Mark I-V): no turret; the tracks run right round a rhomboid
+// side frame from the raised front horn over the roof to the tail; a sponson on each side with a
+// 6-pdr (male) or machine guns (female), the driver's cab at the front of the roof, the
+// anti-grenade ridge frame, and (Mark I) the steering tail with two wheels. Sized from the replay:
+// hull length (without the tail), width over the sponsons, height; the sponson guns from the
+// replay's mounts (the first gun mount is the gun mesh that recoils; the others are fixed).
+function rhomboid(H, v, k) {
+  const L = v.hull.length_m, W = v.hull.width_m, Tz = v.hull.clearance_m + v.hull.height_m, hl = L / 2, hw = W / 2;
+  const mounts = v.mounts || [], guns = mounts.filter(m => m[3] === 'gun');
+  const male = guns.length > 0, mk1 = /\bm(ar)?k\.? ?i\b/.test((v.type + ' ' + v.name).toLowerCase());
+  const tw = 0.52, yo = Math.min(hw - 0.45, 1.6), yi = yo - tw, th = 0.06, r = 0.42;
+  // the track loop: front horn, the short run on the ground, the rear, the level top run
+  const C = [{ x: hl - r - 0.02, z: Tz * 0.78 - 0.1, r }, { x: hl - L * 0.33, z: 0.3 + th, r: 0.3 },
+    { x: -hl + L * 0.27, z: 0.3 + th, r: 0.3 }, { x: -hl + 0.68, z: Tz * 0.62, r: 0.62 }, { x: -hl + 1.4, z: Tz - 0.55 - th, r: 0.55 }, { x: hl - 1.3, z: Tz - 0.55 - th, r: 0.55 }];
+  for (const sd of [1, -1]) belt(H, C, sd > 0 ? yi : -yo, sd > 0 ? yo : -yi, th, 14);
+  // the side frames inside each track loop (the loop's centres, a little in), and the body between
+  const frame = [[C[0].x + 0.12, C[0].z + 0.25], [C[0].x + 0.18, C[0].z - 0.2], [C[1].x, C[1].z - 0.05], [C[2].x, C[2].z - 0.05], [C[3].x - 0.4, C[3].z - 0.1], [C[3].x - 0.25, C[3].z + 0.4], [C[4].x, C[4].z + 0.28], [C[5].x, C[5].z + 0.28]];
+  paint(H);
+  for (const sd of [1, -1]) H.prismY(frame, sd > 0 ? yi + 0.02 : -yo + 0.04, sd > 0 ? yo - 0.04 : -yi - 0.02, P9);
+  const bodyTop = Tz - 0.42;
+  H.prismY([[C[0].x - 0.1, bodyTop - 0.5], [C[1].x + 0.2, 0.55], [C[2].x - 0.2, 0.55], [C[3].x - 0.1, C[3].z], [C[4].x, bodyTop], [C[5].x - 0.2, bodyTop]], -yi - 0.03, yi + 0.03, P8);
+  // the cab: commander and driver behind their visors
+  const cx0 = hl - 1.95, cx1 = hl - 1.15;
+  block(H, bodyTop - 0.1, Tz, z => [cx1 - (z - bodyTop) * 0.15, cx0, 0.72], P1, 0.03);
+  H.mat(1); for (const y of [-0.38, 0.38]) H.box(cx1 - (Tz - 0.3 - bodyTop) * 0.15 - 0.005, cx1 - (Tz - 0.3 - bodyTop) * 0.15 + 0.01, y - 0.14, y + 0.14, Tz - 0.33, Tz - 0.25, DARK, 0);
+  // roof: hatch, exhaust, the anti-grenade frame (timber ridge with netting, Mark I at Flers)
+  paint(H); H.box(-1.0, -0.3, -0.35, 0.35, bodyTop, bodyTop + 0.08, P8, 0.01);
+  H.mat(1); H.tube([-1.5, 0.25, bodyTop], [-1.5, 0.25, bodyTop + 0.35], 0.07, 0.07, 8, DARK);
+  if (mk1) {
+    const rz = bodyTop + 0.75, x0 = cx0 - 0.05, x1 = -hl + 1.2;
+    H.mat(6);
+    H.tube([x0, 0, rz], [x1, 0, rz], 0.04, 0.04, 6, WOOD);
+    for (const x of [x0, (x0 + x1) / 2, x1]) for (const sd of [1, -1]) H.tube([x, 0, rz], [x, sd * yi * 0.95, bodyTop + 0.02], 0.03, 0.03, 6, WOOD);
+    H.mat(1);
+    for (const sd of [1, -1]) { const NET = [0.2, 0.2, 0.19]; H.quad([x0, 0, rz - 0.01], [x1, 0, rz - 0.01], [x1, sd * yi * 0.95, bodyTop + 0.01], [x0, sd * yi * 0.95, bodyTop + 0.01], NET); }
+  }
+  // sponsons, on the outside of the track frames
+  const sx0 = -1.35, sx1 = 1.55, sz0 = 0.55, sz1 = Math.min(Tz - 0.6, 1.9);
+  for (const sd of [1, -1]) {
+    paint(H);
+    const a = sd > 0 ? yo - 0.05 : -hw + 0.12, b = sd > 0 ? hw - 0.12 : -yo + 0.05;
+    H.prismY([[sx0, sz0], [sx1, sz0], [sx1 + 0.25, (sz0 + sz1) / 2], [sx1, sz1], [sx0, sz1], [sx0 - 0.2, (sz0 + sz1) / 2]], a, b, P1);
+    const e = sd * (hw - 0.12), f = sd * hw; // the bevelled outer face
+    H.prismY([[sx0 + 0.1, sz0 + 0.15], [sx1 - 0.05, sz0 + 0.15], [sx1 + 0.1, (sz0 + sz1) / 2], [sx1 - 0.05, sz1 - 0.15], [sx0 + 0.1, sz1 - 0.15], [sx0 - 0.05, (sz0 + sz1) / 2]], Math.min(e, f), Math.max(e, f), P9);
+    H.mat(1); H.box(sx0 + 0.2, sx0 + 0.75, sd * (hw - 0.005) - 0.01, sd * (hw - 0.005) + 0.01, sz0 + 0.1, sz1 - 0.2, DARK, 0); // the door
+    for (const m of mounts) { if (Math.sign(m[2][1]) !== sd) continue; const [mx, my, mz] = m[2];
+      if (m[3] === 'gun') { H.mat(0, 1); H.tube([mx - 0.25, sd * (hw - 0.1), mz], [mx + 0.25, sd * (hw - 0.1), mz], 0.26, 0.26, 14, P9, { rings: [[0, 0.18], [0.3, 0.27], [0.7, 0.27], [1, 0.2]] }); }
+      else { H.mat(1); H.push(T(mx, sd * hw, mz)); mg(H, 0.55, 0.035, DARK); H.pop(); } }
+  }
+  // the fixed guns (all but the first, which is the gun mesh)
+  const gun = { len: 1.75, r: 0.04, brake: '' }, g0 = guns[0];
+  for (const m of guns.slice(1)) { H.push(T(m[2][0], m[2][1], m[2][2])); gunTube(H, gun); H.pop(); }
+  // the steering tail of the Mark I: a boom and two wheels behind the hull
+  if (mk1) {
+    const tx = -hl - 1.55, rw = 0.68; paint(H);
+    for (const sd of [1, -1]) H.tube([-hl + 0.6, sd * 0.45, 1.25], [tx, sd * 0.45, rw], 0.08, 0.07, 8, P8);
+    H.tube([tx, -0.75, rw], [tx, 0.75, rw], 0.06, 0.06, 8, P8);
+    for (const sd of [1, -1]) wheel(H, tx, rw, rw, sd * 0.42, sd * 0.68, 'steel', 18);
+  }
+  return { gunAt: g0 ? g0[2] : [sx1, hw - 0.1, (sz0 + sz1) / 2], gun, hz: {}, hullZ: Tz, casemate: true, rhomboid: true };
+}
+
 // Any other type: bevelled boxes with tracks and wheels inside the replay's boxes.
 function generic(H, Tu, v, k) {
   const L = v.hull.length_m, W = v.hull.width_m, c = v.hull.clearance_m, Tz = c + v.hull.height_m, hl = L / 2, hw = W / 2;
@@ -630,6 +693,7 @@ function buildModel(v, k, S, gearCache, close = false) {
   else if (S.kind === 'pz4') info = pz4(H, Tu, v, k, ger, gearCache);
   else if (S.kind === 'panther') info = panther(H, Tu, v, k, ger, gearCache);
   else if (S.kind === 'stug') info = stug(H, v, k, ger, gearCache);
+  else if (S.kind === 'rhomboid') info = rhomboid(H, v, k);
   else if (S.kind === 'atgun') info = buildGunModel(H, v); // towed gun: upper carriage (js/atguns.js)
   else if (isPostwarTank(S)) info = postwarTank(H, Tu, v, S, close);
   else info = generic(H, Tu, v, k);
