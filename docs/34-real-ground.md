@@ -546,3 +546,73 @@ grade = "D"
 ```
 
 First result: §9.3 (below), written after the runs.
+
+### 9.3 First result (rev 8fd89b0; written after the runs)
+
+Run with `RB_WIP=1` on a copy of `data/eras/1973` at 8fd89b0 with the bands of §9.2 appended
+(`--pack`): two logged runs (seeds 1, 2; rbq 4276, 4277) and `validate --runs 2` on seeds 1-8
+(queued). `valley-of-tears` beside it (below the table).
+
+| band | `valley-of-tears-crisis` | `valley-of-tears` | band | status (crisis) |
+|---|---|---|---|---|
+| defender_holds | 0.00 (both runs: ridge lost at 64 s, 90 s) | 0.75 | 0.75-1 | miss |
+| defender_vehicles_lost | 14.5 (14, 15 of 15) | 11.75 | 5-15 | ok (at the top: the whole 77th) |
+| attacker_vehicles_lost (of 60) | 12.0 (9, 15) | 28.5 | 20-45 | miss |
+| vehicle_exchange_ratio | 0.8 (0.6, 1.0) | 2.43 | 2-6 | miss |
+| defender_kill_range_p50 | 380, 480 m | 1,428 m | 300-915; 100-915 after B2 | ok (both) |
+| defender_kill_range_p10 (new) | 305, 323 m | not reported | 0-300 | miss (just) |
+
+Seeds 1-2 from the logged runs; `valley-of-tears` from the panel baseline
+`docs/panel/baseline-223d1aa-no-napoleonic.json` (seeds 1-4, no change to either file or the rules
+between 223d1aa and 8fd89b0). Seeds 3-8 were queued as `validate` chunks; their figures are added
+below if the queue reaches them.
+
+**What happens.** Every run ends in 1-1.5 min, with the ridge lost: the end rule "Syrians within
+400 m of the ridge and no Israeli tank within 900 m of it" fires when the last of the 77th's 15
+Centurions is knocked out (seed 1 at 64 s, seed 2 at 90 s). The first shot is at 5 s (77th 11 at 343 m). In those
+90 s the Syrians knock out 14-15 Centurions at 300-1,200 m (median perforation range 650-750 m)
+for 9-15 of their own (Israeli perforations at 300-1,140 m, median 380-480 m). Ben-Hanan's 13 never
+move (their order is at 660 s).
+
+- *Do the 77th reach their ramps?* No. Of 30 tank-runs, 18 moved under 50 m from their start
+  (365 m behind the ramp); the farthest got to 13 m of its ramp (77th 15, seed 1, the one tank the
+  Syrians could not see at the start, `site report`). The doctrine halts a tank that has armour
+  inside `position_first_m` (600 m, Israel) to lay and fire where it stands, so with the Syrian
+  first echelon at 46-500 m from the ridge every Centurion stops in the open of the "ploughed field"
+  and fights from there, in view of 20-30 Syrian guns. This is the first item of §9.2's "what would
+  count against the rules", found in every run.
+- *The Syrians.* They start on the forward slope below the ridge crest (each 46-914 m in front of
+  its objective on the ramp line); all 60 assault at once. Nothing stops them: no Syrian crew is
+  shaken in 90 s (the nerve summary: shaken 0 %, pinned 15-22 %).
+- *Against the account.* The sources' crisis has the 77th move up, take the ramps again and fight
+  from hull-down at 50-1,000 yd, with Syrian tanks among and past the ramps, for some 30 min until
+  Ben-Hanan's strike; the line holds with 7-15 tanks left. Here the brigade is gone in 90 s and the
+  Syrians lose fewer than the Israelis.
+
+**What is missing in the rules (general mechanisms, not this battle).**
+1. *Going up to a fire position under fire.* A tank ordered to a defend position that it can reach
+   in under a minute should go there (to hull-down) rather than halt and lay in the open; the
+   present rule (`position_first_m`: lay when armour is near) is right for a tank already in its
+   position or caught on the move far from one, and wrong for the ramp drill that the 1973
+   sources describe (Kahalani: back 300 yd to reload and refuel, then forward onto the ramps). A
+   rule for this: compare the time to the position with the threat's time to engage, or
+   doctrine-level "reoccupy the position" for a defender that has fallen back behind it.
+2. *Gunnery between the two sides.* The Syrian crews (assaulting, quality 0.6/0.6, 4 months)
+   need 3.0-3.3 rounds per vehicle hit at a median 650-750 m; the Israeli crews, halted and
+   laying, 4.3-5.2 at a median 380-480 m (both sides proficiency 0.6, hold 0.8 mrad, as in
+   `valley-of-tears`; the Israelis 12 months' training against 4). The 1973 accounts put the difference in gunnery the other way, and wide
+   (Israeli crews hitting at 1-2 km from the ramps; Syrian fire largely ineffective). Whether the
+   catalogue's crew quality reaches hit probability strongly enough, and how an assaulting crew's
+   fire is degraded, are the general quantities to check (docs/38 §6 saw kill ranges too long in
+   the present slice).
+3. *What the 77th's "back" was for.* The sources put the brigade behind the ramps to reload and
+   refuel between fights; the scenario has no state for "out of the line, resupplying" that is
+   left on a trigger, so it was written as a defend order from the start (format, §9.4).
+
+The claim record's expectations failed in the direction §9.2 named. Nothing in the layout was
+changed after the runs: the Syrian spread (D) is the main layout question, and a layout with the
+Syrians further back (as the present slice) is `valley-of-tears`.
+
+**Band audit B2 (docs/38 §11), applied with the bands' commit:** median perforation range 300-915 ->
+100-915 m; new source strings for the two tank-loss bands (ranges unchanged). No status changes
+(the median here is 380-480 m).

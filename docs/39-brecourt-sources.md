@@ -371,3 +371,91 @@ grade = "C"
 ```
 
 First result: §8.3 (below), written after the runs.
+
+### 8.3 First result (seeds 1-8, rev 8fd89b0, the file as committed there; written after the runs)
+
+Run with `RB_WIP=1 rb run --pack <copy of data/eras/1944 at 8fd89b0 with the bands> --scenario
+brecourt-real --seed N --limit 5400 --log`, seeds 1-8, one log each (rbq jobs 4266-4273); the band
+figures below are the means over those eight runs as the run summary gives them (the queue did not reach the `validate` chunks in time; the run summaries are the same simulation). `brecourt` beside it from the panel baseline `docs/panel/baseline-223d1aa-no-napoleonic.json` (seeds 1-4; no rule or data change between 223d1aa and 8fd89b0 touches either file) and two logged runs at 8fd89b0 (seeds 1-2, rbq 4274-4275: held at 30 min; attacker broken at 18 min, 6 prisoners).
+
+| band | `brecourt-real` | `brecourt` | band | status (real) |
+|---|---|---|---|---|
+| attacker_wins (two or more guns by 90 min) | 0.00 (gun 1 only, in 2 of 8) | 0.00 | 0.5-1 | miss |
+| attacker_incapacitated (of 13) | 7.0 | 8.0 | 1-5 | miss |
+| defender_incapacitated (of 55; `brecourt` of 53) | 18.3 | 11.0 | 15-40 | ok |
+| defender_attacker_losses | 2.6 (ratio of the means; 3.1 the mean of the runs' ratios) | 1.38 | 2-15 | ok |
+| prisoners_taken (new) | 5.0 (0-12) | no band (0 and 6 in seeds 1-2) | 4-15; 3-12 after B2 | ok (both) |
+
+**The fight, from the logs.** Every seed runs the same opening. The two M1919s open on the
+support target at once; the assault team goes down the ditch (its end 49 m from gun 1) and
+throws its first grenades at 77-83 s into the trench's west end, at MG West.
+From there the run is decided in the first five minutes at 0-10 m:
+
+- MG West, in its pit at the hedge corner beside the entry, fires at 0-2 m into the men coming
+  in. Over the eight runs the team's men go down 37 times (a man can go down twice): 10 by the
+  battery HQ (dugout and messengers), 13 by the gun crews, 5 by MG West, 5 by MG East, 4 by the
+  team's own grenades in the trench; 23 of the 37 at under 10 m. Seed 2: MG West downs two of the
+  team by 2:51, the battery commander a third at 75 m, the rest are pinned in the ditch, the
+  battery is never entered, no German is hit, and the US side breaks at 81 min (AttackerBroken).
+- Where the team gets past MG West (seeds 1, 3, 5-8) it bombs along the trench and kills or takes
+  the gunners of gun 1 and the bay of gun 3 (the crews are 4 in a bay, 6 in the trench: the
+  team's grenades and Thompsons at 1-50 m account for 84 of the 88 German downs over the
+  eight runs). Surrenders begin at 2.5-4.5 min (first: MG West's
+  gunner or a gun 3 rifleman) and run to 12 in a run (mean 5.0).
+- The team is spent by 10-16 min: two to five of its six down, the rest pinned or out of
+  grenades; the support teams hit almost nothing (5 hits in 8 runs; the 166 m shot of seed 1 is
+  the only one that downed a man), so nothing keeps the crews of guns 2-4 and MG East down
+  while the team is in the trench. Gun 1 is destroyed with TNT in two runs (seed 7 at 4:59, seed
+  8 at 4:35); no second gun is reached in any run. From 15-20 min to 90 min nothing happens but
+  the deaths of the wounded.
+- The flank pair (Lipton, Ranney) has the first US man hit in five seeds (by MG East in four, at
+  75-80 m, from 2.5 s to 2:45).
+- The manor MG never fires on anyone (no line of sight, as `site sees-line` found before the run).
+- The gunners hit their own gun: the men placed in each bay stand inside the 6 x 2 m footprint of
+  the leFH 18, and 169-351 rounds per run from the crews strike the gun's shield at 0 m. An error
+  of description (§8.4).
+
+**Against the account.** The sources: guns 1 and 2 in ~30 min, gun 3 at ~60 min, little
+resistance at first, 1 killed (Hall; Hill and Wynn), 15-20 Germans killed and 12 prisoners. Here:
+one gun in two runs of eight, never two; US 7.0 of 13 out (the account 2-3), Germans 18 out and 5
+prisoners (in range); the time scale is wrong the other way, all decided by 15 min. Against the
+claim record's expectations: the entry is quicker than in `brecourt` and gun 1 falls (2 of 8
+against 0), German losses are higher (18.3 against ~4-9), US losses are not lower: what
+`brecourt` lost to the Gruppe in its own bay, this one loses to MG West at the entry.
+
+**What would count against the model (from §8.2), as found.**
+1. *Gunners who fight to the last man at arm's length.* Yes in most runs: the crews of guns 1 and
+   3 and the HQ messengers fire at 1-5 m and throw back grenades; men give up only once wounded
+   or alone (the surrender rule acts on the man, not on a crew that has seen the next bay go).
+   The sources' "little initial resistance" from gunners (artillerymen, not infantry, surprised
+   in their pits) has no counterpart: nothing in the rules makes a gun crew less willing to fight
+   at the trench than a rifle squad. General mechanism lacking: the will to fight of rear-arm
+   troops (gunners, signals, HQ) at close quarters, a per-arm or per-training quantity that the
+   1944 pack sets nowhere (quality here is hold 1.3, 4 months, 0.35/0.45, set as for infantry).
+2. *The base of fire unable to keep the MG down.* Yes: 5 hits in 8 runs from two M1919s at
+   145-170 m through the hedge ports, and suppression did not stop MG West or MG East from
+   firing at the team or the flank pair. General mechanism: suppression from a base of fire into
+   a hedge line at 150 m (docs/31 §1's finding on `brecourt`, seen again here on other ground).
+3. *Guns not destroyed when their crews are gone.* Partly: gun 1 is blown in both runs where the
+   charge-carrier reaches it; elsewhere the carriers are down first. No run had an empty gun left
+   standing with a charge-carrier beside it.
+4. *The team stopped at the trench's end by men it cannot see.* Not this time: the team enters in
+   every run but seed 2.
+
+**What would count against the layout.** The fight turns on MG West's place (grade C/D: "at the
+western end of the treeline" [BT], [BoN]); a pit 5 m from the end of the ditch makes the entry a
+duel at 0-2 m, and the sources have Winters' men knock that MG out from the ditch with the first
+fire ([UBM]). The flank pair's place (D) costs a man early in five seeds. The manor MG (D) does
+nothing. These are recorded, not changed (§8.2: no adjustment after results except errors of
+description).
+
+### 8.4 An error of description, and the second result
+
+The four men in each gun's bay were placed at ±1.5 m across and ±1 m along the pit's centre, which
+is inside the 6.0 x 2.0 m hull the catalogue gives the leFH 18: each crew stood in its own gun, and
+its rounds struck the gun's shield at 0 m (169-351 strikes a run). The sources put the crews beside
+their guns in the pits. Corrected in a scratch copy (generator `gen_brecourt2.py`): the four men
+3 m either side of the barrel's line, at the trunnion and 2 m behind it, inside the bay; nothing
+else changed. The second result, on the same seeds:
+
+(queued at the time of writing; added below when the runs are back.)
