@@ -1,0 +1,67 @@
+# What the miss of a held-out band points at (docs/38 §13, task 4): read by `tools/panel` (show,
+# run, diff, rescore), which lists the held-out bands missed grouped by this key after the totals.
+# A band may instead carry `points_at = "..."` in its pack's validation file (rb-data reads bands
+# without rejecting unknown keys; the pack's key wins over this file). This file is for bands in
+# files the panel's owner does not edit. Keys are short names of a general mechanism, not of a
+# battle; the reasons are T1's (docs/38 §12.4), from the runs at 94424fa, not investigated further.
+# Keyed by scenario and label exactly as in the band.
+
+[[band]]
+scenario = "la-fiere"
+label = "la-fiere: range of the first US round to strike a tank, m (mean)"
+points_at = "infantry-at-fire-discipline"   # the bazookas do not hold fire to 40-50 yd; the 57 mm fires first
+
+[[band]]
+scenario = "kommerscheidt"
+label = "kommerscheidt: median range of US rounds through German armour, m"
+points_at = "tank-duel-acquisition"         # the US tanks die before they fight; kills at bazooka range
+
+[[band]]
+scenario = "kommerscheidt-real"
+label = "kommerscheidt-real: median range of US rounds through German armour, m"
+points_at = "tank-duel-acquisition"
+
+[[band]]
+scenario = "lanzerath"
+label = "lanzerath: US incapacitated in the frontal phase (mean)"
+points_at = "attack-culmination"            # a section that cannot advance does not say so and stop
+
+[[band]]
+scenario = "lanzerath-real"
+label = "lanzerath-real: US incapacitated in the frontal phase (mean)"
+points_at = "attack-culmination"
+
+[[band]]
+scenario = "valley-of-tears"
+label = "Valley of Tears: nearest Israeli gun perforation range (m)"
+points_at = "tank-duel-acquisition"         # no kills at the ramps' close range: acquisition and lay under the barrage
+
+[[band]]
+scenario = "little-round-top-1863"
+label = "Alabamians killed (mean)"
+points_at = "wound-lethality"               # killed per man hit 0.40 against 0.2-0.25 for the ball
+
+[[band]]
+scenario = "little-round-top-1863-real"
+label = "Alabamians killed (mean)"
+points_at = "wound-lethality"
+
+[[band]]
+scenario = "little-round-top-1863"
+label = "Alabamians killed and wounded (mean)"
+points_at = "attack-culmination"            # the attackers stay in the fire instead of going back or giving up
+
+[[band]]
+scenario = "little-round-top-1863-real"
+label = "Alabamians killed and wounded (mean)"
+points_at = "attack-culmination"
+
+[[band]]
+scenario = "eagle-troop-73-easting"
+label = "73 Easting: range of Eagle's first round through Iraqi armour, m (mean)"
+points_at = "obscurants-by-sensor"          # the duel opens beyond eye and thermal range in the storm
+
+[[band]]
+scenario = "eagle-troop-73-easting"
+label = "73 Easting: Iraqi vehicle-gun rounds fired (T-72 125 mm and BMP-1 73 mm, mean)"
+points_at = "crews-away-return-fire"        # every crew aboard and firing back; 18 min to first return fire in the record

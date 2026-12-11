@@ -16,6 +16,9 @@ Roles (docs/38 §12): "bands met" is also split by each band's `role` in validat
 held-out (set blind from a source; nothing tuned against it), fitted (a parameter was chosen with
 its value in view), unstated (no role key). validate prints the role after a band's status; a
 panel saved before roles existed shows every band unstated until it is rescored.
+After the totals, `show`, `run`, `diff` (for B) and `rescore` list the held-out bands missed, grouped
+by the mechanism each miss points at: a band's `points_at = "..."` key in the pack's file, else
+docs/panel/points-at.toml (for bands in files the panel's owner does not edit); "(not said)" last.
 
 SOURCE, passed to tools/rbq: --rev REV (resolved to a commit at the start, so every job runs the
 same code while others commit; default HEAD) | --with FILE... (HEAD plus your files).
@@ -397,6 +400,7 @@ def show(res, every=False):
         tot_ok, tot = tot_ok + ok, tot + len(bs)
         print(f"  {p:<10} {'(pack-wide bands)':<26} {'':>4} {ok:>2}/{len(bs):<3}  " + "; ".join(f"{b['label'][:40]} {fmt(b['value'], 0)} [{b['lo']:g}-{b['hi']:g}]" for b in bs if not b["ok"]))
     print(f"  bands met: {tot_ok} of {tot}   ({split(all_bands(res))})")
+    held_out_missed([(s["scenario"], s["bands"]) for s in res["scenarios"]] + [(None, bs) for bs in (res.get("pack_wide") or {}).values()])
 
 
 def all_bands(res):
@@ -410,6 +414,41 @@ def split(bands):
         bs = [b for b in bands if b.get("role") == key]
         out.append(f"{name} {sum(b['ok'] for b in bs)} of {len(bs)}")
     return ", ".join(out)
+
+
+def points_at_map():
+    """(scenario, label) -> the mechanism a band's miss points at: the band's own `points_at` key
+    in a pack's validation files, else docs/panel/points-at.toml ([[band]] scenario, label,
+    points_at: for bands in files the panel's owner does not edit). docs/38 §13."""
+    import tomllib
+    out = {}
+    side = os.path.join(REPO, "docs/panel/points-at.toml")
+    if os.path.exists(side):
+        for b in tomllib.load(open(side, "rb")).get("band", []):
+            out[(b.get("scenario"), b["label"])] = b["points_at"]
+    for f in sorted(glob.glob(os.path.join(REPO, "data/eras/*/*.toml"))):
+        for b in tomllib.load(open(f, "rb")).get("band", []):
+            if isinstance(b, dict) and "points_at" in b and "label" in b:
+                out[(b.get("scenario"), b["label"])] = b["points_at"]
+    return out
+
+
+def held_out_missed(groups):
+    """After the totals: the held-out bands missed, grouped by the mechanism each points at
+    (`points_at`), so a reader sees what the misses ask for. `groups`: [(scenario, bands)]."""
+    pa = points_at_map()
+    held = [(name, b) for name, bs in groups for b in bs if b.get("role") == "held_out"]
+    miss = [(name, b) for name, b in held if not b["ok"]]
+    if not held:
+        return
+    print(f"  held-out bands missed: {len(miss)} of {len(held)}, by the mechanism the miss points at (points_at):")
+    by = {}
+    for name, b in miss:
+        by.setdefault(pa.get((name, b["label"]), "(not said)"), []).append((name, b))
+    for mech in sorted(by, key=lambda m: (m == "(not said)", -len(by[m]), m)):
+        print(f"    {mech} ({len(by[mech])})")
+        for name, b in by[mech]:
+            print(f"        {str(name or '(pack-wide)'):<26} {short(b['label'], name or '')[:52]:<52} {fmt(b['value'], 8)}  [{b['lo']:g}, {b['hi']:g}]")
 
 
 def short(label, scenario):
@@ -491,6 +530,8 @@ def cmd_diff(argv):
     for key, name in ROLES:
         xa, xb = [b for b in ba if b.get("role") == key], [b for b in bb_ if b.get("role") == key]
         print(f"    {name:<9} A {sum(b['ok'] for b in xa)} of {len(xa)} -> B {sum(b['ok'] for b in xb)} of {len(xb)}")
+    print("  B:")
+    held_out_missed([(s["scenario"], s["bands"]) for s in B["scenarios"]] + [(None, bs) for bs in (B.get("pack_wide") or {}).values()])
 
 
 def cmd_rescore(argv):
@@ -531,6 +572,7 @@ def cmd_rescore(argv):
     tot = sum(len(bs) for _, bs in groups)
     okn = sum(b["ok"] for _, bs in groups for b in bs)
     print(f"  {changed} band ranges differ; under the present ranges: {okn} of {tot} bands met   ({split([b for _, bs in groups for b in bs])}; roles as the files state them now)")
+    held_out_missed(groups)
     if out:
         P["rescored"] = "values of this file against the band ranges of the working tree at rescoring"
         json.dump(P, open(out, "w"), indent=1)
