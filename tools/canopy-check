@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""tools/canopy-check: measure dem-crop's canopy correction against a bare-earth DTM (docs/11 §3.1).
+
+    python3 -I tools/canopy-check EXTRACT.osm DTM.tif LAT LON WIDTH_M DEPTH_M SPACING_M
+
+EXTRACT.osm: an OSM extract of the window (osm-crop --save); DTM.tif: a bare-earth GeoTIFF in
+EPSG:4326 (float32; uncompressed or LZW, predictor 1-3) covering the window, e.g. from a national
+survey's WCS (NRW: https://www.wcs.nrw.de/geobasis/wcs_nw_dgm, coverage nw_dgm, dl-de/zero-2-0;
+GetCoverage with SUBSETTINGCRS and OUTPUTCRS EPSG:4326, FORMAT image/tiff). The SRTM tile must be
+in ~/.cache/rb-dem/tiles (dem-crop --fetch). Prints, for open ground (> 90 m from a wood) and
+under mapped woods, the surface minus the DTM (after removing the open ground's median: the
+datum), raw and after each --canopy-method. Downloaded files are untrusted: python3 -I.
+"""
+import importlib.machinery, importlib.util, math, os, struct, sys
+
+def lzw(data):
+    out = bytearray(); tab = [bytes([i]) for i in range(256)] + [b"", b""]
+    bits = 9; pos = 0; prev = None; n = len(data) * 8
+    while pos + bits <= n:
+        v = int.from_bytes(data[pos // 8:pos // 8 + 3].ljust(3, b"\0"), "big")
+        code = (v >> (24 - bits - pos % 8)) & ((1 << bits) - 1); pos += bits
+        if code == 256:
+            tab = tab[:258]; bits = 9; prev = None; continue
+        if code == 257:
+            break
+        if prev is None:
+            e = tab[code]
+        else:
+            e = tab[code] if code < len(tab) else prev + prev[:1]
+            tab.append(prev + e[:1])
+        out += e; prev = e
+        if len(tab) + 1 >= (1 << bits) and bits < 12:
+            bits += 1
+    return bytes(out)
+
+def read(path):
+    b = open(path, "rb").read()
+    E = "<" if b[:2] == b"II" else ">"
+    off = struct.unpack(E + "I", b[4:8])[0]
+    n = struct.unpack(E + "H", b[off:off + 2])[0]
+    T = {}
+    sz = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 11: 4, 12: 8, 16: 8}
+    fm = {1: "B", 2: "c", 3: "H", 4: "I", 11: "f", 12: "d", 16: "Q"}
+    for k in range(n):
+        tag, typ, cnt, val = struct.unpack(E + "HHI4s", b[off + 2 + 12 * k: off + 14 + 12 * k])
+        L = sz.get(typ, 1) * cnt
+        raw = val[:L] if L <= 4 else b[struct.unpack(E + "I", val)[0]:][:L]
+        if typ == 2:
+            T[tag] = raw.decode("latin1"); continue
+        if typ == 5:
+            T[tag] = struct.unpack(E + "%dI" % (2 * cnt), raw); continue
+        T[tag] = struct.unpack(E + fm[typ] * cnt, raw)
+    W, H = T[256][0], T[257][0]
+    comp = T.get(259, (1,))[0]; pred = T.get(317, (1,))[0]
+    assert T.get(258, (32,))[0] == 32 and T.get(339, (3,))[0] == 3, "float32 only"
+    def dec(chunk):
+        return lzw(chunk) if comp == 5 else chunk
+    px = [0.0] * (W * H)
+    def put(buf, x0, y0, w, h):
+        buf = bytearray(buf[:w * h * 4].ljust(w * h * 4, b"\0"))
+        if pred == 2:
+            vals = list(struct.unpack(E + "%dI" % (w * h), buf))
+            for r in range(h):
+                for c in range(1, w):
+                    vals[r * w + c] = (vals[r * w + c] + vals[r * w + c - 1]) & 0xFFFFFFFF
+            buf = struct.pack(E + "%dI" % (w * h), *vals)
+        elif pred == 3:
+            out = bytearray(len(buf))
+            for r in range(h):
+                row = bytearray(buf[r * w * 4:(r + 1) * w * 4])
+                for c in range(1, len(row)):
+                    row[c] = (row[c] + row[c - 1]) & 255
+                for c in range(w):
+                    for k in range(4):
+                        out[r * w * 4 + c * 4 + (3 - k if E == "<" else k)] = row[k * w + c]
+            buf = out
+        vals = struct.unpack(E + "%df" % (w * h), bytes(buf))
+        for r in range(h):
+            if y0 + r >= H: break
+            for c in range(w):
+                if x0 + c < W:
+                    px[(y0 + r) * W + x0 + c] = vals[r * w + c]
+    if 324 in T:
+        tw, th = T[322][0], T[323][0]
+        per = (W + tw - 1) // tw
+        for k, (o, l) in enumerate(zip(T[324], T[325])):
+            put(dec(b[o:o + l]), (k % per) * tw, (k // per) * th, tw, th)
+    else:
+        rps = T.get(278, (H,))[0]
+        for k, (o, l) in enumerate(zip(T[273], T[279])):
+            put(dec(b[o:o + l]), 0, k * rps, W, min(rps, H - k * rps))
+    tie = T[33922]; scale = T[33550]
+    return W, H, px, (tie[3], tie[4], scale[0], scale[1])  # x0 (lon), y0 (lat, top), dx, dy
+if len(sys.argv) != 8 or sys.argv[1] in ('-h', '--help'):
+    sys.exit(__doc__)
+dc_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dem-crop')
+osm, tif = sys.argv[1:3]
+lat, lon, W, D, S = (float(v) for v in sys.argv[3:8])
+loader = importlib.machinery.SourceFileLoader("demcrop", dc_path)
+spec = importlib.util.spec_from_loader("demcrop", loader)
+dc = importlib.util.module_from_spec(spec); loader.exec_module(dc)
+# the same frame and samples as dem-crop
+rm, rn = dc.radii(lat); rp = rn * math.cos(math.radians(lat))
+nx, ny = math.ceil(W / S - 1e-9) + 1, math.ceil(D / S - 1e-9) + 1
+cx, cy = W / 2, D / 2
+def geo(x, y): return lat + math.degrees((y - cy) / rm), lon + math.degrees((x - cx) / rp)
+def xy(la, lo): return cx + math.radians(lo - lon) * rp, cy + math.radians(la - lat) * rm
+tile = sorted(os.listdir(os.path.expanduser("~/.cache/rb-dem/tiles")))
+tl = [t for t in tile if t.startswith(f"N{int(lat):02d}E{int(lon):03d}")][0]
+la0, lo0, n, z = dc.read_tile(os.path.expanduser("~/.cache/rb-dem/tiles/") + tl)
+def srtm(la, lo):
+    step = 1.0 / (n - 1); r = (la0 + 1 - la) / step; c = (lo - lo0) / step
+    i, j = int(r), int(c); fr, fc = r - i, c - j
+    q = [z[(i + a) * n + j + b] for a in (0, 1) for b in (0, 1)]
+    return (q[0] * (1 - fc) + q[1] * fc) * (1 - fr) + (q[2] * (1 - fc) + q[3] * fc) * fr
+TW, TH, tp, (x0, y0, dx, dy) = read(tif)
+def dtm(la, lo):
+    fx, fy = (lo - x0) / dx - 0.5, (y0 - la) / dy - 0.5
+    i, j = min(max(int(fx), 0), TW - 2), min(max(int(fy), 0), TH - 2); tx, ty = fx - i, fy - j
+    a = tp[j * TW + i] * (1 - tx) + tp[j * TW + i + 1] * tx
+    b = tp[(j + 1) * TW + i] * (1 - tx) + tp[(j + 1) * TW + i + 1] * tx
+    return a * (1 - ty) + b * ty
+raw = [[srtm(*geo(i * S, j * S)) for i in range(nx)] for j in range(ny)]
+truth = [dtm(*geo(i * S, j * S)) for j in range(ny) for i in range(nx)]
+woods = dc.osm_woods(osm, lambda la, lo: xy(la, lo))
+print(f"{tl}: {n} posts a degree; window {W:g} x {D:g} m at {S:g} m; {len(woods)} woods")
+res = {}
+RUNS = [("default", "subtract", None, 30.0, 0.5), ("edge", "edge", None, 30.0, 0.5), ("fill", "fill", None, 30.0, 0.5)]
+for name, method, hh, rr, mn in RUNS:
+    pass
+    rows, rep, mask = dc.canopy_correct(raw, nx, ny, S, woods, method, hh)
+    method = name
+    res[method] = [v for r in rows for v in r]
+    if name == "edge":
+        for lab, nn, h, how in sorted(rep, key=lambda r: -r[1])[:4]:
+            print(f"  {lab}: {nn} samples, canopy {h:.1f} m ({how})")
+flat = [v for r in raw for v in r]
+din = [v * S for v in dc.chamfer(mask, nx, ny)]
+dout = [v * S for v in dc.chamfer([not m for m in mask], nx, ny)]
+open_k = [k for k in range(nx * ny) if not mask[k] and dout[k] > 90]
+bias = sorted(flat[k] - truth[k] for k in open_k)[len(open_k) // 2]
+print(f"datum/bias: median SRTM - DTM over {len(open_k)} open samples > 90 m from a wood: {bias:+.1f} m (removed below)")
+def stats(vals, ks):
+    d = sorted(vals[k] - bias - truth[k] for k in ks)
+    m = sum(d) / len(d); rms = math.sqrt(sum(v * v for v in d) / len(d))
+    return f"mean {m:+5.1f}  median {d[len(d) // 2]:+5.1f}  rms {rms:4.1f}  p10 {d[len(d) // 10]:+5.1f}  p90 {d[9 * len(d) // 10]:+5.1f}"
+for name, ks in (("open (>90 m from woods)", open_k),
+                 ("wood, all", [k for k in range(nx * ny) if mask[k]]),
+                 ("wood, >90 m inside", [k for k in range(nx * ny) if mask[k] and din[k] > 90])):
+    print(f"{name}: {len(ks)} samples (surface minus DTM, m)")
+    print(f"   raw SRTM   {stats(flat, ks)}")
+    if "wood" in name:
+        for m in res:
+            print(f"   {m:<10} {stats(res[m], ks)}")

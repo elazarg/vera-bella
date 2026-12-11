@@ -2,7 +2,7 @@
 """tools/dem-crop: cut a scenario elevation file (docs/11 §3.1, `[map] height_file`) from an SRTM tile.
 
     python3 -I tools/dem-crop [TILE.hgt[.gz] ...] [--fetch] --lat 33.155 --lon 35.795 --width-m 7000 --depth-m 7000 \\
-        [--frame X,Y=LAT,LON instead of --lat/--lon] [--spacing-m 30] [--rotation-deg 0] [--out data/eras/1973/terrain/x.toml] [--png relief.png] [--quiet]
+        [--frame X,Y=LAT,LON instead of --lat/--lon] [--canopy EXTRACT.osm [--canopy-png P]] [--spacing-m 30] [--rotation-deg 0] [--out data/eras/1973/terrain/x.toml] [--png relief.png] [--quiet]
 
 TILE: an SRTM .hgt or .hgt.gz tile, 1 arc-second (3601 x 3601) or 3 arc-seconds (1201 x 1201),
 big-endian int16 metres, named like N33E035 (its south-west corner; the name gives the place).
@@ -36,6 +36,21 @@ and prime-vertical radii at the centre latitude. The script prints its worst-cas
 error over the window (about 1-2 m for a 7 km window at 33 N: well under one 30 m sample).
 SRTM itself: ~30 m posting, absolute vertical error ~5-10 m (90%), heights of the radar-
 reflecting surface (tree tops, roofs), referred to the EGM96 geoid.
+
+--canopy OSM (a saved OpenStreetMap extract of the window, osm-crop --save): outside the United
+States the tiles are SRTM, the radar surface, which over a wood sits ~8 m above the ground (tree
+tops, partly); the simulator then puts its own wood height on top ("woods counted twice").
+This lowers every sample under a mapped wood (natural=wood, landuse=forest) by a canopy-equivalent
+height (default 8 m: SRTM against the NRW bare-earth DGM, fitted at Kommerscheidt, held out at
+Germeter: median error under woods +7.8/+9.1 m before, -0.2..+2.0 m after, rms 10 -> 5 m),
+ramped from half at the wood's edge to the whole 30 m inside. --canopy-height H for a source's
+figure; --canopy-method edge (each wood's own step at its edge) or fill (smooth interpolation
+from the open ground) were worse on the check. The header lists the woods corrected, grade D;
+--canopy-png writes before | after | difference. Woods and buildings not in the extract stay
+in the surface; the woods are today's, not the battle's. In the US the bucket is NED, bare
+earth: do not correct (a warning). Bare-earth alternatives the user may choose: national DTMs
+(e.g. NRW DGM1, dl-de/zero; IGN RGE ALTI, Etalab) or FABDEM (CC BY-NC-SA: non-commercial, not
+used by this tool).
 
 Prints an ASCII shaded relief and two profiles through the centre for a sanity check.
 """
@@ -128,6 +143,270 @@ def fetch_tile(name, tile_dir):
     return path
 
 
+# ---------------------------------------------------------------------------------------------
+# Canopy correction: the radar surface over mapped woods brought down to the ground (--canopy)
+
+CANOPY_EDGE_M = (45.0, 90.0)   # inner ring: samples this far inside a wood's edge are canopy top
+CANOPY_MAX_M = 35.0            # an edge step above this is not a canopy (a cliff, a bad polygon)
+CANOPY_LEVEL = 0.06            # an edge pair counts only where the ground (and the canopy) is this level
+CANOPY_MIN_PAIRS = 10          # fewer level edge pairs: the default below
+CANOPY_RAMP_M, CANOPY_RAMP_MIN = 30.0, 0.5  # the correction ramps from half at the edge to whole 30 m in
+# The radar surface's height over the ground under a mapped wood, m (grade D). Fitted on
+# Kommerscheidt (2 x 2.4 km, 3,132 wood samples: SRTM 1" minus the NRW DGM1 bare earth, median
+# +7.8 m) and tested held out on the Hurtgen forest at Germeter (1,726 samples, +9.1 m; after
+# the correction +2.0 m, rms 10.1 -> 5.2 m). C-band radar stops part of the way into a canopy:
+# about half the tree height in the literature on SRTM over forest. Give --canopy-height where
+# a source says otherwise (docs/33: the Mark I's wood, 12-17 m).
+CANOPY_DEFAULT_M = 8.0
+
+
+def osm_woods(path, xy):
+    """Wood polygons (natural=wood, landuse=forest) of a saved OSM extract, in map metres: a list
+    of (label, [rings]) (holes are rings too: crossing parity)."""
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError) as e:
+        sys.exit(f"dem-crop: --canopy {path}: {e}")
+    nodes, ways, out = {}, {}, []
+    for el in root:
+        if el.tag == "node":
+            try:
+                nodes[el.get("id")] = (float(el.get("lat")), float(el.get("lon")))
+            except (TypeError, ValueError):
+                pass
+    def wood(tags):
+        return tags.get("natural") == "wood" or tags.get("landuse") == "forest"
+    in_rel = set()
+    rels = []
+    for el in root:
+        tags = {t.get("k"): t.get("v") for t in el.findall("tag")}
+        if el.tag == "way":
+            ways[el.get("id")] = ([nd.get("ref") for nd in el.findall("nd")], tags)
+        elif el.tag == "relation" and tags.get("type") == "multipolygon" and wood(tags):
+            rels.append((el.get("id"), [(m.get("type"), m.get("ref")) for m in el.findall("member")]))
+    def ring(ids):
+        pts = [nodes[i] for i in ids if i in nodes]
+        return [xy(*p) for p in pts] if len(pts) == len(ids) and len(pts) >= 4 else None
+    for rid, members in rels:
+        segs = [ways[r][0] for t, r in members if t == "way" and r in ways]
+        in_rel.update(r for t, r in members if t == "way")
+        rings = [ring(r) for r in stitch_ids(segs)]
+        rings = [r for r in rings if r]
+        if rings:
+            out.append((f"relation {rid}", rings))
+    for wid, (ids, tags) in ways.items():
+        if wood(tags) and wid not in in_rel and len(ids) > 3 and ids[0] == ids[-1]:
+            r = ring(ids)
+            if r:
+                out.append((f"way {wid}", [r]))
+    return out
+
+
+def stitch_ids(segs):
+    segs = [list(s) for s in segs if len(s) > 1]
+    rings = []
+    while segs:
+        cur = segs.pop(0)
+        changed = True
+        while cur[0] != cur[-1] and changed:
+            changed = False
+            for k, s in enumerate(segs):
+                if s[0] == cur[-1]:
+                    cur += s[1:]
+                elif s[-1] == cur[-1]:
+                    cur += s[::-1][1:]
+                elif s[-1] == cur[0]:
+                    cur = s + cur[1:]
+                elif s[0] == cur[0]:
+                    cur = s[::-1] + cur[1:]
+                else:
+                    continue
+                segs.pop(k)
+                changed = True
+                break
+        if cur[0] == cur[-1]:
+            rings.append(cur)
+    return rings
+
+
+def rasterize(rings, nx, ny, s):
+    """Sample (i, j) at (i s, j s) inside the rings (crossing parity): the set of j * nx + i."""
+    inside = set()
+    for j in range(ny):
+        y = j * s
+        xs = []
+        for r in rings:
+            for k in range(len(r)):
+                (xa, ya), (xb, yb) = r[k - 1], r[k]
+                if (ya <= y) != (yb <= y):
+                    xs.append(xa + (y - ya) * (xb - xa) / (yb - ya))
+        xs.sort()
+        for a0, a1 in zip(xs[::2], xs[1::2]):
+            for i in range(max(0, math.ceil(a0 / s)), min(nx - 1, math.floor(a1 / s)) + 1):
+                inside.add(j * nx + i)
+    return inside
+
+
+def chamfer(mask, nx, ny):
+    """Distance in samples from each sample to the nearest sample where mask differs (3-4 chamfer)."""
+    INF = 10 ** 9
+    d = [0 if not mask[k] else INF for k in range(nx * ny)]
+    # distance inside the mask to the outside; outside samples are 0
+    for j in range(ny):
+        for i in range(nx):
+            k = j * nx + i
+            if d[k]:
+                for di, dj, w in ((-1, 0, 3), (0, -1, 3), (-1, -1, 4), (1, -1, 4)):
+                    u, v = i + di, j + dj
+                    if 0 <= u < nx and 0 <= v < ny:
+                        d[k] = min(d[k], d[v * nx + u] + w)
+    for j in range(ny - 1, -1, -1):
+        for i in range(nx - 1, -1, -1):
+            k = j * nx + i
+            if d[k]:
+                for di, dj, w in ((1, 0, 3), (0, 1, 3), (1, 1, 4), (-1, 1, 4)):
+                    u, v = i + di, j + dj
+                    if 0 <= u < nx and 0 <= v < ny:
+                        d[k] = min(d[k], d[v * nx + u] + w)
+    return [v / 3.0 if v < INF else 1e6 for v in d]
+
+
+def canopy_correct(raw, nx, ny, s, woods, method, fixed_h):
+    """raw: rows of surface heights. Returns (corrected rows, per-wood report, mask)."""
+    z = [v for r in raw for v in r]
+    N = nx * ny
+    owner = [-1] * N
+    for w, (lab, rings) in enumerate(woods):
+        for k in rasterize(rings, nx, ny, s):
+            owner[k] = w
+    mask = [o >= 0 for o in owner]
+    if not any(mask):
+        return raw, [], mask
+    din = [v * s for v in chamfer(mask, nx, ny)]                 # inside a wood: metres to its edge
+    dout = [v * s for v in chamfer([not m for m in mask], nx, ny)]  # outside: metres to a wood
+    def zat(x, y):
+        fx, fy = min(max(x / s, 0), nx - 1.001), min(max(y / s, 0), ny - 1.001)
+        i, j = int(fx), int(fy)
+        tx, ty = fx - i, fy - j
+        a = z[j * nx + i] * (1 - tx) + z[j * nx + i + 1] * tx
+        b = z[(j + 1) * nx + i] * (1 - tx) + z[(j + 1) * nx + i + 1] * tx
+        return a * (1 - ty) + b * ty
+    # the edge step, per wood: an inner-ring sample P against the ground extrapolated to it from
+    # two open points on the line from P out through the nearest open sample Q1
+    outer = [k for k in range(N) if not mask[k] and 30.0 <= dout[k] <= 60.0]
+    grid = {}
+    for k in outer:
+        grid.setdefault(((k % nx) * s // 150, (k // nx) * s // 150), []).append(k)
+    steps = {}
+    for k in range(N):
+        if not (mask[k] and CANOPY_EDGE_M[0] <= din[k] <= CANOPY_EDGE_M[1]):
+            continue
+        px, py = (k % nx) * s, (k // nx) * s
+        cx, cy = px // 150, py // 150
+        best = None
+        for gx in (cx - 1, cx, cx + 1):
+            for gy in (cy - 1, cy, cy + 1):
+                for q in grid.get((gx, gy), ()):
+                    dd = math.hypot((q % nx) * s - px, (q // nx) * s - py)
+                    if best is None or dd < best[0]:
+                        best = (dd, q)
+        if not best or best[0] > 150:
+            continue
+        q1x, q1y = (best[1] % nx) * s, (best[1] // nx) * s
+        ux, uy = (q1x - px) / best[0], (q1y - py) / best[0]
+        q2x, q2y = q1x + ux * 45.0, q1y + uy * 45.0
+        if not (0 <= q2x <= (nx - 1) * s and 0 <= q2y <= (ny - 1) * s):
+            continue
+        k2 = round(q2y / s) * nx + round(q2x / s)
+        if mask[k2]:
+            continue
+        z1, z2 = zat(q1x, q1y), zat(q2x, q2y)
+        p2x, p2y = px - ux * 45.0, py - uy * 45.0   # deeper in the wood, on the same line
+        if not (0 <= p2x <= (nx - 1) * s and 0 <= p2y <= (ny - 1) * s) or not mask[round(p2y / s) * nx + round(p2x / s)]:
+            continue
+        # only where the ground is level on both sides of the edge: on a slope (a wooded gorge
+        # below an open plateau) the step is the slope's, not the trees'
+        if abs(z1 - z2) / 45.0 > CANOPY_LEVEL or abs(z[k] - zat(p2x, p2y)) / 45.0 > CANOPY_LEVEL:
+            continue
+        ground = z1 + (z1 - z2) * best[0] / 45.0
+        steps.setdefault(owner[k], []).append(z[k] - ground)
+    def med(v):
+        v = sorted(v)
+        return v[len(v) // 2] if v else None
+    allsteps = [v for vs in steps.values() for v in vs]
+    gmed = med(allsteps)
+    report, hs = [], []
+    for w, (lab, rings) in enumerate(woods):
+        n = sum(1 for o in owner if o == w)
+        if not n:
+            hs.append(0.0)
+            continue
+        e = med(steps.get(w, []))
+        if fixed_h is not None:
+            h, how = fixed_h, "given"
+        elif method != "edge":
+            h, how = CANOPY_DEFAULT_M, "the default canopy-equivalent"
+        elif e is not None and len(steps[w]) >= CANOPY_MIN_PAIRS:
+            h, how = min(max(e, 0.0), CANOPY_MAX_M), f"edge step, {len(steps[w])} level pairs"
+        elif gmed is not None and len(allsteps) >= 3 * CANOPY_MIN_PAIRS:
+            h, how = min(max(gmed, 0.0), CANOPY_MAX_M), f"all woods' edge step, {len(allsteps)} level pairs"
+        else:
+            h, how = CANOPY_DEFAULT_M, "default: no level edge"
+        hs.append(h)
+        report.append((lab, n, h, how))
+    out = z[:]
+    if method in ("subtract", "edge"):
+        for k in range(N):
+            if mask[k]:
+                ramp = min(1.0, max(CANOPY_RAMP_MIN, din[k] / CANOPY_RAMP_M)) if CANOPY_RAMP_M > 0 else 1.0
+                out[k] = z[k] - hs[owner[k]] * ramp
+    if method == "fill":
+        # Laplace fill from the open samples round each wood (Gauss-Seidel, over-relaxed)
+        fill = z[:]
+        idx = [k for k in range(N) if mask[k]]
+        for it in range(400):
+            dmax = 0.0
+            for k in idx:
+                i, j = k % nx, k // nx
+                acc = cnt = 0
+                for u, v in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)):
+                    if 0 <= u < nx and 0 <= v < ny:
+                        acc += fill[v * nx + u]
+                        cnt += 1
+                new = fill[k] + 1.7 * (acc / cnt - fill[k])
+                dmax = max(dmax, abs(new - fill[k]))
+                fill[k] = new
+            if dmax < 0.02:
+                break
+        out = fill
+    rows = [out[j * nx:(j + 1) * nx] for j in range(ny)]
+    return rows, report, mask
+
+
+def canopy_png(path, before, after, nx, ny, s):
+    """Before | after | difference (white 0 m to dark red at the largest drop), north up."""
+    zmin = min(min(r) for r in after)
+    zmax = max(max(r) for r in before)
+    dmax = max(b - a for rb, ra in zip(before, after) for b, a in zip(rb, ra)) or 1.0
+    sb = shade(before, nx, ny, s, ex=3.0)
+    sa = shade(after, nx, ny, s, ex=3.0)
+    px = []
+    for j in range(ny - 1, -1, -1):
+        row = []
+        for rows, sh in ((before, sb), (after, sa)):
+            for i in range(nx):
+                t = (rows[j][i] - zmin) / ((zmax - zmin) or 1)
+                k = 0.15 + 0.85 * sh[j][i]
+                row.append(tuple(max(0, min(255, int(c * k * 1.4))) for c in (90 + 110 * t, 120 + 60 * t, 70 + 40 * t)))
+            row.append((255, 255, 255))
+        for i in range(nx):
+            d = (before[j][i] - after[j][i]) / dmax
+            row.append((255, int(255 * (1 - d)), int(255 * (1 - d))) if d > 0.001 else (235, 235, 235))
+        px.append(row)
+    write_png(path, px, 3 * nx + 2, ny)
+
+
 def frame_centre(spec, w, d, rot):
     """The (lat, lon) of map (w/2, d/2) when map (x, y) is at (lat, lon) and +y points to true
     bearing rot: the inverse of main's geo(), radii taken at the centre (two passes)."""
@@ -164,6 +443,12 @@ def main():
     ap.add_argument("--out", help="TOML file to write (default: print stats only)")
     ap.add_argument("--png", help="hillshade PNG to write")
     ap.add_argument("--quiet", action="store_true", help="no ASCII relief or profiles")
+    ap.add_argument("--canopy", metavar="OSM", help="saved OSM extract (osm-crop --save): lower the surface under its mapped woods to the ground (outside the US)")
+    ap.add_argument("--canopy-method", choices=("subtract", "edge", "fill"), default="subtract",
+                    help="subtract: a canopy-equivalent height (default 8 m, or --canopy-height); edge: each wood's own edge step "
+                         "(found 2-7 m too low on the check); fill: smooth interpolation from the open ground round each wood (bad in wooded valleys)")
+    ap.add_argument("--canopy-height", type=float, help="subtract this (m) under every mapped wood instead of the default 8 m")
+    ap.add_argument("--canopy-png", help="PNG: before | after | difference")
     a = ap.parse_args()
     if a.spacing_m <= 0 or a.width_m <= 0 or a.depth_m <= 0:
         sys.exit("dem-crop: sizes and spacing must be > 0")
@@ -234,6 +519,39 @@ def main():
         return (q[0] * (1 - fc) + q[1] * fc) * (1 - fr) + (q[2] * (1 - fc) + q[3] * fc) * fr
 
     raw = [[sample(*geo(i * a.spacing_m, j * a.spacing_m)) for i in range(nx)] for j in range(ny)]
+    canopy_lines = []
+    if a.canopy:
+        def xy(lat, lon):
+            nn, e = math.radians(lat - a.lat) * rm, math.radians(lon - a.lon) * rp
+            return cx + e * ct - nn * st, cy + e * st + nn * ct
+        if 24 < a.lat < 50 and -125 < a.lon < -66:
+            print("WARNING: --canopy in the United States: the AWS bucket holds USGS NED there, bare earth already; "
+                  "the correction would dig the woods into the ground. Leave it out unless you know the tile is SRTM.")
+        woods = osm_woods(a.canopy, xy)
+        before = raw
+        raw, rep, cmask = canopy_correct(raw, nx, ny, a.spacing_m, woods, a.canopy_method, a.canopy_height)
+        nmask = sum(cmask)
+        drop = [b - c for rb, rc in zip(before, raw) for b, c in zip(rb, rc)]
+        print(f"canopy ({a.canopy_method}): {len(rep)} mapped woods on the map, {nmask} samples ({nmask / (nx * ny) * 100:.0f} %) lowered, "
+              f"mean {sum(drop) / max(1, nmask):.1f} m, max {max(drop):.1f} m")
+        for lab, nw, h, how in sorted(rep, key=lambda r: -r[1])[:12]:
+            print(f"  OSM {lab}: {nw} samples, canopy {h:.1f} m ({how})")
+        canopy_lines = [f"# Canopy correction (dem-crop --canopy, method {a.canopy_method}; GRADE D): the radar surface under",
+                        f"#   {len(rep)} woods mapped in OpenStreetMap (modern woods: check against the date) lowered toward the ground:",
+                        f"#   {nmask} samples ({nmask / (nx * ny) * 100:.0f} %), mean {sum(drop) / max(1, nmask):.1f} m, max {max(drop):.1f} m (ramped from half at a wood's edge",
+                        f"#   to the whole 30 m inside). The default {CANOPY_DEFAULT_M:g} m: SRTM minus a bare-earth DTM under woods in the Eifel (docs/11 §3.1)."]
+        groups = {}
+        for lab, nw, h, how in rep:
+            groups.setdefault((round(h, 1), how), []).append((nw, lab))
+        for (h, how), ws in sorted(groups.items(), key=lambda g: -sum(w[0] for w in g[1])):
+            ws.sort(reverse=True)
+            names = ", ".join(l for _, l in ws[:6]) + (f" and {len(ws) - 6} more" if len(ws) > 6 else "")
+            canopy_lines.append(f"#   {h:.1f} m ({how}): {len(ws)} wood(s), {sum(w[0] for w in ws)} samples: OSM {names}")
+        canopy_lines.append("#   Corrected heights are estimates, not measurements; unmapped woods and buildings are still in the surface.")
+        if a.canopy_png:
+            zb = min(min(r) for r in raw)
+            canopy_png(a.canopy_png, [[v - zb for v in r] for r in before], [[v - zb for v in r] for r in raw], nx, ny, a.spacing_m)
+            print(f"wrote {a.canopy_png} (before | after | difference; north up)")
     zref = math.floor(min(min(r) for r in raw) * 10) / 10
     rows = [[round(v - zref, 1) for v in r] for r in raw]
     zmax = max(max(r) for r in rows)
@@ -273,6 +591,8 @@ def main():
             if a.frame:
                 f.write(f"# Frame: map [{a.frame.split('=')[0].strip()}] is at {a.frame.split('=')[1].strip()} (dem-crop --frame); +y at true bearing {a.rotation_deg:g}.\n")
             f.write(f"# Sun: north_deg = {north:g} (the map bearing of true north).\n")
+            for line in canopy_lines:
+                f.write(line + "\n")
             f.write(f"# Crop: python3 -I tools/dem-crop --fetch --lat {a.lat} --lon {a.lon} --width-m {a.width_m:g} --depth-m {a.depth_m:g} --spacing-m {a.spacing_m:g} --rotation-deg {a.rotation_deg:g}\n")
             f.write(f"# Map [0, 0] (SW corner) = ({sw[0]:.5f} N, {sw[1]:.5f} E); far corner = ({ne[0]:.5f} N, {ne[1]:.5f} E).\n")
             f.write(f"# Projection: equirectangular tangent plane about the centre (WGS84 radii there), error <= {err_m:.1f} m.\n")
