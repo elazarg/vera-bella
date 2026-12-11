@@ -210,7 +210,11 @@ first call.
 
 - `tools/test.sh [cargo flags] [-- test flags]` builds as `cargo test --release` and runs every
   test binary at the same time, then prints one line per binary and the output of failures.
-  Use it in the loop; `cargo test --release` gives the same verdict.
+  Use it in the loop; `cargo test --release` gives the same verdict. A build that fails prints
+  the compiler's errors as rustc renders them (each once, the first 40 lines per crate; cargo's
+  own last lines when there is no compiler error, e.g. a build script or manifest), then
+  `test.sh: BUILD FAILED (cargo exit N): no test was run`, exit status 2; failed tests end with
+  `test.sh: TESTS FAILED`, exit status 1. `tools/rbq test` prints the same.
 - The slow tests run their independent parts on threads, with the same sums in the same order:
   `every_scenario_runs_and_is_deterministic` (one thread per run, which also checks that runs in
   parallel threads do not interact), the grenade and wound Monte Carlo tests in rb-effects

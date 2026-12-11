@@ -8,6 +8,9 @@
 # of them in parallel; each binary still runs its tests on all cores. Prints one line per binary
 # (time, result) and the output of the failing ones; exits non-zero when a test fails. Doc tests
 # are not run (the workspace has none; `cargo test --release --doc` runs them).
+# A build that fails prints the compiler's errors (rendered as rustc prints them, the first
+# 40 lines per crate; cargo's own message when there is no compiler error, e.g. a manifest or
+# build-script failure) and ends with the line `test.sh: BUILD FAILED ...`, exit status 2.
 # RB_PROFILE=fast uses the incremental `fast` profile (rebuilds in seconds; Cargo.toml).
 # RB_TEST_ROOT=DIR tests the source tree in DIR instead of this checkout (`tools/refbin.sh
 # --test`, used by `tools/rbq test`).
@@ -19,11 +22,47 @@ while [ $# -gt 0 ] && [ "$1" != "--" ]; do cargo_args+=("$1"); shift; done
 test_args=("$@")
 
 cd "${RB_TEST_ROOT:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}" || exit 2
-bins=$(cargo test --profile "${RB_PROFILE:-release}" --no-run --message-format=json "${cargo_args[@]}" | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p') || exit 2
-[ -n "$bins" ] || { echo "test.sh: no test binaries" >&2; exit 2; }
-
 out=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/rb-test.XXXXXX")
 trap 'rm -rf "$out"' EXIT
+
+cargo test --profile "${RB_PROFILE:-release}" --no-run --message-format=json "${cargo_args[@]}" \
+    > "$out/build.json" 2> "$out/build.err"
+build_rc=$?
+if [ $build_rc != 0 ]; then
+    # The compiler's errors, once each (a crate's lib and its test target repeat them), grouped
+    # by crate in the order they came, at most 40 lines per crate.
+    python3 -I - "$out/build.json" <<'PY'
+import json, sys
+seen, per = set(), {}
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    try:
+        m = json.loads(line)
+    except ValueError:
+        continue
+    if m.get("reason") != "compiler-message":
+        continue
+    msg = m.get("message") or {}
+    if msg.get("level") not in ("error", "error: internal compiler error"):
+        continue
+    text = (msg.get("rendered") or msg.get("message") or "").rstrip("\n")
+    if not text or text in seen:
+        continue
+    seen.add(text)
+    crate = m.get("target", {}).get("name") or m.get("package_id", "?")
+    per.setdefault(crate, []).extend(text.split("\n"))
+for crate, lines in per.items():
+    print(f"==== {crate}: compile errors ({len(lines)} lines{', first 40' if len(lines) > 40 else ''})")
+    print("\n".join(lines[:40]))
+if not per:
+    sys.exit(1)
+PY
+    [ $? = 0 ] || { echo "==== cargo (no compiler error message; last 40 lines of its output)"; grep -v '^ *\(Compiling\|Checking\|Fresh\|Blocking\)' "$out/build.err" | tail -40; }
+    echo "test.sh: BUILD FAILED (cargo exit $build_rc): no test was run"
+    exit 2
+fi
+bins=$(sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' "$out/build.json")
+[ -n "$bins" ] || { echo "test.sh: no test binaries" >&2; exit 2; }
+
 start=$(date +%s.%N)
 i=0
 for b in $bins; do
@@ -44,4 +83,5 @@ for j in $(seq 1 $i); do
     if [ "$rc" != 0 ]; then fail=1; echo "---- output:"; cat "$out/$j.log"; echo "----"; fi
 done
 printf 'all test binaries: %.1f s wall\n' "$(echo "$(date +%s.%N) - $start" | bc)"
+[ $fail = 0 ] || echo "test.sh: TESTS FAILED"
 exit $fail
