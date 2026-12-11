@@ -124,6 +124,10 @@ that stands in for its parts as a stub or an optimisation, with declared invaria
 it is refined into them and a consistency test of coarse against fine. A new system can start as a
 coarse atom and gain parts later without its parent noticing.
 
+Numbers in code are audited separately: [§7a](#7a-numbers-in-code-physics-equipment-doctrine)
+says which constants are physics or model settings (they stay in code), which are properties of
+equipment and which are an army's doctrine (they belong in the pack), and which have moved.
+
 How to watch: whenever a mechanism is written in code because the data cannot say it, add a line
 here (what, where, why the data could not express it). Today's count, for reference (December
 2026): 24 matches on `WeaponClass::` in non-test code across 5 crates, and 4 references to named
@@ -192,3 +196,121 @@ vehicles or weapons in code.
 | 2026-12-10 | Wire: crossing cap, caught per metre (exponential freeing), cutting a lane kneeling, a Bangalore placed prone then fired across the belt, a shell's chance to cut from the ground of wire one round clears | `crates/sim/src/kernel/engineering.rs` (`eng_cap`, `wire_step`, `work_step`, `charges_step`, `shell_cut`) | Rates and sizes are data (`[wire.<kind>]`, `[[tool]]`, `[[shell_cut]]`); what a tool kind does (cut along, lie across and burst, sweep a lane) is a coded verb per `ToolKind`. A system language would describe a tool as an action on terrain state (docs/20) |
 | 2026-12-10 | Mines: encounter by a step's path within half the trigger width (once per man and mine), weight threshold, effects Blast (a leg at a given AIS, docs/17), Bounding (delayed burst), Track (nearest track component destroyed); what a man believes of mines (signs at 60 m, blasts at 40/150 m, a 20 m disc) | `kernel/engineering.rs` (`mines_step`, `mine_fires`, `blast_cue`, `cues`), core `engineering::MineEffect` | Types are data; the three effects are an enum, the cue ranges constants (grade D) |
 | 2026-12-10 | Engineer and minefield behaviour: breach the first uncut belt on the way with no known gap within 40 m (Bangalore before cutters, 12 m back), clear a lane through believed mined ground, halt 4 m short of uncut wire for 300 s, route through a lane or round a mark (at most 1.6 x the way) else halt 3 m short, freeze 10 s then probe out | `crates/doctrine/src/engineer.rs`, core `engineering::mine_route` | Doctrine constants in code; the breach sequence (SOSRA) is composed from units' orders, the "reduce" step coded |
+| 2026-12-11 | Numbers of equipment and doctrine moved out of code: tank crew, anti-tank, gun-detachment and tank-infantry drill figures to the doctrine (`[doctrine.<id>.tank]`, `anti_tank`, `gun_drill`, `coop`); gun laying and ammunition fires to the platform (`gunnery`, `ammo_fire`); bullet width in a hedge to the weapon (`calibre_mm`) | `crates/doctrine/src/{tank,atgun,coop}.rs` (`doctrine_table!`), rb-core `Gunnery`, `AmmoFire`, `WeaponExtra::calibre_mm` | Moved: the data can say them (§7a); the code keeps the 1944 figures as defaults for packs that give none |
+
+### 7a. Numbers in code: physics, equipment, doctrine
+
+Audit of the numeric constants in `crates/` (`const NAME: f64`, and the two `u32` futility counts
+of the tank drill), December 2026, at `cf00716`: **390**. Each is one of:
+
+- **(a) physics or model setting**: a law of nature, a fitted constant of a model, a numerical or
+  algorithmic setting (grids, memory windows, replan thresholds), a test or tool setting. Stays in
+  code with a comment giving its grade and source (§3). **285.** About 70 of them, mostly
+  algorithmic (grids, search radii, memory windows, replan thresholds), have a comment that names
+  no grade or source yet.
+- **(b) a property of equipment**: of a weapon, a round, a vehicle, a gun, a mine. Belongs on the
+  pack's weapon / munition / platform record, or is derived from a field there. **23: 9 moved,
+  14 not yet.**
+- **(c) doctrine or training**: what an army teaches its men and crews. Belongs in the army's
+  doctrine file. **82: 49 moved, 33 not yet.**
+
+What moved. The 1944, 1916 and Napoleonic fingerprints are identical before and after: the pack
+values and the code defaults are the 1944 figures, bit for bit.
+
+| Constants | Now | Pack key | 1944 | 1973 |
+|---|---|---|---|---|
+| Tank crew drill: opening ranges (MG 600, HE 1,200, AP 1,400 m), hopeless 500 m, ambush 400 m, hatches, backing off, leading / following the infantry, bounds, keeping the line, clear of friends, futility, flanking, out of a gun's arc (24) | `TankDoctrine` (rb-doctrine `tank`) | `[doctrine.<id>.tank]` | `us.toml` (the German inherits) | Israel: AP 2,500 m (C practice, D figure); Syria: AP 1,500 m (D); the rest 1944 figures, D |
+| Infantry against tanks: AT fire 90 m, aim 2 s, stalk 300 / 150 m, close assault 60 m, escort 50 m, grenades 20 m, take up / sling (9) | `AntiTankDoctrine` | `[doctrine.<id>.anti_tank]` | `us.toml` | 1944 figures, D |
+| Gun detachment drill: displace 60 m, lull 30 s, move after fire 600 s, cover area 40 m, HE at infantry 800 m, hopeless 300 m, guard 120 / 100 m (8) | `GunDrillDoctrine` (rb-doctrine `atgun`) | `[doctrine.<id>.gun_drill]` | `us.toml` | 1944 figures, D |
+| Tank-infantry cooperation: withdraw 150 m, own tank 300 m, blinding fire 200 m, ahead of the tank 40 m, show / warn a tank, go to it 40 m (8) | `CoopDoctrine` (rb-doctrine `coop`) | `[doctrine.<id>.coop]` | `us.toml` | 1944 figures, D |
+| Gun laying: range error 0.11 of range, bracketing 0.5, lead error 0.3, lay 3 -> 0.5 mrad, on the move x4 (6) | rb-core `Gunnery` on `PlatformType` | `gunnery = { ... }` per platform | every platform, T | every platform: 1944 figures, D, sight and stabiliser named |
+| Ammunition fires: explode 0.3, cook-off 90 s (2) | rb-core `AmmoFire` | `ammo_fire = { ... }` per platform | every platform, D | 1944 figures, D, stowage named |
+| Bullet width in a hedge, 8 mm (1) | `WeaponExtra::calibre_mm` (fallback 8 mm) | `calibre_mm` | `[defaults.weapon]` 8 mm, D (1916 the same) | per weapon: 7.62 / 9 mm, A |
+
+Left for the Valley of Tears follow-up (1973 values that are grade D, carried over from 1944): all
+of `gunnery` for the Sho't Kal, T-55, T-62 and BMP-1 (range error by sight: stadiametric graticule
+or ranging gun; bracketing; laying; the on-the-move factor with the T-55 / T-62 STP-2 and the
+Centurion's stabiliser), `ammo_fire` for all four (brass-cased L7 rounds against the T-55's hull
+racks), and every doctrine key except the AP opening ranges. The working tree also holds another
+agent's uncommitted `fire_control` / `night` platform fields (docs/24), which overlap
+`gunnery.range_err_sd` and `moving_mult`: whoever takes them up should merge them into `gunnery`.
+
+Not moved yet (classified, still in code, with the record each belongs to):
+
+- Equipment: vehicle step climb and crossing speed (`CLIMB_MAX_M`, `CLIMB_MPS`) and felling
+  (`FELL_CRAWL_MPS`, `FELL_S`) to `mobility`; vision through ports when buttoned
+  (`BUTTONED_SEARCH`) to the slots' ports; inner spall chance (`INNER_SPALL_P`) to the plates;
+  fragments per kg of filler (`FILLER_FRAGS_PER_KG`) to the round; an enemy gun's arc
+  (`ATG_ARC_RAD`) from the gun's carriage traverse; spades out (`SPADES_OUT_S`) to `gun`; the
+  stoppage drill (`DRILL_S`) to the weapon; setting a charge (`SET_S`, `AT_GUN_M`) and the
+  Bangalore stand-back (`BACK_M`) to the charge; a probe's find chance (`PROBE_FIND_P`) to the
+  mine.
+- Doctrine: trench clearing (rb-doctrine `clearing`: reach, gaps, throws ahead, bounds; 9), fire
+  and movement (`BOUND_S`, `BOUND_M`, assault position and assault fire range, fall-back and
+  withdrawal steps, aid post distance), the platoon (presumed march pace, displacing, base
+  behind), the smoke interval, the company commander's leader-back distance, the support
+  position band (`SUPPORT_MIN_M`, `SUPPORT_MAX_M`), engineers (gap search, wire halt and wait,
+  misfire wait, clear place), the demolition search radius, mine probing (`PROBE_MPS`,
+  `PROBE_LANE_M`, `PROBE_LIFT_S`), vehicle recognition range (`RECOGNISE_M`, training).
+
+The full table, by file (names as at `cf00716`; a moved name is now a pack key in lower case):
+
+| File | (a) model / physics: stays in code | (b) equipment | (c) doctrine / training |
+|---|---|---|---|
+| `core/src/belief.rs` | 2: `FORMATION_MEMORY_S`, `CAP` | — | — |
+| `core/src/believed.rs` | 3: `LEARN_NEAR_M`, `LEARN_SEE_M`, `LEARN_TRANSMITTANCE` | — | — |
+| `core/src/c2.rs` | 1: `PHASE_LINE_M` | — | — |
+| `core/src/engineering.rs` | 5: `LANE_KEEP_M`, `HALT_SHORT_M`, `ROUND_END_M`, `LANE_AXIS_M`, `ROUND_MAX_F` | — | — |
+| `core/src/lib.rs` | 3: `SHIFT`, `LN2_64_HI`, `LN2_64_LO` | — | — |
+| `core/src/mount.rs` | 2: `SEAT_BELOW_WITHERS_M`, `SEATED_EYE_M` | — | — |
+| `core/src/nav.rs` | 3: `CLIMB_COST_M_PER_S`, `NODE_OUT_M`, `NODE_ALONG_M` | — | — |
+| `core/src/platform.rs` | 3: `WEAVE_PER_S`, `WEAVE_MIN_LENGTHS`, `HEAD_OUT_M` | not yet: `FELL_CRAWL_MPS`, `FELL_S`, `BUTTONED_SEARCH` | — |
+| `core/src/terrain.rs` | 5: `FOOT_MARGIN_M`, `STAND_TOP_M`, `FIRE_SHOW_M`, `PARAPET_WIDTH_M`, `EPS` | — | — |
+| `core/src/wallgrid.rs` | 2: `CELL_M`, `EPS` | — | — |
+| `doctrine/src/atgun.rs` | 5: `SPOTTED_AFTER_FIRE_S`, `GUN_ON_US_RAD`, `DISPLACE_COVER_M`, `STUCK_S`, `COVER_LULL_S` | — | **moved:** `DISPLACE_M`, `LULL_S`, `MOVE_AFTER_FIRE_S`, `COVER_AREA_M`, `HE_INF_M`, `HOPELESS_M`, `GUARD_M`, `GUARD_THREAT_M` |
+| `doctrine/src/cavalry.rs` | 1: `EMPTY_FRONT_S` | — | — |
+| `doctrine/src/clearing.rs` | 13: `PRESUMED_AHEAD_M`, `ON_TRENCH_M`, `ON_BANK_M`, `CONTACT_AGE_S`, `CONTACT_ERR_M`, `NEAR_FIRST_M`, `SHORT_OF_BURST_M`, `DANGER_LATERAL_M`, `DANGER_SHORT_M`, `DANGER_OVER_M`, `DANGER_RADIAL_M`, `MASK_BODY_Z_M`, `AIMED_AHEAD_M` | — | not yet: `CLEAR_REACH_M`, `PAIR_GAP_M`, `LEADER_GAP_M`, `FILE_GAP_M`, `THROW_AHEAD_M`, `TRAVERSE_THROW_AHEAD_M`, `BARE_BOUND_M`, `PAIR_LEASH_M`, `SHIFT_AHEAD_M` |
+| `doctrine/src/close_order.rs` | 2: `LOOSE_MARK_S`, `COVER_LOSS_R_M` | — | — |
+| `doctrine/src/close_order/skirmish.rs` | 1: `PAIR_BACK_M` | — | — |
+| `doctrine/src/company.rs` | 4: `ENEMY_ERR_M`, `WALK_TO_M`, `BACK_M`, `LEADER_FRESH_S` | — | not yet: `LEADER_BACK_M` |
+| `doctrine/src/coop.rs` | 5: `TANK_NEAR_M`, `PATH_AHEAD_M`, `PATH_SIDE_M`, `GUN_ON_RAD`, `COVER_M` | — | **moved:** `WITHDRAW_M`, `OWN_TANK_M`, `BLIND_FIRE_M`, `INF_AHEAD_OPEN_M`, `SHOW_M`, `SHOW_EVERY_S`, `WARN_EVERY_S`, `GO_TO_TANK_M` |
+| `doctrine/src/demolition.rs` | 5: `PLACED_M`, `CLEAR_M`, `CLEAR_SEEN_S`, `HELD_M`, `HELD_SEEN_S` | not yet: `AT_GUN_M`, `SET_S` | not yet: `SEEK_M` |
+| `doctrine/src/engineer.rs` | 4: `FREEZE_S`, `WARN_S`, `SHOUT_DEFER_S`, `MISFIRE_CLEAR_M` | not yet: `BACK_M` | not yet: `GAP_NEAR_M`, `WIRE_HALT_M`, `WIRE_WAIT_S`, `MISFIRE_WAIT_S`, `CLEAR_PLACE_M` |
+| `doctrine/src/ground.rs` | 7: `GRID_M`, `DEFENDER_EYE_M`, `MOVER_M`, `OBJ_TARGET_M`, `MIN_T`, `K`, `TRENCH_MIN_LEN_M` | — | not yet: `SUPPORT_MIN_M`, `SUPPORT_MAX_M` |
+| `doctrine/src/individual.rs` | 51: `ENTRY_SAME_POINT_M`, `ENTRY_VOLLEY_S`, `ENTRY_TARGET_R_M`, `ASSAULT_FIRE_OBJ_R_M`, `CLOSE_RETURN_FIRE_S`, `CLOSE_RETURN_FIRE_M`, `MIN_THROW_M`, `CLEAR_RUSH_FIRE_M`, `HEARD_GRENADE_ERR_M`, `CUT_MIN_THROW_M`, `CLOSE_ASSAULT_ENEMY_M`, `TANK_ON_ME_M`, `TANK_ON_ME_S`, `CLOSE_ASSAULT_HEARD_S`, `CLOSE_ASSAULT_ERR_M`, `FALLBACK_AGAIN_S`, `ROUT_CLEAR_M`, `FALLBACK_HOLD_CLEAR_M`, `WITHDRAW_CLEAR_M`, `WITHDRAW_MIN_M`, `FRIEND_LINE_LAT_BASE_M`, `FRIEND_LINE_LAT_PER_M`, `FRIEND_LINE_RADIAL_PER_M`, `CLOSE_RANGE_M`, `INF`, `PLACED_BEARING_TAN`, `MAIN_THREAT_MIN`, `MAIN_THREAT_FRESH_S`, `POSITION_REACH_M`, `COVER_SNAP_M`, `MIN_SPACING_M`, `SUPPORT_TRAVERSE_HALF_M`, `CASUALTY_CRAWL_M`, `CLEAR_PRESUMED_M_S`, `SUPPORT_REACH_EXTRA_M`, `SUPPORT_SELF_DEFENCE_M`, `SUPPORT_TRAVERSE_STEP_M`, `OVERHEAD_CLEAR_M`, `OVERHEAD_CLEAR_PER_M`, `DANGER_OVER_AUTO_M`, `DANGER_OVER_AIMED_M`, `PRESUMED_PACE_M_S`, `PRESUMED_MAX_M`, `PRESUMED_FOR_S`, `PRESUMED_STEP_M`, `PRESUMED_SPREAD_M_S`, `PRESUMED_SPREAD_MAX_M`, `MASK_SHORT_M`, `MASK_NEAR_M`, `WALL_SHORT_OF_H_M`, `WALL_SHORT_OF_M` | — | not yet: `BOUND_S`, `BOUND_M`, `ASSAULT_POSITION_M`, `ASSAULT_FIRE_RANGE_M`, `WITHDRAW_BOUND_M`, `FALLBACK_STEP_M`, `AID_BACK_M` |
+| `doctrine/src/individual/incoming.rs` | 3: `SAME_M`, `WARNED_KEEP_S`, `ESCAPE_STEP_M` | — | — |
+| `doctrine/src/messenger.rs` | 9: `SEEN_S`, `THERE_M`, `LOOK_AMONG_M`, `VISIT_M`, `SEARCH_LEG_M`, `SEARCH_S`, `AGAIN_S`, `BOUND_M`, `DOWN_S` | — | — |
+| `doctrine/src/platoon.rs` | 8: `STAGE_TIMEOUT_S`, `MARCH_PRESUMED_AFTER_S`, `FRIEND_AGE_S`, `MOP_ERR_M`, `COMPLETE_NEAR_M`, `MOP_SAME_M`, `MOP_MAX_S`, `MOP_PAUSE_S` | — | not yet: `MARCH_PRESUMED_MPS`, `DISPLACE_EVERY_S`, `BASE_BEHIND_M` |
+| `doctrine/src/squad.rs` | 9: `LAG_WAIT_S`, `DEPLOY_S`, `RALLY_REPEAT_S`, `ASSEMBLE_SLACK_M`, `ASSEMBLE_MAX_S`, `SHIFT_AT_M`, `ADVANCE_REPEAT_S`, `DESIGNATE_CHANGE_RAD`, `UNPLACED_REPORT_ERR_M` | — | not yet: `SMOKE_INTERVAL_S` |
+| `doctrine/src/tank.rs` | 13: `MINE_HALT_EXTRA_M`, `COOP_RANGE_M`, `URGED_S`, `HOLD_S`, `INDICATED_S`, `ARMOUR_CALL_S`, `ATG_MEMORY_S`, `ATG_FACE_RAD`, `DEFILE_GROUND`, `DEFILE_SIDE_M`, `DEFILE_AHEAD_M`, `DEFILE_STEP_M`, `PLACED_M` | not yet: `ATG_ARC_RAD` | **moved:** `MG_RANGE_M`, `HE_RANGE_M`, `AP_RANGE_M`, `AP_HOPELESS_M`, `AMBUSH_M`, `HATCH_SHUT_S`, `HATCH_SHUT_M`, `AT_FIRE_M`, `AT_AIM_S`, `BACK_OFF_M`, `BACK_HOLD_S`, `TANK_LEAD_OPEN_M`, `INF_LEAD_CLOSE_M`, `BOUND_M`, `OVERWATCH_S`, `LINE_LEAD_M`, `LINE_WAIT_MAX_S`, `CLEAR_OF_VEHICLE_M`, `CLEAR_OF_INFANTRY_M`, `FUTILE_ROUNDS_PROOF`, `FUTILE_ROUNDS`, `FUTILE_PLACE_M`, `FLANK_MIN_M`, `FLANK_MAX_M`, `FLANK_S`, `ATG_BACK_M`, `AT_STALK_ATTACK_M`, `AT_STALK_DEFEND_M`, `CLOSE_ASSAULT_M`, `CLOSE_ESCORT_M`, `GRENADE_TANK_M`, `TAKE_UP_M`, `SLING_AFTER_S` |
+| `doctrine/src/util.rs` | 4: `VOICE_DB`, `SHOUT_DB`, `ORDER_MARGIN_DB`, `COMMAND_MARGIN_DB` | — | — |
+| `effects/src/armour.rs` | 6: `RICOCHET_DEG`, `SPALL_HALF_DEG`, `CREW_RADIUS_M`, `SPALL_PER_MM`, `COMP_E_J`, `SPALL_E_J` | not yet: `INNER_SPALL_P`, `FILLER_FRAGS_PER_KG` | — |
+| `effects/src/ballistics.rs` | — | **moved:** `BULLET_CALIBRE_M` | — |
+| `effects/src/powder.rs` | 1: `ROOT_2PI` | — | — |
+| `effects/src/smoke.rs` | 1: `ROOT_2PI` | — | — |
+| `effects/src/smoke_tests.rs` | 1: `EYE` | — | — |
+| `effects/src/structures.rs` | 5: `TAMPING_C`, `SHELL_COUPLING`, `CONTACT_M`, `MAN_HOLE_M`, `SPOT_MERGE_M` | — | — |
+| `harness/src/cmd/facing.rs` | 2: `OUTLIER_DEG`, `MATCH_DEG` | — | — |
+| `harness/src/cmd/gallery.rs` | 2: `GALLERY_THIN_S`, `UMPIRE_RATE_S` | — | — |
+| `harness/src/export/replay.rs` | 2: `QUIET_S`, `SMOKE_KEY_S` | — | — |
+| `senses/src/formations.rs` | 8: `MAX_BODY_RADIUS_M`, `MAX_BODY_GAP_M`, `FRIEND_DETAIL_M`, `OTHER_DETAIL_M`, `POSITION_STEP_M`, `REAR_GLANCE_S`, `REAR_LOCAL_M`, `REAR_ALARM_S` | — | — |
+| `senses/src/lib.rs` | 1: `FRIEND_TOUCH_M` | — | — |
+| `senses/src/pairs.rs` | 1: `CELL_BIAS` | — | — |
+| `senses/src/tests.rs` | 1: `STEP` | — | — |
+| `sim/src/drills.rs` | 5: `START_Y`, `MOVE_M`, `KILLED_SHARE`, `UMPIRE_WOUND_J`, `REST_S` | — | — |
+| `sim/src/fidelity.rs` | 3: `POLICY_PERIOD_S`, `NEAREST_CELL_M`, `TRACK_SPARE_M` | — | — |
+| `sim/src/kernel.rs` | 6: `CROUCH_SPEED_F`, `SWITCH_WEAPON_S`, `BODY_REACH_M`, `SWING_SAME_RAD`, `MESSENGER_CALL_M`, `MESSENGER_SEEN_S` | — | — |
+| `sim/src/kernel/atgun.rs` | 10: `POST_REACH_M`, `PUSH_N`, `BREAKAWAY`, `STATIC`, `PUSH_CP_SHARE`, `PUSH_MAX_MPS`, `PUSH_TURN_RAD_S`, `CRR_ROAD`, `CRR_TRACK`, `CRR_FIELD` | not yet: `SPADES_OUT_S` | — |
+| `sim/src/kernel/barrel.rs` | — | not yet: `DRILL_S` | — |
+| `sim/src/kernel/engineering.rs` | 14: `SUSPECT_M`, `BLAST_NEAR_M`, `BLAST_SEE_M`, `SIGN_SEE_M`, `SIGN_H_M`, `SURFACE_SEE_M`, `SURFACE_H_M`, `SURFACE_KEEP_M`, `MISFIRE_SEE_M`, `TAPE_SEE_M`, `DAY_LIGHT`, `AT_WIRE_M`, `CLEAR_AHEAD_M`, `CREW_HIT_P` | not yet: `PROBE_FIND_P` | not yet: `PROBE_MPS`, `PROBE_LANE_M`, `PROBE_LIFT_S` |
+| `sim/src/kernel/hulls.rs` | 5: `HULL_CLEAR_M`, `STEER_M`, `LOOK_M`, `NEAR_M`, `AT_HULL_M` | — | — |
+| `sim/src/kernel/platform.rs` | 4: `BURN_RATE_S`, `REFINE_FOOT_M`, `REFINE_HIT_S`, `FUEL_LEAK_LPS` | **moved:** `RANGE_ERR_SD`, `BRACKET_KEEP`, `LEAD_ERR`, `LAY_SETTLED_MRAD`, `LAY_START_MRAD`, `MOVING_MULT`, `BURN_OUT_S`, `AMMO_EXPLODE_P`; not yet: `CLIMB_MPS`, `CLIMB_MAX_M` | — |
+| `sim/src/kernel/platform_route.rs` | 5: `ROUTE_CELL_M`, `REPLAN_M`, `ROUTE_MARGIN_M`, `PUSH_WALL_S`, `CREEP_MPS` | — | — |
+| `sim/src/kernel/platform_senses.rs` | 9: `DETECT_R0_M`, `DETECT_RATE`, `MOVING_MULT_SEEN`, `FIRING_MULT_SEEN`, `HEAR_MARGIN_DB`, `ABSORB_DB_M`, `FEAR_PER_S`, `FEAR_R_M`, `MOVING_SEARCH` | — | not yet: `RECOGNISE_M` |
+| `sim/src/kernel/walls.rs` | 7: `REPLAN_S`, `REPLAN_MOVE_M`, `WAYPOINT_M`, `OFF_WALL_MPS`, `NEAR_M`, `SHORT_M`, `NEAR_STANDOFF_M` | — | — |
+| `sim/src/linefight.rs` | 5: `VOLLEY_GAP_S`, `VOLLEY_SHARE`, `VOLLEY_MAX_S`, `FRONT_QUANTILE`, `BREAK_SHARE` | — | — |
+| `sim/src/scenario.rs` | 2: `DEFAULT_LIMIT_S`, `RAID_CLEAR_M` | — | — |
+| `sim/src/scenarios/1944/drills/march.rs` | 1: `MARCH_KM` | — | — |
+| `sim/src/scenarios/1944/march.rs` | 2: `MARCH_FRONT_M`, `MARCH_ROW_M` | — | — |
+| `sim/src/stats.rs` | 2: `RANGE_BIN_M`, `ARRIVAL_M` | — | — |
+| `sim/tests/cqb.rs` | 1: `LIMIT_S` | — | — |
