@@ -433,7 +433,7 @@ Rules:
 
   Recommended: the hand-written subset first. It keeps the build dependency-free, gives exact control of number parsing and error messages, and nothing else in the workspace needs serde. Reconsider if the pack grammar grows.
 - **`Param` sources.** `Param` is `Copy` with `&'static str` fields. A loaded pack lives for the whole process (the built-in pack in a `OnceLock`, a pack read from disk leaked once), so units and sources borrow from it. Later, a `SourceId(u32)` into the pack's source table keeps `Param` at 24 bytes.
-- **Inheritance.** A pack may name a parent (`1916` inherits generic human anthropometry and medical tables from a `base` pack) and override entries. One level only, resolved at load.
+- **Inheritance.** A pack may stand on another (`base = "1944"` in `pack.toml`) and state only its differences, entry by entry; chains are allowed. Resolved at load, before any typed table is read: §3.10.
 
 What stays in Rust as `Param` constants: physics (gravity, air, speed of sound), numerical settings, and human constants that do not vary by era (visuomotor delay, Schmidt's law, ATLS haemorrhage classes). A pack may still override any `Param` by name for calibration experiments, recorded in the hash.
 
@@ -605,6 +605,97 @@ One process holds one pack: `pack::current()` is a process-wide `OnceLock`, and 
 - **Validation bands** are per pack: each pack's `validation.toml` names its own scenarios, and per-scenario metrics come from the harness registry (`crates/harness/src/validate/*.rs`, scope `Scenario`; for raids `prisoners_taken`, `attacker_loss_share`, `attacker_withdrew`).
 
 What a new pack still has to bring in Rust (until the steps below move it): a scenario builder (terrain, forces, orders) and, if it needs one, a new `scenario::Kind` with its end condition in rb-sim `outcome` (as `Kind::Raid`).
+
+### 3.10 Packs on a base: a pack states only its differences (design, 2026-12-11)
+
+A new pack today copies what it shares with another: the Pacific pack copied the US weapons,
+the US doctrine (~130 lines), the role and load tables (133 lines) and the physique and
+fragment defaults from 1944 (docs/32 §5); the 1973 Israeli doctrine is the 1944 US one with
+"carried over" sources; the 1991 pack copies from 1973. A copy hides which numbers a pack states
+for its own time and place, drifts when the original is corrected, and costs each new encounter
+hours. With a base, a pack names the pack it stands on and writes only what differs. The
+resolution is done by the loader (rb-data `inherit.rs`), before any typed table is read: every
+reader (catalogue, roles, units, doctrine, physique, params, engineering, platforms) sees one
+resolved table and does not know there was a base. (Defaults in the code with grade and source,
+docs/28 §8 design (a), are the other half: for keys no pack states.)
+
+**The construct.** In `pack.toml`:
+
+```toml
+base = "1944"              # one base; it may have a base of its own (a chain); a cycle is refused
+[take]                     # optional, per kind: the entries this pack fields, in this order
+weapon = ["M1 rifle", "M1 carbine", "M1918A2 BAR", "M1A1 Thompson", "Type 38 rifle", "Type 96 LMG"]
+[drop]                     # optional, per kind: base entries this pack does not take
+unit = ["us_platoon", "german_platoon"]
+```
+
+**What is inherited, kind by kind.** A *kind* is a top-level key of the merged pack files. Each
+kind has one of four shapes:
+
+| Shape | Kinds today | An entry is | Override | Removal |
+|---|---|---|---|---|
+| named list (`[[K]]`) | `weapon`, `throwable`, `munition`, `round`, `platform`, `tool`, `mine`, `shell_cut` (by `munition`) | one `[[K]]` table, by its `name` | a local entry of the same name replaces the base's whole, in its place | `drop.K` or `take.K` |
+| keyed table (`[K.<id>]`) | `role`, `unit`, `physique`, `wire`, `formed`, `horse`, `blade`, `mounted`, `protection`, `doctrine`, `load` (its keys, with `load.role` a keyed kind of its own), `params` (each parameter an entry) | one key of `[K]` | the local key replaces the base's whole, in its place | `drop.K` or `take.K` |
+| group | `defaults` | each `defaults.<list>` is a keyed kind whose entries are its fields | `defaults.weapon.bullet_kg` replaces that field's default only | `drop."defaults.weapon"` |
+| never inherited | `id`, `title`, `version`, `base`, `take`, `drop`, `sides`, `army` (a pack fields its own armies), `band`, `run_limit`, `oro_ph` (validation is per pack), any top-level scalar; and the `scenarios/` and `terrain/` files | | | |
+
+A kind not in the table takes its shape from what it is: an array of tables is a named list,
+a table a keyed table (so a kind added later is inherited without a code change).
+
+- Order (it is the type id of a weapon, throwable, round, platform): without `take.K`, the base's
+  entries in the base's order, a local entry of the same name in the base entry's place, then
+  the new local entries in file order. With `take.K`, exactly the listed names in the listed order
+  (a name the pack defines itself is its own entry; any other is the base's), then any local entry
+  not listed. `take.K = []` takes none.
+- **Doctrines.** A doctrine the pack does not define is the base's, resolved (with the base's own
+  `parent` chain: an inherited German doctrine stays the 1944 German, whatever the child says of
+  `us`). A local doctrine of the same name replaces it whole. To change a few keys of a base
+  doctrine, name it as `parent` with the pack id: `parent = "1944:us"` (any pack of the chain;
+  `parent = "us"` still means a doctrine of this pack, local or inherited). The child's keys merge
+  over the parent's as within a pack (tables key by key, arrays whole). A doctrine may also say
+  `drop = ["company", "tank"]`: keys of its parent it does not take (the code's defaults then
+  apply, as for a table a doctrine leaves out).
+- **Grade and source travel with the entry**: an inherited entry is the base's, with the base's
+  unit, grade and source. Nothing is re-graded.
+- **Accounting** (so the ledger can count a pack's own numbers): rb-data records, per entry, the
+  pack that states it (`Pack::origins`: `weapon.M1 rifle` from `1944`; a chain reports the pack
+  where the entry was written). `rb check-pack` prints, per kind, the entries and numbers stated
+  here and taken from the base (`--origins` one line per entry; `--dump` the resolved tables,
+  canonically, for diffing a refactor). `rb doctrine-diff --tsv` has a column `from`: the pack
+  that states each doctrine key.
+
+**The hash** keys the result cache and is written into replays. A pack without a base keeps its
+hash exactly (FNV-1a over its files' paths and bytes). A pack with a base hashes its own files and
+then its base's hash, which is computed the same way over the base's non-scenario, non-terrain
+files (and its own base's hash): a change to any inherited file anywhere in the chain changes the
+hash of every pack standing on it; a change to a base's scenario does not.
+
+**Where the base is found.** For a built-in pack: the built-in pack of that id (embedded in `rb`,
+or the source tree in tests). For `--pack DIR`, `check-pack DIR`, `doctrine-diff DIR`: the sibling
+directory `DIR/../<base>` if it holds a `pack.toml`, else the built-in pack. The sibling wins
+because a pack read from disk is being edited: its base on disk is the one being edited with it
+(a scratch copy of 1944 next to a scratch copy of the child), and in the tree `data/eras/<base>`
+is the same data the built-in pack is made from. `check-pack` prints where the base came from.
+
+**Errors**, each naming the file and key:
+- `pack.toml base: no pack "1945" (not a built-in pack: 1944, 1916, ...; no directory ../1945)`;
+- `pack.toml base: cycle 1973 -> 1991 -> 1973`;
+- `weapon "M1 rifle": a table in base 1944, an array here` (an override that changes an entry's
+  shape: table for value, list for table);
+- `take.weapon: "M1 rifel" is defined neither in this pack nor in its base 1944`; the same for
+  `drop.K`, an unknown kind in `take`/`drop`, a `parent = "1944:uss"`, a doctrine `drop` naming a
+  key its parent lacks, and `drop` of a name the pack also defines;
+- `take`/`drop` or a `"pack:id"` parent in a pack without a base.
+
+**Two cases, one implementation** (docs/18 §7). (1) The Pacific pack on 1944: its US weapons,
+roles, loads, physique and defaults go; `take.weapon` and `take.throwable` list what it fields
+(the order is the type id); `drop.unit` leaves out the 1944 platoon tables (their MP 40 is not in
+its catalogue); `doctrine.us` becomes `parent = "1944:us"` with its own name and `drop` of the
+five sub-tables it never had. (2) The 1863 pack on napoleonic: everything is inherited by default
+and the 1863 files restate what differs; a `[params]` entry overrides one parameter and keeps the
+others. Invalid input, through the same code: `take.weapon = ["M1 rifel"]` (named in neither),
+`base = "1863"` in napoleonic while 1863 stands on napoleonic (a cycle), a local `[[weapon]]`
+replacing a keyed entry (shape). The unit tests in `crates/data/src/inherit.rs` run each.
 
 ## 4. Migration plan
 
