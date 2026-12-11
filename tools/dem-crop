@@ -52,9 +52,18 @@ earth: do not correct (a warning). Bare-earth alternatives the user may choose: 
 (e.g. NRW DGM1, dl-de/zero; IGN RGE ALTI, Etalab) or FABDEM (CC BY-NC-SA: non-commercial, not
 used by this tool).
 
+--patch TERRAIN.toml (with --canopy OSM): apply the canopy correction to an elevation file this tool
+cut earlier, in place (or to --out), with no tile and no download: its `centre`, `rotation_deg`,
+crop size and samples give the frame; heights keep its z_ref_m and are rounded to 0.1 m again (so a
+patched sample can differ by 0.1 m from a fresh cut). --canopy-only ID[,ID..] (w123, r456, or the
+number) corrects only those woods of the extract: e.g. a modern wood dropped from the land cover
+(osm-crop --drop) whose tree tops are still in a file cut without --canopy; the header records it.
+Correcting a wood twice is refused (its label is in the header already).
+
 Prints an ASCII shaded relief and two profiles through the centre for a sanity check.
 """
 import argparse
+import tomllib
 import array
 import gzip
 import math
@@ -201,6 +210,88 @@ def osm_woods(path, xy):
             if r:
                 out.append((f"way {wid}", [r]))
     return out
+
+
+def only_woods(woods, spec):
+    """--canopy-only: keep the woods named (labels 'way N' / 'relation N')."""
+    if not spec:
+        return woods
+    want = set()
+    for t in spec.split(","):
+        m = re.fullmatch(r"\s*(w|way/?|r|relation/?)?(\d+)\s*", t)
+        if not m:
+            sys.exit(f"dem-crop: --canopy-only {t!r}: w123, r456 or a number")
+        k = (m.group(1) or "")[:1]
+        for kk in ([k] if k else ["w", "r"]):
+            want.add(("way " if kk == "w" else "relation ") + m.group(2))
+    kept = [w for w in woods if w[0] in want]
+    missing = want - {w[0] for w in woods}
+    if missing and len(missing) == len(want) - len(kept) and not kept:
+        sys.exit(f"dem-crop: --canopy-only: no such wood in the extract ({', '.join(sorted(missing))})")
+    return kept
+
+
+def patch(a):
+    """--patch TERRAIN: the canopy correction on an existing elevation file (no tiles)."""
+    if not a.canopy:
+        sys.exit("dem-crop: --patch needs --canopy OSM (and --canopy-only to pick woods)")
+    try:
+        text = open(a.patch, encoding="utf-8").read()
+        d = tomllib.loads(text)
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        sys.exit(f"dem-crop: --patch {a.patch}: {e}")
+    if "centre" not in d:
+        sys.exit(f"dem-crop: --patch {a.patch}: no `centre` (not cut by dem-crop)")
+    lat, lon = float(d["centre"][0]), float(d["centre"][1])
+    rot = float(d.get("rotation_deg", 0.0))
+    nx, ny, s = int(d["nx"]), int(d["ny"]), float(d["cell_m"])
+    if list(d.get("origin", [0, 0])) != [0, 0]:
+        sys.exit("dem-crop: --patch: origin is not [0, 0]")
+    num = r"([-+]?\d+\.?\d*)"
+    w = re.search(r"(?m)^#.*--width-m\s+" + num, text)
+    dd = re.search(r"(?m)^#.*--depth-m\s+" + num, text)
+    W = float(w.group(1)) if w else (nx - 1) * s
+    D = float(dd.group(1)) if dd else (ny - 1) * s
+    zref, z0 = float(d.get("z_ref_m", 0.0)), float(d.get("z0", 0.0))
+    h = d["heights"]
+    raw = [[float(h[j * nx + i]) + z0 + zref for i in range(nx)] for j in range(ny)]
+    rm, rn = radii(lat)
+    rp = rn * math.cos(math.radians(lat))
+    th = math.radians(rot)
+    ct, st = math.cos(th), math.sin(th)
+    def xy(la, lo):
+        nn, e = math.radians(la - lat) * rm, math.radians(lo - lon) * rp
+        return W / 2 + e * ct - nn * st, D / 2 + e * st + nn * ct
+    woods = only_woods(osm_woods(a.canopy, xy), a.canopy_only)
+    done = [lab for lab, _ in woods if re.search(r"OSM .*\b" + re.escape(lab) + r"\b", text)]
+    if done:
+        sys.exit(f"dem-crop: --patch: {', '.join(done)} already corrected in {a.patch} (its header names it)")
+    after, rep_, cmask = canopy_correct(raw, nx, ny, s, woods, a.canopy_method, a.canopy_height)
+    rows = [[round(v - zref - z0, 1) for v in r] for r in after]
+    old = [[round(float(h[j * nx + i]), 1) for i in range(nx)] for j in range(ny)]
+    changed = sum(1 for ra, rb in zip(rows, old) for x, y in zip(ra, rb) if abs(x - y) > 1e-9)
+    drop = [y - x for ra, rb in zip(rows, old) for x, y in zip(ra, rb) if abs(x - y) > 1e-9]
+    print(f"--patch {a.patch}: {len(rep_)} wood(s) of the extract on the map, {changed} samples lowered"
+          + (f", mean {sum(drop) / len(drop):.1f} m, max {max(drop):.1f} m" if drop else ""))
+    for lab, nw, hh, how in rep_:
+        print(f"  OSM {lab}: {nw} samples, canopy {hh:.1f} m ({how})")
+    def fmt(v):
+        return str(int(v)) if v == int(v) else f"{v:.1f}"
+    lines = text.split("\n")
+    k = next(i for i, l in enumerate(lines) if l.startswith("# Crop:"))
+    note = [f"# Canopy correction by --patch (dem-crop --patch --canopy, method {a.canopy_method}; GRADE D), {changed} samples lowered"
+            + (f", mean {sum(drop) / len(drop):.1f} m, max {max(drop):.1f} m" if drop else "") + ":",
+            "#   " + ", ".join(f"OSM {lab} ({nw} samples, {hh:.1f} m)" for lab, nw, hh, how in rep_)]
+    head = lines[:k] + note + [l for l in lines[k:] if l.startswith("#")]
+    body = [l for l in lines[k:] if not l.startswith("#")]
+    hstart = next(i for i, l in enumerate(body) if l.startswith("heights"))
+    out = "\n".join(head + body[:hstart + 1]) + "\n" + "".join(",".join(fmt(v) for v in r) + ",\n" for r in rows) + "]\n"
+    dest = a.out or a.patch
+    tmp = dest + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(out)
+    os.replace(tmp, dest)
+    print(f"wrote {dest}")
 
 
 def stitch_ids(segs):
@@ -436,8 +527,8 @@ def main():
     ap.add_argument("--lon", type=float, help="centre longitude, degrees (or --frame)")
     ap.add_argument("--frame", help="X,Y=LAT,LON: an old map's point [X, Y] is at LAT,LON (with --rotation-deg the true "
                                     "bearing of that map's +y): the window is that map's [0, W] x [0, D], centre computed")
-    ap.add_argument("--width-m", type=float, required=True, help="map x extent (east at rotation 0), m")
-    ap.add_argument("--depth-m", type=float, required=True, help="map y extent (north at rotation 0), m")
+    ap.add_argument("--width-m", type=float, help="map x extent (east at rotation 0), m (required unless --patch)")
+    ap.add_argument("--depth-m", type=float, help="map y extent (north at rotation 0), m (required unless --patch)")
     ap.add_argument("--spacing-m", type=float, default=30.0)
     ap.add_argument("--rotation-deg", type=float, default=0.0, help="bearing of map +y, clockwise from north")
     ap.add_argument("--out", help="TOML file to write (default: print stats only)")
@@ -449,7 +540,13 @@ def main():
                          "(found 2-7 m too low on the check); fill: smooth interpolation from the open ground round each wood (bad in wooded valleys)")
     ap.add_argument("--canopy-height", type=float, help="subtract this (m) under every mapped wood instead of the default 8 m")
     ap.add_argument("--canopy-png", help="PNG: before | after | difference")
+    ap.add_argument("--canopy-only", help="correct only these woods of the extract: w123,r456 (a bare number: either)")
+    ap.add_argument("--patch", metavar="TERRAIN", help="apply --canopy to this elevation file (cut by dem-crop) instead of cutting from tiles: no download")
     a = ap.parse_args()
+    if a.patch:
+        return patch(a)
+    if a.width_m is None or a.depth_m is None:
+        sys.exit("dem-crop: --width-m and --depth-m are required (unless --patch)")
     if a.spacing_m <= 0 or a.width_m <= 0 or a.depth_m <= 0:
         sys.exit("dem-crop: sizes and spacing must be > 0")
     if a.frame:
@@ -527,7 +624,7 @@ def main():
         if 24 < a.lat < 50 and -125 < a.lon < -66:
             print("WARNING: --canopy in the United States: the AWS bucket holds USGS NED there, bare earth already; "
                   "the correction would dig the woods into the ground. Leave it out unless you know the tile is SRTM.")
-        woods = osm_woods(a.canopy, xy)
+        woods = only_woods(osm_woods(a.canopy, xy), a.canopy_only)
         before = raw
         raw, rep, cmask = canopy_correct(raw, nx, ny, a.spacing_m, woods, a.canopy_method, a.canopy_height)
         nmask = sum(cmask)
