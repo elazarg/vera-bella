@@ -26,14 +26,14 @@ approach, march), weapon and platform tables beyond gunnery (equipment data).
 
 | State | Rows |
 |---|---:|
-| general | 18 |
-| sourced | 14 |
-| queued | 16 |
+| general | 21 |
+| sourced | 16 |
+| queued | 20 |
 | suspect | 31 |
-| **total** | **79** |
+| **total** | **88** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 47 of 79.)
+Queued and suspect together: 51 of 88.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -233,6 +233,20 @@ regiment) that a doctrine does not have are not differences. At HEAD with the cl
 220 keys over 14 doctrines, 130 listed (most of them the tank keys, left to the code by the packs
 without vehicles). This audit used an equivalent script (python3 `tomllib`) before the command
 existed.
+
+### 8.1 Outposts, reports and couriers (docs/30, E2)
+
+| ID | Where | Value per pack / side | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| O1 | `1863/cavalry.toml [doctrine.union_cavalry.cavalry.vedette] report_first` | 1863 union_cavalry true · union_cavalry_hold false | D | Mahan (memory): a vedette reports at once; the hold branch is an authored order for the pair | vedette-marsh-creek-1863 pair, drill-vedette | 1863 cavalry only (no table elsewhere) | queued |
+| O2 | `vedette.first_look_s` 30 s · `complete_quiet_s` 90 s · `max_hold_s` 900 s · `change_frac` 0.5 | 1863 | D | estimates (no source for when a post judged a column's end passed) | set before the first run, not moved | 1863 cavalry | queued |
+| O3 | `vedette.count_sd` 0.25 (log), drawn once per witness | 1863 | C (lab) / D (use) | Izard & Dehaene 2008: Weber fraction ~0.15-0.3, consistent individual bias | not fitted | 1863 cavalry; a candidate general constant of the eye (any pack's count of many men) | queued |
+| O4 | `vedette.withdraw_m` 350 · `retire_m` 250 | 1863 | D | Mahan (memory): fall back out of musket range keeping the enemy in sight | not fitted | 1863 cavalry | queued |
+| O5 | `vedette.courier_gait` gallop; `horse.union_troop` gallop 5.4 m/s, walk 1.8 | 1863 | D | Cooke 1862 (memory): ~12 mph gallop, ~4 mph walk | not fitted | 1863 | sourced |
+| O6 | rb-core `SIGHTING_WORDS` 25 (a scout's report briefed to a courier, ~10 s at 2.5 words/s) | one value | D | Mahan: what, how many, where, which way, when | not fitted | everywhere a Sighting is sent (1863 only today) | general |
+| O7 | rule: a report keeps its observation time; one per witness, the latest observed (rb-core `Belief::note_sighting`) | one rule, no number | B (docs/18 §4) | docs/18 §4 | drill-vedette, the pair | everywhere a Sighting is received | general |
+| O8 | rule: a mounted man carrying a message rides straight to the addressee's believed place (rb-doctrine `cavalry::Rider::courier`) | one rule | D | practice | the pair | every pack with horses (no mounted runner existed before: identical runs) | general |
+| C1b | `1863 [doctrine.confederate_march.close_order] ordinary_m_s` 1.07 | 1863 confederate_march (C1's 0.6 is little-round-top's slope workaround) | D | Hardee common time | the column on the road | the Marsh Creek column | sourced (and evidence for C1: the drill-book pace on level road) |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
