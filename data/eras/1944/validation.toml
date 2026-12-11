@@ -423,6 +423,16 @@ grade = "D"
 
 [[band]]
 scenario = "drill-mine-lane"
+metric = "attacker_wins"
+label = "drill-mine-lane: the squad through the swept lane and at rest"
+lo = 0.75
+hi = 1.0
+source = "training-field drill: the squad passes the lane its engineer has swept (docs/20 §6); a regression guard (docs/31 §7.1: success 1.0 -> 0.5 went unflagged), not a calibration band"
+grade = "T"
+role = "fitted"
+
+[[band]]
+scenario = "drill-mine-lane"
 metric = "mine_casualties"
 label = "drill-mine-lane: men hurt by mines (a marked field, a swept lane)"
 lo = 0.0
