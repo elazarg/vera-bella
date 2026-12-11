@@ -45,6 +45,7 @@ what the pack has now, and the sheet says what source would settle it.
 19. Suppression by fire that does not hit (agent B4)
 20. A position that gives itself up (agent B4)
 21. Command passing on in action (agent B4)
+22. Fire past and over one's own troops (agent B4)
 23. Pursuit and the losses of a broken body (agent B4)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
@@ -2368,6 +2369,255 @@ one trigger for an attack halting; Clark and HERO).
 - Brécourt and Rorke's Drift: not searched. Neither has a leader killed in the slice that matters
   here.
 
+## 22. Fire past and over one's own troops
+
+**For the mechanism.** Today a shooter holds fire only when a friend stands within a fixed 6 m of
+the straight line to the target (ledger V8, "FM 17-12 (1943) margin", not re-read here), and J1
+(docs/49 §3) lets an arcing missile pass over a friend when the arc is higher than him. Nothing
+says *how much* higher, *how far to the side*, or *when* supporting fire stops or moves as an
+assault closes in. That is why at Goose Green a gunner fired into the trench his own section was
+closing on, and why at Agincourt only the front rank of archers shot. The manuals of 1918-1996
+agree on one rule: **overhead fire is allowed only from a fixed mount (a tripod; never from the
+shoulder or a bipod unless safety is obvious), and only when the centre of the cone passes over
+the friends' feet by a clearance of about 16-20 mils of their range (10 m at 550 m, 18 m at 900 m).
+On level ground that cannot be done at small-unit ranges, so in practice support comes from a
+flank: fire stops when a friend comes within 3 deg of the line of fire (tripod MG, in combat;
+15 deg in peacetime training), and stops or shifts on a prearranged signal when the assault
+reaches a safety limit (MG barrage 400 yd ahead; artillery's mean point of impact about 200 yd
+ahead in 1917 doctrine, 50-100 yd in practice).** The older counterpart was the same rule
+expressed in drill: rear ranks fired only when their muzzles reached past the heads of the men in
+front (1791: the front rank kneels in three-rank fire; in two-rank fire the third rank does not fire).
+
+### 22.1 The engineer's table
+
+| quantity | value (range) | unit | conditions | grade | key |
+|---|---|---|---|---|---|
+| **Overhead fire: who may deliver it** | tripod (fixed mount) only; bipod-mounted LMG "unless the vertical interval of the troops below the line gun-target is such as to make safety obvious"; LMG only when the gunner can see the friends being fired over | rule | MG, 1943-1996 | A | FM23-55-45 §185a; FM23-45-43 §214c; MCWP-96 §8 |
+| **Minimum clearance of the cone's centre above the friends' feet** (sum) | man 2 yd (1.8 m) + half the vertical 100 % cone at the friends' range + max(5 mils x range, 10 ft / 3 m) + allowance for a 15 % error in range | m | direct laying, US MG 1943-1996 | A | FM23-55-45 §185c; FM23-45-43 §214d; MCWP-96 §8 |
+| Same, as a table (indirect fire; includes map errors) | 10 m (<= 550 m), 12 (640), 14 (730), 16 (820), 18 (915), 21 (1,005), 25 (1,100), 28 (1,190), 32 (1,280), 37 (1,370), 42 (1,465), 48 (1,555), 55 (1,645), 63 (1,735), 73 (1,830) | m above troops, by range from gun to troops | Vickers MG, 1918 | A | SS192-18 Sec. 12 |
+| Same, as an angle (derived: table / range) | 18 mils at <= 550 m, 20 at 915 m, 27 at 1,370 m, 40 at 1,830 m | mils | 1918 table | A (arithmetic mine) | SS192-18 |
+| Cross-check (US): minimum elevation for troop safety | troops at 700 yd: 25 mils; at 1,000 yd: 35 mils (M2 ball); M240G troops at 600 m: 23.2 mils (gun elevation, not the clearance itself) | mils | US MG | A | FM23-55-45 App. V para 4, §186a; MCWP-96 §6801a |
+| German MG34 heavy-MG mount: the sheaf's clearance | "noch mindestens 4 m über die eigene Truppe" with 100 m depth fire | m | MG 34 on Lafette, c. 1940 | A as text, snippet only (page not seen) | MG34-NMP |
+| British direct overhead fire: safety angle (angle between the line of sight to the target and to the friends' safety limit) | 30 min (target <= 1,000 yd); 60 min (1,000-1,500 yd); 100 min (> 1,500 yd) | arc minutes | Vickers, direct laying, 1918 | A | SS192-18 Sec. 7 |
+| **Overhead fire forbidden: troops too close or too far from the gun** | US: troops < 400 or > 1,800 yd from the gun (366-1,646 m) unless safety obvious (1945); target < 350 or > 850 m (M60, 1984; M240G/M2, 1996) | m | US MG | A | FM23-55-45 §186g(2); FM23-67-84 p. 7-26; MCWP-96 §8 |
+| Same, British | direct: troops not more than 2,000 yd (1,830 m) from the gun (1918); indirect: not when the range to the troops exceeds 3,800 yd (3,470 m) (1939) | m | Vickers | A | SS192-18 Sec. 7, 12; SAT7-39 Lesson 127 |
+| **Overhead fire over level ground** | not possible at short target range: on level ground the US M1917A1 could fire over troops only when the target was >= 1,300 yd (troops safe 500-700 yd from the gun); M60: "not delivered over level or uniformly sloping terrain" | - | US MG | A | FM23-55-45 §186f; FM23-67-84 p. 7-25 |
+| Gunner's rule (the safety limit found with the sight) | lay on target; raise the sight to 1,500 yd (1945) / 1,100 m and depress 10 mils (M60, 1984) / 1,500 m (M240G) / 1,600 m (M2); where the new line of aim meets the ground is the safety limit; fire ceases or shifts when the friends' feet reach it | rule | US MG | A | FM23-55-45 §186b; FM23-67-84 p. 7-26; MCWP-96 §6801b |
+| Same, British 1918 ("tangent sight method") | lay on target, run the sight up 300 yd; the new line of sight is the limit | rule | Vickers 1918 | A | SS192-18 Sec. 7 III |
+| Other conditions | tracer not used beyond 750 yd/m; not through woods/trees; no worn barrel (> 5,000 rounds) ; LMG barrels changed every 750 rounds; depression stops; friends warned | rule | US MG | A | FM23-55-45 §186g-i; FM23-45-43 §214b |
+| **Flanking fire past friends: minimum lateral angle** | **3 deg** (53 mils) between the line of fire and the line gun-to-friends' flank, plus the wind allowance; the 3 deg limit runs to 300 yd (275 m) beyond the top bullet's fall | deg | tripod MG, British 1939 | A | SAT7-39 Lesson 126 |
+| Same, peacetime live fire | **15 deg** between the limit of fire and the closest individual; low elevations; all rounds beyond the manoeuvre unit; traverse and depression stops | deg | all small arms, US training 1993 (AR 385-63 para 16-4 l) | A (training safety, not combat) | TC7-9-93 App. G-3 |
+| What the 3 deg covers | aiming, tapping and wind errors; the tripod settling; half the width of the beaten zone | - | British 1939 | A | SAT7-39 Lesson 126 para 2 |
+| Equivalent lateral distance of 3 deg (arithmetic) | 5 m at 100 m; 16 m at 300 m; 31 m at 600 m (the model's fixed 6 m equals 3 deg only at ~115 m) | m | - | A (arithmetic mine) | SAT7-39 |
+| **MG barrage ahead of advancing troops** | at least **400 yd** (365 m) ahead "except where the ground is favourable"; flanking barrages "much closer" | m | MG barrage, British 1939 | A | SAT7-39 Lesson 125 |
+| **Creeping artillery barrage, distance ahead of the infantry** | mean point of impact "200 yards or so in front of them" (180 m); lifts of 100 yd, every 3 min at average ranges | m; min | 18-pdr, 1917 doctrine | A | AOO-17 pp. 34-35, 39 |
+| Same, in practice (unit records) | 50 yd; 50-80 yd; 60 yd; dug in 30 yd from it waiting for the lift | m | WWI, British/Australian | B (unit histories; snippets, pages not seen) | GLOS-31; RBC-19; 17HLI-20; SF28-20; 5AUS-20 |
+| Same, 1943 practice and Korea | "less than 100 yards behind the barrage" (1943); Korea: infantry "closed to within 50 or 100 yards, with the artillery still banging away, the tolerance depending largely on whether the infantry is moving on the same line as the fire or at right angles to it"; defensive fires 50-75 yd from the perimeter, asked for within 25 yd | m | 25-pdr/US arty, 1943, 1951 | B | FAJ-43 (snippet); ORO-R-13 |
+| **Light mortar fire from friendly troops** | at least **100 yd** (90 m); first round 100 yd beyond the target (creeping method) when close to friends | m | 60 mm M2, 1940 | A | FM23-85-40 para 75 |
+| Light mortar over friends (German) | the light mortar is suited to firing over own troops "bis auf Handgranatenwurfweite" (to hand-grenade range); ranges 70 m and up | - | 5 cm l.Gr.W. 36, c. 1940 | A as text, snippet only | GRC-42 |
+| "Danger close" (procedure, not a ban) | artillery or mortars 600 m; naval 5-in 750 m; larger 1,000 m | m | US 1991 | A | FM6-30-91 |
+| **Signal to lift or shift** | prearranged signal from the assaulting leader (flare, star cluster, Very light), radio, wire or visual; or a time schedule based on a rate of advance; a tripod MG fires a tracer burst every 15 s to mark the near limit at night | - | US 1942-1992 | A | FM7-10-42 §22; FM100-5-44 §§525, 534; FM23-67-84 p. 7-26; FM7-8-92 |
+| Three-rank musket fire | front rank kneels on "apprêtez" (knee 10-12 in. behind); third rank steps 8 in. to the right to fire through the gap; in two-rank fire "le premier rang tirera debout" and the third rank only loads | rule | French infantry 1791 | A | REG-1791 II.e partie paras 77, 82, 174; Ecole de peloton paras 61, 66 |
+| Roman missile ranks | ranks 1-2 heavy; 3-4 archers and javelin men go out ahead to provoke, and when driven back pass between ranks 1-2 "ad loca sua"; rank 5 slingers and hand-ballistae fight from behind | rule | Vegetius III.14 (late 4th c. AD, idealised) | B (a text of its time, but antiquarian) | VEG |
+| Clearance an arc needs over a friend (archer, javelin) | no source: take man 1.8 m + half the vertical spread of the volley at the friend's range + 1 m | m | - | D | - |
+| Delay from the signal to the lift | not found | s | - | D | - |
+
+### 22.2 Sources and quotations
+
+Keys:
+- **FM23-55-45** = US War Dept, FM 23-55, *Browning Machine Guns, Caliber .30, M1917A1, M1919A4, and M1919A6*, 30 July 1945, Ch. 7 Sec. XI "Overhead fire" §§185-186 (pp. 190-196) and App. V; https://archive.org/details/FM23-55 (djvu text https://archive.org/download/FM23-55/FM23-55_djvu.txt). A.
+- **FM23-45-43** = US War Dept, FM 23-45 (Basic Field Manual), *Browning Machine Gun, Caliber .30, HB, M1919A4, Ground*, 1943, Sec. IX §214; https://archive.org/details/FM23-45_201405. A.
+- **FM23-67-84** = HQDA, FM 23-67, *Machinegun 7.62-mm, M60*, 1984, pp. 7-25 to 7-27; https://archive.org/details/fm-23-67-machinegun-7.62-mm-m-60-1984. A.
+- **MCWP-96** = USMC, MCWP 3-15.1, *Machine Guns and Machine Gun Gunnery* (foreword 1 Sep 1996; text covers the M240G), Ch. 6 Sec. 8 "Overhead Fires", pp. 6-36 to 6-41, §6801; https://archive.org/details/Machine_Guns_and_Machine_Gunnery_MCWP_3-15.1. A.
+- **SS192-18** = British General Staff, S.S. 192, *The Employment of Machine Guns, Part II: Organization and Direction of Fire*, January 1918, Sec. 7 "Direct overhead fire" (pp. 40-44) and Sec. 12 "Safety clearances"; https://archive.org/details/1918-uk-ss-192-part-2 (scan by the Vickers MG Collection & Research Association). A.
+- **SAT7-39** = War Office, *Small Arms Training, Vol. I, Pamphlet No. 7, .303-inch Machine Gun, Part III*, 1939, definitions (p. 6), Lessons 125 "Barrages", 126 "Flanking fire" (p. 97), 127 "Overhead fire (theory)" (pp. 98-102), 128; https://archive.org/details/1939-uk-sat-1-pam-7-pt-3. A.
+- **TC7-9-93** = HQDA, TC 7-9, *Infantry Live Fire Training*, 30 Sep 1993, App. G-3 (citing AR 385-63 para 16-4 l); https://archive.org/details/milmanual-tc-7-9-infantry-live-fire-training. A (peacetime range regulation).
+- **AOO-17** = US War Dept Document No. 660, *Artillery in Offensive Operations* (reprint of the British GHQ pamphlet), 31 Aug 1917, §§5-6, 11, pp. 33-39; https://archive.org/details/artilleryinoffe00sgoog. A.
+- **FM23-85-40** = US War Dept, FM 23-85, *60-mm Mortar, M2*, 1940, para 75; https://archive.org/details/fm-23-85-60-mm-mortar-m-2-1940. A.
+- **FM6-30-91** = HQDA, FM 6-30, *Tactics, Techniques, and Procedures for Observed Fire*, 1991, "Danger close"; https://archive.org/details/FM_6_30_T_T_P_O_F_1991. A.
+- **FM7-10-42** = US War Dept, FM 7-10, *Rifle Company, Rifle Regiment*, 1942, §§22, 108c, 145; https://archive.org/details/Fm7-10. A.
+- **FM100-5-44** = US War Dept, FM 100-5, *Field Service Regulations, Operations*, 1944, §§525, 534; https://archive.org/details/FM100-5. A.
+- **FM7-8-92** = HQDA, FM 7-8, *Infantry Rifle Platoon and Squad*, 1992, Ch. 2 (fire control by night; battle drills 1-2); https://archive.org/details/FM_7_8_I_R_P_S_1992. A.
+- **ORO-R-13** = S.L.A. Marshall, *Commentary on Infantry Operations and Weapons Usage in Korea, Winter of 1950-51* (ORO-R-13, 1951), section "Adjustment to artillery"; https://archive.org/details/commentary_on_infantry_weapons_korea_1950_51. B (operations-research report from post-combat interviews).
+- **REG-1791** = *Règlement concernant l'exercice et les manœuvres de l'infanterie, du 1er août 1791* (Paris, Magimel, 1791), École du soldat II.e partie paras 76-82 (pp. 37-39), 155-174 (pp. 53-57); École de peloton paras 61, 66 (pp. 91-92); https://archive.org/details/bub_gb_oVAf_0KIv-gC. A.
+- **VEG** = Vegetius, *Epitoma rei militaris* II.15-17, III.14-15 (Latin text at https://www.thelatinlibrary.com/vegetius2.html and vegetius3.html). B for practice (a 4th-c. compiler describing an idealised "ancient legion").
+- **MG34-NMP** = German MG 34 manual reprint, *Mg34* (Naval & Military Press, 2009), section "C. Das Überschießen eigener Truppen" (snippet shows "158"); archive.org lending item mg340000abut, seen only as full-text-search snippets. A as text, graded down to snippet.
+- **GRC-42** = *The German Rifle Company: For Study and Translation* (1942; German text of the period), archive.org lending item germanriflecompa0000vari, snippets only.
+- **FAJ-43** = *Field Artillery Journal* 33(8), Aug 1943, archive.org sim_field-artillery_1943-08_33_8, snippet only. B/C.
+- **GLOS-31** = *The Gloucestershire Regiment in the War 1914-1918* (1931); **RBC-19** = *The Rifle Brigade Chronicle for 1919* (1920); **17HLI-20** = *The Seventeenth Highland Light Infantry* (1920); **SF28-20** = *The Sherwood Foresters in the Great War, 2/8th Bn* (1920); **5AUS-20** = Ellis, *The Story of the Fifth Australian Division* (1920). All archive.org full-text-search snippets; pages not seen. B (unit histories), graded down for snippet.
+
+| quantity | value | source (page) | quotation (verbatim) | grade |
+|---|---|---|---|---|
+| who may fire overhead | tripod | FM23-55-45 §185a, p. 190 | "A machine gun on a tripod is capable of delivering this type of fire because of the small and uniform dispersion of the cone of fire." "Note. Overhead fire will not be delivered by the M1919A6 gun when mounted on the bipod, unless the vertical interval of the troops below the line gun-target is such as to make safety obvious." | A |
+| minimum clearance | sum of four | FM23-55-45 §185c, pp. 190-191 | "The center of the cone of fire must clear the feet of the friendly troops by a prescribed distance. This distance, known as minimum clearance, is found by adding together the following elements: (1) The height of a man standing, taken as 2 yards. (2) Half the vertical dimension of the 100 percent cone of fire at the range to the troops. (3) A margin of safety equal to the vertical distance which subtends a 5-mil angle at the gun, or 10 feet, whichever is greater. (4) An additional allowance to compensate for a 15 percent error in range determination." | A |
+| same, metric | 1.8 m, 3 m | MCWP-96 p. 6-37 | "The height of a man. standing, taken as 1.8 meters." ... "A margin of safety equal to the vertical distance which extends a 5-mil angle at the gun or 3 meters, whichever is greater." (OCR) | A |
+| range error allowance can drop | after adjustment | FM23-45-43 §214d(3) | "An additional allowance to compensate for a 15 percent error in range determination. This may be disregarded when fire has been adjusted." | A |
+| troop safety elevation | 35 mils at 1,000 yd | FM23-55-45 §186a(1) | "The troop safety angle for troops at a range of 1,000 yards is 35 mils ... In table I the range for 35 mils is 1,500 yards ... Thus, no target at a closer range than 1,500 yards can be engaged over level or uniformly sloping ground when the troops are 1,000 yards from the gun." | A |
+| same | 25 mils at 700 yd | FM23-55-45 App. V para 4, p. 278 | "Note in table II opposite the range 700 that the minimum AE for troop safety is 25 mils. Note in table I under AE (col. 2) that 25 mils is the AE for a range of 1,300 yards." | A |
+| same, M240G | 23.2 mils at 600 m | MCWP-96 §6801a | "with the M240G. the angle of elevation for troop safety for troops at a range of 600 meters, with 7.62 ball ammunition, is 23.2 mils ... the range for 23.2 mils is 1,175 meters ... Thus, no target at a closer range than 1,175 meters can be engaged over level or uniformly sloping ground when the troops are 600 meters from the gun." | A |
+| gunner's rule | 1,500 yd | FM23-55-45 §186b | "(2) Without disturbing the lay of the gun, set the rear sight at 1,500 yards. (3) Look through the sights and note the point where this new line of aim strikes the ground. This point is the safety limit. If this point is beyond the feet of the friendly troops, overhead fire can be delivered safely until the troops reach this point. It is not safe to fire when the friendly troops pass this point." | A |
+| fire ceases at the limit | - | FM23-55-45 §186d | "When the friendly troops reach the safety limit, firing ceases." | A |
+| range band | 400-1,800 yd | FM23-55-45 §186g(2) | "If safety has been checked only by application of the leader's or gunner's rule, overhead fire will not be delivered if the troops are less than 400 or more than 1,800 yards from the guns, unless the vertical interval of the troops below the line gun-target is such as to make safety obvious." | A |
+| level ground | target >= 1,300 yd | FM23-55-45 §186f (table "Troop safety zones") | "Such conditions will usually obtain only when the target is at a long range, and the guns, troops, and target are at about the same elevation." Table: target 1,300 yd, "500 to 700 yards"; 1,400, "400 to 800"; ... 2,000, "200 to 1,500 yards" (OCR; the 1,500 row is garbled) | A |
+| tracer, woods, barrels | - | FM23-55-45 §186g | "Since the trajectories of tracer ammunition beyond 750 yards are impredictable [sic, OCR], it will not be used for overhead fire." "Overhead fire will not be delivered through woods which are likely to deflect bullets into friendly troops." "A barrel that has fired 5,000 rounds ... will not be used for overhead fire." | A |
+| M60 band, level ground, signal | 350-850 m | FM23-67-84 pp. 7-25, 7-26 | "Overhead fire CANNOT he safely delivered on a target at a range greater than 850 meters from the M60 machinegun, and it is not delivered over level or uniformly sloping terrain." "The squad leader normally controls overhead fire. He lifts or shifts the fire when the friendly troops reach an imaginary line, parallel to the target, where further fire would cause casualties to friendly troops. This imaginary line is called the SAFETY LIMIT. The leader of the friendly troops may direct lifting of fire by prearranged signals transmitted by radio, wire, or visual means." "Raise the rear sight slide to 1,100 meters. Depress the muzzle of the gun 10 mils" (OCR) | A |
+| ideal ground | a dip | FM23-67-84 p. 7-26 | "Ideally, overhead fire is delivered when there is a depression in the terrain between the gun position and the target. The depression should place the gunner's line of aim well above the heads of friendly troops." | A |
+| LMG limits | - | FM23-45-43 §214b-c | "Use of the light machine gun in the delivery of overhead fire has decided limitations ... Being an air-cooled weapon, overheating of the gun results in considerable dispersion in range." "it is a mandatory provision that any light machine gun delivering overhead fire shall change barrels at every 750 rounds fired". "Overhead fire with the light machine gun should be delivered only when the gunner or observer can see the friendly troops being fired over." | A |
+| British 1918 safety angles | 30/60/100 min | SS192-18 Sec. 7 para 2, p. 40 | "(i.) If the range to the target is 1,000 yards or under, the safety angle is 30 min. If the range to the target is between 1,000 and 1,500 [OCR "1,600"] yards, the safety angle is 60 min. If the range to the target is over 1,500 yards, the safety angle is 100 min." "(ii.) Direct overhead fire must not be employed if the attacking troops are more than 2,000 yards from the gun. (iii.) The range to the target must be known to within 5 per cent." | A |
+| what they allow for | - | SS192-18 Sec. 7, p. 41 | "(a) That a maximum error of 5 per cent. of the range may have been made in range-finding. (b) That the lowest bullet may fall short an additional 10 per cent. of the range on account of bad holding, aiming, worn barrel or defective ammunition. (c) ... allowance is also made for the known distance of the lowest shot of the cone below the centre shot." | A |
+| British 1918 clearance table | 11 yd (10 m) at <= 600 yd ... 80 yd (73 m) at 2,000 yd | SS192-18 Sec. 12 para 1 | "The clearance at any point over which fire is being directed is the vertical distance of the centre of the cone above that point." "(i.) The following minimum clearances of the centre of the cone are required:" Range to friendly troops / minimum clearance yards / metres: "600 yards and under 11 10; 700 13 12; 800 15 14; 900 17 16; 1,000 20 18; 1,100 23 21; 1,200 27 25; 1,300 31 28; 1,400 35 32; 1,500 40 37; 1,600 46 42; 1,700 53 48; 1,800 60 55; 1,900 69 63; 2,000 80 73" (rows reassembled from the OCR columns) "(ii.) Our own troops must not be more than 2,000 yards from the guns." | A |
+| British 1939 definitions | - | SAT7-39 p. 6 | "Minimum clearance,—A term used to denote the minimum height of the centre bullet of the cone above the heads of our own troops for the latter to be safe." "Safety angle for flanking fire.—The minimum lateral angle by which a line of fire must clear our own troops in order to ensure their safety." | A |
+| flanking 3 deg | 3 deg | SAT7-39 Lesson 126, p. 97 | "i The line of fire must not be closer than 3° to the line joining the gun and the flank of our own troops." "Attack, ... If our riflemen are advancing in the direction shown, as soon as any man reaches the line GC, fire must cease." "The 3° limit extends to a point 300 yards beyond the place where the top bullet of the gun on the highest elevation is expected to fall." "iii. This type of fire must not be attempted if the position of our own troops in the vicinity of the danger area is unknown." | A |
+| what 3 deg covers | - | SAT7-39 p. 97 | "2. The lateral allowance of 3° covers :— Minor inaccuracies in aiming, tapping, and in estimation of the strength of side winds. ii. Movement of the tripod settling in during the first burst of fire, etc. iii. Half the width of the beaten zone." | A |
+| 1939 overhead limit | 3,800 yd | SAT7-39 Lesson 127 | "ii. Fire must not be delivered over the heads of our own troops when the range to those troops exceeds 3,800 yards." | A |
+| MG barrage 400 yd | 400 yd | SAT7-39 Lesson 125 | "Except where the ground is favourable for safety reasons overhead fire must be at least 400 yards ahead of the advancing troops. Unlike artillery support, when the infantry can see the fall of the shells, the infantry have no means of knowing how close they are to a machine gun barrage." "The flanking barrage may be put down much closer to our own troops than a frontal barrage" | A |
+| training 15 deg | 15 deg | TC7-9-93 App. G-3 a | "small arms may be fired near the flank of the maneuver unit. When firing near the flank of the maneuver unit, there must be at least an angle of 15 degrees between the limit of fire and the closest individual, all firing must be conducted at low elevations, and all rounds must impact beyond the maneuver unit. Additionally, traversing and depression stops will be provided on machine guns to ensure that the minimum 15 degree angle is maintained." | A |
+| mortars over heads (training) | avoid | TC7-9-93 G (mortars) | "mortar firing points must be planned to avoid firing over the head of soldiers." | A |
+| creeping barrage 200 yd | 200 yd | AOO-17 p. 34 | "a "creeping" barrage should precede the advancing infantry, with its mean point of impact at a distance of 200 yards or so in front of them" ... "the infantry shall be able to move as close up to the barrage as is possible, so that "the time which elapses between the barrage lifting and the infantry entering the trench may be less than that required by the enemy to man their parapets" and install their machine guns. Success or failure is a matter of a few seconds." | A |
+| lifts | 100 yd / 3 min | AOO-17 p. 39 | "Field artillery lifts should be approximately 100 yards at a time. ... experience both in the field and on the range shows that at average ranges a 100-yard lift every three minutes completely searches the whole ground." | A |
+| enfilade | - | AOO-17 p. 39 | "Enfilade fire is of value in the support of an infantry assault not only on account of its great effect, but also because of the accuracy with which it can be used." | A |
+| practice 50-80 yd | - | RBC-19 (snippet) | "the leading Company say they were fifty to eighty yards from the barrage, varying according to the slight [irregularity]" | B (snippet) |
+| practice 50 yd | - | GLOS-31 (snippet); 5AUS-20 (snippet) | "were able to get within 50 yards of the barrage before the first lift"; "moving up to within 50 yards of the barrage" | B (snippet) |
+| practice 60 yd | - | 17HLI-20 (snippet) | "walked over to within 60 yards of the barrage. At 7.30 the barrage lifted and we rushed the front line" | B (snippet) |
+| practice 30 yd | - | SF28-20 (snippet) | "they decided to dig themselves in about 30 yards from the Barrage, waiting for it to lift" | B (snippet) |
+| 1943 | < 100 yd | FAJ-43 (snippet) | "train our infantry to follow less than 100 yards behind the barrage. But we have carriers. These can hang back 200 yards behind the barrage and yet, when the lift comes, can cover that space in half a minute" | B/C (snippet) |
+| Korea | 50-100 yd; 25 yd | ORO-R-13, "Adjustment to artillery" | "In night defense, artillery fires are laid in very close to the infantry perimeter, 50 to 75 yards being not uncommon." "Finally, the infantry may have closed to within 50 or 100 yards, with the artillery still banging away, the tolerance depending largely on whether the infantry is moving on the same line as the fire or at right angles to it." "They were willing to have defensive fires brought within 25 yards of their positions." | B |
+| 60 mm mortar | 100 yd | FM23-85-40 para 75 | "c. General safety rule.—60-mm mortar fire should be at least 100 yards from friendly troops." "(b) Creeping method.—In a situation requiring fire close to friendly troops, the bracketing method cannot be used. ... The observer estimates the range to the target, adds 100 yards for safety" (OCR cleaned) | A |
+| danger close | 600 m | FM6-30-91 | "Danger close distances are as follows: Artillery or mortars - 600 meters. Naval gun 5-inch or smaller- 750 meters. Naval gun larger than 5-inch - 1,000 meters." (OCR cleaned) | A |
+| signal / schedule | - | FM100-5-44 §§525, 534 | supporting fire "may be regulated by a time schedule based upon a. A signal given by assaulting troops. b. A probable rate of advance of the attacking troops. c. A desirable duration of fire." "When the supporting fires are lifted from the objective, the assault unit overruns the hostile resistance in a single rush. Any delay in launching the assault after the fires lift allows the enemy to man his defenses." (OCR cleaned) | A |
+| when to lift | - | FM7-10-42 §22a | "When the attacking echelon has progressed as close to the hostile position as it can get without masking its supporting fires, these fires lift and the assault is launched. If necessary, the company commander causes the lifting of supporting fires by giving a prearranged signal" | A |
+| flank MG keeps firing | - | FM7-10-42 §21 | "It is particularly desirable to get these guns into positions on the flank of hostile resistance just prior to an assault, so that they can maintain flanking fire on the enemy after all other supporting fires have been forced to lift." | A |
+| marking near limit, signal | 15 s | FM7-8-92 Ch. 2 (limited visibility) and Drill 1 | "The support element positions a machine gun on a tripod on the flank nearest the assault force. This weapon fires a burst of tracers every 15 seconds to indicate the near limit of the supporting fires." "Star clusters can signal to lift or shift support fires" "the platoon leader gives the prearranged signal for the base-of-fire element to lift or shift direct fires to the opposite flank of the enemy position." | A |
+| German MG34 clearance | 4 m | MG34-NMP (snippet; page not seen) | "Geschoßgarbe geht jetzt bei 100 m Tiefenfeuer noch mindestens 4 m über die eigene Truppe bzw. den obersten Rand der Deckung hinweg, d. h., eigene Truppen ..." (long s normalised) | A text, snippet |
+| German light mortar | grenade range | GRC-42 (snippet) | "Der l. Gr. W. eignet sich zum Überschießen bis auf Handgranatenwurfweite. Die Schußweiten liegen zwischen 70 m und ..." ; also "Ein Überschießen der Schützenkompanie wird nur unter günstigen Geländeverhältnissen ..." | A text, snippet |
+| 1791 front rank kneels | - | REG-1791 para 77, pp. 37-38 | "Porter vivement le pied droit en arrière ... poser le genou à terre à dix ou douze pouces en arrière" (Position du premier rang, Apprêtez) | A |
+| third rank's muzzle | - | REG-1791 para 82, p. 39; observation p. 57 | "Les hommes du troisième rang seulement porteront en même temps le pied droit à huit pouces sur la droite"; [in oblique fire] "Afin d'éviter les accidens, parce que sans cette précaution les armes du troisième rang ne déborderoient pas suffisamment le premier rang" | A |
+| two-rank fire | 3rd rank does not fire | REG-1791 para 174, p. 57 | "Le feu des deux rangs s'exécutera par les deux premiers rangs; le troisième, ne faisant que charger et passer l'arme au second rang, ne tirera point : au moyen de cette disposition, le premier rang tirera debout." | A |
+| aim of kneelers | - | REG-1791 École de peloton para 66, p. 92 | "l'instructeur habituera le rang qui aura mis genou en terre à viser horizontalement, et ceux qui tirent debout à baisser tant soit peu le bout du canon en visant." (OCR "ho- 1 bornaient" read as "horizontalement") | A |
+| Roman ranks | - | VEG III.14 | "Tertius ordo disponitur de armaturis uelocissimis, de sagittariis iuuenibus, de bonis iaculatoribus ... Sciendum ergo est stantibus duobus primis ordinibus tertium et quartum ordinem ad prouocandum cum missilibus et sagittis primo loco semper exire. ... sin uero ab hostibus pulsi fuerint, redeunt ad primam ac secundam aciem et inter ipsos recipiunt se ad loca sua." "In quinta acie ponebantur interdum carroballistae et manuballistarii fundibulatores funditores." Spacing (III.15): "singuli pugnatores ternos occupant pedes"; "Senos pedes a tergo inter singulas acies" | B |
+
+### 22.3 What is disputed
+
+- **Clearance at a range, two expressions.** The US manuals give a sum (man + half cone + 5 mils or
+  3 m + 15 % range error), the British 1918 manual a table. They agree where both can be compared:
+  US troops at 700 yd need 25 mils of gun elevation, at 1,000 yd 35 mils; with plausible hit
+  elevations for those ranges (about 8-9 and 15 mils, my estimate, D) the clearance is 16-20 mils,
+  i.e. 12-20 yd, against the British 13 yd (700) and 20 yd (1,000). The British table is for
+  indirect (map) fire and the US sum for direct laying; take the table as the default and the sum
+  (which grows with the weapon's cone) as the general form.
+- **German 4 m.** The MG34 snippet gives 4 m over the troops with 100 m of depth fire, much less
+  than the Anglo-American 10 m at short range. It may be the lowest shot of the sheaf (not its
+  centre), at a short range, as a per-gun table value; the page was not seen. Do not use it as the
+  default; it is the low end of the sensitivity test.
+- **Lateral angle: 3 deg vs 15 deg.** The 3 deg (British 1939) is a combat rule for a tripod MG
+  with traverse stops, plus wind; the 15 deg (US 1993) is a peacetime range-safety rule for any
+  small arm. A combat default of 3 deg for a fixed mount and something wider for a shoulder or
+  bipod weapon (no source; D: 5-10 deg) is a reasoned split, not a sourced one.
+- **How close to the barrage.** Doctrine (1917) put the barrage's mean point of impact ~200 yd ahead;
+  unit histories record 30-80 yd, and the 1943 FAJ writer trained "less than 100 yards". The gap is
+  the accepted risk: infantry accepted some losses from their own shells to arrive before the
+  defenders manned the parapet (docs/42 §16 "the race to the parapet"). Prefer 50-100 yd as the
+  default for *practice* with artillery; 200 yd for a cautious or untrained force.
+- **Agincourt.** Whether the archers stood in wedges between the battles or on the wings is
+  disputed (docs/46 §2, Gesta p. 50 "cuneos", Waurin "on the wings"); either way they did not stand
+  behind the men-at-arms, so the question "how high must an arrow pass over a man-at-arms" did not
+  arise there. No medieval text reached gives a clearance; the arc rule must come from geometry.
+
+### 22.4 The rule, stated generally, with data keys
+
+A shooter does not fire if a friend he knows of is within the cone of his fire plus a margin.
+**Past a friend** (the friend beside the line of fire): fire only if the friend's bearing differs
+from the line of fire by at least `flank_safety_angle` (more with a crosswind he must allow for),
+out to the far end of his fall of shot plus `flank_beyond_strike_m`. **Over a friend**: only from
+a fixed mount (or with a missile whose arc is obviously high), and only if the centre of the
+trajectory at the friend's range passes over his feet by at least H(R) = man height + half the
+vertical spread of the fire at R + max(margin angle x R, margin minimum) + the range-error
+allowance; in practice this needs the friends below the line gun-target (a dip), and over level
+ground it fails at small-unit ranges. **Lifting**: supporting fire on an objective stops or moves to
+the far side when the assault reaches the safety limit (the point where the overhead rule above,
+or the flank rule, first fails), or when the assault leader signals, or at the scheduled time; the
+supporting gunner knows where friends are only as well as he can see or has been told
+(`overhead_requires_sight_of_friends`). The defenders' race to the parapet after the lift is
+docs/42 §16. Drill-era ranks: a rear rank fires only if its muzzles reach past the heads in front,
+which a kneeling or stooping front rank allows (`rank_fire_front_kneels`).
+
+Keys (snake_case, unit, default, range, grade):
+
+| key | unit | default | range | grade | source / era difference |
+|---|---|---|---|---|---|
+| `overhead_fixed_mount_only` | bool | true | - | A | FM23-55-45, SAT7-39; bipod only if "safety obvious" |
+| `overhead_man_height_m` | m | 1.8 | 1.8-1.83 | A | FM23-55-45 (2 yd), MCWP-96 |
+| `overhead_margin_mils` | mils | 5 | 5 | A | FM23-55-45 |
+| `overhead_margin_min_m` | m | 3 | 3-3.05 | A | MCWP-96 (3 m), FM23-55-45 (10 ft) |
+| `overhead_range_error` | fraction | 0.15 | 0.05 (range-found, 1918) - 0.15; 0 after adjustment | A | FM23-45-43; SS192-18 |
+| `overhead_clearance_table` | m by m | SS192-18 table (10 m at 550 m ... 73 m at 1,830 m) | low end 4 m (MG34 snippet) | A | SS192-18 |
+| `overhead_min_friend_range_m` | m | 350 | 350-366 | A | FM23-67-84 / FM23-55-45 |
+| `overhead_max_friend_range_m` | m | 1,650 | 1,650-1,830 (direct); 3,470 (indirect, British 1939) | A | FM23-55-45; SS192-18; SAT7-39 |
+| `overhead_requires_sight_of_friends` | bool | true for a light (bipod/air-cooled) gun | - | A | FM23-45-43 §214c |
+| `flank_safety_angle_deg` | deg | 3 (fixed mount, combat) | 3 (A, combat) - 15 (A, peacetime); 5-10 for a shoulder/bipod weapon (D) | A/D | SAT7-39; TC7-9-93 |
+| `flank_beyond_strike_m` | m | 275 | 275 | A | SAT7-39 (300 yd) |
+| `lift_mg_barrage_m` | m | 365 | 365 frontal; less when flanking (no number) | A | SAT7-39 |
+| `lift_artillery_m` | m | 70 | 25 (Korea, defensive) - 180 (1917 doctrine MPI) | A/B | AOO-17; unit histories; ORO-R-13 |
+| `lift_light_mortar_m` | m | 90 | 90 (60 mm, 1940); "hand-grenade range" ~30-40 m (German l.Gr.W., snippet) | A | FM23-85-40; GRC-42 |
+| `barrage_lift_step_m`, `barrage_lift_interval_s` | m, s | 90, 180 | - | A | AOO-17 |
+| `lift_signal` | enum | prearranged visual (flare) or time schedule | radio, wire, whistle (whistle not found) | A | FM100-5-44, FM23-67-84, FM7-8-92 |
+| `lift_signal_delay_s` | s | 10 | 5-30 | D | not found |
+| `rank_fire_front_kneels` | bool | true when three ranks fire | false in two-rank fire (third rank loads only) | A | REG-1791 |
+| `missile_arc_clearance_m` | m | 1.8 + half the volley's vertical spread + 1 | - | D | no source |
+
+Era/army differences with a source: the clearance and safety-angle rules are the same in substance
+in the British 1918 and 1939, US 1943-1996 and (partly) German c. 1940 texts; what changes is the
+sight-setting arithmetic per weapon. The 3 deg flank angle is British 1939; the 15 deg is a US
+peacetime rule and should not be used for combat. Already covered elsewhere: the race to the
+parapet after a lift (docs/42 §16); the arc of slow missiles and the comrade check (docs/49 §3);
+Agincourt's archer positions (docs/46 §2).
+
+### 22.5 What would test it
+
+Drills (each answer is the source's number):
+- **Overhead MG over level ground**: tripod MG, friends 600 m out on flat ground, target 800 m.
+  Expected: no fire (FM23-55-45 §186f; FM23-67-84). Then a 15 m dip at the friends' position:
+  expected fire, ceasing when the friends' feet reach the gunner's-rule limit.
+- **Flank fire**: tripod MG firing across a section's front at 300 m; the section advances toward
+  the line of fire. Expected: fire ceases when the nearest man is 3 deg (16 m) from the line.
+  The same with a bipod gun or rifle: ceases earlier (D).
+- **Barrage following**: a company behind a creeping barrage lifting 100 yd every 3 min. Read the
+  distance kept (expected 50-100 yd for trained infantry, AOO-17 / unit histories) and own-fire
+  casualties per 100 men (no number sourced).
+- **Three-rank volley** (1791 drill): front rank kneeling, all three ranks fire; front rank
+  standing, the third rank holds (REG-1791 para 174).
+- **Archers behind a line**: archers 10 m behind a body of men-at-arms, target at 100 and 200 m:
+  read who looses (all ranks once the arc clears `missile_arc_clearance_m`).
+
+Battles (held out): Goose Green (docs/43 §5): read own-fire hits on the British sections from
+their own GPMGs and the support line's fire as they close on trenches (the record has few or none
+from that cause; the model gave 12). Agincourt (docs/46): read the share of archers loosing.
+1916-1918 barrage scenarios in the repo: the distance between the leading wave and the barrage at
+the lift, and the time from lift to entry (docs/42 §16).
+
+### Not reached
+
+- German H.Dv. 73 (MG training) and H.Dv. 130/2a (Schützenkompanie): not found on archive.org as
+  open text; only full-text-search snippets of two lending items (the MG34 reprint and *The German
+  Rifle Company*, 1942); the lateral ("Vorbeischießen") angle and the full "Überschießen" table
+  not seen. The Bundeswehr *Zentralrichtlinie A2-222/0-0-4750* (archive.org) has the modern rules
+  but was not read.
+- FM 17-12 (1943) tank gunnery margin (the source of ledger V8's 6 m): archive.org full-text search
+  found only FM 17-69 and FM 17-33 citing FM 17-12; not reached.
+- FM 23-90 (81 mm mortar, WWII edition) minimum safe distance: only the 1972 and 2002 editions on
+  archive.org; not read. Risk-estimate distances (FM 3-21.8 / FM 7-8 tables, 60/81/120 mm "75 80 80
+  165 185 230") seen only as an unattributed snippet; not used.
+- SS 135, *Instructions for the Training of Divisions for Offensive Action* (Dec 1916): cited by
+  AOO-17; not searched further. FM 6-20 (1944) close-support distances: not tried.
+- British *Small Arms Training* Bren pamphlet and *Infantry Section Leading* (1938) on overhead fire
+  with the LMG: not reached (search found only the Vickers pamphlets).
+- Arrian, *Ektaxis kata Alanon* (archers shooting over the legionaries): seen only as cited in the
+  *Cambridge History of Greek and Roman Warfare* vol. 2 (snippet: "backing them up with archers
+  deployed to shoot over their heads"); the text not reached.
+- British drill (Dundas, *Rules and Regulations*, 1792) on the kneeling front rank: not tried.
+- The FM 23-55 (1945) Table II columns (troop safety by range) are garbled in the OCR; only the
+  two values quoted in the text were used.
+
 ## 23. Pursuit and the losses of a broken body
 
 **For the mechanism** (docs/41 §2: in the classical runs the fight costs the loser 0.31-0.47 of his
@@ -2694,3 +2944,4 @@ Already covered elsewhere: gaits of horse (docs/42 §10 row O5, Cooke: walk 1.68
 - **§23 (agent B4).** Krentz (GRBS 26, 1985) read: his ~14 % / ~5 % are dead only, from casualty lists, and he says the Greeks did not pursue far (p. 20), not that most losses fell in the pursuit (correcting docs/41 §2's reading). The share of the loser's dead after the break (~0.65, 0.4-0.8) is an inference (D), not a measurement. Livermore (1900), the Dupuy Institute *Capture Rate Study* (DTIC ADA401069), Berndt via CAA-RP-93-2, du Picq, Thucydides and Fortescue read; Sabin, Goldsworthy, Hess, Dupuy's books, Oman's *Studies* not reached.
 - **§21 (agent B4).** No study reached measures the time a successor takes to act: the pauses are single cases (*Infantry in Battle*, 1934; Bradbeer 2019 on Keeble; Chamberlain), so the pause is given as time to learn of the fall plus time to reach a place to command from. The manuals' succession and briefing duties are A (FM 7-10 1942 and 1944, MTP 37 1940, the 1980 platoon pamphlet, AHM 1934, H.Dv. 487, Casey 1862, Reide 1795). Officer loss ratios from Clark ORO-T-289 and Fox. *Infantry Section Leading* 1938 (89 MB scan, no OCR), H.Dv. 130/2a, *Truppenführung*, the 1791 Règlement, the ORO/HumRRO leader studies and Marshall not reached.
 - **§20 (agent B4).** Rowland's 2:1 (taken to killed once a position is entered, 'not sensitive ... to anything except to being totally surrounded') is from his own MORIMOC II paper (ADA227842 p. 589); *The Stress of Battle* itself, the RUSI article and his JORS urban paper were not reached (a 3:1 and a 20/60/20 split are seen only as cited, D). Tobruk 1941 from the Australian official history ch. 6 (posts by name, Fell's account). Shils and Janowitz 1948 read as page images. Mercer's journal for the gunners' order. Not reached: Ferguson 2004, ORO-T-40, Dupuy's books, Kellett, Marshall's text, Watson. The sheet's sub-agent opened docs/39 for Brécourt's historical record; no model result is used in the sheet.
+- **§22 (agent B4).** Overhead and flanking limits read in FM 23-55 (1945) §185c, FM 23-45 (1943), SS 192 (1918) Sec. 12, Small Arms Training Pam. 7 Pt. III (1939) Lesson 126, FM 23-67 (1984), MCWP 3-15.1 (1996), FM 7-8 (1992), TC 7-9 (1993; a peacetime range rule), the 1917 barrage pamphlet, the 1791 Règlement and Vegetius III.14. Not reached: H.Dv. 73 and 130/2a (MG 34 manual snippets only, ~4 m clearance, page not seen), FM 17-12 (the source of ledger V8's 6 m), WWII FM 23-90, SS 135, FM 6-20, Arrian, Dundas; FM 23-55 Table II is garbled in the scan.
