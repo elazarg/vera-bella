@@ -29,7 +29,223 @@ needs and which docs/42 sheet holds the numbers. A band whose metric does not ex
 
 ## 1. Rorke's Drift, 22-23 January 1879
 
-(Being written.)
+Research sub-agent "rorke" for B3, 2026-12-11. Written blind to the model (no runs, no panel files).
+Quotations are copied from the text at the URL named; where a figure was seen only second-hand it
+is marked "as cited by X, not verified".
+
+### 1.1 Why this encounter, and the slice
+
+Held-out test for contact rules built on hoplites and Napoleonic infantry, met here in a form the
+simulator has not seen: single-shot breech-loaders (Martini-Henry .577/.450) and bayonets behind a
+waist-to-chest-high improvised barricade (mealie bags, biscuit boxes, two wagons, two loopholed
+buildings, a stone kraal) against a shock infantry of spear and shield that charged repeatedly,
+recoiled into cover and came again, supported by poor musketry from a terrace 300-400 yd above and
+behind the defenders. It tests fire against a rush, the barricade as a contact obstacle (one side of
+a wall held by each side), fire in reverse from high ground, a retrenchment and the shrinking
+perimeter, ammunition, and the night fight lit by a burning building.
+**Slice chosen:** the post and its approaches (about 900 x 700 m), from the first rush at about
+16:30 to the withdrawal behind the biscuit-box line (about 18:00) and the loss of the hospital
+(about 18:00-19:00): scenario `rorke-first-assaults`. Because the sources give the totals (losses,
+Zulu dead, ammunition) only for the whole action, a second scenario `rorke-defence` (16:30 to
+about 04:00, Zulu withdrawal by dawn) carries the whole-action bands. I bound the slice at the
+hospital's evacuation rather than at 18:00 because the sources put the retirement and the hospital
+fight in the same hour and do not separate their losses.
+
+### 1.2 Sources and grades
+
+| key | source | reached? | grade |
+|---|---|---|---|
+| [C79] | Lt J. R. M. Chard RE, official report to Col. Glyn, Rorke's Drift, 25 Jan 1879 (with the CRE covering letter of 12 Feb 1879), transcription by the SA Military History Society, https://samilitaryhistory.org/misc/rorke.html | text (transcription; the list of killed is cut short in it) | A |
+| [C80] | Chard, account written for Queen Victoria, January 1880 (Royal Archives VIC/MAIN/O/46), transcription "kindly supplied by Victorian Voices", rorkesdriftvc.com via the Wayback Machine, http://web.archive.org/web/20240223210743/https://rorkesdriftvc.com/vc/chard_account.htm | text (transcription) | A (participant; one year after) |
+| [NFO] | War Office Intelligence Branch, *Narrative of the Field Operations connected with the Zulu War of 1879* (1881), pp. 44-50 and plan facing p. 45 "Rorke's Drift, Commissariat Stores, Hospital &c. defended 22nd Jan 1879", signed John R. M. Chard, lithographed at the Intelligence Dept, March 1881. https://archive.org/details/zuluwar1879 (OCR text and page image of the plan read) | text + page image | A (official; quotes C79) |
+| [SM] | Rev. George Smith (acting chaplain, present), account "from his diary", transcription via Victorian Voices, http://web.archive.org/web/2015id_/http://www.rorkesdriftvc.com/defenders/smith_account.htm | text (transcription) | A (participant, 1879) |
+| [RE] | Surgeon J. H. Reynolds, account "from contemporary A.M.D. Reports published at a later date (1928) in the Journal of the Royal Army Medical Corps", transcription, http://web.archive.org/web/2020id_/https://rorkesdriftvc.com/vc/reynolds_account.htm | text (transcription) | A (participant) |
+| [HK] | Pte Henry Hook VC, account in *The Royal Magazine* (1905), transcription via Victorian Voices, http://web.archive.org/web/2020id_/https://rorkesdriftvc.com/vc/hook_account.htm | text (transcription) | C (participant, 26 years on; ghost-written) |
+| [HT] | Pte Frederick Hitch VC, account "kindly supplied by John Young", http://web.archive.org/web/2020id_/https://rorkesdriftvc.com/vc/hitch_account.htm | text (transcription; date of the original not given) | C |
+| [COL] | F. E. Colenso and E. Durnford, *History of the Zulu War and its Origin* (London 1880), chapter "Rorke's Drift-Helpmakaar-Court of Inquiry", Gutenberg #75320, https://gutenberg.org/cache/epub/75320/pg75320.txt | text | B/C (contemporary secondary; paraphrases C79) |
+| [MIT] | B. Mitford, *Through the Zulu Country* (1883), pp. 89-93 (a uMbonambi veteran's account), https://archive.org/details/throughzulucount00mitfrich | text | B (Zulu participant, as recorded 1882) |
+| [CHA] | G. A. Chadwick, "The Anglo-Zulu War of 1879: Isandlwana and Rorke's Drift", *Military History Journal* 4/4 (Jan 1979), https://www.samilitaryhistory.org/vol044gc.html | text | B/C |
+| [MAC] | F. Machanik, "Firepower and firearms in the Zulu War of 1879", *Military History Journal* 4/6 (Dec 1979), https://www.samilitaryhistory.org/vol046fm.html | text | C (the 20,000-round figure is his estimate) |
+| [ROLL] | "The Roll of those present at Rorke's Drift", compiled from Whybra and Holme ("largely based on the Chard and Bourne Rolls"), rorkesdriftvc.com, http://web.archive.org/web/2015id_/http://www.rorkesdriftvc.com/battle/roll.htm | text | B (list; counted here) |
+| [YNG] | J. Young (Anglo-Zulu War Research Trust), "The Defence of Rorke's Drift", rorkesdriftvc.com, http://web.archive.org/web/2015id_/http://www.rorkesdriftvc.com/battle/full_defence_account.htm | text | C (quotes Lugg, not verified) |
+| [PEE] | C. Peers, "Rorke's Drift: why did the Zulus lose?", *Military History Matters* 124, https://the-past.com/military-history/124/feature/rorkes-drift-why-did-the-zulus-lose/ | text | C |
+| [RUN] | P. Rundgren, "British ammunition expenditure / kill ratio at ... Rorke's Drift", The Heritage Portal (2023), https://www.theheritageportal.co.za/article/british-ammunition-expenditure-kill-ratio-battles-isandlwana-and-rorkes-drift | text | C (battlefield guide; arithmetic on cited figures) |
+| [WP] | Wikipedia "Battle of Rorke's Drift" (raw wikitext, 2026-12-11), as an index to Whybra 2004, Knight 1996/2003, Laband 1992, Lock & Quantrill 2005, Porter 1889 | text | C/D: all it cites is "as cited, not verified" |
+| [WTF] | *Text Book of Fortification and Military Engineering*, RMA Woolwich (1877), pp. 47, 62, 65, https://archive.org/details/textbookfortifi00acadgoog | text | A (official manual of the time) |
+| [SPB] | G. Wolseley, *The Soldier's Pocket-Book for Field Service* (1886 ed.), infantry arms (index "Penetration of rifle bullets, 26"), mules, field works p. 499, https://archive.org/details/b28710332 | text | A/B |
+| [OSM] | OpenStreetMap, Overpass and Nominatim, retrieved 2026-12-11 | data | B for present features |
+| — | Dunne, *Reminiscences of Campaigning in South Africa* (1891); Bromhead's report; C.2260 (Parliamentary Papers) itself; Laband *Kingdom in Crisis*; Knight *Rorke's Drift 1879* and *Nothing Remains But to Fight*; Snook *Like Wolves on the Fold*; Whybra *Roll Call*; Webley's excavation report (1988-) and any *Journal of Conflict Archaeology* paper; the 1882 Zulu accounts of the uNdi corps; Hythe/Enfield penetration trials of the .450 | **not reached** | — |
+
+### 1.3 The ground
+
+| point | WGS84 lat, lon | how fixed | likely error (m) |
+|---|---|---|---|
+| Rorke's Drift Museum (rebuilt mission house on the hospital site) = hospital | -28.35793, 30.53645 | OSM node 7201124054 (tourism=museum); that the museum stands on the hospital site is common knowledge in the guides, not checked against a plan here | 30 |
+| Commissariat store (site of the present church) | about -28.3580, 30.5367 | derived: [NFO] p. 45 "at their nearest points were about 30 yards apart"; Chard's plan puts the store about 33 yd (30 m) east-south-east of the hospital on the page. OSM has no tagged church; untagged building way 216820649 (13 x 8 m, axis 100°) lies 30 m east of the museum node and is the likeliest candidate | 40 |
+| Battle memorial and cemetery | -28.35798, 30.53735 | OSM node 95643816 (historic=monument, "Battle of Rorke's Drift Memorial & Cemetary 1879") | 10 |
+| Well-built (inner) kraal, east end of store | about -28.3579, 30.5369 | derived from Chard's plan (adjoins the store's east end on its north side) | 40 |
+| Rough stone (outer) cattle kraal | about -28.3578, 30.5373 | derived from Chard's plan (about 25-60 yd east of the store); not fixed on the ground | 50 |
+| The rock ledge and Oskarberg terrace ("ledge of rock and caves") | about -28.3610, 30.5365 (centre of a band some 300-400 yd S of the post) | derived: [C79] "about 400 yards to our south"; [C80] "about three or four hundred yards to our south" (magnetic). iShiyane peak is OSM node 11936579347 (-28.35691, 30.54808), and the ISHIYANI point node 7208645058 has ele 1317.3 | 150 |
+| The drift / pont on the Buffalo (Mzinyathi) | about -28.3486, 30.5415 | nearest point of OSM river way 273663056 to the museum: 1,150 m at 026°. [NFO] p. 45: the station stood "about a mile from the crossing-place"; [CHA]: "about one kilometre from the drift". The pont site itself not found tagged | 300 |
+| Fugitives'/crossing point of the uNdi corps "below" the drift | not fixed | [NFO] p. 45: the enemy "had crossed the river below Rorke's Drift" | — |
+
+**The post as drawn by Chard ([NFO], plan facing p. 45, scale bar 0-50 yd, measured here on the
+page image, error about ±15 %):** hospital about 24 x 13 yd, its verandah facing the rock ledge
+(north); store about 23 x 12 yd; south wall "Mealie Bags 4' high" with two wagons, hospital to store,
+about 33 yd; north wall "Wall of Mealie Bags 4' high" along the rock ledge from the hospital to the
+well-built kraal, about 90-95 yd, with a forward loop of mealie bags in front of the hospital;
+"Biscuit Boxes" retrenchment from the north wall to the store's west corner, about 23 yd; "Heap of
+Mealie Bags" (the redoubt) in front of the store; "Well built Kraal" about 19 x 15 yd east of the
+store; "Rough Stone Kraal" about 40 x 31 yd further east. North of the ledge: "Wall 5'", a bush belt,
+the "Road", "Ditch", "Fence" and the "Garden". South: "Ditch" and "Bank 2'", "Oven", "Cook Ho."
+Whole first line about 230 yd (210 m) round, of which about 130 yd barricade, 70 yd building walls,
+35 yd kraal. The plan's north arrow is "APPROX: MAG. N." and leans about 27° right of the page's
+top; the 1879 declination there (westerly, roughly 25-30°, not verified) means "south" in Chard's
+text is roughly SSE true, and the plan must be laid on imagery by the two buildings, not by its arrow.
+
+**Window to cut:** 900 m (E-W) x 800 m (N-S), centred about -28.3595, 30.5368 (between the post
+and the terrace), axis 160-180° (from the terrace to the post). It must show the rock step under the
+north wall (1.5 m, [CHA]; "a rock step almost the height of a man", [PEE]), the garden, bush, road
+and its walls north of the ledge, the dongas and the stream on the southern approach ([SM]: "A great
+number of Dongas in their line of approach, a stream with steep banks, the garden with all its trees"),
+the Oskarberg slope with its ledge. Remove: the present church, museum extensions, the school
+(OSM way 1287008635, "KHULA Education"), the village houses, the 1879-80 stone fort ("Fort Bromhead",
+"Our mealie-bag walls were afterwards replaced by loopholed walls of stone", [C80]), Fort Melvill,
+modern roads and the cemetery.
+
+**Light (computed here, NOAA solar algorithm, 28.358 S 30.537 E):** 22 Jan 1879 sunset 18:58,
+end of civil twilight 19:24, of nautical 19:55 (UTC+2; local mean time is 2 min later); 23 Jan
+sunrise 05:22. Moon: new (age 29.0 d by mean lunation; the annular solar eclipse of 22 Jan 1879,
+remembered at Isandlwana, [MIT] p. 92 "the sun got very dark", confirms a new moon), so the night was
+moonless and the only light after about 19:30 was the burning hospital ([C79]: "the light afforded by
+the burning hospital being of great help to us"). Weather: hot summer afternoon; no source reached
+gives cloud or rain for the evening.
+
+### 1.4 Forces by sub-unit
+
+| side | sub-unit | men (range) | weapons | ammunition | state | source |
+|---|---|---|---|---|---|---|
+| British | B Coy 2/24th (Lt Bromhead) | "about 80 strong" fit; 24th Foot all told 1 officer + 109 OR, 22 of them ill | Martini-Henry .577/.450, socket bayonet (22-inch sword bayonet for sergeants) | each man's pouches (70 rounds per man as carried in the field, [SPB]) plus the commissariat reserve | fresh, had built the barricade since about 15:30 | [NFO] p. 45; [CHA] |
+| British | Lt Chard RE, Driver Robson RE | 2 | revolver, rifle | | | [C80], [ROLL] |
+| British | commissariat (Dalton, Dunne, Byrne), AHC (3), Surgeon Reynolds, RA (4), NMP (3), NNC NCOs, 1/24th men, chaplain Smith, Buffs sergeant, others | about 25-30 | rifles, carbines, revolvers | | | [ROLL], [CHA] |
+| British | hospital patients | 35 of 139 sick ([NFO]); "15 were walking patients and could help" ([CHA]) | some armed | | sick; some fought from loopholes | [NFO] p. 45; [CHA] |
+| British total in the slice | | 139 ([NFO], [COL], [C79] via Colenso); 141 incl. 36 patients ([RUN]); 154-156 (Whybra 2004, as cited by [WP], not verified); about 150 names counted here on [ROLL]; "120 to man the post" ([CHA]) | | | | |
+| British, left before the attack | NNC company (Capt. Stephenson) | "three hundred and fifty natives" ([SM]); "four hundred friendly natives" ([HT]) | mostly spears; a few rifles | | fled about 16:20-16:30 | [C79], [SM], [HT] |
+| British, left before the attack | Durnford's Horse (Natal Native Horse, Lt Henderson) | "about 100" | carbines | short of ammunition (as cited by [WP], not verified) | from Isandlwana; "would not obey his orders" | [C79] |
+| Zulu | iNdluyengwe ibutho (young, unmarried, late 20s) | 500-700 (Knight 1996 p. 23, as cited by [WP]); the first wave "500 or 600" ([C79]) | iklwa stabbing spear, throwing spears, cowhide shield; few firearms | | had pursued fugitives at Fugitives' Drift, crossed the river first ([CHA]) | [C79], [CHA], [YNG] |
+| Zulu | uThulwana, iNdlondlo, uDloko amabutho (married men, 30s-40s): the uNdi corps under Prince Dabulamanzi kaMpande | uThulwana "about 1 500", uDloko "some 2 000" ([CHA]); c. 3,000 for the three (Knight, as cited by [WP]); [NFO] p. 49 names "the Tulwana and Qikazi" (2,450 and 1,220 at the muster) as the force that "formed the force which attacked the post" | as above; marksmen on the terrace with muskets and (debated) captured Martini-Henrys | | the reserve at Isandlwana, did not fight there ([MIT] p. 92: "The Undi and Udhloko regiments, which had been in reserve, then went on 'kwa Jim'"); crossed the river by linked arms ([CHA]); about 20 mi marched since about 08:00 ([WP], not verified); food: **not reached** (the "unfed since the day before" figure was not found in any text read) | [CHA], [NFO], [MIT] |
+| Zulu total | | "about 3,000" ([C79]; [COL]); "at least 4,000" ([C80]); "at least four thousand" ([HT]); 3,000-4,500 overall | | captured at dawn: "about one hundred rifles and guns and some four hundred assegais" ([SM]) | | |
+
+### 1.5 The sequence
+
+| time (local) | event | source with quotation |
+|---|---|---|
+| about 15:15 | Adendorff and a carbineer reach Chard at the ponts | [C79]: "About 3.15 p.m. on that day, I was at the ponts when two men came riding from Zululand at a gallop" |
+| 15:15-16:20 | barricade built: "loopholing and barricading the store building and hospital and connecting the defence of the two buildings by walls of mealie bags and two waggons" | [C79] |
+| about 15:30 | Chard back at the store; Durnford's Horse arrive | [C79]: "We arrived at the post about 3.30 p.m." |
+| about 16:20 | firing behind the hill; Durnford's Horse and the NNC leave; Cpl Anderson shot by the garrison | [C79]: "About 4.20 p.m. the sound of firing was heard behind the hill to our south"; [SM] |
+| 16:20-16:30 | biscuit-box retrenchment begun | [C79]: "We had not completed a wall two boxes high when about 4.30 p.m." |
+| about 16:30 | 500-600 Zulu round the Oskarberg, at a run against the south wall; fire opened at 500-600 yd | [C80]: "We opened fire on them, between five and six hundred yards, at first a little wild, but only for a short time"; [RE]: "We opened fire on them from the hospital at 600 yards" (Reynolds puts their appearance "At about 3.30") |
+| 16:30-16:40 | rush checked at 50 yd; most swing left round the hospital and rush the NW mealie wall; driven back to the bush | [C79]: "continued the advance to within 50 yards of the wall, when they met with such a heavy fire from the wall, and cross fire from the store, that they were checked"; "made a rush at our N.W. wall of mealie bags, but after a short but desperate struggle were driven back with heavy loss into the bush" |
+| from about 16:45 | main body lines the ledge and caves about 300-400 yd south, fires into the defenders' backs; others fill the garden, hollow road and bush to the north | [C79]: "had lined the ledge of rock and caves overlooking us about 400 yards to our south from where they kept up a constant fire" |
+| 16:45-18:00 | repeated rushes along the north wall from the hospital to the end of the bush; "one side of the wall, while we held the other"; repulsed with the bayonet | [C80]: "Then, as if moved by a single impulse, they rose up in the bush as thick as possible rushing madly up to the wall ... seizing, where they could, the muzzles of our men's rifles, or their bayonets" |
+| about 18:00 | withdrawal behind the biscuit boxes; the Zulus occupy the abandoned wall | [C79]: "about 6 p.m. were forced to retire behind the retrenchment of biscuit boxes"; [SM]: "Five of our men were here shot dead in a very short space of time, so at 6 p.m. the order was given"; [C80]: "the eneny [sic] immediately occupied the wall we had abandoned and used it as a breastwork to fire over" |
+| 18:00-about 19:00 | hospital forced room by room, roof fired, patients passed out through a window and across the yard; mealie-bag redoubt built | [C79]: "The garrison of the hospital defended it room by room ... holding the doorway with the bayonet their own ammunition being expended"; [RE]: "The engagement continued more or less until about 7 o'clock p.m." |
+| dusk to about 22:00 | kraal attacked, garrison driven from outer to middle to inner kraal wall; no massed charge after 21:00-22:00 | [C80]: "they did not actually charge up in a body to get over our wall after about 9 or 10 o'clock"; kraal "evacuated by 10:00 p.m." ([WP], not verified) |
+| to about 24:00 | heavy fire from all sides | [C80]: "kept up a heavy fire from all sides until about 12 0'clock" |
+| 00:00-04:00 | desultory fire, feints | [C80]: "This sort of thing went on until about 4 a.m." |
+| dawn 23 Jan (sunrise 05:22) | Zulus gone "over the hill to the South West" | [C79] |
+| about 07:00 | a large body reappears on the hills to the SW | [C79] |
+| about 08:00 | Chelmsford's column in sight; the Zulus fall back | [C79] |
+
+### 1.6 The quantities
+
+| quantity | value (range) | source | quotation | grade |
+|---|---|---|---|---|
+| range of first fire | 500-600 yd (460-550 m) | [C80]; [RE] | "between five and six hundred yards"; "at 600 yards" | A |
+| range of first hits claimed (marksman) | 350-450 yd | Trooper Lugg, as cited by [YNG], not verified | "the first man I fired at roll over at 350"; "the best shooting at 450 yards" | C |
+| closest approach of the first rush on the south wall | 50 yd (46 m), then to cover at the cookhouse and ovens | [C79] | "to within 50 yards of the wall" | A |
+| range of the Zulu fire from the terrace | 300-400 yd (270-370 m); Hook says 100 yd | [C79]; [C80]; [HK] | "about 400 yards to our south"; "about three or four hundred yards"; "only about a hundred yards away" | A (Chard); C (Hook) |
+| effect of the terrace fire | "badly directed" but in reverse and costly; most Zulu bullets high | [C79]; [C80] | "though badly directed, took us completely in reverse, and was so heavy that we suffered very severely"; "most of the Zulu bullets went high" | A |
+| fighting at the north wall | contact across the wall, bayonet, rifles seized | [C79]; [SM] | "soon held one side of the wall, while we held the other"; "they seized hold of the bayonets of our men and in two instances succeeded in wresting them off the rifles" | A |
+| duration of the first line | about 16:30 to about 18:00 (75-100 min) | [C79]; [SM]; [HK] | "about 6 p.m."; Hook: "about six o'clock in the evening, nearly two hours after the opening shot" | A |
+| British killed (whole action) | 15 killed + 2 died of wounds = 17 | [C79]; [COL]; [ROLL] | [C79]: "making a total killed of 17"; [COL]: "15 non-commissioned officers and men killed, and 12 wounded (of whom two died almost immediately)" | A |
+| British wounded | 10-15 (Porter 1889: "17 killed and 10 wounded", as cited by [WP]; 12 incl. 2 who died, [COL]; "Dalton and 7 others severely wounded", [MAC]) | | | A/B |
+| British losses by cause | of 15 dead 4 shot, 8 stabbed, 3 unknown; of 13 wounded 10 shot, 3 stabbed ([RUN]); "about 19 of the defenders were killed or wounded by bullets" ([PEE]); 5 of the 17 killed at the north wall by fire ([WP], citing Bourquin, not verified; [SM] "Five of our men were here shot dead") | [RUN]; [PEE]; [SM] | as given | C (A for the five at the wall) |
+| British losses by place | north wall 5 shot dead before 18:00 ([SM]); hospital: "The only men actually killed in the hospital were three, excluding a Kaffir" ([RE]); others killed leaving the hospital (Hunter, Cole, Adams) and in the yard (Byrne "by a bullet through the head", [C80]) | [SM]; [RE]; [C80] | | A |
+| Zulu dead | "about 350" ([C79]); "we buried 351 bodies" ([C80]); "About three hundred and fifty were subsequently buried by us" ([SM]); "about 400 bodies were found round the post" ([NFO] p. 49); "375" (Clarke's diary, as cited by [WP]); "400-500" ([MAC]); 600 (Shepstone's Zulu estimate, accepted by Laband 1992 p. 108, as cited by [WP]); "500 wounded" (Crealock, as cited by [WP]) | | | A (351); B-D above |
+| wounded Zulus killed after | yes; "it is possible that all the Zulu wounded were put to death" (Lock and Quantrill, as cited by [WP]) | | | C |
+| prisoners | none taken by the Zulu; no defender surrendered | [C79] | | A |
+| rounds fired | not counted in any A source; "each active man fired about 200 rounds, a total of 20 000 cartridges" ([MAC], an estimate); "reserve stock of 20 000 rounds ... almost 29000 rounds were fired" ([RUN], adding 70 per man); "out of a store of some 20,000 rounds only nine hundred were left" ([YNG]) | [MAC]; [RUN]; [YNG] | as given | C/D |
+| ammunition left at dawn | pouches full plus 1.5 boxes; a box held 600 rounds ([SPB]: "a mule carries 2 boxes (1200 rds.) of M. H. ammunition"), so about 900 rounds in reserve | [C80] | "each man had a good supply of ammunition in his pouches, we had only about a box and a half left besides" | A |
+| hospital defenders' ammunition | ran out | [C79]; [HK] | "their own ammunition being expended"; "held the other room ... for more than an hour, until they had not a cartridge left" | A/C |
+| Zulu firearms | about 100 guns and 400 assegais picked up at dawn | [SM] | "about one hundred rifles and guns and some four hundred assegais" | A |
+| British rate of fire at the rushes | "very rapid" | [C80] | "Our fire at the time of these rushes of the Zulus was very rapid" | A |
+| rifle overheating, extraction jams | reported | [MAC] | "the barrels overheated and the cartridge cases frequently jammed" | C |
+| fire vs bayonet share of Zulu dead | **no source gives it** | | | — |
+
+### 1.7 What is disputed
+
+- Garrison: 139 (NFO, Chard via Colenso) against 154-156 (Whybra, as cited); the difference is the
+  roll of casuals, patients and civilians. Fit men about 100-120.
+- Zulu strength: 3,000 (Chard 1879) to 4,000+ (Chard 1880, Hitch); regiments named differently
+  (NFO "Tulwana and Qikazi"; others uThulwana, iNdlondlo, uDloko, iNdluyengwe).
+- Time of first appearance: 16:30 (Chard, Smith, Hook) vs 15:30 (Reynolds).
+- Terrace range: 300-400 yd (Chard) vs 100 yd (Hook, late).
+- Rounds fired: 20,000 is an estimate (Machanik "it is estimated"); 29,000 is Rundgren's sum; neither
+  is a count. Chard gives only what was left.
+- Zulu dead: 351 buried (Chard, Smith) to about 400 (NFO), 375 (Clarke), 600 (Laband/Shepstone);
+  and whether wounded were killed afterwards.
+- Captured Martini-Henrys among the Zulu marksmen: Machanik says yes, Peers says "debated" and that
+  the wound reports show no .45 wounds.
+- Wall heights: Chard's plan "4' high" for the mealie walls; Hook "above four feet high" for the
+  biscuit boxes (but Chard: only two boxes high at 16:30); garden wall "5'" on the plan, "one metre"
+  in [CHA].
+
+### 1.8 What this encounter tests
+
+Existing: men on SRTM ground with OSM cover (the terrace, the bush, the garden); walls as outlines
+(the two buildings, the kraals); rifles with ballistics and hit probability at 50-600 yd; suppression
+and morale; contact between formed bodies (here an attacker that reaches the wall and fights across
+it); culmination (halt at 50 yd, recoil into the bush, rally and rush again: Chard's "A brief interval
+and the attack would be again made"); ammunition counts per man; sight and light (night lit by a
+burning roof).
+Needs, one line each:
+- A barricade that is waist-to-chest high, fired over, and that both sides can hold at once (one side
+  each); crossing it costs time under bayonet (sheet below).
+- A retrenchment: an inner line and a commander's order to fall back to it (perimeter shrink).
+- A building fought room by room with no internal doors, sick men inside, a roof that can be set alight.
+- Fire into the defenders' backs from high ground (reverse fire defeats the barricade's cover).
+- A burning building as a light source for the night fight (senses: light from fire).
+- Spear-and-shield shock infantry as a contact side (iklwa reach 30-in. shaft vs rifle + bayonet "a
+  reach of around six feet", [PEE]); thrown spears.
+- Ammunition resupply inside the perimeter by the wounded and the chaplain (carriers).
+- Captured weapons used by the attacker (Martini-Henrys from Isandlwana), if any.
+- Data sheet homes: barricades and improvised cover (below); ammunition carried and reserve (docs/42
+  ammunition sheet); Zulu weapons and musketry (a new sheet).
+
+### 1.9 The proposed bands (in docs/panel/claims-next.toml)
+
+Pack: a new pack "1879" standing on "1863": the British side (rifled, black-powder, single-shot
+breech-loader, field works, ammunition by the man) is the nearest kin of 1863, while the Zulu charge
+goes to the core contact rules either way.
+
+| scenario | metric | lo-hi | grade |
+|---|---|---|---|
+| rorke-first-assaults | defender_holds | 0.7-1.0 | A |
+| rorke-first-assaults | first_volley_m | 320-550 | A |
+| rorke-first-assaults | first_rush_check_m (new) | 30-60 | A |
+| rorke-first-assaults | outer_line_held_s (new) | 4500-7200 | A |
+| rorke-first-assaults | hospital_lost_share (new) | 0.6-1.0 | A |
+| rorke-first-assaults | defender_breaks | 0.0-0.1 | A |
+| rorke-first-assaults | attacker_breaks | 0.0-0.3 | A |
+| rorke-defence | defender_incapacitated | 22-35 | A |
+| rorke-defence | attacker_killed (new) | 350-600 | A/C |
+| rorke-defence | killed_ratio_attacker_per_defender (new) | 15-40 | A/C |
+| rorke-defence | prisoners_taken | 0-0 | A |
+| rorke-defence | defender_kw_share_bullet (new) | 0.4-0.75 | C |
+| rorke-defence | defender_rounds_per_man | 100-260 | D |
+| rorke-defence | rounds_per_hit | 15-80 | D |
 
 ## 2. Agincourt, 25 October 1415 (Julian; 3 November Gregorian): the French first division against the English centre
 
@@ -1331,3 +1547,25 @@ Not reached: Stanley's own log of fire missions (mission numbers, adjustments, r
 the 161 Bty and 1 Fd Regt war diaries (AWM95 3/6) for August 1966; the full 1 ATF radio log; McNeill
 pp.314-351 in text. These would give rounds per mission and the true gun-line times; the AWM95 3/6
 August 1966 diaries are the next thing to fetch (digitised AWM PDFs, scans: read as page images).
+
+## 7. Ranking: cheapest to build against most tested
+
+Cost is what has to exist before the first run would test the rules and not a stand-in. Test is
+how many existing mechanisms the encounter exercises, held out, and how well its numbers are
+sourced. Each "needs" line points to the dossier's §N.8 and to the docs/42 sheet that holds its
+numbers.
+
+| rank | encounter | pack (base) | builds today with | needs first | sources | what it tests that nothing else does |
+|---|---|---|---|---|---|---|
+| 1 | §5 Goose Green, Darwin Hill | 1982 (1973) | every weapon (FAL, MAG, M72, mortars, 105 mm) in the 1973 pack; trenches; scrub; no water or snow on the slice | a shoulder-fired rocket against a trench (data, not code); burning gorse and the resupply at a time can be left out of the first run | A for the outline (Gazette citations), B/C for times, **D for losses** (one participant, 2025) | culmination and restart: the attack that stopped for 1-3 h against 11-20 trenches and went in again in ~20 min. The thread of docs/27 §7, held out |
+| 2 | §1 Rorke's Drift, first assaults | 1879 (1863) | walls and wall outlines (W1's routing), the contact rules (M1), per-man ammunition | the Martini-Henry and the Zulu weapons (docs/42 §12 and the classical spear); a man climbing a 4-ft barricade held from the other side; fire out of loopholes; the building is an outline only (no rooms: the slice ends at the hospital's fall) | **A** (Chard 1879 and 1880, Reynolds, Smith, the Narrative and its plan); rounds fired only C/D | fire against a rush at 500 yd down to arm's length; contact at a wall; the hospital fight as a loss of ground |
+| 3 | §6 Long Tan | 1966 (1973) | weapons in the 1973 pack; the rubber as wood; rain as a light/visibility level | an observer who calls and adjusts fire (call delay, bracket, danger close: docs/42 §15); the APC relief cut off by ending at 18:50 | **A** (the 1 ATF report and its minute log, the company commander's report) | a new role: the forward observer; indirect fire as the decider; a company perimeter against a regiment's rushes in rain |
+| 4 | §2 Agincourt, the centre | 1415 (classical) | the contact rules (hoplite press), protection by body region | the longbow (docs/42 §11: energy by range, impact angle, perforation by plate thickness); stakes as an obstacle line; mud as going; the heaps of fallen as an obstacle; crowd density | A/B chronicles for the events; numbers disputed by 2-3x (Curry against Rogers, as cited) | missiles against plate; a press of men in mud in a narrowing field; the time the French spent at the line |
+| 5 | §3 the Haukila road cut | 1940 (1944) | 1944 weapons and ballistics; night; woods | snow as ground (docs/42 §13: speed by depth, skis), campfires as the only light, the column as a target array | B (Chew, from Lassila's letter: a D base) | ski troops in snow forest; a night assault on a road-bound column |
+| 6 | §4 the Waal crossing | 1944 | every weapon; the dike as a wall | **water and boats** (docs/42 §14), the current, smoke that blows away; the north bank's 1944 dike was moved in 2013-16 and must be cut from a pre-2013 source | B (MacDonald) for numbers, C for the dike fight; the 504th's own papers not reached | an opposed crossing: men under fire who cannot fire back |
+
+**Recommendation.** Build §5 and §1 first: both need almost nothing new, and both test the two
+mechanisms built today (culmination, contact at a wall) on battles they were not built on. §6
+next, because it is the best-documented of the six and brings one new role (the observer) that
+docs/42 §15 already prices. §2 waits for the bow; §3 and §4 wait for snow and water in the map
+format, each a general feature that will serve many later battles.

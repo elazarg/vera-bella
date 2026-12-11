@@ -44,7 +44,7 @@ what the pack has now, and the sheet says what source would settle it.
 18. Sources not reached before, tried again (agent B3)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
-blindness to the model. A sheet listed here and not yet below is still being written.
+blindness to the model.
 
 
 ## 1. Seeing through obscurants, by sensor
@@ -1563,6 +1563,69 @@ Keys:
 - *Textbook of Small Arms* 1909 (not found). The 1929 edition was read through its OCR and has no penetration table into earth or brick.
 - FM 7-10 (1944) was read: it gives no foxhole time and refers to FM 5-15.
 - The "~3 minutes" claim for RIR 99 / RIR 119 MGs was not found in any source reached. The RIR 119 text quoted by Edmonds says "In a few minutes".
+
+## 17. Barricades and improvised cover
+
+**For the mechanism:** walls and obstacles as contact and cover objects (the barricade that a
+charging man must climb, that a defender fires over and both sides can hold at once), the protection
+a wall gives against bullets of the period (whether a ball or bullet goes through), and loopholes as
+firing positions. Used by the map's wall outlines (height, bullet-proof or not), the contact rule at
+a wall, and by penetration checks for black-powder rifles and muskets.
+
+### 17.1 The engineer's table
+
+| quantity | value with unit (range) | conditions | grade | source key |
+|---|---|---|---|---|
+| mealie (maize) bag weight | about 200 lb (91 kg); "approximately 100 kilograms" | full sack of grain, Rorke's Drift | C (Hook), B/C (Chadwick) | [HK], [CHA] |
+| biscuit box weight | "about a hundredweight" (51 kg); "approximately 50 kilograms" | full wooden box of ship's biscuit | C, B/C | [HK], [CHA] |
+| mealie-bag wall height | 4 ft (1.2 m) | on top of a rock step of about 1.5 m on the north face | A (Chard's plan) | [NFO] plan |
+| biscuit-box retrenchment height | 2 boxes at 16:30; "above four feet" later | | A / C | [C79], [HK] |
+| mealie-bag redoubt height | "high above our walls"; "eight feet high" | two heaps of bags, hollow centre | A / C | [C80], [YNG] |
+| stone kraal walls | "strongly built with high walls"; "too high for them to use it effectively to fire over" | dry stone | A | [C80] |
+| garden wall | 5 ft (plan); "one metre" ([CHA]) | north of the ledge, gave the attacker cover | A / B | [NFO] plan, [CHA] |
+| what the bags stopped | Zulu musket balls and spears, though bags were burst | | C | [HK]: "many of them were burst open by assegais and bullets"; "queer thuds as they plumped into the bags of mealies" |
+| what biscuit boxes stopped | rattled under bullets; a man shot "through the space between two biscuit boxes" | gaps are the weak point | C | [HK] |
+| Martini-Henry penetration (1877 manual) | about 12 in. fir, 5 in. oak, 0.3 in. iron, "nearly 2 feet" (60 cm) into earth | range not stated | A | [WTF] p. 47 |
+| Martini-Henry penetration (1886 pocket-book) | "12 or 13'' into loose soil" (30-33 cm) | | A/B | [SPB] p. 26 per index |
+| minimum parapet "even against musketry" | 3 ft (0.9 m) earth | measured crest to exterior crest | A | [WTF] p. 65 |
+| sandbag size | empty: ? x 16 in. (first figure lost in the OCR); filled and flattened 18 x 10 in. (or ? x 6 in.); "about a bushel", about 1 cu ft of earth | British service sandbag | A/B | [SPB] p. 499 |
+| loophole | 3 in. wide outside, splayed inside; vertical about 12 in. long; one per 15 man-minutes in a wall; loopholes in sandbags "3" wide in front, and 10" wide in rear", not less than 3-4 ft apart in walls | | A | [WTF] p. 62; [SPB] p. 499 |
+| rates of fire (Martini-Henry) | 12 aimed or 25 unaimed per minute; "8 rounds per minute is a fair average at fixed target" | | A/B | [WTF] p. 47; [SPB] |
+
+### 17.2 Sources and quotations
+
+| quantity | value | source with page and URL | quotation | grade |
+|---|---|---|---|---|
+| mealie bags | ~200 lb | [HK] http://web.archive.org/web/2020id_/https://rorkesdriftvc.com/vc/hook_account.htm | "The mealie-bags were good big heavy things, weighing about 200 pounds each, and during the fight many of them were burst open by assegais and bullets" | C |
+| biscuit boxes | ~1 cwt | [HK] | "They were big square wooden boxes, weighing about a hundredweight each." | C |
+| bags and boxes | 100 kg, 50 kg | [CHA] https://www.samilitaryhistory.org/vol044gc.html | "heaps of mealie bags (approximately 100 kilograms in weight) and biscuit boxes (approximately 50 kilograms in weight) were made in front of the store" | B/C |
+| ledge and garden wall | 1.5 m, 1 m | [CHA] | "a wall one metre high in the garden, which lay below the 1,5 metre high rocky outcrop on which the buildings stood" | B/C |
+| wall heights | 4 ft | [NFO] plan facing p. 45, https://archive.org/details/zuluwar1879 | labels "Wall of Mealie Bags 4' high", "Mealie Bags 4' high", "Wall 5'", "Bank 2'" | A |
+| biscuit-box line | above 4 ft | [HK] | "Lieutenant Chard instantly reduced the space by having a row of biscuit boxes drawn across the middle, above four feet high" | C |
+| gaps | | [HK] | "another man was shot in the neck, I think by a bullet which came through the space between two biscuit boxes that were not quite close together" | C |
+| bullets on the barricade | | [HK] | "there was an extraordinary rattle as the bullets struck the biscuit boxes, and queer thuds as they plumped into the bags of mealies" | C |
+| kraal wall | high | [C80] | "the kraal, which was strongly built with high walls ... This wall was too high for them to use it effectively to fire over, and a Zulu no sooner showed his head over it than he was dropped" | A |
+| rock step + bags | man-high | [PEE] | "A rock step almost the height of a man ran along the front of the position, and when it was surmounted by a row of mealie bags it proved impossible for the Zulus to climb it without exposing themselves to a bayonet thrust from above." | C |
+| loopholed hospital | mattresses in windows | [SM] | "The windows and doors of the hospital were blocked up with mattresses, etc., and loopholes made through the walls both of the hospital and the storehouse." | A |
+| Martini-Henry penetration | | [WTF] p. 47, https://archive.org/details/textbookfortifi00acadgoog | "It will pierce about 12 in. of fir, about 5 in. of oak, about 0·3 in. of iron and penetrate nearly 2 feet into earth." | A |
+| Martini-Henry penetration | | [SPB] (1886), index "Penetration of rifle bullets, 26", https://archive.org/details/b28710332 | "The bullet has a penetration 12 or 13'' into loose soil." | A/B |
+| Martini-Henry data | 480 gr bullet, 85 gr powder, MV about 1,353 ft/s | [SPB] | "wt. of bullet 480 grs."; "The powder charge is 85 grs."; "Its muzzle velocity is about 1353'" (OCR) | A/B |
+| parapet | 3 ft | [WTF] p. 65 | "This should not be less than 3 feet, even against musketry" | A |
+| walls vs shell | 3 ft+ | [WTF] p. 62 | "While walls will protect the defenders from shrapnel fire and splinters of shells, they will not resist the common shell from field guns unless they are of unusual thickness, 3 feet and upwards." | A |
+| sandbag | | [SPB] p. 499 | "The sandbag, when empty, measures X 16 , and when filled and partially flattened down in a revetment, &c. measures 18" x 10", or n" x 6" : it holds about a bushel" (OCR as read; the first figures are lost at the margin) | A/B |
+| loopholes | | [WTF] p. 62 | "(generally 3 inches wide) ; when vertical, the length ... is usually about 12 inches"; "A loophole generally takes 15 minutes for one man to make" | A |
+| sand, earth, brick vs .303 (later period, for comparison) | sand in bags 18 in., unrammed earth 40 in., brick in lime 14 in., cement 9 in.; "50 rounds concentrated on one spot will breach a 9-inch brick wall at 200 yds." | a penetration table in the Clutterbuck diary, Christchurch City Libraries, https://heritage.christchurchcitylibraries.com/Archives/OSullivan/Clutterbuck/Diary/PDF/0050-010.pdf, as cited by a search summary, not verified; .303, not .450 | | D (not verified) |
+
+Caveats: the 1877 and 1886 penetration figures give no range or target state; "2 feet" into earth
+(1877) and "12 or 13 in." into loose soil (1886) disagree by half and must be held as a range (0.3-0.6
+m). Grain in sacks is not earth; no figure for maize or for biscuit tins was found. A mud-brick wall
+(the hospital and store were stone below and brick or mud-brick above, not settled here) has no
+figure reached; the Zulus did not breach the walls with fire but broke in at doors and by fire to the
+thatch. Nothing reached gives the penetration of round ball from a trade musket.
+Not reached: the Hythe and Enfield trial reports for the Martini-Henry; the *Textbook of Small Arms*
+1904/1909 (archive.org holds only the 1929 edition); *Treatise on Ammunition* of 1877-1887;
+*Instruction in Military Engineering* Part I; Webley's excavation report (which would give the
+foundations and the line of the walls); Dunne's *Reminiscences* (the redoubt as he built it).
 
 ## 18. Sources not reached before, tried again (agent B3)
 

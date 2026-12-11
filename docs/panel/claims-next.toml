@@ -10,6 +10,188 @@
 # The builder of each scenario applies them (or not) after reading the dossier, and freezes them
 # in a commit before the first run (docs/18 §7).
 
+# -------------------------------------------------------------------------------- docs/43 §1: Rorke's Drift, 22-23 January 1879
+
+# Rorke's Drift, 22-23 January 1879 (dossier: rorke.md, section 1). Sub-agent "rorke" for B3.
+# Pack proposal: new pack "1879" standing on "1863" (black-powder single-shot breech-loaders,
+# field works and ammunition by the man are nearest 1863; the Zulu charge uses core contact rules).
+# Two scenarios: rorke-first-assaults (16:30 to the hospital's fall, about 19:00) and
+# rorke-defence (16:30 to about 04:00, the whole action; totals are only given for this).
+
+[[band]]
+pack = "1879"
+scenario = "rorke-first-assaults"
+metric = "defender_holds"
+label = "post held through the first assaults (outer line lost, inner line held)"
+lo = 0.7
+hi = 1.0
+source = "Chard, official report 25 Jan 1879 (SAMHS transcription); NFO 1881 pp. 45-47"
+grade = "A"
+quote = "\"about 6 p.m. were forced to retire behind the retrenchment of biscuit boxes\" ... \"The position we then had we retained throughout.\" https://samilitaryhistory.org/misc/rorke.html"
+why = "the post held in the one historical run; the band allows the outer wall to be lost so long as the inner line holds; share of runs, 16:30-19:00"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-first-assaults"
+metric = "first_volley_m"
+label = "range at which the garrison opened fire"
+lo = 320
+hi = 550
+source = "Chard, account for the Queen, Jan 1880; Surgeon Reynolds, A.M.D. report; Lugg as cited by J. Young"
+grade = "A"
+quote = "Chard 1880: \"We opened fire on them, between five and six hundred yards\" (http://web.archive.org/web/20240223210743/https://rorkesdriftvc.com/vc/chard_account.htm); Reynolds: \"We opened fire on them from the hospital at 600 yards\"; Lugg: \"the first man I fired at roll over at 350\" (as cited by Young, not verified)"
+why = "500-600 yd = 457-549 m (A); lower end widened to 350 yd = 320 m for Lugg's first hit; metres, first fire of the first rush"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-first-assaults"
+metric = "first_rush_check_m"
+new_metric = true
+label = "gap at which the first rush on the south wall was checked and went to cover"
+lo = 30
+hi = 60
+source = "Chard, official report 25 Jan 1879; Hook, Royal Magazine 1905"
+grade = "A"
+quote = "Chard: \"continued the advance to within 50 yards of the wall, when they met with such a heavy fire from the wall, and cross fire from the store, that they were checked, but taking advantage of the cover afforded by the cook house, ovens &c kept up a heavy fire\" (https://samilitaryhistory.org/misc/rorke.html); Hook: \"they got to within about fifty yards of our south wall\""
+why = "50 yd = 46 m, widened for estimation; metres between the head of the first rush and the south wall when it halted (not a rout: they went to cover)"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-first-assaults"
+metric = "outer_line_held_s"
+new_metric = true
+label = "time the first (outer) line was held before the order to retire to the biscuit boxes"
+lo = 4500
+hi = 7200
+source = "Chard, official report 25 Jan 1879; Rev. G. Smith's account; Hook 1905"
+grade = "A"
+quote = "Chard: \"about 4.30 p.m. 500 or 600 of the enemy came in sight\" ... \"about 6 p.m. were forced to retire behind the retrenchment of biscuit boxes\"; Smith: \"Five of our men were here shot dead in a very short space of time, so at 6 p.m. the order was given\"; Hook: \"about six o'clock in the evening, nearly two hours after the opening shot\""
+why = "16:30 to about 18:00 (90 min), times approximate to a quarter hour: 75-120 min; seconds from first contact to the withdrawal"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-first-assaults"
+metric = "hospital_lost_share"
+new_metric = true
+label = "hospital entered and abandoned by the defenders"
+lo = 0.6
+hi = 1.0
+source = "Chard, official report 25 Jan 1879; Surgeon Reynolds"
+grade = "A"
+quote = "Chard: \"The garrison of the hospital defended it room by room, bringing out all the sick who could be moved before they retired\"; Reynolds: \"having occupied the verandah in larger numbers than before, pushed their way right into the hospital\""
+why = "the hospital fell in the one run; share of runs in which the attackers enter it and its garrison leaves it before about 19:00"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-first-assaults"
+metric = "defender_breaks"
+label = "garrison does not break (withdrawals are ordered)"
+lo = 0.0
+hi = 0.1
+source = "Chard, official report 25 Jan 1879 and 1880 account"
+grade = "A"
+quote = "Chard 1879: \"Of the steadiness and gallant behaviour of the whole garrison I cannot speak too highly\"; 1880: \"I called all the men inside our retrenchment and the eneny [sic] immediately occupied the wall we had abandoned\""
+why = "no rout; both retirements (to the biscuit boxes, to the inner kraal wall) were ordered; share of runs"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-first-assaults"
+metric = "attacker_breaks"
+label = "the Zulu rushes recoil and rally, the attack does not rout"
+lo = 0.0
+hi = 0.3
+source = "Chard, account for the Queen, Jan 1880"
+grade = "A"
+quote = "\"Each time as the attack was repulsed by us, the Zulus close to us seemed to vanish in the bush, those some little distance off keeping up a fire all the time. Then, as if moved by a single impulse, they rose up in the bush as thick as possible rushing madly up to the wall\" ... \"A brief interval and the attack would be again made, and repulsed in the same manner. Over and over again this happened\""
+why = "repeated recoil into cover and renewed rushes, no rout of the attacking force in the slice; share of runs in which the attacker breaks"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-defence"
+metric = "defender_incapacitated"
+label = "British killed and wounded, whole action"
+lo = 22
+hi = 35
+source = "Chard, official report 25 Jan 1879; Colenso 1880 ch. Rorke's Drift; Porter 1889 as cited"
+grade = "A"
+quote = "Chard: \"making a total killed of 17\"; Colenso: \"The loss of the garrison was 15 non-commissioned officers and men killed, and 12 wounded (of whom two died almost immediately)\" (https://gutenberg.org/cache/epub/75320/pg75320.txt); Porter: \"17 killed and 10 wounded\" (as cited by Wikipedia, not verified)"
+why = "17 killed + 10 to 15 wounded = 27-32 of about 139-155; widened to 22-35; count per run, 16:30-04:00"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-defence"
+metric = "attacker_killed"
+new_metric = true
+label = "Zulu dead, whole action"
+lo = 350
+hi = 600
+source = "Chard 1879 and 1880; Rev. G. Smith; NFO 1881 p. 49; Laband 1992 p. 108 as cited"
+grade = "A"
+quote = "Chard 1879: \"We killed about 350\"; Chard 1880: \"we buried 351 bodies of the enemy\"; NFO p. 49: \"at Rorke's Drift about 400 bodies were found round the post\" (https://archive.org/details/zuluwar1879); Laband accepts 600 (as cited by Wikipedia, not verified)"
+why = "351 buried is a floor (bodies later found in the caves, wounded carried off and some killed after); 600 a Zulu-sourced ceiling; men killed per run"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-defence"
+metric = "killed_ratio_attacker_per_defender"
+new_metric = true
+label = "Zulu dead per British dead"
+lo = 15
+hi = 40
+source = "Chard 1879/1880; Colenso 1880; Laband as cited"
+grade = "A"
+quote = "Chard: \"We killed about 350\", \"making a total killed of 17\"; Colenso: \"15 non-commissioned officers and men killed\""
+why = "351/17 = 21 to 600/15 = 40; widened down to 15; ratio of mean killed counts, whole action"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-defence"
+metric = "prisoners_taken"
+label = "no defender surrendered or was taken"
+lo = 0
+hi = 0
+source = "Chard, official report 25 Jan 1879"
+grade = "A"
+quote = "\"The position we then had we retained throughout.\" (no man missing in the report or the roll; https://samilitaryhistory.org/misc/rorke.html)"
+why = "count of defenders taken; the hospital's men who could not leave were killed, not taken"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-defence"
+metric = "defender_kw_share_bullet"
+new_metric = true
+label = "share of British killed and wounded hit by bullets (vs assegai)"
+lo = 0.4
+hi = 0.75
+source = "Rundgren, Heritage Portal 2023; Peers, Military History Matters 124"
+grade = "C"
+quote = "Rundgren: \"Of the 15 British dead, 4 were shot, 8 were stabbed and the other 3 suffered 'unknown' causes of death. Of the 13 men wounded, 10 were shot and only 3 stabbed.\" (https://www.theheritageportal.co.za/article/british-ammunition-expenditure-kill-ratio-battles-isandlwana-and-rorkes-drift); Peers: \"about 19 of the defenders were killed or wounded by bullets\""
+why = "14/28 = 0.5 (Rundgren, unknowns excluded from the numerator) to 19/27-32 = 0.6-0.7 (Peers); share of K+W by bullet, whole action"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-defence"
+metric = "defender_rounds_per_man"
+label = "Martini-Henry rounds fired per fit defender"
+lo = 100
+hi = 260
+source = "Machanik, Military History Journal 4/6 (1979); Rundgren 2023; Chard 1880 for the remainder"
+grade = "D"
+quote = "Machanik: \"it is estimated that each active man fired about 200 rounds, a total of 20 000 cartridges during the action\" (https://www.samilitaryhistory.org/vol046fm.html); Rundgren: \"almost 29000 rounds were fired\"; Chard 1880: \"we had only about a box and a half left besides\""
+why = "20,000-29,000 rounds over 100-140 firers = 140-290, widened down because 20,000 is an estimate of the reserve, not a count; rounds per man, whole action"
+
+[[band]]
+pack = "1879"
+scenario = "rorke-defence"
+metric = "rounds_per_hit"
+label = "rounds per Zulu hit (killed or wounded), small arms"
+lo = 15
+hi = 80
+source = "derived: Machanik / Rundgren rounds; Chard and Laband dead; Crealock wounded as cited"
+grade = "D"
+quote = "Rundgren: \"If one takes 29 000 rounds of expended ammunition and divides that by 351 dead Zulus, each Zulu death required, on average, about 80 shots.\"; Crealock: \"351 dead were found and 500 wounded\" (as cited by Wikipedia, not verified)"
+why = "20,000-29,000 rounds over 351-1,100 hit (dead plus wounded) = 18-83; rounds per hit, whole action; weak, both terms uncertain"
+
 # -------------------------------------------------------------------------------- docs/43 §2: Agincourt, 25 October 1415
 
 # Agincourt, 25 Oct 1415: the French first division (dismounted) against the English centre (King's battle + adjacent archers), ~150 m slice.
