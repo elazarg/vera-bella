@@ -43,6 +43,7 @@ what the pack has now, and the sheet says what source would settle it.
 17. Barricades and improvised cover (agent B3)
 18. Sources not reached before, tried again (agent B3)
 19. Suppression by fire that does not hit (agent B4)
+20. A position that gives itself up (agent B4)
 21. Command passing on in action (agent B4)
 23. Pursuit and the losses of a broken body (agent B4)
 
@@ -1869,6 +1870,260 @@ EVANS-W); suppression-to-pin thresholds and stress (docs/10); cue kinds (docs/06
 - German H.Dv. 130/2a, H.Dv. 73 (Niederhalten): archive.org full-text search gave only Bundeswehr manuals. FM 7-10 1942 and FM 23-45 not read (FM 7-10 1944 and FM 23-55 1945 read instead). Small Arms Training Pam. 7 Pt. II (rates for the Vickers): not read.
 - JANUS/CASTFOREM near-miss radii documentation: not searched (time); ALLEN's model survey (AMSWAG, DYNTACS, CARMONETTE, NWC) stands in for 1970s model inputs.
 
+## 20. A position that gives itself up
+
+**For the mechanism** (docs/41 §8 (b): "Men surrender one by one, never as a body"). Today the
+contact rules act on formed bodies. A man in open order or in a trench gives up on his own nerve,
+and nothing makes a trench bay, a section post or a gun crew give up together. The sources agree on
+what the gap needs. In the WWII West the usual end of a position was a **group surrender, decided
+in the group and authorised by its NCO or officer**. It came when the enemy was in or over the
+position, or the position was cut off and its weapons silenced (Shils and Janowitz 1948). Once
+entered, defenders who could not withdraw surrendered about twice as often as they were killed
+(Rowland 1989). **The decision belongs to the post, not the man: the triggers are the enemy at
+grenade range or firing into the pits, no way back, ammunition gone and the neighbouring posts
+taken. Losses are a weak and late term. Tanks matter by getting the attacker into the post (they
+suppress and blow in the pits); once a post is entered, the surrender share does not depend on
+them.**
+
+Not redone here: when an *attack* stops (docs/42 §6: triggers, not a loss threshold; Clark, HERO).
+§6 also gives the defender's side at battalion level: withdrawal at 37-69 % cumulative losses, mean 52 %.
+
+### 20.1 The engineer's table
+
+| quantity | value (range) | unit | conditions | grade | key |
+|---|---|---|---|---|---|
+| surrendered (incl. wounded) : killed, defenders of a position that is entered and cannot withdraw | **2 (1.5-3)** | ratio | WWII, European, mostly urban historical battles (DOAE sample); the ratio was not sensitive to AFV density or force ratio; it changed only when the position was completely surrounded | B (Rowland's own paper); 3 is D (as cited) | ROW89; SOB-blog |
+| the same when completely surrounded | 20 % killed, 60 % captured (incl. wounded), 20 % withdraw | share of defenders | as above | D (as cited, not verified) | SOB-blog |
+| missing (nearly all captured in overrun posts) : killed, a defending battalion front entered by tanks and infantry | **6.5** (383 missing : 59 killed; missing = 48 % of 797 losses) | ratio | Tobruk, 29 Apr-4 May 1941, Australian posts without anti-tank weapons, overrun at dawn by tanks with infantry | B (official history from the records) | AOH p. 235 n. 7 |
+| attacker's missing : killed in the same fight, the side not overrun | 1.3 (213 : 167) | ratio | Axis, same battle | B | AOH p. 235 n. 7 |
+| section posts entered (pits blown in by tank fire, grenades into the pits) that surrendered | **~11 of 13** named posts (R6 and R7 held; R4 held "until after midday", end not stated) | share of posts | Tobruk 1 May 1941; posts of ~10-26 men with 2 LMG/MMG each and rifles; tanks at 100-200 yd | B (count by me from the text) | AOH pp. 209-214 |
+| losses at which an entered post gave up | 65 % (17 of 26, S6); otherwise "until their ammunition was exhausted" (S7, 11 men) | share of the post | Tobruk | B | AOH p. 210 |
+| tanks per defending MG for near-total suppression of resolute posts | 2 (no defending AT fire) | tanks per MG | Tobruk 1941 as Rowland reads it | B | ROW89 p. 586 |
+| "shock" (defenders could act but do not) from "invulnerable" tanks | ~50 % of cases; tank attacks in general ~10 % of battles; surprise + invulnerable tanks 70 % | share of battles | DOAE historical analysis (WWII) | D (as cited by a review, not verified) | SOB-blog5 |
+| "hard core" who hold the group to fighting | 10-15 % of enlisted men; more among NCOs, much more among junior officers | share | German army, West, 1944-45 | A/B | SJ48 p. 286 |
+| gun crew's standing order when charged home | leave the guns, "retire with them into the adjacent squares of infantry" | rule | British horse artillery, Waterloo 1815 | A | MERC |
+| rear-arm position at close range, out of ammunition | white flags ~20 min after the attack restarted; prisoners ≤ 74 of ~92 | min; men | Darwin Hill 1982, a platoon of RI 12's command and service company ("cocineros, abastecedores", D) beside rifle platoons | A/B (time), D (count) | docs/43 §5 |
+| gun position entered by a small party | ~12 prisoners, 15-20 killed of ~50-60 (the rest ran) | men | Brécourt 1944, four 105 mm guns in a trench | C | docs/39 §5 |
+| surrender contagion between battles | +0.27 SD (0.21-0.32) in logged POWs per SD of recent POWs from the same army; +0.13-0.25 SD after commanders surrendered | standardised coefficients | 597 battles, 1939-2011 (operational scale) | B (working paper) | LZ17 |
+
+**For a single assault of minutes to an hour** (the model's scale): take the ratio of 2 surrendered to 1
+killed for defenders caught in a position they cannot leave. Take the Tobruk count, about 11 posts in
+13, as the chance that a post the enemy enters, or whose pits are being blown in, gives up rather
+than dies in place. The decision falls in the minutes after the enemy reaches grenade range or the
+post's weapons are silenced. Accumulated losses do not set it.
+
+### 20.2 Sources and quotations
+
+Keys:
+- **SJ48** = Edward A. Shils and Morris Janowitz, "Cohesion and Disintegration in the Wehrmacht in
+  World War II", *Public Opinion Quarterly* 12(2), Summer 1948, pp. 280-315 (from front-line
+  interrogations and interviews of POWs by the Intelligence Section, PWD SHAEF). Read as page images
+  for pp. 280-289 in the copy at
+  https://patcosta.com/wp-content/uploads/2024/07/Cohesion-and-Disintegration-in-the-Wehrmacht-by-Edward-Shils-and-Morris-Janowitz-Public-Opinion-Quarterly-Vol-12-No-2-1948-.pdf
+  (a JSTOR print of 11 pages; it stops at p. 289). For pp. 290-315 I saw only a summarising fetch of
+  https://pdfcoffee.com/shils-janowitz-cohesion-and-disintegration-in-the-wehrmacht-pdf-free.html
+  (marked "fetch"). Grade A for what interrogators of the time recorded; B as analysis.
+- **ROW89** = David Rowland, "Assessment of Combat Performance with Small Arms", in *MORIMOC II*
+  (MORS, Feb 1989), DTIC ADA227842, pp. 582-592 (figures ~pp. 600-620; OCR page footers, so a page number may be off by one), DOAE trials plus historical
+  analysis. https://archive.org/download/DTIC_ADA227842/DTIC_ADA227842_djvu.txt (B; the analyst's
+  own paper; this is the paper docs/42 §18 item 5 used; in quotations the OCR's "v" for "w" is corrected).
+- **SR99** = L. R. Speight and D. Rowland, "Modelling the Mobile Land Battle: Combat Degradation and
+  Criteria for Defeat", *Military Operations Research* 4(3), 1999, pp. 57-58 and exec. summary p. 3,
+  DTIC ADA368840, https://archive.org/download/DTIC_ADA368840/DTIC_ADA368840_djvu.txt (B).
+- **AOH** = Barton Maughan, *Tobruk and El Alamein* (Australia in the War of 1939-1945, Army, vol.
+  III, AWM 1966), ch. 6 "Assault Withstood", pp. 195-235, quoting Maj. Fell's written account (A
+  within B). https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1070057/document/5519386.PDF
+  (B; official history).
+- **LZ17** = Todd Lehmann and Yuri Zhukov, "Until the Bitter End? The Diffusion of Surrender Across
+  Battles", working paper, 22 June 2017,
+  https://sites.lsa.umich.edu/wp-content/uploads/sites/140/2017/07/2017_LehmannZhukov_Surrender_201706.pdf
+  (B; published later in *International Organization*, not checked against the journal version).
+- **MERC** = Cavalié Mercer, *Journal of the Waterloo Campaign* (1870), vol. II, the 18 June
+  narrative (page not pinned in the OCR), https://archive.org/download/journalwaterloo02mercgoog/journalwaterloo02mercgoog_djvu.txt (A).
+- **SPIL** = Roger J. Spiller, "S.L.A. Marshall and the Ratio of Fire", *RUSI Journal* 133(4),
+  1988, pp. 63-71, https://archive.org/download/pdfy-zueukhIJDa6woF9R/1988-spiller_djvu.txt (B).
+- **SOB-blog**, **SOB-blog5** = a personal blog's chapter notes on Rowland, *The Stress of Battle*
+  (TSO 2006): https://www.themself.org/2013/12/stress-of-battle-part-2-op-research-on-urban-battles/
+  and https://www.themself.org/2013/12/stress-of-battle-5-ww2-heroism-surprise/ (read through a
+  summarising fetch). They are only a pointer to the book: every figure from them is D, "as cited,
+  not verified".
+- **ORO-K** = a US Army thesis, *PSYOP in Stabilization and Reconstruction Operations: Preparing for Korean ...*, DTIC ADA432971, citing ORO-T-12, ORO-T-16 and
+  ORO-T-40 (Kahn and Segal, *Psychological Warfare and Other Factors Affecting the Surrender of North
+  Korean and Chinese Forces*, ORO 1953), https://archive.org/download/DTIC_ADA432971/DTIC_ADA432971_djvu.txt
+  (C; ORO reports as cited, not verified).
+- **WAT** = Alexander Watson, *Enduring the Great War* (CUP 2008) and *Ring of Steel* (2014):
+  archive.org full-text-search snippets only (page not seen); B for the book, the words are snippets.
+
+| quantity | value | source | quotation (verbatim) | grade |
+|---|---|---|---|---|
+| how resistance ended in the West | units fought on until overrun and cut into pieces | SJ48 p. 281 | "resistance which was more than token resistance on the part of most divisions continued until they were overpowered or overrun in a way which, by breaking communication lines, prevented individual battalions and companies from operating in a coherent fashion. Disintegration through desertion was insignificant, while active surrender, individually or in groups, remained extremely limited throughout the entire Western campaign." | A/B |
+| the causes of disintegration | separation, communications, leaders, losses, supply | SJ48 p. 281 | "Once disruption of primary group life resulted through separation, breaks in communications, loss of leadership, depletion of personnel, or major and prolonged breaks in the supply of food and medical care, such an ascendancy of preoccupation with physical survival developed that there was very little 'last-ditch' resistance." | A/B |
+| the classes of surrender | active (single, group by agreement, group "by order of or with approval of NCO or officer"), passive (non-resistance, token resistance), routine resistance, last-ditch | SJ48 p. 282 | "Active surrender (deliberate decision to give up to the enemy as he approaches and taking steps to facilitate capture, e.g., by sending emissaries, by signalling, by calling out, etc.)"; "Routine resistance: rote or mechanical, but effective execution of orders as given from above with discontinuance when the enemy becomes overwhelmingly powerful and aggressive" | A/B |
+| the sampling bias | last-ditch fighters are missing from POW samples | SJ48 p. 282 | "(This type of soldier is greatly underrepresented in studies of samples of Ps/W. Therefore the study of Ps/W alone does not give an adequate picture of the resistive qualities of the German soldier.)" | A/B |
+| group surrender as a decision | discussion in the group; emissary; refusing aggressive orders | SJ48 p. 283 | "the decision to surrender as a group was arrived at as a result of group discussion and mutual agreement"; "There were other forms of group surrender ... e.g., the sending of an emissary to arrange terms with the enemy, the refusal to carry out aggressive orders, or to fight a way out of encirclement." | A/B |
+| passive surrender: waiting to be overrun | — | SJ48 p. 283 | "Non-resistant passive surrender frequently occurred in the case of soldiers who lay in their foxholes or hid in the cellars or barns, sometimes self-narcotized by fear, or sometimes deliberately waiting to be overrun." | A/B |
+| the leader's authorisation | — | SJ48 p. 286 | "one of the chief forms of disintegration which occurred in the last stages of the war took the form of group surrender in which, after ample discussion within the unit, the authorization of the leading personalities and often of the NCO's had been granted for the offering of token resistance to facilitate capture, or even for outright group surrender." | A/B |
+| hard core | 10-15 % of EM | SJ48 p. 286 | "the 'hard core,' who approximated about ten to fifteen per cent of the total of enlisted men; the percentage was higher for non-commissioned officers and was very much higher among the junior officers." | A/B |
+| scratch units break first | hastily formed, mixed units; Volkssturm | SJ48 p. 288 | "Deterioration of group solidarity ... was most frequently found in hastily fabricated units"; Volkssturm: "As soon as they were left to their own devices, they disintegrated from within, deserting in large numbers to their homes, hiding, permitting themselves to be captured, etc." | A/B |
+| isolation in small groups | groups of 3-4 under artillery; days alone in a cellar or bunker | SJ48 pp. 288-289 | "In February and March of 1945, isolated remnants of platoons and companies were surrendering in groups with increasing frequency. The tactical situation of defensive fighting under heavy American artillery bombardment and the deployment of rear outposts forced soldiers to take refuge in cellars, trenches, and other underground shelters in small groups of three and four." | A/B |
+| when a retreat breaks up | — | SJ48 p. 289 | "An army in retreat breaks up only when the retreat is poorly organized, when command is lost over the men, so that they become separated from their units and become stragglers, or when enemy penetrations isolate larger or smaller formations from the main group." | A/B |
+| officers and NCOs, 1945 | officers rarely led a group surrender; senior NCOs allowed token resistance | SJ48 p. 296 (fetch) | (fetch, not checked word for word) desertion by officers "extremely rare" and "only occasionally did they bring about the group surrender of their men"; senior NCOs "made it possible for them to offer only token resistance or to allow themselves to be overrun" | B (fetch) |
+| surrendered : killed once entered | 2 : 1 unless they could withdraw | ROW89 p. 589 (Fig. 16) | "on trials battles, with no more real threat than simulators, most defenders fought to the end - that is until 'killed' ... In real, live fire, battles a very different picture was apparent (Fig 16); unless they could withdraw, then twice as many defenders surrendered, or surrendered wounded, as were killed. So given the possibility of defence withdrawal the outcome would typically be as shown here. These ratios were not sensitive to attack AFV density or force ratio - or to anything except to being totally surrounded." | B |
+| tanks and grenades at Tobruk | 2 tanks per post; surrender | ROW89 p. 586 | "Typical actions described in the Australian Official History recounted the attack on each half platoon post by two German tanks. These bombarded the posts, then a few infantry dismounted under cover of tank fire and dropped grenades into the weapon pits forcing the defenders to surrender. Here near total suppression was achieved with two tanks per machine gun" | B |
+| the model's surrender probabilities came from history | — | ROW89 p. 592 | "Probabilities of withdrawal and surrender were based on analyses of historical data." (the values are not printed in the OCR) | B |
+| armies differ in the loss at which they surrender | — | SR99 p. 3 (exec. summary) and p. 58 | "armies which characteristically impose low casualty rates on their attackers tend to surrender when their own casualty rates are low"; "a very significant association between the ability of an army to inflict casualties in the defence; the casualty level at which a force will surrender; and the expected rate of retreat ... The relationship between the first index and the second appears to be linear" | B (the studies are "not yet in the public domain") |
+| the overrun remnant | — | SR99 p. 58 | "The overrun remnants will then have to surrender or withdraw under the most hazardous circumstances." | B |
+| a post taken by tanks | Fell's account | AOH p. 209 | "By 0730 hrs the ground mist had cleared and I could see two German tanks surrounding S1. S1 was bombarded from a range of 100 to 200 yards by these tanks ... These tanks then moved on S2 and when within 200 yards they concentrated on the sangars and pits, blowing away the sandbags and destroying the sangars. Each tank had two or three infantrymen, riding in or on the tank. These men, under cover of the tank fire, eventually dropped grenades into the weapon-pit. We then surrendered and were taken out by the tank crews" | A (in B) |
+| posts in turn | — | AOH p. 210 | "Some surrendered after their gun emplacements had been blasted in; in others the garrison held off the enemy until their ammunition was exhausted. In turn Posts S3, R, R1, R2 and R3 were captured but Post R4 ... held out until after midday. ... S5 in the centre of the main penetration was overrun at first light but S6 ... was not surrendered until 9 a.m., when 17 out of the garrison of 26 had become casualties. S4 (Corporal Deering) resisted until after 11 a.m." | B |
+| a surrounded post | 11 men, 2 Brens, a rifle | AOH p. 210 | "It was manned by eleven men under Corporal Thomson, who were armed with two Bren guns and a rifle. They were surrounded during the night when the penetration was made, and next day held the enemy off until their ammunition was exhausted. Grenades thrown into the underground shelters enforced their surrender about 11 a.m." | B |
+| the posts' weapons and cover | no overhead cover; tanks drove men below ground | AOH p. 210 | "There was no overhead cover above the fire-bays and communication trenches of the posts. Fire directed from the tanks standing over them damaged the automatic weapons and drove most of the defenders below ground." | B |
+| one more post | — | AOH p. 214 | "Post R5 was surrounded, its weapon-pits blown in and its surrender enforced about 1 p.m." | B |
+| the attackers expected surrender to bombing | — | AOH p. 224 n. 5 | "The Germans who captured the garrison of S2 expressed surprise that they had not come out and surrendered after the Stuka attacks." | A (in B) |
+| losses, both sides | fortress 59 k, 355 w, 383 missing (797); Axis 167 k, 574 w, 213 missing (954) | AOH p. 235 n. 7 | table as printed ("Fortress casualties from 29th April to 4th May"; Axis "from 30th April to the evening of 3rd May") | B |
+| contagion between battles | — | LZ17 pp. 16-17 | "a standard deviation increase in recently-surrendered troops from the same army increases the logged number of troops surrendering in the current battle by .27 SD (95% confidence interval: .21, .32)" | B |
+| leaders' surrender spreads | — | LZ17 p. 18 | "A standard deviation increase in surrender by commanders within the same army yields an increase in the logged number of surrendering troops of between .13 (95% CI: 0.04, 0.2) and .25 SD (95% CI: 0.2, 0.3)." | B |
+| gunners' orders | run to the infantry | MERC vol. II | "The Duke's orders, however, are positive ... that in the event of their persevering and charging home, you do not expose your men, but retire with them into the adjacent squares of infantry!"; Mercer kept firing because the Brunswick squares "appeared too unsteady"; he quotes a French officer: "Through the smoke I saw the English gunners abandon their pieces, all but six guns" | A |
+| 1918: surrender ordered from below | — | WAT (snippets, page not seen) | Enduring the Great War: "not a 'covert strike' but rather an 'ordered surrender' led by junior officers brought about Germany's defeat in 1918"; Ring of Steel: "officers was crucial in making surrender attractive. A collective surrender organized by an officer was more likely to be recognized" | B (snippet) |
+| Korea: conditions over persuasion | 63 % said leaflets influenced them; 3 % leaflets alone | ORO-K pp. 35-37 | "the particular conditions that soldiers operate under are the most important aspects in inducing their surrender"; "Only 3 percent mentioned that leaflets were the sole 'reason' why they surrendered." | C (as cited) |
+| Marshall's numbers | not used | SPIL p. 68 | "His surviving field notebooks show no signs of statistical compilations that would have been necessary to deduce a ratio as precise as Marshall reported later in Men Against Fire. The 'systematic collection of data' that made Marshall's ratio of fire so authoritative appears to have been an invention." | B |
+
+### 20.3 What is disputed
+
+- **Tanks.** The brief recalls Rowland's claim that tanks raise surrender. His own 1989 paper says
+  the surrender-to-killed ratio "was not sensitive to attack AFV density" (urban set). Its Tobruk
+  case and the book's shock figures (D, as cited) put tanks behind *entry and suppression*: two
+  tanks per MG and no defending AT fire, and a post is entered. Both hold if tanks raise the chance
+  that a post is entered or neutralised, and with it the trigger, but not the share who give up once
+  it is. Prefer that reading. It is a reconciliation of mine; Rowland does not state it.
+- **Ammunition.** Clark (docs/42 §6) found ammunition "did not play a major role" in battalion
+  breakpoints. At post level it is the trigger the sources name most: Tobruk S7 and "in others ...
+  until their ammunition was exhausted"; Peluffo at Darwin Hill (docs/43 §5): "Habíamos consumido
+  casi toda la munición". The two do not conflict: a battalion is resupplied, a cut-off post is not.
+  Use ammunition as a trigger at post scale only.
+- **How large the ratio is.** Rowland's measured urban set gives 2:1. The book, as cited, gives 3:1
+  ("surrender ... as are killed or withdraw", D). Tobruk's missing-to-killed is 6.5:1 because the
+  posts were surrounded and had no way back, and missing includes the wounded taken. Brécourt's
+  12:15-20 is below 1 because most of the crew could run. The spread follows the "can they
+  withdraw" term, as Rowland says. Use 2 as the default where a route back exists for some, and 3
+  to 6 where none does.
+- **Leader present or lost.** In SJ48 the leader usually *authorises* a group surrender. Losing
+  leaders makes for passive, individual surrender: men "waiting to be overrun" (p. 283; fn. 21,
+  fetch: men who saw no officers for weeks were "more likely to desert or to allow themselves to be
+  captured"). LZ17 finds a commander's surrender spreads to his troops. Watson finds 1918's mass
+  surrenders led by junior officers. **The sources do not give the probability that a leaderless
+  post surrenders as a group** (D).
+- **Army and era.** SR99: the loss at surrender is a property of the army. It is linear in that
+  army's defensive effectiveness. The values are not public. The German "hard core" of 10-15 %
+  (SJ48) is for 1944-45 and would be larger in the elite and SS divisions (p. 286). Japanese
+  garrisons (docs/43, Pacific cases) and Zulu-war defenders (Rorke's Drift: "no defender
+  surrendered", docs/43) sit at the no-surrender end because the enemy took no prisoners. Ferguson
+  (2004), not reached, is the source for that link between surrender and the expectation of being
+  killed.
+- **Marshall.** Not used for any number (SPIL).
+
+### 20.4 The rule, stated generally, with data keys
+
+**Rule.** A *position* is a set of men who can hear one voice: a trench bay, a section post, a gun
+pit and its crew. Its leader is the senior man up and not down. Each tick he judges what he can see:
+
+1. the enemy *in* the position or at grenade range of it, or firing into the weapon-pits from
+   close range (an AFV with no weapon of ours to answer it);
+2. no way back: the route to the rear is under fire or held, or enemy are behind him;
+3. the position's weapons silenced: automatic weapons destroyed, or ammunition below a few rounds a man;
+4. his neighbouring positions taken, given up or gone;
+5. his own men down: a weak term, and only once 1 or 3 holds.
+
+With 1 and any one of 2-4, he gives up, at a rate per minute set by the weights below and by the
+army's surrender propensity. His word reaches the men within voice range. Each of them follows
+unless he has a covered route back, in which case he runs. A *hard core* share, drawn once per man,
+fights on regardless. If the leader is down and no one takes his place, there is no group
+decision. Each man then decides alone, with a higher chance of passive surrender: he lies still
+and is taken when the enemy reaches his hole. Once a post has surrendered, its men lay down
+their weapons and do not fight again (the kernel's surrender state, docs/41 §8 (b)).
+
+**Rear-arm crews** (gun crews, drivers, service and headquarters troops) do the same, with two
+differences. First, their standing reaction to a close threat is to *leave the weapon and run to
+the nearest formed infantry* (MERC, A), so for them term 2 decides between running and giving up.
+Second, their propensity is higher and their hard core smaller (Darwin Hill's service platoon,
+Brécourt's crews: C/D; no rate reached).
+
+Keys (pack `[surrender]`; defaults are the middle, ends the sensitivity test):
+
+| key | unit | default | range | grade | note |
+|---|---|---|---|---|---|
+| `group_surrender` | bool | true | — | A/B | SJ48: group surrender the usual form |
+| `enemy_in_position_m` | m | 30 | 15-50 | D | grenade range; Fell: grenades into the pits |
+| `afv_close_m` | m | 180 | 100-200 | B | AOH p. 209: 100-200 yd |
+| `surrender_p_entered` | probability that an entered or neutralised post gives up rather than fights to the last | 0.85 | 0.7-0.95 | B/D | AOH: ~11 of 13 posts; ROW89 2:1 |
+| `surrendered_per_killed_trapped` | ratio (check, not input) | 2 | 1.5-6.5 | B | ROW89; AOH |
+| `decision_rate_per_min` | 1/min once triggered | 0.1 | 0.05-0.3 | D | Darwin Hill: white flags in ~20 min (5-30) after the restart (docs/43 §5) |
+| `w_no_way_back` | weight | 1.0 | 0.5-1.0 | B | ROW89 "unless they could withdraw"; SJ48 p. 289 |
+| `w_weapons_silenced` | weight | 0.8 | 0.5-1.0 | B | AOH S7, "ammunition was exhausted"; Peluffo |
+| `w_neighbours_gone` | weight | 0.5 | 0.2-0.8 | B/D | AOH (posts in turn); LZ17 contagion (operational scale) |
+| `w_own_losses` | weight | 0.2 | 0-0.4 | B | weak: docs/42 §6; S6 at 65 % |
+| `ammo_low_rounds_per_man` | rounds | 5 | 0-20 | D | |
+| `hard_core_share` | share of men | 0.12 | 0.10-0.15 | A/B | SJ48 p. 286 (German army 1944-45); higher in NCOs and officers |
+| `leaderless_passive_mult` | multiplier on each man's chance of passive surrender | 1.5 | 1-2 | D | SJ48 p. 283, fn. 21 (fetch) |
+| `rear_arm_run_first` | bool | true | — | A | MERC |
+| `rear_arm_surrender_mult` | multiplier on the propensity | 1.5 | 1-2.5 | D | Darwin Hill, Brécourt (C/D) |
+| `army_surrender_propensity` | multiplier, per army | 1.0 | 0 (no quarter expected) to 2 (scratch units, 1945) | B/D | SR99 (linear in defensive effectiveness, values not public); SJ48 p. 288 (scratch units, Volkssturm); docs/43 (no prisoners taken) |
+
+Era and army differences with a source: `hard_core_share` (SJ48, the German army 1944-45; more in
+elite units). `army_surrender_propensity`: scratch units and Volkssturm high (SJ48 p. 288); an
+enemy who takes no prisoners sets it near 0 (Rorke's Drift, docs/43 §2). Rear-arm running
+(Napoleonic squares: MERC). Already covered elsewhere: when an attack stops (docs/42 §6); the
+commander's retreat and rout contagion of formed bodies (docs/41 §1-2); the decision belongs with
+`Commander::judge` made at post level (docs/41 §8 (b)).
+
+### 20.5 What would test it
+
+- **Drill A (the Tobruk post).** A post of 11-26 men with 2 LMGs and rifles, no AT weapon and no
+  overhead cover. Two tanks halt at 150 m and fire into the pits, and 4-6 infantry close to grenade
+  range. Read: the share of runs in which the post surrenders (0.7-0.95), the minutes from the tanks'
+  halt to the surrender (AOH: from ~07:30 to 09:00-13:00 across posts, D for each post), and the
+  post's losses when it gives up (S6: 65 %; most posts much less).
+- **Drill B (way back or not).** The same post entered by infantry alone. In variant 1 a covered
+  trench runs to the rear; in variant 2 there is none. Read the ratio of surrendered (incl. wounded)
+  to killed: about 1 or below with a way back, 2-3 without (ROW89); and the share that withdraws.
+- **Drill C (a gun crew).** A crew of 5-8 at a gun with a formed infantry body 100 m away, charged
+  by a body that reaches it. Read: the crew leaves the gun for the infantry (MERC), or surrenders
+  when the infantry is not there.
+- **Battles, held out:** Brécourt (`prisoners_taken` 3-12 already banded, docs/39 §5); Goose Green,
+  Darwin Hill (`prisoners_taken` 30-74 and `restart_to_surrender_s` 300-1800, docs/43 §5); the
+  Tobruk Salient, 1 May 1941, as a new encounter (posts taken in order; missing : killed ~6.5 for
+  the defenders; ~11 of 13 posts entered surrendered; AOH pp. 195-235 has the post-by-post record and
+  the maps). Read in each: prisoners as a share of defender losses, and whether the prisoners come in
+  groups (one decision per post) or one by one.
+
+### Not reached
+
+- Rowland, *The Stress of Battle* (TSO 2006): not on archive.org (title and full-text search); seen
+  only through a blog's chapter notes (D). The RUSI 1986 article and Rowland's JORS urban paper were
+  not reached (paywalled). The values behind "probabilities of withdrawal and surrender" (ROW89 p.
+  592) are not printed.
+- *Analysing Conflict and its Resolution* (IMA, 1997; archive.org `analysingconflic0000unse`): its
+  Fig. 8 is "historical analysis by David Rowland of battles where ... the defender retreat or
+  surrender" (full-text snippet only); search-inside refused (403). Not reached.
+- Ferguson, "Prisoner Taking and Prisoner Killing in the Age of Total War", *War in History* 11(2),
+  2004, pp. 148-192: web search and archive.org full-text search found only citations. The book
+  *The Barbarization of Warfare* (archive.org `barbarizationofw0000unse`), where a version appears,
+  is lending-only. Not reached.
+- Kahn and Segal, ORO-T-40 (1953), and ORO-T-2, *A Preliminary Study of North Korean and Chinese
+  Surrenders*: listed in DTIC AD0608380 and AD0046374 bibliographies. Not on archive.org, and no
+  DTIC full text found. Not reached.
+- Dupuy, *Numbers, Predictions and War* and *Attrition* (1990), on prisoners; HERO studies of
+  prisoners: not on archive.org by title. The CAA bibliography (DTIC ADA268787) lists only Goodman,
+  "Mass Surrenders" (CORDA 1989, "no specific findings") and Kuhn (LMI 1990-91: "a radical increase in
+  missing and captured casualties" in collapsed-front cases, numbers not given in the abstract).
+  Not reached.
+- Kellett, *Combat Motivation* (1982): no scan on archive.org. Not reached.
+- Marshall, *Men Against Fire*: lending-only scans, so its text was not read. It is not used for numbers anyway (SPIL).
+- Watson, *Enduring the Great War*: lending-only (401 on the text). Only full-text snippets, page not seen.
+- SHAEF PWD interrogation surveys themselves: not looked for separately; SJ48 is their summary.
+- Darwin Hill's "cooks and storemen": only WP-es as cited in docs/43 §5 (D); Adkin and Fitz-Gibbon
+  not reached. Brécourt's crews: Winters' and Ambrose's text not reached (docs/39, docs/38 §3.4).
+- Pegasus Bridge, Dieppe, Longstop, Napoleonic squares broken (Garcia Hernandez): not tried for lack of time.
+
 ## 21. Command passing on in action
 
 **For the mechanism** (docs/27 §7, 22:32 entry; docs/44 §5; docs/16 §2.1). Today a successor holds
@@ -2438,3 +2693,4 @@ Already covered elsewhere: gaits of horse (docs/42 §10 row O5, Cooke: walk 1.68
 - **§19 (agent B4).** The CDEC suppression trials of 1975-78 are reached only through the 1979 Fort Sill symposium (DTIC ADA081134: Bryson's Tables I and II, Allen's fits) and McKearn & Brown (ADA058134); the CDEC reports themselves are limited AD-B numbers and were not reached. Kushnick & Duffy 1972 (AD519874) read. FM 23-55 (1945), FM 7-10 (1944) and Small Arms Training vol. I pam. 7 pt. III (1942) read for area fire. The 2 m / 3.6 s rule is a 1960s target program, not a measurement; docs/03's 'P = 0.5 at 6 m' is the M60's value only.
 - **§23 (agent B4).** Krentz (GRBS 26, 1985) read: his ~14 % / ~5 % are dead only, from casualty lists, and he says the Greeks did not pursue far (p. 20), not that most losses fell in the pursuit (correcting docs/41 §2's reading). The share of the loser's dead after the break (~0.65, 0.4-0.8) is an inference (D), not a measurement. Livermore (1900), the Dupuy Institute *Capture Rate Study* (DTIC ADA401069), Berndt via CAA-RP-93-2, du Picq, Thucydides and Fortescue read; Sabin, Goldsworthy, Hess, Dupuy's books, Oman's *Studies* not reached.
 - **§21 (agent B4).** No study reached measures the time a successor takes to act: the pauses are single cases (*Infantry in Battle*, 1934; Bradbeer 2019 on Keeble; Chamberlain), so the pause is given as time to learn of the fall plus time to reach a place to command from. The manuals' succession and briefing duties are A (FM 7-10 1942 and 1944, MTP 37 1940, the 1980 platoon pamphlet, AHM 1934, H.Dv. 487, Casey 1862, Reide 1795). Officer loss ratios from Clark ORO-T-289 and Fox. *Infantry Section Leading* 1938 (89 MB scan, no OCR), H.Dv. 130/2a, *Truppenführung*, the 1791 Règlement, the ORO/HumRRO leader studies and Marshall not reached.
+- **§20 (agent B4).** Rowland's 2:1 (taken to killed once a position is entered, 'not sensitive ... to anything except to being totally surrounded') is from his own MORIMOC II paper (ADA227842 p. 589); *The Stress of Battle* itself, the RUSI article and his JORS urban paper were not reached (a 3:1 and a 20/60/20 split are seen only as cited, D). Tobruk 1941 from the Australian official history ch. 6 (posts by name, Fell's account). Shils and Janowitz 1948 read as page images. Mercer's journal for the gunners' order. Not reached: Ferguson 2004, ORO-T-40, Dupuy's books, Kellett, Marshall's text, Watson. The sheet's sub-agent opened docs/39 for Brécourt's historical record; no model result is used in the sheet.
