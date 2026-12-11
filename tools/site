@@ -184,7 +184,7 @@ class Canvas:
 
     def __init__(self, g, scale=None):
         self.g = g
-        self.s = scale or max(1, min(6, 900 // max(g.nx, g.ny)))
+        self.s = scale or max(1, min(16, 900 // max(g.nx, g.ny)))
         sh = shade(g)
         zmin, zmax = min(g.h), max(g.h)
         self.w, self.hgt = g.nx * self.s, g.ny * self.s
@@ -580,7 +580,7 @@ class Rigid:
 
 
 def g6(v):
-    r = round(v, 1)
+    r = round(v, 1) + 0.0  # no "-0"
     return str(int(r)) if r == int(r) else f"{r:.1f}"
 
 

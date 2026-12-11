@@ -41,6 +41,7 @@ import argparse
 import datetime
 import math
 import os
+import re
 import struct
 import sys
 import tomllib
@@ -290,7 +291,7 @@ def poly_formula(rings):
             kk = (xb - xa) / (yb - ya)
             terms.append(f"({f1(lo)} <= y && y < {f1(hi)} && x < {f1(xa)} + (y - {f1(ya)}) * {kk:.6g})")
     box = f"{f1(min(xs))} <= x && x <= {f1(max(xs))} && {f1(min(ys))} <= y && y <= {f1(max(ys))}"
-    return f"{box} && ({' + '.join(terms)}) % 2 == 1"
+    return f"{box} && ({' + '.join(terms) or '0'}) % 2 == 1"
 
 
 def corridor_formula(line, half):
@@ -349,7 +350,7 @@ def num_tag(v):
 
 
 def build(a, fr, nodes, ways, rels):
-    W, D = fr.w, fr.d
+    W, D = a.clip if a.clip else (fr.w, fr.d)
     out = []      # (order, label, toml)
     notes = []    # comment lines
     counts = {}
@@ -479,6 +480,43 @@ def build(a, fr, nodes, ways, rels):
     return out, notes, counts, drawn
 
 
+def merge_entries(out):
+    """--merge: one vegetation entry per kind and settings, its features in a tree of bounding
+    boxes (a node is tested against O(log n) boxes before the few features near it), which
+    makes a map with hundreds of features build in a fraction of the time. Walls are kept."""
+    box_re = re.compile(r'^(-?[\d.]+) <= x && x <= (-?[\d.]+) && (-?[\d.]+) <= y && y <= (-?[\d.]+) && ')
+    groups, rest = {}, []
+    for order, label, text in out:
+        m = re.match(r'\[\[map\.vegetation\]\]\nlabel = "([^\n]*)"\nwhere = "([^\n]*)"\n(.*)$', text, re.S)
+        b = box_re.match(m.group(2)) if m else None
+        if not b:
+            rest.append((order, label, text))
+            continue
+        key = (order, m.group(3))
+        groups.setdefault(key, []).append((tuple(float(v) for v in b.groups()), m.group(2), m.group(1)))
+
+    def tree(feats):
+        if len(feats) <= 3:
+            return " || ".join(f"({f[1]})" for f in feats)
+        x0, x1 = min(f[0][0] for f in feats), max(f[0][1] for f in feats)
+        y0, y1 = min(f[0][2] for f in feats), max(f[0][3] for f in feats)
+        ax = 0 if x1 - x0 >= y1 - y0 else 2
+        feats = sorted(feats, key=lambda f: f[0][ax] + f[0][ax + 1])
+        parts = []
+        for half in (feats[:len(feats) // 2], feats[len(feats) // 2:]):
+            hx0, hx1 = min(f[0][0] for f in half), max(f[0][1] for f in half)
+            hy0, hy1 = min(f[0][2] for f in half), max(f[0][3] for f in half)
+            parts.append(f"({f1(hx0)} <= x && x <= {f1(hx1)} && {f1(hy0)} <= y && y <= {f1(hy1)} && ({tree(half)}))")
+        return " || ".join(parts)
+
+    merged = []
+    for (order, body), feats in groups.items():
+        kind = ORDER[order]
+        labels = "; ".join(f[2] for f in feats)
+        merged.append((order, kind, f"# merged ({len(feats)}): {labels}\n[[map.vegetation]]\nlabel = \"{kind} ({len(feats)} OSM features merged)\"\nwhere = \"{tree(feats)}\"\n{body}"))
+    return sorted(merged + rest, key=lambda e: (e[0], e[1]))
+
+
 def building_height(tags):
     h = num_tag(tags.get("height"))
     if h:
@@ -585,6 +623,9 @@ def main():
     ap.add_argument("--simplify", type=float, default=3.0, help="Douglas-Peucker tolerance, m")
     ap.add_argument("--min-area", type=float, default=300.0, help="smallest area kept, m2")
     ap.add_argument("--paths", action="store_true", help="footpaths and bridleways as tracks too")
+    ap.add_argument("--clip", type=lambda v: tuple(float(t) for t in v.split(",")), help="W,D: clip to the scenario's map [0, W] x [0, D] when it is smaller than the window (every point must lie on the map)")
+    ap.add_argument("--only", help="comma-separated kinds to write (wood, scrub, heath, orchard, vineyard, water, road, track, path, river, building, hedge, stone wall); default all")
+    ap.add_argument("--merge", action="store_true", help="one vegetation entry per kind, features in a bounding-box tree (fast to build on large maps; review per feature is harder)")
     ap.add_argument("--png", help="a map of what was found")
     ap.add_argument("--terrain", help="elevation TOML to shade the PNG with")
     ap.add_argument("--png-m", type=float, default=2.0, help="metres a PNG pixel")
@@ -604,6 +645,16 @@ def main():
                 f.write(body)
     nodes, ways, rels = parse(body)
     out, notes, counts, drawn = build(a, fr, nodes, ways, rels)
+    if a.only:
+        keep = {k.strip() for k in a.only.split(",")}
+        bad = keep - set(ORDER)
+        if bad:
+            sys.exit(f"osm-crop: --only: unknown kind(s) {', '.join(sorted(bad))}: {', '.join(ORDER)}")
+        out = [e for e in out if ORDER[e[0]] in keep]
+        drawn = [e for e in drawn if e[0] in keep]
+        counts = {k: v for k, v in counts.items() if k in keep}
+    if a.merge:
+        out = merge_entries(out)
     print(f"{got}: {len(nodes)} nodes, {len(ways)} ways, {len(rels)} relations")
     print("kept: " + (", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "nothing"))
     if a.out:

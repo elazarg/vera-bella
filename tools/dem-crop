@@ -306,7 +306,8 @@ def hillshade(rows, nx, ny, s, zmax):
     return px
 
 
-def write_png(path, px, w, h, scale=3):
+def write_png(path, px, w, h, scale=None):
+    scale = scale or max(1, min(8, 900 // max(w, h)))  # about 900 px across
     raw = bytearray()
     for row in px:
         line = bytearray([0])
