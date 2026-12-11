@@ -113,6 +113,24 @@ pub struct Belief {
     /// lane he cleared, a report.
     pub mines: Vec<crate::engineering::MineMark>,
     pub lanes: Vec<crate::engineering::LaneMark>,
+    /// Where he has noticed shells bursting lately, and when last (`Percept::Burst`): one mark
+    /// per place (`note_burst`), forgotten after `BURST_MEMORY_S`.
+    pub bursts: Vec<(Time, V2)>,
+}
+
+/// Bursts within this of a place he already has marked refresh that mark, m.
+pub const BURST_MERGE_M: f64 = 80.0;
+/// A burst mark is forgotten after this long without another there, s.
+pub const BURST_MEMORY_S: f64 = 180.0;
+
+impl Belief {
+    /// A shell burst noticed at `at` at time `t`.
+    pub fn note_burst(&mut self, t: Time, at: V2) {
+        self.bursts.retain(|b| t - b.0 < BURST_MEMORY_S);
+        match self.bursts.iter_mut().find(|b| b.1.dist(at) < BURST_MERGE_M) { Some(b) => { b.0 = t; } None => self.bursts.push((t, at)) }
+    }
+    /// Has he noticed a burst within `r` m of `at` in the last `within` s?
+    pub fn shelled_near(&self, t: Time, at: V2, r: f64, within: f64) -> bool { self.bursts.iter().any(|b| t - b.0 < within && b.1.dist(at) < r + 0.5 * BURST_MERGE_M) }
 }
 
 // Written out (not derived) so that a belief with no vehicles prints exactly as before the
@@ -126,6 +144,7 @@ impl std::fmt::Debug for Belief {
         if !self.vehicles.is_empty() { d.field("vehicles", &self.vehicles); }
         if !self.commands.is_empty() { d.field("commands", &self.commands); }
         if !self.mines.is_empty() { d.field("mines", &self.mines); }
+        if !self.bursts.is_empty() { d.field("bursts", &self.bursts); }
         if !self.lanes.is_empty() { d.field("lanes", &self.lanes); }
         d.finish()
     }

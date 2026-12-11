@@ -17,7 +17,7 @@ use rb_core::control::{Act, AimPoint, Observation, VehicleView};
 use rb_core::data::WeaponClass;
 use rb_core::person::{NerveState, Pace, Posture};
 use rb_core::platform::{RoundKind, SlotRole};
-use rb_core::{Time, V2};
+use rb_core::{Time, V2, V3};
 
 /// A tank halting short of mines it has seen stops this much further back than a man would
 /// (its front ~3 m ahead of its centre; grade D).
@@ -108,6 +108,24 @@ TankDoctrine {
     /// believed within `shelled_armour_m`, m (a ramp position left during a bombardment; 0: it
     /// stays, grade T, the 1944 packs).
     shelled_back_m: 0.0,
+    /// 1: back off only as far as the dead ground, the first place behind the position (10 m
+    /// steps, at most `shelled_back_m`) that the ground 400-2000 m ahead cannot see (a turret
+    /// 2.4 m up from an eye 2.5 m up there): the crew know their ground; 0: the whole
+    /// `shelled_back_m` (grade T, docs/24 §7).
+    shelled_dead_ground: 0.0,
+    /// A gun is not fired at a vehicle with a friendly vehicle the crew believe in within this
+    /// many metres of the line of fire, in front of the muzzle, closer than the target (0: no
+    /// check, grade T, the 1944 packs; docs/24 §7).
+    line_of_fire_m: 0.0,
+    /// Holding a defend order and off its place, a tank does not halt to engage armour farther
+    /// than this, m: it drives on to its firing position first and fights from there (0: it
+    /// halts where it is, grade T, the 1944 packs; docs/24 §7).
+    position_first_m: 0.0,
+    /// Off a shelled position: enemy armour last seen moving toward the position and not seen
+    /// since is taken to have kept coming at this speed, m/s, and the tank starts back early
+    /// enough to be up before it is within `shelled_armour_m` (0: only where it was last seen,
+    /// grade T, the 1944 packs; docs/24 §7).
+    unseen_advance_mps: 0.0,
     shelled_quiet_s: 60.0,
     shelled_armour_m: 1000.0,
     /// Enemy armour seen is called on the tank net by every crew (1) or by none (0: line tanks
@@ -270,6 +288,44 @@ pub(crate) fn our_infantry(obs: &Observation, at: V2) -> Vec<V2> {
         .map(|f| f.pos).collect()
 }
 
+/// A position counts as shelled while bursts are noticed within this of it, m (`shelled_back_m`;
+/// grade D: a battery's beaten zone is some 100 m across, and a crew will not drive into its edge).
+const POSITION_SHELLED_M: f64 = 120.0;
+/// Going back up to a position: metres the enemy is allowed to close per metre the tank has to
+/// drive back (his speed over the tank's own, with the time to get going; grade D).
+const RETURN_LEAD: f64 = 1.5;
+
+/// How far behind `pos` (against `f`) the dead ground starts: the first place, in 10 m steps from
+/// 30 m up to `max_m`, that no eye 2.5 m up on the ground ahead can see at 3 m (the top of a
+/// tank): eyes 500-2100 m out on bearings up to 40 degrees either side of the front; `max_m`
+/// when there is none (`shelled_dead_ground`).
+fn dead_ground_back(map: &rb_core::terrain::Terrain, pos: V2, f: V2, max_m: f64) -> f64 {
+    let mut eyes = Vec::new();
+    for a in [-40.0f64, -20.0, 0.0, 20.0, 40.0] {
+        let u = f.rotate(a.to_radians());
+        for d in [500.0, 900.0, 1300.0, 1700.0, 2100.0] { let q = map.clamp(pos + u * d); eyes.push(q.with_z(map.ground(q) + 2.5)); }
+    }
+    let mut d = 30.0;
+    while d < max_m {
+        let p = pos - f * d; let top = p.with_z(map.ground(p) + 3.0);
+        if eyes.iter().all(|&e| map.sight(e, top).blocked) { return d }
+        d += 10.0;
+    }
+    max_m
+}
+
+/// A friendly vehicle he believes in within `w` m of the line from `me` to `at`, in front of
+/// the muzzle and short of the target (`line_of_fire_m`)?
+fn friend_in_line(obs: &Observation, me: V2, at: V2, w: f64) -> bool {
+    let d = at - me; let len = d.len();
+    if len < 1.0 { return false }
+    let u = d * (1.0 / len);
+    obs.belief.vehicles.iter().filter(|c| c.side == Some(obs.me.side) && !c.knocked_out).any(|c| {
+        let r = c.pos - me; let along = r.dot(u);
+        along > 3.0 && along < len - 3.0 && (r - u * along).len() < w
+    })
+}
+
 /// Is `at` clear of friends he believes in (a vehicle of ours, our infantry), to fire on?
 fn clear_of_friends(obs: &Observation, td: &TankDoctrine, at: V2) -> bool {
     let t = obs.t;
@@ -367,10 +423,23 @@ impl Crew {
         // up again by the movement below).
         if td.shelled_back_m > 0.0 && v.can_move {
             if let Some(Task::Defend { pos, facing }) = order.as_ref().map(|o| o.task.clone()) {
-                let shelled = obs.belief.under_fire_at.is_some_and(|u| t - u < td.shelled_quiet_s);
-                let armour_close = obs.belief.vehicles.iter().any(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && !c.heard_only && c.pos.dist(pos) < td.shelled_armour_m);
+                // ... or shells still bursting on the position he has left (he watches them fall).
+                let shelled = obs.belief.under_fire_at.is_some_and(|u| t - u < td.shelled_quiet_s) || obs.belief.shelled_near(t, pos, POSITION_SHELLED_M, td.shelled_quiet_s);
+                // Enemy armour close to the position: as he last saw it, or, unseen since and then
+                // moving toward the position, where it will have got to at `unseen_advance_mps`;
+                // and he allows for the ground it covers while he drives back up.
+                let lead = if td.unseen_advance_mps > 0.0 { v.pos.dist(pos) * RETURN_LEAD } else { 0.0 };
+                let armour_close = obs.belief.vehicles.iter().any(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && !c.heard_only && {
+                    let d = c.pos.dist(pos);
+                    let coming = !c.visible && c.moving && td.unseen_advance_mps > 0.0 && (pos - c.pos).norm().dot(V2::from_angle(c.heading)) > 0.5;
+                    (if coming { (d - td.unseen_advance_mps * (t - c.last_seen)).max(0.0) } else { d }) < td.shelled_armour_m + lead
+                });
                 if shelled && !armour_close {
-                    let back = *self.shelled_to.get_or_insert_with(|| obs.map.clamp(pos - V2::from_angle(facing) * td.shelled_back_m));
+                    let back = *self.shelled_to.get_or_insert_with(|| {
+                        let f = V2::from_angle(facing);
+                        let d = if td.shelled_dead_ground > 0.0 { dead_ground_back(obs.map, pos, f, td.shelled_back_m) } else { td.shelled_back_m };
+                        obs.map.clamp(pos - f * d)
+                    });
                     self.why = "off the position: shelled";
                     if v.pos.dist(back) > 4.0 { if v.moving_to.is_none_or(|m| m.dist(back) > 2.0) { acts.push(Act::Drive { to: Some(back), speed: -1.0 }); } }
                     else if v.moving_to.is_some() { acts.push(Act::Drive { to: None, speed: 0.0 }); }
@@ -490,8 +559,15 @@ impl Crew {
             // Armour: turn the turret on it, halt, fire armour-piercing.
             acts.push(Act::Traverse((pos - v.pos).angle()));
             let assaulting = td.assault_bound_s > 0.0 && order.as_ref().is_some_and(|o| matches!(o.task, Task::Assault { .. }));
-            if !withdrawing && !(assaulting && t < self.bound_on_until) { halt = true; }
-            if let Some(g) = ready_gun {
+            // Off the firing position he is to hold, the armour still far: he gets onto it first
+            // (`position_first_m`) rather than halt in the open to lay.
+            let to_position = td.position_first_m > 0.0 && r > td.position_first_m && v.can_move
+                && order.as_ref().is_some_and(|o| matches!(o.task, Task::Defend { pos, .. } if pos.dist(v.pos) > 8.0));
+            if to_position { self.why = "to the firing position first"; }
+            if !withdrawing && !(assaulting && t < self.bound_on_until) && !to_position { halt = true; }
+            let masked = td.line_of_fire_m > 0.0 && friend_in_line(obs, v.pos, pos, td.line_of_fire_m);
+            if masked { self.why = "a friend in the line of fire"; }
+            if let (Some(g), false) = (ready_gun, masked) {
                 if let Some(rd) = round_of(g, &[RoundKind::Ap, RoundKind::Apcr, RoundKind::Heat]) {
                     acts.push(Act::FireMount { mount: g as u8, at: AimPoint::Contact(key), round: Some(rd), rounds: 1 });
                     fired = true;

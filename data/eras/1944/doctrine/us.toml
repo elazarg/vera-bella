@@ -187,6 +187,10 @@ shelled_quiet_s = { value = 60.0, unit = "s", grade = "T", source = "not read wh
 shelled_armour_m = { value = 1000.0, unit = "m", grade = "T", source = "not read while shelled_back_m is 0" }
 call_armour = { value = 1.0, unit = "1", grade = "C", source = "every US and German tank of 1944 had a transmitter (SCR-508/528, Fu 5) and crews called enemy armour on the net (docs/15)" }
 face_armour_rad = { value = 0.0, unit = "rad", grade = "T", source = "not read (0: the 1944 packs keep the hull where it stopped; turning the front to the threat was taught, FM 17-12, 1943, but is not yet calibrated here)" }
+shelled_dead_ground = { value = 0.0, unit = "1", grade = "T", source = "not read in the 1944 packs (shelled_back_m is 0); docs/24 §7" }
+line_of_fire_m = { value = 0.0, unit = "m", grade = "T", source = "no line-of-fire check in the 1944 packs yet: turning it on is a recalibration of the tank battles (docs/24 §7)" }
+position_first_m = { value = 0.0, unit = "m", grade = "T", source = "off in the 1944 packs: a tank halts where it is to engage armour (docs/15); docs/24 §7" }
+unseen_advance_mps = { value = 0.0, unit = "m/s", grade = "T", source = "not read in the 1944 packs (shelled_back_m is 0); docs/24 §7" }
 ap_hopeless_m = { value = 500.0, unit = "m", grade = "T", source = "armour whose shown face our gun does not beat is not engaged beyond this (a crew does not give itself away for nothing)" }
 ambush_m = { value = 400.0, unit = "m", grade = "T", source = "a vehicle holding fire (ambush) opens up when enemy armour comes this close, or when fired on" }
 hatch_shut_s = { value = 30.0, unit = "s", grade = "T", source = "hatch shut while fire came in within this long" }

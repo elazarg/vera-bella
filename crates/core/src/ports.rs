@@ -41,6 +41,10 @@ pub enum Percept {
     Hit { region: Region },
     /// An explosion nearby.
     Blast { at: V2, dist_m: f64 },
+    /// A loud burst (a shell, a bomb, a mine: not a grenade) seen or heard at a distance, its
+    /// place known. Sent as well as `Blast` when it is close. What it is for: knowing that a
+    /// place is being shelled without being under the fire oneself (docs/24 §7).
+    Burst { at: V2 },
     /// A thrown object (a grenade; later a bomb or a fire pot) coming down or lying close by:
     /// seen in the air (`landed` false), seen lying, or heard landing (`heard`). `at`: where he
     /// makes out it comes down or lies, with his error. Whose it is and what it is are not

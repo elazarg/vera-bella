@@ -525,6 +525,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                 cues.hostile_fire_near = true;
             }
             Percept::Hit { .. } => { b.under_fire_at = Some(t); cues.hit = true; cues.hostile_fire_near = true; }
+            Percept::Burst { at } => b.note_burst(t, at),
             Percept::Blast { at, dist_m } => {
                 if dist_m < 30.0 { b.under_fire_at = Some(t); cues.hostile_fire_near = true; }
                 // The grenade he knew of there has gone off.

@@ -180,6 +180,12 @@ pub const SIDE_P_NOVICE: Param = Param::new(0.5, "1", Grade::D, "own weapons are
 pub const SIDE_P_VETERAN: Param = Param::new(0.95, "1", Grade::D, "estimate");
 /// Blast percept radius, m.
 pub const BLAST_RANGE_M: Param = Param::new(50.0, "m", Grade::D, "grenade/mortar felt within ~50 m");
+/// A burst at least this loud at 1 m is a shell, a bomb or a mine, noticed as such at a distance
+/// (`Percept::Burst`); a grenade (165-172 dB) is not.
+pub const BURST_SHELL_DB: Param = Param::new(178.0, "dB SPL @1m", Grade::D, "between the pack's grenades (165-172) and its mortar bombs and shells (176-194); estimate");
+/// ... out to where its level has fallen to this (spherical spreading): a 190 dB shell at 500 m,
+/// a 194 dB one at 800 m. The flash, smoke and report of a shell place it for anyone that near.
+pub const BURST_NOTICE_DB: Param = Param::new(136.0, "dB SPL", Grade::D, "shell bursts are watched and counted from several hundred metres (fall of shot observed at 500-1000 m by the naked eye, FM 6-40, 1945); estimate");
 
 // ---------------------------------------------------------------- belief
 

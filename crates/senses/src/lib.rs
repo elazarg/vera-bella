@@ -1387,12 +1387,14 @@ impl HumanSenses {
                 Stimulus::Hit { victim, region, .. } => {
                     if !w.persons[victim.0 as usize].body.dead { out[victim.0 as usize].push(Percept::Hit { region }); }
                 }
-                Stimulus::Blast { at, .. } => {
+                Stimulus::Blast { at, db_1m } => {
                     let r = k::BLAST_RANGE_M.v();
+                    let far = if db_1m >= k::BURST_SHELL_DB.v() { 10f64.powf((db_1m - k::BURST_NOTICE_DB.v()) / 20.0) } else { 0.0 };
                     for (l, p) in w.persons.iter().enumerate() {
                         if !p.can_act() || !sched.active(l) { continue }
                         let d = p.pos.dist(at);
                         if d <= r { out[l].push(Percept::Blast { at, dist_m: d }); }
+                        if d <= far { out[l].push(Percept::Burst { at }); }
                     }
                 }
                 Stimulus::Shot { .. } => {}

@@ -3,21 +3,31 @@
 # Kahalani, with what was left of the 74th and 82nd) holds the ramps on the Booster-Hermonit
 # ridge against the last Syrian push (7th Division's 78th and 81st Bdes and the Republican
 # Guard: T-55 and T-62) after the heaviest barrage of the war on the Golan; at
-# midday Ben-Hanan's scratch force of ~13 repaired Centurions comes in on the Syrian flank and
-# the Syrians turn back. Here it drives up the west edge of the valley (x 60-120, left free by
-# the Syrian frontage, which the valley between the hills confines to x 650-2,750) into a line
-# facing east across the Syrian advance, so that it takes the Syrian tanks in the side ([Asher] pp. 232-234;
-# [Herzog] p. 113; the place on the map is authored, D). Sources: [Kahalani] pp. ~150-200; [Asher] pp. 232-234; [Rabinovich]
-# pp. 296-301; [Herzog] pp. 109-113; [Dunstan] Campaign 118 (pack.toml).
+# midday Ben-Hanan's scratch force of ~13 repaired Centurions comes up from the south-west past
+# Booster and takes the Syrian tanks in the side ([Asher] pp. 232-234; [Herzog] p. 113; Kahalani;
+# the place on the map is authored, D). Sources: [Kahalani] pp. ~150-200; [Asher] pp. 232-234;
+# [Rabinovich] pp. 296-301; [Herzog] pp. 109-113; [Dunstan] Campaign 118 (pack.toml); times and
+# places: docs/24 §7.
 #
-# Abstracted (grade D): the ground is turned so the Syrians come from the north (in truth from
-# the east, down the valley between Hermonit and Booster); the ridge is a smooth crest 30 m
-# above a level basalt valley, its reverse slope falling so that a tank 80 m back is out of
-# sight of the valley (docs/24 §6); the ramps (earth firing positions bulldozed before the war,
-# Asher p. 29) are earth berms 2.2 m high on the crest, which hide a Centurion's hull (its
-# glacis reaches 2.16 m) and show the turret (D). Crews: Syrian conscripts of 4 months'
-# training, Israeli regulars of 12 (`quality`; their gunnery: docs/24 §6, D). The
-# anti-tank ditch had been bridged and crossed on 6-8 October and is left out of the slice. The
+# The ground is real (docs/24 §7): SRTM 1 arc-second elevation, 7 x 8 km, map x east and y north,
+# [0, 0] at 33.12393 N 35.77748 E (terrain/valley-of-tears.toml, cut by tools/dem-crop). Hermonit
+# is the hill in the north-west corner, the Booster mounds are at about [2970, 3340], the
+# anti-tank ditch ran near x 5400-6300. The 77th's ramps follow the east edge of the shoulder
+# between Booster and the Oz 77 lookout, facing east-north-east (bearing ~067); each was put at
+# the rearmost spot near that line from which a tank sees the valley (line of sight on the
+# elevation data; the true ramp sites are not surveyed, D). The Syrians start ~3 km out, about
+# where they had crossed the ditch, and attack west-south-west up the slope. The sun is where it
+# was at 10:00 local (UTC+2) on 9 October 1973: 46 degrees up in the south-south-east, off the
+# line of fire (the "blinding" rising sun of Kahalani's account was earlier in the morning).
+# The layout was carried over from the abstract ridge of docs/24 §6 by one rigid map (front
+# along the ridge, the enemy's side east-north-east), not re-authored unit by unit.
+#
+# Still abstracted (grade D): the ramps (earth firing positions bulldozed before the war,
+# Asher p. 29) are earth berms 2.2 m high, which hide a Centurion's hull (its glacis reaches
+# 2.16 m) and show the turret; 30 m elevation data has no boulders, walls or folds smaller than
+# that. Crews: Syrian conscripts of 4 months' training, Israeli regulars of 12 (`quality`;
+# their gunnery: docs/24 §6, D). The anti-tank ditch had been bridged and crossed on
+# 6-8 October and is left out of the slice. The
 # decisive phase is compressed into a 12-minute scenario. The two echelons represent 36
 # and 24 local tanks. Infantry, BMPs, helicopters and air strikes are outside this slice.
 name = "valley-of-tears"
@@ -28,6 +38,8 @@ section = "history"
 group = "Vehicles"
 biome = "late"
 summary = "Valley of Tears, 9 Oct 1973: the remnant of the 77th Bn on the Booster ramps against 60 Syrian T-55s and T-62s in the modeled sector; Ben-Hanan's tanks on the flank"
+
+sun = { lat = 33.165, lon = 35.805, date = "1973-10-09", time = "10:00", utc_offset_h = 2, north_deg = 0 }
 
 [gallery]
 limit_s = 720
@@ -48,8 +60,8 @@ ground = "dusty"
 label = "Syrian preparation on the ramps"
 by = "Syrian artillery observers"
 munition = "122 mm HE OF-462"
-from = [300, 722]
-to = [2700, 722]
+from = [3294, 3688]
+to = [1970, 5736]
 start_s = 0
 end_s = 330
 rounds_per_min = 120
@@ -57,252 +69,252 @@ sd_along_m = 40
 sd_across_m = 40
 
 [points]
-ridge = [1500, 720]
+ridge = [2719, 4748]
 
 [map]
-size_m = [3000, 4500]
-cell_m = 8
+size_m = [7000, 8000]
+cell_m = 10
+height_file = "terrain/valley-of-tears.toml"
 relief = "open_field"
 walls_block = true
 # Crest along y = 750, 30 m above the valley; reverse slope falling gently to the south.
-height = "30 * exp(-((y - 750) / 230)^2) * (y >= 750) + (30 * exp(-((y - 750) / 300)^2)) * (y < 750) + 0.6 * sin(x / 170) * cos(y / 230)"
 
 [[map.wall]]
 label = "ramp berm"
-from = [374, 730]
-to = [386, 730]
+from = [3285, 3764]
+to = [3281, 3775]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [534, 730]
-to = [546, 730]
+from = [2995, 3816]
+to = [2991, 3828]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [694, 730]
-to = [706, 730]
+from = [3182, 4068]
+to = [3178, 4079]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [854, 730]
-to = [866, 730]
+from = [3165, 4234]
+to = [3160, 4245]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1014, 730]
-to = [1026, 730]
+from = [3043, 4357]
+to = [3039, 4368]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1174, 730]
-to = [1186, 730]
+from = [2736, 4402]
+to = [2731, 4413]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1334, 730]
-to = [1346, 730]
+from = [2804, 4604]
+to = [2799, 4615]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1494, 730]
-to = [1506, 730]
+from = [2731, 4747]
+to = [2727, 4758]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1654, 730]
-to = [1666, 730]
+from = [2703, 4908]
+to = [2698, 4919]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1814, 730]
-to = [1826, 730]
+from = [2774, 5111]
+to = [2769, 5122]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1974, 730]
-to = [1986, 730]
+from = [2704, 5255]
+to = [2699, 5266]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [2134, 730]
-to = [2146, 730]
+from = [2650, 5406]
+to = [2646, 5417]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [2294, 730]
-to = [2306, 730]
+from = [2198, 5391]
+to = [2194, 5402]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [2454, 730]
-to = [2466, 730]
+from = [2149, 5544]
+to = [2145, 5555]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [2614, 730]
-to = [2626, 730]
+from = [2025, 5666]
+to = [2021, 5677]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [454, 730]
-to = [466, 730]
+from = [3154, 3796]
+to = [3149, 3807]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [614, 730]
-to = [626, 730]
+from = [2964, 3890]
+to = [2960, 3901]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [774, 730]
-to = [786, 730]
+from = [3187, 4157]
+to = [3183, 4168]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [934, 730]
-to = [946, 730]
+from = [3068, 4280]
+to = [3063, 4291]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1094, 730]
-to = [1106, 730]
+from = [2982, 4418]
+to = [2977, 4429]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1254, 730]
-to = [1266, 730]
+from = [2793, 4512]
+to = [2789, 4523]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1414, 730]
-to = [1426, 730]
+from = [2795, 4687]
+to = [2791, 4698]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1574, 730]
-to = [1586, 730]
+from = [2750, 4841]
+to = [2745, 4852]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1734, 730]
-to = [1746, 730]
+from = [2609, 4956]
+to = [2605, 4967]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [1894, 730]
-to = [1906, 730]
+from = [2744, 5185]
+to = [2739, 5196]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [2054, 730]
-to = [2066, 730]
+from = [2691, 5337]
+to = [2687, 5348]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [2214, 730]
-to = [2226, 730]
+from = [2562, 5456]
+to = [2558, 5467]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [2374, 730]
-to = [2386, 730]
+from = [2156, 5460]
+to = [2152, 5471]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [2534, 730]
-to = [2546, 730]
+from = [2070, 5597]
+to = [2065, 5609]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
 [[map.wall]]
 label = "ramp berm"
-from = [2694, 730]
-to = [2706, 730]
+from = [1980, 5733]
+to = [1975, 5744]
 height_m = 2.2
 thickness_m = 3.0
 material = "earth"
@@ -311,184 +323,184 @@ material = "earth"
 label = "77th 1"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [380, 722]
-facing = { toward = [380, 3000] }
+at = [3275, 3766]
+facing = { toward = [4935, 4460] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [380, 722] }
+order = { task = "defend", pos = [3275, 3766] }
 
 [[platform]]
 label = "77th 2"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [540, 722]
-facing = { toward = [540, 3000] }
+at = [2985, 3819]
+facing = { toward = [4873, 4607] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [540, 722] }
+order = { task = "defend", pos = [2985, 3819] }
 
 [[platform]]
 label = "77th 3"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [700, 722]
-facing = { toward = [700, 3000] }
+at = [3171, 4070]
+facing = { toward = [4812, 4755] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [700, 722] }
+order = { task = "defend", pos = [3171, 4070] }
 
 [[platform]]
 label = "77th 4"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [860, 722]
-facing = { toward = [860, 3000] }
+at = [3154, 4236]
+facing = { toward = [4750, 4903] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [860, 722] }
+order = { task = "defend", pos = [3154, 4236] }
 
 [[platform]]
 label = "77th 5"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [1020, 722]
-facing = { toward = [1020, 3000] }
+at = [3032, 4359]
+facing = { toward = [4688, 5050] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [1020, 722] }
+order = { task = "defend", pos = [3032, 4359] }
 
 [[platform]]
 label = "77th 6"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [1180, 722]
-facing = { toward = [1180, 3000] }
+at = [2726, 4404]
+facing = { toward = [4627, 5198] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [1180, 722] }
+order = { task = "defend", pos = [2726, 4404] }
 
 [[platform]]
 label = "77th 7"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [1340, 722]
-facing = { toward = [1340, 3000] }
+at = [2793, 4606]
+facing = { toward = [4565, 5346] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [1340, 722] }
+order = { task = "defend", pos = [2793, 4606] }
 
 [[platform]]
 label = "77th 8"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [1500, 722]
-facing = { toward = [1500, 3000] }
+at = [2721, 4749]
+facing = { toward = [4503, 5493] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [1500, 722] }
+order = { task = "defend", pos = [2721, 4749] }
 
 [[platform]]
 label = "77th 9"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [1660, 722]
-facing = { toward = [1660, 3000] }
+at = [2692, 4910]
+facing = { toward = [4442, 5641] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [1660, 722] }
+order = { task = "defend", pos = [2692, 4910] }
 
 [[platform]]
 label = "77th 10"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [1820, 722]
-facing = { toward = [1820, 3000] }
+at = [2763, 5113]
+facing = { toward = [4380, 5788] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [1820, 722] }
+order = { task = "defend", pos = [2763, 5113] }
 
 [[platform]]
 label = "77th 11"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [1980, 722]
-facing = { toward = [1980, 3000] }
+at = [2693, 5257]
+facing = { toward = [4318, 5936] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [1980, 722] }
+order = { task = "defend", pos = [2693, 5257] }
 
 [[platform]]
 label = "77th 12"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [2140, 722]
-facing = { toward = [2140, 3000] }
+at = [2639, 5408]
+facing = { toward = [4257, 6084] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [2140, 722] }
+order = { task = "defend", pos = [2639, 5408] }
 
 [[platform]]
 label = "77th 13"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [2300, 722]
-facing = { toward = [2300, 3000] }
+at = [2188, 5393]
+facing = { toward = [4195, 6231] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [2300, 722] }
+order = { task = "defend", pos = [2188, 5393] }
 
 [[platform]]
 label = "77th 14"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [2460, 722]
-facing = { toward = [2460, 3000] }
+at = [2140, 5546]
+facing = { toward = [4133, 6379] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [2460, 722] }
+order = { task = "defend", pos = [2140, 5546] }
 
 [[platform]]
 label = "77th 15"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [2620, 722]
-facing = { toward = [2620, 3000] }
+at = [2015, 5668]
+facing = { toward = [4072, 6527] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [2620, 722] }
+order = { task = "defend", pos = [2015, 5668] }
 
 [[platform]]
 label = "Ben-Hanan 1"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [150, 120]
-facing = "north"
+at = [2399, 3151]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [150, 120]
+pos = [2399, 3151]
 
 [[platform.orders]]
 task = "move"
-to = [120, 800]
+to = [3389, 3532]
 formation = "line"
 at_s = 120
 
@@ -496,19 +508,19 @@ at_s = 120
 label = "Ben-Hanan 2"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [190, 120]
-facing = "north"
+at = [2383, 3188]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [190, 120]
+pos = [2383, 3188]
 
 [[platform.orders]]
 task = "move"
-to = [60, 830]
+to = [3428, 3483]
 formation = "line"
 at_s = 120
 
@@ -516,19 +528,19 @@ at_s = 120
 label = "Ben-Hanan 3"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [230, 120]
-facing = "north"
+at = [2368, 3225]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [230, 120]
+pos = [2368, 3225]
 
 [[platform.orders]]
 task = "move"
-to = [120, 860]
+to = [3422, 3546]
 formation = "line"
 at_s = 120
 
@@ -536,19 +548,19 @@ at_s = 120
 label = "Ben-Hanan 4"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [270, 120]
-facing = "north"
+at = [2353, 3262]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [270, 120]
+pos = [2353, 3262]
 
 [[platform.orders]]
 task = "move"
-to = [60, 890]
+to = [3454, 3494]
 formation = "line"
 at_s = 120
 
@@ -556,19 +568,19 @@ at_s = 120
 label = "Ben-Hanan 5"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [310, 120]
-facing = "north"
+at = [2340, 3300]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [310, 120]
+pos = [2340, 3300]
 
 [[platform.orders]]
 task = "move"
-to = [120, 920]
+to = [3441, 3554]
 formation = "line"
 at_s = 120
 
@@ -576,19 +588,19 @@ at_s = 120
 label = "Ben-Hanan 6"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [150, 160]
-facing = "north"
+at = [2447, 3171]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [150, 160]
+pos = [2447, 3171]
 
 [[platform.orders]]
 task = "move"
-to = [60, 950]
+to = [3468, 3500]
 formation = "line"
 at_s = 120
 
@@ -596,19 +608,19 @@ at_s = 120
 label = "Ben-Hanan 7"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [190, 160]
-facing = "north"
+at = [2432, 3208]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [190, 160]
+pos = [2432, 3208]
 
 [[platform.orders]]
 task = "move"
-to = [120, 981]
+to = [3451, 3558]
 formation = "line"
 at_s = 120
 
@@ -616,19 +628,19 @@ at_s = 120
 label = "Ben-Hanan 8"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [230, 160]
-facing = "north"
+at = [2417, 3245]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [230, 160]
+pos = [2417, 3245]
 
 [[platform.orders]]
 task = "move"
-to = [60, 1011]
+to = [3476, 3503]
 formation = "line"
 at_s = 120
 
@@ -636,19 +648,19 @@ at_s = 120
 label = "Ben-Hanan 9"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [270, 160]
-facing = "north"
+at = [2401, 3282]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [270, 160]
+pos = [2401, 3282]
 
 [[platform.orders]]
 task = "move"
-to = [120, 1041]
+to = [3457, 3561]
 formation = "line"
 at_s = 120
 
@@ -656,19 +668,19 @@ at_s = 120
 label = "Ben-Hanan 10"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [310, 160]
-facing = "north"
+at = [2390, 3321]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [310, 160]
+pos = [2390, 3321]
 
 [[platform.orders]]
 task = "move"
-to = [60, 1071]
+to = [3481, 3506]
 formation = "line"
 at_s = 120
 
@@ -676,19 +688,19 @@ at_s = 120
 label = "Ben-Hanan 11"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [150, 200]
-facing = "north"
+at = [2499, 3193]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [150, 200]
+pos = [2499, 3193]
 
 [[platform.orders]]
 task = "move"
-to = [120, 1101]
+to = [3463, 3563]
 formation = "line"
 at_s = 120
 
@@ -696,19 +708,19 @@ at_s = 120
 label = "Ben-Hanan 12"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [190, 200]
-facing = "north"
+at = [2484, 3230]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [190, 200]
+pos = [2484, 3230]
 
 [[platform.orders]]
 task = "move"
-to = [60, 1131]
+to = [3490, 3509]
 formation = "line"
 at_s = 120
 
@@ -716,19 +728,19 @@ at_s = 120
 label = "Ben-Hanan 13"
 type = "Centurion Sho't Kal"
 side = "israel"
-at = [230, 200]
-facing = "north"
+at = [2468, 3267]
+facing = { toward = [4103, 5326] }
 hatch_open = true
 crew_weapon = "Uzi"
 quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [230, 200]
+pos = [2468, 3267]
 
 [[platform.orders]]
 task = "move"
-to = [120, 1161]
+to = [3474, 3568]
 formation = "line"
 at_s = 120
 
@@ -736,816 +748,816 @@ at_s = 120
 label = "1st echelon 1"
 type = "T-55"
 side = "syria"
-at = [649, 3683]
-facing = "south"
+at = [5462, 4971]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [652, 700] }
+order = { task = "assault", obj = [3102, 3989] }
 
 [[platform]]
 label = "1st echelon 3"
 type = "T-55"
 side = "syria"
-at = [878, 3715]
-facing = "south"
+at = [5403, 5195]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [860, 700] }
+order = { task = "assault", obj = [3128, 4225] }
 
 [[platform]]
 label = "1st echelon 5"
 type = "T-55"
 side = "syria"
-at = [1108, 3710]
-facing = "south"
+at = [5310, 5405]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1029, 700] }
+order = { task = "assault", obj = [3004, 4356] }
 
 [[platform]]
 label = "1st echelon 6"
 type = "T-55"
 side = "syria"
-at = [1224, 3700]
-facing = "south"
+at = [5256, 5508]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1090, 700] }
+order = { task = "assault", obj = [2950, 4400] }
 
 [[platform]]
 label = "1st echelon 8"
 type = "T-55"
 side = "syria"
-at = [1443, 3697]
-facing = "south"
+at = [5168, 5709]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1278, 700] }
+order = { task = "assault", obj = [2843, 4559] }
 
 [[platform]]
 label = "1st echelon 10"
 type = "T-55"
 side = "syria"
-at = [1668, 3681]
-facing = "south"
+at = [5067, 5911]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1503, 700] }
+order = { task = "assault", obj = [2696, 4742] }
 
 [[platform]]
 label = "1st echelon 11"
 type = "T-62"
 side = "syria"
-at = [1761, 3703]
-facing = "south"
+at = [5051, 6005]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1578, 700] }
+order = { task = "assault", obj = [2716, 4831] }
 
 [[platform]]
 label = "1st echelon 13"
 type = "T-62"
 side = "syria"
-at = [1978, 3706]
-facing = "south"
+at = [4971, 6206]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1676, 700] }
+order = { task = "assault", obj = [2661, 4914] }
 
 [[platform]]
 label = "1st echelon 15"
 type = "T-62"
 side = "syria"
-at = [2223, 3682]
-facing = "south"
+at = [4854, 6423]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1948, 700] }
+order = { task = "assault", obj = [2529, 5154] }
 
 [[platform]]
 label = "1st echelon 16"
 type = "T-62"
 side = "syria"
-at = [2334, 3700]
-facing = "south"
+at = [4828, 6533]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1990, 700] }
+order = { task = "assault", obj = [2664, 5256] }
 
 [[platform]]
 label = "1st echelon 18"
 type = "T-62"
 side = "syria"
-at = [2537, 3699]
-facing = "south"
+at = [4749, 6719]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [2214, 700] }
+order = { task = "assault", obj = [2529, 5442] }
 
 [[platform]]
 label = "1st echelon 20"
 type = "T-62"
 side = "syria"
-at = [2748, 3699]
-facing = "south"
+at = [4667, 6914]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [2345, 700] }
+order = { task = "assault", obj = [2325, 5499] }
 
 [[platform]]
 label = "1st echelon 21"
 type = "T-55"
 side = "syria"
-at = [661, 3822]
-facing = "south"
+at = [5585, 5036]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [652, 700] }
+order = { task = "assault", obj = [3102, 3989] }
 
 [[platform]]
 label = "1st echelon 23"
 type = "T-55"
 side = "syria"
-at = [902, 3811]
-facing = "south"
+at = [5482, 5254]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [791, 700] }
+order = { task = "assault", obj = [3047, 4117] }
 
 [[platform]]
 label = "1st echelon 25"
 type = "T-55"
 side = "syria"
-at = [1094, 3831]
-facing = "south"
+at = [5427, 5439]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [968, 700] }
+order = { task = "assault", obj = [2975, 4278] }
 
 [[platform]]
 label = "1st echelon 26"
 type = "T-55"
 side = "syria"
-at = [1197, 3836]
-facing = "south"
+at = [5392, 5536]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1026, 700] }
+order = { task = "assault", obj = [3005, 4354] }
 
 [[platform]]
 label = "1st echelon 28"
 type = "T-55"
 side = "syria"
-at = [1437, 3803]
-facing = "south"
+at = [5269, 5744]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1255, 700] }
+order = { task = "assault", obj = [2761, 4500] }
 
 [[platform]]
 label = "1st echelon 30"
 type = "T-55"
 side = "syria"
-at = [1671, 3827]
-facing = "south"
+at = [5201, 5970]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1504, 700] }
+order = { task = "assault", obj = [2695, 4742] }
 
 [[platform]]
 label = "1st echelon 31"
 type = "T-62"
 side = "syria"
-at = [1752, 3834]
-facing = "south"
+at = [5176, 6047]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1469, 700] }
+order = { task = "assault", obj = [2757, 4730] }
 
 [[platform]]
 label = "1st echelon 33"
 type = "T-62"
 side = "syria"
-at = [1979, 3823]
-facing = "south"
+at = [5078, 6252]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1687, 700] }
+order = { task = "assault", obj = [2655, 4924] }
 
 [[platform]]
 label = "1st echelon 35"
 type = "T-62"
 side = "syria"
-at = [2201, 3809]
-facing = "south"
+at = [4980, 6452]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1885, 700] }
+order = { task = "assault", obj = [2560, 5099] }
 
 [[platform]]
 label = "1st echelon 36"
 type = "T-62"
 side = "syria"
-at = [2328, 3818]
-facing = "south"
+at = [4939, 6572]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1957, 700] }
+order = { task = "assault", obj = [2524, 5162] }
 
 [[platform]]
 label = "1st echelon 38"
 type = "T-62"
 side = "syria"
-at = [2562, 3827]
-facing = "south"
+at = [4857, 6792]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [2239, 700] }
+order = { task = "assault", obj = [2381, 5407] }
 
 [[platform]]
 label = "1st echelon 40"
 type = "T-62"
 side = "syria"
-at = [2742, 3835]
-facing = "south"
+at = [4795, 6961]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [2355, 700] }
+order = { task = "assault", obj = [2320, 5508] }
 
 [[platform]]
 label = "1st echelon 41"
 type = "T-55"
 side = "syria"
-at = [645, 3933]
-facing = "south"
+at = [5694, 5064]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [598, 700] }
+order = { task = "assault", obj = [3123, 3939] }
 
 [[platform]]
 label = "1st echelon 43"
 type = "T-55"
 side = "syria"
-at = [904, 3936]
-facing = "south"
+at = [5597, 5304]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [782, 700] }
+order = { task = "assault", obj = [3150, 4150] }
 
 [[platform]]
 label = "1st echelon 45"
 type = "T-55"
 side = "syria"
-at = [1124, 3924]
-facing = "south"
+at = [5501, 5502]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [950, 700] }
+order = { task = "assault", obj = [3028, 4281] }
 
 [[platform]]
 label = "1st echelon 46"
 type = "T-55"
 side = "syria"
-at = [1224, 3952]
-facing = "south"
+at = [5488, 5605]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1067, 700] }
+order = { task = "assault", obj = [2934, 4368] }
 
 [[platform]]
 label = "1st echelon 48"
 type = "T-55"
 side = "syria"
-at = [1432, 3941]
-facing = "south"
+at = [5398, 5793]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1217, 700] }
+order = { task = "assault", obj = [2869, 4504] }
 
 [[platform]]
 label = "1st echelon 50"
 type = "T-55"
 side = "syria"
-at = [1637, 3927]
-facing = "south"
+at = [5306, 5977]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1423, 700] }
+order = { task = "assault", obj = [2759, 4681] }
 
 [[platform]]
 label = "1st echelon 51"
 type = "T-62"
 side = "syria"
-at = [1761, 3959]
-facing = "south"
+at = [5288, 6104]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1575, 700] }
+order = { task = "assault", obj = [2717, 4828] }
 
 [[platform]]
 label = "1st echelon 53"
 type = "T-62"
 side = "syria"
-at = [1997, 3957]
-facing = "south"
+at = [5195, 6321]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1697, 700] }
+order = { task = "assault", obj = [2651, 4933] }
 
 [[platform]]
 label = "1st echelon 55"
 type = "T-62"
 side = "syria"
-at = [2220, 3943]
-facing = "south"
+at = [5096, 6521]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1911, 700] }
+order = { task = "assault", obj = [2547, 5122] }
 
 [[platform]]
 label = "1st echelon 56"
 type = "T-62"
 side = "syria"
-at = [2328, 3939]
-facing = "south"
+at = [5051, 6619]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [1960, 700] }
+order = { task = "assault", obj = [2523, 5164] }
 
 [[platform]]
 label = "1st echelon 58"
 type = "T-62"
 side = "syria"
-at = [2559, 3945]
-facing = "south"
+at = [4967, 6835]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [2204, 700] }
+order = { task = "assault", obj = [2399, 5377] }
 
 [[platform]]
 label = "1st echelon 60"
 type = "T-62"
 side = "syria"
-at = [2754, 3938]
-facing = "south"
+at = [4886, 7012]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [2345, 700] }
+order = { task = "assault", obj = [2325, 5499] }
 
 [[platform]]
 label = "2nd echelon 1"
 type = "T-55"
 side = "syria"
-at = [656, 4132]
-facing = "south"
+at = [5873, 5151]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [242, 4132]
+pos = [6033, 4769]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [592, 700]
+obj = [3125, 3933]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 3"
 type = "T-55"
 side = "syria"
-at = [864, 4141]
-facing = "south"
+at = [5801, 5346]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [487, 4141]
+pos = [5947, 4998]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [842, 700]
+obj = [3027, 4163]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 5"
 type = "T-55"
 side = "syria"
-at = [1100, 4162]
-facing = "south"
+at = [5730, 5572]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [765, 4162]
+pos = [5859, 5263]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [999, 700]
+obj = [2962, 4307]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 6"
 type = "T-55"
 side = "syria"
-at = [1218, 4167]
-facing = "south"
+at = [5689, 5683]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [903, 4167]
+pos = [5810, 5392]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1116, 700]
+obj = [2913, 4413]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 8"
 type = "T-55"
 side = "syria"
-at = [1456, 4145]
-facing = "south"
+at = [5577, 5894]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [1184, 4145]
+pos = [5682, 5643]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1295, 700]
+obj = [2835, 4574]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 10"
 type = "T-55"
 side = "syria"
-at = [1668, 4135]
-facing = "south"
+at = [5486, 6086]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [1433, 4135]
+pos = [5576, 5869]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1484, 700]
+obj = [2750, 4744]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 11"
 type = "T-55"
 side = "syria"
-at = [1787, 4165]
-facing = "south"
+at = [5468, 6207]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [1573, 4165]
+pos = [5550, 6010]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1558, 700]
+obj = [2716, 4810]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 13"
 type = "T-62"
 side = "syria"
-at = [1977, 4133]
-facing = "south"
+at = [5365, 6370]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [1796, 4133]
+pos = [5435, 6203]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1695, 700]
+obj = [2652, 4931]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 15"
 type = "T-62"
 side = "syria"
-at = [2197, 4160]
-facing = "south"
+at = [5305, 6583]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [2055, 4160]
+pos = [5360, 6452]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1939, 700]
+obj = [2533, 5146]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 16"
 type = "T-62"
 side = "syria"
-at = [2312, 4166]
-facing = "south"
+at = [5266, 6692]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [2190, 4166]
+pos = [5313, 6579]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1999, 700]
+obj = [2503, 5199]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 18"
 type = "T-62"
 side = "syria"
-at = [2534, 4134]
-facing = "south"
+at = [5151, 6884]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [2452, 4134]
+pos = [5183, 6809]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [2225, 700]
+obj = [2525, 5453]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 20"
 type = "T-62"
 side = "syria"
-at = [2782, 4164]
-facing = "south"
+at = [5083, 7125]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [2744, 4164]
+pos = [5098, 7090]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [2356, 700]
+obj = [2319, 5509]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 21"
 type = "T-55"
 side = "syria"
-at = [676, 4253]
-facing = "south"
+at = [5977, 5216]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [266, 4253]
+pos = [6135, 4837]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [634, 700]
+obj = [3109, 3972]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 23"
 type = "T-55"
 side = "syria"
-at = [870, 4254]
-facing = "south"
+at = [5903, 5395]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [494, 4254]
+pos = [6048, 5048]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [763, 700]
+obj = [3058, 4091]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 25"
 type = "T-55"
 side = "syria"
-at = [1116, 4263]
-facing = "south"
+at = [5817, 5626]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [784, 4263]
+pos = [5945, 5319]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1041, 700]
+obj = [2945, 4345]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 26"
 type = "T-55"
 side = "syria"
-at = [1221, 4281]
-facing = "south"
+at = [5793, 5729]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [907, 4281]
+pos = [5914, 5440]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1135, 700]
+obj = [2905, 4430]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 28"
 type = "T-55"
 side = "syria"
-at = [1445, 4285]
-facing = "south"
+at = [5710, 5938]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [1171, 4285]
+pos = [5816, 5685]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1259, 700]
+obj = [2760, 4504]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 30"
 type = "T-55"
 side = "syria"
-at = [1671, 4271]
-facing = "south"
+at = [5610, 6141]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [1437, 4271]
+pos = [5700, 5925]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1398, 700]
+obj = [2789, 4667]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 31"
 type = "T-55"
 side = "syria"
-at = [1773, 4269]
-facing = "south"
+at = [5569, 6234]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [1557, 4269]
+pos = [5652, 6035]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1532, 700]
+obj = [2728, 4786]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 33"
 type = "T-62"
 side = "syria"
-at = [1996, 4280]
-facing = "south"
+at = [5493, 6444]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [1819, 4280]
+pos = [5562, 6281]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1752, 700]
+obj = [2624, 4982]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 35"
 type = "T-62"
 side = "syria"
-at = [2229, 4261]
-facing = "south"
+at = [5386, 6652]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [2093, 4261]
+pos = [5438, 6526]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [1906, 700]
+obj = [2705, 5182]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 36"
 type = "T-62"
 side = "syria"
-at = [2334, 4274]
-facing = "south"
+at = [5358, 6754]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [2217, 4274]
+pos = [5403, 6646]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [2038, 700]
+obj = [2484, 5233]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 38"
 type = "T-62"
 side = "syria"
-at = [2547, 4269]
-facing = "south"
+at = [5271, 6948]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [2467, 4269]
+pos = [5302, 6875]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [2139, 700]
+obj = [2614, 5397]
 at_s = 150
 
 [[platform]]
 label = "2nd echelon 40"
 type = "T-62"
 side = "syria"
-at = [2754, 4275]
-facing = "south"
+at = [5197, 7142]
+facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [2711, 4275]
+pos = [5213, 7102]
 fire_at_will = false
 
 [[platform.orders]]
 task = "assault"
-obj = [2291, 700]
+obj = [2170, 5376]
 at_s = 150
 
 # The observers who call the preparation (the fire's `by`): far back on the start line, out of
@@ -1555,19 +1567,19 @@ label = "Syrian artillery observers"
 side = "syria"
 name = "Syrian artillery observers"
 echelon = "team"
-at = [1725, 4440]
-facing = "south"
-order = { task = "defend", pos = [1500, 4440], fire_at_will = false }
+at = [5745, 6256]
+facing = { toward = [2719, 4748] }
+order = { task = "defend", pos = [5832, 6048], fire_at_will = false }
 
 [[force.man]]
 role = "PlatoonLeader"
 weapon = "AKM"
-at = [1500, 4440]
+at = [5832, 6048]
 
 [[force.man]]
 role = "Rifleman"
 weapon = "AKM"
-at = [1505, 4440]
+at = [5830, 6053]
 
 [outcome]
 kind = "attack"
