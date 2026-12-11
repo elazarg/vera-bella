@@ -3,6 +3,8 @@ use rb_core::data::WeaponClass;
 use rb_core::events::Event;
 use rb_core::{Side, Time, World, V2};
 
+pub mod record;
+
 pub fn class_ix(c: WeaponClass) -> usize { match c { WeaponClass::Rifle => 0, WeaponClass::Carbine => 1, WeaponClass::Smg => 2, WeaponClass::Lmg => 3, WeaponClass::Gpmg => 4, WeaponClass::Pistol => 5, WeaponClass::Grenade => 6,
     // Vehicle guns and infantry anti-tank weapons (docs/14) are counted with the explosive arms.
     WeaponClass::AntiTank | WeaponClass::Cannon => 6 } }
@@ -52,11 +54,15 @@ pub struct Stats {
     pub fidelity_switches: u64,
     /// The record of a fight between formed bodies (empty without black-powder weapons).
     pub line: crate::linefight::LineLog,
+    /// The weapon class of each `Event::Shot`, in order (`record::class_code`), for the run's
+    /// record (`record::record`). Last field: `rb fingerprint-one` cuts it from its digest.
+    pub shot_class: Vec<u8>,
 }
 impl Stats {
     pub fn new(_n: usize) -> Stats { Stats::default() }
     pub fn on_shot(&mut self, side: Side, c: WeaponClass, rounds: u32, pos: V2, aim: V2, w: &World, t: Time) {
         self.rounds[side.0 as usize][class_ix(c)] += rounds as u64;
+        self.shot_class.push(record::class_code(c));
         self.range_rounds[class_ix(c)][range_bin(aim.dist(pos))] += rounds as u64;
         if self.first_shot_t.is_none() {
             self.first_shot_t = Some(t);
@@ -150,6 +156,9 @@ pub struct RunSummary {
     /// Field engineering (docs/20 §7): gaps, lanes, men caught in wire, mines fired and their
     /// casualties, the measured crossing. Cut from the digest like `vehicles` (all empty without).
     pub eng: rb_core::engineering::EngSummary,
+    /// The run's record for the general measures (docs/38 §13): marks from the event log and
+    /// the track (`Experiment::run` fills it). Last field: cut from the digest like `vehicles`.
+    pub rec: record::Record,
 }
 
 /// Vehicles of each side (index = side): how many were fielded, knocked out and destroyed
@@ -299,7 +308,7 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
         vehicles.ko_by[k][cause] += 1;
         if cause < 2 { vehicles.ko_range_sum[k] += last.map_or(0.0, |h| h.range_m); }
     }
-    RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, frag_hit, frag_hit_killed, bullet_only_hit, bullet_only_killed, frag_only_hit, frag_only_killed, survivor_wound_regions: regions, arrival_t: None, element_man_s: 0.0, refined: Default::default(), vehicles, eng: w.eng.summary.clone() }
+    RunSummary { seed, outcome, duration_s: w.t, sides, stats: stats.clone(), cpu_s, ticks: w.tick, men_hit, men_hit_killed, frag_hit, frag_hit_killed, bullet_only_hit, bullet_only_killed, frag_only_hit, frag_only_killed, survivor_wound_regions: regions, arrival_t: None, element_man_s: 0.0, refined: Default::default(), vehicles, eng: w.eng.summary.clone(), rec: record::record(w, stats) }
 }
 
 #[cfg(test)]

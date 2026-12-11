@@ -12,6 +12,7 @@ use std::cell::RefCell;
 
 pub mod battle;
 pub mod cavalry;
+pub mod events;
 pub mod general;
 pub mod lethality;
 pub mod line;
@@ -19,7 +20,7 @@ pub mod acw;
 pub mod ph;
 
 /// The metric modules, in report order.
-pub const MODULES: &[&[Metric]] = &[lethality::METRICS, ph::METRICS, battle::METRICS, line::METRICS, cavalry::METRICS, acw::METRICS, general::METRICS];
+pub const MODULES: &[&[Metric]] = &[lethality::METRICS, ph::METRICS, battle::METRICS, line::METRICS, cavalry::METRICS, acw::METRICS, general::METRICS, events::METRICS];
 
 /// The runs a metric reads.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -376,7 +377,7 @@ mod tests {
             rb_sim::stats::RunSummary { seed: i, outcome: [Outcome::AttackerTookObjective, Outcome::DefenderHeld, Outcome::Withdrew, Outcome::DefenderBroken][(i % 4) as usize],
                 duration_s: 600.0, sides: [side(i), side(i + 2)], stats, cpu_s: 0.0, ticks: 0, men_hit: hit, men_hit_killed: killed, frag_hit: (i % 3) as u32, frag_hit_killed: (i % 2) as u32,
                 bullet_only_hit: hit, bullet_only_killed: killed, frag_only_hit: (i % 3) as u32, frag_only_killed: (i % 6 == 0) as u32,
-                survivor_wound_regions: std::array::from_fn(|k| ((i + k as u64) % 4) as u32), arrival_t: None, element_man_s: 0.0, refined: Default::default(), vehicles, eng: Default::default() }
+                survivor_wound_regions: std::array::from_fn(|k| ((i + k as u64) % 4) as u32), arrival_t: None, element_man_s: 0.0, refined: Default::default(), vehicles, eng: Default::default(), rec: Default::default() }
         };
         let runs: Vec<_> = (1..=30).map(run).collect();
         let all: Vec<&_> = runs.iter().collect();

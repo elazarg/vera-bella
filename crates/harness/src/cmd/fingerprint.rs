@@ -154,7 +154,13 @@ fn one(args: &[String]) {
     // so that digests compare with older binaries)
     // (`RunSummary::vehicles`, added 2026-12-09 with the vehicles: cut, the same)
     // (`RunSummary::eng`, added 2026-12-10 with field engineering, docs/20: cut, the same)
-    let mut rs = format!("{r:?}").replace(&format!(", vehicles: {:?}", r.vehicles), "").replace(&format!(", eng: {:?}", r.eng), "");
+    // (`RunSummary::rec` and `Stats::shot_class`, added 2026-12-11 for the general measures,
+    // docs/38 §13, read from the events and the men digested above: cut, the same)
+    // (emptied first: a big battle's track would make a long string for nothing)
+    r.rec = Default::default();
+    r.stats.shot_class.clear();
+    let mut rs = format!("{r:?}").replace(&format!(", rec: {:?}", r.rec), "").replace(&format!(", shot_class: {:?}", r.stats.shot_class), "")
+        .replace(&format!(", vehicles: {:?}", r.vehicles), "").replace(&format!(", eng: {:?}", r.eng), "");
     while let Some(a) = rs.find(", lived_s: [") { let b = a + rs[a..].find(']').unwrap(); rs.replace_range(a..=b, ""); }
     // (`Kit::second` and `Kit::radio`, added 2026-12-09 with combined arms, docs/15: cut when
     // empty, the same; a man issued either digests differently, as he should)

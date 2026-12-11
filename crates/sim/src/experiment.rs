@@ -76,8 +76,12 @@ impl Experiment {
         let mut sim = self.sim(terrain, verbose);
         if profile { sim.prof = Some(Box::default()); }
         let mut arrival = None;
+        // (the track of the run's record, docs/38 §13: read only, sampled at the end-check rate)
+        let mut track = stats::record::Tracker::new(&sim.w, self.cfg.time_limit_s);
+        track.sample(&sim.w);
         let o = loop {
             let end = self.advance(&mut sim);
+            if Self::end_check_due(&sim) { track.sample(&sim.w); }
             // arrival, sampled at the end-check rate (before 2026-12-10 inside the same check)
             if arrival.is_none() && Self::end_check_due(&sim) {
                 let (mut n, mut near) = (0, 0);
@@ -90,6 +94,7 @@ impl Experiment {
         s.arrival_t = arrival;
         s.element_man_s = sim.lod.element_man_s;
         s.refined = sim.lod.refined.clone();
+        s.rec.track = track.finish(&sim.w);
         (sim, s)
     }
 }
