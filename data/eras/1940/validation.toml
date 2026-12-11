@@ -3,9 +3,9 @@
 # dossier docs/43 §3) and frozen with the claim record before the first run (docs/27 §1.1): every
 # band is held out (`role = "held_out"`): nothing in the pack was set with it in view. The `pack`
 # key of the claims file is left out (a band file is per pack). Bands whose quantity no metric at
-# HEAD measures (`new_metric` there) are kept as comments, each with the form T2's event metrics
-# (docs/38 §13.4, not committed when this was written) will read it in, and read by hand from the
-# seed-1 log meanwhile (docs/48 §6).
+# HEAD measured (`new_metric` there) were first kept as comments; after T2's event metrics landed
+# (1900b7e) the duration and the gun rounds are written with them, ranges unchanged, before any
+# result was read (docs/48 §2). The reserve's stays a comment: no reserve in the slice.
 #
 # The slice (docs/48 §3) is ONE of the two assault companies with the six heavy machine guns on
 # its side of the ridge, against the Soviet artillery men on its half of the ~457 m road segment.
@@ -41,36 +41,45 @@ quote = "The Finnish assault companies completed their task in about two hours w
 why = "'Light casualties' for two assault companies (~300-400 men); no number given, so up to 10% of the attacking force over the ~2 h assault."
 role = "held_out"
 
-# new_metric (no metric at HEAD). T2's form (docs/38 §13.4 #11): metric = "event_time",
-# event = "condition", side = "attacker", area = [270, 600, 500, 720] (the slice's half of the
-# segment), share_at_least = 0.5, since = { event = "contact" }.
-# [[band]]
-# scenario = "haukila-night-cut"
-# metric = "assault_duration_s"
-# new_metric = true
-# label = "Time from step-off to the road segment held"
-# lo = 3600
-# hi = 10800
-# source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
-# grade = "B"
-# quote = "A half hour after midnight the assault companies advanced ... completed their task in about two hours (p. 25)"
-# why = "'About two hours' from 00:30; seconds from leaving the ridge ~366 m south of the road to both companies on the road with the segment cleared; wide for 'about'."
+# assault_duration_s (new_metric in the claims file), written with T2's event metric (1900b7e,
+# docs/38 §13.4 #11): the first sample at which half the attacking side is on the slice's half of
+# the segment (the area frozen in the first record: [270, 600, 500, 720]), timed from the start,
+# which is the step-off (t = 0 = 00:30; T2's sketch times it from the first contact, a few minutes
+# later: the record's quantity is from the step-off). A run in which it never happens counts as the
+# end (10,800 s). Range, source and quote unchanged.
+[[band]]
+scenario = "haukila-night-cut"
+metric = "event_time"
+event = "condition"
+side = "attacker"
+area = [270, 600, 500, 720]
+share_at_least = 0.5
+missing = "end"
+label = "Time from step-off to the road segment held"
+lo = 3600
+hi = 10800
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "B"
+quote = "A half hour after midnight the assault companies advanced ... completed their task in about two hours (p. 25)"
+why = "'About two hours' from 00:30; seconds from leaving the ridge ~366 m south of the road to both companies on the road with the segment cleared; wide for 'about'."
+role = "held_out"
 
-# new_metric. At HEAD `vehicle_gun_rounds` (side = "defender") reads the quantity, but the
-# field guns are NOT in the slice as firing platforms (the format holds a field gun only as a
-# target or as an anti-tank gun that fights vehicles: docs/48 §5): the band would read 0 by
-# construction and test nothing. Kept as a comment; untested.
-# [[band]]
-# scenario = "haukila-night-cut"
-# metric = "defender_gun_rounds"
-# new_metric = true
-# label = "Rounds fired by the surprised Soviet field guns"
-# lo = 0
-# hi = 3
-# source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
-# grade = "B"
-# quote = "When they struck the road all of the field guns were facing west; although the Russians managed to turn two pieces towards the south, their crews were shot down before they could fire a single round. (p. 25)"
-# why = "Zero recorded; total field-gun rounds fired by the defenders during the assault, small margin for a model that lets one crew fire."
+# defender_gun_rounds (new_metric in the claims file), written with T2's metric (docs/38 §13.4 #12).
+# The field guns are NOT in the slice as firing platforms (docs/48 §5): this reads 0 by
+# construction and tests nothing; kept so the table shows it. Range unchanged.
+[[band]]
+scenario = "haukila-night-cut"
+metric = "event_count"
+event = "gun_shot"
+side = "defender"
+label = "Rounds fired by the surprised Soviet field guns"
+lo = 0
+hi = 3
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "B"
+quote = "When they struck the road all of the field guns were facing west; although the Russians managed to turn two pieces towards the south, their crews were shot down before they could fire a single round. (p. 25)"
+why = "Zero recorded; total field-gun rounds fired by the defenders during the assault, small margin for a model that lets one crew fire."
+role = "held_out"
 
 # NOTE (E11): `first_volley_m` reads the close-order volley log (rb-sim linefight): in an
 # open-order fight it may have no value. Copied unchanged as the record says; T2's general form is
@@ -102,3 +111,21 @@ role = "held_out"
 # grade = "B"
 # quote = "they did not even need the reserve company. (p. 25)"
 # why = "Share of runs in which the third (reserve) company is committed during the night assault; recorded: not committed."
+
+# first_volley_m again, in T2's general form (docs/38 §13.3 "the opening range of a side"): the range
+# of the first Soviet shot. Same range, source and quote as the band above; added because the
+# close-order metric may read nothing in an open-order fight.
+[[band]]
+scenario = "haukila-night-cut"
+metric = "event_value"
+event = "shot"
+side = "defender"
+stat = "first"
+label = "Range at which fire is first opened on the attackers (first Soviet shot)"
+lo = 0
+hi = 150
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "C"
+quote = "About 2300 the advance guard reached a ridge about four hundred yards from the Raate road, where they could see the enemy grouped around numerous campfires. ... overran the sentries posted about sixty yards from the roadway (p. 25)"
+why = "Derived: the Finns were unseen at 366 m and the first resistance was the sentry line ~55 m from the road, so first defensive fire inside ~150 m (metres, at night, no moon under canopy)."
+role = "held_out"
