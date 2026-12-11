@@ -1,0 +1,93 @@
+# Era pack 1415: English and French men-at-arms on foot and English archers, Agincourt, 25 October
+# 1415 (docs/46; the dossier docs/43 §2; the source sheet on bows against armour docs/42 §11).
+# The first pack with a bow and with plate armour. Built by agent E10 on 2026-12-11 as a held-out
+# test of the contact rules made on hoplites and Napoleonic infantry (body space, reach, the fear
+# of an enemy close, protection by region: docs/29 §9) and of the projectile and armour laws made
+# on firearms: nothing here is fitted to this pack's scenario.
+#
+# Stands on the classical pack (docs/06 §3.10): every role, physique, model parameter (the
+# contact switches BODY_SPACE, MELEE_REACH, CONTACT_FEAR; ROUT_ON, PIN_FINE) and doctrine key not
+# stated in this pack's files is the classical pack's, with its grade and source. Why classical:
+# armoured men on foot in dense bodies fighting hand to hand, no firearm, the drill keys of a
+# close-order body (dossier §2.9). The napoleonic pack (via 1863) would give a missile drill
+# (volleys, firing ranks) but a firearm's everything else; the bow is stated here either way.
+#
+# Files: weapons.toml (the longbow; the men-at-arms' lance cut down, poleaxe and sword),
+# org/ (the armies, the formed bodies of the slice, the carried load), doctrine/ (the English
+# men-at-arms and archers, the French men-at-arms: children of classical:hoplite with only their
+# sourced differences), validation.toml (the bands of docs/panel/claims-next.toml, held out),
+# scenarios/agincourt-centre.toml.
+#
+# Grades (docs/01 §14): A engineering or an eyewitness text read, B trials and scholarly work
+# read, C a source as cited or a model, D estimate, T tuned (none here).
+#
+# Keys sources: [Gesta] Gesta Henrici Quinti, ed. Williams 1850 (Latin, read by B3); [Waurin]
+# trans. Hardy 1887 vol. 2; [RSD] Religieux de Saint-Denys ed. Bellaguet vol. 5; [WIL] A. Williams,
+# Wratislavia Antiqua pp. 170-172; [MAG] Magier et al. 2017, PTU 142; [JHD] Jones & Herbert-Davies,
+# EXARC 2022/1; [PG] Payne-Gallwey 1903/1907; [Askew11] Askew, Formenti & Minetti, Proc R Soc B 2011
+# (press release only). Quotations: docs/42 §11 and docs/43 §2.
+
+id = "1415"
+title = "English and French men-at-arms and archers, 1415"
+version = 1
+base = "classical"
+
+# Side 0 the English (the defender in the slice), side 1 the French first division.
+sides = ["england", "france"]
+
+# The base's formed bodies (the two hoplite bodies) belong to armies this pack does not field; its
+# arms (the dory and aspis) and its hoplite armour are not worn here.
+[drop]
+formed = ["hoplites_plain", "hoplites_ridge"]
+weapon = ["Dory and aspis"]
+protection = ["aspis", "aspis_lower", "corslet", "helmet", "greaves"]
+
+# What a man-at-arms of 1415 wears, worn by EVERY man of the pack (rb-sim kernel `protection`:
+# the table is pack-wide, not per army, body or role; docs/29 §9.4 "per army or role: not yet").
+# So the English archers wear it too, which they did not ("in their doublets ... some
+# barefooted", [Waurin] p. 211): a defect of the format, stated in docs/46 §5 and not corrected
+# here. Each item meets its coverage share of the blows reaching its regions within its arc and
+# takes its stop energy out of what goes on (a blow of E lands with E x U(0.5, 1.5) at each item;
+# the stops of two items in a region add, so their order hardly matters).
+#
+# Plate perforation energies for a point struck square on: 55 J at 1 mm, 110 J at 1.5 mm, 175 J at
+# 2 mm of mild steel ([WIL] p. 172, B; E ~ t^1.6, Wierzbicki via [WIL]); medium-carbon steel at
+# 100 J only 9 mm of tip through ([WIL] p. 172, B); breastplates 1.5-3 mm, about 2 mm at most in the
+# 15th century, limbs thinner, "some parts of the breast plates could be even two times thinner"
+# ([WIL] p. 172; [MAG] p. 79; B). The format has one stop energy per item for every arrow whatever
+# its angle of arrival: the glancing hit and the ricochet beyond 35-50 deg ([MAG] pp. 81-82) cannot
+# be said (docs/46 §5). A blade or point in the hand is given the same stop as an arrow's point:
+# no source reached gives a sword's or poleaxe's energy against plate (D).
+[protection.plate_breast]
+regions = ["thorax", "abdomen"]
+coverage = { value = 0.9, unit = "1", grade = "D", source = "breastplate and backplate with a fauld: the trunk all round but the armpits and the joint at the waist (estimate; Waurin p. 210 'plate armour'; the gaps of docs/42 §11 'the visor slits, the armpits')" }
+arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "breast and back: all round" }
+stop_blade_j = { value = 175.0, unit = "J", grade = "D", source = "as stop_missile_j: a point has to pierce the plate; no blade-against-plate energy reached (estimate)" }
+stop_missile_j = { value = 175.0, unit = "J", grade = "B", source = "2 mm of mild steel struck normally by a bodkin: 175 J (WIL p. 172, docs/42 §11.2); the 15th-century maximum thickness ~2 mm (WIL p. 172); better steel more (190-250 J, D), thinner places less (110 J at 1.5 mm)" }
+
+[protection.plate_helm]
+regions = ["head"]
+coverage = { value = 0.9, unit = "1", grade = "D", source = "the bascinet with its visor down: all of the head but the sights and breaths, and the visor raised at times to breathe and see (WIL p. 172, paraphrase: many missile wounds to the face when visors were lifted; Gesta p. 53 'umbracula cassidum', the arrows got at them through the visors): 0.1 open, estimate" }
+arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "all round" }
+stop_blade_j = { value = 175.0, unit = "J", grade = "D", source = "as stop_missile_j (estimate)" }
+stop_missile_j = { value = 175.0, unit = "J", grade = "B", source = "a helm of about 2 mm: as the breastplate (WIL p. 172; the brief's '1.5-2 mm and more on the breast and helm')" }
+
+[protection.plate_limbs]
+regions = ["arm_l", "arm_r", "leg_l", "leg_r"]
+coverage = { value = 0.8, unit = "1", grade = "D", source = "vambraces, rerebraces, cuisses, greaves: the limbs but the inside of the elbow and knee, the armpit and the back of the thigh (Waurin p. 210 'leg harness'; estimate)" }
+arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "the greaves and arm defences close all round; the cuisse covers the front and sides only (estimate; one arc for all)" }
+stop_blade_j = { value = 55.0, unit = "J", grade = "D", source = "as stop_missile_j (estimate)" }
+stop_missile_j = { value = 55.0, unit = "J", grade = "B", source = "1 mm of mild steel: 55 J (WIL p. 172); 'the limbs would have been protected with thinner armour' (WIL p. 172), 'two times thinner' in places (MAG p. 79): 1 mm taken" }
+
+[protection.mail_padding]
+regions = ["neck", "thorax", "abdomen", "pelvis", "arm_l", "arm_r"]
+coverage = { value = 0.9, unit = "1", grade = "D", source = "the arming doublet with mail at the gaps (aventail at the neck, voiders at the armpits, a mail skirt to the knees: Waurin p. 210 'long coats of steel reaching to the knees or lower'); estimate" }
+arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "all round" }
+stop_blade_j = { value = 120.0, unit = "J", grade = "D", source = "as stop_missile_j: mail and padding against a point (estimate)" }
+stop_missile_j = { value = 120.0, unit = "J", grade = "C", source = "'would only need to deliver 120 Joules to pierce the mail and padding underneath' (Williams as cited by Bane 2006, docs/42 §11.2, C); riveted mail alone perforated at 37 J, 15 mm of linen beneath kept depth <= 10 mm at 65 lbf (JHD, B)" }
+
+# The carried load: pack-wide too (rb-sim `physique`: `[load] equipment_kg` for every man; per
+# role only by `[load.role]`, and men-at-arms and archers are both the rank and file): the plate
+# harness for everyone, the archers included (they wore a jack or nothing: a defect, docs/46 §5).
+[load]
+equipment_kg = { value = 30.0, unit = "kg", grade = "C", source = "armour of 30-50 kg in Askew et al. 2011 (press release, ScienceDaily 19 July 2011: 'typically weighing 30-50kg'), its lower end for a field harness of 1415 with sword and dagger; the weapon in the hand is weapons.toml's mass. The extra cost of armour over a carried load (limbs loaded, breathing restricted: 'more than twice the energy' walking, Askew) is not expressible: the gait cost is Pandolf's for a load on the trunk" }

@@ -1,0 +1,174 @@
+# Validation bands of the 1415 pack (docs/46 §4), read by `rb validate --pack data/eras/1415`.
+# Copied unchanged from docs/panel/claims-next.toml (agent B3, written blind from the sources before
+# anything was built) and frozen with the claim record before the first run (docs/27 §1.1): every
+# band role = "held_out". Wide, from the sources; never moved to meet the model (docs/27 §1.5).
+# The four `new_metric` bands (no metric reads them yet, docs/38 §12 has none of them) are kept as
+# comments below, ranges unchanged.
+#
+# Notes on how the existing metrics read two bands (not changes to them):
+# - defender_rounds_per_man (rb-harness validate/acw.rs) divides the English side's rounds by its
+#   whole strength, men-at-arms included (140 men: 70 men-at-arms and their officers, 70 archers
+#   with their officers, who carry the bow too): arrows per bow = the metric x 140 / 70 (docs/46 §4).
+# - first_volley_m (validate/line.rs) is the gap at the first volley; the archers' doctrine opens
+#   at 220 m (doctrine/england.toml, from the bow's range, not from this band): a met band here
+#   says the doctrine was read, not that the model chose the range.
+
+[[band]]
+scenario = "agincourt-centre"
+metric = "attacker_fails"
+label = "French vanguard fails to break the English centre"
+lo = 0.9
+hi = 1.0
+source = "Gesta Henrici Quinti, ed. Williams 1850, p. 53; Waurin, trans. Hardy 1887, vol. 2 p. 212"
+grade = "A"
+quote = "Gesta p. 53: 'fortiter resistentes repulerunt hostes usque solum perditum recuperaverunt'; Waurin p. 212: 'the vanguard of the French was thrown into disorder, and men-at-arms without number began to fall'"
+why = "Every chronicle has the vanguard failing at the line; share of runs, over the slice's whole time span"
+role = "held_out"
+
+[[band]]
+scenario = "agincourt-centre"
+metric = "defender_holds"
+label = "English centre holds after the first recoil"
+lo = 0.9
+hi = 1.0
+source = "Gesta, ed. Williams, p. 53"
+grade = "A"
+quote = "'quod eos fere ad longitudinem lanceae retrocedere compulerunt ... et fortiter resistentes repulerunt hostes usque solum perditum recuperaverunt'"
+why = "Pushed back about a lance's length, then regained the lost ground; share of runs"
+role = "held_out"
+
+[[band]]
+scenario = "agincourt-centre"
+metric = "attacker_breaks"
+label = "French first division collapses"
+lo = 0.8
+hi = 1.0
+source = "Gesta, ed. Williams, p. 55; Waurin, trans. Hardy, p. 212"
+grade = "A"
+quote = "Gesta p. 55: 'post duas vel tres horas perforata et contrita erat vis illa anterior, et caeteri cogebantur in fugam'; Waurin p. 212: 'following their example many of the French turned and fled'"
+why = "The front force was pierced and crushed and the rest driven to flight; share of runs"
+role = "held_out"
+
+# new_metric (not yet measurable):
+# [[band]]
+# scenario = "agincourt-centre"
+# metric = "attacker_break_s"
+# label = "time from contact to the first division's collapse"
+# lo = 1800
+# hi = 10800
+# source = "Religieux de Saint-Denys, ed. Bellaguet 1844, vol. 5 p. 560; Gesta, ed. Williams, p. 55"
+# grade = "B"
+# quote = "RSD p. 560: 'Vera relacione didici tunc ultra diei horam dimidiam cum omni genere armorum utrinque acriter dimicatum' (Bellaguet p. 561 renders 'jusqu'au milieu du jour'); Gesta p. 55: 'post duas vel tres horas perforata et contrita erat vis illa anterior'"
+# why = "More than half an hour (RSD, literal) to two or three hours (Gesta); seconds, from first contact to the break"
+# role = "held_out"
+
+# new_metric (not yet measurable):
+# [[band]]
+# scenario = "agincourt-centre"
+# metric = "defender_recoil_m"
+# label = "English centre's recoil at the first clash"
+# lo = 1.5
+# hi = 4.5
+# source = "Gesta, ed. Williams, p. 53"
+# grade = "C"
+# quote = "'in prima mixtione lancearum tam feroci impetu grassati sunt nostros, quod eos fere ad longitudinem lanceae retrocedere compulerunt'"
+# why = "Almost a lance's length; the French had shortened their lances (Waurin p. 210), so 1.5-4.5 m is an estimate of the lance (grade C for the metres); max ground lost in the first minute of contact"
+# role = "held_out"
+
+# new_metric (not yet measurable):
+# [[band]]
+# scenario = "agincourt-centre"
+# metric = "heap_max_height_m"
+# label = "height of the heaps of fallen at the banner points"
+# lo = 1.5
+# hi = 2.5
+# source = "Gesta, ed. Williams, p. 55"
+# grade = "A"
+# quote = "'tanta erat indisciplinata violentia et pressura posterioris multitudinis, quod vivi super mortuos caderent ... tanta crevit congeries occisorum et interjacentium oppressorum, quod nostrates ascenderunt ipsas congeries, quae creverant ultra altitudinem longitudinis hominis'"
+# why = "Heaps higher than a man's length, climbed by the English; metres, at the end of the first division's fight; only if the model piles fallen men"
+# role = "held_out"
+
+# new_metric (not yet measurable):
+# [[band]]
+# scenario = "agincourt-centre"
+# metric = "attacker_strikers_rank_max"
+# label = "deepest French rank able to strike"
+# lo = 2
+# hi = 3
+# source = "Religieux de Saint-Denys, ed. Bellaguet, vol. 5 pp. 561-563; Waurin, trans. Hardy, p. 211"
+# grade = "B"
+# quote = "RSD p. 563: 'Leur avant-garde ... se trouva d'abord si serrée, que ceux qui étaient au troisième rang pouvaient à peine se servir de leurs épées'; Waurin p. 211: 'so closely pressed one against another that none of them could lift their arms to strike their enemies, except some that were in front'"
+# why = "The third rank barely able to strike; the deepest rank with any blows dealt, during contact"
+# role = "held_out"
+
+[[band]]
+scenario = "agincourt-centre"
+metric = "first_volley_m"
+label = "range at which the English archers opened on the French"
+lo = 180
+hi = 280
+source = "Mortimer, 1415 (2009) pp. 436-439, as cited by Wikipedia 'Battle of Agincourt'; Waurin, trans. Hardy, p. 211"
+grade = "C"
+quote = "As cited by Wikipedia, not verified: 'extreme longbow range (approximately 300 yards (270 m))'; Waurin p. 211: 'the English archers ... saw that they were near enough, and began to send their arrows'"
+why = "The English halted at about extreme bowshot and opened; metres, the gap at the first arrow volley"
+role = "held_out"
+
+[[band]]
+scenario = "agincourt-centre"
+metric = "defender_rounds_per_man"
+label = "arrows shot per archer in the slice"
+lo = 24
+hi = 100
+source = "Gesta, ed. Williams, p. 53; arrows carried 60-72 (commonly cited, source not reached)"
+grade = "D"
+quote = "Gesta p. 53: 'Et cum sagittae consumptae fuerant, arreptis securibus, palis, gladiis ... hostes prostraverunt'"
+why = "Archers shot until the arrows were spent: at least one sheaf of 24, at most the 60-72 carried plus some resupply; arrows per archer, over the slice"
+role = "held_out"
+
+[[band]]
+scenario = "agincourt-centre"
+metric = "attacker_kw_share"
+label = "French killed+wounded share in the slice"
+lo = 0.35
+hi = 0.85
+source = "Gesta, ed. Williams, pp. 57-58; Waurin, trans. Hardy, p. 224; Curry and Sumption as cited by Wikipedia"
+grade = "C"
+quote = "Gesta pp. 57-58: 'plusquam mille quingenti milites ... et inter quatuor et quinque millia nobilium aliorum'; Waurin p. 224: 'The number of the slain was ten thousand; of whom it is hoped that about sixteen hundred were varlets'; Curry/Sumption as cited: 'around 6,000 of their fighting men were killed' (not verified)"
+why = "About 5,600-8,400 noble dead, against 10,000-16,000 dismounted French men-at-arms in the first two divisions, plus wounded; share of the slice's attackers, by the collapse (before the prisoner killing)"
+role = "held_out"
+
+[[band]]
+scenario = "agincourt-centre"
+metric = "defender_kw_share"
+label = "English killed+wounded share in the slice"
+lo = 0.005
+hi = 0.15
+source = "Gesta, ed. Williams, p. 58; Waurin, trans. Hardy, p. 214; Barker as cited by Wikipedia"
+grade = "C"
+quote = "Gesta p. 58: 'non reperiebantur caesae in campo ultra novem vel decem personae, praeter ... ducem Eboraci, et dominum Michaelem comitem Suffolciae ... et duos noviter insignitos milites'; Waurin p. 214: 'there died on the spot only about sixteen hundred men of all ranks'; Barker as cited: 'at least 112 Englishmen killed' (not verified)"
+why = "13+ to 1,600 dead out of 6,000-9,000, with wounded; the centre took the main shock; share of the slice's defenders"
+role = "held_out"
+
+[[band]]
+scenario = "agincourt-centre"
+metric = "attacker_defender_losses"
+label = "ratio of French to English losses"
+lo = 4
+hi = 100
+source = "Gesta pp. 57-58; Waurin pp. 214, 224; Barker and Curry as cited by Wikipedia"
+grade = "C"
+quote = "See the two bands above: French dead about 6,000-10,000; English dead 13+ (Gesta) to 1,600 (Waurin); 112 (Barker, as cited)"
+why = "Ratio of the means of men put out of action, French over English, over the slice"
+role = "held_out"
+
+[[band]]
+scenario = "agincourt-centre"
+metric = "attacker_prisoner_share"
+label = "French taken prisoner in the slice"
+lo = 0.03
+hi = 0.3
+source = "Waurin, trans. Hardy, p. 224; Barker (2015) pp. 337, 367-368 as cited by Wikipedia"
+grade = "C"
+quote = "Waurin p. 224: 'of whom there were at least sixteen hundred, all men of note'; Barker as cited: 700-2,200 prisoners (not verified); Gesta p. 55: 'separare vivos a mortuis, proponentes eos servare mancipia redimendos'"
+why = "700-2,200 prisoners against 5,000-8,000 in the vanguard (most taken from the heaps after the collapse); share of the slice's attackers"
+role = "held_out"

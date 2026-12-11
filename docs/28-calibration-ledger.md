@@ -29,13 +29,13 @@ no code is keyed on a scenario's name.)
 | State | Rows |
 |---|---:|
 | general | 47 |
-| sourced | 38 |
-| queued | 43 |
+| sourced | 60 |
+| queued | 44 |
 | suspect | 30 |
-| **total** | **158** |
+| **total** | **181** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 73 of 158.)
+Queued and suspect together: 74 of 181.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -99,7 +99,7 @@ The ten rows most likely to be overfit (ID links to the row below):
 | N23 | `close_order.culminate.spent` 0.26 (only after a recoil) | as N21 | B | 0.06-0.48: Clark ORO-T-289 via HERO 1988 p. C-2 (attacking battalions 7-48 %, mean 26 %; 2-4 days 6 %); docs/42 §6. Clark and HERO reject a fixed threshold: losses one input only | nothing | as N21 | queued |
 | N24 | `close_order.culminate.max_pushes` 3 | as N21 | D | 1-5: Barnes four, Oates five assaults; Peninsula columns seldom came again (memory) | nothing | as N21 | queued |
 | N25 | `close_order.culminate.flank_m` 180, `flank_n` 3 | as N21 | C / D | flank_m 100-300: Oates OR I/27/2 p. 393, "not 200 yards distant" (docs/42 §6.2); flank_n 1-10 estimate | nothing | as N21 | queued |
-| N26 | `[params] WOUND_WILL` (rb-effects `body::pain_handling`, `body::leave_p`; rb-sim kernel `wound_will`, docs/41 §4): pain cuts handling (head/neck 0.9/0.7/0.5, torso 0.9/0.8/0.6, leg 0.95/0.85/0.7 for AIS 1/2/3); a walking man goes back with 0.5/0.8/0.95 | one table | D | Beebe and DeBakey 1952, Wound Ballistics 1962 (incapacitation by region, not fire); Mitchell and Smith 1931 ("remained at duty" a small column); K&S 1965 (A) would set the arm and leg cells (docs/42 §5) | nothing | switch, off in every pack | queued |
+| N26 | `[params] WOUND_WILL` (rb-effects `body::pain_handling`, `body::leave_p`; rb-sim kernel `wound_will`, docs/41 §4): pain cuts handling (head/neck 0.9/0.7/0.5, torso 0.9/0.8/0.6, leg 0.95/0.85/0.7 for AIS 1/2/3); a walking man goes back with 0.5/0.8/0.95 | one table | D | Beebe and DeBakey 1952, Wound Ballistics 1962 (incapacitation by region, not fire); Mitchell and Smith 1931 ("remained at duty" a small column); K&S 1965 (A) would set the arm and leg cells (docs/42 §5) | nothing (measured on raid-1916, lanzerath, bocage, hedgerow, counterattack, 2 runs: toward the raid and Lanzerath bands, none entered; bocage attack 0/2 -> 2/2; docs/41 §4.1) | switch, off in every pack | queued |
 
 ## 4. Fire and gunnery
 
@@ -398,6 +398,51 @@ table to settle (a source for the difference, or one value).
   1916 112, classical 79, 1991 25, 1943-pacific 12), most of them doctrine keys (118, 232, 193,
   199, 35, 43, 15); then 1944's munitions (101) and weapons (47); and the 7 general defaults
   (F1-F2), all D.
+
+### 8f. Agincourt 1415 (E10, docs/46)
+
+Pack `1415` on `classical`; every value set from sources before the first run, none fitted (docs/46 §4).
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| Q1 | `1415` weapons.toml "English war bow": bullet_kg 0.080, muzzle_v 50 m/s (100 J), bc_g1 0.20, calibre 12 mm | 1415 only | B / C (bc derived) | docs/42 §11.1 (WIL, MAG): 50-100 g, 43-62 m/s, 70-135 J; bc from MAG's 21 % energy loss to 250 m | sources, before the first run | 1415 | sourced (inert: rb-effects `SPENT_SPEED` 90 m/s ends every arrow at the bow, docs/46 §5.1) |
+| Q2 | "English war bow" reload_s 10 s, spare 47 (48 arrows), dispersion 10 mrad, battle_zero_m 100 | 1415 only | B (rate) / C (stock) / D | MAG p. 70 5-6 a minute; two sheaves of 24 (as cited); dispersion and zero estimates | sources | 1415 | sourced (dispersion, zero D) |
+| Q3 | `1415` pack.toml `[protection.*]`: plate_breast 0.9 / 175 J, plate_helm 0.9 / 175 J, plate_limbs 0.8 / 55 J, mail_padding 0.9 / 120 J | hoplite items dropped | B (energies, WIL p. 172) / C (mail, as cited) / D (coverage) | WIL: 55/110/175 J at 1/1.5/2 mm mild steel; Williams as cited by Bane 120 J for mail and padding | sources | 1415, worn by every man of the pack (archers too: format limit) | sourced (coverage D); queued: protection per army or role |
+| Q4 | `1415` `[load] equipment_kg` 30 kg | classical 12 | C | Askew 2011 press release: armour 30-50 kg | sources | 1415, every man (archers too) | sourced; queued: load per body |
+| Q5 | `1415` "Lance cut down, poleaxe and sword" reach 2.5 m, 100 J, p_wound 0.08; archers' hand weapon reach 1.2 m, 100 J | dory 2.2 m, 100 J | D | Waurin p. 210 (shortened), Gesta p. 53; energies the pack's thrust carried | none | 1415 | sourced (D) |
+| Q6 | `1415` doctrine england line_ranks 4; english_archers line_ranks 4 (two companies: 8 deep), firing_ranks 4, at_will, fire_at_will_m 220 | hoplite 8, firing 1 | D / B / C | [WP] uncited "four deep"; dossier densities (derived); MAG impact angles; PG 230-250 yd | sources | 1415 | sourced (D for depths) |
+| Q7 | `agincourt-centre` slice 26 m wide, side walls for the neighbours, French start 250 m, stakes as a wire belt 2 m at 0.3 m/s, ground mud | scenario knobs | D | dossier densities; "within bowshot" ~300 yd as cited; Gesta p. 42 (stakes); RSD p. 558 (mud) | none | that scenario | sourced (D: authored geometry) |
+
+### 8g. Darwin Hill, Goose Green 1982 (E8, docs/44)
+
+Pack `1982` on `1973`; every value set from sources before the first run, none fitted (docs/44 §5, claim record in commit 08e0ac3).
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| Z1 | `1982` weapons.toml "L2A3 Sterling": 9 mm, 7.45 g at 390 m/s, 34 rounds, 550 rpm, 3.5 kg; dispersion 1.2 mrad | 1973 Uzi 600 rpm, 32 | C / D | Hogg & Weeks 2000 as commonly published; dispersion as the Uzi | sources | 1982 | sourced |
+| Z2 | `1982` weapons.toml "FN FAP" (FAL 50.41): lmg, 30 rounds, 675 rpm, 6.9 kg, bipod, 0.50 mrad | none | C / D | Hogg & Weeks 2000; one to each Argentine rifle group as commonly published (D) | sources | 1982 | sourced (issue D) |
+| Z3 | `1982` weapons.toml "M72 LAW" + round "66 mm HEAT M72A2": 1.0 kg at 145 m/s, 300 mm, 2.3 kg, zero 200 m | none | C / D (bc, dispersion, fragments) | Jane's Infantry Weapons, Hogg & Weeks as commonly published | sources | 1982 | sourced (inert: an anti-tank weapon fires only at vehicles, docs/44 §6) |
+| Z4 | `1982` doctrine uk: scouts_lead false, scout_team false (parent 1973:israel) | 1973 israel true / true | C | British section of the 1960s-80s: gun group and rifle group, no scouts (as commonly described) | sources | 1982 uk | sourced |
+| Z5 | `1982` org/uk.toml `unit.uk_para_platoon`: HQ 5, 3 sections of 8 (GPMG, 2 LAW), 140 rounds a rifle, 600 a GPMG, 2 grenades | none | C (organisation) / D (counts) | British parachute platoon 1982 as commonly described; LAW "carried in numbers" (docs/43 §5.4) | sources | 1982 | sourced (counts D) |
+| Z6 | `goose-green-darwin-hill` quality presets: A Coy veteran; RI 12 green; RI 25 trained | scenario knobs | D | docs/43 §5.4 (FH "trained and fit regulars"; BAL "personal agotado"; BOTE) | none | that scenario | sourced (D: preset choice) |
+| Z7 | `goose-green-darwin-hill` positions: 22 Argentine positions in four groups, A Coy start at the inlet head, gorse strip (extinction 0.3/m, 1.5 m), water as ground 0.05 | scenario knobs | D | docs/43 §5.3-5.6 (FH, BRA, VC, MC; SRTM) | none | that scenario | sourced (D: authored geometry) |
+
+### 8h. The 1879 pack (E9, docs/45)
+
+Built from sources before the first run of `rorke-first-assaults`; nothing fitted. Everything not
+listed is inherited from 1863 and napoleonic with their rows (N*, C*, the culmination N21-N24).
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| U1 | `1879` weapons `Martini-Henry Mk II`: bullet 31.1 g, v0 401 m/s, dispersion 0.42 mrad, reload 2.4 s, cartridge 50 g | one entry | A (bullet, v0, reload), C (dispersion: our conversion of the figure of merit), D (bc 0.21, cartridge) | TA 1877 pp. 8, 81, 253-255; WTF 1877 p. 47 (docs/42 §12, §17) | sources | 1879 | sourced |
+| U2 | `1879` Martini `barrel_hot_rounds` 32, `barrel_cool_s` 300 (the machine-gun heat rule: hot = stoppages x10, `HOT_STOPPAGE_F`) | one entry | B (32: Albini trial, 9/min for ~3.5 min), D (300 s) | Mayne 1888 pp. 99-101 | sources | 1879 | queued (the heat rule was built for MGs: a hot rifle in the sources is one a man cannot hold, a slower rate, not more jams) |
+| U3 | `1879` Martini `rounds_per_stoppage` 50 | one value | C (Springfield analogue) | Scott 2010 pp. 101-102 (2 % of cases) | sources | 1879 | sourced |
+| U4 | `1879` `Iklwa` reach 1.3 m, interval 1.5 s; p_wound 0.08 and 100 J carried from the bayonet and the dory | one entry | C (reach), D | Peers ('30-in. shaft'); classical pack | sources | 1879 | sourced (reach) / suspect (p_wound, energy: carried) |
+| U5 | `1879` `Trade musket`: the napoleonic Brown Bess's ball, diameter, dispersion (T, Scharnhorst), v0 300 m/s | one entry | A/T (copied), D (v0) | docs/07 §1.1-1.2; docs/42 §12 | napoleonic's trials | 1879 | sourced (a copy of a sourced entry) |
+| U6 | `[doctrine.britain.close_order]` `fire_control` volley, `first_volley_m` 549, `volley_wait_s` 20, `close_fire_m` 274; `max_range_m.rifle` 1280 | 1863 union: at will, 150 m | C | Field Exercise 1884 as quoted by Knight ('At 600 yards ... on a thicker line with 3 paces intervals'); Mayne 1888 (sight 1,400 yd) | sources (a doctrine, not the vignette; the band on first_volley_m is held out) | 1879 | sourced |
+| U7 | `[doctrine.zulu.close_order]` `charge_pace_m` 600, `fire_at_will_m` 366 | confederate: 0 m, 150 m | A | Chard 1879 ('advanced at a run'; the ledge 'about 400 yards') | sources | 1879 | sourced |
+| U8 | `1879` org: barricade sections of 8 rifles under 2 leaders; iNdluyengwe 600; uThulwana/uDloko 400 (the cut); 100 with trade muskets, 20 rounds | per table | A (600, ~100 guns), D (splits, the 400, rounds) | Chard 1879; Smith; docs/43 §1.4 | sources | rorke-first-assaults | sourced / suspect (the 400) |
+| U9 | `rorke-first-assaults` ground: Chard's plan laid on the hospital site at axis 093 deg; mealie walls 1.2 x 0.8 m earth, biscuit boxes 0.8 m timber, buildings 3 m stone rings without openings, rock step 1.5 m as a height formula | scenario | A (4 ft), D (the rest) | NFO plan facing p. 45; CHA; docs/43 §1.3 | sources | that scenario | sourced (scenario fact) |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 

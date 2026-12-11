@@ -1,0 +1,9 @@
+# Doctrine of the French first division on foot, 1415: the classical pack's hoplite drill (parent),
+# the advance at a walk in a deep body. Nothing stated here: no source reached gives a French
+# drill of 1415 that differs from the parent's in a number the format reads. The heads held down
+# against the arrows (Waurin p. 211) and the convergence on the banners (Gesta p. 53) are not
+# doctrine keys (docs/46 §5); the depth is the formed body's (org/armies.toml).
+
+[doctrine.france]
+parent = "classical:hoplite"
+name = "French men-at-arms on foot, 1415"

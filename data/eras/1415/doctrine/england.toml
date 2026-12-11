@@ -1,0 +1,28 @@
+# Doctrines of the English in the slice: the men-at-arms at the banners (`england`) and the
+# archers beside them (`english_archers`), both the classical pack's hoplite drill (parent) with
+# only what a source gives for 1415. What the parent says that is not English of 1415 (the pace,
+# the intervals of two cubits, the culmination table of napoleonic) stays the parent's: no source
+# reached gives these men's own (docs/46 §3).
+
+[doctrine.england]
+parent = "classical:hoplite"
+name = "English men-at-arms on foot, 1415"
+
+[doctrine.england.close_order]
+line_ranks = { value = 4, unit = "ranks", grade = "D", source = "'placed shoulder to shoulder four deep' ([WP], uncited, not verified: docs/43 §2.6); 300-500 men on ~100 m gives 3-5 (docs/43 §2.4)" }
+
+[doctrine.english_archers]
+parent = "classical:hoplite"
+name = "English archers, 1415"
+
+# The archers' wedge: two companies of four, one behind the other, eight deep. Every rank shoots:
+# the arrow goes up and over the men in front at every range of the slice (impact angles 11 deg at
+# 100 m, 27 deg at 200 m: MAG Table 1, B), so no rank is masked as a musket's is. They shoot at will
+# from the moment the French are within bowshot: 'saw that they were near enough, and began to send
+# their arrows' (Waurin p. 211); the war arrow's range 230-250 yd (PG 1907, C; 250 m for a 96 g
+# arrow, MAG, B): 220 m taken.
+[doctrine.english_archers.close_order]
+line_ranks = { value = 4, unit = "ranks", grade = "D", source = "a wedge of 8-14 deep (400-700 on 50 m, docs/43 §2.4, derived D) dressed as two companies of four (org/armies.toml)" }
+firing_ranks = { value = 4, unit = "ranks", grade = "B", source = "every rank of a company shoots over the men in front (the arc: MAG Table 1 impact angles, B)" }
+fire_control = "at_will"
+fire_at_will_m = { value = 220.0, unit = "m", grade = "C", source = "'not farther than from 230 to 250 yards' with war arrows (Payne-Gallwey 1907, C); 250 m for a 96 g arrow from 150 lbf (MAG p. 74, B); Waurin p. 211 'near enough': 220 m (240 yd)" }

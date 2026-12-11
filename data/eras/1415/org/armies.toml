@@ -1,0 +1,99 @@
+# The armies and formed bodies of the 1415 pack (rb-data `formed`, docs/29 §3): the slice of the
+# English centre at its banners and the French first division coming on to it (docs/43 §2.1,
+# docs/46 §2). Each body is a battalion of the formed-body schema: a staff (the schema needs one),
+# companies, each an officer at the right of its front rank and its rank and file. Strengths are
+# the dossier's ranges cut to a slice 24 m wide (docs/46 §2: 150 m / 6.25): men-at-arms 300-500 on
+# the centre's ~100 m, archers 400-700 on the two 25 m strips beside it, French 1,700-2,700 on
+# 100-150 m (docs/43 §2.4, D: a third of each force, derived by B3).
+
+[army.england]
+name = "England: the King's battle (men-at-arms on foot)"
+doctrine = "england"
+grenade = ""
+smoke = ""
+
+# The archers fight on the English side with a drill of their own (an ally army: rb-data
+# `org::allies`), so that their depth and their shooting differ from the men-at-arms'.
+[army.english_archers]
+name = "England: archers"
+doctrine = "english_archers"
+side = "england"
+grenade = ""
+smoke = ""
+
+[army.france]
+name = "France: the first division (vanguard), men-at-arms on foot"
+doctrine = "france"
+grenade = ""
+smoke = ""
+
+# The centre's men-at-arms in the slice, at the King's banners: 16 m of front, four deep (doctrine
+# england): 17 files of 4 = 68 and an officer. Dossier: 300-500 on 75-125 m, i.e. 3-5 a metre.
+[formed.english_centre]
+army = "england"
+name = "King's battle"
+source = "docs/43 §2.4: men-at-arms 300-500 on ~100 m, four deep ([WP], not verified, D); cut to 16 m (docs/46 §2)"
+weapon = "Lance cut down, poleaxe and sword"
+spare = 0
+staff = ["PlatoonLeader"]
+companies = ["at the banners"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 68
+names = { PlatoonLeader = "Knight banneret", Rifleman = "Man-at-arms" }
+staff_names = { PlatoonLeader = "Knight banneret" }
+
+# The inner edge of an archers' wedge beside the centre, one on each side: 4 m of front, eight
+# deep as two companies of four one behind the other (doctrine english_archers). Dossier: 400-700
+# on the two 25 m strips, 8-14 a metre; 4 m x 8 = 32 each, 64 in the slice: the low end.
+# Arrows: two sheaves of 24, 48 a man (C as cited, docs/42 §11.1: 'the archers planted their two
+# sheaves of 24 arrows'; 60-72 in the battle line, B as cited): one nocked and 47 spare.
+[formed.archers_left]
+army = "english_archers"
+name = "Archers (left of the centre)"
+source = "docs/43 §2.4 and §2.7: archers between the battles (Gesta p. 50 'cuneos'), 400-700 in the slice's 50 m; cut to 4 m (docs/46 §2)"
+weapon = "English war bow"
+spare = 47
+staff = ["PlatoonLeader"]
+companies = ["front", "rear"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 16
+names = { PlatoonLeader = "Vintenar", Rifleman = "Archer" }
+staff_names = { PlatoonLeader = "Centenar" }
+
+[formed.archers_right]
+army = "english_archers"
+name = "Archers (right of the centre)"
+source = "as archers_left"
+weapon = "English war bow"
+spare = 47
+staff = ["PlatoonLeader"]
+companies = ["front", "rear"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 16
+names = { PlatoonLeader = "Vintenar", Rifleman = "Archer" }
+staff_names = { PlatoonLeader = "Centenar" }
+
+# The third of the French vanguard that made for the King's banners, on the slice's 24 m: 26 files,
+# sixteen deep as two companies of eight (the classical depth, kept) one behind the other = 416.
+# Dossier: 1,700-2,700 on 100-150 m, 11-27 a metre: 24 m x 17 = 416. 'So closely pressed one
+# against another that none of them could lift their arms to strike' (Waurin p. 211).
+[formed.french_vanguard]
+army = "france"
+name = "French vanguard (the column on the King's banners)"
+source = "docs/43 §2.4: 5,000-8,000 dismounted men-at-arms (RSD p. 561; Waurin p. 205), a third at each banner point; cut to 24 m (docs/46 §2)"
+weapon = "Lance cut down, poleaxe and sword"
+spare = 0
+staff = ["PlatoonLeader"]
+companies = ["first", "second"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 208
+names = { PlatoonLeader = "Knight banneret", Rifleman = "Man-at-arms" }
+staff_names = { PlatoonLeader = "Constable's lieutenant" }

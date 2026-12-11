@@ -1,0 +1,157 @@
+# agincourt-centre: Agincourt, 25 October 1415 (Julian): the French first division on foot against
+# the English centre at the King's banners, a slice 26 m wide (docs/46; dossier docs/43 §2).
+#
+# What and when: from the French vanguard's advance at bowshot (about 10:00-11:00 local, after the
+# English had come forward and the mounted wings had failed: docs/43 §2.5) to the collapse of the
+# first division, half an hour to three hours later (RSD p. 560; Gesta p. 55). The English stand:
+# 68 men-at-arms four deep at the banners, 32 archers eight deep on each side of them behind their
+# stakes; 416 French men-at-arms come on sixteen deep from 250 m. The outcome the sources give: the
+# French vanguard fails, the English are pushed back about a lance's length and regain the ground,
+# the front ranks fall and heaps rise higher than a man, the division breaks. Plausibility, not
+# re-enactment (docs/12 §1): nothing here scripts the recoil, the heaps or the outcome.
+#
+# Sources (grades): [Gesta] Gesta Henrici Quinti ed. Williams 1850 pp. 42, 49-58 (A); [Waurin]
+# trans. Hardy 1887 vol. 2 pp. 202-225 (A); [RSD] ed. Bellaguet vol. 5 pp. 558-563 (B); [WIL],
+# [MAG], [JHD], [PG] for the bow and the plate (docs/42 §11, B/C). Held back to test the result:
+# every band of validation.toml (docs/panel/claims-next.toml, written blind by B3).
+#
+# Ground: authored, not real elevation. The field is flat open arable on the loess plateau
+# (docs/43 §2.3: 'a fine field of young corn', Waurin p. 202; 'newly worked with coulter and
+# ploughshare', RSD p. 558): level ground, no cover, nothing for 30 m SRTM to add on a slice 26 m
+# wide. The two woods that narrowed the field (0.8-1.05 km apart today) lie far outside the slice;
+# what they did to the press is stood for by the slice's two side walls (below).
+#
+# Abstracted (each D unless said): the slice is 26 m of the ~150 m the dossier names (cost: about
+# 560 men; docs/46 §2), its sides closed by walls that stand for the neighbouring French columns and
+# English line (the men of the slice cannot spread sideways, as they could not on the field; a
+# periodic edge would be better: not in the format); the English advance, the mounted wings, the
+# French archers and crossbowmen (who did not shoot: Waurin p. 210), the second division, the
+# prisoners' killing: all outside the slice. Mud: `[weather] ground = "mud"`, the format's only
+# muddy state (foot speed x 0.65, rb-sim weather `MUD_FOOT_F`, D), for 'above the ankles in mud'
+# (RSD p. 558); no depth, no extra effort, no falls (docs/46 §5).
+#
+# Claims table and claim record: docs/46-agincourt-1415.md, frozen before the first run on 2026-12-11.
+name = "agincourt-centre"
+order = 10
+status = "wip"
+title = "Agincourt: the centre at the banners"
+subtitle = "Agincourt · 25 October 1415 · 68 English men-at-arms and 64 archers against 416 French men-at-arms"
+section = "history"
+group = "1415"
+summary = "The French first division on foot against the English centre at the King's banners, a slice 26 m wide: arrows against plate, mud, the press"
+wind = [0, 0]
+light = "day"
+# The sun of the place and hour (docs/43 §2.3: azimuth 139-168 deg, 15-24 deg up at 09-11 LMT; the
+# French advancing south faced it). Gregorian 3 November 1415 = Julian 25 October; 10:15 UT is
+# about 10:23 local mean time at 2.14 E. Map y is north (the field's axis is ~355 deg true).
+sun = { lat = 50.4565, lon = 2.141, date = "1415-11-03", time = "10:15", utc_offset_h = 0, north_deg = 0 }
+
+[weather]
+rain_mm_h = 0.0
+ground = "mud"
+
+[gallery]
+limit_s = 3600
+seeds = 1
+
+[map]
+size_m = [44, 330]
+cell_m = 2
+relief = "open_field"
+height = "0"
+
+# The slice's sides: the neighbours' press, as walls nobody climbs (authored, D; docs/46 §2).
+[[map.wall]]
+label = "west edge of the slice (the neighbouring line and columns)"
+from = [9, 0]
+to = [9, 330]
+height_m = 3.0
+thickness_m = 0.4
+material = "earth"
+
+[[map.wall]]
+label = "east edge of the slice (the neighbouring line and columns)"
+from = [35, 0]
+to = [35, 330]
+height_m = 3.0
+thickness_m = 0.4
+material = "earth"
+
+# The stakes before the archers (Gesta p. 42: one per archer, six feet, sharpened both ends, set
+# sloping at the enemy above a man's mid-height, before the archers and staggered behind; Waurin
+# p. 212: 'little hold in such soft ground'). As a belt men thread slowly (a wire belt without a
+# kind: it slows movement, not sight or fire). Depth 2 m: the front rank's stakes and the
+# staggered row behind (D); 0.3 m/s to thread it (D: a man picking his way between stakes ~1 m
+# apart; no source). A horse obstacle above all: horses are outside the slice.
+[[map.wire]]
+label = "stakes before the left archers"
+from = [9, 42]
+to = [14, 42]
+depth_m = 2
+pass_speed_mps = 0.3
+
+[[map.wire]]
+label = "stakes before the right archers"
+from = [30, 42]
+to = [35, 42]
+depth_m = 2
+pass_speed_mps = 0.3
+
+[points]
+objective = [22, 40]
+
+# The English: the men-at-arms at the banners in the middle, the archers each side, fronts on y = 40.
+[[force]]
+label = "King's battle (men-at-arms at the banners)"
+formed = "english_centre"
+at = [22, 40]
+facing = "north"
+order = { task = "defend" }
+
+[[force]]
+label = "Archers left of the centre"
+formed = "archers_left"
+per_row = 1
+at = [11.5, 40]
+facing = "north"
+order = { task = "defend" }
+
+[[force]]
+label = "Archers right of the centre"
+formed = "archers_right"
+per_row = 1
+at = [32.5, 40]
+facing = "north"
+order = { task = "defend" }
+
+# The French column, its front 250 m from the English line: the English had halted 'within
+# bowshot' (Waurin p. 211; about 300 yd, Mortimer as cited, C) and the vanguard came on from where
+# it stood (docs/43 §2.5); 250 m taken (D). Two companies of eight ranks one behind the other.
+[[force]]
+label = "French vanguard (the column on the King's banners)"
+formed = "french_vanguard"
+per_row = 1
+at = [22, 290]
+facing = "south"
+order = { task = "assault", to_y = 40 }
+
+[outcome]
+kind = "attack"
+attacker = "france"
+objective = "objective"
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.4 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.4 }
+
+[[outcome.end]]
+result = "time_limit"
+after_s = 3600
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true
