@@ -37,44 +37,57 @@ quote = "VC: 'the Battalion advance, which, by now held up for over an hour and 
 why = "The company stalled in the gully under fire but held it as a firm base; it never ran. Share of runs in which A Coy breaks."
 role = "held_out"
 
-# new_metric: no metric measures this yet (docs/44 §6)
-# [[band]]
-# scenario = "goose-green-darwin-hill"
-# metric = "attack_stall_s"
-# label = "time pinned in the gully before the restart"
-# lo = 3600
-# hi = 10800
-# source = "VC citation p. 12831; Bradbeer (2019) pp. 52-53; Farrar-Hockley, Paradata 2025"
-# grade = "B"
-# quote = "VC: 'held up for over an hour'. Bradbeer p. 52: 'Eager to break the deadlock between the two forces which had now lasted more than two and a half hours'. Bradbeer p. 53 (Keeble's view): 'A Company had been stopped and pinned down for more than ninety minutes'. Farrar-Hockley: 'after something approaching three hours fighting' (https://paradata.org.uk/content/4664385)."
-# why = "Seconds from the lead platoons going to ground (~first light) to the restart (Jones's charge and the LAWs): sources give 1 h to ~3 h. Later readings of 5-6 h (WP 13:13 if local) are excluded as clock confusion (see docs §5.7)."
-# role = "held_out"
+# Was a comment (new_metric) until T2's event metrics (docs/38 §13.4 row for `attack_stall_s`); range, source and role unchanged.
+[[band]]
+scenario = "goose-green-darwin-hill"
+metric = "stall_s"
+side = "attacker"
+to = "enemy"
+advance_m = 25
+min_s = 600
+label = "time pinned in the gully before the restart"
+lo = 3600
+hi = 10800
+source = "VC citation p. 12831; Bradbeer (2019) pp. 52-53; Farrar-Hockley, Paradata 2025"
+grade = "B"
+quote = "VC: 'held up for over an hour'. Bradbeer p. 52: 'Eager to break the deadlock between the two forces which had now lasted more than two and a half hours'. Bradbeer p. 53 (Keeble's view): 'A Company had been stopped and pinned down for more than ninety minutes'. Farrar-Hockley: 'after something approaching three hours fighting' (https://paradata.org.uk/content/4664385)."
+why = "Seconds from the lead platoons going to ground (~first light) to the restart (Jones's charge and the LAWs): sources give 1 h to ~3 h. Later readings of 5-6 h (WP 13:13 if local) are excluded as clock confusion (see docs §5.7)."
+role = "held_out"
 
-# new_metric: no metric measures this yet (docs/44 §6)
-# [[band]]
-# scenario = "goose-green-darwin-hill"
-# metric = "halt_gap_m"
-# label = "gap to the defending trenches while pinned"
-# lo = 90
-# hi = 500
-# source = "Bradbeer (2019) p. 48; Farrar-Hockley, Paradata 2025"
-# grade = "C"
-# quote = "Bradbeer p. 48: 'His lead two platoons were crossing open ground approximately 500 meters from Darwin Hill when they were caught in the open by heavy machine-gun, mortar, and artillery fire'. Farrar-Hockley: 'we quickly came under withering fire from the nearest trenches 90 to 100 metres away.'"
-# why = "Metres between the lead attackers and the nearest occupied trench during the stall: ~500 m when first caught, 90-100 m late in the stall near the crest."
-# role = "held_out"
+# Was a comment (new_metric) until T2's event metrics (docs/38 §13.4 row for `halt_gap_m`); range, source and role unchanged.
+[[band]]
+scenario = "goose-green-darwin-hill"
+metric = "distance_m"
+side = "attacker"
+to = "enemy"
+over = "mean"
+after = { event = "stall_start", side = "attacker", min_s = 600 }
+before = { event = "stall_end", side = "attacker", min_s = 600 }
+label = "gap to the defending trenches while pinned"
+lo = 90
+hi = 500
+source = "Bradbeer (2019) p. 48; Farrar-Hockley, Paradata 2025"
+grade = "C"
+quote = "Bradbeer p. 48: 'His lead two platoons were crossing open ground approximately 500 meters from Darwin Hill when they were caught in the open by heavy machine-gun, mortar, and artillery fire'. Farrar-Hockley: 'we quickly came under withering fire from the nearest trenches 90 to 100 metres away.'"
+why = "Metres between the lead attackers and the nearest occupied trench during the stall: ~500 m when first caught, 90-100 m late in the stall near the crest."
+role = "held_out"
 
-# new_metric: no metric measures this yet (docs/44 §6)
-# [[band]]
-# scenario = "goose-green-darwin-hill"
-# metric = "restart_to_surrender_s"
-# label = "from the restart to the white flags"
-# lo = 300
-# hi = 1800
-# source = "Farrar-Hockley, Paradata 2025; Bradbeer (2019) pp. 52-53; VC citation p. 12831"
-# grade = "C"
-# quote = "Farrar-Hockley: 'Within twenty minutes, white flags appeared, a combination of hand-held light anti-tank weapons and machine guns finally proving decisive.' Bradbeer p. 53: 'Abols scored two direct hits; moments later, a number of Argentinian soldiers emerged from the trenches with their hands in the air.' VC: 'A short time later a company of the Battalion attacked the enemy, who quickly surrendered.'"
-# why = "Seconds from the restart (close assault with LAWs and GPMGs on the key trenches) to the first surrender of the position: 'moments' to ~20 min."
-# role = "held_out"
+# Was a comment (new_metric) until T2's event metrics (docs/38 §13.4 row for `restart_to_surrender_s`); range, source and role unchanged.
+[[band]]
+scenario = "goose-green-darwin-hill"
+metric = "event_time"
+event = "surrendered"
+side = "defender"
+after = { event = "stall_end", side = "attacker", min_s = 600 }
+since = { event = "stall_end", side = "attacker", min_s = 600 }
+label = "from the restart to the white flags"
+lo = 300
+hi = 1800
+source = "Farrar-Hockley, Paradata 2025; Bradbeer (2019) pp. 52-53; VC citation p. 12831"
+grade = "C"
+quote = "Farrar-Hockley: 'Within twenty minutes, white flags appeared, a combination of hand-held light anti-tank weapons and machine guns finally proving decisive.' Bradbeer p. 53: 'Abols scored two direct hits; moments later, a number of Argentinian soldiers emerged from the trenches with their hands in the air.' VC: 'A short time later a company of the Battalion attacked the enemy, who quickly surrendered.'"
+why = "Seconds from the restart (close assault with LAWs and GPMGs on the key trenches) to the first surrender of the position: 'moments' to ~20 min."
+role = "held_out"
 
 [[band]]
 scenario = "goose-green-darwin-hill"
@@ -148,18 +161,20 @@ quote = "Farrar-Hockley: '92 Argentine soldiers'; '18 dead'; 'The enemy were sur
 why = "Upper bound 92 - 18 = 74 (FH's own numbers); lower bound allows withdrawals to the second line (WP-es: Manresa ordered a withdrawal, not verified). The brief's ~76 is unverified."
 role = "held_out"
 
-# new_metric: no metric measures this yet (docs/44 §6)
-# [[band]]
-# scenario = "goose-green-darwin-hill"
-# metric = "lead_rush_trenches_taken"
-# label = "trenches taken in the first rush at the gully base"
-# lo = 4
-# hi = 9
-# source = "Farrar-Hockley, Paradata 2025; Bradbeer (2019) p. 51"
-# grade = "D"
-# quote = "Farrar-Hockley: 'The immediate action of the leading sections had been to take six or seven trenches at the base of the gully in short order.' Bradbeer p. 51 (quoting Bilton and Kosminsky): 'A Company's attack started floundering after they cleared up the Argentine first platoon position.'"
-# why = "Count of defending trenches cleared before the stall set in (of 11-20 on the hill: VC 'at least eleven trenches', MC 'some twenty well sited strong points')."
-# role = "held_out"
+# Was a comment (new_metric) until T2's event metrics (docs/38 §13.4 row for `lead_rush_trenches_taken`); range, source and role unchanged.
+[[band]]
+scenario = "goose-green-darwin-hill"
+metric = "units_lost"
+side = "defender"
+at = { event = "stall_start", side = "attacker", stall = "first", min_s = 600 }
+label = "trenches taken in the first rush at the gully base"
+lo = 4
+hi = 9
+source = "Farrar-Hockley, Paradata 2025; Bradbeer (2019) p. 51"
+grade = "D"
+quote = "Farrar-Hockley: 'The immediate action of the leading sections had been to take six or seven trenches at the base of the gully in short order.' Bradbeer p. 51 (quoting Bilton and Kosminsky): 'A Company's attack started floundering after they cleared up the Argentine first platoon position.'"
+why = "Count of defending trenches cleared before the stall set in (of 11-20 on the hill: VC 'at least eleven trenches', MC 'some twenty well sited strong points')."
+role = "held_out"
 
 # new_metric: no metric measures this yet (docs/44 §6)
 # NOTE (E8): the 81 mm are not on the map (only a timetable of area fire exists, so running
