@@ -1,0 +1,641 @@
+#!/usr/bin/env python3
+"""tools/osm-crop: land cover for a scenario map from OpenStreetMap, as a TOML fragment of [map] entries.
+
+    python3 -I tools/osm-crop --lat 39.7915 --lon -77.2368 --width-m 1200 --depth-m 1000 [--rotation-deg 0] \\
+        [--source overpass|osm-api | --input saved.osm] [--save raw.osm] --out cover.toml [--png cover.png --terrain T.toml]
+
+The window is the one tools/dem-crop cuts (same --lat/--lon centre, --width-m, --depth-m,
+--rotation-deg; map [0, 0] at its south-west corner, x east and y north at rotation 0), so the
+fragment lands on the scenario's elevation file. Paste the fragment's entries under the
+scenario's [map] (they are [[map.vegetation]] and [[map.wall]] tables; docs/11 §2).
+
+What it writes (every entry grade D, labelled with its OSM id):
+  woods (natural=wood, landuse=forest)    vegetation, kind forest, 15 m, extinction 0.12
+  scrub, heath                            vegetation, kind brush, 2.5 m, extinction 0.05
+  orchards; vineyards                     vegetation, kind orchard 5 m 0.05; plantation 1.8 m 0.10
+  roads and tracks (highway=*)            vegetation corridors, kind road (paved) or track, OSM width
+                                          or 6/5/3 m by class (footpaths only with --paths)
+  buildings                               stone walls round the outline, 6 m high (or the height /
+                                          building:levels tags), building:material when given
+  hedges; stone walls (barrier=wall,
+    fence_type=dry_stone)                 walls of material hedge (2 m, 1.5 thick); stone (1.0, 0.6)
+  water areas, rivers                     vegetation kind open, ground 0.05 (as la-fiere's Merderet:
+                                          there is no water model; nothing blocks sight or fire)
+  streams, ditches, fences, fields        listed as comments only (sub-cell, or no model)
+Areas are written as point-in-polygon formulas (crossing parity over every ring, holes included,
+behind a bounding-box test), simplified to --simplify m (default 3); areas under --min-area m2
+(default 300) are dropped.
+
+Modern land cover is not the land cover of the battle's date. The fragment's header says so and
+every entry needs the author's review against period maps and accounts: delete what was not
+there, move what moved, add what is gone (woods felled or grown, roads built, villages grown).
+
+Sources: Overpass API (default; one bounding-box query; public servers are often at capacity:
+then retry later, or --source osm-api for a small window, the OSM editing API's /map call, at
+most 0.25 square degrees and 50,000 nodes; use it sparingly), or --input FILE: OSM XML saved
+from either (e.g. by --save, or an overpass-turbo export). Data (c) OpenStreetMap contributors,
+ODbL 1.0: the attribution line is written into the fragment. Downloaded data is untrusted: run
+with `python3 -I`; XML is parsed by expat (no external entities, entity expansion limited).
+"""
+import argparse
+import datetime
+import math
+import os
+import struct
+import sys
+import tomllib
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+import zlib
+
+A, F = 6378137.0, 1 / 298.257223563
+E2 = F * (2 - F)
+UA = "rb-osm-crop/1 (terrain tool)"
+OVERPASS = "https://overpass-api.de/api/interpreter"
+OSM_API = "https://api.openstreetmap.org/api/0.6/map"
+MAX_BYTES = 64 << 20
+ATTRIBUTION = "Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)"
+
+
+def radii(lat):
+    s = math.sin(math.radians(lat))
+    w = 1 - E2 * s * s
+    return A * (1 - E2) / w ** 1.5, A / math.sqrt(w)
+
+
+class Frame:
+    """dem-crop's projection: equirectangular tangent plane about the centre, map +y at a bearing."""
+
+    def __init__(self, a):
+        self.lat, self.lon = a.lat, a.lon
+        rm, rn = radii(a.lat)
+        self.rm, self.rp = rm, rn * math.cos(math.radians(a.lat))
+        th = math.radians(a.rotation_deg)
+        self.ct, self.st = math.cos(th), math.sin(th)
+        self.cx, self.cy = a.width_m / 2, a.depth_m / 2
+        self.w, self.d = a.width_m, a.depth_m
+
+    def geo(self, x, y):
+        dx, dy = x - self.cx, y - self.cy
+        e, n = dx * self.ct + dy * self.st, -dx * self.st + dy * self.ct
+        return self.lat + math.degrees(n / self.rm), self.lon + math.degrees(e / self.rp)
+
+    def xy(self, lat, lon):
+        n, e = math.radians(lat - self.lat) * self.rm, math.radians(lon - self.lon) * self.rp
+        return self.cx + e * self.ct - n * self.st, self.cy + e * self.st + n * self.ct
+
+    def bbox(self, margin=60.0):
+        pts = [self.geo(x, y) for x in (-margin, self.w + margin) for y in (-margin, self.d + margin)]
+        return min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)
+
+
+# ---------------------------------------------------------------------------------------------
+# Download and parse
+
+
+def fetch(a, fr):
+    s, w, n, e = fr.bbox()
+    if a.source == "overpass":
+        q = (f"[out:xml][timeout:90][bbox:{s:.6f},{w:.6f},{n:.6f},{e:.6f}];"
+             "(way[natural~\"^(wood|scrub|heath|water)$\"];way[landuse~\"^(forest|orchard|vineyard|farmland|meadow|reservoir|basin)$\"];"
+             "way[building];way[highway];way[waterway];way[barrier~\"^(hedge|wall|fence|retaining_wall)$\"];"
+             "relation[type=multipolygon][natural~\"^(wood|scrub|heath|water)$\"];relation[type=multipolygon][landuse~\"^(forest|orchard|vineyard)$\"];"
+             "relation[type=multipolygon][building];);(._;>;);out body qt;")
+        req = urllib.request.Request(OVERPASS, data=urllib.parse.urlencode({"data": q}).encode(), headers={"User-Agent": UA})
+    else:
+        if (n - s) * (e - w) > 0.25:
+            sys.exit("osm-crop: the window is over 0.25 square degrees: too large for the OSM API")
+        req = urllib.request.Request(f"{OSM_API}?bbox={w:.6f},{s:.6f},{e:.6f},{n:.6f}", headers={"User-Agent": UA})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            body = r.read(MAX_BYTES + 1)
+    except urllib.error.HTTPError as err:
+        hint = " (the public Overpass servers are often at capacity: retry in a few minutes, or --source osm-api for a small window)" if err.code in (429, 502, 503, 504) else ""
+        sys.exit(f"osm-crop: {req.full_url.split('?')[0]}: HTTP {err.code}{hint}")
+    except (urllib.error.URLError, OSError) as err:
+        sys.exit(f"osm-crop: {req.full_url.split('?')[0]}: {err}")
+    if len(body) > MAX_BYTES:
+        sys.exit(f"osm-crop: more than {MAX_BYTES >> 20} MB: make the window smaller")
+    if not body.lstrip().startswith(b"<?xml") and not body.lstrip().startswith(b"<osm"):
+        sys.exit("osm-crop: the server's answer is not OSM XML: " + body[:200].decode("utf-8", "replace"))
+    return body
+
+
+def parse(body):
+    try:
+        root = ET.fromstring(body)
+    except ET.ParseError as e:
+        sys.exit(f"osm-crop: not OSM XML ({e})")
+    if root.tag != "osm":
+        sys.exit("osm-crop: not OSM XML (no <osm> root)")
+    nodes, ways, rels = {}, {}, {}
+    for el in root:
+        tags = {t.get("k"): t.get("v") for t in el.findall("tag")}
+        try:
+            if el.tag == "node":
+                nodes[el.get("id")] = (float(el.get("lat")), float(el.get("lon")))
+            elif el.tag == "way":
+                ways[el.get("id")] = ([nd.get("ref") for nd in el.findall("nd")], tags)
+            elif el.tag == "relation":
+                rels[el.get("id")] = ([(m.get("type"), m.get("ref"), m.get("role")) for m in el.findall("member")], tags)
+        except (TypeError, ValueError):
+            continue
+    return nodes, ways, rels
+
+
+# ---------------------------------------------------------------------------------------------
+# Geometry
+
+
+def clip_poly(ring, w, d):
+    """Sutherland-Hodgman against [0, w] x [0, d]."""
+    for axis, lim, keep_lo in ((0, 0.0, False), (0, w, True), (1, 0.0, False), (1, d, True)):
+        inside = (lambda p: p[axis] <= lim) if keep_lo else (lambda p: p[axis] >= lim)
+        out = []
+        for k in range(len(ring)):
+            p, q = ring[k - 1], ring[k]
+            if inside(q):
+                if not inside(p):
+                    out.append(cut(p, q, axis, lim))
+                out.append(q)
+            elif inside(p):
+                out.append(cut(p, q, axis, lim))
+        ring = out
+        if not ring:
+            break
+    return ring
+
+
+def cut(p, q, axis, lim):
+    t = (lim - p[axis]) / (q[axis] - p[axis])
+    return (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+
+
+def clip_line(line, w, d):
+    """A polyline cut to the window: a list of polylines (Liang-Barsky per segment)."""
+    parts, cur = [], []
+    for p, q in zip(line, line[1:]):
+        t0, t1 = 0.0, 1.0
+        dx, dy = q[0] - p[0], q[1] - p[1]
+        ok = True
+        for pp, qq in ((-dx, p[0]), (dx, w - p[0]), (-dy, p[1]), (dy, d - p[1])):
+            if pp == 0:
+                if qq < 0:
+                    ok = False
+                    break
+                continue
+            r = qq / pp
+            if pp < 0:
+                t0 = max(t0, r)
+            else:
+                t1 = min(t1, r)
+        if not ok or t0 > t1:
+            if len(cur) > 1:
+                parts.append(cur)
+            cur = []
+            continue
+        a, b = (p[0] + dx * t0, p[1] + dy * t0), (p[0] + dx * t1, p[1] + dy * t1)
+        if cur and math.dist(cur[-1], a) < 1e-6:
+            cur.append(b)
+        else:
+            if len(cur) > 1:
+                parts.append(cur)
+            cur = [a, b]
+        if t1 < 1.0:
+            parts.append(cur)
+            cur = []
+    if len(cur) > 1:
+        parts.append(cur)
+    return parts
+
+
+def simplify(pts, tol):
+    """Douglas-Peucker."""
+    if len(pts) < 3 or tol <= 0:
+        return pts
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        i, j = stack.pop()
+        (ax, ay), (bx, by) = pts[i], pts[j]
+        L = math.hypot(bx - ax, by - ay)
+        best, bk = -1.0, -1
+        for k in range(i + 1, j):
+            px, py = pts[k]
+            dd = abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / L if L > 0 else math.hypot(px - ax, py - ay)
+            if dd > best:
+                best, bk = dd, k
+        if best > tol:
+            keep[bk] = True
+            stack += [(i, bk), (bk, j)]
+    return [p for p, k in zip(pts, keep) if k]
+
+
+def area(ring):
+    return abs(sum(ring[k - 1][0] * ring[k][1] - ring[k][0] * ring[k - 1][1] for k in range(len(ring)))) / 2
+
+
+def length(line):
+    return sum(math.dist(p, q) for p, q in zip(line, line[1:]))
+
+
+def stitch(segs):
+    """Join open ways (lists of node ids) into closed rings by their ends."""
+    segs = [list(s) for s in segs if len(s) > 1]
+    rings = []
+    while segs:
+        cur = segs.pop(0)
+        changed = True
+        while cur[0] != cur[-1] and changed:
+            changed = False
+            for k, s in enumerate(segs):
+                if s[0] == cur[-1]:
+                    cur += s[1:]
+                elif s[-1] == cur[-1]:
+                    cur += s[::-1][1:]
+                elif s[-1] == cur[0]:
+                    cur = s + cur[1:]
+                elif s[0] == cur[0]:
+                    cur = s[::-1] + cur[1:]
+                else:
+                    continue
+                segs.pop(k)
+                changed = True
+                break
+        if cur[0] == cur[-1]:
+            rings.append(cur)
+    return rings
+
+
+def f1(v):
+    r = round(v, 1)
+    return str(int(r)) if r == int(r) else f"{r:.1f}"
+
+
+def poly_formula(rings):
+    """Inside any ring by crossing parity (holes are rings too), behind a bounding box."""
+    xs = [p[0] for r in rings for p in r]
+    ys = [p[1] for r in rings for p in r]
+    terms = []
+    for r in rings:
+        for k in range(len(r)):
+            (xa, ya), (xb, yb) = r[k - 1], r[k]
+            ya, yb, xa, xb = round(ya, 1), round(yb, 1), round(xa, 1), round(xb, 1)
+            if ya == yb:
+                continue
+            lo, hi = min(ya, yb), max(ya, yb)
+            kk = (xb - xa) / (yb - ya)
+            terms.append(f"({f1(lo)} <= y && y < {f1(hi)} && x < {f1(xa)} + (y - {f1(ya)}) * {kk:.6g})")
+    box = f"{f1(min(xs))} <= x && x <= {f1(max(xs))} && {f1(min(ys))} <= y && y <= {f1(max(ys))}"
+    return f"{box} && ({' + '.join(terms)}) % 2 == 1"
+
+
+def corridor_formula(line, half):
+    """Within `half` m of a polyline: one rotated rectangle per segment, behind a bounding box."""
+    xs, ys = [p[0] for p in line], [p[1] for p in line]
+    terms = []
+    for (xa, ya), (xb, yb) in zip(line, line[1:]):
+        L = math.hypot(xb - xa, yb - ya)
+        if L < 0.5:
+            continue
+        ux, uy = (xb - xa) / L, (yb - ya) / L
+        terms.append(f"(abs((x - {f1(xa)}) * {-uy:.5f} + (y - {f1(ya)}) * {ux:.5f}) < {half:g} && "
+                     f"abs((x - {f1(xa)}) * {ux:.5f} + (y - {f1(ya)}) * {uy:.5f} - {L / 2:.1f}) < {L / 2 + half:.1f})")
+    if not terms:
+        return None
+    box = f"{f1(min(xs) - half)} <= x && x <= {f1(max(xs) + half)} && {f1(min(ys) - half)} <= y && y <= {f1(max(ys) + half)}"
+    return f"{box} && ({' || '.join(terms)})"
+
+
+# ---------------------------------------------------------------------------------------------
+# Classify
+
+
+AREA_KINDS = {
+    ("natural", "wood"): ("wood", 'height_m = 15.0\nextinction = 0.12\nkind = "forest"'),
+    ("landuse", "forest"): ("wood", 'height_m = 15.0\nextinction = 0.12\nkind = "forest"'),
+    ("natural", "scrub"): ("scrub", 'height_m = 2.5\nextinction = 0.05\nkind = "brush"'),
+    ("natural", "heath"): ("heath", 'height_m = 1.0\nextinction = 0.04\nkind = "brush"'),
+    ("landuse", "orchard"): ("orchard", 'height_m = 5.0\nextinction = 0.05\nkind = "orchard"'),
+    ("landuse", "vineyard"): ("vineyard", 'height_m = 1.8\nextinction = 0.10\nkind = "plantation"'),
+    ("natural", "water"): ("water", 'kind = "open"\nground = 0.05'),
+    ("landuse", "reservoir"): ("water", 'kind = "open"\nground = 0.05'),
+    ("landuse", "basin"): ("water", 'kind = "open"\nground = 0.05'),
+    ("waterway", "riverbank"): ("water", 'kind = "open"\nground = 0.05'),
+}
+ROAD_W = {"motorway": 12, "trunk": 9, "primary": 7, "secondary": 6, "tertiary": 6, "unclassified": 5,
+          "residential": 5, "service": 4, "living_street": 4, "track": 3}
+PATHS = {"path", "footway", "bridleway", "cycleway", "steps", "pedestrian"}
+ORDER = ["wood", "scrub", "heath", "orchard", "vineyard", "water", "road", "track", "path", "river", "building", "hedge", "stone wall"]
+
+
+def area_kind(tags):
+    for (k, v), out in AREA_KINDS.items():
+        if tags.get(k) == v:
+            return out
+    if tags.get("natural") == "water" or tags.get("water"):
+        return AREA_KINDS[("natural", "water")]
+    return None
+
+
+def num_tag(v):
+    try:
+        return float(str(v).split()[0].replace(",", "."))
+    except (ValueError, IndexError, AttributeError):
+        return None
+
+
+def build(a, fr, nodes, ways, rels):
+    W, D = fr.w, fr.d
+    out = []      # (order, label, toml)
+    notes = []    # comment lines
+    counts = {}
+    drawn = []    # (kind, geometry) for the PNG
+
+    def ring_xy(ids):
+        pts = [nodes[i] for i in ids if i in nodes]
+        if len(pts) != len(ids):
+            return None
+        return [fr.xy(*p) for p in pts]
+
+    def add_area(kind, body, rings_xy, label):
+        rings = []
+        for r in rings_xy:
+            if r[0] == r[-1]:
+                r = r[:-1]
+            c = clip_poly(r, W, D)
+            c = simplify(c + [c[0]], a.simplify)[:-1] if len(c) >= 3 else c
+            if len(c) >= 3:
+                rings.append(c)
+        if not rings or sum(area(r) for r in rings) < a.min_area:
+            return
+        counts[kind] = counts.get(kind, 0) + 1
+        out.append((ORDER.index(kind), label, f'[[map.vegetation]]\nlabel = "{label}"\nwhere = "{poly_formula(rings)}"\n{body}\n'))
+        drawn.append((kind, rings))
+
+    def add_line_walls(kind, line, label, material, h, t):
+        for part in clip_line(line, W, D):
+            part = simplify(part, a.simplify)
+            for p, q in zip(part, part[1:]):
+                if math.dist(p, q) < 0.5:
+                    continue
+                counts[kind] = counts.get(kind, 0) + 1
+                out.append((ORDER.index(kind), label, f'[[map.wall]]\nlabel = "{label}"\nfrom = [{f1(p[0])}, {f1(p[1])}]\nto = [{f1(q[0])}, {f1(q[1])}]\n'
+                                                         f'height_m = {h:g}\nthickness_m = {t:g}\nmaterial = "{material}"\n'))
+            drawn.append((kind, [part]))
+
+    used_in_rel = set()
+    for rid, (members, tags) in rels.items():
+        if tags.get("type") != "multipolygon":
+            continue
+        k = area_kind(tags)
+        bld = "building" in tags
+        if not k and not bld:
+            continue
+        outer = [ways[ref][0] for (t, ref, role) in members if t == "way" and ref in ways and role in ("outer", "")]
+        inner = [ways[ref][0] for (t, ref, role) in members if t == "way" and ref in ways and role == "inner"]
+        for (t, ref, role) in members:
+            if t == "way":
+                used_in_rel.add(ref)
+        rings = [ring_xy(r) for r in stitch(outer) + stitch(inner)]
+        rings = [r for r in rings if r]
+        if not rings:
+            continue
+        if k:
+            add_area(k[0], k[1], rings, f"{k[0]} (OSM relation {rid})")
+        else:
+            for r in rings:
+                bh = building_height(tags)
+                add_line_walls("building", r, f"building (OSM relation {rid})", building_material(tags), bh, 0.6)
+
+    for wid, (ids, tags) in ways.items():
+        closed = len(ids) > 3 and ids[0] == ids[-1]
+        k = area_kind(tags)
+        if k and closed and wid not in used_in_rel:
+            r = ring_xy(ids)
+            if r:
+                add_area(k[0], k[1], [r], f"{k[0]} (OSM way {wid})")
+            continue
+        line = ring_xy(ids)
+        if not line or len(line) < 2:
+            continue
+        if "building" in tags and closed and wid not in used_in_rel:
+            add_line_walls("building", line, f"building (OSM way {wid})", building_material(tags), building_height(tags), 0.6)
+        elif "highway" in tags:
+            hw = tags["highway"]
+            if hw in PATHS and not a.paths:
+                counts["path (left out: --paths)"] = counts.get("path (left out: --paths)", 0) + 1
+                continue
+            if hw not in ROAD_W and hw not in PATHS:
+                continue
+            width = num_tag(tags.get("width")) or (1.5 if hw in PATHS else ROAD_W[hw])
+            paved = tags.get("surface", "paved" if hw not in ("track",) and hw not in PATHS else "unpaved") in (
+                "paved", "asphalt", "concrete", "paving_stones", "sett", "cobblestone", "chipseal", "concrete:plates")
+            kind = "path" if hw in PATHS else ("road" if paved else "track")
+            for part in clip_line(line, W, D):
+                part = simplify(part, a.simplify)
+                fml = corridor_formula(part, width / 2)
+                if fml:
+                    counts[kind] = counts.get(kind, 0) + 1
+                    name = tags.get("name", "").replace('"', "'")
+                    lab = f"{kind}{' ' + name if name else ''} ({hw}, {width:g} m; OSM way {wid})"
+                    out.append((ORDER.index(kind), lab, f'[[map.vegetation]]\nlabel = "{lab}"\nwhere = "{fml}"\nkind = "{"road" if kind == "road" else "track"}"\n'))
+                    drawn.append((kind, [part]))
+        elif tags.get("waterway") in ("river", "canal"):
+            width = num_tag(tags.get("width")) or (15.0 if tags["waterway"] == "river" else 8.0)
+            for part in clip_line(line, W, D):
+                fml = corridor_formula(simplify(part, a.simplify), width / 2)
+                if fml:
+                    counts["river"] = counts.get("river", 0) + 1
+                    lab = f"river {tags.get('name', '')} ({width:g} m assumed; OSM way {wid})".replace('"', "'")
+                    out.append((ORDER.index("river"), lab, f'[[map.vegetation]]\nlabel = "{lab}"\nwhere = "{fml}"\nkind = "open"\nground = 0.05\n'))
+                    drawn.append(("river", [part]))
+        elif tags.get("waterway") in ("stream", "ditch", "drain"):
+            for part in clip_line(line, W, D):
+                counts["stream (comment)"] = counts.get("stream (comment)", 0) + 1
+                notes.append(f"{tags['waterway']} {tags.get('name', '')} (OSM way {wid}): {length(part):.0f} m from [{f1(part[0][0])}, {f1(part[0][1])}] to [{f1(part[-1][0])}, {f1(part[-1][1])}]")
+                drawn.append(("stream", [part]))
+        elif tags.get("barrier") == "hedge":
+            add_line_walls("hedge", line, f"hedge (OSM way {wid})", "hedge", 2.0, 1.5)
+        elif tags.get("barrier") in ("wall", "retaining_wall") or tags.get("fence_type") in ("dry_stone", "drystone_wall", "stone"):
+            h = num_tag(tags.get("height")) or 1.0
+            add_line_walls("stone wall", line, f"stone wall{' (' + tags['fence_type'] + ')' if 'fence_type' in tags else ''} (OSM way {wid})", "stone", h, 0.6)
+        elif tags.get("barrier") == "fence":
+            for part in clip_line(line, W, D):
+                counts["fence (comment)"] = counts.get("fence (comment)", 0) + 1
+                notes.append(f"fence {tags.get('fence_type', '')} (OSM way {wid}): {length(part):.0f} m from [{f1(part[0][0])}, {f1(part[0][1])}] to [{f1(part[-1][0])}, {f1(part[-1][1])}]")
+                drawn.append(("fence", [part]))
+        elif tags.get("landuse") in ("farmland", "meadow") and closed:
+            r = ring_xy(ids)
+            c = clip_poly(r[:-1], W, D) if r else []
+            if len(c) >= 3 and area(c) >= a.min_area:
+                counts["field (comment)"] = counts.get("field (comment)", 0) + 1
+                notes.append(f"{tags['landuse']} (OSM way {wid}): {area(c) / 1e4:.1f} ha around [{f1(sum(p[0] for p in c) / len(c))}, {f1(sum(p[1] for p in c) / len(c))}]")
+                drawn.append(("field", [c + [c[0]]]))
+    out.sort(key=lambda e: (e[0], e[1]))
+    return out, notes, counts, drawn
+
+
+def building_height(tags):
+    h = num_tag(tags.get("height"))
+    if h:
+        return h
+    lv = num_tag(tags.get("building:levels"))
+    return lv * 3.0 + 1.0 if lv else 6.0
+
+
+def building_material(tags):
+    m = tags.get("building:material", "")
+    return {"brick": "brick", "wood": "timber", "timber_framing": "timber", "stone": "stone"}.get(m, "stone")
+
+
+# ---------------------------------------------------------------------------------------------
+# PNG
+
+COLOURS = {"wood": (40, 110, 40), "scrub": (120, 150, 60), "heath": (150, 150, 90), "orchard": (90, 170, 70),
+           "vineyard": (140, 110, 160), "water": (60, 110, 220), "river": (60, 110, 220), "stream": (90, 150, 240),
+           "road": (90, 90, 90), "track": (170, 120, 60), "path": (200, 170, 120), "building": (200, 40, 40),
+           "hedge": (20, 80, 20), "stone wall": (230, 230, 230), "fence": (255, 210, 0), "field": (230, 220, 160)}
+
+
+def png(path, fr, drawn, terrain, scale_m):
+    W, H = int(fr.w / scale_m) + 1, int(fr.d / scale_m) + 1
+    px = [[(235, 235, 225)] * W for _ in range(H)]
+    if terrain:
+        try:
+            with open(terrain, "rb") as f:
+                t = tomllib.load(f)
+            nx, ny, c, ox, oy, hs = t["nx"], t["ny"], float(t["cell_m"]), float(t["origin"][0]), float(t["origin"][1]), t["heights"]
+            zmin, zmax = min(hs), max(hs)
+            for j in range(H):
+                for i in range(W):
+                    fx = min(max((i * scale_m - ox) / c, 0), nx - 2)
+                    fy = min(max(((H - 1 - j) * scale_m - oy) / c, 0), ny - 2)
+                    ii, jj = int(fx), int(fy)
+                    z = hs[jj * nx + ii]
+                    dzx = hs[jj * nx + ii + 1] - z
+                    dzy = hs[(jj + 1) * nx + ii] - z
+                    k = max(0.3, min(1.0, 0.75 + (-dzx + dzy) / c * 1.5))
+                    g = 150 + 80 * (z - zmin) / ((zmax - zmin) or 1)
+                    px[j][i] = (int(g * k), int(g * k), int(g * k * 0.95))
+        except (OSError, KeyError, ValueError, tomllib.TOMLDecodeError) as e:
+            print(f"osm-crop: --terrain {terrain}: {e}; drawn without relief")
+
+    def P(p):
+        return int(p[0] / scale_m), int(H - 1 - p[1] / scale_m)
+
+    def put(x, y, col):
+        if 0 <= x < W and 0 <= y < H:
+            px[y][x] = col
+
+    for kind, geoms in drawn:
+        col = COLOURS.get(kind, (0, 0, 0))
+        if kind in ("wood", "scrub", "heath", "orchard", "vineyard", "water", "field"):
+            for j in range(H):  # fill by parity, row by row
+                yy = (H - 1 - j) * scale_m
+                xs = []
+                for r in geoms:
+                    for k in range(len(r)):
+                        (xa, ya), (xb, yb) = r[k - 1], r[k]
+                        if (ya <= yy) != (yb <= yy):
+                            xs.append(xa + (yy - ya) * (xb - xa) / (yb - ya))
+                xs.sort()
+                for a0, a1 in zip(xs[::2], xs[1::2]):
+                    for i in range(int(a0 / scale_m), int(a1 / scale_m) + 1):
+                        if 0 <= i < W:
+                            o = px[j][i]
+                            px[j][i] = tuple(int(u * 0.45 + v * 0.55) for u, v in zip(o, col))
+        else:
+            for part in geoms:
+                for p, q in zip(part, part[1:]):
+                    (x0, y0), (x1, y1) = P(p), P(q)
+                    n = max(abs(x1 - x0), abs(y1 - y0), 1)
+                    for k in range(n + 1):
+                        put(round(x0 + (x1 - x0) * k / n), round(y0 + (y1 - y0) * k / n), col)
+    raw = bytearray()
+    for row in px:
+        raw.append(0)
+        for p in row:
+            raw += bytes(p)
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b""))
+    print(f"wrote {path} ({W} x {H} px, {scale_m:g} m a pixel, north up at rotation 0)")
+
+
+# ---------------------------------------------------------------------------------------------
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="osm-crop", description=__doc__.split("\n")[0], epilog=__doc__.split("\n", 2)[2],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--lat", type=float, required=True, help="window centre latitude (as dem-crop)")
+    ap.add_argument("--lon", type=float, required=True, help="window centre longitude")
+    ap.add_argument("--width-m", type=float, required=True)
+    ap.add_argument("--depth-m", type=float, required=True)
+    ap.add_argument("--rotation-deg", type=float, default=0.0, help="bearing of map +y, clockwise from north")
+    ap.add_argument("--source", choices=("overpass", "osm-api"), default="overpass")
+    ap.add_argument("--input", help="OSM XML saved earlier (no download)")
+    ap.add_argument("--save", help="keep the downloaded OSM XML here")
+    ap.add_argument("--out", help="TOML fragment to write (default: counts only)")
+    ap.add_argument("--simplify", type=float, default=3.0, help="Douglas-Peucker tolerance, m")
+    ap.add_argument("--min-area", type=float, default=300.0, help="smallest area kept, m2")
+    ap.add_argument("--paths", action="store_true", help="footpaths and bridleways as tracks too")
+    ap.add_argument("--png", help="a map of what was found")
+    ap.add_argument("--terrain", help="elevation TOML to shade the PNG with")
+    ap.add_argument("--png-m", type=float, default=2.0, help="metres a PNG pixel")
+    a = ap.parse_args()
+    if min(a.width_m, a.depth_m) <= 0:
+        sys.exit("osm-crop: sizes must be > 0")
+    fr = Frame(a)
+    if a.input:
+        with open(a.input, "rb") as f:
+            body = f.read(MAX_BYTES + 1)
+        got = f"read {a.input}"
+    else:
+        body = fetch(a, fr)
+        got = f"fetched from {'the Overpass API' if a.source == 'overpass' else 'the OSM API'} on {datetime.date.today().isoformat()}"
+        if a.save:
+            with open(a.save, "wb") as f:
+                f.write(body)
+    nodes, ways, rels = parse(body)
+    out, notes, counts, drawn = build(a, fr, nodes, ways, rels)
+    print(f"{got}: {len(nodes)} nodes, {len(ways)} ways, {len(rels)} relations")
+    print("kept: " + (", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "nothing"))
+    if a.out:
+        sw, ne = fr.geo(0, 0), fr.geo(fr.w, fr.d)
+        with open(a.out, "w", encoding="utf-8") as f:
+            f.write("# Land cover from OpenStreetMap for a scenario map, cut by tools/osm-crop (docs/11).\n")
+            f.write(f"# {ATTRIBUTION}.\n")
+            f.write(f"# Data {got}.\n")
+            f.write(f"# Window: python3 -I tools/osm-crop --lat {a.lat} --lon {a.lon} --width-m {a.width_m:g} --depth-m {a.depth_m:g} --rotation-deg {a.rotation_deg:g}\n")
+            f.write(f"#   (the frame of tools/dem-crop with the same arguments); map [0, 0] = ({sw[0]:.5f}, {sw[1]:.5f}).\n")
+            f.write("#\n# GRADE D, EVERY ENTRY. This is modern land cover, not the land cover of the battle's date.\n")
+            f.write("# Review each entry against period maps and accounts before use: delete what was not there,\n")
+            f.write("# move what moved, add what is gone. Heights, extinctions and widths are the tool's defaults\n")
+            f.write("# (docs/11 §2: wood 0.12-0.15 /m), not measurements. Water has no model: water areas and rivers\n")
+            f.write("# are open ground with ground = 0.05 (nearly impassable on foot; sight and fire pass).\n")
+            f.write("# Paste the entries under the scenario's [map] (after `[map]`'s own keys).\n\n")
+            for _, _, body_ in out:
+                f.write(body_ + "\n")
+            if notes:
+                f.write("# Not written as entries (sub-cell, or no model): streams, ditches, fences, fields:\n")
+                for s in notes:
+                    f.write(f"#   {s}\n")
+        # the fragment must be valid TOML, every entry a table the format knows
+        try:
+            with open(a.out, "rb") as f:
+                tomllib.load(f)
+        except tomllib.TOMLDecodeError as e:
+            sys.exit(f"osm-crop: wrote invalid TOML ({e}): a bug")
+        print(f"wrote {a.out} ({os.path.getsize(a.out)} bytes, {len(out)} entries)")
+    if a.png:
+        png(a.png, fr, drawn, a.terrain, a.png_m)
+
+
+if __name__ == "__main__":
+    main()
