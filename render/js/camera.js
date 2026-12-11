@@ -17,12 +17,12 @@ function updateCamera() {
           camR[1] * kx, camF[1] * sp * ky, camF[1] * cp / D, 0,
           0, cp * ky, -sp / D, 0,
           -tR * kx, (-tF * sp - cam.tz * cp) * ky, (-tF * cp + cam.tz * sp) / D, 1]);
-  // Sun: fixed relative to the camera (from the left, slightly behind), so lighting reads the same in every view.
+  // Light the opening view from the left, then keep that direction fixed on the map.
   const el = BIO.sunEl * Math.PI / 180, ce = Math.cos(el);
-  const hx = -0.86 * camR[0] + 0.5 * camF[0], hy = -0.86 * camR[1] + 0.5 * camF[1], hl = Math.hypot(hx, hy);
-  sunDir = [hx / hl * ce, hy / hl * ce, Math.sin(el)];
+  const az = cam.yaw0 + Math.atan2(0.5, -0.86), hx = Math.cos(az), hy = Math.sin(az);
+  sunDir = [hx * ce, hy * ce, Math.sin(el)];
   const cot = Math.min(2.2, ce / Math.sin(el));
-  sunOff = [-hx / hl * cot, -hy / hl * cot];
+  sunOff = [-hx * cot, -hy * cot];
 }
 function project(x, y, z) { // world → CSS px
   const cx = VP[0] * x + VP[4] * y + VP[8] * z + VP[12], cy = VP[1] * x + VP[5] * y + VP[9] * z + VP[13];

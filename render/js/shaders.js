@@ -2,7 +2,11 @@
 const NOISE_GLSL = `
 float hsh(vec2 p){ p = fract(p*vec2(127.31,311.73)); p += dot(p, p+34.23); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
-  return mix(mix(hsh(i),hsh(i+vec2(1,0)),u.x), mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),u.x), u.y); }`;
+  return mix(mix(hsh(i),hsh(i+vec2(1,0)),u.x), mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),u.x), u.y); }
+float grain(vec2 p, float footprint){
+  return (vn(p) - 0.5) * (1.0 - smoothstep(0.26, 0.72, footprint));
+}
+`;
 // Aerial perspective: the upper part of the screen is farther away, so it fades toward the sky.
 const HAZE_GLSL = `
 uniform vec4 u_haze; uniform float u_resY;
@@ -61,10 +65,14 @@ ${SHADOW_GLSL}
 ${BUMP_GLSL}
 void main(){
   vec2 wp = v_w.xy; float fw = length(fwidth(wp));
-  vec3 n = normalize(v_n);
-  // close up, the ground is not flat: clods, ruts and tussocks as a bump (fades out with distance)
-  float near = 1.0 - smoothstep(0.04, 0.25, fw);
-  { float hb = vn(wp*2.3)*0.5 + vn(wp*6.1 + 7.7)*0.3 + vn(wp*15.0 + 2.1)*0.2; vec3 nb = bump(n, v_w, hb*0.06*near, 1.0); if (v_ao > -0.5) n = nb; }
+  vec3 landNormal = normalize(v_n), n = landNormal;
+  vec2 turned = mat2(0.8, -0.6, 0.6, 0.8) * wp;
+  // Fade each grain scale before it becomes smaller than a pixel.
+  float clods = grain(wp * 2.0, fw * 2.0);
+  float grit = grain(turned * 6.3 + 7.7, fw * 6.3);
+  float pebbles = grain(wp * 12.7 + 2.1, fw * 12.7);
+  float roughness = 0.022 * clods + 0.010 * grit + 0.003 * pebbles;
+  if (v_ao > -0.5) n = bump(n, v_w, roughness * mix(1.0, 0.4, u_snow), 1.0);
   if (v_ao < -0.5) { // diorama skirt: soil cross-section
     float z = v_w.z; float band = vn(vec2((wp.x+wp.y)*0.3, z*2.2));
     vec3 c = u_soil*(0.62+0.4*band);
@@ -78,11 +86,7 @@ void main(){
   float crop = smoothstep(0.35,0.6,vh)*(1.0-smoothstep(2.0,3.0,vh));
   float rows = 0.5+0.5*sin(dot(wp, vec2(0.2,0.98))*8.37 + vn(wp*0.05)*2.0);
   alb *= mix(1.0, 0.86+0.24*rows, crop*(1.0-smoothstep(0.08,0.3,fw)));
-  float d1 = vn(wp*1.9), d2 = vn(wp*0.31+13.1), d3 = vn(wp*7.0+3.3);
-  float det = (d1-0.5)*0.22*(1.-smoothstep(0.25,0.9,fw)) + (d2-0.5)*0.16 + (d3-0.5)*0.18*(1.-smoothstep(0.05,0.2,fw));
-  // grass tufts: short anisotropic streaks, only where they resolve (fade out with distance)
-  float tuft = vn(vec2(wp.x*3.1 + wp.y*0.9, wp.y*11.0 - wp.x*2.3));
-  det += (tuft-0.5)*0.09*(1.0-smoothstep(0.03,0.12,fw))*(1.0-crop)*(1.0-smoothstep(1.5,3.0,vh));
+  float det = clods * 0.20 + grit * 0.14 + grain(turned * 0.33 + 13.1, fw * 0.33) * 0.15;
   if (u_snow > 0.5) det *= 0.35;
   alb *= 1.0 + det;
   // broad patches of greener and yellower grass (sward varies over tens of metres)
@@ -92,16 +96,18 @@ void main(){
   float det1 = 1.0 - smoothstep(0.06, 0.35, fw), det2 = 1.0 - smoothstep(0.03, 0.12, fw);
   // Angular stones in dry scree, shaded into the albedo as they resolve.
   if (u_rock.a > 0.5 && det1 > 0.0) {
-    vec2 grid = wp * 1.7, cell = floor(grid);
-    vec2 center = 0.3 + 0.4 * vec2(hsh(cell + 3.2), hsh(cell + 9.7));
+    vec2 grid = turned * 1.7, cell = floor(grid);
+    vec2 center = 0.24 + 0.52 * vec2(hsh(cell + 3.2), hsh(cell + 9.7));
     vec2 d = fract(grid) - center;
     float shape = max(dot(abs(d), vec2(0.75, 1.0)), abs(d.x - 0.32*d.y));
     float seed = hsh(cell + 19.1), edge = 0.045 + fw * 0.3;
     float radius = 0.075 + seed * 0.15;
     float stone = 1.0 - smoothstep(radius - edge, radius, shape);
-    float patches = smoothstep(0.37, 0.72, vn(wp * 0.16));
-    float light = clamp(0.92 + dot(d, normalize(u_sun.xy)) * 1.6, 0.58, 1.24);
-    alb = mix(alb, u_rock.rgb * light, stone * patches * det1 * (1.0 - wear * 0.8));
+    float scree = smoothstep(0.36, 0.73, vn(wp * 0.16));
+    float scatter = smoothstep(0.12, 0.28, scree * hsh(cell + 8.9));
+    vec2 sun = mat2(0.8, -0.6, 0.6, 0.8) * normalize(u_sun.xy);
+    float light = clamp(0.92 + dot(d, sun) * 1.6, 0.58, 1.24);
+    alb = mix(alb, u_rock.rgb * light, stone * scatter * det1 * (1.0 - wear * 0.8));
   }
   bool snow = u_season > 2.5, winter = u_season > 1.5;
   if (field > 0.05 && u_season > 0.5) { // autumn and winter fields: ploughed, furrows 0.35 m apart, frost or snow in them
@@ -113,7 +119,8 @@ void main(){
     alb = mix(alb, soil, field*0.85);
   }
   if (wear > 0.03) { // trodden ground: tracks and assembly areas, ruts and puddles in the mud
-    float w = smoothstep(0.03, 0.6, wear), rut = vn(wp*vec2(1.7, 0.6))*0.6 + vn(wp*6.0)*0.4;
+    float w = smoothstep(0.03, 0.6, wear);
+    float rut = 0.5 + grain(wp * 1.25, fw * 1.25) * 0.65 + grit * 0.35;
     vec3 trod = snow ? vec3(0.62, 0.62, 0.62) + 0.06*rut : u_soil*(0.78 + 0.35*rut);
     alb = mix(alb, trod, w*(snow ? 0.35 : 0.5));
     n = normalize(mix(n, bump(n, v_w, rut*0.04*det1, 1.0), w));
@@ -125,10 +132,9 @@ void main(){
   // close up: grass blades (short streaks, dark between, pale tips) and crop stalks in rows
   float near2 = 1.0 - smoothstep(0.02, 0.07, fw);
   if (near2 > 0.0 && !snow) {
-    float ang = vn(wp*0.15)*3.0; mat2 R = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
-    vec2 q = R*wp; float b1 = vn(q*vec2(16.0, 3.2)), b2 = vn((R*R)*wp*vec2(21.0, 4.0) + 5.0), bl = max(b1, b2);
-    float grassy = (1.0 - wear)*(1.0 - wood*0.7)*(u_season > 0.5 ? 1.0 - field : 1.0);
-    alb *= mix(1.0, 0.62 + 0.6*smoothstep(0.35, 0.85, bl), near2*grassy*0.8);
+    float tuftPatch = smoothstep(0.35, 0.74, vn(wp * 0.69));
+    float grassy = (1.0 - wear)*(1.0 - wood*0.7)*(1.0 - field) * mix(1.0, 0.2, u_rock.a);
+    alb *= 1.0 + pebbles * tuftPatch * grassy * near2 * 0.65;
     if (u_season < 0.5 && field > 0.05) { // standing crop: stalks in drill rows, ears catching the light
       float rq = fract((dot(wp, vec2(0.2, 0.98)) + vn(wp*0.05)*1.5)/0.17), st = vn(wp*vec2(30.0, 30.0)), ear = step(0.8, hsh(floor(wp*11.0)));
       alb *= mix(1.0, (0.55 + 0.6*smoothstep(0.15, 0.5, rq)*smoothstep(0.95, 0.6, rq))*(0.85 + 0.3*st) + ear*0.25, near2*field*0.8);
@@ -161,12 +167,12 @@ void main(){
     }
   }
   // steep banks show bare soil
-  float slope = 1.0 - n.z;
+  float slope = 1.0 - landNormal.z;
   if (u_snow < 0.5) alb = mix(alb, u_soil*1.12, smoothstep(0.5, 0.85, slope)*0.45);
-  float ndl = max(dot(n,u_sun),0.);
+  float ndl = max(dot(normalize(mix(landNormal, n, 0.78)),u_sun),0.);
   float ao = clamp(v_ao,0.,1.);
-  vec3 amb = u_amb*(0.55+0.45*ao)*(0.82+0.18*n.z);           // hemisphere: less sky on slopes
-  amb += vec3(0.05,0.04,0.02)*max(dot(n,-vec3(u_sun.xy,0.)),0.); // warm bounce on the shaded side
+  vec3 amb = u_amb*(0.55+0.45*ao)*(0.74+0.26*landNormal.z); // sky fill follows the landform
+  amb += vec3(0.05,0.04,0.02)*max(dot(landNormal,-vec3(u_sun.xy,0.)),0.);
   if (u_snow > 0.5) amb *= vec3(0.92,0.97,1.08);
   float shd = shadowAt(v_w, n);
   shd = max(shd, (1.0 - cutKeep())*0.75); // inside a canopy cut-away (viewer aid) the ground is lit enough to read
@@ -200,6 +206,7 @@ ${NOISE_GLSL}
 ${HAZE_GLSL}
 ${SHADOW_GLSL}
 ${AIDS_GLSL}
+${BUMP_GLSL}
 // Windows and doors on a house wall: storeys of 2.9 m, bays of 3.3 m; upper: no ground floor
 // (the replay's own openings are there). Returns the dressed colour, and in w how much is glass.
 vec4 windows(vec3 c, float u, float v, bool upper, float seed){
@@ -293,9 +300,16 @@ void main(){
     float mortar = smoothstep(0.0,0.06,f.x)*smoothstep(1.0,0.94,f.x)*smoothstep(0.0,0.1,f.y)*smoothstep(1.0,0.9,f.y);
     c *= (0.8+0.35*hsh(cell))*(0.62+0.38*mortar);
     if (n.z > 0.6) c *= 0.95;
-  } else if (mat < 1.5) { // earth bank: grassy top, soil sides
-    float g = smoothstep(0.35, 0.8, n.z) ;
-    c = mix(c*(0.8+0.4*vn(v_w.xy*2.3+v_w.z)), u_top*(0.85+0.3*vn(v_w.xy*1.7)), g);
+  } else if (mat < 1.5) { // loose soil and uneven grass across the banks
+    vec2 q = v_w.xy + v_w.z * vec2(-0.39, 0.61);
+    float fw = length(fwidth(v_w)), mottling = vn(q * 1.7);
+    vec3 bank = v_w * 5.2;
+    float clods = dot(n*n, vec3(grain(bank.yz, fw * 5.2), grain(bank.xz + 4.1, fw * 5.2), grain(bank.xy + 9.3, fw * 5.2)));
+    float dust = grain(q * 12.0 + 3.4, fw * 12.0);
+    float turf = smoothstep(0.44, 0.96, n.z + (mottling - 0.5) * 0.45) * smoothstep(0.03, 0.42, v);
+    vec3 soil = c * (0.82 + 0.34*mottling + 0.26*clods + 0.15*dust);
+    c = mix(soil, u_top * (0.83 + 0.24*mottling + 0.17*clods), turf);
+    n = bump(n, v_w, clods * 0.012 + dust * 0.003, 1.0);
   } else if (mat < 2.5) { // sandbags: staggered courses of filled bags, seams in shadow
     float row = floor(v/0.2); float uu = u/0.48 + row*0.5;
     vec2 f = vec2(fract(uu), fract(v/0.2)); vec2 b = 2.0*f - 1.0;

@@ -7,6 +7,7 @@ import { clamp, fbm, h2, h3, lerp, mix3, smooth, vnoise } from './math.js';
 import { cam } from './camera.js';
 import { buildSoldierAtlas, fxSprites, makeAtlas, treeSprite, wkind } from './sprites.js';
 import { Batch, PR, gl, lineQuad, texFromCanvas } from './gl.js';
+import { cross, nrm, sub } from './mesh.js';
 import { setupFigures } from './figures.js';
 import { SHM } from './shadow.js';
 import { aidsPreFrame, drawXray } from './aids.js';
@@ -29,12 +30,14 @@ function buildTerrainMesh() {
   const nv = nx * ny, skirtV = 2 * (2 * nx + 2 * ny);
   const V = new Float32Array((nv + skirtV) * 7);
   const hh = (i, j) => H[clamp(j, 0, ny - 1) * nx + clamp(i, 0, nx - 1)];
+  const reliefStep = Math.max(1, Math.round(8 / t.cell));
+  const surround = (i, j, d) => (hh(i - d, j) + hh(i + d, j) + hh(i, j - d) + hh(i, j + d)) * 0.25;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, o = k * 7, se = ex * TUNE.shadeEx;
     const dx = (hh(i + 1, j) - hh(i - 1, j)) * se / (2 * t.cell), dy = (hh(i, j + 1) - hh(i, j - 1)) * se / (2 * t.cell);
     const l = Math.hypot(dx, dy, 1);
-    const lap = (hh(i + 1, j) + hh(i - 1, j) + hh(i, j + 1) + hh(i, j - 1) + hh(i + 2, j) + hh(i - 2, j) + hh(i, j + 2) + hh(i, j - 2)) / 8 - H[k];
-    V.set([i * t.cell, j * t.cell, H[k] * ex, -dx / l, -dy / l, 1 / l, clamp(0.75 - lap * 1.2, 0, 1)], o);
+    const hollow = lerp(surround(i, j, reliefStep), surround(i, j, reliefStep * 2), 0.35) - H[k];
+    V.set([i * t.cell, j * t.cell, H[k] * ex, -dx / l, -dy / l, 1 / l, clamp(0.82 - hollow * 0.34, 0.44, 1)], o);
   }
   const I = [];
   for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i; I.push(k, k + 1, k + nx, k + 1, k + nx + 1, k + nx); }
@@ -268,10 +271,11 @@ function buildAlbedo(feat) {
       const n1 = fbm(x * 0.006, y * 0.006, 3), n2 = vnoise(x * 0.045 + 5.3, y * 0.045 - 2.1), n3 = vnoise(x * 0.21, y * 0.21);
       const edgeN = (n2 - 0.5) * 1.2 + (n3 - 0.5) * 0.6;
       const vh = vegBil(x, y, t.vegH);
-      // field parcels: large blocks with their own tone
-      const pc = B.rock ? vnoise(x / 130 + n1, y / 130 + n1) : h2(Math.floor((x + 40 * n1) / 140), Math.floor((y + 40 * n1) / 120));
-      let c = mix3(B.grassA, B.grassB, clamp(n1 * 1.6 - 0.3 + (pc - 0.5) * 0.5, 0, 1));
-      c = mix3(c, B.dry, smooth(0.62, 0.85, n2 * 0.7 + pc * 0.3) * 0.45);
+      // Continuous colour variation through open ground, with irregular patches of exposed soil.
+      const sward = n1 * 0.68 + n2 * 0.25 + n3 * 0.07;
+      let c = mix3(B.grassA, B.grassB, smooth(0.22, 0.78, sward));
+      const bare = smooth(0.53, 0.84, n1 * 0.32 + n2 * 0.60 + n3 * 0.08);
+      c = mix3(c, mix3(B.dry, B.soil, n3 * 0.45), bare * 0.65);
       if (B.rock) {
         const scree = smooth(0.50, 0.83, n2 * 0.45 + n3 * 0.55);
         const crest = smooth(3, 24, groundH(x, y));
@@ -282,7 +286,11 @@ function buildAlbedo(feat) {
         c = mix3(c, [150, 146, 118], scour * 0.55);
       }
       const crop = smooth(0.3, 0.55, vh + edgeN * 0.25) * (1 - smooth(2.5, 3.2, vh));
-      if (crop > 0) c = mix3(c, mix3(B.crop, B.crop2, pc), crop * 0.9);
+      if (crop > 0) {
+        const parcel = h2(Math.floor((x + 40 * n1) / 140), Math.floor((y + 40 * n1) / 120));
+        const cropTone = mix3(B.crop, B.crop2, parcel).map(channel => channel * (0.89 + n3 * 0.22));
+        c = mix3(c, cropTone, crop * 0.9);
+      }
       const forest = VEG.on ? woodFloor(x, y, smooth(2.5, 4.0, vh + edgeN * 1.5)) : smooth(2.5, 4.0, vh + edgeN * 1.5);
       if (forest > 0) { const fc = mix3(VEG.on && !B.snow ? FLOOR : B.forest, B.snow ? [140, 135, 120] : VEG.on ? [84, 74, 50] : [40, 36, 24], n3 * 0.5 * (B.snow ? 0.5 : 1)); c = mix3(c, fc, forest); }
       if (B.mud) { // churned ground: bare mud patches, wetter in their middle
@@ -292,7 +300,8 @@ function buildAlbedo(feat) {
       }
       const wr = wear(x, y) * (1 - forest * 0.6);
       if (wr > 0.01) c = mix3(c, B.snow ? [178, 180, 186] : mix3(B.dry, B.soil, B.mud ? 0.8 : 0.45 + 0.3 * crop), wr * (B.snow ? 0.6 : 0.5));
-      const o = (py * W + px) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255;
+      const detail = 0.95 + 0.10 * n3, o = (py * W + px) * 4;
+      D[o] = c[0] * detail; D[o + 1] = c[1] * detail; D[o + 2] = c[2] * detail; D[o + 3] = 255;
       MT[o] = clamp(wr * 300, 0, 255); MT[o + 1] = crop * 255; MT[o + 2] = forest * 255; MT[o + 3] = B.mud ? clamp((fbm(x * 0.022 + 3.1, y * 0.022 - 7.7, 4) - 0.5) * 900, 0, 255) * (1 - forest) : 0;
     }
   }
@@ -402,17 +411,71 @@ function buildVegTexture() {
   return tex;
 }
 
+// A freestanding mound has a rounded shoulder and tapers into the surrounding ground.
+function buildEarthBank(w, length, quad, shadow) {
+  const ux = (w.bx - w.ax) / length, uy = (w.by - w.ay) / length;
+  const width = Math.max(0.08, w.th / 2), taper = Math.min(length / 4, width * 1.8);
+  const steps = Math.min(320, Math.ceil(length / clamp(width * 0.45, 0.5, 1.5)));
+  const across = 8;
+  const rows = Array.from({ length: steps + 1 }, (_, i) => {
+    const u = length * i / steps, x = w.ax + ux * u, y = w.ay + uy * u;
+    const end = smooth(0, taper, Math.min(u, length - u));
+    const variation = vnoise(x * 0.36 + 11, y * 0.36);
+    const crown = w.hgt * end * (0.965 + variation * 0.07);
+    const halfWidth = width * lerp(0.74, 0.96 + variation * 0.14, end);
+    const points = Array.from({ length: across + 1 }, (_, j) => {
+      const side = 2 * j / across - 1, off = side * halfWidth;
+      const px = x - uy * off, py = y + ux * off;
+      const shoulder = Math.cos(side * Math.PI / 2) ** 1.4;
+      const height = crown * shoulder * (0.97 + 0.06 * vnoise(px * 1.2, py * 1.2 + 14));
+      return { pos: [px, py, groundZ(px, py) + height - 0.035], uv: [u, height, 1] };
+    });
+    return { x, y, z: groundZ(x, y), crown, points };
+  });
+  const normals = rows.map((row, i) => row.points.map(({ pos }, j) => {
+    const a = rows[Math.max(0, i - 1)].points[j].pos, b = rows[Math.min(steps, i + 1)].points[j].pos;
+    const c = row.points[Math.max(0, j - 1)].pos, d = row.points[Math.min(across, j + 1)].pos;
+    return nrm(cross(sub(b, a), sub(d, c)));
+  }));
+  for (let i = 0; i < steps; i++) {
+    const a = rows[i], b = rows[i + 1], na = normals[i], nb = normals[i + 1];
+    const height = (a.crown + b.crown) / 2;
+    shadow(a.x, a.y, a.z, b.x, b.y, b.z, height, 0.32 * height / w.hgt);
+    for (let j = 0; j < across; j++) {
+      const p = [a.points[j], b.points[j], b.points[j + 1], a.points[j + 1]];
+      quad(p.map(v => v.pos), [na[j], nb[j], nb[j + 1], na[j + 1]], BIO.soil, p.map(v => v.uv));
+    }
+  }
+}
+
 function buildWalls(scen) {
   const V = [], B = BIO;
-  const quad = (p, n, c, m) => { // p: 4 corners (ccw), m: 4 [u,v,mat]
-    for (const k of [0, 1, 2, 0, 2, 3]) V.push(p[k][0], p[k][1], p[k][2], n[0], n[1], n[2], c[0] / 255, c[1] / 255, c[2] / 255, m[k][0], m[k][1], m[k][2]);
+  const quad = (p, n, c, m) => { // p: 4 corners (ccw), n: face or vertex normals, m: 4 [u,v,mat]
+    const smoothFace = Array.isArray(n[0]);
+    for (const k of [0, 1, 2, 0, 2, 3]) {
+      const normal = smoothFace ? n[k] : n;
+      V.push(p[k][0], p[k][1], p[k][2], normal[0], normal[1], normal[2], c[0] / 255, c[1] / 255, c[2] / 255, m[k][0], m[k][1], m[k][2]);
+    }
   };
   const wsh = scen.wallShadows, shUV = scen.atlas.items.wshadow;
-  for (const w of TER.walls.concat(parapetWalls(scen.feat.exc))) {
+  const walls = TER.walls.concat(parapetWalls(scen.feat.exc));
+  const trenchWalls = new Set(scen.feat.trenches.flatMap(({ A, B }) => [A, B]));
+  const ends = new Map(), key = (x, y) => `${Math.round(x * 10)},${Math.round(y * 10)}`;
+  for (const w of walls) for (const end of [key(w.ax, w.ay), key(w.bx, w.by)]) {
+    ends.set(end, (ends.get(end) || 0) + 1);
+  }
+  for (const w of walls) {
     const dx = w.bx - w.ax, dy = w.by - w.ay, L = Math.hypot(dx, dy); if (L < 0.05) continue;
     if (/wire/i.test(w.mat)) { scen.wire.push(w); continue; }
     const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     const hedge = w.mat === 'Hedge', bags = !!w.parapet && LOOK.E.revet === 'sandbag', earth = w.mat === 'Earth' && !bags;
+    const shadow = (x0, y0, g0, x1, y1, g1, height, opacity) => {
+      wsh.push((x0 + x1) / 2, (y0 + y1) / 2, (g0 + g1) / 2, -height, (x1 - x0) / 2 + ux * 0.3, (y1 - y0) / 2 + uy * 0.3, 0, 0, shUV.u0, shUV.v0, shUV.u1, shUV.v1, 1, 1, 1, opacity);
+    };
+    if (earth && !w.parapet && !trenchWalls.has(w) && w.hgt > 0 && L >= 4 && ends.get(key(w.ax, w.ay)) === 1 && ends.get(key(w.bx, w.by)) === 1) {
+      buildEarthBank(w, L, quad, shadow);
+      continue;
+    }
     const tall = w.hgt >= 3 && (w.mat === 'Stone' || w.mat === 'Brick');
     const mat = bags ? 2 : earth || hedge ? 1 : w.mat === 'Timber' ? 3 : tall ? (w.mat === 'Brick' ? 11 : 10) : w.mat === 'Brick' ? 13 : 0;
     const coping = (mat === 0 || mat === 13) && w.hgt >= 0.6;
@@ -428,7 +491,7 @@ function buildWalls(scen) {
       const x0 = w.ax + dx * t0, y0 = w.ay + dy * t0, x1 = w.ax + dx * t1, y1 = w.ay + dy * t1;
       const g0 = groundZ(x0, y0), g1 = groundZ(x1, y1), z0 = g0 + hgt, z1 = g1 + hgt;
       // cast shadow on the ground (its direction follows the sun, set per frame in the decal shader)
-      wsh.push((x0 + x1) / 2, (y0 + y1) / 2, (g0 + g1) / 2, -w.hgt, (x1 - x0) / 2 + ux * 0.3, (y1 - y0) / 2 + uy * 0.3, 0, 0, shUV.u0, shUV.v0, shUV.u1, shUV.v1, 1, 1, 1, hedge ? 0.32 : earth || bags ? 0.34 : 0.5);
+      shadow(x0, y0, g0, x1, y1, g1, w.hgt, hedge ? 0.32 : earth || bags ? 0.34 : 0.5);
       const u0 = L * t0, u1 = L * t1;
       // left / right sloped faces
       for (const sg of [1, -1]) {
