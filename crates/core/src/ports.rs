@@ -35,6 +35,10 @@ pub enum Percept {
     /// `foe`: whether the report is of an enemy weapon (true) or one of his own side's (false),
     /// when he recognised it (the same recognition as `class`: an MG 42 does not sound like a BAR).
     HeardShot { bearing: f64, bearing_err: f64, range_est_m: f64, class: Option<WeaponClass>, key: Option<ContactKey>, foe: Option<bool> },
+    /// Heard someone moving (footfalls, brush, kit; rb-senses `sound`, docs/37 §1): a bearing
+    /// (radians) with its 1-sd error and a rough range. Not who, nor which side: the listener
+    /// judges that from where he believes his own men are. Only with the pack switch HEAR_MOVE.
+    HeardMove { bearing: f64, bearing_err: f64, range_est_m: f64 },
     /// A bullet passed close (supersonic crack) or struck near me.
     NearMiss { miss_m: f64, from_bearing: Option<f64>, supersonic: bool },
     /// I have been hit.

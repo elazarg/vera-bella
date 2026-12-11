@@ -13,6 +13,8 @@ mod rows;
 pub mod par;
 mod thrown;
 mod formations;
+mod canopy;
+mod sound;
 
 #[cfg(test)]
 mod fixtures;
@@ -190,6 +192,8 @@ pub struct HumanSenses {
     last_t: Option<Time>,
     /// Scratch: impulses that may mask a landing (position, level at 1 m, emission time).
     land_maskers: Vec<(V2, f64, Time)>,
+    /// The sound of men moving this step (`HEAR_MOVE` on; docs/37 §1).
+    snd: sound::MoveSounds,
 }
 
 /// Cached friend reading of one (observer, friend) pair.
@@ -477,7 +481,9 @@ pub fn hazard(w: &World, obs: &Person, tgt: &Person, r: f64, tau: f64) -> f64 {
 /// level or a flare's, and at least LIGHT_FLASH while he is firing (his muzzle flash shows him).
 #[inline]
 fn light_on(w: &World, p: &Person, firing: bool) -> f64 {
-    let l = w.light.at(p.pos, w.t);
+    let mut l = w.light.at(p.pos, w.t);
+    // Under a canopy (docs/37 §3): what the vegetation over him lets through.
+    if k::CANOPY_LIGHT.v() != 0.0 { l = canopy::under(l, canopy::transmittance(&w.terrain, p.pos)); }
     if firing { l.max(k::LIGHT_FLASH.v()) } else { l }
 }
 
@@ -517,6 +523,28 @@ pub fn sun_factor(sun: V3, d: V2, glare: f64) -> f64 {
 /// The sun's direction now (map frame, z up), if the world has a sun.
 #[inline]
 fn sun_now(w: &World) -> Option<V3> { w.light.sun.as_ref().map(|s| s.at(w.t).dir) }
+
+/// A man's movement heard by listener `obs` (index `o`) from `t`, at offset `d` (range `r`),
+/// `snr` dB over the masker, din index `din`: bearing with its error, range by ear (docs/37 §1).
+#[allow(clippy::too_many_arguments)]
+fn heard_move(w: &World, obs: &Person, o: usize, t: usize, d: V2, r: f64, snr: f64, din: f64) -> Percept {
+    let mut rng = Rng::stream(w.seed, &[tag::PERCEPTION, 0x4D0E, w.tick, o as u64, t as u64]);
+    let sd = HumanSenses::bearing_sd(obs, snr, din);
+    let bearing = d.angle() + rng.normal() * sd;
+    let range_est_m = r.max(1.0) * (rng.normal() * k::range_est_ln_sd(r.max(1.0))).exp();
+    Percept::HeardMove { bearing, bearing_err: sd, range_est_m }
+}
+
+/// Where a comrade heard and not seen is placed: his bearing with the error of a faint sound and
+/// his range by ear (docs/37 §1), from the pair's draws of this step.
+fn heard_place(w: &World, obs: &Person, d: V2, r: f64, key_f: u64, t: usize) -> V2 {
+    let _ = w;
+    let sd = HumanSenses::bearing_sd(obs, 0.0, 0.0);
+    let (n1, n2) = (cues::normal(pair_draw(key_f ^ 0x4845, t), pair_draw(key_f ^ 0x4846, t)), cues::normal(pair_draw(key_f ^ 0x4847, t), pair_draw(key_f ^ 0x4848, t)));
+    let r = r.max(1.0);
+    let re = r * (n2 * k::range_est_ln_sd(r)).exp();
+    obs.pos + V2::from_angle(d.angle() + n1 * sd) * re
+}
 
 impl HumanSenses {
     pub fn with_formation_perception(enabled: bool) -> Self {
@@ -756,6 +784,7 @@ impl HumanSenses {
         let cx = Look {
             w, sched, tg: &tg, pi, ground: &self.ground, clr: &self.clearance, smoke_ix: &self.smoke_ix, gstat: &self.gstat,
             formations: &self.formations,
+            snd: (k::HEAR_MOVE.v() != 0.0).then_some(&self.snd),
             opaque_depth: self.opaque_depth, smoke_born: self.smoke_born, calls: self.calls,
             light,
             sun: sun_now(w),
@@ -789,6 +818,8 @@ struct Look<'a> {
     smoke_ix: &'a rb_core::smokeindex::SmokeIndex,
     gstat: &'a [(u16, u16, Posture)],
     formations: &'a formations::Formations,
+    /// The sound of men moving (`HEAR_MOVE` on), else None (FRIEND_HEAR_M; no enemy heard moving).
+    snd: Option<&'a sound::MoveSounds>,
     opaque_depth: f64,
     smoke_born: f64,
     calls: u64,
@@ -889,6 +920,15 @@ impl Look<'_> {
             let mut ix = row.ix(t);
             if r2 > max2 { if let Some(i) = ix { row.trk[i] = None; } continue }
             let tracked = ix.is_some_and(|i| row.trk[i].is_some());
+            // Heard moving (docs/37 §1): a bearing and a rough range, not a position.
+            if let Some(snd) = self.snd {
+                if !tracked && r2 < snd.reach2[o] {
+                    let r = r2.sqrt();
+                    if let Some(snr) = snd.heard(o, t, r) {
+                        out.push(heard_move(w, obs, o, t, d, r, snr, snd.din(o)));
+                    }
+                }
+            }
             if rank_screen && !tracked && self.formations.defer_search(o, d, r2) { continue }
             let u = pair_draw(key_o, t);
             let r = r2.sqrt().max(0.5);
@@ -1117,7 +1157,7 @@ impl Look<'_> {
             let salient = tgt.activity == Activity::Throwing;
             let refresh = c_at.is_nan() || w.t - c_at >= every - 1e-6 || c_sec != in_sector || salient;
             let (pres, cues) = if refresh {
-                let (pres, cues) = self.friend_look(tgt, cues::attended(me.att * sec), row, t, r, eye, qk_o, po, toward, key_f, los, element_eye);
+                let (pres, cues) = self.friend_look(o, tgt, cues::attended(me.att * sec), row, t, r, eye, qk_o, po, toward, key_f, los, element_eye);
                 // First reading: stagger the pair's refresh phase (ticks stay balanced).
                 let at = if c_at.is_nan() { w.t - every * (((o + 3 * t) & 3) as f64 * 0.25) } else { w.t };
                 let i = row.slot(t);
@@ -1125,7 +1165,9 @@ impl Look<'_> {
                 (pres, cues)
             } else { ix.map_or((0, PersonCues::default()), |i| (row.fcue[i].pres, row.fcue[i].cues)) };
             if pres == 0 { continue }
-            out.push(Percept::SawFriend { who: PersonId(t as u32), pos: tgt.pos, down: tgt.down, cues });
+            // Heard, not seen (docs/37 §1): placed where the ear puts him.
+            let pos = if pres == 1 && self.snd.is_some() { heard_place(w, obs, d, r, key_f, t) } else { tgt.pos };
+            out.push(Percept::SawFriend { who: PersonId(t as u32), pos, down: tgt.down, cues });
             if refresh && cues.activity == Activity::Throwing {
                 out.push(Percept::SawThrow { by: Sighted::Friend(PersonId(t as u32)), toward: tgt.pos + V2::from_angle(tgt.facing) * 20.0 });
             }
@@ -1140,9 +1182,9 @@ impl Look<'_> {
     /// screening smoke. An Element's leader (searching for its members, `Schedule::eyes`)
     /// reads a seen member's cues at full dwell (he knows his marching men).
     #[allow(clippy::too_many_arguments)]
-    fn friend_look(&self, tgt: &Tgt, att: f64, row: &mut rows::Row, t: usize, r: f64, eye: V3, qk_o: [(i32, i32); 3], po: u8, toward: V2, key_f: u64, los: &mut u64, element_eye: bool) -> (u8, PersonCues) {
+    fn friend_look(&self, o: usize, tgt: &Tgt, att: f64, row: &mut rows::Row, t: usize, r: f64, eye: V3, qk_o: [(i32, i32); 3], po: u8, toward: V2, key_f: u64, los: &mut u64, element_eye: bool) -> (u8, PersonCues) {
         let (w, light) = (self.w, self.light);
-        let heard = r <= k::FRIEND_HEAR_M.v();
+        let heard = match self.snd { Some(s) => s.heard(o, t, r).is_some(), None => r <= k::FRIEND_HEAR_M.v() };
         let unseen = |row: &mut rows::Row| { let i = row.slot(t); row.fdwell[i] = f64::NAN; (heard as u8, PersonCues::default()) };
         // (within arm's reach he is felt and seen whatever the trace says)
         if r > FRIEND_TOUCH_M {
@@ -1443,6 +1485,7 @@ impl SensesModel for HumanSenses {
         w.index_smoke(&mut self.smoke_ix);
         self.opaque_depth = -k::SMOKE_OPAQUE.v().ln() + 1e-4;
         self.calls += 1;
+        if k::HEAR_MOVE.v() != 0.0 { self.snd.prepare(w, self.calls, |i| Self::threshold_rise_db(&w.persons[i])); }
         self.vision(w, stimuli, sched, &mut pi, out);
         self.pairs = pi;
         self.fire_seen(w, stimuli, sched, out);
@@ -1459,5 +1502,17 @@ impl SensesModel for HumanSenses {
         let threads = threads_for(sched, w.persons.len());
         if self.iscratch.len() < threads { self.iscratch.resize_with(threads, Default::default); }
         integrate::integrate(w, percepts, inbox, sched, &mut self.next_key, &mut self.iscratch[..threads]);
+        // How far each man's senses reach (docs/37 §4), for doctrine: only with a switch on.
+        let (hear, canopy) = (k::HEAR_MOVE.v() != 0.0, k::CANOPY_LIGHT.v() != 0.0);
+        if hear || canopy {
+            let hear_ok = hear && self.snd.mask.len() == w.persons.len();
+            let reach: Vec<Option<rb_core::belief::Reach>> = w.persons.iter().enumerate().map(|(i, p)| {
+                if !sched.due(i) || !p.can_act() { return None }
+                let sight_m = k::MAX_VISUAL_RANGE.v() * light_on(w, p, false).min(1.0);
+                let hear_m = if hear_ok { sound::range_m(k::MOVE_WALK_DB_1M.v(), self.snd.mask[i], k::HEAR_SNR_STILL_DB.v(), self.snd.foliage[i]) } else { k::FRIEND_HEAR_M.v() };
+                Some(rb_core::belief::Reach { sight_m, hear_m, at: w.t })
+            }).collect();
+            for (p, r) in w.persons.iter_mut().zip(reach) { if r.is_some() { p.belief.reach = r; } }
+        }
     }
 }

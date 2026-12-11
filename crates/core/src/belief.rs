@@ -146,7 +146,19 @@ pub struct Belief {
     pub bursts: Vec<(Time, V2)>,
     /// Enemy bodies reported to him, one per witness, the latest observed (docs/30).
     pub sightings: Vec<Sighting>,
+    /// How far his senses reach now (docs/37 §4: for keeping touch in a file and the interval
+    /// and pace by light). Set by rb-senses only while the pack's CANOPY_LIGHT or HEAR_MOVE is
+    /// on; None otherwise.
+    pub reach: Option<Reach>,
 }
+
+/// How far a man's senses reach where he is (docs/37 §4): `sight_m`, the farthest a standing
+/// man is made out at all in the light on him (rb-senses `lit_ranges`: MAX_VISUAL_RANGE x light,
+/// the canopy over him included); `hear_m`, the farthest a man walking on clear ground is heard
+/// by him now, his own movement and the noise round him included, at the threshold of a man halted and listening (rb-senses `sound`; the flat FRIEND_HEAR_M with HEAR_MOVE
+/// off); `at`, when last set.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Reach { pub sight_m: f64, pub hear_m: f64, pub at: Time }
 
 /// Bursts within this of a place he already has marked refresh that mark, m.
 pub const BURST_MERGE_M: f64 = 80.0;
@@ -186,6 +198,7 @@ impl std::fmt::Debug for Belief {
         if !self.bursts.is_empty() { d.field("bursts", &self.bursts); }
         if !self.lanes.is_empty() { d.field("lanes", &self.lanes); }
         if !self.sightings.is_empty() { d.field("sightings", &self.sightings); }
+        if let Some(r) = &self.reach { d.field("reach", r); }
         d.finish()
     }
 }

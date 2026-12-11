@@ -260,3 +260,15 @@ any soldier anywhere perceives or does, and each names two other encounters that
 - With §6.1 and §6.8 built, rerun the day/dusk/night triple with `rb friend-track` (same seeds) as
   the before-and-after: the expected change is a patrol of one group, fresh marks set by the
   noise and the pace rather than a fixed 20 m, and at night first knowledge by sound on both sides.
+
+## 9. After: the senses as physics (S1, docs/37)
+
+§6.1 (the sound of a man moving, friend or foe), §6.2 (light under a canopy) and §6.4 (the
+enemy's voice) are built as general rules behind the pack switches `HEAR_MOVE`, `CANOPY_LIGHT` and
+`HEAR_FOE_VOICE`, on in this pack (docs/37 §1-3; rows H1-H6). The night and dusk scenarios now give
+the open sky's light (`dark_night`); the canopy's share is the model's (row J2 is replaced by H4-H6).
+The triple before and after is docs/37 §5: fresh marks per man now differ by day and night (4.0
+against 1.1-1.6 of 15, before 4.5 against 4.4-5.6), the patrol still splits in the first minute
+(§6.8 is doctrine: designed in docs/37 §4), and at night nobody hears the ambush: the head of the
+file is heard at 4-6 m in the 55 dB chorus (row J3) and the ambush lies 5-9 m off; at 45 dB the
+Japanese hear it at 6-8 m in 4 runs of 4 and do nothing with it.

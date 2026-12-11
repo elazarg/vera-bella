@@ -52,6 +52,14 @@ sides = ["us", "japanese"]
 # a jungle patrol of 1943 has none of them in this pack.
 base = "1944"
 
+# The senses as physics (docs/37; agent S1): three general rules, built on this pack's held-out
+# patrol (docs/32 §6.1, §6.2, §6.4) and switched on here first; queued for the other packs
+# (docs/28 rows H1-H6). Each is off in the compiled-in calibration.
+[params]
+HEAR_MOVE = { value = 1.0, unit = "1", grade = "T", source = "switch on: the sound of a man moving, friend or foe (docs/37 §1)" }
+HEAR_FOE_VOICE = { value = 1.0, unit = "1", grade = "T", source = "switch on: the other side's voices heard as sounds with a bearing (docs/37 §2)" }
+CANOPY_LIGHT = { value = 1.0, unit = "1", grade = "T", source = "switch on: light under a canopy from the vegetation in the map (docs/37 §3); the scenarios give the open sky's light" }
+
 # The weapons and grenades this pack fields, in catalogue order (the order is the type id): a
 # name stated in weapons.toml is this pack's, the others are 1944's.
 [take]

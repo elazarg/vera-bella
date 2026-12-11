@@ -702,6 +702,12 @@ pub static SQUEEZE_M_S: Tunable = Tunable::new("SQUEEZE_M_S", 0.4, "m/s", Grade:
 /// controller thrusts within the weapon's reach (`Strike::reach_m`) at the enemy in front of him,
 /// from any rank his weapon reaches from (the second rank of spears over the first's shoulders).
 pub static MELEE_REACH: Tunable = Tunable::new("MELEE_REACH", 0.0, "1", Grade::T, "switch (docs/29 §9.3); off in the compiled-in calibration");
+/// A wound's effect on a man's fire and on his will (switch, 0 = off: only an arm wound and
+/// the torso and blood-loss caps of rb-effects `body` touch his handling, and a man who can run
+/// fights on). On (docs/41 §4; rb-sim kernel `wound_will`): a wound that leaves him on his feet
+/// cuts his handling by its pain (rb-effects `body::pain_handling`), and he goes back out of
+/// the fight with `body::leave_p` (his gait capped at a walk: the walking wounded).
+pub static WOUND_WILL: Tunable = Tunable::new("WOUND_WILL", 0.0, "1", Grade::T, "switch (docs/41 §4); off in the compiled-in calibration");
 
 // Pinned as the man's own appraisal (docs/10 §6; `appraisal`): the fine model of the Pinned
 // state. The coarse model compares his suppression S with PIN_ON / PIN_OFF; the fine one compares
@@ -744,6 +750,92 @@ pub static PIN_STRESS_K: Tunable = Tunable::new("PIN_STRESS_K", 0.5, "1", Grade:
 pub static PIN_G_MIN: Tunable = Tunable::new("PIN_G_MIN", 0.3, "1", Grade::D, "bounds of the factor: the fine model stays within a factor ~3 of the coarse (invariant, docs/10 §6)");
 pub static PIN_G_MAX: Tunable = Tunable::new("PIN_G_MAX", 3.0, "1", Grade::D, "as PIN_G_MIN");
 
+// ---------------------------------------------------------------- the senses as physics (docs/37)
+//
+// Three switches (0 = off: the behaviour before, bit for bit), each a physical rule, not a rule
+// of one theatre; on in the 1943-pacific pack (the held-out jungle patrol, docs/32), queued for
+// the others (docs/28 rows H1-H6).
+
+/// The sound of a man moving, friend or foe, as one mechanism (docs/37 §1; rb-senses `sound`).
+/// On: a man moving is a sound source (level by his speed, posture and what he moves through,
+/// summed over the men moving within MOVE_GROUP_M of him), spreading, air and foliage loss,
+/// masked at the listener by the ambient level, rain, the battle din between reports and his
+/// own movement, against a threshold that depends on whether he is halted and listening. A
+/// heard comrade is perceived where the ear puts him (bearing and range errors); a heard enemy
+/// becomes a heard-only contact (`Percept::HeardMove`). Replaces the flat FRIEND_HEAR_M for
+/// individuals. Off: FRIEND_HEAR_M, and no enemy is heard moving.
+pub static HEAR_MOVE: Tunable = Tunable::new("HEAR_MOVE", 0.0, "1", Grade::T, "switch (docs/37 §1); off in the compiled-in calibration");
+/// A voice or whistle of the other side heard is a heard contact (bearing, rough range; the side
+/// told when the words are made out as foreign, comms `Reception::Partial`). Off: dropped unheard.
+pub static HEAR_FOE_VOICE: Tunable = Tunable::new("HEAR_FOE_VOICE", 0.0, "1", Grade::T, "switch (docs/37 §2); off in the compiled-in calibration");
+/// Light under a canopy (docs/37 §3; rb-senses `canopy`): the light on a man is the sky's (or a
+/// flare's) times what the vegetation above him lets through, mapped through the eye's response
+/// (CANOPY_* and LIGHT_ANCHORS). Off: the sky's light everywhere.
+pub static CANOPY_LIGHT: Tunable = Tunable::new("CANOPY_LIGHT", 0.0, "1", Grade::T, "switch (docs/37 §3); off in the compiled-in calibration");
+
+/// Level at 1 m of a man walking at MOVE_WALK_MPS on clear, soft ground (footfalls, kit,
+/// clothing), dB SPL. Grade D: footfall noise of a walker is ~50-65 dB(A) at 1 m on floors and
+/// paths (building-acoustics and acoustic-sensor measurements, from memory: not verified); FM
+/// 21-75 (1944) §59 sets blindfolded listeners 50 yd from men approaching "noiselessly" and
+/// scores how close they get, i.e. an ordinary walker is heard at about 50 yd in quiet: with
+/// HEAR_SNR_STILL_DB and a 30 dB night this level gives 45 m.
+pub const MOVE_WALK_DB_1M: Param = Param::new(60.0, "dB", Grade::D, "footfalls of a walker 50-65 dB(A) at 1 m (memory); FM 21-75 (1944) §59: heard at ~50 yd in quiet (see doc comment)");
+pub const MOVE_WALK_MPS: Param = Param::new(1.3, "m/s", Grade::B, "ordinary walking pace (FM 21-18 quick time 120 x 30 in = 1.5 m/s; cross-country less)");
+/// The level rises with speed: L = MOVE_WALK_DB_1M + this x log10(v / MOVE_WALK_MPS), dB per decade.
+pub const MOVE_SPEED_DB_DEC: Param = Param::new(25.0, "dB", Grade::D, "heel impact energy grows with speed roughly as v^2-v^3 (impact mechanics); a run ~10 dB over a walk, estimate");
+/// Level at 1 m of a man crawling or creeping (prone and moving), dB SPL.
+pub const MOVE_CRAWL_DB_1M: Param = Param::new(40.0, "dB", Grade::D, "FM 21-75 (1944) §20, §59: creeping at night 'in absolute silence', a trained man reaching a listening man unheard; estimate");
+/// Added to a man on foot pushing through undergrowth (`Going::brush` = 1, off a way), dB.
+pub const MOVE_BRUSH_DB: Param = Param::new(10.0, "dB", Grade::D, "rustling and breaking of stems; FM 21-75 (1944) §20: the foot lifted high to clear grass and brush; estimate");
+/// Less for a man moving deliberately (at most MOVE_CAREFUL_MPS) times his fieldcraft (0..1), dB.
+pub const MOVE_FIELDCRAFT_DB: Param = Param::new(8.0, "dB", Grade::D, "FM 21-75 (1944) §20 and §59: the trained scout's silent walking against 'how much noise an untrained man makes'; estimate");
+pub const MOVE_CAREFUL_MPS: Param = Param::new(0.8, "m/s", Grade::D, "the balanced night step of FM 21-75 (1944) §20 is slower than a walk; estimate");
+/// A horse walking, at 1 m, dB SPL (the speed law as for a man).
+pub const MOVE_HORSE_DB_1M: Param = Param::new(70.0, "dB", Grade::D, "hoofbeats and harness ~10 dB over a man's footfalls; estimate");
+/// Men moving within this distance of each other are heard as one source (energy sum).
+pub const MOVE_GROUP_M: Param = Param::new(5.0, "m", Grade::D, "sources closer than the listener can separate by ear at a few tens of m; estimate");
+/// Excess attenuation through foliage along the part of the path in it, dB/m (applied over a
+/// foliage path of 20 m or more; 1 dB for 10-20 m; none under 10 m).
+pub const FOLIAGE_DB_PER_M: Param = Param::new(0.08, "dB/m", Grade::B, "ISO 9613-2:1996 Annex A Table A.1, dense foliage, 2 kHz band (0.06 at 1 kHz, 0.09 at 4 kHz)");
+/// The vegetation's optical extinction (`Terrain::veg_extinction`) at which it counts as fully
+/// dense foliage for sound (ISO 9613-2: 'sufficiently dense to block the view'); linear below.
+pub const FOLIAGE_KH_FULL: Param = Param::new(0.1, "1/m", Grade::D, "the extinction rb-core `Going::from_optics` takes for a forest; ~1 % transmittance at 45 m");
+/// Detection threshold: level over the masker at which a man halted and listening hears a
+/// broadband sound, dB, and one on the move (his attention on his footing and route).
+pub const HEAR_SNR_STILL_DB: Param = Param::new(-3.0, "dB", Grade::D, "masked threshold of a broadband signal in broadband noise ~ -3 to 0 dB for an alert listener (psychoacoustics texts, e.g. Moore, Introduction to the Psychology of Hearing); FM 21-75 (1944) §19: 'stop frequently and listen'");
+pub const HEAR_SNR_MOVING_DB: Param = Param::new(3.0, "dB", Grade::D, "divided attention, estimate (6 dB worse than halted)");
+/// A moving listener's own sound masks others at this much below his own level at 1 m, dB (the
+/// ear 1.5 m above the feet: 3.5 dB; heard between his own footfalls: 10 dB).
+pub const OWN_MASK_DB: Param = Param::new(13.5, "dB", Grade::D, "20 log10(1.5) for the ear's distance from the feet plus ~10 dB of glimpsing between footfalls; estimate");
+/// Absolute threshold for a broadband sound, dB SPL (before threshold rise from gunfire).
+pub const HEAR_ABS_DB: Param = Param::new(10.0, "dB", Grade::B, "normal hearing threshold ~0-10 dB SPL at 1-4 kHz (ISO 389-7)");
+/// Rain noise at the listener: this level at 1 mm/h, plus MOVE_RAIN_DB_DEC per decade of rate.
+pub const RAIN_DB_1MMH: Param = Param::new(40.0, "dB", Grade::D, "light rain on foliage ~40 dB(A), heavy rain 50-60; estimate");
+pub const RAIN_DB_DEC: Param = Param::new(12.0, "dB", Grade::D, "rain noise rises ~10-15 dB per decade of rate; estimate");
+/// Movement is not looked for beyond this range, m (bound of the pair search).
+pub const HEAR_MAX_M: Param = Param::new(300.0, "m", Grade::D, "a horse troop at a trot in deep quiet; bound only");
+
+/// Canopy: vegetation at least this tall is overhead cover for light, m.
+pub const CANOPY_MIN_H_M: Param = Param::new(5.0, "m", Grade::D, "trees, not brush: a man stands under it");
+/// Light reaching the floor under a closed forest canopy (a stand with stems, `Going`), fraction.
+pub const CANOPY_CLOSED_T: Param = Param::new(0.05, "1", Grade::C, "closed temperate stands pass 2-10 % of open-sky light to the floor (beech in leaf 2-5 %, spruce 2-10 %), rainforest 0.5-3 % (Canham et al. 1990, Can. J. For. Res. 20:620; Chazdon & Fetcher 1984, J. Ecol. 72:553; from memory, not re-read)");
+/// The vegetation's own density as an upper bound on the light through it: T <= exp(-CANOPY_CLUMP
+/// x extinction x height) (Beer-Lambert through the stand with a clumping index).
+pub const CANOPY_CLUMP: Param = Param::new(0.5, "1", Grade::C, "clumping index of forest canopies 0.5-0.8 (Chen & Black 1992; Nilson 1971); horizontal extinction taken as the stand's leaf area density x 0.5 (random leaf angles)");
+/// The canopy over a man is read at his cell and four cells this far off (crowns close over a
+/// narrow track), m: the geometric mean of the five.
+pub const CANOPY_CROWN_M: Param = Param::new(5.0, "m", Grade::D, "crown radius of a tall tree 4-8 m; estimate");
+/// The eye's response: the model's light (`Light::ambient`, a fraction of daylight's reach of
+/// the eye) against illuminance, lux, piecewise log-log between these anchors. Day 1 at 100 lux
+/// and over (Weber: contrast thresholds are flat in photopic light); full moon 0.2 lux = LIGHT_MOON;
+/// clear starlight 1e-3 lux = LIGHT_DARK_NIGHT; 2e-5 lux (starlight under a 2 % canopy) 0.003, a
+/// standing man made out to ~4 m (FM 21-75, 1944: night patrols in woods move by touch and
+/// sound; docs/32 claim 4). Illuminances: IES Handbook values (full moon 0.1-0.3, clear starlight
+/// ~1e-3 lux), grade B; the mapping grade D.
+pub const LIGHT_ANCHORS: [(f64, f64); 4] = [(100.0, 1.0), (0.2, 0.125), (1e-3, 0.04), (2e-5, 0.003)];
+/// The illuminance the model's daylight (light 1) stands for, lux (an overcast day).
+pub const LIGHT_DAY_LUX: Param = Param::new(1.0e4, "lux", Grade::B, "overcast daylight ~1e3-1e4 lux, sun 1e5 (IES Handbook)");
+
 /// The parameters an era pack may override by name (`[params]`; rb-sim `pack`; docs/10 §4).
 pub fn tunables() -> Vec<&'static Tunable> {
     vec![
@@ -755,7 +847,8 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &STRESS_MOMENTUM_RATE, &CO_PIN_K, &CO_DOWN_SHOCK, &CO_FLIGHT_RATE, &CAV_FEAR_RATE, &CAV_SQUARE_K, &CAV_LOOSE_K,
         &PIN_FINE, &PIN_FINE_R_M, &AIMED_MISS_M, &PIN_AIM_K, &PIN_RUSH_M, &PIN_CRAWL_M, &PIN_T0_S, &PIN_RISE_S, &PIN_RUSH_MPS, &PIN_COVER_GMIN,
         &PIN_TASK_K, &PIN_COMRADES_K, &PIN_FATIGUE_K, &PIN_STRESS_K, &PIN_G_MIN, &PIN_G_MAX,
-        &STRESS_ENEMY_CLOSE_RATE, &CONTACT_FEAR, &CONTACT_T_MAX, &BODY_SPACE, &BODY_W_M, &BODY_D_M, &SQUEEZE_M_S, &MELEE_REACH,
+        &STRESS_ENEMY_CLOSE_RATE, &CONTACT_FEAR, &CONTACT_T_MAX, &BODY_SPACE, &BODY_W_M, &BODY_D_M, &SQUEEZE_M_S, &MELEE_REACH, &WOUND_WILL,
         &SUN_GLARE_EYE, &SUN_GLARE_BUTTONED, &SUN_GLARE_DEG, &SUN_FRONT_LIT,
+        &HEAR_MOVE, &HEAR_FOE_VOICE, &CANOPY_LIGHT,
     ]
 }

@@ -148,6 +148,65 @@ fn fuse_heard(me: V2, pos: V2, err: f64, bearing: f64, bearing_err: f64, r: f64)
     (me + V2::from_angle(a) * rf, rf * sa.hypot(sl))
 }
 
+/// The hostile (or unknown) contact a sound heard at `bearing` (1-sd `bearing_err`), range by ear
+/// `r`, is most consistent with, in bearing and log-range from him (the axes its errors live on:
+/// bearing normal, range a factor), each sd widened by the contact's own error (split evenly
+/// between the two): within HEARD_ASSOC_Z (chi with 2 degrees of freedom; a calibrated pair
+/// passes ~99 %), the closest. A Cartesian gate split one source's shots by range into several
+/// contacts, the short ones confident and wrong.
+fn heard_assoc(b: &Belief, my_side: rb_core::Side, me: V2, bearing: f64, bearing_err: f64, r: f64) -> Option<usize> {
+    let sl = k::range_est_ln_sd(r);
+    let mut best: Option<(usize, f64)> = None;
+    for (j, c) in b.contacts.iter().enumerate() {
+        if c.side == Some(my_side) || c.down { continue }
+        let d = c.pos - me;
+        let rc = d.len().max(1.0);
+        let sc = c.err_m / (rc * std::f64::consts::SQRT_2);
+        let zl = (rc / r).ln() / sl.hypot(sc).max(1e-6);
+        // z >= |zl| (hypot is never below either argument): a contact out
+        // of the gate in log-range alone needs no bearing (atan2).
+        if zl.abs() >= k::HEARD_ASSOC_Z.v() { continue }
+        let za = rb_core::geom::angle_diff(d.angle(), bearing) / bearing_err.min(1.4).hypot(sc.min(1.4)).max(1e-6);
+        let z = za.hypot(zl);
+        if z < k::HEARD_ASSOC_Z.v() && best.is_none_or(|(_, bz)| z < bz) { best = Some((j, z)); }
+    }
+    best.map(|(j, _)| j)
+}
+
+/// Someone heard but not seen (docs/37 §1-2): a man moving (`HeardMove`) or a voice of the other
+/// side, at `bearing` (1-sd `bearing_err`), range by ear `r`; `side` when he made it out (a foreign
+/// tongue close by). A sound from where his own men are believed to be is taken for theirs and
+/// changes nothing; else it refreshes the contact it is consistent with, or is a new heard-only
+/// contact. It warns (a threat bearing if he had none) but is not fire: no `last_fired`.
+#[allow(clippy::too_many_arguments)]
+fn heard_someone(b: &mut Belief, nt: &mut Noticed, made: &mut u32, my_side: rb_core::Side, me: V2, bearing: f64, bearing_err: f64, r: f64, side: Option<rb_core::Side>, t: Time) {
+    let r = r.max(1.0);
+    if side.is_none() && friends_there(b, me, bearing, bearing_err, r, t) { return }
+    let placed = bearing_err <= k::HEARD_PLACE_MAX_RAD.v();
+    if b.threat_bearing.is_none() { b.threat_bearing = Some(bearing); }
+    let sl = k::range_est_ln_sd(r);
+    let rms_range = ((2.0 * sl * sl).exp() - 2.0 * (0.5 * sl * sl).exp() + 1.0).max(0.0).sqrt();
+    let err = (r * rms_range).hypot(r * bearing_err.min(1.4).sin());
+    match heard_assoc(b, my_side, me, bearing, bearing_err, r) {
+        Some(j) => {
+            let c = &mut b.contacts[j];
+            if c.side.is_none() { c.side = side; }
+            if !c.visible && placed {
+                let (np, ne) = fuse_heard(me, c.pos, c.err_m, bearing, bearing_err, r);
+                let floor = k::HEARD_FLOOR_FRAC.v() * np.dist(me);
+                c.pos = np; c.err_m = ne.max(floor.min(c.err_m));
+                if c.heard_only { c.last_seen = t; }
+            }
+        }
+        None if !placed => {}
+        None => {
+            let key = new_key(made);
+            nt.synth.push(b.contacts.len() as u32);
+            b.contacts.push(Contact { key, pos: me + V2::from_angle(bearing) * r, err_m: err, last_seen: t, visible: false, side, class: None, last_fired: -1e9, down: false, heard_only: true, source: ContactSource::Heard, mounted: false });
+        }
+    }
+}
+
 /// A leader able to rally men near him: (id, side, position, weight).
 type Rallier = (PersonId, rb_core::Side, V2, f64);
 
@@ -180,7 +239,8 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
     // Each man's context, belief, situation and nerve: he writes only himself. His context
     // reads only himself (before his own update, as the sequential loop did), the units, the
     // noise field and the map, none of which this step changes.
-    let env = Env { units: &w.units, noise: &w.noise, terrain: &w.terrain, t, riders: &w.riders };
+    let seed = w.seed;
+    let env = Env { units: &w.units, noise: &w.noise, terrain: &w.terrain, t, riders: &w.riders, rain: w.weather.rain_mm_h };
     let (units, persons) = (env.units, &mut w.persons);
     let chunks = persons.chunks_mut(CHUNK).enumerate();
     let out = crate::par::map(scratch, chunks, |sc, (ci, ps_)| {
@@ -202,7 +262,7 @@ pub(crate) fn integrate(w: &mut World, percepts: &[Vec<Percept>], inbox: &[Vec<R
                 nt.clear();
                 crate::situation::index_friends(&mut nt.fidx, &p.belief.friends, true);
                 let mut keys = 0u32;
-                let mut cues = update_belief(p, ps, ib, t, dt, &mut keys, nt, ctx.close_order);
+                let mut cues = update_belief(p, ps, ib, t, dt, &mut keys, nt, ctx.close_order, seed, &env);
                 if keys > 0 { made.push((i, keys)); }
                 if ctx.close_order {
                     cues.friends_fell_near = nt.friends_newly_down.iter().filter(|x| x.1.dist_le(p.pos, k::CO_SHOCK_R_M.v())).count() as u32;
@@ -285,6 +345,8 @@ struct Env<'a> {
     t: Time,
     /// Riders and horses (docs/22; empty in a world without horses).
     riders: &'a [Option<rb_core::mount::Rider>],
+    /// Rain rate, mm/h (the masker of a sound heard, docs/37).
+    rain: f64,
 }
 
 fn context(env: &Env, p: &Person, all: &[Rallier], grid: &RallierGrid, cand: &mut Vec<u32>) -> Ctx {
@@ -365,7 +427,8 @@ fn upsert_friend(b: &mut Belief, fidx: &mut [u32], who: PersonId, pos: V2, at: T
     }
 }
 
-fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f64, made: &mut u32, nt: &mut Noticed, close_order: bool) -> Cues {
+fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f64, made: &mut u32, nt: &mut Noticed, close_order: bool, seed: u64, env: &Env) -> Cues {
+    let exp = crate::experience(p);
     let me = p.pos;
     let my_side = p.side;
     let my_id = p.id;
@@ -473,24 +536,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                     // (chi with 2 degrees of freedom; a calibrated pair passes ~99 %), the
                     // closest. A Cartesian gate split one source's shots by range into several
                     // contacts, the short ones confident and wrong.
-                    let sl = k::range_est_ln_sd(r);
-                    let idx = key.and_then(|kk| contact_ix(&nt.cidx, &b.contacts, kk)).or_else(|| {
-                        let mut best: Option<(usize, f64)> = None;
-                        for (j, c) in b.contacts.iter().enumerate() {
-                            if c.side == Some(my_side) || c.down { continue }
-                            let d = c.pos - me;
-                            let rc = d.len().max(1.0);
-                            let sc = c.err_m / (rc * std::f64::consts::SQRT_2);
-                            let zl = (rc / r).ln() / sl.hypot(sc).max(1e-6);
-                            // z >= |zl| (hypot is never below either argument): a contact out
-                            // of the gate in log-range alone needs no bearing (atan2).
-                            if zl.abs() >= k::HEARD_ASSOC_Z.v() { continue }
-                            let za = rb_core::geom::angle_diff(d.angle(), bearing) / bearing_err.min(1.4).hypot(sc.min(1.4)).max(1e-6);
-                            let z = za.hypot(zl);
-                            if z < k::HEARD_ASSOC_Z.v() && best.is_none_or(|(_, bz)| z < bz) { best = Some((j, z)); }
-                        }
-                        best.map(|(j, _)| j)
-                    });
+                    let idx = key.and_then(|kk| contact_ix(&nt.cidx, &b.contacts, kk)).or_else(|| heard_assoc(b, my_side, me, bearing, bearing_err, r));
                     match idx {
                         Some(j) => {
                             let c = &mut b.contacts[j];
@@ -519,6 +565,7 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                     }
                 }
             }
+            Percept::HeardMove { bearing, bearing_err, range_est_m } => heard_someone(b, nt, made, my_side, me, bearing, bearing_err, range_est_m, None, t),
             Percept::NearMiss { from_bearing, .. } => {
                 b.under_fire_at = Some(t);
                 if from_bearing.is_some() { b.threat_bearing = from_bearing; }
@@ -555,7 +602,28 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
     cues.friends_fleeing = shock.fraction();
 
     for r in ib {
-        if r.msg.sender_side != my_side { continue }
+        if r.msg.sender_side != my_side {
+            // A voice or whistle of the other side (docs/37 §2): a sound with a bearing, the side
+            // told when the words were made out as foreign (Partial: close by), else unknown.
+            // Heard at all by the same physics as a man moving (rb-senses `sound`: spreading, air,
+            // foliage, his masker and the threshold of a man listening); comms reaches as over
+            // open ground and does not know the foliage.
+            let level = match r.msg.channel { rb_core::c2::Channel::Voice { shout: true } => k::RALLY_SHOUT_DB_1M.v(), rb_core::c2::Channel::Voice { .. } => crate::sound::VOICE_DB_1M, _ => crate::sound::WHISTLE_DB_1M };
+            if k::HEAR_FOE_VOICE.v() != 0.0 && matches!(r.msg.channel, rb_core::c2::Channel::Voice { .. } | rb_core::c2::Channel::Whistle)
+                && crate::sound::heard_from(env.terrain, env.noise, env.rain, t, r.msg.origin, me, level) {
+                let d = r.msg.origin - me;
+                let rr = d.len().max(1.0);
+                let mut rng = rb_core::Rng::stream(seed, &[rb_core::rng::tag::PERCEPTION, 0x5600, r.msg.id.0, my_id.0 as u64]);
+                // As a shot heard (`HumanSenses::bearing_sd`): experience; a faint (garbled) voice worse.
+                let sd = (k::BEARING_SD_NOVICE.v() + (k::BEARING_SD_VETERAN.v() - k::BEARING_SD_NOVICE.v()) * exp)
+                    * if r.quality == rb_core::c2::Reception::Garbled { k::BEARING_LOW_SNR.v() } else { 1.0 };
+                let bearing = d.angle() + rng.normal() * sd;
+                let est = rr * (rng.normal() * k::range_est_ln_sd(rr)).exp();
+                let side = (r.quality == rb_core::c2::Reception::Partial).then_some(r.msg.sender_side);
+                heard_someone(b, nt, made, my_side, me, bearing, sd, est, side, t);
+            }
+            continue
+        }
         let sender = r.msg.sender;
         // A comrade heard speaking or shouting is placed where he spoke (docs/23 §1), unless
         // he was seen or heard since.
