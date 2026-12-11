@@ -111,6 +111,38 @@ and tg still sequential; 1.5 volley hearing not started.
 | 2.6 | Controller family per unit (line + skirmishers in one army) | M |
 | 2.7 | Scenarios as data files with named outcome conditions (after 0.2) | L |
 
+#### WP 2.7: what is data and what is still code (2026-12-11)
+
+Every scenario of every pack is a data file (`data/eras/<pack>/scenarios/*.toml`, docs/11)
+except four 1944 drills. On 2026-12-11 the last Rust-built 1944 scenarios were moved to files,
+each proven bit-identical to its builder (`rb fingerprint --vs` HEAD, seeds 1-3 at 300 s, state
+hashes and the text of `rb run --log` without machine lines equal; commits 3aa813d, 468d497):
+`relay`, `relay2`, `march`, `approach`, `meeting`, `counterattack`, the eight remaining CQB
+exercises (`cqb-duel-open`, `-duel-smg`, `-duel-trench`, `-traverse`, `-pair`, `-pair-grenade`,
+`-team`, `-team-supported`) and seven drills (`drill-squad-ger`, `-platoon-us`, `-platoon-ger`,
+`-fm-us`, `-fm-ger`, `-march-us`, `-march-ger`). The format grew one construct for them, a
+force's `load = "approach"` (docs/11 §2.5); everything else they do was already sayable (units
+written out man by man, alerts, fixed quality, timetables, position limits, squad formations).
+
+Still code, and why:
+- **`drill-squad-us-mixed`, `drill-squad-ger-mixed`, `drill-attack-us`, `drill-attack-ger`**
+  (`src/scenarios/1944/drills/`, built by `drills.rs`): their ground adds a fold to the open
+  field's heights in the f32 grid, rounding each node twice; a file's formula rounds once, and
+  4,875 of 48,750 nodes differ by one ulp. Making that exact would need a rounding function for
+  one ground (a hack); converting them means accepting a change of results (one formula, `xab`).
+- **`rb scale`'s synthetic march** (`src/scenarios/1944/march.rs`, `march_world`): any number of
+  platoons laid out by a rule, a command-line test, not a scenario (the company march of three is
+  the file `march.toml`).
+- **`sides.rs`**: the constants `US`, `GER` that `drills.rs` and `exercises.rs` read.
+- Helpers in code that files call: organisation tables (`build_unit`), formed bodies
+  (`scenario_formed`, `scenario_mounted`), engineering (`scenario_eng`), the measurement of
+  drills and exercises (`drills.rs`, `exercises.rs`).
+
+No code anywhere is keyed on a scenario's name (grep of crates/ outside scenario definitions and
+tests, 2026-12-11), apart from the harness's default scenario (`hedgerow`) and `rb drill
+--combat`'s list of battles to measure; the knobs the old builders held (walls blocking movement,
+fixed troop quality, alerts) are now visible in the files and listed in docs/28 §8.
+
 ### Phase 3 — combined arms and the world (after 2.1/2.2; each inert when empty)
 
 | WP | Scope | Effort |
