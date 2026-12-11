@@ -1,0 +1,187 @@
+# drill-walls-village: training field (docs/36): a US rifle squad in wedge walks north through a
+# block of four farm buildings with walls that block. The buildings are four outlines of Le Grand
+# Chemin (Brécourt) as tools/osm-crop writes them (OSM ways 224103342, 224103966, 224104175,
+# 224103828; stone walls 6 m high and 0.6 m thick, no doors: closed rings), moved onto a flat
+# field. Two of them share a wall (a terrace). No enemy: what is seen is men on foot finding
+# their way round buildings they cannot climb (rb-core `nav`, kernel `walls`). The measured
+# twin of this drill is crates/sim/tests/walls_routing.rs ("village block").
+# Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright).
+name = "drill-walls-village"
+order = 349
+status = "wip"
+title = "Walls: a squad through a village block"
+subtitle = "Four OSM houses · walls that block · no enemy"
+section = "drill"
+group = "Obstacles and mines"
+summary = "Training field: a US squad in wedge walks north through a block of four farm buildings drawn from OpenStreetMap; walls block movement"
+
+[gallery]
+limit_s = 300
+seeds = 1
+
+[map]
+size_m = [200, 220]
+cell_m = 4
+relief = "open_field"
+walls_block = true
+
+[[map.wall]]
+label = "building (OSM way 224103342)"
+from = [101.9, 105.3]
+to = [96.7, 109.3]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224103342)"
+from = [96.7, 109.3]
+to = [92.6, 104.0]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224103342)"
+from = [92.6, 104.0]
+to = [97.8, 100.0]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224103342)"
+from = [97.8, 100.0]
+to = [101.9, 105.3]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224103966)"
+from = [92.6, 104.0]
+to = [89.6, 100.4]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224103966)"
+from = [89.6, 100.4]
+to = [95.0, 96.3]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224103966)"
+from = [95.0, 96.3]
+to = [97.8, 100.0]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224103966)"
+from = [97.8, 100.0]
+to = [92.6, 104.0]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224104175)"
+from = [84.0, 100.2]
+to = [78.8, 94.1]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224104175)"
+from = [78.8, 94.1]
+to = [96.2, 81.0]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224104175)"
+from = [96.2, 81.0]
+to = [100.4, 86.1]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224104175)"
+from = [100.4, 86.1]
+to = [84.0, 100.2]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224103828)"
+from = [113.2, 120.2]
+to = [110.1, 123.3]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224103828)"
+from = [110.1, 123.3]
+to = [106.8, 120.0]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224103828)"
+from = [106.8, 120.0]
+to = [110.1, 117.0]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[map.wall]]
+label = "building (OSM way 224103828)"
+from = [110.1, 117.0]
+to = [113.2, 120.2]
+height_m = 6
+thickness_m = 0.6
+material = "stone"
+
+[[force]]
+unit = "us_platoon"
+layout = "squad_file"
+at = [92, 30]
+facing = "north"
+quality = "trained"
+
+[[force.timetable]]
+at_s = 0
+task = "move"
+to = [92, 180]
+formation = "wedge"
+fire_at_will = false
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [92, 180]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.25 }
+
+[[outcome.end]]
+label = "through and at rest"
+result = "attacker_took_objective"
+at_rest = { side = "attacker", after_s = 20 }
+near = { side = "attacker", within_m = 25 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true
