@@ -114,6 +114,10 @@ TankDoctrine {
     /// listen and do not transmit, Soviet-pattern radio discipline; docs/24 §6). Grade T (1944:
     /// every US and German tank had a set and called contacts, docs/15).
     call_armour: 1.0,
+    /// Holding a position (a defend order) and engaging armour, or with armour's gun on us: the
+    /// hull is pivoted to face it when it is more than this off the hull's front, rad (the frontal
+    /// armour turned to the threat; 0: never, grade T, the 1944 packs; docs/24 §6).
+    face_armour_rad: 0.0,
     /// Armour whose shown face our gun does not beat is not engaged beyond this range, m (a crew
     /// does not give itself away for nothing; within it a lucky hit on a sight, a track or a gun is
     /// worth trying; grade T).
@@ -508,6 +512,12 @@ impl Crew {
         // search its place with HE. Tank crews' practice against Pak (FM 17-30, 1942; Doubler,
         // Closing with the Enemy, 1994; grade C for the practice, D for the figures).
         let mut face_gun: Option<V2> = None;
+        // Holding a position: the front turned to the armour that threatens us, else to the one
+        // engaged (`face_armour_rad`).
+        let face_armour = (td.face_armour_rad > 0.0 && v.can_move && !withdrawing && self.backing.is_none()
+            && (order.as_ref().is_some_and(|o| matches!(o.task, Task::Defend { .. })) || place.is_some_and(|p| p.dist(v.pos) < 8.0)))
+            .then(|| threat.or(foe.map(|f| f.3))).flatten()
+            .filter(|p| rb_core::geom::angle_diff(v.heading, (*p - v.pos).angle()).abs() > td.face_armour_rad);
         if !fired && foe.is_none() {
             let atg = obs.belief.vehicles.iter()
                 .filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && c.class == Some(rb_core::platform::PlatformClass::Gun) && !c.heard_only && (c.visible || t - c.last_seen < ATG_MEMORY_S))
@@ -666,6 +676,7 @@ impl Crew {
         }
         // Turning the front to an anti-tank gun: a short pivot toward it.
         if let Some(gp) = face_gun { drive_to = Some(obs.map.clamp(v.pos + (gp - v.pos).norm() * 4.0)); self.why = "turn the front to an anti-tank gun"; }
+        else if let Some(gp) = face_armour { drive_to = Some(obs.map.clamp(v.pos + (gp - v.pos).norm() * 4.0)); self.why = "turn the front to the armour"; }
         // Mines he has seen or been told of (docs/20 §4): the driver goes round them if the way
         // round is short, else halts short of them (a tank's front some metres ahead of its centre).
         if let Some(p) = drive_to.filter(|_| !obs.belief.mines.is_empty()) {
