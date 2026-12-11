@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""tools/pack-lint: the same thing stated twice, and the numbers a pack does not stand behind
+(docs/06 §3.12). Reads every pack resolved, as the loader sees it (`rb check-pack DIR --dump` and
+`--origins`: inheritance and general defaults applied), and changes nothing.
+
+    python3 -I tools/pack-lint [--eras DIR] [--rb PATH] [--json] [--top N] [--pack ID,...]
+
+Four lists:
+  (a) twins: an entry of the same kind and name (a weapon, round, platform, role, physique,
+      doctrine, parameter ...) stated by two packs neither of which stands on the other; their
+      numbers side by side where they differ (the same rifle with two muzzle velocities is a
+      calibration fault or an undocumented choice), and a count of twins stated alike (copies:
+      a base or a general default would say them once);
+  (b) dead restatements: an entry a pack on a base states over the base's entry with the same
+      values, units and grades (the source text may differ: said so);
+  (c) carried fits: a number whose source says it was taken from another pack or fitted on a
+      battle ("as the 1944 pack", "copied from", "carried over", "fitted on", "fit to", "tuned
+      on/to/so", "as in <pack>"): a fit to one battle carried into another place and time;
+  (d) weak numbers: grade D, or a source saying "estimate", "not verified", "verify",
+      "suspect", "guess", "placeholder", counted by pack and kind (each pack's own entries only).
+
+`rb` is --rb, else $RB, else `tools/rbq build` (HEAD's binary; check-pack reads the packs from
+--eras, default data/eras, so any recent rb serves). --json prints every item.
+"""
+import argparse
+import collections
+import json
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+
+CARRIED = re.compile(r"\bas (?:in )?(?:the )?(?:1863|1916|1944|1973|1991|1943-pacific|napoleonic|classical)\b"
+                     r"|\bcopied\b|\bcarried over\b|\bfitted on\b|\bfit(?:ted)? (?:to|on)\b|\btuned (?:on|to|so)\b"
+                     r"|\bcalibrated on\b|\bfrom the (?:1863|1916|1944|1973|1991|napoleonic|classical) pack\b", re.I)
+EQUIPMENT = ("weapon", "throwable", "round", "platform", "munition", "tool", "mine", "horse", "blade", "protection")
+WEAK = re.compile(r"\bestimate\b|\bnot verified\b|\bverify\b|\bsuspect\b|\bguess\b|\bplaceholder\b|\bunverified\b", re.I)
+
+
+def rb_path(args):
+    if args.rb:
+        return args.rb
+    if os.environ.get("RB"):
+        return os.environ["RB"]
+    out = subprocess.run([os.path.join(HERE, "rbq"), "build"], capture_output=True, text=True)
+    path = out.stdout.strip().splitlines()[-1] if out.stdout.strip() else ""
+    if out.returncode != 0 or not os.path.exists(path):
+        sys.exit(f"pack-lint: no rb binary (tools/rbq build: {out.stderr.strip()[-300:]}); give --rb PATH")
+    return path
+
+
+def run(rb, d, flag, cmd="check-pack"):
+    p = subprocess.run([rb, cmd, d, flag], capture_output=True, text=True)
+    if p.returncode != 0:
+        sys.exit(f"pack-lint: rb {cmd} {d} {flag}: {p.stderr.strip()}")
+    return p.stdout
+
+
+def rust_str(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+class Pack:
+    def __init__(self, rb, d):
+        self.dir = d
+        self.id = os.path.basename(d.rstrip("/"))
+        self.lines = {}
+        for line in run(rb, d, "--dump").splitlines():
+            k, _, v = line.partition(" = ")
+            self.lines[k] = v
+        # (kind, entry) -> from; the dump prefix of each entry
+        self.origins = []
+        for line in run(rb, d, "--origins").splitlines():
+            f = line.split("\t")
+            if len(f) < 4 or "(keys of" in f[1]:
+                continue
+            self.origins.append({"kind": f[0], "entry": f[1], "from": f[2], "what": f[3]})
+        # who states each doctrine key (a doctrine on a base doctrine states only some): doctrine-diff
+        self.dfrom = {}
+        for line in run(rb, d, "--tsv", cmd="doctrine-diff").splitlines()[1:]:
+            f = line.split("\t")
+            if len(f) >= 8 and f[0] == self.id:
+                self.dfrom[(f[1], f[2])] = f[7]
+        self.chain = []
+        pk = os.path.join(d, "pack.toml")
+        base = None
+        with open(pk, encoding="utf-8") as fh:
+            for line in fh:
+                m = re.match(r'\s*base\s*=\s*"([^"]+)"', line)
+                if m:
+                    base = m.group(1)
+        self.base = base
+        # entries: prefix -> origin; dump lines grouped per entry
+        self.entries = {}
+        prefixes = []
+        for o in self.origins:
+            if not o["entry"]:
+                continue
+            for pre in (f'{o["kind"]}[{rust_str(o["entry"])}]', f'{o["kind"]}.{o["entry"]}'):
+                prefixes.append((pre, o))
+        prefixes.sort(key=lambda x: -len(x[0]))
+        for k, v in self.lines.items():
+            for pre, o in prefixes:
+                if k == pre or k.startswith(pre + ".") or k.startswith(pre + "["):
+                    e = self.entries.setdefault((o["kind"], o["entry"]), {"origin": o, "leaves": {}})
+                    e["leaves"][k[len(pre):]] = v
+                    break
+
+    def own(self, key):
+        """The records of entry `key` this pack states itself: all of them, but for a doctrine on
+        a base doctrine only the keys it writes (rb doctrine-diff's `from`)."""
+        recs = records(self.entries[key]["leaves"])
+        if key[0] != "doctrine":
+            return recs
+        out = {}
+        for rec, r in recs.items():
+            k = rec.lstrip(".")
+            frm = self.dfrom.get((key[1], k)) or next((v for (d, x), v in self.dfrom.items() if d == key[1] and x.startswith(k + ".")), self.id)
+            if frm == self.id:
+                out[rec] = r
+        return out
+
+
+def records(leaves):
+    """Leaves grouped by record: {record path: {attr: value}} (attr value/unit/grade/source/...)."""
+    out = collections.defaultdict(dict)
+    for k, v in leaves.items():
+        m = re.match(r"(.*)\.(value|unit|grade|source|param)$", k)
+        rec, attr = (m.group(1), m.group(2)) if m else (k, "value")
+        out[rec][attr] = v
+    return out
+
+
+def numbers_only(leaves):
+    return {k: v for k, v in leaves.items() if not k.endswith(".source")}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--eras", default=os.path.join(REPO, "data", "eras"))
+    ap.add_argument("--rb")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--top", type=int, default=12)
+    ap.add_argument("--pack", help="only these packs (comma-separated ids); twins still compare against all")
+    args = ap.parse_args()
+    rb = rb_path(args)
+    dirs = sorted(os.path.join(args.eras, d) for d in os.listdir(args.eras) if os.path.isfile(os.path.join(args.eras, d, "pack.toml")))
+    packs = {os.path.basename(d): Pack(rb, d) for d in dirs}
+    only = set(args.pack.split(",")) if args.pack else None
+
+    def chain(pid):
+        out = []
+        while pid and pid in packs:
+            out.append(pid)
+            pid = packs[pid].base
+        return out
+
+    def related(a, b):
+        return a in chain(b) or b in chain(a)
+
+    # (a) twins
+    by_key = collections.defaultdict(list)
+    for p in packs.values():
+        for key, e in p.entries.items():
+            if e["origin"]["from"] == p.id and key[0] not in ("army", "band", "run_limit", "oro_ph"):
+                by_key[key].append(p)
+    twins_diff, twins_same = [], []
+    for key, ps in sorted(by_key.items()):
+        for i in range(len(ps)):
+            for j in range(i + 1, len(ps)):
+                a, b = ps[i], ps[j]
+                if related(a.id, b.id):
+                    continue
+                if only and a.id not in only and b.id not in only:
+                    continue
+                ra, rbb = a.own(key), b.own(key)
+                diffs, alone = [], []
+                for rec in sorted(set(ra) | set(rbb)):
+                    if rec not in ra or rec not in rbb:
+                        alone.append(rec.lstrip("."))  # a key one of them has: not a different number
+                        continue
+                    x = {k: v for k, v in ra[rec].items() if k != "source"}
+                    y = {k: v for k, v in rbb[rec].items() if k != "source"}
+                    if x != y:
+                        diffs.append({"key": rec.lstrip("."), a.id: x, b.id: y,
+                                      "source": {a.id: ra[rec].get("source"), b.id: rbb[rec].get("source")}})
+                item = {"kind": key[0], "entry": key[1], "packs": [a.id, b.id], "differs": diffs, "keys_in_one_only": alone}
+                # equipment with a field one of them lacks is told apart too (the M1919A4 without its barrel)
+                (twins_diff if diffs or (key[0] in EQUIPMENT and alone) else twins_same).append(item)
+
+    # (b) dead restatements
+    dead = []
+    for p in packs.values():
+        if not p.base or (only and p.id not in only):
+            continue
+        b = packs.get(p.base)
+        for key, e in p.entries.items():
+            o = e["origin"]
+            if o["from"] != p.id or "over the base" not in o["what"] or not b or key not in b.entries:
+                continue
+            mine, theirs = e["leaves"], b.entries[key]["leaves"]
+            if numbers_only(mine) == numbers_only(theirs):
+                dead.append({"pack": p.id, "base": b.id, "kind": key[0], "entry": key[1], "source_differs": mine != theirs})
+        # keys of a doctrine on a base doctrine restating the parent's value: doctrine-diff's job
+    # (c) carried fits and (d) weak numbers: each pack's own entries
+    carried, weak, general = [], collections.Counter(), set()
+    weak_items = []
+    for p in packs.values():
+        if only and p.id not in only:
+            continue
+        for key, e in p.entries.items():
+            if e["origin"]["from"] == "default":
+                general.add((key, any(r.get("grade") == '"D"' for r in records(e["leaves"]).values())))
+            if e["origin"]["from"] != p.id:
+                continue
+            for rec, r in p.own(key).items():
+                src = r.get("source", "")
+                path = f"{key[0]}.{key[1]}{rec}"
+                if src and CARRIED.search(src):
+                    carried.append({"pack": p.id, "path": path, "value": r.get("value"), "grade": r.get("grade"), "source": json.loads(src) if src.startswith('"') else src})
+                g = r.get("grade", "").strip('"')
+                if g == "D" or (src and WEAK.search(src)):
+                    kind = key[0].split(".")[0]
+                    weak[(p.id, kind)] += 1
+                    weak_items.append({"pack": p.id, "path": path, "grade": g or None, "source": src})
+
+    if args.json:
+        json.dump({"twins_differ": twins_diff, "twins_alike": twins_same, "dead_restatements": dead, "carried": carried,
+                   "weak": weak_items, "general_defaults": sorted(k[0][0] + "." + k[0][1] for k in general)}, sys.stdout, indent=1, ensure_ascii=False)
+        print()
+        return
+    n = args.top
+    print(f"pack-lint: {len(packs)} packs ({', '.join(packs)}); rb {rb}")
+    print(f"(a) twins in packs not on one another: {len(twins_diff)} differ, {len(twins_same)} alike (copies)")
+    by_kind = collections.Counter(t["kind"] for t in twins_diff)
+    print("    differing, by kind: " + ", ".join(f"{k} {v}" for k, v in by_kind.most_common()))
+    # equipment first (the same rifle or tank with two numbers), then by the number of keys that differ
+    rank = lambda k: 0 if k in EQUIPMENT else 1 if k == "doctrine" else 2 if k in ("role", "load", "load.role", "unit", "params") else 3
+    for t in sorted(twins_diff, key=lambda t: (rank(t["kind"]), -len(t["differs"])))[:n]:
+        a, b = t["packs"]
+        print(f"    {t['kind']} {t['entry']!r}: {a} vs {b}, {len(t['differs'])} keys differ" + (f", {len(t['keys_in_one_only'])} in one only" if t['keys_in_one_only'] else ""))
+        for d in t["differs"][:4]:
+            fmt = lambda r: "-" if not r else "/".join(str(r.get(k, "")).strip('"') for k in ("value", "unit", "grade") if k in r) or json.dumps(r)
+            print(f"        {d['key'] or '(value)'}: {a} {fmt(d[a])}  |  {b} {fmt(d[b])}")
+        if len(t["differs"]) > 4:
+            print(f"        ... {len(t['differs']) - 4} more")
+    print(f"(b) dead restatements (a pack on a base stating the base's entry again): {len(dead)}"
+          + (f", {sum(d['source_differs'] for d in dead)} of them with another source text" if dead else ""))
+    for d in dead[:n]:
+        print(f"    {d['pack']} {d['kind']} {d['entry']!r} = {d['base']}'s{' (source text differs)' if d['source_differs'] else ''}")
+    print(f"(c) carried fits (source says taken from another pack or fitted on a battle): {len(carried)}")
+    by_pack = collections.Counter(c["pack"] for c in carried)
+    print("    by pack: " + ", ".join(f"{k} {v}" for k, v in by_pack.most_common()))
+    for c in carried[:n]:
+        print(f"    {c['pack']} {c['path']} = {str(c['value']).strip(chr(34))} ({str(c['grade']).strip(chr(34))}): {c['source'][:110]}")
+    print(f"(d) weak numbers (grade D or 'estimate'/'verify'/'suspect'... in the source), the pack's own: {sum(weak.values())}")
+    per_pack = collections.Counter()
+    for (p, k), v in weak.items():
+        per_pack[p] += v
+    gd = sum(1 for k, d in general if d)
+    print(f"    and {len(general)} general defaults (rb-data defaults.rs, stated by no pack), {gd} of them grade D")
+    for p, v in per_pack.most_common():
+        kinds = sorted(((k, c) for (q, k), c in weak.items() if q == p), key=lambda x: -x[1])
+        print(f"    {p:13s} {v:4d}: " + ", ".join(f"{k} {c}" for k, c in kinds[:8]))
+
+
+if __name__ == "__main__":
+    main()
