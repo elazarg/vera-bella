@@ -29,6 +29,7 @@ rounds_per_stoppage = { value = 3000, unit = "rounds", grade = "D", source = "st
 # One figure for every weapon (a .30-06 ball round is ~27 g, 7.92 mm ~26 g, 9 mm ~12 g,
 # .45 ACP ~21 g): a placeholder until each cartridge is entered from its TM.
 cartridge_kg = { value = 0.025, unit = "kg", grade = "D", source = "mass per round carried, one estimate for all calibres; verify per cartridge" }
+calibre_mm = { value = 8.0, unit = "mm", grade = "D", source = "width of a bullet striking a stem in a hedge, one figure for all (service calibres 6.5-9 mm; a few per cent of a stem's width; docs/12 §7a)" }
 
 [[weapon]]
 name = "M1 rifle"

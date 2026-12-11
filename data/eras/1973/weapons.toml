@@ -22,6 +22,7 @@ battle_zero_m = { unit = "m", grade = "D", source = "battle-sight zero, estimate
 tracer_ratio = { value = 0.0, unit = "fraction", grade = "D", source = "tracer share of the usual load: none in rifle magazines" }
 rounds_per_stoppage = { value = 3000, unit = "rounds", grade = "D", source = "stoppage rate of a serviceable weapon with good ammunition, estimate" }
 cartridge_kg = { value = 0.025, unit = "kg", grade = "D", source = "mass per round carried, one estimate for all rifle calibres" }
+calibre_mm = { unit = "mm", grade = "A", source = "nominal bullet diameter of the cartridge (the width a bullet strikes a stem in a hedge with); none given: 8 mm" }
 
 # 7.62x39 mm M43, 7.9 g at ~715 m/s, 30-round magazine, 600 rpm; ~3.9 kg loaded.
 [[weapon]]
@@ -40,6 +41,7 @@ automatic = true
 bipod = false
 report_db = 158.0
 battle_zero_m = 300.0
+calibre_mm = 7.62
 cartridge_kg = { value = 0.0163, unit = "kg", grade = "C", source = "7.62x39 mm M43 cartridge ~16.3 g" }
 
 # FN FAL (Israeli "Romat", heavy-barrel versions as squad automatic): 7.62x51 mm, 9.5 g at ~840 m/s.
@@ -59,6 +61,7 @@ automatic = false
 bipod = false
 report_db = 160.0
 battle_zero_m = 300.0
+calibre_mm = 7.62
 cartridge_kg = { value = 0.0245, unit = "kg", grade = "C", source = "7.62x51 mm NATO ball cartridge ~24.5 g" }
 
 # Uzi, crews' personal weapon in the IDF armoured corps (9x19 mm).
@@ -78,6 +81,7 @@ automatic = true
 bipod = false
 report_db = 150.0
 battle_zero_m = 100.0
+calibre_mm = 9.0
 
 # FN MAG (7.62x51 mm) general-purpose machine gun.
 [[weapon]]
@@ -96,6 +100,7 @@ automatic = true
 bipod = true
 report_db = 162.0
 battle_zero_m = 300.0
+calibre_mm = 7.62
 tracer_ratio = { value = 0.2, source = "NATO belts linked 4 ball : 1 tracer, common practice" }
 cartridge_kg = { value = 0.0245, unit = "kg", grade = "C", source = "7.62x51 mm NATO ball cartridge" }
 
@@ -116,6 +121,7 @@ automatic = true
 bipod = true
 report_db = 162.0
 battle_zero_m = 275.0
+calibre_mm = 7.62
 tracer_ratio = { value = 0.2, source = ".30 belts linked 4 ball : 1 tracer, common practice" }
 
 # SGMT (7.62x54R) coaxial and bow gun of the T-55; PKT of the T-62 and BMP-1. Same cartridge.
@@ -135,6 +141,7 @@ automatic = true
 bipod = true
 report_db = 162.0
 battle_zero_m = 400.0
+calibre_mm = 7.62
 tracer_ratio = { value = 0.25, source = "Soviet belts: one tracer in four, common practice (estimate)" }
 
 [[weapon]]
@@ -153,6 +160,7 @@ automatic = true
 bipod = true
 report_db = 162.0
 battle_zero_m = 400.0
+calibre_mm = 7.62
 tracer_ratio = { value = 0.25, source = "Soviet belts: one tracer in four, common practice (estimate)" }
 
 # PKM: the Syrian squad machine gun of the BMP's dismounts.
@@ -172,6 +180,7 @@ automatic = true
 bipod = true
 report_db = 162.0
 battle_zero_m = 400.0
+calibre_mm = 7.62
 tracer_ratio = { value = 0.25, source = "Soviet belts: one tracer in four, common practice (estimate)" }
 
 # Hand grenades. The Soviet F-1 and RGD-5 and the Israeli M26 (US pattern) are taken as one kind

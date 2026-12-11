@@ -159,6 +159,9 @@ pub struct WeaponExtra {
     pub barrel_hot_rounds: Option<Param>,
     pub barrel_cool_s: Option<Param>,
     pub barrel_change_s: Option<Param>,
+    /// Bullet diameter, mm: the width it strikes a stem in a hedge with (None: 8 mm, the
+    /// 1944 figure for every bullet; docs/12 §7a).
+    pub calibre_mm: Option<Param>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

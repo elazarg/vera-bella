@@ -19,6 +19,7 @@ battle_zero_m = { unit = "m", grade = "D", source = "lowest sight setting in use
 tracer_ratio = { value = 0.0, unit = "fraction", grade = "D", source = "no tracer in the usual 1916 load (tracer came into general use with the RFC in 1916-17), estimate" }
 rounds_per_stoppage = { value = 3000, unit = "rounds", grade = "D", source = "stoppage rate of a serviceable weapon, estimate (as the 1944 pack)" }
 cartridge_kg = { value = 0.025, unit = "kg", grade = "D", source = "mass per round carried, one estimate for all calibres (as the 1944 pack)" }
+calibre_mm = { value = 8.0, unit = "mm", grade = "D", source = "width of a bullet striking a stem in a hedge, one figure for all (service calibres 7.7-7.9 mm; as the 1944 pack; docs/12 §7a)" }
 
 # .303 Mk VII ball: 174 gr (11.28 g) at 2,440 ft/s (744 m/s) [WP]. SMLE Mk III: 3.96 kg, 10-round
 # magazine loaded from two 5-round chargers [WP]; 20-30 aimed rounds a minute (Hogg 1978 via

@@ -78,8 +78,9 @@ pub fn sphere_cd(mach: f64) -> f64 {
     c0 + (c1 - c0) * (mach - m0) / (m1 - m0)
 }
 
-/// Width of a jacketed bullet striking a stem in a hedge, m (rifle and pistol calibres are
-/// 6.5-9 mm; one figure for all: it is a few per cent of a stem's width).
+/// Width of a jacketed bullet striking a stem in a hedge, m, when its weapon gives no
+/// `calibre_mm` (rifle and pistol calibres are 6.5-9 mm; the 1944 and 1916 packs give 8 mm
+/// for all in `[defaults.weapon]`: it is a few per cent of a stem's width).
 const BULLET_CALIBRE_M: f64 = 0.008;
 
 /// Projectile constants for integration. `sphere`: pi d^2 / (8 m) of a round ball, 1/m (0: the
@@ -574,7 +575,7 @@ impl PointMassBallistics {
                 if let Some((n, dm, h)) = w.terrain.stems_at(mid.xy()) {
                     let above = mid.z - w.ground_at(mid.xy());
                     if above > 0.0 && above < h {
-                        let calibre = match wt.extra.drag { Drag::Sphere { diameter_m } => diameter_m, Drag::G1 => BULLET_CALIBRE_M };
+                        let calibre = match wt.extra.drag { Drag::Sphere { diameter_m } => diameter_m, Drag::G1 => wt.extra.calibre_mm.map_or(BULLET_CALIBRE_M, |c| c.v() / 1000.0) };
                         let field = rb_core::terrain::HedgeWood { stems_per_m2: n, stem_diam_m: dm, trunks_per_m2: 0.0, trunk_diam_m: 0.0 };
                         let (wood, strikes) = field.draw(ds, calibre, rng);
                         if strikes > 0 {
@@ -675,7 +676,7 @@ impl PointMassBallistics {
                         // (rb-core `HedgeWood`), each costing it the wood it goes through and
                         // turning it.
                         if material == Material::Hedge && lost < 1.0 && !sc.impact_fuze {
-                            let calibre = match wt.extra.drag { Drag::Sphere { diameter_m } => diameter_m, Drag::G1 => BULLET_CALIBRE_M };
+                            let calibre = match wt.extra.drag { Drag::Sphere { diameter_m } => diameter_m, Drag::G1 => wt.extra.calibre_mm.map_or(BULLET_CALIBRE_M, |c| c.v() / 1000.0) };
                             let (wood, strikes) = w.terrain.hedge.draw(path_thickness_m, calibre, rng);
                             if strikes > 0 {
                                 lost += wood / (Material::Timber.stop_thickness_m() * e / P::STOP_REF_ENERGY.v());
