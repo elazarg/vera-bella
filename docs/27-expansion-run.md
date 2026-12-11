@@ -1008,3 +1008,20 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   against works; the raid's withdrawal; Brécourt's support position. Tests: Darwin Hill
   (held out), Lanzerath, Omaha, Brécourt. Nine agents in flight: A4, E9, E11, I5, J1,
   N2, O1, R1, T2.
+- **23:30, the full test run at HEAD `ca868e6`**: all pass but one in rb-doctrine,
+  `german_rifleman_holds_fire_beyond_200m_unless_fired_on`: stale since I4's opening
+  ranges (`db5a72b`, committed without the queue's tests); to I5 as its first fix.
+- **Started 23:31: D3** one value per thing across packs, from D2's lint: reconcile the
+  same weapon, load or role stated differently in unrelated packs (a source decides, or
+  the pair is marked as different things); remove dead restatements; a machine-readable
+  `fit_on` beside every fitted number, and a report of which held-out bands read a number
+  fitted on their own battle; 1916 on a 1944 base if runs stay identical; the twenty weak
+  numbers most bands depend on. **B4** sources and dossiers (documents only, no queue
+  load): sheets for the rules today's held-out battles showed missing (suppression by
+  fire that does not hit; a position giving itself up; command passing on; fire past
+  one's own troops; pursuit and the losses of a broken body) and four to six dossiers
+  for the next encounters, each a new arena, technology or role with bands written
+  before anybody runs it (candidates: Outpost Snipe 1942, the Bénouville bridge 1944,
+  Lechaeum 390 BC, Beersheba 1917, Villers-Bocage 1944, a house-to-house fight, an
+  early-firearms action). Eleven agents in flight: A4, B4, D3, E9, E11, I5, J1, N2, O1,
+  R1, T2.
