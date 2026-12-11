@@ -1192,3 +1192,255 @@ grade = "D"
 quote = "Konecny p. 93: \"Im Laufe des Geschehens zog sich die Mora kämpfend quer durch die Ebene auf den Hügel an der Küste (Punkt A) zurück\"; n. 97: \"die knapp 2 km bis zum Hügel\""
 why = "from Konecny's start D (about 37.912, 22.855) to the hill A (about 37.934, 22.861) about 2.4 km, with the start uncertain by 500 m; metres"
 role = "held_out"
+
+# -------------------------------------------------------------------------------- docs/43 §11: Beersheba, 31 October 1917
+
+# Beersheba, 31 October 1917: the charge of the 4th Light Horse Brigade (dossier: 11-beersheba.md, section 11).
+# Sub-agent "beersheba" for B4, 2026-12-11. Written blind to the model.
+# Pack proposal: new pack "1917-palestine" standing on "1916" (horses from the napoleonic pack, docs/22).
+# Scenario beersheba-charge: 16:25-17:45 UTC+2, from the move-off to the first riders in the town.
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "attacker_wins"
+label = "the leading squadrons of the 4th and 12th LHR ride into Beersheba by 17:45"
+lo = 0.6
+hi = 1.0
+source = "12th LHR war diary AWM4 10/17/9 p. VII; 4th LHR war diary AWM4 10/9/34 p. 7; Grant report 2 Nov 1917 (AWM4 10/4/10)"
+grade = "A"
+quote = "12th LHR diary 31 Oct: \"1630 Regt moved off in the attack on BEERSHEBA. 1730 BEERSHEBA taken.\" (https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1013060/bundled/RCDIG1013060.pdf, PDF p. 8, handwritten); 4th LHR diary: \"BEERSHEBA was taken by 1800\""
+why = "the town was entered in the one historical run; share of runs in which mounted Light Horse reach the town (north of the Wadi es Saba) by 17:45"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "defender_breaks"
+label = "the trench garrison south-east of the town breaks or gives itself up"
+lo = 0.6
+hi = 1.0
+source = "Grant report 2 Nov 1917 (AWM4 10/4/10); Gullett vol. VII pp. 397-398"
+grade = "A/B"
+quote = "Gullett p. 397: \"After between thirty and forty had been killed with the steel, the rest threw down their rifles and begged for pity.\" (https://archive.org/download/australianimperi07gulluoft/australianimperi07gulluoft_djvu.txt); Grant: \"took successive lines of trenches until reaching the Wadi at BEERSHEBA\" (https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1012913/bundled/RCDIG1012913.pdf, PDF p. 43)"
+why = "both trench groups charged surrendered within minutes; share of runs in which side 1 in the works breaks or surrenders before 17:45"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "attacker_breaks"
+label = "the charging regiments do not break"
+lo = 0.0
+hi = 0.2
+source = "Grant reports; Gullett pp. 395-399"
+grade = "A"
+quote = "Gullett p. 395: \"Many horses in the leading line were hit and dropped, but there was no check to the charge.\" (https://archive.org/download/australianimperi07gulluoft/australianimperi07gulluoft_djvu.txt)"
+why = "no check, no rout; share of runs in which side 0 breaks"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "attacker_killed"
+label = "Light Horse killed (incl. missing believed killed), 4th and 12th LHR and the MG sub-sections"
+lo = 26
+hi = 40
+source = "Grant report 2 Nov 1917 casualty table; 4th LH Bde war diary p. 58; Gullett p. 401"
+grade = "A"
+quote = "Grant: \"Total. 2 Off. 29 O/R. [killed] 4 Off. 28 O/R. [wounded] 1 O/R. [missing]\" (https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1012913/bundled/RCDIG1012913.pdf, PDF p. 44); Bde diary: \"Our casualties were 2 officers 33 ORs killed 4 - 35 ORs wounded\"; Gullett: 4th 2 off. + 9 o.r. killed, 12th 20 o.r. killed"
+why = "31-35 killed by the three counts, widened by about 15 % for the uncertainty of who is counted; men, whole slice"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "attacker_incapacitated"
+label = "Light Horse killed + wounded"
+lo = 52
+hi = 85
+source = "Grant report (64 incl. missing); Gullett p. 401 (67); 4th LH Bde war diary (74)"
+grade = "A"
+quote = "as attacker_killed; Gullett p. 401: \"the 4th Regiment had two officers and nine other ranks killed and four officers and thirteen other ranks wounded; the 12th had twenty other ranks killed and four officers and fifteen other ranks wounded\""
+why = "64-74 in the counts, widened; men, whole slice"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "attacker_kw_share"
+label = "Light Horse killed + wounded per rider in the charge"
+lo = 0.06
+hi = 0.17
+source = "casualties as above; riders 500-900 (establishment 25+497 a regiment, Gullett p. 54; Gullett p. 403 \"only 400 or 500 ... made touch\")"
+grade = "A/D"
+quote = "Gullett p. 54: \"a light horse regiment at war establishment is made up of 25 officers and 497 men\""
+why = "64/900 = 0.07 to 74/500 = 0.15, widened; the denominator (riders) is graded D"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "attacker_killed_share_kw"
+new_metric = true
+label = "Light Horse killed / (killed + wounded)"
+lo = 0.38
+hi = 0.6
+source = "Grant, longer report (AWM4 10/4/10, PDF p. 47); counts as above"
+grade = "A"
+quote = "Grant: \"The high percentage of killed to wounded was due to the hand to hand fighting against superior numbers at the trenches. The majority of the wounded fell before the trenches were reached.\" (https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1012913/bundled/RCDIG1012913.pdf, PDF p. 47)"
+why = "31/64 = 0.48, 31/67 = 0.46, 35/74 = 0.47; 12th alone 20/39 = 0.51; widened. Ratio, whole slice"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "approach_hits_inside_800m_share"
+new_metric = true
+label = "share of the riders' mounted approach hits (before the works) taken within 800 m of the works"
+lo = 0.0
+hi = 0.35
+source = "Gullett vol. VII p. 397"
+grade = "B"
+quote = "\"As they came within half-a-mile of the earthworks, which were now clearly in view, the casualties among the horsemen almost entirely ceased, despite an increase in the firing. Over the last few hundred yards Lawson's men galloped untouched\" (https://archive.org/download/australianimperi07gulluoft/australianimperi07gulluoft_djvu.txt)"
+why = "half a mile = 805 m; \"almost entirely ceased\" read as at most a third of approach hits inside it; men and horses hit while mounted, before the first trench"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "attacker_killed_share_at_works"
+new_metric = true
+label = "share of Light Horse killed within 50 m of the trenches"
+lo = 0.6
+hi = 1.0
+source = "Grant, longer report p. 3; Gullett p. 401"
+grade = "A/B"
+quote = "Grant: \"The high percentage of killed to wounded was due to the hand to hand fighting against superior numbers at the trenches.\"; Gullett p. 401: \"Nearly all the casualties occurred at the trenches.\""
+why = "the killed fell at the trenches by both; share of attacker killed whose position at death is within 50 m of a defender trench"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "defender_sight_high_share"
+new_metric = true
+label = "share of defender rifle shots at targets within 400 m fired with the sight set at 700 m or more"
+lo = 0.5
+hi = 1.0
+source = "Grant, longer report (AWM4 10/4/10, PDF p. 46); Gullett p. 397"
+grade = "A"
+quote = "Grant: \"The rapidity of the attack seemed to demoralise the enemy as they mostly fired high, and it was afterwards found that the sights of their rifles were never lowered below 800 metres. The enemy Artillery was also unable to estimate the pace, and the shells all went over the heads of the advancing troops.\" (https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1012913/bundled/RCDIG1012913.pdf, PDF p. 46); Gullett: \"had failed to change the sights on their rifles, and their fire was passing harmlessly overhead\""
+why = "\"never lowered below 800 metres\" is an inference from captured rifles, so a majority, not all; share of rifle shots, side 1, range < 400 m. Needs a per-man sight state (does not exist)"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "first_volley_m"
+label = "range of the first rifle fire from the trenches on the charge"
+lo = 800
+hi = 2000
+source = "Grant, longer report (sights at 800 m); Gullett p. 395"
+grade = "D/A"
+quote = "Gullett p. 395: \"Lawson and Hyman were now within range of the Turkish riflemen directly in their track, and these, after an erratic opening, settled down to sustained rapid fire.\""
+why = "sights set at 800 m or more imply first fire at 800 m or beyond; upper end from the 2-mile point where the MG fire began (Gullett) less ~1 km. Metres"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "side_count"
+side = "defender"
+what = "killed"
+label = "Ottoman killed at the works charged, in the slice"
+lo = 70
+hi = 200
+source = "Gullett pp. 397-398; 12th LHR report (AWM4 10/17/9 App. XIV)"
+grade = "B/D"
+quote = "Gullett p. 397: \"between thirty and forty had been killed with the steel\"; p. 398: \"not until the Australians had killed sixty of them ... did the enemy surrender\"; Cameron: \"about 60 of the enemy [killed?] including 3 officers\" (pencil, reading uncertain)"
+why = "30-40 + ~60 at the two points named, plus others at the reserve trench, the guns and in the town (D); men"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "prisoners_taken"
+label = "prisoners taken by the 4th and 12th LHR in the slice"
+lo = 500
+hi = 900
+source = "Gullett p. 401; 12th LHR war diary 31 Oct 2300; Grant report 2 Nov"
+grade = "A/B"
+quote = "Gullett: \"The two regiments took prisoners to the number of thirty-eight officers and 700 other ranks\"; 12th diary: \"37 officers, 637 O/R (enemy prisoners) handed over to BHQ\"; Grant: \"9 field guns, 7 ammunition limbers, 4 machine guns and about 700 prisoners\""
+why = "674-738 by the counts; the lower end widened because some were collected after 17:45 (\"soon after nightfall all the prisoners had been collected\", Gullett p. 400); men"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "defender_guns_taken"
+new_metric = true
+label = "Ottoman field guns taken in the slice"
+lo = 6
+hi = 10
+source = "Grant report 2 Nov 1917; Gullett pp. 399, 401"
+grade = "A"
+quote = "Gullett p. 399: \"Nine guns were overrun, and most of the gunners surrendered on being challenged\""
+why = "9 taken; guns"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "attacker_horses_killed"
+new_metric = true
+label = "horses of the 4th and 12th LHR killed"
+lo = 45
+hi = 110
+source = "12th LHR war diary 1 Nov 1917 1800 (12th: 44, A); 4th LHR: not reached (D)"
+grade = "A/D"
+quote = "12th diary: \"Confirmation of casualties. Officers killed nil, Officers wounded 4, O/R killed 20, O/R wounded 15, horses killed 44 wounded & evacuated 60\" (https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1013060/bundled/RCDIG1013060.pdf, PDF p. 8)"
+why = "12th 44 (A); the 4th unknown, taken as 0-65 (D; encyclopedia pages give about 70 for both, not verified); horses"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "trench_fight_s"
+new_metric = true
+label = "from the first riders at the main trench to its surrender"
+lo = 120
+hi = 900
+source = "Gullett p. 398; Preston, The Desert Mounted Corps (1921) p. 29"
+grade = "B/C"
+quote = "Gullett p. 398: \"In a few minutes the fight there was over.\"; Preston p. 29: \"The whole position was in our hands in ten minutes\" (https://archive.org/download/desertmountedcor00pres/desertmountedcor00pres_djvu.txt)"
+why = "\"a few minutes\" to \"ten minutes\", widened to 15 min; seconds"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "town_entry_s"
+new_metric = true
+label = "from the move-off to the first riders in the town"
+lo = 1200
+hi = 3600
+source = "12th LHR diary (1630, 1730); Grant report (\"about 1630\"); Gullett p. 400"
+grade = "A/B"
+quote = "Gullett p. 400: \"From the time when the 4th and 12th Regiments received orders to saddle to that of the entry into Beersheba, less than an hour had passed.\""
+why = "16:30 to 17:30 by the 12th diary; Gullett's \"less than an hour\" from orders to saddle gives a shorter time; lower end 20 min for 5-7 km at the trot and gallop with a fight; seconds"
+role = "held_out"
+
+[[band]]
+pack = "1917-palestine"
+scenario = "beersheba-charge"
+metric = "ride_through_share"
+new_metric = true
+label = "share of the charging riders who pass the works mounted and ride on towards the town"
+lo = 0.3
+hi = 0.7
+source = "Gullett p. 398; Falls vol. II pt I p. 59; 12th LHR report"
+grade = "B/D"
+quote = "Falls p. 59: \"Two squadrons of the 12th A.L.H. swept straight on into Beersheba, but the remainder of the attacking force dismounted after passing through the trenches and attacked with the bayonet.\" (https://archive.org/download/historyofgreatwa0000unse_z8h9/historyofgreatwa0000unse_z8h9_djvu.txt)"
+why = "two of the five or six squadrons in the charge rode on (0.33-0.4), plus parts of others (Davies, Robey); share of riders"
+role = "held_out"

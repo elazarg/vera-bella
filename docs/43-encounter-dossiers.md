@@ -1906,3 +1906,353 @@ The builder must not script the sallies' length, the break, the losses or the re
 sally, in the flight), the number of sallies, the sally distance, the time to the break, the retreat distance, the
 attackers' losses. Also out of bounds for tuning: Konecny's loss-by-phase reckoning (n. 87, 99, 112) and Xenophon's 4.5.15-17
 figures.
+
+## 11. Beersheba, 31 October 1917: the charge of the 4th Light Horse Brigade (the ride from the move-off at 16:30 to the horsemen in the town, about 17:30)
+
+Written blind to the model (no runs, no panel files, no render/), sub-agent "beersheba" of B4,
+2026-12-11. **The weak point first.** The Ottoman side was **not reached** at first hand: no
+Ottoman or German document, no Erickson or Uyar, nothing from Kress's *Sinai* except what Falls
+quotes. So the strength of the trenches charged is an estimate (D) from Falls's note on the
+Turkish dispositions. The 4th Light Horse Regiment's own report on the charge ("Appendix E" of its
+October diary) is **not in the digitised file** (AWM4 10/9/34 holds appendices A-D only; the
+November file AWM4 10/9/35 holds a later narrative that refers to "full reports" without giving
+them). So the 4th's horse losses are not known from a document. What *was* reached, as page images
+read here: the 4th Light Horse Brigade's war diary and **Brigadier-General Grant's two reports on
+the operation** (AWM4 10/4/10, grade A). The second of these is the source of the sights: "never
+lowered below 800 metres". Also read: the 12th Light Horse Regiment's war diary and **Lt-Col
+Cameron's handwritten report** (AWM4 10/17/9, A; my transcription of pencil handwriting, so the
+words are uncertain where marked [?]); the 4th Light Horse Regiment's diary page for 31 October
+(AWM4 10/9/34, A). As full text: Gullett, *Official History* vol. VII ch. XXIII (B), with its Map
+No. 15 as a page image; Falls, *Military Operations Egypt and Palestine* vol. II pt 1 ch. III and
+its Note on the Turkish side (B); Preston, *The Desert Mounted Corps* (1921), by a gunner present
+(B/C). Sun and moon were computed here. The ground was set from OSM, SRTM and Gullett's sketch map.
+**Modern Be'er Sheva covers the ground of the charge, and no period trench map was reached**, so
+the trench line is placed to about ±1 km (§11.3).
+
+### 11.1 Why this encounter, and the slice
+
+Mounted riflemen with no sword or lance, "bayonets in their hands", charge entrenched infantry with
+rifles and machine guns across 3-5 km of open, gently falling ground at sunset. Field guns support
+them, and the defenders have field guns. The simulator has horses and the charge only for 1815
+(docs/22: horses, W', refusal at a steady front, riding down). It has not met:
+- the horse against **magazine rifles and machine guns at long range**: the approach under fire;
+- horses **jumping trenches** (the main line "in places ten feet deep and four feet wide");
+- riders **dismounting at the works** and fighting in the trenches with the bayonet, while others
+  ride through a gap into the town;
+- the defender's **sight setting** against a fast target: the sights not lowered from 800 m, so
+  "they mostly fired high" (Grant, A);
+- **dusk**: sunset at 16:54, "practically dark" by the time the supporting battery engaged, dust
+  clouds from the gallop;
+- a garrison that has been ordered to retire (16:00) and gives itself up.
+
+**Slice.** In space: a window about 6 x 4 km, from the deployment ridge south-east of the town to
+the Wadi es Saba and the town's edge, centred about 31.222 N, 34.825 E (§11.3). In time: from the
+move-off about 16:30 to the first squadrons in the town about 17:30 (12th LHR diary: "BEERSHEBA
+taken" at 1730). The forces are the 4th and 12th Light Horse Regiments (the 11th following at the
+trot, and two RHA batteries). They meet the Ottoman troops in the trenches south-east of the town
+(probably of the 2nd Regiment, 24th Division: Falls, Note) and a machine-gun redoubt on Hill 1180
+on the left flank. Tel el Saba (taken at 15:00), the infantry battle west of the town, the 11th
+LHR's 400 prisoners and the night are outside the slice.
+
+### 11.2 Sources and grades
+
+| Key | Source | Reached? | Grade |
+|---|---|---|---|
+| [BDE-D] | 4th Australian Light Horse Brigade war diary, Oct 1917, AWM4 10/4/10, pp. 57-58 (handwritten) (https://www.awm.gov.au/collection/C1351491 ; PDF https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1012913/bundled/RCDIG1012913.pdf, PDF pp. 9-10) | page image, read here | A |
+| [GRANT-1] | "Report on Operations (Attack on BEERSHEBA) By 4th A.L.H. Brigade, 31-10-17", signed W. Grant, dated 2 Nov 1917, 2 pp. (Appendix 188 of the same file, PDF pp. 43-44) | page image (typed), read | A |
+| [GRANT-2] | "Report on Operations (Attack on Beer Sheba) by 4th A.L.H. Brigade", signed W. Grant, 3 pp. (same file, PDF pp. 45-47): the longer version, with the sights, intervals and the killed-to-wounded remark | page image (typed, faint), read | A |
+| [12-D] | 12th Australian Light Horse Regiment war diary, Oct 1917, AWM4 10/17/9, p. VII (https://www.awm.gov.au/collection/C1351638 ; PDF RCDIG1013060, PDF p. 8) | page image (handwritten), read | A |
+| [12-R] | "Report of the assault on BEERSHEEBA", Appendix XIV, signed D. Cameron, Lt-Col (same file, PDF pp. 35-36) | page image (pencil handwriting, partly faint; my transcription) | A (reading uncertain where marked) |
+| [4-D] | 4th Australian Light Horse Regiment war diary, Oct 1917, AWM4 10/9/34, p. 7, signed Bourchier (https://www.awm.gov.au/collection/C1350919 ; PDF RCDIG1012341) | page image, read | A |
+| [4-E] | 4th LHR "report on the operation", Appendix E of the same diary | **not reached**: not in the digitised file (appendices A-D only); AWM4 10/9/35 (Nov) checked, it is not there either | A |
+| [GUL] | H. S. Gullett, *The A.I.F. in Sinai and Palestine*, Official History vol. VII (1923), ch. XXIII pp. 385-403 and Map No. 15 (archive.org australianimperi07gulluoft, djvu text and page image n474) | full text + map image | B |
+| [FALLS] | C. Falls, *Military Operations Egypt & Palestine* vol. II pt I (1930), ch. III pp. 35, 54-62 and the Note on the Turkish side (archive.org historyofgreatwa0000unse_z8h9, djvu text) | full text | B |
+| [PRES] | R. M. P. Preston, *The Desert Mounted Corps* (1921), pp. 28-31 (archive.org desertmountedcor00pres, djvu text) | full text | B/C (participant, with the RHA; written up after the war) |
+| [KRESS] | Kress von Kressenstein, *Mit den Türken zum Suezkanal* / "Sinai" | **not reached** except as quoted by FALLS p. 62 | B |
+| [YILD] | Hüseyin Hüsnü (Emir), *Yıldırım* (Turkish General Staff account) | **not reached**, only as quoted by FALLS p. 61-62 | B |
+| [ERICK] | E. J. Erickson, *Ordered to Die* (2001) / *Palestine: The Ottoman Campaigns* (2022) | **not reached** (no open text; a web search turned up only encyclopedia mirrors) | B |
+| [WAV] | A. P. Wavell, *The Palestine Campaigns* (1928) | **not reached** (the archive.org DLI copy gave no text) | B/C |
+| [OSM] | OpenStreetMap via Overpass/Nominatim, 2026-12-11 | data | B for present features |
+| [SRTM] | SRTM 30 m via api.opentopodata.org, 2026-12-11 | data | B (±10 m) |
+| [AST] | sun and moon for 31.2416 N 34.7883 E, 31 Oct 1917, UTC+2, computed here (low-precision series; checked against the modern sunset for the date, 16:51 IST) | computed | B (±2 min sun, ±10 min moon) |
+
+Encyclopedia pages (the 800-rider and 70-horse figures, the "4,400 rifles") were used as pointers
+only. They are marked where they appear.
+
+### 11.3 The ground
+
+**Clocks.** The war diaries keep a 24-hour clock. EEF time was taken as Egyptian standard time,
+UTC+2 (no summer time in 1917). That is an assumption, but it is consistent: the computed sunset
+is 16:54, Preston has "sunset was due at five o'clock", and Falls says "the sun went down just after
+the attack was launched".
+
+**Light (AST).** 31 Oct 1917, at Beersheba:
+
+| | time (UTC+2) |
+|---|---|
+| sunset (upper limb, refraction) | 16:54 |
+| end of civil twilight (sun -6 deg) | 17:19 |
+| end of nautical twilight (-12 deg) | 17:48 |
+| moonrise (in the east-north-east, behind the riders) | 17:41, 97 % lit (full on 30 Oct: "the moon, which was full on the 30th October", FALLS p. 71) |
+
+The riders charged north-west, **towards the setting sun**: "a bee-line for the mosque shining
+white in the setting sun" (GUL p. 402). The defenders had the sun behind them and looked into the
+dusk to the east. By the time the Notts Battery was ordered to fire on Hill 1180, "It was then
+practically dark and impossible to take distances with the range finder" (GRANT-1). The gallop
+raised dust: "swallowed up in their own dust and the gathering twilight" (GUL p. 402);
+"half obscured in clouds of reddish dust" (PRES p. 29).
+
+**Points.**
+
+| Point | WGS84 lat, lon | How fixed | Likely error |
+|---|---|---|---|
+| The mosque (the riders' aim point; "Mosque" on GUL Map 15) | 31.24161, 34.78833 | OSM way 372312369 ("The Large Mosque", now the Negev museum) | 10 m |
+| Turkish railway station | 31.24535, 34.78529 | OSM way 372316411 | 10 m |
+| Railway viaduct over the Wadi es Saba ("12th Regiment ... in reserve near the Railway Viaduct", GRANT-1) | 31.23407, 34.80330 | OSM way 624434434 (Turkish railway bridge on Nahal Be'er Sheva) | 20 m |
+| Tel el Saba (taken 15:00) | 31.24554, 34.84089 | OSM way 96320718; check: FALLS "three miles due east of the town" = OSM 5.0 km | 20 m |
+| **Trench line charged** (south-east of the town, south of the wadi, east of the railway) | **31.230, 34.810** (estimate) | GUL Map 15 ("Turkish Trenches" ESE of the mosque, beside the railway and the wadi); BDE-D "the lines of trenches on the plain about one mile E of the town"; 12-R: the 12th "entered BEERSHEEBA along the ASLUJ-BEERSHEEBA road" and crossed the Wadi Saba | **±1,000 m** |
+| Hill 1180 redoubt (machine guns on the 12th's left flank; "N.E. of RAS GHANNAM", GRANT-1) | not fixed: south / south-west of the line of advance, about 1-2 km from the 12th's left | GRANT-1; GUL p. 395; BDE-D reads "point 980" [?] | — |
+| **Deployment point** (start of the charge: "where that road crosses the 1100 contour", GRANT-1; "a ridge about a mile north of Hill 1280 ... Beersheba ... four miles away to the north-west", GUL p. 394; "from a point 1 mile N of Pt 1280", 12-R) | **31.205, 34.850** (estimate) | SRTM: ground rising to 380-420 m (1,250-1,380 ft) about 31.18-31.19 N, 34.87-34.90 E; 7.1 km (4.4 mi) from the mosque on a bearing of 305 deg | **±2,000 m** |
+| Australian Soldier Park (memorial; **not** on the charge ground: north-west of the old town) | 31.2598, 34.7733 | OSM way 421851685 | — |
+| Be'er Sheva ANZAC Memorial Centre (pointer only) | 31.2436, 34.7829 | OSM relation 21816572 | — |
+
+**Distances** (flat-earth): deployment to the trench line 4.7 km (bearing 306 deg), with an
+uncertainty of ±2 km on the start; the trench line to the mosque 2.4 km; the trench line to the
+viaduct 0.8 km. The sources' own distances are these. "four miles" from the deployment ridge to
+Beersheba (GUL p. 394, = 6.4 km to the town). "fully three miles from Beersheba", and the brigade
+moved "to the shelter of some dead ground about 3000 yards from the enemy trenches" before the
+charge (PRES p. 28-29, = 2.7 km). Machine-gun fire "after going nearly two miles" (GUL p. 395,
+= ~3.2 km). The brigade waited "about 6 miles East of Beersheba" before the move-off (GRANT-2). So
+**the charge ran 2.7-5 km from the deployment to the trenches**, at the trot and then the gallop.
+
+**Elevation and cover (SRTM).** The deployment is at about 310-340 m; the 1,100 ft contour of
+GRANT-1 is 335 m. The trench line is at about 270-280 m and the wadi at the viaduct at 261 m. So the
+riders went down 40-70 m over 4-5 km: "a long, slight slope broken occasionally by tracks cut by
+heavy rains, but bare of growth or other cover" (GUL p. 395); "the gentle slope towards Beersheba"
+(FALLS p. 58). The trenches had "neither barbed wire nor pits" (GUL p. 395, from air photographs).
+
+**What has changed.** The city of Be'er Sheva (about 200,000 people) covers the old town and most
+of the ground south-east of it: the neighbourhoods south of Nahal Be'er Sheva, the industrial
+zones and the roads. SRTM (2000) shows the built surface, not the 1917 plain. Under the town the
+error is ±5-10 m, and the old wadi tracks are gone. **Proposed ground:** a synthetic plain built
+from SRTM, smoothed over the built-up cells, with a uniform fall of 1 in 70-100 to the north-west.
+Add the Wadi es Saba as a cut 3-5 m deep and 30-60 m wide along OSM's Nahal Be'er Sheva, with the
+viaduct, and a few rain-cut tracks 0.5-1 m deep across the line of advance (D).
+
+**What the map must show** (from GUL pp. 397-398, FALLS p. 59, 12-R):
+1. A shallow, unfinished forward trench facing east, "held by only a few riflemen" (GUL), which the
+   4th "swept across ... without checking" (FALLS).
+2. "Close behind", the main line, "a trench in places ten feet deep and four feet wide" (3 m x
+   1.2 m), facing mostly south ("The principal Turkish trenches on the front of the charge faced
+   south", FALLS), with "a nest of tents and dugouts" behind it.
+3. A small redoubt on the 12th's front; the line is **not continuous** ("The Turkish defences were
+   not continuous", GUL p. 398), and the 12th's following squadrons rode through the gap close on
+   the redoubt's right.
+4. A reserve trench further back.
+5. The machine-gun redoubt on Hill 1180 on the left flank.
+6. The wadi with the viaduct, the railway running south from the station, and the town.
+
+No period trench plan at 1:20,000 (12-R cites the "1/20000 map", "Trenches E. of BEERSHEEBA") was
+reached. The Palestine Exploration Fund 1:63,360 sheet and the 1917 1:40,000 or 1:20,000 sheets
+would fix the line to ±100 m. Routes to try: the AWM map collection, the National Library of
+Australia's Trove maps, and the Survey of Israel / National Library of Israel's Eran Laor map
+collection.
+
+### 11.4 Forces by sub-unit
+
+| Side | Sub-unit | Men (range) | Weapons | State | Source |
+|---|---|---|---|---|---|
+| Aus | 4th LHR (Bourchier): A Sqn (Lawson) leading, B (Reid), C (Parkin) "in close support"; all three squadrons in the charge | establishment 25 officers 497 men a regiment (GUL p. 54); in the field "not more than two-thirds of establishment" (Murray, May 1917, GUL p. 342); so **~300-450 riders** (D) | SMLE rifle, bayonet (in hand); Hotchkiss automatic rifle in the troops (D: not stated for this day); 1 sub-section 4th MG Sqn with RHQ | horses fed and rested from ~09:00, **not watered for ~30 h** after a night march of 30+ miles | 4-D; GUL pp. 394-396; FALLS p. 58; GRANT-2; AWM4 10/9/35 appendix (squadron commanders) |
+| Aus | 12th LHR (Cameron): A Sqn (Hyman) leading, B (Fetherstonhaugh / Davies) 300 yd behind; C Sqn with RHQ and 1 MG sub-section 300 yd behind B | as above; **~200-450 riders in the charge** (D); FALLS: "one squadron of the 12th had been directed to co-operate with the machine-gun squadron" | as 4th | as 4th | 12-R; FALLS p. 58 |
+| Aus | Both regiments together | **~500-900 riders**; "only 400 or 500 light horsemen actually made touch with the enemy" (GUL p. 403); the common "800" is from encyclopedia pages (not verified) | | | GUL; D |
+| Aus | 4th MG Sqn less 2 sub-sections, with the 12th's reserve squadron, down a wadi on the left against Hill 1180 | ~100 (D) | Vickers MGs (D) | | GRANT-1, FALLS |
+| Aus | 11th LHR, following at the trot as reserve; arrived after the battery was in action | ~350-450 (D) | | outside the charge | GRANT-1 |
+| Brit | Notts Battery RHA (Harrison) and "A" Battery HAC | 2 x 4 guns (D) | 13-pdr QF (D; not stated) | in action from the point of deployment; PRES: "at a range of about 2500 yards" | GRANT-1; PRES p. 29 |
+| Brit | Essex Battery (fire on the Hill 1180 MGs, GUL p. 395) | 4 guns (D) | 13-pdr (D) | | GUL |
+| Ott | Trench garrison south-east of the town: "first one and then apparently a second battalion of the 2nd Regiment south-east of the town" | **~300-800 men in the works charged** (D: a battalion at Tel el Saba was "300 strong or a little more", FALLS p. 55 n.) | Mauser rifles (7.65 mm M1903 or 7.92 mm; not stated in the sources reached); some MGs (3-4 taken by the brigade, GUL p. 401 / GRANT-1) | at 16:00 the corps commander had ordered a general retirement "to north of the town" (FALLS p. 62); engineers had charges laid at the wells | FALLS Note pp. 61-62; GUL |
+| Ott | Machine guns in the redoubt on Hill 1180 (left flank) | ? | MGs | silenced by the Essex Battery (GUL) / the Notts Battery (GRANT-1) "with the first few shells" / "second shot" | GUL p. 395; GRANT-1 |
+| Ott | Field artillery of the garrison: 28 guns in all at Beersheba (FALLS p. 35); 9 field guns taken by the 4th and 12th in and near the town | 9 of 28 in the slice (D) | field guns | limbering up to escape when overrun | FALLS pp. 35, 60; GRANT-1 |
+| Ott | Whole garrison (context) | "approximately 5,000 rifles and sabres, 60 machine guns, and 28 guns" (FALLS p. 35) | | | FALLS |
+
+### 11.5 The sequence with times (UTC+2)
+
+| Time | Event | Source |
+|---|---|---|
+| 15:00 | Tel el Saba taken by the Aucklands | FALLS p. 57 |
+| ~15:00-15:30 | Chauvel's order: "Put Grant straight at it" | GUL p. 393; FALLS p. 58 (at 15:30 a message ordered the Australian Mounted Division to attack "without mention of mounted action") |
+| 15:45 | 12th LHR: "Received orders to saddle up & get ready to move immediately" | 12-R |
+| 16:00 | Ottoman III Corps orders a general retirement "to 'north of the town'" | FALLS Note p. 62 |
+| 16:15 | Brigade: "At 1615 orders were received ... to attack direct on Beersheba ... and to take the place before it was dark" | GRANT-2 |
+| ~16:30 | Move-off: "The Brigade started about 1630 and moved at the trot" (GRANT-2); "1630 Regt moved off in the attack on BEERSHEBA" (12-D); "At 4.30 the two regiments moved off at the trot ... almost at once the pace was quickened to a gallop" (GUL p. 395); 4-D gives 1600 | A/B |
+| shortly after | "two enemy planes passed over and dropped bombs and on return one flew low and Machine gunned Brigade Headquarters" | GRANT-2 (GRANT-1: "About 1700") |
+| on deployment | Ottoman shrapnel: "the range was long, the target scattered and fleeting, and the casualties trifling" | GUL p. 395 |
+| after ~2 mi | MG fire from Hill 1180 on the 12th's left; silenced by RHA fire | GUL p. 395; GRANT-1 |
+| next | rifle fire from the trenches: "after an erratic opening, settled down to sustained rapid fire. Many horses in the leading line were hit and dropped" | GUL p. 395 |
+| last ~800 m | "As they came within half-a-mile of the earthworks ... the casualties among the horsemen almost entirely ceased, despite an increase in the firing" | GUL p. 397 |
+| 16:54 | sunset | AST |
+| ~100 yd out | 12th: "On reaching a point about 100 yards from these trenches, one troop of A Sqdn dismounted for action & the remainder of the Sqdn[?], B & C Sqdns galloped on" | 12-R (reading uncertain) |
+| at the works | 4th: forward trench taken in stride; main trench jumped; dismount among tents and dugouts; bayonet fight; "between thirty and forty had been killed with the steel" before the rest surrendered. 12th: Hyman's party "killed sixty of them"; most of the 12th rides through the gap for the town | GUL pp. 397-398; 12-R ("about 60 of the enemy ... including 3 officers") |
+| "ten minutes" | "The whole position was in our hands in ten minutes" | PRES p. 29 |
+| ~17:19 | end of civil twilight | AST |
+| ~half a mile short of the town | riders overtake "fugitive troops and guns. Nine guns were overrun" | GUL p. 399 |
+| 17:30 | "BEERSHEBA taken" | 12-D |
+| ~17:30 | the Turkish commander's staff "had fled about ten minutes before the Australians entered the town" | GUL p. 401 (a German prisoner) |
+| 17:41 | moonrise | AST |
+| by 18:00 | 4-D: "BEERSHEBA was taken by 1800"; PRES: "Before six o'clock the town ... was in our hands" | A / B-C |
+| 23:00 | 12th hands over "37 officers, 637 O/R (enemy prisoners) ... also 4 guns" | 12-D |
+
+### 11.6 The quantities
+
+| Quantity | Value (range) | Source | Quotation | Grade |
+|---|---|---|---|---|
+| Formation | each regiment in three lines of a squadron each; files 4-5 yd apart; 300-500 yd between lines | GRANT-2; GUL p. 395; 12-R | "each in three successive lines, of a Squadron each line. The files were at about 4 yards interval, and 500 yards distance between Squadrons" (GRANT-2); "lines from 300 to 500 yards apart" ... "a space of five yards between the horsemen" (GUL); "extended to 5 yards ... B. Sqdn ... 300 yards in rear of A. Sqdn" (12-R) | A |
+| Weapon in hand | bayonet | GRANT-2 | "ordered to charge with drawn bayonets, held in the hand, as no swords were issued to these troops" | A |
+| Charge distance, deployment to trenches | 2.7-5 km | PRES p. 29; GUL pp. 394-395; §11.3 | "dead ground about 3000 yards from the enemy trenches" (PRES); "Beersheba was in full view, four miles away" (GUL) | B |
+| **Defender's rifle sight** | **not set below 800 m** | GRANT-2 p. 2 | "The rapidity of the attack seemed to demoralise the enemy as they mostly fired high, and it was afterwards found that the sights of their rifles were never lowered below 800 metres. The enemy Artillery was also unable to estimate the pace, and the shells all went over the heads of the advancing troops." | A |
+| Same, official history | as above | GUL p. 397 | "the Turks, surprised and bewildered at the sheer audacity of the charge, had failed to change the sights on their rifles, and their fire was passing harmlessly overhead" | B (follows Grant) |
+| Hits stop inside ~800 m | casualties "almost entirely ceased" within half a mile | GUL p. 397 | "As they came within half-a-mile of the earthworks ... the casualties among the horsemen almost entirely ceased, despite an increase in the firing. Over the last few hundred yards Lawson's men galloped untouched" | B |
+| Where the losses fell | killed mostly at the trenches; wounded mostly on the approach | GRANT-2 p. 3; GUL p. 401 | "The high percentage of killed to wounded was due to the hand to hand fighting against superior numbers at the trenches. The majority of the wounded fell before the trenches were reached." (GRANT-2); "Nearly all the casualties occurred at the trenches." (GUL) | A / B (they disagree on the wounded) |
+| Light Horse killed | 31 (2 officers, 29 other ranks) + 1 missing believed killed; later count 35 | GRANT-1 table; BDE-D; GUL p. 401 | GRANT-1: "4th L.H. Regt. 2 Off. 9 O/R [killed] ... 13 O/R [wounded] / 12th ... 20 [killed] 4 Off. 14 [wounded] 1 O/r (believed killed.) / 4th M.G. Sqdn ... 1 [wounded] / Total 2 Off. 29 O/R. 4 Off. 28 O/R ... 1 O/R"; BDE-D: "Our casualties were 2 officers 33 ORs killed / 4 — 35 ORs wounded"; GUL: 4th "two officers and nine other ranks killed and four officers and thirteen other ranks wounded; the 12th had twenty other ranks killed and four officers and fifteen other ranks wounded" | A / B |
+| Light Horse wounded | 32 (GRANT-1), 36 (GUL), 39 (BDE-D) | as above | | A/B |
+| 12th LHR horses | 44 killed; 60 "evacuated, sick & wounded" | 12-D; 12-R | 12-D 1 Nov 1800: "Confirmation of casualties. Officers killed nil, Officers wounded 4, O/R killed 20, O/R wounded 15, horses killed 44 wounded & evacuated 60" | A |
+| 4th LHR horses | not known (4-E not reached); total for the two regiments "70" in encyclopedia pages, **not verified** | — | | D |
+| Turks killed with the bayonet at the 4th's main trench | 30-40 | GUL p. 397 | "After between thirty and forty had been killed with the steel, the rest threw down their rifles and begged for pity" | B |
+| Turks killed by Hyman's party at the 12th's redoubt | ~60 | GUL p. 398; 12-R | "not until the Australians had killed sixty of them ... did the enemy surrender" (GUL); "about 60 of the enemy [killed?] including 3 officers" (12-R, reading uncertain) | B / A |
+| Turkish dead buried at Beersheba (whole battle, both fronts) | "over 500" | PRES p. 31 | "over 500 Turkish corpses were buried on the battle-field" | C (whole battle) |
+| Prisoners, 4th and 12th LHR (the slice) | ~674-738 | GUL p. 401; 12-D; GRANT-1 | "thirty-eight officers and 700 other ranks" (GUL); 12-D: "37 officers, 637 O/R" handed over; GRANT-1: "about 700 prisoners" | A/B |
+| Prisoners, whole brigade incl. 11th LHR | 59 officers + 1,090 other ranks | GRANT-1; GRANT-2 | "The number of prisoners captured is 59 Officers and 1090 other ranks" | A |
+| Guns and MGs taken | 9 field guns, 7 limbers, 3-4 MGs (GRANT-2 p. 3 has 10 guns and 5 MGs for the brigade) | GRANT-1; GUL p. 401 | "9 field guns, 7 ammunition limbers, 4 machine guns and about 700 prisoners" | A |
+| Duration of the trench fight | a few minutes to ten minutes | GUL p. 398; PRES p. 29 | "In a few minutes the fight there was over" (GUL); "The whole position was in our hands in ten minutes" (PRES) | B / C |
+| Move-off to the town | ~60 min (16:30-17:30); "less than an hour" from orders to saddle to the entry | 12-D; GUL p. 400 | "From the time when the 4th and 12th Regiments received orders to saddle to that of the entry into Beersheba, less than an hour had passed" | A / B |
+| Ottoman artillery effect | shrapnel from the deployment on; "casualties trifling"; "the shells all went over the heads" | GUL p. 395; GRANT-2 | | A/B |
+| Main trench | up to 10 ft deep, 4 ft wide; no wire | GUL pp. 395, 397 | | B |
+| RHA support range | ~2,500 yd | PRES p. 29 | "galloped into action in the open, at a range of about 2500 yards" | B/C |
+
+### 11.7 What is disputed
+
+- **How many charged.** 500-900 riders. The establishment of two regiments is 1,044. GUL p. 403
+  says "only 400 or 500 ... made touch". FALLS has one squadron of the 12th sent with the MG
+  squadron, and 12-R has the 12th's C Sqn and RHQ "halted about 1 mile from BEERSHEEBA" in a wadi.
+  The often-quoted 800 is not in any source reached.
+- **The start and the length of the charge.** 2.7 km (PRES, from dead ground) to ~5 km (GUL,
+  4 miles to the town less ~1 mile). The 1,100 ft contour (GRANT-1) gives a third fix, ±2 km.
+- **Where the wounded fell.** GRANT-2: most on the approach. GUL: "nearly all the casualties ...
+  at the trenches". They agree that the killed fell at the trenches, and that within ~800 m the
+  approach was nearly free of hits.
+- **The casualty count.** Killed 31-35; wounded 32-39. GRANT-1 (2 Nov) is the earliest. BDE-D's
+  2/33 and 4/35 may include later deaths or the 11th LHR.
+- **Times.** Move-off 16:30 (GRANT-2, 12-D, GUL) against 16:00 (4-D). In the town 17:30 (12-D)
+  against "by 1800" (4-D) and "before six o'clock" (PRES).
+- **Prisoners by the two regiments.** 674 (12-D, the 12th's hand-over, possibly the 12th alone)
+  to 738 (GUL; 12-R's "In all 38 officers & 700 O/R" is probably both regiments). The brigade's
+  1,149 includes the 11th's ~400, taken after the slice.
+- **The sights.** Grant's report (A) is the only first-hand statement, and he wrote it as "afterwards
+  found". It is the inference of officers who inspected captured rifles, not a count. GUL repeats
+  it. No Ottoman account reached says anything. The **opposite reading**, sights lowered but the
+  men shooting high from fear, cannot be excluded. Range for a band: a majority of rifles, not all.
+- **Who held the trenches.** FALLS's Note: battalions of the 2nd Regiment (24th Division) south-east
+  of the town; the 48th Regiment from the Khalasa road to Ras Ghannam (south). 300-800 men in the
+  works charged (D).
+- **The left-flank redoubt.** Hill 1180 (GUL, GRANT-1, 12-R) against "point 980" [?] (my reading
+  of BDE-D). Silenced by the Essex Battery (GUL) or the Notts Battery (GRANT-1, FALLS).
+
+### 11.8 What this encounter tests
+
+Rule by rule, as built today:
+- **Cavalry and horses (docs/22).** The horse's W' and blowing over a 3-5 km trot-then-gallop. At
+  docs/22's numbers W' "lasts ~500 m at the charge", so the brigade would arrive blown unless the
+  gallop is short or the speed lower: a direct test of the horse physiology over a distance 8x the
+  Napoleonic charge. Horses unwatered for 30 h are a state (D) the model does not carry. Refusal
+  at a steady front: men in a trench are not an upright front in the open, so the horses should
+  jump or stop at the trench as an **obstacle**, not refuse. Riding down does not apply.
+- **Obstacles (docs/20).** A trench 1.2 m wide and up to 3 m deep, to be jumped at the gallop
+  (several horses shot "as Lawson's men galloped at this obstacle"; one horse "fell into the
+  trench"). Does the map's trench profile (K4: "trench profile") give a horse a jump or a fall?
+- **Small arms against a fast target (the effects law, A3, battle sight).** The repo's sight rule
+  (`ballistics.rs`): within `BATTLE_SIGHT_MAX` (350 m) a man holds his weapon's `battle_zero_m`;
+  beyond it, half the time he sets the judged range. Beersheba says the opposite at close range:
+  sights left at 800 m, fire high, the last ~800 m nearly free of hits. Under the present rule the
+  defenders would come down to their battle sight inside 350 m and the band below would fail.
+  That is the point of the test.
+- **Opening ranges by army (I4).** The defender's rifles open at long range (≥800 m by the sights).
+  Its artillery, with shrapnel, overshoots a target closing at ~20-30 km/h (fuze and range not
+  corrected).
+- **N1 culmination / I5 a position giving itself up.** The trench garrison, under an order to retire
+  and with horsemen behind it, surrenders after "a few minutes" and 30-60 killed with the bayonet
+  at each point. The garrison breaks once riders are level with and behind it (N1's "enemy seen
+  level with or behind the centre within 180 m"): a held-out test of that clause with horsemen.
+- **M1 contact.** Men dismounted from horses fight in the trench with the bayonet against
+  "superior numbers"; the killed-to-wounded ratio near 1:1 (GRANT-2) is the signature.
+- **Senses (docs/37).** Light by lux at sunset and civil twilight (the defenders looking east into
+  the dusk; the attackers riding into the sun); dust from the gallop as an obscurant (docs/42 §1);
+  the battery's rangefinder useless "practically dark".
+- **Wounds and function (docs/42 §5).** Horse hits as the main early loss: "many horses in the
+  leading line were hit and dropped", 44 of the 12th's horses killed against 20 men.
+- **Indirect fire (docs/42 §15).** The RHA batteries silencing the Hill 1180 MGs "with the first
+  few shells" / "second shot" at ~2,500 yd in the dark.
+
+What it needs that does not exist (one line each):
+1. **A sight setting that persists**: each rifleman's sight is a state, changed at a cost in time and
+   attention (D) and not changed under surprise. Sheet wanted: the Ottoman/German rifle drill on
+   sight changes; the trajectory over the 800 m sight (the height of the path above the point of
+   aim at 100-600 m) for the 7.65/7.92 mm Mauser (docs/42 has no table).
+2. **Horses jumping trenches**: the take-off and the chance of a fall by width and speed (docs/22 has
+   no jumping); sheet wanted (the cavalry manuals of 1907-1912 on jumping ditches).
+3. **Mounted riflemen dismounting under fire**: horse-holders (one in four) and led horses taken
+   "at the gallop to cover"; a rider who becomes a rifleman.
+4. **A long approach for the horse model**: walk, trot and gallop over 3-5 km with W', and the speed
+   of the Waler (no number reached; D).
+5. **Horse hits as a separate target**: a rider whose horse falls (the horse is the larger target).
+6. **An order to retire in force at the start** (Ottoman 16:00 order) as a defender state.
+7. **Dust from horses** as a moving obscurant.
+8. **A garrison's guns limbering to escape** and being overrun (9 taken).
+
+### 11.9 Proposed bands (pack "1917-palestine", standing on "1916")
+
+**Why 1916.** It has the SMLE and the Gewehr 98 (the nearest to the Ottoman Mauser), the Lewis,
+the Hotchkiss, the MG 08, the 18-pdr and trench engineering. The horse and rider records come from
+the napoleonic pack (`[horse.*]`, docs/22), with a Waler's numbers to be sourced. 1917 Palestine
+adds horses, mounted riflemen, open desert and dusk. Scenario `beersheba-charge`: window as in
+§11.3; run 16:25-17:45 (UTC+2); side 0 the 4th and 12th LHR with two RHA batteries, side 1 the
+trench garrison, the Hill 1180 MGs and a share of the garrison guns.
+
+| # | Metric | Label | lo | hi | Grade | Source |
+|---|---|---|---|---|---|---|
+| 1 | attacker_wins | the leading squadrons ride into the town by 17:45 | 0.6 | 1.0 | A | 12-D, 4-D, GRANT-1 |
+| 2 | defender_breaks | the trench garrison breaks or gives itself up | 0.6 | 1.0 | A/B | GRANT-1, GUL pp. 397-398 |
+| 3 | attacker_breaks | the charging regiments do not break | 0.0 | 0.2 | A | all |
+| 4 | attacker_killed | Light Horse killed (incl. missing) | 26 | 40 | A | GRANT-1, BDE-D, GUL |
+| 5 | attacker_incapacitated | Light Horse killed + wounded | 52 | 85 | A | GRANT-1 (64), GUL (67), BDE-D (74) |
+| 6 | attacker_kw_share | killed + wounded per rider in the charge | 0.06 | 0.17 | A/D | as #5 over 500-900 riders |
+| 7 | attacker_killed_share_kw (new) | killed / (killed + wounded) | 0.38 | 0.60 | A | GRANT-2: "high percentage of killed to wounded" |
+| 8 | approach_hits_inside_800m_share (new) | share of the riders' mounted approach hits taken within 800 m of the works | 0.0 | 0.35 | B | GUL p. 397 |
+| 9 | attacker_killed_share_at_works (new) | share of Light Horse killed within 50 m of the trenches | 0.6 | 1.0 | A/B | GRANT-2 p. 3, GUL p. 401 |
+| 10 | defender_sight_high_share (new) | share of defender rifle shots at targets within 400 m fired with the sight at 700 m or more | 0.5 | 1.0 | A (one statement) | GRANT-2 p. 2 |
+| 11 | first_volley_m | range of the first rifle fire from the trenches on the charge | 800 | 2000 | D/A | GRANT-2 (sights ≥800 m), GUL p. 395 |
+| 12 | side_count (side = "defender", what = "killed") | Ottoman killed at the works in the slice | 70 | 200 | B/D | GUL pp. 397-398, 12-R |
+| 13 | prisoners_taken | prisoners taken by the 4th and 12th LHR in the slice | 500 | 900 | A/B | GUL p. 401; 12-D; GRANT-1 (widened: in the slice, before the night's round-up) |
+| 14 | defender_guns_taken (new) | Ottoman field guns taken | 6 | 10 | A | GRANT-1, GUL |
+| 15 | attacker_horses_killed (new) | horses of the 4th and 12th LHR killed | 45 | 110 | A/D | 12-D (12th: 44, A); 4th not reached (D) |
+| 16 | trench_fight_s (new) | from the first rider at the main trench to its surrender, s | 120 | 900 | B/C | GUL p. 398; PRES p. 29 |
+| 17 | town_entry_s (new) | from the move-off to the first riders in the town, s | 1200 | 3600 | A/B | 12-D; GUL p. 400 |
+| 18 | ride_through_share (new) | share of the charging riders who pass the works mounted and go on towards the town | 0.3 | 0.7 | B/D | GUL p. 398; FALLS p. 59; 12-R |
+
+**What a builder may read before building.** The ground and the points of §11.3 (the trench line
+and the start with their errors), the light (§11.3), the forces and their weapons (§11.4), the
+orders (Grant's: three lines of a squadron, 4-5 yd between files, 300-500 yd between lines, the
+gallop, bayonets in hand, through the town; the Ottoman 16:00 order to retire, and the wells to be
+blown), the horses' state (fed and rested, not watered for ~30 h, a night march of 30+ miles), the
+battery positions (at the point of deployment, ~2,500 yd), the trench profile (forward shallow
+trench; main trench up to 3 m deep and 1.2 m wide, no wire; a redoubt; a gap).
+
+**Held out** (the quantities he must not tune to): every band above. That includes the sight
+statement of GRANT-2 and GUL p. 397 as a band (#10), the fall of hits within half a mile (#8), and
+the killed-to-wounded ratio (#7). If a builder sets a defender sight rule from this encounter, #8
+and #10 stop being held out and must be marked fitted. The rule should come from a source on
+sight drill and surprise elsewhere (§11.8 need 1).
+
+**Sources not reached (to try next).** The 4th LHR's Appendix E (AWM, perhaps filed under AWM4
+10/9/34 in a part not digitised, or in AWM25 / AWM 3DRL papers of Bourchier); the Australian
+Mounted Division diary for 31 Oct 1917 (AWM4 1/58/4 Part 3, C1351117, 42 pp.: seen in a search,
+not read); the 4th MG Squadron diary; Erickson; *Yıldırım* (Hüseyin Hüsnü Emir, Turkish General
+Staff); Kress; the 1:20,000 trench map "Trenches E. of BEERSHEEBA"; Wavell.
