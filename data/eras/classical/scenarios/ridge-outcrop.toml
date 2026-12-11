@@ -1,0 +1,95 @@
+# ridge-outcrop: two bodies of hoplites, fifth century BCE; one comes over a low ridge to the other,
+# which waits for it on the level beyond (docs/29). Authored and representative, not a named
+# battle: the men, arms and drill are the pack's sourced facts; the ground, the distance and the
+# sizes are authored. The outcrop half of a pair: ridge-open is the same ground, men, orders and
+# seed without the rock. The outcrop (authored): 1.6 m across and 3 m deep, 2.5 m high, just over
+# the crest, square in the path of the two centre files of the advancing body (files at 0.9 m:
+# it divides them, and the files beside them pass it clear by ~0.15 m). The paired check
+# (docs/26): gaps between neighbours in the front rank over time, when the last file regains
+# contact, whether the front arrives in pieces, pauses to dress, or gives ground; then a short
+# contact.
+name = "ridge-outcrop"
+order = 901
+status = "wip"
+title = "Hoplites over a ridge (an outcrop)"
+subtitle = "Fifth century BCE · authored · 2 x 96 hoplites, 8 deep"
+section = "drill"
+group = "Close order"
+summary = "Authored: a body of 96 hoplites, 12 files of 8, walks over a low ridge into a waiting body; a rock outcrop divides its two centre files just over the crest"
+wind = [2, 0]
+
+[gallery]
+limit_s = 240
+seeds = 1
+
+[map]
+size_m = [200, 240]
+cell_m = 2
+# A low ridge across the field, crest at y = 100, ~4 m above the level (authored).
+height = "4 * exp(-((y - 100) / 30)^2)"
+walls_block = true
+
+# The outcrop: a closed outline of rock faces too high to climb (rb-core `Wall::climb_s`: stone
+# over 2.2 m), thin so its footprint is the rock's own.
+[[map.wall]]
+from = [99.2, 112]
+to = [100.8, 112]
+height_m = 2.5
+thickness_m = 0.2
+material = "stone"
+
+[[map.wall]]
+from = [100.8, 112]
+to = [100.8, 115]
+height_m = 2.5
+thickness_m = 0.2
+material = "stone"
+
+[[map.wall]]
+from = [100.8, 115]
+to = [99.2, 115]
+height_m = 2.5
+thickness_m = 0.2
+material = "stone"
+
+[[map.wall]]
+from = [99.2, 115]
+to = [99.2, 112]
+height_m = 2.5
+thickness_m = 0.2
+material = "stone"
+
+[[force]]
+label = "Hoplites over the ridge"
+formed = "hoplites_ridge"
+at = [100, 60]
+facing = "north"
+order = { task = "assault", to_y = 182 }
+
+[[force]]
+label = "Hoplites on the plain"
+formed = "hoplites_plain"
+at = [100, 182]
+facing = "south"
+order = { task = "defend" }
+
+[outcome]
+kind = "attack"
+attacker = "ridge"
+objective = [100, 182]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.4 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.4 }
+
+[[outcome.end]]
+result = "time_limit"
+after_s = 240
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,52 @@
+# Roles of the classical pack (rb-core `BilletTraits`, docs/06 step 3): the close-order roles of
+# the napoleonic pack. Role ids are still the rb-core `Billet` variants (a closed list), so this
+# pack gives them the capability tags of its own roles:
+#
+#   PlatoonLeader   the leader of the body (lochagos), at the right of the front rank
+#   Rifleman        a hoplite in the ranks. The file leader (the front man of a file) and the
+#                   file closer (ouragos, its last man) are hoplites in this schema: no role
+#                   marks them yet (docs/29 §5)
+#
+# The other ids are not used by this pack; they keep plain traits.
+
+[role.PlatoonLeader]
+leader_echelon = "platoon"
+hq = true
+rank = 9
+
+[role.PlatoonSergeant]
+leader_echelon = "platoon"
+assistant_leader = true
+hq = true
+file_closer = true
+rank = 8
+
+[role.SquadLeader]
+leader_echelon = "squad"
+hq = true
+file_closer = true
+rank = 6
+
+[role.Messenger]
+hq = true
+messenger = true
+
+[role.Rifleman]
+
+[role.Guide]
+hq = true
+[role.Medic]
+hq = true
+[role.AsstSquadLeader]
+[role.Scout]
+[role.Grenadier]
+[role.AutoRifleman]
+[role.AsstAutoRifleman]
+[role.AmmoBearer]
+[role.MgGunner]
+[role.MgAssistant]
+[role.MgAmmo]
+
+# Carried load besides the spear and shield (rb-sim `physique`, docs/19).
+[load]
+equipment_kg = { value = 12.0, unit = "kg", grade = "D", source = "bronze helmet ~2 kg, corslet of bronze or stiffened linen ~4-6 kg (linen lighter, bronze heavier), bronze greaves ~1.5-2 kg, sword and scabbard ~1 kg, cloak and kit ~1-2 kg: with spear and shield (8.5 kg, weapons.toml) ~20-22 kg (Schwartz 2009; Krentz 2010 puts the panoply nearer 13-20 kg, Hanson 1989 nearer 23-32 kg; memory)" }

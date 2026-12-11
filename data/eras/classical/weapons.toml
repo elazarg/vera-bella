@@ -1,0 +1,41 @@
+# Arms of the classical pack (rb-core `WeaponType` with `WeaponExtra`). The hoplite's arms are a
+# thrusting spear (dory) with a butt-spike (sauroter), a large round shield (aspis) on the left
+# arm, and a short sword (not modelled: the spear is his weapon until it breaks).
+#
+# The catalogue schema is a firearm's (docs/06 §1.1 C2): a weapon without a missile has to fill
+# the bullet, muzzle and reload fields. They are given as "not a missile weapon" and the man
+# carries no rounds (capacity 0, spare 0 in the formed table), so nothing is ever fired. The
+# spear is read through the strike fields (`bayonet_*`, rb-core `Strike`: the same thrust as a
+# bayonet's, docs/29 §4). The shield and the body armour have no field yet (docs/29 §5).
+
+[defaults.weapon]
+bullet_kg = { value = 0.0, unit = "kg", grade = "A", source = "not a missile weapon" }
+muzzle_v = { value = 0.0, unit = "m/s", grade = "A", source = "not a missile weapon" }
+bc_g1 = { value = 0.0, unit = "lb/in2", grade = "A", source = "not a missile weapon" }
+dispersion_mrad = { value = 0.0, unit = "mrad", grade = "A", source = "not a missile weapon" }
+cyclic_rpm = { value = 0.0, unit = "rounds/min", grade = "A", source = "not a missile weapon" }
+min_interval_s = { value = 0.0, unit = "s", grade = "A", source = "not a missile weapon" }
+reload_s = { value = 0.0, unit = "s", grade = "A", source = "not a missile weapon" }
+report_db = { value = 0.0, unit = "dB SPL @1m", grade = "A", source = "not a missile weapon" }
+battle_zero_m = { value = 0.0, unit = "m", grade = "A", source = "not a missile weapon" }
+tracer_ratio = { value = 0.0, unit = "fraction", grade = "A", source = "not a missile weapon" }
+rounds_per_stoppage = { value = 1e9, unit = "rounds", grade = "A", source = "not a missile weapon" }
+cartridge_kg = { value = 0.0, unit = "kg", grade = "A", source = "not a missile weapon" }
+
+# The dory and the aspis. Spear 2.0-2.5 m of ash with an iron head and a bronze butt-spike, ~1.0-
+# 2.0 kg; held overhand at its balance point, ~0.9-1.0 m from the butt because of the sauroter
+# (Matthew 2012, A Storm of Spears, ch. 1-2, memory; the Met's collection has spear heads and
+# butt-spikes of the period). Shield ~0.9 m across, wood faced with bronze, 6-8 kg, carried on
+# the forearm through the porpax and gripped at the rim by the antilabe (Schwartz 2009; the Met,
+# hoplite equipment; memory).
+[[weapon]]
+name = "Dory and aspis"
+class = "rifle"
+capacity = 0
+automatic = false
+bipod = false
+mass_kg = { value = 8.5, unit = "kg", grade = "D", source = "spear ~1.5 kg and shield ~7 kg (Schwartz 2009; Matthew 2012; Krentz 2010 puts the shield lighter, ~6 kg; memory)" }
+bayonet_reach_m = { value = 2.2, unit = "m", grade = "D", source = "from the striker's place to his target's: ~1.6 m of a ~2.5 m spear ahead of the hand held at the balance point, and the arm's thrust ~0.5 m ahead of the shoulder (Matthew 2012 ch. 1-3, memory; derived). Shorter (~1.8 m) with a 2.0 m spear" }
+bayonet_interval_s = { value = 2.0, unit = "s", grade = "D", source = "a thrust and its recovery, as the bayonet (docs/06 §2.3: 1-2 s between strikes); estimate" }
+bayonet_p_wound = { value = 0.08, unit = "1", grade = "D", source = "chance a thrust wounds a man facing it on guard: the bayonet's figure, carried unchanged for the first run (docs/29 §4: a shield and armour should make it smaller against the parts they cover; not yet expressible)" }
+bayonet_energy_j = { value = 100.0, unit = "J", grade = "D", source = "energy of a spear thrust entering the wound table (docs/06 §2.3: ~100 J); estimate" }

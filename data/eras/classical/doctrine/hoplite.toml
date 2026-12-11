@@ -1,0 +1,130 @@
+# Hoplite doctrine, fifth century BCE (rb-doctrine `DoctrineParams` with its `close_order` drill).
+# No drill manual survives from the fifth century; the intervals are those of the later
+# tacticians (Asclepiodotus, Tactics 4, first century BCE, writing on the Macedonian phalanx
+# from older manuals), the depth and the pace are the historians' (Thucydides, Xenophon). Cited
+# from memory: grade D (docs/29 §2).
+#
+# The close-order controllers (rb-doctrine `close_order`) read the `close_order` table; the fields
+# before it are those of the 1944 controllers, not used here.
+
+[doctrine.hoplite]
+name = "Hoplite phalanx (5th c. BCE)"
+scouts_lead = false
+scout_team = false
+support_standoff_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
+squad_frontage_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
+base_displace_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
+react_range_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
+leader_place = { kind = "behind", value = 0.0, unit = "m", grade = "D", source = "not used: the leader's place is a close_order slot" }
+gunner_slot = []
+prone_throw_m = { value = 0.0, unit = "m", grade = "D", source = "no thrown weapons" }
+standing_throw_m = { value = 0.0, unit = "m", grade = "D", source = "no thrown weapons" }
+entry_throw_m = { value = 0.0, unit = "m", grade = "D", source = "no thrown weapons" }
+incoming_stress_k = { value = 0.5, unit = "1", grade = "D", source = "not used (no thrown weapons)" }
+incoming_escape_m = { value = 0.0, unit = "m", grade = "D", source = "not used (no thrown weapons)" }
+incoming_danger_m = { value = 0.0, unit = "m", grade = "D", source = "not used (no thrown weapons)" }
+
+[doctrine.hoplite.open_range_m]
+unit = "m"
+grade = "A"
+source = "no missile weapon"
+rifle = [0.0, 0.0]
+carbine = [0.0, 0.0]
+smg = [0.0, 0.0]
+lmg = [0.0, 0.0]
+gpmg = [0.0, 0.0]
+pistol = [0.0, 0.0]
+grenade = [0.0, 0.0]
+
+[doctrine.hoplite.max_range_m]
+unit = "m"
+grade = "A"
+source = "no missile weapon"
+rifle = 0.0
+carbine = 0.0
+smg = 0.0
+lmg = 0.0
+gpmg = 0.0
+pistol = 0.0
+grenade = 0.0
+
+[doctrine.hoplite.fire_interval_s]
+unit = "s"
+grade = "A"
+source = "no missile weapon"
+rifle = [0.0, 0.0]
+carbine = [0.0, 0.0]
+smg = [0.0, 0.0]
+lmg = [0.0, 0.0]
+gpmg = [0.0, 0.0]
+pistol = [0.0, 0.0]
+grenade = [0.0, 0.0]
+
+[doctrine.hoplite.burst]
+unit = "rounds"
+grade = "A"
+source = "no missile weapon"
+rifle = [1, 1]
+carbine = [1, 1]
+smg = [1, 1]
+lmg = [1, 1]
+gpmg = [1, 1]
+pistol = [1, 1]
+grenade = [1, 1]
+
+[doctrine.hoplite.signal_latency_s]
+unit = "s"
+grade = "D"
+source = "time from the word of command to the act, green, trained, veteran (docs/04 §6.4, as the napoleonic pack)"
+green = [0.6, 1.6]
+trained = [0.3, 1.0]
+veteran = [0.2, 0.7]
+
+[doctrine.hoplite.interval_kept]
+unit = "fraction of the ordered interval"
+grade = "D"
+source = "not used: close order keeps the file interval"
+green = 1.0
+trained = 1.0
+veteran = 1.0
+
+[doctrine.hoplite.incoming_react_s]
+unit = "s"
+grade = "D"
+source = "not used (no thrown weapons)"
+green = [1.0, 2.5]
+trained = [0.7, 1.6]
+veteran = [0.5, 1.2]
+
+[doctrine.hoplite.signals]
+whistle = []
+
+# The phalanx as a close-order drill (rb-doctrine `CloseOrder`).
+[doctrine.hoplite.close_order]
+file_m = { value = 0.9, unit = "m", grade = "D", source = "the 'close' interval of the tacticians, two cubits (~0.9 m) a man, the shield's width, rims about touching (Asclepiodotus, Tactics 4.1-3: open order 4 cubits, close 2, locked shields 1; Polybius 18.29 gives 3 ft a man for the phalanx in action; memory). The alternative, ~1.8 m (4 cubits, room to wield the spear freely: Krentz 1985; van Wees 2004 ch. 12 argues for a looser, more open order), named and not run first (docs/29 §3)" }
+rank_m = { value = 0.9, unit = "m", grade = "D", source = "the same two cubits in depth (Asclepiodotus 4.1, memory); estimate for hoplites" }
+line_ranks = { value = 8, unit = "ranks", grade = "D", source = "eight deep: the usual depth of a Spartan file at Mantinea, 418 (Thucydides 5.68.3, memory), and the common figure for hoplite phalanxes (Xenophon, Hellenica; deeper at need, the Thebans 25 deep at Delium, Thucydides 4.93.4; memory)" }
+column_ranks = { value = 8, unit = "ranks", grade = "D", source = "as in line: the body is drawn up in line before the encounter" }
+firing_ranks = { value = 1, unit = "ranks", grade = "A", source = "no missile weapon: nothing is fired" }
+closer_m = { value = 0.9, unit = "m", grade = "D", source = "no supernumerary rank: the file closer (ouragos) is the last man of the file (Asclepiodotus 2.2-3, Xenophon Cyropaedia, memory); one interval behind the rear rank for anyone placed there" }
+company_gap_m = { value = 0.9, unit = "m", grade = "D", source = "bodies of a phalanx side by side touch (estimate); one file interval" }
+column_gap_m = { value = 2.0, unit = "m", grade = "D", source = "not used: no column" }
+ordinary_m_s = { value = 1.0, unit = "m/s", grade = "D", source = "the advance at a walk, in step to the pipes, 'slowly ... to keep their order' (Thucydides 5.70, the Spartans at Mantinea, memory): ~110 steps a minute of ~0.55 m, a deliberate walk (estimate; no pace is stated). The alternative, the run into contact over the last stretch (Herodotus 6.112 at Marathon; Xenophon Anabasis 1.8.18 at Cunaxa; memory), is charge_pace_m below" }
+quick_m_s = { value = 1.3, unit = "m/s", grade = "D", source = "a brisk walk, for a man making up ground to his place (estimate)" }
+charge_m_s = { value = 2.5, unit = "m/s", grade = "D", source = "the run (dromos) of a man under ~20 kg of arms (estimate; Krentz 2010 on Marathon)" }
+word_s = { value = 0.8, unit = "s", grade = "D", source = "one beat between words, as the napoleonic pack" }
+fire_control = "at_will"
+first_volley_m = { value = 0.0, unit = "m", grade = "A", source = "no missile weapon" }
+volley_wait_s = { value = 0.0, unit = "s", grade = "A", source = "no missile weapon" }
+fire_at_will_m = { value = 0.0, unit = "m", grade = "A", source = "no missile weapon" }
+close_fire_m = { value = 0.0, unit = "m", grade = "A", source = "no missile weapon" }
+charge_m = { value = 0.0, unit = "m", grade = "D", source = "a waiting body does not charge from the halt on a wavering enemy in this encounter (it receives); estimate" }
+waver_frac = { value = 0.3, unit = "fraction", grade = "D", source = "as the napoleonic pack, estimate" }
+pursue_m = { value = 30.0, unit = "m", grade = "D", source = "pursuit was short: the Spartans 'pursue only a short distance' (Thucydides 5.73.4, memory); estimate" }
+surrender_m = { value = 3.0, unit = "m", grade = "D", source = "a routed man taken by an enemy on him (estimate)" }
+charge_pace_m = { value = 0.0, unit = "m", grade = "D", source = "the advance is at the walk to contact (Thucydides 5.70: the Spartans advanced slowly to the pipes to keep their order, as large armies are apt to break it in the moment of engaging; memory). The alternative, the run over the last ~100-200 m (Herodotus 6.112; Xenophon Anabasis 1.8.18), would be ~150 here" }
+cover_m = { value = 0.0, unit = "m", grade = "D", source = "a phalanx does not take cover" }
+cover_losses = { value = 0.0, unit = "fraction", grade = "D", source = "not used" }
+loose_k = { value = 1.0, unit = "1", grade = "D", source = "not used" }
+reform_quiet_s = { value = 60.0, unit = "s", grade = "D", source = "not used" }
+words = { make_ready = 1, present = 2, fire = 3, charge = 4, halt = 5, forward = 6, fire_at_will = 7, cover = 8, form = 9 }

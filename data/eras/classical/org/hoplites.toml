@@ -1,0 +1,46 @@
+# The two armies of the classical pack and their formed bodies (docs/29 §3). Authored and
+# representative: two bodies of the same men, arms and drill, one per side, so the encounter
+# compares ground, not armies. Each body is one unit in the formed-body schema (a "company"):
+# a commander over it (the formed-body schema needs a staff), its leader at the right of the front rank (the post of honour and of command in a Greek line:
+# Herodotus 6.111, Euripides Suppliants, memory; it is also the commanding officer's place in
+# the close-order drill, rb-doctrine `CloseOrder::places`), and 96 hoplites in 12 files of 8. A
+# lochos of the fifth century was larger (Spartan enomotiai of ~32-40 under Thucydides 5.68;
+# memory): 96 is chosen for cost, the depth of 8 kept.
+
+[army.ridge]
+name = "Hoplites (over the ridge)"
+doctrine = "hoplite"
+
+[army.plain]
+name = "Hoplites (on the plain)"
+doctrine = "hoplite"
+
+[formed.hoplites_ridge]
+army = "ridge"
+name = "Hoplites over the ridge (authored)"
+source = "authored body: 12 files of 8 (depth: Thucydides 5.68.3, memory); arms and drill of the pack"
+weapon = "Dory and aspis"
+spare = 0
+staff = ["PlatoonLeader"]
+companies = ["Lochos"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 96
+names = { PlatoonLeader = "Lochagos", Rifleman = "Hoplite" }
+staff_names = { PlatoonLeader = "Strategos" }
+
+[formed.hoplites_plain]
+army = "plain"
+name = "Hoplites on the plain (authored)"
+source = "authored body: 12 files of 8 (depth: Thucydides 5.68.3, memory); arms and drill of the pack"
+weapon = "Dory and aspis"
+spare = 0
+staff = ["PlatoonLeader"]
+companies = ["Lochos"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 96
+names = { PlatoonLeader = "Lochagos", Rifleman = "Hoplite" }
+staff_names = { PlatoonLeader = "Strategos" }

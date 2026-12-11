@@ -1,0 +1,50 @@
+# Era pack classical: Greek hoplites of the fifth century BCE (docs/29-classical.md). The first
+# pack without firearms: a thrusting spear and a large round shield, fought in a formed body
+# (the phalanx) of files several men deep. Built as a held-out test of the close-order and nerve
+# models that were made on Maida 1806, Hougoumont and Quatre Bras 1815 and Little Round Top 1863
+# (docs/27 §1.1): the close-order drill and the nerve parameters are those packs' mechanisms with
+# this pack's sourced facts; no value here is fitted to this pack's scenarios.
+#
+# Files: weapons.toml (the spear and shield as the man's arms), doctrine/hoplite.toml (the
+# phalanx as a close-order table), org/roles.toml, org/hoplites.toml (two armies of identical
+# men: the encounter is authored and representative, not a named battle), validation.toml (no
+# bands yet), scenarios/.
+#
+# Grades (docs/01 §14): A engineering, B trials and drill manuals read, C combat records,
+# D estimate or a source cited from memory (not read for this pack), T tuned. The ancient
+# sources (Thucydides, Herodotus, Xenophon, Asclepiodotus, Polybius) and the modern ones (van
+# Wees 2004, Krentz 1985, Schwartz 2009, Hanson 1989, Matthew 2012) are cited from memory, not
+# read for this pack: grade D unless stated (docs/29 §2 says which claim rests on which).
+
+id = "classical"
+title = "Greek hoplites, fifth century BCE"
+version = 1
+
+# Side 0 the body that comes over the ridge, side 1 the body that waits for it. Two armies of
+# the same men and the same drill (docs/29 §3).
+sides = ["ridge", "plain"]
+
+[params]
+# The close-order packs' nerve values, unchanged (held-out: docs/27 §1.1). Formed bodies break as
+# a whole at a lower stress than open-order men rout (napoleonic, tuned to Maida); men out of the
+# ranks appraise being pinned themselves (fidelity switch, docs/10 §6).
+ROUT_ON = { value = 0.9, unit = "1", grade = "T", source = "the napoleonic pack's value (tuned to the Maida bands, docs/07 §7 N1), carried unchanged as the 1863 pack did" }
+PIN_FINE = { value = 1.0, unit = "1", grade = "T", source = "fidelity switch on, as the napoleonic and 1863 packs (docs/10 §6)" }
+
+# Physique (rb-sim `physique`, docs/19). Classical Greek men from skeletal series: mean stature
+# ~1.65-1.70 m (Angel's Attic series as summarised in the osteological literature; memory,
+# grade D). No VO2max measured: men who farmed and walked everywhere, as the napoleonic pack.
+[physique.trained]
+mass_kg = { mean = 63.0, sd = 6.0, min = 47.0, max = 85.0, unit = "kg", grade = "D", source = "stature ~1.68 m (Attic skeletal series, memory); mass from a BMI of ~22 (estimate)" }
+vo2max = { mean = 48.0, sd = 5.0, min = 34.0, max = 62.0, unit = "ml/kg/min", grade = "D", source = "estimate: farmers who walked everywhere; as the napoleonic pack" }
+w_prime_kj = { mean = 70.0, sd = 14.0, min = 35.0, max = 112.0, unit = "kJ", grade = "D", source = "as the 1944 pack, scaled to body mass" }
+
+[physique.green]
+mass_kg = { mean = 63.0, sd = 6.0, min = 47.0, max = 85.0, unit = "kg", grade = "D", source = "as trained" }
+vo2max = { mean = 46.0, sd = 6.0, min = 32.0, max = 60.0, unit = "ml/kg/min", grade = "D", source = "as trained (estimate)" }
+w_prime_kj = { mean = 66.0, sd = 14.0, min = 33.0, max = 108.0, unit = "kJ", grade = "D", source = "as trained" }
+
+[physique.veteran]
+mass_kg = { mean = 63.0, sd = 6.0, min = 47.0, max = 85.0, unit = "kg", grade = "D", source = "as trained" }
+vo2max = { mean = 49.0, sd = 5.0, min = 35.0, max = 63.0, unit = "ml/kg/min", grade = "D", source = "as trained (estimate)" }
+w_prime_kj = { mean = 70.0, sd = 14.0, min = 35.0, max = 112.0, unit = "kJ", grade = "D", source = "as trained" }
