@@ -4,9 +4,9 @@ import { gl } from './gl.js';
 
 export const ARMOUR_UNIT = 10;
 const PRESETS = {
-  low: { closeAt: Infinity, textureSize: 0 },
-  balanced: { closeAt: 88, textureSize: 512 },
-  high: { closeAt: 48, textureSize: 1024 },
+  low: { closeAt: Infinity, fineAt: Infinity, textureSize: 0 },
+  balanced: { closeAt: 88, fineAt: Infinity, textureSize: 512 },
+  high: { closeAt: 48, fineAt: 144, textureSize: 1024 },
 };
 const query = new URLSearchParams(location.search).get('tanks');
 const saved = localStorage.getItem('rb.tankDetail');

@@ -435,7 +435,9 @@ in vec3 v_w; in vec3 v_n; in vec3 v_c; in vec4 v_m; in vec3 v_l; in vec3 v_ln; i
 uniform vec3 u_sun; uniform vec3 u_sunCol; uniform vec3 u_amb; uniform vec3 u_view;
 uniform vec3 u_paint; uniform vec4 u_veh; uniform vec4 u_wear; uniform vec3 u_dustCol; uniform vec3 u_mudCol;
 uniform float u_phase; uniform sampler2D u_mark; uniform vec4 u_flash;
-uniform sampler2D u_surfaceMap; uniform float u_surface;
+uniform sampler2D u_surfaceMap; uniform vec2 u_surface; // photographic finish, close-up finish
+uniform vec4 u_turretContact; // hull-local centre x, ellipse radii, roof height
+uniform vec2 u_turretBasis;
 ${NOISE_GLSL}
 ${HAZE_GLSL}
 ${SHADOW_GLSL}
@@ -457,11 +459,20 @@ float armourSpec(vec3 n, vec3 h, float nl, float rough, float f0) {
   float f = f0 + (1.0 - f0)*pow(1.0 - clamp(dot(u_view, h), 0.0, 1.0), 5.0);
   return nl*f*a2 / (6.2832*d*d*max(v, 0.001));
 }
+float turretOcclusion(vec3 p) {
+  if (u_turretContact.y <= 0.0) return 1.0;
+  vec2 q = p.xy - vec2(u_turretContact.x, 0.0);
+  vec2 xy = vec2(dot(q, u_turretBasis), dot(q, vec2(-u_turretBasis.y, u_turretBasis.x)));
+  float r = length(xy / u_turretContact.yz);
+  float onRoof = 1.0 - smoothstep(0.012, 0.14, abs(p.z - u_turretContact.w));
+  return 1.0 - 0.52 * onRoof * (1.0 - smoothstep(1.02, 1.5, r));
+}
 void main(){
   vec3 N = normalize(v_n), geometryNormal = N; float mat = v_m.x; vec3 L = v_l; vec3 ln = normalize(v_ln);
   vec2 tp = abs(ln.z) > 0.6 ? L.xy : (abs(ln.x) > abs(ln.y) ? L.yz : L.xz); // planar noise coordinate
   tp += u_veh.w*13.7;
-  vec3 alb = v_c; float spec = 0.06, shin = 12.0, dirt = 1.0, hb = 0.0, hk = 0.0;
+  float fine = u_surface.y;
+  vec3 alb = v_c; float spec = 0.06, shin = 12.0, dirt = 1.0, hb = 0.0, hk = 0.0, wear = 0.0;
   if (mat < 0.5) { // painted armour
     alb = u_paint; float kind = u_veh.x;
     if (kind > 0.5 && kind < 1.5) { // dark yellow with olive green and red-brown, soft-sprayed
@@ -479,17 +490,40 @@ void main(){
     else { hb = vn(tp*30.0)*0.3; hk = 0.0015; spec = 0.16; shin = 18.0; }
     float chip = vn(tp*13.0 + 5.0)*0.7 + vn(tp*47.0)*0.3, edge = v_m.z;
     float ch = smoothstep(0.83 - 0.25*edge, 0.86 - 0.25*edge, chip);
-    alb = mix(alb, u_veh.x > 0.5 && u_veh.x < 1.5 ? vec3(0.34,0.14,0.09) : vec3(0.16,0.15,0.14), ch*0.85);
+    alb = mix(alb, u_veh.x > 0.5 && u_veh.x < 1.5 ? vec3(0.34,0.14,0.09) : vec3(0.16,0.15,0.14), ch*0.85*(1.0 - 0.84*fine));
     spec += 0.25*ch;
+    if (fine > 0.0) {
+      // Broad patches and gravity-aligned streaks break up the paint. Bevels get
+      // a little exposed metal where paint tends to wear through.
+      float slope = 1.0 - abs(ln.z);
+      vec2 side = vec2(dot(L.xy, normalize(vec2(-ln.y, ln.x) + vec2(0.001))), L.z);
+      float runoff = smoothstep(0.43, 0.84, vn(side*vec2(9.0, 3.1) + u_veh.w));
+      float stain = smoothstep(0.37, 0.87, vn(tp*2.2 + 5.2) + 0.16*vn(tp*11.0 - 4.0));
+      alb *= 1.0 - fine*(0.26*runoff*slope*stain + 0.21*stain);
+      wear = edge*smoothstep(0.48, 0.77, vn(tp*21.0 + 2.9))*0.86;
+      alb = mix(alb, vec3(0.29, 0.28, 0.26), fine*wear);
+      hk *= mix(1.0, 0.34, fine);
+    }
   } else if (mat < 1.5) { alb = v_c*(0.85 + 0.25*vn(tp*11.0)); spec = 0.35; shin = 26.0; hb = vn(tp*25.0); hk = 0.0015; }
   else if (mat < 2.5) { alb = v_c*(0.9 + 0.15*vn(tp*9.0)); spec = 0.05; shin = 8.0; }
   else if (mat < 3.5) { // track: links with a gap, the grouser ridge, worn bright on the ground face
     float f = fract((v_m.y - u_phase)/0.155), b = v_m.z;
-    float link = smoothstep(0.0, 0.08, f)*smoothstep(1.0, 0.9, f), grouser = smoothstep(0.38, 0.45, f)*smoothstep(0.62, 0.55, f);
+    float link = smoothstep(0.0, 0.08, f)*(1.0 - smoothstep(0.9, 1.0, f));
+    float grouser = smoothstep(0.38, 0.45, f)*(1.0 - smoothstep(0.55, 0.62, f));
     hb = link*0.6 + grouser*0.8 - 0.3*smoothstep(0.75, 0.95, abs(b)); hk = 0.012;
     alb = v_c*(0.55 + 0.45*link)*(0.9 + 0.2*vn(tp*7.0));
-    float worn = grouser*smoothstep(0.2, -0.6, ln.z);
+    float worn = grouser*(1.0 - smoothstep(-0.6, 0.2, ln.z));
     alb = mix(alb, vec3(0.42,0.4,0.37), worn*0.5); spec = 0.2 + 0.4*worn; shin = 30.0;
+    if (fine > 0.0) {
+      float tread = grouser * (1.0 - smoothstep(0.72, 0.91, abs(b)));
+      float pin = (1.0 - smoothstep(0.07, 0.21, abs(f - 0.18))) * smoothstep(0.64, 0.92, abs(ln.y));
+      float face = smoothstep(0.05, 0.17, f)*(1.0 - smoothstep(0.85, 0.96, f));
+      wear = clamp(tread*0.62 + pin*0.7, 0.0, 1.0);
+      vec3 track = mix(v_c*(0.44 + 0.46*face), vec3(0.43, 0.415, 0.38), wear);
+      alb = mix(alb, track, fine);
+      hb = mix(hb, face*0.26 + tread*0.54 + pin*0.40, fine);
+      hk += fine*0.006;
+    }
     dirt = 1.6;
   } else if (mat < 4.5) { // painted marking
     vec4 t = texture(u_mark, v_m.yz); if (t.a < 0.5) discard;
@@ -501,8 +535,8 @@ void main(){
   else if (mat < 8.5) { alb = v_c; spec = 0.12; shin = 14.0; dirt = 0.0; }
   else { alb = v_c*(0.95 + 0.1*vn(tp*6.0)); spec = 0.14; shin = 16.0; dirt = 0.3; }
   float photo = 0.0, rough = 0.7, f0 = 0.045;
-  if (u_surface > 0.0 && mat < 3.5) {
-    photo = u_surface*(mat > 1.5 && mat < 2.5 ? 0.25 : 1.0)*(1.0 - 0.7*u_veh.y);
+  if (u_surface.x > 0.0 && mat < 3.5) {
+    photo = u_surface.x*(mat > 1.5 && mat < 2.5 ? 0.25 : 1.0)*(1.0 - 0.7*u_veh.y);
     vec3 surface = armourSample(L*1.1 + vec3(u_veh.w*0.23), ln);
     if (mat < 0.5) alb *= v_c; // distinguish fitted panels and bevels from the main body
     alb *= mix(1.0, 0.58 + 0.72*surface.r, photo);
@@ -527,7 +561,7 @@ void main(){
   N = bump(N, v_w, hb, hk*(1.0 - smoothstep(0.25, 0.8, fwidth(hb)))); // fades out where the bumps are below a pixel
   if (dot(N, u_view) < -0.25) N = -N; // a face wound the wrong way still lights from the front
   // light: sun (shadowed) with a mild highlight, sky above and the ground's bounce below, local AO
-  float shd = shadowAt(v_w, photo > 0.0 ? geometryNormal : N);
+  float shd = shadowAt(v_w, photo > 0.0 || fine > 0.0 ? geometryNormal : N);
   float ndl = max(dot(N, u_sun), 0.0);
   vec3 H = normalize(u_sun + u_view); float sp = pow(max(dot(N, H), 0.0), shin)*spec*(shin + 8.0)/24.0;
   if (photo > 0.0) {
@@ -537,6 +571,26 @@ void main(){
   float sky = 0.62 + 0.38*N.z, ao = mix(0.74, 1.0, smoothstep(0.0, 0.9, v_h));
   vec3 bounce = u_dustCol*0.45*max(-N.z, 0.0) + u_dustCol*0.12*(1.0 - abs(N.z));
   vec3 col = alb*(u_amb*sky*ao + bounce + u_sunCol*ndl*shd) + u_sunCol*sp*shd;
+  if (fine > 0.0) {
+    // Combine daylight and broad reflections before converting back to display colour.
+    // Contact occlusion darkens indirect light at the turret ring and under the hull.
+    float coating = max(mud, dust);
+    bool glass = mat > 4.5 && mat < 5.5;
+    float closeRough = glass ? 0.29 : mix(rough, 0.42, wear);
+    if (mat > 5.5 || (mat > 1.5 && mat < 2.5)) closeRough = 0.88;
+    float closeF0 = glass ? 0.045 : mix(0.027, 0.16, wear)*(1.0 - 0.7*u_veh.y);
+    float specular = armourSpec(N, H, ndl, mix(closeRough, 0.9, coating), closeF0);
+    float contact = turretOcclusion(L)*mix(0.57, 1.0, smoothstep(0.12, 0.97, v_h));
+    float skyLight = 0.34 + 0.66*smoothstep(-0.4, 0.95, N.z);
+    vec3 indirect = (u_amb*skyLight + bounce*0.42)*contact;
+    float fresnel = closeF0 + (1.0 - closeF0)*pow(1.0 - max(dot(N, u_view), 0.0), 5.0);
+    float horizon = smoothstep(-0.7, 0.45, reflect(-u_view, N).z);
+    vec3 environment = mix(u_dustCol*0.09, u_amb*0.61, horizon);
+    vec3 direct = u_sunCol*ndl*shd*mix(0.82, 1.0, contact);
+    vec3 linear = pow(max(alb, 0.0), vec3(2.2))*(indirect + direct)
+      + u_sunCol*specular*shd + environment*fresnel*contact*mix(0.15, 0.55, 1.0 - closeRough);
+    col = mix(col, pow(max(linear, 0.0), vec3(1.0 / 2.2)), fine);
+  }
   float fd = length(v_w - u_flash.xyz); col += alb*vec3(1.0,0.72,0.42)*u_flash.w*pow(max(0.0, 1.0 - fd/16.0), 2.0)*2.2;
   col *= u_wear.w;
   o = vec4(haze(col), 1.0);

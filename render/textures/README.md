@@ -10,4 +10,6 @@ WWII vehicles share wheels and tracks by configuration while keeping individual 
 In the viewer, **? → Tank detail** selects Low, Balanced or High. A link can set the initial
 selection with `?tanks=low`, `?tanks=balanced` or `?tanks=high`. Balanced uses the 512 px map
 and switches to the close mesh at an 88 CSS px hull length. High uses 1024 px and switches at
-48 CSS px. Low uses the simpler running gear at every zoom. The texture and close meshes load on demand.
+48 CSS px. At 144 CSS px, High adds exterior fittings, turret contact shading, and a separate
+finish for paint, steel, rubber and glass. Low uses the simpler running gear at every zoom.
+The texture and close meshes load on demand.

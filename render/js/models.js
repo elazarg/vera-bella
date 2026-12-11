@@ -468,18 +468,23 @@ function stug(H, v, k, cross, gearCache) {
 // Postwar tank silhouettes. The side panels, curved turret and deck details are visual geometry.
 export function isPostwarTank(S) { return ['centurion', 't55', 't62'].includes(S.kind) && !!S.tur; }
 
-function postwarTank(H, Tu, v, S, close) {
+export function postwarGear(S) {
   const halfLength = S.L / 2, halfWidth = S.W / 2, { n, r } = S.wheels;
-  const { length_m: turretLength, width_m: turretWidth, height_m: turretHeight } = v.turret;
-  const centurion = S.kind === 'centurion', t62 = S.kind === 't62';
-  const wheelX = centurion ? [0.34, 0.215, 0.075, -0.05, -0.19, -0.315]
+  const wheelX = S.kind === 'centurion' ? [0.34, 0.215, 0.075, -0.05, -0.19, -0.315]
     : S.kind === 't55' ? [0.33, 0.116, -0.026, -0.168, -0.31] : [0.33, 0.19, 0.055, -0.122, -0.31];
   const wheels = wheelX.slice(0, n).map(x => ({ x: S.L * x, r }));
-  const gear = {
+  return {
     th: 0.05, tw: S.tw, y0: halfWidth - S.tw - 0.035, style: 'disc', wheels, rearDrive: true,
     spr: { x: -halfLength + 0.43, z: S.f * 0.54, r: r * 0.78, teeth: 13 },
     idl: { x: halfLength - 0.43, z: S.f * 0.53, r: r * 0.81 },
   };
+}
+
+function postwarTank(H, Tu, v, S, close) {
+  const halfLength = S.L / 2, halfWidth = S.W / 2;
+  const { length_m: turretLength, width_m: turretWidth, height_m: turretHeight } = v.turret;
+  const centurion = S.kind === 'centurion', t62 = S.kind === 't62';
+  const gear = postwarGear(S);
   for (const side of [-1, 1]) runningGear(H, gear, side, !close);
   paint(H);
   H.loft(S.lower.map(row => ring(...row)), P8).loft(S.upper.map(row => ring(...row)), P1);
