@@ -521,3 +521,39 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   replays made by the new export, so it appears with the next gallery rebuild, which waits
   for the behaviour changes now in hand (W1, S1, A3, I3, N1, P2) and a quieter queue.
   Ten agents in flight: A3, B2, D1, G3, I3, N1, P2, R1, S1, W1.
+- **20:02, B2 done in 21 minutes** (eleven reading sub-agents; `f2bea06`, `f6d6b6e`,
+  `f826054`, `f51671d`, `01123f7`; docs/42 source sheets, docs/35 §9, docs/38 §11,
+  `docs/panel/bands-proposed-2.toml`). What changes the plan:
+  - **73 Easting was decided by the sights, not by crews away.** The IDA Janus replication
+    matched history with every Iraqi crew aboard; in clear weather the exchange was 1:1. In
+    the storm the eye saw 400-600 m and thermal 1,500 m or more. Dust itself is about neutral
+    between the channels: the difference is the target's contrast (hot engines). So the
+    mechanism is extinction and contrast per sensor channel (Koschmieder with the sky-to-ground
+    ratio, a Johnson resolution gate), and E7's "crews away" pair is not the explanation. The
+    scenario also moves: the Iraqi line on the 70 Easting behind a cantonment, 30 tanks and
+    14 BMPs opposite Eagle, 17 T-72 in an assembly area 2 km east, hulls 20-60° off west,
+    berms too high to fire over.
+  - **The eye's range error is 0.21-0.25 of range** (four primary sources; raw crews 0.30),
+    not the packs' 0.11, which is a stadia reticle's or the best men's. Each rangefinder type
+    has its own law (stadia 0.15-0.20; optical (10-20) x R_km^2 metres; laser +-10 m). The
+    1944 Sherman on the move laid 5-27 mil off: `moving_mult` 4 is too small. A general
+    correction to all tank gunnery: the next armour agent's first task (Kommerscheidt and
+    Singling both lose too many US tanks today).
+  - **No fixed loss threshold stops an attack** (Clark, HERO): battalions halted at a mean of
+    6 % loss; the triggers are a flank or rear threat, a neighbour giving way, leaders lost,
+    reserves spent. The 15th Alabama withdrew on a flank and rear threat. Sent to N1 and I3:
+    culmination is a state reached from what the body perceives, not a loss fraction.
+  - Sourced values against the packs' (docs/42 §10): StuG elevation +17 not +20; T-55/T-62
+    [-5, +18]; Panther trench 2.45 m not 1.9; Mark I trench 3.5 m, step 1.52 m, 0.5 m/s over
+    trenches; German rifle fire opened on the leader's order at 400-450 m (no source for
+    200 m); Hardee: manoeuvre at quick time 1.30 m/s, not the fitted 1.07; Cooke's gaits;
+    Napoleonic pursuit ~90 m. Wire: 18-pdr shrapnel 1.4 m^2 a round, HE before the 106 fuze
+    "practically no effect" (the pack gives HE the shrapnel rate). Sagger: 25-27 s to 3 km,
+    6.7-24.3 % of Israeli tank losses in 1973. Sent to P2, N1, I3 by subject.
+  - Bands: seven applied by the coordinator (73 Easting US lost 0-2 -> 0-1; six source
+    strings); the two in G3's scenario files sent to G3; four wait for a metric.
+- **Started 20:20: T1** the measures: metrics for the sourced quantities no band reads
+  (docs/38 §8 and §11, and B2's four), each a general metric with arguments, added as bands
+  marked held-out; the panel to count held-out and fitted bands apart; no behaviour changed.
+  Ten agents in flight: A3, D1, G3, I3, N1, P2, R1, S1, T1, W1. The queue: about 100 jobs
+  waiting on one 16-cpu pool, waits to 70 minutes: the limit on the run tonight.
