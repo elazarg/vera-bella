@@ -19,9 +19,15 @@ What it writes (every entry grade D, labelled with its OSM id):
                                           building:levels tags), building:material when given
   hedges; stone walls (barrier=wall,
     fence_type=dry_stone)                 walls of material hedge (2 m, 1.5 thick); stone (1.0, 0.6)
-  water areas, rivers                     vegetation kind open, ground 0.05 (as la-fiere's Merderet:
-                                          there is no water model; nothing blocks sight or fire)
-  streams, ditches, fences, fields        listed as comments only (sub-cell, or no model)
+  water areas, rivers, canals, streams    vegetation kind open, ground 0.05 (as la-fiere's Merderet:
+                                          there is no water model; nothing blocks sight or fire):
+                                          areas as mapped (a river inside a mapped riverbank is not
+                                          drawn again); lines at their OSM `width`, else river 12 m,
+                                          canal 10, stream 2.5, ditch/drain 1.5 (grade D); under 3 m
+                                          wide: comments. Written before roads, so a road crossing
+                                          (bridge, culvert, ford) stays passable; bridges and fords
+                                          are listed as comments to check against the date.
+  fences, fields                          listed as comments only (no model)
 Areas are written as point-in-polygon formulas (crossing parity over every ring, holes included,
 behind a bounding-box test), simplified to --simplify m (default 3); areas under --min-area m2
 (default 300) are dropped.
@@ -131,6 +137,9 @@ def fetch(a, fr):
     return body
 
 
+node_tags = {}  # tagged nodes the land cover reads (fords), filled by parse
+
+
 def parse(body):
     try:
         root = ET.fromstring(body)
@@ -144,6 +153,8 @@ def parse(body):
         try:
             if el.tag == "node":
                 nodes[el.get("id")] = (float(el.get("lat")), float(el.get("lon")))
+                if tags.get("ford"):
+                    node_tags[el.get("id")] = tags
             elif el.tag == "way":
                 ways[el.get("id")] = ([nd.get("ref") for nd in el.findall("nd")], tags)
             elif el.tag == "relation":
@@ -337,7 +348,17 @@ AREA_KINDS = {
 ROAD_W = {"motorway": 12, "trunk": 9, "primary": 7, "secondary": 6, "tertiary": 6, "unclassified": 5,
           "residential": 5, "service": 4, "living_street": 4, "track": 3}
 PATHS = {"path", "footway", "bridleway", "cycleway", "steps", "pedestrian"}
-ORDER = ["wood", "scrub", "heath", "orchard", "vineyard", "water", "road", "track", "path", "river", "building", "hedge", "stone wall"]
+# Later entries win where they overlap (docs/11 §2): water before roads, so a road crossing a
+# river or a stream (a bridge, a culvert, a ford) stays passable.
+ORDER = ["wood", "scrub", "heath", "orchard", "vineyard", "water", "river", "stream", "road", "track", "path", "building", "hedge", "stone wall"]
+# Width of a waterway untagged with `width`, m (grade D, the tool's; OSM's own definitions:
+# a stream is "too narrow to be classed as a river", one can jump or wade it; a ditch or drain is
+# a small artificial channel). Rivers vary from 5 m to hundreds: tag the width or draw the
+# riverbank (a mapped water area replaces the line).
+WATER_W = {"river": 12.0, "canal": 10.0, "stream": 2.5, "ditch": 1.5, "drain": 1.5}
+WATER_MAX_W = {"stream": 8.0, "ditch": 4.0, "drain": 4.0}   # a wider `width` tag on these is a mistake
+WATER_WIDE_W = 25.0  # a line tagged wider than this is checked (wide rivers are mapped as areas)
+WATER_MIN_W = 3.0   # narrower: listed as comments (under the map's cell, nothing to stop a man)
 
 
 def area_kind(tags):
@@ -395,6 +416,7 @@ def build(a, fr, nodes, ways, rels):
                                                          f'height_m = {h:g}\nthickness_m = {t:g}\nmaterial = "{material}"\n'))
             drawn.append((kind, [part]))
 
+    rivers = []
     used_in_rel = set()
     for rid, (members, tags) in rels.items():
         if tags.get("type") != "multipolygon":
@@ -452,20 +474,8 @@ def build(a, fr, nodes, ways, rels):
                     lab = f"{kind}{' ' + name if name else ''} ({hw}, {width:g} m; OSM way {wid})"
                     out.append((ORDER.index(kind), lab, f'[[map.vegetation]]\nlabel = "{lab}"\nwhere = "{fml}"\nkind = "{"road" if kind == "road" else "track"}"\n'))
                     drawn.append((kind, [part]))
-        elif tags.get("waterway") in ("river", "canal"):
-            width = num_tag(tags.get("width")) or (15.0 if tags["waterway"] == "river" else 8.0)
-            for part in clip_line(line, W, D):
-                fml = corridor_formula(simplify(part, a.simplify), width / 2)
-                if fml:
-                    counts["river"] = counts.get("river", 0) + 1
-                    lab = f"river {tags.get('name', '')} ({width:g} m assumed; OSM way {wid})".replace('"', "'")
-                    out.append((ORDER.index("river"), lab, f'[[map.vegetation]]\nlabel = "{lab}"\nwhere = "{fml}"\nkind = "open"\nground = 0.05\n'))
-                    drawn.append(("river", [part]))
-        elif tags.get("waterway") in ("stream", "ditch", "drain"):
-            for part in clip_line(line, W, D):
-                counts["stream (comment)"] = counts.get("stream (comment)", 0) + 1
-                notes.append(f"{tags['waterway']} {tags.get('name', '')} (OSM way {wid}): {length(part):.0f} m from [{f1(part[0][0])}, {f1(part[0][1])}] to [{f1(part[-1][0])}, {f1(part[-1][1])}]")
-                drawn.append(("stream", [part]))
+        elif tags.get("waterway") in WATER_W:
+            rivers.append((wid, tags, line))
         elif tags.get("barrier") == "hedge":
             add_line_walls("hedge", line, f"hedge (OSM way {wid})", "hedge", 2.0, 1.5)
         elif tags.get("barrier") in ("wall", "retaining_wall") or tags.get("fence_type") in ("dry_stone", "drystone_wall", "stone"):
@@ -483,6 +493,64 @@ def build(a, fr, nodes, ways, rels):
                 counts["field (comment)"] = counts.get("field (comment)", 0) + 1
                 notes.append(f"{tags['landuse']} (OSM way {wid}): {area(c) / 1e4:.1f} ha around [{f1(sum(p[0] for p in c) / len(c))}, {f1(sum(p[1] for p in c) / len(c))}]")
                 drawn.append(("field", [c + [c[0]]]))
+    water_rings = [r for k, rings in drawn if k == "water" for r in rings]
+
+    def in_water(p):
+        return any(sum(1 for k in range(len(r)) if (r[k - 1][1] <= p[1]) != (r[k][1] <= p[1])
+                       and p[0] < r[k - 1][0] + (p[1] - r[k - 1][1]) * (r[k][0] - r[k - 1][0]) / (r[k][1] - r[k - 1][1])) % 2 for r in water_rings)
+    for wid, tags, line in rivers:
+        ww = tags["waterway"]
+        tagged = num_tag(tags.get("width"))
+        width = tagged or WATER_W[ww]
+        src_w = "OSM width" if tagged else "default for an untagged " + ww
+        if tagged and tagged > WATER_MAX_W.get(ww, 1e9):
+            width, src_w = WATER_W[ww], f"OSM width {tagged:g} m is not a {ww}'s: the default"
+        elif tagged and tagged > WATER_WIDE_W:
+            src_w = f"OSM width, CHECK: a {ww} {tagged:g} m wide is usually mapped as a water area"
+        kind = "river" if ww in ("river", "canal") else "stream"
+        name = tags.get("name", "").replace('"', "'")
+        for part in clip_line(line, W, D):
+            part = simplify(part, a.simplify)
+            pts = [(part[k][0] + (part[k + 1][0] - part[k][0]) * t / 4, part[k][1] + (part[k + 1][1] - part[k][1]) * t / 4)
+                   for k in range(len(part) - 1) for t in range(4)]
+            if water_rings and pts and sum(map(in_water, pts)) >= 0.8 * len(pts):
+                counts[f"{ww} (inside a mapped water area)"] = counts.get(f"{ww} (inside a mapped water area)", 0) + 1
+                continue
+            where = f"[{f1(part[0][0])}, {f1(part[0][1])}] to [{f1(part[-1][0])}, {f1(part[-1][1])}]"
+            if width < WATER_MIN_W:
+                counts[f"{ww} (comment)"] = counts.get(f"{ww} (comment)", 0) + 1
+                notes.append(f"{ww} {name} ({width:g} m, {src_w}; OSM way {wid}): {length(part):.0f} m from {where}")
+                drawn.append(("stream", [part]))
+                continue
+            fml = corridor_formula(part, width / 2)
+            if fml:
+                counts[kind] = counts.get(kind, 0) + 1
+                lab = f"{ww} {name} ({width:g} m, {src_w}; OSM way {wid})"
+                out.append((ORDER.index(kind), lab, f'[[map.vegetation]]\nlabel = "{lab}"\nwhere = "{fml}"\nkind = "open"\nground = 0.05\n'))
+                drawn.append((kind, [part]))
+    # crossings: bridges and fords over the water written above (the map has no bridge: a road
+    # entry, written after the water, makes the crossing passable; check the crossing existed)
+    for wid, (ids, tags) in ways.items():
+        br = tags.get("bridge", "no") != "no" and ("highway" in tags or "railway" in tags)
+        fd = tags.get("ford", "no") != "no"
+        if not (br or fd):
+            continue
+        line = ring_xy(ids)
+        if not line:
+            continue
+        for part in clip_line(line, W, D):
+            mid = ((part[0][0] + part[-1][0]) / 2, (part[0][1] + part[-1][1]) / 2)
+            what = "bridge" if br else "ford"
+            counts[f"{what} (comment)"] = counts.get(f"{what} (comment)", 0) + 1
+            notes.append(f"{what} {tags.get('name', '')} ({tags.get('highway', tags.get('railway', ''))}, {length(part):.0f} m; OSM way {wid}) at [{f1(mid[0])}, {f1(mid[1])}]"
+                         + (": a road entry crosses here (passable); delete the road if the bridge did not exist at the date" if br and tags.get("highway") and tags.get("highway") not in PATHS
+                            else ": no road entry here, so the water stays impassable; add a short track over it if the crossing existed"))
+    for nid, tags_n in node_tags.items():
+        if tags_n.get("ford", "no") != "no" and nid in nodes:
+            p = fr.xy(*nodes[nid])
+            if 0 <= p[0] <= W and 0 <= p[1] <= D:
+                counts["ford (comment)"] = counts.get("ford (comment)", 0) + 1
+                notes.append(f"ford (OSM node {nid}) at [{f1(p[0])}, {f1(p[1])}]: passable only if a road or track entry crosses the water there")
     out.sort(key=lambda e: (e[0], e[1]))
     return out, notes, counts, drawn
 
@@ -780,13 +848,15 @@ def main():
             f.write("#\n# GRADE D, EVERY ENTRY. This is modern land cover, not the land cover of the battle's date.\n")
             f.write("# Review each entry against period maps and accounts before use: delete what was not there,\n")
             f.write("# move what moved, add what is gone. Heights, extinctions and widths are the tool's defaults\n")
-            f.write("# (docs/11 §2: wood 0.12-0.15 /m), not measurements. Water has no model: water areas and rivers\n")
-            f.write("# are open ground with ground = 0.05 (nearly impassable on foot; sight and fire pass).\n")
+            f.write("# (docs/11 §2: wood 0.12-0.15 /m), not measurements. Water has no model: water areas, rivers and\n")
+            f.write("# streams 3 m or wider are open ground with ground = 0.05 (nearly impassable on foot; sight and fire\n")
+            f.write("# pass); widths are OSM's `width` or the tool's default per kind (in each label). A road entry over\n")
+            f.write("# the water comes later and wins: the crossing is passable. Bridges and fords: comments at the end.\n")
             f.write("# Paste the entries under the scenario's [map] (after `[map]`'s own keys).\n\n")
             for _, _, body_ in out:
                 f.write(body_ + "\n")
             if notes:
-                f.write("# Not written as entries (sub-cell, or no model): streams, ditches, fences, fields:\n")
+                f.write("# Not written as entries (sub-cell, or no model): narrow streams, ditches, fences, fields; crossings:\n")
                 for s in notes:
                     f.write(f"#   {s}\n")
         # the fragment must be valid TOML, every entry a table the format knows
