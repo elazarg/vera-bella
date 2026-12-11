@@ -73,7 +73,8 @@ pub struct Vedette {
     /// `first_look_s`), rather than wait for the count.
     pub report_first: bool,
     pub first_look_s: f64,
-    /// The count is complete when no new man has come into his sight for this long, s.
+    /// The count is complete when no new man has come into his sight for this long while he
+    /// still sees the men he counted going on their way, s.
     pub complete_quiet_s: f64,
     /// He sends what he has at the latest this long after the first sighting, s.
     pub max_hold_s: f64,
@@ -608,7 +609,11 @@ impl Rider {
         for s in &w.seen { if s.last.1 - s.first.1 >= 10.0 && s.first.0.dist(s.last.0) >= 5.0 { mv = mv + (s.last.0 - s.first.0); k += 1; } }
         let heading = (k > 0 && mv.len() > 1e-6).then(|| mv.angle());
         let last_sent = w.sent.last().map(|x| x.1);
-        let quiet = t - w.last_new >= v.complete_quiet_s;
+        // The end has gone by: no new man for `complete_quiet_s` while he still has the men he
+        // counted in sight and has seen which way they go. Lost to sight, he cannot tell a gap
+        // or a fold of the ground from the end of the column.
+        let watching = w.seen.iter().any(|s| t - s.last.1 <= 10.0);
+        let quiet = t - w.last_new >= v.complete_quiet_s && watching && heading.is_some();
         let why = if last_sent.is_none() && v.report_first && (heading.is_some() || t - first >= v.first_look_s) { Some("vedette: reports the first sighting") }
             else if last_sent.is_none() && quiet { Some("vedette: reports the full count") }
             else if last_sent.is_none() && t - first >= v.max_hold_s { Some("vedette: reports what he has (held long enough)") }

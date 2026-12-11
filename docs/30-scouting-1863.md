@@ -53,7 +53,15 @@ model had no scouting duty: a mounted man only charged or stood, a formation rep
 (a few tens of metres), and a formation mark was forgotten after 8 s (`FORMATION_MEMORY_S`),
 so a report that rode for minutes would have been dropped on arrival.
 
-**What changed after** (§4).
+**What changed after.** The mechanisms of §4 were written (no number tuned); then:
+
+| run | change | what it showed (seed 1 unless said) |
+|---|---|---|
+| r1 drill | the rules of §4 on flat ground (`drill-vedette`) | two reports: sent 0:10 (25 men seen 0:00-0:10, heading E), received 10:55; sent 10:47 (323 men, count complete, seen to 9:55), received 20:41; the courier 3.2 km in ~600 s at the gallop. The post fell back eight bounds at once (the withdrawal measured from the man, not the post's place): fixed, measured from the place |
+| r2 | the pair on the Marsh Creek ground, post inside the wood's edge | the post saw nothing until the column was on it (21:54): the post was 15 m inside the OSM wood. Moved to open ground north of the pike (x 1550, y 800) |
+| r3 | post in the open; the OSM river 40 m wide with no bridge | the column stalled at the creek for ~8 min (the river is impassable open ground in the kit). The creek made 14 m (Marsh Creek ~10-20 m, estimate) and the pike bridge left open |
+| r4 | (seeds 1, 2) | both branches sent their first report on a glimpse: the corporal saw one man (seed 1) or four (seed 2) at ~0:37, then lost the column in the creek's fold for ~3 min; *at once* sent "1 man, heading unknown" after `first_look_s`, *hold* took the 90 s without a new man as the column's end and sent the same "1 man" at 2:06. Both second reports (327 and 258 men, heading E) left at 12:54 / 11:38 and arrived 22:06 / 20:49 |
+| r5 | the count is complete only while he still sees the men he counted and knows their heading (a man who has lost sight of them cannot tell a fold of the ground from the column's end) | §5 |
 
 ## 4. Mechanisms added (general)
 
@@ -94,3 +102,46 @@ Small shared changes: rb-core `belief.rs` (the `Sighting` record, `Belief::sight
 only when not empty so the run digests of every other scenario are unchanged), `c2.rs` (the
 report variant and its word count), rb-senses `integrate.rs` (6 lines: the receipt), rb-data
 `formed.rs` (a formed body of no companies, its staff alone, needs no company officer).
+
+## 5. The pair's measures
+
+*(filled from `rb belief-track`, 4 seeds, below)*
+
+## 6. What the model cannot yet express
+
+1. **Pooled sight.** The corporal counts with his own eyes; his men do not tell him what they see
+   (no voice report of a count inside the post), so a rider leaving costs the count nothing:
+   "one fewer observer when the tail appears" is true of the post's eyes (the measure in §5) but
+   not of the report. A general rule for it: a man of a post who sees enemy his leader does not
+   (by his own belief of what the leader can see) tells him (voice, `Report::Sighting` with
+   himself as witness); the leader merges witnesses (two reports from two witnesses are two).
+2. **Counting by the column's length or by time** (the scout's practice: count the files passing a
+   point in a minute, or reckon by the road it fills). The count here is men individually seen,
+   times one eye's bias: a column seen end-on or in a fold of the ground is undercounted, never
+   reckoned from its length.
+3. **Relay.** The report goes straight to the post's superior; the reserve at the Wisler house
+   (Lt. Jones) and the forward to Buford are left out. A general relay rule (an officer passes a
+   scout's report up with his own courier, keeping the witness and the time seen) would need only
+   `Report::Sighting` as it is.
+4. **The courier's road.** He rides straight to where he believes the addressee is; no route along
+   the pike, fences and woods ignored except as the kernel slows a horse. The gallop is below the
+   horse's critical power (docs/22 §2), so a 3 km gallop does not tire it: no source checked for
+   how far a troop horse held the gallop with a dispatch.
+5. **Dust, sound and the column's front.** Hodges saw the column's dust before its men; the senses
+   have no dust plume. A column on a road is a set of men in sections, not a formation the eye
+   reads as a whole (`formations` marks are not used by the count).
+6. **The officer does nothing with what he believes.** Gamble's belief is measured, not acted on
+   (no decision rule reads `Belief::sightings` yet).
+7. **Modern land cover.** OSM woods and roads; the 1863 fields, fences and woodlots (the Warren
+   survey, the 1858 county map) not checked.
+
+## 7. Candidate general rules (seen, not built)
+
+- A report of a body loses value with age at a rate set by the body's speed: the receiver's error
+  on its position should grow as (now − seen) × the speed the report gives (the courier's 10 min
+  is 600 m of march for infantry).
+- A post that has sent its last courier should send the next man of the post (any rider), not
+  stop reporting: "two orderlies" is a strength, not a doctrine.
+- The decision when to send is a trade the receiver's need sets: the post should know what its
+  superior wants (an order's content: "report at once" vs "find out how many"). Today it is the
+  doctrine's standing rule; an order field would carry it.
