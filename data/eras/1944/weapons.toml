@@ -187,28 +187,21 @@ battle_zero_m = 90.0
 # 4-5 s delay (grade A/B), both weighed ~0.6 kg; the Mk II's delay starts at the release, the
 # M24's at the pull of the cord (see the Mk II entry).
 [defaults.frag]
+# throw_s and land_db: the general defaults (rb-data defaults.rs, docs/06 §3.11).
 mass_kg = { unit = "kg", grade = "A", source = "grenade mass, published; verify vs TM / H.Dv." }
-throw_s = { value = 1.5, unit = "s", grade = "D", source = "time to take, arm and throw a hand grenade, estimate" }
 fuse_s = { value = 3.5, unit = "s", grade = "D", source = "fuse after release of a friction-lit grenade (M24: 4.5 s from the pull of the cord, less ~1 s to throw), estimate" }
 max_range_standing_m = { value = 33.0, unit = "m", grade = "D", source = "longest throw standing or kneeling, ~0.6 kg grenade (30-35 m, docs/03 row 25)" }
 max_range_prone_m = { value = 18.0, unit = "m", grade = "D", source = "longest throw lying down, estimate" }
 burst_db = { value = 165.0, unit = "dB SPL @1m", grade = "D", source = "burst level of a ~50-170 g TNT filling, estimate" }
 # The radius beyond which rb-effects ignores fragment hits: one figure for both.
 danger_radius_m = { param = "FRAG_RADIUS" }
-# A 0.6 kg body falling from a lob's apex onto packed earth, a trench floor or duckboards: a
-# dull thud or clatter, well above quiet-country ambient within a few metres (soft ground and
-# grass damp it, rb-senses LAND_SOFT_DB).
-land_db = { value = 70.0, unit = "dB SPL @1m", grade = "D", source = "impact of a ~0.6 kg grenade on hard ground, estimate" }
 
 [defaults.smoke]
+# throw_s, fuse_s, burst_db, danger_radius_m and land_db: the general defaults (rb-data
+# defaults.rs, docs/06 §3.11).
 mass_kg = { unit = "kg", grade = "D", source = "smoke grenade mass, estimate; verify vs TM / H.Dv. (not yet in the carried load)" }
-throw_s = { value = 1.5, unit = "s", grade = "D", source = "time to take, arm and throw a hand grenade, estimate" }
-fuse_s = { value = 0.0, unit = "s", grade = "D", source = "the smoke source starts where it lands, at release (no delay modelled)" }
 max_range_standing_m = { value = 30.0, unit = "m", grade = "D", source = "longest throw standing or kneeling, estimate" }
 max_range_prone_m = { value = 15.0, unit = "m", grade = "D", source = "longest throw lying down, estimate" }
-burst_db = { value = 0.0, unit = "dB SPL @1m", grade = "D", source = "no burst" }
-danger_radius_m = { value = 0.0, unit = "m", grade = "D", source = "no burst" }
-land_db = { value = 70.0, unit = "dB SPL @1m", grade = "D", source = "impact of a ~0.5-0.7 kg canister on hard ground, estimate" }
 
 [[throwable]]
 name = "Mk II"

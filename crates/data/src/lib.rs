@@ -16,6 +16,7 @@ use std::sync::OnceLock;
 
 pub mod bands;
 pub mod catalogue;
+pub mod defaults;
 pub mod engineering;
 pub mod expr;
 pub mod formed;
@@ -130,6 +131,9 @@ impl Pack {
             let t = resolve_doctrine(&root, &k, base.as_deref())?;
             doctrines.push((k, t));
         }
+        // general defaults (docs/06 §3.11) for keys the pack and its bases leave out
+        let mut origins = origins;
+        defaults::apply(defaults::KEYS, &mut root, &mut doctrines, &mut origins);
         let mut p = Pack { id, title, hash: h.0, files: files.iter().map(|f| f.0.to_string()).collect(), root, scenarios, terrain, doctrines, base, base_from, local, origins };
         // a local doctrine on a base doctrine: the keys it takes are counted as the base's
         let taken: Vec<inherit::Origin> = p.origins.iter().filter(|o| o.kind == "doctrine" && o.from == p.id).filter_map(|o| {
