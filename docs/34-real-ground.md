@@ -177,10 +177,143 @@ grenadiers' crossing is broken by the dip (dead ground ~150 m out), so they arri
 losses. Expected: German tanks lost fewer (closer, flank shots rarer), the village under more
 pressure; whether it still holds in half the runs is the question.
 
-## 4. Brécourt, 6 June 1944
+## 4. Brécourt, 6 June 1944: no real-ground version (the ground is not what is wrong)
 
-(see §4 below, written after the ground was looked at)
+Looked at, not built. `dem-crop --fetch --lat 49.3905 --lon -1.2255` (1.2 km, SRTM N49W002) and
+`osm-crop --source osm-api` on the same window (scratch only).
 
-## 5. First results
+- **Located:** the manor (OSM way "Manoir de Brécourt", 49.3876 N, 1.2263 W), the hamlet of Le
+  Grand-Chemin 650 m north of it, the D14, and the point Wikipedia gives for the action
+  (49.39006 N, 1.22611 W), between the two. The 2022 excavation (Utah Beach museum's account)
+  found the 105 mm guns, the trench (MG 42 cases in it), a fire pit of cases, and that the
+  Americans "first attacked from the north, before advancing southward": the trench was rolled up
+  from its northern end toward the manor. No georeferenced plan of the battery was found
+  (the DRAC Normandie *Bilan scientifique* for 2022 or the operation report would have it).
+- **The ground:** over a 440 x 420 m box round the point the SRTM surface spans 8-14 m (sd
+  1.2 m), and most of that is the hedgerows' trees in the radar surface (the fields are flat:
+  bare earth would show less). The original's ground is `0.003 * y + 0.5 * sin(x / 80) *
+  cos(y / 120)`: 1.3 m over the map and +-0.5 m. **The elevation cannot be the reason Brécourt
+  meets none of its bands**: a real-ground version would differ from the original only by tree
+  canopy written into the ground (harmful: 2-4 m humps along every hedgerow).
+- **What is wrong in the description, from the sources:** the layout, not the heights. (1) The
+  attack ran from the north along the trench toward the manor (excavation), where the original
+  attacks an east-west trench from its western end with a base of fire 215 m to the south,
+  a distance the original says was "chosen so that the base of fire falls within the
+  doctrine's 200-600 m support band" (no source gives it). (2) The bocage round the point (90
+  hedges in OSM's 1.2 km window) makes fields ~80-250 m across; the original has one 420 m
+  gun hedgerow and a 220 m deep field. (3) The MG fire from the manor that ended the action is
+  left out. Correcting these needs the battery plan georeferenced (the 2022 report; Winters's
+  sketch in *Beyond Band of Brothers* against the 1947 IGN photographs): **request**.
+- I1 is diagnosing `brecourt` on the original ground (docs/31): its finding (the attack is lost
+  at the entry, at 1-8 m, against men below cover the attackers do not see) is not about the
+  ground's relief, which supports leaving the elevation alone.
+
+## 5. Lanzerath ridge, 16 December 1944
+
+### 5.1 Frame and ground
+
+- **Sources** (read for this pass): Della-Giustina, "The Heroic Stand of an Intelligence
+  Platoon", MIPB 1996 (irp.fas.org): "in the woodline northwest of the small village", "good
+  observation to the highway, which ran north through Lanzerath", "a snow-covered, gently rising
+  field that was over a hundred yards long and bisected by a fence", the Germans "dove into
+  roadside ditches"; Wikipedia, "Battle of Lanzerath Ridge" (after Della-Giustina, Cole 1965,
+  Wijers): "about 300 yards along a shallow ridge line", "about 30 feet in enfilade position
+  above the road", "just inside the edge of a forest", "200 yards northwest of the village"
+  (23 houses and a church), the Germans "charging straight up the hill".
+- **Frame:** the platoon's centre [260, 426] = the memorial "De slag om Lanzerath" (OSM node,
+  50.36034 N, 6.33124 E; grade C-D), the old front (map south, toward the road) = true bearing
+  100 deg, at right angles to the N626 there. **Mirrored:** in the original the village is on the
+  left of the defenders as they face the road (x > 420 is east and they face south); on the
+  ground it is on their right (they face east-south-east, the village is south-south-east).
+  `tools/site carry ... --mirror --facings-to-degrees`; `rally`, `phase_line` and `shift` are not
+  rewritten by the tool and were carried by the same map by hand (a kit gap, §7).
+- **Check of the frame:** the carried line stands 9-10 m above the road ~130 m in front (the
+  sources: 30 ft above the road, a field over a hundred yards); the carried village block falls
+  on the village. Map [0, 0] = 50.35692 N, 6.32804 E, 760 x 720 m, rotation 0.
+- **What the real ground is** (SRTM, heights over 596.2 m): the line at 44 m; the road at
+  34-36 m, 120-150 m out; beyond the road the field keeps falling, over a shoulder at ~300 m
+  (33 m), to the carried assembly area at 27 m, 340 m out and 17 m below the line, which the
+  line does not see (the shoulder hides it: the old authored fold's dead ground exists on the
+  real ground, made by the fall of the field instead of a fold). The original had the road 240 m
+  out and 9 m below the line, the fold 5 m high at 316 m.
+- **The two German fire positions** carried from the old fold crest ([547, 415] for Zug 3,
+  [505, 199] for Zug 4) do not see the wood edge on the real ground (`site profile`, eye 1 m:
+  Zug 3's line passes under a rise 70 m in front of it; Zug 4 is 20 m below the line behind a
+  convex slope). The original put them where they saw it ("the fold crest: sees the wood edge
+  ~310 m off").
+
+### 5.2 Authored on top, and land cover
+
+- Carried exactly: the pines (`old y > 420`: the wood edge 6 m in front of the foxholes, "just
+  inside the edge of a forest"), the village block (no building model), the foxholes.
+- The road ditch: on the real road (OSM N626, 11 segments, 4 m on its ridge side), not the
+  original's straight line 240 m out.
+- OSM land cover (osm-crop, OSM API): no forest on the hillside today (the 1944 pine wood is
+  gone; the SRTM surface is the bare hill there), fields, the village; nothing taken from it.
+  The fence that bisected the field (Della-Giustina) has no model (docs/11 §6).
+
+### 5.3 Claim record (frozen before the first run)
+
+| claim | source | status | sets |
+|---|---|---|---|
+| three frontal attacks failed | docs/03 V1 | attested (C) | band `attacker_fails` 0.8-1 |
+| German losses far above US | Wijers (docs/03 V1) | attested (C) | band 4-100 |
+| the line 9-10 m above the road, ~130 m of field | Wikipedia; Della-Giustina; SRTM | measured (C) | the ground |
+| the assembly area out of the line's sight | SRTM | measured | the ground |
+
+Expected: the attackers cross a shorter, steeper field (130 m at ~7 % instead of 240 m at
+~4 %) after a fall and a shoulder; the base of fire, carried to places that do not see the wood
+edge, will fire little or not at all until its men move; so the assault goes in with less
+covering fire and the bands (fail, losses ratio) should hold or the ratio rise. If the base of
+fire does not move to a place that sees its target, that is a doctrine finding (the support
+position's search on real ground), not a description error.
+
+## 6. First results
 
 (recorded below as they come; nothing tuned)
+
+### 6.1 Little Round Top (first result, 8 runs each, binary of `0ef7234`; the real ground from a
+copy of the pack with the new files, `--pack`; the same binary and pack data otherwise)
+
+| band | source band | original (authored slope) | real ground |
+|---|---|---|---|
+| the 20th Maine breaks | 0-0.25 | 0.62 MISS | 0.62 MISS |
+| 20th Maine K+W share | 0.18-0.42 | 0.41 ok | 0.41 ok |
+| Alabamians K+W+C share | 0.20-0.50 | 0.51 MISS | 0.51 MISS |
+| Alabamians prisoners | 0.05-0.30 | 0.00 MISS | 0.00 MISS |
+| 20th Maine rounds a man | 30-65 | 15.46 MISS | 15.57 MISS |
+| the 20th Maine charges | 0.5-1 | 0.38 MISS | 0.38 MISS |
+| (attacker success; incapacitated A / D) | | 62.5 %; 78.2 / 86.6 | 62.5 %; 77.5 / 101.1 |
+
+First: **the original itself misses five of its six bands at this revision** (it is wip; docs/25
+recorded it nearer its bands before the close-combat and nerve changes of the last days). The
+real ground changes no band's state and hardly any value. Seed 1 (`rb run`, both): first shot at
+1.0 s at 148.6 m in both (the wood, extinction 0.02 /m, lets the sides see each other from the
+start; the relief hides nothing on either ground); the fight is decided at close range (hit
+range median 23 m original, 29 m real; p90 80 m); the 20th Maine is shaken (96 % / 89 % of its
+men), falls back (81 % / 82 %) and gives itself up (57 / 51 men), broken at 1,027 s / 912 s.
+The ground the scenario was built on was not what held or lost the line, so the rules were not
+leaning on the slope for their result; what fails here fails on both grounds (the nerve of the
+defender at 20-30 m, the charge, the prisoners: M1's and the nerve stream's ground, ledger rows
+N1, N3, N4/N5, N14, N15).
+
+**One number was compensating for the authored ground:** ledger C1, the Confederate
+`close_order.ordinary_m_s` 0.6 m/s ("as the men could make it up the rocky slope of ~1 in 10 in
+the model", fitted on this scenario, r6). On the real ground the 47th Alabama and the 15th's left
+wing come *down* 5 m into the swale and up 4-5 m to the line; only the 15th's right wing climbs
+~16 m (to 19 %). A pace fitted to a 10 % climb everybody made is a slope rule written as a
+drill number. The men's own walking speed already falls with the grade (kernel.rs, the
+Tobler-style `slope_f` on every man's pace: x0.70 at +10 %), but a formed body's frame advances
+at `ordinary_m_s` whatever the ground under it (rb-doctrine `close_order`, `Frame::speed`), so the
+fitted 0.6 holds the 47th to a climbing pace on the flat and downhill. The general rule: the
+frame's pace is the drill pace times the same slope factor at the frame's front (or the body
+waits for its slowest file), with the drill pace back at Hardee's common time (C1b already uses
+1.07 m/s for the same army on the road).
+Ledger C1 updated (state: compensating for authored ground).
+
+**Verdict (Little Round Top):** the real-ground version should **replace** the authored one once
+the original's own misses are dealt with: it describes the same fight on the ground the sources
+describe (the line on the spur's south face, the swale, the 15th's right climbing from the east),
+and the bands do not move with the ground, so nothing is lost. Before it replaces it, C1 should
+go (a slope rule instead), and its result read again. No band needs a source check because of
+the ground; all six are grade D from memory (docs/25 §1) and need one anyway.

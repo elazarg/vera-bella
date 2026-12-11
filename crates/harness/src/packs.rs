@@ -36,6 +36,8 @@ const P1944: PackFiles = &[
     ("scenarios/kommerscheidt.toml", include_str!("../../../data/eras/1944/scenarios/kommerscheidt.toml")),
     ("scenarios/kommerscheidt-real.toml", include_str!("../../../data/eras/1944/scenarios/kommerscheidt-real.toml")),
     ("terrain/kommerscheidt.toml", include_str!("../../../data/eras/1944/terrain/kommerscheidt.toml")),
+    ("scenarios/lanzerath-real.toml", include_str!("../../../data/eras/1944/scenarios/lanzerath-real.toml")),
+    ("terrain/lanzerath.toml", include_str!("../../../data/eras/1944/terrain/lanzerath.toml")),
     ("scenarios/hedgerow-company.toml", include_str!("../../../data/eras/1944/scenarios/hedgerow-company.toml")),
     ("scenarios/drill-atgun-column.toml", include_str!("../../../data/eras/1944/scenarios/drill-atgun-column.toml")),
     ("scenarios/drill-atgun-assault.toml", include_str!("../../../data/eras/1944/scenarios/drill-atgun-assault.toml")),

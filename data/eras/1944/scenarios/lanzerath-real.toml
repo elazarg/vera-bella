@@ -1,0 +1,498 @@
+# Lanzerath ridge on the real ground (G2, docs/34 §5): `lanzerath` with its men, weapons,
+# quality, foxholes, plan, timings and orders carried onto the SRTM surface by one rigid map,
+# MIRRORED (the original has the village on the attackers' right as they face the ridge: x > 420
+# is east, the ridge north; on the ground the I&R platoon faces east-south-east with the village
+# to its right front, so the left-right sense of the old map is the ground's mirror image).
+# Frame (tools/site carry --from-frame 260,426,260,186 --to-frame 228,380,464.4,338.3 --mirror):
+# the platoon's centre [260, 426] = the memorial "De slag om Lanzerath" on the hillside north-west
+# of the village (OSM node, 50.36034 N, 6.33124 E; grade C-D: a memorial among the foxholes);
+# the old front (toward the road, map south) = true bearing 100 deg, at right angles to the
+# Lanzerath-Losheimergraben road (N626) there. Check: on the ground the line stands 9-10 m above
+# the road ~130 m in front ("about 30 feet in enfilade position above the road": Wikipedia after
+# Della-Giustina 1996; "a gently rising field ... over a hundred yards long": Della-Giustina
+# 1996), and the village (23 houses and a church) lies ~200-300 m to the south-south-east.
+# Map: rotation 0 (map north is true north), [0, 0] = big frame offset; compass facings were
+# replaced by degrees in the new frame (`--facings-to-degrees`).
+# Ground: SRTM 1" (radar surface: the 1944 pine wood is gone from the ground today, the village's
+# roofs are in it). The original's height formula (the 9 m rise and the authored fold that
+# "stands in for" the village's dead ground) is gone; on the ground the field beyond the road
+# falls away and the carried assembly area is out of the line's sight behind a convex shoulder.
+# Authored on top: the road ditch, now along the real road (OSM N626, grade C); the pines and the
+# village block carried from the original (formulas exact under the carry).
+# The original's header follows.
+#
+# (original) lanzerath: Lanzerath ridge, 16 Dec 1944 (docs/03 V1).
+# (Moved from crates/sim/src/scenarios/1944/lanzerath.rs; same runs bit for bit.)
+#
+# Source: docs/03-sources-and-vignettes.md V1 (Della-Giustina 1996; Finch & Mordica 1992;
+# Wijers 2009). Modelled: the frontal phase. A German company of four platoons under its
+# commander (docs/16): two assault, one is the base of fire, one the reserve; failed attacks
+# are renewed after reorganising (compressed; historically hours apart). Every US man is in his
+# own log-covered foxhole. Not modelled: the opening barrage (no US casualties), the .50 on the
+# jeep, the wire fence (no movement obstacles yet), snow (no surface layer yet), the dusk flank
+# attack through the woods. Check: frontal assaults fail with attacker losses far above
+# defender losses.
+order = 41
+status = "wip"
+name = "lanzerath-real"
+title = "Lanzerath ridge (real ground)"
+subtitle = "16 Dec 1944 · Ardennes · I&R platoon holds a wood edge"
+section = "history"
+biome = "snow"
+summary = "Lanzerath ridge, 16 Dec 1944, on the SRTM ground (docs/34): the forces, foxholes and plan of lanzerath carried (mirrored) onto the hillside north-west of the village, 9-10 m above the road"
+
+# 520 x 560 m: road with a ditch at y ~ 180, open pasture rising ~9 m to a pine forest whose
+# edge is at y ~ 420; US foxholes just inside the edge on a ~275 m front. y runs from the
+# assembly area (south) to the forest (north).
+[map]
+size_m = [760, 720]
+cell_m = 4
+relief = "open_field"    # farmland micro-relief (grade D)
+walls_block = true       # men route to gaps or climb (docs/09 WP 3.2)
+# The rise to the ridge, a low fold south of the road and rolling ground. The fold (y ~ 110)
+# hides the assembly area from the ridge. 5 m: the least height whose dead ground (seen from a
+# kneeling man on the ridge 9 m up and ~320 m away) covers a standing man to ~200 m behind the
+# crest, so the platoons form up unseen and are first seen coming over it at ~320 m.
+# Historically the attackers formed up in and behind Lanzerath village and its road ditches,
+# out of sight of the ridge (docs/03 V1); the fold stands in for that dead ground (grade T:
+# terrain sketch, not survey).
+# The original's formula (rise, fold, rolling ground) replaced by the SRTM surface.
+height_file = "terrain/lanzerath.toml"
+
+[[map.vegetation]]
+label = "pines"
+where = "(-0.984796138 * x + 0.173714039 * y + 584.522184) > 420"
+height_m = 14.0
+extinction = 0.10
+
+[[map.vegetation]]
+label = "village edge (no building model yet)"
+where = "(-0.173714039 * x + -0.984796138 * y + 673.829333) > 420 && (-0.984796138 * x + 0.173714039 * y + 584.522184) < 200"
+height_m = 6.0
+extinction = 0.3
+
+# The road ditch along the real road (OSM way N626, its course of 1944; grade C), west side (the
+# side toward the ridge); the original drew it straight along its y = 186.
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [499.1, 96.3]
+to = [444.1, 156.3]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [443.8, 156.6]
+to = [394.8, 220.6]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [394.4, 221.3]
+to = [373.4, 265.3]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [373.1, 266.1]
+to = [365.1, 302.1]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [365.1, 302.3]
+to = [351.1, 376.3]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [351, 376.6]
+to = [349, 398.6]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [349.2, 397.8]
+to = [327.2, 469.8]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [327.3, 469.5]
+to = [301.3, 535.5]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [301.3, 535.5]
+to = [274.3, 602.5]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [274.1, 603.2]
+to = [266.1, 641.2]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+[[map.wall]]
+label = "road ditch: a shallow cut that gives cover to prone men on its west side"
+from = [266, 641.6]
+to = [260, 700.6]
+height_m = 0.45
+thickness_m = 1.0
+material = "earth"
+
+
+# The I&R platoon: 18 men + 4-man FO team = 22 (docs/03 V1): HQ of 4 and three squads of 6.
+# Weapons: M1 rifles and carbines, 2 BAR, 1 light MG. Picked men (grade D). Every man in his own
+# foxhole, log-covered (docs/03 V1: "log-covered, snow-camouflaged"; occupied since 11 Dec;
+# overhead cover 0.3 m, grade D: a layer of 6-8 in logs and a little spoil, FM 5-15, 1944):
+# standing on its floor he shows head and shoulders over the parapet; crouched he is below
+# ground. The US stand in their holes watching their sectors.
+# Bouck's platoon held fire until the attackers reached the wire ~100 m out (docs/03 V1). Every
+# man had been briefed on his squad's sector and on the fire order before the attack, so the
+# orders are in each man's belief from the start (briefed).
+[[force]]
+label = "I&R platoon"
+side = "us"
+name = "I&R Platoon"
+echelon = "platoon"
+at = [190.6, 386.6]
+facing = 170
+quality = { hold_mrad = 0.8, training_months = 10, proficiency = 0.7, cohesion = 0.7 }
+posture = "standing"
+briefed = true
+order = { task = "defend", pos = [228, 380], facing = -10, fire_at_will = false }
+
+# The HQ starts where the platoon leader's drill places him in a defence (40 m behind the line),
+# so nobody has to move at the start.
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 90
+grenades = 3
+at = [192, 394.5]
+foxhole_cover_m = 0.3
+
+[[force.man]]
+role = "PlatoonSergeant"
+weapon = "M1 rifle"
+spare = 150
+grenades = 3
+at = [191.1, 389.6]
+foxhole_cover_m = 0.3
+
+[[force.man]]
+role = "Messenger"
+weapon = "M1 rifle"
+spare = 120
+grenades = 3
+at = [190.2, 384.6]
+foxhole_cover_m = 0.3
+
+[[force.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 90
+grenades = 3
+at = [189.4, 379.7]
+foxhole_cover_m = 0.3
+
+[[force.subunit]]
+name = "1st Squad"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [244.9, 476], facing = -10, fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [250.6, 508]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 400
+grenades = 4
+at = [248.3, 495.2]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [246.1, 482.4]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [243.8, 469.6]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [241.5, 456.8]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 90
+grenades = 4
+at = [239.3, 444]
+foxhole_cover_m = 0.3
+
+[[force.subunit]]
+name = "2nd Squad"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [229, 385.4], facing = -10, fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [234.6, 417.4]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "M1919A4"
+spare = 1250
+grenades = 4
+at = [232.3, 404.6]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [230.1, 391.8]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [227.8, 379]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [225.6, 366.2]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 90
+grenades = 4
+at = [223.3, 353.4]
+foxhole_cover_m = 0.3
+
+[[force.subunit]]
+name = "3rd Squad"
+formation = "line"
+briefed = true
+order = { task = "defend", pos = [213, 294.8], facing = -10, fire_at_will = false }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [218.6, 326.8]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 400
+grenades = 4
+at = [216.4, 314]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [214.1, 301.2]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [211.8, 288.4]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 150
+grenades = 4
+at = [209.6, 275.6]
+foxhole_cover_m = 0.3
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 carbine"
+spare = 90
+grenades = 4
+at = [207.3, 262.8]
+foxhole_cover_m = 0.3
+
+# German paratroop company (2nd Company, I./FJR 9: newly raised, ex-Luftwaffe personnel; grade D,
+# docs/03 V1): four platoons under a company commander with his headquarters (Kompanietrupp:
+# commander, his second, two runners), formed up behind the fold in the assembly area. His plan
+# (docs/16-command.md), given at the orders group before the start: two platoons assault across
+# the pasture, the right one (Zug 2) the point of main effort; Zug 3 is the base of fire on the
+# fold crest; Zug 4 is held back as his reserve and gives covering fire from the east end of the
+# fold until he commits it. Men who fall back are collected behind the fold. The commander
+# renews the attack after reorganising (H.Dv. 300; docs/03 V1: three assaults), so the attacks
+# come at intervals instead of the old scripted second wave at 20 min (compressed: historically
+# hours apart). The assaulting platoons fire a green flare on reaching the phase line 200 m short
+# of the wood edge, and the base of fire and the reserve lift their fire into the depth of the
+# wood (docs/16 §2.3; the line by rule: 200 m short of the objective, the shift 75 m beyond it).
+[[force]]
+label = "2. Kompanie"
+side = "german"
+name = "2./FJR 9"
+echelon = "company"
+at = [568.7, 319.9]
+facing = 170
+quality = { hold_mrad = 1.1, training_months = 3, proficiency = 0.35, cohesion = 0.4 }
+posture = "prone"
+
+[[force.man]]
+role = "PlatoonLeader"   # the Kompanieführer
+weapon = "MP 40"
+spare = 160
+grenades = 2
+at = [568.7, 319.9]
+
+[[force.man]]
+role = "PlatoonSergeant" # the Kompanietruppführer
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [573.7, 325.1]
+
+[[force.man]]
+role = "Messenger"
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [571.6, 313.3]
+
+[[force.man]]
+role = "Messenger"
+weapon = "Kar 98k"
+spare = 60
+grenades = 2
+at = [576.6, 318.5]
+
+[[force.subunit]]
+label = "FJ Zug 1"
+unit = "german_platoon"
+name = "FJ Zug 1"
+squad_prefix = "FJ1 "
+at = [594.2, 406.8]
+frontage_m = 140
+
+[[force.subunit]]
+label = "FJ Zug 2"
+unit = "german_platoon"
+name = "FJ Zug 2"
+squad_prefix = "FJ2 "
+at = [563, 229.5]
+frontage_m = 140
+
+[[force.subunit]]
+label = "FJ Zug 3"
+unit = "german_platoon"
+name = "FJ Zug 3"
+squad_prefix = "FJ3 "
+at = [564.7, 412]       # in its fire position behind the crest from the start
+frontage_m = 140
+
+[[force.subunit]]
+label = "FJ Zug 4"
+unit = "german_platoon"
+name = "FJ Zug 4"
+squad_prefix = "FJ4 "
+at = [526.5, 195.3]       # in its fire position behind the crest from the start
+frontage_m = 140
+
+[force.plan]
+rally = [588.4, 316.4]        # behind the fold, out of sight of the ridge
+briefed = true           # orders given in the assembly area before the attack
+
+[[force.plan.task]]
+unit = "FJ Zug 1"
+role = "assault"
+obj = [240.4, 438.7]
+phase_line = [[472.1, 601], [381.8, 88.9]]   # 200 m short of the wood edge: green flare, the fire lifts
+
+[[force.plan.task]]
+unit = "FJ Zug 2"
+role = "assault"
+obj = [219.5, 320.6]
+main_effort = true
+phase_line = [[472.1, 601], [381.8, 88.9]]
+
+[[force.plan.task]]
+unit = "FJ Zug 3"
+role = "base_of_fire"
+pos = [547, 415.1]         # the fold crest: sees the wood edge ~310 m off
+target = [228, 380]
+shift = [155.1, 392.8]       # lifted into the depth of the wood
+
+[[force.plan.task]]
+unit = "FJ Zug 4"
+role = "reserve"
+pos = [504.8, 199.2]         # covering fire from the east end of the fold while held back
+target = [215.8, 311.1]
+shift = [143, 323.9]
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = [230, 379.7]

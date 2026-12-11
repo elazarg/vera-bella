@@ -151,6 +151,26 @@ hi = 100.0
 source = "docs/03 V1: Wijers 92 German vs ~15 US over the whole day"
 grade = "C"
 
+# Lanzerath on the real ground (G2, docs/34 §5): the same bands, copied (the sources do not
+# change with the ground).
+[[band]]
+scenario = "lanzerath-real"
+metric = "attacker_fails"
+label = "lanzerath-real: frontal assaults fail"
+lo = 0.8
+hi = 1.0
+source = "docs/03 V1: three frontal attacks failed"
+grade = "C"
+
+[[band]]
+scenario = "lanzerath-real"
+metric = "attacker_defender_losses"
+label = "lanzerath-real: attacker/defender losses"
+lo = 4.0
+hi = 100.0
+source = "docs/03 V1: Wijers 92 German vs ~15 US over the whole day"
+grade = "C"
+
 # Time compressed: the action took ~2–3 h; the scenario runs to the time limit (30 min
 # default), so only the outcome and loss levels are compared.
 [[band]]
