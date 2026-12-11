@@ -842,3 +842,25 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   own shell and could never end; one polled `rbq status` for a job long since pruned).
   For briefs: wait for a commit by the command's own exit and for a job with
   `tools/rbq wait` under `timeout`, never with a pgrep or status-grep loop.
+- **22:40, A3 done in 4 h 45** (`de79021`, `809d16b`; docs/40; ledger G17-G20, G16 and T14
+  updated). **One law for any projectile against cover** (Young 1997: depth from mass,
+  section, speed and a number per material), the material numbers fitted once to FM 5-15's
+  table of proof thicknesses (every column within a factor of 1.7) and checked held out
+  against Mahan's 1862 measurements (roundshot in earth, limestone and brick within
+  0.79-1.12; musket ball in earth 0.98-1.11; in oak 2.2, the ball flattens) and the 1892
+  Pionier-Taschenbuch (0.99-1.01). A round that passes leaves slower and turned; HE and
+  HEAT burst at the face (HEAT used to pass walls as a kinetic round); long rods stay whole
+  in earth. A rifle bullet at 100 m is stopped within -12 % to +7 % of the old figures; at
+  600 m it now goes further, as the manuals say. On (`COVER_PEN = 1`) in 1944, 1916, 1973,
+  classical and 1863; off in napoleonic (Hougoumont's defender losses moved 16.5 -> 30 on
+  two runs, no wall crossed: unexplained) and in 1991 (unmeasured). Switch off: identical
+  21 of 21. Panel 28 -> 29 of 38, none leaves. **The armour model never reads a round's
+  speed**, so a round slowed by a wall still penetrates as at its range: fix measured in
+  scratch (De Marre), handed to A4. A2's two open decisions, on 16 seeds: detection by the
+  area a vehicle shows: on everywhere (the Valley holds in every run; the earlier Singling
+  loss was noise); fire-and-shift in 1944: on, small effect: both handed to A4. Open: 16
+  paired runs of Hougoumont-wall to decide napoleonic (about 200 CPU-min: with the final
+  panel); 73 Easting with the law on (to O1); rod dimensions as round data.
+- **Started 22:48: E11** the Haukila road cut, Raate road, 1-2 January 1940 (a new pack
+  on 1944, from data only; a new arena: snow, skis, cold, a forest at night; claim record
+  first). Eleven agents in flight: A4, D2, E9, E10, E11, I4, N1, O1, R1, T2, V4.
