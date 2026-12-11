@@ -1,0 +1,40 @@
+# @NAME@: Eagle Troop, 2nd Squadron, 2nd Armored Cavalry Regiment, at 73 Easting, 26 February
+# 1991, about 16:15-16:40 local (UTC+3): nine M1A1 tanks and twelve M3A2 Bradleys crest a low
+# rise in a sandstorm into the dug-in T-72M1s and BMP-1s of the Tawakalna Division's 18th
+# Mechanised Brigade (docs/35-desert-1991.md; the pack's sources in data/eras/1991/pack.toml).@NOTE@
+#
+# Ground: SRTM 1 arc-second, 9 x 5 km, map x east and y north, [0, 0] at 29.79945 N 46.72844 E
+# (terrain/73-easting.toml, tools/dem-crop). The 70 Easting (MGRS 38R PU, the north-south grid
+# line 670 km east) is x ~2980, the 73 Easting x ~5980, the 74 Easting x ~6980; the 00 Northing
+# y ~2090 ([WP] Battle of 73 Easting: lat/lon 29.8453 N 46.7908 E and the grid lines named there;
+# converted on WGS84; the 1991 maps' datum may shift this 100-300 m: C/D for the place). The 30 m
+# data show what the accounts describe: from a flat at ~24 m (x 1000-2500) the ground falls
+# gently east into a shallow trough at ~11-13 m (x 3800-5300), then rises to ~21 m beyond x
+# 6000; the Iraqi position was on the reverse (east) slope of an "imperceptible" rise, its tanks
+# ~1,000 m behind it, the brigade reserve ~3 km farther east (Strategy Bridge 2016 and HistoryNet
+# on Eagle Troop, citing McMaster: B). Vehicles on the map are placed from those sentences, not
+# from the IDA reconstruction's tracks (not read: D for every position).
+#
+# Forces. US: 9 M1A1 (two tank platoons of four and the troop commander's tank) and 12 M3A2 (two
+# scout platoons of six); the two 120 mm mortars, the FIST vehicle, the scouts' dismounts and the
+# TOWs are left out (docs/35 §3). Iraq: 36 T-72M1 and 16 BMP-1 in the forward position across the
+# troop's front ("about 40 tanks and 16 BMPs", McMaster via Strategy Bridge: B; [WP]: 28 tanks
+# and 16 APCs destroyed by the troop: C), each behind a sand berm, and the reserve of 18 T-72M1
+# ~3 km east (Strategy Bridge: B). Trucks (30-40 destroyed) and infantry in bunkers left out: the
+# model has no truck platform here and no bunkers in the slice. Crews are all aboard, buttoned
+# up, on a defend order: the model cannot say crews sheltering in bunkers who run to their
+# vehicles at the first shots (docs/35 §7); the `--unmanned` variant brackets it.
+#
+# Crews: US regulars (training 24 months: D), Iraqi Republican Guard (8 months: D; the 1973
+# Syrian conscripts 4, the Israeli regulars 12).
+name = "@NAME@"
+order = 300
+status = "wip"
+title = "73 Easting: Eagle Troop"
+subtitle = "Iraq · 26 February 1991"
+section = "history"
+group = "Vehicles"
+biome = "desert"
+summary = "73 Easting, 26 Feb 1991: Eagle Troop, 2/2 ACR (9 M1A1, 12 M3A2) crests a low rise in a sandstorm into a dug-in Republican Guard brigade (T-72M1, BMP-1)"
+
+sun = { lat = 29.822, lon = 46.775, date = "1991-02-26", time = "16:15", utc_offset_h = 3, north_deg = 0 }

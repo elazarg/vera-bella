@@ -468,3 +468,29 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
 - **Started 19:35: N1** the culmination of an attack by a formed body, where a rout starts
   and what the pursuit costs, the square's losses, a wound's effect on a man's fire. Eleven
   agents in flight: A3, D1, E7, G3, I3, N1, P2, R1, S1, V3, W1.
+- **19:28, E7 done in 2 h 50** (`3640311`, `322515c`, `832a583`; docs/35; registered
+  `702f196`). A new pack `1991` from data only: Eagle Troop at 73 Easting on SRTM ground,
+  9 M1A1 and 12 M3A2 against 36 T-72M1 and 16 BMP-1 behind berms with 18 T-72 in reserve;
+  claim record before the first run. The model loses the battle the troop won: goes through
+  0 of 4 (band 0.75-1), US vehicles lost 21 of 21 (band 0-2), Iraqi armour lost 44 (met).
+  M829A1 kills 34 Iraqi vehicles at 2.0-2.6 km in three minutes, then the troop drives into
+  the position and is shot in the sides at 80-860 m; no M1A1 is perforated through the front.
+  M1A1 6.6 rounds a hit (the record: about 1.2); the Iraqis fire about 200 rounds (the
+  record: 4 at Eagle Troop). Biddle's counterfactuals as pairs: no berms: no change (as
+  Biddle found); every second forward vehicle unmanned: through 3 of 4, US lost 5; the storm
+  as a light level blinds both sides and changes nothing. What the data could not say, each
+  also wanted elsewhere: visibility and sensor channel (dust, fog, smoke; thermal against
+  optical: the detection law's long tail defeats a light proxy), heat signature, KE and HEAT
+  armour apart, guided missiles, crews away from their vehicles who man them on alarm (and an
+  empty vehicle counted as knocked out from the start), any vehicle dug in, rangefinder type,
+  firing on the move as doctrine. About 570 of the pack's 900 lines are copies of the 1973
+  pack. The generator of the scenario and its variants: `tools/gen/1991-eagle-troop/`.
+- **19:34, the 223d1aa baseline for 1944, 1916 and 1973** (`docs/panel/
+  baseline-223d1aa-no-napoleonic.json`; 49 CPU-minutes, 44 minutes of wall in a full queue):
+  28 of 38 bands. Against c7f1270 under the audited ranges: Singling 4/7 -> 6/7 (Germans who
+  gave up 2.5 -> 6.25 and the share lost to infantry AT 0.28 -> 0.21, both MISS -> ok; US
+  mediums lost 3.25 -> 5.0 against 0-2, worse), Kommerscheidt 2/3 (US tanks 2.75 against
+  0-1), Omaha 3/4 (crest taken 0.25 -> 0.50; losses 9.0 -> 10.75 against 0-6), raid 2/3,
+  Valley of Tears 4/5 (holds 1.00 -> 0.75, at the band's edge), Brécourt 0/4 (German losses
+  6.75 -> 11.0 against 15-40), drill-mine-lane success 1.0 -> 0.5 (I3's first task). No band
+  lost.
