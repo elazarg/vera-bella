@@ -337,3 +337,217 @@ of the size four seeds give. Kept as one value: rows I1-I5 are now general for 1
 and 1973 values (I1 1916 200/300, I2 1916 150) were not tried. `open_range_m.rifle` (I6) was
 not touched: "riflemen hold their fire and let the MG lead" is H.Dv. 130/2a doctrine, a
 candidate sourced difference once the text is checked.
+
+## 7. Round three (agent I3): the mine lane, the near corner, the open field, keeping touch
+
+Traced at HEAD 223d1aa-bdd242c (`rb run --log`, `rb replay` decoded per person, `rb trace`;
+scripts in `~/.cache/rb-agents/I3/scripts/`). Each rule general, no key, no per-battle switch.
+
+### 7.1 drill-mine-lane: success 1.0 -> 0.5 after 914f6be (I2's `MIN_STEP_M`), explained and fixed — `engineer.rs`
+
+**Found** (seed 1, replays at 914f6be~1 and 223d1aa): the lane is swept at the same time in both
+(1149 s mean, 4 runs; seed 1 1193 s), but at 223d1aa the squad leader, halted 3 m short of the
+field at (99, 142), never steps into the lane: its mouth (100, 143.3) is 1.2-1.7 m from him, the
+`MIN_STEP_M` rule ("a move the mines leave shorter than a pace is not made") takes the step to the
+mouth for a move cut short, drops it, and he stays where he is to the time limit, his squad on him
+(seeds 1 and 3: time limit at 1800 s). The rule was meant for a bound the mines *shorten* (a halt
+short of the field, or I2's nearest reachable place), not for a waypoint of a way that goes on.
+
+**Rule.** A step the mines cut short to less than a pace is not made; a short step onto a lane's
+mouth or round a field's corner (`MineRoute::Through`, `Around`) is the way on and is made. Grade
+C (FM 5-31, 1943: the squad goes through the lane the engineers mark), no new number.
+Result (4 runs, seeds 1-4): success 0.5 -> 1.0, lane 1149 s both, mine casualties 0 both.
+
+**A band to watch it?** Yes: `drill-mine-lane` success (the squad through and at rest) has no band,
+so two runs of four at a time limit went unflagged. Proposed (not added: the drill's outcome is set
+by the drill's own design, "a drill without enemy: the squad goes through the lane", grade T):
+`attacker_wins` 0.75-1.0 for drill-mine-lane, source "training-field drill: the squad passes the
+lane its engineer has swept (docs/20 §6)", grade T. For the coordinator to add with the panel's
+drill bands (it is a regression guard, not a calibration band).
+
+raid-1916 "party back out" at the band's edge (0.75 -> 0.50 on 4 runs, 0.62 on 8) is not the same
+defect: the raid has wire but no mine marks, so `MIN_STEP_M` applied only to the wire halt. Its
+cause is I2's §6.4 (stragglers); see §7.6 for the panel's value with these rules.
+
+### 7.2 `mine_route`: the way round by the near corner alone (I2's request 1) — `rb_core::engineering`
+
+The ways round a believed mined strip went to a point ROUND_END_M (8 m) past its end on its axis,
+by the corner on his side and then that point, or by both corners; never by the near corner alone,
+so a man beside the end of a field whose goal lay just past its far side (Omaha's fold, seed 1:
+from (179, 291) to (176.5, 310.6), the west field's NE corner between) had every way over 1.6 times
+the straight one and was halted. **Added:** the corner of the strip's end on his side, CORNER_M
+(2 m, grade D) clear of the marked edge both ways, then straight on (unit test with the Omaha
+geometry: `Around((180, 312))`, 24.8 m against 19.8 m straight). Vehicles use the same route
+(`mine_route_by`).
+
+**Is `reachable_place` still needed?** It is kept: the near corner covers the case it was built on,
+but `reachable_place` is the fallback when no way round is short enough (a long field, the goal
+deep behind it), where the bound now ends at the nearest place reachable straight instead of a halt
+3 m short. Not measured separately (the queue's wait made each variant an hour): omaha-dog-white
+with both is in the panel (§7.6).
+
+### 7.3 Open ground under fire (lanzerath-real) — `squad.rs`, `company.rs`, `platoon.rs`
+
+**Found** (seed 1 at 223d1aa, replay decoded per Gruppe; `scripts/lz.py`, `scripts/hitr.py`). The
+picture of docs/34 §6.3 (the assault goes to ground at the shoulder 300 m out and stays) is no
+longer what happens after I2's rules: the Gruppen do cross the field by fire and movement, and
+the first hits on Germans have a median range of 192 m (11 % within 91 m; 38 men hit in 30 min).
+Two defects stop them short, neither a number:
+1. **The company commander pulled the attack back 55 s after it went in.** He judges the attack
+   from the moment he gave his orders (`Wave::since`, `improved_at`); his platoons first spent
+   ~225 s moving sideways to their attack positions (the platoon plan's staging, unknown to him),
+   in which the front he saw did not close, and at 295 s "no ground gained for 2 x stall_s" made
+   him reorganise: Rally orders by runner, the Gruppen turned back from the field (the successor
+   of a fallen Gruppenführer adopted "Rally at (588, 316)" at 622 s and led his men back).
+2. **The Gruppenführer crossed the field alone.** He rushed every other 4 s phase as his men did,
+   but from in front: his riflemen, who took the "Advance!" a few seconds later and lost time to
+   the reflex "under fire: getting down", lay 25-80 m behind him; he was hit 110 m from the line
+   (10:05, MG at 105 m), and his men, strung out 170-200 m out, stopped there.
+
+**Rules.**
+- *The attack is judged from when it goes in* (`company.rs`): a platoon leader reports
+  `Report::InPosition` up when he releases his assault (`platoon.rs`, `release_and_shift`); the
+  commander's stall and overdue clocks start at the first such report from an attacking platoon,
+  or, with none, after first_look_s + 2 x stall_s (the old overdue limit, no new number). H.Dv.
+  300 and FM 7-10 (1944): the attack is launched from the line of departure; the time to reach it
+  is not time the attack has stalled. Grade C.
+- *The leader rushes with his men, not ahead of them* (`squad.rs`, Bounding): with the middle of
+  the riflemen he can place more than LEAD_GAP_M (36 m, two rushes; grade D) behind him toward the
+  objective, he stays down, fires and calls them on ("Advance!" is repeated as before) until they
+  come up. FM 7-10 (1944) and FM 21-100 (1941): the squad advances by rushes from fire position to
+  fire position under its leader's control; H.Dv. 130/2a: the Gruppenführer leads the Schützen
+  forward by bounds. Grade C.
+- What the brief also asked, and what already existed: the half that is down fires (I2's covering
+  fire is still off, I12); the rushes go from where the man is (`bound`, 18 m); a Gruppe pinned
+  is reported (`Report::Pinned`, squad `bookkeeping`), the platoon leader shifts the base of fire
+  onto what holds it and pushes the other squads on (`on_pinned`), and passes it up; the company
+  commits the reserve or reorganises and renews (`judge`). The new report (`InPosition`) is the
+  "one use" built here. Not built: a Gruppenführer who judges he cannot advance (`Reply::Unable`
+  to the assault order) and a platoon that shifts the attack to another approach on it.
+
+**Result, seed 1** (replay at bdd242c + these files): the commander reorganises at 747 s instead
+of 295 s and renews the attack at 1139 s (a second assault); German first-hit median range 192 ->
+166 m, share within 91 m 0.11 -> 0.22; six men of FJ Zug 2 reach the US line at 15 min (hits at
+2-26 m), the assault is repulsed there; DefenderHeld both; Germans hit 38 -> 36.
+
+### 7.4 Keeping touch in a file (docs/32 §6 item 8) — `individual.rs`, `squad.rs`
+
+**Rule** (`Individual::touch_station`, `rear_lost`; the `_` arm of `follow`):
+- With his unit leader out of touch (not seen or heard for TOUCH_S, 6 s, grade D), a man keeps
+  station on the man he dresses on, as he perceives him: of the men before him in the order of
+  march (the unit's roll, the scouts out ahead left out, men he believes down left out), the one
+  whose formation place is nearest his own (the man ahead in a file; ahead in his own file of a
+  column; the next inward in a line or wedge; the leader for the first). In a file he follows that
+  man's trail at his interval; in another formation he keeps his place relative to him.
+- Having lost that man too, he closes up to where he last perceived him, then halts there (kneeling).
+- Once he has had to close up to regain him, he keeps him at the distance he regained him at
+  (0.8 of it, at least MIN_SPACING_M): the interval shortens with the distance a man can perceive,
+  by night, in jungle, in smoke, from perception alone (no light parameter is read).
+- On the move in a file or a column, out of the fight (no fire in the last 30 s), a man (the
+  leader too, `squad.rs` Move) whose follower (the man who dresses on him) has been out of touch
+  for TOUCH_S, and whom he does not believe down, halts for him, at most TOUCH_WAIT_S (60 s, as
+  LAG_WAIT_S) at a time; the halts carry up the file to the leader, as "halt, lost touch" was
+  passed forward.
+- Sources: FM 21-75 (1944), night movement and patrols: each man keeps the man ahead in sight,
+  contact is kept from front to rear, the file closes up as visibility falls; FM 31-20 (1944) and
+  FM 72-20 (1944) on jungle trails: touch is kept man to man, the column halts when touch is lost.
+  Grade C for the rule (wording not checked on the page), D for the numbers.
+- Identical where the leader is in touch: the rule reads nothing while he is perceived; a man
+  waiting for the man behind needs a march (Move) in file or column with no fire.
+
+**Measure** (`rb friend-track --every 60`, seeds 1-2; before 223d1aa, after bdd242c + files):
+
+| | before (day / dusk / night) | after (day / dusk / night) |
+|---|---|---|
+| groups (chain 20 m) at 1 / 3 / 5 min | [12, 4] / [12, 4] / [12, 4] (night: [16]/[11, 5]/[11, 4, 1]) | [16] / [16] / [16] in all three lights |
+| patrol length at 1 / 3 / 5 min, m | 113 / 173 / 237 (night 91 / 150 / 217) | 113 / 121 / 124 (night 75 / 80 / 82) |
+| fresh marks per man at 3 min (of 15) | 4.5 (night 4.5) | 3.8 (night 5.4) |
+| mean error of all marks at 5 min, m | 35 (night 41) | 102 (night 84) |
+| the lieutenant knew of the enemy after the first man (day, seed 1) | 58 s | 58 s |
+| night: contact | none | none |
+
+Read: the patrol stays one body in every light (it lost 4-5 men at the head before, its whole
+body of 11-12 by 1 min); at night the file closes to ~5 m a man by itself (82 m for 16 men against
+217 m), the interval the data had to set at 2 m (ledger J4) now comes from perception. The patrol
+moves at the pace of the man who regains touch: 124 m long, the head ~0.5 m/s against 0.8 before.
+The mean error of *all* marks rises (35 -> 102 m by day) because the men out of earshot now walk
+on while their comrades' marks of them stay where they were last perceived: a man holds fresh
+marks only of the 4-5 men within 20 m (FRIEND_HEAR_M), as before. That is what S1's sound of a man
+moving would change.
+
+**What I would take from S1** (rb-senses, `HEAR_MOVE`): (1) a `SawFriend`-like refresh with a
+bearing error for a comrade heard moving beyond FRIEND_HEAR_M (the file keeps touch by ear at
+night, and `in_touch` would read it with no change here); (2) the hearing range from the man's
+pace and the going, so that a file at the walk in brush keeps touch at a shorter interval than on
+a track (the interval rule above already reads whatever range perception gives); (3) a voice
+percept for a low call ("halt", "pass it on"), so that the word is passed forward explicitly rather
+than by the halts carrying up the file. None of these needs a change in the doctrine beyond
+reading the percepts.
+
+**Lanzerath, 8 runs each** (`validate --only`, seeds 1-8; base cb6c1e2, with = bdd242c + these
+files; the two bases differ only in other agents' non-doctrine commits):
+
+| | lanzerath-real base -> with | lanzerath base -> with |
+|---|---|---|
+| frontal assaults fail (0.8-1) | 1.00 -> 1.00 ok | 1.00 -> 1.00 ok |
+| attacker / defender losses (4-100) | 11.2 -> 8.0 ok | 8.9 -> 5.4 ok |
+| German incapacitated | 21.0 -> 20.9 | 31.2 -> 33.0 |
+| US incapacitated (of 18) | 1.9 -> 2.6 | 3.5 -> 6.1 |
+| hits under 183 m | 0.37 -> 0.35 | 0.71 -> 0.76 |
+
+Read: the attack goes on longer and comes closer, and the defenders pay for it (on the original
+ground US 3.5 -> 6.1 of 18; MIPB: one man wounded before the dusk flank move, docs/38 §3.3): the
+ratio falls toward the band's floor. The bands still pass; the US losses are the sign to watch
+(no absolute band exists; docs/38 says why). On the real ground the share of hits under 183 m did
+not rise over 8 runs although seed 1's first-hit range fell: the assaults' arrival is not yet the
+sources' "charging straight up the hill"; what holds them is now the men's fear on the open slope
+(pinned and falling back after the leader falls), not the commander's clock.
+
+### 7.5 Held-out quantities (docs/38 §8) as bands
+
+None added, for these reasons (a band is added with its source at HEAD's value, never fitted; here
+no metric exists and none is an hour's work in my files):
+- **Petite Douve: the party withdrawing at about 20 minutes.** Not a held-out check in raid-1916:
+  the scenario's timetable orders the withdrawal at 1140-1200 s (data/eras/1916/scenarios/
+  raid-1916.toml), so the time is an input. A held-out version needs the withdrawal on the raid
+  commander's judgement (prisoners taken, the bays cleared), not on the clock.
+- **Omaha: off the sea wall by a stated time with a 5-10 minute halt at the gap.** Needs the time
+  of the first man through the gap after it is blown (`EngStats` has `first_gap_s` and
+  `half_crossed_s`, no first crossing); the stat is computed in the kernel's engineering
+  (crates/sim/src/kernel/engineering.rs, P2's file). Request: `first_through_s` beside
+  `half_crossed_s`; then a band "gap to first through" 300-600 s (Omaha Beachhead p. 61, B) and
+  "off the wall" from the scenario's 0750 start.
+- **Lanzerath: the number of separate assaults repulsed** (MIPB: three). The company commander
+  counts his waves (`company::Commander::attacks`), but nothing carries them out of the doctrine
+  into the run's statistics. Request: an outcome stat "attack waves launched" (the kernel would
+  read it from an event the commander emits; rb-sim, not mine); with it a band 2-4 on lanzerath
+  and lanzerath-real (MIPB 1996, C). Seed 1 with these rules shows two waves in 30 min (the run
+  covers half an hour of a day-long fight).
+
+### 7.6 Panel
+
+(see below)
+
+### 7.7 Tasks not done
+
+- **Task 4, the covering half's fire position (I12):** not tried a third time (no time left after
+  tasks 0-3 in a queue running 100+ jobs deep). The two tries and their reasons stand (§3 rows 2
+  and 8).
+- **Task 6, the suspect 1916 and 1973 infantry numbers:** 1973 (israel, syria by `parent`) already
+  holds the 1944 US values for every key of rows I1-I5. 1916: `support_standoff_m` 150, 
+  `squad_frontage_m` 50, `react_range_m` british 200 / german 300 differ from the general values
+  (250, 70, 300) with "estimate" sources (the 150 m names its reason, a Lewis gun of a covering party
+  in no man's land, which is a raid's geometry, not a source). Not set: data/eras/1916/doctrine/
+  british.toml holds P2's uncommitted tank table, and a panel of the change alone was not
+  affordable in the time left. Left as suspect in I1-I3.
+
+### 7.8 What remains
+
+- Dugouts (§6.6): unchanged, the largest gap for raid-1916 and any 1916 trench attack.
+- The trench duel at 1-3 m (§6.6): rb-senses and rb-sim.
+- Evacuation of casualties: E7's.
+- A Gruppenführer's "cannot advance" (`Reply::Unable` to the assault) and the platoon shifting the
+  attack on it: the report and its use beyond `Pinned` and `InPosition`.
+- The rest of the open field: the defenders' fire is what stops the Germans now; whether the men's
+  fear stops them where the sources have them fall (within ~100 yd) is the next question, read
+  through the US losses band that does not exist.
