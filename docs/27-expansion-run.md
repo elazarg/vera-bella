@@ -90,8 +90,18 @@ general rule. The coordinator runs it between waves and logs it below. Usage: do
 It skips Hougoumont 1815 (one run is about 27 CPU-minutes, over the job cap; `--force` runs it),
 and a per-scenario job leaves out the bands computed over a whole pack (wounds, hit ranges,
 rounds per hit): those come only with `--whole-packs`. `tools/panel diff A.json B.json` shows
-what moved. `rb doctrine-diff` lists how the packs' doctrine tables differ (the ledger's raw
-material).
+what moved (a band whose range was edited is marked BAND); `tools/panel rescore` puts a saved
+panel's values against the ranges as they stand. `rb doctrine-diff` lists how the packs'
+doctrine tables differ (the ledger's raw material).
+
+Cost: 243 CPU-minutes for everything, of which the Napoleonic pack is 200 (Hougoumont-wall 54,
+Quatre Bras 53 and 30, Maida 25, the cavalry drills). The remote pool is shared, so an agent
+first fingerprints maida-1806, quatre-bras-1815 and hougoumont-1815-wall (seed 1) with and
+without its change: identical means the battle cannot have moved and is left out; the panel is
+then `--only-pack 1944,1916,1973` (43 CPU-minutes) plus the Napoleonic scenarios that changed.
+Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json` (all packs),
+`baseline-c7f1270-audited.json` (the same values under the audited bands, 46 of 63),
+`baseline-223d1aa-no-napoleonic.json` (after A2's and I2's rules).
 
 ## 6. Waves (plan; the log below says what happened)
 
@@ -424,3 +434,12 @@ material).
 - **18:40, a baseline panel at `223d1aa`** submitted by the coordinator (4 runs, every ready
   battle; about 250 CPU-minutes on the one remote pool online, which three agents' panels
   share: an hour of wall expected), so that agents' diffs stop showing one another's commits.
+- **18:52, the queue again: compute this time.** The second remote pool is offline, so one
+  worker serves every agent, and four panels were running at once. Of a full
+  panel's 243 CPU-minutes, 200 are the Napoleonic pack. Rule from now (sent to A3, P2, S1,
+  I3; in §5): fingerprint Maida, Quatre Bras and Hougoumont-wall seed 1 with and without the
+  change; where identical the battle cannot have moved; panel `--only-pack 1944,1916,1973`
+  (43 CPU-minutes) and add only the Napoleonic scenarios whose fingerprint changed. No agent
+  raises its own jobs' priority (P2 had). The baseline at `223d1aa` is run for those three
+  packs now (`docs/panel/baseline-223d1aa-no-napoleonic.json`); a panel of all packs follows
+  when M1 and W1, who change the Napoleonic battles, have reported.
