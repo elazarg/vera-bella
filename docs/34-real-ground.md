@@ -14,6 +14,7 @@ Files (all new, `status = "wip"`, run with `RB_WIP=1`):
 |---|---|---|---|
 | Little Round Top | `data/eras/1863/scenarios/little-round-top-1863-real.toml` | `data/eras/1863/terrain/little-round-top.toml` | `little-round-top-1863` |
 | Kommerscheidt | `data/eras/1944/scenarios/kommerscheidt-real.toml` | `data/eras/1944/terrain/kommerscheidt.toml` | `kommerscheidt` |
+| Lanzerath ridge | `data/eras/1944/scenarios/lanzerath-real.toml` | `data/eras/1944/terrain/lanzerath.toml` | `lanzerath` |
 | Brécourt | none (§4: the ground is not what is wrong) | | `brecourt` |
 
 ## 1. Method
