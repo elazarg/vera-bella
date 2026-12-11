@@ -7,6 +7,8 @@ import { glc } from './gl.js';
 import { $, TIMELINE_INSET, mm, pick, tl } from './ui.js';
 import { GAL, galKey, stepRun, stepScenario, toggleGallery } from './browser.js';
 import { pickVehicle } from './vehicles.js';
+import { BV, hasBeliefs } from './beliefs.js';
+import { toggleAsLit } from './weather.js';
 
 glc.addEventListener('pointerdown', e => {
   if (!M || !e.isPrimary || e.button !== 0) return;
@@ -104,6 +106,13 @@ function setMarkers(on) {
   $('mk').setAttribute('aria-pressed', String(on));
 }
 $('mk').onclick = () => setMarkers(!showMarkers);
+// "As he believes" (B): the selected man's picture instead of the truth (js/beliefs.js).
+function toggleBelief() {
+  if (!hasBeliefs()) { flash('This replay has no beliefs (fbel / ebel / sightings: written by rb replay since V3)'); return; }
+  BV.on = !BV.on; $('bv').classList.toggle('on', BV.on); $('bv').setAttribute('aria-pressed', String(BV.on));
+  flash(BV.on ? (Selection.id >= 0 ? 'As he believes: comrades and enemy where he thinks they are, faded by the age of the mark' : 'As he believes: select a man') : 'The truth');
+}
+$('bv').onclick = () => toggleBelief();
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest?.('input, select, textarea, [contenteditable]')) return;
@@ -133,6 +142,7 @@ addEventListener('keydown', e => {
   else if (k === '+' || k === '=') zoomBy(1.25); else if (k === '-') zoomBy(1 / 1.25);
   else if (k === 't') { TUNE.trueScale = !TUNE.trueScale; localStorage.setItem('rb.scale', TUNE.trueScale ? 'true' : 'big'); const el = $('status'); el.textContent = TUNE.trueScale ? 'True scale: men drawn at their real size' : 'Readable scale: men enlarged, so spacing looks tighter than it is'; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 2500); }
   else if (k === 'c') { TUNE.contours = !TUNE.contours; localStorage.setItem('rb.contours', TUNE.contours ? '1' : '0'); flash(TUNE.contours ? 'Contour lines every 10 m (heavier every 50 m)' : 'Contour lines off'); }
+  else if (k === 'b') toggleBelief(); else if (k === 'l') flash(toggleAsLit());
   else if (k === 'm') $('mk').click(); else if (k === 'f' && Selection.id >= 0) { cam.follow = Selection.id; cam.followVeh = -1; } else if (k === 'f' && Selection.veh >= 0) { cam.followVeh = Selection.veh; cam.follow = -1; }
   else if (k === 'escape') { Selection.id = -1; Selection.veh = -1; cam.follow = -1; cam.followVeh = -1; }
   else if ('1234'.includes(k)) setSpeed([1, 4, 16, 64][+k - 1]);

@@ -40,6 +40,7 @@
   <div class="grp view-controls" role="group" aria-label="Battlefield view">
     <button id="rotl" aria-label="Rotate left" title="Rotate left (Q)">⟲</button><button id="rotr" aria-label="Rotate right" title="Rotate right (E)">⟳</button>
     <button id="mk" class="on" aria-label="Side markers" aria-pressed="true" title="Side markers (M)"><span class="control-text">Markers</span><span class="compact-icon" aria-hidden="true">◎</span></button>
+    <button id="bv" aria-label="As he believes" aria-pressed="false" title="As the selected man believes (B): comrades and enemy where he thinks they are"><span class="control-text">Belief</span><span class="compact-icon" aria-hidden="true">◐</span></button>
     <span class="btn file" title="Open a replay file"><span class="control-text">Open…</span><span class="compact-icon" aria-hidden="true">↥</span><input type="file" id="file" aria-label="Open a replay file" accept=".json,.gz,application/json,application/gzip"></span>
     <button id="qualityBtn" aria-label="Quality" title="Quality: 3D figures, tank detail, shadows, trees">⚙</button>
     <button id="keysBtn" aria-label="Viewer controls" title="Viewer controls (?)">?</button>
@@ -50,7 +51,7 @@
     <tr><th>View</th><td><kbd>drag</kbd> pan · <kbd>wheel</kbd> zoom · <kbd>W A S D</kbd> pan · <kbd>+ −</kbd> zoom · <kbd>Q</kbd> <kbd>E</kbd> rotate</td></tr>
     <tr><th>Time</th><td><kbd>space</kbd> play / pause · <kbd>← →</kbd> 10 s back / on · <kbd>1–4</kbd> speed 1× 4× 16× 64×</td></tr>
     <tr><th>Inspect</th><td><kbd>click</kbd> inspect · <kbd>F</kbd> follow · <kbd>Tab</kbd> cycle selected vehicles · <kbd>Esc</kbd> clear selection</td></tr>
-    <tr><th>Show</th><td><kbd>M</kbd> side markers · <kbd>T</kbd> true scale / enlarged figures · <kbd>V</kbd> trees: cut away / trunks only / see-through / full · <kbd>X</kbd> outline men hidden by trees, walls or smoke · <kbd>C</kbd> contour lines (10 m, heavier every 50 m)</td></tr>
+    <tr><th>Show</th><td><kbd>M</kbd> side markers · <kbd>T</kbd> true scale / enlarged figures · <kbd>V</kbd> trees: cut away / trunks only / see-through / full · <kbd>X</kbd> outline men hidden by trees, walls or smoke · <kbd>C</kbd> contour lines (10 m, heavier every 50 m) · <kbd>B</kbd> as the selected man believes (comrades and enemy where he thinks they are; needs a replay with beliefs) · <kbd>L</kbd> light as lit / as the eye adapts (night, dawn, dusk)</td></tr>
     <tr><th>Quality</th><td><kbd>⚙</kbd> (the bar) 3D figures, tank detail, sun shadows, trees; kept for the next visit</td></tr>
     <tr class="galk"><th>Replays</th><td><kbd>G</kbd> list · <kbd>[ ]</kbd> previous / next scenario · <kbd>, .</kbd> previous / next run (seed) of this one</td></tr>
   </table></div>

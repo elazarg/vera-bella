@@ -14,6 +14,7 @@ import { engFrame } from './engineering.js';
 import { buildHorses, drawHorseMesh, rideAt } from './horses.js';
 import { lightFrame, rainFrame } from './weather.js';
 import { FIG, beginFigures, drawFigures, pushFigure, uploadFigures } from './figures.js';
+import { beliefView } from './beliefs.js';
 
 const FX_SORT = [];
 
@@ -54,9 +55,12 @@ function buildFrame() {
   const figCast = !(fig3d && r3d2 === Infinity && M.np > TUNE.figShadowMax) && (FIG.n || 0) <= TUNE.figShadowMax;
   beginFigures();
   const hasVeh = M.platforms && M.platforms.length > 0;
+  const bv = beliefView(); // "as he believes" (js/beliefs.js): others where the selected man believes them, or not at all
   for (let i = 0; i < M.np; i++) {
     const P = M.persons[i]; personAt(M, i, s0, s1, fr, st);
     if (hasVeh && aboardAt(i, t)) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } // inside a vehicle (drawn with it)
+    let bfade = 1;
+    if (bv && i !== bv.h) { const b = bv.of(i); if (!b) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } st.x = b[0]; st.y = b[1]; bfade = b[2]; }
     const z = groundZ(st.x, st.y);
     let anim;
     const down = st.status >= 2;
@@ -100,7 +104,7 @@ function buildFrame() {
     const bias = (flatNow ? 0.7 : 0.25) * k;
     const dug = footDepth(st.x, st.y, flatNow ? 2 : post, down && !moving);
     const sc = project(st.x, st.y, z);
-    const in3d = fig3d && sc[0] > -80 && sc[0] < cam.W + 80 && sc[1] > -80 && sc[1] < cam.H + 120 && (sc[0] - cxs) ** 2 + (sc[1] - cys) ** 2 <= r3d2;
+    const in3d = !bv && fig3d && sc[0] > -80 && sc[0] < cam.W + 80 && sc[1] > -80 && sc[1] < cam.H + 120 && (sc[0] - cxs) ** 2 + (sc[1] - cys) ** 2 <= r3d2;
     if (in3d) { // a 3D figure (figures.js): feet on the floor of a cut if he is in one; the ground hides the rest
       const cls = st.status === 3 ? 4 : down && !moving ? 3 : post === 2 ? 2 : !moving && (st.posture === 1 || st.busy === 5) ? 1 : 0;
       pushFigure(LOOK.fslot[i], st.x, st.y, z - dug + seat, st.f, k, hl * tr, gaitB ? gaitB + '0' : seat > 0 && anim === 'idle' ? 'ride' : anim, gph, cls, t, i, (i * 0.618) % 7);
@@ -110,9 +114,9 @@ function buildFrame() {
       const figTop = SPR.anchor + (flatNow ? 0.35 : post === 1 ? 1.15 : 1.75) * SPR.ppm;
       const cut = Math.min(SPR.anchor + dug * SPR.ppm, figTop - 4);
       const f = 1 - cut / SPR.ch;
-      sold.push(st.x, st.y, z, 0.08 * k, sw * k, shh * k * f, 0, 0, (cx + 0.5) / SW, (cy + 0.5) / SHt, (cx + SPR.cw - 0.5) / SW, (cy + SPR.ch - cut) / SHt, hl * tr, hl * tr, hl * tr * 0.97, 1);
+      sold.push(st.x, st.y, z, 0.08 * k, sw * k, shh * k * f, 0, 0, (cx + 0.5) / SW, (cy + 0.5) / SHt, (cx + SPR.cw - 0.5) / SW, (cy + SPR.ch - cut) / SHt, hl * tr, hl * tr, hl * tr * 0.97, bfade);
     } else
-    sold.push(st.x, st.y, z + seat, bias, sw * k, shh * k, sAnchor, 0, (cx + 0.5) / SW, (cy + 0.5) / SHt, (cx + SPR.cw - 0.5) / SW, (cy + SPR.ch - 0.5) / SHt, hl * tr, hl * tr, hl * tr * 0.97, 1);
+    sold.push(st.x, st.y, z + seat, bias, sw * k, shh * k, sAnchor, 0, (cx + 0.5) / SW, (cy + 0.5) / SHt, (cx + SPR.cw - 0.5) / SW, (cy + SPR.ch - 0.5) / SHt, hl * tr, hl * tr, hl * tr * 0.97, bfade);
     // shadow (on the floor of a cut when he is in one)
     const flat = flatNow;
     const shH = Math.max(0.1, (flat ? 0.25 : post === 1 ? 1.1 : 1.75) - dug);
@@ -128,7 +132,7 @@ function buildFrame() {
       // at true scale, a man under ~7 px tall is shown as a small solid dot (screen-sized, not body-sized)
       const tiny = TUNE.trueScale && 1.8 * Math.cos(TUNE.pitch) * cam.zoom < 7 && !sel;
       if (tiny) { const rd = 5 / cam.zoom, lt = v => (v + (255 - v) * 0.45) / 255; dec.push(st.x, st.y, z, 0, rd, 0, 0, rd, A.dot.u0, A.dot.v0, A.dot.u1, A.dot.v1, lt(c[0]), lt(c[1]), lt(c[2]), hov ? 1 : st.lod ? 0.6 : 1); }
-      else dec.push(st.x, st.y, z, 0, r, 0, 0, r, A.ring.u0, A.ring.v0, A.ring.u1, A.ring.v1, c[0] / 255, c[1] / 255, c[2] / 255, sel ? 0.95 : hov ? 0.8 : st.lod ? 0.28 : 0.5);
+      else dec.push(st.x, st.y, z, 0, r, 0, 0, r, A.ring.u0, A.ring.v0, A.ring.u1, A.ring.v1, c[0] / 255, c[1] / 255, c[2] / 255, (sel ? 0.95 : hov ? 0.8 : st.lod ? 0.28 : 0.5) * bfade);
     }
     // nerve dot inside the ring (docs/10): gone to ground amber, falling back orange, routed red
     const nd = !down && (showMarkers || sel || hov) ? NERVE_DOT[st.nerve] : null;

@@ -1,5 +1,6 @@
 // Camera: orthographic 2.5D camera, projection and picking against the ground.
-import { BIO, M, TER, depthRange } from './state.js';
+import { BIO, M, TER, depthRange, tNow } from './state.js';
+import { sunAt } from './sun.js';
 import { TUNE } from './config.js';
 import { clamp } from './math.js';
 import { groundZ } from './scene.js';
@@ -10,12 +11,14 @@ let camR = [1, 0, 0], camF = [0, 1, 0], camU = [0, 0, 1], sunDir = [0, 0, 1], su
 // The replay's sun (`meta.sun`, render/SCHEMA.md), when the scenario has one.
 function replaySun() { const s = M?.meta?.sun; return s && Array.isArray(s.dir) && s.dir.length === 3 ? s : null; }
 // Direction of the sun as [azimuth (map angle from +x, counter-clockwise), elevation], radians.
-// A replay with a sun: as it stands at the start, fixed on the map, its elevation kept within
+// A replay with a sun: as it stands at t (or at the start for older replays), on the map, its elevation kept within
 // 5-85 degrees (a sun below the horizon still lights the shading; the light level dims it).
 // Otherwise the opening view is lit from the left at the biome's elevation.
+// With `meta.sun.jd0` (the place and the time) it moves with the clock (js/sun.js).
 function sunAngles() {
-  const s = replaySun();
-  if (!s) return [cam.yaw0 + Math.atan2(0.5, -0.86), BIO.sunEl * Math.PI / 180];
+  const s0 = replaySun();
+  if (!s0) return [cam.yaw0 + Math.atan2(0.5, -0.86), BIO.sunEl * Math.PI / 180];
+  const s = sunAt(s0, tNow) || s0;
   const el = (Number.isFinite(s.el_deg) ? s.el_deg : Math.asin(clamp(s.dir[2], -1, 1)) * 180 / Math.PI);
   return [Math.atan2(s.dir[1], s.dir[0]), clamp(el, 5, 85) * Math.PI / 180];
 }

@@ -13,6 +13,7 @@ import { SHM } from './shadow.js';
 import { aidsPreFrame, drawXray } from './aids.js';
 import { buildHouses } from './buildings.js';
 import { engWire } from './engineering.js';
+import { nightLight } from './weather.js';
 import { VEG, buildVegetation, woodFloor, disposeVegetation, drawVegShadow, drawVegetation, vegBlobShadows, vegPreFrame } from './vegetation.js';
 
 function groundH(x, y) { // raw metres
@@ -700,8 +701,8 @@ function buildScene() {
   set({ BIO: palette(M.meta.biome) || palette(manifestBiome.get(M.scenario)) || palette(SCENARIO_BIOME[M.scenario]) || palette(LOOK.E.biome) || BIOMES.summer });
   const amb = M.meta.light?.ambient ?? M.light?.ambient; // fraction of daylight, if the file says (absent: day)
   if (amb !== undefined && amb < 0.5) { // dusk or night: dim blue moonlight, so flashes and fires carry the scene
-    const k = clamp(amb * 2, 0.12, 1);
-    set({ BIO: { ...BIO, label: BIO.label + (amb < 0.2 ? ' · night' : ' · dusk'), bg: BIO.bg.map(v => v * 0.6), sun: [0.55 * k + 0.1, 0.6 * k + 0.12, 0.75 * k + 0.2], amb: [0.13 + 0.3 * k, 0.15 + 0.3 * k, 0.24 + 0.26 * k] } });
+    const n = nightLight(amb, BIO); // as lit or as the eye adapts (js/weather.js)
+    set({ BIO: { ...BIO, label: BIO.label + (amb < 0.2 ? ' · night' : ' · dusk'), bg: n.bg, sun: n.sun, amb: n.amb } });
   }
   const atlas = makeAtlas(2048, 2048);
   fxSprites(atlas, BIO);

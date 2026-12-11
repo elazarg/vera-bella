@@ -5,6 +5,7 @@
 // leaves the current one in place. The first load uses the full-screen loading plate.
 // Each open takes a new load token and aborts the download of the one before (URL or file
 // alike); a superseded load stops at its next step: no progress, no parse, no scene, no history.
+import { BV } from './beliefs.js';
 import { M, SCENE, Selection, TER, loadToken, set, tNow } from './state.js';
 import { lerp } from './math.js';
 import { decode } from './decode.js';
@@ -97,6 +98,7 @@ function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel
   if (q.has('x')) cam.tx = +q.get('x'); if (q.has('y')) cam.ty = +q.get('y');
   if (q.has('zoom')) cam.zoom = cam.zoomT = +q.get('zoom');
   if (q.has('sel')) Selection.id = +q.get('sel');
+  if (q.has('belief')) { BV.on = q.get('belief') === '1'; document.getElementById('bv')?.classList.toggle('on', BV.on); } // as he believes (js/beliefs.js)
   if (q.has('tab')) setInspectTab(q.get('tab') === 'trace' ? 'trace' : 'state');
   if (q.has('follow')) { cam.follow = +q.get('follow'); Selection.id = cam.follow; const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); cam.tx = st.x; cam.ty = st.y; }
   if (q.has('veh')) { const k = +q.get('veh'), p = vehiclePos(k, tNow); if (p) { Selection.veh = k; if (!q.has('x')) { const f = (groundZ(p[0], p[1]) - cam.tz) / Math.tan(TUNE.pitch); cam.tx = p[0] - Math.sin(cam.yaw) * f; cam.ty = p[1] + Math.cos(cam.yaw) * f; } } }

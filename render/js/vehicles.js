@@ -140,19 +140,42 @@ const TUR = {
   t62: [[0, .91, .63, .47, .96, -.49, -.99, .58], [.25, 1, .66, .48, 1, -.49, -1, .62], [.72, .80, .55, .40, .89, -.43, -.92, .56], [1, .45, .39, .23, .65, -.38, -.73, .45]],
   box: [[0, 1, 1, 1, 1, -1, -1, 1], [1, .9, .9, .9, .9, -.9, -.9, .9]],
 };
+// Models drawn in detail, by look id (the replay's `look`, or `lookOfName`): the spec over the box.
+const LOOK_SPEC = {
+  sherman75: () => ({ kind: 'sherman', paint: 'od', tw: 0.42, f: 1.02, wheels: { n: 6, r: 0.26, style: 'vvss' }, tur: TUR.sherman75, gun: { len: 2.55, r: 0.06, brake: 0 }, cupola: 'split' }),
+  sherman76: () => ({ kind: 'sherman', paint: 'od', tw: 0.42, f: 1.02, wheels: { n: 6, r: 0.26, style: 'vvss' }, tur: TUR.sherman76, gun: { len: 3.45, r: 0.055, brake: 0 }, cupola: 'vision' }),
+  stug: (t, v, c) => ({ kind: 'stug', paint: 'dg', tw: 0.4, f: c + 0.55, wheels: { n: 6, r: 0.27, style: 'plain' }, skirts: true, tur: null, gun: { len: 3.0, r: 0.05, brake: 0.1 }, mantlet: 'saukopf' }),
+  panther: (t, v, c) => ({ kind: 'panther', paint: 'dg', tw: 0.66, f: c + 0.62, wheels: { n: 8, r: 0.42, style: 'interleaved' }, skirts: true, tur: TUR.panther, gun: { len: 4.6, r: 0.055, brake: 0.11 }, mantlet: 'round' }),
+  tiger: (t, v, c) => ({ kind: 'tiger', paint: 'dg', tw: 0.72, f: c + 0.62, wheels: { n: 8, r: 0.4, style: 'interleaved' }, tur: TUR.tiger, gun: { len: 4.1, r: 0.07, brake: 0.13 }, mantlet: 'flat' }),
+  pz4: (t, v, c) => ({ kind: 'pz4', paint: 'dg', tw: 0.4, f: c + 0.55, wheels: { n: 8, r: 0.235, style: 'pairs' }, skirts: true, tskirts: true, tur: TUR.pz4, gun: { len: 3.0, r: 0.05, brake: 0.1 }, mantlet: 'box' }),
+  centurion: (t, v, c, L) => ({ kind: 'centurion', paint: 'stone', f: c + 0.58 * v.hull.height_m, wheels: { n: 6, r: 0.33 }, skirts: true, tur: TUR.centurion, gun: { len: L * 0.47, r: 0.06, collar: 0.36 } }),
+  t55: (t, v, c, L) => ({ kind: 't55', paint: 'olive', f: c + 0.51 * v.hull.height_m, wheels: { n: 5, r: 0.37 }, tur: TUR.t55, gun: { len: L * 0.50, r: 0.055, collar: 0.85 } }),
+  t62: (t, v, c, L) => ({ kind: 't62', paint: 'sage', f: c + 0.51 * v.hull.height_m, wheels: { n: 5, r: 0.37 }, tur: TUR.t62, gun: { len: L * 0.55, r: 0.06, collar: 0.59 } }),
+  rhomboid: () => ({ kind: 'rhomboid', paint: 'solomon', skirts: false, gun: { len: 1.75, r: 0.04, brake: '' } }), // rhomboid tanks of 1916-18 (models.js rhomboid)
+};
+LOOK_SPEC.mk1 = LOOK_SPEC.mk2 = LOOK_SPEC.mk4 = LOOK_SPEC.mk5 = LOOK_SPEC.rhomboid;
+// The fallback: a pattern on the type and name (replays without `look`), in the order they were tried.
+function lookOfName(t, v) {
+  if (/m4|sherman/.test(t)) return /76/.test(t) ? 'sherman76' : 'sherman75';
+  if (/stug|sturmgesch/.test(t)) return 'stug';
+  if (/panther/.test(t)) return 'panther';
+  if (/tiger/.test(t)) return 'tiger';
+  if (/pz.*iv|panzer ?iv|pzkpfw ?iv/.test(t)) return 'pz4';
+  if (/\bcenturion\b/.test(t)) return 'centurion';
+  if (/\bt[- ]?55\b/.test(t)) return 't55';
+  if (/\bt[- ]?62\b/.test(t)) return 't62';
+  if (/\bm(ar)?k\.? ?(i|ii|iii|iv|v)\b/.test(t) && !v.turret) return 'rhomboid';
+  return null;
+}
 function specOf(v) {
   const t = (v.type + ' ' + v.name).toLowerCase();
   const L = v.hull.length_m, W = v.hull.width_m, c = v.hull.clearance_m, T = c + v.hull.height_m, hw = W / 2;
   const S = { kind: 'box', paint: v.side === 1 ? 'dg' : 'od', tw: Math.min(0.45, W * 0.16), f: c + (T - c) * 0.45, wheels: { n: 5, r: 0.3, style: 'plain' }, skirts: false, tskirts: false, gun: { len: 2.8, r: 0.055, brake: 0 }, mantlet: 'box', hull: null, tur: TUR.box, cupola: 'round' };
-  if (/m4|sherman/.test(t)) Object.assign(S, { kind: 'sherman', paint: 'od', tw: 0.42, f: 1.02, wheels: { n: 6, r: 0.26, style: 'vvss' }, tur: /76/.test(t) ? TUR.sherman76 : TUR.sherman75, gun: /76/.test(t) ? { len: 3.45, r: 0.055, brake: 0 } : { len: 2.55, r: 0.06, brake: 0 }, cupola: /76/.test(t) ? 'vision' : 'split' });
-  else if (/stug|sturmgesch/.test(t)) Object.assign(S, { kind: 'stug', paint: 'dg', tw: 0.4, f: c + 0.55, wheels: { n: 6, r: 0.27, style: 'plain' }, skirts: true, tur: null, gun: { len: 3.0, r: 0.05, brake: 0.1 }, mantlet: 'saukopf' });
-  else if (/panther/.test(t)) Object.assign(S, { kind: 'panther', paint: 'dg', tw: 0.66, f: c + 0.62, wheels: { n: 8, r: 0.42, style: 'interleaved' }, skirts: true, tur: TUR.panther, gun: { len: 4.6, r: 0.055, brake: 0.11 }, mantlet: 'round' });
-  else if (/tiger/.test(t)) Object.assign(S, { kind: 'tiger', paint: 'dg', tw: 0.72, f: c + 0.62, wheels: { n: 8, r: 0.4, style: 'interleaved' }, tur: TUR.tiger, gun: { len: 4.1, r: 0.07, brake: 0.13 }, mantlet: 'flat' });
-  else if (/pz.*iv|panzer ?iv|pzkpfw ?iv/.test(t)) Object.assign(S, { kind: 'pz4', paint: 'dg', tw: 0.4, f: c + 0.55, wheels: { n: 8, r: 0.235, style: 'pairs' }, skirts: true, tskirts: true, tur: TUR.pz4, gun: { len: 3.0, r: 0.05, brake: 0.1 }, mantlet: 'box' });
-  else if (/\bcenturion\b/.test(t)) Object.assign(S, { kind: 'centurion', paint: 'stone', f: c + 0.58 * v.hull.height_m, wheels: { n: 6, r: 0.33 }, skirts: true, tur: TUR.centurion, gun: { len: L * 0.47, r: 0.06, collar: 0.36 } });
-  else if (/\bt[- ]?55\b/.test(t)) Object.assign(S, { kind: 't55', paint: 'olive', f: c + 0.51 * v.hull.height_m, wheels: { n: 5, r: 0.37 }, tur: TUR.t55, gun: { len: L * 0.50, r: 0.055, collar: 0.85 } });
-  else if (/\bt[- ]?62\b/.test(t)) Object.assign(S, { kind: 't62', paint: 'sage', f: c + 0.51 * v.hull.height_m, wheels: { n: 5, r: 0.37 }, tur: TUR.t62, gun: { len: L * 0.55, r: 0.06, collar: 0.59 } });
-  else if (/\bm(ar)?k\.? ?(i|ii|iii|iv|v)\b/.test(t) && !v.turret) Object.assign(S, { kind: 'rhomboid', paint: 'solomon', skirts: false, gun: { len: 1.75, r: 0.04, brake: '' } }); // rhomboid tanks of 1916-18 (models.js rhomboid)
+  // The model: the replay's `look` (a model the viewer draws in detail) or `shape` (the family)
+  // when the platform carries them (render/SCHEMA.md "platforms", proposed V3), else a pattern on
+  // the type name (older replays; a type the patterns do not know is a plain box with its turret).
+  const look = LOOK_SPEC[v.look] ? v.look : v.shape === 'rhomboid' && !v.turret ? 'rhomboid' : v.shape && v.shape !== 'turreted' ? null : lookOfName(t, v);
+  if (look) Object.assign(S, LOOK_SPEC[look](t, v, c, L));
   if (isGun(v)) Object.assign(S, { kind: 'atgun', paint: v.side === 1 ? 'dg' : 'od', tur: null, skirts: false }); // towed gun (js/atguns.js)
   if (!v.turret) S.tur = null;
   const f = S.f, hi = hw - S.tw, R = (z, xf, xr, w, cf = 0, cr = 0) => [z, xf, xr, w, cf, cr];

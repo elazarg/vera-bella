@@ -585,7 +585,7 @@ function postwarTank(H, Tu, v, S, close) {
 function rhomboid(H, v, k) {
   const L = v.hull.length_m, W = v.hull.width_m, Tz = v.hull.clearance_m + v.hull.height_m, hl = L / 2, hw = W / 2;
   const mounts = v.mounts || [], guns = mounts.filter(m => m[3] === 'gun');
-  const male = guns.length > 0, mk1 = /\bm(ar)?k\.? ?i\b/.test((v.type + ' ' + v.name).toLowerCase());
+  const male = guns.length > 0, mk1 = v.look ? v.look === 'mk1' : /\bm(ar)?k\.? ?i\b/.test((v.type + ' ' + v.name).toLowerCase()); // the Mark I's tail and frame: `look`, else the name
   const tw = 0.52, yo = Math.min(hw - 0.45, 1.6), yi = yo - tw, th = 0.06, r = 0.42;
   // the track loop: front horn, the short run on the ground, the rear, the level top run
   const C = [{ x: hl - r - 0.02, z: Tz * 0.78 - 0.1, r }, { x: hl - L * 0.33, z: 0.3 + th, r: 0.3 },

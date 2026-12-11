@@ -3,6 +3,7 @@ import { decodeCouriers } from './messages.js';
 import { TER } from './state.js';
 import { decodeEngineering } from './engineering.js';
 import { decodeHorses } from './horses.js';
+import { decodeBeliefs } from './beliefs.js';
 
 // Model: everything the view needs, in dense arrays. Built once per replay.
 const REGIONS = ['head', 'neck', 'thorax', 'abdomen', 'pelvis', 'left arm', 'right arm', 'left leg', 'right leg'];
@@ -105,6 +106,7 @@ function decode(d) {
   for (const e of M.events) { if (e.a >= 0 && e.a < M.np) M.eventsBy[e.a].push(e); if (e.b >= 0 && e.b < M.np && e.b !== e.a) M.eventsBy[e.b].push(e); }
   decodeTrace(M, d);
   decodeCouriers(M, d); // carried messages and their handing-over (js/messages.js)
+  decodeBeliefs(M, d); // what each man believes (js/beliefs.js; fbel, ebel, sightings)
   return M;
 }
 
