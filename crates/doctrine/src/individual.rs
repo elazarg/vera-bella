@@ -88,6 +88,10 @@ pub(crate) const LIP_NEAR_M: f64 = 3.0;
 /// A man who has not seen his leader for this long has lost him (`follow`, withdrawing), s
 /// (grade D: a minute, as the raid's briefing gives a man who missed the whistle).
 const LEADER_LOST_S: f64 = 60.0;
+/// A friendly vehicle in the line of fire (`friend_vehicle_in_line`): marks this fresh, s, and
+/// the half width of a hull with a margin, m (grade D: a tank is 2.5-4 m wide).
+const FRIEND_VEHICLE_AGE_S: f64 = 30.0;
+const VEHICLE_HALF_M: f64 = 2.5;
 /// Close assault on a man in a position (`close_assault`, `give_up`): an enemy believed within
 /// CLOSE_ASSAULT_ENEMY_M of him (seen, or heard firing within CLOSE_ASSAULT_HEARD_S and placed
 /// within CLOSE_ASSAULT_ERR_M) is "on him": in his trench or at its lip, firing along it.
@@ -2782,7 +2786,24 @@ impl Individual {
             let lat = rel.cross(dir).abs();
             let fresh = obs.t - f.at <= 60.0;
             (fresh && ((along > 1.0 && along < dist + 5.0 && lat < lat_max) || f.pos.dist(p) < radial)) || (along > 40.0 && along < dist + 10.0 && lat < 1.5 + 0.01 * along)
-        }) || self.overhead_danger(obs, p)
+        }) || self.friend_vehicle_in_line(obs, p) || self.overhead_danger(obs, p)
+    }
+
+    /// A friendly vehicle he believes in his line of fire to `p` (seen in the last
+    /// FRIEND_VEHICLE_AGE_S): its hull, VEHICLE_HALF_M either side of where he believes it, short
+    /// of the aim point. A man does not fire through his own tank (FM 17-36 (1944) and FM 7-10
+    /// (1944) on infantry with tanks: fire past, not into, the friendly armour; grade C). Before,
+    /// only comrades on foot counted: 5-12 rifle bullets a run struck the Mark I the infantry
+    /// fired past (flers-d1-1916, docs/33 §5 item 12).
+    fn friend_vehicle_in_line(&self, obs: &Observation, p: V2) -> bool {
+        let me = obs.me;
+        let dist = me.pos.dist(p);
+        let dir = (p - me.pos).norm();
+        obs.belief.vehicles.iter().filter(|v| v.side == Some(me.side) && obs.t - v.last_seen <= FRIEND_VEHICLE_AGE_S).any(|v| {
+            let rel = v.pos - me.pos;
+            let along = rel.dot(dir);
+            along > 0.0 && along < dist + VEHICLE_HALF_M && rel.cross(dir).abs() < VEHICLE_HALF_M + v.err_m.min(3.0)
+        })
     }
 
     /// Would fire at `p` pass low over, or fall among, comrades out in front that I know of or

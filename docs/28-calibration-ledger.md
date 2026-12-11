@@ -26,14 +26,14 @@ approach, march), weapon and platform tables beyond gunnery (equipment data).
 
 | State | Rows |
 |---|---:|
-| general | 24 |
+| general | 34 |
 | sourced | 32 |
 | queued | 35 |
-| suspect | 33 |
-| **total** | **124** |
+| suspect | 28 |
+| **total** | **129** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 68 of 124.)
+Queued and suspect together: 63 of 129.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -146,11 +146,11 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 
 | ID | Key | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
 |---|---|---|---|---|---|---|---|
-| I1 | `react_range_m` | 1944 us 300 · german 400 · 1916 british 200 · german 300 · 1973 300 | D | "a squad reacts to a visible enemy within the riflemen's opening range; estimate"; german "what its MG can reach; estimate" | unknown | all | suspect |
-| I2 | `support_standoff_m` | 1944 us 250 · german 400 · 1916 150 · 1973 250 | D | "estimate"; 1916 "Lewis gun of a covering party firing from no man's land" | unknown | all | suspect |
-| I3 | `squad_frontage_m` | 1944 us 70 · german 60 · 1916 50 · 1973 70 | D | "estimate" | unknown | all | suspect |
-| I4 | `base_displace_m` | 1944 us 100 · german 80 · 1916 100 | D | "estimate" | unknown | all | suspect |
-| I5 | `company.flank_gain` | 1944 us 0.7 · german 0.5 · 1973 0.7 | D | US: "FM 7-10 and FM 100-5 (1944) put envelopment before frontal attack… estimate"; german "estimate" | hedgerow-company, lanzerath (company plans) | 1944, 1973 | suspect |
+| I1 | `react_range_m` | 1944 us 300 · german 400 · 1916 british 200 · german 300 · 1973 300 | D | "a squad reacts to a visible enemy within the riflemen's opening range; estimate"; german "what its MG can reach; estimate" | unknown | all | general for 1944 (german inherits the US value since I2's change; panel 1944 3aa813d vs with it, docs/31 §3 row 10, §6.8: no band out for the worse); 1916/1973 values still differ, untried |
+| I2 | `support_standoff_m` | 1944 us 250 · german 400 · 1916 150 · 1973 250 | D | "estimate"; 1916 "Lewis gun of a covering party firing from no man's land" | unknown | all | general for 1944 (german inherits the US value since I2's change; panel 1944 3aa813d vs with it, docs/31 §3 row 10, §6.8: no band out for the worse); 1916/1973 values still differ, untried |
+| I3 | `squad_frontage_m` | 1944 us 70 · german 60 · 1916 50 · 1973 70 | D | "estimate" | unknown | all | general for 1944 (german inherits the US value since I2's change; panel 1944 3aa813d vs with it, docs/31 §3 row 10, §6.8: no band out for the worse); 1916/1973 values still differ, untried |
+| I4 | `base_displace_m` | 1944 us 100 · german 80 · 1916 100 | D | "estimate" | unknown | all | general for 1944 (german inherits the US value since I2's change; panel 1944 3aa813d vs with it, docs/31 §3 row 10, §6.8: no band out for the worse); 1916/1973 values still differ, untried |
+| I5 | `company.flank_gain` | 1944 us 0.7 · german 0.5 · 1973 0.7 | D | US: "FM 7-10 and FM 100-5 (1944) put envelopment before frontal attack… estimate"; german "estimate" | hedgerow-company, lanzerath (company plans) | 1944, 1973 | general for 1944 (german inherits the US value since I2's change; panel 1944 3aa813d vs with it, docs/31 §3 row 10, §6.8: no band out for the worse); 1916/1973 values still differ, untried |
 | I6 | `open_range_m.rifle` / `fire_interval_s.rifle` | us 300 m, 2-4 s · german 200 m, 3-5 s | D | "estimate" | the 1944 calibration | 1944 | suspect (see G7) |
 | I7 | `scouts_lead`, `scout_team` | us true · german false · 1916 false · 1973 israel true, syria false | — | FM 7-10 (1942/44) squad Able-Baker-Charlie (docs/06 §3.5) | organisation | all | sourced |
 | I8 | `gunner_slot`, `signals.whistle` | per army | — | the armies' signal plans and squad drill (docs/06) | — | all | sourced |
@@ -162,7 +162,7 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | I14 | `engineer::MIN_STEP_M` 1.5 m and `reachable_place` (a bound the mines halt goes to the nearest place to its end reachable straight; a man left less than a pace does not rise) | all packs | C (rule) / D (1.5 m) | FM 7-10 (1944), FM 21-100 (1941): rushes from cover to cover by a way that can be taken | built on omaha-dog-white seed 1 (docs/31 §6.1) | on everywhere | general (panel, docs/31 §3 row 7; drill-mine-lane bands kept, its success share 1.0 -> 0.5 on 4 runs) |
 | I15 | `displace_base`: only squads `base_displace_m` past the base count; failing a place that sees the objective, one with a line of fire through grass or smoke (no new number) | all open-order packs | C | FM 7-10 (1942, 1944): the support displaces to keep the objective under fire; H.Dv. 130/2a | built on omaha-dog-white seed 1 (docs/31 §6.2) | on everywhere | general (panel, docs/31 §3 row 7) |
 | I16 | `LEADER_LOST_S` 60 s (individual.rs `follow`: withdrawing with the leader not seen for 60 s, or down or hit, back to the order's place alone) | all packs | C (rule) / D (60 s) | the raid's briefing ("goes back by his watch"); FM 7-10 (1944) on the withdrawal | built on raid-1916 seeds 1-4 (docs/31 §6.4) | on everywhere | general (panel, docs/31 §3 row 7) |
-| I17 | `FRIEND_VEHICLE_AGE_S` 30 s, `VEHICLE_HALF_M` 2.5 m (individual.rs `friend_vehicle_in_line`: no shot through a friendly vehicle believed in the line) | all packs | C (rule) / D (numbers) | FM 17-36 (1944), FM 7-10 (1944): infantry fire past, not into, its armour | asked for by E3 (flers-d1-1916: 5-12 rifle bullets a run into the Mark I) | on everywhere | queued (see docs/31 §6.7 for its first result) |
+| I17 | `FRIEND_VEHICLE_AGE_S` 30 s, `VEHICLE_HALF_M` 2.5 m (individual.rs `friend_vehicle_in_line`: no shot through a friendly vehicle believed in the line) | all packs | C (rule) / D (numbers) | FM 17-36 (1944), FM 7-10 (1944): infantry fire past, not into, its armour | asked for by E3 (flers-d1-1916: 5-12 rifle bullets a run into the Mark I) | on everywhere | general (no key; singling, kommerscheidt, la-fiere, flers-d1-1916 8 runs each: no band changed state, docs/31 §3 row 9) |
 
 ## 7. Close order and melee
 

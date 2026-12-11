@@ -109,6 +109,8 @@ fire alone".
 | 6 | rows 5 with §6.1 v2 (`reachable_place` when `mine_route` halts), §6.2 v2 (a place with a line of fire through grass), §6.4 (withdrawing with the leader lost) | as row 5 | success 0.25 -> **0.75**, incapacitated 9.25 -> 9.62 (MISS), mines 0, half on the bluff 697 -> 819 s | back out 0.62 ok, prisoners 9.1, loss 0.36 (MISS) | hedgerow identical to HEAD; drill-mine-lane bands ok |
 | 7 | row 6, panel (4 seeds, `docs/panel` style, against baseline-c7f1270): kept | German 6.75 -> 9.75, ratio 0.79 -> 1.11, US 8.50 -> 8.75 (0/4) | success 0.25 -> 0.75, incapacitated 9.00 -> 9.25 (3/4) | back out 0.75 -> 0.50 ok, prisoners 7.0 -> 8.25, loss 0.44 -> 0.38 (2/3) | 0 band status changes; hedgerow, bocage, lanzerath, meeting, counterattack, approach and the drills identical; la-fiere attacker incapacitated 6.8 -> 8.8, kommerscheidt defender 71.0 -> 67.8 (HEAD runs, the rest of the diff is other agents' commits since c7f1270); drill-mine-lane success 1.0 -> 0.5 (no band) |
 | 8 | row 7 + §6.5 covering fire lying where he is (I12, reduced) | German 9.75 -> 9.00, US 8.75 -> 8.50 | success 0.75 -> 0.25, incapacitated 9.25 -> **12.25** | loss 0.38 -> 0.40 | lanzerath attacker/defender losses 8.0 -> 4.1 (band 4-100, at its edge); singling 4/7 -> 6/7 (two tank-battle bands, not explained). **Dropped**: a man firing lying in the grass is still found and shot (his reports and flashes place him); the rule needs a fire position with cover, not only a line of fire |
+| 9 | `friend_vehicle_in_line` (§6.7, for E3), 8 runs against HEAD | — | — | — | singling, kommerscheidt, la-fiere, flers-d1-1916 (wip): no band changes state; US men incapacitated at Singling 16.5 -> 17.25, KOYLI bombers hit 17.5 -> 16.9, La Fière attackers 8.4 -> 7.0: noise-sized. Kept |
+| 10 | §6.8: the German 1944 infantry keys at the US value (`support_standoff_m` 400 -> 250, `squad_frontage_m` 60 -> 70, `base_displace_m` 80 -> 100, `react_range_m` 400 -> 300, company `flank_gain` 0.5 -> 0.7); panel 1944, 4 runs, against the same revision without it (3aa813d) | German 9.75 -> 11.0, US 8.75 -> 8.0 | success 0.75 -> 0.50, incapacitated 9.25 -> 10.75 (MISS before and after) | — | 1 band status change (Singling share lost to infantry AT MISS -> ok); bocage attackers 9.2 -> 15.0, meeting 1.8 -> 3.8, la-fiere defenders 32.2 -> 27.0, lanzerath ratio 8.0 -> 8.85; nothing out of plausibility. Kept |
 
 ## 4. What the three misses have in common, and what is left
 
@@ -311,7 +313,8 @@ Wall (Omaha's WN strongpoints) and Brécourt's gun crews' shelters.
   is §6.4 (`leader_lost`); keeping touch with the man ahead is the general fix and is not built.
 - **A friendly vehicle in the line of fire** (E3, docs/33 §5 item 12): `friend_in_line` now also
   counts a friendly vehicle believed (seen in the last 30 s) within 2.5 m of the line, short of
-  the aim point (`friend_vehicle_in_line`).
+  the aim point (`friend_vehicle_in_line`); §3 row 9. Whether it stops the bullets into the
+  Mark I was not counted here (E3's measure).
 - **An attacking section whose next cover is further than a bound under fire** (G2's
   lanzerath-real, docs/34): the same family as §6.1 and §6.5; not built here.
 - **Brécourt as a test** (docs/38, docs/39, coordinator 2026-12-11): the scenario contradicts
@@ -321,3 +324,16 @@ Wall (Omaha's WN strongpoints) and Brécourt's gun crews' shelters.
   trench, not as a band target. Held-out checks from docs/38 §8 not yet run against these rules:
   Omaha's 5-10 minute halt at the gap, Petite Douve's withdrawal at 20 minutes, Lanzerath's
   three repulsed assaults.
+
+### 6.8 The suspect German 1944 infantry numbers at the common value (ledger I1-I5)
+
+`support_standoff_m`, `squad_frontage_m`, `base_displace_m`, `react_range_m` and the company's
+`flank_gain` differed between the US and German 1944 doctrine with no source for the difference
+("estimate" on both sides; H.Dv. 300 puts envelopment no lower than FM 100-5 does, so a lower
+German `flank_gain` has no support either). Set to the US values (deleted from german.toml, which
+inherits them) and run on the 1944 panel against the same revision without the change (§3 row
+10): no band left its state for the worse, one Singling band entered, the rates moved by amounts
+of the size four seeds give. Kept as one value: rows I1-I5 are now general for 1944. The 1916
+and 1973 values (I1 1916 200/300, I2 1916 150) were not tried. `open_range_m.rifle` (I6) was
+not touched: "riflemen hold their fire and let the MG lead" is H.Dv. 130/2a doctrine, a
+candidate sourced difference once the text is checked.

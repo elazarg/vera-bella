@@ -7,11 +7,9 @@ parent = "us"
 name = "German 1944"
 scouts_lead = false
 scout_team = false
-support_standoff_m = { value = 400.0, unit = "m", grade = "D", source = "the Gruppe's MG supports from long range, estimate" }
-squad_frontage_m = { value = 60.0, unit = "m", grade = "D", source = "frontage of one Gruppe in a Zug defence, estimate" }
-base_displace_m = { value = 80.0, unit = "m", grade = "D", source = "the MG displaces when its leader is this far ahead; estimate" }
-# The Gruppe reacts to what its MG can reach.
-react_range_m = { value = 400.0, unit = "m", grade = "D", source = "a Gruppe reacts to what its MG can reach; estimate" }
+# support_standoff_m, squad_frontage_m, base_displace_m, react_range_m and the company's
+# flank_gain are the US values (parent): the German ones differed with no source for the
+# difference (ledger rows I1-I5; tried at the common value on the panel, docs/31 §6.8).
 # At the head of the Zug, 10 m ahead of the leading Gruppenführer.
 leader_place = { kind = "ahead_of_front", value = 10.0, unit = "m", grade = "C", source = "H.Dv. 130/2a: the Zugführer leads from in front (not checked)" }
 gunner_slot = [{ role = "MgGunner", slot = "centre_plus_1" }]
@@ -57,4 +55,3 @@ rally_radius_m = { value = 60.0, unit = "m", grade = "D", source = "men within 6
 attempts = { value = 3.0, unit = "1", grade = "D", source = "attacks before the company holds what it has; Lanzerath saw three (docs/03 V1)" }
 reserve_fires = true   # the reserve gives covering fire while held back (grade D: practice, not a rule)
 reserve_to_stalled = false   # H.Dv. 300: the reserve goes in where success shows, not into a failing attack (grade C)
-flank_gain = { value = 0.5, unit = "1", grade = "D", source = "a covered approach is worth taking if seen from the objective at most half as much as the straight one; estimate" }
