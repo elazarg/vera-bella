@@ -1907,6 +1907,424 @@ sally, in the flight), the number of sallies, the sally distance, the time to th
 attackers' losses. Also out of bounds for tuning: Konecny's loss-by-phase reckoning (n. 87, 99, 112) and Xenophon's 4.5.15-17
 figures.
 
+## 10. The canal bridge at Bénouville, 6 June 1944: the coup de main and the first counter-attack
+
+Written blind to the model (no runs, no panel files, no render output), research sub-agent "benouville" of B4,
+2026-12-11. **The weak point first.** Major Howard's own report (the notes he wrote at about D+14; ParaData
+media article 11050 "Pegasus Bridge 'coup de main' Report by Major Howard") was **not reached**: ParaData gave
+HTTP 404 to the fetch, and the search result shows it as page images only. The glider pilots' reports
+(Wallwork and others), the 6th Airborne Division report on operations, the 716th Infantry Division's report of
+23 June 1944 (seen only as cited by Stacey), and the German armour's own records were **not reached**. The
+detailed books (Ambrose, *Pegasus Bridge*, 1985; Shilleto, *Pegasus Bridge & Merville Battery*, 1999; Barber,
+*The Pegasus and Orne Bridges*, 2009) are lending-only on archive.org, so their text could not be read. What
+was reached as text:
+- the 2nd Ox & Bucks war diary (TNA WO 171/1357), with its Appendix A "Coup de Main Party", as transcribed
+  on the Pegasus Archive (A);
+- the war diaries of 6th Airborne Division HQ (WO 171/425) and 5th Parachute Brigade (WO 171/595), same site (A);
+- a letter from Howard of autumn 1944 printed in the regimental journal of November 1944, reproduced by the
+  regimental museum (A, participant, of the time);
+- the official accounts: Ellis, *Victory in the West* I (1962) pp. 150-151 (B); Stacey, *The Victory
+  Campaign* (1960) pp. 91-93 and ch. VI, which cites the 716th Division report (B); and *By Air to Battle*
+  (HMSO, 1945), the official account of the airborne divisions, which quotes Howard and Gondrée (B);
+- Fowler, *Pegasus Bridge: Bénouville D-Day 1944* (Osprey Raid 16, 2010) (C). Fowler prints 5 Para Bde
+  Operation Order No 1 Appendix A, the orders to Howard (A, as reproduced), Sgt Thornton's MM citation (A, as
+  reproduced), the load table by glider, and veterans' memories (D, as quoted).
+
+The German side rests on the British order's intelligence estimate, one sentence of the 716th Division report
+cited by Stacey, and memories. **The vehicle hit by the PIAT is not identified.** The sources call it:
+- "tanks" (war diary);
+- "three old French tanks" (*By Air to Battle*);
+- a "Mk IV" (Thornton, as quoted by Ambrose via Fowler);
+- "an armoured carrier" (Thornton's MM citation);
+- perhaps a half-track of an engineer company (Fowler's own suggestion).
+
+### 10.1 Why this encounter, and the slice
+
+**What is new to the simulator.** Gliders land at night within tens of metres of a defended bridge. The
+defenders are a small, not fully alert garrison. Three things decide the first minute:
+- whether the sentries take the crash for an attack or for falling aircraft wreckage;
+- grenades into the bunker that holds the firing point for the demolition;
+- a rush across an 80 m bridge into fire.
+
+In the first minutes all three platoon commanders at the canal bridge are hit. One is killed on the bridge,
+and command of another platoon passes to a corporal. The bridge is held. Within one to two hours German
+vehicles probe down the road from Bénouville to the T-junction, 270 m west of the bridge. One PIAT shot from
+about 30 yd stops the leading vehicle and the rest withdraw.
+
+**What it tests**, from rules built elsewhere:
+- hearing and light at night (docs/37, H1-H14);
+- a defender's surprise;
+- the 1944 close fight with grenades and SMGs;
+- a launcher against a vehicle at close range;
+- an order passing on when the commander falls (I5).
+
+**Slice in space.** A window of 700 m (W-E) × 600 m (S-N). Its centre is at WGS84 49.2422 N, 0.2757 W
+(between the landing zone and the T-junction). It runs from the pond at the south end of LZ-X (49.2410,
+-0.2732) to beyond the T-junction and the mairie (49.2435, -0.2782). The Le Port church (49.2466, -0.2759) is
+just outside it; widen the window to 900 m N-S if the church matters. The river bridge at Ranville (about 540 m
+east of the canal bridge) is a separate, cheaper slice: one platoon arrives, a few rounds are fired and two 2-in
+mortar bombs fall, the bridge is taken, and the German commander's half-track is ambushed later. It is
+mentioned below only where it touches the canal bridge.
+
+**Slice in time.** Local clock, British Double Summer Time = UTC+2 (Ellis p. 150: "the Allies were using
+double summer-time"). German summer time in 1944 was also UTC+2, so the German and British clocks agree; this
+comes from the tz database and was not checked in a source. The slice runs from 00:16 (first glider at rest;
+the sources give 00:15-00:25, §10.7) to about 02:30, when the first vehicle has been knocked out and the rest
+have withdrawn, before 7 Para arrives in strength (02:30-03:30).
+
+**Forces in the slice.**
+- British: three Horsa loads at the canal bridge, 84 passengers and 6 pilots (§10.4). Later 17 Platoon (one
+  load of 28) arrives from the river bridge and is sent to the T-junction with the only working PIAT.
+- German: the canal bridge part of a garrison of "about 50" for both bridges, then two or three armoured
+  vehicles of unknown type.
+
+### 10.2 Sources and grades
+
+| Key | Source | Reached? | Grade |
+|---|---|---|---|
+| [WD] | War diary 2nd Bn Oxf & Bucks LI, June 1944, TNA WO 171/1357, incl. Appx A "Coup de Main Party", transcription on the Pegasus Archive (https://pegasusarchive.org/normandy/war_2ndOxBucks.htm) | text (transcription; the transcriber marks the take-off time "[2354 hrs??]") | A (unit document; the appendix was written after the event, date not given) |
+| [DIV] | War diary HQ 6th Airborne Division, June 1944, TNA WO 171/425 (https://pegasusarchive.org/normandy/war_divhq.htm) | text (read through the fetch tool; quotations short) | A |
+| [BDE] | War diary 5th Parachute Brigade, June 1944, TNA WO 171/595 (https://pegasusarchive.org/normandy/war_5thBde.htm) | text (as [DIV]) | A |
+| [OO] | 5 Para Bde Operation Order No 1, Appx A, orders to Maj R. J. Howard, as reproduced in [FOW] pp. 22-24 | text of the reproduction | A as reproduced (C carrier) |
+| [HL] | Howard, letters printed in the Ox & Bucks LI Quarterly Journal, Nov 1944, reproduced by the Soldiers of Oxfordshire Museum (https://www.sofo.org.uk/?p=7760) | text | A (participant, months after) |
+| [MM] | Sgt C. Thornton, MM citation, as reproduced in [FOW] p. 45 | text of the reproduction | A as reproduced (the original is in TNA WO 373, not reached) |
+| [ELL] | L. F. Ellis, *Victory in the West* I, HMSO 1962, pp. 150-151 (https://archive.org/details/victory-west-vol-1, djvu text) | text | B |
+| [STA] | C. P. Stacey, *The Victory Campaign*, Ottawa 1960, pp. 91-93 and ch. VI (https://ibiblio.org/hyperwar/UN/Canada/CA/Victory/Victory-5.html, …/Victory-6.html) | text | B (cites the 716 Inf Div operations report of 23 June 1944) |
+| [BATB] | Ministry of Information, *By Air to Battle*, HMSO 1945, pp. 5-7, 76-79 (https://archive.org/details/byairtobattle, djvu text) | text | B (official account of 1945; quotes Howard and Gondrée) |
+| [FOW] | W. Fowler, *Pegasus Bridge: Bénouville D-Day 1944*, Osprey Raid 16, 2010 (https://archive.org/details/pegasus-bridge-benouville-d-day-1944, djvu text) | text | C (quotes veterans: D as quoted) |
+| [PA] | Pegasus Archive, "The Bénouville and Ranville Bridges" and "Major John Howard" (https://pegasusarchive.org/normandy/depth_bridges.htm, …/john_howard.htm) | text | C (compiled from Ambrose and others; used only as a pointer and for quoted memory) |
+| [OSM] | OpenStreetMap, ids in §10.3, Overpass query 2026-12-11 | data | (positions) |
+| [HOW-R] | Howard's report, about D+14, ParaData media/article/11050 | **not reached** (HTTP 404; it appears to be page images) | (A if reached) |
+| [GP] | Glider pilots' reports (Wallwork, Boland, Barkway), Glider Pilot Regiment | **not reached** (no transcription found; only memories as quoted by [FOW]) | — |
+| [6AD] | 6th Airborne Division report on operations in Normandy | **not reached** (searched Pegasus Archive and archive.org; not found as text) | — |
+| [716] | 716 Inf Div operations report, 23 June 1944 | **not reached**; one sentence as cited by [STA] | B as cited |
+| [AMB], [SHI], [BAR] | Ambrose 1985; Shilleto 1999; Barber 2009 | **not reached** (archive.org lending only, text 401) | C/B |
+| [LG] | *London Gazette* notices (Howard DSO, Thornton MM, Wallwork DFM) | **not tried**: Gazette notices of these WWII awards carry names, not citations | — |
+| [CdM] | cheminsdememoire.gouv.fr, "Pegasus Bridge" (bridge dimensions, widening) | **not reached** (DNS failure); seen only as a search summary | as cited, not verified |
+
+### 10.3 The ground
+
+**Light.** Computed with a low-precision lunar and solar series (accuracy about 0.3°; script
+`scripts/benouville/moon.py`) for 49.2424 N, 0.2742 W:
+
+| Local (UTC+2) | Moon altitude, azimuth | Moon lit | Sun altitude |
+|---|---|---|---|
+| 00:16 | 22.5°, 164° | 0.99 | −14.5° |
+| 01:00 | 23.6°, 175° | 0.99 | −16.9° |
+| 02:00 | 23.1°, 190° | 0.99 | −18.1° |
+| 02:30 | 21.9°, 198° | 0.99 | −17.8° |
+
+The moon was almost full, low in the south, and the sky was astronomically dark throughout. Ellis (p. 150)
+gives sunrise at "about five minutes to six" and "dark till about five o'clock". There was cloud:
+- [BATB] p. 76 has "patchy cloud" at 4,000-5,000 ft;
+- the pilots remembered "Clouds covered the moon" ([FOW] p. 29, D as quoted);
+- on the ground Gondrée saw a sentry's face "clearly visible in the moonlight" ([BATB] p. 5), and Smith saw
+  his wrist "in the moonlight" ([FOW] p. 39).
+
+Flares were fired:
+- a German sentry fired one: "a red warning flare" ([FOW] p. 38), "fire a warning flare into the sky a
+  split-second before he was shot" ([PA]);
+- by about 01:00-01:30 Gondrée saw "a number of flares burning in the sky, so that I could see quite plainly"
+  ([BATB] p. 6).
+
+Moonlight, partly clouded, with flares later on: the illumination runs from about 0.01 to 0.1 lux (H5 anchors)
+and should be stated per phase.
+
+**Points** (WGS84; distances are flat-earth within the window, error under 1 %):
+
+| Point | lat, lon | How fixed | Likely error |
+|---|---|---|---|
+| Canal bridge, east end (modern bridge) | 49.242238, −0.273709 | OSM way 30319467 ("Pegasus Bridge", movable) | 5 m for the modern bridge; the 1944 east abutment may differ by 5-15 m (canal widened, see below) |
+| Canal bridge, west end (modern) | 49.242556, −0.274729 | same way | as above |
+| Glider 91 (Wallwork; Howard, Brotheridge, 25 Pln) | 49.241644, −0.273572 | OSM node 1707314535, memorial stele, "landed on this spot … at 0016 hours" | 20-40 m (a marker, not a survey; sources put the nose at the wire, 20-50 yd from the bridge) |
+| Glider 92 (Boland; Wood, 24 Pln) | 49.240955, −0.273245 | OSM node 1707314687, stele, "0017 hours" | 20-40 m |
+| Glider 93 (Barkway; Smith, 14 Pln) | 49.241251, −0.273499 | OSM node 1707314569, stele, "00:18 hours" | 20-40 m |
+| Pond where L/Cpl Greenhalgh drowned | about 49.2410, −0.2732 (way centre) | OSM way 514226445 (natural=water); plaque node 13535825246 | 10 m (the pond still exists) |
+| Café Gondrée (west bank, south of the road) | 49.242362, −0.275016 | OSM way 128916122 | 5 m |
+| T-junction: the bridge road meets the Caen–Ouistreham road (today a roundabout of D514/D35/Avenue du 5 Juin 1944) | about 49.24350, −0.27820 | OSM junction nodes 31773532-31773550 (the roundabout); the mairie, OSM way 489749364, is at its SE corner, 49.243084, −0.278201 | 20 m (the 1944 junction lay inside today's roundabout) |
+| Bénouville war memorial (damaged in the fight, [FOW] p. 44 caption) | 49.243087, −0.277700 | OSM node 1700323861 | 5 m |
+| Le Port church (Fox "inside the church … gateway", [FOW] p. 44; which church is uncertain) | 49.246638, −0.275945 | OSM way 109430172 | 10 m |
+| River (Horsa) bridge, glider 96 stele | 49.240503, −0.267362 | OSM node 4408859563, "landed north west of this bridge" | 30 m |
+| Original 1934 bridge (moved, now in the Mémorial Pegasus) | 49.242733, −0.271089 | OSM way 220507364 | not the 1944 position |
+
+Distances, computed:
+
+| From → to | Distance | Bearing |
+|---|---|---|
+| Glider 91 stele → bridge east end | 67 m | 351° |
+| Glider 93 stele → bridge east end | 111 m | — |
+| Glider 92 stele → bridge east end | 146 m | — |
+| Glider 91 → glider 93 | 44 m | — |
+| Glider 91 → glider 92 | 80 m | — |
+| Bridge east end → west end (modern bridge) | 82 m | — |
+| Bridge west end → café | 30 m | — |
+| Bridge west end → T-junction | 273 m | 293° |
+| Bridge centre → river bridge | about 540 m | — |
+| T-junction → Le Port church | 385 m | — |
+
+The landing distances in the sources:
+- [WD]: "within 20x of Benouville Br." (x = yards, 18 m);
+- [BATB] p. 76: "within forty-seven yards of the swing bridge" (43 m);
+- [OO] and [BATB] p. 76: briefed "within fifty yards of the east end";
+- [FOW] p. 35: "150ft from the bridge" (46 m) and "the 30yds to the bridge";
+- [ELL] p. 150: "The nose of the first was in the barbed wire round the German post guarding Bénouville
+  bridge and the second and third within a hundred yards."
+
+The stele lies 67 m from today's east end. Take the nose of glider 91 at **18-67 m** from the bridge's
+east end. Gliders 92 and 93 were 40-100 m behind it.
+
+**Defences** ([OO]; [FOW] pp. 13, 29-31; memory where marked):
+- on the east bank, an MG bunker "just north of the bridge, on the east side";
+- an anti-tank gun in a concrete Tobruk across the road from it, unmanned at the landing ([FOW] p. 29, C);
+- zigzag trenches linking the two;
+- barbed wire round the post;
+- a pillbox or bunker that held the firing point for the demolition;
+- on the west bank, a movable wire barrier and an MG in a sandbagged position;
+- a water tower to the east ([FOW] p. 31);
+- the charges were not laid: "Brs were prepared for demolition but charges were not in posn. Later found
+  stored in neighbouring hut." ([DIV], 0020).
+
+**Elevation and land cover.** The ground is flat, a few metres above sea level, between a ship canal and a
+tidal river.
+- SRTM 1″ (30 m) covers it, but at this scale it is too coarse for banks and ditches.
+- IGN RGE ALTI 1 m covers Calvados and has been free (Etalab licence) since 2021. It was not downloaded here;
+  the next step is to fetch the tile for 49.24 N, 0.27 W.
+- Period evidence: the IWM air photographs (B7032, B7033, MH24891, captions in [FOW] pp. 29-35) show the
+  gliders, the bridge and the café. The Bigot maps marked the pond "only as a drainage ditch" ([FOW] p. 37).
+
+**What has changed:**
+- The canal was widened, probably around 1960. A search summary of [CdM] says the bridge was then lengthened
+  by 5 m (as cited, not verified).
+- The bridge was replaced in 1994 by "a new slightly larger design", and the original was moved to the museum
+  (https://selmec.org.uk/articles/116-pegasus-rolling-lift-bascule-bridge, C).
+- The original bridge was "just over thirty metres long and nearly seven metres wide" (summary of [CdM], as
+  cited, not verified). The modern span in OSM is 82 m including its approaches. The modern east end is
+  therefore not the 1944 east end. Fix the 1944 bridge from an air photograph or from the 1:25,000 sheet
+  40/16 NW cited in [OO].
+- The trenches, wire and the demolition bunker have gone. The gun in its Tobruk remains but was moved when the
+  canal was widened ([FOW] p. 48).
+- The T-junction is now a roundabout, and Bénouville and Le Port have grown.
+
+**What the map must show:**
+- the canal (impassable except by the bridge) and its banks;
+- the triangular LZ-X, about 500 yd long, tapering to the bridge ([FOW] p. 31), with a line of trees on the
+  canal side ([FOW] p. 13);
+- the pond;
+- the wire, the trenches and the two concrete works on the east bank;
+- the café and the houses on the west bank;
+- the road from the bridge to the T-junction (about 270 m), with the houses at the junction, the mairie and
+  the war memorial, and a "hollow" at the junction (Lovat, as quoted by [FOW] p. 45: "The road junction at
+  Bénouville dipped into a hollow").
+
+### 10.4 Forces by sub-unit
+
+Load table: [FOW] pp. 21-25, after Denis Edwards' roll. Counts made here from the names; [OO] §14 orders "One
+rifle pl less handcart. 5 Sprs" per glider.
+
+| Side | Sub-unit | Men | Weapons and ammunition | State | Source |
+|---|---|---|---|---|---|
+| British | Glider 91 (chalk 91): 25 Pln D Coy (Lt Brotheridge), Maj Howard and his signaller Cpl Tappenden, 5 RE | 21 inf + 2 Coy HQ + 5 RE = 28; 2 pilots | Sten Mk V, rifles, Bren; No. 36 and No. 77 grenades; 2-in mortar per platoon; PIATs carried in the gliders, "most of which had been damaged beyond use during the landing" ([PA]; [FOW] p. 43) | stunned "for a few seconds" by the landing ([FOW] p. 35); pilots thrown through the canopy | [FOW] pp. 21, 35 |
+| British | Glider 92: 24 Pln D Coy (Lt Wood), Capt Neilson RE, 1 RAMC | 22 + 1 + 5 RE = 28; 2 pilots | as above | glider broke up; men thrown out ([FOW] p. 39) | [FOW] p. 22 |
+| British | Glider 93: 14 Pln B Coy (Lt Smith), Capt Vaughan RAMC | 22 + 1 + 5 RE = 28; 2 pilots | as above | heavy landing; Smith hurt in the knee; men trapped; one drowned in the pond | [FOW] pp. 22, 37 |
+| British | 17 Pln B Coy (Lt Fox, Sgt Thornton), from the river bridge after it fell, to the T-junction | 22 + 1 RAMC (+5 RE stay?) | the one usable PIAT ([FOW] p. 43), "only issued with three rounds" (Thornton, D as quoted p. 44); 2-in mortar | intact; took the river bridge with no losses | [FOW] pp. 24, 42-44; [WD] |
+| British | Load per man (one man's memory) | — | "four Bren magazines, two bandoleers of .303 ammo, six Mills grenades …, two No. 77 phosphorus smoke grenades, two Norwegian stun grenades …, a Hawkins anti-tank grenade" (Pte Clark, [FOW] p. 25); the pilots reckoned "each man with his weapons equipment would weigh 240lbs" | — | D as quoted |
+| German | Bridge garrison, both bridges (736 Gren Rgt, 716 Inf Div; commander Maj Hans Schmidt, [FOW] p. 13, C) | "about 50" for both bridges ([OO] §1(a); [WD] "the German garrison of 50") | [OO]: "four LAA guns, probably 80mm [sic]. Four to six LMG, one AA MG and possibly two A.Tk guns of less than 50 cm [sic] cal."; [FOW]: AT gun in a Tobruk (called 75 mm in a photograph caption, p. 40), an MG bunker, a sandbagged MG on the west bank | not stood to; "Except for the two sentries on each bridge, his troops were either asleep in their bunkers, or dozing … or enjoying late night hospitality in Bénouville" ([FOW] p. 13, C). Many were "conscripts from occupied countries but with a stiffening of German NCOs" ([FOW] p. 13); "Such of the German garrison as fought, N.C.Os. for the most part, did so bravely, but the men … ran off into the night towards the sea" ([BATB] p. 77) | [OO] A as repr.; [FOW] C; [BATB] B |
+| German | Armour probing from Bénouville (unit unknown: "may have been from the Panzerjager Company 1 of 21st Panzer Division", or a Panzer Pioneer company, [FOW] pp. 44-45, C) | 2-3 vehicles; the leading one had five crew (Fowler: "a crew of five since Thornton's number two … engaged four men who had jumped clear, but the driver was trapped") | type disputed (§10.7) | probing without infantry ([FOW] p. 44) | [WD]; [BATB]; [ELL]; [MM] |
+| German | Mobile reserve expected by the British | "One bn of 736 GR … LEBISEY - BIEVILLE with probably 8 to 12 tks under comd" | — | in fact II/192 Pz Gren Rgt was placed under 736 GR at 02:35 "with orders to recover the Benouville bridges" ([STA] ch. VI, citing [716]): after this slice | [OO]; [STA] |
+
+Totals:
+- At the canal bridge: 84 passengers, of whom 65 platoon infantry, 2 Coy HQ, 15 RE and 2 medical, plus
+  6 pilots, who later fought in the defence ([BATB] p. 77).
+- The whole force: 6 × 28 = 168 plus 12 pilots ([ELL] p. 150: "five platoons" [sic; six] "and thirty
+  officers and men of the 249th Field Company").
+- Howard's own figure in [HL] is "150 men and 20 odd sappers".
+
+### 10.5 The sequence with times (local, UTC+2)
+
+| Time | Event | Source, with quotation |
+|---|---|---|
+| 22:56-23:02 (5 Jun) | Six Halifax-Horsa combinations take off from Tarrant Rushton | [BATB] p. 76: "Between 10.56 and 11.2 p.m. … six combinations of Halifaxes and Horsa gliders took off"; [BDE] "2300 - Comd Post and 'Coup de Main' Force take off" |
+| 00:07-00:09 | Release over the coast | [BATB] p. 76: "June 6th was nine minutes old when the first combination crossed the French coast"; [FOW] p. 28: "At 0007hrs, Wallwork released"; Howard: "the long time that elapsed between the moment of release and the moment of landing, though it was only seven minutes" ([BATB] p. 76) |
+| 00:16 (00:15-00:25) | Glider 91 at rest, nose in the wire | [FOW] p. 35 "at 0016hrs, Wallwork landed Horsa Chalk 91"; stele "0016 hours"; [BDE] "0015 … 5 out of 6 gliders land close up to brs"; [DIV] "0020"; [HL] "We pranged at 0020 hours"; [WD] "At 0025 hrs. the first glider crash-landed within 20x of Benouville Br." |
+| +0-30 s | The landing is heard but not taken for an attack | Gondrée, woken by his wife: "'It sounds like wood breaking.' … I did hear snapping and crunching sounds"; both "thought at that moment that what the sentry had seen was the crew of a bomber baling out" ([BATB] p. 5; Gondrée dates his waking "A few minutes after one o'clock", which does not fit, §10.7); "The noise of the crash had not alerted the Germans at the bridge … the guards had disregarded the noise that they heard as that of debris falling from a damaged Allied bomber" ([PA], C) |
+| +~30-60 s | 25 Pln out; grenades into the bunker; a sentry shouts and a flare goes up; rush across the bridge | Gray: "they raced the 30yds to the bridge … saw a German on the right-hand side and let rip"; Parr on the bunker: "I got the grenade, opened the door and threw the grenade in … sprayed bullets inside" ([FOW] pp. 35-38, D as quoted); "A startled sentry cried 'Fallschirmjäger!' … another managed to fire a warning flare" ([PA], C) |
+| +~1-2 min | Brotheridge hit on the west side; command of 25 Pln passes on | [WD]: "Lt Brotheridge was unfortunately shot while crossing the Br. and died two hours later"; Parr: "It had only lasted twenty or thirty seconds and he was dead" ([FOW] p. 38, D) |
+| 00:17 (+1 min) | Glider 92 (24 Pln) lands; clears the east-bank trenches | [WD]: "The 2nd Glider, 24 Pln. … touched down a minute after 25"; stele "0017"; Clark: "We cleared the trenches on the other side very quickly … nothing really in the way of strong opposition" ([FOW] p. 39) |
+| 00:17-00:18 (+1.5 min) | Glider 93 (14 Pln) lands, breaks up; Greenhalgh drowns in the pond; 14 Pln is sent over to the west bank | [WD]: "14 Pln … ½ minute later … 14 were ordered to reinforce 25 and start to form a small bridgehead"; stele "00:18" |
+| first minutes | Wood, his platoon sergeant and his batman are hit; command of 24 Pln falls to a corporal. Smith is wounded by a stick grenade on the west bank | [WD]: "Both the Pln. Cdr. and the Pln. Sgt. of 24 Pln. were wounded in the initial assault, subsequent command falling on Cpl. Godbold."; Wood: "all three were hit by a burst of sub-machine-gun fire" ([FOW] p. 41); Smith: "A fragment hit him in the wrist … I shot him" ([FOW] p. 39) |
+| ~00:26-00:31 | Both bridges taken, charges searched for; "Ham and Jam" sent | [WD]: "Both Brs. were captured intact and consolidation effected after mopping up, within 15 mins of landing."; [BATB] p. 77: "the bridge was taken within a quarter of an hour"; [ELL] p. 150: "Within fifteen minutes both were in our hands"; [FOW]/[PA]: "ten minutes"; the signaller sent the success signal "for a solid half an hour" ([FOW] p. 43) |
+| ~00:30-01:00 | Two armoured vehicles pass along the Le Port–Bénouville road without turning to the bridge; search for PIATs; 17 Pln brought over and pushed to the T-junction | [FOW] p. 43 and [PA] (C): "two armoured vehicles could be heard approaching from Le Port, but … continued south along the road towards Bénouville"; [WD]: "this Pln. was brought over from the River Br. to form part of the bridgehead on the WEST bank" |
+| 00:50 | 5 Para Bde drop seen; Howard blows "V" on his whistle | [FOW] p. 43; [DIV] "0050 … 7 Para Bn dropped" |
+| ~01:15-02:00 | 2-3 vehicles come down the road from Bénouville towards the junction; Thornton's PIAT stops the leader at about 30 yd; its ammunition burns "for more than an hour"; the others withdraw | [WD]: "within an hour some two or three tanks approached the Brs. from the WEST, the first tank was put out of action by a well aimed bomb from a PIAT fired by 17 Pln."; [FOW] p. 44: "It was 0200hrs and in the darkness tracked vehicles could be heard approaching"; Thornton: "I decided to get about 30yds from the T-junction … this thing appears … moving slowly towards the bridge … 'Bang!' — off it went. The thing exploded." ([FOW] p. 44, D); [ELL] p. 150: "a patrol of three tanks approached but withdrew after the leader had been hit and set on fire by a Piat"; [MM]: "he knocked out and killed the crew of an armoured carrier with a PIAT" |
+| 02:30-03:30 | 7 Para Bn arrives (the end of the slice) | [BDE] "0230 - 7 Para Bn (approx one coy in strength) move from Bn RV., cross brs"; [DIV] "bn did not reach br until 0300 hrs"; [WD] "3 hours after our landing"; [HL] "3.30 a.m. instead of 1.30 a.m."; [ELL] p. 150: "By half-past one about half of the 7th Battalion … had reached the rendezvous" |
+
+### 10.6 The quantities
+
+| Quantity | Value (range) | Source | Quotation | Grade |
+|---|---|---|---|---|
+| Glider 91 nose to bridge (east end) | 18-67 m | [WD]; [BATB]; [FOW]; stele | "within 20x"; "within forty-seven yards"; "150ft from the bridge"; stele 67 m from today's east end | A/B/C |
+| Interval between landings | +1 min (92), +1.5 min (93) | [WD] | "touched down a minute after 25, with 14 Pln … ½ minute later" | A |
+| Time to take the canal bridge | 10-15 min (both bridges consolidated within 15 min) | [WD]; [BATB]; [ELL]; [FOW] | "within 15 mins of landing"; "within a quarter of an hour"; "ten minutes" | A/B/C |
+| Defenders at the bridges | about 50 (both bridges); 2 sentries per bridge awake | [OO]; [WD]; [FOW] | "consists of about 50 men"; "Except for the two sentries on each bridge" | A as repr./C |
+| British at the canal bridge | 84 passengers + 6 pilots; 17 Pln (28) joins later | [FOW] roll | names counted | C (roll after Edwards) |
+| British killed at the canal bridge in the slice | 1 by enemy fire (Brotheridge) + 1 drowned on landing (Greenhalgh) | [WD]; [FOW] | "Lt Brotheridge was unfortunately shot while crossing the Br."; "LCpl Greenhalgh … drowned in the marshy pond" | A/C |
+| British wounded at the canal bridge in the first minutes | ≥ 4 by enemy fire (Wood, Sgt Leather, Wood's batman, Smith) plus landing injuries (pilots of 91, Smith's knee, men trapped in 93) | [WD]; [FOW] pp. 39-41 | "Both the Pln. Cdr. and the Pln. Sgt. of 24 Pln. were wounded"; "all three were hit" | A/C |
+| The whole force's losses (6 gliders, to about 7 June; includes the Dives glider and the day's fighting) | 4 killed (1 off, 3 OR), 17 wounded (2 off, 15 OR), 2 missing | [WD] Appx A | "Total casualties 1 offr 3 O.R's killed, 2 Offrs 15 O.R's wounded, 2 O.R's missing" | A (upper bound for the slice) |
+| Platoon commanders at the canal hit in the first minutes | 3 of 3 (1 killed, 2 wounded) | [WD]; [FOW] p. 41 | "all three of the platoon commanders at Bénouville Bridge had been wounded" | A/C |
+| German losses at the canal bridge | **not established**: some killed in the bunker and trenches, some captured (several named prisoners), most of the garrison ran | [BATB]; [ELL]; [FOW] | "the men … ran off into the night"; "other prisoners taken came from the 736th Grenadier Regiment" | B (qualitative only) |
+| Time of the armour probe | within an hour of landing (about 01:15-01:25) to 02:00 | [WD]; [FOW] | "within an hour some two or three tanks approached"; "It was 0200hrs" | A/C |
+| Vehicles in the probe | 2-3 | [WD]; [BATB]; [ELL]; Woods | "some two or three tanks"; "three old French tanks"; "a patrol of three tanks" | A/B |
+| PIAT range at the hit | about 30 yd (15-45 m) | Thornton, quoted by [FOW] p. 44 | "I decided to get about 30yds from the T-junction" (his position from the junction; the vehicle was at or near the junction) | D (memory as quoted) |
+| PIAT position | at the T-junction ([PA], [FOW], [WD] "17 Pln" at the west bridgehead) or "near the café" ([BATB] p. 77) | — | "A Piat was rushed forward … and placed in position near the café" | disputed, §10.7 |
+| PIAT bombs to the first kill | 1 | [FOW] p. 44 (Thornton, Woods) | "you must never, never miss … it is only issued with three rounds"; "hitting the foremost tank broadside on" | D |
+| Aspect of the hit | broadside | Woods, quoted by [FOW] p. 44 | "hitting the foremost tank broadside on" | D |
+| Vehicle crew | 5: 4 bailed out and were engaged, driver trapped (lost both feet, brought in alive) | [FOW] pp. 44-45 | "a crew of five since Thornton's number two … engaged four men who had jumped clear"; "He had lost both feet" | C/D |
+| Duration of the secondary explosions | more than an hour | [BATB] p. 77; Woods | "its ammunition continued to explode for more than an hour" | B |
+| Effect on the other vehicles | withdrew | [ELL]; Woods | "withdrew after the leader had been hit"; "The two remaining tanks quickly retreated" | B/D |
+| Relief by 7 Para | 02:30-03:30 | [BDE]; [DIV]; [WD]; [HL] | quotations in §10.5 | A |
+
+### 10.7 What is disputed
+
+- **Landing time: 00:15-00:25.**
+  - 00:16: [FOW], the steles, [PA].
+  - 00:20: [DIV], [HL], [STA] ("at 20 minutes past midnight, and they did so").
+  - 00:25: [WD].
+  - 00:15: [BDE].
+  Take 00:16 as the zero of the scenario clock and measure everything else from it.
+- **Glider 91 to the bridge: 18-67 m** (§10.3). The memorial stele is not a survey.
+- **The vehicle's type and unit.**
+  - A unit tank: "tanks" in [WD] (A); "a Mk IV" from Thornton, via Ambrose (C/D).
+  - Captured French tanks: "three old French tanks" in [BATB] (B, 1945); "three French tanks which had been
+    commandeered" from Woods (D). A Char B1 is suggested on the web (no source).
+  - A light vehicle: "an armoured carrier" in [MM] (A, written for the award).
+  - Fowler's own suggestion: a half-track carrying engineer stores, which would explain the long secondary
+    explosions (C).
+
+  The unit is unknown: 1./Panzerjäger of 21 Pz Div or a Pioneer company "may have been" ([FOW]). **Model it as
+  a lightly armoured tracked vehicle of 10-30 mm with a turret, or a half-track; run both.** The band is on
+  the fact of a hit at close range, not on penetration of a particular plate.
+- **Time of the armour probe: 01:15-02:00.** "within an hour" of a landing at 00:16-00:25 ([WD]) against
+  02:00 ([FOW]). 7 Para men arriving at 02:30-03:00 still heard the ammunition exploding, which fits a hit at
+  01:30-02:00 burning for more than an hour.
+- **Where the PIAT was.** The T-junction, 270 m west of the bridge ([PA], [FOW], memories of Fox and
+  Thornton), or "near the café", 30 m from the bridge ([BATB]). The 1945 text is the older; the detailed
+  memories agree on the junction. Use the junction, and run the café as a variant.
+- **Which church Fox sheltered behind.** "I stayed inside the church, protected by the church gateway" ([FOW]
+  p. 44). The nearest church is Le Port, 385 m north of the junction; there is none at the junction. This is
+  probably a slip of memory, perhaps for the mairie's wall.
+- **Gondrée's clock.** "A few minutes after one o'clock" ([BATB] p. 5) for the landing does not fit 00:16-00:25.
+  Read it as a memory error, or as France on another clock. It does not change the sequence.
+- **The anti-tank gun: 50 mm or 75 mm.** [OO] says "less than 50 cm [mm] cal"; a [FOW] caption calls it 75 mm.
+  It was unmanned at the landing.
+- **The relief:** 7 Para's first men at about 01:30 (memorial plaque OSM node 11374811351: "relieved Major
+  Howard's force at 01:30hrs") or 02:30-03:30 (the diaries). Use the diaries.
+
+### 10.8 What this encounter tests
+
+Mechanisms built in the repo that it exercises:
+- **Senses by night (docs/37, H1-H14).**
+  - Gliders land in moonlight at 0.01-0.1 lux, under partial cloud, 18-67 m from two awake sentries, and are not
+    taken for an attack for some seconds.
+  - Voices: 25 Pln shouts codenames, "Able-Able-Able", "Baker-Baker-Baker" … "Sapper-Sapper-Sapper"
+    ([FOW] p. 38, H3).
+  - Vehicles are heard before they are seen ("we heard the sound of tracks coming", "low dim yellow lights",
+    H7), and the "tracked vehicles could be heard approaching" before the PIAT shot.
+  - A flare changes the light (H5); a burning vehicle lights the junction for an hour.
+- **Surprise and the alert state of a defender.** The garrison is not stood to: men asleep in bunkers, an
+  unmanned AT gun. The question is whether the model lets about 65 assault infantry overrun it in 10-15
+  minutes with one killed by fire.
+- **The 1944 close fight.** Grenades into a bunker door and weapon slits, SMG fire from the hip, trench
+  clearing at 0-30 m, a stick grenade at close range. This tests per-man ammunition and the wounds-and-function
+  sheet (docs/42 §5).
+- **I5, an order passes with the command.** The orders were rehearsed so that each glider load could do any
+  task ([PA]; [FOW] pp. 13, 49). 25 Pln loses its officer on the bridge and carries on. In 24 Pln the officer
+  and the sergeant fall and "subsequent command [falls] on Cpl. Godbold". Smith commands two platoons while
+  wounded.
+- **I5, launchers against works.** Grenades into the MG bunker. A PIAT was later used against a gunboat at
+  "within 50yds", outside the slice.
+- **Tanks.** A vehicle probing at night without infantry. Detection by sound, then by the area it shows at
+  30 m. A crew bailing out of a burning vehicle. Fire-and-shift and backing off to ground the enemy cannot see:
+  the other two "quickly retreated".
+- **A3, one penetration law.** The PIAT's 3 lb hollow charge (about 75-100 mm, [FOW] p. 43, C: "about 3in"
+  in earlier British documents, "about 4in or more" later) against the side of a light vehicle at 30 m.
+- **N1, culmination, for the defender's side.** This is a garrison giving itself up or fleeing as a body
+  (I5): "the men … ran off into the night towards the sea" while the NCOs fought.
+- **Wounds and function.** Wood is wounded in the leg and cannot move. Smith fights on with a knee injury and
+  a wrist wound. Brotheridge dies two hours after his wound.
+
+What it needs that does not exist (one line each):
+- **Gliders landing as a start state:** men arriving at a time and place, stunned for 5-30 s, with some
+  trapped or injured ("left a dozen men trapped in the wreckage", [PA]) and some equipment lost (PIATs
+  "damaged beyond use"). Needs a "landing" entry with a stun time and a share injured.
+- **The noise of a glider landing** as a sound source (a crash of wood, about 50-100 m from listeners) that a
+  defender may misread ("debris from a damaged bomber"). Needs a source level and a rule for "heard but not
+  taken for the enemy" (a prior belief by alert state). No source for the level was found; the data sheet is
+  "the sound of a glider landing" (not reached).
+- **A garrison's alert state:** men asleep in shelters taking a time to man their posts. This is docs/42 §3
+  (times to man) applied to infantry posts; the numbers are needed for a dozing garrison.
+- **Water as an obstacle with a bridge:** the canal is impassable except by the bridge, and a man can drown
+  in the pond (the map format has no water, docs/11 §6; docs/42 §14).
+- **The PIAT as a built weapon:** it exists only in `data/eras/1944/drafts/platforms.toml` ("optional",
+  `hit_p` "est as bazooka", grade D). It needs a sourced row: a trial report on the PIAT's penetration and
+  accuracy, which was not reached here.
+- **Secondary explosions** of a vehicle's load lighting and denying the junction for an hour, and their effect
+  on the others' will to press on.
+- **Vehicles arriving at a time, unit unknown:** a reinforcement entry (as docs/43 §5.8) with a type left
+  open (light tank, half-track).
+- **Prisoners and civilians at the bridge** (the Gondrées, two Italian labourers): not needed for the bands;
+  note only.
+
+### 10.9 Proposed bands (pack "1944", scenario `benouville-canal-bridge`)
+
+**Why the 1944 pack itself.** British and German small arms of 1944 are already there: Sten, Bren, rifles, MG
+34/42 and grenades. So are the senses rules and tanks. Nothing new is needed of the era except the PIAT (in
+drafts) and the glider start state. The British are the "attacker" until the bridge is taken. In the second
+phase the German vehicles are the attackers. To avoid confusion, the bands below use `side_count` with
+explicit sides ("british", "german") where the metric allows it.
+
+| # | Metric | Label | lo | hi | Grade | Source |
+|---|---|---|---|---|---|---|
+| 1 | attacker_wins | canal bridge taken intact and held to the end of the slice (02:30) | 0.7 | 1.0 | A | [WD], [DIV], [BDE], [ELL] |
+| 2 | objective_taken_s (new) | from glider 91 at rest to the bridge's west end held and the east-bank posts cleared | 300 | 900 | A/B/C | [WD] "within 15 mins", [BATB], [ELL], [FOW] "ten minutes" |
+| 3 | defender_first_fire_s (new) | from glider 91 at rest to the first German shot or flare | 10 | 120 | C/D | Gray, Parr ([FOW] pp. 35-38), [PA] |
+| 4 | side_count (side british, what killed) | British killed by enemy fire at the canal bridge, 00:16-02:30 | 0 | 3 | A | [WD] (Brotheridge; the drowning is a landing loss, excluded) |
+| 5 | side_count (side british, what incapacitated) | British killed + wounded by enemy fire at the canal bridge in the slice | 3 | 12 | A/C | [WD], [FOW] pp. 39-41; [WD] Appx A totals as the upper bound |
+| 6 | side_count (side british, what incapacitated, share) | the same per man of the 84 + 28 engaged | 0.03 | 0.11 | A/C | as #5 |
+| 7 | leaders_hit_early (new) | the three canal platoon commanders and their sergeants hit by fire in the first 900 s (count of 6) | 2 | 4 | A/C | [WD]; [FOW] p. 41 |
+| 8 | leaderless_section_continues (new) | share of runs in which a platoon whose officer falls in the assault still reaches its objective | 0.8 | 1.0 | A | [WD] "subsequent command falling on Cpl. Godbold"; Brotheridge's 25 Pln took the west end |
+| 9 | defender_breaks | the canal garrison breaks (most of it flees or surrenders) before the bridge is consolidated | 0.6 | 1.0 | B | [BATB] p. 77; [PA] |
+| 10 | prisoners_taken | Germans taken at the canal bridge in the slice | 1 | 15 | D | [FOW] pp. 48-49 (prisoners named singly); [ELL] (prisoners, no number) |
+| 11 | first_vehicle_kill_range_m (side british) | range of the first British round to knock out a German vehicle | 10 | 50 | D | Thornton, as quoted by [FOW] p. 44 ("about 30yds") |
+| 12 | side_vehicles_lost (new; side german; side_count has no vehicle count) | German vehicles knocked out at the T-junction in the slice, mean per run | 0.7 | 1.5 | A/B | [WD], [ELL], [MM] |
+| 13 | vehicle_attack_withdraws (new) | share of runs in which the surviving German vehicles withdraw without reaching the bridge after the first is knocked out | 0.6 | 1.0 | A/B | [WD], [ELL], Woods |
+| 14 | at_rounds_to_first_kill (new) | British anti-tank rounds fired before the first vehicle kill | 1 | 2 | D | Thornton, Woods ([FOW] p. 44) |
+| 15 | side_count (side german, what incapacitated) | German killed + wounded at the canal bridge and the junction in the slice | 3 | 20 | D | no count in any source; qualitative ([BATB], [FOW], [ELL]) |
+
+**What a builder may read before building.**
+- Ground: §10.3, the points, the bridge corrected to its 1944 length, the pond, the wire and the works, the
+  road to the T-junction.
+- Light: moon 99 % lit at 22-24° in the south, patchy cloud, flares after the first minute.
+- Forces and loads: §10.4, by glider, with 17 Pln arriving at the junction after the river bridge falls
+  (about 00:30-01:00).
+- Orders: [OO] (take both bridges intact, hold a close bridgehead on the west bank, expect a counter-attack
+  "down one of the rds leading from WEST or SW").
+- The German garrison's state: two sentries awake, the rest asleep or dozing, the AT gun unmanned, no charges
+  laid.
+- The German armour's arrival: 2-3 vehicles from Bénouville between 01:15 and 02:00, run at both ends, type
+  per §10.7.
+- Start positions: gliders at the steles, adjusted toward the wire (18-67 m).
+- The PIAT: one usable, three bombs.
+
+**Held out.** Every band above. In particular the builder must not tune:
+- the time to take the bridge;
+- the defenders' first-fire delay;
+- the British losses and the leaders hit;
+- the PIAT range and the rounds to the kill;
+- whether the vehicles withdraw.
+
+The German losses (#15) and prisoners (#10) are D. They are recorded so that a model which wipes out or fully
+captures the garrison is seen, not to be fitted.
+
 ## 11. Beersheba, 31 October 1917: the charge of the 4th Light Horse Brigade (the ride from the move-off at 16:30 to the horsemen in the town, about 17:30)
 
 Written blind to the model (no runs, no panel files, no render/), sub-agent "beersheba" of B4,

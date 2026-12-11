@@ -1444,3 +1444,225 @@ grade = "B/D"
 quote = "Falls p. 59: \"Two squadrons of the 12th A.L.H. swept straight on into Beersheba, but the remainder of the attacking force dismounted after passing through the trenches and attacked with the bayonet.\" (https://archive.org/download/historyofgreatwa0000unse_z8h9/historyofgreatwa0000unse_z8h9_djvu.txt)"
 why = "two of the five or six squadrons in the charge rode on (0.33-0.4), plus parts of others (Davies, Robey); share of riders"
 role = "held_out"
+
+# -------------------------------------------------------------------------------- docs/43 §10: the canal bridge at Bénouville, 6 June 1944
+
+# The canal bridge at Bénouville, 6 June 1944 (dossier: 10-benouville.md, section 10). Sub-agent "benouville" for B4.
+# Pack "1944" (British and German small arms, senses, tanks are there; the PIAT is in drafts). One scenario:
+# benouville-canal-bridge, from glider 91 at rest (00:16 BDST = UTC+2) to about 02:30 (first vehicle knocked out,
+# before 7 Para arrives in strength). Written blind to the model: no simulation run, no panel file read.
+# Sides named explicitly where the metric allows ("british", "german"); the British attack first, the German
+# vehicles attack second.
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "attacker_wins"
+label = "canal bridge taken intact and held to the end of the slice (02:30)"
+lo = 0.7
+hi = 1.0
+source = "War diary 2 Oxf Bucks, WO 171/1357, Appx A; war diary HQ 6 Airborne Div, WO 171/425, 0020; Ellis, Victory in the West I, p. 150"
+grade = "A"
+quote = "WD: \"Both Brs. were captured intact and consolidation effected after mopping up, within 15 mins of landing.\" (https://pegasusarchive.org/normandy/war_2ndOxBucks.htm); DIV: \"Both brs captured intact with slight opposition\" (https://pegasusarchive.org/normandy/war_divhq.htm)"
+why = "taken and held in the one historical run; share of runs, 00:16-02:30"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "objective_taken_s"
+new_metric = true
+label = "seconds from glider 91 at rest to the bridge's west end held and the east-bank posts cleared"
+lo = 300
+hi = 900
+source = "WD Appx A; By Air to Battle (HMSO 1945) p. 77; Ellis p. 150; Fowler, Pegasus Bridge (Osprey 2010) p. 43"
+grade = "A"
+quote = "WD: \"within 15 mins of landing\"; BATB: \"the bridge was taken within a quarter of an hour\" (https://archive.org/details/byairtobattle); Ellis: \"Within fifteen minutes both were in our hands\" (https://archive.org/details/victory-west-vol-1); Fowler: \"The operation had been completed in just ten minutes.\""
+why = "10-15 min for both bridges; the canal bridge itself was crossed in the first minute or two, so the low end is widened to 5 min for the posts cleared; seconds"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "defender_first_fire_s"
+new_metric = true
+label = "seconds from glider 91 at rest to the first German shot or flare"
+lo = 10
+hi = 120
+source = "Gray and Parr as quoted by Fowler pp. 35-38; Pegasus Archive, depth_bridges"
+grade = "D"
+quote = "Fowler: the platoon \"sat stunned for a few seconds\" ... \"they raced the 30yds to the bridge\"; Parr on Brotheridge: \"It had only lasted twenty or thirty seconds and he was dead.\"; PA: \"another managed to fire a warning flare into the sky a split-second before he was shot\" (https://pegasusarchive.org/normandy/depth_bridges.htm)"
+why = "the garrison did not react to the landing itself (taken for falling bomber debris); the first fire came as 25 Pln reached the bridge, tens of seconds after landing; widened for memory; seconds"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "side_count"
+label = "British killed by enemy fire at the canal bridge, 00:16-02:30 (mean per run)"
+side = "british"
+what = "killed"
+lo = 0
+hi = 3
+source = "WD Appx A; Fowler p. 37"
+grade = "A"
+quote = "WD: \"Lt Brotheridge was unfortunately shot while crossing the Br. and died two hours later\"; Fowler: \"LCpl Greenhalgh, semi-concussed from the landing and burdened with equipment, drowned in the marshy pond\""
+why = "one killed by fire (Brotheridge); the drowning is a landing loss and is excluded; the whole force's total to ~7 June was 4 killed (WD), an upper bound"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "side_count"
+label = "British killed + wounded by enemy fire at the canal bridge and junction in the slice (mean per run)"
+side = "british"
+what = "incapacitated"
+lo = 3
+hi = 12
+source = "WD Appx A; Fowler pp. 39-41"
+grade = "A"
+quote = "WD: \"Both the Pln. Cdr. and the Pln. Sgt. of 24 Pln. were wounded in the initial assault\"; \"Total casualties 1 offr 3 O.R's killed, 2 Offrs 15 O.R's wounded, 2 O.R's missing\"; Fowler (Wood): \"all three were hit by a burst of sub-machine-gun fire\"; Smith: \"A fragment hit him in the wrist\""
+why = "at least 5 named (Brotheridge, Wood, Leather, Wood's batman, Smith); the whole force's 21 killed+wounded to ~7 June (all six gliders, the day's fighting) bounds it; landing injuries excluded"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "side_count"
+label = "British killed + wounded by enemy fire per man engaged (84 canal passengers + 28 of 17 Pln)"
+side = "british"
+what = "incapacitated"
+share = true
+lo = 0.03
+hi = 0.11
+source = "as the previous band; load table in Fowler pp. 21-25"
+grade = "A"
+quote = "Fowler: \"Inside the lead glider, Chalk 91, Wally Parr led the 28 men of 25 Platoon\"; WD as above"
+why = "3-12 of 112 men; the pilots (6) are left out of the denominator"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "leaders_hit_early"
+new_metric = true
+label = "of the three canal platoon commanders and their three sergeants, those hit by fire in the first 900 s"
+lo = 2
+hi = 4
+source = "WD Appx A; Fowler p. 41"
+grade = "A"
+quote = "WD: \"Lt Brotheridge was unfortunately shot while crossing the Br.\" ... \"Both the Pln. Cdr. and the Pln. Sgt. of 24 Pln. were wounded in the initial assault\"; Fowler: \"all three of the platoon commanders at Bénouville Bridge had been wounded\""
+why = "Brotheridge, Wood, Sgt Leather, and Smith (wrist, by a stick grenade; his knee from the landing does not count) = 4; low end 2 for the uncertainty in timing; count"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "leaderless_section_continues"
+new_metric = true
+label = "share of runs in which a platoon whose officer falls in the assault still reaches its objective"
+lo = 0.8
+hi = 1.0
+source = "WD Appx A; Fowler p. 49"
+grade = "A"
+quote = "WD: \"subsequent command falling on Cpl. Godbold\"; Fowler: \"Even when the platoon commanders and in some cases the sergeants became casualties, the close-knit and well-trained platoons continued to function\""
+why = "25 Pln took the west end after Brotheridge fell; 24 Pln cleared the east bank under a corporal; tests I5 (order passes with the command)"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "defender_breaks"
+label = "the canal garrison breaks (most flee or surrender) before the bridge is consolidated"
+lo = 0.6
+hi = 1.0
+source = "By Air to Battle (HMSO 1945) p. 77"
+grade = "B"
+quote = "\"Such of the German garrison as fought, N.C.Os. for the most part, did so bravely, but the men of whom they were in charge ran off into the night towards the sea.\" (https://archive.org/details/byairtobattle)"
+why = "share of runs; the garrison did not hold or counter-attack at the bridge itself"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "prisoners_taken"
+label = "Germans taken prisoner at the canal bridge in the slice"
+lo = 1
+hi = 15
+source = "Fowler pp. 48-49; Ellis p. 151"
+grade = "D"
+quote = "Ellis: \"other prisoners taken came from the 736th Grenadier Regiment of the 716th Infantry Division\"; Fowler (Parr, the gun-pit tunnels): \"There was a young German in there, shaking\""
+why = "no count in any source reached; prisoners named singly; the range is an estimate from a garrison of ~25 at this bridge of which most ran; count"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "first_vehicle_kill_range_m"
+label = "range of the first British round to knock out a German vehicle (the PIAT at the T-junction)"
+side = "british"
+lo = 10
+hi = 50
+source = "Sgt Thornton, as quoted by Fowler p. 44"
+grade = "D"
+quote = "\"I decided to get about 30yds from the T-junction. ... Sure enough, three minutes later, this thing appears. ... It was moving slowly towards the bridge. ... I took aim and 'Bang!' — off it went. The thing exploded.\""
+why = "30 yd = 27 m from the junction, where the vehicle was; widened for memory and the vehicle's movement; metres"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "side_vehicles_lost"
+new_metric = true
+label = "German vehicles knocked out at the T-junction in the slice (mean per run)"
+side = "german"
+lo = 0.7
+hi = 1.5
+source = "WD Appx A; Ellis p. 150; Thornton MM citation (as reproduced by Fowler p. 45)"
+grade = "A"
+quote = "WD: \"within an hour some two or three tanks approached the Brs. from the WEST, the first tank was put out of action by a well aimed bomb from a PIAT fired by 17 Pln.\"; Ellis: \"a patrol of three tanks approached but withdrew after the leader had been hit and set on fire by a Piat\"; MM: \"he knocked out and killed the crew of an armoured carrier with a PIAT\""
+why = "one knocked out of 2-3; mean per run widened both ways for chance; side_count has no vehicle count, so new"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "vehicle_attack_withdraws"
+new_metric = true
+label = "share of runs in which the surviving German vehicles withdraw without reaching the bridge after the first is knocked out"
+lo = 0.6
+hi = 1.0
+source = "Ellis p. 150; Woods as quoted by Fowler p. 44; Fowler p. 45"
+grade = "B"
+quote = "Ellis: \"withdrew after the leader had been hit\"; Woods: \"The two remaining tanks quickly retreated from whence they came.\"; Fowler: \"They pulled back and consequently missed the opportunity of overrunning the men holding the bridges\""
+why = "share of runs; a probe without infantry turned back by one close-range hit and the explosions"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "at_rounds_to_first_kill"
+new_metric = true
+label = "British anti-tank rounds (PIAT bombs) fired before the first vehicle kill"
+lo = 1
+hi = 2
+source = "Thornton and Woods, as quoted by Fowler p. 44"
+grade = "D"
+quote = "Thornton: \"you must never, never miss ... it is only issued with three rounds\"; Woods: \"Sgt Thornton ... sighted the PIAT and fired, hitting the foremost tank broadside on.\""
+why = "one bomb, broadside, about 30 yd; high end 2 for memory; count, mean over runs with a kill"
+role = "held_out"
+
+[[band]]
+pack = "1944"
+scenario = "benouville-canal-bridge"
+metric = "side_count"
+label = "German killed + wounded at the canal bridge and the junction in the slice (mean per run)"
+side = "german"
+what = "incapacitated"
+lo = 3
+hi = 20
+source = "By Air to Battle p. 77; Fowler pp. 35-45; Ellis p. 150"
+grade = "D"
+quote = "Gray: \"saw a German on the right-hand side and let rip at him and down he went\"; Parr: \"threw the grenade in ... sprayed bullets inside\"; Smith: \"I shot him\"; Fowler: the vehicle \"had a crew of five\" (four engaged, the driver \"had lost both feet\")"
+why = "no count in any source reached; several killed singly at the bunker, trenches and west bank, and the vehicle's crew; most of the garrison ran; recorded to catch a model that annihilates the garrison, not to fit"
+role = "held_out"
