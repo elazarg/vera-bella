@@ -291,7 +291,7 @@ material).
 - **Started 17:15: S1** hearing as physics (the sound of a man moving, friend or foe, by
   pace, ground, vegetation and ambient noise; the other side's voices; light under a canopy),
   each behind a pack switch, on in the Pacific pack, measured on the panel with the switches
-  on everywhere; and the design of keeping touch in a file for the infantry agent. Eleven
+  on everywhere; and the design of keeping touch in a file for the infantry agent. Ten
   agents in flight: A2, D1, E7, G2, I2, M1, R1, S1, V2, W1.
 - **Queue, added:** keeping touch in a file and pace by light (doctrine, after I2); a
   casualty carried by bearers and a signaller's set (roles); per-army physique; scenario
