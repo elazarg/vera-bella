@@ -423,6 +423,36 @@ pub const LIGHT_DARK_NIGHT: Param = Param::new(0.04, "1", Grade::D, "dark night 
 pub const LIGHT_MOON: Param = Param::new(0.125, "1", Grade::D, "full moonlight: a standing man seen out to ~150 m; see doc comment");
 /// A man firing is shown by his muzzle flash at least as well as by day (grade D).
 pub const LIGHT_FLASH: Param = Param::new(1.0, "1", Grade::D, "muzzle flash at night shows the firer, estimate");
+/// Sun glare (only in a scenario with a `sun`, docs/11; rb-senses `sun_factor`). An observer
+/// looking toward a low sun has the target's contrast veiled by light scattered in the eye
+/// (disability glare: the veiling luminance of the Stiles-Holladay formula, L_v ~ 10 E / θ²,
+/// θ in degrees, falls with the square of the angle between the glare source and the line of
+/// sight; CIE 146:2002) and by the haze lit up around the sun. Detection of a man (and of a
+/// vehicle, rb-sim `platform_senses`) is multiplied by 1 - g c f, where c = exp(-(1 - cos θ) /
+/// (1 - cos θ0)) (~exp(-(θ/θ0)²): 0.78 at 5°, 0.37 at θ0, 0.02 at 2 θ0), θ the angle between
+/// the (level) line of sight and the sun itself, so a sun high in the sky never glares on a
+/// target on the ground, and f fades from 1 with the sun up to 0 with its disc set (elevation
+/// -1° to +1°). Doctrine makes the same point qualitatively: attack "out of the sun" (air and
+/// tank tactics alike), FM 17-12 (1943) on choosing firing positions with the sun behind the
+/// gunner, FM 21-75 (1944, 1967) on observing: the sun in the observer's eyes hides the
+/// enemy, and the sun behind him lights the enemy and the ground in front. Grade D for the
+/// figures: no field trial of detection against a low sun was found.
+pub static SUN_GLARE_EYE: Tunable = Tunable::new("SUN_GLARE_EYE", 0.7, "1", Grade::D, "share of detection lost looking straight at a low sun, naked eye or head out (disability glare, CIE 146; FM 21-75), estimate");
+/// The same through a vehicle's sights and periscopes buttoned up: the narrow field, the
+/// sunshade or brow pad and the glass's own coatings keep out part of the stray light, though a
+/// sun in the field still floods the optic (FM 17-12: firing into the sun). Grade D.
+pub static SUN_GLARE_BUTTONED: Tunable = Tunable::new("SUN_GLARE_BUTTONED", 0.5, "1", Grade::D, "as SUN_GLARE_EYE through sights and periscopes (sunshades, narrow field), estimate");
+/// Angular width θ0 of the glare (see SUN_GLARE_EYE), degrees: the veiling luminance at 10° is
+/// a quarter of that at 5° (Stiles-Holladay); beyond ~20° the target is seen as without sun.
+pub static SUN_GLARE_DEG: Tunable = Tunable::new("SUN_GLARE_DEG", 10.0, "deg", Grade::D, "width of the glare cone (Stiles-Holladay 1/θ² fall-off; CIE 146:2002), estimate");
+/// A target lit from the front by a low sun behind the observer is a little easier to find:
+/// lit faces, kit and glints, shadows thrown behind him rather than toward the observer, his
+/// contrast with the ground in front raised (FM 21-75: the sun behind the observer). The
+/// detection is multiplied by 1 + h f (max(0, -cos θ))², θ the angle between the line of sight
+/// and the sun: 1 + h with the sun on the horizon straight behind, nothing with it overhead. A
+/// target with the sun behind him is a silhouette against it: the glare term covers that side;
+/// no gain. Grade D.
+pub static SUN_FRONT_LIT: Tunable = Tunable::new("SUN_FRONT_LIT", 0.15, "1", Grade::D, "gain with a low sun behind the observer lighting the target (FM 21-75), estimate");
 /// Error of a fire bearing read from a man's aim (L3) and from a tracer line, rad (1 sd).
 pub const FIRE_BEARING_SD_AIM: Param = Param::new(0.15, "rad", Grade::D, "~9 deg: reading where a rifle points at <100 m; estimate");
 pub const FIRE_BEARING_SD_TRACER: Param = Param::new(0.05, "rad", Grade::D, "a tracer line is plain; estimate");
@@ -693,5 +723,6 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &PIN_FINE, &PIN_FINE_R_M, &AIMED_MISS_M, &PIN_AIM_K, &PIN_RUSH_M, &PIN_CRAWL_M, &PIN_T0_S, &PIN_RISE_S, &PIN_RUSH_MPS, &PIN_COVER_GMIN,
         &PIN_TASK_K, &PIN_COMRADES_K, &PIN_FATIGUE_K, &PIN_STRESS_K, &PIN_G_MIN, &PIN_G_MAX,
         &STRESS_ENEMY_CLOSE_RATE,
+        &SUN_GLARE_EYE, &SUN_GLARE_BUTTONED, &SUN_GLARE_DEG, &SUN_FRONT_LIT,
     ]
 }

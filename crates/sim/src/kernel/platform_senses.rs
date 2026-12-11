@@ -152,6 +152,8 @@ impl Sim {
         let platforms = self.w.platforms.len();
         self.vehicle_sight.prepare(self.w.terrain.sight_version, n.saturating_mul(platforms));
         let light = self.w.light.ambient.clamp(0.02, 1.0);
+        // The sun's direction (a scenario with a `sun`, docs/11): glare and frontal light.
+        let sun = self.w.light.sun.as_ref().map(|s| s.at(t).dir);
         for i in 0..n {
             if !sched.due(i) { continue }
             let p = &self.w.persons[i];
@@ -187,6 +189,12 @@ impl Sim {
                             let mut rate = DETECT_RATE * tr / (1.0 + (r / r0).powi(2));
                             if pl.speed.abs() > 0.5 { rate *= MOVING_MULT_SEEN; }
                             if t - pl.last_fired < 10.0 { rate *= FIRING_MULT_SEEN; }
+                            // Looking into a low sun (rb-senses `sun_factor`; sights and
+                            // periscopes buttoned up somewhat less than the naked eye).
+                            if let Some(s) = sun {
+                                let g = if ports.is_some() { rb_senses::params::SUN_GLARE_BUTTONED.v() } else { rb_senses::params::SUN_GLARE_EYE.v() };
+                                rate *= rb_senses::sun_factor(s, (pl.pos - eye.xy()) * (1.0 / r), g);
+                            }
                             // A towed gun (docs/21): its low silhouette, its pit and camouflage;
                             // the muzzle blast and the dust it raises give it away.
                             if let (Some(gs), Some(spec)) = (&pl.gun, ty.gun) {

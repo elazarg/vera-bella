@@ -469,7 +469,8 @@ pub fn hazard(w: &World, obs: &Person, tgt: &Person, r: f64, tau: f64) -> f64 {
     let tf = target_factor(w, tgt, down);
     let firing = !down && w.t - tgt.last_shot_t <= k::SIGNATURE_WINDOW_S.v();
     let (rl, rn, gl) = lit_ranges(r, light_on(w, tgt, firing));
-    (k::LAMBDA0.v() * gl * size_response(posture, rl) * sector_factor(obs, bearing) * shown_far(shown) + near_field(rn) * shown_ratio(posture, rn, shown)) * tau * tf * attention_base(obs)
+    let sun = sun_now(w).map_or(1.0, |s| sun_factor(s, (tgt.pos - obs.pos) * (1.0 / r.max(1e-9)), k::SUN_GLARE_EYE.v()));
+    (k::LAMBDA0.v() * gl * size_response(posture, rl) * sector_factor(obs, bearing) * shown_far(shown) + near_field(rn) * shown_ratio(posture, rn, shown)) * tau * tf * attention_base(obs) * sun
 }
 
 /// Light on a man (rb-core `Light::at`, a fraction of daylight's reach of the eye): the ambient
@@ -493,6 +494,29 @@ fn lit_ranges(r: f64, light: f64) -> (f64, f64, f64) {
     let rl = r / l;
     (rl, r / l.sqrt(), if rl > k::MAX_VISUAL_RANGE.v() { 0.0 } else { 1.0 })
 }
+
+/// Glare and frontal light of the sun on a sight line (k::SUN_GLARE_EYE): the factor on the
+/// detection of a target in horizontal direction `d` (unit vector, observer to target) with the
+/// sun toward `sun` (unit vector, map frame, z up; rb-core `sun::Sun::at`). `glare` is the
+/// observer's gain, k::SUN_GLARE_EYE or, through sights and periscopes, k::SUN_GLARE_BUTTONED.
+/// 1 with the sun below the horizon.
+#[inline]
+pub fn sun_factor(sun: V3, d: V2, glare: f64) -> f64 {
+    // The sun's disc rising or setting: elevation -1° to +1° (sin ±0.01745).
+    let f = ((sun.z + 0.017_452) / 0.034_904).clamp(0.0, 1.0);
+    if f == 0.0 { return 1.0 }
+    let c = d.x * sun.x + d.y * sun.y;
+    if c > 0.0 {
+        let c0 = 1.0 - k::SUN_GLARE_DEG.v().to_radians().cos();
+        1.0 - glare * f * (-(1.0 - c) / c0).exp()
+    } else {
+        1.0 + k::SUN_FRONT_LIT.v() * f * c * c
+    }
+}
+
+/// The sun's direction now (map frame, z up), if the world has a sun.
+#[inline]
+fn sun_now(w: &World) -> Option<V3> { w.light.sun.as_ref().map(|s| s.at(w.t).dir) }
 
 impl HumanSenses {
     pub fn with_formation_perception(enabled: bool) -> Self {
@@ -734,6 +758,7 @@ impl HumanSenses {
             formations: &self.formations,
             opaque_depth: self.opaque_depth, smoke_born: self.smoke_born, calls: self.calls,
             light,
+            sun: sun_now(w),
             // No cue on a man is read beyond this range (posture, rush: 400 m; an MG firing: 350 m).
             cue_max: k::CUE_POSTURE_M.v().max(k::CUE_RUSH_M.v()).max(k::CUE_FIRE_MG_M.v()) * light,
             max_r, max2: max_r.powi(2),
@@ -768,6 +793,8 @@ struct Look<'a> {
     smoke_born: f64,
     calls: u64,
     light: f64,
+    /// The sun's direction this step (`sun_now`), for glare; None without a sun.
+    sun: Option<V3>,
     cue_max: f64,
     max_r: f64,
     max2: f64,
@@ -879,7 +906,9 @@ impl Look<'_> {
                 let sector = match watch_v { Some((u, ch)) => if d.dot(u) >= r2.sqrt() * ch { k::ATT_IN_SECTOR.v() } else { k::ATT_OUT_SECTOR.v() }, None => k::ATT_ALL_ROUND.v() };
                 let (rl, rn, gl) = lit_ranges(r, tgt.light);
                 let (far, near) = if (tgt.cut != 0 && tgt.cut == cut_o) || tgt.shown >= 1.0 { (1.0, 1.0) } else { (shown_far(tgt.shown), shown_ratio(posture, rn, tgt.shown)) };
-                let x = (l0 * gl * size_response(posture, if pmag == 1.0 { rl } else { rl / pmag }) * sector * far + near_field(rn) * near) * tgt.tf * att_o;
+                let mut x = (l0 * gl * size_response(posture, if pmag == 1.0 { rl } else { rl / pmag }) * sector * far + near_field(rn) * near) * tgt.tf * att_o;
+                // Sun glare or frontal light (only in a world with a sun).
+                if let Some(s) = self.sun { x *= sun_factor(s, d * (1.0 / r), if pk == 1.0 { k::SUN_GLARE_EYE.v() } else { k::SUN_GLARE_BUTTONED.v() }); }
                 if pk == 1.0 { x } else { x * pk }
             };
             if !tracked && fails(u, lam_max * dt) { continue }

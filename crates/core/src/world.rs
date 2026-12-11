@@ -190,8 +190,12 @@ pub struct Light {
     /// twilight lasts ~30-40 min at mid-latitudes). The kernel sets `ambient` from it every
     /// tick (`LightChange::at`). None: the ambient level stays as set.
     pub change: Option<LightChange>,
+    /// The sun of the scenario (place, date and time; docs/11 `sun`): its direction at any time
+    /// (`crate::sun::Sun::at`), for glare in the senses. None: no sun is modelled, and nothing
+    /// differs from a world without it.
+    pub sun: Option<crate::sun::Sun>,
 }
-impl Default for Light { fn default() -> Self { Light { ambient: 1.0, flares: vec![], change: None } } }
+impl Default for Light { fn default() -> Self { Light { ambient: 1.0, flares: vec![], change: None, sun: None } } }
 
 /// A change of the ambient light over time (dawn, dusk): see `Light::change`.
 #[derive(Clone, Copy, Debug, PartialEq)]

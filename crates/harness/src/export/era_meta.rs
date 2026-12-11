@@ -13,6 +13,13 @@ pub fn era_meta(w: &rb_core::World) -> String {
         let ch = w.light.change.map_or(String::new(), |c| format!(",\"change\":{{\"from\":{:.4},\"to\":{:.4},\"from_s\":{:.1},\"to_s\":{:.1}}}", c.from, c.to, c.from_s, c.to_s));
         m.push_str(&format!("\"light\":{{\"ambient\":{:.3},\"flares\":[{}]{ch}}},", w.light.ambient, fl.join(",")));
     }
+    // The sun at the start (docs/11 `sun`), when the scenario has one: true azimuth and
+    // elevation, the bearing on the map (degrees clockwise from map +y) and the unit vector
+    // toward it (map frame, z up). render/SCHEMA.md `meta.sun`.
+    if let Some(sun) = &w.light.sun {
+        let p = sun.at(w.t);
+        m.push_str(&format!("\"sun\":{{\"t\":{:.1},\"az_deg\":{:.2},\"el_deg\":{:.2},\"bearing_deg\":{:.2},\"dir\":[{:.4},{:.4},{:.4}]}},", w.t, p.az_deg, p.el_deg, p.map_bearing_deg, p.dir.x, p.dir.y, p.dir.z));
+    }
     // Rain and ground (docs/23), when the scenario has weather.
     if w.weather != rb_core::world::Weather::default() {
         let g = match w.weather.ground { rb_core::world::Ground::Normal => "normal", rb_core::world::Ground::Dusty => "dusty", rb_core::world::Ground::Wet => "wet", rb_core::world::Ground::Mud => "mud" };

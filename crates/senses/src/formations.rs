@@ -337,7 +337,9 @@ impl Visit<'_, '_> {
             else if width < 40.0 { ApparentSize::Dozens }
             else { ApparentSize::Many };
         let angular_width = width.max(top) / range;
-        let attention = self.look.tg[self.observer].att * sector_factor(obs, delta.angle());
+        let mut attention = self.look.tg[self.observer].att * sector_factor(obs, delta.angle());
+        // Sun glare or frontal light (only in a world with a sun).
+        if let Some(s) = self.look.sun { attention *= crate::sun_factor(s, delta * (1.0 / range.max(1e-9)), k::SUN_GLARE_EYE.v()); }
         let rate = (80.0 * angular_width * b.light).min(5.0) * attention;
         if fails(pair_draw(self.key, id), rate * self.look.sched.since[self.observer]) { return true }
         let velocity = motion * (1.0 / SAMPLE_COUNT as f64);

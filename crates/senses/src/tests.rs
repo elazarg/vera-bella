@@ -1306,3 +1306,47 @@ fn smoke_hides_a_distant_man_before_a_near_one() {
     // clear air: always
     assert!(seen(Posture::Prone, 1200.0, 1.0));
 }
+
+/// Sun glare (`sun_factor`, k::SUN_GLARE_EYE): looking straight at a sun 5° up loses ~55 % of
+/// detection, nothing with the sun high or set; a low sun behind the observer helps a little.
+#[test]
+fn sun_factor_shape() {
+    use rb_core::V3;
+    let el = |deg: f64, az: V2| { let e = deg.to_radians(); V3::new(az.x * e.cos(), az.y * e.cos(), e.sin()) };
+    let g = crate::params::SUN_GLARE_EYE.v();
+    let into = crate::sun_factor(el(5.0, V2::new(0.0, 1.0)), V2::new(0.0, 1.0), g);
+    assert!((into - (1.0 - g * 0.778)).abs() < 0.01, "{into}");
+    assert!(crate::sun_factor(el(60.0, V2::new(0.0, 1.0)), V2::new(0.0, 1.0), g) > 0.999);
+    assert_eq!(crate::sun_factor(el(-3.0, V2::new(0.0, 1.0)), V2::new(0.0, 1.0), g), 1.0);
+    let side = crate::sun_factor(el(5.0, V2::new(1.0, 0.0)), V2::new(0.0, 1.0), g);
+    assert!((side - 1.0).abs() < 1e-9, "{side}");
+    let behind = crate::sun_factor(el(5.0, V2::new(0.0, -1.0)), V2::new(0.0, 1.0), g);
+    assert!(behind > 1.1 && behind < 1.0 + crate::params::SUN_FRONT_LIT.v() + 1e-9, "{behind}");
+    let periscope = crate::sun_factor(el(5.0, V2::new(0.0, 1.0)), V2::new(0.0, 1.0), crate::params::SUN_GLARE_BUTTONED.v());
+    assert!(periscope > into && periscope < 1.0);
+}
+
+/// A walking man at 300 m east of the observer, a low evening sun (Golan, 9 October 1973,
+/// 17:00, ~7° up) turned on the map to stand east (into the observer's eyes) or west (behind
+/// him): found later into the sun, a little sooner with it behind; no sun is as before.
+/// Common random numbers per pair: each seed's time is monotone in the hazard.
+#[test]
+fn low_sun_glare_delays_detection() {
+    let base = rb_core::sun::Sun::new(33.16, 35.79, 1973, 10, 9, 17.0, 2.0, 0.0);
+    let az = base.at(0.0).az_deg;
+    let el = base.at(0.0).el_deg;
+    assert!(el > 3.0 && el < 12.0, "{el}");
+    let run = |sun: Option<rb_core::sun::Sun>| median((0..200).map(|seed| {
+        let mut w = pair(seed, 300.0, Posture::Standing);
+        w.persons[1].vel = V2::new(0.0, 1.4);
+        w.persons[1].pace = Pace::Walk;
+        w.light.sun = sun;
+        detect_time(w, 120.0, |_| {})
+    }).collect());
+    let none = run(None);
+    let into = run(Some(rb_core::sun::Sun { north_deg: 90.0 - az, ..base }));
+    let behind = run(Some(rb_core::sun::Sun { north_deg: 270.0 - az, ..base }));
+    println!("median detection: no sun {none} s, into the sun {into} s, sun behind {behind} s");
+    assert!(into >= 1.4 * none, "{into} vs {none}");
+    assert!(behind <= none, "{behind} vs {none}");
+}
