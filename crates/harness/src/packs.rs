@@ -38,6 +38,8 @@ const P1944: PackFiles = &[
     ("terrain/kommerscheidt.toml", include_str!("../../../data/eras/1944/terrain/kommerscheidt.toml")),
     ("scenarios/lanzerath-real.toml", include_str!("../../../data/eras/1944/scenarios/lanzerath-real.toml")),
     ("terrain/lanzerath.toml", include_str!("../../../data/eras/1944/terrain/lanzerath.toml")),
+("scenarios/brecourt-real.toml", include_str!("../../../data/eras/1944/scenarios/brecourt-real.toml")),
+("terrain/brecourt-real.toml", include_str!("../../../data/eras/1944/terrain/brecourt-real.toml")),
     ("scenarios/hedgerow-company.toml", include_str!("../../../data/eras/1944/scenarios/hedgerow-company.toml")),
     ("scenarios/drill-atgun-column.toml", include_str!("../../../data/eras/1944/scenarios/drill-atgun-column.toml")),
     ("scenarios/drill-atgun-assault.toml", include_str!("../../../data/eras/1944/scenarios/drill-atgun-assault.toml")),
@@ -104,6 +106,7 @@ const P1973: PackFiles = &[
     ("validation.toml", include_str!("../../../data/eras/1973/validation.toml")),
     ("scenarios/valley-of-tears.toml", include_str!("../../../data/eras/1973/scenarios/valley-of-tears.toml")),
     ("terrain/valley-of-tears.toml", include_str!("../../../data/eras/1973/terrain/valley-of-tears.toml")),
+("scenarios/valley-of-tears-crisis.toml", include_str!("../../../data/eras/1973/scenarios/valley-of-tears-crisis.toml")),
 ];
 
 const P1863: PackFiles = &[

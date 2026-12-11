@@ -474,3 +474,56 @@ lo = 0.0
 hi = 6.0
 source = "Omaha Beachhead p. 62: 'Company C had taken only half-a-dozen casualties after leaving the sea wall' (the company, ~180); p. 61: Lambert killed at the wire, the first man through the gap shot down; a platoon's share ~1-2. The road/marsh split is the C/116th interview's, not the book's"
 grade = "B"
+
+# brecourt-real (docs/39 §8, agent G3): Brécourt laid out from the sources, on the real ground, run
+# 90 min (09:00-10:30). The four audited bands of `brecourt` (docs/38 §3.4) under the new name,
+# then the sourced quantities no band used (docs/38 §8). Frozen before the first run.
+[[run_limit]]
+scenario = "brecourt-real"
+limit_s = 5400
+source = "docs/39 §4: [BT]'s reconstruction: the base of fire and the approach to 09:00, guns 1-3 by Winters' group 09:05-10:00, Speirs at gun 4 10:00-10:30, the withdrawal from 10:30; the run is 09:00-10:30"
+
+[[band]]
+scenario = "brecourt-real"
+metric = "attacker_wins"
+label = "brecourt-real: two or more guns destroyed by Winters' group"
+lo = 0.5
+hi = 1.0
+source = "docs/39 §4, §6.6: two guns by Winters' party in the DSC citation (1 Jul 1944), three in the later accounts (Ambrose, Winters 2006, the Utah Beach Museum); the outcome is 'taken' with two or more destroyed at 90 min"
+grade = "C"
+
+[[band]]
+scenario = "brecourt-real"
+metric = "attacker_incapacitated"
+label = "brecourt-real: US incapacitated (of 13)"
+lo = 1.0
+hi = 5.0
+source = "as brecourt (docs/38 §3.4, docs/39 §5): Winters' group: Halls and Hill killed, Wynn wounded; Winters 2004 'the loss of only one man'; Speirs' party left out"
+grade = "C"
+
+[[band]]
+scenario = "brecourt-real"
+metric = "defender_incapacitated"
+label = "brecourt-real: German incapacitated (of 55)"
+lo = 15.0
+hi = 40.0
+source = "as brecourt (docs/38 §3.4): 15 (Ambrose and Winters as cited; mvtdday) or 20 (Wikipedia; beachesofnormandy) killed and 12 prisoners, of ~50-60, gun 4's share included"
+grade = "D"
+
+[[band]]
+scenario = "brecourt-real"
+metric = "defender_attacker_losses"
+label = "brecourt-real: defender/attacker losses"
+lo = 2.0
+hi = 15.0
+source = "as brecourt (docs/38 §3.4): 27-32 : 6 with Speirs; without him ~20-28 : 1-3"
+grade = "C"
+
+[[band]]
+scenario = "brecourt-real"
+metric = "prisoners_taken"
+label = "brecourt-real: Germans who gave themselves up"
+lo = 3.0
+hi = 12.0
+source = "docs/39 §5: 12 prisoners for the whole action, Speirs' party at gun 4 included (after Ambrose and Winters as cited); Winters' group's share not known (D) (band audit B2, docs/38 §11, docs/panel/bands-proposed-2.toml, applied after the first result: 4-15 -> 3-12: a top above the attested total of 12 is not from the source)"
+grade = "D"

@@ -72,7 +72,9 @@
 # leFH crew and its share of the battery's men), two MG 42 teams of 3 at the guns and one at the
 # manor, a battery HQ of 6 in the dugout. (a) No section tactics: each crew is written out with a
 # `defend` order at its own gun and no squad table, so no fire and movement or counter-attack
-# drill is given them; (b) crews at their guns: four men in each bay, six in the trench beside it;
+# drill is given them; (b) crews at their guns: four men in each bay, six in the trench beside it
+#   (the four in the bay 2.5 m either side of the barrel's line, at the trunnion and 1.5 m behind:
+#   corrected after the first result, docs/39 §8.4, where they stood inside the gun's 6 x 2 m hull);
 # (c) fewer weapons than infantry: the pack has no pistol and a man must carry a catalogue
 # weapon (a format and catalogue lack), so every gunner holds a Kar 98k with 45 rounds and 1
 # grenade, the gun commanders an MP 40 and 2 (an infantry rifleman of the pack: 60 rounds, 3);
@@ -2495,28 +2497,28 @@ role = "SquadLeader"
 weapon = "MP 40"
 spare = 96
 grenades = 2
-at = [296.1, 293.1]
+at = [296.1, 296.3]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 45
 grenades = 1
-at = [299.1, 293.4]
+at = [299.0, 292.2]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 45
 grenades = 1
-at = [295.9, 295.1]
+at = [294.9, 295.4]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 45
 grenades = 1
-at = [298.9, 295.4]
+at = [297.7, 291.4]
 
 [[force.subunit.man]]
 role = "Rifleman"
@@ -2577,28 +2579,28 @@ role = "SquadLeader"
 weapon = "MP 40"
 spare = 96
 grenades = 2
-at = [348.3, 299.3]
+at = [348.2, 302.5]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 45
 grenades = 1
-at = [351.3, 299.7]
+at = [351.1, 298.4]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 45
 grenades = 1
-at = [348.0, 301.3]
+at = [347.0, 301.7]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 45
 grenades = 1
-at = [351.0, 301.7]
+at = [349.9, 297.6]
 
 [[force.subunit.man]]
 role = "Rifleman"
@@ -2659,28 +2661,28 @@ role = "SquadLeader"
 weapon = "MP 40"
 spare = 96
 grenades = 2
-at = [400.4, 305.5]
+at = [400.3, 308.7]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 45
 grenades = 1
-at = [403.4, 305.9]
+at = [403.2, 304.7]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 45
 grenades = 1
-at = [400.2, 307.5]
+at = [399.1, 307.9]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 45
 grenades = 1
-at = [403.2, 307.9]
+at = [402.0, 303.8]
 
 [[force.subunit.man]]
 role = "Rifleman"
@@ -2741,28 +2743,28 @@ role = "SquadLeader"
 weapon = "MP 40"
 spare = 96
 grenades = 2
-at = [452.5, 311.7]
+at = [452.5, 315.0]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 45
 grenades = 1
-at = [455.5, 312.1]
+at = [455.3, 310.9]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 45
 grenades = 1
-at = [452.3, 313.7]
+at = [451.2, 314.1]
 
 [[force.subunit.man]]
 role = "Rifleman"
 weapon = "Kar 98k"
 spare = 45
 grenades = 1
-at = [455.3, 314.1]
+at = [454.1, 310.0]
 
 [[force.subunit.man]]
 role = "Rifleman"

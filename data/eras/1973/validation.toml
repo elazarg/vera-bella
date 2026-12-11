@@ -62,3 +62,66 @@ lo = 300
 hi = 915.0
 source = "Rabinovich, The Yom Kippur War (2004), the 9th: the Syrian tanks 50-1,000 yards off (46-914 m) when the Israelis opened fire; tanks hit at 40-50 yd; a median above 914 m would put half the kills beyond the furthest tank. Herzog p. 111 (250-500 yd from the ramps) not reached; the 1.8 km of p. 79 is 6 October"
 grade = "C"
+
+# valley-of-tears-crisis (docs/34 §9, agent G3): the moment of the crisis on the ramps, 30 min
+# from ~10:15. The audited bands of `valley-of-tears` (docs/38 §6) under the new name, then the
+# close engagements of the sources (docs/38 §8). Frozen before the first run. The end rule shares
+# no count with a band (ledger S7): time, the ridge lost, or the attacker's crews broken.
+[[run_limit]]
+scenario = "valley-of-tears-crisis"
+limit_s = 1800
+source = "docs/34 §9: the crisis ~10:15 to the ramps retaken 10:30-11:00 (Kahalani, Rabinovich; tmp/VALLEY-TIMING-GEOGRAPHY.md); 30 min covers it and Ben-Hanan's strike"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+metric = "defender_holds"
+label = "Valley crisis: Israeli defence holds"
+lo = 0.75
+hi = 1.0
+source = "as valley-of-tears: Herzog (1975) pp. 112-113; Bar-Joseph; held (Rabinovich)"
+grade = "C"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+metric = "defender_vehicles_lost"
+label = "Valley crisis: Israeli tanks knocked out"
+lo = 5
+hi = 15
+source = "Kahalani (1984) p. 95: his force seven with his own tank, Yos's 'no more than fifteen'; Asher (ed.), Inside Israel's Northern Command (2016) p. 305: brigade 50-54 usable that morning, the 77th 7-8; Asher and Hammel (1987): 'just twenty operational tanks' at the end of the 9th (as cited); no 9 Oct loss total found; '7 left' is Ben-Gal's radio claim (Dunstan p. 55) (band audit B2, docs/38 §11, docs/panel/bands-proposed-2.toml, applied after the first result: source string only)"
+grade = "D"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+metric = "attacker_vehicles_lost"
+label = "Valley crisis: Syrian tanks knocked out (of 60)"
+lo = 20
+hi = 45
+source = "Ben-Hanan's 11-13 tanks credited with ~30 Syrian tanks (Dunstan 2003 p. 59; Blum 2003 p. 248); no total for 9 Oct in any source reached; mapping onto the slice's 60 (D); Herzog not reached; no end rule counts them here (ledger S7) (band audit B2, docs/38 §11, docs/panel/bands-proposed-2.toml, applied after the first result: source string only)"
+grade = "D"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+metric = "vehicle_exchange_ratio"
+label = "Valley crisis: Syrian tanks lost per Israeli tank lost"
+lo = 2.0
+hi = 6.0
+source = "as valley-of-tears (Herzog pp. 111-113; Rabinovich; D)"
+grade = "D"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+metric = "defender_kill_range_p50"
+label = "Valley crisis: median Israeli gun perforation range (m)"
+lo = 100.0
+hi = 915.0
+source = "Rabinovich (2004): Syrian tanks at 50-1,000 yd when fire opened, kills at 20, 40, 50 yd; Kahalani, The Heights of Courage (1984) p. 111; Dunstan, Osprey Golan Heights (2003) p. 55: ranges 'never exceeded 500m'; Herzog 250-500 yd from the ramps (as cited, not verified) (band audit B2, docs/38 §11, docs/panel/bands-proposed-2.toml, applied after the first result: 300 -> 100: no source puts a 300 m floor under the crisis's median)"
+grade = "C"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+metric = "defender_kill_range_p10"
+label = "Valley crisis: 10th percentile of Israeli perforation ranges (m)"
+lo = 0
+hi = 300
+source = "Rabinovich (2004): the closest Syrian tanks fifty yards off; Ben-Hanan's T-55 at fifty yards, a tank set ablaze at forty: kills inside 300 m (a tenth of them at least; the share is D)"
+grade = "D"
