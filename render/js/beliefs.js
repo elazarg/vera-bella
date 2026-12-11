@@ -23,7 +23,7 @@ const compass = deg => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][((Math.round
 function decodeBeliefs(M, d) {
   M.bel = null;
   if (!d.fbel && !d.ebel && !d.sightings) return;
-  const np = M.np, B = { fb: Float64Array.from(d.fbel || []), eb: Float64Array.from(d.ebel || []), fi: [], ei: [], si: [], tDown: new Float64Array(np).fill(Infinity) };
+  const np = M.np, B = { leadersOnly: d.fbel_of === 'leaders', fb: Float64Array.from(d.fbel || []), eb: Float64Array.from(d.ebel || []), fi: [], ei: [], si: [], tDown: new Float64Array(np).fill(Infinity) };
   for (let h = 0; h < np; h++) { B.fi.push([]); B.ei.push([]); B.si.push([]); }
   for (let k = 0; k < B.fb.length; k += 7) { const h = B.fb[k + 1]; if (h >= 0 && h < np) B.fi[h].push(k); }
   for (let k = 0; k < B.eb.length; k += 8) { const h = B.eb[k + 1]; if (h >= 0 && h < np) B.ei[h].push(k); }
@@ -56,10 +56,14 @@ const fade = age => age <= 0 ? 1 : 0.3 + 0.7 * Math.exp(-age / 90);
 function beliefView() {
   if (!BV.on || !M?.bel || Selection.id < 0) return null;
   const h = Selection.id, t = tNow, tb = Math.min(t, M.bel.tDown[h]), C = stateOf(h, tb), np = M.np;
+  // a thinned (gallery) replay keeps only leaders' comrade marks: a private's comrades are drawn
+  // as they are (NaN: frame.js keeps the true place)
+  const side = M.persons[h].side, comradesTrue = M.bel.leadersOnly && !M.persons[h].leader;
   return {
-    h, t: tb,
+    h, t: tb, comradesTrue,
     of(i) {
       if (i === h) return null;
+      if (comradesTrue && M.persons[i].side === side) return [NaN, NaN, 1, 0];
       const f = C.f.get(i);
       if (f) { if (f.k & 4) { const s = trueAt(i, tb); return [s.x, s.y, 1, 0]; } return [f.x, f.y, fade(t - f.at), t - f.at]; }
       const e = C.e.get(i);
@@ -78,7 +82,7 @@ function beliefRows(i, t) {
   for (const [who, f] of C.f) { if (M.persons[who]?.side !== side) continue; n++; const age = f.k & 4 ? 0 : t - f.at; if (age < FRESH_S) fresh++; oldest = Math.max(oldest, age); }
   let live = 0, old = 0, heard = 0;
   for (const [, e] of C.e) { if (e.k & 1) live++; else if (e.k & 2) heard++; else old++; }
-  const rows = [['Comrades known', `${fresh} of ${mates} fresh (<${FRESH_S} s), ${n} marked${n ? `; oldest mark ${fmtT(oldest)}` : ''}`, n < mates / 2 ? 'warn' : ''],
+  const rows = [M.bel.leadersOnly && !M.persons[i].leader ? ['Comrades known', 'not recorded (thinned replay: leaders only)', ''] : ['Comrades known', `${fresh} of ${mates} fresh (<${FRESH_S} s), ${n} marked${n ? `; oldest mark ${fmtT(oldest)}` : ''}`, n < mates / 2 ? 'warn' : ''],
     ['Enemy known', `${live} in sight or just seen, ${old} remembered, ${heard} heard only`]];
   if (C.s.size) {
     rows.push(['Reports held', `${C.s.size} witness${C.s.size > 1 ? 'es' : ''}`, 'lead']);
@@ -103,6 +107,7 @@ function drawBeliefOverlay(og) {
     if (i === h) continue;
     const b = V.of(i); if (!b) continue;
     if (M.persons[i].side === side) nf++; else ne++;
+    if (b[0] !== b[0]) continue; // drawn as he is
     const s = trueAt(i, t), [bx, by] = scr(b[0], b[1]), [tx, ty] = scr(s.x, s.y);
     if (Math.hypot(tx - bx, ty - by) < 3) continue;
     if ((bx < -40 && tx < -40) || (bx > W + 40 && tx > W + 40) || (by < -40 && ty < -40) || (by > H + 40 && ty > H + 40)) continue;
@@ -134,11 +139,11 @@ function drawBeliefOverlay(og) {
   }
   // banner
   const P = M.persons[h], down = M.bel.tDown[h] <= t;
-  const txt = `AS ${P.name.toUpperCase()} BELIEVES${down ? ` (down since ${fmtT(M.bel.tDown[h])})` : ''} · ${nf} comrades, ${ne} enemy marked · B: the truth`;
+  const txt = `AS ${P.name.toUpperCase()} BELIEVES${down ? ` (down since ${fmtT(M.bel.tDown[h])})` : ''} · ${V.comradesTrue ? 'comrades as they are (not recorded for him)' : nf + ' comrades'}, ${ne} enemy marked · B: the truth`;
   og.font = '11px "Courier New", monospace'; const w = og.measureText(txt).width + 16;
-  const by = H - 104; // above the bar, clear of the title and tally plates
-  og.fillStyle = 'rgba(24,22,17,.88)'; og.fillRect(W / 2 - w / 2, by, w, 20); og.strokeStyle = SIDE_CSS(side, 0.9); og.strokeRect(W / 2 - w / 2 + 0.5, by + 0.5, w - 1, 19);
-  og.fillStyle = '#ece3cc'; og.fillText(txt, W / 2, by + 14);
+  const by = H - 104, bx = Math.max(W / 2, 484 + w / 2); // above the bar, right of the feed (ui.js ticker)
+  og.fillStyle = 'rgba(24,22,17,.88)'; og.fillRect(bx - w / 2, by, w, 20); og.strokeStyle = SIDE_CSS(side, 0.9); og.strokeRect(bx - w / 2 + 0.5, by + 0.5, w - 1, 19);
+  og.fillStyle = '#ece3cc'; og.fillText(txt, bx, by + 14);
   og.restore();
 }
 

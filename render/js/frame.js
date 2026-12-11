@@ -60,7 +60,7 @@ function buildFrame() {
     const P = M.persons[i]; personAt(M, i, s0, s1, fr, st);
     if (hasVeh && aboardAt(i, t)) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } // inside a vehicle (drawn with it)
     let bfade = 1;
-    if (bv && i !== bv.h) { const b = bv.of(i); if (!b) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } st.x = b[0]; st.y = b[1]; bfade = b[2]; }
+    if (bv && i !== bv.h) { const b = bv.of(i); if (!b) { M.screen[i * 3] = NaN; M.screen[i * 3 + 1] = NaN; continue; } if (b[0] === b[0]) { st.x = b[0]; st.y = b[1]; } bfade = b[2]; }
     const z = groundZ(st.x, st.y);
     let anim;
     const down = st.status >= 2;
