@@ -662,20 +662,23 @@ function buildLook() {
   const nS = Math.max(M.meta.sides?.length || 0, 1 + M.persons.reduce((m, p) => Math.max(m, p.side), 0));
   const styles = sideStyles(era, M.meta.sides || [], nS);
   const slots = [], key = new Map(), pslot = new Int16Array(M.np);
+  // 1863: a carbine (cavalry) is shorter than the rifle-musket and takes no bayonet: its own slot
+  const carbine = p => era === '1863' && wkind(p.wclass) === 0 && /carbine/i.test(`${p.weapon} ${p.wclass}`);
+  const weap = (kind, carb) => carb ? { kind, len: 0.99, bay: 0, carry: E.carry } : { kind, len: E.longLen, bay: kind === 0 ? E.bayonet : 0, carry: E.carry };
   M.persons.forEach((p, i) => {
-    const kind = wkind(p.wclass), k = p.side * 4 + kind;
-    if (!key.has(k)) { key.set(k, slots.length); slots.push({ side: p.side, S: styles[p.side], W: { kind, len: E.longLen, bay: kind === 0 ? E.bayonet : 0, carry: E.carry } }); }
+    const kind = wkind(p.wclass), carb = carbine(p), k = p.side * 8 + kind + (carb ? 4 : 0);
+    if (!key.has(k)) { key.set(k, slots.length); slots.push({ side: p.side, S: styles[p.side], W: weap(kind, carb) }); }
     pslot[i] = key.get(k);
   });
   // 3D figure slots (figures.js): side uniform, or tank crew dress for men of a vehicle crew, × weapon
   const crew = new Set(); for (const v of M.platforms || []) for (const c of v.crew || []) if (c[1] >= 0) crew.add(c[1]);
   const fslots = [], fkey = new Map(), fslot = new Int16Array(M.np), crewSlot = [];
-  const slotFor = (side, kind, isCrew) => {
-    const k = `${isCrew ? 'c' : 's'}${side}|${kind}`;
-    if (!fkey.has(k)) { fkey.set(k, fslots.length); fslots.push({ side, crew: isCrew, S: isCrew ? { ...styles[side], ...CREW_DRESS[side === 1 ? 1 : 0] } : styles[side], W: { kind, len: E.longLen, bay: kind === 0 ? E.bayonet : 0, carry: E.carry } }); }
+  const slotFor = (side, kind, isCrew, carb = false) => {
+    const k = `${isCrew ? 'c' : 's'}${side}|${kind}${carb ? 'c' : ''}`;
+    if (!fkey.has(k)) { fkey.set(k, fslots.length); fslots.push({ side, crew: isCrew, S: isCrew ? { ...styles[side], ...CREW_DRESS[side === 1 ? 1 : 0] } : styles[side], W: weap(kind, carb) }); }
     return fkey.get(k);
   };
-  M.persons.forEach((p, i) => { fslot[i] = slotFor(p.side, wkind(p.wclass), crew.has(i)); });
+  M.persons.forEach((p, i) => { fslot[i] = slotFor(p.side, wkind(p.wclass), crew.has(i), carbine(p)); });
   for (const v of M.platforms || []) if (crewSlot[v.side] === undefined) crewSlot[v.side] = slotFor(v.side, 3, true);
   setupFigures(fslots, era, M.np);
   return { era, E, styles, slots, pslot, fslot, crewSlot };

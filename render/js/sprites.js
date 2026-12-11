@@ -200,7 +200,8 @@ function drawFigure(g, ox, oy, S, W, anim, facingIdx) {
   seg(lerp3(P.chest, P.head, 0.25), neckTop, 0.1, 0.09, skin, 'neck');
   seg(lerp3(P.chest, P.head, 0.12), lerp3(P.chest, P.head, 0.3), across(0.16, 0.13), 0.11, rgbK(S.jacket, 0.85), 'collar', -0.004);
   // pack (and blanket roll) on the back, haversack and canteen at the hip
-  if (!P.dead && !P.hurt) {
+  const hop = !!S.shield; // a hoplite (classical era): spear and round shield, no pack
+  if (!P.dead && !P.hurt && !hop) {
     if (P.chest[2] > 0.5) {
       seg([P.chest[0] - 0.15, 0, P.chest[2] - 0.02], [P.chest[0] - 0.15, 0, P.chest[2] - 0.27], across(0.3, 0.16), across(0.28, 0.15), pack, 'pack');
       if (S.roll) seg([P.chest[0] - 0.17, 0.17, P.chest[2] + 0.04], [P.chest[0] - 0.17, -0.17, P.chest[2] + 0.04], 0.1, 0.1, S.roll, 'pack');
@@ -225,10 +226,21 @@ function drawFigure(g, ox, oy, S, W, anim, facingIdx) {
       mag(0.36, 0.13, 0.06, rgbK(steel, 0.85));
     } else if (W.kind === 2) {
       seg(b, at(0.32), 0.06, 0.045, wood, 'gun'); seg(at(0.3), m, 0.055, 0.04, steel, 'gun'); mag(0.55, 0.17, 0.035, rgbK(steel, 0.8));
+    } else if (hop) { // spear: ash shaft, bronze butt-spike, iron head
+      seg(b, at(0.06), 0.03, 0.04, [150, 112, 56], 'steel'); seg(at(0.05), at(0.9), 0.04, 0.035, [150, 118, 76], 'gun'); seg(at(0.89), m, 0.06, 0.012, [150, 152, 156], 'steel');
     } else {
       seg(b, at(0.3), 0.08, 0.045, wood, 'gun'); seg(at(0.28), at(0.9), 0.045, 0.036, wood, 'gun'); seg(at(0.3), m, 0.024, 0.022, steel, 'steel', -0.002);
     }
     if (W.kind === 0 && W.bay > 0) seg(m, along(m, d, W.bay), 0.025, 0.012, [178, 182, 188], 'steel');
+  }
+  if (hop) { // the aspis, ~0.9 m across, before the left of the body (edge-on in profile); flat on the ground when he is
+    const R = 0.45, rim = [176, 128, 60];
+    if (flatBody) { const c = [P.pelvis[0], 0.45, 0.06]; seg(c, c, 2 * R, 2 * R, rim, 'shield'); seg(c, c, 1.7 * R, 1.7 * R, S.shield, 'shield', -0.001); }
+    else {
+      const c = [P.chest[0] + 0.3, 0.14, Math.max(R, P.chest[2] - 0.22)], w = across(2 * R, 0.12), half = Math.max(0, R - w / 2);
+      seg([c[0], c[1], c[2] + half], [c[0], c[1], c[2] - half], w, w, rim, 'shield', -0.004);
+      seg([c[0], c[1], c[2] + half * 0.86], [c[0], c[1], c[2] - half * 0.86], w * 0.86, w * 0.86, S.shield, 'shield', -0.005);
+    }
   }
   if (P.bipod) seg(P.bipod[0], P.bipod[1], 0.03, 0.03, [40, 40, 38], 'gun');
   if (P.nade) seg(P.nade, P.nade, 0.09, 0.09, [60, 66, 50], 'gun');
@@ -302,6 +314,20 @@ function hat(g, p, S, pr, outline) {
     ell(t, rt, rt * sp, rgb(H, 1.3), 0);
     if (front) { peak(); if (!outline) { const pl = at(0.11, 0.13); g.fillStyle = 'rgba(206,170,84,0.95)'; g.beginPath(); g.arc(pl[0], pl[1], Math.max(1, 0.03 * ppm), 0, 7); g.fill(); } }
     if (S.plume) line([at(0.07, 0.24), at(0.07, 0.33)], 0.045 * ppm, rgb(S.plume));
+  } else if (type === 'kepi') { // a low cap, its flat crown tipped forward, a leather visor
+    const b = at(0, 0.04), t = at(0.04, 0.16), rb = 0.105 * ppm, rt = 0.08 * ppm;
+    const peak = () => ell(at(0.1, 0.035), 0.07 * ppm, 0.045 * ppm * sp + 0.5, 'rgba(26,22,18,0.95)', 0);
+    if (!front) peak();
+    g.fillStyle = outline ? DARK : rgb(H, 0.95);
+    g.beginPath(); g.moveTo(b[0] - rb - e, b[1]); g.lineTo(t[0] - rt - e, t[1]); g.lineTo(t[0] + rt + e, t[1]); g.lineTo(b[0] + rb + e, b[1]); g.closePath(); g.fill();
+    ell(b, rb, rb * sp, rgb(H, 0.85), 2);
+    ell(t, rt, rt * sp, rgb(H, 1.2), 0);
+    if (front) peak();
+  } else if (type === 'corinthian') { // bronze helmet to the chin, a crest front to back
+    const q = at(0, 0.0), rx = 0.12 * ppm;
+    if (outline) ell(q, rx, 0.16 * ppm, null, 0);
+    else { const grd = g.createRadialGradient(q[0] - rx * 0.35, q[1] - rx * 0.6, 0.5, q[0], q[1], rx * 1.3); grd.addColorStop(0, rgb(H, 1.5)); grd.addColorStop(1, rgb(H, 0.8)); g.fillStyle = grd; g.beginPath(); g.ellipse(q[0], q[1], rx, 0.16 * ppm, 0, 0, 7); g.fill(); }
+    if (S.plume) line([at(-0.13, 0.12), at(0, 0.24), at(0.12, 0.14)], Math.max(1.2, 0.05 * ppm), rgb(S.plume));
   } else if (type === 'cap') {
     const b = at(0, 0.05), t = at(0, 0.11);
     if (!front) ell(at(0.1, 0.04), 0.06 * ppm, 0.04 * ppm * sp + 0.5, rgb(H, 0.7), 0);

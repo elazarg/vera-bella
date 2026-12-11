@@ -133,6 +133,9 @@ function buildFigure(S, W, era, crew = false) {
   } else if (H === 'cap') {
     B.tube(J.head, J.crown, 0.12, [[0, 0.0, 0.095, 0.11], [0, 0.07, 0.1, 0.115], [0, 0.12, 0.07, 0.08], [0, 0.13, 0, 0]], 8, helm, 7);
     B.box(J.head, J.crown, 0.12, [0, 0.0], [0, 0.015], -0.07, 0.07, -0.17, -0.08, shade(helm, 0.8), 7);
+  } else if (H === 'kepi') { // 1860s forage cap: low crown tipped forward, flat top, leather visor
+    B.tube(J.head, J.crown, 0.12, [[0, 0.01, 0, 0], [0, 0.01, 0.098, 0.108], [0, 0.09, 0.092, 0.1, 0, -0.012], [0, 0.17, 0.078, 0.085, 0, -0.035], [0, 0.17, 0, 0, 0, -0.035]], 9, helm, 7);
+    B.box(J.head, J.crown, 0.12, [0, 0.005], [0, 0.02], -0.075, 0.075, -0.17, -0.08, [0.1, 0.09, 0.08], 1); // visor
   } else if (H === 'brodie') {
     B.tube(J.head, J.crown, 0.12, [[0, 0.03, 0.2, 0.19], [0, 0.045, 0.185, 0.175], [0, 0.055, 0.115, 0.125], [0, 0.11, 0.095, 0.1], [0, 0.135, 0, 0]], 10, helm, 9);
   } else if (H === 'm35' || H === 'stahl' || H === 'adrian' || H === 'pickel') {
