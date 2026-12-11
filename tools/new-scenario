@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""tools/new-scenario: the skeleton of a new encounter: a scenario file, a band stub and a write-up stub.
+
+    python3 -I tools/new-scenario ERA_DIR NAME [--title T] [--terrain terrain/NAME.toml]
+        [--lat 39.79 --lon -77.24 --date 1863-07-02 --time 16:30 --utc-offset -5] [--size W,D]
+        [--bands-out FILE] [--writeup-out FILE] [--force]
+
+ERA_DIR is a pack directory (data/eras/1863, or a scratch copy). Writes:
+  ERA_DIR/scenarios/NAME.toml   status = "wip"; header sections (what and when, sources, ground,
+                                what is abstracted and its grade); `sun` (when --lat/--lon/--date/
+                                --time are given), [map] with height_file (with --terrain), one
+                                force per side from the pack's own tables (an organisation table,
+                                a formed body, or a unit written out with the pack's first role
+                                and weapon), and [outcome]. Valid as written: `rb check-pack
+                                ERA_DIR` accepts it (status wip), so each TODO can be filled and
+                                checked in turn.
+  NAME.bands.toml (--bands-out) [[band]] entries to append to ERA_DIR/validation.toml: the
+                                generic outcome and loss metrics, wide, with what a band needs.
+  NAME.writeup.md (--writeup-out) the write-up: sources, claims table (docs/18 §4), claim record
+                                (docs/18 §7), first result, changes after it.
+The steps around it are docs/11 "Adding an encounter".
+"""
+import argparse
+import datetime
+import glob
+import math
+import os
+import re
+import sys
+import tomllib
+
+
+def load(path):
+    try:
+        with open(path, "rb") as f:
+            return tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        sys.exit(f"new-scenario: {path}: {e}")
+
+
+def pack_facts(era):
+    pack = load(os.path.join(era, "pack.toml"))
+    sides = pack.get("sides") or []
+    if len(sides) < 2:
+        sys.exit(f"new-scenario: {era}/pack.toml: `sides` lists fewer than two armies")
+    armies, units, formed, roles = {}, [], [], []
+    for p in sorted(glob.glob(os.path.join(era, "org", "*.toml"))):
+        d = load(p)
+        for k, v in d.get("army", {}).items():
+            armies[k] = v.get("side", k)
+        for k, v in d.get("unit", {}).items():
+            units.append((k, v.get("army"), "frontage" in repr(v)))
+        for k, v in d.get("formed", {}).items():
+            formed.append((k, v.get("army")))
+        roles += list(d.get("role", {}).keys())
+    weapons = []
+    wp = os.path.join(era, "weapons.toml")
+    if os.path.exists(wp):
+        weapons = [w.get("name") for w in load(wp).get("weapon", []) if w.get("name")]
+    orders = []
+    for p in glob.glob(os.path.join(era, "scenarios", "*.toml")):
+        m = re.search(r"(?m)^order\s*=\s*(\d+)", open(p, encoding="utf-8").read())
+        if m:
+            orders.append(int(m.group(1)))
+    return pack, sides, armies, units, formed, roles, weapons, orders
+
+
+def force_for(side, armies, units, formed, roles, weapons, at, facing, toward, label):
+    side_of = lambda army: armies.get(army, army)
+    u = [x for x in units if side_of(x[1]) == side]
+    f = [x for x in formed if side_of(x[1]) == side]
+    head = f"[[force]]\nlabel = \"{label}\"   # TODO: the unit's name in the sources\n"
+    if u:
+        k, _, frontage = u[0]
+        others = ", ".join(x[0] for x in u[1:]) or "none"
+        s = head + f"unit = \"{k}\"   # an organisation table of the pack (others of this side: {others})\n"
+        if frontage:
+            s += "frontage_m = 200   # TODO: the frontage its squads share, m\n"
+        s += f"at = [{at[0]:g}, {at[1]:g}]   # TODO: where the sources put it (map metres)\nfacing = {facing}\n"
+        s += f"order = {{ task = \"{'assault' if toward else 'defend'}\"{', obj = [%g, %g]' % toward if toward else ''} }}   # TODO: the order as the sources give it (docs/11 §2.2)\n"
+        return s
+    if f:
+        k = f[0][0]
+        others = ", ".join(x[0] for x in f[1:]) or "none"
+        s = head + f"formed = \"{k}\"   # a formed body of the pack (others of this side: {others})\n"
+        s += f"at = [{at[0]:g}, {at[1]:g}]   # TODO: the front centre where the sources put it\nfacing = {facing}\n"
+        s += f"order = {{ task = \"{'assault' if toward else 'defend'}\"{', obj = [%g, %g]' % toward if toward else ''} }}   # TODO\n"
+        return s
+    role = next((r for r in ("SquadLeader", "PlatoonLeader") if r in roles), roles[0] if roles else "Rifleman")
+    weapon = weapons[0] if weapons else "TODO-weapon"
+    s = head + f"side = \"{side}\"\nname = \"{label}\"\nechelon = \"squad\"   # team | squad | platoon | company\n"
+    s += f"at = [{at[0]:g}, {at[1]:g}]   # TODO\nfacing = {facing}\n"
+    s += f"order = {{ task = \"{'assault' if toward else 'defend'}\"{', obj = [%g, %g]' % toward if toward else ''} }}   # TODO\n\n"
+    s += ("# No organisation table of this side in the pack: written out man by man (docs/11 §2.1).\n"
+          "# TODO: one [[force.man]] per man (roles: org/roles.toml; weapons: weapons.toml). Vehicles are\n"
+          "# [[platform]] entries (see data/eras/1973/scenarios/valley-of-tears.toml).\n")
+    for k in range(2):
+        s += f"[[force.man]]\nrole = \"{role}\"\nweapon = \"{weapon}\"\nspare = 60\nat = [{at[0] + 3 * k:g}, {at[1]:g}]\n\n"
+    return s
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="new-scenario", description=__doc__.split("\n")[0], epilog=__doc__.split("\n", 2)[2],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("era", help="the pack directory (data/eras/<id>, or a scratch copy)")
+    ap.add_argument("name", help="scenario name: lower-case words joined by hyphens")
+    ap.add_argument("--title", default=None)
+    ap.add_argument("--terrain", help="elevation file of the pack, relative to it (terrain/<name>.toml, from tools/dem-crop)")
+    ap.add_argument("--size", help="map W,D in metres (default: the terrain file's extent, else 1000,1000)")
+    ap.add_argument("--lat", type=float)
+    ap.add_argument("--lon", type=float)
+    ap.add_argument("--date", help="YYYY-MM-DD of the action")
+    ap.add_argument("--time", help="local clock time at t = 0, HH:MM")
+    ap.add_argument("--utc-offset", type=float, default=0.0, help="the clock's offset from UT that day, hours")
+    ap.add_argument("--north-deg", type=float, default=0.0, help="map bearing of true north (the crop's -rotation)")
+    ap.add_argument("--bands-out", help="band stub file (default NAME.bands.toml here)")
+    ap.add_argument("--writeup-out", help="write-up stub (default NAME.writeup.md here)")
+    ap.add_argument("--force", action="store_true", help="overwrite existing files")
+    a = ap.parse_args()
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a.name):
+        sys.exit("new-scenario: NAME: lower-case letters and digits, words joined by hyphens")
+    era = a.era.rstrip("/")
+    pack, sides, armies, units, formed, roles, weapons, orders = pack_facts(era)
+    out = os.path.join(era, "scenarios", a.name + ".toml")
+    bands_out = a.bands_out or f"{a.name}.bands.toml"
+    writeup_out = a.writeup_out or f"{a.name}.writeup.md"
+    for p in (out, bands_out, writeup_out):
+        if os.path.exists(p) and not a.force:
+            sys.exit(f"new-scenario: {p} exists (--force to overwrite)")
+
+    w, d = 1000.0, 1000.0
+    terrain_note = ""
+    if a.terrain:
+        tp = os.path.join(era, a.terrain)
+        if not a.terrain.startswith("terrain/"):
+            sys.exit("new-scenario: --terrain is relative to the pack and under terrain/ (terrain/<name>.toml)")
+        if not os.path.exists(tp):
+            sys.exit(f"new-scenario: {tp}: no such file (cut it with tools/dem-crop --out {tp})")
+        t = load(tp)
+        tw, td = (t["nx"] - 1) * t["cell_m"] + t["origin"][0], (t["ny"] - 1) * t["cell_m"] + t["origin"][1]
+        w, d = math.floor(tw), math.floor(td)
+        terrain_note = (f"height_file = \"{a.terrain}\"   # real elevation (docs/11 §3.1): {t.get('source', 'source not given')}\n"
+                        "# height = \"0\"                 # authored berms, ditches or ramps on top of it\n")
+    else:
+        terrain_note = ("# height_file = \"terrain/" + a.name + ".toml\"   # TODO: real elevation: python3 -I tools/dem-crop --fetch ... --out " + era + "/terrain/" + a.name + ".toml\n"
+                        "height = \"0\"                  # TODO: or a formula (docs/11 §3) if no real ground\n")
+    if a.size:
+        try:
+            w, d = (float(v) for v in a.size.split(","))
+        except ValueError:
+            sys.exit("new-scenario: --size W,D")
+    title = a.title or a.name.replace("-", " ").capitalize()
+    order = max(orders or [0]) + 10
+    s0, s1 = sides[0], sides[1]
+    if all(v is not None for v in (a.lat, a.lon, a.date, a.time)):
+        sun = (f"sun = {{ lat = {a.lat}, lon = {a.lon}, date = \"{a.date}\", time = \"{a.time}\", utc_offset_h = {a.utc_offset:g}, north_deg = {a.north_deg:g} }}"
+               "   # TODO: check the clock in force that day (summer time, local mean time before ~1880-1920)\n")
+    else:
+        sun = ("# sun = { lat = 0.0, lon = 0.0, date = \"YYYY-MM-DD\", time = \"HH:MM\", utc_offset_h = 0, north_deg = 0 }"
+               "   # TODO: the place and time (docs/11 §2.3)\n")
+    defend = (w / 2, round(d * 0.7))
+    attack = (w / 2, round(d * 0.25))
+    today = datetime.date.today().isoformat()
+
+    text = f"""# {a.name}: TODO one line: the action, the place, the date, who against whom (docs/11 "Adding an encounter").
+#
+# What and when: TODO the slice modelled (start, end, local clock), the sides and their strengths,
+# the outcome the sources give. Plausibility, not re-enactment (docs/12 §1): orders and decisions
+# come from what the men and leaders can know; no scripted results.
+#
+# Sources (docs/18 §4; grade each: A engineering, B trials/regulations read, C combat records,
+# D estimate or cited from memory): TODO [Short] Author, Title (year), pages; ... Keep one source
+# back to test the result (docs/18 §4, construction and test kept apart).
+#
+# Ground: TODO where the elevation comes from (tools/dem-crop: SRTM 30 m, surface heights, ~5-10 m
+# error), the frame (map x east, y north; [0, 0] at the crop's south-west corner), what the 30 m data
+# cannot show (walls, ledges, folds under ~30 m) and what was authored for it; land cover
+# (tools/osm-crop is modern cover, grade D: checked against period maps?).
+#
+# Abstracted (each with its grade): TODO what was left out or simplified and why (scale, units
+# left out, artillery, air, time compressed), each D unless a source says more.
+#
+# Claims table and claim record: docs/NN-{a.name}.md (TODO), frozen before the first run on {today}.
+name = "{a.name}"
+order = {order}                  # place in every list (any free number)
+status = "wip"               # "wip" until it is ready for the viewer; never "finished"
+title = "{title}"
+subtitle = "TODO place · date"
+section = "history"          # history | battle | drill | cqb | other
+group = ""                   # TODO: a sub-group within the section
+summary = "TODO one line for lists and the gallery"
+wind = [3, 0]                # TODO m/s, map frame
+{sun}
+[gallery]
+limit_s = 1800               # TODO: the slice's length
+seeds = 1
+
+[map]
+size_m = [{w:g}, {d:g}]      # within the elevation file's extent
+cell_m = 4
+relief = "open_field"
+{terrain_note}
+# TODO: land cover. tools/osm-crop writes [[map.vegetation]] and [[map.wall]] entries for the same
+# window (modern cover, grade D: review each against period maps), or write them by hand (docs/11 §2).
+
+[points]
+objective = [{defend[0]:g}, {defend[1]:g}]   # TODO
+
+# Positions: put them from the sources, then check them on the ground with tools/site (sees,
+# crest, dead-ground, profile). Facing: "north" etc. are map directions (true only at rotation 0),
+# or degrees counter-clockwise from east, or {{ toward = [x, y] }}.
+{force_for(s1, armies, units, formed, roles, weapons, defend, '"south"', None, f"TODO {s1} defender")}
+{force_for(s0, armies, units, formed, roles, weapons, attack, '"north"', defend, f"TODO {s0} attacker")}
+[outcome]
+kind = "attack"              # attack | meeting | exercise | raid (docs/11 §4)
+attacker = "{s0}"            # TODO
+objective = "objective"
+"""
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
+    print(f"wrote {out}")
+
+    bands = f"""# Bands for {a.name}: append to {era}/validation.toml once the claim record has frozen them
+# (before the first run). A band is a tripwire, not a target (docs/12 §1, docs/27 §1.5): wide, each
+# with its source and grade; several signs (outcome, losses each side, duration or a behaviour
+# rate), never one number. Never narrow a band to the model or move it to meet the model.
+# Metrics: crates/harness/src/validate/*.rs (battle.rs: outcome and losses work for any scenario).
+
+[[band]]
+metric = "defender_holds"
+scenario = "{a.name}"
+label = "the defender holds (share of runs)"
+lo = 0.0                     # TODO from the sources: e.g. 0.5-1.0 if he held; leave room for the other result
+hi = 1.0
+source = "TODO: who says so, where; how sure"
+grade = "D"
+
+[[band]]
+metric = "attacker_incapacitated"
+scenario = "{a.name}"
+label = "attacker men hit or broken, mean per run"
+lo = 0.0                     # TODO: the sources' losses at the model's scale, widened for doubt
+hi = 1000.0
+source = "TODO"
+grade = "D"
+
+[[band]]
+metric = "defender_incapacitated"
+scenario = "{a.name}"
+label = "defender men hit or broken, mean per run"
+lo = 0.0                     # TODO
+hi = 1000.0
+source = "TODO"
+grade = "D"
+"""
+    with open(bands_out, "w", encoding="utf-8") as f:
+        f.write(bands)
+    print(f"wrote {bands_out}")
+
+    writeup = f"""# {title} ({a.name})
+
+Status: wip, {today}. Pack `{pack.get('id', os.path.basename(era))}`; scenario `{out}`.
+
+## Sources
+
+| Key | Source (creator, audience, written, event) | Grade | Used for | Kept back for testing? |
+|---|---|---|---|---|
+| TODO | | | | |
+
+## Claims table (docs/18 §4)
+
+One row per claim the scenario rests on. Status: attested (a source says it), inferred (follows
+from sources), authored (an assumption; say why).
+
+| Claim | Source | Status | Competing reading | Sets in the simulation |
+|---|---|---|---|---|
+| Ground: elevation | SRTM 1" via tools/dem-crop | attested (30 m) | | `[map] height_file` |
+| Ground: land cover | TODO period map; tools/osm-crop (modern, D) | | | `[[map.vegetation]]`, `[[map.wall]]` |
+| Time and light | TODO | | | `sun`, `light` |
+| Strengths | TODO | | | forces |
+| Positions | TODO | | | `at`, checked with tools/site |
+| Orders | TODO | | | `order` |
+| Outcome | TODO | | | bands |
+
+## Claim record (docs/18 §7)
+
+- **Frozen before the first run** ({today}): the scenario file at commit TODO, the bands above,
+  the rules and numbers of the packs as they were (no change made for this encounter).
+- **Authored:** TODO (every authored claim of the table).
+- **What observation could challenge it:** TODO (which band, which behaviour in the replay).
+- **First result** (seeds 1-4, `rb validate --era {pack.get('id', '?')} --only {a.name} --runs 4`): TODO, kept
+  here unchanged whatever follows.
+- **What changed after anyone saw a result:** TODO, each change a general mechanism (docs/27 §1.2)
+  with its ledger row (docs/28), or none.
+
+## Results
+
+| State | TODO metric | TODO metric | TODO metric |
+|---|---|---|---|
+| Bands | | | |
+| First run | | | |
+"""
+    with open(writeup_out, "w", encoding="utf-8") as f:
+        f.write(writeup)
+    print(f"wrote {writeup_out}")
+    print(f"next: tools/rbq run -q -- check-pack {era}   (a scratch copy: pass its path; the repo's pack: --with {out})")
+
+
+if __name__ == "__main__":
+    main()
