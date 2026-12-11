@@ -888,3 +888,25 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   plate, mail and padding by the published tests; protection and load per body; drills
   from docs/42 §11; then Agincourt unchanged, before and after. Eleven agents in flight:
   A4, D2, E9, E11, I4, J1, N1, O1, R1, T2, V4.
+- **22:50, V4 done in 1 h 37** (`81c011b`, `1f71430`, `64f006b`, `ee1cd55`; render/SCHEMA.md).
+  A small rehearsal of the gallery with today's export (11 scenarios): 73 Easting was
+  drawn as a green 1944 field with olive boxes: now desert, with M1A1, Bradley, T-72 and
+  BMP-1 by name; the Pacific and classical packs never entered the gallery (fixed); the
+  walls drill starts 9 of 12 men off the map (the scenario's fault); the jungle patrol's
+  close camera shows only foliage (not fixed); the crisis slice ends at 64 s (to A4).
+  **Keyed tracks**: a thinned replay keeps a man's positions as keys with a stated bound
+  (0.3 m, checked on six files; state and ammunition exact); old replays still load.
+  Hougoumont 35.1 -> 15.6 MB (the viewer's memory 83 -> 14 MB), the Valley 35.3 -> 19.6 MB,
+  73 Easting 19.6 -> 14.4 MB: not yet under 10 MB (suppression changes 183,000 times at
+  Hougoumont and counts as a state; dust clouds in the Valley): next step named, not
+  built. The viewer shows the hour at the place (local mean time), a unit's state beside
+  its label (halt, recoil, rally, checked: once N1 and I4 report them through
+  `Controller::formation_state()`: told), and a scenario's "what to look for" line.
+  **The full gallery will cost about 80 minutes of wall time and 215 CPU-minutes** (69
+  replays 172 CPU-min, the wip set 40), if Hougoumont starts first. The last commit's
+  build on its final parent was not run by V4: the coordinator built HEAD (ok) and loaded
+  an old gallery replay in the new viewer (ok).
+- **22:58, the viewer published** (the coordinator): the nine viewer files V4 changed, over
+  version 1797018709-522f, now 1797029899-7369. The gallery's replays are still the
+  morning's; the new eras appear when the gallery is rebuilt at the end of the run. Ten
+  agents in flight: A4, D2, E9, E11, I4, J1, N1, O1, R1, T2.
