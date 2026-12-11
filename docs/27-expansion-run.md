@@ -1025,3 +1025,25 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   Lechaeum 390 BC, Beersheba 1917, Villers-Bocage 1944, a house-to-house fight, an
   early-firearms action). Eleven agents in flight: A4, B4, D3, E9, E11, I5, J1, N2, O1,
   R1, T2.
+- **23:33, R1 done in 8 h 13** (`3aa813d`, `468d497`, `c2ea074`; docs/11 §2.5, §6;
+  docs/09 WP 2.7; ledger S13-S16). **Every 1944 scenario but four drills is a data
+  file**: relay, relay2, march, approach, meeting, counterattack, eight CQB exercises
+  and seven drills; their Rust builders are deleted. One new construct: `load =
+  "approach"` on a force (men fight with their packs on). Identity: 18 of 18, 45 of 45
+  (state) and 63 of 63 (text) on the converted scenarios; the whole registry after the
+  format change 183 of 183 runs (6,837 CPU-s: the long job that held the local queue).
+  Not checked: the wip and held-out files (cancelled at my request to finish): to K4.
+  Still in Rust: four mixed-field drills (their ground adds a fold to stored f32
+  heights: a file's formula differs in the last place on 10 % of nodes): accepted, K4
+  converts them. No simulation code is keyed on a scenario's name. Knob found: `meeting`
+  had `walls_block` silently; eleven scenarios with walls leave it out (S13).
+- **23:33, a duplicate of the coordinator's**: the measurement of N1's last state had
+  started twice (the first start at 23:17 was running after all); the second copy was
+  stopped before any run started.
+- **Started 23:36: K4** the map reader, now that R1 has landed: walls block by default
+  (a physical fact, not a scenario's switch; before and after on the eleven scenarios
+  that leave it out); buildings with openings and loopholes, barricades of a material
+  and thickness, water with depth and a bank, a trench's width and depth, fog and
+  ambient noise as the situation; `run_on_s` on an end rule so that a pursuit can be
+  measured; the four drills left in Rust; R1's unchecked identity. Eleven agents in
+  flight: A4, B4, D3, E9, E11, I5, J1, K4, N2, O1, T2.
