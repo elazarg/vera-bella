@@ -215,3 +215,40 @@ and getting across the open sand" (p. 50), "on a front of about a hundred yards"
 at the gap after the first man through was shot; the Rangers lost "only eight men" on the same
 ground; "upwards of 600 men went off Dog White" between 0800 and 0900 (p. 92).
 
+## 7. The 1863 pack: Little Round Top, 2 July 1863 (`little-round-top-1863`, `-real`: the same six bands)
+
+Every band was written "from memory" (grade D). The primary texts were reached for this audit:
+*Official Records*, Ser. I vol. 27 pt 1 (https://archive.org/details/warofrebellion271unit):
+Chamberlain's report (No. 196, 6 July 1863, pp. 622-626), Rice's (No. 195, pp. 616-619), Barnes's
+(pp. 603-604), the return of casualties (p. 179); pt 2 (https://archive.org/details/warofrebellion272unit):
+Oates's report (No. 444, 8 Aug 1863, pp. 392-393), Campbell's for the 47th Alabama (No. 446,
+p. 395); Oates, *The War Between the Union and the Confederacy* (1905), pp. 210-226
+(https://archive.org/details/01897724.3053.emory.edu). Quotations are from the archive.org OCR,
+read by a research sub-agent; the return's table (p. 179) is garbled in the OCR and was
+rebuilt from its column sums (every column and regiment closes): check it on a page image before
+quoting it as final. Desjardin (1995) and Pfanz (1987) were not read; they are no longer needed for
+any band.
+
+The forces as modelled: 342 of the 20th Maine in the nine companies of the line; ~575 Alabamians
+(the 15th and part of the 47th).
+
+| Band | Range | Source as cited | What the source says | Grade | Verdict |
+|---|---|---|---|---|---|
+| the 20th Maine breaks | 0-0.25 | Chamberlain; Oates; Pfanz: memory | Chamberlain p. 624: "Forced from our position, we desperately recovered it"; Oates 1905: "The Twentieth Maine was driven back from this ledge, but not farther than to the next ledge." Rice: "For above half an hour the struggle was desperate ... He then ordered a charge, and repulsed the enemy at every point." | A | **sound**; the regiment gave ground locally and recovered it: a break of the whole is what the band forbids, correctly. Source string to the OR (proposed). |
+| 20th Maine killed and wounded, share | 0.18-0.42 | ~125 K, W and M of 386 (~32 %), Chamberlain 136: memory | Chamberlain p. 626: "We went into the fight with 386, all told — 358 guns." "The loss, so far as I can ascertain it, is 136 — 30 of whom were killed". Return p. 179 (1-3 July): killed 29, wounded 6 officers + 85 men, missing 5: 125. Barnes: "380 men and officers"; "30 ... killed, over 100 were wounded, but not one was taken a prisoner". Mid-fight, Chamberlain p. 624: "a third of my regiment lay just behind us, dead or badly wounded." | A | **sound**. K+W 120/386 = 0.31 (return); 136/386 = 0.35 (Chamberlain); of the 358 muskets 0.34-0.38. The return covers 1-3 July (the night advance up Big Round Top included: Barnes "1 officer mortally wounded and 1 man taken prisoner"), so the spur's own share is a hair lower. The band spans it with room for one case; only the source string and grade change (proposed). |
+| Alabamians killed, wounded and captured, share | 0.20-0.50 | 15th ~170 of ~450 (Oates's return ~161): memory | Oates's report p. 393: "Recapitulation.— Killed, 17; wounded, 54; missing, 90; total, 161" (no strength in the report). Oates 1905: "less than four hundred officers and men who made that assault"; elsewhere "Its effectives numbered about five hundred"; the 47th: "seven companies ... an aggregate of but 154 men. Only four or five of these were killed and about twenty wounded"; "at least one hundred and twenty-odd of the Forty-seventh escaped." Campbell p. 395: "About one-third of the whole number of men were killed and wounded" (his 47th, seven companies in the fight). | A (report), B-ish (Oates 1905: a participant's memoir 40 years on) | **sound**. 15th: 161 of 400-500 = 0.32-0.40; 47th: ~25-34 of 154 = 0.16-0.22 (Oates) or ~0.33 (Campbell); together ~0.29-0.36. The "~450" and "~170" of the source string have no primary basis: fix the string. |
+| Alabamians taken prisoner, share | 0.05-0.30 | ~85-100 of the 15th: memory | Oates 1905: of the 15th "the names were given of the captured without wounds, and there was a total of but eighty-four"; the report's "missing, 90" includes wounded left behind; the water detail ("two men from each of the eleven companies ... were captured, canteens and all") was lost before the fight. Chamberlain p. 625: "Four hundred prisoners ... mainly from the Fifteenth and Forty-seventh Alabama Regiments, with some of the Fourth and Fifth Texas"; Barnes: "368 prisoners"; and that night "we laid hold of 25 prisoners". | A / B | **sound**: 84-100 of ~550-650 = 0.13-0.18, inside. Chamberlain's 400 spans several regiments and the wounded; it is not a share of the modelled force. The two counts disagree by 4 to 1 and the band (to 0.30) leans toward Oates, which is right for the modelled force; say so in the source. |
+| rounds fired per man by the 20th Maine | 30-65 | "60 rounds carried, 'utterly exhausted' at the charge" (Chamberlain; memory) | Neither "sixty rounds" nor "utterly exhausted" is in the OR report. Chamberlain p. 624: "to gather ammunition from the cartridge-boxes of disabled friend or foe on the field"; "our scanty ammunition snatched from the field"; "My ammunition was soon exhausted. My men were firing their last shot and getting ready to 'club' their muskets." Barnes: "Their ammunition was exhausted; they replenished it from the cartridge-boxes of the men lying around them, whether friends or foes, but even this resource soon failed them." Rice: "their commands were out of ammunition." | A (qualitative) | **unsourced in number**: the texts say every round carried was fired and more were scavenged, but no text reached gives the load. The range (30-65) cannot be checked; its low end (30) sits oddly with "exhausted" if the men carried 40 or more. Source string to be corrected (proposed); a period load (regulations' 40 in the box, plus any issue before the fight) would fix the range. |
+| the 20th Maine charges | 0.5-1.0 | once, on the colonel's decision | Chamberlain p. 624: "It was imperative to strike before we were struck ... At that crisis, I ordered the bayonet"; "we made an extended 'right wheel'"; the men "sprang forward upon the enemy, now not 30 yards away." | A | **sound** (the 0.5 is a plausibility judgement, not a source figure; say so). |
+
+Unused sourced quantities (each a held-out check): the firing range, "within a dozen yards"
+(Chamberlain), "within 10 paces" four times (Barnes), "within a few yards" (Rice, the 44th NY and
+83rd PA); the charge launched at "not 30 yards"; Oates first saw the Union line "within forty or
+fifty steps"; the Alabamians' attacks: four (Barnes: "A second, third, and fourth time"), five
+(Oates's report: "he charged me five times" is the Union counter-charges; Oates 1905: "five times
+they rallied and charged us"); duration "for an hour the fighting was severe" (Chamberlain), "above
+half an hour" for the crisis (Rice); Oates's enfilade forced a change of front "in less than five
+minutes"; enemy in front of the 20th Maine: "One hundred and fifty ... killed and wounded", "50 of
+the enemy's dead" buried; "300 stand of arms" taken; after the charge the regiment "deployed at
+intervals of 5 paces" (Barnes); Oates's skirmish fire "two or three rounds" before his first charge.
+

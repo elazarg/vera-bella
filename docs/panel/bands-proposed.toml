@@ -135,3 +135,77 @@ grade = "A"
 quote = "Dolan: \"They attacked with three tanks ... The 57MM during this time was firing and eventually knocked out the last tank.\" Ruppenthal p. 39: \"Two German tanks attempted to exploit their success by crossing the causeway. Company A's road block covered by bazooka men stopped the attack, destroying both tanks.\""
 why = "source string only: name the disagreement"
 
+# ------------------------------------------------------------------------------------- 1863
+# Little Round Top: ranges kept; every source string moves from "memory" (D) to the Official
+# Records (A). The same entries apply to little-round-top-1863-real (bands copied).
+
+[[band]]
+pack = "1863"
+scenario = "little-round-top-1863"
+metric = "defender_breaks"
+label = "the 20th Maine breaks (share of runs)"
+old_lo = 0.0
+old_hi = 0.25
+lo = 0.0
+hi = 0.25
+source = "OR I/27/1 p. 624 (Chamberlain): driven from its position locally and recovered it ('Forced from our position, we desperately recovered it'); Rice pp. 616-619: 'repulsed the enemy at every point'. A single case: the band allows the occasional loss"
+grade = "A"
+quote = "\"Forced from our position, we desperately recovered it.\" (Chamberlain, OR I/27/1 p. 624; https://archive.org/details/warofrebellion271unit)"
+why = "source string only: from memory to the report"
+
+[[band]]
+pack = "1863"
+scenario = "little-round-top-1863"
+metric = "defender_kw_share"
+label = "20th Maine killed and wounded, share"
+old_lo = 0.18
+old_hi = 0.42
+lo = 0.18
+hi = 0.42
+source = "OR I/27/1 p. 626 (Chamberlain): 386 all told, 358 guns; loss 136, 30 killed; return p. 179 (1-3 July): 29 killed, 91 wounded, 5 missing: K+W 120/386 = 0.31, 136/386 = 0.35"
+grade = "A"
+quote = "\"We went into the fight with 386, all told — 358 guns.\" \"The loss, so far as I can ascertain it, is 136 — 30 of whom were killed\" (OR I/27/1 p. 626)"
+why = "source string only"
+
+[[band]]
+pack = "1863"
+scenario = "little-round-top-1863"
+metric = "attacker_kwc_share"
+label = "Alabamians killed, wounded and captured, share"
+old_lo = 0.20
+old_hi = 0.50
+lo = 0.20
+hi = 0.50
+source = "Oates's report, OR I/27/2 p. 393: 15th Alabama killed 17, wounded 54, missing 90, total 161, of 'less than four hundred' to 'about five hundred' (Oates 1905): 0.32-0.40; 47th, seven companies, 154 men, ~25-34 lost (Oates 1905) or 'about one-third' K+W (Campbell, p. 395); together ~0.29-0.36"
+grade = "A"
+quote = "\"Recapitulation.— Killed, 17; wounded, 54; missing, 90; total, 161.\" (OR I/27/2 p. 393; https://archive.org/details/warofrebellion272unit)"
+why = "source string only: the '~450' and '~170' have no primary basis"
+
+[[band]]
+pack = "1863"
+scenario = "little-round-top-1863"
+metric = "attacker_prisoner_share"
+label = "Alabamians taken prisoner, share"
+old_lo = 0.05
+old_hi = 0.30
+lo = 0.05
+hi = 0.30
+source = "Oates 1905: 84 of the 15th captured unwounded (muster rolls); report's 90 missing include wounded left; of ~550-650 in the fight: 0.13-0.18. Chamberlain (OR I/27/1 p. 625) claims 400, Barnes 368, from several regiments including Texans and the wounded"
+grade = "A"
+quote = "Oates 1905: \"the names were given of the captured without wounds, and there was a total of but eighty-four.\" Chamberlain p. 625: \"Four hundred prisoners ... mainly from the Fifteenth and Forty-seventh Alabama Regiments, with some of the Fourth and Fifth Texas.\""
+why = "source string only: name the disagreement"
+
+[[band]]
+pack = "1863"
+scenario = "little-round-top-1863"
+metric = "defender_rounds_per_man"
+label = "rounds fired by the 20th Maine, per man"
+old_lo = 30.0
+old_hi = 65.0
+lo = 30.0
+hi = 65.0
+source = "OR I/27/1 p. 624 (Chamberlain): ammunition gathered 'from the cartridge-boxes of disabled friend or foe', then 'soon exhausted ... firing their last shot'; Barnes: 'even this resource soon failed them'. The load carried is not in the reports ('sixty rounds' and 'utterly exhausted' are not in the OR text): range unsourced (D)"
+grade = "D"
+quote = "\"My ammunition was soon exhausted. My men were firing their last shot and getting ready to 'club' their muskets.\" (OR I/27/1 p. 624)"
+why = "source string only: the quoted words are not in the report; the number stays an estimate"
+
