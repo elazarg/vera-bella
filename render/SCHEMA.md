@@ -333,6 +333,7 @@ older grouping, kept for viewers that predate `section`.
 | entry key | meaning |
 |---|---|
 | `file` | replay file name, relative to the manifest |
+| `parts` | optional: the replay's bytes split over these files (relative to the manifest, in order), for hosts that cap a file's size; a reader fetches and joins them instead of `file` |
 | `scenario`, `description` | scenario name and its one-line summary from the registry |
 | `kind` | one of `kinds` |
 | `title`, `subtitle` | the scenario's short title and its place/date line (`subtitle` may be empty) |

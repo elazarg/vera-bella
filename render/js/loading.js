@@ -71,13 +71,21 @@ function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel
 let inflight = null;
 class Superseded extends Error {}
 const current = token => { if (token !== loadToken) throw new Superseded('superseded'); };
+// A gallery entry may list `parts` (render/SCHEMA.md, "Gallery manifest"): the replay's bytes in
+// several files next to the manifest, for hosts that cap a file's size; they are fetched in order
+// and joined.
 async function fetchReplay(url, label, token, signal) {
-  const r = await fetch(url, { signal }); current(token); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(); let got = 0; const parts = [];
-  for (;;) {
-    const { done, value } = await rd.read();
-    if (token !== loadToken) { rd.cancel().catch(() => {}); throw new Superseded('superseded'); }
-    if (done) break; parts.push(value); got += value.length; status(`Loading ${label}… ${(got / 1048576).toFixed(1)}${total ? ' / ' + (total / 1048576).toFixed(1) : ''} MB`);
+  const e = GAL.entries.find(x => sameURL(x.src, url)), dir = url.slice(0, url.lastIndexOf('/') + 1);
+  const urls = Array.isArray(e?.parts) && e.parts.length ? e.parts.map(p => dir + p) : [url];
+  const parts = []; let got = 0;
+  for (const u of urls) {
+    const r = await fetch(u, { signal }); current(token); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`);
+    const total = urls.length > 1 ? e.bytes || 0 : +r.headers.get('content-length') || 0, rd = r.body.getReader();
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (token !== loadToken) { rd.cancel().catch(() => {}); throw new Superseded('superseded'); }
+      if (done) break; parts.push(value); got += value.length; status(`Loading ${label}… ${(got / 1048576).toFixed(1)}${total ? ' / ' + (total / 1048576).toFixed(1) : ''} MB`);
+    }
   }
   const text = await textOf(new Blob(parts)); current(token);
   return JSON.parse(text);
