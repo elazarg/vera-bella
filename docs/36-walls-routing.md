@@ -202,7 +202,55 @@ What a building needs beyond walls, and where each would live:
 
 ## 6. `walls_block` everywhere: the panel
 
-PLACEHOLDER
+**Where the switch lives.** `[map] walls_block` in a data scenario (rb-data `scenario.rs`
+`MapDef::walls_block`, default false) copied to `TerrainRules::walls_block` by rb-sim
+`scenario_data::terrain`; Rust-built scenarios get `TerrainRules::default()` (off). The readers:
+kernel `walls_block()` (movement, only if the map has walls), `fidelity` (refine at a wall, only
+with walls), rb-doctrine `close_order::pass_by_files` and `individual` (the assault lane short of a
+wall); none does anything on a map without walls. The scratch build forced it on in
+`Terrain::index_walls` (called by `Sim::new` for every scenario): commit 0897c5f, not on main.
+
+**The panel** (`tools/panel run --rev 0897c5f --runs 4`, every ready battle and banded drill;
+67.6 CPU-min; against the same base without the flip, 223d1aa, for the scenarios with walls,
+`tools/panel run --rev 223d1aa --only ...`; the four Napoleonic jobs without walls or already
+on were cancelled to save time, being identical by construction). **No band changed state.**
+What moved:
+
+| Scenario | walls_block before | Why it moved | Values (base → walls everywhere) |
+|---|---|---|---|
+| singling | on | the routing fix (154 walls, the village houses unclimbable): men get round the houses | US mediums lost 5.00 → 4.00 (MISS both, band 0-2), US incap 19.75 → 15.75, Germans gave up 6.25 → 10.00, German incap 35.5 → 43.0 |
+| kommerscheidt | on | routing fix (houses) | German tanks lost 1.50 → 1.00 (band 1-5), US incap 29.8 → 28.8 |
+| la-fiere | on | routing fix | US incap 8.8 → 7.0, German 28.2 → 34.0, French tanks lost 2.25 → 2.00 |
+| omaha-dog-white | **off** | the flip: its one wall (the sea wall) now blocks and is climbed | half the platoon at the bluff 989 → 651 s (band 600-1800), platoon incap 10.75 → 9.25 (MISS both, band 0-6), mines 0 → 0.25 |
+| approach | **off** | the flip (2 walls) | attacker incap 0 → 0.2 |
+| hedgerow, bocage, counterattack, meeting, lanzerath, brecourt, valley-of-tears | on | identical (walls all climbable, or no man meets an unclimbable one) | — |
+| maida, quatre-bras, the cavalry and square drills, raid-1916, the wire and mine drills, relay, march | off, no walls | identical by construction | — |
+
+**hougoumont-1815-wall** (walls_block on; 8 seeds, `validate --only hougoumont-1815-wall --runs
+8`, base 2102b58 against the routing fix): all four bands met before and after: French into the
+garden 0.00 → 0.00 (0-0.10), sustained melee 0.00 → 0.00 (0-0.20), attacker killed and wounded
+share 0.38 → 0.38 (0.05-0.40), loss ratio 9.10 → 8.82 (2-30); attacker incapacitated 121.8 →
+126.4, defender 17.8 → 19.0. The château's corners and the junction of the garden wall with it
+are areas now (brick 2.3 m and 6 m, unclimbable); the runs diverge, the outcome does not.
+
+**Little Round Top** (129 stone walls and ledges, walls_block off: the largest case the flip
+touches; not a panel battle): see the addendum below.
+
+**Not traced** (time): why Omaha's platoon reaches the bluff ~5 minutes sooner with its sea wall
+blocking. Candidates: men stopped "at the wall" behind it (NEAR_M) instead of lying in front,
+or the assault lane rule (`individual::wall_short_of`) now active. A trace of seed 1 is the next
+step before the flip.
+
+**Recommendation.** Make `walls_block` the default (true when absent) for data scenarios and
+`TerrainRules::default()`, keeping the key so a scenario can still say false for a reason it
+states: the one change is in rb-data `scenario.rs` (`unwrap_or(false)` → `unwrap_or(true)`) and
+rb-core `TerrainRules` (a hand-written `Default`): R1's and the core's owners. Before that: the
+Omaha trace above, and Little Round Top. `walls_damage`: HE bursts, AP shot and hulls pushing
+through lower or bring down wall spans (rb-effects `structures`; on in la-fiere, singling,
+kommerscheidt(-real), drill-tank-he). Nothing found depends on it being off; with walls
+blocking, a breach is a passage at once (the graph is rebuilt on the map version). It should
+become the default with `walls_block`, measured the same way (every scenario with HE and walls:
+the 1944 battles, the Golan, 73 Easting).
 
 ## 7. Cost
 
