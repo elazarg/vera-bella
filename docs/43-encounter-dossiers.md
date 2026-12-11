@@ -3424,3 +3424,40 @@ the dead in a blown house.
   ADB006686 "Breaching Walls in Urban Warfare" (1975: found, not opened); the canada.ca copies
   of R165 and Nicholson (canada.ca did not answer from this host; the Wayback copies were used);
   German KTB (only via Nicholson); period town plan and air photographs.
+
+## 13. Ranking, second pass: cheapest to build against most tested (agent B4)
+
+This replaces §7 as the ranking of what to build next; §7 is kept as B3 wrote it. Of B3's six, four
+have since been built and run held out (§5 Goose Green, docs/44; §1 Rorke's Drift, docs/45; §2
+Agincourt, docs/46; §3 Haukila, docs/48), §6 Long Tan is set aside (docs/27 §7, 22:33), and §4 the
+Waal is not built. They are not ranked again; what they found missing is what sheets §19-§23 of
+docs/42 and dossiers §8-§12 were chosen to test. Same measure as §7: cost is what must exist before
+a first run tests the rules and not a stand-in; test is how many rules built today the encounter
+exercises held out, and how good its numbers are. Bands: `docs/panel/claims-next.toml`, all
+`role = "held_out"`.
+
+| rank | encounter | pack (base) | bands | builds today with | needs first | record | what it tests that nothing else does |
+|---|---|---|---|---|---|---|---|
+| 1 | §10 Bénouville canal bridge, 00:16-02:30 | 1944 (itself) | 15 | every 1944 weapon; the senses rules by night (moon 99 %, flares); tanks | gliders as a start state (men landing stunned at a time and place); the PIAT as a sourced weapon row (only in `drafts/`); water with one bridge (or the canal as a no-go strip); a garrison's alert state (docs/42 §3) | **A** for the outline and the clock (2 Ox & Bucks war diary), B (Ellis, *By Air to Battle*); German losses D; the vehicle disputed | surprise and hearing at night with a held-out time to take the bridge (300-900 s); command passing on under fire (all three platoon commanders hit early; I5, docs/42 §21); a launcher against a vehicle at ~30 yd; a small garrison giving itself up (docs/42 §20) |
+| 2 | §8 Lechaeum, 390 BC | 390bc (classical) | 12 | hoplite, close order, culmination (N1), protection per body, J1's missiles | a javelin as data (no sourced mass, drag or launch speed reached: D until Bertosa or Pritchett is read); a peltast doctrine (keep-out distance, turn and throw); a sally by part of a body; cavalry and boats arriving at a time; the sea as an edge | **A** for events and the ~250 dead (Xenophon, a contemporary, one source); times and phase losses D (Konecny) | missiles against a body that cannot close; sallies that catch nobody; the break and the flight on held-out losses; the pursuit's share (docs/42 §23); the culmination rules on a body under missiles, not in contact |
+| 3 | §11 Beersheba, the 4th Light Horse Brigade | 1917-palestine (1916) | 18 | the SMLE, Gewehr 98, MGs, 18-pdr, trenches; the napoleonic horse records (docs/22) | a sight setting that persists per rifleman (the rule today returns to the battle sight inside 350 m; the record says sights stayed at 800 m); horses jumping trenches; a 3-5 km approach at the trot and gallop; mounted riflemen dismounting; ground rebuilt from SRTM and period maps (the town covers it) | **A** (Grant's two brigade reports and the 12th LHR diary, page images; losses to the man); Ottoman side not reached (strength D) | horses under fire at speed; the defender's range setting against a fast target; nerve against a charge; dusk light (sunset 16:54) |
+| 4 | §9 Outpost Snipe, 27 October 1942 | 1942 (1944) | 20 | the 57 mm M1 for the 6-pdr; dug-in guns and their exposure (docs/21); tank gunnery by generation (docs/42 §8) | Pz III/IV and M13/40 of 1942 with sourced plates and guns; desert going; "immobilised, recoverable" as a vehicle state (the bag is in knocked-out and destroyed); burning wrecks as smoke and cover; a day-long run (snipe-day) besides the evening phase | B (Playfair IV, Lucas Phillips, Hastings as snippets; Turner's VC citation A); **the committee's report and all war diaries not reached**; position ±300 m to 1 km | a gun line as the defender all day against tanks and SP guns; ammunition running down with no resupply (~10 rounds a gun before the last attack, ~3 after); guns lost against tanks killed |
+| 5 | §12 Ortona, the Corso, 22 December 1943 | 1943-italy (1944) | 16 | the 1944 German weapons, the Sherman, charges and mines | storeys, rooms and party walls as breachable walls; a breaching drill (mouse-holing); a house blown with men inside; cellars; a cleared house re-occupied; withdrawal by order at night; Commonwealth weapons for 1943 | B (CMHQ Report 165 quoting the battalions' accounts; Nicholson's official history); daily losses D; diaries not reached | buildings, openings and rooms: the largest arena the model lacks, and the most code before the first run |
+| — | §4 the Waal (B3) | 1944 | 12 | as §7 | water and boats in the map format (docs/42 §14) | B | as §7 |
+
+**Dropped and why.** *Villers-Bocage* (13 June 1944, the first fifteen minutes): the open A/B record
+(the 4 CLY diary, Ellis) gives only the day's totals and clocks that disagree; the first-strike
+breakdown by vehicle, range and minute is in Taylor (1999) and Forty (2004), not reached; §12.0 keeps
+what was found. *An early-firearms action at small scale* and *another opposed crossing*: not
+researched this pass (the Waal stays the crossing; a pike-and-shot action with numbers at company
+scale is still to be found).
+
+**Recommendation.** Build §10 first: it needs one sourced weapon row (the PIAT) and a start state,
+uses the 1944 pack as it stands, and tests at once three of today's rules (senses by night, command
+passing on, surrender as a body) and a launcher at close range, on an A-graded clock. §8 next, as
+the held-out test of J1's missiles and of the rout and pursuit (docs/42 §23) away from Agincourt
+and the classical ridge; the javelin's numbers must come from a source first (they are the one D
+that would make it a fit). §11 then tests the cavalry and the range-setting rule and needs a
+persisting sight state, which serves every rifle battle. §9 waits for 1942 tanks and a vehicle state
+for "recoverable"; §12 waits for buildings with rooms, the largest single piece of work and the one
+that opens a whole arena (towns).
