@@ -3,30 +3,31 @@
 # rise in a sandstorm into the dug-in T-72M1s and BMP-1s of the Tawakalna Division's 18th
 # Mechanised Brigade (docs/35-desert-1991.md; the pack's sources in data/eras/1991/pack.toml).
 #
+# Laid out again from the primary reports (agent O1, docs/35 §9.2 and §10; the generator
+# tools/gen/1991-eagle-troop/gen.py carries a source on every placement). Before: E7's layout from
+# secondary pages (line 1.3-2 km beyond the 70 Easting, 36 + 16 forward, 18 in reserve 3 km east).
+#
 # Ground: SRTM 1 arc-second, 9 x 5 km, map x east and y north, [0, 0] at 29.79945 N 46.72844 E
-# (terrain/73-easting.toml, tools/dem-crop). The 70 Easting (MGRS 38R PU, the north-south grid
-# line 670 km east) is x ~2980, the 73 Easting x ~5980, the 74 Easting x ~6980; the 00 Northing
-# y ~2090 ([WP] Battle of 73 Easting: lat/lon 29.8453 N 46.7908 E and the grid lines named there;
-# converted on WGS84; the 1991 maps' datum may shift this 100-300 m: C/D for the place). The 30 m
-# data show what the accounts describe: from a flat at ~24 m (x 1000-2500) the ground falls
-# gently east into a shallow trough at ~11-13 m (x 3800-5300), then rises to ~21 m beyond x
-# 6000; the Iraqi position was on the reverse (east) slope of an "imperceptible" rise, its tanks
-# ~1,000 m behind it, the brigade reserve ~3 km farther east (Strategy Bridge 2016 and HistoryNet
-# on Eagle Troop, citing McMaster: B). Vehicles on the map are placed from those sentences, not
-# from the IDA reconstruction's tracks (not read: D for every position).
+# (terrain/73-easting.toml, tools/dem-crop). The 68 Easting is x ~980, the 70 Easting x ~2980, the
+# 73 x ~5980, the 74 x ~6980; the 00 Northing y ~2090, the 01 Northing y ~3090 ([WP]; converted on
+# WGS84; the 1991 maps' datum may shift this 100-300 m: C/D for the place). The deciding relief of
+# 1-2 m ([McM] pdf 16; Krause and Bloedorn, IDA D-1110) is below the data's noise (docs/35 §9.1).
 #
-# Forces. US: 9 M1A1 (two tank platoons of four and the troop commander's tank) and 12 M3A2 (two
-# scout platoons of six); the two 120 mm mortars, the FIST vehicle, the scouts' dismounts and the
-# TOWs are left out (docs/35 §3). Iraq: 36 T-72M1 and 16 BMP-1 in the forward position across the
-# troop's front ("about 40 tanks and 16 BMPs", McMaster via Strategy Bridge: B; [WP]: 28 tanks
-# and 16 APCs destroyed by the troop: C), each behind a sand berm, and the reserve of 18 T-72M1
-# ~3 km east (Strategy Bridge: B). Trucks (30-40 destroyed) and infantry in bunkers left out: the
-# model has no truck platform here and no bunkers in the slice. Crews are all aboard, buttoned
-# up, on a defend order: the model cannot say crews sheltering in bunkers who run to their
-# vehicles at the first shots (docs/35 §7); the `--unmanned` variant brackets it.
+# Iraq (18th Brigade, Tawakalna): opposite Eagle 30 T-72 and 14 BMP on the 70 Easting behind the
+# cantonment at 68 E ([McM] pdf 19, A), hulls 20-60 deg off west (IDA P-2770 p. 10, B), behind
+# U-shaped berms too high to fire forward over (Bloedorn pdf 209, A), with 7 empty berms (Janus: 21
+# over three troops, B; pro rata D); 17 T-72 of the reserve in a coil ~2 km east on a subtle rise,
+# not bermed, never deployed ([McM] pdf 22-23, A). Crews aboard (the Janus replication matched
+# history with every crew aboard; the bunkers adjacent are a variant, docs/35 §9.1). No Malyutka
+# (rails, no missiles: Janus p. 8). Infantry (several hundred in waist-deep trenches), mines and
+# trucks left out.
 #
-# Crews: US regulars (training 24 months: D), Iraqi Republican Guard (8 months: D; the 1973
-# Syrian conscripts 4, the Israeli regulars 12).
+# US: Eagle Troop, 9 M1A1 in a nine-tank wedge about 300 m apart leading and 12 M3A2 behind on the
+# flanks ([McM] pdf 2-3, 15-16; Bloedorn II-56), west of the cantonment at the 15:56 position,
+# ordered to the 74 Easting. The first round of the main fight was HEAT at a lased 1,420 m ([McM]
+# pdf 16-17); the two 4.2-inch mortar carriers and the FIST-V are left out.
+#
+# Crews: US regulars (training 24 months: D), Iraqi Republican Guard (8 months: D).
 name = "eagle-troop-73-easting"
 order = 300
 status = "wip"
@@ -49,7 +50,7 @@ seeds = 1
 ground = "dusty"
 
 [points]
-position = [4700, 2300]
+position = [3250, 4050]
 
 [map]
 size_m = [9000, 5000]
@@ -58,1479 +59,2046 @@ height_file = "terrain/73-easting.toml"
 relief = "open_field"
 walls_block = true
 
-# Sand berms (revetments) piled on the west side of each Iraqi vehicle: 1.8 m high, hiding a
-# T-72M1's hull (1.67 m) and a BMP-1's (1.75 m), 3 m thick, 8 m long (D: Biddle 1996, loose sand
-# above ground; height and size authored). Earth: no sand material in the model.
+# Berms (docs/35 §9.2 row 6): U-shaped, in front and at the sides of each forward vehicle and
+# of the seven empty positions; 2.2 m high, 1.2 m thick (see gen.py for the sources).
 
 [[map.wall]]
-label = "berm T-72 front 1"
-from = [4294, 1396]
-to = [4294, 1404]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 front 1"
+from = [3048, 3176]
+to = [3044, 3170]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm T-72 front 2"
-from = [4334, 1501]
-to = [4334, 1509]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 front 1"
+from = [3043, 3169]
+to = [3050, 3165]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm T-72 front 3"
-from = [4294, 1606]
-to = [4294, 1614]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 front 1"
+from = [3048, 3177]
+to = [3055, 3172]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm T-72 front 4"
-from = [4334, 1711]
-to = [4334, 1719]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 front 2"
+from = [3074, 3290]
+to = [3079, 3284]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm T-72 front 5"
-from = [4294, 1816]
-to = [4294, 1824]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 front 2"
+from = [3079, 3283]
+to = [3085, 3288]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm T-72 front 6"
-from = [4334, 1921]
-to = [4334, 1929]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 front 2"
+from = [3073, 3290]
+to = [3079, 3295]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm T-72 front 7"
-from = [4294, 2026]
-to = [4294, 2034]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 front 3"
+from = [3050, 3416]
+to = [3044, 3412]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm T-72 front 8"
-from = [4334, 2131]
-to = [4334, 2139]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 front 3"
+from = [3043, 3411]
+to = [3048, 3405]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm T-72 front 9"
-from = [4294, 2236]
-to = [4294, 2244]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 front 3"
+from = [3051, 3417]
+to = [3055, 3410]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm T-72 front 10"
-from = [4334, 2341]
-to = [4334, 2349]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 front 4"
+from = [3074, 3532]
+to = [3077, 3524]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm T-72 front 11"
-from = [4294, 2446]
-to = [4294, 2454]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 front 4"
+from = [3077, 3524]
+to = [3084, 3527]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm T-72 front 12"
-from = [4334, 2551]
-to = [4334, 2559]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 front 4"
+from = [3074, 3532]
+to = [3081, 3535]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm T-72 front 13"
-from = [4294, 2656]
-to = [4294, 2664]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 front 5"
+from = [3051, 3656]
+to = [3044, 3652]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm T-72 front 14"
-from = [4334, 2761]
-to = [4334, 2769]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 front 5"
+from = [3044, 3652]
+to = [3048, 3645]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm T-72 front 15"
-from = [4294, 2866]
-to = [4294, 2874]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 front 5"
+from = [3051, 3657]
+to = [3055, 3650]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm T-72 front 16"
-from = [4334, 2971]
-to = [4334, 2979]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 front 6"
+from = [3080, 3776]
+to = [3074, 3772]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm T-72 front 17"
-from = [4294, 3076]
-to = [4294, 3084]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 front 6"
+from = [3073, 3772]
+to = [3078, 3765]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm T-72 front 18"
-from = [4334, 3181]
-to = [4334, 3189]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 front 6"
+from = [3081, 3777]
+to = [3085, 3770]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm BMP 1"
-from = [4594, 1466]
-to = [4594, 1474]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 front 7"
+from = [3047, 3896]
+to = [3044, 3888]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm BMP 2"
-from = [4634, 1581]
-to = [4634, 1589]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 front 7"
+from = [3044, 3888]
+to = [3051, 3885]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm BMP 3"
-from = [4594, 1696]
-to = [4594, 1704]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 front 7"
+from = [3047, 3896]
+to = [3055, 3893]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm BMP 4"
-from = [4634, 1811]
-to = [4634, 1819]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 front 8"
+from = [3077, 4016]
+to = [3074, 4008]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm BMP 5"
-from = [4594, 1926]
-to = [4594, 1934]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 front 8"
+from = [3074, 4008]
+to = [3081, 4005]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm BMP 6"
-from = [4634, 2041]
-to = [4634, 2049]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 front 8"
+from = [3077, 4016]
+to = [3084, 4013]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm BMP 7"
-from = [4594, 2156]
-to = [4594, 2164]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 front 9"
+from = [3044, 4130]
+to = [3048, 4124]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm BMP 8"
-from = [4634, 2271]
-to = [4634, 2279]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 front 9"
+from = [3049, 4123]
+to = [3055, 4128]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm BMP 9"
-from = [4594, 2386]
-to = [4594, 2394]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 front 9"
+from = [3043, 4131]
+to = [3050, 4135]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm BMP 10"
-from = [4634, 2501]
-to = [4634, 2509]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 front 10"
+from = [3078, 4256]
+to = [3074, 4249]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
-
 [[map.wall]]
-label = "berm BMP 11"
-from = [4594, 2616]
-to = [4594, 2624]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 front 10"
+from = [3073, 4249]
+to = [3080, 4245]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right T-72 front 10"
+from = [3078, 4256]
+to = [3085, 4252]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 front 11"
+from = [3044, 4368]
+to = [3051, 4364]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left T-72 front 11"
+from = [3051, 4363]
+to = [3055, 4370]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm BMP 12"
-from = [4634, 2731]
-to = [4634, 2739]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 front 11"
+from = [3044, 4368]
+to = [3048, 4375]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 front 12"
+from = [3079, 4496]
+to = [3074, 4490]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left T-72 front 12"
+from = [3073, 4490]
+to = [3079, 4485]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm BMP 13"
-from = [4594, 2846]
-to = [4594, 2854]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 front 12"
+from = [3079, 4497]
+to = [3085, 4491]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 front 13"
+from = [3044, 4610]
+to = [3048, 4604]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left T-72 front 13"
+from = [3048, 4603]
+to = [3055, 4608]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm BMP 14"
-from = [4634, 2961]
-to = [4634, 2969]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 front 13"
+from = [3043, 4611]
+to = [3050, 4615]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 front 14"
+from = [3081, 4736]
+to = [3074, 4732]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm BMP 15"
-from = [4594, 3076]
-to = [4594, 3084]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 front 14"
+from = [3074, 4732]
+to = [3078, 4725]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right T-72 front 14"
+from = [3081, 4737]
+to = [3085, 4730]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 front 15"
+from = [3050, 4856]
+to = [3044, 4851]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm BMP 16"
-from = [4634, 3191]
-to = [4634, 3199]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 front 15"
+from = [3043, 4851]
+to = [3049, 4845]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right T-72 front 15"
+from = [3050, 4857]
+to = [3055, 4851]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 rear 1"
+from = [3444, 3230]
+to = [3449, 3224]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left T-72 rear 1"
+from = [3449, 3223]
+to = [3455, 3229]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 1"
-from = [4944, 1446]
-to = [4944, 1454]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 rear 1"
+from = [3443, 3230]
+to = [3449, 3235]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm T-72 rear 2"
-from = [4984, 1551]
-to = [4984, 1559]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 rear 2"
+from = [3479, 3356]
+to = [3474, 3351]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm left T-72 rear 2"
+from = [3473, 3350]
+to = [3479, 3345]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm right T-72 rear 2"
+from = [3480, 3357]
+to = [3485, 3351]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 rear 3"
+from = [3449, 3476]
+to = [3444, 3470]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left T-72 rear 3"
+from = [3443, 3470]
+to = [3449, 3465]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 3"
-from = [4944, 1656]
-to = [4944, 1664]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 rear 3"
+from = [3449, 3477]
+to = [3455, 3471]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 rear 4"
+from = [3478, 3596]
+to = [3474, 3589]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 4"
-from = [4984, 1761]
-to = [4984, 1769]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 rear 4"
+from = [3473, 3588]
+to = [3480, 3585]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right T-72 rear 4"
+from = [3478, 3596]
+to = [3485, 3593]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 rear 5"
+from = [3451, 3716]
+to = [3444, 3712]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left T-72 rear 5"
+from = [3444, 3712]
+to = [3448, 3705]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 5"
-from = [4944, 1866]
-to = [4944, 1874]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 rear 5"
+from = [3451, 3717]
+to = [3455, 3710]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 rear 6"
+from = [3479, 3836]
+to = [3474, 3830]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left T-72 rear 6"
+from = [3473, 3830]
+to = [3479, 3825]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 6"
-from = [4984, 1971]
-to = [4984, 1979]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 rear 6"
+from = [3479, 3837]
+to = [3485, 3831]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm T-72 rear 7"
-from = [4944, 2076]
-to = [4944, 2084]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 rear 7"
+from = [3444, 3950]
+to = [3448, 3944]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm left T-72 rear 7"
+from = [3448, 3943]
+to = [3455, 3948]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm right T-72 rear 7"
+from = [3443, 3951]
+to = [3450, 3955]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 rear 8"
+from = [3479, 4076]
+to = [3474, 4071]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 8"
-from = [4984, 2181]
-to = [4984, 2189]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 rear 8"
+from = [3473, 4070]
+to = [3479, 4065]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right T-72 rear 8"
+from = [3480, 4077]
+to = [3485, 4071]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 rear 9"
+from = [3444, 4188]
+to = [3450, 4184]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left T-72 rear 9"
+from = [3451, 4183]
+to = [3455, 4190]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 9"
-from = [4944, 2286]
-to = [4944, 2294]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 rear 9"
+from = [3443, 4189]
+to = [3448, 4195]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 rear 10"
+from = [3474, 4310]
+to = [3479, 4304]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left T-72 rear 10"
+from = [3479, 4303]
+to = [3485, 4308]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 10"
-from = [4984, 2391]
-to = [4984, 2399]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 rear 10"
+from = [3473, 4310]
+to = [3479, 4315]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 rear 11"
+from = [3444, 4429]
+to = [3450, 4424]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left T-72 rear 11"
+from = [3450, 4423]
+to = [3455, 4430]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 11"
-from = [4944, 2496]
-to = [4944, 2504]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 rear 11"
+from = [3443, 4429]
+to = [3448, 4435]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 rear 12"
+from = [3481, 4556]
+to = [3474, 4552]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 12"
-from = [4984, 2601]
-to = [4984, 2609]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 rear 12"
+from = [3473, 4552]
+to = [3478, 4545]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right T-72 rear 12"
+from = [3481, 4557]
+to = [3485, 4550]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 rear 13"
+from = [3444, 4672]
+to = [3447, 4665]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 13"
-from = [4944, 2706]
-to = [4944, 2714]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left T-72 rear 13"
+from = [3447, 4664]
+to = [3454, 4667]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right T-72 rear 13"
+from = [3444, 4672]
+to = [3451, 4675]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front T-72 rear 14"
+from = [3474, 4789]
+to = [3480, 4784]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left T-72 rear 14"
+from = [3480, 4783]
+to = [3485, 4790]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 14"
-from = [4984, 2811]
-to = [4984, 2819]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right T-72 rear 14"
+from = [3473, 4789]
+to = [3478, 4795]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm T-72 rear 15"
-from = [4944, 2916]
-to = [4944, 2924]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front T-72 rear 15"
+from = [3444, 4908]
+to = [3450, 4904]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm left T-72 rear 15"
+from = [3451, 4903]
+to = [3455, 4910]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm right T-72 rear 15"
+from = [3443, 4909]
+to = [3448, 4915]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front BMP 1"
+from = [3244, 3200]
+to = [3248, 3194]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left BMP 1"
+from = [3249, 3193]
+to = [3255, 3198]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 16"
-from = [4984, 3021]
-to = [4984, 3029]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right BMP 1"
+from = [3243, 3201]
+to = [3250, 3205]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front BMP 2"
+from = [3279, 3334]
+to = [3274, 3328]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 17"
-from = [4944, 3126]
-to = [4944, 3134]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left BMP 2"
+from = [3273, 3328]
+to = [3280, 3323]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right BMP 2"
+from = [3279, 3335]
+to = [3285, 3330]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front BMP 3"
+from = [3244, 3457]
+to = [3247, 3450]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left BMP 3"
+from = [3248, 3450]
+to = [3255, 3453]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 rear 18"
-from = [4984, 3231]
-to = [4984, 3239]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right BMP 3"
+from = [3244, 3458]
+to = [3251, 3461]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front BMP 4"
+from = [3279, 3590]
+to = [3274, 3585]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left BMP 4"
+from = [3273, 3584]
+to = [3279, 3579]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 1"
-from = [7594, 1496]
-to = [7594, 1504]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right BMP 4"
+from = [3279, 3591]
+to = [3285, 3585]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm T-72 reserve 2"
-from = [7644, 1596]
-to = [7644, 1604]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front BMP 5"
+from = [3244, 3713]
+to = [3248, 3706]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm left BMP 5"
+from = [3248, 3706]
+to = [3255, 3710]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm right BMP 5"
+from = [3243, 3713]
+to = [3250, 3717]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front BMP 6"
+from = [3274, 3840]
+to = [3279, 3834]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 3"
-from = [7594, 1696]
-to = [7594, 1704]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left BMP 6"
+from = [3279, 3833]
+to = [3285, 3839]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right BMP 6"
+from = [3273, 3840]
+to = [3279, 3845]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front BMP 7"
+from = [3247, 3974]
+to = [3244, 3966]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left BMP 7"
+from = [3244, 3966]
+to = [3251, 3963]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 4"
-from = [7644, 1796]
-to = [7644, 1804]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right BMP 7"
+from = [3247, 3974]
+to = [3255, 3971]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front BMP 8"
+from = [3280, 4102]
+to = [3274, 4097]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left BMP 8"
+from = [3273, 4097]
+to = [3279, 4091]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 5"
-from = [7594, 1896]
-to = [7594, 1904]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right BMP 8"
+from = [3280, 4103]
+to = [3285, 4097]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front BMP 9"
+from = [3244, 4222]
+to = [3251, 4218]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left BMP 9"
+from = [3251, 4217]
+to = [3255, 4224]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 6"
-from = [7644, 1996]
-to = [7644, 2004]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right BMP 9"
+from = [3244, 4222]
+to = [3248, 4229]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front BMP 10"
+from = [3274, 4350]
+to = [3281, 4346]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 7"
-from = [7594, 2096]
-to = [7594, 2104]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left BMP 10"
+from = [3281, 4345]
+to = [3285, 4352]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right BMP 10"
+from = [3273, 4350]
+to = [3278, 4357]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front BMP 11"
+from = [3251, 4486]
+to = [3244, 4482]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 8"
-from = [7644, 2196]
-to = [7644, 2204]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left BMP 11"
+from = [3244, 4482]
+to = [3248, 4475]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right BMP 11"
+from = [3251, 4487]
+to = [3255, 4480]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front BMP 12"
+from = [3274, 4609]
+to = [3277, 4602]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left BMP 12"
+from = [3278, 4602]
+to = [3285, 4605]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 9"
-from = [7594, 2296]
-to = [7594, 2304]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right BMP 12"
+from = [3273, 4610]
+to = [3281, 4613]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm T-72 reserve 10"
-from = [7644, 2396]
-to = [7644, 2404]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front BMP 13"
+from = [3244, 4737]
+to = [3248, 4730]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm left BMP 13"
+from = [3248, 4729]
+to = [3255, 4734]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm right BMP 13"
+from = [3243, 4737]
+to = [3250, 4741]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front BMP 14"
+from = [3274, 4865]
+to = [3277, 4858]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left BMP 14"
+from = [3278, 4858]
+to = [3285, 4861]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 11"
-from = [7594, 2496]
-to = [7594, 2504]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right BMP 14"
+from = [3273, 4866]
+to = [3281, 4869]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front empty 1"
+from = [3095, 3114]
+to = [3095, 3106]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 12"
-from = [7644, 2596]
-to = [7644, 2604]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left empty 1"
+from = [3095, 3106]
+to = [3103, 3106]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right empty 1"
+from = [3095, 3114]
+to = [3103, 3114]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front empty 2"
+from = [3495, 3154]
+to = [3495, 3146]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left empty 2"
+from = [3495, 3146]
+to = [3503, 3146]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 13"
-from = [7594, 2696]
-to = [7594, 2704]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right empty 2"
+from = [3495, 3154]
+to = [3503, 3154]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front empty 3"
+from = [3295, 4954]
+to = [3295, 4946]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left empty 3"
+from = [3295, 4946]
+to = [3303, 4946]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 14"
-from = [7644, 2796]
-to = [7644, 2804]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right empty 3"
+from = [3295, 4954]
+to = [3303, 4954]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
 [[map.wall]]
-label = "berm T-72 reserve 15"
-from = [7594, 2896]
-to = [7594, 2904]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm front empty 4"
+from = [3075, 4404]
+to = [3075, 4396]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm left empty 4"
+from = [3075, 4396]
+to = [3083, 4396]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm right empty 4"
+from = [3075, 4404]
+to = [3083, 4404]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front empty 5"
+from = [3475, 3904]
+to = [3475, 3896]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 16"
-from = [7644, 2996]
-to = [7644, 3004]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm left empty 5"
+from = [3475, 3896]
+to = [3483, 3896]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+[[map.wall]]
+label = "berm right empty 5"
+from = [3475, 3904]
+to = [3483, 3904]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 
+[[map.wall]]
+label = "berm front empty 6"
+from = [3265, 3654]
+to = [3265, 3646]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left empty 6"
+from = [3265, 3646]
+to = [3273, 3646]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 17"
-from = [7594, 3096]
-to = [7594, 3104]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right empty 6"
+from = [3265, 3654]
+to = [3273, 3654]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
 
+[[map.wall]]
+label = "berm front empty 7"
+from = [3115, 4994]
+to = [3115, 4986]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
+[[map.wall]]
+label = "berm left empty 7"
+from = [3115, 4986]
+to = [3123, 4986]
+height_m = 2.2
+thickness_m = 1.2
+material = "earth"
 [[map.wall]]
-label = "berm T-72 reserve 18"
-from = [7644, 3196]
-to = [7644, 3204]
-height_m = 1.8
-thickness_m = 3.0
+label = "berm right empty 7"
+from = [3115, 4994]
+to = [3123, 4994]
+height_m = 2.2
+thickness_m = 1.2
 material = "earth"
+
+[[map.wall]]
+label = "cantonment block 1 south"
+from = [885, 2995]
+to = [915, 2995]
+height_m = 3.0
+thickness_m = 0.3
+material = "brick"
+
+[[map.wall]]
+label = "cantonment block 1 north"
+from = [885, 3005]
+to = [915, 3005]
+height_m = 3.0
+thickness_m = 0.3
+material = "brick"
+
+[[map.wall]]
+label = "cantonment block 2 south"
+from = [885, 3055]
+to = [915, 3055]
+height_m = 3.0
+thickness_m = 0.3
+material = "brick"
+
+[[map.wall]]
+label = "cantonment block 2 north"
+from = [885, 3065]
+to = [915, 3065]
+height_m = 3.0
+thickness_m = 0.3
+material = "brick"
+
+[[map.wall]]
+label = "cantonment block 3 south"
+from = [885, 3115]
+to = [915, 3115]
+height_m = 3.0
+thickness_m = 0.3
+material = "brick"
+
+[[map.wall]]
+label = "cantonment block 3 north"
+from = [885, 3125]
+to = [915, 3125]
+height_m = 3.0
+thickness_m = 0.3
+material = "brick"
+
+[[map.wall]]
+label = "cantonment block 4 south"
+from = [1035, 2995]
+to = [1065, 2995]
+height_m = 3.0
+thickness_m = 0.3
+material = "brick"
+
+[[map.wall]]
+label = "cantonment block 4 north"
+from = [1035, 3005]
+to = [1065, 3005]
+height_m = 3.0
+thickness_m = 0.3
+material = "brick"
+
+[[map.wall]]
+label = "cantonment block 5 south"
+from = [1035, 3055]
+to = [1065, 3055]
+height_m = 3.0
+thickness_m = 0.3
+material = "brick"
+
+[[map.wall]]
+label = "cantonment block 5 north"
+from = [1035, 3065]
+to = [1065, 3065]
+height_m = 3.0
+thickness_m = 0.3
+material = "brick"
+
+[[map.wall]]
+label = "cantonment block 6 south"
+from = [1035, 3115]
+to = [1065, 3115]
+height_m = 3.0
+thickness_m = 0.3
+material = "brick"
+
+[[map.wall]]
+label = "cantonment block 6 north"
+from = [1035, 3125]
+to = [1065, 3125]
+height_m = 3.0
+thickness_m = 0.3
+material = "brick"
 
 [[platform]]
 label = "1st tank platoon 1"
 type = "M1A1"
 side = "us"
-at = [1800, 2800]
-facing = { toward = [8000, 2800] }
+at = [600, 3900]
+facing = { toward = [8000, 3900] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 2800] }
+order = { task = "assault", obj = [6800, 3900] }
 
 [[platform]]
-label = "1st tank platoon 2"
+label = "1st tank platoon 1"
 type = "M1A1"
 side = "us"
-at = [1720, 2920]
-facing = { toward = [8000, 2920] }
+at = [450, 4200]
+facing = { toward = [8000, 4200] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 2920] }
-
-[[platform]]
-label = "1st tank platoon 3"
-type = "M1A1"
-side = "us"
-at = [1720, 2680]
-facing = { toward = [8000, 2680] }
-crew_weapon = "M16A2"
-quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 2680] }
-
-[[platform]]
-label = "1st tank platoon 4"
-type = "M1A1"
-side = "us"
-at = [1640, 3040]
-facing = { toward = [8000, 3040] }
-crew_weapon = "M16A2"
-quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 3040] }
-
-[[platform]]
-label = "Eagle 6 (troop commander)"
-type = "M1A1"
-side = "us"
-at = [1700, 2300]
-facing = { toward = [8000, 2300] }
-crew_weapon = "M16A2"
-quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 2300] }
+order = { task = "assault", obj = [6800, 4200] }
 
 [[platform]]
 label = "4th tank platoon 1"
 type = "M1A1"
 side = "us"
-at = [1800, 1800]
-facing = { toward = [8000, 1800] }
+at = [450, 3600]
+facing = { toward = [8000, 3600] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 1800] }
+order = { task = "assault", obj = [6800, 3600] }
+
+[[platform]]
+label = "1st tank platoon 2"
+type = "M1A1"
+side = "us"
+at = [300, 4500]
+facing = { toward = [8000, 4500] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6800, 4500] }
 
 [[platform]]
 label = "4th tank platoon 2"
 type = "M1A1"
 side = "us"
-at = [1720, 1920]
-facing = { toward = [8000, 1920] }
+at = [300, 3300]
+facing = { toward = [8000, 3300] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 1920] }
+order = { task = "assault", obj = [6800, 3300] }
+
+[[platform]]
+label = "1st tank platoon 3"
+type = "M1A1"
+side = "us"
+at = [150, 4800]
+facing = { toward = [8000, 4800] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6800, 4800] }
 
 [[platform]]
 label = "4th tank platoon 3"
 type = "M1A1"
 side = "us"
-at = [1720, 1680]
-facing = { toward = [8000, 1680] }
+at = [150, 3000]
+facing = { toward = [8000, 3000] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 1680] }
+order = { task = "assault", obj = [6800, 3200] }
 
 [[platform]]
-label = "4th tank platoon 4"
+label = "Eagle 6 (troop commander)"
 type = "M1A1"
 side = "us"
-at = [1640, 2040]
-facing = { toward = [8000, 2040] }
+at = [300, 3900]
+facing = { toward = [8000, 3900] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 2040] }
+order = { task = "assault", obj = [6800, 3900] }
+
+[[platform]]
+label = "Eagle 5 (XO)"
+type = "M1A1"
+side = "us"
+at = [150, 4200]
+facing = { toward = [8000, 4200] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6800, 4200] }
 
 [[platform]]
 label = "1st scout platoon 1"
 type = "M3A2 Bradley"
 side = "us"
-at = [1450, 2825]
-facing = { toward = [8000, 2825] }
+at = [100, 4300]
+facing = { toward = [8000, 4300] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 2825] }
+order = { task = "assault", obj = [6800, 4300] }
 
 [[platform]]
 label = "1st scout platoon 2"
 type = "M3A2 Bradley"
 side = "us"
-at = [1390, 2895]
-facing = { toward = [8000, 2895] }
+at = [40, 4420]
+facing = { toward = [8000, 4420] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 2895] }
+order = { task = "assault", obj = [6800, 4420] }
 
 [[platform]]
 label = "1st scout platoon 3"
 type = "M3A2 Bradley"
 side = "us"
-at = [1450, 2965]
-facing = { toward = [8000, 2965] }
+at = [100, 4540]
+facing = { toward = [8000, 4540] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 2965] }
+order = { task = "assault", obj = [6800, 4540] }
 
 [[platform]]
 label = "1st scout platoon 4"
 type = "M3A2 Bradley"
 side = "us"
-at = [1390, 3035]
-facing = { toward = [8000, 3035] }
+at = [40, 4660]
+facing = { toward = [8000, 4660] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 3035] }
+order = { task = "assault", obj = [6800, 4660] }
 
 [[platform]]
 label = "1st scout platoon 5"
 type = "M3A2 Bradley"
 side = "us"
-at = [1450, 3105]
-facing = { toward = [8000, 3105] }
+at = [100, 4780]
+facing = { toward = [8000, 4780] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 3105] }
+order = { task = "assault", obj = [6800, 4780] }
 
 [[platform]]
 label = "1st scout platoon 6"
 type = "M3A2 Bradley"
 side = "us"
-at = [1390, 3175]
-facing = { toward = [8000, 3175] }
+at = [40, 4900]
+facing = { toward = [8000, 4900] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 3175] }
+order = { task = "assault", obj = [6800, 4900] }
 
 [[platform]]
 label = "3rd scout platoon 1"
 type = "M3A2 Bradley"
 side = "us"
-at = [1450, 1425]
-facing = { toward = [8000, 1425] }
+at = [100, 2900]
+facing = { toward = [8000, 2900] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 1425] }
+order = { task = "assault", obj = [6800, 3200] }
 
 [[platform]]
 label = "3rd scout platoon 2"
 type = "M3A2 Bradley"
 side = "us"
-at = [1390, 1495]
-facing = { toward = [8000, 1495] }
+at = [40, 3020]
+facing = { toward = [8000, 3020] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 1495] }
+order = { task = "assault", obj = [6800, 3200] }
 
 [[platform]]
 label = "3rd scout platoon 3"
 type = "M3A2 Bradley"
 side = "us"
-at = [1450, 1565]
-facing = { toward = [8000, 1565] }
+at = [100, 3140]
+facing = { toward = [8000, 3140] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 1565] }
+order = { task = "assault", obj = [6800, 3200] }
 
 [[platform]]
 label = "3rd scout platoon 4"
 type = "M3A2 Bradley"
 side = "us"
-at = [1390, 1635]
-facing = { toward = [8000, 1635] }
+at = [40, 3260]
+facing = { toward = [8000, 3260] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 1635] }
+order = { task = "assault", obj = [6800, 3260] }
 
 [[platform]]
 label = "3rd scout platoon 5"
 type = "M3A2 Bradley"
 side = "us"
-at = [1450, 1705]
-facing = { toward = [8000, 1705] }
+at = [100, 3380]
+facing = { toward = [8000, 3380] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 1705] }
+order = { task = "assault", obj = [6800, 3380] }
 
 [[platform]]
 label = "3rd scout platoon 6"
 type = "M3A2 Bradley"
 side = "us"
-at = [1390, 1775]
-facing = { toward = [8000, 1775] }
+at = [40, 3500]
+facing = { toward = [8000, 3500] }
 crew_weapon = "M16A2"
 quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "assault", obj = [6984, 1775] }
+order = { task = "assault", obj = [6800, 3500] }
 
 [[platform]]
 label = "T-72 front 1"
 type = "T-72M1"
 side = "iraq"
-at = [4300, 1400]
-facing = { toward = [1000, 1400] }
+at = [3050, 3170]
+facing = { toward = [2885, 3283] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4300, 1400] }
+order = { task = "defend", pos = [3050, 3170] }
 
 [[platform]]
 label = "T-72 front 2"
 type = "T-72M1"
 side = "iraq"
-at = [4340, 1505]
-facing = { toward = [1000, 1505] }
+at = [3080, 3290]
+facing = { toward = [2927, 3161] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4340, 1505] }
+order = { task = "defend", pos = [3080, 3290] }
 
 [[platform]]
 label = "T-72 front 3"
 type = "T-72M1"
 side = "iraq"
-at = [4300, 1610]
-facing = { toward = [1000, 1610] }
+at = [3050, 3410]
+facing = { toward = [2930, 3570] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4300, 1610] }
+order = { task = "defend", pos = [3050, 3410] }
 
 [[platform]]
 label = "T-72 front 4"
 type = "T-72M1"
 side = "iraq"
-at = [4340, 1715]
-facing = { toward = [1000, 1715] }
+at = [3080, 3530]
+facing = { toward = [2893, 3458] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4340, 1715] }
+order = { task = "defend", pos = [3080, 3530] }
 
 [[platform]]
 label = "T-72 front 5"
 type = "T-72M1"
 side = "iraq"
-at = [4300, 1820]
-facing = { toward = [1000, 1820] }
+at = [3050, 3650]
+facing = { toward = [2949, 3823] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4300, 1820] }
+order = { task = "defend", pos = [3050, 3650] }
 
 [[platform]]
 label = "T-72 front 6"
 type = "T-72M1"
 side = "iraq"
-at = [4340, 1925]
-facing = { toward = [1000, 1925] }
+at = [3080, 3770]
+facing = { toward = [2966, 3934] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4340, 1925] }
+order = { task = "defend", pos = [3080, 3770] }
 
 [[platform]]
 label = "T-72 front 7"
 type = "T-72M1"
 side = "iraq"
-at = [4300, 2030]
-facing = { toward = [1000, 2030] }
+at = [3050, 3890]
+facing = { toward = [2868, 3973] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4300, 2030] }
+order = { task = "defend", pos = [3050, 3890] }
 
 [[platform]]
 label = "T-72 front 8"
 type = "T-72M1"
 side = "iraq"
-at = [4340, 2135]
-facing = { toward = [1000, 2135] }
+at = [3080, 4010]
+facing = { toward = [2894, 4083] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4340, 2135] }
+order = { task = "defend", pos = [3080, 4010] }
 
 [[platform]]
 label = "T-72 front 9"
 type = "T-72M1"
 side = "iraq"
-at = [4300, 2240]
-facing = { toward = [1000, 2240] }
+at = [3050, 4130]
+facing = { toward = [2888, 4012] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4300, 2240] }
+order = { task = "defend", pos = [3050, 4130] }
 
 [[platform]]
 label = "T-72 front 10"
 type = "T-72M1"
 side = "iraq"
-at = [4340, 2345]
-facing = { toward = [1000, 2345] }
+at = [3080, 4250]
+facing = { toward = [2912, 4359] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4340, 2345] }
+order = { task = "defend", pos = [3080, 4250] }
 
 [[platform]]
 label = "T-72 front 11"
 type = "T-72M1"
 side = "iraq"
-at = [4300, 2450]
-facing = { toward = [1000, 2450] }
+at = [3050, 4370]
+facing = { toward = [2947, 4198] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4300, 2450] }
+order = { task = "defend", pos = [3050, 4370] }
 
 [[platform]]
 label = "T-72 front 12"
 type = "T-72M1"
 side = "iraq"
-at = [4340, 2555]
-facing = { toward = [1000, 2555] }
+at = [3080, 4490]
+facing = { toward = [2928, 4620] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4340, 2555] }
+order = { task = "defend", pos = [3080, 4490] }
 
 [[platform]]
 label = "T-72 front 13"
 type = "T-72M1"
 side = "iraq"
-at = [4300, 2660]
-facing = { toward = [1000, 2660] }
+at = [3050, 4610]
+facing = { toward = [2885, 4497] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4300, 2660] }
+order = { task = "defend", pos = [3050, 4610] }
 
 [[platform]]
 label = "T-72 front 14"
 type = "T-72M1"
 side = "iraq"
-at = [4340, 2765]
-facing = { toward = [1000, 2765] }
+at = [3080, 4730]
+facing = { toward = [2976, 4901] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4340, 2765] }
+order = { task = "defend", pos = [3080, 4730] }
 
 [[platform]]
 label = "T-72 front 15"
 type = "T-72M1"
 side = "iraq"
-at = [4300, 2870]
-facing = { toward = [1000, 2870] }
+at = [3050, 4850]
+facing = { toward = [2922, 4990] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4300, 2870] }
-
-[[platform]]
-label = "T-72 front 16"
-type = "T-72M1"
-side = "iraq"
-at = [4340, 2975]
-facing = { toward = [1000, 2975] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4340, 2975] }
-
-[[platform]]
-label = "T-72 front 17"
-type = "T-72M1"
-side = "iraq"
-at = [4300, 3080]
-facing = { toward = [1000, 3080] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4300, 3080] }
-
-[[platform]]
-label = "T-72 front 18"
-type = "T-72M1"
-side = "iraq"
-at = [4340, 3185]
-facing = { toward = [1000, 3185] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4340, 3185] }
-
-[[platform]]
-label = "BMP 1"
-type = "BMP-1"
-side = "iraq"
-at = [4600, 1470]
-facing = { toward = [1000, 1470] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4600, 1470] }
-
-[[platform]]
-label = "BMP 2"
-type = "BMP-1"
-side = "iraq"
-at = [4640, 1585]
-facing = { toward = [1000, 1585] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4640, 1585] }
-
-[[platform]]
-label = "BMP 3"
-type = "BMP-1"
-side = "iraq"
-at = [4600, 1700]
-facing = { toward = [1000, 1700] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4600, 1700] }
-
-[[platform]]
-label = "BMP 4"
-type = "BMP-1"
-side = "iraq"
-at = [4640, 1815]
-facing = { toward = [1000, 1815] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4640, 1815] }
-
-[[platform]]
-label = "BMP 5"
-type = "BMP-1"
-side = "iraq"
-at = [4600, 1930]
-facing = { toward = [1000, 1930] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4600, 1930] }
-
-[[platform]]
-label = "BMP 6"
-type = "BMP-1"
-side = "iraq"
-at = [4640, 2045]
-facing = { toward = [1000, 2045] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4640, 2045] }
-
-[[platform]]
-label = "BMP 7"
-type = "BMP-1"
-side = "iraq"
-at = [4600, 2160]
-facing = { toward = [1000, 2160] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4600, 2160] }
-
-[[platform]]
-label = "BMP 8"
-type = "BMP-1"
-side = "iraq"
-at = [4640, 2275]
-facing = { toward = [1000, 2275] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4640, 2275] }
-
-[[platform]]
-label = "BMP 9"
-type = "BMP-1"
-side = "iraq"
-at = [4600, 2390]
-facing = { toward = [1000, 2390] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4600, 2390] }
-
-[[platform]]
-label = "BMP 10"
-type = "BMP-1"
-side = "iraq"
-at = [4640, 2505]
-facing = { toward = [1000, 2505] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4640, 2505] }
-
-[[platform]]
-label = "BMP 11"
-type = "BMP-1"
-side = "iraq"
-at = [4600, 2620]
-facing = { toward = [1000, 2620] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4600, 2620] }
-
-[[platform]]
-label = "BMP 12"
-type = "BMP-1"
-side = "iraq"
-at = [4640, 2735]
-facing = { toward = [1000, 2735] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4640, 2735] }
-
-[[platform]]
-label = "BMP 13"
-type = "BMP-1"
-side = "iraq"
-at = [4600, 2850]
-facing = { toward = [1000, 2850] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4600, 2850] }
-
-[[platform]]
-label = "BMP 14"
-type = "BMP-1"
-side = "iraq"
-at = [4640, 2965]
-facing = { toward = [1000, 2965] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4640, 2965] }
-
-[[platform]]
-label = "BMP 15"
-type = "BMP-1"
-side = "iraq"
-at = [4600, 3080]
-facing = { toward = [1000, 3080] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4600, 3080] }
-
-[[platform]]
-label = "BMP 16"
-type = "BMP-1"
-side = "iraq"
-at = [4640, 3195]
-facing = { toward = [1000, 3195] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4640, 3195] }
+order = { task = "defend", pos = [3050, 4850] }
 
 [[platform]]
 label = "T-72 rear 1"
 type = "T-72M1"
 side = "iraq"
-at = [4950, 1450]
-facing = { toward = [1000, 1450] }
+at = [3450, 3230]
+facing = { toward = [3302, 3095] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4950, 1450] }
+order = { task = "defend", pos = [3450, 3230] }
 
 [[platform]]
 label = "T-72 rear 2"
 type = "T-72M1"
 side = "iraq"
-at = [4990, 1555]
-facing = { toward = [1000, 1555] }
+at = [3480, 3350]
+facing = { toward = [3336, 3488] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4990, 1555] }
+order = { task = "defend", pos = [3480, 3350] }
 
 [[platform]]
 label = "T-72 rear 3"
 type = "T-72M1"
 side = "iraq"
-at = [4950, 1660]
-facing = { toward = [1000, 1660] }
+at = [3450, 3470]
+facing = { toward = [3301, 3604] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4950, 1660] }
+order = { task = "defend", pos = [3450, 3470] }
 
 [[platform]]
 label = "T-72 rear 4"
 type = "T-72M1"
 side = "iraq"
-at = [4990, 1765]
-facing = { toward = [1000, 1765] }
+at = [3480, 3590]
+facing = { toward = [3305, 3686] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4990, 1765] }
+order = { task = "defend", pos = [3480, 3590] }
 
 [[platform]]
 label = "T-72 rear 5"
 type = "T-72M1"
 side = "iraq"
-at = [4950, 1870]
-facing = { toward = [1000, 1870] }
+at = [3450, 3710]
+facing = { toward = [3344, 3879] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4950, 1870] }
+order = { task = "defend", pos = [3450, 3710] }
 
 [[platform]]
 label = "T-72 rear 6"
 type = "T-72M1"
 side = "iraq"
-at = [4990, 1975]
-facing = { toward = [1000, 1975] }
+at = [3480, 3830]
+facing = { toward = [3328, 3960] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4990, 1975] }
+order = { task = "defend", pos = [3480, 3830] }
 
 [[platform]]
 label = "T-72 rear 7"
 type = "T-72M1"
 side = "iraq"
-at = [4950, 2080]
-facing = { toward = [1000, 2080] }
+at = [3450, 3950]
+facing = { toward = [3285, 3837] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4950, 2080] }
+order = { task = "defend", pos = [3450, 3950] }
 
 [[platform]]
 label = "T-72 rear 8"
 type = "T-72M1"
 side = "iraq"
-at = [4990, 2185]
-facing = { toward = [1000, 2185] }
+at = [3480, 4070]
+facing = { toward = [3340, 4213] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4990, 2185] }
+order = { task = "defend", pos = [3480, 4070] }
 
 [[platform]]
 label = "T-72 rear 9"
 type = "T-72M1"
 side = "iraq"
-at = [4950, 2290]
-facing = { toward = [1000, 2290] }
+at = [3450, 4190]
+facing = { toward = [3333, 4028] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4950, 2290] }
+order = { task = "defend", pos = [3450, 4190] }
 
 [[platform]]
 label = "T-72 rear 10"
 type = "T-72M1"
 side = "iraq"
-at = [4990, 2395]
-facing = { toward = [1000, 2395] }
+at = [3480, 4310]
+facing = { toward = [3326, 4183] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4990, 2395] }
+order = { task = "defend", pos = [3480, 4310] }
 
 [[platform]]
 label = "T-72 rear 11"
 type = "T-72M1"
 side = "iraq"
-at = [4950, 2500]
-facing = { toward = [1000, 2500] }
+at = [3450, 4430]
+facing = { toward = [3326, 4273] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4950, 2500] }
+order = { task = "defend", pos = [3450, 4430] }
 
 [[platform]]
 label = "T-72 rear 12"
 type = "T-72M1"
 side = "iraq"
-at = [4990, 2605]
-facing = { toward = [1000, 2605] }
+at = [3480, 4550]
+facing = { toward = [3370, 4717] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4990, 2605] }
+order = { task = "defend", pos = [3480, 4550] }
 
 [[platform]]
 label = "T-72 rear 13"
 type = "T-72M1"
 side = "iraq"
-at = [4950, 2710]
-facing = { toward = [1000, 2710] }
+at = [3450, 4670]
+facing = { toward = [3262, 4600] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4950, 2710] }
+order = { task = "defend", pos = [3450, 4670] }
 
 [[platform]]
 label = "T-72 rear 14"
 type = "T-72M1"
 side = "iraq"
-at = [4990, 2815]
-facing = { toward = [1000, 2815] }
+at = [3480, 4790]
+facing = { toward = [3355, 4634] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4990, 2815] }
+order = { task = "defend", pos = [3480, 4790] }
 
 [[platform]]
 label = "T-72 rear 15"
 type = "T-72M1"
 side = "iraq"
-at = [4950, 2920]
-facing = { toward = [1000, 2920] }
+at = [3450, 4910]
+facing = { toward = [3334, 4747] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4950, 2920] }
+order = { task = "defend", pos = [3450, 4910] }
 
 [[platform]]
-label = "T-72 rear 16"
-type = "T-72M1"
+label = "BMP 1"
+type = "BMP-1"
 side = "iraq"
-at = [4990, 3025]
-facing = { toward = [1000, 3025] }
+at = [3250, 3200]
+facing = { toward = [3089, 3081] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4990, 3025] }
+order = { task = "defend", pos = [3250, 3200] }
 
 [[platform]]
-label = "T-72 rear 17"
-type = "T-72M1"
+label = "BMP 2"
+type = "BMP-1"
 side = "iraq"
-at = [4950, 3130]
-facing = { toward = [1000, 3130] }
+at = [3280, 3328]
+facing = { toward = [3124, 3454] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4950, 3130] }
+order = { task = "defend", pos = [3280, 3328] }
 
 [[platform]]
-label = "T-72 rear 18"
-type = "T-72M1"
+label = "BMP 3"
+type = "BMP-1"
 side = "iraq"
-at = [4990, 3235]
-facing = { toward = [1000, 3235] }
+at = [3250, 3456]
+facing = { toward = [3071, 3367] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [4990, 3235] }
+order = { task = "defend", pos = [3250, 3456] }
+
+[[platform]]
+label = "BMP 4"
+type = "BMP-1"
+side = "iraq"
+at = [3280, 3584]
+facing = { toward = [3135, 3722] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [3280, 3584] }
+
+[[platform]]
+label = "BMP 5"
+type = "BMP-1"
+side = "iraq"
+at = [3250, 3712]
+facing = { toward = [3077, 3612] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [3250, 3712] }
+
+[[platform]]
+label = "BMP 6"
+type = "BMP-1"
+side = "iraq"
+at = [3280, 3840]
+facing = { toward = [3134, 3704] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [3280, 3840] }
+
+[[platform]]
+label = "BMP 7"
+type = "BMP-1"
+side = "iraq"
+at = [3250, 3968]
+facing = { toward = [3067, 4048] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [3250, 3968] }
+
+[[platform]]
+label = "BMP 8"
+type = "BMP-1"
+side = "iraq"
+at = [3280, 4096]
+facing = { toward = [3146, 4245] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [3280, 4096] }
+
+[[platform]]
+label = "BMP 9"
+type = "BMP-1"
+side = "iraq"
+at = [3250, 4224]
+facing = { toward = [3146, 4053] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [3250, 4224] }
+
+[[platform]]
+label = "BMP 10"
+type = "BMP-1"
+side = "iraq"
+at = [3280, 4352]
+facing = { toward = [3169, 4186] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [3280, 4352] }
+
+[[platform]]
+label = "BMP 11"
+type = "BMP-1"
+side = "iraq"
+at = [3250, 4480]
+facing = { toward = [3149, 4652] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [3250, 4480] }
+
+[[platform]]
+label = "BMP 12"
+type = "BMP-1"
+side = "iraq"
+at = [3280, 4608]
+facing = { toward = [3102, 4516] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [3280, 4608] }
+
+[[platform]]
+label = "BMP 13"
+type = "BMP-1"
+side = "iraq"
+at = [3250, 4736]
+facing = { toward = [3084, 4624] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [3250, 4736] }
+
+[[platform]]
+label = "BMP 14"
+type = "BMP-1"
+side = "iraq"
+at = [3280, 4864]
+facing = { toward = [3103, 4772] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [3280, 4864] }
 
 [[platform]]
 label = "T-72 reserve 1"
 type = "T-72M1"
 side = "iraq"
-at = [7600, 1500]
-facing = { toward = [1000, 1500] }
+at = [5450, 4000]
+facing = { toward = [5700, 4000] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7600, 1500] }
+order = { task = "defend", pos = [5450, 4000] }
 
 [[platform]]
 label = "T-72 reserve 2"
 type = "T-72M1"
 side = "iraq"
-at = [7650, 1600]
-facing = { toward = [1000, 1600] }
+at = [5440, 4054]
+facing = { toward = [5673, 4144] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7650, 1600] }
+order = { task = "defend", pos = [5440, 4054] }
 
 [[platform]]
 label = "T-72 reserve 3"
 type = "T-72M1"
 side = "iraq"
-at = [7600, 1700]
-facing = { toward = [1000, 1700] }
+at = [5411, 4101]
+facing = { toward = [5596, 4269] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7600, 1700] }
+order = { task = "defend", pos = [5411, 4101] }
 
 [[platform]]
 label = "T-72 reserve 4"
 type = "T-72M1"
 side = "iraq"
-at = [7650, 1800]
-facing = { toward = [1000, 1800] }
+at = [5367, 4134]
+facing = { toward = [5478, 4358] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7650, 1800] }
+order = { task = "defend", pos = [5367, 4134] }
 
 [[platform]]
 label = "T-72 reserve 5"
 type = "T-72M1"
 side = "iraq"
-at = [7600, 1900]
-facing = { toward = [1000, 1900] }
+at = [5314, 4149]
+facing = { toward = [5337, 4398] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7600, 1900] }
+order = { task = "defend", pos = [5314, 4149] }
 
 [[platform]]
 label = "T-72 reserve 6"
 type = "T-72M1"
 side = "iraq"
-at = [7650, 2000]
-facing = { toward = [1000, 2000] }
+at = [5259, 4144]
+facing = { toward = [5191, 4385] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7650, 2000] }
+order = { task = "defend", pos = [5259, 4144] }
 
 [[platform]]
 label = "T-72 reserve 7"
 type = "T-72M1"
 side = "iraq"
-at = [7600, 2100]
-facing = { toward = [1000, 2100] }
+at = [5210, 4120]
+facing = { toward = [5059, 4319] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7600, 2100] }
+order = { task = "defend", pos = [5210, 4120] }
 
 [[platform]]
 label = "T-72 reserve 8"
 type = "T-72M1"
 side = "iraq"
-at = [7650, 2200]
-facing = { toward = [1000, 2200] }
+at = [5172, 4079]
+facing = { toward = [4960, 4211] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7650, 2200] }
+order = { task = "defend", pos = [5172, 4079] }
 
 [[platform]]
 label = "T-72 reserve 9"
 type = "T-72M1"
 side = "iraq"
-at = [7600, 2300]
-facing = { toward = [1000, 2300] }
+at = [5153, 4028]
+facing = { toward = [4907, 4073] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7600, 2300] }
+order = { task = "defend", pos = [5153, 4028] }
 
 [[platform]]
 label = "T-72 reserve 10"
 type = "T-72M1"
 side = "iraq"
-at = [7650, 2400]
-facing = { toward = [1000, 2400] }
+at = [5153, 3972]
+facing = { toward = [4907, 3927] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7650, 2400] }
+order = { task = "defend", pos = [5153, 3972] }
 
 [[platform]]
 label = "T-72 reserve 11"
 type = "T-72M1"
 side = "iraq"
-at = [7600, 2500]
-facing = { toward = [1000, 2500] }
+at = [5172, 3921]
+facing = { toward = [4960, 3789] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7600, 2500] }
+order = { task = "defend", pos = [5172, 3921] }
 
 [[platform]]
 label = "T-72 reserve 12"
 type = "T-72M1"
 side = "iraq"
-at = [7650, 2600]
-facing = { toward = [1000, 2600] }
+at = [5210, 3880]
+facing = { toward = [5059, 3681] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7650, 2600] }
+order = { task = "defend", pos = [5210, 3880] }
 
 [[platform]]
 label = "T-72 reserve 13"
 type = "T-72M1"
 side = "iraq"
-at = [7600, 2700]
-facing = { toward = [1000, 2700] }
+at = [5259, 3856]
+facing = { toward = [5191, 3615] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7600, 2700] }
+order = { task = "defend", pos = [5259, 3856] }
 
 [[platform]]
 label = "T-72 reserve 14"
 type = "T-72M1"
 side = "iraq"
-at = [7650, 2800]
-facing = { toward = [1000, 2800] }
+at = [5314, 3851]
+facing = { toward = [5337, 3602] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7650, 2800] }
+order = { task = "defend", pos = [5314, 3851] }
 
 [[platform]]
 label = "T-72 reserve 15"
 type = "T-72M1"
 side = "iraq"
-at = [7600, 2900]
-facing = { toward = [1000, 2900] }
+at = [5367, 3866]
+facing = { toward = [5478, 3642] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7600, 2900] }
+order = { task = "defend", pos = [5367, 3866] }
 
 [[platform]]
 label = "T-72 reserve 16"
 type = "T-72M1"
 side = "iraq"
-at = [7650, 3000]
-facing = { toward = [1000, 3000] }
+at = [5411, 3899]
+facing = { toward = [5596, 3731] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7650, 3000] }
+order = { task = "defend", pos = [5411, 3899] }
 
 [[platform]]
 label = "T-72 reserve 17"
 type = "T-72M1"
 side = "iraq"
-at = [7600, 3100]
-facing = { toward = [1000, 3100] }
+at = [5440, 3946]
+facing = { toward = [5673, 3856] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7600, 3100] }
-
-[[platform]]
-label = "T-72 reserve 18"
-type = "T-72M1"
-side = "iraq"
-at = [7650, 3200]
-facing = { toward = [1000, 3200] }
-crew_weapon = "AKM"
-quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
-order = { task = "defend", pos = [7650, 3200] }
+order = { task = "defend", pos = [5440, 3946] }
 
 [outcome]
 kind = "attack"

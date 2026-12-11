@@ -20,17 +20,18 @@ hi = 1
 source = "McMaster, Battle of 73 Easting (Eagle Troop narrative, Donovan Research Library) pdf p. 23: Eagle reported no casualties; IDA P-2770 (Janus replication) App. A: the three troops lost two Bradleys (one to friendly fire), no tank"
 grade = "A"
 
-# Iraqi vehicles destroyed by Eagle Troop: 28 tanks and 16 APCs ([WP], C) to ~50 T-72s and 25
-# APCs (McMaster as quoted, B) or 37 T-72s and 32 others (Airspacehistorian 2015, C); of the
-# slice's 70 armoured vehicles (36 + 16 forward, 18 reserve), trucks left out. 30-70.
+# Iraqi armoured vehicles destroyed by Eagle Troop (agent B2's proposal, docs/panel/
+# bands-proposed-2.toml, applied with the re-laid scenario of 61 armoured vehicles, agent O1,
+# docs/35 §10; set before any run of the new layout, held out). Before: 30-70 of 70.
 [[band]]
 scenario = "eagle-troop-73-easting"
 metric = "defender_vehicles_lost"
 label = "73 Easting: Iraqi armoured vehicles knocked out"
-lo = 30
-hi = 70
-source = "[WP]: 28 tanks, 16 personnel carriers, 30 trucks in 23 minutes (C); McMaster via Strategy Bridge 2016 and HistoryNet: ~50 T-72s, 25 APCs, 40 trucks (B); of the slice's 70 armoured vehicles (D)"
-grade = "C"
+lo = 40
+hi = 61
+source = "McMaster pdf p. 30: Eagle destroyed 'over thirty enemy tanks, approximately twenty personnel carriers and other armored vehicles'; of the 30 tanks + 14 BMP forward and 17 T-72 in reserve opposite Eagle (pdf pp. 19, 22) = 61"
+grade = "A"
+role = "held_out"
 
 # The attack went through: the troop at 74 Easting, the forward position destroyed.
 [[band]]
