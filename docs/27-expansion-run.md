@@ -142,3 +142,30 @@ material).
 - **Added to the queue:** the existing battles onto real ground with the kit, as a held-out
   test of what their authored ground was hiding (Little Round Top, Kommerscheidt first);
   land cover as a raster with water and fences (after R1 leaves the scenario format).
+- **15:40, A1 done in 50 minutes** (`90c94c4`, `c7f1270`; docs/24 §8). The Valley of Tears on
+  the real ground: what moved the bands was a sourced description, not a rule: the Syrians
+  starting as two columns at the ditch breaches (Rabinovich; Sahar) meets all five bands alone
+  on both cohorts of four seeds (holds 0.75 and 1.00). One general rule built: a hull-down
+  vehicle is judged and laid on by what shows (`platform::exposed`; the crews were laying on
+  the berm), no key, on everywhere. `line_of_fire_m` on in 1944 (every band in the same
+  state). `face_armour_rad` tried in 1944 and not flipped: it moves Singling's US mediums out
+  of band. Gun elevation limits: no refusals logged (the crews never try); geometrically the
+  Syrian -5/-6 deg binds for 3 % of pairs at 0.5-1 km and 7 % under 500 m. Found, not built:
+  the berm does not stop or slow a gun round (and by FM 5-103 and Young 1997 it should not
+  stop one; it should cost 10-20 % of the energy); detection ignores how much shows; crews
+  stay up on the ramp and draw 20-50 rounds; the column fans out tank by tank.
+- **Ruling on a rule with no key:** "judged and laid on what shows" is true of any crew in any
+  year, so it stays on everywhere unless the panel shows a battle moved out of its bands
+  (§1.4 is for rules built on one case's needs; a defect fixed is not one). The full panel at
+  `c7f1270` is running (about 175 CPU-minutes, remote workers) and is the baseline for the
+  agents now changing rules.
+- **Started 15:50: A2** general armour rules, each measured on every tank battle: fire and
+  shift (FM 5-103), deployment from column to line at doctrine distances (FM 100-2-1; FM
+  17-33), detection by what shows, 1944 gun elevation limits, the Singling sign under the
+  hull-down rule. **E3** a Mark I of 15 September 1916, data-first: the held-out test of the
+  armour model at its other end. Eight agents in flight: A2, E1, E2, E3, E6, I1, R1, V1.
+- **Queue:** round energy and yaw after passing earth (needs kernel.rs, after E1); indirect
+  fire with an observer, the barrage lifting on what he sees (after E1); BMP-1 with dismounts
+  and Sagger teams (after A2); archers and men-at-arms (after E1); a Bailey bridge and sappers;
+  pack defaults; walls; nerve across eras; the existing battles onto real ground; land cover
+  as a raster with water and fences.
