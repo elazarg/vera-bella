@@ -1070,7 +1070,7 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   (napoleonic 124). T2 ran its tests in a private build outside the queue.
   Forwarded: the §13.4 band texts to E9, E11, J1 (1415) and I5 (1982); events wanted to
   N2 and I5; the run-on key and areas to K4; a failing check-pack of 1991 to O1.
-- **Started 23:40: T3** measures, third pass: ranges that followed the model put back
+- **Started 23:37: T3** measures, third pass: ranges that followed the model put back
   to their sources (T2's four and a sweep of every validation file's history); the
   classical and Pacific bands audited; one reading of "a side broke"; the held-out score
   for every pack, new ones included, as one command with a cost plan (`tools/panel
