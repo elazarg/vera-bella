@@ -86,7 +86,12 @@ rows is the run's measure of overfit; it should fall wave by wave.
 
 `tools/panel`: every ready battle and a few drills, a few seeds each, through the queue, one
 line per scenario (bands met, the main rates). It is the before-and-after instrument for a
-general rule. The coordinator runs it between waves and logs it below.
+general rule. The coordinator runs it between waves and logs it below. Usage: docs/08 §11.
+It skips Hougoumont 1815 (one run is about 27 CPU-minutes, over the job cap; `--force` runs it),
+and a per-scenario job leaves out the bands computed over a whole pack (wounds, hit ranges,
+rounds per hit): those come only with `--whole-packs`. `tools/panel diff A.json B.json` shows
+what moved. `rb doctrine-diff` lists how the packs' doctrine tables differ (the ledger's raw
+material).
 
 ## 6. Waves (plan; the log below says what happened)
 
@@ -104,3 +109,20 @@ general rule. The coordinator runs it between waves and logs it below.
 - **2026-12-11, before wave 1.** Valley of Tears stands on SRTM ground with the sun and gun
   elevation limits; four general tank rules came out of it (docs/24 §7); bands not met on the
   real ground (4 seeds: holds 0.25, exchange 1.5). Handed to stream A.
+- **15:20, G1 done in 25 minutes** (`10c5097`, `cf9f339`): the ledger (72 rows: 15 general, 14
+  sourced, 13 queued, 30 suspect), `tools/panel`, `rb doctrine-diff`, the baseline
+  `docs/panel/baseline-6ec2661.json`: 48 of 63 bands met; Brécourt 0/4 (never taken, on every
+  run on record), Valley of Tears 2/5, Singling 5/7, Omaha 3/4, raid-1916 2/3, and single-run
+  misses in the Napoleonic battles. Panel cost: 110 CPU-minutes, 12 minutes of wall time on
+  the remote workers.
+- **The agents work faster than the wave table assumed**, so slots are refilled as they free
+  rather than in fixed waves. Started at 15:25: **E2** cavalry scouting and a courier, 1863 (on
+  real ground with the kit); **I1** the open-order infantry assault as general rules (Brécourt,
+  Omaha Dog White and the 1916 raid miss together); **R1** the Rust-built 1944 scenarios into
+  data files, bit-identical (docs/09 WP 2.7). The static-review fixes planned as R1 were
+  already in (`1c6601f`, `1a9a54f`, `4ac814f`).
+- **Queued for the next free slots:** pack defaults in `doctrine_table!` (docs/28 §8, after
+  A1 leaves tank.rs); walls that block movement as a general rule (now a per-scenario switch);
+  nerve and morale across eras (ROUT_ON, FALLBACK_ON/OFF, CO_DOWN_SHOCK: fitted on Maida and
+  Little Round Top), after E1 leaves the close-order code; Mark I on the Somme (after A1
+  leaves the platform code); indirect fire with an observer; a village on real ground.
