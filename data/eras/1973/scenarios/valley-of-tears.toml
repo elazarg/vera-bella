@@ -62,13 +62,13 @@ cell_m = 8
 relief = "open_field"
 walls_block = true
 # Crest along y = 750, 30 m above the valley; reverse slope falling gently to the south.
-height = "30 * exp(-((y - 750) / 230)^2) * (y >= 750) + (30 * exp(-((y - 750) / 520)^2)) * (y < 750) + 0.6 * sin(x / 170) * cos(y / 230)"
+height = "30 * exp(-((y - 750) / 230)^2) * (y >= 750) + (30 * exp(-((y - 750) / 300)^2)) * (y < 750) + 0.6 * sin(x / 170) * cos(y / 230)"
 
 [[map.wall]]
 label = "ramp berm"
 from = [374, 730]
 to = [386, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -76,7 +76,7 @@ material = "earth"
 label = "ramp berm"
 from = [534, 730]
 to = [546, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -84,7 +84,7 @@ material = "earth"
 label = "ramp berm"
 from = [694, 730]
 to = [706, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -92,7 +92,7 @@ material = "earth"
 label = "ramp berm"
 from = [854, 730]
 to = [866, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -100,7 +100,7 @@ material = "earth"
 label = "ramp berm"
 from = [1014, 730]
 to = [1026, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -108,7 +108,7 @@ material = "earth"
 label = "ramp berm"
 from = [1174, 730]
 to = [1186, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -116,7 +116,7 @@ material = "earth"
 label = "ramp berm"
 from = [1334, 730]
 to = [1346, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -124,7 +124,7 @@ material = "earth"
 label = "ramp berm"
 from = [1494, 730]
 to = [1506, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -132,7 +132,7 @@ material = "earth"
 label = "ramp berm"
 from = [1654, 730]
 to = [1666, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -140,7 +140,7 @@ material = "earth"
 label = "ramp berm"
 from = [1814, 730]
 to = [1826, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -148,7 +148,7 @@ material = "earth"
 label = "ramp berm"
 from = [1974, 730]
 to = [1986, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -156,7 +156,7 @@ material = "earth"
 label = "ramp berm"
 from = [2134, 730]
 to = [2146, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -164,7 +164,7 @@ material = "earth"
 label = "ramp berm"
 from = [2294, 730]
 to = [2306, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -172,7 +172,7 @@ material = "earth"
 label = "ramp berm"
 from = [2454, 730]
 to = [2466, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -180,7 +180,7 @@ material = "earth"
 label = "ramp berm"
 from = [2614, 730]
 to = [2626, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -188,7 +188,7 @@ material = "earth"
 label = "ramp berm"
 from = [454, 730]
 to = [466, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -196,7 +196,7 @@ material = "earth"
 label = "ramp berm"
 from = [614, 730]
 to = [626, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -204,7 +204,7 @@ material = "earth"
 label = "ramp berm"
 from = [774, 730]
 to = [786, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -212,7 +212,7 @@ material = "earth"
 label = "ramp berm"
 from = [934, 730]
 to = [946, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -220,7 +220,7 @@ material = "earth"
 label = "ramp berm"
 from = [1094, 730]
 to = [1106, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -228,7 +228,7 @@ material = "earth"
 label = "ramp berm"
 from = [1254, 730]
 to = [1266, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -236,7 +236,7 @@ material = "earth"
 label = "ramp berm"
 from = [1414, 730]
 to = [1426, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -244,7 +244,7 @@ material = "earth"
 label = "ramp berm"
 from = [1574, 730]
 to = [1586, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -252,7 +252,7 @@ material = "earth"
 label = "ramp berm"
 from = [1734, 730]
 to = [1746, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -260,7 +260,7 @@ material = "earth"
 label = "ramp berm"
 from = [1894, 730]
 to = [1906, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -268,7 +268,7 @@ material = "earth"
 label = "ramp berm"
 from = [2054, 730]
 to = [2066, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -276,7 +276,7 @@ material = "earth"
 label = "ramp berm"
 from = [2214, 730]
 to = [2226, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -284,7 +284,7 @@ material = "earth"
 label = "ramp berm"
 from = [2374, 730]
 to = [2386, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -292,7 +292,7 @@ material = "earth"
 label = "ramp berm"
 from = [2534, 730]
 to = [2546, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -300,7 +300,7 @@ material = "earth"
 label = "ramp berm"
 from = [2694, 730]
 to = [2706, 730]
-height_m = 1.6
+height_m = 2.2
 thickness_m = 3.0
 material = "earth"
 
@@ -312,6 +312,7 @@ at = [380, 722]
 facing = { toward = [380, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [380, 722] }
 
 [[platform]]
@@ -322,6 +323,7 @@ at = [540, 722]
 facing = { toward = [540, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [540, 722] }
 
 [[platform]]
@@ -332,6 +334,7 @@ at = [700, 722]
 facing = { toward = [700, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [700, 722] }
 
 [[platform]]
@@ -342,6 +345,7 @@ at = [860, 722]
 facing = { toward = [860, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [860, 722] }
 
 [[platform]]
@@ -352,6 +356,7 @@ at = [1020, 722]
 facing = { toward = [1020, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [1020, 722] }
 
 [[platform]]
@@ -362,6 +367,7 @@ at = [1180, 722]
 facing = { toward = [1180, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [1180, 722] }
 
 [[platform]]
@@ -372,6 +378,7 @@ at = [1340, 722]
 facing = { toward = [1340, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [1340, 722] }
 
 [[platform]]
@@ -382,6 +389,7 @@ at = [1500, 722]
 facing = { toward = [1500, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [1500, 722] }
 
 [[platform]]
@@ -392,6 +400,7 @@ at = [1660, 722]
 facing = { toward = [1660, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [1660, 722] }
 
 [[platform]]
@@ -402,6 +411,7 @@ at = [1820, 722]
 facing = { toward = [1820, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [1820, 722] }
 
 [[platform]]
@@ -412,6 +422,7 @@ at = [1980, 722]
 facing = { toward = [1980, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [1980, 722] }
 
 [[platform]]
@@ -422,6 +433,7 @@ at = [2140, 722]
 facing = { toward = [2140, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [2140, 722] }
 
 [[platform]]
@@ -432,6 +444,7 @@ at = [2300, 722]
 facing = { toward = [2300, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [2300, 722] }
 
 [[platform]]
@@ -442,6 +455,7 @@ at = [2460, 722]
 facing = { toward = [2460, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [2460, 722] }
 
 [[platform]]
@@ -452,6 +466,7 @@ at = [2620, 722]
 facing = { toward = [2620, 3000] }
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "defend", pos = [2620, 722] }
 
 [[platform]]
@@ -462,6 +477,7 @@ at = [150, 120]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -481,6 +497,7 @@ at = [190, 120]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -500,6 +517,7 @@ at = [230, 120]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -519,6 +537,7 @@ at = [270, 120]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -538,6 +557,7 @@ at = [310, 120]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -557,6 +577,7 @@ at = [150, 160]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -576,6 +597,7 @@ at = [190, 160]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -595,6 +617,7 @@ at = [230, 160]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -614,6 +637,7 @@ at = [270, 160]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -633,6 +657,7 @@ at = [310, 160]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -652,6 +677,7 @@ at = [150, 200]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -671,6 +697,7 @@ at = [190, 200]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -690,6 +717,7 @@ at = [230, 200]
 facing = "north"
 hatch_open = true
 crew_weapon = "Uzi"
+quality = { hold_mrad = 0.8, training_months = 12, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -708,6 +736,7 @@ side = "syria"
 at = [234, 3683]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [652, 700] }
 
 [[platform]]
@@ -717,6 +746,7 @@ side = "syria"
 at = [504, 3715]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [860, 700] }
 
 [[platform]]
@@ -726,6 +756,7 @@ side = "syria"
 at = [774, 3710]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1029, 700] }
 
 [[platform]]
@@ -735,6 +766,7 @@ side = "syria"
 at = [911, 3700]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1090, 700] }
 
 [[platform]]
@@ -744,6 +776,7 @@ side = "syria"
 at = [1168, 3697]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1278, 700] }
 
 [[platform]]
@@ -753,6 +786,7 @@ side = "syria"
 at = [1433, 3681]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1503, 700] }
 
 [[platform]]
@@ -762,6 +796,7 @@ side = "syria"
 at = [1542, 3703]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1578, 700] }
 
 [[platform]]
@@ -771,6 +806,7 @@ side = "syria"
 at = [1798, 3706]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1676, 700] }
 
 [[platform]]
@@ -780,6 +816,7 @@ side = "syria"
 at = [2086, 3682]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1948, 700] }
 
 [[platform]]
@@ -789,6 +826,7 @@ side = "syria"
 at = [2216, 3700]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1990, 700] }
 
 [[platform]]
@@ -798,6 +836,7 @@ side = "syria"
 at = [2455, 3699]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [2214, 700] }
 
 [[platform]]
@@ -807,6 +846,7 @@ side = "syria"
 at = [2703, 3699]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [2345, 700] }
 
 [[platform]]
@@ -816,6 +856,7 @@ side = "syria"
 at = [248, 3822]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [652, 700] }
 
 [[platform]]
@@ -825,6 +866,7 @@ side = "syria"
 at = [532, 3811]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [791, 700] }
 
 [[platform]]
@@ -834,6 +876,7 @@ side = "syria"
 at = [758, 3831]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [968, 700] }
 
 [[platform]]
@@ -843,6 +886,7 @@ side = "syria"
 at = [879, 3836]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1026, 700] }
 
 [[platform]]
@@ -852,6 +896,7 @@ side = "syria"
 at = [1161, 3803]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1255, 700] }
 
 [[platform]]
@@ -861,6 +906,7 @@ side = "syria"
 at = [1436, 3827]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1504, 700] }
 
 [[platform]]
@@ -870,6 +916,7 @@ side = "syria"
 at = [1532, 3834]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1469, 700] }
 
 [[platform]]
@@ -879,6 +926,7 @@ side = "syria"
 at = [1799, 3823]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1687, 700] }
 
 [[platform]]
@@ -888,6 +936,7 @@ side = "syria"
 at = [2060, 3809]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1885, 700] }
 
 [[platform]]
@@ -897,6 +946,7 @@ side = "syria"
 at = [2209, 3818]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1957, 700] }
 
 [[platform]]
@@ -906,6 +956,7 @@ side = "syria"
 at = [2485, 3827]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [2239, 700] }
 
 [[platform]]
@@ -915,6 +966,7 @@ side = "syria"
 at = [2696, 3835]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [2355, 700] }
 
 [[platform]]
@@ -924,6 +976,7 @@ side = "syria"
 at = [229, 3933]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [598, 700] }
 
 [[platform]]
@@ -933,6 +986,7 @@ side = "syria"
 at = [534, 3936]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [782, 700] }
 
 [[platform]]
@@ -942,6 +996,7 @@ side = "syria"
 at = [793, 3924]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [950, 700] }
 
 [[platform]]
@@ -951,6 +1006,7 @@ side = "syria"
 at = [910, 3952]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1067, 700] }
 
 [[platform]]
@@ -960,6 +1016,7 @@ side = "syria"
 at = [1155, 3941]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1217, 700] }
 
 [[platform]]
@@ -969,6 +1026,7 @@ side = "syria"
 at = [1396, 3927]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1423, 700] }
 
 [[platform]]
@@ -978,6 +1036,7 @@ side = "syria"
 at = [1542, 3959]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1575, 700] }
 
 [[platform]]
@@ -987,6 +1046,7 @@ side = "syria"
 at = [1820, 3957]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1697, 700] }
 
 [[platform]]
@@ -996,6 +1056,7 @@ side = "syria"
 at = [2082, 3943]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1911, 700] }
 
 [[platform]]
@@ -1005,6 +1066,7 @@ side = "syria"
 at = [2209, 3939]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [1960, 700] }
 
 [[platform]]
@@ -1014,6 +1076,7 @@ side = "syria"
 at = [2481, 3945]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [2204, 700] }
 
 [[platform]]
@@ -1023,6 +1086,7 @@ side = "syria"
 at = [2710, 3938]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 order = { task = "assault", obj = [2345, 700] }
 
 [[platform]]
@@ -1032,6 +1096,7 @@ side = "syria"
 at = [242, 4132]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1050,6 +1115,7 @@ side = "syria"
 at = [487, 4141]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1068,6 +1134,7 @@ side = "syria"
 at = [765, 4162]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1086,6 +1153,7 @@ side = "syria"
 at = [903, 4167]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1104,6 +1172,7 @@ side = "syria"
 at = [1184, 4145]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1122,6 +1191,7 @@ side = "syria"
 at = [1433, 4135]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1140,6 +1210,7 @@ side = "syria"
 at = [1573, 4165]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1158,6 +1229,7 @@ side = "syria"
 at = [1796, 4133]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1176,6 +1248,7 @@ side = "syria"
 at = [2055, 4160]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1194,6 +1267,7 @@ side = "syria"
 at = [2190, 4166]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1212,6 +1286,7 @@ side = "syria"
 at = [2452, 4134]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1230,6 +1305,7 @@ side = "syria"
 at = [2744, 4164]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1248,6 +1324,7 @@ side = "syria"
 at = [266, 4253]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1266,6 +1343,7 @@ side = "syria"
 at = [494, 4254]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1284,6 +1362,7 @@ side = "syria"
 at = [784, 4263]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1302,6 +1381,7 @@ side = "syria"
 at = [907, 4281]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1320,6 +1400,7 @@ side = "syria"
 at = [1171, 4285]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1338,6 +1419,7 @@ side = "syria"
 at = [1437, 4271]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1356,6 +1438,7 @@ side = "syria"
 at = [1557, 4269]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1374,6 +1457,7 @@ side = "syria"
 at = [1819, 4280]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1392,6 +1476,7 @@ side = "syria"
 at = [2093, 4261]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1410,6 +1495,7 @@ side = "syria"
 at = [2217, 4274]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1428,6 +1514,7 @@ side = "syria"
 at = [2467, 4269]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
@@ -1446,6 +1533,7 @@ side = "syria"
 at = [2711, 4275]
 facing = "south"
 crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"

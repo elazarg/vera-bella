@@ -185,6 +185,7 @@ assault_halt_s = { value = 12.0, unit = "s", grade = "T", source = "not read whi
 shelled_back_m = { value = 0.0, unit = "m", grade = "T", source = "a tank on a firing position stays on it under fire (the 1944 fit, unchanged)" }
 shelled_quiet_s = { value = 60.0, unit = "s", grade = "T", source = "not read while shelled_back_m is 0" }
 shelled_armour_m = { value = 1000.0, unit = "m", grade = "T", source = "not read while shelled_back_m is 0" }
+call_armour = { value = 1.0, unit = "1", grade = "C", source = "every US and German tank of 1944 had a transmitter (SCR-508/528, Fu 5) and crews called enemy armour on the net (docs/15)" }
 ap_hopeless_m = { value = 500.0, unit = "m", grade = "T", source = "armour whose shown face our gun does not beat is not engaged beyond this (a crew does not give itself away for nothing)" }
 ambush_m = { value = 400.0, unit = "m", grade = "T", source = "a vehicle holding fire (ambush) opens up when enemy armour comes this close, or when fired on" }
 hatch_shut_s = { value = 30.0, unit = "s", grade = "T", source = "hatch shut while fire came in within this long" }

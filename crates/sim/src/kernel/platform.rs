@@ -95,7 +95,7 @@ pub(super) fn assess_foes(w: &World, id: PersonId, pl: &Platform, ty: &PlatformT
     let me = w.person(id);
     let cat = &w.catalogue;
     let ours: Vec<&RoundType> = ap_rounds(cat, ty).into_iter().map(|r| cat.round(r)).collect();
-    let bias = Rng::stream(w.seed, &[rb_core::rng::tag::PLATFORM, 0x7A55, id.0 as u64]).gauss(0.0, ty.gunnery.range_err_sd.v()).exp();
+    let bias = Rng::stream(w.seed, &[rb_core::rng::tag::PLATFORM, 0x7A55, id.0 as u64]).gauss(0.0, ty.gunnery.range_err(me.skills.training_months)).exp();
     me.belief.vehicles.iter().filter(|v| v.side.is_some_and(|s| s != me.side) && !v.knocked_out).map(|v| {
         let r = v.pos.dist(pl.pos);
         let fty = v.type_name.and_then(|n| cat.platforms.iter().find(|t| t.name == n));
@@ -111,7 +111,8 @@ pub(super) fn assess_foes(w: &World, id: PersonId, pl: &Platform, ty: &PlatformT
         // face (a tank head on), else a mid-sized tank's (grade D).
         let (th, tw) = fty.map_or((2.3, 3.3), |ft| (ft.hull.height_m + ft.turret.as_ref().map_or(0.0, |t| t.height_m), ft.hull.width_m.min(ft.hull.length_m)));
         // He judges at the range he estimates, with his own eye's bias: one draw per crewman
-        // for the run, off by the gun's range error (`Gunnery::range_err_sd`, as the laying's),
+        // for the run, off by his own range error (`Gunnery::range_err`, as the laying's: his
+        // training; docs/24 §6), while the chance he judges is the drill book's (`first_round_ph`),
         // from its own stream so that no other draw moves. (A fresh draw per contact let the
         // crew open on whichever of sixty tanks it most underestimated.)
         let est = r * bias;
@@ -327,7 +328,9 @@ impl Sim {
         let lay_s = match &mt.armament { Armament::Gun { lay_s, .. } => lay_s.v(), Armament::Mg { .. } => 1.0 };
         if ms.laid_on != Some(at) {
             let mut r = self.rng(&[tag::PLATFORM, 0x1A7, self.w.tick, pid.0 as u64, m as u64]);
-            let err = r.gauss(0.0, if is_gun { ty.gunnery.range_err_sd.v() } else { ty.gunnery.range_err_sd.v() * 0.5 });
+            // His range error by his training (docs/24 §6; the 1944 packs: the same for all).
+            let re = ty.gunnery.range_err(self.w.person(op).skills.training_months);
+            let err = r.gauss(0.0, if is_gun { re } else { re * 0.5 });
             let msm = &mut self.w.platform_mut(pid).mounts[m];
             msm.laid_on = Some(at); msm.laid_since = t; msm.range_err = err; msm.shots_at_target = 0;
             if is_gun { return self.refuse(who, "laying") }
@@ -375,7 +378,7 @@ impl Sim {
         let moving = pl.speed.abs() > 0.5;
         let gy = &ty.gunnery;
         let sd = (gy.lay_settled_mrad.v() + (gy.lay_start_mrad.v() - gy.lay_settled_mrad.v()) * (-3.0 * since / lay_s.max(0.1)).exp()) * if moving { gy.moving_mult.v() } else { 1.0 }
-            / handling * (1.0 + 0.5 * opp.nerve.suppression.min(4.0));
+            / handling * (1.0 + 0.5 * opp.nerve.suppression.min(4.0)) * gy.skill_k(opp.skills.training_months);
         let range_est = range * (1.0 + ms.range_err).max(0.3);
         let aim = aim2.with_z(self.w.ground_at(aim2) + h);
         let loader_f = if let Some(s) = served { s.2 / self.w.person(op).body.capacities.weapon_handling().max(0.3) } else { match mt.loader.and_then(|l| pl.crew[l]) { Some(l) if able(self.w.person(l)) && self.w.aboard_of(l).is_some() => 1.0 / self.w.person(l).body.capacities.weapon_handling().max(0.3), _ => 2.5 } };

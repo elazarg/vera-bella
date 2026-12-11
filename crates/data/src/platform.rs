@@ -96,7 +96,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
     for t in entries(pack, "platform")? {
         let name = read::string(t, "name", "platform")?;
         let ctx = format!("platform {name:?}");
-        read::only(t, &["name", "class", "hull", "turret", "mobility", "plates", "components", "slots", "mounts", "gun", "gunnery", "ammo_fire", "grade", "source"], &ctx)?;
+        read::only(t, &["name", "class", "hull", "turret", "mobility", "plates", "components", "slots", "mounts", "gun", "gunnery", "ammo_fire", "night", "grade", "source"], &ctx)?;
         let pv = Prov::of(t, &ctx)?;
         let class = PlatformClass::from_name(read::string(t, "class", &ctx)?).ok_or_else(|| Error(format!("{ctx}.class: tank, assault_gun, tank_destroyer, half_track, truck or gun")))?;
         let h = sub(t, "hull", &ctx)?;
@@ -239,6 +239,17 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
                 Some(spec)
             }
         };
+        // Night devices (docs/24 §4): `night = { viewer_mag, searchlight_m, beam_half_deg }`.
+        let night = match t.get("night") {
+            None => None,
+            Some(_) => {
+                let f = sub(t, "night", &ctx)?;
+                let nc = format!("{ctx}.night");
+                read::only(f, &["viewer_mag", "searchlight_m", "beam_half_deg"], &nc)?;
+                Some(NightKit { viewer_mag: pv.p(f, "viewer_mag", "x", &nc)?, searchlight_m: pv.opt(f, "searchlight_m", "m", 0.0, &nc)?,
+                    beam_half_rad: if f.get("beam_half_deg").is_some() { read::num(f, "beam_half_deg", &nc)?.to_radians() } else { 0.05 } })
+            }
+        };
         // Gun laying and ammunition fires (docs/12 §7a): `gunnery = { range_err_sd, bracket_keep,
         // lead_err, lay_start_mrad, lay_settled_mrad, moving_mult, grade, source }`,
         // `ammo_fire = { explode_p, cook_off_s, grade, source }`; absent, the 1944 figures.
@@ -247,12 +258,13 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
             Some(_) => {
                 let f = sub(t, "gunnery", &ctx)?;
                 let gc = format!("{ctx}.gunnery");
-                read::only(f, &["range_err_sd", "bracket_keep", "lead_err", "lay_start_mrad", "lay_settled_mrad", "moving_mult", "grade", "source"], &gc)?;
+                read::only(f, &["range_err_sd", "bracket_keep", "lead_err", "lay_start_mrad", "lay_settled_mrad", "moving_mult", "skill_ref_months", "skill_exp", "grade", "source"], &gc)?;
                 let gp = Prov::of(f, &gc)?;
                 let g = Gunnery { range_err_sd: gp.p(f, "range_err_sd", "fraction of range", &gc)?, bracket_keep: gp.p(f, "bracket_keep", "1", &gc)?, lead_err: gp.p(f, "lead_err", "fraction of lead", &gc)?,
-                    lay_start_mrad: gp.p(f, "lay_start_mrad", "mrad", &gc)?, lay_settled_mrad: gp.p(f, "lay_settled_mrad", "mrad", &gc)?, moving_mult: gp.p(f, "moving_mult", "1", &gc)? };
-                if g.range_err_sd.v() < 0.0 || !(0.0..=1.0).contains(&g.bracket_keep.v()) || g.lead_err.v() < 0.0 || g.lay_settled_mrad.v() < 0.0 || g.lay_start_mrad.v() < g.lay_settled_mrad.v() || g.moving_mult.v() < 1.0 {
-                    return err(format!("{gc}: range_err_sd, lead_err >= 0; bracket_keep in 0..1; lay_start_mrad >= lay_settled_mrad >= 0; moving_mult >= 1"))
+                    lay_start_mrad: gp.p(f, "lay_start_mrad", "mrad", &gc)?, lay_settled_mrad: gp.p(f, "lay_settled_mrad", "mrad", &gc)?, moving_mult: gp.p(f, "moving_mult", "1", &gc)?,
+                    skill_ref_months: if f.get("skill_ref_months").is_some() { read::num(f, "skill_ref_months", &gc)? } else { 8.0 }, skill_exp: gp.opt(f, "skill_exp", "1", 0.0, &gc)? };
+                if g.range_err_sd.v() < 0.0 || !(0.0..=1.0).contains(&g.bracket_keep.v()) || g.lead_err.v() < 0.0 || g.lay_settled_mrad.v() < 0.0 || g.lay_start_mrad.v() < g.lay_settled_mrad.v() || g.moving_mult.v() < 1.0 || g.skill_ref_months <= 0.0 || g.skill_exp.v() < 0.0 {
+                    return err(format!("{gc}: range_err_sd, lead_err >= 0; bracket_keep in 0..1; lay_start_mrad >= lay_settled_mrad >= 0; moving_mult >= 1; skill_ref_months > 0; skill_exp >= 0"))
                 }
                 g
             }
@@ -269,7 +281,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
                 a
             }
         };
-        cat.platforms.push(PlatformType { name, class, hull, turret, plates, components, slots, mounts, mobility, placeholder: pv.grade == Grade::T, gun, gunnery, ammo_fire });
+        cat.platforms.push(PlatformType { name, class, hull, turret, plates, components, slots, mounts, mobility, placeholder: pv.grade == Grade::T, gun, gunnery, ammo_fire, night });
     }
     Ok(())
 }

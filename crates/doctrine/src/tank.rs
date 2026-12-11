@@ -110,6 +110,10 @@ TankDoctrine {
     shelled_back_m: 0.0,
     shelled_quiet_s: 60.0,
     shelled_armour_m: 1000.0,
+    /// Enemy armour seen is called on the tank net by every crew (1) or by none (0: line tanks
+    /// listen and do not transmit, Soviet-pattern radio discipline; docs/24 §6). Grade T (1944:
+    /// every US and German tank had a set and called contacts, docs/15).
+    call_armour: 1.0,
     /// Armour whose shown face our gun does not beat is not engaged beyond this range, m (a crew
     /// does not give itself away for nothing; within it a lucky hit on a sight, a track or a gun is
     /// worth trying; grade T).
@@ -419,7 +423,7 @@ impl Crew {
         let foe: Vec<_> = foe.into_iter().filter(|x| !futile(x.2, x.6, x.5, v.pos)).collect();
         // Enemy armour seen is called on the tank net, so every tank of ours knows of it (the
         // radio was the tanks' great advantage over infantry: SCR-508/528, Fu 5; docs/15).
-        if obs.me.speaking_until.is_none() && !matches!(obs.me.busy, rb_core::person::Busy::Speaking { .. }) {
+        if td.call_armour > 0.0 && obs.me.speaking_until.is_none() && !matches!(obs.me.busy, rb_core::person::Busy::Speaking { .. }) {
             self.called.retain(|c| t - c.1 < ARMOUR_CALL_S);
             if let Some(c) = obs.belief.vehicles.iter().find(|c| c.side.is_some_and(|s| s != me.side) && c.visible && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && !self.called.iter().any(|x| x.0 == c.key)) {
                 self.called.push((c.key, t));

@@ -212,11 +212,25 @@ pub fn vehicle_going_mps(ty: &PlatformType, g: &crate::terrain::Going) -> f64 {
 /// factor when firing on the move. A stadiametric sight, a coincidence or laser rangefinder, a
 /// stabiliser each change these. Pack key `gunnery`; absent, the 1944 figures (`Default`).
 #[derive(Clone, Copy, Debug)]
-pub struct Gunnery { pub range_err_sd: Param, pub bracket_keep: Param, pub lead_err: Param, pub lay_start_mrad: Param, pub lay_settled_mrad: Param, pub moving_mult: Param }
+pub struct Gunnery { pub range_err_sd: Param, pub bracket_keep: Param, pub lead_err: Param, pub lay_start_mrad: Param, pub lay_settled_mrad: Param, pub moving_mult: Param,
+    /// How the gunner's training moves his range estimate and his laying (docs/24 §6): the
+    /// figures above are those of a gunner of `skill_ref_months` of training; another's range
+    /// error and laying error are × (ref / his months)^`skill_exp`. `skill_exp` 0 (the default):
+    /// the same for every crew.
+    pub skill_ref_months: f64, pub skill_exp: Param }
+impl Gunnery {
+    /// The factor on the range and laying errors of a gunner with `months` of training.
+    pub fn skill_k(&self, months: f64) -> f64 {
+        if self.skill_exp.v() == 0.0 { return 1.0 }
+        (self.skill_ref_months / months.max(0.5)).powf(self.skill_exp.v())
+    }
+    /// The range error (1 sd, a fraction of the range) of a gunner with `months` of training.
+    pub fn range_err(&self, months: f64) -> f64 { self.range_err_sd.v() * self.skill_k(months) }
+}
 impl Default for Gunnery {
     fn default() -> Gunnery {
         let p = |v: f64, unit: &'static str| Param::new(v, unit, crate::data::Grade::T, "1944 figure (rb-sim platform, fitted on drill-tank-gunnery; docs/13 §2.4)");
-        Gunnery { range_err_sd: p(0.11, "fraction of range"), bracket_keep: p(0.5, "1"), lead_err: p(0.3, "fraction of lead"), lay_start_mrad: p(3.0, "mrad"), lay_settled_mrad: p(0.5, "mrad"), moving_mult: p(4.0, "1") }
+        Gunnery { range_err_sd: p(0.11, "fraction of range"), bracket_keep: p(0.5, "1"), lead_err: p(0.3, "fraction of lead"), lay_start_mrad: p(3.0, "mrad"), lay_settled_mrad: p(0.5, "mrad"), moving_mult: p(4.0, "1"), skill_ref_months: 8.0, skill_exp: p(0.0, "1") }
     }
 }
 
@@ -251,7 +265,18 @@ pub struct PlatformType {
     /// How its guns are laid (sights, rangefinding) and what an ammunition fire does.
     pub gunnery: Gunnery,
     pub ammo_fire: AmmoFire,
+    /// Its night devices (docs/24 §4): None, none.
+    pub night: Option<NightKit>,
 }
+
+/// Night devices of a vehicle (docs/24 §4): active infrared. `viewer_mag`: magnification of its
+/// IR sights (gunner's and commander's), which see what an IR source lights and any IR source
+/// shining toward them; `searchlight_m`: reach of its IR searchlight (on the gun mantlet,
+/// turning with the gun), within `beam_half_rad` of the gun's line; `searchlight_db`: none (it
+/// is silent). A vehicle without a searchlight but with a viewer (a passive watcher) still sees
+/// the beams of others.
+#[derive(Clone, Copy, Debug)]
+pub struct NightKit { pub viewer_mag: Param, pub searchlight_m: Param, pub beam_half_rad: f64 }
 
 /// A towed gun served by its detachment on foot (docs/21-anti-tank-guns.md): its men are not
 /// aboard (`World::aboard`) but serve it from their posts (`slots`: the seat is the man's place
