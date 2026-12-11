@@ -26,6 +26,13 @@ Areas are written as point-in-polygon formulas (crossing parity over every ring,
 behind a bounding-box test), simplified to --simplify m (default 3); areas under --min-area m2
 (default 300) are dropped.
 
+--along SELECTOR: instead of the land cover, walls along the ways selected (way=ID[,ID], or
+KEY=VALUE[;KEY=VALUE], e.g. ref=N626 or highway=track;name=*): --as-wall MATERIAL,HEIGHT,THICKNESS
+(default earth,0.45,1.0, a ditch's lip as Lanzerath's road ditch), --offset M to the side (a
+road ditch: half the road + 1 m), --side left|right|both|X,Y (X,Y: the side of the way facing that
+map point). A ditch, a bank or a hedge beside a road is written in one command; check where the
+ditch actually ran in the sources.
+
 Modern land cover is not the land cover of the battle's date. The fragment's header says so and
 every entry needs the author's review against period maps and accounts: delete what was not
 there, move what moved, add what is gone (woods felled or grown, roads built, villages grown).
@@ -480,6 +487,102 @@ def build(a, fr, nodes, ways, rels):
     return out, notes, counts, drawn
 
 
+def offset_line(line, off):
+    """The polyline moved `off` m to its left (negative: right), vertices on the mean of the two
+    segments' normals, mitred (at most 3 x off out at a sharp bend)."""
+    if off == 0 or len(line) < 2:
+        return line
+    norms = []
+    for (xa, ya), (xb, yb) in zip(line, line[1:]):
+        L = math.hypot(xb - xa, yb - ya) or 1.0
+        norms.append((-(yb - ya) / L, (xb - xa) / L))
+    out = []
+    for k, (x, y) in enumerate(line):
+        n0 = norms[max(0, k - 1)]
+        n1 = norms[min(len(norms) - 1, k)]
+        mx, my = n0[0] + n1[0], n0[1] + n1[1]
+        ml = math.hypot(mx, my)
+        if ml < 1e-6:
+            mx, my, scale = n1[0], n1[1], 1.0
+        else:
+            mx, my = mx / ml, my / ml
+            scale = min(3.0, 1.0 / max(1e-6, mx * n1[0] + my * n1[1]))
+        out.append((x + mx * off * scale, y + my * off * scale))
+    return out
+
+
+def select_ways(sel, ways):
+    """--along: `way=ID[,ID...]` or `KEY=VALUE[;KEY=VALUE...]` (every pair must hold; VALUE * for
+    any value; name and ref compared without case)."""
+    if sel.startswith("way="):
+        ids = [s.strip() for s in sel[4:].split(",")]
+        missing = [i for i in ids if i not in ways]
+        if missing:
+            sys.exit(f"osm-crop: --along: no way {', '.join(missing)} in the data")
+        return [(i, ways[i]) for i in ids]
+    conds = []
+    for part in sel.split(";"):
+        if "=" not in part:
+            sys.exit(f"osm-crop: --along {sel!r}: expected way=ID or KEY=VALUE[;KEY=VALUE]")
+        k, v = part.split("=", 1)
+        conds.append((k.strip(), v.strip()))
+    def ok(tags):
+        for k, v in conds:
+            t = tags.get(k)
+            if t is None or (v != "*" and (t.lower() != v.lower() if k in ("name", "ref") else t != v)):
+                return False
+        return True
+    return [(i, w) for i, w in ways.items() if ok(w[1])]
+
+
+def along_walls(a, fr, nodes, ways):
+    """--along SELECTOR --as-wall MATERIAL,HEIGHT,THICKNESS [--offset M --side ...]: walls along
+    the selected ways (a road's ditch or hedge, a field boundary drawn as a way)."""
+    W, D = a.clip if a.clip else (fr.w, fr.d)
+    try:
+        mat, h, t = a.as_wall.split(",")
+        h, t = float(h), float(t)
+    except ValueError:
+        sys.exit("osm-crop: --as-wall MATERIAL,HEIGHT_M,THICKNESS_M (e.g. earth,0.45,1.0 for a road ditch's lip; hedge,2,1.5)")
+    sel = select_ways(a.along, ways)
+    if not sel:
+        sys.exit(f"osm-crop: --along {a.along!r}: no way matches")
+    out, drawn, total = [], [], 0.0
+    for wid, (ids, tags) in sel:
+        line = [fr.xy(*nodes[i]) for i in ids if i in nodes]
+        if len(line) < 2:
+            continue
+        sides = []
+        if a.side in ("left", "both"):
+            sides.append(("left", a.offset))
+        if a.side in ("right", "both"):
+            sides.append(("right", -a.offset))
+        if a.side not in ("left", "right", "both"):
+            try:
+                px, py = (float(v) for v in a.side.split(","))
+            except ValueError:
+                sys.exit("osm-crop: --side left, right, both, or X,Y (the side facing that map point)")
+            # the side of the way's nearest segment that faces the point
+            k = min(range(len(line) - 1), key=lambda k: math.dist(((line[k][0] + line[k + 1][0]) / 2, (line[k][1] + line[k + 1][1]) / 2), (px, py)))
+            (xa, ya), (xb, yb) = line[k], line[k + 1]
+            left = (xb - xa) * (py - ya) - (yb - ya) * (px - xa) > 0
+            sides.append(("left" if left else "right", a.offset if left else -a.offset))
+        name = (tags.get("name") or tags.get("ref") or "").replace('"', "'")
+        what = next((f"{k}={tags[k]}" for k in ("highway", "waterway", "barrier", "railway", "landuse") if k in tags), "way")
+        for side, off in sides:
+            for part in clip_line(simplify(offset_line(line, off), a.simplify), W, D):
+                for p, q in zip(part, part[1:]):
+                    if math.dist(p, q) < 0.5:
+                        continue
+                    total += math.dist(p, q)
+                    lab = (a.label or f"{mat} along {what}{' ' + name if name else ''}") + f" ({side} side, {abs(off):g} m off; OSM way {wid})"
+                    out.append((0, lab, f'[[map.wall]]\nlabel = "{lab}"\nfrom = [{f1(p[0])}, {f1(p[1])}]\nto = [{f1(q[0])}, {f1(q[1])}]\n'
+                                        f'height_m = {h:g}\nthickness_m = {t:g}\nmaterial = "{mat}"\n'))
+                drawn.append(("fence" if mat not in COLOURS else mat, [part]))
+    print(f"--along {a.along}: {len(sel)} way(s), {len(out)} wall segments, {total:.0f} m")
+    return out, drawn
+
+
 def merge_entries(out):
     """--merge: one vegetation entry per kind and settings, its features in a tree of bounding
     boxes (a node is tested against O(log n) boxes before the few features near it), which
@@ -629,6 +732,11 @@ def main():
     ap.add_argument("--png", help="a map of what was found")
     ap.add_argument("--terrain", help="elevation TOML to shade the PNG with")
     ap.add_argument("--png-m", type=float, default=2.0, help="metres a PNG pixel")
+    ap.add_argument("--along", help="walls along selected ways instead of the land cover: way=ID[,ID] or KEY=VALUE[;KEY=VALUE] (e.g. ref=N626; highway=secondary;name=*)")
+    ap.add_argument("--as-wall", default="earth,0.45,1.0", help="with --along: MATERIAL,HEIGHT_M,THICKNESS_M (default earth,0.45,1.0: a ditch's lip)")
+    ap.add_argument("--offset", type=float, default=0.0, help="with --along: metres to the side of the way's centre line (a road ditch: half the road + 1)")
+    ap.add_argument("--side", default="both", help="with --along and --offset: left, right (of the way's drawing direction), both, or X,Y (the side facing that map point)")
+    ap.add_argument("--label", help="with --along: the walls' label (default: material along the way)")
     a = ap.parse_args()
     if min(a.width_m, a.depth_m) <= 0:
         sys.exit("osm-crop: sizes must be > 0")
@@ -644,8 +752,12 @@ def main():
             with open(a.save, "wb") as f:
                 f.write(body)
     nodes, ways, rels = parse(body)
-    out, notes, counts, drawn = build(a, fr, nodes, ways, rels)
-    if a.only:
+    if a.along:
+        out, drawn = along_walls(a, fr, nodes, ways)
+        notes, counts = [], {"wall along": len(out)}
+    else:
+        out, notes, counts, drawn = build(a, fr, nodes, ways, rels)
+    if a.only and not a.along:
         keep = {k.strip() for k in a.only.split(",")}
         bad = keep - set(ORDER)
         if bad:
