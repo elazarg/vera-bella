@@ -640,3 +640,52 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   sight per subunit, the sun at the hour; a scenario skeleton from a dossier's points, tried
   on Rorke's Drift ground; what the map format must gain for water, buildings, land cover.
   Ten agents in flight: A3, B3, D2, I3, K3, N1, P2, R1, S1, T1.
+- **20:59, B3 done in 26 minutes** (twelve reading sub-agents; `bd3a5eb` .. `a0701d2`;
+  docs/43 six encounter dossiers with a ranking, docs/42 sheets §11-§18,
+  `docs/panel/claims-next.toml`: 77 proposed bands, 28 of them needing a metric). In rank
+  order, cheapest to build against most tested: **Darwin Hill at Goose Green 1982** (the
+  attack that stalled for 1-3 hours and restarted: the held-out test of "when attacks stop";
+  needs only a shoulder-fired rocket against a trench); **Rorke's Drift 1879**, the first
+  assaults to the hospital's fall (fire against a rush from 500 yd to arm's length, contact
+  at a barricade, ammunition; Chard's signed plan found; "20,000 rounds" is a 1979 estimate,
+  about 900 left at dawn is Chard's); **Long Tan 1966** (the observer who decided it: call
+  16:10, 2,638 rounds of 105 mm, fire 50-100 m from the platoon; needs the observer role);
+  **Agincourt 1415**, 150 m of the centre (needs the bow, stakes, mud, the heaps); the
+  **Haukila road cut** on the Raate road, 1-2 January 1940 (needs snow and skis); the **Waal
+  crossing** 1944 (needs water and boats). Sheets: bows against plate (175 J for 2 mm square
+  on; 5-6 shots a minute), early breech-loaders ("1 per cent. in war, or 10 per cent. in
+  peace"), snow (on foot over 30 cm: 0.4-1.2 km/h; ski 1.6-5.6), boats, indirect fire (call
+  to first round 30-180 s; lethal area standing 1, prone 1/3, in a trench 1/25 to 1/100;
+  suppression about 3 s a round), dugouts, barricades; second tries: Krause's 73 Easting
+  manuscript reached (visibility 200-1,400 m), ORO-T-289 first hand, M829A1 730 mm (C).
+  Water, snow and arrival at a set time are each wanted by two of the six.
+- **21:01, I3 done in 2 h 20** (`6d4793b`, `610d1a4`, `780dcbf`, `73faa4e`; docs/31 §7;
+  ledger I18-I23). The mine lane's mouth (drill-mine-lane 0.5 -> 1.0; I2's stall rule had
+  stopped the last step); the near corner of a mined strip; in fire and movement the leader
+  does not rush more than 36 m ahead of his riflemen; the company judges an assault stalled
+  only from the platoon leader's report that it went in (it had pulled the attack back 55 s
+  after the first assault started); keeping touch in a file (a man who loses his leader
+  keeps station on the man ahead; a halt for the man behind): the jungle patrol stays one
+  group of 16 in all lights (it had split 12 and 4 in the first minute; file length at 5 min
+  237 -> 124 m). Panel 1944/1916/1973: 28 -> 27 of 38: **lost: Lanzerath's loss ratio 8.85
+  -> 3.32** (band 4-100): with the company no longer calling the assault off early, the
+  paratroopers press home and US losses rise 3.2 -> 9.2 of 18; raid back out 0.5 -> 1.0;
+  Omaha losses 10.75 -> 13.75 (missed before). Sourced opening ranges (300 / 457 m) tried:
+  Lanzerath loses a band, Omaha gains one: not set, row suspect. drill-dawn-patrol breaks
+  up worse (not explained). Three rb-doctrine clearing-drill tests fail at HEAD and failed
+  before I3's change (cause not yet found).
+- **Decision (coordinator): the rules stay; the Lanzerath band stays missed.** The company's
+  early recall was a defect that happened to stand in for what is missing: nothing lets a
+  section that cannot advance say so and stop. Taking the report rule back to regain the
+  band would be keeping one error to cancel another. The missing rule is the next infantry
+  agent's first task, on what the section perceives (docs/42 §6), with Darwin Hill as its
+  held-out test.
+- **21:05, the queue: fingerprints and `--pack`, `--vs`, `--bin` jobs may run on the pool**
+  (`d1cbf0c`; docs/08 §0). Every fingerprint (the identity check agents are told to run
+  first) and every job naming a pack directory or a second binary had been running on this
+  machine's four cores only: 38 such jobs waiting here against 24 for the pool's sixteen;
+  W1's and R1's identity checks waited over 100 minutes. Binaries go by hash, a pack
+  directory with the packs it stands on into a directory of the job's own. Checked on the
+  worker before the swap (a `--pack` run equal to the local one; `fingerprint --vs`:
+  identical); the daemon restarted and adopted its seven running jobs. This reverses the
+  20:55 refusal: the pools were not equally full.
