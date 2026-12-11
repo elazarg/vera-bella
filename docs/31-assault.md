@@ -781,3 +781,18 @@ v4 vs 1df0920): IDENTICAL 3 of 3, so the Napoleonic packs are left out of the pa
 Not covered: anti-tank weapons. Their opening range is `anti_tank.at_fire_m` (90 m, us.toml, read
 by rb-doctrine `tank.rs` l.1100), not this table; La Fière's first round at 181 m (held-out band
 25-60 m) comes by another path, to trace (§8.5).
+
+### 8.6 Panel (§8.1-8.3 together)
+
+`tools/panel run --runs 4 --only-pack 1944,1916,1973,1943-pacific`, base 1df0920
+(docs/panel/baseline-1df0920.json) -> 847f256 (docs/panel/i4-checked-847f256.json), without the
+opening ranges of §8.4: **0 band status changes**, bands met 29 of 44 both (held out 2 of 6 both).
+Values that moved (4 seeds, no noise estimate): lanzerath US incapacitated frontal 9.25 -> 8.50
+(MISS both), ratio 3.32 -> 3.56 (MISS both); omaha-dog-white platoon incapacitated 13.75 -> 11.50
+(MISS both; §8.4's ranges take it in), success 0.25 -> 0.50, half at the bluff 766 -> 965 s;
+raid-1916 party back out 1.00 -> **0.50 (band 0.5-1: at the edge)**, the watch item: raid parties are
+assault squads, and a checked squad in the German wire now lies down instead of pressing in or
+falling back; 8 seeds and a trace are the next step; singling prisoners 6.75 -> 11.25;
+kommerscheidt median range of US rounds through German armour 48 -> 283 m (held out 183-274; few
+events a run, not traced; no infantry anti-tank rule changed). brecourt-real (wip) is not in the
+panel: §8.2's 8 seeds stand for it.
