@@ -212,6 +212,12 @@ flank_min_m = { value = 150.0, unit = "m", grade = "D", source = "working round 
 flank_max_m = { value = 400.0, unit = "m", grade = "D", source = "and at most this" }
 flank_s = { value = 180.0, unit = "s", grade = "D", source = "for up to this long" }
 atg_back_m = { value = 30.0, unit = "m", grade = "D", source = "backing out of an anti-tank gun's arc: this far back and as far to the side (docs/21)" }
+shift_rounds = { value = 0.0, unit = "rounds", grade = "D", source = "fire and shift (docs/24 §9): off in 1944 until measured (docs/24 §9 table); three rounds from one point, or at once when struck, then down, along a covered way and up some 50 m along the front (FM 5-103, Survivability, 1985, p. 4-13: after firing, move concealed before firing again; estimate for the count). Practice C: alternate and supplementary firing positions, FM 17-30 (1942); German crews changed position after a few rounds (Stellungswechsel); the count not found in a 1944 source" }
+shift_m = { value = 50.0, unit = "m", grade = "D", source = "not read while shift_rounds is 0; the alternate point some 50 m along the front (estimate; docs/24 §9)" }
+shift_back_m = { value = 100.0, unit = "m", grade = "D", source = "not read while shift_rounds is 0; a covered way: dead ground within 100 m behind both points (estimate; docs/24 §9)" }
+shift_close_m = { value = 500.0, unit = "m", grade = "D", source = "not read while shift_rounds is 0; no shift with enemy armour believed within 500 m: armour at 5-6 m/s closes ~300 m in the minute the shift takes (estimate; docs/24 §9)" }
+deploy_m = { value = 0.0, unit = "m", grade = "D", source = "the attacker's deployment from column (docs/24 §9): off in 1944; the 1944 manuals taught column to wedge to line on contact (FM 17-33, 1942; German Keil, Breitkeil) but give no deployment distance found yet" }
+column_interval_m = { value = 50.0, unit = "m", grade = "D", source = "not read while deploy_m is 0; vehicle interval in a tactical column, some 50 m (estimate)" }
 
 [doctrine.us.anti_tank]
 at_fire_m = { value = 90.0, unit = "m", grade = "T", source = "infantry anti-tank weapons fired within this at most (and within the weapon's battle-sight range); drafts/platforms.toml bazooka effective 120 m, Panzerfaust 60 nominal 60 m" }

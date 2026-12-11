@@ -191,6 +191,35 @@ TankDoctrine {
     flank_max_m: 400.0,
     flank_s: 180.0,
     atg_back_m: 30.0,
+    /// Fire and shift (docs/24 §9): holding a position, after this many main-gun rounds from one
+    /// firing point, or once a round has struck the vehicle there, the crew back down into the
+    /// dead ground behind it and come up at another firing point: "after a major weapon system
+    /// fires its main gun, the vehicle ... must maneuver concealed to another position before
+    /// firing again. If [it] immediately reappears in the old position, the enemy will know
+    /// where to fire their next round" (FM 5-103, Survivability, 1985, p. 4-13); alternate and
+    /// supplementary positions in every tank manual (FM 17-30, 1942; FM 17-12, 1977); 0: the
+    /// crew stay where they are (grade D for the count).
+    shift_rounds: 0.0,
+    /// ... to a point about this far along the front, m (candidates at once and twice it on
+    /// either side, each searched 20 m forward and back for a place from which the turret sees
+    /// the enemy and, if the old point hid the hull, the hull is hidden; grade D),
+    shift_m: 50.0,
+    /// ... only by a covered way: dead ground (`dead_ground_back`) within this behind both
+    /// points, m; none: the crew stay (grade D),
+    shift_back_m: 100.0,
+    /// ... and not with enemy armour believed within this, m: the shift takes a minute, in which
+    /// armour at 5-6 m/s closes 300 m, and leaving the gun line then loses the fight (grade D).
+    shift_close_m: 500.0,
+    /// The attacker's deployment from column (docs/24 §9): on an assault a tank keeps its place
+    /// in column behind the vehicle ahead of it until it is within this of its objective or of
+    /// the nearest enemy vehicle it believes in, or is fired on; then it goes for its own place
+    /// in the line (Soviet practice: battalion and company columns, platoon columns at 2-3 km,
+    /// line at about 1 km, FM 100-2-1, The Soviet Army: Operations and Tactics, 1984, ch. 5; the
+    /// 1944 manuals the same in other figures, FM 17-33; 0: it goes for its place from the
+    /// start; grade C for the practice).
+    deploy_m: 0.0,
+    /// ... at this interval behind the vehicle ahead, m (not read while `deploy_m` is 0).
+    column_interval_m: 35.0,
 }
 }
 
@@ -305,7 +334,13 @@ fn dead_ground_back(map: &rb_core::terrain::Terrain, pos: V2, f: V2, max_m: f64)
         let u = f.rotate(a.to_radians());
         for d in [500.0, 900.0, 1300.0, 1700.0, 2100.0] { let q = map.clamp(pos + u * d); eyes.push(q.with_z(map.ground(q) + 2.5)); }
     }
-    let mut d = 30.0;
+    dead_ground_from(map, &eyes, pos, f, 30.0, max_m)
+}
+
+/// How far behind `pos` (against `f`), in 10 m steps from `from_m` up to `max_m`, a tank's top
+/// (3 m) is first hidden from every one of `eyes`; `max_m` when it never is.
+fn dead_ground_from(map: &rb_core::terrain::Terrain, eyes: &[V3], pos: V2, f: V2, from_m: f64, max_m: f64) -> f64 {
+    let mut d = from_m;
     while d < max_m {
         let p = pos - f * d; let top = p.with_z(map.ground(p) + 3.0);
         if eyes.iter().all(|&e| map.sight(e, top).blocked) { return d }
@@ -314,13 +349,58 @@ fn dead_ground_back(map: &rb_core::terrain::Terrain, pos: V2, f: V2, max_m: f64)
     max_m
 }
 
+/// A firing point some metres along the front from `from` (`shift_m`), with a covered way to it:
+/// (the place backed to behind `from`, the place behind the new point, the new point). The new
+/// point is one from which a turret (2.5 m up) sees the enemy he believes in (the nearest three
+/// vehicles; none known: the ground 1 km ahead) and, when `from` hid the hull (1.2 m up) from
+/// all of them, one that hides it too; no friendly vehicle within 15 m of it; dead ground within
+/// `shift_back_m` behind both points (`fire and shift`, docs/24 §9).
+fn shift_plan(obs: &Observation, td: &TankDoctrine, from: V2, f: V2, first_side: f64) -> Option<(V2, V2, V2)> {
+    let map = obs.map;
+    let t = obs.t;
+    let mut foes: Vec<(f64, V2)> = obs.belief.vehicles.iter()
+        .filter(|c| c.side.is_some_and(|s| s != obs.me.side) && !c.knocked_out && !c.heard_only && t - c.last_seen < 120.0)
+        .map(|c| (c.pos.dist(from), c.pos)).collect();
+    foes.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut eyes: Vec<V3> = foes.iter().take(3).map(|x| x.1.with_z(map.ground(x.1) + 2.0)).collect();
+    if eyes.is_empty() { let q = map.clamp(from + f * 1000.0); eyes.push(q.with_z(map.ground(q) + 2.5)); }
+    let look = |p: V2| -> (bool, bool) {
+        let g = map.ground(p);
+        let sees = eyes.iter().any(|&e| !map.sight(p.with_z(g + 2.5), e).blocked);
+        let hidden = eyes.iter().all(|&e| map.sight(e, p.with_z(g + 1.2)).blocked);
+        (sees, hidden)
+    };
+    // (hidden from the enemy he is fighting: the eyes above)
+    let back = dead_ground_from(map, &eyes, from, f, 10.0, td.shift_back_m);
+    if back >= td.shift_back_m { return None }
+    let was_hidden = look(from).1;
+    let side = f.perp();
+    let friends: Vec<V2> = obs.belief.vehicles.iter().filter(|c| c.side == Some(obs.me.side) && !c.knocked_out && t - c.last_seen < 120.0).map(|c| c.pos).collect();
+    for k in [1.0, -1.0, 2.0, -2.0] {
+        for a in [0.0, -5.0, 5.0, -10.0, 10.0, -15.0, 15.0, -20.0, 20.0] {
+            let p = from + side * (k * first_side * td.shift_m) + f * a;
+            if !map.contains(p) || friends.iter().any(|q| q.dist(p) < 15.0) { continue }
+            let (sees, hidden) = look(p);
+            if !sees || (was_hidden && !hidden) { continue }
+            let bn = dead_ground_from(map, &eyes, p, f, 10.0, td.shift_back_m);
+            if bn < td.shift_back_m { return Some((map.clamp(from - f * back), map.clamp(p - f * bn), p)) }
+        }
+    }
+    None
+}
+
+/// A friend counts in the line of fire while seen within this, s (grade D).
+const LINE_OF_FIRE_SEEN_S: f64 = 10.0;
+
 /// A friendly vehicle he believes in within `w` m of the line from `me` to `at`, in front of
 /// the muzzle and short of the target (`line_of_fire_m`)?
 fn friend_in_line(obs: &Observation, me: V2, at: V2, w: f64) -> bool {
     let d = at - me; let len = d.len();
     if len < 1.0 { return false }
     let u = d * (1.0 / len);
-    obs.belief.vehicles.iter().filter(|c| c.side == Some(obs.me.side) && !c.knocked_out).any(|c| {
+    // (friends he sees now or saw in the last seconds: a friend long out of sight is not where
+    // he was, and a stale belief would hold the gun for nothing)
+    obs.belief.vehicles.iter().filter(|c| c.side == Some(obs.me.side) && !c.knocked_out && (c.visible || obs.t - c.last_seen < LINE_OF_FIRE_SEEN_S)).any(|c| {
         let r = c.pos - me; let along = r.dot(u);
         along > 3.0 && along < len - 3.0 && (r - u * along).len() < w
     })
@@ -373,6 +453,20 @@ pub struct Crew {
     flanking: Option<(V2, ContactKey, Time)>,
     /// Held back by the line of our tanks since.
     line_wait_since: Option<Time>,
+    /// Fire and shift (`shift_rounds`): (the defend order's place, the firing point he holds now:
+    /// the order's place until he first shifts); main-gun rounds fired from it; the gun's rounds
+    /// at the last step; on the point since; shifts made.
+    fire_pt: Option<(V2, V2)>,
+    rounds_here: u32,
+    gun_last: Option<u32>,
+    on_point_since: Option<Time>,
+    shifts: u32,
+    /// Shifting: the place backed to, the place behind the next point, and the stage (0: backing
+    /// down, 1: along the covered way); then up onto the next point by the order's movement.
+    shift: Option<(V2, V2, u8)>,
+    /// Out of column into line (`deploy_m`), and the vehicle ahead of him in the column.
+    deployed: bool,
+    col_leader: Option<ContactKey>,
 }
 
 impl Crew {
@@ -418,6 +512,24 @@ impl Crew {
         let order = current_order(obs, &[&obs.belief.orders], &[]);
         let (place, area) = order.as_ref().map_or((None, None), |o| task_place(&o.task));
         let withdrawing = order.as_ref().is_some_and(|o| matches!(o.task, Task::Withdraw { .. }));
+        // Fire and shift (`shift_rounds`): the firing point he holds is the order's place until
+        // he first shifts; main-gun rounds fired from it are counted.
+        let defend = order.as_ref().and_then(|o| if let Task::Defend { pos, facing } = o.task { Some((pos, facing)) } else { None });
+        if td.shift_rounds > 0.0 {
+            match defend {
+                Some((opos, _)) if self.fire_pt.is_none_or(|f| f.0.dist(opos) > 0.5) => { self.fire_pt = Some((opos, opos)); self.rounds_here = 0; self.shift = None; self.on_point_since = None; }
+                None => { self.fire_pt = None; self.shift = None; }
+                _ => {}
+            }
+            let gun_now: u32 = v.mounts.iter().filter(|m| m.gun).map(|m| m.stowed.iter().map(|s| s.2).sum::<u32>() + m.loaded.map_or(0, |_| 1)).sum();
+            if let (Some(f), Some(prev)) = (self.fire_pt, self.gun_last) {
+                let on = v.pos.dist(f.1) < 8.0;
+                if on && gun_now < prev { self.rounds_here += prev - gun_now; }
+                if on { if self.on_point_since.is_none() && v.speed.abs() < 0.5 { self.on_point_since = Some(t); } } else { self.on_point_since = None; }
+            }
+            self.gun_last = Some(gun_now);
+        }
+        let place = match (place, self.fire_pt) { (Some(_), Some(f)) if defend.is_some() => Some(f.1), _ => place };
         // Shelled on a firing position, no enemy armour believed close: off it into defilade
         // until the fire has been quiet a while (`shelled_back_m`; the order's place is taken
         // up again by the movement below).
@@ -435,6 +547,7 @@ impl Crew {
                     (if coming { (d - td.unseen_advance_mps * (t - c.last_seen)).max(0.0) } else { d }) < td.shelled_armour_m + lead
                 });
                 if shelled && !armour_close {
+                    self.shift = None;
                     let back = *self.shelled_to.get_or_insert_with(|| {
                         let f = V2::from_angle(facing);
                         let d = if td.shelled_dead_ground > 0.0 { dead_ground_back(obs.map, pos, f, td.shelled_back_m) } else { td.shelled_back_m };
@@ -447,6 +560,36 @@ impl Crew {
                     return acts
                 }
                 self.shelled_to = None;
+            }
+        }
+        // Fire and shift: enough rounds from this point, or a round has struck us on it, and no
+        // enemy armour close: down into the dead ground behind, along it, and up at the next
+        // point (the order's movement below takes him up onto it).
+        if let (true, Some(f), Some((_, facing))) = (td.shift_rounds > 0.0 && v.can_move && !withdrawing, self.fire_pt, defend) {
+            let armour_close = obs.belief.vehicles.iter().any(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && !c.heard_only && c.class.is_some_and(|k| k.armoured()) && c.pos.dist(v.pos) < td.shift_close_m);
+            if self.shift.is_some() && armour_close { self.shift = None; }
+            if self.shift.is_none() && !armour_close && v.pos.dist(f.1) < 8.0 {
+                let struck = v.hit_at.is_some_and(|h| self.on_point_since.is_some_and(|s| h > s) && v.perforated_at.is_none_or(|p| p < h));
+                if self.rounds_here as f64 >= td.shift_rounds || struck {
+                    let fv = V2::from_angle(facing);
+                    let first = if self.shifts % 2 == 0 { 1.0 } else { -1.0 };
+                    match shift_plan(obs, td, f.1, fv, first) {
+                        Some((back, behind, next)) => { self.shift = Some((back, behind, 0)); self.fire_pt = Some((f.0, next)); self.shifts += 1; }
+                        None => { self.why = "fire and shift: no covered way"; }
+                    }
+                    // (no covered way: he stays and counts afresh)
+                    self.rounds_here = 0; self.on_point_since = Some(t);
+                }
+            }
+            if let Some((back, behind, stage)) = self.shift {
+                let goal = if stage == 0 { back } else { behind };
+                if v.pos.dist(goal) > 4.0 {
+                    self.why = if stage == 0 { "fire and shift: down into dead ground" } else { "fire and shift: to the next firing point" };
+                    if v.moving_to.is_none_or(|m| m.dist(goal) > 2.0) { acts.push(Act::Drive { to: Some(goal), speed: if stage == 0 { -1.0 } else { 0.0 } }); }
+                    return acts
+                }
+                self.shift = if stage == 0 { Some((back, behind, 1)) } else { None };
+                if self.shift.is_some() { self.why = "fire and shift: to the next firing point"; acts.push(Act::Drive { to: Some(behind), speed: 0.0 }); return acts }
             }
         }
         // Fire only on order (or in self-defence) when the order holds fire.
@@ -506,7 +649,12 @@ impl Crew {
         // The threat to back away from (the most pressing one), and the armour to engage (one
         // whose shown face we beat, or any within `AP_HOPELESS_M`).
         let threat = foe.iter().filter(|x| x.4).min_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.3);
-        let foe = foe.into_iter().filter(|x| x.5 || x.1 < td.ap_hopeless_m).min_by(|a, b| a.0.total_cmp(&b.0));
+        // A target with a friend in the line of fire (`line_of_fire_m`) is passed over for the next
+        // one; with none clear the crew neither halt nor lay on it (they had sat laid on a masked
+        // target, firing nothing, while the advance waited: Singling, docs/24 §9).
+        let foe = foe.into_iter().filter(|x| x.5 || x.1 < td.ap_hopeless_m)
+            .filter(|x| td.line_of_fire_m <= 0.0 || !friend_in_line(obs, v.pos, x.3, td.line_of_fire_m))
+            .min_by(|a, b| a.0.total_cmp(&b.0));
         // Our gun did nothing to the nearest of them from here: work round to its flank, out of
         // the line of its gun, and take it from the side (or, unable to move, leave it to others
         // and keep calling it on the net).
@@ -562,7 +710,7 @@ impl Crew {
             // Off the firing position he is to hold, the armour still far: he gets onto it first
             // (`position_first_m`) rather than halt in the open to lay.
             let to_position = td.position_first_m > 0.0 && r > td.position_first_m && v.can_move
-                && order.as_ref().is_some_and(|o| matches!(o.task, Task::Defend { pos, .. } if pos.dist(v.pos) > 8.0));
+                && defend.is_some() && place.is_some_and(|p| p.dist(v.pos) > 8.0);
             if to_position { self.why = "to the firing position first"; }
             if !withdrawing && !(assaulting && t < self.bound_on_until) && !to_position { halt = true; }
             let masked = td.line_of_fire_m > 0.0 && friend_in_line(obs, v.pos, pos, td.line_of_fire_m);
@@ -698,6 +846,29 @@ impl Crew {
         let advancing = order.as_ref().is_some_and(|o| matches!(o.task, Task::Move { .. } | Task::Assault { .. }));
         if let (Some(p), true) = (drive_to, advancing) {
             let d = (p - v.pos).norm();
+            // The attacker's deployment (`deploy_m`): in column behind the vehicle ahead until
+            // within the deployment distance of the objective or the enemy, or fired on.
+            let assault = order.as_ref().is_some_and(|o| matches!(o.task, Task::Assault { .. }));
+            if td.deploy_m > 0.0 && assault && !self.deployed {
+                let near = obs.belief.vehicles.iter().filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && !c.heard_only && t - c.last_seen < 60.0)
+                    .map(|c| c.pos.dist(v.pos)).fold(f64::INFINITY, f64::min);
+                let fired_on = obs.belief.under_fire_at.is_some_and(|u| t - u < 10.0);
+                if p.dist(v.pos) < td.deploy_m || near < td.deploy_m || fired_on { self.deployed = true; self.col_leader = None; }
+            }
+            let in_column = td.deploy_m > 0.0 && assault && !self.deployed;
+            if in_column {
+                let mate = |c: &&rb_core::belief::VehicleContact| c.side == Some(me.side) && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && t - c.last_seen < 30.0;
+                let kept = self.col_leader.and_then(|k| obs.belief.vehicle(k)).filter(|c| mate(c) && (c.pos - v.pos).dot(d) > -10.0).map(|c| c.key);
+                self.col_leader = kept.or_else(|| obs.belief.vehicles.iter().filter(mate)
+                    .filter(|c| { let r = c.pos - v.pos; let a = r.dot(d); a > 5.0 && a < 4.0 * td.column_interval_m && (r - d * a).len() < 25.0 })
+                    .min_by(|a, b| a.pos.dist(v.pos).total_cmp(&b.pos.dist(v.pos))).map(|c| c.key));
+                if let Some(l) = self.col_leader.and_then(|k| obs.belief.vehicle(k)) {
+                    let gap = l.pos.dist(v.pos);
+                    if gap <= td.column_interval_m + 3.0 { drive_to = None; self.why = "in column: closed up"; }
+                    else { drive_to = Some(obs.map.clamp(l.pos - (l.pos - v.pos).norm() * td.column_interval_m)); self.why = "in column"; }
+                } else { self.why = "in column: at its head"; }
+            }
+            let d = drive_to.map_or(d, |q| (q - v.pos).norm());
             let mut along: Vec<f64> = our_infantry(obs, v.pos).iter().map(|q| (*q - v.pos).dot(d)).collect();
             let close = close_country(obs.map, v.pos, d);
             let defile = in_defile(obs.map, v.pos, d);
@@ -705,6 +876,8 @@ impl Crew {
             if t < self.hold_until {
                 drive_to = None;
                 self.why = "hold: the infantry said so";
+            } else if in_column {
+                // (in column: no waiting for infantry or keeping a line)
             } else if along.len() >= 3 && t > self.urged_until && !defile {
                 along.sort_by(f64::total_cmp);
                 let front = along[(along.len() * 3) / 4];
@@ -722,7 +895,7 @@ impl Crew {
             let mates: Vec<f64> = obs.belief.vehicles.iter()
                 .filter(|c| c.side == Some(me.side) && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && t - c.last_seen < 60.0 && c.pos.dist(v.pos) < COOP_RANGE_M)
                 .map(|c| (c.pos - v.pos).dot(d)).collect();
-            if let (Some(q), true) = (drive_to, !mates.is_empty() && t > self.urged_until) {
+            if let (Some(q), true) = (drive_to, !mates.is_empty() && t > self.urged_until && !in_column) {
                 let front = mates.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
                 let may = front + td.line_lead_m;
                 let since = *self.line_wait_since.get_or_insert(t);
