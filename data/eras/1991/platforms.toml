@@ -1,0 +1,374 @@
+# Vehicles and rounds of the 1991 pack (73 Easting, 26 February 1991; docs/35-desert-1991.md).
+# Layout and frames as data/eras/1944/platforms.toml (docs/14 §1): hull x forward, y left, z up
+# from the ground; turret frame at the ring on the hull roof; plates one per face or split by
+# height `z`; components as spheres; seats with eyes and vision ports [az_deg, half_width_deg,
+# magnification]; mounts with their operator and loader seats.
+#
+# Sources (grades per entry; "as commonly published" = read in a secondary work or reference
+# that cites the primary source, not in the primary itself): pack.toml lists them ([Zaloga] the
+# Osprey volumes on the M1, T-72, Bradley and BMP; [Hunnicutt] Abrams; [WP]).
+#
+# WHAT THE DATA CANNOT SAY (docs/35 §7; the model's limits, not choices):
+# - Composite armour defeats a long rod and a shaped charge differently (the M1A1 HA's turret
+#   front is commonly put at ~600 mm RHA against kinetic rounds and ~1,300 mm against HEAT). A
+#   plate has one thickness; the kinetic figure is entered, as the slice's main threats are
+#   kinetic (125 mm APFSDS, 120 mm M829A1), and the HEAT figures are in the comments.
+# - Equivalent thicknesses are line-of-sight figures: entered with slope 0 (no obliquity gain on
+#   top of them; a hit off the normal still gains by the obliquity law).
+# - A thermal sight is not an optical sight: a port has one magnification and sees by daylight
+#   (`light`) like a periscope. The M1A1's and M3A2's thermal channels and the T-72M1's
+#   active-infrared night sight are in the comments only.
+# - The TOW-2 on the M3A2 and the 9M14 Malyutka on the BMP-1 are guided missiles; the model has
+#   no guided flight (docs/24 §2 lists the Malyutka round, never mounted). Left off.
+# - Kinetic sub-calibre rounds (APDS, APFSDS) are kind "apcr" as in the 1973 pack.
+
+# ---------------------------------------------------------------------------------------- rounds
+[[round]]
+name = "120 mm APFSDS-T M829A1"
+kind = "apcr"
+calibre_mm = 120
+mass_kg = 4.6
+muzzle_v = 1575.0
+bc_g1 = 3.5
+pen_mm = [[0, 640], [1000, 620], [2000, 600], [3000, 580]]
+pen_ref_deg = 0
+obliquity_exp = 1.0
+obliquity_exp_high = 1.1
+ricochet_deg = 78
+filler_kg = 0.0
+report_db = 188
+grade = "C"
+source = "[WP] M829 (citing Jane's): the M829 540 mm RHA at 2,000 m at 1,670 m/s (C); the M829A1 'Silver Bullet' of the Gulf War, a heavier 4.6 kg penetrator at 1,575 m/s (C): its penetration not found in the sources read; taken ~10 % above the M829, 600 mm at 2 km (D), the table extended with ~20 mm/km velocity loss (D); a long DU rod keeps its bite at obliquity (1.1 above 45 deg, D); bc D"
+
+[[round]]
+name = "120 mm HEAT-MP-T M830"
+kind = "heat"
+calibre_mm = 120
+mass_kg = 13.5
+muzzle_v = 1140.0
+bc_g1 = 1.0
+pen_mm = [[0, 480]]
+filler_kg = 1.7
+report_db = 188
+grade = "C"
+source = "[Hunnicutt] / [WP] M830 HEAT-MP-T: ~13.5 kg projectile at ~1,140 m/s (C); penetration ~480 mm RHA as commonly quoted (not verified in the sources read: D); filling D"
+
+[[round]]
+name = "125 mm APFSDS 3BM9"
+kind = "apcr"
+calibre_mm = 125
+mass_kg = 3.6
+muzzle_v = 1800.0
+bc_g1 = 3.0
+pen_mm = [[0, 275], [1000, 260], [2000, 245], [3000, 230]]
+pen_ref_deg = 0
+obliquity_exp = 1.0
+obliquity_exp_high = 1.2
+ricochet_deg = 75
+filler_kg = 0.0
+report_db = 188
+grade = "C"
+source = "[WP] T-72 tanks in Iraqi service: the Iraqi T-72s fired the 3BM9 all-steel APFSDS (withdrawn from Soviet service in 1973), ~245 mm RHA out to 2,000-2,500 m, the Iraqi APFSDS's effective range given as 1,800 m (C); 3.6 kg dart at ~1,800 m/s as commonly published (C); the table extended either side of 245 mm at 2 km by ~15 mm/km velocity loss (D); bc D"
+
+[[round]]
+name = "125 mm HEAT-FS 3BK12"
+kind = "heat"
+calibre_mm = 125
+mass_kg = 19.0
+muzzle_v = 905.0
+bc_g1 = 0.9
+pen_mm = [[0, 420]]
+filler_kg = 1.6
+report_db = 188
+grade = "C"
+source = "[Zaloga] T-72 (NV 6): 3BK12 HEAT-FS ~19 kg at ~905 m/s, ~420 mm (as commonly published; the Iraqi load D); bc D"
+
+[[round]]
+name = "125 mm HE-Frag 3OF26"
+kind = "he"
+calibre_mm = 125
+mass_kg = 23.0
+muzzle_v = 850.0
+bc_g1 = 1.3
+pen_mm = [[0, 20]]
+filler_kg = 3.4
+report_db = 188
+frag = { count = 2400, mass_median_kg = 0.004, mass_logsd = 1.2, v0_mps = 1300, decay_m = 60, e_max_j = 5000, burst_height_m = 0.3, radius_m = 70 }
+grade = "D"
+source = "[Zaloga] T-72: 3OF26 HE-Frag 23 kg at 850 m/s, 3.4 kg filling (as commonly published, C); fragments scaled from the 1973 pack's 115 mm OF-18 by filling (D)"
+
+[[round]]
+name = "25 mm APDS-T M791"
+kind = "apcr"
+calibre_mm = 25
+mass_kg = 0.134
+muzzle_v = 1345.0
+bc_g1 = 1.0
+pen_mm = [[0, 90], [1000, 70], [2000, 50]]
+pen_ref_deg = 0
+obliquity_exp = 1.0
+obliquity_exp_high = 1.3
+ricochet_deg = 70
+filler_kg = 0.0
+report_db = 168
+grade = "D"
+source = "[Zaloga] Bradley: M791 APDS-T, 134 g tungsten sub-projectile at ~1,345 m/s (C); penetration not found in the sources read: ~70 mm RHA at 1 km taken (D, an estimate in the class of 25 mm APDS; enough for any face of a BMP-1 at any range, not for a T-72's front)"
+
+[[round]]
+name = "25 mm HEI-T M792"
+kind = "he"
+calibre_mm = 25
+mass_kg = 0.184
+muzzle_v = 1100.0
+bc_g1 = 0.5
+pen_mm = [[0, 10]]
+filler_kg = 0.032
+report_db = 168
+frag = { count = 60, mass_median_kg = 0.0005, mass_logsd = 1.0, v0_mps = 1200, decay_m = 10, e_max_j = 300, burst_height_m = 0.2, radius_m = 5 }
+grade = "D"
+source = "[Zaloga] Bradley (NV 18): M792 HEI-T 184 g at ~1,100 m/s, ~32 g of filling (as commonly published, C); plate defeat and fragments estimates (D)"
+
+
+# 73 mm PG-15V: copied from the 1973 pack unchanged (the BMP-1's round).
+[[round]]
+name = "73 mm HEAT PG-15V"
+kind = "heat"
+calibre_mm = 73
+mass_kg = 2.6
+muzzle_v = 665.0
+bc_g1 = 0.5
+pen_mm = [[0, 300]]
+filler_kg = 0.3
+report_db = 175
+grade = "C"
+source = "[Zaloga] BMP: 2A28 Grom, PG-15V fin-stabilised rocket-assisted grenade, 400 m/s at the muzzle and ~665 m/s after the motor, ~300 mm; effective ~800 m against a tank (as commonly published); mean speed taken; bc D"
+
+# -------------------------------------------------------------------------------------- vehicles
+# M1A1 (Eagle Troop's tanks; the heavy-armour M1A1 (HA), with depleted-uranium armour in the
+# turret front, was issued to VII Corps units for the ground war: whether the 2nd ACR's tanks were HA is not found: the plain M1A1 figures taken, ~600 mm RHA against KE on the front, ~700 against HEAT, Zaloga 2009 as summarised by [WP] M1 Abrams, C for the summary, D as armour; the HA turret ~800 KE / 1,300 HEAT). 120 mm M256
+# smoothbore, 40 rounds, 34 of them in the turret bustle behind armoured doors with blow-off
+# panels and 6 in an armoured box in the hull. Fire control: the gunner's primary sight (GPS)
+# with a Nd:YAG laser rangefinder, a digital ballistic computer (range, cant, crosswind, lead from
+# the turret's rate of turn), the gun stabilised in two planes; day channel x3 and x10, the
+# thermal imaging system (TIS) through the same sight at x3 and x10 (the thermal channel cannot
+# be said in the data: docs/35 §7); the commander sees the GPS picture through his extension
+# (GPSE, x10) and all round through six vision blocks; the loader a periscope; the driver three
+# periscopes. Crew four. Armour: KE-equivalent line-of-sight figures, all D (estimates, header).
+# Gun -9 to +20 degrees.
+[[platform]]
+name = "M1A1"
+class = "tank"
+grade = "C"
+source = "[Zaloga] M1 Abrams (NV 2); [Hunnicutt] Abrams (1990); [WP] M1 Abrams: dimensions, mobility, fire control, stowage (C); armour equivalents D (estimates as commonly published, ranges in the comment); positions of seats, mounts and components D, scaled from drawings"
+gunnery = { range_err_sd = 0.01, bracket_keep = 0.5, lead_err = 0.1, lay_start_mrad = 1.5, lay_settled_mrad = 0.2, moving_mult = 1.5, skill_ref_months = 8.0, skill_exp = 1.0, grade = "D", source = "Laser rangefinder accurate to ~10 m (0.005 of 2 km) and a ballistic computer that sets the superelevation from the lased range: 0.01 of the range for the rest (ammunition temperature, wear, wind: D); the computer's lead from the rate sensor while the gunner tracks: lead error 0.1 (D, against 0.3 for a lead judged by eye); stabilised gun and sight in two planes, the M1 tank tables fired on the move (FM 17-12-1, 1987; practice C): the laying error on the move x1.5 (D, against x3 for the 1960s Soviet stabilisers and x4 unstabilised in the 1973 pack); settled lay 0.2 mrad with the x10 sight (D). Skill law as the 1973 pack (D)" }
+ammo_fire = { explode_p = 0.05, cook_off_s = 300.0, grade = "D", source = "Ammunition in the turret bustle behind sliding armoured doors with blow-off panels in the roof, the hull rounds in an armoured box: a perforated bustle burns out venting upward and the crew live (Zaloga, M1 Abrams, 1993; the Desert Storm losses: qualitative C); the share and the time D" }
+hull = { length_m = 7.92, width_m = 3.66, height_m = 1.15, clearance_m = 0.48 }
+turret = { length_m = 4.2, width_m = 3.5, height_m = 0.81, ring_x_m = 0.2 }
+mobility = { road_mps = 18.6, cross_mps = 13.4, reverse_mps = 6.0, turn_deg_s = 30, turret_deg_s = 40, max_slope_deg = 31, accel_mps2 = 1.2, mass_t = 59.0, moving_db = 110, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.8, fuel = { capacity_l = 1909, road_l_km = 4.1, cross_l_km = 6.5, idle_l_h = 45 } }
+plates = [
+  { part = "hull", face = "front", mm = 50, slope_deg = 82, z = [1.30, 1.63] },
+  { part = "hull", face = "front", mm = 600, slope_deg = 0, z = [0.48, 1.30] },
+  { part = "hull", face = "side", mm = 70, slope_deg = 0 },
+  { part = "hull", face = "rear", mm = 40, slope_deg = 10 },
+  { part = "hull", face = "top", mm = 30 },
+  { part = "hull", face = "bottom", mm = 25 },
+  { part = "turret", face = "front", mm = 600, slope_deg = 0 },
+  { part = "turret", face = "side", mm = 250, slope_deg = 0 },
+  { part = "turret", face = "rear", mm = 60, slope_deg = 0 },
+  { part = "turret", face = "top", mm = 50 },
+]
+components = [
+  { name = "ammo_bustle", kind = "ammo", part = "turret", at = [-1.7, 0.0, 0.35], radius_m = 0.6, p_kill = 1.0, p_fire = 0.6 },
+  { name = "ammo_hull_box", kind = "ammo", part = "hull", at = [-0.6, 0.9, 1.0], radius_m = 0.35, p_kill = 1.0, p_fire = 0.5 },
+  { name = "fuel_front_left", kind = "fuel", part = "hull", at = [2.6, 1.1, 1.1], radius_m = 0.5, p_kill = 1.0, p_fire = 0.1 },
+  { name = "fuel_front_right", kind = "fuel", part = "hull", at = [2.6, -1.1, 1.1], radius_m = 0.5, p_kill = 1.0, p_fire = 0.1 },
+  { name = "engine", kind = "engine", part = "hull", at = [-2.3, 0.0, 1.1], radius_m = 0.8, p_kill = 0.5, p_fire = 0.1 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [-3.4, 0.0, 0.9], radius_m = 0.5, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.5, 0.0, 0.35], radius_m = 0.35, p_kill = 0.5 },
+  { name = "turret_ring", kind = "turret_ring", part = "turret", at = [0.0, 0.0, 0.0], radius_m = 0.25, p_kill = 0.3 },
+  { name = "radio", kind = "radio", part = "turret", at = [-1.0, 0.8, 0.4], radius_m = 0.3, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.8, 1.5, 0.5], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_mid", kind = "track", part = "hull", at = [0.0, 1.5, 0.5], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.8, 1.5, 0.5], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.8, -1.5, 0.5], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_mid", kind = "track", part = "hull", at = [0.0, -1.5, 0.5], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.8, -1.5, 0.5], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "commander_vision", kind = "optics", part = "turret", at = [-0.5, -0.8, 1.0], radius_m = 0.15, p_kill = 0.5, external = true },
+  { name = "gunner_sight", kind = "optics", part = "turret", at = [0.9, -0.8, 0.9], radius_m = 0.15, p_kill = 0.5, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.5, -0.8, -0.30], eye = [-0.5, -0.8, 0.90], hatch = true, eye_open_z = 3.2, exit_s = 6, ports = [[0, 180, 1.0], [0, 9.0, 3.0], [0, 3.3, 10.0]] },
+  { role = "gunner", part = "turret", seat = [0.3, -0.8, -0.40], eye = [0.5, -0.8, 0.60], exit_s = 10, ports = [[0, 9.0, 3.0], [0, 3.3, 10.0]] },
+  { role = "loader", part = "turret", seat = [-0.3, 0.8, -0.40], eye = [-0.3, 0.8, 0.90], hatch = true, eye_open_z = 3.2, exit_s = 6, ports = [[0, 30, 1.0]] },
+  { role = "driver", part = "hull", seat = [2.9, 0.0, 0.85], eye = [3.1, 0.0, 1.60], hatch = true, eye_open_z = 2.3, exit_s = 7, ports = [[0, 60, 1.0]] },
+]
+mounts = [
+  { name = "120 mm M256", part = "turret", at = [1.8, 0.0, 0.40], operator = "gunner", loader = "loader", gun = { rounds = [["120 mm APFSDS-T M829A1", 28], ["120 mm HEAT-MP-T M830", 12]], load_s = 4.0, lay_s = 3.0 }, dispersion_mrad = 0.2, elev_deg = [-9, 20] },
+  { name = "coax M240", part = "turret", at = [1.7, -0.35, 0.40], operator = "gunner", mg = { weapon = "M240", rounds = 10000 }, dispersion_mrad = 1.0, elev_deg = [-9, 20] },
+  { name = "M2HB at the commander's station", part = "turret", at = [-0.5, -0.8, 1.15], operator = "commander", head_out = true, mg = { weapon = "M2HB", rounds = 1000 }, dispersion_mrad = 1.5 },
+]
+
+# M3A2 Bradley cavalry fighting vehicle (Eagle Troop's two scout platoons, six each). 25 mm M242
+# Bushmaster chain gun (single shot, 100 or 200 rounds a minute; 1,500 rounds stowed, ~300 ready:
+# APDS-T and HEI-T on two feeds), coaxial M240C, twin TOW-2 launcher (not mounted: no guided
+# flight in the model, header). Turret stabilised; Integrated Sight Unit, day x4 and x12 and a
+# thermal channel (the thermal again only in the comment), no laser rangefinder (the ODS
+# Bradleys after the war added one): range by the reticle. Aluminium hull with the A2's spaced
+# laminate steel armour, against 30 mm APDS frontally (D for the figures). Crew three
+# (commander, gunner, driver) and two scouts in the hull (left out: the slice has no dismounted
+# fight). Gun -9 to +59 degrees.
+[[platform]]
+name = "M3A2 Bradley"
+class = "half_track"
+grade = "C"
+source = "[Zaloga] M2/M3 Bradley (NV 18); [WP] M2 Bradley: dimensions, mobility, armament, sights (C); armour equivalents D; positions D, scaled from drawings"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 2.0, lay_settled_mrad = 0.4, moving_mult = 2.0, skill_ref_months = 8.0, skill_exp = 1.0, grade = "D", source = "ISU reticle ranging, no rangefinder (Zaloga, Bradley, 1995; C): the range estimate as the 1944 eye estimate (D); the flat 25 mm (1,345 m/s) forgives it; stabilised turret, fire on the move practised (C), moving x2 (D, between the M1A1 and the 1960s Soviet stabilisers); settled lay 0.4 mrad at x12 (D)" }
+ammo_fire = { explode_p = 0.2, cook_off_s = 120.0, grade = "D", source = "25 mm ready boxes in the turret basket, TOW missiles and spare 25 mm in the hull: fires followed perforation by tank rounds (qualitative, C); the 1944 figures lowered for the small-calibre ammunition (D)" }
+hull = { length_m = 6.55, width_m = 3.28, height_m = 1.55, clearance_m = 0.43 }
+turret = { length_m = 2.2, width_m = 2.1, height_m = 0.6, ring_x_m = 0.2 }
+mobility = { road_mps = 18.3, cross_mps = 12.0, reverse_mps = 4.0, turn_deg_s = 30, turret_deg_s = 45, max_slope_deg = 31, accel_mps2 = 1.0, mass_t = 30.4, moving_db = 108, idle_db = 92, breach = { hedge = 12.0 }, push_wall_m2 = 0.3, fuel = { capacity_l = 662, road_l_km = 1.4, cross_l_km = 2.0, idle_l_h = 8 } }
+plates = [
+  { part = "hull", face = "front", mm = 45, slope_deg = 0, z = [0.43, 1.98] },
+  { part = "hull", face = "side", mm = 30, slope_deg = 0 },
+  { part = "hull", face = "rear", mm = 25, slope_deg = 0 },
+  { part = "hull", face = "top", mm = 20 },
+  { part = "hull", face = "bottom", mm = 15 },
+  { part = "turret", face = "front", mm = 40, slope_deg = 0 },
+  { part = "turret", face = "side", mm = 30, slope_deg = 0 },
+  { part = "turret", face = "rear", mm = 25, slope_deg = 0 },
+  { part = "turret", face = "top", mm = 15 },
+]
+components = [
+  { name = "ammo_turret_basket", kind = "ammo", part = "turret", at = [0.0, 0.0, -0.4], radius_m = 0.5, p_kill = 1.0, p_fire = 0.3 },
+  { name = "ammo_hull_tow", kind = "ammo", part = "hull", at = [-1.8, 0.8, 1.0], radius_m = 0.5, p_kill = 1.0, p_fire = 0.5 },
+  { name = "fuel", kind = "fuel", part = "hull", at = [-2.4, -0.9, 0.9], radius_m = 0.5, p_kill = 1.0, p_fire = 0.3 },
+  { name = "engine", kind = "engine", part = "hull", at = [2.2, -0.6, 1.0], radius_m = 0.6, p_kill = 0.5, p_fire = 0.1 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [2.8, 0.0, 0.8], radius_m = 0.45, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.3, 0.0, 0.2], radius_m = 0.25, p_kill = 0.5 },
+  { name = "turret_ring", kind = "turret_ring", part = "turret", at = [0.0, 0.0, 0.0], radius_m = 0.25, p_kill = 0.3 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.2, 1.4, 0.45], radius_m = 0.45, p_kill = 0.4, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.2, 1.4, 0.45], radius_m = 0.45, p_kill = 0.4, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.2, -1.4, 0.45], radius_m = 0.45, p_kill = 0.4, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.2, -1.4, 0.45], radius_m = 0.45, p_kill = 0.4, external = true },
+  { name = "gunner_sight", kind = "optics", part = "turret", at = [0.5, -0.5, 0.65], radius_m = 0.15, p_kill = 0.5, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.2, -0.5, -0.3], eye = [-0.2, -0.5, 0.65], hatch = true, eye_open_z = 3.1, exit_s = 6, ports = [[0, 180, 1.0], [0, 9.0, 4.0], [0, 3.0, 12.0]] },
+  { role = "gunner", part = "turret", seat = [-0.2, 0.5, -0.4], eye = [0.0, 0.5, 0.5], exit_s = 8, ports = [[0, 9.0, 4.0], [0, 3.0, 12.0]] },
+  { role = "driver", part = "hull", seat = [2.0, 0.8, 0.9], eye = [2.2, 0.8, 1.85], hatch = true, eye_open_z = 2.5, exit_s = 6, ports = [[0, 45, 1.0]] },
+]
+mounts = [
+  { name = "25 mm M242", part = "turret", at = [1.1, 0.0, 0.3], operator = "gunner", loader = "gunner", gun = { rounds = [["25 mm APDS-T M791", 70], ["25 mm HEI-T M792", 230]], load_s = 0.6, lay_s = 3.0 }, dispersion_mrad = 0.5, elev_deg = [-9, 59] },
+  { name = "coax M240C", part = "turret", at = [1.0, -0.3, 0.3], operator = "gunner", mg = { weapon = "M240", rounds = 2200 }, dispersion_mrad = 1.0, elev_deg = [-9, 59] },
+]
+
+# T-72M1 (the Tawakalna Division's tanks: the Iraqi T-72s were Soviet T-72 (Object 172M-E1) and Polish T-72M/M1, ~1,038 received ([WP] T-72 tanks in Iraqi service, C). Frontal armour: Russian figures hull ~400 mm RHA against KE (~490 HEAT), turret ~380 (~490 HEAT), C as published and D as armour; the Iraqi 30 mm spaced add-on plates are left out (their effect on a long rod is small, on HEAT not small: D)). 125 mm 2A46 smoothbore with a carousel
+# autoloader under the turret floor (22 rounds; the rest in the hull, many in racks round the
+# fighting compartment and in the front fuel-tank racks), 2E28M two-plane stabiliser. Sights:
+# gunner TPD-K1 with a laser rangefinder (x8; the range set on the sight's scale by hand from the
+# read-out, no ballistic computer), night TPN-3-49 active IR with the L-4 searchlight (~800 m;
+# night devices not read by the model); commander TKN-3 binocular day/IR periscope x5 in a
+# rotating cupola. Crew three (no loader: the autoloader serves the gunner). Armour: the M1's
+# appliqué 16 mm on the composite glacis and the sand-bar turret; KE-equivalent figures D.
+# Gun -6 to +14 degrees from the hull: it cannot fire down a slope steeper than that.
+[[platform]]
+name = "T-72M1"
+class = "tank"
+grade = "C"
+source = "[Zaloga] T-72 (NV 6, 1993); [WP] T-72: dimensions, armour, mobility, sights, autoloader (C); armour equivalents D; positions D scaled from drawings"
+gunnery = { range_err_sd = 0.03, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 3.0, skill_ref_months = 8.0, skill_exp = 1.0, grade = "D", source = "TPD-K1 laser rangefinder (accurate to ~10 m), the range set on the ballistic scale by hand, no computer (Zaloga, T-72, 1993; C): 0.03 of the range for the read-out and the setting (D, against 0.01 with the M1A1's computer and 0.11 for an estimate by eye); lead judged by eye (0.3, as 1973); 2E28M stabiliser, moving x3 (D, as the 1973 Soviet stabilisers); laying as the 1973 Soviet tanks (D)" }
+ammo_fire = { explode_p = 0.6, cook_off_s = 30.0, grade = "D", source = "Charges and projectiles in the carousel under the turret floor and round the fighting compartment, no compartmentation: perforated T-72s in 1991 burned and blew their turrets off as a rule (the 'jack-in-the-box'; Zaloga, T-72, 1993; Krause 1991 and McMaster on the 73 Easting wrecks; qualitative C); the share and the time estimates above the 1973 T-62's 0.45 / 60 s (D)" }
+hull = { length_m = 6.95, width_m = 3.59, height_m = 1.20, clearance_m = 0.47 }
+turret = { length_m = 2.5, width_m = 2.3, height_m = 0.56, ring_x_m = 0.3 }
+mobility = { road_mps = 16.7, cross_mps = 10.0, reverse_mps = 4.0, turn_deg_s = 20, turret_deg_s = 24, max_slope_deg = 30, accel_mps2 = 0.9, mass_t = 41.5, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.6, fuel = { capacity_l = 1200, road_l_km = 2.6, cross_l_km = 3.5, idle_l_h = 10 } }
+plates = [
+  { part = "hull", face = "front", mm = 400, slope_deg = 0, z = [1.0, 1.67] },
+  { part = "hull", face = "front", mm = 85, slope_deg = 60, z = [0.47, 1.0] },
+  { part = "hull", face = "side", mm = 80, slope_deg = 0 },
+  { part = "hull", face = "rear", mm = 40, slope_deg = 0 },
+  { part = "hull", face = "top", mm = 20 },
+  { part = "hull", face = "bottom", mm = 20 },
+  { part = "turret", face = "front", mm = 380, slope_deg = 0 },
+  { part = "turret", face = "side", mm = 150, slope_deg = 30, quality = 0.9 },
+  { part = "turret", face = "rear", mm = 65, slope_deg = 30, quality = 0.9 },
+  { part = "turret", face = "top", mm = 40 },
+]
+components = [
+  { name = "ammo_carousel", kind = "ammo", part = "hull", at = [0.3, 0.0, 0.65], radius_m = 0.9, p_kill = 1.0, p_fire = 0.7 },
+  { name = "ammo_hull_racks", kind = "ammo", part = "hull", at = [1.9, -0.9, 1.1], radius_m = 0.5, p_kill = 1.0, p_fire = 0.7 },
+  { name = "fuel_front", kind = "fuel", part = "hull", at = [2.3, -1.0, 1.3], radius_m = 0.45, p_kill = 1.0, p_fire = 0.25 },
+  { name = "engine", kind = "engine", part = "hull", at = [-2.1, 0.0, 1.1], radius_m = 0.75, p_kill = 0.5, p_fire = 0.1 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [-3.0, 0.0, 0.9], radius_m = 0.5, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.1, 0.0, 0.3], radius_m = 0.3, p_kill = 0.5 },
+  { name = "turret_ring", kind = "turret_ring", part = "turret", at = [0.0, 0.0, 0.0], radius_m = 0.25, p_kill = 0.3 },
+  { name = "radio", kind = "radio", part = "turret", at = [-0.8, -0.4, 0.2], radius_m = 0.3, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.3, 1.5, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_mid", kind = "track", part = "hull", at = [0.0, 1.5, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.3, 1.5, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.3, -1.5, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_mid", kind = "track", part = "hull", at = [0.0, -1.5, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.3, -1.5, 0.45], radius_m = 0.5, p_kill = 0.3, external = true },
+  { name = "commander_periscope", kind = "optics", part = "turret", at = [-0.4, -0.5, 0.65], radius_m = 0.12, p_kill = 0.5, external = true },
+  { name = "gunner_sight", kind = "optics", part = "turret", at = [0.5, 0.5, 0.6], radius_m = 0.1, p_kill = 0.5, external = true },
+]
+slots = [
+  { role = "commander", part = "turret", seat = [-0.4, -0.5, -0.30], eye = [-0.4, -0.5, 0.60], hatch = true, eye_open_z = 2.8, exit_s = 6, ports = [[0, 180, 2.5]] },
+  { role = "gunner", part = "turret", seat = [0.3, 0.5, -0.40], eye = [0.5, 0.5, 0.45], hatch = true, eye_open_z = 2.8, exit_s = 8, ports = [[0, 4.5, 8.0]] },
+  { role = "driver", part = "hull", seat = [2.6, 0.0, 0.85], eye = [2.8, 0.0, 1.65], hatch = true, eye_open_z = 2.3, exit_s = 7, ports = [[0, 30, 1.0]] },
+]
+mounts = [
+  { name = "125 mm 2A46", part = "turret", at = [1.25, 0.0, 0.30], operator = "gunner", loader = "gunner", gun = { rounds = [["125 mm APFSDS 3BM9", 16], ["125 mm HEAT-FS 3BK12", 8], ["125 mm HE-Frag 3OF26", 20]], load_s = 8.0, lay_s = 5.0 }, dispersion_mrad = 0.30, elev_deg = [-6, 14] },
+  { name = "coax PKT", part = "turret", at = [1.2, -0.3, 0.30], operator = "gunner", mg = { weapon = "PKT", rounds = 2000 }, dispersion_mrad = 1.0, elev_deg = [-6, 14] },
+]
+
+# BMP-1: COPIED from the 1973 pack unchanged (docs/35 §6), its 1973 comment kept below. In the
+# 73 Easting slice the Iraqi BMP-1s stand in revetments with their crews; the dismounts and the
+# Malyutka are left out (no guided flight).
+# BMP-1 (a few with the Syrian brigades in October 1973): 73 mm 2A28 low-pressure gun with an
+# autoloader (7-8 rounds a minute), the 9M14 Malyutka on a rail over the gun (4 carried, loaded
+# by hand through the roof hatch), coaxial PKT. Welded steel 6-33 mm. Crew three (driver,
+# commander behind him, gunner in the one-man turret); the eight dismounts are left out of the
+# slice (no infantry fight on the ridge in it).
+# Gun -4 to +33 degrees (Zaloga, BMP Infantry Fighting Vehicle 1967-94, 1994; D for the depression).
+[[platform]]
+name = "BMP-1"
+class = "half_track"
+grade = "C"
+source = "[Zaloga] BMP (NV 12); [WP] BMP-1: dimensions, armour, mobility, armament (C); positions D"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, skill_ref_months = 8.0, skill_exp = 1.0, grade = "D", source = "1944 figures carried over: BMP-1 1PN22M1 day/night sight with a stadiametric scale, 73 mm 2A28 unstabilised; not quantified. Valley follow-up" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "1944 figures carried over, not checked for the BMP-1. Valley follow-up" }
+hull = { length_m = 6.74, width_m = 2.94, height_m = 1.36, clearance_m = 0.39 }
+turret = { length_m = 1.5, width_m = 1.5, height_m = 0.32, ring_x_m = 0.3 }
+mobility = { road_mps = 18.0, cross_mps = 9.0, reverse_mps = 3.0, turn_deg_s = 30, turret_deg_s = 30, max_slope_deg = 30, accel_mps2 = 1.2, mass_t = 13.3, moving_db = 108, idle_db = 92, breach = { hedge = 12.0 }, push_wall_m2 = 0.2, fuel = { capacity_l = 462, road_l_km = 0.8, cross_l_km = 1.5, idle_l_h = 6 } }
+plates = [
+  { part = "hull", face = "front", mm = 7, slope_deg = 80, z = [1.1, 1.75] },
+  { part = "hull", face = "front", mm = 19, slope_deg = 57, z = [0.39, 1.1] },
+  { part = "hull", face = "side", mm = 16, slope_deg = 15 },
+  { part = "hull", face = "rear", mm = 16, slope_deg = 0 },
+  { part = "hull", face = "top", mm = 6 },
+  { part = "hull", face = "bottom", mm = 6 },
+  { part = "turret", face = "front", mm = 23, slope_deg = 42 },
+  { part = "turret", face = "side", mm = 19, slope_deg = 42 },
+  { part = "turret", face = "rear", mm = 13, slope_deg = 30 },
+  { part = "turret", face = "top", mm = 6 },
+]
+components = [
+  { name = "ammo_ring", kind = "ammo", part = "hull", at = [0.3, 0.0, 0.8], radius_m = 0.5, p_kill = 1.0, p_fire = 0.5 },
+  { name = "fuel_doors", kind = "fuel", part = "hull", at = [-2.8, 0.0, 0.9], radius_m = 0.6, p_kill = 1.0, p_fire = 0.4 },
+  { name = "engine", kind = "engine", part = "hull", at = [2.2, -0.5, 1.0], radius_m = 0.6, p_kill = 0.5, p_fire = 0.1 },
+  { name = "transmission", kind = "transmission", part = "hull", at = [2.8, 0.0, 0.8], radius_m = 0.45, p_kill = 0.5 },
+  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.0, 0.0, 0.2], radius_m = 0.25, p_kill = 0.5 },
+  { name = "track_left_front", kind = "track", part = "hull", at = [2.2, 1.3, 0.4], radius_m = 0.45, p_kill = 0.4, external = true },
+  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.2, 1.3, 0.4], radius_m = 0.45, p_kill = 0.4, external = true },
+  { name = "track_right_front", kind = "track", part = "hull", at = [2.2, -1.3, 0.4], radius_m = 0.45, p_kill = 0.4, external = true },
+  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.2, -1.3, 0.4], radius_m = 0.45, p_kill = 0.4, external = true },
+]
+slots = [
+  { role = "commander", part = "hull", seat = [1.2, 0.55, 0.9], eye = [1.3, 0.55, 1.8], hatch = true, eye_open_z = 2.5, exit_s = 6, ports = [[0, 60, 5.0]] },
+  { role = "gunner", part = "turret", seat = [0.0, 0.0, -0.4], eye = [0.3, 0.2, 0.3], hatch = true, eye_open_z = 2.6, exit_s = 6, ports = [[0, 7.5, 6.0]] },
+  { role = "driver", part = "hull", seat = [2.2, 0.55, 0.9], eye = [2.4, 0.55, 1.75], hatch = true, eye_open_z = 2.4, exit_s = 6, ports = [[0, 45, 1.0]] },
+]
+mounts = [
+  { name = "73 mm 2A28", part = "turret", at = [0.75, 0.0, 0.2], operator = "gunner", loader = "gunner", gun = { rounds = [["73 mm HEAT PG-15V", 40]], load_s = 8.0, lay_s = 4.0 }, dispersion_mrad = 1.0 , elev_deg = [-4, 33] },
+  { name = "coax PKT", part = "turret", at = [0.7, -0.2, 0.2], operator = "gunner", mg = { weapon = "PKT", rounds = 2000 }, dispersion_mrad = 1.0 , elev_deg = [-4, 33] },
+]

@@ -1,0 +1,8 @@
+# Iraqi Army (Republican Guard), 1991: the army record. Crews are built from their vehicles'
+# seats by the scenario.
+
+[army.iraq]
+name = "Iraq"
+doctrine = "iraq"
+grenade = "F-1"
+smoke = "RDG-2"

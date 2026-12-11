@@ -1,0 +1,1558 @@
+# eagle-troop-73-easting: Eagle Troop, 2nd Squadron, 2nd Armored Cavalry Regiment, at 73 Easting, 26 February
+# 1991, about 16:15-16:40 local (UTC+3): nine M1A1 tanks and twelve M3A2 Bradleys crest a low
+# rise in a sandstorm into the dug-in T-72M1s and BMP-1s of the Tawakalna Division's 18th
+# Mechanised Brigade (docs/35-desert-1991.md; the pack's sources in data/eras/1991/pack.toml).
+#
+# Ground: SRTM 1 arc-second, 9 x 5 km, map x east and y north, [0, 0] at 29.79945 N 46.72844 E
+# (terrain/73-easting.toml, tools/dem-crop). The 70 Easting (MGRS 38R PU, the north-south grid
+# line 670 km east) is x ~2980, the 73 Easting x ~5980, the 74 Easting x ~6980; the 00 Northing
+# y ~2090 ([WP] Battle of 73 Easting: lat/lon 29.8453 N 46.7908 E and the grid lines named there;
+# converted on WGS84; the 1991 maps' datum may shift this 100-300 m: C/D for the place). The 30 m
+# data show what the accounts describe: from a flat at ~24 m (x 1000-2500) the ground falls
+# gently east into a shallow trough at ~11-13 m (x 3800-5300), then rises to ~21 m beyond x
+# 6000; the Iraqi position was on the reverse (east) slope of an "imperceptible" rise, its tanks
+# ~1,000 m behind it, the brigade reserve ~3 km farther east (Strategy Bridge 2016 and HistoryNet
+# on Eagle Troop, citing McMaster: B). Vehicles on the map are placed from those sentences, not
+# from the IDA reconstruction's tracks (not read: D for every position).
+#
+# Forces. US: 9 M1A1 (two tank platoons of four and the troop commander's tank) and 12 M3A2 (two
+# scout platoons of six); the two 120 mm mortars, the FIST vehicle, the scouts' dismounts and the
+# TOWs are left out (docs/35 §3). Iraq: 36 T-72M1 and 16 BMP-1 in the forward position across the
+# troop's front ("about 40 tanks and 16 BMPs", McMaster via Strategy Bridge: B; [WP]: 28 tanks
+# and 16 APCs destroyed by the troop: C), each behind a sand berm, and the reserve of 18 T-72M1
+# ~3 km east (Strategy Bridge: B). Trucks (30-40 destroyed) and infantry in bunkers left out: the
+# model has no truck platform here and no bunkers in the slice. Crews are all aboard, buttoned
+# up, on a defend order: the model cannot say crews sheltering in bunkers who run to their
+# vehicles at the first shots (docs/35 §7); the `--unmanned` variant brackets it.
+#
+# Crews: US regulars (training 24 months: D), Iraqi Republican Guard (8 months: D; the 1973
+# Syrian conscripts 4, the Israeli regulars 12).
+name = "eagle-troop-73-easting"
+order = 300
+status = "wip"
+title = "73 Easting: Eagle Troop"
+subtitle = "Iraq · 26 February 1991"
+section = "history"
+group = "Vehicles"
+biome = "desert"
+summary = "73 Easting, 26 Feb 1991: Eagle Troop, 2/2 ACR (9 M1A1, 12 M3A2) crests a low rise in a sandstorm into a dug-in Republican Guard brigade (T-72M1, BMP-1)"
+
+sun = { lat = 29.822, lon = 46.775, date = "1991-02-26", time = "16:15", utc_offset_h = 3, north_deg = 0 }
+
+[gallery]
+limit_s = 1500
+seeds = 1
+
+# Dry desert after the night's rain: dusty ground is the model's only ground key for vehicles
+# raising dust (docs/23). The sandstorm itself cannot be said (docs/35 §4).
+[weather]
+ground = "dusty"
+
+[points]
+position = [4700, 2300]
+
+[map]
+size_m = [9000, 5000]
+cell_m = 10
+height_file = "terrain/73-easting.toml"
+relief = "open_field"
+walls_block = true
+
+# Sand berms (revetments) piled on the west side of each Iraqi vehicle: 1.8 m high, hiding a
+# T-72M1's hull (1.67 m) and a BMP-1's (1.75 m), 3 m thick, 8 m long (D: Biddle 1996, loose sand
+# above ground; height and size authored). Earth: no sand material in the model.
+
+[[map.wall]]
+label = "berm T-72 front 1"
+from = [4294, 1396]
+to = [4294, 1404]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 2"
+from = [4334, 1501]
+to = [4334, 1509]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 3"
+from = [4294, 1606]
+to = [4294, 1614]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 4"
+from = [4334, 1711]
+to = [4334, 1719]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 5"
+from = [4294, 1816]
+to = [4294, 1824]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 6"
+from = [4334, 1921]
+to = [4334, 1929]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 7"
+from = [4294, 2026]
+to = [4294, 2034]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 8"
+from = [4334, 2131]
+to = [4334, 2139]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 9"
+from = [4294, 2236]
+to = [4294, 2244]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 10"
+from = [4334, 2341]
+to = [4334, 2349]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 11"
+from = [4294, 2446]
+to = [4294, 2454]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 12"
+from = [4334, 2551]
+to = [4334, 2559]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 13"
+from = [4294, 2656]
+to = [4294, 2664]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 14"
+from = [4334, 2761]
+to = [4334, 2769]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 15"
+from = [4294, 2866]
+to = [4294, 2874]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 16"
+from = [4334, 2971]
+to = [4334, 2979]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 17"
+from = [4294, 3076]
+to = [4294, 3084]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 front 18"
+from = [4334, 3181]
+to = [4334, 3189]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 1"
+from = [4594, 1466]
+to = [4594, 1474]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 2"
+from = [4634, 1581]
+to = [4634, 1589]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 3"
+from = [4594, 1696]
+to = [4594, 1704]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 4"
+from = [4634, 1811]
+to = [4634, 1819]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 5"
+from = [4594, 1926]
+to = [4594, 1934]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 6"
+from = [4634, 2041]
+to = [4634, 2049]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 7"
+from = [4594, 2156]
+to = [4594, 2164]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 8"
+from = [4634, 2271]
+to = [4634, 2279]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 9"
+from = [4594, 2386]
+to = [4594, 2394]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 10"
+from = [4634, 2501]
+to = [4634, 2509]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 11"
+from = [4594, 2616]
+to = [4594, 2624]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 12"
+from = [4634, 2731]
+to = [4634, 2739]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 13"
+from = [4594, 2846]
+to = [4594, 2854]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 14"
+from = [4634, 2961]
+to = [4634, 2969]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 15"
+from = [4594, 3076]
+to = [4594, 3084]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm BMP 16"
+from = [4634, 3191]
+to = [4634, 3199]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 1"
+from = [4944, 1446]
+to = [4944, 1454]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 2"
+from = [4984, 1551]
+to = [4984, 1559]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 3"
+from = [4944, 1656]
+to = [4944, 1664]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 4"
+from = [4984, 1761]
+to = [4984, 1769]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 5"
+from = [4944, 1866]
+to = [4944, 1874]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 6"
+from = [4984, 1971]
+to = [4984, 1979]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 7"
+from = [4944, 2076]
+to = [4944, 2084]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 8"
+from = [4984, 2181]
+to = [4984, 2189]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 9"
+from = [4944, 2286]
+to = [4944, 2294]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 10"
+from = [4984, 2391]
+to = [4984, 2399]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 11"
+from = [4944, 2496]
+to = [4944, 2504]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 12"
+from = [4984, 2601]
+to = [4984, 2609]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 13"
+from = [4944, 2706]
+to = [4944, 2714]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 14"
+from = [4984, 2811]
+to = [4984, 2819]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 15"
+from = [4944, 2916]
+to = [4944, 2924]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 16"
+from = [4984, 3021]
+to = [4984, 3029]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 17"
+from = [4944, 3126]
+to = [4944, 3134]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 rear 18"
+from = [4984, 3231]
+to = [4984, 3239]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 1"
+from = [7594, 1496]
+to = [7594, 1504]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 2"
+from = [7644, 1596]
+to = [7644, 1604]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 3"
+from = [7594, 1696]
+to = [7594, 1704]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 4"
+from = [7644, 1796]
+to = [7644, 1804]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 5"
+from = [7594, 1896]
+to = [7594, 1904]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 6"
+from = [7644, 1996]
+to = [7644, 2004]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 7"
+from = [7594, 2096]
+to = [7594, 2104]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 8"
+from = [7644, 2196]
+to = [7644, 2204]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 9"
+from = [7594, 2296]
+to = [7594, 2304]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 10"
+from = [7644, 2396]
+to = [7644, 2404]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 11"
+from = [7594, 2496]
+to = [7594, 2504]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 12"
+from = [7644, 2596]
+to = [7644, 2604]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 13"
+from = [7594, 2696]
+to = [7594, 2704]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 14"
+from = [7644, 2796]
+to = [7644, 2804]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 15"
+from = [7594, 2896]
+to = [7594, 2904]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 16"
+from = [7644, 2996]
+to = [7644, 3004]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 17"
+from = [7594, 3096]
+to = [7594, 3104]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[map.wall]]
+label = "berm T-72 reserve 18"
+from = [7644, 3196]
+to = [7644, 3204]
+height_m = 1.8
+thickness_m = 3.0
+material = "earth"
+
+[[platform]]
+label = "1st tank platoon 1"
+type = "M1A1"
+side = "us"
+at = [1800, 2800]
+facing = { toward = [8000, 2800] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 2800] }
+
+[[platform]]
+label = "1st tank platoon 2"
+type = "M1A1"
+side = "us"
+at = [1720, 2920]
+facing = { toward = [8000, 2920] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 2920] }
+
+[[platform]]
+label = "1st tank platoon 3"
+type = "M1A1"
+side = "us"
+at = [1720, 2680]
+facing = { toward = [8000, 2680] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 2680] }
+
+[[platform]]
+label = "1st tank platoon 4"
+type = "M1A1"
+side = "us"
+at = [1640, 3040]
+facing = { toward = [8000, 3040] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 3040] }
+
+[[platform]]
+label = "Eagle 6 (troop commander)"
+type = "M1A1"
+side = "us"
+at = [1700, 2300]
+facing = { toward = [8000, 2300] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 2300] }
+
+[[platform]]
+label = "4th tank platoon 1"
+type = "M1A1"
+side = "us"
+at = [1800, 1800]
+facing = { toward = [8000, 1800] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 1800] }
+
+[[platform]]
+label = "4th tank platoon 2"
+type = "M1A1"
+side = "us"
+at = [1720, 1920]
+facing = { toward = [8000, 1920] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 1920] }
+
+[[platform]]
+label = "4th tank platoon 3"
+type = "M1A1"
+side = "us"
+at = [1720, 1680]
+facing = { toward = [8000, 1680] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 1680] }
+
+[[platform]]
+label = "4th tank platoon 4"
+type = "M1A1"
+side = "us"
+at = [1640, 2040]
+facing = { toward = [8000, 2040] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 2040] }
+
+[[platform]]
+label = "1st scout platoon 1"
+type = "M3A2 Bradley"
+side = "us"
+at = [1450, 2825]
+facing = { toward = [8000, 2825] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 2825] }
+
+[[platform]]
+label = "1st scout platoon 2"
+type = "M3A2 Bradley"
+side = "us"
+at = [1390, 2895]
+facing = { toward = [8000, 2895] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 2895] }
+
+[[platform]]
+label = "1st scout platoon 3"
+type = "M3A2 Bradley"
+side = "us"
+at = [1450, 2965]
+facing = { toward = [8000, 2965] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 2965] }
+
+[[platform]]
+label = "1st scout platoon 4"
+type = "M3A2 Bradley"
+side = "us"
+at = [1390, 3035]
+facing = { toward = [8000, 3035] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 3035] }
+
+[[platform]]
+label = "1st scout platoon 5"
+type = "M3A2 Bradley"
+side = "us"
+at = [1450, 3105]
+facing = { toward = [8000, 3105] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 3105] }
+
+[[platform]]
+label = "1st scout platoon 6"
+type = "M3A2 Bradley"
+side = "us"
+at = [1390, 3175]
+facing = { toward = [8000, 3175] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 3175] }
+
+[[platform]]
+label = "3rd scout platoon 1"
+type = "M3A2 Bradley"
+side = "us"
+at = [1450, 1425]
+facing = { toward = [8000, 1425] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 1425] }
+
+[[platform]]
+label = "3rd scout platoon 2"
+type = "M3A2 Bradley"
+side = "us"
+at = [1390, 1495]
+facing = { toward = [8000, 1495] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 1495] }
+
+[[platform]]
+label = "3rd scout platoon 3"
+type = "M3A2 Bradley"
+side = "us"
+at = [1450, 1565]
+facing = { toward = [8000, 1565] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 1565] }
+
+[[platform]]
+label = "3rd scout platoon 4"
+type = "M3A2 Bradley"
+side = "us"
+at = [1390, 1635]
+facing = { toward = [8000, 1635] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 1635] }
+
+[[platform]]
+label = "3rd scout platoon 5"
+type = "M3A2 Bradley"
+side = "us"
+at = [1450, 1705]
+facing = { toward = [8000, 1705] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 1705] }
+
+[[platform]]
+label = "3rd scout platoon 6"
+type = "M3A2 Bradley"
+side = "us"
+at = [1390, 1775]
+facing = { toward = [8000, 1775] }
+crew_weapon = "M16A2"
+quality = { hold_mrad = 0.8, training_months = 24, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "assault", obj = [6984, 1775] }
+
+[[platform]]
+label = "T-72 front 1"
+type = "T-72M1"
+side = "iraq"
+at = [4300, 1400]
+facing = { toward = [1000, 1400] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4300, 1400] }
+
+[[platform]]
+label = "T-72 front 2"
+type = "T-72M1"
+side = "iraq"
+at = [4340, 1505]
+facing = { toward = [1000, 1505] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4340, 1505] }
+
+[[platform]]
+label = "T-72 front 3"
+type = "T-72M1"
+side = "iraq"
+at = [4300, 1610]
+facing = { toward = [1000, 1610] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4300, 1610] }
+
+[[platform]]
+label = "T-72 front 4"
+type = "T-72M1"
+side = "iraq"
+at = [4340, 1715]
+facing = { toward = [1000, 1715] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4340, 1715] }
+
+[[platform]]
+label = "T-72 front 5"
+type = "T-72M1"
+side = "iraq"
+at = [4300, 1820]
+facing = { toward = [1000, 1820] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4300, 1820] }
+
+[[platform]]
+label = "T-72 front 6"
+type = "T-72M1"
+side = "iraq"
+at = [4340, 1925]
+facing = { toward = [1000, 1925] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4340, 1925] }
+
+[[platform]]
+label = "T-72 front 7"
+type = "T-72M1"
+side = "iraq"
+at = [4300, 2030]
+facing = { toward = [1000, 2030] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4300, 2030] }
+
+[[platform]]
+label = "T-72 front 8"
+type = "T-72M1"
+side = "iraq"
+at = [4340, 2135]
+facing = { toward = [1000, 2135] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4340, 2135] }
+
+[[platform]]
+label = "T-72 front 9"
+type = "T-72M1"
+side = "iraq"
+at = [4300, 2240]
+facing = { toward = [1000, 2240] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4300, 2240] }
+
+[[platform]]
+label = "T-72 front 10"
+type = "T-72M1"
+side = "iraq"
+at = [4340, 2345]
+facing = { toward = [1000, 2345] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4340, 2345] }
+
+[[platform]]
+label = "T-72 front 11"
+type = "T-72M1"
+side = "iraq"
+at = [4300, 2450]
+facing = { toward = [1000, 2450] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4300, 2450] }
+
+[[platform]]
+label = "T-72 front 12"
+type = "T-72M1"
+side = "iraq"
+at = [4340, 2555]
+facing = { toward = [1000, 2555] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4340, 2555] }
+
+[[platform]]
+label = "T-72 front 13"
+type = "T-72M1"
+side = "iraq"
+at = [4300, 2660]
+facing = { toward = [1000, 2660] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4300, 2660] }
+
+[[platform]]
+label = "T-72 front 14"
+type = "T-72M1"
+side = "iraq"
+at = [4340, 2765]
+facing = { toward = [1000, 2765] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4340, 2765] }
+
+[[platform]]
+label = "T-72 front 15"
+type = "T-72M1"
+side = "iraq"
+at = [4300, 2870]
+facing = { toward = [1000, 2870] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4300, 2870] }
+
+[[platform]]
+label = "T-72 front 16"
+type = "T-72M1"
+side = "iraq"
+at = [4340, 2975]
+facing = { toward = [1000, 2975] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4340, 2975] }
+
+[[platform]]
+label = "T-72 front 17"
+type = "T-72M1"
+side = "iraq"
+at = [4300, 3080]
+facing = { toward = [1000, 3080] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4300, 3080] }
+
+[[platform]]
+label = "T-72 front 18"
+type = "T-72M1"
+side = "iraq"
+at = [4340, 3185]
+facing = { toward = [1000, 3185] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4340, 3185] }
+
+[[platform]]
+label = "BMP 1"
+type = "BMP-1"
+side = "iraq"
+at = [4600, 1470]
+facing = { toward = [1000, 1470] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4600, 1470] }
+
+[[platform]]
+label = "BMP 2"
+type = "BMP-1"
+side = "iraq"
+at = [4640, 1585]
+facing = { toward = [1000, 1585] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4640, 1585] }
+
+[[platform]]
+label = "BMP 3"
+type = "BMP-1"
+side = "iraq"
+at = [4600, 1700]
+facing = { toward = [1000, 1700] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4600, 1700] }
+
+[[platform]]
+label = "BMP 4"
+type = "BMP-1"
+side = "iraq"
+at = [4640, 1815]
+facing = { toward = [1000, 1815] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4640, 1815] }
+
+[[platform]]
+label = "BMP 5"
+type = "BMP-1"
+side = "iraq"
+at = [4600, 1930]
+facing = { toward = [1000, 1930] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4600, 1930] }
+
+[[platform]]
+label = "BMP 6"
+type = "BMP-1"
+side = "iraq"
+at = [4640, 2045]
+facing = { toward = [1000, 2045] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4640, 2045] }
+
+[[platform]]
+label = "BMP 7"
+type = "BMP-1"
+side = "iraq"
+at = [4600, 2160]
+facing = { toward = [1000, 2160] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4600, 2160] }
+
+[[platform]]
+label = "BMP 8"
+type = "BMP-1"
+side = "iraq"
+at = [4640, 2275]
+facing = { toward = [1000, 2275] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4640, 2275] }
+
+[[platform]]
+label = "BMP 9"
+type = "BMP-1"
+side = "iraq"
+at = [4600, 2390]
+facing = { toward = [1000, 2390] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4600, 2390] }
+
+[[platform]]
+label = "BMP 10"
+type = "BMP-1"
+side = "iraq"
+at = [4640, 2505]
+facing = { toward = [1000, 2505] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4640, 2505] }
+
+[[platform]]
+label = "BMP 11"
+type = "BMP-1"
+side = "iraq"
+at = [4600, 2620]
+facing = { toward = [1000, 2620] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4600, 2620] }
+
+[[platform]]
+label = "BMP 12"
+type = "BMP-1"
+side = "iraq"
+at = [4640, 2735]
+facing = { toward = [1000, 2735] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4640, 2735] }
+
+[[platform]]
+label = "BMP 13"
+type = "BMP-1"
+side = "iraq"
+at = [4600, 2850]
+facing = { toward = [1000, 2850] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4600, 2850] }
+
+[[platform]]
+label = "BMP 14"
+type = "BMP-1"
+side = "iraq"
+at = [4640, 2965]
+facing = { toward = [1000, 2965] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4640, 2965] }
+
+[[platform]]
+label = "BMP 15"
+type = "BMP-1"
+side = "iraq"
+at = [4600, 3080]
+facing = { toward = [1000, 3080] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4600, 3080] }
+
+[[platform]]
+label = "BMP 16"
+type = "BMP-1"
+side = "iraq"
+at = [4640, 3195]
+facing = { toward = [1000, 3195] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4640, 3195] }
+
+[[platform]]
+label = "T-72 rear 1"
+type = "T-72M1"
+side = "iraq"
+at = [4950, 1450]
+facing = { toward = [1000, 1450] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4950, 1450] }
+
+[[platform]]
+label = "T-72 rear 2"
+type = "T-72M1"
+side = "iraq"
+at = [4990, 1555]
+facing = { toward = [1000, 1555] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4990, 1555] }
+
+[[platform]]
+label = "T-72 rear 3"
+type = "T-72M1"
+side = "iraq"
+at = [4950, 1660]
+facing = { toward = [1000, 1660] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4950, 1660] }
+
+[[platform]]
+label = "T-72 rear 4"
+type = "T-72M1"
+side = "iraq"
+at = [4990, 1765]
+facing = { toward = [1000, 1765] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4990, 1765] }
+
+[[platform]]
+label = "T-72 rear 5"
+type = "T-72M1"
+side = "iraq"
+at = [4950, 1870]
+facing = { toward = [1000, 1870] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4950, 1870] }
+
+[[platform]]
+label = "T-72 rear 6"
+type = "T-72M1"
+side = "iraq"
+at = [4990, 1975]
+facing = { toward = [1000, 1975] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4990, 1975] }
+
+[[platform]]
+label = "T-72 rear 7"
+type = "T-72M1"
+side = "iraq"
+at = [4950, 2080]
+facing = { toward = [1000, 2080] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4950, 2080] }
+
+[[platform]]
+label = "T-72 rear 8"
+type = "T-72M1"
+side = "iraq"
+at = [4990, 2185]
+facing = { toward = [1000, 2185] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4990, 2185] }
+
+[[platform]]
+label = "T-72 rear 9"
+type = "T-72M1"
+side = "iraq"
+at = [4950, 2290]
+facing = { toward = [1000, 2290] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4950, 2290] }
+
+[[platform]]
+label = "T-72 rear 10"
+type = "T-72M1"
+side = "iraq"
+at = [4990, 2395]
+facing = { toward = [1000, 2395] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4990, 2395] }
+
+[[platform]]
+label = "T-72 rear 11"
+type = "T-72M1"
+side = "iraq"
+at = [4950, 2500]
+facing = { toward = [1000, 2500] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4950, 2500] }
+
+[[platform]]
+label = "T-72 rear 12"
+type = "T-72M1"
+side = "iraq"
+at = [4990, 2605]
+facing = { toward = [1000, 2605] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4990, 2605] }
+
+[[platform]]
+label = "T-72 rear 13"
+type = "T-72M1"
+side = "iraq"
+at = [4950, 2710]
+facing = { toward = [1000, 2710] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4950, 2710] }
+
+[[platform]]
+label = "T-72 rear 14"
+type = "T-72M1"
+side = "iraq"
+at = [4990, 2815]
+facing = { toward = [1000, 2815] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4990, 2815] }
+
+[[platform]]
+label = "T-72 rear 15"
+type = "T-72M1"
+side = "iraq"
+at = [4950, 2920]
+facing = { toward = [1000, 2920] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4950, 2920] }
+
+[[platform]]
+label = "T-72 rear 16"
+type = "T-72M1"
+side = "iraq"
+at = [4990, 3025]
+facing = { toward = [1000, 3025] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4990, 3025] }
+
+[[platform]]
+label = "T-72 rear 17"
+type = "T-72M1"
+side = "iraq"
+at = [4950, 3130]
+facing = { toward = [1000, 3130] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4950, 3130] }
+
+[[platform]]
+label = "T-72 rear 18"
+type = "T-72M1"
+side = "iraq"
+at = [4990, 3235]
+facing = { toward = [1000, 3235] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [4990, 3235] }
+
+[[platform]]
+label = "T-72 reserve 1"
+type = "T-72M1"
+side = "iraq"
+at = [7600, 1500]
+facing = { toward = [1000, 1500] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7600, 1500] }
+
+[[platform]]
+label = "T-72 reserve 2"
+type = "T-72M1"
+side = "iraq"
+at = [7650, 1600]
+facing = { toward = [1000, 1600] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7650, 1600] }
+
+[[platform]]
+label = "T-72 reserve 3"
+type = "T-72M1"
+side = "iraq"
+at = [7600, 1700]
+facing = { toward = [1000, 1700] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7600, 1700] }
+
+[[platform]]
+label = "T-72 reserve 4"
+type = "T-72M1"
+side = "iraq"
+at = [7650, 1800]
+facing = { toward = [1000, 1800] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7650, 1800] }
+
+[[platform]]
+label = "T-72 reserve 5"
+type = "T-72M1"
+side = "iraq"
+at = [7600, 1900]
+facing = { toward = [1000, 1900] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7600, 1900] }
+
+[[platform]]
+label = "T-72 reserve 6"
+type = "T-72M1"
+side = "iraq"
+at = [7650, 2000]
+facing = { toward = [1000, 2000] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7650, 2000] }
+
+[[platform]]
+label = "T-72 reserve 7"
+type = "T-72M1"
+side = "iraq"
+at = [7600, 2100]
+facing = { toward = [1000, 2100] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7600, 2100] }
+
+[[platform]]
+label = "T-72 reserve 8"
+type = "T-72M1"
+side = "iraq"
+at = [7650, 2200]
+facing = { toward = [1000, 2200] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7650, 2200] }
+
+[[platform]]
+label = "T-72 reserve 9"
+type = "T-72M1"
+side = "iraq"
+at = [7600, 2300]
+facing = { toward = [1000, 2300] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7600, 2300] }
+
+[[platform]]
+label = "T-72 reserve 10"
+type = "T-72M1"
+side = "iraq"
+at = [7650, 2400]
+facing = { toward = [1000, 2400] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7650, 2400] }
+
+[[platform]]
+label = "T-72 reserve 11"
+type = "T-72M1"
+side = "iraq"
+at = [7600, 2500]
+facing = { toward = [1000, 2500] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7600, 2500] }
+
+[[platform]]
+label = "T-72 reserve 12"
+type = "T-72M1"
+side = "iraq"
+at = [7650, 2600]
+facing = { toward = [1000, 2600] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7650, 2600] }
+
+[[platform]]
+label = "T-72 reserve 13"
+type = "T-72M1"
+side = "iraq"
+at = [7600, 2700]
+facing = { toward = [1000, 2700] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7600, 2700] }
+
+[[platform]]
+label = "T-72 reserve 14"
+type = "T-72M1"
+side = "iraq"
+at = [7650, 2800]
+facing = { toward = [1000, 2800] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7650, 2800] }
+
+[[platform]]
+label = "T-72 reserve 15"
+type = "T-72M1"
+side = "iraq"
+at = [7600, 2900]
+facing = { toward = [1000, 2900] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7600, 2900] }
+
+[[platform]]
+label = "T-72 reserve 16"
+type = "T-72M1"
+side = "iraq"
+at = [7650, 3000]
+facing = { toward = [1000, 3000] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7650, 3000] }
+
+[[platform]]
+label = "T-72 reserve 17"
+type = "T-72M1"
+side = "iraq"
+at = [7600, 3100]
+facing = { toward = [1000, 3100] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7600, 3100] }
+
+[[platform]]
+label = "T-72 reserve 18"
+type = "T-72M1"
+side = "iraq"
+at = [7650, 3200]
+facing = { toward = [1000, 3200] }
+crew_weapon = "AKM"
+quality = { hold_mrad = 0.8, training_months = 8, proficiency = 0.6, cohesion = 0.6 }
+order = { task = "defend", pos = [7650, 3200] }
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = "position"
+
+# The troop through the position (its tanks at 74 Easting) with the forward position's vehicles
+# knocked out or silent: the historical end, about 23 minutes after the first shots.
+[[outcome.end]]
+result = "attacker_took_objective"
+vehicles_near = { side = "attacker", within_m = 1500, at_least = 3 }
+vehicles_clear = { side = "defender", within_m = 900 }
+
+[[outcome.end]]
+result = "defender_held"
+after_s = 1500
+vehicles_near = { side = "defender", within_m = 900, at_least = 2 }
+
+[[outcome.end]]
+result = "time_limit"
+after_s = 1500
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

@@ -1,0 +1,8 @@
+# US Army, 1991: the army record. Tank and Bradley crews are built from their vehicles' seats by
+# the scenario (rb-sim scenario_data `platform`); no infantry tables are needed by the slice.
+
+[army.us]
+name = "US"
+doctrine = "us"
+grenade = "M26"
+smoke = "M18 smoke"

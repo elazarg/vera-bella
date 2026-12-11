@@ -1,0 +1,177 @@
+# Weapons and throwables of the 1991 pack (73 Easting, 26 February 1991; docs/35-desert-1991.md),
+# in catalogue order (the order is the type id).
+#
+# Only what the 73 Easting slice needs: the vehicles' machine guns and the crews' small arms. The
+# defaults, the AKM, the PKT and the grenades are copied from the 1973 pack unchanged (docs/35 §6:
+# a pack cannot inherit another's catalogue). Engineering figures (bullet, velocity, rate, mass)
+# grade C ("as commonly published": Hogg & Weeks, Military Small Arms of the 20th Century, 7th
+# ed., 2000; Jane's Infantry Weapons; the English Wikipedia articles that cite them); dispersion,
+# intervals, reloads, stoppage rates and reports grade D estimates, as in the 1944 and 1973 packs.
+
+[defaults.weapon]
+bullet_kg = { unit = "kg", grade = "C", source = "bullet mass, as commonly published (Hogg & Weeks 2000)" }
+muzzle_v = { unit = "m/s", grade = "C", source = "muzzle velocity, as commonly published (Hogg & Weeks 2000)" }
+bc_g1 = { unit = "lb/in2", grade = "D", source = "G1 ballistic coefficient of the service ball, commonly quoted" }
+dispersion_mrad = { unit = "mrad", grade = "D", source = "weapon+ammunition dispersion 1 sd, estimate from typical group sizes" }
+cyclic_rpm = { unit = "rounds/min", grade = "C", source = "cyclic rate, as commonly published" }
+min_interval_s = { unit = "s", grade = "D", source = "manipulation interval between aimed shots, estimate" }
+reload_s = { unit = "s", grade = "D", source = "trained reload time, estimate" }
+mass_kg = { unit = "kg", grade = "C", source = "loaded weapon mass, as commonly published" }
+report_db = { unit = "dB SPL @1m", grade = "D", source = "muzzle report, estimate for the cartridge" }
+battle_zero_m = { unit = "m", grade = "D", source = "battle-sight zero, estimate from the sight's battle setting" }
+tracer_ratio = { value = 0.0, unit = "fraction", grade = "D", source = "tracer share of the usual load: none in rifle magazines" }
+rounds_per_stoppage = { value = 3000, unit = "rounds", grade = "D", source = "stoppage rate of a serviceable weapon with good ammunition, estimate" }
+cartridge_kg = { value = 0.025, unit = "kg", grade = "D", source = "mass per round carried, one estimate for all rifle calibres" }
+calibre_mm = { unit = "mm", grade = "A", source = "nominal bullet diameter of the cartridge (the width a bullet strikes a stem in a hedge with); none given: 8 mm" }
+
+# 7.62x39 mm M43, 7.9 g at ~715 m/s, 30-round magazine, 600 rpm; ~3.9 kg loaded.
+[[weapon]]
+name = "AKM"
+class = "rifle"
+bullet_kg = 0.0079
+muzzle_v = 715.0
+bc_g1 = 0.30
+dispersion_mrad = 0.60
+capacity = 30
+cyclic_rpm = 600.0
+min_interval_s = 0.25
+reload_s = 3.0
+mass_kg = 3.9
+automatic = true
+bipod = false
+report_db = 158.0
+battle_zero_m = 300.0
+calibre_mm = 7.62
+cartridge_kg = { value = 0.0163, unit = "kg", grade = "C", source = "7.62x39 mm M43 cartridge ~16.3 g" }
+
+# PKT: the coaxial machine gun of the T-72M1 and the BMP-1 (copied from the 1973 pack).
+[[weapon]]
+name = "PKT"
+class = "gpmg"
+bullet_kg = 0.0096
+muzzle_v = 855.0
+bc_g1 = 0.40
+dispersion_mrad = 0.50
+capacity = 250
+cyclic_rpm = 700.0
+min_interval_s = 0.3
+reload_s = 8.0
+mass_kg = 10.5
+automatic = true
+bipod = true
+report_db = 162.0
+battle_zero_m = 400.0
+calibre_mm = 7.62
+tracer_ratio = { value = 0.25, source = "Soviet belts: one tracer in four, common practice (estimate)" }
+
+# M240 (the FN MAG built under licence): the coaxial gun of the M1A1 (M240C) and of the M3A2
+# Bradley, and the loader's gun of the M1A1. The 1973 pack's FN MAG figures, renamed (one gun).
+[[weapon]]
+name = "M240"
+class = "gpmg"
+bullet_kg = 0.0095
+muzzle_v = 840.0
+bc_g1 = 0.40
+dispersion_mrad = 0.55
+capacity = 100
+cyclic_rpm = 750.0
+min_interval_s = 0.3
+reload_s = 7.0
+mass_kg = 12.0
+automatic = true
+bipod = true
+report_db = 162.0
+battle_zero_m = 300.0
+calibre_mm = 7.62
+tracer_ratio = { value = 0.2, source = "NATO belts linked 4 ball : 1 tracer, common practice" }
+cartridge_kg = { value = 0.0245, unit = "kg", grade = "C", source = "7.62x51 mm NATO ball cartridge" }
+
+# M2HB .50 calibre: the M1A1 commander's cupola gun. 12.7x99 mm M33 ball, 42.8 g at ~890 m/s,
+# 450-550 rounds a minute; ~38 kg with its tripod (here on the cupola mount).
+[[weapon]]
+name = "M2HB"
+class = "gpmg"
+bullet_kg = 0.0428
+muzzle_v = 890.0
+bc_g1 = 0.62
+dispersion_mrad = 0.60
+capacity = 100
+cyclic_rpm = 500.0
+min_interval_s = 0.4
+reload_s = 10.0
+mass_kg = 38.0
+automatic = true
+bipod = true
+report_db = 168.0
+battle_zero_m = 500.0
+calibre_mm = 12.7
+tracer_ratio = { value = 0.2, source = "US belts linked 4 ball : 1 tracer, common practice" }
+cartridge_kg = { value = 0.117, unit = "kg", grade = "C", source = ".50 BMG M33 ball cartridge ~117 g" }
+
+# M16A2: the crews' and the scouts' rifle. 5.56x45 mm M855, 4.0 g at ~930 m/s (20 in barrel),
+# 30-round magazine, semi-automatic and 3-round burst (taken as semi-automatic here); 3.9 kg loaded.
+[[weapon]]
+name = "M16A2"
+class = "rifle"
+bullet_kg = 0.0040
+muzzle_v = 930.0
+bc_g1 = 0.30
+dispersion_mrad = 0.50
+capacity = 30
+cyclic_rpm = 0.0
+min_interval_s = 0.25
+reload_s = 3.0
+mass_kg = 3.9
+automatic = false
+bipod = false
+report_db = 160.0
+battle_zero_m = 300.0
+calibre_mm = 5.56
+cartridge_kg = { value = 0.0123, unit = "kg", grade = "C", source = "5.56x45 mm M855 cartridge ~12.3 g" }
+
+# Hand grenades. The Soviet F-1 and RGD-5 and the Israeli M26 (US pattern) are taken as one kind
+# of ~0.6 kg defensive grenade, as in the 1944 pack; smoke grenades the same.
+[defaults.frag]
+mass_kg = { unit = "kg", grade = "C", source = "grenade mass, as commonly published" }
+throw_s = { value = 1.5, unit = "s", grade = "D", source = "time to take, arm and throw a hand grenade, estimate" }
+fuse_s = { value = 3.5, unit = "s", grade = "D", source = "lever fuze 3.2-4.2 s from release (UZRG / M204), estimate" }
+max_range_standing_m = { value = 33.0, unit = "m", grade = "D", source = "longest throw standing, ~0.5-0.6 kg grenade" }
+max_range_prone_m = { value = 18.0, unit = "m", grade = "D", source = "longest throw lying down, estimate" }
+burst_db = { value = 165.0, unit = "dB SPL @1m", grade = "D", source = "burst level, estimate" }
+danger_radius_m = { param = "FRAG_RADIUS" }
+land_db = { value = 70.0, unit = "dB SPL @1m", grade = "D", source = "impact on hard ground, estimate" }
+
+[defaults.smoke]
+mass_kg = { unit = "kg", grade = "D", source = "smoke grenade mass, estimate" }
+throw_s = { value = 1.5, unit = "s", grade = "D", source = "estimate" }
+fuse_s = { value = 0.0, unit = "s", grade = "D", source = "the smoke source starts where it lands" }
+max_range_standing_m = { value = 30.0, unit = "m", grade = "D", source = "estimate" }
+max_range_prone_m = { value = 15.0, unit = "m", grade = "D", source = "estimate" }
+burst_db = { value = 0.0, unit = "dB SPL @1m", grade = "D", source = "no burst" }
+danger_radius_m = { value = 0.0, unit = "m", grade = "D", source = "no burst" }
+land_db = { value = 70.0, unit = "dB SPL @1m", grade = "D", source = "estimate" }
+
+[[throwable]]
+name = "M26"
+kind = "frag"
+mass_kg = 0.45
+
+[[throwable]]
+name = "F-1"
+kind = "frag"
+mass_kg = 0.6
+
+[[throwable]]
+name = "M18 smoke"
+kind = "smoke"
+smoke = "hc"
+mass_kg = 0.54
+
+[[throwable]]
+name = "RDG-2"
+kind = "smoke"
+smoke = "hc"
+mass_kg = 0.5
+
+# RPG-7 with the PG-7V grenade (its terminal data in platforms.toml): 85 mm head, launched at
+# ~115 m/s and boosted by its sustainer to ~295 m/s; the point-mass law here takes a single mean

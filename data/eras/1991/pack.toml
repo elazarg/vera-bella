@@ -1,0 +1,60 @@
+# Era pack 1991: US and Iraqi armour, the Gulf War ground campaign, February 1991
+# (docs/35-desert-1991.md). Eagle Troop, 2nd Squadron, 2nd Armored Cavalry Regiment, against the
+# Tawakalna Division's 18th Mechanised Brigade at 73 Easting, 26 February 1991: a data-first,
+# held-out test of the armour model (built on 1944, extended to 1973) one step further in
+# technology (thermal sights, stabilised guns with a laser rangefinder and a ballistic computer,
+# long-rod penetrators, composite armour, vehicle-launched missiles) and in a new arena (open
+# desert in a sandstorm). Nothing in the Rust code was changed for it.
+#
+# Files: weapons.toml (crew small arms, the vehicles' machine guns), platforms.toml (M1A1, M3A2,
+# T-72M1, BMP-1 and their rounds), doctrine/*.toml (the tank doctrine tables: what the slice
+# reads), org/roles.toml (role capability tags, as 1944 and 1973), org/us.toml, org/iraq.toml,
+# validation.toml (bands), scenarios/, terrain/.
+#
+# Main sources (grades in the entries; docs/35 §2 has the claims table):
+#   [Krause] M. D. Krause, The Battle of 73 Easting, 26 February 1991: A Historical Introduction
+#     to a Simulation (US Army Center of Military History, 1991/1992).
+#   [IDA] J. Christianson and R. Zirkle, 73 Easting Battle Replication: A Janus Combat Simulation
+#     (IDA Document D-1110, 1992); J. Orlansky and J. Thorpe (eds.), 73 Easting: Lessons Learned
+#     from Desert Storm via Advanced Distributed Simulation Technology (IDA D-1110 proceedings, 1992).
+#   [McMaster] H. R. McMaster, "Battle of 73 Easting" (his account, 1991-92, and the 2016
+#     versions).
+#   [Biddle] S. Biddle, "Victory Misunderstood: What the Gulf War Tells Us about the Future of
+#     Conflict", International Security 21:2 (1996), pp. 139-179; Military Power (2004), ch. 7.
+#   [Zaloga] S. Zaloga, M1 Abrams Main Battle Tank 1982-92 (Osprey New Vanguard 2, 1993);
+#     T-72 Main Battle Tank 1974-93 (NV 6, 1993); M2/M3 Bradley Infantry Fighting Vehicle 1983-95
+#     (NV 18, 1995); BMP (NV 12, 1994).
+#   [Hunnicutt] R. P. Hunnicutt, Abrams: A History of the American Main Battle Tank, Vol. 2
+#     (1990): the M1A1, its fire control and ammunition.
+#   [WP] English Wikipedia articles on the battle, vehicles and rounds (secondary; grade C at
+#     best).
+#   Copied from the 1973 pack, unchanged (docs/35 §6 counts the lines): the physique tables, the
+#   BMP-1 and its 73 mm round, the AKM and PKT, the hand and smoke grenades, the role table and
+#   the infantry doctrine tables. A pack cannot yet inherit another pack's entries (docs/28 §8).
+
+id = "1991"
+title = "US and Iraqi armour, Gulf War 1991"
+version = 1
+
+# Side 0 the attacker (US), side 1 the defender (Iraq): the scenario's [outcome] names the
+# attacker.
+sides = ["us", "iraq"]
+
+# Physique of the men (rb-sim `physique`, docs/19): copied from the 1973 pack (itself the 1944
+# figures: modern army data as the proxy, grade D); crews barely walk in this slice.
+[physique.trained]
+mass_kg = { mean = 70.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "C", source = "US WWII inductees ~68-70 kg, ~173 cm (Karpinos 1958, Height and weight of Selective Service registrants, as commonly cited); German recruits similar; the kernel's earlier draw kept" }
+vo2max = { mean = 50.0, sd = 5.0, min = 36.0, max = 65.0, unit = "ml/kg/min", grade = "D", source = "trained infantry ~50-55 ml/kg/min with sd ~5-6 in US Army field studies (reviewed by Knapik et al. 2004, Mil Med 169:45, and Knapik 1989); proxy for 1944" }
+w_prime_kj = { mean = 80.0, sd = 16.0, min = 40.0, max = 130.0, unit = "kJ", grade = "D", source = "W' ~15-25 kJ of mechanical work in active men (Jones et al. 2010, MSSE 42:1876) over a gross efficiency ~0.25" }
+
+# Replacements fresh from 13-17 weeks of replacement training: fitter than recruits on entry
+# (~45 ml/kg/min), less than men hardened in the line.
+[physique.green]
+mass_kg = { mean = 69.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "C", source = "as trained" }
+vo2max = { mean = 47.0, sd = 6.0, min = 34.0, max = 62.0, unit = "ml/kg/min", grade = "D", source = "US Army recruits ~45 rising ~5-10 % over basic training (Patton, Daniels & Vogel 1980; Knapik et al. 2006); estimate between" }
+w_prime_kj = { mean = 72.0, sd = 16.0, min = 36.0, max = 120.0, unit = "kJ", grade = "D", source = "as trained, less trained (estimate)" }
+
+[physique.veteran]
+mass_kg = { mean = 69.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "D", source = "as trained, a little weight lost in the line (estimate)" }
+vo2max = { mean = 51.0, sd = 5.0, min = 38.0, max = 65.0, unit = "ml/kg/min", grade = "D", source = "as trained; hardened by marching and digging, worn by sustained combat (Swank & Marchand 1946): estimate" }
+w_prime_kj = { mean = 80.0, sd = 16.0, min = 40.0, max = 130.0, unit = "kJ", grade = "D", source = "as trained" }
