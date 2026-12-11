@@ -466,12 +466,18 @@ function stug(H, v, k, cross, gearCache) {
 }
 
 // Postwar tank silhouettes. The side panels, curved turret and deck details are visual geometry.
-export function isPostwarTank(S) { return ['centurion', 't55', 't62'].includes(S.kind) && !!S.tur; }
+// 1991 (V4): the T-72, M1, BMP-1 and Bradley are drawn the same way from their own rings and turret.
+export function isPostwarTank(S) { return ['centurion', 't55', 't62', 't72', 'm1', 'bmp', 'bradley'].includes(S.kind) && !!S.tur; }
+// Road wheels along the hull (fractions of its length, front first) and the turret's squareness
+// (castBody's exponents) by kind; others as the T-62.
+const WHEEL_X = { centurion: [0.34, 0.215, 0.075, -0.05, -0.19, -0.315], t55: [0.33, 0.116, -0.026, -0.168, -0.31],
+  t72: [0.34, 0.21, 0.08, -0.05, -0.18, -0.31], m1: [0.36, 0.25, 0.14, 0.03, -0.08, -0.19, -0.30],
+  bmp: [0.33, 0.2, 0.07, -0.06, -0.19, -0.32], bradley: [0.34, 0.21, 0.08, -0.05, -0.18, -0.31] };
+const TURRET_EXP = { centurion: [2.7, 3.8], m1: [5, 7], bradley: [5, 6] };
 
 export function postwarGear(S) {
   const halfLength = S.L / 2, halfWidth = S.W / 2, { n, r } = S.wheels;
-  const wheelX = S.kind === 'centurion' ? [0.34, 0.215, 0.075, -0.05, -0.19, -0.315]
-    : S.kind === 't55' ? [0.33, 0.116, -0.026, -0.168, -0.31] : [0.33, 0.19, 0.055, -0.122, -0.31];
+  const wheelX = WHEEL_X[S.kind] || [0.33, 0.19, 0.055, -0.122, -0.31];
   const wheels = wheelX.slice(0, n).map(x => ({ x: S.L * x, r }));
   return {
     th: 0.05, tw: S.tw, y0: halfWidth - S.tw - 0.035, style: 'disc', wheels, rearDrive: true,
@@ -534,7 +540,7 @@ function postwarTank(H, Tu, v, S, close) {
   const rows = S.tur.map(([z, front, , , width, , rear]) => [
     z * turretHeight, front * turretLength / 2, -rear * turretLength / 2, width * turretWidth / 2,
   ]);
-  castBody(Tu, rows, P1, centurion ? [2.7, 3.8] : [2, 2.2], close ? 48 : 16);
+  castBody(Tu, rows, P1, TURRET_EXP[S.kind] || [2, 2.2], close ? 48 : 16);
   const gunAt = (v.mounts || []).find(m => m[3] === 'gun')?.[2] || [turretLength * 0.48, 0, turretHeight * 0.46];
   const [gx, gy, gz] = gunAt;
   if (centurion) {

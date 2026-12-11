@@ -138,12 +138,27 @@ function decodeV2(M, d) {
   const cx = new Int32Array(np), cy = new Int32Array(np), cf = new Int32Array(np), ck = new Int32Array(np), ca = new Int32Array(np), cd = new Float64Array(np);
   const shots = [], hits = [], near = [], gren = [], booms = [], wounds = [], leaders = [];
   const clouds = new Map();
+  // Keyed tracks (meta.track_err_m, render/SCHEMA.md frames2): a man's records are keys and he
+  // moves on the straight line between consecutive keys (held after his last); the samples
+  // between two keys are filled in when the later key arrives. State and ammunition are held from
+  // the key before (they change only at keys). Older files: each record holds until the next.
+  const keyed = d.meta?.track_err_m > 0, ks = keyed ? new Int32Array(np) : null;
   for (let s = 0; s < ns; s++) {
     const f = F[s]; M.T[s] = f.t;
     const p = f.p;
     for (let k = 0; k < p.length; k += 6) {
       const i = p[k]; const nx = cx[i] + p[k + 1], ny = cy[i] + p[k + 2];
       if (s > 0) cd[i] += Math.hypot(nx - cx[i], ny - cy[i]) / 10;
+      if (keyed && s - ks[i] > 1) { // back-fill the samples since his previous key
+        const s0 = ks[i], t0 = M.T[s0], dt = f.t - t0, f0 = cf[i] * Math.PI / 32;
+        let df = p[k + 3] * Math.PI / 32 - f0; df = Math.atan2(Math.sin(df), Math.cos(df));
+        const d0 = D[s0 * np + i];
+        for (let q = s0 + 1; q < s; q++) {
+          const u = (M.T[q] - t0) / dt, o = q * np + i;
+          X[o] = (cx[i] + (nx - cx[i]) * u) / 10; Y[o] = (cy[i] + (ny - cy[i]) * u) / 10; FA[o] = f0 + df * u; D[o] = d0 + (cd[i] - d0) * u;
+        }
+      }
+      if (keyed) ks[i] = s;
       cx[i] = nx; cy[i] = ny; cf[i] = p[k + 3]; ck[i] = p[k + 4]; ca[i] = p[k + 5];
     }
     const o = s * np;

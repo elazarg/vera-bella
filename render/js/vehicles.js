@@ -139,6 +139,12 @@ const TUR = {
   t55: [[0, .90, .60, .38, .92, -.40, -.95, .53], [.24, 1, .63, .42, 1, -.43, -1, .6], [.70, .81, .50, .32, .86, -.33, -.83, .50], [1, .42, .30, .20, .59, -.30, -.55, .36]],
   t62: [[0, .91, .63, .47, .96, -.49, -.99, .58], [.25, 1, .66, .48, 1, -.49, -1, .62], [.72, .80, .55, .40, .89, -.43, -.92, .56], [1, .45, .39, .23, .65, -.38, -.73, .45]],
   box: [[0, 1, 1, 1, 1, -1, -1, 1], [1, .9, .9, .9, .9, -.9, -.9, .9]],
+  // 1991 (V4): the M1's flat faceted turret with the bustle full width; the T-72's low cast dome;
+  // the BMP-1's small cone; the Bradley's box.
+  m1: [[0, 1, .52, .62, 1, -.82, -1, .96], [.55, .97, .5, .6, 1, -.82, -1, .96], [1, .84, .44, .52, .92, -.8, -.97, .9]],
+  t72: [[0, .92, .66, .46, .97, -.46, -.98, .62], [.3, 1, .68, .46, 1, -.47, -1, .64], [.75, .76, .54, .36, .86, -.40, -.86, .52], [1, .40, .34, .20, .56, -.32, -.58, .38]],
+  bmp1: [[0, 1, .9, .6, 1, -.6, -1, .9], [.6, .8, .7, .45, .8, -.45, -.8, .7], [1, .42, .38, .26, .46, -.28, -.46, .4]],
+  bradley: [[0, 1, .78, .62, 1, -.75, -1, .92], [1, .86, .66, .52, .92, -.7, -.95, .84]],
 };
 // Models drawn in detail, by look id (the replay's `look`, or `lookOfName`): the spec over the box.
 const LOOK_SPEC = {
@@ -151,6 +157,10 @@ const LOOK_SPEC = {
   centurion: (t, v, c, L) => ({ kind: 'centurion', paint: 'stone', f: c + 0.58 * v.hull.height_m, wheels: { n: 6, r: 0.33 }, skirts: true, tur: TUR.centurion, gun: { len: L * 0.47, r: 0.06, collar: 0.36 } }),
   t55: (t, v, c, L) => ({ kind: 't55', paint: 'olive', f: c + 0.51 * v.hull.height_m, wheels: { n: 5, r: 0.37 }, tur: TUR.t55, gun: { len: L * 0.50, r: 0.055, collar: 0.85 } }),
   t62: (t, v, c, L) => ({ kind: 't62', paint: 'sage', f: c + 0.51 * v.hull.height_m, wheels: { n: 5, r: 0.37 }, tur: TUR.t62, gun: { len: L * 0.55, r: 0.06, collar: 0.59 } }),
+  m1a1: (t, v, c, L) => ({ kind: 'm1', paint: 'sand', f: c + 0.42 * v.hull.height_m, wheels: { n: 7, r: 0.32 }, skirts: true, tur: TUR.m1, gun: { len: L * 0.62, r: 0.065, collar: 0.5 } }),
+  t72: (t, v, c, L) => ({ kind: 't72', paint: v.side === 0 ? 'sand' : 'iraq', f: c + 0.5 * v.hull.height_m, wheels: { n: 6, r: 0.36 }, skirts: true, tur: TUR.t72, gun: { len: L * 0.62, r: 0.06, collar: 0.6 } }),
+  bmp1: (t, v, c, L) => ({ kind: 'bmp', paint: v.side === 0 ? 'sand' : 'iraq', f: c + 0.55 * v.hull.height_m, wheels: { n: 6, r: 0.33 }, tur: TUR.bmp1, gun: { len: 2.1, r: 0.045, brake: 0 } }),
+  bradley: (t, v, c, L) => ({ kind: 'bradley', paint: 'sand', f: c + 0.45 * v.hull.height_m, wheels: { n: 6, r: 0.3 }, skirts: true, tur: TUR.bradley, gun: { len: 2.7, r: 0.035, brake: 0 } }),
   rhomboid: () => ({ kind: 'rhomboid', paint: 'solomon', skirts: false, gun: { len: 1.75, r: 0.04, brake: '' } }), // rhomboid tanks of 1916-18 (models.js rhomboid)
 };
 LOOK_SPEC.mk1 = LOOK_SPEC.mk2 = LOOK_SPEC.mk4 = LOOK_SPEC.mk5 = LOOK_SPEC.rhomboid;
@@ -164,6 +174,10 @@ function lookOfName(t, v) {
   if (/\bcenturion\b/.test(t)) return 'centurion';
   if (/\bt[- ]?55\b/.test(t)) return 't55';
   if (/\bt[- ]?62\b/.test(t)) return 't62';
+  if (/\bt[- ]?72/.test(t)) return 't72';
+  if (/\bbmp[- ]?1?\b/.test(t)) return 'bmp1';
+  if (/bradley|\bm[23]a[123]\b/.test(t)) return 'bradley';
+  if (/abrams|\bm1a[12]\b/.test(t)) return 'm1a1';
   if (/\bm(ar)?k\.? ?(i|ii|iii|iv|v)\b/.test(t) && !v.turret) return 'rhomboid';
   return null;
 }
@@ -197,9 +211,19 @@ function specOf(v) {
     case 'centurion':
     case 't55':
     case 't62':
+    case 't72':
       S.lower = [R(c, L * 0.43, -L * 0.43, hi, 0.16, 0.12), R(f, L * 0.49, -L * 0.48, hi, 0.12, 0.09)];
       S.upper = [R(f, L * 0.49, -L * 0.48, hw - 0.04, 0.15, 0.11), R(T, L * (S.skirts ? 0.37 : 0.32), -L * 0.46, hw * (S.skirts ? 0.92 : 0.85), 0.11, 0.08)];
       break;
+    case 'm1': // long low glacis, flat deck, square rear
+      S.lower = [R(c, L / 2 - 0.55, -L / 2 + 0.3, hi, 0.1, 0.1), R(f, L / 2 - 0.02, -L / 2 + 0.03, hi)];
+      S.upper = [R(f, L / 2 - 0.02, -L / 2 + 0.03, hw - 0.02, 0.06, 0.04), R(T, L / 2 - g(75, T - f), -L / 2 + 0.06, hw - 0.04, 0.04, 0.04)]; break;
+    case 'bmp': // the ribbed wedge nose, low sloping roof to the rear doors
+      S.lower = [R(c, L / 2 - 1.0, -L / 2 + 0.25, hi, 0.1, 0.1), R(f, L / 2, -L / 2 + 0.05, hi, 0.2, 0.05)];
+      S.upper = [R(f, L / 2, -L / 2 + 0.05, hw - 0.02, 0.3, 0.05), R(T, L / 2 - g(80, T - f), -L / 2 + 0.12, hw - 0.18, 0.1, 0.06)]; break;
+    case 'bradley': // tall box, short sloped glacis, vertical sides
+      S.lower = [R(c, L / 2 - 0.6, -L / 2 + 0.12, hi, 0.08, 0.04), R(f, L / 2 - 0.08, -L / 2 + 0.02, hi)];
+      S.upper = [R(f, L / 2 - 0.08, -L / 2 + 0.02, hw - 0.02, 0.06, 0.02), R(T, L / 2 - g(62, T - f), -L / 2 + 0.03, hw - 0.05, 0.05, 0.02)]; break;
     default: S.lower = [R(c, L / 2 - 0.2, -L / 2 + 0.2, hi), R(f, L / 2, -L / 2, hi)]; S.upper = [R(f, L / 2, -L / 2, hw - 0.02), R(T, L / 2 - 0.15, -L / 2 + 0.05, hw - 0.06, 0.05, 0.05)];
   }
   S.T = T; S.L = L; S.W = W;
@@ -228,6 +252,7 @@ const col4 = A => new Float32Array([A[0], A[4], A[8], 0, A[1], A[5], A[9], 0, A[
 const PAINT = {
   od: [0.3, 0.31, 0.2], dg: [0.6, 0.52, 0.35], solomon: [0.56, 0.52, 0.42],
   stone: [0.44, 0.42, 0.32], olive: [0.29, 0.34, 0.23], sage: [0.34, 0.37, 0.27],
+  sand: [0.62, 0.53, 0.38], iraq: [0.5, 0.46, 0.33], // 1991: US CARC tan 686; Iraqi sand-olive
 };
 function paintOf(k, S, st, t) {
   const first = prep().stateAt[k];
