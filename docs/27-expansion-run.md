@@ -500,3 +500,24 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   vehicles and ground; gunnery by fire-control generation), 73 Easting from the primary
   reports, the ledger's suspect and unverified rows against sources, the bands the audit did
   not reach. Eleven agents in flight: A3, B2, D1, G3, I3, N1, P2, R1, S1, V3, W1.
+- **19:50, V3 done in 95 minutes** (`67b863c`, `cb6c1e2`, `809ae05`, `f647580`, `d062d2f`).
+  The replay now carries what the men believe: marks of comrades (`fbel`) and of the enemy
+  (`ebel`: live, heard-only, reported, with place, age and error), the sightings each holder
+  keeps, and the content of a carried report; written on change, thinned for the gallery
+  (a 1944 battle's file grows by a quarter to a third: lanzerath 7.7 MB with 2.2 MB of
+  beliefs). The viewer shows the battle "as he believes" for a selected man (key `b`):
+  comrades and enemies where he has them, faded by age, a "?" in an error circle for a
+  contact only heard; a headquarters shows the sightings it holds ("327 men, going SE, count
+  complete"). Exposure follows the light as the eye does (key `l`: as lit); day battles
+  unchanged. The sun is computed from the scenario's place, date and clock and moves through
+  the battle (Valley of Tears at 10:00: azimuth 149°, 46° up: in nobody's eyes; at dawn it
+  would have been in the Israelis'). Vehicle model from a `shape`/`look` key when the replay
+  has one (the pack change is written for P2). The gallery's settings already thin; the two
+  35 MB files (Hougoumont, Valley of Tears) need per-man keyframes, a format change, not
+  done. Screenshots looked at by the coordinator (`~/.cache/rb-agents/V3/hedge-bel-0.png`,
+  `cmp-flers.png`): as described.
+- **19:52, viewer republished** (version `1797018709-522f`, 114 files: the 13 viewer files
+  V3 changed). The replays in the gallery are still this morning's: the belief view needs
+  replays made by the new export, so it appears with the next gallery rebuild, which waits
+  for the behaviour changes now in hand (W1, S1, A3, I3, N1, P2) and a quieter queue.
+  Ten agents in flight: A3, B2, D1, G3, I3, N1, P2, R1, S1, W1.
