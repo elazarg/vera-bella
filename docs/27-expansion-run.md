@@ -296,3 +296,26 @@ material).
 - **Queue, added:** keeping touch in a file and pace by light (doctrine, after I2); a
   casualty carried by bearers and a signaller's set (roles); per-army physique; scenario
   variants in one file.
+- **17:25, G2 done in 55 minutes** (`f15d384`, `27b3d90`, `28f4a42`, `4c2aaaf`, `447935a`,
+  `31cc7e6`; docs/34). Three existing battles on real ground beside the authored ones, nothing
+  else changed, all wip: `little-round-top-1863-real`, `kommerscheidt-real`, `lanzerath-real`.
+  Every band is in the same state on both grounds, and the fights are not the same fights.
+  Kommerscheidt: on the authored plane the Germans fire from the start at 760 m and the three
+  Shermans are gone in six minutes; on the real ground the German start is dead ground, the
+  first fire is at 514 m, one Sherman is lost and the fight is at the hedge at 25-35 minutes
+  (US tanks lost 2.62 -> 1.12; the account has none lost). Lanzerath: 170 m of open field
+  before the ditch where the authored ground had 76 m; the attackers go to ground at the
+  shoulder and stay (median hit range 102 m -> 308 m): the missing rule is what a section does
+  when the next cover is beyond a bound under fire (sent to I2). Little Round Top: the same on
+  both grounds, and wrong on both (5 of 6 bands missed; it is wip, so the panel never showed
+  it): nerve and close combat, not ground (sent to M1); the Confederate pace of 0.6 m/s
+  (ledger C1) was compensating for a 10 % climb the real ground does not have: the frame of a
+  formed body ignores slope (sent to M1). Brécourt not built: the ground is flat on both; it
+  is the layout that contradicts the sources (the 2022 excavation: the attack came first from
+  the north). Bands that look wrong against their own sources: Kommerscheidt's two tank bands.
+- **Started 17:30: B1** an audit of every band against its source, blind to the model's
+  results (it proposes changes with quotations; the coordinator applies them), and Brécourt's
+  layout from the sources; **K2** the kit's second pass from its users' lists (locating named
+  points, cutting from an old frame, carrying every coordinate, the canopy in radar elevation,
+  creek widths, one command for the common case). Eleven agents in flight: A2, B1, D1, E7,
+  I2, K2, M1, R1, S1, V2, W1.
