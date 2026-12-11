@@ -1,0 +1,104 @@
+# Validation bands of the 1940 pack (docs/48), read by `rb validate --pack data/eras/1940`.
+# Copied unchanged from docs/panel/claims-next.toml (agent B3, written blind to the model from the
+# dossier docs/43 §3) and frozen with the claim record before the first run (docs/27 §1.1): every
+# band is held out (`role = "held_out"`): nothing in the pack was set with it in view. The `pack`
+# key of the claims file is left out (a band file is per pack). Bands whose quantity no metric at
+# HEAD measures (`new_metric` there) are kept as comments, each with the form T2's event metrics
+# (docs/38 §13.4, not committed when this was written) will read it in, and read by hand from the
+# seed-1 log meanwhile (docs/48 §6).
+#
+# The slice (docs/48 §3) is ONE of the two assault companies with the six heavy machine guns on
+# its side of the ridge, against the Soviet artillery men on its half of the ~457 m road segment.
+# The outcome and loss bands are read on that slice: a share of runs and a share of the attacking
+# force are the same quantities for one company as for two (the record gives no per-company split).
+
+[[run_limit]]
+scenario = "haukila-night-cut"
+limit_s = 10800
+source = "00:30 step-off to the ~3 h window of the record (Chew 1981 p. 25: 'completed their task in about two hours'); the upper edge of the duration band (docs/43 §3.9)"
+
+[[band]]
+scenario = "haukila-night-cut"
+metric = "attacker_wins"
+label = "Finnish night ski assault takes the road segment"
+lo = 0.6
+hi = 1.0
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "B"
+quote = "A half hour after midnight the assault companies advanced, overran the sentries posted about sixty yards from the roadway, and reached the road with little opposition. ... the Finns fell upon an artillery battalion, which they easily captured. (p. 25, https://archive.org/download/DTIC_ADA528263/DTIC_ADA528263_djvu.txt)"
+why = "One recorded outcome, an easy success: share of runs in which the attackers hold ~457 m of road within ~3 h."
+role = "held_out"
+
+[[band]]
+scenario = "haukila-night-cut"
+metric = "attacker_loss_share"
+label = "Finnish losses light"
+lo = 0.0
+hi = 0.10
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "B"
+quote = "The Finnish assault companies completed their task in about two hours with only light casualties; they did not even need the reserve company. (p. 25)"
+why = "'Light casualties' for two assault companies (~300-400 men); no number given, so up to 10% of the attacking force over the ~2 h assault."
+role = "held_out"
+
+# new_metric (no metric at HEAD). T2's form (docs/38 §13.4 #11): metric = "event_time",
+# event = "condition", side = "attacker", area = [270, 600, 500, 720] (the slice's half of the
+# segment), share_at_least = 0.5, since = { event = "contact" }.
+# [[band]]
+# scenario = "haukila-night-cut"
+# metric = "assault_duration_s"
+# new_metric = true
+# label = "Time from step-off to the road segment held"
+# lo = 3600
+# hi = 10800
+# source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+# grade = "B"
+# quote = "A half hour after midnight the assault companies advanced ... completed their task in about two hours (p. 25)"
+# why = "'About two hours' from 00:30; seconds from leaving the ridge ~366 m south of the road to both companies on the road with the segment cleared; wide for 'about'."
+
+# new_metric. At HEAD `vehicle_gun_rounds` (side = "defender") reads the quantity, but the
+# field guns are NOT in the slice as firing platforms (the format holds a field gun only as a
+# target or as an anti-tank gun that fights vehicles: docs/48 §5): the band would read 0 by
+# construction and test nothing. Kept as a comment; untested.
+# [[band]]
+# scenario = "haukila-night-cut"
+# metric = "defender_gun_rounds"
+# new_metric = true
+# label = "Rounds fired by the surprised Soviet field guns"
+# lo = 0
+# hi = 3
+# source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+# grade = "B"
+# quote = "When they struck the road all of the field guns were facing west; although the Russians managed to turn two pieces towards the south, their crews were shot down before they could fire a single round. (p. 25)"
+# why = "Zero recorded; total field-gun rounds fired by the defenders during the assault, small margin for a model that lets one crew fire."
+
+# NOTE (E11): `first_volley_m` reads the close-order volley log (rb-sim linefight): in an
+# open-order fight it may have no value. Copied unchanged as the record says; T2's general form is
+# metric = "event_value", event = "shot", side = "defender", stat = "first" (docs/38 §13.3), and
+# the seed-1 log is read by hand for it (docs/48 §6).
+[[band]]
+scenario = "haukila-night-cut"
+metric = "first_volley_m"
+label = "Range at which fire is first opened on the attackers"
+lo = 0
+hi = 150
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "C"
+quote = "About 2300 the advance guard reached a ridge about four hundred yards from the Raate road, where they could see the enemy grouped around numerous campfires. ... overran the sentries posted about sixty yards from the roadway (p. 25)"
+why = "Derived: the Finns were unseen at 366 m and the first resistance was the sentry line ~55 m from the road, so first defensive fire inside ~150 m (metres, at night, no moon under canopy)."
+role = "held_out"
+
+# new_metric. T2's form (docs/38 §13.4 #13): metric = "event_share", event = "condition",
+# side = "attacker", unit = "<reserve company>", moved_m = 100, share_at_least = 0.5. The reserve
+# company is NOT in the slice (docs/48 §3): untested here.
+# [[band]]
+# scenario = "haukila-night-cut"
+# metric = "reserve_committed_share"
+# new_metric = true
+# label = "Reserve company not needed"
+# lo = 0.0
+# hi = 0.3
+# source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+# grade = "B"
+# quote = "they did not even need the reserve company. (p. 25)"
+# why = "Share of runs in which the third (reserve) company is committed during the night assault; recorded: not committed."

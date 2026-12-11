@@ -1,0 +1,13 @@
+# Finnish Army, 1939-40: the army record. The company at Haukila is written out man by man in the
+# scenario (tools/gen/1940-haukila/gen.py; docs/48 §3): the platoon of two light-machine-gun squads
+# and two rifle squads ([WP] Lahti-Saloranta M/26) has squads of two kinds, which an organisation
+# table (one member list for every squad) cannot hold.
+
+[army.finland]
+name = "Finland"
+doctrine = "finland"
+# Grenades: no Finnish grenade of 1939 was read; the 1944 pack's Mk II (a ~0.6 kg defensive
+# fragmentation grenade) stands for the class (D). Smoke: not used in the slice; the 1944 M8 HC
+# fills the army record's field (D).
+grenade = "Mk II"
+smoke = "M8 HC"

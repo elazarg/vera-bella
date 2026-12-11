@@ -1,0 +1,10 @@
+# Red Army, 1939-40: the army record. The artillery men of the 44th Motorised Rifle Division at
+# the cut are written out in the scenario (docs/48 §3): no source reached gives their organisation.
+
+[army.ussr]
+name = "USSR"
+doctrine = "ussr"
+# Grenades: the RGD-33 was not read; the 1944 pack's M24 stick grenade stands for the class (D).
+# The men in the slice carry none (scenario). Smoke: not used; the 1944 Nb.Hgr. 39 fills the field.
+grenade = "M24"
+smoke = "Nb.Hgr. 39"

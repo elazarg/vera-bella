@@ -1,0 +1,31 @@
+[points]
+# Haukila (village/school; "Haukila farm" of Chew): 64.85424, 29.27924, +-300 m; OSM node 6259752783 (bus stop "Haukila koulu I", Kuhmontie)
+# haukila = [-10, 694]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Puras road fork at Haukila (Chew's "minor road leading northeast to the border near Puras"): 64.85442, 29.27844, +-100 m; OSM way 1193830353 (Puraksentie)
+# puras_road_fork = [-48, 714]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Lassila's cut, Chew's version ("some five hundred yards east of ... the Haukila farm"): 64.8525, 29.29, +-300 m; 457 m east of Haukila along Kuhmontie (OSM way 22653161, road 912, centre 64.85249, 29.28997)
+lassilas_cut_chews = [500, 500]
+# Lassila's cut, THIST3 version ("pari kilometriä Haukilan kylästä itään", a couple of km east of Haukila villag: 64.85, 29.32, +-500 m; 2 km east of Haukila along the road
+# lassilas_cut_thist3 = [1923, 222]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Kokkojärvi road fork (Raate road 9125 leaves road 912): 64.84775, 29.32722, +-100 m; OSM way 1409208989 (Raatteentie, ref 9125, west end)
+# kokkoj_rvi_road = [2266, -29]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Kokkojärvi (lake): 64.85364, 29.32922; OSM way 31734099 (centroid)
+# kokkoj_rvi = [2360, 627]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Raatteen Portti (Winter War museum): 64.84835, 29.32671, +-50 m; OSM way 218727148
+# raatteen_portti = [2241, 38]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Talvisodan monumentti (national Winter War monument, "Avara syli"): 64.84978, 29.32448, +-100 m; OSM way 54982774 (park)
+# talvisodan_monumentti = [2136, 197]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Kuivasjärvi (lake; roadblock isthmus to its N/NE): 64.84859, 29.17727; OSM way 31733684 (centroid)
+# kuivasj_rvi = [-4848, 64]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Kuomanjärvi (= Kuomasjärvi of the sources): 64.87775, 29.22788; OSM way 31733775 (centroid)
+# kuomanj_rvi = [-2447, 3315]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Kuomanjoki (river on the isthmus): 64.86821, 29.19739, +-300 m; OSM way 54595176 (centre)
+# kuomanjoki = [-3893, 2252]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Eskola: 64.82484, 29.34116, +-300 m; OSM way 1351239806
+# eskola = [2927, -2583]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Raatteentien taisteluiden muistomerkki: 64.82614, 29.48966, +-20 m; OSM node 687208986
+# raatteentien_taisteluiden_muistomerkki = [9971, -2439]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Purasjoen puolustusasema 1939 (memorial): 64.82995, 29.51403, +-20 m; OSM node 5377719645
+# purasjoen_puolustusasema_1939 = [11127, -2014]   # OFF THE MAP (1000 x 800 m): not usable as a place here
+# Raate (hamlet): 64.81246, 29.65855, +-300 m; OSM node 689811370
+# raate = [17983, -3964]   # OFF THE MAP (1000 x 800 m): not usable as a place here

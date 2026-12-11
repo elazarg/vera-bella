@@ -1,0 +1,9 @@
+# Red Army infantry doctrine, 1939-40, on the 1944 pack's German doctrine (`parent = "1944:german"`:
+# a bolt-action rifle and light-machine-gun drill, grade D, the nearest of the base's two). No Red
+# Army manual of the time was read (the 1936 Field Service Regulations PU-36: not reached). The men
+# in the slice are artillery men round their fires: what the slice reads of them is the defence's
+# opening ranges, rates and alerting, which are the parent's. Stated here: the name.
+
+[doctrine.ussr]
+parent = "1944:german"
+name = "Red Army 1939-40"

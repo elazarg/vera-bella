@@ -1,0 +1,50 @@
+# Era pack 1940: Finnish and Soviet infantry in the Winter War, 1939-40 (docs/48-haukila-1940.md).
+# The Haukila road cut on the Raate road (Suomussalmi), night of 1-2 January 1940: a Finnish
+# battalion coming out of the forest at night onto a road-bound Soviet column in deep snow and
+# about -30 C (dossier docs/43 §3). A held-out test of the rules built on other battles
+# (docs/27 §1.1): built from data only, no Rust changed, nothing tuned to the bands.
+#
+# Main sources (grades in the entries; docs/43 §3.2 has the full list):
+#   [CHEW81] A. F. Chew, Fighting the Russians in Winter: Three Case Studies, Leavenworth Papers
+#     No. 5 (CSI, 1981), ch. 2 pp. 17-30 (B; the company-level details rest on Lassila's letters,
+#     D underneath).
+#   [WP] English Wikipedia pages read 2026-12-11 for the weapons' engineering figures (C):
+#     Mosin-Nagant, Suomi KP/-31, Lahti-Saloranta M/26, Maxim M/32-33.
+#   [S42] docs/42 §13 (snow and cold) and §9 (sound by night): numbers the format cannot take yet.
+#
+# Standing on the 1944 pack (docs/06 §3.10): the physique, the 22 roles and the loads, the field
+# defaults of weapons and grenades, every model parameter and the infantry drill tables (the 1944 US
+# and German doctrines, parents of the two doctrines here) are 1944's entries with their grades and
+# sources. Stated here: five weapons (the Finnish rifle, sub-machine gun, light and heavy machine
+# guns; the Soviet rifle), the two armies, two doctrine names, the Finnish rifle platoon table.
+#
+# NOT REGISTERED as a built-in pack (data/eras/packs.toml): run it with `--pack data/eras/1940`.
+
+id = "1940"
+title = "Finnish and Soviet infantry, Winter War 1939-40"
+version = 1
+base = "1944"
+
+# Side 0 the attacker (Finland), side 1 the defender (the Soviet column).
+sides = ["finland", "ussr"]
+
+# The catalogues in type-id order: this pack's own small arms only. The grenades (and the two
+# smoke grenades the army records name, unused) are 1944's entries as class stand-ins (no Finnish or Soviet grenade of 1939 was read: docs/48 §5). None of
+# 1944's vehicles, guns, rounds or area-fire munitions: the Soviet field guns are not in the slice
+# as firing platforms (the format holds a field gun only as a target or as an anti-tank gun that
+# fights vehicles; docs/48 §5), and the Finnish anti-tank guns belong to the morning slice. No
+# engineer tools or mines: the felled and mined trees were laid after the fight (docs/48 §3).
+[take]
+weapon = ["M/28-30 rifle", "Suomi KP/31", "Lahti-Saloranta M/26", "Maxim M/32-33", "Mosin M1891/30"]
+throwable = ["Mk II", "M24", "M8 HC", "Nb.Hgr. 39"]
+round = []
+platform = []
+munition = []
+shell_cut = []
+tool = []
+mine = []
+
+# The base's organisation tables of armies this pack does not field (an army is never inherited).
+[drop]
+unit = ["german_platoon", "us_platoon"]
+doctrine = ["us", "german"]

@@ -1,0 +1,11 @@
+# Finnish infantry doctrine, 1939-40, on the 1944 pack's US doctrine (`parent = "1944:us"`: the
+# 1944 US infantry drill tables, grade D). No Finnish manual of the time was read (docs/48 §5).
+# What the record says the battalion did — a silent approach on skis in file through the forest,
+# machine guns on the ridge on both flanks, two companies abreast assaulting from ~366 m, the cut
+# blocked both ways by felled and mined trees ([CHEW81] p. 25) — is the scenario's (orders and
+# places), not a doctrine key: nothing in the parent's tables is contradicted by a source.
+# Stated here: the name.
+
+[doctrine.finland]
+parent = "1944:us"
+name = "Finnish Army 1939-40"

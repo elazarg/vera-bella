@@ -1,0 +1,135 @@
+# Weapons of the 1940 pack (docs/48), in catalogue order (pack.toml `take`).
+#
+# Taken from 1944 (data/eras/1944/weapons.toml), with their grades and sources: the field defaults
+# ([defaults.weapon], .frag, .smoke: tracer share, rounds per stoppage, barrel cooling) and the two
+# grenades (Mk II and M24, as class stand-ins for the Finnish and Soviet grenades: D).
+#
+# Stated here: engineering figures grade C from [WP] (read 2026-12-11) where the page gives them;
+# dispersion, aimed-shot interval, reload, report and battle zero grade D, as in the 1944 and 1982
+# packs (the bolt-action figures are the 1944 Kar 98k's estimates, the automatic weapons' the MP 40's
+# and FN FAP's: same estimates for the same kind of weapon, not a fit).
+#
+# Not stated, and why (docs/48 §5): weapon stoppages by cold and lubricant (the dossier's -30 C;
+# [S42] §13.1: "most equipment works to -29 C on temperate lubricants"; the Maxim's snow-filled
+# jacket) — no key: the stoppage rate is one number per weapon, not a function of temperature; the
+# DP light machine gun and the Soviet Maxim (no source places one with the artillery men at the
+# cut); the quad AA Maxims on trucks ("mounted so high on trucks that they fired over the Finns'
+# heads", [CHEW81] p. 25: a mount's depression limit on a truck is not expressible without a
+# vehicle, docs/48 §5).
+
+# Finnish M/28-30 rifle (the Civil Guard's Mosin-Nagant, 7.62 x 53R, 5-round magazine: [WP]
+# Mosin-Nagant, C). The page gives no M/28-30 mass or velocity; the Finnish D-166 bullet's weight
+# was not reached. The Soviet M1908 light ball's figures are taken for the same cartridge family
+# (D), the mass as the M91/30's (D).
+[[weapon]]
+name = "M/28-30 rifle"
+class = "rifle"
+bullet_kg = { value = 0.0096, unit = "kg", grade = "D", source = "the Soviet M1908 147 gr light ball ([WP] Mosin-Nagant) taken for the Finnish 7.62 x 53R; the D-166 not reached" }
+muzzle_v = { value = 865.0, unit = "m/s", grade = "D", source = "as the M91/30 with light ball ([WP] Mosin-Nagant: 'approx. 865 m/s'); the M/28-30's own not reached" }
+bc_g1 = { value = 0.37, unit = "lb/in2", grade = "D", source = "a 9.6 g 7.62 mm spitzer, estimate" }
+dispersion_mrad = 0.30
+capacity = 5   # C: 5-round integral box magazine ([WP] Mosin-Nagant)
+cyclic_rpm = 0.0
+min_interval_s = 1.6
+reload_s = 3.5
+mass_kg = { value = 4.4, unit = "kg", grade = "D", source = "Mosin-Nagant family 4.0-4.5 kg ([WP] gives 4 kg for the M91/30); the M/28-30's own not reached" }
+automatic = false
+bipod = false
+report_db = 160.0
+battle_zero_m = 100.0
+calibre_mm = 7.62
+cartridge_kg = { value = 0.022, unit = "kg", grade = "C", source = "7.62 x 53R / 54R ball cartridge ~22 g (as commonly published)" }
+
+# Suomi KP/31 sub-machine gun ([WP] Suomi KP/-31, C): 9 x 19 mm at 396 m/s, 750-900 rounds/min,
+# 4.6 kg (the page does not say empty or loaded); "first issued a 20-round box magazine and an
+# early 40-round drum" (the 71-round drum came in the Continuation War): the 40-round drum here.
+# The Finnish army held "about 4000" at the start of the Winter War; the 9th Division was
+# authorised 250 ([CHEW81] p. 23 n.).
+[[weapon]]
+name = "Suomi KP/31"
+class = "smg"
+bullet_kg = { value = 0.0075, unit = "kg", grade = "C", source = "9 x 19 mm Parabellum ball ~7.5 g (as commonly published)" }
+muzzle_v = { value = 396.0, unit = "m/s", grade = "C", source = "[WP] Suomi KP/-31: '396 m/s'" }
+bc_g1 = 0.15
+dispersion_mrad = 1.20
+capacity = 40   # C: [WP] Suomi KP/-31: the early 40-round drum, issued before the Continuation War's 71-round drum
+cyclic_rpm = { value = 825.0, unit = "rounds/min", grade = "C", source = "[WP] Suomi KP/-31: '750-900 rounds/min' (mid-range)" }
+min_interval_s = 0.25
+reload_s = 4.0
+mass_kg = { value = 5.8, unit = "kg", grade = "D", source = "[WP] 4.6 kg (empty or loaded not said) plus a loaded 40-round drum, estimate" }
+automatic = true
+bipod = false
+report_db = 150.0
+battle_zero_m = 100.0
+calibre_mm = 9.0
+cartridge_kg = { value = 0.0119, unit = "kg", grade = "C", source = "9 x 19 mm cartridge ~11.9 g (as commonly published)" }
+
+# Lahti-Saloranta M/26 light machine gun ([WP] Lahti-Saloranta M/26, C): 7.62 x 53R, 9.3 kg,
+# 800 m/s, 450-550 rounds/min, 20-round box (the army "seems to have only used the smaller 20-round
+# magazine"); "In each squad, there was one M/26 gunner, one assistant and the rest of the men
+# carrying rifles".
+[[weapon]]
+name = "Lahti-Saloranta M/26"
+class = "lmg"
+bullet_kg = { value = 0.0096, unit = "kg", grade = "D", source = "as the M/28-30 rifle's (same cartridge; D-166 not reached)" }
+muzzle_v = { value = 800.0, unit = "m/s", grade = "C", source = "[WP] Lahti-Saloranta M/26: '800 m/s'" }
+bc_g1 = { value = 0.37, unit = "lb/in2", grade = "D", source = "as the M/28-30 rifle's" }
+dispersion_mrad = 0.50
+capacity = 20   # C: [WP] Lahti-Saloranta M/26: 20-round box, the only one used
+cyclic_rpm = { value = 500.0, unit = "rounds/min", grade = "C", source = "[WP] Lahti-Saloranta M/26: '450 to 550 round/min'" }
+min_interval_s = 0.3
+reload_s = 4.0
+mass_kg = { value = 9.3, unit = "kg", grade = "C", source = "[WP] Lahti-Saloranta M/26: '9.3 kg'" }
+automatic = true
+bipod = true
+report_db = 160.0
+battle_zero_m = 300.0
+calibre_mm = 7.62
+cartridge_kg = { value = 0.022, unit = "kg", grade = "C", source = "as the M/28-30 rifle's" }
+
+# Maxim M/32-33 heavy machine gun ([WP] Maxim M/32-33, C): 7.62 x 53R, 650-850 rounds/min,
+# 200-round belt, gun 24 kg, M/33 tripod 30 kg; "a snow-filling cap was added to the water jacket
+# ... snow could be used instead of water during winter". The MG company's twelve guns ([CHEW81]
+# p. 25) were of this and the older M/09-21 pattern (D for the mix); one entry for both.
+[[weapon]]
+name = "Maxim M/32-33"
+class = "gpmg"
+bullet_kg = { value = 0.0096, unit = "kg", grade = "D", source = "as the M/28-30 rifle's" }
+muzzle_v = { value = 800.0, unit = "m/s", grade = "D", source = "as the M/26 (same cartridge, longer barrel; the page gives none)" }
+bc_g1 = { value = 0.37, unit = "lb/in2", grade = "D", source = "as the M/28-30 rifle's" }
+dispersion_mrad = 0.40
+capacity = 200   # C: [WP] Maxim M/32-33: '200-round metallic belt'
+cyclic_rpm = { value = 750.0, unit = "rounds/min", grade = "C", source = "[WP] Maxim M/32-33: '650-850 rounds/min' (mid-range)" }
+min_interval_s = 0.3
+reload_s = 8.0
+mass_kg = { value = 24.0, unit = "kg", grade = "C", source = "[WP] Maxim M/32-33: gun 24 kg (the M/33 tripod's 30 kg is not the weapon's; it travelled on an ahkio)" }
+automatic = true
+bipod = true
+report_db = 162.0
+battle_zero_m = 300.0
+calibre_mm = 7.62
+cartridge_kg = { value = 0.022, unit = "kg", grade = "C", source = "as the M/28-30 rifle's" }
+tracer_ratio = { value = 0.0, source = "no source on Finnish belts of 1939; none (D)" }
+
+# Soviet Mosin-Nagant M1891/30 rifle ([WP] Mosin-Nagant, C): 4 kg, 730 mm barrel, ~865 m/s with
+# the M1908 147 gr (9.6 g) light ball, 5-round magazine. The artillery men at the cut carried
+# rifles or carbines (no source says which or how many: every man one, D); the M1891/30 stands
+# for both.
+[[weapon]]
+name = "Mosin M1891/30"
+class = "rifle"
+bullet_kg = { value = 0.0096, unit = "kg", grade = "C", source = "[WP] Mosin-Nagant: 'a higher velocity 147-grain pointed M1908 spitzer light ball round'" }
+muzzle_v = { value = 865.0, unit = "m/s", grade = "C", source = "[WP] Mosin-Nagant: 'approx. 865 m/s'" }
+bc_g1 = { value = 0.37, unit = "lb/in2", grade = "D", source = "a 9.6 g 7.62 mm spitzer, estimate" }
+dispersion_mrad = 0.30
+capacity = 5   # C: [WP] Mosin-Nagant: 5-round integral box magazine
+cyclic_rpm = 0.0
+min_interval_s = 1.6
+reload_s = 3.5
+mass_kg = { value = 4.0, unit = "kg", grade = "C", source = "[WP] Mosin-Nagant: '4 kg (M91/30)'" }
+automatic = false
+bipod = false
+report_db = 160.0
+battle_zero_m = 100.0
+calibre_mm = 7.62
+cartridge_kg = { value = 0.022, unit = "kg", grade = "C", source = "7.62 x 54R ball cartridge ~22 g (as commonly published)" }
