@@ -34,6 +34,7 @@ html,body { margin:0; height:100%; background:#1b1a16; color:var(--ink); font:12
 #ticker { position:absolute; left:var(--edge); bottom:var(--above-bar); width:min(460px, calc(100% - var(--map-size) - 3 * var(--edge) - 14px)); pointer-events:none; }
 #ticker div { background:linear-gradient(90deg, rgba(20,19,15,.84), rgba(20,19,15,.66)); border-left:2px solid var(--rule); padding:2px 8px; margin-top:2px; font-size:11px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:opacity .4s; }
 #ticker div.hit { border-left-color:var(--hit); color:var(--ink); }
+#ticker div.report { border-left-color:#efe6cf; color:var(--ink); }
 #ticker div .t { color:var(--faint); margin-right:6px; }
 #bar { z-index:5; inset-inline:var(--edge); bottom:var(--edge); height:var(--bar-height); padding:7px 10px; display:grid; grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"playback timeline view"; gap:10px; align-items:center; }
 #bar .grp, #speed-presets { display:flex; gap:4px; align-items:center; min-width:0; }

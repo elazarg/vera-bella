@@ -1,5 +1,5 @@
 // UI: HUD, timeline, minimap, inspect panel, overlay labels, picking.
-import { BIO, LOOK, M, SCENE, Selection, TER, playing, speed, tNow } from './state.js';
+import { BIO, LOOK, M, SCENE, Selection, TER, playing, showMarkers, speed, tNow } from './state.js';
 import { drawVehicleOverlay, drawVehiclesMinimap, vehicleInfo, vehicleInspect, vehicleTally } from './vehicles.js';
 import { SIDES, TUNE } from './config.js';
 import { bsearch, clamp, fmtT, rgb } from './math.js';
@@ -10,6 +10,7 @@ import { groundH, groundZ } from './scene.js';
 import { figureScale } from './frame.js';
 import { horseRows } from './horses.js';
 import { engPersonRows } from './engineering.js';
+import { courierRows, drawCouriers, drawRiderGlyphs, prettyRunner } from './messages.js';
 
 const $ = id => document.getElementById(id);
 const ov = $('ov'), og = ov.getContext('2d');
@@ -157,12 +158,12 @@ function updateHUD() {
   const key = recent.map(e => e.t + e.text).join('|');
   if (key !== lastTickerKey) {
     lastTickerKey = key;
-    $('ticker').innerHTML = recent.reverse().map(e => `<div class="${e.kind === 'hit' || e.kind === 'died' || e.kind === 'down' ? 'hit' : ''}"><span class="t">${fmtT(e.t)}</span>${esc(prettyEvent(e.text))}</div>`).join('');
+    $('ticker').innerHTML = recent.reverse().map(e => `<div class="${e.kind === 'hit' || e.kind === 'died' || e.kind === 'down' ? 'hit' : e.kind === 'report' ? 'report' : ''}"><span class="t">${fmtT(e.t)}</span>${esc(prettyEvent(e.text))}</div>`).join('');
   }
   updateInspect(s0, s1, fr);
 }
 const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-const prettyEvent = s => s.replace(/\(Voice \{ shout: (true|false) \}\)/g, (m, a) => a === 'true' ? '(shouts)' : '(says)').replace(/\(Runner\)/g, '(runner)').replace(/Person\((\d+)\)/g, (m, i) => M.persons[+i] ? M.persons[+i].name : m).replace(/Unit\((\d+)\)/g, (m, i) => M.units[+i] ? M.units[+i].name : m);
+const prettyEvent = s => prettyRunner(s).replace(/\(Voice \{ shout: (true|false) \}\)/g, (m, a) => a === 'true' ? '(shouts)' : '(says)').replace(/\(Runner\)/g, '(runner)').replace(/Person\((\d+)\)/g, (m, i) => M.persons[+i] ? M.persons[+i].name : m).replace(/Unit\((\d+)\)/g, (m, i) => M.units[+i] ? M.units[+i].name : m);
 
 // Inspector layout: a fixed head (kicker, name, tabs) over a body that scrolls inside the panel.
 // Rows are one line each (label column fixed, value ellipsised with the full text as a tooltip), so
@@ -219,7 +220,7 @@ function updateInspect(s0, s1, fr) {
     ['Posture', POSTURE[st.posture]], ['Movement', st.status >= 3 ? '—' : PACE[st.pace] + (st.speed > 0.2 ? ` (${st.speed.toFixed(1)} m/s)` : '')],
     ['Busy', BUSY[st.busy] || '—'], ['Ammo carried', M.version >= 2 ? String(st.ammo) : 'n/a'], ['Grenades', M.version >= 2 ? String(st.gren) : 'n/a'],
     ['Rounds fired', String(fired)], ['Position', `${st.x.toFixed(0)}, ${st.y.toFixed(0)} m`], ['Fidelity', st.lod ? 'element (coarse)' : 'individual'],
-    ...horseRows(i, tNow), ...engPersonRows(i, tNow), // his horse (js/horses.js); held in wire, engineer work (js/engineering.js)
+    ...horseRows(i, tNow), ...engPersonRows(i, tNow), ...courierRows(i, tNow), // his horse (js/horses.js); held in wire, engineer work (js/engineering.js)
   ];
   const hist = M.eventsBy[i].filter(e => e.kind !== 'lod' && e.t <= tNow).slice(-12);
   const trace = traceHTML(i);
@@ -343,6 +344,7 @@ function drawOverlay() {
       og.font = '10px "Courier New", monospace'; og.fillStyle = 'rgba(236,227,204,.9)'; og.textAlign = 'center'; og.fillText('OBJ', x, y - 10); og.textAlign = 'left';
     }
   }
+  drawRiderGlyphs(og, showMarkers); drawCouriers(og, showMarkers); // riders at overview zoom; carried messages (js/messages.js)
   drawVehicleOverlay(og);
   // scale bar (a round length 50-150 px long when zoomed out)
   const m = cam.zoom >= 8 ? 10 : cam.zoom >= 2 ? 50 : cam.zoom >= 0.5 ? 100 : [200, 500, 1000, 2000, 5000, 10000].find(v => v * cam.zoom >= 50) || 10000, px = m * cam.zoom;

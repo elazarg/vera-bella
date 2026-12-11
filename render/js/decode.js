@@ -1,4 +1,5 @@
 // Decode: replay JSON (v2, with v1 fallback; render/SCHEMA.md) -> Model (dense typed arrays).
+import { decodeCouriers } from './messages.js';
 import { TER } from './state.js';
 import { decodeEngineering } from './engineering.js';
 import { decodeHorses } from './horses.js';
@@ -103,6 +104,7 @@ function decode(d) {
   M.eventsBy = Array.from({ length: M.np }, () => []);
   for (const e of M.events) { if (e.a >= 0 && e.a < M.np) M.eventsBy[e.a].push(e); if (e.b >= 0 && e.b < M.np && e.b !== e.a) M.eventsBy[e.b].push(e); }
   decodeTrace(M, d);
+  decodeCouriers(M, d); // carried messages and their handing-over (js/messages.js)
   return M;
 }
 
