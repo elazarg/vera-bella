@@ -368,3 +368,34 @@ Medical Services, Casualties and Medical Statistics 1931; Beebe and DeBakey 1952
 incapacitation by region and the time to it (shock and blood loss over minutes for torso wounds),
 not rates of fire; to model it: bleeding to a slowing of hand and aim as blood volume falls
 (the body model already tracks it), and a torso wound's pain as a cut in rate. Not built.
+
+### 9.7 The panel: the contact rules on in napoleonic (and through `base`, in 1863)
+
+`tools/panel run --rev b83a5ee` (HEAD then, plus BODY_SPACE, MELEE_REACH, CONTACT_FEAR on in
+napoleonic and 1863), `--runs 4`, against docs/panel/baseline-c7f1270.json: napoleonic bands
+21 of 22 against 19 of 22; 2 status changes, both MISS -> ok (maida-1806: sustained melee
+0.25 -> 0.00, gap at the break 8.7 -> 26.2 m); none lost; 16 values moved, all inside their
+bands (Quatre Bras defender incap 87 -> 119 and the 42nd's colour 0.25 -> 0.00; the cavalry
+square's defender incap 27 -> 81 with men ridden down 0.00 -> 0.01; the cavalry line's men
+ridden down 0.55 -> 0.38). 1863 and classical have no ready scenario. The two Little Round Tops
+(wip, `validate --runs 4`):
+
+| Scenario | HEAD | rules on |
+|---|---|---|
+| little-round-top-1863 | 2/6: the 20th Maine breaks 0.75 | 3/6: breaks 0.00, losses 0.39, charges 0.75; Alabamians lose 0.83 (MISS), prisoners 0.04, rounds 27/man |
+| little-round-top-1863-real | 1/6: breaks 0.50 | 4/6: breaks 0.00, losses 0.40, prisoners 0.08, charges 1.00; Alabamians lose 0.87 (MISS), rounds 26/man |
+
+So the rules stay on in napoleonic (1863 inherits them through `base = "napoleonic"`). What
+still misses at Little Round Top is the other side of the same fight: the Alabamians, no longer
+breaking the 20th Maine, stay to be shot down and lose 83-87 % (band 20-50 %).
+
+What happened to the things that passed through men (body space on): cavalry riding down still
+happens (a mounted man does not occupy ground in the rule, so the ride-down kernel is unchanged:
+men ridden down stay in band); skirmishers passing through their own line squeeze through at
+0.4 m/s where the line is not pressed and are held where it is (no band on the panel moved
+out; not yet looked at in a replay); a casualty occupies no ground;
+the 1944 trench is unchanged (off in 1944).
+
+Performance (maida-1806 seed 1, `--profile`, same machine, one after the other): movement 1.1 s
+of 334 s kernel time with the rules off, 5.0 s of 328 s with them on (0.3 % -> 1.5 % of the
+tick); 0.74 and 0.77 simulated s per wall s (noise: the perceive and integrate stages dominate).

@@ -26,6 +26,11 @@ sides = ["british", "french"]
 # named keep their compiled-in (1944) value.
 
 [params]
+# The contact between bodies (docs/29 §9, M1; ledger N19, C9, C10): on here after the panel (docs/29 §9.7:
+# 21 of 22 bands against 19 of 22 at baseline-95c86b1, none lost). The 1863 pack inherits them (base).
+BODY_SPACE = { value = 1.0, unit = "1", grade = "T", source = "switch on: men occupy ground (docs/29 §9.2)" }
+MELEE_REACH = { value = 1.0, unit = "1", grade = "T", source = "switch on: the thrust reaches as far as the weapon does, past one friend (docs/29 §9.3)" }
+CONTACT_FEAR = { value = 1.0, unit = "1", grade = "T", source = "switch on: the fear of an enemy close weighed against the friends beside him, felt by both sides (docs/29 §9.1)" }
 # A formed body breaks as a whole at a lower stress than open-order men rout: the threshold the
 # Maida bands were tuned with before docs/10 (BROKEN_ON 0.9; break at 10-35 m after 2-4 volleys,
 # docs/07 §7 N1). Close order always supplies the drive (ROUT_K_CLOSE).
