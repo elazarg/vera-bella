@@ -83,6 +83,34 @@ pub struct FormationMark {
 
 pub const FORMATION_MEMORY_S: f64 = 8.0;
 
+/// An enemy body as a witness made it out and reported it (docs/30): what he saw (how many, of
+/// which arm), where it was and which way it went, and WHEN he saw it, not when the report came.
+/// The receiver keeps one per witness, the latest observed (a later report from the same man
+/// corrects his earlier one; two reports from one witness are one witness, docs/18 §4).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sighting {
+    /// Who saw it (the man who made the count), and the man who sent the report.
+    pub witness: PersonId,
+    pub sender: PersonId,
+    /// Where the body was when last seen (the middle of the men counted), and its 1-sd error, m.
+    pub at: V2,
+    pub err_m: f64,
+    /// Its head (the man counted farthest along its way), m.
+    pub head: V2,
+    /// Men he believes he saw (his estimate, with his eye's error), and of them on horses.
+    pub count: u32,
+    pub mounted: u32,
+    /// The way it was going (radians), if he saw it move.
+    pub heading: Option<f64>,
+    /// First and last time the witness saw it (the report covers that span).
+    pub first_seen: Time,
+    pub observed_at: Time,
+    /// He saw its end go by (no new man for a while): the count is all he expects to see.
+    pub complete: bool,
+    /// When this report reached the holder (the witness himself: when he made it).
+    pub received_at: Time,
+}
+
 #[derive(Clone, Default)]
 pub struct Belief {
     pub contacts: Vec<Contact>,
@@ -116,6 +144,8 @@ pub struct Belief {
     /// Where he has noticed shells bursting lately, and when last (`Percept::Burst`): one mark
     /// per place (`note_burst`), forgotten after `BURST_MEMORY_S`.
     pub bursts: Vec<(Time, V2)>,
+    /// Enemy bodies reported to him, one per witness, the latest observed (docs/30).
+    pub sightings: Vec<Sighting>,
 }
 
 /// Bursts within this of a place he already has marked refresh that mark, m.
@@ -124,6 +154,15 @@ pub const BURST_MERGE_M: f64 = 80.0;
 pub const BURST_MEMORY_S: f64 = 180.0;
 
 impl Belief {
+    /// A report of an enemy body: kept as the witness's latest (an older observation from the same
+    /// witness does not replace a newer one). True if it changed what he believes.
+    pub fn note_sighting(&mut self, s: Sighting) -> bool {
+        match self.sightings.iter_mut().find(|x| x.witness == s.witness) {
+            Some(x) if s.observed_at > x.observed_at || (s.observed_at == x.observed_at && s.count != x.count) => { *x = s; true }
+            Some(_) => false,
+            None => { self.sightings.push(s); true }
+        }
+    }
     /// A shell burst noticed at `at` at time `t`.
     pub fn note_burst(&mut self, t: Time, at: V2) {
         self.bursts.retain(|b| t - b.0 < BURST_MEMORY_S);
@@ -146,6 +185,7 @@ impl std::fmt::Debug for Belief {
         if !self.mines.is_empty() { d.field("mines", &self.mines); }
         if !self.bursts.is_empty() { d.field("bursts", &self.bursts); }
         if !self.lanes.is_empty() { d.field("lanes", &self.lanes); }
+        if !self.sightings.is_empty() { d.field("sightings", &self.sightings); }
         d.finish()
     }
 }

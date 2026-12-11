@@ -1,0 +1,85 @@
+# drill-vedette: training field for the outpost duty (docs/30 §3). Flat open ground and a straight
+# road west to east. A mounted picket post of six (a corporal, two orderlies, three troopers) stands
+# 80 m off the road at the edge of a wood, facing west; its colonel's headquarters is 3.3 km east
+# behind the wood; two bodies of infantry in column of route (~150 each, ~300 m apart) come out of
+# a wood 600 m west of the post and march east along the road. The post counts them, sends its
+# reports back by its orderlies at the gallop and falls back before them. Read with `rb trace`
+# (the orderlies' rides, the colonel's receipts) and `rb belief-track` (what the colonel
+# believes, with the time each fact was seen). The ground is the drill's, not Gettysburg's.
+name = "drill-vedette"
+order = 361
+title = "Vedette and courier"
+subtitle = "A picket post counts a column and sends word 3 km back · training field"
+section = "battle"
+group = "American Civil War"
+summary = "Training field: a mounted picket post sees an infantry column come out of a wood, counts it and sends its reports to a colonel 3 km back by mounted orderlies"
+status = "wip"
+
+[gallery]
+limit_s = 1500
+seeds = 1
+
+[map]
+size_m = [5000, 1000]
+cell_m = 5
+
+[[map.vegetation]]
+label = "west wood"
+where = "x < 900 && (y < 485 || y > 515)"
+height_m = 15
+extinction = 0.03
+kind = "forest"
+
+[[map.vegetation]]
+label = "wood behind the post"
+where = "x > 1700 && x < 3400 && (y < 485 || y > 515)"
+height_m = 15
+extinction = 0.03
+kind = "forest"
+
+[[force]]
+label = "Col. Gamble"
+side = "union"
+name = "Gamble's headquarters"
+echelon = "company"
+at = [4800, 520]
+facing = "west"
+order = { task = "defend" }
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "Sharps carbine"
+at = [4800, 520]
+
+[[force]]
+label = "8th Illinois picket"
+formed = "picket_8il"
+under = "Col. Gamble"
+at = [1600, 586]
+facing = "west"
+order = { task = "defend" }
+
+[[force]]
+label = "Archer's brigade (head)"
+formed = "archer_head"
+per_row = 1
+at = [700, 500]
+facing = "east"
+order = { task = "move", to = [4900, 500], formation = "column", pace = "walk" }
+
+[[force]]
+label = "Archer's brigade (second)"
+formed = "archer_second"
+per_row = 1
+at = [300, 500]
+facing = "east"
+order = { task = "move", to = [4900, 500], formation = "column", pace = "walk" }
+
+[outcome]
+kind = "attack"
+attacker = "confederate"
+objective = [4800, 520]
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

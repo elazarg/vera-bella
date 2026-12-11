@@ -158,7 +158,16 @@ pub enum Report {
     Mines { at: V2, r_m: f64 },
     /// "Lane open" / "gap here": a lane through mines or wire from `a` to `b` (docs/20 §4).
     Lane { a: V2, b: V2, half_w: f64 },
+    /// An enemy body seen by a witness, with his count, its arm, where and which way, and when
+    /// (docs/30): a scout's report.
+    Sighting(crate::belief::Sighting),
 }
+
+/// Words of a scout's spoken report (docs/30): "enemy infantry, about three hundred, on the pike at
+/// the creek, marching east, at half past seven", ~25 words (~10 s to brief a courier at 2.5 words a
+/// second). Grade D: an estimate of the five points a report was to give (what, how many, where,
+/// which way, when: Mahan 1863, Outpost, memory).
+pub const SIGHTING_WORDS: u32 = 25;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Content {
@@ -186,7 +195,7 @@ impl Content {
     /// estimate). 15 words: ~6 s spoken, ~7.5 s shouted. A warning of an enemy grenade is the one
     /// word "Grenade!".
     pub fn words(&self) -> u32 {
-        match self { Content::Order(_) => 15,Content::Report(Report::Contact { .. } | Report::Armour { .. } | Report::Formation(_)) => 12, Content::Report(Report::Mines { .. }) => 1, Content::Report(_) => 5, Content::Command(Command::Incoming { .. }) => 1, Content::Command(_) => 2, Content::Code(_) => 1 }
+        match self { Content::Order(_) => 15,Content::Report(Report::Contact { .. } | Report::Armour { .. } | Report::Formation(_)) => 12, Content::Report(Report::Mines { .. }) => 1, Content::Report(Report::Sighting(_)) => SIGHTING_WORDS, Content::Report(_) => 5, Content::Command(Command::Incoming { .. }) => 1, Content::Command(_) => 2, Content::Code(_) => 1 }
     }
 }
 

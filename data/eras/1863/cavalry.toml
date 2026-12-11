@@ -1,0 +1,226 @@
+# Union cavalry of the 1863 pack (docs/30): the troop horse, the carbine and sabre, the cavalry
+# drill and the outpost duty of a picket post, and the picket of Gamble's brigade west of
+# Gettysburg on the morning of 1 July 1863. Tables here merge with those of the other files.
+#
+# Sources (docs/30 §1; nothing here was read for this pack, all cited from memory, grade D unless
+# stated): [Cooke] P. St. G. Cooke, Cavalry Tactics (1862); [Mahan] D. H. Mahan, An Elementary
+# Treatise on Advanced-Guard, Out-Post, and Detachment Service of Troops (1847; 1863 ed.);
+# [Nolan] L. E. Nolan, Cavalry: its History and Tactics (1853; read for docs/22); [OR27]
+# Official Records, ser. I vol. 27 pt. 1 (Buford's and Gamble's reports); [Wittenberg]
+# E. J. Wittenberg, "The Devil's to Pay": John Buford at Gettysburg (2014); [Longacre]
+# E. G. Longacre, The Cavalry at Gettysburg (1986); [ID08] V. Izard & S. Dehaene, Calibrating
+# the mental number line, Cognition 106 (2008) 1221-1247.
+
+# ---------------------------------------------------------------- the troop horse
+# Physiology as the napoleonic light horse (docs/22 §2; Minetti 1999, Hoyt & Taylor 1981): the
+# same animal of the same size, a different remount service.
+[horse.union_troop]
+mass_kg = { value = 450.0, unit = "kg", grade = "D", source = "Union cavalry remounts of 15-16 hands and ~950-1,050 lb bought in 1863 (Quartermaster's purchasing rules as summarised in the secondary literature, memory); a little heavier than the napoleonic light horse" }
+withers_m = { value = 1.52, unit = "m", grade = "D", source = "15 hands (1.52 m), the low end of the remount rule (memory)" }
+length_m = { value = 2.3, unit = "m", grade = "C", source = "as the napoleonic light horse (a horse's length ~7-8 ft)" }
+width_m = { value = 0.65, unit = "m", grade = "D", source = "as the napoleonic light horse" }
+walk_m_s = { value = 1.8, unit = "m/s", grade = "D", source = "[Cooke] the walk about 4 miles an hour (memory; the 1841 cavalry tactics give 3 3/4)" }
+trot_m_s = { value = 3.6, unit = "m/s", grade = "D", source = "[Cooke] the trot about 8 miles an hour (memory); [Nolan] 8 mph (B, docs/22)" }
+canter_m_s = { value = 5.0, unit = "m/s", grade = "D", source = "as the napoleonic light horse, estimate" }
+gallop_m_s = { value = 5.4, unit = "m/s", grade = "D", source = "[Cooke] the manoeuvring gallop about 12 miles an hour (memory); [Nolan] 14 mph is the charge-line gallop of a fresh squadron" }
+charge_m_s = { value = 8.3, unit = "m/s", grade = "D", source = "as the napoleonic light horse (estimate)" }
+vo2max = { value = 115.0, unit = "ml/kg/min", grade = "D", source = "as the napoleonic light horse" }
+w_prime_kj = { value = 105.0, unit = "kJ", grade = "D", source = "as the napoleonic light horse, scaled to mass" }
+cp_fraction = { value = 0.7, unit = "1", grade = "D", source = "as the napoleonic horses (docs/22 §2)" }
+recovery_k = { value = 15.0, unit = "1", grade = "T", source = "as the napoleonic horses (tuned there to ~3 min, docs/22 §2)" }
+cost_a = { value = 0.65, unit = "W/kg", grade = "B", source = "Minetti 1999 (docs/22 §1)" }
+cost_b = { value = 2.0, unit = "J/kg/m", grade = "C", source = "Minetti 1999 (docs/22 §1)" }
+cost_c = { value = 0.12, unit = "J s/kg/m2", grade = "D", source = "as the napoleonic horses" }
+blown_at = { value = 0.85, unit = "1", grade = "D", source = "as the napoleonic horses" }
+recover_at = { value = 0.35, unit = "1", grade = "D", source = "as the napoleonic horses" }
+
+[blade.sabre_1860]
+reach_m = { value = 1.8, unit = "m", grade = "D", source = "the light cavalry sabre M1860 (35 in blade) from the saddle, as the napoleonic light sabre (estimate)" }
+interval_s = { value = 1.8, unit = "s", grade = "D", source = "as the napoleonic light sabre (estimate)" }
+p_wound = { value = 0.2, unit = "1", grade = "D", source = "as the napoleonic light sabre (estimate)" }
+energy_j = { value = 70.0, unit = "J", grade = "D", source = "as the napoleonic light sabre (estimate)" }
+
+# ---------------------------------------------------------------- the carbine
+# Sharps New Model 1859/1863 carbine: .52 in, 22 in barrel, a linen cartridge loaded at the
+# breech. Lt. Jones fired the first shot of the battle with Sgt. Shafer's Sharps carbine ([Wittenberg],
+# memory).
+[[weapon]]
+name = "Sharps carbine"
+class = "carbine"
+capacity = 1
+automatic = false
+bipod = false
+bullet_kg = 0.0308
+muzzle_v = { value = 330.0, unit = "m/s", grade = "D", source = "~1,100 ft/s with 50 gr of powder (commonly quoted figures, memory)" }
+bc_g1 = { value = 0.12, unit = "lb/in2", grade = "D", source = "derived as the rifle muskets (sectional density over a form factor ~1.6)" }
+dispersion_mrad = { value = 2.0, unit = "mrad", grade = "D", source = "shorter barrel and sight radius than the rifle musket's 1.2, estimate" }
+reload_s = { value = 7.0, unit = "s", grade = "D", source = "breechloader with a combustible cartridge and a cap: ~8-10 rounds a minute at drill (memory), ~7 s aimed" }
+mass_kg = { value = 3.5, unit = "kg", grade = "D", source = "~7.75 lb (memory)" }
+rounds_per_stoppage = { value = 50.0, unit = "rounds", grade = "D", source = "percussion, as the rifle muskets" }
+cartridge_kg = 0.036
+smoke_kg = { value = 0.0018, unit = "kg", grade = "D", source = "56 % of a 50 gr charge (as the rifle muskets, derived)" }
+muzzle_ahead_m = { value = 0.8, unit = "m", grade = "D", source = "22 in barrel and the action ahead of the eye" }
+bayonet_reach_m = { value = 0.0, unit = "m", grade = "A", source = "no bayonet" }
+battle_zero_m = { value = 91.0, unit = "m", grade = "D", source = "as the rifle muskets" }
+misfire = true
+
+# ---------------------------------------------------------------- the cavalry and its outpost duty
+[army.union_cavalry]
+name = "Cavalry Corps, Army of the Potomac"
+side = "union"
+doctrine = "union_cavalry"
+
+[doctrine.union_cavalry]
+parent = "union"
+name = "Union cavalry 1863 (Cooke 1862; outpost duty after Mahan)"
+
+# The drill: Cooke's tactics are not read; the squadron's numbers are the napoleonic ones of the
+# French drill (docs/22 §4), which Cooke's single-rank system differs from. Used here only by
+# the picket post standing in its place; no charge in this pack yet.
+[doctrine.union_cavalry.cavalry]
+file_m = { value = 0.91, unit = "m", grade = "D", source = "as the napoleonic cavalry (Nolan: 80 yd for 160 horses in two ranks)" }
+rank_m = { value = 3.2, unit = "m", grade = "D", source = "as the napoleonic cavalry" }
+officer_ahead_m = { value = 3.0, unit = "m", grade = "D", source = "as the napoleonic cavalry" }
+trot_m = { value = 500.0, unit = "m", grade = "D", source = "as the napoleonic cavalry" }
+gallop_m = { value = 229.0, unit = "m", grade = "D", source = "as the napoleonic cavalry" }
+charge_m = { value = 73.0, unit = "m", grade = "D", source = "as the napoleonic cavalry" }
+through_m = { value = 40.0, unit = "m", grade = "D", source = "as the napoleonic cavalry" }
+rally_m = { value = 150.0, unit = "m", grade = "D", source = "as the napoleonic cavalry" }
+rally_s = { value = 120.0, unit = "s", grade = "D", source = "as the napoleonic cavalry" }
+recharge_fatigue = { value = 0.3, unit = "1", grade = "D", source = "as the napoleonic cavalry" }
+max_charges = { value = 1.0, unit = "charges", grade = "D", source = "estimate" }
+pursue_m = { value = 60.0, unit = "m", grade = "D", source = "as the napoleonic cavalry" }
+melee_s = { value = 60.0, unit = "s", grade = "D", source = "as the napoleonic cavalry" }
+pistol_m = { value = 8.0, unit = "m", grade = "D", source = "as the napoleonic cavalry" }
+guide_cone_rad = { value = 0.52, unit = "rad", grade = "D", source = "as the napoleonic cavalry" }
+guide_gap_m = { value = 10.0, unit = "m", grade = "D", source = "as the napoleonic cavalry" }
+incline_rad = { value = 0.46, unit = "rad", grade = "D", source = "as the napoleonic cavalry" }
+charge_incline_rad = { value = 0.25, unit = "rad", grade = "D", source = "as the napoleonic cavalry" }
+words = { walk = 21, trot = 22, gallop = 23, charge = 24, halt = 25, rally = 26 }
+
+# The outpost duty (rb-doctrine `cavalry::Vedette`, docs/30 §3). A picket post watches its
+# road, its corporal counts what passes and sends word back by a mounted orderly. [Mahan]: a
+# vedette reports at once anything of the enemy he sees, and the report gives what, how many,
+# where, which way and when; the post falls back slowly before a superior force, keeping it in
+# sight (memory, grade D). This doctrine reports at the first sighting.
+[doctrine.union_cavalry.cavalry.vedette]
+report_first = true
+first_look_s = { value = 30.0, unit = "s", grade = "D", source = "the time to make out what he sees and which way it moves before he sends (estimate)" }
+complete_quiet_s = { value = 90.0, unit = "s", grade = "D", source = "no new man in sight for this long: he takes it that the column's end has passed (estimate; a column of route has gaps of tens of metres between regiments, a minute's march)" }
+max_hold_s = { value = 900.0, unit = "s", grade = "D", source = "the longest a post would hold news of an enemy column before sending (estimate; [Mahan]: at once)" }
+change_frac = { value = 0.5, unit = "1", grade = "D", source = "a further report when the count has grown by half (estimate)" }
+count_sd = { value = 0.25, unit = "1", grade = "C", source = "[ID08]: estimates of sets of tens to hundreds of dots shown briefly scatter with a Weber fraction ~0.15-0.3 and each person's estimates are biased consistently (a man who overcounts overcounts every time) until calibrated; applied to men counting a column, grade C for the lab figure, D for the use" }
+withdraw_m = { value = 350.0, unit = "m", grade = "D", source = "[Mahan] (memory): the vedette falls back before the enemy's advance, keeping out of musket range and the enemy in sight; ~400 yd, estimate" }
+retire_m = { value = 250.0, unit = "m", grade = "D", source = "a bound back to the next rise or fence, estimate" }
+courier_gait = "gallop"
+
+# The same cavalry under the standing order to hold its report for the count (the pair's
+# second branch, docs/30 §4: an authored order, not a doctrine of 1863).
+[army.union_cavalry_hold]
+name = "Cavalry Corps (report when the count is complete)"
+side = "union"
+doctrine = "union_cavalry_hold"
+
+[doctrine.union_cavalry_hold]
+parent = "union_cavalry"
+name = "Union cavalry 1863, reports held for the count"
+
+[doctrine.union_cavalry_hold.cavalry.vedette]
+report_first = false
+
+# ---------------------------------------------------------------- the picket
+# Gamble's picket on the Chambersburg Pike, 1 July 1863: the 8th Illinois's post at the Marsh
+# Creek bridge (Cpl. Alpheus Hodges and his vedettes; Lt. Marcellus Jones's reserve at the Wisler
+# house behind them) ([Wittenberg], [Longacre], memory, D). Modelled as one post: a corporal, two
+# orderlies who carry its reports, and three troopers (the real post's strength and the number
+# of men sent back are not known to us: authored). The post is the formed body's staff (no
+# squadrons); the scenario puts it `under` Col. Gamble at the brigade's headquarters.
+[formed.picket_8il]
+army = "union_cavalry"
+name = "8th Illinois picket"
+source = "authored strength (docs/30 §2); the post of the 8th Illinois at Marsh Creek ([Wittenberg], memory)"
+weapon = "Sharps carbine"
+spare = 39
+staff = ["PlatoonLeader", "Messenger", "Messenger", "Rifleman", "Rifleman", "Rifleman"]
+companies = []
+officers = []
+sergeants = 0
+drummers = 0
+rank_and_file = 0
+names = { PlatoonLeader = "Corporal", Messenger = "Orderly", Rifleman = "Trooper" }
+staff_names = { PlatoonLeader = "Corporal", Messenger = "Orderly", Rifleman = "Trooper" }
+
+[mounted.picket_8il]
+horse = "union_troop"
+blade = "sabre_1860"
+kit_kg = { value = 40.0, unit = "kg", grade = "D", source = "McClellan saddle, bridle, blanket, saddle bags, carbine, sabre and forage besides the man (estimate)" }
+source = "the 8th Illinois Cavalry, Sharps carbines and sabres ([Wittenberg], memory)"
+
+[formed.picket_8il_hold]
+army = "union_cavalry_hold"
+name = "8th Illinois picket"
+source = "as picket_8il, under the order to hold its report for the count (docs/30 §4)"
+weapon = "Sharps carbine"
+spare = 39
+staff = ["PlatoonLeader", "Messenger", "Messenger", "Rifleman", "Rifleman", "Rifleman"]
+companies = []
+officers = []
+sergeants = 0
+drummers = 0
+rank_and_file = 0
+names = { PlatoonLeader = "Corporal", Messenger = "Orderly", Rifleman = "Trooper" }
+staff_names = { PlatoonLeader = "Corporal", Messenger = "Orderly", Rifleman = "Trooper" }
+
+[mounted.picket_8il_hold]
+horse = "union_troop"
+blade = "sabre_1860"
+kit_kg = { value = 40.0, unit = "kg", grade = "D", source = "as picket_8il" }
+source = "as picket_8il"
+
+# ---------------------------------------------------------------- the column
+# The head of Heth's division on the Chambersburg Pike: Archer's brigade, led by the 13th
+# Alabama and the 5th Alabama Battalion ([Wittenberg], [OR27], memory, D). A column of route
+# four abreast, modelled as sections of eight in two ranks (four files) one behind the other:
+# each section a formed unit under its file-closer. Two bodies of ~150 each a few minutes'
+# march apart (the strengths and the gap are authored for the encounter, docs/30 §2).
+[army.confederate_march]
+name = "Army of Northern Virginia (on the road)"
+side = "confederate"
+doctrine = "confederate_march"
+
+[doctrine.confederate_march]
+parent = "confederate"
+name = "Confederate 1863, column of route"
+
+[doctrine.confederate_march.close_order]
+ordinary_m_s = { value = 1.07, unit = "m/s", grade = "D", source = "common time, 90 steps a minute of 28 in (Hardee 1855; memory, derived), the union value: the confederate 0.6 is little-round-top-1863's pace up a rocky slope (grade T, docs/25 §6), not a pace of the road" }
+
+[formed.archer_head]
+army = "confederate_march"
+name = "Archer's brigade (head)"
+source = "authored strength (~150, docs/30 §2); the 13th Alabama at the head of Heth's column ([Wittenberg], memory)"
+weapon = "Enfield P1853"
+spare = 39
+staff = ["PlatoonLeader"]
+companies = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s13", "s14", "s15", "s16"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 8
+names = { PlatoonLeader = "Sergeant", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Colonel" }
+
+[formed.archer_second]
+army = "confederate_march"
+name = "Archer's brigade (second regiment)"
+source = "authored strength (~150, docs/30 §2)"
+weapon = "Enfield P1853"
+spare = 39
+staff = ["PlatoonLeader"]
+companies = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s13", "s14", "s15", "s16"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 8
+names = { PlatoonLeader = "Sergeant", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Colonel" }

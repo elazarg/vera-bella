@@ -572,6 +572,12 @@ fn update_belief(p: &mut Person, ps: &[Percept], ib: &[Received], t: Time, dt: f
                     mark.reported_by = Some(mark.reported_by.unwrap_or(sender));
                     remember_formation(b, mark);
                 }
+                // A scout's report (docs/30): kept with the time it was SEEN; the arrival time is
+                // when he learnt it. One per witness, the latest observed.
+                Report::Sighting(mut s) if sender != my_id && r.quality != rb_core::c2::Reception::Garbled => {
+                    s.received_at = r.at;
+                    b.note_sighting(s);
+                }
                 Report::Position { at } => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, at, r.at, None); } }
                 Report::InPosition => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Ok)); } }
                 Report::Pinned => { if sender != my_id { upsert_friend(b, &mut nt.fidx, sender, r.msg.origin, r.at, Some(FriendStatus::Pinned)); } }

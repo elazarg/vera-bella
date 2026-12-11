@@ -58,6 +58,49 @@ pub struct Drill {
     pub incline_rad: f64,
     pub charge_incline_rad: f64,
     pub words: Words,
+    /// The outpost duty (`[doctrine.<id>.cavalry.vedette]`, docs/30): a post of horsemen holding
+    /// a place, watching, counting and sending its reports back by a mounted orderly. None: no
+    /// such duty in this doctrine (the posts of other packs stand as squadrons).
+    pub vedette: Option<Vedette>,
+}
+
+/// The outpost duty of a small mounted post (docs/30): what its corporal watches for, when he
+/// sends a report and how his courier rides. True of a vedette of 1863, a hussar picket or a
+/// reconnaissance troop alike; the numbers are the doctrine's.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Vedette {
+    /// Report at the first sighting (as soon as he can say which way it goes, or after
+    /// `first_look_s`), rather than wait for the count.
+    pub report_first: bool,
+    pub first_look_s: f64,
+    /// The count is complete when no new man has come into his sight for this long, s.
+    pub complete_quiet_s: f64,
+    /// He sends what he has at the latest this long after the first sighting, s.
+    pub max_hold_s: f64,
+    /// A further report when his count has grown by this fraction since the last he sent.
+    pub change_frac: f64,
+    /// The eye's error in a count of many men: the estimate is the men seen times exp(e), e drawn
+    /// once per witness with this sd (a man who overcounts overcounts every time).
+    pub count_sd: f64,
+    /// The post falls back this far when an enemy is believed this close, m.
+    pub withdraw_m: f64,
+    pub retire_m: f64,
+    /// The gait the courier is sent at.
+    pub courier_gait: Gait,
+}
+
+impl Vedette {
+    fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<Vedette> {
+        use rb_data::{read, Error};
+        read::only(t, &["report_first", "first_look_s", "complete_quiet_s", "max_hold_s", "change_frac", "count_sd", "withdraw_m", "retire_m", "courier_gait"], ctx)?;
+        let none = |_: &str| None;
+        let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
+        let courier_gait = match read::string(t, "courier_gait", ctx)? { "walk" => Gait::Walk, "trot" => Gait::Trot, "gallop" => Gait::Gallop, g => return Err(Error(format!("{ctx}.courier_gait: walk, trot or gallop, not {g:?}"))) };
+        let v = Vedette { report_first: read::boolean(t, "report_first", ctx)?, first_look_s: f("first_look_s")?, complete_quiet_s: f("complete_quiet_s")?, max_hold_s: f("max_hold_s")?,
+            change_frac: f("change_frac")?, count_sd: f("count_sd")?, withdraw_m: f("withdraw_m")?, retire_m: f("retire_m")?, courier_gait };
+        if v.complete_quiet_s <= 0.0 || v.max_hold_s <= 0.0 || v.count_sd < 0.0 { return Err(Error(format!("{ctx}: complete_quiet_s and max_hold_s positive, count_sd not negative"))) }
+        Ok(v)
+    }
 }
 
 /// Words (trumpet calls) of the cavalry drill, carried as voice codes.
@@ -68,7 +111,7 @@ impl Drill {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<Drill> {
         use rb_data::{read, Error};
         read::only(t, &["file_m", "rank_m", "officer_ahead_m", "trot_m", "gallop_m", "charge_m", "through_m", "rally_m", "rally_s", "recharge_fatigue", "max_charges",
-            "pursue_m", "melee_s", "pistol_m", "guide_cone_rad", "guide_gap_m", "incline_rad", "charge_incline_rad", "words"], ctx)?;
+            "pursue_m", "melee_s", "pistol_m", "guide_cone_rad", "guide_gap_m", "incline_rad", "charge_incline_rad", "words", "vedette"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let wt = read::table(t, "words", ctx)?;
@@ -81,6 +124,7 @@ impl Drill {
             pursue_m: f("pursue_m")?, melee_s: f("melee_s")?, pistol_m: f("pistol_m")?,
             guide_cone_rad: f("guide_cone_rad")?, guide_gap_m: f("guide_gap_m")?, incline_rad: f("incline_rad")?, charge_incline_rad: f("charge_incline_rad")?,
             words: Words { walk: w("walk")?, trot: w("trot")?, gallop: w("gallop")?, charge: w("charge")?, halt: w("halt")?, rally: w("rally")? },
+            vedette: if t.get("vedette").is_some() { Some(Vedette::from_table(read::table(t, "vedette", ctx)?, &format!("{ctx}.vedette"))?) } else { None },
         };
         if !(d.charge_m < d.gallop_m && d.gallop_m < d.trot_m) { return Err(Error(format!("{ctx}: expected charge_m < gallop_m < trot_m"))) }
         if d.file_m <= 0.0 || d.rank_m <= 0.0 { return Err(Error(format!("{ctx}: file_m and rank_m must be positive"))) }
@@ -149,6 +193,29 @@ pub struct Rider {
     pistol_aimed: Option<AimPoint>,
     rng_ctr: u64,
     pub reason: &'static str,
+    /// The post's watch (a vedette post's leader, docs/30); None otherwise.
+    watch: Option<Box<Watch>>,
+}
+
+/// A man counted by a post's leader: first seen where and when, last seen where and when.
+#[derive(Clone, Debug)]
+struct Seen { key: rb_core::belief::ContactKey, first: (V2, Time), last: (V2, Time), mounted: bool }
+
+/// What a post's leader has seen of an enemy body and what he has reported of it.
+#[derive(Clone, Debug, Default)]
+struct Watch {
+    seen: Vec<Seen>,
+    first: Option<Time>,
+    /// When the last new man came into his count.
+    last_new: Time,
+    /// Reports sent: when, and the count in each.
+    sent: Vec<(Time, u32)>,
+    /// Orderlies sent off with a report (not to be sent again).
+    used: Vec<rb_core::PersonId>,
+    /// His eye's bias on a count (log factor), drawn once.
+    bias: Option<f64>,
+    /// The post fell back this many times.
+    retired: u32,
 }
 
 /// The rally sounded to men who see no one in front a while after the charge, s.
@@ -169,7 +236,7 @@ impl Rider {
             Some(Task::Defend { pos, facing }) => (pos, facing, Some(0.0)),
             _ => (p - off.rotate(obs.me.facing), obs.me.facing, Some(0.0)),
         };
-        Rider { anchor0, facing, s: 0.0, speed: 0.0, goal, phase: Phase::Formed, pending: vec![], gait: Gait::Halt, assault, charges: 0, last_t: obs.t, pistol_aimed: None, rng_ctr: 0, reason: "" }
+        Rider { anchor0, facing, s: 0.0, speed: 0.0, goal, phase: Phase::Formed, pending: vec![], gait: Gait::Halt, assault, charges: 0, last_t: obs.t, pistol_aimed: None, rng_ctr: 0, reason: "", watch: None }
     }
 
     fn draw(&mut self, obs: &Observation) -> f64 {
@@ -334,6 +401,12 @@ impl Rider {
         }
         if me.wounded && !me.capacities.can_walk() { self.reason = "wounded: rides to the rear"; return vec![Act::March { to: me.pos - V2::from_angle(self.facing) * 40.0, speed: m.trot_m_s }] }
 
+        // A courier: to the man he carries the message to (docs/30).
+        if me.carrying_message { return self.courier(d, obs) }
+        // A post on outpost duty: watch, count, report, fall back before the enemy (docs/30).
+        if let Some(v) = d.vedette.as_ref().filter(|_| !self.assault && obs.billet.subordinates.is_empty()) {
+            self.outpost(v, obs, &mut acts);
+        }
         let leads = obs.billet.is_leader && matches!(role, Billet::PlatoonLeader | Billet::PlatoonSergeant);
         self.incline(d, obs, dt);
         if leads { self.command(d, obs, &mut acts); }
@@ -479,6 +552,90 @@ impl Rider {
         let Some((c, _)) = Self::front(obs, me.pos, me.facing).chain(Self::behind(obs, me.pos)).filter(|x| x.0.visible && x.1 <= d.pistol_m).min_by(|a, b| a.1.total_cmp(&b.1)) else { return };
         if self.pistol_aimed.is_none() || me.aiming.is_none() { acts.push(Act::Aim(AimPoint::Contact(c.key))); self.pistol_aimed = Some(AimPoint::Contact(c.key)); self.reason = "presents his pistol"; }
         else if me.aim_since.is_some_and(|a| obs.t - a >= 0.7) { acts.push(Act::Fire { at: self.pistol_aimed.take().unwrap(), rounds: 1 }); self.reason = "fires his pistol"; }
+    }
+
+    /// A courier rides to the man he carries a message to, at the doctrine's courier gait (the
+    /// horse gives what its wind allows: rb-sim kernel `cavalry`), straight to where he believes
+    /// him to be. The kernel hands the message over within 3 m.
+    fn courier(&mut self, d: &Drill, obs: &Observation) -> Vec<Act> {
+        let me = obs.me;
+        let Some(m) = me.mount else { return vec![] };
+        let gait = d.vedette.as_ref().map_or(Gait::Gallop, |v| v.courier_gait);
+        let dest = me.carry_to.and_then(|p| obs.belief.friend(p)).map(|f| f.pos);
+        let Some(dest) = dest else { self.reason = "courier: does not know where to find him"; return vec![] };
+        if me.pos.dist(dest) <= 1.5 { self.reason = "courier: hands over the report"; return if me.moving_to.is_some() { vec![Act::Stop] } else { vec![] } }
+        self.reason = match gait { Gait::Gallop => "courier: gallops back with the report", Gait::Trot => "courier: trots back with the report", _ => "courier: rides back with the report" };
+        vec![Act::March { to: dest, speed: Self::gait_speed(obs, gait).max(m.walk_m_s) }]
+    }
+
+    /// Outpost duty (docs/30). Every man of the post falls back `retire_m` (his frame moved
+    /// toward his own side) when he believes an enemy within `withdraw_m`. Its leader counts the
+    /// enemy he has seen (each man he has had in sight once), works out which way they go, and
+    /// sends his report by one of his orderlies to his superior: at the first sighting if the
+    /// doctrine says so, when no new man has come in sight for `complete_quiet_s` (the end has
+    /// gone by), when his count has grown by `change_frac` since his last report, and at the
+    /// latest `max_hold_s` after the first sighting.
+    fn outpost(&mut self, v: &Vedette, obs: &Observation, acts: &mut Vec<Act>) {
+        let me = obs.me;
+        let t = obs.t;
+        let side = me.side;
+        let enemy = |c: &&Contact| c.side.is_none_or(|s| s != side) && !c.heard_only;
+        // Fall back before him: when he is within `withdraw_m` of the post's place, the place goes
+        // `retire_m` back toward his own side (so the next bound waits until he comes on again).
+        let anchor = self.anchor();
+        let near = obs.belief.contacts.iter().filter(enemy).filter(|c| t - c.last_seen < 15.0 && !c.down).map(|c| c.pos.dist(anchor)).fold(f64::INFINITY, f64::min);
+        let w = self.watch.get_or_insert_with(Default::default);
+        // A report the kernel refused (the orderly not within call, busy): not sent after all.
+        if me.refused.iter().any(|(a, _)| matches!(a, Act::Say { channel: Channel::Runner { .. }, .. })) { w.sent.pop(); w.used.pop(); }
+        if near < v.withdraw_m && v.retire_m > 0.0 {
+            let back = obs.billet.superior.and_then(|p| obs.belief.friend(p)).map(|f| (f.pos - anchor).norm()).unwrap_or(V2::from_angle(self.facing + std::f64::consts::PI));
+            self.anchor0 = self.anchor0 + back * v.retire_m;
+            w.retired += 1;
+            self.reason = "vedette: falls back before the enemy";
+        }
+        if !obs.billet.is_leader { return }
+        // His count: every enemy man he has had in sight.
+        for c in obs.belief.contacts.iter().filter(enemy).filter(|c| matches!(c.source, rb_core::belief::ContactSource::Seen) && c.last_seen >= t - 1.0) {
+            match w.seen.iter_mut().find(|s| s.key == c.key) {
+                Some(s) => { s.last = (c.pos, c.last_seen); s.mounted |= c.mounted; }
+                None => { w.seen.push(Seen { key: c.key, first: (c.pos, c.last_seen), last: (c.pos, c.last_seen), mounted: c.mounted }); w.last_new = t; w.first.get_or_insert(t); }
+            }
+        }
+        let Some(first) = w.first else { return };
+        let n = w.seen.len() as u32;
+        // Which way: the mean move of the men he has followed for a while.
+        let (mut mv, mut k) = (V2::ZERO, 0);
+        for s in &w.seen { if s.last.1 - s.first.1 >= 10.0 && s.first.0.dist(s.last.0) >= 5.0 { mv = mv + (s.last.0 - s.first.0); k += 1; } }
+        let heading = (k > 0 && mv.len() > 1e-6).then(|| mv.angle());
+        let last_sent = w.sent.last().map(|x| x.1);
+        let quiet = t - w.last_new >= v.complete_quiet_s;
+        let why = if last_sent.is_none() && v.report_first && (heading.is_some() || t - first >= v.first_look_s) { Some("vedette: reports the first sighting") }
+            else if last_sent.is_none() && quiet { Some("vedette: reports the full count") }
+            else if last_sent.is_none() && t - first >= v.max_hold_s { Some("vedette: reports what he has (held long enough)") }
+            else if last_sent.is_some_and(|c| quiet && n as f64 >= (1.0 + v.change_frac) * c as f64) { Some("vedette: reports the fuller count") }
+            else { None };
+        let Some(why) = why else { return };
+        if me.speaking_until.is_some_and(|u| u > t) || !matches!(me.busy, Busy::Free) || acts.iter().any(|a| matches!(a, Act::Say { .. })) { return }
+        let Some(to) = obs.billet.superior else { return };
+        // An orderly of the post at hand (seen near him, not already sent).
+        let courier = obs.billet.member_roles.iter().filter(|x| x.1 == Billet::Messenger && !w.used.contains(&x.0))
+            .find(|x| obs.belief.friend(x.0).is_some_and(|f| t - f.at <= 5.0 && f.pos.dist(me.pos) <= 35.0 && !matches!(f.status, rb_core::belief::FriendStatus::Down | rb_core::belief::FriendStatus::Wounded)))
+            .map(|x| x.0);
+        let Some(courier) = courier else { return };
+        let bias = *w.bias.get_or_insert_with(|| Rng::stream(obs.seed, &[tag::DOCTRINE, 0xCB, me.id.0 as u64]).gauss(0.0, v.count_sd));
+        let count = ((n as f64) * bias.exp()).round().max(1.0) as u32;
+        let mounted = ((w.seen.iter().filter(|s| s.mounted).count() as f64) * bias.exp()).round() as u32;
+        let recent: Vec<&Seen> = w.seen.iter().filter(|s| s.last.1 >= t - 60.0).collect();
+        let pts: Vec<V2> = if recent.is_empty() { w.seen.iter().map(|s| s.last.0).collect() } else { recent.iter().map(|s| s.last.0).collect() };
+        let at = pts.iter().fold(V2::ZERO, |a, p| a + *p) * (1.0 / pts.len() as f64);
+        let err_m = (pts.iter().map(|p| p.dist(at).powi(2)).sum::<f64>() / pts.len() as f64).sqrt().max(10.0);
+        let head = match heading { Some(h) => { let f = V2::from_angle(h); pts.iter().copied().max_by(|a, b| a.dot(f).total_cmp(&b.dot(f))).unwrap_or(at) } None => at };
+        let observed_at = w.seen.iter().map(|s| s.last.1).fold(f64::NEG_INFINITY, f64::max);
+        let s = rb_core::belief::Sighting { witness: me.id, sender: me.id, at, err_m, head, count, mounted, heading, first_seen: first, observed_at, complete: quiet, received_at: t };
+        acts.push(Act::Say { channel: Channel::Runner { messenger: courier }, to: Addressee::Person(to), content: Content::Report(rb_core::c2::Report::Sighting(s)) });
+        w.used.push(courier);
+        w.sent.push((t, n));
+        self.reason = why;
     }
 
     /// Unit formation state for the replay.

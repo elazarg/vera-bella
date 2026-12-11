@@ -65,7 +65,8 @@ pub fn formed(pack: &'static Pack, id: &str) -> Result<Formed> {
     let army = read::string(t, "army", &ctx)?;
     crate::org::army(pack, army)?;
     let officers = roles(t, "officers", &ctx)?;
-    if officers.is_empty() { return Err(Error(format!("{ctx}.officers: a company needs an officer"))) }
+    // (a body of no companies, its staff alone, needs none: a picket post, docs/30)
+    if officers.is_empty() && !t.get("companies").and_then(|v| v.as_array()).is_some_and(|a| a.is_empty()) { return Err(Error(format!("{ctx}.officers: a company needs an officer"))) }
     Ok(Formed {
         id, army,
         name: read::string(t, "name", &ctx)?,
