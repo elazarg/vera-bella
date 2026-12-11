@@ -1,0 +1,798 @@
+#!/usr/bin/env python3
+"""tools/site: terrain reasoning on a scenario elevation file (docs/11 §3.1, the file tools/dem-crop writes).
+
+    python3 -I tools/site TERRAIN.toml profile X0,Y0 X1,Y1 [--eye 2.5] [--step 15] [--png P]
+    python3 -I tools/site TERRAIN.toml sees X,Y --toward BEARING [--fan 60] [--from 200] [--to 3000] [--eye 2.5] [--target 1.5] [--png P]
+    python3 -I tools/site TERRAIN.toml crest X0,Y0 X1,Y1 --toward BEARING [--every 100] [--band 300] [--keep 0.85] [--at X,Y ...] [--png P]
+    python3 -I tools/site TERRAIN.toml dead-ground X,Y --facing BEARING [--max 450] [--target 3.0] [--png P]
+    python3 -I tools/site carry OLD.toml NEW.toml --from-frame X0,Y0,X1,Y1 --to-frame X0,Y0,X1,Y1 [--mirror] [--facings-to-degrees]
+
+Coordinates are map metres (x east, y north of the map: +y is map north, which is true north
+unless the crop was rotated). BEARING is a map bearing in degrees clockwise from +y (0 north,
+90 east); a scenario `facing` in degrees is counter-clockwise from east: facing = 90 - bearing
+(printed where it helps).
+
+Sight lines: as rb-core `Terrain::sight` does, a straight line from the eye (ground + eye
+height) to the target (ground + target height) is blocked where it passes below the ground at a
+sample; samples every half cell (of the elevation file here, of the scenario's map grid in rb),
+the ground bilinear between samples. Only the ground blocks: no vegetation, walls or buildings
+(the elevation is the radar surface: SRTM tree tops and roofs are in it). The earth is flat
+(no curvature or refraction: under 1 m of drop at 3.5 km, fine under ~5 km).
+
+Subcommands:
+  profile      the cross-section from X0,Y0 to X1,Y1: height, slope, and whether an eye at the
+               first point sees each point (ground + --target).
+  sees         what a point sees in a sector: the fraction of the ground area seen between
+               --from and --to m, by range band and by bearing; PNG: the viewshed on a hillshade.
+  crest        the military crest along a line: stations every --every m; at each, along the
+               bearing --toward, offsets -band..+band every 10 m; each spot scored by the share
+               of the fan's ground it sees (--fan, --from, --to, --eye, --target); the chosen spot
+               is the rearmost one scoring >= --keep of the best. A quadratic in distance along
+               the line, fitted with outlier rejection, is the guide line; each station (and each
+               --at position, projected onto the line) is then searched again within +-200 m of
+               the guide. This is the method of docs/24 §7 (the Valley of Tears ramps).
+  dead-ground  the first place straight behind a point (opposite --facing) that no eye ahead
+               can see: eyes 2.5 m up at 500-2,100 m out on bearings within +-40 deg, the
+               target --target m up; tested every 10 m from 30 m to --max. The same rule as the
+               tank doctrine's `dead_ground_back` (crates/doctrine/src/tank.rs): keep the two
+               consistent; rb samples sight on the scenario's finer map grid, so a few metres'
+               difference is expected.
+  carry        rewrite a scenario's coordinates from one frame into another by one rigid map:
+               the segment --from-frame (old map) lands on the direction of --to-frame (new
+               map), first point on first point, lengths kept (a length mismatch is reported).
+               --mirror flips the side to the left of the segment. Rewritten: at, toward,
+               alert_toward, pos, obj, to, from, target, objective, trace, place, [points]
+               entries, numeric facings ({ rad } too), wind (rotated), and `where`/`height`
+               formulas (x and y replaced by the inverse map, so they stay exact). Not touched:
+               sizes (size_m, frontage_m, widths, depths). Flagged for the author: named compass
+               facings ("south" changes meaning; --facings-to-degrees replaces them), to_x/to_y,
+               x_min..y_max limits, ports, zigzags (they run along x), crossings when mirrored
+               (their side is to the left), sun.north_deg, and map size.
+"""
+import argparse
+import math
+import os
+import re
+import struct
+import sys
+import tomllib
+import zlib
+
+
+# ---------------------------------------------------------------------------------------------
+# The ground
+
+
+class Ground:
+    def __init__(self, path):
+        try:
+            with open(path, "rb") as f:
+                d = tomllib.load(f)
+        except (OSError, tomllib.TOMLDecodeError) as e:
+            sys.exit(f"site: {path}: {e}")
+        for k in ("origin", "cell_m", "nx", "ny", "heights"):
+            if k not in d:
+                sys.exit(f"site: {path}: no `{k}` (expected the elevation format of docs/11 §3.1)")
+        self.ox, self.oy = float(d["origin"][0]), float(d["origin"][1])
+        self.cell = float(d["cell_m"])
+        self.nx, self.ny = int(d["nx"]), int(d["ny"])
+        z0 = float(d.get("z0", 0))
+        h = d["heights"]
+        if len(h) != self.nx * self.ny or self.nx < 2 or self.ny < 2:
+            sys.exit(f"site: {path}: {len(h)} heights for nx * ny = {self.nx * self.ny}")
+        self.h = [float(v) + z0 for v in h]
+        self.z_ref = float(d.get("z_ref_m", 0.0))
+        self.w = (self.nx - 1) * self.cell
+        self.d = (self.ny - 1) * self.cell
+
+    def inside(self, x, y):
+        return self.ox <= x <= self.ox + self.w and self.oy <= y <= self.oy + self.d
+
+    def clamp(self, x, y):
+        return min(max(x, self.ox), self.ox + self.w), min(max(y, self.oy), self.oy + self.d)
+
+    def z(self, x, y):
+        """Bilinear height at map (x, y); clamped at the edges (rb does the same)."""
+        fx = min(max((x - self.ox) / self.cell, 0.0), self.nx - 1.0)
+        fy = min(max((y - self.oy) / self.cell, 0.0), self.ny - 1.0)
+        i, j = min(int(fx), self.nx - 2), min(int(fy), self.ny - 2)
+        tx, ty = fx - i, fy - j
+        h, n = self.h, self.nx
+        a = h[j * n + i] * (1 - tx) + h[j * n + i + 1] * tx
+        b = h[(j + 1) * n + i] * (1 - tx) + h[(j + 1) * n + i + 1] * tx
+        return a * (1 - ty) + b * ty
+
+    def blocked(self, ax, ay, az, bx, by, bz, step=None):
+        """rb-core Terrain::sight, ground only: a sample strictly between the ends below the ground."""
+        step = step or max(self.cell * 0.5, 0.5)
+        n = max(1, math.ceil(math.hypot(bx - ax, by - ay) / step))
+        for s in range(1, n):
+            t = s / n
+            x, y = ax + (bx - ax) * t, ay + (by - ay) * t
+            if az + (bz - az) * t < self.z(x, y):
+                return True
+        return False
+
+    def sees(self, ax, ay, eye, bx, by, target, step=None):
+        return not self.blocked(ax, ay, self.z(ax, ay) + eye, bx, by, self.z(bx, by) + target, step)
+
+    def fan_score(self, x, y, bearing, fan, r0, r1, eye, target, rays=None):
+        """Share of the fan's ground (area-weighted) seen from (x, y): a radial sweep along rays,
+        each sample seen when its sight-line slope is at least the steepest ground slope before it
+        (the same test as a sight line through the same samples)."""
+        step = self.cell * 0.5
+        rays = rays or max(5, int(fan / 4) + 1)
+        z0 = self.z(x, y) + eye
+        seen = total = 0.0
+        for k in range(rays):
+            b = math.radians(bearing - fan / 2 + fan * k / max(1, rays - 1))
+            ux, uy = math.sin(b), math.cos(b)
+            best = -1e9
+            r = step
+            while r <= r1:
+                px, py = x + ux * r, y + uy * r
+                if not self.inside(px, py):
+                    break
+                g = self.z(px, py)
+                if r >= r0:
+                    total += r
+                    if (g + target - z0) / r >= best:
+                        seen += r
+                best = max(best, (g - z0) / r)
+                r += step
+        return seen / total if total else 0.0
+
+
+def pt(s):
+    try:
+        x, y = (float(v) for v in s.split(","))
+        return x, y
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{s!r}: expected X,Y (map metres)")
+
+
+def unit(bearing):
+    b = math.radians(bearing)
+    return math.sin(b), math.cos(b)
+
+
+def bearing_of(dx, dy):
+    return math.degrees(math.atan2(dx, dy)) % 360
+
+
+# ---------------------------------------------------------------------------------------------
+# PNG
+
+
+def shade(g, ex=3.0):
+    lx, ly, lz = -0.5, 0.5, math.sqrt(0.5)
+    out = []
+    for j in range(g.ny):
+        row = []
+        for i in range(g.nx):
+            i0, i1, j0, j1 = max(i - 1, 0), min(i + 1, g.nx - 1), max(j - 1, 0), min(j + 1, g.ny - 1)
+            dzdx = (g.h[j * g.nx + i1] - g.h[j * g.nx + i0]) / (g.cell * (i1 - i0)) * ex
+            dzdy = (g.h[j1 * g.nx + i] - g.h[j0 * g.nx + i]) / (g.cell * (j1 - j0)) * ex
+            nl = math.sqrt(dzdx * dzdx + dzdy * dzdy + 1)
+            row.append(max(0.0, (-dzdx * lx - dzdy * ly + lz) / nl))
+        out.append(row)
+    return out
+
+
+class Canvas:
+    """A hillshade of the elevation file (north up), `scale` pixels per sample, to draw on."""
+
+    def __init__(self, g, scale=None):
+        self.g = g
+        self.s = scale or max(1, min(6, 900 // max(g.nx, g.ny)))
+        sh = shade(g)
+        zmin, zmax = min(g.h), max(g.h)
+        self.w, self.hgt = g.nx * self.s, g.ny * self.s
+        self.px = [[(0, 0, 0)] * self.w for _ in range(self.hgt)]
+        for j in range(g.ny):
+            for i in range(g.nx):
+                t = (g.h[j * g.nx + i] - zmin) / ((zmax - zmin) or 1)
+                k = 0.25 + 0.75 * sh[j][i]
+                c = tuple(int(min(255, max(0, v * k))) for v in (120 + 100 * t, 150 + 60 * t, 110 + 40 * t))
+                self.fill_cell(i, j, c)
+
+    def fill_cell(self, i, j, c, alpha=1.0):
+        for yy in range((self.g.ny - 1 - j) * self.s, (self.g.ny - j) * self.s):
+            row = self.px[yy]
+            for xx in range(i * self.s, (i + 1) * self.s):
+                row[xx] = c if alpha >= 1 else tuple(int(a * (1 - alpha) + b * alpha) for a, b in zip(row[xx], c))
+
+    def tint(self, x, y, c, alpha=0.45):
+        i, j = round((x - self.g.ox) / self.g.cell), round((y - self.g.oy) / self.g.cell)
+        if 0 <= i < self.g.nx and 0 <= j < self.g.ny:
+            self.fill_cell(i, j, c, alpha)
+
+    def pix(self, x, y):
+        return int((x - self.g.ox) / self.g.cell * self.s + self.s / 2), int(self.hgt - 1 - ((y - self.g.oy) / self.g.cell * self.s + self.s / 2))
+
+    def dot(self, x, y, c, r=3):
+        cx, cy = self.pix(x, y)
+        for yy in range(cy - r, cy + r + 1):
+            for xx in range(cx - r, cx + r + 1):
+                if 0 <= xx < self.w and 0 <= yy < self.hgt and (xx - cx) ** 2 + (yy - cy) ** 2 <= r * r:
+                    self.px[yy][xx] = c
+
+    def line(self, x0, y0, x1, y1, c):
+        (a, b), (e, f) = self.pix(x0, y0), self.pix(x1, y1)
+        n = max(abs(e - a), abs(f - b), 1)
+        for k in range(n + 1):
+            xx, yy = round(a + (e - a) * k / n), round(b + (f - b) * k / n)
+            if 0 <= xx < self.w and 0 <= yy < self.hgt:
+                self.px[yy][xx] = c
+
+    def save(self, path):
+        write_png(path, self.px)
+        print(f"wrote {path} ({self.w} x {self.hgt} px, north up, {self.g.cell / self.s:g} m a pixel)")
+
+
+def write_png(path, px):
+    h, w = len(px), len(px[0])
+    raw = bytearray()
+    for row in px:
+        raw.append(0)
+        for p in row:
+            raw += bytes(p)
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b""))
+
+
+# ---------------------------------------------------------------------------------------------
+# profile
+
+
+def cmd_profile(g, a):
+    (x0, y0), (x1, y1) = a.p0, a.p1
+    L = math.hypot(x1 - x0, y1 - y0)
+    step = a.step or g.cell / 2
+    n = max(1, math.ceil(L / step))
+    zs = [g.z(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n) for k in range(n + 1)]
+    every = max(1, round(n / 30))
+    print(f"profile ({x0:g}, {y0:g}) -> ({x1:g}, {y1:g}): {L:.0f} m, bearing {bearing_of(x1 - x0, y1 - y0):.0f}; "
+          f"heights above z_ref {g.z_ref:g} m; 'seen': from an eye {a.eye:g} m over the first point, the ground + {a.target:g} m")
+    print(f"{'dist m':>8} {'x':>7} {'y':>7} {'z m':>7} {'slope %':>8}  seen")
+    zmax = max(zs) or 1
+    zmin = min(zs)
+    for k in range(0, n + 1, every):
+        d = L * k / n
+        x, y = x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n
+        k2 = min(n, k + every)
+        sl = (zs[k2] - zs[k]) / (L * (k2 - k) / n) * 100 if k2 > k else 0.0
+        seen = "-" if k == 0 else ("yes" if g.sees(x0, y0, a.eye, x, y, a.target) else "no")
+        bar = "#" * int((zs[k] - zmin) / ((zmax - zmin) or 1) * 40)
+        print(f"{d:8.0f} {x:7.0f} {y:7.0f} {zs[k]:7.1f} {sl:8.1f}  {seen:<4} {bar}")
+    steep = max(abs(zs[k + 1] - zs[k]) / (L / n) for k in range(n)) * 100 if n else 0
+    print(f"rise {zs[-1] - zs[0]:+.1f} m; range {zmin:.1f}-{zmax:.1f} m; steepest {steep:.0f} % over {L / n:.0f} m")
+    if a.png:
+        W, H, m = 900, 300, 30
+        px = [[(255, 255, 255)] * W for _ in range(H)]
+        def P(k, z):
+            return int(m + (W - 2 * m) * k / n), int(H - m - (H - 2 * m) * (z - zmin) / ((zmax - zmin) or 1))
+        for k in range(n + 1):
+            xx, yy = P(k, zs[k])
+            for y2 in range(yy, H - m):
+                px[y2][xx] = (170, 190, 150)
+            px[yy][xx] = (40, 60, 30)
+        write_png(a.png, px)
+        print(f"wrote {a.png} (vertical scale {(zmax - zmin) / (H - 2 * m):.2f} m a pixel, horizontal {L / (W - 2 * m):.1f} m)")
+
+
+# ---------------------------------------------------------------------------------------------
+# sees
+
+
+def cmd_sees(g, a):
+    x, y = a.p
+    z0 = g.z(x, y)
+    print(f"from ({x:g}, {y:g}), ground {z0:.1f} m (+{g.z_ref:g}), eye {a.eye:g} m; target {a.target:g} m up; "
+          f"bearing {a.toward:g} +-{a.fan / 2:g} deg, {a.r0:g}-{a.r1:g} m (scenario facing {(90 - a.toward) % 360:.0f} deg)")
+    bands = [a.r0 + (a.r1 - a.r0) * k / 5 for k in range(6)]
+    secs = [a.toward - a.fan / 2 + a.fan * k / 6 for k in range(7)]
+    tb, sb = [[0, 0] for _ in range(5)], [[0, 0] for _ in range(6)]
+    tot = [0, 0]
+    cv = Canvas(g) if a.png else None
+    # every sample of the elevation grid inside the sector: one sight line each (area-correct)
+    i0, i1 = max(0, int((x - a.r1 - g.ox) / g.cell)), min(g.nx - 1, int((x + a.r1 - g.ox) / g.cell) + 1)
+    j0, j1 = max(0, int((y - a.r1 - g.oy) / g.cell)), min(g.ny - 1, int((y + a.r1 - g.oy) / g.cell) + 1)
+    for j in range(j0, j1 + 1):
+        for i in range(i0, i1 + 1):
+            px, py = g.ox + i * g.cell, g.oy + j * g.cell
+            r = math.hypot(px - x, py - y)
+            if not (a.r0 <= r <= a.r1):
+                continue
+            off = (bearing_of(px - x, py - y) - a.toward + 180) % 360 - 180
+            if abs(off) > a.fan / 2:
+                continue
+            v = g.sees(x, y, a.eye, px, py, a.target)
+            bi = min(4, int((r - a.r0) / ((a.r1 - a.r0) / 5 or 1)))
+            si = min(5, int((off + a.fan / 2) / (a.fan / 6 or 1)))
+            for acc in (tb[bi], sb[si], tot):
+                acc[0] += v
+                acc[1] += 1
+            if cv:
+                cv.tint(px, py, (40, 200, 60) if v else (200, 40, 40))
+    if not tot[1]:
+        sys.exit("site: the sector holds no samples of the elevation file (off the map, or --from/--to too close)")
+    print(f"seen: {tot[0] / tot[1] * 100:.0f} % of {tot[1]} samples ({tot[1] * g.cell * g.cell / 1e6:.2f} km2)")
+    print("by range:   " + "  ".join(f"{bands[k]:.0f}-{bands[k + 1]:.0f} m {pc(tb[k])}" for k in range(5)))
+    print("by bearing: " + "  ".join(f"{secs[k] % 360:.0f}-{secs[k + 1] % 360:.0f} {pc(sb[k])}" for k in range(6)))
+    if cv:
+        for b in (a.toward - a.fan / 2, a.toward + a.fan / 2):
+            ux, uy = unit(b)
+            cv.line(x + ux * a.r0, y + uy * a.r0, x + ux * a.r1, y + uy * a.r1, (255, 255, 255))
+        cv.dot(x, y, (255, 255, 0), 4)
+        cv.save(a.png)
+
+
+def pc(acc):
+    return f"{acc[0] / acc[1] * 100:3.0f}%" if acc[1] else "  - "
+
+
+# ---------------------------------------------------------------------------------------------
+# crest
+
+
+def crest_search(g, a, cx, cy, lo, hi):
+    """Along --toward through (cx, cy), offsets lo..hi every 10 m: (rearmost offset scoring >= keep
+    of the best, its score, the best score)."""
+    ux, uy = unit(a.toward)
+    offs, scores = [], []
+    o = lo
+    while o <= hi + 1e-9:
+        px, py = cx + ux * o, cy + uy * o
+        if g.inside(px, py):
+            offs.append(o)
+            scores.append(g.fan_score(px, py, a.toward, a.fan, a.r0, a.r1, a.eye, a.target))
+        o += 10
+    if not offs:
+        return None
+    best = max(scores)
+    for o, s in zip(offs, scores):
+        if s >= a.keep * best and best > 0:
+            return o, s, best
+    return offs[-1], scores[-1], best
+
+
+def fit_quadratic(ts, os_):
+    """Least-squares o = c0 + c1 t + c2 t^2, dropping the worst point while it is off by more than
+    2.5 sd and 40 m (at most a third of the points). Returns (c0, c1, c2, kept indices)."""
+    keep = list(range(len(ts)))
+    while True:
+        if len(keep) < 3:
+            c = (sum(os_[k] for k in keep) / max(1, len(keep)), 0.0, 0.0)
+            return c + (keep,)
+        S = [[0.0] * 3 for _ in range(3)]
+        r = [0.0] * 3
+        for k in keep:
+            v = (1.0, ts[k], ts[k] ** 2)
+            for p in range(3):
+                r[p] += v[p] * os_[k]
+                for q in range(3):
+                    S[p][q] += v[p] * v[q]
+        c = solve3(S, r)
+        res = [(os_[k] - (c[0] + c[1] * ts[k] + c[2] * ts[k] ** 2), k) for k in keep]
+        sd = math.sqrt(sum(e * e for e, _ in res) / len(res))
+        worst = max(res, key=lambda e: abs(e[0]))
+        if abs(worst[0]) > max(2.5 * sd, 40) and len(keep) > max(3, 2 * len(ts) // 3):
+            keep.remove(worst[1])
+            continue
+        return c[0], c[1], c[2], keep
+
+
+def solve3(S, r):
+    m = [row[:] + [v] for row, v in zip(S, r)]
+    for c in range(3):
+        p = max(range(c, 3), key=lambda k: abs(m[k][c]))
+        m[c], m[p] = m[p], m[c]
+        if abs(m[c][c]) < 1e-12:
+            return [sum(r) / 3, 0.0, 0.0]
+        for k in range(3):
+            if k != c:
+                f = m[k][c] / m[c][c]
+                m[k] = [u - f * w for u, w in zip(m[k], m[c])]
+    return [m[k][3] / m[k][k] for k in range(3)]
+
+
+def cmd_crest(g, a):
+    (x0, y0), (x1, y1) = a.p0, a.p1
+    L = math.hypot(x1 - x0, y1 - y0)
+    lx, ly = (x1 - x0) / L, (y1 - y0) / L
+    ux, uy = unit(a.toward)
+    print(f"crest along ({x0:g}, {y0:g}) -> ({x1:g}, {y1:g}), {L:.0f} m; looking {a.toward:g} (scenario facing "
+          f"{(90 - a.toward) % 360:.0f}); fan +-{a.fan / 2:g}, {a.r0:g}-{a.r1:g} m, eye {a.eye:g}, target {a.target:g}; "
+          f"rearmost spot >= {a.keep:.0%} of the best within +-{a.band:g} m")
+    st = []
+    t = 0.0
+    while t <= L + 1e-9:
+        cx, cy = x0 + lx * t, y0 + ly * t
+        r = crest_search(g, a, cx, cy, -a.band, a.band)
+        if r:
+            st.append((t, cx, cy) + r)
+        t += a.every
+    if len(st) < 1:
+        sys.exit("site: no station on the map")
+    c0, c1, c2, kept = fit_quadratic([s[0] for s in st], [s[3] for s in st])
+    guide = lambda t: c0 + c1 * t + c2 * t * t
+    print(f"guide line: offset = {c0:.1f} + {c1:.4f} t + {c2:.3e} t^2 (t along the line, m); {len(st) - len(kept)} of {len(st)} stations rejected as outliers")
+    print(f"{'t m':>6} {'first':>6} {'guide':>6} {'final':>6} {'x':>7} {'y':>7} {'z m':>6} {'seen':>5} {'best':>5}")
+    final = []
+    for k, (t, cx, cy, o, s, best) in enumerate(st):
+        gd = guide(t)
+        r = crest_search(g, a, cx, cy, gd - 200, gd + 200)
+        fo, fs, fb = r if r else (o, s, best)
+        fx, fy = cx + ux * fo, cy + uy * fo
+        final.append((fx, fy))
+        flag = "" if k in kept else "  (outlier)"
+        print(f"{t:6.0f} {o:6.0f} {gd:6.0f} {fo:6.0f} {fx:7.0f} {fy:7.0f} {g.z(fx, fy):6.1f} {fs * 100:4.0f}% {fb * 100:4.0f}%{flag}")
+    if a.at:
+        print("positions (each projected onto the line, then searched within +-200 m of the guide):")
+        print(f"{'given':>15} {'t m':>6} {'moved to':>15} {'by m':>5} {'z m':>6} {'seen':>5} {'there':>5}")
+        for (px, py) in a.at:
+            t = (px - x0) * lx + (py - y0) * ly
+            o_here = (px - x0) * ux + (py - y0) * uy - t * (lx * ux + ly * uy)
+            # the spot keeps its place along the line; it moves along --toward
+            bx, by = px - ux * o_here, py - uy * o_here
+            gd = guide(t)
+            r = crest_search(g, a, bx, by, gd - 200, gd + 200)
+            here = g.fan_score(px, py, a.toward, a.fan, a.r0, a.r1, a.eye, a.target)
+            if not r:
+                print(f"{px:7.0f},{py:<7.0f} off the map")
+                continue
+            fo, fs, _ = r
+            nx_, ny_ = bx + ux * fo, by + uy * fo
+            print(f"{px:7.0f},{py:<7.0f} {t:6.0f} {nx_:7.0f},{ny_:<7.0f} {math.hypot(nx_ - px, ny_ - py):5.0f} {g.z(nx_, ny_):6.1f} {fs * 100:4.0f}% {here * 100:4.0f}%")
+    if a.png:
+        cv = Canvas(g)
+        cv.line(x0, y0, x1, y1, (60, 60, 255))
+        for k in range(len(st)):
+            t, cx, cy = st[k][:3]
+            gd = guide(t)
+            cv.dot(cx + ux * gd, cy + uy * gd, (255, 0, 255), 1)
+            cv.dot(cx + ux * st[k][3], cy + uy * st[k][3], (255, 255, 255), 2)
+            cv.dot(*final[k], (255, 220, 0), 3)
+        cv.save(a.png)
+
+
+# ---------------------------------------------------------------------------------------------
+# dead-ground
+
+
+def cmd_dead_ground(g, a):
+    # Keep in step with crates/doctrine/src/tank.rs `dead_ground_back`: eyes 2.5 m up on bearings
+    # -40, -20, 0, 20, 40 deg off the facing at 500, 900, 1300, 1700, 2100 m (clamped onto the
+    # map), the target 3.0 m up, tested from 30 m back every 10 m while d < max; the first d no
+    # eye sees, else max.
+    x, y = a.p
+    fx, fy = unit(a.facing)
+    eyes = []
+    for off in (-40.0, -20.0, 0.0, 20.0, 40.0):
+        ux, uy = unit(a.facing + off)
+        for d in (500.0, 900.0, 1300.0, 1700.0, 2100.0):
+            ex, ey = g.clamp(x + ux * d, y + uy * d)
+            eyes.append((ex, ey))
+    print(f"from ({x:g}, {y:g}) facing {a.facing:g} (scenario facing {(90 - a.facing) % 360:.0f}); backing to {a.max:g} m at most; "
+          f"25 eyes 2.5 m up, target {a.target:g} m up")
+    print(f"{'back m':>7} {'x':>7} {'y':>7} {'z m':>6} {'eyes seeing':>11}")
+    found = None
+    d = 30.0
+    rows = []
+    while d < a.max:
+        px, py = x - fx * d, y - fy * d
+        n = sum(1 for (ex, ey) in eyes if g.sees(ex, ey, 2.5, px, py, a.target, a.step))
+        rows.append((d, px, py, n))
+        if n == 0:
+            found = d
+            break
+        d += 10.0
+    k = max(1, len(rows) // 25)
+    for d, px, py, n in [r for i, r in enumerate(rows) if i % k == 0 or i == len(rows) - 1]:
+        print(f"{d:7.0f} {px:7.0f} {py:7.0f} {g.z(px, py):6.1f} {n:11d}")
+    if found is None:
+        print(f"no dead ground within {a.max:g} m: the rule backs the full {a.max:g} m")
+        found = a.max
+    else:
+        print(f"dead ground {found:.0f} m back, at ({x - fx * found:.0f}, {y - fy * found:.0f})")
+    if a.png:
+        cv = Canvas(g)
+        for ex, ey in eyes:
+            cv.dot(ex, ey, (255, 60, 60), 2)
+        cv.line(x, y, x - fx * found, y - fy * found, (255, 255, 255))
+        cv.dot(x, y, (255, 255, 0), 3)
+        cv.dot(x - fx * found, y - fy * found, (60, 60, 255), 3)
+        cv.save(a.png)
+
+
+# ---------------------------------------------------------------------------------------------
+# carry
+
+POINT_KEYS = ("alert_toward", "toward", "at", "pos", "obj", "to", "from", "target", "objective", "trace", "place")
+NUM = r"-?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?"
+FLAG_KEYS = ("to_x", "to_y", "x_min", "x_max", "y_min", "y_max", "ports", "zigzag", "north_deg", "size_m")
+
+
+def mask_comments_strings(text):
+    """The text with comments and string contents blanked (same length): matches on it are code."""
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == "#":
+            while i < n and text[i] != "\n":
+                out[i] = " "
+                i += 1
+        elif c in "\"'":
+            q = text[i:i + 3] if text[i:i + 3] in ('"""', "'''") else c
+            j = text.find(q, i + len(q))
+            while q == '"' and j > 0 and text[j - 1] == "\\" and text[j - 2] != "\\":
+                j = text.find(q, j + 1)
+            j = n if j < 0 else j + len(q)
+            for k in range(i + len(q), j - len(q)):
+                if out[k] != "\n":
+                    out[k] = " "
+            i = j
+        else:
+            i += 1
+    return "".join(out)
+
+
+class Rigid:
+    def __init__(self, fr, to, mirror):
+        ax, ay, bx, by = fr
+        cx, cy, dx, dy = to
+        self.L0, self.L1 = math.hypot(bx - ax, by - ay), math.hypot(dx - cx, dy - cy)
+        if self.L0 == 0 or self.L1 == 0:
+            sys.exit("site: a frame's two points coincide")
+        self.a, self.c = (ax, ay), (cx, cy)
+        self.u = ((bx - ax) / self.L0, (by - ay) / self.L0)
+        self.v = ((dx - cx) / self.L1, (dy - cy) / self.L1)
+        self.sg = -1.0 if mirror else 1.0
+
+    def vec(self, x, y):
+        (ux, uy), (vx, vy) = self.u, self.v
+        s, t = x * ux + y * uy, (-x * uy + y * ux) * self.sg
+        return s * vx - t * vy, s * vy + t * vx
+
+    def point(self, x, y):
+        dx, dy = self.vec(x - self.a[0], y - self.a[1])
+        return self.c[0] + dx, self.c[1] + dy
+
+    def inverse_linear(self):
+        """Old (x, y) as a linear function of new (x, y): ((axx, axy, ax0), (ayx, ayy, ay0))."""
+        # new = c + R (old - a): R's columns are images of the unit vectors; old = a + R^-1 (new - c),
+        # and R is orthogonal (a rotation, or a reflection), so R^-1 = R^T.
+        r1, r2 = self.vec(1, 0), self.vec(0, 1)
+        cx, cy = self.c
+        axx, axy = r1[0], r1[1]
+        ayx, ayy = r2[0], r2[1]
+        return ((axx, axy, self.a[0] - axx * cx - axy * cy), (ayx, ayy, self.a[1] - ayx * cx - ayy * cy))
+
+    def facing_deg(self, f):
+        """A scenario facing (degrees counter-clockwise from east) carried."""
+        dx, dy = self.vec(math.cos(math.radians(f)), math.sin(math.radians(f)))
+        return math.degrees(math.atan2(dy, dx))
+
+
+def g6(v):
+    r = round(v, 1)
+    return str(int(r)) if r == int(r) else f"{r:.1f}"
+
+
+def carry_text(text, rig, facings_to_degrees, notes):
+    m = mask_comments_strings(text)
+    edits = []  # (start, end, replacement)
+
+    def lineno(i):
+        return text.count("\n", 0, i) + 1
+
+    # [points] entries: any `name = [x, y]` between the [points] header and the next header
+    for h in re.finditer(r"(?m)^\s*\[points\]\s*$", m):
+        end = re.compile(r"(?m)^\s*\[").search(m, h.end())
+        seg_end = end.start() if end else len(m)
+        for e in re.finditer(r"(?m)^\s*[A-Za-z0-9_\"'-]+\s*=\s*\[\s*(" + NUM + r")\s*,\s*(" + NUM + r")\s*\]", m[h.end():seg_end]):
+            s0 = h.end() + e.start(1)
+            s1 = h.end() + e.end(2)
+            x, y = rig.point(float(e.group(1)), float(e.group(2)))
+            edits.append((s0, s1, f"{g6(x)}, {g6(y)}"))
+    # point keys anywhere
+    keys = "|".join(POINT_KEYS)
+    for e in re.finditer(r"(?<![A-Za-z0-9_])(" + keys + r")\s*=\s*", m):
+        i = e.end()
+        if m.startswith("[[", i) or (m.startswith("[", i) and re.match(r"\[\s*\[", m[i:])):
+            j = m.find("]]", i)
+            j = j if j >= 0 else len(m)
+            inner = m[i:j + 2]
+            for p in re.finditer(r"\[\s*(" + NUM + r")\s*,\s*(" + NUM + r")\s*\]", inner):
+                x, y = rig.point(float(p.group(1)), float(p.group(2)))
+                edits.append((i + p.start(1), i + p.end(2), f"{g6(x)}, {g6(y)}"))
+        else:
+            p = re.compile(r"\[\s*(" + NUM + r")\s*,\s*(" + NUM + r")\s*\]").match(m, i)
+            if p:
+                x, y = rig.point(float(p.group(1)), float(p.group(2)))
+                edits.append((p.start(1), p.end(2), f"{g6(x)}, {g6(y)}"))
+    # wind: a vector, rotated only
+    for e in re.finditer(r"(?<![A-Za-z0-9_])wind\s*=\s*\[\s*(" + NUM + r")\s*,\s*(" + NUM + r")\s*\]", m):
+        x, y = rig.vec(float(e.group(1)), float(e.group(2)))
+        edits.append((e.start(1), e.end(2), f"{g6(x)}, {g6(y)}"))
+    # facings
+    for e in re.finditer(r"(?<![A-Za-z0-9_])facing\s*=\s*", m):
+        i = e.end()
+        num = re.compile(NUM).match(m, i)
+        rad = re.compile(r"\{\s*rad\s*=\s*(" + NUM + r")\s*\}").match(m, i)
+        if num:
+            f = rig.facing_deg(float(num.group(0)))
+            edits.append((num.start(), num.end(), g6(f)))
+        elif rad:
+            f = math.radians(rig.facing_deg(math.degrees(float(rad.group(1)))))
+            edits.append((rad.start(1), rad.end(1), f"{f:.4f}"))
+        elif text[i] == '"':
+            name = text[i + 1:text.find('"', i + 1)]
+            base = {"east": 0.0, "north": 90.0, "west": 180.0, "south": -90.0}.get(name)
+            if base is None:
+                continue
+            f = rig.facing_deg(base)
+            if facings_to_degrees:
+                edits.append((i, text.find('"', i + 1) + 1, g6(f)))
+                notes.append(f"line {lineno(i)}: facing \"{name}\" replaced by {g6(f)} (degrees from east)")
+            else:
+                notes.append(f"line {lineno(i)}: facing \"{name}\" is a compass name: after the carry it means {g6(f)} deg (--facings-to-degrees writes that)")
+    # formulas: x and y replaced by the inverse map
+    (axx, axy, ax0), (ayx, ayy, ay0) = rig.inverse_linear()
+    xs = f"({axx:.9g} * x + {axy:.9g} * y + {ax0:.9g})"
+    ys = f"({ayx:.9g} * x + {ayy:.9g} * y + {ay0:.9g})"
+    for e in re.finditer(r"(?<![A-Za-z0-9_])(where|height)\s*=\s*\"", m):
+        i = e.end()
+        j = text.find('"', i)
+        f = text[i:j]
+        g2 = re.sub(r"(?<![A-Za-z0-9_])[xy](?![A-Za-z0-9_])", lambda t: "X_" if t.group(0) == "x" else "Y_", f)
+        g2 = g2.replace("X_", xs.replace("x", "\0").replace("y", "\1")).replace("Y_", ys.replace("x", "\0").replace("y", "\1"))
+        g2 = g2.replace("\0", "x").replace("\1", "y")
+        if g2 != f:
+            edits.append((i, j, g2))
+            notes.append(f"line {lineno(i)}: {e.group(1)} formula rewritten in the new frame (exact; simplify by hand if you like)")
+    for e in re.finditer(r"(?<![A-Za-z0-9_])(" + "|".join(FLAG_KEYS) + r")\s*=", m):
+        k = e.group(1)
+        why = {"size_m": "the map's size: set it to cover the carried points (their span is printed above)",
+               "north_deg": "the sun's north: in the new frame it is the new map's bearing of true north",
+               "zigzag": "a zig-zag runs along x: rewrite it as a trace",
+               "ports": "ports name a line x = or y =: redo them in the new frame"}.get(k, "a line of x or y: redo it in the new frame")
+        notes.append(f"line {lineno(e.start())}: {k}: {why}")
+    if rig.sg < 0:
+        for e in re.finditer(r"(?<![A-Za-z0-9_])crossing\s*=", m):
+            notes.append(f"line {lineno(e.start())}: crossing: mirrored, its counted side (left of from->to) is now the other side: swap from and to")
+    edits.sort()
+    for k in range(1, len(edits)):
+        if edits[k][0] < edits[k - 1][1]:
+            sys.exit(f"site: overlapping rewrites at line {lineno(edits[k][0])}: carry by hand there")
+    out, last = [], 0
+    pts = []
+    for s0, s1, rep in edits:
+        out.append(text[last:s0])
+        out.append(rep)
+        last = s1
+        if re.fullmatch(NUM + ", " + NUM, rep):
+            pts.append(tuple(float(v) for v in rep.split(", ")))
+    out.append(text[last:])
+    return "".join(out), len(edits), pts
+
+
+def cmd_carry(a):
+    try:
+        text = open(a.old, encoding="utf-8").read()
+    except OSError as e:
+        sys.exit(f"site: {e}")
+    rig = Rigid(a.from_frame, a.to_frame, a.mirror)
+    notes = []
+    new, n, pts = carry_text(text, rig, a.facings_to_degrees, notes)
+    with open(a.new, "w", encoding="utf-8") as f:
+        f.write(new)
+    rot = math.degrees(math.atan2(rig.v[1], rig.v[0]) - math.atan2(rig.u[1], rig.u[0])) % 360
+    print(f"carried {a.old} -> {a.new}: {n} rewrites; rotation {rot:.1f} deg counter-clockwise{', mirrored' if a.mirror else ''}")
+    if abs(rig.L0 - rig.L1) > 0.02 * rig.L0:
+        print(f"note: the frames' segments are {rig.L0:.0f} m and {rig.L1:.0f} m long: the map is rigid, lengths are kept; points past the first are not stretched to fit")
+    if pts:
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        print(f"carried points span x {min(xs):.0f}..{max(xs):.0f}, y {min(ys):.0f}..{max(ys):.0f}: the map (size_m, and its height_file's window) must cover them")
+        if min(xs) < 0 or min(ys) < 0:
+            print("WARNING: some points have negative coordinates: every point must lie on the map (0..size_m)")
+    grouped = {}
+    for s in notes:
+        ln, msg = s.split(": ", 1)
+        grouped.setdefault(msg, []).append(ln.split()[1])
+    for msg, lines in grouped.items():
+        more = f" (and {len(lines) - 6} more)" if len(lines) > 6 else ""
+        print(f"check: line{'s' if len(lines) > 1 else ''} {', '.join(lines[:6])}{more}: {msg}")
+
+
+# ---------------------------------------------------------------------------------------------
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="site", description=__doc__.split("\n")[0], epilog=__doc__.split("\n", 2)[2],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("terrain", help="elevation TOML (docs/11 §3.1), or `carry` for the carry subcommand")
+    ap.add_argument("rest", nargs=argparse.REMAINDER)
+    a0 = ap.parse_args()
+    if a0.terrain == "carry":
+        sp = argparse.ArgumentParser(prog="site carry")
+        sp.add_argument("old")
+        sp.add_argument("new")
+        sp.add_argument("--from-frame", required=True, type=frame, help="X0,Y0,X1,Y1 in the old map")
+        sp.add_argument("--to-frame", required=True, type=frame, help="X0,Y0,X1,Y1 in the new map")
+        sp.add_argument("--mirror", action="store_true", help="flip the side to the left of the frame's segment")
+        sp.add_argument("--facings-to-degrees", action="store_true", help="replace compass-named facings by degrees")
+        cmd_carry(sp.parse_args(a0.rest))
+        return
+    if not a0.rest:
+        ap.error("name a subcommand: profile, sees, crest, dead-ground (or: site carry ...)")
+    sub, rest = a0.rest[0], a0.rest[1:]
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--png", help="PNG to write")
+    common.add_argument("--eye", type=float, default=2.5, help="eye above the ground, m (default 2.5: a tank commander's)")
+    common.add_argument("--target", type=float, default=1.5, help="target above the ground, m")
+    sector = argparse.ArgumentParser(add_help=False)
+    sector.add_argument("--fan", type=float, default=60.0, help="sector width, degrees (default 60)")
+    sector.add_argument("--from", dest="r0", type=float, default=200.0, help="nearest range counted, m")
+    sector.add_argument("--to", dest="r1", type=float, default=3000.0, help="farthest range counted, m")
+    if sub == "profile":
+        sp = argparse.ArgumentParser(prog="site TERRAIN profile", parents=[common])
+        sp.add_argument("p0", type=pt)
+        sp.add_argument("p1", type=pt)
+        sp.add_argument("--step", type=float, help="sample spacing, m (default half a cell)")
+        a = sp.parse_args(rest)
+        cmd = cmd_profile
+    elif sub == "sees":
+        sp = argparse.ArgumentParser(prog="site TERRAIN sees", parents=[common, sector])
+        sp.add_argument("p", type=pt)
+        sp.add_argument("--toward", type=float, required=True, help="map bearing of the sector's centre")
+        a = sp.parse_args(rest)
+        cmd = cmd_sees
+    elif sub == "crest":
+        sp = argparse.ArgumentParser(prog="site TERRAIN crest", parents=[common, sector])
+        sp.add_argument("p0", type=pt)
+        sp.add_argument("p1", type=pt)
+        sp.add_argument("--toward", type=float, required=True, help="map bearing of the ground to be seen")
+        sp.add_argument("--every", type=float, default=100.0, help="station spacing along the line, m")
+        sp.add_argument("--band", type=float, default=300.0, help="search +- this along --toward, m")
+        sp.add_argument("--keep", type=float, default=0.85, help="share of the best score the rearmost spot needs")
+        sp.add_argument("--at", type=pt, nargs="*", default=[], help="positions to site (X,Y ...)")
+        sp.set_defaults(target=2.0)
+        a = sp.parse_args(rest)
+        cmd = cmd_crest
+    elif sub == "dead-ground":
+        sp = argparse.ArgumentParser(prog="site TERRAIN dead-ground", parents=[common])
+        sp.add_argument("p", type=pt)
+        sp.add_argument("--facing", type=float, required=True, help="map bearing the point faces")
+        sp.add_argument("--max", type=float, default=450.0, help="farthest back, m (tank doctrine shelled_back_m)")
+        sp.add_argument("--step", type=float, help="sight sample spacing, m (default half a cell; rb: half the map's cell)")
+        sp.set_defaults(target=3.0)
+        a = sp.parse_args(rest)
+        cmd = cmd_dead_ground
+    else:
+        ap.error(f"unknown subcommand {sub!r}: profile, sees, crest, dead-ground, or `site carry`")
+    g = Ground(a0.terrain)
+    for name in ("p", "p0", "p1"):
+        p = getattr(a, name, None)
+        if p and not g.inside(*p):
+            sys.exit(f"site: {p[0]:g},{p[1]:g} is off the elevation file (x {g.ox:g}..{g.ox + g.w:g}, y {g.oy:g}..{g.oy + g.d:g})")
+    cmd(g, a)
+
+
+def frame(s):
+    try:
+        v = [float(t) for t in s.split(",")]
+        if len(v) != 4:
+            raise ValueError
+        return v
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{s!r}: expected X0,Y0,X1,Y1")
+
+
+if __name__ == "__main__":
+    main()
