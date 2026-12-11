@@ -207,3 +207,21 @@ material).
   1863 era's look (it was drawn as Napoleonic) and hoplite sprites. Not possible yet: the sun
   moving through a replay (the export gives its direction at t = 0 only; `meta.sun` needs the
   scenario's lat, lon, date, time, utc offset, north).
+- **16:30, I1 done in 70 minutes** (`03e6c17`, `2dde33b`; docs/31). The three assault misses
+  share a cause: the attack is lost at 1-8 m against men below cover whom the attackers do not
+  see, with the usual answers blocked. Brécourt: the team files through a 4 m gate into a bay,
+  masks its own fire, may not grenade at 6-8 m, and is shot down in 20 s by one MP 40. Omaha:
+  the support position stays 310 m below the crest and falls silent; bounds point into the
+  minefields and are turned back to where the man lies, so he stands and drops every 8 s for
+  ten minutes. The 1916 raid: only the lead pair threw (2 bombs each of 48 in the squad).
+  Kept: the throwers behind the lead pair throw (SS 107, SS 143, FM 21-100; row I11, general;
+  every 1944 scenario identical, raid-1916 losses 0.44 -> 0.42). Tried and dropped: covering
+  fire by the half that is down (it brought men up on a knee in the open; row I12, queued).
+  None of the three battles is fixed.
+- **16:35, I2 started** on I1's list as general mechanisms: a bound that follows a route and
+  is not begun when it goes nowhere; the base of fire displaced forward (FM 7-10); the entry
+  (bomb from outside the cut, spread along the lip, in on the burst); covering fire from a
+  covered fire position; the 1-3 m duel round a traverse. **G2 started 16:30**: the existing
+  battles on the real ground beside the authored ones (Little Round Top, Kommerscheidt,
+  Brécourt), nothing else changed: a held-out test of the rules. Nine agents in flight: A2, E2,
+  E3, E6, G2, I2, M1, R1 (and the coordinator's build-profile check).
