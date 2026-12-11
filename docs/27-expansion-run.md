@@ -689,3 +689,11 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   worker before the swap (a `--pack` run equal to the local one; `fingerprint --vs`:
   identical); the daemon restarted and adopted its seven running jobs. This reverses the
   20:55 refusal: the pools were not equally full.
+- **Started 21:12: I4** infantry: the three failing clearing-drill tests; a section that
+  cannot advance says so and the attack stops or changes (from what it perceives, not a loss
+  share); the base of fire that does not suppress (Brécourt's two M1919s); the sourced
+  opening ranges again; the dawn patrol's break-up. **E8** Darwin Hill at Goose Green 1982 and
+  **E9** Rorke's Drift 1879, each a new pack on a base, from data only, the claim record
+  (bands marked held-out) committed before the first run; both held-out tests of today's
+  rules (when attacks stop; contact, walls, fire against a rush). Eleven agents in flight:
+  A3, D2, E8, E9, I4, K3, N1, P2, R1, S1, T1.
