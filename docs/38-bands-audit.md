@@ -837,3 +837,279 @@ writes, in `crates/sim/src/stats.rs` `summarise`.
 The metrics read only run summaries and the bands are data; checked once: `rb fingerprint --vs`
 the parent's binary (bd3a5eb) for 94424fa, cqb-duel-open and hedgerow, seeds 1-3, 300 s, state
 mode: **IDENTICAL: 6 of 6 runs** (queue job 5032).
+
+## 13. Event-reading measures: a band for any battle from TOML (agent T2, 2026-12-11)
+
+**The honest score.** Of the bands the panel ran, with roles as the files state them after §13.7
+(`tools/panel rescore`): **held-out 8 of 9 met, fitted 29 of 38, unstated 12 of 13** (the 223d1aa
+baseline of 1944, 1916 and 1973: held-out 8 of 9, fitted 17 of 25, unstated 3 of 4; the Napoleonic
+panel b83a5ee: held-out 0 of 0, fitted 12 of 13, unstated 9 of 9). The held-out bands that panel
+reached are the easy ones (drill times, La Fière holds, the wire and mine drills, Kommerscheidt-real);
+the hard held-out set is T1's (§12.4, 94424fa, other runs): **3 of 11 met**, and on T1's panel file
+rescored now held-out 3 of 7, fitted 12 of 19. Read: fitted bands meet at about three in four;
+held-out bands that test anything new meet at about one in four. The 28 bands of the new
+encounters (1982, 1879, 1415: all held out) and the ones §13.4 makes readable are not in either
+panel yet.
+
+The brief: three builders today (Goose Green 1982, Rorke's Drift 1879, Agincourt 1415) left a
+third of their bands as comments because no metric could read them. This section adds a small
+set of general metrics that read the events and the men's places and states, so that the author
+of a new encounter writes such a band in TOML from arguments and never writes Rust.
+
+### 13.1 What a run now records (`rb_sim::stats::record`)
+
+`RunSummary::rec` (new, last field) holds, after every run:
+
+- **marks**: a compact copy of the events a band may ask about, built from the event log in
+  `summarise` (`record::record`): shot (with the weapon class, from `Stats::shot_class`, a byte
+  per `Event::Shot` pushed in `Stats::on_shot`; rounds; range to the aim point), hit on a man not
+  already down (shooter, victim, range, **cause**: bullet / shell / gun / explosive / blade / blunt
+  / burn, from the victim's wound at that instant and the burst it came with; own-side flag; the
+  shooter's class), a man's first wound (cause of his worst wound), casualty and death (one per
+  man; cause, class, shooter of the last hit), surrender, nerve change (to and from), a side's
+  first sight of each enemy man, gun round (round, platform), a gun or anti-tank round on an enemy
+  vehicle (perforated; target later knocked out; range target or gun), knock-out of a vehicle or
+  gun **with its time**, range targets and guns included (killing round, firer, range), burst
+  (area fire, a vehicle gun's round, anything else; the area fire's side), boarding, dismounting,
+  log notes (`Event::Note`; `Event::Reason` when the log is verbose), with the names the indices
+  stand for (units and their parents, platforms and their type, rounds, note texts);
+- **track**: every man's place (quarter metres) and state (nerve, casualty, taken, posture, able)
+  sampled by `record::Tracker` in `Experiment::run` (read only, at the end-check rate), every
+  max(2 s, limit/400, limit x men / 1.5 million): at most 400 samples and 1.5 million
+  man-samples, 5 bytes each (7.5 MB) per run. Drills and runs go through `Experiment::run`, so
+  they all have it.
+
+Memory: marks are 40 bytes each, one per shot burst, hit, wound, casualty, nerve change, first
+sight, gun round, burst and note: a run of a 1944 battle holds some thousands to tens of
+thousands (well under 2 MB); the track is capped at 7.5 MB a run. `rb validate` keeps every run
+of the pack until its bands are computed: at the panel's 4 runs a pack's largest scenarios add
+some tens of MB; a full 24-run validate of the Napoleonic pack could add a few hundred MB at worst
+(the cap binds on Hougoumont and Quatre Bras). Nothing else keeps summaries in bulk.
+
+Nothing in a run reads the record: `rb fingerprint-one` empties `rec` and `shot_class` before
+digesting the summary and cuts them (as `vehicles`, `eng`, `lived_s` before them), so old and
+new binaries compare: the proof is in §13.6.
+
+### 13.2 The metrics (`crates/harness/src/validate/events.rs`)
+
+A *selection* is the band's own keys or an inline table under `since`, `after`, `before`, `at`,
+`per`: `event` = shot, hit, wounded, casualty, killed, surrendered, pinned, shaken, routed,
+falling_back, steady, detected, gun_shot, vehicle_hit, perforated, knocked_out, burst, boarded,
+dismounted, note, contact (the first shot, gun round or hit on an enemy, either side), and any of
+`side` (attacker, defender, any: the side that does it, or to whom it happens), `class` (rifle,
+carbine, smg, lmg, gpmg, pistol, grenade, antitank, cannon), `cause` (bullet, shell, gun,
+explosive, blade, blunt, burn), `own` (own-side fire), `round`, `platform` (type names), `target`
+(range targets and guns), `lost` (a hit on a vehicle knocked out then or later), `infantry` (a
+round of an infantry weapon), `unit` (a unit and all under it; `name*` a prefix), `text` (notes),
+a place (`near` = point + `within_m`, or `area` = [x0, y0, x1, y1]), a window (`after`, `before`).
+A *point* is [x, y] in map metres, a `[points]` name of the scenario, or "objective". A *time* is
+seconds, "start", "end", a selection with `n` / `which = "last"` / `share_of_side`, or a derived
+time: `event = "condition"` (the first sample at which a side's or unit's men in a `state`, in a
+place, or `moved_m` from where they began, are `count_at_least` / `count_at_most` /
+`share_at_least` / `share_at_most`), `"stall_start"`, `"stall_end"` (an interval of at least
+`min_s` (120) after `after` (default: contact) in which the side's front (`front_q`, 0.1 of its
+able men's distances) got no more than `advance_m` (25) nearer `to` (a point or "enemy"); `stall`
+= "first" or "longest").
+
+| Family | Metric | Arguments | Value |
+|---|---|---|---|
+| (a) time | `event_time` | a selection; `n`, `which = "last"` or `share_of_side`; `since` (a time: the difference); `missing` = drop / end | s, mean over runs |
+| (a) time | `event_share` | as `event_time` | share of runs in which it happens |
+| (a) time | `stall_s` | the stall keys | length of the stall, s |
+| (b) count | `event_count` | a selection; `distinct`, `weight = "rounds"`; `per` = run / man / a selection (ratio of pooled counts); `peak_window_s` | mean |
+| (c) distance | `event_value` | a selection; `value` = range / gap_enemy / gap_own / time; `stat` = q (+`q`), first, mean, min, max | m (or s) |
+| (c) distance | `distance_m` | `side`, `unit`, `to`, `front_q`; `at` or `over` = min / max / mean in `after`..`before` | m |
+| (c) distance | `displacement_m` | `side`, `unit`, `after`, `window_s` (60), `toward`, `direction` = back / forward, `front_q` | m |
+| (d) state | `share_at` | `side`, `unit`, `state` (able, out, present, standing, kneeling, prone, steady, pinned, shaken, routed, falling_back, casualty, surrendered, any), a place, `moved_m`, `at` (default end) | share of the side's men |
+| (d) state | `units_lost` | `side`, `under`, `at`, `share` | lowest units whose men are all out |
+| (d) state | `side_broke` | `side`, `share` (0.5) | share of runs the side broke (outcome, or routed + taken share) |
+| (d) state | `outcome_share` | `outcome` = one or more of attacker_took_objective, defender_held, attacker_broken, defender_broken, time_limit, withdrew | share of runs |
+
+Each takes everything from the band; all pool over chunks of seeds (mean as sums, quantiles as
+observations), so `validate-quick` gives the full value. Unit tests: `record::tests` (marks from a
+hand-made event list: one sight per side and man, the class of each shot, a hit at a grenade's
+burst caused by it, the casualty and death taking the last hit's cause; the track's interval and
+interpolation) and `validate::events::tests` (each metric on a hand-made record of two attackers
+and two defenders: times, counts, values, distances, a stall, a recoil, shares, units lost).
+`attacker_breaks` reads only the close-order line log (it reads 0 in an open-order battle and
+cannot fail there: E8's note); its general form is `share_at` with `state = "routed"` or `"out"`,
+or `event_share` of a `condition` with `share_at_least`, or `outcome_share`. N1 found the
+same fault in close order: `defender_breaks` (validate/line.rs `def_breaks`, the line log's
+samples) reads 0 for drill-cavalry-square's "the square breaks" in runs whose outcome is
+DefenderBroken. **`side_broke`** (`side`, `share` 0.5) is the one general reading: a run counts
+when its outcome says the side broke or when at some sample `share` of its men were routed or
+taken, close or open order. The old two are left as they are (fitted bands read them: moving
+their values is the bands' owners' call); the bands that should move to `side_broke`:
+drill-cavalry-square "square breaks", quatre-bras-1815 "42nd breaks", goose-green "A Coy does not
+break", rorke-first-assaults both, agincourt-centre "French first division collapses".
+
+Words and reports: `event = "said"` selects messages sent, `text` matched against the summary
+comms writes (`"<channel> → <addressee>: <content>"`): N1's words of command (docs/41 §7: the
+`forward`, `charge`, `recoil` = 31, `retire` = 32 codes) and I4's checked section (docs/31 §8: the
+squad leader's reply Unable; going on again is the Advance shout) are countable this way: the
+number of attacks as `event_count` of the top officer's `forward` words (`unit` = the
+regiment's), the range of a charge as `event_value`, `event = "said"`, `text = "<charge>"`,
+`value = "gap_enemy"`, `stat = "first"`. The controllers' reason strings (`regiment: renews the
+assault`, `checked: down, returning fire, the advance stopped`) are `Event::Reason`, which the
+kernel logs only in verbose runs: `event = "note"` reads them only there; an always-logged event
+for "assault stalled" and "assault renewed" (I4, N1) would make the stall exact where the track's
+`stall_s` approximates it. Losses in a pursuit, once N1's `run_on_s` end rule exists (R1, the
+scenario reader: the key wanted is `[outcome] run_on_s`, seconds the run goes on after a side
+breaks): `event_count`, `event = "casualty"`, `side = "attacker"`, `after = { event =
+"condition", side = "attacker", state = "routed", share_at_least = 0.5 }`.
+
+### 13.3 To measure X, write this band
+
+| To measure | Write (besides scenario, label, lo, hi, source, grade, role) |
+|---|---|
+| time from contact to the attacker's collapse | `metric = "event_time"`, `event = "routed"`, `side = "attacker"`, `share_of_side = 0.5`, `since = { event = "contact" }` |
+| time from the first shot to the n-th casualty of a side | `metric = "event_time"`, `event = "casualty"`, `side = "defender"`, `n = 5`, `since = { event = "contact" }` |
+| a platform knocked out by a time; guns destroyed (targets included) | `metric = "event_share"`, `event = "knocked_out"`, `side = "defender"`, `target = true`, `n = 2`, `before = 5400` |
+| time between two kills | `metric = "event_time"`, `event = "knocked_out"`, `side = "attacker"`, `n = 2`, `since = { event = "knocked_out", side = "attacker" }` |
+| rounds of one gun type per kill | `metric = "event_count"`, `event = "gun_shot"`, `side = "attacker"`, `platform = "M1A1"`, `per = { event = "knocked_out", side = "defender", target = false }` |
+| hits needed per knock-out | `metric = "event_count"`, `event = "vehicle_hit"`, `side = "defender"`, `lost = true`, `per = { event = "knocked_out", side = "attacker" }` |
+| bazooka rounds per hit | `metric = "event_count"`, `event = "shot"`, `class = "antitank"`, `side = "defender"`, `weight = "rounds"`, `per = { event = "vehicle_hit", side = "defender", infantry = true }` |
+| share of a side's losses by cause (bullet, blade, shell, own fire) | `metric = "event_count"`, `event = "casualty"`, `side = "defender"`, `cause = "bullet"`, `per = { event = "casualty", side = "defender" }` (own fire: `own = true`) |
+| the opening range of a side | `metric = "event_value"`, `event = "shot"`, `side = "defender"`, `stat = "first"` |
+| a side's gun rounds by range | `metric = "event_value"`, `event = "gun_shot"`, `side = "attacker"`, `q = 0.5` |
+| gap to the enemy when a side halted | `metric = "distance_m"`, `side = "attacker"`, `at = { event = "stall_start", side = "attacker" }` |
+| how far an attack got | `metric = "distance_m"`, `side = "attacker"`, `to = "objective"`, `over = "min"`, `front_q = 0` |
+| the recoil of a line in the first minute of contact | `metric = "displacement_m"`, `side = "defender"`, `after = { event = "hit", cause = ["blade", "blunt"] }`, `window_s = 60` |
+| share of a side standing / routed / taken / inside an area at a time | `metric = "share_at"`, `side = "attacker"`, `state = "routed"`, `at = 1800` (+ `near`, `within_m`) |
+| who holds a named point at the end | `metric = "share_at"`, `side = "defender"`, `near = "crest"`, `within_m = 30` (and the attacker's) |
+| the time a line was held | `metric = "event_time"`, `event = "condition"`, `side = "defender"`, `near = "north_wall"`, `within_m = 10`, `count_at_most = 0`, `since = { event = "shot", side = "defender" }` |
+| the first man through a gap | `metric = "event_time"`, `event = "condition"`, `side = "attacker"`, `area = [x0, y0, x1, y1]` (beyond the gap), `count_at_least = 1` |
+| a reserve committed | `metric = "event_share"`, `event = "condition"`, `unit = "<reserve>"`, `moved_m = 100`, `share_at_least = 0.5` |
+| a company's own report (when doctrine logs it as a note) | `metric = "event_time"`, `event = "note"`, `text = "<words of the note>"` |
+
+What the scenario format lacks for these: polygons (an area is a rectangle or a circle round a
+point today: an L-shaped barricade or a trench line needs several bands or a polygon key; K3's
+docs/11 §7 already asks for polygons as data); a name for a line (distance to a line or trench:
+today a point); the force label as a unit name is used as written in the scenario (`unit` matches
+`Unit::name`). `[points]` names are read from the scenario's file in the pack.
+
+### 13.4 The 28 `new_metric` bands of `docs/panel/claims-next.toml` and three requests
+
+Readable now (the builder pastes the keys below in place of the proposed `metric`; ranges,
+sources and roles unchanged). "Missing" names the event and its owner.
+
+| # | Band | Readable now as | or missing (owner) |
+|---|---|---|---|
+| 1 | rorke-first-assaults `first_rush_check_m` 30-60 | `metric = "distance_m"`, `side = "attacker"`, `to = "south_wall"`, `at = { event = "stall_start", side = "attacker", to = "south_wall", stall = "first", min_s = 60, advance_m = 10 }` | — |
+| 2 | rorke-first-assaults `outer_line_held_s` 4500-7200 | `metric = "event_time"`, `event = "condition"`, `side = "defender"`, `near = "north_wall"`, `within_m = 10`, `count_at_most = 0`, `since = { event = "shot", side = "defender" }` (the place is the builder's: the stretch of the outer line given up for the biscuit boxes) | — |
+| 3 | rorke-first-assaults `hospital_lost_share` 0.6-1 | `metric = "event_share"`, `event = "condition"`, `side = "defender"`, `near = "hospital"`, `within_m = 10`, `state = "able"`, `count_at_most = 0`, `after = 60`, `before = 9000` (a `hospital` entry in `[points]` is needed) | — |
+| 4 | rorke-defence `attacker_killed` 350-600 | `metric = "side_count"`, `side = "attacker"`, `what = "killed"` (T1) | — |
+| 5 | rorke-defence `killed_ratio_attacker_per_defender` 15-40 | `metric = "event_count"`, `event = "killed"`, `side = "attacker"`, `per = { event = "killed", side = "defender" }` | — |
+| 6 | rorke-defence `defender_kw_share_bullet` 0.4-0.75 | `metric = "event_count"`, `event = "wounded"`, `side = "defender"`, `cause = "bullet"`, `per = { event = "wounded", side = "defender" }` | — |
+| 7 | agincourt-centre `attacker_break_s` 1800-10800 | `metric = "event_time"`, `event = "routed"`, `side = "attacker"`, `share_of_side = 0.5`, `since = { event = "hit", cause = ["blade", "blunt"] }` | — |
+| 8 | agincourt-centre `defender_recoil_m` 1.5-4.5 | `metric = "displacement_m"`, `side = "defender"`, `after = { event = "hit", cause = ["blade", "blunt"] }`, `window_s = 60` (track sampled every ~6 s at a 2,400 s limit: a recoil shorter than a sample is not seen) | — |
+| 9 | agincourt-centre `heap_max_height_m` 1.5-2.5 | — | the model piles no bodies: a body as an obstacle with height (rb-core / N1); nothing to record until then |
+| 10 | agincourt-centre `attacker_strikers_rank_max` 2-3 | in metres, not ranks: `metric = "event_value"`, `event = "hit"`, `side = "attacker"`, `cause = ["blade", "blunt"]`, `value = "gap_enemy"`, `q = 0.95` (the striker's distance to the nearest enemy; a band in ranks needs the rank) | the striker's rank in his file: a `rank` field on the blow (N1, the close-order kernel `musket.rs` l. 205-208, where the blade `Hit` is pushed) |
+| 11 | haukila-night-cut `assault_duration_s` 3600-10800 | `metric = "event_time"`, `event = "condition"`, `side = "attacker"`, `area = [road segment]`, `share_at_least = 0.5`, `since = { event = "contact" }` (pack 1940 not built) | — |
+| 12 | haukila-night-cut `defender_gun_rounds` 0-3 | `metric = "event_count"`, `event = "gun_shot"`, `side = "defender"` | — |
+| 13 | haukila-night-cut `reserve_committed_share` 0-0.3 | `metric = "event_share"`, `event = "condition"`, `side = "attacker"`, `unit = "<reserve company>"`, `moved_m = 100`, `share_at_least = 0.5` | — |
+| 14 | haukila-roadblock-armour `vehicles_lost_within_s` 600-1800 | `metric = "event_time"`, `event = "knocked_out"`, `side = "attacker"`, `target = false`, `which = "last"`, `since = { event = "gun_shot", side = "defender" }` | — |
+| 15 | waal-crossing-first-wave `boats_lost_share` 0.35-0.6 | if boats are platforms: `metric = "event_count"`, `event = "knocked_out"`, `side = "attacker"`, `platform = "<boat>"`, band restated as boats (9-16 of 26) | water and boats (no owner yet; P2 if boats are platforms) |
+| 16 | waal-crossing-first-wave `crossing_minutes` 8-25 | — | a landing event per boat (`PlatformState "landed"`), with the boat as a platform: then `event_time` of `note`/state since `boarded` (P2) |
+| 17 | waal-crossing-bridges `boat_trips_afternoon` 5-6 | — | as 16: a count of landings (P2) |
+| 18 | goose-green-darwin-hill `attack_stall_s` 3600-10800 | `metric = "stall_s"`, `side = "attacker"`, `to = "enemy"`, `advance_m = 25`, `min_s = 600` (from the track); or, when the company's stall and restart are logged as notes (I4: the "checked" state; today the company's "stalled" is a controller reason, logged only in verbose runs), `metric = "event_time"`, `event = "note"`, `text = "<restart>"`, `since = { event = "note", text = "<stalled>" }` | an always-logged event when a company judges its assault stalled and when it starts another (I4 / N1) |
+| 19 | goose-green-darwin-hill `halt_gap_m` 90-500 | `metric = "distance_m"`, `side = "attacker"`, `to = "enemy"`, `over = "mean"`, `after = { event = "stall_start", side = "attacker", min_s = 600 }`, `before = { event = "stall_end", side = "attacker", min_s = 600 }` | — |
+| 20 | goose-green-darwin-hill `restart_to_surrender_s` 300-1800 | `metric = "event_time"`, `event = "surrendered"`, `side = "defender"`, `after = { event = "stall_end", side = "attacker", min_s = 600 }`, `since = { event = "stall_end", side = "attacker", min_s = 600 }` | — |
+| 21 | goose-green-darwin-hill `lead_rush_trenches_taken` 4-9 | `metric = "units_lost"`, `side = "defender"`, `at = { event = "stall_start", side = "attacker", stall = "first", min_s = 600 }` (counts the lowest defending units all out: right when each trench is a unit, as E8 laid them out per trench or not) | a trench as a named position (I4) if trenches are not units |
+| 22 | goose-green-darwin-hill `attacker_mortar_dry_share` 0.5-1 | — | an `Event::OutOfAmmunition { t, who, weapon }` when a weapon's last round is drawn (kernel fire path, `kernel.rs` near the `w.loaded -= rounds` of `fire`, N1; mortars as area fire: the fire's rounds left, F1) |
+| 23 | long-tan-real `share_attacker_incap_by_indirect` 0.3-0.7 | `metric = "event_count"`, `event = "casualty"`, `side = "attacker"`, `cause = "shell"`, `per = { event = "casualty", side = "attacker" }` (pack 1966 not built) | — |
+| 24 | long-tan-real `call_to_first_round_s` 60-420 | — | F1's call event (docs/47): then `metric = "event_time"`, `event = "burst"`, `cause = "shell"`, `side = "defender"`, `since = { event = "fire_called" }` once `record.rs` maps the call to a mark (a `Kind` and five lines) |
+| 25 | long-tan-real `indirect_rounds_fired` 2000-3300 | `metric = "event_count"`, `event = "burst"`, `cause = "shell"`, `side = "defender"` | — |
+| 26 | long-tan-real `indirect_closest_own_m` 30-150 | `metric = "event_value"`, `event = "burst"`, `cause = "shell"`, `side = "defender"`, `value = "gap_own"`, `stat = "min"` (the fall of shot; the band's aim point needs F1's call event) | — |
+| 27 | long-tan-real `defender_incapacitated_by_own_indirect` 0-3 | `metric = "event_count"`, `event = "casualty"`, `side = "defender"`, `cause = "shell"`, `own = true` | — |
+| 28 | long-tan-real `indirect_peak_rounds_per_min` 70-145 | `metric = "event_count"`, `event = "burst"`, `cause = "shell"`, `side = "defender"`, `peak_window_s = 60` | — |
+| G3 | brecourt-real: two or more guns destroyed by 90 min | `metric = "event_share"`, `event = "knocked_out"`, `side = "defender"`, `target = true`, `n = 2`, `before = 5400` (or `platform = "leFH 18"`) | — |
+| I3 | omaha-dog-white, drill-mine-lane: the first man through the gap | `metric = "event_time"`, `event = "condition"`, `side = "attacker"`, `area = [the ground beyond the gap]`, `count_at_least = 1` | a crossing event per man in the engineering summary would be exact (I3's files); the track is good to its sample interval |
+| I3 | Omaha: number of waves | — | an event when a body or section is ordered forward again (N1 formed bodies, I4 sections): then `event_count`, `event = "note"`, `text = ...` |
+
+So 22 of the 28 and two of the three requests are readable today; missing: bodies as heaps, the
+striker's rank (N1), boats and landings (P2 / water), ammunition exhausted (N1, F1), the call for
+fire (F1), waves (N1 / I4). The other quantities of §12.5: 73 Easting main-gun rounds per kill
+(`gun_shot` with `platform`, `per` knocked out), Iraqi tank rounds only (`platform = "T-72M1"`),
+Singling's bazooka rounds per hit (`class = "antitank"`), hits to knock out a tank (`lost = true`),
+La Fière's 30 s between kills, Kommerscheidt's gun ranges by side, Little Round Top's charge gap
+(`distance_m` at the defender's first blade hit), Brécourt-real's guns: all readable. Still
+missing: Marsh Creek's report at Gamble (a mark for `MsgReceived` by a named receiver: record.rs,
+mine, not built: the scenario lacks the first shot anyway), Little Round Top's waves (N1), Quatre
+Bras' identification (O1: an identification event), the wound region by weapon class (a region on
+the wound mark: record.rs, mine, not built).
+
+### 13.5 Cost
+
+`rb validate` (and `--only`) runs each scenario once per seed and computes every band of it from
+those runs (`validate::run`: `batch_many` once, then each band's metric over the same
+summaries): a scenario with ten bands costs one run per seed, as with one. T1 ran out of CPU on
+the `-real` copies because they are separate scenarios with their own runs, not because of band
+count. 
+
+The held-out set as the files now state it (§13.7), 4 seeds, CPU-minutes per pack, from the
+panels' per-scenario CPU (c7f1270, 223d1aa, b83a5ee, T1's) and, for scenarios no panel ran, the
+smallest wall x cpus per run of a queue job (an upper bound: those ran on a loaded machine):
+
+| Pack | Scenarios with held-out bands (held-out bands) | CPU-min, 4 seeds |
+|---|---|---:|
+| 1944 | la-fiere 2, kommerscheidt 1, kommerscheidt-real 4, lanzerath 1, lanzerath-real 1, brecourt 1, singling 1, omaha 2, five engineering drills 5 | 25 |
+| 1916 | flers-d1-1916 4, drill-wire-shelling 2 | 1 |
+| 1973 | valley-of-tears 1, valley-of-tears-crisis 6 | 13 |
+| 1863 | little-round-top-1863 3, -real 9 | 43 |
+| 1991 | eagle-troop-73-easting 5 | 14 |
+| 1982 | goose-green-darwin-hill 8 | 30 |
+| 1415 | agincourt-centre 9 | 11 |
+| 1879 | rorke-first-assaults 4 | not measured |
+| napoleonic | drill-cavalry-line 1, quatre-bras-1815 1, quatre-bras-1815-69th 1 | 124 |
+
+About 260 CPU-minutes for all, of which the Napoleonic three are 124 for three bands: without
+them about 140. The cheapest way to more held-out evidence per CPU-minute is the bands §13.4 makes
+readable on battles already run (no new scenario, the same runs), not new copies of a battle.
+
+### 13.6 No simulation change, checked
+
+`rb fingerprint --vs` the parent's binary (89ddc30) for 796f40c, cqb-duel-open, hedgerow and
+la-fiere, seeds 1-3, 300 s, state mode: **IDENTICAL: 9 of 9 runs** (queue job 5488, on the pool).
+The record is read only and cut from the digest; nothing else in a run changed.
+
+One validate of a small battle with a scratch band per family (a copy of the 1944 pack with
+nine bands added, not committed; `validate --pack DIR --only la-fiere --runs 2`, job 5489, 58 s
+wall, peak 35 MB): first German tank knocked out at 161 s; the second **5.9 s** after the first
+(Dolan: "within about 30 seconds"); US rounds striking a tank per tank lost 1.83; US casualties
+to bullets 0.88 of all; the US opening range 446 m (by the first shot: the band T1 wrote for the
+first round on a tank still reads 190 m against 25-60); the Germans' nearest approach to the
+objective 69 m; German share able at the end 0.80; the Germans broke in 0 of 2 runs; their longest
+stall 262 s. Each family gives a number on a real run.
+
+### 13.7 Roles for the bands T1 left unstated
+
+The evidence (git history of each band and of the parameters the ledger ties to its battle, the
+battle's docs, docs/28) was gathered by a reading sub-agent under the rules of the brief and
+spot-checked (8ea0876). A band is `fitted` when a commit or doc presents a parameter or scenario
+change, kept or tried and dropped, as an answer to that band's value or miss (including "weak"
+cases: the miss prompted the fix though the fix's stated reason is behaviour or a source);
+`held_out` when it was committed with or before its scenario, frozen before the first run, and no
+later text cites it; left unstated when the battle had changes built on it but no text names the
+band. Ranges, sources and metrics untouched.
+
+**Marked: 35 fitted, 30 held-out; 30 left unstated** (of 95: 1944 57 in HEAD order, 1916 9,
+napoleonic 9 + cavalry 13, 1863 6, 1973 6, 1991 2).
+
+| Pack | fitted | held_out | unstated |
+|---|---|---|---|
+| 1944 | killed/hit bullet and fragment (AIS rows moved on purpose, docs/17 §3-4); survivor thorax share (a row tried against it, docs/17 §4); hits under 183 and 274 m, Ph ratios, rounds per hit (COMBAT_UNAIMED "calibrated to docs/03 rows 6, 7 and 18", 8fb0b14); Lanzerath both (docs/10 step 4, 4da3b0e, 398b48e; 780dcbf); Brécourt all four (ledger N8 "set for Brécourt's German nerve"; docs/31); Singling all seven (docs/13 names it the fit battle; docs/14 §7; ledger T3b, T9c; docs/23 §4); La Fière tanks lost (e067187 -> 1549f87); wire-cutters crossed share (lo 0.8 -> 0.6 after the model's 0.71: 8ea0876, **suspect**); mine-lane casualties (8ea0876, 476f0ad, ef889b0); Omaha crossed time and losses (8ea0876, 4aa96e7, docs/20 §9) | Kommerscheidt-real three (frozen f15d384, "nothing tuned"); La Fière holds (c5c379a, never cited); Bangalore and cutters gap times, mine-lane lane time, blunder casualties (1d505b8, never cited); Omaha gap and mine casualties | survivor lower limb, upper limb, head, abdomen shares; Lanzerath-real two (rules I18-I22 built on its seed 1, no band cited); Kommerscheidt three (scenario rewritten after the first build, run limit 30 -> 60 min: reasons stated as source and physique); Brécourt-real five (rule I26 built on its seed 1, kept with a table of two bands gained, not cited as the reason) |
+| 1916 | raid back out (docs/10 step 3; docs/23 §2; docs/31); raider loss share (docs/31 §1.3, §4, §6) | wire-shelling lanes and crossing (1d505b8; the range was moved from sources away from the model); Flers four (frozen 9a999ee; ledger V5, MK2 "not fitted") | raid prisoners (in docs/10's tuning set, never named) |
+| napoleonic | Hougoumont-wall K+W (a hedge-opacity experiment tried against the miss, docs/07 §11.8); cavalry: square forming time, square breaks, ridden down (square), ridden down (line), the 69th's colour (4af8a11, the order added after "0.12 against 0.3-1.0"), the 69th ridden down (docs/22 §6, §8) | — | Hougoumont five and -wall three (layout fixed before any band, but mechanisms of docs/07 §11.8-11.10 built on it with before/after band tables); cavalry: square peak share, horses killed, line K+W, Quatre Bras three (ledger N6 tuned on Quatre Bras qualitatively, no band named), the 69th K+W |
+| 1863 | — | Little Round Top -real six (frozen f15d384; 1ff352d kept C1 on the original's result although -real did better) | — |
+| 1973 | — | Valley of Tears crisis six (frozen 8fd89b0; 1e60ada "nothing in the layout was changed after the runs"; one range widened from a source after the first run, no status change) | — |
+| 1991 | — | 73 Easting US lost and goes through (frozen 3640311; re-laid from primary reports with a new frozen claim record, 495f7fb) | — |
+
+Bands that look wrong (listed, not changed): 1944 wire-cutters crossed share (lo moved 0.8 -> 0.6
+right after the model gave 0.71: a band moved to the model); Singling crew hit per vehicle lost
+(B1 moved it 0.4-2 -> 1.5-3.5 from Small Unit Actions, 2.4; the new range covers the model's
+2.4-2.8 that had missed: worth a second look); 1944 hits-under bands measure another quantity
+(ORO's share of effective fire, B1); 1916 wire-shelling: the texts support 0-1 lanes, the band is
+0-10 (B2); the -real copies' bands (Lanzerath, Brécourt) were fitted on their originals, so their
+"unstated" is generous and a "held-out" there would be only in the sense that the copy was frozen
+before its first run.
