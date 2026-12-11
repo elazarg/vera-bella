@@ -1082,3 +1082,102 @@ the screen firing past the flanks of its own columns (no friendly-fire check bey
 `friend_between` for heard marks); a light company dressed 77 m from the enemy in this file
 (`screen_m` 80 m from the columns' start at 150 m from the wood), so the screen's first halt is
 where it is dressed.
+
+### 11.10 The Nassauers' own skirmish order, succession of command, the French square (December 2026)
+
+Follow-ups of §11.9 (its open issues), each a mechanism with its sources; nothing tuned.
+
+**1. An allied army with a doctrine of its own** (rb-data `org::Army::side`, rb-sim
+`pack::Era::allies`, rb-core `Unit::army`). Until now a doctrine was chosen by side: every man of
+Wellington's side followed Dundas, so the Nassauers in the wood, drilled on the French model
+(three ranks; formerly of the Rheinbund), stood in line two deep under the British drill (§11.2
+named the misfit). An `[army.<id>]` may now name `side = "<army of pack.toml sides>"`: it fights
+on that side with its own doctrine and signal plan. A formed (or mounted) body's `army` chooses
+its units' `army` index and so its men's controllers (`default_controllers`); 0, the side's own
+army, everywhere else, so no other scenario changes (the 1944 text fingerprints below). The
+`rb fingerprint` state digest hashes the units' Debug text, which now carries the new field:
+state mode reports every run DIFFERENT for that reason alone; compare in `--mode text`.
+
+**2. The Nassau skirmish order** (`[army.nassau]`, `[doctrine.nassau]` in doctrine/french.toml,
+`[formed.nassau_*]` in org/british.toml). Sources, grade D, read second-hand: Büsgen's own report
+of the 1/2nd Nassau at Hougoumont (Glover, *The Waterloo Archive* II: German Sources, 2010,
+pp. 157-58), as quoted by A. W. Field ("The true tactical significance of the château of
+Hougoumont", napoleon-series.org): "the skirmish fire, however, lasted with hardly an
+interruption until the end of the battle"; secondary accounts put the battalion's light company
+at the wood's edge facing the French beside the Hanoverian riflemen, with ~260 Nassauers of a
+light and a line company in the wood (History of War, "The battle for Hougoumont", 2018). Siborne
+(ch. IX-X) has only "the Nassauers and Hanoverians" holding the wood. Hofschröer, Paget &
+Saunders and Adkin were not read. What is built:
+
+- `[doctrine.nassau]`: `parent = "french"` (the French drill as a whole: three ranks, fire at
+  will, the French square) with its own `skirmish` table, which differs in `screen_m` only: 50 m
+  (D), the chain along the wood's edge with its support a short way behind among the trees (the
+  French 80 m is an attacker's distance ahead of its columns). The defending chain uses the same
+  rules as the French screen (§11.8): on contact each pair goes to the cover nearest its place
+  and fires from it; when the enemy comes on within `retire_m` it falls back `bound_m` by bounds;
+  after `reform_quiet_s` without contact it goes forward again to its place at the edge.
+- Each of the three Nassau forces is a company split in two halves of 44 (`light = 1`): the
+  closed half in line three deep 50 m inside the wood (y = 356), its light men in pairs along the
+  edge (y ~ 306), where the companies stood before. Strength unchanged (~100 a company), officers
+  split between the halves. The split by halves is an estimate (D).
+
+Seed 1 at 600 s, before the supports' retirement (hits by shooter and target group, 2-min bins): in the first two minutes the
+Nassau chain (in the wood's edge) and the voltigeurs (in the open, ~80 m) exchange 68 hits for 91;
+from 4:35 the chains fall back by bounds before the columns' commit (3:02, both battalions); the
+columns then hit the Nassau halves 187 times in 4-8 min for 52 in return.
+
+**3. Succession beyond the unit** (rb-core `BilletView::heir_of_parent`, rb-sim kernel `heir`,
+rb-doctrine `close_order::skirmish::commands_battalion`). The 1944 code has succession within a
+unit only (kernel `acting_leader`: the next man of the roll takes command once he believes those
+before him out; FM 7-10, H.Dv. 130/2a, C); nothing passed the command of a unit whose roll is all
+down to a leader of its sub-units, so a French battalion whose chef de bataillon and
+adjudant-major fell never committed its supports (§11.9 seed 1). Now a unit leader who believes
+every member of his parent unit down or out, and is, as he believes, the senior surviving leader
+of the parent's units, is its heir: a designated leader (the first of his roll, the captain)
+before a man acting for a fallen one, then the parent's order of battle (Dundas 1798 and the
+Règlement 1791 give command to the senior officer present, C; the order of battle as seniority,
+D). He learns nothing he has not seen or been told (P3): a captain who has not seen his commanding
+officer fall does not take over. The billet view carries the flag for any era; the close-order
+controllers act on it (`commands_battalion`): the heir takes the commanding officer's decisions
+to commit and to rally, and gives the words to the whole battalion (to the parent unit, which every
+company hears). The 1944 controllers do not read it (fingerprints identical). Test:
+`rb-sim/tests/succession.rs::senior_captain_succeeds_a_fallen_staff_on_belief`. Not done: the
+heir's battalion square (a captain forms only his rallying square), and the 1944 platoon or
+company whose HQ is lost (the flag is there for them).
+
+**4. The French square and inheritance chosen, not taken** (doctrine/british.toml,
+doctrine/french.toml, cavalry.toml). The shared fields (the 1944 controllers' fields, unused; the
+musket's ranges; a drilled man's latency) moved into a base `[doctrine.napoleonic]` that is no
+army's doctrine; `british` and `french` both name it as parent, and each gives its own drill.
+French now has its own `square` table (three ranks, the line's, without doubling; threat, rally,
+reform and fire ranges as the British, all D: the 1791 bataillon carré section not read) instead
+of the British one inherited by accident; the Nassau doctrine takes the French drill as a whole on
+purpose. Maida and the wall file are unchanged by it (no horse; text fingerprints below).
+
+**5. The lance at the square's face, and the 69th's colour**: docs/22 §8.
+
+**Results** (`rb validate --era napoleonic --only S --runs 1 --seed0 k`, k = 1-4, one job per seed;
+before = §11.9's 4 runs at 86f7aa5; after = the Nassau skirmish order *before* the supports fall
+back with their chain, i.e. their closed halves stood in the wood and awaited the columns):
+
+| band | before (4 runs) | after (4 runs) |
+|---|---|---|
+| garden entered (0–0.10) | 0.00 ok | 0.00 ok |
+| defender breaks (0.50–1.00) | 0.75 ok | 0.00 MISS |
+| sustained melee (0–0.20) | 0.25 MISS | 0.75 MISS |
+| attacker K+W share (0.05–0.40) | 0.18 ok | 0.26 ok |
+| loss ratio (1.5–20) | 1.0 MISS | 1.48 MISS (just under) |
+| hougoumont-1815-wall (4 runs), maida, drill-musketry-rain | | wall 0.45 MISS / 11.0 ok as before; text fingerprints identical |
+
+The loss ratio rose (the chain in the trees loses fewer men than companies in line at the edge),
+but the closed halves, 50 m back and unshaken, now await the columns and fight them with the
+bayonet: melee in 3 of 4 runs, and no Nassau body breaks. The supports of a defending chain now
+fall back a bound with it when the enemy comes on within `retire_m` (`skirmish::support`, the
+word `close` acted on by formed companies; f4b4a32): the chain and its supports give ground
+together, as Siborne's "drove ... before them". **Not yet measured**: its 4 runs were cancelled
+at hand-off (each Hougoumont run takes 25-45 min). Note that `defender_breaks` counts routed men;
+an orderly retirement through the wood does not count as being driven out, so that band may stay
+a MISS even if the fight is right.
+
+Open: measure the retiring supports (4 runs, ~45 min wall); the heir's battalion square; the
+wall file's attacker K+W (0.45) unchanged by any of this.
