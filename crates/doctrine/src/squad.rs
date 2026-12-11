@@ -158,6 +158,9 @@ pub struct SquadLeaderDrill {
 }
 
 impl SquadLeaderDrill {
+    /// The section's state for the replay: "checked" while it is (`Phase::Checked`).
+    pub fn state(&self) -> Option<&'static str> { matches!(self.phase, Phase::Checked).then_some("checked") }
+
     pub fn new(doc: Arc<DoctrineParams>) -> SquadLeaderDrill {
         SquadLeaderDrill {
             doc,

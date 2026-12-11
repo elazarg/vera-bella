@@ -24,8 +24,8 @@ use rb_core::org::{Billet, Echelon};
 use rb_core::{Rng, Time};
 use std::sync::Arc;
 
-pub mod cavalry;
 pub mod atgun;
+pub mod cavalry;
 mod clearing;
 mod close_order;
 pub mod regiment;
@@ -396,6 +396,10 @@ impl Controller for Soldier {
     }
     fn reason(&self) -> &str { self.log.last }
     fn active_order(&self) -> Option<u64> { self.individual.active_order() }
+    /// A squad leader's section checked by fire ("checked": down, returning fire, the advance
+    /// stopped, reported up; docs/31 §8.1), for the replay's unit state. None otherwise (going
+    /// on again is the advance: no state word).
+    fn formation_state(&self) -> Option<&'static str> { self.squad.state() }
     fn vehicle_task(&self) -> Option<(&'static str, Option<rb_core::control::AimPoint>)> {
         if self.gun.commanding { return Some((self.gun.why, self.gun.target)) }
         if self.crew.commanding && self.crew.bailed.is_none() { Some((self.crew.why, self.crew.target)) } else { None }
