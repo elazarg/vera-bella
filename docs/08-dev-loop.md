@@ -123,8 +123,9 @@ Pack data: a TOML-only edit under `data/` recompiles only the `rb` binary's smal
 packs are `include_str!`ed in `crates/harness/src/packs.rs`, nothing else embeds them; harness
 build.rs ignores `data/`): 0.2 s release or fast, against 13.5 s release / 1.5 s fast before
 (December 2026, docs/09 WP 0.5). No rebuild at all: `rb check-pack data/eras/<id>` (load and
-every cross-check, no simulation, milliseconds; no argument: every built-in pack) and
-`rb run --pack data/eras/<id> ...`. Tests read the built-in packs from `data/eras/` directly.
+scenario definitions, no simulation, milliseconds; no argument: every built-in pack) and
+`rb run --pack data/eras/<id> ...`. Set `RB_WIP=1` with `check-pack` to build
+work-in-progress scenarios too. Tests read the built-in packs from `data/eras/` directly.
 
 ## 1. What an iteration costs
 
@@ -305,3 +306,17 @@ Alone on the machine, the commands of §1–8 can be run directly as written.
 
 Disk: `target/release` 40 MB, `target/fast` 110 MB, `~/.cache/rb-ref` under 0.1 GB,
 `~/.cache/rb-runs` a few MB.
+
+## 10. Publishing the viewer
+
+The viewer the user watches is the published artifact "Real Bellum — battle view (2.5D)", a
+snapshot of `render/` and the gallery. It does not follow the working tree. After a gallery
+refresh, or a change under `render/` that should be seen, republish it:
+
+1. `tools/viewer-stage` copies the viewer and the gallery into `~/.cache/rb-viewer-stage`. It
+   splits replays over 30 MB into parts, writes `batches.json` (each list under the host's 64 MB
+   a call), and writes `served.json` (every path the artifact should hold).
+2. Publish each batch in order with the artifacts tool (`publish_files`, patch mode). Replays go
+   first; the last batch holds the viewer and `gallery/index.json`.
+3. Remove the artifact's paths that are not in `served.json`, such as old gallery generations
+   (`publish_files` with `remove` and no files).

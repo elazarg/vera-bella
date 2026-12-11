@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""tools/viewer-stage [--out DIR] [--max-mb 30] [--batch-mb 60]: stage the viewer and the current
+gallery for publishing as the "Real Bellum — battle view" artifact (docs/08-dev-loop.md §9).
+
+Copies the viewer (render/index.html, css/, js/, catalogue/, textures/*.png) and the gallery
+(render/gallery/index.json and the replays it lists) into DIR (default
+~/.cache/rb-viewer-stage). A replay over --max-mb is split into parts `STEM.p1.json`,
+`STEM.p2.json`, ..., and its manifest entry gets `parts` (the artifact host takes at most 32 MB a
+file; the viewer joins the parts, render/js/loading.js). Writes DIR/batches.json: lists of
+{"as", "path"} of at most --batch-mb each (the host takes 64 MB a call). Replays come first and
+the viewer and gallery/index.json last, so a page never sees an index whose files are missing.
+DIR/served.json lists every path the published artifact should hold, so that stale paths can be
+removed.
+"""
+import argparse
+import glob
+import json
+import os
+import shutil
+import sys
+
+ROOT = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "render")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=os.path.expanduser("~/.cache/rb-viewer-stage"))
+    ap.add_argument("--max-mb", type=float, default=30)
+    ap.add_argument("--batch-mb", type=float, default=60)
+    a = ap.parse_args()
+    out, cap, batch = a.out, int(a.max_mb * 2**20), int(a.batch_mb * 2**20)
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(os.path.join(out, "gallery"))
+    man = json.load(open(os.path.join(ROOT, "gallery", "index.json")))
+    replays = []
+    for e in man["entries"]:
+        src = os.path.join(ROOT, "gallery", e["file"])
+        data = open(src, "rb").read()
+        if len(data) <= cap:
+            dst = os.path.join(out, "gallery", e["file"])
+            open(dst, "wb").write(data)
+            replays.append(("gallery/" + e["file"], dst))
+            e.pop("parts", None)
+            continue
+        stem, parts = e["file"][:-len(".json")], []
+        for k in range(0, len(data), cap):
+            name = f"{stem}.p{k // cap + 1}.json"
+            dst = os.path.join(out, "gallery", name)
+            open(dst, "wb").write(data[k:k + cap])
+            replays.append(("gallery/" + name, dst))
+            parts.append(name)
+        e["parts"] = parts
+    idx = os.path.join(out, "gallery", "index.json")
+    json.dump(man, open(idx, "w"))
+    viewer = [("index.html", os.path.join(ROOT, "index.html"))]
+    for pat in ("css/*.css", "js/*.js", "catalogue/*.json", "textures/*.png"):
+        viewer += [(os.path.relpath(p, ROOT), os.path.realpath(p)) for p in sorted(glob.glob(os.path.join(ROOT, pat)))]
+    viewer.append(("gallery/index.json", idx))
+    batches, cur, size = [], [], 0
+    for as_, path in replays + viewer:
+        n = os.path.getsize(path)
+        if cur and size + n > batch:
+            batches.append(cur)
+            cur, size = [], 0
+        cur.append({"as": as_, "path": path})
+        size += n
+    batches.append(cur)
+    json.dump(batches, open(os.path.join(out, "batches.json"), "w"), indent=0)
+    json.dump([x["as"] for b in batches for x in b], open(os.path.join(out, "served.json"), "w"), indent=0)
+    total = sum(os.path.getsize(x["path"]) for b in batches for x in b)
+    print(f"{out}: {sum(len(b) for b in batches)} files, {total / 2**20:.0f} MB, {len(batches)} batches; build {man.get('build')}, packs {[p['id'] for p in man.get('packs', [])]}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
