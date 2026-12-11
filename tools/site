@@ -3,7 +3,7 @@
 
     python3 -I tools/site TERRAIN.toml profile X0,Y0 X1,Y1 [--eye 2.5] [--step 15] [--png P]
     python3 -I tools/site TERRAIN.toml sees X,Y --toward BEARING [--fan 60] [--from 200] [--to 3000] [--eye 2.5] [--target 1.5] [--png P]
-    python3 -I tools/site TERRAIN.toml crest X0,Y0 X1,Y1 --toward BEARING [--every 100] [--band 300] [--keep 0.85] [--at X,Y ...] [--png P]
+    python3 -I tools/site TERRAIN.toml crest X0,Y0 X1,Y1 [X2,Y2 ...] --toward BEARING [--every 100] [--band 300] [--keep 0.85] [--at X,Y ...] [--png P]
     python3 -I tools/site TERRAIN.toml dead-ground X,Y --facing BEARING [--max 450] [--target 3.0] [--png P]
     python3 -I tools/site locate NAME [--osm EXTRACT.osm ...] [--terrain T.toml] [--near LAT,LON --within KM] [--save X.osm]
     python3 -I tools/site locate LAT,LON --terrain T.toml        (or X,Y --map: the other way)
@@ -32,7 +32,10 @@ Subcommands:
                is the rearmost one scoring >= --keep of the best. A quadratic in distance along
                the line, fitted with outlier rejection, is the guide line; each station (and each
                --at position, projected onto the line) is then searched again within +-200 m of
-               the guide. This is the method of docs/24 §7 (the Valley of Tears ramps).
+               the guide. This is the method of docs/24 §7 (the Valley of Tears ramps). With three
+               points or more the guide is that polyline (trace the ridge roughly) and the offsets
+               are smoothed by a running median of five stations instead of the quadratic: a bent
+               ridge no longer drags the straight guide's stations off it.
   dead-ground  the first place straight behind a point (opposite --facing) that no eye ahead
                can see: eyes 2.5 m up at 500-2,100 m out on bearings within +-40 deg, the
                target --target m up; tested every 10 m from 30 m to --max. The same rule as the
@@ -414,47 +417,114 @@ def solve3(S, r):
     return [m[k][3] / m[k][k] for k in range(3)]
 
 
+class Polyline:
+    """A guide line through two or more points, by distance t along it."""
+
+    def __init__(self, pts):
+        self.p = pts
+        self.cum = [0.0]
+        for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+            self.cum.append(self.cum[-1] + math.hypot(xb - xa, yb - ya))
+        self.L = self.cum[-1]
+
+    def at(self, t):
+        for k in range(len(self.p) - 1):
+            if t <= self.cum[k + 1] + 1e-9 or k == len(self.p) - 2:
+                (xa, ya), (xb, yb) = self.p[k], self.p[k + 1]
+                seg = (self.cum[k + 1] - self.cum[k]) or 1.0
+                f = (t - self.cum[k]) / seg
+                return xa + (xb - xa) * f, ya + (yb - ya) * f
+
+    def project_along(self, px, py, ux, uy):
+        """Where the line through (px, py) along (ux, uy) meets the polyline: (t, offset of
+        (px, py) from that meeting point along u), the meeting nearest (px, py); else the nearest
+        point of the polyline."""
+        best = None
+        for k in range(len(self.p) - 1):
+            (xa, ya), (xb, yb) = self.p[k], self.p[k + 1]
+            dx, dy = xb - xa, yb - ya
+            den = dx * uy - dy * ux
+            if abs(den) < 1e-9:
+                continue
+            # (xa, ya) + s (dx, dy) = (px, py) + o (ux, uy)
+            s = ((px - xa) * uy - (py - ya) * ux) / den
+            if -1e-9 <= s <= 1 + 1e-9:
+                o = ((xa + s * dx) - px) * ux + ((ya + s * dy) - py) * uy
+                if best is None or abs(o) < abs(best[1]):
+                    best = (self.cum[k] + s * (self.cum[k + 1] - self.cum[k]), -o)
+        if best is None:
+            t = min((self.cum[k] for k in range(len(self.p))), key=lambda t: math.dist(self.at(t), (px, py)))
+            bx, by = self.at(t)
+            best = (t, (px - bx) * ux + (py - by) * uy)
+        return best
+
+
+def running_median(ts, os_, half=2):
+    """The guide for a polyline: each station's offset replaced by the median of the stations within
+    `half` of it (robust to a lone station that found a far spur)."""
+    out = []
+    for k in range(len(os_)):
+        w = sorted(os_[max(0, k - half):k + half + 1])
+        out.append(w[len(w) // 2])
+    return out
+
+
 def cmd_crest(g, a):
-    (x0, y0), (x1, y1) = a.p0, a.p1
-    L = math.hypot(x1 - x0, y1 - y0)
-    lx, ly = (x1 - x0) / L, (y1 - y0) / L
+    pl = Polyline(a.pts)
+    if pl.L <= 0:
+        sys.exit("site: the guide line has no length")
     ux, uy = unit(a.toward)
-    print(f"crest along ({x0:g}, {y0:g}) -> ({x1:g}, {y1:g}), {L:.0f} m; looking {a.toward:g} (scenario facing "
+    poly = len(a.pts) > 2
+    print(f"crest along {' -> '.join(f'({x:g}, {y:g})' for x, y in a.pts)}, {pl.L:.0f} m; looking {a.toward:g} (scenario facing "
           f"{(90 - a.toward) % 360:.0f}); fan +-{a.fan / 2:g}, {a.r0:g}-{a.r1:g} m, eye {a.eye:g}, target {a.target:g}; "
           f"rearmost spot >= {a.keep:.0%} of the best within +-{a.band:g} m")
     st = []
     t = 0.0
-    while t <= L + 1e-9:
-        cx, cy = x0 + lx * t, y0 + ly * t
+    while t <= pl.L + 1e-9:
+        cx, cy = pl.at(t)
         r = crest_search(g, a, cx, cy, -a.band, a.band)
         if r:
             st.append((t, cx, cy) + r)
         t += a.every
     if len(st) < 1:
         sys.exit("site: no station on the map")
-    c0, c1, c2, kept = fit_quadratic([s[0] for s in st], [s[3] for s in st])
-    guide = lambda t: c0 + c1 * t + c2 * t * t
-    print(f"guide line: offset = {c0:.1f} + {c1:.4f} t + {c2:.3e} t^2 (t along the line, m); {len(st) - len(kept)} of {len(st)} stations rejected as outliers")
+    if poly:
+        med = running_median([s[0] for s in st], [s[3] for s in st])
+        kept = [k for k in range(len(st)) if abs(st[k][3] - med[k]) <= 80]
+        gmap = {s[0]: m for s, m in zip(st, med)}
+        def guide(t):
+            ks = sorted(gmap)
+            if t <= ks[0]:
+                return gmap[ks[0]]
+            for k0, k1 in zip(ks, ks[1:]):
+                if t <= k1:
+                    return gmap[k0] + (gmap[k1] - gmap[k0]) * (t - k0) / ((k1 - k0) or 1)
+            return gmap[ks[-1]]
+        print(f"guide line: your polyline plus the running median of five stations' offsets; {len(st) - len(kept)} of {len(st)} stations more than 80 m off it (outliers)")
+    else:
+        c0, c1, c2, kept = fit_quadratic([s[0] for s in st], [s[3] for s in st])
+        guide = lambda t: c0 + c1 * t + c2 * t * t
+        print(f"guide line: offset = {c0:.1f} + {c1:.4f} t + {c2:.3e} t^2 (t along the line, m); {len(st) - len(kept)} of {len(st)} stations rejected as outliers"
+              + ("\n  (a straight line: if the ridge bends, give the guide as a polyline P0 P1 P2 ... along it)" if len(st) - len(kept) > len(st) // 6 else ""))
     print(f"{'t m':>6} {'first':>6} {'guide':>6} {'final':>6} {'x':>7} {'y':>7} {'z m':>6} {'seen':>5} {'best':>5}")
     final = []
     for k, (t, cx, cy, o, s, best) in enumerate(st):
         gd = guide(t)
-        r = crest_search(g, a, cx, cy, gd - 200, gd + 200)
+        r = crest_search(g, a, cx, cy, gd - a.reband, gd + a.reband)
         fo, fs, fb = r if r else (o, s, best)
         fx, fy = cx + ux * fo, cy + uy * fo
         final.append((fx, fy))
         flag = "" if k in kept else "  (outlier)"
         print(f"{t:6.0f} {o:6.0f} {gd:6.0f} {fo:6.0f} {fx:7.0f} {fy:7.0f} {g.z(fx, fy):6.1f} {fs * 100:4.0f}% {fb * 100:4.0f}%{flag}")
     if a.at:
-        print("positions (each projected onto the line, then searched within +-200 m of the guide):")
+        print(f"positions (each taken along --toward onto the guide line, then searched within +-{a.reband:g} m of the guide):")
         print(f"{'given':>15} {'t m':>6} {'moved to':>15} {'by m':>5} {'z m':>6} {'seen':>5} {'there':>5}")
         for (px, py) in a.at:
-            t = (px - x0) * lx + (py - y0) * ly
-            o_here = (px - x0) * ux + (py - y0) * uy - t * (lx * ux + ly * uy)
+            t, o_here = pl.project_along(px, py, ux, uy)
             # the spot keeps its place along the line; it moves along --toward
             bx, by = px - ux * o_here, py - uy * o_here
             gd = guide(t)
-            r = crest_search(g, a, bx, by, gd - 200, gd + 200)
+            r = crest_search(g, a, bx, by, gd - a.reband, gd + a.reband)
             here = g.fan_score(px, py, a.toward, a.fan, a.r0, a.r1, a.eye, a.target)
             if not r:
                 print(f"{px:7.0f},{py:<7.0f} off the map")
@@ -464,7 +534,8 @@ def cmd_crest(g, a):
             print(f"{px:7.0f},{py:<7.0f} {t:6.0f} {nx_:7.0f},{ny_:<7.0f} {math.hypot(nx_ - px, ny_ - py):5.0f} {g.z(nx_, ny_):6.1f} {fs * 100:4.0f}% {here * 100:4.0f}%")
     if a.png:
         cv = Canvas(g)
-        cv.line(x0, y0, x1, y1, (60, 60, 255))
+        for (xa, ya), (xb, yb) in zip(a.pts, a.pts[1:]):
+            cv.line(xa, ya, xb, yb, (60, 60, 255))
         for k in range(len(st)):
             t, cx, cy = st[k][:3]
             gd = guide(t)
@@ -1101,8 +1172,8 @@ def main():
         cmd = cmd_sees
     elif sub == "crest":
         sp = argparse.ArgumentParser(prog="site TERRAIN crest", parents=[common, sector])
-        sp.add_argument("p0", type=pt)
-        sp.add_argument("p1", type=pt)
+        sp.add_argument("pts", type=pt, nargs="+", metavar="X,Y", help="the guide: two points (a straight line) or more (a polyline along the ridge)")
+        sp.add_argument("--reband", type=float, default=200.0, help="second search: +- this round the guide, m")
         sp.add_argument("--toward", type=float, required=True, help="map bearing of the ground to be seen")
         sp.add_argument("--every", type=float, default=100.0, help="station spacing along the line, m")
         sp.add_argument("--band", type=float, default=300.0, help="search +- this along --toward, m")
@@ -1110,6 +1181,8 @@ def main():
         sp.add_argument("--at", type=pt, nargs="*", default=[], help="positions to site (X,Y ...)")
         sp.set_defaults(target=2.0)
         a = sp.parse_args(rest)
+        if len(a.pts) < 2:
+            sp.error("the guide needs two points or more")
         cmd = cmd_crest
     elif sub == "dead-ground":
         sp = argparse.ArgumentParser(prog="site TERRAIN dead-ground", parents=[common])
@@ -1123,8 +1196,7 @@ def main():
     else:
         ap.error(f"unknown subcommand {sub!r}: profile, sees, crest, dead-ground, or `site carry`")
     g = Ground(a0.terrain)
-    for name in ("p", "p0", "p1"):
-        p = getattr(a, name, None)
+    for p in [getattr(a, n, None) for n in ("p", "p0", "p1")] + list(getattr(a, "pts", [])):
         if p and not g.inside(*p):
             sys.exit(f"site: {p[0]:g},{p[1]:g} is off the elevation file (x {g.ox:g}..{g.ox + g.w:g}, y {g.oy:g}..{g.oy + g.d:g})")
     cmd(g, a)
