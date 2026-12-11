@@ -150,3 +150,14 @@ it is the loosest of the three, but not shown wrong.
 Ledger (docs/28 §6): I11 (throwers, new, general), I12 (covering fire, tried, queued). Rows
 I1-I6 (the US/German differences in opening range, react range, base-of-fire distance, flank
 gain) were not tried at a common value in this round: the time went to the diagnosis.
+
+## 5. Panel (1944 and 1916, 4 seeds, seeds 1-4)
+
+`tools/panel --rev c7f1270 --only-pack 1944,1916 --runs 4` (24 of 33 bands met) against the same
+with row 3 (`--with crates/doctrine/src/individual.rs`, HEAD a7012f2; no crate changed between):
+every 1944 scenario identical in every band and rate (Brécourt, Omaha, Lanzerath, La Fière,
+Kommerscheidt, Singling, hedgerow, bocage, meeting, counterattack, the drills). raid-1916 only:
+attacker incapacitated 23.0 → 22.0, defender 19.8 → 21.0, back out 0.75 → 0.50 (band 0.5-1, at
+its edge; one run of four), prisoners 7.0 → 7.75, loss share 0.44 → 0.42 (MISS). 3 band values
+moved, no band changed state. Kept as a sourced drill rule that does not fit any band; it does
+not fix the raid's losses.

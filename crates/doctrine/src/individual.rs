@@ -66,6 +66,13 @@ const CLEAR_RUSH_FIRE_M: f64 = 20.0;
 /// within this error, m (grade D: about the radius within which a burst in a 1.2 m cut disables).
 const HEARD_GRENADE_ERR_M: f64 = 4.0;
 const CUT_MIN_THROW_M: f64 = 3.0;
+/// The throwers of the clearing drill: this many men in file behind the lead pair throw over it
+/// when they hold more grenades ([SS-Bombers] (1916) paras. 4 and 8: two throwers behind the two
+/// bayonet men; grade C; see `Individual::thrower_grenade`).
+const CLEAR_THROWERS_IN_FILE: usize = 2;
+/// A thrower in file throws over the pair when no grenade has gone into the work ahead for this
+/// long, s (the pair's own throw comes within ~1-6 s of its halt; grade D).
+const THROWER_WAIT_S: f64 = 6.0;
 /// Close assault on a man in a position (`close_assault`, `give_up`): an enemy believed within
 /// CLOSE_ASSAULT_ENEMY_M of him (seen, or heard firing within CLOSE_ASSAULT_HEARD_S and placed
 /// within CLOSE_ASSAULT_ERR_M) is "on him": in his trench or at its lip, firing along it.
@@ -1218,8 +1225,9 @@ impl Individual {
                     self.last_grenade = t;
                     plan.stay(80, "clearing: grenade into the next stretch");
                 }
-            } else if mine == 0 && theirs == 0 && t - since >= 3.0 {
-                // no grenades left in the pair: bound with fire alone
+            } else if mine == 0 && theirs == 0 && t - since >= 3.0 + THROWER_WAIT_S {
+                // no grenades left in the pair, and none from the throwers behind it: bound with
+                // fire alone
                 self.clear_hold = Some(hold + BARE_BOUND_M);
             }
             return;
@@ -1235,9 +1243,59 @@ impl Individual {
         if !at_spot(obs.map, me.pos, spot) {
             plan.go(spot, if dist > 8.0 { Pace::Rush } else { Pace::Quick }, 72, "clearing: following along the work, covering ahead");
             self.assault_fire = true;
+            self.clear_at_hold = None;
         } else {
             plan.stay(72, "clearing: in file along the work, covering ahead");
             plan.set_posture(72, low);
+            if j < CLEAR_THROWERS_IN_FILE {
+                self.thrower_grenade(obs, sit, plan, f, &pair, j);
+            }
+        }
+    }
+
+    /// A thrower in file behind the lead pair. The grenades of a clearing party are carried by
+    /// its throwers and carriers, not by the leading pair, who go first with rifle and bayonet:
+    /// the throwers, close behind them, throw over them into the next bay and the pair rushes it
+    /// on the burst ([SS-Bombers] (1916) paras. 4 and 8: Nos. 1-2 bayonet men, 3-4 throwers,
+    /// 6-7 carriers; SS 143 (1917): the bombers follow the leading bayonet men; FM 21-100
+    /// (1941): grenades thrown into the next bay ahead of the men who rush it; grade C). Before,
+    /// only the pair threw: a 1916 bombing squad's throwers and carriers, holding 40 of its 48
+    /// bombs, followed in file and threw almost none (raid-1916 seeds 1-2: 29 British throws in
+    /// all against 34 German), and once the pair's own were gone it bounded with fire alone.
+    /// No man knows his comrades' grenades exactly, so the rule is by turn, not by count: one of
+    /// the first CLEAR_THROWERS_IN_FILE men in file, at his place, throws over the pair into the
+    /// stretch ahead of its front man when no grenade has been announced into the work ahead for
+    /// THROWER_WAIT_S (the first of them first; the second after a further THROWER_WAIT_S).
+    fn thrower_grenade(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, f: &Frame, pair: &[PersonId], j: usize) {
+        use clearing::*;
+        let me = obs.me;
+        let t = obs.t;
+        let w = f.work;
+        let since = *self.clear_at_hold.get_or_insert(t);
+        if me.grenades == 0 || !f.enemy_s.is_finite() || t - self.last_grenade < THROWER_WAIT_S {
+            return;
+        }
+        // a grenade announced into the work ahead lately: the pair is waiting on it or rushing it
+        let s_me = w.along(me.pos);
+        let quiet_since = self.grenade_warn.iter().filter(|&&(at, _)| w.holds(at, 6.0, 5.0) && w.along(at) > s_me).map(|&(_, until)| until).fold(since, f64::max);
+        if t - quiet_since < THROWER_WAIT_S * (j as f64 + 1.0) {
+            return;
+        }
+        let Some(front) = pair.iter().filter_map(|&m| sit.friend_pos(obs, m)).map(|p| w.along(p)).max_by(f64::total_cmp) else { return };
+        if front <= s_me {
+            return;
+        }
+        let reach = self.doc.standing_throw_m * me.capacities.weapon_handling().max(0.3);
+        let ahead = if w.trench && w.traversed { TRAVERSE_THROW_AHEAD_M } else { THROW_AHEAD_M };
+        let s_at = (front + ahead).min(f.enemy_s + 1.0).min(s_me + reach - 1.0).min(w.len());
+        if s_at - front < CUT_MIN_THROW_M {
+            return;
+        }
+        let at = w.point_in(obs.map, s_at);
+        if !self.friend_in_burst(obs, at, at.dist(me.pos)) {
+            plan.grenade = Some(at);
+            self.last_grenade = t;
+            plan.stay(80, "clearing: thrower, grenade over the leading pair into the next stretch");
         }
     }
 
