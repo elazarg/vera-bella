@@ -108,6 +108,50 @@ the frame and the ditch were redone on Lanzerath, where G2 had done them by hand
 What is still by hand: the sources and bands (the hour's real work), the land cover's review
 against the date, the positions themselves, and registering the files.
 
+**The kit's third pass (K3, 2026-12-11): positions on the ground, from a dossier.** The hand-work
+G3 timed on Brécourt and the Valley of Tears (docs/39 §8, docs/34 §9), redone with the new commands
+on his own saved extract and files:
+
+| G3's step | by hand | now | command |
+|---|---|---|---|
+| the gun hedge among the OSM hedges | ~10 min | one call: the hedges, treelines and woods round a point, nearest first, with distance, bearing, length, axis, ends and vertices | `tools/place near 378,295 --osm X.osm --terrain T.toml --radius 120 --kind hedge,wood --vertices` (or `--then 0,220`: "220 m north of the manor") |
+| guns, trench, ditch, men along OSM ways | ~15 min of scripting | one call each: the four gun bays 52.5 m apart, 8.8 m north of the line from the treeline's corner through the Wikipedia point, to 0.1 m of G3's; the approach ditch along the west side of way 856066314 to 1-2 m; the eight men in its end | `place line --line w856066314:v3 378,295 --from 378,295 --start -80 --spacing 52.5 --count 4 --offset 8.8 --side north --facing 55 --as platform --set 'type = "10.5 cm leFH 18"'`; `place line --way 856066314 --from w856066314:v1 --spacing 160.2 --count 2 --offset 2.5 --side right --as trace` |
+| hedges as bocage banks | 2 min | a flag (41 banks + 41 hedges, as G3's file) | `osm-crop --hedge-as-bank` (real-ground passes it) |
+| sight per subunit | 2 min | the report has every subunit (at its own `at` or the mean of its men) and the sun | `site report T S [--men]` |
+| 75 tank positions | ~10 min of scripting | two calls, to 0.5 m of G3's (he rounded to 1 m) | `place offset --scenario S --select 'platform:side=israel,label=77th*' --back --distance 365`; `place offset --select platform:side=syria --anchor-key 'orders.-1.obj\|order.obj' --bearing 67 --distance 46..914 --abreast 60 --facing toward-anchor` |
+| a modern wood out of cover and elevation | 5 min (a fetch, a re-cut) | one flag each, no tile: G3's Kommerscheidt re-cut reproduced to 0.1 m in 0.4 s | `osm-crop --drop r10018838`; `dem-crop --patch T.toml --canopy X.osm --canopy-only r10018838` |
+| header, points, bands | 30 min | the dossier's table of points read as written (docs/43's form), the window framed on them, `[points]` with lat, lon, how fixed and error, the OSM features near each, the sun, band stubs with `role = "held_out"` | `real-ground PACK NAME --points docs/43-encounter-dossiers.md --section 1.3 --frame-points a,b,c --date .. --time .. --utc-offset ..` |
+
+`tools/place` (also `site near`, `site place`) takes a POINT as map `X,Y`, `@LAT,LON`, a `[points]`
+name (`--scenario`), or a way's `wID:start|end|mid|vN`; writes `[points]` lines, `[[force.man]]`,
+`[[force.subunit.man]]`, `[[platform]]`, pits, foxholes, an `at` list, a trench `trace` or walls;
+`line` stations along a way (or a polyline, extended past its ends), offset to a side (left,
+right, a compass side, the side facing a point) and facing out, across, along, toward a point or
+a bearing; `block` a line, column, wedge, vee, echelon or grid about a point; `offset` anchors
+moved on a bearing (an existing scenario's entries rewritten with every key kept). `--jitter SD
+--seed N` is fixed in the file and stated in its comment. `--help` has the rest.
+
+Tried on Rorke's Drift (docs/43 §1.3; a scratch pack `1879` on 1863 by `tools/new-pack`; ground
+only, nothing committed into a pack): the dossier's seven points read as written, the window
+framed on the six near the post (the drift, fixed to 300 m and 1.2 km off, left out): 700 x 1000 m,
+SRTM 1" S29E030, the OSM extract, cover and skeleton in 6 s. The museum node (n7201124054,
+-28.35793, 30.53645) stands on building w216820655 (24 x 19 m; Chard's hospital 24 x 13 yd): the
+hospital site, map [306-321, 663]; the store site is the dossier's "about 30 m ESE" (-28.3580,
+30.5367, map [330, 655]): OSM names no church and the untagged w216820649 29 m east is only 13 x 7 m
+(Chard's store 23 x 12 yd), so no building fixes it better than +-40 m. The 30 m ground shows: the
+post on a low spur (26-28 m over the window's floor) falling 16 m in 250 m north to the river side;
+along Chard's "south" taken as magnetic (about 153 deg true with the dossier's 25-30 deg W
+declination) a bench 280-320 m out, 9 m above the post, before the Shiyane slope steepens (11-17 %,
++40 m in 450 m on 125 deg): the terrace the Zulu riflemen fired from; from it the line of the north
+wall is 60 % in view at a standing eye, and the whole post from the dossier's due-south point even
+prone. It cannot show the 1.5 m rock step under the north wall, the ledge and caves on the terrace
+(a few metres), the dongas' banks or the garden wall (all under a cell: authored as walls or a
+`height` formula on top), and the surface carries today's roofs (152 buildings mapped, the village
+and the mission among them: SRTM is up to a roof's height high there; no wood is mapped, so no
+canopy correction). Minutes: the pack 1 (new-pack 0.5 s), the window and skeleton 2 (a 6 s run),
+reading the skeleton's feature lists for the two buildings 3, locate and Nominatim 1, profiles and
+sight lines 5; `check-pack` of the scratch pack through the queue: see the K3 report.
+
 Converted so far, each producing exactly the same runs as the Rust version it replaced
 (`rb fingerprint --vs`, seeds 1-3, IDENTICAL):
 
@@ -696,3 +740,135 @@ flags, where `drills::lone_squad` ignored them; a written-out force with `qualit
 whatever the run's `--quality`, as the CQB exercises' fixed `Quality::TRAINED` did. Runs without
 those flags are identical. A data scenario always takes its side names from the pack (`pack.toml` `sides`);
 for 1944 these are the same names the Rust builders use.
+
+## 7. What the map cannot say yet: proposals for the reader (K3, 2026-12-11)
+
+For the agent who builds the scenario reader (`crates/data/src/scenario.rs`,
+`crates/sim/src/scenario_data.rs`). Each item: what `tools/osm-crop` can already take from
+OpenStreetMap, the TOML proposed (in the format's style: a `[[map.X]]` table per feature, `where`
+formulas or point lists, defaults per kind from the pack, every number with its grade), and where
+the simulation would read it. The encounters waiting on each are named (docs/43).
+
+**Polygons and lines as data, not formulas (first: the others use them).** Every area today is a
+`where` formula evaluated at every node (Singling: 2,996 entries; `check-pack` of 612 features
+took 38 s). Proposed: any `[[map.vegetation]]`, and every table below, takes `polygon = [[x, y],
+...]` (with `holes = [[[x, y], ...]]`) or `line = [[x, y], ...]` with `width_m` in place of
+`where`; the reader rasterises each once onto the grid (scanline fill: cost of its area, not of
+the map). osm-crop writes them instead of formulas (it holds the rings). A raster for large maps:
+`[map] cover_file = "terrain/NAME-cover.toml"` beside `height_file`, the same header (`origin`,
+`cell_m`, `nx`, `ny`) and `classes = [{ id = 1, label = "wheat", kind = "crops", height_m = 1.0,
+extinction = 0.04 }, ...]`, `cells = [...]` (class ids, row-major from the south-west).
+
+**Water.** OSM: `waterway=river|stream|canal|ditch|drain` lines (`width` sometimes, `intermittent`,
+`tunnel=culvert`), `natural=water` areas (`water=pond|lake|river|reservoir`), `ford`, bridges on the
+road ways; coastline ways (`natural=coastline`, not fetched today); depth and current almost never.
+Today: open ground with `ground = 0.05`. Proposed:
+```toml
+[[map.water]]
+label = "Waal at Nijmegen (OSM relation ...)"
+polygon = [[0, 410], [1200, 380], [1200, 790], [0, 820]]   # or line = [...] with width_m
+kind = "river"             # river | stream | pond | sea | marsh: defaults below from the pack
+depth_m = 4.0              # mean; a man wades to ~1.2 m (chest), a vehicle to its fording_m
+current_mps = 1.5          # drifts boats and swimmers downstream (along `flow`)
+flow = [1, 0]              # direction of the current, map frame
+bank_m = 1.5               # step from the water up the bank: climbed like a wall of that height
+bottom = "mud"             # firm | mud | rock: the wading speed
+# tide = { range_m = 4.2, high = "06:20" }   # sea: depth by the clock (Waal: no; Normandy: yes)
+```
+Read by: rb-core terrain, a per-cell depth and current layer beside `going` (`Going::foot` and
+platform `vehicle_going_mps` read depth: wading speed, impassable past the limit; a man in water
+neither fires nor goes prone); boats (docs/43, the Waal crossing) as platforms that move only on
+water and drift with the current. Sight and fire pass over water unchanged.
+
+**Fences.** OSM: `barrier=fence` with `fence_type=barbed_wire|wire|chain_link|split_rail|wood|
+board|pole|electric`, sometimes `height`; `barrier=gate` nodes on them. Today: comments. Proposed:
+a fence that men cross like wire is a wire belt of a pack kind (rb-core `WireKind`, docs/20), so
+`[[map.wire]] kind = "fence_barbed"` (depth 0.5 m, crossing ~10-20 s, grade D until sourced); a
+fence that stops vehicles little and men briefly is a wall of a new see-through material:
+```toml
+[[map.wall]]
+from = [10, 200]
+to = [400, 200]
+material = "fence"         # new: passes sight (optical depth ~0.1-0.5 per m by kind) and fire
+kind = "split_rail"        # split_rail | board | chain_link | wire: climb time, see-through, stops a tank? (no)
+height_m = 1.3
+```
+Read by: rb-core `Material` (a `Fence` variant: `opaque()` false, `climb_s` by kind), the wall grid
+and router as walls; gates from OSM nodes as `[[map.gap]]`. Wanted by Gettysburg's rail fences
+(Emmitsburg road), the Finnish 1940 column's roadside fences, Goose Green's wire.
+
+**Buildings as volumes with openings.** OSM: the outline, `building=house|barn|church|...`,
+`building:levels`, `height`, `roof:shape`, `building:material`, and `entrance=*` nodes on the
+outline (doors: often mapped in towns). Today: four stone walls, sealed. W1 built the walls with
+doors and windows in rb-core (`terrain::outline_walls`, `Openings`; docs/36 §5, `[map.openings]`
+proposed there). Proposed, so a building is one entry (and an OSM village is 150 entries, not 600):
+```toml
+[map.openings]             # defaults for every building (W1's proposal, docs/36 §5)
+door_w_m = 1.0
+window_every_m = 4
+sill_m = 0.9
+front = "road"
+
+[[map.building]]
+label = "farmhouse (OSM way 123)"
+outline = [[310, 655], [334, 655], [334, 668], [310, 668]]
+material = "stone"         # wall material; thickness by material (pack)
+height_m = 6.5
+levels = 2                 # an eye per floor (upper windows: 3.5 m over the ground floor's)
+roof = "thatch"            # none | thatch | tile | slate | concrete: what a plunging round meets, what burns
+doors = [[322, 655]]       # from OSM entrance nodes; else the openings rule
+# openings = { door_w_m = 0, window_every_m = 0 }   # a closed store (Rorke's Drift's commissariat)
+# loopholes = [[320, 668], [326, 668]]              # fire ports a man cannot pass (sill 1.3 m, 0.2 m wide)
+```
+Read by: rb-sim `scenario_data` building the walls with `outline_walls`; `levels` and `roof` for
+W1's list (docs/36 §5: roof in `Terrain::sight` and the indirect-fire burst point, an eye height
+per floor in senses and ballistics). Wanted by Rorke's Drift (loopholed hospital, store), Hougoumont,
+Kommerscheidt.
+
+**Land cover by kind and season; ground states.** OSM: `landuse=farmland` (`crop=*` rarely),
+`meadow`, `orchard`, `vineyard`, `natural=wetland` (`wetland=marsh|reedbed|bog|swamp|wet_meadow`),
+`natural=heath|scrub|grassland`. Crops by height, mud and snow come from the date and the
+sources, not from OSM. Proposed: `kind = "crops"` takes `crop = "wheat"` and the pack holds a table
+of height and extinction by crop and month (`[crops.wheat] height_m = [0.1, .., 1.0 (July), ..]`,
+grade C from agricultural calendars), so a field says what grows and the date says how high; a
+`[[map.ground]]` area (polygon) with `state = "marsh" | "mud" | "snow" | "ice" | "sand"` and its
+going (`foot`, `vehicle`, defaults per state in the pack), and `[weather] snow_m = 0.4` (with
+`[[map.ground]] snow_m` for drifts and cleared roads). Read by: rb-core `Going` (its `ground`
+and `brush`), body.rs for skis and snowshoes (the Finnish ski attack, docs/43), vehicles'
+`vehicle_going_mps`.
+
+**Roads and tracks by surface.** OSM: `highway` class, `surface=asphalt|gravel|dirt|ground|sett|
+mud`, `tracktype=grade1..5`, `width`, `smoothness`. Today osm-crop writes `kind = "road"` (paved)
+or `"track"`. Proposed: `[[map.road]] line = [...]`, `width_m`, `surface = "dirt"` (a road's
+going by surface and `[weather] ground`: a dirt track in `mud` is not a road), and `embanked_m` /
+`sunken_m` (a raised causeway, a sunken lane: walls on both sides today by `--along`). Read by:
+rb-core `Way` (to carry the surface), `Going::foot`, platform `vehicle_going_mps` and the vehicle
+router (a road graph for columns: the Finnish column, the Waal's approach road).
+
+**`via` on move orders.** Today only plan tasks take `via` (`[[force.plan.task]] via`).
+`site covered-route` prints a `via` list. Proposed: every order with a destination (`move`,
+`assault`, `withdraw`, `support_by_fire`'s `pos`), on forces, sub-units, squads and platforms,
+takes `via = [[x, y], "name", ...]`: passed in order before the order's own route. Read by:
+rb-core `Task` (a waypoint list), the route planner (nav.rs) as forced points; `site carry`
+already moves `via`.
+
+**An elevated observer.** OSM: `man_made=tower` (`tower:type=observation|communication`),
+`man_made=water_tower`, `building=church` (+ `height`), `historic=castle`, `natural=tree` nodes
+(`height` rare). Proposed: a man's `eye_m = 12` (his eye above the ground while he holds `at`: Lipton
+in his tree at Brécourt, an observer in a steeple), and a place men can be sent to:
+```toml
+[[map.perch]]
+label = "church tower (OSM way 456)"
+at = [512, 640]
+eye_m = 18                 # height of the eye over the ground
+climb_s = 60               # to get up or down
+cover = "stone"            # what protects a man up there (a tree: none)
+seats = 2
+```
+with `task = "observe", pos = "church tower"`. Read by: rb-core `Person` eye height
+(`Posture::eye_height_m` plus the perch), rb-senses sight from that eye, ballistics from that z.
+`site sees-line` already prints the eye needed (`--eye 15` for a tower).
+
+Order of value (encounters waiting): polygons (every OSM map), water (the Waal; any river),
+buildings (Rorke's Drift, villages), `via` (every approach the kit plans), fences, roads by
+surface, observers, crops by season and snow.
