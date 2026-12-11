@@ -91,6 +91,25 @@ TankDoctrine {
     /// Enemy armour engaged out to this range, m (grade T: US and German doctrine opened at
     /// 600-1000 m against tanks; docs/13 §2.4).
     ap_range_m: 1400.0,
+    /// ... and only while the crew judge a first-round hit at least this likely
+    /// (`FoeAssessment::p_hit`: their gun, sight and round against the range), 0-1. 0: the
+    /// opening range alone (grade T, the 1944 packs).
+    ap_min_p: 0.0,
+    /// In an assault, after each round at armour the tank drives on this long before it halts
+    /// to lay again: fire from short halts, the advance kept up between them, s (0: it halts
+    /// for as long as it engages armour; grade T, the 1944 packs).
+    assault_bound_s: 0.0,
+    /// ... and a short halt lasts at most this long, s, fired or not (not read while
+    /// `assault_bound_s` is 0).
+    assault_halt_s: 12.0,
+    /// Holding a firing position (a defend order) under fire with no enemy armour believed within
+    /// `shelled_armour_m`: the tank reverses this far off its position into defilade, m, and
+    /// goes back up once no fire has come near it for `shelled_quiet_s`, s, or enemy armour is
+    /// believed within `shelled_armour_m`, m (a ramp position left during a bombardment; 0: it
+    /// stays, grade T, the 1944 packs).
+    shelled_back_m: 0.0,
+    shelled_quiet_s: 60.0,
+    shelled_armour_m: 1000.0,
     /// Armour whose shown face our gun does not beat is not engaged beyond this range, m (a crew
     /// does not give itself away for nothing; within it a lucky hit on a sight, a track or a gun is
     /// worth trying; grade T).
@@ -271,6 +290,12 @@ pub struct Crew {
     /// Bounding in open country: where the bound began, and halted to overwatch until.
     bound_from: Option<V2>,
     overwatch_until: Time,
+    /// Assaulting: driving on after a round until (`assault_bound_s`).
+    bound_on_until: Time,
+    /// Assaulting: halted to fire since.
+    short_halt_since: Option<Time>,
+    /// Off a firing position under fire (`shelled_back_m`): the place backed to.
+    shelled_to: Option<V2>,
     /// Enemy vehicles he has called on the tank net, and when.
     called: Vec<(ContactKey, Time)>,
     /// Armour-piercing rounds fired at each enemy vehicle: (its key, whether it showed its front,
@@ -329,6 +354,24 @@ impl Crew {
         let order = current_order(obs, &[&obs.belief.orders], &[]);
         let (place, area) = order.as_ref().map_or((None, None), |o| task_place(&o.task));
         let withdrawing = order.as_ref().is_some_and(|o| matches!(o.task, Task::Withdraw { .. }));
+        // Shelled on a firing position, no enemy armour believed close: off it into defilade
+        // until the fire has been quiet a while (`shelled_back_m`; the order's place is taken
+        // up again by the movement below).
+        if td.shelled_back_m > 0.0 && v.can_move {
+            if let Some(Task::Defend { pos, facing }) = order.as_ref().map(|o| o.task.clone()) {
+                let shelled = obs.belief.under_fire_at.is_some_and(|u| t - u < td.shelled_quiet_s);
+                let armour_close = obs.belief.vehicles.iter().any(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && !c.heard_only && c.pos.dist(pos) < td.shelled_armour_m);
+                if shelled && !armour_close {
+                    let back = *self.shelled_to.get_or_insert_with(|| obs.map.clamp(pos - V2::from_angle(facing) * td.shelled_back_m));
+                    self.why = "off the position: shelled";
+                    if v.pos.dist(back) > 4.0 { if v.moving_to.is_none_or(|m| m.dist(back) > 2.0) { acts.push(Act::Drive { to: Some(back), speed: -1.0 }); } }
+                    else if v.moving_to.is_some() { acts.push(Act::Drive { to: None, speed: 0.0 }); }
+                    if v.has_hatch && v.hatch_open { acts.push(Act::Hatch(false)); }
+                    return acts
+                }
+                self.shelled_to = None;
+            }
+        }
         // Fire only on order (or in self-defence) when the order holds fire.
         let sprung = obs.belief.vehicles.iter().any(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out && c.visible && c.pos.dist(v.pos) < td.ambush_m);
         let hold_fire = order.as_ref().is_some_and(|o| !o.fire_at_will) && !under_fire && !sprung;
@@ -346,9 +389,10 @@ impl Crew {
                 let fa = v.foes.iter().find(|f| f.key == c.key);
                 let we_beat = fa.is_none_or(|f| if front { f.we_beat_front } else { f.we_beat_side });
                 let threat = on_us && front && fa.is_some_and(|f| f.it_beats_our_front && !f.we_beat_front);
-                (r * if on_us { 0.5 } else { 1.0 } * if we_beat { 1.0 } else { 2.0 }, r, c.key, c.pos, threat && c.visible, we_beat, front, c.heading)
+                let ph = fa.map_or(1.0, |f| f.p_hit);
+                (r * if on_us { 0.5 } else { 1.0 } * if we_beat { 1.0 } else { 2.0 }, r, c.key, c.pos, threat && c.visible, we_beat, front, c.heading, ph)
             })
-            .filter(|x| x.1 < td.ap_range_m && !hold_fire)
+            .filter(|x| x.1 < td.ap_range_m && x.8 >= td.ap_min_p && !hold_fire)
             .collect::<Vec<_>>();
         // Rounds gone from the AP stock since the last step went at what he engaged then.
         let ap_now: u32 = v.mounts.iter().filter(|m| m.gun).map(|m| {
@@ -409,7 +453,10 @@ impl Crew {
             if t > until { self.backing = None; }
             else if v.reversing && (threat.is_none() || v.pos.dist(pos) < 3.0) { self.why = "backed out: hold"; self.backing = Some((v.pos, until)); return vec![Act::Drive { to: None, speed: 0.0 }] }
         }
-        if let (Some(tp), true, None) = (threat, v.can_move && !withdrawing, self.backing) {
+        // (A short-halt assault, `assault_bound_s`, presses on instead: the Soviet-pattern attack
+        // does not back off a tank it cannot beat from the front; FM 100-2-1, 1984.)
+        let pressing = td.assault_bound_s > 0.0 && order.as_ref().is_some_and(|o| matches!(o.task, Task::Assault { .. }));
+        if let (Some(tp), true, None) = (threat, v.can_move && !withdrawing && !pressing, self.backing) {
             {
                 let back = v.pos - (tp - v.pos).norm() * td.back_off_m;
                 let back = obs.map.clamp(back);
@@ -430,17 +477,24 @@ impl Crew {
         };
         let mut halt = false;
         let mut fired = false;
-        if let Some((_, r, key, pos, _, _, front, _)) = foe {
+        if let Some((_, r, key, pos, _, _, front, _, _)) = foe {
             self.ap_target = Some((key, front));
             // Armour: turn the turret on it, halt, fire armour-piercing.
             acts.push(Act::Traverse((pos - v.pos).angle()));
-            if !withdrawing { halt = true; }
+            let assaulting = td.assault_bound_s > 0.0 && order.as_ref().is_some_and(|o| matches!(o.task, Task::Assault { .. }));
+            if !withdrawing && !(assaulting && t < self.bound_on_until) { halt = true; }
             if let Some(g) = ready_gun {
                 if let Some(rd) = round_of(g, &[RoundKind::Ap, RoundKind::Apcr, RoundKind::Heat]) {
                     acts.push(Act::FireMount { mount: g as u8, at: AimPoint::Contact(key), round: Some(rd), rounds: 1 });
                     fired = true;
                 }
             }
+            // A short halt: the round gone (the gun loading again) or the halt's time up: on again.
+            if assaulting && halt {
+                let since = *self.short_halt_since.get_or_insert(t);
+                let shot = !v.mounts.iter().any(|m| m.gun && m.ready) && v.speed.abs() < 0.5;
+                if shot || t - since > td.assault_halt_s { self.bound_on_until = t + td.assault_bound_s; self.short_halt_since = None; halt = false; }
+            } else { self.short_halt_since = None; }
             self.target = Some(AimPoint::Contact(key));
             self.why = if r < 400.0 { "engage tank close" } else { "engage tank" };
         }

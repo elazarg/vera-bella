@@ -4,7 +4,9 @@
 # ridge against the last Syrian push (7th Division's 78th and 81st Bdes and the Republican
 # Guard: T-55 and T-62) after the heaviest barrage of the war on the Golan; at
 # midday Ben-Hanan's scratch force of ~13 repaired Centurions comes in on the Syrian flank and
-# the Syrians turn back. Sources: [Kahalani] pp. ~150-200; [Asher] pp. 232-234; [Rabinovich]
+# the Syrians turn back. Here it drives up the west edge of the valley into a line facing east
+# across the Syrian advance, so that it takes the Syrian tanks in the side ([Asher] pp. 232-234;
+# [Herzog] p. 113; the place on the map is authored, D). Sources: [Kahalani] pp. ~150-200; [Asher] pp. 232-234; [Rabinovich]
 # pp. 296-301; [Herzog] pp. 109-113; [Dunstan] Campaign 118 (pack.toml).
 #
 # Abstracted (grade D): the ground is turned so the Syrians come from the north (in truth from
@@ -27,6 +29,29 @@ summary = "Valley of Tears, 9 Oct 1973: the remnant of the 77th Bn on the Booste
 [gallery]
 limit_s = 720
 seeds = 1
+
+# Dry October on the basalt plateau: the tanks raise dust (docs/23); the attack went in behind
+# the heaviest Syrian barrage of the war on the Golan, which drove the Israeli tanks' commanders
+# down into their turrets and off the ramps' crests ([Herzog] pp. 109-110; [Rabinovich]
+# pp. 296-299; [Kahalani]; practice C). The barrage here: 122 mm on the ramp line from the
+# start, lifting when the first echelon is some 500 m short of the ramps (Soviet practice: the
+# preparation lifts as the assaulting tanks close to a few hundred metres, FM 100-2-1, 1984,
+# read secondhand; C), here at 330 s by the echelon's measured advance; 120 rounds a minute on
+# the 2.4 km of the slice (a few battalions' share of the division's fire; D).
+[weather]
+ground = "dusty"
+
+[[fire]]
+label = "Syrian preparation on the ramps"
+by = "Syrian artillery observers"
+munition = "122 mm HE OF-462"
+from = [300, 722]
+to = [2700, 722]
+start_s = 0
+end_s = 330
+rounds_per_min = 120
+sd_along_m = 40
+sd_across_m = 40
 
 [points]
 ridge = [1500, 720]
@@ -444,7 +469,7 @@ pos = [150, 120]
 
 [[platform.orders]]
 task = "move"
-to = [300, 1350]
+to = [260, 1520]
 formation = "line"
 at_s = 120
 
@@ -463,7 +488,7 @@ pos = [190, 120]
 
 [[platform.orders]]
 task = "move"
-to = [360, 1380]
+to = [200, 1590]
 formation = "line"
 at_s = 120
 
@@ -482,7 +507,7 @@ pos = [230, 120]
 
 [[platform.orders]]
 task = "move"
-to = [420, 1410]
+to = [260, 1660]
 formation = "line"
 at_s = 120
 
@@ -501,7 +526,7 @@ pos = [270, 120]
 
 [[platform.orders]]
 task = "move"
-to = [480, 1350]
+to = [200, 1730]
 formation = "line"
 at_s = 120
 
@@ -520,7 +545,7 @@ pos = [310, 120]
 
 [[platform.orders]]
 task = "move"
-to = [540, 1380]
+to = [260, 1800]
 formation = "line"
 at_s = 120
 
@@ -539,7 +564,7 @@ pos = [150, 160]
 
 [[platform.orders]]
 task = "move"
-to = [600, 1410]
+to = [200, 1870]
 formation = "line"
 at_s = 120
 
@@ -558,7 +583,7 @@ pos = [190, 160]
 
 [[platform.orders]]
 task = "move"
-to = [660, 1350]
+to = [260, 1940]
 formation = "line"
 at_s = 120
 
@@ -577,7 +602,7 @@ pos = [230, 160]
 
 [[platform.orders]]
 task = "move"
-to = [720, 1380]
+to = [200, 2010]
 formation = "line"
 at_s = 120
 
@@ -596,7 +621,7 @@ pos = [270, 160]
 
 [[platform.orders]]
 task = "move"
-to = [780, 1410]
+to = [260, 2080]
 formation = "line"
 at_s = 120
 
@@ -615,7 +640,7 @@ pos = [310, 160]
 
 [[platform.orders]]
 task = "move"
-to = [840, 1350]
+to = [200, 2150]
 formation = "line"
 at_s = 120
 
@@ -634,7 +659,7 @@ pos = [150, 200]
 
 [[platform.orders]]
 task = "move"
-to = [900, 1380]
+to = [260, 2220]
 formation = "line"
 at_s = 120
 
@@ -653,7 +678,7 @@ pos = [190, 200]
 
 [[platform.orders]]
 task = "move"
-to = [960, 1410]
+to = [200, 2290]
 formation = "line"
 at_s = 120
 
@@ -672,7 +697,7 @@ pos = [230, 200]
 
 [[platform.orders]]
 task = "move"
-to = [1020, 1350]
+to = [260, 2360]
 formation = "line"
 at_s = 120
 
@@ -1432,6 +1457,27 @@ task = "assault"
 obj = [2291, 700]
 at_s = 150
 
+# The observers who call the preparation (the fire's `by`): far back on the start line, out of
+# the fight (an abstraction of the division's artillery net; D).
+[[force]]
+label = "Syrian artillery observers"
+side = "syria"
+name = "Syrian artillery observers"
+echelon = "team"
+at = [1500, 4440]
+facing = "south"
+order = { task = "defend", pos = [1500, 4440], fire_at_will = false }
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "AKM"
+at = [1500, 4440]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "AKM"
+at = [1505, 4440]
+
 [outcome]
 kind = "attack"
 attacker = "syria"
@@ -1444,9 +1490,12 @@ vehicles_clear = { side = "defender", within_m = 900 }
 
 [[outcome.end]]
 result = "attacker_broken"
-# A scenario-level proxy for a withdrawal ordered beyond the map.
-after_s = 300
-knocked_out = { side = "attacker", at_least = 20 }
+# A scenario-level proxy for the withdrawal ordered beyond the map: the Syrians turned back
+# once Ben-Hanan's force had struck their flank and about half the attacking tanks were lost
+# ([Herzog] p. 113: some 30 by Ben-Hanan's force alone; [Asher] pp. 232-234). Not before
+# 540 s, so that the second echelon and the flank force both come into the fight (D).
+after_s = 540
+knocked_out = { side = "attacker", at_least = 30 }
 vehicles_near = { side = "defender", within_m = 900, at_least = 2 }
 
 [[outcome.end]]

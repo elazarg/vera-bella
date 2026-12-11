@@ -179,6 +179,12 @@ flank_gain = { value = 0.7, unit = "1", grade = "D", source = "FM 7-10 and FM 10
 mg_range_m = { value = 600.0, unit = "m", grade = "T", source = "infantry engaged by the vehicle's machine guns out to this range (docs/13 §4)" }
 he_range_m = { value = 1200.0, unit = "m", grade = "T", source = "infantry engaged with high explosive out to this range (docs/13 §4)" }
 ap_range_m = { value = 1400.0, unit = "m", grade = "T", source = "enemy armour engaged out to this range: US and German doctrine opened at 600-1000 m against tanks (docs/13 §2.4); fitted" }
+ap_min_p = { value = 0.0, unit = "1", grade = "T", source = "no judged first-round hit chance required: the opening range alone governs (the 1944 fit, unchanged; docs/24 §5)" }
+assault_bound_s = { value = 0.0, unit = "s", grade = "T", source = "a tank engaging armour halts for as long as it engages, in the assault too (the 1944 fit, unchanged)" }
+assault_halt_s = { value = 12.0, unit = "s", grade = "T", source = "not read while assault_bound_s is 0" }
+shelled_back_m = { value = 0.0, unit = "m", grade = "T", source = "a tank on a firing position stays on it under fire (the 1944 fit, unchanged)" }
+shelled_quiet_s = { value = 60.0, unit = "s", grade = "T", source = "not read while shelled_back_m is 0" }
+shelled_armour_m = { value = 1000.0, unit = "m", grade = "T", source = "not read while shelled_back_m is 0" }
 ap_hopeless_m = { value = 500.0, unit = "m", grade = "T", source = "armour whose shown face our gun does not beat is not engaged beyond this (a crew does not give itself away for nothing)" }
 ambush_m = { value = 400.0, unit = "m", grade = "T", source = "a vehicle holding fire (ambush) opens up when enemy armour comes this close, or when fired on" }
 hatch_shut_s = { value = 30.0, unit = "s", grade = "T", source = "hatch shut while fire came in within this long" }

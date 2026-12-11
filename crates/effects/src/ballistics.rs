@@ -152,7 +152,9 @@ struct ZeroTable { step: f64, el: Vec<f64>, tof: Vec<f64> }
 impl ZeroTable {
     fn build(w: &WeaponType) -> ZeroTable {
         let step = 10.0;
-        let n = (P::MAX_RANGE.v() / step) as usize + 1;
+        // (a gun's round to `MAX_RANGE_GUN`; the entries within `MAX_RANGE` are the same)
+        let max = if w.class == rb_core::data::WeaponClass::Cannon { P::MAX_RANGE_GUN.v() } else { P::MAX_RANGE.v() };
+        let n = (max / step) as usize + 1;
         let pr = Proj::of(w);
         let mut el = vec![0.0; n];
         let mut tof = vec![0.0; n];
@@ -220,6 +222,8 @@ struct Scratch {
     /// of its footprint), docs/14; and a vehicle the round cannot strike (the one firing it).
     plats: Vec<(usize, f64, f64)>,
     skip_platform: Option<usize>,
+    /// How far the round is followed, m (None: `P::MAX_RANGE`; a gun's round: `fire_mount`).
+    max_range: Option<f64>,
     /// Below this speed a round is spent, m/s (`P::SPENT_SPEED`; slower for rockets).
     spent: f64,
     /// A shell with an impact fuze (a vehicle's HE): it bursts on the first wall it meets
@@ -529,7 +533,7 @@ impl PointMassBallistics {
     fn fly(&self, w: &World, shooter: usize, wt: &WeaponType, muzzle: V3, az: f64, el: f64, rng: &mut Rng, sc: &mut Scratch) -> RoundOutcome {
         let pr = Proj::of(wt);
         let nm = P::NEAR_MISS_RADIUS.v();
-        let max_range = P::MAX_RANGE.v();
+        let max_range = sc.max_range.unwrap_or(P::MAX_RANGE.v());
         let mut pos = muzzle;
         let mut vel = V3::new(el.cos() * az.cos(), el.cos() * az.sin(), el.sin()) * wt.muzzle_v.v();
         let mut o = pos.xy();
@@ -1022,7 +1026,8 @@ impl BallisticsModel for PointMassBallistics {
         // the round short or over (docs/14 §4).
         let sight_el = zt.el(req.range_est_m.max(1.0));
         let sd = (req.sd_mrad.powi(2) + wt.dispersion_mrad.v().powi(2)).sqrt() * 1e-3;
-        let mut sc = Scratch { spent: spent_speed(wt), skip_platform: Some(req.platform.0 as usize), impact_fuze: req.impact_fuze, ..Default::default() };
+        let max_range = (range + 500.0).max(P::MAX_RANGE.v()).min(P::MAX_RANGE_GUN.v().max(P::MAX_RANGE.v()));
+        let mut sc = Scratch { spent: spent_speed(wt), skip_platform: Some(req.platform.0 as usize), impact_fuze: req.impact_fuze, max_range: Some(max_range), ..Default::default() };
         let (bh, bv) = (rng.gauss(0.0, sd), rng.gauss(0.0, sd));
         let (mut wh, mut wv) = (0.0, 0.0);
         let mut out = Vec::with_capacity(req.rounds as usize);

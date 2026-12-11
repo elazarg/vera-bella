@@ -202,7 +202,11 @@ pub struct GunView {
 /// The crew's judgement of an enemy vehicle (docs/14 §3): recognised by type when seen, with
 /// what every tank crew was taught about the enemy's armour and guns.
 #[derive(Clone, Copy, Debug)]
-pub struct FoeAssessment { pub key: crate::belief::ContactKey, pub range_m: f64, pub we_beat_front: bool, pub we_beat_side: bool, pub it_beats_our_front: bool }
+pub struct FoeAssessment { pub key: crate::belief::ContactKey, pub range_m: f64, pub we_beat_front: bool, pub we_beat_side: bool, pub it_beats_our_front: bool,
+    /// The crew's judged chance of a first-round hit on it at its range with our best
+    /// armour-piercing round, from our gun's laying and ranging (the type's `Gunnery`) and the
+    /// round's flight (rb-sim `kernel::platform::first_round_ph`); 1 without a gun.
+    pub p_hit: f64 }
 
 /// A mount as its crew knows it: whether it is a gun, who lays it, what is in it and stowed.
 #[derive(Clone, Debug)]

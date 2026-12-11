@@ -95,6 +95,7 @@ pub(super) fn assess_foes(w: &World, id: PersonId, pl: &Platform, ty: &PlatformT
     let me = w.person(id);
     let cat = &w.catalogue;
     let ours: Vec<&RoundType> = ap_rounds(cat, ty).into_iter().map(|r| cat.round(r)).collect();
+    let bias = Rng::stream(w.seed, &[rb_core::rng::tag::PLATFORM, 0x7A55, id.0 as u64]).gauss(0.0, ty.gunnery.range_err_sd.v()).exp();
     me.belief.vehicles.iter().filter(|v| v.side.is_some_and(|s| s != me.side) && !v.knocked_out).map(|v| {
         let r = v.pos.dist(pl.pos);
         let fty = v.type_name.and_then(|n| cat.platforms.iter().find(|t| t.name == n));
@@ -106,8 +107,41 @@ pub(super) fn assess_foes(w: &World, id: PersonId, pl: &Platform, ty: &PlatformT
                 (beat(Face::Front), beat(Face::Side), theirs.iter().any(|&rd| { let rd = cat.round(rd); round_pen_mm(rd, r) > face_los_mm(ty, Face::Front, rd) }))
             }
         };
-        rb_core::control::FoeAssessment { key: v.key, range_m: r, we_beat_front: bf, we_beat_side: bs, it_beats_our_front: ib }
+        // The target as the crew know it: the recognised type's height and its narrower
+        // face (a tank head on), else a mid-sized tank's (grade D).
+        let (th, tw) = fty.map_or((2.3, 3.3), |ft| (ft.hull.height_m + ft.turret.as_ref().map_or(0.0, |t| t.height_m), ft.hull.width_m.min(ft.hull.length_m)));
+        // He judges at the range he estimates, with his own eye's bias: one draw per crewman
+        // for the run, off by the gun's range error (`Gunnery::range_err_sd`, as the laying's),
+        // from its own stream so that no other draw moves. (A fresh draw per contact let the
+        // crew open on whichever of sixty tanks it most underestimated.)
+        let est = r * bias;
+        let ph = ap_mounts(cat, ty).map(|(m, rd)| first_round_ph(ty, m, rd, est, th, tw)).fold(None, |a: Option<f64>, p| Some(a.map_or(p, |x| x.max(p)))).unwrap_or(1.0);
+        rb_core::control::FoeAssessment { key: v.key, range_m: r, we_beat_front: bf, we_beat_side: bs, it_beats_our_front: ib, p_hit: ph }
     }).collect()
+}
+
+/// The main guns' armour-piercing rounds with their mounts.
+fn ap_mounts<'a>(cat: &'a rb_core::data::Catalogue, ty: &'a PlatformType) -> impl Iterator<Item = (&'a rb_core::platform::MountType, &'a RoundType)> + 'a {
+    ty.mounts.iter().filter_map(move |m| match &m.armament { Armament::Gun { rounds, .. } => Some(rounds.iter().map(move |r| (m, cat.round(r.0)))), _ => None }).flatten()
+        .filter(|(_, r)| matches!(r.kind, RoundKind::Ap | RoundKind::Apcr | RoundKind::Heat))
+}
+
+/// The crew's judgement of a first-round hit (docs/24 §5): a stationary target `h` m high and
+/// `w` m wide at `range` m, laid settled from a halt. Short or over: the error of the range
+/// estimate (`Gunnery::range_err_sd`, a fraction of the range, 1 sd) times the slope of the
+/// round's fall, g R / v^2 with v at 0.9 of the muzzle velocity (the drag-free flight: the
+/// crew's rule, not the trajectory the round then flies; grade D), plus the angular error
+/// (`lay_settled_mrad` and the mount's dispersion) in both planes; each plane a normal error,
+/// hit if within half the target. What the drill books taught as the chance of a hit by range
+/// (FM 17-12, 1943; the IDF and Soviet ranging rules after it): the shape, not a table.
+pub fn first_round_ph(ty: &PlatformType, m: &rb_core::platform::MountType, rd: &RoundType, range: f64, h: f64, w: f64) -> f64 {
+    let g = &ty.gunnery;
+    let v = 0.9 * rd.muzzle_v.v().max(100.0);
+    let sd_range = 9.81 * range * range * g.range_err_sd.v() / (2.0 * v * v);
+    let sd_ang = (g.lay_settled_mrad.v().powi(2) + m.dispersion_mrad.v().powi(2)).sqrt() * 1e-3 * range;
+    let sd_v = (sd_range * sd_range + sd_ang * sd_ang).sqrt().max(1e-6);
+    let p = |half: f64, sd: f64| rb_core::world::erf(half / (sd.max(1e-6) * std::f64::consts::SQRT_2));
+    p(0.5 * h, sd_v) * p(0.5 * w, sd_ang)
 }
 
 /// Is person `i` a crewman of a coarse vehicle who does not perceive (its commander does)?

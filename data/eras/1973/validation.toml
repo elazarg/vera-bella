@@ -3,31 +3,63 @@ scenario = "valley-of-tears"
 limit_s = 720
 source = "Scenario gallery duration, including both scheduled orders"
 
-# The 9 October attack was repelled. The lower bound is a provisional majority-of-seeds
-# criterion for the compressed slice (docs/24-golan-1973.md).
+# Bands for the 12-minute slice of 9 October 1973 (docs/24-golan-1973.md §5). The sources give
+# the scale of the day in the 7th Brigade's sector, not a casualty return for this slice: each
+# band maps a sourced figure onto the slice's 15 + 13 Centurions and 60 Syrian tanks, and that
+# mapping is the band's grade (D).
+
+# The attack was repelled: the Syrians turned back after Ben-Hanan's force struck their flank.
 [[band]]
 scenario = "valley-of-tears"
 metric = "defender_holds"
 label = "Valley of Tears: Israeli defence holds"
-lo = 0.5
+lo = 0.75
 hi = 1.0
-source = "Uri Bar-Joseph, The 1973 Yom Kippur War, The Second Stage"
-grade = "D"
+source = "Herzog, The War of Atonement (1975), pp. 112-113: the Syrians withdrew after the arrival of Ben-Hanan's force; Bar-Joseph, The 1973 Yom Kippur War, The Second Stage; held in most seeds, not every one (the margin was narrow)"
+grade = "C"
 
+# Kahalani's force on the ramps was "down to about fifteen tanks" at the crisis and the brigade
+# "was left with seven tanks" at the end (Herzog pp. 111, 113): about 8 lost from the force on
+# the ramps, besides some of Ben-Hanan's and tanks that pulled out to rearm.
 [[band]]
 scenario = "valley-of-tears"
 metric = "defender_vehicles_lost"
 label = "Valley of Tears: Israeli tanks knocked out"
 lo = 5
-hi = 18
-source = "Authored interval for the slice; Kichen describes the depleted Israeli force at the crisis and 13 repaired tanks joining"
+hi = 15
+source = "Herzog (1975) pp. 111, 113: ~15 tanks under Kahalani at the crisis, 7 left at the end; Rabinovich, The Yom Kippur War (2004) pp. 296-301; mapped onto the slice's 28 Centurions (D)"
 grade = "D"
 
+# Ben-Hanan's force alone is credited with about 30 Syrian tanks; the valley held ~260 wrecks
+# after four days.
 [[band]]
 scenario = "valley-of-tears"
 metric = "attacker_vehicles_lost"
 label = "Valley of Tears: Syrian tanks knocked out"
-lo = 18
+lo = 20
 hi = 45
-source = "Authored interval; Asher and Hammel report about 30 losses in the reinforcing action, with uncertain extent and categories"
+source = "Herzog (1975) p. 113: some 30 Syrian tanks destroyed by Ben-Hanan's force, ~260 tanks in the valley after the battle; Asher with Hammel, Duel for the Golan (1987) pp. 232-234; of the slice's 60 (D)"
+grade = "D"
+
+# The exchange: ~260 Syrian tanks in the valley against the 7th Brigade's losses over the four
+# days (60-80 Sho't Kal hit, many recovered and repaired): about 3-4 to 1; on the 9th, ~30+
+# Syrian against ~8 Israeli.
+[[band]]
+scenario = "valley-of-tears"
+metric = "vehicle_exchange_ratio"
+label = "Valley of Tears: Syrian tanks lost per Israeli tank lost"
+lo = 2.0
+hi = 6.0
+source = "Herzog (1975) pp. 111-113 (the 9th: ~15 to 7 Israeli tanks, ~30 Syrian by Ben-Hanan alone); Rabinovich (2004) pp. 296-301; the battle of 6-9 Oct. ~260 Syrian tanks against 60-80 Israeli hit (Herzog p. 113, as commonly summarised); D"
+grade = "D"
+
+# Where the Israeli guns killed: on the 9th the Syrian tanks were met at short range on the
+# ramps (50-910 m; 250-500 yd), on the 6th the first hits came at ~1.8 km.
+[[band]]
+scenario = "valley-of-tears"
+metric = "defender_kill_range_p50"
+label = "Valley of Tears: median range of the Israeli gun kills (m)"
+lo = 300
+hi = 1500
+source = "Rabinovich (2004) pp. 300-301: Syrian tanks 50-910 m away when the Israeli tanks opened fire on the 9th; Herzog (1975) p. 111: fighting at 250-500 yd from the ramps, p. 79: hits at ~1.8 km on 6 Oct.; D"
 grade = "D"

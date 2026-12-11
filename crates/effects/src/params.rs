@@ -18,6 +18,7 @@ pub const BC_LB_IN2_TO_KG_M2: Param = Param::new(703.0696, "kg/m^2 per lb/in^2",
 
 pub const FLIGHT_STEP: Param = Param::new(7.5, "m", Grade::T, "integration step length (RK2 midpoint); numerical, checked against finer steps in tests");
 pub const MAX_RANGE: Param = Param::new(1500.0, "m", Grade::D, "horizontal distance after which a round is no longer followed (estimate; beyond any M1 map)");
+pub const MAX_RANGE_GUN: Param = Param::new(5000.0, "m", Grade::D, "a vehicle or towed gun's round: its zero table goes this far, and it is followed to 500 m past its aim point (at least MAX_RANGE, at most this); tank fire to 3-4 km (Golan 1973, docs/24 §5)");
 pub const SPENT_SPEED: Param = Param::new(90.0, "m/s", Grade::D, "a rifle bullet below this speed is treated as spent (estimate; ~40 J for a 10 g ball)");
 pub const NEAR_MISS_RADIUS: Param = Param::new(10.0, "m", Grade::D, "closest approach within which a passing round is reported as a near miss (platoon doc 3.3)");
 pub const BODY_RADIUS_STANDING: Param = Param::new(0.20, "m", Grade::D, "radius of the vertical cylinder standing for an upright body (estimate: 0.4 m shoulder-chest width presented)");
@@ -255,7 +256,7 @@ pub fn all() -> Vec<(&'static str, Param)> {
     macro_rules! list { ($($n:ident),* $(,)?) => { vec![$((stringify!($n), $n)),*] } }
     list!(
         GRAVITY, AIR_DENSITY, SOUND_SPEED, BC_LB_IN2_TO_KG_M2,
-        FLIGHT_STEP, MAX_RANGE, SPENT_SPEED, NEAR_MISS_RADIUS, BODY_RADIUS_STANDING, BODY_RADIUS_KNEELING,
+        FLIGHT_STEP, MAX_RANGE, MAX_RANGE_GUN, SPENT_SPEED, NEAR_MISS_RADIUS, BODY_RADIUS_STANDING, BODY_RADIUS_KNEELING,
         LYING_LENGTH, LYING_WIDTH, LYING_HEIGHT, FALL_S, LYING_HEAD_HALF_WIDTH, RELIEF_FOLD_DIST, MUZZLE_BELOW_EYE,
         POSTURE_PRONE_BIPOD, POSTURE_KNEELING, POSTURE_STANDING, POSTURE_RESTED, HEAVY_WEAPON_UPRIGHT, MOVING_FACTOR,
         AIM_TIME_EXCESS, AIM_TIME_TAU, FATIGUE_FACTOR, ARM_FACTOR, IMPAIRED_FACTOR, STRESS_HOLD_FACTOR,
