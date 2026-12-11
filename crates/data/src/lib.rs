@@ -239,10 +239,11 @@ fn resolve_doctrine(root: &Table, id: &str, base: Option<&Pack>) -> Result<Table
 /// The files of a pack: (path relative to the pack directory, contents).
 pub type PackFiles = &'static [(&'static str, &'static str)];
 
-/// Ids of the built-in packs (directories under `data/eras/`; `pack.toml`'s `id`). Adding a
-/// pack is one entry here and its table in the `rb` binary's `crates/harness/src/packs.rs`
-/// (docs/06 §3.1, "Scenarios name their pack").
-pub const BUILTIN: &[&str] = &["1944", "1916", "napoleonic", "1973", "1863", "classical", "1943-pacific", "1991"];
+// `pub const BUILTIN: &[&str]`: ids of the built-in packs (directories under `data/eras/`;
+// `pack.toml`'s `id`), in the order of `data/eras/packs.toml`, written by `build.rs` (which
+// watches only that file). Adding a pack is its directory and its id there; the `rb` binary
+// embeds its files by itself (rb-harness build.rs; docs/06 §3.9).
+include!(concat!(env!("OUT_DIR"), "/builtin.rs"));
 
 /// The source tree's `data/eras`, where the built-in packs are read from when no embedded
 /// copy is installed (tests, tools): the TOML files are then not a compile-time input of any
@@ -440,6 +441,12 @@ mod tests {
             assert!(p.files.iter().any(|f| f == "pack.toml"));
         }
         assert!(builtin("1066").is_none());
+        // every id of data/eras/packs.toml `order` is a pack directory, listed once (a pack
+        // directory not listed is not built in: `--pack DIR`)
+        for (i, id) in BUILTIN.iter().enumerate() {
+            assert!(Path::new(SOURCE_ERAS).join(id).join("pack.toml").is_file(), "data/eras/packs.toml names {id}: no data/eras/{id}/pack.toml");
+            assert!(!BUILTIN[..i].contains(id), "data/eras/packs.toml names {id} twice");
+        }
     }
 
     #[test]

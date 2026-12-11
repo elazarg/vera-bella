@@ -18,7 +18,7 @@ Runs, in order, and prints each command it ran:
      rotation), then the fragment's entries pasted under the scenario's [map] (between a pair of
      marker comments: delete the block to take it out again);
 then the next steps: the band and write-up stubs, sources, named points (`site locate`), the
-positions, `site report`, packs.rs, check-pack.
+positions, `site report`, check-pack (the files are built in by being in the pack: no list).
 With a dossier's points (--points FILE [--section TEXT] or --point NAME=LAT,LON[,ERR], read as
 tools/new-scenario reads them): without --lat/--lon the window is centred on the points' box
 (--frame-points to frame on some of them: a far point fixed to 300 m need not set the window) and,
@@ -223,7 +223,7 @@ next (docs/11 §0):
   - positions, then: python3 -I tools/site report {terrain} {scen}
     (sees, sees-line, crest, covered-route, dead-ground for each choice)
   - review the land cover against a period map (cover.png); water widths and bridges are in its comments
-  - list {rel} in crates/harness/src/packs.rs; tools/rbq run -q -- check-pack {a.pack}""")
+  - tools/rbq run -q -- check-pack {a.pack} (the new files are built in by being there)""")
 
 
 if __name__ == "__main__":

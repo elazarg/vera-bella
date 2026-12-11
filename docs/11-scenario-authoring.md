@@ -26,8 +26,9 @@ goes in `~/.cache/rb-agents/<you>/`.
    one with a source each, what differs: a weapon (`[[weapon]]` of the same name replaces the
    base's; `[take] weapon = [...]` fields only those, in that order), a doctrine key, a physique;
    `[drop]` leaves base entries out. Never copy a base entry to change nothing. Registering it as
-   a built-in pack (two shared files: `BUILTIN` in rb-data and `crates/harness/src/packs.rs`)
-   waits until it is worth sharing; `--pack DIR` runs need none of it.
+   a built-in pack is one line: its id at the end of `order` in `data/eras/packs.toml` (the
+   `rb` binary then embeds its files by itself); it waits until the pack is worth sharing;
+   `--pack DIR` runs need none of it.
 1. **Sources (before anything else).** Two or three, graded (docs/12 §3), one kept back to test
    the result (docs/18 §4). Write down place (lat, lon of two or three named points), date, local
    clock, strengths, positions as the sources give them, and the outcome.
@@ -49,8 +50,8 @@ goes in `~/.cache/rb-agents/<you>/`.
    directions, not true ones). Read the header it writes: in the United States the bucket holds
    bare-earth heights (USGS NED: wooded Big Round Top comes out 5 m under its surveyed summit, not
    15 m over it); elsewhere SRTM is the radar surface, ~8 m over the ground under woods (measured,
-   §3.1) and on roofs: `--canopy EXTRACT.osm` lowers it under the mapped woods (§3.1). List the
-   file in `crates/harness/src/packs.rs`.
+   §3.1) and on roofs: `--canopy EXTRACT.osm` lowers it under the mapped woods (§3.1). The file
+   is embedded in `rb` by being in the pack's directory (no list to edit).
 4. **Land cover.** `tools/osm-crop` with the same window (`--clip W,D` if the map is smaller,
    `--only` to pick kinds, `--merge` for large maps) writes `[[map.vegetation]]` and
    `[[map.wall]]` entries: woods, scrub, orchards, roads, tracks, buildings, hedges, stone walls,
@@ -103,7 +104,7 @@ the frame and the ditch were redone on Lanzerath, where G2 had done them by hand
 | fire positions | 10 min (a sight scan) | under a minute: `site report` (the table), `sees-line` (eye needed), `crest` along a polyline | `site` |
 | land cover review | 5-10 min | unchanged: by hand against a period map (Singling: 2,996 entries, almost all building walls) | (a review sheet: not built) |
 | check-pack | | ok in 0.6 s on the scratch pack (the files parse; the 2,996 entries are built by the first run: not timed here) | `tools/rbq` |
-| committing | 20 min (packs.rs shared) | unchanged (not the kit's) | (the registry from the directory) |
+| committing | 20 min (packs.rs shared; since D2 no list: the files are the registry) | unchanged (not the kit's) | (the registry from the directory) |
 
 What is still by hand: the sources and bands (the hour's real work), the land cover's review
 against the date, the positions themselves, and registering the files.
@@ -196,10 +197,10 @@ directory takes the place of the built-in one with the same name, and a new file
 straight away. To view a replay, serve `render/` over HTTP, open `index.html` and drop the JSON
 on it. Headless: `node tools/shot.mjs OUT.png 'index.html?replay=…&t=60'` (docs/08 §2 step 6).
 
-Making it built-in takes one line in `crates/harness/src/packs.rs`, under the pack's list:
-`("scenarios/my-fight.toml", include_str!("../../../data/eras/1944/scenarios/my-fight.toml")),`.
-The test `embedded_tables_match_the_tree` fails until you add it. After that, editing the TOML
-rebuilds only the `rb` binary's small crate (about 0.2 s, docs/08 §0). `tools/commit.sh`
+A file in a built-in pack's directory is built in: `crates/harness/build.rs` embeds every
+`*.toml` under `data/eras/<id>/` (but `drafts/`) in the `rb` binary, so there is no list to
+edit (docs/06 §3.9). Editing the TOML reruns that script and rebuilds the `rb` crate (docs/08
+§0). `tools/commit.sh`
 runs `rb check-pack` on every pack you touched.
 
 ## 2. Template
@@ -619,7 +620,7 @@ offers no SRTM for the US to compare (its US tiles are NED). A bare-earth model 
 one exists: national DTMs (NRW, IGN RGE ALTI: open licences) or FABDEM (global, but CC BY-NC-SA,
 non-commercial: not used here; the user's call).
 
-A new file must also be listed in `crates/harness/src/packs.rs` (the embedded copy).
+A new file is embedded by being in the pack's directory (`crates/harness/build.rs`).
 
 ## 4. End conditions
 
@@ -675,7 +676,7 @@ the drill rules.
    `ok   scenarios: N built`.
 6. **Look (10 min).** `rb run --pack … --scenario NAME --log` for a few seeds. Make a replay
    and watch it: does the fight start where it should, and does it end for the right reason?
-7. **Ship.** Add the `packs.rs` line, set `status = "ready"` when it is finished, and add
+7. **Ship.** Set `status = "ready"` when it is finished (the file is built in already), and add
    validation bands to the pack's `validation.toml` if it is a historical action. Commit it
    with `tools/commit.sh`.
 

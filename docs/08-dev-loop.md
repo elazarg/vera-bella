@@ -135,10 +135,12 @@ result returns in 0.4 s; `rbq test` of HEAD + files, 20 s (build 12 s, tests 8 s
 
 Not covered: commands outside `rb` (tools/shot.mjs, node) run as usual; a `--with` deletion
 cannot be expressed (the file is taken from HEAD); `rbq` cannot stop agents that ignore it.
-Pack data: a TOML-only edit under `data/` recompiles only the `rb` binary's small crate (the
-packs are `include_str!`ed in `crates/harness/src/packs.rs`, nothing else embeds them; harness
-build.rs ignores `data/`): 0.2 s release or fast, against 13.5 s release / 1.5 s fast before
-(December 2026, docs/09 WP 0.5). No rebuild at all: `rb check-pack data/eras/<id>` (load and
+Pack data: a TOML-only edit under `data/` recompiles only rb-harness (the packs are
+`include_str!`ed by the `rb` binary from a table `crates/harness/build.rs` writes from the
+directory tree, so the build script watches `data/eras` and reruns on a TOML edit, as it does
+on an edit under `docs/` or `crates/`; nothing below rb-harness embeds them): about 1.5 s fast,
+13.5 s release (docs/09 WP 0.5 had made it 0.2 s with a hand-kept list in `packs.rs`; since
+2026-12-11 a new scenario or pack file needs no list, docs/06 §3.9). No rebuild at all: `rb check-pack data/eras/<id>` (load and
 scenario definitions, no simulation, milliseconds; no argument: every built-in pack) and
 `rb run --pack data/eras/<id> ...`. Set `RB_WIP=1` with `check-pack` to build
 work-in-progress scenarios too. Tests read the built-in packs from `data/eras/` directly.

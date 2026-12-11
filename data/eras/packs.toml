@@ -1,0 +1,8 @@
+# The built-in packs (docs/06 §3.9), in their order: the order of `rb check-pack`, of `rb
+# validate` and `rb gallery` across packs, of the scenario lists (`scenario::all`, the gallery)
+# and of rb-data `BUILTIN`. The files of each pack are found in its directory (every `*.toml`
+# but `drafts/`; crates/harness/build.rs embeds them in `rb`), so adding a scenario is adding
+# its file; a pack directory not named here is not built in (`--pack DIR` runs it); making
+# it built in is its id here (a new id goes last, so that no list of the packs before it
+# changes). Read by crates/data/build.rs and crates/harness/build.rs.
+order = ["1944", "1916", "napoleonic", "1973", "1863", "classical", "1943-pacific", "1991"]
