@@ -22,7 +22,6 @@
 # and 24 local tanks. Infantry, BMPs, helicopters and air strikes are outside this slice.
 name = "valley-of-tears"
 order = 200
-status = "wip"
 title = "Valley of Tears: the last Syrian push"
 subtitle = "Golan Heights · 9 October 1973"
 section = "history"

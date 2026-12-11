@@ -1,31 +1,73 @@
 # Real Bellum
 
-Real-world combat simulation with an RTS presentation, meant for any time and place in history that can be simulated convincingly. The 1944 rifle platoon is only the first calibration set, chosen because the data is plentiful; other battlefields follow once it looks roughly right. Design: `docs/01-framework.md` (framework), `docs/02-platoon.md` (platoon engagement, M1).
+Real Bellum is a deterministic historical combat simulator with a browser replay viewer.
+People have bodies, skills, equipment, and beliefs. Crews are made of those same people.
+Orders travel through a chain of command and can arrive late, be misunderstood, or go unheard.
 
-```
-cargo build --release
-./target/release/rb run --seed 1 --log           # one engagement with timeline
-./target/release/rb batch --runs 200             # Monte Carlo on all cores
-./target/release/rb ab --runs 200 --b --no-mg    # A/B on common random numbers
-./target/release/rb lodcheck --runs 120          # fidelity-switch consistency test (P9)
-./target/release/rb probe --seed 3 --out 62@92   # person 62's beliefs vs truth at t=92 s
-./target/release/rb replay --seed 2 --out out/replay.json   # viewer: serve render/ over HTTP, open index.html, drop the file in
-```
+The long-term goal is an RTS in which you play one person in that chain, with the information
+and authority of their billet. Today you can run AI-controlled engagements, inspect decisions
+and reports, and compare many runs. The kernel has a controller hook for a human seat. A live
+player client is planned. See the [framework](docs/01-framework.md) and
+[growth plan](docs/18-growth-plan.md).
 
-Development loop (`docs/08-dev-loop.md`: commands, expected times, how to prove a change; `rb` is `./target/release/rb`). Agents sharing the checkout run builds, tests and simulations only through `tools/rbq` (§0 there):
+## Run and watch a scenario
 
-```
-tools/rbq run [--with FILES] -- run --scenario hedgerow   # THE way to simulate: queued, CPU/memory budget, cached
-tools/rbq build [--rev REV | --with FILES]       # rb of a commit / HEAD + your files, each source built once
-tools/rbq test [--with FILES]                    # the test suite on a clean copy, through the queue
-tools/rbq status                                 # queue, running jobs, load, memory
-tools/commit.sh -m MSG FILES...                  # commit your files only (never git add -A), build-checked
-tools/test.sh                                    # all test binaries at once (cargo test --release, faster)
-tools/refbin.sh [REV] [--with FILES]             # rb of a commit (default HEAD), built once and cached
-rb fingerprint --vs $(tools/refbin.sh)           # byte identity against HEAD, one hash per scenario × seed
-rb xab --a $(tools/refbin.sh) --b target/release/rb --scenario bocage --runs 48   # two builds, paired z per metric
-rb validate-quick                                # validation bands with 95% intervals, cached chunks, early stop
-rb memo -- validate --runs 24                    # any deterministic command, stored per binary and arguments
+From the repository root, on a shared checkout, use the queue to build and run the CLI.
+
+```sh
+tools/rbq run -- run --scenario hedgerow --seed 1 --limit 120 --log
+tools/rbq run -- replay --scenario hedgerow --seed 1 --limit 120 --out "$PWD/out/hedgerow.json"
+python3 -m http.server -d render 8000
 ```
 
-Crates: `core` (records, ports, control contract), `effects` (ballistics, wounds), `senses` (perception, belief, nerve), `comms` (voice, whistle, hand signals), `doctrine` (AI controllers), `sim` (kernel, fidelity policy, scenarios, 1944 data), `harness` (CLI).
+Open [the local viewer](http://localhost:8000/) and drop `out/hedgerow.json` onto it. Press
+`G` to browse the gallery if it has been generated. The
+[gallery guide](render/gallery/README.md) covers generation and replay links.
+
+For a standalone checkout, `cargo build --release` builds `target/release/rb`. The arguments
+after `tools/rbq run --` are the arguments to pass directly to that binary.
+
+## Era packs
+
+| Pack | Coverage |
+| --- | --- |
+| **1944** | The original calibration set, from infantry and command drills to armour and field engineering. Examples include Lanzerath, Brécourt, Singling, Kommerscheidt, La Fière, and Omaha Dog White. [Sources and vignettes](docs/03-sources-and-vignettes.md) · [Platforms](docs/14-platforms.md) |
+| **1916** | A Western Front night raid and a wire-shelling drill. [Era notes](docs/06-eras.md#the-1916-pack-and-the-raid-as-built-2026-12-08) |
+| **Napoleonic** | Maida, Hougoumont, Quatre Bras, and formation drills for infantry and cavalry. [Napoleonic model and results](docs/07-napoleonic.md) |
+| **1973** | Valley of Tears: the 77th Battalion's ramps and Ben-Hanan's flank force against 60 Syrian tanks, 9 October 1973. Calibrated on outcome, tank losses, exchange ratio and engagement range. [Scenario notes](docs/24-golan-1973.md) |
+
+Scenarios and validation bands live in [`data/eras/`](data/eras/). The CLI selects the pack
+from the named scenario. Use `--era ID` for pack-wide commands and `RB_WIP=1` to include
+work-in-progress scenarios in validation and gallery runs.
+
+## Check a change
+
+```sh
+tools/rbq run -- check-pack
+tools/rbq run -- batch --scenario hedgerow --runs 12
+tools/rbq run -- validate --era 1944 --only lanzerath --runs 12
+tools/rbq test
+```
+
+`check-pack` checks definitions and scenario construction. `validate` compares seeded runs
+with source-based bands. `fingerprint` checks reproducibility, `xab` measures paired
+differences between builds, and `lodcheck` compares mixed fidelity with full detail. The
+[development loop](docs/08-dev-loop.md) covers snapshots of uncommitted files, reference
+builds, profiling, caching, and file-scoped commits. The
+[coverage guide](docs/12-coverage.md) explains how the project distinguishes a fitted
+scenario from a held-out check.
+
+## Code map
+
+| Crate | Responsibility |
+| --- | --- |
+| [`core`](crates/core/) | World records, model interfaces, and the observation and action contract |
+| [`data`](crates/data/) | Era packs, scenario definitions, and validation band loading |
+| [`senses`](crates/senses/), [`effects`](crates/effects/), [`comms`](crates/comms/) | Perception and belief, physical effects, and message delivery |
+| [`doctrine`](crates/doctrine/) | AI controllers and doctrine parameters |
+| [`sim`](crates/sim/) | Simulation tick, scenario construction, and fidelity policy |
+| [`harness`](crates/harness/) | The `rb` CLI, experiments, diagnostics, and replay export |
+
+See [architecture decisions](docs/09-architecture.md) for the design boundaries,
+[performance notes](docs/05-performance.md) for the measured trade-offs, and the
+[replay schema](render/SCHEMA.md) for the browser interface.
