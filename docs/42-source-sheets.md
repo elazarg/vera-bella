@@ -42,6 +42,7 @@ what the pack has now, and the sheet says what source would settle it.
 16. Trenches, dugouts and overhead cover (agent B3)
 17. Barricades and improvised cover (agent B3)
 18. Sources not reached before, tried again (agent B3)
+19. Suppression by fire that does not hit (agent B4)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
 blindness to the model.
@@ -1652,6 +1653,220 @@ Archive.org full-text search used: `https://archive.org/services/search/beta/pag
 | 7 | British wire cutting with No. 106 fuze (1917), rounds per yard | archive.org full-text search -> Marble, *"The Infantry cannot do with a gun less"* (PhD 2003, archive.org `artillerybefmarble`), its appendices of transcribed GHQ documents | **Reached for 1916-17 rates; no per-yard figure for No. 106 found** | Artillery Notes No. 5, *Wire Cutting*, June 1916 (Marble App. 15, transcribed from IWM SS/CDS pamphlets): 2-in. trench mortar "one round per 10 sq. yds. of barbed wire, and one round per 6 sq. yds. of loose wire, would be a generous allowance"; trials "at the rate of one round per 40 sq. yds." and "1 round per 24 sq. yds."; 18-pr "best ranges ... between 1,800 and 2,400 yards"; "Wire can be cut up to about 3,500 yards"; "A rough rule is to allow 1/3 the number of hundreds of yards in the range for each yard of front" (i.e. 6-8 rounds/yard of front at 1,800-2,400 yd); heavy howitzers "unless a quick acting fuze is employed (such as No. 106), they are liable to create awkward obstacles". *Notes on Artillery*, June 1916 (App. 13, WO33/756): "five or six rounds per yard are then required for an entanglement ten yards deep" (18-pr shrapnel at 1,800-2,400 yd). SS139/4 *Artillery in Offensive Operations*, March 1917, App. IV "Ammunition in Relation to Tasks" (App. 19): "Wire-cutting 18-pdr. 7 (Shrapnel) + 5% H.E. per yard of front, for a depth of wire not exceeding the 50% zone of the gun at the range" (OCR "7_", digit read as 7). Same document: 4.5-in. how. "(when No. 106 fuze is provided) for cutting wire which is beyond the wire-cutting range of field guns (3,200-3,400 yards)". Marble's own text (p. 89): "The fuze allowed howitzers to cut wire reliably. This had two effects: one howitzer shell could cut twice as much wire as an 18-pounder gun shell, and howitzers could also cut wire on a reverse slope"; and "despite a paper in-service date of March 1916, meaningful quantities only arrived in early 1917". https://archive.org/download/artillerybefmarble/Pt4AppendicesMarble_djvu.txt ; https://archive.org/download/artillerybefmarble/Pt1ArtilleryBEFMarble_djvu.txt | A for the GHQ pamphlets (documents of the time, seen in Marble's edited transcription); B for Marble's 2:1 howitzer/18-pr statement |
 | 8 | M829A1 120 mm APFSDS-T penetration | archive.org full-text search -> Zaloga, *Tanks at the Iron Curtain 1975-1990* (Osprey); web: Wikipedia "M829", Wikipedia/wikiwand "120x570mm NATO" | **Reached (secondary only)** | Zaloga, table "Estimated APFSDS performance in the 1980s (2,000m, RHA, vertical)": "M829A1 ... USA 1990 730"; same table M829 "1986 560", M829A2 "1992 850", DM33 "1987 480"; with his caveat "performance data on many of these rounds remains classified and the figures here are based on available public sources and should be treated with a bit of skepticism". Text on archive.org is a user upload of the Osprey book (https://archive.org/details/tanks-at-the-iron-curtain-1975-1990-the-ultimate-generation-of-cold-war-heavy-armor), page not given in the OCR. Wikipedia "M829" gives no A1 figure; M829 "540 mm ... at up to a 2,000 m range" citing Jane's (as cited, not verified). wikiwand "120x570mm NATO" table: M829A1 "650 mm at 2000 m (LoS at 60°)" (as cited, not verified). Spread for M829A1 at 2 km: ~650 (60° LoS basis, unclear) to 730 mm RHA (Zaloga, vertical); the requested 610-700 band not confirmed from Ogorkiewicz/Jane's | C (Zaloga, an estimate); D (wiki tables) |
 
+## 19. Suppression by fire that does not hit
+
+**For the mechanism.** Today a man is suppressed only by near-miss events: a round passing within
+10 m or striking within 5 m, weighted by closeness and by the crack (docs/02 §3.5; senses
+`near_miss_weight`; docs/06 S4/S10). A base of fire striking 30 m from a gun crew therefore
+suppresses no one (Brécourt, docs/03 V2). The US field trials of 1970-78 measured how close fire
+must come to make a man in a foxhole take cover. They found a logarithmic fall-off whose reach
+grows steeply with the weapon: half the men took cover at about 3 m for a rifle or SMG round,
+6 m for a 7.62 mm MG, 25 m for a .50 HMG, 35-50 m for a 60 mm bomb and about 100 m for a 105 mm
+shell. A 7.62 mm burst striking 30 m away still put about one man in five down. **The reach of
+suppression is set by the weapon's signature (bullet energy, burst size), not by a fixed few
+metres; and at the scale of a section the volume of fire per metre of front matters more than
+the miss distance of any one round.** A man stays down about 3 s per event (CDEC, docs/42 §15).
+Doctrine of every period says the effect lasts about as long as the fire.
+
+### 19.1 The engineer's table
+
+The "P(S)" values are the share of men in foxholes (task: track a tank through a periscope) who
+lowered the periscope after one round or one burst at that radial miss distance. These are
+"reasoned suppression" trials (men safe, scored for staying up and for not being "hit"). The
+curve is P(S) = ln(A/d)/B, clipped to [0,1]. Values marked (c) were computed here from the
+fitted A, B.
+
+| quantity | value (range) | unit | conditions | grade | key |
+|---|---|---|---|---|---|
+| **(1) Distance for P(S) = 0.5 / 0.9, direct fire, one round or burst** | | | | | |
+| .45 SMG (M3) | 3 (1-3) / <1 | m | rounds past or into the berm in front; man in foxhole | A | BRYSON T.I |
+| 5.56 mm rifle (M16A1) | 3 (1-3) / <1 | m | same | A | BRYSON T.I |
+| 7.62 mm MG (M60) | 6 / 0.7 | m | pooled CDEC data | A (via review) | KUBALA, ALLEN |
+| .50 HMG (M2) | 24-26 / 5-8 | m | players in protective bunkers, fire at a target just in front | A | BRYSON T.I |
+| 20 mm cannon (M139) | 30-39 / 7-14 | m | same | A | BRYSON T.I |
+| 40 mm HE grenade (Mk19) | 59-70 / 9-20 | m | same | A | BRYSON T.I |
+| **(1) Same, indirect fire, ground burst, single round** | | | | | |
+| 60 mm mortar | 35-48 / 16-24 | m | detonation in front of the man | A | BRYSON T.I; McKEARN |
+| 81 mm mortar | 58-87 / 15-41 | m | same | A | same |
+| 105 mm howitzer | 51-118 / 21-55 | m | same | A | same |
+| 155 mm howitzer | 104-144 / 63-77 | m | same | A | same |
+| 8 in howitzer | 257-392 / 126-169 | m | same | A | same |
+| 2.75 in rocket; 105 mm HEP-T | 83-84; 93 / 43-49 | m | same | A | BRYSON T.I |
+| Air burst instead of ground burst | larger reach (4.2 in to 8 in) | — | no number reached | B | WATSON-01 (citing DAR) |
+| **(3) Fall-off with miss distance (P(S) per event, (c))** | | | | | |
+| 7.62 mm MG | 0.83, 0.63, 0.50, 0.41, 0.33, **0.20**, 0.11, 0 | at 1, 3, 6, 10, 15, **30**, 50, 90 m | A = 89.556, B = 5.395 | A (fit), (c) | ALLEN, KUBALA |
+| .50 HMG | 1.0, 1.0, 0.88, 0.74, 0.63, **0.45**, 0.31, 0.13, 0 | at 1, 3, 6, 10, 15, **30**, 50, 100, 161 m | A = 160.94, B = 3.740 | A (fit), (c) | ALLEN |
+| 5.56 mm rifle | 0.74, 0.52, 0.39, 0.29, 0.21, **0.07**, 0 | at 1, 3, 6, 10, 15, **30**, 43 m | A = 42.719, B = 5.086 | A (fit), (c) | ALLEN |
+| .45 SMG | 0.67, 0.47, 0.35, 0.26, 0.18, 0.06, 0 | at 1, 3, 6, 10, 15, 30, 42 m | A = 41.724, B = 5.549 | A (fit), (c) | ALLEN |
+| 81 mm / 105 mm (ground burst) | 81: 0.97, 0.70, 0.33 at 30, 50, 100 m; 105: 1.0, 0.95, 0.59, 0.22 at 30, 50, 100, 200 m | | A, B in 19.2 | A (fit), (c) | ALLEN |
+| Range at which the effect is zero (A) | rifle/SMG ~42; 7.62 MG ~90; .50 ~160; 81 mm ~184; 105 mm ~305; 8 in ~1,120 | m | same fits | A (fit) | ALLEN |
+| Shape between 3.5 and 15 m (subjective "perceived danger") | linear, shallow: going from 0 to 15 m costs less than 9 extra rounds add | 0-6 scale | men in a pit, rounds overhead at 0-15 m lateral, 1/3/10 rounds | A | KUSHNICK |
+| Attention to a passing round | "within approximately 13 meters" taken as dangerous; beyond it attention wanes | m | estimate of miss distance by sound | A (as cited there) | KUSHNICK p. 5-36 |
+| **(2) Duration** | | | | | |
+| Time down per round (measured) | ~3 (gamma means 2.9-4.4; up to 17) | s | already in docs/42 §15 (e) | B (A data) | MUELLER |
+| Field-trial target rule, 1960s | 3.6 s, + 0.6 s for each further round within 2 m | s | a model input for pop-up targets, **not** a measurement | A (as a rule) | KUSHNICK p. 2-23; KUBALA |
+| Model inputs of the 1970s | 10-60 constant; AMSWAG mean 15 (men), 10 (vehicles); NWC 5-10 s per state, 1-3 states | s | "merely best guesses" | D (model inputs) | ALLEN; KUBALA |
+| Vietnam veterans: first act on fire / second act | 62 % "Hit the ground"; of those 48 % "Fired toward the sound" within 2.5 s | % / s | questionnaire, US troops RVN, 1971 | B (recall) | KUSHNICK pp. 4-35/36 |
+| Interval between bursts | 4 s more suppressive than 12 s; 3 vs 6 rounds a burst "little or no effect" | — | SASE II, M60/M2/M16 | A | BRYSON (SASE II) |
+| Doctrine on lasting effect | as long as the fire (US 1944, 1978); "after a few minutes" fire again (French 1918) | — | | A | FM710-44; docs/42 §15 FM630-78, FAN8 |
+| **(4) Area fire: rate per front** | | | | | |
+| Small arms, 50 % / 90 % of men suppressed, 100 m front | rifle 68-128 / 293-413; SMG 103-135 / 342-450; .50 HMG 23-25 / 75-100; 20 mm 19-25 / 63-75; 40 mm 16-25 / 45-50 | rounds/min | i.e. rifle 0.7-1.3 / 2.9-4.1, HMG 0.23-0.25 / 0.75-1.0 rounds per m of front per min | A | BRYSON T.II |
+| Indirect, 50 % / 90 %, 500 m front | 60 mm 15-17 / 47-50; 81 mm 8-10 / 24-25; 105 mm 5-10 / 15-25; 155 mm 4-10 / 12-25; 8 in 2-5 / 5-10 | rounds/min | 0.01-0.03 / 0.03-0.1 rounds per m per min | A | BRYSON T.II |
+| US indirect MG fire, 1945 | neutralization 2,000; interdiction 500; harassing 250 | rounds/min per 100 x 100 yd square | ~22 / 5.5 / 2.7 rounds per m of front per min (c); 8 guns for neutralization | A | FM2355 par. 212 |
+| British MG, 1942 | at most 50 yd of front per gun; bursts 25 rounds; frontal barrage at least 1 gun per 30 yd | — | | A | SAT7-3 Lessons 96, 123 |
+| US MG rates of fire, 1945 | HMG slow 60-65, medium 125, rapid 250; LMG 40, 75, 150 | rounds/min | | A | FM2355 par. 182 |
+| Beaten zone, one HMG, level ground, M2 ball | ~150 x 1 (500 yd, range read from the figure), 90 x 2 (1,000), 65 x 3 (1,500), 55 x 4 (2,000) | yd long x wide | 82 % of shots; 4 guns in battery ~150 x 20 yd at any range | A | FM2355 pars. 157, 212 |
+| British ORS neutralising density (artillery) | 0.02-0.08 lb/sq yd/hr | | in docs/42 §15 (e), not repeated | C | EVANS-W |
+| **(5) Cover, training, company, cue** | | | | | |
+| Frontal-parapet foxhole against a standard foxhole | 62 % less suppressed | | SASE II | A | BRYSON (SASE II) |
+| Concealed against visible positions | less suppressed (no number) | | DACTS | A | KUBALA |
+| Covered against open foxhole, simulated 155 mm | less suppressed; no difference for 81 mm | | SUPEX IIIA | A | BRYSON |
+| Burst behind the man against in front | 60 mm at 50 m: P(S) 0.11 behind, 0.47 in front | | SUPEX IIIB; men said they use the sight of the burst | A | SYMP SUPEX IIIB exec. summary |
+| Alone against in a group | alone 43-115 % more suppressed | | SASE II | A | BRYSON (SASE II) |
+| Told how lethal the weapons are (indoctrinated) | 40 % more suppressed | | SASE II | A | BRYSON (SASE II) |
+| Overhead bursts against bursts into the berm in front | about the same | | SESDA, M60 | A | BRYSON (SESDA) |
+| Experience | combat veterans fear what really kills; new troops fear signature | — | Stouffer, Marshall (Korea) via the 1972 review | C | KUSHNICK pp. 2-16/18 |
+
+### 19.2 Sources and quotations
+
+Keys:
+- **KUSHNICK** = S. A. Kushnick and J. O. Duffy, *The Identification of Objective Relationships between Small Arms Fire Characteristics and Effectiveness of Suppressive Fire*, Litton-Mellonics for ARPA, Final Report TR-72/002, April 1972, DTIC AD519874. https://archive.org/download/DTIC_AD0519874/DTIC_AD0519874_djvu.txt (also https://apps.dtic.mil/sti/pdfs/AD0519874.pdf). A (field experiments and interviews of the time; some subjective scales).
+- **KUBALA** = Kubala & Warnick, ARI TR-79-A19 (1979), DTIC ADA071116, https://archive.org/download/DTIC_ADA071116/DTIC_ADA071116_djvu.txt. Already in docs/42 §15. A as a review.
+- **SYMP** = *The Fort Sill Fire Suppression Symposium Report, 24-25 July 1979*, DTIC ADA081134, https://archive.org/download/DTIC_ADA081134/DTIC_ADA081134_djvu.txt. Already in docs/42 §15. It reprints the next two items.
+- **BRYSON** = Marion R. Bryson (Scientific Advisor, HQ USACDEC), "CDEC Suppression Experimentation", in SYMP pp. III-C-1 to III-C-24. It summarises DUCS (1975), DACTS (1975), the DAR (Apr 1976, AD-B010579L), SASE II (Aug 1976, AD-B013211), SUPEX (Feb 1977, FC029B, AD-B017116L), SESDA (1977), SUPEX IIIA (Jun 1978) and IIIB (Nov 1978), with Tables I and II (p. III-C-23). A: the experimenting command's own summary of its trials. The OCR of the tables is clean enough to read, and the slide copy (SYMP slides 11-12) agrees with it.
+- **ALLEN** = Philip M. Allen (AMSAA), "Review and Evaluation of Current Suppression Models with Proposal for Interim Model", reprinted in SYMP (§2.3, "The CDEC Model", report pp. 9-10). It gives the fitted A, B. A for the fit (CDEC data), B as a review.
+- **McKEARN** = C. F. McKearn & D. E. Brown (CDEC), "Three dimensional curve fitting techniques to express suppression as a function of range and aspect angle", *Proc. 23rd Conference on the Design of Experiments* (1978), DTIC ADA058134, https://archive.org/download/DTIC_ADA058134/DTIC_ADA058134_djvu.txt. Fig. 2 gives the SUPEX II fits. A.
+- **WATSON-01** = *The Operational Effectiveness of Medium Caliber Airburst Munitions* (2001), DTIC ADA401417, https://archive.org/download/DTIC_ADA401417/DTIC_ADA401417_djvu.txt, pp. 36-38. B. Author not noted. It cites the DAR and D. J. J. Jaya-Ratnam (DERA), "Close Combat Suppression" (NDIA 1999), the latter not reached.
+- **FM2355** = War Department, FM 23-55, *Browning Machine Guns, Caliber .30, M1917A1, M1919A4, and M1919A6* (1945), https://archive.org/details/FM23-55 (djvu text). A.
+- **FM710-44** = FM 7-10, *Infantry Rifle Company, Infantry Regiment* (1944), https://archive.org/details/fm-7-10-infantry-rifle-company-infantry-regiment-1944. A.
+- **SAT7-3** = *Small Arms Training, Vol. I, Pamphlet No. 7, .303-inch Machine Gun, Part III: Fire Control* (War Office, 1942), https://archive.org/details/1942-uk-sat-1-pam-7-pt-3. A.
+- MUELLER, EVANS-W, FM630-78, FAN8: as in docs/42 §15.2 (not repeated here).
+
+| quantity | value | source (page/table) | quotation (verbatim) | grade |
+|---|---|---|---|---|
+| What the CDEC series measured | reasoned suppression | BRYSON p. III-C-10 | "Reasoned suppression was defined as that suppression resulting from a conscious decision by the suppressee to take cover because of perceived physical danger. This is as opposed to physical suppression (injury, death, obscuration) and unreasoned suppression (panic, fear, etc.)." | A |
+| SUPEX method | periscope up = silhouette up | BRYSON p. III-C-16/17 | "The players' mission was to acquire target tanks and simulate firing an antitank missile at these targets located at ranges of approximately 1400 meters. The players were instructed to respond to in¬ coming rounds by lowering or raising their periscopes as they believed they would if they were the silhouette immediately to the front of their foxhole." ... "an analysis performed on the percent of the players tha[t] suppressed as a function of the distance that a round impacted from the player's silhouette." ; "the proximity within which single rounds and five- round bursts of various weapon systems must impact to achieve a .5 and .9 probability of suppression." | A |
+| Table I (distance for P(S) .5 / .9) | as in 19.1 | BRYSON Table I p. III-C-23 (OCR) | "TABLE I PROXIMITY OF FIRE REQUIRED FOR GIVEN PROBABILITY OF SUPPRESSION WEAPON DAR ... SUPEX ... M-3 3 1 ... M- 16A1 3 1 0 0 ... M-2 24 26 0 5 8 0 Ml 3 9 30 39 0 7 14 0 MK1 9 59 70 0 9 20 0 60mm 35 48 46 21 24 16 81mm 72 87 58 34 41 15 105 How 118 91 51 55 4 6 21 105 HEP-T 93 93 0 43 4 9 0 2.75" 84 83 0 43 44 0 155mm 144 106 104 77 72 63 8" 392 257 0 169 126 0" (columns: DAR, SUPEX I/II, SUPEX III at .5; the same at .9; 0 = not tested or under 1 m) | A |
+| Table II (volume) | as in 19.1 | BRYSON Table II p. III-C-23 | "VOLUME OF FIRE NECESSARY TO CAUSE GIVEN PERCENT OF SUPPRESSION OVER A 100 (or 500) METER FRONT (RDS per minute) ... M-3 100 103 135 342 450 M-16A1 100 68 128 293 413 M* 2 100 23 25 75 1 00 M139 100 19 25 63 75 MK19 100 • 16 25 45 50 60mm 500 . 17 IS 47 50 81mm 500 * 8 10 24 25 105 How 500 5 10 15 2S 105 HEP-T 500 6 10 19 25 2.75" 500 7 10 20 30 155mm 500 4 10 12 25 8" 500 2 5 5 10"; "The repetition of the 10 and the 2S in the SUPEX is a peculiarity of the scenario used, not an indication that those weapons are equally effective." | A |
+| The fit | P(S) = ln(A/RMD)/(-B) | ALLEN §2.3 | "Suppression was assumed to follow a logarithmic function ... where RMD is the radial miss distance of a given round." "Direct Fire M3 M16A1 M60 M2 M139 ■ A 41.724 42.719 89.556 160.940 674.37 B -5. S49 -S .086 -5.395 -3.740 -4.8 60 Indirect Fire (Ground Burst) 60mm Mortar 81mm Mortar 4. 2 in Mortar 105mm Howitzer 8in Howitzer A 65, 482 183.800 213.840 304,990 1120.78 B -11.2799 -1.8674 -1.740 -1.8960 -2.1009" ; "the only target posture considered was personnel in foxholes with head and shoulders exposed" | A (fit) |
+| M60 at 6 m / under 1 m | 0.5 / 0.9 | KUBALA p. 2-9, Fig. 2-1 | "For the M60 machinegun, A = 89.556 and B * 5.395. ... a miss distances of 6 meters results in a .5 prof ability of suppression, while a miss distance of less than 1 meter is required for a .9 probability of suppression." | A |
+| SUPEX II exponential fits | P = A e^(bx) | McKEARN Fig. 2 | "60mm Mortar 1.61911 -.02453 81 mm Mortar 1.50512 -.01262 105mm Howitzer 1.64851 -.01306 105mm. HEP - T 1.70799 -.01317 2.75 in Rocket 1.77098 -.01530 155mm Howitzer 3.26843 -.01773 8 in Howitzer 1 .58806 -.00450" | A |
+| SASE II findings | interval, cover, company, indoctrination | BRYSON pp. III-C-14/15 | "The number of rounds (e.g., 3 vs. 6) of ball ammuni¬ tion per burst of automatic fire has little or no effect on the suppressiveness of the fire. However, the time interval (e.g., 4 sec vs. 12 sec) between bursts has a significant effect"; "The degree that a soldier is suppressed by incoming fire can be approximated by a mathematic[a]l model which in¬ cludes the natural logarithm of his distance to the incoming fire."; "Soldiers who have received indoctrination stre[s]sing the lethality and dangerousness of weapon systems are more suppressed (401) by the systems" [OCR "(401)" = (40 %)]; "Soldiers operating independently were found to be more suppressed (43% t[o] 115%) under similar conditions than collocated soldiers operating in groups."; "Soldiers defending from frontal parapet foxholes were significantly less suppressed (624) than soldiers de¬ fending from standard foxholes." [OCR "(624)" = (62 %)] | A |
+| Random beats systematic | | same | "Classes of fire whi[ch] result in a random distribution of fire throughout the target area are more suppressive than classes which result in fire being distri¬ buted in a systematic pattern." (SESDA, p. III-C-18, says the opposite for traversing against pseudorandom bursts: see 19.3) | A |
+| Overhead against berm | same | BRYSON p. III-C-18 (SESDA) | "bursts of fire directed overhead by the M60 machinegun at a player's position had relatively the same probability of suppressing the player as did bursts of fire directed into the berm forwar[d] of the player." | A |
+| Aspect | front and back | SYMP, SUPEX IIIB exec. summary | "if a 60 mm mortar shell was detonated 50 meters from a player, the probability of his being suppr[e]ssed by the detonation would be .47 if the shell exploded in front of him (0 degrees) and .11 If It exploded behind him (180 degrees)." ; "this varia¬ tion In suppression was due to the lack of visual Information available to them from detonations occurlng behind them." | A |
+| DUCS | tracking time cut | BRYSON p. III-C-10/11 | "When subjected to simulated ,50 cal. machinegun fire, the mean tracking (productive) time of player personnel was degraded approximately 57 percent." ; 7.62 mm "approximately 61 percent"; blanks "approximately 44 percent" | A |
+| Concealment; single shots | | KUBALA p. 2-10 | "targets in concealed positions were less suppressed than those in visible positions." ; "rounds fired singly over a 30-second period tended to be more suppressive than rounds fired in 3-round bursts when the same total number of rounds were fired per unit of time." | A |
+| Volume against proximity | | KUSHNICK p. 6-1, 5-59/60 | "It is concluded from the fie[l]d experiments that volume of fire is a better determinant of suppression than is proximity of passing rounds. Also, project[ile] impact signature is, at the least, as effective a producer of suppression as the auditory signa[t]ure of passing projectiles." ; "for all of the weapons, the predicted value of the perceived dangerousness scale is higher for 10 round[s] at 15 meters lateral miss distance, than for one or three rounds at zero meters." | A |
+| Perceived-danger regression | Y = B0 + B1·rounds + B2·metres | KUSHNICK Table 5-19 (OCR) | "6o 1.5127 2.0506 2.8463 3.0748 3.7603 4.0823 61 0.1657 0.1977 0.2215 0.2364 0.1076 0.2092 0.0053 ..." (XM19, M1A1, M16, AK47, M60, .50; B1 per round 0.11-0.24; the B2 column is lost in the OCR, magnitudes ~0.005-0.04 per m, sign lost) | A (OCR partly garbled) |
+| 13 m | | KUSHNICK p. 5-36 | "within approximately 13 meters rounds are considered dangerous and the individual soldier is atten¬ tive to the nearness of the rounds. Beyond 13 meters, the rounds are not considered dangerous and attention to their location w[a]nes" (citing CDEC Project Analysis 21.9, 1969) | A (as cited there) |
+| Safe-trial caveat | | KUSHNICK p. 6-2 | "Under the recognizably safe conditions that were [e]nforced during the experiments of this study, indi¬ vidual subject variables such as intelligence, edu¬ cation, time in service, and time in combat were found to be more related to the individual's choice of suppressive behavior than were weapons character¬ istics and situational variables." | A |
+| Mediators | | KUSHNICK p. 6-10 | "Factors which tend to mediate the suppressive effects of weapons are: Nature of the mission - Availability of cover Combat experience of the individual - Training Time in co[m]bat Psychological makeup of the individual" | A |
+| The 2-m / 3.6-s rule | a target program | KUSHNICK p. 2-23 | "if two b[u]llets pass within 2 meters of a single target in 0.04 minutes (and the target is not hit in this period), the target will fall and remain down for 0.06 minutes." ; "one grenade nea[r] miss within 5 meters also caused sup¬ pression for 0.06 minutes. Each additional near miss (rifle or grenade) caused the target to remain suppressed for an additional 0.01 minutes" | A (a rule, not data) |
+| Return fire in 2.5 s | Vietnam questionnaire | KUSHNICK pp. 4-35/36 | "In question 22 the most frequently given response was "Hit the ground." This response accounts for 62 percent of all answers"; "of the persons responding with the "Hit the ground" answer to question 22, 48 percent or nearly half responded with "Fired toward the sound of enemy weapons."" ; "the elapsed time between action 1 ("Hi[t] the ground") and action 2 ("Fired toward the sound of enemy weapons") was only 2-1/2 seconds" | B (recall) |
+| Low volume, total effect | Vietnam interviews | KUSHNICK p. 4-40 | "In spite of the low volume of fire as described in the interview q[u]oted above, the sup¬ pressive effects of the fire were immediate and complete." | B |
+| Experience | | KUSHNICK p. 2-18 | "Marshall (96) concludes that except for some initial sup¬ pressive effects when sounds and visual effects of weapons were unfamiliar, our troops in Korea were suppressed only when th[e] enemy threat was real." | C (Marshall, as cited) |
+| Model durations | | ALLEN §2.1, §2.7 | "us is an input mean duration of suppression (usually 10 seconds for vehicles and 15 seconds for personnel)"; NWC: "a target will become unsuppressed (provided no new fire is received) afte[r] the next battle interval (S to 10 seconds)" | D (inputs) |
+| "Tens of seconds" | | KUBALA, in SYMP | "Kinney states that "suppression is a short-term transient degradation...," and defines "short-term" as being "in the order of tens of seconds."" ; "the literature reports great variability in the estimated duration of suppression." | D (opinion) |
+| Defender takes cover during the fire | US 1944 | FM710-44 par. 132a, pp. 158-159 | "The platoon takes cover during the hostile artillery prepara- tion and assumes firing positions as soon as the artillery fire has lifted." | A |
+| Fire superiority | US 1944 | FM710-44, squad fire and maneuver, pp. 175-176 | "Fire -superiority is gained by subjecting the enemy to fire of such accuracy and intensity that his fire becomes so in- accurate or so reduced in volume as to be ineffective; once gained, it must be maintained." ; "Complete fire superiority is required for men to advance over open ground in the face of an unbeaten enemy." | A |
+| Indirect MG neutralization | US 1945 | FM2355 pars. 211c and 212c-d, pp. 213-215 | "Neutralization fire is fire delivered to cancel, balance or limit the effectiveness of an enemy area, weapon, installation, or force. Its chief use is to prevent the enemy from using his weapons effectively and to deny him effective observation."; "A square 100 yards on a side is employed as a target unit. Except for neutraliza- tion fire[,] which requires the fire of two platoons per square, two such squares can be covered, by one platoon."; "the beaten zone of four guns firing in battery about 1[5]0 yards long and 20 yards wide, at any range."; table: "Neutralization 1 sq. ... Ammunition per minute Rounds 2,000 ... Interdiction ... 500 1,000 ... Harrassing 250 500" | A |
+| MG rates | US 1945 | FM2355 par. 182h, pp. 182-183 | "(c) Rapid, approximately one belt (250 rounds) per minute, fired in 15 bursts of from 15 to 20 rounds each." (HMG; slow 60-65, medium 125; LMG 40, 75, 150) | A |
+| Beaten zone | US 1945 | FM2355 par. 157, Fig. 98, p. 165 | "90 YDS LONG 2 YDS WIDE" at 1,000 yd; "65 YDS. LONG 3 YDS WIDE" at 1,500; "55 YDS LONG 4 YDS WIDE" at 2,000 (M2 ball); "82 percent of the shots are [u]niformly grouped around the center of impact" | A |
+| MG front per gun | British 1942 | SAT7-3 Lesson 96 par. 3 | "The greatest width of front which can be effectively engaged at any range is 50 yards per gun. The length of bursts of machine guns will normally be 25 rounds at all ranges." ; "as the range, the error in determining the range ..., the area of the beaten zone, and the angle of descent of the bullet increase, the destructive or neutralizing effect of the fire of each machine gun becomes greatly reduced." | A |
+| MG barrage | British 1942 | SAT7-3 Lesson 123 | "As a rough guide, for a frontal barrage, at least one gun per 30 yards of front will be needed." | A |
+
+### 19.3 What is disputed
+
+- **Linear or logarithmic fall-off.** Litton (KUSHNICK) found perceived danger falling linearly from 0 to 15 m; CDEC found a logarithmic fall. Kubala & Warnick reconcile them: Litton's nearest miss was about 3.5 m, and "most of the curvilinearity occurs below 3.5 meters". Prefer the CDEC form: it is behavioural (the periscope goes down), not a rating.
+- **2 m / 5 m against 25-100 m.** The 2-m, 3.6-s rule (and docs/03's "P = 0.5 at 6 m" for every weapon) was a 1960s target program or the M60 curve alone. CDEC shows the reach scales with the weapon, by about x4 from 7.62 mm to .50 and x10-20 from rifle to mortar. The pack's 10 m pass / 5 m strike window cuts off a tail that the M60 fit puts at P ~ 0.2 at 30 m and 0.1 at 50 m. The two CDEC fits for the same weapons differ by up to ~2x in distance (Table I: DAR and SUPEX columns; 105 mm 51-118 m for P = 0.5). Use the middle of the range as default and the ends as sensitivity.
+- **Label of the fifth direct-fire fit.** ALLEN's "M139" (A = 674.37) gives P = 0.5 at 59 m, which is Table I's Mk19 value; Table I gives the M139 30-39 m. One of the two is mislabelled. Use Table I.
+- **Burst or round.** SUPEX gives one figure for "single rounds and five-round bursts". SASE II says rounds per burst (3 against 6) hardly matter but the interval does, and DACTS found single shots more suppressive than 3-round bursts for the same rounds per minute. Read one event as one trigger pull (a burst), not one bullet.
+- **Random or systematic fire.** SASE II found random distribution more suppressive; SESDA (selected SASE II trials) found traversing bursts more suppressive than pseudorandom ones. Unresolved; no rule should depend on it.
+- **Safe men, and the absolute level.** Every number here comes from men who knew they were safe: periscopes, scoring, a buzzer. Kushnick states the safe condition made individual traits matter more than the weapon, and that the physiological measures showed little anxiety. Real fire should suppress more and longer at the same distance. Vietnam and Korea recall says low volumes gave "immediate and complete" suppression, yet half the men who hit the ground fired back within 2.5 s. Rowland's ~1/10 degradation (docs/42 §18 item 5) is the only absolute calibration reached. Prefer the trial distances as **lower bounds on reach** and as ratios between weapons.
+- **Duration.** The only measured value is ~3 s a round (docs/42 §15). The SASE II finding that a 4-s interval suppresses more than a 12-s interval is consistent with a decay time of a few seconds (my inference). Model inputs of 10-60 s and AMSWAG's 15 s are guesses by their authors' own account. Doctrine (US 1944: defenders man positions "as soon as the artillery fire has lifted") agrees with seconds, not minutes. The minutes-long "morale" effect (ORS, docs/42 §15) needs heavy bombardment and is a separate state (stress), not suppression.
+- **Rates per front differ ~20x between sources.** SUPEX: 90 % suppression of a 100-m front with ~1 HMG round per metre per minute, rifles ~3-4, **observed fire on known foxholes**. FM 23-55: 2,000 rounds a minute on a 100-yd square (~22 per metre of front) for **unobserved indirect MG fire** at 1,000+ yd. The difference is aim: the manual fills an area whose men are not seen, the trial lays bursts near men seen. Use SUPEX for observed or located targets and FM 23-55 or SAT for area fire on a position not seen.
+
+### 19.4 The rule, stated generally, with data keys
+
+A man suppresses when he perceives a threat event near him: a crack or whine overhead, a strike
+he sees or hears, a burst. Each event, at radial distance d from him, puts him down (stops
+firing, stops observing, goes to ground or stays in his hole) with probability
+p = clamp(ln(R0/d) / k, 0, 1), with R0 and k per **cue class**. The class is set by what he
+perceives: projectile energy for bullets, and charge for bursts. These are ratios measured in
+safe trials; the absolute scale is a pack calibration (the Rowland degradation, docs/42 §18).
+Once down he stays down for a hold time drawn about `supp_hold_s`; each further event within
+the hold renews it. When events stop he comes up within a few holds; doctrine of every era: the
+effect lasts as long as the fire. Repeated events raise stress (slow, minutes; docs/10), and
+that, not suppression, carries a longer effect. A burst behind him, unseen, counts less; a man
+in a parapet hole or concealed, less; a man alone, more. For area fire on men not seen, the
+rule reads the rate per metre of front over the frontage the man is in, as an event rate. The
+events then fall at random within the beaten zone, so the distance rule applies unchanged.
+
+Keys (per pack; defaults are the 1944-1990 US trial values, any era by cue class):
+
+| key | unit | default | range | grade | note |
+|---|---|---|---|---|---|
+| `supp_d50_m.small_bullet` (pistol / 5.56, under ~1.8 kJ) | m | 3 | 1-3.4 | A | BRYSON, ALLEN |
+| `supp_d50_m.rifle_mg_burst` (7.62-.30 MG burst) | m | 6 | 3-10 | A (one fit) | KUBALA; .30-06 vs 7.62 NATO not tested |
+| `supp_d50_m.hmg` (.50) | m | 25 | 24-26 | A | |
+| `supp_d50_m.cannon_20_40` | m | 35 (20 mm), 65 (40 mm HE) | 30-70 | A | |
+| `supp_d50_m.burst_60mm` / `81mm` / `105mm` / `155mm` / `203mm` | m | 42 / 72 / 90 / 120 / 320 | 35-48 / 58-87 / 51-118 / 104-144 / 257-392 | A | ground burst, in front |
+| `supp_slope_k` | — | 5.4 (small arms), 3.7 (HMG), 1.9 (HE) | 1.3-5.5 | A (fits) | R0 = d50·e^(k/2) |
+| `supp_hold_s` | s | 3 | 2-5 (tail to 17) | B (A data) | docs/42 §15 MUELLER |
+| `supp_hold_extend_s` | s | 0.6 per further event | 0.6-3 | D | KUSHNICK rule, not data |
+| `supp_aspect_behind_factor` | — | 0.25 | 0.2-0.5 | A (one point: 0.11/0.47) | SUPEX IIIB |
+| `supp_parapet_factor` | — | 0.4 | 0.3-0.6 | A (62 % less) | SASE II |
+| `supp_alone_factor` | — | 1.8 | 1.4-2.2 | A | SASE II |
+| `supp_naive_factor` (untrained or told the weapon is lethal) | — | 1.4 | 1.0-1.6 | A (indoctrination) / C (experience) | SASE II; Marshall via KUSHNICK |
+| `area_fire_r_per_m_min.observed_50` | rounds/m/min | rifle 1.0, HMG 0.24, 60 mm 0.03, 105 mm 0.015 | Table II | A | BRYSON T.II |
+| `area_fire_r_per_m_min.observed_90` | rounds/m/min | rifle 3.5, HMG 0.9, 60 mm 0.1, 105 mm 0.04 | Table II | A | |
+| `mg_front_per_gun_m` (area fire, unobserved) | m | 27 (1 gun per 30 yd) | 27-46 (30-50 yd) | A | SAT7-3 |
+| `mg_neutralize_r_per_m_min` (indirect, 100-yd deep) | rounds/m/min | 22 | 5.5 (interdiction)-22 | A | FM2355 |
+
+Era and army differences with a source: the cue class carries the era (a musket ball or an arrow
+has no CDEC value; docs/06 §3.3 already gives cue kinds: Crack, Pass, Strike, Blast). For
+pre-1900 missiles R0 is D until a source is found; KUSHNICK's finding that perceived danger rises
+with projectile kinetic energy is the only general handle (A, qualitative). British 1942 and US
+1945 MG area-fire rules agree within 2x. Covered elsewhere: HE lethal areas and posture
+(docs/42 §15, §16); ORS neutralising and "morale" densities and their duration (docs/42 §15 (e),
+EVANS-W); suppression-to-pin thresholds and stress (docs/10); cue kinds (docs/06 §3.3).
+
+### 19.5 What would test it
+
+- **Drill (training field, no live fire; memory "training-field-baseline").** One man in a foxhole
+  with a task (observe a moving vehicle at 1,400 m). Bursts at fixed radial distances 1-100 m in
+  front. Read the share who stop the task after one event, against Table I and the fits: 7.62 MG
+  0.5 at 6 m, 0.2 at 30 m; .50 0.5 at 24-26 m; 81 mm 0.5 at 58-87 m. Same with the burst behind
+  (0.11 against 0.47 for 60 mm at 50 m).
+- **Drill: volume.** A 100-m front of 10 men in holes under 1, 3 and 10 rounds per metre per
+  minute of rifle fire and 0.25 and 1 of HMG fire. Read the share of man-time suppressed against
+  Table II (50 % / 90 %).
+- **Drill: hold.** Single events 10, 15 and 20 s apart (the CDEC design). Read time down per event,
+  mean ~3 s, against MUELLER; then the same fire with 4-s and 12-s burst intervals, where 4 s should
+  suppress more.
+- **Brécourt (docs/03 V2; held out for this rule).** Two .30 cal MGs strike ~30 m from the gun
+  crews. By the fits, a single burst at 30 m puts ~0.2 of the crew down (M60 curve). By volume,
+  two LMGs at medium-rapid (75-150 rounds a minute each) on a ~50-100 m position give 1.5-6
+  rounds per metre per minute, above the 90 % rifle-class level. Read the share of crew-time
+  suppressed during the base of fire and the German fire on the assault team; band from Winters's
+  account (not set here).
+- **Hedgerow / Lanzerath (in the repo) and Goose Green Darwin Hill (docs/43 §5).** Read how long
+  defenders stay down after a base of fire lifts, against "as soon as the fire has lifted"
+  (seconds to tens of seconds).
+- **Long Tan (docs/43 §6)**, where fire fell 50-100 m from own troops. Read whether the attackers
+  in the 105 mm beaten zone stopped firing, against 105 mm d50 51-118 m.
+
+### Not reached
+
+- The CDEC reports themselves: DAR (AD-B010579L), SASE II (AD-B013211), SUPEX final (FC029B, AD-B017116L), SESDA, SUPEX IIIA/IIIB full reports, DACTS (FC023). Archive.org full-text search found only citations; these are AD-B (limited) numbers, not mirrored. Reached only through BRYSON, ALLEN, KUBALA and McKEARN.
+- Aiken, Phillips & Stribling, "Individual Suppression as Induced by Direct Fire Solid Projectile Weapons: Its Effect and Duration", ARI paper, 30 Apr 1975: cited in SYMP; not found on archive.org.
+- Army Scientific Advisory Panel Ad Hoc Group on Fire Suppression (1975), DTIC ADA017784: downloaded (text on archive.org), not read for numbers in the time.
+- Rowland, *The Stress of Battle* (2006); Rowland & Speight, *Military Operations Research* (2007): web search found no open text. Storr, RUSI Defence Systems (2009): not tried beyond a search. Wigram (1943) as quoted: not reached.
+- Dstl/DERA: Jaya-Ratnam, "Close Combat Suppression: Need, Assessment and Use" (NDIA 1999): only as cited in WATSON-01. Cook (SDE), NDIA Small Arms 2007 slides (suppression measures feeding Dstl CAEn): host unreachable, the Wayback copy truncated at 1 MB.
+- German H.Dv. 130/2a, H.Dv. 73 (Niederhalten): archive.org full-text search gave only Bundeswehr manuals. FM 7-10 1942 and FM 23-45 not read (FM 7-10 1944 and FM 23-55 1945 read instead). Small Arms Training Pam. 7 Pt. II (rates for the Vickers): not read.
+- JANUS/CASTFOREM near-miss radii documentation: not searched (time); ALLEN's model survey (AMSWAG, DYNTACS, CARMONETTE, NWC) stands in for 1970s model inputs.
+
 ## Notes
 
 - **Item 1.** This is the document the [Janus] and Biddle papers cite as "Krause, p. 16"; the Wayback PDF has 142 pdf
@@ -1682,3 +1897,4 @@ Archive.org full-text search used: `https://archive.org/services/search/beta/pag
   Bidwell & Graham were not reached.
 - **Item 8.** All open figures are estimates; the classified data are not public. Ogorkiewicz (2015) and Jane's
   entries for the A1 were not reached.
+- **§19 (agent B4).** The CDEC suppression trials of 1975-78 are reached only through the 1979 Fort Sill symposium (DTIC ADA081134: Bryson's Tables I and II, Allen's fits) and McKearn & Brown (ADA058134); the CDEC reports themselves are limited AD-B numbers and were not reached. Kushnick & Duffy 1972 (AD519874) read. FM 23-55 (1945), FM 7-10 (1944) and Small Arms Training vol. I pam. 7 pt. III (1942) read for area fire. The 2 m / 3.6 s rule is a 1960s target program, not a measurement; docs/03's 'P = 0.5 at 6 m' is the M60's value only.
