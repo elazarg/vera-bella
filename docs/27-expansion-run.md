@@ -601,3 +601,12 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   maida-1806 at 223d1aa and at W1's scratch commit); vehicle routes still test walls by
   centre line and ignore hull width; the default flip waits for R1 (the scenario reader) and
   an Omaha trace.
+- **Started 20:36: B3** the sources for the next arenas (no simulation): six encounter
+  dossiers with coordinates and claim records written before anything is built: Rorke's
+  Drift 1879 (rifles behind barricades against a charge), Agincourt 1415 (archers and
+  men-at-arms, a slice of the front), a Finnish ski attack on a column in January 1940,
+  the Waal crossing in assault boats 1944, Darwin Hill at Goose Green 1982 (the attack that
+  stalled for hours), and one action decided by an observer directing indirect fire; with
+  data sheets for bows against armour, early breech-loaders, movement on snow, boats and
+  river crossings, indirect fire at small scale, dugouts and overhead cover, barricades.
+  Ten agents in flight: A3, B3, D2, G3, I3, N1, P2, R1, S1, T1.
