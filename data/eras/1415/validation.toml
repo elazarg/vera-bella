@@ -2,8 +2,8 @@
 # Copied unchanged from docs/panel/claims-next.toml (agent B3, written blind from the sources before
 # anything was built) and frozen with the claim record before the first run (docs/27 §1.1): every
 # band role = "held_out". Wide, from the sources; never moved to meet the model (docs/27 §1.5).
-# The four `new_metric` bands (no metric reads them yet, docs/38 §12 has none of them) are kept as
-# comments below, ranges unchanged.
+# Of the four `new_metric` bands, two are read since T2's event metrics (docs/38 §13.4: the break
+# and the recoil, uncommented by J1); the heaps and the striking rank stay comments, ranges unchanged.
 #
 # Notes on how the existing metrics read two bands (not changes to them):
 # - defender_rounds_per_man (rb-harness validate/acw.rs) divides the English side's rounds by its
@@ -58,31 +58,40 @@ quote = "Gesta p. 55: 'post duas vel tres horas perforata et contrita erat vis i
 why = "The front force was pierced and crushed and the rest driven to flight; share of runs"
 role = "held_out"
 
-# new_metric (not yet measurable):
-# [[band]]
-# scenario = "agincourt-centre"
-# metric = "attacker_break_s"
-# label = "time from contact to the first division's collapse"
-# lo = 1800
-# hi = 10800
-# source = "Religieux de Saint-Denys, ed. Bellaguet 1844, vol. 5 p. 560; Gesta, ed. Williams, p. 55"
-# grade = "B"
-# quote = "RSD p. 560: 'Vera relacione didici tunc ultra diei horam dimidiam cum omni genere armorum utrinque acriter dimicatum' (Bellaguet p. 561 renders 'jusqu'au milieu du jour'); Gesta p. 55: 'post duas vel tres horas perforata et contrita erat vis illa anterior'"
-# why = "More than half an hour (RSD, literal) to two or three hours (Gesta); seconds, from first contact to the break"
-# role = "held_out"
+# Readable since T2's event metrics (docs/38 §13.4 row 7, commit 1900b7e): uncommented by J1 with T2's keys; range, source and role unchanged.
+[[band]]
+scenario = "agincourt-centre"
+metric = "event_time"
+event = "routed"
+side = "attacker"
+share_of_side = 0.5
+since = { event = "hit", cause = ["blade", "blunt"] }
+# (the claim record's proposed name: attacker_break_s)
+label = "time from contact to the first division's collapse"
+lo = 1800
+hi = 10800
+source = "Religieux de Saint-Denys, ed. Bellaguet 1844, vol. 5 p. 560; Gesta, ed. Williams, p. 55"
+grade = "B"
+quote = "RSD p. 560: 'Vera relacione didici tunc ultra diei horam dimidiam cum omni genere armorum utrinque acriter dimicatum' (Bellaguet p. 561 renders 'jusqu'au milieu du jour'); Gesta p. 55: 'post duas vel tres horas perforata et contrita erat vis illa anterior'"
+why = "More than half an hour (RSD, literal) to two or three hours (Gesta); seconds, from first contact to the break"
+role = "held_out"
 
-# new_metric (not yet measurable):
-# [[band]]
-# scenario = "agincourt-centre"
-# metric = "defender_recoil_m"
-# label = "English centre's recoil at the first clash"
-# lo = 1.5
-# hi = 4.5
-# source = "Gesta, ed. Williams, p. 53"
-# grade = "C"
-# quote = "'in prima mixtione lancearum tam feroci impetu grassati sunt nostros, quod eos fere ad longitudinem lanceae retrocedere compulerunt'"
-# why = "Almost a lance's length; the French had shortened their lances (Waurin p. 210), so 1.5-4.5 m is an estimate of the lance (grade C for the metres); max ground lost in the first minute of contact"
-# role = "held_out"
+# Readable since T2's event metrics (docs/38 §13.4 row 8; the track is sampled every ~6 s at a 2,400 s limit: a recoil shorter than a sample is not seen): uncommented by J1 with T2's keys; range, source and role unchanged.
+[[band]]
+scenario = "agincourt-centre"
+metric = "displacement_m"
+side = "defender"
+after = { event = "hit", cause = ["blade", "blunt"] }
+window_s = 60
+# (the claim record's proposed name: defender_recoil_m)
+label = "English centre's recoil at the first clash"
+lo = 1.5
+hi = 4.5
+source = "Gesta, ed. Williams, p. 53"
+grade = "C"
+quote = "'in prima mixtione lancearum tam feroci impetu grassati sunt nostros, quod eos fere ad longitudinem lanceae retrocedere compulerunt'"
+why = "Almost a lance's length; the French had shortened their lances (Waurin p. 210), so 1.5-4.5 m is an estimate of the lance (grade C for the metres); max ground lost in the first minute of contact"
+role = "held_out"
 
 # new_metric (not yet measurable):
 # [[band]]
@@ -97,7 +106,9 @@ role = "held_out"
 # why = "Heaps higher than a man's length, climbed by the English; metres, at the end of the first division's fight; only if the model piles fallen men"
 # role = "held_out"
 
-# new_metric (not yet measurable):
+# new_metric (not yet measurable in ranks): T2 reads it in metres (docs/38 §13.4 row 10: event_value of the
+# blade hits' gap_enemy, q 0.95), but the band is in ranks and the sources give no metres: a range in
+# metres would be a new range, not this one. Left commented until the blow carries the striker's rank (N2).
 # [[band]]
 # scenario = "agincourt-centre"
 # metric = "attacker_strikers_rank_max"
