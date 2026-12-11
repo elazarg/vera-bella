@@ -19,8 +19,8 @@ import { PS, personAt, sampleAt } from './query.js';
 import { cam, project } from './camera.js';
 import { gl, texFromCanvas } from './gl.js';
 import { groundZ } from './scene.js';
-import { MeshBuilder, meshVAO } from './mesh.js';
-import { buildMarks, buildModel, freeModel, hasTankDetail } from './models.js';
+import { MeshBuilder, freeVAO, meshVAO } from './mesh.js';
+import { buildMarks, buildModel, freeModel, isPostwarTank } from './models.js';
 import { ARMOUR_UNIT, armourSurface, tankDetail } from './vehicle-detail.js';
 import { SHM } from './shadow.js';
 import { pushFigure } from './figures.js';
@@ -221,7 +221,8 @@ function wearOf() {
 function buildMesh(k, v, S, pose, t, st, rec, sc, sel, detail, closeAt) {
   const [x, y, hd, tb] = pose, g = groundZ(x, y), T0 = S.T;
   const lengthPx = S.L * sc * cam.zoom;
-  const close = detail && hasTankDetail(S) && lengthPx >= closeAt, md = model(k, close);
+  const close = detail && lengthPx >= closeAt, postwar = isPostwarTank(S);
+  const md = model(k, close && postwar);
   // tilt with the ground under the hull (exaggerated relief, as drawn)
   const c = Math.cos(hd), s = Math.sin(hd), ex = S.L * 0.4, ey = S.W * 0.4;
   const dzx = clamp((groundZ(x + c * ex, y + s * ex) - groundZ(x - c * ex, y - s * ex)) / (2 * ex), -0.4, 0.4);
@@ -235,8 +236,18 @@ function buildMesh(k, v, S, pose, t, st, rec, sc, sel, detail, closeAt) {
   if (!detail) return { H, Tm, G }; // the flash, dust and smoke still use these frames
   const P = paintOf(k, S, st, t), phase = distAt(k, t) / sc;
   const U = { paint: P.col, veh: [P.scheme, P.burn, P.ko, (k * 7.31) % 10], hl: sel ? 1.18 : 1, phase,
-    surface: close ? clamp((lengthPx / closeAt - 1) * 2 + 0.15, 0, 1) : 0 };
-  const draws = [{ o: md.hull, M: col4(H), zoff: 0, U }];
+    surface: close && (postwar || md.gear) ? clamp((lengthPx / closeAt - 1) * 2 + 0.15, 0, 1) : 0 };
+  const hullMatrix = col4(H);
+  const draws = [{ o: md.hull, M: hullMatrix, zoff: 0, U }];
+  if (md.gear) {
+    const gear = md.gear;
+    if (close && !gear.near) {
+      gear.near = gear.buildNear();
+      LIVE.hasNear = true;
+      console.log(`vehicle close running gear: ${S.kind}, ${gear.near.count / 3} triangles`);
+    }
+    draws.push({ o: close ? gear.near : gear.base, M: hullMatrix, zoff: 0, U });
+  }
   if (Tm) draws.push({ o: md.turret, M: col4(Tm), zoff: T0, U });
   draws.push({ o: md.gunMesh, M: col4(G), zoff: (onT ? T0 : 0) + ga[2], U });
   // hatches: lids shut flush, or open and standing up with the man's head and shoulders out
@@ -304,31 +315,41 @@ function tankGeometryKey(v, S) {
     v.turret.length_m, v.turret.width_m, v.turret.height_m, v.mounts?.find(m => m[3] === 'gun')?.[2],
     v.slots?.map(([role, part, pos, hatch]) => [role, part, pos, hatch])]);
 }
-let LIVE = { src: null, models: [], entries: [], markTex: null, hasNear: false };
+function vehicleCache(src = null) {
+  return { src, models: [], entries: [], gear: new Map(), markTex: null, hasNear: false };
+}
+let LIVE = vehicleCache();
+function resetModels() {
+  for (const { base, near } of LIVE.entries) { freeModel(base); freeModel(near); }
+  for (const { base, near } of LIVE.gear.values()) { freeVAO(base); freeVAO(near); }
+  if (LIVE.markTex) gl.deleteTexture(LIVE.markTex);
+  LIVE = vehicleCache(M);
+}
 function model(k, close = false) {
   if (LIVE.src !== M) {
-    for (const { base, near } of LIVE.entries) { freeModel(base); freeModel(near); }
-    if (LIVE.markTex) gl.deleteTexture(LIVE.markTex);
-    LIVE = { src: M, models: [], entries: [], markTex: texFromCanvas(buildMarks(M.platforms || [])), hasNear: false };
+    resetModels();
+    LIVE.markTex = texFromCanvas(buildMarks(M.platforms || []));
     const shared = new Map(), specs = prep().spec, t0 = performance.now();
     let tris = 0;
     (M.platforms || []).forEach((v, j) => {
-      const S = specs[j], key = hasTankDetail(S) ? tankGeometryKey(v, S) : j;
+      const S = specs[j], key = isPostwarTank(S) ? tankGeometryKey(v, S) : j;
       let entry = shared.get(key);
       if (!entry) {
-        entry = { base: buildModel(v, j, S), near: null };
+        entry = { base: buildModel(v, j, S, LIVE.gear), near: null };
         shared.set(key, entry);
         LIVE.entries.push(entry);
         tris += entry.base.tris;
       }
       LIVE.models[j] = entry;
     });
-    console.log(`vehicle models: ${LIVE.models.length} vehicles, ${LIVE.entries.length} base meshes, ${tris} triangles, ${(performance.now() - t0).toFixed(0)} ms`);
+    for (const { base } of LIVE.gear.values()) tris += base.count / 3;
+    const sharedGear = LIVE.gear.size ? ` and ${LIVE.gear.size} shared running gear meshes` : '';
+    console.log(`vehicle models: ${LIVE.models.length} vehicles, ${LIVE.entries.length} base meshes${sharedGear}, ${tris} triangles, ${(performance.now() - t0).toFixed(0)} ms`);
   }
   const entry = LIVE.models[k];
   if (!close) return entry.base;
   if (!entry.near) {
-    entry.near = buildModel(M.platforms[k], k, prep().spec[k], true);
+    entry.near = buildModel(M.platforms[k], k, prep().spec[k], LIVE.gear, true);
     LIVE.hasNear = true;
     console.log(`vehicle close mesh: ${prep().spec[k].kind}, ${entry.near.tris} triangles`);
   }
@@ -378,11 +399,15 @@ const FR = []; // per-vehicle frames of the current frame (overlay, picking)
 let FIGON = false;
 export function buildVehicles(C) {
   DYN.reset(); FR.length = 0; FIGON = !!C.fig3d;
-  if (!M.platforms || !M.platforms.length) return;
+  if (!M.platforms?.length) {
+    if (LIVE.src !== M) resetModels();
+    return;
+  }
   prep();
   const { closeAt } = tankDetail();
   if (LIVE.hasNear && closeAt === Infinity) {
     for (const entry of LIVE.entries) { freeModel(entry.near); entry.near = null; }
+    for (const gear of LIVE.gear.values()) { freeVAO(gear.near); gear.near = null; }
     LIVE.hasNear = false;
   }
   const { lines, dec, add, alp, fx, A, effS, t, wind } = C, pxm = cam.zoom * Math.min(2, window.devicePixelRatio || 1);

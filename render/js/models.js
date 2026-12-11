@@ -106,8 +106,9 @@ function runningGear(mb, G, sd, simple = false) {
   belt(mb, circles, Math.min(yi, yo), Math.max(yi, yo), G.th, simple ? 30 : 12);
   if (simple) {
     for (const w of [...G.wheels.map(w => ({ ...w, z: wz(w.r) })), drive, G.idl]) {
+      const edge = yo - sd * (0.04 + (w.inner ? G.tw * 0.36 : 0));
       paint(mb);
-      mb.lathe(w.x, w.z, [[w.r, yi], [w.r, yo - sd * 0.04], [0, yo - sd * 0.04]], 8, P6);
+      mb.lathe(w.x, w.z, [[w.r, yi], [w.r, edge], [0, edge]], 8, P6);
     }
     return;
   }
@@ -121,6 +122,26 @@ function runningGear(mb, G, sd, simple = false) {
   if (G.rollers) for (const q of G.rollers) { mb.mat(2); wheel(mb, q.x, q.z, q.r, yc - sd * G.tw * 0.25, yc + sd * G.tw * 0.25, 'disc', 10); }
   sprocket(mb, G.spr.x, G.spr.z, G.spr.r, yi, yo, G.spr.teeth);
   wheel(mb, G.idl.x, G.idl.z, G.idl.r, yi + sd * 0.03, yo - sd * 0.03, G.idlStyle || 'steel');
+}
+
+// Body fittings and markings vary per WWII vehicle. The wheel and track meshes
+// depend only on the dimensions and configuration of its running gear.
+function sharedGear(cache, kind, G, addDetails) {
+  const key = JSON.stringify([kind, G]);
+  let gear = cache.get(key);
+  if (!gear) {
+    const build = simple => {
+      const mesh = new MeshBuilder(4096);
+      for (const side of [-1, 1]) {
+        runningGear(mesh, G, side, simple);
+        if (!simple) addDetails?.(mesh, side, G);
+      }
+      return meshVAO(mesh.data());
+    };
+    gear = { base: build(true), near: null, buildNear: () => build(false) };
+    cache.set(key, gear);
+  }
+  return gear;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -179,21 +200,23 @@ function stowage(mb, k, x0, x1, y0, y1, z, us) {
 // ---------------------------------------------------------------------------------------------
 // Sherman M4A3(75)W and (76)W: welded hull with the 47-degree glacis and a cast nose, VVSS bogies,
 // cast turret (75: low and rounded, M34A1 mantlet; 76: the larger T23 turret, M62 mantlet).
-function sherman(H, Tu, v, k, is76) {
+function shermanBogieDetails(mb, sd, G) {
+  const yc = sd * (G.y0 + G.tw / 2);
+  for (const bx of [1.5, 0, -1.5]) {
+    paint(mb);
+    mb.box(bx - 0.2, bx + 0.2, yc - 0.06, yc + 0.06, 0.28, 0.72, P8, 0.02);
+    mb.tube([bx, yc, 0.3], [bx, yc, 0.58], 0.1, 0.1, 10, P8);
+    for (const s of [1, -1]) mb.push(mul34(T(bx + s * 0.17, yc, 0.44), Ry(s * 0.6))).box(-0.04, 0.04, -0.1, 0.1, -0.14, 0.14, P8, 0.015).pop();
+    mb.box(bx - 0.25, bx - 0.05, yc - 0.05, yc + 0.05, 0.62, 0.76, P8, 0.015);
+  }
+}
+
+function sherman(H, Tu, v, k, is76, gearCache) {
   const L = v.hull.length_m, W = v.hull.width_m, c = v.hull.clearance_m, Tz = c + v.hull.height_m, hl = L / 2, hw = W / 2;
   const tw = 0.42, ti = hw - tw, th = 0.05, rw = 0.254;
   const G = { th, tw, y0: ti, style: 'spoke', wheels: [], rollers: [], spr: { x: hl - 0.3, z: 0.8, r: 0.31, teeth: 13 }, idl: { x: -hl + 0.3, z: 0.42, r: 0.27 }, idlStyle: 'spoke' };
   for (const bx of [1.5, 0, -1.5]) { G.wheels.push({ x: bx + 0.33, r: rw, dual: true }, { x: bx - 0.33, r: rw, dual: true }); G.rollers.push({ x: bx - 0.16, z: 0.8, r: 0.1 }); }
-  for (const sd of [1, -1]) {
-    runningGear(H, G, sd);
-    for (const bx of [1.5, 0, -1.5]) { // VVSS bogie: bracket, volute spring, arms to the wheels, roller bracket
-      const yc = sd * (ti + tw / 2); paint(H);
-      H.box(bx - 0.2, bx + 0.2, yc - 0.06, yc + 0.06, 0.28, 0.72, P8, 0.02);
-      H.tube([bx, yc, 0.3], [bx, yc, 0.58], 0.1, 0.1, 10, P8);
-      for (const s of [1, -1]) H.push(mul34(T(bx + s * 0.17, yc, 0.44), Ry(s * 0.6))).box(-0.04, 0.04, -0.1, 0.1, -0.14, 0.14, P8, 0.015).pop();
-      H.box(bx - 0.25, bx - 0.05, yc - 0.05, yc + 0.05, 0.62, 0.76, P8, 0.015);
-    }
-  }
+  const gear = sharedGear(gearCache, 'sherman', G, shermanBogieDetails);
   // lower hull and the cast nose (final drive housing)
   paint(H); H.prismY([[-hl + 0.12, c + 0.02], [hl - 0.75, c + 0.02], [hl - 0.75, 1.04], [-hl + 0.05, 1.04], [-hl + 0.02, 0.62]], -ti, ti, P8);
   H.mat(0, 1); H.prismY([[hl - 0.85, c + 0.03], [hl - 0.45, c + 0.13], [hl - 0.18, c + 0.3], [hl - 0.04, c + 0.52], [hl, c + 0.66], [hl - 0.02, 1.07], [hl - 0.85, 1.07]], -ti - 0.14, ti + 0.14, P9, true);
@@ -256,22 +279,28 @@ function sherman(H, Tu, v, k, is76) {
   if (h2(k, 9) < 0.6) { Tu.mat(6); Tu.tube([-Lh * 0.98, -0.5, 0.5], [-Lh * 0.98, 0.5, 0.5], 0.14, 0.14, 10, CANVAS); }
   // a star on the turret sides on some
   if (h2(k, 11) < 0.4) for (const s of [1, -1]) { const x = -0.2, y = s * (Wh * 1.0 + 0.003), r = 0.22, z = 0.42; Tu.decal(s > 0 ? [[x + r, y, z - r], [x - r, y, z - r], [x - r, y, z + r], [x + r, y, z + r]] : [[x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r]], MARK.uv.star); }
-  return { gunAt, gun: is76 ? { len: 3.05, r: 0.047, brake: 'thread' } : { len: 1.95, r: 0.052, brake: 'weight' }, hz, hullZ: Tz };
+  return { gear, gunAt, gun: is76 ? { len: 3.05, r: 0.047, brake: 'thread' } : { len: 1.95, r: 0.052, brake: 'weight' }, hz, hullZ: Tz };
 }
 
 // ---------------------------------------------------------------------------------------------
 // Pz.Kpfw. IV Ausf. H: box hull with the vertical driver's plate, fenders, Schuerzen on the hull
 // and round the turret, eight small wheels in leaf-spring pairs, long 7.5 cm with its brake.
-function pz4(H, Tu, v, k, cross) {
+function pz4BogieDetails(mb, sd, G) {
+  const yc = sd * (G.y0 + G.tw / 2);
+  for (const bx of [1.45, 0.48, -0.48, -1.45]) {
+    paint(mb);
+    mb.box(bx - 0.36, bx + 0.36, yc - 0.05, yc + 0.05, 0.28, 0.4, P8, 0.015);
+    mb.box(bx - 0.08, bx + 0.08, yc - 0.06, yc + 0.06, 0.3, 0.6, P8, 0.015);
+  }
+}
+
+function pz4(H, Tu, v, k, cross, gearCache) {
   const L = v.hull.length_m, W = v.hull.width_m, c = v.hull.clearance_m, Tz = c + v.hull.height_m, hl = L / 2, hw = W / 2;
   const tw = 0.4, tOut = hw - 0.12, ti = tOut - tw, th = 0.05, rw = 0.235;
   const G = { th, tw, y0: ti, style: 'disc', wheels: [], rollers: [], spr: { x: hl - 0.38, z: 0.66, r: 0.33, teeth: 20 }, idl: { x: -hl + 0.3, z: 0.6, r: 0.3 } };
   for (const bx of [1.45, 0.48, -0.48, -1.45]) G.wheels.push({ x: bx + 0.26, r: rw, dual: true }, { x: bx - 0.26, r: rw, dual: true });
   for (const x of [1.75, 0.6, -0.6, -1.7]) G.rollers.push({ x, z: 0.8, r: 0.1 });
-  for (const sd of [1, -1]) {
-    runningGear(H, G, sd);
-    for (const bx of [1.45, 0.48, -0.48, -1.45]) { const yc = sd * (ti + tw / 2); paint(H); H.box(bx - 0.36, bx + 0.36, yc - 0.05, yc + 0.05, 0.28, 0.4, P8, 0.015); H.box(bx - 0.08, bx + 0.08, yc - 0.06, yc + 0.06, 0.3, 0.6, P8, 0.015); }
-  }
+  const gear = sharedGear(gearCache, 'pz4', G, pz4BogieDetails);
   paint(H);
   H.prismY([[-hl + 0.15, c], [hl - 0.62, c], [hl - 0.12, 0.86], [hl - 0.12, 0.98], [-hl + 0.05, 0.98], [-hl, 0.62]], -ti, ti, P8);
   // nose: the sloped transmission cover up to the vertical driver's plate
@@ -327,23 +356,27 @@ function pz4(H, Tu, v, k, cross) {
   for (const s of [1, -1]) { Tu.mat(1); Tu.tube([-0.2, s * Wh * 0.85, 0.45], [-0.2, s * (Wh + 0.1), 0.45], 0.012, 0.012, 4, DARK); }
   // the turret number on the skirt
   const num = MARK.uv.num[k]; if (num) for (const s of [1, -1]) { const x = -0.35, y = s * (Wh + 0.125), w = 0.36, z = 0.32, hh = 0.12; Tu.decal(s > 0 ? [[x + w, y, z - hh], [x - w, y, z - hh], [x - w, y, z + hh], [x + w, y, z + hh]] : [[x - w, y, z - hh], [x + w, y, z - hh], [x + w, y, z + hh], [x - w, y, z + hh]], num); }
-  return { gunAt, gun: { len: 3.0, r: 0.045, brake: 'double' }, hz, hullZ: Tz };
+  return { gear, gunAt, gun: { len: 3.0, r: 0.045, brake: 'double' }, hz, hullZ: Tz };
 }
 
 // ---------------------------------------------------------------------------------------------
 // Panther Ausf. A / G: sloped glacis and sloped sponson sides over the tracks, interleaved large
 // dished wheels, curved cast mantlet (A) with the long 7.5 cm L/70.
-function panther(H, Tu, v, k, cross) {
+function pantherInnerWheels(mb, sd, G) {
+  // The extra row of wheels shows between the outer ones.
+  G.wheels.forEach(({ x, r }, i) => {
+    if (i % 2) return;
+    wheel(mb, x + 0.28, G.th + r, r, sd * (G.y0 + 0.06), sd * (G.y0 + G.tw * 0.42), 'dish', 12);
+  });
+}
+
+function panther(H, Tu, v, k, cross, gearCache) {
   const L = v.hull.length_m, W = v.hull.width_m, c = v.hull.clearance_m, Tz = c + v.hull.height_m, hl = L / 2, hw = W / 2;
   const tw = 0.66, tOut = hw - 0.06, ti = tOut - tw, th = 0.06, rw = 0.43;
   const G = { th, tw, y0: ti, style: 'dish', wheels: [], rollers: null, spr: { x: hl - 0.45, z: 0.85, r: 0.39, teeth: 17 }, idl: { x: -hl + 0.42, z: 0.75, r: 0.32 } };
   const xs = Array.from({ length: 8 }, (_, i) => hl - 1.15 - i * 0.56);
   xs.forEach((x, i) => G.wheels.push({ x, r: rw, dual: false, inner: i % 2 === 1 }));
-  for (const sd of [1, -1]) {
-    runningGear(H, G, sd);
-    // the inner row of the interleaving shows between the outer wheels
-    xs.forEach((x, i) => { if (i % 2) return; wheel(H, x + 0.28, th + rw, rw, sd * (ti + 0.06), sd * (ti + tw * 0.42), 'dish', 12); });
-  }
+  const gear = sharedGear(gearCache, 'panther', G, pantherInnerWheels);
   const gz = 0.95, glx = z => hl - (z - gz) * Math.tan(55 * D2R), spz = 1.28;
   paint(H);
   H.prismY([[hl - 0.55, c], [hl, gz], [glx(spz), spz], [-hl + 0.38, spz], [-hl + 0.02, 0.8], [-hl + 0.3, c]], -ti, ti, P8);
@@ -392,19 +425,19 @@ function panther(H, Tu, v, k, cross) {
   paint(Tu); Tu.push(T(-Lh * 0.95, 0, 0.45)).push(Ry(-Math.PI / 2)).tube([0, 0, 0], [0, 0, 0.05], 0.25, 0.24, 14, P9).pop().pop(); // rear escape hatch
   for (const s of [1, -1]) { paint(Tu); Tu.push(T(-0.4, s * (Wh - 0.2), 0.45)).push(Rx(-s * (Math.PI / 2 - 0.45))).tube([0, 0, 0], [0, 0, 0.04], 0.07, 0.06, 8, P8).pop().pop(); }
   const num = MARK.uv.num[k]; if (num) for (const s of [1, -1]) { const x = -0.35, y = s * (Wh - 0.21), w = 0.33, z = 0.48, hh = 0.11; Tu.push(T(0, y, 0)).push(Rx(-s * 25 * D2R)); Tu.decal(s > 0 ? [[x + w, 0.012, -hh], [x - w, 0.012, -hh], [x - w, 0.012, hh], [x + w, 0.012, hh]].map(p => [p[0], p[1], p[2] + z - 0.03]) : [[x - w, -0.012, -hh], [x + w, -0.012, -hh], [x + w, -0.012, hh], [x - w, -0.012, hh]].map(p => [p[0], p[1], p[2] + z - 0.03]), num); Tu.pop().pop(); }
-  return { gunAt: [mx + 0.3, 0, mz], gun: { len: 4.6, r: 0.044, brake: 'double' }, hz, hullZ: Tz };
+  return { gear, gunAt: [mx + 0.3, 0, mz], gun: { len: 4.6, r: 0.044, brake: 'double' }, hz, hullZ: Tz };
 }
 
 // ---------------------------------------------------------------------------------------------
 // StuG III Ausf. G: Pz III running gear, low casemate with the gun in a cast Saukopf mantlet,
 // commander's cupola, loader's MG shield, skirts.
-function stug(H, v, k, cross) {
+function stug(H, v, k, cross, gearCache) {
   const L = v.hull.length_m, W = v.hull.width_m, c = v.hull.clearance_m, Tz = c + v.hull.height_m, hl = L / 2, hw = W / 2;
   const tw = 0.4, tOut = hw - 0.12, ti = tOut - tw, th = 0.05, rw = 0.26;
   const G = { th, tw, y0: ti, style: 'disc', wheels: [], rollers: [], spr: { x: hl - 0.38, z: 0.68, r: 0.33, teeth: 21 }, idl: { x: -hl + 0.3, z: 0.6, r: 0.3 } };
   for (const x of [1.6, 1.0, 0.4, -0.4, -1.0, -1.6]) G.wheels.push({ x, r: rw, dual: true });
   for (const x of [1.3, 0.0, -1.3]) G.rollers.push({ x, z: 0.82, r: 0.1 });
-  for (const sd of [1, -1]) runningGear(H, G, sd);
+  const gear = sharedGear(gearCache, 'stug', G);
   paint(H);
   H.prismY([[-hl + 0.12, c], [hl - 0.55, c], [hl - 0.06, 0.82], [hl - 0.08, 0.98], [-hl + 0.05, 0.98], [-hl, 0.62]], -ti, ti, P8);
   H.prismY([[hl - 0.06, 0.82], [hl - 0.02, 0.98], [hl - 0.45, 1.12], [hl - 0.5, 1.1], [hl - 0.5, 0.95]], -ti - 0.1, ti + 0.1, P9);
@@ -429,11 +462,11 @@ function stug(H, v, k, cross) {
     for (let i = 0; i < 5; i++) { if (h2(k * 3 + i, s > 0 ? 3 : 5) < 0.18) continue; const x0 = -hl + 0.45 + i * (L - 1.1) / 5 + 0.015, x1 = x0 + (L - 1.1) / 5 - 0.03; paint(H); H.box(x0, x1, s * (hw - 0.01) - 0.004, s * (hw - 0.01) + 0.004, 0.42, 1.08, P1, 0.004); }
     if (cross) { const x = -0.6, y = s * (hw - 0.004), r = 0.22, z = 0.75; H.decal(s > 0 ? [[x + r, y, z - r], [x - r, y, z - r], [x - r, y, z + r], [x + r, y, z + r]] : [[x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r]], MARK.uv.cross); }
   }
-  return { gunAt: [gunAt[0] + 0.45, gunAt[1], gunAt[2]], gun: { len: 2.55, r: 0.045, brake: 'double' }, hz, hullZ: Tz, casemate: true };
+  return { gear, gunAt: [gunAt[0] + 0.45, gunAt[1], gunAt[2]], gun: { len: 2.55, r: 0.045, brake: 'double' }, hz, hullZ: Tz, casemate: true };
 }
 
 // Postwar tank silhouettes. The side panels, curved turret and deck details are visual geometry.
-export function hasTankDetail(S) { return ['centurion', 't55', 't62'].includes(S.kind) && !!S.tur; }
+export function isPostwarTank(S) { return ['centurion', 't55', 't62'].includes(S.kind) && !!S.tur; }
 
 function postwarTank(H, Tu, v, S, close) {
   const halfLength = S.L / 2, halfWidth = S.W / 2, { n, r } = S.wheels;
@@ -584,16 +617,16 @@ function buildMarks(platforms) {
 }
 
 // Build the parts of vehicle k (GPU buffers). spec: from vehicles.js specOf (kind, paint).
-function buildModel(v, k, S, close = false) {
+function buildModel(v, k, S, gearCache, close = false) {
   const H = new MeshBuilder(16384), Tu = new MeshBuilder(8192), Gn = new MeshBuilder(1024);
   const ger = S.paint === 'dg', t = (v.type + ' ' + v.name).toLowerCase();
   let info;
-  if (S.kind === 'sherman') info = sherman(H, Tu, v, k, /76/.test(t));
-  else if (S.kind === 'pz4') info = pz4(H, Tu, v, k, ger);
-  else if (S.kind === 'panther') info = panther(H, Tu, v, k, ger);
-  else if (S.kind === 'stug') info = stug(H, v, k, ger);
+  if (S.kind === 'sherman') info = sherman(H, Tu, v, k, /76/.test(t), gearCache);
+  else if (S.kind === 'pz4') info = pz4(H, Tu, v, k, ger, gearCache);
+  else if (S.kind === 'panther') info = panther(H, Tu, v, k, ger, gearCache);
+  else if (S.kind === 'stug') info = stug(H, v, k, ger, gearCache);
   else if (S.kind === 'atgun') info = buildGunModel(H, v); // towed gun: upper carriage (js/atguns.js)
-  else if (hasTankDetail(S)) info = postwarTank(H, Tu, v, S, close);
+  else if (isPostwarTank(S)) info = postwarTank(H, Tu, v, S, close);
   else info = generic(H, Tu, v, k);
   gunTube(Gn, info.gun);
   const o = { ...info, hull: meshVAO(H.data()), turret: Tu.count ? meshVAO(Tu.data()) : null, gunMesh: meshVAO(Gn.data()) };
