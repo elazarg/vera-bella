@@ -1039,3 +1039,46 @@ y = 300, its north hedge at 614, the garden wall at 640):
   overs at 14:34, form and go down again; second commit at 16:55; the columns go in at the pas de charge to the hedge and the foot of the
   wall (y 610-640 by 20:00), are stopped there (no escalade, the wall not climbable) and fire
   from the hedge until the end (the Coldstream company loses ~10 men, the garden is not entered).
+
+**Results** (`rb validate --era napoleonic --only S --runs 1 --seed0 k`, one job per seed; before =
+4a02221, after = 86f7aa5; the seed-1 timeline above is the replay at 3656eae, before the last
+change, which touches only the wall phase):
+
+| band | before (4 runs) | after (4 runs) | after (16 runs) |
+|---|---|---|---|
+| hougoumont-1815: garden entered (0–0.10) | 0.00 ok | 0.00 ok | 0.00 ok |
+| hougoumont-1815: defender breaks (0.50–1.00) | 0.00 MISS | 0.75 ok | 0.88 ok |
+| hougoumont-1815: sustained melee (0–0.20) | 0.50 MISS | 0.25 MISS | 0.12 ok |
+| hougoumont-1815: attacker K+W share (0.05–0.40) | 0.51 MISS | 0.18 ok | 0.17 ok |
+| hougoumont-1815: loss ratio (1.5–20; pooled incapacitated) | 5.3 ok | 1.0 MISS | 0.86 MISS |
+| hougoumont-1815-wall: garden entered, melee | 0, 0 ok | 0, 0 ok | |
+| hougoumont-1815-wall: attacker K+W share (0.05–0.40) | 0.13 ok | 0.45 MISS | |
+| hougoumont-1815-wall: loss ratio (2–30) | 3.6 ok | 11.0 ok | |
+| maida-1806, quatre-bras-1815 (4 runs each) | | identical to before, every band | |
+
+1944: `rb fingerprint --vs 4a02221 --scenario hedgerow,lanzerath,kommerscheidt --runs 2 --limit 200`:
+6 of 6 IDENTICAL (the changes are in close-order code only).
+
+How to read it:
+- The wood is now taken as Siborne has it: the screen's fire breaks the Nassau companies in front
+  of it in a few minutes, the columns go through the wood behind the chain, rally, and go on to
+  the hedge, where the wall stops them. The defender-breaks band, which no version had met, is in.
+- The loss ratio now misses on the low side (the Nassauers lose about as many as the French).
+  The Nassauers stand in their ranks two deep at the wood's edge as formed bodies against a chain
+  firing at 77 m from the open; they have no skirmish order of their own (§11.8 gap 1 (d)), so
+  ~90 voltigeurs out-shoot ~100 men in line (screen 1,014 rounds and 234 hits in the first 150 s
+  of seed 1). The model's answer to "who wins a firefight at the edge of a wood" is the open issue,
+  not the attack sequence; nothing was tuned to it.
+- The wall file's French losses rise (0.13 -> 0.45 K+W) because its supports are now committed at
+  all: before this change the commit was heard as "form line" and the supports never left the
+  wood. They go in to the hedge and lose men there in the first minutes (seed 1: ~190 French hit
+  between 6 and 8 min, ~110 of them standing). Siborne's "laid prostrate the leading files" is a
+  heavy loss; the band (D, Maida's 24% as a scale) is an estimate. Not tuned.
+- A battalion whose commanding officer and adjudant-major fall (seed 1, 1st battalion) never
+  commits: nothing makes a captain take the decision (open issue).
+
+Open: the Nassauers' own skirmish order; a successor commanding officer for a headless battalion;
+the screen firing past the flanks of its own columns (no friendly-fire check beyond
+`friend_between` for heard marks); a light company dressed 77 m from the enemy in this file
+(`screen_m` 80 m from the columns' start at 150 m from the wood), so the screen's first halt is
+where it is dressed.
