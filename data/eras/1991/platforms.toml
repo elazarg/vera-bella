@@ -129,20 +129,6 @@ grade = "D"
 source = "[Zaloga] Bradley (NV 18): M792 HEI-T 184 g at ~1,100 m/s, ~32 g of filling (as commonly published, C); plate defeat and fragments estimates (D)"
 
 
-# 73 mm PG-15V: copied from the 1973 pack unchanged (the BMP-1's round).
-[[round]]
-name = "73 mm HEAT PG-15V"
-kind = "heat"
-calibre_mm = 73
-mass_kg = 2.6
-muzzle_v = 665.0
-bc_g1 = 0.5
-pen_mm = [[0, 300]]
-filler_kg = 0.3
-report_db = 175
-grade = "C"
-source = "[Zaloga] BMP: 2A28 Grom, PG-15V fin-stabilised rocket-assisted grenade, 400 m/s at the muzzle and ~665 m/s after the motor, ~300 mm; effective ~800 m against a tank (as commonly published); mean speed taken; bc D"
-
 # -------------------------------------------------------------------------------------- vehicles
 # M1A1 (Eagle Troop's tanks; the heavy-armour M1A1 (HA), with depleted-uranium armour in the
 # turret front, was issued to VII Corps units for the ground war: whether the 2nd ACR's tanks were HA is not found: the plain M1A1 figures taken, ~600 mm RHA against KE on the front, ~700 against HEAT, Zaloga 2009 as summarised by [WP] M1 Abrams, C for the summary, D as armour; the HA turret ~800 KE / 1,300 HEAT). 120 mm M256
@@ -321,54 +307,6 @@ mounts = [
   { name = "coax PKT", part = "turret", at = [1.2, -0.3, 0.30], operator = "gunner", mg = { weapon = "PKT", rounds = 2000 }, dispersion_mrad = 1.0, elev_deg = [-6, 14] },
 ]
 
-# BMP-1: COPIED from the 1973 pack unchanged (docs/35 §6), its 1973 comment kept below. In the
-# 73 Easting slice the Iraqi BMP-1s stand in revetments with their crews; the dismounts and the
-# Malyutka are left out (no guided flight).
-# BMP-1 (a few with the Syrian brigades in October 1973): 73 mm 2A28 low-pressure gun with an
-# autoloader (7-8 rounds a minute), the 9M14 Malyutka on a rail over the gun (4 carried, loaded
-# by hand through the roof hatch), coaxial PKT. Welded steel 6-33 mm. Crew three (driver,
-# commander behind him, gunner in the one-man turret); the eight dismounts are left out of the
-# slice (no infantry fight on the ridge in it).
-# Gun -4 to +33 degrees (Zaloga, BMP Infantry Fighting Vehicle 1967-94, 1994; D for the depression).
-[[platform]]
-name = "BMP-1"
-class = "half_track"
-grade = "C"
-source = "[Zaloga] BMP (NV 12); [WP] BMP-1: dimensions, armour, mobility, armament (C); positions D"
-gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, skill_ref_months = 8.0, skill_exp = 1.0, grade = "D", source = "1944 figures carried over: BMP-1 1PN22M1 day/night sight with a stadiametric scale, 73 mm 2A28 unstabilised; not quantified. Valley follow-up" }
-ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "1944 figures carried over, not checked for the BMP-1. Valley follow-up" }
-hull = { length_m = 6.74, width_m = 2.94, height_m = 1.36, clearance_m = 0.39 }
-turret = { length_m = 1.5, width_m = 1.5, height_m = 0.32, ring_x_m = 0.3 }
-mobility = { road_mps = 18.0, cross_mps = 9.0, reverse_mps = 3.0, turn_deg_s = 30, turret_deg_s = 30, max_slope_deg = 30, accel_mps2 = 1.2, mass_t = 13.3, moving_db = 108, idle_db = 92, breach = { hedge = 12.0 }, push_wall_m2 = 0.2, fuel = { capacity_l = 462, road_l_km = 0.8, cross_l_km = 1.5, idle_l_h = 6 } }
-plates = [
-  { part = "hull", face = "front", mm = 7, slope_deg = 80, z = [1.1, 1.75] },
-  { part = "hull", face = "front", mm = 19, slope_deg = 57, z = [0.39, 1.1] },
-  { part = "hull", face = "side", mm = 16, slope_deg = 15 },
-  { part = "hull", face = "rear", mm = 16, slope_deg = 0 },
-  { part = "hull", face = "top", mm = 6 },
-  { part = "hull", face = "bottom", mm = 6 },
-  { part = "turret", face = "front", mm = 23, slope_deg = 42 },
-  { part = "turret", face = "side", mm = 19, slope_deg = 42 },
-  { part = "turret", face = "rear", mm = 13, slope_deg = 30 },
-  { part = "turret", face = "top", mm = 6 },
-]
-components = [
-  { name = "ammo_ring", kind = "ammo", part = "hull", at = [0.3, 0.0, 0.8], radius_m = 0.5, p_kill = 1.0, p_fire = 0.5 },
-  { name = "fuel_doors", kind = "fuel", part = "hull", at = [-2.8, 0.0, 0.9], radius_m = 0.6, p_kill = 1.0, p_fire = 0.4 },
-  { name = "engine", kind = "engine", part = "hull", at = [2.2, -0.5, 1.0], radius_m = 0.6, p_kill = 0.5, p_fire = 0.1 },
-  { name = "transmission", kind = "transmission", part = "hull", at = [2.8, 0.0, 0.8], radius_m = 0.45, p_kill = 0.5 },
-  { name = "gun_breech", kind = "main_gun", part = "turret", at = [0.0, 0.0, 0.2], radius_m = 0.25, p_kill = 0.5 },
-  { name = "track_left_front", kind = "track", part = "hull", at = [2.2, 1.3, 0.4], radius_m = 0.45, p_kill = 0.4, external = true },
-  { name = "track_left_rear", kind = "track", part = "hull", at = [-2.2, 1.3, 0.4], radius_m = 0.45, p_kill = 0.4, external = true },
-  { name = "track_right_front", kind = "track", part = "hull", at = [2.2, -1.3, 0.4], radius_m = 0.45, p_kill = 0.4, external = true },
-  { name = "track_right_rear", kind = "track", part = "hull", at = [-2.2, -1.3, 0.4], radius_m = 0.45, p_kill = 0.4, external = true },
-]
-slots = [
-  { role = "commander", part = "hull", seat = [1.2, 0.55, 0.9], eye = [1.3, 0.55, 1.8], hatch = true, eye_open_z = 2.5, exit_s = 6, ports = [[0, 60, 5.0]] },
-  { role = "gunner", part = "turret", seat = [0.0, 0.0, -0.4], eye = [0.3, 0.2, 0.3], hatch = true, eye_open_z = 2.6, exit_s = 6, ports = [[0, 7.5, 6.0]] },
-  { role = "driver", part = "hull", seat = [2.2, 0.55, 0.9], eye = [2.4, 0.55, 1.75], hatch = true, eye_open_z = 2.4, exit_s = 6, ports = [[0, 45, 1.0]] },
-]
-mounts = [
-  { name = "73 mm 2A28", part = "turret", at = [0.75, 0.0, 0.2], operator = "gunner", loader = "gunner", gun = { rounds = [["73 mm HEAT PG-15V", 40]], load_s = 8.0, lay_s = 4.0 }, dispersion_mrad = 1.0 , elev_deg = [-4, 33] },
-  { name = "coax PKT", part = "turret", at = [0.7, -0.2, 0.2], operator = "gunner", mg = { weapon = "PKT", rounds = 2000 }, dispersion_mrad = 1.0 , elev_deg = [-4, 33] },
-]
+# The BMP-1 and its 73 mm PG-15V are the 1973 pack's (base, docs/06 §3.10): data/eras/1973/platforms.toml.
+# In the 73 Easting slice the Iraqi BMP-1s stand in revetments with their crews; the dismounts and
+# the Malyutka are left out (no guided flight).

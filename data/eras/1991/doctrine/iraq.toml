@@ -1,7 +1,7 @@
 # Iraqi doctrine, 1991: Soviet pattern (the Iraqi armoured forces were equipped and largely
 # trained on the Soviet model; Pollack, Arabs at War, 2002, ch. 3; the Republican Guard better
 # trained than the regular army). Infantry drill values not given here are the US table's
-# (`parent`, itself copied from 1973: grade D); the tank doctrine below is what the slice reads.
+# (`parent`, itself the 1973 Israeli doctrine's: grade D); the tank doctrine below is what the slice reads.
 
 [doctrine.iraq]
 parent = "us"

@@ -7,7 +7,7 @@
 # desert in a sandstorm). Nothing in the Rust code was changed for it.
 #
 # Files: weapons.toml (crew small arms, the vehicles' machine guns), platforms.toml (M1A1, M3A2,
-# T-72M1, BMP-1 and their rounds), doctrine/*.toml (the tank doctrine tables: what the slice
+# T-72M1 and their rounds; the BMP-1 is 1973's), doctrine/*.toml (the tank doctrine tables: what the slice
 # reads), org/roles.toml (role capability tags, as 1944 and 1973), org/us.toml, org/iraq.toml,
 # validation.toml (bands), scenarios/, terrain/.
 #
@@ -28,9 +28,11 @@
 #     (1990): the M1A1, its fire control and ammunition.
 #   [WP] English Wikipedia articles on the battle, vehicles and rounds (secondary; grade C at
 #     best).
-#   Copied from the 1973 pack, unchanged (docs/35 §6 counts the lines): the physique tables, the
-#   BMP-1 and its 73 mm round, the AKM and PKT, the hand and smoke grenades, the role table and
-#   the infantry doctrine tables. A pack cannot yet inherit another pack's entries (docs/28 §8).
+#
+# Standing on the 1973 pack (docs/06 §3.10; until then a copy of some 570 of its lines, docs/35
+# §6): the physique, the role and load tables, the field defaults, the AKM and PKT, the hand and
+# smoke grenades, the BMP-1 and its 73 mm round and the infantry doctrine tables are 1973's
+# entries, with their grades and sources (`rb check-pack` lists what is stated here and taken).
 
 id = "1991"
 title = "US and Iraqi armour, Gulf War 1991"
@@ -40,21 +42,17 @@ version = 1
 # attacker.
 sides = ["us", "iraq"]
 
-# Physique of the men (rb-sim `physique`, docs/19): copied from the 1973 pack (itself the 1944
-# figures: modern army data as the proxy, grade D); crews barely walk in this slice.
-[physique.trained]
-mass_kg = { mean = 70.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "C", source = "US WWII inductees ~68-70 kg, ~173 cm (Karpinos 1958, Height and weight of Selective Service registrants, as commonly cited); German recruits similar; the kernel's earlier draw kept" }
-vo2max = { mean = 50.0, sd = 5.0, min = 36.0, max = 65.0, unit = "ml/kg/min", grade = "D", source = "trained infantry ~50-55 ml/kg/min with sd ~5-6 in US Army field studies (reviewed by Knapik et al. 2004, Mil Med 169:45, and Knapik 1989); proxy for 1944" }
-w_prime_kj = { mean = 80.0, sd = 16.0, min = 40.0, max = 130.0, unit = "kJ", grade = "D", source = "W' ~15-25 kJ of mechanical work in active men (Jones et al. 2010, MSSE 42:1876) over a gross efficiency ~0.25" }
+# The pack this one stands on (docs/06 §3.10): what is not stated here is the 1973 pack's entry.
+base = "1973"
 
-# Replacements fresh from 13-17 weeks of replacement training: fitter than recruits on entry
-# (~45 ml/kg/min), less than men hardened in the line.
-[physique.green]
-mass_kg = { mean = 69.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "C", source = "as trained" }
-vo2max = { mean = 47.0, sd = 6.0, min = 34.0, max = 62.0, unit = "ml/kg/min", grade = "D", source = "US Army recruits ~45 rising ~5-10 % over basic training (Patton, Daniels & Vogel 1980; Knapik et al. 2006); estimate between" }
-w_prime_kj = { mean = 72.0, sd = 16.0, min = 36.0, max = 120.0, unit = "kJ", grade = "D", source = "as trained, less trained (estimate)" }
+# The catalogues in type-id order: 1973's AKM and PKT first, then this pack's; the BMP-1 and its
+# round after this pack's own. None of 1973's other weapons, rounds, vehicles or missiles.
+[take]
+weapon = ["AKM", "PKT", "M240", "M2HB", "M16A2"]
+round = ["120 mm APFSDS-T M829A1", "120 mm HEAT-MP-T M830", "125 mm APFSDS 3BM9", "125 mm HEAT-FS 3BK12", "125 mm HE-Frag 3OF26", "25 mm APDS-T M791", "25 mm HEI-T M792", "73 mm HEAT PG-15V"]
+platform = ["M1A1", "M3A2 Bradley", "T-72M1", "BMP-1"]
+munition = []
 
-[physique.veteran]
-mass_kg = { mean = 69.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "D", source = "as trained, a little weight lost in the line (estimate)" }
-vo2max = { mean = 51.0, sd = 5.0, min = 38.0, max = 65.0, unit = "ml/kg/min", grade = "D", source = "as trained; hardened by marching and digging, worn by sustained combat (Swank & Marchand 1946): estimate" }
-w_prime_kj = { mean = 80.0, sd = 16.0, min = 40.0, max = 130.0, unit = "kJ", grade = "D", source = "as trained" }
+# 1973's doctrines are not this pack's armies' (the US doctrine stands on the Israeli one).
+[drop]
+doctrine = ["israel", "syria"]
