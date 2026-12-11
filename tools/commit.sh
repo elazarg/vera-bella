@@ -67,19 +67,31 @@ check() {
     local commit=$1 out bin p d
     [ $build = 1 ] && [ $needs_build = 1 ] || return 0
     echo "commit.sh: building candidate ${commit:0:12} through the queue" >&2
-    out=$("$rbq" build --rev "$commit") || { echo "commit.sh: the build fails; not committing" >&2; return 1; }
+    out=$("$rbq" build --rev "$commit" --priority 2 7>&-) || { echo "commit.sh: the build fails; not committing" >&2; return 1; }
     bin=${out##*$'\n'}  # last line: the binary's path
     # pack data changed: check each touched pack of the candidate without simulating (~0.1 s)
     for p in $packs; do
         git cat-file -e "$commit:data/eras/$p" 2>/dev/null || continue  # the whole pack deleted: the build checked it
         d="$work/pack-$p"; rm -rf "$d"; mkdir -p "$d"
         git archive "$commit" "data/eras/$p" | tar -x -C "$d"
-        "$bin" check-pack "$d/data/eras/$p" >&2 || { echo "commit.sh: rb check-pack data/eras/$p (candidate) fails; not committing" >&2; return 1; }
+        "$bin" check-pack "$d/data/eras/$p" >&2 7>&- || { echo "commit.sh: rb check-pack data/eras/$p (candidate) fails; not committing" >&2; return 1; }
     done
 }
 
 # FILE... as they are in a tree: what a passed check was about, whatever the parent.
 files_sig() { git ls-tree -r "$1" -- "${files[@]}" | git hash-object --stdin; }
+
+# One checked commit at a time. A commit that lands while another's candidate is being built
+# moves HEAD inside the build's inputs, so that candidate has to be built again: with four
+# agents committing code at once, every landed commit cost each of the others a build
+# (2026-12-11: candidates waiting 16 minutes). Under the lock each commit is built once, in the
+# order of arrival, ahead of the queue's experiments (--priority). A commit that needs no build
+# (docs, tools) takes no lock: it costs nothing and invalidates nothing. The children do not
+# inherit the lock (7>&-): the queue's daemon, if this starts it, would hold it for good.
+if [ $build = 1 ] && [ $needs_build = 1 ]; then
+    exec 7>"$(git rev-parse --git-common-dir)/rb-commit.lock"
+    flock -n 7 || { echo "commit.sh: waiting for another commit's check to finish" >&2; flock 7; }
+fi
 
 commit=; checked_parent=; checked_sig=
 for attempt in 1 2 3 4 5 6 7 8; do

@@ -27,6 +27,7 @@ d=$(mktemp -d); git archive "$3" | tar -x -C "$d"
 [ -f "$d/crates/req.rs" ] || { echo "build: crates/req.rs missing" >&2; rm -rf "$d"; exit 1; }
 rm -rf "$d"
 if [ -n "${FAKE_DURING_BUILD:-}" ] && [ ! -e "$FAKE_LOG.hooked" ]; then touch "$FAKE_LOG.hooked"; bash -c "$FAKE_DURING_BUILD"; fi
+[ -z "${FAKE_BUILD_SLEEP:-}" ] || sleep "$FAKE_BUILD_SLEEP"
 echo "$FAKE_BIN"
 EOF
 chmod +x "$t/fake/rb" "$t/fake/rbq"
@@ -123,5 +124,19 @@ tools/commit.sh -m "c6" docs/d.md >/dev/null || fail "6: not committed"
 [ "$(git diff --cached --name-only)" = crates/req.rs ] || fail "6: someone's staged change lost: $(git diff --cached --name-only)"
 [ "$(git diff --name-only)" = data/eras/x/base.toml ] || fail "6: unstaged changes: $(git diff --name-only)"
 tools/commit.sh -m "c6b" docs/d.md >/dev/null 2>&1 && fail "6b: empty commit made"
+
+# 7. two checked commits at once: the second waits for the first, and each is built once
+setup
+echo 'pub fn a() { 7; }' >crates/a.rs; echo 'pub fn b() {}' >crates/b.rs
+export FAKE_BUILD_SLEEP=1
+tools/commit.sh -m "c7a" crates/a.rs >/dev/null 2>"$t/err7a" & p1=$!
+sleep 0.4
+tools/commit.sh -m "c7b" crates/b.rs >/dev/null 2>"$t/err7b" || fail "7: the second was not committed"
+wait $p1 || fail "7: the first was not committed"
+unset FAKE_BUILD_SLEEP
+[ "$(git log --format=%s -3 | tr '\n' ' ')" = "c7b c7a init " ] || fail "7: history $(git log --format=%s -3 | tr '\n' ' ')"
+[ "$(wc -l <"$t/log")" = 2 ] || fail "7: built $(wc -l <"$t/log") times, not once each"
+grep -q "waiting for another commit" "$t/err7b" || fail "7: the second did not wait"
+[ "$(tail -1 "$t/log")" = "$(git rev-parse HEAD)" ] || fail "7: the commit that landed last is not the one built last"
 
 echo "test-commit: all cases passed"

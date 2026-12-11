@@ -171,9 +171,16 @@ build are rebuilt), later calls print the stored path at once. `--with FILES` bu
 those working-tree files: your change alone, while other agents edit the same tree. Builds are
 serialised by a lock, so several agents may ask at once.
 
-Cache in `~/.cache/rb-ref` (`RB_REF_CACHE`): `bin/<sha>/rb` (3 MB each, newest 16 kept,
-`RB_REF_KEEP`), one source copy, one shared target directory (under 100 MB). Remove it with
+Cache in `~/.cache/rb-ref` (`RB_REF_CACHE`): `bin/<key>/rb` (about 7 MB each, newest 32 kept,
+`RB_REF_KEEP`), one source copy, one shared target directory. Remove it with
 `rm -rf ~/.cache/rb-ref`. Never build a reference with `git worktree`.
+
+The key is not the commit asked for but the newest commit up to it that changed something the
+build reads (`crates/`, `data/`, `Cargo.toml`, `Cargo.lock`), plus a hash of the `--with` files
+(`tools/refbin.sh REV --key` prints it; `tools/rbq` shows it as `(build …)`). So a commit of
+docs, tools or the viewer costs nobody a build: the binary, the variants built on it and their
+cached results all stay valid until somebody commits code or pack data. The binary's build id
+(in replays and the gallery) is that commit.
 
 ## 3. Byte identity: `rb fingerprint`
 
@@ -308,7 +315,11 @@ With other agents active, everything CPU-heavy goes through the queue (§0):
    meanwhile, it says which and rechecks, up to 5 times. Others' staged or unstaged changes are
    neither committed nor a reason to refuse (fixture: `tools/test-commit.sh`). If HEAD moves
    during the check only in files outside the build's inputs (anything but `crates/`, `data/`,
-   `Cargo.*`) and your files are as checked, the check holds and nothing is built again. Calibration changes: a full
+   `Cargo.*`) and your files are as checked, the check holds and nothing is built again.
+   Commits that need a build take a lock and go one at a time, in the order of arrival, their
+   build ahead of the queue's experiments: before this (2026-12-11) four agents committing at
+   once each built their candidate again whenever another's landed, and waited a quarter of an
+   hour. A commit of docs or tools takes no lock and no build. Calibration changes: a full
    `tools/rbq run --with <files> -- validate --runs 48` first.
 
 Alone on the machine, the commands of §1–8 can be run directly as written.
@@ -343,6 +354,7 @@ tools/panel --dry-run                               # the jobs and a CPU estimat
 tools/panel --rev $(git rev-parse --short HEAD) --out docs/panel/X.json    # HEAD, 4 runs, seeds 1-4
 tools/panel --with crates/doctrine/src/tank.rs --only-pack 1944,1973 --out ~/.cache/rb-agents/me/new.json
 tools/panel diff docs/panel/baseline-c7f1270.json new.json   # what moved; band status changes (the newest baseline in docs/panel)
+tools/panel rescore old.json --out rescored.json            # a saved panel's values against the band ranges as they stand now
 tools/panel show X.json --all                       # every band of a saved panel
 tools/panel collect X.json.pending                  # wait again for a panel that was interrupted
 ```

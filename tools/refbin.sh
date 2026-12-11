@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Reference binaries, built once per commit and reused (docs/08-dev-loop.md).
+# Reference binaries, built once per state of the build's inputs and reused (docs/08-dev-loop.md).
 #
 #   tools/refbin.sh [REV] [--with PATH...]
 #   tools/refbin.sh [REV] [--with PATH...] --test [-- tools/test.sh ARGS]
+#   tools/refbin.sh [REV] [--with PATH...] --key     print the cache key only
 #
 # Prints the path of an `rb` binary built from commit REV (default HEAD), from a clean copy of
 # the commit: nobody's uncommitted changes are in it. With --with, the listed files are taken
@@ -13,7 +14,10 @@
 # instead of a path (the copy must not change while the tests read data files from it).
 #
 # Cache: $RB_REF_CACHE (default ~/.cache/rb-ref)
-#   bin/<key>/rb   the binaries (about 7 MB each; the newest $RB_REF_KEEP, default 32, are kept)
+#   bin/<key>/rb   the binaries (about 7 MB each; the newest $RB_REF_KEEP, default 32, are kept);
+#                  <key> is the newest commit up to REV that changed crates/, data/ or Cargo.*
+#                  (so every docs-only commit after it shares the binary), plus a hash of the
+#                  --with files; the binary's build id is that commit
 #   src/           one reused source copy; only files that changed are rewritten, so Cargo
 #                  rebuilds only the crates a commit touches
 #   target/        the shared target directory (about 0.6 GB)
@@ -30,11 +34,13 @@ set -euo pipefail
 rev=HEAD
 with=()
 test=0
+keyonly=0
 test_args=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --with) shift; while [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; do with+=("$1"); shift; done ;;
         --test) test=1; shift ;;
+        --key) keyonly=1; shift ;;
         --) shift; test_args=("$@"); break ;;
         -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) rev=$1; shift ;;
@@ -53,11 +59,20 @@ case "$profile" in
 esac
 wroot=${RB_REF_WITH_ROOT:-$repo}
 
-key=$sha
+# The key is the newest commit, at or before REV, that changed something the build reads
+# (BUILD_INPUTS below; the same list as tools/rbq and tools/commit.sh): commits that touch only
+# docs, tools or the viewer share one binary, so a notes commit costs nobody a build.
+inputs=(crates data Cargo.toml Cargo.lock tools/cache-key-fixture.tsv)
+inputs_sig() { git -C "$repo" ls-tree "$1" -- "${inputs[@]}" | git hash-object --stdin; }
+bsha=$(git -C "$repo" log -1 --format=%H "$sha" -- "${inputs[@]}" 2>/dev/null || true)
+{ [ -n "$bsha" ] && [ "$(inputs_sig "$bsha")" = "$(inputs_sig "$sha")" ]; } || bsha=$sha
+
+key=$bsha
 if [ ${#with[@]} -gt 0 ]; then
     for f in "${with[@]}"; do [ -f "$wroot/$f" ] || { echo "refbin: no file $f in $wroot" >&2; exit 2; }; done
-    key=$sha-$(cd "$wroot" && for f in "${with[@]}"; do printf '%s\0' "$f"; cat "$f"; done | sha256sum | cut -c1-12)
+    key=$bsha-$(cd "$wroot" && for f in "${with[@]}"; do printf '%s\0' "$f"; cat "$f"; done | sha256sum | cut -c1-12)
 fi
+[ $keyonly = 1 ] && { echo "$key"; exit 0; }
 out=$root/bin/$key/rb
 [ $test = 0 ] && [ -x "$out" ] && { touch "$out"; echo "$out"; exit 0; }
 
@@ -75,7 +90,7 @@ for f in "${with[@]}"; do mkdir -p "$stage/$(dirname "$f")"; cp "$wroot/$f" "$st
 rsync -r --checksum --delete "$stage/" "$root/src/"
 rm -rf "$stage"
 
-export RB_BUILD_ID="${sha:0:12}$([ ${#with[@]} -gt 0 ] && echo "+with-${key##*-}" || true)"
+export RB_BUILD_ID="${bsha:0:12}$([ ${#with[@]} -gt 0 ] && echo "+with-${key##*-}" || true)"
 if [ $test = 1 ]; then
     echo "refbin: testing $key" >&2
     RB_PROFILE="$profile" RB_TEST_ROOT="$root/src" CARGO_TARGET_DIR="$root/target" "$repo/tools/test.sh" "${test_args[@]}"

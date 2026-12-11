@@ -8,7 +8,9 @@ measured before and after on every battle with `panel diff`.
                     [--dry-run] [--out FILE.json]
   tools/panel collect FILE.json.pending    wait for a submitted panel's jobs again (after an interruption)
   tools/panel show FILE.json [--all]       print the matrix of a saved panel (--all: every band)
-  tools/panel diff A.json B.json [--all]   what moved from A to B (values, band status, rates)
+  tools/panel diff A.json B.json [--all]   what moved from A to B (values, band status, rates;
+                                           a band whose range was edited is marked BAND)
+  tools/panel rescore FILE.json [--out N]  a saved panel's values against the band ranges as they stand now
 
 SOURCE, passed to tools/rbq: --rev REV (resolved to a commit at the start, so every job runs the
 same code while others commit; default HEAD) | --with FILE... (HEAD plus your files).
@@ -419,7 +421,7 @@ def cmd_diff(argv):
     if (A["runs"], A["seed0"]) != (B["runs"], B["seed0"]):
         print(f"  note: runs/seed0 differ (A {A['runs']}/{A['seed0']}, B {B['runs']}/{B['seed0']}): not paired seeds")
     print("  '*': change over 2 binomial sd (share-of-runs values only); others: numbers, no noise estimate")
-    flips = moved = 0
+    flips = moved = band_flips = 0
     for k in list(ka) + [k for k in kb if k not in ka]:
         a, b = ka.get(k), kb.get(k)
         if not a or not b:
@@ -439,13 +441,21 @@ def cmd_diff(argv):
             if not y:
                 lines.append(f"      {x['label'][:60]:<60} only in A")
                 continue
-            if x["value"] == y["value"] and x["ok"] == y["ok"] and not every:
+            if x["value"] == y["value"] and x["ok"] == y["ok"] and (x["lo"], x["hi"]) == (y["lo"], y["hi"]) and not every:
                 continue
             st = "" if x["ok"] == y["ok"] else (" MISS -> ok" if y["ok"] else " ok -> MISS")
+            # A band whose range was edited between the two files: say so, and count a status
+            # change the old range would not have given as the band's, not the model's.
+            band = ""
+            if (x["lo"], x["hi"]) != (y["lo"], y["hi"]):
+                band = f"   BAND [{x['lo']:g}, {x['hi']:g}] -> [{y['lo']:g}, {y['hi']:g}]"
+                if st and y["value"] is not None and (x["lo"] <= y["value"] <= x["hi"]) == x["ok"]:
+                    band += " (the status change is the band's)"
+                    band_flips += 1
             flips += bool(st)
             moved += x["value"] != y["value"]
             flag = noise_flag(x["value"], y["value"], n) if binomial(x["label"]) else " "
-            lines.append(f"    {flag} {short(x['label'], k[1])[:60]:<60} {fmt(x['value'], 8)} -> {fmt(y['value'], 8)}  [{x['lo']:g}, {x['hi']:g}]{st}")
+            lines.append(f"    {flag} {short(x['label'], k[1])[:60]:<60} {fmt(x['value'], 8)} -> {fmt(y['value'], 8)}  [{y['lo']:g}, {y['hi']:g}]{st}{band}")
         for y in b["bands"]:
             if y["label"] not in {x["label"] for x in a["bands"]}:
                 lines.append(f"      {y['label'][:60]:<60} only in B")
@@ -454,7 +464,49 @@ def cmd_diff(argv):
             runs = "" if a["runs"] == b["runs"] else f"   RUNS {a['runs']} -> {b['runs']}: different seeds, not a like-for-like change"
             print(f"  {k[0]:<10} {k[1]:<26} bands {ok_a}/{len(a['bands'])} -> {ok_b}/{len(b['bands'])}{runs}")
             print("\n".join(lines))
-    print(f"  {moved} band values moved, {flips} band status changes")
+    print(f"  {moved} band values moved, {flips} band status changes" + (f", {band_flips} of them from an edited band range" if band_flips else ""))
+
+
+def cmd_rescore(argv):
+    """Stored values against the ranges in the packs' validation.toml as they stand now."""
+    import tomllib
+    files = [a for a in argv if not a.startswith("--")]
+    out = argv[argv.index("--out") + 1] if "--out" in argv else None
+    if out in files:
+        files.remove(out)
+    if len(files) != 1:
+        die("panel rescore FILE.json [--out NEW.json]")
+    P = json.load(open(files[0]))
+    now = {}
+    for f in sorted(glob.glob(os.path.join(REPO, "data/eras/*/*.toml"))):  # validation.toml and e.g. cavalry.toml
+        for b in tomllib.load(open(f, "rb")).get("band", []):
+            if not isinstance(b, dict) or "label" not in b or "lo" not in b:
+                continue
+            now[(b.get("scenario"), b["label"])] = (float(b["lo"]), float(b["hi"]))
+    changed = 0
+    groups = [(s["scenario"], s["bands"]) for s in P["scenarios"]] + [(None, bs) for bs in (P.get("pack_wide") or {}).values()]
+    for name, bs in groups:
+        for b in bs:
+            r = now.get((name, b["label"]))  # labels repeat across scenarios
+            name = name or "(pack-wide)"
+            if r is None:
+                print(f"  {name:<26} {b['label'][:60]:<60} no band of this label now: kept")
+                continue
+            if r == (b["lo"], b["hi"]):
+                continue
+            ok = b["value"] is not None and r[0] <= b["value"] <= r[1]
+            st = "" if ok == b["ok"] else (" MISS -> ok" if ok else " ok -> MISS")
+            print(f"  {name:<26} {short(b['label'], name)[:56]:<56} {fmt(b['value'], 8)}  [{b['lo']:g}, {b['hi']:g}] -> [{r[0]:g}, {r[1]:g}]{st}")
+            b["lo"], b["hi"], b["ok"] = r[0], r[1], ok
+            changed += 1
+    tot = sum(len(bs) for _, bs in groups)
+    okn = sum(b["ok"] for _, bs in groups for b in bs)
+    print(f"  {changed} band ranges differ; under the present ranges: {okn} of {tot} bands met")
+    if out:
+        P["rescored"] = "values of this file against the band ranges of the working tree at rescoring"
+        json.dump(P, open(out, "w"), indent=1)
+        print(f"  written {out}")
+    return 0
 
 
 def noise_flag(va, vb, n):
@@ -472,6 +524,8 @@ def main():
         return 0
     if argv and argv[0] == "diff":
         return cmd_diff(argv[1:])
+    if argv and argv[0] == "rescore":
+        return cmd_rescore(argv[1:])
     if argv and argv[0] == "collect":
         return collect(argv[1]) if len(argv) > 1 else die("panel collect FILE.pending")
     if argv and argv[0] == "show":

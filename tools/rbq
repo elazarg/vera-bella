@@ -250,6 +250,21 @@ def keycheck(path=None):
 # ---------------------------------------------------------------------------------------------
 # Sources: a commit, HEAD plus snapshot files, or a copied binary.
 
+BUILD_INPUTS = ["crates", "data", "Cargo.toml", "Cargo.lock", "tools/cache-key-fixture.tsv"]
+
+
+def build_sha(sha):
+    """The newest commit up to `sha` that changed something the build reads (tools/refbin.sh
+    keys its binaries by it): commits touching only docs, tools or the viewer share a binary."""
+    def sig(c):
+        return subprocess.run(["git", "-C", REPO, "ls-tree", c, "--", *BUILD_INPUTS], stdout=subprocess.PIPE, check=True).stdout
+    try:
+        b = git("log", "-1", "--format=%H", sha, "--", *BUILD_INPUTS)
+        return b if b and sig(b) == sig(sha) else sha
+    except subprocess.CalledProcessError:
+        return sha
+
+
 def make_source(opts):
     if opts.get("bin"):
         p = os.path.abspath(opts["bin"])
@@ -271,9 +286,10 @@ def make_source(opts):
         sha = git("rev-parse", "--verify", f"{rev}^{{commit}}")
     except subprocess.CalledProcessError:
         die(f"no commit {rev}")
+    bsha = build_sha(sha)
     files = opts.get("with") or []
     if not files:
-        return {"type": "rev", "key": sha, "sha": sha, "label": f"{rev} {sha[:12]}"}
+        return {"type": "rev", "key": bsha, "sha": sha, "label": f"{rev} {sha[:12]}" + ("" if bsha == sha else f" (build {bsha[:12]})")}
     import hashlib
     rels, h = [], hashlib.sha256()
     for f in files:
@@ -291,7 +307,7 @@ def make_source(opts):
         with open(os.path.join(REPO, rel), "rb") as f:
             blobs.append(f.read())
         h.update(rel.encode() + b"\0" + blobs[-1])
-    key = f"{sha}-{h.hexdigest()[:12]}"  # the key tools/refbin.sh computes
+    key = f"{bsha}-{h.hexdigest()[:12]}"  # the key tools/refbin.sh computes
     snap = os.path.join(SRCS, key, "files")
     if not os.path.isdir(snap):
         tmp = f"{snap}.tmp{os.getpid()}"
