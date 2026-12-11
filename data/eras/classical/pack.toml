@@ -30,6 +30,12 @@ sides = ["ridge", "plain"]
 # ranks appraise being pinned themselves (fidelity switch, docs/10 §6).
 ROUT_ON = { value = 0.9, unit = "1", grade = "T", source = "the napoleonic pack's value (tuned to the Maida bands, docs/07 §7 N1), carried unchanged as the 1863 pack did" }
 PIN_FINE = { value = 1.0, unit = "1", grade = "T", source = "fidelity switch on, as the napoleonic and 1863 packs (docs/10 §6)" }
+# The contact between bodies (docs/29 §9; general rules built in the second pass, M1, switched on
+# here first and measured on the panel before any other pack).
+BODY_SPACE = { value = 1.0, unit = "1", grade = "T", source = "switch on: men occupy ground (docs/29 §9.2)" }
+BODY_D_M = { value = 0.45, unit = "m", grade = "D", source = "chest to back ~0.3 m and the aspis carried before the chest on the forearm, its bowl ~0.1-0.15 m deep (Schwartz 2009; the Met's shields; memory): a man and his shield ~0.45 m deep. Across the shoulders as other men (BODY_W_M): the shield's rim overlaps the man on his left (Thucydides 5.71, memory)" }
+MELEE_REACH = { value = 1.0, unit = "1", grade = "T", source = "switch on: the thrust reaches as far as the weapon does (docs/29 §9.3)" }
+CONTACT_FEAR = { value = 1.0, unit = "1", grade = "T", source = "switch on: the fear of an enemy close weighed against the friends beside him, felt by both sides (docs/29 §9.1)" }
 
 # Physique (rb-sim `physique`, docs/19). Classical Greek men from skeletal series: mean stature
 # ~1.65-1.70 m (Angel's Attic series as summarised in the osteological literature; memory,

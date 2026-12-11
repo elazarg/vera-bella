@@ -686,7 +686,7 @@ impl Controller for Formed {
         // In the charge: thrust at an enemy within reach, close with one just beyond.
         if let Mode::Charge { .. } = self.mode {
             if let Some((c, d)) = Self::front(obs, me.pos, me.facing).filter(|x| x.0.visible).min_by(|a, b| a.1.total_cmp(&b.1)) {
-                if d < 2.0 && matches!(me.busy, Busy::Free) { self.reason = "thrusts"; acts.push(Act::Strike { at: c.key }); return acts }
+                if d < me.reach_m && matches!(me.busy, Busy::Free) { self.reason = "thrusts"; acts.push(Act::Strike { at: c.key }); return acts }
                 if d < 8.0 { self.reason = "closes with the bayonet"; acts.push(Act::March { to: c.pos, speed: co.charge_m_s }); return acts }
             }
         }
@@ -694,7 +694,7 @@ impl Controller for Formed {
         // attacked in the ranks defends himself).
         if self.role == Billet::Rifleman {
             if let Some((c, d)) = Self::front(obs, me.pos, fr.facing).filter(|x| x.0.visible).min_by(|a, b| a.1.total_cmp(&b.1)) {
-                if d < 2.0 && matches!(me.busy, Busy::Free) { self.reason = "thrusts"; acts.push(Act::Strike { at: c.key }); return acts }
+                if d < me.reach_m && matches!(me.busy, Busy::Free) { self.reason = "thrusts"; acts.push(Act::Strike { at: c.key }); return acts }
             }
         }
 

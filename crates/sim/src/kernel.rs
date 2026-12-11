@@ -8,6 +8,7 @@ use std::time::Instant;
 use crate::stats::Stats;
 mod barrel;
 mod musket;
+mod bodyspace;
 pub mod cavalry;
 mod walls;
 mod hulls;
@@ -222,6 +223,8 @@ pub struct Sim {
     loose_n: usize,
     /// Close-order and muzzle-loader mechanisms (`musket`): cadence, fouling, thrusts.
     pub close: musket::CloseState,
+    /// Body space (`bodyspace`, docs/29 §9.2): inert unless the pack switches it on.
+    pub body: bodyspace::BodySpace,
     /// Vehicles' pending boardings and dismounts (`platform`, docs/14).
     pub plat: platform::PlatState,
     vehicle_sight: platform_senses::VehicleSightCache,
@@ -232,6 +235,10 @@ pub struct Sim {
     /// Field engineering (`engineering`, docs/20): inert without wire kinds, mines or kit.
     pub eng: engineering::EngState,
 }
+
+/// The thrust distance of the close-order drill before reach was the weapon's (`MELEE_REACH`
+/// off), m.
+pub const CLOSE_REACH_M: f64 = 2.0;
 
 /// Movement speed by pace on level open ground for an unloaded man, m/s.
 /// Walk: quick time 120 steps/min × 76 cm; Quick: double time 180 × 91 cm (FM 22-5 cadences; grade A
@@ -264,7 +271,7 @@ impl Sim {
         Sim { w, models, controllers, seats: vec![], periods: Periods::default(), policy: FidelityPolicy::default(), stats: Stats::new(n),
             stimuli: vec![], percepts: vec![vec![]; n], inbox_belief: vec![vec![]; n], inbox_ctrl: vec![vec![]; n], throws: 0, smokes: vec![], leaders, refused: vec![vec![]; n], current_act: None, prof: None,
             speaking: vec![None; n], proposed: vec![], deferred_rounds: vec![], defer_rounds: false, adopt_check: vec![], held_orders: vec![], last_reason: vec![String::new(); n], last_order: vec![None; n],
-            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), walls: Default::default(), believed, plat: Default::default(), vehicle_sight: Default::default(), barrel: Default::default(), weather: Default::default(), eng }
+            lod: Default::default(), rates: Rates::default(), sched: rb_core::ports::Schedule::default(), last_perceived: vec![f64::NAN; n], wake: vec![false; n], struck_at: vec![-1e9; n], billets: vec![None; n], org_print: 0, loose: vec![], facing_prev: vec![f64::NAN; n], swing: vec![(0.0, -1e9); n], loose_dirty: true, loose_switches: 0, loose_n: 0, close: Default::default(), body: Default::default(), walls: Default::default(), believed, plat: Default::default(), vehicle_sight: Default::default(), barrel: Default::default(), weather: Default::default(), eng }
     }
 
     /// Put a controller (for instance a human seat) in a person (P4: same interface as AI).
@@ -1298,6 +1305,9 @@ impl Sim {
         let loose = std::mem::take(&mut self.loose);
         // Vehicles and towed guns: obstacles to men on foot (`hulls`, docs/18 §9).
         let hulls = if self.w.platforms.is_empty() { Vec::new() } else { hulls::obstacles(&self.w) };
+        // Body space (docs/29 §9.2): the grid of the men who occupy ground.
+        let body_on = rb_senses::params::BODY_SPACE.v() >= 0.5;
+        if body_on { self.body_space_begin(); }
         for &i in &loose {
             let i = i as usize;
             let p = &self.w.persons[i];
@@ -1375,10 +1385,13 @@ impl Sim {
             if walls_on { if let Some(cap) = walls::wall_cap(&self.w.terrain, p.pos, p.pos + dir * (v * dt), dir) { v = v.min(cap / physique::agility_factor(p)); } }
             // Marching in step (`Act::March`): no faster than the cadence.
             if let Some(cap) = self.cadence_cap(i, dest) { v = v.min(cap); }
+            let face = dir.angle();
+            // Not into another man's ground (body space, docs/29 §9.2).
+            let (dir, v) = if body_on { self.body_step(i, dir, v, dt) } else { (dir, v) };
             let p = &mut self.w.persons[i];
             p.vel = dir * v;
             p.pos = p.pos + p.vel * dt;
-            p.facing = dir.angle();
+            p.facing = face;
             if pace == Pace::Rush { p.rush_s += dt } else { p.rush_s = (p.rush_s - dt * 0.5).max(0.0) }
             self.book_energy_gait(i, v, slope * 100.0, pace == Pace::Crawl, dt);
         }
@@ -1607,7 +1620,8 @@ impl Views<'_> {
             carrying_message: p.carrying.is_some(), carry_to: p.carrying.as_ref().map(|c| c.1),
             speaking_until: self.speaking[id.0 as usize].map(|s| s.1).filter(|&u| u > self.w.t + 1e-9),
             second: p.kit.second.as_ref().map(|ws| self.w.catalogue.weapon(ws.ty).class), second_rounds: p.kit.second.as_ref().map_or(0, |ws| ws.loaded + ws.spare),
-            weapon_range_m: p.kit.weapon.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()), second_range_m: p.kit.second.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()),
+            weapon_range_m: p.kit.weapon.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()),
+            reach_m: if rb_senses::params::MELEE_REACH.v() >= 0.5 { p.kit.weapon.as_ref().and_then(|ws| self.w.catalogue.weapon(ws.ty).extra.bayonet).map_or(0.0, |b| b.reach_m.v()) } else { CLOSE_REACH_M }, second_range_m: p.kit.second.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()),
             radio: p.kit.radio, mount: if self.w.riders.is_empty() { None } else { cavalry::mount_view(self.w, id) }, eng: engineering::view(self.w, id) }
     }
 

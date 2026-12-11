@@ -593,6 +593,15 @@ pub static STRESS_ASSAULTED_RATE: Tunable = Tunable::new("STRESS_ASSAULTED_RATE"
 /// enemy at 5 m alone takes a calm man of average resilience to Shaken in ~3 min, an enemy at
 /// 15 m in ~10 min (with the assault evidence of STRESS_ASSAULTED_RATE, much sooner).
 pub static STRESS_ENEMY_CLOSE_RATE: Tunable = Tunable::new("STRESS_ENEMY_CLOSE_RATE", 0.005, "1/s", Grade::T, "close-combat fear; Brécourt German nerve (docs/23 §2)");
+/// The fear of an enemy close as one rule for both sides (docs/29 §9.1; switch, 0 = off: the
+/// rule above, felt under a Defend order only). On: every man weighs E, the enemies he believes
+/// within CLOSE_ASSAULT_M (not down, not seen fleeing, not mounted), each (1 - d/R)², against F,
+/// the friends up and not fleeing he has seen there in the last 10 s, each (1 - d/R)²:
+/// T = min(E / (1 + F), CONTACT_T_MAX); stress per second STRESS_ENEMY_CLOSE_RATE x T, and the
+/// assault evidence's STRESS_ASSAULTED_RATE term x min(1, T). For a man alone against one enemy
+/// T is the rule above exactly.
+pub static CONTACT_FEAR: Tunable = Tunable::new("CONTACT_FEAR", 0.0, "1", Grade::T, "switch (docs/29 §9.1); off in the compiled-in calibration");
+pub static CONTACT_T_MAX: Tunable = Tunable::new("CONTACT_T_MAX", 3.0, "1", Grade::D, "a man alone with three enemies at his throat is as afraid as he gets from numbers; estimate");
 /// An enemy heard firing counts as placed (STRESS_ENEMY_CLOSE_RATE) within this error, m.
 pub const CLOSE_HEARD_ERR_M: Param = Param::new(8.0, "m", Grade::D, "a burst a few metres round a traverse is placed by ear to a few metres");
 pub const CLOSE_ASSAULT_M: Param = Param::new(30.0, "m", Grade::D, "grenade range and the final rush (assault position ~30-40 m, docs/04 6.3)");
@@ -676,6 +685,24 @@ pub static CAV_SQUARE_K: Tunable = Tunable::new("CAV_SQUARE_K", 0.15, "1", Grade
 pub static CAV_LOOSE_K: Tunable = Tunable::new("CAV_LOOSE_K", 1.5, "1", Grade::T, "estimate: skirmishers caught by horse ran for the nearest formed body (Nosworthy, Battle Tactics of Napoleon, ch. 9)");
 pub static CO_FLIGHT_RATE: Tunable = Tunable::new("CO_FLIGHT_RATE", 0.15, "1/s", Grade::T, "tuned: half the men around fleeing breaks a steady man in ~10 s");
 
+// Body space and the fight at the front (docs/29 §9.2-9.3; read by the rb-sim kernel, kept here
+// with the other per-pack parameters so a pack can switch them by name).
+/// Body space (switch, 0 = off: men pass through each other). On: a man on foot standing or
+/// walking occupies ground, an ellipse BODY_W_M across the shoulders and BODY_D_M chest to back
+/// (his kit included); no step takes him into an enemy's; he passes a friend only at
+/// SQUEEZE_M_S and only one who is not himself pressed (held by an enemy or by a pressed friend
+/// in front: the ranks of a body in contact cannot pass through each other). Men down, prone or
+/// on a horse take no part (horse against foot is the cavalry rule, docs/22).
+pub static BODY_SPACE: Tunable = Tunable::new("BODY_SPACE", 0.0, "1", Grade::T, "switch (docs/29 §9.2); off in the compiled-in calibration");
+pub static BODY_W_M: Tunable = Tunable::new("BODY_W_M", 0.5, "m", Grade::C, "shoulder breadth of men ~0.40-0.46 m (anthropometric surveys of soldiers, e.g. the US Army ANSUR bideltoid breadth, memory) with clothing and arms; drill books close files to 0.53-0.61 m 'elbows touching' (Dundas 1798 22 in, Hardee 1855 ~24 in)");
+pub static BODY_D_M: Tunable = Tunable::new("BODY_D_M", 0.33, "m", Grade::C, "chest to back with pack: the Reglement of 1791 puts one pied (0.325 m) between the breast of one rank and the back of the next at 0.65 m from rank to rank; Hardee 13 in breast to knapsack at 0.66 m (memory)");
+pub static SQUEEZE_M_S: Tunable = Tunable::new("SQUEEZE_M_S", 0.4, "m/s", Grade::D, "a man edging between the men of a rank, who turn to let him by: a short step a second; estimate");
+/// The thrust reaches as far as the weapon does (switch, 0 = off: the close-order controller
+/// thrusts within a constant 2.0 m and the kernel refuses beyond the weapon's reach). On: the
+/// controller thrusts within the weapon's reach (`Strike::reach_m`) at the enemy in front of him,
+/// from any rank his weapon reaches from (the second rank of spears over the first's shoulders).
+pub static MELEE_REACH: Tunable = Tunable::new("MELEE_REACH", 0.0, "1", Grade::T, "switch (docs/29 §9.3); off in the compiled-in calibration");
+
 // Pinned as the man's own appraisal (docs/10 §6; `appraisal`): the fine model of the Pinned
 // state. The coarse model compares his suppression S with PIN_ON / PIN_OFF; the fine one compares
 // S x g, g the product of the factors below, each 1 in the reference situation (in the open, no
@@ -728,7 +755,7 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &STRESS_MOMENTUM_RATE, &CO_PIN_K, &CO_DOWN_SHOCK, &CO_FLIGHT_RATE, &CAV_FEAR_RATE, &CAV_SQUARE_K, &CAV_LOOSE_K,
         &PIN_FINE, &PIN_FINE_R_M, &AIMED_MISS_M, &PIN_AIM_K, &PIN_RUSH_M, &PIN_CRAWL_M, &PIN_T0_S, &PIN_RISE_S, &PIN_RUSH_MPS, &PIN_COVER_GMIN,
         &PIN_TASK_K, &PIN_COMRADES_K, &PIN_FATIGUE_K, &PIN_STRESS_K, &PIN_G_MIN, &PIN_G_MAX,
-        &STRESS_ENEMY_CLOSE_RATE,
+        &STRESS_ENEMY_CLOSE_RATE, &CONTACT_FEAR, &CONTACT_T_MAX, &BODY_SPACE, &BODY_W_M, &BODY_D_M, &SQUEEZE_M_S, &MELEE_REACH,
         &SUN_GLARE_EYE, &SUN_GLARE_BUTTONED, &SUN_GLARE_DEG, &SUN_FRONT_LIT,
     ]
 }

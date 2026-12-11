@@ -69,6 +69,9 @@ pub struct SelfView {
     /// the range his anti-tank weapon is meant for (a Panzerfaust 60's 60 m, a bazooka's 100 m,
     /// a charge placed by hand ~2 m).
     pub weapon_range_m: f64,
+    /// How far his thrust reaches from where he stands to the man he strikes, m (his weapon's
+    /// `Strike::reach_m`, with `MELEE_REACH` on; else the close-order drill's 2.0 m).
+    pub reach_m: f64,
     pub second_range_m: f64,
     /// The net of the radio set he carries, if any.
     pub radio: Option<crate::c2::Net>,
