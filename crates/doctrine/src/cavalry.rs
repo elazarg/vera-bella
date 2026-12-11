@@ -47,6 +47,16 @@ pub struct Drill {
     pub melee_s: f64,
     /// A trooper fires his pistol or carbine at a man this close, m (refused, or in the mêlée).
     pub pistol_m: f64,
+    /// The guide (docs/22 §4): under an assault order the squadron inclines onto the nearest
+    /// enemy body its officer sees ahead within `guide_cone_rad` of its front (half-angle, rad)
+    /// and within `trot_m`; men `guide_gap_m` or more apart across the front are two bodies.
+    pub guide_cone_rad: f64,
+    pub guide_gap_m: f64,
+    /// The steepest incline (each horse's line off the squadron's front, rad) at the walk and
+    /// trot, and at the gallop and the charge, where the files keep their dressing only on a
+    /// shallow oblique.
+    pub incline_rad: f64,
+    pub charge_incline_rad: f64,
     pub words: Words,
 }
 
@@ -58,7 +68,7 @@ impl Drill {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<Drill> {
         use rb_data::{read, Error};
         read::only(t, &["file_m", "rank_m", "officer_ahead_m", "trot_m", "gallop_m", "charge_m", "through_m", "rally_m", "rally_s", "recharge_fatigue", "max_charges",
-            "pursue_m", "melee_s", "pistol_m", "words"], ctx)?;
+            "pursue_m", "melee_s", "pistol_m", "guide_cone_rad", "guide_gap_m", "incline_rad", "charge_incline_rad", "words"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let wt = read::table(t, "words", ctx)?;
@@ -69,10 +79,12 @@ impl Drill {
             file_m: f("file_m")?, rank_m: f("rank_m")?, officer_ahead_m: f("officer_ahead_m")?, trot_m: f("trot_m")?, gallop_m: f("gallop_m")?, charge_m: f("charge_m")?,
             through_m: f("through_m")?, rally_m: f("rally_m")?, rally_s: f("rally_s")?, recharge_fatigue: f("recharge_fatigue")?, max_charges: f("max_charges")? as u32,
             pursue_m: f("pursue_m")?, melee_s: f("melee_s")?, pistol_m: f("pistol_m")?,
+            guide_cone_rad: f("guide_cone_rad")?, guide_gap_m: f("guide_gap_m")?, incline_rad: f("incline_rad")?, charge_incline_rad: f("charge_incline_rad")?,
             words: Words { walk: w("walk")?, trot: w("trot")?, gallop: w("gallop")?, charge: w("charge")?, halt: w("halt")?, rally: w("rally")? },
         };
         if !(d.charge_m < d.gallop_m && d.gallop_m < d.trot_m) { return Err(Error(format!("{ctx}: expected charge_m < gallop_m < trot_m"))) }
         if d.file_m <= 0.0 || d.rank_m <= 0.0 { return Err(Error(format!("{ctx}: file_m and rank_m must be positive"))) }
+        if !(0.0..1.4).contains(&d.incline_rad) || !(0.0..1.4).contains(&d.charge_incline_rad) || !(0.0..1.57).contains(&d.guide_cone_rad) { return Err(Error(format!("{ctx}: guide_cone_rad, incline_rad and charge_incline_rad must be angles in [0, 1.4) rad"))) }
         Ok(d)
     }
 
@@ -323,6 +335,7 @@ impl Rider {
         if me.wounded && !me.capacities.can_walk() { self.reason = "wounded: rides to the rear"; return vec![Act::March { to: me.pos - V2::from_angle(self.facing) * 40.0, speed: m.trot_m_s }] }
 
         let leads = obs.billet.is_leader && matches!(role, Billet::PlatoonLeader | Billet::PlatoonSergeant);
+        self.incline(d, obs, dt);
         if leads { self.command(d, obs, &mut acts); }
 
         let fwd = V2::from_angle(self.facing);
@@ -381,6 +394,64 @@ impl Rider {
         if gap <= 0.5 && rb_core::geom::angle_diff(me.facing, self.facing).abs() > 0.2 { acts.push(Act::Face(self.facing)); }
         if self.reason.is_empty() { self.reason = if self.speed > 0.0 { "rides in his place" } else { "stands in his place" }; }
         acts
+    }
+
+    /// The guide (docs/22 §4): under an assault order, while advancing or in the charge and
+    /// before the front is among the enemy, the frame inclines (moves obliquely, its front kept
+    /// parallel) so that it strikes the nearest enemy body seen ahead, no faster than the gait's
+    /// incline allows. The officer guides on what he sees; a trooper guides on his officer (whom
+    /// he sees ahead of the squadron's centre), or, not seeing him, on what he sees himself.
+    /// Nothing seen: the lane is kept.
+    fn incline(&mut self, d: &Drill, obs: &Observation, dt: f64) {
+        if !self.assault || self.speed <= 0.0 || dt <= 0.0 || d.incline_rad <= 0.0 { return }
+        match self.phase { Phase::Formed => {}, Phase::Charge { contact: None, .. } => {}, _ => return }
+        let a = self.anchor();
+        // Among them already: each man rides at the man in front of him (`step`).
+        if Self::front(obs, a, self.facing).any(|x| x.1 < 15.0) { return }
+        let left = V2::from_angle(self.facing).perp();
+        let me = obs.me.id;
+        let officer = obs.billet.unit_leader.filter(|l| *l != me && obs.billet.member_roles.first().is_some_and(|x| x.0 == *l));
+        let seen = officer.and_then(|l| obs.belief.friends.iter().find(|f| f.who == l && obs.t - f.at <= 1.0 && f.status != rb_core::belief::FriendStatus::Down));
+        let (shift, dead) = match seen {
+            Some(f) => ((f.pos - a).dot(left), 1.0),
+            None => match Self::guide(d, obs, a, self.facing) { Some(c) => (c, 0.5), None => return },
+        };
+        if shift.abs() < dead { return }
+        let inc = if matches!(self.phase, Phase::Charge { .. }) || self.gait >= Gait::Gallop { d.charge_incline_rad } else { d.incline_rad };
+        let most = self.speed * inc.tan() * dt;
+        self.anchor0 = self.anchor0 + left * shift.clamp(-most, most);
+        if self.reason.is_empty() { self.reason = if shift > 0.0 { "inclines left" } else { "inclines right" }; }
+    }
+
+    /// How far across its front (m, to the left positive) the squadron's centre at `a` should
+    /// move to strike the nearest enemy body believed ahead (within `guide_cone_rad` of `facing`
+    /// and `trot_m`): the body is the men within `guide_gap_m` of one another, grown from the
+    /// nearest; a body narrower than the front is struck at its middle, a wider one with the
+    /// least move that puts the whole front on it. None when no one is seen there.
+    fn guide(d: &Drill, obs: &Observation, a: V2, facing: f64) -> Option<f64> {
+        let side = obs.me.side;
+        let fwd = V2::from_angle(facing);
+        let left = fwd.perp();
+        let pts: Vec<V2> = obs.belief.contacts.iter()
+            .filter(|c| c.side.is_some_and(|s| s != side) && !c.down && obs.t - c.last_seen < 15.0)
+            .filter(|c| { let v = c.pos - a; v.len() <= d.trot_m && rb_core::geom::angle_diff(v.angle(), facing).abs() < d.guide_cone_rad })
+            .map(|c| c.pos).collect();
+        let near = pts.iter().map(|p| (*p - a).dot(fwd)).fold(f64::INFINITY, f64::min);
+        if !near.is_finite() { return None }
+        let first = pts.iter().position(|p| (*p - a).dot(fwd) == near)?;
+        let mut body = vec![false; pts.len()];
+        body[first] = true;
+        let mut todo = vec![first];
+        while let Some(i) = todo.pop() {
+            for (j, q) in pts.iter().enumerate() {
+                if !body[j] && q.dist_le(pts[i], d.guide_gap_m) { body[j] = true; todo.push(j); }
+            }
+        }
+        let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+        for (p, _) in pts.iter().zip(&body).filter(|x| *x.1) { let y = (*p - a).dot(left); lo = lo.min(y); hi = hi.max(y); }
+        let n = obs.billet.member_roles.iter().filter(|x| x.1 == Billet::Rifleman).count();
+        let h = (n.div_ceil(2).max(1) as f64 - 1.0) / 2.0 * d.file_m;
+        Some(if hi - lo <= 2.0 * h { (lo + hi) / 2.0 } else { 0.0f64.clamp(lo + h, hi - h) })
     }
 
     /// Enemy men believed up close round him on any side (the mêlée), with range.

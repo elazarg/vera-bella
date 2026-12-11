@@ -172,6 +172,10 @@ max_charges = { value = 3.0, unit = "charges", grade = "D", source = "Ney's cuir
 pursue_m = { value = 60.0, unit = "m", grade = "D", source = "a trooper rides at a fleeing man this close, estimate" }
 melee_s = { value = 60.0, unit = "s", grade = "D", source = "the mêlée or pursuit before the trumpet sounds the rally, estimate" }
 pistol_m = { value = 8.0, unit = "m", grade = "D", source = "pistols fired at a few paces (troopers riding round a square), estimate" }
+guide_cone_rad = { value = 0.52, unit = "rad", grade = "D", source = "the squadron leader directs the charge on the body in front of him, within ~30 degrees either side of his front, estimate (docs/22 §4: the guide)" }
+guide_gap_m = { value = 10.0, unit = "m", grade = "D", source = "men closer than this across the front are one body to ride at (a line's company intervals are a few paces; separate rallying squares stand farther apart), estimate" }
+incline_rad = { value = 0.46, unit = "rad", grade = "D", source = "the incline at the walk and trot: each horse half a length aside for every length forward (~26 degrees), the line kept parallel; estimate after the 1799 Regulations' incline (the angle not read)" }
+charge_incline_rad = { value = 0.25, unit = "rad", grade = "D", source = "at the gallop and the charge the files keep knee to knee only on a slight oblique (~14 degrees), estimate; Siborne pp. 159-160: the lancers came across the 42nd's front onto it" }
 words = { walk = 21, trot = 22, gallop = 23, charge = 24, halt = 25, rally = 26 }
 
 # The British square against horse (rb-doctrine `close_order::square`).
