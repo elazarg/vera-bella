@@ -301,6 +301,40 @@ hi = 3.0
 source = "docs/13 §6.2: none of the three lost that afternoon"
 grade = "C"
 
+# Kommerscheidt on the real ground (G2, docs/34 §3): the same forces on the SRTM ground; the
+# original's run limit and bands, copied (the sources do not change with the ground).
+[[run_limit]]
+scenario = "kommerscheidt-real"
+limit_s = 3600
+source = "as kommerscheidt (docs/13 §6.2: the afternoon's action ran 2-3 h)"
+
+[[band]]
+scenario = "kommerscheidt-real"
+metric = "attacker_fails"
+label = "kommerscheidt-real: the village holds"
+lo = 0.5
+hi = 1.0
+source = "docs/13 §6.2: held that day (lost on 7 November)"
+grade = "C"
+
+[[band]]
+scenario = "kommerscheidt-real"
+metric = "attacker_vehicles_lost"
+label = "kommerscheidt-real: German tanks lost (of 5)"
+lo = 1.0
+hi = 6.0
+source = "docs/13 §6.2: >= 5 knocked out (claims, some by air and artillery, which are left out)"
+grade = "C"
+
+[[band]]
+scenario = "kommerscheidt-real"
+metric = "defender_vehicles_lost"
+label = "kommerscheidt-real: US tanks lost (of 3)"
+lo = 0.0
+hi = 3.0
+source = "docs/13 §6.2: none of the three lost that afternoon"
+grade = "C"
+
 # La Fière, 6 June 1944 evening (docs/21 §6): the bridge held; all three tanks knocked out.
 [[run_limit]]
 scenario = "la-fiere"

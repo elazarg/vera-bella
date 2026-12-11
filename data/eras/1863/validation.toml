@@ -58,3 +58,60 @@ lo = 0.5
 hi = 1.0
 source = "it charged once, on the colonel's decision; plausibility asks that the decision come in most runs, not all"
 grade = "D"
+
+# Little Round Top on the real ground (G2, docs/34 §2): the same bands, copied for the same forces
+# on the USGS ground (the sources do not change with the description of the ground).
+
+[[band]]
+metric = "defender_breaks"
+scenario = "little-round-top-1863-real"
+label = "the 20th Maine breaks (share of runs)"
+lo = 0.0
+hi = 0.25
+source = "the 20th Maine held its ground (Chamberlain's report; Oates 1905; Pfanz 1987: memory). A single case: the band allows the occasional loss"
+grade = "D"
+
+[[band]]
+metric = "defender_kw_share"
+scenario = "little-round-top-1863-real"
+label = "20th Maine killed and wounded, share"
+lo = 0.18
+hi = 0.42
+source = "~125 killed, wounded and missing of 386 (~32 %), nearly all killed and wounded (Desjardin 1995; Chamberlain's report gives 136; memory)"
+grade = "D"
+
+[[band]]
+metric = "attacker_kwc_share"
+scenario = "little-round-top-1863-real"
+label = "Alabamians killed, wounded and captured, share"
+lo = 0.20
+hi = 0.50
+source = "15th Alabama ~170 killed, wounded and captured of ~450 at the spur (Oates's return ~161; Desjardin 1995; memory); the 47th's companies lost fewer: ~0.25-0.35 over the force"
+grade = "D"
+
+[[band]]
+metric = "attacker_prisoner_share"
+scenario = "little-round-top-1863-real"
+label = "Alabamians taken prisoner, share"
+lo = 0.05
+hi = 0.30
+source = "~85-100 of the 15th Alabama captured, most in the charge (Oates's 'missing'; Chamberlain claims more; memory): ~0.15 of the modelled force"
+grade = "D"
+
+[[band]]
+metric = "defender_rounds_per_man"
+scenario = "little-round-top-1863-real"
+label = "rounds fired by the 20th Maine, per man"
+lo = 30.0
+hi = 65.0
+source = "60 rounds carried, 'utterly exhausted' at the charge, some taken from the fallen (Chamberlain's report; Desjardin 1995; memory)"
+grade = "D"
+
+[[band]]
+metric = "defender_charge_share"
+scenario = "little-round-top-1863-real"
+label = "the 20th Maine charges (share of runs; thrusts made or 5+ prisoners)"
+lo = 0.5
+hi = 1.0
+source = "it charged once, on the colonel's decision; plausibility asks that the decision come in most runs, not all"
+grade = "D"
