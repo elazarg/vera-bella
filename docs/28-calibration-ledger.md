@@ -248,6 +248,18 @@ existed.
 | O8 | rule: a mounted man carrying a message rides straight to the addressee's believed place (rb-doctrine `cavalry::Rider::courier`) | one rule | D | practice | the pair | every pack with horses (no mounted runner existed before: identical runs) | general |
 | C1b | `1863 [doctrine.confederate_march.close_order] ordinary_m_s` 1.07 | 1863 confederate_march (C1's 0.6 is little-round-top's slope workaround) | D | Hardee common time | the column on the road | the Marsh Creek column | sourced (and evidence for C1: the drill-book pace on level road) |
 
+### 8b. The Mark I, 1916 (E3, docs/33)
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| MK1 | `data/eras/1916/platforms.toml` "Mark I (male)" `gunnery` | the 1944 tanks' table (range_err_sd 0.11, lead_err 0.3, lay 3.0/0.5 mrad, moving x4) | T | "sights without rangefinder", fitted on drill-tank-gunnery (1944) | 1944 drills; carried to 1916 with no 1916 figure | 1916 Mark I | suspect (no 1916 source) |
+| MK2 | Mark I `mobility.cross_mps` 0.335 (0.75 mph), `turn_deg_s` 3 | 1916 only | D | brief citing Fletcher/Glanfield, 0.5-1 mph across craters; turning by braking one track (WP) | not fitted: the 05:30 arrival in the plan is the held-out sign | 1916 | sourced (D; to read Fletcher) |
+| MK3 | Mark I sponson mounts `arc_deg` 60 about the bow | 1916 only | D | format limit: hull arcs are centred on the heading (docs/33 §5.1) | none | 1916 | suspect (wrong by construction until mounts take a centre azimuth) |
+| MK4 | Mark I plate `quality` 0.8 (boiler-plate quality steel) | 1916 only | D | estimate: 1916 hardened plate, not RHA | none; moot against ball ammunition | 1916 | sourced (D) |
+| MK5 | flers-d1-1916 `relief` 1.0 m (shell-torn, the raid's 0.5 m doubled) | scenario knob | D | estimate: two months of shelling | none | flers-d1 pair | suspect (scenario number without a source) |
+| MK6 | `tank_fear_k` and the infantry's reactions to tanks (`Coop::react`, FM 21-100 / Merkblatt drill) applied to 1916 Germans who had never seen a tank | one rule, 1944 | C/D | 1943-44 "tank-proofing" sources | 1944 battles | everywhere, 1916 included | suspect for 1916 (taught drill applied to men who had none; docs/33 §5) |
+| MK7 | 1944 `TankDoctrine` defaults (mg_range 600, he_range 1200, coop constants `TANK_LEAD_OPEN_M` 150, `INF_AHEAD_OPEN_M` 40 ...) used by a 1916 crew and 1916 infantry (no `[doctrine.british.tank]`) | 1944 = 1916 | T/B | FM 17-36 (1944) | 1944 | 1916 | suspect (no 1916 tank-infantry doctrine stated; docs/33 §5) |
+
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
 `tools/panel --rev 6ec2661 --runs 4 --seed0 1`: 28 jobs, 109.6 CPU-minutes (remote jobs counted
