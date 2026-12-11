@@ -1047,3 +1047,32 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   ambient noise as the situation; `run_on_s` on an end rule so that a pursuit can be
   measured; the four drills left in Rust; R1's unchecked identity. Eleven agents in
   flight: A4, B4, D3, E9, E11, I5, J1, K4, N2, O1, T2.
+- **23:36, T2 done in 1 h 17** (`2663595`, `89ddc30`, `796f40c`, `593d12b`, `bdb7c72`;
+  docs/38 §13). **A band for any battle from TOML**: the run now keeps a record (shots
+  with weapon class; hits with cause, range and an own-fire flag; wounds, deaths,
+  surrenders, nerve changes; first sight of each enemy; rounds on vehicles; knock-outs;
+  bursts; boarding; messages; a sampled track of every man), and ten metrics read it by
+  arguments: times (`event_time`, `event_share`, `stall_s`), counts (`event_count`),
+  distances (`event_value`, `distance_m`, `displacement_m`), states (`share_at`,
+  `units_lost`, `outcome_share`, `side_broke`), selected by kind, side, weapon, cause,
+  place and time window. No kernel change; identical 9 of 9. Of the 28 bands of the new
+  encounters that had no metric, 22 are writable now (Rorke's Drift 1-6, Agincourt 7, 8,
+  10, Haukila 11-14, Goose Green 18-21); missing: heaps of bodies and the striker's rank
+  (N2), boats, an ammunition-exhausted event, always-logged events for "stalled" and
+  "renewed" (I5, N2). **Roles for the 95 unstated bands**: 35 fitted, 30 held out, 30
+  left unstated. **The score, rescored**: held out 8 of 9, fitted 29 of 38, unstated 12
+  of 13 on the stored panels; T1's hard held-out set stays 3 of 11: "fitted bands meet
+  about 3 in 4; held-out bands that test anything new about 1 in 4". The panel now lists
+  the held-out misses by what they point at (tank-duel acquisition 2, culmination 1,
+  anti-tank fire discipline 1). **Bands that look wrong**: a wire-cutter band whose
+  lower edge moved to the model, Singling's crew-hit range, the 1944 "hits under" bands,
+  the 1916 wire-shelling range: to T3. Held-out set at 4 seeds: about 260 CPU-minutes
+  (napoleonic 124). T2 ran its tests in a private build outside the queue.
+  Forwarded: the §13.4 band texts to E9, E11, J1 (1415) and I5 (1982); events wanted to
+  N2 and I5; the run-on key and areas to K4; a failing check-pack of 1991 to O1.
+- **Started 23:40: T3** measures, third pass: ranges that followed the model put back
+  to their sources (T2's four and a sweep of every validation file's history); the
+  classical and Pacific bands audited; one reading of "a side broke"; the held-out score
+  for every pack, new ones included, as one command with a cost plan (`tools/panel
+  heldout`; not run: the coordinator runs it at the end); the score as a history in one
+  currency. Eleven agents in flight: A4, B4, D3, E9, E11, I5, J1, K4, N2, O1, T3.
