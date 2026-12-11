@@ -33,7 +33,29 @@ sub-agents that read the web texts; their quotations carry the URL they read.
 
 ## 2. Counts by verdict
 
-(Filled at the end of the audit: §9.)
+| Pack | Bands | sound | too wide | too narrow | wrong | not modelled / another quantity | unsourced | not reached | no test (S7) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1944, over every scenario | 12 | 6 | 2 | 0 | 0 | 3 | 1 | 0 | 0 |
+| 1944, drills | 6 | 2 | 0 | 0 | 0 | 0 | 3 | 1 | 0 |
+| 1944, battles (Lanzerath and -real, Brécourt, Singling, Kommerscheidt and -real, La Fière, Omaha) | 27 | 19 | 4 | 0 | 1 | 3 | 0 | 0 | 0 |
+| 1916 | 9 | 5 | 0 | 0 | 1 | 0 | 3 | 0 | 0 |
+| napoleonic | 17 | 13 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
+| 1973 | 5 | 2 | 1 | 0 | 0 | 0 | 0 | 1 | 1 |
+| 1863 (Little Round Top and -real) | 12 | 10 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
+| **all** | **88** | **57** | **7** | **0** | **2** | **6** | **13** | **2** | **1** |
+
+Each band is counted once, under its main verdict (the tables give the second one where there is
+one). "Unsourced" bands are mostly loss shares and ratios for actions whose sources give no figure
+(Hougoumont, Flers) and drill times; the four Hougoumont loss bands and the two Kommerscheidt US
+tank bands are also too wide to test anything. Most "sound" bands also had a source string that was
+wrong in a detail (a page, a figure misattributed, "memory" where the report says it): those are in
+the proposals as source-only changes. No band was found **too narrow**.
+
+The changes of range proposed (docs/panel/bands-proposed.toml): Kommerscheidt (and -real) US tanks
+lost 0-3 -> 0-1 and German tanks 1-6 -> 1-5; Singling crewmen hit per tank lost 0.4-2.0 -> 1.5-3.5
+and US mediums lost 1-4 -> 0-2 for the first hour (or run the day); Brécourt US incapacitated 2-8 ->
+1-5; the 1916 wire drill 15-60 -> 0-10 lanes for HE (or fire shrapnel); the Valley of Tears median
+kill range 300-1500 -> 300-915 m.
 
 ## 3. The 1944 pack
 
@@ -227,43 +249,6 @@ Unused sourced quantities: Company C landed 0710 with "five or six casualties ..
 and getting across the open sand" (p. 50), "on a front of about a hundred yards"; the 5-10 min halt
 at the gap after the first man through was shot; the Rangers lost "only eight men" on the same
 ground; "upwards of 600 men went off Dog White" between 0800 and 0900 (p. 92).
-
-## 7. The 1863 pack: Little Round Top, 2 July 1863 (`little-round-top-1863`, `-real`: the same six bands)
-
-Every band was written "from memory" (grade D). The primary texts were reached for this audit:
-*Official Records*, Ser. I vol. 27 pt 1 (https://archive.org/details/warofrebellion271unit):
-Chamberlain's report (No. 196, 6 July 1863, pp. 622-626), Rice's (No. 195, pp. 616-619), Barnes's
-(pp. 603-604), the return of casualties (p. 179); pt 2 (https://archive.org/details/warofrebellion272unit):
-Oates's report (No. 444, 8 Aug 1863, pp. 392-393), Campbell's for the 47th Alabama (No. 446,
-p. 395); Oates, *The War Between the Union and the Confederacy* (1905), pp. 210-226
-(https://archive.org/details/01897724.3053.emory.edu). Quotations are from the archive.org OCR,
-read by a research sub-agent; the return's table (p. 179) is garbled in the OCR and was
-rebuilt from its column sums (every column and regiment closes): check it on a page image before
-quoting it as final. Desjardin (1995) and Pfanz (1987) were not read; they are no longer needed for
-any band.
-
-The forces as modelled: 342 of the 20th Maine in the nine companies of the line; ~575 Alabamians
-(the 15th and part of the 47th).
-
-| Band | Range | Source as cited | What the source says | Grade | Verdict |
-|---|---|---|---|---|---|
-| the 20th Maine breaks | 0-0.25 | Chamberlain; Oates; Pfanz: memory | Chamberlain p. 624: "Forced from our position, we desperately recovered it"; Oates 1905: "The Twentieth Maine was driven back from this ledge, but not farther than to the next ledge." Rice: "For above half an hour the struggle was desperate ... He then ordered a charge, and repulsed the enemy at every point." | A | **sound**; the regiment gave ground locally and recovered it: a break of the whole is what the band forbids, correctly. Source string to the OR (proposed). |
-| 20th Maine killed and wounded, share | 0.18-0.42 | ~125 K, W and M of 386 (~32 %), Chamberlain 136: memory | Chamberlain p. 626: "We went into the fight with 386, all told — 358 guns." "The loss, so far as I can ascertain it, is 136 — 30 of whom were killed". Return p. 179 (1-3 July): killed 29, wounded 6 officers + 85 men, missing 5: 125. Barnes: "380 men and officers"; "30 ... killed, over 100 were wounded, but not one was taken a prisoner". Mid-fight, Chamberlain p. 624: "a third of my regiment lay just behind us, dead or badly wounded." | A | **sound**. K+W 120/386 = 0.31 (return); 136/386 = 0.35 (Chamberlain); of the 358 muskets 0.34-0.38. The return covers 1-3 July (the night advance up Big Round Top included: Barnes "1 officer mortally wounded and 1 man taken prisoner"), so the spur's own share is a hair lower. The band spans it with room for one case; only the source string and grade change (proposed). |
-| Alabamians killed, wounded and captured, share | 0.20-0.50 | 15th ~170 of ~450 (Oates's return ~161): memory | Oates's report p. 393: "Recapitulation.— Killed, 17; wounded, 54; missing, 90; total, 161" (no strength in the report). Oates 1905: "less than four hundred officers and men who made that assault"; elsewhere "Its effectives numbered about five hundred"; the 47th: "seven companies ... an aggregate of but 154 men. Only four or five of these were killed and about twenty wounded"; "at least one hundred and twenty-odd of the Forty-seventh escaped." Campbell p. 395: "About one-third of the whole number of men were killed and wounded" (his 47th, seven companies in the fight). | A (report), B-ish (Oates 1905: a participant's memoir 40 years on) | **sound**. 15th: 161 of 400-500 = 0.32-0.40; 47th: ~25-34 of 154 = 0.16-0.22 (Oates) or ~0.33 (Campbell); together ~0.29-0.36. The "~450" and "~170" of the source string have no primary basis: fix the string. |
-| Alabamians taken prisoner, share | 0.05-0.30 | ~85-100 of the 15th: memory | Oates 1905: of the 15th "the names were given of the captured without wounds, and there was a total of but eighty-four"; the report's "missing, 90" includes wounded left behind; the water detail ("two men from each of the eleven companies ... were captured, canteens and all") was lost before the fight. Chamberlain p. 625: "Four hundred prisoners ... mainly from the Fifteenth and Forty-seventh Alabama Regiments, with some of the Fourth and Fifth Texas"; Barnes: "368 prisoners"; and that night "we laid hold of 25 prisoners". | A / B | **sound**: 84-100 of ~550-650 = 0.13-0.18, inside. Chamberlain's 400 spans several regiments and the wounded; it is not a share of the modelled force. The two counts disagree by 4 to 1 and the band (to 0.30) leans toward Oates, which is right for the modelled force; say so in the source. |
-| rounds fired per man by the 20th Maine | 30-65 | "60 rounds carried, 'utterly exhausted' at the charge" (Chamberlain; memory) | Neither "sixty rounds" nor "utterly exhausted" is in the OR report. Chamberlain p. 624: "to gather ammunition from the cartridge-boxes of disabled friend or foe on the field"; "our scanty ammunition snatched from the field"; "My ammunition was soon exhausted. My men were firing their last shot and getting ready to 'club' their muskets." Barnes: "Their ammunition was exhausted; they replenished it from the cartridge-boxes of the men lying around them, whether friends or foes, but even this resource soon failed them." Rice: "their commands were out of ammunition." | A (qualitative) | **unsourced in number**: the texts say every round carried was fired and more were scavenged, but no text reached gives the load. The range (30-65) cannot be checked; its low end (30) sits oddly with "exhausted" if the men carried 40 or more. Source string to be corrected (proposed); a period load (regulations' 40 in the box, plus any issue before the fight) would fix the range. |
-| the 20th Maine charges | 0.5-1.0 | once, on the colonel's decision | Chamberlain p. 624: "It was imperative to strike before we were struck ... At that crisis, I ordered the bayonet"; "we made an extended 'right wheel'"; the men "sprang forward upon the enemy, now not 30 yards away." | A | **sound** (the 0.5 is a plausibility judgement, not a source figure; say so). |
-
-Unused sourced quantities (each a held-out check): the firing range, "within a dozen yards"
-(Chamberlain), "within 10 paces" four times (Barnes), "within a few yards" (Rice, the 44th NY and
-83rd PA); the charge launched at "not 30 yards"; Oates first saw the Union line "within forty or
-fifty steps"; the Alabamians' attacks: four (Barnes: "A second, third, and fourth time"), five
-(Oates's report: "he charged me five times" is the Union counter-charges; Oates 1905: "five times
-they rallied and charged us"); duration "for an hour the fighting was severe" (Chamberlain), "above
-half an hour" for the crisis (Rice); Oates's enfilade forced a change of front "in less than five
-minutes"; enemy in front of the 20th Maine: "One hundred and fifty ... killed and wounded", "50 of
-the enemy's dead" buried; "300 stand of arms" taken; after the charge the regiment "deployed at
-intervals of 5 paces" (Barnes); Oates's skirmish fire "two or three rounds" before his first charge.
 
 ## 4. The 1916 pack
 
@@ -459,3 +444,144 @@ behind the ramp; Zamir was down to "three tanks", then "two". The crisis has no 
 Unused: the Syrian strength of 160 tanks that morning (four times the brigade); the closest
 engagements at 40-50 yd (Rabinovich): a check of the close fight from the ramps.
 
+## 7. The 1863 pack: Little Round Top, 2 July 1863 (`little-round-top-1863`, `-real`: the same six bands)
+
+Every band was written "from memory" (grade D). The primary texts were reached for this audit:
+*Official Records*, Ser. I vol. 27 pt 1 (https://archive.org/details/warofrebellion271unit):
+Chamberlain's report (No. 196, 6 July 1863, pp. 622-626), Rice's (No. 195, pp. 616-619), Barnes's
+(pp. 603-604), the return of casualties (p. 179); pt 2 (https://archive.org/details/warofrebellion272unit):
+Oates's report (No. 444, 8 Aug 1863, pp. 392-393), Campbell's for the 47th Alabama (No. 446,
+p. 395); Oates, *The War Between the Union and the Confederacy* (1905), pp. 210-226
+(https://archive.org/details/01897724.3053.emory.edu). Quotations are from the archive.org OCR,
+read by a research sub-agent; the return's table (p. 179) is garbled in the OCR and was
+rebuilt from its column sums (every column and regiment closes): check it on a page image before
+quoting it as final. Desjardin (1995) and Pfanz (1987) were not read; they are no longer needed for
+any band.
+
+The forces as modelled: 342 of the 20th Maine in the nine companies of the line; ~575 Alabamians
+(the 15th and part of the 47th).
+
+| Band | Range | Source as cited | What the source says | Grade | Verdict |
+|---|---|---|---|---|---|
+| the 20th Maine breaks | 0-0.25 | Chamberlain; Oates; Pfanz: memory | Chamberlain p. 624: "Forced from our position, we desperately recovered it"; Oates 1905: "The Twentieth Maine was driven back from this ledge, but not farther than to the next ledge." Rice: "For above half an hour the struggle was desperate ... He then ordered a charge, and repulsed the enemy at every point." | A | **sound**; the regiment gave ground locally and recovered it: a break of the whole is what the band forbids, correctly. Source string to the OR (proposed). |
+| 20th Maine killed and wounded, share | 0.18-0.42 | ~125 K, W and M of 386 (~32 %), Chamberlain 136: memory | Chamberlain p. 626: "We went into the fight with 386, all told — 358 guns." "The loss, so far as I can ascertain it, is 136 — 30 of whom were killed". Return p. 179 (1-3 July): killed 29, wounded 6 officers + 85 men, missing 5: 125. Barnes: "380 men and officers"; "30 ... killed, over 100 were wounded, but not one was taken a prisoner". Mid-fight, Chamberlain p. 624: "a third of my regiment lay just behind us, dead or badly wounded." | A | **sound**. K+W 120/386 = 0.31 (return); 136/386 = 0.35 (Chamberlain); of the 358 muskets 0.34-0.38. The return covers 1-3 July (the night advance up Big Round Top included: Barnes "1 officer mortally wounded and 1 man taken prisoner"), so the spur's own share is a hair lower. The band spans it with room for one case; only the source string and grade change (proposed). |
+| Alabamians killed, wounded and captured, share | 0.20-0.50 | 15th ~170 of ~450 (Oates's return ~161): memory | Oates's report p. 393: "Recapitulation.— Killed, 17; wounded, 54; missing, 90; total, 161" (no strength in the report). Oates 1905: "less than four hundred officers and men who made that assault"; elsewhere "Its effectives numbered about five hundred"; the 47th: "seven companies ... an aggregate of but 154 men. Only four or five of these were killed and about twenty wounded"; "at least one hundred and twenty-odd of the Forty-seventh escaped." Campbell p. 395: "About one-third of the whole number of men were killed and wounded" (his 47th, seven companies in the fight). | A (report), B-ish (Oates 1905: a participant's memoir 40 years on) | **sound**. 15th: 161 of 400-500 = 0.32-0.40; 47th: ~25-34 of 154 = 0.16-0.22 (Oates) or ~0.33 (Campbell); together ~0.29-0.36. The "~450" and "~170" of the source string have no primary basis: fix the string. |
+| Alabamians taken prisoner, share | 0.05-0.30 | ~85-100 of the 15th: memory | Oates 1905: of the 15th "the names were given of the captured without wounds, and there was a total of but eighty-four"; the report's "missing, 90" includes wounded left behind; the water detail ("two men from each of the eleven companies ... were captured, canteens and all") was lost before the fight. Chamberlain p. 625: "Four hundred prisoners ... mainly from the Fifteenth and Forty-seventh Alabama Regiments, with some of the Fourth and Fifth Texas"; Barnes: "368 prisoners"; and that night "we laid hold of 25 prisoners". | A / B | **sound**: 84-100 of ~550-650 = 0.13-0.18, inside. Chamberlain's 400 spans several regiments and the wounded; it is not a share of the modelled force. The two counts disagree by 4 to 1 and the band (to 0.30) leans toward Oates, which is right for the modelled force; say so in the source. |
+| rounds fired per man by the 20th Maine | 30-65 | "60 rounds carried, 'utterly exhausted' at the charge" (Chamberlain; memory) | Neither "sixty rounds" nor "utterly exhausted" is in the OR report. Chamberlain p. 624: "to gather ammunition from the cartridge-boxes of disabled friend or foe on the field"; "our scanty ammunition snatched from the field"; "My ammunition was soon exhausted. My men were firing their last shot and getting ready to 'club' their muskets." Barnes: "Their ammunition was exhausted; they replenished it from the cartridge-boxes of the men lying around them, whether friends or foes, but even this resource soon failed them." Rice: "their commands were out of ammunition." | A (qualitative) | **unsourced in number**: the texts say every round carried was fired and more were scavenged, but no text reached gives the load. The range (30-65) cannot be checked; its low end (30) sits oddly with "exhausted" if the men carried 40 or more. Source string to be corrected (proposed); a period load (regulations' 40 in the box, plus any issue before the fight) would fix the range. |
+| the 20th Maine charges | 0.5-1.0 | once, on the colonel's decision | Chamberlain p. 624: "It was imperative to strike before we were struck ... At that crisis, I ordered the bayonet"; "we made an extended 'right wheel'"; the men "sprang forward upon the enemy, now not 30 yards away." | A | **sound** (the 0.5 is a plausibility judgement, not a source figure; say so). |
+
+Unused sourced quantities (each a held-out check): the firing range, "within a dozen yards"
+(Chamberlain), "within 10 paces" four times (Barnes), "within a few yards" (Rice, the 44th NY and
+83rd PA); the charge launched at "not 30 yards"; Oates first saw the Union line "within forty or
+fifty steps"; the Alabamians' attacks: four (Barnes: "A second, third, and fourth time"), five
+(Oates's report: "he charged me five times" is the Union counter-charges; Oates 1905: "five times
+they rallied and charged us"); duration "for an hour the fighting was severe" (Chamberlain), "above
+half an hour" for the crisis (Rice); Oates's enfilade forced a change of front "in less than five
+minutes"; enemy in front of the 20th Maine: "One hundred and fifty ... killed and wounded", "50 of
+the enemy's dead" buried; "300 stand of arms" taken; after the charge the regiment "deployed at
+intervals of 5 paces" (Barnes); Oates's skirmish fire "two or three rounds" before his first charge.
+
+## 8. Sourced quantities no band uses (free held-out checks)
+
+Each is in a text reached for this audit (section given); none was used to set anything.
+
+| Battle | Quantity | Source | Grade |
+|---|---|---|---|
+| La Fière | the bazookas rose with the lead tank at 40-50 yd; tanks 15-20 yd apart, the third ~50 yd back; the second tank on fire "within about 30 seconds" of the first; the 57 mm ~150 yd from the bridge got the third | Dolan 1959 (§3.7) | A |
+| Kommerscheidt | Fleig's Panther duel at 200-300 yd: two HE hits without effect, then four AP rounds to a kill; German tanks fired from beyond bazooka range into the foxholes; the attack ~1400-1600 | Three Battles pp. 307-309 (§3.6) | B |
+| Singling | crewmen hit per tank lost 2.4; a Panther's front proof against 75 mm and 76.2 mm at ~800 yd; the bazooka: 5 rounds for 1 hit (crew bailed out); 3 and 4 AP hits to burn a Sherman; most of the 56 prisoners in the morning | Small Unit Actions pp. 185-210 (§3.5) | B |
+| Omaha, Dog White | off the wall ~0750; a 5-10 min halt at the gap after the first man through was shot; Company C's six casualties wall to crest; Rangers' eight | Omaha Beachhead pp. 50-62 (§3.8) | B |
+| Lanzerath | the platoon's automatic weapons laid on the fence across a field "over a hundred yards long"; one man wounded before the dusk flank move | MIPB 1996 (§3.3) | C |
+| Brécourt | the covered approach to within ~50 m of gun 1; a second MG 42 ~80 m east of gun 2; 12 prisoners; an ammunition run | docs/39 | C |
+| Little Round Top | firing ranges "within a dozen yards" / "10 paces"; the charge launched at "not 30 yards"; Oates saw the line at 40-50 steps; 4-5 Alabamian attacks; "for an hour the fighting was severe"; 50 enemy dead buried, 150 K+W in front; 300 stand of arms | OR I/27/1-2, Oates 1905 (§7) | A |
+| Maida | Acland's opening range 300 yd, two volleys; the 78th's close fight "ten minutes"; prisoners 430 of 1,810 (0.24) in the pursuit | Oman 1929 pp. 57-59 (§5.1) | B |
+| Hougoumont | the garden wall ~30 yd from the hedge; time ~11:30 | Siborne 3rd ed. pp. 234-237 (§5.2) | B |
+| Petite Douve | withdrawal at twenty minutes; the counter-attack forty minutes later; the 5th Bn's failure at a wire-filled moat (0 prisoners, 0 losses) | Nicholson (§4.1) | B |
+| Raids at large | 47 of 63 British raids succeeded, Dec 1915-May 1916; 20 of 33 German | Nicholson p. 115 (reprint) | B |
+| Wire cutting | shrapnel 5-6 rounds a yard at 1800-2400 yd for a 10-yd belt; HE "practically no effect"; little effect beyond ~3200 yd | AWM, Monash files, June 1916 (§4.3) | C |
+| Valley of Tears | Syrian strength 160 tanks that morning; closest engagements 40-50 yd | Rabinovich 2004 (§6) | C |
+| Wounds | bullet head hits 29 % (rifle), 39 % (MG), others 24 % (Bougainville); bullets over-represented in the chest, under in the lower limbs | B&D pp. 168 (§3.1) | B |
+
+The first three (La Fière, Kommerscheidt, Singling) are the most useful: they test the anti-tank and
+tank-gunnery rules at ranges and counts the sources give exactly.
+
+## 9. Period maps and woods for today's real-ground scenarios (task 3)
+
+**Little Round Top.** The Warren survey (surveyed 21 Oct 1868 to 23 Oct 1869 under G. K. Warren,
+revised on the ground by P. M. Blake in May-June 1873; proof copy National Archives RG 77, ID
+486117714, https://docsteach.org/documents/document/battle-field-gettysburg; derivatives at the
+Library of Congress, e.g. Woeltje & Cutting 1888 "based on Warren's map", 1:12,000,
+https://www.loc.gov/item/99448798, and the War Department 1895 edition, 1:23,000, at the Rumsey
+collection) shows woodland, fields, fences, boulders and contours, with its own warning of "woods
+cleared" since the battle. The Bachelder troop-position maps (1876, three sheets, 1:12,000, on the
+Warren survey; e.g. https://purl.stanford.edu/bd755zv2383) cover both Round Tops on the second-day
+sheet. What a scenario author must change from modern cover (sources: Tilberg's NPS "Vista Cutting
+Project", https://www.npshistory.com/publications/gett/vista-cutting.pdf; Chamberlain's and Oates's
+reports): (1) the **west face** of Little Round Top was open in 1863: "A year prior to the Battle ...
+the entire western slope of Little Round Top had been cut clear of woods, with the exception of a
+few scattered trees and light undergrowth" (Tilberg); the Warren map's "considerable growth of pine
+and oak" there is regrowth by 1868-69, so do not copy Warren for the west face. (2) The **spur and
+the saddle** where the 20th Maine fought were open woodland without understory, boulders and loose
+stone: Chamberlain "rough, rocky, and stragglingly wooded ground" and "a smooth and thinly wooded
+hollow" (OR I/27/1 p. 623); Oates 1905 "the woods being open without undergrowth" and first sight of
+the line at 40-50 steps. Modern canopy and thickets (before the park's restoration since ~2000)
+overstate the cover: model it as open oak wood with rocks, sight lines of tens of metres. (3) Big
+Round Top's slopes: "a heavy growth of round leaf, oak and pine" (Tilberg after Warren). (4) The
+east side behind the 20th Maine: a wall and a fence (Morrill's skirmishers), an open park of
+ordnance wagons within 300 yd (Oates). The Little Round Top Cultural Landscape Report (NPS 2012,
+https://www.nps.gov/gett/getinvolved/upload/FinalCLR_LittleRoundTop_AllSections-508.pdf, 54 MB) has
+the vegetation chapter; it was not read (over the size limit here).
+
+**Marsh Creek, west of Gettysburg** (the vedette scenario: the Chambersburg Pike crossing, Knoxlyn
+Ridge). Only the 1858 Adams County map certainly covers it: G. M. Hopkins, *Map of Adams County,
+Pennsylvania* (Philadelphia: M. S. & E. Converse, 1858), https://www.loc.gov/item/2004629149/ (a
+tiled scan also at the Pennsylvania State Archives, Map #22). It gives roads, houses and owners'
+names; county wall maps of this kind usually do not show woodland (not checked). Whether the Warren
+survey and Bachelder's first-day sheet reach Marsh Creek (~4 miles west of the town) was not
+confirmed; their western edge is probably near Herr Ridge. What to change from modern cover: remove
+the subdivisions and the tree lines along US 30; treat the pike corridor between Marsh Creek and
+Knoxlyn Ridge as farm fields with fences and farmsteads, placing woodlots from the 1858 owners'
+pattern (grade D until a woodland source is found: the 1872 county atlas, or the 1863 Bachelder
+isometric view, which is pictorial). The first shot (Lt M. Jones, 8th Illinois Cavalry, about 07:30)
+was fired from Wisler's house at Knoxlyn Road at a man "some 600 yards away" across the creek
+(HistoryNet, quoting Jones; secondary): a sight line the period ground must allow.
+
+**Kommerscheidt.** MacDonald's own warning: "No overlays or maps exist showing the Kommerscheidt
+defenses. Positions ... on Map X are approximate" (Three Battles n. 13); terrain from "maps and
+photographs in OCMH files, combat interviews, the V Corps Factual Study, and a visit by the author to
+the area some five years after the action" (bibliographical note); the Kall trail "very difficult
+to locate on the available maps and aerial photographs" (p. 252). The woods as of 1944 in the text:
+the village "on the lower portion of the Kommerscheidt-Schmidt ridge, with dense wooded draws on
+three sides, and another wooded draw curving around slightly to their front (southeast)" (p. 305);
+"Schmidt and Kommerscheidt were also surrounded by dense woods and deep draws" (p. 253); a northern
+woods line (Company C in reserve), a western woods line (Fleig's tanks "in a slight draw in the open
+just northwest of Kommerscheidt near the western woods line"), Froitscheidt "across a shallow wooded
+draw to the east". Map X: https://www.ibiblio.org/hyperwar/USA/USA-SS-Three/maps/USA-SS-Three-X.jpg.
+The 1:25,000 GSGS 4414 sheet was not found online; GSGS 4414 carries the German TK25 sheet numbers,
+and Schmidt and Kommerscheidt should fall on TK25 **5304 Nideggen** (inference, not confirmed); the
+German TK25 5304 is listed by the Deutsche Digitale Bibliothek (Düren district collection); look
+for "GSGS 4414 Nideggen" at the University of Texas PCL, McMaster University (WWII Central Europe
+series), the British Library and the Library of Congress. What to change from modern cover: keep the
+woods MacDonald names (north, west, the wooded draws east and south-east); the open plateau toward
+Schmidt was open fields; the small modern wood on the Germans' way (docs/34 §3.2, OSM relation
+10018838) has no support in the text and should go until a 1944 sheet shows it; the village was
+smaller than today's (the 1944 street ~400 m).
+
+## 10. What could not be reached
+
+- Herzog, *The War of Atonement* (1975) and Kahalani, *The Heights of Courage*: lending copies only.
+  Every Herzog figure in the 1973 bands stays "as cited, not verified"; Rabinovich read without page
+  numbers.
+- Wijers (2009) for the German losses at Lanzerath (only through Wikipedia).
+- Ambrose (1992), Winters and Kingseed (2006), Alexander (2005), Marshall's *Night Drop*, Winters'
+  1944 sketch and 1984 plan, the West Point sketch, the Brécourt excavation report (docs/39).
+- Rowland's RUSI article (1986) and *The Stress of Battle* (the Ph ratio and rounds-per-hit bands).
+- SS 98/5 itself (the wire drill rests on unofficial notes of the same month); SS 107; any general
+  statistics of raiders' losses.
+- Pidgeon (1995), Miles (1938) and the KOYLI war diary for Flers (docs/33 holds them back on purpose).
+- The Gettysburg maps at the Library of Congress (pages refused the fetch; the item IDs are from
+  catalogue searches) and the Little Round Top CLR (54 MB).
+- The GSGS 4414 sheet for Kommerscheidt; the 1947 IGN photographs of Brécourt.
+- The OR return of casualties (p. 179) and the Confederate return (pp. 338-339) are garbled in the
+  OCR: the 20th Maine's 29/91/5 was rebuilt from the column sums and should be read on a page image
+  before it is quoted as final.
