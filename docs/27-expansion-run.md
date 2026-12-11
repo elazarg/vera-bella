@@ -921,3 +921,42 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   the compiler outside the queue to get its errors without the wait: against docs/08 §0,
   and it takes cores the queue counts as free; left alone for this run, to be replaced by
   a quick compile-check job in the queue (D2's test.sh work covers the errors).
+- **23:12, N1 done in 3 h 44** (`9807486`, `75b84c6`, `4a575b3`, `7ad7e72`, `374ce73`,
+  `6c80e79`; docs/41; ledger N21-N26). **The culmination of an attack by a formed body**,
+  as pack data (`[doctrine.*.close_order.culminate]`; no table = today's behaviour): the
+  officer halts to fire when a quarter of his men falter; at a half the body falls back
+  100 m in order and after 300 s steady goes forward again; it retires for good on
+  triggers taken from B2's sheet, not on a loss threshold alone: an enemy seen level with
+  or behind its centre (180 m: Oates's "not 200 yards"), three repulses, or, after a
+  repulse, seen losses of 0.26 (Clark via HERO). "Hanging back" is measured against the
+  company's median man (the fix for Agincourt's recoil on mud). The states show in the
+  viewer. Measured before the last three changes: Little Round Top 3 -> 4 of 6 on the
+  authored ground and 4 -> 4 on the real ground (the Alabamians still lose 0.73-0.80 for
+  0.2-0.5: a 30-minute firefight at 80 m that never falls back); Maida fell from 8 of 8 to
+  4-5 under a give-ground rule that N1 then removed. **The last three change sets were
+  never measured**: see the next entry. Also: the wound rule (`WOUND_WILL`, off
+  everywhere; on, it moves the raid's and Lanzerath's missed bands toward their ranges
+  without reaching them); the rout starts in the front rank and the pursuit costs 0.04-0.07
+  against 0.36-0.39 in the fight (the sources have it the other way); the square routs by
+  nerve to horsemen who never close; the trial of quick time 1.30 m/s (the real ground
+  drops to 2 of 6: left at 0.6). Requests forwarded to T2, I4, A4; the close-order gaps to
+  N2.
+- **23:15, a fault of the coordinator's, and its repair** (`3860ddf`). The stale wait
+  loops stopped at 22:36 included a status poll that had restarted the queue daemon
+  twenty minutes earlier; stopping its process tree took the daemon and, through it, four
+  running jobs and a build (N1's two Little Round Top runs and its benchmark, a Pacific
+  validate, the build for I4's panel). N1 resubmitted twice into a starved queue and ran
+  out of time: that is why its last changes are unmeasured. The daemon is now started
+  through a short-lived middle process and belongs to no client's tree (checked: its
+  parent is the user's systemd). The coordinator is running N1's missing measurement
+  (Maida and both Little Round Tops at HEAD `3860ddf`, 4 runs, about 40 CPU-minutes on
+  the pool; result in ~/.cache/rb-agents/coord/n1-final.json).
+- **23:17, the full test run at d1cbf0c** (queued at 21:05, run at 23:13): all crates and
+  integration tests pass but the three clearing-drill tests, which I4 has fixed since
+  (`7560d29`). A fresh run at HEAD is queued.
+- **Started 23:17: N2** bodies in close order, second pass: first where N1 left the tree
+  (repair or revert if Maida lost bands); then fallen men as ground, a crowd limit and
+  pressure between ranks, the weight of armour, who breaks first (the rear and the wings,
+  not the front rank) and what a pursuit costs, horsemen against a formed square, file
+  closers and the colour party as data; held-out checks on Agincourt, the classical ridge
+  and Little Round Top. Ten agents in flight: A4, D2, E9, E11, I4, J1, N2, O1, R1, T2.
