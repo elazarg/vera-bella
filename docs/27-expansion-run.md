@@ -773,7 +773,7 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   all-scenario fingerprint (4,990 MB with 4 children on the Napoleonic battles), is not
   scaled down for 3 cores, and is charged for the whole run though the peak lasts minutes:
   a long all-scenario job is better sent to the pool or split by pack (open; `tools/rbq`).
-- **Started 22:22: T2** measures, second pass: general metrics that read events (time of
+- **Started 22:18: T2** measures, second pass: general metrics that read events (time of
   the n-th event, counts and rates by class, distance at an event, state at a time) so that
   the 29 bands the three new encounters left as comments can be written as TOML; the
   fields `Stats` lacks, cut from the fingerprint digest; roles for the 85 unstated bands
@@ -797,13 +797,13 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   guided flight, ditching, crew roles as an enum. Requests: a map trench's width and depth
   (the Golan ditch is off the map until then), the infantry side of cooperation (patch
   left for I4), `step_m` and `mtbf_km` generalised (to A4).
-- **Started 22:32: A4** armour gunnery and the duel: read the Kommerscheidt, Valley and
+- **Started 22:28: A4** armour gunnery and the duel: read the Kommerscheidt, Valley and
   crisis traces first; ranging and the first round by fire-control generation as data (eye
   error 0.21-0.25, stadia, coincidence, laser; battlesight; stabilisers; sensing a miss),
   identical with today's numbers and then the sourced rows; crew quality as data; going to
   a fire position under fire (`position_first_m`); the elevation corrections. Twelve agents
   in flight: A3, A4, D2, E8, E9, E10, I4, N1, O1, R1, T2, V4.
-- **22:40, the queue** (`af76f21`, the coordinator): a `--vs` reference binary is now
+- **22:30, the queue** (`af76f21`, the coordinator): a `--vs` reference binary is now
   copied into the queue's store by content at submit, as `--bin` already was. The reference
   cache keeps its newest 32 builds, which twelve agents turn over in under two hours; two
   of P2's fingerprint jobs lost their reference that way while they waited.
@@ -824,20 +824,20 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   a gunner firing on a trench his own section closes on (12 hits); water with a bank;
   fog. The pack states 10 entries with 95 numbers and takes 70 entries with 433 from 1973;
   hand-work 3 h, 75 minutes of it waiting on the queue. Forwarded to I4, T2, N1.
-- **Started 22:45: F1** fire support, a new role: indirect fire called by an observer (who
+- **Started 22:31: F1** fire support, a new role: indirect fire called by an observer (who
   may call and over what net; a target as the caller believes it; the battery's response
   time, rounds on hand and rate; mean point of impact error and dispersion along the
   gun-target line; adjustment by observed bursts; danger close), one mechanism for a 1916
   SOS line, 1944 mortars, a 1966 battery and 1982 mortars with era differences as data;
   scripted fire unchanged; five drills against docs/42 §15; the hand-over for Long Tan.
   Twelve agents in flight: A3, A4, D2, E9, E10, F1, I4, N1, O1, R1, T2, V4.
-- **22:46, F1 did not start**: the agent was stopped at its first message by the model's
+- **22:33, F1 did not start**: the agent was stopped at its first message by the model's
   safeguards (an API refusal, category "general harms"; request
   `req_011ChvjT7mfqFWnwJudPYxNn`). Nothing was written. The coordinator has not retried it
   and is not doing that work itself: observer-called indirect fire, and with it the Long
   Tan encounter, are set aside until the user says how to proceed. Eleven agents in
   flight: A3, A4, D2, E9, E10, I4, N1, O1, R1, T2, V4.
-- **22:50, housekeeping**: ten background wait loops left by an agent that finished five
+- **22:35, housekeeping**: ten background wait loops left by an agent that finished five
   hours ago were stopped by task id (each `until ! pgrep -f "tools/commit.sh"` matched its
   own shell and could never end; one polled `rbq status` for a job long since pruned).
   For briefs: wait for a commit by the command's own exit and for a job with
@@ -861,6 +861,6 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   loss was noise); fire-and-shift in 1944: on, small effect: both handed to A4. Open: 16
   paired runs of Hougoumont-wall to decide napoleonic (about 200 CPU-min: with the final
   panel); 73 Easting with the law on (to O1); rod dimensions as round data.
-- **Started 22:48: E11** the Haukila road cut, Raate road, 1-2 January 1940 (a new pack
+- **Started 22:41: E11** the Haukila road cut, Raate road, 1-2 January 1940 (a new pack
   on 1944, from data only; a new arena: snow, skis, cold, a forest at night; claim record
   first). Eleven agents in flight: A4, D2, E9, E10, E11, I4, N1, O1, R1, T2, V4.
