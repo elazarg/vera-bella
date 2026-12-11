@@ -4,101 +4,27 @@
 # common, quick and double-quick time, fire by file or at will. Cited from memory (not read for
 # this pack): grade D throughout unless stated (docs/25 §1).
 #
-# The close-order controllers (rb-doctrine `close_order`) read the `close_order` table; the fields
-# before it are those of the 1944 controllers, not used here except `open_range_m.rifle` and
-# `max_range_m.rifle`.
+# The close-order controllers (rb-doctrine `close_order`) read the `close_order` table. The open-order
+# fields (those of the 1944 controllers, not used here except `open_range_m.rifle` and
+# `max_range_m.rifle`) are the napoleonic pack's (parent "napoleonic:napoleonic", docs/06 §3.10)
+# wherever the 1863 value is the same; only the 1863 differences are written here.
 
 [doctrine.union]
+parent = "napoleonic:napoleonic"
 name = "Union 1863 (Hardee / Casey)"
-scouts_lead = false
-scout_team = false
-support_standoff_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
-squad_frontage_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
-base_displace_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
-react_range_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
-leader_place = { kind = "behind", value = 0.0, unit = "m", grade = "D", source = "not used: officers' places are close_order slots" }
-gunner_slot = []
-prone_throw_m = { value = 0.0, unit = "m", grade = "D", source = "no hand grenades" }
-standing_throw_m = { value = 0.0, unit = "m", grade = "D", source = "no hand grenades" }
-entry_throw_m = { value = 0.0, unit = "m", grade = "D", source = "no hand grenades" }
-incoming_stress_k = { value = 0.5, unit = "1", grade = "D", source = "not used (no thrown weapons)" }
-incoming_escape_m = { value = 0.0, unit = "m", grade = "D", source = "not used (no thrown weapons)" }
-incoming_danger_m = { value = 0.0, unit = "m", grade = "D", source = "not used (no thrown weapons)" }
 
 [doctrine.union.open_range_m]
-unit = "m"
-grade = "D"
 source = "range at which a man in loose order behind cover fires at will: in the woods of Little Round Top the fight was at 'less than ten paces' at its closest and seldom beyond 100-150 yd (Chamberlain's report, OR 27/1 p. 623, memory; Hess 2008 on combat ranges, ~100 yd typical)"
-rifle = [100.0, 150.0]
-carbine = [0.0, 0.0]
-smg = [0.0, 0.0]
-lmg = [0.0, 0.0]
-gpmg = [0.0, 0.0]
-pistol = [0.0, 0.0]
-grenade = [0.0, 0.0]
 
 [doctrine.union.max_range_m]
-unit = "m"
-grade = "D"
 source = "longest range fired at by infantry in the field: the rear sight goes to 500 yd ([OM61], memory); estimate"
 rifle = 450.0
-carbine = 0.0
-smg = 0.0
-lmg = 0.0
-gpmg = 0.0
-pistol = 0.0
-grenade = 0.0
 
 [doctrine.union.fire_interval_s]
-unit = "s"
-grade = "D"
 source = "not used: a muzzle-loader fires once per load"
-rifle = [0.0, 0.0]
-carbine = [0.0, 0.0]
-smg = [0.0, 0.0]
-lmg = [0.0, 0.0]
-gpmg = [0.0, 0.0]
-pistol = [0.0, 0.0]
-grenade = [0.0, 0.0]
-
-[doctrine.union.burst]
-unit = "rounds"
-grade = "A"
-source = "single shot"
-rifle = [1, 1]
-carbine = [1, 1]
-smg = [1, 1]
-lmg = [1, 1]
-gpmg = [1, 1]
-pistol = [1, 1]
-grenade = [1, 1]
 
 [doctrine.union.signal_latency_s]
-unit = "s"
-grade = "D"
 source = "time from the word of command to the act, green, trained, veteran (docs/04 §6.4, as the napoleonic pack)"
-green = [0.6, 1.6]
-trained = [0.3, 1.0]
-veteran = [0.2, 0.7]
-
-[doctrine.union.interval_kept]
-unit = "fraction of the ordered interval"
-grade = "D"
-source = "not used: close order keeps the file interval"
-green = 1.0
-trained = 1.0
-veteran = 1.0
-
-[doctrine.union.incoming_react_s]
-unit = "s"
-grade = "D"
-source = "not used (no thrown weapons)"
-green = [1.0, 2.5]
-trained = [0.7, 1.6]
-veteran = [0.5, 1.2]
-
-[doctrine.union.signals]
-whistle = []
 
 # The close-order drill (rb-doctrine `CloseOrder`), Hardee 1855 / Casey 1862.
 [doctrine.union.close_order]

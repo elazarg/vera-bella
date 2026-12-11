@@ -1,57 +1,6 @@
-# Roles of the 1863 pack (copied from the napoleonic pack: the same formed-body roles) (rb-core `BilletTraits`, docs/06 step 3). Role ids are still the
-# rb-core `Billet` variants (a closed list, docs/06 step 6 "still naming 1944 things"), so this
-# pack gives them the capability tags of its own roles. Which id stands for which man:
-#
-#   PlatoonLeader   an officer commanding a formed body: the captain of a company, the
-#                   officer commanding a wing, the colonel of a regiment
-#   PlatoonSergeant a subaltern (lieutenant, ensign; French lieutenant, sous-lieutenant): in the
-#                   supernumerary rank behind the company, second in command
-#   SquadLeader     a sergeant: file closer in the supernumerary rank (Dundas 1798: "to keep the
-#                   others closed up to the front ... and to prevent any break beginning in the
-#                   rear", docs/07 §4.1). As a leader he steadies the men near him (rb-senses
-#                   ralliers), the nerve input docs/07 §8.2 item 9 asks for.
-#   Messenger       a drummer or bugler (beats and calls are not yet a channel: docs/07 §4.4)
-#   Rifleman        a private or corporal in the ranks
-#
-# The other ids are not used by this pack; they keep plain traits.
-
-[role.PlatoonLeader]
-leader_echelon = "platoon"
-hq = true
-rank = 9
-
-[role.PlatoonSergeant]
-leader_echelon = "platoon"
-assistant_leader = true
-hq = true
-file_closer = true
-rank = 8
-
-[role.SquadLeader]
-leader_echelon = "squad"
-hq = true
-file_closer = true
-rank = 6
-
-[role.Messenger]
-hq = true
-messenger = true
-
-[role.Rifleman]
-
-[role.Guide]
-hq = true
-[role.Medic]
-hq = true
-[role.AsstSquadLeader]
-[role.Scout]
-[role.Grenadier]
-[role.AutoRifleman]
-[role.AsstAutoRifleman]
-[role.AmmoBearer]
-[role.MgGunner]
-[role.MgAssistant]
-[role.MgAmmo]
+# Roles of the 1863 pack: the napoleonic pack's roles (base, docs/06 §3.10), the same formed-body
+# roles; see data/eras/napoleonic/org/roles.toml for which id stands for which man. Here only
+# what differs: the carried load.
 
 # Carried load besides the piece, cartridges and caps (rb-sim `physique`, docs/19). Whether the
 # regiments at Little Round Top fought with knapsacks is not settled in what was consulted: light
