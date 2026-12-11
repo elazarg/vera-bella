@@ -1,0 +1,106 @@
+# 27. The expansion run (started 2026-12-11)
+
+A day of coordinated work, about 24 hours of wall time, widening the simulator to other arenas,
+technologies and battlefield roles, with the refactoring that makes each next encounter cheaper.
+One coordinator session briefs agents in waves; this file is the plan, the rules every agent
+works under, and the log. The encounters proposed in [docs/26](26-next-expansion.md) are the first
+ones; the method is [docs/12](12-coverage.md); the growth order is [docs/18](18-growth-plan.md).
+
+## 1. The aim: general rules, not fitted battles
+
+Each new encounter should be simpler to add and more accurate out of the box than the one before.
+That only happens if what an encounter teaches goes into rules and numbers that every encounter
+uses. So, for every piece of work in this run:
+
+1. **A new encounter is a held-out test.** Author it from sources, run it with the rules and
+   numbers as they are, and record the first result before changing anything (docs/18 §7, the
+   claim record). The first result is kept next to any later one.
+2. **A gap is closed by a general mechanism or not at all.** If the encounter looks wrong, find
+   what a soldier, crew or commander of any army would do differently, and model that (examples
+   from the Golan: no shot with a friend in the line of fire; back off to ground the enemy
+   cannot see; get onto the firing position before a long-range duel). A number moved to make
+   one battle's bands pass, with no source of its own, is overfit; do not add one.
+3. **Era and army differences are facts with sources.** Equipment (a gun's depression), training
+   (months), organisation, doctrine a manual or an account states. A pack that differs from
+   another pack in a number nobody can source is a defect to be listed in the ledger (§4).
+4. **New rules arrive switched off for the packs they were not built on** (so parallel work stays
+   comparable and the calibrated battles do not move under other agents), **and are queued for
+   generalisation**: the ledger records the key, what it was built on and the evidence. A
+   generalisation pass each wave turns queued rules on everywhere they are true, measures every
+   battle with the panel (§5), and keeps what stays reasonably possible. A rule that helps one
+   battle and makes two others implausible is wrong or incomplete, and that is the finding.
+5. **Bands are wide and come from sources; plausibility is judged over several signs**
+   (docs/12 §1). Do not narrow a band to the model or move it to meet the model.
+6. **Scenario data describes the situation, not the answer.** Positions, strengths, ground,
+   time, orders as the sources give them. No scripted outcomes; avoid per-scenario switches.
+
+## 2. Rules for agents (read docs/08 §0 first)
+
+- Builds, tests and simulations only through `tools/rbq` (`run|build|test`, your change as
+  `--with FILE...`, `-q` goes before `--with`). Commit only your own files with
+  `tools/commit.sh -m MSG FILE...`; never `git add -A`, `git add .`, `git commit -a`; no git
+  worktrees. Other agents' half-done edits are in the tree: leave them, keep your hunks in shared
+  files small, and if a build fails on someone else's file, wait and retry.
+- One job at most about 10 minutes. No full `validate`; use `validate --era E --only NAME
+  --runs 4`. Anything larger goes in your report as a request with a CPU estimate.
+- Wait for jobs in the foreground (`tools/rbq run`, `tools/rbq wait ID`). No polling loops, no
+  background shells. When your work is committed, report and stop; leave nothing running
+  (`tools/rbq status`).
+- Scratch files under `~/.cache/rb-agents/<your-name>/`, not in the repo and not in `/tmp`.
+  Disk is tight (about 7 GB free): check `df -h /` before any download; downloaded data is
+  untrusted (its own empty directory, `python3 -I`).
+- Commit every step that builds, WIP included, with what is WIP said in the message.
+- A scenario is *ready for the viewer* or `status = "wip"`. Nothing is called finished.
+- Code that names a particular weapon, vehicle or army because data could not say it: add a
+  line to docs/12 §7.
+- Every new or changed number: value, unit, grade, source in the data file, and a line in the
+  ledger (§4) saying what it was built or fitted on.
+- Each new encounter gets a claims table in its write-up (docs/18 §4): claim, source, status
+  (attested, inferred, authored), what it sets in the simulation; and the claim record of
+  docs/18 §7 (what was frozen before the first run, the first result, what changed after).
+- Report format: what you did; commits; the evidence (numbers, not adjectives); what is left;
+  candidate general rules you saw but did not build; requests for the coordinator.
+
+## 3. Workstreams
+
+| Stream | What | Owns (files) |
+|---|---|---|
+| **G: generality** | The ledger (§4) and the panel (§5); the generalisation pass each wave; nerve and morale across eras; pack defaults so a new pack states only its sourced differences | `docs/28-calibration-ledger.md`, `tools/panel`, pack defaults |
+| **A: armour** | The Golan on real ground: hull-down exposure, the defender's return to his position, the attacker's deployment from a defile; the 1973 tank rules tried on the 1944 tank battles; then BMP-1 with dismounts and Sagger teams; a second defensive battle on real ground | `crates/doctrine/src/tank.rs`, `crates/sim/src/kernel/platform*.rs`, `data/eras/1973/**`, 1944 tank doctrine |
+| **K: scenario kit** | Real ground for any place (`tools/dem-crop`, land cover), siting helpers (crest, hull-down, dead ground), scaffolding and the checklist for adding an encounter in an hour | `tools/*` (new), `docs/11` |
+| **E: encounters** | New arenas, technologies and roles, one bounded encounter each: Greek spearmen on broken ground; cavalry scouting and a courier, 1863; a Mark I tank on the Somme; indirect fire with an observer; a village; jungle at night; casualty evacuation | their pack directories, the doctrine file each needs |
+| **R: refactoring** | The static-review fixes (tmp/STATIC-REVIEW), docs/09 work packages that unblock encounters, splitting oversized files where two streams collide | as briefed |
+
+At most one agent edits `crates/sim/src/kernel.rs` or `crates/core` at a time; the brief says who.
+
+## 4. The ledger
+
+`docs/28-calibration-ledger.md` (stream G owns it; every agent appends). One row per parameter
+or rule that is not plain equipment data: where it lives, its value per pack, grade, source,
+**what it was built or fitted on**, where it is on and off, and its state: *general* (on
+everywhere, measured on the panel), *sourced difference*, *queued* (built on one battle, to be
+generalised), *suspect* (differs between packs with no source). The count of queued and suspect
+rows is the run's measure of overfit; it should fall wave by wave.
+
+## 5. The panel
+
+`tools/panel`: every ready battle and a few drills, a few seeds each, through the queue, one
+line per scenario (bands met, the main rates). It is the before-and-after instrument for a
+general rule. The coordinator runs it between waves and logs it below.
+
+## 6. Waves (plan; the log below says what happened)
+
+| Wave | Hours | Agents |
+|---|---|---|
+| 1 | 0-4 | G1 ledger, panel and baseline · A1 armour: real-ground defence and the 1973 rules on 1944 · K1 scenario kit · E1 Greek spearmen on broken ground |
+| 2 | 4-8 | G2 generalisation pass 1 · E2 cavalry scouting and a courier, 1863 · E3 Mark I on the Somme · R1 static-review fixes |
+| 3 | 8-12 | A2 BMP-1, dismounts, Sagger teams on the Golan · E4 indirect fire with an observer · E5 a village on real ground · G3 nerve and morale across eras |
+| 4 | 12-16 | G4 generalisation pass 2 · E6 jungle patrol at night · E7 casualty evacuation and resupply · R2 as the ledger and collisions show |
+| 5 | 16-20 | A3 second defensive tank battle on real ground (held-out) · E8 as chosen from results · K2 kit from what the encounters needed |
+| 6 | 20-24 | Integration: panel, gallery rebuild and viewer publish, docs, the next plan |
+
+## 7. Log
+
+- **2026-12-11, before wave 1.** Valley of Tears stands on SRTM ground with the sun and gun
+  elevation limits; four general tank rules came out of it (docs/24 §7); bands not met on the
+  real ground (4 seeds: holds 0.25, exchange 1.5). Handed to stream A.
