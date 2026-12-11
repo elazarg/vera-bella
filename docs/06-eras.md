@@ -718,6 +718,7 @@ of the pack's scenarios, built-in against `--pack` the converted directory: iden
 |---|---|---|---|---|
 | 1943-pacific | 1944 | 582 -> 180 | 76 / 244 -> 6 / 32 (Type 38, Type 96, Type 97, the Japanese doctrine, the US doctrine's name) | 71 entries, 212 numbers: 4 weapons, 2 grenades, 22 roles, 9 load entries, 3 physiques, 30 defaults, the US doctrine |
 | 1863 | napoleonic | 941 -> 832 | 67 / 328 -> 49 / 249 | 19 entries, 79 numbers: 16 roles, 2 parameters, the 68 open-order lines of the Union doctrine equal to the napoleonic one |
+| 1991 | 1973 | 1,084 -> 553 | 91 / 1,175 -> 18 / 750 (M240, M2HB, M16A2, the M1A1, Bradley, T-72M1 and their 7 rounds, the Iraqi doctrine, the US doctrine's name and 7 tank keys) | 73 entries, 425 numbers: 2 weapons, 4 grenades, 22 roles, 9 load entries, 3 physiques, 30 defaults, the BMP-1 and its round, the Israeli doctrine under the US one |
 
 **A new pack on a base in one step:** `python3 -I tools/new-pack data/eras/<id> --base <pack>
 [--sides a,b]` (docs/11 §0 step 0) writes `pack.toml` with `base` (and a `[drop] unit` of the
@@ -748,15 +749,19 @@ proven like the two above: `rb check-pack DIR --dump` before and after, `diff`, 
   and `weapon`, `throwable`, `munition`, `round`, `platform` as the 1973 lists in their order
   (the order is the type id). The Israeli doctrine's sub-tables the 1944 `us` has and Israel does
   not (if any): `drop` in the doctrine.
-- **1991 on 1973** (E7). Goes: `org/roles.toml` (133 lines), the physique, `[defaults.weapon]`,
-  `.frag`, `.smoke` (all equal to 1973's), the weapons AKM and PKT, the four throwables, the
-  BMP-1 and its round 73 mm HEAT PG-15V (equal entries), and in `doctrine/us.toml` 146 of 158 key
-  lines (152 when only the source differs) with `parent = "1973:israel"`. Stays: M240, M2HB,
-  M16A2, the M1A1, Bradley, T-72M1 and their rounds, Iraq. `[take] weapon = ["AKM", "PKT", "M240",
-  "M2HB", "M16A2"]`, `throwable` the four, `round` and `platform` in the 1991 order (the BMP-1 and
-  PG-15V last), `munition = []`; `[drop] doctrine = ["israel", "syria"]` (the Iraqi doctrine's
-  parent becomes the 1991 `us` or `"1973:syria"`, as its sources say). A chain: 1991 on 1973 on
-  1944 works; what 1991 takes through 1973 reports the pack that wrote it.
+- **1991 on 1973**: converted (table above), as the recipe said, plus four of the six tank keys
+  the US doctrine restated when stream A added them to every pack (`shift_m`, `shift_back_m`,
+  `shift_close_m`, `column_interval_m`: 1973's values, "not read" in the 1991 source); it keeps
+  `shift_rounds` 0 and `deploy_m` 0, its own. The Iraqi doctrine keeps `parent = "us"` (the 1991
+  US doctrine, which now stands on 1973's Israeli one).
+
+**A key added to every pack** (as the six tank keys were, mid-build of 1991: `check-pack`
+refused the pack until it restated them). A pack on a base does not restate it: what it does not
+state is its base's, so a key added to the base's table reaches every pack standing on it. A pack
+with no base, or a key its base lacks too, still needs the key stated: that is the code-side
+default of each key (design (a), docs/28 §8), not inheritance. Until then a key a new mechanism
+adds goes into the root packs (1944, 1916, napoleonic and whatever stands alone) and the packs on
+them follow.
 
 ## 4. Migration plan
 
