@@ -12,7 +12,11 @@
 # same pack neither break nor rescue it), and the commit itself. HEAD then moves to the
 # candidate only if it still is the checked parent and FILE... still hold the checked contents
 # (`git update-ref HEAD NEW OLD`); if either moved, this says which and checks a new candidate
-# (at most 5 times). Afterwards the index entries of FILE... (only those) are set to the commit;
+# (at most 8 times). A check that passed still holds when HEAD has since moved only in files that
+# are no input of the build or the pack check (docs/, render/, tools/: anything but crates/,
+# data/, Cargo.*) and FILE... are as checked: the candidate is rewritten on the new HEAD and not
+# built again (eight agents commit to this checkout; a notes commit must not cost each of them
+# a build). Afterwards the index entries of FILE... (only those) are set to the commit;
 # nobody else's staged or unstaged changes are read or touched. No commit hooks are run.
 # --no-build skips the check (docs-only commits skip it by themselves).
 set -euo pipefail
@@ -74,15 +78,24 @@ check() {
     done
 }
 
-commit=
-for attempt in 1 2 3 4 5; do
+# FILE... as they are in a tree: what a passed check was about, whatever the parent.
+files_sig() { git ls-tree -r "$1" -- "${files[@]}" | git hash-object --stdin; }
+
+commit=; checked_parent=; checked_sig=
+for attempt in 1 2 3 4 5 6 7 8; do
     parent=$(git rev-parse --verify HEAD)
     tree=$(candidate_tree "$parent")
     if [ "$tree" = "$(git rev-parse "$parent^{tree}")" ]; then
         echo "commit.sh: nothing to commit: ${files[*]} as in HEAD" >&2; exit 1
     fi
     cand=$(git commit-tree "$tree" -p "$parent" -F "$work/msg")
-    check "$cand" || exit 1
+    if [ -n "$checked_parent" ] && [ "$(files_sig "$tree")" = "$checked_sig" ] \
+        && ! git diff --name-only "$checked_parent" "$parent" | grep -qE '^(crates/|data/|Cargo\.(toml|lock)$)'; then
+        echo "commit.sh: HEAD moved only outside the build's inputs (${checked_parent:0:12} -> ${parent:0:12}); the check holds" >&2
+    else
+        check "$cand" || exit 1
+        checked_parent=$parent; checked_sig=$(files_sig "$tree")
+    fi
     now_tree=$(candidate_tree "$parent")
     if [ "$now_tree" != "$tree" ]; then
         echo "commit.sh: changed while being checked, checking again: $(git diff-tree -r --name-only "$tree" "$now_tree" | tr '\n' ' ')" >&2

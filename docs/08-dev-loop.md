@@ -299,7 +299,9 @@ With other agents active, everything CPU-heavy goes through the queue (§0):
    `rb check-pack` on that commit's own copy of each touched pack, and lands exactly that commit
    only if HEAD has not moved (`git update-ref HEAD NEW OLD`). If HEAD or one of your files moved
    meanwhile, it says which and rechecks, up to 5 times. Others' staged or unstaged changes are
-   neither committed nor a reason to refuse (fixture: `tools/test-commit.sh`). Calibration changes: a full
+   neither committed nor a reason to refuse (fixture: `tools/test-commit.sh`). If HEAD moves
+   during the check only in files outside the build's inputs (anything but `crates/`, `data/`,
+   `Cargo.*`) and your files are as checked, the check holds and nothing is built again. Calibration changes: a full
    `tools/rbq run --with <files> -- validate --runs 48` first.
 
 Alone on the machine, the commands of §1–8 can be run directly as written.

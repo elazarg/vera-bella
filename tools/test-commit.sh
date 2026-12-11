@@ -81,15 +81,36 @@ grep -q "changed while being checked" "$t/err4" || fail "4: change not reported"
 [ "$(git show HEAD:crates/a.rs)" = 'pub fn a() { 2; }' ] || fail "4: committed contents not the last checked"
 [ "$(tail -1 "$t/log")" = "$(git rev-parse HEAD)" ] || fail "4: committed commit is not the one built"
 
-# 5. HEAD moved while the build waits: checked again on the new HEAD, the other commit kept
+# 5. HEAD moved while the build waits, in a file outside the build's inputs (docs): the check
+# holds, the candidate is rewritten on the new HEAD and not built again, the other commit kept
 setup
 echo 'pub fn a() { 5; }' >crates/a.rs; echo other >docs/d.md
 export FAKE_DURING_BUILD="cd $t/repo && git commit -qm other -- docs/d.md"
 tools/commit.sh -m "c5" crates/a.rs >/dev/null 2>"$t/err5" || fail "5: not committed"
-grep -q "HEAD moved" "$t/err5" || fail "5: HEAD move not reported"
+grep -q "the check holds" "$t/err5" || fail "5: HEAD move not reported"
 [ "$(git log --format=%s -3 | tr '\n' ' ')" = "c5 other init " ] || fail "5: history $(git log --format=%s -3 | tr '\n' ' ')"
 [ "$(git show HEAD:docs/d.md)" = other ] || fail "5: the other commit's file lost"
-[ "$(tail -1 "$t/log")" = "$(git rev-parse HEAD)" ] || fail "5: committed commit is not the one built"
+[ "$(wc -l <"$t/log")" = 1 ] || fail "5: built again after a docs-only move"
+[ "$(git show HEAD:crates/a.rs)" = 'pub fn a() { 5; }' ] || fail "5: committed contents"
+
+# 5b. HEAD moved in a build input (crates/): checked again on the new HEAD, the commit built
+setup
+echo 'pub fn a() { 5; }' >crates/a.rs; echo 'pub fn b() {}' >crates/b.rs
+export FAKE_DURING_BUILD="cd $t/repo && git add crates/b.rs && git commit -qm other -- crates/b.rs"
+tools/commit.sh -m "c5b" crates/a.rs >/dev/null 2>"$t/err5b" || fail "5b: not committed"
+grep -q "HEAD moved" "$t/err5b" || fail "5b: HEAD move not reported"
+[ "$(git log --format=%s -3 | tr '\n' ' ')" = "c5b other init " ] || fail "5b: history $(git log --format=%s -3 | tr '\n' ' ')"
+[ "$(wc -l <"$t/log")" = 2 ] || fail "5b: not built twice"
+[ "$(tail -1 "$t/log")" = "$(git rev-parse HEAD)" ] || fail "5b: committed commit is not the one built"
+
+# 5c. HEAD moved outside the build AND the file changed meanwhile: checked again
+setup
+echo 'pub fn a() { 5; }' >crates/a.rs; echo other >docs/d.md
+export FAKE_DURING_BUILD="cd $t/repo && git commit -qm other -- docs/d.md && echo 'pub fn a() { 6; }' >crates/a.rs"
+tools/commit.sh -m "c5c" crates/a.rs >/dev/null 2>"$t/err5c" || fail "5c: not committed"
+[ "$(wc -l <"$t/log")" = 2 ] || fail "5c: changed contents not built"
+[ "$(git show HEAD:crates/a.rs)" = 'pub fn a() { 6; }' ] || fail "5c: committed contents not the last checked"
+[ "$(tail -1 "$t/log")" = "$(git rev-parse HEAD)" ] || fail "5c: committed commit is not the one built"
 
 # 6. others' staged and unstaged changes are left alone; docs-only commits skip the build
 setup
