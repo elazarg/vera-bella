@@ -1076,3 +1076,29 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   for every pack, new ones included, as one command with a cost plan (`tools/panel
   heldout`; not run: the coordinator runs it at the end); the score as a history in one
   currency. Eleven agents in flight: A4, B4, D3, E9, E11, I5, J1, K4, N2, O1, T3.
+- **23:49, A4 stopped by the model's safeguards** (the second agent today, after F1): "API
+  Error: Opus 5.5's safeguards flagged this message ... Details: `[general_harms]`",
+  request id req_011ChvqMsEcQWdJpLHEEPUtE, with the instruction to pass it on to the user
+  and not to do the agent's work in the coordinator's place. Not retried, not reworded,
+  not taken over. What A4 left: one commit in HEAD (`35b4750`, docs/33 §9: the duels
+  read before any change); one candidate commit that it had built and not yet landed
+  (`3e1ce58` on parent `5a407a9`: 11 files in rb-core, rb-data, rb-doctrine tank.rs,
+  rb-effects armour.rs, the kernel's platform code and four packs' platform data), kept
+  from garbage collection under `refs/rb-agents/A4/commit-c` and NOT landed: it is
+  unreviewed; its scratch in ~/.cache/rb-agents/A4/ (59 MB) is kept. The working tree
+  holds none of A4's edits (checked file by file: A4's own files equal HEAD; the shared
+  platform files hold other agents' hunks only). No queue job of A4's is left. **Set
+  aside until the user says how to proceed**: the armour stream's open list (gunnery by
+  fire-control generation and crew, fire positions, the armour model reading a round's
+  speed, the two switch-ons decided after A3, elevation corrections, culmination for a
+  tank company, the La Fière and Kommerscheidt traces), with observer-called indirect
+  fire and Long Tan from F1. Findings that other agents address to A4 are collected in
+  their reports.
+- **Started 23:54: V5** the viewer for the end of the run: a new pack looks right from
+  its own data (a small `look` per platform, role, wall and ground kind, carried in the
+  replay; unknown things as neutral markers, never another era's model); the four new
+  packs drawn (Agincourt, Rorke's Drift, Haukila, Goose Green); the gallery for packs
+  not built in, each scenario labelled ready or work in progress; what happened as marks
+  on the timeline from T2's record and the unit states; the three big replays under
+  10 MB; the plan and cost of the final gallery. Eleven agents in flight: B4, D3, E9,
+  E11, I5, J1, K4, N2, O1, T3, V5.
