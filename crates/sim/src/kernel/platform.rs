@@ -14,32 +14,16 @@ pub struct PlatState {
     pub pending: Vec<(PersonId, Time, Option<(PlatformId, u8)>)>,
 }
 
-/// Range error of a tank gunner laying on a new target, 1 sd as a fraction of the range (no
-/// rangefinder: the commander's estimate and the sight's graticule). Grade T, fitted on
-/// drill-tank-gunnery (docs/14 §6.2): first-round hits of the 75 mm M61 at 1,000 m 35-50 %
-/// (docs/13 §2.4, D); the draft's 0.20 (eye estimation by untrained observers, 15-25 %) gave
-/// ~20 %. The KwK 40 and KwK 42 with the same error come out at ~50 % and ~65 % (out of sample).
-pub const RANGE_ERR_SD: f64 = 0.11;
-/// Range error left after each observed round (bracketing; FM 17-12 bracket drill: the second
-/// round after an observed miss roughly doubles the hit chance, docs/13 §2.4). Grade T, fitted
-/// on drill-tank-gunnery (second round after a miss at 1,200 m).
-pub const BRACKET_KEEP: f64 = 0.5;
-/// Error of the lead on a moving vehicle, as a share of the lead (1 sd; grade D, docs/21 §2).
-pub const LEAD_ERR: f64 = 0.3;
-/// Laying error once settled and while settling, mrad (1 sd per axis); it settles over the
-/// gun's laying time (95 % settled), and the first round waits for it. Grade T.
-pub const LAY_SETTLED_MRAD: f64 = 0.5;
-pub const LAY_START_MRAD: f64 = 3.0;
-/// Firing on the move multiplies the laying error (drafts fire_control.moving_dispersion_mult 4,
-/// grade D).
-pub const MOVING_MULT: f64 = 4.0;
+// Gun laying (range error, bracketing, lead, lay settling, on the move) and ammunition fires
+// (explosion, cook-off) are the vehicle's: rb-core `Gunnery` and `AmmoFire`, the pack's
+// `gunnery` and `ammo_fire` (docs/12 §7a). The 1944 figures and their grounds: range error 0.11
+// of range (grade T, fitted on drill-tank-gunnery, docs/14 §6.2: first-round hits of the 75 mm
+// M61 at 1,000 m 35-50 %, docs/13 §2.4; the KwK 40 and KwK 42 with the same error ~50 % and
+// ~65 %, out of sample); bracketing keeps 0.5 per observed round (FM 17-12; T); lead error 0.3
+// (D, docs/21 §2); lay 3 -> 0.5 mrad (T); on the move x4 (drafts moving_dispersion_mult, D);
+// explosion 0.3 of ammunition fires, cook-off after 90 s (D).
 /// Chance per second that a man still inside a burning vehicle is burned (grade T).
 pub const BURN_RATE_S: f64 = 0.03;
-/// A fire takes the vehicle (ammunition cooks off) after this long, s (grade D).
-pub const BURN_OUT_S: f64 = 90.0;
-/// Share of ammunition fires that explode at once (the draft's p_explode / p_fire, ~0.25-0.33;
-/// grade D).
-pub const AMMO_EXPLODE_P: f64 = 0.3;
 /// A vehicle is fine while an able enemy on foot is within this distance, m, or within
 /// `REFINE_HIT_S` of a hit on it (docs/14 §5).
 pub const REFINE_FOOT_M: f64 = 300.0;
@@ -284,7 +268,7 @@ impl Sim {
                 let mv = match &mt.armament { Armament::Gun { .. } => pl.mounts[m].loaded.or(round).map_or(700.0, |r| self.w.catalogue.round(r).muzzle_v.v()), Armament::Mg { weapon, .. } => self.w.catalogue.weapon(*weapon).muzzle_v.v() };
                 let tof = tpl.pos.dist(muzzle.xy()) / (0.9 * mv.max(100.0));
                 let mut r = self.rng(&[tag::PLATFORM, 0x1EAD, pid.0 as u64, m as u64, (pl.mounts[m].laid_since * 10.0) as u64]);
-                tpl.pos + vel * (tof * r.gauss(0.0, LEAD_ERR))
+                tpl.pos + vel * (tof * r.gauss(0.0, ty.gunnery.lead_err.v()))
             }
             _ => aim2,
         };
@@ -309,7 +293,7 @@ impl Sim {
         let lay_s = match &mt.armament { Armament::Gun { lay_s, .. } => lay_s.v(), Armament::Mg { .. } => 1.0 };
         if ms.laid_on != Some(at) {
             let mut r = self.rng(&[tag::PLATFORM, 0x1A7, self.w.tick, pid.0 as u64, m as u64]);
-            let err = r.gauss(0.0, if is_gun { RANGE_ERR_SD } else { RANGE_ERR_SD * 0.5 });
+            let err = r.gauss(0.0, if is_gun { ty.gunnery.range_err_sd.v() } else { ty.gunnery.range_err_sd.v() * 0.5 });
             let msm = &mut self.w.platform_mut(pid).mounts[m];
             msm.laid_on = Some(at); msm.laid_since = t; msm.range_err = err; msm.shots_at_target = 0;
             if is_gun { return self.refuse(who, "laying") }
@@ -355,7 +339,8 @@ impl Sim {
         // hurt hands or under fire.
         let since = t - ms.laid_since;
         let moving = pl.speed.abs() > 0.5;
-        let sd = (LAY_SETTLED_MRAD + (LAY_START_MRAD - LAY_SETTLED_MRAD) * (-3.0 * since / lay_s.max(0.1)).exp()) * if moving { MOVING_MULT } else { 1.0 }
+        let gy = &ty.gunnery;
+        let sd = (gy.lay_settled_mrad.v() + (gy.lay_start_mrad.v() - gy.lay_settled_mrad.v()) * (-3.0 * since / lay_s.max(0.1)).exp()) * if moving { gy.moving_mult.v() } else { 1.0 }
             / handling * (1.0 + 0.5 * opp.nerve.suppression.min(4.0));
         let range_est = range * (1.0 + ms.range_err).max(0.3);
         let aim = aim2.with_z(self.w.ground_at(aim2) + h);
@@ -370,7 +355,7 @@ impl Sim {
             let pm = self.w.platform_mut(pid);
             pm.last_fired = t;
             let msm = &mut pm.mounts[m];
-            msm.range_err *= BRACKET_KEEP;
+            msm.range_err *= ty.gunnery.bracket_keep.v();
             msm.shots_at_target += 1;
             match &mt.armament {
                 Armament::Gun { load_s, .. } => {
@@ -491,7 +476,7 @@ impl Sim {
         for n in notes { self.w.log.push(Event::PlatformState { t, platform: pid, what: n }); }
         if fire && ty.components[c].kind == ComponentKind::Ammo {
             let mut r = self.rng(&[tag::PLATFORM, 0xA770, pid.0 as u64, self.w.tick]);
-            if r.chance(AMMO_EXPLODE_P) { self.catastrophe(pid, &mut r); }
+            if r.chance(ty.ammo_fire.explode_p.v()) { self.catastrophe(pid, &mut r); }
         }
     }
 
@@ -607,7 +592,7 @@ impl Sim {
                         self.models.body.apply_hit(&mut self.w, &hit, &mut r);
                     }
                 }
-                if t - since > BURN_OUT_S && !self.w.platforms[i].destroyed { self.catastrophe(pid, &mut r); }
+                if t - since > self.w.catalogue.platform(self.w.platforms[i].ty).ammo_fire.cook_off_s.v() && !self.w.platforms[i].destroyed { self.catastrophe(pid, &mut r); }
             }
             let pl = &self.w.platforms[i];
             let ty = self.w.catalogue.platform(pl.ty);

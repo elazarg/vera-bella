@@ -215,6 +215,8 @@ name = "Centurion Sho't Kal"
 class = "tank"
 grade = "C"
 source = "[Dunstan] Centurion (NV 68) and Golan 1973 (Campaign 118); [WP] Centurion (tank), Sho't: dimensions, armour, mobility (C); positions of seats, mounts and components D, scaled from drawings"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "D", source = "1944 figures carried over, unknown for the Sho't Kal: the gunner's periscopic and telescopic sights with ranging graticules, range by the commander's estimate and bracketing (IDF practice of long-range fire after 1967; whether a ranging gun or rangefinder was fitted not established); gun stabiliser of the Centurion not used on the move in IDF practice (unchecked). Valley follow-up" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "1944 figures carried over: the 105 mm L7 rounds have brass cases, most stowed in the hull below the turret ring (Dunstan, Centurion Universal Tank 1943-2003, 2003; effect on fires not quantified). Valley follow-up" }
 hull = { length_m = 7.6, width_m = 3.38, height_m = 1.65, clearance_m = 0.51 }
 turret = { length_m = 3.0, width_m = 2.7, height_m = 0.85, ring_x_m = 0.6 }
 mobility = { road_mps = 12.0, cross_mps = 6.5, reverse_mps = 3.0, turn_deg_s = 16, turret_deg_s = 24, max_slope_deg = 31, accel_mps2 = 0.7, mass_t = 51.8, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.8, fuel = { capacity_l = 1037, road_l_km = 2.6, cross_l_km = 4.5, idle_l_h = 12 } }
@@ -274,6 +276,8 @@ name = "T-55"
 class = "tank"
 grade = "C"
 source = "[Zaloga] T-54/55 (NV 102); [WP] T-54/T-55: dimensions, armour, mobility, sights (C); positions D scaled from drawings"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "D", source = "1944 figures carried over: T-55 has a telescopic sight with a stadiametric ranging scale (TSh2B-32P), no rangefinder, and a two-plane stabiliser (STP-2 Tsyklon); range error and on-the-move factor not quantified. Valley follow-up" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "1944 figures carried over: steel-cased rounds stowed in the hull, many in the forward fuel-tank racks and around the turret floor, prone to catastrophic fires (Zaloga, T-54 and T-55 Main Battle Tanks 1944-2004, 2004, qualitative). Valley follow-up" }
 hull = { length_m = 6.2, width_m = 3.27, height_m = 1.40, clearance_m = 0.425 }
 turret = { length_m = 2.3, width_m = 2.2, height_m = 0.55, ring_x_m = 0.75 }
 mobility = { road_mps = 13.9, cross_mps = 7.0, reverse_mps = 2.2, turn_deg_s = 20, turret_deg_s = 20, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 36.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.6, fuel = { capacity_l = 960, road_l_km = 1.9, cross_l_km = 3.2, idle_l_h = 10 } }
@@ -329,6 +333,8 @@ name = "T-62"
 class = "tank"
 grade = "C"
 source = "[Zaloga] T-62 (NV 108); [WP] T-62: dimensions, armour, mobility, sights, loading (C); positions D"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "D", source = "1944 figures carried over: T-62 has a telescopic sight with a stadiametric ranging scale (TSh2B-41), no rangefinder, and a two-plane stabiliser (STP-2 Meteor); range error and on-the-move factor not quantified. Valley follow-up" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "1944 figures carried over: steel-cased rounds stowed in the hull, many in the forward fuel-tank racks and around the turret floor, prone to catastrophic fires (Zaloga, T-54 and T-55 Main Battle Tanks 1944-2004, 2004, qualitative). Valley follow-up" }
 hull = { length_m = 6.63, width_m = 3.30, height_m = 1.40, clearance_m = 0.43 }
 turret = { length_m = 2.45, width_m = 2.35, height_m = 0.57, ring_x_m = 0.6 }
 mobility = { road_mps = 13.9, cross_mps = 7.0, reverse_mps = 2.2, turn_deg_s = 20, turret_deg_s = 20, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 37.5, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.6, fuel = { capacity_l = 960, road_l_km = 2.0, cross_l_km = 3.3, idle_l_h = 10 } }
@@ -384,6 +390,8 @@ name = "BMP-1"
 class = "half_track"
 grade = "C"
 source = "[Zaloga] BMP (NV 12); [WP] BMP-1: dimensions, armour, mobility, armament (C); positions D"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "D", source = "1944 figures carried over: BMP-1 1PN22M1 day/night sight with a stadiametric scale, 73 mm 2A28 unstabilised; not quantified. Valley follow-up" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "1944 figures carried over, not checked for the BMP-1. Valley follow-up" }
 hull = { length_m = 6.74, width_m = 2.94, height_m = 1.36, clearance_m = 0.39 }
 turret = { length_m = 1.5, width_m = 1.5, height_m = 0.32, ring_x_m = 0.3 }
 mobility = { road_mps = 18.0, cross_mps = 9.0, reverse_mps = 3.0, turn_deg_s = 30, turret_deg_s = 30, max_slope_deg = 30, accel_mps2 = 1.2, mass_t = 13.3, moving_db = 108, idle_db = 92, breach = { hedge = 12.0 }, push_wall_m2 = 0.2, fuel = { capacity_l = 462, road_l_km = 0.8, cross_l_km = 1.5, idle_l_h = 6 } }

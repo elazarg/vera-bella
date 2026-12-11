@@ -96,7 +96,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
     for t in entries(pack, "platform")? {
         let name = read::string(t, "name", "platform")?;
         let ctx = format!("platform {name:?}");
-        read::only(t, &["name", "class", "hull", "turret", "mobility", "plates", "components", "slots", "mounts", "gun", "grade", "source"], &ctx)?;
+        read::only(t, &["name", "class", "hull", "turret", "mobility", "plates", "components", "slots", "mounts", "gun", "gunnery", "ammo_fire", "grade", "source"], &ctx)?;
         let pv = Prov::of(t, &ctx)?;
         let class = PlatformClass::from_name(read::string(t, "class", &ctx)?).ok_or_else(|| Error(format!("{ctx}.class: tank, assault_gun, tank_destroyer, half_track, truck or gun")))?;
         let h = sub(t, "hull", &ctx)?;
@@ -239,7 +239,37 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
                 Some(spec)
             }
         };
-        cat.platforms.push(PlatformType { name, class, hull, turret, plates, components, slots, mounts, mobility, placeholder: pv.grade == Grade::T, gun });
+        // Gun laying and ammunition fires (docs/12 §7a): `gunnery = { range_err_sd, bracket_keep,
+        // lead_err, lay_start_mrad, lay_settled_mrad, moving_mult, grade, source }`,
+        // `ammo_fire = { explode_p, cook_off_s, grade, source }`; absent, the 1944 figures.
+        let gunnery = match t.get("gunnery") {
+            None => Gunnery::default(),
+            Some(_) => {
+                let f = sub(t, "gunnery", &ctx)?;
+                let gc = format!("{ctx}.gunnery");
+                read::only(f, &["range_err_sd", "bracket_keep", "lead_err", "lay_start_mrad", "lay_settled_mrad", "moving_mult", "grade", "source"], &gc)?;
+                let gp = Prov::of(f, &gc)?;
+                let g = Gunnery { range_err_sd: gp.p(f, "range_err_sd", "fraction of range", &gc)?, bracket_keep: gp.p(f, "bracket_keep", "1", &gc)?, lead_err: gp.p(f, "lead_err", "fraction of lead", &gc)?,
+                    lay_start_mrad: gp.p(f, "lay_start_mrad", "mrad", &gc)?, lay_settled_mrad: gp.p(f, "lay_settled_mrad", "mrad", &gc)?, moving_mult: gp.p(f, "moving_mult", "1", &gc)? };
+                if g.range_err_sd.v() < 0.0 || !(0.0..=1.0).contains(&g.bracket_keep.v()) || g.lead_err.v() < 0.0 || g.lay_settled_mrad.v() < 0.0 || g.lay_start_mrad.v() < g.lay_settled_mrad.v() || g.moving_mult.v() < 1.0 {
+                    return err(format!("{gc}: range_err_sd, lead_err >= 0; bracket_keep in 0..1; lay_start_mrad >= lay_settled_mrad >= 0; moving_mult >= 1"))
+                }
+                g
+            }
+        };
+        let ammo_fire = match t.get("ammo_fire") {
+            None => AmmoFire::default(),
+            Some(_) => {
+                let f = sub(t, "ammo_fire", &ctx)?;
+                let ac = format!("{ctx}.ammo_fire");
+                read::only(f, &["explode_p", "cook_off_s", "grade", "source"], &ac)?;
+                let ap = Prov::of(f, &ac)?;
+                let a = AmmoFire { explode_p: ap.p(f, "explode_p", "probability", &ac)?, cook_off_s: ap.p(f, "cook_off_s", "s", &ac)? };
+                if !(0.0..=1.0).contains(&a.explode_p.v()) || a.cook_off_s.v() <= 0.0 { return err(format!("{ac}: explode_p in 0..1, cook_off_s > 0")) }
+                a
+            }
+        };
+        cat.platforms.push(PlatformType { name, class, hull, turret, plates, components, slots, mounts, mobility, placeholder: pv.grade == Grade::T, gun, gunnery, ammo_fire });
     }
     Ok(())
 }

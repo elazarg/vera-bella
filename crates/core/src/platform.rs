@@ -204,6 +204,35 @@ pub fn vehicle_going_mps(ty: &PlatformType, g: &crate::terrain::Going) -> f64 {
     v * g.ground / (1.0 + 0.5 * g.brush)
 }
 
+/// How a vehicle's (or gun's) crew lays its guns with the sights it has (docs/12 §7a): the
+/// range error of a gunner laying on a new target (1 sd, a fraction of the range; machine-gun
+/// mounts half of it), the share of it left after each observed round (bracketing), the error of
+/// the lead on a moving target (1 sd, a share of the lead), the laying error at the start of a
+/// lay and once settled (1 sd per axis, mrad; it settles over the mount's `lay_s`), and its
+/// factor when firing on the move. A stadiametric sight, a coincidence or laser rangefinder, a
+/// stabiliser each change these. Pack key `gunnery`; absent, the 1944 figures (`Default`).
+#[derive(Clone, Copy, Debug)]
+pub struct Gunnery { pub range_err_sd: Param, pub bracket_keep: Param, pub lead_err: Param, pub lay_start_mrad: Param, pub lay_settled_mrad: Param, pub moving_mult: Param }
+impl Default for Gunnery {
+    fn default() -> Gunnery {
+        let p = |v: f64, unit: &'static str| Param::new(v, unit, crate::data::Grade::T, "1944 figure (rb-sim platform, fitted on drill-tank-gunnery; docs/13 §2.4)");
+        Gunnery { range_err_sd: p(0.11, "fraction of range"), bracket_keep: p(0.5, "1"), lead_err: p(0.3, "fraction of lead"), lay_start_mrad: p(3.0, "mrad"), lay_settled_mrad: p(0.5, "mrad"), moving_mult: p(4.0, "1") }
+    }
+}
+
+/// What a fire in the vehicle's ammunition does (docs/12 §7a): the chance that an ammunition
+/// fire explodes at once (catastrophic), and the time after which a fire takes the vehicle
+/// (the ammunition cooks off), s. Stowage (wet, armoured bins, below the turret ring) and
+/// propellant change both. Pack key `ammo_fire`; absent, the 1944 figures.
+#[derive(Clone, Copy, Debug)]
+pub struct AmmoFire { pub explode_p: Param, pub cook_off_s: Param }
+impl Default for AmmoFire {
+    fn default() -> AmmoFire {
+        let p = |v: f64, unit: &'static str| Param::new(v, unit, crate::data::Grade::D, "1944 figure (rb-sim platform; the draft's p_explode / p_fire ~0.25-0.33)");
+        AmmoFire { explode_p: p(0.3, "probability"), cook_off_s: p(90.0, "s") }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct PlatformType {
     pub name: &'static str,
@@ -219,6 +248,9 @@ pub struct PlatformType {
     pub placeholder: bool,
     /// A towed gun served by a detachment on foot (docs/21): None for vehicles and crewless guns.
     pub gun: Option<GunSpec>,
+    /// How its guns are laid (sights, rangefinding) and what an ammunition fire does.
+    pub gunnery: Gunnery,
+    pub ammo_fire: AmmoFire,
 }
 
 /// A towed gun served by its detachment on foot (docs/21-anti-tank-guns.md): its men are not

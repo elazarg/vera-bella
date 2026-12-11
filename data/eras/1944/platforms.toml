@@ -241,6 +241,8 @@ name = "M4A3(75)W"
 class = "tank"
 grade = "D"
 source = "drafts/platforms.toml m4a3_75w (hunnicutt, tm9_759; positions D scaled from drawings)"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 5.88, width_m = 2.62, height_m = 1.48, clearance_m = 0.40 }
 turret = { length_m = 2.3, width_m = 1.9, height_m = 0.85, ring_x_m = 0.35 }
 mobility = { road_mps = 11.7, cross_mps = 5.6, reverse_mps = 2.5, turn_deg_s = 20, turret_deg_s = 24, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 31.6, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.5, fuel = { capacity_l = 636, road_l_km = 4.0, cross_l_km = 6.5, idle_l_h = 10 } }
@@ -291,6 +293,8 @@ name = "Pz.Kpfw. IV Ausf. H"
 class = "tank"
 grade = "D"
 source = "drafts/platforms.toml pz4_h (doyle_jentz_p4; positions D scaled from drawings); Schuerzen (5 mm spaced skirts) left out"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 5.89, width_m = 2.88, height_m = 1.25, clearance_m = 0.45 }
 turret = { length_m = 2.05, width_m = 1.9, height_m = 0.85, ring_x_m = 0.10 }
 mobility = { road_mps = 10.6, cross_mps = 5.6, reverse_mps = 2.0, turn_deg_s = 18, turret_deg_s = 18, max_slope_deg = 30, accel_mps2 = 0.7, mass_t = 25.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.4, fuel = { capacity_l = 470, road_l_km = 2.2, cross_l_km = 3.6, idle_l_h = 7 } }
@@ -343,6 +347,8 @@ name = "M4A3(76)W"
 class = "tank"
 grade = "D"
 source = "drafts/platforms.toml m4a3_76w (hunnicutt, zaloga_at); T23 turret plates D (cast, 0-40 deg); positions as the 75W"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 5.88, width_m = 2.62, height_m = 1.48, clearance_m = 0.40 }
 turret = { length_m = 2.4, width_m = 2.0, height_m = 0.9, ring_x_m = 0.35 }
 mobility = { road_mps = 11.7, cross_mps = 5.6, reverse_mps = 2.5, turn_deg_s = 20, turret_deg_s = 24, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 32.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.5, fuel = { capacity_l = 636, road_l_km = 4.0, cross_l_km = 6.5, idle_l_h = 10 } }
@@ -398,6 +404,8 @@ name = "Pz.Kpfw. V Panther Ausf. A"
 class = "tank"
 grade = "D"
 source = "drafts/platforms.toml panther_a (jentz_panther; plates A, positions D scaled from drawings); turret traverse D (power traverse 24 deg/s at full engine speed, ~6 at idle: 10 taken as a fighting mean, docs/13 §2.5)"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 6.87, width_m = 3.27, height_m = 1.40, clearance_m = 0.50 }
 turret = { length_m = 2.5, width_m = 2.1, height_m = 0.85, ring_x_m = 0.20 }
 mobility = { road_mps = 12.8, cross_mps = 6.7, reverse_mps = 1.2, turn_deg_s = 15, turret_deg_s = 10, max_slope_deg = 35, accel_mps2 = 0.7, mass_t = 44.8, moving_db = 114, idle_db = 96, breach = { hedge = 8.0 }, push_wall_m2 = 0.7, fuel = { capacity_l = 730, road_l_km = 3.65, cross_l_km = 7.3, idle_l_h = 15 } }
@@ -452,6 +460,8 @@ name = "Pz.Kpfw. V Panther Ausf. G"
 class = "tank"
 grade = "D"
 source = "drafts/platforms.toml panther_a variant note (jentz_panther: G hull sides 50 at 30, nose 50, 82 rounds); else as the Ausf. A"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 6.87, width_m = 3.27, height_m = 1.40, clearance_m = 0.50 }
 turret = { length_m = 2.5, width_m = 2.1, height_m = 0.85, ring_x_m = 0.20 }
 mobility = { road_mps = 12.8, cross_mps = 6.7, reverse_mps = 1.2, turn_deg_s = 15, turret_deg_s = 10, max_slope_deg = 35, accel_mps2 = 0.7, mass_t = 45.5, moving_db = 114, idle_db = 96, breach = { hedge = 8.0 }, push_wall_m2 = 0.7, fuel = { capacity_l = 730, road_l_km = 3.65, cross_l_km = 7.3, idle_l_h = 15 } }
@@ -509,6 +519,8 @@ name = "StuG III Ausf. G"
 class = "assault_gun"
 grade = "D"
 source = "drafts/platforms.toml stug3_g (spielberger_stug; plates A, positions D); hull slew 15 deg/s D"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 5.40, width_m = 2.95, height_m = 1.60, clearance_m = 0.40 }
 mobility = { road_mps = 11.1, cross_mps = 5.6, reverse_mps = 2.0, turn_deg_s = 15, turret_deg_s = 0, max_slope_deg = 30, accel_mps2 = 0.7, mass_t = 23.9, moving_db = 110, idle_db = 93, breach = { hedge = 10.0 }, push_wall_m2 = 0.4, fuel = { capacity_l = 310, road_l_km = 2.0, cross_l_km = 3.3, idle_l_h = 7 } }
 plates = [
@@ -560,6 +572,8 @@ name = "10.5 cm leFH 18"
 class = "gun"
 grade = "D"
 source = "leFH 18 dimensions as commonly quoted; 'plates' a stand-in for the gun's steel (see the note above)"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 6.0, width_m = 2.0, height_m = 1.2, clearance_m = 0.3 }
 mobility = { road_mps = 0.0, cross_mps = 0.0, reverse_mps = 0.0, turn_deg_s = 0, turret_deg_s = 0, max_slope_deg = 0, accel_mps2 = 0.0, mass_t = 2.0, moving_db = 0, idle_db = 0 }
 plates = [
@@ -715,6 +729,8 @@ name = "7.5 cm Pak 40"
 class = "gun"
 grade = "B"
 source = "en.wikipedia.org/wiki/7.5_cm_Pak_40 (mass, height, traverse, crew, rate); posts, box and components D (docs/21 §1)"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 1.2, width_m = 2.0, height_m = 0.95, clearance_m = 0.25 }
 mobility = { road_mps = 0.0, cross_mps = 0.0, reverse_mps = 0.0, turn_deg_s = 0, turret_deg_s = 0, max_slope_deg = 0, accel_mps2 = 0.0, mass_t = 1.425, moving_db = 0, idle_db = 0 }
 plates = [
@@ -753,6 +769,8 @@ name = "57 mm Gun M1"
 class = "gun"
 grade = "B"
 source = "en.wikipedia.org/wiki/Ordnance_QF_6-pounder (mass, traverse, rate, crew, no HE in June 1944); posts, box and components D (docs/21 §1)"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 1.1, width_m = 1.9, height_m = 0.95, clearance_m = 0.3 }
 mobility = { road_mps = 0.0, cross_mps = 0.0, reverse_mps = 0.0, turn_deg_s = 0, turret_deg_s = 0, max_slope_deg = 0, accel_mps2 = 0.0, mass_t = 1.215, moving_db = 0, idle_db = 0 }
 plates = [
@@ -791,6 +809,8 @@ name = "3-inch Gun M5"
 class = "gun"
 grade = "B"
 source = "en.wikipedia.org/wiki/3-inch_gun_M5 (mass, traverse, crew, rate, MV, M62 table as the pack's 76 mm M62); posts, box, components D (docs/21 §1)"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 1.4, width_m = 2.2, height_m = 1.1, clearance_m = 0.3 }
 mobility = { road_mps = 0.0, cross_mps = 0.0, reverse_mps = 0.0, turn_deg_s = 0, turret_deg_s = 0, max_slope_deg = 0, accel_mps2 = 0.0, mass_t = 2.21, moving_db = 0, idle_db = 0 }
 plates = [
@@ -838,6 +858,8 @@ name = "Renault R35 (f)"
 class = "tank"
 grade = "C"
 source = "en.wikipedia.org/wiki/Renault_R35 (mass, size, speeds, crew, gun); plate split by face recalled D; positions D"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 4.02, width_m = 1.87, height_m = 1.05, clearance_m = 0.35 }
 turret = { length_m = 1.35, width_m = 1.3, height_m = 0.73, ring_x_m = 0.2 }
 mobility = { road_mps = 5.6, cross_mps = 3.0, reverse_mps = 1.5, turn_deg_s = 20, turret_deg_s = 12, max_slope_deg = 30, accel_mps2 = 0.5, mass_t = 10.6, moving_db = 104, idle_db = 88, breach = { hedge = 15.0 }, fuel = { capacity_l = 166, road_l_km = 1.2, cross_l_km = 2.0, idle_l_h = 4 } }
@@ -878,6 +900,8 @@ name = "Hotchkiss H39 (f)"
 class = "tank"
 grade = "C"
 source = "en.wikipedia.org/wiki/Hotchkiss_H35 (mass, size, road speed, armour 45 mm, crew, SA 38); cross-country speed and positions D"
+gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
+ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 4.22, width_m = 1.95, height_m = 1.07, clearance_m = 0.35 }
 turret = { length_m = 1.35, width_m = 1.3, height_m = 0.73, ring_x_m = 0.1 }
 mobility = { road_mps = 10.1, cross_mps = 4.5, reverse_mps = 1.5, turn_deg_s = 20, turret_deg_s = 12, max_slope_deg = 30, accel_mps2 = 0.6, mass_t = 12.1, moving_db = 106, idle_db = 90, breach = { hedge = 15.0 }, fuel = { capacity_l = 207, road_l_km = 1.6, cross_l_km = 2.6, idle_l_h = 5 } }
