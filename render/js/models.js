@@ -4,9 +4,8 @@
 //          running gear (wheels turn with the distance run; track links scroll, meshVS / meshFS)
 //   turret (turret frame: from the ring on the hull roof, turned with the turret)
 //   gun    (gun frame: from the mount, x along the bore; recoils)
-// Types: Sherman M4A3(75)W and (76)W, Pz.Kpfw. IV Ausf. H, Panther Ausf. A / G, StuG III Ausf. G;
-// anything else is a plain armoured box inside its boxes. Shapes follow the vehicles' drawings
-// at the replay's dimensions; all geometry is generated here (no external models or textures).
+// Vehicle types with custom models include the Sherman, Pz.Kpfw. IV, Panther, StuG III,
+// Centurion, T-55 and T-62. The geometry is generated from replay dimensions and visual presets.
 import { MeshBuilder, Rx, Ry, Rz, T, add, freeVAO, meshVAO, mul34 } from './mesh.js';
 import { h2 } from './math.js';
 import { buildGunModel } from './atguns.js';
@@ -120,7 +119,7 @@ function runningGear(mb, G, sd) {
 // Shape helpers
 // A ring (counter-clockwise from above) of a hull or casemate at height z: front xf, rear xr,
 // half width w, corners chamfered by c.
-const ring = (z, xf, xr, w, c = 0.03) => [[xf, -w + c], [xf, w - c], [xf - c, w], [xr + c, w], [xr, w - c], [xr, -w + c], [xr + c, -w], [xf - c, -w]].map(p => [p[0], p[1], z]);
+const ring = (z, xf, xr, w, c = 0.03, rear = c) => [[xf, -w + c], [xf, w - c], [xf - c, w], [xr + rear, w], [xr, w - rear], [xr, -w + rear], [xr + rear, -w], [xf - c, -w]].map(p => [p[0], p[1], z]);
 // Bevelled block whose front, rear and half width vary with height: F(z) -> [xf, xr, w].
 function block(mb, z0, z1, F, col, b = 0.025, { top = true, bottom = true, topCol = col } = {}) {
   const r = (z, i) => { const [xf, xr, w] = F(z); return ring(z, xf - i, xr + i, w - i, 0.03); };
@@ -146,6 +145,10 @@ function gunTube(mb, G) {
   mb.mat(0); const L = G.len;
   mb.tube([-0.15, 0, 0], [0.35, 0, 0], G.r * 1.75, G.r * 1.6, 14, P9, { cap0: false });
   mb.tube([0.35, 0, 0], [L, 0, 0], G.r * 1.3, G.r, 14, P9, { cap1: false });
+  if (G.collar) {
+    const x = L * G.collar;
+    mb.tube([x - 0.20, 0, 0], [x + 0.20, 0, 0], G.r * 1.72, G.r * 1.59, 14, P8);
+  }
   if (G.brake === 'double') { // two-baffle muzzle brake
     mb.tube([L - 0.02, 0, 0], [L + 0.4, 0, 0], G.r * 1.7, G.r * 1.7, 14, P8, { rings: [[0, G.r * 1.45], [0.05, G.r * 1.8], [0.4, G.r * 1.8], [0.45, G.r * 1.45], [0.55, G.r * 1.45], [0.6, G.r * 1.8], [0.95, G.r * 1.8], [1, G.r * 1.55]] });
     mb.mat(1); mb.disc(0, 0, 0, 0, 3, 1, DARK);
@@ -421,6 +424,67 @@ function stug(H, v, k, cross) {
   return { gunAt: [gunAt[0] + 0.45, gunAt[1], gunAt[2]], gun: { len: 2.55, r: 0.045, brake: 'double' }, hz, hullZ: Tz, casemate: true };
 }
 
+// Postwar tank silhouettes. The side panels, curved turret and deck details are visual geometry.
+function postwarTank(H, Tu, v, k, S) {
+  const halfLength = S.L / 2, halfWidth = S.W / 2, { n, r } = S.wheels;
+  const { length_m: turretLength, width_m: turretWidth, height_m: turretHeight } = v.turret;
+  const centurion = S.kind === 'centurion';
+  const wheels = Array.from({ length: n }, (_, i) => ({ x: S.L * (0.33 - 0.66 * i / (n - 1)), r }));
+  const gear = {
+    th: 0.05, tw: S.tw, y0: halfWidth - S.tw - 0.035, style: 'disc', wheels,
+    spr: { x: halfLength - 0.43, z: S.f * 0.54, r: r * 0.78, teeth: 13 },
+    idl: { x: -halfLength + 0.43, z: S.f * 0.53, r: r * 0.81 },
+  };
+  for (const side of [-1, 1]) runningGear(H, gear, side);
+  paint(H);
+  H.loft(S.lower.map(row => ring(...row)), P8).loft(S.upper.map(row => ring(...row)), P1);
+  for (const side of [-1, 1]) {
+    const y = side * (halfWidth - S.tw * 0.5), skirt = side * (halfWidth - 0.04);
+    paint(H);
+    H.box(-halfLength + 0.25, halfLength - 0.28, y - S.tw / 2, y + S.tw / 2, S.f - 0.03, S.f + 0.04, P8, 0.02);
+    if (centurion) for (let i = 0; i < 4; i++) {
+      const x = S.L * (-0.42 + i * 0.21);
+      H.box(x, x + S.L * 0.20, skirt - 0.025, skirt + 0.025, S.f - 0.44, S.f + 0.02, P9, 0.01);
+    }
+    headlight(H, S.L * 0.36, side * halfWidth * 0.82, S.f + 0.13);
+  }
+  H.mat(1);
+  for (let i = 0; i < 8; i++) {
+    const x = -S.L * (0.40 - i * 0.018);
+    H.box(x - 0.023, x + 0.023, -halfWidth * 0.43, halfWidth * 0.43, S.T, S.T + 0.028, DARK);
+  }
+  stowage(H, k, -S.L * 0.40, -S.L * 0.26, halfWidth * 0.46, halfWidth * 0.68, S.T, centurion);
+
+  paint(Tu, 1);
+  const rows = S.tur.map(([z, front, , , width, , rear]) => [
+    z * turretHeight, front * turretLength / 2, -rear * turretLength / 2, width * turretWidth / 2,
+  ]);
+  castBody(Tu, rows, P1, centurion ? [2.7, 3.8] : [2, 2.2], 24);
+  const gunAt = (v.mounts || []).find(m => m[3] === 'gun')?.[2] || [turretLength * 0.48, 0, turretHeight * 0.46];
+  const [gx, gy, gz] = gunAt;
+  if (centurion) {
+    Tu.box(gx - 0.36, gx + 0.06, gy - 0.42, gy + 0.42, gz - 0.22, gz + 0.22, P9, 0.06);
+    paint(Tu);
+    Tu.box(-turretLength * 0.52, -turretLength * 0.32, -turretWidth * 0.42, turretWidth * 0.42, turretHeight * 0.54, turretHeight * 0.76, P8, 0.025);
+  } else {
+    Tu.ellipsoid([gx - 0.12, gy, gz], 0.17, 0.27, 0.18, 16, 6, P9);
+  }
+
+  const hz = {};
+  (v.slots || []).forEach(([role, part, [x, y], hatch], slot) => {
+    if (!hatch) return;
+    const turret = part === 'Turret', mesh = turret ? Tu : H, z = turret ? turretHeight : S.T;
+    const lift = role === 'commander' ? 0.13 : 0.035;
+    paint(mesh);
+    mesh.tube([x, y, z - 0.05], [x, y, z + lift], 0.29, 0.27, 16, P9);
+    hz[slot] = z + lift;
+  });
+  periscope(Tu, -turretLength * 0.15, -turretWidth * 0.22, turretHeight);
+  Tu.mat(1);
+  Tu.tube([-turretLength * 0.29, turretWidth * 0.20, turretHeight * 0.89], [-turretLength * 0.34, turretWidth * 0.24, turretHeight + 0.93], 0.015, 0.006, 5, DARK);
+  return { gunAt, gun: S.gun, hz, hullZ: S.T, casemate: false };
+}
+
 // Any other type: bevelled boxes with tracks and wheels inside the replay's boxes.
 function generic(H, Tu, v, k) {
   const L = v.hull.length_m, W = v.hull.width_m, c = v.hull.clearance_m, Tz = c + v.hull.height_m, hl = L / 2, hw = W / 2;
@@ -477,6 +541,7 @@ function buildModel(v, k, S) {
   else if (S.kind === 'panther') info = panther(H, Tu, v, k, ger);
   else if (S.kind === 'stug') info = stug(H, v, k, ger);
   else if (S.kind === 'atgun') info = buildGunModel(H, v); // towed gun: upper carriage (js/atguns.js)
+  else if (v.turret && ['centurion', 't55', 't62'].includes(S.kind)) info = postwarTank(H, Tu, v, k, S);
   else info = generic(H, Tu, v, k);
   gunTube(Gn, info.gun);
   const o = { ...info, hull: meshVAO(H.data()), turret: Tu.count ? meshVAO(Tu.data()) : null, gunMesh: meshVAO(Gn.data()) };

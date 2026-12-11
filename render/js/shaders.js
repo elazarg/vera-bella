@@ -50,7 +50,7 @@ precision highp float;
 in vec3 v_w; in vec3 v_n; in float v_ao; out vec4 o;
 uniform sampler2D u_alb; uniform sampler2D u_veg; uniform vec2 u_size; uniform vec2 u_vegN; uniform float u_cell;
 uniform vec3 u_sun; uniform vec3 u_sunCol; uniform vec3 u_amb; uniform float u_snow; uniform float u_zEx; uniform vec3 u_soil;
-uniform vec4 u_flash;
+uniform vec4 u_flash; uniform vec4 u_rock;
 ${AIDS_GLSL}
 // scene.js: material map [worn track, field, forest floor, mud], crater map (time, offset, radius),
 // replay time, season (0 summer, 1 autumn, 2 winter, 3 snow)
@@ -90,6 +90,19 @@ void main(){
   // ---- ground materials close up (they fade to the albedo with distance)
   vec4 mt = texture(u_mat, uv); float wear = mt.r, field = mt.g, wood = mt.b, mud = mt.a;
   float det1 = 1.0 - smoothstep(0.06, 0.35, fw), det2 = 1.0 - smoothstep(0.03, 0.12, fw);
+  // Angular stones in dry scree, shaded into the albedo as they resolve.
+  if (u_rock.a > 0.5 && det1 > 0.0) {
+    vec2 grid = wp * 1.7, cell = floor(grid);
+    vec2 center = 0.3 + 0.4 * vec2(hsh(cell + 3.2), hsh(cell + 9.7));
+    vec2 d = fract(grid) - center;
+    float shape = max(dot(abs(d), vec2(0.75, 1.0)), abs(d.x - 0.32*d.y));
+    float seed = hsh(cell + 19.1), edge = 0.045 + fw * 0.3;
+    float radius = 0.075 + seed * 0.15;
+    float stone = 1.0 - smoothstep(radius - edge, radius, shape);
+    float patches = smoothstep(0.37, 0.72, vn(wp * 0.16));
+    float light = clamp(0.92 + dot(d, normalize(u_sun.xy)) * 1.6, 0.58, 1.24);
+    alb = mix(alb, u_rock.rgb * light, stone * patches * det1 * (1.0 - wear * 0.8));
+  }
   bool snow = u_season > 2.5, winter = u_season > 1.5;
   if (field > 0.05 && u_season > 0.5) { // autumn and winter fields: ploughed, furrows 0.35 m apart, frost or snow in them
     float fq = dot(wp, vec2(0.2, 0.98)) + vn(wp*0.05)*1.5, f = fract(fq/0.35), ridge = sin(f*6.2832);

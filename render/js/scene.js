@@ -269,9 +269,14 @@ function buildAlbedo(feat) {
       const edgeN = (n2 - 0.5) * 1.2 + (n3 - 0.5) * 0.6;
       const vh = vegBil(x, y, t.vegH);
       // field parcels: large blocks with their own tone
-      const pc = h2(Math.floor((x + 40 * n1) / 140), Math.floor((y + 40 * n1) / 120));
+      const pc = B.rock ? vnoise(x / 130 + n1, y / 130 + n1) : h2(Math.floor((x + 40 * n1) / 140), Math.floor((y + 40 * n1) / 120));
       let c = mix3(B.grassA, B.grassB, clamp(n1 * 1.6 - 0.3 + (pc - 0.5) * 0.5, 0, 1));
       c = mix3(c, B.dry, smooth(0.62, 0.85, n2 * 0.7 + pc * 0.3) * 0.45);
+      if (B.rock) {
+        const scree = smooth(0.50, 0.83, n2 * 0.45 + n3 * 0.55);
+        const crest = smooth(3, 24, groundH(x, y));
+        c = mix3(c, B.rock, scree * (0.30 + crest * 0.50));
+      }
       if (B.snow) { // wind-scoured patches show dead grass, snow deeper in hollows
         const scour = smooth(0.7, 0.86, n1 * 0.6 + n2 * 0.4);
         c = mix3(c, [150, 146, 118], scour * 0.55);
@@ -544,7 +549,8 @@ const CREW_DRESS = [
 
 function buildScene() {
   set({ TER: M.ter }); set({ LOOK: buildLook() });
-  set({ BIO: BIOMES[M.meta.biome] || BIOMES[manifestBiome.get(M.scenario)] || BIOMES[SCENARIO_BIOME[M.scenario]] || BIOMES[LOOK.E.biome] || BIOMES.summer });
+  const palette = name => BIOMES[LOOK.E.biomeAliases?.[name] ?? name];
+  set({ BIO: palette(M.meta.biome) || palette(manifestBiome.get(M.scenario)) || palette(SCENARIO_BIOME[M.scenario]) || palette(LOOK.E.biome) || BIOMES.summer });
   const amb = M.meta.light?.ambient ?? M.light?.ambient; // fraction of daylight, if the file says (absent: day)
   if (amb !== undefined && amb < 0.5) { // dusk or night: dim blue moonlight, so flashes and fires carry the scene
     const k = clamp(amb * 2, 0.12, 1);

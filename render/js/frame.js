@@ -333,6 +333,7 @@ function render() {
   gl.uniform3fv(p.u.u_sun, sunDir); gl.uniform3fv(p.u.u_sunCol, sunCol); gl.uniform3fv(p.u.u_amb, amb);
   gl.uniform2f(p.u.u_size, TER.w, TER.h); gl.uniform2f(p.u.u_vegN, TER.nx, TER.ny); gl.uniform1f(p.u.u_cell, TER.cell);
   gl.uniform1f(p.u.u_snow, BIO.snow); gl.uniform1f(p.u.u_zEx, TUNE.zEx); gl.uniform3fv(p.u.u_soil, BIO.soil.map(v => v / 255));
+  gl.uniform4fv(p.u.u_rock, BIO.rock ? [...BIO.rock.map(v => v / 255), 1] : [0, 0, 0, 0]);
   gl.uniform4fv(p.u.u_flash, S.flash); haze(p); bindShadow(p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.albedo); gl.uniform1i(p.u.u_alb, 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.veg); gl.uniform1i(p.u.u_veg, 1);

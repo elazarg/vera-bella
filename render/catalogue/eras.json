@@ -29,7 +29,8 @@
     "1973": {
       "label": "1973",
       "year": 1973,
-      "biome": "late",
+      "biome": "golan",
+      "biomeAliases": { "late": "golan" },
       "powder": "smokeless",
       "tracer": true,
       "longLen": 0.9,

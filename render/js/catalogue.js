@@ -8,7 +8,8 @@
 //     firing looks (powder 'smokeless' with tracer, or 'black'), long-arm length longLen (m),
 //     bayonet length (m), how arms are carried on the march (carry 'port' | 'shoulder'), how dug
 //     positions are revetted (revet 'earth' | 'sandbag'), duck (men crouch in trenches). `year`
-//     orders eras for pack ids that are just a year. `browser`: the replay browser's era filter
+//     orders eras for pack ids that are just a year. `biomeAliases` can map an older replay's
+//     biome name to the era's current palette. `browser`: the replay browser's era filter
 //     (label, long name, year for ordering), keyed by the manifest's pack id.
 //   uniforms: by era and side name, first match wins. `side` is a case-insensitive regular
 //     expression on the side's name; colours sRGB 0-255. Keys: jacket, trousers, lower (shins:
@@ -19,6 +20,7 @@
 // catalogue/biomes.json
 //   biome id -> ground, foliage and light palette (sRGB 0-255; sun/amb linear multipliers, sunEl
 //   degrees). The biome is the replay's meta.biome, else the scenario's, else the era's, else summer.
+//   Optional `rock` mixes exposed stone into the ground texture.
 // catalogue/scenarios.json
 //   Fallback presentation for gallery manifests that predate the per-entry presentation fields
 //   (title, subtitle, section, group, biome); the manifest's own fields win (browser.js).

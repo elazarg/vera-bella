@@ -102,7 +102,7 @@ function drawMinimap() {
     mg.fillStyle = 'rgba(0,0,0,.55)'; mg.fillRect(x - 2, y - 2, 4, 4);
     mg.fillStyle = rgb(c); mg.fillRect(x - 1.5, y - 1.5, 3, 3);
   }
-  drawVehiclesMinimap(mg, X, Y, tNow);
+  drawVehiclesMinimap(mg, X, Y, tNow, mmScale);
   if (M.meta.objective) { // objective: a brass diamond
     const [ox, oy] = M.meta.objective, x = X(ox), y = Y(oy);
     mg.strokeStyle = 'rgba(0,0,0,.6)'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(x, y - 5); mg.lineTo(x + 5, y); mg.lineTo(x, y + 5); mg.lineTo(x - 5, y); mg.closePath(); mg.stroke();

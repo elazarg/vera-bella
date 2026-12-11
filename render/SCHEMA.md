@@ -299,14 +299,15 @@ without them the viewer takes the crew from `crew`, hatches shut, parts working.
 
 The viewer (`js/vehicles.js`, models in `js/models.js`) draws each vehicle as a lit mesh at true
 scale (enlarged in readable mode), built once per vehicle from its type and the spec's boxes
-(Sherman 75 / 76, Pz IV H, Panther, StuG III G modelled with their running gear; a plain box
-otherwise), tracks that scroll and wheels that turn with the distance run, paint by nation and
+(custom silhouettes include the Sherman 75 / 76, Pz IV H, Panther, StuG III G, Centurion,
+T-55 and T-62), tracks that scroll and wheels that turn with the distance run, paint by nation and
 season, markings, the turret at its bearing, shadows from the sun close up, hatches open with the
 man standing in them (a 3D figure close up, `js/figures.js`, which also draws the men), dust when moving, flash, blast and smoke when a mount fires, fire and a
 smoke column when burning, a dark hulk when knocked out; hit marks at their points coloured by
 result (perforated red, stopped amber, bounced pale blue) when zoomed in. At overview zoom each
-vehicle is a map symbol in its side's colour with status badges (M immobilised, F gun out,
-burning, wreck). Clicking a vehicle (or Tab / Shift+Tab) selects it: the inspector lists crew by
+vehicle is a map symbol in its side's colour. A cross marks knocked-out vehicles. Zooming in or
+inspecting a vehicle reveals status badges for immobilisation, gun damage, fire and wrecks.
+Clicking a vehicle (or Tab / Shift+Tab) selects it, and the inspector lists crew by
 seat (in, head out, bailed out; wounded, down, killed), parts, ammunition and the hit list.
 
 ### v1 frames (unchanged)
