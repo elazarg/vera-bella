@@ -443,3 +443,28 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   raises its own jobs' priority (P2 had). The baseline at `223d1aa` is run for those three
   packs now (`docs/panel/baseline-223d1aa-no-napoleonic.json`); a panel of all packs follows
   when M1 and W1, who change the Napoleonic battles, have reported.
+- **19:25, M1 done in 3 h 05** (`e68187c`, `2dc1034`, `836a0ed`, `ef0d6a6`, `02cdc2d`,
+  `1ff352d`, `bdd242c`; docs/29 §9). Contact between formed bodies: a man occupies space (he
+  cannot walk into an enemy or a pressed friend), a thrust reaches as far as the weapon and
+  past one friend's shoulder, and the fear of an enemy close is one rule felt by both sides
+  (enemies within 30 m against the friends up beside him; the assault evidence counts only
+  enemies coming on), replacing the one-sided trench-assault row; protection by region for
+  the hoplite. On in the classical and Napoleonic packs (1863 inherits). Napoleonic panel
+  19 -> 21 of 22 bands, none lost (`docs/panel/napoleonic-b83a5ee-contact-rules.json`):
+  Maida 6/8 -> 8/8 (no sustained melee; the French break at 26 m, not 9). Little Round Top:
+  the 20th Maine no longer breaks (0.75 -> 0.00), 2/6 -> 3/6 and on the real ground 1/6 ->
+  4/6; what misses now is the other side: the Alabamians lose 83-87 % (band 20-50 %). The
+  hoplite fight lasts 75-111 s instead of 16-23 s and either side may break, but the rout
+  starts in the front rank and losses in the fight are too high: classical stays wip. The
+  frame-on-a-slope rule was built and does not free ledger C1: off. Unexplained: the charged
+  square's infantry losses 27 -> 81 (bands still met). Wounds: only an arm wound changes a
+  man's fire today.
+- **The thread across the stragglers** (coordinator): Little Round Top's attackers at 85 %,
+  Hougoumont's at 0.48, the raid's at 0.38, Omaha's 9-10 of 44, the Golan slice that needs a
+  tank count to end, Lanzerath's paratroopers lying in a field all day: nothing makes an
+  attack stop short of rout. Culmination (halt and fire, recoil and rally, the commander's
+  order to retire) is the next general mechanism: N1 for formed bodies, I3 for dispersed
+  infantry (a section that cannot advance reports it), armour after P2.
+- **Started 19:35: N1** the culmination of an attack by a formed body, where a rout starts
+  and what the pursuit costs, the square's losses, a wound's effect on a man's fire. Eleven
+  agents in flight: A3, D1, E7, G3, I3, N1, P2, R1, S1, V3, W1.

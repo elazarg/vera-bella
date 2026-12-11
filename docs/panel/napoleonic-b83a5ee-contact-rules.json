@@ -1,0 +1,345 @@
+{
+ "rev": "b83a5ee7f17e614ef50e71af76ee51ff04a8f5cf",
+ "with": null,
+ "runs": 4,
+ "seed0": 1,
+ "limit": null,
+ "created": "2026-12-11 19:01:11",
+ "skipped": [
+  {
+   "pack": "napoleonic",
+   "scenario": "hougoumont-1815",
+   "note": "SKIPPED: one run ~27 CPU-min, over the 10-min job cap (--force to run it)"
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "quatre-bras-1815-69th",
+   "note": "SKIPPED: one run ~11 CPU-min, over the 10-min job cap (--force to run it)"
+  }
+ ],
+ "wall_s": 3853.118801355362,
+ "cpu_s": 13012.64,
+ "scenarios": [
+  {
+   "pack": "napoleonic",
+   "scenario": "maida-1806",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 117.8,
+    "defender_incap": 6.8,
+    "ratio": 17.4,
+    "hits_lt183m": 1.0,
+    "hits": 1350,
+    "rounds_per_hit": 4.0
+   },
+   "bands": [
+    {
+     "label": "attacker breaks (share of runs)",
+     "value": 1.0,
+     "lo": 0.6,
+     "hi": 1.0,
+     "ok": true,
+     "source": "one historical case; Muir: well-handled lines usually won the firefight (docs/07 \u00a77 N1)"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.2,
+     "ok": true,
+     "source": "Bunbury p. 245, Oman p. 57, Fortescue p. 347; Guthrie \u00a723: no bayonet wounds at Maida"
+    },
+    {
+     "label": "volleys by the line before the break (mean)",
+     "value": 3.0,
+     "lo": 2.0,
+     "hi": 4.0,
+     "ok": true,
+     "source": "three volleys in Oman p. 54 and Fortescue p. 347"
+    },
+    {
+     "label": "range of the first volley, m (mean)",
+     "value": 107.56,
+     "lo": 90.0,
+     "hi": 150.0,
+     "ok": true,
+     "source": "115-150 yd (Fortescue p. 347; Oman p. 54)"
+    },
+    {
+     "label": "gap at the break, m (mean over runs that break)",
+     "value": 26.17,
+     "lo": 10.0,
+     "hi": 35.0,
+     "ok": true,
+     "source": "20-30 yd (Oman, Fortescue); Reynier's 15 paces (Oman p. 54)"
+    },
+    {
+     "label": "defender killed and wounded, share of the line",
+     "value": 0.07,
+     "lo": 0.03,
+     "hi": 0.15,
+     "ok": true,
+     "source": "51 of ~694 (7%), Oman p. 70 table"
+    },
+    {
+     "label": "attacker killed and wounded, share",
+     "value": 0.3,
+     "lo": 0.15,
+     "hi": 0.35,
+     "ok": true,
+     "source": "~427 of 1,810 (24%), Oman pp. 57-62, table p. 72 (later muster)"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 8.95,
+     "lo": 4.0,
+     "hi": 20.0,
+     "ok": true,
+     "source": "~427 : 51, ~8:1 (Oman pp. 62, 70, 72)"
+    }
+   ],
+   "job": 4154,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 351.18,
+   "cpu_s": 1404.72,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "hougoumont-1815-wall",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 157.0,
+    "defender_incap": 24.0,
+    "ratio": 6.5,
+    "hits_lt183m": 1.0,
+    "hits": 1456,
+    "rounds_per_hit": 13.0
+   },
+   "bands": [
+    {
+     "label": "French get into the garden (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.1,
+     "ok": true,
+     "source": "Siborne ch. X p. 378: stopped by the fire from the loopholes and platforms; 'not venturing upon an escalade'"
+    },
+    {
+     "label": "sustained melee (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.2,
+     "ok": true,
+     "source": "Siborne ch. X p. 378: no escalade; a fire fight from the hedge and trees"
+    },
+    {
+     "label": "attacker killed and wounded, share (20 min)",
+     "value": 0.48,
+     "lo": 0.05,
+     "hi": 0.4,
+     "ok": false,
+     "source": "Siborne ch. X p. 378: the fire 'laid prostrate the leading Files'; no figure; Maida's 24% as a scale; estimate"
+    },
+    {
+     "label": "loss ratio, killed and wounded (attacker : defender)",
+     "value": 8.44,
+     "lo": 2.0,
+     "hi": 30.0,
+     "ok": true,
+     "source": "Siborne ch. X p. 378: the French fired 'at fearful odds, with opponents so well concealed by the wall'; no figure; estimate"
+    }
+   ],
+   "job": 4153,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 1154.52,
+   "cpu_s": 4618.08,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "quatre-bras-1815",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.25,
+    "attacker_incap": 42.5,
+    "defender_incap": 118.8,
+    "ratio": 0.4,
+    "hits_lt183m": 1.0,
+    "hits": 730,
+    "rounds_per_hit": 6.0
+   },
+   "bands": [
+    {
+     "label": "quatre-bras-1815: the 42nd breaks (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.4,
+     "ok": true,
+     "source": "the 42nd formed its rallying square and held (Siborne 1894 pp. 159-161; Anton pp. 191-195); one case"
+    },
+    {
+     "label": "quatre-bras-1815: 42nd killed and wounded, share",
+     "value": 0.14,
+     "lo": 0.03,
+     "hi": 0.4,
+     "ok": true,
+     "source": "the 42nd lost 288 of 589 over the whole day (Siborne returns), much of it to the lancers' first onset and the cuirassiers later; estimate"
+    },
+    {
+     "label": "quatre-bras-1815: a colour of the 42nd taken (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.4,
+     "ok": true,
+     "source": "the 42nd kept its colours (Siborne)"
+    }
+   ],
+   "job": 4151,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 720.45,
+   "cpu_s": 2881.8,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "drill-cavalry-square",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.5,
+    "attacker_incap": 71.8,
+    "defender_incap": 80.5,
+    "ratio": 0.9,
+    "hits_lt183m": 1.0,
+    "hits": 826,
+    "rounds_per_hit": 7.0
+   },
+   "bands": [
+    {
+     "label": "drill-cavalry-square: most of the battalion in square at once",
+     "value": 1.0,
+     "lo": 0.6,
+     "hi": 1.0,
+     "ok": true,
+     "source": "the battalion forms square with 300 m of warning (docs/22 \u00a74); the officers and drummers inside are not counted, ~0.15 of strength"
+    },
+    {
+     "label": "drill-cavalry-square: the square breaks (share of runs)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.2,
+     "ok": true,
+     "source": "formed squares were rarely broken by horse alone (Waterloo: none of the allied squares; Garcia Hernandez the famous exception, a falling horse; docs/22 \u00a71)"
+    },
+    {
+     "label": "drill-cavalry-square: men ridden down per man of the battalion",
+     "value": 0.01,
+     "lo": 0.0,
+     "hi": 0.05,
+     "ok": true,
+     "source": "a steady square's faces are not ridden over (docs/22 \u00a73); a few men at corners or as it closes; estimate"
+    },
+    {
+     "label": "drill-cavalry-square: horses killed by fire per horseman",
+     "value": 0.2,
+     "lo": 0.02,
+     "hi": 0.4,
+     "ok": true,
+     "source": "the faces' fire at close range brought down horses (Garcia Hernandez: 67 horses killed; Waterloo returns: horses killed about equal to men); estimate"
+    }
+   ],
+   "job": 4152,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 565.89,
+   "cpu_s": 2263.56,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "drill-cavalry-line",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.5,
+    "attacker_incap": 26.0,
+    "defender_incap": 99.2,
+    "ratio": 0.3,
+    "hits_lt183m": 0.99,
+    "hits": 607,
+    "rounds_per_hit": 5.0
+   },
+   "bands": [
+    {
+     "label": "drill-cavalry-line: men ridden down per man of the battalion",
+     "value": 0.38,
+     "lo": 0.05,
+     "hi": 0.6,
+     "ok": true,
+     "source": "a battalion caught forming square is ridden through (the 69th at Quatre Bras, Siborne p. 178; the 3rd Buffs at Albuera); estimate"
+    },
+    {
+     "label": "drill-cavalry-line: battalion killed and wounded, share",
+     "value": 0.21,
+     "lo": 0.05,
+     "hi": 0.6,
+     "ok": true,
+     "source": "Albuera, Colborne's brigade caught in line by lancers: ~60 % lost (Oman, History of the Peninsular War IV); the 69th at Quatre Bras ~28 % for the day (Siborne returns); estimate"
+    }
+   ],
+   "job": 4155,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 347.87,
+   "cpu_s": 1391.48,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "napoleonic",
+   "scenario": "drill-square-forming",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-square-forming: half the battalion in square, s from start",
+     "value": 50.38,
+     "lo": 30.0,
+     "hi": 150.0,
+     "ok": true,
+     "source": "~100 s for a battalion from line (French 1791 drill, cited second-hand, docs/22 \u00a71); the horse is seen at once (250-700 m), so from the start; estimate"
+    }
+   ],
+   "job": 4156,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 113.25,
+   "cpu_s": 453.0,
+   "remote": "worker-2",
+   "note": ""
+  }
+ ],
+ "pack_wide": {}
+}
