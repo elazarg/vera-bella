@@ -230,7 +230,7 @@ Read:
 **Switches off = HEAD.** `rb fingerprint` (state mode, every float bit) of HEAD 4d68595 plus this
 work against HEAD 4d68595: hedgerow, lanzerath, raid-1916, little-round-top-1863 and
 valley-of-tears IDENTICAL, 3 of 3 seeds each at --limit 300; maida-1806 seed 1 at --limit 120
-queued at the time of writing. rb-senses tests: 56 pass.
+IDENTICAL. rb-senses tests: 56 pass.
 
 **Performance** (rbq, not exclusive: the machine was shared, so differences under ~10 % are
 noise). Switches off against HEAD 4d68595 (seed 1, own limit): maida-1806 339.3 s against 341.7 s
