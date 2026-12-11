@@ -444,11 +444,21 @@ def daemon_lock_free():
 
 
 def ensure_daemon():
+    """Start the daemon if none runs. It is started by a short-lived middle process, so that it
+    is adopted by init and belongs to no client's process tree: a client that is later killed
+    with its whole tree (an agent's stopped task) took the daemon, and through it every running
+    job, with it (2026-12-11: four jobs and a build)."""
     if not daemon_lock_free():
         return
-    log = open(os.path.join(HOME, "daemon.log"), "a")
-    subprocess.Popen([sys.executable, os.path.realpath(__file__), "_daemon"], stdin=subprocess.DEVNULL,
-                     stdout=log, stderr=log, start_new_session=True, close_fds=True, cwd=HOME)
+    pid = os.fork()
+    if pid == 0:
+        try:
+            log = open(os.path.join(HOME, "daemon.log"), "a")
+            subprocess.Popen([sys.executable, os.path.realpath(__file__), "_daemon"], stdin=subprocess.DEVNULL,
+                             stdout=log, stderr=log, start_new_session=True, close_fds=True, cwd=HOME)
+        finally:
+            os._exit(0)
+    os.waitpid(pid, 0)
 
 
 def mem_key(job):
