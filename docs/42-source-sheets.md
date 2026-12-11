@@ -43,6 +43,7 @@ what the pack has now, and the sheet says what source would settle it.
 17. Barricades and improvised cover (agent B3)
 18. Sources not reached before, tried again (agent B3)
 19. Suppression by fire that does not hit (agent B4)
+23. Pursuit and the losses of a broken body (agent B4)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
 blindness to the model.
@@ -1867,6 +1868,298 @@ EVANS-W); suppression-to-pin thresholds and stress (docs/10); cue kinds (docs/06
 - German H.Dv. 130/2a, H.Dv. 73 (Niederhalten): archive.org full-text search gave only Bundeswehr manuals. FM 7-10 1942 and FM 23-45 not read (FM 7-10 1944 and FM 23-55 1945 read instead). Small Arms Training Pam. 7 Pt. II (rates for the Vickers): not read.
 - JANUS/CASTFOREM near-miss radii documentation: not searched (time); ALLEN's model survey (AMSWAG, DYNTACS, CARMONETTE, NWC) stands in for 1970s model inputs.
 
+## 23. Pursuit and the losses of a broken body
+
+**For the mechanism** (docs/41 §2: in the classical runs the fight costs the loser 0.31-0.47 of his
+men "down" (killed, wounded, taken) before the break and the pursuit adds 0.00-0.13; the rout
+starts in the front rank). What the sources give: (a) in every era where the two can be told
+apart, the winner and the loser lose about alike in the fight, and **the loser's surplus (his
+extra dead in close-combat eras, his prisoners from the 17th century on) is taken after the
+break, by pursuers who are few, fresh or mounted, and who stop at dark, at broken ground, at an
+unbroken enemy body (above all cavalry), at the camp and its plunder, or on an order**; (b) the
+whole-battle loss of a beaten army is 10-20 % dead (hoplites) or 15-25 % killed and wounded plus
+prisoners (1600-1870), with its winner at a third to a half of that; (c) flight begins where a man
+can turn without an enemy on him: in the rear ranks and on an overlapped or threatened flank.
+
+Two corrections to docs/41 §2 before anything is built. **Krentz's 14 % is dead only** (casualty
+lists of the fallen), not killed, wounded and taken; and **Krentz does not say most of it was in
+the pursuit**: he says the Greeks "did not usually pursue far", which is *why* the loser's dead
+"were rarely more than a fifth". That most of the loser's dead fell in the rout is du Picq's claim
+and Thucydides' for single battles (Solygea, Delium), and an inference from the winner/loser ratio
+(§23.3); no source measures the split for a hoplite battle. Second, army-wide shares dilute: the
+bodies that actually met lost far more (Bodart: "an army corps cannot lose as high a percent ... as
+may a regiment"; at Maida the French 1st Light lost ~900 against Kempt's ~50). The model's
+small-body runs should be held to the ratio (winner : loser, fight : pursuit), not to 14 %.
+
+### 23.1 The engineer's table
+
+| quantity | value (range) | unit | conditions | grade | key |
+|---|---|---|---|---|---|
+| Loser's whole-battle dead, army | 14 (10-20) | % of engaged | Greek hoplite battles 472-371 BC, both sides hoplite | B | KRENTZ |
+| Winner's whole-battle dead, army | 5 (3-10) | % | same | B | KRENTZ |
+| Winner : loser dead | 1 : 2.9 (1 : 1.7 - 1 : 5.2) | ratio | same; 1:1.7 at Coronea (little pursuit), 1:5.2 at Syracuse 415 (pursuit checked by cavalry, storm) | B | KRENTZ |
+| Share of the loser's dead taken after the break (hoplites) | ~0.65 (0.4-0.8) | fraction | if fight losses were about even and the winner lost none in the pursuit: (14-5)/14 | D (derived from B) | KRENTZ, DUPICQ |
+| Loser's casualties (k+w), army, by era (victor / defeated) | 16th c 10/40; 1618-48 15/30; 1648-1715 11/23; Frederick 11/17; 1792-1800 9/16; 1805-15 15/20 | % | 30 largest battles of each period; prisoners not wounded *in addition* | B (as summarised; method not shown) | BODART |
+| Loser's total : winner's total loss | ~2 : 1 | ratio | 18th-19th c battles; "bloody" (k+w) losses about equal, the surplus prisoners and missing | B (as summarised in translation) | BERNDT |
+| Loser's missing (= mostly taken) as share of his whole loss, a routed army | 0.30-0.80 (Bull Run 0.45, Richmond Ky 0.80, Gaines's Mill 0.41, Chattanooga (CS) 0.62, Cedar Creek (CS) 0.36) | fraction | ACW, one-day or two-day battles ending in rout | B | LIVERMORE |
+| Winner's missing as share of his loss, same battles | 0.00-0.01 (Bull Run 12 of 1,981; Richmond Ky 1 of 451) | fraction | same | B | LIVERMORE |
+| Defender's captured share of his losses, by outcome | failed attack 0.13; attack advances 0.36; defender penetrated 0.47; defender enveloped 0.80 | fraction | WWII division engagements, Italy, Ardennes, Kursk (195 cases) | B | TDI |
+| Defender's loss rate, by outcome | 2.6 / 3.0 / 6.4 / 36 | % of strength per day | same; attacker 3.0 / 1.2 / 0.8 / 1.2 | B | TDI |
+| Pursuit reach, hoplites | short: "for a short time and not far"; "so far as was safe in a body" | — | heavy infantry pursuing heavy infantry; no own cavalry | B | THUC 5.73.4, 6.70.3 |
+| Pursuit reach, formed line infantry | ~1,600+ (some hundreds of yards to "more than a mile") | m | Maida 1806, after volley and charge, no cavalry on either side in the pursuit; halted and rallied by the brigadier at a village | B | FORT |
+| Pursuit reach, light company keeping touch | ~15-25 (D: Maida field to Borgia, map) | km | one company, not attacking, night | B (fact), D (distance) | FORT |
+| Pursuit reach, cavalry with some infantry, by night | ~15 (D: Maison du Roi to beyond Frasne, map); ~21:30 to after 01:00 | km; h | Waterloo, Prussian advance guard, moonlight; at the end "a few squadrons and a party of the 15th" | B (events and two times), D (distance, start) | SIB |
+| Pursuit reach, cavalry and legions, by day | "many miles", until sunset | — | Caesar's cavalry + 3 legions on a retreating column | B | CAES 2.11 |
+| Pursuit kill or capture rate per pursuer-minute | no source | men/min | — | D | — |
+| Where a rout starts | rear ranks (ancient close order); the wings and the overlapped flank (musket era); a body struck in rear or flank | — | du Picq's general claim; Thucydides and Polybius for single cases | B (claim with cases) | DUPICQ, THUC, POLYB |
+
+**The middle values an engineer would start from:** the loser's loss at the break is about the
+winner's (ratio 1 to 1.5); the pursuit then adds 1-2 times that again for the loser (Krentz's
+1:2.9 overall), taken mostly by the pursuers who are mounted, light or fresh; the winner adds
+little in a pursuit unless an unbroken enemy body (cavalry, light troops) catches his scattered
+pursuers (Lechaeum, Nemea), when he can lose as many as in the fight.
+
+### 23.2 Sources and quotations
+
+**Keys**
+
+- KRENTZ = P. Krentz, "Casualties in Hoplite Battles", *GRBS* 26 (1985) 13-20,
+  https://grbs.library.duke.edu/index.php/grbs/article/view/5321 (PDF
+  .../article/download/5321/5325). B (peer-reviewed).
+- THUC = Thucydides, tr. R. Crawley, Perseus, Perseus:text:1999.01.0200,
+  e.g. https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0200%3Abook%3D5%3Achapter%3D73 .
+  B (contemporary historian; translation).
+- XEN = Xenophon, *Hellenica*, tr. C. L. Brownson, Perseus:text:1999.01.0206 (4.2.22, 4.5.13-17).
+  B (contemporary, probably present in the Corinthian war; translation).
+- POLYB = Polybius, *Histories*, tr. E. S. Shuckburgh, Perseus:text:1999.01.0234 (3.116-117,
+  18.26-27). B (near-contemporary historian).
+- CAES = Caesar, *Gallic War*, tr. McDevitte and Bohn, Perseus:text:1999.02.0001 (1.53, 2.11).
+  A for what his army did (the commander's own account), C for enemy numbers.
+- DUPICQ = Ardant du Picq, *Battle Studies*, tr. Greely and Cotton (1921), Gutenberg 7294,
+  https://www.gutenberg.org/cache/epub/7294/pg7294.txt . B for the reasoning (an officer's
+  study); his ancient battle numbers are copied from the ancient authors (C as he gives them; one
+  is miscopied, see 23.3).
+- FORT = J. W. Fortescue, *A History of the British Army* vol. V (1910), ch. xi, pp. 347-354,
+  https://archive.org/download/historyofbritisharm05fort/historyofbritisharm05fort_djvu.txt . B
+  (official-scale history from despatches and Bunbury's memoir).
+- SIB = W. Siborne, *The Waterloo Campaign, 1815* (4th ed. 1895/1900), pp. 583-586,
+  https://archive.org/download/waterloocampaign00sibouoft/waterloocampaign00sibouoft_djvu.txt . B.
+- BODART = G. Bodart, *Losses of Life in Modern Wars* (Carnegie Endowment, Oxford 1916), pp. 13-16,
+  20-21, 58, https://archive.org/download/lossesoflifeinmo00bodauoft/lossesoflifeinmo00bodauoft_djvu.txt .
+  B (the standard compilation; his era averages give no list of the battles used).
+- BERNDT = O. Berndt, *Die Zahl im Kriege* (Vienna 1897), as summarised and translated in US Army
+  CAA, *Personnel Attrition Rates in Historical Land Combat Operations: An Annotated
+  Bibliography*, CAA-RP-93-2 (June 1993), DTIC ADA268787, pp. D-28/D-29,
+  https://archive.org/download/DTIC_ADA268787/DTIC_ADA268787_djvu.txt . B as cited (Berndt not read).
+- LIVERMORE = T. L. Livermore, *Numbers and Losses in the Civil War in America, 1861-65* (2nd ed.
+  1901), pp. 75-77, 83, 89-90, 107-108 and the Cedar Creek page (not pinned),
+  https://archive.org/download/numberslossesinc00live/numberslossesinc00live_djvu.txt . B (from the
+  Official Records; OCR read, figures checked against his "hit in 1000" where the strength line was garbled).
+- FOX = W. F. Fox, *Regimental Losses in the American Civil War* (1889), pp. 23-24,
+  https://archive.org/download/regimentallosses00infoxw/regimentallosses00infoxw_djvu.txt . B.
+- TDI = C. A. Lawrence and R. C. Anderson, *Capture Rate Study, Phases I and II*, The Dupuy
+  Institute for the Center for Army Analysis, 6 Mar 2000, DTIC ADA401069, pp. 18, 74-79 (Table 7 p. 77),
+  https://archive.org/download/DTIC_ADA401069/DTIC_ADA401069_djvu.txt . B (an official study from
+  unit records of both sides, 202 engagements).
+- CLARK = D. K. Clark, ORO-T-289 (1954), DTIC AD059384, p. 11 and a later page (not pinned),
+  https://archive.org/download/DTIC_AD0059384/DTIC_AD0059384_djvu.txt . B (see docs/42 §18 item 3).
+- HANSON = V. D. Hanson, *The Western Way of War* (1989), archive.org `westernwayofwari00vict`,
+  full-text-search snippets only (page not seen). C.
+- VERB = J. F. Verbruggen, *The Art of Warfare in Western Europe during the Middle Ages* (1977),
+  archive.org `artofwarfareinwe0000verb`, snippets only (page not seen). C as snippets.
+
+**Quotations**
+
+| quantity | value | source (page) | quotation (verbatim) | grade |
+|---|---|---|---|---|
+| hoplite battle losses | loser ~14 %, winner ~5 % (dead) | KRENTZ p. 18 | "The defeated army rarely lost more than 20%: typical is 10-20%, the average approximately 14%. The winning side never lost more than 10%: typical is 3-10%, the average approximately 5%." | B |
+| ratio | 1 : 2.9 | KRENTZ p. 19 (table) | "Approximate Average 5% 14% 1 : 2.9" | B |
+| the short pursuit, and why | — | KRENTZ p. 20 | "the Greeks (as Thucydides says specifically of the Lacedaemonians) did not usually pursue far once a battle was decided. This reluctance to go too far in killing enemy soldiers once their line had broken stemmed as much from the fear of a reversal if the troops dispersed as from a gentlemanly hesitation to kill fellow Greeks; but it did mean that the losers' losses, while twice or three times as heavy as those of the winners, were rarely more than a fifth of their engaged forces." | B |
+| pursuit stopped by enemy cavalry | — | KRENTZ p. 18 on Syracuse 415 | "pursuit was prevented by the unchallenged Syracusan cavalry" | B |
+| what Krentz counts | the fallen | KRENTZ pp. 13-14 | "the Greeks regularly retrieved corpses and saw to their proper burial. In classical Athens the names of the dead were normally inscribed on stone" | B |
+| Spartan pursuit at Mantinea | short | THUC 5.73.4 | "The flight and retreat, however, were neither hurried nor long; the Lacedaemonians fighting long and stubbornly until the rout of their enemy, but that once effected, pursuing for a short time and not far." | B |
+| a whole wing goes without contact | — | THUC 5.72.4 | "fell on the older men of the Argives and the five companies so named, and on the Cleonaeans, the Orneans, and the Athenians next them, and instantly routed them; the greater number not even waiting to strike a blow, but giving way the moment that they came on, some even being trodden under foot, in their fear of being overtaken by their assailants." | B |
+| Delium: panic from cavalry on the flank; killing by cavalry; night ends it | Athenians ~1,000 of 7,000 dead (Krentz) | THUC 4.96.5-8 | "their sudden appearance struck a panic into the victorious wing of the Athenians, who thought that it was another army coming against them" ... "pursued and cut down by the Boeotians, and in particular by the cavalry ... who had come up just as the rout began. Night however coming on to interrupt the pursuit, the mass of the fugitives escaped more easily than they would otherwise have done." | B |
+| Delium: a body surrounded dies fighting | — | THUC 4.96.3 | "The troops alongside them having given way, they were surrounded in a narrow space and cut down fighting hand to hand" | B |
+| Syracuse 415: pursuit in a body only | — | THUC 6.70.3 | "The Athenians did not pursue far, being held in check by the numerous and undefeated Syracusan horse, who attacked and drove back any of their heavy infantry whom they saw pursuing in advance of the rest; in spite of which the victors followed so far as was safe in a body" | B |
+| Solygea: most killed in the rout; a fresh body ends it | Corinthians 212, Athenians <50 dead | THUC 4.44.2, 4.44.5-6 | "It was in this rout of the right wing that they had the most killed" ... "The rest of the army, broken and put to flight in this way without being seriously pursued or hurried, retired to the high ground" ... "The Athenians seeing them all coming against them ... withdrew in haste to their ships" | B |
+| pursuers by age class; heavy foot cannot catch light | 10, then 15 year-classes sent | XEN *Hell.* 4.5.14-16 | "the polemarch ordered the first ten year-classes to drive off their assailants." ... "But when they pursued, they caught no one, since they were hoplites pursuing peltasts at the distance of a javelin's cast" ... "when the Lacedaemonians were retiring from the pursuit, being scattered because each man had pursued as swiftly as he could, the troops of Iphicrates turned about" ... "at the very first pursuit the peltasts shot down nine or ten of them." ... "the polemarch again ordered the first fifteen year-classes to pursue." | B |
+| the pursuers' own losses | ~250 of a mora (strength not read here) | XEN *Hell.* 4.5.17 | "But in all the battles and in the flight about two hundred and fifty of them were killed." | B |
+| returning pursuers caught in flank | — | XEN *Hell.* 4.2.22 (Nemea) | "the Lacedaemonians did come upon the Argives as they were returning from the pursuit ... they struck them on their unprotected sides as they ran past, and killed many of them." | B |
+| Cannae: pursuit given to light horse; the encircled die | of 6,000 Roman horse ~370 escaped; ~3,000 foot escaped; 10,000 taken (camp guard) | POLYB 3.116-117 | "Seeing the Numidians to be strong in numbers, and more effective and formidable to troops that had once been forced from their ground, he left the pursuit to them" ... "the outer files of the circle continually falling, and the circle becoming more and more contracted, they at last were all killed on the field" ... "the Numidian horse were pursuing the fugitives, most of whom they cut down or hurled from their horses" | B (the numbers are C: Polybius' total of 70,000 dead is disputed) |
+| attack in rear breaks a phalanx | — | POLYB 18.26 | "The nature of the phalanx is such that the men cannot face round singly and defend themselves: this tribune, therefore, charged them and killed all he could get at; until, being unable to defend themselves, they were forced to throw down their shields and fly" | B |
+| plunder ends the pursuit; killed vs taken | Romans 700 dead; Macedonians 8,000 killed, ≥5,000 taken | POLYB 18.27 | "the Romans, after following the fugitives for a certain distance, returned; and some employed themselves in stripping the dead; others in collecting the captives; while the majority hurried to the plunder of the enemy's camp." ... "In the battle the Romans lost seven hundred men; the Macedonians eight thousand killed, and not less than five thousand taken prisoners." | B |
+| darkness ends a day's pursuit | — | CAES *BG* 2.11 | "These, attacking their rear, and pursuing them for many miles, slew a great number of them as they were fleeing" ... "our men killed as great a number of them as the length of the day allowed; and at sunset desisted from the pursuit, and betook themselves into the camp, as they had been commanded." | A (Caesar on his own army) |
+| a pursuit to a river | "about fifty miles" (MS reading disputed) | CAES *BG* 1.53 | "nor did they cease to flee until they arrived at the river Rhine, about fifty miles from that place" ... "our horse pursued and slew all the rest of them." | C (distance) |
+| rout starts in the rear | — | DUPICQ, "Morale in ancient battle" (Gutenberg text lines ~2930-2960, 3025) | "If, to make room for those pushed back, the last lines turn their backs, there is small chance that they will face the front again. Space has tempted them." ... "the contagion of flight spreads from the last ranks to the first. The first, closely engaged, has been held to the fight in the meantime, under pain of immediate death. There is no need to explain what follows; it is butchery." ... "It is unnecessary to repeat that in ancient conflicts, demoralization and flight began in the rear ranks." | B (claim) |
+| modern: rear; musket era: wings | — | DUPICQ (lines ~4582, ~4865) | "To-day more than ever flight begins in the rear, which is affected quite as much as the front." ... "When confused battalions shot at each other some two hundred paces for some time with arms inferior to those of our days, flight commenced at the wings." | B (claim) |
+| ancient: the loser's loss is in the flight; modern: in prisoners | — | DUPICQ (lines ~3229, ~3237, ~2849) | "the victors lost but few and the vanquished were exterminated" ... "The vanquished loses prisoners, but often, in dead and in wounded, he does not lose more than the victor." ... "In pursuit it was possible to plunge into the midst of the fugitives" | B (claim) |
+| light troops flee, then return to pursue | — | DUPICQ (line ~3029) | "The light infantry of both sides took to flight, as Thucydides states. They returned later to pursue and massacre the vanquished." | B (claim) |
+| Maida: infantry pursuit, distance and loss | 1st Light ~900 k/w/p; Kempt <50 | FORT pp. 347-348 | "The fugitives fled headlong up the hill towards their camp with the red-coats dashing savagely after them. Through the camp and along the hill-side for more than a mile the pursuit continued, until at last, at village of Maida, Kempt succeeded in halting and rallying his men. By that time the 1st Light had lost nearly nine hundred men in killed, wounded, and prisoners, whereas Kempt had hardly lost fifty. None the less, for the future purpose of the battle, Kempt's brigade was useless and out of action." | B |
+| Maida: the overlapped battalion breaks first | — | FORT p. 347 | "Compere's right-hand battalion, which being overlapped on both flanks may be presumed to have suffered the more heavily, broke and fled without attempting to close." | B |
+| Maida: pursuers' disorder, enemy horse and guns check it | — | FORT p. 349 | "Acland pressed forward in his pursuit, but the French cavalry and horse-artillery came forward to check him ... Being young troops, flushed by their first action and their first success, they were already in some disorder" | B |
+| Maida: rear guard; no cavalry; no order to pursue | — | FORT pp. 349-351 | "Reynier used this force as a rear-guard, which was very skilfully handled by General Digonet" ... "Had the British possessed but two or three squadrons of cavalry, hardly a man of Reynier's army could have escaped." ... "he decided that there should not. The men were indeed jaded by the march and the fight and choking with thirst" ... "in the absence of orders from Stuart, Kempt dared not take the initiative. After a while therefore he halted, only detaching the Light Company of the Twentieth under Captain Colborne ... to keep touch with the enemy" ... "hung closely to Reynier's skirts as far as Borgia, within ten miles of Catanzaro, when finding himself unsupported he was fain to return." | B |
+| Maida: whole losses, killed vs taken | British 327 of 5,200; French >2,000 of 6,400: 500-700 dead buried, >1,000 prisoners (wounded and not), ~1,000 wounded not taken | FORT pp. 353-354 | "Of the British there fell in all three hundred and twenty-seven, of whom one officer and forty-four men were killed" ... "Reynier acknowledged a loss of thirteen hundred killed, wounded, and prisoners; but the true figure was probably over two thousand." ... "The prisoners, wounded and unwounded, exceeded a thousand, and the wounded who were not captured cannot have fallen far short of another thousand." | B |
+| Waterloo: a night pursuit, its pace and end | Genappe ~23:00; Napoleon at Quatre Bras 01:00; halted beyond Frasne | SIB pp. 583-586 | "no sooner did the Prussian Advance appear, in the moonlight, descending from the Heights overlooking Genappe, with drums beating and bugles sounding, than the rearmost of the French troops (for Rear Guard there was none ...) immediately after firing a few shots, fled from the place. This was at about eleven o'clock." ... "He succeeded in driving the French from not less than seven bivouacs ... each of which they abandoned the moment they heard the sounds of the Prussian drums or bugles." ... "His followers, however, having been on the march or in action, since daybreak, were becoming weary, especially the Infantry : besides which, several, impelled by hunger, stopped on the way to plunder provision waggons ; so that their numbers had greatly diminished." ... "this favoured companion of Blucher halted his followers, who then consisted but of a few Squadrons and a party of the 15th Regiment" | B |
+| defile blocks the pursuit | — | SIB p. 584 | "The Infantry of Bulow's and Zieten's Corps halted at Genappe" (after the defile "blocked up" with waggons) | B |
+| losses by era | see table | BODART pp. 14-16 | "the losses in killed and wounded were, on the average, for the victors ten per cent, and for the defeated army forty per cent of the effective strength. The number of killed was considerably in excess of the number wounded, and in comparison with the battles of later centuries, few prisoners were taken." (16th c.) ... "Quarter was given only to knights, nobles, and the higher officers, from whom a high ransom might be extorted ; common soldiers were put to the sword." ... (1648-1715) "The number of prisoners not wounded often equals the total casualty loss, as at Hochstadt (August 13, 1704), where the French lost 15,000 killed and wounded and the same number of prisoners." ... (Frederick) "The number of prisoners rises notably, not infrequently exceeding that of the killed and wounded." ... (Napoleonic) "The victors here show an average loss of fifteen per cent, the defeated army twenty per cent." | B |
+| small units lose more than armies | — | BERNDT via CAA-RP-93-2 p. D-29 | "an army corps cannot lose as high a percent of its manpower as may a regiment, battalion, or company, for the devastating action of enemy fire lies unequally over the units of the corps." | B as cited |
+| prisoners come after the decision | loser's total ≈ 2× winner's | BERNDT via CAA-RP-93-2 p. D-29 | "in the great majority of cases the loser has about double the winner's losses. However, the total losses are not really the cause of winning and losing, but the result thereof, since the losses in prisoners, missing, stragglers, etc. as a rule impinge in greater number on the defeated, but only after the outcome has already been decided." | B as cited |
+| ACW routs | see table | LIVERMORE p. 77 (Bull Run) | Union "Effectives estimated at 93 percent ... 28,452 ... Killed, 481. Wounded, 1011. Total, 1492. Missing, 1216." Confederate "Killed, 387. Wounded, 1582. Total, 1969. Missing, 12." | B |
+| | | LIVERMORE pp. 89-90 (Richmond, Ky.) | Union "Killed, 206. Wounded, 844. Total, 1050. Missing, 4,303." "Hit in 1000, 161" (so ~6,500 engaged, derived); Confederate "Killed, 78. Wounded, 372. Total, 450. Missing, 1." | B |
+| | | LIVERMORE p. 83 (Gaines's Mill) | Union "Effectives estimated at 93 percent ... [3]4,214 ... Killed, 894. Wounded, 3107. Total, 4001. Missing, 2836." | B |
+| | | LIVERMORE pp. 107-108 (Chattanooga) | Union "Killed, 753. Wounded, 4722. Total, 5475. Missing, 349." Confederate "Killed, 361. Wounded, 2160. Total, 2591, Missing, 4146." | B |
+| | | LIVERMORE (Cedar Creek, Oct 19 1864; page not pinned, ~128-129) | Union "Killed, 644. Wounded, 3430. Total, 4074. Missing, 1591." Confederate "Killed, 320. Wounded, 1540. Total, 1860. Missing, 1050." | B |
+| | | LIVERMORE p. 75 note | "note should be made of Five Forks, where 5000 to 6000 Confederates were taken." | B |
+| missing hides the dead where the field is lost | — | FOX p. 24 | "In those battles the Union Armies lost possession of the field, and consequently a large number of the killed are included with the missing" | B |
+| WWII capture by outcome | see table | TDI pp. 78-79 | (defender) "The CIA rate for the defender for 'defender penetrated' is a hefty 2.98% per day of strength, with 47.20% of the total losses as CIA. This is more than 100 times the attacker's CIA loss rate." ... "The CIA rate for the defender for 'enveloped' is 30.43% per day with, 79.70 percent of the total casualties as CIA." ... "The CIA rate for the defender for 'failed attack' is the only case in which the defender performed better than the attacker, with .34% per day CIA and 12.98% of the total casualties as CIA." ... (attacker) "The CIA rates for 'failed attack' produce the highest capture rates for the attacker, resulting in 0.43% of the attacker's strength CIA with 16.21% of the casualties being captured in action." | B |
+| TDI outcome definitions | — | TDI p. 18 | "Defender Penetrated - An engagement where the attacker achieves a penetration of the defender's position." "Defender Enveloped - An engagement where the attacker achieves a penetration or breakthrough of the defenders position and successfully envelops or surrounds major parts of the defending force." | B |
+| collapse cases too few | 5 cases, discarded | CLARK p. 11 | "The sample of breakpoints coming under category IV, defense > collapse, proved to be very small (5) and unduly weighted in that four of the examples came from the same engagement. It was, therefore, discarded" | B |
+| one battalion broke straight to collapse | 48 % EM lost, 46 % on the day | CLARK (page not pinned; text after p. 20) | "an attacking battalion which broke directly to collapse on the second day of an engagement. The unit was reported to have ceased to exist as a fighting unit, incapable even of defense, when it had lost 48.29 percent of its enlisted men and 44.6 percent of its officers (46.35 percent and 35.5 percent respectively, occurring on the day of breakpoint)." | B |
+| Greek pursuit short | — | HANSON (snippet, page not seen) | "Long-drawn-out pursuit was also rare; unlike Napoleon, the victors ..."; "only to be rid- den down by cavalry or light-armed pursuers" | C (snippet) |
+| medieval pursuit short; knights taken for ransom | — | VERB (snippets, pages not seen) | "why the pursuit could not be carried very far"; "weakness during the pursuit, when dispersed cavalrymen are on the heels"; "could ride faster and take more prisoners. The pursuit was a calamity for the Brugeois."; "Flemings, Scots, and Swiss did not usually take prisoners, but killed their enemies." | C (snippets) |
+
+Other cases already in the repo, not redone: 73 Easting, Eagle and Iron troops took ~300 and 237
+prisoners against a few hundred vehicles destroyed (docs/42 §18 item 1, Krause, B); Albuera, the
+Buffs 179 of 755 taken by cavalry on a bare flank (docs/38 §12.3); Ulundi, many of ≥1,500 dead
+"killed in the lancer and mounted pursuit" (docs/42 line ~901).
+
+### 23.3 What is disputed
+
+- **Krentz's figures are dead only.** The model's 0.31-0.47 "down" includes wounded. No source read
+  here gives a hoplite wounded-to-killed ratio; Bodart says that in the 16th century "the number of
+  killed was considerably in excess of the number wounded" (close combat, no quarter), and the
+  later 18th-c. ratio is 1:2 to 1:1.5 killed : wounded (Bodart p. 20, Zorndorf and Kunersdorf).
+  If hoplite wounded were as many as the dead, the loser's whole-battle "down" is ~0.28, and the
+  model's fight-only 0.31-0.47 is still too high, but by ~1.5x, not by 3x. The ratio test
+  (winner : loser at the break near 1) holds whatever the wounded share.
+- **The split fight/pursuit is never measured.** Every number for it is inferred: from the
+  winner's loss (if both lose alike while the lines hold, the loser's surplus is the pursuit's:
+  Krentz gives ~0.65 of the loser's dead after the break), from Thucydides' "it was in this rout
+  ... that they had the most killed" (Solygea), or from the missing column (ACW, WWII). Krentz's
+  own Coronea (1:1.7) is the counter-case: a hard fight with little pursuit, so the loss was in
+  the fight. Use ~0.65 as the default and 0.4-0.8 as the test.
+- **Pursuit distance of a formed line.** Bugeaud via Oman (docs/42 §10 row N16): the British "did not
+  pursue their advantage for more than some hundred yards"; Fortescue on Maida: "for more than a
+  mile" before Kempt could halt them. Both may be true: Bugeaud describes the line's usual
+  practice; Maida is a brigade that got out of hand and was "useless and out of action" after it.
+  The key `pursue_m` (napoleonic British 40 m, D; classical 30 m, D; 1863 150 m, D) is the
+  *ordered* halt; a pursuit that escapes control is a separate state, ended by the triggers below,
+  not by a distance. Prefer: ordered halt 90-300 m (Bugeaud), uncontrolled pursuit to the first
+  trigger (Maida ~1.6 km).
+- **Caesar's "fifty miles" (BG 1.53)** is the reading of the translation used; some editions read
+  five. Not used for a number.
+- **Polybius' Cannae totals** (70,000 dead) are high against Livy's; the qualitative sequence
+  (cavalry pursuit of the broken horse, the encircled infantry killed from the outside in) is the
+  part used here. du Picq's "eighty thousand" Macedonians at Cynoscephalae is a misprint for
+  Polybius' 8,000 (POLYB 18.27).
+- **Where the rout starts.** du Picq claims the rear for ancient close order and for his own day,
+  and the wings for the 18th-c. firefight. Single cases support a flank or rear cause (Delium:
+  cavalry appearing; Cynoscephalae: maniples in the rear; Maida: the battalion overlapped on both
+  flanks; Mantinea: a whole wing of older men gives way before contact). No source counts where in
+  a body the first men turned; du Picq's is a reasoned claim from accounts (B), not a count. The
+  front rank's being "held to the fight ... under pain of immediate death" is his reason, and is
+  the rule proposed in docs/41 §2.
+- **Prisoners vs killed is a convention of the age, not of weapons.** 16th c.: common soldiers
+  killed, nobles ransomed (Bodart; Verbruggen: Flemings, Scots, Swiss took none); 1648-1800:
+  prisoners equal or exceed killed and wounded; ACW: the routed side's missing 30-80 % of its loss;
+  WWII: 13-80 % by outcome. Fox's caution: where the loser lost the field, "missing" includes
+  dead, so missing overstates prisoners somewhat.
+
+### 23.4 The rule, stated generally, with data keys
+
+A body breaks; its men turn when they can (§ docs/41 §2: the rear and the threatened flank first,
+the man with an enemy on him last). From then:
+
+1. **Who pursues.** Only men not themselves engaged, in order of readiness: horsemen, then light
+   foot, then the youngest and least loaded of the formed foot (Xenophon's "first ten year-classes"),
+   then the formed body if its officer does not halt it. A formed body is ordered to halt at
+   `pursue_m` (the drill); whether it obeys is the officer's control against the men's excitement
+   (Maida: the brigadier halted them only at the village).
+2. **What he can do.** A fugitive is struck at the pursuer's best chance (his back is turned: the
+   kernel's existing x2.5 strike against a fleeing man, docs/42 §11 / cavalry.toml). A pursuer on
+   foot only catches a fugitive slower than himself: armoured foot do not catch light foot
+   (Lechaeum: "they caught no one"); horse catch anyone on open ground. A fugitive within
+   `surrender_m` of a pursuer gives himself up or is cut down, by the era's quarter convention
+   (`quarter_share`).
+3. **What stops it** (any one): darkness (light below what the pursuer can see a man at
+   `pursue_min_visibility_m`); an unbroken enemy body within reach, above all horse
+   (Syracuse 415; Maida, the French horse and guns), which makes the pursuers re-form or be
+   cut up (Lechaeum, Nemea); a defile or obstacle that the fugitives have blocked (Genappe); the
+   enemy's camp or baggage (plunder: Cynoscephalae, Waterloo); the pursuers' own fatigue and
+   thirst (`pursuit_fatigue`, Maida, Waterloo); the commander's order or the absence of one
+   (Maida); fear of a fresh enemy body (Solygea). Absent these, it runs to the fugitives' refuge
+   (camp, river, defile, town).
+4. **What it costs the pursuer.** Nearly nothing against fugitives; as much as the fight if an
+   unbroken enemy catches him dispersed (`pursuer_disorder`: dispersal grows with distance run;
+   Xenophon's "scattered because each man had pursued as swiftly as he could").
+
+Keys (snake_case; unit; default; range; grade):
+
+| key | unit | default | range | grade | note |
+|---|---|---|---|---|---|
+| `pursue_m` (exists) | m | 90 (napoleonic line), 30-60 (hoplite) | 30-300 | B/D | the *ordered* halt; Bugeaud via Oman; THUC 5.73.4 qualitative |
+| `pursuit_uncontrolled_p` | probability per body | 0.3 | 0.1-0.6 | D | that a victorious close-order body is not halted at `pursue_m` (Maida yes; Bugeaud's lines no) |
+| `pursuers` | list of roles | ["horse", "light", "young"] | — | B | POLYB 3.116; XEN 4.5.14-16; DUPICQ |
+| `pursue_min_visibility_m` | m | 50 | 20-150 | D | pursuit continues by moonlight with drums (Waterloo) but "night ... interrupt[s]" it (Delium) |
+| `pursuit_halt_on_enemy_horse_m` | m | 300 | 150-600 | D | an unbroken enemy squadron this near halts foot pursuers (THUC 6.70.3; FORT p. 349) |
+| `plunder_stop_p` | probability per man passing a camp or baggage | 0.5 | 0.2-0.8 | D | POLYB 18.27 "the majority hurried to the plunder"; SIB |
+| `quarter_share` | fraction of overtaken fugitives taken alive | 16th c. 0.1; 1648-1815 0.5; 1861-65 0.6; 1939-45 0.5 (penetrated) to 0.8 (enveloped) | 0-0.9 | B (Bodart, Livermore, TDI), D for the per-man reading | era/army difference |
+| `loser_fight_to_winner_ratio` (a test, not a key) | ratio | 1.0-1.5 | 0.6-2 | D from B | KRENTZ; BERNDT |
+| `pursuit_share_of_loser_loss` (a test) | fraction | 0.65 | 0.4-0.8 | D from B | KRENTZ, LIVERMORE, TDI |
+
+Already covered elsewhere: gaits of horse (docs/42 §10 row O5, Cooke: walk 1.68, trot 3.35, gallop
+4.47 m/s); the strike against a fleeing man (napoleonic `cavalry.toml`); `surrender_m`
+(napoleonic, classical; D); when an attack stops short of rout (docs/42 §6); the rout-start rule
+(docs/41 §2, as a request to S1). Nothing here repeats them.
+
+### 23.5 What would test it
+
+- **Drill, "break and run on"** (classical and napoleonic packs): two equal formed bodies, one made
+  to break at a set loss; run on 600 s after the break (`[[outcome.end]] run_on_s`, requested in
+  docs/41 §2). Read: winner's down and loser's down at the break (ratio, band 0.6-2); loser's
+  down added after the break as a share of his total (band 0.4-0.8); the pursuers' distance at
+  halt (band: ordered 30-300 m; uncontrolled to the first trigger). Variants: (a) the loser has an
+  unbroken squadron in reserve (band: pursuit halted, added loss under 0.2 of the total;
+  Syracuse 415); (b) the break at dusk (band: pursuit ends within minutes of dark; Delium); (c)
+  the winner has horse (band: added loss at least the fight's; Cannae, Delium).
+- **Drill, heavy foot pursue light foot** (classical): band, no catches beyond a javelin's cast
+  (Lechaeum), and the pursuers' loss on return greater than on the way out.
+- **Maida** (napoleonic, in the repo): Kempt's brigade against the 1st Light: loser's down
+  (killed, wounded, taken) ~900 against the winner's ~50 (band 600-1,000 vs 20-100; FORT), the
+  pursuit ~1.6 km with no cavalry (band 0.5-2.5 km), and the French 42nd's ~1/3 down before it
+  ran (FORT p. 348).
+- **Classical ridge scenarios** (docs/41 §2): held out on the ratio and the share, not on Krentz's
+  army-wide 14 %.
+- **1863** (Little Round Top, docs/38 §12.3): the 15th Alabama's 90 missing of 161 (Oates; docs/42
+  §6) as a held-out share of taken in a broken withdrawal (band 0.3-0.6, from the ACW rout row
+  and Oates).
+- **1944 and later**: TDI's captured share by outcome as a held-out general metric
+  (`side_count` surrendered over kwc) on any scenario where the defender is penetrated (band
+  0.3-0.6) or enveloped (0.6-0.9).
+
+### Not reached
+
+- Sabin, "The face of Roman battle", *JRS* 90 (2000): JSTOR only; archive.org title and full-text
+  search found no copy.
+- Goldsworthy, *The Roman Army at War* (1996): no copy found on archive.org (title search).
+- Hanson, *The Western Way of War*: lending copy `westernwayofwari00vict`; full-text snippets only
+  (above), pages not seen.
+- Verbruggen, *The Art of Warfare in Western Europe*: lending copy `artofwarfareinwe0000verb`;
+  snippets only, no numbers with pages.
+- Hess (*The Rifle Musket in Civil War Combat*, or *Pickett's Charge*) on the limits of pursuit:
+  not searched for want of time; not reached.
+- Dupuy, *Numbers, Predictions and War* and *Understanding Defeat*: no scan found (archive.org
+  title search); TDI 2000 (above) used instead as Dupuy's institute's own data.
+- Gneisenau's official report of 18-19 June 1815 (the "last breath of man and horse" text):
+  archive.org full-text search found only secondary echoes; Siborne used instead.
+- Oman, *Studies in the Napoleonic Wars* ("The Battle of Maida"): lending copy
+  `studiesinnapoleo0000unse_b4q8`, not opened; Fortescue used.
+- Jena-Auerstedt pursuit (Petre, *Napoleon's Conquest of Prussia*): not tried for want of time.
+- Xenophon *Hell.* 4.5.12 (the mora's strength, ~600): not fetched; the 250 dead are given
+  without a verified denominator.
+- Thucydides 4.101.2 (Delium totals) not read directly; Krentz's reading used.
+
 ## Notes
 
 - **Item 1.** This is the document the [Janus] and Biddle papers cite as "Krause, p. 16"; the Wayback PDF has 142 pdf
@@ -1898,3 +2191,4 @@ EVANS-W); suppression-to-pin thresholds and stress (docs/10); cue kinds (docs/06
 - **Item 8.** All open figures are estimates; the classified data are not public. Ogorkiewicz (2015) and Jane's
   entries for the A1 were not reached.
 - **§19 (agent B4).** The CDEC suppression trials of 1975-78 are reached only through the 1979 Fort Sill symposium (DTIC ADA081134: Bryson's Tables I and II, Allen's fits) and McKearn & Brown (ADA058134); the CDEC reports themselves are limited AD-B numbers and were not reached. Kushnick & Duffy 1972 (AD519874) read. FM 23-55 (1945), FM 7-10 (1944) and Small Arms Training vol. I pam. 7 pt. III (1942) read for area fire. The 2 m / 3.6 s rule is a 1960s target program, not a measurement; docs/03's 'P = 0.5 at 6 m' is the M60's value only.
+- **§23 (agent B4).** Krentz (GRBS 26, 1985) read: his ~14 % / ~5 % are dead only, from casualty lists, and he says the Greeks did not pursue far (p. 20), not that most losses fell in the pursuit (correcting docs/41 §2's reading). The share of the loser's dead after the break (~0.65, 0.4-0.8) is an inference (D), not a measurement. Livermore (1900), the Dupuy Institute *Capture Rate Study* (DTIC ADA401069), Berndt via CAA-RP-93-2, du Picq, Thucydides and Fortescue read; Sabin, Goldsworthy, Hess, Dupuy's books, Oman's *Studies* not reached.
