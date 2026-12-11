@@ -7,6 +7,7 @@
     python3 -I tools/site TERRAIN.toml sees-line X,Y --to A,B [C,D ...] [--eye 2.5] [--target 1.5] [--every 10] [--png P]
     python3 -I tools/site TERRAIN.toml covered-route A_X,A_Y B_X,B_Y --from-enemy X,Y [X,Y ...] [--cost 10] [--range 2000] [--png P]
     python3 -I tools/site TERRAIN.toml dead-ground X,Y --facing BEARING [--max 450] [--target 3.0] [--png P]
+    python3 -I tools/site report TERRAIN.toml SCENARIO.toml [--eye-men 1.6] [--eye-vehicle 2.5] [--target 1.0]
     python3 -I tools/site locate NAME [--osm EXTRACT.osm ...] [--terrain T.toml] [--near LAT,LON --within KM] [--save X.osm]
     python3 -I tools/site locate LAT,LON --terrain T.toml        (or X,Y --map: the other way)
     python3 -I tools/site carry OLD.toml NEW.toml --from-frame X0,Y0,X1,Y1 --to-frame X0,Y0,X1,Y1 [--mirror] [--facings-to-degrees]
@@ -56,6 +57,10 @@ Subcommands:
                tank doctrine's `dead_ground_back` (crates/doctrine/src/tank.rs): keep the two
                consistent; rb samples sight on the scenario's finer map grid, so a few metres'
                difference is expected.
+  report       for every unit of a scenario (forces, their subunits with their own `at`, and
+               platforms): its height, how many enemy start positions it sees, whether it sees the
+               outcome's objective (and the range), and how many and which enemy units see it.
+               One table, ground only, from the scenario's start positions ([points] names read).
   locate       named places: every OSM element whose name (name, name:xx, old_name, alt_name,
                official_name, historic:name, memorial:name, inscription; accents and case
                ignored) holds the words of NAME, from saved extracts (--osm, e.g. osm-crop --save),
@@ -747,6 +752,80 @@ def simplify_pts(pts, tol):
 
 
 # ---------------------------------------------------------------------------------------------
+# report
+
+
+def scenario_units(path):
+    """(label, side, x, y, kind) of every force, subunit with its own `at`, and platform; the
+    objective; the [points] table."""
+    try:
+        d = tomllib.load(open(path, "rb"))
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        sys.exit(f"site: {path}: {e}")
+    pts = {k: v for k, v in d.get("points", {}).items() if isinstance(v, list) and len(v) == 2}
+    def P(v):
+        if isinstance(v, str):
+            v = pts.get(v)
+        if isinstance(v, list) and len(v) == 2 and all(isinstance(t, (int, float)) for t in v):
+            return float(v[0]), float(v[1])
+        return None
+    units = []
+    def walk(f, side, depth):
+        p = P(f.get("at"))
+        if p:
+            units.append(("  " * depth + str(f.get("label", f.get("name", "?"))), side, p[0], p[1], "men"))
+        for s in f.get("subunit", []) if depth < 2 else []:
+            walk(s, side, depth + 1)
+    sides = []
+    try:  # the pack's sides, to read a table force's side from its unit's name (german_platoon)
+        sides = tomllib.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(path))), "pack.toml"), "rb")).get("sides", [])
+    except (OSError, tomllib.TOMLDecodeError):
+        pass
+    def side_of(f):
+        if f.get("side"):
+            return f["side"]
+        u = str(f.get("unit", ""))
+        return next((s for s in sorted(sides, key=len, reverse=True) if u.startswith(s + "_") or u == s), "?")
+    for f in d.get("force", []):
+        walk(f, side_of(f), 0)
+    for p in d.get("platform", []):
+        q = P(p.get("at"))
+        if q:
+            units.append((str(p.get("label", p.get("ty", "?"))), p.get("side", "?"), q[0], q[1], "vehicle"))
+    obj = P(d.get("outcome", {}).get("objective"))
+    return units, obj
+
+
+def cmd_report(g, a):
+    units, obj = scenario_units(a.scenario)
+    if not units:
+        sys.exit("site: no unit with a position in the scenario")
+    eye = {"men": a.eye_men, "vehicle": a.eye_vehicle}
+    sides = sorted({u[1] for u in units})
+    print(f"{a.scenario} on {a.terrain}: {len(units)} units ({', '.join(f'{s} {sum(1 for u in units if u[1] == s)}' for s in sides)}); "
+          f"eyes {a.eye_men:g} m (men), {a.eye_vehicle:g} m (vehicles); targets {a.target:g} m up; objective "
+          + (f"[{obj[0]:g}, {obj[1]:g}]" if obj else "none given") + "; ground only (no woods, walls or buildings)")
+    print(f"{'unit':<34} {'side':<8} {'x':>6} {'y':>6} {'z m':>6}  {'sees enemy':>10}  {'objective':>13}  {'seen by':>8}  seen by whom")
+    off = 0
+    for lab, side, x, y, kind in units:
+        if not g.inside(x, y):
+            off += 1
+            print(f"{lab[:34]:<34} {side[:8]:<8} {x:6.0f} {y:6.0f}  (off the elevation file)")
+            continue
+        foes = [u for u in units if u[1] != side and g.inside(u[2], u[3])]
+        sees = sum(1 for f in foes if g.sees(x, y, eye[kind], f[2], f[3], a.target))
+        seenby = [f for f in foes if g.sees(f[2], f[3], eye[f[4]], x, y, a.target)]
+        o = ""
+        if obj and g.inside(*obj):
+            r = math.hypot(obj[0] - x, obj[1] - y)
+            o = f"{'yes' if g.sees(x, y, eye[kind], obj[0], obj[1], a.target) else 'no'} {r:6.0f} m"
+        names = ", ".join(f[0].strip() for f in seenby[:3]) + (f" +{len(seenby) - 3}" if len(seenby) > 3 else "")
+        print(f"{lab[:34]:<34} {side[:8]:<8} {x:6.0f} {y:6.0f} {g.z(x, y):6.1f}  {sees:>4} / {len(foes):<3}  {o:>13}  {len(seenby):>3} / {len(foes):<3} {names}")
+    if off:
+        print(f"{off} unit(s) off the elevation file")
+
+
+# ---------------------------------------------------------------------------------------------
 # dead-ground
 
 
@@ -1320,7 +1399,7 @@ def cmd_locate(a):
 def main():
     ap = argparse.ArgumentParser(prog="site", description=__doc__.split("\n")[0], epilog=__doc__.split("\n", 2)[2],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("terrain", help="elevation TOML (docs/11 §3.1), or `carry` / `locate` (no terrain first)")
+    ap.add_argument("terrain", help="elevation TOML (docs/11 §3.1), or `carry` / `locate` / `report` (no terrain first)")
     ap.add_argument("rest", nargs=argparse.REMAINDER)
     a0 = ap.parse_args()
     if a0.terrain == "carry":
@@ -1332,6 +1411,17 @@ def main():
         sp.add_argument("--mirror", action="store_true", help="flip the side to the left of the frame's segment")
         sp.add_argument("--facings-to-degrees", action="store_true", help="replace compass-named facings by degrees")
         cmd_carry(sp.parse_args(a0.rest))
+        return
+    if a0.terrain == "report":
+        sp = argparse.ArgumentParser(prog="site report")
+        sp.add_argument("terrain_file", metavar="TERRAIN")
+        sp.add_argument("scenario")
+        sp.add_argument("--eye-men", type=float, default=1.6, help="men's eye height, m (standing; 1.0 kneeling, 0.5 prone)")
+        sp.add_argument("--eye-vehicle", type=float, default=2.5, help="a vehicle's eye (a commander in the hatch), m")
+        sp.add_argument("--target", type=float, default=1.0, help="height of what is seen, m")
+        a = sp.parse_args(a0.rest)
+        a.terrain = a.terrain_file
+        cmd_report(Ground(a.terrain_file), a)
         return
     if a0.terrain == "locate":
         sp = argparse.ArgumentParser(prog="site locate")
