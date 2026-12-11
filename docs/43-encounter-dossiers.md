@@ -1907,6 +1907,392 @@ sally, in the flight), the number of sallies, the sally distance, the time to th
 attackers' losses. Also out of bounds for tuning: Konecny's loss-by-phase reckoning (n. 87, 99, 112) and Xenophon's 4.5.15-17
 figures.
 
+## 9. Outpost Snipe, El Alamein, 26-27 October 1942 (2nd Rifle Brigade and 239 Battery, 76th Anti-Tank Regiment RA: a ring of 6-pdrs on open ground against tanks and SP guns, from first light to last light)
+
+Written blind to the model (no runs, no panel files), research sub-agent "snipe" of B4, 2026-12-11.
+**The weak point first.** None of the three documents of the time that the books are built on was
+reached as text: the report of the 1st Armoured Division Committee of Investigation (about a
+month after the action), the post-action report by Bird and Marten (with Flower's report), and the
+war diaries of 2 RB, 76 A/Tk Regt and 1st Armoured Division (WO 169). Nor was Lt-Col M. E. S. Laws's
+Cabinet Office narrative (1953, at Kew). An archive copy of the Bird/Marten account exists at the
+University of East Anglia (Zuckerman papers SZ/BSU/1/8/1, 44 pp., with a 10-page appendix), but
+only the catalogue entry was reached. What was reached: Lucas Phillips, *Alamein* (1962), as full text
+(Sapere Books reissue on archive.org). He compiled his account "mainly from the report of the
+Committee of Investigation" and the Bird/Marten report, and he reproduces the committee's sketch
+of the guns and wrecks. Also reached: Playfair, *The Mediterranean and Middle East* vol. IV (official
+history), pp. 53-57, as full text; the VC citation (*London Gazette* 35790, 20 Nov 1942, p. 5023),
+as a page image converted to text (grade A); and Bierman and Smith, *War Without Hate* (2002),
+pp. 298-311, as full text. They worked from Turner's IWM lecture, the Laws narrative and the
+Marten/Bird account. Hastings, *The Rifle Brigade in the Second World War* (1950), was reached
+**only as search snippets** of about 100 characters each (archive.org full-text search on a lending
+copy). These include fragments of the committee's conclusion (his Appendix C) and of an Italian
+battalion diary. The German divisional war diaries (15. and 21. Pz.Div.) and the Littorio
+diary were **not reached**. The enemy side therefore stands on Playfair, the Rommel Papers (as
+quoted by Lucas Phillips) and the Italian fragments in Hastings. Every 6-pdr round count before
+the evening, and the ammunition held at the start, is **not reached**: no source read gives a
+number.
+
+### 9.1 Why this encounter, and the slice
+
+This encounter puts the gun line in the defender's role. The simulator has met that only in drills
+and at La Fière (docs/21 §6). About 19 dug-in, towed 6-pdr anti-tank guns stand on featureless
+ground with scrub, in a shallow oval about 900 x 400 yd. They are cut off for a whole day and
+attacked from three sides by German and Italian tanks and self-propelled guns (in mass, in small
+groups, broadside and head-on), at ranges from 30 yd to 1,800 yd. They are shelled all day by HE,
+and also by their own armour and artillery. Ammunition runs out, resupply fails, the crews dwindle
+to one or two men a gun, and officers man the guns. The position holds until it is ordered out
+after dark. The action also tests tank gunnery of the 1942 generation (Pz III/IV "Specials",
+Italian M13/M14 and Semoventi) against concealed guns that are seen only when they fire, and
+"fire-and-shift" (tanks backing off to hull-down at 800 yd, out of reach of the guns).
+
+**Slice.** In space, a window of **4 x 4 km** centred on the position (9.3). This takes in the
+targets the guns engaged at up to 1,800 yd (1.65 km) to the north and the "Hill 37" mound to the
+south-west, which was the enemy's observation post and hull-down line. In time there are two scenarios:
+
+- `snipe-day`: from first light, 27 October (~05:30 local; the VC: "continuously attacked from
+  5.30 a.m. to 7 p.m."), to last light (~19:30; Lucas Phillips: "When last light came at 7.30").
+  This is the unit the committee counted. Its totals (wrecks, guns lost, casualties) are the
+  best-graded quantities, and they cannot be split by phase.
+- `snipe-evening`: from ~16:45 to ~18:00, the 21st Panzer Division's attack past the north-east
+  corner, the 15 Mk IIIs' direct assault, and the end state of ammunition. This is the best-told
+  phase (named guns, ranges and counts), on a small enough scale to build first. Its forces at the
+  start are stated in the sources: four RA guns on the north-east, two or three RB guns on the north,
+  and about ten rounds a gun on the north side.
+
+The night move (23:10-03:45) and the 03:45 night attack are left out. They test night navigation
+and the 6-pdr's sights at night, which matter less, and only one engagement is recorded.
+
+Forces in the slice: 2nd Bn The Rifle Brigade (motor battalion, under 300 men in all with
+attachments, 13 x 6-pdr), 239 Battery 76th Anti-Tank Regiment RA (6 x 6-pdr), 16 sappers of 7 Field
+Squadron RE. Against them: Kampfgruppe Stiffelmayer under Oberst Teege (15th Panzer Division
+elements, with XII/133 Battalion of the Littorio's tanks and Semoventi), III/115 Panzer
+Grenadiers and 33rd Panzerjäger Battalion; in the evening, about 70 tanks of the 21st Panzer
+Division with Italian tanks. 24th and 2nd Armoured Brigades (Shermans, Grants, and Priests of 11th RHA)
+stood 1,500-2,000 yd to the east on the Oxalic ridge.
+
+### 9.2 Sources and grades
+
+| Key | Source | Reached? | Grade |
+|---|---|---|---|
+| [VC] | *London Gazette* Suppl. 35790, 20 Nov 1942, p. 5023: VC citation, Maj (T/Lt-Col) V. B. Turner (https://www.thegazette.co.uk/London/issue/35790/supplement/5023/data.pdf) | page image, text | A (official, of the time; written for an award) |
+| [LP] | C. E. Lucas Phillips, *Alamein* (Heinemann 1962; Sapere Books reissue), ch. "Kidney Ridge", section "The Great Stand at 'Snipe'"; map 15 "The guns of 'Snipe' and their victims" (from the committee's report); notes 57-64; Appendix G. Read as the archive.org djvu text of the Sapere edition (item titled "The Battle of El Alamein": https://archive.org/details/the-battle-of-el-alamein_20260329_2358, file `The Battle of El Alamein_djvu.txt`; the ebook has no page numbers, so citations give the section) | text | B (careful secondary; built on the committee report, the Bird/Marten report and interviews with Turner, Bird, Marten, Baer, Atkins, Swann) |
+| [PF] | I. S. O. Playfair et al., *The Mediterranean and Middle East* vol. IV (HMSO 1966), pp. 53-57 (https://archive.org/details/med-middle-east-vol-4, djvu text) | text | B (official history) |
+| [HAS] | W. H. S. Hastings, *The Rifle Brigade in the Second World War 1939-1945* (Aldershot 1950), the Snipe chapter (pp. ~162-180, plate facing p. 173) and Appendix C, "The Snipe action" (p. ~416) (https://archive.org/details/bwb_KV-749-795, lending only) | **search snippets only** (archive.org full-text API, ~100 characters each; no page numbers except running heads "SNIPE 173", "SNIPE 179", "416") | B (regimental history of the time), but read as fragments: grade each quotation C |
+| [BS] | J. Bierman and C. Smith, *Alamein: War Without Hate* (Viking 2002; Penguin as *War Without Hate*), pp. 298-311 and notes to ch. 25 (https://archive.org/details/war-without-hate-the-desert-campaign-1940-1943, djvu text) | text | C (general secondary; their sources are Turner's IWM lecture 13023/4, the Laws narrative and the Marten/Bird account, plus interviews in 2001) |
+| [ROM] | *The Rommel Papers* (ed. Liddell Hart, 1953), as quoted by [LP] | as cited by LP, not verified | B |
+| [IT] | Italian diary of XII/133 Battalion (Capt. Preve), as quoted by [HAS] | snippets, as cited by HAS, not verified | A (if the diary), read as C |
+| [CI] | Report of the 1st Armoured Division Committee of Investigation (Nov 1942) | **not reached** (known through LP and HAS; Lucas Phillips's Appendix G lists it among the "Reports of Committees of Inquiry") | A |
+| [BM] | Bird and Marten, account of the action by 2 RB at "Snipe" (1942/43); UEA Zuckerman archive SZ/BSU/1/8/1 (https://archivecollections.uea.ac.uk/sz.bsu.1.8.1) | **not reached** (catalogue entry only: "Extent: 44 pp."; a 10-page appendix) | A |
+| [LAWS] | M. E. S. Laws, Cabinet Office narrative of the Snipe action (1953), TNA | **not reached** (as cited by BS) | B |
+| [WD] | War diaries: 2 RB, 76 A/Tk Regt, 1st Armd Div, 7th Motor Bde (WO 169); 15./21. Pz.Div., Littorio | **not reached** (no online transcription found; 1st Armd Div WD only as cited by LP n. 64) | A |
+| [DCM] | DCM citations for Calistan, Swann, Chard | **not reached**: WWII DCMs were gazetted by name without citation; the recommendations (WO 373) are not online free. The Gazette lists "CALISTON ... D.C.M., M.M." (Suppl. 36427, 17 Mar 1944, p. 1271, from a search snippet) | — |
+| [NZ] | NZ official history, *Alamein* (NZETC) | **not reached** (the site refused automated fetches; the NLNZ web-archive copy too) | B |
+| [SRTM] | SRTM 30 m via api.opentopodata.org, retrieved 2026-12-11 | data | B (±5 m, which is as large as the relief here) |
+| [OSM] | OpenStreetMap Overpass, retrieved 2026-12-11 | data (one query answered; others refused at capacity) | B for present features |
+| [AST] | Sun and moon computed here (low-precision series; ±2 min sun, ±15 min moon) | computed | B |
+
+### 9.3 The ground
+
+**Clocks and light.** British times are those of the books. They fit a clock of **UTC+3**
+(Egyptian summer time), on three checks. Lucas Phillips has the sun's "huge crimson globe" begin
+"to climb" at 7.30 a.m., and the computed sunrise is 04:16 UTC = 07:16 at UTC+3. He has "last
+light ... at 7.30" p.m., and the end of nautical dusk is 16:16 UTC = 19:16 at UTC+3. He has the
+"pewter" dawn at about 06:15, and the start of nautical dawn is 03:23 UTC = 06:23 at UTC+3. That
+Egypt kept UTC+3 in October 1942 is **not verified from a source**. If the clock was UTC+2, every
+light reference is an hour out. The Italian diary's clock (9.7) is unknown.
+
+| Event (27 Oct 1942, at 30.835 N, 28.737 E) | UTC | Local (UTC+3) |
+|---|---|---|
+| Nautical dawn / civil dawn | 03:23 / 03:51 | 06:23 / 06:51 |
+| Sunrise | 04:16 | 07:16 |
+| Sunset | 15:23 | 18:23 |
+| Civil dusk / nautical dusk | 15:47 / 16:16 | 18:47 / 19:16 |
+| Moonrise, 26 Oct (moon 93 % lit) / moonset 27 Oct | 17:14 / 07:00 | 20:14 / 10:00 |
+
+The moon on the night of the move was two days past full. The computed moonrise (20:14 local)
+disagrees with Lucas Phillips ("The moon not yet being up" at about 22:50; "The moon was now up"
+by 23:10). Dust in the air, or a different clock, may explain it; it does not matter for the
+daylight slice. The weather is not given as a measure. The texts say hot: "The desert was quivering
+with heat", and afternoon heat exhausted Turner. There was a bitter wind before dawn, and dust and
+smoke from bursting HE. Mirage was common in this battle ("the stifling hour of the mirage").
+
+**Where Snipe was.** The garrison never reached the Snipe it was ordered to. Lucas Phillips gives
+three map references (notes 57, 58, 61) on the British 1942 military grid. The 61st is OCR'd
+"36622939" in the text read; it is taken here as **8662 2939** (a "3" for an "8", as elsewhere in
+this OCR). The references are converted here as the Egyptian Purple Belt transverse Mercator grid
+(Egypt 1907 datum, Helmert 1906 ellipsoid; origin 30 N 27 E; false easting 700 km, false
+northing 200 km; EPSG:22993). No datum shift is applied, which may add 100-200 m. **One check
+was made**: Lucas Phillips n. 83, "Contour 45, map square 859290", falls on SRTM cells of 41-46 m
+in that square. That is consistent, but it is a weak test. A second check (Point 29 against the
+square 869301) failed to find a 29 m point (SRTM 15-24 m), and it is not certain which feature that
+note names. Wikipedia's coordinate for "Outpost Snipe" (30°40′24″N 28°34′59″E) lies 18 km
+further south-west. It has no stated source and is not used.
+
+| Point | WGS84 lat, lon | How fixed | Likely error (m) |
+|---|---|---|---|
+| **Snipe as held** (the garrison's oval) | **30.8354, 28.7371** | LP n. 61 "At 36622939" read as 8662 2939, Purple Belt converted here; LP: "finished up 900 yards approximately SSE of it" | **300** (100 m grid precision, datum, conversion); **up to 1,000** if the reference was itself written in the 1st Armoured Division's faulty map frame. Playfair: "Subsequent evidence showed the 51st Division's map-reading to have been the [more] accurate" |
+| Snipe as ordered | 30.8435, 28.7331 | LP n. 58 "Map ref.: 86582948" | 300 |
+| Woodcock (ordered) | 30.8598, 28.7302 | LP n. 57 "86552966" | 300 |
+| "Hill 37" (Teege's leaguer and hull-down line) | ~30.833, 28.722 (higher SRTM ground, 35-38 m, 0.8-1.6 km W to SW of the oval) | LP: "an oval mound about three-quarters of a mile in length, seen on the map as a 35-metre ring contour and rising to 37 metres ... to the south-west"; SRTM grid (this work) | 500 |
+| Oxalic ridge (24th Armd Bde's hull-down line) | ~1.8-2.0 km east of the oval | LP: "Two thousand yards ahead they saw a strongpoint"; "a void of a mile and a quarter" | 400 |
+| 15th Panzer Division's night leaguer | ~1 km north of the oval | LP: "another tank leaguer about 1,000 yards to the northward"; HAS (snippet): "The enemy tanks leaguered about one thousand two hundred yards north- west of Snipe" | 400 |
+
+Computed distances: the position as held is 985 m at 156° from Snipe as ordered (LP: "900 yards
+approximately SSE"). The ordered Snipe is 1.8 km south of Woodcock (LP: "about a mile to the
+south").
+
+**Relief and cover.** On SRTM the ground in a 4 x 4 km window around the point lies at 24-38 m. A
+low patch of 25-27 m lies 200-600 m east of the point, which may be the "shallow oval". Higher
+ground of 34-38 m lies 0.5-2 km west and south-west, which is "Hill 37". SRTM noise (±3-5 m) is
+the size of the relief, so **SRTM cannot show the fold that hid the guns**: "Most of the edges of
+the depression were no more than three or four feet high" ([BS] p. 300). The map must carry the
+oval's rim (1-1.5 m), the "faint undulations" and "strips and zones of dead ground" that Turner
+noted ([LP]), scattered camel-thorn scrub ("ankle-deep camel thorn", [BS] p. 310), and soft sand that
+bogged the guns. LP: "The sand was excessively loose and would not hold to the shape of a trench";
+guns "dug themselves into the soft sand in the last shoot ... and had to be pulled out and resited".
+The ground beyond the Oxalic ridges "changed suddenly from hard rock to treacherous soft sand and a
+scattering of low camelthorn scrub". There was a German engineer-stores dump with dug-outs inside
+the position. Wire, and probably a minefield, lay about 250 yd out to the south-west (Flower).
+
+**Changes since 1942.** OSM shows primary roads (one named in Arabic for the "Petroleum road"
+turning) and an orchard within 3 km of the point. Land reclamation and new roads have reached
+this part of the desert, so present land cover is not 1942's. Bierman and Smith (2002) found the
+ground at the oval "still littered with the rusted debris" ([BS] pp. 412-413, "Requiem"), so the
+oval was intact then. A 1942 1:25,000 or 1:50,000 sheet ("El Alamein", Survey of Egypt / 512
+Field Survey Coy) and the committee's sketch (LP map 15) are the sources the map should be built
+from. Neither was reached as an image (LP's map 15 came through only as OCR'd legend text).
+Air photos of 1942 are at TNA/JARIC (not reached).
+
+### 9.4 Forces by sub-unit
+
+| Side | Sub-unit | Men (range) | Weapons and counts | Ammunition | State | Source |
+|---|---|---|---|---|---|---|
+| British | 2 RB motor companies A, B, C | 76 riflemen (of ~90) | rifles, Brens; "the only men armed with the rifle, bayonet and grenade" | small arms adequate at the start ("Water, rations and machine-gun ammunition arrived in sufficient quantities") | 3 days of mine-clearing, little sleep; "Tim Marten ... had not slept for five days" | LP |
+| British | 2 RB scout platoons (carriers) | ~60-70 (est., D) | 22 Bren carriers (of 33 on establishment), carrier MGs incl. aircraft MGs | C Coy carriers "having fired 45,000 rounds, had no more ammunition" by 16:00 | 16 carriers wrecked by night | LP |
+| British | 2 RB anti-tank company (Bird; Lts Naumann, Toms, Irwin, Holt-Wilson) | ~60-80 (est., D) | **13 x 6-pdr** (16 on establishment: "two of the anti-tank portees had collided") | "far too little ammunition for the 6-pdrs"; **number not reached** | riflemen "had had little practice with it so far" | LP; PF p. 54 |
+| British | 239 Bty, 76 A/Tk Regt RA (Lt Baer, 2/Lt Willmore) | ~30-40 (est., D) | **6 x 6-pdr** (11 detachments allotted, "Five of these guns, however, did not succeed in arriving") | "a little ammunition" towed up with the guns | "more experienced with the 6-pdr than the riflemen" | LP; PF p. 54 |
+| British | 2 RB MG and mortar platoons | (in the total) | Vickers MGs; 3-in mortars (one platoon) | — | — | LP |
+| British | 7 Fd Sqn RE (Lt Graham) | 16 | — | — | casualties "not ascertained" | LP |
+| British | FOO, 2 RHA (Capt Noyes) | FOO + signallers | radio to 2 RHA | — | **FOO lost at ~04:00** ("lost his way"); a replacement was "promised, but never arrived" | LP |
+| British | **Whole garrison** | **"less than 300"**; ~280 (BS: ~70 casualties = "about 25 per cent") | **19 x 6-pdr** ("thirteen of the Rifle Brigade and six of the 239th Battery R.A.") | — | — | LP; PF p. 54; BS p. 309 |
+| Axis | Kampfgruppe Stiffelmayer (Oberst Teege): 15 Pz Div tanks with SP guns, and Italian XII/133 Bn (Littorio; Capt Preve) | — | at night "some thirty-five tanks" seen in the SW leaguer; at 08:00 "about twenty-five German tanks, nearly all ... long-gunned 'Specials'"; at 10:00 "twenty-five to thirty German tanks" and "thirteen M13 tanks" | — | — | LP |
+| Axis | XII/133 Bn (Preve) and Semoventi (Major Barone's group) | — | "nineteen M14 tanks, with nine Semoventi (self-propelled 105-mm. guns in M13-tank hulls)" | — | — | HAS (snippet, from the Italian account) |
+| Axis | III/115 Pz Gren Regt; 33 Pz Jäger Abt | — | anti-tank guns; a "Russian 7-62 cm self-propelled gun" was among the first kills | — | "resisted strongly" | PF p. 54; LP |
+| Axis | 21 Pz Div and Italian tanks, evening | — | "seventy German and Italian tanks, accompanied by self-propelled guns": forward group "thirty Germans and ten Italians", rear group "another thirty Germans"; of these "15 Mark III tanks" were detached against the outpost | — | 21 Pz had come north overnight | LP; BS p. 307 |
+| Axis | Artillery and mortars | — | medium artillery; 75 mm; mortars ("almost continuous shell and mortar fire") | — | Hill 37 used as the OP | LP |
+| British (outside) | 24th Armd Bde (Shermans, Grants); 2nd Armd Bde with 11 RHA (Priests) | — | shelled Snipe with HE at 07:30 and at ~16:00 | — | withdrew to hull-down on Oxalic | LP |
+
+Enemy totals for the period: "the fit tanks in the D.A.K. fell from 148 to 77, and the Littorio
+lost 27" over 26-28 October ([PF] p. 57). The VC gives "not less than 90 German tanks which advanced
+in successive waves".
+
+### 9.5 The sequence with times (British clock, probably UTC+3)
+
+| Time | Event | Source with quotation |
+|---|---|---|
+| 26 Oct 23:00-23:10 | Barrage; the force wheels from 233° to ~270° to follow it | LP: "the barrage was on a bearing not of 233 degrees, but of about 270 degrees ... it was not until ten past eleven ... that the carriers advanced" |
+| ~00:15, 27 Oct | Halt after ~3,000 yd; success signal | LP: "when some 3,000 yards had been traversed ... halted the advance"; "The success signal was given ... at a quarter past midnight". VC: "for 4,000 yards"; BS p. 300: "about 2,000 yards"; PF p. 54: "about two miles" |
+| to 03:45 | Guns towed and portéed forward; 19 arrive; off-loading done | LP: "making, together with the RA guns, nineteen 6-pdrs in all ... Off-loading was completed by 3.45 a.m." |
+| ~03:45 | Night attack by a tank column: Mk IV hit at 30 yd; SP gun knocked out | LP: "hit at a range of thirty yards by Sergeant Brown"; HAS (snippet): "one self-propelled 7.62-mm. gun at two hundred yards' range" |
+| ~04:00 | The FOO leaves and is lost | LP |
+| 05:45 | Soft vehicles and prisoners go back; **no vehicle returns** | LP: "Pearson returned ... He also was never able to get back to the position" |
+| ~06:15-07:00 | **Dawn shoot**: tanks break cover at 600-800 yd; "eight or nine guns" fire; 16 claimed; then the position is shelled, one gun is destroyed and two are damaged | LP: "broke cover at ranges of from 600 to 800 yards"; "Eight tanks and self-propelled guns were destroyed to the north (all being found derelict on the battlefield subsequently) and a further eight were claimed ... of which three were still derelict on the ground a month later"; "Sergeant Saunders was killed and his gun knocked out by a direct hit and two other guns were damaged beyond immediate use" |
+| 07:30 | 24th Armd Bde appears 2,000 yd east and shells Snipe with HE | LP: "they promptly opened fire on it with high explosive. Much of the fire fell on 239th Battery" |
+| 08:00 | ~25 German tanks go hull-down behind Hill 37; 3 brewed up at 1,100 yd | LP: "brewed up three of them at 1,100 yards" |
+| ~08:30 | Shermans join the garrison; "Within fifteen minutes seven Shermans were on fire within Turner's position"; two RA guns knocked out beside them; the armour withdraws | LP |
+| ~09:00 | Binks hits a Mk IV at ~1,800 yd with his third shot (immobilised, towed away); Italian infantry seen off by carriers; carriers make one evacuation run, and resupply then fails for the rest of the day | LP: "A Mark IV was clearly visible at about 1,800 yards ... With his third shot Binks hit and halted the tank, which was immediately towed away"; "whenever he attempted to cross the ridge the convoy was immediately lashed with fire" |
+| 10:00 | **Two-pronged attack**: 13 M13s against Snipe (4 hit; the rest withdraw); German tanks crossing the southern front at ~1,000 yd broadside: "not fewer than eight German tanks were set on fire" | LP |
+| ~11:00 | 13 guns in action; detachments down to 2-3 men | LP: "only thirteen remained in action"; BS p. 304: "By midday there were only thirteen of the battalion's six-pounders left in action" |
+| **13:00-13:30** | **Italian attack** from the SW: 8 tanks and Semovente(s) (LP) or 9 M14s with Semoventi (BS); one gun bears (Calistan, Turner, Toms); fire held to 600 yd; Turner wounded; all are knocked out, the last three at ~200 yd | LP: "Turner ordered fire to be held until the enemy tanks were within 600 yards ... Five of the eight tanks and the Semovente were hit very quickly"; "there were only two rounds of ammunition left"; "now within 200 yards ... With three shots he killed all three tanks". HAS (snippet): "the action by Sergeant Calistan's gun in which nine Italian tanks were knocked out took place from 1300 to 1330 hours". VC: "acted as loader and with these two destroyed 5 enemy tanks" |
+| 13:30-16:00 | Shelling and mortaring only; officers fall; C Coy carriers out of ammunition at 16:00 | LP: "No further tank activity ... for another three hours"; "By 4 p.m. the carriers of C Company, having fired 45,000 rounds, had no more ammunition" |
+| ~16:00 | 2nd Armd Bde and 11 RHA (Priests) shell Snipe | LP: "the most vicious shelling by the 105-mm guns of their Priests" |
+| ~16:30-17:00 | ~70 tanks form up at ~1,200 yd | LP: "watched them mustering at about 1,200 yards" |
+| **17:00-17:25** | **21 Pz Div's first group** passes the NE sector broadside; 4 RA guns hold fire to 200 yd; "In two minutes a dozen tanks were crippled"; a Mk IV Special reaches 100 yd; Binks's gun destroyed; Pearson's and Brett's guns knocked out; the enemy calls off the attack "twenty-five minutes after he had begun" | LP; BS p. 307: "within minutes they had stopped nine Panzers, some of which were on fire" |
+| ~17:30 | **15 Mk IIIs** come at the north side; 2-3 guns bear with "an average of only ten rounds"; fire opens at ~200 yd; 6 knocked out (the last at 100 yd); the other 9 back off to hull-down at ~800 yd; "three rounds each" left; codes burnt | LP: "All four of the leading tanks were knocked out. Two others ... were also knocked out"; "hull-down positions about 800 yards away, whence, immune from the fire of the 6-pdrs"; "now left with only three rounds each". BS p. 308: "Between them they quickly disabled four Panzers". HAS (snippets): "These three guns had an average of ten rounds per gun left"; "About three rounds per gun remained to the guns firing on this front" |
+| 17:40 | Brigade promises relief "at dinner time" | LP: "at 5.40 Bosvile himself spoke on the air" |
+| 19:30-19:50 | Last light; the tanks pull back; one hit at 1,200 yd with the last rounds | LP: "scoring one hit at 1,200 yards" |
+| 21:30 | Breech-blocks removed; relief has not come (4th Royal Sussex misdirected) | LP |
+| 22:30-23:15 | Withdrawal ordered and made; one 6-pdr towed out | LP: "At 11.15 ... the gallant company withdrew in good order"; "One 6-pdr was successfully towed out"; BS p. 309: "began to do so by companies at around 10.30 p.m." |
+
+### 9.6 The quantities
+
+| Quantity | Value (range) | Source | Quotation | Grade |
+|---|---|---|---|---|
+| 6-pdrs in the position | 19 (13 RB + 6 RA) | PF p. 54; LP | PF: "The nineteen 6-pdr anti-tank guns (thirteen of the Rifle Brigade and six of the 239th Battery R.A.) greatly distinguished themselves." | B |
+| Men in the garrison | < 300 (est. 260-300) | LP; BS p. 309 | LP: "the whole combined force of riflemen, gunners and sappers in the epic battle now to be fought numbered less than 300" | B |
+| Enemy tanks destroyed (burnt or wrecked), committee minimum | **32** (21 German + 11 Italian), plus **3 or 5** SP guns | HAS App. C (snippet); LP; PF n. | HAS: "the minimum number of tanks destroyed was thirty-two, twenty- one German and eleven Italian, as well as three self-propelled guns"; LP: "the minimum number of tanks burnt and totally destroyed was thirty-two — twenty-one German and eleven Italian — plus five self-propelled guns"; PF p. 56 n.: "An official committee of investigation subsequently put the 'bag' of hostile tanks as 22 German and 10 Italian." | A via B (C for the snippet) |
+| Enemy tanks knocked out and recovered, committee estimate | 15-20 more; "a grand total of fifty-seven" | LP; BS p. 310 | LP: "certainly another fifteen, perhaps twenty, tanks had been knocked out and recovered, making a grand total of fifty-seven"; BS: "thirty-three Axis tanks, five self-propelled guns ... possibly damaged another twenty tanks" | B / C |
+| The same, by the VC citation | ≥ 35 in flames + ≥ 20 immobilised = ≥ 55, of ≥ 90 attacking | VC | "attacked by not less than 90 German tanks which advanced in successive waves. All of these were repulsed with a loss to the enemy of 35 tanks which were in flames, and not less than 20 more which had been immobilised." | A (written for an award, a month before the committee) |
+| Caution on claims | — | HAS (snippet) | "It is always difficult to be certain of the 'bag' after a battle against tanks. Two guns often claim the same tank"; "it is quite likely that more were destroyed. Thirty-two is as good a number as any other." | C |
+| 6-pdrs lost by last light | 10 wrecked + 5 damaged = 15 of 19; "not more than six" usable; ~8 working before the last attack (BS) | LP; BS p. 308 | LP: "the wreckages of sixteen bren-carriers, several jeeps and ten guns. Five other guns had been damaged; out of the original nineteen, not more than six remained that could be relied upon to engage." BS: "the number of working six-pounders reduced to about eight" | B / C |
+| Guns brought out | 1 (RA, Sgt Wood's); the rest had their breech-blocks removed | LP; BS p. 309 | LP: "One 6-pdr was successfully towed out ... that of Sergeant Ronald Wood." | B |
+| Defender killed and wounded | **72** (riflemen and gunners, RE not counted); "about seventy ... including ten officers"; "over 100" (1st Armd Div WD); 2 RB alone "ten officers and thirty-eight riflemen" (snippet; whether this means killed and wounded is not certain) | LP; BS p. 309; LP n. 64; HAS | LP: "seventy-two riflemen and gunners had been killed or wounded, to which number were to be added some RE casualties, not ascertained"; LP n. 64: "1st Armd Div. War Diary, however, gives the casualties as over 100." | B (A as cited) |
+| Defender killed | **not reached** as a total; named dead in LP include Sgt Saunders, Capt Salmon, Bdr Barnes, Gnr Mercer, Lt Salt "and three men", and three of Binks's detachment | LP | "Except for himself, all his detachment were killed or mortally wounded" | — |
+| Officers hit | 10 (BS); in the RB anti-tank company, all platoon commanders but Holt-Wilson | BS p. 309; LP | LP: "all but the last-named were to be hit and knocked out during the coming fight"; Bird (BS p. 310): "I had lost all my officers [one killed and the rest wounded] and all my guns." | B/C |
+| 6-pdr ammunition at the start | **not reached** as a number: "far too little" | LP | "as the unexpected events were to prove, there was far too little ammunition for the 6-pdrs" | B |
+| 6-pdr ammunition near the end | ~10 rounds a gun on the north side before the 17:30 attack; ~3 a gun after it; the last fired at dusk | LP; HAS (snippets) | LP: "The three guns had an average of only ten rounds of ammunition left"; "now left with only three rounds each" | B |
+| Resupply | none after 05:45; the convoy tried "most of the day" | VC; LP | VC: "so isolated that replenishment of ammunition was impossible owing to the concentration and accuracy of the enemy fire" | A |
+| Small-arms ammunition | C Coy carriers 45,000 rounds by 16:00, then dry | LP (from Flower's report) | "having fired 45,000 rounds, had no more ammunition" | B |
+| Ranges of kills and hits (yards) | 30 (night); 200 (SP, night); 600-800 (dawn, 16 claimed); 1,100 (3 tanks, 08:00); 1,800 (Binks, hit with the third shot, immobilised); ~1,000 (broadside, 10:00); 600 down to 200 (13:00; BS: first shot at 300); 200 down to 100 (17:00, 17:30); 1,200 (dusk, one hit); 800 (hull-down tanks "immune") | LP; BS pp. 305-308; HAS | see 9.5 | B |
+| Opening range ordered | 600 yd (13:00); 200 yd (RA, 17:00) | LP | "Turner ordered fire to be held until the enemy tanks were within 600 yards"; "at 200 yards, Baer gave the order to open fire" | B |
+| Shots per kill (anecdotal) | Calistan: 3 shots, 3 kills (last three tanks at ~200 yd); Binks: 3rd shot at 1,800 yd | LP | "With three shots he killed all three tanks" | B (anecdote) |
+| British tanks lost at Snipe | 7 Shermans burnt within the position in ~15 min (08:30) | LP | "Within fifteen minutes seven Shermans were on fire within Turner's position" | B |
+| Gun pits found by the enemy | "never really pin-pointed" | LP | "The gun-pits were never really pin-pointed by the enemy." | B (Turner's view) |
+| Concealment | a gun "invisible from fifty paces ahead" | LP | "Wood's gun being invisible from fifty paces ahead" | B |
+| Prisoners | 20 (+14 by Flower, lost); VC: 40 | LP; VC | VC: "where 40 German prisoners were captured" | A/B |
+| Axis tank losses, 26-28 Oct (whole front) | DAK fit tanks 148 → 77; Littorio −27 | PF p. 57 | "the fit tanks in the D.A.K. fell from 148 to 77, and the Littorio lost 27" | B |
+
+### 9.7 What is disputed
+
+- **The bag.** The committee's minimum of tanks destroyed is 32, read three ways: 21 German + 11
+  Italian (LP, HAS) or 22 German + 10 Italian (PF). The SP guns are "three" (HAS) or "five" (LP,
+  BS). The total with the knocked-out-and-recovered is 47-57 (LP: 32 + 15-20 = "fifty-seven";
+  he adds the 5 SPs to reach 57). The VC, a month before the committee, gives ≥ 35 burnt + ≥ 20
+  immobilised. The brief's "between 52 and 57" is **not** a phrase found in any text read. The
+  nearest are LP's "fifty-seven" and a citation quoted by HAS: "after inflicting losses on the
+  enemy of fifty-seven tanks burnt. 'During this action his superb gallantry was outstanding" (a snippet; whose citation, not seen). Some
+  wrecks around Snipe were made by 24th and 2nd Armoured Brigades: BS: "All this quite apart from
+  the losses inflicted on the enemy by the British armour"; and the cross-fire at 10:00 and 17:00
+  was shared. **Ranges used here: destroyed 25-45; destroyed plus disabled 35-65.**
+- **How far they marched and where they stopped.** The distance is 2,000 yd (BS), "about two miles"
+  (PF), 3,000 yd (LP) or 4,000 yd (VC). The stop was 900 yd SSE of the ordered point (LP n. 61), or
+  "about half a mile" off (BS). The 1st Armoured and 51st Divisions' maps differed by "1,000 yards"
+  (LP), and PF holds the 51st's to be the more accurate. Placement error up to 1 km.
+- **The 13:00 Italian attack.** It was 8 tanks + 1 or more Semoventi, 6 hit, then 3 (LP: "Five of the
+  eight tanks and the Semovente ... three remaining", nine in all). Or 9 M14s with Semoventi, 6 then
+  3 (BS). Or "nine Italian tanks ... from 1300 to 1330" (HAS). The VC credits the crew with "5
+  enemy tanks". **5-9 vehicles knocked out by one gun.**
+- **The Italian diary's clock.** HAS quotes an Italian battalion diary with an attack at "0630
+  hours ... 0645 hours——Two tanks of 5 Company hit and immobilized ... 0700 hours.—The battalion
+  attacks", and comments that "this account refers to the attack by thirteen Italian tanks
+  mentioned in Colonel Turner's account". That attack was at 10:00 on the British clock. Either
+  the Axis clock differed by 2-3 h, or HAS's identification is uncertain (he offers "two possible explanations of this. Perhaps the Italians or ourselves";
+  the rest was not reached). Not resolved.
+- **Casualties.** 72 (LP, from the committee/Bird report) or "about seventy" (BS), against "over
+  100" (1st Armd Div WD, as cited by LP). **Range 60-105 killed and wounded.**
+- **The ammunition at the start.** Not given. A portée might carry a few dozen rounds. Baer towed
+  his guns up "with their detachments and a little ammunition". Whether the guns started with
+  20 or 60 rounds each decides when they ran dry. The Laws narrative or the Bird/Marten report
+  would settle it (not reached).
+- **The 17:00 attackers.** LP has 21st Panzer Division (inferred by Turner: "it is inconceivable
+  that the tanks which had been engaging us all day should have been so unwise"). PF has the main
+  thrust "by the 21st Panzer Division to the south of 'Snipe'". The count is 40 in the first
+  group (LP), or "about seventy ... divided into two groups" (BS).
+
+### 9.8 What this encounter tests
+
+Rules built in the repo today, and what Snipe would show of each:
+- **Anti-tank guns (docs/21).** This is the main test: the gun's drill, laying and firing; displacement
+  and manhandling in soft sand (guns "dug themselves into the soft sand" and needed carriers with
+  tow ropes, which drew fire: "Lieutenant R. M. Salt and three men were killed"); the gun crew
+  shrinking until officers lay and load; holding fire to a set range (600 yd, 200 yd); crews driven
+  into their slit trench by MG fire and another man taking the gun. The question is how many tanks a
+  ring of 19 guns stops before the guns are lost or empty.
+- **Tank gunnery by fire-control generation (docs/42 §8).** 1942 German and Italian tank gunners
+  against guns they cannot find. The 8-9 Mk IIIs that went hull-down at 800 yd were "immune from
+  the fire of the 6-pdrs". HE and MG against gun shields ("bullets were beating like rain upon the
+  gun-shield"). The German smoke-then-AP technique against Shermans (LP).
+- **Hull-down exposure; fire-and-shift; backing off to ground the enemy cannot see.** Tanks used
+  "small, scrub-smudged folds in the ground" and the "brilliant use of ground" by the 15 Mk IIIs.
+  Their withdrawal to hull-down at 800 yd is the rule exercised from the attacker's side.
+- **Detection by the area a vehicle shows; senses (docs/37).** Here it is the reverse: a 6-pdr
+  behind a 1 m rim in scrub ("invisible from fifty paces"), seen only when it fires, and "never
+  really pin-pointed". Dust and smoke from HE and burning tanks over the field; mirage; the
+  morning sun in the British gunners' eyes from the east.
+- **No shot with a friend in the line of fire.** The British armour shelled the garrison twice,
+  which is a test the other way: a friend not recognised at 2,000 yd.
+- **Crews not at their posts (docs/42 §3).** Detachments in slit trenches between attacks, manning
+  the guns as tanks came on; Hill 37 overlooking them.
+- **Wounds and function (docs/42 §5); per-man ammunition counts.** Guns run dry; ammunition is moved
+  between guns by jeep under fire; the carriers' 45,000 rounds; the last rounds at dusk.
+- **A3 one penetration law against cover.** HE against shallow gun pits in loose sand, which "would
+  not hold to the shape of a trench".
+- **I5 (being built): an order passes when the commander falls; a position giving itself up as a
+  body.** Turner and Bird were wounded and command fell to sergeants ("No officer was left on the
+  western sector and command fell to Sergeant Brown"). The position did **not** give up. The test
+  is that the I5 rule does not make it give up.
+- **N1 culmination.** For the attacker: Italian attacks halted after 4 of 13 and 9 of 9 lost; the
+  German evening attack "called off ... twenty-five minutes after he had begun", with "half his
+  forty tanks halted in confusion"; the 15 Mk IIIs recoiled after 6 of 15. This tests a
+  culmination rule for an armoured attack, not a formed body of foot.
+- **Suppression today (near misses only).** At Snipe, MG fire from tanks drove crews off guns
+  ("Miles was hit and his detachment forced into their slit trench") and men returned. The near-miss
+  rule may or may not reproduce it.
+
+What it needs that does not exist (one line each):
+- **Resupply that fails under fire**: a supply column that tries to cross 2,000 yd of observed
+  ground and turns back. The data sheet would be "resupply under observed fire".
+- **Moving ammunition between guns inside a position** (jeep or crawling), with exposure.
+- **Soft sand bogging a gun after each shoot** (recoil spade digging in): a gun-state penalty and
+  time to re-lay. It would be a ground property on the map.
+- **Burning vehicles as smoke sources and as light at dusk**, and wrecks as cover and sniper posts
+  ("a gunfight in a junk yard", BS p. 304).
+- **Friendly armour and artillery that do not recognise a friendly position**: an IFF failure at range.
+- **Recovery of disabled tanks by night** (towing away; the "unspoken truce"): the difference between
+  "knocked out" and "destroyed" in the bands needs a vehicle state for "immobilised, recoverable".
+- **The 6-pdr's sights at night** ("the 6-pdr's poor sights made night-shooting very chancy"),
+  outside the slice.
+
+### 9.9 Proposed bands (pack "1942", standing on "1944")
+
+**Why 1944.** The 1944 pack already carries a 57 mm gun (the US 57 mm Gun M1, the licence-built
+6-pdr Mk II) and its APC round, the Pz IV H, towed anti-tank drill (docs/21) and tank gunnery of
+the period. 1942 needs the British 6-pdr with the AP shot of October 1942 (not the later APCBC or
+APDS; this writer's reading, D), the Pz III J/L (short and long 5 cm), the Pz IV F2 "Special", the M13/40 and M14/41, the
+Italian Semovente (LP and HAS say "105-mm"; HAS: "self-propelled 105-mm. guns in M13-tank hulls"; that the
+Littorio's were 75/18s is this writer's belief, grade D, to be checked), the Marder (76.2 mm), the Sherman, the Grant and the Bren carrier. A
+1940 pack exists (data/eras/1940), but it has no armour of this kind.
+
+Scenario `snipe-day` (27 Oct, ~05:30 to ~19:45 local; window 4 x 4 km centred on 30.8354 N, 28.7371 E):
+
+| # | Metric | Label | lo | hi | Grade | Source |
+|---|---|---|---|---|---|---|
+| 1 | defender_holds | the garrison holds the position until last light | 0.7 | 1.0 | A | VC; LP; PF p. 56 |
+| 2 | attacker_vehicles_lost | enemy tanks and SP guns knocked out by the garrison (destroyed + disabled, incl. recovered) | 35 | 65 | A/B | VC; LP (committee); BS p. 310 |
+| 3 | attacker_vehicles_destroyed (new) | enemy tanks and SP guns destroyed (burnt or wrecked beyond recovery) | 25 | 45 | A/B | committee via HAS, LP, PF; VC |
+| 4 | defender_guns_lost (new) | 6-pdrs destroyed or unserviceable by last light, of 19 | 11 | 16 | B | LP; BS p. 308 |
+| 5 | side_count (defender, kw) | garrison killed + wounded | 55 | 105 | B | LP; LP n. 64 (1st Armd Div WD); BS p. 309 |
+| 6 | side_count (defender, kw, share) | garrison killed + wounded per man (of 260-300) | 0.18 | 0.40 | B | same |
+| 7 | vehicle_kill_range_q (defender, q=0.5) | median range of the garrison's rounds through enemy armour, m | 180 | 750 | C | LP; BS; HAS (claims by phase, 9.6) |
+| 8 | vehicle_kill_range_q (defender, q=1.0) | farthest kill or disabling hit, m | 900 | 1700 | B/C | LP: 1,100 yd, 1,200 yd, 1,800 yd |
+| 9 | vehicle_kill_range_q (defender, q=0.0) | nearest kill, m | 0 | 100 | B | LP: 30 yd (night), 100 yd (17:30) |
+| 10 | at_rounds_left_per_gun (new) | 6-pdr rounds per serviceable gun at ~17:45 | 0 | 10 | B | LP; HAS |
+| 11 | resupply_reached (new) | ammunition vehicles reaching the position 06:00-19:30 | 0 | 0 | A | VC; LP |
+| 12 | defender_vehicles_lost | carriers wrecked (of 22) | 10 | 18 | B | LP: "sixteen bren-carriers"; "six bren-carriers out of the twenty-two" left |
+
+Scenario `snipe-evening` (~16:45 to ~18:00; same window; the garrison as it stood at 16:45: four RA guns on
+the north-east, two to three RB guns bearing north, ~10 rounds a gun on the north side, crews at 2-3
+men; the attack by ~40 tanks in a first group past the north-east corner, then 15 Mk IIIs at the
+north side):
+
+| # | Metric | Label | lo | hi | Grade | Source |
+|---|---|---|---|---|---|---|
+| E1 | defender_holds | the position is not overrun | 0.7 | 1.0 | A/B | LP; BS; VC |
+| E2 | attacker_vehicles_lost | tanks and SP guns knocked out in the first group's pass (RA guns + RB left) | 9 | 16 | B/C | LP ("a dozen", plus Pearson's "Three tanks and a self-propelled gun"); BS p. 307 ("nine") |
+| E3 | attacker_withdrew | the first group calls off within 30 min of opening fire | 0.6 | 1.0 | B | LP ("twenty-five minutes") |
+| E4 | units_lost (attacker, the 15-tank group) (new scope) | Mk IIIs knocked out in the assault on the north side | 4 | 7 | B/C | LP (6); BS p. 308 (4 + Swann's) |
+| E5 | vehicle_kill_range_q (defender, q=0.0) | nearest kill, m | 60 | 185 | B | LP, BS: "100 yards" |
+| E6 | vehicle_kill_range_q (defender, q=0.5) | median kill range, m | 90 | 280 | B | LP: fire opened at 200 yd; kills at 200-100 yd |
+| E7 | defender_guns_lost (new) | 6-pdrs knocked out in the phase | 2 | 5 | B | LP (Binks, Pearson, Brett; Miles's crew driven off) |
+| E8 | at_rounds_left_per_gun (new) | rounds per firing gun on the north side at 18:00 | 0 | 6 | A/B | LP; HAS ("About three rounds per gun") |
+
+**What a builder may read before building.** The ground of 9.3: the point and its error, the oval
+of 900 x 400 yd with a rim of 1-1.5 m, the scrub, the soft sand, Hill 37 to the SW, the Oxalic ridge
+2,000 yd east, and the wire 250 yd SW. The forces of 9.4 and their state at the slice start. The
+orders: "last man, last round"; hold as the 24th Armoured Brigade's pivot; all-round defence by
+company sectors. The equipment: 6-pdr, Bren carriers, Vickers. The weather and light of 9.3
+(clear, hot, dust and smoke; sunrise 07:16, last light ~19:30 local). The start positions: guns
+sited at night for all-round defence, re-sited at dawn. The FOO lost (no artillery support).
+Resupply tried and turned back. The friendly shelling at 07:30 and ~16:00. The enemy's arrivals:
+the times, directions and strengths of each attack in 9.5 (inputs, as the
+attacker's plan). The enemy's medium artillery and mortars firing all day from Hill 37's observation.
+
+**Held out.** Every band above: the bag of tanks (knocked out and destroyed), the guns lost, the
+casualties, the kill ranges, the rounds left, whether resupply arrived, whether the position held,
+the phase counts of the evening. None may be tuned to. The per-attack kill counts in 9.5 (16 at
+dawn, 3 at 08:00, 4 + 8 at 10:00, 9 at 13:00) are part of the held-out record too. They are not
+inputs.
+
 ## 10. The canal bridge at Bénouville, 6 June 1944: the coup de main and the first counter-attack
 
 Written blind to the model (no runs, no panel files, no render output), research sub-agent "benouville" of B4,

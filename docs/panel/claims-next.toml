@@ -1666,3 +1666,297 @@ grade = "D"
 quote = "Gray: \"saw a German on the right-hand side and let rip at him and down he went\"; Parr: \"threw the grenade in ... sprayed bullets inside\"; Smith: \"I shot him\"; Fowler: the vehicle \"had a crew of five\" (four engaged, the driver \"had lost both feet\")"
 why = "no count in any source reached; several killed singly at the bunker, trenches and west bank, and the vehicle's crew; most of the garrison ran; recorded to catch a model that annihilates the garrison, not to fit"
 role = "held_out"
+
+# -------------------------------------------------------------------------------- docs/43 §9: Outpost Snipe, 26-27 October 1942
+
+# Outpost Snipe, El Alamein, 27 October 1942 (dossier: 09-snipe.md, section 9). Research sub-agent "snipe" for B4.
+# Pack proposal: new pack "1942" standing on "1944" (57 mm Gun M1 = licence 6-pdr Mk II, Pz IV, towed AT drill of docs/21).
+# Two scenarios: snipe-day (first light ~05:30 to last light ~19:45 local, UTC+3 assumed) and snipe-evening (~16:45-18:00).
+# Written blind to the model: no simulation run and no panel file read. Every band is held out.
+# Key to sources: VC = London Gazette Suppl. 35790, 20 Nov 1942, p. 5023 (https://www.thegazette.co.uk/London/issue/35790/supplement/5023/data.pdf);
+# LP = Lucas Phillips, Alamein (1962), "The Great Stand at 'Snipe'" (archive.org the-battle-of-el-alamein_20260329_2358, djvu text);
+# PF = Playfair, Med & Middle East IV pp. 53-57 (archive.org med-middle-east-vol-4); BS = Bierman & Smith, War Without Hate pp. 298-311
+# (archive.org war-without-hate-the-desert-campaign-1940-1943); HAS = Hastings, The Rifle Brigade in the SWW (1950), archive.org
+# bwb_KV-749-795, full-text-search snippets only.
+
+[[band]]
+pack = "1942"
+scenario = "snipe-day"
+metric = "defender_holds"
+label = "the garrison holds the position until last light (it left only when ordered, after dark)"
+lo = 0.7
+hi = 1.0
+source = "VC citation (LG 35790 p. 5023); LP; PF p. 56"
+grade = "A"
+quote = "VC: \"continuously attacked from 5.30 a.m. to 7 p.m., unsupported ... All of these were repulsed\"; PF p. 56: \"stood its ground and did great execution ... Later in the evening the Battalion was mistakenly withdrawn\"; LP: \"Bosvile accordingly gave Marten permission to withdraw. At 11.15 ... withdrew in good order\""
+why = "the position was never overrun in the one historical run; share of runs in which the garrison still holds the oval at last light (~19:30 local)"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-day"
+metric = "attacker_vehicles_lost"
+label = "enemy tanks and SP guns knocked out by the garrison (destroyed + disabled, recovered included)"
+lo = 35
+hi = 65
+source = "VC; LP (the committee of investigation); BS p. 310"
+grade = "A/B"
+quote = "VC: \"a loss to the enemy of 35 tanks which were in flames, and not less than 20 more which had been immobilised\"; LP: \"certainly another fifteen, perhaps twenty, tanks had been knocked out and recovered, making a grand total of fifty-seven\"; BS: \"thirty-three Axis tanks, five self-propelled guns ... possibly damaged another twenty tanks\""
+why = "committee 32 destroyed + 3-5 SPs + 15-20 recovered = 50-57; VC >= 55; lower end widened to 35 for double claims (HAS: \"Two guns often claim the same tank\") and the share of the British armour's fire (BS: \"quite apart from the losses inflicted on the enemy by the British armour\"); upper end 65 for the committee's 'perhaps twenty' and missing wrecks; count over the whole day"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-day"
+metric = "attacker_vehicles_destroyed"
+new_metric = true
+label = "enemy tanks and SP guns destroyed (burnt or wrecked beyond recovery)"
+lo = 25
+hi = 45
+source = "committee of investigation as reported by HAS App. C (snippet), LP and PF p. 56 n.; VC"
+grade = "A/B"
+quote = "HAS: \"the minimum number of tanks destroyed was thirty-two, twenty- one German and eleven Italian, as well as three self-propelled guns\"; LP: \"thirty-two — twenty-one German and eleven Italian — plus five self-propelled guns\"; PF: \"put the 'bag' of hostile tanks as 22 German and 10 Italian\"; VC: \"35 tanks which were in flames\""
+why = "committee minimum 35-37 vehicles (32 tanks + 3-5 SPs), VC 35; 'minimum' and 'quite likely that more were destroyed' (HAS) widen up to 45; down to 25 for wrecks made by the armour or claimed twice; needs a vehicle state that tells burnt from immobilised"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-day"
+metric = "defender_guns_lost"
+new_metric = true
+label = "6-pdrs destroyed or unserviceable by last light, of 19"
+lo = 11
+hi = 16
+source = "LP; BS p. 308"
+grade = "B"
+quote = "LP: \"the wreckages of sixteen bren-carriers, several jeeps and ten guns. Five other guns had been damaged; out of the original nineteen, not more than six remained that could be relied upon to engage.\"; BS: \"the number of working six-pounders reduced to about eight\" (before the last attack)"
+why = "10 wrecked + 5 damaged = 15 (LP), at least 13 if not more than six usable; ~11 lost by 17:30 (BS); widened by one each way; count of guns"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-day"
+metric = "side_count"
+side = "defender"
+what = "kw"
+label = "garrison killed + wounded (2 RB, 239 Bty, RE)"
+lo = 55
+hi = 105
+source = "LP (from the committee and the Bird/Marten report); LP n. 64 (1st Armd Div war diary); BS p. 309"
+grade = "B"
+quote = "LP: \"seventy-two riflemen and gunners had been killed or wounded, to which number were to be added some RE casualties, not ascertained\"; LP n. 64: \"1st Armd Div. War Diary, however, gives the casualties as over 100.\"; BS: \"Their casualties totalled about seventy killed or wounded, including ten officers\""
+why = "72 plus some RE (LP); 'over 100' (WD); range 55-105 men over the whole 26-27 Oct action, nearly all in daylight on the 27th"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-day"
+metric = "side_count"
+side = "defender"
+what = "kw"
+share = true
+label = "garrison killed + wounded per man"
+lo = 0.18
+hi = 0.40
+source = "LP; BS p. 309"
+grade = "B"
+quote = "LP: \"Of the total force of less than 300 ... seventy-two riflemen and gunners had been killed or wounded\"; BS: \"about 25 per cent of Turner's force\""
+why = "55-105 over a strength of 260-300"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-day"
+metric = "vehicle_kill_range_q"
+side = "defender"
+q = 0.5
+label = "median range of the garrison's rounds through enemy armour, m"
+lo = 180
+hi = 750
+source = "LP; BS pp. 305-308; HAS (snippets): ranges by phase"
+grade = "C"
+quote = "LP: \"broke cover at ranges of from 600 to 800 yards\" (16 claimed); \"brewed up three of them at 1,100 yards\"; \"broadside-on targets at about 1,000 yards\"; \"hold fire until ... within 600 yards\", last three \"within 200 yards\"; \"at 200 yards, Baer gave the order to open fire\"; Swann's kill \"at 100 yards\""
+why = "claims weighted by phase put about half the kills inside 600-700 yd and half beyond; the median of ~60 claims lies near 550-650 m, widened to 180-750 m because claims double-count and the phase counts are uncertain; grade C for building a quantile from claims"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-day"
+metric = "vehicle_kill_range_q"
+side = "defender"
+q = 1.0
+label = "farthest kill or disabling hit by a 6-pdr, m"
+lo = 900
+hi = 1700
+source = "LP"
+grade = "B/C"
+quote = "LP: \"brewed up three of them at 1,100 yards\"; \"A Mark IV was clearly visible at about 1,800 yards ... With his third shot Binks hit and halted the tank, which was immediately towed away\"; \"scoring one hit at 1,200 yards\""
+why = "1,100 yd = 1,006 m (burnt); 1,200 yd = 1,097 m; 1,800 yd = 1,646 m (immobilised); band from just under the burnt kills to the longest hit"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-day"
+metric = "vehicle_kill_range_q"
+side = "defender"
+q = 0.0
+label = "nearest kill, m"
+lo = 0
+hi = 100
+source = "LP"
+grade = "B"
+quote = "LP: \"hit at a range of thirty yards by Sergeant Brown\" (night, 03:45); \"a Mark III that Swann hit at 100 yards\" (17:30)"
+why = "within the daylight slice the nearest is 100 yd = 91 m; with the night kill 27 m; metres"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-day"
+metric = "at_rounds_left_per_gun"
+new_metric = true
+label = "6-pdr rounds per serviceable gun at ~17:45 (after the 15 Mk IIIs' attack)"
+lo = 0
+hi = 10
+source = "LP; HAS (snippets)"
+grade = "B"
+quote = "LP: \"The three guns had an average of only ten rounds of ammunition left\" (before); \"now left with only three rounds each\" (after); HAS: \"About three rounds per gun remained to the guns firing on this front\""
+why = "~3 a gun on the north side, ~10 before the attack; the guns elsewhere were short too (\"The shortage was particularly acute on the south-western sector\"); mean over serviceable guns, rounds"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-day"
+metric = "resupply_reached"
+new_metric = true
+label = "ammunition vehicles reaching the position between 06:00 and 19:30"
+lo = 0
+hi = 0
+source = "VC; LP"
+grade = "A"
+quote = "VC: \"so isolated that replenishment of ammunition was impossible owing to the concentration and accuracy of the enemy fire\"; LP: \"whenever he attempted to cross the ridge the convoy was immediately lashed with fire which it could not hope to get through\""
+why = "count per run; needs a resupply column that tries (Pearson's convoy, 'most of the day') and turns back under observed fire"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-day"
+metric = "defender_vehicles_lost"
+label = "Bren carriers wrecked, of 22"
+lo = 10
+hi = 18
+source = "LP"
+grade = "B"
+quote = "LP: \"the wreckages of sixteen bren-carriers\"; \"six bren-carriers out of the twenty-two that had started\" remained"
+why = "16 of 22 (LP), widened; some carriers went back with wounded at ~09:00; count"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-evening"
+metric = "defender_holds"
+label = "the position is not overrun by the 17:00 attacks"
+lo = 0.7
+hi = 1.0
+source = "LP; BS pp. 307-309; VC"
+grade = "A/B"
+quote = "LP: \"The enemy, however, Germans and Italians alike, had now had quite enough.\"; VC: \"All of these were repulsed\""
+why = "share of runs, ~16:45-18:00"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-evening"
+metric = "attacker_vehicles_lost"
+label = "tanks and SP guns knocked out in the first group's pass across the north-east (RA guns and RB left)"
+lo = 9
+hi = 16
+source = "LP; BS p. 307"
+grade = "B/C"
+quote = "LP: \"In two minutes a dozen tanks were crippled, half of them in flames\"; \"Three tanks and a self-propelled gun fell to Sergeant Pearson\"; BS: \"within minutes they had stopped nine Panzers, some of which were on fire\""
+why = "9 (BS) to 12 + 4 (LP); of ~40 tanks; the first ~25 minutes"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-evening"
+metric = "attacker_withdrew"
+label = "the first group calls off its attack within ~30 min of the guns opening fire"
+lo = 0.6
+hi = 1.0
+source = "LP"
+grade = "B"
+quote = "LP: \"the enemy commander called off his attack, withdrew and took cover in low ground to the west of Kidney Ridge, twenty-five minutes after he had begun his intended attack\""
+why = "share of runs; the British 2nd Armd Bde's frontal fire also played on it, so the band is not set to 1.0"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-evening"
+metric = "units_lost"
+side = "attacker"
+label = "Mk IIIs knocked out in the 15-tank assault on the north side"
+lo = 4
+hi = 7
+source = "LP; BS p. 308"
+grade = "B/C"
+quote = "LP: \"All four of the leading tanks were knocked out. Two others in the rear of the leaders were also knocked out. All six went up in flames.\"; BS: \"Between them they quickly disabled four Panzers\" then Swann's hit"
+why = "4-6 of 15; the other nine \"backed and took up hull-down positions about 800 yards away\"; count; the scope (one attacking group) needs the scenario to tag the group"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-evening"
+metric = "vehicle_kill_range_q"
+side = "defender"
+q = 0.0
+label = "nearest kill, m"
+lo = 60
+hi = 185
+source = "LP; BS p. 308"
+grade = "B"
+quote = "LP: \"a Mark III that Swann hit at 100 yards\"; a Mark IV Special \"approaching to within 100 yards\" hit by Cullen and Binks; BS: \"the first tank, which was now about 100 yards away\""
+why = "100 yd = 91 m, widened for estimation (60-185 m)"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-evening"
+metric = "vehicle_kill_range_q"
+side = "defender"
+q = 0.5
+label = "median kill range in the evening, m"
+lo = 90
+hi = 280
+source = "LP; BS pp. 307-308"
+grade = "B"
+quote = "LP: \"at 200 yards, Baer gave the order to open fire\"; \"at about 200 yards all three opened fire\"; BS: \"Hine held his fire until the first tank was 200 yards away\"; \"within 200 yards of the hidden six-pounders\""
+why = "fire opened at ~200 yd (183 m) and kills went down to 100 yd (91 m); widened to 90-280 m"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-evening"
+metric = "defender_guns_lost"
+new_metric = true
+label = "6-pdrs knocked out in the evening phase"
+lo = 2
+hi = 5
+source = "LP; BS p. 307"
+grade = "B"
+quote = "LP: \"Binks's gun, after having knocked out four tanks, was smashed to pieces by a direct hit\"; \"his own gun and Sergeant Brett's were, in turn, knocked out\"; \"Miles was hit and his detachment forced into their slit trench\""
+why = "3 guns knocked out (Binks, Pearson, Brett) and one silenced for a time; count over ~16:45-18:00"
+role = "held_out"
+
+[[band]]
+pack = "1942"
+scenario = "snipe-evening"
+metric = "at_rounds_left_per_gun"
+new_metric = true
+label = "6-pdr rounds per firing gun on the north side at ~18:00"
+lo = 0
+hi = 6
+source = "LP; HAS (snippets)"
+grade = "A/B"
+quote = "LP: \"The three guns that had repulsed this dangerous attack were now left with only three rounds each.\"; HAS: \"About three rounds per gun remained to the guns firing on this front\""
+why = "3 a gun from ~10 at the start of the 15-tank attack; mean over the guns that fired; rounds"
+role = "held_out"
