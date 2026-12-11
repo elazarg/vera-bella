@@ -182,7 +182,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
         let mut mounts = vec![];
         for (i, mt) in list(t, "mounts", &ctx)?.into_iter().enumerate() {
             let mc = format!("{ctx}.mounts[{i}]");
-            read::only(mt, &["name", "part", "at", "arc_deg", "operator", "loader", "gun", "mg", "dispersion_mrad", "head_out"], &mc)?;
+            read::only(mt, &["name", "part", "at", "arc_deg", "operator", "loader", "gun", "mg", "dispersion_mrad", "head_out", "elev_deg"], &mc)?;
             let armament = match (mt.get("gun"), mt.get("mg")) {
                 (Some(_), None) => {
                     let g = sub(mt, "gun", &mc)?;
@@ -213,6 +213,15 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
                 operator: slot_ix(read::string(mt, "operator", &mc)?, &mc)?,
                 loader: match mt.get("loader") { Some(_) => Some(slot_ix(read::string(mt, "loader", &mc)?, &mc)?), None => None },
                 armament, dispersion_mrad: pv.opt(mt, "dispersion_mrad", "mrad", 0.5, &mc)?, head_out: read::opt_bool(mt, "head_out", &mc)?,
+                // `elev_deg = [depression, elevation]` from the hull, degrees (docs/24 §7).
+                elev: match mt.get("elev_deg") {
+                    None => None,
+                    Some(_) => {
+                        let a = read::array(mt, "elev_deg", &mc)?;
+                        let lo = a.first().map(|v| read::num_of(v, &mc)).transpose()?; let hi = a.get(1).map(|v| read::num_of(v, &mc)).transpose()?;
+                        match (lo, hi, a.len()) { (Some(lo), Some(hi), 2) if lo < 0.0 && hi > 0.0 && hi <= 90.0 && lo >= -45.0 => Some((lo.to_radians(), hi.to_radians())), _ => return err(format!("{mc}.elev_deg: [depression < 0, elevation > 0], degrees")) }
+                    }
+                },
             });
         }
         if turret.is_none() && (slots.iter().any(|s| s.part == Part::Turret) || mounts.iter().any(|m| m.part == Part::Turret)) { return err(format!("{ctx}: turret parts without a turret")) }

@@ -210,6 +210,7 @@ source = "[WP] PG-7V: 2.2 kg, 85 mm head, ~260 mm RHA (as commonly published); f
 # (Dunstan; Asher 1987: the crews located Syrian tanks at night by noise, flares and the Syrians'
 # own IR searchlights). The commander fought head out with binoculars (IDF practice: Kahalani
 # 1984; head out he searches all round, the model's ports apply buttoned up).
+# Gun laid from -10 to +20 degrees from the hull (Dunstan, Centurion Universal Tank 1943-2003, 2003; C): it fires down from a crest ramp hull-down (docs/24 §7).
 [[platform]]
 name = "Centurion Sho't Kal"
 class = "tank"
@@ -258,8 +259,8 @@ slots = [
   { role = "driver", part = "hull", seat = [2.4, -0.75, 0.95], eye = [2.6, -0.75, 1.95], hatch = true, eye_open_z = 2.6, exit_s = 7, ports = [[0, 45, 1.0]] },
 ]
 mounts = [
-  { name = "105 mm L7", part = "turret", at = [1.5, 0.0, 0.40], operator = "gunner", loader = "loader", gun = { rounds = [["105 mm APDS L28A1", 32], ["105 mm HEAT M456", 18], ["105 mm HESH L35", 22]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.25 },
-  { name = "coax M1919", part = "turret", at = [1.45, -0.25, 0.40], operator = "gunner", mg = { weapon = "M1919A4", rounds = 3000 }, dispersion_mrad = 1.0 },
+  { name = "105 mm L7", part = "turret", at = [1.5, 0.0, 0.40], operator = "gunner", loader = "loader", gun = { rounds = [["105 mm APDS L28A1", 32], ["105 mm HEAT M456", 18], ["105 mm HESH L35", 22]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.25 , elev_deg = [-10, 20] },
+  { name = "coax M1919", part = "turret", at = [1.45, -0.25, 0.40], operator = "gunner", mg = { weapon = "M1919A4", rounds = 3000 }, dispersion_mrad = 1.0 , elev_deg = [-10, 20] },
   { name = "M1919 on the cupola", part = "turret", at = [-0.55, -0.6, 1.0], operator = "commander", head_out = true, mg = { weapon = "M1919A4", rounds = 1000 }, dispersion_mrad = 1.5 },
 ]
 
@@ -271,6 +272,7 @@ mounts = [
 # TKN-1 (its night channel), driver TVN-2, with the L-2 "Luna" IR searchlight on the gun mantlet
 # and the OU-3 on the cupola (night devices: docs/24 §4; data in `night` below when the pack
 # reads it). Bow SGMT fixed in the glacis, fired by the driver (most T-55s still had it).
+# Gun -5 to +17 degrees from the hull (Zaloga, T-54 and T-55 Main Battle Tanks 1944-2004, 2004; C): the low Soviet turret's small depression, which kept it from fighting hull-down on a crest and from firing down slopes (docs/24 §7).
 [[platform]]
 name = "T-55"
 class = "tank"
@@ -319,8 +321,8 @@ slots = [
   { role = "driver", part = "hull", seat = [2.3, 0.8, 0.85], eye = [2.5, 0.8, 1.75], hatch = true, eye_open_z = 2.3, exit_s = 7, ports = [[0, 30, 1.0]] },
 ]
 mounts = [
-  { name = "100 mm D-10T2S", part = "turret", at = [1.15, 0.0, 0.30], operator = "gunner", loader = "loader", gun = { rounds = [["100 mm APHE BR-412D", 14], ["100 mm HEAT 3BK5", 8], ["100 mm HE OF-412", 21]], load_s = 8.0, lay_s = 5.0 }, dispersion_mrad = 0.30 },
-  { name = "coax SGMT", part = "turret", at = [1.1, -0.3, 0.30], operator = "gunner", mg = { weapon = "SGMT", rounds = 3500 }, dispersion_mrad = 1.0 },
+  { name = "100 mm D-10T2S", part = "turret", at = [1.15, 0.0, 0.30], operator = "gunner", loader = "loader", gun = { rounds = [["100 mm APHE BR-412D", 14], ["100 mm HEAT 3BK5", 8], ["100 mm HE OF-412", 21]], load_s = 8.0, lay_s = 5.0 }, dispersion_mrad = 0.30 , elev_deg = [-5, 17] },
+  { name = "coax SGMT", part = "turret", at = [1.1, -0.3, 0.30], operator = "gunner", mg = { weapon = "SGMT", rounds = 3500 }, dispersion_mrad = 1.0 , elev_deg = [-5, 17] },
   { name = "bow SGMT", part = "hull", at = [3.0, -0.6, 1.4], arc_deg = 2, operator = "driver", mg = { weapon = "SGMT", rounds = 500 }, dispersion_mrad = 3.0 },
 ]
 
@@ -328,6 +330,7 @@ mounts = [
 # spent-case ejection (the loader's rate 3-4 a minute: the turret must index the gun to load).
 # Armour as the T-55's hull with a larger cast turret (~242 mm at the front). Sights TSh2B-41
 # x3.5/x7, night TPN-1-41-11 with the L-2G searchlight; commander TKN-1 with the OU-3GK.
+# Gun -6 to +16 degrees from the hull (Zaloga, T-62 Main Battle Tank 1965-2005, 2004; C).
 [[platform]]
 name = "T-62"
 class = "tank"
@@ -376,8 +379,8 @@ slots = [
   { role = "driver", part = "hull", seat = [2.4, 0.8, 0.85], eye = [2.6, 0.8, 1.75], hatch = true, eye_open_z = 2.3, exit_s = 7, ports = [[0, 30, 1.0]] },
 ]
 mounts = [
-  { name = "115 mm U-5TS", part = "turret", at = [1.2, 0.0, 0.30], operator = "gunner", loader = "loader", gun = { rounds = [["115 mm APFSDS 3BM3", 12], ["115 mm HEAT 3BK4", 10], ["115 mm HE OF-18", 18]], load_s = 9.0, lay_s = 5.0 }, dispersion_mrad = 0.30 },
-  { name = "coax PKT", part = "turret", at = [1.15, -0.3, 0.30], operator = "gunner", mg = { weapon = "PKT", rounds = 2500 }, dispersion_mrad = 1.0 },
+  { name = "115 mm U-5TS", part = "turret", at = [1.2, 0.0, 0.30], operator = "gunner", loader = "loader", gun = { rounds = [["115 mm APFSDS 3BM3", 12], ["115 mm HEAT 3BK4", 10], ["115 mm HE OF-18", 18]], load_s = 9.0, lay_s = 5.0 }, dispersion_mrad = 0.30 , elev_deg = [-6, 16] },
+  { name = "coax PKT", part = "turret", at = [1.15, -0.3, 0.30], operator = "gunner", mg = { weapon = "PKT", rounds = 2500 }, dispersion_mrad = 1.0 , elev_deg = [-6, 16] },
 ]
 
 # BMP-1 (a few with the Syrian brigades in October 1973): 73 mm 2A28 low-pressure gun with an
@@ -385,6 +388,7 @@ mounts = [
 # by hand through the roof hatch), coaxial PKT. Welded steel 6-33 mm. Crew three (driver,
 # commander behind him, gunner in the one-man turret); the eight dismounts are left out of the
 # slice (no infantry fight on the ridge in it).
+# Gun -4 to +33 degrees (Zaloga, BMP Infantry Fighting Vehicle 1967-94, 1994; D for the depression).
 [[platform]]
 name = "BMP-1"
 class = "half_track"
@@ -424,6 +428,6 @@ slots = [
   { role = "driver", part = "hull", seat = [2.2, 0.55, 0.9], eye = [2.4, 0.55, 1.75], hatch = true, eye_open_z = 2.4, exit_s = 6, ports = [[0, 45, 1.0]] },
 ]
 mounts = [
-  { name = "73 mm 2A28", part = "turret", at = [0.75, 0.0, 0.2], operator = "gunner", loader = "gunner", gun = { rounds = [["73 mm HEAT PG-15V", 40]], load_s = 8.0, lay_s = 4.0 }, dispersion_mrad = 1.0 },
-  { name = "coax PKT", part = "turret", at = [0.7, -0.2, 0.2], operator = "gunner", mg = { weapon = "PKT", rounds = 2000 }, dispersion_mrad = 1.0 },
+  { name = "73 mm 2A28", part = "turret", at = [0.75, 0.0, 0.2], operator = "gunner", loader = "gunner", gun = { rounds = [["73 mm HEAT PG-15V", 40]], load_s = 8.0, lay_s = 4.0 }, dispersion_mrad = 1.0 , elev_deg = [-4, 33] },
+  { name = "coax PKT", part = "turret", at = [0.7, -0.2, 0.2], operator = "gunner", mg = { weapon = "PKT", rounds = 2000 }, dispersion_mrad = 1.0 , elev_deg = [-4, 33] },
 ]

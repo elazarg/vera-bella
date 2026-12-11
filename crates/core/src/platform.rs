@@ -127,7 +127,9 @@ pub enum Armament {
 /// A gun on a hull mount of a vehicle without a turret (an assault gun) is laid beyond its arc
 /// by slewing the whole hull (`Platform::slew_to`).
 #[derive(Clone, Debug)]
-pub struct MountType { pub name: &'static str, pub part: Part, pub at: V3, pub arc_half: f64, pub operator: usize, pub loader: Option<usize>, pub armament: Armament, pub dispersion_mrad: Param, pub head_out: bool }
+/// `elev`: the mount's laying limits in the vertical, (depression, elevation), rad, measured from
+/// the hull, which pitches with the ground under it (docs/24 §7); None: no limit (the 1944 packs).
+pub struct MountType { pub name: &'static str, pub part: Part, pub at: V3, pub arc_half: f64, pub operator: usize, pub loader: Option<usize>, pub armament: Armament, pub dispersion_mrad: Param, pub head_out: bool, pub elev: Option<(f64, f64)> }
 
 /// Mobility. Speeds are on firm level ground; vegetation, slope and walls reduce them.
 /// `breach`: materials of walls the vehicle can push through and the seconds it takes

@@ -116,7 +116,10 @@ pub(super) fn assess_foes(w: &World, id: PersonId, pl: &Platform, ty: &PlatformT
         // from its own stream so that no other draw moves. (A fresh draw per contact let the
         // crew open on whichever of sixty tanks it most underestimated.)
         let est = r * bias;
-        let ph = ap_mounts(cat, ty).map(|(m, rd)| first_round_ph(ty, m, rd, est, th, tw)).fold(None, |a: Option<f64>, p| Some(a.map_or(p, |x| x.max(p)))).unwrap_or(1.0);
+        // A target the gun cannot be laid on from here (its vertical limits) is judged no chance.
+        let g0 = w.ground_at(pl.pos);
+        let tgt = v.pos.with_z(w.ground_at(v.pos) + 0.5 * th);
+        let ph = ap_mounts(cat, ty).map(|(m, rd)| if within_elev(w, ty, m, pl.pos, { let x = pl.to_world(ty, m.part, m.at); V3::new(x.x, x.y, x.z + g0) }, tgt) { first_round_ph(ty, m, rd, est, th, tw) } else { 0.0 }).fold(None, |a: Option<f64>, p| Some(a.map_or(p, |x| x.max(p)))).unwrap_or(1.0);
         rb_core::control::FoeAssessment { key: v.key, range_m: r, we_beat_front: bf, we_beat_side: bs, it_beats_our_front: ib, p_hit: ph }
     }).collect()
 }
@@ -143,6 +146,24 @@ pub fn first_round_ph(ty: &PlatformType, m: &rb_core::platform::MountType, rd: &
     let sd_v = (sd_range * sd_range + sd_ang * sd_ang).sqrt().max(1e-6);
     let p = |half: f64, sd: f64| rb_core::world::erf(half / (sd.max(1e-6) * std::f64::consts::SQRT_2));
     p(0.5 * h, sd_v) * p(0.5 * w, sd_ang)
+}
+
+/// The angle of the hull's pitch along `bearing` where the vehicle stands, rad: the ground's rise
+/// over the hull's length along that bearing (the hull lies on the ground under its tracks; the
+/// vehicle is otherwise drawn and hit level). The vertical laying limits are measured from it.
+pub fn hull_tilt(w: &World, pos: V2, len: f64, bearing: f64) -> f64 {
+    let u = V2::from_angle(bearing) * (0.5 * len);
+    ((w.ground_at(pos + u) - w.ground_at(pos - u)) / len.max(0.1)).atan()
+}
+
+/// Can mount `mt` of a vehicle at `pos` be laid on `aim` from `muzzle` (docs/24 §7)? The line's
+/// angle above the horizontal less the hull's pitch along it, within the mount's `elev`.
+pub fn within_elev(w: &World, ty: &PlatformType, mt: &rb_core::platform::MountType, pos: V2, muzzle: V3, aim: V3) -> bool {
+    let Some((lo, hi)) = mt.elev else { return true };
+    let d = aim.xy() - muzzle.xy();
+    let need = (aim.z - muzzle.z).atan2(d.len().max(0.1));
+    let rel = need - hull_tilt(w, pos, ty.hull.length_m, d.angle());
+    rel >= lo && rel <= hi
 }
 
 /// Is person `i` a crewman of a coarse vehicle who does not perceive (its commander does)?
@@ -309,6 +330,8 @@ impl Sim {
         };
         let bearing = (aim2 - muzzle.xy()).angle();
         let range = aim2.dist(muzzle.xy());
+        // The gun's vertical limits from the pitched hull (docs/24 §7).
+        if !within_elev(&self.w, &ty, mt, pl.pos, muzzle, aim2.with_z(self.w.ground_at(aim2) + h)) { return self.refuse(who, "beyond the gun's elevation or depression") }
         // The turret must be on the bearing (it is ordered round); a hull mount within its arc.
         if mt.part == Part::Turret {
             let off = rb_core::geom::angle_diff(bearing, pl.turret_bearing());
