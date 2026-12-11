@@ -94,6 +94,7 @@ fn squad_billet(role: Billet, leader: bool) -> BilletView {
         member_roles: squad_roles(),
         subordinate_roles: vec![],
         place_in_parent: None,
+        heir_of_parent: false,
     }
 }
 
@@ -122,6 +123,7 @@ fn platoon_billet() -> BilletView {
         ],
         subordinate_roles: vec![(UnitId(1), us_squad_billets()), (UnitId(2), us_squad_billets()), (UnitId(3), us_squad_billets())],
         place_in_parent: None,
+        heir_of_parent: false,
     }
 }
 

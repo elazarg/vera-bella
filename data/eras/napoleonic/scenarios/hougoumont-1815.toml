@@ -16,10 +16,9 @@
 # not read here (docs/07 §11).
 #
 # What the model cannot do and what is used instead (docs/07 §11.4):
-# - Skirmish order: the pack has only close-order controllers. Both the French and the
-#   Nassauers in the wood fight as formed bodies in close order (the French in column of
-#   divisions, the Nassauers by companies in line two deep just inside the south edge of the
-#   wood: one in front of each column, one on the west). A first version with the three
+# - Skirmish order (docs/07 §11.8-11.10): the French come on as a chain of voltigeurs ahead of
+#   columns of divisions; the Nassauers hold the wood's edge with a chain of their light men and a
+#   closed half-company behind each (one in front of each column, one on the west). A first version with the three
 #   companies dressed as one battalion (87 m of the 256 m front) let the eastern column pass
 #   its flank untouched: posting them along the edge follows Siborne (the Nassauers held the
 #   wood) and was changed after that first run, before any band was read (docs/07 §11.3).
@@ -134,26 +133,32 @@ height_m = 6.0
 thickness_m = 0.6
 material = "brick"
 
-# The Nassauers: three companies in line two deep just inside the south edge of the wood,
-# facing the French, posted along it (the wood's front is 256 m; a company's line is ~25 m).
+# The Nassauers: three companies posted along the wood's south edge (the wood's front is 256 m),
+# each as a chain and its support (docs/07 §11.10; `[doctrine.nassau]`): the closed half-company
+# in line three deep `screen_m` (50 m) inside the wood, its light men extended in front of it in
+# pairs along the edge (y ~ 306, 6 m inside the trees). Before docs/07 §11.10 they stood as
+# companies in line two deep under Dundas's drill just inside the edge (y = 306).
 [[force]]
 label = "1/2nd Nassau, 1. Kompanie (wood, west)"
 formed = "nassau_left"
-at = [115, 306]
+per_row = 1
+at = [115, 356]
 facing = "south"
 order = { task = "defend" }
 
 [[force]]
 label = "1/2nd Nassau, 2. Kompanie (wood, centre)"
 formed = "nassau_centre"
-at = [200, 306]
+per_row = 1
+at = [200, 356]
 facing = "south"
 order = { task = "defend" }
 
 [[force]]
 label = "1/2nd Nassau, 3. Kompanie (wood, east)"
 formed = "nassau_right"
-at = [285, 306]
+per_row = 1
+at = [285, 356]
 facing = "south"
 order = { task = "defend" }
 

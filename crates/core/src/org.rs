@@ -132,4 +132,8 @@ pub struct Unit {
     /// A formed body in close order (docs/07 §8): its men stand and fall together (rb-senses
     /// close-order nerve inputs). False for open-order units.
     pub close_order: bool,
+    /// Its army among those of its side: 0 the side's own army (pack.toml `sides`), k > 0 the
+    /// k-th allied army fighting beside it with a doctrine of its own (rb-sim `pack::Era::allies`;
+    /// the Nassauers under Wellington, docs/07 §11.10). Chooses its men's doctrine.
+    pub army: u8,
 }

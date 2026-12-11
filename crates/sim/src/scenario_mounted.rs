@@ -19,8 +19,9 @@ use rb_data::mounted::Mounted;
 /// the staff unit (its officers ride behind the centre).
 pub fn squadrons(b: &mut Builder, f: &Formed, m: &Mounted, n: usize, side: Side, front: V2, facing: f64, per_row: usize, q: Quality, task: &dyn Fn(V2) -> Task) -> UnitId {
     let era = pack::current();
-    let d = era.doctrine(side).cavalry.clone().unwrap_or_else(|| panic!("mounted body {}: the army's doctrine has no [cavalry] drill", f.id));
-    let sig = era.signals(side);
+    let army = era.army_ix(f.army);
+    let d = era.doctrine_of(side, army).cavalry.clone().unwrap_or_else(|| panic!("mounted body {}: the army's doctrine has no [cavalry] drill", f.id));
+    let sig = era.signals_of(side, army);
     let fwd = V2::from_angle(facing);
     let left = fwd.perp();
     let roles = company_roles(f);
@@ -34,6 +35,7 @@ pub fn squadrons(b: &mut Builder, f: &Formed, m: &Mounted, n: usize, side: Side,
     let staff = b.unit(f.name, side, Echelon::Company, None, sig.clone(), q);
     b.w.unit_mut(staff).formation = Formation::Line;
     b.w.unit_mut(staff).close_order = true;
+    b.w.unit_mut(staff).army = army;
     let mut anchors = vec![];
     let horse = |b: &mut Builder, id: rb_core::PersonId, rear: bool| {
         let p = b.w.person(id);
@@ -52,6 +54,7 @@ pub fn squadrons(b: &mut Builder, f: &Formed, m: &Mounted, n: usize, side: Side,
         let u = b.unit(&format!("{} {}", f.name, name), side, Echelon::Platoon, Some(staff), sig.clone(), q);
         b.w.unit_mut(u).formation = Formation::Line;
         b.w.unit_mut(u).close_order = true;
+        b.w.unit_mut(u).army = army;
         let mut k = 0usize;
         for (r, off) in roles.iter().zip(&places) {
             let id = b.person(u, *r, f.weapon, f.spare, 0, anchor + fwd * off.x + left * off.y, facing, q);

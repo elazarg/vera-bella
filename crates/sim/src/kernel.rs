@@ -1636,7 +1636,8 @@ impl Views<'_> {
             signals: u.signals.clone(), messengers: vec![], proficiency: u.proficiency,
             member_roles: u.members.iter().map(|&m| (m, w.person(m).billet)).collect(),
             subordinate_roles: u.children.iter().map(|&c| (c, w.unit(c).members.iter().filter(|&&m| !b.believes_out(m)).map(|&m| w.person(m).billet).collect())).collect(),
-            place_in_parent: u.parent.and_then(|pu| { let ch = &w.unit(pu).children; ch.iter().position(|&c| c == u.id).map(|i| (i, ch.len())) }) };
+            place_in_parent: u.parent.and_then(|pu| { let ch = &w.unit(pu).children; ch.iter().position(|&c| c == u.id).map(|i| (i, ch.len())) }),
+            heir_of_parent: is_leader && superior.is_none() && u.parent.is_some_and(|pu| heir(w, &believed, id, u.id, pu)) };
         v.messengers = self.messengers(id, &v);
         v
     }
@@ -1664,6 +1665,17 @@ impl Views<'_> {
         for c in &b.commands { mix(0xC0 << 40 | (c.0 .0 as u64) << 20 | c.1 .0 as u64); }
         h
     }
+}
+
+/// Is `me`, leader of `mine`, the senior surviving leader of the units of `parent` as he
+/// believes (`BilletView::heir_of_parent`)? Seniority: a unit's designated leader (the first of
+/// its roll) before a man acting for him, then the parent's order of battle (the senior captain
+/// takes command of a battalion whose field officers have fallen: Dundas 1798 and the Règlement
+/// 1791 give command to the senior officer present, grade C; the order of battle as seniority, D).
+fn heir(w: &World, believed: &dyn Fn(UnitId) -> Option<PersonId>, me: PersonId, mine: UnitId, parent: UnitId) -> bool {
+    let key = |c: UnitId, l: PersonId| (w.unit(c).members.first() != Some(&l), w.unit(parent).children.iter().position(|&x| x == c).unwrap_or(usize::MAX));
+    let my = key(mine, me);
+    w.unit(parent).children.iter().all(|&c| c == mine || believed(c).map_or(true, |l| key(c, l) > my))
 }
 
 /// A runner is within call of his leader at this distance, m (the kernel refuses one farther

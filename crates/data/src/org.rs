@@ -64,6 +64,10 @@ pub struct Army {
     /// issued none (the field absent from its table).
     pub grenade: &'static str,
     pub smoke: &'static str,
+    /// An allied army (`side = "<army>"`): the army of pack.toml `sides` it fights beside, with
+    /// a doctrine of its own (the Nassauers under Wellington, docs/07 §11.10); empty for an
+    /// army of `sides`.
+    pub side: &'static str,
 }
 
 pub fn army(pack: &'static Pack, id: &str) -> Result<Army> {
@@ -71,9 +75,31 @@ pub fn army(pack: &'static Pack, id: &str) -> Result<Army> {
     let (id, _) = all.entries.iter().find(|(k, _)| k == id).ok_or_else(|| Error(format!("no army {id}")))?;
     let ctx = format!("army.{id}");
     let t = read::table(all, id, "army")?;
-    read::only(t, &["name", "doctrine", "grenade", "smoke"], &ctx)?;
+    read::only(t, &["name", "doctrine", "grenade", "smoke", "side"], &ctx)?;
     let issued = |k: &str| if t.get(k).is_some() { read::string(t, k, &ctx) } else { Ok("") };
-    Ok(Army { id, name: read::string(t, "name", &ctx)?, doctrine: read::string(t, "doctrine", &ctx)?, grenade: issued("grenade")?, smoke: issued("smoke")? })
+    Ok(Army { id, name: read::string(t, "name", &ctx)?, doctrine: read::string(t, "doctrine", &ctx)?, grenade: issued("grenade")?, smoke: issued("smoke")?, side: issued("side")? })
+}
+
+/// The armies with a `side` (allies of an army of pack.toml `sides`), in file order; each must
+/// name an army of `sides` and must not be one itself.
+pub fn allies(pack: &'static Pack) -> Result<Vec<Army>> {
+    let sides: Vec<&str> = read::array(&pack.root, "sides", "pack.toml")?.iter().filter_map(|v| v.as_str()).collect();
+    let Some(all) = pack.table("army") else { return Ok(vec![]) };
+    let mut out = vec![];
+    for (id, _) in &all.entries {
+        let a = army(pack, id)?;
+        if a.side.is_empty() { continue }
+        if sides.contains(&a.id) { return Err(Error(format!("army.{id}.side: an army of pack.toml sides has no side of its own"))) }
+        if !sides.contains(&a.side) { return Err(Error(format!("army.{id}.side: {:?} is not an army of pack.toml sides", a.side))) }
+        out.push(a);
+    }
+    Ok(out)
+}
+
+/// The army of pack.toml `sides` an army fights as or beside (itself, or its `side`).
+pub fn side_army(pack: &'static Pack, id: &str) -> Result<&'static str> {
+    let a = army(pack, id)?;
+    Ok(if a.side.is_empty() { a.id } else { a.side })
 }
 
 /// The armies of the scenario sides, by side index (`sides` in pack.toml).

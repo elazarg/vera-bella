@@ -39,8 +39,10 @@ pub fn brief(w: &mut World, unit: UnitId, task: Task) {
 /// then its supports (formation `Column`). Without either, every company is dressed as before.
 pub fn battalion(b: &mut Builder, f: &Formed, companies: usize, side: Side, front: V2, facing: f64, per_row: usize, q: Quality, task: &dyn Fn(V2) -> Task) -> UnitId {
     let era = pack::current();
-    let co = era.doctrine(side).close_order.clone().expect("close-order doctrine");
-    let sig = era.signals(side);
+    // (the body's own army: its side's, or an ally with a doctrine of its own, `Era::allies`)
+    let army = era.army_ix(f.army);
+    let co = era.doctrine_of(side, army).close_order.clone().expect("close-order doctrine");
+    let sig = era.signals_of(side, army);
     let fwd = V2::from_angle(facing);
     let left = fwd.perp();
     let roles = company_roles(f);
@@ -57,6 +59,7 @@ pub fn battalion(b: &mut Builder, f: &Formed, companies: usize, side: Side, fron
     let staff = b.unit(f.name, side, Echelon::Company, None, sig.clone(), q);
     b.w.unit_mut(staff).formation = main;
     b.w.unit_mut(staff).close_order = true;
+    b.w.unit_mut(staff).army = army;
     let mut anchors = vec![];
     let chain = if light > 0 { co.skirmish_places(&roles) } else { vec![] };
     let chain_w = chain.iter().map(|p| p.y.abs()).fold(0.0, f64::max) * 2.0 + 10.0;
@@ -75,6 +78,7 @@ pub fn battalion(b: &mut Builder, f: &Formed, companies: usize, side: Side, fron
         let u = b.unit(&format!("{} {}", f.name, name), side, Echelon::Platoon, Some(staff), sig.clone(), q);
         b.w.unit_mut(u).formation = if is_light { Formation::Skirmish } else { main };
         b.w.unit_mut(u).close_order = true;
+        b.w.unit_mut(u).army = army;
         for (r, off) in roles.iter().zip(places) {
             let id = b.person(u, *r, f.weapon, f.spare, 0, anchor + fwd * off.x + left * off.y, facing, q);
             b.w.person_mut(id).name = format!("{} {} ({})", f.name_of(*r, false), id.0, name);

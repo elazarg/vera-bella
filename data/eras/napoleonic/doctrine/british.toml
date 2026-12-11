@@ -8,8 +8,14 @@
 # fields before it are those of the 1944 controllers, which this pack does not use, except
 # `open_range_m.rifle` (fire at will) and `max_range_m.rifle` (no fire beyond it).
 
-[doctrine.british]
-name = "British 1792 (Dundas)"
+# The fields every army of this pack shares (`[doctrine.napoleonic]`, never an army's doctrine by
+# itself): the 1944 controllers' fields, unused, and the musket's ranges and the latency of a
+# drilled man. Each army's doctrine names it as its `parent` and gives its own drill (`close_order`
+# with its `skirmish` and `square` tables): no army inherits another's drill (docs/07 §11.10;
+# until then the French doctrine was a child of the British and carried the British square
+# unchosen).
+[doctrine.napoleonic]
+name = "Napoleonic musket-era base (not an army's doctrine)"
 scouts_lead = false
 scout_team = false
 support_standoff_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
@@ -27,7 +33,7 @@ incoming_danger_m = { value = 0.0, unit = "m", grade = "D", source = "not used (
 
 # Musket ("rifle" class) open_range_m: a man firing at will (file firing, skirmishing) opens
 # within this range. Dundas's file firing: each man reloads and fires again without waiting.
-[doctrine.british.open_range_m]
+[doctrine.napoleonic.open_range_m]
 unit = "m"
 grade = "D"
 source = "range at which a man in the ranks fires at will, estimate (Scharnhorst's trials: effect falls by half from 100 to 200 paces, docs/07 §1.2)"
@@ -39,7 +45,7 @@ gpmg = [0.0, 0.0]
 pistol = [0.0, 0.0]
 grenade = [0.0, 0.0]
 
-[doctrine.british.max_range_m]
+[doctrine.napoleonic.max_range_m]
 unit = "m"
 grade = "D"
 source = "longest range a musket is fired at: Scharnhorst's wall still took 1/9 of the balls at 400 paces (300 m), docs/07 §1.2; estimate"
@@ -51,7 +57,7 @@ gpmg = 0.0
 pistol = 0.0
 grenade = 0.0
 
-[doctrine.british.fire_interval_s]
+[doctrine.napoleonic.fire_interval_s]
 unit = "s"
 grade = "D"
 source = "not used: a musket fires once per load"
@@ -63,7 +69,7 @@ gpmg = [0.0, 0.0]
 pistol = [0.0, 0.0]
 grenade = [0.0, 0.0]
 
-[doctrine.british.burst]
+[doctrine.napoleonic.burst]
 unit = "rounds"
 grade = "A"
 source = "single shot"
@@ -75,7 +81,7 @@ gpmg = [1, 1]
 pistol = [1, 1]
 grenade = [1, 1]
 
-[doctrine.british.signal_latency_s]
+[doctrine.napoleonic.signal_latency_s]
 unit = "s"
 grade = "D"
 source = "time from the word of command to the act, green, trained, veteran (docs/04 §6.4 values for a drilled movement cue; drilled men act on the word)"
@@ -83,7 +89,7 @@ green = [0.6, 1.6]
 trained = [0.3, 1.0]
 veteran = [0.2, 0.7]
 
-[doctrine.british.interval_kept]
+[doctrine.napoleonic.interval_kept]
 unit = "fraction of the ordered interval"
 grade = "D"
 source = "not used: close order keeps the file interval"
@@ -91,7 +97,7 @@ green = 1.0
 trained = 1.0
 veteran = 1.0
 
-[doctrine.british.incoming_react_s]
+[doctrine.napoleonic.incoming_react_s]
 unit = "s"
 grade = "D"
 source = "not used (no thrown weapons)"
@@ -99,8 +105,13 @@ green = [1.0, 2.5]
 trained = [0.7, 1.6]
 veteran = [0.5, 1.2]
 
-[doctrine.british.signals]
+[doctrine.napoleonic.signals]
 whistle = []
+
+# The British doctrine: Dundas's drill on the shared fields.
+[doctrine.british]
+parent = "napoleonic"
+name = "British 1792 (Dundas)"
 
 # The close-order drill (rb-doctrine `CloseOrder`).
 [doctrine.british.close_order]

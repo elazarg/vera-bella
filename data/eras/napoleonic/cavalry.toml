@@ -189,6 +189,23 @@ square = 10
 rally = 12
 line = 11
 
+# The French square against horse (rb-doctrine `close_order::square`; docs/07 §11.10). Until
+# December 2026 the French doctrine inherited the British table above (a child of the British
+# doctrine); it has its own now. The French formed square too: the bataillon carré of the
+# Règlement of 1791 (titre des évolutions de ligne: not read here, the section on squares; docs/07
+# §4.2 read the école du soldat and de peloton only) and its practice in the field (the squares of
+# the Egyptian campaign, Eylau, the Guard at Waterloo; Siborne 1848 ch. X-XI on Ney's charges is
+# about the allied squares). No French cavalry is met by French infantry in any scenario yet.
+[doctrine.french.close_order.square]
+ranks = { value = 3.0, unit = "ranks", grade = "D", source = "the French line in three ranks forms its faces three deep without doubling (Règlement 1791 bataillon carré, not read; squares of six ranks from a column of divisions are also reported, memory); estimate" }
+threat_m = { value = 300.0, unit = "m", grade = "D", source = "as the British table: the time to form against horse closing at the trot (~80 s for 300 m), estimate" }
+rally_m = { value = 150.0, unit = "m", grade = "D", source = "as the British table: a captain without a word forms on his own company, estimate" }
+reform_s = { value = 90.0, unit = "s", grade = "D", source = "as the British table, estimate" }
+fire_m = { value = 60.0, unit = "m", grade = "D", source = "fire held to close range against horse (the feu de deux rangs at a few dozen paces), estimate" }
+square = 10
+rally = 12
+line = 11
+
 # ---------------------------------------------------------------- validation bands (docs/22 §5-6)
 # Read by `rb validate` with the bands of validation.toml. The scenario's attacker is the horse.
 

@@ -1093,6 +1093,8 @@ impl PlanDef {
 }
 
 fn army_side(c: &Ctx, army: &str, ctx: &str) -> Result<u8> {
+    // (an allied army fights on the side of the army it names, `crate::org::Army::side`)
+    let army = crate::org::side_army(c.pack, army).unwrap_or(army);
     c.sides.iter().position(|a| *a == army).map(|i| i as u8).ok_or_else(|| Error(format!("{ctx}: army {army} fights on no side (pack.toml sides)")))
 }
 

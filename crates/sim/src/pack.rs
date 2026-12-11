@@ -27,6 +27,9 @@ pub struct Era {
     /// Doctrine and signal plan of each side's army, by side index.
     doctrines: Vec<Arc<DoctrineParams>>,
     signals: Vec<SignalPlan>,
+    /// Allied armies (an `[army.*]` with `side`), with their doctrine and signal plan: a unit's
+    /// `army` k > 0 is the (k-1)-th of these.
+    pub allies: Vec<(rb_data::org::Army, Arc<DoctrineParams>, SignalPlan)>,
     pub units: Vec<OrgUnit>,
     /// Area-fire munitions (`[[munition]]`, rb-core `Munition`).
     pub munitions: Vec<rb_core::data::Munition>,
@@ -56,6 +59,12 @@ fn load(pack: &'static Pack) -> Result<Era, rb_data::Error> {
             if !t.is_empty() && catalogue.find_throwable(t).is_none() { return Err(rb_data::Error(format!("army.{}: no throwable {t:?} in the catalogue", a.id))) }
         }
     }
+    let mut allies = vec![];
+    for a in rb_data::org::allies(pack)? {
+        let d = Arc::new(DoctrineParams::from_pack(pack, a.doctrine)?);
+        let sig = rb_data::org::signals(pack, a.doctrine)?;
+        allies.push((a, d, sig));
+    }
     let units = rb_data::org::unit_ids(pack).into_iter().map(|id| rb_data::org::unit(pack, id)).collect::<Result<Vec<_>, _>>()?;
     for u in &units {
         for m in u.hq.group.members.iter().chain(&u.squads.group.members) {
@@ -67,7 +76,7 @@ fn load(pack: &'static Pack) -> Result<Era, rb_data::Error> {
     let physique = crate::physique::load(pack)?;
     let names: Vec<&str> = munitions.iter().map(|m| m.name).collect();
     let eng = rb_data::engineering::load(pack, &names)?;
-    Ok(Era { pack, catalogue, sides, doctrines, signals, units, munitions, physique, eng })
+    Ok(Era { pack, catalogue, sides, doctrines, signals, allies, units, munitions, physique, eng })
 }
 
 /// Model-parameter overrides of a pack: its `[params]` table, `NAME = { value, unit, grade,
@@ -143,6 +152,17 @@ impl Era {
     pub fn doctrine(&self, side: Side) -> &Arc<DoctrineParams> { &self.doctrines[self.side_ix(side)] }
     /// The signal plan of a side's army (its doctrine's).
     pub fn signals(&self, side: Side) -> SignalPlan { self.signals[self.side_ix(side)].clone() }
+    /// The army index (rb-core `Unit::army`) of army `id`: 0 for an army of `sides`, k for the
+    /// (k-1)-th ally.
+    pub fn army_ix(&self, id: &str) -> u8 { self.allies.iter().position(|a| a.0.id == id).map_or(0, |i| i as u8 + 1) }
+    /// The doctrine of army `army` (rb-core `Unit::army`) of side `side`.
+    pub fn doctrine_of(&self, side: Side, army: u8) -> &Arc<DoctrineParams> {
+        if army == 0 { self.doctrine(side) } else { &self.allies[army as usize - 1].1 }
+    }
+    /// The signal plan of army `army` of side `side`.
+    pub fn signals_of(&self, side: Side, army: u8) -> SignalPlan {
+        if army == 0 { self.signals(side) } else { self.allies[army as usize - 1].2.clone() }
+    }
     /// Hand grenade and smoke grenade types a side's men are issued.
     pub fn throwables_of(&self, side: Side) -> (&'static str, &'static str) { let a = self.army(side); (a.grenade, a.smoke) }
     /// An area-fire munition by name.
@@ -157,5 +177,7 @@ impl Era {
         v
     }
     /// The side whose army is `army`.
-    pub fn side_of(&self, army: &str) -> Side { Side(self.sides.iter().position(|a| a.id == army).unwrap_or_else(|| panic!("army {army} fights on no side (pack.toml sides)")) as u8) }
+    pub fn side_of(&self, army: &str) -> Side {
+        let army = self.allies.iter().find(|a| a.0.id == army).map_or(army, |a| a.0.side);
+        Side(self.sides.iter().position(|a| a.id == army).unwrap_or_else(|| panic!("army {army} fights on no side (pack.toml sides)")) as u8) }
 }

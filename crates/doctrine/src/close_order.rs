@@ -620,6 +620,11 @@ impl Controller for Formed {
                 self.note_commit(obs.t);
                 fr.speed = co.ordinary_m_s;
                 fr.goal = self.goal0(&fr);
+            } else if let Some(b) = self.drill().filter(|d| d.close == w && obs.billet.formation == Formation::Column).map(|d| d.bound_m) {
+                // A defending chain's support falls back a bound with it (`skirmish::support`).
+                self.mode = Mode::Ranks;
+                fr.speed = -co.quick_m_s;
+                fr.goal = Some(fr.s - b);
             } else if self.drill().is_some_and(|d| d.rally == w) && obs.billet.formation == Formation::Column {
                 // Rallied on the position carried: halt and fall in, a support again.
                 self.on_rally(&mut acts);
@@ -634,6 +639,10 @@ impl Controller for Formed {
         if fr.speed > 0.0 {
             fr.s += fr.speed * dt;
             if let Some(g) = fr.goal { if fr.s >= g { fr.s = g; fr.speed = 0.0; } }
+        } else if fr.speed < 0.0 {
+            // (falling back: `skirmish::support`)
+            fr.s += fr.speed * dt;
+            if let Some(g) = fr.goal { if fr.s <= g { fr.s = g; fr.speed = 0.0; } }
         }
         self.frame = Some(fr);
 

@@ -323,6 +323,21 @@ impl Formed {
         self.hear_front(obs, fr);
         let goal0 = self.goal0(fr);
         let engaged = obs.t - self.sk.front_fire_at < 10.0 || obs.t - self.last_fire < 10.0;
+        // The support of a defending chain (docs/07 §11.10): when the enemy comes on within
+        // `retire_m`, closing (his chain has fallen back on him, and the columns follow it), it
+        // falls back a bound with it, and again while he keeps coming: the chain and its supports
+        // give ground together instead of awaiting the bayonet.
+        if let (Some(d), Some(Task::Defend { .. })) = (self.drill().cloned(), Self::task(obs)) {
+            let anchor = fr.anchor0 + rb_core::V2::from_angle(fr.facing) * fr.s;
+            let near = Self::front(obs, anchor, fr.facing).map(|x| x.1).fold(f64::INFINITY, f64::min);
+            if fr.speed == 0.0 && near < d.retire_m && self.closing_measured().is_some_and(|c| c > 0.3) {
+                acts.push(self.say(d.close, obs));
+                if let Some(f) = self.frame.as_mut() { f.speed = -co.quick_m_s; f.goal = Some(f.s - d.bound_m); }
+                self.reason = "support: falls back with the chain";
+                return true;
+            }
+            return fr.speed < 0.0;
+        }
         if !self.sk.supporting {
             if engaged && fr.speed > 0.0 && fr.speed < co.charge_m_s && matches!(Self::task(obs), Some(Task::Assault { .. } | Task::Move { .. })) {
                 acts.push(self.say(co.words.halt, obs));
@@ -370,15 +385,28 @@ impl Formed {
     /// when he gave the word.
     pub(super) fn commit(&mut self, obs: &Observation, fr: &Frame, acts: &mut Vec<Act>) -> bool {
         let Some(d) = self.drill().cloned() else { return false };
-        if obs.billet.formation != Formation::Column || self.charged || self.sk.committed || obs.billet.subordinates.is_empty() { return false }
+        if obs.billet.formation != Formation::Column || self.charged || self.sk.committed || !Self::commands_battalion(obs) { return false }
         self.hear_front(obs, fr);
         if !self.sk.supporting || !self.sk.was_engaged { return false }
         let won = self.screen_won(obs, &d);
         if obs.t - self.sk.engaged_since < d.commit_s && !won { return false }
-        acts.push(self.say(d.commit, obs));
+        acts.push(Self::say_battalion(d.commit, obs));
         self.on_commit(obs.t, acts);
         self.reason = if won { "commits the supports (the screen has won its fight)" } else { "commits the supports (the screen is held up)" };
         true
+    }
+
+    /// Does he take the battalion's decisions (commit, rally)? Its commanding officer (the
+    /// leader of a unit with companies under it), or the captain who has succeeded him
+    /// (`BilletView::heir_of_parent`: he believes the commanding officer and every officer of
+    /// the staff down, and is the senior captain he believes up; docs/07 §11.10).
+    pub(super) fn commands_battalion(obs: &Observation) -> bool { !obs.billet.subordinates.is_empty() || obs.billet.heir_of_parent }
+
+    /// A word to the whole battalion: the commanding officer says it to his unit (the companies
+    /// hear their parent's words); a captain who has succeeded him, to the parent unit.
+    fn say_battalion(code: u8, obs: &Observation) -> Act {
+        let to = if obs.billet.subordinates.is_empty() && obs.billet.heir_of_parent { obs.billet.parent_unit.unwrap_or(obs.billet.unit) } else { obs.billet.unit };
+        Act::Say { channel: rb_core::c2::Channel::Voice { shout: true }, to: rb_core::c2::Addressee::Unit(to), content: rb_core::c2::Content::Code(code) }
     }
 
     /// The word `commit` acted on (an officer of a support, or his commanding officer): in his
@@ -447,7 +475,7 @@ impl Formed {
     /// gave the word.
     pub(super) fn rally(&mut self, obs: &Observation, acts: &mut Vec<Act>) -> bool {
         let Some(d) = self.drill().cloned() else { return false };
-        if obs.billet.formation != Formation::Column || obs.billet.subordinates.is_empty() { return false }
+        if obs.billet.formation != Formation::Column || !Self::commands_battalion(obs) { return false }
         let me = obs.me;
         let facing = self.frame.map_or(me.facing, |f| f.facing);
         for c in &obs.belief.contacts {
@@ -457,7 +485,7 @@ impl Formed {
         }
         if let Some(fr) = self.frame { self.hear_front(obs, &fr); }
         if !self.sk.committed || self.sk.commit_at <= self.sk.rally_at || obs.t - self.sk.front_fire_at < d.clear_s || obs.t - self.sk.commit_at < d.clear_s || obs.t - self.sk.foe_at < d.clear_s || obs.t - self.last_fire < d.clear_s { return false }
-        acts.push(self.say(d.rally, obs));
+        acts.push(Self::say_battalion(d.rally, obs));
         self.sk.rally_at = obs.t;
         self.on_rally(acts);
         self.reason = "rally: the position is carried";

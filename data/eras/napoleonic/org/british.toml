@@ -33,58 +33,69 @@ staff_names = { PlatoonLeader = "Lt-Col", PlatoonSergeant = "Major" }
 # the 1st Battalion of the 2nd Nassau Regiment, a company of Hanoverian field riflemen and 100
 # men of the Lüneburg field battalion; the Nassauers and Hanoverians held the wood, the light
 # companies of the 2nd Guards brigade (Macdonell) the buildings and the garden. Siborne gives no
-# strengths by unit; the splits below are estimates (grade D). There is no Nassau or Guards
-# army or drill in this pack: both are formed under the British army and Dundas's drill (the
-# Nassau regiment, formerly of the Rheinbund, drilled three deep on the French model: a known
-# misfit, docs/07 §11).
+# strengths by unit; the splits below are estimates (grade D). The Guards are formed under the
+# British army and Dundas's drill; the Nassauers have their own army and doctrine (below).
 #
-# The Nassauers in the wood: three companies of ~100, half the battalion at the scenario's half
-# scale, each its own detachment under a field officer so that they can be posted apart along
-# the wood's edge (a formed battalion dresses its companies 4 m apart, `company_gap_m`; Siborne
-# has the Nassauers and Hanoverians holding the wood, not one stretch of it). Company split an
-# estimate. French-pattern muskets (former Rheinbund contingent, estimate).
+# The Nassauers in the wood (docs/07 §11.10): three companies of ~100, half the battalion at the
+# scenario's half scale, each its own detachment under a field officer so that they can be posted
+# apart along the wood's edge (Siborne has the Nassauers and Hanoverians holding the wood, not one
+# stretch of it). Their own army and doctrine (`[army.nassau]`, `[doctrine.nassau]`: the French
+# drill, three deep, with a skirmish order of its own). Each company fights as a chain and its
+# support: half its men (the light men, `light = 1`, the second half-company) extended along the
+# wood's edge, the other half closed behind them; the split by halves is an estimate (grade D:
+# Büsgen's report has the skirmish fire go on all day; the secondary accounts a light company at
+# the edge and a line company behind, docs/07 §11.10). Company strength and split an estimate.
+# French-pattern muskets (former Rheinbund contingent, estimate).
+[army.nassau]
+name = "Nassau contingent"
+doctrine = "nassau"
+side = "british"
+
 [formed.nassau_left]
-army = "british"
+army = "nassau"
 name = "1/2nd Nassau"
-source = "Siborne 1848 ch. IX (the battalion in the wood); strength and split by company an estimate"
+source = "Siborne 1848 ch. IX (the battalion in the wood); Büsgen in Glover 2010 pp. 157-58 (skirmish fire); strength and the split into a closed half and a chain an estimate"
 weapon = "Charleville 1777 AN IX"
 spare = 60
 staff = ["PlatoonLeader"]
-companies = ["1. Kompanie"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
-sergeants = 5
-drummers = 2
-rank_and_file = 88
+companies = ["1. Kompanie", "1. Kompanie (Schützen)"]
+officers = ["PlatoonLeader", "PlatoonSergeant"]
+sergeants = 3
+drummers = 1
+rank_and_file = 44
+light = 1
 names = { PlatoonLeader = "Hauptmann", PlatoonSergeant = "Leutnant", SquadLeader = "Sergeant", Messenger = "Tambour", Rifleman = "Musketier" }
 staff_names = { PlatoonLeader = "Stabsoffizier" }
 
 [formed.nassau_centre]
-army = "british"
+army = "nassau"
 name = "1/2nd Nassau"
-source = "Siborne 1848 ch. IX (the battalion in the wood); strength and split by company an estimate"
+source = "Siborne 1848 ch. IX (the battalion in the wood); Büsgen in Glover 2010 pp. 157-58 (skirmish fire); strength and the split into a closed half and a chain an estimate"
 weapon = "Charleville 1777 AN IX"
 spare = 60
 staff = ["PlatoonLeader"]
-companies = ["2. Kompanie"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
-sergeants = 5
-drummers = 2
-rank_and_file = 88
+companies = ["2. Kompanie", "2. Kompanie (Schützen)"]
+officers = ["PlatoonLeader", "PlatoonSergeant"]
+sergeants = 3
+drummers = 1
+rank_and_file = 44
+light = 1
 names = { PlatoonLeader = "Hauptmann", PlatoonSergeant = "Leutnant", SquadLeader = "Sergeant", Messenger = "Tambour", Rifleman = "Musketier" }
 staff_names = { PlatoonLeader = "Stabsoffizier" }
 
 [formed.nassau_right]
-army = "british"
+army = "nassau"
 name = "1/2nd Nassau"
-source = "Siborne 1848 ch. IX (the battalion in the wood); strength and split by company an estimate"
+source = "Siborne 1848 ch. IX (the battalion in the wood); Büsgen in Glover 2010 pp. 157-58 (skirmish fire); strength and the split into a closed half and a chain an estimate"
 weapon = "Charleville 1777 AN IX"
 spare = 60
 staff = ["PlatoonLeader"]
-companies = ["3. Kompanie"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
-sergeants = 5
-drummers = 2
-rank_and_file = 88
+companies = ["3. Kompanie", "3. Kompanie (Schützen)"]
+officers = ["PlatoonLeader", "PlatoonSergeant"]
+sergeants = 3
+drummers = 1
+rank_and_file = 44
+light = 1
 names = { PlatoonLeader = "Hauptmann", PlatoonSergeant = "Leutnant", SquadLeader = "Sergeant", Messenger = "Tambour", Rifleman = "Musketier" }
 staff_names = { PlatoonLeader = "Stabsoffizier" }
 

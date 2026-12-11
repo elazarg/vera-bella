@@ -32,6 +32,12 @@ pub const REFUSE_LATERAL_M: Param = p(1.2, "m", Grade::D, "half the gap a horse 
 pub const REFUSE_FACING_RAD: Param = p(1.3, "rad", Grade::D, "a man counts in the front if he faces the horse within ~75 degrees (the bayonet points at it); estimate");
 pub const REFUSE_MIN_MEN: Param = p(2.0, "men", Grade::D, "two men side by side or one behind the other in its path make a front; a lone man is ridden down (estimate)");
 pub const STOP_SHORT_M: Param = p(1.5, "m", Grade::D, "the horse pulls up with its chest short of the bayonet points (~1.5 m from the front rank's bodies); estimate");
+/// ... and, against men presenting bayonets, POINT_SHORT_M short of the points themselves: the
+/// points stand the weapon's bayonet reach (`WeaponExtra::bayonet`) ahead of the man, so a horse
+/// refused at a musket front stops its chest ~2.4 m from the front rank and its rider ~3.5 m off,
+/// beyond a lance's reach (3.1 m) as well as a sabre's (docs/22 §8, December 2026: with the stop
+/// measured from the bodies a refused lancer sat 2.65 m from the front rank and speared it).
+pub const POINT_SHORT_M: Param = p(0.5, "m", Grade::D, "a horse will not put its chest onto the points of a bayonet hedge: it balks a little short of them (the universal testimony that horses would not face the bayonets of a steady square and stopped or swerved short of them, e.g. Siborne 1894 on the squares at Waterloo, Mercer's horses refusing the guns; the margin an estimate)");
 /// Riding down: men on foot in the horse's path, not in a steady front, are knocked over above
 /// RIDE_DOWN_MIN_M_S; the chance of an injury rises with speed; the horse loses a share of its
 /// speed for each.
@@ -115,8 +121,9 @@ impl Sim {
         v = v.clamp((prev - dec * dt).max(0.0), prev + acc * dt).min(dist / dt);
         // The refusal: a solid front in its path within its stopping distance (and a few metres).
         let look = chest + REFUSE_LOOK_M.v().max(v * v / (2.0 * dec) + STOP_SHORT_M.v() + 1.0);
-        if let Some(df) = self.solid_front(i, pos, dir, look) {
-            let room = (df - chest - STOP_SHORT_M.v()).max(0.0);
+        // (looking 2.5 m farther: a bayonet hedge's points stand up to ~2 m ahead of the men)
+        if let Some((df, points)) = self.solid_front(i, pos, dir, look + 2.5) {
+            let room = (df - chest - STOP_SHORT_M.v().max(points + POINT_SHORT_M.v())).max(0.0);
             let allow = (2.0 * dec * room).sqrt().min(room / dt);
             if v >= allow {
                 v = allow;
@@ -129,14 +136,16 @@ impl Sim {
 
     /// Distance to the nearest man of a solid front in the horse's path, if there is one: enemy
     /// men on foot, able, upright, facing the horse and not going away from it, at least
-    /// REFUSE_MIN_MEN within REFUSE_LATERAL_M of its path and `look` ahead.
-    fn solid_front(&self, i: usize, pos: V2, dir: V2, look: f64) -> Option<f64> {
+    /// REFUSE_MIN_MEN within REFUSE_LATERAL_M of its path and `look` ahead; and the reach of the
+    /// bayonets presented in it (the longest), m.
+    fn solid_front(&self, i: usize, pos: V2, dir: V2, look: f64) -> Option<(f64, f64)> {
         let me = &self.w.persons[i];
         let side = me.side;
         let (lat_max, face) = (REFUSE_LATERAL_M.v(), REFUSE_FACING_RAD.v());
         let r2 = (look + 2.0) * (look + 2.0);
         let mut n = 0u32;
         let mut near = f64::INFINITY;
+        let mut points: f64 = 0.0;
         for q in &self.w.persons {
             if q.side == side || (q.pos - pos).len2() > r2 { continue }
             if !q.can_act() || q.is_casualty() || q.out_of_action || q.posture == Posture::Prone { continue }
@@ -150,8 +159,9 @@ impl Sim {
             if q.vel.dot(-rel.norm()) < -1.0 { continue } // going away from it
             n += 1;
             near = near.min(along);
+            if let Some(b) = q.kit.weapon.as_ref().and_then(|ws| self.w.catalogue.weapon(ws.ty).extra.bayonet) { points = points.max(b.reach_m.v()); }
         }
-        (n as f64 >= REFUSE_MIN_MEN.v()).then_some(near)
+        (n as f64 >= REFUSE_MIN_MEN.v()).then_some((near, points))
     }
 
     /// Men on foot in the horse's path this tick (enemies, upright, not in a front that stopped

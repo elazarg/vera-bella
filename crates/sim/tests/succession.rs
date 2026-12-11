@@ -69,3 +69,38 @@ fn deputy_takes_command_when_he_learns_without_status_change() {
     let after = *seen.lock().unwrap().last().unwrap();
     assert!(after.1, "deputy's controller is told he leads once he knows: {after:?}");
 }
+
+/// Succession beyond the unit (docs/07 §11.10, `BilletView::heir_of_parent`): a battalion's staff
+/// (its commanding officer) is down; the captain of its first company takes up its decisions once
+/// he believes it, and the captain of the second only when he also believes the first down.
+#[test]
+fn senior_captain_succeeds_a_fallen_staff_on_belief() {
+    let terrain = Terrain::flat(400.0, 400.0, 4.0);
+    let mut w = empty_world(1, terrain, rb_sim::pack::catalogue());
+    let (co, cap1, cap2);
+    {
+        let mut b = Builder::new(&mut w);
+        let q = Quality::TRAINED;
+        let bn = b.unit("Battalion", Side(0), Echelon::Company, None, Default::default(), q);
+        let c1 = b.unit("1st Coy", Side(0), Echelon::Platoon, Some(bn), Default::default(), q);
+        let c2 = b.unit("2nd Coy", Side(0), Echelon::Platoon, Some(bn), Default::default(), q);
+        co = b.person(bn, Billet::PlatoonLeader, "M1 rifle", 88, 2, V2::new(200.0, 100.0), 0.0, q);
+        cap1 = b.person(c1, Billet::PlatoonLeader, "M1 rifle", 88, 2, V2::new(190.0, 110.0), 0.0, q);
+        b.person(c1, Billet::Rifleman, "M1 rifle", 88, 2, V2::new(190.0, 112.0), 0.0, q);
+        cap2 = b.person(c2, Billet::PlatoonLeader, "M1 rifle", 88, 2, V2::new(210.0, 110.0), 0.0, q);
+        b.person(c2, Billet::Rifleman, "M1 rifle", 88, 2, V2::new(210.0, 112.0), 0.0, q);
+    }
+    w.persons[co.0 as usize].out_of_action = true;
+    let ctrls = rb_sim::default_controllers(&w);
+    let mut sim = Sim::new(w, rb_sim::default_models(), ctrls);
+    let mark = |sim: &mut Sim, who: rb_core::PersonId, of: rb_core::PersonId| {
+        sim.w.persons[who.0 as usize].belief.friends.iter_mut().find(|f| f.who == of).expect("knows him").status = FriendStatus::Down;
+    };
+    assert!(!sim.billet_view(cap1).heir_of_parent, "he does not know the commanding officer is down");
+    mark(&mut sim, cap1, co);
+    mark(&mut sim, cap2, co);
+    assert!(sim.billet_view(cap1).heir_of_parent, "the first company's captain is senior");
+    assert!(!sim.billet_view(cap2).heir_of_parent, "the second's believes the first up");
+    mark(&mut sim, cap2, cap1);
+    assert!(sim.billet_view(cap2).heir_of_parent, "the second's, believing the first down too");
+}

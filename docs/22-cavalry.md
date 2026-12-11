@@ -86,9 +86,12 @@ opens it (Garcia Hernandez).
 1. **Refusal.** A horse will not run onto a solid front: within `REFUSE_LOOK_M` (5 m) ahead, a
    corridor `REFUSE_LATERAL_M` wide holding at least two enemy men on foot who stand, upright,
    able, not broken, facing the horse (within 1.3 rad) and not moving away. The horse is brought
-   to a stand with its chest `STOP_SHORT_M` from them, whatever its rider asks (the rider sits
-   half a horse's length behind the chest, ~2.7 m from the front rank: a lance of 3.1 m reaches
-   the front rank, a sabre of 1.9 m does not). Grade D: the universal testimony
+   to a stand with its chest `STOP_SHORT_M` (1.5 m) from them, and, when they present bayonets,
+   `POINT_SHORT_M` (0.5 m, D) short of the points, which stand the weapon's `bayonet_reach_m`
+   ahead of the men (1.9 m for the musket), whatever its rider asks. The rider sits half a
+   horse's length behind the chest: ~3.5 m from a musket front, beyond both a lance (3.1 m) and
+   a sabre (1.9 m). (Until December 2026 the stop was measured from the bodies only: the rider
+   sat ~2.7 m off and a refused lancer speared the front rank, §8.) Grade D: the universal testimony
    of the period (horses swerve from or stop at a steady face; squares were broken by fire, by a
    falling horse, or because they were not formed) turned into geometry.
 2. **Riding down.** Men in its path who are not such a front — walking to their places,
@@ -320,11 +323,56 @@ rout cascade of docs/10). The guide does what it should; what it exposes is that
 struck by lancers loses too many men to the lance at the face (`STOP_SHORT_M` leaves the front
 rank inside a lance's reach, §3) and breaks on it. Open.
 
+**The lance at the square's face** (December 2026, docs/07 §11.10). Seed 1 of
+drill-cavalry-square at ccee207: 53 of the lancers' hits on the square are lance thrusts at
+"3 m" (and a few pistol shots at 5-12 m) in 3:48-4:08, from horses that had refused at the face;
+the square's No. 2 Coy breaks at 4:00 and the battalion at 272 s. The refusal stopped the horse's
+chest 1.5 m from the front rank's bodies, i.e. *inside* its bayonet points (1.9 m), and put the
+rider 2.65 m from the front rank: within the lance's 3.1 m, beyond the musket's 1.9 m, so a
+refused lancer could spear the face at leisure and no man could answer him with the bayonet.
+That is not what the sources describe: a horse will not put its chest onto the points; steady
+squares were not broken by lancers standing at the face. Fix (rb-sim kernel `cavalry`): the
+solid front also reports the longest bayonet reach presented in it (`WeaponExtra::bayonet`), and
+the horse stops its chest `POINT_SHORT_M` (0.5 m, D) short of the points, or `STOP_SHORT_M` from
+the bodies if that is farther (men without bayonets as before); it looks 2.5 m farther ahead to
+brake in time. Nothing about lances is written: a horse refused at a musket front leaves its
+rider ~3.5 m off, out of a lance's reach and a sabre's. Measured (`validate --only S --runs 4`,
+seeds 1-4, HEAD 985d98a plus the docs/07 §11.10 changes):
+
+| band | before (57af14a, docs above) | after | band range |
+|---|---|---|---|
+| drill-cavalry-square: peak / breaks / ridden down / horses killed | 1.00 / **0.25 MISS** / 0.03 / 0.10 | 1.00 / 0.00 / 0.00 / 0.15 | 0.6–1 / 0–0.2 / 0–0.05 / 0.02–0.4 |
+| drill-cavalry-line: ridden down / K+W | 0.32 / 0.19 | 0.55 / 0.27 | 0.05–0.6 / 0.05–0.6 |
+| drill-square-forming: half in square, s | 45 | 46 | 30–150 |
+| quatre-bras-1815: 42nd breaks / K+W / colour | 0.00 / 0.20 / 0.00 | 0.00 / 0.13 / 0.25 | 0–0.4 / 0.03–0.4 / 0–0.4 |
+| quatre-bras-1815-69th: colour / ridden down / K+W | 0.00 MISS / 0.41 / 0.17 | 0.00 MISS / **0.66 MISS** / 0.23 | 0.3–1 / 0.05–0.6 / 0.05–0.5 |
+
+The square holds in all four runs. drill-cavalry-line and the 69th now lose more men ridden down
+(0.32 -> 0.55; 0.41 -> 0.66, just over its band): with four runs a band mean moves by ~0.1-0.15
+from seed to seed, and both scenarios are battalions caught forming, so the change (which acts
+only where a steady front with bayonets stands in the horse's path) should touch them little;
+whether a horse braking earlier at a company's rallying square swerves into the men still
+running to it wants a 16-run check (not run: ~4 x 8 min).
+
+**Why the 69th's colour is never taken** (seed 1 after, `rb run --log`). The cuirassiers come on
+from the east along the line of the 69th, which faces north; they meet the right-flank companies
+first (in this dressing the Light Coy and No. 8, `scenario_formed` dresses companies from the
+left, so the grenadiers stand on the left, not the right as in Dundas). Those companies' captains
+form rallying squares at `rally_m`; the horse rides into them while they close (210 men ridden
+down; 107 hits on the Light Coy, 49 on No. 8, 5 elsewhere), breaks the Light Coy, rides `through_m`
+past, rallies 150 m back and charges again at the nearest body, the same flank. The colour party
+(the staff's two subalterns) stands behind the centre of the line, ~85 m from the flank, and is
+never reached: no horseman passes the second company from the flank. Historically the cuirassiers
+rode through the battalion and took the King's colour in the mêlée (Siborne p. 178). What is
+missing is not a parameter of this scenario but a mechanism: a charge that has broken a body goes
+on into what is beyond it (rolling up a line from its flank) instead of rallying on the
+`through_m` rule, and/or horsemen making for a colour they see (the trophy, rewarded in the French
+service). Neither is built; the band stays a MISS (open).
+
 Open issues:
 
-- **A square struck by lancers breaks** (drill-cavalry-square 0.25 against 0–0.2, above): the
-  lance's reach over a refused horse's head, and the square's nerve under it, want a look; the
-  drill passed before only because its charges missed the square.
+- The 69th's colour (above): the charge rolling up a line from its flank, or the colour as a
+  horseman's aim; not built.
 - The 69th's colour is still not taken: the cuirassiers come in on the flank, already square on
   the end of the line, so the guide has nothing to correct; what carries them to the centre is open
   (§6).

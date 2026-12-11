@@ -37,10 +37,11 @@ pub fn default_models() -> Models {
     }
 }
 
-/// AI controllers for every person, by billet and the doctrine of his side's army (era pack).
+/// AI controllers for every person, by billet and the doctrine of his unit's army (era pack:
+/// his side's, or an allied army's, rb-core `Unit::army`).
 pub fn default_controllers(w: &World) -> Vec<Box<dyn Controller>> {
     let era = pack::current();
-    w.persons.iter().map(|p| rb_doctrine::controller_for(p.billet, era.doctrine(p.side).clone())).collect()
+    w.persons.iter().map(|p| rb_doctrine::controller_for(p.billet, era.doctrine_of(p.side, w.unit(p.unit).army).clone())).collect()
 }
 
 /// End conditions of a scenario (see scenario::Kind).

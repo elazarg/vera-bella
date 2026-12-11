@@ -1,9 +1,10 @@
 # French infantry doctrine, Règlement concernant l'exercice et les manœuvres de l'infanterie du
 # 1er août 1791 (read in OCR, a printing after 1804; docs/07 §4.2), grade B as a drill standard.
-# Inherits the fields of the British table it does not give (the 1944 fields, not used).
+# Inherits the shared fields of `[doctrine.napoleonic]` (doctrine/british.toml: the 1944 fields,
+# not used, and the musket's ranges); its drill is its own, square included (cavalry.toml).
 
 [doctrine.french]
-parent = "british"
+parent = "napoleonic"
 name = "French 1791 (Règlement)"
 
 [doctrine.french.close_order]
@@ -59,3 +60,23 @@ commit = 14
 clear_s = { value = 30.0, unit = "s", grade = "D", source = "the commanding officer judges the position carried when nothing has been seen or heard of the enemy in front for about half a minute (two loading cycles, volley_wait_s 18 s); estimate. That a column which had carried a position halted to rally and re-form before going on: Règlement 1791 (the bataillon re-forms after the charge before any new movement, the charge being only to the point; read in OCR, docs/07 §4.2) and Muir, Tactics and the Experience of Battle in the Age of Napoleon (1998), ch. 5 on the disorder of success (memory, not read)" }
 rally = 15
 flank_m = { value = 10.0, unit = "m", grade = "D", source = "skirmishers in front of an attacking column cleared its front by running to its flanks (or back through intervals) as it came up, and fired from there (Nafziger, Imperial Bayonets, 1996, ch. on the attack column; Duhesme, Essai historique sur l'infanterie légère, 1814: memory, not read); ~15 paces off the column's flank, estimate" }
+
+# The Nassau doctrine (docs/07 §11.10): the 1/2nd Nassau at Hougoumont. The Nassau regiments,
+# formerly of the Rheinbund, were drilled and organised on the French model (three ranks; docs/07
+# §11 noted the misfit of forming them under Dundas), so the doctrine is the French one, chosen
+# as a whole, with a skirmish order of its own for the defence of a wood: the light men in a chain
+# along its edge, firing from the trees and falling back by bounds on their supports, the closed
+# companies a short way behind inside the wood. Sources (grade D, read second-hand): Büsgen's own
+# report of the battalion at Hougoumont (in Glover, The Waterloo Archive vol. II: German Sources,
+# 2010, pp. 157-58), quoted by Field, "The true tactical significance of the château of
+# Hougoumont" (napoleon-series.org): "the skirmish fire, however, lasted with hardly an
+# interruption until the end of the battle"; secondary accounts put the battalion's light company
+# at the wood's edge facing the French beside the Hanoverian riflemen, ~260 Nassauers of a light
+# and a line company in the wood (History of War, "The battle for Hougoumont", 2018). Hofschröer,
+# Paget & Saunders and Adkin: not read.
+[doctrine.nassau]
+parent = "french"
+name = "Nassau 1815 (French model)"
+
+[doctrine.nassau.close_order.skirmish]
+screen_m = { value = 50.0, unit = "m", grade = "D", source = "a defending chain along the edge of a wood, its supports a short way behind among the trees (Büsgen via Glover 2010 and the secondary accounts above: the light company at the edge, the line company behind); ~60 paces, estimate. The French screen_m (80 m) is an attacker's distance ahead of its columns" }

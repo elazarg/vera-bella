@@ -109,6 +109,12 @@ pub struct BilletView {
     /// My unit's place among its parent's units, and how many there are (the briefed order of
     /// battle: a company's place in its battalion's line, for forming square, docs/22).
     pub place_in_parent: Option<(usize, usize)>,
+    /// Succession beyond the unit (docs/07 §11.10): I lead my unit, I believe every member of
+    /// its parent unit (the commanding officer and the officers of his staff) down or out, and I
+    /// am, as I believe, the senior surviving leader of the parent's units (a designated leader,
+    /// the first of his roll, before one acting for his fallen leader; then the parent's order of
+    /// battle). I take up the parent's decisions until I learn otherwise.
+    pub heir_of_parent: bool,
 }
 
 pub struct Observation<'a> {
