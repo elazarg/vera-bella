@@ -721,3 +721,24 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   time, walls with thickness, a unit's state (halted, recoiling, checked), the browser's new
   eras. Twelve agents in flight: A3, D2, E8, E9, E10, I4, N1, P2, R1, S1, T1, V4. The queue
   after the 21:05 change: 21 jobs waiting (it was 100).
+- **21:22, S1 done in 4 h 10** (`a22a800`, `183c199`, `3dc113c`; docs/37; ledger H1-H6).
+  Hearing as physics, behind switches that are on in the Pacific pack only: the sound of a
+  man moving (level from speed, crawling, brush, numbers; spreading and foliage loss;
+  masking by ambient noise, battle din and the listener's own movement), the other side's
+  voices by the same path, and light under a canopy from the map's vegetation. A walker is
+  heard by a halted man at 44 m in quiet, 14 m in countryside, 8 m in moderate fire, 3 m in
+  a firefight: the old flat 20 m "in battle noise" was 2-7 times too generous. A heard
+  enemy is a contact of unknown side with a bearing; a heard friend refreshes his mark.
+  With the switches off every battle fingerprints identical. The night patrol: nobody
+  hears the ambush (the file is audible at 4-6 m in a 55 dB jungle chorus; the ambush lies
+  5-9 m off); the patrol still splits (doctrine: I3's keeping touch has since fixed it).
+  With all three on everywhere, three 1944 bands go to MISS (Lanzerath's loss ratio 8.85 ->
+  2.12, Singling's surrenders, Kommerscheidt's German tank losses): not traced, so not
+  switched on elsewhere. Cost with the switches on: +11 % on Maida.
+- **Started 21:26: O1** the senses, continued: make hearing general (one switch at a time,
+  the Lanzerath trace, then on by default); one transmittance path for every observer and
+  obscurant by sensor channel (weather visibility, fog, dust, smoke, canopy; eye, optics,
+  image intensifier, active infrared, thermal: contrast at range and a resolution gate,
+  docs/42 §1), identical where nothing obscures; 73 Easting laid out again from the
+  primary reports and run with the storm and the sights as the sources give them.
+  Twelve agents in flight: A3, D2, E8, E9, E10, I4, N1, O1, P2, R1, T1, V4.
