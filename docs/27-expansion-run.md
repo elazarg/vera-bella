@@ -1102,3 +1102,36 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   on the timeline from T2's record and the unit states; the three big replays under
   10 MB; the plan and cost of the final gallery. Eleven agents in flight: B4, D3, E9,
   E11, I5, J1, K4, N2, O1, T3, V5.
+- **23:58, B4 done in 24 minutes** (sheets `e9499fa`, `c6c6c42`, `4e02f15`, `6fdb1e8`,
+  `32de8e4`; dossiers `59dee22`, `e8b4f6b`, `c833838`, `d06b2e5`, `ddca73b`, ranking
+  `cbd658e`; ten reading sub-agents; docs/42 §19-§23, docs/43 §8-§13; 81 new proposed
+  bands, 158 in all). **Sheets**: §19 suppression by fire that does not hit: the field
+  trials of 1975-78 give the distance at which half the men in holes go down after one
+  event (rifle 3 m, 7.62 mm burst 6 m, .50 burst 24-26 m, 60 mm 35-48 m, 81 mm 58-87 m,
+  105 mm 51-118 m), a logarithmic fall-off, about 3 s down per event, a parapet -62 %, a
+  man alone +43-115 %, and volumes of fire per metre of front: the model's few metres
+  for every weapon is the rifle's value (to U1); §20 a position that gives itself up
+  (entered and no way out: taken about twice as often as killed; the decision in the
+  group with the NCO; 16 keys) and §21 command passing on (the successor takes the
+  current order when he learns of the fall; none "awaited orders") and §22 fire past
+  one's own troops (flanking fire 3 degrees off the friends' flank: the model's fixed
+  6 m is right only at 115 m) (to I5); §23 pursuit: **a correction**: Krentz counts dead
+  only (loser about 14 %, winner 5 %) and does not put most losses in the pursuit; the
+  loser's excess is prisoners; the rout starts in the rear ranks (to N2: the
+  coordinator's brief had overstated it). **Dossiers**, ranked cheapest against most
+  tested: the Bénouville canal bridge 1944 (night, command passing on, surrender, a
+  launcher at close range); Lechaeum 390 BC (javelins against heavy infantry, rout and
+  pursuit; needs a sourced javelin: to J1 and B5); Beersheba 1917 (a mounted charge
+  against rifles with sights left at 800 m); Outpost Snipe 1942 (an anti-tank gun line,
+  ammunition running out); Ortona 1943 (house to house). Villers-Bocage dropped: no
+  good record of its first minutes was reached.
+- **Started 23:57: U1** suppression by fire that does not hit: one law for every weapon
+  from the trials' table (probability of going down by miss distance and the cue's
+  size, a hold time, cover and alone factors), behind a switch, tested on the training
+  field against the trials and, held out, against their volume-of-fire table; then on,
+  pack by pack, with the panel and Brécourt, Lanzerath, Omaha and the raid read for
+  what moves. **B5** sources, second round (documents only): care and evacuation of
+  casualties, ammunition in action, engineers' tasks as times and rates, early firearms
+  1500-1700, hand-thrown missiles and the sling, sights and ranging under stress; two
+  or three dossiers for those roles. Twelve agents in flight: B5, D3, E9, E11, I5, J1,
+  K4, N2, O1, T3, U1, V5.
