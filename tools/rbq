@@ -22,11 +22,14 @@ Order: highest response ratio next, (waited + expected) / expected x 2^priority 
 expected run time learned per command (mem.json): short jobs go first, and a long one gains rank as it
 waits, so nothing starves. Running jobs are never pre-empted.
 
-Remote pool: deterministic simulation jobs (run, batch, validate, drill, ...; no --out, paths,
---pack or --exclusive) that do not fit here go to the ssh workers RBQ_REMOTES ("host:cpus:mem_mb,...",
+Remote pool: deterministic simulation jobs (run, batch, validate, drill, fingerprint, ...; no
+--out, other paths or --exclusive) that do not fit here go to the ssh workers RBQ_REMOTES ("host:cpus:mem_mb,...",
 empty by default; RBQ_REMOTE=none turns them off), the most idle reachable one first, the binary shipped once by hash to
 ~/RBQ_REMOTE_DIR (work/rbq). Unreachable: the job runs here; dropped mid-run: queued again (here
 after a second loss). Cancelling kills the remote process. Results go to the same cache.
+A job's `--pack DIR`, `--vs BIN` and `--bin BIN` go with it: a binary once by hash like the job's own,
+a pack directory (with the packs it stands on, when they are directories beside it) as it is when the
+job starts, into a directory of the job's own that is removed afterwards.
 `replay --out FILE` (and `gallery --one STEM --out FILE`, tools/gallery) also runs remotely when FILE is a single file under your home (not .git, not
 a symlink or directory, its directory existing): the worker writes it in a private directory, and
 it is copied back (at most 256 MB) and renamed into place only after a clean exit.
@@ -43,6 +46,7 @@ State: $RBQ_HOME (default ~/.cache/rbq): jobs/<id>/{job.json,stdout,stderr}, src
 mem.json, daemon.log. Python 3 standard library only.
 """
 import fcntl
+import io
 import json
 import os
 import re
@@ -53,6 +57,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tarfile
 import time
 
 HOME = os.path.expanduser(os.environ.get("RBQ_HOME", "~/.cache/rbq"))
@@ -92,6 +97,13 @@ REMOTE_PROBE_S = 60
 REMOTE_LOST = 255  # ssh's own failure code: connection refused, dropped, host asleep
 SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4"]
 CACHEABLE = {"run", "batch", "validate", "cqb", "drill", "lodcheck", "ab", "fingerprint-one", "trace", "facing"}
+# Not cached by the queue (fingerprint keeps its own cache of runs, on whichever machine runs it),
+# but a function of the binaries and the arguments alone: a worker may run it.
+REMOTE_ALSO = {"fingerprint"}
+# Arguments that name a file or directory a worker does not have. They are sent to it when the job
+# starts there (ship_args), so that such a job is not tied to this machine's few cores.
+SHIPPED = {"--pack": "dir", "--vs": "bin", "--bin": "bin"}
+SHIP_PACK_MAX = 64 << 20
 # rb commands that run a worker pool (pool.rs, gallery, drill, facing, devtools): default cpus.
 PARALLEL = {"batch", "validate", "gallery", "drill", "facing", "fingerprint", "xab", "validate-quick", "lodcheck"}
 ENV_KEEP = re.compile(r"^(PATH|HOME|USER|LANG|LC_\w+|TMPDIR|XDG_\w+|RB_\w+|CARGO\w*|RUST\w*)$")
@@ -583,12 +595,13 @@ class Daemon:
         a = j["args"]
         if not REMOTES or j["kind"] != "rb" or j.get("exclusive") or j.get("no_remote") or not a or not src:
             return False
-        if not src.get("fnv") or a[0] == "ab" or a[0] not in CACHEABLE | REMOTE_WRITERS:
+        if not src.get("fnv") or a[0] == "ab" or a[0] not in CACHEABLE | REMOTE_WRITERS | REMOTE_ALSO:
             return False
         if a[0] in REMOTE_WRITERS:
             if remote_dest(j) is None or (a[0] == "gallery" and "--one" not in a):
                 return False
             a = strip_out(a)
+        a = unshipped(a, j.get("cwd") or HOME)
         return not any(x.startswith(("--out", "--pack", "--vs", "--bin")) or "/" in x for x in a)
 
     def remote_reachable(self, host):
@@ -624,6 +637,7 @@ class Daemon:
         rc = pool["free"][:cpus]
         pool["free"] = pool["free"][len(rc):]
         env = {k: v for k, v in j["env"].items() if k.startswith("RB_") and k != "RB_THREADS"}
+        env["_cwd"] = j.get("cwd") or HOME  # not an rb variable: where relative shipped paths start (remote_main)
         dest = remote_dest(j) if j["args"][0] in REMOTE_WRITERS else None
         cmd = [sys.executable, os.path.realpath(__file__), "_remote", host, src["bin"], src["fnv"], str(len(rc)),
                json.dumps(env), dest or "-", "--", *(strip_out(j["args"]) if dest else j["args"])]
@@ -1050,6 +1064,11 @@ def remote_main(argv):
     if r.returncode != 0:
         sys.exit(REMOTE_LOST)
     env = dict(json.loads(envj), RB_THREADS=threads)
+    cwd = env.pop("_cwd", None)
+    rpack = None
+    if cwd and any(a in SHIPPED for a in args):
+        rpack = f"{REMOTE_DIR}/pack/{os.getpid()}-{secrets.token_hex(6)}"
+        args = ship_args(host, args, cwd, rpack)
     run = " ".join(f"{k}={shlex.quote(v)}" for k, v in env.items()) + " " + shlex.join([rbin, *args])
     # The watchdog holds the ssh stdin: when the local side ends (cancel), it kills rb.
     script = (f"exec 3<&0; {run} </dev/null & pid=$!; (cat <&3 >/dev/null; kill $pid 2>/dev/null) </dev/null "
@@ -1063,7 +1082,88 @@ def remote_main(argv):
             rc = fetch_remote(host, f"{rout}/{os.path.basename(dest)}", dest)
         subprocess.run([*SSH, host, f"rm -rf -- {shlex.quote(rout)}"], stdin=subprocess.DEVNULL,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if rpack:
+        subprocess.run([*SSH, host, f"rm -rf -- {shlex.quote(rpack)}"], stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     sys.exit(rc)
+
+
+def ship_local(flag, val, cwd):
+    """The local path that a shipped argument names, or None when a worker cannot be given it."""
+    p = os.path.normpath(val if os.path.isabs(val) else os.path.join(cwd, val))
+    if SHIPPED[flag] == "dir":
+        ok = os.path.isfile(os.path.join(p, "pack.toml")) and re.fullmatch(r"[A-Za-z0-9._-]+", os.path.basename(p))
+        return p if ok else None
+    return p if os.path.isfile(p) and os.access(p, os.X_OK) else None
+
+
+def unshipped(args, cwd):
+    """args without the `--pack DIR`, `--vs BIN`, `--bin BIN` pairs that can be sent to a worker."""
+    out, i = [], 0
+    while i < len(args):
+        if args[i] in SHIPPED and i + 1 < len(args) and ship_local(args[i], args[i + 1], cwd):
+            i += 2
+        else:
+            out.append(args[i])
+            i += 1
+    return out
+
+
+def pack_tar(p):
+    """A tar of the pack directory p and of the packs it stands on that are directories beside it
+    (`base = "<id>"`: rb-data looks for a sibling directory of that name first, docs/06 §3.10);
+    None if it is too large to send. Regular files and directories only."""
+    dirs, cur = [], p
+    while cur and cur not in dirs and os.path.isfile(os.path.join(cur, "pack.toml")):
+        dirs.append(cur)
+        with open(os.path.join(cur, "pack.toml"), errors="replace") as f:
+            m = re.search(r'^base\s*=\s*"([A-Za-z0-9._-]+)"', f.read(), re.M)
+        cur = os.path.join(os.path.dirname(cur), m.group(1)) if m else None
+    size = sum(os.path.getsize(os.path.join(dp, f)) for d in dirs for dp, _, fs in os.walk(d) for f in fs
+               if os.path.isfile(os.path.join(dp, f)))
+    if size > SHIP_PACK_MAX:
+        return None
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as t:
+        for d in dirs:
+            t.add(d, arcname=os.path.basename(d), filter=lambda ti: ti if ti.isdir() or ti.isfile() else None)
+    return buf.getvalue()
+
+
+def ship_args(host, args, cwd, rpack):
+    """Send what `--pack DIR`, `--vs BIN` and `--bin BIN` name to worker host and return the args
+    naming the copies: a binary under its hash (once, as the job's own binary), a pack directory
+    into rpack (this job's own; the caller removes it). Exit REMOTE_LOST if a copy fails: the job
+    is queued again, and runs here after a second loss."""
+    out, i, n = [], 0, 0
+    while i < len(args):
+        flag = args[i]
+        p = ship_local(flag, args[i + 1], cwd) if flag in SHIPPED and i + 1 < len(args) else None
+        if not p:
+            out.append(args[i])
+            i += 1
+            continue
+        if SHIPPED[flag] == "bin":
+            fnv = bin_fnv(p)
+            rpath = f"{REMOTE_DIR}/bin/{fnv}/rb"
+            cmd = (f"test -x {rpath} || {{ mkdir -p {REMOTE_DIR}/bin/{fnv} && cat > {rpath}.tmp$$ && chmod +x {rpath}.tmp$$ "
+                   f"&& mv -f {rpath}.tmp$$ {rpath}; }}")
+            with open(p, "rb") as f:
+                r = subprocess.run([*SSH, host, cmd], stdin=f)
+        else:
+            data = pack_tar(p)
+            if data is None:
+                print(f"rbq: {p} is over {SHIP_PACK_MAX >> 20} MB: not sent to a worker", file=sys.stderr)
+                sys.exit(REMOTE_LOST)
+            n += 1
+            rdir = f"{rpack}/{n}"
+            rpath = f"{rdir}/{os.path.basename(p)}"
+            r = subprocess.run([*SSH, host, f"mkdir -p {shlex.quote(rdir)} && tar -xf - -C {shlex.quote(rdir)}"], input=data)
+        if r.returncode != 0:
+            sys.exit(REMOTE_LOST)
+        out += [flag, rpath]
+        i += 2
+    return out
 
 
 def fetch_remote(host, rpath, dest):

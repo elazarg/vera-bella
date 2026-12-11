@@ -93,9 +93,17 @@ How it works:
   takes precedence. `RBQ_REMOTE=none` disables all workers. The daemon reads
   these settings when it starts. Keep SSH aliases and queue logs private.
   Published panels use numbered worker labels scoped to each report.
-  - **What runs there:** deterministic rb jobs (`CACHEABLE` minus `ab`) that read nothing but
-    their binary, meaning no `--out`, `--pack`, `--vs` or other paths, and not `--exclusive`.
-    Builds and tests stay here.
+  - **What runs there:** deterministic rb jobs (`CACHEABLE` minus `ab`, and `fingerprint`) that
+    are not `--exclusive` and name no path but the ones the queue sends along: `--pack DIR`,
+    `--vs BIN` and `--bin BIN` (2026-12-11; before that these and every `fingerprint` ran on the
+    four cores here only, and identity checks waited up to 107 minutes while the pool had four
+    times the cores). A binary goes once by hash, like the job's own. A pack directory goes as
+    it is when the job starts there, with the packs it stands on when they are directories
+    beside it (the rule rb-data itself follows, docs/06 §3.10), into a directory of the job's
+    own (`~/work/rbq/pack/<token>`) that is removed afterwards; over 64 MB it is not sent and
+    the job runs here. `fingerprint` keeps its cache of runs on whichever machine runs it.
+    Other paths (`--out` but for replays, files given by position) keep a job here. Builds and
+    tests stay here.
   - **When:** a job goes remote only when it does not fit here, or when backfill is reserved
     for a waiting job.
   - **The binary:** rb embeds its packs, so the binary is the only input. It is shipped once
@@ -105,7 +113,8 @@ How it works:
     cancelled job stops there too.
   - **Reachability**. Unavailable workers are probed periodically.
   - **Results:** they go to the same result cache as local runs. Remote output was checked
-    identical to a local run of the same job, except the speed line.
+    identical to a local run of the same job, except the speed line (again on 2026-12-11 for a
+    `--pack` run of the 1991 pack, and a `fingerprint --vs` of two binaries: IDENTICAL).
   - **Learning:** a remote job teaches the queue its run time but not its memory. The measured
     peak is the ssh client's, unless rb prints its own.
   - `RBQ_REMOTE_DIR` selects the worker's storage directory. The local
