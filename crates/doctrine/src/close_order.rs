@@ -569,7 +569,7 @@ impl Formed {
 impl Controller for Formed {
     fn kind(&self) -> &'static str { "close order" }
     fn reason(&self) -> &str { self.reason }
-    fn formation_state(&self) -> Option<&'static str> { if let Some(c) = &self.cav { return Some(c.state()) } self.square_state(self.last_t) }
+    fn formation_state(&self) -> Option<&'static str> { if let Some(c) = &self.cav { return Some(c.state()) } self.square_state(self.last_t).or_else(|| self.culminate_state()) }
 
     fn step(&mut self, obs: &Observation) -> Vec<Act> {
         let me = obs.me;

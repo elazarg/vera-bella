@@ -367,3 +367,8 @@ formed body's march pace set by the going under its slowest file) is left design
    protection).
 With 2, sixteen ranks stop being free: the front ranks are crushed between the press and the
 enemy, which is the record at Agincourt.
+
+**In the viewer** (`Controller::formation_state`, V4's unit label): each man of a formed body
+reports "retiring" (the retreat ordered), "falling back" (a recoil under way), "rallying"
+(recoiled, standing out of range until the word forward), "halted" (halted to fire by the
+culmination rule); a square's states come first. The 1863 regiment adds "charge" as before.

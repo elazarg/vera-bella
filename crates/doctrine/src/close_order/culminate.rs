@@ -217,7 +217,18 @@ impl Formed {
     }
 
     /// A forward heard: the body halted by this rule may halt again.
-    pub(super) fn culminate_forward(&mut self) { self.cu.halted = false; }
+    pub(super) fn culminate_forward(&mut self) { self.cu.halted = false; self.cu.recoil_at = None; }
+
+    /// The body's culmination state for the viewer (`Controller::formation_state`, docs/41 §7):
+    /// "retiring", "falling back" (a recoil under way), "rallying" (recoiled, standing), "halted"
+    /// (halted to fire); None when none applies.
+    pub(super) fn culminate_state(&self) -> Option<&'static str> {
+        let back = self.frame.is_some_and(|f| f.speed < 0.0);
+        if self.cu.retired { return Some("retiring") }
+        if self.cu.recoil_at.is_some() { return Some(if back { "falling back" } else { "rallying" }) }
+        if self.cu.halted { return Some("halted") }
+        None
+    }
 
     /// The officer of an attacking body: the halt to fire, the recoil, and at the top the
     /// commander's retreat and renewed advance. True when he gave a word this step.
