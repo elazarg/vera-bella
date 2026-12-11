@@ -349,13 +349,13 @@ range = 400
 [[band]]
 name = "b"
 "#;
-    fn a() -> Vec<(&'static str, &'static str)> { vec![("pack.toml", A_PACK), ("weapons.toml", A_WEAPONS), ("scenarios/s.toml", "name = \"s\"\n")] }
+    fn files_a() -> Vec<(&'static str, &'static str)> { vec![("pack.toml", A_PACK), ("weapons.toml", A_WEAPONS), ("scenarios/s.toml", "name = \"s\"\n")] }
 
     #[test]
     fn resolution_override_order_and_origins() {
         let b_pack = "id = \"b\"\ntitle = \"B\"\nbase = \"a\"\nsides = [\"y\"]\n[army.y]\nname = \"Y\"\n[params]\nQ = 3\n";
         let b_w = "[[weapon]]\nname = \"mg\"\nmass_kg = 9.0\n[[weapon]]\nname = \"lmg\"\nmass_kg = 9.5\n[defaults.weapon]\nrange = { unit = \"yd\", grade = \"C\", source = \"b\" }\n[load.role.Medic]\nkg = 2.0\n";
-        let (a, b) = (a(), [("pack.toml", b_pack), ("w.toml", b_w)]);
+        let (a, b) = (files_a(), [("pack.toml", b_pack), ("w.toml", b_w)]);
         let packs: [(&str, &[(&str, &str)]); 2] = [("a", &a), ("b", &b)];
         let p = load(&packs, "b").unwrap();
         let names: Vec<&str> = p.root.get("weapon").unwrap().as_array().unwrap().iter().map(|w| w.as_table().unwrap().get("name").unwrap().as_str().unwrap()).collect();
@@ -392,10 +392,10 @@ name = "b"
         let w = s.iter().find(|r| r.0 == "weapon").unwrap();
         assert_eq!((w.1, w.2, w.3), (2, 1, 2));
         // the hash: own files and the base's; a base scenario does not count, a base table does
-        let a2: Vec<(&str, &str)> = a().into_iter().map(|(f, s)| if f.starts_with("scenarios/") { (f, "name = \"t\"\n") } else { (f, s) }).collect();
+        let a2: Vec<(&str, &str)> = files_a().into_iter().map(|(f, s)| if f.starts_with("scenarios/") { (f, "name = \"t\"\n") } else { (f, s) }).collect();
         let packs2: [(&str, &[(&str, &str)]); 2] = [("a", &a2), ("b", &b)];
         assert_eq!(load(&packs2, "b").unwrap().hash, p.hash);
-        let a3: Vec<(&str, &str)> = a().into_iter().map(|(f, s)| if f == "pack.toml" { (f, "id = \"a\"\ntitle = \"A\"\nsides = [\"x\"]\n[army.x]\nname = \"X\"\n[params]\nP = 1\nQ = 5\n") } else { (f, s) }).collect();
+        let a3: Vec<(&str, &str)> = files_a().into_iter().map(|(f, s)| if f == "pack.toml" { (f, "id = \"a\"\ntitle = \"A\"\nsides = [\"x\"]\n[army.x]\nname = \"X\"\n[params]\nP = 1\nQ = 5\n") } else { (f, s) }).collect();
         let packs3: [(&str, &[(&str, &str)]); 2] = [("a", &a3), ("b", &b)];
         assert_ne!(load(&packs3, "b").unwrap().hash, p.hash);
     }
@@ -404,7 +404,7 @@ name = "b"
     fn take_drop_and_chain() {
         let b_pack = "id = \"b\"\ntitle = \"B\"\nbase = \"a\"\n[take]\nweapon = [\"smg\", \"carbine\", \"rifle\"]\n[drop]\nrole = [\"Scout\"]\n\"load.role\" = [\"Medic\"]\n[[weapon]]\nname = \"carbine\"\nmass_kg = 2.5\n[[weapon]]\nname = \"pistol\"\nmass_kg = 1.0\n";
         let c_pack = "id = \"c\"\ntitle = \"C\"\nbase = \"b\"\n[drop]\nweapon = [\"rifle\"]\n[doctrine.us]\nparent = \"a:us\"\ndrop = [\"tank\"]\nrange = 200\n[doctrine.de2]\nparent = \"de\"\nname = \"DE2\"\n";
-        let (a, b, c) = (a(), [("pack.toml", b_pack)], [("pack.toml", c_pack)]);
+        let (a, b, c) = (files_a(), [("pack.toml", b_pack)], [("pack.toml", c_pack)]);
         let packs: [(&str, &[(&str, &str)]); 3] = [("a", &a), ("b", &b), ("c", &c)];
         let p = load(&packs, "b").unwrap();
         let names = |p: &Pack| -> Vec<String> { p.root.get("weapon").unwrap().as_array().unwrap().iter().map(|w| w.as_table().unwrap().get("name").unwrap().as_str().unwrap().to_string()).collect() };
@@ -430,7 +430,7 @@ name = "b"
     #[test]
     fn errors_name_file_and_key() {
         let e = |pack: &str, extra: &[(&str, &str)]| -> String {
-            let a = a();
+            let a = files_a();
             let mut b = vec![("pack.toml", pack)];
             b.extend_from_slice(extra);
             let cyc = [("pack.toml", "id = \"cyc\"\ntitle = \"C\"\nbase = \"b\"\n")];
@@ -475,7 +475,7 @@ name = "b"
     /// Without a base nothing changes: the root is the files' root, the hash the files' hash.
     #[test]
     fn no_base_is_identity() {
-        let a = a();
+        let a = files_a();
         let p = Pack::from_files(&a).unwrap();
         let mut root = crate::Table::default();
         for (f, s) in &a { if !f.starts_with("scenarios/") { root.absorb(crate::toml::parse(s).unwrap()).unwrap(); } }
