@@ -74,3 +74,144 @@ for whether a source stands behind the number; none of them can be overfit to a 
 | drill-wire-shelling-1916 (1916 pack, listed here with the drills): lanes cut in 100 m by 600 18-pdr HE | 15-60 | SS 98/5 (June 1916): ~6 rounds a yard at 1800 yd | see §4.3. | C | see §4.3. |
 | drill-wire-shelling-1916: share through | 0.75-1.0 | drill without enemy | T | T | **sound as a tripwire**. |
 
+### 3.3 Lanzerath ridge, 16 December 1944 (`lanzerath`, `lanzerath-real`: the same bands)
+
+Sources reached: Della-Giustina, "The Heroic Stand of an Intelligence Platoon", *MIPB* 1996
+(https://irp.fas.org/agency/army/mipb/1996-1/delagius.htm, not paginated); Cole, *The Ardennes*
+(CMH 1965) ch. V (https://www.ibiblio.org/hyperwar/USA/USA-E-Ardennes/USA-E-Ardennes-5.html).
+Wijers (2009) not reached.
+
+| Band | Range | Source as cited | What the source says | Grade | Verdict |
+|---|---|---|---|---|---|
+| frontal assaults fail | 0.8-1.0 | docs/03 V1: three frontal attacks failed | MIPB: "The Germans attempted three separate concerted assaults at Lieutenant Bouck's positions and the Americans repulsed them each time"; then the dusk flank move: "about 50 paratroopers flanked the platoon's position and were quickly inside the perimeter." Cole gives no count of attacks and no losses; he calls it "the 30-man I and R Platoon" (p. 85), MIPB "the 18 men". | C (MIPB: a secondary article from veterans' accounts and Finch & Mordica 1992) | **sound**. The three failures are in the text; the position fell to a flank move, not a frontal one. |
+| attacker/defender losses | 4-100 | docs/03 V1: Wijers 92 German vs ~15 US over the whole day | MIPB, US: "Only one soldier had been wounded" during the day; at the end Bouck and his foxhole mate wounded; "Every platoon member became a prisoner, except one who was killed in action." German: "The 18 men of the I&R platoon had inflicted between 400 and 500 casualties" (inflated). Wijers' "16 killed, 63 wounded, and 13 missing" (p. 87) only as cited by Wikipedia, not verified. The "~14 of 18 wounded" is Wikipedia's, uncited. | C (US side), D (German: Wijers not reached) | **sound** (the ratio is at least 4 on any reading: 92 : 15 = 6, 92 : 4 = 23, 400 : 4 = 100), **too wide** at the top. A whole-day ratio over a 30-min run is acceptable for a ratio but not for absolute losses (no absolute band exists). The source string should not say "~15 US" as if sourced. |
+
+Unused sourced quantities: the field "over a hundred yards long and bisected by a fence"; the
+automatic weapons "zeroed ... on the fence line which ran parallel to their location" (MIPB): a
+check that the defenders hold fire to the fence. MIPB does not give the fence's height or wire;
+the "4-foot barbed wire fence" in docs/03 V1 is Wikipedia's, not MIPB's. Cole: the radio link
+failed "less than an hour" after 1140; "by dusk had troops in Lanzerath" (p. 90).
+
+### 3.4 Brécourt, 6 June 1944 (`brecourt`)
+
+(Written with docs/39 at the end of the audit: see the section "3.4 Brécourt" below §8.)
+
+### 3.5 Singling, 6 December 1944 (`singling`, half scale, "the run covers the first hour")
+
+Source reached: *Small Unit Actions* (War Department, 1946), "4th Armored Division at Singling",
+https://www.ibiblio.org/hyperwar/USA/USA-A-Small/USA-A-Small-4.html (pages as printed there).
+The totals, p. 210: "All 4th Armored Division units directly involved suffered a total of 22
+casualties, of which 6 were killed; they lost 5 medium tanks. Known enemy losses were 2 Mark V
+tanks and 56 prisoners." These cover the whole day, from 1015 ("Before the attack at 1015 ...",
+p. 185) to the withdrawal after dark. The tanks, in the order the text gives them: (1) Farese,
+2d Plt B/37th, soon after entering: "hit three times by armor piercing shells and immediately was
+set on fire. Lieutenant Farese and his loader ... were killed. The gunner ... slightly wounded"
+(p. 187); (2) Hauptman: "A German AP shell hit the crest ... ricocheted ... into the right side of
+Hauptman's turret. His loader ... was killed" (p. 201); (3) Hayward: "hit four times and the tank
+began to burn. Gunner ... and the bowgunner ... were killed; Hayward and his loader ... were
+wounded" (pp. 201-202), "early in the afternoon" (p. 208); (4) Goble, later in the afternoon: "The
+first round set it on fire and wounded Goble and his gunner" (p. 205); (5) Gray, C/8th Tank Bn
+(the relief, not Team B), after ~1400: "The gunner ... was killed. Gray, seriously wounded"
+(pp. 206-207). All six US dead are tank crewmen.
+
+| Band | Range | Source as cited | What the source says | Grade | Verdict |
+|---|---|---|---|---|---|
+| the village is not cleared | 0-0.3 | docs/13 §6.1 | p. 179: "Combat Command A attacked Singling and secured the southern and eastern portion of the town"; the west end held by the Germans; withdrawal ordered. | B (Third Army combat-interview team; official) | **sound**. |
+| US mediums lost (of 7) | 1-4 | 5 historically, 4 of Team B, halved | the five above, over the whole day; in the first hour only Farese's tank (1 of 14, i.e. 0.5 at half scale). | B | **measures something not modelled (time span)**: the band is the whole day's loss on a one-hour run. Either the run covers the day, or the band is the first hour's: 0-2 at half scale (proposed, docs/panel/bands-proposed.toml). |
+| German AFVs lost (of 3) | 0.5-2 | 2 Panthers, 1 SP crew driven out, halved | Fitzgerald (1st Plt) destroyed both Mark Vs, one "at point-blank range"; a third Mark V at ~800 yd shrugged off 75 mm and 76.2 mm rounds "off the front armor plate" (p. 205); the bazooka "launched five rounds in turn at the SP. Only the last hit, and it did no more than knock a fragment off the right side of the turret. It did, however, cause the crew to jump out, and two were shot." Times: not given to the hour; Fitzgerald's kills read as later in the day. | B | **sound in count, time span uncertain** (whole day). |
+| share of vehicles lost to infantry AT | 0-0.25 | the source mentions no Panzerfaust | "Panzerfaust" does not occur in the chapter; the US tanks fell to AP fire from tanks, an SP or an AT gun (pp. 187, 201, 205, 207). | B | **sound**. |
+| US men incapacitated | 5-20 | 22 (6 killed), halved | 22 over the day (p. 210). First hour: not given (Farese's crew: 2 killed, 1 wounded, plus infantry losses not timed). | B | **measures something not modelled (time span)**: half the day's 22 is 11, but a first-hour count cannot be read from the text; no change proposed. |
+| crewmen hit per vehicle lost | 0.4-2.0 | docs/13 §4.2, §6.1: about one crewman per tank lost | crewmen hit in the five tanks: 3, 1, 4, 2, 2 = 12 in 5 tanks, 2.4 a tank (pp. 187, 201-202, 205, 206-207); every US killed was a crewman. | B | **wrong**: the source gives 2.4 (single tanks 1-4). Proposed 1.5-3.5. (The "about one" of docs/13 §4.2 is a general figure; this band names Singling as its source.) |
+| Germans who gave themselves up | 5-40 | 56 historically, halved | 56 (p. 210), most in the morning soon after entry: 11 at two pillboxes south of the town; 12 from the valley pillbox; "28 German enlisted men and 2 officers" from a cellar (Scharz's squad); one to a tank; "the last prisoner of the day" during the withdrawal. | B | **sound** (and fits the first hour better than the tank bands do). |
+
+Unused sourced quantities: 107 rounds of HE and 131 of smoke before 1015 (p. 185); the German
+battalion "150-200 men" and at the farm "at least three Mark V tanks, two SP guns, one towed
+antitank" gun; the Panther that took 75 mm and 76.2 mm hits on the front at ~800 yd without
+effect (a frontal-armour check); the bazooka's 5 rounds for 1 hit on the SP (a misfire on the
+second bazooka); Farese's tank hit three times, Hayward's four times (hits to a kill).
+
+### 3.6 Kommerscheidt, 4 November 1944 (`kommerscheidt`, `kommerscheidt-real`: the same bands; run 60 min)
+
+Source reached: MacDonald and Mathews, *Three Battles: Arnaville, Altuzzo, and Schmidt* (CMH
+1952), "Action at Schmidt (4 November)", pp. 295-322,
+https://www.ibiblio.org/hyperwar/USA/USA-SS-Three/USA-SS-Three-III-3.html; Map X ("Defense of
+Kommerscheidt, 4 November 1944").
+
+The attack: p. 307: "Then, about 1400, at least five enemy tanks, [n. 16] accompanied by a small
+force of infantry, attacked from the wooded draw on the southeast." N. 16: "If later claims of
+enemy tanks destroyed are correct, there were probably more than five which entered this
+battle." P. 309: "the German assault was stopped about 1600." The claims, p. 308: "The tankmen
+pulled their Shermans up on a slight rise and fired at the enemy tanks, Fleig claiming two of the
+attackers knocked out and his companions a third"; Fleig's Panther "At a range of 200 to 300
+yards ... Three more rounds in quick succession tore into the left side of the Panther's hull,
+setting the tank afire and killing all its crew"; and "a P-47 airplane roared down and dropped two
+bombs. The first German tank was so damaged by the bombs that it could not move, although it
+still continued to fire. Sergeant Kudiak finished it off with one bazooka rocket"; the air unit
+"claimed one armored vehicle destroyed and two damaged". P. 309: "they had knocked out at least
+five German tanks without losing one of their own three."
+
+| Band | Range | Source as cited | What the source says | Grade | Verdict |
+|---|---|---|---|---|---|
+| the village holds | 0.5-1.0 | held that day (lost 7 Nov) | "the German assault was stopped about 1600" (p. 309); "Companies A and D and three tanks and the remnants of the 3d Battalion had managed to hold in Kommerscheidt"; lost after the attack of 7-8 Nov (ch. III-6). | B | **sound**. |
+| German tanks lost (of 5) | 1-6 | ">= 5 knocked out (claims, some by air and artillery, which are left out)" | five claimed: three by the Shermans from the rise (claims), Fleig's Panther (described in detail), one by bombs and a bazooka together. None by artillery alone. The bands' "some by air and artillery" is half wrong: one claim is shared with a P-47, none is artillery's. | B for the account; the kills are claims | **too wide at the top / source string wrong**. The scenario has five; 6 cannot be reached. The ground-only claims are four, one of them shared with the air: 1-5 spans "the tank claims are inflated" to "all five as claimed". Proposed 1-5 with the corrected source. |
+| US tanks lost (of 3) | 0-3 | "none of the three lost that afternoon" | "without losing one of their own three" (p. 309). Five more Shermans of A/707th were disabled on the Kall trail that morning (mines, thrown tracks, shellfire: p. 304), none at Kommerscheidt. | B | **too wide to test anything**: 0-3 of 3 admits every outcome, including all three lost against a source that says none. Proposed 0-1 (one loss allowed for one historical case). |
+
+Time span: the fight ran from about 1400 to about 1600 (pp. 307, 309); the 60-min run is half of
+it. Unused sourced quantities: Fleig's Panther duel at 200-300 yd, two HE hits without effect then
+AP (four rounds) to a kill; the German tank that came "within twenty-five yards of a stone building
+in the southern edge of town" (p. 308); the German tanks "standing out of effective bazooka range
+and firing round after round into the foxholes" (p. 307): a behaviour check; 229th FA fired at least
+462 rounds 1000-1700; Company I "about seventy-two men", Company M's mortars "without ammunition";
+German side (Map X / the German account cited in the book): 1055th Regt with tanks of the 16th
+Panzer Regt, an attack that "penetrated only the southern edges of the village, which the
+Americans had not occupied".
+
+### 3.7 La Fière, 6 June 1944 (`la-fiere`; run 30 min)
+
+Sources reached: Ruppenthal, *Utah Beach to Cherbourg* (CMH 1947) p. 39,
+https://www.ibiblio.org/hyperwar/USA/USA-A-Utah/USA-A-Utah-2.html; Dolan's letter to Gavin, 23
+March 1959 (Cornelius Ryan papers, Ohio University, box 7 folder 52; transcription at
+fromthepage.com, letter pp. 4-6). Marshall, *Night Drop*: not reached.
+
+| Band | Range | Source as cited | What the source says | Grade | Verdict |
+|---|---|---|---|---|---|
+| the bridge holds | 0.5-1.0 | Marshall; Dolan | Ruppenthal p. 39: "Company A's road block covered by bazooka men stopped the attack, destroying both tanks." Dolan: "this bridge was held by Company 'A' from the time of its capture on 'D' Day." | A (Dolan), B (Ruppenthal) | **sound**. |
+| French tanks lost (of 3) | 1.5-3 | Dolan: all three (two by bazookas, the third by the 57 mm) | Dolan: "They attacked with three tanks ... The first tank received several direct hits. The treads were knocked off, and within a matter of minutes it was on fire. Then they went to work on the second tank, and within about 30 seconds, it was on fire ... The 57MM during this time was firing and eventually knocked out the last tank." Ruppenthal: "Two German tanks attempted ... destroying both tanks." | A / B, disagreeing on the number | **sound**: 1.5-3 spans Ruppenthal's two and Dolan's three. The source string should name the disagreement. |
+| run limit 30 min ("beaten off within the hour") | | docs/21 §6 | Dolan describes minutes; no clock time; times of 1600 or ~1700 for the attack are secondary only (as cited, not verified). | | an inference, harmless. |
+
+Unused sourced quantities (Dolan): the 57 mm sited "about 150 yards from the bridge" half an hour
+before the attack; "three bazooka teams" on the bridge; the tanks "within 15 or 20 yards of each
+other, the third was back about 50 yards"; the bazookas rose "When the lead tank was about 40 or
+50 yards away from the bridge"; the second tank on fire "within about 30 seconds". These are a
+ready-made held-out check of the bazooka and AT-gun rules (ranges at first shot, the order of
+kills).
+
+### 3.8 Omaha, Dog White, C/116th (`omaha-dog-white`; run 60 min)
+
+Source reached: *Omaha Beachhead* (CMH 1945), https://www.ibiblio.org/hyperwar/USA/USA-A-Omaha/USA-A-Omaha-3.html
+and -4.html. The Company C passages are on pp. 50-51 and 59-62; pp. 99-103 (cited by two bands)
+are "Afternoon on the Beach" and Colleville and say nothing of Company C.
+
+P. 50: "Company C came in at 0710 a thousand yards east of the Vierville exit ... behind the
+four-foot timber sea wall." P. 60: "From sea wall to the foot of the rise was only 150 yards, but
+the flat ground, with patches of marsh near the hill, was nearly devoid of cover." P. 61: "Company
+C's movement began about 0750. Across the promenade road ... was a double-apron wire entanglement.
+Pvt. Ingram E. Lambert jumped over the wall, crossed the road, and set a bangalore torpedo. When he
+pulled the friction igniter, it failed to act and Lambert was killed by a machine-gun bullet. The
+platoon leader, 2d Lt. Stanley M. Schwartz, went over and fixed the igniter. The explosive blew a
+large gap. The first man to try it was shot down ... After a delay of 5 to 10 minutes ... progress
+was slowed by fear of mines." P. 62: "Company C had taken only half-a-dozen casualties after
+leaving the sea wall."
+
+| Band | Range | Source as cited | What the source says | Grade | Verdict |
+|---|---|---|---|---|---|
+| a gap blown in the wire on the road | 0.7-1.0 | pp. 55-61 | p. 61 as quoted. | B | **sound** (page: 61). |
+| men hurt by mines | 0-0.5 | pp. 99-103 and the C/116th interview: the signed fields were bypassed | for Company C only "fear of mines"; the warning signs are the Rangers': "German warning signs enabled the Rangers to avoid a minefield from which engineers later took 150 mines." No mine casualty mentioned. | B | **sound in range, source string wrong** (pages, and the signs were the Rangers'). |
+| time for half the platoon to reach the bluff foot | 600-1800 s | off the wall ~0750, on the bluff ~0810-0820 | 0750 is in the text; no time for Company C at the foot or the crest; "a delay of 5 to 10 minutes" after the gap; "By 0830 the last groups were leaving the sea wall" (the Dog White force as a whole). | B for 0750; the rest inferred | **sound as an inference** (150 yd with a 5-10 min halt at the gap; the whole force off the wall by 0830, 40 min after the start). The 0810-0820 is the C/116th interview's (dday-overlord.com transcription), not *Omaha Beachhead*'s; not re-checked. |
+| platoon incapacitated (of ~44) wall to crest | 0-6 | the interview: ~5-6 of ~180, two killed crossing the road, two wounded in the marsh | p. 62: "only half-a-dozen casualties after leaving the sea wall" (the company); the text names Lambert killed and "The first man to try it was shot down". The road/marsh split is not in *Omaha Beachhead*. | B | **sound** (the company's six as the platoon's ceiling is generous; a platoon's share is 1-2); source string should cite p. 62 and drop the split, or cite the interview for it. |
+
+Unused sourced quantities: Company C landed 0710 with "five or six casualties ... in disembarking
+and getting across the open sand" (p. 50), "on a front of about a hundred yards"; the 5-10 min halt
+at the gap after the first man through was shot; the Rangers lost "only eight men" on the same
+ground; "upwards of 600 men went off Dog White" between 0800 and 0900 (p. 92).
+

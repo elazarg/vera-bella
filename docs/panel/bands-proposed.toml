@@ -1,0 +1,137 @@
+# Proposed band changes from the bands audit (docs/38-bands-audit.md, agent B1, 2026-12-11).
+# Written blind to the model: no run, panel file or pass/fail state was read.
+#
+# One [[band]] per proposed change, with the keys of a validation.toml band (scenario, metric,
+# label, lo, hi, source, grade) as they should read after the change; `pack` names the file;
+# `old_lo` / `old_hi` the range today; `quote` the text that supports the change, verbatim,
+# with page and URL; `why` one line. A change of the source string only keeps lo and hi.
+# The coordinator applies them (or not) after reading docs/38.
+
+# ------------------------------------------------------------------------------------- 1944
+
+[[band]]
+pack = "1944"
+scenario = "kommerscheidt"
+metric = "defender_vehicles_lost"
+label = "kommerscheidt: US tanks lost (of 3)"
+old_lo = 0.0
+old_hi = 3.0
+lo = 0.0
+hi = 1.0
+source = "MacDonald & Mathews, Three Battles (CMH 1952) p. 309: at least five German tanks knocked out 'without losing one of their own three'; one loss allowed for a single case"
+grade = "B"
+quote = "\"they had knocked out at least five German tanks without losing one of their own three.\" (Three Battles, p. 309; https://www.ibiblio.org/hyperwar/USA/USA-SS-Three/USA-SS-Three-III-3.html)"
+why = "0-3 of 3 admits every outcome; the source has none lost"
+
+[[band]]
+pack = "1944"
+scenario = "kommerscheidt-real"
+metric = "defender_vehicles_lost"
+label = "kommerscheidt-real: US tanks lost (of 3)"
+old_lo = 0.0
+old_hi = 3.0
+lo = 0.0
+hi = 1.0
+source = "as kommerscheidt (Three Battles p. 309)"
+grade = "B"
+quote = "as kommerscheidt"
+why = "as kommerscheidt"
+
+[[band]]
+pack = "1944"
+scenario = "kommerscheidt"
+metric = "attacker_vehicles_lost"
+label = "kommerscheidt: German tanks lost (of 5)"
+old_lo = 1.0
+old_hi = 6.0
+lo = 1.0
+hi = 5.0
+source = "Three Battles pp. 307-309: 'at least five' attacked; five claimed: three by the Shermans from the rise (claims), Fleig's Panther at 200-300 yd, one bombed by a P-47 and finished by a bazooka (the air is left out); none by artillery"
+grade = "B"
+quote = "\"Fleig claiming two of the attackers knocked out and his companions a third\" ... \"a P-47 airplane roared down and dropped two bombs. The first German tank was so damaged by the bombs that it could not move ... Sergeant Kudiak finished it off with one bazooka rocket\" (p. 308); n. 16: \"If later claims of enemy tanks destroyed are correct, there were probably more than five which entered this battle.\""
+why = "6 of 5 cannot occur; the old source string credits artillery, which the text does not"
+
+[[band]]
+pack = "1944"
+scenario = "kommerscheidt-real"
+metric = "attacker_vehicles_lost"
+label = "kommerscheidt-real: German tanks lost (of 5)"
+old_lo = 1.0
+old_hi = 6.0
+lo = 1.0
+hi = 5.0
+source = "as kommerscheidt"
+grade = "B"
+quote = "as kommerscheidt"
+why = "as kommerscheidt"
+
+[[band]]
+pack = "1944"
+scenario = "singling"
+metric = "crew_hit_per_vehicle_lost"
+label = "singling: crewmen hit per vehicle lost"
+old_lo = 0.4
+old_hi = 2.0
+lo = 1.5
+hi = 3.5
+source = "Small Unit Actions (1946), Singling, pp. 187, 201-202, 205-207: crewmen killed or wounded in the five tanks lost: 3, 1, 4, 2, 2 (12 in 5 tanks, 2.4 a tank); every US killed was a tank crewman"
+grade = "B"
+quote = "Farese: \"Lieutenant Farese and his loader ... were killed. The gunner ... slightly wounded\" (p. 187); Hauptman: \"His loader ... was killed\" (p. 201); Hayward: \"Gunner ... and the bowgunner ... were killed; Hayward and his loader ... were wounded\" (pp. 201-202); Goble: \"The first round set it on fire and wounded Goble and his gunner\" (p. 205); Gray: \"The gunner ... was killed. Gray, seriously wounded\" (pp. 206-207). p. 210: \"22 casualties, of which 6 were killed; they lost 5 medium tanks.\" https://www.ibiblio.org/hyperwar/USA/USA-A-Small/USA-A-Small-4.html"
+why = "the band cites Singling but its 'about one' is a general figure; Singling's own record is 2.4"
+
+[[band]]
+pack = "1944"
+scenario = "singling"
+metric = "attacker_vehicles_lost"
+label = "singling: US mediums lost in the first hour (of 7)"
+old_lo = 1.0
+old_hi = 4.0
+lo = 0.0
+hi = 2.0
+source = "Small Unit Actions (1946), Singling: of the five tanks lost over the day only Farese's (p. 187) fell soon after entry; Hauptman's and Hayward's around noon to early afternoon (pp. 201-202, 208), Goble's later, Gray's after 1400 (pp. 205-207); first hour 1 of 14, half scale 0.5. ALTERNATIVE: keep 1-4 and run the scenario over the day"
+grade = "B"
+quote = "p. 210: \"they lost 5 medium tanks\" (whole day); p. 208: Cook called \"early in the afternoon ... just after Sergeant Hayward was hit\"; p. 185: \"Before the attack at 1015 ...\""
+why = "the band is the day's loss on a run of the first hour (validation.toml: 'the run covers the first hour')"
+
+[[band]]
+pack = "1944"
+scenario = "omaha-dog-white"
+metric = "mine_casualties"
+label = "omaha-dog-white: men hurt by mines"
+old_lo = 0.0
+old_hi = 0.5
+lo = 0.0
+hi = 0.5
+source = "Omaha Beachhead (CMH 1945) p. 61: progress 'slowed by fear of mines', no mine casualty mentioned for Company C (the signed field of pp. 99-103 was the Rangers': 'German warning signs enabled the Rangers to avoid a minefield')"
+grade = "B"
+quote = "\"After a delay of 5 to 10 minutes ... progress was slowed by fear of mines.\" (p. 61; https://www.ibiblio.org/hyperwar/USA/USA-A-Omaha/USA-A-Omaha-4.html)"
+why = "source string only: wrong pages, and the signs belong to the Rangers"
+
+[[band]]
+pack = "1944"
+scenario = "omaha-dog-white"
+metric = "attacker_incapacitated"
+label = "omaha-dog-white: platoon incapacitated (of ~44), wall to crest"
+old_lo = 0.0
+old_hi = 6.0
+lo = 0.0
+hi = 6.0
+source = "Omaha Beachhead p. 62: 'Company C had taken only half-a-dozen casualties after leaving the sea wall' (the company, ~180); p. 61: Lambert killed at the wire, the first man through the gap shot down; a platoon's share ~1-2. The road/marsh split is the C/116th interview's, not the book's"
+grade = "B"
+quote = "\"Company C had taken only half-a-dozen casualties after leaving the sea wall.\" (p. 62)"
+why = "source string only: cite the page; the split is not in the cited text"
+
+[[band]]
+pack = "1944"
+scenario = "la-fiere"
+metric = "attacker_vehicles_lost"
+label = "la-fiere: French tanks lost (of 3)"
+old_lo = 1.5
+old_hi = 3.0
+lo = 1.5
+hi = 3.0
+source = "Dolan to Gavin, 23 Mar 1959 (Ryan papers, Ohio Univ., box 7 f. 52): three tanks, two burned by the bazookas, the last by the 57 mm; Ruppenthal, Utah Beach to Cherbourg (CMH 1947) p. 39: two tanks, both destroyed by the bazooka-covered road block. The band spans both"
+grade = "A"
+quote = "Dolan: \"They attacked with three tanks ... The 57MM during this time was firing and eventually knocked out the last tank.\" Ruppenthal p. 39: \"Two German tanks attempted to exploit their success by crossing the causeway. Company A's road block covered by bazooka men stopped the attack, destroying both tanks.\""
+why = "source string only: name the disagreement"
+
