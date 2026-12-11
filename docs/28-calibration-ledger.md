@@ -26,14 +26,14 @@ approach, march), weapon and platform tables beyond gunnery (equipment data).
 
 | State | Rows |
 |---|---:|
-| general | 21 |
-| sourced | 16 |
-| queued | 20 |
+| general | 23 |
+| sourced | 22 |
+| queued | 24 |
 | suspect | 31 |
-| **total** | **88** |
+| **total** | **100** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 51 of 88.)
+Queued and suspect together: 55 of 100.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -109,6 +109,8 @@ The ten rows most likely to be overfit (ID links to the row below):
 | G12 | `BURST_SHELL_DB` 178, `BURST_NOTICE_DB` 136 (`Percept::Burst`) | one value | D | "between the pack's grenades and its mortar bombs and shells"; FM 6-40 | valley-of-tears (§7) | everywhere; read by `shelled_dead_ground` (1973) | general |
 | G13 | `LAMBDA0`, `SIZE50_MRAD`, `SIGNATURE_*`, `MOTION_*` (detection) | one value | T | "tuned to the three calibration cases (tests::calib_*)"; "tuned to 10-30 s spotting" | the senses calibration tests | everywhere | general |
 | G14 | rb-sim `platform::exposed`: a vehicle hull down is judged (`first_round_ph`) and laid on (`fire_mount`) by what shows of it over the ground or a wall; the hull middle in view: unchanged (full silhouette, 1.2 m aim) | one rule, no number | C practice ("aim at the centre of the visible mass", FM 17-12) | FM 17-12 | built on valley-of-tears (docs/24 §8, A1); 1944: La Fière, drill-atgun-column, drill-tank-gunnery identical over 4 seeds, Singling and Kommerscheidt in docs/24 §8 | everywhere (no key) | general (panel to confirm) |
+| G15 | 1944 tank guns' mount `elev_deg` (A2) | M4 75/76 [-10, 25] · Pz IV H [-8, 20] · Panther A/G [-8, 18] · StuG III G [-6, 20] (coax the gun's) | B (as recalled, C until checked page by page) | Hunnicutt, Sherman (1978); Jentz and Doyle, Panzer Tracts 4-3, 8; Jentz, Germany's Panther Tank (1995); Chamberlain and Doyle (1978) | equipment fact; measured on the panel (docs/24 §9 table): no refusal "beyond the gun's elevation" in Kommerscheidt seeds 1-3 | 1944 tanks (towed guns, R35, H39 still none) | sourced (closes G5's 1944 gap for tanks) |
+| G16 | rb-sim `platform_senses::AREA_SHOWN` / `shown_root`: a vehicle hull down is detected as a smaller target, r0 x sqrt(area shown / full face) (Johnson 1958; ACQUIRE) | one rule, no number; const off | B law, D the shown shares (`exposed`'s cases) | Johnson's criteria; ACQUIRE (NVESD) | measured (docs/24 §9 (d)): Valley of Tears Israeli KO 12.25 -> 8.75 (seeds 1-4), 15.0 -> 13.25 (101-104); Singling 8 seeds Germans gave up 5.50 -> 4.25 (band 5-40 out), US men 17.75 -> 14.12 | off everywhere | queued (helps one battle, moves a Singling band out at 8 seeds: 16 seeds of Singling and Kommerscheidt to settle) |
 
 ## 5. Tank doctrine (`[doctrine.<id>.tank]`, rb-doctrine `tank`)
 
@@ -133,6 +135,10 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | T13 | the other 1973 tank keys (`back_off_*`, `futile_*`, `flank_*`, `hatch_*`, `line_lead_m`, `bound_m`, …) | 1944 = 1973 | T · D | "1944 US figure carried over, not checked for 1973" | 1944 | all | general |
 | T9b | `line_of_fire_m` in 1944 (A1, 2026-12-11) | 6 · 6 · 6 | D | as T9 | tried on 1944: validate --only singling,kommerscheidt,la-fiere --runs 4 at 16eabf1: every band's state unchanged (Singling US mediums lost 3.50 -> 3.75, German AFVs 1.5 -> 1.5, US men 13.75 -> 13.25; Kommerscheidt 2.0 / 2.75 unchanged; La Fière identical); xab 4 seeds: drill-atgun-column, -assault, drill-tank-gunnery identical, drill-tank-range 3 of 4 identical (no |z| > 1) | 1944 and 1973 | general (on everywhere; panel to confirm) |
 | T3b | `face_armour_rad` 0.6 tried on 1944 (A1) | 0 · 0.6 · 0.6 | D | as T3 | validate singling,kommerscheidt,la-fiere --runs 4: Singling US mediums lost 3.50 -> 4.50 (band 1-4: MISS), German AFVs 1.5 -> 1.0, vehicles to infantry AT 0.30 -> 0.14; Kommerscheidt German tanks 2.0 -> 1.5 | 1973 only (not flipped: moves a band) | queued |
+| T9c | `line_of_fire_m` fixed (A2): friends counted only if seen within 10 s (`LINE_OF_FIRE_SEEN_S`); a masked target passed over for the next clear one, none clear: no halt | 6 · 6 · 6 | D | FM 17-12 (a gunner shifts target with a friend in his sight picture) | Singling 8 seeds (docs/24 §9 (a)): Germans gave up 3.50 -> 5.88, US mediums lost 4.25 -> 3.88, both back in band; panel docs/24 §9 table | 1944 and 1973 | general |
+| T9d | `line_of_fire_m` also covers comrades on foot and every mount (MGs, HE at infantry, area fire, anti-tank guns): `man_in_line`, the infantry's own margins (1 m + 8 % of range to 3 m; 1 m + 25 % to 5 m about the target; marks beyond 40 m 1.5 m + 1 %) | as T9 | D | as rb-doctrine `individual` `friend_in_line` | E3's flers-d1-1916 seed 4 (a Mark I's Hotchkiss guns hit the British infantry beside it 95 times, docs/33 §5); measured in docs/24 §9 table | where `line_of_fire_m` > 0 (1944, 1973; 1916 has no tank table) | see docs/24 §9 table |
+| T14 | `shift_rounds`, `shift_m`, `shift_back_m`, `shift_close_m` (fire and shift) | 0 (1944) · 3, 50, 100, 500 · Syria inherits | D (C practice) | FM 5-103 (1985) p. 4-13; FM 17-30 (1942); Kahalani | built on valley-of-tears seed 1 (5 shifts, 1 without a covered way); 1944 tried, docs/24 §9 table | 1973 | queued (1944: see docs/24 §9) |
+| T15 | `deploy_m`, `column_interval_m` (column until the deployment distance, then line) | 0 · 0 · 1000, 35 | C practice, D figures | FM 100-2-1 (1984) ch. 5, read secondhand | valley-of-tears (the Syrian columns of §8); the other packs state no distance | Syria | sourced (an army's doctrine); 1944 queued until FM 17-33's figure is found |
 
 ## 6. Infantry doctrine (open order, the 1944-pattern controllers)
 
