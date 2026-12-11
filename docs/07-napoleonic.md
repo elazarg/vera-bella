@@ -1071,7 +1071,7 @@ How to read it:
   not the attack sequence; nothing was tuned to it.
 - The wall file's French losses rise (0.13 -> 0.45 K+W) because its supports are now committed at
   all: before this change the commit was heard as "form line" and the supports never left the
-  wood. They go in to the hedge and lose men there in the first minutes (seed 1: ~190 French hit
+  wood. They go in to the hedge and lose men there in the first minutes (seed 1 at 2b56d86, before the last change: ~330 French hit
   between 6 and 8 min, ~110 of them standing). Siborne's "laid prostrate the leading files" is a
   heavy loss; the band (D, Maida's 24% as a scale) is an estimate. Not tuned.
 - A battalion whose commanding officer and adjudant-major fall (seed 1, 1st battalion) never
