@@ -807,3 +807,27 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   copied into the queue's store by content at submit, as `--bin` already was. The reference
   cache keeps its newest 32 builds, which twelve agents turn over in under two hours; two
   of P2's fingerprint jobs lost their reference that way while they waited.
+- **22:32, E8 done in 1 h 22** (`08e0ac3`, `61e6978`, `4cd171c`; docs/44; pack
+  `data/eras/1982` on 1973, not registered; ledger Z1-Z7). **Darwin Hill, Goose Green 1982,
+  held out: the model stops the attack in the right place and at the right time, from
+  direct fire alone, and then never restarts it**: the position is taken in 0 of 8 runs in
+  four hours, British losses 46 for a record of 12-24, prisoners 6 for 30-74. Of 13 bands:
+  2 met, 1 met in count only, 7 missed, 3 not measurable. The trace of seed 1: the company
+  commander judges the first assault stalled at 5 minutes and rallies; a second assault is
+  recalled; he is wounded at 27 minutes and **the company's plan dies with him** (his
+  second-in-command "awaits orders" to the end); sections clear the nearest position on
+  their own with grenades; after 80 minutes nobody fires. Missing, in E8's order: the plan
+  passing to the next in command; a rule that restarts a stalled attack (fire superiority
+  over the one trench that holds a section); light anti-armour weapons on trenches and
+  bunkers (the M72 is carried and never fired); observer-called indirect fire with counted
+  rounds; a position surrendering as a body; wounds that stop a man firing; fratricide by
+  a gunner firing on a trench his own section closes on (12 hits); water with a bank;
+  fog. The pack states 10 entries with 95 numbers and takes 70 entries with 433 from 1973;
+  hand-work 3 h, 75 minutes of it waiting on the queue. Forwarded to I4, T2, N1.
+- **Started 22:45: F1** fire support, a new role: indirect fire called by an observer (who
+  may call and over what net; a target as the caller believes it; the battery's response
+  time, rounds on hand and rate; mean point of impact error and dispersion along the
+  gun-target line; adjustment by observed bursts; danger close), one mechanism for a 1916
+  SOS line, 1944 mortars, a 1966 battery and 1982 mortars with era differences as data;
+  scripted fire unchanged; five drills against docs/42 §15; the hand-over for Long Tan.
+  Twelve agents in flight: A3, A4, D2, E9, E10, F1, I4, N1, O1, R1, T2, V4.
