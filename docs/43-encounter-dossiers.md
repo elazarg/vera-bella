@@ -3060,3 +3060,367 @@ sight drill and surprise elsewhere (§11.8 need 1).
 Mounted Division diary for 31 Oct 1917 (AWM4 1/58/4 Part 3, C1351117, 42 pp.: seen in a search,
 not read); the 4th MG Squadron diary; Erickson; *Yıldırım* (Hüseyin Hüsnü Emir, Turkish General
 Staff); Kress; the 1:20,000 trench map "Trenches E. of BEERSHEEBA"; Wavell.
+
+## 12. Ortona, 20-28 December 1943: a block of house-to-house fighting (written in place of Villers-Bocage)
+
+Sub-agent "villers" for B4, 2026-12-11. Written blind to the model: no simulation was run, and no
+panel file or model result was read. **The weak point first.** None of the battalion war diaries
+of 2nd Canadian Infantry Brigade were read: The Loyal Edmonton Regiment, the Seaforth
+Highlanders of Canada and 12th Canadian Armoured Regiment (Three Rivers) for December 1943 are on
+LAC/Canadiana Héritage only as microfilm page images, and I did not try them for lack of time.
+Neither the German 1. Fallschirmjäger-Division records nor the Tenth Army KTB were read; I have
+them only as Nicholson quotes and cites them (C.R.S. 42092). The two texts read in full are
+official: the Historical Section's **CMHQ Report No. 165** (1946), which quotes the war diaries
+and HQ 1 Cdn Div's "Ortona" lessons paper of 16 Feb 1944, and **Nicholson's official history**
+(1956), which adds the German side from captured records. Neither gives a chronology hour by
+hour. Report 165 says so itself: "It is not desirable, nor possible from records available to
+give a chronological or detailed account of the street fighting" (n. 70). The bands therefore
+rest on day-level positions, distances and totals, not on minutes.
+
+### 12.0 Why not Villers-Bocage: the judgement of the record
+
+The task was to judge first whether the first fifteen minutes at Villers-Bocage (13 June 1944)
+could be bounded in numbers from A/B sources. **With what could be reached here, they cannot.**
+The A and B sources I read give day totals and disagree on the clock. The breakdown of the first
+strike (vehicles by type, ranges, the minutes) is only in Taylor (1999) and Forty (2004). I
+reached neither: Taylor's books are not on open-access shelves, and on archive.org both are
+lending or browse copies whose text cannot be read. I had their figures only as cited by
+Wikipedia, which the standard does not allow as a source of numbers. What the open A/B record
+does give:
+
+| Quantity | Value | Source (reached as text) | Grade |
+|---|---|---|---|
+| 4 CLY vehicle losses, the whole of 13 June | "20 Cromwells, 4. Fireflys, 3 Humber SCs, 3 Staurts [sic], 1 1/2 - track" | 4 CLY war diary, WO 171/856, 13 Jun, transcribed at https://www.normandywarguide.com/war-diaries/4-county-london-yeomanry-june-44 | A (transcription) |
+| the column split, RHQ lost | "Coln split at 823578 by two Tigers, RHQ brewed up complete." | same | A |
+| times | "A Sqn surrounded and attacked at 1000 hrs by Tigers and infy ... At 1030 hrs, CO ... reports posn untenable, withdrawal impossible. 1035 hrs all stations go off the air." | same | A |
+| 4 CLY men | 12 officers missing; "76 ORs missing, 5 wounded in action, 4 killed in action" | same | A |
+| losses, all of the engagement | "In all 25 tanks, 14 armoured trucks and 14 Bren carriers had been lost in the engagement." | Ellis, *Victory in the West* I (HMSO 1962) p. 254, https://archive.org/download/victory-west-vol-1/VictoryWestVol1_djvu.txt | B |
+| the clock disagrees | "1000 hrs. 4 C.L.Y. entered VILLERS BOCAGE and passed through it"; 4 CLY: "Regt move fwd first light" | 1/7 Queen's war diary, 13 Jun 1944, https://queensroyalsurreys.org.uk/ww2/ww2-diaries/1-7th-bn-queens-royal-regiment/1944/1-7th-War-Diary-June-1944.pdf | A |
+| the afternoon in the town | "Bn. 6 pdrs. Claimed 4 Mk. VI"; "At least one Tiger & one Mk. IV were K.O'd" by PIAT and sticky bomb | same | A (claims) |
+
+Taylor's figures, as cited by Wikipedia and not verified: 13-14 tanks, two anti-tank guns and
+13-15 transport vehicles in under 15 minutes (Forty 2004 p. 66); the Tiger first seen "fifty
+yards away" (Forty p. 57); and less than 250 yd of view on either side of the road (Taylor p. 16;
+Hastings 1950 p. 350). The 1 RB and 22 Armd Bde diaries (WO 171) are not transcribed online. The
+German claim, in the PK report, Wittmann's radio talk and the Swords recommendation, was not
+reached; Agte is not on open shelves. So no band for the 15-minute slice would stand on A/B text
+that I read, and fewer than eight could be written. Villers-Bocage could still be done from Taylor
+and Forty on paper; the sources above are the start. The rest of this section is Ortona, as the
+brief directs.
+
+### 12.1 Why this encounter, and the slice
+
+**What is new to the simulator.** Fighting inside a built-up town of masonry houses four storeys
+high, packed wall to wall: houses defended floor by floor, rubble barricades with mines in them,
+houses blown down onto the attackers, and "mouse-holing" through party walls with demolition
+charges. Tanks fight in streets as assault guns and are stopped by rubble. Anti-tank guns fire HE
+and AP into houses at a few metres. Mortar area fire is used and found to do little. Ortona is
+the case Report 165 calls "a new model on which training for street fighting could be based" (para 244).
+
+**The slice (main scenario `ortona-corso-22dec`).** One day of the Edmontons' advance up the
+Corso Vittorio Emanuele, 22 Dec 1943. It runs from Piazza Vittoria (about today's Piazza Porta
+Caldari) to the Piazza Municipale (about today's Piazza della Repubblica), 385 m along the axis.
+The window is about 450 x 350 m, centred near 42.3537 N, 14.4032 E. The time is from first light
+(~07:00 local) to nightfall (~16:45). **The forces in the slice:** L Edmn R "A" Coy (left of the
+Corso) and "D" Coy (right), with "B" Coy guarding the flank towards the esplanade. Tanks of "C" Sqn
+12 Cdn Armd Regt (Three Rivers) follow the infantry, and two 6-pdrs fire HE into the windows. On
+the German side, part of II./Fallschirmjäger-Regiment 3, the only German battalion in the town
+until 24 Dec.
+
+**Second scenario (`ortona-week`).** The whole fight in the town, 21 Dec at first light to 08:00
+on 28 Dec, about 1,100 x 550 m. Its totals carry the loss bands. It is costly to build (two
+battalions, a week, four storeys) and is a stretch case.
+
+**Drills (`drill-mouse-hole`, `drill-house-charge`).** One row of houses cleared by charges
+through party walls, and one occupied house blown by a prepared charge, for the per-event bands.
+
+### 12.2 Sources and grades
+
+| Key | Source | Reached? | Grade |
+|---|---|---|---|
+| [R165] | Historical Section CMHQ, Report No. 165, *Operations of 1 Cdn Inf Div and 1 Cdn Armd Bde in Italy, 25 Nov 43 - 4 Jan 44* (J.A. Porter, 1946), paras 239-266, Appx "B". The DND PDF via the Wayback Machine: https://web.archive.org/web/20220326232507/http://www.cmp-cpm.forces.gc.ca/dhh-dhp/his/rep-rap/doc/cmhq/cmhq165.pdf | full text (Word-made PDF) | B (an official narrative quoting A: the war diaries and HQ 1 Cdn Div's "Ortona" lessons of 16 Feb 44) |
+| [NIC] | G.W.L. Nicholson, *The Canadians in Italy 1943-1945* (Official History of the Canadian Army in the Second World War, vol. II, Ottawa 1956), ch. XI pp. 323-333 and notes 119-174. DND PDF via Wayback: https://web.archive.org/web/20150621204820/http://www.cmp-cpm.forces.gc.ca/dhh-dhp/his/docs/Italy_e.pdf | full text | B (quoting the German records as A) |
+| [LESS] | HQ 1 Cdn Div, "Ortona - Resume of Lessons Learned and Experience Gained", 16 Feb 1944 (NIC n. 126; R165 "Ortona, loc cit") | only as quoted in R165/NIC | A, quoted in B |
+| [10A] | Tenth Army KTB and appendices, 21-29 Dec 43; 1. FJ-Div daily reports (NIC nn. 129-173) | only as quoted in NIC | A (German), quoted in B |
+| [WD-LER] | War diary, The Loyal Edmonton Regiment, Dec 1943 (LAC RG 24) | **not reached** (microfilm images on Canadiana Héritage; not tried for lack of time) | A |
+| [WD-SH] | War diary, Seaforth Highlanders of Canada, Dec 1943 | only as quoted in R165 paras 248, 265 | A, quoted in B |
+| [WD-12] | War diary, 12 Cdn Armd Regt, Dec 1943 | **not reached** | A |
+| [ATK] | 1 Cdn A/Tk Regt WD, Appx 12, "Employment of A/Tk Guns, Ortona Area" (R165 para 253; NIC n. 137) | only as quoted | A, quoted in B |
+| [HYP] | HyperWar's copy of Nicholson ch. XI (https://ibiblio.org/hyperwar/UN/Canada/CA/Italy/Italy-11.html) | an empty page (footnote numbers only) | - |
+| [OSM] | OpenStreetMap, Overpass API, 2026-12-11 | yes | survey of today |
+| [SRTM] | SRTM 30 m via api.opentopodata.org (srtm30m), 2026-12-11 | yes, 7 points | surface model |
+| - | Zuehlke, *Ortona* (1999); Christie, *Hard-won Victory* (2001); McGeer; the DTIC report "Breaching Walls in Urban Warfare" (ADB006686, 1975) | not read (archive.org lending/browse only; the DTIC item not opened) | C |
+
+### 12.3 The ground
+
+**Light.** Computed with the NOAA approximation at 42.355 N, 14.404 E, on UTC+1. The clock the
+Canadians kept is not stated (D). Sunrise 07:27 and sunset 16:32 on 20 Dec; 07:29 and 16:34 on
+24 Dec; 07:31 and 16:36 on 28 Dec. Civil twilight begins about 30 min before sunrise and ends
+about 30 min after sunset. The moon was 23 days old on 20 Dec, 27 days on 24 Dec, and new on
+about 27 Dec, so the nights of the battle were dark: a waning crescent rising before dawn, then
+none. Weather: R165 para 272 records "heavy rain during the night" of 22/23 Dec on 1 Bde's front.
+Dust and smoke "curtained attacker and defender from beyond their immediate house or block"
+(R165 para 256).
+
+**The town as the sources give it.** NIC p. 324: "This newer part of the town was laid out in a
+system of rectangular blocks, although only the main thoroughfares were wide enough to allow
+the-passage of a tank. The buildings were packed wall to wall, and rose generally to a height of
+four storeys." NIC p. 325: "A deep ravine west of Ortona restricted the townsite to an average
+width of 500 yards-about one third of its length from north to south." R165 para 245: "stone and
+brick buildings several storeys high were built one against the other; narrow straight streets
+divided the town into recognizable but irregular blocks." The old town lies round the castle at
+the north-east, "with its tall, narrow houses and dark, cramped streets" (NIC p. 324).
+
+**Points** (WGS84). Distances are flat-earth.
+
+| Point (1943 name) | lat, lon | How fixed | Likely error |
+|---|---|---|---|
+| Piazza Vittoria, south end of the built-up Corso (21 Dec night line) | 42.35202, 14.40269 | taken as OSM way 923764147, Piazza Porta Caldari, at the south end of the Corso Vittorio Emanuele (way 315003085). An inference: NIC p. 325 puts Piazza Vittoria "within a quarter of a mile" (402 m) of the central square, and this point is 385 m from it | 80 m (D) |
+| Corso Vittorio Emanuele (the axis) | 42.3523-42.3549, 14.4027-14.4035 | OSM ways 315003085, 1415162928, 466892048, 1415162927, 466892047 (pedestrian today) | 10 m |
+| Piazza Municipale (night line, 22 Dec) | 42.35541, 14.40363 | taken as OSM way 466894060, Piazza della Repubblica, next to the town hall (way 438509583, amenity=townhall, 42.35565, 14.40348). The 1943 name is not on OSM: an inference | 50 m (D) |
+| Piazza San Tommaso, before the cathedral (night line, 23 Dec) | 42.35715, 14.40490 | OSM way 207889126; Basilica di San Tommaso, relation 19179208 | 15 m |
+| Corso Umberto I (to the castle) | 42.35652, 14.40409 (centre) | taken as today's Corso Giacomo Matteotti, OSM way 207888298, running from the square towards the castle. The renaming is my inference and is unsourced | 100 m (D) |
+| Via Tripoli (exit to the coast road) | 42.35822, 14.40294 | OSM way 58887757 | 10 m |
+| Via Cavour, Corso Garibaldi, Via Monte Maiella (Seaforth sector, esplanade) | 42.35671, 14.40317; 42.35416, 14.40388; 42.35491, 14.39952 | OSM ways 207888704, 815856826, 183653209 | 10 m |
+| Castello Aragonese (taken 28 Dec) | 42.358833, 14.406327 | OSM relation 3907217 (ruins) | 20 m |
+| Santa Maria di Costantinopoli (Seaforth "C" Coy, 21 Dec; Christmas dinner) | 42.349348, 14.406456 | OSM way 846710128 | 15 m |
+| cemetery (the Edmontons' final objective) | 42.360328, 14.400044 | OSM way 207895468 (Cimitero di Ortona) | 30 m |
+
+**Distances.** Porta Caldari to Piazza della Repubblica 385 m: the 22 Dec advance. Piazza della
+Repubblica to Piazza San Tommaso 220 m: NIC gives "200 yards" (183 m) for 23 Dec. San Tommaso to
+the castle 221 m. Piazza della Repubblica to Via Tripoli 317 m. Porta Caldari to the castle
+814 m. Santa Maria di Costantinopoli to the castle 1,054 m.
+
+**Elevation.** SRTM 30 m, sampled 2026-12-11. It is a surface model, so it includes roofs.
+Porta Caldari 73 m, Piazza della Repubblica 68 m, Piazza San Tommaso 65 m, the castle 51 m,
+Santa Maria di Costantinopoli 73 m, cemetery 60 m. A point 330 m east of the cathedral, by the harbour, is
+2 m. So the town is a plateau sloping gently north from about 73 to 60 m, with a fall of about
+60 m within some 300 m to the harbour on the east (NIC p. 324: "an almost precipitous cliff") and a ravine on the west. Better data: Italy's TINITALY 10 m DEM
+(INGV) and the Regione Abruzzo DTM/LiDAR exist as far as I know (D: not checked or downloaded).
+
+**What survives.** Today's street names and line match the 1943 axis: Corso Vittorio Emanuele,
+Via Cavour, Corso Garibaldi, Via Monte Maiella, Via Tripoli, Piazza San Tommaso. The OSM grid of
+rectangular blocks in the newer town matches NIC's description. Two names changed: the town hall
+square is now Piazza della Repubblica, and there is a "Piazza degli Eroi Canadesi" (old_name
+Piazza Plebiscito, way 438509585) beside it. Corso Umberto I is not on today's map. The town was
+heavily damaged and rebuilt; how much of it was rebuilt was not measured (D). Not reached: the
+1943 town plan (R165 Map "F", not in the text PDF); the IGM 1:25,000 sheet of the period;
+1943-44 air photographs (NCAP holds Italian sorties; not checked).
+
+**What the map must show.** Terraced blocks of 4-storey masonry houses with party walls. Streets
+5-10 m wide; only the Corso and the main thoroughfares are wide enough for a tank. Rubble
+barricades with mines across the side streets. A clear Corso, "free of barricades for 300 yards
+or more" (NIC p. 325), with a rubble pile 25 yd short of the square. Upper storeys and
+windows. Cellars, where the civilians sheltered (R165 para 258). The cliff to the east and the
+ravine to the west.
+
+### 12.4 Forces by sub-unit
+
+| Side | Sub-unit | Men (range) | Weapons and counts | State | Source |
+|---|---|---|---|---|---|
+| Can | L Edmn R, A, B, C, D Coys + Bn HQ | 4 rifle coys of 60-90 each on 21-22 Dec (D, from the "80 - 90" usual fighting strength); "three companies of 60 men each" from 23 Dec | rifles, Brens, Stens/Thompsons (D: counts not sourced), PIATs, 2-in and 3-in mortars, No. 36 grenades, Beehive charges; pioneers | worn by the Gully fighting; "none of the infantry battalions ... had received any reinforcements since crossing the Sangro" (NIC p. 327); two drafts of over 100 each arrived after Christmas (R165 para 256) | NIC p. 327; R165 paras 252, 256, Appx "B" para 6 |
+| Can | Seaforth of C.: "C" Coy from 20 Dec; the battalion committed on the afternoon of 21 Dec (NIC p. 325); "D" Coy on the Edmontons' left on 22 Dec (NIC p. 327) or the morning of 23 Dec (R165 para 251); the rest of the battalion in the town on the afternoon of 23 Dec (R165 para 253) | as above | as above | "C" Coy "had already suffered heavily" at Santa Maria di Costantinopoli (R165 para 248) | R165 paras 248, 251, 253; NIC pp. 325, 327 |
+| Can | "C" Sqn 12 Cdn Armd Regt (Three Rivers), relieved by "B" Sqn on 24 Dec | 12 tanks with the force on 20 Dec; 4 disabled by mines on the approach | Shermans, 75 mm (model not stated) | a troop at a time in the streets | R165 paras 242, 247, 253; NIC p. 323 |
+| Can | battalion 6-pdrs; 90 A/Tk Bty R.C.A. (6- and 17-pdrs) | "eight anti-tank guns" forward on the night of 20 Dec | AP then HE into walls; 17-pdrs from a ridge at 1,500 yd | dragged into houses and rubble | R165 paras 242, 251, 253; NIC pp. 323, 327 |
+| Can | a platoon of medium machine-guns (Saskatoon Light Infantry, D: unit not named in the text) | 1 platoon | Vickers (D) | - | R165 para 242 |
+| Ger | II./FJR 3 (in the town from the start) | not given (D: 300-600) | "heavy allotment of automatic weapons"; MG; grenades; anti-tank guns behind barricades; a flamethrower; Panzerschreck ("Ofenrohre"); Faustpatrone | "fresh, well trained and equipped" (NIC p. 326) | NIC pp. 326, 328-329; R165 paras 246, 262 |
+| Ger | II./FJR 4 (from 24 Dec) | not given | as above | held in reserve at Torre Mucchia, 3 mi north | NIC p. 328 and note |
+| Ger | engineers (demolitions, mines, booby traps) | not given | Teller and S-mines, prepared charges | - | R165 para 250 |
+
+### 12.5 The sequence with times (local; the Canadian clock, D)
+
+| Time | Event | Source with quotation |
+|---|---|---|
+| 20 Dec 10:00 | bridge on the main axis done; tanks to "Cider" crossroads | NIC p. 323: "By 10:00 a.m. on the 20th sappers of the 4th Field Company R.C.E. had repaired the blown bridge" |
+| 20 Dec 12:00-14:26 | Edmontons + C Sqn advance 3,000 yd behind a barrage to the edge of town | NIC p. 323: "At 2:26 p.m. the Edmontons were on their objective ... and had produced 14 German prisoners"; R165 para 241: "Zero was 1200 hrs" |
+| 20 Dec night | the outskirts held | NIC p. 323: "eight anti-tank guns and a platoon of medium machine-guns. were brought forward to join the twelve tanks" |
+| 21 Dec first light to nightfall | two companies clear the outskirts to Piazza Vittoria | NIC p. 325: "spent the whole of 21 December clearing the score or more of scattered buildings ... By nightfall they had reached the Piazza Vittoria"; R165 para 247: the tanks "had destroyed two of the anti-tank guns" |
+| 22 Dec before first light | patrols find the demolitions | NIC p. 325: "The Corso Vittorio Emanuele was free of barricades for 300 yards or more, but all other lines of advance were blocked by the debris of houses" |
+| 22 Dec day | A Coy left, D Coy right, B Coy on the flank; house by house to the square | NIC p. 326: "Company tasks were divided into platoon and section objectives, and commanders instituted a strict system of reporting each house clear before starting on the next ... By nightfall the Edmontons had reached the Piazza Municipale, but 25 yards short of it a high pile of rubble stopped further advance by the tanks." |
+| 23 Dec day | a troop of tanks crosses the rubble; 200 yd to Piazza San Tommaso; another company to the south end of Corso Umberto I; the Seaforth come in on the left | NIC p. 326: "it took the infantry the whole of that day to cover the 200 yards to the wide Piazza San Tommaso" |
+| 23 Dec | the German side admits the entry | NIC p. 328, Tenth Army KTB: "two battalions, supported by flamethrowers* and 17 tanks ... used as artillery" |
+| 24 Dec | II./FJR 4 committed; B Sqn relieves C Sqn | NIC p. 328; R165 para 253 |
+| 24-27 Dec | house by house; mouse-holing; Seaforth to Via Monte Maiella | R165 paras 253-256; NIC p. 327 |
+| night 24/25 Dec | Seaforth A Coy section buried by charges under the school | R165 para 265 (WD Seaforth): "the enemy below prepared charges under the building, burying six of the men" |
+| 25 Dec | Christmas dinner in relays, 11:00-19:00, in Santa Maria di Costantinopoli | NIC p. 330 |
+| night 26/27 Dec (R165) / "the 27th" (NIC) | an Edmonton house blown with an officer and 23 men in it; two German-held houses blown in reply | R165 para 257; NIC p. 331 |
+| 27 Dec morning | Herr gets leave to withdraw "during the coming night" | NIC p. 332 |
+| 28 Dec 08:00 | the Seaforth report the enemy gone; the castle empty; PPCLI occupy without a shot | R165 para 259: "at 0800 hrs 28 Dec ... the Seaforth reported that the enemy had withdrawn" |
+
+### 12.6 The quantities
+
+| Quantity | Value (range) | Source | Quotation | Grade |
+|---|---|---|---|---|
+| advance on 22 Dec along the axis | 385 m (Piazza Vittoria to Piazza Municipale, OSM), +-100 m for the two identifications | NIC pp. 325-326; OSM | "within a quarter of a mile of the central square" (p. 325); "By nightfall the Edmontons had reached the Piazza Municipale" (p. 326) | B (+ D for the identification) |
+| advance on 23 Dec | 183 m (200 yd); 220 m on OSM | NIC p. 326 | "the whole of that day to cover the 200 yards" | B |
+| advance on 21 Dec | "the score or more of scattered buildings" of the outskirts | NIC p. 325 | as quoted | B |
+| tanks stopped by rubble | 25 yd (23 m) short of the square on the night of 22 Dec | NIC p. 326; R165 para 249 | "25 yards short of it a high pile of rubble stopped further advance by the tanks" | B (A: WD 12 CAR, 22 Dec) |
+| clear length of the main street | 300 yd (274 m) or more | NIC p. 325; R165 para 249 | "free of barricades for 300 yards or more" | B |
+| tanks lost in the town, 21-28 Dec | no more than 3 destroyed beyond repair | R165 para 261 | "no more than three of 12 Cdn Armd Regt's tanks wee [sic] destroyed beyond repair" | B (quoting A) |
+| tanks disabled by mines on the approach, 20 Dec | 4 (1 "completely blown up") | R165 para 242 | "had four tanks disabled in the drive to Ortona, one of which was completely blown up" | B |
+| German anti-tank guns destroyed by tanks, 21 Dec | 2 | R165 para 247 | "the tanks had destroyed two of the anti-tank guns" | B |
+| L Edmn R casualties, nine days to the castle | 172, of which 63 fatal | NIC p. 333 | "its casualties for the nine days which ended at Ortona Castle numbered 172, of which 63 were fatal" | B |
+| Seaforth casualties | 41 killed, 62 wounded (103) | NIC p. 333 | "The Seaforth Highlanders lost 41 killed and 62 wounded." | B |
+| killed share of killed+wounded | 0.37 (LER), 0.40 (Seaforth) | derived from the above | - | B |
+| all Canadian casualties, the eight-day battle | 650 all ranks (incl. 1 Bde west of the town) | NIC p. 333 | "the total Canadian casualties in the eight-day battle to 650 all ranks" | B |
+| German losses, 1. FJ-Div, 20-28 Dec | 455 in all (68 killed admitted; 205 missing); about 100 bodies found unburied in the town | NIC p. 333, from Tenth Army returns | "the 1st Parachute Division reported total losses of 455 for the period 20-28 December ... Although Heidrich admitted only 68 killed, the finding by the Canadians of the unburied bodies of about 100 paratroopers in the town" | B (quoting A) |
+| German battalions at the end | each "merely one company" strong | NIC p. 333 (Wentzell, 29 Dec) | "Each of Heidrich's battalions has now a strength of merely one company" | A quoted in B |
+| Edmonton strength from 23 Dec | three companies of 60 | NIC p. 327; R165 para 252 | "Jefferson was reduced to fighting on a basis of three companies of 60 men each" | B |
+| usual rifle-company fighting strength | 80-90 (light-scale 110) | R165 Appx "B" para 6 (Fighting State, 2 Jan 44) | "the usual fighting strength of a rifle coy (110 at light scale) seldom exceeds 80 - 90 men" | A (in B) |
+| mouse-holing: charges to the first breach | 2 (the first met a double wall) | R165 para 255, quoting [LESS] Appx "B", "Company Commander's Story" | "there was no hole. What we through [sic] was one wall was actually two walls. Again we set a 'Beehive' ... and this time found ourselves in the next house." | A (in B) |
+| mouse-holing effect on the houses opposite | the Germans left them | R165 para 255; NIC p. 327 | "to their surprise they found that automatically the Germans vacated the houses on the opposite side" | A (in B) |
+| 3-in mortar area shoot | 1,100 rounds, "limited" effect | R165 para 260 | "1,100 rounds of 3-inch mortar ammunition was expended; but the effect had been limited and it became necessary for the infantry to clear house by house" | A (in B) |
+| grenades, the week | 4,000 No. 36; 2,000 No. 77 smoke | R165 para 260 | "4,000 No. 36 grenades and 2,000 No. 77 smoke grenades had been expended during the week" | A (in B) |
+| demolition charge | 30 lb of explosive in a 4-gallon tin | R165 n. 71 | "30 pounds of explosive in a \"non returnable\" four gallon petrol tin" | A (in B) |
+| anti-tank guns against houses | AP through the wall, then HE; "one round ... usually sufficient" for a tile roof; 17-pdrs at 1,500 yd | NIC p. 327 ([ATK]) | "first penetrating an obstructing wall with an armour-piercing round fired at close range, and then sending a high-explosive shell through the breach"; "From a ridge south-east of the town two 17-pounders, firing at a range of 1500 yards" | A (in B) |
+| PIAT indoors | unsafe | R165 para 260 | "soon discovered to be unsafe to discharge inside houses because of the heavy back blast and the danger of the roof collapsing" | A (in B) |
+| the house blown on 26/27 Dec | 24 in the house (1 officer + 23); of 12 under the ruins, 4 out alive, 1 more after 72 h (R165); "only four men were dug out of the ruins alive" (NIC) | R165 para 257; NIC p. 331 | as quoted | B |
+| the reply | two houses blown, "nearly two German platoons" estimated destroyed | NIC p. 331; R165 para 257 | "it was estimated that nearly two German platoons were destroyed" | B (an estimate) |
+| houses re-taken | a platoon pulled back to mortar a block; the Germans back in it afterwards | R165 para 253 | "After a heavy concentration the enemy were found to be in possession again, and had to be cleared out a second time." | B |
+
+### 12.7 What is disputed
+
+- **The house blown on 26/27 Dec.** R165 says 1 officer and 23 men were lost and gives the night
+  of 26/27. Of "the twelve men" dug for, four came out alive and one more after 72 hours, and
+  "the remainder ... were dead". NIC says "On the 27th ... only four men were dug out of the ruins
+  alive". So the dead are 7 to about 20 of 24. Range: dead 7-20, out alive 4-17.
+- **German losses in the town.** 455 is the whole division for 20-28 Dec, partly outside the
+  town against 1 Bde. The 68 killed is Heidrich's figure. About 100 bodies were found in the town.
+  Range for the town (killed + wounded + missing): about 250-455 (D for the lower bound).
+- **German strength.** No source read gives the strength of II./FJR 3 or II./FJR 4. A battalion
+  "of merely one company" at the end, after losses of about 250-455 across two battalions,
+  suggests a start of about 300-600 each (D).
+- **Edmonton strength on 22 Dec.** Between 4 x 60 and 4 x 90 rifle-company men (D). The NIC
+  count of 172 casualties over "nine days" includes 20 Dec, outside the town.
+- **Clock.** No source read gives an hour inside the town except 08:00 on 28 Dec. Day-level
+  phases only.
+- **Place names.** Piazza Vittoria = Porta Caldari, Piazza Municipale = Piazza della Repubblica
+  and Corso Umberto I = Corso Matteotti are my inferences from OSM and the distances in the
+  text (D). A period town plan would settle them.
+
+### 12.8 What this encounter tests
+
+Rule by rule, against what is built today:
+
+- **I4, the checked section** (two failed bound cycles, then down and "unable"; the platoon
+  answers once). The Ortona method is the opposite of a bound across the open: section and
+  platoon objectives of one house each, and "a strict system of reporting each house clear
+  before starting on the next". The test is whether a checked section in a house turns to the
+  next wall rather than the street.
+- **I5** (an attack that stops and renews; lifting fire for one's own assault). A company
+  stopped by a defended house pulls back so the block can be mortared, then attacks again. It
+  finds the Germans back in (R165 para 253): fire that lifts lets the defender return.
+- **N1, culmination of a formed body.** Not applicable. Neither side was a formed body. The
+  Germans did not rout; they left by order on the night of 27/28 Dec. A model that breaks the
+  defenders on seen losses of 0.26 would be wrong here.
+- **A3, one penetration law against cover** (docs/40): brick 2.7, stone 1.9. The 6-pdr AP
+  through a house wall, then HE through the breach; one 6-pdr round to break a tile roof; a 75 mm
+  tank shell "smashing gaping holes in the walls" (NIC p. 326). Rifle and MG fire through party
+  walls should mostly fail.
+- **Tanks** (docs/13, 24): "no shot with a friend in the line of fire" in a 7 m street;
+  acquisition at very short range; the anti-tank gun sited behind a barricade to hit a tank's
+  belly as it climbs the rubble (R165 para 251). The tanks were stopped by a rubble pile 25 yd
+  short of the square, and only 3 or fewer were destroyed in a week, so tank losses in the town
+  should be small.
+- **Anti-tank guns** (docs/21): crews firing from inside houses and over rubble at a few metres,
+  and at 1,500 yd into a sea front; the gun used against houses, not tanks.
+- **Obstacles** (docs/20): rubble barricades with Teller and S-mines; booby-traps; prepared
+  charges in houses (`walls_damage`, `rubble_span`).
+- **Walls and routing** (docs/36): walls block by default; the outline with doors and windows
+  (`[[map.building]]`); a breach by charge as the preferred entry (docs/36 §5, the FM 31-50 row).
+  Ortona gives the numbers for that: 2 charges for the first breach of a double party wall, and
+  the drill sequence.
+- **Senses** (docs/37): dust and smoke inside a block; 2-in mortar smoke to cross streets
+  (R165 para 260); dark nights for infiltration and charge-laying.
+- **Suppression** (only near misses within a few metres today): the 1,100-round 3-in mortar
+  area shoot with "limited" effect on men inside masonry houses. The present rule may be right
+  here; the area-fire gap does not hurt this case.
+- **Wounds and function; per-man ammunition counts**: the killed share 0.37-0.40, and the
+  grenade expenditure of the week (4,000 No. 36).
+
+**What it needs that does not exist** (from docs/36 §5 and §9, "not built"):
+- storeys and floors: an eye and fire height per man inside, upstairs windows over the street;
+- inner walls and rooms, or at least party walls between terraced houses as separate breachable walls;
+- a breaching drill: a charge on a party wall, the section waiting at ground level, the rush through;
+- a house demolished by a prepared charge with men inside (collapse of a whole building, not one span);
+- cellars as shelter (civilians and troops);
+- re-occupation of a cleared house by the defender (a "held" state for a cleared building);
+- a defender who leaves by order at night (withdrawal as a decision, not a rout);
+- the PIAT's back-blast hazard indoors; the Panzerfaust, Panzerschreck and a flamethrower on the German side;
+- the Commonwealth small arms, the 6- and 17-pdr guns and the Sherman for an Italian 1943 pack.
+
+### 12.9 Proposed bands (pack "1943-italy", standing on "1944")
+
+**Why 1944.** The 1944 pack has the German small arms (Kar 98k, MG 42, MP 40, MG 34), the
+Panzerfaust and Panzerschreck, the M4 Sherman (75 mm), the 57 mm (6-pdr) gun, mines and demolition
+charges. The 1943 Italian fight adds the Commonwealth infantry weapons, the 6-pdr and 17-pdr
+(57 mm and 76.2 mm), the No. 36 grenade, the Beehive charge and the PIAT. Weather and light are
+December's.
+
+Scenarios: `ortona-corso-22dec` (main), `ortona-week` (stretch), `drill-mouse-hole`,
+`drill-house-charge`.
+
+| # | Scenario | Metric | Label | lo | hi | Grade | Source |
+|---|---|---|---|---|---|---|---|
+| 1 | ortona-corso-22dec | event_time | first light to the leading infantry at Piazza Municipale | 21600 | 36000 | B | NIC pp. 325-326; R165 para 249 |
+| 2 | ortona-corso-22dec | displacement_m (attacker, the day) | advance along the Corso in the day | 250 | 480 | B | NIC pp. 325-326; OSM |
+| 3 | ortona-corso-22dec | tank_stop_gap_m (new) | tanks stopped short of the square by rubble | 0 | 60 | B | NIC p. 326; R165 para 249 |
+| 4 | ortona-corso-22dec | attacker_vehicles_lost | tanks destroyed beyond repair in the day | 0 | 1 | B | R165 para 261 (3 at most in a week) |
+| 5 | ortona-corso-22dec | attacker_incapacitated | Edmonton killed+wounded in the day | 8 | 40 | D | NIC p. 333 (172 in nine days, mean 19) |
+| 6 | ortona-week | attacker_wins | the town clear (the defender gone) by the end of the week | 0.6 | 1.0 | B | R165 para 259; NIC p. 333 |
+| 7 | ortona-week | attacker_breaks | the Canadian battalions do not break | 0.0 | 0.2 | B | NIC pp. 326-333 |
+| 8 | ortona-week | defender_breaks | the paratroopers do not rout before ordered out | 0.0 | 0.2 | B | NIC p. 332 (withdrawal by leave, 27 Dec) |
+| 9 | ortona-week | attacker_vehicles_lost | tanks destroyed beyond repair in the town | 0 | 3 | B | R165 para 261 |
+| 10 | ortona-week | killed_share_of_kw (new; side_count killed over kw, attacker) | killed share of Canadian killed+wounded | 0.30 | 0.45 | B | NIC p. 333 |
+| 11 | ortona-week | attacker_defender_losses | Canadian to German losses in the town | 0.5 | 1.5 | D | NIC p. 333 |
+| 12 | ortona-week | defender_loss_share (new) | share of the German garrison lost by 28 Dec | 0.5 | 0.85 | D | NIC p. 333 (Wentzell) |
+| 13 | ortona-week | grenades_per_man_day (new) | No. 36 grenades per attacking infantryman per day | 0.5 | 2.0 | D | R165 para 260 |
+| 14 | drill-mouse-hole | charges_per_breach (new) | Beehive charges to open a party wall | 1 | 2 | A | R165 para 255 ([LESS] Appx "B") |
+| 15 | drill-mouse-hole | opposite_houses_abandoned (new) | the defenders leave the houses opposite a row cleared from inside | 0.5 | 1.0 | B | R165 para 255; NIC p. 327 |
+| 16 | drill-house-charge | side_count killed, share (attacker: the men in the house) | dead of the men in a house blown by a prepared charge | 0.3 | 0.85 | B | R165 para 257; NIC p. 331 |
+
+**Ranges, from the text, not narrowed.**
+- #1: the day ran from first light (about 07:00) to nightfall (about 16:45). The square was
+  reached "by nightfall", so after 6-10 h.
+- #2: 385 m on OSM, widened for the two identifications (+-100 m) and for the start line
+  within Piazza Vittoria.
+- #3: 25 yd = 23 m, widened.
+- #4: no more than 3 tanks in a week; 0-1 in a day.
+- #5: 172 casualties over nine days (20-28 Dec) is a mean of 19 a day. The spread across days
+  is unknown (D).
+- #11: Canadian in-town losses about 275-350 (LER 172 + Seaforth 103 + the tank and anti-tank
+  crews, D) against German losses in the town of about 250-455.
+- #12: at the end each battalion was "merely one company", which for a battalion of 3-4
+  companies (D) is a loss of 0.6-0.8, widened.
+- #13: 4,000 grenades over 7 days by about 300-700 infantry of two battalions at the front (D)
+  gives 0.8-1.9.
+- #16: of 24 men, 7 to 20 dead.
+
+**What a builder may read before building:** the ground of 12.3 (OSM, SRTM, the descriptions of
+the houses, the clear Corso, the rubble piles and the 25-yd stop, the cliff and ravine); the
+forces and weapons of 12.4; the orders of the day (22 Dec: A left of the Corso, D right, B the
+flank by the esplanade, section objectives a house each, report each house clear; tanks follow
+when the street is swept; two 6-pdrs fire HE into the windows ahead); the light (12.3); the start
+line at Piazza Vittoria, the defenders in the blocks either side of the Corso and in the upper
+storeys, the mines in the rubble; the drill sequence of the Beehive breach (R165 para 255) as a
+doctrine, not as a result.
+
+**Held out:** every band above. The builder must not tune to: the day's advance and its time,
+where the tanks stop, the tank losses, the casualties and their killed share, the exchange
+ratio, the German losses, grenade use, the charges per breach, the houses abandoned opposite, and
+the dead in a blown house.
+
+### 12.10 Not reached / routes tried
+
+- Villers-Bocage: Taylor, *Villers-Bocage Through the Lens* (1999) and *Operation Perch: the
+  Complete Account*; Forty (2004); Agte; Marie (2004); Hastings, *The Rifle Brigade in the Second
+  World War* (1950, archive.org bwb_KV-749-795, browse only); the 1 RB, 22 Armd Bde and 7 Armd
+  Div war diaries (not among the normandywarguide.com transcriptions); the German PK report and
+  Wehrmachtbericht text. Routes: archive.org full-text search (lending and browse copies only),
+  web search, normandywarguide.com.
+- Ortona: the L Edmn R, Seaforth and 12 CAR war diaries (Canadiana Héritage microfilm, not
+  tried); HQ 1 Cdn Div "Ortona - Resume of Lessons Learned" (16 Feb 44) in full; the AHQ
+  "Capture of Ortona" annex; Zuehlke and Christie (archive.org browse only); the DTIC report
+  ADB006686 "Breaching Walls in Urban Warfare" (1975: found, not opened); the canada.ca copies
+  of R165 and Nicholson (canada.ca did not answer from this host; the Wayback copies were used);
+  German KTB (only via Nicholson); period town plan and air photographs.

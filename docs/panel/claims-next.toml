@@ -1960,3 +1960,232 @@ grade = "A/B"
 quote = "LP: \"The three guns that had repulsed this dangerous attack were now left with only three rounds each.\"; HAS: \"About three rounds per gun remained to the guns firing on this front\""
 why = "3 a gun from ~10 at the start of the 15-tank attack; mean over the guns that fired; rounds"
 role = "held_out"
+
+# -------------------------------------------------------------------------------- docs/43 §12: Ortona, 20-28 December 1943 (in place of Villers-Bocage)
+
+# Ortona, 20-28 December 1943 (dossier: 12-villers.md, section 12). Sub-agent "villers" for B4.
+# Villers-Bocage was judged first: the first fifteen minutes cannot be bounded from the A/B text
+# reached (only day totals; the first-strike breakdown is in Taylor 1999 and Forty 2004, not
+# reached), so the brief's fallback was taken.
+# Pack proposal: new pack "1943-italy" standing on "1944" (German small arms, Panzerfaust and
+# Panzerschreck, M4 75 mm, 57 mm gun, mines and charges exist there; Commonwealth small arms,
+# 6-pdr/17-pdr, No. 36 grenade, Beehive charge and PIAT to add).
+# Scenarios: ortona-corso-22dec (the Edmontons' day from Piazza Vittoria to Piazza Municipale),
+# ortona-week (21 Dec first light to 28 Dec 08:00), drill-mouse-hole, drill-house-charge.
+# Sources: R165 = CMHQ Report No. 165 (1946), https://web.archive.org/web/20220326232507/http://www.cmp-cpm.forces.gc.ca/dhh-dhp/his/rep-rap/doc/cmhq/cmhq165.pdf ;
+# NIC = Nicholson, The Canadians in Italy (1956), https://web.archive.org/web/20150621204820/http://www.cmp-cpm.forces.gc.ca/dhh-dhp/his/docs/Italy_e.pdf
+# Written blind to the model: no simulation was run and no panel file was read for any range.
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-corso-22dec"
+metric = "event_time"
+label = "first light to the leading infantry at the Piazza Municipale"
+lo = 21600
+hi = 36000
+source = "Nicholson 1956 pp. 325-326; CMHQ Report 165 para 249"
+grade = "B"
+quote = "NIC p. 326: \"House by house and block by block the infantry worked forward, followed by the armour. By nightfall the Edmontons had reached the Piazza Municipale, but 25 yards short of it a high pile of rubble stopped further advance by the tanks.\""
+why = "the day ran from first light (~07:00, sunrise 07:28 computed) to nightfall (~16:45); the square was reached by nightfall, so 6-10 h after step-off; seconds from the start of the run to the first attacker inside the square's area"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-corso-22dec"
+metric = "displacement_m"
+label = "Edmonton advance along the Corso Vittorio Emanuele in the day"
+lo = 250
+hi = 480
+source = "Nicholson 1956 pp. 325-326; OSM ways 923764147 (Piazza Porta Caldari) and 466894060 (Piazza della Repubblica)"
+grade = "B"
+quote = "NIC p. 325: \"By nightfall they had reached the Piazza Vittoria, at the beginning of the main built-up portion of Ortona, where they were within a quarter of a mile of the central square.\"; p. 326: \"By nightfall the Edmontons had reached the Piazza Municipale\""
+why = "385 m on today's map between the identified squares (identifications D, +-100 m), widened for the start line within the square; metres of the attacker's front along the axis, first light to nightfall"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-corso-22dec"
+metric = "tank_stop_gap_m"
+new_metric = true
+label = "gap short of the square at which rubble stopped the tanks"
+lo = 0
+hi = 60
+source = "Nicholson 1956 p. 326; CMHQ Report 165 para 249 (W.D. 12 Cdn Armd Regt, 22 Dec 43)"
+grade = "B"
+quote = "R165 para 249: \"by nightfall, reached the town s main sqaure [sic], Piazza Municipale, but 25 yards short of it a high pile of rubble prevented further advance of armour.\""
+why = "25 yd = 23 m, widened; metres from the leading tank at nightfall to the square's edge"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-corso-22dec"
+metric = "attacker_vehicles_lost"
+label = "Canadian tanks destroyed in the day"
+lo = 0
+hi = 1
+source = "CMHQ Report 165 para 261"
+grade = "B"
+quote = "\"Despite these elaborate defences, no more than three of 12 Cdn Armd Regt's tanks wee [sic] destroyed beyond repair.\""
+why = "at most 3 in the week 21-28 Dec, so 0-1 in one day; tanks knocked out (not merely immobilised) in the window"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-corso-22dec"
+metric = "attacker_incapacitated"
+label = "Edmonton killed and wounded in the day"
+lo = 8
+hi = 40
+source = "Nicholson 1956 p. 333"
+grade = "D"
+quote = "\"its casualties for the nine days which ended at Ortona Castle numbered 172, of which 63 were fatal\""
+why = "172 over nine days (20-28 Dec) is a mean of 19 a day; the spread across days is unknown, so the band is wide (D, derived); men killed or wounded, first light to nightfall"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-week"
+metric = "attacker_wins"
+label = "the town clear of the defender by the end of the week"
+lo = 0.6
+hi = 1.0
+source = "CMHQ Report 165 para 259; Nicholson 1956 pp. 332-333"
+grade = "B"
+quote = "R165 para 259: \"at 0800 hrs 28 Dec, when the P.P.C.L.I. were concentrating in the centre of the town, the Seaforth reported that the enemy had withdrawn.\""
+why = "the one historical run: the defender gave the town up on the night of 27/28 Dec; share of runs"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-week"
+metric = "attacker_breaks"
+label = "the Canadian battalions do not break"
+lo = 0.0
+hi = 0.2
+source = "Nicholson 1956 pp. 326-333; CMHQ Report 165 paras 246-259"
+grade = "B"
+quote = "NIC p. 331: \"Slowly and with mounting casualties the Edmontons forced their way towards the Castle and the Seaforth battled through the western part of the town\""
+why = "no company is recorded as breaking in the week; share of runs in which an attacking battalion routs"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-week"
+metric = "defender_breaks"
+label = "the paratroopers do not rout before they are ordered out"
+lo = 0.0
+hi = 0.2
+source = "Nicholson 1956 p. 332 (Tenth Army W.D., 27 Dec 43)"
+grade = "B"
+quote = "\"On the morning of the 27th he obtained authority from Lemelsen to withdraw from the battered town during the coming night.\""
+why = "the defender left by order at night, not by rout; share of runs in which the garrison routs (a withdrawal by order is not a break)"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-week"
+metric = "attacker_vehicles_lost"
+label = "Canadian tanks destroyed beyond repair in the town"
+lo = 0
+hi = 3
+source = "CMHQ Report 165 para 261"
+grade = "B"
+quote = "\"no more than three of 12 Cdn Armd Regt's tanks wee [sic] destroyed beyond repair.\""
+why = "an upper bound from the text; the lower bound 0 because the text does not say any were; 21-28 Dec, tanks knocked out (mine casualties on the 20 Dec approach are outside the window)"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-week"
+metric = "killed_share_of_kw"
+new_metric = true
+label = "killed share of Canadian infantry killed and wounded"
+lo = 0.30
+hi = 0.45
+source = "Nicholson 1956 p. 333"
+grade = "B"
+quote = "\"its casualties for the nine days which ended at Ortona Castle numbered 172, of which 63 were fatal. The Seaforth Highlanders lost 41 killed and 62 wounded.\""
+why = "63/172 = 0.37 (L Edmn R), 41/103 = 0.40 (Seaforth), widened; killed (incl. died of wounds) over killed+wounded of the two attacking battalions"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-week"
+metric = "attacker_defender_losses"
+label = "Canadian to German losses in the town"
+lo = 0.5
+hi = 1.5
+source = "Nicholson 1956 p. 333"
+grade = "D"
+quote = "\"the 1st Parachute Division reported total losses of 455 for the period 20-28 December. Most of these casualties were undoubtedly incurred in the bloody shambles of Ortona itself. Although Heidrich admitted only 68 killed, the finding by the Canadians of the unburied bodies of about 100 paratroopers in the town\""
+why = "Canadian in-town losses about 275-350 (172 + 103 + tank and gun crews, D) against German in-town losses about 250-455 (455 is the whole division; lower bound D); ratio of attacker to defender incapacitated+captured"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-week"
+metric = "defender_loss_share"
+new_metric = true
+label = "share of the German garrison lost by the end"
+lo = 0.5
+hi = 0.85
+source = "Nicholson 1956 p. 333 (Wentzell, Tenth Army W.D. App. 1175, 29 Dec 43)"
+grade = "D"
+quote = "\"Each of Heidrich's battalions has now a strength of merely one company\""
+why = "a battalion of 3-4 companies (D) reduced to one is a loss of 0.6-0.8, widened; killed+wounded+missing over the men committed to the town"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "ortona-week"
+metric = "grenades_per_man_day"
+new_metric = true
+label = "No. 36 grenades thrown per Canadian infantryman per day"
+lo = 0.5
+hi = 2.0
+source = "CMHQ Report 165 para 260 (quoting HQ 1 Cdn Div, Ortona lessons, 16 Feb 44)"
+grade = "D"
+quote = "\"4,000 No. 36 grenades and 2,000 No. 77 smoke grenades had been expended during the week.\""
+why = "4,000 over 7 days by about 300-700 infantry of the two battalions in the town (strength D) gives 0.8-1.9, widened; grenades thrown over man-days of the attacking infantry"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "drill-mouse-hole"
+metric = "charges_per_breach"
+new_metric = true
+label = "Beehive charges to open the first party wall"
+lo = 1
+hi = 2
+source = "CMHQ Report 165 para 255, quoting 'Ortona', Appx 'B', Company Commander's Story"
+grade = "A"
+quote = "\"there was no hole. What we through [sic] was one wall was actually two walls. Again we set a 'Beehive', went through the same routine as before, and this time found ourselves in the next house.\""
+why = "two charges for a double party wall, one for a single; charges fired before a man passes into the next house"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "drill-mouse-hole"
+metric = "opposite_houses_abandoned"
+new_metric = true
+label = "share of runs in which the defenders quit the houses opposite a row cleared from inside"
+lo = 0.5
+hi = 1.0
+source = "CMHQ Report 165 para 255; Nicholson 1956 p. 327"
+grade = "B"
+quote = "R165: \"In this manner the men cleared the whole row of houses without once exposing themselves on the street: to their surprise they found that automatically the Germans vacated the houses on the opposite side.\""
+why = "the one recorded case; share of runs in which the defenders of the facing row leave before they are assaulted"
+role = "held_out"
+
+[[band]]
+pack = "1943-italy"
+scenario = "drill-house-charge"
+metric = "side_count"
+label = "share of the men in a house killed when it is blown by a prepared charge"
+lo = 0.3
+hi = 0.85
+source = "CMHQ Report 165 para 257; Nicholson 1956 p. 331"
+grade = "B"
+quote = "R165: \"the Edmontons lost an officer and 23 men when the house in which they were distributing ammunition was blown up ny [sic] s prepared charge ... they succeeded in removing four; the remainder, with the exception of one who was rescued 72 hours later, were dead.\"; NIC: \"only four men were dug out of the ruins alive\""
+why = "24 in the house; dead 7 (R165: 12 buried, 5 out alive) to 20 (NIC: 4 alive of 24); side_count what = killed, share, of the men inside"
+role = "held_out"
