@@ -1,0 +1,165 @@
+# Proposed bands for the next encounters (agent B3, stream G, 2026-12-11): the claim record of the
+# six dossiers of docs/43, written from the sources BEFORE any scenario is built or run.
+# Same form as docs/panel/bands-proposed-2.toml: one [[band]] per proposed band, keys of a
+# validation.toml band (pack, scenario, metric, label, lo, hi, source, grade) plus `quote` (the
+# text, verbatim, with page and URL, or "as cited by X, not verified") and `why` (how the range
+# follows from the text, its unit and time span). `new_metric = true` marks a metric no
+# validation.toml uses today (it must be written before the band can be read). `pack` names an
+# existing pack or the one the dossier proposes (a pack on a base, docs/06 §3.10).
+# Written blind to the model: no simulation was run and no panel file was read for any range.
+# The builder of each scenario applies them (or not) after reading the dossier, and freezes them
+# in a commit before the first run (docs/18 §7).
+
+# -------------------------------------------------------------------------------- docs/43 §3: A Finnish ski attack on a road-bound column, January 1940
+
+# Pack proposal "1940", standing on "1944": same weapons generation and ballistics as 1944; adds snow, skis, sledges and cold.
+# Encounter: the Haukila road cut on the Raate road, Suomussalmi, night of 1-2 January 1940 (docs/43 section 3).
+# "attacker"/"defender" are the scenario's sides.
+
+[[band]]
+pack = "1940"
+scenario = "haukila-night-cut"
+metric = "attacker_wins"
+label = "Finnish night ski assault takes the road segment"
+lo = 0.6
+hi = 1.0
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "B"
+quote = "A half hour after midnight the assault companies advanced, overran the sentries posted about sixty yards from the roadway, and reached the road with little opposition. ... the Finns fell upon an artillery battalion, which they easily captured. (p. 25, https://archive.org/download/DTIC_ADA528263/DTIC_ADA528263_djvu.txt)"
+why = "One recorded outcome, an easy success: share of runs in which the attackers hold ~457 m of road within ~3 h."
+
+[[band]]
+pack = "1940"
+scenario = "haukila-night-cut"
+metric = "attacker_loss_share"
+label = "Finnish losses light"
+lo = 0.0
+hi = 0.10
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "B"
+quote = "The Finnish assault companies completed their task in about two hours with only light casualties; they did not even need the reserve company. (p. 25)"
+why = "'Light casualties' for two assault companies (~300-400 men); no number given, so up to 10% of the attacking force over the ~2 h assault."
+
+[[band]]
+pack = "1940"
+scenario = "haukila-night-cut"
+metric = "assault_duration_s"
+new_metric = true
+label = "Time from step-off to the road segment held"
+lo = 3600
+hi = 10800
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "B"
+quote = "A half hour after midnight the assault companies advanced ... completed their task in about two hours (p. 25)"
+why = "'About two hours' from 00:30; seconds from leaving the ridge ~366 m south of the road to both companies on the road with the segment cleared; wide for 'about'."
+
+[[band]]
+pack = "1940"
+scenario = "haukila-night-cut"
+metric = "defender_gun_rounds"
+new_metric = true
+label = "Rounds fired by the surprised Soviet field guns"
+lo = 0
+hi = 3
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "B"
+quote = "When they struck the road all of the field guns were facing west; although the Russians managed to turn two pieces towards the south, their crews were shot down before they could fire a single round. (p. 25)"
+why = "Zero recorded; total field-gun rounds fired by the defenders during the assault, small margin for a model that lets one crew fire."
+
+[[band]]
+pack = "1940"
+scenario = "haukila-night-cut"
+metric = "first_volley_m"
+label = "Range at which fire is first opened on the attackers"
+lo = 0
+hi = 150
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "C"
+quote = "About 2300 the advance guard reached a ridge about four hundred yards from the Raate road, where they could see the enemy grouped around numerous campfires. ... overran the sentries posted about sixty yards from the roadway (p. 25)"
+why = "Derived: the Finns were unseen at 366 m and the first resistance was the sentry line ~55 m from the road, so first defensive fire inside ~150 m (metres, at night, no moon under canopy)."
+
+[[band]]
+pack = "1940"
+scenario = "haukila-night-cut"
+metric = "reserve_committed_share"
+new_metric = true
+label = "Reserve company not needed"
+lo = 0.0
+hi = 0.3
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "B"
+quote = "they did not even need the reserve company. (p. 25)"
+why = "Share of runs in which the third (reserve) company is committed during the night assault; recorded: not committed."
+
+[[band]]
+pack = "1940"
+scenario = "haukila-roadblock-armour"
+metric = "defender_holds"
+label = "Roadblock with two AT guns holds the first tank counterattack from the east"
+lo = 0.7
+hi = 1.0
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25; Talvisodan historia 3 p. 286 as cited by fi.wikipedia Raatteen tien taistelu"
+grade = "B"
+quote = "About 0700 the first priority shipment arrived via this route - two antitank guns. They saw action almost immediately when the Russians launched their first counterattack from the east. ... The Finns also beat off an infantry attack. (p. 25); 'Pioneerien rakentaman murroksen ja suomalaisasemiin saadun pst-tykin avulla suomalaiset saivat kuitenkin pidettyä asemansa' (THIST3 as cited, not verified)"
+why = "Recorded outcome: held; share of runs in which the Soviet tank-infantry attack from the east fails to reopen the road (~07:00 2 Jan, dark, felled-tree block)."
+
+[[band]]
+pack = "1940"
+scenario = "haukila-roadblock-armour"
+metric = "attacker_vehicles_lost"
+label = "Tanks destroyed by the roadblock's AT guns"
+lo = 5
+hi = 8
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25; Talvisodan historia 3 p. 286 as cited by fi.wikipedia"
+grade = "B"
+quote = "Within fifteen minutes they destroyed seven tanks on or near the road, making the roadblock even more effective. (Chew p. 25); 'Paikalle saapunut pst-tykki onnistui pian asemiin tulonsa jälkeen tuhoamaan 8 Puna-armeijan panssarivaunua.' (THIST3 p. 286 as cited, not verified)"
+why = "7 (Chew) to 8 (THIST3) T-26 lost; range widened down to 5 for the count of tanks in the attack being unknown; count per run."
+
+[[band]]
+pack = "1940"
+scenario = "haukila-roadblock-armour"
+metric = "vehicles_lost_within_s"
+new_metric = true
+label = "Time for the AT guns to destroy the tanks"
+lo = 600
+hi = 1800
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 25"
+grade = "B"
+quote = "Within fifteen minutes they destroyed seven tanks on or near the road (p. 25)"
+why = "15 min recorded; seconds from first AT shot to the last tank lost, widened 10-30 min."
+
+[[band]]
+pack = "1940"
+scenario = "haukila-roadblock-west"
+metric = "attacker_withdrew"
+label = "Two Soviet companies wading in deep snow withdraw when flanked"
+lo = 0.6
+hi = 1.0
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 26"
+grade = "B"
+quote = "During the afternoon of 2 January about two companies of Russian infantry waddled through deep snow to hit Lassila's roadblock from the west, but the Finnish reserve company caught them from the flank and forced them to withdraw. (p. 26)"
+why = "Recorded outcome: withdrawal; share of runs, afternoon of 2 Jan (daylight ~10:08-14:07), foot infantry without skis vs a ski company on the flank."
+
+[[band]]
+pack = "1940"
+scenario = "haukila-roadblock-west"
+metric = "defender_holds"
+label = "Roadblock holds against the western attack"
+lo = 0.7
+hi = 1.0
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 26"
+grade = "B"
+quote = "the Finnish reserve company caught them from the flank and forced them to withdraw. (p. 26)"
+why = "Recorded outcome: held; share of runs."
+
+[[band]]
+pack = "1940"
+scenario = "haukila-roadblock-5jan"
+metric = "defender_incapacitated"
+label = "Lassila's battalion's loss on the day of the breakout attempts"
+lo = 60
+hi = 140
+source = "Chew, Leavenworth Papers No. 5 (1981), p. 28"
+grade = "B"
+quote = "The fourth, Captain Lassila's battalion, which had been holding its stretch of the road since 2 January, lost ninety-six men that day as the Russians desperately attempted to break through to the east. (p. 28)"
+why = "96 men (K+W+M, cause unstated) in one day (5 Jan) for the ~1,000-man battalion holding the block; count per run over a 24 h scenario, widened +-45%. Only if a day-long scenario is built."
