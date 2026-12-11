@@ -79,7 +79,7 @@ function beliefRows(i, t) {
   let live = 0, old = 0, heard = 0;
   for (const [, e] of C.e) { if (e.k & 1) live++; else if (e.k & 2) heard++; else old++; }
   const rows = [['Comrades known', `${fresh} of ${mates} fresh (<${FRESH_S} s), ${n} marked${n ? `; oldest mark ${fmtT(oldest)}` : ''}`, n < mates / 2 ? 'warn' : ''],
-    ['Enemy known', `${live} in sight, ${old} remembered, ${heard} heard only`]];
+    ['Enemy known', `${live} in sight or just seen, ${old} remembered, ${heard} heard only`]];
   if (C.s.size) {
     rows.push(['Reports held', `${C.s.size} witness${C.s.size > 1 ? 'es' : ''}`, 'lead']);
     for (const s of [...C.s.values()].sort((a, b) => b.report.observed_at - a.report.observed_at).slice(0, 4)) rows.push([`  ${fmtT(s.received_at)}`, sightText(s.report) + ` (from ${M.persons[s.sender]?.name || '#' + s.sender})`]);
