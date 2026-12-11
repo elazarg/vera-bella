@@ -837,3 +837,8 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   and is not doing that work itself: observer-called indirect fire, and with it the Long
   Tan encounter, are set aside until the user says how to proceed. Eleven agents in
   flight: A3, A4, D2, E9, E10, I4, N1, O1, R1, T2, V4.
+- **22:50, housekeeping**: ten background wait loops left by an agent that finished five
+  hours ago were stopped by task id (each `until ! pgrep -f "tools/commit.sh"` matched its
+  own shell and could never end; one polled `rbq status` for a job long since pruned).
+  For briefs: wait for a commit by the command's own exit and for a job with
+  `tools/rbq wait` under `timeout`, never with a pgrep or status-grep loop.
