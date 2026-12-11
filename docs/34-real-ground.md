@@ -629,3 +629,54 @@ Syrians further back (as the present slice) is `valley-of-tears`.
 **Band audit B2 (docs/38 §11), applied with the bands' commit:** median perforation range 300-915 ->
 100-915 m; new source strings for the two tank-loss bands (ranges unchanged). No status changes
 (the median here is 380-480 m in the logged runs, 522 m over 8 seeds).
+
+## 10. docs/38 §9 applied to the real-ground scenarios (agent G3, 2026-12-11)
+
+docs/38 §9 says, from the period sources, what each of G2's real-ground scenarios should change
+from today's cover. Each change is an edit of description, made before any run of it and
+recorded here with 8 seeds before and after. Nothing was tuned against a band.
+
+**`kommerscheidt-real`: OSM relation 10018838 dropped.** This is the small wood on the Germans'
+way at [965-1037, 782-857]. MacDonald names no wood there; the plateau toward Schmidt was open
+fields (docs/38 §9, Three Battles pp. 253, 305). The edit has two parts, and nothing else
+changed:
+- The wood's `[[map.vegetation]]` entry is replaced by a comment giving the reason.
+- The terrain loses the wood's tree tops. `tools/dem-crop --canopy` was re-run with that one
+  relation as the canopy extract (fetched once from the OSM API, then deleted). SRTM's surface
+  is lowered by 5.3 m at the 6 samples under the wood ((980-1020, 800-840)); every other sample is
+  identical. The terrain header records the correction.
+
+`validate --runs 8` (seeds 1-8, `RB_WIP=1`) on one rev, 780dcbf: before (rbq 4977), after (4976, the two
+files as committed here):
+
+| measure | before | after | band |
+|---|---|---|---|
+| the village holds | 1.00 ok | 1.00 ok | 0.5-1 |
+| German tanks lost (of 5) | 1.75 ok | 1.75 ok | 1-5 |
+| US tanks lost (of 3) | 0.62 ok | 0.38 ok | 0-1 |
+| German / US incapacitated | 32.1 / 28.9 | 32.4 / 28.4 | - |
+| hits on men under 183 m, rounds per hit | 0.72 (841 hits), 13 | 0.70 (892 hits), 12 | - |
+
+No band changes status. The wood was small (about 70 x 75 m) and off the main axis, and its
+removal moves nothing beyond seed noise. The held-out kill-range band for this scenario is T1's
+and was not yet in HEAD, so it was not measured.
+
+**`little-round-top-1863-real`: no change.**
+- §9 asks for an open west face, and the file already has it: "west face, cleared 1862", brush
+  1 m, extinction 0.04.
+- §9 asks for the spur and saddle "stragglingly wooded ... open without undergrowth", sight lines
+  of tens of metres. The file's one wood is already "open oak wood with little undergrowth" at
+  extinction 0.02, which is the same thing.
+- §9's Big Round Top "heavy growth" lies behind the 15th Alabama's start, where no fire crosses.
+
+No edit, so no runs.
+
+**`vedette-marsh-creek-1863`: not done.** §9 asks to remove the subdivisions and the tree lines
+along US 30, and to lay the pike corridor out as fields with fences and farmsteads, placing
+woodlots from the 1858 owners' pattern. That needs a woodland source for 1863 (§9: the 1858
+Hopkins map probably shows no woods; the 1872 atlas was not reached), or an aerial view old
+enough to tell period from modern tree lines.
+- Without one, I could not decide which of the 8 OSM woods and tree lines in the file are modern.
+- Removing all of them would be a guess, as would keeping them.
+
+Left for whoever reaches the 1872 county atlas or the Bachelder isometric view.
