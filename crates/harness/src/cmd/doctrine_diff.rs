@@ -8,7 +8,9 @@
 //!
 //! Output: every key whose values differ between the doctrines that state it (or that some
 //! doctrines leave to the code's defaults), its values grouped with the doctrines that state them; `--all` every key; `--tsv` one
-//! line per doctrine and key (pack, doctrine, key, value, unit, grade, source). Reads the TOML
+//! line per doctrine and key (pack, doctrine, key, value, unit, grade, source, from: the pack
+//! whose files state the key, another than `pack` for a key taken from a base, docs/06 §3.10).
+//! A pack on a base: a key it takes from the base shows as `pack/doctrine<base` in the listing. Reads the TOML
 //! only: no simulation, no pack load beyond the parse.
 use super::{Command, Group};
 use rb_data::{Table, Value};
@@ -18,7 +20,7 @@ pub const CMD: Command = Command { name: "doctrine-diff", group: Group::Dev, run
 " };
 
 /// One stated key of one doctrine.
-struct Leaf { key: String, value: String, num: Option<f64>, unit: String, grade: String, source: String }
+struct Leaf { key: String, value: String, num: Option<f64>, unit: String, grade: String, source: String, from: String }
 
 /// A value as written, compactly.
 fn show(v: &Value) -> String {
@@ -44,12 +46,12 @@ fn flatten(t: &Table, prefix: &str, group: Option<(String, String, String)>, out
         match v {
             Value::Table(r) if r.get("value").is_some() => {
                 let val = r.get("value").unwrap();
-                out.push(Leaf { key, value: show(val), num: val.f64(), unit: str_of(r, "unit"), grade: str_of(r, "grade"), source: str_of(r, "source") })
+                out.push(Leaf { key, value: show(val), num: val.f64(), unit: str_of(r, "unit"), grade: str_of(r, "grade"), source: str_of(r, "source"), from: String::new() })
             }
             Value::Table(r) => flatten(r, &key, group.clone(), out),
             _ => {
                 let (unit, grade, source) = group.clone().unwrap_or_default();
-                out.push(Leaf { key, value: show(v), num: v.f64(), unit, grade, source })
+                out.push(Leaf { key, value: show(v), num: v.f64(), unit, grade, source, from: String::new() })
             }
         }
     }
@@ -77,12 +79,13 @@ fn main(args: &[String]) {
             let table = pack.doctrine(&id).unwrap_or_else(|e| { eprintln!("rb doctrine-diff: {t}: {e}"); std::process::exit(1) });
             let mut leaves = vec![];
             flatten(table, "", None, &mut leaves);
+            for l in &mut leaves { l.from = pack.doctrine_key_from(&id, &l.key.split('.').collect::<Vec<_>>()); }
             docs.push((pack.id.clone(), id, leaves));
         }
     }
     if tsv {
-        println!("pack\tdoctrine\tkey\tvalue\tunit\tgrade\tsource");
-        for (p, d, ls) in &docs { for l in ls { println!("{p}\t{d}\t{}\t{}\t{}\t{}\t{}", l.key, l.value, l.unit, l.grade, l.source.replace(['\t', '\n'], " ")) } }
+        println!("pack\tdoctrine\tkey\tvalue\tunit\tgrade\tsource\tfrom");
+        for (p, d, ls) in &docs { for l in ls { println!("{p}\t{d}\t{}\t{}\t{}\t{}\t{}\t{}", l.key, l.value, l.unit, l.grade, l.source.replace(['\t', '\n'], " "), l.from) } }
         return
     }
     // every key, in first-seen order
@@ -99,7 +102,10 @@ fn main(args: &[String]) {
         let mut absent: Vec<String> = vec![];
         for (p, d, ls) in &docs {
             match ls.iter().find(|l| l.key == *k) {
-                Some(l) => match groups.iter_mut().find(|g| same(g.0, l)) { Some(g) => g.1.push(format!("{p}/{d}")), None => groups.push((l, vec![format!("{p}/{d}")])) },
+                Some(l) => {
+                    let tag = if l.from == *p { format!("{p}/{d}") } else { format!("{p}/{d}<{}", l.from) };
+                    match groups.iter_mut().find(|g| same(g.0, l)) { Some(g) => g.1.push(tag), None => groups.push((l, vec![tag])) }
+                }
                 None => absent.push(format!("{p}/{d}")),
             }
         }
@@ -110,7 +116,7 @@ fn main(args: &[String]) {
         shown += 1;
         println!("{k}");
         for (l, ds) in &groups {
-            let grades: Vec<String> = docs.iter().filter(|(p, d, _)| ds.contains(&format!("{p}/{d}"))).filter_map(|(_, _, ls)| ls.iter().find(|x| x.key == *k)).map(|x| x.grade.clone()).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+            let grades: Vec<String> = docs.iter().filter(|(p, d, _)| ds.iter().any(|x| x.split('<').next() == Some(format!("{p}/{d}").as_str()))).filter_map(|(_, _, ls)| ls.iter().find(|x| x.key == *k)).map(|x| x.grade.clone()).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
             println!("    {:<24} [{}] {}", format!("{} {}", l.value, l.unit).trim(), grades.join(","), ds.join(" "));
         }
         if !absent.is_empty() {

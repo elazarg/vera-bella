@@ -20,6 +20,11 @@
 //!    nothing is stepped): a builder asking for an organisation table, army or munition the pack
 //!    lacks fails here.
 //!
+//! A pack on a base (docs/06 §3.10) prints where its base came from and, per kind, how many
+//! entries and numbers it states itself and how many it takes from the base. `--origins`: one
+//! line per entry with the pack that states it; `--dump`: the resolved tables, canonically, one
+//! line per value (diff two dumps to prove a refactor of a pack exact); both stop after the parse.
+//!
 //! With no argument every built-in pack is checked. One pack per process (its role traits are
 //! process-wide): with several, each is checked by a child process. Exit status 1 if any check
 //! fails, 2 for a bad argument.
@@ -27,12 +32,17 @@ use super::{Command, Group};
 use rb_sim::scenario::{Scenario, ScenarioConfig};
 
 pub const CMD: Command = Command { name: "check-pack", group: Group::Dev, run: main, help:
-"  rb check-pack [DIR|ID...]                         load a pack and run every cross-check, no simulation
+"  rb check-pack [DIR|ID...] [--dump|--origins]      load a pack and run every cross-check, no simulation
 " };
 
 fn main(args: &[String]) {
-    let targets: Vec<String> = if args.len() > 1 { args[1..].to_vec() } else { rb_data::BUILTIN.iter().map(|s| s.to_string()).collect() };
-    if targets.iter().any(|t| t.starts_with('-')) { eprintln!("usage: rb check-pack [DIR|ID...] (a pack directory or a built-in pack id: {})", rb_data::BUILTIN.join(", ")); std::process::exit(2) }
+    let flag = args[1..].iter().find(|a| a.starts_with('-')).cloned();
+    let given: Vec<String> = args[1..].iter().filter(|a| !a.starts_with('-')).cloned().collect();
+    let targets: Vec<String> = if !given.is_empty() { given } else { rb_data::BUILTIN.iter().map(|s| s.to_string()).collect() };
+    if args[1..].iter().filter(|a| a.starts_with('-')).count() > 1 || flag.as_deref().is_some_and(|f| f != "--dump" && f != "--origins") {
+        eprintln!("usage: rb check-pack [DIR|ID...] [--dump|--origins] (a pack directory or a built-in pack id: {})", rb_data::BUILTIN.join(", ")); std::process::exit(2)
+    }
+    if let Some(f) = &flag { for t in &targets { if let Err(e) = listing(t, f) { eprintln!("rb check-pack {t}: {e}"); std::process::exit(1) } } return }
     if let [one] = &targets[..] { std::process::exit(check(one)) }
     let exe = std::env::current_exe().unwrap_or_else(|e| { eprintln!("rb: {e}"); std::process::exit(1) });
     let mut worst = 0;
@@ -43,15 +53,44 @@ fn main(args: &[String]) {
     std::process::exit(worst)
 }
 
+/// A pack directory or built-in id, parsed: (the pack, where from); `None`: neither.
+fn parse(target: &str) -> Option<(rb_data::Result<rb_data::Pack>, String)> {
+    let path = std::path::Path::new(target);
+    if path.is_dir() { return Some((rb_data::from_dir(path), path.display().to_string())) }
+    rb_data::parse_builtin(target).map(|p| (p, if rb_data::embedded() { "built-in".into() } else { "built-in, from the source tree".into() }))
+}
+
+/// `--dump` or `--origins` of one pack (parse only).
+fn listing(target: &str, flag: &str) -> Result<(), String> {
+    let (pack, _) = parse(target).ok_or_else(|| format!("neither a directory nor a built-in pack ({})", rb_data::BUILTIN.join(", ")))?;
+    let pack = pack.map_err(|e| e.to_string())?;
+    if flag == "--dump" { print!("{}", rb_data::inherit::dump(&pack)); return Ok(()) }
+    for o in &pack.origins {
+        let what = if o.from == pack.id { if o.replaces { "stated here, over the base's" } else { "stated here" } } else { "taken" };
+        println!("{}\t{}\t{}\t{}\t{} numbers", o.kind, o.entry, o.from, what, o.numbers);
+    }
+    Ok(())
+}
+
+/// One line per pack on a base: what it states and what it takes, by kind.
+pub fn base_summary(pack: &rb_data::Pack) -> Option<String> {
+    let b = pack.base.as_deref()?;
+    let chain: Vec<&str> = std::iter::successors(Some(b), |x| x.base.as_deref()).map(|x| x.id.as_str()).collect();
+    let rows = rb_data::inherit::summary(pack);
+    let (mut n_here, mut n_taken, mut e_here, mut e_taken) = (0, 0, 0, 0);
+    let mut parts = vec![];
+    for (kind, here, over, taken, nh, nt) in &rows {
+        n_here += nh; n_taken += nt; e_here += here; e_taken += taken;
+        if *taken > 0 || *over > 0 { parts.push(format!("{kind} {here}{}+{taken}", if *over > 0 { format!(" ({over} over the base's)") } else { String::new() })) }
+    }
+    Some(format!("  base {} ({}): states {e_here} entries with {n_here} numbers, takes {e_taken} entries with {n_taken} numbers; by kind (here+taken): {}",
+        chain.join(" <- "), pack.base_from, if parts.is_empty() { "-".into() } else { parts.join(", ") }))
+}
+
 /// Check one pack; the exit status.
 fn check(target: &str) -> i32 {
     let start = std::time::Instant::now();
-    let path = std::path::Path::new(target);
-    let (pack, from) = if path.is_dir() {
-        (rb_data::from_dir(path), path.display().to_string())
-    } else if let Some(p) = rb_data::parse_builtin(target) {
-        (p, if rb_data::embedded() { "built-in".into() } else { "built-in, from the source tree".into() })
-    } else {
+    let Some((pack, from)) = parse(target) else {
         eprintln!("rb check-pack: {target}: neither a directory nor a built-in pack ({})", rb_data::BUILTIN.join(", "));
         return 2
     };
@@ -60,6 +99,7 @@ fn check(target: &str) -> i32 {
         Err(e) => { println!("check-pack {target} ({from})\n  FAIL parse: {e}\ncheck-pack {target}: 1 problem"); return 1 }
     };
     println!("check-pack {} ({from}) · hash {} · {} files", pack.id, pack.hash_hex(), pack.files.len());
+    if let Some(s) = base_summary(pack) { println!("{s}"); }
     // (the scenarios listed below are this pack's files, not the built-in pack's)
     rb_sim::scenario_data::use_pack(pack);
     rb_sim::scenario_data::quiet();

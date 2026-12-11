@@ -20,6 +20,7 @@ pub mod engineering;
 pub mod expr;
 pub mod formed;
 pub mod heightmap;
+pub mod inherit;
 pub mod mounted;
 pub mod org;
 pub mod platform;
@@ -61,12 +62,33 @@ pub struct Pack {
     pub terrain: Vec<(String, Table)>,
     /// `[doctrine.<id>]` tables with their `parent` chains resolved (see [`Pack::doctrine`]).
     doctrines: Vec<(String, Table)>,
+    /// The pack this one stands on (`base = "<id>"` in `pack.toml`, docs/06 §3.10), parsed
+    /// without its scenario and terrain files; `root` is this pack's files resolved over it.
+    pub base: Option<Box<Pack>>,
+    /// Where the base was found ("built-in", or a directory).
+    pub base_from: String,
+    /// This pack's own files merged, before the base is applied (`root` when there is no base).
+    pub local: Table,
+    /// Who states each entry of `root` (rb-data [`inherit`]): every entry is this pack's when
+    /// it has no base.
+    pub origins: Vec<inherit::Origin>,
 }
 
+/// Finds a pack's base by id: (the base parsed as a base, where it was found). The second
+/// argument is the chain of packs being resolved, for refusing a cycle.
+pub type FindBase<'a> = dyn Fn(&str, &[String]) -> Result<(Pack, String)> + 'a;
+
 impl Pack {
-    /// Parse a pack from (relative path, contents) pairs; `pack.toml` is required.
-    pub fn from_files(files: &[(&str, &str)]) -> Result<Pack> {
+    /// Parse a pack from (relative path, contents) pairs; `pack.toml` is required. A base it
+    /// names is the built-in pack of that id.
+    pub fn from_files(files: &[(&str, &str)]) -> Result<Pack> { Pack::from_files_in(files, false, &find_builtin, &[]) }
+
+    /// Parse a pack, its base found by `find`. `as_base`: parsed as another pack's base, so
+    /// its scenario and terrain files are neither read nor hashed (they are never inherited).
+    /// `stack`: the packs standing on this one, being resolved (a cycle is an error).
+    pub fn from_files_in(files: &[(&str, &str)], as_base: bool, find: &FindBase, stack: &[String]) -> Result<Pack> {
         let mut files: Vec<(&str, &str)> = files.to_vec();
+        if as_base { files.retain(|f| !f.0.starts_with("scenarios/") && !f.0.starts_with("terrain/")); }
         files.sort_by(|a, b| a.0.cmp(b.0));
         let mut h = Fnv::new();
         let mut root = Table::default();
@@ -85,12 +107,71 @@ impl Pack {
         if !files.iter().any(|f| f.0 == "pack.toml") { return err("pack.toml missing") }
         let id = read::string(&root, "id", "pack.toml")?.to_string();
         let title = read::string(&root, "title", "pack.toml")?.to_string();
+        if stack.contains(&id) { return err(format!("pack.toml base: cycle {} -> {id}", stack.join(" -> "))) }
+        let (base, base_from) = match root.get("base") {
+            None => (None, String::new()),
+            Some(v) => {
+                let b = v.as_str().ok_or_else(|| Error(format!("pack.toml base: expected a pack id, found {}", v.type_name())))?;
+                let mut st = stack.to_vec();
+                st.push(id.clone());
+                let (p, from) = find(b, &st)?;
+                if p.id != b { return err(format!("pack.toml base: {b:?} found at {from} has id {:?}", p.id)) }
+                // the base's hash covers its inherited files and its own base: a change anywhere
+                // in the chain changes this pack's hash
+                h.write(b"\0base\0");
+                h.write(&p.hash.to_le_bytes());
+                (Some(Box::new(p)), from)
+            }
+        };
+        let (resolved, origins) = inherit::resolve(&id, &root, base.as_deref()).map_err(|e| match &base { Some(b) if !e.0.starts_with("pack.toml") => Error(format!("{e} (pack {id} on base {})", b.id)), _ => e })?;
+        let local = std::mem::replace(&mut root, resolved);
         let mut doctrines = vec![];
         for k in root.get("doctrine").and_then(Value::as_table).map(|t| t.keys().map(str::to_string).collect::<Vec<_>>()).unwrap_or_default() {
-            let t = resolve_doctrine(&root, &k)?;
+            let t = resolve_doctrine(&root, &k, base.as_deref())?;
             doctrines.push((k, t));
         }
-        Ok(Pack { id, title, hash: h.0, files: files.iter().map(|f| f.0.to_string()).collect(), root, scenarios, terrain, doctrines })
+        let mut p = Pack { id, title, hash: h.0, files: files.iter().map(|f| f.0.to_string()).collect(), root, scenarios, terrain, doctrines, base, base_from, local, origins };
+        // a local doctrine on a base doctrine: the keys it takes are counted as the base's
+        let taken: Vec<inherit::Origin> = p.origins.iter().filter(|o| o.kind == "doctrine" && o.from == p.id).filter_map(|o| {
+            let par = p.local.get("doctrine")?.as_table()?.get(&o.entry)?.as_table()?.get("parent")?.as_str()?;
+            let (bp, bd) = par.split_once(':')?;
+            let n = inherit::numbers(&Value::Table(p.doctrine(&o.entry).ok()?.clone())).saturating_sub(o.numbers);
+            Some(inherit::Origin { kind: "doctrine".into(), entry: format!("{} (keys of {bp}:{bd})", o.entry), from: bp.to_string(), replaces: false, numbers: n })
+        }).collect();
+        p.origins.extend(taken);
+        Ok(p)
+    }
+
+    /// The pack a base doctrine name `"<pack>:<id>"` points to: this pack's base or a base of it.
+    fn in_chain(&self, pack: &str) -> Option<&Pack> {
+        let mut b = self.base.as_deref();
+        while let Some(p) = b { if p.id == pack { return Some(p) } b = p.base.as_deref() }
+        None
+    }
+
+    /// The pack whose files state key `path` (`["open_range_m", "rifle"]`, `["tank", "ap_min_p"]`)
+    /// of doctrine `id` as resolved: this pack, or the base (or a base of it) the key comes from.
+    pub fn doctrine_key_from(&self, id: &str, path: &[&str]) -> String {
+        fn has(t: &Table, path: &[&str]) -> bool {
+            match path { [] => true, [k, rest @ ..] => match t.get(k) { Some(Value::Table(s)) => has(s, rest), Some(_) => rest.is_empty(), None => false } }
+        }
+        let mine = self.local.get("doctrine").and_then(Value::as_table);
+        let mut cur = id.to_string();
+        for _ in 0..10 {
+            let Some(t) = mine.and_then(|d| d.get(&cur)).and_then(Value::as_table) else {
+                // not this pack's: inherited whole from the base
+                return self.base.as_deref().map_or_else(|| self.id.clone(), |b| b.doctrine_key_from(&cur, path))
+            };
+            if has(t, path) { return self.id.clone() }
+            match t.get("parent").and_then(Value::as_str) {
+                None => return self.id.clone(),
+                Some(p) => match p.split_once(':') {
+                    Some((bp, bd)) => return self.in_chain(bp).map_or_else(|| self.id.clone(), |b| b.doctrine_key_from(bd, path)),
+                    None => cur = p.to_string(),
+                },
+            }
+        }
+        self.id.clone()
     }
 
     /// The hash as 16 hex digits.
@@ -109,22 +190,45 @@ impl Pack {
     }
 }
 
-fn resolve_doctrine(root: &Table, id: &str) -> Result<Table> {
+/// Doctrine `id` of a pack's resolved root with its `parent` chain merged in. A parent
+/// `"<pack>:<doctrine>"` is a doctrine of the base chain, taken resolved, and ends the chain; a
+/// doctrine's `drop = [keys]` leaves keys of its parent out (docs/06 §3.10).
+fn resolve_doctrine(root: &Table, id: &str, base: Option<&Pack>) -> Result<Table> {
     let all = root.get("doctrine").and_then(Value::as_table).ok_or_else(|| Error("no [doctrine] tables".into()))?;
     let mut chain = vec![];
     let mut cur = id;
+    let mut out = Table::default();
     loop {
         let t = all.get(cur).and_then(Value::as_table).ok_or_else(|| Error(format!("doctrine {id}: no doctrine {cur}")))?;
         if chain.len() > 8 { return err(format!("doctrine {id}: parent chain too long")) }
-        chain.push(t);
+        chain.push((cur, t));
         match t.get("parent") {
-            Some(p) => cur = p.as_str().ok_or_else(|| Error(format!("doctrine.{cur}.parent: expected a string")))?,
+            Some(p) => {
+                let p = p.as_str().ok_or_else(|| Error(format!("doctrine.{cur}.parent: expected a string")))?;
+                if let Some((bp, bd)) = p.split_once(':') {
+                    let b = base.ok_or_else(|| Error(format!("doctrine.{cur}.parent: {p:?} names a pack, but this pack has no base")))?;
+                    let pack = if b.id == bp { Some(b) } else { b.in_chain(bp) };
+                    let pack = pack.ok_or_else(|| Error(format!("doctrine.{cur}.parent: {p:?}: no pack {bp} among this pack's bases ({})", std::iter::successors(Some(b), |x| x.base.as_deref()).map(|x| x.id.as_str()).collect::<Vec<_>>().join(", "))))?;
+                    out = pack.doctrine(bd).map_err(|_| Error(format!("doctrine {id}: parent {p:?}: pack {bp} has no doctrine {bd}")))?.clone();
+                    break
+                }
+                cur = p
+            }
             None => break,
         }
     }
-    let mut out = Table::default();
-    for t in chain.iter().rev() { out.merge_from(t); }
-    out.entries.retain(|(k, _)| k != "parent");
+    for (name, t) in chain.iter().rev() {
+        if let Some(d) = t.get("drop") {
+            let keys = d.as_array().ok_or_else(|| Error(format!("doctrine.{name}.drop: expected an array of keys")))?;
+            for k in keys {
+                let k = k.as_str().ok_or_else(|| Error(format!("doctrine.{name}.drop: expected an array of keys")))?;
+                if out.get(k).is_none() { return err(format!("doctrine.{name}.drop: {k:?} is not a key of its parent")) }
+                out.entries.retain(|(x, _)| x != k);
+            }
+        }
+        out.merge_from(t);
+    }
+    out.entries.retain(|(k, _)| k != "parent" && k != "drop");
     Ok(out)
 }
 
@@ -164,6 +268,18 @@ pub fn parse_builtin(id: &str) -> Option<Result<Pack>> {
     })
 }
 
+/// The built-in pack `name`, parsed as a base ([`FindBase`]).
+fn find_builtin(name: &str, stack: &[String]) -> Result<(Pack, String)> {
+    if !BUILTIN.contains(&name) { return err(format!("pack.toml base: no pack {name:?} (not a built-in pack: {})", BUILTIN.join(", "))) }
+    match EMBEDDED.get() {
+        Some(packs) => match packs.iter().find(|p| p.0 == name) {
+            Some(p) => Ok((Pack::from_files_in(p.1, true, &find_builtin, stack).map_err(|e| Error(format!("base {name}: {e}")))?, "built-in".into())),
+            None => err(format!("pack.toml base: built-in pack {name} is not embedded in this binary")),
+        },
+        None => Ok((from_dir_in(&Path::new(SOURCE_ERAS).join(name), true, stack).map_err(|e| Error(format!("base {name}: {e}")))?, "built-in, from the source tree".into())),
+    }
+}
+
 /// A built-in pack, parsed once per process. Panics if a built-in pack does not load (a build
 /// error, caught by the tests and `rb check-pack`).
 pub fn builtin(id: &str) -> Option<&'static Pack> {
@@ -172,22 +288,36 @@ pub fn builtin(id: &str) -> Option<&'static Pack> {
     Some(PACKS[i].get_or_init(|| parse_builtin(id).expect("a built-in id").unwrap_or_else(|e| panic!("built-in pack {id}: {e}"))))
 }
 
-/// Parse a pack from a directory: every `*.toml` below it (but under `drafts/`), paths relative to it.
-pub fn from_dir(dir: &Path) -> Result<Pack> {
-    fn walk(dir: &Path, rel: &str, out: &mut Vec<(String, String)>) -> std::io::Result<()> {
+/// Parse a pack from a directory: every `*.toml` below it (but under `drafts/`), paths relative
+/// to it. A base it names is the sibling directory of that name if it holds a `pack.toml`
+/// (a pack on disk is edited together with its base on disk), else the built-in pack.
+pub fn from_dir(dir: &Path) -> Result<Pack> { from_dir_in(dir, false, &[]) }
+
+fn from_dir_in(dir: &Path, as_base: bool, stack: &[String]) -> Result<Pack> {
+    fn walk(dir: &Path, rel: &str, as_base: bool, out: &mut Vec<(String, String)>) -> std::io::Result<()> {
         for e in std::fs::read_dir(dir)? {
             let e = e?;
             let name = e.file_name().to_string_lossy().into_owned();
             let rel = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
-            // `drafts/`: research data not yet part of the pack (docs/13, docs/14 copy from it).
-            if e.file_type()?.is_dir() { if name != "drafts" { walk(&e.path(), &rel, out)?; } } else if name.ends_with(".toml") { out.push((rel, std::fs::read_to_string(e.path())?)); }
+            // `drafts/`: research data not yet part of the pack (docs/13, docs/14 copy from it);
+            // a base's scenarios and terrain are never inherited (not read)
+            let skip = name == "drafts" || (as_base && (rel == "scenarios" || rel == "terrain"));
+            if e.file_type()?.is_dir() { if !skip { walk(&e.path(), &rel, as_base, out)?; } } else if name.ends_with(".toml") { out.push((rel, std::fs::read_to_string(e.path())?)); }
         }
         Ok(())
     }
     let mut files = vec![];
-    walk(dir, "", &mut files).map_err(|e| Error(format!("{}: {e}", dir.display())))?;
+    walk(dir, "", as_base, &mut files).map_err(|e| Error(format!("{}: {e}", dir.display())))?;
     let refs: Vec<(&str, &str)> = files.iter().map(|(p, s)| (p.as_str(), s.as_str())).collect();
-    Pack::from_files(&refs)
+    let parent = dir.parent().map(Path::to_path_buf).unwrap_or_default();
+    let find = move |name: &str, stack: &[String]| -> Result<(Pack, String)> {
+        let sib = parent.join(name);
+        if sib.join("pack.toml").is_file() {
+            return Ok((from_dir_in(&sib, true, stack).map_err(|e| Error(format!("base {name} ({}): {e}", sib.display())))?, sib.display().to_string()))
+        }
+        find_builtin(name, stack).map_err(|e| if e.0.starts_with("pack.toml base: no pack") { Error(format!("{e}; no directory {}", sib.display())) } else { e })
+    };
+    Pack::from_files_in(&refs, as_base, &find, stack)
 }
 
 /// Read a pack from a directory ([`from_dir`]). The pack is kept for the rest of the process.
