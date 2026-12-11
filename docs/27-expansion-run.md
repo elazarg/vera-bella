@@ -713,3 +713,11 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   order of value: polygons as data, water, buildings, `via` points, fences, roads, an
   elevated observer, crops and snow (docs/11 §7). A fault in `tools/new-pack` on base 1863
   (sent to D2; the two builders told).
+- **Started 21:20: E10** Agincourt 1415 (a new pack on classical, from data only: arrows
+  against plate, mud, men-at-arms in close combat on 150 m of the centre; claim record
+  first) and **V4** the viewer before the final gallery: a small dress rehearsal of the
+  gallery with today's export (one scenario per pack and the new wip ones), per-man
+  keyframes to bring the two 30-35 MB replays under 10 MB, the 1991 vehicles, local clock
+  time, walls with thickness, a unit's state (halted, recoiling, checked), the browser's new
+  eras. Twelve agents in flight: A3, D2, E8, E9, E10, I4, N1, P2, R1, S1, T1, V4. The queue
+  after the 21:05 change: 21 jobs waiting (it was 100).
