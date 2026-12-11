@@ -96,10 +96,11 @@ fn params(pack: &'static Pack) -> Result<Vec<(&'static str, Param)>, rb_data::Er
 /// parameters (rb-senses `params::tunables`); every other one gets its compiled-in value. An
 /// unknown name, or a unit other than the parameter's, is an error (`rb check-pack`).
 fn apply_params(pack: &'static Pack) -> Result<(), rb_data::Error> {
-    let all = rb_senses::params::tunables();
+    let mut all = rb_senses::params::tunables();
+    all.extend(rb_effects::cover::tunables());
     let given = params(pack)?;
     for (name, p) in &given {
-        let t = all.iter().find(|t| t.name == *name).ok_or_else(|| rb_data::Error(format!("params.{name}: no such overridable parameter (rb-senses params::tunables)")))?;
+        let t = all.iter().find(|t| t.name == *name).ok_or_else(|| rb_data::Error(format!("params.{name}: no such overridable parameter (rb-senses params::tunables, rb-effects cover::tunables)")))?;
         if p.unit != t.default.unit { return Err(rb_data::Error(format!("params.{name}: unit {:?}, the parameter's is {:?}", p.unit, t.default.unit))) }
     }
     for t in &all {

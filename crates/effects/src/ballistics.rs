@@ -147,6 +147,22 @@ pub fn flat_fire_step(w: &WeaponType, range_m: f64, step_m: f64) -> FlightPoint 
     }
 }
 
+/// Speed in clean air of a gun's round at a horizontal range, m/s (flat fire, G1 drag from its
+/// `bc_g1`). For the armour model to scale penetration by the speed a round kept after cover
+/// (rb-effects `cover`, docs/40 §5): the ratio of its striking speed to this is what the cover
+/// took from it.
+pub fn round_speed_at(r: &rb_core::platform::RoundType, range_m: f64) -> f64 {
+    let pr = Proj { bc_si: r.bc_g1.v().max(0.01) * P::BC_LB_IN2_TO_KG_M2.v(), mass: r.mass_kg.v(), sphere: 0.0 };
+    let (mut x, mut v) = (0.0, r.muzzle_v.v());
+    while x < range_m && v > 1.0 {
+        let step = P::FLIGHT_STEP.v().min(range_m - x).max(0.01);
+        // horizontal drag only: the drop over a gun's ranges changes the speed by well under 1 %
+        let (_, v1) = pr.step(V3::new(0.0, 0.0, 0.0), V3::new(v, 0.0, 0.0), step / v);
+        v = v1.x; x += step;
+    }
+    v
+}
+
 /// Superelevation (rad) and time of flight against range, from one flat flight.
 struct ZeroTable { step: f64, el: Vec<f64>, tof: Vec<f64> }
 impl ZeroTable {
@@ -547,6 +563,8 @@ impl PointMassBallistics {
         let mut struck: Option<rb_core::ports::PlatformStrike> = None;
         let mut hit: Option<Hit> = None;
         let mut horse: Option<rb_core::mount::HorseStrike> = None;
+        // The round as cover sees it (rb-effects `cover`), found at the first wall it meets.
+        let mut pen: Option<crate::cover::Penetrator> = None;
         let end: V3;
         loop {
             let speed = vel.len();
@@ -669,6 +687,45 @@ impl PointMassBallistics {
                 let at = pos.lerp(p1, cr.t);
                 match cr.kind {
                     CrossingKind::Ground => stop = Some(at),
+                    CrossingKind::Wall { index, path_thickness_m } if crate::cover::on() => {
+                        // Young's law (rb-effects `cover`, docs/40): the depth this round would
+                        // reach in the material; through with the speed the law leaves it, or
+                        // stopped. A hedge: its leaves as before, its stems and trunks as timber.
+                        let v_here = vel + (v1 - vel) * cr.t;
+                        let speed = v_here.len();
+                        let material = w.terrain.walls[index].material;
+                        let pen = *pen.get_or_insert_with(|| crate::cover::Penetrator::of(wt, sc_round(w, wt).map(|r| w.catalogue.round(r))));
+                        let passage = if material == Material::Hedge {
+                            let e = 0.5 * pr.mass * speed * speed;
+                            let mut f = path_thickness_m / (material.stop_thickness_m() * e / P::STOP_REF_ENERGY.v());
+                            let mut extra = 0.0;
+                            if f < 1.0 && pen.kind != crate::cover::Kind::Shell {
+                                let (wood, strikes) = w.terrain.hedge.draw(path_thickness_m, pen.diam_m, rng);
+                                if strikes > 0 {
+                                    f += wood / crate::cover::depth_m(Material::Timber, &pen, speed).max(1e-9);
+                                    extra = strikes as f64 * rb_core::terrain::STEM_DEFLECT.v().powi(2);
+                                }
+                            }
+                            match crate::cover::pass_share(Material::Timber, &pen, speed, if pen.kind == crate::cover::Kind::Shell { 1.0 } else { f }) {
+                                crate::cover::Passage::Through { v, yaw_sd } => crate::cover::Passage::Through { v, yaw_sd: (yaw_sd * yaw_sd + extra).sqrt() },
+                                x => x,
+                            }
+                        } else { crate::cover::pass(material, &pen, speed, path_thickness_m) };
+                        match passage {
+                            crate::cover::Passage::Through { v: sp, yaw_sd: sd } if !sc.impact_fuze => {
+                                let h0 = v_here.xy().len();
+                                let az2 = v_here.y.atan2(v_here.x) + rng.gauss(0.0, sd);
+                                let el2 = v_here.z.atan2(h0) + rng.gauss(0.0, sd);
+                                v1 = V3::new(el2.cos() * az2.cos(), el2.cos() * az2.sin(), el2.sin()) * sp;
+                                p1 = at + v1 * (0.01 / sp.max(1e-9));
+                                s1 = s_cr;
+                                body = None;
+                                let _ = plat.take();
+                                redirect = true;
+                            }
+                            _ => stop = Some(at),
+                        }
+                    }
                     CrossingKind::Wall { index, path_thickness_m } => {
                         let v_here = vel + (v1 - vel) * cr.t;
                         let e = 0.5 * pr.mass * v_here.dot(v_here);
@@ -770,7 +827,19 @@ impl PointMassBallistics {
             }
             // A trunk struck at the end of the segment: stopped in it, or through it (or glancing
             // off it) with the energy left and turned.
-            if let Some((wood, strikes)) = trunk.filter(|_| !redirect) {
+            if let Some((wood, strikes)) = trunk.filter(|_| !redirect && crate::cover::on()) {
+                // The trunk as timber by Young's law (rb-effects `cover`, docs/40).
+                let speed = v1.len();
+                let pen = *pen.get_or_insert_with(|| crate::cover::Penetrator::of(wt, sc_round(w, wt).map(|r| w.catalogue.round(r))));
+                let f = wood / crate::cover::depth_m(Material::Timber, &pen, speed).max(1e-9);
+                let crate::cover::Passage::Through { v: sp, yaw_sd } = crate::cover::pass_share(Material::Timber, &pen, speed, f) else { end = p1; break };
+                let sd = (yaw_sd * yaw_sd + strikes as f64 * rb_core::terrain::STEM_DEFLECT.v().powi(2)).sqrt();
+                let h0 = v1.xy().len();
+                let az2 = v1.y.atan2(v1.x) + rng.gauss(0.0, sd);
+                let el2 = v1.z.atan2(h0) + rng.gauss(0.0, sd);
+                v1 = V3::new(el2.cos() * az2.cos(), el2.cos() * az2.sin(), el2.sin()) * sp;
+                redirect = true;
+            } else if let Some((wood, strikes)) = trunk.filter(|_| !redirect) {
                 let e = 0.5 * pr.mass * v1.dot(v1);
                 let lost = wood / (Material::Timber.stop_thickness_m() * e / P::STOP_REF_ENERGY.v());
                 if lost >= 1.0 { end = p1; break }

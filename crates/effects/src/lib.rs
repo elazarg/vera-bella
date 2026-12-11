@@ -52,6 +52,7 @@
 //! Every scalar constant is a [`rb_core::data::Param`] in [`mod@params`]; [`params()`] lists them.
 pub mod armour;
 pub mod ballistics;
+pub mod cover;
 pub mod body;
 pub mod params;
 pub mod powder;
