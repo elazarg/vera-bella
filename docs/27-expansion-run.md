@@ -610,3 +610,33 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   data sheets for bows against armour, early breech-loaders, movement on snow, boats and
   river crossings, indirect fire at small scale, dugouts and overhead cover, barricades.
   Ten agents in flight: A3, B3, D2, G3, I3, N1, P2, R1, S1, T1.
+- **20:55, G3 done in 2 h 55** (`8fd89b0`, `1e60ada`, `d1ae028`, `5088149`, `1463f66`;
+  docs/39 §8, docs/34 §9-§10). Two encounters laid out from their sources, claim records
+  frozen before the first run, nothing fitted: both fail, and both failures name general
+  rules that are missing.
+  - `brecourt-real` (13 men under Winters on SRTM ground, four leFH 18 in pits 52 m apart,
+    the approach ditch from OSM): two or more guns destroyed in 0 of 8 runs (band 0.5-1), US
+    incapacitated 8.25 of 13 (band 1-5). The team gets into the trench in 7 of 8 runs and is
+    spent in 10-16 minutes fighting gunners and headquarters men at arm's length; the two
+    M1919s score 5 hits in 8 runs. Missing: the will to fight of rear-arm troops at close
+    quarters (they fight like infantry), and suppression by a base of fire into a hedge line
+    at 150 m. (A first result had German losses in range because four men per gun stood
+    inside the gun's hull and shot it: an error of description, corrected and recorded.)
+  - `valley-of-tears-crisis` (15 Centurions 365 m behind their ramps, 60 Syrian tanks at
+    46-914 m): the line holds in 0 of 8 (the main scenario: 0.75); the 77th is gone in
+    64-90 s. 18 of 30 tanks moved less than 50 m: the doctrine's rule to halt and lay when
+    armour is within 600 m stops them in the open behind the ramps (the claim record named
+    this beforehand). Syrian crews need 3.0-3.3 rounds a hit, Israeli 4.3-5.2. Missing:
+    going up to a fire position close by while under fire; whether crew quality reaches the
+    chance to hit, and how an assaulting crew's fire is degraded; "back to resupply, then
+    reoccupy".
+  - Kommerscheidt on real ground without the modern wood: no band changes. Hand-work per
+    encounter with the kit: about 75 minutes, and 90 minutes waiting on the queue.
+  - Declined for now (coordinator): sending `--pack` and `--vs` jobs to the remote pool.
+    Both pools are full; the change would move the wait, not shorten it, and it means a
+    daemon restart with a hundred jobs queued. Worth doing when the second pool is back.
+- **Started 20:58: K3** the kit, third round (tools only): features near a point; positions
+  along a hedge, ditch or road as scenario lines; hedge to bank, dropping a modern wood,
+  sight per subunit, the sun at the hour; a scenario skeleton from a dossier's points, tried
+  on Rorke's Drift ground; what the map format must gain for water, buildings, land cover.
+  Ten agents in flight: A3, B3, D2, I3, K3, N1, P2, R1, S1, T1.
