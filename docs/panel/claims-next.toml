@@ -1010,3 +1010,185 @@ source = "[ATF] serials 39, 42; [DCOY] p.3"
 grade = "A"
 quote = "[ATF]: 'A cavalry assault caused heavy casualties amongst the enemy who broke contact and withdrew EAST.'; 'Enemy broke contact and withdrew Eastward.'; [DCOY]: 'they soon disengaged and withdrew EAST.'"
 why = "Share of runs in which the attacker withdraws by the end of the slice; the actual withdrawal came with the APC relief (19:10), so the band is wide if the slice ends at 18:50."
+
+# -------------------------------------------------------------------------------- docs/43 §8: Lechaeum, 390 BC
+
+# Lechaeum, 390 BC: Iphicrates' peltasts against the Spartan mora (dossier: 08-lechaeum.md, section 8). Sub-agent
+# "lechaeum" for B4, 2026-12-11, written blind to the model (no run, no panel file read).
+# Pack proposal: new pack "390bc" standing on "classical" (hoplite, close order, culmination, protection per body);
+# it adds the javelin, the peltast role and doctrine, Spartan cavalry, and its own corslet share.
+# Scenario "lechaeum-mora": side "attacker" = Iphicrates' peltasts + Callias' Athenian hoplites; side "defender" = the
+# mora (+ the cavalry from its arrival). From the first javelins near D until the mora has left the window.
+# Xenophon (Hell. 4.5.11-17) is the only source; Konecny, Chiron 31 (2001) 79-128, the reconstruction (his times,
+# phase losses and distances are his estimates: grade D).
+
+[[band]]
+pack = "390bc"
+scenario = "lechaeum-mora"
+metric = "defender_breaks"
+label = "the mora breaks before reaching Lechaeum"
+lo = 0.7
+hi = 1.0
+source = "Xenophon, Hellenica 4.5.17 (tr. Brownson 1918, Perseus)"
+grade = "A"
+quote = "\"seeing the Athenian hoplites also coming against them, took to flight. And some of them plunged into the sea, and some few made their escape with the horsemen to Lechaeum.\" https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0206%3Abook%3D4%3Achapter%3D5%3Asection%3D17"
+why = "it broke in the one historical run; share of runs"
+role = "held_out"
+
+[[band]]
+pack = "390bc"
+scenario = "lechaeum-mora"
+metric = "side_count"
+side = "defender"
+what = "killed"
+label = "Lacedaemonian hoplites killed (mean)"
+lo = 200.0
+hi = 300.0
+source = "Xenophon, Hellenica 4.5.17"
+grade = "A"
+quote = "\"But in all the battles and in the flight about two hundred and fifty of them were killed.\" (ἀπέθανον περὶ πεντήκοντα καὶ διακοσίους) https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0206%3Abook%3D4%3Achapter%3D5%3Asection%3D17"
+why = "'about 250', widened by 20 %; killed, including those killed in the flight and drowned; the whole action"
+role = "held_out"
+
+[[band]]
+pack = "390bc"
+scenario = "lechaeum-mora"
+metric = "side_count"
+side = "defender"
+what = "killed"
+share = true
+label = "killed share of the mora (hoplites)"
+lo = 0.33
+hi = 0.55
+source = "Xenophon, Hellenica 4.5.12, 4.5.17; Sekunda 2014 as cited by Rzepka, BMCR 2017.02.18"
+grade = "A"
+quote = "4.5.12: \"the hoplites, who were about six hundred in number\"; 4.5.17 \"about two hundred and fifty\"; BMCR: \"morai numbered between 500 and 600 men (with nominal 576 rank and files plus some officers)\" (https://bmcr.brynmawr.edu/?p=35598; Sekunda as cited, not verified)"
+why = "200-300 killed over 500-600 men; per man of the mora's starting strength"
+role = "held_out"
+
+[[band]]
+pack = "390bc"
+scenario = "lechaeum-mora"
+metric = "side_count"
+side = "attacker"
+what = "killed"
+share = true
+label = "attackers (peltasts and Athenian hoplites) killed per man"
+lo = 0.0
+hi = 0.02
+source = "Xenophon, Hellenica 4.5.15, 4.5.17"
+grade = "A"
+quote = "4.5.15: \"they caught no one\"; 4.5.17: \"because they were suffering and being slain, while unable to inflict any harm themselves\""
+why = "no attacker loss is recorded and Xenophon says the mora could do no harm; 30 dead in 1,500 allowed; qualitative source, so the upper end is an estimate (D)"
+role = "held_out"
+
+[[band]]
+pack = "390bc"
+scenario = "lechaeum-mora"
+metric = "melee_share"
+label = "share of the mora's dead killed hand to hand"
+lo = 0.0
+hi = 0.3
+source = "Xenophon, Hellenica 4.5.13-17; Konecny 2001 pp. 100, 111"
+grade = "D"
+quote = "4.5.13: \"they could be attacked with javelins on their unprotected side and destroyed\"; Konecny p. 100: wounded men left behind were \"an Ort und Stelle von den nachfolgenden Leichten mit Speer oder Schwert erledigt\" (https://publications.dainst.org/journals/chiron/article/download/935/5319)"
+why = "the dead fall to javelins, with some finished off at close quarters and some drowned; no contact of bodies is recorded; share of the killed"
+role = "held_out"
+
+[[band]]
+pack = "390bc"
+scenario = "lechaeum-mora"
+metric = "sally_count"
+new_metric = true
+label = "counter-charges (sallies) by part of the mora before its break"
+lo = 3
+hi = 8
+source = "Xenophon, Hellenica 4.5.14-16; Konecny 2001 p. 103 n. 97"
+grade = "A"
+quote = "4.5.14 \"the polemarch ordered the first ten year-classes to drive off their assailants\"; 4.5.16 \"the polemarch again ordered the first fifteen year-classes to pursue ... with the horsemen they again undertook a pursuit ... what with striving and suffering in this way again and again\"; Konecny p. 103: \"Das Spiel wiederholte sich noch mehrmals\""
+why = "three named sallies (A) and repeats (καὶ αὖθις; Konecny 2-3 more after the cavalry, D); count per run"
+role = "held_out"
+
+[[band]]
+pack = "390bc"
+scenario = "lechaeum-mora"
+metric = "first_sally_return_killed"
+new_metric = true
+label = "mora killed during the first sally and its return"
+lo = 5
+hi = 20
+source = "Xenophon, Hellenica 4.5.15"
+grade = "A"
+quote = "\"Indeed, at the very first pursuit the peltasts shot down nine or ten of them.\" (κατηκόντιζον ἐννέα ἢ δέκα αὐτῶν) https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0206%3Abook%3D4%3Achapter%3D5%3Asection%3D15"
+why = "9-10 widened to 5-20 for the model's count of killed versus disabled; killed from the first sally's start to the sally's men back in the body"
+role = "held_out"
+
+[[band]]
+pack = "390bc"
+scenario = "lechaeum-mora"
+metric = "sally_catch_share"
+new_metric = true
+label = "share of the mora's sallies that kill or catch any peltast"
+lo = 0.0
+hi = 0.34
+source = "Xenophon, Hellenica 4.5.15-16"
+grade = "A"
+quote = "4.5.15: \"But when they pursued, they caught no one, since they were hoplites pursuing peltasts at the distance of a javelin's cast; for Iphicrates had given orders to the peltasts to retire before the hoplites got near them\""
+why = "none caught in sally 1 (A), the later sallies by implication (D); one success in three allowed"
+role = "held_out"
+
+[[band]]
+pack = "390bc"
+scenario = "lechaeum-mora"
+metric = "sally_chase_m"
+new_metric = true
+label = "mean, over sallies, of the greatest distance a sally's men get from the mora"
+lo = 40
+hi = 300
+source = "Xenophon, Hellenica 4.5.15, 4.4.16; Konecny 2001 p. 101; Gardiner, JHS 27 (1907) 258"
+grade = "D"
+quote = "Konecny p. 101: \"Nach einer Strecke von kaum mehr als 200 Metern ging den Schwerbewaffneten der Schwung aus\"; Gardiner p. 258: \"a javelin which could be thrown only 20 metres by hand could be thrown 80 metres with the amentum\" (Reffye, as cited by Gardiner, not verified; https://archive.org/download/journalofhelleni27sociuoft/journalofhelleni27sociuoft_djvu.txt)"
+why = "pursuit began 'at the distance of a javelin's cast' (tens of metres) and ran out at about 200 m (Konecny's estimate); metres"
+role = "held_out"
+
+[[band]]
+pack = "390bc"
+scenario = "lechaeum-mora"
+metric = "defender_break_s"
+new_metric = true
+label = "time from the first javelin to the mora's break"
+lo = 3600
+hi = 18000
+source = "Konecny 2001 pp. 84, 97, 102-103, 107"
+grade = "D"
+quote = "p. 84: \"in einer mehrstündigen Aktion quer durch die Ebene bis auf einen niedrigen Hügel\"; p. 97: \"war es jetzt Mittag\"; p. 102 n. 93: \"war es jetzt ungefähr zwei Uhr\"; p. 107: \"Das Gefecht, das mehrere Stunden gedauert hatte\""
+why = "Xenophon gives no clock; Konecny's reasoning gives midday to afternoon; 1-5 h; seconds"
+role = "held_out"
+
+[[band]]
+pack = "390bc"
+scenario = "lechaeum-mora"
+metric = "rout_loss_share"
+new_metric = true
+label = "share of the mora's dead killed after the break (flight and sea)"
+lo = 0.3
+hi = 0.7
+source = "Konecny 2001 p. 107 n. 112; Xenophon, Hellenica 4.5.17"
+grade = "D"
+quote = "Konecny p. 107: \"Diese letzte Phase des Gefechts kostete weiteren 100 bis 150 Mann das Leben\"; n. 112: \"Etwa 100 bis 150 Mann hatte die Mora bereits verloren\"; Xenophon: \"in all the battles and in the flight\""
+why = "100-150 of about 250 dead in the flight (Konecny's estimate), widened; tests docs/41 §2 (the model's pursuit is cheap)"
+role = "held_out"
+
+[[band]]
+pack = "390bc"
+scenario = "lechaeum-mora"
+metric = "defender_retreat_m"
+new_metric = true
+label = "net distance the mora's centre moves from the first javelin to its break"
+lo = 1200
+hi = 3000
+source = "Konecny 2001 pp. 92-93, 103 n. 97; Xenophon, Hellenica 4.5.17; computed (SRTM, OSM)"
+grade = "D"
+quote = "Konecny p. 93: \"Im Laufe des Geschehens zog sich die Mora kämpfend quer durch die Ebene auf den Hügel an der Küste (Punkt A) zurück\"; n. 97: \"die knapp 2 km bis zum Hügel\""
+why = "from Konecny's start D (about 37.912, 22.855) to the hill A (about 37.934, 22.861) about 2.4 km, with the start uncertain by 500 m; metres"
+role = "held_out"

@@ -1569,3 +1569,340 @@ mechanisms built today (culmination, contact at a wall) on battles they were not
 next, because it is the best-documented of the six and brings one new role (the observer) that
 docs/42 §15 already prices. §2 waits for the bow; §3 and §4 wait for snow and water in the map
 format, each a general feature that will serve many later battles.
+
+## 8. Lechaeum, 390 BC: Iphicrates' peltasts against the Spartan mora
+
+This dossier was written blind to the model: no runs were made and no panel file or model result was read. A research sub-agent of B4 wrote it on 2026-12-11.
+**The weak point first.** Only one source describes the action, Xenophon (Hell. 4.5.11-17), and he gives **no clock, no
+count of the peltasts or the Athenian hoplites, no distances except the hill's, and one loss figure (about 250
+killed)**. Everything below that is not in his text comes from one careful modern reconstruction: A. Konecny,
+"Κατέκοψεν τὴν μόραν Ἰφικράτης. Das Gefecht bei Lechaion im Frühsommer 390 v. Chr.", *Chiron* 31 (2001)
+79-128. It was read in full, as text from the DAI's open offprint. Konecny made his own map from the
+Greek army's 1:50,000 sheets and walked the ground. His times, phase losses and sally distances are **his estimates**,
+and he says so ("mangels konziser Angaben bei Xenophon muß hier mit diesen groben Schätzungen operiert
+werden", n. 93). They are graded D here, however careful the paper. The source map itself (his Abb. 1) is a page image
+that did not come through as text, so the points he lettered A-D are placed here from his prose and SRTM (±300-600 m).
+
+What was **not reached**: Pritchett, *The Greek State at War* II (1974), and Anderson, *Military Theory and Practice in the
+Age of Xenophon* (1970), are archive.org lending copies only. Best, *Thracian Peltasts* (1969), and Lazenby, *The Spartan Army*
+(1985), were not found as text. Sekunda and Burliga (eds.), *Iphicrates, Peltasts and Lechaeum* (Gdańsk 2014), was not
+reached; it contains Konecny's chapter in English, Sekunda on the mora's composition and Bertosa on peltast equipment, and only the
+BMCR review of it was read. The brief's "Klio 2001" for Konecny is wrong: the paper is in **Chiron** 31. Polyaenus 3.9
+was not reached as text; a CAMWS abstract cites 3.9.22 and 3.9.32 for Iphicrates' combined arms and drill, not for
+this action. No javelin mass, frontal area or launch speed was found from a source.
+
+### 8.1 Why this encounter, and the slice
+
+The simulator has not met **light infantry that will not close**. Javelin-men skirmish against a formed body of heavy
+infantry on the march, retire before every counter-charge, and come back when the chasers turn. The heavy
+infantry cannot reply at range. It loses men on each return from a sally, and its losses come mostly from its unshielded
+right side and from the flanks. It drifts to a hill near the sea and breaks when fresh hoplites advance on it. A cavalry
+detachment rides with the sallies "with an even front with the hoplites" and achieves nothing. The test is **held out** for:
+- J1, javelins: the arced-missile law with a thrown weapon, a shield arc against missiles from the side, and
+  protection per body.
+- N1, culmination: a formed body under missile attrition with no contact. How long it holds, when it falls back,
+  and what breaks it: losses seen, an enemy body approaching, the sea behind.
+- docs/41 §2, rout and pursuit: Konecny's reconstruction puts 100-150 of the ~250 dead in the final flight.
+- Cavalry (docs/22) used badly, as a role.
+
+None of these rules was built on this ground or on this role.
+
+**Slice in space.** The coastal plain west of Lechaeum, from the slope under Corinth's north-west walls to the sea.
+The window is about **3.0 km (E-W) x 3.0 km (N-S)**, centred near **37.922 N, 22.865 E**. It holds:
+- Konecny's start point D, on the fan about 500 m west of Corinth's NW corner (about 37.912, 22.855).
+- The hill A (about 37.934, 22.861).
+- The present shore (about 37.937).
+- The Athenian position C, on the first rib west of the city (about 37.910, 22.862).
+
+Lechaeum harbour (37.932, 22.892) lies about 2.7 km east of A, at the window's edge or just outside it. The 12-13 km
+march back from near Sicyon is outside the slice.
+
+**Slice in time.** From the first javelins to the flight into the sea and to the boats. By Konecny's estimate that is
+about **midday to late afternoon**: "mehrstündig" (p. 84), "mehrere Stunden" (p. 107). Xenophon gives no time.
+
+**Forces in the slice:**
+- The Lacedaemonian mora of about 600 hoplites, with their shield-bearers (hypaspistai).
+- The Spartan cavalry mora, which arrives during the action (strength not given; Konecny: about 100-120 nominal,
+  probably fewer).
+- Iphicrates' peltasts of the mercenary corps at Corinth (number not given; modern estimates 1,200-4,000, Konecny about 1,500).
+- Callias' Athenian hoplites (number not given; Konecny guesses 500-700).
+- Boats from Lechaeum, at the end.
+
+### 8.2 Sources and grades
+
+| Key | Source | Reached? | Grade |
+|---|---|---|---|
+| [XEN] | Xenophon, *Hellenica* 4.5.1-19 (also 2.4.32, 4.2.16, 4.4.14-17, 6.4.17), Greek: Marchant, OCT 1900; English: C. L. Brownson, Loeb 1918. Perseus, e.g. https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0206%3Abook%3D4%3Achapter%3D5%3Asection%3D15 (English; 1999.01.0205 for the Greek) | text, Greek and English, section by section | A for the sequence (a contemporary with access to Spartan officers, Konecny p. 85); B for the numbers ("about") |
+| [PLU] | Plutarch, *Agesilaus* 22, tr. B. Perrin, Loeb 1917 (Perseus "Plut. Ages. 22") | text | C (late, from Xenophon) |
+| [PLU-P] | Plutarch, *Pelopidas* 17.2 (mora size by Ephorus, Callisthenes, Polybius) | text | C |
+| [DIO] | Diodorus 14.91.2, tr. C. H. Oldfather (Perseus "Diod. 14.91") | text | C (no detail) |
+| [NEP] | Nepos, *Iphicrates* 1.3-4, 2.1-3 (Teubner text, Latin, Perseus) | text (Latin) | C |
+| [PAU] | Pausanias 3.10.1, tr. Jones and Ormerod 1918 (Perseus) | text | C (says the Amyclaeans themselves were destroyed; garbled) |
+| [XAN] | Xenophon, *Anabasis* 3.3.7, 3.3.15, tr. Brownson 1922 (Perseus): javelin-men outranged by slingers, chases | text | A (participant), on range only qualitative |
+| [KON] | A. Konecny, "Κατέκοψεν τὴν μόραν Ἰφικράτης. Das Gefecht bei Lechaion im Frühsommer 390 v. Chr.", *Chiron* 31 (2001) 79-128, https://publications.dainst.org/journals/chiron/article/download/935/5319 | text (OCR of the offprint; letter-spacing of the OCR normalised in quotations) | B (careful, peer-reviewed, autopsy of the ground); his reconstructed times, losses by phase and distances D (his own "grobe Schätzungen") |
+| [BMCR] | J. Rzepka, review of Sekunda and Burliga (eds.), *Iphicrates, Peltasts and Lechaeum* (2014), BMCR 2017.02.18, https://bmcr.brynmawr.edu/?p=35598 | text | B (for Sekunda's mora strength, as cited, not verified) |
+| [CAMWS] | Anonymous abstract, "The Spartan Defeat at Lechaeum", CAMWS 2015, https://camws.org/sites/default/files/meeting2015/Abstracts2015/137.Lechaeum.pdf | text | C |
+| [GAR] | E. N. Gardiner, "Throwing the javelin", *JHS* 27 (1907) 249-273, pp. 257-258 (archive.org journalofhelleni27sociuoft, djvu text) | text | B (reports Reffye's and Jüthner's experiments, which are "as cited by Gardiner, not verified") |
+| [MOR] | C. Morhange, P. A. Pirazzoli, N. Evelpidou, N. Marriner, "Late Holocene tectonic uplift and the silting up of Lechaion, the western harbor of ancient Corinth", *Geoarchaeology* 27 (2012) 278-283 | abstract only (via search summary; the PDF at ancientportsantiques.com was not opened) | B (as cited, not verified) |
+| [OSM] | OpenStreetMap via Nominatim and Overpass, retrieved 2026-12-11: inner harbour way 327916155; churches way 541354933 (Ag. Gerasimos) and way 863200241 (Ag. Konstantinos, Lechaio); coastline ways in 37.925-37.950 N, 22.820-22.905 E | data | B for present features |
+| [SRTM] | SRTM 30 m via api.opentopodata.org, retrieved 2026-12-11 | data | B (±5-10 m height; a surface model: buildings and trees included) |
+| [PRI] | Pritchett, *The Greek State at War* II (1974), pp. 117-125 on Iphicrates (cited by KON) | **not reached** (archive.org lending only) | B |
+| [AND] | Anderson, *Military Theory and Practice in the Age of Xenophon* (1970), pp. 120 ff. | **not reached** (lending only) | B |
+| [BES] | Best, *Thracian Peltasts and their Influence on Greek Warfare* (1969), pp. 85 ff. | **not reached** | B |
+| [LAZ] | Lazenby, *The Spartan Army* (1985), pp. 7 ff., 150 | **not reached** | B |
+| [SEK] | Sekunda and Burliga (eds.), *Iphicrates, Peltasts and Lechaeum* (Gdańsk 2014): Konecny pp. 7-48; Sekunda, "The Composition of the Lakedaimonian Mora at Lechaeum", pp. 49-65; Bertosa, "Peltast Equipment and the Battle of Lechaeum", pp. 113-125 | **not reached** (known only from BMCR) | B |
+| [POL] | Polyaenus 3.9 (Iphicrates) | **not reached** (no text found; the CAMWS abstract cites 3.9.22, 3.9.32 on drill and combined arms) | C |
+
+### 8.3 The ground
+
+**Date, clock, light.** Xenophon names the year only through the Isthmian games and the Hyacinthia. Konecny (p. 95, n. 59)
+argues for **June 390 BC**, after the grain campaign of April-May. Trümpy (1997, as cited by KON) has high summer. Some
+moderns put the battle in 391. Xenophon gives no hour.
+
+Konecny's clock is his estimate:
+- The mora left Lechaeum in the morning.
+- Lechaeum to Sicyon, about 18 km, takes "vier bis fünf Stunden" (p. 95).
+- The mora turned back 4-5 km short of Sicyon and had about 12 km to march back (p. 96).
+- The peltasts attacked at about **midday** (p. 97: "wenn die Amyklaier Lechaion am Morgen verlassen hatten, war es
+  jetzt Mittag").
+- About **14:00** after two sallies and the arrival of the cavalry (p. 102, n. 93).
+- The hill was reached in the afternoon (p. 103).
+- The fight lasted several hours, and the mora gathered at Lechaeum "am Abend" (p. 107).
+
+Light is not a limit. On a June day at 37.9 N the sun is up from about 04:40 to 19:20 local apparent time (computed here
+with declination +22.5 deg; ±10 min).
+
+Weather: rain and hail on the evening two days before ("there had been rain and hail towards evening", Hell. 4.5.4,
+Brownson). Konecny (p. 90, n. 46) infers a clear day with good visibility on the day of the battle. That is an inference.
+
+**Points** (WGS84; distances flat-earth, scale 87.8 km per degree of longitude, 111.2 km per degree of latitude).
+
+| Point | lat, lon | How fixed | Likely error |
+|---|---|---|---|
+| Lechaeum, ancient inner harbour (basin centre) | 37.9320, 22.8919 | OSM way 327916155 "Ancient Inner Harbor of Lechaion" | 100 m (the harbour's fortifications, from which Xenophon may have measured, extend some hundreds of metres; KON n. 33 measures to the western fortification after Carpenter and Parsons) |
+| A: the hill "about two stadia from the sea, and from Lechaeum about sixteen or seventeen stadia" | 37.934, 22.858-22.862 (terrace spur at the church of Ag. Gerasimos, OSM way 541354933, 37.9340, 22.8613) | KON p. 87 places it at "eine von Süd nach Nord flach ansteigende ... Erhebung im Gebiet des rezenten Dorfes Lechaion. Die heute von der Dorfkirche eingenommene Erhebung fällt nach Norden hin steil zur Uferterrasse ab", "etwa 3 km westlich des Hafens und 350 m von der Küste". Of the two churches, Ag. Gerasimos fits both distances: 2.70 km from the basin centre and 256 m from the present OSM coastline. Ag. Konstantinos (37.9354, 22.8446), the main church of modern Lechaio, is 4.18 km and 821 m away and does not fit. SRTM: 15-20 m on the spur, falling to 5 m within 100-150 m to the north and to 0 m at 37.937 | 300 m (KON's map not seen; identification by prose and SRTM) |
+| C: Callias' hoplites, "not far from the city" | about 37.910, 22.862 | KON pp. 91-93: the lower flank of the first ridge west of Corinth, about 500 m from the walls, a slope of about 10 % | 500 m |
+| D: first attack on the mora, on the road to Sicyon | about 37.912, 22.855 | KON p. 92: "auf einem sanften Schuttkegel 500 m vor Korinth"; the road ran between the 30 m and 40 m contours (p. 90). SRTM along 37.912: 30-46 m between 22.840 and 22.863 | 500 m |
+| Corinth, the terrace edge under the NW walls | about 37.906-37.908 | SRTM: 45 m at 37.908 rising to 72 m at 37.906 on 22.861 | 200 m |
+| Ancient Sicyon (stadium) | 37.9844, 22.7093 | OSM way 461979106 | 300 m |
+| Acrocorinth | 37.8913, 22.8735 | OSM way 146863144 | 200 m |
+
+**Distances computed:**
+- A to the inner harbour: 2.70 km. Xenophon's 16-17 stades are **2.5-3.1 km** for a stade of 157-185 m; 2.8-3.0 km
+  at 177.6 m.
+- A to the present coast: 256 m. Xenophon's 2 stades are **310-370 m**.
+- D to A: about 2.4 km. KON p. 103, n. 97: "die knapp 2 km bis zum Hügel".
+- Lechaeum to Sicyon: 17.1 km in a straight line; KON says about 18 km by the road.
+- The turning point, "twenty or thirty stadia" from Sicyon, is **3.5-5.5 km** short of it, so the mora marched about
+  12-14 km back before the slice opens.
+
+**Profile** (SRTM along 22.861 E, south to north):
+- 110 m at 37.902, below Corinth.
+- 72 m at 37.906, then 45 m at 37.908: the scarp.
+- 30 m at 37.912.
+- 23 m at 37.915, then a smooth plain of 20 to 12 m down to 37.931.
+- 15 m on the spur at 37.934.
+- 5 m at 37.935-936, then the sea.
+
+East of 22.865 the plain lies below 8 m. The plain is open alluvium today: fields, villages and the Corinth-Patras
+road and rail. In antiquity it was farmland. This campaign's grain had been destroyed (Hell. 4.4.19-4.5.1; KON n. 59)
+and fruit trees were cut later (Hell. 4.5.10).
+
+**Shoreline change.** The Lechaion basin was raised about 1.2 m by co-seismic uplift. Morhange et al. 2012 (MOR, abstract,
+as cited, not verified) date it about 340 BC. A 2018 reply in *Z. f. Geomorphologie* puts it in AD 69-79, and Riddick
+(PhD, McMaster 2021) puts the harbour's decline at the 524 and 551/552 AD earthquakes. All three are as cited by a search
+summary, not read. On every reading the uplift is **after 390 BC**. So the shore in 390 BC lay inland of today's, by an
+amount set by the beach gradient: tens of metres on a steep shingle beach, perhaps 100+ m on a flat one. That is an
+estimate (D); no shoreline reconstruction for 390 BC was found. On a steep beach this moves A's distance to the sea from
+256 m toward Xenophon's 2 stades, and makes the north face of the spur a former sea cliff or shore terrace, which
+KON also describes. The terrace edge in the present SRTM (5-15 m within 100 m) is a usable stand-in.
+
+**What the map must show:**
+- The scarp under Corinth (C on its lower slope).
+- The gentle plain (fall about 1:100 northward).
+- The spur A with its steep north face.
+- The beach and the sea (water: the docs/43 K4 map reader).
+- The road to Sicyon along the 30-40 m contour.
+- Lechaeum's walls to the east, as an exit edge only.
+
+### 8.4 Forces by sub-unit
+
+| Side | Sub-unit | Men (range) | Weapons | Ammunition | State | Source |
+|---|---|---|---|---|---|---|
+| Lacedaemonian ("defender") | hoplite mora | **about 600** (500-600) | dory (2.5 m) and aspis; pilos helmet; mostly no corslet by 390 (KON p. 109: "Thorakes und andere Körperpanzer ... zählten allerdings schon seit einigen Jahrzehnten nicht mehr zur Standardausrüstung") | none | had marched 25-30 km since morning (KON est.); contemptuous of peltasts (Hell. 4.5.12) | XEN 4.5.12 "the hoplites, who were about six hundred in number" (ὡς ἑξακοσίοις); Sekunda "between 500 and 600 men (with nominal 576 rank and files plus some officers)" (BMCR, as cited); Ephorus 500, Callisthenes 700, others 900 (Plut. *Pel.* 17.2) |
+| | of which the youngest 10 year-classes ("τὰ δέκα ἀφ᾽ ἥβης", age 20-29) | **150-200** (KON est.); 25 % of 600 if classes were equal over 40 years of service | as above | | the first sally | KON p. 98, n. 74 |
+| | of which the year-classes 10-14 (the 15-class sally adds these) | **about 100** (KON est.), or the youngest 15 classes as a whole (KON reads "the next five"; the Greek "τὰ πεντεκαίδεκα ἀφ᾽ ἥβης" names the first fifteen) | | | the second sally | XEN 4.5.16; KON p. 100 |
+| | hypaspistai (shield-bearers, servants) | about 1 per hoplite? (KON p. 95: "etwas mehr als 1000 Hypaspisten" for both sides) | none | | carry the wounded to Lechaeum: "these were the only men in the regiment who were really saved" | XEN 4.5.14; KON |
+| | cavalry mora | **unknown**: KON 100-120 nominal, perhaps half present; at Nemea "horsemen of the Lacedaemonians to the number of about seven hundred" for the whole army | horse, spear/javelins (not stated) | | away escorting the Amyclaeans at the start; arrives after the second sally | XEN 4.5.12, 4.5.16, 4.2.16; KON p. 93, n. 50 |
+| Athenian and allied ("attacker") | peltasts of the mercenary corps at Corinth (ξενικὸν ἐν Κορίνθῳ), under Iphicrates | **unknown**: "many peltasts" (4.5.12). Estimates: Sage 1,200; Parke 1,000-1,500; Best "possibly several thousand"; Burckhardt 3,000-4,000 (all as cited by KON n. 52); KON about 1,500, most of it engaged. Iphicrates later took 1,200 to the Hellespont | javelins (1-2 each, KON p. 109; re-used when picked up, p. 100), pelta (wicker), sword or dagger; mostly no helmet | not stated; picked javelins up again (KON est.) | trained and drilled (Nep. *Iph.* 2.1-2); ordered to retire before the hoplites came close (XEN 4.5.15) | XEN; KON pp. 93-94 |
+| | Athenian hoplites under Callias son of Hipponicus | **unknown**: KON 500-700 (one taxis of about 1,000 at mobilisation, younger classes only) | dory, aspis | | formed "not far from the city"; advance at the end | XEN 4.5.13-14, 4.5.17; KON pp. 94-95 |
+| Lacedaemonian | garrison of Lechaeum (allies) in small boats | unknown | | | coast west to opposite the hill | XEN 4.5.11, 4.5.17 |
+
+### 8.5 The sequence with times
+
+The clock is Konecny's estimate (D) throughout; Xenophon has none.
+
+| Time (KON est.) | Event | Source with quotation |
+|---|---|---|
+| morning | The polemarch leaves the allies on the wall and escorts the Amyclaeans "along past the city of the Corinthians" with the hoplite mora and the cavalry mora | XEN 4.5.11 |
+| late morning | At 20-30 stadia from Sicyon the hoplites turn back; the cavalry goes on and is to follow later | XEN 4.5.12: "when they were distant from Sicyon about twenty or thirty stadia, the polemarch with the hoplites, who were about six hundred in number, set out to return to Lechaeum, and ordered the commander of horse to follow after him" |
+| about 12:00 | Callias and Iphicrates see the mora unescorted and attack. Callias forms "not far from the city"; the peltasts attack the column on its unshielded side | XEN 4.5.13: "if they should proceed along the road, they could be attacked with javelins on their unprotected side and destroyed; and if they should undertake to pursue, they with their peltasts, the nimblest of all troops, could easily escape the hoplites." 4.5.14: "Callias formed his hoplites in line of battle not far from the city, while Iphicrates with his peltasts attacked the Lacedaemonian regiment" |
+| | First losses; the wounded are sent to Lechaeum by the shield-bearers | XEN 4.5.14: "when the Lacedaemonians were being attacked with javelins, and several men had been wounded and several others slain, they directed the shield-bearers to take up these wounded men and carry them back to Lechaeum" |
+| | **Sally 1**, the ten youngest year-classes: no one caught; 9-10 killed on the way back | XEN 4.5.14-15: "the polemarch ordered the first ten year-classes to drive off their assailants. But when they pursued, they caught no one, since they were hoplites pursuing peltasts at the distance of a javelin's cast; for Iphicrates had given orders to the peltasts to retire before the hoplites got near them; and further, when the Lacedaemonians were retiring from the pursuit, being scattered because each man had pursued as swiftly as he could, the troops of Iphicrates turned about, and not only did those in front again hurl javelins upon the Lacedaemonians, but also others on the flank, running along to reach their unprotected side. Indeed, at the very first pursuit the peltasts shot down nine or ten of them." (Greek: "ἐξ ἀκοντίου βολῆς", "κατηκόντιζον ἐννέα ἢ δέκα αὐτῶν") |
+| | **Sally 2**, the fifteen youngest year-classes: more killed than in the first | XEN 4.5.16: "the polemarch again ordered the first fifteen year-classes to pursue. But when these fell back, even more of them were shot down than at the first retirement." KON p. 101: "Nach einer Strecke von kaum mehr als 200 Metern ging den Schwerbewaffneten der Schwung aus" (est.) |
+| about 14:00 | The cavalry arrives; **sally 3** with the cavalry, which keeps level with the hoplites | XEN 4.5.16: "now that the best men had already been killed, the horsemen joined them, and with the horsemen they again undertook a pursuit. But when the peltasts turned to flight, at that moment the horsemen managed their attack badly; for they did not chase the enemy until they had killed some of them, but both in the pursuit and in the turning backward kept an even front with the hoplites." KON p. 102, n. 93 (two o'clock, est.) |
+| 14:00 to afternoon | Repeated sallies and losses; the mora moves north a few hundred metres during each sally (KON est.) | XEN 4.5.16: "what with striving and suffering in this way again and again, the Lacedaemonians themselves kept continually becoming fewer and fainter of heart, while their enemies were becoming bolder, and those who attacked them continually more numerous." KON p. 103: "die Mora ging während jedes Gegenangriffs einige hundert Meter nach Norden" |
+| afternoon | The mora gathers on the small hill; boats from Lechaeum row west to lie off it | XEN 4.5.17: "Therefore in desperation they gathered together on a small hill, distant from the sea about two stadia, and from Lechaeum about sixteen or seventeen stadia. And the men in Lechaeum, upon perceiving them, embarked in small boats and coasted along until they came opposite the hill." |
+| later afternoon | The Athenian hoplites advance; the mora breaks. Some run into the sea; a few escape with the cavalry | XEN 4.5.17: "Then the troops, being now desperate, because they were suffering and being slain, while unable to inflict any harm themselves, and, besides this, seeing the Athenian hoplites also coming against them, took to flight. And some of them plunged into the sea, and some few made their escape with the horsemen to Lechaeum. But in all the battles and in the flight about two hundred and fifty of them were killed." |
+| evening / next day | Truce for the dead; Agesilaus hears at the Heraeum | XEN 4.5.7-8 ("the bodies of the dead had been recovered"); KON p. 107 |
+
+### 8.6 The quantities
+
+| Quantity | Value (range) | Source | Quotation | Grade |
+|---|---|---|---|---|
+| Mora hoplites at the start | about 600 (500-600) | XEN 4.5.12; Sekunda via BMCR | "the hoplites, who were about six hundred in number"; "morai numbered between 500 and 600 men (with nominal 576 rank and files plus some officers)" (BMCR, as cited) | A / B |
+| Lacedaemonians killed, whole action | **about 250** | XEN 4.5.17 | "in all the battles and in the flight about two hundred and fifty of them were killed" (περὶ πεντήκοντα καὶ διακοσίους) | A |
+| Killed share of the mora | 0.42 (250/600); 0.38-0.50 with 250 ±10 % on 500-600 | derived | CAMWS: "killing approximately 250 out of 600 hoplites, or about 40%" | A (derived) |
+| Killed on the return from sally 1 | **9-10** | XEN 4.5.15 | "at the very first pursuit the peltasts shot down nine or ten of them" | A |
+| Killed on the return from sally 2 | more than in sally 1 (KON: "vielleicht 15", est.) | XEN 4.5.16; KON p. 101 n. 87 | "even more of them were shot down than at the first retirement" | A (order); D (number) |
+| Sallies | at least 3 named (10 classes; 15 classes; with the cavalry), then "again and again" | XEN 4.5.14-16 | "ποιοῦντες δὲ καὶ πάσχοντες τὰ ὅμοια τούτοις καὶ αὖθις" | A (at least 3); D (KON: "noch mehrmals", 2-3 more after the cavalry, n. 97) |
+| Men in sally 1 | 150-200 (KON est.) | KON p. 98, n. 74 | "Das waren etwa 150 bis 200 Mann" | D |
+| Men in sally 2 | about 100 more (KON's reading) or the first 15 classes (literal) | KON p. 100 | "Etwa 100 Mann machten sich bereit für den erneuten Vorstoß" | D |
+| Peltasts caught by a sally | **0** in sally 1 | XEN 4.5.15 | "they caught no one" (ᾕρουν τε οὐδένα) | A |
+| Lacedaemonian harm to the attackers, whole action | near nil | XEN 4.5.17 | "unable to inflict any harm themselves" | A (qualitative) |
+| Distance a sally chased | within "a javelin's cast" at the start; sally 2 "kaum mehr als 200 Meter" (KON est.) | XEN 4.5.15; 4.4.16; KON p. 101 | 4.4.16: "the peltasts ... did not approach within a javelin's cast of the hoplites; for it had once happened that the younger men among the Lacedaemonians, pursuing even from so great a distance as that, overtook and killed some of them" | A (qualitative); D (200 m) |
+| Javelin range, hand thrown and with the thong (amentum, ἀγκύλη) | 20 m by hand, **80 m with the amentum** (Reffye); 25 to 65 m for an inexperienced thrower (Jüthner) | GAR pp. 257-258 | "In the experiments made by General Reffye for the Emperor Napoleon it was found that a javelin which could be thrown only 20 metres by hand could be thrown 80 metres with the amentum. According to Jüthner an inexperienced thrower increased his throw from 25 to 65 metres. These records are with a light javelin." | B (Gardiner), the figures as cited by him, not verified |
+| Peltasts' range advantage over hoplites | "einige Dutzend Meter" | KON p. 99 | "Ihre Wurfspeere verschafften den Peltasten einen Reichweitenvorteil von einigen Dutzend Metern" | D |
+| Javelins each | 1-2 | KON p. 100, p. 109 (citing Best, Lissarrague) | "Jeder der Leichten hatte zu Beginn des Angriffs einen oder zwei Wurfspeere mit sich geführt" | C/D |
+| Losses before the hill | 100-150 killed (KON est.) | KON p. 107, n. 112 | "Etwa 100 bis 150 Mann hatte die Mora bereits verloren" | D |
+| Losses in the final flight | 100-150 killed (KON est.), so **0.4-0.6 of all the dead** | KON p. 107 | "Diese letzte Phase des Gefechts kostete weiteren 100 bis 150 Mann das Leben" | D |
+| Time from first javelin to the break | "several hours": midday to afternoon (KON est. about 3-5 h) | KON pp. 84, 97, 102-103, 107 | "in einer mehrstündigen Aktion quer durch die Ebene bis auf einen niedrigen Hügel" (p. 84); "Das Gefecht, das mehrere Stunden gedauert hatte" (p. 107) | D |
+| Distance driven, D to the hill | about 2-2.4 km | KON p. 103 n. 97; computed here | "die knapp 2 km bis zum Hügel" | D |
+| Hill to the sea; to Lechaeum | 2 stades (310-370 m); 16-17 stades (2.5-3.1 km) | XEN 4.5.17 | "distant from the sea about two stadia, and from Lechaeum about sixteen or seventeen stadia" | A |
+| Survivors | about 350 alive, about 300 fit (KON est.) | KON p. 107 | "Von den ursprünglich etwa 600 Mann der Einheit waren noch annähernd 350 am Leben" | D |
+
+### 8.7 What is disputed
+
+- **Strength of the mora.** Xenophon: about 600. Sekunda: 500-600 (576 nominal). Ephorus 500, Callisthenes 700, others 900
+  (Plut. *Pel.* 17.2). The killed share is therefore 0.38-0.50.
+- **Peltasts.** Their number is unknown: 1,000 to 4,000 (KON n. 52). Their losses are never stated. Xenophon's
+  "unable to inflict any harm" may be literary, but the sources have no peltast dead at all.
+- **The Athenian hoplites.** Their number is unknown (KON 500-700). Whether they meant to attack or only to come closer is
+  unknown (KON p. 106). They break the mora without, it seems, contact.
+- **The year-classes.** "τὰ δέκα / πεντεκαίδεκα ἀφ᾽ ἥβης" are the 10 or 15 youngest classes (Brownson's note on 2.4.32: "the youngest ten
+  year-classes, each year-class including those who reached military age (I.e., the age of 20) in the same year").
+  Konecny reads the second sally as the next five classes only, about 100 men. The literal reading is the first fifteen,
+  i.e. the young men again plus five more. Their size depends on how many old classes were called up (KON n. 74).
+- **Clock and duration.** Xenophon gives none. Konecny gives midday to afternoon, "several hours", and he notes that the
+  Anabasis rate (25 stades a day under harassment) would give 3-4 h for the last 2 km, "etwas zu hoch gegriffen" (n. 97).
+  The range is 1 to 5 h.
+- **Losses by phase.** Konecny reckons about 35 dead by the cavalry's arrival (n. 87), about 100 at the hill (n. 99), and
+  100-150 in the flight. These are his estimates.
+- **Place of the hill.** Konecny identifies it with the church in the village of Lechaion without coordinates. Here it is
+  placed at Ag. Gerasimos (37.934, 22.861), because that point fits both of Xenophon's distances and the other church does
+  not. ±300 m.
+- **Date.** 390 (Konecny; Xenophon's sequence); 391 in some handbooks. Early summer (June) or high summer.
+- **Shoreline.** It has moved seaward since 390 BC by an unknown amount (uplift of about 1.2 m, of disputed date).
+
+### 8.8 What this encounter tests
+
+- **J1, slow arcing missiles (docs/49).** A held-out test of the javelin, which J1 names as "the law is ready, the data
+  is not". The test needs:
+  - mass, area and Cd for a javelin;
+  - aim by elevation at 20-80 m;
+  - the arrival angle against the aspis, the pilos and an unarmoured trunk;
+  - protection per body, with the aspis's arc of 75 deg covering the left and front but not the right (the "unprotected
+    side", τὰ γυμνά).
+
+  The encounter shows whether javelins at a few dozen metres can kill about 250 shielded men over hours, and whether the
+  dead come mainly from the flanks and right side and from men scattered by a sally. If J1 gives either far fewer or
+  far more than the 9-10 killed in sally 1, that is a finding.
+- **N1, culmination (docs/41 §1; classical `[doctrine.hoplite.close_order.culminate]`).** A formed body attacked by
+  missiles with no enemy body in contact. The test is whether halt-to-fire, fall-back-100 m-at-a-half and the three-repulse
+  retirement do anything sensible when the enemy will not be met. Seen losses 0.26 is a trigger, and the mora took about
+  0.15-0.25 before the hill. "Enemy seen level with or behind the centre within 180 m" would fire constantly against
+  peltasts on the flanks. The break came on seeing a fresh hoplite body advance, at about 40 % dead (KON).
+- **docs/41 §2, rout and pursuit.** The model makes the fight costly and the pursuit cheap. Here, by Konecny's reckoning,
+  **0.4-0.6 of the dead fell in the final flight**, by javelins and by drowning, so this is a held-out test of that inversion.
+- **M1, close-order contact (docs/29).** Barely used: the sources have no clash of bodies. A melee share near zero is
+  itself a test that the contact rules do not invent contact.
+- **Cavalry (docs/22).** A held-out role test: cavalry that keeps level with its infantry instead of pursuing. This needs
+  doctrine, not physics.
+- **I5, attack that stops and renews.** The peltasts' return after each sally is a stop-and-renew cycle, with the side
+  roles reversed.
+- **Wounds and function (docs/42 §5), and the casualty evacuation by the hypaspists** ("the only men in the regiment who
+  were really saved").
+- **Senses.** Not a limit (open plain, daylight).
+
+**What it needs that does not exist:**
+- A thrown javelin in a pack: mass, frontal area, Cd, launch speed with and without the amentum, stop energy against the
+  aspis. No sourced data was reached; Gardiner gives ranges only. Try Bertosa 2014 [SEK] and Pritchett, GSW V (1991), on
+  missiles.
+- A **peltast role and doctrine**: skirmish order, a keep-out distance ("retire before the hoplites got near them"), turn
+  and throw when pursuers turn, and running at the flanks. The classical pack has only the hoplite (docs/29;
+  `data/eras/classical/doctrine/hoplite.toml`, `org/roles.toml`).
+- **A sally by part of a formed body chosen by age class**, the 10 or 15 youngest. The model has no age or year-class on a
+  man; a sally by the front ranks or by a named sub-unit would do.
+- Speed and fatigue in a heavy-armed chase: hoplites "scattered because each man had pursued as swiftly as he could".
+  Per-man speed and W' exist (classical pack `w_prime_kj`).
+- **Casualty evacuation** by non-combatant shield-bearers.
+- A **reinforcement on the map at a time** (the cavalry; the Athenian advance) and **boats** off the shore with the sea as
+  an obstacle and an exit (water: K4).
+- The **mora's unshielded side on the march** (column facing versus threat bearing). The protection arc already does this
+  if the men face along the road.
+
+### 8.9 Proposed bands (pack "390bc", standing on "classical")
+
+**Why classical.** The classical pack already holds the hoplite (dory and aspis), the close-order table with culmination,
+protection per body with the aspis's arc, M1 contact and the J1 switches. What is new is the javelin (weapon data), the
+peltast role and doctrine, Spartan cavalry (docs/22's horse, with a doctrine that keeps level), and the corslet. That
+last is a pack fact: for 390 Konecny says the corslet was no longer standard (p. 109), where the classical pack has 0.6
+coverage for the fifth century, so the 390bc pack should state its own.
+
+Scenario `lechaeum-mora`. Side "attacker" is Iphicrates' peltasts and Callias' hoplites; side "defender" is the mora and,
+from its arrival, the cavalry. It runs from the first javelins (the mora on the road near D, marching east to north-east)
+until the mora is gone from the window (dead, in the sea, or off the east edge). Ranges below follow Xenophon where he
+speaks and widen to Konecny's reasoning where he does not.
+
+| # | Metric | Label | lo | hi | Grade | Source |
+|---|---|---|---|---|---|---|
+| 1 | defender_breaks | the mora breaks before reaching Lechaeum | 0.7 | 1.0 | A | XEN 4.5.17 |
+| 2 | side_count (side defender, what killed) | Lacedaemonian hoplites killed | 200 | 300 | A | XEN 4.5.17 |
+| 3 | side_count (side defender, what killed, share) | killed share of the mora | 0.33 | 0.55 | A/B | XEN 4.5.12, 17; Sekunda via BMCR |
+| 4 | side_count (side attacker, what killed, share) | attackers killed per man (peltasts and Athenians) | 0.0 | 0.02 | A (qual.) / D | XEN 4.5.15, 17 |
+| 5 | melee_share | share of the mora's dead killed in hand-to-hand | 0.0 | 0.3 | D | XEN 4.5.13-17 (javelins throughout); KON pp. 100, 111 (the disabled finished off at close quarters) |
+| 6 | sally_count (new) | sallies (counter-charges by part of the mora) before the break | 3 | 8 | A/D | XEN 4.5.14-16; KON n. 97 |
+| 7 | first_sally_return_killed (new) | mora killed during the first sally and its return | 5 | 20 | A | XEN 4.5.15 ("nine or ten") |
+| 8 | sally_catch_share (new) | share of sallies that kill or catch any peltast | 0.0 | 0.34 | A/D | XEN 4.5.15 ("caught no one"), 4.5.16 |
+| 9 | sally_chase_m (new) | mean greatest distance from the mora reached by a sally's men | 40 | 300 | D | XEN 4.5.15 ("a javelin's cast"); 4.4.16; KON p. 101 (about 200 m); GAR (20-80 m javelin) |
+| 10 | defender_break_s (new; the defender's analogue of attacker_break_s) | time from the first javelin to the mora's break | 3600 | 18000 | D | KON pp. 84, 97, 102-103, 107 ("mehrstündig") |
+| 11 | rout_loss_share (new) | share of the mora's dead killed after the break (the flight, the sea) | 0.3 | 0.7 | D | KON p. 107 (100-150 of 250); XEN 4.5.17 |
+| 12 | defender_retreat_m (new) | net distance the mora's centre moves from the first javelin to the break | 1200 | 3000 | D | KON pp. 92-93, 103 n. 97; computed D to A about 2.4 km |
+
+Notes on the bands:
+- #2 is Xenophon's "about 250" widened by ±20 %, with the dead of the flight and the drowned included.
+- #3 takes 200-300 killed over 500-600 men.
+- #4: Xenophon gives no figure, and his "unable to inflict any harm" (4.5.17) makes a near-zero loss the only reading.
+  The band allows 30 dead in 1,500.
+- #6 counts sally 1, sally 2 and the cavalry sally, then "again and again".
+- #9 runs from the throwing range at the lower end to Konecny's "kaum mehr als 200 Meter", widened.
+- #10 is the most uncertain band. Xenophon gives nothing; Konecny reasons from midday to the afternoon, and the march
+  rate gives 1 to 5 h.
+
+**What a builder may read before building:**
+- the ground of 8.3: the points, the SRTM profile, the road along the 30-40 m contour, the spur A, the shore;
+- the forces of 8.4, with the peltasts and the Athenian hoplites as given ranges: choose a value inside the stated
+  range from the sources (about 1,500 and about 600) and state it before any run;
+- the orders: the mora marches for Lechaeum and its polemarch answers attack with sallies by the youngest men. The
+  peltasts attack the unshielded side and retire before hoplites come near. Callias forms on the slope near C and
+  advances when the mora is on the hill;
+- the cavalry's arrival after the second sally (an event) and the boats' arrival off the hill (an event);
+- the weather (clear, June) and the equipment (8.4; javelins, 1-2 each, re-used);
+- the start: the mora in column on the road near D, the peltasts formed near C.
+
+The builder must not script the sallies' length, the break, the losses or the retreat to the hill.
+
+**Held out:** every band above (#1-#12). The builder may read none of these quantities for tuning: the dead (total, per
+sally, in the flight), the number of sallies, the sally distance, the time to the break, the retreat distance, the
+attackers' losses. Also out of bounds for tuning: Konecny's loss-by-phase reckoning (n. 87, 99, 112) and Xenophon's 4.5.15-17
+figures.
