@@ -241,8 +241,18 @@ def parse_opts(argv):
 
 
 def builtin_packs(o):
-    """rb_data::BUILTIN at the panel's commit (the packs a binary of that source knows)."""
+    """The built-in packs at the panel's commit, in their order: `order` of data/eras/packs.toml
+    (since 3c30a8f, the one place it is kept); before that, rb_data::BUILTIN in crates/data/src/lib.rs."""
+    import tomllib
     rev = "HEAD" if o.get("with") else o["rev"]
+    r = subprocess.run(["git", "-C", REPO, "show", f"{rev}:data/eras/packs.toml"], capture_output=True, text=True)
+    if r.returncode == 0:
+        try:
+            order = tomllib.loads(r.stdout).get("order")
+            if order:
+                return list(order)
+        except tomllib.TOMLDecodeError:
+            pass
     r = subprocess.run(["git", "-C", REPO, "show", f"{rev}:crates/data/src/lib.rs"], capture_output=True, text=True)
     m = re.search(r"pub const BUILTIN: &\[&str\] = &\[([^\]]*)\]", r.stdout)
     return re.findall(r'"([^"]+)"', m.group(1)) if m else PACKS
