@@ -803,3 +803,7 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   identical with today's numbers and then the sourced rows; crew quality as data; going to
   a fire position under fire (`position_first_m`); the elevation corrections. Twelve agents
   in flight: A3, A4, D2, E8, E9, E10, I4, N1, O1, R1, T2, V4.
+- **22:40, the queue** (`af76f21`, the coordinator): a `--vs` reference binary is now
+  copied into the queue's store by content at submit, as `--bin` already was. The reference
+  cache keeps its newest 32 builds, which twelve agents turn over in under two hours; two
+  of P2's fingerprint jobs lost their reference that way while they waited.
