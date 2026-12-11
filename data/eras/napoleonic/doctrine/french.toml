@@ -46,6 +46,16 @@ interval_m = { value = 3.0, unit = "m", grade = "D", source = "interval between 
 fire_m = { value = 150.0, unit = "m", grade = "D", source = "the chain halts and opens aimed fire when an enemy is seen this close: the upper musket fire-at-will range (open_range_m.rifle 100-150 m; Scharnhorst's trials, docs/07 §1.2)" }
 retire_m = { value = 50.0, unit = "m", grade = "D", source = "a chain falls back (a formed company in loose order forms) when an enemy comes on within this range: about the distance a charge covers in the time to load one round (1.3 m/s x 20 s ~ 26 m) twice over; estimate" }
 bound_m = { value = 30.0, unit = "m", grade = "D", source = "one bound back of a retiring chain, cover to cover; estimate" }
-close = 10
+close = 13
 commit_s = { value = 180.0, unit = "s", grade = "D", source = "the commanding officer sends his supports forward when the skirmish fight in front has gone on this long without a lull (the screen held up): the columns followed the skirmishers into the wood (Siborne 1848 ch. X p. 376: 'the skirmishers and supports soon drove the Nassau Battalion'); the skirmish preparation before a column went in lasted minutes (Nosworthy, With Musket, Cannon and Sword, 1996, on the attack in column behind a screen: memory, not read); estimate" }
-commit = 11
+commit = 14
+# The attack sequence (docs/07 §11.9): screen ahead, supports behind it; the supports committed when
+# the screen is held up (commit_s) or has won its fight (the commanding officer sees the enemy in
+# front falter: a waver_frac share of them fall, or they go back); they pass the screen, whose men
+# in their way go aside to their flanks (flank_m), and go in at the pas de charge (charge_pace_m);
+# a position carried (nothing seen or heard in front within fire_m for clear_s), the commanding
+# officer rallies them (rally): halt, fall in, the screen out ahead again, and on to the next line;
+# a position behind a wall no man can climb is not carried: the column goes to cover and fires.
+clear_s = { value = 30.0, unit = "s", grade = "D", source = "the commanding officer judges the position carried when nothing has been seen or heard of the enemy in front for about half a minute (two loading cycles, volley_wait_s 18 s); estimate. That a column which had carried a position halted to rally and re-form before going on: Règlement 1791 (the bataillon re-forms after the charge before any new movement, the charge being only to the point; read in OCR, docs/07 §4.2) and Muir, Tactics and the Experience of Battle in the Age of Napoleon (1998), ch. 5 on the disorder of success (memory, not read)" }
+rally = 15
+flank_m = { value = 10.0, unit = "m", grade = "D", source = "skirmishers in front of an attacking column cleared its front by running to its flanks (or back through intervals) as it came up, and fired from there (Nafziger, Imperial Bayonets, 1996, ch. on the attack column; Duhesme, Essai historique sur l'infanterie légère, 1814: memory, not read); ~15 paces off the column's flank, estimate" }

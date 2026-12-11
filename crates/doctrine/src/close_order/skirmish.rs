@@ -32,6 +32,7 @@
 //! Nothing here runs for a battalion without a screen or a doctrine without a `skirmish` table
 //! (Maida: no light company in its formed bodies).
 use super::{CloseOrder, Formed, Frame, Mode, Volley};
+use rb_core::belief::FriendStatus;
 use rb_core::c2::Task;
 use rb_core::control::{Act, Observation};
 use rb_core::org::{Billet, Formation};
@@ -59,12 +60,22 @@ pub struct Drill {
     /// long without a lull, s; and the word for it.
     pub commit_s: f64,
     pub commit: u8,
+    /// The attack sequence (docs/07 §11.9). A committed company's officer judges the position in
+    /// front carried when no enemy has been seen or heard in front within `fire_m` for
+    /// `clear_s`, and no round has come near; the commanding officer then gives `rally`: the
+    /// supports halt and fall in, the screen goes out again `screen_m` ahead of the head of the
+    /// columns, and the advance goes on to the next line as before.
+    pub clear_s: f64,
+    pub rally: u8,
+    /// On `commit` a skirmisher standing in the way of the columns (within `flank_m` of the
+    /// lateral span of the friends he believes behind him) goes aside, to the nearer flank of it.
+    pub flank_m: f64,
 }
 
 impl Drill {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<Drill> {
         use rb_data::{read, Error};
-        read::only(t, &["screen_m", "interval_m", "fire_m", "retire_m", "bound_m", "close", "commit_s", "commit"], ctx)?;
+        read::only(t, &["screen_m", "interval_m", "fire_m", "retire_m", "bound_m", "close", "commit_s", "commit", "clear_s", "rally", "flank_m"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let d = Drill {
@@ -72,6 +83,9 @@ impl Drill {
             close: u8::try_from(read::int(t, "close", ctx)?).map_err(|_| Error(format!("{ctx}.close: too large")))?,
             commit_s: f("commit_s")?,
             commit: u8::try_from(read::int(t, "commit", ctx)?).map_err(|_| Error(format!("{ctx}.commit: too large")))?,
+            clear_s: f("clear_s")?,
+            rally: u8::try_from(read::int(t, "rally", ctx)?).map_err(|_| Error(format!("{ctx}.rally: too large")))?,
+            flank_m: f("flank_m")?,
         };
         if d.interval_m <= 0.0 { return Err(Error(format!("{ctx}.interval_m must be positive"))) }
         Ok(d)
@@ -133,12 +147,20 @@ pub struct State {
     engaged_since: Time,
     was_engaged: bool,
     pub committed: bool,
+    /// The attack sequence (docs/07 §11.9): when the supports were committed, and the last time
+    /// an enemy was believed in front within `fire_m` (seen, or heard firing).
+    commit_at: Time,
+    foe_at: Time,
+    /// A skirmisher: his lateral step aside out of the columns' way (on `commit`), m to the left
+    /// of his place; and whether the chain is going out again ahead of the columns (`rally`).
+    aside: f64,
+    lead: bool,
     /// Time of his last skirmish step (NaN before the first).
     last_t: Time,
 }
 
 impl Default for State {
-    fn default() -> State { State { init: false, goal0: None, extended: false, spot: None, contact_at: -1e9, front_fire_at: -1e9, supporting: false, engaged_since: -1e9, was_engaged: false, committed: false, last_t: f64::NAN } }
+    fn default() -> State { State { init: false, goal0: None, extended: false, spot: None, contact_at: -1e9, front_fire_at: -1e9, supporting: false, engaged_since: -1e9, was_engaged: false, committed: false, commit_at: -1e9, foe_at: -1e9, aside: 0.0, lead: false, last_t: f64::NAN } }
 }
 
 impl Formed {
@@ -179,7 +201,22 @@ impl Formed {
         let t = obs.t;
         let (due, keep): (Vec<_>, Vec<_>) = self.pending.iter().partition(|x| x.1 <= t);
         self.pending = keep;
-        for (w, _) in due { Self::skirmish_word(w, &co, &d, &mut fr, goal0); }
+        for (w, _) in due {
+            if w == d.commit { self.step_aside(obs, &fr, off, &d); continue }
+            if w == d.rally {
+                // The position carried: back to his place in the chain, which goes out again
+                // ahead of the columns (at the quick step, until its captain halts it).
+                self.sk.aside = 0.0;
+                self.sk.spot = None;
+                self.sk.lead = true;
+                fr.speed = 0.0;
+                fr.goal = Some(fr.s);
+                continue;
+            }
+            if w == co.words.halt { self.sk.lead = false; }
+            Self::skirmish_word(w, &co, &d, &mut fr, goal0);
+            if w == co.words.forward && self.sk.lead { fr.speed = co.quick_m_s; }
+        }
         // The captain's decisions.
         if obs.billet.is_leader && !me.speaking_until.is_some_and(|u| u > obs.t) {
             let anchor = fr.anchor0 + V2::from_angle(fr.facing) * fr.s;
@@ -188,7 +225,19 @@ impl Formed {
             if near.is_finite() { self.seen_range.push((obs.t, near)); }
             let contact = near <= d.fire_m || obs.t - self.last_fire < 10.0;
             if contact { self.sk.contact_at = obs.t; }
-            let word = if near < d.retire_m && self.closing_measured().is_some_and(|c| c > 0.3) && fr.speed >= 0.0 {
+            // Going out again ahead of the columns after a rally: forward until the chain is
+            // `screen_m` ahead of the head of the columns as he believes it, then halt.
+            let head = if self.sk.lead { Self::column_head(obs, &fr) } else { None };
+            if self.sk.lead && head.is_none() { self.sk.lead = false; }
+            let word = if let Some(h) = head.filter(|_| !contact) {
+                if fr.speed > 0.0 && fr.s >= h + d.screen_m {
+                    self.reason = "skirmishers: halt (out ahead of the columns)";
+                    Some(co.words.halt)
+                } else if fr.speed == 0.0 && fr.s < h + d.screen_m - 5.0 {
+                    self.reason = "skirmishers: forward (out ahead of the columns)";
+                    Some(co.words.forward)
+                } else { None }
+            } else if near < d.retire_m && self.closing_measured().is_some_and(|c| c > 0.3) && fr.speed >= 0.0 {
                 self.reason = "skirmishers: close (fall back)";
                 Some(d.close)
             } else if contact && fr.speed > 0.0 {
@@ -200,7 +249,9 @@ impl Formed {
             } else { None };
             if let Some(w) = word {
                 acts.push(self.say(w, obs));
+                if w == co.words.halt { self.sk.lead = false; }
                 Self::skirmish_word(w, &co, &d, &mut fr, goal0);
+                if w == co.words.forward && self.sk.lead { fr.speed = co.quick_m_s; }
             }
         }
         // The frame moves at its step, forward or back.
@@ -213,7 +264,7 @@ impl Formed {
         }
         self.frame = Some(fr);
         let fwd = V2::from_angle(fr.facing);
-        let slot = fr.anchor0 + fwd * fr.s + off.rotate(fr.facing);
+        let slot = fr.anchor0 + fwd * fr.s + off.rotate(fr.facing) + fwd.perp() * self.sk.aside;
         if fr.speed != 0.0 {
             // On the move: to his place in the chain, upright.
             self.sk.spot = None;
@@ -315,22 +366,142 @@ impl Formed {
         let Some(d) = self.drill().cloned() else { return false };
         if obs.billet.formation != Formation::Column || self.charged || self.sk.committed || obs.billet.subordinates.is_empty() { return false }
         self.hear_front(obs, fr);
-        if !self.sk.supporting || !self.sk.was_engaged || obs.t - self.sk.engaged_since < d.commit_s { return false }
+        if !self.sk.supporting || !self.sk.was_engaged { return false }
+        let won = self.screen_won(obs, &d);
+        if obs.t - self.sk.engaged_since < d.commit_s && !won { return false }
         acts.push(self.say(d.commit, obs));
-        self.on_commit(acts);
-        self.reason = "commits the supports (the screen is held up)";
+        self.on_commit(obs.t, acts);
+        self.reason = if won { "commits the supports (the screen has won its fight)" } else { "commits the supports (the screen is held up)" };
         true
     }
 
     /// The word `commit` acted on (an officer of a support, or his commanding officer): in his
     /// ranks again and forward to the briefed goal, no longer a support.
-    pub(super) fn on_commit(&mut self, acts: &mut Vec<Act>) {
+    pub(super) fn on_commit(&mut self, t: Time, acts: &mut Vec<Act>) {
         self.sk.committed = true;
+        self.sk.commit_at = t;
         self.sk.supporting = false;
         self.fall_in(acts);
         let co = self.co().clone();
         let g = self.sk.goal0.flatten();
         if let Some(f) = self.frame.as_mut() { f.speed = co.ordinary_m_s; f.goal = g; }
+    }
+
+    /// The head of the columns as a skirmisher believes it: the farthest forward, along his
+    /// frame, of the men of his battalion outside his own company seen in the last minute and
+    /// not down (m along the frame from its start); None if he knows of none.
+    fn column_head(obs: &Observation, fr: &Frame) -> Option<f64> {
+        let fwd = V2::from_angle(fr.facing);
+        let mine = &obs.billet.unit_members;
+        obs.belief.friends.iter()
+            .filter(|f| obs.t - f.at < 60.0 && !matches!(f.status, FriendStatus::Down | FriendStatus::Wounded) && !mine.contains(&f.who))
+            .map(|f| (f.pos - fr.anchor0).dot(fwd))
+            .fold(None, |a: Option<f64>, x| Some(a.map_or(x, |a| a.max(x))))
+    }
+
+    /// On `commit`: a skirmisher in the way of the columns coming up behind him goes aside to
+    /// the nearer flank of them. The columns are the men of his battalion outside his company he
+    /// believes behind him (within 150 m, seen in the last minute), grouped where they stand
+    /// apart by more than `2 flank_m` across the front; he is in the way of a group when his
+    /// place lies within `flank_m` of its span, and goes to `flank_m` beyond its nearer edge
+    /// (the men nearer its middle farther out: the chain doubles on the flanks of the column).
+    fn step_aside(&mut self, obs: &Observation, fr: &Frame, off: V2, d: &Drill) {
+        let fwd = V2::from_angle(fr.facing);
+        let left = fwd.perp();
+        let anchor = fr.anchor0 + fwd * fr.s;
+        let me_l = off.y;
+        let mine = &obs.billet.unit_members;
+        let mut lat: Vec<f64> = obs.belief.friends.iter()
+            .filter(|f| obs.t - f.at < 60.0 && !matches!(f.status, FriendStatus::Down | FriendStatus::Wounded) && !mine.contains(&f.who))
+            .filter(|f| { let a = (f.pos - anchor).dot(fwd); (-150.0..=5.0).contains(&a) })
+            .map(|f| (f.pos - anchor).dot(left))
+            .collect();
+        lat.sort_by(f64::total_cmp);
+        self.sk.aside = 0.0;
+        self.sk.spot = None;
+        let mut i = 0;
+        while i < lat.len() {
+            let mut j = i;
+            while j + 1 < lat.len() && lat[j + 1] - lat[j] <= 2.0 * d.flank_m { j += 1; }
+            let (lo, hi) = (lat[i] - d.flank_m, lat[j] + d.flank_m);
+            if me_l > lo && me_l < hi {
+                let mid = 0.5 * (lat[i] + lat[j]);
+                let to = if me_l < mid { lo - 0.5 * (me_l - lo) } else { hi + 0.5 * (hi - me_l) };
+                self.sk.aside = to - me_l;
+                return;
+            }
+            i = j + 1;
+        }
+    }
+
+    /// The commanding officer after the supports went in: when no enemy has been seen or heard
+    /// in front of him within `fire_m` for `clear_s`, nor a round come near him, the position is
+    /// carried: he gives `rally` (halt, fall in; the screen goes out ahead again). True when he
+    /// gave the word.
+    pub(super) fn rally(&mut self, obs: &Observation, acts: &mut Vec<Act>) -> bool {
+        let Some(d) = self.drill().cloned() else { return false };
+        if obs.billet.formation != Formation::Column || obs.billet.subordinates.is_empty() { return false }
+        let me = obs.me;
+        let facing = self.frame.map_or(me.facing, |f| f.facing);
+        for c in &obs.belief.contacts {
+            if c.down || c.side == Some(me.side) || !c.pos.dist_le(me.pos, d.fire_m) { continue }
+            if rb_core::geom::angle_diff((c.pos - me.pos).angle(), facing).abs() > 1.22 { continue }
+            self.sk.foe_at = self.sk.foe_at.max(c.last_seen.max(c.last_fired));
+        }
+        if !self.sk.committed || obs.t - self.sk.commit_at < d.clear_s || obs.t - self.sk.foe_at < d.clear_s || obs.t - self.last_fire < d.clear_s { return false }
+        acts.push(self.say(d.rally, obs));
+        self.on_rally(acts);
+        self.reason = "rally: the position is carried";
+        true
+    }
+
+    /// The word `rally` acted on (an officer, or the commanding officer): halt and fall in,
+    /// holding the company as a support again (it goes on when the screen's fight goes quiet).
+    pub(super) fn on_rally(&mut self, acts: &mut Vec<Act>) {
+        self.sk.committed = false;
+        self.sk.supporting = true;
+        self.sk.was_engaged = false;
+        self.sk.engaged_since = -1e9;
+        self.fall_in(acts);
+        if matches!(self.mode, Mode::Charge { .. }) { self.mode = Mode::Ranks; }
+        if let Some(f) = self.frame.as_mut() { f.speed = 0.0; f.goal = Some(f.s); }
+    }
+
+    /// When the supports were committed (`commit_at`), as each man heard it.
+    pub(super) fn note_commit(&mut self, t: Time) { self.sk.commit_at = t; }
+
+    /// An officer of a committed company whose nearest enemy in front (within the drill's
+    /// `fire_m`) stands behind a wall no man can climb (`barred`), with cover within `cover_m` of
+    /// the head of his company: the position cannot be carried by the bayonet; he gives `cover`
+    /// (out of the ranks to the cover, firing from it). True when he gave the word.
+    pub(super) fn cannot_carry(&mut self, obs: &Observation, fr: &Frame, anchor: V2, front: &[(V2, f64, bool)], acts: &mut Vec<Act>) -> bool {
+        let Some(d) = self.drill() else { return false };
+        let co = self.co();
+        if !self.sk.committed || fr.speed <= 0.0 || co.cover_m <= 0.0 { return false }
+        let Some(foe) = front.iter().filter(|x| x.1 <= d.fire_m).min_by(|a, b| a.1.total_cmp(&b.1)).map(|x| x.0) else { return false };
+        if !super::barred(obs.map, anchor, foe) { return false }
+        if !obs.map.cover_near(anchor, foe, co.cover_m).is_some_and(|c| c.dist(anchor) <= co.cover_m) { return false }
+        let w = co.words.cover;
+        acts.push(self.say(w, obs));
+        self.go_loose(obs, acts);
+        self.reason = "the wall cannot be carried: to cover, fire";
+        true
+    }
+
+    /// The commanding officer's judgement that the screen has won its fight: of the enemy he
+    /// believes in front within `fire_m + screen_m`, the share he has seen fall is at least the
+    /// drill's `waver_frac`, or the nearest is going back (over 0.3 m/s).
+    fn screen_won(&self, obs: &Observation, d: &Drill) -> bool {
+        let me = obs.me;
+        let facing = self.frame.map_or(me.facing, |f| f.facing);
+        let (mut up, mut down) = (0usize, 0usize);
+        for c in &obs.belief.contacts {
+            if !c.side.is_some_and(|s| s != me.side) || !c.pos.dist_le(me.pos, d.fire_m + d.screen_m) { continue }
+            if rb_core::geom::angle_diff((c.pos - me.pos).angle(), facing).abs() > 1.22 { continue }
+            if c.down { down += 1 } else if obs.t - c.last_seen < 15.0 { up += 1 }
+        }
+        let falls = down > 0 && down as f64 >= self.co().waver_frac * (up + down) as f64;
+        falls || self.closing_measured().is_some_and(|c| c < -0.3)
     }
 
     /// A formed company in loose order with an enemy coming on within the skirmish drill's

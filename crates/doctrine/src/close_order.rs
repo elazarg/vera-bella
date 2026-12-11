@@ -142,6 +142,16 @@ impl CloseOrder {
             square: if t.get("square").is_some() { Some(SquareDrill::from_table(read::table(t, "square", ctx)?, &format!("{ctx}.square"))?) } else { None },
         };
         if co.file_m <= 0.0 || co.rank_m <= 0.0 { return Err(Error(format!("{ctx}: file_m and rank_m must be positive"))) }
+        // Every word of command a distinct code: a child doctrine inherits its parent's tables
+        // key by key, so a skirmish word could otherwise be heard as an inherited square word
+        // (the French `commit` was the British square's `line` until docs/07 §11.9).
+        let w = &co.words;
+        let mut codes = vec![("make_ready", w.make_ready), ("present", w.present), ("fire", w.fire), ("charge", w.charge), ("halt", w.halt), ("forward", w.forward), ("fire_at_will", w.fire_at_will), ("cover", w.cover), ("form", w.form)];
+        if let Some(d) = &co.skirmish { codes.extend([("skirmish.close", d.close), ("skirmish.commit", d.commit), ("skirmish.rally", d.rally)]); }
+        if let Some(d) = &co.square { codes.extend([("square.square", d.square), ("square.rally", d.rally), ("square.line", d.line)]); }
+        for (i, a) in codes.iter().enumerate() {
+            if let Some(b) = codes[..i].iter().find(|b| b.1 == a.1) { return Err(Error(format!("{ctx}: the words {} and {} have the same code {}", b.0, a.0, a.1))) }
+        }
         Ok(co)
     }
 
@@ -184,6 +194,23 @@ fn is_closer(r: Billet) -> bool { matches!(r, Billet::SquadLeader | Billet::Plat
 
 /// A man in loose order fires at an enemy he saw this recently, where he saw him, s.
 const LOOSE_MARK_S: f64 = 90.0;
+/// ... and at fire heard in front of him this recently, s (the smoke of a volley hangs ~10 s).
+const HEARD_MARK_S: f64 = 10.0;
+
+/// Does a friend he believes up stand between `a` and `b` (within 4 m of the line, nearer than
+/// `b`)? Then fire heard from `b` may be his.
+fn friend_between(obs: &Observation, a: V2, b: V2) -> bool {
+    let d = b - a;
+    let l = d.len();
+    if l < 1.0 { return true }
+    let u = d * (1.0 / l);
+    obs.belief.friends.iter().any(|f| {
+        if matches!(f.status, FriendStatus::Down | FriendStatus::Wounded) { return false }
+        let r = f.pos - a;
+        let along = r.dot(u);
+        along > 2.0 && along < l + 5.0 && r.cross(u).abs() < 4.0
+    })
+}
 
 /// What a man of a formed body is doing.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -357,7 +384,8 @@ impl Formed {
             else if c == co.words.halt { self.mode = Mode::Ranks; if let Some(f) = self.frame.as_mut() { f.speed = 0.0; f.goal = Some(f.s); } }
             else if c == co.words.cover && co.cover_m > 0.0 { self.go_loose(obs, acts); }
             else if c == co.words.form { self.fall_in(acts); }
-            else if self.drill().is_some_and(|d| d.commit == c) && obs.billet.formation == Formation::Column { self.on_commit(acts); }
+            else if self.drill().is_some_and(|d| d.commit == c) && obs.billet.formation == Formation::Column { self.on_commit(obs.t, acts); }
+            else if self.drill().is_some_and(|d| d.rally == c) && obs.billet.formation == Formation::Column { self.on_rally(acts); }
             if !me.speaking_until.is_some_and(|u| u > obs.t) && !acts.iter().any(|a| matches!(a, Act::Say { .. })) { acts.push(self.say(c, obs)); self.reason = "repeats the word"; }
         }
         if acts.iter().any(|a| matches!(a, Act::Say { .. })) || me.speaking_until.is_some_and(|u| u > obs.t) { return }
@@ -379,8 +407,10 @@ impl Formed {
         let commanded = obs.billet.superior.is_some() && obs.billet.subordinates.is_empty()
             && (obs.t - self.superior_word_at < 2.0 * co.volley_wait_s || near > 0.6 * co.first_volley_m);
         if self.square_command(obs, fr, anchor, commanded, acts) { return }
-        // The commanding officer commits his supports when the screen is held up (`skirmish`).
+        // The commanding officer commits his supports when the screen is held up or has won its
+        // fight, and rallies them when the position in front is carried (`skirmish`).
         if self.commit(obs, fr, acts) { return }
+        if self.rally(obs, acts) { return }
         match self.mode {
             Mode::Charge { from_s } => {
                 // Halt when the pursuit has gone its distance or nothing stands in front.
@@ -405,6 +435,9 @@ impl Formed {
             }
             Mode::Ranks => {}
         }
+        // A committed column whose enemy stands behind a wall it cannot climb: to cover and fire
+        // (`skirmish`; Siborne's French at the hedge before the garden wall).
+        if self.cannot_carry(obs, fr, anchor, &front, acts) { return }
         // Take cover (docs/07 §11 gap 2): men falling round him to a fire he cannot close with,
         // and cover within reach of the head of his company: out of the ranks to it. His own
         // judgement, before a superior's words (the captain's eye).
@@ -584,8 +617,15 @@ impl Controller for Formed {
                 // Committed: in the ranks again and forward with the column.
                 self.fall_in(&mut acts);
                 self.sk.committed = true;
+                self.note_commit(obs.t);
                 fr.speed = co.ordinary_m_s;
                 fr.goal = self.goal0(&fr);
+            } else if self.drill().is_some_and(|d| d.rally == w) && obs.billet.formation == Formation::Column {
+                // Rallied on the position carried: halt and fall in, a support again.
+                self.on_rally(&mut acts);
+                self.mode = Mode::Ranks;
+                fr.speed = 0.0;
+                fr.goal = Some(fr.s);
             } else if w == co.words.present || w == co.words.fire || w == co.words.make_ready {
                 self.pending_fire(w, obs, &fr, rank, &mut acts);
             }
@@ -766,8 +806,13 @@ impl Formed {
             else if me.loaded > 0 {
                 // His mark: the nearest enemy in front, seen in the last LOOSE_MARK_S (fired at
                 // where he was seen when out of sight).
+                // Fire heard in front whose side he cannot tell (the smoke and flashes of a line
+                // in a wood) is the enemy's when no friend he knows of stands between (docs/07
+                // §11.9: the screen fired at the smoke of the Nassauers' volleys).
+                let enemy = |c: &Contact| c.side.is_some_and(|s| s != me.side)
+                    || (c.side.is_none() && obs.t - c.last_fired < HEARD_MARK_S && !friend_between(obs, me.pos, c.pos));
                 let mark = obs.belief.contacts.iter()
-                    .filter(|c| c.side.is_some_and(|s| s != me.side) && !c.down && obs.t - c.last_seen < LOOSE_MARK_S && c.pos.dist_le(me.pos, range))
+                    .filter(|c| enemy(c) && !c.down && obs.t - c.last_seen < LOOSE_MARK_S && c.pos.dist_le(me.pos, range))
                     .filter(|c| rb_core::geom::angle_diff((c.pos - me.pos).angle(), fr.facing).abs() < 1.22)
                     .min_by(|a, b| (!a.visible, a.pos.dist(me.pos)).partial_cmp(&(!b.visible, b.pos.dist(me.pos))).unwrap_or(std::cmp::Ordering::Equal))
                     .map(|c| if c.visible { AimPoint::Contact(c.key) } else { AimPoint::Area(c.pos) });
