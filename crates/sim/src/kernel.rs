@@ -9,6 +9,7 @@ use crate::stats::Stats;
 mod barrel;
 mod musket;
 mod bodyspace;
+mod protection;
 pub mod cavalry;
 mod walls;
 mod hulls;
@@ -239,6 +240,11 @@ pub struct Sim {
 /// The thrust distance of the close-order drill before reach was the weapon's (`MELEE_REACH`
 /// off), m.
 pub const CLOSE_REACH_M: f64 = 2.0;
+/// With `MELEE_REACH` on, a thrust passes over the shoulder of one friend in its line, not two
+/// (docs/29 §9.3: the second rank of spears or bayonets reaches past the first, the third does
+/// not); a friend is in the line when he stands within `THRUST_LINE_M` of it.
+pub const THRUST_PAST: u32 = 1;
+pub const THRUST_LINE_M: f64 = 0.3;
 
 /// Movement speed by pace on level open ground for an unloaded man, m/s.
 /// Walk: quick time 120 steps/min × 76 cm; Quick: double time 180 × 91 cm (FM 22-5 cadences; grade A
@@ -259,7 +265,9 @@ pub fn pandolf_w(m: f64, l: f64, v: f64, grade_pct: f64, eta: f64) -> f64 {
 }
 
 impl Sim {
-    pub fn new(w: World, models: Models, controllers: Vec<Box<dyn Controller>>) -> Sim {
+    pub fn new(mut w: World, models: Models, controllers: Vec<Box<dyn Controller>>) -> Sim {
+        // What the men of the pack wear (docs/29 §9.4; nothing without a [protection] table).
+        protection::equip(&mut w);
         let n = w.persons.len();
         assert_eq!(controllers.len(), n, "one controller per person");
         let leaders = (0..w.units.len()).map(|u| w.unit_leader(UnitId(u as u32))).collect();
@@ -1621,7 +1629,8 @@ impl Views<'_> {
             speaking_until: self.speaking[id.0 as usize].map(|s| s.1).filter(|&u| u > self.w.t + 1e-9),
             second: p.kit.second.as_ref().map(|ws| self.w.catalogue.weapon(ws.ty).class), second_rounds: p.kit.second.as_ref().map_or(0, |ws| ws.loaded + ws.spare),
             weapon_range_m: p.kit.weapon.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()),
-            reach_m: if rb_senses::params::MELEE_REACH.v() >= 0.5 { p.kit.weapon.as_ref().and_then(|ws| self.w.catalogue.weapon(ws.ty).extra.bayonet).map_or(0.0, |b| b.reach_m.v()) } else { CLOSE_REACH_M }, second_range_m: p.kit.second.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()),
+            reach_m: if rb_senses::params::MELEE_REACH.v() >= 0.5 { p.kit.weapon.as_ref().and_then(|ws| self.w.catalogue.weapon(ws.ty).extra.bayonet).map_or(0.0, |b| b.reach_m.v()) } else { CLOSE_REACH_M },
+            thrust_past: if rb_senses::params::MELEE_REACH.v() >= 0.5 { THRUST_PAST } else { u32::MAX }, second_range_m: p.kit.second.as_ref().map_or(0.0, |ws| self.w.catalogue.weapon(ws.ty).battle_zero_m.v()),
             radio: p.kit.radio, mount: if self.w.riders.is_empty() { None } else { cavalry::mount_view(self.w, id) }, eng: engineering::view(self.w, id) }
     }
 

@@ -686,7 +686,7 @@ impl Controller for Formed {
         // In the charge: thrust at an enemy within reach, close with one just beyond.
         if let Mode::Charge { .. } = self.mode {
             if let Some((c, d)) = Self::front(obs, me.pos, me.facing).filter(|x| x.0.visible).min_by(|a, b| a.1.total_cmp(&b.1)) {
-                if d < me.reach_m && matches!(me.busy, Busy::Free) { self.reason = "thrusts"; acts.push(Act::Strike { at: c.key }); return acts }
+                if d < me.reach_m && reaches_past(obs, c.pos) && matches!(me.busy, Busy::Free) { self.reason = "thrusts"; acts.push(Act::Strike { at: c.key }); return acts }
                 if d < 8.0 { self.reason = "closes with the bayonet"; acts.push(Act::March { to: c.pos, speed: co.charge_m_s }); return acts }
             }
         }
@@ -694,7 +694,7 @@ impl Controller for Formed {
         // attacked in the ranks defends himself).
         if self.role == Billet::Rifleman {
             if let Some((c, d)) = Self::front(obs, me.pos, fr.facing).filter(|x| x.0.visible).min_by(|a, b| a.1.total_cmp(&b.1)) {
-                if d < me.reach_m && matches!(me.busy, Busy::Free) { self.reason = "thrusts"; acts.push(Act::Strike { at: c.key }); return acts }
+                if d < me.reach_m && reaches_past(obs, c.pos) && matches!(me.busy, Busy::Free) { self.reason = "thrusts"; acts.push(Act::Strike { at: c.key }); return acts }
             }
         }
 
@@ -765,6 +765,21 @@ impl Formed {
         }
         None
     }
+}
+
+/// Can his thrust reach `to` past the friends he believes stand in its line (`SelfView::thrust_past`:
+/// over the shoulder of the man in front, not through two men)? A friend is in the line within
+/// 0.3 m of it (the kernel's `THRUST_LINE_M`).
+pub(crate) fn reaches_past(obs: &Observation, to: V2) -> bool {
+    let me = obs.me;
+    if me.thrust_past == u32::MAX { return true }
+    let d = to - me.pos;
+    let l = d.len();
+    if l < 1e-9 { return true }
+    let u = d * (1.0 / l);
+    let n = obs.belief.friends.iter().filter(|f| f.who != me.id && !matches!(f.status, FriendStatus::Down) && obs.t - f.at <= 5.0)
+        .filter(|f| { let r = f.pos - me.pos; let a = r.dot(u); a > 0.1 && a < l - 0.1 && r.cross(u).abs() < 0.3 }).count() as u32;
+    n <= me.thrust_past
 }
 
 /// Is the way from `a` to `b` clear for a man `half` m wide each side (no wall he cannot climb

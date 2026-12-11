@@ -27,6 +27,9 @@ pub struct LineLog {
     /// Bayonet thrusts made, and men wounded by them, by side.
     pub strikes: [u64; 2],
     pub strike_wounds: [u64; 2],
+    /// Thrusts that landed and were stopped by what the man struck wears (docs/29 §9.4), by
+    /// the striker's side.
+    pub strikes_stopped: [u64; 2],
     /// Misfires by side.
     pub misfires: [u64; 2],
     /// Cavalry (docs/22), by the side that did it: men knocked over by horses, balls that struck

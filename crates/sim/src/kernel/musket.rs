@@ -139,6 +139,18 @@ impl Sim {
         self.close.cadence[who.0 as usize] = if ok { dest.map(|d| (d, speed.max(0.0))) } else { None };
     }
 
+    /// Friends standing in the line of a thrust from `from` to `to` (within `THRUST_LINE_M` of it,
+    /// between the two).
+    fn friends_in_line(&self, who: PersonId, side: rb_core::Side, from: V2, to: V2) -> u32 {
+        let d = to - from;
+        let l = d.len();
+        if l < 1e-9 { return 0 }
+        let u = d * (1.0 / l);
+        self.w.persons.iter().filter(|f| f.id != who && f.side == side && f.can_act() && !f.is_casualty() && f.posture != Posture::Prone)
+            .filter(|f| { let r = f.pos - from; let a = r.dot(u); a > 0.1 && a < l - 0.1 && r.cross(u).abs() < super::THRUST_LINE_M })
+            .count() as u32
+    }
+
     /// `Act::Strike`: a bayonet thrust at a seen contact within reach. Arbitration checks the
     /// weapon, nerve, reach (truth, as `Treat` checks reach) and the time since his last
     /// thrust; the effects draw is the striker's skill against the target's guard.
@@ -159,6 +171,10 @@ impl Sim {
         if q.side == p.side || q.body.dead || q.out_of_action { return self.refuse(who, "nothing to strike") }
         let range = q.pos.dist(p.pos);
         if range > b.reach_m.v() { return self.refuse(who, "out of reach") }
+        if rb_senses::params::MELEE_REACH.v() >= 0.5 {
+            let (from, to, side) = (p.pos, q.pos, p.side);
+            if self.friends_in_line(who, side, from, to) > super::THRUST_PAST { return self.refuse(who, "friends in the way") }
+        }
         self.close.fit(self.w.persons.len());
         if t < self.close.last_strike[who.0 as usize] + b.interval_s.v() { return self.refuse(who, "recovering from a thrust") }
         // His guard: a man standing to face the thrust, steady, with a weapon to parry, has the
@@ -175,10 +191,18 @@ impl Sim {
         self.w.person_mut(who).facing = face;
         self.w.person_mut(who).last_shot_t = t;
         let mut rng = self.rng(&[tag::BALLISTICS, 0x5B, who.0 as u64, self.w.tick]);
-        if rng.chance(pw) {
+        // What he wears takes the thrust (a shield, a corslet, a helmet: docs/29 §9.4); a blow
+        // stopped by it is felt as a very near miss.
+        let landed = rng.chance(pw);
+        let wounds = if landed {
             let u = rng.f64();
             let region = Region::ALL[THRUST_REGION_CUM.iter().position(|&c| u < c).unwrap_or(8)];
-            let hit = Hit { shooter: who, victim, region, mechanism: Mechanism::Blade, energy_j: b.energy_j.v(), velocity: 0.0, range_m: range };
+            let from = self.w.person(who).pos;
+            rb_effects::body::through_cover(self.w.person(victim), region, Mechanism::Blade, b.energy_j.v(), from, &mut rng).map(|e| (region, e))
+        } else { None };
+        if landed && wounds.is_none() { self.stats.line.strikes_stopped[side.0.min(1) as usize] += 1; }
+        if let Some((region, energy_j)) = wounds {
+            let hit = Hit { shooter: who, victim, region, mechanism: Mechanism::Blade, energy_j, velocity: 0.0, range_m: range };
             self.loose_dirty = true;
             self.stats.line.strike_wounds[side.0.min(1) as usize] += 1;
             self.w.log.push(Event::Hit { t, shooter: who, victim, region, energy_j: hit.energy_j, range_m: range });

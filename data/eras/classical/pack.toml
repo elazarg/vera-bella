@@ -54,3 +54,49 @@ w_prime_kj = { mean = 66.0, sd = 14.0, min = 33.0, max = 108.0, unit = "kJ", gra
 mass_kg = { mean = 63.0, sd = 6.0, min = 47.0, max = 85.0, unit = "kg", grade = "D", source = "as trained" }
 vo2max = { mean = 49.0, sd = 5.0, min = 35.0, max = 63.0, unit = "ml/kg/min", grade = "D", source = "as trained (estimate)" }
 w_prime_kj = { mean = 70.0, sd = 14.0, min = 35.0, max = 112.0, unit = "kJ", grade = "D", source = "as trained" }
+
+# What a hoplite wears (docs/29 §9.4; rb-sim kernel `protection`, rb-effects
+# `body::through_cover`): each item covers body regions within an arc about his facing, meets
+# that share of the blows and missiles reaching them, and takes its energy out of a blade and
+# of a missile (a blow of energy E lands with E x U(0.5, 1.5); it wounds only past what the
+# item stops). Sources cited from memory (grade D): Jarva 1995 (Archaiologia on Archaic Greek
+# armour: bronze plate 0.5-1.5 mm); Schwartz 2009 (Reinstating the Hoplite, ch. 2-3: the
+# panoply, the aspis); Krentz 2010 (The Battle of Marathon: a lighter panoply, fewer bronze
+# corslets in the fifth century, linen and composite ones common); Blyth 1977 (PhD thesis,
+# the effectiveness of Greek armour against arrows: bronze of ~1 mm stops most arrows, linen
+# of ~1 cm many; energies here are estimates from that conclusion, not his figures). A thrust
+# is ~100 J in this pack (weapons.toml), a bronze-faced wooden shield is not pierced by it.
+[protection.aspis]
+regions = ["thorax", "abdomen", "pelvis", "arm_l"]
+coverage = { value = 0.85, unit = "1", grade = "D", source = "the aspis, ~0.9 m across, covers him from chin to knee and his left arm from the front; blows find the rim, over and under (Schwartz 2009, memory; estimate)" }
+arc_deg = { value = 75.0, unit = "deg", grade = "D", source = "held before the left side and the front; from his right, past 75 deg, it does not cover (Thucydides 5.71, the drift to the right to shelter the unshielded side; memory)" }
+stop_blade_j = { value = 300.0, unit = "J", grade = "D", source = "2 cm of wood faced with ~0.5 mm bronze: a spear thrust (~100 J) sticks or glances, does not pass (Schwartz 2009, memory; estimate)" }
+stop_missile_j = { value = 300.0, unit = "J", grade = "D", source = "arrows and javelins stuck in shields (Herodotus, Thucydides passim; Blyth 1977, memory): estimate" }
+
+[protection.aspis_lower]
+regions = ["leg_l", "leg_r"]
+coverage = { value = 0.35, unit = "1", grade = "D", source = "the lower rim reaches the knee: about a third of the blows at the legs from the front meet it (estimate)" }
+arc_deg = { value = 75.0, unit = "deg", grade = "D", source = "as the aspis" }
+stop_blade_j = { value = 300.0, unit = "J", grade = "D", source = "as the aspis" }
+stop_missile_j = { value = 300.0, unit = "J", grade = "D", source = "as the aspis" }
+
+[protection.corslet]
+regions = ["thorax", "abdomen"]
+coverage = { value = 0.6, unit = "1", grade = "D", source = "bronze bell or muscle cuirass, or linen/composite: covers chest and belly all round; worn by perhaps two in three hoplites of the fifth century (Krentz 2010 fewer, Hanson 1989 more; memory): coverage 0.9 of the trunk x 2/3 of the men" }
+arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "all round" }
+stop_blade_j = { value = 70.0, unit = "J", grade = "D", source = "~1 mm bronze or ~1 cm linen: a thrust of ~100 J squarely placed gets through, a glancing one does not (Jarva 1995; Blyth 1977 on arrows; memory; estimate)" }
+stop_missile_j = { value = 60.0, unit = "J", grade = "D", source = "Blyth 1977 (memory): ~1 mm bronze stopped most arrows; estimate" }
+
+[protection.helmet]
+regions = ["head"]
+coverage = { value = 0.8, unit = "1", grade = "D", source = "Corinthian helmet covering all but the eyes and mouth, or the lighter pilos of the later fifth century (Jarva 1995; Schwartz 2009; memory): estimate" }
+arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "all round" }
+stop_blade_j = { value = 80.0, unit = "J", grade = "D", source = "~1 mm hammered bronze (Jarva 1995, memory): estimate" }
+stop_missile_j = { value = 60.0, unit = "J", grade = "D", source = "as the corslet" }
+
+[protection.greaves]
+regions = ["leg_l", "leg_r"]
+coverage = { value = 0.4, unit = "1", grade = "D", source = "bronze greaves cover the shin and knee: about half the leg, worn by most (Jarva 1995; memory): estimate" }
+arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "the front and sides of the shin; estimate" }
+stop_blade_j = { value = 60.0, unit = "J", grade = "D", source = "thin bronze sprung over the shin (memory): estimate" }
+stop_missile_j = { value = 50.0, unit = "J", grade = "D", source = "estimate" }

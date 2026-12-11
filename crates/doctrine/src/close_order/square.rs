@@ -265,7 +265,7 @@ impl Formed {
         if self.role != Billet::Rifleman || gap > 1.5 { return acts }
         // The bayonet at a man within reach; fire at will at the enemy before his face.
         if let Some((c, dist)) = Self::front(obs, me.pos, facing).filter(|x| x.0.visible).min_by(|a, b| a.1.total_cmp(&b.1)) {
-            if dist < me.reach_m && matches!(me.busy, Busy::Free) { self.reason = "thrusts"; acts.push(Act::Strike { at: c.key }); return acts }
+            if dist < me.reach_m && super::reaches_past(obs, c.pos) && matches!(me.busy, Busy::Free) { self.reason = "thrusts"; acts.push(Act::Strike { at: c.key }); return acts }
         }
         if !matches!(me.busy, Busy::Free) { return acts }
         if me.stoppage { acts.push(Act::ClearStoppage); return acts }

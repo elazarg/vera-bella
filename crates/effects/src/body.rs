@@ -268,11 +268,37 @@ impl RegionalBody {
     }
 }
 
+/// The energy that reaches the body through what covers the region struck (docs/29 §9.4,
+/// `Body::cover`), or None when the blow or missile is stopped. `from`: where it came from.
+/// With nothing worn this is `energy_j` and draws nothing from `rng`.
+pub fn through_cover(p: &rb_core::person::Person, region: Region, mechanism: Mechanism, energy_j: f64, from: rb_core::V2, rng: &mut Rng) -> Option<f64> {
+    if p.body.cover.is_empty() { return Some(energy_j) }
+    let bit = 1u16 << Region::ALL.iter().position(|r| *r == region).unwrap_or(0);
+    let bearing = (from - p.pos).angle();
+    let off = rb_core::geom::angle_diff(bearing, p.facing).abs();
+    let mut e = energy_j;
+    for c in &p.body.cover {
+        if c.regions & bit == 0 || off > c.arc_rad || !rng.chance(c.coverage) { continue }
+        let stop = match mechanism { Mechanism::Blade | Mechanism::Blunt => c.stop_blade_j, _ => c.stop_missile_j };
+        let blow = e * (0.5 + rng.f64());
+        if blow <= stop { return None }
+        e = blow - stop;
+    }
+    Some(e)
+}
+
 impl BodyModel for RegionalBody {
     fn apply_hit(&self, w: &mut World, hit: &Hit, rng: &mut Rng) {
         let Some(p) = w.persons.get(hit.victim.0 as usize) else { return };
         if p.body.dead { return }
-        let ais = self.severity(hit.region, hit.mechanism, hit.energy_j, rng);
+        // What he wears (docs/29 §9.4): a missile stopped by it does not wound. (A thrust is
+        // weighed in the kernel's strike, before the hit is counted.)
+        let mut energy_j = hit.energy_j;
+        if !p.body.cover.is_empty() && !matches!(hit.mechanism, Mechanism::Blade) {
+            let from = w.persons.get(hit.shooter.0 as usize).map_or(p.pos, |s| s.pos);
+            match through_cover(p, hit.region, hit.mechanism, hit.energy_j, from, rng) { Some(e) => energy_j = e, None => return }
+        }
+        let ais = self.severity(hit.region, hit.mechanism, energy_j, rng);
         self.inflict(w, hit, ais, rng);
     }
 

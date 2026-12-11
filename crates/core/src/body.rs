@@ -92,11 +92,32 @@ pub struct Body {
     pub died_at: Option<Time>,
     /// Hearing threshold shift from gunfire, dB (temporary deafness).
     pub hearing_shift_db: f64,
+    /// What he wears or carries that covers parts of him (a shield, a cuirass, a helmet,
+    /// greaves; docs/29 §9.4). Empty: nothing between a blow or a missile and the body (every
+    /// pack before docs/29 §9.4).
+    pub cover: Vec<Cover>,
 }
 impl Default for Body {
     fn default() -> Self {
-        Body { blood_volume_ml: 5000.0, blood_ml: 5000.0, wounds: vec![], capacities: Capacities::default(), consciousness: Consciousness::Alert, dead: false, died_at: None, hearing_shift_db: 0.0 }
+        Body { blood_volume_ml: 5000.0, blood_ml: 5000.0, wounds: vec![], capacities: Capacities::default(), consciousness: Consciousness::Alert, dead: false, died_at: None, hearing_shift_db: 0.0, cover: vec![] }
     }
+}
+
+/// An item of protection (docs/29 §9.4; a pack's `[protection.<item>]`): the regions it covers,
+/// the share of the blows or missiles reaching those regions within its arc that meet it, the
+/// arc (half-angle about his facing, rad; pi: all round), and the energy it takes out of a
+/// blade (thrust or cut) and of a missile (bullet, fragment), J. A blow of energy E meets it
+/// with E x u, u uniform in [0.5, 1.5] (how square it lands); it goes through when that is
+/// more than the item stops, and wounds with the rest.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Cover {
+    pub name: &'static str,
+    /// Bit i set: `Region::ALL[i]` covered.
+    pub regions: u16,
+    pub coverage: f64,
+    pub arc_rad: f64,
+    pub stop_blade_j: f64,
+    pub stop_missile_j: f64,
 }
 impl Body {
     pub fn blood_loss_fraction(&self) -> f64 { 1.0 - self.blood_ml / self.blood_volume_ml }

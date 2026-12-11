@@ -72,6 +72,9 @@ pub struct SelfView {
     /// How far his thrust reaches from where he stands to the man he strikes, m (his weapon's
     /// `Strike::reach_m`, with `MELEE_REACH` on; else the close-order drill's 2.0 m).
     pub reach_m: f64,
+    /// How many friends in the line of his thrust it can pass (over the shoulder of the man in
+    /// front: 1, with `MELEE_REACH` on; else no limit, u32::MAX).
+    pub thrust_past: u32,
     pub second_range_m: f64,
     /// The net of the radio set he carries, if any.
     pub radio: Option<crate::c2::Net>,
