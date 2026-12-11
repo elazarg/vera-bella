@@ -4,6 +4,8 @@
     python3 -I tools/site TERRAIN.toml profile X0,Y0 X1,Y1 [--eye 2.5] [--step 15] [--png P]
     python3 -I tools/site TERRAIN.toml sees X,Y --toward BEARING [--fan 60] [--from 200] [--to 3000] [--eye 2.5] [--target 1.5] [--png P]
     python3 -I tools/site TERRAIN.toml crest X0,Y0 X1,Y1 [X2,Y2 ...] --toward BEARING [--every 100] [--band 300] [--keep 0.85] [--at X,Y ...] [--png P]
+    python3 -I tools/site TERRAIN.toml sees-line X,Y --to A,B [C,D ...] [--eye 2.5] [--target 1.5] [--every 10] [--png P]
+    python3 -I tools/site TERRAIN.toml covered-route A_X,A_Y B_X,B_Y --from-enemy X,Y [X,Y ...] [--cost 10] [--range 2000] [--png P]
     python3 -I tools/site TERRAIN.toml dead-ground X,Y --facing BEARING [--max 450] [--target 3.0] [--png P]
     python3 -I tools/site locate NAME [--osm EXTRACT.osm ...] [--terrain T.toml] [--near LAT,LON --within KM] [--save X.osm]
     python3 -I tools/site locate LAT,LON --terrain T.toml        (or X,Y --map: the other way)
@@ -36,6 +38,18 @@ Subcommands:
                points or more the guide is that polyline (trace the ridge roughly) and the offsets
                are smoothed by a running median of five stations instead of the quadratic: a bent
                ridge no longer drags the straight guide's stations off it.
+  sees-line    does a place see a line of positions (a base of fire's target line, an enemy
+               position, a road): each point along the line (polyline) tested, the share seen at
+               --eye, and the least eye height that sees each point (0.5-30 m): the eye needed to
+               see half, 90 % and all of it (a man prone 0.5, kneeling 1.0, standing 1.6, a
+               tank commander 2.5, an upper window 5, a church tower 15-25).
+  covered-route  the least-exposed way from A to B: the enemy's eyes (--from-enemy, --eye 2 m,
+               seeing to --range) mark each node of a route grid in view of a man --target m
+               tall (1.7); a shortest path (16 directions) where a metre in view costs --cost
+               metres and a metre of grade G costs 1 + --slope G (steps over --max-grade not
+               taken). Prints the straight line's and the route's metres in view and the longest
+               stretch in view, and the waypoints as a `via` list. Ground only: woods, hedges and
+               buildings hide nothing here (add them by hand; rb's own sight counts them).
   dead-ground  the first place straight behind a point (opposite --facing) that no eye ahead
                can see: eyes 2.5 m up at 500-2,100 m out on bearings within +-40 deg, the
                target --target m up; tested every 10 m from 30 m to --max. The same rule as the
@@ -543,6 +557,193 @@ def cmd_crest(g, a):
             cv.dot(cx + ux * st[k][3], cy + uy * st[k][3], (255, 255, 255), 2)
             cv.dot(*final[k], (255, 220, 0), 3)
         cv.save(a.png)
+
+
+# ---------------------------------------------------------------------------------------------
+# sees-line and covered-route
+
+
+def eye_needed(g, x, y, px, py, target, top=30.0):
+    """The least eye height (0.5 m steps up to top) at (x, y) that sees (px, py) + target; None if none."""
+    if g.sees(x, y, 0.5, px, py, target):
+        return 0.5
+    lo, hi = 0.5, top
+    if not g.sees(x, y, hi, px, py, target):
+        return None
+    while hi - lo > 0.25:
+        mid = (lo + hi) / 2
+        if g.sees(x, y, mid, px, py, target):
+            hi = mid
+        else:
+            lo = mid
+    return math.ceil(hi * 2) / 2
+
+
+def cmd_sees_line(g, a):
+    x, y = a.p
+    pl = Polyline(a.to)
+    step = a.every or max(g.cell / 2, 5.0)
+    n = max(1, math.ceil(pl.L / step)) if pl.L > 0 else 0
+    samples = [pl.at(pl.L * k / n) if n else a.to[0] for k in range(n + 1)]
+    rows = []
+    for (px, py) in samples:
+        if not g.inside(px, py):
+            continue
+        need = eye_needed(g, x, y, px, py, a.target)
+        rows.append((px, py, math.hypot(px - x, py - y), need))
+    if not rows:
+        sys.exit("site: the line is off the elevation file")
+    seen = sum(1 for r in rows if r[3] is not None and r[3] <= a.eye)
+    print(f"from ({x:g}, {y:g}), ground {g.z(x, y):.1f} m, eye {a.eye:g} m; the line {' -> '.join(f'({u:g}, {v:g})' for u, v in a.to)} "
+          f"({pl.L:.0f} m, {len(rows)} points every {step:g} m), target {a.target:g} m up")
+    print(f"seen at eye {a.eye:g} m: {seen} of {len(rows)} points ({seen / len(rows) * 100:.0f} %)")
+    needs = sorted(r[3] if r[3] is not None else 1e9 for r in rows)
+    for share in (0.5, 0.9, 1.0):
+        v = needs[min(len(needs) - 1, math.ceil(share * len(needs)) - 1)]
+        print(f"  eye needed to see {share * 100:3.0f} % of the line: " + (f"{v:g} m" if v < 1e9 else "over 30 m"))
+    # stretches of the line seen / unseen at --eye
+    print(f"{'along m':>8} {'x':>7} {'y':>7} {'range':>6} {'z m':>6} {'eye needed':>10}")
+    k = max(1, len(rows) // 30)
+    for i, (px, py, r, need) in enumerate(rows):
+        if i % k == 0 or i == len(rows) - 1:
+            mark = "" if need is not None and need <= a.eye else "  hidden"
+            print(f"{i * step:8.0f} {px:7.0f} {py:7.0f} {r:6.0f} {g.z(px, py):6.1f} {('%g m' % need) if need is not None else '>30 m':>10}{mark}")
+    if a.png:
+        cv = Canvas(g)
+        for px, py, r, need in rows:
+            cv.dot(px, py, (40, 200, 60) if need is not None and need <= a.eye else (220, 40, 40), 2)
+        cv.dot(x, y, (255, 255, 0), 4)
+        cv.save(a.png)
+
+
+def cmd_covered_route(g, a):
+    (x0, y0), (x1, y1) = a.p0, a.p1
+    step = a.step or max(g.cell, 10.0)
+    L = math.hypot(x1 - x0, y1 - y0)
+    m = a.margin if a.margin is not None else max(300.0, 0.4 * L)
+    bx0, bx1 = max(g.ox, min(x0, x1) - m), min(g.ox + g.w, max(x0, x1) + m)
+    by0, by1 = max(g.oy, min(y0, y1) - m), min(g.oy + g.d, max(y0, y1) + m)
+    ni, nj = int((bx1 - bx0) / step) + 1, int((by1 - by0) / step) + 1
+    if ni * nj > 120000:
+        sys.exit(f"site: {ni} x {nj} route nodes: give a coarser --step or a smaller --margin")
+    X = lambda i: bx0 + i * step
+    Y = lambda j: by0 + j * step
+    enemies = a.from_enemy
+    print(f"covered route ({x0:g}, {y0:g}) -> ({x1:g}, {y1:g}), {L:.0f} m straight; grid {ni} x {nj} at {step:g} m; "
+          f"enemy eyes {a.eye:g} m up at {', '.join(f'({u:g}, {v:g})' for u, v in enemies)} (seeing to {a.range:g} m); "
+          f"a man {a.target:g} m tall; a metre in view costs {a.cost:g} m")
+    exp = bytearray(ni * nj)
+    for j in range(nj):
+        for i in range(ni):
+            px, py = X(i), Y(j)
+            for ex, ey in enemies:
+                if math.hypot(px - ex, py - ey) <= a.range and g.sees(ex, ey, a.eye, px, py, a.target):
+                    exp[j * ni + i] = 1
+                    break
+    zs = [g.z(X(i), Y(j)) for j in range(nj) for i in range(ni)]
+    import heapq
+    def node(x, y):
+        return min(ni - 1, max(0, round((x - bx0) / step))), min(nj - 1, max(0, round((y - by0) / step)))
+    s, t = node(x0, y0), node(x1, y1)
+    INF = float("inf")
+    dist = [INF] * (ni * nj)
+    prev = [-1] * (ni * nj)
+    dist[s[1] * ni + s[0]] = 0.0
+    pq = [(0.0, s[1] * ni + s[0])]
+    nb = [(di, dj, math.hypot(di, dj) * step) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
+    nb += [(di, dj, math.hypot(di, dj) * step) for di, dj in ((1, 2), (2, 1), (-1, 2), (-2, 1), (1, -2), (2, -1), (-1, -2), (-2, -1))]
+    goal = t[1] * ni + t[0]
+    while pq:
+        d, k = heapq.heappop(pq)
+        if d > dist[k]:
+            continue
+        if k == goal:
+            break
+        i, j = k % ni, k // ni
+        for di, dj, ln in nb:
+            u, v = i + di, j + dj
+            if not (0 <= u < ni and 0 <= v < nj):
+                continue
+            q = v * ni + u
+            grade = abs(zs[q] - zs[k]) / ln
+            if grade > a.max_grade:
+                continue
+            w = ln * (1 + a.slope * grade) * (1 + (a.cost - 1) * (exp[k] + exp[q]) / 2)
+            if d + w < dist[q]:
+                dist[q] = d + w
+                prev[q] = k
+                heapq.heappush(pq, (d + w, q))
+    if dist[goal] == INF:
+        sys.exit("site: no route within the box (raise --max-grade or --margin)")
+    path = []
+    k = goal
+    while k != -1:
+        path.append(k)
+        k = prev[k]
+    path.reverse()
+    pts = [(X(k % ni), Y(k // ni)) for k in path]
+
+    def exposure(points, flags=None):
+        tot = seen = run = longest = 0.0
+        for p, q in zip(points, points[1:]):
+            ln = math.dist(p, q)
+            nseg = max(1, math.ceil(ln / (step / 2)))
+            for k in range(nseg):
+                mx, my = p[0] + (q[0] - p[0]) * (k + 0.5) / nseg, p[1] + (q[1] - p[1]) * (k + 0.5) / nseg
+                e = any(math.hypot(mx - ex, my - ey) <= a.range and g.sees(ex, ey, a.eye, mx, my, a.target) for ex, ey in enemies)
+                tot += ln / nseg
+                if e:
+                    seen += ln / nseg
+                    run += ln / nseg
+                    longest = max(longest, run)
+                else:
+                    run = 0.0
+        return tot, seen, longest
+
+    simple = simplify_pts(pts, step * 0.75)
+    tot, seen, longest = exposure(pts)
+    st_tot, st_seen, st_long = exposure([(x0, y0), (x1, y1)])
+    print(f"straight line: {st_tot:.0f} m, {st_seen:.0f} m in view ({st_seen / st_tot * 100:.0f} %), longest stretch in view {st_long:.0f} m")
+    print(f"route:         {tot:.0f} m, {seen:.0f} m in view ({seen / tot * 100 if tot else 0:.0f} %), longest stretch in view {longest:.0f} m; "
+          f"climb {sum(max(0.0, g.z(*q) - g.z(*p)) for p, q in zip(pts, pts[1:])):.0f} m")
+    print("waypoints (simplified; paste as a plan task's via, or as move orders):")
+    print("via = [" + ", ".join(f"[{p[0]:.0f}, {p[1]:.0f}]" for p in simple[1:-1]) + "]")
+    if a.png:
+        cv = Canvas(g)
+        for j in range(nj):
+            for i in range(ni):
+                if exp[j * ni + i]:
+                    cv.tint(X(i), Y(j), (220, 40, 40), 0.35)
+        for p, q in zip(pts, pts[1:]):
+            cv.line(p[0], p[1], q[0], q[1], (255, 255, 0))
+        cv.line(x0, y0, x1, y1, (255, 255, 255))
+        for ex, ey in enemies:
+            cv.dot(ex, ey, (255, 0, 0), 4)
+        cv.dot(x0, y0, (60, 60, 255), 4)
+        cv.dot(x1, y1, (60, 60, 255), 4)
+        cv.save(a.png)
+
+
+def simplify_pts(pts, tol):
+    if len(pts) < 3:
+        return pts
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        i, j = stack.pop()
+        (ax, ay), (bx, by) = pts[i], pts[j]
+        L = math.hypot(bx - ax, by - ay)
+        best, bk = -1.0, -1
+        for k in range(i + 1, j):
+            px, py = pts[k]
+            dd = abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / L if L > 0 else math.hypot(px - ax, py - ay)
+            if dd > best:
+                best, bk = dd, k
+        if best > tol:
+            keep[bk] = True
+            stack += [(i, bk), (bk, j)]
+    return [p for p, k in zip(pts, keep) if k]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1184,6 +1385,27 @@ def main():
         if len(a.pts) < 2:
             sp.error("the guide needs two points or more")
         cmd = cmd_crest
+    elif sub == "sees-line":
+        sp = argparse.ArgumentParser(prog="site TERRAIN sees-line", parents=[common])
+        sp.add_argument("p", type=pt)
+        sp.add_argument("--to", type=pt, nargs="+", required=True, metavar="X,Y", help="the line of positions: two points or a polyline")
+        sp.add_argument("--every", type=float, help="spacing of the points tested along the line, m (default half a cell, at least 5)")
+        a = sp.parse_args(rest)
+        cmd = cmd_sees_line
+    elif sub == "covered-route":
+        sp = argparse.ArgumentParser(prog="site TERRAIN covered-route", parents=[common])
+        sp.add_argument("p0", type=pt)
+        sp.add_argument("p1", type=pt)
+        sp.add_argument("--from-enemy", type=pt, nargs="+", required=True, metavar="X,Y", help="the enemy's eyes (positions)")
+        sp.add_argument("--range", type=float, default=2000.0, help="the enemy sees to this range, m")
+        sp.add_argument("--cost", type=float, default=10.0, help="a metre in view costs this many metres out of view")
+        sp.add_argument("--slope", type=float, default=3.0, help="a metre at grade G costs 1 + slope * G")
+        sp.add_argument("--max-grade", type=float, default=0.6, help="steeper steps are not taken")
+        sp.add_argument("--step", type=float, help="route grid spacing, m (default the elevation's cell, at least 10)")
+        sp.add_argument("--margin", type=float, help="the search box: the two ends' box plus this, m (default 40 %% of the distance, at least 300)")
+        sp.set_defaults(eye=2.0, target=1.7)
+        a = sp.parse_args(rest)
+        cmd = cmd_covered_route
     elif sub == "dead-ground":
         sp = argparse.ArgumentParser(prog="site TERRAIN dead-ground", parents=[common])
         sp.add_argument("p", type=pt)
@@ -1196,7 +1418,7 @@ def main():
     else:
         ap.error(f"unknown subcommand {sub!r}: profile, sees, crest, dead-ground, or `site carry`")
     g = Ground(a0.terrain)
-    for p in [getattr(a, n, None) for n in ("p", "p0", "p1")] + list(getattr(a, "pts", [])):
+    for p in [getattr(a, n, None) for n in ("p", "p0", "p1")] + list(getattr(a, "pts", [])) + list(getattr(a, "from_enemy", [])):
         if p and not g.inside(*p):
             sys.exit(f"site: {p[0]:g},{p[1]:g} is off the elevation file (x {g.ox:g}..{g.ox + g.w:g}, y {g.oy:g}..{g.oy + g.d:g})")
     cmd(g, a)
