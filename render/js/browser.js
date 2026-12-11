@@ -11,7 +11,7 @@ import { openReplay } from './loading.js';
 // Reads a gallery manifest written by `rb gallery` (render/SCHEMA.md, "Gallery manifest"):
 // ?gallery=URL, default gallery/index.json next to this page. Without one the browser stays
 // hidden and the viewer works on a single replay (?replay=, Open…, drop) as before.
-const GAL = { entries: [], cur: -1, open: false, era: localStorage.getItem('rb.gal.era') || 'all', q: '', shut: new Set(JSON.parse(localStorage.getItem('rb.gal.shelf') || '["train"]')), order: [] };
+const GAL = { entries: [], cur: -1, open: false, era: localStorage.getItem('rb.gal.era') || 'all', q: '', shelf: localStorage.getItem('rb.gal.tab') || 'all', order: [], cards: [], peek: -1 };
 // Shelves, in order. Worked out here from the manifest's own fields (section, subtitle, era), so
 // manifests need no new key: a scenario whose place/date line carries a year is a real battle even
 // when its section says `battle` (Singling, Kommerscheidt). `sub` is the sub-heading under a shelf:
@@ -99,56 +99,88 @@ function runsOf(i) {
   const e = GAL.entries[i]; if (!e) return [];
   return GAL.entries.map((x, j) => [x, j]).filter(([x]) => x.scenario === e.scenario && (x.variant || '') === (e.variant || '')).sort(([a], [b]) => (a.seed ?? 0) - (b.seed ?? 0)).map(([, j]) => j);
 }
+// The list: one compact row per scenario (and variant), its runs as outcome dots; everything
+// else about it (place, description, each run's losses) is in the peek pane beside the list, for
+// the row under the pointer or the keyboard. Shelves are tabs, eras chips; both filter. Rows are
+// grouped under sticky sub-headings (the era for battles, the scenario's group for the rest).
+function cardsShown() {
+  const q = GAL.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = GAL.entries.map((e, i) => [e, i]).filter(([e]) => (GAL.era === 'all' || e.era === GAL.era) && q.every(w => e.hay.includes(w)));
+  const out = [];
+  for (const [shelf] of SHELVES) {
+    if (GAL.shelf !== 'all' && GAL.shelf !== shelf) continue;
+    const dated = shelf === 'real' || shelf === 'typical';
+    const inSec = shown.filter(([e]) => e.shelf === shelf).sort(([a], [b]) => dated ? a.when - b.when : 0);
+    const cards = new Map();
+    for (const [e, i] of inSec) {
+      const key = e.scenario + '|' + (e.variant || '');
+      if (!cards.has(key)) cards.set(key, { e, shelf, runs: [] });
+      cards.get(key).runs.push([e, i]);
+    }
+    const list = [...cards.values()];
+    for (const sb of [...new Set(list.map(c => c.e.sub))]) for (const c of list.filter(c => c.e.sub === sb)) {
+      c.runs.sort(([a], [b]) => (a.seed ?? 0) - (b.seed ?? 0)); out.push(c);
+    }
+  }
+  return { shown, cards: out };
+}
 function renderGallery() {
   describeCurrent();
   if (!GAL.entries.length) return;
   document.querySelectorAll('#galEras button').forEach(b => b.classList.toggle('on', b.dataset.era === GAL.era));
-  const q = GAL.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = GAL.entries.map((e, i) => [e, i]).filter(([e]) => (GAL.era === 'all' || e.era === GAL.era) && q.every(w => e.hay.includes(w)));
+  const { shown, cards } = cardsShown();
+  // shelf tabs with their counts under the era and search filters
+  const nShelf = k => new Set(shown.filter(([e]) => k === 'all' || e.shelf === k).map(([e]) => e.scenario + '|' + (e.variant || ''))).size;
+  $('galTabs').innerHTML = [['all', 'All'], ...SHELVES.map(([k, l]) => [k, l])].map(([k, l]) => `<button data-tab="${k}" class="${GAL.shelf === k ? 'on' : ''}">${esc(l)}<span class="n">${nShelf(k)}</span></button>`).join('');
   GAL.order = []; GAL.cards = [];
-  let html = '';
-  for (const [shelf, label, blurb] of SHELVES) {
-    const inSec = shown.filter(([e]) => e.shelf === shelf);
-    if (!inSec.length) continue;
-    // one card per scenario (and variant), runs (seeds) as chips. Battles in date order (the era's
-    // year for those without a date), the rest in manifest order within their sub-heading.
-    const cards = new Map();
-    const dated = shelf === 'real' || shelf === 'typical';
-    for (const [e, i] of inSec.sort(([a], [b]) => dated ? a.when - b.when : 0)) {
-      const key = e.scenario + '|' + (e.variant || '');
-      if (!cards.has(key)) cards.set(key, { e, runs: [] });
-      cards.get(key).runs.push([e, i]);
-    }
-    const nCards = cards.size, shut = GAL.shut.has(shelf) && !q.length && !inSec.some(([, i]) => i === GAL.cur); // the replay shown keeps its shelf open
-    html += `<div class="sec${shut ? ' shut' : ''}" data-sec="${shelf}"><span class="lb">${esc(label)}</span><span class="n">${nCards} scenario${nCards > 1 ? 's' : ''} · ${inSec.length} replay${inSec.length > 1 ? 's' : ''}</span><span class="tw">${shut ? '▸ show' : '▾'}</span></div>` +
-      `<div class="blurb${shut ? ' shut' : ''}" data-sec="${shelf}">${esc(blurb)}</div><div class="secbody">`;
-    let sub = null;
-    const list = [...cards.values()];
-    const subs = [...new Set(list.map(c => c.e.sub))];
-    for (const sb of subs) for (const c of list.filter(c => c.e.sub === sb)) {
-      const { e, runs } = c;
-      if (sb && sb !== sub) { html += `<div class="sub">${esc(sb)}</div>`; } sub = sb;
-      runs.sort(([a], [b]) => (a.seed ?? 0) - (b.seed ?? 0));
-      if (!shut) GAL.cards.push(runs[0][1]);
-      const cur = runs.some(([, i]) => i === GAL.cur), era = ERA_INFO[e.era];
-      html += `<div class="card${cur ? ' cur' : ''}"><div class="l1"><span class="nm">${esc(e.cat.title)}${e.variant ? ` <span style="font-weight:400;color:var(--dim);font-size:11.5px">· ${esc(e.variant)}</span>` : ''}</span><span class="era">${e.status === 'wip' ? 'Work in progress · ' : ''}${esc(era ? era.label : e.era)}</span></div>` +
-        (e.cat.place ? `<div class="pl">${esc(e.cat.place)}</div>` : '') +
-        `<div class="ds" title="${escA(e.description || '')}">${esc(blurbOf(e))}</div><div class="runs">` +
-        runs.map(([r, i]) => { if (!shut) GAL.order.push(i); const [oc, cls] = outcomeOf(r, r.cat.sec); return `<span class="run${i === GAL.cur ? ' cur' : ''}" data-i="${i}" title="${escA(runLabel(r))}"><span class="dot ${cls}"></span><b>Seed ${esc(String(r.seed ?? '?'))}</b> ${esc(oc)}${r.duration_s !== undefined ? ` · ${fmtT(r.duration_s)}` : ''}</span>`; }).join('') +
-        `</div></div>`;
-    }
-    html += `</div>`;
+  let html = '', shelf = null, sub = null;
+  for (const c of cards) {
+    const { e, runs } = c, first = runs[0][1];
+    if (c.shelf !== shelf && GAL.shelf === 'all') { html += `<div class="shelf">${esc(SHELVES.find(x => x[0] === c.shelf)[1])}</div>`; sub = null; }
+    shelf = c.shelf;
+    if (e.sub && e.sub !== sub) html += `<div class="sub">${esc(e.sub)}</div>`;
+    sub = e.sub;
+    GAL.cards.push(first); for (const [, i] of runs) GAL.order.push(i);
+    const cur = runs.some(([, i]) => i === GAL.cur), era = ERA_INFO[e.era];
+    const dots = runs.map(([r, i]) => { const [oc, cls] = outcomeOf(r, r.cat.sec); return `<span class="dot ${cls}${i === GAL.cur ? ' cur' : ''}" data-i="${i}" title="Seed ${escA(r.seed ?? '?')}: ${escA(oc)}"></span>`; }).join('');
+    html += `<div class="row${cur ? ' cur' : ''}${first === GAL.peek ? ' pk' : ''}" data-i="${first}" tabindex="-1">` +
+      `<span class="nm">${esc(e.cat.title)}${e.variant ? ` <i>· ${esc(e.variant)}</i>` : ''}</span>` +
+      `<span class="pl">${esc(e.cat.place)}</span>` +
+      `<span class="era">${e.status === 'wip' ? '<b class="wip">WIP</b> ' : ''}${esc(era ? era.label : e.era)}</span><span class="dots">${dots}</span></div>`;
   }
   $('galList').innerHTML = html || `<div class="empty">No replays match${GAL.q ? ` “${esc(GAL.q)}”` : ''}${GAL.era !== 'all' ? ` in ${esc(ERA_INFO[GAL.era]?.label || GAL.era)}` : ''}.</div>`;
   const nScen = new Set(shown.map(([e]) => e.scenario + '|' + (e.variant || ''))).size;
   $('galTitle').textContent = `Replays · ${nScen} scenario${nScen === 1 ? '' : 's'}${shown.length !== GAL.entries.length ? ' shown' : ''}`;
   const pos = GAL.cards.findIndex(i => runsOf(i).includes(GAL.cur));
   $('galPrev').disabled = $('galNext').disabled = GAL.cards.length < 2;
-  // the stepper walks the cards of the list as shown (search, era and the hidden training shelf apply)
-  const shut = SHELVES.filter(([k]) => GAL.shut.has(k)).map(([, l]) => l.toLowerCase()), filt = GAL.q || GAL.era !== 'all';
-  const scope = `in open shelves${filt ? ', filtered' : ''}${shut.length ? ` (${shut.join(', ')} closed)` : ''}`;
-  $('galPos').textContent = GAL.cards.length ? (pos >= 0 ? `${pos + 1} of ${GAL.cards.length} ${scope}` : `${GAL.cards.length} ${scope}`) : '';
-  if (GAL.open) $('galList').querySelector('.run.cur')?.scrollIntoView({ block: 'nearest' });
+  const filt = GAL.q || GAL.era !== 'all' || GAL.shelf !== 'all';
+  $('galPos').textContent = GAL.cards.length ? (pos >= 0 ? `${pos + 1} of ${GAL.cards.length}${filt ? ' shown' : ''}` : `${GAL.cards.length}${filt ? ' shown' : ''}`) : '';
+  if (!GAL.cards.some(i => runsOf(i).includes(GAL.peek))) GAL.peek = GAL.cards.find(i => runsOf(i).includes(GAL.cur)) ?? GAL.cards[0] ?? -1;
+  renderPeek();
+  if (GAL.open) $('galList').querySelector('.row.cur')?.scrollIntoView({ block: 'nearest' });
+}
+// The peek pane: the scenario of entry GAL.peek in full, each run with its result and losses.
+function renderPeek() {
+  document.querySelectorAll('#galList .row').forEach(r => r.classList.toggle('pk', +r.dataset.i === GAL.peek));
+  const e = GAL.entries[GAL.peek], el = $('galPeek');
+  if (!e) { el.innerHTML = '<div class="empty">Point at a scenario to see it here.</div>'; return; }
+  const era = ERA_INFO[e.era], runs = runsOf(GAL.peek);
+  const side = r => (r.sides || []).map(s => `<tr><td>${esc(s.name)}</td><td>${s.strength > 0 ? `${s.incapacitated}/${s.strength}` : '—'}</td><td>${s.vehicles_fielded > 0 ? `${s.vehicles_knocked_out}/${s.vehicles_fielded}` : '—'}</td></tr>`).join('');
+  el.innerHTML = `<div class="kick">${esc(SHELVES.find(x => x[0] === e.shelf)?.[1] || '')}${era ? ` · ${esc(era.label)} · ${esc(era.long)}` : ''}${e.status === 'wip' ? ' · <b class="wip">work in progress</b>' : ''}</div>` +
+    `<h3>${esc(e.cat.title)}${e.variant ? ` <i>· ${esc(e.variant)}</i>` : ''}</h3>` +
+    (e.cat.place ? `<div class="pl">${esc(e.cat.place)}</div>` : '') +
+    `<p>${esc(blurbOf(e))}</p>` +
+    `<div class="runs">${runs.map(i => { const r = GAL.entries[i], [oc, cls] = outcomeOf(r, r.cat.sec); return `<button class="run${i === GAL.cur ? ' cur' : ''}" data-i="${i}"><span class="hd"><span class="dot ${cls}"></span><b>Seed ${esc(String(r.seed ?? '?'))}</b> ${esc(oc)}${r.duration_s !== undefined ? ` · ${fmtT(r.duration_s)}` : ''}${i === GAL.cur ? ' · <em>showing</em>' : ''}</span>` +
+      ((r.sides || []).length ? `<table><tr><th></th><th>people down</th><th>vehicles out</th></tr>${side(r)}</table>` : '') + `</button>`; }).join('')}</div>` +
+    `<div class="hint">Click a run to watch it · ↑↓ move · Enter opens</div>`;
+}
+function peekAt(i) { if (i !== undefined && i >= 0 && i !== GAL.peek) { GAL.peek = i; renderPeek(); $('galList').querySelector('.row.pk')?.scrollIntoView({ block: 'nearest' }); } }
+// Keys while the browser is open: ↑↓ move the peek through the list, Enter opens its first run.
+function galKey(k) {
+  if (!GAL.open || !GAL.cards.length) return false;
+  if (k === 'arrowdown' || k === 'arrowup') { const p = GAL.cards.indexOf(GAL.peek); peekAt(GAL.cards[Math.max(0, Math.min(GAL.cards.length - 1, p + (k === 'arrowdown' ? 1 : -1)))]); return true; }
+  if (k === 'enter' && GAL.peek >= 0) { toggleGallery(false); openReplay(GAL.entries[GAL.peek].src, { history: 'push' }); return true; }
+  return false;
 }
 // The title plate: what is being watched (the gallery's title and place line, else the
 // catalogue's, else the scenario name) and which run of it, with seed stepping when there are more.
@@ -175,7 +207,7 @@ function toggleGallery(on = !GAL.open) {
     $('galList').innerHTML = `<div class="empty">${esc(GAL.err || 'No replay list loaded.')} Use Open… to load a replay file.</div>`;
   }
   GAL.open = on; $('gallery').classList.toggle('open', on); $('gal').classList.toggle('on', on);
-  if (on) $('galList').querySelector('.run.cur')?.scrollIntoView({ block: 'nearest' });
+  if (on) { renderPeek(); $('galList').querySelector('.row.cur')?.scrollIntoView({ block: 'nearest' }); }
 }
 // Previous / next scenario in the list as shown (filter, search, open shelves), at its first seed.
 function stepScenario(d) {
@@ -189,16 +221,18 @@ function stepRun(d) {
   openReplay(GAL.entries[r[(r.indexOf(GAL.cur) + d + n) % n]].src, { history: 'push' });
 }
 $('galList').onclick = e => {
-  const h = e.target.closest('.sec, .blurb');
-  if (h) { const k = h.dataset.sec; GAL.shut.has(k) ? GAL.shut.delete(k) : GAL.shut.add(k); localStorage.setItem('rb.gal.shelf', JSON.stringify([...GAL.shut])); renderGallery(); return; }
-  const r = e.target.closest('.run') || e.target.closest('.card')?.querySelector('.run');
-  if (!r) return; toggleGallery(false); openReplay(GAL.entries[+r.dataset.i].src, { history: 'push' });
+  const d = e.target.closest('.dot[data-i]'), r = e.target.closest('.row');
+  const i = d ? +d.dataset.i : r ? +r.dataset.i : NaN; if (Number.isNaN(i)) return;
+  toggleGallery(false); openReplay(GAL.entries[i].src, { history: 'push' });
 };
+$('galList').onmouseover = e => { const r = e.target.closest('.row'); if (r) peekAt(+r.dataset.i); };
+$('galPeek').onclick = e => { const b = e.target.closest('.run'); if (!b) return; toggleGallery(false); openReplay(GAL.entries[+b.dataset.i].src, { history: 'push' }); };
+$('galTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; GAL.shelf = b.dataset.tab; localStorage.setItem('rb.gal.tab', GAL.shelf); renderGallery(); };
 $('galEras').onclick = e => { const b = e.target.closest('button'); if (!b) return; GAL.era = b.dataset.era; localStorage.setItem('rb.gal.era', GAL.era); renderGallery(); };
 $('galSearch').oninput = e => { GAL.q = e.target.value; renderGallery(); };
-$('galSearch').onkeydown = e => { if (e.key === 'Escape') { if (e.target.value) { e.target.value = ''; GAL.q = ''; renderGallery(); } else toggleGallery(false); e.stopPropagation(); } else if (e.key === 'Enter') { const i = GAL.order[0]; if (i !== undefined) { toggleGallery(false); openReplay(GAL.entries[i].src, { history: 'push' }); } } };
+$('galSearch').onkeydown = e => { if (e.key === 'Escape') { if (e.target.value) { e.target.value = ''; GAL.q = ''; renderGallery(); } else toggleGallery(false); e.stopPropagation(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); galKey(e.key.toLowerCase()); } };
 $('gal').onclick = () => toggleGallery(); $('galClose').onclick = () => toggleGallery(false);
 $('galPrev').onclick = () => stepScenario(-1); $('galNext').onclick = () => stepScenario(1);
 $('runnav').onclick = e => { const b = e.target.closest('button'); if (b) stepRun(+b.dataset.run); };
 
-export { GAL, describeCurrent, renderGallery, setupGallery, stepRun, stepScenario, toggleGallery };
+export { GAL, describeCurrent, galKey, renderGallery, setupGallery, stepRun, stepScenario, toggleGallery };

@@ -360,9 +360,11 @@ manifests without them.
 The viewer's browser does not show `section` as is. It puts each scenario on one of four shelves
 (render/js/browser.js `SHELVES`): *Historical battles* (`history`, and `battle` scenarios whose
 `subtitle` carries a year, in date order), *Typical actions* (other `battle`), *Small fights*
-(`cqb`) and *Training and tests* (`drill`, `other`; collapsed by default). Battles are sub-headed
-by era, the rest by `group`. Seeds of one scenario and variant are one card; `[ ]` step scenarios,
-`, .` step its seeds.
+(`cqb`) and *Training and tests* (`drill`, `other`). Shelves are tabs and eras are chips, and
+both filter the list. Battles are sub-headed by era, the rest by `group`. The seeds of one scenario
+and variant are one row, with one outcome dot per seed. The peek pane beside the list shows the
+row under the pointer, or the one picked with ↑↓, in full: place, description, and each run's
+result and losses. Enter opens it. `[ ]` step scenarios, and `, .` step its seeds.
 
 ## Streaming
 

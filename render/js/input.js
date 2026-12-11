@@ -5,7 +5,7 @@ import { clamp } from './math.js';
 import { cam, camF, camR, unproject } from './camera.js';
 import { glc } from './gl.js';
 import { $, TIMELINE_INSET, mm, pick, tl } from './ui.js';
-import { GAL, stepRun, stepScenario, toggleGallery } from './browser.js';
+import { GAL, galKey, stepRun, stepScenario, toggleGallery } from './browser.js';
 import { pickVehicle } from './vehicles.js';
 
 glc.addEventListener('pointerdown', e => {
@@ -110,6 +110,7 @@ addEventListener('keydown', e => {
   if (k === 'escape' && $('keys').classList.contains('open')) { toggleKeys(false); return; }
   if (GAL.entries.length) { // replay browser keys work with or without a replay loaded
     if (k === 'g') { toggleGallery(); return; }
+    if (GAL.open && galKey(k)) { e.preventDefault(); return; }
     if (k === '[' || k === ']' || k === 'pageup' || k === 'pagedown') { e.preventDefault(); stepScenario(k === ']' || k === 'pagedown' ? 1 : -1); return; }
     if (k === ',' || k === '.') { stepRun(k === '.' ? 1 : -1); return; }
     if (k === 'escape' && GAL.open) { toggleGallery(false); return; }
