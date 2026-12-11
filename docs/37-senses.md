@@ -227,6 +227,11 @@ Read:
 
 ## 6. Panel and performance
 
+**Switches off = HEAD.** `rb fingerprint` (state mode, every float bit) of HEAD 4d68595 plus this
+work against HEAD 4d68595: hedgerow, lanzerath, raid-1916, little-round-top-1863 and
+valley-of-tears IDENTICAL, 3 of 3 seeds each at --limit 300; maida-1806 seed 1 at --limit 120
+queued at the time of writing. rb-senses tests: 56 pass.
+
 **Performance** (rbq, not exclusive: the machine was shared, so differences under ~10 % are
 noise). Switches off against HEAD 4d68595 (seed 1, own limit): maida-1806 339.3 s against 341.7 s
 of wall, omaha-dog-white 9.0 against 8.8 s: no cost when off. Switches on (the scratch variant
@@ -237,7 +242,32 @@ with a 5 m cell hash, the impulsive din every second call) and one `heard` test 
 unseen enemy inside `reach2`; worth an exclusive measurement before the switches go on in the
 Napoleonic packs.
 
-**Panel** (switches on in every pack, `--runs 4`): see below.
+**Panel** (switches on in every pack: scratch commit f8bb6a0 = 223d1aa plus this work with the
+three defaults at 1; `--runs 4`; not on any branch). Against `docs/panel/baseline-223d1aa-no-
+napoleonic.json` (the same base, so every move is the switches): 21 band values moved, 3 band
+status changes, all ok -> MISS: lanzerath attacker:defender losses 8.85 -> 2.12 (band 4-100;
+defender incap 3.2 -> 10.2, attacker 28.8 -> 21.8), singling Germans who gave themselves up
+6.25 -> 2.50 (band 5-40), kommerscheidt German tanks lost 1.50 -> 0.75 (band 1-5). Every 1944,
+1916 and 1973 map is daylight (light 1), so `CANOPY_LIGHT` is inert there (under(1, t) = 1 for t
+over 1 %) and the moves are hearing: the old flat 20 m for a friend's mark becomes 1-30 m by the
+noise, and unseen enemies moving within earshot become heard-only contacts with a bearing
+(`threat_bearing`, contacts that fire and fusion can use). Lanzerath is the one to read first:
+the German assault crosses open pasture into a pine wood held by men in foxholes; three times the
+defender losses in 4 runs is more than noise, and the likely path is defenders shifting in the
+wood heard by attackers within 10-30 m. Not traced yet (request below: one switch at a time and a
+trace of who hears whom there). Napoleonic was compared only against
+`napoleonic-b83a5ee-contact-rules.json` (an older base: M1's contact rules have landed since),
+so its moves (maida sustained melee 0 -> 0.5 MISS, hougoumont-wall attacker share 0.48 -> 0.37
+MISS -> ok, cavalry-square breaks 0 -> 0.25 MISS) are not attributable here; the battles do run
+the new code (maida +11 % cost), so they will move.
+
+**Recommendation.** Keep the three switches on only in 1943-pacific, as committed. Do not flip
+them in 1944, 1916 or 1973 until the lanzerath move is traced (it may be right: a man shifting in
+a wood 15 m from the enemy is heard; it may be a heard-only contact drawing more fire than it
+should, which is doctrine's use of the percept, not the physics). `HEAR_FOE_VOICE` and
+`CANOPY_LIGHT` alone should be near-inert in daylight packs and could go first; a one-switch panel
+of the 1944, 1916 and 1973 packs (43 CPU-min) would show it. Napoleonic: fingerprint first
+(coordinator's method), then a panel against a same-base baseline.
 
 ## 7. Not built, and what the 1991 pack will need
 
