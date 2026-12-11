@@ -397,3 +397,30 @@ material).
   to the light; the sun from the scenario's place, date and hour; thinner gallery files; the
   vehicle model from data instead of a name pattern. Eleven agents in flight: A3, D1, E7, G3,
   I2, M1, P2, R1, S1, V3, W1.
+- **18:35, I2 done in 2 h 05** (`914f6be`, `223d1aa`; docs/31 §6). Three assault rules, on
+  everywhere, no band changing state. (1) A bound that mines close: at Omaha a squad's men lay
+  at a minefield's corner rising and dropping every 4 s for ten minutes; a halted man now goes
+  to the nearest place he can reach without crossing believed mines and does not rise for a
+  step under 1.5 m. (2) The base of fire follows the assault: it never moved because the wire
+  team at the road counted as the rearmost assault element and every new position had to see
+  a crest no lying man can see through grass; now only squads that have gone on count, and a
+  line of fire is enough. Omaha's crest taken 0.25 -> 0.75 of runs (losses still 9-10 against
+  0-6). (3) Entry: a grenade from outside the cut into the stretch a man is about to enter,
+  in on the burst (SS 143, FM 7-10); and a withdrawing man who has lost his leader goes back
+  on his own. Brécourt German losses 6.75 -> 9.75 (still 0 of 4 bands, on a layout the sources
+  contradict); raid prisoners 7.0 -> 8.25, raiders lost 0.44 -> 0.38 (band 0-0.25). Also: no
+  rifle shot through a friendly vehicle; the German 1944 infantry numbers that differed from
+  the US ones without a source now take the general values (rows I1-I5 general; one Singling
+  band MISS -> ok). Tried and dropped again: covering fire by the half that is down (Omaha
+  losses 9.25 -> 12.25). Unexplained: `drill-mine-lane` success 1.0 -> 0.5 (no band watches
+  it): first task of I3. The raid's trench duel: 14 raiders put down at 3.5 m or less; 28 of
+  66 German hits by men already wounded and still firing (sent to M1).
+- **Started 18:40: I3** open ground under fire (what a section does when the next cover is
+  beyond a rush: fire superiority, short rushes, the leader carries on, asks for support or
+  reports he cannot advance), keeping touch in a file (each man on the man ahead), the
+  near-corner way round a minefield, held-out quantities from the audit as bands, the 1916 and
+  1973 suspect infantry numbers. Eleven agents in flight: A3, D1, E7, G3, I3, M1, P2, R1, S1,
+  V3, W1.
+- **18:40, a baseline panel at `223d1aa`** submitted by the coordinator (4 runs, every ready
+  battle; about 250 CPU-minutes on the one remote pool online, which three agents' panels
+  share: an hour of wall expected), so that agents' diffs stop showing one another's commits.
