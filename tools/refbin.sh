@@ -13,11 +13,17 @@
 # instead of a path (the copy must not change while the tests read data files from it).
 #
 # Cache: $RB_REF_CACHE (default ~/.cache/rb-ref)
-#   bin/<key>/rb   the binaries (about 3 MB each; the newest $RB_REF_KEEP, default 16, are kept)
+#   bin/<key>/rb   the binaries (about 7 MB each; the newest $RB_REF_KEEP, default 32, are kept)
 #   src/           one reused source copy; only files that changed are rewritten, so Cargo
 #                  rebuilds only the crates a commit touches
 #   target/        the shared target directory (about 0.6 GB)
 # Builds are serialised with a lock, so concurrent agents can call this at the same time.
+# Profile: $RB_REF_PROFILE (default `fast`: release with incremental compilation, Cargo.toml).
+# Many agents send variants of one source through this one directory, so most of each build is
+# the previous one: measured 2026-12-11 on this machine under load, an edit to rb-core rebuilt
+# in 13 s and one to rb-doctrine in 5 s, against about 3 minutes with `release`. The results
+# are the same bit for bit (checked at c7f1270 on six scenarios of five packs); the binary runs
+# somewhat slower. `RB_REF_PROFILE=release` builds as before (for anything timed).
 # Cleanup: rm -rf ~/.cache/rb-ref
 set -euo pipefail
 
@@ -38,7 +44,13 @@ done
 repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 sha=$(git -C "$repo" rev-parse --verify "$rev^{commit}")
 root=${RB_REF_CACHE:-$HOME/.cache/rb-ref}
-keep=${RB_REF_KEEP:-16}
+keep=${RB_REF_KEEP:-32}
+profile=${RB_REF_PROFILE:-fast}
+case "$profile" in
+    release) pflag=(--release) ;;
+    fast) pflag=(--profile fast) ;;
+    *) echo "refbin: RB_REF_PROFILE must be fast or release" >&2; exit 2 ;;
+esac
 wroot=${RB_REF_WITH_ROOT:-$repo}
 
 key=$sha
@@ -66,13 +78,19 @@ rm -rf "$stage"
 export RB_BUILD_ID="${sha:0:12}$([ ${#with[@]} -gt 0 ] && echo "+with-${key##*-}" || true)"
 if [ $test = 1 ]; then
     echo "refbin: testing $key" >&2
-    RB_TEST_ROOT="$root/src" CARGO_TARGET_DIR="$root/target" "$repo/tools/test.sh" "${test_args[@]}"
+    RB_PROFILE="$profile" RB_TEST_ROOT="$root/src" CARGO_TARGET_DIR="$root/target" "$repo/tools/test.sh" "${test_args[@]}"
     exit $?
 fi
 echo "refbin: building $key" >&2
-CARGO_TARGET_DIR="$root/target" cargo build --release --quiet --manifest-path "$root/src/Cargo.toml" -p rb-harness --bin rb >&2
+if ! CARGO_TARGET_DIR="$root/target" cargo build "${pflag[@]}" --quiet --manifest-path "$root/src/Cargo.toml" -p rb-harness --bin rb >&2; then
+    [ "$profile" != release ] || exit 1
+    # A real compile error fails again within seconds; a fault of the incremental cache does not.
+    echo "refbin: the $profile build failed; building with release" >&2
+    profile=release
+    CARGO_TARGET_DIR="$root/target" cargo build --release --quiet --manifest-path "$root/src/Cargo.toml" -p rb-harness --bin rb >&2
+fi
 mkdir -p "$(dirname "$out")"
-cp "$root/target/release/rb" "$out.tmp"
+cp "$root/target/$profile/rb" "$out.tmp"
 mv "$out.tmp" "$out"
 
 # Keep the newest $keep binaries.

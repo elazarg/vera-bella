@@ -57,6 +57,13 @@ How it works:
   together; then all its jobs run. A build takes the free cores, at least 1 and at most 4
   (`CARGO_BUILD_JOBS`, `RBQ_BUILD_CPUS`); a test takes the free cores, at least 2, so neither waits
   behind a long validate. A source already built (`~/.cache/rb-ref/bin`) needs no build.
+  Builds use the incremental `fast` profile (`RB_REF_PROFILE`, default `fast`; Cargo.toml): with
+  many agents sending variants of one source through one target directory most of each build
+  is the previous one (measured under load 2026-12-11: an rb-core edit 13 s, an rb-doctrine edit
+  5 s, against about 3 minutes with `release`, when 60 jobs were waiting on builds). Results
+  are bit for bit those of `release` (six scenarios of five packs at c7f1270); the binary runs
+  about 15-30 % slower. `RB_REF_PROFILE=release` for anything timed. If the fast build fails,
+  refbin builds once more with `release` (a real compile error fails again in seconds).
 - **CPU budget**: By default the queue leaves one core free, with at least one for jobs. Set `RBQ_CPUS` to override this. Each job is pinned
   to its own cores (CPU affinity) and gets `RB_THREADS` = its cpus: `rb`'s worker pools
   (`pool::threads()`) use exactly that many threads, and older binaries do too because
