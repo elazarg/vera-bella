@@ -486,10 +486,14 @@ impl Formed {
     pub(super) fn cannot_carry(&mut self, obs: &Observation, fr: &Frame, anchor: V2, front: &[(V2, f64, bool)], acts: &mut Vec<Act>) -> bool {
         let Some(d) = self.drill() else { return false };
         let co = self.co();
-        if !self.sk.committed || fr.speed <= 0.0 || co.cover_m <= 0.0 { return false }
+        // (From where he stands, not the frame's anchor: a column stopped by a wall has a frame
+        // that has run on to its goal beyond it, and men standing in their ranks at its foot.)
+        let _ = (fr, anchor);
+        let at = obs.me.pos;
+        if !self.sk.committed || co.cover_m <= 0.0 { return false }
         let Some(foe) = front.iter().filter(|x| x.1 <= d.fire_m).min_by(|a, b| a.1.total_cmp(&b.1)).map(|x| x.0) else { return false };
-        if !super::barred(obs.map, anchor, foe) { return false }
-        if !obs.map.cover_near(anchor, foe, co.cover_m).is_some_and(|c| c.dist(anchor) <= co.cover_m) { return false }
+        if !super::barred(obs.map, at, foe) { return false }
+        if !obs.map.cover_near(at, foe, co.cover_m).is_some_and(|c| c.dist(at) <= co.cover_m) { return false }
         let w = co.words.cover;
         acts.push(self.say(w, obs));
         self.go_loose(obs, acts);
