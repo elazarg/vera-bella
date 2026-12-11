@@ -960,3 +960,51 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   not the front rank) and what a pursuit costs, horsemen against a formed square, file
   closers and the colour party as data; held-out checks on Agincourt, the classical ridge
   and Little Round Top. Ten agents in flight: A4, D2, E9, E11, I4, J1, N2, O1, R1, T2.
+- **23:25, I4 done in 2 h 17** (`7560d29`, `847f256`, `c9fc250`, `f020c4e`, `db5a72b`,
+  `3ebb000`, `926ea20`; docs/31 §8; ledger I23-I27). **The checked section**: a squad
+  leader judges his rushes two bounds at a time from what he perceives; after two failed
+  cycles the section is down, returns fire and reports "unable" by voice; the platoon
+  leader answers once (another covered route, or the base of fire onto the nearest enemy
+  and "go again" after 60 s); every assault squad unable = the platoon unable; the
+  company's judge takes it from there. The same values in every pack. Panel (4 runs,
+  four packs, 1df0920 -> 847f256): **no band changed status, 29 of 44**; the napoleonic
+  fingerprint identical. Lanzerath's held-out miss (US incapacitated in the frontal
+  phase, 0-1) moves in opposite directions on the two grounds (6.1 -> 4.0, 2.6 -> 4.1):
+  the rule is not what sets it. **The base of fire at Brécourt**: the guns' traverse
+  started on a part of the target they had no line of fire to and never moved off it;
+  the traverse now passes over a part it cannot reach (German incapacitated 14.1 -> 16.1,
+  into its band; guns destroyed still 0); before the shift nothing can be seen from the
+  ordered support position (the scenario), and fire landing 30 m from the crews
+  suppresses nobody (the effects count near misses within a few metres only: open).
+  **Opening ranges set**: rifle [300, 457] m for both 1944 armies: Omaha's platoon
+  incapacitated 9.25 -> 5.12 (into 0-6), no band lost. **Keeping touch** on the dawn
+  patrol: file length 507 -> 138 m. Watch: raid-1916 "party back out" 1.00 -> 0.50 on
+  the band's edge. Not done: infantry with tanks (P2's patch), the merge with N1's
+  culmination, surrender as a body: to I5. Its Rust commits were tested in a private
+  build outside the queue while the queue was jammed.
+- **23:26, D2 done in 3 h 00** (`8835d08`, `0259ee2`, `8797cf4`, `91fcce6`, `fb2af9f`,
+  `3c30a8f`; docs/06 §3.9, §3.11, §3.12; docs/28 §8d-§8e). **No hand-kept registries**:
+  the pack order lives in data/eras/packs.toml and nowhere else; the binary's table of
+  files is generated from the tree: adding a scenario, a terrain or a pack file is
+  adding the file; building a pack in is one id at the end of `order`. **General
+  defaults for pack keys** (crates/data/src/defaults.rs: value, unit, grade, source;
+  filled at load into tables that exist; shown as `default` by `check-pack --origins`);
+  the seven grenade keys restated in three packs are gone. **tools/pack-lint**: 194
+  pairs of the same thing stated differently in unrelated packs, 9 dead restatements,
+  262 carried fits (the ones that matter: the 1944 tank gunnery fitted on a drill and
+  carried to the 1916 Mark I; ROUT_ON 0.9 tuned to Maida and carried to the classical
+  pack; FALLBACK_ON 0.9 tuned on Little Round Top; the Baker rifle's dispersion), 1,454
+  weak numbers. test.sh prints the compiler's errors; new-pack drops the base's formed
+  bodies of armies not fielded. Identity: check-pack, `rb list`, the gallery plan and a
+  fingerprint of 15 scenarios x 3 seeds from all eight packs
+  (`806436622da12031b1c26518e0035899`) are the same before and after. Cost: a TOML edit
+  now recompiles rb-harness (13 s in release). Forwarded: the carried fits to their
+  owners (N2, A4); tools/panel must read packs.toml (T2).
+- **Started 23:26: I5** infantry in open order, third pass: an order in execution passes
+  with the command (the plan must not die with its commander); one rule for an attack
+  that stops and renews at company level (I4's "unable" with N1's triggers), and a
+  checked section going forward on a position it has silenced; lifting fire for one's
+  own assault; a position giving itself up as a body, rear-arm crews included; launchers
+  against works; the raid's withdrawal; Brécourt's support position. Tests: Darwin Hill
+  (held out), Lanzerath, Omaha, Brécourt. Nine agents in flight: A4, E9, E11, I5, J1,
+  N2, O1, R1, T2.
