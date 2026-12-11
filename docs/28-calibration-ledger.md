@@ -26,14 +26,14 @@ approach, march), weapon and platform tables beyond gunnery (equipment data).
 
 | State | Rows |
 |---|---:|
-| general | 38 |
+| general | 43 |
 | sourced | 38 |
 | queued | 36 |
 | suspect | 28 |
-| **total** | **140** |
+| **total** | **145** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 64 of 140.)
+Queued and suspect together: 64 of 145.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -163,6 +163,11 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | I15 | `displace_base`: only squads `base_displace_m` past the base count; failing a place that sees the objective, one with a line of fire through grass or smoke (no new number) | all open-order packs | C | FM 7-10 (1942, 1944): the support displaces to keep the objective under fire; H.Dv. 130/2a | built on omaha-dog-white seed 1 (docs/31 §6.2) | on everywhere | general (panel, docs/31 §3 row 7) |
 | I16 | `LEADER_LOST_S` 60 s (individual.rs `follow`: withdrawing with the leader not seen for 60 s, or down or hit, back to the order's place alone) | all packs | C (rule) / D (60 s) | the raid's briefing ("goes back by his watch"); FM 7-10 (1944) on the withdrawal | built on raid-1916 seeds 1-4 (docs/31 §6.4) | on everywhere | general (panel, docs/31 §3 row 7) |
 | I17 | `FRIEND_VEHICLE_AGE_S` 30 s, `VEHICLE_HALF_M` 2.5 m (individual.rs `friend_vehicle_in_line`: no shot through a friendly vehicle believed in the line) | all packs | C (rule) / D (numbers) | FM 17-36 (1944), FM 7-10 (1944): infantry fire past, not into, its armour | asked for by E3 (flers-d1-1916: 5-12 rifle bullets a run into the Mark I) | on everywhere | general (no key; singling, kommerscheidt, la-fiere, flers-d1-1916 8 runs each: no band changed state, docs/31 §3 row 9) |
+| I18 | `engineer::MIN_STEP_M` 1.5 m applies only to a move the mines cut short (a halt, `reachable_place`, the wire halt), not to a step onto a lane's mouth or round a corner (rb-doctrine engineer.rs `filter`) | all packs | C (rule) / D (1.5 m) | FM 5-31 (1943): the squad goes through the lane its engineers mark | drill-mine-lane seeds 1-4 (docs/31 §7.1): the leader 1.2-1.7 m from the lane's mouth never took the step after 914f6be | on everywhere | general (defect fix; drill-mine-lane success 0.5 -> 1.0, 4 runs; panel docs/31 §7.6) |
+| I19 | `rb_core::engineering::CORNER_M` 2 m: `mine_route` also goes round a believed mined strip by its near corner alone (2 m clear both ways), then straight on | all packs, men and vehicles | C (rule) / D (2 m) | FM 7-10 (1944), FM 21-100 (1941): a way that can be taken; I2's request (docs/31 §6.1) | the Omaha fold geometry (seed 1; unit test) | on everywhere | general (panel docs/31 §7.6) |
+| I20 | keeping touch: `TOUCH_S` 6 s, `TOUCH_WAIT_S` 60 s, `TOUCH_CLOSE_M` 2 m, the regained interval x 0.8 (rb-doctrine individual.rs `touch_station`, `rear_lost`; squad.rs Move) | all packs (code constants) | C (rule) / D (numbers) | FM 21-75 (1944) night movement; FM 31-20, FM 72-20 (1944) jungle trails: touch man to man, the file closes up as the light falls, halt when touch is lost | jungle-patrol-day/-dusk/-night seeds 1-2 (docs/32 §4.2, docs/31 §7.4); no value fitted | on everywhere (reads nothing while the unit leader is perceived; the rear halt only on a march in file or column without fire) | general (patrol one group in every light; panel docs/31 §7.6). Makes J4's night interval 2 m redundant (it now comes from perception): J4 can go when E6 reruns |
+| I21 | `squad::LEAD_GAP_M` 36 m: in fire and movement the leader does not rush while the middle of his riflemen is more than this behind him | all open-order packs | C (rule) / D (36 m: two rushes of BOUND_M) | FM 7-10 (1944), FM 21-100 (1941): rushes under the leader's control from fire position to fire position; H.Dv. 130/2a | lanzerath-real seed 1 (docs/31 §7.3): the Gruppenführer 40-80 m ahead of his men, shot alone | on everywhere | general (panel docs/31 §7.6) |
+| I22 | company commander judges the attack from the first attacking platoon's report that its assault goes in (`Report::InPosition` on release, platoon.rs), else after `first_look_s` + 2 `stall_s` (no new number) | every pack with a company plan | C | H.Dv. 300, FM 7-10 (1944): the attack is launched from the line of departure | lanzerath-real seed 1 (docs/31 §7.3): the company pulled back at 295 s, 55 s after the first assault went in | on everywhere | general (panel docs/31 §7.6) |
 
 ## 7. Close order and melee
 

@@ -15,6 +15,9 @@ use crate::util::*;
 use crate::DoctrineParams;
 use std::sync::Arc;
 
+/// A leader in fire and movement does not rush while the middle of his riflemen is more than
+/// this behind him, m (grade D: two rushes, BOUND_M 18 m each).
+const LEAD_GAP_M: f64 = 36.0;
 /// Least time between two smoke grenades from one leader, s.
 const SMOKE_INTERVAL_S: f64 = 45.0;
 /// Longest the squad leader waits on the move for his men to close up before going on, s
@@ -421,6 +424,22 @@ impl SquadLeaderDrill {
         if waiting { behind > 0 } else { n > 0 && 3 * behind >= n }
     }
 
+    /// How far the middle of the riflemen he can place lies behind him toward `obj`, m (the
+    /// manoeuvre element only: the gun team and the scouts have places of their own; men he
+    /// believes down or wounded not counted; 0 if he can place none).
+    fn men_behind(&self, obs: &Observation, sit: &Sit, obj: V2) -> f64 {
+        let me = obs.me;
+        let fwd = (obj - me.pos).norm();
+        let mut behind: Vec<f64> = obs.billet.member_roles.iter()
+            .filter(|(m, r)| *m != me.id && self.doc.team_of(*r) == crate::Team::Manoeuvre && !obs.belief.believes_out(*m))
+            .filter_map(|(m, _)| sit.friend_pos(obs, *m))
+            .map(|p| (me.pos - p).dot(fwd))
+            .collect();
+        if behind.is_empty() { return 0.0 }
+        behind.sort_by(f64::total_cmp);
+        behind[behind.len() / 2]
+    }
+
     /// Casualty and pinned reports from the friendly picture.
     fn bookkeeping(&mut self, obs: &Observation, sit: &Sit) {
         let t = obs.t;
@@ -537,6 +556,11 @@ impl SquadLeaderDrill {
                                     self.lag_skip_until = t + 2.0 * LAG_WAIT_S;
                                 }
                                 plan.stay(35, "move: halting for the squad to close up");
+                            } else if self.last_move.is_some_and(|(_, f)| ind.rear_lost(obs, sit, f, 0)) {
+                                // the man behind me out of touch: halt until he closes up
+                                // (`Individual::rear_lost`; FM 21-75, 1944)
+                                plan.stay(35, "move: halted, touch lost with the man behind");
+                                plan.set_posture(35, Posture::Kneeling);
                             } else {
                                 self.lag_wait = None;
                                 plan.go(to, pace, 35, "move: leading the squad to the destination");
@@ -736,7 +760,17 @@ impl SquadLeaderDrill {
                     return;
                 }
                 let k = ((t - self.since) / BOUND_S).floor() as i64;
-                if k.rem_euclid(2) == 0 {
+                // The leader rushes with his men, not ahead of them: with the riflemen he can
+                // place more than LEAD_GAP_M behind him (the middle man of them, toward the
+                // objective) he stays down, fires and calls them on until they come up (FM 7-10,
+                // 1944, and FM 21-100, 1941: the squad advances by rushes under its leader's
+                // control, from fire position to fire position; H.Dv. 130/2a: the Gruppenführer
+                // leads the Schützen forward by bounds, the Gruppe keeps together). Without it
+                // the leader crossed the open field at Lanzerath (real ground) 40-80 m ahead of
+                // his men and was shot alone 110 m from the line; his men, strung out behind,
+                // then stopped (seed 1, docs/31 §7). Grade C for the rule, D for LEAD_GAP_M.
+                let lagging = self.men_behind(obs, sit, obj) > LEAD_GAP_M;
+                if k.rem_euclid(2) == 0 && !lagging {
                     let dest = match self.bound_dest {
                         Some((ph, p)) if ph == k => p,
                         _ => {
@@ -746,6 +780,9 @@ impl SquadLeaderDrill {
                         }
                     };
                     plan.go(dest, Pace::Rush, 70, "fire and movement: bounding with the assault element");
+                } else if lagging {
+                    plan.stay(70, "fire and movement: down, waiting for the squad to come up");
+                    plan.set_posture(70, Posture::Prone);
                 } else {
                     plan.stay(70, "fire and movement: down, covering the other half");
                     plan.set_posture(70, Posture::Prone);

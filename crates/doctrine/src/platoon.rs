@@ -914,6 +914,11 @@ impl PlatoonLeaderPlan {
                 let staged = staged || t - out >= 2.0 * STAGE_TIMEOUT_S;
                 if staged && t - out >= min_wait && (s.support_ready || t - out >= timeout) {
                     s.released_at = Some(t);
+                    // reported up: the company commander judges the attack from now
+                    // (`company::Commander`, `Report::InPosition`)
+                    if obs.billet.superior.is_some() {
+                        self.pending.push(Report::InPosition);
+                    }
                     if let Some(c) = s.advance_code {
                         self.whistles.push_back(c);
                         s.whistles_blown = 1;

@@ -91,6 +91,14 @@ const LEADER_LOST_S: f64 = 60.0;
 /// A friendly vehicle in the line of fire (`friend_vehicle_in_line`): marks this fresh, s, and
 /// the half width of a hull with a margin, m (grade D: a tank is 2.5-4 m wide).
 const FRIEND_VEHICLE_AGE_S: f64 = 30.0;
+/// Keeping touch (`follow`, `touch_pred`): a comrade not perceived (seen or heard) for this
+/// long is out of touch, s (grade D: a man in file looks to the man ahead every few seconds;
+/// FM 21-75, 1944, night movement: each man keeps the man ahead in sight). A man waits this long
+/// for the man behind him before going on, s (grade D, as the squad's LAG_WAIT_S), and comes up
+/// within this of the place where he last perceived the man ahead before halting there, m.
+const TOUCH_S: f64 = 6.0;
+const TOUCH_WAIT_S: f64 = 60.0;
+const TOUCH_CLOSE_M: f64 = 2.0;
 const VEHICLE_HALF_M: f64 = 2.5;
 /// Close assault on a man in a position (`close_assault`, `give_up`): an enemy believed within
 /// CLOSE_ASSAULT_ENEMY_M of him (seen, or heard firing within CLOSE_ASSAULT_HEARD_S and placed
@@ -393,6 +401,13 @@ pub struct Individual {
     /// Comrades as I last saw them move: (who, where, when, the way he was going), for
     /// presuming where those out of sight are (`friend_in_line`).
     gone: std::collections::BTreeMap<u32, (V2, Time, V2)>,
+    /// Keeping touch: since when I have lost the man ahead (None: in touch), the interval I keep
+    /// on him since I last closed up to regain him (the distance I could then perceive him at),
+    /// and since when I have waited for the man behind (and until when I do not wait again).
+    touch_lost: Option<Time>,
+    touch_gap: Option<f64>,
+    rear_wait: Option<Time>,
+    rear_skip_until: Time,
 }
 
 impl Individual {
@@ -471,6 +486,10 @@ impl Individual {
             signals_due: Vec::new(),
             memo: TerrainMemo::default(),
             gone: std::collections::BTreeMap::new(),
+            touch_lost: None,
+            touch_gap: None,
+            rear_wait: None,
+            rear_skip_until: f64::NEG_INFINITY,
         }
     }
 
@@ -1680,7 +1699,22 @@ impl Individual {
                         _ => obs.billet.formation,
                     });
                     let kept = (d * self.doc.interval_kept(obs.billet.proficiency)).max(MIN_SPACING_M);
-                    (to_world(lp, heading, formation_offset(f, k, kept)), "keeping place and interval in formation", false)
+                    // Keeping touch on the move: the man behind me lost, I wait for him
+                    if self.rear_lost(obs, sit, f, k) {
+                        plan.stay(30, "keeping touch: halted, waiting for the man behind");
+                        plan.set_posture(30, Posture::Kneeling);
+                        return;
+                    }
+                    match self.touch_station(obs, sit, f, k, kept, heading) {
+                        Some(Ok(slot)) => (slot, "keeping touch: station on the man ahead", false),
+                        Some(Err(at)) if me.pos.dist(at) > TOUCH_CLOSE_M => (at, "lost touch: closing up to where I last saw the man ahead", false),
+                        Some(Err(_)) => {
+                            plan.stay(30, "lost touch: halted where I last saw the man ahead");
+                            plan.set_posture(30, Posture::Kneeling);
+                            return;
+                        }
+                        None => (to_world(lp, heading, formation_offset(f, k, kept)), "keeping place and interval in formation", false),
+                    }
                 }
             }
         };
@@ -1741,6 +1775,106 @@ impl Individual {
             }
             plan.go(me.pos + away * (d / 2.0), Pace::Walk, 31, "spreading out: too close to a comrade");
         }
+    }
+
+    /// The order of march as I believe it: the leader (slot 0) and the members I do not
+    /// believe out of the fight, with their slots; the scouts out ahead (`scouts_lead`) are not
+    /// in it.
+    fn march_order(&self, obs: &Observation) -> Vec<(PersonId, usize)> {
+        let b = obs.billet;
+        let mut v: Vec<(PersonId, usize)> = b.unit_leader.map(|l| (l, 0)).into_iter().collect();
+        for &m in &b.unit_members {
+            if Some(m) == b.unit_leader { continue }
+            let k = slot_index(b, m);
+            let scout = b.member_roles.iter().find(|r| r.0 == m).is_some_and(|r| r.1.traits().scout);
+            if (scout && self.doc.scouts_lead) || (m != obs.me.id && obs.belief.believes_out(m)) { continue }
+            v.push((m, k));
+        }
+        v
+    }
+
+    /// The man `k` dresses on in formation `f`: of the men before him in the order of march, the
+    /// one whose place is nearest his own (the man ahead in a file, ahead in his own file of a
+    /// column, the next inward in a line or wedge; the leader for the first).
+    fn dress_on(order: &[(PersonId, usize)], f: Formation, k: usize) -> Option<(PersonId, usize)> {
+        let mine = formation_offset(f, k, 1.0);
+        order.iter().copied().filter(|&(_, j)| j < k).min_by(|a, b| formation_offset(f, a.1, 1.0).dist(mine).total_cmp(&formation_offset(f, b.1, 1.0).dist(mine)).then(b.1.cmp(&a.1)))
+    }
+
+    /// Is the man perceived within TOUCH_S (seen this step, or his mark that fresh)?
+    fn in_touch(obs: &Observation, sit: &Sit, who: PersonId) -> bool {
+        sit.saw_friends.iter().any(|f| f.0 == who) || obs.belief.friend(who).is_some_and(|f| obs.t - f.at <= TOUCH_S)
+    }
+
+    /// Keeping touch (docs/32 §6.8, docs/31 §8): with my leader out of touch (not perceived for
+    /// TOUCH_S), I keep station on the man I dress on as I perceive him, not on where I last
+    /// knew the leader to be (a file in the jungle stopped on the leader's stale mark in the
+    /// first minute: docs/32 §4.2, 11-12 of 16 men left behind). In a file I follow his trail at
+    /// my interval; in another formation I keep my place relative to his. Having lost him too, I
+    /// close up to where I last perceived him, then halt there (`Err`). Once I have had to close
+    /// up to regain him, I keep him at the distance I regained him at (the interval shortens
+    /// with what a man can perceive: by night, in jungle, in smoke). None: my leader is in touch,
+    /// or I know of nobody ahead (the rule of the formation as before). FM 21-75 (1944), night
+    /// movement: each man keeps the man ahead in sight, a file closes up as the light fails;
+    /// FM 31-20 (1944) and FM 72-20 (1944) on jungle trails: touch from man to man. Grade C for
+    /// the rule, D for TOUCH_S and TOUCH_CLOSE_M.
+    fn touch_station(&mut self, obs: &Observation, sit: &Sit, f: Formation, k: usize, kept: f64, heading: f64) -> Option<Result<V2, V2>> {
+        let me = obs.me;
+        let leader = obs.billet.unit_leader.filter(|&l| l != me.id)?;
+        if Self::in_touch(obs, sit, leader) {
+            self.touch_lost = None;
+            self.touch_gap = None;
+            return None
+        }
+        let order = self.march_order(obs);
+        let (ahead, j) = Self::dress_on(&order, f, k)?;
+        let Some(at) = sit.friend_pos(obs, ahead) else { return None };
+        if !Self::in_touch(obs, sit, ahead) {
+            self.touch_lost.get_or_insert(obs.t);
+            return Some(Err(at));
+        }
+        let gap = (formation_offset(f, k, kept) - formation_offset(f, j, kept)).len();
+        if self.touch_lost.take().is_some() {
+            let r = me.pos.dist(at);
+            if r < gap { self.touch_gap = Some((0.8 * r).max(MIN_SPACING_M.min(gap))); }
+        }
+        let gap_kept = self.touch_gap.map_or(gap, |g| g.min(gap));
+        let slot = if f == Formation::File {
+            let back = me.pos - at;
+            if back.len() < 0.1 { me.pos } else { at + back.norm() * gap_kept }
+        } else {
+            at + (formation_offset(f, k, kept) - formation_offset(f, j, kept)).rotate(heading) * (gap_kept / gap.max(1e-6))
+        };
+        Some(Ok(slot))
+    }
+
+    /// Keeping touch with the man behind (FM 21-75, 1944: contact is kept from front to rear; a
+    /// man who loses the man behind him halts until he closes up): on the move in a file or a
+    /// column, out of the fight, the man who dresses on me (`k`: my slot, 0 for the leader) not
+    /// perceived for TOUCH_S and not believed out, I wait for him, at most TOUCH_WAIT_S at a
+    /// time (a man held up for good is left to come on). His halting carries the halt up the
+    /// file to the leader, as the word "halt, lost touch" was passed. Grade C, numbers D.
+    pub(crate) fn rear_lost(&mut self, obs: &Observation, sit: &Sit, f: Formation, k: usize) -> bool {
+        let t = obs.t;
+        let marching = matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Move { .. }));
+        if !marching || !matches!(f, Formation::File | Formation::Column) || sit.fire_recent || t < self.rear_skip_until {
+            self.rear_wait = None;
+            return false;
+        }
+        let order = self.march_order(obs);
+        let behind = order.iter().copied().filter(|&(_, j)| j > k).find(|&(_, j)| Self::dress_on(&order, f, j).is_some_and(|p| p.1 == k));
+        let Some((who, _)) = behind else { self.rear_wait = None; return false };
+        if Self::in_touch(obs, sit, who) {
+            self.rear_wait = None;
+            return false;
+        }
+        let since = *self.rear_wait.get_or_insert(t);
+        if t - since >= TOUCH_WAIT_S {
+            self.rear_wait = None;
+            self.rear_skip_until = t + TOUCH_WAIT_S;
+            return false;
+        }
+        true
     }
 
     #[allow(clippy::too_many_arguments)]

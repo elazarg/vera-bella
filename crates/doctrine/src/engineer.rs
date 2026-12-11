@@ -316,12 +316,15 @@ impl Engineer {
         let me = obs.me;
         let t = obs.t;
         if me.eng.work.is_some() { return }
-        let mut fix = |to: V2| -> V2 {
+        // (the move, and whether the mines cut it short: a halt or the nearest reachable place,
+        // not a waypoint on a way that goes on, the mouth of a lane or a corner)
+        let mut fix = |to: V2| -> (V2, bool) {
             // a place he believes mined is not taken: the nearest clear place by it instead
             let mut to = if believed_mined(&obs.belief.mines, &obs.belief.lanes, me.pos) { to } else { clear_place(obs, to, me.pos) };
+            let mut short = false;
             match mine_route(&obs.belief.mines, &obs.belief.lanes, me.pos, to) {
                 MineRoute::Through(p) | MineRoute::Around(p) => to = p,
-                MineRoute::Halt(p) => to = reachable_place(obs, to, me.pos).unwrap_or(p),
+                MineRoute::Halt(p) => { to = reachable_place(obs, to, me.pos).unwrap_or(p); short = true; }
             }
             // uncut wire of a kind with no gap he knows of: halt short, wait, then go in
             // (the individual's move already goes by a gap he knows: `Terrain::obstacle_detour`)
@@ -329,16 +332,22 @@ impl Engineer {
                 let since = *self.wire_wait.get_or_insert(t);
                 if t - since < WIRE_WAIT_S && !obs.map.obstacles[k].covers(me.pos) {
                     to = edge + (me.pos - edge).norm() * WIRE_HALT_M;
+                    short = true;
                 }
             } else { self.wire_wait = None; }
-            to
+            (to, short)
         };
         let mut moved = false;
         let mut stalled = false;
         for a in acts.iter_mut() {
             if let Act::Move { to, .. } = a {
-                let f = fix(*to);
-                stalled |= f.dist(*to) > 1.0 && f.dist(me.pos) < MIN_STEP_M;
+                // A step the mines cut short to less than a pace is not made; a short step onto
+                // a lane's mouth or round a corner is the way on and is made (drill-mine-lane
+                // seed 1 after 914f6be: the leader, halted 3 m short of the field, stood 1.2 m
+                // from the mouth of the lane the engineer had swept and never took the step:
+                // time limit in 2 runs of 4)
+                let (f, short) = fix(*to);
+                stalled |= short && f.dist(*to) > 1.0 && f.dist(me.pos) < MIN_STEP_M;
                 *to = f;
                 moved = true;
             }
@@ -349,7 +358,7 @@ impl Engineer {
             if me.moving_to.is_some() { acts.push(Act::Stop); }
         } else if !moved {
             if let Some(m) = me.moving_to {
-                let f = fix(m);
+                let (f, _) = fix(m);
                 if f.dist(m) > 1.0 { acts.push(Act::Move { to: f, pace: me.pace }); }
             }
         }

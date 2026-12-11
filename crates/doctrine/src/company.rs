@@ -196,6 +196,9 @@ struct Wave {
     best_front: f64,
     improved_at: Time,
     pinned_reports: u32,
+    /// An attacking platoon has reported its assault going in (`Report::InPosition` from its
+    /// leader on release): the attack is judged from then.
+    gone_in: bool,
     shifted: bool,
     /// When and why the supporting fire was lifted in this attack.
     lifted: Option<(Time, &'static str)>,
@@ -271,7 +274,7 @@ impl Commander {
             staging: Vec::new(),
             phase: Phase::Opening,
             wave: 0,
-            w: Wave { since: 0.0, down0: 0, peak_forward: 0, best_front: f64::INFINITY, improved_at: 0.0, pinned_reports: 0, shifted: false, lifted: None, strength: 0.0 },
+            w: Wave { since: 0.0, down0: 0, peak_forward: 0, best_front: f64::INFINITY, improved_at: 0.0, pinned_reports: 0, gone_in: false, shifted: false, lifted: None, strength: 0.0 },
             next_look: 0.0,
             seen: Vec::new(),
             going_back: Vec::new(),
@@ -384,6 +387,16 @@ impl Commander {
             match r.report {
                 Report::Casualties { wounded, killed } => self.subs[k].cas = self.subs[k].cas.max(wounded + killed),
                 Report::Pinned if self.subs[k].attacking => self.w.pinned_reports += 1,
+                // the first attacking platoon's assault going in: the attack is judged from now
+                // (H.Dv. 300 and FM 7-10, 1944: the attack is launched from the line of
+                // departure; the time a platoon took to reach its attack position is not time
+                // the attack has stalled)
+                Report::InPosition if self.subs[k].attacking && self.phase == Phase::Attack && !self.w.gone_in => {
+                    self.w.gone_in = true;
+                    self.w.since = obs.t;
+                    self.w.improved_at = obs.t;
+                    self.w.best_front = f64::INFINITY;
+                }
                 Report::Complete if self.subs[k].attacking && self.phase == Phase::Attack => {
                     // a platoon on its objective: the reserve follows up the success
                     let obj = self.subs[k].obj;
@@ -462,7 +475,7 @@ impl Commander {
         self.wave += 1;
         self.attacks.push((obs.t, self.wave));
         let strength = self.up_share(obs) * self.subs.iter().filter(|s| s.attacking).count() as f64;
-        self.w = Wave { since: obs.t, down0: down, peak_forward: 0, best_front: f64::INFINITY, improved_at: obs.t, pinned_reports: 0, shifted: false, lifted: None, strength: 0.0 };
+        self.w = Wave { since: obs.t, down0: down, peak_forward: 0, best_front: f64::INFINITY, improved_at: obs.t, pinned_reports: 0, gone_in: false, shifted: false, lifted: None, strength: 0.0 };
         self.going_back.clear();
         self.w.strength = strength;
         for s in self.subs.iter_mut() {
@@ -585,7 +598,17 @@ impl Commander {
                 let still = t - self.w.improved_at >= cd.stall_s;
                 // pinned down (seen, or reported by a platoon leader), the attack stalls sooner
                 let pinned = l.pinned as f64 >= cd.pinned_share * l.forward as f64 || self.w.pinned_reports > 0;
-                let stalled = l.forward > 0 && (still || (pinned && t - self.w.improved_at >= 0.5 * cd.stall_s));
+                // Until an attacking platoon reports its assault going in (or for as long as an
+                // attack is given before it is overdue), the platoons are still getting to their
+                // attack positions: no ground gained then is not a stall. At Lanzerath (real
+                // ground) the commander judged the attack stalled and pulled the company back at
+                // 295 s, 55 s after the first assault went in, for want of ground gained while
+                // the platoons moved sideways to their attack positions (seed 1, docs/31 §7).
+                let going_in = !self.w.gone_in && t - self.w.since < cd.first_look_s + 2.0 * cd.stall_s;
+                if going_in {
+                    self.w.improved_at = t;
+                }
+                let stalled = !going_in && l.forward > 0 && (still || (pinned && t - self.w.improved_at >= 0.5 * cd.stall_s));
                 let n_att = self.subs.iter().filter(|s| s.attacking).count();
                 let fell_back = l.back as f64 >= cd.fallen_back_share * strength
                     || (peak >= (0.25 * strength).max(4.0) && l.forward as f64 <= cd.fallen_back_share * peak)
@@ -614,7 +637,7 @@ impl Commander {
                         return;
                     }
                 }
-                let overdue = (enemy_holds || peak == 0.0) && age >= 2.0 * cd.stall_s;
+                let overdue = !going_in && (enemy_holds || peak == 0.0) && age >= 2.0 * cd.stall_s;
                 if fell_back || bled || overdue || (stalled && t - self.w.improved_at >= 2.0 * cd.stall_s) {
                     self.reorganise(obs);
                 }

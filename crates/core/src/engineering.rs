@@ -440,6 +440,9 @@ pub const ROUND_END_M: f64 = 8.0;
 pub const LANE_AXIS_M: f64 = 0.3;
 /// A way round is taken when no longer than this times the straight way (grade D).
 pub const ROUND_MAX_F: f64 = 1.6;
+/// Room left at a strip's corner when going round it by the near corner alone, m (grade D: a
+/// pace or two clear of the marked edge both ways).
+pub const CORNER_M: f64 = 2.0;
 
 /// The way from `from` to `to` given his believed mines and lanes: through a lane that crosses
 /// the believed mined ground (the near end, then the far end), round its end if that is short,
@@ -492,10 +495,21 @@ pub fn mine_route_by(mines: &[MineMark], lanes: &[LaneMark], from: V2, to: V2, v
         // by the corner on his side, then the far corner (Omaha: men beside the 44 m fold between
         // two signed fields halted short of them for good, every way to an end clipping a corner)
         let n = { let n = dir.perp(); if (from - m.a).dot(n) < 0.0 { n * -1.0 } else { n } };
+        // ... or by the near corner alone: just past the strip's end on his side, then straight
+        // on (a man beside the end of a field whose goal lies just past its far side goes up
+        // beside it and round its corner, not out to the end and back; Omaha seed 1, docs/31
+        // §6.1: a bound's end 0.7 m past the field's corner, every other way too long)
         let mut way: Option<(f64, V2)> = None;
-        for e in ends {
+        for (i, e) in ends.into_iter().enumerate() {
             let mut cands: Vec<Vec<V2>> = vec![vec![e]];
-            if dir.len2() > 0.0 { let (nc, fc) = (e + n * (m.half_w + 2.0), e - n * (m.half_w + 2.0)); cands.push(vec![nc, e]); cands.push(vec![nc, fc]); }
+            if dir.len2() > 0.0 {
+                let (nc, fc) = (e + n * (m.half_w + 2.0), e - n * (m.half_w + 2.0));
+                let out = if i == 0 { dir * -1.0 } else { dir };
+                let corner = if i == 0 { m.a } else { m.b } + out * CORNER_M + n * (m.half_w + CORNER_M);
+                cands.push(vec![corner]);
+                cands.push(vec![nc, e]);
+                cands.push(vec![nc, fc]);
+            }
             for c in cands {
                 let mut pts = vec![from];
                 pts.extend(c.iter().copied());
@@ -553,6 +567,12 @@ mod tests {
         let east = MineMark { a: V2::new(222.0, 280.0), b: V2::new(380.0, 280.0), half_w: 30.0, ..m };
         match mine_route(&[west, east], &[], V2::new(226.0, 247.0), V2::new(235.0, 350.0)) {
             MineRoute::Around(p) => assert!(p.x < 222.0, "{p:?}"),
+            r => panic!("{r:?}"),
+        }
+        // beside a field's end, the goal just past its corner: round the near corner alone
+        // (Omaha seed 1, docs/31 §6.1: (179, 291) by the west field's NE corner to (176.5, 310.6))
+        match mine_route(&[west], &[], V2::new(179.0, 291.0), V2::new(176.5, 310.6)) {
+            MineRoute::Around(p) => assert!(p.x > 178.0 && p.y > 310.0 && p.dist(V2::new(180.0, 312.0)) < 0.01, "{p:?}"),
             r => panic!("{r:?}"),
         }
         // anti-tank mines: a man walks on, a vehicle halts
