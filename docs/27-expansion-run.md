@@ -583,3 +583,21 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   packs with different numbers; fits carried from one pack into another; D-grade counts);
   the test runner to show compiler errors. Exact refactors only. Ten agents in flight:
   A3, D2, G3, I3, N1, P2, R1, S1, T1, W1.
+- **20:26, W1 done in 5 h 30**, most of it waiting on the queue (`be7d74d`, `086967a`,
+  `1973c029`, `ec07cba`; docs/36; registered `d2099cc`). The three wall defects of docs/29
+  §6 had one cause: a wall nobody can climb was a line to the router and an area to the
+  body. Now no leg of a route may enter such a wall's area, a waypoint is passed only when
+  the way on is clear, a blocked leg replans at once, and a place inside a wall becomes the
+  nearest point outside it. Eleven drills (`crates/sim/tests/walls_routing.rs`): men arrived
+  before -> after: short wall 2/6 -> 6/6, closed house 0/6 -> 6/6, thick wall end-on 0/6 ->
+  6/6, U dead end 5/6 -> 6/6, a village block of four OSM houses 5/8 -> 8/8, a line of 12
+  past a rock 10/12 -> 12/12; longest stand-still 112-194 s -> 0-2 s. Cost: none measurable
+  (Maida 8.2 -> 8.3 ticks/s). `walls_block` forced on everywhere (a scratch build): no band
+  changes state; Singling's US mediums lost 5.0 -> 4.0, Omaha's platoon at the bluff 989 ->
+  651 s (not traced), Hougoumont over 8 seeds unchanged; Little Round Top not measured.
+  Buildings: outline walls with doors and windows built in rb-core, not yet in the scenario
+  format. Open: the identity fingerprint was never run (107 minutes in the queue): the
+  coordinator has submitted it as two remote jobs (4978, 4979: hedgerow, raid-1916,
+  maida-1806 at 223d1aa and at W1's scratch commit); vehicle routes still test walls by
+  centre line and ignore hull width; the default flip waits for R1 (the scenario reader) and
+  an Omaha trace.
