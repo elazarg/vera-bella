@@ -225,3 +225,32 @@ material).
   battles on the real ground beside the authored ones (Little Round Top, Kommerscheidt,
   Brécourt), nothing else changed: a held-out test of the rules. Nine agents in flight: A2, E2,
   E3, E6, G2, I2, M1, R1 (and the coordinator's build-profile check).
+- **16:35, the queue builds with the incremental `fast` profile** (`ba228b6`). At 16:33 sixty
+  jobs were waiting on builds, each about 3 minutes, one at a time, on this machine (the
+  remote workers run jobs, not builds). Measured under the same load: an rb-core edit rebuilds
+  in 13 s, an rb-doctrine edit in 5 s. Results bit for bit those of `release` on six scenarios
+  of five packs; the binary runs 15-30 % slower. Thirty minutes later the queue was at 20.
+- **16:40, E2 done in 75 minutes** (`24dcdae`, `a7012f2`, `39a95e9`, `9d1ac85`; docs/30). The
+  8th Illinois vedette at Marsh Creek on real ground, a courier and Gamble 3.2 km back, as a
+  pair on the same seeds. First result with the rules as they were: no message was sent and
+  the post was shot up as a halted squadron. Built as general mechanisms: the report as
+  content (what, how many, heading, when SEEN; the receiver keeps the observation time; one
+  witness is one witness), the outpost duty as doctrine data (count, when to report, fall
+  back), the courier (any mounted man with a message rides to its addressee), `rb
+  belief-track`. Result (4 seeds): sent at once, the first rider reaches Gamble at 11-13
+  minutes with "1 to 14 men, heading unknown"; the full count (258-327 against a true 290)
+  arrives at 21-22 minutes in both branches, nine minutes old, the column 400 m further on.
+  Holding the report costs ten minutes of knowing something and gains nothing, because the
+  corporal counts alone: the post does not pool what its men see. Not expressible yet:
+  pooled observation, relay through the reserve, a courier following the road, dust, and a
+  commander who acts on what he believes. The scenarios stay wip (not yet seen in the viewer).
+- **Registry lines landed by the coordinator** (`0cffc02`): `packs.rs` and `main.rs` held
+  three agents' lines, some for files not yet committed, so nobody could commit them. Queued
+  as refactoring: no hand-kept registries (the pack file lists and BUILTIN generated from the
+  tree), after R1.
+- **16:42, viewer published** (version `1797007345-a8f7`): V1's changes and the Valley of
+  Tears replay with the Syrian columns (seed 1 at `c7f1270`: the attack broken at 540 s).
+- **Started 16:40: E7** 73 Easting, 26 February 1991, a new `1991` pack, data-first: thermal
+  against optical sights in a sandstorm, stabilised guns firing on the move, long-rod rounds
+  through sand berms, with Biddle's sourced counterfactuals as pairs. Nine agents in flight:
+  A2, E3, E6, E7, G2, I2, M1, R1.
