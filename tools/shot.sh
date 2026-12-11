@@ -12,7 +12,7 @@ pgrep -f "^node tools/shot.mjs" >/dev/null && { echo "another shot is running: w
 Q="$2"; [ -z "$HQ" ] && Q="$Q&fig3d=${FIG:-9999}&shadows=0&tanks=low&trees=${TREES:-0.3}"
 PORT=$((8855 + RANDOM % 20 * 2))
 timeout 330 node tools/shot.mjs ${ROOT:+--root "$ROOT"} --port $PORT --wait-ms "${WAIT:-2000}" --timeout-ms 300000 --size "${3:-1280x720}" "$1" "index.html?$Q" 2>&1 \
-  | grep -v '^console: vehicle\|figure atlas\|scene build:\|3D figures' | tail -4
+  | grep -v '^console: vehicle\|figure atlas\|scene build:\|3D figures' | tail -5
 sleep 1
 left=$(pgrep -f "remote-debugging-port=$((PORT + 1))")
 [ -n "$left" ] && { echo "killing a browser left behind: $left"; kill $left; }

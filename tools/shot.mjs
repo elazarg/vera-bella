@@ -60,8 +60,13 @@ await new Promise(r => ws.onopen = r);
 await send('Runtime.enable'); await send('Page.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
 const builtP = new Promise(r => built = r);
+const tNav = Date.now();
 await send('Page.navigate', { url: `http://127.0.0.1:${port}/${page}` });
-await builtP; await new Promise(r => setTimeout(r, waitMs));
+await builtP;
+// load to scene built (fetch, parse, decode, scene) and the page's JS heap then (V4: replay sizes)
+const heap = await send('Runtime.getHeapUsage');
+console.log(`loaded in ${((Date.now() - tNav) / 1000).toFixed(1)} s, JS heap ${(heap.usedSize / 1048576).toFixed(0)} MB used of ${(heap.totalSize / 1048576).toFixed(0)} MB`);
+await new Promise(r => setTimeout(r, waitMs));
 const shot = await send('Page.captureScreenshot', { format: 'png' });
 writeFileSync(out, Buffer.from(shot.data, 'base64')); console.log('wrote', out);
 done(0);
