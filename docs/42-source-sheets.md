@@ -1142,6 +1142,206 @@ Keys. FM70-15: War Department, FM 70-15 *Operations in Snow and Extreme Cold*, 4
 - Albert's later CRREL report, *Attenuation of outdoor sound propagation levels by a snow cover* (CRREL Report 93-20, DTIC ADA275387), gives levels in dB for 5-500 Hz over 1-274 m. It was not reached and should be the next source for the sound-in-snow factor.
 - No source was found for how long a man can lie still in snow by temperature and clothing, other than Cartwright 2022 (modern ensemble, −40 °C) and Montross's qualitative "hours".
 
+## 15. Indirect fire at small scale
+
+**For the mechanism.** Today the simulator has scripted fire (a barrage at a set time and place)
+and HE shells whose fragments are ballistic. What this sheet supports is the step from "a barrage
+at a time" to "an observer calls for fire": (1) a delay from the call to the first round, set by era,
+net and target state (registered or new); (2) an adjustment loop: rounds that are sensed and
+corrected, closing a bracket of 800/400 -> 200 -> 100 -> 50 m, with a time per round; then fire for
+effect at a given volume; (3) dispersion about the mean point of impact (MPI): range and deflection
+probable errors (PE) from the firing tables, plus an MPI error for unobserved (map) fire that
+adjustment removes; (4) the effect on men by posture: lethal areas for standing, prone and crouching
+in holes, and the move from standing to prone to holes after the first volley ("posture
+sequencing"); (5) suppression: how long it lasts per round and after the fire lifts. For dugouts and
+the 1916 "race to the parapet" see sheet 16. Where the shell's fragments are already modelled, use
+(4) as a check (the model's casualty area per round by posture should land inside these ranges)
+rather than as a parameter.
+
+### 15.1 The engineer's table
+
+| quantity | value (range) | conditions | grade | key |
+|---|---|---|---|---|
+| **(a) Call to first round** | | | | |
+| SOS barrage on a pre-registered line after the rocket, 1916 | <= 1 min ("within a minute") | British field brigade RFA, Gommecourt, 19 Mar 1916; guns laid on SOS lines, fuzes set beforehand | C | GEDYE |
+| SOS fire rate on a line, French 75, 1915 | "50 or 60 rounds in almost the same number of seconds" (per battery) | Hebuterne, 1915, seen by British officers | C | GEDYE |
+| British observer to shells on the way, new target, 1940-45 | 90-120 s (observer's data ~60 s, + battery 30-60 s) | battery/troop target, British procedures, radio | C | EVANS-M |
+| British Mike (regimental) target | ranging time only: <= 4 ranging rounds, ~90 s apart (about 2-6 min to fire for effect) | authorised observer, NW Europe, good maps | C | EVANS-M |
+| British Victor (corps, 668 guns), early | 33 min to time on target | 1 Cdn Corps, Italy; "a slow method" | C | EVANS-M |
+| British guns "quick action" off the move | ~8 min from call to ready | unprepared position, desert | C | EVANS-M |
+| US FO -> FDC -> first rounds, 1944 | ~3 min; +3 min if division artillery added | typical fire mission, NW Europe | C | FERRARO |
+| German, attack from an unexpected direction | 10-12 min free of artillery fire | as claimed by a wargame-design site; no source given | D | FAF |
+| Mission reaction time, 1991 doctrine (plus time of flight) | priority targets 30-60 s; on-call targets 90-120 s; targets of opportunity 150-180 s | US, FM 6-30 (1991) | A | FM630-91 |
+| Mortar gun crew: fire command to FIRE (piece already laid nearby) | pass if <= 35 s (small shift) to <= 60 s (new deflection and elevation); 80 s for 4 rounds with relaying | 81 mm, gunner's test | A | FM2390-72 |
+| Time of flight of an adjusting round (example) | ~37-41 s | 1945 example of a battalion FDC firing three batteries | A | FM640-45 |
+| **(b) Adjustment and fire for effect** | | | | |
+| Bracketing (US 1944) | bracket <= 200 yd before FFE for one battery; <= 100 yd for a battalion; FFE covers a 200-yd zone, "roughly 200 yards square" | forward observer sensing in yards | A | FM6135-44 |
+| Example adjustment (US 1944) | 3 salvos: "400 short", "200 over", "100 short, fire for effect" | FM 6-135 fig. 21 | A | FM6135-44 |
+| Successive bracketing (US 1991) | corrections of 800, 400, 200, 100 m, then +/-50 and FFE: about 4-5 adjusting rounds; centre of FFE within 50 m of the point | inexperienced observer or precision | A | FM630-91 |
+| Hasty bracketing (US 1991) | 2 adjusting rounds, then FFE (worked example) | experienced observer | A | FM630-91 |
+| British bracketing (WWII) | long bracket 400 or 800 yd, halved to a short bracket (usually 100 yd), split, then FFE "usually gunfire" | | C | EVANS-M |
+| Time per adjusting round | ~45-90 s (TOF 30-40 s + sensing and correction; British ~90 s apart; 1945 air-observed: "45 seconds to 2 minutes") | | B (assembled from A and C) | FM640-45, EVANS-M |
+| FFE rates allowed, US 1945 (rounds per piece) | 105 mm how: 4 in 1st min, 16 in 4 min, 30 in 10 min, 100/h; 75 mm how: 8, 24, 48, 150; 155 mm how: 2, 8, 16, 40 | pieces cooled | A | FM640-45 |
+| FFE volume examples | "BATTALION, ABLE, 3 VOLLEYS" (1944); French 1918: neutralising fire "2 to 5 rounds" per gun on a 50-m bracket, doubled if the enemy fires again | | A | FM6135-44, FAN8 |
+| Mortar FFE vs a platoon (US 1992) | 60 mm section: >= 5 rounds per mortar; a guide from 14 to 140 rounds (60 mm) by terrain, posture and position | JMEM-based guide | A | FM790 |
+| **(c) Dispersion** | | | | |
+| Range PE, field guns and howitzers (firing table) | ~0.4-0.7 % of range (table below); deflection PE ~ 1/5 to 1/10 of range PE | 1941 tables; "the actual probable errors of an ammunition lot can be twice the firing table values" | A | TM6215, FM640-50 |
+| 75 mm gun M1897, HE Mk I, normal charge | PE range 12 / 14 / 17 / 21 yd at 1,000 / 2,000 / 3,000 / 4,000 yd; deflection < 0.5 yd ("0") | | A | TM6215 |
+| 75 mm gun, HE Mk I, reduced charge | 10 / 12 / 15 / 18 / 23 / 29 yd at 1,000-6,000 yd; deflection 0-1 yd | | A | TM6215 |
+| 155 mm how M1917/18, HE Mk I | ch. 3: 9 / 12 / 16 / 20 / 25 yd at 1,000-5,000; ch. 4: 16 / 20 / 24 / 28 / 32 at 3,000-7,000; ch. 5: 30 / 34 / 39 / 43 at 5,000-8,000; ch. 6: 35 / 39 at 7,000 / 8,000; deflection 0-5 yd | | A | TM6215 |
+| Heavy pieces at 18,000 yd | 155 mm gun M1: range 43, defl 9 yd; 8-in how: 19 / 6; 240 mm how: 36 / 8 | maximum charge | A | FM640-45 |
+| 60 mm mortar, high angle | range PE 20 m at 3,000 m; deflection PE "much smaller" | as cited, not verified | C | FM30611 |
+| 105 mm / 155 mm "indicative accuracy" (CEP, modern) | 105: 60 / 97 / 120 / 163 m at 5 / 10 / 15 / 20 km; 155: 95 / 115 / 140 / 275 m at 15 / 20 / 25 / 30 km | not clear whether MPI error is included | B | ARES |
+| Unobserved fire: extra area to cover | transfer from registration: 0-5 mils each side, range 0 to ~1/2 fork; metro data: 5-10 mils each side, range ~1/2 to 1 fork over and short (1 fork = 4 PE) | US 1945; OCR of the fractions uncertain | A (reading B) | FM640-45 |
+| Target location error, map + compass + binoculars | "about 500 meters" mean; "no better than it was in World War II" | US 1991 | A | FM630-91 |
+| **(d) Effect by posture** | | | | |
+| Relative risk from ground bursts, average ground (standing = 1) | lying 1/3; firing from open trenches 1/15-1/50; crouching in open trenches 1/25-1/100 | British WWII OR (AORG Report 179, 1944), as given by Evans | C (as cited) | EVANS-W |
+| Natural ground vs level ground, prone man | natural ground gives ~5x the protection | same | C | EVANS-W |
+| 25-pdr: casualties for a density of 0.1 lb/sq yd (= 40 rounds per 100x100 yd) | 20 % troops in the open; 2 % in weapon pits | AORG 179 via Evans; implies ~45-50 m2 per round in the open, ~4 m2 in pits (derived) | C | EVANS-W |
+| 60 mm mortar M720, 1 round, lethal area | standing 250 (impact) / 600 (proximity) m2; prone 100 / 200; crouching in open positions 1 / 25 | US 1992; M49A4 (1950s-70s round) "only 55 percent as effective" | A | FM790 |
+| 81 mm mortar M374, 1 round | standing 700 / 900 m2; prone 300 / 600; crouching 5 / 30 | | A | FM790 |
+| 4.2-in (107 mm) mortar M329A2, 1 round | standing 600 / 750 m2; prone 250 / 460; crouching 5 / 35 | | A | FM790 |
+| 120 mm mortar, 1 round | standing ?00 (OCR "goo") / 4,100 m2; prone 350 / 600 | | A (one cell unread) | FM790 |
+| Generic fragmentation area (no posture) | 105 mm 495; 122 mm 550; 152 mm 605; 155 mm 665 m2; mortars 60 mm 150, 81/82 mm 250, 120 mm 650 m2 | "generic estimates" | B | ARES |
+| 105 mm M1 HE lethal area by posture | 390 / 140 m2 (contact, 60 deg), 330 / 40 m2 (air burst) | forum post, columns unlabelled | D (not verified) | FORUM |
+| Mortar platoon effect | 60 mm section, 5 rounds per mortar on a standing platoon: "about 20 percent casualties"; if prone, "less than 10 percent" | | A | FM790 |
+| Posture sequencing (planning assumption) | first volley: 60 % standing, 40 % prone; later volleys: 25 % prone, 75 % in foxholes | US 1978, 155 mm vs a 200-m personnel target | A | FM630-78 |
+| **(e) Suppression and neutralisation** | | | | |
+| Suppression per single round (trial) | mean ~3 s (gamma fits: 81 mm 3.2 s, 105 mm 2.9 s, 155 mm 4.4 s); observed up to ~14-17 s | CDEC, Fort Hunter Liggett, men in protected bunkers, single rounds 10-20 s apart | B (A data) | MUELLER |
+| Suppression duration used in models, 1970s | 10-60 s constant; CDEC rule 3.6 s + 0.6 s per extra round; Mideast 1973 tank crews stopped up to 8-10 min after a non-killing hit | literature review; "merely 'best guesses'" | A (review) | KUBALA |
+| Suppression time after a series of volleys (model) | fire duration + 4 mean inter-arrival times | analytical, 1979 | B | SYMP |
+| Doctrine on lasting effect | "The effect of suppressive fires usually lasts only as long as the fires are continued"; neutralisation = "10 percent or more casualties" | US 1978 | A | FM630-78 |
+| British WWII ORS neutralising effect | "Effect to last during the bombardment"; neutralising 0.02-0.08 lb/sq yd/hr (25-pdr: ~8-32 rounds per 100x100 yd per hour); "no information about recovery rates" | AORG 179 via Evans | C | EVANS-W |
+| French doctrine 1918, recovery | "If the enemy starts firing again, after a few minutes, fire rapidly, twice as many shells"; concentrations "not to last more than a few minutes, until ... all men have had time to get under shelter" | | A | FAN8 |
+| Recovery after fire lifts (WWII, men back on weapons) | ~1-2 min (Rowland, ORS) | NOT REACHED: as stated in the task brief only | D | - |
+
+### 15.2 Sources and quotations
+
+Source keys:
+
+| key | source | reached? | grade |
+|---|---|---|---|
+| FM6135-44 | War Department, FM 6-135 *Field Artillery Forward Observation*, 10 Aug 1944. https://archive.org/details/FM6-135 | text (OCR) | A |
+| FM640-45 | War Department, FM 6-40 *Field Artillery Gunnery* (1945, with C1, C2). https://archive.org/details/FM_6_40_F_A_G_1945 | text | A |
+| FM640-50 | Dept of the Army, FM 6-40 *Field Artillery Gunnery* (1950). https://archive.org/details/FM_6_40_F_A_G_1950 | text | A |
+| TM6215 | War Department, TM 6-215 *Abbreviated Firing Tables*, 15 Dec 1941 (extracts of FT 75-B-4 and FT 155-D-2). https://www.govinfo.gov/content/pkg/GOVPUB-W-ffa0bf85457422dc46c7463809b99c1b/html/GOVPUB-W-ffa0bf85457422dc46c7463809b99c1b.htm (also archive.org TM6-215) | text (tables OCR) | A |
+| FM630-78 | FM 6-30 *The Field Artillery Observer* (1978, C1). https://archive.org/details/FM_6_30_T_F_A_O_C1_1978 | text | A |
+| FM630-91 | FM 6-30 *Tactics, Techniques, and Procedures for Observed Fire* (1991). https://archive.org/details/FM_6_30_T_T_P_O_F_1991 | text | A |
+| FM2390-72 | FM 23-90 *81-mm Mortar* (1972). https://archive.org/details/fm-23-90-81-mm-mortar-1972 | text | A |
+| FM790 | FM 7-90 *Tactical Employment of Mortars* (1992), App. B. https://archive.org/details/FM_7_90_T_E_M_1992 | text | A |
+| FAN8 | Army War College, *Field Artillery Notes No. 8* (1918; French doctrine for the AEF). archive.org DTIC_ADA592950 | text | A |
+| SYMP | USAFAS Directorate of Combat Developments, *Fire Suppression Symposium Report, 24-25 July 1979* (14 Jan 1980). archive.org DTIC_ADA081134 | text | A |
+| KUBALA | Kubala & Warnick, *A Further Look at the Prediction of Weapons Effectiveness in Suppressive Fire*, ARI TR-79-A19 (May 1979), reprinted in SYMP | text | A (as a review) |
+| MUELLER | Mueller & Pietsch, *Human Factors in Field Experimentation: Design and Analysis of an Analytical Suppression Model*, NPS thesis (1978), analysing USACDEC suppression trial data. archive.org DTIC_ADA061417 | text | B (data A) |
+| ARES | Dullum, Fulmer, Jenzen-Jones, Lincoln-Jones, Palacio, *Indirect Fire: A technical analysis...*, ARES for the ICRC, Jan 2017. https://www.icrc.org/en/download/file/36109/ares-icrc-report-indirect-fire.pdf | text | B |
+| EVANS-W | N. F. Evans, "British Artillery in World War 2: Effects & Weight of Fire". https://britishartillery.co.uk/wt_of_fire.htm (cites AORG Report No 179, 20 Mar 1944, and No 234) | text | C |
+| EVANS-M | N. F. Evans, same site, main page on organisation and fire control. https://britishartillery.co.uk/maindoc.htm | text | C |
+| GEDYE | Capt F. S. Gedye MC, narrative history of 1 (South Midland) Brigade RFA 1915-17. https://bristolgunners.org/1smbde1915-17.htm | text (via a reader) | C |
+| FERRARO | P. Ferraro, "American Artillery Practices WWII", warhistory.org (cites Fetherstone 1993; Dupuy 1978). https://warhistory.org/article/american-artillery-practices-wwii | text (via a reader) | C |
+| FAF | Fire and Fury Games, US artillery tutorial. https://www.fireandfury.com/artillerytutorial/artyus.shtml | search snippet only | D |
+| FM30611 | FM 3-06.11 App. K (globalsecurity.org) | search snippet only | C |
+| FORUM | secretprojects.co.uk thread "lethal areas of 105mm and 155mm shell" | search snippet only (403) | D |
+
+Quotations:
+
+| quantity | value | source with page and URL | quotation | grade |
+|---|---|---|---|---|
+| SOS time, 1916 | <= 1 min | GEDYE (19 Mar 1916, German raid on 6th Gloucesters) | "Our S.O.S. barrage came down within a minute of the firing of the S.O.S. rockets by battalion" (text as returned by the page reader) | C |
+| SOS lines, 1915 | | GEDYE (Hebuterne) | "50 or 60 rounds in almost the same number of seconds"; "the guard would receive the order during the night 'Test S.O.S.' and each subsection timed in getting in to action" | C |
+| British time to fire | 90-120 s | EVANS-M | "Observers were supposed to be able to produce their data in about a minute from identifying the target and it generally took about 30 – 60 seconds from receiving the observer's data in the battery to firing the first ranging shells.  In total about 90 - 120 seconds from the time an observer decided to engage a target to the shells being on their way." | C |
+| Mike target | <= 4 ranging rounds ~90 s apart | EVANS-M | "A Mike target by an authorised observer probably took just ranging time ... there were probably seldom more than four ranging rounds, perhaps 90 seconds between each." | C |
+| Victor target | 33 min | EVANS-M | "a Victor target by 1st Canadian Corps in Italy using 668 guns ... was timed at 33 minutes to time on target (which was a slow method)" | C |
+| Quick action | ~8 min | EVANS-M | "The time from a call to being ready was about 8 minutes." | C |
+| British bracket | 400/800 -> 100 yd | EVANS-M | "he establish a long bracket (successive shells over and short of the target) usually of 400 or 800 yards.  The bracket length was halved until achieving a short bracket (usually 100 yards)" | C |
+| US time to fire | ~3 min | FERRARO | "there were about three minutes elapsed time from the initial fire support call"; "the inclusion of the division support added an additional three minutes to the fire mission" | C |
+| German | 10-12 min | FAF (snippet) | "Under the German system, an attack from an unexpected direction could expect to be free from artillery fire for about 10-12 minutes as the fire was adjusted onto the target. Using the American system, this time was sometimes reduced to under 3 minutes." (as cited by a search engine, not verified) | D |
+| Mission reaction times 1991 | 30-180 s | FM630-91, ch. 5 (moving targets, trigger point) | "Normal mission reaction times are as follows: Priority targets — 30 to 60 seconds (plus time of flight) ... On-call targets — 90 to 120 seconds (plus time of flight). ... [targets] of opportunity — 150 to 180 seconds (plus time of flight)." (OCR cleaned) | A |
+| Target location error | ~500 m | FM630-91, ch. 1 (par. on FA effectiveness, sub-par. d) | "The traditional forward observer, equipped with a map, compass, and binoculars, can expect a mean target location error of about 500 meters. This is not enough for reliable first-round FFE or [target] suppression; it is no better than it was in World War II. Lengthy adjustments of fire are required to move the rounds onto the target. This wastes time and ammunition and gives the enemy a chance to take cover or leave the area." | A |
+| Mortar crew times | 35-60 s | FM2390-72, gunner's examination (pp. ~89-92) | "Time is taken from the announcement of the elevation element of the fire command to the command FIRE by the candidate ... No credit is given when the— 1, Time exceeds 35 seconds."; second test: "Time exceeds 60 seconds." | A |
+| TOF example | 37-41 s | FM640-45 (example of a battalion mission) | "Computer A: FIRE. 'Able on the way, 41 seconds.' ... Computer B: FIRE. 'Baker on the way, 37 seconds.'" | A |
+| Interval between rounds, air observation | 45 s-2 min | FM640-45 p. 414 | "time interval between rounds of a center of impact or of precision in fire for effect (normally 45 seconds to 2 minutes depending on the speed with which the weapon may be served accurately)" | A |
+| Bracket before FFE | 200 / 100 yd | FM6135-44 par. 18e, p. 41 | "On a mission in which the battalion is to be used, it may be desirable for the forward observer to narrow his bracket to 100 yards or less before calling for fire for effect." "On a mission in which a single battery is used, the forward observer usually narrows his bracket to at least 200 yards before calling for fire for effect. Unless otherwise specified, the battery will fire through a 200-yard zone." | A |
+| FFE area | 200 yd square | FM6135-44 par. 14c(3), p. 35 | "The firing for effect, either by a battery or a battalion, will usually cover an area roughly 200 yards square." | A |
+| Bracket rule | <= 200 yd | FM6135-44 par. 14c(1), p. 35 | "If shorts are sensed at one range and overs at another and these ranges differ by not over 200 yards, subsequent fire started at the center of this bracket will be effective unless the mission is destruction." Fig. 21: "Sense first salvo: '400 short' ... second salvo: 'too right, 200 over' ... third salvo: '50 left, 100 short, fire for effect'" | A |
+| Successive bracketing | 800/400/200/100 m -> 50 m | FM630-91 par. 5-6a, pp. 5-8, 5-9 | "Normally, range changes of 100, 200, 400, or 800 meters are used to make the bracket ... The observer enters FFE when he is sure of rounds impacting within 50 meters of the adjusting point." "[successive bracketing] is a slow and unresponsive technique." "Experience has shown that effectiveness on the target decreases as the number of rounds used in adjustment increases." | A |
+| Rates of fire | | FM640-45 par. 348b, p. 330 | "105-mm howitzer 4 16 30 100" (rounds per piece: 1st min / 1st 4 min / 1st 10 min / prolonged per hr); "75-mm howitzer 8 24 48 150"; "155-mm howitzer 2 8 16 40" | A |
+| FFE volume | 3 volleys | FM6135-44 (example in par. 17-18; page not noted) | "BATTALION, ABLE, 3 VOLLEYS" (fragment of an example) | A |
+| French neutralising fire 1918 | 2-5 rounds per gun | FAN8 p. 52 | "Neutralizing fire to keep the enemy down when their fire is wearing our own troops; get a 50-meter bracket ... Fire rapidly on the short, middle and long range (2 to 5 rounds for instance ...). If the enemy starts firing again, after a few minutes, fire rapidly, twice as many shells as before." | A |
+| French concentrations 1918 | a few minutes | FAN8 p. 53 | "Fire for effect (usually on successive ranges) is not to last more than a few minutes, until, in fact, it may be assumed that all men have had time to get under shelter." | A |
+| PE definition and lot spread | x2 | FM640-50 par. 15a, b, pp. 10-11 | "Firing table values for range probable errors are representative of carefully selected ammunition; the actual probable errors of an ammunition lot can be twice the firing table values." "50 percent of the shots will fall within one range probable error of the center of impact, approximately 82 percent within two probable errors, and 96 percent within three" | A |
+| Fork | 4 PE | FM640-45 par. 24, p. 16 | "The fork is the change in elevation necessary to move the center of impact four probable errors." | A |
+| 75 mm and 155 mm PE | table rows | TM6215 Sec. III and IV, Table A cols 7-8 (pp. ~33-50) | 75 mm HE Mk I normal charge (MV 1,784 f/s): "1000 ... 12 0", "2000 ... 14 0", "3000 ... 17 0", "4000 ... 21 0"; reduced charge (MV 1,115 f/s) "1000 ... 10 0" ... "6000 ... 29 1"; 155 mm charge 3 "4000 331.4 9 11.2 9 16.4 20 2"; charge 4 "6000 436.6 13 11.8 9 23.5 28 3"; charge 5 "8000 491.2 19 11.0 9 29.4 43 4"; charge 6 "8000 354.2 11 6.8 15 24.9 39 5" (range, elevation, fork, c, yd/mil, TOF, PE range, PE deflection). Also "The lighter the charge the steeper the angle of fall and, in general, the greater the dispersion." (par. 8a) | A |
+| Heavy PEs | | FM640-45 par. 27d, p. 19 | table: "155-mm gun M1 43 9 ... 8-inch how M1 19 6 ... 240-mm how M1 36 8" (range PE, deflection PE, yd; range 18,000 yd, maximum charge) | A |
+| Unobserved fire allowances | | FM640-45 par. 347c, p. 329 | "Observed fire : None None / Transfer of fire (K or VE) 0-5 mils 0 to 14 fork / Metro data 5-10 mils Y% to 1 fork" (OCR; read as 0 to 1/2 fork and 1/2 to 1 fork, not verified on the page image). Also: "Since gunnery methods reduce all but errors in target location, this may be considered the controlling factor." | A (reading B) |
+| CEP 105/155 | | ARES Table 3.1, p. 62 | "105 mm ... 5 km 60 m, 10 km 97 m, 15 km 120 m, 20 km 163 m"; "155 mm ... 15 km 95 m, 20 km 115 m, 25 km 140 m, 30 km 275 m"; "Sources: Hill, 2007; Hill, 2011; Dullum, 2010" | B |
+| Fragmentation areas | | ARES Tables 1.1 (p. 24) and 1.2 (p. 29) | "Fragmentation 495 m2 550 m2 605 m2 665 m2" (105/122/152/155 mm); "Fragmentation 150 m2 250 m2 650 m2 1800 m2" (60/81-82/120/240 mm mortars); "All values are genericised estimates." | B |
+| Mortar lethal areas | | FM790 App. B, Table B-1, p. B-9 | "Table B-1. Approximate lethal areas (square meters), US mortars." Rows (IMP, PRX): "60-mm ... STANDING ENEMY, OPEN TERRAIN 250 600 / PRONE ENEMY, OPEN TERRAIN 100 200 / CROUCHING ENEMY, OPEN POSITIONS 1 25"; "81-mm ... (M374) 700 900 / 300 600 / 5 30"; "107-mm ... (M329A2) 600 750 / 250 460 / 5 35"; note: "THE M49A4 HE ROUND ... IS ONLY 55 PERCENT AS EFFECTIVE AS THE NEWER M720 ROUND." "AGAINST PERSONNEL IN OPEN POSITIONS, USE THE LOWEST ANGLE OF FALL POSSIBLE. IT GIVES TWICE THE COVERAGE OF THE STEEPEST ANGLE OF FALL." | A |
+| Mortar casualties | 20 % / < 10 % | FM790 par. B-3f, p. B-9 | "Against a standing, platoon-size enemy unit, a 60-mm mortar section that fires five rounds per mortar should inflict about 20 percent casualties. If the enemy is prone, these fires should inflict less than 10 percent casualties." | A |
+| Posture sequencing | 60/40 -> 25/75 | FM630-78 fig. 1-3 (p. 1-3) and par. A-2a(2) | fig.: "TARGET POSTURES ... INITIAL VOLLEY 60% STANDING 40% PRONE ... SUBSEQUENT VOLLEYS 25% PRONE 75% FOXHOLE" (155 mm M109A1, target diameter 200 m); text: "Normally, personnel targets will seek a more protective posture during an engagement (e.g., from standing to prone position). This change is called posture sequencing. This characteristic causes considerable degradation of effects as additional volleys are fired and is the reason for the emphasis on surprise or mass fires." | A |
+| Neutralisation | 10 % | FM630-78 par. A-2e(2), p. A-2 | "Experience has shown that 10 percent or more casualties will neutralize a unit." ; (1): "The effect of suppressive fires usually lasts only so long as the fires are continued." | A |
+| Relative risk by posture | 1, 1/3, 1/15-1/100 | EVANS-W ("The Effects of Target Posture") | "The following estimates the relative risks of becoming a casualty to ground-burst shells on 'average' ground:- Standing 1 Lying 1 / 3 Firing from open fire trenches 1 / 15 – 1 / 50 Crouching in open fire trenches 1 / 25 – 1 / 100"; "'Natural' or 'average' ground offers about 5 times as much protection to a prone soldier as an 'unnatural' level surface like a football field." | C |
+| AORG densities | | EVANS-W Table 3 (citing AORG Report No 179, 20 Mar 1944) | "'Neutralising' 0.02 - 0.08 lb/sq yd/hr, enemy in open positions"; "'Morale' 0.1 lb/sq yd/hr for 4 hrs, or 0.25 lb/sq yd/min for 15 mins"; "'Lethal' 0.1 lb/sq yd gives 2% casualties to troops in weapon pits, 20% casualties to troops in open"; "the evidence for achieving the defined demoralisation in 15 minutes was based on a single operation, at Wesel"; "there were indications that neutralisation correlated with the number of rounds fired rather than their lethality." | C |
+| ORS definitions | | EVANS-W ("Battlefield effects") | "'Neutralising' To prevent enemy movement and observation, and in cases of greater effect to prevent the effective use of enemy weapons. Effect to last during the bombardment." "'Morale' To produce, in addition to neutralisation, a lack of will to resist continuing for some time after the end of the bombardment." "There was no information about recovery rates or how long the effect lasted." | C |
+| Suppression per round (trial) | ~3 s | MUELLER ch. III-2 pp. ~60, 80 and table | setup: "four foxhole-bunkers were constructed ... (81 mm, 105 mm, and 155 mm among others) were placed and randomly detonated one at a time with the time between detonations randomly selected from three possibilities of ten, fifteen, and twenty seconds." "The suppression time data, which were collected in seconds, represent the time for which an individual remains suppressed as a reaction of a single round." Table: "81 mm 0.686 2.174 445 ... 0 to 16.15; 105 mm 0.468 1.374 348 ... 0 to 13.7; 155 mm 0.587 2.591 101 ... 0 to 16.75" (gamma lambda, r, N, range in s; mean r/lambda = 3.2, 2.9, 4.4 s, computed here) | B |
+| Suppression durations in models | 10-60 s | KUBALA in SYMP, p. 13 of the paper | "The duration of suppression was .06 minutes, but could be extended for .01 minute for each projectile that passed within two meters of the target while it was suppressed. Translating this into seconds, the minimum suppression time appears to be 3.6 seconds, which is incremented by .6 seconds for each additional round." "most suppression models use constant durations with suppression time running from 10 to 60 seconds ... in the recent Mideast War, a non-killing hit on the turret would cause a tank crew to stop activity for as much as 8 to 10 minutes. Unfortunately, actual combat data ... are practically nonexistent. Therefore, the current authors view these time estimates as merely 'best guesses.'" | A |
+| Suppression after volleys (model) | T + 4/lambda | SYMP (paper on random-interval volleys), p. 13 of the paper | "The suppressed time is approximately the time taken to fire the suppressing volleys plus four interarrival times." ; "more reasonable than such bald assumptions as 'Suppressed units will stay in foxholes for thirty minutes after the last volley impacts.'" | B |
+| Suppressive region 155 mm (model input) | 170 m lateral x 70 m forward | SYMP p. 18 of a model-comparison paper | "Input values of 170 for lateral radius and 70 for forward radius were obtained for the suppressive region for a 155mm Howitzer firing an HE projectile, ground burst." (DYNTACS input, not a measurement) | B |
+
+### Caveats
+
+- **Lethal areas disagree by an order of magnitude between sources.** The US JMEM-based mortar areas
+  (FM 7-90: 81 mm vs standing men in the open, 700 m2) are far above what the British 1944 densities
+  imply for the 25-pdr against "troops in open" (~45-50 m2 a round, derived: 40 rounds on 10,000 sq yd
+  giving 20 %). The two use different casualty criteria (JMEM: incapacitation within a set time;
+  AORG: "a 50% military loss occurs when a wound causes a disability lasting approximately 6 days",
+  per Evans), different ground (flat test ground vs "average" ground with folds), and the British
+  "in the open" probably means men lying in the field. The ratios between postures agree better
+  than the areas: prone ~ 1/3 to 1/2 of standing (both); in holes 1/15 to 1/140 (crouching, impact
+  fuze). Proximity/air bursts lift the hole value 5-25x (FM 7-90: 5 -> 30 m2 for 81 mm). For the
+  simulator, check the fragment model against the ratios first, the areas second.
+- **Firing-table PEs are the best case.** FM 6-40 (1950) warns a lot's PE can be twice the table.
+  Range PE ~0.5 % of range; deflection PE a few yards (often < 1 yd for the 75 mm at short range):
+  the 1940s sheaf is dominated by the battery's own spread (guns ~20-30 yd apart) and by MPI error,
+  not by per-gun dispersion. The table values are yards.
+- **MPI error dominates unadjusted fire.** A mean target-location error ~500 m for a map-and-compass
+  observer (FM 6-30, 1991, "no better than ... World War II") is two orders above the PE; hence the
+  4-5 round bracket. For registered or SOS targets the MPI error is small (transfer: 0-5 mils), which
+  is why the 1916 SOS line could be fired in under a minute.
+- **Times are mostly C.** The 1-3 minute WWII figures come from secondary writers (Evans, Ferraro);
+  the one grade-A set (FM 6-30, 1991: 30-180 s plus time of flight) is for a later, computer-aided
+  FDC. The German 10-12 min figure is D and should not be used as a band without a primary source.
+  Dastrup, Bailey and the Field Artillery Journal were not reached.
+- **Suppression durations.** The only measured values (CDEC, ~3 s a round) are from men who knew they
+  were safe in bunkers; the 1970s reviewers call all duration figures "best guesses". The claim that
+  WWII men resumed fire 1-2 min after the lift (Rowland/ORS) was not found in any text reached; the
+  1918 French note ("after a few minutes" the enemy may fire again) is the only primary statement on
+  recovery after fire, and it is qualitative.
+- Some quotations come through a page reader (GEDYE, FERRARO) or OCR; wording may differ slightly from
+  the page. OCR fractions in FM 6-40 par. 347 are uncertain.
+- The FM 7-90 120 mm "standing, impact" cell is unreadable in the OCR ("goo"); left blank.
+
+### Not reached
+
+- Rowland, *The Stress of Battle* (2006); Rowland & Speight (2007); DOAE/Dstl suppression reports.
+- SUPEX (Fort Benning) and HEL TM reports on suppressive fire (only the CDEC data via the NPS thesis).
+- Copp (ed.), *Montgomery's Scientists* (2000): the 2 ORS reports on the 25-pdr, Le Havre; AORG
+  Report 179 itself (only via Evans). DTIC ADA951850 (*Operational Research in North West Europe*,
+  1946) not mirrored on archive.org; apps.dtic.mil refused downloads.
+- Firing tables FT 105-H-4 (105 mm M2) and FT 81 (M43 mortar); FM 23-90 (1943); German Granatwerfer 34
+  and leFH 18, British 2-in / 3-in mortar, 18-pdr and 25-pdr dispersion: none reached. TM-E 30-451
+  (1945) was fetched but its OCR gave nothing on fire speed.
+- BRL/ORO lethal-area reports for 105 mm by posture (ARBRL-TR-02234 reached; it is a method survey
+  without a table); FM 101-62 and JMEMs are classified.
+- Dastrup, *King of Battle*; Bailey, *Field Artillery and Firepower* (the "five requirements");
+  the Field Artillery Journal 1943-45; Dupuy (1978) on high rates of fire.
+- 1916-18 shells per casualty (Somme): no source found giving the ratio; Notes on Artillery 1917 and
+  German Sperrfeuer times not found.
+- Long Tan 1966 call-to-round times: only a fan timeline with conflicting times (3.42 pm vs 4.12 pm);
+  not used.
+- B3/out/observer.md did not exist when this sheet was written.
+
+**See also** docs/43 §6.10: seventeen call-for-fire rows from Long Tan, 18 August 1966 (the 1 ATF after-action report and its minute log, A: call 16:10, mission logged 16:16; 2,638 rounds of 105 mm; fire 50-100 m from own troops), written in parallel with this sheet and not merged into its table.
+
 ## 16. Trenches, dugouts and overhead cover
 
 **For the mechanism.** The simulator has trenches: a man in a trench sits lower and is less exposed. It has shells with fragments and blast, but no overhead cover and no dugouts, and the map format cannot say "dugout". This sheet gives four things:
