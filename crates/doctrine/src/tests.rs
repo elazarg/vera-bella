@@ -1380,10 +1380,11 @@ fn clearing_belief(t: f64, leader_x: f64) -> Belief {
 #[test]
 fn clearing_drill_lead_pair_grenades_the_next_stretch_then_rushes_it() {
     let fx = trench_fx();
-    // 11 (assistant squad leader) is the first man of the roster after the leader: lead pair, front
-    let billet = squad_billet(Billet::AsstSquadLeader, false);
-    let mut c = explaining_controller_for(Billet::AsstSquadLeader, us());
-    let mut me = me_at(11, V2::new(406.0, 500.0), Some(WeaponClass::Rifle));
+    // 12 (a scout) is the first man of the roster after the leader, the assistant squad leader
+    // being kept at the rear (`clear_roster`, af929be): lead pair, front
+    let billet = squad_billet(Billet::Scout, false);
+    let mut c = explaining_controller_for(Billet::Scout, us());
+    let mut me = me_at(12, V2::new(406.0, 500.0), Some(WeaponClass::Rifle));
     me.grenades = 4;
     let belief = clearing_belief(20.0, 410.0);
     // he moves up along the trench floor to his place ahead of the leader (410 + 5 + 3.5)
@@ -1413,9 +1414,9 @@ fn clearing_drill_lead_pair_grenades_the_next_stretch_then_rushes_it() {
 #[test]
 fn clearing_drill_second_man_of_the_pair_waits_for_his_partners_grenade_and_rushes_with_him() {
     let fx = trench_fx();
-    let billet = squad_billet(Billet::Scout, false); // 12: second of the roster, lead pair, rear
+    let billet = squad_billet(Billet::Scout, false); // 13: second of the roster (the ASL kept at the rear), lead pair, rear
     let mut c = controller_for(Billet::Scout, us());
-    let mut me = me_at(12, V2::new(415.0, 500.0), Some(WeaponClass::Rifle));
+    let mut me = me_at(13, V2::new(415.0, 500.0), Some(WeaponClass::Rifle));
     me.posture = Posture::Kneeling;
     me.grenades = 0;
     let belief = clearing_belief(20.0, 410.0);
@@ -1423,7 +1424,7 @@ fn clearing_drill_second_man_of_the_pair_waits_for_his_partners_grenade_and_rush
     assert!(moves(&acts).is_empty() && !acts.iter().any(|a| matches!(a, Act::ThrowGrenade { .. })), "holds at his place: {acts:?}");
     // his partner shouts "Grenade!" into the stretch ahead
     let at = V2::new(436.5, 500.0);
-    let mut warn = heard(91, 11, 21.0, Content::Command(Command::Grenade { at }));
+    let mut warn = heard(91, 12, 21.0, Content::Command(Command::Grenade { at }));
     warn.msg.to = Addressee::All;
     warn.msg.emitted_at = 20.5;
     let acts = fx.step(c.as_mut(), 21.0, &me, &[], &[warn], &belief, &billet);
@@ -1435,10 +1436,11 @@ fn clearing_drill_second_man_of_the_pair_waits_for_his_partners_grenade_and_rush
 #[test]
 fn clearing_drill_the_others_follow_the_leader_in_file_along_the_trench() {
     let fx = trench_fx();
-    let billet = squad_billet(Billet::Scout, false);
-    // 13 is the third man of the roster: first man of the file behind the leader
-    let mut c = controller_for(Billet::Scout, us());
-    let me = me_at(13, V2::new(395.0, 470.0), Some(WeaponClass::Rifle));
+    let billet = squad_billet(Billet::Rifleman, false);
+    // 14 is the first man of the roster after the lead pair (12, 13; the assistant squad leader
+    // goes last): first man of the file behind the leader
+    let mut c = controller_for(Billet::Rifleman, us());
+    let me = me_at(14, V2::new(395.0, 470.0), Some(WeaponClass::Rifle));
     // the leader reached the objective, then moved on along the trench behind the lead pair
     let _ = fx.step(c.as_mut(), 19.0, &me, &[], &[], &clearing_belief(19.0, 410.0), &billet);
     let belief = clearing_belief(20.0, 430.0);
