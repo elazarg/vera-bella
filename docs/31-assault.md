@@ -104,6 +104,11 @@ fire alone".
 | 1 | Throwers v1 (`individual.rs`): the clearing throw goes to whoever of the pair and the first two in file has the most grenades left (`grenades_left`) | identical to row 0 | identical | back out 0.62, prisoners 6.88, loss 0.44: no throw by a man in file (0 in seed 1) | not run: **dropped**. `grenades_left` estimates every comrade's load as the man's own (Individual::grenade_load), so the 10-bomb thrower believed the 2-bomb pair held 10 and the pair believed the thrower held 2: nobody behind ever had the turn |
 | 2 | Covering fire (`individual.rs` `area_target`): in fire and movement every man down covers the rush with fire at the enemy's position (heard reports near the objective, else the objective), not only the base team; on top of row 1 | taken 0.00, US 9.12, German 6.38, ratio 0.70 | incapacitated 10.9 (worse), success 0.25 → 0.12 | back out 0.62 → **0.12** (MISS), loss 0.39 | not run: **dropped**. Breaks the raid's withdrawal and costs Omaha more men: the rule is right (FM 7-10), but here the men come up on a knee to fire over the grass (`fire_up`) and are seen and shot, and at Omaha their bounds still go nowhere (§1.2). A covering half needs a covered fire position first; noted as a candidate, not built |
 | 3 | Throwers v2 (`individual.rs` `thrower_grenade`, kept): by turn, not by count. One of the first two men in file behind the lead pair, at his place, throws over the pair into the stretch ahead of its front man when no grenade has been announced into the work ahead for THROWER_WAIT_S (6 s; the second after 12 s); the pair bounds "with fire alone" only after that wait too. Without row 2 | identical to row 0 in all 8 runs: the new throw never happened (not traced why; likely the fight is decided at the entry before a clearing file forms, §1.1) | identical | seed 1: British throws 18 → 25 (carrier No. 10 alone 8), British incapacitated 30 → 26, German 19 → 24, prisoners 8 → 11, but the party was still in at the time limit. 8 runs: back out 0.62 → 0.50 (ok, at the band's edge; one run of 8), prisoners 7.0 → 7.4, loss share 0.42 → 0.41 (MISS) | see §5 (panel) |
+| 4 | (I2) §6.1 v1: `clear_place` prefers a clear place reachable straight; a man the mines leave short of a pace does not rise (`engineer.rs`). §6.2 v1: the base displaces behind the squads that have left it behind (`platoon.rs`). 8 runs, HEAD 27b3d90 | (not run) | incapacitated 9.25 -> 8.75 (MISS), success 0.25 -> 0.25, mines 0 -> 0.12; seed 1 traced: base still at the sea wall, the two squads still at the field's edge (both rules missed their case, §6.1-6.2) | (not run) | — |
+| 5 | rows 4 + §6.3 bomb the bay before entering (`individual.rs`, `squad.rs`) | taken 0.00, US 9.25 -> 9.00, German 4.25 -> 9.88, ratio 0.46 -> 1.10 (0/4) | as row 4 | back out 0.50 -> **0.12** (MISS), prisoners 7.4 -> 9.1, loss 0.41 -> 0.36: stragglers, §6.4 | — |
+| 6 | rows 5 with §6.1 v2 (`reachable_place` when `mine_route` halts), §6.2 v2 (a place with a line of fire through grass), §6.4 (withdrawing with the leader lost) | as row 5 | success 0.25 -> **0.75**, incapacitated 9.25 -> 9.62 (MISS), mines 0, half on the bluff 697 -> 819 s | back out 0.62 ok, prisoners 9.1, loss 0.36 (MISS) | hedgerow identical to HEAD; drill-mine-lane bands ok |
+| 7 | row 6, panel (4 seeds, `docs/panel` style, against baseline-c7f1270): kept | German 6.75 -> 9.75, ratio 0.79 -> 1.11, US 8.50 -> 8.75 (0/4) | success 0.25 -> 0.75, incapacitated 9.00 -> 9.25 (3/4) | back out 0.75 -> 0.50 ok, prisoners 7.0 -> 8.25, loss 0.44 -> 0.38 (2/3) | 0 band status changes; hedgerow, bocage, lanzerath, meeting, counterattack, approach and the drills identical; la-fiere attacker incapacitated 6.8 -> 8.8, kommerscheidt defender 71.0 -> 67.8 (HEAD runs, the rest of the diff is other agents' commits since c7f1270); drill-mine-lane success 1.0 -> 0.5 (no band) |
+| 8 | row 7 + §6.5 covering fire lying where he is (I12, reduced) | German 9.75 -> 9.00, US 8.75 -> 8.50 | success 0.75 -> 0.25, incapacitated 9.25 -> **12.25** | loss 0.38 -> 0.40 | lanzerath attacker/defender losses 8.0 -> 4.1 (band 4-100, at its edge); singling 4/7 -> 6/7 (two tank-battle bands, not explained). **Dropped**: a man firing lying in the grass is still found and shot (his reports and flashes place him); the rule needs a fire position with cover, not only a line of fire |
 
 ## 4. What the three misses have in common, and what is left
 
@@ -161,3 +166,158 @@ attacker incapacitated 23.0 → 22.0, defender 19.8 → 21.0, back out 0.75 → 
 its edge; one run of four), prisoners 7.0 → 7.75, loss share 0.44 → 0.42 (MISS). 3 band values
 moved, no band changed state. Kept as a sourced drill rule that does not fit any band; it does
 not fix the raid's losses.
+
+## 6. Round two (agent I2): the rules, stated before they were built
+
+Traced first at HEAD 0ef7234 (`rb trace`, `rb probe`, replays decoded per person; scripts in
+`~/.cache/rb-agents/I2/`), each rule then built as a general mechanism in the shared doctrine
+(no key, no per-battle switch).
+
+### 6.1 A bound that goes nowhere (Omaha) — `engineer.rs`
+
+**Found.** 2nd Squad's assault objective is (146, 379), west of the crest, beyond the west
+signed field (x 40-178, y 250-310). Its men climb the fold and end against the field's east
+edge at x 178-179. A bound from (179, 291) toward the objective ends at about (176, 309), inside
+the field; `clear_place` turns it to the nearest clear point in rings round that end, which is
+just over the field's NE corner (176.5, 310.6), and the straight way to it cuts the corner.
+`mine_route` then finds no way round (its candidates go to the corner on his side *and then* to
+the field's end, or to both corners, never to the near corner alone), and halts him 3 m short
+of the first mined point: where he lies. He rises for the rush and lies down for the cover every
+4 s for ten minutes (seed 1: the assistant squad leader 18 and the 3rd Squad's leader 29, at
+(179, 292) from 13 min to the end).
+
+**Rule.** A bound is a way, not a point: when the straight way to the bound's end crosses
+ground he believes mined and neither a lane nor a way round the field's end serves
+(`mine_route` would halt him), he goes to the nearest place to that end he can reach in a
+straight line without crossing it (`reachable_place`; the corner is passed by going up beside the
+field to its end). (A first version put the preference into `clear_place`, which runs only when
+the bound's end is itself in the field: in the run traced the end lay 0.7 m past the field's
+north edge, so it never applied; seed 1 identical.) A man whose
+bound the mines shorten to less than a pace (MIN_STEP_M 1.5 m) stays down: he does not stand
+up for a rush that ends where he lies. (Grade C for the rule: a section commander does not
+order a rush into a marked field nor stand his men up for nothing; FM 7-10 (1944) and FM 21-100
+(1941) on rushes from cover to cover; grade D for 1.5 m.) The near-corner candidate missing from
+`rb_core::engineering::mine_route` is a defect in crates/core, not fixed here (not my file):
+request below.
+
+Not built: a section whose way is closed reporting so to its platoon leader (`Reply::Unable` or
+a report "held up at X"), so that he re-plans; with the two rules above the case did not recur
+in the traces looked at.
+
+### 6.2 The base of fire left behind (Omaha) — `platoon.rs`
+
+**Found.** `displace_base` (FM 7-10 (1942, 1944): the support moves forward by bounds when the
+assault carries the fight beyond its effective support) already existed, but it moved the base
+only once *every* assault squad leader the platoon leader can place is `base_displace_m` (US
+100 m) nearer the objective than the base, and put it behind the *rearmost*. The wire team is
+one of the platoon's assault elements; its leader stays at the road (202, 96), holding his
+breach order, for the whole run, 254 m from the crest. So after one displacement at 2:28 the
+base at the sea wall (220, 41), 310 m from the crest, is never ordered on (seed 1: it fires 330
+rounds in the first 3 minutes and none after 10 while two squads lie 35-60 m below the pits).
+
+**Rule.** The base supports the assault that has gone forward: only the squads that have left
+it behind (`base_displace_m` nearer the objective than the base) count, and the new position is
+behind the rearmost of *those*. A squad still level with the base, or one holding elsewhere, does
+not freeze it. FM 7-10 (1944) and, for the German Gruppe, the MG following the Schützen from
+position to position (H.Dv. 130/2a, 1941): the base keeps the objective under fire from where
+it can; grade C. No new number.
+
+**Found next** (the same seed with the rule): the base was still not moved. Every candidate
+place had to *see* the objective from a lying or kneeling eye, and in the 0.8 m grass of the bluff
+none on the slope does (the transmittance of 50-100 m of grass is near zero), so each attempt
+found nothing. **Rule, second part:** failing a place that sees the objective, one with a line of
+fire to it that only grass or smoke hides (no ground or wall between) is taken: fire through
+concealment at the known or suspected position is still support (FM 7-10, 1944; grade C).
+
+### 6.3 The entry: bomb the bay before entering (Brécourt, raid-1916) — `individual.rs`, `squad.rs`
+
+**Found** (Brécourt seed 2, trace and replay): the entry grenade is thrown 8-25 m out at the
+trench end (1:06) and bursts 16 s before the team goes in, 5-8 m short of the Gruppe leader; the
+leader and his men then run into the cut one after another through the gate (1:22-1:23, "final
+assault: into the trench"); from 1:27 he fires on them from 6-8 m along the bay; in the cut with
+him no grenade may be thrown (MIN_THROW_M 8 m), and only the front man can fire. docs/23 §2 tried
+"lip men" (two men abreast along the lip) and "grenade, then rush" (no assault-fire pauses until
+6 s after the entry burst, 20 m out): neither was the drill at the lip itself.
+
+**Rule** (`Individual::bomb_before_entry`, called by the leader in the final assault and by
+each man of the assault where he would step into the cut). Do not enter a bay that has not been
+bombed. At the lip (the step into the cut within LIP_NEAR_M 3 m), a man throws a grenade from
+outside the cut into the stretch he is going into (at the enemy placed there, else
+LIP_THROW_IN_M 6 m along the work in the direction of the clearing, CUT_MIN_THROW_M 3 m at least,
+the walls of the cut take the fragments) unless one has been announced into that stretch; he
+and the men at the lip lie down outside the cut until it has burst and go in on the burst; a
+man with no grenade waits LIP_WAIT_S (8 s) for a comrade's, then goes in. Sources: [SS-Bombers]
+(1916) and SS 143 (1917): bays are bombed before they are entered; FM 21-100 (1941) and FM 7-10
+(1944), the assault of a trench: grenades in, then in on the burst; Winters (2006) at Brécourt:
+grenades first at each gun position. Grade C for the drill, D for 3 m, 6 m, 8 s, 15 m.
+
+### 6.4 Withdrawing with the leader lost (raid-1916) — `individual.rs`
+
+**Found** (raid-1916 with §6.1-6.3, 4 seeds traced): the party did better in the trench (8 runs:
+raiders incapacitated 21.1 -> 18.6, Germans 19.9 -> 23.6, prisoners 7.4 -> 9.1) but was back out
+in 1 run of 8 instead of 4: at the time limit, men of squads whose leaders were already back in
+their own trench (210, 44) lay 100-160 m out, 70-110 m from the objective, "keeping place and
+interval in formation" on the last place they had seen their leader in the dark; the raid is
+over only when no able raider is within 120 m of the objective. More men alive, more men
+stranded: a defect in the withdrawal, not in the entry.
+
+**Rule.** A man withdrawing who has lost his leader (not seen for LEADER_LOST_S 60 s, or seen
+down or hit) goes back to the place the withdrawal order names on his own, instead of keeping
+station on a stale mark. The raid's briefing: "a man who has not heard [the whistle] goes back
+by his watch"; FM 7-10 (1944), the withdrawal: every man knows the route and the assembly area;
+grade C, 60 s grade D.
+
+### 6.5 Covering fire by the half that is down, lying where it is (I12) — tried, dropped (§3 row 8)
+
+**Rule as built** (a reduced form of the brief's): in fire and movement the half that is down
+fires on the enemy's known or suspected position (the heard reports near the objective, else the
+objective: `area_target`), but only lying where it went down with a line of fire from the ground;
+a man who would have to come up on a knee to clear the grass or a fold stays down and silent.
+Not built: picking a covered fire position within a few metres (a spot with cover from the
+objective *and* a line to it needs a search like `cover_near` that also tests the line of fire;
+the bound's 4 s halves leave no time to move to it without changing the rhythm of the rushes).
+FM 7-10 (1944): the part not moving fires on the known or suspected position; grade C.
+
+### 6.6 The duel in the bays (raid-1916), a diagnosis
+
+raid-1916 seed 1 at HEAD (replay, `hits.py`): 26 raiders were put down; 14 of them in the
+trench by German rifles at 3.5 m or less, 5 in the trench by German rifles further off, 7 in no
+man's land (5 rifle, 2 MG). Of the 66 German hits on raiders (34 at 3.5 m or less), 28 came from
+German riflemen already wounded and still firing; at 3.5 m or less the shooters were standing
+(17) or crouched (16), the raiders crouched in the cut. The raiders' hits at close range outnumber the
+Germans' several times over (fragment hits are counted one by one), and most of them fall on
+men already wounded or down: the fight in the bays is not one-sided in hits, it is one-sided in
+whom the hits put out of action. What decides who sees whom first round a traverse at 1-3 m is in
+rb-senses (detection at arm's length in the dark, the man round the corner) and rb-sim (who may
+fire at a man who appears 1 m off): not in this agent's files; a request below.
+
+**Dugouts.** Not modelled (docs/06). Where a dugout would live: a `[[map.dugout]]` (an
+excavation under the parados of a bay, with its entrance and depth: a man inside is out of
+sight and out of fire, and comes out at the stand-to after a delay), its effects in rb-sim
+(protection; a grenade or a P-bomb thrown down the entrance; men inside give up when bombed),
+and a doctrine rule (the garrison shelters in it under bombardment and mans the fire step when
+the barrage lifts, which is the race the raid is about: SS 143's "get in before they come up").
+Which battles need it: raid-1916 (most of a front-line garrison sat in deep dugouts by night),
+Flers-Courcelette (E3), any 1916-1918 trench attack, and in 1944 the bunkers of the Atlantic
+Wall (Omaha's WN strongpoints) and Brécourt's gun crews' shelters.
+
+### 6.7 Notes for other work
+
+- **Station keeping in a file** (for S1/E6, docs/32 §6 item 8): a man in `Mode::Follow` keeps
+  station on his *unit leader's believed position*, not on the man ahead:
+  `Individual::follow` (crates/doctrine/src/individual.rs), the `_ =>` arm, `to_world(lp,
+  heading, formation_offset(f, k, kept))` with `lp = sit.leader`; the leader's mark goes stale
+  when he is out of sight and the whole file stops on it. The withdrawal case of the same defect
+  is §6.4 (`leader_lost`); keeping touch with the man ahead is the general fix and is not built.
+- **A friendly vehicle in the line of fire** (E3, docs/33 §5 item 12): `friend_in_line` now also
+  counts a friendly vehicle believed (seen in the last 30 s) within 2.5 m of the line, short of
+  the aim point (`friend_vehicle_in_line`).
+- **An attacking section whose next cover is further than a bound under fire** (G2's
+  lanzerath-real, docs/34): the same family as §6.1 and §6.5; not built here.
+- **Brécourt as a test** (docs/38, docs/39, coordinator 2026-12-11): the scenario contradicts
+  the sources in layout (the base of fire and the open field on the wrong side, a second MG 42
+  missing, artillerymen rather than an infantry Gruppe, too many guns too fast; US incapacitated
+  band now 1-5). Its numbers here are read as a test of the entry drill and the grenades at a
+  trench, not as a band target. Held-out checks from docs/38 §8 not yet run against these rules:
+  Omaha's 5-10 minute halt at the gap, Petite Douve's withdrawal at 20 minutes, Lanzerath's
+  three repulsed assaults.

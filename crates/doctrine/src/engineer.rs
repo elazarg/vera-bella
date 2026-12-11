@@ -130,6 +130,32 @@ fn clear_place(obs: &Observation, to: V2, from: V2) -> V2 {
     to
 }
 
+/// A bound is a way, not a point. When the way to `to` crosses ground he believes mined and
+/// neither a lane nor a way round its end serves (`mine_route` halts him), the nearest place to
+/// `to` that he can walk to straight without crossing it, in rings a metre apart out to
+/// `CLEAR_PLACE_M` (None: none, or none that gets him on). Beside the corner of a field the bound's
+/// end lay just past the corner, the straight way to it cut the corner, `mine_route` found no
+/// way round (its ways go by the field's end, not by the near corner alone) and halted him where
+/// he lay: a man beside the 44 m fold at Omaha stood up and lay down every 8 s for ten minutes
+/// without moving (seed 1, docs/31 §6.1). Grade C: men bound from cover to cover by a way they
+/// can take (FM 7-10, 1944; FM 21-100, 1941).
+fn reachable_place(obs: &Observation, to: V2, from: V2) -> Option<V2> {
+    let (mines, lanes) = (&obs.belief.mines, &obs.belief.lanes);
+    let ok = |p: V2| !believed_mined(mines, lanes, p) && first_mined(mines, lanes, from, p).is_none();
+    for r in 1..=CLEAR_PLACE_M as usize {
+        let best = (0..16).map(|k| obs.map.clamp(to + V2::from_angle(k as f64 * std::f64::consts::PI / 8.0) * r as f64))
+            .filter(|&p| ok(p)).min_by(|a, b| a.dist(to).total_cmp(&b.dist(to)).then(a.dist(from).total_cmp(&b.dist(from))));
+        if let Some(p) = best { return (p.dist(from) >= MIN_STEP_M && p.dist(to) + MIN_STEP_M < from.dist(to)).then_some(p) }
+    }
+    None
+}
+
+/// A move the mines leave shorter than this is not made, m: he stays down where he is rather
+/// than stand up for a step (grade D: Omaha seed 1, a man alternated "my half rushes" and
+/// "covering" every 4 s for ten minutes, rising each time in view of the crest for a way
+/// that ended where he lay).
+pub const MIN_STEP_M: f64 = 1.5;
+
 /// How far from a place he believes mined he looks for a clear one, m (grade D).
 pub const CLEAR_PLACE_M: f64 = 40.0;
 
@@ -294,7 +320,8 @@ impl Engineer {
             // a place he believes mined is not taken: the nearest clear place by it instead
             let mut to = if believed_mined(&obs.belief.mines, &obs.belief.lanes, me.pos) { to } else { clear_place(obs, to, me.pos) };
             match mine_route(&obs.belief.mines, &obs.belief.lanes, me.pos, to) {
-                MineRoute::Through(p) | MineRoute::Around(p) | MineRoute::Halt(p) => to = p,
+                MineRoute::Through(p) | MineRoute::Around(p) => to = p,
+                MineRoute::Halt(p) => to = reachable_place(obs, to, me.pos).unwrap_or(p),
             }
             // uncut wire of a kind with no gap he knows of: halt short, wait, then go in
             // (the individual's move already goes by a gap he knows: `Terrain::obstacle_detour`)
@@ -307,10 +334,20 @@ impl Engineer {
             to
         };
         let mut moved = false;
+        let mut stalled = false;
         for a in acts.iter_mut() {
-            if let Act::Move { to, .. } = a { *to = fix(*to); moved = true; }
+            if let Act::Move { to, .. } = a {
+                let f = fix(*to);
+                stalled |= f.dist(*to) > 1.0 && f.dist(me.pos) < MIN_STEP_M;
+                *to = f;
+                moved = true;
+            }
         }
-        if !moved {
+        if stalled {
+            // the way the mines leave him goes nowhere: no move, and he does not get up for it
+            acts.retain(|a| !matches!(a, Act::Move { .. } | Act::Posture(rb_core::person::Posture::Standing)));
+            if me.moving_to.is_some() { acts.push(Act::Stop); }
+        } else if !moved {
             if let Some(m) = me.moving_to {
                 let f = fix(m);
                 if f.dist(m) > 1.0 { acts.push(Act::Move { to: f, pace: me.pace }); }

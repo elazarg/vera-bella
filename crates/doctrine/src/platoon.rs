@@ -689,10 +689,11 @@ impl PlatoonLeaderPlan {
     /// The base of fire bounds forward behind the assault (FM 7-10, 1942 and 1944, the rifle
     /// platoon in the attack: the support element is moved forward by bounds when the advance
     /// of the assault masks its fire or carries the fight beyond its effective support, to
-    /// positions from which it can continue to support; grade C). Once every assault squad
-    /// leader he can place is `base_displace_m` (the squad's own rule for its BAR team,
+    /// positions from which it can continue to support; grade C). Once an assault squad leader
+    /// he can place is `base_displace_m` (the squad's own rule for its BAR team,
     /// `Individual::bound`) nearer the objective than the base, the platoon leader orders it
-    /// to a new position BASE_BEHIND_M behind the rearmost of them, on the base's side of
+    /// to a new position BASE_BEHIND_M behind the rearmost of the squad leaders that far
+    /// ahead (a squad still level with the base is not yet the assault), on the base's side of
     /// them, from which a man lying or kneeling sees the objective, not on ground he believes
     /// mined, at most every DISPLACE_EVERY_S, and not once the fire has been shifted (the
     /// assault is on the objective; consolidation brings the base up). Before, the base stayed
@@ -717,10 +718,20 @@ impl PlatoonLeaderPlan {
             .filter(|f| f.status != rb_core::belief::FriendStatus::Down && t - f.at <= FRIEND_AGE_S)
             .map(|f| f.pos)
             .collect();
-        let Some(rear) = lps.iter().copied().max_by(|a, b| a.dist(obj).total_cmp(&b.dist(obj))) else { return };
-        if rear.dist(obj) + self.doc.base_displace_m > spos.dist(obj) {
+        // Only the squads that have left the base behind count: one that has not gone forward
+        // (a wire team holding at the road, a squad pinned at the start line) is not the assault
+        // the base supports, and keying on it froze the base for good (Omaha seed 1: the wire
+        // team's leader stayed at the road, 254 m from the crest, so the base at the sea wall,
+        // 310 m off, was never ordered on; it fired 330 rounds in 3 minutes and none after 10
+        // while two squads lay 35-60 m below the rifle pits; docs/31 §6).
+        let Some(rear) = lps
+            .iter()
+            .copied()
+            .filter(|p| p.dist(obj) + self.doc.base_displace_m <= spos.dist(obj))
+            .max_by(|a, b| a.dist(obj).total_cmp(&b.dist(obj)))
+        else {
             return;
-        }
+        };
         let back = (spos - rear).norm();
         let side = back.perp();
         let mined = |p: V2| rb_core::engineering::believed_mined(&obs.belief.mines, &obs.belief.lanes, p);
@@ -733,10 +744,16 @@ impl PlatoonLeaderPlan {
                     continue;
                 }
                 let sees = crate::ground::sees(obs.map, p, 0.5, obj, 1.0) || crate::ground::sees(obs.map, p, 1.0, obj, 1.0);
-                if !sees {
+                // Failing a place that sees the objective, one with a line of fire to it that
+                // only grass or smoke hides (no ground or wall between): fire through
+                // concealment at the known or suspected positions is still support (FM 7-10,
+                // 1944; grade C). In the 0.8 m grass of the Omaha bluff no place on the slope
+                // saw the crest from a lying or kneeling eye, so the base was never moved.
+                let fires = sees || [0.5, 1.0].iter().any(|&h| !obs.map.sight(p.with_z(obs.map.ground(p) + h), obj.with_z(obs.map.ground(obj) + 1.0)).blocked);
+                if !fires {
                     continue;
                 }
-                let cost = p.dist(want);
+                let cost = p.dist(want) + if sees { 0.0 } else { 1000.0 };
                 if best.is_none_or(|b| cost < b.0) {
                     best = Some((cost, p));
                 }

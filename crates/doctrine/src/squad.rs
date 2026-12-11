@@ -783,6 +783,10 @@ impl SquadLeaderDrill {
                     self.call_shift(obs);
                 }
                 if let Some(e) = entry.filter(|_| d <= 10.0) {
+                    // the bay bombed before it is entered (`Individual::bomb_before_entry`)
+                    if me.pos.dist(e) <= crate::individual::LIP_NEAR_M && ind.bomb_before_entry(obs, sit, plan, e, obj) {
+                        return;
+                    }
                     plan.go(e, Pace::Rush, 75, "final assault: into the trench");
                 } else if d <= 8.0 {
                     self.complete(t);

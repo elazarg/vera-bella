@@ -73,6 +73,21 @@ const CLEAR_THROWERS_IN_FILE: usize = 2;
 /// A thrower in file throws over the pair when no grenade has gone into the work ahead for this
 /// long, s (the pair's own throw comes within ~1-6 s of its halt; grade D).
 const THROWER_WAIT_S: f64 = 6.0;
+/// The bay is bombed before it is entered (`bomb_before_entry`): from the lip, into the stretch
+/// of the work within LIP_STRETCH_M of the entry, at LIP_THROW_IN_M along it unless an enemy is
+/// placed in the stretch; the men at the lip wait for the burst and go in on it, or after
+/// LIP_WAIT_S if nobody at the lip has a grenade (grade D for the numbers: a bay is ~10 m between
+/// traverses, FM 5-15 (1944); the drill is grade C: [SS-Bombers] (1916), SS 143 (1917), FM 21-100
+/// (1941), FM 7-10 (1944); Winters 2006 at Brécourt: grenades first at each gun position).
+const LIP_STRETCH_M: f64 = 15.0;
+const LIP_THROW_IN_M: f64 = 6.0;
+const LIP_WAIT_S: f64 = 8.0;
+/// A man is at the lip when the step into the cut is this short, m (grade D: a bound's last
+/// stride; further out he is still rushing in).
+pub(crate) const LIP_NEAR_M: f64 = 3.0;
+/// A man who has not seen his leader for this long has lost him (`follow`, withdrawing), s
+/// (grade D: a minute, as the raid's briefing gives a man who missed the whistle).
+const LEADER_LOST_S: f64 = 60.0;
 /// Close assault on a man in a position (`close_assault`, `give_up`): an enemy believed within
 /// CLOSE_ASSAULT_ENEMY_M of him (seen, or heard firing within CLOSE_ASSAULT_HEARD_S and placed
 /// within CLOSE_ASSAULT_ERR_M) is "on him": in his trench or at its lip, firing along it.
@@ -333,6 +348,10 @@ pub struct Individual {
     /// The assault order for which I have thrown my grenade into the enemy work before the
     /// entry (`entry_grenade`).
     entry_thrown: Option<u64>,
+    /// Bombing the bay before the entry (`bomb_before_entry`): the order, since when I have been
+    /// at the lip, and the burst I am waiting on; the order whose entry is bombed (I go in).
+    lip: Option<(u64, Time, Option<Time>)>,
+    lip_done: Option<u64>,
     /// Clearing drill: the trenches on the map (found once), the direction of the roll, the
     /// last frame (kept a little while when the enemy drops out of sight), my hold point along
     /// the work as one of the lead pair, the burst I am waiting on (place along the work, time
@@ -429,6 +448,8 @@ impl Individual {
             shouted: Vec::new(),
             on_obj: false,
             entry_thrown: None,
+            lip: None,
+            lip_done: None,
             trench_map: None,
             clear_dir: None,
             clear_last: None,
@@ -986,7 +1007,12 @@ impl Individual {
                         }
                         // into the cut if the objective lies in one (`squad::assault`, Final)
                         if in_cut(obs.map, obj) && !in_cut(obs.map, me.pos) && me.pos.dist(obj) <= 12.0 {
-                            if let Some(e) = crate::ground::step_into_cut(obs.map, me.pos, 8.0) { to = e; }
+                            if let Some(e) = crate::ground::step_into_cut(obs.map, me.pos, 8.0) {
+                                if me.pos.dist(e) <= LIP_NEAR_M && self.bomb_before_entry(obs, sit, plan, e, obj) {
+                                    return;
+                                }
+                                to = e;
+                            }
                         }
                         plan.go(to, Pace::Rush, 75, "final assault: rushing in with the leader");
                         self.assault_fire = true;
@@ -1013,6 +1039,10 @@ impl Individual {
     }
 
     /// Is my leader, as I last saw him, up and going (not pinned, wounded or down)?
+    fn leader_lost(&self, obs: &Observation) -> bool {
+        obs.billet.unit_leader.filter(|&l| l != obs.me.id).is_some_and(|l| obs.belief.friend(l).is_none_or(|f| f.status != FriendStatus::Ok || obs.t - f.at > LEADER_LOST_S))
+    }
+
     fn leader_going(&self, obs: &Observation) -> bool {
         obs.billet.unit_leader.and_then(|l| obs.belief.friend(l)).is_none_or(|f| f.status == FriendStatus::Ok)
     }
@@ -1601,6 +1631,14 @@ impl Individual {
                 fight = Some(posture);
                 (spot, why, true)
             }
+            // Withdrawing with my leader lost (not seen for LEADER_LOST_S, or down or hit): back to
+            // the place the order names on my own, not station kept on where I last saw him
+            // (raid-1916 by night: men of squads whose leaders were already back in their own
+            // trench lay 100-160 m out "keeping place" on stale marks until the time limit, and
+            // the raid never counted as back; the briefing: "a man who has not heard it goes back
+            // by his watch"; FM 7-10 (1944), the withdrawal: every man knows the assembly area;
+            // grade C, LEADER_LOST_S grade D).
+            Some(Task::Withdraw { to }) if self.leader_lost(obs) => (*to, "withdraw: back on my own, my leader lost", false),
             Some(Task::Rally { at }) if near(*at) => (to_world(*at, heading, formation_offset(Formation::Wedge, k, d * 0.5)), "rally: at the rally point", false),
             Some(Task::Assault { obj }) if lp.dist(*obj) <= 12.0 || self.on_obj => {
                 self.on_obj = true;
@@ -2816,6 +2854,85 @@ impl Individual {
     /// objective, or, with none known, the objective itself when it lies in a cut (an enemy
     /// trench is presumed held until cleared; see `clear_frame`). Returns true while he is
     /// throwing (or coming up to throw).
+    /// Do not enter a bay that has not been bombed. A man at the lip of an enemy trench, about to
+    /// step into it at `entry`, first has the stretch he will enter bombed: if no grenade has
+    /// been announced into it he throws one himself from the lip (outside the cut, so the walls
+    /// of the cut take the fragments, CUT_MIN_THROW_M), at the enemy placed in the stretch or
+    /// LIP_THROW_IN_M along it in the direction of the clearing; he and the men beside him lie at
+    /// the lip, out of the cut, until it has burst, and go in on the burst. A man with no grenade
+    /// waits LIP_WAIT_S for a comrade's, then goes in. Returns true while he holds at the lip.
+    /// ([SS-Bombers] (1916) and SS 143 (1917): bays are bombed before they are entered; FM 21-100
+    /// (1941) and FM 7-10 (1944) on the assault of a trench: grenades into it, then in on the
+    /// burst; Winters 2006 at Brécourt: grenades first at each gun position; grade C.) Before,
+    /// the team ran in through the gate in file onto an SMG 6-8 m along the first bay, where the
+    /// men in the cut with him could not throw (MIN_THROW_M) and only the front man could fire;
+    /// the entry grenade, thrown 8-25 m out at the trench end, burst 16 s before they went in
+    /// and 5-8 m short of him (Brécourt seed 2, docs/31 §1.1).
+    pub(crate) fn bomb_before_entry(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, entry: V2, obj: V2) -> bool {
+        let me = obs.me;
+        let t = obs.t;
+        let Some(oid) = sit.order.as_ref().map(|o| o.id) else { return false };
+        if self.lip_done == Some(oid) || in_cut(obs.map, me.pos) || matches!(me.nerve, NerveState::Broken) {
+            return false;
+        }
+        let Some(f) = self.clear_frame(obs, entry, obj) else { return false };
+        let w = f.work;
+        let s_e = w.along(entry);
+        let (since, mut burst) = match self.lip {
+            Some((o, since, b)) if o == oid => (since, b),
+            _ => (t, None),
+        };
+        // a grenade announced into the stretch I am going into
+        for &(at, until) in &self.grenade_warn {
+            let s_at = w.along(at);
+            if w.holds(at, 6.0, 5.0) && s_at - s_e >= -3.0 && s_at - s_e <= LIP_STRETCH_M && burst.is_none_or(|b| until > b) {
+                burst = Some(until);
+            }
+        }
+        self.lip = Some((oid, since, burst));
+        let low = |plan: &mut Plan, why: &'static str| {
+            plan.stay(77, why);
+            plan.set_posture(77, Posture::Prone);
+        };
+        if let Some(b) = burst {
+            if t >= b {
+                // it has burst: in on it
+                self.lip_done = Some(oid);
+                return false;
+            }
+            low(plan, "entry: down at the lip, waiting for the grenade to burst");
+            return true;
+        }
+        if me.grenades > 0 && me.busy == Busy::Free && t - self.last_grenade >= 6.0 {
+            let placed = obs
+                .belief
+                .hostiles(me.side)
+                .filter(|c| !c.down && c.err_m <= 8.0 && t - c.last_seen.max(c.last_fired) <= 30.0 && w.holds(c.pos, 3.0, 3.0))
+                .map(|c| w.along(c.pos))
+                .filter(|&s| s - s_e >= 0.0 && s - s_e <= LIP_STRETCH_M)
+                .min_by(f64::total_cmp);
+            let s_at = placed.unwrap_or(s_e + LIP_THROW_IN_M).min(w.len());
+            let at = w.point_in(obs.map, s_at);
+            let d = at.dist(me.pos);
+            let reach = if me.posture == Posture::Prone { self.prone_reach(obs) } else { self.doc.standing_throw_m * me.capacities.weapon_handling().max(0.3) };
+            if d >= CUT_MIN_THROW_M && !self.friend_in_burst(obs, at, d) && !Self::burst_reaches(obs, at, me.pos, Posture::Prone) {
+                if d <= reach {
+                    plan.grenade = Some(at);
+                    self.last_grenade = t;
+                    plan.stay(80, "entry: grenade into the bay before going in");
+                    plan.set_posture(77, Posture::Prone);
+                    return true;
+                }
+            }
+        }
+        if t - since >= LIP_WAIT_S {
+            self.lip_done = Some(oid);
+            return false;
+        }
+        low(plan, "entry: down at the lip, the bay to be bombed first");
+        true
+    }
+
     pub(crate) fn entry_grenade(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, obj: V2) -> bool {
         let me = obs.me;
         let t = obs.t;
