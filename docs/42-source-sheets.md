@@ -36,6 +36,193 @@ what the pack has now, and the sheet says what source would settle it.
 10. The ledger sweep
 
 
+## 1. Seeing through obscurants, by sensor
+
+**For the mechanism** (docs/35 §7.1-7.2: a scenario visibility with a kind, extinction per channel,
+ports with `channel = day | ii | ir_active | thermal`, smoke on the vehicle sight line). The 1991
+record (docs/35 §9) gives the target this must meet: eye 400-600 m, thermal 1,500 m or more in the
+26 February storm (IDA P-2770 p. 10).
+
+### 1.1 The engineer's table: extinction sigma (per km) by obscurant and channel
+
+Visible from the visibility by Koschmieder, sigma = 3.912 / V (V the distance at which a black
+object on the horizon falls to 2 % contrast). A *reported* meteorological visibility (MOR) uses 5 %:
+MOR = 2.996 / sigma, so V_Koschmieder = 1.306 x MOR.
+
+| obscurant | visible 0.55 um | near-IR 0.8-1 um (ii, active IR) | thermal 8-12 um | grade |
+|---|---|---|---|---|
+| clear, 23 km | 0.17 | ~0.12 (D) | 0.16 (mostly water vapour; 15 C, 50 % RH) | A / D / B |
+| haze, 5 km | 0.78 | ~0.55 (D) | 0.51 (27 C, 75 % RH) | A / D / B; FM 3-50: thermal "two- to four-fold" the range in haze (A) |
+| thin fog, mist, 1-2 km | 2-4 | ~2-4 (D) | ~0.6-1.2 (D: ratio 0.3) | A / D / D |
+| moderate (radiation) fog, V 450 m | 8.7 | ~8.7 (D) | 2.7 | B (ARL-MR-35) |
+| dense (advection) fog, V 130 m | 30 | ~30 (D) | 33 | B (ARL-MR-35): thermal gains nothing in large-drop fog |
+| rain, R mm/h | ~0.365 R^0.63 (D; ~1.6 at 10 mm/h) | as visible | as visible | ratio ~1 B; magnitude D |
+| snow, I mm/h water | 2.5 I^0.53 | ~as visible (D) | 3.5 I^0.71 | B/C (Bisyarin 1971 as cited; dB/km / 4.343) |
+| dust haze, V 2-5 km | 0.8-2 | ~0.8-2 (D) | 0.4-2 (ratio 0.5-1 by soil) | A (FM 3-50, qualitative) / D |
+| blowing or heavy dust, V 1-2.5 km | 1.5-4 | 1.5-4 (D) | 1.3-4 (neutral) | B (ARL-MR-35, after Shirkey et al. 1987) |
+| sandstorm, V 200-1,000 m | 4-20 | 4-20 (D) | 4-20 (ratio ~1) | ratio B; magnitude A (from V) |
+| smoke haze (FM 3-50: a small vehicle identified at 50-150 m) | ~8-25 (D, converted) | ~8-25 | fog oil / HC ~0.1-2.5 (ratio 0.01-0.1, D) | A (definition) / D |
+| smoke blanket (identified 0-50 m) | > 40 | > 40 | fog oil / HC ~0.4-4 (D) | A / D |
+| WP / RP burst | > 40 | > 40 | opaque while hot (tens of seconds, D), then ratio ~0.1 | A (qualitative) / D |
+
+**A caution for 1991 (to be faced, not hidden).** Laboratory and model data (ARL-MR-35, Shirkey
+et al.) say heavy dust is *neutral*: thermal sees no farther than the eye in it. The 1991 record
+says the eye 400-600 m and thermal 1,500 m+ in the same storm. The two reconcile through the
+**contrast term**, not the extinction: a thermal sight sees a hot engine (Lute: "Virtually all of
+them showed hot") against cool sand, an apparent temperature contrast far above the threshold,
+while the eye's contrast of a sand-coloured tank in a bright sand haze starts low (SGR, below) and
+falls to threshold at a shorter range; FM 3-50 adds that on dry soils "dust generally has less
+effect on IR sensors than on visual sensors" (A). So the rule must carry both a per-channel
+extinction and a per-channel target contrast; the 1991 numbers then come out of ratio ~0.4-0.7 for
+dry dry-soil dust (D) and the contrast. FM 3-50's "These storms will usually effectively obscure all
+observation and target acquisition devices" is the storm's core.
+
+### 1.2 The unified form (with its sources)
+
+- Transmission per channel c: tau_c(R) = exp(-sigma_c R), sigma_c = sigma_clear,c + sum over
+  obscurants of sigma_vis,k x ratio_c,k; smoke: tau = exp(-alpha_c CL) (alpha in m2/g, CL the
+  concentration-path in g/m2; Smoke Week XIV, ARL, DTIC ADA286473: the form only).
+- **Eye and image intensifier** (contrast-limited): C(R) = C0 / [1 + SGR (e^(sigma R) - 1)]
+  (Vollmerhausen and Jacobs, NVESD TTP metric 2004, eq. 8.41; SGR = 1 is Koschmieder). SGR (sky to
+  ground ratio): desert clear 1.4, overcast 7; forest clear 5, overcast 25; "typical" 3 (V&J Table
+  8.1, B). Seen when |C(R)| >= epsilon: 0.02 (Koschmieder; the WMO notes proposals "from 0.007 7 to
+  0.06, or even 0.2"), 0.05 the meteorological basis. C0 for a tank: 0.3-0.5 (D; the Soviet night
+  sights are specified for "target contrast against background is not less than 0.4", C).
+- **Resolution gate** (all channels): N = f x M x H / R cycles across the critical dimension H (m;
+  R in km so H/R is mrad); Johnson's N50: detection 1.0 +- 0.25, orientation 1.4 +- 0.35,
+  recognition 4.0 +- 0.8, identification 6.4 +- 1.5 (Howe, *IR & EO Systems Handbook* vol. 4,
+  1993, Table 2.4, from Johnson 1958; "Later field testing using FLIRs indicated that the N50 for
+  identification was closer to 8 cycles than 6.4"). P(N) = (N/N50)^E / [1 + (N/N50)^E], E = 2.7 +
+  0.7 N/N50 (Howe eqs. 2.24-2.25; "Predictions for recognition are thought to be accurate to ± 20%
+  in range"). The NVESD TTP form uses V50 (e.g. recognising tank-truck-APC N50 3 = V50 8.1-14.5)
+  and E = 1.51 + 0.24 N/V50 (V&J 2004 Table 6.2, eqs. 6.5-6.7; OCR-reconstructed coefficients).
+- **Thermal**: the apparent difference dT_app = dT0 x tau_IR(R); f* where the sight's MRT(f*) =
+  dT_app; N = f* H / R; P from the same curve (Howe §2.5.2, steps 1-4). **Calibration anchor**:
+  a first-generation common-module FLIR (the TOW night sight) on an M60's front (3.6 x 3.2 m, dT0
+  1.25 C, NETD 0.17 C): 50 % recognition (N50 4) at about 3.8 km in a "good" atmosphere (0.16 /km)
+  and 3.1 km in a "poor" one (0.51 /km); detection still at 6 km (Howe §2.5; "the poor atmosphere
+  results in approximately 3.1 km and the good atmosphere about 3.8 km", B). The M1A1's TIS is of
+  that family (D). A running tank's dT0: well above 1.25 C on the engine deck and exhaust (D; the
+  NTEC thermal-target report: "the highest temperatures occur in the area where the tank engine is
+  located").
+- **Active IR**: the beam goes out and back (tau^2) and is capped at the rated range; a lamp in use
+  is seen by any enemy IR or ii viewer far beyond its own range.
+
+### 1.3 Night devices and the eye by night
+
+| device or case | range | source | grade |
+|---|---|---|---|
+| T-55, T-62 gunner's IR searchlight | "All T-55s mount an infrared gunner's searchlight above and to the right of the main gun"; T-62 also "A smaller IR searchlight ... on the commander's cupola" | FM 100-2-3 (1991) | A |
+| Soviet IR night sight, tank target (T-64 family, as proxy) | 800 m: "Even with the IR searchlight, visibility decreases to 800 meters when the night sight is used." | FM 100-2-3 (1991), T-64 | A |
+| gunner's IR sight with L-2G lamp (TPN-1 family) | >= 800 m active, >= 1,300 m passive (later TPN-1M-49-23) | Army-Guide (Russian specification) | C |
+| commander's TKN-1 class with OU-3K lamp | 300-400 m | Army-Guide (TKN-1SM); a dealer's 300-400 m | C |
+| T-62 night firing (1K13 retrofit, not 1973) | 850-1,300 m | FAS T-62 page | C |
+| AN/VSS-1 xenon searchlight, seen by the enemy | pink filter glow 800-1,000 m; IR (black) filter 100 m | TM 11-5855-250-12&P: "The pink filter emits a glow which may be visible from 800 to 1000 meters." | A |
+| US sniperscope (active IR) | "over 115 meters on a dark night" | FM 21-75 (1962) §101 | A |
+| starlight scope (passive ii, AN/PVS-2 era) | "Dependent on ambient light level" (TC 23-11); AN/PVS-4: "400 to 600 meters (for man targets) in starlight and moonlight"; PVS-2 ~300 m starlight, 400 m moonlight (D) | TC 23-11; Army Intelligence IS3004B | A / B-C / D |
+| illuminance | full moon 0.05-0.3 lux; quarter moon 0.01; clear moonless 0.002; overcast moonless 0.0001 | Wikipedia "Lux" (Kyba et al. 2017; Schlyter) | C |
+| dark adaptation | "about 30 minutes" (1962); "about an hour" (1944) | FM 21-75 (1962) §33; FM 21-75 (1944) §13 | A |
+| rifle at night | "effective range of 30 to 50 yards at night" (white tape on the barrel) | FM 21-75 (1944) §169 | A |
+| a man or vehicle seen by the eye under moon or stars | no table in FM 21-75 (1944, 1962, 1984); proposal: a standing man 100-200 m full moon, 50-100 quarter moon, 20-50 starlight, < 20 overcast; a vehicle 2-3 times (D) | — | D |
+
+**Other figures found.** The international visibility code (classes 0-9) was **not** found in a
+source (values from memory only: not given here). WMO defines the duststorm without a number ("An
+ensemble of particles of dust or sand energetically lifted to great heights by a strong and turbulent
+wind", Cloud Atlas, A); ICAO's light / moderate / heavy dust storm < 3,000 / < 1,500 / < 500 m with
+gusts >= 20 / 30 / 40 kt is as cited, not verified. Rain: "the extinctions of 0.63, 3.5, and 10.6
+micrometers are all identical" (Winchester and Gimmestad, TACOM TR 12685, 1982, reviewing Chu and
+Hogg 1960: B). Fog: "the ratio of the infrared extinction to the visible extinction is very
+sensitive to particle size" (same). WP: "the most effective smoke agent to defeat thermal imagery
+systems"; fog oil against far-IR "Attenuation Only" (FM 3-50, 1990, Table 1 and App. G: A). The
+1991 M1: "Engagement ranges approaching 4000 meters were successfully demonstrated during
+Operation Desert Storm"; "On average, an Abrams outranged an Iraqi tank by about 1,000 meters"
+(FAS M1 page, C).
+
+**Sources.** WMO-No. 8 (CIMO Guide) ch. 9, prelim. 2018 ed. (A); Williams, *Infrared Transmission
+and Path Radiance through Dust and Fog*, ARL-MR-35 (1993), DTIC ADA265825 (B); Winchester and
+Gimmestad, *Propagation of Visible and Infrared Radiation by Fog, Rain, and Snow*, TACOM TR 12685
+(1982), DTIC ADA126062 (B); Howe, "Electro-Optical Imaging System Performance Prediction", *IR & EO
+Systems Handbook* vol. 4 (SPIE/ERIM 1993), DTIC ADA364024 (B); Vollmerhausen and Jacobs, *The
+Targeting Task Performance (TTP) Metric*, NVESD AMSEL-NV-TR-230 (2004), DTIC ADA422493 (B); FM 3-50
+*Smoke Operations* (1990) (A); FM 100-2-3 (1991) (A/B); FM 21-75 (1944, 1962) (A); all read as
+archive.org OCR copies. **Not reached:** smoke mass extinction coefficients in text (the m2/g
+values are in figures only; memory values not given); official M1A1 TIS or Bradley ISU
+detection/recognition/identification ranges; the 1973 TPN-1-22-11 rating in a primary source;
+FM 7-93 App. K (lights seen at night).
+
+## 2. Anti-tank guided missiles, 1973-1991
+
+**For the mechanism** (docs/35 §7.4: a mount kind `guided`: flight speed, min and max range, the
+gunner tracking until impact, his exposure, suppression breaking the guidance). **Two corrections
+to what is commonly said**: the Sagger takes 25-27 s to 3,000 m (12.5 s is the time to 1,500 m); and
+the "~25 %" figure for 1973 is the Sagger's share of Israeli tank losses in a sample (6.7-24.3 %),
+not a hit rate: tanks and guns did 70-90 % of the killing.
+
+### 2.1 The engineer's table
+
+| missile | v mean m/s | r min m | r max m | flight to r max s | guidance | penetration mm (0 deg) | P(hit) trial / combat | grade |
+|---|---:|---:|---:|---:|---|---|---|---|
+| 9M14 Malyutka / AT-3 Sagger (BMP-1 rail: 1 + 4 carried; 9K11 man-pack) | 115-120 | 500 (captured 500-800 m out) | 3,000 | 25-27 (12.5 to 1,500 m) | MCLOS, wire, joystick: gunner watches missile and target | 400-406 (9M14M ~460, C) | > 80 % hit, > 60 % kill on an exposed M60A1 at 1-3 km (trial, A); 31 % kill against hull-down at 1,500 m; falls off "rapidly" under 1 km; in combat a few % a missile (D, derived) | A / D |
+| 9K111 Fagot / AT-4 Spigot | 182-186 | 70-75 | 2,000 (9M111M 2,500) | 11 (~13.4) | SACLOS, wire | 500-600 (US estimate) | 90 % ("should be", A estimate) | A |
+| BGM-71A TOW | ~200 | 65 | 3,000 | ~15 | SACLOS, wire | >= ~610 (derived, D; C range 430-760) | 0.88 beyond 500 m, insensitive to target speed to 20 mph (trial) | A / D |
+| BGM-71C I-TOW | 183 | 65 | 3,750 | ~20 (20.5) | SACLOS, wire | ~600 (C, not verified) | as TOW | A / C |
+| BGM-71D TOW-2 (M2A2/M3A2, two tubes) | 183 | 65 | 3,750 | ~20 | SACLOS, wire | 800-900+ (C) | 1,426 TOW fired by the Army in Desert Storm; kills at 800-3,700 m; no hit count | A / C |
+| MILAN 1 | 160 | 25-400 (disputed) | 2,000 | 12.5 | SACLOS, wire | 352 | — | C |
+| HOT 1 | 230-240 | 75 | 4,000 | ~17 | SACLOS, wire | ~800 | — | C |
+
+**Firing cycle and exposure.** Sagger: "Successive missiles can be fired and tracked within five
+seconds of the previous missile's impact" (cycle = flight + 5 s); the gunner may sit "Up to 15
+METERS away from a suitcase SAGGER Launcher; or ... Up to 80 METERS away from a BRDM Launcher"
+(TRADOC Bulletin 2 pp. 8-10, A): return fire at the launch flash misses the gunner. Man-pack team
+of 3: four missiles set up in 12-15 min, one in about 5 (TB2 p. 10). TOW: "A 1. 5-second delay
+normally occurs" after the trigger (FM 23-34 p. 4-12); the gunner "keeps tracking the target until
+the missile impacts", and the Bradley "must remain in a stationary position" (GAO/NSIAD-92-94 p.
+17); line-of-sight height matters (20 in: missile survival 0.61 at 1,000-3,750 m; 30 in: 0.93;
+FM 23-34 Fig. G-1); standard: "THE GUNNER MUST HIT THE TARGET WITHIN 30 SECONDS AFTER THE TARGET IS
+EXPOSED" (FM 23-34). Reload of the Bradley's TOW from defilade; time not found.
+
+**What suppresses the gunner** (all A, qualitative; **no measured curve of P(hit) under fire was
+found**). "if they fired at the point of launch, they could distract the missile controller and
+cause the missile to go astray" (CIA, *The 1973 Arab-Israeli War*, SR IR 75-16, p. 16); "To be
+able to distract a SAGGER gunner while his missile is in flight you have to fire within 5-10
+seconds" (TB2 p. 26); suppression is to "cause him to overcorrect and thereby lose control of the
+missile" (p. 23); the target's "violent turn to the right or left at the last few seconds of
+missile flight" (p. 25); "one tank in the platoon is designated to be on "SAGGER WATCH."" (p. 23);
+about 70 % of commanders could see the missile in flight, the launch almost never (p. 13, as
+paraphrased); artillery and infantry fire on likely sites "significantly reduced" its effect (p.
+21); HC smoke lasts 5-6 min, WP 1-1.5 min; no Soviet ATGM night sight (p. 29). A SACLOS gunner
+still needs a steady final 2-4 s (Yugoslav 9K111 manual §412). For the model (D from these):
+a gunner who takes fire (a near miss he perceives) in the last ~5-10 s of flight loses the missile
+with a high chance for MCLOS, lower for SACLOS.
+
+### 2.2 Quotations
+
+| quantity | source | quotation | grade |
+|---|---|---|---|
+| Sagger flight | FM 100-2-3 (1991), AT-3 | "The missile has a very long flight time to the target: 12.5 seconds to 1,500 meters, and 25 seconds to 3,000 meters." | A |
+| Sagger table | TRADOC Bulletin 2, *Soviet ATGMs: Capabilities and Countermeasures* (1975), DTIC ADA392783, p. 5 | "Average Velocity (m/sec) ... 120"; "Time of Flight (sec) to Max Range ... 27"; "Armor Penetration (in @ 0 Deg) ... 16" | A (Missile Command exploitation tests) |
+| Sagger MCLOS | FM 100-2-3 | "the operator must observe both missile and target and guide the one towards the other"; "this requires extensive training and constant practice." | A |
+| Sagger kill, trial | TB2 p. 12 | "The probability of a first round kill against a stationary, fully exposed M60A1 tank at ranges from 1000 to 3000 meters is over 60%."; "At 1500 meters it is only half as effective (31%) against tanks in hull defilade"; "At close ranges its effectiveness falls off rapidly." | A |
+| Sagger hit, skilled operator | TRADOC Bulletin 1 (1975), DTIC ADA392784, p. 11 | "hit probabilities for a skilled operator are better than 80%" | A |
+| 1973 firings | WSEG Report 249 (Oct 1974) p. 9 (CIA reading room copy) | "The Israelis estimate that 6,000 to 8,000 SAGGERs were fired by Arab infantry during the war." | A/B |
+| 1973 share of losses | WSEG p. 10; p. 6 | "Thus, the sample includes from 8 to 29 IDF tanks (from 6.7 to 24.3 percent) killed by SAGGERs."; "Arab tanks and antitank guns caused about 70 to 90 percent of the Israeli losses" | A/B |
+| 1973 tanks by tanks | CIA SR IR 75-16 | "at least 75 percent of the Israeli tanks destroyed during the war were hit by enemy tanks." | A/B |
+| Spigot | FM 100-2-3 | "Missile speed is estimated at 185 meters per second, with a maximum flight time of 11 seconds."; penetration "500 to 600 millimeters"; "Probability of first-round hit should be at least the same as for the semiautomatic AT-3c/SAGGERC; that is, 90 percent." | A (estimates) |
+| TOW flight | GAO/NSIAD-92-94 p. 17 | "At its maximum range of 3,750 meters, the TOW takes about 20 seconds to hit its target."; "Crews reported destroying tanks at ranges from 800 to 3,700 meters." | A/B |
+| TOW range | FM 23-34 (1994) p. 1-1 | "The ITOW missile can destroy targets at a minimum range of 65 meters" | A |
+| TOW accuracy | TB1 p. 23 | "significantly higher accuracy (.88), at all ranges greater than 500 meters" | A |
+| TOW fired, 1991 | GAO/NSIAD-91-320BR Table I.1 p. 17 | "TOW ... 1,426" | A |
+| range against field | HEL TN 5-91 (1991) | "hit probabilities were substantially reduced during NTC conditions as compared with range conditions." | A |
+
+Timeline of a TOW (aircav.com, C, consistent with GAO and FM 23-34's 1.6 s motor burn): 2.0 s to
+500 m, 3.9 s to 1,000 m, 8.6 s to 2,000 m, 14.8 s to 3,000 m, 20.5 s to 3,750 m. At 73 Easting the
+BMP-1s carried no missiles ("not observed on the Iraqi BMPs ... although the rails for the weapons
+frequently were present", IDA P-2770 p. 8; docs/35 §9) and the three troops fired 80 TOW.
+
+**Not reached:** TB2's P(kill)-range curve and FM 23-34's time-of-flight figures (images); Herzog,
+Rabinovich, Dupuy's *Elusive Victory*, Zaloga's Sagger title; primary MILAN and HOT data; primary
+penetration of 9M14P, I-TOW, TOW-2; a measured gunner-under-fire trial.
+
 ## 3. Crews not at their posts: times to man a vehicle or a gun
 
 **For the mechanism** (docs/35 §7.5: crew placed as men on foot beside the vehicle, an order to man
@@ -468,3 +655,71 @@ matching FM 17-12 (1943): "At longer ranges, it is always necessary to stop befo
 **Not reached:** AORG Report 225 and the 21 Army Group ORS gunnery reports; Israeli 1973
 long-range gunnery data; Soviet (Grau) figures; Hunnicutt on the Sherman stabiliser; a primary
 M1A1 moving-firer table; TRADOC Bulletin 10's curves beyond the two points quoted.
+
+## 9. The sound of movement and voices by night
+
+Agent S1 has built this (docs/37 §1-2; ledger H1-H3) with the walker's level graded D ("footfall
+levels 50-65 dB(A) at 1 m (memory)") and calibrated on FM 21-75 (1944) §59 (an ordinary walker heard
+at ~50 yd in quiet). Not re-researched here beyond one cross-check: Sarradj (TU Dresden, "Walking
+noise and its characterization", ICA 2001), a footnote giving rough sound power levels over 100 ms
+of "75 dB heels shoe single step" (against 95 dB for the standard tapping machine) on a hard floor
+indoors (read by B2 in the paper's text; the figure is the author's rough estimate after his ref. 1).
+A sound power of 75 dB is a pressure level of ~64-67 dB at 1 m (free field to hemispherical), so
+docs/37's 60 dB walking on soft ground outdoors is of the right size (C as a check; the outdoor
+level on grass or leaves stays D). The speech levels (ANSI S3.5; Pearsons, Bennett and Fidell 1977)
+were not reached in text (the EPA copy is a scan without a text layer).
+
+## 10. The ledger sweep (docs/28 rows suspect, queued, or D "estimate" / "not verified")
+
+One row per ledger row (or per value inside it) for which a source was looked for. Verdicts:
+*holds*, *change to*, *no source found*. Rows that are model tunables with no literature
+counterpart (the nerve constants N1-N11, the T-graded senses weights) were not swept; for those
+the sheets give the general evidence (§6 for culmination and breaking). Quotations copied from the
+texts at the places given (sub-agent reading under the docs/38 standard); the gunnery and
+mobility rows are argued in §7 and §8.
+
+| row | the pack's value | the source's value, with quotation | grade | verdict |
+|---|---|---|---|---|
+| G15 M4 75/76 elevation | [-10, +25] | TM 9-759 (15 Sept 1944) para 171: "Maximum elevation is 25 degrees and maximum depression is 10 degrees."; para 190 (76 mm) the same | A | **holds** (now A) |
+| G15 StuG III G | [-6, +20] | TM-E 30-451 (Mar 1945) ch. VII sec. V para 2a, "Stu. G. III für 7.5 cm Stu. K. 40 (L/48)": "Elevation —6° to 17°." (the +20 is the StuH 42's in the same table) | A (US intelligence) | **change to [-6, +17]** |
+| G15 Pz IV H, Panther A/G | [-8, +20], [-8, +18] | no primary reached; web figures conflict (Panther -8/+18 and -8/+20) | C | **no source found** (Jentz and Doyle to read) |
+| G5 T-55 | [-5, 17] | FM 100-2-3 (1991) p. 233, medium tank armament, ELEVATION: "-4 to +17 (T-54), -5 to +18 (T-55)" | B | **change to [-5, +18]** |
+| G5 T-62 | [-6, 16] | same table: T-62 "-5 to +18" | B | **change to [-5, +18]** |
+| G5 BMP-1 | [-4, 33] | same manual, light armoured vehicle armament: 2A28 "-4 to +33" | B | **holds** |
+| (1991) T-72M1 | — | same table: T-72 "-6 to +14" | B | for the 1991 pack |
+| T15 Soviet deployment | 1,000 m; column interval 35 m | FM 100-2-1 (1984) pp. 5-9/5-10: "Attack formation normally is assumed within about 1000 meters of enemy positions."; p. 5-22: deploy "8 to 12 kilometers in battalion columns; 4 to 6 kilometers in company columns" (platoon columns printed "1 to 5-4"); march table: "Between vehicles in a company 25-50 M" | B | **holds** (now read first hand; 35 m is the middle of 25-50) |
+| T15 1944 US armour | deploy 0 | FM 17-33 (18 Sept 1942) para 33c: "Before reaching the attack position, assume a deployed or semideployed formation" (the attack position "as near the line of departure as practicable, considering concealment"); para 16c: march distances "not less than 50 yards and usually will be approximately 90 yards" | A | **no fixed deployment distance in the manual** (terrain-defined); `column_interval_m` for 1944 US: 82 m (90 yd), minimum 46 m |
+| I6 / G7 German rifle opening range | 200 m | H.Dv. 130/2a (1941) para 282: "Die Feuereröffnung behält sich der Gruppenführer in der Regel vor."; the worked examples (paras 286-288) open the group at "Ganze Gruppe Visier 450!", "Schützen! Visier 400!", the LMG at "Visier 600!"; para 270: riflemen join early "wenn das feindliche Feuer oder die Notwendigkeit, sich vorwärtszuhelfen, dazu zwingen" | A | **change**: no fixed range; the manual's examples put the group's rifles at 400-450 m and the LMG at 600 m on the leader's order; 200 m is unsupported |
+| I6 / G7 US rifle opening range | 300 m | FM 7-10 (1942) para 76a (defence): "The hostile attacking force is not engaged by riflemen ... until the enemy is within effective rifle range (500 yards)."; para 21a(1) (attack): fire opened "on orders of the platoon leader" when compelled | A | **change to 457 m in defence**; attack: no figure. So the two armies' sources do not support a German range shorter than the US one (ledger I6's difference has no source: one value, ~400-460 m) |
+| G9 tank `mg_range_m` 600, `he_range_m` 1200, `ap_hopeless_m` | 600, 1200, 50 (ledger) | FM 17-12 (1943) para 33: AP "Do not use it at ranges over 500 yards for 37-mm and over 2,000 yards for 75-mm"; "At ranges over 2,000 yards, use 75-mm HE shell against tanks"; para 47c: "At ranges below 600 yards, expert crews can obtain hits when firing from moving tanks"; MG subcalibre training "at ranges up to 800 yards" | A | **no source found** for the 600 and 1,200 as engagement ranges (600 yd is the fire-on-the-move limit); AP limit 1,830 m for the 75 mm |
+| G1 / MK1 `range_err_sd` (eye) | 0.11 | AMRL (c. 1943): mean error 26.6 %, median 20 %, 1/6 over 40 %; Brown 1955: sd = 1.25 x 17-20 %; HEL 1976: "the generally accepted value of 21 percent of range"; Ogorkiewicz: 25-30 % | A / B | **change to 0.21-0.25** (trained), 0.30 (green); training does not reduce it much (AMRL); §8 |
+| G3 Sho't `range_err_sd` | 0.15 (fitted) | eye 0.21-0.25; a ranging machine gun ~0.05 at 1 km (Centurion 105 conversions from 1962, Ogorkiewicz p. 170) | B | **suspect stands**; the Sho't Kal's ranging equipment in 1973 decides between eye (0.21+) and ranging gun (0.05): to check per tank |
+| G2 / G1 `moving_mult` 1944 | 4 | 1948 Aberdeen tracking: M4 horizontal 5.2-8.8 mil at 6 mph straight, 18.9-27.0 zigzag, against the Centurion's 0.6-1.0; FM 17-12 (1943): no fire on the move beyond 600 yd | A | **change**: x10 or more in azimuth for the 1944 M4 (or no fire on the move beyond 550 m) |
+| Y1 M1A1 `range_err_sd` 0.01 | 0.01 | laser +-5-10 m (Ogorkiewicz; BRL-TR-2799), i.e. 0.005 at 2 km, with a mixture of gross false returns | A/B | **holds** (better as an absolute 10 m) |
+| Y2 T-72M1 TPD-K1 | 0.03 | laser +-10 m but read and entered by hand, "poorly suited to firing on the move" (Zaloga, C) | C | range error **holds**; `moving_mult` 3 plausible (C) |
+| Y3 M3A2 Bradley `range_err_sd` 0.11 | 0.11 | no rangefinder: eye or reticle, 0.15-0.25 (§8) | B | **change to ~0.2** (or the stadia 0.15-0.20) |
+| Y5 3BM9 | 245 mm at 2 km | Isakov (1982) as cited by Tank Archives (2016): 3BM9 at 2,000 m, 0 deg 245 mm, 60 deg 140 mm | C | **holds** (C) |
+| Y5 M829A1 | 600 mm at 2 km | no authoritative figure (M829: 540 mm at 2 km, Jane's as cited) | D | **no source found** (stays D) |
+| C1b, C1 (1863) common time | 1.07 m/s | Hardee (1855/61) para 94: "The length of the direct step, or pace, in common time, will be twenty-eight inches ... at the rate of ninety in a minute"; para 102: quick time 110 a minute; para 104: double quick 33 in at 165; para 101: "Common time will be employed only in the first and second parts of the School of the Soldier ... he will be practiced only in quick time, the double quick time, and the run." (Casey 1862 the same) | A | **change**: field manoeuvre was quick time, 1.30 m/s; 1.07 is the recruit's common time only; double quick 2.31 m/s |
+| C1 British ordinary time | 0.95 | Dundas (1792) sect. 1: "The length of each pace, from heel to heel, is 30 inches, and the recruit must be taught to take 75 of these steps in a minute"; quick time "108 steps in the minute"; "QUICKEST TIME (120 in the minute)" | A | **holds** (0.953); quick 1.372, quickest 1.524 |
+| C1 French pas ordinaire | 0.82 | Règlement 1791 not reached | D | **no source found** |
+| C11 hoplite gear | weights and energies D | aspis ~0.9-1.0 m, ~7 kg; Corinthian helmet 2-2.4 kg; bronze cuirass 5.6-6 kg (general secondary works as cited); Jarva, Schwartz, Krentz, Blyth not reached | C | **no source found** for the energies |
+| N16 1863 `pursue_m` | 150 | Chamberlain's report (OR I/27/1 pp. 622-627): "now not 30 yards away"; "swept the valley and cleared the front of nearly our entire brigade"; no yardage | A | **no source found** (a distance; the valley is the measure: from the map) |
+| N15 1863 note "~100 prisoners" | ~100 | Chamberlain: "Four hundred prisoners, including two field and several line officers, were sent to the rear."; went in with "386, all told"; lost "136" | A (a claim) | **change the note** to 400 claimed (likely inflated; Oates: 90 missing for the 15th Alabama) |
+| N16 Napoleonic `pursue_m` | 40 | Bugeaud via Oman: the British "did not pursue their advantage for more than some hundred yards" | A as quoted (B) | **change to ~90 m** (a few hundred yards at most; a line's pursuit) |
+| O4 vedette withdraw / retire | 350 / 250 | Mahan (1864) para 242: cavalry vedettes "from 600 to 800 paces in advance" of their posts; para 262: "no post should ever retire before an inferior force ... the officer should draw in his sentinels as skirmishers, and retire upon the grand-guard" | A | **no figure for withdraw**: the vedette falls back to its post 600-800 paces (430-640 m) behind; 350/250 stay D |
+| O5 gaits | walk 1.8, gallop 5.4 m/s | Cooke (1862): "The walk should be at the rate of three and three-fourths miles an hour, the trot seven and a half miles an hour, and the gallop ten miles an hour." | A (transcription) | **change**: walk 1.68, trot 3.35, gallop 4.47 m/s (drill rates; a courier's best pace not stated, 5.4 stays D for him) |
+| O1 report at once | true | Mahan para 257 (the officer): "Accurate written reports should be promptly sent to the officer in command, in the rear"; the 9th NY's order (Cheney p. 106, via the band agent): a vedette "not to fire ... but to send a man each direction to notify the line and the reserve" | A | **holds** (partly) |
+| MK2 Mark I `cross_mps` | 0.335 | Fuller (1920) p. 49: "The Mark I tank could move over flat ground at 100 to 120 yards a minute, over ground intersected by trenches at 30 to 40 yards a minute, and at night time at 15 yards a minute." | B | **change to ~0.5 m/s** across trenches by day (0.46-0.61); 0.23 at night; 1.5-1.8 on flat ground |
+| MK4 Mark I plate | 6-12 mm, quality 0.8 | Fuller p. 49: "the maximum thickness of its armour being 12 mm."; n.: "The sponsons of the Mark I were only 10 mm. armour and not proof against A.P. bullets." | B | **holds** (12 mm; sponsons 10 mm; not proof against AP) |
+| V6 Mark I `wire_lane_m` 2.5 | 2.5 | Fuller p. 49: "crushing down two paths through them which were passable by two single files of infantry"; the 8 ft 4 in width not found | B | **change**: two track-width lanes, not one 2.5 m lane (the hull width unverified) |
+| V3 / V4 / V5 | see §7.3 | Mark I trench 3.0 -> 3.5, step 1.37 -> 1.52, slope 22 -> 26.6 deg; Panther trench 1.9 -> 2.45; BMP-1 2.5 -> 2.0; T-62 2.85 -> 2.8; M4A3 2.26 holds; Pz IV 2.2 holds (C); Mark I MTBF 2.5 holds | A-C | §7.3 |
+| Y9 / S4 training months; Y10 berm size; docs/35 | | docs/35 §9: berms loose, ~1.2 m of earth passed; the hulls 20-60 deg off west; crews in bunkers adjacent | A/B | see docs/35 §9.2 |
+| J1-J3, H1-H6 (senses) | | §9 | | |
+
+**For the ledger owner.** Rows whose state can move on this evidence alone: G15 (StuG change; M4
+now A), G5 (two Soviet changes, A/B), T15 (sourced at first hand), I6 (the US-German difference has
+no source: one value, from FM 7-10 and H.Dv. 130/2a, ~400-460 m, and still "on the leader's order"),
+G1/MK1 (eye range error 0.11 -> 0.21-0.25, the largest single change in this sweep; it moves
+every 1944 tank fight), C1 (quick time 1.30 m/s is the drill-book field pace: C1's slope workaround
+should be measured against 1.30, not 1.07), O5, MK2, the Mark I mobility (§7.3).
