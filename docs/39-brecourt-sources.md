@@ -244,3 +244,130 @@ To settle: the Bordeaux-Montaigne / Eveha excavation report (DRAC Normandie, ope
 for the georeferenced pits; Winters' 1944 sketch (Gettysburg Museum of History) and the 1984 plan;
 the 1947 IGN photographs; Ambrose ch. 5 and Winters 2006 pp. 85-95 for the losses and the German
 count.
+
+## 8. The scenario as laid out (`brecourt-real`, agent G3, 2026-12-11)
+
+`data/eras/1944/scenarios/brecourt-real.toml` (status wip) on `data/eras/1944/terrain/brecourt-real.toml`,
+beside `brecourt`, which is not changed. Made with the kit (`tools/real-ground`, `site locate`,
+`sees-line`); the header of the scenario file gives every position with its source and grade.
+Nothing below was set after a run.
+
+### 8.1 The layout, and where each piece comes from
+
+Map 700 x 800 m, +y true north, [0, 0] = 49.38740 N, 1.23132 W; SRTM 1" with the two mapped woods
+lowered (dem-crop --canopy); OSM's 41 hedge segments as bocage banks (earth bank 1.0 m + hedge 2.8 m,
+Doubler 1988, as the pack's `bocage`), its buildings, roads, tracks and two woods as drawn (D).
+
+| piece | map | from | grade |
+|---|---|---|---|
+| Wikipedia point | [378, 295] | 49.39006 N, 1.22611 W (§2) | C |
+| the manor | [353, 75] | OSM w224103207 (`site locate`) | B |
+| the gun hedge | [275, 283] -> [513, 311], bearing 083 | not in OSM: from the east end of the treeline OSM maps (the wood strip, hedges 856066318 / 856066314) through the Wikipedia point; "an east-west treeline" ([BT], [OF] as summarised) | D (line), C (that there was one) |
+| guns 1-4 | bays at [297.5, 294.3], [349.7, 300.5], [401.8, 306.7], [453.9, 312.9] | gun 1 80 m west of the point (§7: 70-90), 52.5 m apart (§3: 45-60, the middle), laid 055 | D |
+| the trench | straight, 187 m, 3.8 m north of the hedge | a drainage ditch along the treeline ([BoN]); 140-185 m (§3) | C (kind), D (length) |
+| MG 42 west | [284, 288], by gun 1 | [BT], [BoN] | C |
+| MG 42 east | [430, 305], 80 m east of gun 2 | [BT] | C |
+| MG 42 at the manor | [355, 96] | "heavy machine-gun fire from Brécourt Manor" [WP]; "the rear hedge" [MVT] | D (place) |
+| battery HQ (6) | a dugout behind gun 2, south of the hedge | the command dugout behind gun 2 [BT] | C (that), D (place) |
+| the approach ditch | along the west side of OSM 856066314 from its junction with the north hedge to the wood strip, ending 49 m from gun 1 | "a deep, hedge-lined drainage ditch ... within 50 metres of Gun #1" [BT]; "first attacked from the north" [UBM] | C (route), D (which hedge) |
+| two M1919s | north hedge of the gun field (OSM 856066314's north leg), ports, 145 m from gun 1 | "along the second hedgerow" [MVT]; "directly facing the first gun" (Hymel, summary) | C (that), D (distance) |
+| Lipton, Ranney | east side of OSM 856066320, a port, 75-85 m from gun 3 | "secured the flank" [MVT]; "at a gap next to the battery field" [BT] | D |
+| assault team (7) | in the ditch's end; Winters, 3 Thompsons, 3 rifles, 2 TNT charges, 4 grenades a man | [BT], [WP] after Ambrose p. 83 | C/D |
+| the defenders | 55: four crews of 10, three MG 42 teams of 3, HQ 6; quality green as infantry | 50-60 (§3, §5); artillerymen [UBM] | C (strength), D (split) |
+| orders | base of fire from t = 0 (09:00) on the west end, shift to gun 3 on the whistle or at 180 s; assault at 60 s, then gun 1, 2, 3 by phase lines; withdraw at gun 3 | [BT]'s timeline; FM 7-10; the present file's minute and 180 s (D) | C/D |
+| Speirs' party | **left out** | the contemporary record has the last guns taken after tanks came; the audited loss bands are Winters' group's | - |
+| run | 90 min, 09:00-10:30; ends by time or a side broken | [BT] | C |
+
+Artillerymen in the pack's terms: no section tactics (each crew a written-out unit with a `defend`
+order at its own gun; no squad table, so no fire and movement), crews at their guns (four in each
+bay, six in the trench beside it), fewer weapons than infantry (45 rounds and 1 grenade a gunner
+against the infantry's 60 and 3: the pack has no pistol and a man must carry a catalogue weapon,
+so "fewer rifles" cannot be stated: a catalogue and format lack), green as infantry (the present
+file's 4 months, proficiency 0.35, cohesion 0.45).
+
+### 8.2 Claim record (frozen before the first run)
+
+| claim | source | status | sets |
+|---|---|---|---|
+| Winters' group put two (1944) or three (later) of four guns out of action | [DSC]; Ambrose, Winters 2006, [UBM] | attested (A/C) | band `attacker_wins` 0.5-1 (two or more destroyed at 90 min) |
+| US incapacitated 1-5 of 13 | §5 | attested (C) | band, as `brecourt` |
+| German incapacitated 15-40 of 55 | §5 | attested (C/D) | band, as `brecourt` |
+| defender/attacker losses 2-15 | §5 | attested (C/D) | band, as `brecourt` |
+| 12 prisoners (Speirs' share unknown) | §5 | attested (C) | band `prisoners_taken` 4-15 (new) |
+| guns 1-2 within ~30 min, gun 3 at ~60 min | [BT] (a guide's reconstruction) | attested (C) | no band (no metric counts target platforms by time): read from the log of each run |
+| the attack from the north down a ditch to ~50 m of gun 1, the base of fire across one field | [UBM], [BT], [MVT] | attested (C) | the layout |
+| defenders gave little at first and regrouped as they fell back; fire from the manor at the end | [UBM], [WP], [MVT] | attested (C) | read from the log |
+
+What would count against the model (not the layout): the team stopped at the trench's end by men
+it can neither see nor reach with grenades (I1's finding on `brecourt`, docs/31 §1.1) again here,
+where the entry is beside the MG and gun 1 with no Gruppe in a separate bay; gunners who fight to
+the last man at arm's length in the bays (the sources: "little initial resistance", 12 prisoners);
+the base of fire unable to keep the MG 42 down from 145 m through ports; guns not destroyed when
+their crews are gone. What would count against the layout: a fight that turns on a position this
+file states at grade D (the flank pair, the manor MG, the gap at the gun 1 corner).
+
+Expected before the run: the entry is quicker than in `brecourt` (49 m from the ditch, beside the
+MG and gun 1, no infantry Gruppe of 10 between the entry and gun 1), so gun 1 should fall more
+often; the crews of guns 2 and 3 are in the same trench and see the team coming along it, so the
+fight at gun 2 decides the run; German losses higher than `brecourt` (more men within grenade range
+of the trench's west end), US losses similar (the gunners fire at 1-10 m in the trench).
+
+The bands, frozen with this record (to go into `data/eras/1944/validation.toml` with the `packs.rs` line;
+until then the runs use a copy of the pack with `--pack`):
+
+```toml
+# brecourt-real (docs/39 §8, agent G3): Brécourt laid out from the sources, on the real ground, run
+# 90 min (09:00-10:30). The four audited bands of `brecourt` (docs/38 §3.4) under the new name,
+# then the sourced quantities no band used (docs/38 §8). Frozen before the first run.
+[[run_limit]]
+scenario = "brecourt-real"
+limit_s = 5400
+source = "docs/39 §4: [BT]'s reconstruction: the base of fire and the approach to 09:00, guns 1-3 by Winters' group 09:05-10:00, Speirs at gun 4 10:00-10:30, the withdrawal from 10:30; the run is 09:00-10:30"
+
+[[band]]
+scenario = "brecourt-real"
+metric = "attacker_wins"
+label = "brecourt-real: two or more guns destroyed by Winters' group"
+lo = 0.5
+hi = 1.0
+source = "docs/39 §4, §6.6: two guns by Winters' party in the DSC citation (1 Jul 1944), three in the later accounts (Ambrose, Winters 2006, the Utah Beach Museum); the outcome is 'taken' with two or more destroyed at 90 min"
+grade = "C"
+
+[[band]]
+scenario = "brecourt-real"
+metric = "attacker_incapacitated"
+label = "brecourt-real: US incapacitated (of 13)"
+lo = 1.0
+hi = 5.0
+source = "as brecourt (docs/38 §3.4, docs/39 §5): Winters' group: Halls and Hill killed, Wynn wounded; Winters 2004 'the loss of only one man'; Speirs' party left out"
+grade = "C"
+
+[[band]]
+scenario = "brecourt-real"
+metric = "defender_incapacitated"
+label = "brecourt-real: German incapacitated (of 55)"
+lo = 15.0
+hi = 40.0
+source = "as brecourt (docs/38 §3.4): 15 (Ambrose and Winters as cited; mvtdday) or 20 (Wikipedia; beachesofnormandy) killed and 12 prisoners, of ~50-60, gun 4's share included"
+grade = "D"
+
+[[band]]
+scenario = "brecourt-real"
+metric = "defender_attacker_losses"
+label = "brecourt-real: defender/attacker losses"
+lo = 2.0
+hi = 15.0
+source = "as brecourt (docs/38 §3.4): 27-32 : 6 with Speirs; without him ~20-28 : 1-3"
+grade = "C"
+
+[[band]]
+scenario = "brecourt-real"
+metric = "prisoners_taken"
+label = "brecourt-real: Germans who gave themselves up"
+lo = 4.0
+hi = 15.0
+source = "docs/39 §5: 12 prisoners (Wikipedia; beachesofnormandy; mvtdday after Ambrose and Winters), gun 4's share (Speirs) not known: from a third of 12 to a little over it"
+grade = "C"
+```
+
+First result: §8.3 (below), written after the runs.

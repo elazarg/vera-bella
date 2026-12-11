@@ -430,3 +430,119 @@ twice); a formed body's pace ignores the grade (C1).
 | Kommerscheidt | 3/3 -> 3/3 | the opening: dead ground hides the German start; US tanks lost 2.62 -> 1.12, US incapacitated 66.8 -> 27.6; an infantry fight at the hedge, not a tank duel at 500-900 m | replace, after the woods are checked against a 1944 map; source-check the two tank bands |
 | Lanzerath | 2/2 -> 2/2 (and 2/2 with the fire positions corrected) | the attackers stall at 300 m on 170 m of open field without cover (hits median 308 m against 102 m) | beside, wip; a missing rule (crossing open ground under fire, I12 / docs/31) |
 | Brécourt | 0/4 (not run) | the relief is flat within the hedgerow canopy; the layout is what the sources contradict | request the battery plan georeferenced |
+
+## 9. The Valley of Tears at the crisis (`valley-of-tears-crisis`, agent G3, 2026-12-11)
+
+`data/eras/1973/scenarios/valley-of-tears-crisis.toml` (status wip), beside `valley-of-tears` (in
+the viewer; not changed), on the same real ground (`terrain/valley-of-tears.toml`) with the same
+30 ramp berms, the same 88 tanks (types, labels, crews), the same Syrian objectives on the ramp
+line. Only the moment differs: docs/38 §6 found the slice opens with the Syrians at the ditch
+(median Israeli kill range 1.3 km), where the sources' moment has them at 50-1,000 yd of the
+ramps as the Israelis come back up. The scenario header gives every choice with its source.
+
+### 9.1 The layout
+
+| piece | the file | from | grade |
+|---|---|---|---|
+| t = 0 | ~10:15 (UTC+2), 30 min | between Ratess's death (09:50-10:00) and Ben-Hanan (~10:30) (timing note: MOD, Sahar, KAH) | D (minute) |
+| 77th's 15 Centurions | each 365 m straight behind its ramp, facing the valley, order: hold the ramp | "a ploughed field 300 yards farther back" (KAH p. 96); 300-500 yd (RAB, HER); 360 m (en.wiki): the middle | C (distance) |
+| 60 Syrian tanks (32 T-55, 28 T-62) | each in front of its own objective on bearing 067, 46-914 m out, evenly in range (first echelon nearer), 60 m apart across where they share an objective; all assault at once | RAB: "the furthest were a thousand yards distant, the closest only fifty", "moving doggedly forward"; 160 in the sector, four times the brigade: 15 ramp tanks x 4 = 60 | C (ranges), D (the spread) |
+| Ben-Hanan's 13 | the present file's start and line; moves at 660 s | "another quarter of an hour" (KAH p. 108), less a ~4 min drive | C/D |
+| barrage, observers | left out | lifted about 09:00 (Sahar via HEW7); RAB and HER have shelling through the morning (conflict) | C |
+| end | time (30 min), the ridge lost (as the present file), or 3 in 4 Syrian crewmen out | ledger S7: no count a band measures | - |
+
+`site report` (ground only, eye 2.5 m, target 2 m): at 365 m back several 77th tanks are in view of
+the Syrians from the start (77th 10-12 and 15 see and are seen by 21-29 of the 60; 77th 3, 4, 6
+none): on this ground the shoulder rises westward behind the ramps, so "back" is not everywhere
+out of sight (docs/24 §7, §8). No source says where each tank stood; kept as the sources' distance.
+
+### 9.2 Claim record (frozen before the first run)
+
+| claim | source | status | sets |
+|---|---|---|---|
+| the Israeli line held | Herzog pp. 112-113; Bar-Joseph; Rabinovich | attested (C) | band `defender_holds` 0.75-1 |
+| Israeli tanks lost 5-15 | Herzog (not reached), as `valley-of-tears` | D | band |
+| Syrian tanks lost 20-45 of 60 | Herzog p. 113 (not reached), as `valley-of-tears` | D | band (no end rule counts them) |
+| exchange 2-6 | as `valley-of-tears` | D | band |
+| median Israeli kill range 300-915 m | Rabinovich: 50-1,000 yd when the Israelis opened fire | C | band (audited, docs/38 §6) |
+| kills at 40-50 yd: p10 under 300 m | Rabinovich | C (fact), D (share) | band `defender_kill_range_p10` 0-300 (new) |
+| the Israelis come back up onto the ramps and fight from them | KAH, RAB | attested (C) | read from the log: how many reach their ramp, when |
+
+What would count against the rules: tanks that stop short of their ramps and fight in the open
+(the doctrine's `position_first_m` rule halts a tank to lay when armour is inside 600 m); a hold
+that comes from the Syrians stopping rather than from the fire; kills that stay at 1 km and more
+with the Syrians at 50-900 m (the gunnery or the acquisition at short range). Expected before
+the run: kill ranges far shorter than the present slice's (median 300-600 m); more Israeli
+losses in the first two minutes than the present slice (tanks seen while driving up at 100-500 m
+by 60 guns), the exchange lower; Ben-Hanan's flank later than in the present file (660 s).
+
+The bands, frozen with this record (to go into `data/eras/1973/validation.toml` with the
+`packs.rs` line; until then the runs use a copy of the pack with `--pack`):
+
+```toml
+
+# valley-of-tears-crisis (docs/34 §9, agent G3): the moment of the crisis on the ramps, 30 min
+# from ~10:15. The audited bands of `valley-of-tears` (docs/38 §6) under the new name, then the
+# close engagements of the sources (docs/38 §8). Frozen before the first run. The end rule shares
+# no count with a band (ledger S7): time, the ridge lost, or the attacker's crews broken.
+[[run_limit]]
+scenario = "valley-of-tears-crisis"
+limit_s = 1800
+source = "docs/34 §9: the crisis ~10:15 to the ramps retaken 10:30-11:00 (Kahalani, Rabinovich; tmp/VALLEY-TIMING-GEOGRAPHY.md); 30 min covers it and Ben-Hanan's strike"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+metric = "defender_holds"
+label = "Valley crisis: Israeli defence holds"
+lo = 0.75
+hi = 1.0
+source = "as valley-of-tears: Herzog (1975) pp. 112-113; Bar-Joseph; held (Rabinovich)"
+grade = "C"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+metric = "defender_vehicles_lost"
+label = "Valley crisis: Israeli tanks knocked out"
+lo = 5
+hi = 15
+source = "as valley-of-tears (docs/38 §6: Herzog not reached; the mapping onto the slice an estimate, D)"
+grade = "D"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+metric = "attacker_vehicles_lost"
+label = "Valley crisis: Syrian tanks knocked out (of 60)"
+lo = 20
+hi = 45
+source = "as valley-of-tears (Herzog p. 113: ~30 by Ben-Hanan's force; D); no end rule counts them here (ledger S7)"
+grade = "D"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+metric = "vehicle_exchange_ratio"
+label = "Valley crisis: Syrian tanks lost per Israeli tank lost"
+lo = 2.0
+hi = 6.0
+source = "as valley-of-tears (Herzog pp. 111-113; Rabinovich; D)"
+grade = "D"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+metric = "defender_kill_range_p50"
+label = "Valley crisis: median Israeli gun perforation range (m)"
+lo = 300
+hi = 915.0
+source = "as valley-of-tears (docs/38 §6): Rabinovich, the Syrian tanks 50-1,000 yards off (46-914 m) when the Israelis opened fire"
+grade = "C"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+metric = "defender_kill_range_p10"
+label = "Valley crisis: 10th percentile of Israeli perforation ranges (m)"
+lo = 0
+hi = 300
+source = "Rabinovich (2004): the closest Syrian tanks fifty yards off; Ben-Hanan's T-55 at fifty yards, a tank set ablaze at forty: kills inside 300 m (a tenth of them at least; the share is D)"
+grade = "D"
+```
+
+First result: §9.3 (below), written after the runs.
