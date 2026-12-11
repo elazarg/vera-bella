@@ -43,6 +43,7 @@ what the pack has now, and the sheet says what source would settle it.
 17. Barricades and improvised cover (agent B3)
 18. Sources not reached before, tried again (agent B3)
 19. Suppression by fire that does not hit (agent B4)
+21. Command passing on in action (agent B4)
 23. Pursuit and the losses of a broken body (agent B4)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
@@ -1868,6 +1869,250 @@ EVANS-W); suppression-to-pin thresholds and stress (docs/10); cue kinds (docs/06
 - German H.Dv. 130/2a, H.Dv. 73 (Niederhalten): archive.org full-text search gave only Bundeswehr manuals. FM 7-10 1942 and FM 23-45 not read (FM 7-10 1944 and FM 23-55 1945 read instead). Small Arms Training Pam. 7 Pt. II (rates for the Vickers): not read.
 - JANUS/CASTFOREM near-miss radii documentation: not searched (time); ALLEN's model survey (AMSWAG, DYNTACS, CARMONETTE, NWC) stands in for 1970s model inputs.
 
+## 21. Command passing on in action
+
+**For the mechanism** (docs/27 §7, 22:32 entry; docs/44 §5; docs/16 §2.1). Today a successor holds
+the plan only if the force is `briefed`; otherwise he "awaits orders" for the rest of the run, and
+at Goose Green the company's plan dies with its commander. Every manual read names the successor
+by billet: the section second or Truppführer, the platoon sergeant, the company and battalion
+second-in-command. In close order the covering sergeant and the file closers fill the gaps. The
+manuals also tell the commander to brief that man beforehand. Every case read in which the
+successor knew of the fall shows him taking command and acting. He did not wait for orders.
+**The successor's pause is the time to learn of the fall plus the time to reach a place he can
+command from: about nothing for a man who sees it happen, minutes by radio, about an hour for a
+battalion second-in-command 1.5 km back, and hours to a day for units told only by runner or at
+nightfall. Once in command, he keeps the mission and re-plans the method, or he holds if he is
+isolated.** No study was found that measures the pause statistically. The times below come from
+cases, and the minute values for "seen" are D.
+
+### 21.1 The engineer's table
+
+| quantity | value (range) | unit | conditions | grade | key |
+|---|---|---|---|---|---|
+| who takes over | the designated second by billet: section second / Truppführer; platoon sergeant; company 2IC; battalion 2IC; in close order the covering sergeant, then file closers (officers replaced by sergeants, sergeants by corporals) | — | US 1942-44, UK 1940-80, German 1934-, ACW 1862, British 1795 | A | FM42, FM44, MTP37, UK80, AHM34, CAS, REI |
+| successor told the plan beforehand | yes: the company order is given to the platoon leaders **and the second-in-command**; platoon sergeants attend "when conditions permit"; an extra leader goes to the orders group in case the commander is an early casualty | — | US 1942-44; 2 Para 1982 also named a "third-in-command" | A (doctrine), B (practice) | FM42 15b, FM44 22a, BRA pp. 42-43 |
+| pause, successor sees the fall (same section or platoon) | 0 (immediate) to ~1 | min | platoon or patrol in contact | C (cases say "immediately", "at once"); the minute value is D | IIB pp. 87-88, 222; DSTO App. C; McA |
+| time to learn, by radio | 0 (the radio operator's "Sunray is down" goes to the 2IC and all company commanders) | min | battalion with net radio, 1982 | B | BRA p. 53 |
+| first orders by a 2IC who is away from the fight | minutes (D): at once he names an interim commander on the spot and sends ammunition forward | min | battalion, 1982 | B | BRA p. 54 |
+| successor's physical takeover, battalion, from 1.5 km back | ~60 (range 45-90) | min | 2IC on foot with his signaller under fire | B/D ("an hour or so", as cited) | BRA p. 54; FH as cited in docs/43 §5.5 |
+| a strange commander takes over a scattered battalion and launches its attack | 75 (07:05 to 08:20) | min | WWI, telephone order, battalion scattered under shellfire | A (participant's monograph, as edited) | IIB pp. 11-13 |
+| time to learn, with no radio (runner, word of mouth) | hours, up to the next day | h | WWI battalion; ACW brigade (the regiment learned "at dusk") | A/B | IIB pp. 268-270; CHA |
+| successor goes on with the mission | yes, in every case read; he re-plans the method if the plan has failed (Keeble: "Jones's detailed plan of attack was no longer feasible") | — | all echelons | B | BRA p. 54; IIB pp. 163, 173 |
+| successor halts and holds | when isolated (no friends in sight, no orders) or when he cannot move his wounded; he withdraws on his own judgement when the position cannot be held | — | company, platoon | A/B | IIB p. 270; DSTO App. C |
+| a successor who keeps his own sub-unit as well loses control | yes: loss of direction and "some delay" | — | WWI battalion | A (case), C (lesson) | IIB pp. 163-164 |
+| officers' loss rate relative to men's | WWII battalions: 0.70 (to breakpoint) to 0.92 (whole engagement) of the enlisted % | ratio | ETO 1944-45, 2-22 day engagements | B | CLA pp. 25-26 |
+| same | ACW Union killed: 1 officer per 16 men killed against 1 per 21-28 present, i.e. ~1.3-1.75x; Gettysburg 27 % vs 21 % k+w (1.29x); Shiloh 21.3 vs 17.9 % (1.19x); in close thickets (Wilderness) equal | ratio | ACW | B | FOX ch. IV |
+| same | German army 1870-71, killed and mortally wounded: men 3.1 %, line officers 8.0 % (OCR "S.O"), about 2.6x | ratio | Franco-Prussian war | B (OCR doubtful) | FOX ch. IV |
+| officers' share of all battle casualties | ground arms 46,613 of 820,877 = 5.7 %; of deaths 12,810 of 182,701 = 7.0 % | % | US Army WWII, all theatres, non-air branches | A | ABC |
+| effect of officer loss on the unit's breakpoint | "No evidence ... demoralizing effect out of proportion to their numerical incidence" | — | WWII battalions | B | CLA p. 25 |
+| effect of the battalion commander's survival on the result | none measurable in 40 NTC deliberate attacks | — | 1986-87, laser-engagement exercises | B | PRA |
+
+### 21.2 Sources and quotations
+
+Keys:
+- **FM42** = War Department, FM 7-10 *Infantry Field Manual, Rifle Company, Rifle Regiment*, 2 Jun 1942. https://archive.org/details/fm-7-10-infantry-company-1942 (djvu text). A.
+- **FM44** = War Department, FM 7-10 *Rifle Company, Infantry Regiment*, 1944. https://archive.org/details/fm-7-10-infantry-rifle-company-infantry-regiment-1944 (djvu text). A.
+- **MTP37** = War Office, *Military Training Pamphlet No. 37: The Training of an Infantry Battalion*, 1940. https://archive.org/details/1940-uk-mtp-37 (djvu text). A.
+- **UK80** = *Infantry Training Vol. IX, Pamphlet No. 45 Part 2: The Infantry Platoon (Basic Tactics)*, 1980. https://archive.org/details/the-infantry-platoon-basic-tactics-1980-uk (djvu text). A for 1982.
+- **AHM34** = *Allgemeine Heeresmitteilungen*, 1. Jg., Blatt 4, Berlin 18 Oct 1934 (amending the march orders under H.Dv. 130). https://archive.org/download/heft-07/AHM%201934/Heft%2004_djvu.txt. A.
+- **HDV487** = H.Dv. 487 *Führung und Gefecht der verbundenen Waffen* (FuG), 1 Sep 1921, Ziff. 5, p. 7. https://archive.org/details/hdv-487-fu-g-1-sep-1921 (djvu text). A.
+- **CAS** = S. Casey, *Infantry Tactics*, vol. I, New York 1862, Title First, paras 19-32, pp. 12-14. https://archive.org/details/infantrytactics01casegoog (djvu text). A.
+- **REI** = T. Reide, *A Treatise on the Duty of Infantry Officers, and the Present System of British Military Discipline*, London 1795, pp. ~108-110 (the section on the battalion in close order, after Dundas's 1792 Rules and Regulations). https://archive.org/details/bim_eighteenth-century_a-treatise-on-the-duty-o_reide-thomas_1795 (djvu text). A (a manual of the time).
+- **IIB** = *Infantry in Battle*, Infantry Journal, Washington (the archive.org item is titled "1934 Edition"). Cases from officers' personal-experience monographs, with the Infantry School's discussion. https://archive.org/details/binder-1x-2 (djvu text). A for the participants' narratives as edited; C for the lessons drawn.
+- **BRA** = T. G. Bradbeer, "2 Para and the Battle of Darwin-Goose Green, May 1982", in P. E. Berg (ed.), *The Last 100 Yards*, Army University Press 2019, pp. 35-60. The PDF was read via https://web.archive.org/web/2024id_/https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/the-last-100-yards-lsco-volume-9.pdf. B. (It is already key [BRA] in docs/43 §5.)
+- **FH** = Farrar-Hockley, Paradata 2025, as quoted in docs/43 §5.5 (not re-read by me). D.
+- **DSTO** = Defence Science and Technology Organisation (Australia), DSTO-TR-3087, *Biotechnology on the Battlefield: An Application of Agent-based Modelling for Emerging Technology Assessment*, 2015, App. C "Chronology of Long Tan", pp. 50-52. https://archive.org/download/DTIC_ADA620202/DTIC_ADA620202_djvu.txt. B/C (a defence-science reconstruction from published accounts; its sources were not checked).
+- **McA** = L. McAulay, *The Battle of Long Tan*, 1986. archive.org `battleoflongtan0000mcau`, full-text-search snippets only, page not seen. C.
+- **CHA** = Col. J. L. Chamberlain, report, 20th Maine, 6 Jul 1863 (OR I/27/1), as reprinted in O. W. Norton, *The Attack and Defense of Little Round Top*, 1913, p. 215. https://archive.org/details/cu31924030924934. A, as reprinted. The same book (p. 193) reprints a superior's report on the brigade succession; its author line was not confirmed in the OCR.
+- **CLA** = D. K. Clark, *Casualties as a Measure of the Loss of Combat Effectiveness of an Infantry Battalion*, ORO-T-289, 1954, "Significance of officer losses", pp. 25-26; front-matter conclusion 3. https://archive.org/download/DTIC_AD0059384/DTIC_AD0059384_djvu.txt. B. (The same source is used in docs/42 §18 item 3.)
+- **FOX** = W. F. Fox, *Regimental Losses in the American Civil War*, 1889, ch. IV "Loss in officers" (the index gives p. 38). https://archive.org/download/regimentallosses00infoxw/regimentallosses00infoxw_djvu.txt; cross-checked in `regimentallosses00foxwuoft`. B.
+- **ABC** = Department of the Army, *Army Battle Casualties and Nonbattle Deaths in World War II, Final Report, 7 Dec 1941 - 31 Dec 1946* (1953), summary table "Battle casualties by grade in which serving and duty branch". https://archive.org/download/DTIC_ADA438106/DTIC_ADA438106_djvu.txt. A. (The OCR of the table was read row by row; the column alignment was inferred.)
+- **PRA** = T. I. Pratt, *Analysis of the Effects of the Commander's Battle Positioning on Unit Combat Performance*, AFIT/GOR/ENS/91M-11, 1991 (DTIC ADA238872), abstract and ch. V. https://archive.org/download/DTIC_ADA238872/DTIC_ADA238872_djvu.txt. B.
+
+| quantity | value | source | quotation (verbatim; OCR errors fixed only where marked) | grade |
+|---|---|---|---|---|
+| company 2IC's duty | replaces the commander; runs the command post until then | FM42 par. 8b(2) | "The second-in-command (first lieutenant) keeps abreast of the tactical situation as it affects the company, re[p]laces the company commander should the latter become a casualty, and performs any other duty assigned him by the company commander. During combat, he is in charge of the command post until he assumes command of the company or of a platoon." ([p] = OCR "P") | A |
+| insurance against an early casualty | an extra leader goes to the orders group | FM42 par. 15b(1) | "the company commander should take with him an additional leader to insure that the order is received by the company even though the company commander becomes an early casualty. This additional leader may be the second-in-command, a platoon leader, or a senior noncommissioned officer." | A |
+| replacement during the fight | at once | FM42 par. 24 | "Whenever a leader or key man becomes a casualty during fighting, he is promptly replaced." | A |
+| platoon sergeant | second-in-command | FM42 par. 101b; FM44 par. 109b (same words) | "The platoon sergeant is second-in-command. ... He replaces the platoon leader when the latter is not with the platoon or becomes a casualty." | A |
+| assistant squad leader | takes the squad in the leader's absence; posted at the rear | FM42 par. 134b and the squad-in-attack paragraph | "The assistant squad leader performs duties assigned by the squad leader and takes command of the squad in his absence." / "The assistant squad leader is usually posted in rear of the squad to prevent straggling" | A |
+| who hears the company order | platoon leaders and the 2IC; NCOs when possible | FM44 par. 22a | "The company commander issues orders for the attack to his platoon leaders and the second-in-command. In addition, when conditions permit, the first sergeant, the communication sergeant, the supply sergeant, platoon sergeants, and the section leaders of the weapons platoon may be assembled to hear the issuance of the order." | A |
+| 2IC told the tentative plan early | yes | FM44 (march outpost / preliminary orders) | "the company commander makes a map reconnaissance, informs his second-in-command as to his tentative plan" | A |
+| British battalion 2IC | commands if the CO falls | MTP37 p. 7 | "In war, he will command the battalion if the commanding officer becomes a casualty, and it is essential therefore that he should be capable of command and conversant with the training efficiency of each part of the battalion." | A |
+| British C.S.M.'s stand-in | the C.Q.M.S. | MTP37 (company training) | "the C.Q.M.S.. must be trained to take the place of the C.S.M. should the latter become a casualty." | A |
+| British platoon sergeant, 1980 | dismounts so as to be able to take over | UK80 par. 01233 | "The platoon sergeant should dismount with the platoon. He is then in a position to take over if the platoon commander becomes a casualty, and he can generally assist during the assault." | A |
+| German section second | the Truppführer | AHM34, item D | "Bei der Gruppe wird der »Stellvertretende Gruppenführer« in »Truppführer« umbenannt. Der Truppführer ist grundsätzlich Stellvertreter des Gruppenführers." | A |
+| German rule on acting | omission is worse than a wrong choice | HDV487 Ziff. 5 | "Die vornehmste Führereigenschaft bleibt die Verantwortungsfreudigkeit. Alle Führer müssen sich stets bewußt bleiben und ihren Untergebenen einprägen, daß Unterlassen und Versäumnis eine schwerere Belastung bilden als ein Fehlgreifen in der Wahl der Mittel." | A |
+| the same in Truppenführung (1933) | Ziff. 9 (as cited) | van Creveld, *Kampfkraft* (1989), archive.org full-text snippet `kampfkraftmilita0000vanc`, page not seen | "... Soldat, muß sich stets bewußt sein, das[s] Unterlassen und Versäumnis ihn schwerer belasten als Fehlgreifen ..." | B (as cited, not verified) |
+| ACW succession in the company | officers by sergeants, sergeants by corporals | CAS paras 21-22, 32 | "The first sergeant in the rear rank, touching with the left elbow, and covering the captain." / "The remaining officers and sergeants will be posted as file closers, and two paces behind the rear rank." / "Absent officers and sergeants will be replaced—officers by sergeants, and sergeants by corporals." | A |
+| British close order, 1795 | the supernumerary rank closes the gaps | REI pp. ~109-110 | "This rank is of the greatest consequence ; the officers and serjeants must be very careful in keeping the rear rank well closed up, during an attack, or in firing, [f]or the least break in it might be of great detriment to those in front. For [s]o useful a purpose there cannot be too many officers employed." / "A serjeant from the supernumerary rank moves up, to supply the place of the one who was between the colours." | A |
+| Goose Green, how the 2IC learned | by radio, ~09:00 | BRA p. 53 | "Sgt. Guy Blackburn, Lieutenant Colonel Jones's radio operator, notified the battalion second-in-command, Major Keeble, as well as 2 Para's six company commanders that Jones had become a casualty when he sent the message: 'Sunray is down.' It was approximately 0900, 28 May 1982." | B |
+| Goose Green, 2IC's knowledge beforehand | he followed the net for hours | BRA p. 54 | "Maj. Chris Keeble, located with the battalion headquarters 1,500 meters to the rear of A Company, had been monitoring the battalion command net for several hours." | B |
+| Goose Green, continue or halt | continue the mission; new plan | BRA p. 54 | "Keeble recognized that Jones's detailed plan of attack was no longer feasible." / "His first decision as 2 Para's new commander was to direct Major Crosland, B Company commander, to assume command of the battalion until Keeble could move forward and join him. He also directed that additional ammunition be sent forward to the two companies in contact" / "Upon linking up with Major Crosland, Keeble took command of 2 Para. ... Keeble quickly developed his plan to continue the attack." | B |
+| Goose Green, mission orders | the company commanders choose the means | BRA p. 55 | "Having received the equivalent of 'mission orders' from Major Keeble, Neame moved his company to the right of B Company" | B |
+| Goose Green, a named third | designated before the battle | BRA pp. 42-43 | "Lieutenant Colonel Jones designated Ryan to be the battalion's 'third-in-command' if anything happened to either the battalion commander or his second-in-command." | B |
+| Goose Green, time to arrive | ~1 h | FH as quoted in docs/43 §5.5 | "An hour or so after 'H's' death, Major Keeble (Bn 2IC), who had now taken command of the Battalion" (truncated there) | D (as cited, not re-read) |
+| Long Tan, platoon commander killed | ~16:25 | DSTO p. 51 | "1625 hrs ~ PI COMD 11 PL killed (GSW to throat)." | B/C |
+| Long Tan, the order the platoon could not carry out | withdraw ordered at 16:16 | DSTO p. 51 | "COY COMD orders 11 PI to withdraw." | B/C |
+| Long Tan, the sergeant's decisions | holds (wounded cannot be carried); withdraws at 17:50 | DSTO p. 52 | "The PL SGT assessed they could not withdraw because they had too many wounded to carry." / "1750 hrs PL SGT 11 PI assesses they cannot hold-out much longer and decides to withdraw." | B/C |
+| Long Tan, takeover at once | at once | McA (snippet) | "Sharp was hit in the throat and killed at once, still holding the captured AK47. Bob Buick took" (snippet ends) | C |
+| Long Tan, a neighbour long uninformed | — | McA (snippet) | "Kendall asked Buick, 'Where's Mr Sharp?' Buick replied, 'Oh, he's been dead for a" (snippet ends) | C |
+| Pegasus Bridge, the next man sought | the platoon sergeant | J. Barber, *The Pegasus and Orne Bridges* (2009), snippet, page not seen, `pegasusornebridg0000barb` | "Lieutenant Brotheridge severely wounded, Wally Parr had begun to look for Sergeant Ollis, next in line" | C |
+| a private takes over at once | at once, and attacks | IIB pp. 87-88 | "The platoon leader of the right platoon was killed and all the noncommissioned officers of the platoon were killed or wounded. Private Walter Detrow saw the situation. He immediately assumed command on the right of the company and led that part of the line forward in the face of heavy machine-gun fire." | A |
+| German patrol, leader killed | the second (an ensign) takes charge, breaks contact, then resumes the task | IIB pp. 222-223 | "suffered two casualties, the leader being killed. The ensign then took charge and, not wishing to become involved in a fight, he withdrew the patrol to the rear." / "The patrol crawled forward again after a slight detour" | A |
+| battalion, the CO falls in the advance | the senior company commander takes command but keeps his company too | IIB pp. 163-164 | "This advance was hardly started when the battalion commander became a casualty." / "The company commander of Company B (left assault company) assumed command of the battalion." / "At the same time he continued actively in command of Company B— his own company." / "The battalion commander, after some delay, took steps to rectify the error in direction" / Discussion: "the loss of control can be attributed primarily to faulty organization of command." | A (case), C (lesson) |
+| battalion, the CO absent | the senior captain takes command and attacks | IIB p. 173 | "The B Company commander, being senior, took command and organized an attack to the north." | A |
+| learning by runner | at dark; or the next day | IIB pp. 268, 270 | "We were now advised that the new battalion commander had been killed and that the company commander of Company M would take command of the battalion." / "The following day I learned that the battalion commander had been killed and that his adjutant died of wounds that night." | A |
+| isolated company | halts and holds | IIB p. 270 | "The attack of Company M progressed 500 yards in about two hours. At the end of this time the company commander, seeing no other troops near, stopped the attack and held his position." | A |
+| new commander, scattered battalion | 75 min to launch | IIB pp. 11-13 | "'7:05 a.m.'" / "The commander of the 2d Battalion took charge. At 8:20 a.m. he managed to launch the attack that should have started at 4:35 a.m." | A |
+| ACW brigade succession | at once, by seniority | Norton p. 193 (a superior's report, author not confirmed) | "Upon the removal of Colonel Vincent from the field, the command of the brigade devolved upon Colonel Rice, of the Forty-fourth New York Volunteers." | A (as reprinted) |
+| ACW, a regiment learns of it | at dusk, after its whole fight | CHA, Norton p. 215 | "At dusk Colonel Rice informed me of the fall of Colonel Vincent, which had devolved the command of the brigade on him" | A |
+| officers' loss vs men's, WWII | 0.70:1 to 0.92:1 | CLA p. 25 | "average loss percentages in officers were consistently slightly below those in enlisted men. For example, in average cumulative losses, in percent, from start of engagement to breakpoint, the ratio was 0.70:1, In average cumulative losses, in percent, from start to termination of engagement, the difference was less marked— 0.92:1." | B |
+| officer losses and breaking | no excess effect | CLA p. 25 | "No evidence was found to indicate that casualties among officers had a demoralizing effect out of proportion to their numerical incidence." / "disproportionately high losses in officers on a single day is not a factor of sufficient magnitude to contribute materially to a breakpoint." | B |
+| field promotions | the posts that matter are refilled first | CLA p. 26 | "to change the assignment of remaining officers and NCO's within the battalion so that the most vital [p]osts were immediately filled." (OCR "vita .Assts") | B |
+| ACW officers killed | 6,365 officers to 103,705 men = 1:16 against 1:21-28 present | FOX ch. IV | "there were 6,365 officers, and 103,705 enlisted men ; or, one officer to 16 men. In the common regimental organization there was one officer to 28 men" / "the morning reports showed one officer to every 21 men 'present for duty, equipped.'" (The sentence opens "Of the total number killed and wounded", but the totals are the killed and mortally wounded.) | B |
+| ACW battles | Gettysburg 27 vs 21 %; Shiloh 21.3 vs 17.9 % | FOX ch. IV | "At Gettysburg, the officers lost 27 per cent, in killed and wounded, while the enlisted men lost 21 per cent." / "At Shiloh, the loss in officers killed and wounded was 21.3 per cent., and in men 17.9 per cent." (OCR "17.!»", read as 17.9) | B |
+| why officers fall more | exposure, being picked out | FOX ch. IV | "because the duties of their position while under fire involved a greater personal exposure. Sharpshooters were always on the alert to pick them off" / at the Wilderness, in thickets, "their casualty lists show a like percentage of loss." | B |
+| 1870-71 | men 3.1 %, line officers 8.0 % (OCR) | FOX ch. IV | "Enlisted men, 3.1 ; Line officers, S.O ; Staff officers, 0.6." (as OCR'd; "S.O" read as 8.0) | B (OCR doubt) |
+| US Army WWII, officers among battle casualties | 95,998 of 936,259 in all; 46,613 of 820,877 outside the Air Corps; deaths 12,810 of 182,701 | ABC summary | table rows "Total" 936,259 / 115,382 / 820,877 and "Officers" 95,998 / 49,385 / 46,613; deaths 234,874 / 52,173 / 182,701 and 35,984 / 23,174 / 12,810 (OCR "12,S10") | A |
+| commander's survival, NTC | no effect | PRA abstract | "Results of this analysis indicated that neither the Commander's location, nor his survival, had a measurable effect on unit combat performance." | B |
+
+### 21.3 What is disputed
+
+- **Pause length.** No source measures it. The cases bracket it: "immediately" or "at once" for a man
+  who sees the fall (Detrow, Long Tan, the German patrol); minutes for a battalion 2IC with radio
+  to give his first orders (BRA: he names an interim commander, sends ammunition, has the guns
+  registered); ~1 h for him to take physical command from 1.5 km back (FH, as cited); 75 min
+  (IIB, 104th Inf) for a strange commander to launch a scattered battalion; hours to a day when
+  word goes by runner (IIB 47th Inf; Chamberlain). Prefer: pause = time to perceive + time to
+  reach a command position + time to issue orders by the existing order mechanism. Do not use a
+  fixed pause per echelon.
+- **Did Keeble continue the plan?** BRA says he judged Jones's plan "no longer feasible" and made
+  a new one to "continue the attack". So the *mission* went on and the *plan* changed. The
+  restart on Darwin Hill (LAWs, minutes after Jones fell, docs/43 §5.5) was the company's own
+  local action before Keeble arrived. Both readings support the rule: sub-units go on with the
+  task they hold; the successor re-plans.
+- **Long Tan timing.** DSTO gives Sharp's death as "~1625", 30 minutes after contact at 1608
+  (it is "about 30 minutes into the battle" in an RSL page that was not used). It also gives the
+  company's withdraw order at 1616, before Sharp's death. Accounts disagree on whether 11
+  Platoon could have obeyed it. McAulay was seen only as snippets.
+- **Officer loss rates.** The sources disagree by era. ACW and 1870 officers fell at 1.2-2.6x
+  the men's rate (exposure; close order; leading from in front). WWII ETO battalions lost officers
+  at 0.7-0.9x the men's rate in percentage terms (Clark), although Clark's interviewees expected
+  more. This is an era-and-posture key, not one number. Fox's own Wilderness remark (equal rates
+  when everybody is hidden) points the same way: officers are hit more when they are more exposed
+  and more visible. In the model, exposure should produce this, not a multiplier. The
+  multiplier is only a check.
+- **Does leader loss break units?** Clark found no excess effect on battalion breakpoints, and
+  Pratt found no effect of the battalion commander's survival at the NTC. Docs/42 §6 lists "loss of
+  leaders" among the attack-stopping triggers (HERO panels). These differ by echelon and time
+  scale. A leader's fall matters to the men who see it, for minutes (docs/04 §3.3, "succession
+  cue"). It does not show in multi-day battalion statistics.
+
+### 21.4 The rule, stated generally, with data keys
+
+Each leader has a successor known to all, by billet. In loose order: section second, platoon
+sergeant, company second-in-command, battalion second-in-command, then the senior present. In
+close order: the covering sergeant or file closer next to the gap, and for the unit the next
+officer by seniority. The successor takes command when *he* believes his leader is down. He
+believes it when he sees him fall, hears it called by voice or radio, or is told by a runner. He
+also takes command when he cannot reach his leader for a time.
+
+On taking command he always does three things, as fast as the existing order mechanism allows:
+he goes on with the task his unit already holds; he reports upward; he moves to where he can
+command. If he was briefed (the default for a 2IC in every army read from 1918 on, and for
+platoon sergeants when time allowed), he holds the plan and re-plans its method if it has
+failed. If he was not briefed, he holds the mission as far as he knows it: at least "take or hold
+what is in front of us".
+
+He halts and holds instead when all three hold: no friendly unit is in sight, he has no order,
+and the task cannot be pressed with what he has. He withdraws on his own judgement when the
+position cannot be held. A successor never "awaits orders" for longer than the time for word to
+reach a higher leader and come back. After that he decides himself (H.Dv. 487 Ziff. 5: omission
+weighs more than a wrong choice). Once a successor commands a higher unit, he hands his own
+sub-unit to its second. If he keeps both, control and direction are lost (IIB pp. 163-164).
+
+Keys (snake_case, unit, default, range, grade):
+- `succession_by_billet` — ordered list per unit type; default by the army's TO&E (A: FM42/44,
+  MTP37, UK80, AHM34, CAS, REI).
+- `successor_briefed` — bool per billet. Default true for company and battalion 2IC from 1918 on.
+  Platoon sergeant: true if `orders_time_s` > ~600, else false. ACW/Napoleonic: false beyond the
+  drill (FM44 par. 22a; BRA). A for doctrine, D for the threshold.
+- `takeover_delay_seen_s` — 5 s, range 0-60 (D; the cases say "immediately").
+- `takeover_delay_told_s` — time to perceive by voice, radio or runner, from the existing senses
+  and messenger mechanism. No constant: on a radio net it is zero.
+- `interim_delegate` — bool, true when the successor is more than ~200 m away (D on distance):
+  he names the senior on the spot to command until he arrives (BRA p. 54).
+- `successor_moves_to_command` — he goes to the unit's main effort or to the interim commander.
+  The time is the move time (Goose Green: ~1 h for 1.5 km under fire; B/D).
+- `mission_persists_on_succession` — true (all cases; B).
+- `halt_if_isolated_s` — the time with no friend seen and no order before an advancing successor
+  halts and holds: ~7,200 s in the one case (IIB p. 270; A for the case, D as a general value).
+- `officer_exposure_check` — a result to read, not to set. Ratio of officers' loss % to men's:
+  ACW 1.2-1.75 (B), Prussia 1870 ~2.6 (B, OCR doubt), WWII ETO 0.7-0.9 (B).
+- `hold_own_subunit_after_promotion` — false (hand it to its second; C lesson).
+
+Already covered elsewhere (not repeated here): docs/04 §3.3 and its line 154 ("a squad that sees
+its leader fall stops, until someone who believes himself next in line acts"); docs/16 §2.1 (the
+`briefed` flag; a new acting platoon leader gets the order again); docs/42 §6 (loss of leaders as
+one trigger for an attack halting; Clark and HERO).
+
+### 21.5 What would test it
+
+- **Drill A (seen fall).** A section advances by bounds. Its leader is removed at t0 in sight of
+  the second. Read the time to the second's first order (expect 0-60 s; FM42 par. 134b) and
+  whether the advance resumes (yes).
+- **Drill B (told by radio, successor away).** A battalion's CO is removed. The 2IC is at the main
+  HQ 1.5 km back with a radio. Read three times: to his first order (minutes), to the naming of
+  an interim commander (minutes), and to his arrival at the front (~1 h, BRA/FH). Expect no
+  sub-unit waiting idle for orders for the whole time.
+- **Drill C (runner only).** The same with no radio. Read when each company learns of the fall:
+  hours, or at the end of the action (IIB pp. 268-270; CHA).
+- **Drill D (isolated successor).** A company whose commander has fallen goes on with its advance.
+  Its flanks are empty, no orders come, and the enemy is in front. Expect it to halt and hold
+  within about 2 h (IIB p. 270).
+- **Goose Green 1982 (docs/43 §5, docs/44; held out on these numbers).** Read: after A Coy's OC (or
+  the CO) is hit, does the 2IC take command and issue an order within minutes? Does the battalion
+  2IC arrive in ~45-90 min? Does the attack resume (in history it did, through the company's
+  own LAW action and Keeble's new plan)? A model run in which the successor "awaits orders" to the
+  end fails this sheet.
+- **Little Round Top 1863 (docs/25).** Read: the brigade passes to Rice at once, by seniority; the
+  20th Maine fights on without knowing and is told at dusk.
+- **Long Tan 1966 (not in the repo; a candidate for docs/43).** 11 Platoon's sergeant takes over at
+  ~16:25. Read: he holds for ~85 min, then withdraws on his own decision at ~17:50.
+- **Officer loss ratio.** Read it in any 1863 or 1944 battle and compare with 21.1. A WWII run
+  well above 1, or an ACW run below 1, points to wrong exposure of leaders.
+
+### Not reached
+
+- *Infantry Section Leading* (1938): the archive.org scan `1938-uk-infantry-section-leading` has
+  no OCR text (736-byte djvu), and its PDF is 89 MB, over the size limit. *Infantry Training*
+  1937 and *Platoon Training*: not searched for lack of time. The British evidence here is MTP 37
+  (1940) and the 1980 pamphlet.
+- H.Dv. 130/2a (1941) itself: not found on archive.org. Only the 1934 AHM amendment naming the
+  Truppführer as deputy was reached.
+- H.Dv. 300 *Truppenführung* (1933): not on archive.org under its title. Ziff. 9 was seen only
+  as a snippet in van Creveld's *Kampfkraft*. Condell and Zabecki's translation was not reached.
+- French *Règlement concernant l'exercice et les manœuvres de l'infanterie* (1791) on the
+  serre-files: one archive.org full-text search, no hit. Dundas (1792) was read only through
+  Reide (1795). Hardee: not read (Casey 1862 follows him).
+- FM 22-10 / FM 22-100 and FM 7-15: not searched (time).
+- ORO and HumRRO studies of leader loss: HumRRO *Basic Problems in Small-Unit Leadership* (1965,
+  DTIC AD0637727) was read and has nothing on succession. The ORO Korea studies, the HumRRO
+  "Fighter" studies, Hamby, and *Leadership in Combat: An Historical Appraisal* (DTIC ADA203571,
+  found, not read): not reached.
+- Beebe & DeBakey, *Battle Casualties* (1952): an archive.org title/creator search found nothing.
+- Marshall, *Men Against Fire*: lending copies only; not searched.
+- Pratt (PRA): the number of the 40 NTC battles in which the TF commander was "killed" was not
+  found in the OCR.
+- Long Tan primary documents: the 6 RAR after-action report and the AWM/DVA pages (the Buick
+  interview, anzacportal) returned HTTP 403. McNeill, *To Long Tan* (official history): not
+  reached.
+- Pegasus Bridge: only snippets (Barber; Ambrose; Howard's *Pegasus Diaries*). No clock time
+  for Sgt Ollis taking over.
+- Brécourt and Rorke's Drift: not searched. Neither has a leader killed in the slice that matters
+  here.
+
 ## 23. Pursuit and the losses of a broken body
 
 **For the mechanism** (docs/41 §2: in the classical runs the fight costs the loser 0.31-0.47 of his
@@ -2192,3 +2437,4 @@ Already covered elsewhere: gaits of horse (docs/42 §10 row O5, Cooke: walk 1.68
   entries for the A1 were not reached.
 - **§19 (agent B4).** The CDEC suppression trials of 1975-78 are reached only through the 1979 Fort Sill symposium (DTIC ADA081134: Bryson's Tables I and II, Allen's fits) and McKearn & Brown (ADA058134); the CDEC reports themselves are limited AD-B numbers and were not reached. Kushnick & Duffy 1972 (AD519874) read. FM 23-55 (1945), FM 7-10 (1944) and Small Arms Training vol. I pam. 7 pt. III (1942) read for area fire. The 2 m / 3.6 s rule is a 1960s target program, not a measurement; docs/03's 'P = 0.5 at 6 m' is the M60's value only.
 - **§23 (agent B4).** Krentz (GRBS 26, 1985) read: his ~14 % / ~5 % are dead only, from casualty lists, and he says the Greeks did not pursue far (p. 20), not that most losses fell in the pursuit (correcting docs/41 §2's reading). The share of the loser's dead after the break (~0.65, 0.4-0.8) is an inference (D), not a measurement. Livermore (1900), the Dupuy Institute *Capture Rate Study* (DTIC ADA401069), Berndt via CAA-RP-93-2, du Picq, Thucydides and Fortescue read; Sabin, Goldsworthy, Hess, Dupuy's books, Oman's *Studies* not reached.
+- **§21 (agent B4).** No study reached measures the time a successor takes to act: the pauses are single cases (*Infantry in Battle*, 1934; Bradbeer 2019 on Keeble; Chamberlain), so the pause is given as time to learn of the fall plus time to reach a place to command from. The manuals' succession and briefing duties are A (FM 7-10 1942 and 1944, MTP 37 1940, the 1980 platoon pamphlet, AHM 1934, H.Dv. 487, Casey 1862, Reide 1795). Officer loss ratios from Clark ORO-T-289 and Fox. *Infantry Section Leading* 1938 (89 MB scan, no OCR), H.Dv. 130/2a, *Truppenführung*, the 1791 Règlement, the ORO/HumRRO leader studies and Marshall not reached.
