@@ -565,9 +565,279 @@ ice thickness; road width; forest density; per-company SMG/LMG counts; rounds fi
 
 (Being written.)
 
-## 5. Goose Green: Darwin Hill, 28 May 1982
+## 5. Goose Green: Darwin Hill and the gorse gully, 28 May 1982
 
-(Being written.)
+Written blind to the model (no runs, no panel files), sub-agent of B3, 2026-12-11. **The weak point
+first.** The minute-by-minute books were **not reached** as text: Adkin, *Goose Green: A Battle is
+Fought to be Won* (1992); Fitz-Gibbon, *Not Mentioned in Despatches* (1995); Frost, *2 Para Falklands*
+(1983); Middlebrook, *Task Force* / *The Fight for the "Malvinas"*; Bicheno, *Razor's Edge* (2006);
+Piaggi, *El combate de Goose Green / Ganso Verde*; the 2 Para war diary or post-operation report;
+the Rattenbach report. archive.org holds Adkin, Fitz-Gibbon and Middlebrook only as lending copies
+(text not readable here). What was reached as text: four *London Gazette* citations of 11 Oct 1982
+(grade A: the VC, DSO, MC and DCM citations, page images converted to text); Bradbeer's chapter in
+the US Army University Press *The Last 100 Yards* (2019), which footnotes Adkin, Frost, Fitz-Gibbon,
+Wilsey and Thompson by page (grade B/C); Farrar-Hockley's own reflections (OC A Company, written
+2025, Paradata; grade D, but the only source reached that counts both sides on the hill); General
+Balza's Infobae article (2021), which quotes Peluffo; an Argentine regimental blog on Estévez's
+platoon; English and Spanish Wikipedia (as an index only); OSM; SRTM. Every figure below carries
+its source and grade.
+
+### 5.1 Why this encounter, and the slice
+
+A held-out test of **when an attack stops and what restarts it**. A rifle company attacks at dawn
+up a convex slope against a dug-in position about a company strong, with machine guns. There is no
+armour. Fire support is thin and runs out. The attack goes to ground at first light 90-500 m short
+of the trenches. It stays down for between one and three hours. Two company officers and the CO are
+killed in local charges. Then 66 mm LAWs and GPMGs against individual trenches restart it, and the
+position surrenders within about 20 minutes. Peat, gorse and an inlet of the sea shape the ground.
+The simulator has not met the following: a modern (7.62 NATO) infantry fight; a shoulder-fired
+rocket used against trenches; burning scrub; sniper head shots as the stopping cause; and a
+position that surrenders trench by trench rather than breaking.
+
+**Slice.** In space, A Company's axis from Burntside House (start) past Coronation Point to the gorse
+gully and Darwin Hill. In time, from crossing the start line (~02:35 local) to the surrender of the
+Darwin Hill position (~09:30-10:00 local by the best reading; see 5.7). The forces are A Company 2
+Para with Battalion Tac HQ, against the Argentine platoons on Darwin Hill/Ridge. B Company at Boca
+House and the later fight for Goose Green are outside the slice. The bands need only the
+**dawn-to-surrender phase in the gully** (~07:00 to ~10:00 local), cut to a window of about
+1.2 x 1.2 km.
+
+### 5.2 Sources and grades
+
+| Key | Source | Reached? | Grade |
+|---|---|---|---|
+| [VC] | London Gazette Suppl. 49134, 11 Oct 1982, p. 12831: VC citation, Lt Col H. Jones (https://www.thegazette.co.uk/London/issue/49134/supplement/12831/data.pdf) | page image, text | A (official, of the time) |
+| [DSO] | same, p. 12844: DSO citation, Maj C. P. B. Keeble (…/supplement/12844/data.pdf) | page image, text | A |
+| [MC] | same, p. 12846: MC citation, Maj C. D. Farrar-Hockley (…/supplement/12846/data.pdf) | page image, text | A |
+| [DCM] | same, p. 12848: DCM citation, Cpl D. Abols (…/supplement/12848/data.pdf) | page image, text | A |
+| [DFC] | same, p. 12838: DFC citation, Lt R. J. Nunn RM (Scout pilot) (…/supplement/12838/data.pdf) | page image, text | A |
+| [BRA] | T. G. Bradbeer, "2 Para and the Battle of Darwin-Goose Green, May 1982", ch. 3 in P. E. Berg (ed.), *The Last 100 Yards*, Army University Press 2019, pp. 35-60 (https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/the-last-100-yards-lsco-volume-9.pdf, read via web.archive.org) | text (PDF) | B/C (careful secondary; footnotes Adkin, Frost, Fitz-Gibbon, Thompson, Wilsey by page) |
+| [FH] | Maj Gen D. Farrar-Hockley, "OC A Coy's reflections on the battle for Darwin Hill…", Paradata, 14 Jun 2025 (https://paradata.org.uk/content/4664385) | text (the fetch tool gave quotes of 125 characters or less; sentences marked "(truncated)" are cut at the tool's limit, not by the author) | D (participant memory, 43 years on; the A Coy commander) |
+| [BAL] | M. Balza, "Las memorias de los combatientes argentinos e ingleses…", Infobae, 12 Jun 2021 (https://www.infobae.com/sociedad/2021/06/12/las-memorias-de-los-combatientes-argentinos-e-ingleses-de-la-gran-batalla-terrestre-de-malvinas-pelearon-como-leones/) | text | C (ex-Chief of the Argentine Army; quotes Peluffo from Balza (coord.), *Malvinas: relatos de soldados*) |
+| [BOTE] | "Sección Bote de la Compañía C del RI 25 Teniente Estévez", unionsuboficialesbahiablanca.blogspot.com, 22 Jul 2020 (reproduces infanteria.com.ar) | text | C/D (regimental tradition; Argentine clock) |
+| [WP-en] | Wikipedia, "Battle of Goose Green" (cites Adkin, Fitz-Gibbon, Hastings & Jenkins, Van der Bijl, Freedman by page) | text | index only: its figures are "as cited, not verified" |
+| [WP-es] | Wikipedia, "Batalla de Pradera del Ganso" (cites Ruiz Moreno 2016) | text | index only |
+| [NH] | naval-history.net, "Goose Green Battle" (https://naval-history.net/F48goosegreen.htm) | text | C |
+| [PD] | Paradata, "Goose Green" (https://paradata.org.uk/content/4663479-goose-green) | text | C (museum summary) |
+| [OSM] | OpenStreetMap (Nominatim, Overpass), retrieved 2026-12-11 | data | B for present features |
+| [SRTM] | SRTM 30 m via api.opentopodata.org, retrieved 2026-12-11 | data | B (±10 m height; 30 m cells) |
+| [AST] | sun and moon computed here (low-precision solar and lunar series; ±2 min sun, ±10 min moon) | computed | B |
+| [ADK] | Adkin, *Goose Green* (1992) (archive.org goosegreenbattle0000adki, lending only) | **not reached** (as cited by BRA, WP-en) | B |
+| [FG] | Fitz-Gibbon, *Not Mentioned in Despatches* (1995) (archive.org notmentionedinde0000fitz, lending only) | **not reached** (as cited) | B |
+| [FR] | Frost, *2 Para Falklands* (1983) | **not reached** (as cited by BRA p. 76) | B/C |
+| [MID] | Middlebrook, *The Fight for the "Malvinas"* (1989) | **not reached** | B |
+| [PIA] | Piaggi, *El combate de Goose Green / Ganso Verde* | **not reached** (as cited by WP-en) | A/D (Argentine commander's memoir) |
+| [BIC] | Bicheno, *Razor's Edge* (2006) | **not reached** | B/C |
+| [2PR] | 2 Para war diary / post-operation report | **not reached** (not found online) | A |
+
+### 5.3 The ground
+
+**Clocks.** The Falklands kept Falkland Islands Time, UTC−4, all year until 25 September 1983, so
+no summer time applied in May 1982 (Wikipedia "Time in the Falkland Islands"; timeanddate: "DST
+was not in use in 1982", Stanley). British forces kept Zulu (GMT). Argentine forces kept Argentine
+time (UTC−3; as cited by a search summary, not verified). **Local (FKT) = Z − 4 = Argentine − 1.**
+All times in this dossier are FKT unless marked. British secondary accounts print "local" times
+(BRA: start line 0235, first light 0630). Those can only be FKT: read as Zulu they would put the
+start line before the battalion left Camilla Creek. Argentine accounts are an hour ahead of FKT.
+
+| Point | WGS84 lat, lon | How fixed | Likely error (m) |
+|---|---|---|---|
+| Darwin settlement (hamlet node) | −51.80703, −58.95878 | OSM node 139144921 | 50 |
+| Darwin House | −51.80582, −58.95809 | OSM way 210831383 (building) | 20 |
+| Lt Col H. Jones VC memorial (marks where he fell, per the WP photo caption) | −51.80424, −58.97012 | OSM node 12360038344 "Lieutenant Colonel H. Jones VC - Memorial" | 20 on the stone; 50-100 to where he fell |
+| Darwin Hill / Darwin Ridge crest (highest SRTM cells, 41 m) | −51.8071, −58.9701 (crest runs ~−58.972 to −58.965) | SRTM grid (this work); no OSM feature | 60 |
+| Gorse gully (re-entrant from the inlet head rising SW towards the memorial) | mouth ~−51.8030, −58.9665; head ~−51.8045, −58.9690 | SRTM (heights 6-9 m at the mouth to 21-27 m at the head) and BRA/FH narratives; **not on OSM** | 150 |
+| Head of the inlet (arm of Darwin Harbour north-west of Darwin) | ~−51.8017, −58.9650 | SRTM 0 m cells | 100 |
+| 2nd Para Group memorial | −51.81159, −58.96511 | OSM node 1583352843 | 20 |
+| Burntside House ("Burnside House" in OSM) | −51.78580, −58.94188 | OSM way 436548441 | 30 |
+| Boca House (ruins) | −51.80086, −58.98469 | OSM way 463336517 | 30 |
+| Coronation Point | ~−51.799, −58.955 (estimate) | **not in OSM, Nominatim or the FI place-name list**; placed from narratives (A Coy south from Burntside to the point, then round the inlet head) and the SRTM shoreline | 400 |
+| Camilla Creek House (battalion start) | −51.74326, −58.96198 | OSM way 618543415 | 30 |
+| Argentine cemetery (orientation only) | −51.79674, −58.94073 | OSM node 1684139448 | 20 |
+
+Computed distances (flat earth, ±5 m): the memorial is 318 m north of the SRTM crest, 452 m
+south-west of the inlet head, 840 m west-north-west of Darwin, 1,071 m from Boca House at 291°, and
+2,827 m from Burntside House at 223°. [FH] gives the ridge as "some 100 feet above us", and SRTM's
+relief from the gully floor (~10 m) to the crest (41 m) is ~30 m: they agree.
+
+**Window.** 1,200 m (E-W) x 1,200 m (N-S), centre −51.8045, −58.9680. The axis of A Company's
+assault runs from the inlet head toward the crest, about 210-230° (SW). The window holds the inlet
+head, the gully, Darwin Ridge, the memorial, and the western edge of Darwin settlement. Boca House is
+just outside it (1.1 km west). A 2.0 x 2.0 km window would add Coronation Point and the approach.
+
+**What the map must show.**
+- **Water: the inlet and the shore of Darwin Harbour, north and east of the gully.** It matters.
+  Tac HQ moved "into the inlet and … the protection of a bank" ([BRA] p. 49, quoting Adkin
+  pp. 100-1) and later "all the way round the edge of the inlet" ([BRA] p. 51, quoting Bilton and
+  Kosminsky). The map format has no water, so it must at least be impassable ground with a low bank.
+- **Gorse.** A gorse hedge or line along the gully and the foot of Darwin Hill, about 1-2 m high.
+  It gives concealment but not cover. It burned during the fight: "With gorse bushes around both
+  companies on fire from burning phosphorus grenades" ([BRA] p. 49); "Back in the gorse gully, still
+  smouldering from our artillery fire the night before" ([FH]). WP-en, after Van der Bijl p. 116,
+  has the RI 12 key position "along the gorse hedge from Darwin Hill to Boca House" (paraphrase; as
+  cited, not verified).
+- **Slope.** A convex slope from the gully (~10 m) to the crest (~41 m). [FH]: "the crest of the
+  convex slope of the hill" (truncated). [BAL] calls the isthmus "una zona llana, sin vegetación ni
+  alturas importantes". The relief is small, but on a convex face it hides the trenches from the
+  foot of the slope.
+- **Peat and white grass.** Open moorland with no trees and no walls. [FH] describes "a bleak
+  landscape devoid of cover". The peat takes trenches, and it smothers fragments and HE (no source
+  reached gives numbers).
+- **Buildings.** Darwin settlement, a few houses at the east edge of the window. Burntside House is
+  outside it.
+- **Remove what is modern.** The Goose Green bypass road, the memorials themselves, and present-day
+  fences. The 1982 fence lines are not known from sources reached.
+
+**Light** [AST], computed for 51.807 S, 58.959 W:
+
+| Event, 28 May 1982 | FKT (local) | Zulu |
+|---|---|---|
+| Nautical twilight begins | 06:25 | 10:25 |
+| Civil twilight begins | 07:08 | 11:08 |
+| Sunrise | 07:47 | 11:47 |
+| Sun at its highest | ~11:55, 16.7° | |
+| Sunset | 16:00 | 20:00 |
+| Civil twilight ends | 16:39 | 20:39 |
+
+- **Moon.** It set at 20:57 FKT on 27 May, so the approach march and the night phase were
+  **moonless**. On 28 May it rose at 12:45 FKT, a waxing crescent about 34 % lit.
+- **"First light."** [BRA] p. 48 gives "first light (0630)", which matches the start of nautical
+  twilight. [FH]'s "Five minutes into a new dawn" sits between 06:30 and 07:15 FKT.
+
+**Weather.**
+- Rain at the start of the move: "Around 1800, C Company began their advance to the start line as
+  rain began to fall" ([BRA] p. 47).
+- Fog at sea and on the ground: "the close air support he expected from Royal Navy Harriers had
+  been cancelled due to fog at sea" ([BRA] pp. 48-49). [FH]: "foggy, blowy night", "incessant
+  wind". WP-en has the third A Coy attempt "faltered in morning fog" (paraphrase; unsourced there).
+- Wind: it dispersed the smoke: "As the attack began, the wind began dispersing the smoke screen"
+  ([BRA] p. 52).
+- Cold: Southern Hemisphere early winter. No temperature was reached in any source; about 0-5 °C is
+  an estimate (D).
+
+### 5.4 Forces by sub-unit
+
+| Side | Sub-unit | Men (range if disputed) | Weapons and counts | Ammunition | State | Source |
+|---|---|---|---|---|---|---|
+| British | A Company 2 Para (Maj Farrar-Hockley): Coy HQ, 1, 2, 3 Platoons | 112 [FH] (D); ~90-112 | L1A1 SLR; one GPMG per section (doctrine of the day, not verified here); 66 mm LAW (M72) carried in numbers; 2-inch mortar per platoon (smoke, illumination; not verified); WP grenades ([BRA] p. 51: "used phosphorus grenades to provide some concealment") | first-line only: "we were fighting with what we stood up in" ([FH], said of a later operation); resupply was "requesting for a while" until Keeble came forward ([FH]) | Trained and fit regulars, but after a 14-mile approach march and a night fight; cold and wet. 2 Para had evacuated 27 sick and 12 with trench foot after five days on Sussex Mountain ([BRA] n. 19, after Hastings & Jenkins p. 236) | FH, BRA |
+| British | Battalion Tac HQ ("TAC 1") with the CO | 11-12: "three officers and eight soldiers" ([BRA] p. 49); n. 31 lists Jones, Wood, Rice, Worsley-Tonks, Norman, Beresford, Blackburn "and four other enlisted radio men" | SMG (Jones: "seized a sub-machine gun" [VC]), rifles, radios | — | — | BRA, VC |
+| British | Battalion mortars | **2 x 81 mm** ("the two 81 mm Mortars", [DSO]) | — | ran out during the stall: "After a brief smokescreen was established, the mortars ran out of ammunition" ([BRA] p. 52, after Adkin/Frost); "His own mortars were running very low on ammunition" ([BRA] p. 48) | — | DSO (A), BRA |
+| British | 8 (Alma) Cdo Bty RA | **3 x 105 mm Light Gun** ("three 105 mm Guns, which was all that was available", [DSO]) | — | "320 high-explosive (HE) rounds for each gun" ([BRA] p. 47, after Thompson, *No Picnic* p. 75): 960 in all | ready by 2400 on 27 May ([BRA] p. 47) | DSO, BRA |
+| British | HMS *Arrow*, 4.5 in gun (night only) | — | 1 x 4.5 in Mk 8 | 22 star shell + 135 HE over 90 min (Roberts 2009 p. 161, as cited by WP-en, not verified); Geddes p. 156 says one star shell and then "gun out" (as cited, not verified) | a turret fault stopped her "for more than thirty minutes" ([BRA] p. 48); she withdrew to San Carlos at dawn ([NH], paraphrase) | BRA, NH |
+| British | Support Coy MILAN | not in the slice (used at Boca House) | MILAN: "ordered six rounds be fired from his Milan anti-tank weapons" (D Coy at Boca, [BRA] p. 54) | — | — | BRA |
+| Argentine | 1st Platoon ("Sección Bote"), C Coy RI 25 (Teniente Roberto Estévez) | ~25-40 (no count reached) | FAL; MAG | short: "la escasez de munición hicieron que el volumen de fuego disminuyera considerablemente" ([BOTE]) | Ordered forward from Goose Green to counter-attack and reinforce at dawn ([BOTE]: at Boca House "A las 5 de la mañana" Argentine time); RI 25 was the better-trained regiment | BOTE, WP-es |
+| Argentine | Platoon of RI 12 (Subteniente Ernesto Peluffo) on the northern heights of Darwin Hill | ~25-40 (no count reached); WP-es calls it men of the RI 12 Command and Service Company, "(cocineros, abastecedores)" | FAL; MAG | Peluffo: "Habíamos consumido casi toda la munición y el combate estaba definido" ([BAL]) | conscripts of RI 12 (Corrientes); worn out: "con su personal agotado, escasas armas pesadas y munición y, lo peor, sin una clara misión" ([BAL], of RI 12 as a whole) | BAL, WP-es |
+| Argentine | Remnants of A Coy RI 12 (Tte 1° Juan Manresa), falling back from the night positions | WP-es: "Los 145 soldados del teniente primero Manresa" (company strength before the night fight); joined the Darwin line "alrededor de las 06:30" (Argentine clock?) | FAL; MAG | — | broken up by the night fight | WP-es (as cited, Ruiz Moreno 2016, not verified) |
+| Argentine | **All the defenders A Company met on Darwin Hill** | **92** ([FH], D); WP-es: "Unos 200 soldados argentinos" for Boca House and Darwin Hill together; [MC]: "a vastly numerically stronger enemy" | positions: "at least eleven trenches" ([VC], A); "some twenty well sited strong points" ([MC], A); [FH]: "a determined enemy company well dug in with superior firepower" | see above | — | FH, VC, MC |
+| Argentine | Fire support for the Goose Green garrison (TF Mercedes) | — | "dos obuses de artillería de 105 mm del GA 4" (OTO Melara pack howitzers); "una sección de artillería antiaérea (Oerlinkon-Contraves con dos cañones bitubo de 35 mm)" ([BAL]); 81 mm mortars, three per WP-es (as cited); 120 mm mortars disputed (WP-en talk page) | Piaggi said 7.62 mm was plentiful but 81 mm rounds ran out, and 394 rounds of 105 mm were left (WP-en after [PIA], not verified) | the artillery observer Chanampa "esperaba encontrar una unidad de artillería (18 obuses) y no dos piezas" ([BAL]) | BAL |
+
+### 5.5 The sequence with times (FKT; Argentine-clock figures converted, marked "Arg")
+
+| Time (FKT) | Event | Source with quotation |
+|---|---|---|
+| 27 May ~18:00 | C Coy moves to the start line in rain; the battalion follows at 22:00 | [BRA] p. 47: "Around 1800, C Company began their advance to the start line as rain began to fall. The rest of the battalion followed at 2200." |
+| 27 May ~24:00 | 3 x 105 mm in position at Camilla Creek | [BRA] p. 47: "The guns were ready to provide fire support by 2400." |
+| 28 May 02:35 | A and B Coys cross the start line, each with two platoons up | [BRA] p. 47: "At 0235, A and B companies crossed the start line, with each having two platoons forward and one behind." |
+| ~03:00-03:30 | A Coy fires on Burntside House from 500 yards. The Argentine platoon has left; four civilians unhurt; two Argentine dead | [BRA] p. 48: "When they were 500 yards short of the house, the soldiers began laying down heavy machine gun fire … The Argentinean platoon that had been occupying the area around the house had displaced on first contact, leaving two dead soldiers behind." [NH] gives 3.30 am. |
+| night (time not reached) | A Coy reaches Coronation Point and finds it empty | [FH]: "To our considerable surprise, the position was devoid of enemy." |
+| ~06:30 | "First light": the CO orders A Coy on to Darwin Hill | [BRA] p. 48: "A Company had occupied Coronation Point when at first light (0630) Jones directed Farrar-Hockley to begin the assault on Darwin." |
+| ~06:30-07:15 | The lead platoons are caught in the open ~500 m from the hill and go to ground in the gully. Six or seven trenches at the base of the gully are taken quickly | [BRA] p. 48: "His lead two platoons were crossing open ground approximately 500 meters from Darwin Hill when they were caught in the open by heavy machine-gun, mortar, and artillery fire". [FH]: "Five minutes into a new dawn, 2 PARA was forced to take cover, outgunned by the enemy." [FH]: "The immediate action of the leading sections had been to take six or seven trenches at the base of the gully in short order." |
+| ~07:00 (08:00 Arg) | Argentine account: the fight for Darwin Hill begins. Estévez's platoon counter-attacks or reinforces | [BOTE]: "eran cerca de las 08.00". WP-en: "At around 7:30 am the 1st Rifle Platoon from the RI 25's C Company" (clock unstated). |
+| ~07:00-09:00 | **The stall.** The companies are mixed in the gully; the gorse burns; snipers kill with head shots; the CO is held ~1 h in the inlet; D and C Coys are kept back | [BRA] p. 49: "soldiers from various platoons within the companies became intermingled in the narrow gully … Argentinean sniper fire was also taking its toll—killing several 2 Para soldiers, all shot through the head." [BRA] p. 51: "Lieutenant Colonel Jones spent most of an hour in the inlet". [VC]: "held up for over an hour and under increasingly heavy artillery fire". |
+| during the stall | Estévez, wounded, directs artillery until killed. His radio passes to Cpl Castro, then to Carrascul; both are killed | [BAL]: "se lanzó al ataque a la cabeza de su sección … a pesar de encontrarse herido en un hombro y en una pierna. Murió junto con uno de sus hombres, el soldado Fabricio Carrascul." |
+| ~08:30-09:15 | **Dent's group** (~15 men) attacks the high ground of the spur under mortar smoke. The mortars run out and the wind lifts the smoke. Capt Dent, Capt Wood (Adjt) and Cpl Hardman are killed "within seconds of one another" | [BRA] p. 52: "Eager to break the deadlock between the two forces which had now lasted more than two and a half hours … The A Company commander quickly assembled fifteen men to attack the high ground … After a brief smokescreen was established, the mortars ran out of ammunition. As the attack began, the wind began dispersing the smoke screen. … Capt. Chris Dent, second-in-command of A Company; Cpl. David Hardman; and Captain Wood, the battalion adjutant, were all killed within seconds of one another." (citing Frost p. 76) |
+| **~09:00-09:30** (range 08:50-10:30) | **Jones charges a trench and is hit from a flanking trench. "Sunray is down."** | [BRA] p. 52: "Jones was struck by a single bullet below his right shoulder blade from an enemy machine gunner located several hundred meters to the right … 'Sunray is down.' It was approximately 0900, 28 May 1982." [VC]: "he was seen to fall and roll backward downhill … He was hit by fire from another trench which he outflanked, and fell dying only a few feet from the enemy he had assaulted." [FH]: "after something approaching three hours fighting — I found myself with an ad-hoc group of a dozen or so men" (truncated), followed by "Suddenly, from behind us down the hillside, the CO shouted: 'Come on, A Coy. Get your skirts off.'" |
+| minutes after | **Restart.** CSM Price and Cpl Abols fire 66 mm LAWs at the trenches. Abols scores two hits; men come out with their hands up | [BRA] pp. 52-53: "Sergeant Major Price and Corporal Abols fired 66-mm anti-tank rockets on the Argentinean trenches where the intense fire was coming from. Abols scored two direct hits; moments later, a number of Argentinian soldiers emerged from the trenches with their hands in the air." [DCM]: "Later, well to the fore, he destroyed an enemy position which resulted in effective enemy resistance being ended in that area." |
+| ~20 min after Jones's charge | **White flags: the Darwin Hill position surrenders** | [FH]: "Within twenty minutes, white flags appeared, a combination of hand-held light anti-tank weapons and machine guns finally proving decisive." / "The enemy were surrendering." [VC]: "A short time later a company of the Battalion attacked the enemy, who quickly surrendered." |
+| after | Jones dies before the helicopter arrives. Nunn's Scout, sent for Tac HQ casualties, is shot down by Pucarás | [BRA] p. 53: "Lt. Col. H. Jones died of his wounds before the helicopter arrived." [DFC]: "After flying continuously for three and a half hours, it was learnt that the Commanding Officer and others in Battalion Tactical Headquarters forward had been severely wounded." |
+| ~1 h after Jones fell | Keeble comes forward with the ammunition requested | [FH]: "An hour or so after 'H's' death, Major Keeble (Bn 2IC), who had now taken command of the Battalion" (truncated); "Thankfully, he had brought with him the ammunition we had been requesting for a while." |
+| 13:13 (clock disputed) | A Coy reports Darwin Hill captured | WP-en: "reporting its capture at 13:13 local time" (after Fitz-Gibbon pp. 190-197; not verified). WP-es: "A las 13.15 horas recién pudieron los británicos tomar Darwin Hill" (Ruiz Moreno; probably Argentine clock, = 12:15 FKT; not verified). See 5.7. |
+
+### 5.6 The quantities
+
+| Quantity | Value (range) | Source | Quotation | Grade |
+|---|---|---|---|---|
+| Distance from the hill when the lead platoons were caught | ~500 m (from Darwin Hill) | BRA p. 48 | "approximately 500 meters from Darwin Hill when they were caught in the open" | B/C |
+| Range of the first heavy MG fire on A Coy | ~400 m | Livingstone in Hastings & Jenkins p. 243, as cited by WP-en (not verified) | "A massive volume of medium machine-gun fire was unleashed on us from a range of about 400 metres." | C (as cited) |
+| Range from the leading group to the nearest trenches near the crest, late in the stall | 90-100 m | FH | "we quickly came under withering fire from the nearest trenches 90 to 100 metres away." | D |
+| Range from which Jones was hit | "several hundred meters" to the flank (BRA); "another trench which he outflanked" (VC) | BRA p. 52; VC | see 5.5 | A/B (they disagree on the range) |
+| Open ground crossed by Tac HQ to reach A Coy | ~200 m | BRA p. 51 | "they moved over nearly 200 meters of open ground to join A Company" | B/C |
+| Relief, gully to crest | ~30 m | FH; SRTM | "some 100 feet above us" | D / B |
+| Length of the stall (going to ground to the restart) | > 1 h (A); "more than two and a half hours" (B/C); "approaching three hours" of fighting (D). **Range 1.0-3.0 h** | VC; BRA p. 52; FH | "held up for over an hour"; "the deadlock … had now lasted more than two and a half hours" | A/B |
+| Time from the restart (Jones's charge, the LAWs) to the white flags | ~20 min (5-30 min) | FH; BRA p. 53 ("moments later"); VC ("A short time later … quickly surrendered") | "Within twenty minutes, white flags appeared" | D/B/A |
+| Argentine positions on the hill | ≥11 trenches (VC) to "some twenty well sited strong points" (MC). **11-20** | VC p. 12831; MC p. 12846 | "at least eleven trenches on an important ridge"; "some twenty well sited strong points" | A |
+| Trenches taken in the first rush at the gully base | 6-7 | FH | "six or seven trenches at the base of the gully in short order" | D |
+| Men engaged | A Coy 112; Argentines 92 | FH | "Just over 200 men had fought against one another: 112 from A Coy and 92 Argentine soldiers" (truncated) | D |
+| Argentine losses on Darwin Hill | 18 killed, 39 wounded (57 = 62 % of 92) | FH | "we had inflicted more than 60% casualties upon the enemy: 18 dead and 39 wounded." | D |
+| Argentine dead by unit, whole battle | RI 12: 32; C/RI 25: 13 (Adkin p. 363, as cited by WP-en). Balza: 48 (36 RI 12, 12 RI 25) | WP-en; BAL | "La Agrupación Litoral tuvo 48 muertos (36 del RI 12 y 12 del RI 25)" | C |
+| A Coy casualties | 15 (killed and wounded, A Coy only) | FH | "A Coy had suffered fifteen casualties" (truncated) | D |
+| Tac HQ killed | Jones, Wood (Adjt), with Dent and Hardman of A Coy: **4 killed** in the Darwin Hill fight | BRA pp. 52-53; VC | see 5.5 | A/B |
+| Prisoners from the Darwin Hill position | **not reached as a number.** At most 92 − 18 = 74 (FH's own figures). The brief's "~76" is unverified | FH (derived) | "The enemy were surrendering." | D (derived) |
+| LAW hits that restarted the attack | 2 direct hits by Abols (plus CSM Price's rockets) | BRA p. 53 | "Abols scored two direct hits" | B/C |
+| Sniper effect | "several" of 2 Para killed, all by head shots | BRA p. 49 | "killing several 2 Para soldiers, all shot through the head" | B/C |
+| British guns | 3 x 105 mm, 320 HE per gun (960) | DSO; BRA p. 47 | "two 81 mm Mortars and three 105 mm Guns, which was all that was available, was insufficient to neutralise enemy positions" | A |
+| 81 mm mortar ammunition | run out during the stall | BRA pp. 48, 52 | "the mortars ran out of ammunition" | B/C |
+| Whole battle, British | 15-16 of 2 Para + 1 RE + 1 RM pilot killed (17-18); 30-64 wounded | NH; WP-en (Van der Bijl p. 140; Freedman p. 575, as cited) | NH: fifteen men of 2 Para, a Royal Engineer and the Marine pilot killed, 30-40 Paras wounded (paraphrase) | C |
+| Whole battle, Argentine prisoners | 961 (Freedman p. 575, as cited) to "some 1,200" (VC) | VC; WP-en | "forced the surrender of some 1,200 of the enemy" | A (official at the time) / B |
+| Argentine ammunition at the end (Peluffo) | "casi toda la munición" spent | BAL | "Habíamos consumido casi toda la munición y el combate estaba definido" | C (participant quoted) |
+
+### 5.7 What is disputed
+
+- **The clock of the restart and the surrender.** Three readings:
+  - *Early* (H hit ~09:00-09:30 FKT, flags ~20 min later, so ~09:20-09:50): [BRA] p. 52 ("approximately 0900"); [FH] (stall from ~07:00, "approaching three hours"); a search summary of another account ("at 9.30am, Jones decided to lead the assault", not verified).
+  - *Later* (H hit ~10:00-10:30): Nunn's citation [DFC] has him "flying continuously for three and a half hours" "from dawn" before being tasked to the casualties. From ~07:00 that gives ~10:30, but "dawn" may be loose. WP-en: "By 10:30 and following the death of Lieutenant Colonel Jones".
+  - *13:13*: WP-en's "13:13 local time" for the capture of Darwin Hill, and WP-es's "13.15" (Argentine clock = 12:15 FKT). If 13:13 is Zulu (2 Para's clock), it is 09:13 FKT and agrees with the early reading. If it is FKT, the hill held ~3-4 h after Jones fell, which contradicts [VC] "A short time later … quickly surrendered" and [FH] "Within twenty minutes". The Argentine 13:15 may mark the last resistance on the ridge further west (Olmos's surrender of Estévez's survivors; Fitz-Gibbon p. 197, as cited by WP-en), not A Coy's position.
+  - **Range used here: Jones hit 08:50-10:30 FKT; the A Coy position surrendered 09:10-10:50 FKT; the whole ridge was quiet by about 12:15-13:15 FKT.** Adkin is the source that would settle it (not reached).
+- **Length of the stall.** 1 h (VC: "over an hour"), 1.5 h (Keeble's knowledge: "pinned down for more than ninety minutes", [BRA] p. 53), 2.5 h or more ([BRA] p. 52), ~3 h ([FH]), and 5-6 h if the 13:13 FKT reading holds (WP-en "after five hours of fighting"; WP-es "más de seis horas"; [BOTE] "Durante casi cuatro horas"). Range: 1-3 h to the restart, and 3-6 h for the whole defence of the ridge.
+- **Argentine strength on the hill.** 92 ([FH]); 11-20 positions ([VC]/[MC]); "Unos 200" for Darwin Hill and Boca House together ([WP-es]); "vastly numerically stronger" ([MC]). A platoon or two plus remnants, against a company. Range **60-120 men** on A Coy's front.
+- **Who killed Jones.** Corporal Osvaldo Olmos (Snow p. 282, as cited); Cpl José Luis Ríos (Bicheno, as cited by WP-en), later killed by Abols's 66; conscripts Huircapan and Ledesma, "MAG" ([BOTE], WP-es); [BAL]: "un disparo propio no identificado". It does not matter for the bands, but it is evidence for flanking trenches.
+- **Fitz-Gibbon against the regimental (Frost/Wilsey) line.** Fitz-Gibbon (1995) argues that Jones "did more to hinder than to help 2 Para" by holding company commanders on a tight leash. This is as cited by the WP "H. Jones" article, not verified. [BRA] shows the instances: Neame's offer of a shoreline flank refused ("Stop clogging the net; I'm trying to conduct a battle", p. 51); C Coy's MGs kept off the net; D Coy held back. The VC citation and Frost credit Jones's charge with breaking the position ([VC]: "had completely undermined their will to fight further"). [FH] and [BRA] credit LAWs, GPMGs and A Company's section fights ("a combination of hand-held light anti-tank weapons and machine guns finally proving decisive"). For the model the question is whether the restart came from the CO's personal action, or from LAWs/GPMGs plus the arrival of a second company on the flank. Both readings put the restart within ~20 min of a burst of close-range direct fire on the key trenches.
+- **Naval gunfire.** HMS *Arrow*: 22 star + 135 HE (Roberts, as cited) or one star shell and "gun out" (Geddes, as cited). Either way it was gone at dawn and is outside the gully phase.
+- **British dead, whole battle.** 16-18 (NH; WP-en; [FH] "24 dead" combined counts something else).
+
+### 5.8 What this encounter tests
+
+Existing mechanisms it exercises:
+- Small arms with ballistics (7.62 NATO rifles and GPMG/MAG); probability of hit at 90-500 m on a convex slope.
+- Suppression and going to ground; **culmination of an attack**: the halt here is a prolonged stall, not a recoil.
+- Morale and surrender trench by trench (prisoners_taken), not rout.
+- Mortar and artillery HE on peat; smoke and wind; ammunition counts per man, including the mortars running dry.
+- Carried reports and beliefs (the CO's picture from the inlet); dawn light rising across the slice (civil twilight 07:08 FKT).
+
+What it needs that does not exist (one line each):
+- **Water.** The inlet and the shore must be impassable, with a bank for cover (map format; the terrain sheet for Darwin).
+- **Burning scrub.** Gorse set alight by WP and HE: smoke, concealment lost, men driven out. This is a new process; the data sheet is "vegetation fire" (rate of spread of gorse; not reached).
+- **Shoulder-fired rocket against a trench** (66 mm LAW / M72): a hit probability at 50-200 m against an embrasure, and its effect on a trench's crew. This is a new weapon row; data sheet "light anti-armour weapons in the bunker role" (M72 FT/TM; not reached).
+- **MILAN against bunkers:** same sheet. It is outside this slice but in the same battle.
+- **Sniper head shots** as the stopping cause: aimed fire at exposed heads, with officer and NCO selection. Check whether aimed fire is already modelled.
+- **A CO's control friction:** reserves held and flanking moves refused. This needs a doctrine knob for "commander holds reserves until X". Report the knob; do not fit it.
+- **Peat** soaking up HE and fragments: fragment lethality on soft ground (data sheet "ground and fragmentation").
+- **Ammunition resupply arriving with the 2IC ~1 h later:** a reinforcement or resupply arriving at a time does not exist yet.
+
+### 5.9 The proposed bands (pack "1982", standing on "1973")
+
+**Why 1973:** the 1973 pack already carries the closest kit: 7.62 NATO FAL/FN MAG, the M72 LAW, 81 mm
+mortars, 105 mm artillery, wire-guided ATGW, dismounted infantry. 1991 adds thermal sights, GPS and
+mechanised desert fighting, which Goose Green did not have.
+
+Scenario `goose-green-darwin-hill`. The attacker is A Company 2 Para with Tac HQ; the defender is
+the Darwin Hill platoons. Window as in 5.3. Run from ~06:30 FKT (first light) to ~10:30 FKT.
+
+| # | Metric | Label | lo | hi | Grade | Source |
+|---|---|---|---|---|---|---|
+| 1 | attacker_wins | position taken the same morning | 0.6 | 1.0 | A | VC, DCM, FH |
+| 2 | attacker_breaks | A Coy does not break | 0.0 | 0.2 | A/B | VC, MC, BRA |
+| 3 | attack_stall_s (new) | time pinned before the restart | 3600 | 10800 | A/B | VC, BRA p. 52, FH |
+| 4 | halt_gap_m (new) | gap to the trenches while pinned | 90 | 500 | B/D | BRA p. 48, FH |
+| 5 | restart_to_surrender_s (new) | from the restart to the white flags | 300 | 1800 | B/D | FH, BRA p. 53, VC |
+| 6 | defender_incapacitated | Argentine killed+wounded on the hill | 25 | 60 | D | FH |
+| 7 | defender_kw_share | killed+wounded share of the defenders | 0.35 | 0.65 | D | FH |
+| 8 | attacker_incapacitated | A Coy + Tac HQ killed+wounded | 12 | 24 | D/B | FH, BRA |
+| 9 | attacker_loss_share | share of A Coy + Tac HQ lost | 0.08 | 0.22 | D | FH |
+| 10 | attacker_defender_losses | ratio of attacker to defender losses | 0.15 | 0.6 | D | FH |
+| 11 | prisoners_taken | defenders surrendered | 30 | 74 | D | FH (derived) |
+| 12 | lead_rush_trenches_taken (new) | trenches taken in the first rush at the gully base | 4 | 9 | D | FH |
+| 13 | attacker_mortar_dry_share (new) | runs in which the 2 x 81 mm run dry before the restart | 0.5 | 1.0 | B/C | BRA pp. 48, 52 |
 
 ## 6. Long Tan, 18 August 1966 (D Company 6 RAR and the guns of 1st Field Regiment under a New Zealand forward observer)
 
