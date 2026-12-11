@@ -19,7 +19,7 @@
 import { BIO, M, SCENE, TER } from './state.js';
 import { TUNE } from './config.js';
 import { clamp, fbm, gauss, h2, h3, lerp, mix3, vnoise } from './math.js';
-import { VP, cam, camR, camU, camF, project, sunDir } from './camera.js';
+import { VP, cam, camR, camU, camF, project, replaySun, sunAngles, sunDir } from './camera.js';
 import { Batch, MSAA, gl, glc } from './gl.js';
 import { SH } from './shaders.js';
 import { SHM, bindShadow } from './shadow.js';
@@ -400,8 +400,13 @@ function captureImpostors(V) {
   const sp = Math.sin(TUNE.pitch), cp = Math.cos(TUNE.pitch);
   const p = P.tree; gl.useProgram(p.p);
   // the sun as the camera sees it, for a camera at yaw 0 (camera.js updateCamera)
-  const el = BIO.sunEl * Math.PI / 180, ce = Math.cos(el), hl = Math.hypot(0.86, 0.5);
-  gl.uniform3f(p.u.u_sun, -0.86 / hl * ce, 0.5 / hl * ce, Math.sin(el)); gl.uniform3f(p.u.u_view, 0, -cp, sp);
+  if (replaySun()) { // the replay's sun, relative to the opening view (trees turn with cam.yaw0)
+    const [az, el] = sunAngles(), ce = Math.cos(el), a = az - cam.yaw0;
+    gl.uniform3f(p.u.u_sun, Math.cos(a) * ce, Math.sin(a) * ce, Math.sin(el));
+  } else {
+    const el = BIO.sunEl * Math.PI / 180, ce = Math.cos(el), hl = Math.hypot(0.86, 0.5);
+    gl.uniform3f(p.u.u_sun, -0.86 / hl * ce, 0.5 / hl * ce, Math.sin(el));
+  } gl.uniform3f(p.u.u_view, 0, -cp, sp);
   gl.uniform4f(p.u.u_shP, 0, 0, 0, 0); gl.uniform4f(p.u.u_haze, 0, 0, 0, 0); gl.uniform1i(p.u.u_mode, 0); gl.uniform1i(p.u.u_msaa, 0); gl.uniform2f(p.u.u_wind, 0, 0);
   gl.uniform4f(p.u.u_flash, 0, 0, 0, 0);
   let cell = 0;

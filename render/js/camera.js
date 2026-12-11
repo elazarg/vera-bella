@@ -1,5 +1,5 @@
 // Camera: orthographic 2.5D camera, projection and picking against the ground.
-import { BIO, TER, depthRange } from './state.js';
+import { BIO, M, TER, depthRange } from './state.js';
 import { TUNE } from './config.js';
 import { clamp } from './math.js';
 import { groundZ } from './scene.js';
@@ -7,6 +7,18 @@ import { groundZ } from './scene.js';
 const cam = { tx: 0, ty: 0, tz: 0, zoom: 2, minZoom: 0.25, rot: 0, yaw: 0, yawTarget: 0, yaw0: 0, W: 1, H: 1, follow: -1, followVeh: -1 };
 const VP = new Float32Array(16);
 let camR = [1, 0, 0], camF = [0, 1, 0], camU = [0, 0, 1], sunDir = [0, 0, 1], sunOff = [0, 0];
+// The replay's sun (`meta.sun`, render/SCHEMA.md), when the scenario has one.
+function replaySun() { const s = M?.meta?.sun; return s && Array.isArray(s.dir) && s.dir.length === 3 ? s : null; }
+// Direction of the sun as [azimuth (map angle from +x, counter-clockwise), elevation], radians.
+// A replay with a sun: as it stands at the start, fixed on the map, its elevation kept within
+// 5-85 degrees (a sun below the horizon still lights the shading; the light level dims it).
+// Otherwise the opening view is lit from the left at the biome's elevation.
+function sunAngles() {
+  const s = replaySun();
+  if (!s) return [cam.yaw0 + Math.atan2(0.5, -0.86), BIO.sunEl * Math.PI / 180];
+  const el = (Number.isFinite(s.el_deg) ? s.el_deg : Math.asin(clamp(s.dir[2], -1, 1)) * 180 / Math.PI);
+  return [Math.atan2(s.dir[1], s.dir[0]), clamp(el, 5, 85) * Math.PI / 180];
+}
 function updateCamera() {
   const a = cam.yaw, sp = Math.sin(TUNE.pitch), cp = Math.cos(TUNE.pitch);
   camR = [Math.cos(a), Math.sin(a), 0]; camF = [-Math.sin(a), Math.cos(a), 0];
@@ -17,9 +29,10 @@ function updateCamera() {
           camR[1] * kx, camF[1] * sp * ky, camF[1] * cp / D, 0,
           0, cp * ky, -sp / D, 0,
           -tR * kx, (-tF * sp - cam.tz * cp) * ky, (-tF * cp + cam.tz * sp) / D, 1]);
-  // Light the opening view from the left, then keep that direction fixed on the map.
-  const el = BIO.sunEl * Math.PI / 180, ce = Math.cos(el);
-  const az = cam.yaw0 + Math.atan2(0.5, -0.86), hx = Math.cos(az), hy = Math.sin(az);
+  // Light the opening view from the left (or from the replay's sun), then keep that direction
+  // fixed on the map.
+  const [az, el] = sunAngles(), ce = Math.cos(el);
+  const hx = Math.cos(az), hy = Math.sin(az);
   sunDir = [hx * ce, hy * ce, Math.sin(el)];
   const cot = Math.min(2.2, ce / Math.sin(el));
   sunOff = [-hx * cot, -hy * cot];
@@ -39,4 +52,4 @@ function unproject(px, py) { // CSS px → ground point (iterated against terrai
   return [x, y];
 }
 
-export { VP, cam, camF, camR, camU, project, sunDir, sunOff, unproject, updateCamera };
+export { VP, cam, camF, camR, camU, project, replaySun, sunAngles, sunDir, sunOff, unproject, updateCamera };
