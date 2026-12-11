@@ -30,6 +30,7 @@ pub use skirmish::Drill as SkirmishDrill;
 mod square;
 pub use square::Drill as SquareDrill;
 mod superior;
+pub mod culminate;
 
 /// How a company's fire is given.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -117,6 +118,9 @@ pub struct CloseOrder {
     pub skirmish: Option<SkirmishDrill>,
     /// The square against horse (`square` sub-table; docs/22): None, no square.
     pub square: Option<SquareDrill>,
+    /// The culmination of an attack (`culminate` sub-table; docs/41): None, off (an attacking
+    /// body goes on until it breaks or its order is done).
+    pub culminate: Option<culminate::Rules>,
 }
 
 impl CloseOrder {
@@ -124,7 +128,7 @@ impl CloseOrder {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<CloseOrder> {
         use rb_data::{read, Error};
         read::only(t, &["file_m", "rank_m", "line_ranks", "column_ranks", "firing_ranks", "closer_m", "company_gap_m", "column_gap_m", "ordinary_m_s", "quick_m_s", "charge_m_s",
-            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "pass_m", "frame_slope", "words", "skirmish", "square"], ctx)?;
+            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "pass_m", "frame_slope", "words", "skirmish", "square", "culminate"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let n = |k: &str| -> rb_data::Result<usize> {
@@ -155,6 +159,7 @@ impl CloseOrder {
             words: Words { make_ready: w("make_ready")?, present: w("present")?, fire: w("fire")?, charge: w("charge")?, halt: w("halt")?, forward: w("forward")?, fire_at_will: w("fire_at_will")?, cover: w("cover")?, form: w("form")? },
             skirmish: if t.get("skirmish").is_some() { Some(SkirmishDrill::from_table(read::table(t, "skirmish", ctx)?, &format!("{ctx}.skirmish"))?) } else { None },
             square: if t.get("square").is_some() { Some(SquareDrill::from_table(read::table(t, "square", ctx)?, &format!("{ctx}.square"))?) } else { None },
+            culminate: if t.get("culminate").is_some() { Some(culminate::Rules::from_table(read::table(t, "culminate", ctx)?, &format!("{ctx}.culminate"))?) } else { None },
         };
         if co.file_m <= 0.0 || co.rank_m <= 0.0 { return Err(Error(format!("{ctx}: file_m and rank_m must be positive"))) }
         // Every word of command a distinct code: a child doctrine inherits its parent's tables
@@ -164,6 +169,7 @@ impl CloseOrder {
         let mut codes = vec![("make_ready", w.make_ready), ("present", w.present), ("fire", w.fire), ("charge", w.charge), ("halt", w.halt), ("forward", w.forward), ("fire_at_will", w.fire_at_will), ("cover", w.cover), ("form", w.form)];
         if let Some(d) = &co.skirmish { codes.extend([("skirmish.close", d.close), ("skirmish.commit", d.commit), ("skirmish.rally", d.rally)]); }
         if let Some(d) = &co.square { codes.extend([("square.square", d.square), ("square.rally", d.rally), ("square.line", d.line)]); }
+        if let Some(d) = &co.culminate { codes.extend([("culminate.recoil", d.recoil), ("culminate.retire", d.retire)]); }
         for (i, a) in codes.iter().enumerate() {
             if let Some(b) = codes[..i].iter().find(|b| b.1 == a.1) { return Err(Error(format!("{ctx}: the words {} and {} have the same code {}", b.0, a.0, a.1))) }
         }
@@ -284,6 +290,8 @@ pub struct Formed {
     cav: Option<Box<crate::cavalry::Rider>>,
     /// An officer over formed bodies (`superior`): the words of his orders already given.
     given: Vec<u64>,
+    /// The culmination of an attack (`culminate`): recoil, retreat, the commander's count.
+    cu: culminate::State,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -292,7 +300,7 @@ struct Frame { anchor0: V2, facing: f64, s: f64, speed: f64, goal: Option<f64> }
 impl Formed {
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Formed {
         Formed { doc, role, frame: None, mode: Mode::Ranks, pending: vec![], presented: None, at_will: false, volley: Volley::Idle, last_volley: -1e9, volleys: 0, charged: false,
-            seen_range: vec![], relay: vec![], superior_word_at: -1e9, formation_report_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sk: Default::default(), sq: Default::default(), cav: None, given: vec![] }
+            seen_range: vec![], relay: vec![], superior_word_at: -1e9, formation_report_at: -1e9, last_t: 0.0, reason: "", rng_ctr: 0, loose_since: -1e9, last_fire: -1e9, downs_at_form: 0, sk: Default::default(), sq: Default::default(), cav: None, given: vec![], cu: Default::default() }
     }
 
     fn co(&self) -> &CloseOrder { self.doc.close_order.as_ref().expect("close-order doctrine") }
@@ -422,6 +430,8 @@ impl Formed {
         let commanded = obs.billet.superior.is_some() && obs.billet.subordinates.is_empty()
             && (obs.t - self.superior_word_at < 2.0 * co.volley_wait_s || near > 0.6 * co.first_volley_m);
         if self.square_command(obs, fr, anchor, commanded, acts) { return }
+        // The culmination of an attack (`culminate`, docs/41): halt, recoil, come again, retire.
+        if self.culminate(obs, fr, near, acts) { return }
         // The commanding officer commits his supports when the screen is held up or has won its
         // fight, and rallies them when the position in front is carried (`skirmish`).
         if self.commit(obs, fr, acts) { return }
@@ -608,6 +618,7 @@ impl Controller for Formed {
         let Some(mut fr) = self.frame else { return acts };
         for w in due {
             if self.square_word(w, obs, &fr) { if self.sq.on.is_some() { fr.speed = 0.0; fr.goal = Some(fr.s); } continue }
+            if self.culminate_word(w, &mut fr, obs.t, &mut acts) { continue }
             if w == co.words.charge {
                 if fr.goal.is_some_and(|g| g <= fr.s + 1e-6) || fr.speed == 0.0 {
                     // From the halt: the bayonet charge.
@@ -619,7 +630,8 @@ impl Controller for Formed {
                 self.mode = Mode::Ranks;
                 fr.speed = 0.0;
                 fr.goal = Some(fr.s);
-            } else if w == co.words.forward {
+            } else if w == co.words.forward && !self.cu.retired {
+                self.culminate_forward();
                 fr.speed = co.ordinary_m_s;
                 fr.goal = self.goal0(&fr);
             } else if w == co.words.fire_at_will {
@@ -686,6 +698,12 @@ impl Controller for Formed {
         let mut s = fr.s + lead_s;
         if let Some(g) = fr.goal { s = s.min(g); }
         let mut slot = fr.anchor0 + fwd * s + off.rotate(fr.facing);
+        // A shaken man of an attacking body gives ground behind his place (`culminate`, docs/41
+        // §1.2): the men who lose heart shrink back where they can (du Picq), which his officer
+        // sees. A man pressed by the ranks behind him cannot (body space).
+        if let Some(r) = co.culminate.as_ref().filter(|_| me.nerve == NerveState::Shaken && matches!(Self::task(obs), Some(Task::Assault { .. }))) {
+            slot = slot - fwd * (r.hang_m + 1.0);
+        }
         if co.pass_m > 0.0 && fr.speed > 0.0 {
             if let Some(p) = self.pass_by_files(obs, &fr, off, slot - fwd * lead_s) { slot = p + fwd * lead_s; }
         }

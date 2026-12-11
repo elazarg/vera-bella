@@ -172,6 +172,13 @@ able_below = { side = "attacker", share = 0.2 }
 result = "defender_broken"
 able_below = { side = "defender", share = 0.25 }
 
+# The attack given up (docs/41 §1.3): no able Alabamian left within 200 m of the angle of the
+# line (they started 150-170 m off it; the colonel's retreat takes them back past their start).
+# Oates ordered the retreat as the 20th Maine charged (OR I/27/2 p. 393; Oates 1905).
+[[outcome.end]]
+result = "withdrew"
+clear = { side = "attacker", within_m = 200 }
+
 [[outcome.end]]
 result = "time_limit"
 time_up = true

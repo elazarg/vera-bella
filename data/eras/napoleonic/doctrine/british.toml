@@ -108,6 +108,30 @@ veteran = [0.5, 1.2]
 [doctrine.napoleonic.signals]
 whistle = []
 
+# The culmination of an attack (docs/41 §1.2-1.4; rb-doctrine `close_order::culminate`): stated
+# once here, on the doctrine every close-order army of this pack stands on (british, french,
+# nassau) and that the 1863 pack's union and confederate take through `parent =
+# "napoleonic:napoleonic"`. The officer of an attacking body halts it to fire when his men falter,
+# falls back in order when half of them will not go on, and comes on again when they have
+# steadied; the commander orders the retreat on an enemy on its flank or rear, when thrown back max_pushes
+# times, or, thrown back once, when spent (docs/42 §6: triggers, losses one input).
+# No table: off (a body goes on until it breaks). Sources cited from memory, not read for
+# this pack (grade D); where they give a range the middle is taken and the range kept in the
+# ledger (docs/28 N21-N24).
+[doctrine.napoleonic.close_order.culminate]
+halt_share = { value = 0.25, unit = "fraction", grade = "D", source = "range 0.2-0.33. Muir, Tactics and the Experience of Battle in the Age of Napoleon (1998) ch. 5-6 and Griffith, Forward into Battle (1981): the attacking column that stopped short and opened a fire of its own accord once its leading men would go no further; Hess, The Rifle Musket in Civil War Combat (2008): the advance that became a firefight at 50-100 yd (memory). The share of his men he sees hanging back or cowering at which the officer halts: estimate" }
+recoil_share = { value = 0.5, unit = "fraction", grade = "D", source = "range 0.33-0.67. Ardant du Picq, Battle Studies: a body gives way through its men, from the rear and the wings, when half will no longer go on, not by the arithmetic of its losses; Griffith, Battle Tactics of the Civil War (1989): lines fell back when they would no longer advance and re-formed out of range (memory). Estimate" }
+hang_m = { value = 3.0, unit = "m", grade = "D", source = "range 2-5. A man of the ranks this far behind his place while the body marches has stopped (a shaken man will not step toward the enemy): about two ranks' depth, estimate" }
+recoil_m = { value = 100.0, unit = "m", grade = "D", source = "range 50-150. Ground given in a recoil, from a firefight at 50-100 m to out of effective range: musket hits fall away beyond 100-150 m (Hughes, Firepower, 1974); rifle-musket fire in the woods had little effect beyond 150-200 yd (Hess 2008); Oates's men fell back down the slope and came on again (Oates 1905, memory). Estimate" }
+rally_s = { value = 300.0, unit = "s", grade = "D", source = "range 120-600. Oates came on four or five times in about an hour (OR I/27/2 p. 393; Oates 1905; Barnes, OR I/27/1: 'a second, third, and fourth time'): 12-15 min a cycle, half or more of it the approach and the fight; time to rally and dress the ranks out of range, estimate" }
+spent = { value = 0.26, unit = "fraction", grade = "B", source = "range 0.06-0.48 (Clark, ORO-T-289, 1954, through HERO, Forced Changes of Combat Posture, 1988, p. C-2: attacking battalions unable to go on at 7-48 %, mean 26 %; 2-4 day engagements 6 %; docs/42 §6). Clark and HERO reject any fixed threshold: here losses are one input only, counted once the body has been thrown back; never alone" }
+max_pushes = { value = 3.0, unit = "1", grade = "D", source = "range 1-5. Little Round Top: four (Barnes) or five (Oates 1905) assaults; Peninsula columns seldom came again the same day after a repulse (Oman, Muir; memory): the middle" }
+flank_m = { value = 180.0, unit = "m", grade = "C", source = "range 100-300. Oates, OR I/27/2 p. 393: two regiments 'moving rapidly upon my rear and not 200 yards distant' (docs/42 §6.2): the distance at which an enemy on the flank or rear made the 15th Alabama retreat; HERO Fig. III-3: enemy manoeuvre decisive whenever present" }
+flank_n = { value = 3.0, unit = "1", grade = "D", source = "range 1-10. Enemies seen up, level with the body's centre or behind it, within flank_m: more than a stray man; estimate" }
+retire_m = { value = 150.0, unit = "m", grade = "D", source = "on the retreat the body goes back this far past where its advance began: off the field of the fight, estimate" }
+recoil = 31
+retire = 32
+
 # The British doctrine: Dundas's drill on the shared fields.
 [doctrine.british]
 parent = "napoleonic"

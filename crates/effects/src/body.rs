@@ -183,6 +183,40 @@ fn treat_target(r: Region) -> f64 {
     }
 }
 
+/// What a wound that leaves a man on his feet does to his hands and aim: pain, shock and the
+/// shaking of a hurt man, as a factor on both arms (`Capacities::weapon_handling`: reload time,
+/// aim, throw), by region class and AIS 1..5 (docs/41 §4; `WOUND_WILL` switch, applied by rb-sim
+/// kernel `wound_will` once per wound, on top of the arm and torso factors `inflict` already
+/// sets and the blood-loss cap of `physiology`). Arm wounds: 1 (their own row already cuts the
+/// arm). Grade D: the medical histories (Beebe and DeBakey 1952; the Surgeon General's Wound
+/// Ballistics, 1962, ch. on the Bougainville survey) give incapacitation by region and time,
+/// not rates of fire; the cells are estimates shaped on them: a head or neck wound dazes, a
+/// torso wound hurts on every breath and every movement of the arms, a leg wound least (he
+/// fires lying or kneeling).
+const PAIN_HANDLING: [[f64; 5]; 7] = [
+    [0.9, 0.7, 0.5, 0.4, 0.3],  // head
+    [0.9, 0.7, 0.5, 0.4, 0.3],  // neck
+    [0.9, 0.8, 0.6, 0.5, 0.4],  // thorax
+    [0.9, 0.8, 0.6, 0.5, 0.4],  // abdomen
+    [0.9, 0.8, 0.6, 0.5, 0.4],  // pelvis
+    [1.0, 1.0, 1.0, 1.0, 1.0],  // arm
+    [0.95, 0.85, 0.7, 0.6, 0.5], // leg
+];
+
+/// The chance that a man whose wound leaves him able to walk goes back out of the fight (the
+/// will to go on, docs/41 §4), by AIS 1..5, any region: the casualty returns every band reads
+/// count the lightly wounded who walked to the rear among the wounded ("wounded, remained at
+/// duty" is a small separate column: Mitchell and Smith, Casualties and Medical Statistics,
+/// 1931; memory). Ranges kept in the ledger (N25): AIS 1 0.3-0.9, AIS 2 0.6-0.95; grade D.
+const LEAVE_P: [f64; 5] = [0.5, 0.8, 0.95, 1.0, 1.0];
+
+/// Pain's factor on his handling for a wound of `ais` in `region` that leaves him on his feet
+/// (`PAIN_HANDLING`).
+pub fn pain_handling(region: Region, ais: u8) -> f64 { PAIN_HANDLING[class(region) as usize][(ais.clamp(1, 5) - 1) as usize] }
+
+/// The chance a man so wounded goes back (`LEAVE_P`).
+pub fn leave_p(ais: u8) -> f64 { LEAVE_P[(ais.clamp(1, 5) - 1) as usize] }
+
 /// The first body model. See the module documentation.
 #[derive(Clone, Debug, Default)]
 pub struct RegionalBody;

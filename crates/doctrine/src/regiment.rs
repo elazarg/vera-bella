@@ -126,12 +126,16 @@ pub struct Regimental {
     centre: Vec<(Time, V2)>,
     enemy_at: Time,
     reason: &'static str,
+    /// The culmination of the attack (`close_order.culminate`, docs/41 §1.3): the colonel's
+    /// count of recoils and his judgement that the regiment is spent; the attack's direction.
+    cmd: crate::close_order::culminate::Commander,
+    attack_dir: Option<V2>,
 }
 
 impl Regimental {
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Regimental {
         Regimental { inner: Formed::new(role, doc.clone()), doc, role, start_rounds: None, called: 0, men: vec![], subs: vec![], reported: (-1e9, 1.0),
-            words: vec![], charged: false, gave_up: false, last_push: 0.0, advancing: true, push_fallen: 0, fallen_now: 0, halted: false, pushed: false, post: None, seen: vec![], centre: vec![], enemy_at: -1e9, reason: "" }
+            words: vec![], charged: false, gave_up: false, last_push: 0.0, advancing: true, push_fallen: 0, fallen_now: 0, halted: false, pushed: false, post: None, seen: vec![], centre: vec![], enemy_at: -1e9, reason: "", cmd: Default::default(), attack_dir: None }
     }
 
     fn rules(&self) -> &Rules { self.doc.regiment.as_ref().expect("regiment rules") }
@@ -246,7 +250,8 @@ impl Regimental {
                     self.reason = "regiment: charges (cartridges gone, the enemy wavers)";
                 }
             }
-            Some(Task::Assault { .. }) => {
+            Some(Task::Assault { obj }) => {
+                let obj = *obj;
                 // His men: those he sees within SEE_M, their centre and how many are down.
                 let (mut n, mut fallen, mut c) = (0usize, 0usize, V2::ZERO);
                 for f in &obs.belief.friends {
@@ -258,7 +263,24 @@ impl Regimental {
                 self.fallen_now = fallen;
                 self.centre.retain(|x| t - x.0 <= STAND_S);
                 if self.gave_up { return }
-                if n > 0 && fallen as f64 >= r.give_up * n as f64 { self.gave_up = true; self.reason = "regiment: gives up the assault"; return }
+                // With the culmination rules (docs/41 §1.3) the colonel orders the retreat when
+                // the regiment is spent or has been thrown back max_pushes times; his own
+                // give_up is not used.
+                if let Some(cr) = self.doc.close_order.as_ref().and_then(|co| co.culminate.clone()) {
+                    if top {
+                        let fwd = *self.attack_dir.get_or_insert_with(|| (obj - me.pos).norm());
+                        if self.cmd.judge(obs, &cr, fwd, false) == Some(crate::close_order::culminate::Decision::Retire) {
+                            self.gave_up = true;
+                            for u in &units { self.words.push((t, *u, cr.retire)); }
+                            self.reason = match self.cmd.why {
+                                Some(crate::close_order::culminate::Why::Flank) => "regiment: orders the retreat (enemy on his flank or rear)",
+                                Some(crate::close_order::culminate::Why::Repulsed) => "regiment: orders the retreat (thrown back again)",
+                                _ => "regiment: orders the retreat (thrown back, spent)",
+                            };
+                            return;
+                        }
+                    }
+                } else if n > 0 && fallen as f64 >= r.give_up * n as f64 { self.gave_up = true; self.reason = "regiment: gives up the assault"; return }
                 // The advance halts to fire: the enemy close, or the men falling round him.
                 if !over_wings && self.advancing && self.words.is_empty() && (near <= if self.pushed { r.push_halt_m } else { r.halt_m } || (fallen.saturating_sub(self.push_fallen)) as f64 >= r.stall_losses * n.max(1) as f64) {
                     self.advancing = false;
