@@ -30,6 +30,9 @@ sides = ["union", "confederate"]
 base = "napoleonic"
 
 [params]
+# Cover by Young's law (docs/40); the napoleonic base keeps it off (Hougoumont, docs/40 §7).
+# Little Round Top, 4 runs: 20th Maine breaks 0.75 -> 0.25 (into its band), no band out.
+COVER_PEN = { value = 1.0, unit = "1", grade = "T", source = "switch on: cover by Young's penetration law with FM 5-15 (1944) Table XXIII media (rb-effects cover, docs/40); measured in docs/40 §7" }
 # ROUT_ON and PIN_FINE are the napoleonic pack's (base): formed bodies break as a body at a
 # lower stress, and men out of the ranks behind cover appraise being pinned themselves.
 # A man out of the ranks under fire falls back at a higher stress than the 1944 infantryman (0.8,

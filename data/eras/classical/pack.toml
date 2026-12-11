@@ -25,6 +25,9 @@ version = 1
 sides = ["ridge", "plain"]
 
 [params]
+# Cover by Young's law (docs/40): no wall here is crossed by a round (ridge-outcrop and ridge-open
+# identical with it on, seed 1, full length).
+COVER_PEN = { value = 1.0, unit = "1", grade = "T", source = "switch on: cover by Young's penetration law with FM 5-15 (1944) Table XXIII media (rb-effects cover, docs/40); measured in docs/40 §7" }
 # The close-order packs' nerve values, unchanged (held-out: docs/27 §1.1). Formed bodies break as
 # a whole at a lower stress than open-order men rout (napoleonic, tuned to Maida); men out of the
 # ranks appraise being pinned themselves (fidelity switch, docs/10 §6).

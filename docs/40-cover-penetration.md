@@ -3,8 +3,8 @@
 Code: rb-effects `crates/effects/src/cover.rs` (the law, the media, the penetrators, unit tests
 against the sources), called from `ballistics.rs` (the `CrossingKind::Wall` arm, hedge stems,
 the trunks of a wood). Switch: pack `[params] COVER_PEN` (0 = the energy-linear stopping rule of
-rb-core `Material::stop_thickness_m`, bit for bit; 1 = this rule). Ledger rows F-rows in
-docs/28 §4 (G17-G21).
+rb-core `Material::stop_thickness_m`, bit for bit; 1 = this rule). Ledger rows
+G17-G20 in docs/28 §4; G16 and T14 updated with part 2 (§9).
 
 ## 1. The finding
 
@@ -86,7 +86,7 @@ sandy earth 30 in against small arms (law 1.01 x), brick 15 in (0.99 x).
 
 Grades: N formulas B (Young); CRHs, core shares and the rod's density and length D. The
 packs give no penetrator diameter for sub-calibre rounds; a `rod_diam_mm` per round would
-replace the estimate (request, §8).
+replace the estimate (request, §10).
 
 **Long rods.** Young's equations hold for intact penetrators under 1,220 m/s. In masonry and
 concrete a rod at 1.4-1.7 km/s erodes: the depth is held to the hydrodynamic L sqrt(rho_p /
@@ -124,7 +124,7 @@ depth of a hedge, opacity of walls).
 
 **Behind the wall.** Spall and rubble off the far face (secondary fragments into men behind a
 wall struck by a shot or a shell; Petry's scabbing at 2.2 x the penetration) are not built:
-the round's own passage is all. Named for later (§8).
+the round's own passage is all. Named for later (§10).
 
 ## 5. The armour model does not yet read the speed
 
@@ -172,9 +172,123 @@ battles can move only through hedges and trunks.
 
 ## 7. Measurements
 
-(filled in below as run)
+Variants as scratch commits (no branch moved): B = 223d1aa (the coordinator's baseline
+`docs/panel/baseline-223d1aa-no-napoleonic.json`); ON = B + this rule with `COVER_PEN` compiled
+on (every pack); ONA = ON + the armour coupling of §5 in a scratch `armour.rs` (not committed).
 
-## 8. Not built, and requests
+**Switch off: identical.** `rb fingerprint --vs` HEAD, hedgerow, lanzerath, singling, raid-1916,
+maida-1806, little-round-top-1863, valley-of-tears, seeds 1-3, 300 s, state mode: IDENTICAL 21 of
+21 (commit de79021).
+
+**Which battles can move (switch on, seed 1, full length, state fingerprint against the base).**
+Identical: maida-1806, quatre-bras-1815, vedette-marsh-creek-1863, ridge-outcrop, ridge-open,
+jungle-patrol-night. Changed: hougoumont-1815-wall, little-round-top-1863 and -real,
+jungle-patrol-day (rounds through tree trunks: the wood's stems are timber, `stems_at`).
+(eagle-troop-73-easting is wip and not run by name in fingerprint.)
+
+**Panel, 1944, 1916, 1973, 4 runs, seeds 1-4** (`tools/panel diff
+docs/panel/baseline-223d1aa-no-napoleonic.json`): ON 29 of 38 bands against 28; **no band
+leaves**; one enters (Omaha, platoon incapacitated wall to crest 10.75 -> 6.00, band 0-6: the
+timber sea wall now lets MG rounds through at range and turns them, a 4-run move, not claimed).
+raid-1916 and the field-engineering drills identical. Values that moved (B -> ON): Singling US
+mediums 5.00 -> 4.25 (band 0-2, out in both), German AFVs 1.00 -> 1.25, surrendered 6.25 -> 8.00,
+US men 19.75 -> 16.50; Kommerscheidt US tanks 2.75 -> 2.00 (0-1, out in both), German 1.50 ->
+1.25; Valley Israeli tanks 11.75 -> 14.50 (5-15), exchange 2.43 -> 2.03 (2-6), perforation range
+1,428 -> 1,410 (300-915, out in both). ONA: the same band states (29 of 38); Singling mediums
+4.50, Kommerscheidt 2.00, Valley 13.75 / 2.13.
+
+**Singling, 8 seeds** (`validate --only singling --runs 8`; then 24 logged runs, every 75 mm and
+7.5 cm strike on a vehicle):
+
+| | B | ON | ONA |
+|---|---|---|---|
+| US mediums lost (0-2) | 4.75 | 4.25 | 4.50 |
+| German AFVs lost (0.5-2) | 1.12 | 1.25 | 1.12 |
+| Germans who gave up (5-40) | 7.25 | 7.25 | 6.12 |
+| US men incapacitated (5-20) | 16.0 | 15.0 | 17.1 |
+| share lost to infantry AT (0-0.25) | 0.21 | 0.20 | 0.20 |
+| crewmen hit per vehicle lost (1.5-3.5) | 2.32 | 2.48 | 2.51 |
+| US 75 mm strikes on German AFVs: hull / hull perforated / turret | 41 / 14 / 29 | 41 / 16 / 4 | 40 / 16 / 4 |
+| of them slowed by a wall (ONA: penetration below the clean table) | - | - | 7, none perforated |
+| German 7.5 cm strikes on Shermans: all / perforated | 57 / 55 | 38 / 38 | 50 / 41 |
+| of them slowed by a wall | - | - | 15, 6 still perforated |
+
+ON alone does not take the hull perforations through masonry away: the law lets a 75 mm APC
+through a 0.4 m concrete wall (FM 5-15 makes 1.5 m of stone masonry proof against the US 75 mm:
+the wall is not proof, rightly) at 60-75 % of its speed, and the armour model reads the range,
+not the speed. With the coupling (ONA) none of the seven US rounds that came through a wall
+perforated; the Panther's 7.5 cm still perforates a Sherman through a garden wall 6 times in 15.
+A2's 21 through-wall perforations at 6ec2661 were before the rule that a gunner lays on what
+shows; at B, 14 hull perforations in 8 runs, and the 7 slowed strikes of ONA put the through-wall
+share at about a sixth of the US hull strikes. The bands do not move outside the run-to-run noise
+(seeds 9-16 with ON: US mediums 3.62, gave up 10.0: half-to-half differences of 0.6 and 2.8).
+
+**The Golan ramp** (3 m earth berm; valley-of-tears, 8 seeds, 24 logged runs): B / ON / ONA
+Israeli tanks lost 12.62 / 14.12 / 13.62, Syrian 29.12 / 29.00 / 29.12, exchange 2.31 / 2.05 /
+2.14 (band 2-6), holds 0.75 / 0.88 / 0.75. Strikes: Syrian 100 mm APHE on Israeli tanks 93 / 106
+/ 105 (perforated 60 / 76 / 68), 115 mm rod 93 / 84 / 84; in ONA 5 of the 100 mm and 9 of the
+115 mm strikes had come through a berm (the 100 mm slowed to ~600 m/s, none perforated; the rods
+nearly whole, all 9 perforated). No HEAT round was fired in these runs. A round through a berm is
+rare here (~7 % of strikes): the Israeli losses move by divergence of the runs, not by the berm.
+The law's numbers for the ramp: 100 mm APHE BR-412D at 800 m/s has 10.1 m of earth depth; after
+3 m it keeps 571 m/s (half its energy) and a 1-sd turn of 9 mrad; 115 mm 3BM3 (4 kg rod at 1,550
+m/s) has 31 m, keeps 93 % of its length; the old rule passed both at 99.9 % of their energy.
+
+**Wip and held-out battles, 8 seeds, B / ON / ONA:** kommerscheidt German tanks lost 1.62 / 1.25 /
+1.00, US 2.38 / 2.12 / 2.38 (0-1, out in all); kommerscheidt-real German 0.88 / 1.00 / 0.88, US
+1.38 / 1.25 / 1.25; lanzerath-real identical in every value (11 earth walls of 1 m: nothing
+crosses them); flers-d1-1916 identical (no walls).
+
+**Hougoumont and Little Round Top (switch on, the changed fingerprints).** hougoumont-1815-wall, 2
+runs, B / ON: bands in the same state (attacker killed and wounded 0.41 / 0.43, band 0.05-0.40,
+MISS in both; loss ratio 10.6 / 14.3, ok), but the defenders' losses 16.5 / 30.0 men: no wall of
+the farm is crossed by a ball under either rule (brick 0.4-0.6 m: the old rule stopped a musket
+ball in 0.24-0.32 m, the new in 0.08-0.10 m), so the move comes from the hedge and the trees
+(the stems now cost a ball 2-3 times more, §6) or from divergence: not settled on 2 runs.
+little-round-top-1863 (wip), 4 runs: the 20th Maine breaks 0.75 / 0.25 (band 0-0.25: in),
+charges 0.75 / 0.50 (0.5-1), Alabamians' losses 0.51 / 0.57 (0.20-0.50, out in both).
+
+## 8. Where the switch is on
+
+On (`[params] COVER_PEN = 1`): 1944 (and 1943-pacific, which stands on it: jungle-patrol-day
+changes by the trunks it shoots through; the pack has no bands), 1916, 1973, classical (nothing
+moves), 1863. Off: napoleonic (Hougoumont's defenders' losses doubled on 2 runs with no band
+moving and no mechanism found: 8 paired runs of hougoumont-1815-wall would settle it, about
+2 x 8 runs of the costliest scenario; ledger G17), 1991 (eagle-troop-73-easting is wip and was
+not measured here: the case of rods through sand berms, where the rule leaves the rod nearly
+whole, as the accounts have it). Maida and Quatre Bras are identical with it on.
+
+## 9. Part 2: A2's two open decisions, on top of this rule
+
+Scratch commits on ON (no commit): PA = `AREA_SHOWN` true (rb-sim `platform_senses`, from
+223d1aa); PB = the 1944 US tank table's `shift_rounds` 0 -> 3 (German inherits; `shift_m` 50,
+`shift_back_m` 100, `shift_close_m` 500 as stated). 16 seeds (two jobs of 8: seeds 1-8 and 9-16)
+of singling, kommerscheidt, kommerscheidt-real, la-fiere; 8 of valley-of-tears. Noise: the two
+halves of ON differ by up to 0.6 US mediums, 2.8 surrenders, 0.6 German tanks at
+kommerscheidt-real; values below are 16-seed means (halves in brackets).
+
+| | ON | PA (area shown) | PB (fire and shift) |
+|---|---|---|---|
+| Singling US mediums lost (0-2) | 3.94 (4.25 / 3.62) | 4.25 (4.62 / 3.88) | 3.56 (3.38 / 3.75) |
+| Singling German AFVs (0.5-2) | 1.38 | 1.25 | 1.19 |
+| Singling gave up (5-40) | 8.62 (7.25 / 10.00) | 7.62 (4.62 / 10.62) | 8.56 (7.62 / 9.50) |
+| Singling lost to infantry AT (0-0.25) | 0.18 | 0.18 (0.26 / 0.10) | 0.16 |
+| Singling US men (5-20) | 14.4 | 15.2 | 13.7 |
+| Kommerscheidt German / US tanks lost (1-5 / 0-1) | 1.25 / 2.38 | 1.38 / 2.38 | 1.25 / 2.38 (identical to ON) |
+| kommerscheidt-real German / US | 1.31 / 1.12 | 1.19 / 0.88 | 1.62 / 1.38 |
+| La Fière French tanks lost | 1.38 | 1.38 | 1.38 (identical to ON) |
+| Valley Israeli / Syrian lost, exchange, holds (8 seeds) | 14.12 / 29.00 / 2.05 / 0.88 | 11.88 / 28.50 / 2.40 / 1.00 | = ON (1973 pack untouched) |
+
+(a) Detection by the area shown: the Valley improves (Israeli losses -2.2, exchange 2.05 ->
+2.40, holds in every run), as A2 found; the Singling bands A2 saw leave at 8 seeds (surrenders
+4.62, infantry AT 0.26) are the first half of 16 and come back in the second (10.62, 0.10): noise.
+Recommendation: on everywhere (no key: the constant), G16 to general after a panel.
+(b) Fire and shift in 1944: no shift ever happens at Kommerscheidt and La Fière (identical to
+ON in all 32 runs), Singling within noise (US mediums 3.94 -> 3.56), kommerscheidt-real both sides
+lose ~0.3 more tanks. Recommendation: on in 1944 as sourced practice (FM 17-30, FM 5-103), its
+effect is small in these battles; T14 stays queued for the 1944 panel. Neither flipped here.
+
+## 10. Not built, and requests
 
 - The armour coupling (§5): a request to the owner of `armour.rs`.
 - Yaw into the armour model: a yawed long rod loses much of its penetration (Bless and others on

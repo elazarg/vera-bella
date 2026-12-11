@@ -39,3 +39,8 @@ w_prime_kj = { mean = 72.0, sd = 16.0, min = 36.0, max = 120.0, unit = "kJ", gra
 mass_kg = { mean = 69.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "D", source = "as trained, a little weight lost in the line (estimate)" }
 vo2max = { mean = 51.0, sd = 5.0, min = 38.0, max = 65.0, unit = "ml/kg/min", grade = "D", source = "as trained; hardened by marching and digging, worn by sustained combat (Swank & Marchand 1946): estimate" }
 w_prime_kj = { mean = 80.0, sd = 16.0, min = 40.0, max = 130.0, unit = "kJ", grade = "D", source = "as trained" }
+
+# Terminal ballistics against cover (docs/40, agent A3): one penetration law for any round
+# through earth, timber, brick and stone (rb-effects `cover`), on where the panel moved no band out.
+[params]
+COVER_PEN = { value = 1.0, unit = "1", grade = "T", source = "switch on: cover by Young's penetration law with FM 5-15 (1944) Table XXIII media (rb-effects cover, docs/40); panel at 95c8fcc: no band leaves (docs/40 §7)" }
