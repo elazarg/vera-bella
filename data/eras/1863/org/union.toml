@@ -8,8 +8,10 @@ doctrine = "union"
 # report, OR 27/1 p. 622; Desjardin 1995; memory, grade D), ten companies of ~38. Company B
 # (Morrill, ~42) was sent out as skirmishers on the left and is left out here (docs/25 §5, a
 # missing piece); the nine others are in the line, split into the right wing (five companies,
-# facing the hollow south-west) and the left wing (four, refused). The split of each company is an
-# estimate: a captain and a lieutenant, four sergeants, one musician, 31 corporals and privates.
+# facing the hollow south-west) and the left wing (four, refused). Half scale (scenario
+# convention, as Maida: P9 cost; the bands are shares): each company of ~38 (a captain and a
+# lieutenant, four sergeants, a musician, 31 rank and file, an estimate) is modelled as 19 (two
+# officers, two sergeants, 15 rank and file).
 # Order of the companies along the line not modelled (names are labels only).
 [formed.maine20_right]
 army = "union"
@@ -20,9 +22,9 @@ spare = 59
 staff = ["PlatoonLeader"]
 companies = ["Co. A", "Co. H", "Co. C", "Co. K", "Co. D"]
 officers = ["PlatoonLeader", "PlatoonSergeant"]
-sergeants = 4
-drummers = 1
-rank_and_file = 31
+sergeants = 2
+drummers = 0
+rank_and_file = 15
 names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Musician", Rifleman = "Private" }
 staff_names = { PlatoonLeader = "Major" }
 
@@ -35,8 +37,8 @@ spare = 59
 staff = ["PlatoonLeader"]
 companies = ["Co. F", "Co. I", "Co. E", "Co. G"]
 officers = ["PlatoonLeader", "PlatoonSergeant"]
-sergeants = 4
-drummers = 1
-rank_and_file = 31
+sergeants = 2
+drummers = 0
+rank_and_file = 15
 names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Musician", Rifleman = "Private" }
 staff_names = { PlatoonLeader = "Capt. (wing)" }

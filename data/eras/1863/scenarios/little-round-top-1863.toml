@@ -21,8 +21,8 @@
 # left out. The 83rd Pennsylvania on the right is left out: the 47th Alabama's companies on the
 # left only meet the 20th's right.
 #
-# Scale: full strength (342 of the 20th Maine in the nine companies of the line, ~575
-# Alabamians). The fight lasted about an hour and a half: limit 5400 s.
+# Scale: half (scenario convention, as Maida; P9 cost): 171 of the 20th Maine's 342 in the nine
+# companies of the line, 286 of ~575 Alabamians, every company at half strength and half front. The fight lasted about an hour and a half: limit 5400 s.
 name = "little-round-top-1863"
 order = 140
 status = "wip"
@@ -56,35 +56,38 @@ label = "Col. Chamberlain"
 side = "union"
 name = "20th Maine"
 echelon = "company"
-at = [236, 314]
+at = [242, 309]
 facing = "south"
 order = { task = "defend" }
 
 [[force.man]]
 role = "PlatoonLeader"
 weapon = "Springfield M1861"
-at = [236, 314]
+at = [242, 309]
 
 [[force]]
 label = "20th Maine right wing"
+quality = { hold_mrad = 2.5, training_months = 10, proficiency = 0.6, cohesion = 0.7 }
 formed = "maine20_right"
 under = "Col. Chamberlain"
-at = [216, 300]
+at = [230, 300]
 facing = "south"
 order = { task = "defend" }
 
 [[force]]
 label = "20th Maine left wing"
+quality = { hold_mrad = 2.5, training_months = 10, proficiency = 0.6, cohesion = 0.7 }
 formed = "maine20_left"
 under = "Col. Chamberlain"
-at = [258, 320]
+at = [255, 311]
 facing = -30
 order = { task = "defend" }
 
 [[force]]
 label = "47th Alabama"
+quality = { hold_mrad = 2.5, training_months = 10, proficiency = 0.6, cohesion = 0.7 }
 formed = "alabama47"
-at = [195, 145]
+at = [222, 150]
 facing = "north"
 order = { task = "assault", to_y = 330 }
 
@@ -93,30 +96,32 @@ label = "Col. Oates"
 side = "confederate"
 name = "15th Alabama"
 echelon = "company"
-at = [300, 120]
+at = [290, 125]
 facing = "north"
-order = { task = "defend" }
+order = { task = "assault", obj = [240, 305] }
 
 [[force.man]]
 role = "PlatoonLeader"
 weapon = "Enfield P1853"
-at = [300, 120]
+at = [290, 125]
 
 [[force]]
 label = "15th Alabama left wing"
+quality = { hold_mrad = 2.5, training_months = 10, proficiency = 0.6, cohesion = 0.7 }
 formed = "alabama15_left"
 under = "Col. Oates"
-at = [262, 135]
+at = [254, 140]
 facing = "north"
 order = { task = "assault", to_y = 330 }
 
 [[force]]
 label = "15th Alabama right wing"
+quality = { hold_mrad = 2.5, training_months = 10, proficiency = 0.6, cohesion = 0.7 }
 formed = "alabama15_right"
 under = "Col. Oates"
-at = [400, 225]
+at = [384, 236]
 facing = 150
-order = { task = "assault", obj = [150, 380] }
+order = { task = "assault", obj = [150, 371] }
 
 [outcome]
 kind = "attack"

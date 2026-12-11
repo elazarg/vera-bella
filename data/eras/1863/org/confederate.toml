@@ -9,7 +9,7 @@ doctrine = "confederate"
 # the ~22 men sent for water who never came back and the stragglers of a 25-mile march: ~450 at
 # the spur (Oates 1905 says fewer; Desjardin 1995; memory, grade D). Ten companies of 44 (a
 # captain and two lieutenants, four sergeants, one musician, 36 corporals and privates, an
-# estimate), in two wings: the left wing against the 20th Maine's right and centre, the right wing
+# estimate), modelled at half scale as 22 (two officers, two sergeants, 18 rank and file), in two wings: the left wing against the 20th Maine's right and centre, the right wing
 # extended beyond its left (Oates's move by the right flank, done before the scenario starts).
 [formed.alabama15_left]
 army = "confederate"
@@ -19,10 +19,10 @@ weapon = "Enfield P1853"
 spare = 59
 staff = ["PlatoonLeader"]
 companies = ["Co. A", "Co. B", "Co. C", "Co. D", "Co. E"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
-sergeants = 4
-drummers = 1
-rank_and_file = 36
+officers = ["PlatoonLeader", "PlatoonSergeant"]
+sergeants = 2
+drummers = 0
+rank_and_file = 18
 names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Musician", Rifleman = "Private" }
 staff_names = { PlatoonLeader = "Lt-Col" }
 
@@ -34,10 +34,10 @@ weapon = "Enfield P1853"
 spare = 59
 staff = ["PlatoonLeader"]
 companies = ["Co. F", "Co. G", "Co. H", "Co. I", "Co. K"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
-sergeants = 4
-drummers = 1
-rank_and_file = 36
+officers = ["PlatoonLeader", "PlatoonSergeant"]
+sergeants = 2
+drummers = 0
+rank_and_file = 18
 names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Musician", Rifleman = "Private" }
 staff_names = { PlatoonLeader = "Major" }
 
@@ -52,9 +52,9 @@ weapon = "Enfield P1853"
 spare = 59
 staff = ["PlatoonLeader"]
 companies = ["Co. A", "Co. B", "Co. C"]
-officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
-sergeants = 4
-drummers = 1
-rank_and_file = 37
+officers = ["PlatoonLeader", "PlatoonSergeant"]
+sergeants = 2
+drummers = 0
+rank_and_file = 18
 names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Musician", Rifleman = "Private" }
 staff_names = { PlatoonLeader = "Lt-Col" }
