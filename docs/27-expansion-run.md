@@ -747,3 +747,34 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   d46c2e68 (its wall files on that base): the three hashes are identical (total
   `5260e6953ae7a6c92c5add15796ea6fb` both). The wall-routing change does not touch a battle
   without walls nobody can climb, as W1 expected.
+- **22:14, T1 done in 2 h 10** (`94424fa`, `6547058`, `e3f9b26`; docs/38 §12). A band can
+  say how it was used: `role = "held_out"` (set blind from a source) or `"fitted"`;
+  `rb validate` and `tools/panel` print the split. Seven general metrics that take their
+  arguments from the band (`side_count`, `vehicle_kill_range_q`,
+  `first_vehicle_kill_range_m`, `first_vehicle_hit_range_m`, `vehicle_gun_rounds`,
+  `side_crew_hit_per_vehicle_lost`, `hit_range_q`), and 19 held-out bands committed before
+  any run. **The first honest score: of the 11 held-out bands run, 3 are met** (1944 2 of 5,
+  1973 0 of 1, 1863 1 of 3, 1991 0 of 2), where the fitted bands on the same runs meet 8 of
+  11. The misses, each a known gap: anti-tank weapons do not hold their fire for a close
+  shot (La Fière: first strike at 181 m, band 25-60); the tank duel happens at the wrong
+  range (Kommerscheidt 48 m for 183-274; the Valley's nearest kill 586 m for 0-46); attacks
+  do not stop (Lanzerath: 9.25 defenders lost for 0-1; Little Round Top: 222 Alabamians
+  killed and wounded for 96-150, and 0.40 killed per man hit for 0.24); 73 Easting opens at
+  2,520 m (1,000-2,000) and the Iraqis fire 208 rounds (2-15). 85 older bands are still
+  unstated. Simulation unchanged (fingerprint identical 6 of 6). Could not measure, and
+  where each would be recorded: docs/38 §12.5 (knock-out times, rounds by type, strikes per
+  knock-out, the range and number of charges, word reaching a commander, guns destroyed).
+  Forwarded to N1, I4, O1 and P2.
+- **22:16, the queue**: one local fingerprint (R1's, all scenarios against a reference
+  binary) carried a memory estimate of 6.3 GB while using 0.7 GB and held every local build
+  and test for 50 minutes (36 jobs waiting, some for 70 minutes). The coordinator set the
+  running job's estimate to 3.5 GB and restarted the daemon (it adopts running jobs); the
+  local queue moved at once. The estimate comes from the history of the heaviest scenario
+  of a multi-scenario job: the estimator should take the per-child figure times the number
+  of children run at once (open; `tools/rbq`).
+- **Started 22:22: T2** measures, second pass: general metrics that read events (time of
+  the n-th event, counts and rates by class, distance at an event, state at a time) so that
+  the 29 bands the three new encounters left as comments can be written as TOML; the
+  fields `Stats` lacks, cut from the fingerprint digest; roles for the 85 unstated bands
+  from the commit history; the panel's report by mechanism. Twelve agents in flight: A3,
+  D2, E8, E9, E10, I4, N1, O1, P2, R1, T2, V4.
