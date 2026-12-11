@@ -235,8 +235,8 @@ scenario = "drill-cavalry-square"
 label = "drill-cavalry-square: the square breaks (share of runs)"
 lo = 0.0
 hi = 0.2
-source = "formed squares were rarely broken by horse alone (Waterloo: none of the allied squares; Garcia Hernandez the famous exception, a falling horse; docs/22 §1)"
-grade = "C"
+source = "Oman, History of the Peninsular War V (1914) pp. 477-478: squares charged home mostly held; Garcia Hernandez broken by a falling horse; Quatre Bras: the 42nd's square penetrated and held (Siborne 3rd ed. p. 79; McEween, Waterloo Letters pp. 376-377)"
+grade = "B"
 
 [[band]]
 metric = "ridden_down_share"
@@ -253,8 +253,8 @@ scenario = "drill-cavalry-square"
 label = "drill-cavalry-square: horses killed by fire per horseman"
 lo = 0.02
 hi = 0.4
-source = "the faces' fire at close range brought down horses (Garcia Hernandez: 67 horses killed; Waterloo returns: horses killed about equal to men); estimate"
-grade = "D"
+source = "Beamish, History of the KGL II p. 85: Garcia Hernandez 67 horses killed, 46 wounded, of ~770 present (Oman V p. 481): 0.09 killed, against squares two of which broke; fire at 80 and 20 yd (Oman V p. 477). Waterloo returns not checked"
+grade = "C"
 
 # drill-cavalry-line: the same battalion, the horse hidden until ~80 m.
 [[band]]
@@ -272,8 +272,8 @@ scenario = "drill-cavalry-line"
 label = "drill-cavalry-line: battalion killed and wounded, share"
 lo = 0.05
 hi = 0.6
-source = "Albuera, Colborne's brigade caught in line by lancers: ~60 % lost (Oman, History of the Peninsular War IV); the 69th at Quatre Bras ~28 % for the day (Siborne returns); estimate"
-grade = "D"
+source = "Oman, History of the Peninsular War IV (1911), Albuera appendix: the Buffs 464 K+W of 755 (0.61), 179 missing; Colborne's three broken battalions 779 K+W of 1,648 (0.47); the 69th at Quatre Bras 152 of 516-533 (0.28-0.29; Siborne 3rd ed. p. 555)"
+grade = "B"
 
 # Quatre Bras: the 42nd held (C).
 [[band]]
@@ -291,8 +291,8 @@ scenario = "quatre-bras-1815"
 label = "quatre-bras-1815: 42nd killed and wounded, share"
 lo = 0.03
 hi = 0.4
-source = "the 42nd lost 288 of 589 over the whole day (Siborne returns), much of it to the lancers' first onset and the cuirassiers later; estimate"
-grade = "C"
+source = "Siborne 3rd ed. (1848) App. XXIII p. 555: 42nd 288 killed and wounded for the whole day (0.49 of 589, 0.55 of App. VI's 526); no source splits the lancers' onset from the later artillery, skirmishers and cuirassiers (pp. 80-84); the slice's share is an estimate"
+grade = "D"
 
 [[band]]
 metric = "colour_taken"
@@ -328,5 +328,5 @@ scenario = "quatre-bras-1815-69th"
 label = "quatre-bras-1815-69th: 69th killed and wounded, share"
 lo = 0.05
 hi = 0.5
-source = "the 69th lost 150 of 533 at Quatre Bras (1+37 killed, 3+109 wounded; Siborne returns), most in this charge; estimate"
-grade = "C"
+source = "Siborne, History of the War in France and Belgium in 1815 (3rd ed. 1848) App. XXIII p. 555: 2/69th killed 1 officer, 4 serjeants, 33 rank and file; wounded 4 officers, 6 serjeants, 1 drummer, 103 rank and file: 152, none missing (the 4th ed. omits the return). Of 533 (scenario; App. VI gives 516 'Men'): 0.28-0.29 for the day; the share in the charge not given"
+grade = "B"

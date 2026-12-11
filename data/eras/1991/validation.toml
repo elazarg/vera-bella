@@ -16,9 +16,9 @@ scenario = "eagle-troop-73-easting"
 metric = "attacker_vehicles_lost"
 label = "73 Easting: US vehicles knocked out"
 lo = 0
-hi = 2
-source = "no Eagle Troop vehicle lost ([WP] Battle of 73 Easting; Strategy Bridge 2016, citing McMaster: B); Biddle 1996: 2 US vehicles lost in the Janus base case (B)"
-grade = "B"
+hi = 1
+source = "McMaster, Battle of 73 Easting (Eagle Troop narrative, Donovan Research Library) pdf p. 23: Eagle reported no casualties; IDA P-2770 (Janus replication) App. A: the three troops lost two Bradleys (one to friendly fire), no tank"
+grade = "A"
 
 # Iraqi vehicles destroyed by Eagle Troop: 28 tanks and 16 APCs ([WP], C) to ~50 T-72s and 25
 # APCs (McMaster as quoted, B) or 37 T-72s and 32 others (Airspacehistorian 2015, C); of the
@@ -39,5 +39,5 @@ metric = "attacker_wins"
 label = "73 Easting: the troop goes through the position"
 lo = 0.75
 hi = 1.0
-source = "every account: the troop through the Iraqi position to 74 Easting in ~23 minutes (Krause 1991; McMaster; [WP]); a margin of one seed in four"
-grade = "B"
+source = "McMaster pdf p. 23: through four kilometres of defended ground in 23 minutes, halted at 16:40 just short of the 74 Easting"
+grade = "A"
