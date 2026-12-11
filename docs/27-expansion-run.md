@@ -557,3 +557,11 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   marked held-out; the panel to count held-out and fitted bands apart; no behaviour changed.
   Ten agents in flight: A3, D1, G3, I3, N1, P2, R1, S1, T1, W1. The queue: about 100 jobs
   waiting on one 16-cpu pool, waits to 70 minutes: the limit on the run tonight.
+- **20:12, B2's quotations spot-checked** (coordinator, three of the ones the gunnery
+  correction rests on, each read in the archive.org full text of the DTIC copy): HEL TM 11-76
+  p. 48 "the RMS errors for each group are near the generally accepted value of 21 percent
+  of range" and p. 53 "The RMS error is 7.4 percent of range" (a 2-to-1 target; 6.3 for the
+  M60): found verbatim; TRADOC Bulletin 8 p. 3, the Second World War medium tank's 13 rounds
+  for an even chance at 1,500 m: found verbatim; Freedman (AMRL Project 6-1) "The mean error
+  for all 4472 estimates was 26.6%": found, median 20 % (the report is dated 1945, authority
+  1942; docs/42 says c. 1943). Three of three as quoted.
