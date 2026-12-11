@@ -76,16 +76,31 @@ def own_facts(era):
     return armies, units, formed, roles, weapons
 
 
+def apply_base(pack, own, base):
+    """A pack's lists over its base's effective lists, its [take] and [drop] applied (docs/06 §3.10)."""
+    _, units, formed, roles, weapons = own
+    _, bu, bf, br, bw = base
+    take, drop = pack.get("take", {}), pack.get("drop", {})
+    def pick(kind, base_names, local_names):
+        if kind in take:
+            return [n for n in take[kind] if n in base_names or n in local_names] + [n for n in local_names if n not in take[kind]]
+        keep = [n for n in base_names if n not in drop.get(kind, [])]
+        return keep + [n for n in local_names if n not in keep]
+    weapons = pick("weapon", bw, weapons)
+    roles = pick("role", br, roles)
+    names = pick("unit", [u[0] for u in bu], [u[0] for u in units])
+    units = [next(x for x in units + bu if x[0] == n) for n in names]
+    names = pick("formed", [f[0] for f in bf], [f[0] for f in formed])
+    formed = [next(x for x in formed + bf if x[0] == n) for n in names]
+    return units, formed, roles, weapons
+
+
 def own_facts_chain(era):
-    """own_facts of a pack and, for what it does not state, of its base chain (take/drop not applied below the first base)."""
+    """The effective tables of a pack: its own over its base chain's, take and drop applied at every level."""
     armies, units, formed, roles, weapons = own_facts(era)
     pack = load(os.path.join(era, "pack.toml"))
     if pack.get("base"):
-        _, bu, bf, br, bw = own_facts_chain(base_dir(era, pack["base"]))
-        units += [u for u in bu if u[0] not in [x[0] for x in units]]
-        formed += [f for f in bf if f[0] not in [x[0] for x in formed]]
-        roles += [r for r in br if r not in roles]
-        weapons += [w for w in bw if w not in weapons]
+        units, formed, roles, weapons = apply_base(pack, (armies, units, formed, roles, weapons), own_facts_chain(base_dir(era, pack["base"])))
     return armies, units, formed, roles, weapons
 
 
@@ -94,23 +109,9 @@ def pack_facts(era):
     sides = pack.get("sides") or []
     if len(sides) < 2:
         sys.exit(f"new-scenario: {era}/pack.toml: `sides` lists fewer than two armies")
-    armies, units, formed, roles, weapons = own_facts(era)
-    # a pack on a base takes the base's tables it does not state, take and drop applied
-    # (armies never: a pack fields its own; docs/06 §3.10)
-    if pack.get("base"):
-        _, bu, bf, br, bw = own_facts_chain(base_dir(era, pack["base"]))
-        take, drop = pack.get("take", {}), pack.get("drop", {})
-        def pick(kind, base_names, local_names):
-            if kind in take:
-                return [n for n in take[kind]] + [n for n in local_names if n not in take[kind]]
-            keep = [n for n in base_names if n not in drop.get(kind, [])]
-            return keep + [n for n in local_names if n not in keep]
-        weapons = pick("weapon", bw, weapons)
-        roles = pick("role", br, roles)
-        names = pick("unit", [u[0] for u in bu], [u[0] for u in units])
-        units = [next(x for x in units + bu if x[0] == n) for n in names]
-        names = pick("formed", [f[0] for f in bf], [f[0] for f in formed])
-        formed = [next(x for x in formed + bf if x[0] == n) for n in names]
+    # a pack on a base takes the base's tables it does not state, take and drop applied at every
+    # level (armies never: a pack fields its own; docs/06 §3.10)
+    armies, units, formed, roles, weapons = own_facts_chain(era)
     orders = []
     for p in glob.glob(os.path.join(era, "scenarios", "*.toml")):
         m = re.search(r"(?m)^order\s*=\s*(\d+)", open(p, encoding="utf-8").read())
