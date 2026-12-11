@@ -10,7 +10,12 @@ measured before and after on every battle with `panel diff`.
   tools/panel show FILE.json [--all]       print the matrix of a saved panel (--all: every band)
   tools/panel diff A.json B.json [--all]   what moved from A to B (values, band status, rates;
                                            a band whose range was edited is marked BAND)
-  tools/panel rescore FILE.json [--out N]  a saved panel's values against the band ranges as they stand now
+  tools/panel rescore FILE.json [--out N]  a saved panel's values against the band ranges (and roles) as they stand now
+
+Roles (docs/38 §12): "bands met" is also split by each band's `role` in validation.toml:
+held-out (set blind from a source; nothing tuned against it), fitted (a parameter was chosen with
+its value in view), unstated (no role key). validate prints the role after a band's status; a
+panel saved before roles existed shows every band unstated until it is rescored.
 
 SOURCE, passed to tools/rbq: --rev REV (resolved to a commit at the start, so every job runs the
 same code while others commit; default HEAD) | --with FILE... (HEAD plus your files).
@@ -50,7 +55,10 @@ RBQ_HOME = os.path.expanduser(os.environ.get("RBQ_HOME", "~/.cache/rbq"))
 PACKS = ["1944", "1916", "napoleonic", "1863", "1973"]
 DEFAULT_RUN_S = 60.0
 
-BAND = re.compile(r"^  (.+?)\s+(\S+)   band\s+(\S+)–(\S+)\s+(ok|MISS)\s+\[(.*)\]\s*$")
+BAND = re.compile(r"^  (.+?)\s+(\S+)   band\s+(\S+)–(\S+)\s+(ok|MISS)\s+(?:(held-out|fitted)\s+)?\[(.*)\]\s*$")
+# A band's `role` (validation.toml, docs/38 §12): held_out (set blind from a source, nothing tuned
+# against it), fitted (a parameter was chosen with its value in view), absent (not stated).
+ROLES = (("held_out", "held-out"), ("fitted", "fitted"), (None, "unstated"))
 SUMMARY = re.compile(r"^  (\S+)\s+attacker success\s+(\S+)%\s+attacker incap\s+(\S+)\s+defender incap\s+(\S+)\s+ratio\s+(\S+)\s+hits<183m\s+(\S+) \((\d+) hits\)\s+rounds/hit\s+(\S+)\s*$")
 HEADER = re.compile(r"^== validation over (\d+) .*× (\d+) runs")
 
@@ -95,7 +103,7 @@ def parse_validate(text):
         m = BAND.match(line)
         if m:
             b = {"label": m.group(1).strip(), "value": jnum(num(m.group(2))), "lo": num(m.group(3)), "hi": num(m.group(4)),
-                 "ok": m.group(5) == "ok", "source": m.group(6)}
+                 "ok": m.group(5) == "ok", "role": m.group(6).replace("-", "_") if m.group(6) else None, "source": m.group(7)}
             (cur["bands"] if cur else out["pack_wide"]).append(b)
     return out
 
@@ -388,7 +396,20 @@ def show(res, every=False):
         ok = sum(b["ok"] for b in bs)
         tot_ok, tot = tot_ok + ok, tot + len(bs)
         print(f"  {p:<10} {'(pack-wide bands)':<26} {'':>4} {ok:>2}/{len(bs):<3}  " + "; ".join(f"{b['label'][:40]} {fmt(b['value'], 0)} [{b['lo']:g}-{b['hi']:g}]" for b in bs if not b["ok"]))
-    print(f"  bands met: {tot_ok} of {tot}")
+    print(f"  bands met: {tot_ok} of {tot}   ({split(all_bands(res))})")
+
+
+def all_bands(res):
+    return [b for s in res["scenarios"] for b in s["bands"]] + [b for bs in (res.get("pack_wide") or {}).values() for b in bs]
+
+
+def split(bands):
+    """'held-out a of b, fitted c of d, unstated e of f' (a band without a role is unstated)."""
+    out = []
+    for key, name in ROLES:
+        bs = [b for b in bands if b.get("role") == key]
+        out.append(f"{name} {sum(b['ok'] for b in bs)} of {len(bs)}")
+    return ", ".join(out)
 
 
 def short(label, scenario):
@@ -465,6 +486,11 @@ def cmd_diff(argv):
             print(f"  {k[0]:<10} {k[1]:<26} bands {ok_a}/{len(a['bands'])} -> {ok_b}/{len(b['bands'])}{runs}")
             print("\n".join(lines))
     print(f"  {moved} band values moved, {flips} band status changes" + (f", {band_flips} of them from an edited band range" if band_flips else ""))
+    ba, bb_ = all_bands(A), all_bands(B)
+    print(f"  bands met: A {sum(b['ok'] for b in ba)} of {len(ba)} -> B {sum(b['ok'] for b in bb_)} of {len(bb_)}")
+    for key, name in ROLES:
+        xa, xb = [b for b in ba if b.get("role") == key], [b for b in bb_ if b.get("role") == key]
+        print(f"    {name:<9} A {sum(b['ok'] for b in xa)} of {len(xa)} -> B {sum(b['ok'] for b in xb)} of {len(xb)}")
 
 
 def cmd_rescore(argv):
@@ -477,17 +503,20 @@ def cmd_rescore(argv):
     if len(files) != 1:
         die("panel rescore FILE.json [--out NEW.json]")
     P = json.load(open(files[0]))
-    now = {}
+    now, roles = {}, {}
     for f in sorted(glob.glob(os.path.join(REPO, "data/eras/*/*.toml"))):  # validation.toml and e.g. cavalry.toml
         for b in tomllib.load(open(f, "rb")).get("band", []):
             if not isinstance(b, dict) or "label" not in b or "lo" not in b:
                 continue
             now[(b.get("scenario"), b["label"])] = (float(b["lo"]), float(b["hi"]))
+            roles[(b.get("scenario"), b["label"])] = b.get("role")
     changed = 0
     groups = [(s["scenario"], s["bands"]) for s in P["scenarios"]] + [(None, bs) for bs in (P.get("pack_wide") or {}).values()]
     for name, bs in groups:
         for b in bs:
             r = now.get((name, b["label"]))  # labels repeat across scenarios
+            if r is not None:
+                b["role"] = roles.get((name, b["label"]))
             name = name or "(pack-wide)"
             if r is None:
                 print(f"  {name:<26} {b['label'][:60]:<60} no band of this label now: kept")
@@ -501,7 +530,7 @@ def cmd_rescore(argv):
             changed += 1
     tot = sum(len(bs) for _, bs in groups)
     okn = sum(b["ok"] for _, bs in groups for b in bs)
-    print(f"  {changed} band ranges differ; under the present ranges: {okn} of {tot} bands met")
+    print(f"  {changed} band ranges differ; under the present ranges: {okn} of {tot} bands met   ({split([b for _, bs in groups for b in bs])}; roles as the files state them now)")
     if out:
         P["rescored"] = "values of this file against the band ranges of the working tree at rescoring"
         json.dump(P, open(out, "w"), indent=1)

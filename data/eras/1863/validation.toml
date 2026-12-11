@@ -13,6 +13,7 @@ lo = 0.0
 hi = 0.25
 source = "OR I/27/1 p. 624 (Chamberlain): driven from its position locally and recovered it ('Forced from our position, we desperately recovered it'); Rice pp. 616-619: 'repulsed the enemy at every point'. A single case: the band allows the occasional loss"
 grade = "A"
+role = "fitted"  # fitted: FALLBACK_ON/OFF tuned on its fitting seeds against these bands (docs/25 §6; docs/28 N3)
 
 [[band]]
 metric = "defender_kw_share"
@@ -22,6 +23,7 @@ lo = 0.18
 hi = 0.42
 source = "OR I/27/1 p. 626 (Chamberlain): 386 all told, 358 guns; loss 136, 30 killed; return p. 179 (1-3 July): 29 killed, 91 wounded, 5 missing: K+W 120/386 = 0.31, 136/386 = 0.35"
 grade = "A"
+role = "fitted"  # fitted: FALLBACK_ON/OFF tuned on its fitting seeds against these bands (docs/25 §6; docs/28 N3)
 
 [[band]]
 metric = "attacker_kwc_share"
@@ -31,6 +33,7 @@ lo = 0.20
 hi = 0.50
 source = "Oates's report, OR I/27/2 p. 393: 15th Alabama killed 17, wounded 54, missing 90, total 161, of 'less than four hundred' to 'about five hundred' (Oates 1905): 0.32-0.40; 47th, seven companies, 154 men, ~25-34 lost (Oates 1905) or 'about one-third' K+W (Campbell, p. 395); together ~0.29-0.36"
 grade = "A"
+role = "fitted"  # fitted: FALLBACK_ON/OFF tuned on its fitting seeds against these bands (docs/25 §6; docs/28 N3)
 
 [[band]]
 metric = "attacker_prisoner_share"
@@ -40,6 +43,7 @@ lo = 0.05
 hi = 0.30
 source = "Oates 1905: 84 of the 15th captured unwounded (muster rolls); report's 90 missing include wounded left; of ~550-650 in the fight: 0.13-0.18. Chamberlain (OR I/27/1 p. 625) claims 400, Barnes 368, from several regiments including Texans and the wounded"
 grade = "A"
+role = "fitted"  # fitted: FALLBACK_ON/OFF tuned on its fitting seeds against these bands (docs/25 §6; docs/28 N3)
 
 [[band]]
 metric = "defender_rounds_per_man"
@@ -49,6 +53,7 @@ lo = 30.0
 hi = 65.0
 source = "OR I/27/1 p. 624 (Chamberlain): ammunition gathered 'from the cartridge-boxes of disabled friend or foe', then 'soon exhausted ... firing their last shot'; Barnes: 'even this resource soon failed them'. The load carried is not in the reports ('sixty rounds' and 'utterly exhausted' are not in the OR text): range unsourced (D)"
 grade = "D"
+role = "fitted"  # fitted: FALLBACK_ON/OFF tuned on its fitting seeds against these bands (docs/25 §6; docs/28 N3)
 
 [[band]]
 metric = "defender_charge_share"
@@ -58,6 +63,7 @@ lo = 0.5
 hi = 1.0
 source = "it charged once, on the colonel's decision; plausibility asks that the decision come in most runs, not all"
 grade = "D"
+role = "fitted"  # fitted: FALLBACK_ON/OFF tuned on its fitting seeds against these bands (docs/25 §6; docs/28 N3)
 
 # Little Round Top on the real ground (G2, docs/34 §2): the same bands, copied for the same forces
 # on the USGS ground (the sources do not change with the description of the ground).
@@ -115,3 +121,75 @@ lo = 0.5
 hi = 1.0
 source = "it charged once, on the colonel's decision; plausibility asks that the decision come in most runs, not all"
 grade = "D"
+
+# Held-out measures (agent T1, docs/38 §12): quantities of the primary texts (docs/38 §7) no band
+# read, set blind from the quotations before any run of the measure (`role = "held_out"`).
+[[band]]
+metric = "side_count"
+side = "attacker"
+what = "killed"
+scenario = "little-round-top-1863"
+label = "Alabamians killed (mean)"
+lo = 21.0
+hi = 50.0
+source = "Oates's report, OR I/27/2 p. 393: the 15th 'Killed, 17'; Oates 1905: of the 47th 'Only four or five of these were killed' (21-22); Chamberlain, OR I/27/1 p. 625: '50 of the enemy's dead' buried in front of the 20th Maine (docs/38 §7)"
+grade = "B"
+role = "held_out"
+
+[[band]]
+metric = "side_count"
+side = "attacker"
+what = "kw"
+scenario = "little-round-top-1863"
+label = "Alabamians killed and wounded (mean)"
+lo = 96.0
+hi = 150.0
+source = "Oates's report p. 393: the 15th killed 17, wounded 54; Oates 1905: the 47th 4-5 killed, 'about twenty wounded' (~96); Chamberlain p. 625: 'One hundred and fifty ... killed and wounded' in front of the regiment (docs/38 §7)"
+grade = "B"
+role = "held_out"
+
+[[band]]
+metric = "hit_range_q"
+q = 0.5
+scenario = "little-round-top-1863"
+label = "median range of hits on men, m (both sides)"
+lo = 0.0
+hi = 38.0
+source = "Chamberlain p. 624: fire 'within a dozen yards'; Barnes: 'within 10 paces'; Rice: 'within a few yards'; Oates 1905 first saw the Union line 'within forty or fifty steps' (30-38 m): the top is the opening distance (docs/38 §7)"
+grade = "A"
+role = "held_out"
+
+[[band]]
+metric = "side_count"
+side = "attacker"
+what = "killed"
+scenario = "little-round-top-1863-real"
+label = "Alabamians killed (mean)"
+lo = 21.0
+hi = 50.0
+source = "as little-round-top-1863: Oates's report p. 393 (15th killed 17), Oates 1905 (47th 4-5 killed), Chamberlain p. 625 (50 dead buried) (docs/38 §7)"
+grade = "B"
+role = "held_out"
+
+[[band]]
+metric = "side_count"
+side = "attacker"
+what = "kw"
+scenario = "little-round-top-1863-real"
+label = "Alabamians killed and wounded (mean)"
+lo = 96.0
+hi = 150.0
+source = "as little-round-top-1863: Oates's report p. 393 and Oates 1905 (~96), Chamberlain p. 625 (150 killed and wounded in front) (docs/38 §7)"
+grade = "B"
+role = "held_out"
+
+[[band]]
+metric = "hit_range_q"
+q = 0.5
+scenario = "little-round-top-1863-real"
+label = "median range of hits on men, m (both sides)"
+lo = 0.0
+hi = 38.0
+source = "as little-round-top-1863: 'within a dozen yards' (Chamberlain), 'within 10 paces' (Barnes), the line first seen 'within forty or fifty steps' (Oates 1905) (docs/38 §7)"
+grade = "A"
+role = "held_out"

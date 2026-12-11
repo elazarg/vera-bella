@@ -330,3 +330,44 @@ lo = 0.05
 hi = 0.5
 source = "Siborne, History of the War in France and Belgium in 1815 (3rd ed. 1848) App. XXIII p. 555: 2/69th killed 1 officer, 4 serjeants, 33 rank and file; wounded 4 officers, 6 serjeants, 1 drummer, 103 rank and file: 152, none missing (the 4th ed. omits the return). Of 533 (scenario; App. VI gives 516 'Men'): 0.28-0.29 for the day; the share in the charge not given"
 grade = "B"
+
+# Held-out measures (agent T1, docs/38 §12): the prisoners the returns give (docs/38 §11.1), set
+# blind from the texts before any run of the measure (`role = "held_out"`).
+[[band]]
+metric = "side_count"
+side = "defender"
+what = "surrendered"
+share = true
+scenario = "drill-cavalry-line"
+label = "drill-cavalry-line: battalion taken prisoner, share"
+lo = 0.0
+hi = 0.25
+source = "Oman, History of the Peninsular War IV (1911), Albuera appendix: the Buffs, caught in line by lancers, 179 missing of 755 (0.24); Colborne's three broken battalions 1,190 killed, wounded or captured of 1,568, 779 of them K+W (0.25 taken); the 69th at Quatre Bras none missing (Siborne 3rd ed. p. 555)"
+grade = "B"
+role = "held_out"
+
+[[band]]
+metric = "side_count"
+side = "defender"
+what = "surrendered"
+share = true
+scenario = "quatre-bras-1815"
+label = "quatre-bras-1815: 42nd taken prisoner, share"
+lo = 0.0
+hi = 0.01
+source = "Siborne 3rd ed. (1848) App. XXIII p. 555: the 42nd killed 45, wounded 243, 'none missing'; the lancers inside the square were 'bayoneted or taken prisoners' (p. 79). The top, 1 % (~5 men), only for a man the return may count as wounded"
+grade = "B"
+role = "held_out"
+
+[[band]]
+metric = "side_count"
+side = "defender"
+what = "surrendered"
+share = true
+scenario = "quatre-bras-1815-69th"
+label = "quatre-bras-1815-69th: 69th taken prisoner, share"
+lo = 0.0
+hi = 0.01
+source = "Siborne 3rd ed. (1848) App. XXIII p. 555: 2/69th killed 38, wounded 114, none missing, although the cuirassiers rode 'along and over the unfortunate men' and took a colour (pp. 93-94). The top, 1 % (~5 men), only for a man the return may count as wounded"
+grade = "B"
+role = "held_out"

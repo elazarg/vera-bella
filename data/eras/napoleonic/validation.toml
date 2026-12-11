@@ -14,6 +14,7 @@ lo = 0.60
 hi = 1.00
 source = "one historical case; Muir: well-handled lines usually won the firefight (docs/07 §7 N1)"
 grade = "C"
+role = "fitted"  # fitted: ROUT_ON, CO_DOWN_SHOCK, CO_PIN_K tuned to the Maida bands (docs/28 N1, N4, N5)
 
 [[band]]
 metric = "melee_share"
@@ -23,6 +24,7 @@ lo = 0.0
 hi = 0.20
 source = "Bunbury p. 245, Oman p. 57, Fortescue p. 347; Guthrie §23: no bayonet wounds at Maida"
 grade = "C"
+role = "fitted"  # fitted: ROUT_ON, CO_DOWN_SHOCK, CO_PIN_K tuned to the Maida bands (docs/28 N1, N4, N5)
 
 [[band]]
 metric = "volleys_before_break"
@@ -32,6 +34,7 @@ lo = 2.0
 hi = 4.0
 source = "three volleys in Oman p. 54 and Fortescue p. 347"
 grade = "C"
+role = "fitted"  # fitted: ROUT_ON, CO_DOWN_SHOCK, CO_PIN_K tuned to the Maida bands (docs/28 N1, N4, N5)
 
 [[band]]
 metric = "first_volley_m"
@@ -41,6 +44,7 @@ lo = 90.0
 hi = 150.0
 source = "Fortescue vol. V p. 347: 115 yd (105 m); Oman, Studies (1929) p. 54: 150 yd (137 m); the band spans both"
 grade = "B"
+role = "fitted"  # fitted: ROUT_ON, CO_DOWN_SHOCK, CO_PIN_K tuned to the Maida bands (docs/28 N1, N4, N5)
 
 [[band]]
 metric = "break_gap_m"
@@ -50,6 +54,7 @@ lo = 10.0
 hi = 35.0
 source = "20-30 yd (Oman, Fortescue); Reynier's 15 paces (Oman p. 54)"
 grade = "C"
+role = "fitted"  # fitted: ROUT_ON, CO_DOWN_SHOCK, CO_PIN_K tuned to the Maida bands (docs/28 N1, N4, N5)
 
 [[band]]
 metric = "defender_kw_share"
@@ -59,6 +64,7 @@ lo = 0.03
 hi = 0.15
 source = "51 of ~694 (7%), Oman p. 70 table"
 grade = "C"
+role = "fitted"  # fitted: ROUT_ON, CO_DOWN_SHOCK, CO_PIN_K tuned to the Maida bands (docs/28 N1, N4, N5)
 
 [[band]]
 metric = "attacker_kw_share"
@@ -68,6 +74,7 @@ lo = 0.15
 hi = 0.35
 source = "Oman, Studies (1929) p. 57: 427 killed or wounded of 1,810 (strength: table p. 71, not p. 72), counted at a muster a month later, pursuit included"
 grade = "B"
+role = "fitted"  # fitted: ROUT_ON, CO_DOWN_SHOCK, CO_PIN_K tuned to the Maida bands (docs/28 N1, N4, N5)
 
 [[band]]
 metric = "kw_loss_ratio"
@@ -77,6 +84,7 @@ lo = 4.0
 hi = 20.0
 source = "~427 : 51, ~8:1 (Oman pp. 62, 70, 72)"
 grade = "C"
+role = "fitted"  # fitted: ROUT_ON, CO_DOWN_SHOCK, CO_PIN_K tuned to the Maida bands (docs/28 N1, N4, N5)
 
 # Prisoners are counted separately and have no band yet: ~430 of 1,810 (24%) at Maida, taken in
 # a pursuit the scenario ends before (docs/07 §7 N1: "≈ 20-30% when a pursuit is modelled").

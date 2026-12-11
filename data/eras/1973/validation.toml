@@ -17,6 +17,7 @@ lo = 0.75
 hi = 1.0
 source = "Herzog, The War of Atonement (1975), pp. 112-113: the Syrians withdrew after the arrival of Ben-Hanan's force; Bar-Joseph, The 1973 Yom Kippur War, The Second Stage; held in most seeds, not every one (the margin was narrow)"
 grade = "C"
+role = "fitted"  # fitted: ap_min_p, range_err_sd, shelled_armour_m moved against these bands (docs/24 §5-6; docs/28 T1, G3, T6)
 
 # Kahalani's force on the ramps was "down to about fifteen tanks" at the crisis and the brigade
 # "was left with seven tanks" at the end (Herzog pp. 111, 113): about 8 lost from the force on
@@ -29,6 +30,7 @@ lo = 5
 hi = 15
 source = "Herzog (1975) pp. 111, 113: ~15 tanks under Kahalani at the crisis, 7 left at the end; Rabinovich, The Yom Kippur War (2004) pp. 296-301; mapped onto the slice's 28 Centurions (D)"
 grade = "D"
+role = "fitted"  # fitted: ap_min_p, range_err_sd, shelled_armour_m moved against these bands (docs/24 §5-6; docs/28 T1, G3, T6)
 
 # Ben-Hanan's force alone is credited with about 30 Syrian tanks; the valley held ~260 wrecks
 # after four days.
@@ -40,6 +42,7 @@ lo = 20
 hi = 45
 source = "Herzog (1975) p. 113: some 30 Syrian tanks destroyed by Ben-Hanan's force, ~260 tanks in the valley after the battle; Asher with Hammel, Duel for the Golan (1987) pp. 232-234; of the slice's 60 (D)"
 grade = "D"
+role = "fitted"  # fitted: ap_min_p, range_err_sd, shelled_armour_m moved against these bands (docs/24 §5-6; docs/28 T1, G3, T6)
 
 # The exchange: ~260 Syrian tanks in the valley against the 7th Brigade's losses over the four
 # days (60-80 Sho't Kal hit, many recovered and repaired): about 3-4 to 1; on the 9th, ~30+
@@ -52,6 +55,7 @@ lo = 2.0
 hi = 6.0
 source = "Herzog (1975) pp. 111-113 (the 9th: ~15 to 7 Israeli tanks, ~30 Syrian by Ben-Hanan alone); Rabinovich (2004) pp. 296-301; the battle of 6-9 Oct. ~260 Syrian tanks against 60-80 Israeli hit (Herzog p. 113, as commonly summarised); D"
 grade = "D"
+role = "fitted"  # fitted: ap_min_p, range_err_sd, shelled_armour_m moved against these bands (docs/24 §5-6; docs/28 T1, G3, T6)
 
 # The range of Israeli gun perforations is compared with the reported engagement distances.
 [[band]]
@@ -62,6 +66,21 @@ lo = 300
 hi = 915.0
 source = "Rabinovich, The Yom Kippur War (2004), the 9th: the Syrian tanks 50-1,000 yards off (46-914 m) when the Israelis opened fire; tanks hit at 40-50 yd; a median above 914 m would put half the kills beyond the furthest tank. Herzog p. 111 (250-500 yd from the ramps) not reached; the 1.8 km of p. 79 is 6 October"
 grade = "C"
+role = "fitted"  # fitted: ap_min_p, range_err_sd, shelled_armour_m moved against these bands (docs/24 §5-6; docs/28 T1, G3, T6)
+
+# Held-out measure (agent T1, docs/38 §12): the closest kills the source names (docs/38 §6, §8),
+# set blind from the quotation before any run of the measure (`role = "held_out"`).
+[[band]]
+metric = "vehicle_kill_range_q"
+side = "defender"
+q = 0.0
+scenario = "valley-of-tears"
+label = "Valley of Tears: nearest Israeli gun perforation range (m)"
+lo = 0.0
+hi = 46.0
+source = "Rabinovich, The Yom Kippur War (2004), the 9th: Ben-Hanan 'saw a T-55 heading towards him just fifty yards away'; a tank set ablaze 'just forty yards' off: the nearest kill at 50 yd (46 m) or less (docs/38 §6)"
+grade = "C"
+role = "held_out"
 
 # valley-of-tears-crisis (docs/34 §9, agent G3): the moment of the crisis on the ramps, 30 min
 # from ~10:15. The audited bands of `valley-of-tears` (docs/38 §6) under the new name, then the

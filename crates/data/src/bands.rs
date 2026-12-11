@@ -15,8 +15,26 @@ pub struct Band {
     pub grade: Grade,
     /// The scenario the band applies to; None for a band over all scenarios.
     pub scenario: Option<&'static str>,
+    /// How the band has been used (`role`, optional): `HeldOut`, set blind from a source with
+    /// nothing tuned against it; `Fitted`, a parameter was chosen with this band's value in view
+    /// (the ledger, docs/28, or the band's comment says so); `None`, not stated (docs/38 §12).
+    pub role: Option<Role>,
     /// The whole entry, for metric arguments.
     pub args: &'static Table,
+}
+
+/// How a band has been used (its `role`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role { HeldOut, Fitted }
+
+impl Role {
+    /// The key's value in validation.toml (`held_out`, `fitted`).
+    pub fn name(self) -> &'static str { match self { Role::HeldOut => "held_out", Role::Fitted => "fitted" } }
+    /// As `rb validate` prints it after the band's status (`held-out`, `fitted`).
+    pub fn tag(self) -> &'static str { match self { Role::HeldOut => "held-out", Role::Fitted => "fitted" } }
+    fn parse(s: &str, ctx: &str) -> Result<Role> {
+        match s { "held_out" => Ok(Role::HeldOut), "fitted" => Ok(Role::Fitted), _ => err(format!("{ctx}.role: {s:?} is not one of held_out, fitted")) }
+    }
 }
 
 impl Band {
@@ -45,6 +63,7 @@ pub fn bands(pack: &'static Pack) -> Result<Vec<Band>> {
             source: read::string(t, "source", &ctx)?,
             grade: read::grade(read::string(t, "grade", &ctx)?, &ctx)?,
             scenario: t.get("scenario").map(|_| read::string(t, "scenario", &ctx)).transpose()?,
+            role: t.get("role").map(|_| read::string(t, "role", &ctx).and_then(|r| Role::parse(r, &ctx))).transpose()?,
             args: t,
         })
     }).collect()
@@ -85,5 +104,16 @@ mod tests {
         let b = super::bands(p).unwrap();
         assert!(b.iter().any(|b| b.scenario == Some("brecourt")));
         assert_eq!(super::reference(p, "oro_ph").unwrap().0.len(), 8);
+    }
+
+    /// `role` is optional; absent it is None, and only `held_out` and `fitted` are accepted.
+    #[test]
+    fn band_role() {
+        let band = |extra: &str| format!("[[band]]\nmetric = \"attacker_wins\"\nscenario = \"hedgerow\"\nlabel = \"x\"\nlo = 0.0\nhi = 1.0\nsource = \"test\"\ngrade = \"T\"\n{extra}");
+        let pack = |v: String| -> &'static crate::Pack { Box::leak(Box::new(crate::Pack::from_files(&[("pack.toml", "id = \"t\"\ntitle = \"t\"\n"), ("validation.toml", Box::leak(v.into_boxed_str()))]).unwrap())) };
+        assert_eq!(super::bands(pack(band(""))).unwrap()[0].role, None);
+        assert_eq!(super::bands(pack(band("role = \"held_out\"\n"))).unwrap()[0].role, Some(super::Role::HeldOut));
+        assert_eq!(super::bands(pack(band("role = \"fitted\"\n"))).unwrap()[0].role, Some(super::Role::Fitted));
+        assert!(super::bands(pack(band("role = \"tuned\"\n"))).is_err());
     }
 }

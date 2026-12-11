@@ -12,13 +12,14 @@ use std::cell::RefCell;
 
 pub mod battle;
 pub mod cavalry;
+pub mod general;
 pub mod lethality;
 pub mod line;
 pub mod acw;
 pub mod ph;
 
 /// The metric modules, in report order.
-pub const MODULES: &[&[Metric]] = &[lethality::METRICS, ph::METRICS, battle::METRICS, line::METRICS, cavalry::METRICS, acw::METRICS];
+pub const MODULES: &[&[Metric]] = &[lethality::METRICS, ph::METRICS, battle::METRICS, line::METRICS, cavalry::METRICS, acw::METRICS, general::METRICS];
 
 /// The runs a metric reads.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -171,7 +172,9 @@ pub(crate) fn fail(msg: String) -> ! {
 
 fn band(b: &Band, st: &Stat, stats: bool) {
     let v = st.value();
-    println!("  {:<46} {:8.2}   band {:>6.2}–{:<6.2} {}  [{}]", b.label, v, b.lo, b.hi, if (b.lo..=b.hi).contains(&v) { "ok  " } else { "MISS" }, b.source);
+    // (a band's `role`, when stated, between the status and the source: `held-out`, `fitted`)
+    let role = b.role.map_or(String::new(), |r| format!("{}  ", r.tag()));
+    println!("  {:<46} {:8.2}   band {:>6.2}–{:<6.2} {}  {role}[{}]", b.label, v, b.lo, b.hi, if (b.lo..=b.hi).contains(&v) { "ok  " } else { "MISS" }, b.source);
     if stats { println!("{STAT_PREFIX}{:?} {:?} {v:?} {} | {}", b.lo, b.hi, st.line(), b.label); }
 }
 

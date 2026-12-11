@@ -41,3 +41,27 @@ lo = 0.75
 hi = 1.0
 source = "McMaster pdf p. 23: through four kilometres of defended ground in 23 minutes, halted at 16:40 just short of the 74 Easting"
 grade = "A"
+
+# Held-out measures (agent T1, docs/38 §12; docs/panel/bands-proposed-2.toml, docs/35 §9), set
+# blind from the quotations before any run of the measure (`role = "held_out"`).
+[[band]]
+metric = "first_vehicle_kill_range_m"
+side = "attacker"
+scenario = "eagle-troop-73-easting"
+label = "73 Easting: range of Eagle's first round through Iraqi armour, m (mean)"
+lo = 1000.0
+hi = 2000.0
+source = "McMaster pdf p. 16: at the crest, 16:18, 'the display under the gun sight showed 1420 meters' (the first kill of the main fight); eye 400-600 m and thermal 'as great as 1500 meters or more' (IDA P-2770 p. 10). The measure takes any US round (the 25 mm too), the text the tank's"
+grade = "A"
+role = "held_out"
+
+[[band]]
+metric = "vehicle_gun_rounds"
+side = "defender"
+scenario = "eagle-troop-73-easting"
+label = "73 Easting: Iraqi vehicle-gun rounds fired (T-72 125 mm and BMP-1 73 mm, mean)"
+lo = 2.0
+hi = 15.0
+source = "McMaster pdf pp. 17-18: 'Two T-72's fired on us but their rounds fell short'; 'Two more enemy tank rounds fell short'; one at Hovermale's Bradley; crews mostly out of their vehicles at first (Lute, IDA D-1110 pdf pp. 114-115). The measure counts the BMP-1's 73 mm with the tanks' rounds"
+grade = "A"
+role = "held_out"

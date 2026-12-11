@@ -475,6 +475,88 @@ hi = 6.0
 source = "Omaha Beachhead p. 62: 'Company C had taken only half-a-dozen casualties after leaving the sea wall' (the company, ~180); p. 61: Lambert killed at the wire, the first man through the gap shot down; a platoon's share ~1-2. The road/marsh split is the C/116th interview's, not the book's"
 grade = "B"
 
+# ---------------------------------------------------------------------------------------------
+# Held-out measures (agent T1, docs/38 §12): quantities the sources state that no band read
+# (docs/38 §8 and the sections it cites), each set blind from the quoted text before any run of
+# the measure; nothing has been tuned against them (`role = "held_out"`). A miss is a finding;
+# the ranges are not to be moved to the model.
+
+[[band]]
+metric = "first_vehicle_hit_range_m"
+side = "defender"
+scenario = "la-fiere"
+label = "la-fiere: range of the first US round to strike a tank, m (mean)"
+lo = 25.0
+hi = 60.0
+source = "Dolan to Gavin, 23 March 1959 (Cornelius Ryan papers, Ohio Univ., box 7 f. 52) letter pp. 4-6: the bazooka teams rose 'When the lead tank was about 40 or 50 yards away from the bridge'; 'The first tank received several direct hits' (docs/38 §3.7): 37-46 m from the bridge; 25-60 m because the teams' places at the bridge are not given"
+grade = "A"
+role = "held_out"
+
+[[band]]
+metric = "vehicle_kill_range_q"
+side = "defender"
+q = 0.5
+scenario = "kommerscheidt"
+label = "kommerscheidt: median range of US rounds through German armour, m"
+lo = 183.0
+hi = 274.0
+source = "MacDonald and Mathews, Three Battles (CMH 1952) p. 308: Fleig's Panther 'At a range of 200 to 300 yards' (183-274 m), the one range the text gives for the US kills of the afternoon (docs/38 §3.6); grade C for taking one duel as the median"
+grade = "C"
+role = "held_out"
+
+[[band]]
+metric = "vehicle_kill_range_q"
+side = "defender"
+q = 0.5
+scenario = "kommerscheidt-real"
+label = "kommerscheidt-real: median range of US rounds through German armour, m"
+lo = 183.0
+hi = 274.0
+source = "as kommerscheidt: Three Battles p. 308, Fleig's Panther 'At a range of 200 to 300 yards' (docs/38 §3.6)"
+grade = "C"
+role = "held_out"
+
+[[band]]
+metric = "prisoners_taken"
+scenario = "brecourt"
+label = "brecourt: Germans who gave themselves up (mean)"
+lo = 3.0
+hi = 12.0
+source = "12 prisoners for the whole action, Speirs' party at gun 4 included (docs/39; docs/38 §3.4, §11.2): 12 is the ceiling for Winters' group; the split between the parties is an estimate (the 3 of bands-proposed-2 for brecourt-real)"
+grade = "D"
+role = "held_out"
+
+[[band]]
+metric = "defender_incapacitated"
+scenario = "lanzerath"
+label = "lanzerath: US incapacitated in the frontal phase (mean)"
+lo = 0.0
+hi = 1.0
+source = "Della-Giustina, MIPB 1996: 'Only one soldier had been wounded' before the dusk flank move (which the scenario leaves out); every other loss came at the end (docs/38 §3.3)"
+grade = "C"
+role = "held_out"
+
+[[band]]
+metric = "defender_incapacitated"
+scenario = "lanzerath-real"
+label = "lanzerath-real: US incapacitated in the frontal phase (mean)"
+lo = 0.0
+hi = 1.0
+source = "as lanzerath: MIPB 1996, 'Only one soldier had been wounded' before the dusk flank move (docs/38 §3.3)"
+grade = "C"
+role = "held_out"
+
+[[band]]
+metric = "side_crew_hit_per_vehicle_lost"
+side = "attacker"
+scenario = "singling"
+label = "singling: US crewmen hit per US tank lost"
+lo = 1.5
+hi = 3.5
+source = "Small Unit Actions (1946) pp. 187, 201-202, 205, 206-207: crewmen hit in the five US tanks lost 3, 1, 4, 2, 2 = 12, 2.4 a tank (docs/38 §3.5); the US side alone, which the two-sided crew band mixes with the German"
+grade = "B"
+role = "held_out"
+
 # brecourt-real (docs/39 §8, agent G3): Brécourt laid out from the sources, on the real ground, run
 # 90 min (09:00-10:30). The four audited bands of `brecourt` (docs/38 §3.4) under the new name,
 # then the sourced quantities no band used (docs/38 §8). Frozen before the first run.
