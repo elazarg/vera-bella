@@ -15,8 +15,7 @@ tools/rbq run -q -- run --pack data/eras/1943-pacific --scenario jungle-patrol-n
 tools/rbq run -q -- friend-track --pack data/eras/1943-pacific --scenario jungle-patrol-day --seed 1 --every 30
 ```
 
-`rb friend-track` (`crates/harness/src/cmd/friend_track.rs`) needs its line in
-`crates/harness/src/main.rs`'s table (§8).
+`rb friend-track` (`crates/harness/src/cmd/friend_track.rs`) is in the command table (0cffc02).
 
 ## 1. The kind of action
 
@@ -254,8 +253,8 @@ any soldier anywhere perceives or does, and each names two other encounters that
 
 - Register the pack: `("1943-pacific", P1943_PACIFIC)` in `crates/harness/src/packs.rs` (the
   file list as in `~/.cache/rb-agents/E6/packs_block.py`) and `"1943-pacific"` in
-  `crates/data/src/lib.rs` `BUILTIN`; `&cmd::friend_track::CMD,` in `crates/harness/src/main.rs`.
-  Not committed here: each file holds other agents' uncommitted lines.
+  `crates/data/src/lib.rs` `BUILTIN`. Not committed here: packs.rs holds other agents'
+  uncommitted lines. (`rb friend-track` was registered by the coordinator, 0cffc02.)
 - Bands: none yet. The defining outcome (a patrol that keeps or loses touch, and contact by sound
   at night) is not reachable without §6.1 and §6.8; the scenarios stay `wip`.
 - With §6.1 and §6.8 built, rerun the day/dusk/night triple with `rb friend-track` (same seeds) as
