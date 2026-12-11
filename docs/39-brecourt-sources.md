@@ -376,7 +376,7 @@ First result: §8.3 (below), written after the runs.
 
 Run with `RB_WIP=1 rb run --pack <copy of data/eras/1944 at 8fd89b0 with the bands> --scenario
 brecourt-real --seed N --limit 5400 --log`, seeds 1-8, one log each (rbq jobs 4266-4273); the band
-figures below are the means over those eight runs as the run summary gives them (the queue did not reach the `validate` chunks in time; the run summaries are the same simulation). `brecourt` beside it from the panel baseline `docs/panel/baseline-223d1aa-no-napoleonic.json` (seeds 1-4; no rule or data change between 223d1aa and 8fd89b0 touches either file) and two logged runs at 8fd89b0 (seeds 1-2, rbq 4274-4275: held at 30 min; attacker broken at 18 min, 6 prisoners).
+figures below are the means over those eight runs as the run summary gives them (the queue did not reach the `validate` chunks in time; the run summaries are the same simulation). `brecourt` beside it from the panel baseline `docs/panel/baseline-223d1aa-no-napoleonic.json` (seeds 1-4; correction: 223d1aa is *later* than 8fd89b0, with rule changes between them (W1 walls, I2 no shot through a friendly vehicle), so this column is not the same code; §8.4 has both files and `brecourt` on one rev) and two logged runs at 8fd89b0 (seeds 1-2, rbq 4274-4275: held at 30 min; attacker broken at 18 min, 6 prisoners).
 
 | band | `brecourt-real` | `brecourt` | band | status (real) |
 |---|---|---|---|---|
@@ -458,4 +458,32 @@ their guns in the pits. Corrected in a scratch copy (generator `gen_brecourt2.py
 3 m either side of the barrel's line, at the trunnion and 2 m behind it, inside the bay; nothing
 else changed. The second result, on the same seeds:
 
-(queued at the time of writing; added below when the runs are back.)
+`validate --runs 8` (seeds 1-8) with all three files on one rev, d2099cc (rbq 4980-4982). That rev
+is later than 8fd89b0: W1's walls, I2's "no shot through a friendly vehicle" and A3's terminal
+ballistics against cover came between. The committed file is the corrected one (d1ae028).
+
+| band | first file (crews in the gun) | corrected file | `brecourt` | band |
+|---|---|---|---|---|
+| two or more guns destroyed | 0.00 miss | 0.00 miss | 0.00 miss | 0.5-1 |
+| US incapacitated (of 13) | 8.38 miss | 8.25 miss | 9.00 miss | 1-5 |
+| German incapacitated | 20.1 ok | 14.1 miss | 12.1 miss | 15-40 |
+| defender/attacker losses | 2.40 ok | 1.71 miss | 1.35 miss | 2-15 |
+| prisoners | 9.6 ok | 3.9 ok | (held-out band, not in HEAD) | 3-12 |
+| bands in range | 3 of 5 | 1 of 5 | 0 of 4 | |
+
+Two logged runs of the corrected file (seeds 1-2, rbq 4962-4963, at d1ae028):
+- Seed 1: the team is stopped at the entry. Germans 1 out, US 8 out.
+- Seed 2: gun 1 is blown, 9 prisoners. The US side breaks at 89 min.
+
+The crews' rounds no longer strike their own gun at 0 m. The strikes left come from men of gun 3
+firing along the line, with guns 2 and 3 in the way: cover, not an error.
+
+**What the correction shows.** With the crews standing in their guns, the guns hid half the
+crews' fire. That error, not the model, put the first result's German losses and prisoners in
+range. Once the crews stand beside their guns, the battery fights harder (German losses 20 to 14,
+prisoners 9.6 to 3.9), and the fight is the one §8.3 describes with fewer Germans down. The
+general mechanisms named in §8.3 stay the gap:
+1. the will to fight of gun crews and HQ men at close quarters;
+2. suppression from a base of fire into a hedge line at 150 m.
+
+No layout change was made for a result.

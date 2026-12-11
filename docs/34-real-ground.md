@@ -563,9 +563,22 @@ Run with `RB_WIP=1` on a copy of `data/eras/1973` at 8fd89b0 with the bands of ย
 | defender_kill_range_p10 (new) | 305, 323 m | not reported | 0-300 | miss (just) |
 
 Seeds 1-2 from the logged runs; `valley-of-tears` from the panel baseline
-`docs/panel/baseline-223d1aa-no-napoleonic.json` (seeds 1-4, no change to either file or the rules
-between 223d1aa and 8fd89b0). Seeds 3-8 were queued as `validate` chunks; their figures are added
-below if the queue reaches them.
+`docs/panel/baseline-223d1aa-no-napoleonic.json` (seeds 1-4; correction: 223d1aa is later than 8fd89b0,
+with rule changes between them; the 8-seed comparison on one rev is below). **Seeds 1-8 on one rev** (`validate --runs 8`, d1ae028, the bands as committed, B2's applied; rbq
+4957, 4958). d1ae028 is later than 8fd89b0, with A3's terminal ballistics and I2's rule against
+shooting through a friendly vehicle between them.
+
+| band | `valley-of-tears-crisis` | `valley-of-tears` | band |
+|---|---|---|---|
+| Israeli defence holds | 0.00 miss | 0.75 ok | 0.75-1 |
+| Israeli tanks knocked out | 14.6 ok (of 15) | 12.6 ok | 5-15 |
+| Syrian tanks knocked out | 11.1 miss | 29.1 ok | 20-45 |
+| exchange | 0.76 miss | 2.31 ok | 2-6 |
+| median Israeli perforation range | 522 m ok | 1,450 m miss | 100-915 (crisis); 300-915 (present) |
+| p10 Israeli perforation range | 323 m miss | - | 0-300 |
+| bands in range | 2 of 6 | 4 of 5 | |
+
+Every one of the 8 runs ends with the ridge lost (attacker success 100 %).
 
 **What happens.** Every run ends in 1-1.5 min, with the ridge lost: the end rule "Syrians within
 400 m of the ridge and no Israeli tank within 900 m of it" fires when the last of the 77th's 15
@@ -615,4 +628,4 @@ Syrians further back (as the present slice) is `valley-of-tears`.
 
 **Band audit B2 (docs/38 ยง11), applied with the bands' commit:** median perforation range 300-915 ->
 100-915 m; new source strings for the two tank-loss bands (ranges unchanged). No status changes
-(the median here is 380-480 m).
+(the median here is 380-480 m in the logged runs, 522 m over 8 seeds).
