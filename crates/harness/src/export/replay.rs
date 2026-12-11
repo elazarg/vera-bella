@@ -34,11 +34,13 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     // Downsample rasters ×2 for size.
     let (sx, sy) = ((t.nx + 1) / 2, (t.ny + 1) / 2);
     write!(s, "\"sx\":{sx},\"sy\":{sy},\"height\":[").unwrap();
-    for j in 0..sy { for i in 0..sx { let k = (j * 2).min(t.ny - 1) * t.nx + (i * 2).min(t.nx - 1); write!(s, "{:.1},", t.height_m[k]).unwrap(); } }
-    s.pop(); s.push_str("],\"veg\":[");
-    for j in 0..sy { for i in 0..sx { let k = (j * 2).min(t.ny - 1) * t.nx + (i * 2).min(t.nx - 1); write!(s, "{:.2},", t.veg_extinction[k] * (t.veg_height_m[k] > 0.0) as i32 as f32).unwrap(); } }
+    // (keyed and --no-legacy: the v1 rasters are empty, as the v1 frames: terrain2 has them whole)
+    let v1 = !(o.thin > 0.0 && o.no_legacy);
+    if v1 { for j in 0..sy { for i in 0..sx { let k = (j * 2).min(t.ny - 1) * t.nx + (i * 2).min(t.nx - 1); write!(s, "{:.1},", t.height_m[k]).unwrap(); } } s.pop(); }
+    s.push_str("],\"veg\":[");
+    if v1 { for j in 0..sy { for i in 0..sx { let k = (j * 2).min(t.ny - 1) * t.nx + (i * 2).min(t.nx - 1); write!(s, "{:.2},", t.veg_extinction[k] * (t.veg_height_m[k] > 0.0) as i32 as f32).unwrap(); } } s.pop(); }
     // v2: walls carry height and thickness after the v1 fields.
-    s.pop(); s.push_str("],\"walls\":[");
+    s.push_str("],\"walls\":[");
     for wl in &t.walls { write!(s, "[{:.1},{:.1},{:.1},{:.1},\"{:?}\",{:.2},{:.2}],", wl.a.x, wl.a.y, wl.b.x, wl.b.y, wl.material, wl.height_m, wl.thickness_m).unwrap(); }
     if !t.walls.is_empty() { s.pop(); }
     s.push_str("]},");
@@ -94,6 +96,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                 write!(s, "\"biome\":{},", super::json_str(biome)).unwrap();
             }
         }
+        if o.thin > 0.0 { write!(s, "\"track_err_m\":{},", super::tracks::TRACK_ERR_M).unwrap(); }
         write!(s, "\"options\":{}}},", options_json(o, &e, false)).unwrap();
     }
     s.push_str("\"units\":[");
@@ -115,8 +118,10 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     let mut booms: Vec<String> = vec![];
     // v2 accumulators (flushed every v2 sample).
     let (mut s2, mut h2, mut n2, mut g2, mut b2, mut w2): (Vec<String>, Vec<String>, Vec<String>, Vec<String>, Vec<String>, Vec<String>) = Default::default();
-    let mut frames2 = String::new();
     let np = sim.w.persons.len();
+    // The person records and smoke keys, keyed under --thin (`super::tracks`; render/SCHEMA.md).
+    let mut f2 = super::tracks::Frames::new(np, o.thin > 0.0);
+    let keyed = f2.keyed();
     let mut last_rec: Vec<Option<[i64; 5]>> = vec![None; np];
     let mut smoke_last: BTreeMap<i64, (f64, String)> = BTreeMap::new();
     let mut last_leader: Vec<i64> = vec![-2; sim.w.units.len()];
@@ -182,7 +187,8 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
                 }
                 Event::Detonation { t, at } => { booms.push(format!("[{:.1},{:.1}]", at.x, at.y)); b2.push(format!("{:.2},{:.1},{:.1}", t, at.x, at.y)); }
                 Event::Hit { t, shooter, victim, region, range_m, .. } => h2.push(format!("{:.2},{},{},{},{:.0}", t, shooter.0, victim.0, *region as u8, range_m)),
-                Event::NearMiss { t, victim, miss_m, .. } => n2.push(format!("{:.2},{},{:.1}", t, victim.0, miss_m)),
+                // (keyed files: only the near misses the viewer draws)
+                Event::NearMiss { t, victim, miss_m, .. } => if !keyed || *miss_m <= super::tracks::NEAR_DRAWN_M { n2.push(format!("{:.2},{},{:.1}", t, victim.0, miss_m)) },
                 Event::Grenade { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},0", t, thrower.0, at.x, at.y)),
                 Event::Smoke { t, thrower, at } => g2.push(format!("{:.2},{},{:.1},{:.1},1", t, thrower.0, at.x, at.y)),
                 Event::Wounded { t, who, region, ais } => w2.push(format!("{:.2},{},{},{}", t, who.0, *region as u8, ais)),
@@ -223,11 +229,20 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             // Smoke clouds: a keyed sample when the quantised state changed and at least
             // SMOKE_KEY_S since that cloud's previous key; "kx" lists clouds that are gone.
             const SMOKE_KEY_S: f64 = 2.0;
+            // Keyed: every cloud's state goes to its keyer at each sample written; a cloud born
+            // forces the sample.
             let mut smoke: Vec<String> = vec![];
             let mut alive = std::collections::BTreeSet::new();
+            let (mut clouds, mut born) = (vec![], false);
             for c in &w.smoke {
                 let id = (c.born * 10.0).round() as i64 * 1000 + c.source.map(|x| x.0 as i64).unwrap_or(999);
                 alive.insert(id);
+                if keyed {
+                    let q = |x: f64| (x * 10.0).round() / 10.0;
+                    clouds.push((id, [q(c.pos.x), q(c.pos.y), q(c.sigma_m), q(c.height_m), q(c.centre_depth)], c.kind as u8));
+                    if !smoke_last.contains_key(&id) { born = true; smoke_last.insert(id, (w.t, String::new())); }
+                    continue;
+                }
                 let rec = format!("{},{:.1},{:.1},{:.1},{:.1},{:.1},{}", id, c.pos.x, c.pos.y, c.sigma_m, c.height_m, c.centre_depth, c.kind as u8);
                 let due = match smoke_last.get(&id) { None => true, Some((tl, r)) => w.t - tl >= SMOKE_KEY_S - 1e-6 && *r != rec };
                 if due { smoke_last.insert(id, (w.t, rec.clone())); smoke.push(rec); }
@@ -240,34 +255,30 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             // which flicker as men stop and start) or of his ammunition forces it.
             const PACE_BITS: i64 = 7 << 6;
             let quiet = o.thin > 0.0 && end.is_none() && w.t - last_sample < o.thin - 1e-6 && w.t - last_combat >= QUIET_S
-                && lead.is_empty() && smoke.is_empty() && gone.is_empty() && [&s2, &h2, &n2, &g2, &b2, &w2].iter().all(|v| v.is_empty())
+                && lead.is_empty() && smoke.is_empty() && !born && gone.is_empty() && [&s2, &h2, &n2, &g2, &b2, &w2].iter().all(|v| v.is_empty())
                 && recs.iter().zip(&last_rec).all(|(r, l)| l.is_some_and(|l| (l[3] ^ r[3]) & !PACE_BITS == 0 && l[4] == r[4]));
             if !quiet {
                 last_sample = w.t;
-                write!(frames2, "{{\"t\":{:.2},\"p\":[", w.t).unwrap();
-                let mut any = false;
-                for (i, &rec) in recs.iter().enumerate() {
-                    if last_rec[i] != Some(rec) {
-                        // x, y are deltas from this person's previous record (absolute on the first).
-                        let (px, py) = last_rec[i].map(|r| (r[0], r[1])).unwrap_or((0, 0));
-                        write!(frames2, "{},{},{},{},{},{},", i, rec[0] - px, rec[1] - py, rec[2], rec[3], rec[4]).unwrap();
-                        last_rec[i] = Some(rec); any = true;
+                let si = f2.sample(w.t, &recs);
+                for (l, r) in last_rec.iter_mut().zip(&recs) { *l = Some(*r); }
+                let rest = f2.rest(si);
+                for (key, v) in [("s", &mut s2), ("h", &mut h2), ("n", &mut n2), ("g", &mut g2), ("b", &mut b2), ("w", &mut w2)] {
+                    if !v.is_empty() {
+                        let l = v.join(",");
+                        write!(rest, ",\"{key}\":[{}]", if keyed { super::tracks::compact(&l) } else { l }).unwrap();
+                        v.clear();
                     }
-            }
-            if any { frames2.pop(); }
-            frames2.push(']');
-            for (key, v) in [("s", &mut s2), ("h", &mut h2), ("n", &mut n2), ("g", &mut g2), ("b", &mut b2), ("w", &mut w2)] {
-                if !v.is_empty() { write!(frames2, ",\"{key}\":[{}]", v.join(",")).unwrap(); v.clear(); }
-            }
-            if !lead.is_empty() { write!(frames2, ",\"L\":[{}]", lead.join(",")).unwrap(); }
-            if !smoke.is_empty() { write!(frames2, ",\"k\":[{}]", smoke.join(",")).unwrap(); }
-            if !gone.is_empty() { write!(frames2, ",\"kx\":[{}]", gone.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")).unwrap(); }
-            frames2.push_str("},");
+                }
+                if !lead.is_empty() { write!(rest, ",\"L\":[{}]", lead.join(",")).unwrap(); }
+                for r in smoke { f2.cloud_key(si, r); }
+                for (id, v, kind) in clouds { f2.cloud(si, id, v, kind); }
+                for id in gone { f2.cloud_gone(si, id); }
             }
         }
         if sim.w.tick % ticks_per_s == 0 {
             bel.sample(&sim.w);
-            if !sim.w.riders.is_empty() { horse_records(&sim, &mut hstat, &mut hstat_last, &mut uform, &mut uform_last); }
+            // (and every unit's formation state, horses or not: a body's halt, recoil or rally)
+            horse_records(&sim, &mut hstat, &mut hstat_last, &mut uform, &mut uform_last);
             if !sim.w.platforms.is_empty() {
                 let row: Vec<String> = sim.w.platforms.iter().map(|p| {
                     let st = if p.destroyed { 3 } else if p.burning.is_some() { 2 } else if p.knocked_out { 1 } else { 0 };
@@ -323,8 +334,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         }
     };
     if !first { s.pop(); }
-    frames2.pop();
-    write!(s, "],\"frames2\":[{frames2}],\"events\":[").unwrap();
+    write!(s, "],\"frames2\":[{}],\"events\":[", f2.finish()).unwrap();
     let w = &sim.w;
     let name = |p: rb_core::PersonId| { let x = w.person(p); format!("{} {}", w.unit(x.unit).name, x.name).replace('"', "'") };
     let mut ev2 = String::new();
@@ -352,7 +362,8 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         };
         if let Some((t, l, kind, a, b)) = l {
             // v1 event list: only the kinds it always had.
-            if kind != "down" && kind != "vehicle" { write!(s, "[{:.1},\"{}\"],", t, esc(&l)).unwrap(); }
+            // (keyed and --no-legacy: none, as the v1 frames)
+            if kind != "down" && kind != "vehicle" && !(keyed && o.no_legacy) { write!(s, "[{:.1},\"{}\"],", t, esc(&l)).unwrap(); }
             let id = |x: Option<rb_core::PersonId>| x.map(|p| p.0 as i64).unwrap_or(-1);
             write!(ev2, "[{:.2},\"{}\",{},{},\"{}\"],", t, kind, id(a), id(b), esc(&l)).unwrap();
         }
@@ -364,6 +375,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     write!(s, "],\"msgs\":[{msgs}],\"reasons\":[{reasons}],\"trace\":[{trace}]").unwrap();
     if !w.platforms.is_empty() { write!(s, ",{},\"pshots\":[{}],\"pstat\":[{}],\"ptask\":[{}],\"pgun\":[{}]", platforms_json(w, &ptrack), pshots.join(","), pstat.join(","), ptask.join(","), pgun.join(",")).unwrap(); }
     if !w.riders.is_empty() { write!(s, ",{},\"hstat\":[{}],\"uform\":[{}]", horses_json(w), hstat.join(","), uform.join(",")).unwrap(); }
+    else if !uform.is_empty() { write!(s, ",\"uform\":[{}]", uform.join(",")).unwrap(); }
     // field engineering (docs/20 §8): wire, gaps, caught men, known minefields, mines, lanes
     if let Some(j) = super::engineering::engineering_json(w) { write!(s, ",\"engineering\":{j}").unwrap(); }
     bel.write(&mut s);

@@ -10,6 +10,7 @@ mod belief;
 pub mod era_meta;
 mod engineering;
 pub mod replay;
+mod tracks;
 pub mod trace;
 
 /// The body of a JSON string literal (without the quotes): `"`, `\\` and control characters

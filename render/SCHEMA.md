@@ -22,8 +22,9 @@ rb gallery --out DIR [--runs-per N] [--seed0 N] [--hz N] [--thin S]
   the largest part of the file. The renderer needs only v2; only v1-only readers
   need the v1 frames.
 * `--thin S` (seconds, default 0 = off) thins the v2 person tracks through quiet stretches to
-  one sample every S s; see [frames2](#frames2s). No key changes, so any v2/v3 reader reads a
-  thinned file.
+  one sample every S s, and (since 2026-12-11, V4) makes them **keyed tracks** with a stated
+  error bound (`meta.track_err_m`); see [frames2](#frames2s). A reader that does not know
+  `track_err_m` draws a keyed file's men holding still between keys: test it.
 * `rb gallery` writes a curated set of replays and a manifest, see
   [Gallery manifest](#gallery-manifest).
 
@@ -37,6 +38,7 @@ counter-clockwise.
 |---|---|---|
 | `schema_version` | 2 | integer. Absent means v1 |
 | `meta` | 2+3 | `{scenario, seed, dt, hz, attacker (side index), objective:[x,y], wind:[vx,vy] m/s (direction it blows toward), sides:[names], lod (fidelity policy on)}`. v3 adds `build` and `options`, see below. Additive, only where they differ from 1944 daylight: `era` (the pack id, e.g. `"1916"`, for a pack other than 1944) and `light: {ambient, flares:[{at:[x,y], from, until, radius_m, level}]}` (rb-core `Light`: light as a fraction of daylight's reach of the eye; 1 is day, the 1916 raid's dark night is 0.04; a flare lights a disc of `radius_m` at `level` from `from` to `until` s). Absent `light` means daylight. `light.change: {from, to, from_s, to_s}` when the light changes over the run (dawn, dusk; docs/23): the ambient level at t is `from` before `from_s`, `to` after `to_s`, log-linear between (rb-core `LightChange::at`); `ambient` is the level at the start. `weather: {rain_mm_h, ground}` (ground `normal`, `dusty`, `wet` or `mud`) when the scenario has weather (docs/23); absent means no rain, normal ground. `sun: {t, az_deg, el_deg, bearing_deg, dir:[x,y,z]}` when the scenario places the sun (docs/11 `sun`): the sun at time `t` (the start of the run): its true azimuth (degrees clockwise from true north) and elevation (degrees above the horizon, with refraction; negative below it), its bearing on the map (degrees clockwise from map +y) and the unit vector toward it in the map frame (z up). Since 2026-12-11 (V3) also the place and the time, so a reader can move it with the clock: `lat`, `lon` (degrees, north and east positive), `jd0` (the Julian day, UT, at t = 0), `utc` (that instant as `YYYY-MM-DDTHH:MMZ`) and `north_deg` (the map bearing of true north, degrees clockwise from map +y; 0: +y is north); the sun at t is NOAA's solar position at `jd0 + t/86400` (rb-core `Sun::at`, ported in render/js/sun.js). The scenario's local clock and UTC offset are not kept (rb-core `Sun` holds only `jd0`). The viewer lights the scene from the sun at the replay's time (elevation kept within 5-85°), from `dir` in files without `jd0`; absent, it lights the opening view from the left at the biome's elevation |
+| `meta.track_err_m` | 3 | additive (V4, 2026-12-11), present only in keyed files (`--thin`, the gallery): the person records of `frames2` are keys to interpolate between, each man within this many metres (0.3) of his recorded track at every sample time; see [Keyed tracks](#keyed-tracks-v4) |
 | `terrain` | 1 | `{w, h, cell, nx, ny, sx, sy, height[sx*sy], veg[sx*sy], walls[]}`. The rasters are downsampled ×2, row-major from the south |
 | `terrain.walls[k]` | 1+2 | `[ax, ay, bx, by, material, height_m, thickness_m]`. v1 has the first 5 only. `material` is one of `Stone Brick Earth Timber Hedge` |
 | `terrain2` | 2 | full-resolution rasters, see below |
@@ -180,6 +182,54 @@ starts between two samples is interpolated across the gap, so his speed is appro
 
 The event lists are exact in time and are not subsampled. Only the person tracks and the
 smoke keys are sampled.
+
+#### Keyed tracks (V4)
+
+With `--thin` (the gallery) the file says `meta.track_err_m` (0.3) and three things change:
+
+* **Person records are keys.** A man's position and facing between two of his consecutive
+  records are interpolated linearly in time (facing the short way round), and held after his
+  last. A sample's record is left out only when, at that sample's time, the line between the
+  keys either side passes within `track_err_m` of his recorded (0.1 m) position, gives his
+  quantised facing when rounded (so heading is within half a step, 2.8°), and his packed state
+  and ammunition equal the key before: every change of posture, status, nerve, pace, busy,
+  suppression, grenades or ammunition is a key at the sample where it happens, exactly as
+  before. A key equal to the one before is written when it ends a halt (`dx = dy = 0`). Keys are
+  chosen greedily, each as late as the bound allows, at most 120 samples apart while a man
+  moves. Since both the full track and the keyed one are linear between samples, the bound holds
+  at every time, not only at the samples. The first sample still holds every man (absolute).
+* **Smoke clouds** (`k`) are keyed the same way (centre and spread within 0.5 m or 5 % of the
+  spread, the larger, height within 0.5 m, optical depth within 0.1 of the cloud's state at each
+  sample written); a reader always interpolated
+  between a cloud's keys, so no reader changes. A cloud born forces a sample.
+* **Effects are smaller:** near misses (`n`) farther than 6 m are left out (the viewer draws a
+  puff only within 6 m), numbers in the effect lists lose trailing zeros (`12.5`, not `12.50`:
+  the same numbers), and with `--no-legacy` the v1 `events` list and the v1 rasters
+  `terrain.height` and `terrain.veg` are empty (as the v1 frames; `terrain2` has them whole).
+
+The viewer (js/decode.js) fills the samples between two keys of a man when the later key
+arrives, so the rest of the viewer reads the same dense tracks as before. Measured (seed 1,
+gallery settings, HEAD before and after): see the table in [Sizes](#sizes-of-keyed-files).
+
+#### Sizes of keyed files
+
+Measured 2026-12-11 on HEAD 1df0920 gallery exports (seed 1, `--hz 1 --thin 6 --no-legacy`),
+keyed offline by the rules above (person keys, cloud keys with the 0.5 m bounds only, near
+misses within 6 m, v1 events empty; the export's further cuts, the cloud bound relative to the
+spread and the empty v1 rasters, not yet counted). Max error is measured against the full track
+at every sample, decoded as js/decode.js does; load and heap from tools/shot.sh, same view.
+
+| replay | before | keyed | person records | max position error | facing | states | load, JS heap before -> after |
+|---|---|---|---|---|---|---|---|
+| hougoumont-1815 | 35.07 MB | 15.64 MB | 16.2 -> 5.8 MB | 0.300 m | 0.5 step | exact | 23.4 s, 83 MB -> 24.5 s, 14 MB |
+| valley-of-tears | 35.34 MB | 19.56 MB | 2.6 -> 1.2 MB | 0.300 m | 0.5 step | exact | 24.2 s, 142 MB -> 22.1 s, 57 MB |
+| eagle-troop-73-easting | 19.55 MB | 14.38 MB | | 0.300 m | 0.5 step | exact | |
+| lanzerath | 6.99 MB | 6.00 MB | | 0.300 m | 0.5 step | exact | |
+
+Neither large file is under 10 MB yet. What is left: Hougoumont's person keys are mostly state
+changes (suppression alone changes 183k times; it shows only as an inspector number), its near
+misses within 6 m (4.9 MB) and the order trace (3.1 MB); Valley of Tears' dust clouds (5.6 MB
+keyed), `pstat` (3.0), `trace` (3.1), `terrain2` (1.9), `ptrack` (1.8).
 
 ### Order trace (v3)
 
@@ -468,7 +518,11 @@ Present only when the world has horses (additive; older readers ignore them).
   heading` are where it lies once it is not.
 - `uform`: `[t, unit, state]`, written whenever the formation state reported by a unit's
   leader changes: `square_forming`, `square` (a battalion or company forming or in square), a
-  squadron's `halted`, `walk`, `trot`, `gallop`, `charge`, `rally`; "" none.
+  squadron's `halted`, `walk`, `trot`, `gallop`, `charge`, `rally`; "" none. Since V4
+  (2026-12-11) written for every scenario, horses or not, when any unit reports a state (rb-core
+  `Controller::formation_state`, the one public accessor of a body's state): the place for a
+  body's halt, recoil, rally or a section that is checked (N1, I4), which the viewer shows beside
+  the unit's name (`halted`, `recoil`/`recoiling` "falling back", `rally`, `checked`, `retire`).
 - `events2` kind `horse`: horse events (a horse goes down or is killed, men ridden down or
   struck by a falling horse, a colour taken), with the rider or victim as the first person.
 
@@ -544,7 +598,7 @@ happens to match draws the wrong model. Proposed: the platform record carries
 | key | meaning |
 |---|---|
 | `shape` | the family, as an observer would sketch it: `turreted` (hull and a traversing turret), `casemate` (a fixed superstructure, gun in the front plate: StuG, Jagdpanzer, SU), `rhomboid` (tracks all round the hull, guns in sponsons: British Mk I-V), `half_track`, `wheeled` (armoured car, truck), `towed` (a gun on its carriage). The hull, turret, mount and seat geometry already in the record sizes it |
-| `look` | optional: a model the viewer draws in detail, one of `sherman75 sherman76 pz4 panther tiger stug centurion t55 t62 mk1 rhomboid`; unknown ids fall back to `shape` |
+| `look` | optional: a model the viewer draws in detail, one of `sherman75 sherman76 pz4 panther tiger stug centurion t55 t62 t72 m1a1 bradley bmp1 mk1 rhomboid`; unknown ids fall back to `shape` |
 
 The viewer (js/vehicles.js `specOf`) takes `look` when it knows it, else `shape` (`rhomboid`
 draws the rhomboid; any other family but `turreted` the plain hull; `turreted` and absent: the
@@ -562,3 +616,26 @@ The change for the data (agent P2's files) and the export:
 3. `crates/harness/src/export/replay.rs` `platforms_json`: after `"class":...` write
    `ty.shape.map_or(String::new(), |s| format!(",\"shape\":{}", json_str(s)))` and the same for
    `look`.
+
+## Viewer notes (V4, 2026-12-11)
+
+- Eras 1991 (Gulf War, biome `desert`), 1982 (Falklands, `moor`), 1879 (Anglo-Zulu War, `veld`,
+  black powder) and 1415 (Agincourt) in catalogue/eras.json with uniforms by side name; the
+  browser lists them by year with these names. Before, 1991 was drawn as 1944 on a green field.
+- 1991 vehicles: `look` `m1a1`, `t72`, `bmp1`, `bradley`, or by name (`abrams|m1a1`, `t-72`,
+  `bmp`, `bradley`): each from its own hull rings and turret profile (js/vehicles.js, models.js
+  `WHEEL_X`, `TURRET_EXP`), US in CARC tan, Iraqi in sand-olive.
+- Time of day under the clock: from `meta.sun` (`jd0`, `lon`): the scenario's zone time when
+  `meta.sun.utc_offset_h` is present, else local mean time (UT + lon/15 h, labelled "local mean").
+  **For zone time the export needs the offset:** the scenario format has it (`sun = { ...,
+  utc_offset_h }`, rb-data `SunDef`), but rb-core `Sun` keeps only `jd0`; a field
+  `pub utc_offset_h: f64` set in `Sun::new` and written by export/era_meta.rs as
+  `meta.sun.utc_offset_h` would let the viewer show the clock the sources use.
+- A unit's state (`uform`) beside its name in the man's label and the inspector's Unit row.
+- The browser's peek pane shows an entry's `look_for` ("what to look for") when the manifest has
+  one (no scenario has the key yet: a `look_for` line in the scenario header, carried by
+  `rb gallery` into the entry, would be the place).
+- Not drawn yet, waiting on the export: heard-only comrades (rb-core `FriendMark` has no error
+  and no heard flag: `err_m: f64` and `heard: bool`, set by rb-senses when the mark comes from
+  sound, would let `fbel` carry them as `ebel` does and the belief view draw a "?" circle);
+  doors and windows of a building outline (`[map.openings]`, docs/36 §5, not in the format).

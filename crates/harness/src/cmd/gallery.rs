@@ -119,7 +119,22 @@ fn plan(a: &Opts, args: &[String]) {
     for j in jobs(a, runs_per, hz, thin, &g) {
         println!("PLAN {} {} {}", era.pack.id, j.file.strip_suffix(".g0-0.json").unwrap_or(&j.file), j.opts.cfg.time_limit_s);
     }
-    crate::runner::run_other_packs(a, args, true);
+    for id in gallery_packs(a) {
+        println!("# era pack {id}: scenarios run by `rb ... --era {id}`");
+        let _ = std::io::Write::flush(&mut std::io::stdout());
+        let st = crate::runner::child(args, id).status().unwrap_or_else(|e| { eprintln!("rb --era {id}: {e}"); std::process::exit(1) });
+        if !st.success() { std::process::exit(st.code().unwrap_or(1)) }
+    }
+}
+
+/// The other packs with a scenario in the gallery, in registry order: `runner::other_packs`
+/// counts only the scenarios of `registry()` (no drills, no exercises), so a pack of drills alone
+/// (classical, 1943-pacific) never had its replays made.
+fn gallery_packs(a: &Opts) -> Vec<&'static str> {
+    if a.era.is_some() || a.pack.is_some() || a.child { return vec![] }
+    let mut v: Vec<&'static str> = vec![];
+    for sc in rb_sim::scenario::ready() { if !rb_sim::pack::in_use(&sc) && !v.contains(&sc.pack) { v.push(sc.pack); } }
+    v
 }
 
 fn one(a: &Opts, args: &[String], stem: &str) {
@@ -157,7 +172,7 @@ fn assemble(a: &Opts, args: &[String], file: &str) {
     // The pack in use first, then the others in registry order (as `run` lists them).
     let era = rb_sim::pack::current();
     let mut packs = vec![format!("{{\"id\":{},\"hash\":{}}}", js(&era.pack.id), js(&era.pack.hash_hex()))];
-    for sc in rb_sim::scenario::registry() {
+    for sc in rb_sim::scenario::ready() {
         if let Some(p) = rb_data::builtin(sc.pack) {
             let p = format!("{{\"id\":{},\"hash\":{}}}", js(&p.id), js(&p.hash_hex()));
             if entries.iter().any(|e| e.1.contains(&format!("\"pack\":{p}"))) && !packs.contains(&p) { packs.push(p) }
@@ -255,7 +270,7 @@ pub fn run(a: &Opts, args: &[String]) {
         return;
     }
     let mut packs = vec![format!("{{\"id\":{},\"hash\":{}}}", js(&era.pack.id), js(&era.pack.hash_hex()))];
-    for id in crate::runner::other_packs(a, true) {
+    for id in gallery_packs(a) {
         let out = crate::runner::child(args, id).env("RB_GALLERY_GEN", &generation.tag).stderr(std::process::Stdio::inherit()).output()
             .unwrap_or_else(|e| { eprintln!("rb gallery --era {id}: {e}"); generation.abandon(); std::process::exit(1) });
         if !out.status.success() { eprintln!("rb gallery --era {id} failed: the index is not replaced"); generation.abandon(); std::process::exit(out.status.code().unwrap_or(1)) }
