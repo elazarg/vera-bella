@@ -177,3 +177,17 @@ material).
   at each of the three revisions, the mechanism from a trace, then fix, explain or switch the
   rule off in 1944). The Napoleonic differences in that diff are 2 runs against 4, not code:
   `tools/panel diff` now says so when the run counts differ.
+- **16:05, E1 done in 70 minutes** (`d21d277`, `dca8258`; docs/29). The `classical` pack: two
+  bodies of 96 hoplites, 12 files of 8; `ridge-open` and `ridge-outcrop`, both wip. The files
+  part at a rock and close up 28 s later with one new close-order rule (`pass_m`: a man whose
+  way is blocked falls in behind the next file; off in every other pack, queued: row C7). The
+  held-out result: the contact between two formed bodies is not plausible. Men have no body
+  space, so the bodies walk through each other; the thrust distance is a constant 2 m, not the
+  weapon's reach; the fear that breaks the waiting body in 16-20 s is the 1944 trench-assault
+  rule, and the attacker feels none; no shield or armour by region; no file leader or closer.
+  Also found: a man whose place lies beyond a short unclimbable wall stops at the wall and
+  never routes round it; men stick at the corners of a closed outline.
+- **Shared tools fixed by the coordinator:** `tools/commit.sh` no longer rebuilds a checked
+  candidate when HEAD moved only in files outside the build (`a6317e8`: E1 had four candidates
+  overtaken by notes commits); `tools/ledger --write` recounts docs/28 §1, and the ledger may
+  be committed with other agents' rows in it (rows A1 G14, T9b, T3b and E1 C7, C8 are in).

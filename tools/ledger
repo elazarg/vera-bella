@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""ledger: count the rows of docs/28-calibration-ledger.md by state and keep its §1 table right.
+
+  tools/ledger            print the counts (general, sourced, queued, suspect, total) and the row ids
+  tools/ledger --write    also rewrite the counts table of §1 and the "Queued and suspect" line
+
+A row is a table line starting `| <LETTER><number>[letter] |`; its state is the first word of its
+last cell. Run with --write after appending rows (docs/28 §2), so nobody recounts by hand.
+Python 3 standard library only."""
+import collections, os, re, sys
+
+STATES = ("general", "sourced", "queued", "suspect")
+
+
+def main():
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(__doc__); return 0
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "28-calibration-ledger.md")
+    text = open(path, encoding="utf-8").read()
+    count, ids, odd = collections.Counter(), [], []
+    for line in text.splitlines():
+        m = re.match(r"\| ([A-Z]\d+[a-z]?) \|", line)
+        if not m:
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        words = cells[-1].split()
+        state = words[0].strip("*,;:(").lower() if words else ""
+        if state not in STATES:
+            odd.append(m.group(1)); continue
+        count[state] += 1; ids.append(m.group(1))
+    total = sum(count.values())
+    for s in STATES:
+        print(f"{s:<8} {count[s]:>3}")
+    print(f"{'total':<8} {total:>3}   ({' '.join(ids)})")
+    if odd:
+        print("rows whose last cell does not start with a state: " + " ".join(odd), file=sys.stderr)
+    if "--write" in sys.argv[1:]:
+        new = text
+        for s in STATES:
+            new, n = re.subn(rf"(?m)^\| {s} \| *\d+ *\|$", f"| {s} | {count[s]} |", new, count=1)
+            if n != 1:
+                print(f"ledger: no '| {s} | N |' line in §1; nothing written", file=sys.stderr); return 1
+        new, n = re.subn(r"(?m)^\| \*\*total\*\* \| \*\*\d+\*\* \|$", f"| **total** | **{total}** |", new, count=1)
+        new = re.sub(r"Queued and suspect together: \d+ of \d+", f"Queued and suspect together: {count['queued'] + count['suspect']} of {total}", new, count=1)
+        if new != text:
+            tmp = path + ".tmp"
+            open(tmp, "w", encoding="utf-8").write(new); os.replace(tmp, path)
+            print("ledger: §1 counts written")
+    return 1 if odd else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

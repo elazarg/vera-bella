@@ -26,14 +26,14 @@ approach, march), weapon and platform tables beyond gunnery (equipment data).
 
 | State | Rows |
 |---|---:|
-| general | 15 |
+| general | 18 |
 | sourced | 14 |
-| queued | 13 |
-| suspect | 30 |
-| **total** | **72** |
+| queued | 16 |
+| suspect | 31 |
+| **total** | **79** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 43 of 72.)
+Queued and suspect together: 47 of 79.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -62,7 +62,9 @@ The ten rows most likely to be overfit (ID links to the row below):
   and a source: say which band and the sequence of values tried.
 - When a generalisation pass changes a row's state, keep the row, change the state and add the
   panel diff that justified it (file under `docs/panel/`) in the last column.
-- Recount §1 when you add rows (`grep -c` the state words in the tables, or count by hand).
+- After adding rows run `python3 -I tools/ledger --write`: it recounts §1 from the rows (never by
+  hand). This file is shared and append-only: if it holds other agents' uncommitted rows when you
+  commit yours, commit them too (a row is never half-done work), and say so in the message.
 - Raw material: `python3` over `data/eras/*/doctrine/*.toml` resolved through `parent` (the
   script used for this audit is described in §8); `rb check-pack` proves the pack still loads.
 
@@ -106,6 +108,7 @@ The ten rows most likely to be overfit (ID links to the row below):
 | G11 | `rb-senses SUN_GLARE_EYE` 0.7, `SUN_GLARE_BUTTONED` 0.5, `SUN_GLARE_DEG` 10, `SUN_FRONT_LIT` 0.15 | one value | D | CIE 146, FM 21-75, Stiles-Holladay | general physics; read where a scenario places the sun | only valley-of-tears places a sun | general |
 | G12 | `BURST_SHELL_DB` 178, `BURST_NOTICE_DB` 136 (`Percept::Burst`) | one value | D | "between the pack's grenades and its mortar bombs and shells"; FM 6-40 | valley-of-tears (§7) | everywhere; read by `shelled_dead_ground` (1973) | general |
 | G13 | `LAMBDA0`, `SIZE50_MRAD`, `SIGNATURE_*`, `MOTION_*` (detection) | one value | T | "tuned to the three calibration cases (tests::calib_*)"; "tuned to 10-30 s spotting" | the senses calibration tests | everywhere | general |
+| G14 | rb-sim `platform::exposed`: a vehicle hull down is judged (`first_round_ph`) and laid on (`fire_mount`) by what shows of it over the ground or a wall; the hull middle in view: unchanged (full silhouette, 1.2 m aim) | one rule, no number | C practice ("aim at the centre of the visible mass", FM 17-12) | FM 17-12 | built on valley-of-tears (docs/24 §8, A1); 1944: La Fière, drill-atgun-column, drill-tank-gunnery identical over 4 seeds, Singling and Kommerscheidt in docs/24 §8 | everywhere (no key) | general (panel to confirm) |
 
 ## 5. Tank doctrine (`[doctrine.<id>.tank]`, rb-doctrine `tank`)
 
@@ -128,6 +131,8 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | T11 | `assault_bound_s` / `assault_halt_s` (fire from short halts) | 0 / 12 · 0 / 12 · 10 / 12 | T · D · D | Syria: FM 100-2-1 (read secondhand; practice C) | doctrine source | Syria | sourced |
 | T12 | `overwatch_s` (bounding overwatch) | 15 · 15 · 0 | D | Syria: "no bounding overwatch in the Soviet-pattern assault (FM 100-2-1)" | doctrine source | Syria | sourced |
 | T13 | the other 1973 tank keys (`back_off_*`, `futile_*`, `flank_*`, `hatch_*`, `line_lead_m`, `bound_m`, …) | 1944 = 1973 | T · D | "1944 US figure carried over, not checked for 1973" | 1944 | all | general |
+| T9b | `line_of_fire_m` in 1944 (A1, 2026-12-11) | 6 · 6 · 6 | D | as T9 | tried on 1944: validate --only singling,kommerscheidt,la-fiere --runs 4 at 16eabf1: every band's state unchanged (Singling US mediums lost 3.50 -> 3.75, German AFVs 1.5 -> 1.5, US men 13.75 -> 13.25; Kommerscheidt 2.0 / 2.75 unchanged; La Fière identical); xab 4 seeds: drill-atgun-column, -assault, drill-tank-gunnery identical, drill-tank-range 3 of 4 identical (no |z| > 1) | 1944 and 1973 | general (on everywhere; panel to confirm) |
+| T3b | `face_armour_rad` 0.6 tried on 1944 (A1) | 0 · 0.6 · 0.6 | D | as T3 | validate singling,kommerscheidt,la-fiere --runs 4: Singling US mediums lost 3.50 -> 4.50 (band 1-4: MISS), German AFVs 1.5 -> 1.0, vehicles to infantry AT 0.30 -> 0.14; Kommerscheidt German tanks 2.0 -> 1.5 | 1973 only (not flipped: moves a band) | queued |
 
 ## 6. Infantry doctrine (open order, the 1944-pattern controllers)
 
@@ -143,6 +148,8 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | I8 | `gunner_slot`, `signals.whistle` | per army | — | the armies' signal plans and squad drill (docs/06) | — | all | sourced |
 | I9 | the close-order packs' copies of the open-order keys (`support_standoff_m`, `react_range_m`, `interval_kept`, `signal_latency_s`, the weapon tables, …) | napoleonic, 1863, classical state 0 / "not used by the close-order controllers" | D | "not used" | — | n/a | general (but see §8: these lines exist only because the loader requires every key) |
 | I10 | `signal_latency_s` | open order 3-8 / 1-3 / 0.5-2 s · close order 0.6-1.6 / 0.3-1.0 / 0.2-0.7 s | D | estimates | unknown | by drill | suspect |
+| I11 | `CLEAR_THROWERS_IN_FILE` 2, `THROWER_WAIT_S` 6 s (rb-doctrine individual.rs, the clearing drill's throwers in file behind the lead pair) | all packs (code constants) | C (the drill) / D (the wait) | [SS-Bombers] (1916) paras. 4, 8: two throwers behind the two bayonet men; SS 143 (1917); FM 21-100 (1941) | built on raid-1916 seeds 1-8 (docs/31 §3 rows 1, 3); no value fitted: the wait is the pair's own throw interval | on everywhere the clearing drill runs | general (rule; measured on the 1944 and 1916 panel, docs/31 §3) |
+| I12 | covering fire of the manoeuvre element in fire and movement (`area_target`: only the base team and scouts fire at the objective with no enemy in sight) | all open-order packs | C | FM 7-10 (1942, 1944): one part fires while the other moves | tried and dropped (docs/31 §3 row 2): broke raid-1916's withdrawal (0.62 → 0.12) and raised Omaha's losses (9.25 → 10.9) | off (as before) | queued: needs a covered fire position for the covering half first (docs/31 §4) |
 
 ## 7. Close order and melee
 
@@ -154,6 +161,8 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | C4 | `fire_control`, `fire_at_will_m`, `charge_m`, `charge_pace_m` | british volley, 0 m, charge 35 m · french at will 90 m, charge pace 150 m · 1863 at will 150 m | C / D | Maida accounts (Oman, Fortescue), Chamberlain | maida-1806 (british, french); little-round-top (1863) | close order | sourced |
 | C5 | `loose_k`, `column_gap_m`, `company_gap_m` | british 3, 2.3, 4.0 · french 3, 2.6, 2.0 · 1863 2, 2.0, 1.0 | D | "estimate" | unknown | close order | suspect |
 | C6 | `close_order.skirmish.screen_m` | french 80 · nassau 50 | D | "skirmishers commonly 100-300 paces in front (memory)"; nassau "~60 paces, estimate" | hougoumont-1815 | napoleonic | sourced |
+| C7 | `close_order.pass_m` (rb-doctrine `close_order::Formed::pass_by_files`): passing an obstacle by files | classical 3 m; every other pack 0 (off: a man walks round to his place through the files beside it) | D | "a few paces, enough to step behind the next file at the walk"; the drill of Dundas 1798 / Règlement 1791 (memory), Xenophon Anabasis 4.8.10-13 | ridge-outcrop seed 1 (docs/29 §3: 16 men held at the rock to contact without it; all back in place 28 s after the rock with it, front dressed at contact) | on: classical; off elsewhere. Identity with it compiled in: maida-1806, hougoumont-1815, little-round-top-1863, drill-cavalry-square seed 1 --limit 200 identical to HEAD apart from timing lines. To generalise: turn on in napoleonic and 1863 and run the panel; Hougoumont (walls block) is the battle it can move | queued |
+| C8 | classical `[params]` ROUT_ON 0.9, PIN_FINE 1; `bayonet_p_wound` 0.08 and the thrust region table for a spear against a shield and armour | carried unchanged from napoleonic (Maida-tuned) | T / D | "the napoleonic pack's value, carried unchanged as the 1863 pack did"; "the bayonet's figure" | maida-1806 (held-out on ridge-open/ridge-outcrop: the waiting body breaks ~16 s after the fronts meet, 94-95 of 96 routed, docs/29 §5.5) | classical | suspect (no hoplite source; shield and armour not expressible) |
 
 ## 8. Command, comms, senses, wounds and scenario knobs
 
