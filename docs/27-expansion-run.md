@@ -494,3 +494,9 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   Valley of Tears 4/5 (holds 1.00 -> 0.75, at the band's edge), Brécourt 0/4 (German losses
   6.75 -> 11.0 against 15-40), drill-mine-lane success 1.0 -> 0.5 (I3's first task). No band
   lost.
+- **Started 19:45: B2** the sources (no simulation): data sheets for the mechanisms being
+  built or queued (seeing through dust, fog and smoke by sensor; guided missiles; crews away
+  from their vehicles; wire and shells by fuze; wounds and function; when attacks stop;
+  vehicles and ground; gunnery by fire-control generation), 73 Easting from the primary
+  reports, the ledger's suspect and unverified rows against sources, the bands the audit did
+  not reach. Eleven agents in flight: A3, B2, D1, G3, I3, N1, P2, R1, S1, V3, W1.
