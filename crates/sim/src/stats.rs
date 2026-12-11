@@ -6,7 +6,10 @@ use rb_core::{Side, Time, World, V2};
 pub fn class_ix(c: WeaponClass) -> usize { match c { WeaponClass::Rifle => 0, WeaponClass::Carbine => 1, WeaponClass::Smg => 2, WeaponClass::Lmg => 3, WeaponClass::Gpmg => 4, WeaponClass::Pistol => 5, WeaponClass::Grenade => 6,
     // Vehicle guns and infantry anti-tank weapons (docs/14) are counted with the explosive arms.
     WeaponClass::AntiTank | WeaponClass::Cannon => 6 } }
-pub const CLASS_NAMES: [&str; 7] = ["rifle", "carbine", "smg", "lmg", "gpmg", "pistol", "grenade"];
+/// Report labels of the classes. The last takes grenades, infantry anti-tank weapons and the
+/// rounds of vehicle and towed guns that strike men (`class_ix`); the vehicle guns' own shots
+/// and strikes on vehicles are counted apart (`VehicleSummary::gun_rounds`, `gun_hit_ranges`).
+pub const CLASS_NAMES: [&str; 7] = ["rifle", "carbine", "smg", "lmg", "gpmg", "pistol", "explosive/gun"];
 
 /// Width of a range bin: 50 yd, the bands of ORO-T-160 Table 1 (docs/03 section 4 row 5).
 pub const RANGE_BIN_M: f64 = 45.72;
@@ -168,6 +171,18 @@ pub struct VehicleSummary {
     /// (`rb lodcheck` compares them coarse against fine).
     pub strikes: [u32; 2],
     pub perforations: [u32; 2],
+    /// Rounds fired by the side's vehicle and towed guns (`Event::PlatformShot` of a gun round),
+    /// and machine-gun bursts from vehicle mounts.
+    pub gun_rounds: [u32; 2],
+    pub mount_mg_bursts: [u32; 2],
+    /// The first shot of a vehicle or towed gun (either side): when, and its range to the aim
+    /// point, m (the infantry's first shot is `Stats::first_shot_t`).
+    pub first_gun_shot_t: Option<f64>,
+    pub gun_opening_range_m: Option<f64>,
+    /// Ranges of the side's gun and anti-tank rounds that struck an enemy vehicle, m, and of
+    /// those that went through its armour.
+    pub gun_hit_ranges: [Vec<f64>; 2],
+    pub gun_perforation_ranges: [Vec<f64>; 2],
 }
 
 /// Distance from the objective that counts as arrival for `RunSummary::arrival_t`, m.
@@ -242,6 +257,27 @@ pub fn summarise(w: &World, stats: &Stats, outcome: Outcome, seed: u64, cpu_s: f
         for wd in &p.body.wounds { if let Some(i) = rb_core::body::Region::ALL.iter().position(|r| *r == wd.region) { regions[i] += 1; } }
     }
     let mut vehicles = VehicleSummary::default();
+    // Vehicle and towed guns: their shots and strikes, from the log (no sim state read).
+    let is_round = |n: &str| w.catalogue.rounds.iter().any(|r| r.name == n);
+    for e in &w.log.events {
+        match e {
+            Event::PlatformShot { t, by, round, from, aim, .. } => {
+                let k = w.person(*by).side.0 as usize;
+                if is_round(round) {
+                    vehicles.gun_rounds[k] += 1;
+                    if vehicles.first_gun_shot_t.is_none() { vehicles.first_gun_shot_t = Some(*t); vehicles.gun_opening_range_m = Some(from.dist(*aim)); }
+                } else { vehicles.mount_mg_bursts[k] += 1; }
+            }
+            Event::PlatformHit { platform, by, round, perforated, range_m, .. } => {
+                let k = w.person(*by).side.0 as usize;
+                let pl = w.platform(*platform);
+                if pl.side.0 as usize == k || pl.target || !is_round(round) { continue }
+                vehicles.gun_hit_ranges[k].push(*range_m);
+                if *perforated { vehicles.gun_perforation_ranges[k].push(*range_m); }
+            }
+            _ => {}
+        }
+    }
     for pl in &w.platforms {
         let k = pl.side.0 as usize;
         vehicles.strikes[k] += pl.hits.len() as u32;

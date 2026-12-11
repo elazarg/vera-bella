@@ -20,8 +20,14 @@ pub fn report(name: &str, rs: &[RunSummary]) {
     let col = |f: &dyn Fn(&RunSummary) -> f64| -> (f64, f64, f64) { let mut v: Vec<f64> = rs.iter().map(f).collect(); (q(&mut v, 0.1), q(&mut v, 0.5), q(&mut v, 0.9)) };
     let line = |label: &str, f: &dyn Fn(&RunSummary) -> f64| { let (a, b, c) = col(f); println!("  {label:<34} p10 {a:9.1}  median {b:9.1}  p90 {c:9.1}"); };
     line("duration (s)", &|r| r.duration_s);
-    line("first shot (s)", &|r| r.stats.first_shot_t.unwrap_or(f64::NAN));
-    line("opening range (m)", &|r| r.stats.opening_range_m.unwrap_or(f64::NAN));
+    // The first shot of anyone: a man's (`Stats`) or a vehicle or towed gun's (`VehicleSummary`).
+    let first = |r: &RunSummary| -> (f64, f64) {
+        let a = r.stats.first_shot_t.map(|t| (t, r.stats.opening_range_m.unwrap_or(f64::NAN)));
+        let b = r.vehicles.first_gun_shot_t.map(|t| (t, r.vehicles.gun_opening_range_m.unwrap_or(f64::NAN)));
+        match (a, b) { (Some(a), Some(b)) => if b.0 < a.0 { b } else { a }, (Some(x), None) | (None, Some(x)) => x, (None, None) => (f64::NAN, f64::NAN) }
+    };
+    line("first shot (s)", &|r| first(r).0);
+    line("opening range (m)", &|r| first(r).1);
     let era = rb_sim::pack::current();
     for (s, nm) in [(0, era.sides[0].name), (1, era.sides[1].name)] {
         line(&format!("{nm} killed"), &|r| r.sides[s].killed as f64);
@@ -37,7 +43,7 @@ pub fn report(name: &str, rs: &[RunSummary]) {
         println!("  {} hits by weapon: {}", era.sides[s].name, shares.join(", "));
     }
     let mut hr: Vec<f64> = rs.iter().flat_map(|r| r.stats.hit_ranges.iter().copied()).collect();
-    println!("  hit range (m)                      p10 {:9.1}  median {:9.1}  p90 {:9.1}", q(&mut hr, 0.1), q(&mut hr, 0.5), q(&mut hr, 0.9));
+    println!("  hit range on men (m)               p10 {:9.1}  median {:9.1}  p90 {:9.1}", q(&mut hr, 0.1), q(&mut hr, 0.5), q(&mut hr, 0.9));
     // Nerve (docs/10): share of the side ever in each state, men who came back from falling
     // back or a rout, minutes per man in each state, pooled over the runs (the minutes a man
     // lived in it: they stop at his death or incapacitation; per man of the starting strength).
@@ -66,6 +72,21 @@ pub fn report(name: &str, rs: &[RunSummary]) {
             line(&format!("{nm} vehicles by infantry AT"), &|r| r.vehicles.ko_by[k][1] as f64);
             line(&format!("{nm} vehicle crew incapacitated"), &|r| r.vehicles.crew_incapacitated[k] as f64);
         }
+        if rs.iter().any(|r| r.vehicles.gun_rounds[k] + r.vehicles.mount_mg_bursts[k] > 0) {
+            let nm = era.sides[k].name;
+            line(&format!("{nm} gun rounds fired"), &|r| r.vehicles.gun_rounds[k] as f64);
+            line(&format!("{nm} vehicle MG bursts"), &|r| r.vehicles.mount_mg_bursts[k] as f64);
+            line(&format!("{nm} gun hits on vehicles"), &|r| r.vehicles.gun_hit_ranges[k].len() as f64);
+            line(&format!("{nm} gun rounds per vehicle hit"), &|r| r.vehicles.gun_rounds[k] as f64 / (r.vehicles.gun_hit_ranges[k].len() as f64).max(1.0));
+            for (lbl, f) in [("gun hit range (m)", (|r: &RunSummary, k: usize| r.vehicles.gun_hit_ranges[k].clone()) as fn(&RunSummary, usize) -> Vec<f64>), ("gun perforation range (m)", |r, k| r.vehicles.gun_perforation_ranges[k].clone())] {
+                let mut v: Vec<f64> = rs.iter().flat_map(|r| f(r, k)).collect();
+                println!("  {:<34} p10 {:9.1}  median {:9.1}  p90 {:9.1}  ({} pooled)", format!("{nm} {lbl}"), q(&mut v, 0.1), q(&mut v, 0.5), q(&mut v, 0.9), v.len());
+            }
+        }
+    }
+    if rs.iter().any(|r| r.vehicles.fielded[0] > 0 && r.vehicles.fielded[1] > 0) {
+        let lost = |k: usize| rs.iter().map(|r| r.vehicles.knocked_out[k] as f64).sum::<f64>();
+        println!("  vehicle exchange ({} lost per {} lost)  {:.2}", era.sides[1].name, era.sides[0].name, lost(1) / lost(0).max(1.0));
     }
     for k in 0..2 {
         if rs.iter().any(|r| r.stats.area_rounds[k] > 0) {

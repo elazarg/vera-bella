@@ -23,6 +23,13 @@ pub const METRICS: &[Metric] = &[
     // per vehicle knocked out (both sides)
     Metric { name: "attacker_vehicles_lost", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| { let a = c.att(); Stat::new(Fin::Ratio, vec![c.sum(|r| r.vehicles.knocked_out[a] as f64), n(c)]) } },
     Metric { name: "defender_vehicles_lost", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| { let d = c.def(); Stat::new(Fin::Ratio, vec![c.sum(|r| r.vehicles.knocked_out[d] as f64), n(c)]) } },
+    // the exchange: mean attacker vehicles lost over mean defender vehicles lost (ratio of means)
+    Metric { name: "vehicle_exchange_ratio", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| { let (a, d) = (c.att(), c.def()); Stat::new(Fin::MeansRatio, vec![c.sum(|r| r.vehicles.knocked_out[a] as f64), c.sum(|r| r.vehicles.knocked_out[d] as f64), n(c)]) } },
+    // range of the defender's gun rounds that went through an enemy vehicle's armour, pooled
+    // over the runs: the median and the 10th / 90th percentiles, m (`VehicleSummary`)
+    Metric { name: "defender_kill_range_p50", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![kill_range(c, 0.5), 1.0]) },
+    Metric { name: "defender_kill_range_p10", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![kill_range(c, 0.1), 1.0]) },
+    Metric { name: "defender_kill_range_p90", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![kill_range(c, 0.9), 1.0]) },
     Metric { name: "vehicles_lost_to_infantry_share", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::RatioMax1, vec![c.sum(|r| (r.vehicles.ko_by[0][1] + r.vehicles.ko_by[1][1]) as f64), c.sum(|r| (r.vehicles.knocked_out[0] + r.vehicles.knocked_out[1]) as f64)]) },
     Metric { name: "crew_hit_per_vehicle_lost", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::RatioMax1, vec![c.sum(|r| (r.vehicles.crew_incapacitated[0] + r.vehicles.crew_incapacitated[1]) as f64), c.sum(|r| (r.vehicles.knocked_out[0] + r.vehicles.knocked_out[1]) as f64)]) },
     // field engineering (docs/20 §7): mean time of the first gap a man opened in wire (cutters
@@ -43,6 +50,13 @@ pub const METRICS: &[Metric] = &[
     Metric { name: "crossed_s", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.sum(|r| r.eng.half_crossed_s.unwrap_or(0.0)), c.sum(|r| r.eng.half_crossed_s.is_some() as u8 as f64).max(1.0)]) },
     Metric { name: "attacker_withdrew", scope: Scope::Scenario, oro_ph: false, args: None, value: |c, _| Stat::new(Fin::Ratio, vec![c.runs.iter().filter(|r| r.outcome == Outcome::Withdrew).count() as f64, n(c)]) },
 ];
+
+/// Quantile `p` of the ranges at which the defender's gun rounds went through enemy armour.
+fn kill_range(c: &Ctx, p: f64) -> f64 {
+    let d = c.def();
+    let mut v: Vec<f64> = c.runs.iter().flat_map(|r| r.vehicles.gun_perforation_ranges[d].iter().copied()).collect();
+    crate::report::q(&mut v, p)
+}
 
 /// The number of runs.
 fn n(c: &Ctx) -> f64 { c.runs.len() as f64 }
