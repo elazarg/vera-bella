@@ -585,3 +585,127 @@ smaller than today's (the 1944 street ~400 m).
 - The OR return of casualties (p. 179) and the Confederate return (pp. 338-339) are garbled in the
   OCR: the 20th Maine's 29/91/5 was rebuilt from the column sums and should be read on a page image
   before it is quoted as final.
+
+## 11. The bands B1 did not reach (agent B2, 2026-12-11)
+
+Same method (§1), same blindness, with one exception to record: a `grep` of docs/22 for source
+names printed three lines of drill-cavalry-square results (docs/22 lines 269, 313, 344); no range
+was set or changed on account of them, and the only proposal for that scenario is a source string.
+The reading was delegated to a research sub-agent (and two of its own for Marsh Creek and the
+Valley crisis), under the standard of §1; proposals are in `docs/panel/bands-proposed-2.toml`.
+
+Texts reached: Siborne, *History of the War in France and Belgium in 1815*, 3rd ed. (1848),
+archive.org `historyofwarinfr00sibouoft` (the Quatre Bras return, Appendix XXIII p. 555, read on the
+page image; text pp. 79-84, 93-94); the 4th ed. (Gutenberg 58268), which **omits** Appendix XXIII
+("Omitted in this Fourth Edition.--E.A."), so cavalry.toml's return figures cannot come from the
+edition it cites; *Waterloo Letters* (1891), archive.org `waterlooletterss00sibo`; Oman, *History of
+the Peninsular War* IV (Gutenberg 56812; Albuera with its appendix) and V (archive.org
+`historyofpenins05oman` pp. 477-481); Beamish, *History of the King's German Legion* II p. 85;
+Kahalani, *The Heights of Courage* (1984), archive.org `heightsofcourage007500mbp`; Asher (ed.),
+*Inside Israel's Northern Command* (2016) pp. 304-309; Dunstan, *The Yom Kippur War 1973 (1): The
+Golan Heights* (Osprey 2003); the Official Records for Marsh Creek (Gamble, Buford, Shepard, Davis);
+Beveridge's history of the 8th Illinois Cavalry (1894).
+
+### 11.1 Quatre Bras and the cavalry drills (`data/eras/napoleonic/cavalry.toml`, 13 bands)
+
+The return (Siborne 3rd ed. p. 555, page image): **42nd** killed 3 officers, 2 serjeants, 40 rank
+and file; wounded 15 officers, 14 serjeants, 1 drummer, 213 rank and file: **288**, none missing.
+**2/69th** killed 1 officer, 4 serjeants, 33 rank and file (38); wounded 4 officers, 6 serjeants, 1
+drummer, 103 rank and file (114): **152**, none missing. Strengths in Siborne's Appendix VI ("Men"):
+42nd 526, 2/69th 516; the scenarios' 589 and 533 are in no text reached.
+
+| Scenario | Band | Range | What the sources say | Grade | Verdict |
+|---|---|---|---|---|---|
+| drill-square-forming | half in square, s | 30-150 | French 1791 drill as cited second-hand; Muir, Nosworthy, the Règlement not reached | D | **unsourced** |
+| drill-cavalry-square | peak share in square | 0.6-1.0 | definitional (officers and drummers inside) | D | sound (a definition) |
+| drill-cavalry-square | square breaks | 0-0.2 | Oman V p. 477: "In most cases where cavalry reached the bayonets of a square during the Peninsular War, it had proved unable to break in, and had recoiled with loss"; p. 478, Garcia Hernandez: "it is said by several eye-witnesses that the breach was originally made by a mortally-wounded horse"; the Quatre Bras squares held (Siborne) | B | **sound**; source string to the text |
+| drill-cavalry-square | ridden down per man | 0-0.05 | Siborne 3rd ed. pp. 80-82 (Picton's squares): "although the Lancers individually dashed forward and frequently wounded the men in the ranks, yet all endeavours to effect an opening ... completely failed" | C/D | sound |
+| drill-cavalry-square | horses killed per horseman | 0.02-0.4 | Beamish II p. 85: Garcia Hernandez "sixty-seven horses killed" of ~770 present (Oman V p. 481): 0.09, against squares that broke; fire "at eighty yards", then "at twenty yards range" (Oman V p. 477); the Waterloo returns not checked | C | sound (wide at the top); source string |
+| drill-cavalry-line | ridden down per man | 0.05-0.6 | no count in any source; the 69th 0 missing; the Buffs 179 missing | D | sound as an estimate |
+| drill-cavalry-line | battalion K+W share | 0.05-0.6 | Oman IV, Albuera appendix: the Buffs 464 K+W of 755 (0.61), 179 missing; Colborne's three broken battalions 779 of 1,648 (0.47); the text: "Fifty-eight officers out of 80, 1,190 men out of 1,568 were slain, wounded, or captured"; the 69th 152 of 516-533 (0.28-0.29) | B | **sound in range**; the source string's "Colborne ~60 %" is the Buffs alone (**wrong** in detail) |
+| quatre-bras-1815 | 42nd breaks | 0-0.4 | Siborne 3rd ed. p. 79: "a considerable portion of their leading division penetrated the Square ... these Lancers ... were themselves fairly hemmed into it, and either bayoneted or taken prisoners"; McEween (Waterloo Letters No. 163 pp. 376-377): "The Lancers overtook two Companies in the act of completing the Square. Several of the 42nd were cut off" | B / A | **sound** |
+| quatre-bras-1815 | 42nd K+W share | 0.03-0.4 | 288 for the whole day (0.49 of 589, 0.55 of 526); no source splits the lancers' onset from the later artillery, skirmishers and cuirassiers ("Their line soon became fearfully thinned") | B day, D slice | sound as a bound; **unsourced** for the slice ("much of it to the lancers' first onset" is not in the text) |
+| quatre-bras-1815 | 42nd colour taken | 0-0.4 | Siborne is silent on the 42nd's colours (the 44th nearly lost one, p. 160) | C | sound (rests on silence) |
+| quatre-bras-1815-69th | colour taken | 0.3-1.0 | Siborne 3rd ed. pp. 93-94: "succeeded in completely rolling up the Regiment, riding along and over the unfortunate men, of whom great numbers were cut down, and in the midst of the confusion thus created, captured and carried off one of the Colours"; Halkett (Waterloo Letters p. 323): "the Cavalry did attack, rode through the 69th Regiment" | B / A | **sound** |
+| quatre-bras-1815-69th | ridden down per man | 0.05-0.6 | "great numbers were cut down"; none missing | B (qualitative), D (number) | sound |
+| quatre-bras-1815-69th | K+W share | 0.05-0.5 | 152 (38 killed, 114 wounded: the string's "150 (1+37 killed, 3+109 wounded)" misreads the return); 0.29 of 533; the share in the charge not given | B | **sound**; source string to fix |
+
+Not bands, but cavalry.toml: `[formed.lanciers_5e]` "Siborne returns: 5e Lanciers 412" and
+`[formed.cuirassiers_8e]` "8e Cuirassiers 425" are not in Siborne, who gives Piré's division as a
+whole (15 squadrons, 1,729 men) and "8th and 11th Cuirassiers" within Kellermann's 3,245: the
+per-regiment figures need another source (Adkin, Hamilton-Williams: not reached). Siborne has the
+lancers come on the 42nd's rear from the high road, taken at first for Brunswickers; McEween
+recognised them as "the 3rd French Lancers" and fired: a free check of the identification delay.
+
+### 11.2 Bands added since B1
+
+No new band has been added to any `validation.toml` since B1 (the git history since 17:00 and the
+working tree show only B1's applied changes). The bands of the new scenarios exist only as frozen
+blocks in their docs: `valley-of-tears-crisis` (docs/34 §9.2), `brecourt-real` (docs/39 §8.2);
+Marsh Creek (docs/30) has **no bands**; `flers-d1-1916` is unchanged (§4.2 stands).
+
+**Valley of Tears crisis (docs/34 §9.2).** Kahalani (A, participant) p. 95: "With my tank, we were
+seven"; Yos's tanks "it couldn't be more than fifteen"; p. 106: "Of the ten tanks in my immediate
+neighborhood"; p. 111: "Some of them were only yards from the ramps". Asher (ed.) 2016 (B, the IDF
+History Department) pp. 304-309: the brigade 50-54 usable tanks that morning, the 77th 7-8; Syrian
+~90 (81st Brigade) + ~30 (the Assad force), about 120 (Rabinovich: 160); 08:00 barrage, 08:30 attack,
+Ben-Hanan briefed "around 10:00", "These 'few minutes' lasted a quarter of an hour", he came "with
+eleven tanks, and two more joined later"; the Syrians breaking about 12:00. Dunstan (C) p. 55:
+ranges "never exceeded 500m"; p. 59: Ben-Hanan "destroyed some 30 Syrian tanks". No source gives
+Israeli or Syrian losses for 9 October alone; Herzog still not reached.
+
+| Band | Range | Finding | Grade | Verdict |
+|---|---|---|---|---|
+| defender holds | 0.75-1 | held (all) | B | **sound** |
+| Israeli tanks lost | 5-15 | no day total; "7 left" is Ben-Gal's radio claim; ~52 to ~20 operational over the day (Asher; Asher and Hammel) | D | **not reached** as a count; source string |
+| Syrian tanks lost (of 60) | 20-45 | ~30 by Ben-Hanan's force (Dunstan p. 59; Blum p. 248); no day total | C / D | sound as an estimate; source string |
+| exchange ratio | 2-6 | 250-260 Syrian against 60-80 Israeli over 6-9 Oct: 3-4 | C/D | sound as an estimate |
+| median kill range | 300-915 m | kills at 20, 40, 50 yd named (Rabinovich); "only yards from the ramps" (Kahalani); "never exceeded 500m" (Dunstan); ramps 250-500 yd (Herzog as cited) | C | **too narrow at the bottom**: 100-915 m proposed |
+| 10th-percentile kill range | 0-300 m | kills at 20-50 yd | C | **sound** |
+
+Scenario notes (not bands): Ben-Hanan's arrival about 10:15 by Asher (the scenario's t = 0 moves
+him at 660 s); with Asher's ~120 Syrian tanks against the 77th's 15, the slice's 60 may be high
+(4:1 holds against the whole brigade). The same source fixes apply to `valley-of-tears`.
+
+**Brécourt-real (docs/39 §8.2).** attacker wins (two or more guns at 90 min) 0.5-1: **sound** (the DSC
+citation, A, supports "two"); US incapacitated 1-5, German incapacitated 15-40, the loss ratio 2-15:
+sound (as §3.4); **prisoners 4-15: the top is above the attested 12 for the whole action** (Speirs'
+party included) and the split between the parties is an estimate: 3-12 proposed (D).
+
+**Marsh Creek (`vedette-marsh-creek-1863`, `-hold`): facts for the claim record, no band yet.**
+Gamble, OR I/27/1 p. 934 (A): "About 8 o'clock ... the officer commanding the squadron on picket in
+front gave me notice that the enemy, consisting of infantry and artillery, in column, were
+approaching his pickets from the direction of Cashtown, with deployed skirmishers in strong force,
+about 3 miles distant." **No number in the report.** The first shot 07:30 (the 1886 marker, as
+printed by Beveridge p. 92), so word reached Gamble about 30 min after it. Buford, OR p. 927 (A):
+"between 8 and 9 a. m., reports came in ... that the enemy was coming down from toward Cashtown in
+force." Beveridge (commanded the 8th Illinois; 1894) p. 91: the dust first seen "over Cashtown,
+seven miles away"; about 08:00 Capt. Buck "sent word that the enemy was advancing in force in two
+columns". The 9th New York's standing order (Cheney p. 106): "a Corporal and three men ... not to
+fire ... but to send a man each direction to notify the line and the reserve". The first shot at
+~600-700 yd (Petruzzi 2006, C); Jones's picket 35 men, the post at the Wisler house 4 men under Sgt
+Shafer (C); Archer's brigade 1,048 (Shepard, OR I/27/2 p. 647, A), the pickets "gradually fell back
+before us for about 3 miles" (p. 646). Errors in the scenario header: Cpl Hodges was 9th New York at
+Willoughby Run, not 8th Illinois at Marsh Creek; word went through the squadron commander (Buck or
+Dana), not straight to Gamble; Gamble was "in camp at the seminary building" at dawn. **Candidate
+bands** (bands-proposed-2): word at the brigade commander 20-60 min after the first shot (A); the
+report says "in force", "in column", with no count (a band on a count's error cannot be sourced).
+
+### 11.3 73 Easting (`1991`)
+
+The three bands frozen by E7 against the primary reports: docs/35 §9; proposals in
+bands-proposed-2 (US lost 0-2 -> 0-1; Iraqi armour 30-70 -> 40-61; the troop goes through: source
+only; three new quantities: main-gun rounds per kill, Iraqi rounds at Eagle, the first-fire range).
+
+### 11.4 The 1916 wire drill, quantified
+
+docs/42 §4: no period source gives a rate for 18-pdr HE on graze or delay before the No. 106 fuze;
+the June 1916 notes: "practically no effect". 600 rounds at 0-0.2 m2 clear at most ~120 m2: at most
+one lane through a 10 yd belt. B1's 0-10 stands as a safe band; 0-1 is what the texts support. With
+shrapnel at 1.4 m2 a round the same 600 rounds clear ~840 m2, ~92 m of a 10 yd belt.
+
+### 11.5 What could not be reached
+
+Muir, Nosworthy and the 1791 Règlement (no source for the square-forming time); Hamilton-Williams,
+Adkin, Robinson, Anton (the 589, 533, 412, 425); the London Gazette return of 8 July 1815; Herzog and
+Asher and Hammel in text; Jones's own account of Marsh Creek, the Bachelder papers, Busey and Martin.

@@ -92,3 +92,160 @@ source = "McMaster pdf p. 16: at the crest, 16:18, a lased 1,420 m; eye visibili
 grade = "A"
 quote = "\"Koch hit the button on the laser range finder and the display under the gun sight showed 1420 meters.\" (McMaster pdf p. 16); \"visibility in the optical range was generally limited from 600 to 400 meters, and occasionally dropped as low as 100 meters. Thermal visibility, on the other hand, was as great as 1500 meters or more.\" (IDA P-2770 p. 10)"
 why = "the one place the record measures who sees first and how far: a duel opening at 2.5 km in the storm contradicts it"
+
+# -------------------------------------------------------------------- napoleonic (cavalry.toml)
+# docs/38 §11.1. `file` names the TOML file when it is not validation.toml. Siborne's return is in
+# the 3rd edition (1848) only: the 4th edition the pack cites omits Appendix XXIII.
+
+[[band]]
+pack = "napoleonic"
+file = "data/eras/napoleonic/cavalry.toml"
+scenario = "quatre-bras-1815-69th"
+metric = "defender_kw_share"
+label = "quatre-bras-1815-69th: 69th killed and wounded, share"
+old_lo = 0.05
+old_hi = 0.5
+lo = 0.05
+hi = 0.5
+source = "Siborne, History of the War in France and Belgium in 1815 (3rd ed. 1848) App. XXIII p. 555: 2/69th killed 1 officer, 4 serjeants, 33 rank and file; wounded 4 officers, 6 serjeants, 1 drummer, 103 rank and file: 152, none missing (the 4th ed. omits the return). Of 533 (scenario; App. VI gives 516 'Men'): 0.28-0.29 for the day; the share in the charge not given"
+grade = "B"
+quote = "Quatre-Bras return, 69th: killed 1 officer, 4 serjeants, 33 rank and file; wounded 4 officers, 6 serjeants, 1 drummer, 103 rank and file (Siborne 3rd ed. p. 555, page image, archive.org historyofwarinfr00sibouoft)"
+why = "source string only: the old '150 (1+37 killed, 3+109 wounded)' misreads the return, and the cited 4th ed. has none"
+
+[[band]]
+pack = "napoleonic"
+file = "data/eras/napoleonic/cavalry.toml"
+scenario = "quatre-bras-1815"
+metric = "defender_kw_share"
+label = "quatre-bras-1815: 42nd killed and wounded, share"
+old_lo = 0.03
+old_hi = 0.4
+lo = 0.03
+hi = 0.4
+source = "Siborne 3rd ed. (1848) App. XXIII p. 555: 42nd 288 killed and wounded for the whole day (0.49 of 589, 0.55 of App. VI's 526); no source splits the lancers' onset from the later artillery, skirmishers and cuirassiers (pp. 80-84); the slice's share is an estimate"
+grade = "D"
+quote = "these Lancers ... were themselves fairly hemmed into it, and either bayoneted or taken prisoners (Siborne 3rd ed. p. 79)"
+why = "source string only: 'much of it to the lancers' first onset' is not in the text and the 589 is not Siborne's; grade D for the slice"
+
+[[band]]
+pack = "napoleonic"
+file = "data/eras/napoleonic/cavalry.toml"
+scenario = "drill-cavalry-line"
+metric = "defender_kw_share"
+label = "drill-cavalry-line: battalion killed and wounded, share"
+old_lo = 0.05
+old_hi = 0.6
+lo = 0.05
+hi = 0.6
+source = "Oman, History of the Peninsular War IV (1911), Albuera appendix: the Buffs 464 K+W of 755 (0.61), 179 missing; Colborne's three broken battalions 779 K+W of 1,648 (0.47); the 69th at Quatre Bras 152 of 516-533 (0.28-0.29; Siborne 3rd ed. p. 555)"
+grade = "B"
+quote = "Fifty-eight officers out of 80, 1,190 men out of 1,568 were slain, wounded, or captured (Oman IV, Albuera)"
+why = "source string only: 'Colborne ~60 %' is the Buffs alone; the brigade's K+W was ~0.45-0.47"
+
+[[band]]
+pack = "napoleonic"
+file = "data/eras/napoleonic/cavalry.toml"
+scenario = "drill-cavalry-square"
+metric = "defender_breaks"
+label = "drill-cavalry-square: the square breaks (share of runs)"
+old_lo = 0.0
+old_hi = 0.2
+lo = 0.0
+hi = 0.2
+source = "Oman, History of the Peninsular War V (1914) pp. 477-478: squares charged home mostly held; Garcia Hernandez broken by a falling horse; Quatre Bras: the 42nd's square penetrated and held (Siborne 3rd ed. p. 79; McEween, Waterloo Letters pp. 376-377)"
+grade = "B"
+quote = "In most cases where cavalry reached the bayonets of a square during the Peninsular War, it had proved unable to break in, and had recoiled with loss (Oman V p. 477)"
+why = "source string only: the text in place of a docs reference"
+
+[[band]]
+pack = "napoleonic"
+file = "data/eras/napoleonic/cavalry.toml"
+scenario = "drill-cavalry-square"
+metric = "horses_killed_share"
+label = "drill-cavalry-square: horses killed by fire per horseman"
+old_lo = 0.02
+old_hi = 0.4
+lo = 0.02
+hi = 0.4
+source = "Beamish, History of the KGL II p. 85: Garcia Hernandez 67 horses killed, 46 wounded, of ~770 present (Oman V p. 481): 0.09 killed, against squares two of which broke; fire at 80 and 20 yd (Oman V p. 477). Waterloo returns not checked"
+grade = "C"
+quote = "four officers, forty-eight non-commissioned officers and soldiers, and sixty-seven horses killed; two officers, fifty-six non-commissioned officers and soldiers, and forty-six horses wounded (Beamish II p. 85)"
+why = "source string only: the figure verified with its page"
+
+# ------------------------------------------------------------------------------------- 1973
+# The crisis bands live in docs/34 §9.2 (not yet in validation.toml): apply there or when moved.
+
+[[band]]
+pack = "1973"
+scenario = "valley-of-tears-crisis"
+metric = "defender_kill_range_p50"
+label = "Valley crisis: median Israeli gun perforation range (m)"
+old_lo = 300.0
+old_hi = 915.0
+lo = 100.0
+hi = 915.0
+source = "Rabinovich (2004): Syrian tanks at 50-1,000 yd when fire opened, kills at 20, 40, 50 yd; Kahalani, The Heights of Courage (1984) p. 111; Dunstan, Osprey Golan Heights (2003) p. 55: ranges 'never exceeded 500m'; Herzog 250-500 yd from the ramps (as cited, not verified)"
+grade = "C"
+quote = "\"Some of them were only yards from the ramps\" (Kahalani p. 111, archive.org heightsofcourage007500mbp); \"halted the Republican Guard at ranges that never exceeded 500m\" (Dunstan p. 55)"
+why = "no source puts a 300 m floor under the crisis's median; named kills at 20-50 yd and ramp fighting at 230-460 m allow a median below 300"
+
+[[band]]
+pack = "1973"
+scenario = "valley-of-tears-crisis"
+metric = "attacker_vehicles_lost"
+label = "Valley crisis: Syrian tanks knocked out (of 60)"
+old_lo = 20.0
+old_hi = 45.0
+lo = 20.0
+hi = 45.0
+source = "Ben-Hanan's 11-13 tanks credited with ~30 Syrian tanks (Dunstan 2003 p. 59; Blum 2003 p. 248); no total for 9 Oct in any source reached; mapping onto the slice's 60 (D); Herzog not reached"
+grade = "D"
+quote = "In the first clash Ben Hannan's force destroyed some 30 Syrian tanks (Dunstan p. 59)"
+why = "source string only: the figures from reachable texts in place of Herzog (not reached)"
+
+[[band]]
+pack = "1973"
+scenario = "valley-of-tears-crisis"
+metric = "defender_vehicles_lost"
+label = "Valley crisis: Israeli tanks knocked out"
+old_lo = 5.0
+old_hi = 15.0
+lo = 5.0
+hi = 15.0
+source = "Kahalani (1984) p. 95: his force seven with his own tank, Yos's 'no more than fifteen'; Asher (ed.), Inside Israel's Northern Command (2016) p. 305: brigade 50-54 usable that morning, the 77th 7-8; Asher and Hammel (1987): 'just twenty operational tanks' at the end of the 9th (as cited); no 9 Oct loss total found; '7 left' is Ben-Gal's radio claim (Dunstan p. 55)"
+grade = "D"
+quote = "\"With my tank, we were seven\" (Kahalani p. 95)"
+why = "source string only: the old '7 left at the end' (Herzog, not reached) is a commander's radio statement"
+
+# ------------------------------------------------------------------------------------- 1944
+# brecourt-real's bands live in docs/39 §8.2.
+
+[[band]]
+pack = "1944"
+scenario = "brecourt-real"
+metric = "prisoners_taken"
+label = "brecourt-real: Germans who gave themselves up"
+old_lo = 4.0
+old_hi = 15.0
+lo = 3.0
+hi = 12.0
+source = "docs/39 §5: 12 prisoners for the whole action, Speirs' party at gun 4 included (after Ambrose and Winters as cited); Winters' group's share not known (D)"
+grade = "D"
+quote = "(none new: docs/39 §5)"
+why = "a top above the attested total of 12 is not from the source"
+
+# ------------------------------------------------------------------------------------- 1863
+# Marsh Creek has no bands (docs/30). One candidate from the Official Records.
+
+[[band]]
+pack = "1863"
+scenario = "vedette-marsh-creek-1863"
+metric = "report_at_brigade_s"
+new_metric = true
+label = "Marsh Creek: word of the enemy column at the brigade commander, s after the first shot"
+lo = 1200.0
+hi = 3600.0
+source = "first shot 07:30 (the 1886 marker as printed by Beveridge, History of the Eighth Illinois Cavalry (1894) p. 92); Gamble, OR I/27/1 p. 934: notice from the squadron commander 'About 8 o'clock'; Buford, OR I/27/1 p. 927: reports 'between 8 and 9 a. m.'"
+grade = "A"
+quote = "\"About 8 o'clock ... the officer commanding the squadron on picket in front gave me notice that the enemy, consisting of infantry and artillery, in column, were approaching his pickets from the direction of Cashtown, with deployed skirmishers in strong force, about 3 miles distant.\" (Gamble, OR I/27/1 p. 934)"
+why = "the one timed quantity the record gives for the courier chain; 20-60 min allows the marker's 07:30 and Buford's 8-9"
