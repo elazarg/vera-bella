@@ -53,6 +53,20 @@
       "duck": false,
       "browser": { "label": "1863", "long": "American Civil War", "year": 1863 }
     },
+    "1943-pacific": {
+      "label": "1943 Pacific",
+      "year": 1943,
+      "biome": "jungle",
+      "biomeAliases": { "summer": "jungle", "late": "jungle" },
+      "powder": "smokeless",
+      "tracer": true,
+      "longLen": 1.1,
+      "bayonet": 0,
+      "carry": "port",
+      "revet": "earth",
+      "duck": false,
+      "browser": { "label": "1943", "long": "Second World War, Pacific", "year": 1943 }
+    },
     "classical": {
       "label": "Classical",
       "year": -450,
@@ -91,6 +105,8 @@
     { "era": "1916", "side": "^(us|usa|american)", "jacket": [118, 106, 68], "trousers": [110, 98, 64], "lower": [104, 92, 62], "helmet": [90, 90, 62], "kit": [150, 136, 100], "pack": [136, 124, 90], "boots": [80, 58, 40], "helm": "brodie" },
     { "era": "1863", "side": "union|federal|north|potomac|illinois|maine", "jacket": [46, 54, 92], "trousers": [116, 136, 166], "lower": [116, 136, 166], "helmet": [42, 48, 80], "kit": [34, 30, 26], "pack": [40, 38, 36], "roll": [96, 86, 74], "boots": [30, 28, 26], "helm": "kepi" },
     { "era": "1863", "side": "confed|rebel|south|csa|archer|heth|alabama|texas", "jacket": [132, 126, 110], "trousers": [128, 112, 84], "lower": [128, 112, 84], "helmet": [116, 110, 98], "kit": [70, 56, 40], "pack": [96, 84, 66], "roll": [120, 110, 92], "boots": [44, 36, 28], "helm": "kepi" },
+    { "era": "1943-pacific", "side": "^(us|usa|u\\.s\\.|american|united states|patrol)", "jacket": [84, 94, 64], "trousers": [78, 88, 60], "lower": [78, 88, 60], "helmet": [72, 78, 52], "kit": [120, 116, 82], "pack": [100, 100, 70], "boots": [70, 54, 38], "helm": "m1" },
+    { "era": "1943-pacific", "side": "japan|ija|imperial|ambush", "jacket": [126, 116, 74], "trousers": [120, 110, 70], "lower": [108, 98, 64], "helmet": [98, 94, 60], "kit": [96, 78, 48], "pack": [110, 96, 64], "boots": [70, 56, 40], "helm": "m1" },
     { "era": "classical", "side": "ridge", "jacket": [214, 204, 176], "trousers": [196, 152, 120], "lower": [176, 132, 70], "helmet": [170, 124, 62], "kit": [120, 90, 60], "boots": [120, 84, 56], "plume": [160, 36, 30], "shield": [150, 40, 30], "helm": "corinthian" },
     { "era": "classical", "side": "plain", "jacket": [214, 204, 176], "trousers": [196, 152, 120], "lower": [176, 132, 70], "helmet": [170, 124, 62], "kit": [120, 90, 60], "boots": [120, 84, 56], "plume": [30, 30, 28], "shield": [44, 58, 110], "helm": "corinthian" },
     { "era": "napoleonic", "side": "brit|engl|scot|king", "jacket": [170, 40, 34], "trousers": [118, 118, 114], "lower": [32, 30, 28], "helmet": [34, 32, 30], "kit": [40, 36, 32], "pack": [40, 38, 36], "roll": [120, 112, 100], "cross": [232, 230, 220], "cuff": [214, 186, 92], "plume": [236, 234, 228], "boots": [30, 28, 26], "helm": "shako" },

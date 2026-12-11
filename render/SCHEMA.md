@@ -387,6 +387,9 @@ result and losses. Enter opens it. `[ ]` step scenarios, and `, .` step its seed
   earth-wall rings or pairs; the renderer still recognises those by shape when a file has no
   `excavations` key (fallback only).
 * Each person's view or beliefs beyond his orders (these are available through `rb probe`).
+  Two that a viewer would draw: what a commander has been told of the enemy (`Belief::sightings`,
+  docs/30: `rb belief-track` prints it) and where each man believes his comrades are
+  (`Belief::friends`, docs/32: `rb friend-track` prints it). See the viewer notes at the end.
   Orders adopted are in the v3 trace.
 
 ## Horses (docs/22 §7)
@@ -430,3 +433,26 @@ Present only when the world has horses (additive; older readers ignore them).
   60% or 30% of the woods' trees (hedges whole). Kept in localStorage (`rb.fig3d`, `rb.fig3dMax`,
   `rb.tankDetail`, `rb.shadows`, `rb.trees`); URL parameters `fig3d`, `fig3dmax`, `tanks`,
   `shadows`, `trees` override for the page.
+
+## Viewer notes: carried messages, rhomboid tanks, jungle (viewer only, no format change)
+
+- Carried messages (`js/messages.js`): every message whose `ch` is `runner:<carrier>` is drawn while
+  it is carried, from its `t` to the addressee's first `recv` row (or a `lost` row): a letter over
+  the carrier, his way since he set out (his side's colour), a dashed line to the addressee, and a
+  label at overview zoom. At the handing-over a ring pulses at the receiver for 30 s and the feed
+  gets a line (event kind `report`, made by the viewer: who has whose message, sent when, how long
+  on the way); finished journeys stay as faint dashed tracks when a replay has 12 or fewer. The
+  inspector shows what a man carries and the reports he has received.
+- Not in the replay, and read if it comes: a report's content, `msgs[k].report = {count, mounted,
+  heading_deg (true bearing, or null), first_seen, observed_at, complete, at: [x, y], err_m}`
+  (rb-core `belief::Sighting`, as carried by `Content::Report(Report::Sighting)`); the viewer
+  writes it into the label, the feed and the inspector. What a receiver believes after a report
+  (`Belief::sightings`) and what each man believes of his comrades (`Belief::friends`,
+  `FriendMark`) are not exported (see "Not exported").
+- Mounted men at overview zoom (a man under ~7 px) are drawn as a small horse-and-rider glyph in
+  the side's colour instead of a dot.
+- Rhomboid tanks (`js/models.js` `rhomboid`): a platform without a turret whose type or name
+  names a Mark (Mk) I-V; tracks all round, sponsons with the guns at the replay's mounts, the
+  Mark I's anti-grenade frame and steering tail; Solomon's four-colour paint (scheme 3).
+- Canopy aid at load: when half the men or more start under vegetation 8 m or taller, the canopy
+  opens translucent (as `V` would; trunks only hid the men as much at overview zoom), until the user picks a mode or `?canopy=`.

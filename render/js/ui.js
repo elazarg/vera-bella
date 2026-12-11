@@ -154,7 +154,11 @@ function updateHUD() {
   if (html !== tallyCache) { $('tally').innerHTML = html; tallyCache = html; }
   // ticker: last events before now
   let j = M.events.length; { let lo = 0, hi = M.events.length; while (lo < hi) { const m = (lo + hi) >> 1; if (M.events[m].t <= tNow) lo = m + 1; else hi = m; } j = lo; }
-  const recent = []; for (let q = j - 1; q >= 0 && recent.length < 5; q--) { const e = M.events[q]; if (tNow - e.t > 40) break; if (e.kind === 'lod' || e.kind === 'nerve' && e.text.includes('Steady')) continue; recent.push(e); }
+  // nerve changes to the same state are one line ("... is Pinned (+3 more pinned)"), so a volley that pins a squad does not push everything else out
+  const recent = [], nerveLine = new Map(); for (let q = j - 1; q >= 0 && recent.length < 5; q--) { const e = M.events[q]; if (tNow - e.t > 40) break; if (e.kind === 'lod' || e.kind === 'nerve' && e.text.includes('Steady')) continue;
+    if (e.kind === 'nerve') { const st = (/ is ([A-Za-z ]+)$/.exec(e.text) || [])[1]; if (st) { const g = nerveLine.get(st); if (g) { g.n++; continue; } const r = { ...e, n: 1, st }; nerveLine.set(st, r); recent.push(r); continue; } }
+    recent.push(e); }
+  for (const r of nerveLine.values()) if (r.n > 1) r.text = `${r.text} (+${r.n - 1} more ${r.st.toLowerCase()})`;
   const key = recent.map(e => e.t + e.text).join('|');
   if (key !== lastTickerKey) {
     lastTickerKey = key;

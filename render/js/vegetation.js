@@ -28,7 +28,19 @@ const Q = new URLSearchParams(location.search);
 TUNE.vegMax3D = +(Q.get('veg3d') ?? 500);  // at most this many trees as full meshes (the rest impostors)
 TUNE.vegImpPx = 34;                         // trees shorter than this on screen are always impostors
 const LEAF_UNIT = 7, IMP_UNIT = 8;
-const VEG = { mode: 1, cuts: new Float32Array(8), on: !(Q.get('veg') === '0'), stats: '' };
+const VEG = { mode: 1, cuts: new Float32Array(8), on: !(Q.get('veg') === '0'), stats: '', auto: !Q.has('canopy') };
+// The canopy aid a replay opens with, until the user picks one (V) or the URL names one: translucent
+// (ghost) when most men start under tall trees (a jungle, a forest fight: under a closed
+// canopy nobody would be seen at all), else the cut-away circles.
+function autoCanopy() {
+  if (!VEG.auto || !M || !TER?.vegH || !M.ns) return;
+  let under = 0, n = 0;
+  for (let i = 0; i < M.np; i++) {
+    const x = M.X[i], y = M.Y[i], gi = clamp(Math.round(x / TER.cell), 0, TER.nx - 1), gj = clamp(Math.round(y / TER.cell), 0, TER.ny - 1);
+    n++; if (TER.vegH[gj * TER.nx + gi] >= 8) under++;
+  }
+  VEG.mode = n && under / n >= 0.5 ? 3 : 1;
+}
 
 function compile(vs, fs) {
   const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
@@ -492,7 +504,7 @@ function woodFloor(x, y, f) {
 
 let V = null;
 function buildVegetation(groundZ, hedges) {
-  disposeVegetation();
+  disposeVegetation(); autoCanopy();
   const S = season(), Pl = palette(S);
   const variants = [];
   const mk = (name, fn, n, imp, H) => { const out = []; for (let k = 0; k < n; k++) { const seed = 101 + k * 17 + name.length * 1000; const hi = fn(S, Pl, seed, 0), lo = fn(S, Pl, seed, 1), sh = fn(S, Pl, seed, 2); const v = { name, hi, lo, sh, imp, H, idx: variants.length }; variants.push(v); out.push(v); } return out; };

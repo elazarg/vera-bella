@@ -38,6 +38,9 @@ const dbg = port + 1;
 const chrome = spawn(bin, ['--headless', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--remote-debugging-port=${dbg}`, `--window-size=${W},${H}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const done = code => { try { chrome.kill(); } catch {} server.close(); process.exit(code); };
 setTimeout(() => { console.error('timeout'); done(1); }, timeoutMs);
+// Never leave a browser behind: killed or interrupted, take it down too (it renders in software GL at 1-2 cores).
+for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => done(1));
+process.on('exit', () => { try { chrome.kill('SIGKILL'); } catch {} });
 
 let wsUrl;
 for (let i = 0; i < 600 && !wsUrl; i++) { // up to 60 s: the browser starts slowly on a loaded machine

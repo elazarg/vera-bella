@@ -1,6 +1,7 @@
 // Viewer aids for seeing into woods, villages and smoke. They are aids, not realism, and look it:
 //
-//   V  cycles the canopy: cut-away circles (default) -> trunks and branches only -> translucent -> full.
+//   V  cycles the canopy: cut-away circles (default; translucent when most men start under tall
+//      trees, vegetation.js autoCanopy) -> trunks and branches only -> translucent -> full.
 //      The cut-away opens the canopy (and the roofs) in a circle round the cursor and round the
 //      selected man or vehicle; trunks stay.
 //   X  toggles X-ray (default on): men and vehicles hidden behind trees, walls, roofs or the ground
@@ -34,7 +35,7 @@ function say(text) { const el = document.getElementById('status'); if (!el) retu
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || !M) return;
   const k = e.key.toLowerCase();
-  if (k === 'v') { VEG.mode = (VEG.mode + 1) % 4; say(MODE_TEXT[VEG.mode]); }
+  if (k === 'v') { VEG.auto = false; VEG.mode = (VEG.mode + 1) % 4; say(MODE_TEXT[VEG.mode]); }
   else if (k === 'x') { AIDS.xray = !AIDS.xray; say(AIDS.xray ? 'X-ray on: hidden men and vehicles outlined in their side\'s colour; smoke thinned round the cursor and the selection' : 'X-ray off'); }
 });
 
