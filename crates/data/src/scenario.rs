@@ -349,6 +349,10 @@ pub struct ForceDef {
     /// the battalion becomes a sub-unit of that force's unit, whose leader is then its
     /// commanding officer's superior (his words are relayed; docs/22 §6, the Prince of Orange).
     pub under: Option<&'static str>,
+    /// `load = "approach"`: every man of the force carries the approach-march load (the pack's
+    /// `load.approach_kg` on top of the fighting load's equipment; docs/19), a unit on the march
+    /// rather than one stripped for the assault. Default `"fighting"`.
+    pub approach_load: bool,
 }
 
 /// A commander's plan for his sub-units (`[force.plan]`, docs/16-command.md): each sub-unit's
@@ -986,7 +990,7 @@ fn subunit(c: &Ctx, t: &'static Table, ctx: &str, at0: V2, facing0: f64) -> Resu
 
 const FORCE_KEYS: &[&str] = &["label", "unit", "layout", "frontage_m", "formed", "companies", "per_row", "side", "name", "echelon", "formation", "interval_m", "squad_prefix",
     "at", "facing", "quality", "posture", "squad_formation", "x_min", "x_max", "y_min", "y_max", "order", "orders", "briefed", "timetable", "man", "subunit", "squad",
-    "place", "place_on_trench", "place_postures", "commands", "ports", "plan", "under"];
+    "place", "place_on_trench", "place_postures", "commands", "ports", "plan", "under", "load"];
 
 fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
     c.only(t, FORCE_KEYS, ctx);
@@ -1089,6 +1093,7 @@ fn force(c: &Ctx, t: &'static Table, ctx: &str) -> Result<ForceDef> {
         commands: if t.get("commands").is_some() { read::boolean(t, "commands", ctx)? } else { true },
         plan: plan_def,
         under: opt_str(t, "under", ctx)?,
+        approach_load: match opt_str(t, "load", ctx)?.unwrap_or("fighting") { "fighting" => false, "approach" => true, l => return err(format!("{ctx}.load: {l:?}: fighting (stripped for the fight, the default) or approach (the approach-march load on top)")) },
         ports, body,
     })
 }

@@ -1,0 +1,42 @@
+# drill-fm-ger: training-field drill without live enemy (rb-sim `drills`):
+# a German Gruppe's fire and movement on a marked position 300 m ahead, blank fire.
+# (Moved from crates/sim/src/scenarios/1944/drills/fm_ger.rs; same runs bit for bit.)
+# Format: docs/11-scenario-authoring.md.
+order = 370
+title = "German Gruppe fire and movement"
+subtitle = "Marked position 300 m ahead"
+section = "drill"
+group = "Fire and movement · blank fire"
+summary = "Training field, blank fire: Gruppe fire and movement on a marked position 300 m ahead"
+blank_fire = true    # weapons fire, no round is resolved (rb-sim `drills`, "Blank fire")
+
+[gallery]
+limit_s = 1200
+seeds = 1
+
+# The training field, 600 × 1300 m, open: farmland micro-relief and a long gentle rise
+# (rb-sim `drills::field_open`).
+[map]
+size_m = [600, 1300]
+cell_m = 4
+relief = "open_field"
+height = "0.004 * y + 0.6 * sin(x / 110) * cos(y / 190)"
+
+# The squad of the platoon table alone, in file at 10 m from the start line, facing north.
+[[force]]
+unit = "german_platoon"
+layout = "squad_file"
+at = [300, 100]
+facing = "north"
+
+# Fire and movement on the marked position 300 m ahead: the base of fire (BAR team / MG-Trupp)
+# fires on it, the rest bound, assault, consolidate. The position has no bodies on it.
+[[force.timetable]]
+at_s = 0
+task = "assault"
+obj = [300, 400]
+
+[outcome]
+kind = "exercise"
+attacker = "german"
+objective = [300, 400]

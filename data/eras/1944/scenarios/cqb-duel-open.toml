@@ -1,0 +1,72 @@
+# cqb-duel-open: close-combat test bed (rb-sim `exercises`, expectations in `exercises::EXPECT`):
+# 1 v 1, 10 m apart on open ground, both kneeling and alert, each holding his ground: M1 rifle
+# against Kar 98k.
+# (Moved from crates/sim/src/scenarios/1944/cqb/duel_open.rs; same runs bit for bit.)
+# Every man is of the trained quality whatever the run's --quality, so that a difference
+# between the sides comes from the situation, not the men. "Alert": the man heard firing close
+# by a few seconds before the start and knows the enemy's direction (see exercises.rs).
+# Format: docs/11-scenario-authoring.md.
+name = "cqb-duel-open"
+order = 200
+title = "Rifle duel in the open"
+subtitle = "M1 v Kar 98k at 10 m, both kneeling"
+section = "cqb"
+group = "Duels"
+summary = "Close combat: M1 v Kar 98k, 10 m, open ground, both kneeling and alert"
+
+[gallery]
+limit_s = 180
+hz = 5
+seeds = 1
+
+# Flat open ground, 160 × 160 m, no relief or vegetation.
+[map]
+size_m = [160, 160]
+cell_m = 2
+
+[[force]]
+label = "US"
+side = "us"
+name = "US"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [80, 70]
+facing = { toward = [80, 80] }
+quality = "trained"
+briefed = true
+order = { task = "defend" }    # where he stands, facing the enemy
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+at = [80, 70]
+posture = "kneeling"
+alert_toward = [80, 80]
+
+[[force]]
+label = "German"
+side = "german"
+name = "German"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [80, 80]
+facing = { toward = [80, 70] }
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Kar 98k"
+spare = 60
+at = [80, 80]
+posture = "kneeling"
+alert_toward = [80, 70]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [80, 80]

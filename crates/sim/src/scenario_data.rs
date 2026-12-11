@@ -395,6 +395,7 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
             let side = Side(f.side);
             let q = c.quality(side);
             let p0 = b.w.persons.len();
+            b.approach_load = f.approach_load;
             let u = match &f.body {
                 Body::Platoon { org, frontage_m } => build_unit(&mut b, org, f.at, f.facing, *frontage_m, &c),
                 Body::SquadFile { org } => squad_file(&mut b, org, f.at, f.facing, &c),

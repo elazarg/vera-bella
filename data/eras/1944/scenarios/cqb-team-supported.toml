@@ -1,0 +1,161 @@
+# cqb-team-supported: close-combat test bed (rb-sim `exercises`, expectations in `exercises::EXPECT`):
+# cqb-team with an M1919 team firing across the trench from 70 m to the west.
+# (Moved from crates/sim/src/scenarios/1944/cqb/team_supported.rs; same runs bit for bit.)
+# Every man is of the trained quality whatever the run's --quality, so that a difference
+# between the sides comes from the situation, not the men. "Alert": the man heard firing close
+# by a few seconds before the start and knows the enemy's direction (see exercises.rs).
+# Format: docs/11-scenario-authoring.md.
+name = "cqb-team-supported"
+order = 280
+title = "Fire team with MG support"
+subtitle = "M1919 across the trench from 70 m"
+section = "cqb"
+group = "Trench fighting"
+summary = "Close combat: cqb-team with an M1919 firing across the trench from 70 m to the west"
+
+[gallery]
+limit_s = 180
+hz = 5
+seeds = 1
+
+[points]
+end = [80, 80]
+
+# A trench running north from its southern end at (80, 80) to (80, 140), and a bank 20 m south
+# of the end (the fire team's assault position, as at Brécourt's western end).
+[map]
+size_m = [160, 160]
+cell_m = 2
+
+[[map.trench]]
+trace = [[80, 80], [80, 140]]
+
+[[map.wall]]
+from = [60, 60]
+to = [100, 60]
+height_m = 1.0
+thickness_m = 1.5
+material = "earth"
+
+# A section HQ without men of its own, parent of the assault unit (and its base of fire), so
+# that they share one signal plan (the assault's "shift fire" whistle reaches the base of fire).
+[[force]]
+label = "Section"
+side = "us"
+name = "Section"
+echelon = "platoon"
+formation = "line"
+interval_m = 4
+at = [80, 58]
+facing = "north"
+quality = "trained"
+
+[[force.subunit]]
+name = "Fire team"
+formation = "file"
+interval_m = 4
+briefed = true
+order = { task = "assault", obj = "end" }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1A1 Thompson"
+spare = 180
+grenades = 2
+at = [74, 58]
+posture = "prone"
+alert_toward = "end"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1A1 Thompson"
+spare = 180
+grenades = 2
+at = [78, 58]
+posture = "prone"
+alert_toward = "end"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [82, 58]
+posture = "prone"
+alert_toward = "end"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [86, 58]
+posture = "prone"
+alert_toward = "end"
+
+# The base of fire: an M1919A4 team (gunner and assistant) and its leader, firing on the
+# target from where the gun is.
+[[force.subunit]]
+name = "MG team"
+formation = "line"
+interval_m = 4
+at = [10, 88]
+facing = { toward = [80, 88] }
+briefed = true
+order = { task = "support_by_fire", pos = [10, 88], target = [80, 88] }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+at = [6, 88]
+posture = "prone"
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "M1919A4"
+spare = 750
+at = [10, 88]
+posture = "prone"
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "M1 rifle"
+spare = 88
+at = [11, 87.5]
+posture = "prone"
+
+# Two alert defenders standing in the trench, 5 and 12 m from its end, holding it.
+[[force]]
+label = "German"
+side = "german"
+name = "German"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [80, 88]
+facing = "south"
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [80, 85]
+posture = "standing"
+alert_toward = [80, 58]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [80, 92]
+posture = "standing"
+alert_toward = [80, 58]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = "end"

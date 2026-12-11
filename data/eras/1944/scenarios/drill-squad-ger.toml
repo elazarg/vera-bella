@@ -1,0 +1,71 @@
+# drill-squad-ger: training-field drill without live enemy (rb-sim `drills`):
+# a German Gruppe moves 1 km on a timetable of formations (H.Dv. 130/2a): Reihe,
+# Schützenkette, halt, resume, Kette, Reihe.
+# (Moved from crates/sim/src/scenarios/1944/drills/squad_ger.rs; same runs bit for bit.)
+# Format: docs/11-scenario-authoring.md.
+order = 320
+title = "German Gruppe formations"
+subtitle = "Open field · Reihe, Schützenkette, Kette"
+section = "drill"
+group = "Movement and formations"
+summary = "Training field, open: German Gruppe moves 1 km; Reihe, Schützenkette, halt, resume, Kette, Reihe on signal"
+
+[gallery]
+limit_s = 1200
+seeds = 1
+
+# The training field, 600 × 1300 m, open: farmland micro-relief and a long gentle rise
+# (rb-sim `drills::field_open`).
+[map]
+size_m = [600, 1300]
+cell_m = 4
+relief = "open_field"
+height = "0.004 * y + 0.6 * sin(x / 110) * cos(y / 190)"
+
+# The squad of the platoon table alone, in file at 10 m from the start line, facing north.
+[[force]]
+unit = "german_platoon"
+layout = "squad_file"
+at = [300, 100]
+facing = "north"
+
+# The exercise briefing: each order in force from its time (the leader passes each change by
+# signal or word, his drill's business).
+[[force.timetable]]
+at_s = 0
+task = "move"
+to = [300, 1100]
+formation = "file"
+
+[[force.timetable]]
+at_s = 120
+task = "move"
+to = [300, 1100]
+formation = "skirmish"
+
+[[force.timetable]]
+at_s = 240
+task = "halt"
+
+[[force.timetable]]
+at_s = 270
+task = "move"
+to = [300, 1100]
+formation = "skirmish"
+
+[[force.timetable]]
+at_s = 330
+task = "move"
+to = [300, 1100]
+formation = "skirmish"
+
+[[force.timetable]]
+at_s = 450
+task = "move"
+to = [300, 1100]
+formation = "file"
+
+[outcome]
+kind = "exercise"
+attacker = "german"
+objective = [300, 1100]

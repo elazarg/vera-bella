@@ -1,0 +1,131 @@
+# cqb-team: close-combat test bed (rb-sim `exercises`, expectations in `exercises::EXPECT`):
+# a fire team (two Thompsons, two M1s, two grenades a man) behind a bank 20 m from the end of
+# a trench assaults it; two alert defenders (MP 40, Kar 98k) stand in the trench 5 and 12 m
+# from its end. No support.
+# (Moved from crates/sim/src/scenarios/1944/cqb/team.rs; same runs bit for bit.)
+# Every man is of the trained quality whatever the run's --quality, so that a difference
+# between the sides comes from the situation, not the men. "Alert": the man heard firing close
+# by a few seconds before the start and knows the enemy's direction (see exercises.rs).
+# Format: docs/11-scenario-authoring.md.
+name = "cqb-team"
+order = 270
+title = "Fire team clears a trench"
+subtitle = "Four men with grenades"
+section = "cqb"
+group = "Trench fighting"
+summary = "Close combat: a fire team of four (2 Thompson, 2 M1, grenades) assaults the end of a trench held by two (MP 40, Kar 98k) from 20 m"
+
+[gallery]
+limit_s = 180
+hz = 5
+seeds = 1
+
+[points]
+end = [80, 80]
+
+# A trench running north from its southern end at (80, 80) to (80, 140), and a bank 20 m south
+# of the end (the fire team's assault position, as at Brécourt's western end).
+[map]
+size_m = [160, 160]
+cell_m = 2
+
+[[map.trench]]
+trace = [[80, 80], [80, 140]]
+
+[[map.wall]]
+from = [60, 60]
+to = [100, 60]
+height_m = 1.0
+thickness_m = 1.5
+material = "earth"
+
+# A section HQ without men of its own, parent of the assault unit (and its base of fire), so
+# that they share one signal plan (the assault's "shift fire" whistle reaches the base of fire).
+[[force]]
+label = "Section"
+side = "us"
+name = "Section"
+echelon = "platoon"
+formation = "line"
+interval_m = 4
+at = [80, 58]
+facing = "north"
+quality = "trained"
+
+[[force.subunit]]
+name = "Fire team"
+formation = "file"
+interval_m = 4
+briefed = true
+order = { task = "assault", obj = "end" }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1A1 Thompson"
+spare = 180
+grenades = 2
+at = [74, 58]
+posture = "prone"
+alert_toward = "end"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1A1 Thompson"
+spare = 180
+grenades = 2
+at = [78, 58]
+posture = "prone"
+alert_toward = "end"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [82, 58]
+posture = "prone"
+alert_toward = "end"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [86, 58]
+posture = "prone"
+alert_toward = "end"
+
+# Two alert defenders standing in the trench, 5 and 12 m from its end, holding it.
+[[force]]
+label = "German"
+side = "german"
+name = "German"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [80, 88]
+facing = "south"
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [80, 85]
+posture = "standing"
+alert_toward = [80, 58]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Kar 98k"
+spare = 60
+at = [80, 92]
+posture = "standing"
+alert_toward = [80, 58]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = "end"

@@ -1,0 +1,43 @@
+# drill-march-ger: an approach march on the training field, no enemy (docs/19). A rifle platoon
+# with the approach-march load (the pack's `load.approach_kg` on the fighting load) marches 8 km
+# north in column at the walk over open, gently rolling ground. What it shows: the march rate
+# against FM 21-18 (2.5 mph with halts, ~4.8 km/h on the move), the energy and endurance each
+# man spends (Pandolf, Bink), and whether the men with the heavy loads (the MG team, the BAR
+# team) fall behind. There are no hourly halts: the doctrine has none yet. The measurements are
+# in crates/sim/tests/physique.rs (`march_drill`). drill-march-us and drill-march-ger are the
+# same drill.
+# (Moved from crates/sim/src/scenarios/1944/drills/march.rs; same runs bit for bit.)
+# Format: docs/11-scenario-authoring.md.
+order = 396
+title = "German Zug approach march"
+subtitle = "Approach-march load, 8 km in column"
+section = "drill"
+group = "Marches"
+summary = "Training field, open: a rifle platoon with the approach-march load marches 8 km in column at the walk; march rate, energy, endurance and stragglers (docs/19)"
+
+[gallery]
+limit_s = 7200
+hz = 1
+seeds = 1
+
+# Open farmland 300 m wide, the march's length and 450 m more: micro-relief on a level field
+# (with swells of a few metres men lost sight of their leaders over the crests and halted for
+# good: a doctrine matter, not the march's).
+[map]
+size_m = [300, 8450]
+cell_m = 4
+relief = "open_field"
+height = "0.0002 * y + 0.5 * cos(x / 90)"
+
+[[force]]
+unit = "german_platoon"
+at = [150, 150]
+facing = "north"
+frontage_m = 60
+load = "approach"
+order = { task = "move", to = [150, 8150], formation = "column", pace = "walk" }
+
+[outcome]
+kind = "exercise"
+attacker = "german"
+objective = [150, 8150]

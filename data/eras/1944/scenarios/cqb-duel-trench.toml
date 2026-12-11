@@ -1,0 +1,74 @@
+# cqb-duel-trench: close-combat test bed (rb-sim `exercises`, expectations in `exercises::EXPECT`):
+# Thompson against MP 40, 10 m apart in the same straight trench, both crouched in the cut.
+# (Moved from crates/sim/src/scenarios/1944/cqb/duel_trench.rs; same runs bit for bit.)
+# Every man is of the trained quality whatever the run's --quality, so that a difference
+# between the sides comes from the situation, not the men. "Alert": the man heard firing close
+# by a few seconds before the start and knows the enemy's direction (see exercises.rs).
+# Format: docs/11-scenario-authoring.md.
+name = "cqb-duel-trench"
+order = 220
+title = "SMG duel in a trench"
+subtitle = "Thompson v MP 40, one straight trench"
+section = "cqb"
+group = "Duels"
+summary = "Close combat: Thompson v MP 40, 10 m apart in one straight trench, both crouched and alert"
+
+[gallery]
+limit_s = 180
+hz = 5
+seeds = 1
+
+# A straight fire trench along y = 80 from x = 40 to 120.
+[map]
+size_m = [160, 160]
+cell_m = 2
+
+[[map.trench]]
+trace = [[40, 80], [120, 80]]
+
+[[force]]
+label = "US"
+side = "us"
+name = "US"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [75, 80]
+facing = { toward = [85, 80] }
+quality = "trained"
+briefed = true
+order = { task = "defend" }    # where he stands, facing the enemy
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1A1 Thompson"
+spare = 180
+at = [75, 80]
+posture = "kneeling"
+alert_toward = [85, 80]
+
+[[force]]
+label = "German"
+side = "german"
+name = "German"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [85, 80]
+facing = { toward = [75, 80] }
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [85, 80]
+posture = "kneeling"
+alert_toward = [75, 80]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [80, 80]

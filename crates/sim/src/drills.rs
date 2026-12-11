@@ -46,8 +46,8 @@ use std::f64::consts::FRAC_PI_2;
 const START_Y: f64 = 100.0;
 /// Destination of the movement drills, m north of the start (~11 min at the walk).
 const MOVE_M: f64 = 1000.0;
-/// Marked objective of the fire drills: a squad's 300 m and a platoon's 450 m north.
-pub const FM_OBJ: V2 = V2 { x: 300.0, y: 400.0 };
+/// Marked objective of the platoon attack drills, 450 m north (the squad's fire and movement
+/// drills, data files, have theirs 300 m north).
 pub const ATTACK_OBJ: V2 = V2 { x: 300.0, y: 550.0 };
 pub const MOVE_TO: V2 = V2 { x: 300.0, y: START_Y + MOVE_M };
 
@@ -140,28 +140,6 @@ fn squad_drill(cfg: &ScenarioConfig, terrain: &Terrain, side: Side) -> World {
 pub fn drill_squad_us(cfg: &ScenarioConfig, t: &Terrain) -> World { squad_drill(cfg, t, US) }
 pub fn drill_squad_ger(cfg: &ScenarioConfig, t: &Terrain) -> World { squad_drill(cfg, t, GER) }
 
-/// Platoon movement: the platoon leader holds the timetable; squads follow in the formation it
-/// names (platoon column, wedge, halt, resume, line).
-fn platoon_drill(cfg: &ScenarioConfig, terrain: &Terrain, side: Side) -> World {
-    let mut w = drill_world(cfg, terrain, false);
-    let plt = { let mut b = Builder::new(&mut w); build_unit(&mut b, if side == US { "us_platoon" } else { "german_platoon" }, V2::new(300.0, START_Y), FRAC_PI_2, Some(120.0), cfg) };
-    timetable(&mut w, plt, &squad_steps(side));
-    w
-}
-pub fn drill_platoon_us(cfg: &ScenarioConfig, t: &Terrain) -> World { platoon_drill(cfg, t, US) }
-pub fn drill_platoon_ger(cfg: &ScenarioConfig, t: &Terrain) -> World { platoon_drill(cfg, t, GER) }
-
-/// Squad fire and movement on a marked position 300 m ahead, blank fire: the base of fire (BAR
-/// team / MG-Trupp) fires on the position, the rest bound, assault, consolidate.
-fn fm_drill(cfg: &ScenarioConfig, terrain: &Terrain, side: Side) -> World {
-    let mut w = drill_world(cfg, terrain, true);
-    let sq = { let mut b = Builder::new(&mut w); lone_squad(&mut b, if side == US { "us_platoon" } else { "german_platoon" }, V2::new(300.0, START_Y), cfg) };
-    timetable(&mut w, sq, &[(0.0, Task::Assault { obj: FM_OBJ })]);
-    w
-}
-pub fn drill_fm_us(cfg: &ScenarioConfig, t: &Terrain) -> World { fm_drill(cfg, t, US) }
-pub fn drill_fm_ger(cfg: &ScenarioConfig, t: &Terrain) -> World { fm_drill(cfg, t, GER) }
-
 /// Platoon attack on a marked objective 450 m ahead, blank fire: the platoon leader's own plan
 /// (base of fire + manoeuvre, assault, consolidation).
 fn attack_drill(cfg: &ScenarioConfig, terrain: &Terrain, side: Side) -> World {
@@ -173,8 +151,9 @@ fn attack_drill(cfg: &ScenarioConfig, terrain: &Terrain, side: Side) -> World {
 pub fn drill_attack_us(cfg: &ScenarioConfig, t: &Terrain) -> World { attack_drill(cfg, t, US) }
 pub fn drill_attack_ger(cfg: &ScenarioConfig, t: &Terrain) -> World { attack_drill(cfg, t, GER) }
 
-/// The training-field drills: the finished scenarios of section `Drill` (one file each under
-/// src/scenarios/1944/drills/), in registry order.
+/// The training-field drills: the finished scenarios of section `Drill` (the pack's
+/// `drill-*.toml` scenario files and the files under src/scenarios/1944/drills/), in registry
+/// order.
 pub fn registry() -> Vec<Scenario> { crate::scenario::ready().into_iter().filter(|s| s.section == Section::Drill).collect() }
 
 // ------------------------------------------------------------------ umpire

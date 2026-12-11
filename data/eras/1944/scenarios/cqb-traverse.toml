@@ -1,0 +1,85 @@
+# cqb-traverse: close-combat test bed (rb-sim `exercises`, expectations in `exercises::EXPECT`):
+# a Thompson gunner walks up the trench leg to the corner and rounds it into the bay, where an
+# MP 40 gunner waits crouched 8 m past the corner, facing it. Both alert.
+# (Moved from crates/sim/src/scenarios/1944/cqb/traverse.rs; same runs bit for bit.)
+# Every man is of the trained quality whatever the run's --quality, so that a difference
+# between the sides comes from the situation, not the men. "Alert": the man heard firing close
+# by a few seconds before the start and knows the enemy's direction (see exercises.rs).
+# Format: docs/11-scenario-authoring.md.
+name = "cqb-traverse"
+order = 230
+title = "Rounding a trench corner"
+subtitle = "Thompson gunner into an occupied bay"
+section = "cqb"
+group = "Trench fighting"
+summary = "Close combat: a Thompson gunner walks up a trench and rounds its corner into the bay where an alert MP 40 gunner waits 8 m on"
+
+[gallery]
+limit_s = 180
+hz = 5
+seeds = 1
+
+# A trench with a right-angled turn: one leg running north along x = 80 from y = 40 to the
+# junction at (80, 80), the bay beyond running east from it to x = 120. Turns and traverses are
+# what keep a man in one bay out of sight and fire of the next until he rounds them (FM 5-15,
+# 1944; grade C; dimensions grade D). The model's men move in straight lines (no path along a
+# zig-zag), so the bed uses one turn, which a man walking up the leg to the corner rounds
+# without leaving the cut. (The leg runs on 5 m past the junction, a short sap, so that a man's
+# move along it to a point in the sap ends at the junction, 5 m short of the point, without
+# leaving the cut.)
+[map]
+size_m = [160, 160]
+cell_m = 2
+
+[[map.trench]]
+trace = [[80, 40], [80, 85]]
+
+[[map.trench]]
+trace = [[80, 80], [120, 80]]
+
+[[force]]
+label = "US"
+side = "us"
+name = "US"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [80, 64]
+facing = "north"
+quality = "trained"
+briefed = true
+order = { task = "move", to = [80, 84.9], formation = "file", pace = "walk" }    # (a move ends within 5 m of its point: here at the junction)
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "M1A1 Thompson"
+spare = 180
+at = [80, 64]
+posture = "kneeling"
+alert_toward = [88, 80]
+
+[[force]]
+label = "German"
+side = "german"
+name = "German"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [88, 80]
+facing = "west"
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "MP 40"
+spare = 160
+at = [88, 80]
+posture = "kneeling"
+alert_toward = [80, 64]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [80, 80]

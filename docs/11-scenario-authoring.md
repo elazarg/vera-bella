@@ -229,6 +229,7 @@ at = [300, 120]              # the platoon's centre (or the head of the file)
 facing = "north"             # north | south | east | west, or degrees counter-clockwise from east
 # quality = "veteran"        # trained | green | veteran: replaces the run's --quality for this force
 # posture = "kneeling"       # after building: every man's posture
+# load = "approach"          # fighting (default) | approach: the men carry the approach-march load too (§2.5)
 # squad_formation = "wedge"  # after building: its squads' formation
 # y_max = 451                # after building: x_min, x_max, y_min, y_max keep men on their side of a wall
 order = { task = "assault", obj = [300, 1100] }
@@ -483,6 +484,25 @@ tools = { "Bangalore torpedo" = 1, "wire cutters" = 1 }   # tools of the pack; t
 
 `[map] believed_maps = true` turns believed maps on without wire.
 
+### 2.5 What the men carry: `load`
+
+A force's `load` says which of the pack's loads (`[load]`, docs/19) every man of it carries:
+`"fighting"` (the default: clothing and equipment of the fighting load, his role's kit, weapon,
+ammunition, grenades) or `"approach"` (the same with `load.approach_kg` on top: pack, blanket
+roll, rations; a unit on the march, not one stripped for the assault). It changes his carried
+mass, so his walking and running energy, endurance and the march rate (docs/19); nothing else.
+
+- **Two cases.** `drill-march-us` and `drill-march-ger`: a platoon marching 8 km in column on
+  the training field with the approach load, measured against FM 21-18's march rate. A battle
+  whose attackers arrive straight off the line of march and fight with their packs on (they
+  dropped them at the assault position in most accounts, so most battles leave the default).
+- **Invalid input.** `load = "marching"`: `force[1].load: "marching": fighting (stripped for the
+  fight, the default) or approach (the approach-march load on top)`.
+- **One implementation.** Both values go through the one person builder (rb-sim
+  `Builder::person`, its `approach_load`), set for each force before its men are built; a pack
+  without `load.approach_kg` gives them nothing extra. Vehicle crews (`[[platform]]`) always
+  carry the fighting load.
+
 ## 3. Formulas
 
 `height` and each vegetation `where` are formulas in `x` and `y`, evaluated at every grid
@@ -658,14 +678,21 @@ FAIL scenario file: scenarios/my-fight.toml: scenario: unknown key sumary
   entries; there is no fire plan that lifts on a code word or a phase line, no reinforcement
   arriving at a time (a force's order `at_s` only holds it back), and no dugouts.
 
-Remaining Rust scenarios, and why: `approach`, `counterattack`, `meeting`, `relay`, `relay2`,
-`march` (generated ground or command tests that read the run's flags), the drills under
-`1944/drills/` and the other CQB exercises (they could be converted now with §2.1; each is a
-few minutes of writing), `sides.rs` (constants).
+Remaining Rust scenarios, and why (2026-12-11, R1): the four drills on the mixed training field
+(`drill-squad-us-mixed`, `drill-squad-ger-mixed`, `drill-attack-us`, `drill-attack-ger`) and
+`sides.rs` (constants). Their ground, `drills::field_mixed`, adds a fold to the open field's
+heights *in the f32 height grid* (`height_m[k] += fold as f32`), so each node is rounded twice;
+one formula is summed in f64 and rounded once, and the two differ by one unit in the last place
+in 4,875 of the 48,750 nodes. The format could say it only with a rounding function written for
+this one ground, so they stay code until a change of results is accepted for them (then: one
+`height` formula, `xab` on the four drills, and the files are a few minutes of writing each).
+Every other 1944 scenario is a data file, proven identical to the builder it replaced (`rb
+fingerprint`, docs/09 WP 2.7).
 
 Differences from the Rust builders: the `squad_file` layout and written-out units honour
 `--no-whistles` (empty signal plans), where `drills::lone_squad`, Lanzerath's, the raid's
 covering party and the CQB exercises' Rust builders ignored it; `squad_file` honours the variant
-flags, where `drills::lone_squad` ignored them. Runs without those flags are
-identical. A data scenario always takes its side names from the pack (`pack.toml` `sides`);
+flags, where `drills::lone_squad` ignored them; a written-out force with `quality` holds it
+whatever the run's `--quality`, as the CQB exercises' fixed `Quality::TRAINED` did. Runs without
+those flags are identical. A data scenario always takes its side names from the pack (`pack.toml` `sides`);
 for 1944 these are the same names the Rust builders use.

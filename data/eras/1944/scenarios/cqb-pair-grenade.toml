@@ -1,0 +1,103 @@
+# cqb-pair-grenade: close-combat test bed (rb-sim `exercises`, expectations in `exercises::EXPECT`):
+# cqb-pair with two grenades a man.
+# (Moved from crates/sim/src/scenarios/1944/cqb/pair_grenade.rs; same runs bit for bit.)
+# Every man is of the trained quality whatever the run's --quality, so that a difference
+# between the sides comes from the situation, not the men. "Alert": the man heard firing close
+# by a few seconds before the start and knows the enemy's direction (see exercises.rs).
+# Format: docs/11-scenario-authoring.md.
+name = "cqb-pair-grenade"
+order = 250
+title = "Pair assault with grenades"
+subtitle = "Two grenades a man"
+section = "cqb"
+group = "Trench fighting"
+summary = "Close combat: cqb-pair with two grenades a man"
+
+[gallery]
+limit_s = 180
+hz = 5
+seeds = 1
+
+[points]
+bay = [80, 80]
+
+# The trench bay (straight trench along y = 80) with an earth bank 20 m south of it, 1 m high:
+# the assault position the attackers lie behind.
+[map]
+size_m = [160, 160]
+cell_m = 2
+
+[[map.trench]]
+trace = [[40, 80], [120, 80]]
+
+[[map.wall]]
+from = [30, 60]
+to = [130, 60]
+height_m = 1.0
+thickness_m = 1.5
+material = "earth"
+
+# A section HQ without men of its own, parent of the assault unit (and its base of fire), so
+# that they share one signal plan (the assault's "shift fire" whistle reaches the base of fire).
+[[force]]
+label = "Section"
+side = "us"
+name = "Section"
+echelon = "platoon"
+formation = "line"
+interval_m = 4
+at = [80, 58]
+facing = "north"
+quality = "trained"
+
+[[force.subunit]]
+name = "Assault pair"
+formation = "line"
+interval_m = 4
+briefed = true
+order = { task = "assault", obj = "bay" }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "M1A1 Thompson"
+spare = 180
+grenades = 2
+at = [77, 58]
+posture = "prone"
+alert_toward = "bay"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [83, 58]
+posture = "prone"
+alert_toward = "bay"
+
+# One alert rifleman standing in the bay, holding it.
+[[force]]
+label = "German"
+side = "german"
+name = "German"
+echelon = "squad"
+formation = "line"
+interval_m = 4
+at = [80, 80]
+facing = "south"
+quality = "trained"
+briefed = true
+order = { task = "defend" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Kar 98k"
+spare = 60
+at = [80, 80]
+posture = "standing"
+alert_toward = [80, 58]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = "bay"
