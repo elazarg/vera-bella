@@ -10,3 +10,9 @@ scout_team = false
 
 [doctrine.syria.signals]
 whistle = [[1, "OpenFire"], [2, "Advance"], [3, "CeaseFire"], [4, "ShiftFire"], [5, "FallBack"]]
+
+
+# Soviet-pattern tank gunnery (rb-doctrine `tank`, docs/12 §7a): armour engaged from the
+# effective range of the stadiametric sight; the other keys are Israel's (parent).
+[doctrine.syria.tank]
+ap_range_m = { value = 1500.0, unit = "m", grade = "D", source = "Soviet tank doctrine: direct fire on tanks from ~1,500 m, about the effective range of the T-55/T-62 without a rangefinder (FM 100-2-3, The Soviet Army: Troops, Organization and Equipment, 1984; not checked against the page)" }

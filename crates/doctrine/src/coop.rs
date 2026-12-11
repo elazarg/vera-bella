@@ -11,7 +11,7 @@
 //! platoon in open country until the tanks are level with it, calls them on, shows them targets
 //! (tracer, telephone, hull, radio) and warns them of enemy armour.
 use crate::individual::Sit;
-use crate::tank::{close_country, TANK_LEAD_OPEN_M};
+use crate::tank::close_country;
 use crate::util::{can_say, in_cut, prepared_position, Plan};
 use rb_core::belief::{ContactKey, VehicleContact};
 use rb_core::c2::{Addressee, Channel, Command, Content, Net, Report, Task};
@@ -30,25 +30,32 @@ pub const PATH_AHEAD_M: f64 = 70.0;
 pub const PATH_SIDE_M: f64 = 6.0;
 /// Its gun bears on him within this, rad (grade T).
 pub const GUN_ON_RAD: f64 = 0.35;
-/// He withdraws when in the open within this of a tank, with no anti-tank weapon of his own and
-/// no tank of ours within `OWN_TANK_M`, m (grade T).
-pub const WITHDRAW_M: f64 = 150.0;
-pub const OWN_TANK_M: f64 = 300.0;
 /// Cover searched within this, m.
 pub const COVER_M: f64 = 25.0;
-/// Small-arms fire on an enemy tank (at its vision slits and hatches, to blind it: FM 21-100,
-/// 1941; FM 7-10, 1944; Merkblatt "Panzernahbekämpfung", 1944; grade C) from within this, m.
-pub const BLIND_FIRE_M: f64 = 200.0;
-/// Infantry advancing with tanks in open country halt when they are this far ahead of the
-/// leading tank, m, until it comes level (grade D; FM 17-36, 1944).
-pub const INF_AHEAD_OPEN_M: f64 = 40.0;
-/// A leader shows a target to a tank within this, m, at most every this many s; warns it of a
-/// given enemy vehicle once per this many s (grade T).
-pub const SHOW_M: f64 = 500.0;
-pub const SHOW_EVERY_S: f64 = 30.0;
-pub const WARN_EVERY_S: f64 = 90.0;
-/// He goes to a tank to talk to it (telephone or hull) when it is within this, m (grade T).
-pub const GO_TO_TANK_M: f64 = 40.0;
+
+crate::doctrine_table! {
+/// Infantry with tanks and against them (`[doctrine.<id>.coop]`, docs/15; docs/12 §7a).
+CoopDoctrine {
+    /// He withdraws when in the open within this of a tank, with no anti-tank weapon of his own and
+    /// no tank of ours within `own_tank_m`, m (grade T).
+    withdraw_m: 150.0,
+    own_tank_m: 300.0,
+    /// Small-arms fire on an enemy tank (at its vision slits and hatches, to blind it: FM 21-100,
+    /// 1941; FM 7-10, 1944; Merkblatt "Panzernahbekämpfung", 1944; grade C) from within this, m.
+    blind_fire_m: 200.0,
+    /// Infantry advancing with tanks in open country halt when they are this far ahead of the
+    /// leading tank, m, until it comes level (grade D; FM 17-36, 1944).
+    inf_ahead_open_m: 40.0,
+    /// A leader shows a target to a tank within this, m, at most every this many s; warns it of a
+    /// given enemy vehicle once per this many s (grade T).
+    show_m: 500.0,
+    show_every_s: 30.0,
+    warn_every_s: 90.0,
+    /// He goes to a tank to talk to it (telephone or hull) when it is within this, m (grade T).
+    go_to_tank_m: 40.0,
+}
+}
+
 
 fn enemy_tank(obs: &Observation, c: &VehicleContact) -> bool {
     c.side.is_some_and(|s| s != obs.me.side) && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && (c.visible || obs.t - c.last_seen < 15.0 || obs.t - c.last_heard < 5.0)
@@ -78,7 +85,8 @@ pub struct Coop {
 
 impl Coop {
     /// Reactions of a man on foot to enemy tanks, and the use of our own as cover.
-    pub(crate) fn react(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
+    pub(crate) fn react(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, doc: &crate::DoctrineParams) {
+        let cd = &doc.coop;
         let me = obs.me;
         let t = obs.t;
         if matches!(me.nerve, NerveState::Broken | NerveState::FallingBack) { return }
@@ -109,12 +117,12 @@ impl Coop {
             let firing = t - c.last_fired < 20.0;
             let in_cover = hole || prepared_position(obs.map, me.pos, (c.pos - me.pos).angle()).is_some();
             let means = has_at(obs);
-            let help = own_near.is_some_and(|x| x.0 < OWN_TANK_M);
+            let help = own_near.is_some_and(|x| x.0 < cd.own_tank_m);
             if !in_cover && (gun_on_me || firing || r < 120.0) {
                 let steady = me.nerve == NerveState::Steady;
                 if let Some(cv) = obs.map.cover_near(me.pos, c.pos, COVER_M).filter(|cv| cv.dist(c.pos) > 10.0) {
                     plan.go(cv, if steady { Pace::Rush } else { Pace::Crawl }, 66, "tank: into cover from its guns");
-                } else if r < WITHDRAW_M && !means && !help {
+                } else if r < cd.withdraw_m && !means && !help {
                     let away = obs.map.clamp(me.pos + (me.pos - c.pos).norm() * 60.0);
                     let to = obs.map.cover_near(away, c.pos, 30.0).unwrap_or(away);
                     plan.go(to, if steady { Pace::Rush } else { Pace::Crawl }, 66, "tank: withdraw, nothing to fight it with");
@@ -127,8 +135,8 @@ impl Coop {
             // Close assault with hand grenades on a tank standing still or without its infantry
             // (at its hatches and the head-out commander; the kernel refuses a throw that
             // would catch him in the open).
-            let escorted = obs.belief.contacts.iter().any(|k| k.side.is_some_and(|s| s != me.side) && !k.down && obs.t - k.last_seen < 30.0 && k.pos.dist(c.pos) < crate::tank::CLOSE_ESCORT_M);
-            if r < crate::tank::GRENADE_TANK_M && me.grenades > 0 && me.nerve == NerveState::Steady && (!c.moving || !escorted) && c.visible {
+            let escorted = obs.belief.contacts.iter().any(|k| k.side.is_some_and(|s| s != me.side) && !k.down && obs.t - k.last_seen < 30.0 && k.pos.dist(c.pos) < doc.anti_tank.close_escort_m);
+            if r < doc.anti_tank.grenade_tank_m && me.grenades > 0 && me.nerve == NerveState::Steady && (!c.moving || !escorted) && c.visible {
                 plan.grenade = Some(c.pos);
                 plan.note(70, "close assault: grenade on the tank");
                 return;
@@ -152,7 +160,8 @@ impl Coop {
     }
 
     /// Small-arms fire on an enemy tank close by, to blind it, when he has no other target.
-    pub(crate) fn cover_fire(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, interval_s: f64) {
+    pub(crate) fn cover_fire(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, interval_s: f64, doc: &crate::DoctrineParams) {
+        let cd = &doc.coop;
         let me = obs.me;
         let t = obs.t;
         if !plan.weapon.is_empty() || plan.hold_fire || me.loaded == 0 || me.stoppage { return }
@@ -160,7 +169,7 @@ impl Coop {
         if !matches!(me.nerve, NerveState::Steady | NerveState::Shaken) || me.busy != rb_core::person::Busy::Free { return }
         if sit.order.as_ref().is_some_and(|o| !o.fire_at_will) && !sit.fire_recent { return }
         if sit.target.is_some() { return }
-        let Some(c) = obs.belief.vehicles.iter().filter(|c| enemy_tank(obs, c) && c.visible && c.pos.dist(me.pos) < BLIND_FIRE_M).min_by(|a, b| a.pos.dist(me.pos).total_cmp(&b.pos.dist(me.pos))) else { return };
+        let Some(c) = obs.belief.vehicles.iter().filter(|c| enemy_tank(obs, c) && c.visible && c.pos.dist(me.pos) < cd.blind_fire_m).min_by(|a, b| a.pos.dist(me.pos).total_cmp(&b.pos.dist(me.pos))) else { return };
         let at = AimPoint::Contact(c.key);
         if me.aiming == Some(at) {
             if t - self.last_blind_fire >= interval_s && me.aim_since.is_some_and(|s| t - s > 1.0) {
@@ -176,7 +185,8 @@ impl Coop {
     }
 
     /// A leader of infantry with tanks of ours about (docs/15).
-    pub(crate) fn leader(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan) {
+    pub(crate) fn leader(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, doc: &crate::DoctrineParams) {
+        let cd = &doc.coop;
         let me = obs.me;
         let t = obs.t;
         let tanks: Vec<&VehicleContact> = obs.belief.vehicles.iter().filter(|c| own_tank(obs, c) && c.pos.dist(me.pos) < 800.0).collect();
@@ -219,24 +229,24 @@ impl Coop {
             let tank_front = tanks.iter().map(|c| (c.pos - me.pos).dot(d)).fold(f64::NEG_INFINITY, f64::max);
             let open = !close_country(obs.map, me.pos, d);
             let ahead = -tank_front; // how far I am ahead of the leading tank
-            if open && ahead > INF_AHEAD_OPEN_M && obj.dist(me.pos) > 60.0 && !sit.under_fire {
+            if open && ahead > cd.inf_ahead_open_m && obj.dist(me.pos) > 60.0 && !sit.under_fire {
                 if !self.waiting && self.signal(obs, plan, Command::Halt) { self.waiting = true; }
                 if self.waiting {
                     plan.stay(42, "wait for the tanks to come level");
                     // and call them on
-                    if t - self.last_show > SHOW_EVERY_S { self.tell(obs, plan, nearest, Content::Command(Command::Advance)); self.last_show = t; }
+                    if t - self.last_show > cd.show_every_s { self.tell(obs, plan, nearest, Content::Command(Command::Advance), cd); self.last_show = t; }
                 }
-            } else if self.waiting && (ahead < 0.0 || !open || ahead > INF_AHEAD_OPEN_M + TANK_LEAD_OPEN_M) {
+            } else if self.waiting && (ahead < 0.0 || !open || ahead > cd.inf_ahead_open_m + doc.tank.tank_lead_open_m) {
                 if self.signal(obs, plan, Command::Forward) { self.waiting = false; }
             }
         } else if self.waiting && self.signal(obs, plan, Command::Forward) {
             self.waiting = false;
         }
         // Warn our tanks of enemy armour he sees.
-        self.warned.retain(|w| t - w.1 < WARN_EVERY_S);
+        self.warned.retain(|w| t - w.1 < cd.warn_every_s);
         if let Some(e) = obs.belief.vehicles.iter().find(|c| enemy_tank(obs, c) && c.visible && !self.warned.iter().any(|w| w.0 == c.key)) {
             self.warned.push((e.key, t));
-            self.tell(obs, plan, nearest, Content::Report(Report::Armour { key: Some(e.key), at: e.pos, observed_at: t }));
+            self.tell(obs, plan, nearest, Content::Report(Report::Armour { key: Some(e.key), at: e.pos, observed_at: t }), cd);
             return;
         }
         // Show them the enemy that holds his men up: one he sees, to put his tracer on. Not the
@@ -245,9 +255,9 @@ impl Coop {
         // own tanks (Kommerscheidt seed 1, 2:12: Panther 1 turned its turret and fired back
         // 540 m at a point 10 m from Pz IV 1).
         if let Some(th) = sit.target.as_ref().filter(|tg| tg.visible && sit.fire_recent).map(|tg| tg.pos) {
-            if t - self.last_show > SHOW_EVERY_S && nearest.pos.dist(me.pos) < SHOW_M && th.dist(nearest.pos) < 1200.0 {
+            if t - self.last_show > cd.show_every_s && nearest.pos.dist(me.pos) < cd.show_m && th.dist(nearest.pos) < 1200.0 {
                 self.last_show = t;
-                self.tell(obs, plan, nearest, Content::Report(Report::Contact { at: th, err_m: 15.0, count: 1, side: None, observed_at: t }));
+                self.tell(obs, plan, nearest, Content::Report(Report::Contact { at: th, err_m: 15.0, count: 1, side: None, observed_at: t }), cd);
             }
         }
     }
@@ -265,7 +275,7 @@ impl Coop {
 
     /// Tell a tank something by the best means he has: tracer for a target he can mark, his
     /// infantry set on the radio (it rarely got through), or going to it (telephone or hull).
-    fn tell(&mut self, obs: &Observation, plan: &mut Plan, tank: &VehicleContact, content: Content) {
+    fn tell(&mut self, obs: &Observation, plan: &mut Plan, tank: &VehicleContact, content: Content, cd: &CoopDoctrine) {
         let me = obs.me;
         let r = tank.pos.dist(me.pos);
         let target = matches!(content, Content::Report(Report::Contact { .. } | Report::Armour { .. }));
@@ -287,7 +297,7 @@ impl Coop {
         if me.radio == Some(Net::Infantry) && can_say(obs) {
             plan.say(Act::Say { channel: Channel::Radio { net: Net::Infantry }, to: Addressee::All, content: content.clone() });
         }
-        if r < GO_TO_TANK_M && self.errand.is_none() {
+        if r < cd.go_to_tank_m && self.errand.is_none() {
             self.errand = Some((tank.key, content, obs.t));
         }
     }

@@ -111,6 +111,16 @@ pub struct DoctrineParams {
     /// The cavalry drill (`[doctrine.<id>.cavalry]`, docs/22): how this army's horsemen ride
     /// and charge (rb-doctrine `cavalry`); None, no horsemen.
     pub cavalry: Option<cavalry::Drill>,
+    /// The tank crew's drill (`[doctrine.<id>.tank]`) and infantry against tanks
+    /// (`[doctrine.<id>.anti_tank]`), rb-doctrine `tank`; absent: the 1944 figures.
+    pub tank: tank::TankDoctrine,
+    pub anti_tank: tank::AntiTankDoctrine,
+    /// A towed gun detachment's drill (`[doctrine.<id>.gun_drill]`, rb-doctrine `atgun`);
+    /// absent: the 1944 figures.
+    pub gun_drill: atgun::GunDrillDoctrine,
+    /// Infantry with tanks and against them (`[doctrine.<id>.coop]`, rb-doctrine `coop`);
+    /// absent: the 1944 figures.
+    pub coop: coop::CoopDoctrine,
 }
 
 /// Where the platoon leader places himself while the platoon moves.
@@ -290,7 +300,7 @@ impl Controller for Soldier {
         // A towed gun's detachment on foot: the gun drill while they serve it (docs/21); a man
         // who leaves it falls through to the infantry layers.
         if let Some((v, g)) = obs.vehicle.and_then(|v| v.gun.as_ref().map(|g| (v, g))) {
-            if let Some(acts) = self.gun.step(obs, v, g) { self.log.note(obs.t, self.gun.why); return acts; }
+            if let Some(acts) = self.gun.step(obs, v, g, &self.doc) { self.log.note(obs.t, self.gun.why); return acts; }
         } else if let Some(v) = obs.vehicle {
             let acts = self.crew.step(obs, v, &self.doc);
             self.log.note(obs.t, self.crew.why);
@@ -308,7 +318,7 @@ impl Controller for Soldier {
         if tanks_about {
             if let Some(acts) = self.demo.step(obs) { self.log.note(obs.t, self.demo.why); return acts; }
             let order = util::current_order(obs, &[&obs.belief.orders], &[]);
-            if let Some(acts) = self.hunt.step(obs, order.as_ref()) { self.log.note(obs.t, self.hunt.why); return acts; }
+            if let Some(acts) = self.hunt.step(obs, order.as_ref(), &self.doc) { self.log.note(obs.t, self.hunt.why); return acts; }
         }
         let sit = self.individual.assess(obs);
         // the enemy on him, his nerve gone and no way out: he gives himself up (Individual::give_up)
@@ -331,17 +341,17 @@ impl Controller for Soldier {
             self.individual.tasking(obs, &sit, &mut plan);
         }
         if tanks_about && ((b.is_leader && matches!(b.echelon, Echelon::Platoon | Echelon::Company)) || (b.is_leader && b.superior.is_none())) {
-            self.coop.leader(obs, &sit, &mut plan);
+            self.coop.leader(obs, &sit, &mut plan, &self.doc);
         }
         self.individual.casualty(obs, &sit, &mut plan);
         self.individual.personal(obs, &sit, &mut plan);
         self.individual.reflex(obs, &sit, &mut plan);
-        if tanks_about { self.coop.react(obs, &sit, &mut plan); }
+        if tanks_about { self.coop.react(obs, &sit, &mut plan, &self.doc); }
         self.individual.weapon(obs, &sit, &mut plan);
         if tanks_about {
             let interval = obs.me.weapon.map_or(5.0, |c| self.doc.fire_interval_s(c, false));
-            self.coop.cover_fire(obs, &sit, &mut plan, interval);
-            self.gun.guard(obs, &sit, &mut plan, interval);
+            self.coop.cover_fire(obs, &sit, &mut plan, interval, &self.doc);
+            self.gun.guard(obs, &sit, &mut plan, interval, &self.doc);
         }
         self.individual.grenade_caution(obs, &mut plan);
         self.individual.incoming(obs, &mut plan);

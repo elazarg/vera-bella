@@ -170,3 +170,66 @@ attempts = { value = 3.0, unit = "1", grade = "D", source = "attacks before the 
 reserve_fires = true   # the support platoon fires from its position while held back (FM 7-10: it may support the assault by fire; grade C)
 reserve_to_stalled = false   # FM 7-10: the support is used to exploit success or to envelop, not to reinforce a frontal failure (grade C)
 flank_gain = { value = 0.7, unit = "1", grade = "D", source = "FM 7-10 and FM 100-5 (1944) put envelopment before frontal attack: a covered approach is taken if seen at most 70 % as much as the straight one; estimate" }
+
+
+# The tank crew's drill and infantry against tanks (rb-doctrine `tank`, docs/14 §7, docs/15;
+# docs/12 §7a). Every key needed; the German doctrine inherits these key by key. The figures were
+# fitted on 1944 drills and battles (grade T) or are estimates (D).
+[doctrine.us.tank]
+mg_range_m = { value = 600.0, unit = "m", grade = "T", source = "infantry engaged by the vehicle's machine guns out to this range (docs/13 §4)" }
+he_range_m = { value = 1200.0, unit = "m", grade = "T", source = "infantry engaged with high explosive out to this range (docs/13 §4)" }
+ap_range_m = { value = 1400.0, unit = "m", grade = "T", source = "enemy armour engaged out to this range: US and German doctrine opened at 600-1000 m against tanks (docs/13 §2.4); fitted" }
+ap_hopeless_m = { value = 500.0, unit = "m", grade = "T", source = "armour whose shown face our gun does not beat is not engaged beyond this (a crew does not give itself away for nothing)" }
+ambush_m = { value = 400.0, unit = "m", grade = "T", source = "a vehicle holding fire (ambush) opens up when enemy armour comes this close, or when fired on" }
+hatch_shut_s = { value = 30.0, unit = "s", grade = "T", source = "hatch shut while fire came in within this long" }
+hatch_shut_m = { value = 150.0, unit = "m", grade = "T", source = "hatch shut while enemy infantry are within this" }
+back_off_m = { value = 40.0, unit = "m", grade = "T", source = "reversing out of sight of a tank whose gun beats our front and whose front we do not beat: this far back at most (US crews against Panthers: into defilade, look for a flank)" }
+back_hold_s = { value = 60.0, unit = "s", grade = "T", source = "then hold this long before going on" }
+tank_lead_open_m = { value = 150.0, unit = "m", grade = "D", source = "in open country a tank leads its infantry by up to this; FM 17-36 (1944), FM 7-10 (1944): infantry 50-100 m behind (grade C practice, D figure)" }
+inf_lead_close_m = { value = 15.0, unit = "m", grade = "D", source = "in close country the infantry lead and the tank keeps this far behind their front; FM 17-36; Doubler, Closing with the Enemy (1994) (grade C practice, D figure)" }
+bound_m = { value = 120.0, unit = "m", grade = "D", source = "in open country under fire a tank moves in bounds of this" }
+overwatch_s = { value = 15.0, unit = "s", grade = "D", source = "halting to overwatch this long between bounds" }
+line_lead_m = { value = 50.0, unit = "m", grade = "D", source = "on an advance no more than this ahead of the foremost other tank of ours; FM 17-30 (1942), H.Dv. 470/7 (grade C practice, D figure)" }
+line_wait_max_s = { value = 120.0, unit = "s", grade = "D", source = "waiting for the line at most this long, then on (a mate stuck or lost)" }
+clear_of_vehicle_m = { value = 50.0, unit = "m", grade = "D", source = "a shown target or fire area is not fired on with a friendly vehicle believed this close to it" }
+clear_of_infantry_m = { value = 30.0, unit = "m", grade = "D", source = "nor with our infantry believed this close to it" }
+futile_rounds_proof = { value = 3.0, unit = "rounds", grade = "T", source = "AP rounds from one place at a face our drill says we do not beat, without a kill, before the gun is judged futile (US crews against the Panther's front, Jarymowycz, Tank Tactics, 2001; grade C practice)" }
+futile_rounds = { value = 6.0, unit = "rounds", grade = "T", source = "the same at a face we should beat" }
+futile_place_m = { value = 40.0, unit = "m", grade = "T", source = "rounds count as fired from one place within this" }
+flank_min_m = { value = 150.0, unit = "m", grade = "D", source = "working round to the flank of a tank our gun did nothing to: range held to at least this (FM 17-30; grade C practice)" }
+flank_max_m = { value = 400.0, unit = "m", grade = "D", source = "and at most this" }
+flank_s = { value = 180.0, unit = "s", grade = "D", source = "for up to this long" }
+atg_back_m = { value = 30.0, unit = "m", grade = "D", source = "backing out of an anti-tank gun's arc: this far back and as far to the side (docs/21)" }
+
+[doctrine.us.anti_tank]
+at_fire_m = { value = 90.0, unit = "m", grade = "T", source = "infantry anti-tank weapons fired within this at most (and within the weapon's battle-sight range); drafts/platforms.toml bazooka effective 120 m, Panzerfaust 60 nominal 60 m" }
+at_aim_s = { value = 2.0, unit = "s", grade = "T", source = "aiming time before an anti-tank shot" }
+at_stalk_attack_m = { value = 300.0, unit = "m", grade = "T", source = "a stalk on a tank begun from at most this far, attacking or moving; bazooka effective 120 m, Panzerfaust 30-60 m; tank-hunting teams, H.Dv. 469/3 (1944), FM 7-10 (1944) (grade C practice)" }
+at_stalk_defend_m = { value = 150.0, unit = "m", grade = "T", source = "in a defence: the man leaves his hole only for a tank close by" }
+close_assault_m = { value = 60.0, unit = "m", grade = "T", source = "a charge placed by hand: on a tank standing or without infantry, from this far at most (Panzernahbekämpfung; grade C conditions)" }
+close_escort_m = { value = 50.0, unit = "m", grade = "T", source = "a tank counts as escorted with its infantry within this" }
+grenade_tank_m = { value = 20.0, unit = "m", grade = "T", source = "hand grenades thrown at a tank (open hatch, head-out commander) from this close, on the same conditions" }
+take_up_m = { value = 80.0, unit = "m", grade = "T", source = "the AT weapon is taken up when the target is this much beyond its range" }
+sling_after_s = { value = 30.0, unit = "s", grade = "T", source = "and slung again after this long without a tank in reach" }
+
+# A towed gun detachment's drill and its guard (rb-doctrine `atgun`, docs/21; docs/12 §7a).
+[doctrine.us.gun_drill]
+displace_m = { value = 60.0, unit = "m", grade = "D", source = "displacing to an alternate position this far back from the threat (a field or a hedge back)" }
+lull_s = { value = 30.0, unit = "s", grade = "D", source = "a gun that has fired and seen no armour it may engage for this long takes the attack as beaten off and changes position (practice C: US Intelligence Bulletin, Feb. 1944, Notes on German Antitank Tactics; FM 18-12, 1944)" }
+move_after_fire_s = { value = 600.0, unit = "s", grade = "D", source = "... if it fired within this" }
+cover_area_m = { value = 40.0, unit = "m", grade = "D", source = "a gun covering a place under hold fire opens on armour once it is within this of the place (practice C: FM 7-35, 1944; FM 18-5, 1944; La Fière, docs/21 §6)" }
+he_inf_m = { value = 800.0, unit = "m", grade = "D", source = "high explosive at a group of enemy infantry within this" }
+hopeless_m = { value = 300.0, unit = "m", grade = "D", source = "a face the gun's rounds do not beat is not fired at beyond this (as tanks, docs/14)" }
+guard_m = { value = 120.0, unit = "m", grade = "D", source = "infantry within this of a friendly gun guard it" }
+guard_threat_m = { value = 100.0, unit = "m", grade = "D", source = "enemy within this of the gun are its threat" }
+
+# Infantry with tanks and against them (rb-doctrine `coop`, docs/15; docs/12 §7a).
+[doctrine.us.coop]
+withdraw_m = { value = 150.0, unit = "m", grade = "T", source = "a man in the open withdraws within this of an enemy tank with no anti-tank weapon of his own" }
+own_tank_m = { value = 300.0, unit = "m", grade = "T", source = "... and no tank of ours within this" }
+blind_fire_m = { value = 200.0, unit = "m", grade = "T", source = "small-arms fire at an enemy tank's vision slits and hatches to blind it from within this (practice C: FM 21-100, 1941; FM 7-10, 1944; Merkblatt Panzernahbekämpfung, 1944)" }
+inf_ahead_open_m = { value = 40.0, unit = "m", grade = "D", source = "infantry advancing with tanks in open country halt this far ahead of the leading tank until it comes level (FM 17-36, 1944)" }
+show_m = { value = 500.0, unit = "m", grade = "T", source = "a leader shows a target to a tank within this" }
+show_every_s = { value = 30.0, unit = "s", grade = "T", source = "at most every this long" }
+warn_every_s = { value = 90.0, unit = "s", grade = "T", source = "warning a tank of a given enemy vehicle once per this long" }
+go_to_tank_m = { value = 40.0, unit = "m", grade = "T", source = "a leader goes to a tank to talk to it (telephone or hull) when it is within this" }

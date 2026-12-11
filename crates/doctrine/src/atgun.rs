@@ -33,44 +33,16 @@ pub const SPOTTED_AFTER_FIRE_S: f64 = 60.0;
 pub const GUN_ON_US_RAD: f64 = 0.25;
 /// Displacing: to a place this far back from the threat, m, behind cover within this of it
 /// (grade D: an alternate position a field or a hedge back).
-pub const DISPLACE_M: f64 = 60.0;
 pub const DISPLACE_COVER_M: f64 = 30.0;
 /// Pushing that makes no headway for this long is given up: the gun is brought into action
 /// where it stands (grade D).
 pub const STUCK_S: f64 = 30.0;
-/// Changing position once the attack is beaten off (grade C for the practice: "As soon as an
-/// attack has been repelled, these guns change position", with two or three alternate positions
-/// prepared for each gun: US Intelligence Bulletin, February 1944, "Notes on German Antitank
-/// Tactics"; US towed tank-destroyer practice the same: primary and alternate positions with
-/// routes between them, FM 18-12, 1944). A gun that has fired and has seen no armour it may
-/// engage for `LULL_S` takes the attack as over and goes to an alternate position (grade D).
-pub const LULL_S: f64 = 30.0;
-/// ... if it fired within this, s (its blast was the last thing that showed it; grade D).
-pub const MOVE_AFTER_FIRE_S: f64 = 600.0;
 /// Located and shelled, the detachment stays down in the pit until no fire has come near and
 /// no tank's gun has been seen laid on it for this long, s (grade D: a lull of half a minute, a tank's HE coming every 5-15 s while it
 /// still sees the gun).
 pub const COVER_LULL_S: f64 = 30.0;
-/// A gun ordered to cover a place under hold fire (`support_by_fire` with its `target`: a bridge,
-/// an obstacle, a road's exit) opens on armour only once it is within this of the place or
-/// nearer the gun than that, m (grade D for the figure). The practice (grade C): anti-tank guns
-/// were sited to cover the obstacles and the likely tank approaches and held their fire until
-/// the tanks were held at the obstacle at short range, for surprise and a sure first hit (FM
-/// 7-35, 1944, Antitank Company; FM 18-5, 1944; German teaching the same, Intelligence Bulletin,
-/// Feb. 1944). At La Fière the 57 mm at the road bend had a direct line down the causeway but
-/// covered the bridge: on 7 June its crew held fire until the lead tank "geared onto the
-/// bridge" (Historynet, "La Fière bridge", after the 82nd's accounts; docs/21 §6).
-pub const COVER_AREA_M: f64 = 40.0;
 /// High explosive at enemy infantry: a group of this many within 15 m, within this range, m.
 pub const HE_GROUP: usize = 3;
-pub const HE_INF_M: f64 = 800.0;
-/// A face the gun's rounds do not beat is not fired at beyond this, m (as tanks, docs/14).
-pub const HOPELESS_M: f64 = 300.0;
-/// Infantry within this of a friendly gun guard it, m; enemy within this of the gun are its
-/// threat, m (grade D).
-pub const GUARD_M: f64 = 120.0;
-pub const GUARD_THREAT_M: f64 = 100.0;
-
 #[derive(Default)]
 pub struct GunDrill {
     pub why: &'static str,
@@ -93,13 +65,51 @@ pub struct GunDrill {
     threatened_at: Option<Time>,
 }
 
+crate::doctrine_table! {
+/// A towed gun detachment's drill and its guard (`[doctrine.<id>.gun_drill]`, docs/21; docs/12
+/// §7a): alternate positions, when to move, what to fire at, the infantry guarding it.
+GunDrillDoctrine {
+    /// Displacing: to a place this far back from the threat, m, behind cover within this of it
+    /// (grade D: an alternate position a field or a hedge back).
+    displace_m: 60.0,
+    /// Changing position once the attack is beaten off (grade C for the practice: "As soon as an
+    /// attack has been repelled, these guns change position", with two or three alternate positions
+    /// prepared for each gun: US Intelligence Bulletin, February 1944, "Notes on German Antitank
+    /// Tactics"; US towed tank-destroyer practice the same: primary and alternate positions with
+    /// routes between them, FM 18-12, 1944). A gun that has fired and has seen no armour it may
+    /// engage for `lull_s` takes the attack as over and goes to an alternate position (grade D).
+    lull_s: 30.0,
+    /// ... if it fired within this, s (its blast was the last thing that showed it; grade D).
+    move_after_fire_s: 600.0,
+    /// A gun ordered to cover a place under hold fire (`support_by_fire` with its `target`: a bridge,
+    /// an obstacle, a road's exit) opens on armour only once it is within this of the place or
+    /// nearer the gun than that, m (grade D for the figure). The practice (grade C): anti-tank guns
+    /// were sited to cover the obstacles and the likely tank approaches and held their fire until
+    /// the tanks were held at the obstacle at short range, for surprise and a sure first hit (FM
+    /// 7-35, 1944, Antitank Company; FM 18-5, 1944; German teaching the same, Intelligence Bulletin,
+    /// Feb. 1944). At La Fière the 57 mm at the road bend had a direct line down the causeway but
+    /// covered the bridge: on 7 June its crew held fire until the lead tank "geared onto the
+    /// bridge" (Historynet, "La Fière bridge", after the 82nd's accounts; docs/21 §6).
+    cover_area_m: 40.0,
+    /// High explosive at a group of enemy infantry (`HE_GROUP` within 15 m) within this, m.
+    he_inf_m: 800.0,
+    /// A face the gun's rounds do not beat is not fired at beyond this, m (as tanks, docs/14).
+    hopeless_m: 300.0,
+    /// Infantry within this of a friendly gun guard it, m; enemy within this of the gun are its
+    /// threat, m (grade D).
+    guard_m: 120.0,
+    guard_threat_m: 100.0,
+}
+}
+
 /// The face of a vehicle at `pos` heading `heading` shown to a point at `from`: true if its front.
 fn shows_front(pos: V2, heading: f64, from: V2) -> bool { angle_diff(heading, (from - pos).angle()).abs() < 0.8 }
 
 impl GunDrill {
     /// A man of a towed gun's detachment. None: he is not serving (nerve gone, gun wrecked): the
     /// infantry layers take him.
-    pub fn step(&mut self, obs: &Observation, v: &VehicleView, g: &GunView) -> Option<Vec<Act>> {
+    pub fn step(&mut self, obs: &Observation, v: &VehicleView, g: &GunView, doc: &crate::DoctrineParams) -> Option<Vec<Act>> {
+        let gd = &doc.gun_drill;
         let me = obs.me;
         let t = obs.t;
         self.commanding = false;
@@ -156,11 +166,11 @@ impl GunDrill {
         // A gun sited to cover a place (its order: support by fire on it) holds its fire until
         // armour reaches that place (`COVER_AREA_M`), flank or front.
         let area = order.as_ref().and_then(|o| match o.task { Task::SupportByFire { target, .. } => Some(target), _ => None }).filter(|_| !fire_at_will);
-        let open_m = area.map_or(g.open_fire_m, |a| g.open_fire_m.min(a.dist(v.pos) + COVER_AREA_M));
+        let open_m = area.map_or(g.open_fire_m, |a| g.open_fire_m.min(a.dist(v.pos) + gd.cover_area_m));
         let flank_m = if area.is_some() { open_m } else { g.effective_m };
         let may = |x: &(f64, ContactKey, V2, f64, bool, bool)| !(far_front_barred && x.4 && x.0 >= g.open_fire_m)
             && (fire_at_will || revealed || x.0 < open_m || (!x.4 && x.0 < flank_m));
-        let target = armour.iter().filter(|x| may(x) && (x.5 || x.0 < HOPELESS_M))
+        let target = armour.iter().filter(|x| may(x) && (x.5 || x.0 < gd.hopeless_m))
             .min_by(|a, b| (a.0 * if a.4 { 1.5 } else { 1.0 }).total_cmp(&(b.0 * if b.4 { 1.5 } else { 1.0 })));
         // Located, with fire coming in and nothing it may answer: the detachment gets down in
         // the pit beside the gun and waits for a lull (`COVER_LULL_S` without fire near), then
@@ -232,12 +242,12 @@ impl GunDrill {
         }
         // Spotted with nothing in reach to fight, or the attack it fired on beaten off: displace
         // (to an alternate position) if the men can move it.
-        let beaten_off = self.in_action_since.is_some_and(|s| g.last_fired > s) && t - g.last_fired < MOVE_AFTER_FIRE_S && t - g.last_fired >= LULL_S && t - self.last_target >= LULL_S;
+        let beaten_off = self.in_action_since.is_some_and(|s| g.last_fired > s) && t - g.last_fired < gd.move_after_fire_s && t - g.last_fired >= gd.lull_s && t - self.last_target >= gd.lull_s;
         if (self.spotted_at.is_some() || beaten_off) && g.servers >= g.min_men && self.displacing.is_none() && armour.iter().all(|x| !may(x)) {
             let threat = obs.belief.threat_bearing.map(V2::from_angle)
                 .or_else(|| obs.belief.vehicles.iter().filter(|c| c.side.is_some_and(|s| s != me.side) && !c.knocked_out).min_by(|a, b| a.pos.dist(v.pos).total_cmp(&b.pos.dist(v.pos))).map(|c| (c.pos - v.pos).norm()))
                 .unwrap_or(V2::from_angle(v.heading));
-            let alt = obs.map.clamp(v.pos - threat * DISPLACE_M);
+            let alt = obs.map.clamp(v.pos - threat * gd.displace_m);
             let alt = obs.map.cover_near(alt, v.pos + threat * 300.0, DISPLACE_COVER_M).unwrap_or(alt);
             self.displacing = Some(alt);
             self.why = if self.spotted_at.is_some() { "gun: spotted: limber up and displace" } else { "gun: attack beaten off: to an alternate position" };
@@ -249,7 +259,7 @@ impl GunDrill {
             if let Some(m) = m {
                 let he = m.stowed.iter().find(|s| s.1 == RoundKind::He && s.2 > 0).map(|s| s.0);
                 let enemy: Vec<(V2, ContactKey, bool)> = obs.belief.contacts.iter().filter(|c| c.side.is_some_and(|s| s != me.side) && !c.down && (c.visible || t - c.last_seen < 10.0)).map(|c| (c.pos, c.key, c.visible)).collect();
-                if let (Some(rd), Some(&(pos, key, vis))) = (he, enemy.iter().filter(|e| e.0.dist(v.pos) < HE_INF_M && enemy.iter().filter(|o| o.0.dist(e.0) < 15.0).count() >= HE_GROUP).min_by(|a, b| a.0.dist(v.pos).total_cmp(&b.0.dist(v.pos)))) {
+                if let (Some(rd), Some(&(pos, key, vis))) = (he, enemy.iter().filter(|e| e.0.dist(v.pos) < gd.he_inf_m && enemy.iter().filter(|o| o.0.dist(e.0) < 15.0).count() >= HE_GROUP).min_by(|a, b| a.0.dist(v.pos).total_cmp(&b.0.dist(v.pos)))) {
                     let bearing = (pos - v.pos).angle();
                     let at = if vis { AimPoint::Contact(key) } else { AimPoint::Area(pos) };
                     self.target = Some(at);
@@ -265,16 +275,17 @@ impl GunDrill {
     }
 
     /// A man on foot defending near a friendly gun turns his fire on enemy infantry closing on it.
-    pub(crate) fn guard(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, interval_s: f64) {
+    pub(crate) fn guard(&mut self, obs: &Observation, sit: &Sit, plan: &mut Plan, interval_s: f64, doc: &crate::DoctrineParams) {
+        let gd = &doc.gun_drill;
         let me = obs.me;
         let t = obs.t;
         if obs.vehicle.is_some() || plan.hold_fire || me.loaded == 0 || me.stoppage || me.busy != rb_core::person::Busy::Free { return }
         if !matches!(me.weapon, Some(WeaponClass::Rifle | WeaponClass::Carbine | WeaponClass::Smg | WeaponClass::Lmg | WeaponClass::Gpmg)) { return }
         if !matches!(me.nerve, NerveState::Steady | NerveState::Shaken) { return }
         if !sit.order.as_ref().is_some_and(|o| matches!(o.task, Task::Defend { .. } | Task::Halt | Task::SupportByFire { .. })) { return }
-        let Some(gun) = obs.belief.vehicles.iter().filter(|c| c.side == Some(me.side) && c.class == Some(PlatformClass::Gun) && !c.knocked_out && t - c.last_seen < 120.0 && c.pos.dist(me.pos) < GUARD_M)
+        let Some(gun) = obs.belief.vehicles.iter().filter(|c| c.side == Some(me.side) && c.class == Some(PlatformClass::Gun) && !c.knocked_out && t - c.last_seen < 120.0 && c.pos.dist(me.pos) < gd.guard_m)
             .min_by(|a, b| a.pos.dist(me.pos).total_cmp(&b.pos.dist(me.pos))) else { return };
-        let Some(e) = obs.belief.contacts.iter().filter(|c| c.side.is_some_and(|s| s != me.side) && !c.down && c.visible && c.pos.dist(gun.pos) < GUARD_THREAT_M)
+        let Some(e) = obs.belief.contacts.iter().filter(|c| c.side.is_some_and(|s| s != me.side) && !c.down && c.visible && c.pos.dist(gun.pos) < gd.guard_threat_m)
             .min_by(|a, b| a.pos.dist(gun.pos).total_cmp(&b.pos.dist(gun.pos))) else { return };
         // Only when the man closing on the gun is nearer to it than his own target is to him.
         if sit.target.as_ref().is_some_and(|tg| tg.pos.dist(me.pos) < 30.0) { return }
