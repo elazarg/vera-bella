@@ -4,13 +4,13 @@
 # 1943, the 43rd and 37th Divisions' patrols toward Munda; and the Guadalcanal patrols of
 # autumn 1942, whose first-hand notes are the main source).
 #
-# How this pack was stood up (docs/32 §5, diary): the US weapons, the US doctrine's top-level
-# and weapon-class tables, the role table and the physique are COPIED from the 1944 pack
-# (marked "as 1944" in each source), because a pack cannot yet inherit from another pack
-# (docs/28 §8: the pack-defaults design; these copies are its evidence). The doctrine
-# sub-tables (company, tank, anti_tank, gun_drill, coop) are left out: the code's 1944 defaults
-# apply. New here: the Japanese weapons (Type 38 rifle, Type 96 light machine gun, Type 97
-# hand grenade) and the Japanese doctrine's few sourced differences.
+# How this pack was stood up (docs/32 §5, diary): the US weapons, the US doctrine, the role
+# and load tables and the physique were first COPIED from the 1944 pack (582 lines); since
+# docs/06 §3.10 the pack stands on 1944 (`base` below) and those entries are 1944's, with their
+# grades and sources (180 lines; `rb check-pack` lists what is stated here and what is taken).
+# The US doctrine's sub-tables (company, tank, anti_tank, gun_drill, coop) are not taken: the
+# code's 1944 defaults apply. Stated here: the Japanese weapons (Type 38 rifle, Type 96 light
+# machine gun, Type 97 hand grenade) and the Japanese doctrine's few sourced differences.
 #
 # Every number is a Param: value, unit, grade (docs/01 §14: A engineering, B manuals or trials,
 # C combat records, D estimate, T tuned) and a source. "secondary" means read in a secondary
@@ -42,21 +42,29 @@ version = 1
 # The army of each scenario side, by side index: 0 the US patrol, 1 the Japanese.
 sides = ["us", "japanese"]
 
-# Physique: one table for both armies (the format has no per-army physique: docs/32 §6). Japanese
-# soldiers were smaller (conscripts ~160 cm, ~52-55 kg, as commonly cited from Japanese Army
-# conscription statistics; not verified) but the US figures are used for both, as 1944.
-# Copied from the 1944 pack ("as 1944").
-[physique.trained]
-mass_kg = { mean = 70.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "C", source = "as 1944: US WWII inductees ~68-70 kg (Karpinos 1958, as commonly cited); Japanese ~52-55 kg not representable per army (docs/32 §6)" }
-vo2max = { mean = 50.0, sd = 5.0, min = 36.0, max = 65.0, unit = "ml/kg/min", grade = "D", source = "as 1944: trained infantry, modern army data as proxy (Knapik et al. 2004)" }
-w_prime_kj = { mean = 80.0, sd = 16.0, min = 40.0, max = 130.0, unit = "kJ", grade = "D", source = "as 1944 (Jones et al. 2010 over a gross efficiency ~0.25)" }
+# Standing on the 1944 pack (docs/06 §3.10): what is not stated here is the 1944 pack's entry,
+# with its grade and source. Taken: the US weapons, the Mk II and M8 HC grenades, the field
+# defaults, the role and load tables, the physique (one table for both armies: the format has
+# no per-army physique, docs/32 §6; Japanese conscripts ~160 cm, ~52-55 kg, as commonly cited
+# from Japanese Army conscription statistics, not verified, are not representable), and the US
+# doctrine (doctrine/us.toml names it as parent). Not taken: the 1944 pack's vehicles, guns,
+# rounds, area-fire munitions, mines, wire, engineer tools, platoon tables and German doctrine:
+# a jungle patrol of 1943 has none of them in this pack.
+base = "1944"
 
-[physique.green]
-mass_kg = { mean = 69.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "C", source = "as 1944" }
-vo2max = { mean = 47.0, sd = 6.0, min = 34.0, max = 62.0, unit = "ml/kg/min", grade = "D", source = "as 1944" }
-w_prime_kj = { mean = 72.0, sd = 16.0, min = 36.0, max = 120.0, unit = "kJ", grade = "D", source = "as 1944" }
+# The weapons and grenades this pack fields, in catalogue order (the order is the type id): a
+# name stated in weapons.toml is this pack's, the others are 1944's.
+[take]
+weapon = ["M1 rifle", "M1 carbine", "M1918A2 BAR", "M1A1 Thompson", "Type 38 rifle", "Type 96 LMG"]
+throwable = ["Mk II", "Type 97", "M8 HC"]
+munition = []
+round = []
+platform = []
+tool = []
+mine = []
+shell_cut = []
+wire = []
+unit = []
 
-[physique.veteran]
-mass_kg = { mean = 69.0, sd = 7.0, min = 55.0, max = 95.0, unit = "kg", grade = "D", source = "as 1944" }
-vo2max = { mean = 51.0, sd = 5.0, min = 38.0, max = 65.0, unit = "ml/kg/min", grade = "D", source = "as 1944" }
-w_prime_kj = { mean = 80.0, sd = 16.0, min = 40.0, max = 130.0, unit = "kJ", grade = "D", source = "as 1944" }
+[drop]
+doctrine = ["german"]
