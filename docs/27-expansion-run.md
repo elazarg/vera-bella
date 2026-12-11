@@ -697,3 +697,19 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   (bands marked held-out) committed before the first run; both held-out tests of today's
   rules (when attacks stop; contact, walls, fire against a rush). Eleven agents in flight:
   A3, D2, E8, E9, I4, K3, N1, P2, R1, S1, T1.
+- **21:17, K3 done in 18 minutes** (`33ba14b`, `2b4263d`, `9fb6e96`, `facd352`, `c12d209`,
+  `1e8a295`; docs/11 §0 and §7). `tools/place`: the features near a point in one call;
+  positions along a hedge, ditch or road written as scenario lines (guns, men, pits, trench
+  traces); a block in wedge, line or column; a selection of entries moved by bearing and
+  distance. Hedges to banks and dropping a modern wood are flags; `site report` gives a row
+  per subunit and the sun (who has it in his eyes); `real-ground` and `new-scenario` read a
+  dossier's own table of points and write the skeleton with the points, the features near
+  each, and band stubs marked held-out. G3's hand-work again: finding the gun hedge 10 ->
+  under 1 minute, placing along ways 15 -> 3, 75 tank positions 10 -> 2; the four gun bays
+  come out within 0.1 m of G3's, the tanks within 0.5 m. Rorke's Drift ground in about
+  12 minutes: the hospital fixed on an OSM building, the store not fixable from OSM, Chard's
+  "south" magnetic (the riflemen's terrace is a bench SSE, 280-320 m out and 9 m up); 30 m
+  ground cannot show the rock step under the north wall. What the map format must gain, in
+  order of value: polygons as data, water, buildings, `via` points, fences, roads, an
+  elevated observer, crops and snow (docs/11 §7). A fault in `tools/new-pack` on base 1863
+  (sent to D2; the two builders told).
