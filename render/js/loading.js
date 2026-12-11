@@ -79,8 +79,15 @@ async function fetchReplay(url, label, token, signal) {
     if (token !== loadToken) { rd.cancel().catch(() => {}); throw new Superseded('superseded'); }
     if (done) break; parts.push(value); got += value.length; status(`Loading ${label}… ${(got / 1048576).toFixed(1)}${total ? ' / ' + (total / 1048576).toFixed(1) : ''} MB`);
   }
-  const text = await new Blob(parts).text(); current(token);
+  const text = await textOf(new Blob(parts)); current(token);
   return JSON.parse(text);
+}
+// A replay's text: gzip-compressed files (.json.gz, magic 1f 8b) are inflated here; a server that
+// sent them with Content-Encoding: gzip has already done it.
+async function textOf(blob) {
+  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  if (head[0] !== 0x1f || head[1] !== 0x8b) return blob.text();
+  return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }
 // src: a URL (string) or a File. Resolves true once shown, false if it failed or was superseded.
 async function openReplay(src, { initial = false, history: hist = null } = {}) {
@@ -89,7 +96,7 @@ async function openReplay(src, { initial = false, history: hist = null } = {}) {
   if (!M) $('loading').style.display = 'flex';
   try {
     status((isFile ? 'Reading ' : 'Loading ') + label + '…');
-    const obj = isFile ? await src.text().then(t => { current(token); return JSON.parse(t); }) : await fetchReplay(src, label, token, ctl.signal);
+    const obj = isFile ? await textOf(src).then(t => { current(token); return JSON.parse(t); }) : await fetchReplay(src, label, token, ctl.signal);
     if (token !== loadToken) return false;
     await loadJSON(obj, initial, token);
     if (token !== loadToken) return false;
