@@ -552,7 +552,7 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
     6.7-24.3 % of Israeli tank losses in 1973. Sent to P2, N1, I3 by subject.
   - Bands: seven applied by the coordinator (73 Easting US lost 0-2 -> 0-1; six source
     strings); the two in G3's scenario files sent to G3; four wait for a metric.
-- **Started 20:20: T1** the measures: metrics for the sourced quantities no band reads
+- **Started 20:04: T1** the measures: metrics for the sourced quantities no band reads
   (docs/38 §8 and §11, and B2's four), each a general metric with arguments, added as bands
   marked held-out; the panel to count held-out and fitted bands apart; no behaviour changed.
   Ten agents in flight: A3, D1, G3, I3, N1, P2, R1, S1, T1, W1. The queue: about 100 jobs
