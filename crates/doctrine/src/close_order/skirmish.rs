@@ -92,6 +92,10 @@ impl Drill {
     }
 }
 
+/// The fewest enemy the commanding officer must have seen fall before he judges the screen's
+/// fight won (a handful: one man down is no evidence of a line shaken).
+const WON_MIN_DOWN: usize = 5;
+
 /// The rear man of a file stands this far behind his front-rank man and half an interval
 /// aside (the pair: one loads while the other fires), m.
 const PAIR_BACK_M: f64 = 1.5;
@@ -151,6 +155,8 @@ pub struct State {
     /// an enemy was believed in front within `fire_m` (seen, or heard firing).
     commit_at: Time,
     foe_at: Time,
+    /// The commanding officer's last `rally` (one per commitment).
+    rally_at: Time,
     /// A skirmisher: his lateral step aside out of the columns' way (on `commit`), m to the left
     /// of his place; and whether the chain is going out again ahead of the columns (`rally`).
     aside: f64,
@@ -160,7 +166,7 @@ pub struct State {
 }
 
 impl Default for State {
-    fn default() -> State { State { init: false, goal0: None, extended: false, spot: None, contact_at: -1e9, front_fire_at: -1e9, supporting: false, engaged_since: -1e9, was_engaged: false, committed: false, commit_at: -1e9, foe_at: -1e9, aside: 0.0, lead: false, last_t: f64::NAN } }
+    fn default() -> State { State { init: false, goal0: None, extended: false, spot: None, contact_at: -1e9, front_fire_at: -1e9, supporting: false, engaged_since: -1e9, was_engaged: false, committed: false, commit_at: -1e9, foe_at: -1e9, rally_at: -1e9, aside: 0.0, lead: false, last_t: f64::NAN } }
 }
 
 impl Formed {
@@ -448,8 +454,9 @@ impl Formed {
             if rb_core::geom::angle_diff((c.pos - me.pos).angle(), facing).abs() > 1.22 { continue }
             self.sk.foe_at = self.sk.foe_at.max(c.last_seen.max(c.last_fired));
         }
-        if !self.sk.committed || obs.t - self.sk.commit_at < d.clear_s || obs.t - self.sk.foe_at < d.clear_s || obs.t - self.last_fire < d.clear_s { return false }
+        if !self.sk.committed || self.sk.commit_at <= self.sk.rally_at || obs.t - self.sk.commit_at < d.clear_s || obs.t - self.sk.foe_at < d.clear_s || obs.t - self.last_fire < d.clear_s { return false }
         acts.push(self.say(d.rally, obs));
+        self.sk.rally_at = obs.t;
         self.on_rally(acts);
         self.reason = "rally: the position is carried";
         true
@@ -489,8 +496,10 @@ impl Formed {
     }
 
     /// The commanding officer's judgement that the screen has won its fight: of the enemy he
-    /// believes in front within `fire_m + screen_m`, the share he has seen fall is at least the
-    /// drill's `waver_frac`, or the nearest is going back (over 0.3 m/s).
+    /// believes in front within `fire_m + screen_m`, he has seen at least `WON_MIN_DOWN` fall, and
+    /// at least the drill's `waver_frac` share. (The nearest enemy's apparent closing speed is
+    /// not used: from the rear the nearest contact changes from step to step, and an early
+    /// trial read that as the enemy going back and committed at 18 s.)
     fn screen_won(&self, obs: &Observation, d: &Drill) -> bool {
         let me = obs.me;
         let facing = self.frame.map_or(me.facing, |f| f.facing);
@@ -500,8 +509,7 @@ impl Formed {
             if rb_core::geom::angle_diff((c.pos - me.pos).angle(), facing).abs() > 1.22 { continue }
             if c.down { down += 1 } else if obs.t - c.last_seen < 15.0 { up += 1 }
         }
-        let falls = down > 0 && down as f64 >= self.co().waver_frac * (up + down) as f64;
-        falls || self.closing_measured().is_some_and(|c| c < -0.3)
+        down >= WON_MIN_DOWN && down as f64 >= self.co().waver_frac * (up + down) as f64
     }
 
     /// A formed company in loose order with an enemy coming on within the skirmish drill's
