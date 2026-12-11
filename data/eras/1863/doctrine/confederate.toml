@@ -1,0 +1,10 @@
+# Confederate infantry doctrine, 1863: the same drill as the Union (Hardee 1855, adopted by the
+# Confederate army, and Gilham; memory), so the table inherits everything from `union` and
+# changes only what the assault needs.
+
+[doctrine.confederate]
+parent = "union"
+name = "Confederate 1863 (Hardee)"
+
+[doctrine.confederate.close_order]
+charge_pace_m = { value = 40.0, unit = "m", grade = "D", source = "an advancing line takes the double-quick with the yell at this distance (Oates 1905 on the assaults up the spur; memory); estimate" }

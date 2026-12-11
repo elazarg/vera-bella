@@ -1,0 +1,77 @@
+# Weapons of the 1863 pack (rb-core `WeaponType` with `WeaponExtra`): the rifled muskets of
+# both armies at Gettysburg. No throwables: hand grenades were not an infantry weapon of 1863 in
+# the field (a few Ketchum grenades at sieges).
+#
+# The Minié ball is an elongated hollow-based bullet, not a sphere: G1 drag with a ballistic
+# coefficient from its sectional density and a blunt form factor (docs/25 §2.1). Percussion
+# ignition: misfires far rarer than with the flint (docs/07 §1.5), but a cap dropped by a man
+# with shaking hands, a nipple fouled or a cartridge rammed powder-down all fail a shot; kept as
+# the `misfire` mechanism (the man re-caps and fires again, rb-sim kernel `musket`).
+#
+# Sources (docs/25 §1): [OM61] The Ordnance Manual for the Use of the Officers of the United
+# States Army, 3rd ed. 1861 (cited from memory: not read for this pack); [Hardee] W. J. Hardee,
+# Rifle and Light Infantry Tactics, 1855 (memory); [Bilby] J. G. Bilby, Civil War Firearms (1996)
+# (memory); [Hess] E. J. Hess, The Rifle Musket in Civil War Combat: Reality and Myth (2008)
+# (memory). All grade D unless stated.
+
+[defaults.weapon]
+bullet_kg = { unit = "kg", grade = "D", source = "[OM61] bullet weights (memory)" }
+muzzle_v = { unit = "m/s", grade = "D", source = "commonly quoted chronograph figures for the service charge (memory; [Bilby])" }
+bc_g1 = { unit = "lb/in2", grade = "D", source = "derived: sectional density (bullet weight / calibre squared) over a form factor ~1.6 for a blunt, round-nosed, hollow-based lead bullet; estimate" }
+dispersion_mrad = { unit = "mrad", grade = "D", source = "weapon and bullet, 1 sd per axis, without the man: a rifle musket from a rest grouped ~4-6 in at 100 yd ([OM61] target trials as quoted by [Bilby], memory) ~1.2 mrad; the man's hold is added by rb-effects" }
+cyclic_rpm = { value = 0.0, unit = "rounds/min", grade = "A", source = "not automatic" }
+min_interval_s = { value = 0.0, unit = "s", grade = "A", source = "single shot; the next waits for the reload" }
+reload_s = { unit = "s", grade = "D", source = "loading in nine times ([Hardee] §§ 'load in nine times'): about three rounds a minute aimed at drill, two in action ([Hess], memory)" }
+mass_kg = { unit = "kg", grade = "D", source = "piece with bayonet ([OM61], memory)" }
+report_db = { value = 155.0, unit = "dB SPL @1m", grade = "D", source = "black-powder rifle musket, as the napoleonic musket (estimate)" }
+battle_zero_m = { value = 91.0, unit = "m", grade = "D", source = "fixed rear-sight notch for 100 yd ([OM61] M1861 sight: 100, 300, 500 yd leaves; memory); in the woods the men fought with it" }
+tracer_ratio = { value = 0.0, unit = "fraction", grade = "A", source = "none" }
+rounds_per_stoppage = { unit = "rounds", grade = "D", source = "percussion: a failed shot (cap dropped or split, nipple fouled, cartridge reversed) ~1 in 50 in action, estimate; the flint's 1 in 6.5 (docs/07 §1.5) for comparison. The 24,000 loaded muskets picked up at Gettysburg (many with several loads, widely quoted; memory) say men under stress also failed to notice a misfire: not modelled" }
+cartridge_kg = { unit = "kg", grade = "D", source = "paper cartridge: bullet, charge and paper (derived)" }
+smoke_kg = { unit = "kg", grade = "A", source = "solid products ~56 % of the charge and cap (chemistry, as docs/07 §1.6; derived)" }
+fouling_per_round = { value = 0.015, unit = "1/round", grade = "D", source = "black-powder fouling makes the Minié ball harder to ram as rounds are fired; men at Little Round Top and elsewhere reported pieces too foul or hot to load after 40-60 rounds (Desjardin 1995 and Pfanz 1987 on the 20th Maine, memory); estimate: loading 1.6x slower after 40" }
+muzzle_ahead_m = { value = 1.25, unit = "m", grade = "D", source = "barrel 40 in (1.02 m) plus lock ahead of the eye" }
+bayonet_reach_m = { value = 1.9, unit = "m", grade = "D", source = "piece and 18 in socket bayonet ~1.85 m, lunging (estimate)" }
+bayonet_interval_s = { value = 2.0, unit = "s", grade = "D", source = "as the napoleonic pack (docs/06 §2.3)" }
+bayonet_p_wound = { value = 0.08, unit = "1", grade = "D", source = "as the napoleonic pack: bayonet wounds were rare (a fraction of a percent of Union wounds treated, Medical and Surgical History of the War of the Rebellion, memory)" }
+bayonet_energy_j = { value = 60.0, unit = "J", grade = "D", source = "as the napoleonic pack (estimate)" }
+
+# Springfield rifle musket, model 1861: .58 in, 40 in barrel, 500 gr Minié ball (32.4 g) on 60 gr
+# of musket powder (3.9 g). The 20th Maine's arm (with some Enfields; Desjardin, memory).
+[[weapon]]
+name = "Springfield M1861"
+class = "rifle"
+capacity = 1
+automatic = false
+bipod = false
+bullet_kg = 0.0324
+muzzle_v = 290.0
+bc_g1 = 0.13
+dispersion_mrad = 1.2
+reload_s = 18.0
+mass_kg = 4.4
+rounds_per_stoppage = 50.0
+cartridge_kg = 0.038
+smoke_kg = 0.0023
+misfire = true
+
+# Enfield rifle musket, pattern 1853: .577 in, 39 in barrel, 530 gr bullet (34.3 g) on 2.5 dr
+# (68 gr, 4.4 g). Imported in large numbers by the Confederacy; Law's Alabamians carried mostly
+# Enfields (estimate: the brigade's armament is not given in the sources read).
+[[weapon]]
+name = "Enfield P1853"
+class = "rifle"
+capacity = 1
+automatic = false
+bipod = false
+bullet_kg = 0.0343
+muzzle_v = 275.0
+bc_g1 = 0.14
+dispersion_mrad = 1.2
+reload_s = 18.0
+mass_kg = 4.3
+rounds_per_stoppage = 50.0
+cartridge_kg = 0.041
+smoke_kg = 0.0026
+misfire = true
+muzzle_ahead_m = { value = 1.2, unit = "m", grade = "D", source = "barrel 39 in (0.99 m) plus lock ahead of the eye" }

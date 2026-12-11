@@ -28,6 +28,7 @@ pub mod cavalry;
 pub mod atgun;
 mod clearing;
 mod close_order;
+pub mod regiment;
 pub mod company;
 mod coop;
 pub mod demolition;
@@ -105,6 +106,10 @@ pub struct DoctrineParams {
     /// Close-order drill (docs/07 §4, §8): when present, the army's men fight in formed bodies
     /// under the close-order controllers (`close_order`), not the 1944 ones.
     pub close_order: Option<CloseOrder>,
+    /// The regimental commander's rules over the close-order drill (`[doctrine.<id>.regiment]`,
+    /// docs/25 §3, rb-doctrine `regiment`): cartridges called and reported, the colonel's charge
+    /// and renewed assaults. None: the drill alone.
+    pub regiment: Option<regiment::Rules>,
     /// The commander's judgement above platoon (`[doctrine.<id>.company]`, docs/16); None:
     /// the defaults of `CompanyDoctrine`.
     pub company: Option<company::CompanyDoctrine>,
@@ -232,6 +237,7 @@ impl<T: Controller + Explain> ExplainingController for T {}
 
 /// The AI controller for a person of billet `role` under doctrine `doc`.
 pub fn controller_for(role: Billet, doc: Arc<DoctrineParams>) -> Box<dyn Controller> {
+    if doc.close_order.is_some() && doc.regiment.is_some() { return Box::new(regiment::Regimental::new(role, doc)) }
     if doc.close_order.is_some() { return Box::new(close_order::Formed::new(role, doc)) }
     Box::new(Soldier::new(role, doc))
 }

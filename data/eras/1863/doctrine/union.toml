@@ -1,0 +1,144 @@
+# Union infantry doctrine, 1863 (rb-doctrine `DoctrineParams` with its `close_order` drill and the
+# regimental commander's rules, `regiment`). The drill is Hardee's Rifle and Light Infantry
+# Tactics (1855) as revised by Casey's Infantry Tactics (1862), used by both armies: two ranks,
+# common, quick and double-quick time, fire by file or at will. Cited from memory (not read for
+# this pack): grade D throughout unless stated (docs/25 §1).
+#
+# The close-order controllers (rb-doctrine `close_order`) read the `close_order` table; the fields
+# before it are those of the 1944 controllers, not used here except `open_range_m.rifle` and
+# `max_range_m.rifle`.
+
+[doctrine.union]
+name = "Union 1863 (Hardee / Casey)"
+scouts_lead = false
+scout_team = false
+support_standoff_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
+squad_frontage_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
+base_displace_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
+react_range_m = { value = 0.0, unit = "m", grade = "D", source = "not used by the close-order controllers" }
+leader_place = { kind = "behind", value = 0.0, unit = "m", grade = "D", source = "not used: officers' places are close_order slots" }
+gunner_slot = []
+prone_throw_m = { value = 0.0, unit = "m", grade = "D", source = "no hand grenades" }
+standing_throw_m = { value = 0.0, unit = "m", grade = "D", source = "no hand grenades" }
+entry_throw_m = { value = 0.0, unit = "m", grade = "D", source = "no hand grenades" }
+incoming_stress_k = { value = 0.5, unit = "1", grade = "D", source = "not used (no thrown weapons)" }
+incoming_escape_m = { value = 0.0, unit = "m", grade = "D", source = "not used (no thrown weapons)" }
+incoming_danger_m = { value = 0.0, unit = "m", grade = "D", source = "not used (no thrown weapons)" }
+
+[doctrine.union.open_range_m]
+unit = "m"
+grade = "D"
+source = "range at which a man in loose order behind cover fires at will: in the woods of Little Round Top the fight was at 'less than ten paces' at its closest and seldom beyond 100-150 yd (Chamberlain's report, OR 27/1 p. 623, memory; Hess 2008 on combat ranges, ~100 yd typical)"
+rifle = [100.0, 150.0]
+carbine = [0.0, 0.0]
+smg = [0.0, 0.0]
+lmg = [0.0, 0.0]
+gpmg = [0.0, 0.0]
+pistol = [0.0, 0.0]
+grenade = [0.0, 0.0]
+
+[doctrine.union.max_range_m]
+unit = "m"
+grade = "D"
+source = "longest range fired at by infantry in the field: the rear sight goes to 500 yd ([OM61], memory); estimate"
+rifle = 450.0
+carbine = 0.0
+smg = 0.0
+lmg = 0.0
+gpmg = 0.0
+pistol = 0.0
+grenade = 0.0
+
+[doctrine.union.fire_interval_s]
+unit = "s"
+grade = "D"
+source = "not used: a muzzle-loader fires once per load"
+rifle = [0.0, 0.0]
+carbine = [0.0, 0.0]
+smg = [0.0, 0.0]
+lmg = [0.0, 0.0]
+gpmg = [0.0, 0.0]
+pistol = [0.0, 0.0]
+grenade = [0.0, 0.0]
+
+[doctrine.union.burst]
+unit = "rounds"
+grade = "A"
+source = "single shot"
+rifle = [1, 1]
+carbine = [1, 1]
+smg = [1, 1]
+lmg = [1, 1]
+gpmg = [1, 1]
+pistol = [1, 1]
+grenade = [1, 1]
+
+[doctrine.union.signal_latency_s]
+unit = "s"
+grade = "D"
+source = "time from the word of command to the act, green, trained, veteran (docs/04 §6.4, as the napoleonic pack)"
+green = [0.6, 1.6]
+trained = [0.3, 1.0]
+veteran = [0.2, 0.7]
+
+[doctrine.union.interval_kept]
+unit = "fraction of the ordered interval"
+grade = "D"
+source = "not used: close order keeps the file interval"
+green = 1.0
+trained = 1.0
+veteran = 1.0
+
+[doctrine.union.incoming_react_s]
+unit = "s"
+grade = "D"
+source = "not used (no thrown weapons)"
+green = [1.0, 2.5]
+trained = [0.7, 1.6]
+veteran = [0.5, 1.2]
+
+[doctrine.union.signals]
+whistle = []
+
+# The close-order drill (rb-doctrine `CloseOrder`), Hardee 1855 / Casey 1862.
+[doctrine.union.close_order]
+file_m = { value = 0.61, unit = "m", grade = "D", source = "elbows touching, ~24 in a file (Hardee 1855, school of the soldier; memory)" }
+rank_m = { value = 0.66, unit = "m", grade = "D", source = "ranks 13 in apart, breast of the rear rank to the knapsack of the front (Hardee 1855; memory), ~0.66 m heel to heel (derived)" }
+line_ranks = { value = 2, unit = "ranks", grade = "D", source = "the company in two ranks (Hardee 1855, Casey 1862; memory: certain in substance, not read)" }
+column_ranks = { value = 2, unit = "ranks", grade = "D", source = "the company keeps its two ranks in column (Hardee 1855; memory)" }
+firing_ranks = { value = 2, unit = "ranks", grade = "D", source = "both ranks fire (fire by file, by rank, at will; Hardee 1855; memory)" }
+closer_m = { value = 1.42, unit = "m", grade = "D", source = "file closers two paces (2 x 28 in) behind the rear rank (Hardee 1855; memory)" }
+company_gap_m = { value = 1.0, unit = "m", grade = "D", source = "companies of a battalion in line touch, the colour guard between two of them; ~1 m taken (estimate)" }
+column_gap_m = { value = 2.0, unit = "m", grade = "D", source = "closed column, estimate" }
+ordinary_m_s = { value = 1.07, unit = "m/s", grade = "D", source = "common time, 90 steps a minute of 28 in (Hardee 1855; memory, derived)" }
+quick_m_s = { value = 1.30, unit = "m/s", grade = "D", source = "quick time, 110 steps a minute of 28 in (Hardee 1855; memory, derived)" }
+charge_m_s = { value = 2.0, unit = "m/s", grade = "D", source = "double-quick time 165 steps of 33 in (2.3 m/s, Hardee 1855; memory), down a rocky wooded slope a little less (estimate)" }
+word_s = { value = 0.8, unit = "s", grade = "D", source = "one beat between words, as the napoleonic pack" }
+fire_control = "at_will"
+first_volley_m = { value = 100.0, unit = "m", grade = "D", source = "not used for fire (at will); a company officer under his commanding officer acts on his own judgement only within 0.6 of this (rb-doctrine close_order `commanded`), estimate" }
+volley_wait_s = { value = 20.0, unit = "s", grade = "D", source = "loading cycle (reload_s 18 s with aiming)" }
+fire_at_will_m = { value = 150.0, unit = "m", grade = "D", source = "the regiment fires at will at an enemy seen within this range: 'the enemy ... at a distance of less than 150 yards' to ten paces in the 20th Maine's fight (Chamberlain, OR 27/1 p. 623, memory), Hess 2008 (memory) on ~100 yd fights; estimate" }
+close_fire_m = { value = 20.0, unit = "m", grade = "D", source = "as the napoleonic pack" }
+charge_m = { value = 0.0, unit = "m", grade = "D", source = "a company officer does not charge from the halt on his own: the charge is the colonel's decision (`regiment` below)" }
+waver_frac = { value = 0.3, unit = "fraction", grade = "D", source = "as the napoleonic pack, estimate" }
+pursue_m = { value = 150.0, unit = "m", grade = "D", source = "the 20th Maine's charge swept down the spur and across the saddle, a few hundred yards, before it was halted (Chamberlain's report; Desjardin 1995; memory); the near end taken" }
+surrender_m = { value = 5.0, unit = "m", grade = "D", source = "a broken man gives himself up to an enemy this close: the 20th Maine took ~100 prisoners in the charge (Chamberlain's report, OR 27/1 p. 624, memory); estimate" }
+charge_pace_m = { value = 0.0, unit = "m", grade = "D", source = "the defender receives the attack at the halt" }
+cover_m = { value = 40.0, unit = "m", grade = "D", source = "as the napoleonic pack: in the woods each man used the trees and boulders at hand (Chamberlain's report; Oates 1905; memory)" }
+cover_losses = { value = 0.05, unit = "fraction", grade = "D", source = "men in the woods of 1863 went to cover early; half the napoleonic pack's 0.1, estimate" }
+loose_k = { value = 2.0, unit = "1", grade = "D", source = "the line spread only a little behind the rocks (estimate)" }
+reform_quiet_s = { value = 60.0, unit = "s", grade = "D", source = "as the napoleonic pack" }
+words = { make_ready = 1, present = 2, fire = 3, charge = 4, halt = 5, forward = 6, fire_at_will = 7, cover = 8, form = 9 }
+
+# The regimental commander's rules (rb-doctrine `regiment`, docs/25 §3): cartridges called for
+# and reported up the chain; the colonel's charge on believed ammunition and a wavering enemy;
+# an attacking colonel's renewed assaults. A decision rule from what he believes, not a script.
+[doctrine.union.regiment]
+call_rounds = { value = 10.0, unit = "rounds", grade = "D", source = "a man calls for cartridges when he has this many or fewer left (of 60 carried: 40 in the box, 20 in the pockets; [OM61], memory); estimate" }
+report_s = { value = 30.0, unit = "s", grade = "D", source = "an officer repeats his report on his men's cartridges this often while they are short (a shout may be lost in the noise of the fight); estimate" }
+charge_ammo = { value = 0.35, unit = "fraction", grade = "D", source = "the colonel charges when he believes his regiment has this share of its cartridges or fewer left: Chamberlain charged when 'our ammunition was utterly exhausted' and men were using the cartridges of the fallen (OR 27/1 p. 624, memory); a share is taken because he heard of it company by company, estimate" }
+charge_m = { value = 90.0, unit = "m", grade = "D", source = "the enemy he charges is within this range of him: the Alabamians at 'less than 100 yards' re-forming for another assault (Chamberlain, memory); estimate" }
+waver_frac = { value = 0.3, unit = "fraction", grade = "D", source = "he sees the enemy waver when it goes back or when this share of the men he has seen in front are down, as the napoleonic pack's waver rule; estimate" }
+form_s = { value = 6.0, unit = "s", grade = "D", source = "from 'fix bayonets' (the word to form) to the charge; estimate" }
+renew_s = { value = 240.0, unit = "s", grade = "D", source = "an attacking colonel renews the assault when his line has been halted this long and the enemy still holds: Oates's men 'five times' drove the 20th Maine's line and were driven back over about an hour and a half (Oates 1905; Chamberlain's report; memory), one assault every ~15 min at most; estimate" }
+give_up = { value = 0.45, unit = "fraction", grade = "D", source = "he no longer renews the assault when he has seen this share of his men fall: Oates ordered the retreat with ~40 % of the 15th Alabama down (Oates 1905, memory); estimate" }

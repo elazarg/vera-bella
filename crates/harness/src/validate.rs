@@ -14,10 +14,11 @@ pub mod battle;
 pub mod cavalry;
 pub mod lethality;
 pub mod line;
+pub mod acw;
 pub mod ph;
 
 /// The metric modules, in report order.
-pub const MODULES: &[&[Metric]] = &[lethality::METRICS, ph::METRICS, battle::METRICS, line::METRICS, cavalry::METRICS];
+pub const MODULES: &[&[Metric]] = &[lethality::METRICS, ph::METRICS, battle::METRICS, line::METRICS, cavalry::METRICS, acw::METRICS];
 
 /// The runs a metric reads.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

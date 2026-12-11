@@ -1,0 +1,60 @@
+# The Confederate army of the 1863 pack, and Law's Alabamians at Little Round Top (docs/25 §2.4).
+
+[army.confederate]
+name = "Army of Northern Virginia"
+doctrine = "confederate"
+
+# The 15th Alabama (Col. W. C. Oates), Law's brigade, Hood's division: ~499 taken into the action
+# by the usual count (Busey & Martin, Regimental Strengths and Losses at Gettysburg, memory), less
+# the ~22 men sent for water who never came back and the stragglers of a 25-mile march: ~450 at
+# the spur (Oates 1905 says fewer; Desjardin 1995; memory, grade D). Ten companies of 44 (a
+# captain and two lieutenants, four sergeants, one musician, 36 corporals and privates, an
+# estimate), in two wings: the left wing against the 20th Maine's right and centre, the right wing
+# extended beyond its left (Oates's move by the right flank, done before the scenario starts).
+[formed.alabama15_left]
+army = "confederate"
+name = "15th Alabama (left wing)"
+source = "Busey & Martin (strength, memory); Oates 1905 (memory); split an estimate"
+weapon = "Enfield P1853"
+spare = 59
+staff = ["PlatoonLeader"]
+companies = ["Co. A", "Co. B", "Co. C", "Co. D", "Co. E"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 4
+drummers = 1
+rank_and_file = 36
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Musician", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Lt-Col" }
+
+[formed.alabama15_right]
+army = "confederate"
+name = "15th Alabama (right wing)"
+source = "Busey & Martin (strength, memory); Oates 1905 (memory); split an estimate"
+weapon = "Enfield P1853"
+spare = 59
+staff = ["PlatoonLeader"]
+companies = ["Co. F", "Co. G", "Co. H", "Co. I", "Co. K"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 4
+drummers = 1
+rank_and_file = 36
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Musician", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Major" }
+
+# The part of the 47th Alabama (Lt-Col M. J. Bulger) on the 15th's left that struck the 20th
+# Maine's right: three companies of ~45 (the regiment ~350, its left extended against the 83rd
+# Pennsylvania, which is not modelled; estimate after Pfanz 1987, memory).
+[formed.alabama47]
+army = "confederate"
+name = "47th Alabama (part)"
+source = "Pfanz 1987 (memory); strength and split an estimate"
+weapon = "Enfield P1853"
+spare = 59
+staff = ["PlatoonLeader"]
+companies = ["Co. A", "Co. B", "Co. C"]
+officers = ["PlatoonLeader", "PlatoonSergeant", "PlatoonSergeant"]
+sergeants = 4
+drummers = 1
+rank_and_file = 37
+names = { PlatoonLeader = "Captain", PlatoonSergeant = "Lieutenant", SquadLeader = "Sergeant", Messenger = "Musician", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Lt-Col" }

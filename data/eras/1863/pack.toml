@@ -1,0 +1,47 @@
+# Era pack 1863: Union and Confederate infantry of the American Civil War, July 1863
+# (docs/25-acw-1863.md; docs/06 §3). The third close-order pack after napoleonic: the rifled
+# musket loaded with the Minié ball (sighted to 500 yd and beyond, but fought at 50-150 m in the
+# woods), the percussion cap, the two-rank line of Hardee and Casey, the regiment as the fighting
+# body, and the cartridge box that runs empty.
+#
+# Files: weapons.toml (Springfield M1861, Enfield P1853), doctrine/union.toml (Hardee/Casey drill
+# as a close-order table, and the regimental commander's rules, rb-doctrine `regiment`),
+# doctrine/confederate.toml (parent union: the same drill), org/roles.toml, org/union.toml and
+# org/confederate.toml (armies and the regiments of Little Round Top), validation.toml (bands from
+# docs/25 §4), scenarios/.
+#
+# Grades (docs/01 §14): A engineering, B trials and drill regulations read, C combat records,
+# D estimate or a source cited from memory (not read for this pack), T tuned. Most entries here
+# are D: the regulations and the ordnance manual are cited from memory (docs/25 §1 says which
+# sources were read and which were not).
+
+id = "1863"
+title = "Union and Confederate infantry, 1863"
+version = 1
+
+# Side 0 the Union, side 1 the Confederacy.
+sides = ["union", "confederate"]
+
+[params]
+# As the napoleonic pack (docs/10 §4): formed bodies break as a body at a lower stress, and men out
+# of the ranks behind cover appraise being pinned themselves.
+ROUT_ON = { value = 0.9, unit = "1", grade = "T", source = "the napoleonic pack's value (tuned to the Maida bands, docs/07 §7 N1), kept unchanged for the 1863 pack" }
+PIN_FINE = { value = 1.0, unit = "1", grade = "T", source = "fidelity switch on, as the napoleonic pack (docs/10 §6)" }
+
+# Physique (rb-sim `physique`, docs/19). Union volunteers of 1861-65: mean stature ~171 cm (Gould
+# 1869, Investigations in the Military and Anthropological Statistics of American Soldiers;
+# cited from memory, grade D), lighter than a 1944 soldier. No VO2max measured: estimate.
+[physique.trained]
+mass_kg = { mean = 65.0, sd = 7.0, min = 48.0, max = 90.0, unit = "kg", grade = "D", source = "Gould 1869 (memory): Union soldiers ~171 cm, ~64-66 kg; mass from a BMI of ~22" }
+vo2max = { mean = 48.0, sd = 5.0, min = 34.0, max = 62.0, unit = "ml/kg/min", grade = "D", source = "estimate: men who marched 15-25 miles a day on campaign, poorly fed; as the napoleonic pack" }
+w_prime_kj = { mean = 72.0, sd = 15.0, min = 36.0, max = 115.0, unit = "kJ", grade = "D", source = "as the 1944 pack, scaled to body mass" }
+
+[physique.green]
+mass_kg = { mean = 65.0, sd = 7.0, min = 48.0, max = 90.0, unit = "kg", grade = "D", source = "as trained" }
+vo2max = { mean = 46.0, sd = 6.0, min = 32.0, max = 60.0, unit = "ml/kg/min", grade = "D", source = "as trained, less hardened (estimate)" }
+w_prime_kj = { mean = 68.0, sd = 15.0, min = 34.0, max = 110.0, unit = "kJ", grade = "D", source = "as trained" }
+
+[physique.veteran]
+mass_kg = { mean = 63.0, sd = 7.0, min = 46.0, max = 88.0, unit = "kg", grade = "D", source = "as trained, worn by campaigning (estimate)" }
+vo2max = { mean = 49.0, sd = 5.0, min = 35.0, max = 63.0, unit = "ml/kg/min", grade = "D", source = "as trained, hardened by marching (estimate)" }
+w_prime_kj = { mean = 72.0, sd = 15.0, min = 36.0, max = 115.0, unit = "kJ", grade = "D", source = "as trained" }
