@@ -27,13 +27,13 @@ approach, march), weapon and platform tables beyond gunnery (equipment data).
 | State | Rows |
 |---|---:|
 | general | 24 |
-| sourced | 22 |
-| queued | 24 |
-| suspect | 31 |
-| **total** | **101** |
+| sourced | 30 |
+| queued | 25 |
+| suspect | 33 |
+| **total** | **112** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 55 of 101.)
+Queued and suspect together: 58 of 112.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -272,6 +272,17 @@ existed.
 | MK5 | flers-d1-1916 `relief` 1.0 m (shell-torn, the raid's 0.5 m doubled) | scenario knob | D | estimate: two months of shelling | none | flers-d1 pair | suspect (scenario number without a source) |
 | MK6 | `tank_fear_k` and the infantry's reactions to tanks (`Coop::react`, FM 21-100 / Merkblatt drill) applied to 1916 Germans who had never seen a tank | one rule, 1944 | C/D | 1943-44 "tank-proofing" sources | 1944 battles | everywhere, 1916 included | suspect for 1916 (taught drill applied to men who had none; docs/33 §5) |
 | MK7 | 1944 `TankDoctrine` defaults (mg_range 600, he_range 1200, coop constants `TANK_LEAD_OPEN_M` 150, `INF_AHEAD_OPEN_M` 40 ...) used by a 1916 crew and 1916 infantry (no `[doctrine.british.tank]`) | 1944 = 1916 | T/B | FM 17-36 (1944) | 1944 | 1916 | suspect (no 1916 tank-infantry doctrine stated; docs/33 §5) |
+| Y1 | `1991` platforms.toml `M1A1.gunnery`: range_err_sd 0.01, lead_err 0.1, lay 1.5→0.2 mrad, moving x1.5; mount dispersion 0.2 mrad, load 4 s, lay 3 s | 1991 M1A1 only | D | laser rangefinder ±10 m and ballistic computer (Zaloga NV 2; Hunnicutt), moving-fire tables FM 17-12-1 (C practice); figures estimates | sources, before the first run (docs/35 §3) | 1991 | sourced (equipment; figures D). First result: 6.6 rounds a hit on the move against the 2nd ACR's ~1.2 (docs/35 §4) |
+| Y2 | `1991` `T-72M1.gunnery`: range_err_sd 0.03 (TPD-K1 laser, set by hand), moving x3, lead 0.3; load 8 s (autoloader, `loader = gunner`) | — | D | Zaloga NV 6 (C for the equipment) | sources | 1991 | sourced (equipment; figures D) |
+| Y3 | `1991` `M3A2 Bradley.gunnery`: range_err_sd 0.11 (reticle, no rangefinder), moving x2; 25 mm as a gun, load 0.6 s | — | D | Zaloga NV 18 | sources | 1991 | sourced (equipment; figures D) |
+| Y4 | `1991` `ammo_fire`: M1A1 0.05 / 300 s (bustle, blow-off panels), T-72M1 0.6 / 30 s (carousel), M3A2 0.2 / 120 s | 1973 T-55/T-62 0.45 / 60 · 1944 0.3 / 90 | D | qualitative C (Zaloga; the 1991 wrecks) | sources | 1991 | sourced difference (figures D) |
+| Y5 | `1991` plates: KE line-of-sight equivalents at slope 0 (M1A1 front 600, side 70; T-72M1 glacis 400, turret 380; M3A2 front 45) | — | D | Zaloga 2009 via WP; Russian figures via WP (C as quoted) | sources | 1991 | sourced (D); the CE figures cannot be entered (docs/35 §7.3) |
+| Y6 | `1991` doctrine/us.toml tank `assault_bound_s` 900, `assault_halt_s` 0 (fire on the move through the position), `ap_range_m` 4000, `call_armour` 1 | Syria 10 / 12 (short halts) · Israel 0 | C practice / D | McMaster; Krause; FM 17-12-1 | sources | 1991 us | sourced difference; the short-halt key stretched to say "no halt" (docs/35 §7.8: a `fire_on_move` key wanted) |
+| Y7 | `1991` doctrine/us.toml: every other key copied from 1973 Israel (ap_min_p 0.65, back_off_m, face_armour_rad 0.6, the infantry tables) and the six keys stream A added mid-build (shift_rounds 0, deploy_m 0) | = 1973 israel | D | "copied" | none (copy) | 1991 | suspect (ap_min_p 0.65 is the Valley's fitted value, docs/28 T1); evidence for pack inheritance (docs/35 §6) |
+| Y8 | `1991` doctrine/iraq.toml tank: ap_range_m 2500, ap_min_p 0.55, call_armour 0 (as 1973 Syria); face_armour_rad 0 (a hull in a revetment cannot turn); shelled_back_m 0 | = 1973 syria except face_armour_rad | D | FM 100-2-1 secondhand; Krause | sources | 1991 iraq | suspect (ap_min_p copied); face_armour_rad 0 sourced (practice) |
+| Y9 | `eagle-troop-73-easting` crews: training_months US 24, Iraq 8 (proficiency, cohesion 0.6 both, as 1973) | 1973: Israel 12, Syria 4 | D | regulars Table VIII qualified (McMaster); Republican Guard (Biddle) | sources, before the first run | that scenario | sourced (weak: months are an authored proxy for gunnery skill) |
+| Y10 | `eagle-troop-73-easting` berms: 1.8 m high, 3 m thick, 8 m long, earth, west of each Iraqi vehicle | — | D | Biddle 1996: loose sand above ground; size authored | sources | that scenario | sourced (scenario fact; size D) |
+| Y11 | docs/35 variant `light = 0.03` for the sandstorm (r0 of a x10 sight 1.2 km, x8 0.97 km) | — | D (proxy) | optical visibility 400-1,500 m (WP; DMN; CALL 92-4) | the variant pair only, not the scenario | variant only | queued: stands in for visibility by channel (docs/35 §7.1); a proxy that also blinds the thermal sights |
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 
