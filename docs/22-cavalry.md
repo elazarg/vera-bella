@@ -117,6 +117,32 @@ he makes for his own side on foot. Blades (`[blade.<id>]`): lance 3.1 m reach, h
 light sabre 1.8 m (all D); a blow at a man turned away, down or fleeing is 2.5 times as likely to
 wound (the kernel's existing rule), which is what makes pursuit deadly.
 
+**The guide** (December 2026; `Rider::incline`, `Rider::guide`). An assault order gives each
+squadron a lane: from where it stands to the order's line (`to_y`). Before this rule a squadron
+rode that lane to the end whatever it saw, so at Quatre Bras the 5e Lanciers' 1er escadron
+crossed the 42nd's line past its right end and rode on into empty field. Now, under an assault
+order, while the squadron advances or charges and no enemy is yet within 15 m of its front, the
+squadron *inclines*: its frame moves obliquely, the front kept parallel, toward the nearest enemy
+body believed ahead. The officer picks the body from his own contacts (P3: what he believes, not
+where the enemy is): enemy men not down, seen in the last 15 s, within `trot_m` and within
+`guide_cone_rad` of his front; the body is the men within `guide_gap_m` of one another, grown from
+the nearest. A body narrower than the squadron's front is struck at its middle; a wider one with
+the least move that puts the whole front on it, so a squadron already square on a line keeps its
+lane; and never closer than two files to friends of other units seen abreast of it (within 15 m
+of its front rank's line), so squadrons side by side do not converge on one target. The incline is no steeper than `incline_rad` at the walk and trot and `charge_incline_rad`
+at the gallop and in the charge (lateral speed = frame speed × tan of it). A trooper guides on
+his officer: he sees him ahead of the centre (`Belief::friends`, seen within 1 s) and moves his
+reckoning of the frame across until the officer is on its centre line (1 m dead band); a trooper
+who does not see him guides on what he sees himself. Nothing seen ahead: the lane is kept. A move
+order never inclines.
+
+| parameter | value | grade | source |
+|---|---|---|---|
+| `guide_cone_rad` | 0.52 (30°) | D | the squadron leader directs the charge on the body in front of him; estimate |
+| `guide_gap_m` | 10 m | D | a line's company intervals are a few paces; separate rallying squares stand farther apart; estimate |
+| `incline_rad` | 0.46 (~26°) | D | each horse half a length aside per length forward, the line kept parallel; after the 1799 Regulations' incline (angle not read) |
+| `charge_incline_rad` | 0.25 (~14°) | D | at the gallop the files keep knee to knee only on a slight oblique; Siborne pp. 159-160: the lancers came across the 42nd's front onto it |
+
 **The British square** (`[doctrine.british.close_order.square]`): four deep (B, Dundas). The
 commanding officer gives `square` when he sees horse within `threat_m` (300 m, D); a captain who
 has no word from him and sees horse within `rally_m` (150 m) forms a rallying square on his own
@@ -274,7 +300,34 @@ What was wrong, found from `rb run --log` and `rb probe` of the drills:
    own square (every face fires outward) is not a near miss at him (§4).
 4. drill-square-forming ran 1800 s of nothing; it now ends at 300 s.
 
+**The guide, measured** (`validate --only <s> --runs 4`, seeds 1-4, cf00716 before, 57af14a
+after; maida-1806, bocage and drill-musketry-rain `rb fingerprint` IDENTICAL, 2 seeds × 120 s):
+
+| band | before | after | band range |
+|---|---|---|---|
+| quatre-bras-1815: 42nd breaks / K+W / colour | 0.00 / 0.07 / 0.00 | 0.00 / 0.20 / 0.00 | 0–0.4 / 0.03–0.4 / 0–0.4 |
+| quatre-bras-1815-69th: colour / ridden down / K+W | 0.00 MISS / 0.35 / 0.13 | 0.00 MISS / 0.41 / 0.17 | 0.3–1 / 0.05–0.6 / 0.05–0.5 |
+| drill-cavalry-square: peak / breaks / ridden down / horses killed | 1.00 / 0.00 / 0.00 / 0.17 | 1.00 / **0.25 MISS** / 0.03 / 0.10 | 0.6–1 / 0–0.2 / 0–0.05 / 0.02–0.4 |
+| drill-cavalry-line: ridden down / K+W | 0.28 / 0.17 | 0.32 / 0.19 | 0.05–0.6 / 0.05–0.6 |
+
+Quatre Bras seed 1: the 1er escadron, which rode x 529-583 past the 42nd's right end (the line
+ends at 543), inclines 21 m left from ~150 m out and strikes at x 508-561. drill-cavalry-square:
+the battalion's square (16 m a side at x 292-308) stood in the 18 m interval between the two
+squadrons' lanes (x 237-291, 309-363), so before the guide the first charge missed it altogether;
+now each squadron inclines 3-7 m in (held off its neighbour by the interval rule) and strikes its
+corners. In seed 1 the lances then hit 52 men of the square in ~35 s and it breaks at 260 s (the
+rout cascade of docs/10). The guide does what it should; what it exposes is that a formed square
+struck by lancers loses too many men to the lance at the face (`STOP_SHORT_M` leaves the front
+rank inside a lance's reach, §3) and breaks on it. Open.
+
 Open issues:
+
+- **A square struck by lancers breaks** (drill-cavalry-square 0.25 against 0–0.2, above): the
+  lance's reach over a refused horse's head, and the square's nerve under it, want a look; the
+  drill passed before only because its charges missed the square.
+- The 69th's colour is still not taken: the cuirassiers come in on the flank, already square on
+  the end of the line, so the guide has nothing to correct; what carries them to the centre is open
+  (§6).
 
 - **The 69th's colour (0.12 against 0.3–1.0).** The 69th now forms square when its commanding
   officer sees the cuirassiers come out of the rye (~240 m), and is less often caught. Before,
