@@ -76,6 +76,7 @@ lo = 0.0
 hi = 0.25
 source = "as little-round-top-1863: OR I/27/1 p. 624 (Chamberlain): driven from its position locally and recovered it ('Forced from our position, we desperately recovered it'); Rice pp. 616-619: 'repulsed the enemy at every point'. A single case: the band allows the occasional loss"
 grade = "A"
+role = "held_out"
 
 [[band]]
 metric = "defender_kw_share"
@@ -85,6 +86,7 @@ lo = 0.18
 hi = 0.42
 source = "as little-round-top-1863: OR I/27/1 p. 626 (Chamberlain): 386 all told, 358 guns; loss 136, 30 killed; return p. 179 (1-3 July): 29 killed, 91 wounded, 5 missing: K+W 120/386 = 0.31, 136/386 = 0.35"
 grade = "A"
+role = "held_out"
 
 [[band]]
 metric = "attacker_kwc_share"
@@ -94,6 +96,7 @@ lo = 0.20
 hi = 0.50
 source = "as little-round-top-1863: Oates's report, OR I/27/2 p. 393: 15th Alabama killed 17, wounded 54, missing 90, total 161, of 'less than four hundred' to 'about five hundred' (Oates 1905): 0.32-0.40; 47th, seven companies, 154 men, ~25-34 lost (Oates 1905) or 'about one-third' K+W (Campbell, p. 395); together ~0.29-0.36"
 grade = "A"
+role = "held_out"
 
 [[band]]
 metric = "attacker_prisoner_share"
@@ -103,6 +106,7 @@ lo = 0.05
 hi = 0.30
 source = "as little-round-top-1863: Oates 1905: 84 of the 15th captured unwounded (muster rolls); report's 90 missing include wounded left; of ~550-650 in the fight: 0.13-0.18. Chamberlain (OR I/27/1 p. 625) claims 400, Barnes 368, from several regiments including Texans and the wounded"
 grade = "A"
+role = "held_out"
 
 [[band]]
 metric = "defender_rounds_per_man"
@@ -112,6 +116,7 @@ lo = 30.0
 hi = 65.0
 source = "as little-round-top-1863: OR I/27/1 p. 624 (Chamberlain): ammunition gathered 'from the cartridge-boxes of disabled friend or foe', then 'soon exhausted ... firing their last shot'; Barnes: 'even this resource soon failed them'. The load carried is not in the reports ('sixty rounds' and 'utterly exhausted' are not in the OR text): range unsourced (D)"
 grade = "D"
+role = "held_out"
 
 [[band]]
 metric = "defender_charge_share"
@@ -121,6 +126,7 @@ lo = 0.5
 hi = 1.0
 source = "it charged once, on the colonel's decision; plausibility asks that the decision come in most runs, not all"
 grade = "D"
+role = "held_out"
 
 # Held-out measures (agent T1, docs/38 §12): quantities of the primary texts (docs/38 §7) no band
 # read, set blind from the quotations before any run of the measure (`role = "held_out"`).

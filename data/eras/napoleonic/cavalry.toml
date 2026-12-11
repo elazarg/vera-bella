@@ -218,6 +218,7 @@ lo = 30.0
 hi = 150.0
 source = "~100 s for a battalion from line (French 1791 drill, cited second-hand, docs/22 §1); the horse is seen at once (250-700 m), so from the start; estimate"
 grade = "D"
+role = "fitted"
 
 # drill-cavalry-square: a square formed in time is safe from horse.
 [[band]]
@@ -237,6 +238,7 @@ lo = 0.0
 hi = 0.2
 source = "Oman, History of the Peninsular War V (1914) pp. 477-478: squares charged home mostly held; Garcia Hernandez broken by a falling horse; Quatre Bras: the 42nd's square penetrated and held (Siborne 3rd ed. p. 79; McEween, Waterloo Letters pp. 376-377)"
 grade = "B"
+role = "fitted"
 
 [[band]]
 metric = "ridden_down_share"
@@ -246,6 +248,7 @@ lo = 0.0
 hi = 0.05
 source = "a steady square's faces are not ridden over (docs/22 §3); a few men at corners or as it closes; estimate"
 grade = "D"
+role = "fitted"
 
 [[band]]
 metric = "horses_killed_share"
@@ -265,6 +268,7 @@ lo = 0.05
 hi = 0.6
 source = "a battalion caught forming square is ridden through (the 69th at Quatre Bras, Siborne p. 178; the 3rd Buffs at Albuera); estimate"
 grade = "D"
+role = "fitted"
 
 [[band]]
 metric = "defender_kw_share"
@@ -312,6 +316,7 @@ lo = 0.3
 hi = 1.0
 source = "a colour of the 69th taken by Lami of the 8e Cuirassiers (Siborne 1894 p. 178); one case"
 grade = "C"
+role = "fitted"
 
 [[band]]
 metric = "ridden_down_share"
@@ -321,6 +326,7 @@ lo = 0.05
 hi = 0.6
 source = "the cuirassiers rode through the 69th (Siborne p. 178); estimate"
 grade = "C"
+role = "fitted"
 
 [[band]]
 metric = "defender_kw_share"

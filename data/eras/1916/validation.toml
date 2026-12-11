@@ -19,6 +19,7 @@ lo = 0.5
 hi = 1.0
 source = "Nicholson, CEF 1914-1919 (1962), original pp. 122-125: the 7th Bn withdrew 'At the end of twenty minutes'; the 5th Bn's half failed at the wire and withdrew the same night"
 grade = "B"
+role = "fitted"
 
 [[band]]
 scenario = "raid-1916"
@@ -37,6 +38,7 @@ lo = 0.0
 hi = 0.25
 source = "Petite Douve 1915: 1-2 of ~65 (7th Bn); raids with heavier losses were common (D)"
 grade = "D"
+role = "fitted"
 
 # Field engineering (docs/20 §2, §6): wire cut by the guns.
 [[band]]
@@ -47,6 +49,7 @@ lo = 0.0
 hi = 10.0
 source = "Monash files, artillery notes, June 1916 (AWM rcdig0000613-5; unofficial): HE 'practically no effect' on wire; 5-6 rounds a yard at 1800-2400 yd for a 10-yd belt is the SHRAPNEL rate. ALTERNATIVE: fire shrapnel in the drill and keep 15-60"
 grade = "C"
+role = "held_out"
 
 [[band]]
 scenario = "drill-wire-shelling-1916"
@@ -56,6 +59,7 @@ lo = 0.75
 hi = 1.0
 source = "a drill without enemy: lanes are cut and found"
 grade = "T"
+role = "held_out"
 
 # --- flers-d1-1916: D1 at Hop Alley, 15 Sept 1916 (E3, docs/33) -------------------------------
 # Frozen before the first run (docs/33 §3). The record: D1 reached Hop Trench, the Germans there
@@ -73,6 +77,7 @@ lo = 0.5
 hi = 1.0
 source = "[Landships] after Pidgeon (1995): D1 cleared Hop Trench and Ale Alley with the KOYLI behind it; one action, so not 1.0"
 grade = "C"
+role = "held_out"
 
 [[band]]
 scenario = "flers-d1-1916"
@@ -82,6 +87,7 @@ lo = 5.0
 hi = 31.0
 source = "[TM] the Germans 'take one look at the tank and run'; [Landships] 'fled and were shot down by its machine guns'; how many: not given (D for the numbers)"
 grade = "D"
+role = "held_out"
 
 [[band]]
 scenario = "flers-d1-1916"
@@ -91,6 +97,7 @@ lo = 0.0
 hi = 15.0
 source = "no figure found for this action; the pocket was taken behind the tank (D)"
 grade = "D"
+role = "held_out"
 
 [[band]]
 scenario = "flers-d1-1916"
@@ -100,3 +107,4 @@ lo = 0.0
 hi = 0.25
 source = "[WP-MkI] armour proof against ball; K bullet mid-1917; D1 was stopped by a shell after the action (TM: its own artillery), not by the pocket's rifles or MG (C)"
 grade = "C"
+role = "held_out"

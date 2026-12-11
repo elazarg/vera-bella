@@ -169,6 +169,7 @@ lo = 0.05
 hi = 0.40
 source = "Siborne ch. X p. 378: the fire 'laid prostrate the leading Files'; no figure; Maida's 24% as a scale; estimate"
 grade = "D"
+role = "fitted"
 
 [[band]]
 metric = "kw_loss_ratio"

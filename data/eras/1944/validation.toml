@@ -26,6 +26,7 @@ lo = 0.20
 hi = 0.35
 source = "Beebe & DeBakey 1952 T67: 23 KIA/100 hit; T68 rifle+MG 0.32 (Bougainville); ORO-T-160 ~0.3"
 grade = "C"
+role = "fitted"
 
 # Grenade fragments: B&D Table 67: 5 KIA per 100 hit (Pacific and Mediterranean), Table 68: 14 of
 # 260 (5 %), mostly Japanese grenades, "notoriously ineffective"; Table 70: US grenades 5 deaths
@@ -39,6 +40,7 @@ lo = 0.03
 hi = 0.30
 source = "Beebe & DeBakey 1952 T67-T68: 5 KIA/100 hit (mostly Japanese); T70 US grenades 5/19"
 grade = "C"
+role = "fitted"
 
 # One region share among surviving wounded men (rb-sim `RunSummary::survivor_wound_regions`),
 # summed in the order given. Regions: head, neck, thorax, abdomen, pelvis, arm_l, arm_r,
@@ -78,6 +80,7 @@ lo = 0.05
 hi = 0.13
 source = "Reister T45: 8.3%"
 grade = "C"
+role = "fitted"
 
 [[band]]
 metric = "survivor_wound_share"
@@ -96,6 +99,7 @@ lo = 0.65
 hi = 0.95
 source = "ORO-T-160 p.8: ~80% of effective fire < 200 yd (C)"
 grade = "C"
+role = "fitted"
 
 [[band]]
 metric = "share_hits_under"
@@ -105,6 +109,7 @@ lo = 0.80
 hi = 1.00
 source = "ORO-T-160 p.8: ~90% < 300 yd (C)"
 grade = "C"
+role = "fitted"
 
 # Ratio of the ORO range-trial hit probability (`oro_ph`) to the simulated single-round
 # P(hit) of rifles and carbines, per 50 yd bin from 50 yd out; the lowest and the highest over
@@ -116,6 +121,7 @@ lo = 15.0
 hi = 100.0
 source = "Rowland 1986 via Dupuy: combat 7-10x below exercises, exercises below range (C)"
 grade = "C"
+role = "fitted"
 
 [[band]]
 metric = "rifle_ph_ratio_highest"
@@ -124,6 +130,7 @@ lo = 15.0
 hi = 100.0
 source = "same"
 grade = "C"
+role = "fitted"
 
 [[band]]
 metric = "rounds_per_hit"
@@ -132,6 +139,7 @@ lo = 75.0
 hi = 300.0
 source = "Rowland via secondary, unverified (D)"
 grade = "D"
+role = "fitted"
 
 [[band]]
 scenario = "lanzerath"
@@ -141,6 +149,7 @@ lo = 0.8
 hi = 1.0
 source = "docs/03 V1: three frontal attacks failed"
 grade = "C"
+role = "fitted"
 
 [[band]]
 scenario = "lanzerath"
@@ -150,6 +159,7 @@ lo = 4.0
 hi = 100.0
 source = "docs/03 V1: Wijers 92 German vs ~15 US over the whole day"
 grade = "C"
+role = "fitted"
 
 # Lanzerath on the real ground (G2, docs/34 §5): the same bands, copied (the sources do not
 # change with the ground).
@@ -181,6 +191,7 @@ lo = 0.5
 hi = 1.0
 source = "docs/03 V2: guns 1-3 taken by Winters' group (one witness, medium)"
 grade = "C"
+role = "fitted"
 
 [[band]]
 scenario = "brecourt"
@@ -190,6 +201,7 @@ lo = 1.0
 hi = 5.0
 source = "docs/39 §5: Winters' group (the scenario leaves Speirs' party out): Halls and Hill killed, Wynn wounded (battlefieldtravels; Wikipedia after Ambrose and Alexander); Winters 2004: 'the loss of only one man'. The old 4 killed, 2 wounded include Speirs' three at gun 4 (Houck, a D Co man killed, a D Co man wounded)"
 grade = "C"
+role = "fitted"
 
 [[band]]
 scenario = "brecourt"
@@ -199,6 +211,7 @@ lo = 15.0
 hi = 40.0
 source = "docs/03 V2: ~20 killed, 12 captured (Wikipedia infobox, D)"
 grade = "D"
+role = "fitted"
 
 [[band]]
 scenario = "brecourt"
@@ -208,6 +221,7 @@ lo = 2.0
 hi = 15.0
 source = "docs/03 V2: ~32 German vs 6 US"
 grade = "C"
+role = "fitted"
 
 # ORO-T-160 Table 1, Ph by 50 yd interval from 0 yd: the single-round hit probability of the
 # Fort Belvoir range trials (trained riflemen, M1, prone, Type E silhouette, 3 s exposures,
@@ -230,6 +244,7 @@ lo = 0.0
 hi = 0.3
 source = "docs/13 §6.1: village half taken, the west and north never cleared"
 grade = "C"
+role = "fitted"
 
 [[band]]
 scenario = "singling"
@@ -239,6 +254,7 @@ lo = 0.0
 hi = 2.0
 source = "Small Unit Actions (1946), Singling: of the five tanks lost over the day only Farese's (p. 187) fell soon after entry; Hauptman's and Hayward's around noon to early afternoon (pp. 201-202, 208), Goble's later, Gray's after 1400 (pp. 205-207); first hour 1 of 14, half scale 0.5. ALTERNATIVE: keep 1-4 and run the scenario over the day"
 grade = "B"
+role = "fitted"
 
 [[band]]
 scenario = "singling"
@@ -248,6 +264,7 @@ lo = 0.5
 hi = 2.0
 source = "docs/13 §6.1: 1-4 (2 Panthers, 1 SP crew driven out), halved"
 grade = "C"
+role = "fitted"
 
 [[band]]
 scenario = "singling"
@@ -257,6 +274,7 @@ lo = 0.0
 hi = 0.25
 source = "docs/13 §6.1: few or none to Panzerfaust (the source mentions none); the bazooka drove one SP crew out"
 grade = "D"
+role = "fitted"
 
 [[band]]
 scenario = "singling"
@@ -266,6 +284,7 @@ lo = 5.0
 hi = 20.0
 source = "docs/13 §6.1: 10-40 (22 historically, 6 killed), halved"
 grade = "C"
+role = "fitted"
 
 [[band]]
 scenario = "singling"
@@ -275,6 +294,7 @@ lo = 1.5
 hi = 3.5
 source = "Small Unit Actions (1946), Singling, pp. 187, 201-202, 205-207: crewmen killed or wounded in the five tanks lost: 3, 1, 4, 2, 2 (12 in 5 tanks, 2.4 a tank); every US killed was a tank crewman"
 grade = "B"
+role = "fitted"
 
 [[band]]
 scenario = "singling"
@@ -284,6 +304,7 @@ lo = 5.0
 hi = 40.0
 source = "docs/13 §6.1: 10-80 when US infantry and tanks reach the houses (56 historically), halved"
 grade = "C"
+role = "fitted"
 
 # Kommerscheidt (held out, docs/13 §6.2): tanks at full scale, infantry halved.
 # Validated over 60 min, as the gallery (was the default 30): since the physique (docs/19) the
@@ -336,6 +357,7 @@ lo = 0.5
 hi = 1.0
 source = "docs/13 §6.2: held that day (lost on 7 November)"
 grade = "C"
+role = "held_out"
 
 [[band]]
 scenario = "kommerscheidt-real"
@@ -345,6 +367,7 @@ lo = 1.0
 hi = 5.0
 source = "as kommerscheidt"
 grade = "B"
+role = "held_out"
 
 [[band]]
 scenario = "kommerscheidt-real"
@@ -354,6 +377,7 @@ lo = 0.0
 hi = 1.0
 source = "as kommerscheidt (Three Battles p. 309)"
 grade = "B"
+role = "held_out"
 
 # La Fière, 6 June 1944 evening (docs/21 §6): the bridge held; all three tanks knocked out.
 [[run_limit]]
@@ -369,6 +393,7 @@ lo = 0.5
 hi = 1.0
 source = "docs/21 §6: Marshall, Night Drop; Dolan's letter (1959): held on 6 June (and through 9 June)"
 grade = "C"
+role = "held_out"
 
 [[band]]
 scenario = "la-fiere"
@@ -378,6 +403,7 @@ lo = 1.5
 hi = 3.0
 source = "Dolan to Gavin, 23 Mar 1959 (Ryan papers, Ohio Univ., box 7 f. 52): three tanks, two burned by the bazookas, the last by the 57 mm; Ruppenthal, Utah Beach to Cherbourg (CMH 1947) p. 39: two tanks, both destroyed by the bazooka-covered road block. The band spans both"
 grade = "A"
+role = "fitted"
 
 # Field engineering (docs/20 §6-7): the training-field breaches and Omaha, Dog White.
 [[run_limit]]
@@ -393,6 +419,7 @@ lo = 60.0
 hi = 240.0
 source = "docs/20 §6: approach ~40 s, placing 20-60 s, fuse ~15 s (FM 5-250 / OSI as quoted; times D)"
 grade = "D"
+role = "held_out"
 
 [[band]]
 scenario = "drill-wire-cutters"
@@ -402,6 +429,7 @@ lo = 180.0
 hi = 600.0
 source = "docs/20 §2: 1-3 man-minutes a metre of belt by hand (estimate, D), plus the approach"
 grade = "D"
+role = "held_out"
 
 [[band]]
 scenario = "drill-wire-cutters"
@@ -411,6 +439,7 @@ lo = 0.6
 hi = 1.0
 source = "a drill without enemy: the squad goes through the lane (a file at 10 m is 120 m long: its tail is still short of the wire when its head is at the objective)"
 grade = "T"
+role = "fitted"
 
 [[band]]
 scenario = "drill-mine-lane"
@@ -420,6 +449,7 @@ lo = 900.0
 hi = 2700.0
 source = "docs/20 §5: 100-200 m2/h a detector team (C/D) over a 1.5 m x 40 m lane: 18-36 min, plus finds"
 grade = "D"
+role = "held_out"
 
 [[band]]
 scenario = "drill-mine-lane"
@@ -439,6 +469,7 @@ lo = 0.0
 hi = 0.3
 source = "docs/20 §4: a swept, taped lane was walked without loss as a rule"
 grade = "D"
+role = "fitted"
 
 [[band]]
 scenario = "drill-mine-blunder"
@@ -448,6 +479,7 @@ lo = 0.5
 hi = 4.0
 source = "docs/20 §3: P(meet) = 1 - exp(-rho w L) ~0.2 a man for 40 m of this field; the first blast stops the rest (FM 5-31, 1943)"
 grade = "D"
+role = "held_out"
 
 [[band]]
 scenario = "omaha-dog-white"
@@ -457,6 +489,7 @@ lo = 0.7
 hi = 1.0
 source = "Omaha Beachhead (CMH 1945) pp. 55-61: Lambert's Bangalore, fired by Schwartz, made the gap"
 grade = "B"
+role = "held_out"
 
 [[band]]
 scenario = "omaha-dog-white"
@@ -466,6 +499,7 @@ lo = 0.0
 hi = 0.5
 source = "Omaha Beachhead (CMH 1945) p. 61: progress 'slowed by fear of mines', no mine casualty mentioned for Company C (the signed field of pp. 99-103 was the Rangers': 'German warning signs enabled the Rangers to avoid a minefield')"
 grade = "B"
+role = "held_out"
 
 [[band]]
 scenario = "omaha-dog-white"
@@ -475,6 +509,7 @@ lo = 600.0
 hi = 1800.0
 source = "C/116th interview / Omaha Beachhead: moved off the wall ~0750, ~10 min in the trenches past the road, on the bluff by ~0810-0820 (grade C)"
 grade = "C"
+role = "fitted"
 
 [[band]]
 scenario = "omaha-dog-white"
@@ -484,6 +519,7 @@ lo = 0.0
 hi = 6.0
 source = "Omaha Beachhead p. 62: 'Company C had taken only half-a-dozen casualties after leaving the sea wall' (the company, ~180); p. 61: Lambert killed at the wire, the first man through the gap shot down; a platoon's share ~1-2. The road/marsh split is the C/116th interview's, not the book's"
 grade = "B"
+role = "fitted"
 
 # ---------------------------------------------------------------------------------------------
 # Held-out measures (agent T1, docs/38 §12): quantities the sources state that no band read

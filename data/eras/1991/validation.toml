@@ -19,6 +19,7 @@ lo = 0
 hi = 1
 source = "McMaster, Battle of 73 Easting (Eagle Troop narrative, Donovan Research Library) pdf p. 23: Eagle reported no casualties; IDA P-2770 (Janus replication) App. A: the three troops lost two Bradleys (one to friendly fire), no tank"
 grade = "A"
+role = "held_out"
 
 # Iraqi armoured vehicles destroyed by Eagle Troop (agent B2's proposal, docs/panel/
 # bands-proposed-2.toml, applied with the re-laid scenario of 61 armoured vehicles, agent O1,
@@ -42,6 +43,7 @@ lo = 0.75
 hi = 1.0
 source = "McMaster pdf p. 23: through four kilometres of defended ground in 23 minutes, halted at 16:40 just short of the 74 Easting"
 grade = "A"
+role = "held_out"
 
 # Held-out measures (agent T1, docs/38 §12; docs/panel/bands-proposed-2.toml, docs/35 §9), set
 # blind from the quotations before any run of the measure (`role = "held_out"`).
