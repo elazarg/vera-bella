@@ -774,6 +774,38 @@ chunks of seeds give the full value (`rb validate-quick`).
 Two proxies, said in the band's source: the 73 Easting first kill counts any US round (the
 text's is the tank's), and the Iraqi rounds count the BMP-1's 73 mm with the T-72's 125 mm.
 
+### 12.4 The model on them (94424fa, 4 seeds from 1; written after the bands were committed)
+
+The bands were committed (94424fa) before any run of a new measure; nothing was moved after.
+Runs: `tools/panel run --rev 94424fa --runs 4 --only la-fiere,kommerscheidt,brecourt,lanzerath,
+singling,valley-of-tears` (27.6 CPU-min) and `RB_WIP=1 validate --only` for
+eagle-troop-73-easting and little-round-top-1863 (both wip today). Not run, for the CPU budget:
+the `-real` copies (lanzerath-real, kommerscheidt-real, little-round-top-1863-real: same bands as
+their originals), drill-cavalry-line (13 CPU-min), quatre-bras-1815 and -69th (30 and 53).
+
+| Battle | Quantity | Band | Model (4 seeds) | | What the miss points at (docs/27 §7, docs/42; not investigated here) |
+|---|---|---|---:|---|---|
+| La Fière | range of the first US round to strike a tank | 25-60 m | 181 m | MISS | the 57 mm fires and hits first at ~150 yd; the bazookas do not hold fire until the lead tank is at 40-50 yd: fire discipline of infantry anti-tank teams (an ambush held to short range), not the gunnery |
+| Kommerscheidt | median range of US rounds through German armour | 183-274 m | 48 m | MISS | the kills come at bazooka range, not from the Shermans' duel at 200-300 yd; with US tanks lost 2.5 of 3 (band 0-1) the US tanks die before they fight: the tank duel (who sees and lays first, hull-down on the rise) |
+| Brécourt | Germans who gave themselves up | 3-12 | 4.25 | ok | — (the other four Brécourt bands miss at this HEAD: attacker wins 0, US incapacitated 9) |
+| Lanzerath | US incapacitated in the frontal phase | 0-1 | 9.25 | MISS | the same as the loss-ratio miss logged in docs/27 §7 (I3's rules: the paratroopers press home, US losses 3.2 -> 9.2): nothing lets a section that cannot advance say so and stop; and the defenders' cover (log-covered foxholes) against fire at the fence line |
+| Singling | US crewmen hit per US tank lost | 1.5-3.5 | 2.65 | ok | — |
+| Valley of Tears | nearest Israeli kill | 0-46 m | 586 m | MISS | with the fitted median at 1,428 m (band 300-915), the Israelis kill from far and never at the ramps' close range: acquisition and lay at short range under the barrage (docs/34 §9.2 "kills that stay at 1 km"), the back-off rules keeping tanks off the ramps |
+| Little Round Top | Alabamians killed | 21-50 | 96.0 | MISS | killed per man hit 0.40 here against ~0.2-0.25 for the black-powder musket in the returns (17 killed, 54 wounded: 0.24): the wound lethality of a 0.58 ball at 10-30 m, or men left lying who are counted dead (docs/42, the wounds-and-function sheet) |
+| Little Round Top | Alabamians killed and wounded | 96-150 | 222 | MISS | the fitted K+W+C share is also over (0.80, band 0.2-0.5) and prisoners under (0.03): the attackers stay in the fire instead of going back or giving up: when attacks stop (docs/42, the sheet on when attacks stop: no fixed threshold, the triggers) |
+| Little Round Top | median range of hits on men | 0-38 m | 24 m | ok | — |
+| 73 Easting | range of Eagle's first round through Iraqi armour | 1,000-2,000 m | 2,520 m | MISS | the duel opens beyond eye and thermal range in the storm: the obscurant by sensor (docs/42 obscurants by sensor; thermal 1.5 km in the storm, eye 400-600 m, IDA P-2770 p. 10), which O1 is building; the scenario is being laid out again (docs/27 §7) |
+| 73 Easting | Iraqi vehicle-gun rounds | 2-15 | 208 | MISS | crews all aboard and firing back (docs/35 §9: crews away, IDA D-1110; docs/42 crews away: 18 min to first Iraqi return fire, Biddle n. 74); the measure's proxy (BMP-1 73 mm counted) cannot account for a factor of 14 |
+
+Counts, held-out met / held-out run: **1944 2 of 5** (la-fiere, kommerscheidt, lanzerath missed;
+brecourt, singling met), **1973 0 of 1**, **1863 1 of 3**, **1991 0 of 2**, **napoleonic: not run
+(0 of 0; three bands waiting)**; all packs **3 of 11** measured (19 held-out bands in the files).
+For comparison, on the same runs the five fitted bands of the Valley met 4 of 5 and the six fitted
+bands of Little Round Top 4 of 6; the unstated bands of the 1944 battles 11 of 18. The held-out
+measures are where the model is weakest, as they should be if the fitted bands were fitted: the
+misses are in short-range anti-tank fire discipline, the tank duel's ranges, when an attack stops,
+and the lethality of the ball; none of them is a number to move to meet a band.
+
 ### 12.5 What could not be measured, and what each needs
 
 A run's summary (`rb_sim::stats::RunSummary`) is all a metric sees; nothing below was added to it
@@ -799,3 +831,9 @@ writes, in `crates/sim/src/stats.rs` `summarise`.
 | Maida | Acland's 300 yd, the 78th's ten minutes, 430 prisoners in the pursuit | not in the scenario (Kempt's fight only; no pursuit) | — |
 | Brécourt-real (G3) | guns destroyed, and by a time: "two or more guns" (DSC citation) | the guns are platforms with `target = true`; `summarise` skips them for `fielded` / `knocked_out` (only `strikes` / `perforations` count them, mixed with vehicles), and no knock-out time is kept | `summarise`, the `for pl in &w.platforms` loop before `if pl.target { continue }`: count knocked-out targets per side (and per platform type, from the platform's catalogue name), with the time of their `PlatformState` "knocked out (range target perforated)" event (`kernel/platform.rs` ~l. 644). Then one general metric `platforms_knocked_out` (`side`, optional `kind` = vehicle/target or a type name, optional `by_s`) would carry brecourt-real's "two or more guns destroyed" (now read by the `attacker_wins` stand-in) and could replace `attacker_vehicles_lost` / `defender_vehicles_lost` (`kind = "vehicle"`) |
 | Valley crisis | "ranges never exceeded 500m" (Dunstan p. 55), Ben-Hanan's ~30 | `valley-of-tears-crisis` is not in `packs.rs`, so no band of it can be read | its owner's registration (G3) |
+
+### 12.6 No simulation change, checked
+
+The metrics read only run summaries and the bands are data; checked once: `rb fingerprint --vs`
+the parent's binary (bd3a5eb) for 94424fa, cqb-duel-open and hedgerow, seeds 1-3, 300 s, state
+mode: **IDENTICAL: 6 of 6 runs** (queue job 5032).
