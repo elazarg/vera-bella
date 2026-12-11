@@ -36,7 +36,7 @@ counter-clockwise.
 | key | v | meaning |
 |---|---|---|
 | `schema_version` | 2 | integer. Absent means v1 |
-| `meta` | 2+3 | `{scenario, seed, dt, hz, attacker (side index), objective:[x,y], wind:[vx,vy] m/s (direction it blows toward), sides:[names], lod (fidelity policy on)}`. v3 adds `build` and `options`, see below. Additive, only where they differ from 1944 daylight: `era` (the pack id, e.g. `"1916"`, for a pack other than 1944) and `light: {ambient, flares:[{at:[x,y], from, until, radius_m, level}]}` (rb-core `Light`: light as a fraction of daylight's reach of the eye; 1 is day, the 1916 raid's dark night is 0.04; a flare lights a disc of `radius_m` at `level` from `from` to `until` s). Absent `light` means daylight. `light.change: {from, to, from_s, to_s}` when the light changes over the run (dawn, dusk; docs/23): the ambient level at t is `from` before `from_s`, `to` after `to_s`, log-linear between (rb-core `LightChange::at`); `ambient` is the level at the start. `weather: {rain_mm_h, ground}` (ground `normal`, `dusty`, `wet` or `mud`) when the scenario has weather (docs/23); absent means no rain, normal ground. `sun: {t, az_deg, el_deg, bearing_deg, dir:[x,y,z]}` when the scenario places the sun (docs/11 `sun`): the sun at time `t` (the start of the run): its true azimuth (degrees clockwise from true north) and elevation (degrees above the horizon, with refraction; negative below it), its bearing on the map (degrees clockwise from map +y) and the unit vector toward it in the map frame (z up). The viewer lights the scene from `dir` (elevation kept within 5-85°); absent, it lights the opening view from the left at the biome's elevation |
+| `meta` | 2+3 | `{scenario, seed, dt, hz, attacker (side index), objective:[x,y], wind:[vx,vy] m/s (direction it blows toward), sides:[names], lod (fidelity policy on)}`. v3 adds `build` and `options`, see below. Additive, only where they differ from 1944 daylight: `era` (the pack id, e.g. `"1916"`, for a pack other than 1944) and `light: {ambient, flares:[{at:[x,y], from, until, radius_m, level}]}` (rb-core `Light`: light as a fraction of daylight's reach of the eye; 1 is day, the 1916 raid's dark night is 0.04; a flare lights a disc of `radius_m` at `level` from `from` to `until` s). Absent `light` means daylight. `light.change: {from, to, from_s, to_s}` when the light changes over the run (dawn, dusk; docs/23): the ambient level at t is `from` before `from_s`, `to` after `to_s`, log-linear between (rb-core `LightChange::at`); `ambient` is the level at the start. `weather: {rain_mm_h, ground}` (ground `normal`, `dusty`, `wet` or `mud`) when the scenario has weather (docs/23); absent means no rain, normal ground. `sun: {t, az_deg, el_deg, bearing_deg, dir:[x,y,z]}` when the scenario places the sun (docs/11 `sun`): the sun at time `t` (the start of the run): its true azimuth (degrees clockwise from true north) and elevation (degrees above the horizon, with refraction; negative below it), its bearing on the map (degrees clockwise from map +y) and the unit vector toward it in the map frame (z up). Since 2026-12-11 (V3) also the place and the time, so a reader can move it with the clock: `lat`, `lon` (degrees, north and east positive), `jd0` (the Julian day, UT, at t = 0), `utc` (that instant as `YYYY-MM-DDTHH:MMZ`) and `north_deg` (the map bearing of true north, degrees clockwise from map +y; 0: +y is north); the sun at t is NOAA's solar position at `jd0 + t/86400` (rb-core `Sun::at`, ported in render/js/sun.js). The scenario's local clock and UTC offset are not kept (rb-core `Sun` holds only `jd0`). The viewer lights the scene from the sun at the replay's time (elevation kept within 5-85°), from `dir` in files without `jd0`; absent, it lights the opening view from the left at the biome's elevation |
 | `terrain` | 1 | `{w, h, cell, nx, ny, sx, sy, height[sx*sy], veg[sx*sy], walls[]}`. The rasters are downsampled ×2, row-major from the south |
 | `terrain.walls[k]` | 1+2 | `[ax, ay, bx, by, material, height_m, thickness_m]`. v1 has the first 5 only. `material` is one of `Stone Brick Earth Timber Hedge` |
 | `terrain2` | 2 | full-resolution rasters, see below |
@@ -53,6 +53,7 @@ counter-clockwise.
 | `msgs` | 3 | every message sent, see [Order trace](#order-trace-v3) |
 | `reasons` | 3 | the distinct controller reason texts, indexed by `trace` rows of kind `reason` |
 | `trace` | 3 | per-person order-trace rows, see [Order trace](#order-trace-v3) |
+| `fbel`, `ebel`, `sightings` | 3 | what each man believes: his marks of his comrades, his contacts of the enemy, the enemy bodies reported to him. Additive (2026-12-11), each present only when it has rows; see [Beliefs](#beliefs-v3-additive) |
 
 ### meta.build and meta.options (v3)
 
@@ -197,6 +198,25 @@ be explained from what he knew at the time. Times are exact (not sampled).
 | `order` | id of the order the message carries, or null |
 | `re` | for an acknowledgement (`Ack`), a request to repeat (`SayAgain`) or `Unable`: the id of the message it answers; else null |
 | `text` | summary, e.g. `Voice shout → Person(1): Order Move` |
+| `report` | additive (2026-12-11), only on a report whose content the export could read: what it said when sent, see below |
+
+**`msgs[k].report`**: the content of a report as it was when sent: `kind` and its fields. Read
+from the carrier when he is briefed (`runner:` messages: everything below), and, for a scout's
+sighting told by voice, from what its receiver took (`sightings`). Other spoken reports carry
+none (the comms model keeps a spoken message's content to itself).
+
+| kind | fields |
+|---|---|
+| `sighting` | a scout's report (rb-core `belief::Sighting`, docs/30): `witness` (who counted), `count` (men he believes he saw), `mounted` (of them on horses), `heading_deg` (the way the body went, a true bearing, degrees clockwise from north; null if he did not see it move), `first_seen`, `observed_at` (s: the span he saw it), `complete` (he saw its end go by), `at:[x,y]` (where it was, its middle), `head:[x,y]` (its head), `err_m` (1-sd error of `at`) |
+| `contact` | `count`, `side` (-1 unknown), `observed_at`, `at:[x,y]`, `err_m` |
+| `formation` | `size` (`Unclear`, `Several`, `Dozens`, `Many`), `observed_at`, `at`, `err_m`, `extent_m` |
+| `armour` | `observed_at`, `at` |
+| `position` | `at` |
+| `casualties` | `wounded`, `killed` |
+| `ammo` | `fraction` |
+| `mines` | `at`, `r_m` |
+| `lane` | `a`, `b` |
+| `command` | `unit` (he has taken command of it) |
 
 **`trace[k]`** = `[t, kind, who, msg, x, text]`, in time order except that the start-of-run
 rows come first. `who` is a person index; `msg` a message id or -1.
@@ -232,6 +252,47 @@ from the sent `text`.
   changes, triggers included. The other orders he holds (his `adopt` rows) are the rest of
   his briefing. Files written before `active` rows existed have none; a reader then falls
   back to the latest `adopt` row, which is not always the order acted on.
+
+### Beliefs (v3, additive)
+
+What each man believes, so a viewer can show his picture of the fight and not only the truth
+(the simulation's men act on their beliefs: docs/01). Read from rb-core `Belief` once a second
+(the vehicle tracks' rate), written only when something changed; a man who is down writes no
+more rows (his picture stays as it was when he fell). All three are flattened like `frames2`.
+
+**`fbel`**: his marks of his comrades (rb-core `FriendMark`), rows of 7:
+`[t, holder, who, k, x, y, at, ...]`. `k`: -1 the mark is dropped (x, y, at 0); otherwise the
+status he believes, 0 ok, 1 pinned, 2 wounded, 3 down, plus 4 when the mark is **live**: refreshed
+within 4 s (once live, within 10 s) and within 2 m of where the man is, plus 1.5 times his speed (his velocity or the way he went in the last second, the more)
+times the mark's age (he sees or hears him now). A live mark is one row when it becomes live;
+while it stays live the reader draws the man where he is. A mark that is not live is written
+again when it moves 2 m or its time `at` moves 10 s; it is believed at (x, y), last made at `at` (its age is t - `at`).
+Times and places in `fbel` and `ebel` are whole seconds and metres. With `--thin S` (the gallery) a live mark
+that lapses for less than 2S s and comes back live in the same state is not written as a lapse
+(rows of men glimpsed every few seconds through a hedge were a third of a battle's file). With `--thin`
+`fbel` also holds only leaders' marks (`billet` a leader) and the top-level `"fbel_of":"leaders"`
+says so: a private's marks of his own column were 90% of the vedette's 6 MB; his enemy marks
+(`ebel`) are kept. A reader draws a private's comrades as they are.
+
+**`ebel`**: his contacts that he does not believe to be of his own side (rb-core `Contact`),
+rows of 8: `[t, holder, key, k, x, y, seen, err, ...]`. `key`: a person index when below the
+number of persons; else a contact not tied to a man (a shot heard, keys from 2^31). `k`: -1
+forgotten; else bits: 1 live, in view now or (once live) seen within 10 s (a reader draws the
+man where he is, the estimate's own error not shown), 2 known only by sound, 4 believed down, 8 last from a report, 16 seen on a
+horse, 32 side made out. Rewritten when not live and it moves max(2 m, half its error) or `seen`
+(the time last seen or heard) moves 10 s. `err` is the 1-sd error radius when written, m
+(it grows while the contact is not seen: rb-senses ages it).
+
+**`sightings[k]`** = `{t, h, sender, received_at, report}`: holder `h` took a report of an
+enemy body (rb-core `Belief::sightings`: one per witness, the latest observed; the witness's own
+sighting too, with `sender` = `h`). `report` as `msgs[k].report` of kind `sighting`. A reader
+holds, for each witness, the latest row at or before t.
+
+Sizes (seed 1, `--no-legacy`, hz 2): see docs/27 §7 (V3).
+
+Not exported (yet): beliefs about vehicles (`Belief::vehicles`), friendly units seen as groups
+(`elements`), group impressions (`formations`), mines and lanes believed (`mines`, `lanes`),
+the commander's estimate of the situation (`situation`).
 
 ### platforms and ptrack (v3, additive; docs/14-platforms.md)
 
@@ -386,11 +447,9 @@ result and losses. Enter opens it. `[ ]` step scenarios, and `, .` step its seed
   and excavations. Replays written before `excavations` existed drew foxholes and trenches as
   earth-wall rings or pairs; the renderer still recognises those by shape when a file has no
   `excavations` key (fallback only).
-* Each person's view or beliefs beyond his orders (these are available through `rb probe`).
-  Two that a viewer would draw: what a commander has been told of the enemy (`Belief::sightings`,
-  docs/30: `rb belief-track` prints it) and where each man believes his comrades are
-  (`Belief::friends`, docs/32: `rb friend-track` prints it). See the viewer notes at the end.
-  Orders adopted are in the v3 trace.
+* Each person's beliefs beyond his orders, his comrades' places, his contacts and the reports
+  he holds (those are in [Beliefs](#beliefs-v3-additive)): vehicles, groups, mines believed,
+  his estimate of the situation (`rb probe` prints them).
 
 ## Horses (docs/22 §7)
 
@@ -424,9 +483,8 @@ Present only when the world has horses (additive; older readers ignore them).
   every 50 m, from the replay's heights (their datum, not sea level).
 - North arrow: true north. With `meta.sun` the map's +y is turned from true north by
   `az_deg - bearing_deg`; without it the map's +y is north. Scale bar up to 10 km.
-- The sun stays where `meta.sun` puts it at t = 0. Moving it with the clock would need the
-  scenario's `lat`, `lon`, date, time and UTC offset in `meta.sun` (the scenario has them,
-  docs/11 `sun`; the replay does not carry them).
+- The sun moves with the clock where `meta.sun` has `jd0` (V3, 2026-12-11): lighting, shadows
+  and the hillshade follow it; older replays keep it where it stood at t = 0.
 - Quality plate (the bar's ⚙ button, `js/quality.js`; `?quality=1` opens it): 3D men from 8 / 14
   (default) / 24 px tall or never, at most 100 / 200 / 400 (default) / 800; tank detail (low,
   balanced, high); sun shadows close up on (default) or off (soft blobs); trees: all (default),
@@ -443,12 +501,8 @@ Present only when the world has horses (additive; older readers ignore them).
   gets a line (event kind `report`, made by the viewer: who has whose message, sent when, how long
   on the way); finished journeys stay as faint dashed tracks when a replay has 12 or fewer. The
   inspector shows what a man carries and the reports he has received.
-- Not in the replay, and read if it comes: a report's content, `msgs[k].report = {count, mounted,
-  heading_deg (true bearing, or null), first_seen, observed_at, complete, at: [x, y], err_m}`
-  (rb-core `belief::Sighting`, as carried by `Content::Report(Report::Sighting)`); the viewer
-  writes it into the label, the feed and the inspector. What a receiver believes after a report
-  (`Belief::sightings`) and what each man believes of his comrades (`Belief::friends`,
-  `FriendMark`) are not exported (see "Not exported").
+- A report's content (`msgs[k].report`, exported since V3): the viewer writes it into the label,
+  the feed and the inspector.
 - Mounted men at overview zoom (a man under ~7 px) are drawn as a small horse-and-rider glyph in
   the side's colour instead of a dot.
 - Rhomboid tanks (`js/models.js` `rhomboid`): a platform without a turret whose type or name
@@ -456,3 +510,52 @@ Present only when the world has horses (additive; older readers ignore them).
   Mark I's anti-grenade frame and steering tail; Solomon's four-colour paint (scheme 3).
 - Canopy aid at load: when half the men or more start under vegetation 8 m or taller, the canopy
   opens translucent (as `V` would; trunks only hid the men as much at overview zoom), until the user picks a mode or `?canopy=`.
+
+## Viewer notes: beliefs, light, the sun, vehicle shapes (V3, 2026-12-11)
+
+- As he believes (`B`, the bar's Belief button; js/beliefs.js), on a replay with `fbel` / `ebel` /
+  `sightings`: with a man selected, every other man is drawn where the selected man believes him
+  (a live mark: where he is; an old one: where he was when last seen, heard or reported), faded
+  with the mark's age (0.3 + 0.7 e^(-age/90 s)), a dotted line to his true place (a small hollow
+  ring); men he has no mark of are not drawn; contacts not tied to a man (a shot heard) are a "?"
+  with their error circle; the enemy bodies reported to him are a dashed circle (the error) at
+  where they were, a line to the head with an arrow the way they went, and a label (how many,
+  which way, when seen, when the report came). A banner names whose picture it is. Shots, smoke
+  and effects stay the truth. A man down keeps the picture he had when he fell. The inspector
+  of any man counts his marks ("Comrades known: 5 of 15 fresh (<30 s), 12 marked; oldest mark
+  4:10", "Enemy known", "Reports held" with the latest four). No scenario names, no type names:
+  any replay with the sections works.
+- Light the eye adapts to (js/weather.js `nightLight`): under 0.5 of daylight the scene keeps the
+  night or dawn tint and its brightness is raised on a log scale of the ambient level, from 0.66
+  of the day's at the night grade (0.04) to the day's at 0.5. `L` (kept in localStorage
+  `rb.asLit`) shows it as lit (the earlier dimming). Day is untouched. The export's light is the
+  simulation's and is not changed.
+- The sun moves with the clock where `meta.sun` has `jd0` (js/sun.js, NOAA as rb-core).
+
+### Vehicle shapes from data (proposed; the viewer reads it when present)
+
+The viewer picks a vehicle model by a pattern on `platforms[k].type` + `name` (`m4|sherman`,
+`panther`, `\bt-?55\b`, `Mk I-V`, ...). A new vehicle type needs viewer work, and a name that
+happens to match draws the wrong model. Proposed: the platform record carries
+
+| key | meaning |
+|---|---|
+| `shape` | the family, as an observer would sketch it: `turreted` (hull and a traversing turret), `casemate` (a fixed superstructure, gun in the front plate: StuG, Jagdpanzer, SU), `rhomboid` (tracks all round the hull, guns in sponsons: British Mk I-V), `half_track`, `wheeled` (armoured car, truck), `towed` (a gun on its carriage). The hull, turret, mount and seat geometry already in the record sizes it |
+| `look` | optional: a model the viewer draws in detail, one of `sherman75 sherman76 pz4 panther tiger stug centurion t55 t62 mk1 rhomboid`; unknown ids fall back to `shape` |
+
+The viewer (js/vehicles.js `specOf`) takes `look` when it knows it, else `shape` (`rhomboid`
+draws the rhomboid; any other family but `turreted` the plain hull; `turreted` and absent: the
+name pattern, then the plain hull with its turret), and the Mark I's steering tail and grenade
+frame from `look == "mk1"` (else the name). Older replays are drawn exactly as before.
+
+The change for the data (agent P2's files) and the export:
+1. `data/eras/*/platforms.toml`, each `[[platform]]`: `shape = "turreted"` (Sherman, Panzer IV,
+   Panther, Tiger, Centurion, T-55, T-62, BMP-1, M1A1, T-72 ...), `"casemate"` (StuG III),
+   `"rhomboid"` (Mark I), `"half_track"` (M3), `"towed"` (the guns with `gun = ...`), and where
+   a model exists `look = "sherman75"` etc. (`look = "mk1"` for "Mark I (male)").
+2. rb-core `PlatformType`: `pub shape: Option<&'static str>, pub look: Option<&'static str>`
+   (presentation only: no rule may read them); rb-data `platform.rs` reads both keys as
+   optional strings (`shape` checked against the six names).
+3. `crates/harness/src/export/replay.rs` `platforms_json`: after `"class":...` write
+   `ty.shape.map_or(String::new(), |s| format!(",\"shape\":{}", json_str(s)))` and the same for
+   `look`.

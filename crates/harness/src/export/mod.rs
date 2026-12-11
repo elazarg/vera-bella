@@ -6,6 +6,7 @@ use crate::opts::{quality_name, Opts};
 use rb_sim::experiment::Experiment;
 use rb_sim::scenario::Quality;
 
+mod belief;
 pub mod era_meta;
 mod engineering;
 pub mod replay;

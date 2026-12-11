@@ -1,5 +1,5 @@
 //! The replay JSON for the viewers (render/SCHEMA.md): `rb replay`, `rb gallery`.
-use super::{era_meta::era_meta, options_json, trace::trace_json};
+use super::{era_meta::era_meta, options_json};
 use crate::opts::{experiment, scenarios, Opts};
 use crate::BUILD_ID;
 use rb_core::events::Event;
@@ -167,6 +167,8 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
         }).filter(|x| !x.0.is_empty());
         (why, t)
     };
+    // What the men believe (render/SCHEMA.md "Beliefs"): `super::belief`.
+    let mut bel = super::belief::Beliefs::new(&sim.w, o.thin);
     let outcome = loop {
         // one tick and the end check (`Experiment::advance`); the terminal tick is sampled below
         let end = e.advance(&mut sim);
@@ -193,6 +195,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             if matches!(e, Event::Shot { .. } | Event::Detonation { .. } | Event::Hit { .. } | Event::NearMiss { .. } | Event::Grenade { .. } | Event::Smoke { .. } | Event::Wounded { .. }) { last_combat = sim.w.t; }
         }
         last_ev = evs.len();
+        bel.tick(&sim.w);
         if sample_due(sim.w.tick, hz, ticks_per_s) || end.is_some() {
             let w = &sim.w;
             recs.clear();
@@ -263,6 +266,7 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
             }
         }
         if sim.w.tick % ticks_per_s == 0 {
+            bel.sample(&sim.w);
             if !sim.w.riders.is_empty() { horse_records(&sim, &mut hstat, &mut hstat_last, &mut uform, &mut uform_last); }
             if !sim.w.platforms.is_empty() {
                 let row: Vec<String> = sim.w.platforms.iter().map(|p| {
@@ -355,12 +359,14 @@ pub fn replay_run(o: &Opts) -> (String, rb_sim::Sim, Outcome) {
     }
     if s.ends_with(',') { s.pop(); }
     ev2.pop();
-    let (msgs, reasons, trace) = trace_json(w, &orders0);
+    bel.finish(w);
+    let (msgs, reasons, trace) = super::trace::trace_json_with(w, &orders0, &bel.reports);
     write!(s, "],\"msgs\":[{msgs}],\"reasons\":[{reasons}],\"trace\":[{trace}]").unwrap();
     if !w.platforms.is_empty() { write!(s, ",{},\"pshots\":[{}],\"pstat\":[{}],\"ptask\":[{}],\"pgun\":[{}]", platforms_json(w, &ptrack), pshots.join(","), pstat.join(","), ptask.join(","), pgun.join(",")).unwrap(); }
     if !w.riders.is_empty() { write!(s, ",{},\"hstat\":[{}],\"uform\":[{}]", horses_json(w), hstat.join(","), uform.join(",")).unwrap(); }
     // field engineering (docs/20 §8): wire, gaps, caught men, known minefields, mines, lanes
     if let Some(j) = super::engineering::engineering_json(w) { write!(s, ",\"engineering\":{j}").unwrap(); }
+    bel.write(&mut s);
     write!(s, ",\"events2\":[{ev2}],\"outcome\":\"{:?}\",\"scenario\":\"{}\",\"summary\":\"{}\",\"duration\":{:.1}}}", outcome, esc(sc.name), esc(sc.summary), sim.w.t).unwrap();
     (s, sim, outcome)
 }

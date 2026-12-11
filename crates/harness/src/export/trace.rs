@@ -19,7 +19,11 @@ pub fn addressee_name(a: rb_core::c2::Addressee) -> String {
 /// To keep the file bounded the export leaves out: overheard receptions of anything but orders,
 /// losses on receivers already incapacitated, reasons that held for less than 1 s, and a
 /// refusal repeating the person's previous one within 5 s. `rb trace` prints everything.
-pub fn trace_json(w: &rb_core::World, orders0: &[(usize, u64, String)]) -> (String, String, String) {
+pub fn trace_json(w: &rb_core::World, orders0: &[(usize, u64, String)]) -> (String, String, String) { trace_json_with(w, orders0, &BTreeMap::new()) }
+
+/// `trace_json`, each message whose id is in `reports` with `"report":` that JSON (its content
+/// when sent: render/SCHEMA.md `msgs[k].report`, from `super::belief`).
+pub fn trace_json_with(w: &rb_core::World, orders0: &[(usize, u64, String)], reports: &BTreeMap<u64, String>) -> (String, String, String) {
     use std::fmt::Write as _;
     use rb_core::c2::Reception;
     let esc = super::json_esc;
@@ -45,8 +49,8 @@ pub fn trace_json(w: &rb_core::World, orders0: &[(usize, u64, String)]) -> (Stri
         match e {
             Event::MsgSent { t, id, sender, channel, summary, to, order, re, dur_s } => {
                 is_order.insert(id.0, order.is_some());
-                write!(msgs, "{{\"id\":{},\"t\":{:.2},\"from\":{},\"ch\":\"{}\",\"to\":\"{}\",\"order\":{},\"re\":{},\"dur\":{:.2},\"text\":\"{}\"}},",
-                    id.0, t, sender.0, channel_name(*channel), addressee_name(*to), order.map_or("null".into(), |o| o.to_string()), re.map_or("null".into(), |m| m.0.to_string()), dur_s, esc(summary)).unwrap();
+                write!(msgs, "{{\"id\":{},\"t\":{:.2},\"from\":{},\"ch\":\"{}\",\"to\":\"{}\",\"order\":{},\"re\":{},\"dur\":{:.2},\"text\":\"{}\"{}}},",
+                    id.0, t, sender.0, channel_name(*channel), addressee_name(*to), order.map_or("null".into(), |o| o.to_string()), re.map_or("null".into(), |m| m.0.to_string()), dur_s, esc(summary), reports.get(&id.0).map_or(String::new(), |r| format!(",\"report\":{r}"))).unwrap();
             }
             Event::MsgReceived { t, id, receiver, quality, addressed, reply } => {
                 if !addressed && !is_order.get(&id.0).copied().unwrap_or(false) { continue }

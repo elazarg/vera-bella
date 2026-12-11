@@ -18,7 +18,12 @@ pub fn era_meta(w: &rb_core::World) -> String {
     // toward it (map frame, z up). render/SCHEMA.md `meta.sun`.
     if let Some(sun) = &w.light.sun {
         let p = sun.at(w.t);
-        m.push_str(&format!("\"sun\":{{\"t\":{:.1},\"az_deg\":{:.2},\"el_deg\":{:.2},\"bearing_deg\":{:.2},\"dir\":[{:.4},{:.4},{:.4}]}},", w.t, p.az_deg, p.el_deg, p.map_bearing_deg, p.dir.x, p.dir.y, p.dir.z));
+        // The place and the time, so a viewer can move it with the clock (rb-core `Sun::at`):
+        // latitude, longitude, the Julian day (UT) at t = 0 and that instant as a UT date-time,
+        // the map bearing of true north. (The scenario's local clock and UTC offset are not
+        // kept by rb-core `Sun`: only their difference, in `jd0`.)
+        m.push_str(&format!("\"sun\":{{\"t\":{:.1},\"az_deg\":{:.2},\"el_deg\":{:.2},\"bearing_deg\":{:.2},\"dir\":[{:.4},{:.4},{:.4}],\"lat\":{:.5},\"lon\":{:.5},\"jd0\":{:.6},\"utc\":\"{}\",\"north_deg\":{:.2}}},",
+            w.t, p.az_deg, p.el_deg, p.map_bearing_deg, p.dir.x, p.dir.y, p.dir.z, sun.lat_deg, sun.lon_deg, sun.jd0, utc_of_jd(sun.jd0), sun.north_deg));
     }
     // Rain and ground (docs/23), when the scenario has weather.
     if w.weather != rb_core::world::Weather::default() {
@@ -26,4 +31,21 @@ pub fn era_meta(w: &rb_core::World) -> String {
         m.push_str(&format!("\"weather\":{{\"rain_mm_h\":{:.2},\"ground\":\"{g}\"}},", w.weather.rain_mm_h));
     }
     m
+}
+
+/// A Julian day (UT) as an ISO date-time to the minute, "YYYY-MM-DDTHH:MMZ" (Meeus, ch. 7).
+pub fn utc_of_jd(jd: f64) -> String {
+    let j = jd + 0.5;
+    let (z, f) = (j.floor(), j - j.floor());
+    let a = if z < 2_299_161.0 { z } else { let al = ((z - 1_867_216.25) / 36_524.25).floor(); z + 1.0 + al - (al / 4.0).floor() };
+    let b = a + 1524.0;
+    let c = ((b - 122.1) / 365.25).floor();
+    let d = (365.25 * c).floor();
+    let e = ((b - d) / 30.6001).floor();
+    let day = b - d - (30.6001 * e).floor();
+    let month = if e < 14.0 { e - 1.0 } else { e - 13.0 };
+    let year = if month > 2.0 { c - 4716.0 } else { c - 4715.0 };
+    let mins = (f * 1440.0).round() as i64;
+    let (day, mins) = if mins >= 1440 { (day + 1.0, mins - 1440) } else { (day, mins) };
+    format!("{:04}-{:02}-{:02}T{:02}:{:02}Z", year as i64, month as i64, day as i64, mins / 60, mins % 60)
 }
