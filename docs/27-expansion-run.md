@@ -169,3 +169,11 @@ material).
   and Sagger teams (after A2); archers and men-at-arms (after E1); a Bailey bridge and sappers;
   pack defaults; walls; nerve across eras; the existing battles onto real ground; land cover
   as a raster with water and fences.
+- **16:01, panel at `c7f1270`** (`docs/panel/baseline-c7f1270.json`; 4 runs for every
+  scenario; 243 CPU-minutes, 20 minutes of wall: more than estimated): 49 of 63 bands. Against
+  `6ec2661` three battles moved for a code reason. Valley of Tears 2/5 -> 5/5. Kommerscheidt
+  3/3 -> 3/3. Singling 5/7 -> 4/7: "Germans who gave themselves up" 10.25 -> 2.50 (band 5-40)
+  went out, so one of A1's two rules moved a 1944 band; A2 has it as its first task (8 seeds
+  at each of the three revisions, the mechanism from a trace, then fix, explain or switch the
+  rule off in 1944). The Napoleonic differences in that diff are 2 runs against 4, not code:
+  `tools/panel diff` now says so when the run counts differ.

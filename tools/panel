@@ -451,7 +451,8 @@ def cmd_diff(argv):
                 lines.append(f"      {y['label'][:60]:<60} only in B")
         ok_a, ok_b = sum(x["ok"] for x in a["bands"]), sum(x["ok"] for x in b["bands"])
         if lines or every:
-            print(f"  {k[0]:<10} {k[1]:<26} bands {ok_a}/{len(a['bands'])} -> {ok_b}/{len(b['bands'])}")
+            runs = "" if a["runs"] == b["runs"] else f"   RUNS {a['runs']} -> {b['runs']}: different seeds, not a like-for-like change"
+            print(f"  {k[0]:<10} {k[1]:<26} bands {ok_a}/{len(a['bands'])} -> {ok_b}/{len(b['bands'])}{runs}")
             print("\n".join(lines))
     print(f"  {moved} band values moved, {flips} band status changes")
 

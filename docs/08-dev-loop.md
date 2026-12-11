@@ -333,7 +333,7 @@ incapacitated per side), and a JSON file.
 tools/panel --dry-run                               # the jobs and a CPU estimate from past queue jobs
 tools/panel --rev $(git rev-parse --short HEAD) --out docs/panel/X.json    # HEAD, 4 runs, seeds 1-4
 tools/panel --with crates/doctrine/src/tank.rs --only-pack 1944,1973 --out ~/.cache/rb-agents/me/new.json
-tools/panel diff docs/panel/baseline-6ec2661.json new.json   # what moved; band status changes
+tools/panel diff docs/panel/baseline-c7f1270.json new.json   # what moved; band status changes (the newest baseline in docs/panel)
 tools/panel show X.json --all                       # every band of a saved panel
 tools/panel collect X.json.pending                  # wait again for a panel that was interrupted
 ```
