@@ -49,6 +49,19 @@
 #   cross-country ranges (B: M4A3 ~100 mi on roads; Pz IV 210 / 130 km, StuG 155 / 95 km, Panther
 #   200 / 100 km); M4A3 cross-country as 60 % of its road range (D); idling per hour (D: a
 #   V-8 or V-12 petrol engine of 400-700 hp at fast idle, 7-15 L/h).
+# - Gap crossing (docs/33 §8, agent P2): `trench_m`, the widest cut the hull spans, as the data
+#   sheets give it (docs/42 §7 for the sources and quotations): M4A3 2.29 m (A: TM 9-759, 1944,
+#   "Maximum width of ditch tank will cross 90 in."), Pz IV H 2.2 m (C, the German figure; TM-E
+#   30-451's 9 ft is an intelligence estimate), Panther 2.45 m (C; Grabenbreite 245 cm; TM-E
+#   30-451 gives 10 ft; the 1.9 m here before was its fording depth), StuG III G 2.3 m (C),
+#   R35 1.6 m and H39 1.8 m (D). Every cut on the 1944 maps is a 1.2 m fire trench, so nothing
+#   changes until a scenario states a wider one (an anti-tank ditch).
+#   Not stated, for the generalisation pass (each moves behaviour): `step_m` (the M4's 24 in =
+#   0.61 m, the Pz IV's 0.6 m and the Panther's 0.9 m against the kernel's 0.8 m for all);
+#   `mtbf_km` (no 1944 distance between failures found: the US figures are overhaul intervals,
+#   the M4 engine ~250-400 h; the Panther's final drives in 1943-44 the known weakness, Jentz
+#   1995, readiness ~60-70 % in Normandy: an availability, not a distance); `wire_lane_m`
+#   (any tank flattens concertina: off until a 1944 battle with wire and tanks is measured).
 # Grades: each entry's `grade` applies to its numbers (the draft grades value by value; where it
 # mixes, the weakest grade of the numbers that matter is given and the draft holds the detail).
 
@@ -253,7 +266,7 @@ gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_m
 ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 5.88, width_m = 2.62, height_m = 1.48, clearance_m = 0.40 }
 turret = { length_m = 2.3, width_m = 1.9, height_m = 0.85, ring_x_m = 0.35 }
-mobility = { road_mps = 11.7, cross_mps = 5.6, reverse_mps = 2.5, turn_deg_s = 20, turret_deg_s = 24, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 31.6, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.5, fuel = { capacity_l = 636, road_l_km = 4.0, cross_l_km = 6.5, idle_l_h = 10 } }
+mobility = { road_mps = 11.7, cross_mps = 5.6, reverse_mps = 2.5, turn_deg_s = 20, turret_deg_s = 24, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 31.6, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.5, fuel = { capacity_l = 636, road_l_km = 4.0, cross_l_km = 6.5, idle_l_h = 10 }, trench_m = 2.29 }
 plates = [
   { part = "hull", face = "front", mm = 63.5, slope_deg = 47, z = [1.05, 1.88] },
   { part = "hull", face = "front", mm = 75, slope_deg = 40, quality = 0.9, z = [0.40, 1.05] },
@@ -305,7 +318,7 @@ gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_m
 ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 5.89, width_m = 2.88, height_m = 1.25, clearance_m = 0.45 }
 turret = { length_m = 2.05, width_m = 1.9, height_m = 0.85, ring_x_m = 0.10 }
-mobility = { road_mps = 10.6, cross_mps = 5.6, reverse_mps = 2.0, turn_deg_s = 18, turret_deg_s = 18, max_slope_deg = 30, accel_mps2 = 0.7, mass_t = 25.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.4, fuel = { capacity_l = 470, road_l_km = 2.2, cross_l_km = 3.6, idle_l_h = 7 } }
+mobility = { road_mps = 10.6, cross_mps = 5.6, reverse_mps = 2.0, turn_deg_s = 18, turret_deg_s = 18, max_slope_deg = 30, accel_mps2 = 0.7, mass_t = 25.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.4, fuel = { capacity_l = 470, road_l_km = 2.2, cross_l_km = 3.6, idle_l_h = 7 }, trench_m = 2.2 }
 plates = [
   { part = "hull", face = "front", mm = 80, slope_deg = 10, z = [1.15, 1.70] },
   { part = "hull", face = "front", mm = 25, slope_deg = 72, z = [0.95, 1.15] },
@@ -359,7 +372,7 @@ gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_m
 ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 5.88, width_m = 2.62, height_m = 1.48, clearance_m = 0.40 }
 turret = { length_m = 2.4, width_m = 2.0, height_m = 0.9, ring_x_m = 0.35 }
-mobility = { road_mps = 11.7, cross_mps = 5.6, reverse_mps = 2.5, turn_deg_s = 20, turret_deg_s = 24, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 32.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.5, fuel = { capacity_l = 636, road_l_km = 4.0, cross_l_km = 6.5, idle_l_h = 10 } }
+mobility = { road_mps = 11.7, cross_mps = 5.6, reverse_mps = 2.5, turn_deg_s = 20, turret_deg_s = 24, max_slope_deg = 30, accel_mps2 = 0.8, mass_t = 32.0, moving_db = 112, idle_db = 95, breach = { hedge = 10.0 }, push_wall_m2 = 0.5, fuel = { capacity_l = 636, road_l_km = 4.0, cross_l_km = 6.5, idle_l_h = 10 }, trench_m = 2.29 }
 plates = [
   { part = "hull", face = "front", mm = 63.5, slope_deg = 47, z = [1.05, 1.88] },
   { part = "hull", face = "front", mm = 75, slope_deg = 40, quality = 0.9, z = [0.40, 1.05] },
@@ -416,7 +429,7 @@ gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_m
 ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 6.87, width_m = 3.27, height_m = 1.40, clearance_m = 0.50 }
 turret = { length_m = 2.5, width_m = 2.1, height_m = 0.85, ring_x_m = 0.20 }
-mobility = { road_mps = 12.8, cross_mps = 6.7, reverse_mps = 1.2, turn_deg_s = 15, turret_deg_s = 10, max_slope_deg = 35, accel_mps2 = 0.7, mass_t = 44.8, moving_db = 114, idle_db = 96, breach = { hedge = 8.0 }, push_wall_m2 = 0.7, fuel = { capacity_l = 730, road_l_km = 3.65, cross_l_km = 7.3, idle_l_h = 15 } }
+mobility = { road_mps = 12.8, cross_mps = 6.7, reverse_mps = 1.2, turn_deg_s = 15, turret_deg_s = 10, max_slope_deg = 35, accel_mps2 = 0.7, mass_t = 44.8, moving_db = 114, idle_db = 96, breach = { hedge = 8.0 }, push_wall_m2 = 0.7, fuel = { capacity_l = 730, road_l_km = 3.65, cross_l_km = 7.3, idle_l_h = 15 }, trench_m = 2.45 }
 plates = [
   { part = "hull", face = "front", mm = 80, slope_deg = 55, z = [1.10, 1.90] },
   { part = "hull", face = "front", mm = 60, slope_deg = 55, z = [0.50, 1.10] },
@@ -472,7 +485,7 @@ gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_m
 ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 6.87, width_m = 3.27, height_m = 1.40, clearance_m = 0.50 }
 turret = { length_m = 2.5, width_m = 2.1, height_m = 0.85, ring_x_m = 0.20 }
-mobility = { road_mps = 12.8, cross_mps = 6.7, reverse_mps = 1.2, turn_deg_s = 15, turret_deg_s = 10, max_slope_deg = 35, accel_mps2 = 0.7, mass_t = 45.5, moving_db = 114, idle_db = 96, breach = { hedge = 8.0 }, push_wall_m2 = 0.7, fuel = { capacity_l = 730, road_l_km = 3.65, cross_l_km = 7.3, idle_l_h = 15 } }
+mobility = { road_mps = 12.8, cross_mps = 6.7, reverse_mps = 1.2, turn_deg_s = 15, turret_deg_s = 10, max_slope_deg = 35, accel_mps2 = 0.7, mass_t = 45.5, moving_db = 114, idle_db = 96, breach = { hedge = 8.0 }, push_wall_m2 = 0.7, fuel = { capacity_l = 730, road_l_km = 3.65, cross_l_km = 7.3, idle_l_h = 15 }, trench_m = 2.45 }
 plates = [
   { part = "hull", face = "front", mm = 80, slope_deg = 55, z = [1.10, 1.90] },
   { part = "hull", face = "front", mm = 50, slope_deg = 55, z = [0.50, 1.10] },
@@ -530,7 +543,7 @@ source = "drafts/platforms.toml stug3_g (spielberger_stug; plates A, positions D
 gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "sights without rangefinder (commander's estimate, graticule): range error fitted on drill-tank-gunnery, first-round hits at 1,000 m 35-50 % (docs/13 §2.4, docs/14 §6.2); bracketing FM 17-12; lead D (docs/21 §2); on the move x4 (drafts moving_dispersion_mult, D)" }
 ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 5.40, width_m = 2.95, height_m = 1.60, clearance_m = 0.40 }
-mobility = { road_mps = 11.1, cross_mps = 5.6, reverse_mps = 2.0, turn_deg_s = 15, turret_deg_s = 0, max_slope_deg = 30, accel_mps2 = 0.7, mass_t = 23.9, moving_db = 110, idle_db = 93, breach = { hedge = 10.0 }, push_wall_m2 = 0.4, fuel = { capacity_l = 310, road_l_km = 2.0, cross_l_km = 3.3, idle_l_h = 7 } }
+mobility = { road_mps = 11.1, cross_mps = 5.6, reverse_mps = 2.0, turn_deg_s = 15, turret_deg_s = 0, max_slope_deg = 30, accel_mps2 = 0.7, mass_t = 23.9, moving_db = 110, idle_db = 93, breach = { hedge = 10.0 }, push_wall_m2 = 0.4, fuel = { capacity_l = 310, road_l_km = 2.0, cross_l_km = 3.3, idle_l_h = 7 }, trench_m = 2.3 }
 plates = [
   { part = "hull", face = "front", mm = 80, slope_deg = 10, z = [1.20, 2.00] },
   { part = "hull", face = "front", mm = 80, slope_deg = 21, z = [0.40, 1.20] },
@@ -870,7 +883,7 @@ gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_m
 ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 4.02, width_m = 1.87, height_m = 1.05, clearance_m = 0.35 }
 turret = { length_m = 1.35, width_m = 1.3, height_m = 0.73, ring_x_m = 0.2 }
-mobility = { road_mps = 5.6, cross_mps = 3.0, reverse_mps = 1.5, turn_deg_s = 20, turret_deg_s = 12, max_slope_deg = 30, accel_mps2 = 0.5, mass_t = 10.6, moving_db = 104, idle_db = 88, breach = { hedge = 15.0 }, fuel = { capacity_l = 166, road_l_km = 1.2, cross_l_km = 2.0, idle_l_h = 4 } }
+mobility = { road_mps = 5.6, cross_mps = 3.0, reverse_mps = 1.5, turn_deg_s = 20, turret_deg_s = 12, max_slope_deg = 30, accel_mps2 = 0.5, mass_t = 10.6, moving_db = 104, idle_db = 88, breach = { hedge = 15.0 }, fuel = { capacity_l = 166, road_l_km = 1.2, cross_l_km = 2.0, idle_l_h = 4 }, trench_m = 1.6 }
 plates = [
   { part = "hull", face = "front", mm = 40, slope_deg = 30, quality = 0.9 },
   { part = "hull", face = "side", mm = 40, slope_deg = 0, quality = 0.9 },
@@ -912,7 +925,7 @@ gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_m
 ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "share of ammunition fires exploding at once, the draft's p_explode / p_fire ~0.25-0.33; a fire takes the vehicle after ~90 s (estimate)" }
 hull = { length_m = 4.22, width_m = 1.95, height_m = 1.07, clearance_m = 0.35 }
 turret = { length_m = 1.35, width_m = 1.3, height_m = 0.73, ring_x_m = 0.1 }
-mobility = { road_mps = 10.1, cross_mps = 4.5, reverse_mps = 1.5, turn_deg_s = 20, turret_deg_s = 12, max_slope_deg = 30, accel_mps2 = 0.6, mass_t = 12.1, moving_db = 106, idle_db = 90, breach = { hedge = 15.0 }, fuel = { capacity_l = 207, road_l_km = 1.6, cross_l_km = 2.6, idle_l_h = 5 } }
+mobility = { road_mps = 10.1, cross_mps = 4.5, reverse_mps = 1.5, turn_deg_s = 20, turret_deg_s = 12, max_slope_deg = 30, accel_mps2 = 0.6, mass_t = 12.1, moving_db = 106, idle_db = 90, breach = { hedge = 15.0 }, fuel = { capacity_l = 207, road_l_km = 1.6, cross_l_km = 2.6, idle_l_h = 5 }, trench_m = 1.8 }
 plates = [
   { part = "hull", face = "front", mm = 45, slope_deg = 30, quality = 0.9 },
   { part = "hull", face = "side", mm = 40, slope_deg = 0, quality = 0.9 },

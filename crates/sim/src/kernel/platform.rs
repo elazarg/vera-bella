@@ -59,7 +59,9 @@ pub fn vehicle_view(w: &World, id: PersonId) -> Option<VehicleView> {
         operator_able: crew[m.operator].1,
         loaded: s.loaded, stowed: s.stowed.iter().map(|&(r, n)| (r, w.catalogue.round(r).kind, n)).collect(), belt: s.belt,
         ready: w.t >= s.ready_at,
-        arc: (m.part == Part::Hull && !(ty.turret.is_none() && matches!(m.armament, Armament::Gun { .. }))).then_some((pl.heading, m.arc_half)),
+        // A hull mount's arc about its own centre (`arc_az`: a sponson's beam). A turretless
+        // vehicle's gun is shown its arc too (its drill picks the gun that bears; docs/33 §8).
+        arc: (m.part == Part::Hull).then_some((pl.heading + m.arc_az, m.arc_half)),
         head_out: m.head_out,
         usable: crew[m.operator].1 && (!m.head_out || pl.crew[m.operator].is_some_and(|o| w.head_out(w.person(o), Aboard { platform: pl.id, slot: m.operator as u8 }))),
     }).collect();
@@ -245,8 +247,12 @@ impl Sim {
             Act::Traverse(b) => {
                 let Some(a) = aboard else { self.refuse(who, "not aboard"); return true };
                 let turretless = self.w.platform_type(a.platform).turret.is_none();
+                // A turretless hull is turned to bring a gun to bear: the manned gun that needs the
+                // least turn, laid on its arc's centre (the bow for an assault gun; a sponson's beam).
+                // (A gun off the bow that already bears needs no turn: the hull stays.)
+                let (turn, az) = if turretless { self.bearing_gun_az(a.platform, b) } else { (0.0, 0.0) };
                 let pm = self.w.platform_mut(a.platform);
-                if turretless { pm.slew_to = Some(b); } else { pm.turret_to = rb_core::geom::angle_diff(b, pm.heading); }
+                if turretless { if !(turn == 0.0 && az != 0.0) { pm.slew_to = Some(b - az); } } else { pm.turret_to = rb_core::geom::angle_diff(b, pm.heading); }
                 true
             }
             Act::FireMount { mount, at, round, rounds } => { self.fire_mount(who, mount as usize, at, round, rounds); true }
@@ -288,6 +294,20 @@ impl Sim {
         self.w.person_mut(who).busy = Busy::ChangingPosture { until };
         self.plat.pending.push((who, until, None));
         self.refine_platform(a.platform, "dismount");
+    }
+
+    /// The arc centre (rad left of the bow) of the hull gun of `pid` that needs the least turn of
+    /// the hull to bear on `bearing`, among those with a man able at them (any, if none is):
+    /// the first such gun on a tie: (the turn it needs, rad, its arc centre); (0, 0) with no gun in
+    /// the hull (docs/33 §8).
+    pub(super) fn bearing_gun_az(&self, pid: PlatformId, bearing: f64) -> (f64, f64) {
+        let pl = self.w.platform(pid);
+        let ty = self.w.catalogue.platform(pl.ty);
+        let manned = |m: &rb_core::platform::MountType| pl.crew[m.operator].is_some_and(|o| able(self.w.person(o)) && self.w.aboard_of(o).is_some());
+        let guns: Vec<&rb_core::platform::MountType> = ty.mounts.iter().filter(|m| m.part == Part::Hull && matches!(m.armament, Armament::Gun { .. })).collect();
+        let pick = if guns.iter().any(|m| manned(m)) { guns.iter().filter(|m| manned(m)).copied().collect::<Vec<_>>() } else { guns };
+        let turn = |m: &rb_core::platform::MountType| (rb_core::geom::angle_diff(bearing, pl.heading + m.arc_az).abs() - m.arc_half).max(0.0);
+        pick.into_iter().fold(None, |best: Option<(f64, f64)>, m| { let x = turn(m); if best.is_none_or(|b| x < b.0) { Some((x, m.arc_az)) } else { best } }).unwrap_or((0.0, 0.0))
     }
 
     fn refine_platform(&mut self, pid: PlatformId, why: &str) {
@@ -364,9 +384,10 @@ impl Sim {
                 self.w.platform_mut(pid).turret_to = rb_core::geom::angle_diff(bearing, self.w.platform(pid).heading);
                 return self.refuse(who, "traversing");
             }
-        } else if rb_core::geom::angle_diff(bearing, pl.heading).abs() > mt.arc_half {
-            // An assault gun lays its gun by slewing the hull.
-            if is_gun && ty.turret.is_none() { self.w.platform_mut(pid).slew_to = Some(bearing); return self.refuse(who, "slewing") }
+        } else if rb_core::geom::angle_diff(bearing, pl.heading + mt.arc_az).abs() > mt.arc_half {
+            // A gun in the hull (an assault gun, a sponson, a hull gun beside a turret) is laid
+            // beyond its arc by slewing the hull, its arc's centre onto the target.
+            if is_gun { self.w.platform_mut(pid).slew_to = Some(bearing - mt.arc_az); return self.refuse(who, "slewing") }
             return self.refuse(who, "outside the mount's arc")
         }
         if mt.head_out && !self.w.head_out(self.w.person(op), Aboard { platform: pid, slot: mt.operator as u8 }) { return self.refuse(who, "buttoned up") }
@@ -824,6 +845,17 @@ impl Sim {
                 } else { speed = 0.0; next = self.w.platforms[i].pos; blocked = Some(wi); }
             }
         }
+        // A cut (trench, ditch) wider than it spans (`mobility.trench_m`): the hull stops at the
+        // lip; its routes go round where there is a way (`platform_route::wide_cut`; docs/33 §8).
+        if speed != 0.0 && ty.mobility.trench_m.is_some() && !self.w.terrain.excavations.is_empty() {
+            let sg = speed.signum();
+            let p0 = self.w.platforms[i].pos;
+            let (a, b) = (p0 + dir * (half * sg), next + dir * ((half + 0.3) * sg));
+            if super::platform_route::wide_cut(&self.w.terrain, &ty, a, b).is_some() {
+                if self.w.platforms[i].speed != 0.0 { self.w.log.push(Event::PlatformState { t, platform: pid, what: "halted: a cut wider than it spans".into() }); }
+                speed = 0.0; next = p0;
+            }
+        }
         // A wall it can neither climb nor push through: a way round it, by the nearest passage
         // wide enough (an end of the wall or a gap in its line), to the side of the destination.
         if let (Some(wi), Some(dest)) = (blocked, self.w.platforms[i].move_to) {
@@ -881,6 +913,22 @@ impl Sim {
         pl.pos = self.w.terrain.clamp(next);
         self.burn_fuel(i, &ty, driver_ok, moved, dt);
         self.raise_dust(i, moved);
+        // Breakdown (`mobility.mtbf_km`; docs/33 §8): a failure that stops it, by the metres
+        // driven (an exponential law: no memory of the distance already run), from its own stream.
+        if let (Some(mtbf), true) = (ty.mobility.mtbf_km.as_ref().map(|p| p.v()), moved > 0.0) {
+            let mut r = self.rng(&[tag::PLATFORM, 0xB4EA, pid.0 as u64, self.w.tick]);
+            if r.chance(1.0 - (-moved / (mtbf * 1000.0)).exp()) { self.break_down(pid, &ty); }
+        }
+        // Wire under the tracks (`mobility.wire_lane_m`): the belt it drives through is crushed
+        // flat, a lane of its width that men can use (kernel/engineering `crush_wire`); with
+        // `track_gauge_m`, one lane under each track.
+        if let (Some(lane), true) = (ty.mobility.wire_lane_m.as_ref().map(|p| p.v()), moved > 0.0) {
+            let (at, hd) = (self.w.platforms[i].pos, self.w.platforms[i].heading);
+            match ty.mobility.track_gauge_m.as_ref().map(|p| p.v()) {
+                Some(g) => { let side = V2::from_angle(hd).perp() * (g / 2.0); self.crush_wire(at + side, lane); self.crush_wire(at - side, lane); }
+                None => self.crush_wire(at, lane),
+            }
+        }
         // The crew are carried: each at his seat, facing the way his part faces.
         let pl = self.w.platforms[i].clone();
         for (s, c) in pl.crew.iter().enumerate() {
@@ -960,6 +1008,18 @@ impl Sim {
         if (dest - c).dot(n) < 0.0 { n = V2::ZERO - n; }
         let k = 0.5 * ty.hull.length_m + 4.0;
         vec![self.w.terrain.clamp(c - n * k), self.w.terrain.clamp(c + n * k)]
+    }
+
+    /// A mechanical breakdown: its first working drive train part (transmission, else engine,
+    /// else a track) is out; the crew stay with it and fight its guns (docs/33 §8).
+    fn break_down(&mut self, pid: PlatformId, ty: &PlatformType) {
+        let pl = self.w.platform(pid);
+        let part = [ComponentKind::Transmission, ComponentKind::Engine, ComponentKind::Track].into_iter()
+            .find_map(|k| ty.components.iter().enumerate().find(|(c, x)| x.kind == k && pl.components[*c] != CompState::Destroyed).map(|(c, _)| c));
+        let Some(c) = part else { return };
+        let t = self.w.t;
+        self.w.log.push(Event::PlatformState { t, platform: pid, what: "broken down".into() });
+        self.disable(pid, c, false, "broken down");
     }
 
     /// Was he already run over (logged once)?

@@ -24,6 +24,8 @@ use rb_core::{Time, V2, V3};
 const MINE_HALT_EXTRA_M: f64 = 4.0;
 
 // --- Tanks with infantry (docs/15) ------------------------------------------------------------
+// (The 1944 figures; the crew drill reads them from the pack's tank table: `coop_range_m`,
+// `urged_s`, `hold_s`, `indicated_s`, `with_infantry`; docs/33 §8.)
 /// Friendly infantry counted as the tank's own: seen within this along and across its route, m.
 pub const COOP_RANGE_M: f64 = 500.0;
 /// "Move up" from the infantry overrides waiting for this long, s; "hold" holds this long, s.
@@ -64,17 +66,20 @@ pub const DEFILE_STEP_M: f64 = 20.0;
 /// Declares a doctrine table: a struct of `f64` fields, its 1944 defaults, and its reader
 /// (every key `{ value, unit, grade, source }`). Exported so that any module can use it as
 /// `crate::doctrine_table!` whatever the order of the modules.
+/// Keys in an `optional { ... }` block after the required ones may be left out of a pack's
+/// table: absent, the code's default (a pack states only where it differs; docs/28 §8).
 #[macro_export]
 macro_rules! doctrine_table {
-    ($(#[$m:meta])* $name:ident { $($(#[$fm:meta])* $f:ident: $default:expr,)* }) => {
+    ($(#[$m:meta])* $name:ident { $($(#[$fm:meta])* $f:ident: $default:expr,)* } $(optional { $($(#[$om:meta])* $o:ident: $odefault:expr,)* })?) => {
         $(#[$m])* #[derive(Clone, Debug)]
-        pub struct $name { $($(#[$fm])* pub $f: f64,)* }
-        impl Default for $name { fn default() -> Self { $name { $($f: $default,)* } } }
+        pub struct $name { $($(#[$fm])* pub $f: f64,)* $($($(#[$om])* pub $o: f64,)*)? }
+        impl Default for $name { fn default() -> Self { $name { $($f: $default,)* $($($o: $odefault,)*)? } } }
         impl $name {
             pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<$name> {
-                rb_data::read::only(t, &[$(stringify!($f),)*], ctx)?;
+                rb_data::read::only(t, &[$(stringify!($f),)* $($(stringify!($o),)*)?], ctx)?;
                 let none = |_: &str| None;
-                Ok($name { $($f: rb_data::read::param(t, stringify!($f), None, &none, ctx)?.value,)* })
+                Ok($name { $($f: rb_data::read::param(t, stringify!($f), None, &none, ctx)?.value,)*
+                    $($($o: if t.get(stringify!($o)).is_some() { rb_data::read::param(t, stringify!($o), None, &none, ctx)?.value } else { $odefault },)*)? })
             }
         }
     };
@@ -82,8 +87,9 @@ macro_rules! doctrine_table {
 
 crate::doctrine_table! {
 /// The tank crew's drill (`Crew`): opening ranges, hatches, backing out, working with infantry,
-/// keeping the line, judging the gun futile, flanking (`[doctrine.<id>.tank]`).
-TankDoctrine {
+/// keeping the line, judging the gun futile, flanking (`[doctrine.<id>.tank]`). Every key may be
+/// left out (the 1944 figures below): a pack states where its army differs (docs/33 §8).
+TankDoctrine {} optional {
     /// Infantry engaged by the machine guns out to this range, m, and by high explosive out to
     /// this (grade T, docs/13 §4).
     mg_range_m: 600.0,
@@ -221,6 +227,20 @@ TankDoctrine {
     deploy_m: 0.0,
     /// ... at this interval behind the vehicle ahead, m (not read while `deploy_m` is 0).
     column_interval_m: 35.0,
+    /// Working with infantry (docs/15; docs/33 §8): 1, the tank waits for or leads the infantry
+    /// it believes in within `coop_range_m` (`tank_lead_open_m`, `inf_lead_close_m`), takes the
+    /// targets they show and their "move up" and "hold"; 0, none of it: the tank keeps its own
+    /// timetable to its objective and fights what it sees (1916: the tanks started ahead of the
+    /// infantry to reach the first objective before them; no drill for showing a tank a target
+    /// existed before SS 164, 1917). The 1944 figures: 1.
+    with_infantry: 1.0,
+    /// Friendly infantry within this of the tank count as its own, m (FM 17-36, 1944; grade D).
+    coop_range_m: 500.0,
+    /// "Move up" from the infantry overrides waiting for this long, s; "hold" holds this long, s;
+    /// a target they showed is engaged this long, s (grade T).
+    urged_s: 45.0,
+    hold_s: 45.0,
+    indicated_s: 45.0,
 }
 }
 
@@ -308,12 +328,12 @@ pub(crate) fn in_defile(map: &rb_core::terrain::Terrain, p: V2, dir: V2) -> bool
 }
 
 /// Friendly infantry a vehicle's crew believe in: comrades on foot seen in the last minute
-/// (not men close by a friendly vehicle, its crew), within `COOP_RANGE_M`.
-pub(crate) fn our_infantry(obs: &Observation, at: V2) -> Vec<V2> {
+/// (not men close by a friendly vehicle, its crew), within `range_m` (`coop_range_m`).
+pub(crate) fn our_infantry(obs: &Observation, at: V2, range_m: f64) -> Vec<V2> {
     let t = obs.t;
     let friendly_v: Vec<V2> = obs.belief.vehicles.iter().filter(|c| c.side == Some(obs.me.side)).map(|c| c.pos).collect();
     obs.belief.friends.iter()
-        .filter(|f| t - f.at < 60.0 && f.status != rb_core::belief::FriendStatus::Down && f.pos.dist(at) < COOP_RANGE_M)
+        .filter(|f| t - f.at < 60.0 && f.status != rb_core::belief::FriendStatus::Down && f.pos.dist(at) < range_m)
         .filter(|f| !friendly_v.iter().any(|v| v.dist(f.pos) < 4.0) && f.pos.dist(at) > 4.0)
         .map(|f| f.pos).collect()
 }
@@ -512,12 +532,13 @@ impl Crew {
         // What the infantry tell him (docs/15): a target shown by tracer or over the telephone,
         // the hull or the radio; "move up"; "hold". Only by those means (overheard talk among
         // the infantry is theirs).
-        for r in obs.inbox {
+        // (None of it where the army had no such drill: `with_infantry` 0.)
+        for r in obs.inbox.iter().filter(|_| td.with_infantry > 0.0) {
             if r.msg.sender_side != me.side || !matches!(r.msg.channel, Channel::Vehicle { .. } | Channel::Indicate | Channel::Radio { .. }) { continue }
             match &r.understood {
                 Content::Report(Report::Contact { at, .. }) if r.msg.channel != Channel::Radio { net: Net::Tank } => self.indicated = Some((*at, t)),
-                Content::Command(Command::Advance | Command::Forward) => { self.urged_until = t + URGED_S; self.hold_until = 0.0; }
-                Content::Command(Command::Halt) => self.hold_until = t + HOLD_S,
+                Content::Command(Command::Advance | Command::Forward) => { self.urged_until = t + td.urged_s; self.hold_until = 0.0; }
+                Content::Command(Command::Halt) => self.hold_until = t + td.hold_s,
                 _ => {}
             }
         }
@@ -674,9 +695,9 @@ impl Crew {
         // A target with a friend in the line of fire (`line_of_fire_m`) is passed over for the next
         // one; with none clear the crew neither halt nor lay on it (they had sat laid on a masked
         // target, firing nothing, while the advance waited: Singling, docs/24 §9).
-        let foe = foe.into_iter().filter(|x| x.5 || x.1 < td.ap_hopeless_m)
-            .filter(|x| td.line_of_fire_m <= 0.0 || !friend_in_line(obs, v.pos, x.3, td.line_of_fire_m))
-            .min_by(|a, b| a.0.total_cmp(&b.0));
+        let foes: Vec<_> = foe.into_iter().filter(|x| x.5 || x.1 < td.ap_hopeless_m)
+            .filter(|x| td.line_of_fire_m <= 0.0 || !friend_in_line(obs, v.pos, x.3, td.line_of_fire_m)).collect();
+        let foe = foes.iter().copied().min_by(|a, b| a.0.total_cmp(&b.0));
         // Our gun did nothing to the nearest of them from here: work round to its flank, out of
         // the line of its gun, and take it from the side (or, unable to move, leave it to others
         // and keep calling it on the net).
@@ -715,13 +736,27 @@ impl Crew {
             }
         }
         let holding = self.backing.is_some();
-        let gun = v.mounts.iter().position(|m| m.gun && m.operator_able);
-        let ready_gun = gun.filter(|&g| v.gun_ok && v.mounts[g].ready);
         let round_of = |g: usize, want: &[RoundKind]| -> Option<rb_core::platform::RoundTypeId> {
             let m = &v.mounts[g];
             m.stowed.iter().filter(|s| want.contains(&s.1) && s.2 > 0).map(|s| s.0).next()
                 .or_else(|| m.loaded.filter(|r| m.stowed.iter().any(|s| s.0 == *r && want.contains(&s.1))))
         };
+        // The gun he directs (docs/33 §8): at armour, the first manned gun that has an
+        // armour-piercing round (the main armament: the pack lists it first; an M3's 75 mm before
+        // its 37 mm); at anything else, the manned gun that bears with the least turn of the hull
+        // (a turret gun: none; a sponson's arc about its beam), the first on a tie. A vehicle
+        // with one gun: that gun, as before. The other guns fight on their own (below).
+        let manned = |m: &rb_core::control::MountView| m.gun && m.operator_able;
+        let ap_gun = v.mounts.iter().enumerate().position(|(k, m)| manned(m) && round_of(k, &[RoundKind::Ap, RoundKind::Apcr, RoundKind::Heat]).is_some())
+            .or_else(|| v.mounts.iter().position(manned));
+        let gun_for = |at: V2| -> Option<usize> {
+            let b = (at - v.pos).angle();
+            v.mounts.iter().enumerate().filter(|(_, m)| manned(m))
+                .map(|(k, m)| (k, m.arc.filter(|_| !m.turret).map_or(0.0, |(h, half)| (rb_core::geom::angle_diff(b, h).abs() - half).max(0.0))))
+                .fold(None, |best: Option<(usize, f64)>, (k, x)| if best.is_none_or(|b| x < b.1) { Some((k, x)) } else { best }).map(|b| b.0)
+        };
+        let ready = |g: Option<usize>| g.filter(|&g| v.gun_ok && v.mounts[g].ready);
+        let ready_gun = ready(ap_gun);
         let mut halt = false;
         let mut fired = false;
         if let Some((_, r, key, pos, _, _, front, _, _)) = foe {
@@ -773,7 +808,7 @@ impl Crew {
                 let bearing = to_gun.angle();
                 let in_arc = rb_core::geom::angle_diff(c.heading, (v.pos - c.pos).angle()).abs() < ATG_ARC_RAD;
                 let dangerous = v.foes.iter().find(|f| f.key == c.key).is_none_or(|f| f.it_beats_our_front);
-                let he = ready_gun.and_then(|g| round_of(g, &[RoundKind::He]).or_else(|| round_of(g, &[RoundKind::Ap, RoundKind::Apcr])).map(|rd| (g, rd)));
+                let he = ready(gun_for(c.pos)).and_then(|g| round_of(g, &[RoundKind::He]).or_else(|| round_of(g, &[RoundKind::Ap, RoundKind::Apcr])).map(|rd| (g, rd)));
                 if !c.visible && in_arc && dangerous && v.can_move && !withdrawing && self.backing.is_none() && !in_defile(obs.map, v.pos, V2::from_angle(v.heading)) {
                     let across = V2::from_angle(c.heading).perp();
                     let s = if (v.pos - c.pos).dot(across) >= 0.0 { 1.0 } else { -1.0 };
@@ -814,7 +849,7 @@ impl Crew {
             let mut shown = false;
             // A target the infantry showed him, when he has none of his own (docs/15).
             if tgt.is_none() && !hold_fire {
-                if let Some((at, since)) = self.indicated.filter(|x| t - x.1 < INDICATED_S && x.0.dist(v.pos) < td.he_range_m && clear_of_friends(obs, td, x.0) && !lof(x.0)) {
+                if let Some((at, since)) = self.indicated.filter(|x| td.with_infantry > 0.0 && t - x.1 < td.indicated_s && x.0.dist(v.pos) < td.he_range_m && clear_of_friends(obs, td, x.0) && !lof(x.0)) {
                     let _ = since;
                     tgt = Some((at, at.dist(v.pos), ContactKey(u32::MAX), false));
                     shown = true;
@@ -827,7 +862,7 @@ impl Crew {
                 let at = if vis { AimPoint::Contact(key) } else { AimPoint::Area(pos) };
                 let mut done = false;
                 if (group >= 3 || !vis || r > td.mg_range_m) && r > 60.0 {
-                    if let (Some(g), true) = (ready_gun, foe.is_none()) {
+                    if let (Some(g), true) = (ready(gun_for(pos)), foe.is_none()) {
                         if let Some(rd) = round_of(g, &[RoundKind::He]) {
                             acts.push(Act::FireMount { mount: g as u8, at, round: Some(rd), rounds: 1 });
                             done = true;
@@ -852,12 +887,39 @@ impl Crew {
                         self.why = if shown { "MG on a target the infantry showed" } else { "MG on infantry" };
                     }
                 }
-            } else if let (Some(a), Some(g), true) = (area, ready_gun, area.is_some_and(|a| clear_of_friends(obs, td, a) && !lof(a))) {
+            } else if let (Some(a), Some(g), true) = (area, area.and_then(|a| ready(gun_for(a))), area.is_some_and(|a| clear_of_friends(obs, td, a) && !lof(a))) {
                 // An area to fire on (support by fire, suppress): HE and the coax.
                 acts.push(Act::Traverse((a - v.pos).angle()));
                 if let Some(rd) = round_of(g, &[RoundKind::He]) { acts.push(Act::FireMount { mount: g as u8, at: AimPoint::Area(a), round: Some(rd), rounds: 1 }); }
                 self.target = Some(AimPoint::Area(a));
                 self.why = "fire on area";
+            }
+        }
+        // Every other manned gun fights at once, each at what is in its own arc (docs/33 §8):
+        // armour first (armour-piercing; one whose shown face we beat, or within
+        // `ap_hopeless_m`), else the nearest enemy infantry beyond 60 m in reach of high
+        // explosive; a turret gun only on the turret's present bearing (the turret is the
+        // directed gun's), a hull gun only within its arc (it does not turn the hull). The Mark
+        // I's two sponson 6-pdrs, an M3's 75 mm in the hull and 37 mm in the turret. Not reached
+        // with one gun.
+        if v.gun_ok && !hold_fire && v.mounts.iter().filter(|m| m.gun).count() > 1 {
+            let used: Vec<u8> = acts.iter().filter_map(|a| if let Act::FireMount { mount, .. } = a { Some(*mount) } else { None }).collect();
+            let lof = |at: V2| td.line_of_fire_m > 0.0 && friend_in_line(obs, v.pos, at, td.line_of_fire_m);
+            for (k, m) in v.mounts.iter().enumerate() {
+                if !manned(m) || !m.ready || used.contains(&(k as u8)) { continue }
+                let bears = |at: V2| {
+                    let b = (at - v.pos).angle();
+                    if m.turret { rb_core::geom::angle_diff(b, v.turret_bearing).abs() <= 0.03 } else { m.arc.is_none_or(|(h, half)| rb_core::geom::angle_diff(b, h).abs() <= half) }
+                };
+                let armour = foes.iter().filter(|x| bears(x.3)).min_by(|a, b| a.0.total_cmp(&b.0));
+                if let (Some(x), Some(rd)) = (armour, round_of(k, &[RoundKind::Ap, RoundKind::Apcr, RoundKind::Heat])) {
+                    acts.push(Act::FireMount { mount: k as u8, at: AimPoint::Contact(x.2), round: Some(rd), rounds: 1 });
+                    continue
+                }
+                let inf = enemy_inf.iter().filter(|c| c.1 < td.he_range_m && c.1 > 60.0 && bears(c.0) && !lof(c.0)).min_by(|a, b| a.1.total_cmp(&b.1));
+                if let (Some(c), Some(rd)) = (inf, round_of(k, &[RoundKind::He])) {
+                    acts.push(Act::FireMount { mount: k as u8, at: if c.3 { AimPoint::Contact(c.2) } else { AimPoint::Area(c.0) }, round: Some(rd), rounds: 1 });
+                }
             }
         }
         // Movement: to the order's place, halting to fight armour.
@@ -893,7 +955,7 @@ impl Crew {
                 } else { self.why = "in column: at its head"; }
             }
             let d = drive_to.map_or(d, |q| (q - v.pos).norm());
-            let mut along: Vec<f64> = our_infantry(obs, v.pos).iter().map(|q| (*q - v.pos).dot(d)).collect();
+            let mut along: Vec<f64> = if td.with_infantry > 0.0 { our_infantry(obs, v.pos, td.coop_range_m).iter().map(|q| (*q - v.pos).dot(d)).collect() } else { vec![] };
             let close = close_country(obs.map, v.pos, d);
             let defile = in_defile(obs.map, v.pos, d);
             if defile { self.bound_from = None; }
@@ -917,7 +979,7 @@ impl Crew {
             // foremost of them (Kommerscheidt seed 1: Panther 1, which saw none of the grenadiers
             // behind it, drove into the village alone while the four others waited for them).
             let mates: Vec<f64> = obs.belief.vehicles.iter()
-                .filter(|c| c.side == Some(me.side) && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && t - c.last_seen < 60.0 && c.pos.dist(v.pos) < COOP_RANGE_M)
+                .filter(|c| c.side == Some(me.side) && !c.knocked_out && c.class.is_some_and(|k| k.armoured()) && t - c.last_seen < 60.0 && c.pos.dist(v.pos) < td.coop_range_m)
                 .map(|c| (c.pos - v.pos).dot(d)).collect();
             if let (Some(q), true) = (drive_to, !mates.is_empty() && t > self.urged_until && !in_column) {
                 let front = mates.iter().cloned().fold(f64::NEG_INFINITY, f64::max);

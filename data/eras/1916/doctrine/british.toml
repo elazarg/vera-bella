@@ -107,3 +107,10 @@ veteran = [0.5, 1.2]
 # short" [7Bn, secondary]: here three blasts.
 [doctrine.british.signals]
 whistle = [[1, "OpenFire"], [2, "Advance"], [3, "FallBack"]]
+
+# The tank crew's drill (rb-doctrine `tank::Crew`, `[doctrine.<id>.tank]`; docs/33 §8, agent P2).
+# Only where the Heavy Section of September 1916 differs from the code's defaults (the 1944
+# figures; every key of this table may be left out).
+[doctrine.british.tank]
+line_of_fire_m = { value = 6.0, unit = "m", grade = "D", source = "no gun fired with a friend believed in its line short of the target: the rule of any gunner (the vehicle margin as 1944, FM 17-12, 1943; men by the infantry's own margins, man_in_line). Without it D1's Hotchkiss guns hit the KOYLI beside it (flers-d1-1916 seed 4: 95 bullets; with it 26 -> 0 in A2's scratch test, docs/24 §9)" }
+with_infantry = { value = 0.0, unit = "1", grade = "C", source = "no tank-infantry drill in September 1916: the tanks were to start ahead of the infantry on their own timetable and reach the first objective before them; D1 was to reach Hop Alley 'at about 05:30 as the infantry attacked' ([Landships] after Pidgeon 1995; the infantry's own target indication to tanks came with SS 164, Notes on the Use of Tanks, 1917). So the tank neither waits for nor leads its infantry, nor takes targets they show" }

@@ -27,7 +27,7 @@ pub const CREEP_MPS: f64 = 0.3;
 pub enum WallPass { Climb, Cut(f64), Push(f64), Block }
 
 pub fn wall_pass(ty: &PlatformType, w: &Wall) -> WallPass {
-    if w.height_m <= CLIMB_MAX_M { return WallPass::Climb }
+    if w.height_m <= step_m(ty) { return WallPass::Climb }
     if let Some(&(_, s)) = ty.mobility.breach.iter().find(|b| b.0 == w.material) { return WallPass::Cut(s) }
     // What it pushes is given for ordinary masonry (brick); stronger material counts for more
     // (the breaching law's material factor: stone or concrete 0.45 against brick's 0.35).
@@ -37,6 +37,28 @@ pub fn wall_pass(ty: &PlatformType, w: &Wall) -> WallPass {
         return WallPass::Push(5.0 + (PUSH_WALL_S - 5.0) * area / push)
     }
     WallPass::Block
+}
+
+/// The highest step a hull of type `ty` climbs, m: its `mobility.step_m`, else `CLIMB_MAX_M`.
+pub fn step_m(ty: &PlatformType) -> f64 { ty.mobility.step_m.as_ref().map_or(CLIMB_MAX_M, |p| p.v()) }
+
+/// The first cut (a trench or ditch: an excavation along a trace) wider than a hull of type
+/// `ty` spans (`mobility.trench_m`) that the straight way a→b crosses: the fraction along a→b
+/// where it crosses the cut's centre line. None with no `trench_m` (every cut is crossed, as
+/// before), or none in the way (docs/33 §8). Width at the top against the span: a Mark I
+/// spans about 3 m, a Sherman about 2.3 m, a T-55 2.7 m; a 1944 fire trench is 1.2 m wide.
+pub fn wide_cut(t: &rb_core::terrain::Terrain, ty: &PlatformType, a: V2, b: V2) -> Option<f64> {
+    let span = ty.mobility.trench_m.as_ref()?.v();
+    let mut best: Option<f64> = None;
+    for e in &t.excavations {
+        if e.width_m <= span || e.trace().len() < 2 { continue }
+        let (lo, hi) = e.bbox();
+        if a.x.max(b.x) < lo.x || a.x.min(b.x) > hi.x || a.y.max(b.y) < lo.y || a.y.min(b.y) > hi.y { continue }
+        for w in e.trace().windows(2) {
+            if let Some((u, _)) = rb_core::geom::seg_intersect(a, b, w[0], w[1]) { if best.is_none_or(|x| u < x) { best = Some(u); } }
+        }
+    }
+    best
 }
 
 /// Speed of a hull of type `ty` at `p` heading `dir` from the ground alone: going and slope
@@ -67,6 +89,8 @@ pub fn leg_time(t: &rb_core::terrain::Terrain, ty: &PlatformType, a: V2, b: V2, 
         if v <= 0.0 { if leaving { v = CREEP_MPS } else { return None } } else { leaving = false; }
         secs += step / v;
     }
+    // A cut wider than it spans: the leg cannot be driven.
+    if wide_cut(t, ty, a, b).is_some() { return None }
     let mut extra = 0.0;
     let mut ok = true;
     if !t.walls.is_empty() {

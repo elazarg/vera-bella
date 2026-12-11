@@ -417,6 +417,19 @@ impl Sim {
         }
     }
 
+    /// A hull at `at` crushing wire under its tracks (rb-core `Mobility::wire_lane_m`; docs/33 §8):
+    /// each belt it is in, outside a gap, gets a gap `lane` m wide there, the same lane object
+    /// as a cut or a shell's (men use it as any gap). The Mark I was built for it: "the tank
+    /// could ... crush the barbed wire" (Fuller, Tanks in the Great War, 1920; grade C), and at
+    /// Cambrai the tanks went through the belts ahead of the infantry (SS 164, 1917).
+    pub(super) fn crush_wire(&mut self, at: V2, lane: f64) {
+        let belts: Vec<usize> = self.w.terrain.obstacles.iter().enumerate().filter(|(_, o)| o.hinders(at)).map(|(k, _)| k).collect();
+        for b in belts {
+            let along = self.w.terrain.obstacles[b].frame(at).0;
+            self.open_gap(b, along, lane, "tracks");
+        }
+    }
+
     /// Open a gap in belt `belt` at `along`, `width` wide (a mutation: the believed maps learn it).
     fn open_gap(&mut self, belt: usize, along: f64, width: f64, how: &'static str) {
         let t = self.w.t;
@@ -425,8 +438,8 @@ impl Sim {
         self.w.terrain.alter_obstacle(belt, at, |o| o.gaps.push((along, width)));
         self.w.eng.log.push(EngLog::Gap { t, belt: belt as u16, along, width_m: width, how, at });
         let s = &mut self.w.eng.summary;
-        match how { "cutters" => s.gaps_cut += 1, "bangalore" => s.gaps_blown += 1, _ => s.gaps_shelled += 1 }
-        if how != "shell" { s.first_gap_s.get_or_insert(t); }
+        match how { "cutters" => s.gaps_cut += 1, "bangalore" => s.gaps_blown += 1, "tracks" => {}, _ => s.gaps_shelled += 1 }
+        if how != "shell" && how != "tracks" { s.first_gap_s.get_or_insert(t); }
     }
 
     /// A round of area fire bursting at `at` (`area_fire`): in a plain belt it cuts a gap `gap`

@@ -129,7 +129,10 @@ pub enum Armament {
 #[derive(Clone, Debug)]
 /// `elev`: the mount's laying limits in the vertical, (depression, elevation), rad, measured from
 /// the hull, which pitches with the ground under it (docs/24 §7); None: no limit (the 1944 packs).
-pub struct MountType { pub name: &'static str, pub part: Part, pub at: V3, pub arc_half: f64, pub operator: usize, pub loader: Option<usize>, pub armament: Armament, pub dispersion_mrad: Param, pub head_out: bool, pub elev: Option<(f64, f64)> }
+/// `arc_az`: the centre of a hull mount's arc, rad left of the bow (0: the bow, as before; a
+/// sponson or side gun's beam, docs/33 §8): the arc is `arc_half` either side of it, and a hull
+/// laid to bring it to bear turns its bow `arc_az` off the target.
+pub struct MountType { pub name: &'static str, pub part: Part, pub at: V3, pub arc_half: f64, pub arc_az: f64, pub operator: usize, pub loader: Option<usize>, pub armament: Armament, pub dispersion_mrad: Param, pub head_out: bool, pub elev: Option<(f64, f64)> }
 
 /// Mobility. Speeds are on firm level ground; vegetation, slope and walls reduce them.
 /// `breach`: materials of walls the vehicle can push through and the seconds it takes
@@ -157,6 +160,22 @@ pub struct Mobility {
     pub push_wall_m2: f64,
     /// Fuel (None: not tracked).
     pub fuel: Option<FuelSpec>,
+    /// Gap crossing (docs/33 §8): the widest cut (a trench, ditch or anti-tank ditch) the hull
+    /// spans, m; a wider one stops it and its routes go round. None: every cut is crossed (as
+    /// before).
+    pub trench_m: Option<Param>,
+    /// The highest vertical step (a wall, a bank) it climbs, m. None: `CLIMB_MAX_M` (rb-sim).
+    pub step_m: Option<Param>,
+    /// Mean distance between mechanical failures that stop it, km (a breakdown, drawn per metre
+    /// driven). None: it never breaks down (as before).
+    pub mtbf_km: Option<Param>,
+    /// A belt of wire it drives through is crushed: a lane this wide, m. None: it leaves the wire
+    /// as it was (as before).
+    pub wire_lane_m: Option<Param>,
+    /// Centre-to-centre distance of the tracks, m: with it, the wire is crushed in two lanes of
+    /// `wire_lane_m` (a track's width), one under each track (Fuller 1920: "two paths ...
+    /// passable by two single files of infantry"). None: one lane on the hull's centre line.
+    pub track_gauge_m: Option<Param>,
 }
 
 /// Fuel of a vehicle type (docs/14 §13): capacity, use per km on roads and across country, and

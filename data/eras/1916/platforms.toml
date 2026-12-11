@@ -16,20 +16,16 @@
 # citing them, D estimate, T tuned). Positions inside the hull are estimates from the published
 # cutaway drawings as remembered (D).
 #
-# What the format forces (docs/33 §5, the missing general mechanisms):
-# - A hull mount's arc is centred on the hull's heading. A sponson gun's arc is centred on the
-#   beam (port or starboard, "able to fire forwards or to the side" [WP-6pdr]); here each sponson
-#   weapon gets an arc of +/-60 deg about the bow: it can fire ahead and to either side within
-#   60 deg, not abeam or astern on its own side. And a turretless vehicle's gun is laid by
-#   slewing the hull to point its nose at the target (the assault-gun rule), not its side.
-# - The tank crew's drill fires only the first gun mount: the starboard 6-pdr is carried but
-#   never fired.
-# - Slot roles are commander, gunner, loader, driver, bow_gunner, passenger, and a mount's
-#   operator is the first slot of its role: the starboard 6-pdr's gunner is the `bow_gunner`,
-#   its loader (also the starboard Hotchkiss gunner) the first `passenger`; the two gearsmen are
-#   passengers too (they fight nothing and see nothing).
-# - No gap crossing (a trench is no obstacle to a hull), no ditching or bellying, no
-#   breakdown, no wire crushed under the tracks, no bullet splash through joints and slits.
+# What the format forced at first (docs/33 §5), and what it says since (docs/33 §8, agent P2):
+# - Mounts: each sponson weapon's arc is centred on its own side (`arc_az_deg`, degrees left of
+#   the bow), every manned gun is fought at once, each at what is in its arc, and a turretless
+#   hull turns to bring the gun needing the least turn to bear (no longer its nose).
+# - Seats have names (`name`), so two gunners and two loaders are stated as such and each mount
+#   names its own man; the gearsmen are passengers (they fight nothing and see nothing).
+# - Gap crossing (`trench_m`), the step it climbs (`step_m`), breakdown (`mtbf_km`) and the wire
+#   crushed under its tracks (`wire_lane_m`) are stated below. Still not said: ditching in a
+#   crater or bellying (no crater feature in the map; a cut wider than the span stops the hull at
+#   the lip), bullet splash through joints and slits.
 
 # ---------------------------------------------------------------------------------------- rounds
 
@@ -69,7 +65,7 @@ source = "[WP-6pdr] projectile 2.7 kg, MV 554 m/s (C); bc, plate defeat, filler 
 #   scenarios is shell-torn ground, so the cross-country figure is the crater-field figure.
 #   Turning: the Mark I steered by braking one track (the commander) with the gearsmen changing
 #   that track's secondary gear, or by the tail wheels for gentle turns; a sharp turn took a halt
-#   and minutes of signals (D): 3 deg/s. Reverse at walking pace's half (D). Slope 22 deg (D).
+#   and minutes of signals (D): 3 deg/s. Reverse at walking pace's half (D). Slope: see below.
 #   Noise: an unsilenced 105 hp engine and track inside an iron box, heard far (D, 115 / 100 dB).
 #   Fuel from [WP-MkI]: 230 L, 38 km radius on all going (taken as cross-country: 6 L/km; road
 #   4 L/km, D), idling 8 L/h (D).
@@ -85,6 +81,27 @@ source = "[WP-6pdr] projectile 2.7 kg, MV 554 m/s (C); bc, plate defeat, filler 
 # - armament: 6-pdr stowage ~320 rounds (commonly quoted 324-334, D) and ~6,000 rounds of .303
 #   (commonly quoted 6,272, D), split evenly; load 6 s in a cramped sponson (D; the gun's 25 rounds
 #   a minute on a field mount [WP-6pdr] is ~2.4 s); lay 4 s as the 1944 tanks (T).
+# - arcs (docs/33 §8): the 6-pdr at the front of each sponson "able to fire forwards or to the
+#   side" [WP-6pdr]: from along the side to about 10 deg abaft the beam, an arc of +/-50 deg about
+#   50 deg off the bow (D, from the published plan views as remembered); the sponson Hotchkiss at
+#   the rear of the sponson, from about 60 deg off the bow to 160 deg (+/-50 about 110; D); the
+#   front Hotchkiss in the cab's front plate, +/-15 deg (D). Port is left (+), starboard right (-).
+# - trench_m 3.5, step_m 1.52, max_slope_deg 26.6 (B): Fuller, Tanks in the Great War (1920)
+#   pp. 48-49: "It could span a trench 11 ft. 6 in. wide, surmount an obstacle 5 ft. high, and
+#   climb a slope of 1 over 2." (docs/42 §7; the 1916 prototype trial's 2.74 m and 1.37 m were the
+#   earlier figures here).
+# - mtbf_km 2.5: of the 32 tanks that reached the start line on 15 September 1916, 9 broke down
+#   (and 5 ditched) before or in crossing a no man's land of 0.5-1 km (the figures as commonly
+#   quoted from the Official History, Miles 1938, and Fuller, Tanks in the Great War, 1920; read
+#   secondhand: grade D): 9/32 failing over ~0.75 km is a mean distance between failures of
+#   0.75 / -ln(1 - 9/32) = 2.3 km; rounded 2.5 km. (D1's own two companions broke down before the
+#   start [TM].) Drawn per metre driven, so D1's ~220 m to Hop Alley breaks it down in ~8 % of runs.
+# - wire: crushed in two lanes, one under each track (B): Fuller (1920) p. 49, "crushing down two
+#   paths through them which were passable by two single files of infantry" (docs/42 §7).
+#   wire_lane_m 0.52, a track's width (20.5 in as commonly quoted, D); track_gauge_m 2.0, the
+#   tracks' centres (the hull without sponsons about 8 ft 4 in = 2.54 m, less a track: D).
+# - cross_mps 0.5 (B): Fuller (1920) p. 49, "over ground intersected by trenches at 30 to 40
+#   yards a minute" (0.46-0.61 m/s; docs/42 §10, ledger MK2); 0.335 m/s (0.75 mph) before.
 # - gunnery: the 1944 tanks' table (grade T, sights without rangefinders), not re-sourced for
 #   1916 (docs/28 ledger row).
 [[platform]]
@@ -95,7 +112,7 @@ source = "[WP-MkI] dimensions, mass, armour range, speed, fuel, crew, armament (
 gunnery = { range_err_sd = 0.11, bracket_keep = 0.5, lead_err = 0.3, lay_start_mrad = 3.0, lay_settled_mrad = 0.5, moving_mult = 4.0, grade = "T", source = "the 1944 tanks' table (sights without rangefinder; fitted on drill-tank-gunnery, docs/14 §6.2), carried to 1916 unchanged: no 1916 figure" }
 ammo_fire = { explode_p = 0.3, cook_off_s = 90.0, grade = "D", source = "as the 1944 tanks (estimate)" }
 hull = { length_m = 7.75, width_m = 4.19, height_m = 2.09, clearance_m = 0.40 }
-mobility = { road_mps = 1.65, cross_mps = 0.335, reverse_mps = 0.4, turn_deg_s = 3, turret_deg_s = 0, max_slope_deg = 22, accel_mps2 = 0.1, mass_t = 28.4, moving_db = 115, idle_db = 100, breach = { hedge = 20.0 }, push_wall_m2 = 0.45, fuel = { capacity_l = 230, road_l_km = 4.0, cross_l_km = 6.0, idle_l_h = 8 } }
+mobility = { road_mps = 1.65, cross_mps = 0.5, reverse_mps = 0.4, turn_deg_s = 3, turret_deg_s = 0, max_slope_deg = 26.6, accel_mps2 = 0.1, mass_t = 28.4, moving_db = 115, idle_db = 100, breach = { hedge = 20.0 }, push_wall_m2 = 0.45, fuel = { capacity_l = 230, road_l_km = 4.0, cross_l_km = 6.0, idle_l_h = 8 }, trench_m = 3.5, step_m = 1.52, mtbf_km = 2.5, wire_lane_m = 0.52, track_gauge_m = 2.0 }
 plates = [
   { part = "hull", face = "front", mm = 12, slope_deg = 0, quality = 0.8 },
   { part = "hull", face = "side", mm = 8, slope_deg = 0, quality = 0.8 },
@@ -119,23 +136,22 @@ components = [
   { name = "track_right_rear", kind = "track", part = "hull", at = [-2.8, -1.33, 0.9], radius_m = 0.6, p_kill = 0.3, external = true },
 ]
 # Slots in this order: commander (brakes), driver, port 6-pdr gunner, port loader (and port
-# Hotchkiss), starboard 6-pdr gunner (`bow_gunner`), starboard loader (and starboard Hotchkiss,
-# the first `passenger`), the two gearsmen (passengers). Ports: [az_deg left of the bow,
-# half-width deg, magnification].
+# Hotchkiss), starboard 6-pdr gunner, starboard loader (and starboard Hotchkiss), the two
+# gearsmen (passengers). Ports: [az_deg left of the bow, half-width deg, magnification].
 slots = [
   { role = "commander", part = "hull", seat = [2.7, -0.4, 1.2], eye = [3.4, -0.4, 1.9], exit_s = 15, ports = [[0, 35, 1.0]] },
   { role = "driver", part = "hull", seat = [2.7, 0.4, 1.2], eye = [3.4, 0.4, 1.9], exit_s = 15, ports = [[0, 30, 1.0]] },
-  { role = "gunner", part = "hull", seat = [0.6, 1.6, 1.0], eye = [0.9, 1.9, 1.4], exit_s = 10, ports = [[45, 50, 1.0]] },
-  { role = "loader", part = "hull", seat = [-0.3, 1.5, 1.0], eye = [-0.3, 1.9, 1.4], exit_s = 10, ports = [[90, 30, 1.0]] },
-  { role = "bow_gunner", part = "hull", seat = [0.6, -1.6, 1.0], eye = [0.9, -1.9, 1.4], exit_s = 10, ports = [[-45, 50, 1.0]] },
-  { role = "passenger", part = "hull", seat = [-0.3, -1.5, 1.0], eye = [-0.3, -1.9, 1.4], exit_s = 10, ports = [[-90, 30, 1.0]] },
-  { role = "passenger", part = "hull", seat = [-2.3, 0.5, 1.0], eye = [-2.3, 0.5, 1.6], exit_s = 15 },
-  { role = "passenger", part = "hull", seat = [-2.3, -0.5, 1.0], eye = [-2.3, -0.5, 1.6], exit_s = 15 },
+  { role = "gunner", name = "port gunner", part = "hull", seat = [0.6, 1.6, 1.0], eye = [0.9, 1.9, 1.4], exit_s = 10, ports = [[45, 50, 1.0]] },
+  { role = "loader", name = "port loader", part = "hull", seat = [-0.3, 1.5, 1.0], eye = [-0.3, 1.9, 1.4], exit_s = 10, ports = [[90, 30, 1.0]] },
+  { role = "gunner", name = "starboard gunner", part = "hull", seat = [0.6, -1.6, 1.0], eye = [0.9, -1.9, 1.4], exit_s = 10, ports = [[-45, 50, 1.0]] },
+  { role = "loader", name = "starboard loader", part = "hull", seat = [-0.3, -1.5, 1.0], eye = [-0.3, -1.9, 1.4], exit_s = 10, ports = [[-90, 30, 1.0]] },
+  { role = "passenger", name = "port gearsman", part = "hull", seat = [-2.3, 0.5, 1.0], eye = [-2.3, 0.5, 1.6], exit_s = 15 },
+  { role = "passenger", name = "starboard gearsman", part = "hull", seat = [-2.3, -0.5, 1.0], eye = [-2.3, -0.5, 1.6], exit_s = 15 },
 ]
 mounts = [
-  { name = "6-pdr QF, port sponson", part = "hull", at = [1.0, 2.05, 1.2], arc_deg = 60, operator = "gunner", loader = "loader", gun = { rounds = [["6-pdr common (Hotchkiss 40-cal)", 160]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.6 },
-  { name = "6-pdr QF, starboard sponson", part = "hull", at = [1.0, -2.05, 1.2], arc_deg = 60, operator = "bow_gunner", loader = "passenger", gun = { rounds = [["6-pdr common (Hotchkiss 40-cal)", 160]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.6 },
-  { name = "Hotchkiss, port sponson", part = "hull", at = [-0.4, 2.05, 1.2], arc_deg = 60, operator = "loader", mg = { weapon = "Hotchkiss Mk I", rounds = 2000 }, dispersion_mrad = 3.0 },
-  { name = "Hotchkiss, starboard sponson", part = "hull", at = [-0.4, -2.05, 1.2], arc_deg = 60, operator = "passenger", mg = { weapon = "Hotchkiss Mk I", rounds = 2000 }, dispersion_mrad = 3.0 },
+  { name = "6-pdr QF, port sponson", part = "hull", at = [1.0, 2.05, 1.2], arc_az_deg = 50, arc_deg = 50, operator = "port gunner", loader = "port loader", gun = { rounds = [["6-pdr common (Hotchkiss 40-cal)", 160]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.6 },
+  { name = "6-pdr QF, starboard sponson", part = "hull", at = [1.0, -2.05, 1.2], arc_az_deg = -50, arc_deg = 50, operator = "starboard gunner", loader = "starboard loader", gun = { rounds = [["6-pdr common (Hotchkiss 40-cal)", 160]], load_s = 6.0, lay_s = 4.0 }, dispersion_mrad = 0.6 },
+  { name = "Hotchkiss, port sponson", part = "hull", at = [-0.4, 2.05, 1.2], arc_az_deg = 110, arc_deg = 50, operator = "port loader", mg = { weapon = "Hotchkiss Mk I", rounds = 2000 }, dispersion_mrad = 3.0 },
+  { name = "Hotchkiss, starboard sponson", part = "hull", at = [-0.4, -2.05, 1.2], arc_az_deg = -110, arc_deg = 50, operator = "starboard loader", mg = { weapon = "Hotchkiss Mk I", rounds = 2000 }, dispersion_mrad = 3.0 },
   { name = "Hotchkiss, front", part = "hull", at = [3.85, 0.0, 1.7], arc_deg = 15, operator = "commander", mg = { weapon = "Hotchkiss Mk I", rounds = 2000 }, dispersion_mrad = 3.0 },
 ]

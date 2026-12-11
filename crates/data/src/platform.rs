@@ -30,6 +30,14 @@ impl Prov {
     }
 }
 
+/// An optional positive number of a table under the entry's grade and source.
+fn opt_pos(pv: &Prov, t: &Table, key: &str, unit: &'static str, ctx: &str) -> Result<Option<Param>> {
+    if t.get(key).is_none() { return Ok(None) }
+    let p = pv.p(t, key, unit, ctx)?;
+    if !(p.v() > 0.0) { return err(format!("{ctx}.{key}: > 0")) }
+    Ok(Some(p))
+}
+
 fn v3(v: &Value, ctx: &str) -> Result<V3> {
     let a = v.as_array().ok_or_else(|| Error(format!("{ctx}: expected [x, y, z]")))?;
     if a.len() != 3 { return err(format!("{ctx}: expected [x, y, z]")) }
@@ -114,7 +122,7 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
         };
         let m = sub(t, "mobility", &ctx)?;
         let mc = format!("{ctx}.mobility");
-        read::only(m, &["road_mps", "cross_mps", "reverse_mps", "turn_deg_s", "turret_deg_s", "max_slope_deg", "accel_mps2", "mass_t", "moving_db", "idle_db", "breach", "fell_m", "push_wall_m2", "fuel"], &mc)?;
+        read::only(m, &["road_mps", "cross_mps", "reverse_mps", "turn_deg_s", "turret_deg_s", "max_slope_deg", "accel_mps2", "mass_t", "moving_db", "idle_db", "breach", "fell_m", "push_wall_m2", "fuel", "trench_m", "step_m", "mtbf_km", "wire_lane_m", "track_gauge_m"], &mc)?;
         let mut breach = vec![];
         if let Some(b) = m.get("breach") {
             let b = b.as_table().ok_or_else(|| Error(format!("{mc}.breach: a table of material = seconds")))?;
@@ -144,6 +152,10 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
                     Some(spec)
                 }
             },
+            // Gap crossing, step, breakdown and wire (docs/33 §8): each absent = as before.
+            trench_m: opt_pos(&pv, m, "trench_m", "m", &mc)?, step_m: opt_pos(&pv, m, "step_m", "m", &mc)?,
+            mtbf_km: opt_pos(&pv, m, "mtbf_km", "km", &mc)?, wire_lane_m: opt_pos(&pv, m, "wire_lane_m", "m", &mc)?,
+            track_gauge_m: opt_pos(&pv, m, "track_gauge_m", "m", &mc)?,
         };
         let mut plates = vec![];
         for (i, p) in list(t, "plates", &ctx)?.into_iter().enumerate() {
@@ -163,9 +175,15 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
                 radius_m: read::num(c, "radius_m", &cc)?, external: read::opt_bool(c, "external", &cc)?, p_kill: pv.p(c, "p_kill", "probability", &cc)?, p_fire: pv.opt(c, "p_fire", "probability", 0.0, &cc)? });
         }
         let mut slots = vec![];
+        let mut names: Vec<Option<&str>> = vec![];
         for (i, s) in list(t, "slots", &ctx)?.into_iter().enumerate() {
             let sc = format!("{ctx}.slots[{i}]");
-            read::only(s, &["role", "part", "seat", "eye", "hatch", "eye_open_z", "exit_s", "ports"], &sc)?;
+            read::only(s, &["role", "name", "part", "seat", "eye", "hatch", "eye_open_z", "exit_s", "ports"], &sc)?;
+            // A seat's own name (docs/33 §8), for two men of one job: a mount's operator or
+            // loader names it.
+            let sname = match s.get("name") { Some(_) => Some(read::string(s, "name", &sc)?), None => None };
+            if sname.is_some_and(|n| SlotRole::from_name(n).is_some() || names.iter().any(|x: &Option<&str>| *x == Some(n))) { return err(format!("{sc}.name: {:?} is a role or another seat's name", sname.unwrap())) }
+            names.push(sname);
             let role = SlotRole::from_name(read::string(s, "role", &sc)?).ok_or_else(|| Error(format!("{sc}.role: commander, gunner, loader, driver, bow_gunner or passenger")))?;
             let mut ports = vec![];
             if let Some(v) = s.get("ports") {
@@ -178,11 +196,15 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
             slots.push(SlotType { role, part: part(read::string(s, "part", &sc)?, &sc)?, seat: v3(read::get(s, "seat", &sc)?, &format!("{sc}.seat"))?, eye: v3(read::get(s, "eye", &sc)?, &format!("{sc}.eye"))?,
                 hatch: read::opt_bool(s, "hatch", &sc)?, eye_open_z: if s.get("eye_open_z").is_some() { read::num(s, "eye_open_z", &sc)? } else { 0.0 }, ports, exit_s: pv.opt(s, "exit_s", "s", 6.0, &sc)? });
         }
-        let slot_ix = |s: &str, c: &str| -> Result<usize> { let r = SlotRole::from_name(s).ok_or_else(|| Error(format!("{c}: role {s:?}")))?; slots.iter().position(|x| x.role == r).ok_or_else(|| Error(format!("{c}: no {s} slot"))) };
+        // A seat by its name, else the first seat of a role.
+        let slot_ix = |s: &str, c: &str| -> Result<usize> {
+            if let Some(k) = names.iter().position(|x| *x == Some(s)) { return Ok(k) }
+            let r = SlotRole::from_name(s).ok_or_else(|| Error(format!("{c}: no seat named {s:?} and no role {s:?}")))?; slots.iter().position(|x| x.role == r).ok_or_else(|| Error(format!("{c}: no {s} slot")))
+        };
         let mut mounts = vec![];
         for (i, mt) in list(t, "mounts", &ctx)?.into_iter().enumerate() {
             let mc = format!("{ctx}.mounts[{i}]");
-            read::only(mt, &["name", "part", "at", "arc_deg", "operator", "loader", "gun", "mg", "dispersion_mrad", "head_out", "elev_deg"], &mc)?;
+            read::only(mt, &["name", "part", "at", "arc_deg", "operator", "loader", "gun", "mg", "dispersion_mrad", "head_out", "elev_deg", "arc_az_deg"], &mc)?;
             let armament = match (mt.get("gun"), mt.get("mg")) {
                 (Some(_), None) => {
                     let g = sub(mt, "gun", &mc)?;
@@ -210,6 +232,12 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
             mounts.push(MountType {
                 name: read::string(mt, "name", &mc)?, part: part(read::string(mt, "part", &mc)?, &mc)?, at: v3(read::get(mt, "at", &mc)?, &format!("{mc}.at"))?,
                 arc_half: if mt.get("arc_deg").is_some() { read::num(mt, "arc_deg", &mc)?.to_radians() } else { std::f64::consts::PI },
+                // The arc's centre, degrees left of the bow (a sponson's beam: 90 port, -90
+                // starboard); absent, the bow (docs/33 §8).
+                arc_az: match mt.get("arc_az_deg") {
+                    None => 0.0,
+                    Some(_) => { let a = read::num(mt, "arc_az_deg", &mc)?; if !(-180.0..=180.0).contains(&a) || read::string(mt, "part", &mc)? != "hull" { return err(format!("{mc}.arc_az_deg: -180..180, a hull mount")) } a.to_radians() }
+                },
                 operator: slot_ix(read::string(mt, "operator", &mc)?, &mc)?,
                 loader: match mt.get("loader") { Some(_) => Some(slot_ix(read::string(mt, "loader", &mc)?, &mc)?), None => None },
                 armament, dispersion_mrad: pv.opt(mt, "dispersion_mrad", "mrad", 0.5, &mc)?, head_out: read::opt_bool(mt, "head_out", &mc)?,
