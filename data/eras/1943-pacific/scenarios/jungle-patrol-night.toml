@@ -23,9 +23,9 @@ subtitle = "The same patrol and ambush on a moonless night under the canopy: sig
 section = "drill"
 group = "Jungle"
 summary = "The same patrol and ambush on a moonless night under the canopy: sight of a few metres"
-light = 0.003
 ambient_db = 55.0   # ambient 55 dB: the jungle at night, insects and frogs (rainforest night choruses of 50-60 dB, estimate D; [Miller]: men fired 'at the sounds made by birds, land crabs, creaking branches')
 wind = [0.5, 0]   # still air under the canopy (estimate D)
+light = 0.003
 
 [gallery]
 limit_s = 900

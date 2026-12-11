@@ -68,4 +68,62 @@ First result: §4 (to come). What changed after: §4.
 
 ## 6. What the model cannot express (missing general mechanisms)
 
-(to come)
+Read from the code before the first run (rb-senses `lib.rs` friend pass, `params.rs`,
+`integrate.rs`; rb-core `Percept`) and confirmed by the runs (§4). Each is general: it is what
+any soldier anywhere perceives or does, and each names two other encounters that need it.
+
+1. **The sound of a man moving (friend or foe).** Today a comrade within `FRIEND_HEAR_M` (20 m,
+   rb-senses `params.rs`) is "heard" whatever the noise, his pace or the ground, and beyond it
+   must be seen; an enemy man is never heard at all (rb-core `Percept` has `HeardShot` and
+   `HeardPlatform`, no heard man). Wanted: a source level per man from his pace and posture
+   (walking, crawling, still) and the going he is in (brush, a track, wet ground; `Going.brush`
+   is already in the terrain), handling noise (a bolt, kit), spreading loss plus an excess
+   attenuation in vegetation, masked by `ambient_db` and the din (the machinery of `HeardShot`
+   and of voice reception already does the masking); heard, a friend's mark is refreshed with a
+   bearing error, an enemy becomes a `heard_only` contact with an error. `FRIEND_HEAR_M` becomes
+   the result in battle noise, not a constant. Where: rb-senses (a heard-person pass beside the
+   friend pass, `lib.rs` ~1145; params), rb-core `Percept::HeardMove`, `integrate.rs`. Sources:
+   [IB-Oct43] "bolt noise ... not heard more than 15 feet away"; FM 21-75 (1944) and Dawkins
+   (1916) on night listening. Who else needs it: the 1944 `drill-dawn-patrol` (a listening post
+   that today can only see), the 1916 raid (listening posts in no man's land), the 1863 vedette
+   at night, any night defence.
+2. **Light under a canopy.** The world has one light level; vegetation only hides along the
+   sight line. Under a closed canopy the light on the floor is a few per cent of the open, which
+   matters little by day (the adapted eye) and decides everything at dusk and at night. Wanted:
+   the light at the target's (and the observer's) cell scaled by the canopy cover above it (a
+   cell's `height_m` over ~5 m with extinction), with the eye's adaptation (a log response, as
+   `light_change` already treats twilight). Where: rb-senses `lit_ranges` taking a per-cell
+   factor; rb-core terrain (a canopy flag or fraction per vegetation entry). Here the whole map is
+   under canopy, so the scenario sets the light to the light under it (0.003, §2 claim 4).
+   Who else: Kommerscheidt and the Hürtgen woods at dusk, Hougoumont's wood, any forest edge at
+   night (a man in the open seen from the dark wood, not the reverse).
+3. **Pace and interval in the dark.** Men walk at the same speed and keep the same interval in
+   a moonless jungle as by day. Wanted: walking speed falling with light and going (a man feeling
+   his way), and a file closing up so that each man keeps the man ahead in sight or touch (the
+   interval a function of the distance at which the next man is still perceived). Where:
+   rb-sim kernel movement (speed by light) and rb-doctrine formation keeping (`individual.rs`,
+   interval). Here the night interval is set to 2 m in the data instead (claim 4). Who else: the
+   1916 raid crossing no man's land, the dawn patrol, Napoleonic and 1863 night marches.
+4. **The enemy's voice.** A voice of the other side is dropped unheard (`integrate.rs`,
+   `if r.msg.sender_side != my_side { continue }`): a Japanese order or a US whisper never gives
+   a contact. Wanted: an enemy voice heard and not understood is a heard contact (bearing, error).
+   Who else: the 1916 raid, every listening post, the Napoleonic outposts.
+5. **A weapon's flash and smoke.** The Japanese 6.5 mm gave little flash and smoke; the model
+   shows every firer at night by his flash alike (`LIGHT_FLASH`). Planned as docs/06 step 8
+   (weapon signatures); this encounter is its evidence. Who else: smokeless against black
+   powder (1863, Napoleonic), the 1916 raid.
+6. **Roles a patrol has that a rifleman has not.** Stretcher bearers: the `Medic` role goes to a
+   wounded man within 80 m and treats him (rb-doctrine `individual.rs`), but no one carries a
+   casualty; a litter needs two (four in the jungle) men, slows them to a crawl and takes them
+   out of the fight (E7's casualty-evacuation encounter). Signaller: the SCR-536 is given to the
+   signaller (`radio`), but a radio in the model is used by the leader who holds it; a set
+   carried by another man, a net to an off-map headquarters and a contact report sent back are
+   not in the model (what the patrol was for). Who else: casualty evacuation (E7), the 1863
+   courier (E2), the observer with indirect fire (E4).
+7. **Packs and scenarios that state only their differences.** (a) A pack cannot inherit another
+   pack's weapons, doctrine or roles (docs/28 §8): the US weapons (4 entries and the field
+   defaults), the US doctrine's top-level keys and weapon-class tables (~130 lines), the role
+   table (133 lines), the physique and the frag and smoke defaults were copied from 1944. (b) The
+   physique is one table per pack, not per army: Japanese soldiers ~52-55 kg could not be given.
+   (c) A scenario has no variants: the day and night files are two copies from one template
+   (`gen.py`), differing in 3 lines.

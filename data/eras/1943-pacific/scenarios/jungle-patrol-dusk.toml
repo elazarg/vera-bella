@@ -1,0 +1,261 @@
+# jungle-patrol-dusk: a US Army patrol on a jungle track meets a Japanese ambush party (docs/32-jungle-patrol.md).
+# The kind of action: the US patrols toward Munda, New Georgia, July 1943, and on Guadalcanal in
+# autumn 1942 ([Miller] ch. XIII; "Fighting on Guadalcanal", 1943): a patrol in single file on a
+# trail through primary jungle, its point a few metres ahead, meets a small Japanese party lying
+# beside the trail. Not a reconstruction of one action; authored ground (a few hundred metres of
+# level jungle and a winding track: 30 m elevation data says nothing under a 30 m canopy).
+# Generated with its pair from one template (~/.cache/rb-agents/E6/gen.py, docs/32 §5): the
+# day and night files differ only in light, ambient noise and the men's interval.
+# The last light: the patrol leaves at sunset and the light under the canopy falls log-linearly (as `light_change` treats twilight) from day to the night's 0.003 in 15 min (civil twilight near 8 S is ~22 min in the open; under a closed canopy the floor goes dark sooner: estimate D). The interval stays the day's 5 m (no closing up is ordered: the model has no interval by light, docs/32 §6.3).
+# Vegetation: primary rainforest understorey, sight 5-20 m by day ([Miller]: "most targets lay
+# less than fifty yards"; the brief's 5-20 m; FM 90-5's later "about 50 m" is for jungle in
+# general). Extinction 0.26 /m makes 2 % transmittance (rb-senses MIN_TRANSMITTANCE, no usable
+# image) at 15 m: ln(50)/15 (grade D, derived from the middle of 5-20 m). The track: 3 m wide,
+# trodden, the undergrowth cut back (0.13 /m: 30 m along a straight stretch, estimate D); it
+# winds (12 m either side over ~190 m), so sight along it stays short.
+# Going: rainforest floor, wet, dense low growth (brush 0.6, stems ~3 m apart, ground 0.8:
+# estimates D; [Miller]: off the trails "a mile or two a day", on them "one mile per hour").
+# Format: docs/11-scenario-authoring.md.
+order = 943
+status = "wip"
+title = "Jungle patrol in the last light"
+subtitle = "The same patrol and ambush as the light fails: day to the night's darkness under the canopy in 15 min"
+section = "drill"
+group = "Jungle"
+summary = "The same patrol and ambush as the light fails: day to the night's darkness under the canopy in 15 min"
+ambient_db = 50.0   # ambient 50 dB: between the day's 45 and the night's 55 as the evening chorus starts (estimate D)
+wind = [0.5, 0]   # still air under the canopy (estimate D)
+light = "day"
+
+[light_change]
+to = 0.003
+from_s = 0
+to_s = 900
+
+[gallery]
+limit_s = 900
+seeds = 1
+
+[map]
+size_m = [160, 420]
+cell_m = 2
+
+[[map.vegetation]]
+label = "primary rainforest (understorey to 30 m canopy)"
+where = "x >= 0"
+height_m = 30
+extinction = 0.26
+kind = "forest"
+stem_spacing_m = 3.0
+stem_diam_m = 0.3
+brush = 0.6
+ground = 0.8
+
+[[map.vegetation]]
+label = "the track"
+where = "abs(x - (80 + 12 * sin(y / 30))) < 1.5"
+height_m = 30
+extinction = 0.13
+kind = "track"
+ground = 0.85
+
+[[force]]
+label = "US patrol"
+side = "us"
+name = "Patrol (Lt.)"
+echelon = "squad"
+formation = "file"
+interval_m = 5.0   # 5 m, the day interval (see header)
+at = [81.7, 90.0]
+facing = "north"
+briefed = true
+order = { task = "move", to = [90.7, 410], formation = "file", pace = "walk" }
+
+[[force.man]]   # point
+role = "Scout"
+weapon = "M1A1 Thompson"
+spare = 150
+grenades = 2
+at = [81.7, 90.0]
+
+[[force.man]]   # second scout
+role = "Scout"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [83.6, 85.0]
+
+[[force.man]]   # patrol leader
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 45
+grenades = 2
+at = [85.5, 80.0]
+
+[[force.man]]   # signaller (SCR-536)
+role = "Messenger"
+weapon = "M1 carbine"
+spare = 45
+grenades = 2
+at = [87.2, 75.0]
+radio = "infantry"
+
+[[force.man]]   # squad leader
+role = "SquadLeader"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [88.7, 70.0]
+
+[[force.man]]   # BAR man
+role = "AutoRifleman"
+weapon = "M1918A2 BAR"
+spare = 220
+grenades = 2
+at = [89.9, 65.0]
+
+[[force.man]]   # assistant BAR
+role = "AsstAutoRifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [90.9, 60.0]
+
+[[force.man]]   # BAR ammunition bearer
+role = "AmmoBearer"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [91.6, 55.0]
+
+[[force.man]]   # rifleman
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [91.9, 50.0]
+
+[[force.man]]   # rifleman
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [92.0, 45.0]
+
+[[force.man]]   # rifleman
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [91.7, 40.0]
+
+[[force.man]]   # stretcher bearer
+role = "Medic"
+weapon = "M1 carbine"
+spare = 30
+grenades = 2
+at = [91.0, 35.0]
+
+[[force.man]]   # stretcher bearer
+role = "Medic"
+weapon = "M1 carbine"
+spare = 30
+grenades = 2
+at = [90.1, 30.0]
+
+[[force.man]]   # rifleman
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [88.9, 25.0]
+
+[[force.man]]   # rifleman
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [87.4, 20.0]
+
+[[force.man]]   # assistant patrol leader (tail)
+role = "PlatoonSergeant"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [85.8, 15.0]
+
+# The ambush party: a squad leader, the Type 96 LMG and its two numbers, three riflemen, lying
+# 5-9 m east of the track and spread along ~16 m of it, facing the track (Japanese small parties
+# of 5-10 [IB-Oct43], [TTT26]; the LMG as the base of the section's fire, TM-E 30-480). They hold
+# the ground and fire at will: the jungle, not an order, keeps the range short.
+[[force]]
+label = "Japanese ambush party"
+side = "japanese"
+name = "Ambush party"
+echelon = "squad"
+formation = "line"
+interval_m = 3
+
+at = [80.5, 300.0]
+facing = "west"
+posture = "prone"
+order = { task = "defend", facing = "west" }
+
+[[force.man]]
+role = "SquadLeader"
+weapon = "Type 38 rifle"
+spare = 60
+grenades = 2
+at = [80.5, 300.0]
+
+[[force.man]]
+role = "AutoRifleman"
+weapon = "Type 96 LMG"
+spare = 300
+grenades = 2
+at = [78.2, 304.0]
+
+[[force.man]]
+role = "AsstAutoRifleman"
+weapon = "Type 38 rifle"
+spare = 60
+grenades = 2
+at = [78.3, 307.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Type 38 rifle"
+spare = 60
+grenades = 2
+at = [80.9, 296.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Type 38 rifle"
+spare = 60
+grenades = 2
+at = [84.4, 292.0]
+
+[[force.man]]
+role = "Rifleman"
+weapon = "Type 38 rifle"
+spare = 60
+grenades = 2
+at = [80.0, 308.0]
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = [90.7, 410]
+
+[[outcome.end]]
+result = "attacker_broken"
+able_below = { side = "attacker", share = 0.5 }
+
+[[outcome.end]]
+result = "defender_broken"
+able_below = { side = "defender", share = 0.34 }
+
+[[outcome.end]]
+result = "time_limit"
+time_up = true

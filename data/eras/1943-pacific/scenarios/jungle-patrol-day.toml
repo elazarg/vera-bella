@@ -23,9 +23,9 @@ subtitle = "US patrol of 16 on a jungle track meets a Japanese ambush party of 6
 section = "drill"
 group = "Jungle"
 summary = "US patrol of 16 on a jungle track meets a Japanese ambush party of 6, in daylight under the canopy"
-light = "day"
 ambient_db = 45.0   # ambient 45 dB: rainforest by day, insects and birds (estimate, D)
 wind = [0.5, 0]   # still air under the canopy (estimate D)
+light = "day"
 
 [gallery]
 limit_s = 900
