@@ -1040,7 +1040,7 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
 - **23:33, a duplicate of the coordinator's**: the measurement of N1's last state had
   started twice (the first start at 23:17 was running after all); the second copy was
   stopped before any run started.
-- **Started 23:36: K4** the map reader, now that R1 has landed: walls block by default
+- **Started 23:33: K4** the map reader, now that R1 has landed: walls block by default
   (a physical fact, not a scenario's switch; before and after on the eleven scenarios
   that leave it out); buildings with openings and loopholes, barricades of a material
   and thickness, water with depth and a bank, a trench's width and depth, fog and
