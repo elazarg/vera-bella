@@ -163,8 +163,9 @@ west ridge may be too many or too far forward; the start compresses the approach
 
 ### 6.1 First result (08e0ac3, seeds 1-8, nothing changed; kept whatever follows)
 
-`batch --runs 8 --limit 14400` (job 5086) and `validate --only goose-green-darwin-hill --runs 8`
-(job 5175: the means below). **Cost: 400-440 s of CPU per run** (204 men, 14,400 s simulated, 34
+`batch --runs 8 --limit 14400` (job 5086). The `validate` job for the band means (5175) waited
+37 minutes in the queue and was cancelled: the values below are the batch's medians (p10, p90),
+read against the bands; every miss is far outside the band at p10 and p90 alike except band 6. **Cost: 400-440 s of CPU per run** (204 men, 14,400 s simulated, 34
 simulated s per wall s on the remote pool; 300 s alone on one core): 8 seeds = 56 CPU-minutes.
 
 **Every run ends `DefenderHeld` at the time limit.** No run restarts the attack; none breaks.
@@ -172,16 +173,16 @@ simulated s per wall s on the remote pool; 300 s alone on one core): 8 seeds = 5
 | # | Band | Range | Model, 8 seeds | |
 |---|---|---|---|---|
 | 1 | position taken the same morning | 0.6-1.0 | 0.00 (0 of 8) | MISS |
-| 2 | A Coy does not break (`attacker_breaks`) | 0-0.2 | @B2@ (vacuous metric; by the outcome too: 0 of 8 broke) | ok |
+| 2 | A Coy does not break (`attacker_breaks`) | 0-0.2 | 0 (metric) (vacuous metric; by the outcome too: 0 of 8 broke) | ok |
 | 3 | time pinned before the restart (by hand) | 3,600-10,800 s | no restart in 14,400 s (seed 1: stalled from ~5 min) | MISS |
 | 4 | gap to the trenches while pinned (by hand) | 90-500 m | seed 1: 10-75 m to the gully-base trenches until ~63 min, then ~250-450 m to the line on the hill | ok (as read) |
 | 5 | restart to the white flags (by hand) | 300-1,800 s | no restart | not measured |
-| 6 | Argentine incapacitated | 25-60 | @B6@ (median 23, p10 16, p90 34) | @S6@ |
-| 7 | their killed+wounded share | 0.35-0.65 | @B7@ | @S7@ |
-| 8 | A Coy + Tac HQ incapacitated | 12-24 | @B8@ (median 46, p10 40, p90 52; 34 of them killed) | MISS |
-| 9 | share of A Coy + Tac HQ lost | 0.08-0.22 | @B9@ | MISS |
-| 10 | attacker / defender losses | 0.15-0.6 | @B10@ | MISS |
-| 11 | defenders surrendered | 30-74 | @B11@ (median 6, p90 11) | MISS |
+| 6 | Argentine incapacitated | 25-60 | ~23 (median 23, p10 16, p90 34) | MISS (low; p90 in) |
+| 7 | their killed+wounded share | 0.35-0.65 | ~0.23 (k+w median 21 of 92; p90 0.40) | MISS (low) |
+| 8 | A Coy + Tac HQ incapacitated | 12-24 | ~46 (median 46, p10 40, p90 52; 34 of them killed) | MISS |
+| 9 | share of A Coy + Tac HQ lost | 0.08-0.22 | ~0.42 (46 of 110) | MISS |
+| 10 | attacker / defender losses | 0.15-0.6 | ~2.0 (46 / 23) | MISS |
+| 11 | defenders surrendered | 30-74 | ~6 (median 6, p90 11) | MISS |
 | 12 | trenches taken in the first rush (by hand) | 4-9 | seed 1: ~4 of 7 by 63 min, not "in short order" | ok in count, not in time |
 | 13 | the 81 mm dry before the restart | 0.5-1.0 | not on the map (§4) | not testable |
 
@@ -229,8 +230,8 @@ The model stops the attack where and roughly when the record does, from direct f
 holds it there; it never restarts it, so the position is never taken, the stall has no end, and
 the British lose two to three times the record's men (mostly in the first half hour, in the open
 under fire from 300-550 m). Against the claim record (§5): the second branch came true (attempts
-cut short, the company holding the gully to the limit), for a reason not foreseen: the company
-plan is not taken over when the company commander falls; and the surrender rules reach men in
+cut short, the company holding the gully to the limit), for a reason not foreseen (traced in seed
+1 only): the company plan is not taken over when the company commander falls; and the surrender rules reach men in
 holes only at grenade range, one or two at a time.
 
 ## 7. What the data could not say: the missing general mechanisms, ranked
