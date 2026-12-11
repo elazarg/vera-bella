@@ -2,7 +2,7 @@
 """tools/dem-crop: cut a scenario elevation file (docs/11 §3.1, `[map] height_file`) from an SRTM tile.
 
     python3 -I tools/dem-crop [TILE.hgt[.gz] ...] [--fetch] --lat 33.155 --lon 35.795 --width-m 7000 --depth-m 7000 \\
-        [--spacing-m 30] [--rotation-deg 0] [--out data/eras/1973/terrain/x.toml] [--png relief.png] [--quiet]
+        [--frame X,Y=LAT,LON instead of --lat/--lon] [--spacing-m 30] [--rotation-deg 0] [--out data/eras/1973/terrain/x.toml] [--png relief.png] [--quiet]
 
 TILE: an SRTM .hgt or .hgt.gz tile, 1 arc-second (3601 x 3601) or 3 arc-seconds (1201 x 1201),
 big-endian int16 metres, named like N33E035 (its south-west corner; the name gives the place).
@@ -17,6 +17,12 @@ negative heights offshore: the tool warns). A tile the bucket lacks is an error 
 Each tile is ~5-25 MB gzipped; delete the ones you no longer need.
 Tiles are untrusted data: run this with `python3 -I`; a tile is checked for its exact size,
 written under a temporary name and renamed only once it decompresses to a whole tile.
+
+--frame X,Y=LAT,LON: cut an existing scenario's map: its point [X, Y] (a named point the sources
+place) is at LAT,LON and its +y points to true bearing --rotation-deg; the window is that map's
+[0, width] x [0, depth], so every coordinate of the scenario keeps its meaning (the centre is
+computed and written as `centre`). The `sun` key's north_deg (the map bearing of true north,
+360 - rotation) is printed and written in the header.
 
 The window is width (map x) by depth (map y) metres centred on (lat, lon). --rotation-deg is the
 bearing of map +y, degrees clockwise from true north (default 0: +y north, +x east). Samples are
@@ -122,13 +128,35 @@ def fetch_tile(name, tile_dir):
     return path
 
 
+def frame_centre(spec, w, d, rot):
+    """The (lat, lon) of map (w/2, d/2) when map (x, y) is at (lat, lon) and +y points to true
+    bearing rot: the inverse of main's geo(), radii taken at the centre (two passes)."""
+    m = re.fullmatch(r"\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*=\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*", spec)
+    if not m:
+        sys.exit(f"dem-crop: --frame {spec!r}: expected X,Y=LAT,LON")
+    x, y, lat, lon = (float(v) for v in m.groups())
+    th = math.radians(rot)
+    ct, st = math.cos(th), math.sin(th)
+    dx, dy = w / 2 - x, d / 2 - y
+    e, n = dx * ct + dy * st, -dx * st + dy * ct
+    clat = lat
+    for _ in range(3):
+        rm, rn = radii(clat)
+        clat = lat + math.degrees(n / rm)
+    rm, rn = radii(clat)
+    clon = lon + math.degrees(e / (rn * math.cos(math.radians(clat))))
+    return round(clat, 7), round(clon, 7)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("tiles", nargs="*", metavar="TILE", help="SRTM .hgt(.gz) tile(s) covering the window (or --fetch)")
     ap.add_argument("--fetch", action="store_true", help="download the 1 arc-second tiles the window needs (AWS terrain tiles)")
     ap.add_argument("--tile-dir", default=os.path.expanduser("~/.cache/rb-dem/tiles"), help="where --fetch keeps tiles")
-    ap.add_argument("--lat", type=float, required=True, help="centre latitude, degrees")
-    ap.add_argument("--lon", type=float, required=True, help="centre longitude, degrees")
+    ap.add_argument("--lat", type=float, help="centre latitude, degrees (or --frame)")
+    ap.add_argument("--lon", type=float, help="centre longitude, degrees (or --frame)")
+    ap.add_argument("--frame", help="X,Y=LAT,LON: an old map's point [X, Y] is at LAT,LON (with --rotation-deg the true "
+                                    "bearing of that map's +y): the window is that map's [0, W] x [0, D], centre computed")
     ap.add_argument("--width-m", type=float, required=True, help="map x extent (east at rotation 0), m")
     ap.add_argument("--depth-m", type=float, required=True, help="map y extent (north at rotation 0), m")
     ap.add_argument("--spacing-m", type=float, default=30.0)
@@ -139,6 +167,15 @@ def main():
     a = ap.parse_args()
     if a.spacing_m <= 0 or a.width_m <= 0 or a.depth_m <= 0:
         sys.exit("dem-crop: sizes and spacing must be > 0")
+    if a.frame:
+        if a.lat is not None or a.lon is not None:
+            sys.exit("dem-crop: --frame computes the centre: give it or --lat/--lon, not both")
+        a.lat, a.lon = frame_centre(a.frame, a.width_m, a.depth_m, a.rotation_deg)
+        print(f"frame {a.frame}, +y at true bearing {a.rotation_deg:g}: window centre {a.lat:.6f}, {a.lon:.6f}")
+    elif a.lat is None or a.lon is None:
+        sys.exit("dem-crop: give --lat and --lon (the window's centre), or --frame X,Y=LAT,LON")
+    north = (-a.rotation_deg) % 360
+    print(f"sun: north_deg = {north:g} (the map bearing of true north, for the scenario's `sun`)")
 
     rm, rn = radii(a.lat)
     rp = rn * math.cos(math.radians(a.lat))
@@ -233,6 +270,9 @@ def main():
             f.write(f"# Source: SRTM {arc} arc-second tile(s) {tile} (NASA/USGS, public domain; via the AWS terrain tiles,\n")
             f.write(f"#   Mapzen's merged set: SRTM 1 arc-second over most land, USGS NED in the US),\n")
             f.write(f"#   ~5-10 m vertical error (90%), surface heights (trees, roofs), EGM96 geoid.\n")
+            if a.frame:
+                f.write(f"# Frame: map [{a.frame.split('=')[0].strip()}] is at {a.frame.split('=')[1].strip()} (dem-crop --frame); +y at true bearing {a.rotation_deg:g}.\n")
+            f.write(f"# Sun: north_deg = {north:g} (the map bearing of true north).\n")
             f.write(f"# Crop: python3 -I tools/dem-crop --fetch --lat {a.lat} --lon {a.lon} --width-m {a.width_m:g} --depth-m {a.depth_m:g} --spacing-m {a.spacing_m:g} --rotation-deg {a.rotation_deg:g}\n")
             f.write(f"# Map [0, 0] (SW corner) = ({sw[0]:.5f} N, {sw[1]:.5f} E); far corner = ({ne[0]:.5f} N, {ne[1]:.5f} E).\n")
             f.write(f"# Projection: equirectangular tangent plane about the centre (WGS84 radii there), error <= {err_m:.1f} m.\n")

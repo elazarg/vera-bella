@@ -5,6 +5,8 @@
     python3 -I tools/site TERRAIN.toml sees X,Y --toward BEARING [--fan 60] [--from 200] [--to 3000] [--eye 2.5] [--target 1.5] [--png P]
     python3 -I tools/site TERRAIN.toml crest X0,Y0 X1,Y1 --toward BEARING [--every 100] [--band 300] [--keep 0.85] [--at X,Y ...] [--png P]
     python3 -I tools/site TERRAIN.toml dead-ground X,Y --facing BEARING [--max 450] [--target 3.0] [--png P]
+    python3 -I tools/site locate NAME [--osm EXTRACT.osm ...] [--terrain T.toml] [--near LAT,LON --within KM] [--save X.osm]
+    python3 -I tools/site locate LAT,LON --terrain T.toml        (or X,Y --map: the other way)
     python3 -I tools/site carry OLD.toml NEW.toml --from-frame X0,Y0,X1,Y1 --to-frame X0,Y0,X1,Y1 [--mirror] [--facings-to-degrees]
 
 Coordinates are map metres (x east, y north of the map: +y is map north, which is true north
@@ -37,6 +39,16 @@ Subcommands:
                tank doctrine's `dead_ground_back` (crates/doctrine/src/tank.rs): keep the two
                consistent; rb samples sight on the scenario's finer map grid, so a few metres'
                difference is expected.
+  locate       named places: every OSM element whose name (name, name:xx, old_name, alt_name,
+               official_name, historic:name, memorial:name, inscription; accents and case
+               ignored) holds the words of NAME, from saved extracts (--osm, e.g. osm-crop --save),
+               else the OSM API's /map for a box of +-within km round --near or the terrain's
+               centre (at most 3 km; --save keeps it), else Nominatim (one request, after a 1 s
+               pause: its usage policy). Prints lat, lon, the distance from --near and, with
+               --terrain, map x, y in dem-crop's frame (the file's `centre`, `rotation_deg` and its
+               `# Crop:` line's size). Pieces of one thing (a street in many ways) within 1.5 km
+               are merged (their centre, "+N"); ways and relations are the centre of their nodes.
+               Places rank before memorials, then water and nature, then roads.
   carry        rewrite a scenario's coordinates from one frame into another by one rigid map:
                the segment --from-frame (old map) lands on the direction of --to-frame (new
                map), first point on first point, lengths kept (a length mismatch is reported).
@@ -56,6 +68,7 @@ import re
 import struct
 import sys
 import tomllib
+import unicodedata
 import zlib
 
 
@@ -711,12 +724,308 @@ def cmd_carry(a):
 
 
 # ---------------------------------------------------------------------------------------------
+# the geographic frame of an elevation file, and locate
+
+A_WGS, F_WGS = 6378137.0, 1 / 298.257223563
+E2_WGS = F_WGS * (2 - F_WGS)
+
+
+def radii(lat):
+    s = math.sin(math.radians(lat))
+    w = 1 - E2_WGS * s * s
+    return A_WGS * (1 - E2_WGS) / w ** 1.5, A_WGS / math.sqrt(w)  # meridional, prime vertical
+
+
+class GeoFrame:
+    """tools/dem-crop's projection: an equirectangular tangent plane about the window's centre
+    (lat, lon), which is map (w/2, d/2); map +y at true bearing `rot`."""
+
+    def __init__(self, lat, lon, w, d, rot):
+        self.lat, self.lon, self.w, self.d, self.rot = lat, lon, w, d, rot
+        rm, rn = radii(lat)
+        self.rm, self.rp = rm, rn * math.cos(math.radians(lat))
+        th = math.radians(rot)
+        self.ct, self.st = math.cos(th), math.sin(th)
+
+    def geo(self, x, y):
+        dx, dy = x - self.w / 2, y - self.d / 2
+        e, n = dx * self.ct + dy * self.st, -dx * self.st + dy * self.ct
+        return self.lat + math.degrees(n / self.rm), self.lon + math.degrees(e / self.rp)
+
+    def xy(self, lat, lon):
+        n, e = math.radians(lat - self.lat) * self.rm, math.radians(lon - self.lon) * self.rp
+        return self.w / 2 + e * self.ct - n * self.st, self.d / 2 + e * self.st + n * self.ct
+
+
+def terrain_frame(path):
+    """The GeoFrame of an elevation file tools/dem-crop wrote: `centre`, `rotation_deg`, and the
+    window's size from its `# Crop:` line (--width-m, --depth-m); else (n - 1) * cell_m."""
+    try:
+        text = open(path, encoding="utf-8").read()
+        d = tomllib.loads(text)
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        sys.exit(f"site: {path}: {e}")
+    if "centre" not in d:
+        sys.exit(f"site: {path}: no `centre` (not cut by tools/dem-crop): its place on the earth is unknown")
+    w = re.search(r"(?m)^#.*--width-m\s+(" + NUM + r")", text)
+    dd = re.search(r"(?m)^#.*--depth-m\s+(" + NUM + r")", text)
+    W = float(w.group(1)) if w else (int(d["nx"]) - 1) * float(d["cell_m"])
+    D = float(dd.group(1)) if dd else (int(d["ny"]) - 1) * float(d["cell_m"])
+    return GeoFrame(float(d["centre"][0]), float(d["centre"][1]), W, D, float(d.get("rotation_deg", 0.0)))
+
+
+NAME_KEYS = ("name", "old_name", "alt_name", "official_name", "loc_name", "short_name", "historic:name", "memorial:name", "inscription")
+KIND_KEYS = ("place", "historic", "memorial", "military", "amenity", "tourism", "building", "highway", "railway",
+             "natural", "waterway", "landuse", "man_made", "barrier", "leisure", "boundary")
+UA_LOCATE = "rb-site-locate/1 (terrain tool)"
+
+
+def fold(s):
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(c for c in s if not unicodedata.combining(c)).lower().replace("ß", "ss")
+    return " ".join(re.sub(r"[^\w]+", " ", s).split())
+
+
+def name_score(q, n):
+    """3 exact, 2 every query word a whole word of the name, 1 a substring; 0 no match."""
+    if not n:
+        return 0
+    if n == q:
+        return 3
+    words = n.split()
+    if all(w in words for w in q.split()):
+        return 2
+    if q in n or all(w in n for w in q.split()):
+        return 1
+    return 0
+
+
+def osm_named(body):
+    """Named elements of an OSM XML document: (kind, id, tags, lat, lon, extent_m)."""
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.fromstring(body)
+    except ET.ParseError as e:
+        sys.exit(f"site: not OSM XML ({e})")
+    nodes, ways, out = {}, {}, []
+    for el in root:
+        if el.tag == "node":
+            try:
+                nodes[el.get("id")] = (float(el.get("lat")), float(el.get("lon")))
+            except (TypeError, ValueError):
+                continue
+    def named(tags):
+        return any(k in NAME_KEYS or k.startswith("name:") or k.startswith("old_name") for k in tags)
+    def centroid(pts):
+        if not pts:
+            return None
+        la, lo = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+        rm, rn = radii(la)
+        ext = max(math.hypot(math.radians(p[0] - la) * rm, math.radians(p[1] - lo) * rn * math.cos(math.radians(la))) for p in pts)
+        return la, lo, ext
+    for el in root:
+        tags = {t.get("k"): t.get("v") or "" for t in el.findall("tag")}
+        if el.tag == "way":
+            ways[el.get("id")] = [nodes[nd.get("ref")] for nd in el.findall("nd") if nd.get("ref") in nodes]
+        if not named(tags):
+            continue
+        if el.tag == "node" and el.get("id") in nodes:
+            la, lo = nodes[el.get("id")]
+            out.append(("node", el.get("id"), tags, la, lo, 0.0))
+        elif el.tag == "way":
+            c = centroid(ways[el.get("id")])
+            if c:
+                out.append(("way", el.get("id"), tags, *c))
+        elif el.tag == "relation":
+            pts = []
+            for m in el.findall("member"):
+                if m.get("type") == "node" and m.get("ref") in nodes:
+                    pts.append(nodes[m.get("ref")])
+                elif m.get("type") == "way":
+                    pts += ways.get(m.get("ref"), [])
+            c = centroid(pts)
+            if c:
+                out.append(("relation", el.get("id"), tags, *c))
+    return out
+
+
+def http_get(url, limit=64 << 20):
+    import urllib.request, urllib.error
+    req = urllib.request.Request(url, headers={"User-Agent": UA_LOCATE})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            body = r.read(limit + 1)
+    except urllib.error.HTTPError as e:
+        sys.exit(f"site: {url.split('?')[0]}: HTTP {e.code}")
+    except (urllib.error.URLError, OSError) as e:
+        sys.exit(f"site: {url.split('?')[0]}: {e}")
+    if len(body) > limit:
+        sys.exit(f"site: {url.split('?')[0]}: answer over {limit >> 20} MB")
+    return body
+
+
+def nominatim(q, near, within_km, limit):
+    """Nominatim search (the public server allows one request a second: this sleeps 1 s first)."""
+    import json, time, urllib.parse
+    p = {"q": q, "format": "jsonv2", "limit": str(limit), "namedetails": "1"}
+    if near:
+        dl = within_km / 111.0
+        dlo = within_km / (111.0 * max(0.1, math.cos(math.radians(near[0]))))
+        p["viewbox"] = f"{near[1] - dlo:.5f},{near[0] + dl:.5f},{near[1] + dlo:.5f},{near[0] - dl:.5f}"
+        p["bounded"] = "1"
+    time.sleep(1.0)
+    body = http_get("https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(p), 4 << 20)
+    try:
+        res = json.loads(body)
+    except ValueError:
+        sys.exit("site: Nominatim's answer is not JSON")
+    out = []
+    for r in res if isinstance(res, list) else []:
+        try:
+            tags = {k: str(v) for k, v in (r.get("namedetails") or {}).items()}
+            tags.setdefault("name", str(r.get("name") or r.get("display_name", "").split(",")[0]))
+            tags[str(r.get("category", "?"))] = str(r.get("type", "?"))
+            tags["display_name"] = str(r.get("display_name", ""))
+            out.append((str(r.get("osm_type", "?")), str(r.get("osm_id", "?")), tags, float(r["lat"]), float(r["lon"]), 0.0))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+    return out
+
+
+def latlon(s):
+    try:
+        la, lo = (float(v) for v in s.split(","))
+        return la, lo
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{s!r}: expected LAT,LON (degrees, north and east positive)")
+
+
+def cmd_locate(a):
+    fr = terrain_frame(a.terrain) if a.terrain else None
+    m = re.fullmatch(r"\s*(" + NUM + r")\s*,\s*(" + NUM + r")\s*", a.name)
+    if m:  # a place given as lat,lon (or x,y with --map): just convert
+        if not fr:
+            sys.exit("site locate: converting coordinates needs --terrain")
+        u, v = float(m.group(1)), float(m.group(2))
+        if a.map:
+            la, lo = fr.geo(u, v)
+            print(f"map [{u:g}, {v:g}] = {la:.6f}, {lo:.6f}")
+        else:
+            x, y = fr.xy(u, v)
+            on = "on" if 0 <= x <= fr.w and 0 <= y <= fr.d else "OFF"
+            print(f"{u:.6f}, {v:.6f} = map [{x:.0f}, {y:.0f}] ({on} the {fr.w:g} x {fr.d:g} m window)")
+        return
+    near = a.near or ((fr.lat, fr.lon) if fr else None)
+    within = a.within if a.within else ((math.hypot(fr.w, fr.d) / 2000 + 1.0) if fr else 5.0)
+    q = fold(a.name)
+    if not q:
+        sys.exit("site locate: an empty name")
+    cands, srcs = [], []
+    for path in a.osm or []:
+        try:
+            body = open(path, "rb").read()
+        except OSError as e:
+            sys.exit(f"site: {e}")
+        cands += [c + (os.path.basename(path),) for c in osm_named(body)]
+        srcs.append(path)
+
+    def matches(cs):
+        hits = []
+        for c in cs:
+            kind, oid, tags, la, lo, ext, src = c
+            best, which = 0, ""
+            for k, v in tags.items():
+                if k in NAME_KEYS or k.startswith("name:") or k.startswith("old_name"):
+                    s = name_score(q, fold(v))
+                    if s > best:
+                        best, which = s, f"{k}={v}" if k != "name" else v
+            if not best:
+                continue
+            dist = None
+            if near:
+                rm, rn = radii(near[0])
+                dist = math.hypot(math.radians(la - near[0]) * rm, math.radians(lo - near[1]) * rn * math.cos(math.radians(near[0]))) / 1000
+                if dist > within:
+                    continue
+            hits.append((best, dist, kind, oid, tags, la, lo, ext, src, which))
+        # pieces of one thing (a street in five ways): same name and kind, merged
+        groups = {}
+        for h in hits:
+            what = next((k for k in KIND_KEYS if k in h[4]), "")
+            h[4]["_k"] = f"{what}={h[4].get(what, '')}"
+            groups.setdefault((h[9], what, h[4].get(what, "")), []).append(h)
+        def km(p, q):
+            rm, rn = radii(p[5])
+            return math.hypot(math.radians(q[5] - p[5]) * rm, math.radians(q[6] - p[6]) * rn * math.cos(math.radians(p[5]))) / 1000
+        clusters = []
+        for g in groups.values():  # pieces within 1.5 km of a piece already in the cluster
+            for h in g:
+                for c in clusters:
+                    if c[0][9] == h[9] and c[0][4].get("_k") == h[4].get("_k") and any(km(h, o) < 1.5 for o in c):
+                        c.append(h)
+                        break
+                else:
+                    clusters.append([h])
+        merged = []
+        for g in clusters:
+            if len(g) == 1:
+                merged.append(g[0])
+                continue
+            la, lo = sum(h[5] for h in g) / len(g), sum(h[6] for h in g) / len(g)
+            rm, rn = radii(la)
+            ext = max(math.hypot(math.radians(h[5] - la) * rm, math.radians(h[6] - lo) * rn * math.cos(math.radians(la))) + h[7] for h in g)
+            b = min(g, key=lambda h: h[1] if h[1] is not None else 0)
+            merged.append((b[0], b[1], b[2], f"{b[3]} +{len(g) - 1}", b[4], la, lo, ext, b[8], b[9]))
+        rank = {"place": 0, "historic": 1, "memorial": 1, "military": 1, "natural": 2, "waterway": 2, "tourism": 2, "highway": 5}
+        merged.sort(key=lambda h: (-h[0], min((rank.get(k, 3) for k in KIND_KEYS if k in h[4]), default=4), h[1] if h[1] is not None else 0))
+        return merged
+
+    hits = matches(cands)
+    if not hits and a.source in ("auto", "osm-api") and near and within <= 3.0:
+        import urllib.parse
+        dl = within / 111.0
+        dlo = within / (111.0 * max(0.1, math.cos(math.radians(near[0]))))
+        bbox = f"{near[1] - dlo:.6f},{near[0] - dl:.6f},{near[1] + dlo:.6f},{near[0] + dl:.6f}"
+        print(f"({'nothing in ' + ', '.join(srcs) if srcs else 'no --osm extract'}: asking the OSM API for the {2 * within:.1f} km box)")
+        body = http_get("https://api.openstreetmap.org/api/0.6/map?bbox=" + bbox)
+        if a.save:
+            with open(a.save, "wb") as f:
+                f.write(body)
+            print(f"(saved the extract to {a.save}: give it as --osm next time)")
+        hits = matches([c + ("OSM API",) for c in osm_named(body)])
+    if not hits and a.source in ("auto", "nominatim"):
+        print(f"(asking Nominatim{f' within {within:g} km of {near[0]:.4f}, {near[1]:.4f}' if near else ''})")
+        hits = matches([c + ("Nominatim",) for c in nominatim(a.name, near, within, a.limit)])
+    if not hits:
+        print(f"no place named like {a.name!r}" + (f" within {within:g} km of {near[0]:.4f}, {near[1]:.4f}" if near else ""))
+        sys.exit(1)
+    print(f"{'match':<6}{'name':<34}{'what':<30}{'osm':<22}{'lat':>10} {'lon':>10}" + (f" {'km':>5}" if near else "")
+          + (f" {'map x':>7} {'map y':>7}" if fr else "") + "  source")
+    for best, dist, kind, oid, tags, la, lo, ext, src, which in hits[:a.limit]:
+        what = next((f"{k}={tags[k]}" for k in KIND_KEYS if k in tags), "")
+        if ext > 30:
+            what += f" ~{ext:.0f} m"
+        row = f"{['', 'part', 'words', 'exact'][best]:<6}{which[:33]:<34}{what[:29]:<30}{kind[0] + oid:<22}{la:10.6f} {lo:10.6f}"
+        if near:
+            row += f" {dist:5.2f}"
+        if fr:
+            x, y = fr.xy(la, lo)
+            row += f" {x:7.0f} {y:7.0f}" + ("" if 0 <= x <= fr.w and 0 <= y <= fr.d else " (off map)")
+        print(row + f"  {src}")
+        if "display_name" in tags:
+            print(f"      {tags['display_name'][:110]}")
+    if len(hits) > a.limit:
+        print(f"... {len(hits) - a.limit} more (--limit)")
+    print("ways and relations: the centre of their nodes (~ their size). Data (c) OpenStreetMap contributors, ODbL 1.0.")
+
+
+# ---------------------------------------------------------------------------------------------
 
 
 def main():
     ap = argparse.ArgumentParser(prog="site", description=__doc__.split("\n")[0], epilog=__doc__.split("\n", 2)[2],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("terrain", help="elevation TOML (docs/11 §3.1), or `carry` for the carry subcommand")
+    ap.add_argument("terrain", help="elevation TOML (docs/11 §3.1), or `carry` / `locate` (no terrain first)")
     ap.add_argument("rest", nargs=argparse.REMAINDER)
     a0 = ap.parse_args()
     if a0.terrain == "carry":
@@ -728,6 +1037,20 @@ def main():
         sp.add_argument("--mirror", action="store_true", help="flip the side to the left of the frame's segment")
         sp.add_argument("--facings-to-degrees", action="store_true", help="replace compass-named facings by degrees")
         cmd_carry(sp.parse_args(a0.rest))
+        return
+    if a0.terrain == "locate":
+        sp = argparse.ArgumentParser(prog="site locate")
+        sp.add_argument("name", help="a place name (any language's name tag, old_name too; accents and case ignored), or LAT,LON to convert")
+        sp.add_argument("--osm", action="append", help="saved OSM XML extract(s) to search (osm-crop --save); repeatable")
+        sp.add_argument("--terrain", help="elevation TOML cut by dem-crop: print map x, y (and search near its centre)")
+        sp.add_argument("--near", type=latlon, help="LAT,LON: keep places within --within km of it")
+        sp.add_argument("--within", type=float, help="km (default: the terrain's half-diagonal + 1 km, else 5 km)")
+        sp.add_argument("--source", choices=("auto", "extract", "osm-api", "nominatim"), default="auto",
+                        help="auto: the extracts, then the OSM API (a box of +-within km, at most 3), then Nominatim")
+        sp.add_argument("--save", help="keep the OSM API's extract here")
+        sp.add_argument("--map", action="store_true", help="NAME is a map X,Y: print its LAT,LON")
+        sp.add_argument("--limit", type=int, default=12)
+        cmd_locate(sp.parse_args(a0.rest))
         return
     if not a0.rest:
         ap.error("name a subcommand: profile, sees, crest, dead-ground (or: site carry ...)")
