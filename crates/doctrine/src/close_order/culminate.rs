@@ -8,7 +8,7 @@
 //! Read from `[doctrine.<id>.close_order.culminate]`; no table: none of this runs (today's
 //! behaviour bit for bit). Every input is the officer's belief (P3): the friends he believes
 //! down, the men he sees cowering or fleeing this step (their display), the men of his company
-//! he believes more than `hang_m` behind their places while the body is on the march, the
+//! he believes `hang_m` further behind their places than the rest of the company while the body is on the march, the
 //! enemy he believes in front. Only a body whose order is `Assault` (an attack) is judged.
 use super::{Formed, Frame, Mode};
 use rb_core::belief::FriendStatus;
@@ -25,7 +25,8 @@ pub struct Rules {
     pub halt_share: f64,
     /// ... at which the body falls back in order (recoils).
     pub recoil_share: f64,
-    /// A man of the ranks this far behind his place while the body marches is hanging back, m.
+    /// A man of the ranks this far further behind his place than the middle of his company is
+    /// hanging back, m.
     pub hang_m: f64,
     /// Ground given in a recoil, m.
     pub recoil_m: f64,
@@ -261,14 +262,25 @@ impl Formed {
         let ranks_now = matches!(self.mode, Mode::Ranks);
         let s = fr.goal.map_or(fr.s, |g| fr.s.min(g));
         let shown = |who| obs.percepts.iter().find_map(|x| match x { Percept::SawFriend { who: w, cues, .. } if *w == who => Some(cues.display), _ => None });
-        let (mut up, mut bad) = (0u32, 0u32);
+        // Each man's lag behind his place, and the company's middle lag: a man hangs back when he
+        // is `hang_m` behind the rest, not behind the drill's pace (on mud, a slope or broken
+        // ground the whole body lags its frame alike: that is the going, not the men; E10's
+        // Agincourt, docs/46).
+        let mut men: Vec<(rb_core::PersonId, f64)> = Vec::new();
         for (i, (who, role)) in obs.billet.member_roles.iter().enumerate() {
             if *role != Billet::Rifleman || *who == obs.me.id { continue }
             let Some(f) = obs.belief.friends.iter().find(|f| f.who == *who && t - f.at <= FRESH_S) else { continue };
             if matches!(f.status, FriendStatus::Down | FriendStatus::Wounded) { continue }
-            up += 1;
             let slot = fr.anchor0 + fwd * s + places[i].rotate(fr.facing);
-            let hangs = ranks_now && (slot - f.pos).dot(fwd) > r.hang_m;
+            men.push((*who, (slot - f.pos).dot(fwd)));
+        }
+        let mut lags: Vec<f64> = men.iter().map(|m| m.1).collect();
+        lags.sort_by(|a, b| a.total_cmp(b));
+        let mid = lags.get(lags.len() / 2).copied().unwrap_or(0.0);
+        let (mut up, mut bad) = (0u32, 0u32);
+        for (who, lag) in &men {
+            up += 1;
+            let hangs = ranks_now && lag - mid > r.hang_m;
             if hangs || shown(*who).is_some_and(|d| matches!(d, Display::Cowering | Display::Fleeing)) { bad += 1; }
         }
         if up < 3 { return false }

@@ -343,3 +343,27 @@ against those he sees, and his neighbouring positions have given up or gone, he 
 the group with him (one decision, his word, the men who hear it follow unless they can run).
 That is a rule of rb-doctrine `squad` / `individual` (I3's files) with the surrender itself in
 the kernel; the inputs exist in every man's belief. Not built here.
+
+## 9. Agincourt (E10, docs/46): a fault fixed, and the contact rules' gaps
+
+**(1) Fixed: the recoil on mud with nobody hit.** The hang test measured each man against the
+frame's drill pace; on mud (0.65 of his pace) every man fell more than `hang_m` behind and the
+officers read it as hanging back. Now a man hangs back when he is `hang_m` further behind his
+place than the middle (median) of his company's men up: the going slows them all alike, the
+faltering man falls behind the rest. The same holds for Little Round Top's slope and Hougoumont's
+orchard (whatever lag they had from the ground no longer counts). The other half of E10's fix (a
+formed body's march pace set by the going under its slowest file) is left designed: rb-doctrine
+`close_order` frame speed times the kernel's slope and surface factor at the front rank, the
+`frame_slope` switch (docs/29 §9.6, C12) generalised from slope to surface.
+
+**(2) Depth wins as pure gain.** Left designed for the next close-order agent, in E10's order
+(docs/46 §5); none is taken in my remaining time:
+1. fallen men take up ground (heaps underfoot; a man stepping over one slows and may fall);
+2. a push passes between bodies in contact (the rear ranks' weight carried through the ranks,
+   BODY_SPACE's `pressed` chain already knows who presses whom), with harm from being pressed
+   (a man pressed front and back cannot lift his arms: his strike and his handling capped);
+3. armour's own weight as a cost on a man's energy (Askew: more than twice the energy);
+4. fear only of missiles a man is not proof against (the contact and fire fear reading his
+   protection).
+With 2, sixteen ranks stop being free: the front ranks are crushed between the press and the
+enemy, which is the record at Agincourt.
