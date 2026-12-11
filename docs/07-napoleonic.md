@@ -970,3 +970,72 @@ Nassauers a few metres inside it (sight through the wood and its smoke, 4aa96e7)
 go in against a garrison nobody has shaken. That is the open gap; the commit is not tuned to hide
 it. The wall file's French losses halve because trunks of the orchard and wood now stop the
 overs that carried through to the supports.
+
+### 11.9 The attack sequence: screen, commit, rally, the next line (December 2026)
+
+**Why the columns stood at y ≈ 185** (seed 1 at 4a02221, replay at 1 Hz). Two faults, neither
+tactical:
+
+- *The commit was never heard as a commit.* The French doctrine inherits the British tables key
+  by key (`parent = "british"`), so it carries the British square drill of cavalry.toml, whose
+  word `line` is code 11, the French skirmish `commit`. Every man who heard "commit" took it as
+  "form line" (`square_word` runs first) and stayed down in loose order. Only the commanding
+  officer, who acts on his own decision directly, went forward; his charge step (`charge`, 28 s
+  later) reached companies whose frames were halted, which is a *charge from the halt*: forward
+  `pursue_m` (40 m) at the charge step, then `halt`. That is the ~30 m step to y ≈ 185 and the
+  stand for the rest of the run. Fix: the French skirmish words renumbered (`close` 13, `commit`
+  14, `rally` 15), and `CloseOrder::from_table` now refuses a doctrine whose words (its own,
+  skirmish and square, inherited or not) share a code.
+- *The screen hardly fired* (369 rounds against 4,379). The chain saw and marked the Nassauers
+  (contacts with side, 77-100 m, within the musket's 100 m): it was its posture. A man in loose
+  order with no wall or hedge at hand wants to lie flat, and kneels to fire; the posture was
+  chosen every step, also while he was busy changing it, so a man who began to kneel was told to
+  lie down again before he was up, and never presented. A man now changes posture only when free
+  (`Formed::loose`). In seed 1 the screen fires 1,153 rounds in the first five minutes (0 before).
+  Also: fire heard in front whose side he cannot tell (a volley's smoke in a wood) is taken as the
+  enemy's when no friend he knows of stands between (`friend_between`; `HEARD_MARK_S` 10 s).
+
+**The sequence** (rb-doctrine `close_order::skirmish`; data `[doctrine.french.close_order.skirmish]`
+`clear_s`, `flank_m`, word `rally`; all grade D, in the pack with sources):
+
+1. *Screen ahead, supports behind* (§11.8, unchanged): the chain `screen_m` ahead, halting and
+   firing from cover on contact; the supports halt when fire is heard in front.
+2. *Commit* when the screen is held up (`commit_s` of fire without a lull, as before) or has won
+   its fight: the commanding officer has seen at least five of the enemy in front (within
+   `fire_m + screen_m`) fall, and at least `waver_frac` of those he believes there.
+3. *Through the screen*: on `commit` each skirmisher in the way of the columns (his place within
+   `flank_m` of the lateral span of the friends of his battalion he believes behind him) goes to
+   `flank_m` beyond its nearer edge and fires from there; the columns go on and take the charge
+   step within `charge_pace_m` (the pas de charge with the bayonet, §11.8).
+4. *A position carried*: when the commanding officer has seen or heard no enemy in front within
+   `fire_m + screen_m` for `clear_s`, and no round has come near him, he gives `rally`: the
+   companies halt and fall in, supports again; the chain goes back to its places and out again,
+   at the quick step, until its captain judges it `screen_m` ahead of the head of the columns
+   (the farthest forward of the men of his battalion he has seen in the last minute). Then the
+   cycle repeats against the next line of the order (the wood's north hedge, the wall).
+5. *A position that cannot be carried*: an officer of a committed company whose nearest enemy in
+   front (within `fire_m`) stands behind a wall no man can climb (`barred`, `Wall::climb_s`),
+   with a wall, hedge or bank within `cover_m` of his head, gives `cover`: his men go to it and
+   fire (Siborne's "popping fire" from the hedge). No escalade rule is written: the wall is
+   simply not climbable.
+
+Maida and Quatre Bras have no light company in their formed bodies (no screen, supports, commit or
+rally) and no man in loose order; the posture change touches loose order only. Checked below.
+
+**Seed 1 after** (HEAD 3656eae, 1 Hz replay; company centroids, y north, the wood's south edge at
+y = 300, its north hedge at 614, the garden wall at 640):
+
+- 0:00-2:30 both screens halt where dressed, ~77 m from the Nassauers, and fire from the open
+  (1,014 rounds, 234 hits in 150 s; the Nassauers 621 rounds); the Nassau centre and east
+  companies break at about 2 min and run back through the wood (the west company, which no
+  column faces, holds the whole run).
+- 1st battalion: its commanding officer is hit at 0:04 and his adjudant-major at 2:52; nobody
+  gives the commit, its supports hold at y ≈ 150 for 30 minutes and its screen fires on the
+  Nassau west company (a headless battalion: open issue).
+- 2nd battalion: commit at 3:03 (the screen held up); the columns enter the wood (y 247 at 5:00,
+  366 at 7:30, 481 at 10:00), the screen ahead of them to the north edge; nothing seen or heard
+  in front for 30 s at 11:30: rally at y ≈ 560, the chain out to the hedge; the supports go on at
+  13:48, halt at 13:55 (the chain's fight with the garden heard in front), go down under the
+  overs at 14:34, form and go down again; second commit at 16:55; the columns go in at the pas de charge to the hedge and the foot of the
+  wall (y 610-640 by 20:00), are stopped there (no escalade, the wall not climbable) and fire
+  from the hedge until the end (the Coldstream company loses ~10 men, the garden is not entered).
