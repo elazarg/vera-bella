@@ -110,6 +110,11 @@ pub(super) fn assess_foes(w: &World, id: PersonId, pl: &Platform, ty: &PlatformT
         // The target as the crew know it: the recognised type's height and its narrower
         // face (a tank head on), else a mid-sized tank's (grade D).
         let (th, tw) = fty.map_or((2.3, 3.3), |ft| (ft.hull.height_m + ft.turret.as_ref().map_or(0.0, |t| t.height_m), ft.hull.width_m.min(ft.hull.length_m)));
+        let th_full = th;
+        // ... or the part of it he sees over the ground or the berm in front of it (hull down).
+        let g0 = w.ground_at(pl.pos);
+        let gm = ap_mounts(cat, ty).next().map(|(m, _)| { let x = pl.to_world(ty, m.part, m.at); V3::new(x.x, x.y, x.z + g0) });
+        let (th, tw) = match (gm, v.visible) { (Some(mz), true) => { let e = exposed(w, mz, v.pos, fty); if e.0 { (e.1, e.2) } else { (th, tw) } } _ => (th, tw) };
         // He judges at the range he estimates, with his own eye's bias: one draw per crewman
         // for the run, off by his own range error (`Gunnery::range_err`, as the laying's: his
         // training; docs/24 §6), while the chance he judges is the drill book's (`first_round_ph`),
@@ -117,11 +122,29 @@ pub(super) fn assess_foes(w: &World, id: PersonId, pl: &Platform, ty: &PlatformT
         // crew open on whichever of sixty tanks it most underestimated.)
         let est = r * bias;
         // A target the gun cannot be laid on from here (its vertical limits) is judged no chance.
-        let g0 = w.ground_at(pl.pos);
-        let tgt = v.pos.with_z(w.ground_at(v.pos) + 0.5 * th);
+        let tgt = v.pos.with_z(w.ground_at(v.pos) + 0.5 * th_full);
         let ph = ap_mounts(cat, ty).map(|(m, rd)| if within_elev(w, ty, m, pl.pos, { let x = pl.to_world(ty, m.part, m.at); V3::new(x.x, x.y, x.z + g0) }, tgt) { first_round_ph(ty, m, rd, est, th, tw) } else { 0.0 }).fold(None, |a: Option<f64>, p| Some(a.map_or(p, |x| x.max(p)))).unwrap_or(1.0);
         rb_core::control::FoeAssessment { key: v.key, range_m: r, we_beat_front: bf, we_beat_side: bs, it_beats_our_front: ib, p_hit: ph }
     }).collect()
+}
+
+/// What of a vehicle at `at` shows over the ground and walls in front of it, seen from `eye`
+/// (docs/24 §8): (hull hidden, the height and width shown, m, the height of the middle of what
+/// shows above the ground there, m). A tank hull down shows its turret, or its turret and the top
+/// of its hull; the gunner judges his chance on that, and lays on the centre of what he sees
+/// ("aim at the centre of the visible mass": the rule of every gunnery manual, e.g. FM 17-12,
+/// Tank Gunnery, 1977, ch. 7; grade C for the practice). A vehicle whose hull middle is in view
+/// is laid on as before (the full silhouette, 1.2 m up). Type unknown: a mid-sized tank's
+/// figures (D).
+pub fn exposed(w: &World, eye: V3, at: V2, ty: Option<&PlatformType>) -> (bool, f64, f64, f64) {
+    let (cl, hh, tuh, hw, tuw) = ty.map_or((0.45, 1.5, 0.8, 3.3, 2.3), |t| (t.hull.clearance_m, t.hull.height_m, t.turret.as_ref().map_or(0.0, |u| u.height_m), t.hull.width_m.min(t.hull.length_m), t.turret.as_ref().map_or(t.hull.width_m, |u| u.width_m)));
+    let g = w.ground_at(at);
+    let full = (false, hh + tuh, hw, 1.2);
+    if !w.terrain.sight(eye, at.with_z(g + cl + 0.5 * hh)).blocked { return full }
+    let top = cl + hh + tuh;
+    if tuh > 0.1 && w.terrain.sight(eye, at.with_z(g + cl + hh - 0.1)).blocked { return (true, tuh, tuw, top - 0.5 * tuh) }
+    let h = 0.5 * hh + tuh;
+    (true, h, if tuh > 0.1 { tuw.max(0.5 * (tuw + hw)) } else { hw }, top - 0.5 * h)
 }
 
 /// The main guns' armour-piercing rounds with their mounts.
@@ -328,6 +351,8 @@ impl Sim {
             }
             _ => aim2,
         };
+        // Laid on the centre of what he sees of a vehicle hull down (`exposed`).
+        let h = match _target_pl { Some(tp) => { let tpl = self.w.platform(tp); let e = exposed(&self.w, muzzle, aim2, Some(self.w.catalogue.platform(tpl.ty))); if e.0 { e.3 } else { h } } None => h };
         let bearing = (aim2 - muzzle.xy()).angle();
         let range = aim2.dist(muzzle.xy());
         // The gun's vertical limits from the pitched hull (docs/24 §7).

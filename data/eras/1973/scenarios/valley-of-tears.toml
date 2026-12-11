@@ -15,8 +15,16 @@
 # anti-tank ditch ran near x 5400-6300. The 77th's ramps follow the east edge of the shoulder
 # between Booster and the Oz 77 lookout, facing east-north-east (bearing ~067); each was put at
 # the rearmost spot near that line from which a tank sees the valley (line of sight on the
-# elevation data; the true ramp sites are not surveyed, D). The Syrians start ~3 km out, about
-# where they had crossed the ditch, and attack west-south-west up the slope. The sun is where it
+# elevation data; the true ramp sites are not surveyed, D). The Syrians start as two columns at
+# two breaches of the anti-tank ditch some 3 km east of the ramps ([Rabinovich]: through breaches
+# in the ditch about 2 mi east of the ramps, in two columns heading for the Kuneitra Gap, the
+# tail stretching back east; Sahar via he.wikipedia: columns seen at 800-1,000 m once the
+# barrage lifted; C), heads at [5850, 4800] (the valley) and [5850, 6300] (toward the Hermonit
+# end and Wadi Shabrik), the place of each breach D; tanks 35 m apart in column (Soviet march
+# intervals 25-50 m, FM 100-2-1, 1984, read secondhand; C practice, D figure), the first echelon
+# in front, the second behind it in the same column (it moves at 150 s as before); each tank
+# then drives for its own objective on the ramp line, so the column fans out into line as it
+# comes (docs/24 §8). They attack west-south-west up the slope. The sun is where it
 # was at 10:00 local (UTC+2) on 9 October 1973: 46 degrees up in the south-south-east, off the
 # line of fire (the "blinding" rising sun of Kahalani's account was earlier in the morning).
 # The layout was carried over from the abstract ridge of docs/24 §6 by one rigid map (front
@@ -748,7 +756,7 @@ at_s = 120
 label = "1st echelon 1"
 type = "T-55"
 side = "syria"
-at = [5462, 4971]
+at = [6235, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -758,7 +766,7 @@ order = { task = "assault", obj = [3102, 3989] }
 label = "1st echelon 3"
 type = "T-55"
 side = "syria"
-at = [5403, 5195]
+at = [6165, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -768,7 +776,7 @@ order = { task = "assault", obj = [3128, 4225] }
 label = "1st echelon 5"
 type = "T-55"
 side = "syria"
-at = [5310, 5405]
+at = [6060, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -778,7 +786,7 @@ order = { task = "assault", obj = [3004, 4356] }
 label = "1st echelon 6"
 type = "T-55"
 side = "syria"
-at = [5256, 5508]
+at = [5955, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -788,7 +796,7 @@ order = { task = "assault", obj = [2950, 4400] }
 label = "1st echelon 8"
 type = "T-55"
 side = "syria"
-at = [5168, 5709]
+at = [5885, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -798,7 +806,7 @@ order = { task = "assault", obj = [2843, 4559] }
 label = "1st echelon 10"
 type = "T-55"
 side = "syria"
-at = [5067, 5911]
+at = [5850, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -808,7 +816,7 @@ order = { task = "assault", obj = [2696, 4742] }
 label = "1st echelon 11"
 type = "T-62"
 side = "syria"
-at = [5051, 6005]
+at = [6235, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -818,7 +826,7 @@ order = { task = "assault", obj = [2716, 4831] }
 label = "1st echelon 13"
 type = "T-62"
 side = "syria"
-at = [4971, 6206]
+at = [6165, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -828,7 +836,7 @@ order = { task = "assault", obj = [2661, 4914] }
 label = "1st echelon 15"
 type = "T-62"
 side = "syria"
-at = [4854, 6423]
+at = [5990, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -838,7 +846,7 @@ order = { task = "assault", obj = [2529, 5154] }
 label = "1st echelon 16"
 type = "T-62"
 side = "syria"
-at = [4828, 6533]
+at = [5955, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -848,7 +856,7 @@ order = { task = "assault", obj = [2664, 5256] }
 label = "1st echelon 18"
 type = "T-62"
 side = "syria"
-at = [4749, 6719]
+at = [5885, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -858,7 +866,7 @@ order = { task = "assault", obj = [2529, 5442] }
 label = "1st echelon 20"
 type = "T-62"
 side = "syria"
-at = [4667, 6914]
+at = [5850, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -868,7 +876,7 @@ order = { task = "assault", obj = [2325, 5499] }
 label = "1st echelon 21"
 type = "T-55"
 side = "syria"
-at = [5585, 5036]
+at = [6375, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -878,7 +886,7 @@ order = { task = "assault", obj = [3102, 3989] }
 label = "1st echelon 23"
 type = "T-55"
 side = "syria"
-at = [5482, 5254]
+at = [6270, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -888,7 +896,7 @@ order = { task = "assault", obj = [3047, 4117] }
 label = "1st echelon 25"
 type = "T-55"
 side = "syria"
-at = [5427, 5439]
+at = [6200, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -898,7 +906,7 @@ order = { task = "assault", obj = [2975, 4278] }
 label = "1st echelon 26"
 type = "T-55"
 side = "syria"
-at = [5392, 5536]
+at = [6095, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -908,7 +916,7 @@ order = { task = "assault", obj = [3005, 4354] }
 label = "1st echelon 28"
 type = "T-55"
 side = "syria"
-at = [5269, 5744]
+at = [5990, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -918,7 +926,7 @@ order = { task = "assault", obj = [2761, 4500] }
 label = "1st echelon 30"
 type = "T-55"
 side = "syria"
-at = [5201, 5970]
+at = [5920, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -928,7 +936,7 @@ order = { task = "assault", obj = [2695, 4742] }
 label = "1st echelon 31"
 type = "T-62"
 side = "syria"
-at = [5176, 6047]
+at = [6375, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -938,7 +946,7 @@ order = { task = "assault", obj = [2757, 4730] }
 label = "1st echelon 33"
 type = "T-62"
 side = "syria"
-at = [5078, 6252]
+at = [6305, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -948,7 +956,7 @@ order = { task = "assault", obj = [2655, 4924] }
 label = "1st echelon 35"
 type = "T-62"
 side = "syria"
-at = [4980, 6452]
+at = [6200, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -958,7 +966,7 @@ order = { task = "assault", obj = [2560, 5099] }
 label = "1st echelon 36"
 type = "T-62"
 side = "syria"
-at = [4939, 6572]
+at = [6095, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -968,7 +976,7 @@ order = { task = "assault", obj = [2524, 5162] }
 label = "1st echelon 38"
 type = "T-62"
 side = "syria"
-at = [4857, 6792]
+at = [6025, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -978,7 +986,7 @@ order = { task = "assault", obj = [2381, 5407] }
 label = "1st echelon 40"
 type = "T-62"
 side = "syria"
-at = [4795, 6961]
+at = [5920, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -988,7 +996,7 @@ order = { task = "assault", obj = [2320, 5508] }
 label = "1st echelon 41"
 type = "T-55"
 side = "syria"
-at = [5694, 5064]
+at = [6445, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -998,7 +1006,7 @@ order = { task = "assault", obj = [3123, 3939] }
 label = "1st echelon 43"
 type = "T-55"
 side = "syria"
-at = [5597, 5304]
+at = [6410, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -1008,7 +1016,7 @@ order = { task = "assault", obj = [3150, 4150] }
 label = "1st echelon 45"
 type = "T-55"
 side = "syria"
-at = [5501, 5502]
+at = [6340, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -1018,7 +1026,7 @@ order = { task = "assault", obj = [3028, 4281] }
 label = "1st echelon 46"
 type = "T-55"
 side = "syria"
-at = [5488, 5605]
+at = [6305, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -1028,7 +1036,7 @@ order = { task = "assault", obj = [2934, 4368] }
 label = "1st echelon 48"
 type = "T-55"
 side = "syria"
-at = [5398, 5793]
+at = [6130, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -1038,7 +1046,7 @@ order = { task = "assault", obj = [2869, 4504] }
 label = "1st echelon 50"
 type = "T-55"
 side = "syria"
-at = [5306, 5977]
+at = [6025, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -1048,7 +1056,7 @@ order = { task = "assault", obj = [2759, 4681] }
 label = "1st echelon 51"
 type = "T-62"
 side = "syria"
-at = [5288, 6104]
+at = [6445, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -1058,7 +1066,7 @@ order = { task = "assault", obj = [2717, 4828] }
 label = "1st echelon 53"
 type = "T-62"
 side = "syria"
-at = [5195, 6321]
+at = [6410, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -1068,7 +1076,7 @@ order = { task = "assault", obj = [2651, 4933] }
 label = "1st echelon 55"
 type = "T-62"
 side = "syria"
-at = [5096, 6521]
+at = [6340, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -1078,7 +1086,7 @@ order = { task = "assault", obj = [2547, 5122] }
 label = "1st echelon 56"
 type = "T-62"
 side = "syria"
-at = [5051, 6619]
+at = [6270, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -1088,7 +1096,7 @@ order = { task = "assault", obj = [2523, 5164] }
 label = "1st echelon 58"
 type = "T-62"
 side = "syria"
-at = [4967, 6835]
+at = [6130, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -1098,7 +1106,7 @@ order = { task = "assault", obj = [2399, 5377] }
 label = "1st echelon 60"
 type = "T-62"
 side = "syria"
-at = [4886, 7012]
+at = [6060, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
@@ -1108,14 +1116,14 @@ order = { task = "assault", obj = [2325, 5499] }
 label = "2nd echelon 1"
 type = "T-55"
 side = "syria"
-at = [5873, 5151]
+at = [6725, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [6033, 4769]
+pos = [6725, 4800]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1127,14 +1135,14 @@ at_s = 150
 label = "2nd echelon 3"
 type = "T-55"
 side = "syria"
-at = [5801, 5346]
+at = [6655, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5947, 4998]
+pos = [6655, 4800]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1146,14 +1154,14 @@ at_s = 150
 label = "2nd echelon 5"
 type = "T-55"
 side = "syria"
-at = [5730, 5572]
+at = [6585, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5859, 5263]
+pos = [6585, 4800]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1165,14 +1173,14 @@ at_s = 150
 label = "2nd echelon 6"
 type = "T-55"
 side = "syria"
-at = [5689, 5683]
+at = [6515, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5810, 5392]
+pos = [6515, 4800]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1184,14 +1192,14 @@ at_s = 150
 label = "2nd echelon 8"
 type = "T-55"
 side = "syria"
-at = [5577, 5894]
+at = [6480, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5682, 5643]
+pos = [6480, 4800]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1203,14 +1211,14 @@ at_s = 150
 label = "2nd echelon 10"
 type = "T-55"
 side = "syria"
-at = [5486, 6086]
+at = [6830, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5576, 5869]
+pos = [6830, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1222,14 +1230,14 @@ at_s = 150
 label = "2nd echelon 11"
 type = "T-55"
 side = "syria"
-at = [5468, 6207]
+at = [6795, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5550, 6010]
+pos = [6795, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1241,14 +1249,14 @@ at_s = 150
 label = "2nd echelon 13"
 type = "T-62"
 side = "syria"
-at = [5365, 6370]
+at = [6725, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5435, 6203]
+pos = [6725, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1260,14 +1268,14 @@ at_s = 150
 label = "2nd echelon 15"
 type = "T-62"
 side = "syria"
-at = [5305, 6583]
+at = [6655, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5360, 6452]
+pos = [6655, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1279,14 +1287,14 @@ at_s = 150
 label = "2nd echelon 16"
 type = "T-62"
 side = "syria"
-at = [5266, 6692]
+at = [6585, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5313, 6579]
+pos = [6585, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1298,14 +1306,14 @@ at_s = 150
 label = "2nd echelon 18"
 type = "T-62"
 side = "syria"
-at = [5151, 6884]
+at = [6515, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5183, 6809]
+pos = [6515, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1317,14 +1325,14 @@ at_s = 150
 label = "2nd echelon 20"
 type = "T-62"
 side = "syria"
-at = [5083, 7125]
+at = [6480, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5098, 7090]
+pos = [6480, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1336,14 +1344,14 @@ at_s = 150
 label = "2nd echelon 21"
 type = "T-55"
 side = "syria"
-at = [5977, 5216]
+at = [6795, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [6135, 4837]
+pos = [6795, 4800]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1355,14 +1363,14 @@ at_s = 150
 label = "2nd echelon 23"
 type = "T-55"
 side = "syria"
-at = [5903, 5395]
+at = [6760, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [6048, 5048]
+pos = [6760, 4800]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1374,14 +1382,14 @@ at_s = 150
 label = "2nd echelon 25"
 type = "T-55"
 side = "syria"
-at = [5817, 5626]
+at = [6690, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5945, 5319]
+pos = [6690, 4800]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1393,14 +1401,14 @@ at_s = 150
 label = "2nd echelon 26"
 type = "T-55"
 side = "syria"
-at = [5793, 5729]
+at = [6620, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5914, 5440]
+pos = [6620, 4800]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1412,14 +1420,14 @@ at_s = 150
 label = "2nd echelon 28"
 type = "T-55"
 side = "syria"
-at = [5710, 5938]
+at = [6550, 4800]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5816, 5685]
+pos = [6550, 4800]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1431,14 +1439,14 @@ at_s = 150
 label = "2nd echelon 30"
 type = "T-55"
 side = "syria"
-at = [5610, 6141]
+at = [6935, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5700, 5925]
+pos = [6935, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1450,14 +1458,14 @@ at_s = 150
 label = "2nd echelon 31"
 type = "T-55"
 side = "syria"
-at = [5569, 6234]
+at = [6900, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5652, 6035]
+pos = [6900, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1469,14 +1477,14 @@ at_s = 150
 label = "2nd echelon 33"
 type = "T-62"
 side = "syria"
-at = [5493, 6444]
+at = [6865, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5562, 6281]
+pos = [6865, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1488,14 +1496,14 @@ at_s = 150
 label = "2nd echelon 35"
 type = "T-62"
 side = "syria"
-at = [5386, 6652]
+at = [6760, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5438, 6526]
+pos = [6760, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1507,14 +1515,14 @@ at_s = 150
 label = "2nd echelon 36"
 type = "T-62"
 side = "syria"
-at = [5358, 6754]
+at = [6690, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5403, 6646]
+pos = [6690, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1526,14 +1534,14 @@ at_s = 150
 label = "2nd echelon 38"
 type = "T-62"
 side = "syria"
-at = [5271, 6948]
+at = [6620, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5302, 6875]
+pos = [6620, 6300]
 fire_at_will = false
 
 [[platform.orders]]
@@ -1545,14 +1553,14 @@ at_s = 150
 label = "2nd echelon 40"
 type = "T-62"
 side = "syria"
-at = [5197, 7142]
+at = [6550, 6300]
 facing = { toward = [2719, 4748] }
 crew_weapon = "AKM"
 quality = { hold_mrad = 0.8, training_months = 4, proficiency = 0.6, cohesion = 0.6 }
 
 [[platform.orders]]
 task = "defend"
-pos = [5213, 7102]
+pos = [6550, 6300]
 fire_at_will = false
 
 [[platform.orders]]
