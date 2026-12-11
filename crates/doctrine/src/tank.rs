@@ -113,9 +113,10 @@ TankDoctrine {
     /// 2.4 m up from an eye 2.5 m up there): the crew know their ground; 0: the whole
     /// `shelled_back_m` (grade T, docs/24 §7).
     shelled_dead_ground: 0.0,
-    /// A gun is not fired at a vehicle with a friendly vehicle the crew believe in within this
-    /// many metres of the line of fire, in front of the muzzle, closer than the target (0: no
-    /// check, grade T, the 1944 packs; docs/24 §7).
+    /// No mount is fired with a friend the crew believe in in the line of fire short of the
+    /// target: a friendly vehicle within this many metres of the line in front of the muzzle,
+    /// or a comrade on foot by the infantry's own margins (`man_in_line`); a masked target is
+    /// passed over for the next clear one (0: no check, grade T; docs/24 §7, §9).
     line_of_fire_m: 0.0,
     /// Holding a defend order and off its place, a tank does not halt to engage armour farther
     /// than this, m: it drives on to its firing position first and fights from there (0: it
@@ -403,6 +404,27 @@ fn friend_in_line(obs: &Observation, me: V2, at: V2, w: f64) -> bool {
     obs.belief.vehicles.iter().filter(|c| c.side == Some(obs.me.side) && !c.knocked_out && (c.visible || obs.t - c.last_seen < LINE_OF_FIRE_SEEN_S)).any(|c| {
         let r = c.pos - me; let along = r.dot(u);
         along > 3.0 && along < len - 3.0 && (r - u * along).len() < w
+    }) || man_in_line(obs, me, at)
+}
+
+/// A comrade on foot he believes in, in the line from `me` to `at` beyond his own hull (4 m) or
+/// close by the target: the test the infantry's own fire follows (rb-doctrine `individual`
+/// `friend_in_line`): seen within the last minute and not down, within 1 m + 8 % of the range of
+/// the line (at most 3 m) or 1 m + 25 % of it of the target (at most 5 m); any mark he holds
+/// beyond 40 m, within 1.5 m + 1 % of the line. Grade D, as there. Before, a vehicle's machine
+/// guns and HE had no check on men at all: a Mark I's Hotchkiss guns hit the British infantry in
+/// the trench beside it 95 times in flers-d1-1916 seed 4 (docs/33 §5).
+fn man_in_line(obs: &Observation, me: V2, at: V2) -> bool {
+    let d = at - me; let dist = d.len();
+    if dist < 1.0 { return false }
+    let u = d * (1.0 / dist);
+    let lat_max = (1.0 + 0.08 * dist).min(3.0);
+    let radial = (1.0 + 0.25 * dist).min(5.0);
+    obs.belief.friends.iter().filter(|f| f.who != obs.me.id && f.status != rb_core::belief::FriendStatus::Down).any(|f| {
+        let r = f.pos - me; let along = r.dot(u); let lat = (r - u * along).len();
+        let fresh = obs.t - f.at <= 60.0;
+        (fresh && ((along > 4.0 && along < dist + 5.0 && lat < lat_max) || (f.pos.dist(at) < radial && f.pos.dist(me) > 4.0)))
+            || (along > 40.0 && along < dist + 10.0 && lat < 1.5 + 0.01 * along)
     })
 }
 
@@ -764,7 +786,7 @@ impl Crew {
                     self.target = Some(AimPoint::Area(c.pos));
                     return acts
                 }
-                if c.visible && !hold_fire {
+                if c.visible && !hold_fire && !(td.line_of_fire_m > 0.0 && friend_in_line(obs, v.pos, c.pos, td.line_of_fire_m)) {
                     acts.push(Act::Traverse(bearing));
                     if !withdrawing { halt = true; }
                     if v.can_move && !withdrawing && rb_core::geom::angle_diff(v.heading, bearing).abs() > ATG_FACE_RAD { face_gun = Some(c.pos); }
@@ -786,11 +808,13 @@ impl Crew {
         if !fired {
 
             // Infantry: the nearest seen; MGs, or HE at a group or a man under cover.
-            let mut tgt = enemy_inf.iter().filter(|c| c.1 < td.he_range_m && !hold_fire).min_by(|a, b| a.1.total_cmp(&b.1)).copied();
+            // (not one with a friend in the line: `line_of_fire_m`, men and vehicles)
+            let lof = |at: V2| td.line_of_fire_m > 0.0 && friend_in_line(obs, v.pos, at, td.line_of_fire_m);
+            let mut tgt = enemy_inf.iter().filter(|c| c.1 < td.he_range_m && !hold_fire && !lof(c.0)).min_by(|a, b| a.1.total_cmp(&b.1)).copied();
             let mut shown = false;
             // A target the infantry showed him, when he has none of his own (docs/15).
             if tgt.is_none() && !hold_fire {
-                if let Some((at, since)) = self.indicated.filter(|x| t - x.1 < INDICATED_S && x.0.dist(v.pos) < td.he_range_m && clear_of_friends(obs, td, x.0)) {
+                if let Some((at, since)) = self.indicated.filter(|x| t - x.1 < INDICATED_S && x.0.dist(v.pos) < td.he_range_m && clear_of_friends(obs, td, x.0) && !lof(x.0)) {
                     let _ = since;
                     tgt = Some((at, at.dist(v.pos), ContactKey(u32::MAX), false));
                     shown = true;
@@ -828,7 +852,7 @@ impl Crew {
                         self.why = if shown { "MG on a target the infantry showed" } else { "MG on infantry" };
                     }
                 }
-            } else if let (Some(a), Some(g), true) = (area, ready_gun, area.is_some_and(|a| clear_of_friends(obs, td, a))) {
+            } else if let (Some(a), Some(g), true) = (area, ready_gun, area.is_some_and(|a| clear_of_friends(obs, td, a) && !lof(a))) {
                 // An area to fire on (support by fire, suppress): HE and the coax.
                 acts.push(Act::Traverse((a - v.pos).angle()));
                 if let Some(rd) = round_of(g, &[RoundKind::He]) { acts.push(Act::FireMount { mount: g as u8, at: AimPoint::Area(a), round: Some(rd), rounds: 1 }); }

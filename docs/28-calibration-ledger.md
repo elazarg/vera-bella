@@ -26,14 +26,14 @@ approach, march), weapon and platform tables beyond gunnery (equipment data).
 
 | State | Rows |
 |---|---:|
-| general | 23 |
+| general | 24 |
 | sourced | 22 |
 | queued | 24 |
 | suspect | 31 |
-| **total** | **100** |
+| **total** | **101** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 55 of 100.)
+Queued and suspect together: 55 of 101.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -136,7 +136,7 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | T9b | `line_of_fire_m` in 1944 (A1, 2026-12-11) | 6 · 6 · 6 | D | as T9 | tried on 1944: validate --only singling,kommerscheidt,la-fiere --runs 4 at 16eabf1: every band's state unchanged (Singling US mediums lost 3.50 -> 3.75, German AFVs 1.5 -> 1.5, US men 13.75 -> 13.25; Kommerscheidt 2.0 / 2.75 unchanged; La Fière identical); xab 4 seeds: drill-atgun-column, -assault, drill-tank-gunnery identical, drill-tank-range 3 of 4 identical (no |z| > 1) | 1944 and 1973 | general (on everywhere; panel to confirm) |
 | T3b | `face_armour_rad` 0.6 tried on 1944 (A1) | 0 · 0.6 · 0.6 | D | as T3 | validate singling,kommerscheidt,la-fiere --runs 4: Singling US mediums lost 3.50 -> 4.50 (band 1-4: MISS), German AFVs 1.5 -> 1.0, vehicles to infantry AT 0.30 -> 0.14; Kommerscheidt German tanks 2.0 -> 1.5 | 1973 only (not flipped: moves a band) | queued |
 | T9c | `line_of_fire_m` fixed (A2): friends counted only if seen within 10 s (`LINE_OF_FIRE_SEEN_S`); a masked target passed over for the next clear one, none clear: no halt | 6 · 6 · 6 | D | FM 17-12 (a gunner shifts target with a friend in his sight picture) | Singling 8 seeds (docs/24 §9 (a)): Germans gave up 3.50 -> 5.88, US mediums lost 4.25 -> 3.88, both back in band; panel docs/24 §9 table | 1944 and 1973 | general |
-| T9d | `line_of_fire_m` also covers comrades on foot and every mount (MGs, HE at infantry, area fire, anti-tank guns): `man_in_line`, the infantry's own margins (1 m + 8 % of range to 3 m; 1 m + 25 % to 5 m about the target; marks beyond 40 m 1.5 m + 1 %) | as T9 | D | as rb-doctrine `individual` `friend_in_line` | E3's flers-d1-1916 seed 4 (a Mark I's Hotchkiss guns hit the British infantry beside it 95 times, docs/33 §5); measured in docs/24 §9 table | where `line_of_fire_m` > 0 (1944, 1973; 1916 has no tank table) | see docs/24 §9 table |
+| T9d | `line_of_fire_m` also covers comrades on foot and every mount (MGs, HE at infantry, area fire, anti-tank guns): `man_in_line`, the infantry's own margins (1 m + 8 % of range to 3 m; 1 m + 25 % to 5 m about the target; marks beyond 40 m 1.5 m + 1 %) | as T9 | D | as rb-doctrine `individual` `friend_in_line` | E3's flers-d1-1916 seed 4 (a Mark I's Hotchkiss guns hit the British infantry beside it 95 times, docs/33 §5); panel P3 (docs/24 §9 table): 0 band status changes in 1944 and 1973, Singling US men incapacitated 17.25 -> 13.75 | where `line_of_fire_m` > 0 (1944, 1973; 1916 has no tank table: E3's pack needs one to use it) | general |
 | T14 | `shift_rounds`, `shift_m`, `shift_back_m`, `shift_close_m` (fire and shift) | 0 (1944) · 3, 50, 100, 500 · Syria inherits | D (C practice) | FM 5-103 (1985) p. 4-13; FM 17-30 (1942); Kahalani | built on valley-of-tears seed 1 (5 shifts, 1 without a covered way); 1944 tried, docs/24 §9 table | 1973 | queued (1944: see docs/24 §9) |
 | T15 | `deploy_m`, `column_interval_m` (column until the deployment distance, then line) | 0 · 0 · 1000, 35 | C practice, D figures | FM 100-2-1 (1984) ch. 5, read secondhand | valley-of-tears (the Syrian columns of §8); the other packs state no distance | Syria | sourced (an army's doctrine); 1944 queued until FM 17-33's figure is found |
 

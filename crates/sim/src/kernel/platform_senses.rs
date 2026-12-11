@@ -144,6 +144,22 @@ impl VehicleSightCache {
     }
 }
 
+/// Detection by the area shown (`shown_root`, docs/24 §9 (d)): off until measured on more seeds
+/// (Valley of Tears better, Singling's surrenders 5.50 -> 4.25 at 8 seeds, band 5-40; docs/28).
+pub const AREA_SHOWN: bool = false;
+
+/// The root of the share of its full face a vehicle at `at` (ground `g`) shows to `eye`: 1 when
+/// its hull middle is in view; hull down, its turret alone (the hull's top hidden too) or its
+/// turret and the top half of its hull, over the whole (`platform::exposed`'s cases).
+fn shown_root(terrain: &rb_core::terrain::Terrain, ty: &PlatformType, eye: V3, at: V2, g: f64) -> f64 {
+    let (cl, hh, hw) = (ty.hull.clearance_m, ty.hull.height_m, ty.hull.width_m.min(ty.hull.length_m));
+    if !terrain.sight(eye, at.with_z(g + cl + 0.5 * hh)).blocked { return 1.0 }
+    let (tuh, tuw) = ty.turret.as_ref().map_or((0.0, hw), |u| (u.height_m, u.width_m));
+    let (h, w) = if tuh > 0.1 && terrain.sight(eye, at.with_z(g + cl + hh - 0.1)).blocked { (tuh, tuw) }
+        else { (0.5 * hh + tuh, if tuh > 0.1 { tuw.max(0.5 * (tuw + hw)) } else { hw }) };
+    ((h * w) / ((hh + tuh).max(0.1) * hw.max(0.1))).clamp(0.05, 1.0).sqrt()
+}
+
 impl Sim {
     pub(super) fn platform_senses(&mut self, sched: &rb_core::ports::Schedule) {
         let t = self.w.t;
@@ -185,7 +201,12 @@ impl Sim {
                     let tr = self.vehicle_sight.transmittance(&self.w.terrain, i * platforms + j, eye, pl.pos.with_z(top), mid);
                     if tr > 0.05 {
                         if prev.is_some_and(|v| v.visible) && tr > 0.1 { visible = true; } else {
-                            let r0 = DETECT_R0_M * mag * light.sqrt();
+                            // What shows of it (docs/24 §9): a vehicle whose hull middle is hidden
+                            // (hull down behind a crest, a berm or a wall) is found as a smaller
+                            // target: the range scales with the critical dimension, the root of
+                            // the area shown (Johnson's criteria, 1958; the ACQUIRE model, US Army
+                            // NVESD; B for the law). Towed guns have their own concealment.
+                            let r0 = DETECT_R0_M * mag * light.sqrt() * if AREA_SHOWN && pl.gun.is_none() { shown_root(&self.w.terrain, ty, eye, pl.pos, g - pl.sink_m) } else { 1.0 };
                             let mut rate = DETECT_RATE * tr / (1.0 + (r / r0).powi(2));
                             if pl.speed.abs() > 0.5 { rate *= MOVING_MULT_SEEN; }
                             if t - pl.last_fired < 10.0 { rate *= FIRING_MULT_SEEN; }
