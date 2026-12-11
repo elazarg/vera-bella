@@ -96,6 +96,8 @@ $('zoom-out').onclick = () => zoomBy(1 / 1.25); $('zoom-in').onclick = () => zoo
 // keyboard and mouse help: a small plate opened from the bar's ? button (or ? / H)
 function toggleKeys(on = !$('keys').classList.contains('open')) { $('keys').classList.toggle('open', on); $('keysBtn').classList.toggle('on', on); }
 $('keysBtn').onclick = () => toggleKeys(); $('keysClose').onclick = () => toggleKeys(false);
+// a short note in the status line
+function flash(msg) { const el = $('status'); el.textContent = msg; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 2500); }
 function setMarkers(on) {
   set({ showMarkers: on });
   $('mk').classList.toggle('on', on);
@@ -130,6 +132,7 @@ addEventListener('keydown', e => {
   else if (k === 'a') { cam.tx -= camR[0] * pan; cam.ty -= camR[1] * pan; } else if (k === 'd') { cam.tx += camR[0] * pan; cam.ty += camR[1] * pan; }
   else if (k === '+' || k === '=') zoomBy(1.25); else if (k === '-') zoomBy(1 / 1.25);
   else if (k === 't') { TUNE.trueScale = !TUNE.trueScale; localStorage.setItem('rb.scale', TUNE.trueScale ? 'true' : 'big'); const el = $('status'); el.textContent = TUNE.trueScale ? 'True scale: men drawn at their real size' : 'Readable scale: men enlarged, so spacing looks tighter than it is'; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 2500); }
+  else if (k === 'c') { TUNE.contours = !TUNE.contours; localStorage.setItem('rb.contours', TUNE.contours ? '1' : '0'); flash(TUNE.contours ? 'Contour lines every 10 m (heavier every 50 m)' : 'Contour lines off'); }
   else if (k === 'm') $('mk').click(); else if (k === 'f' && Selection.id >= 0) { cam.follow = Selection.id; cam.followVeh = -1; } else if (k === 'f' && Selection.veh >= 0) { cam.followVeh = Selection.veh; cam.follow = -1; }
   else if (k === 'escape') { Selection.id = -1; Selection.veh = -1; cam.follow = -1; cam.followVeh = -1; }
   else if ('1234'.includes(k)) setSpeed([1, 4, 16, 64][+k - 1]);

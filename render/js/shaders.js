@@ -55,6 +55,9 @@ in vec3 v_w; in vec3 v_n; in float v_ao; out vec4 o;
 uniform sampler2D u_alb; uniform sampler2D u_veg; uniform vec2 u_size; uniform vec2 u_vegN; uniform float u_cell;
 uniform vec3 u_sun; uniform vec3 u_sunCol; uniform vec3 u_amb; uniform float u_snow; uniform float u_zEx; uniform vec3 u_soil;
 uniform vec4 u_flash; uniform vec4 u_rock;
+// relief for reading the ground from afar (scene.js buildReliefTexture, frame.js): slope texture (rg: dz/dx, dz/dy,
+// square-root coded, mipmapped); u_relP x hillshade strength, y slope exaggeration, z contour lines on
+uniform sampler2D u_rel; uniform vec4 u_relP;
 ${AIDS_GLSL}
 // scene.js: material map [worn track, field, forest floor, mud], crater map (time, offset, radius),
 // replay time, season (0 summer, 1 autumn, 2 winter, 3 snow)
@@ -189,6 +192,19 @@ void main(){
   // light of a detonation
   float fd = length(v_w - u_flash.xyz);
   c += alb*vec3(1.0,0.72,0.42)*u_flash.w*pow(max(0.0, 1.0 - fd/16.0), 2.0)*2.2;
+  if (u_relP.x > 0.0) { // hillshade from the sun over the smoothed slopes (overview zoom)
+    vec2 q = texture(u_rel, (wp/u_cell + 0.5)/u_vegN).rg*2.0 - 1.0, g = sign(q)*q*q*2.0;
+    vec3 nh = normalize(vec3(-g*u_relP.y, 1.0));
+    float hs = max(dot(nh, u_sun), 0.0)/max(u_sun.z, 0.25);
+    c *= mix(1.0, clamp(0.2 + 0.8*hs, 0.3, 1.5), u_relP.x);
+  }
+  if (u_relP.z > 0.5) { // contour lines: every 10 m, heavier every 50 m; the fine ones fade out where they crowd
+    float h = v_w.z/u_zEx, fh = max(fwidth(h), 1e-4);
+    float d10 = abs(fract(h/10.0 + 0.5) - 0.5)*10.0/fh, d50 = abs(fract(h/50.0 + 0.5) - 0.5)*50.0/fh;
+    float minor = (1.0 - smoothstep(0.35, 1.0, d10))*smoothstep(3.0, 6.0, 10.0/fh);
+    float major = (1.0 - smoothstep(0.8, 1.6, d50))*smoothstep(2.0, 4.0, 50.0/fh);
+    c = mix(c, vec3(0.30, 0.17, 0.07), max(minor*0.45, major*0.85));
+  }
   // gentle edge darkening near the map border
   float e = min(min(wp.x, u_size.x-wp.x), min(wp.y, u_size.y-wp.y));
   c *= 0.82 + 0.18*smoothstep(0., 12., e);

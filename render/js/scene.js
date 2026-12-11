@@ -23,6 +23,12 @@ function groundH(x, y) { // raw metres
 const groundZ = (x, y) => groundH(x, y) * TUNE.zEx;
 function vegAt(x, y) { const t = TER, i = clamp(Math.round(x / t.cell), 0, t.nx - 1), j = clamp(Math.round(y / t.cell), 0, t.ny - 1); return [t.vegH[j * t.nx + i], t.vegK[j * t.nx + i]]; }
 
+// Terrain mesh: every node of the height grid (and a skirt round the edge), in one vertex buffer.
+// Indices: the skirt, then the grid by chunks of CHUNK x CHUNK cells, at level 0 (every node) and,
+// on large grids, coarser levels that keep every 2^L-th node. The camera is orthographic, so one
+// level serves the whole view (no cracks between chunks): drawTerrain picks the finest level
+// whose cells are at least LOD_CELL_PX pixels across, and skips chunks outside the view.
+const CHUNK = 64, LOD_MIN_NODES = new URLSearchParams(location.search).get('lod') === '0' ? Infinity : 200000, LOD_CELL_PX = 5; // ?lod=0: every node, always (for comparisons)
 function buildTerrainMesh() {
   const t = TER, nx = t.nx, ny = t.ny, H = t.height, ex = TUNE.zEx;
   let hmin = Infinity; for (const h of H) hmin = Math.min(hmin, h);
@@ -32,34 +38,81 @@ function buildTerrainMesh() {
   const hh = (i, j) => H[clamp(j, 0, ny - 1) * nx + clamp(i, 0, nx - 1)];
   const reliefStep = Math.max(1, Math.round(8 / t.cell));
   const surround = (i, j, d) => (hh(i - d, j) + hh(i + d, j) + hh(i, j - d) + hh(i, j + d)) * 0.25;
+  const se = ex * TUNE.shadeEx;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const k = j * nx + i, o = k * 7, se = ex * TUNE.shadeEx;
+    const k = j * nx + i, o = k * 7;
     const dx = (hh(i + 1, j) - hh(i - 1, j)) * se / (2 * t.cell), dy = (hh(i, j + 1) - hh(i, j - 1)) * se / (2 * t.cell);
     const l = Math.hypot(dx, dy, 1);
     const hollow = lerp(surround(i, j, reliefStep), surround(i, j, reliefStep * 2), 0.35) - H[k];
-    V.set([i * t.cell, j * t.cell, H[k] * ex, -dx / l, -dy / l, 1 / l, clamp(0.82 - hollow * 0.34, 0.44, 1)], o);
+    V[o] = i * t.cell; V[o + 1] = j * t.cell; V[o + 2] = H[k] * ex; V[o + 3] = -dx / l; V[o + 4] = -dy / l; V[o + 5] = 1 / l; V[o + 6] = clamp(0.82 - hollow * 0.34, 0.44, 1);
   }
-  const I = [];
-  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i; I.push(k, k + 1, k + nx, k + 1, k + nx + 1, k + nx); }
+  const levels = nv > LOD_MIN_NODES ? 4 : 1, ncx = Math.ceil((nx - 1) / CHUNK), ncy = Math.ceil((ny - 1) / CHUNK);
+  let cap = 6 * (2 * nx + 2 * ny); for (let L = 0; L < levels; L++) cap += 6 * (Math.ceil((nx - 1) / (1 << L)) + 1) * (Math.ceil((ny - 1) / (1 << L)) + 1);
+  const I = new Uint32Array(cap); let ni = 0;
   // skirt
   let v = nv;
   const edge = (pts, nrm) => {
     const s = v;
     for (const [i, j] of pts) { const x = i * t.cell, y = j * t.cell, z = H[j * nx + i] * ex; V.set([x, y, z, nrm[0], nrm[1], 0, -1], v++ * 7); V.set([x, y, base, nrm[0], nrm[1], 0, -1], v++ * 7); }
-    for (let q = 0; q < pts.length - 1; q++) { const a = s + q * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    for (let q = 0; q < pts.length - 1; q++) { const a = s + q * 2; I[ni++] = a; I[ni++] = a + 1; I[ni++] = a + 2; I[ni++] = a + 1; I[ni++] = a + 3; I[ni++] = a + 2; }
   };
   edge([...Array(nx).keys()].map(i => [i, 0]), [0, -1]);
   edge([...Array(nx).keys()].map(i => [i, ny - 1]), [0, 1]);
   edge([...Array(ny).keys()].map(j => [0, j]), [-1, 0]);
   edge([...Array(ny).keys()].map(j => [nx - 1, j]), [1, 0]);
+  const skirt = ni, chunks = [];
+  for (let cy = 0; cy < ncy; cy++) for (let cx = 0; cx < ncx; cx++) {
+    const i0 = cx * CHUNK, i1 = Math.min(nx - 1, i0 + CHUNK), j0 = cy * CHUNK, j1 = Math.min(ny - 1, j0 + CHUNK);
+    let zmin = Infinity, zmax = -Infinity;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const z = H[j * nx + i]; if (z < zmin) zmin = z; if (z > zmax) zmax = z; }
+    chunks.push({ x0: i0 * t.cell, x1: i1 * t.cell, y0: j0 * t.cell, y1: j1 * t.cell, z0: zmin * ex, z1: zmax * ex, i0, i1, j0, j1, at: [] });
+  }
+  for (let L = 0; L < levels; L++) {
+    const st = 1 << L;
+    for (const c of chunks) {
+      const cols = [], rows = [];
+      for (let i = c.i0; i < c.i1; i += st) cols.push(i); cols.push(c.i1);
+      for (let j = c.j0; j < c.j1; j += st) rows.push(j); rows.push(c.j1);
+      const first = ni;
+      for (let b = 0; b + 1 < rows.length; b++) for (let a = 0; a + 1 < cols.length; a++) {
+        const k = rows[b] * nx + cols[a], kr = rows[b] * nx + cols[a + 1], ku = rows[b + 1] * nx + cols[a], kru = rows[b + 1] * nx + cols[a + 1];
+        I[ni++] = k; I[ni++] = kr; I[ni++] = ku; I[ni++] = kr; I[ni++] = kru; I[ni++] = ku;
+      }
+      c.at.push([first, ni - first]);
+    }
+  }
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
   gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12);
   gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
-  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(I), gl.STATIC_DRAW);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I.subarray(0, ni), gl.STATIC_DRAW);
   gl.bindVertexArray(null);
-  return { vao, bufs: [vb, ib], count: I.length, base };
+  return { vao, bufs: [vb, ib], count: ni, base, skirt, chunks, levels, drawn: 0, level: 0 };
+}
+// Draw the terrain (VAO bound by the caller or here): the skirt, then the chunks in view at the
+// level for this zoom. On a small grid (one level) every chunk is drawn, as one call.
+function drawTerrain(T, VP) {
+  gl.bindVertexArray(T.vao);
+  if (T.levels === 1) { gl.drawElements(gl.TRIANGLES, T.count, gl.UNSIGNED_INT, 0); T.drawn = T.count / 3; return; }
+  gl.drawElements(gl.TRIANGLES, T.skirt, gl.UNSIGNED_INT, 0);
+  const L = clamp(Math.ceil(Math.log2(LOD_CELL_PX / Math.max(1e-6, TER.cell * cam.zoom))), 0, T.levels - 1); // cells at least LOD_CELL_PX px across
+  let drawn = T.skirt, runA = -1, runN = 0;
+  const flush = () => { if (runN) gl.drawElements(gl.TRIANGLES, runN, gl.UNSIGNED_INT, runA * 4); drawn += runN; runN = 0; runA = -1; };
+  for (const c of T.chunks) {
+    // the chunk's box in clip space (8 corners): skip it when it is wholly off one side of the view
+    let ox0 = 0, ox1 = 0, oy0 = 0, oy1 = 0;
+    for (let q = 0; q < 8; q++) {
+      const x = q & 1 ? c.x1 : c.x0, y = q & 2 ? c.y1 : c.y0, z = q & 4 ? c.z1 + 30 : c.z0 - 2;
+      const px = VP[0] * x + VP[4] * y + VP[8] * z + VP[12], py = VP[1] * x + VP[5] * y + VP[9] * z + VP[13];
+      ox0 += px < -1.02; ox1 += px > 1.02; oy0 += py < -1.02; oy1 += py > 1.02;
+    }
+    if (ox0 === 8 || ox1 === 8 || oy0 === 8 || oy1 === 8) { flush(); continue; }
+    const [a, n] = c.at[L];
+    if (runN && runA + runN === a) runN += n; else { flush(); runA = a; runN = n; }
+  }
+  flush();
+  T.drawn = drawn / 3; T.level = L;
 }
 
 // Static ground features derived from the walls: foxholes (small rings of earth around a man)
@@ -394,11 +447,34 @@ function terrainPreFrame() {
   gl.activeTexture(gl.TEXTURE0 + MAT_UNIT); gl.bindTexture(gl.TEXTURE_2D, S.matTex);
   gl.activeTexture(gl.TEXTURE0 + CRAT_UNIT); gl.bindTexture(gl.TEXTURE_2D, S.craters ? S.craters.tex : S.matTex);
   gl.activeTexture(gl.TEXTURE0);
+  gl.activeTexture(gl.TEXTURE0 + REL_UNIT); gl.bindTexture(gl.TEXTURE_2D, S.rel); gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(p.u.u_rel, REL_UNIT);
   gl.uniform1i(p.u.u_mat, MAT_UNIT); gl.uniform1i(p.u.u_crat, S.craters ? CRAT_UNIT : MAT_UNIT);
   gl.uniform4fv(p.u.u_cratM, S.craters ? S.craters.M : [0, 0, 1, 0]); gl.uniform1f(p.u.u_t, tNow); gl.uniform1f(p.u.u_season, S.season);
   { const L = p.u.u_cut || p.u['u_cut[0]']; if (L) gl.uniform4fv(L, VEG.mode === 1 ? VEG.cuts : NO_CUT); }
 }
 const NO_CUT = new Float32Array(8);
+
+// Slopes for the overview hillshade (terrain shader u_rel): per node, dz/dx and dz/dy over two cells
+// each way (raw metres, no exaggeration), coded g -> 0.5 + 0.5 sign(g) sqrt(|g|/2) in r and g, mipmapped.
+const REL_UNIT = 10;
+function buildReliefTexture() {
+  const t = TER, nx = t.nx, ny = t.ny, H = t.height, A = new Uint8Array(nx * ny * 4), d = 2;
+  const hh = (i, j) => H[clamp(j, 0, ny - 1) * nx + clamp(i, 0, nx - 1)];
+  const code = g => clamp(Math.round((0.5 + 0.5 * Math.sign(g) * Math.sqrt(Math.min(2, Math.abs(g)) / 2)) * 255), 0, 255);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const k = (j * nx + i) * 4;
+    A[k] = code((hh(i + d, j) - hh(i - d, j)) / (2 * d * t.cell)); A[k + 1] = code((hh(i, j + d) - hh(i, j - d)) / (2 * d * t.cell)); A[k + 3] = 255;
+  }
+  const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + REL_UNIT); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, nx, ny, 0, gl.RGBA, gl.UNSIGNED_BYTE, A);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0);
+  return tex;
+}
 
 function buildVegTexture() {
   const t = TER, n = t.nx * t.ny, A = new Uint8Array(n * 4);
@@ -610,7 +686,12 @@ const CREW_DRESS = [
   { jacket: [36, 36, 39], trousers: [36, 36, 39], lower: [36, 36, 39], boots: [28, 26, 24], helmet: [34, 34, 37], helm: 'cap', kit: [40, 36, 30] },
 ];
 
+// Build-time breakdown of the last buildScene (ms by phase), logged with "scene built" (loading.js).
+const BUILD_MS = {};
 function buildScene() {
+  for (const k in BUILD_MS) delete BUILD_MS[k];
+  let tLap = performance.now();
+  const lap = k => { const n = performance.now(); BUILD_MS[k] = (BUILD_MS[k] || 0) + n - tLap; tLap = n; };
   set({ TER: M.ter }); set({ LOOK: buildLook() });
   const palette = name => BIOMES[LOOK.E.biomeAliases?.[name] ?? name];
   set({ BIO: palette(M.meta.biome) || palette(manifestBiome.get(M.scenario)) || palette(SCENARIO_BIOME[M.scenario]) || palette(LOOK.E.biome) || BIOMES.summer });
@@ -628,25 +709,27 @@ function buildScene() {
   for (let v = 0; v < 4; v++) { const s = treeSprite(atlas, 'bush' + v, 'bush', 2.4 + v * 0.5, 300 + v, BIO); s.kind = 'bush'; scen.bushSprites.push(s); }
   for (let v = 0; v < 6; v++) { const s = treeSprite(atlas, 'hedge' + v, 'hedge', 2.6, 400 + v, BIO); s.kind = 'hedge'; scen.hedgeSprites.push(s); }
   }
-  scen.feat = groundFeatures();
-  scen.terrain = buildTerrainMesh();
+  scen.feat = groundFeatures(); lap('look');
+  scen.terrain = buildTerrainMesh(); lap('mesh');
   scen.albedoCv = buildAlbedo(scen.feat);
-  scen.albedo = texFromCanvas(scen.albedoCv);
+  scen.albedo = texFromCanvas(scen.albedoCv); lap('albedo');
   { const mt = scen.albedoCv.mat; scen.matTex = rawTex(MAT_UNIT, mt.W, mt.H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, mt.data, gl.LINEAR); scen.albedoCv.mat = null; }
   scen.craters = buildCraters(); scen.season = seasonCode();
-  scen.veg = buildVegTexture();
-  scen.walls = buildWalls(scen);
+  scen.veg = buildVegTexture(); scen.rel = buildReliefTexture();
+  lap('textures'); scen.walls = buildWalls(scen);
   scen.wallShadows.upload();
   scen.wireLines = engWire(() => tNow) || (scen.wire.length ? buildWire(scen.wire) : null); // belts by kind, gaps opening in time (js/engineering.js)
   scen.cuts = buildCuts(scen.feat.exc);
+  lap('walls');
   if (!VEG.on) buildScenery(scen); else buildVegetation(groundZ, scen.hedges);
+  lap('vegetation');
   scen.static = buildStaticBatches(scen);
   scen.atlasTex = texFromCanvas(atlas.cv);
   if (VEG.on) hookVegetation(scen);
   if (!SHM.pre.includes(terrainPreFrame)) SHM.pre.push(terrainPreFrame);
   if (!SHM.pre.includes(aidsPreFrame)) SHM.pre.unshift(aidsPreFrame); // before the vegetation's culling (it reads the cut-away circles)
   scen.soldierCv = buildSoldierAtlas(LOOK);
-  scen.soldierTex = texFromCanvas(scen.soldierCv);
+  scen.soldierTex = texFromCanvas(scen.soldierCv); lap('figures');
   scen.flash = new Float32Array(4);
   scen.dyn = { soldiers: new Batch(512), decals: new Batch(1024), fxAdd: new Batch(512), fxAlpha: new Batch(2048), lines: new Batch(1024, true, lineQuad), scorch: new Batch(256) };
   { const L = scen.dyn.lines, d = L.draw.bind(L); L.draw = () => { d(); drawXray(); }; } // the X-ray silhouettes (aids.js) go after the last draw of the frame
@@ -671,10 +754,10 @@ function hookVegetation(scen) {
 function disposeScene(S) {
   if (!S) return;
   disposeVegetation();
-  for (const t of [S.albedo, S.veg, S.atlasTex, S.soldierTex, S.matTex, S.craters && S.craters.tex]) if (t) gl.deleteTexture(t);
+  for (const t of [S.albedo, S.veg, S.rel, S.atlasTex, S.soldierTex, S.matTex, S.craters && S.craters.tex]) if (t) gl.deleteTexture(t);
   for (const o of [S.terrain, S.walls]) { gl.deleteVertexArray(o.vao); for (const b of o.bufs) gl.deleteBuffer(b); }
   if (S.cuts) for (const o of [S.cuts.inner, S.cuts.mouth]) { gl.deleteVertexArray(o.vao); gl.deleteBuffer(o.buf); }
   for (const b of [S.static.sb, S.static.sh, S.wallShadows, S.wireLines, ...Object.values(S.dyn)]) if (b) b.dispose();
 }
 
-export { buildScene, disposeScene, groundH, groundZ };
+export { BUILD_MS, buildScene, disposeScene, drawTerrain, groundH, groundZ };

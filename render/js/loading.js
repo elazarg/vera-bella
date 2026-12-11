@@ -10,8 +10,8 @@ import { lerp } from './math.js';
 import { decode } from './decode.js';
 import { PS, personAt, sampleAt } from './query.js';
 import { cam } from './camera.js';
-import { glc } from './gl.js';
-import { buildScene, disposeScene, groundZ } from './scene.js';
+import { gl, glc } from './gl.js';
+import { BUILD_MS, buildScene, disposeScene, groundZ } from './scene.js';
 import { TUNE } from './config.js';
 import { $, resetHUD, setInspectTab, setupUI } from './ui.js';
 import { setMarkers, setSpeed, togglePlay } from './input.js';
@@ -34,6 +34,7 @@ async function loadJSON(obj, initial, token = loadToken) {
   if (token !== loadToken) return; // superseded by a later load
   const t0 = performance.now();
   const next = decode(obj); // throws on a malformed file before anything is torn down
+  const tDec = performance.now() - t0;
   disposeScene(SCENE); set({ SCENE: null }); resetView();
   set({ M: next });
   // initial camera: attackers advance up-screen; frame the attackers and the objective (the
@@ -44,24 +45,50 @@ async function loadJSON(obj, initial, token = loadToken) {
   const obj2 = M.meta.objective || [M.ter.w / 2, M.ter.h / 2];
   const dir = Math.atan2(obj2[1] - ay, obj2[0] - ax);
   cam.yaw0 = dir - Math.PI / 2 + Math.PI / 4; cam.yaw = cam.yawTarget = cam.yaw0;
-  set({ SCENE: buildScene() }); setupUI();
+  set({ SCENE: buildScene() });
+  { const a = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); BUILD_MS.gpu = performance.now() - a; } // wait for the GL process to finish (uploads, compiles, impostors)
+  { const a = performance.now(); setupUI(); BUILD_MS.ui = performance.now() - a; }
   cam.tx = lerp(ax, obj2[0], 0.55); cam.ty = lerp(ay, obj2[1], 0.55);
   const span = Math.hypot(obj2[0] - ax, obj2[1] - ay) + 120;
   cam.W = glc.clientWidth; cam.H = glc.clientHeight;
   cam.minZoom = Math.min(0.25, 0.8 * Math.min(cam.W, cam.H) / Math.hypot(TER.w, TER.h));
   cam.zoom = Math.min(12, Math.min(cam.W, cam.H * 1.3) / span);
   if (cam.zoom < 0.6) {
-    // Fit the whole map when the usual opening view would crop a large engagement.
+    // Fit the whole map when the usual opening view would crop a large engagement; on a map much
+    // larger than the forces (several kilometres of real ground), fit everyone at the start instead.
     const c = Math.abs(Math.cos(cam.yaw)), s = Math.abs(Math.sin(cam.yaw));
-    const w = c * TER.w + s * TER.h, h = (s * TER.w + c * TER.h) * Math.sin(TUNE.pitch);
-    cam.tx = TER.w / 2; cam.ty = TER.h / 2;
-    cam.zoom = 0.85 * Math.min(cam.W / w, cam.H / h);
+    const fit = (x0, y0, x1, y1) => {
+      const ww = x1 - x0, hh = y1 - y0, w = c * ww + s * hh, h = (s * ww + c * hh) * Math.sin(TUNE.pitch);
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, f = (groundZ(mx, my) - cam.tz) / Math.tan(TUNE.pitch); // keep the ground there mid-screen
+      cam.tx = mx - Math.sin(cam.yaw) * f; cam.ty = my + Math.cos(cam.yaw) * f;
+      cam.zoom = 0.85 * Math.min(cam.W / w, cam.H / h);
+    };
+    fit(0, 0, TER.w, TER.h);
+    const B = cam.zoom < 0.2 && forcesBox(s0); // the whole map is under 0.2 px a metre: several kilometres
+    if (B && (B[2] - B[0]) * (B[3] - B[1]) < 0.5 * TER.w * TER.h) fit(...B);
   }
   set({ tNow: 0 });
   if (initial) applyParams();
   cam.zoomT = cam.zoom; cam.anchor = null;
   $('loading').style.display = 'none'; status('');
   console.log(`scene built in ${(performance.now() - t0).toFixed(0)} ms: ${M.np} persons, ${M.ns} samples, ${SCENE.statics.length} scenery sprites, ${M.nShots} shots`);
+  console.log(`scene build: decode ${tDec.toFixed(0)} ms, ` + Object.entries(BUILD_MS).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') + ` ms; terrain ${TER.nx}x${TER.ny} nodes`);
+}
+// Box round everyone at sample s0 (men, and vehicles at the start; the outer 2% of each axis left
+// out, so a lone observer far off does not widen it) and the objective, with a margin, within the
+// map: [x0, y0, x1, y1], or null.
+function forcesBox(s0) {
+  const xs = [], ys = [];
+  const add = (x, y) => { if (Number.isFinite(x) && Number.isFinite(y)) { xs.push(x); ys.push(y); } };
+  for (let i = 0; i < M.np; i++) add(M.X[s0 * M.np + i], M.Y[s0 * M.np + i]);
+  for (let k = 0; k < (M.platforms?.length || 0); k++) { const p = vehiclePos(k, 0); if (p) add(p[0], p[1]); }
+  if (!xs.length) return null;
+  xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+  const q = (A, f) => A[Math.min(A.length - 1, Math.max(0, Math.round(f * (A.length - 1))))];
+  let x0 = q(xs, 0.02), x1 = q(xs, 0.98), y0 = q(ys, 0.02), y1 = q(ys, 0.98);
+  const ob = M.meta.objective; if (ob) { x0 = Math.min(x0, ob[0]); x1 = Math.max(x1, ob[0]); y0 = Math.min(y0, ob[1]); y1 = Math.max(y1, ob[1]); }
+  const m = Math.max(150, 0.08 * Math.max(x1 - x0, y1 - y0));
+  return [Math.max(0, x0 - m), Math.max(0, y0 - m), Math.min(TER.w, x1 + m), Math.min(TER.h, y1 + m)];
 }
 function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel, follow, veh (select a vehicle and centre on it), x, y, play, speed, markers, tab (state|trace), ui (0: hide the plates)
   const q = new URLSearchParams(location.search);

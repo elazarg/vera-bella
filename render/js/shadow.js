@@ -3,7 +3,8 @@
 // under each vehicle and man stand in (frame.js, vehicles.js).
 import { TUNE } from './config.js';
 import { PR, gl } from './gl.js';
-import { cam, camF, camR, sunDir } from './camera.js';
+import { cam, camF, camR, sunDir, unproject } from './camera.js';
+import { groundZ } from './scene.js';
 
 const SIZE = 2048, UNIT = 5;
 // hooks: pre (once a frame, after the camera and before anything is built or drawn: vegetation
@@ -35,7 +36,8 @@ function updateShadow() {
   let r = [f[1], -f[0], 0]; const rl = Math.hypot(r[0], r[1]) || 1; r = [r[0] / rl, r[1] / rl, 0];
   const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
   // centre on the ground in view, snapped to whole texels so the shadows do not crawl when panning
-  const cx = cam.tx, cy = cam.ty, cz = cam.tz, tex = 2 * R / SIZE;
+  // (the ground at the middle of the screen: on high or low ground it is not the camera target)
+  const [cx, cy] = unproject(cam.W / 2, cam.H / 2), cz = groundZ(cx, cy), tex = 2 * R / SIZE;
   let a = cx * r[0] + cy * r[1] + cz * r[2], b = cx * u[0] + cy * u[1] + cz * u[2];
   a = Math.round(a / tex) * tex; b = Math.round(b / tex) * tex;
   const c = cx * f[0] + cy * f[1] + cz * f[2], D = 300;

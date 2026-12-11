@@ -406,3 +406,21 @@ Present only when the world has horses (additive; older readers ignore them).
   squadron's `halted`, `walk`, `trot`, `gallop`, `charge`, `rally`; "" none.
 - `events2` kind `horse`: horse events (a horse goes down or is killed, men ridden down or
   struck by a falling horse, a colour taken), with the rider or victim as the first person.
+
+## Viewer notes: large maps and reading the ground (viewer only, no format change)
+
+- Terrain level of detail: a grid over 200,000 nodes is drawn by chunks of 64 x 64 cells at the
+  finest of four levels (every node, every 2nd, 4th or 8th) whose cells are at least 5 px across,
+  chunks outside the view skipped (`js/scene.js` drawTerrain). `?lod=0` draws every node always.
+- Opening view: when the whole map would be under 0.2 px a metre, the camera frames everyone at
+  the start (2-98% of positions each way, and the objective) if that box is under half the map.
+- Hillshade: below 0.6 px a metre the ground is shaded from the sun (`meta.sun`, else the default
+  light) over slopes smoothed to two cells and mipmapped, three times exaggerated; `?hillshade=0`
+  turns it off.
+- Contour lines: `C` (kept in localStorage `rb.contours`; `?contours=1`) every 10 m, heavier
+  every 50 m, from the replay's heights (their datum, not sea level).
+- North arrow: true north. With `meta.sun` the map's +y is turned from true north by
+  `az_deg - bearing_deg`; without it the map's +y is north. Scale bar up to 10 km.
+- The sun stays where `meta.sun` puts it at t = 0. Moving it with the clock would need the
+  scenario's `lat`, `lon`, date, time and UTC offset in `meta.sun` (the scenario has them,
+  docs/11 `sun`; the replay does not carry them).

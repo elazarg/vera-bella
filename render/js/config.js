@@ -47,6 +47,8 @@ const TUNE = {
   fig3dMax: +(new URLSearchParams(location.search).get('fig3dmax') ?? 400), // at most about this many 3D figures: those nearest the middle of the view, the rest sprites
   figShadowMax: 200, // with more 3D figures than this they do not cast into the shadow map (blob shadows instead)
   shadowMaxM: 260,            // sun shadow map on while the ground in view fits a circle this wide (radius, m)
+  hillshade: new URLSearchParams(location.search).get('hillshade') !== '0', // relief shaded from the sun at overview zoom (below 0.6 px a metre)
+  contours: (new URLSearchParams(location.search).get('contours') ?? localStorage.getItem('rb.contours')) === '1', // contour lines every 10 m (C)
 };
 
 export { SIDES, TUNE, detectEra, sideStyles };

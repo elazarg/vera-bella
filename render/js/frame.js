@@ -8,7 +8,7 @@ import { VP, cam, camF, camR, camU, project, sunDir, sunOff, updateCamera } from
 import { SHM, bindShadow, renderShadow, updateShadow } from './shadow.js';
 import { AI, GAITS, NA, NCRAWL, NWALK, SPR, gaitPhase } from './sprites.js';
 import { MSAA, PR, gl, glc } from './gl.js';
-import { groundZ } from './scene.js';
+import { drawTerrain, groundZ } from './scene.js';
 import { aboardAt, buildVehicles, drawVehicleMesh } from './vehicles.js';
 import { engFrame } from './engineering.js';
 import { buildHorses, drawHorseMesh, rideAt } from './horses.js';
@@ -335,9 +335,10 @@ function render() {
   gl.uniform1f(p.u.u_snow, BIO.snow); gl.uniform1f(p.u.u_zEx, TUNE.zEx); gl.uniform3fv(p.u.u_soil, BIO.soil.map(v => v / 255));
   gl.uniform4fv(p.u.u_rock, BIO.rock ? [...BIO.rock.map(v => v / 255), 1] : [0, 0, 0, 0]);
   gl.uniform4fv(p.u.u_flash, S.flash); haze(p); bindShadow(p);
+  gl.uniform4f(p.u.u_relP, TUNE.hillshade ? clamp((0.6 - cam.zoom) / 0.4, 0, 1) : 0, 3, TUNE.contours ? 1 : 0, 0); // overview hillshade, contour lines (C)
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.albedo); gl.uniform1i(p.u.u_alb, 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.veg); gl.uniform1i(p.u.u_veg, 1);
-  gl.bindVertexArray(S.terrain.vao); gl.drawElements(gl.TRIANGLES, S.terrain.count, gl.UNSIGNED_INT, 0);
+  drawTerrain(S.terrain, VP);
   const wallProg = () => {
     const q = PR.wall; gl.useProgram(q.p);
     gl.uniformMatrix4fv(q.u.u_vp, false, VP); gl.uniform3fv(q.u.u_sun, sunDir); gl.uniform3fv(q.u.u_sunCol, sunCol); gl.uniform3fv(q.u.u_amb, amb);

@@ -20,7 +20,8 @@
 //   main.js       this file: the animation loop and start-up
 // The selection (state.js `Selection`) is the hook for a future command layer.
 // =====================================================================================
-import { M, playing, set, speed, tNow } from './state.js';
+import { M, SCENE, playing, set, speed, tNow } from './state.js';
+import { SHM } from './shadow.js';
 import { lerp } from './math.js';
 import { PS, personAt, sampleAt } from './query.js';
 import { cam, unproject, updateCamera } from './camera.js';
@@ -41,7 +42,7 @@ function perfRun() {
   const T = [], C = [];
   for (let i = 0; i < PERF; i++) { const t0 = performance.now(); render(); const t1 = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, PX); T.push(performance.now() - t0); C.push(t1 - t0); }
   const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
-  console.log(`perf: ${PERF} frames, ${cam.W}x${cam.H}, zoom ${cam.zoom.toFixed(1)}: frame ${mean(T).toFixed(1)} ms mean, ${Math.max(...T).toFixed(1)} ms worst; CPU (build + submit) ${mean(C).toFixed(1)} ms`);
+  console.log(`perf: ${PERF} frames, ${cam.W}x${cam.H}, zoom ${cam.zoom.toFixed(1)}: frame ${mean(T).toFixed(1)} ms mean, ${Math.max(...T).toFixed(1)} ms worst; CPU (build + submit) ${mean(C).toFixed(1)} ms; terrain level ${SCENE.terrain.level}, ${Math.round(SCENE.terrain.drawn / 1000)}k triangles, shadow map ${SHM.on ? 'on' : 'off'}`);
 }
 
 function frame(now) {

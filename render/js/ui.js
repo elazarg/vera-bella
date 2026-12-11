@@ -44,8 +44,8 @@ function setupUI() {
   const g = mmBase.getContext('2d'); g.drawImage(SCENE.albedoCv, 0, 0, mm.width, mm.height);
   const img = g.getImageData(0, 0, mm.width, mm.height);
   for (let y = 0; y < mm.height; y++) for (let x = 0; x < mm.width; x++) {
-    const wx = x / mmScale, wy = t.h - y / mmScale, d = 4;
-    const s = clamp(1 + (groundH(wx - d, wy) - groundH(wx + d, wy) + groundH(wx, wy + d) - groundH(wx, wy - d)) * 0.25, 0.6, 1.35);
+    const wx = x / mmScale, wy = t.h - y / mmScale, d = Math.max(4, 0.6 / mmScale); // a large map: slopes over a minimap pixel
+    const s = clamp(1 + (groundH(wx - d, wy) - groundH(wx + d, wy) + groundH(wx, wy + d) - groundH(wx, wy - d)) * (d > 4 ? 1.6 / d : 0.25), 0.6, 1.35);
     const o = (y * mm.width + x) * 4; img.data[o] *= s; img.data[o + 1] *= s; img.data[o + 2] *= s;
   }
   g.putImageData(img, 0, 0);
@@ -344,13 +344,15 @@ function drawOverlay() {
     }
   }
   drawVehicleOverlay(og);
-  // scale bar
-  const m = cam.zoom >= 8 ? 10 : cam.zoom >= 2 ? 50 : 100, px = m * cam.zoom;
+  // scale bar (a round length 50-150 px long when zoomed out)
+  const m = cam.zoom >= 8 ? 10 : cam.zoom >= 2 ? 50 : cam.zoom >= 0.5 ? 100 : [200, 500, 1000, 2000, 5000, 10000].find(v => v * cam.zoom >= 50) || 10000, px = m * cam.zoom;
   og.shadowColor = 'rgba(0,0,0,.8)'; og.shadowBlur = 3; // readable over snow and smoke
   og.fillStyle = 'rgba(236,227,204,.9)'; og.fillRect(W - 250 - px, H - 106, px, 2); og.fillRect(W - 250 - px, H - 110, 1, 6); og.fillRect(W - 250, H - 110, 1, 6);
-  og.font = '10px "Courier New", monospace'; og.fillText(`${m} m`, W - 250 - px, H - 113);
-  // compass: north arrow
-  const nx = Math.sin(cam.yaw), ny = Math.cos(-cam.yaw) * Math.sin(TUNE.pitch);
+  og.font = '10px "Courier New", monospace'; og.fillText(m >= 1000 ? `${m / 1000} km` : `${m} m`, W - 250 - px, H - 113);
+  // compass: north arrow (true north: the map's +y is turned from it by the sun's azimuth less its map bearing, when the replay has a sun)
+  const sun = M.meta?.sun, g = sun && Number.isFinite(sun.az_deg) && Number.isFinite(sun.bearing_deg) ? (sun.az_deg - sun.bearing_deg) * Math.PI / 180 : 0;
+  const dxN = -Math.sin(g), dyN = Math.cos(g);
+  const nx = dxN * Math.cos(cam.yaw) + dyN * Math.sin(cam.yaw), ny = (-dxN * Math.sin(cam.yaw) + dyN * Math.cos(cam.yaw)) * Math.sin(TUNE.pitch);
   const cx = W - 254 - px - 30, cy = H - 108, L = 12, nl = Math.hypot(nx, ny);
   og.strokeStyle = 'rgba(236,227,204,.85)'; og.beginPath(); og.moveTo(cx - nx / nl * L, cy + ny / nl * L); og.lineTo(cx + nx / nl * L, cy - ny / nl * L); og.stroke();
   og.fillText('N', cx + nx / nl * (L + 6) - 3, cy - ny / nl * (L + 6) + 3);
