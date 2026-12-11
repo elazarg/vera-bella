@@ -24,6 +24,7 @@ const COMMANDS: &[&Command] = &[
     &cmd::memo::CMD,
     &cmd::validate_quick::CMD,
     &cmd::check_pack::CMD,
+    &cmd::doctrine_diff::CMD,
     &cmd::fingerprint::ONE,
 ];
 

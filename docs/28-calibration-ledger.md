@@ -206,15 +206,53 @@ required when `close_order` is present. Cost: about a day of careful work in
 deleting the copied lines from the data. Danger: a default silently used where a pack should
 have stated a value; mitigated by `check-pack` printing the defaulted keys per pack.
 
-**(b) A listing of how one pack's doctrine differs from another's.** For this audit a script
-resolved each doctrine through its parent and compared the flattened keys (value, grade,
-source): 188 keys over 13 doctrines, 81 with differing values, most of them the close-order
-packs' zeros. As a command: `rb doctrine-diff [PACK...]` in `crates/harness/src/cmd/` (one file
-plus one line in the dispatch table) that loads each pack in a child process (role traits are
-process-wide), prints every resolved key per doctrine with value, grade and source, and in the
-parent lists the keys whose values differ (rows) by pack/side (columns), marking keys taken from
-the code's defaults. See the commit log for whether it was built in wave 1.
+**(b) A listing of how one pack's doctrine differs from another's: built, `rb doctrine-diff`**
+(`crates/harness/src/cmd/doctrine_diff.rs`; reads the TOML only, milliseconds, no queue needed).
 
-## 9. Baseline
+```
+rb doctrine-diff                 # every built-in pack: keys whose stated values differ, grouped by value
+rb doctrine-diff 1944 1973       # two packs
+rb doctrine-diff data/eras/1973  # a pack directory (your edit, no rebuild)
+rb doctrine-diff --all | --tsv   # every key | one line per doctrine and key with unit, grade, source
+```
 
-(filled from `docs/panel/baseline-<rev>.json`; see below)
+Each doctrine is resolved through its `parent` chain as the loader does and flattened
+(`tank.ap_min_p`, `open_range_m.rifle`); a key's grade and source are its record's or its group's.
+A `tank`, `anti_tank`, `gun_drill` or `coop` table a doctrine leaves out shows as "(code
+default)" (the 1944 figures in the code); keys of another drill's tables (close order, cavalry,
+regiment) that a doctrine does not have are not differences. At HEAD with the classical pack:
+220 keys over 14 doctrines, 130 listed (most of them the tank keys, left to the code by the packs
+without vehicles). This audit used an equivalent script (python3 `tomllib`) before the command
+existed.
+
+## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
+
+`tools/panel --rev 6ec2661 --runs 4 --seed0 1`: 28 jobs, 109.6 CPU-minutes (remote jobs counted
+as wall × cpus), 12 minutes of wall; the dry run had estimated 138 CPU-minutes. Over the 60
+CPU-minute budget, so the long Napoleonic battles and drills ran **2 seeds** (1-2) instead of 4
+(maida, hougoumont-wall, both Quatre Bras, cavalry-square, square-forming; cavalry-line kept 4);
+**Hougoumont 1815 is not in the panel** (one run ~27 CPU-minutes, over the 10-minute job cap:
+run it apart, `--force`, when a change touches it). The 1863 pack has no ready battle
+(Little Round Top is wip). Pack-wide bands (wounds, hit ranges, rounds per hit) are not in a
+per-scenario panel (`--whole-packs` gives them).
+
+**48 of 63 bands met.** Missed, per battle (4 seeds unless said; values are pooled means):
+
+| Battle | Bands | Missed (value / band) |
+|---|---|---|
+| brecourt | 0/4 | attacker takes the position 0.00 / 0.5-1; US incapacitated 8.5 / 2-8; German incapacitated 6.8 / 15-40; loss ratio 0.79 / 2-15 (the take-position band has missed in every validate of it in the queue's history, seeds 1-32) |
+| valley-of-tears (wip) | 2/5 | Israeli defence holds 0.25 / 0.75-1; Israeli tanks knocked out 16.3 / 5-15; exchange 1.51 / 2-6 |
+| singling | 5/7 | share of vehicles lost to infantry AT 0.30 / 0-0.25; crewmen hit per vehicle lost 2.25 / 0.4-2 |
+| omaha-dog-white | 3/4 | platoon incapacitated wall to crest 9.0 / 0-6 |
+| raid-1916 | 2/3 | raiders incapacitated or taken 0.44 / 0-0.25 |
+| maida-1806 (2 seeds) | 7/8 | sustained melee 0.50 / 0-0.2 (one run of two) |
+| hougoumont-1815-wall (2 seeds) | 3/4 | attacker killed and wounded 0.41 / 0.05-0.4 (at the edge) |
+| quatre-bras-1815 (2 seeds) | 2/3 | a colour of the 42nd taken 0.50 / 0-0.4 (one run of two) |
+| quatre-bras-1815-69th (2 seeds) | 2/3 | a colour taken 0.00 / 0.3-1 |
+| all bands met | | lanzerath 2/2, kommerscheidt 3/3, la-fiere 2/2, drill-wire-cutters 2/2, drill-wire-bangalore 1/1, drill-mine-lane 2/2, drill-mine-blunder 1/1, drill-wire-shelling-1916 2/2, drill-cavalry-square 4/4 (2 seeds), drill-cavalry-line 2/2, drill-square-forming 1/1 |
+| no bands (rates only) | | hedgerow, bocage, counterattack, meeting, relay, relay2, approach, march |
+
+With 2 or 4 seeds a share-of-runs band moves by 0.25-0.5 per run: the Napoleonic misses above
+are one run each and within seed noise; Brécourt, Valley of Tears, Singling's crew band, Omaha
+and the raid are clear of their bands. To compare after a change: the same command with
+`--with FILES` or `--rev`, then `tools/panel diff docs/panel/baseline-6ec2661.json NEW.json`.
