@@ -209,3 +209,166 @@ grade = "D"
 quote = "\"My ammunition was soon exhausted. My men were firing their last shot and getting ready to 'club' their muskets.\" (OR I/27/1 p. 624)"
 why = "source string only: the quoted words are not in the report; the number stays an estimate"
 
+# ------------------------------------------------------------------------------------- 1916
+
+[[band]]
+pack = "1916"
+scenario = "drill-wire-shelling-1916"
+metric = "gaps_shelled"
+label = "drill-wire-shelling-1916: lanes cut in 100 m of belt by 600 rounds of 18-pdr HE"
+old_lo = 15.0
+old_hi = 60.0
+lo = 0.0
+hi = 10.0
+source = "Monash files, artillery notes, June 1916 (AWM rcdig0000613-5; unofficial): HE 'practically no effect' on wire; 5-6 rounds a yard at 1800-2400 yd for a 10-yd belt is the SHRAPNEL rate. ALTERNATIVE: fire shrapnel in the drill and keep 15-60"
+grade = "C"
+quote = "\"It is now generally agreed that 18-pdr. shrapnel is the most effective projectile\"; \"5 or 6 rounds per yard are then required for an entanglement 10 yards deep\"; \"Experiments with H.E., whether burst on graze or with No. 100 delay action fuse, have given practically no effect\" (https://transcribe.awm.gov.au/transcription/item/rcdig0000613-5)"
+why = "the band applies the shrapnel rate to HE"
+
+[[band]]
+pack = "1916"
+scenario = "raid-1916"
+metric = "attacker_withdrew"
+label = "raid ends with the party back out (share of runs)"
+old_lo = 0.5
+old_hi = 1.0
+lo = 0.5
+hi = 1.0
+source = "Nicholson, CEF 1914-1919 (1962), original pp. 122-125: the 7th Bn withdrew 'At the end of twenty minutes'; the 5th Bn's half failed at the wire and withdrew the same night"
+grade = "B"
+quote = "\"At the end of twenty minutes the raiders withdrew, having killed or wounded an estimated thirty Germans ... they escorted with them twelve prisoners\" (Nicholson; https://archive.org/details/micro_IA40243314_3141, reprint pp. 107-109)"
+why = "source string and grade (D to B)"
+
+[[band]]
+pack = "1916"
+scenario = "raid-1916"
+metric = "prisoners_taken"
+label = "prisoners taken per raid (mean)"
+old_lo = 1.0
+old_hi = 15.0
+lo = 1.0
+hi = 15.0
+source = "Nicholson: 12 prisoners (7th Bn), 0 (5th Bn, the same night); 47 of 63 British raids 'succeeded', Dec 1915-May 1916"
+grade = "B"
+quote = "\"British (including Canadian) forces carried out 63 raids in strengths of 10 to 200 men, of which 47 succeeded\" (Nicholson, reprint p. 115)"
+why = "source string: the 'third to a half taking no prisoner' has no source; the one rate found is a quarter failing"
+
+# -------------------------------------------------------------------------------- napoleonic
+
+[[band]]
+pack = "napoleonic"
+scenario = "maida-1806"
+metric = "first_volley_m"
+label = "range of the first volley, m (mean)"
+old_lo = 90.0
+old_hi = 150.0
+lo = 90.0
+hi = 150.0
+source = "Fortescue vol. V p. 347: 115 yd (105 m); Oman, Studies (1929) p. 54: 150 yd (137 m); the band spans both"
+grade = "B"
+quote = "Oman p. 54: \"The French received three volleys, at 150 yards, 80 yards, and 20 yards.\" Fortescue p. 347: \"At a range of one hundred and fifteen yards Kempt poured in his first volley\""
+why = "source string only: name the disagreement"
+
+[[band]]
+pack = "napoleonic"
+scenario = "maida-1806"
+metric = "attacker_kw_share"
+label = "attacker killed and wounded, share"
+old_lo = 0.15
+old_hi = 0.35
+lo = 0.15
+hi = 0.35
+source = "Oman, Studies (1929) p. 57: 427 killed or wounded of 1,810 (strength: table p. 71, not p. 72), counted at a muster a month later, pursuit included"
+grade = "B"
+quote = "\"of 1,810 present at Maida only 953 were under arms when the next regimental muster was taken a month later. Four hundred and thirty were prisoners, four hundred and twenty-seven were killed or wounded there\" (Oman p. 57; https://archive.org/details/studiesinnapoleo0000unse_b4q8)"
+why = "source string only: page of the strength"
+
+[[band]]
+pack = "napoleonic"
+scenario = "hougoumont-1815"
+metric = "attacker_wins"
+label = "French get into the garden (share of runs)"
+old_lo = 0.0
+old_hi = 0.10
+lo = 0.0
+hi = 0.10
+source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 237: stopped by the fire from the loop-holes and platforms, 'Not venturing upon an escalade'; the garden was held all day"
+grade = "B"
+quote = "pages: the cited passages are on pp. 234-238 of the 3rd ed. (https://archive.org/details/HistoryOfTheWarInFranceAndBelgiumIn1815_3rdEdition), not 375-379"
+why = "source string only: page numbers (the quotations themselves check)"
+
+[[band]]
+pack = "napoleonic"
+scenario = "hougoumont-1815"
+metric = "defender_breaks"
+label = "wood garrison driven out: defender breaks (share of runs)"
+old_lo = 0.50
+old_hi = 1.00
+lo = 0.50
+hi = 1.00
+source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 236: the skirmishers and supports 'soon drove the Nassau battalion and Hanoverian riflemen before them'"
+grade = "B"
+quote = "pages: the cited passages are on pp. 234-238 of the 3rd ed. (https://archive.org/details/HistoryOfTheWarInFranceAndBelgiumIn1815_3rdEdition), not 375-379"
+why = "source string only: page numbers (the quotations themselves check)"
+
+[[band]]
+pack = "napoleonic"
+scenario = "hougoumont-1815"
+metric = "melee_share"
+label = "sustained melee (share of runs)"
+old_lo = 0.0
+old_hi = 0.20
+lo = 0.0
+hi = 0.20
+source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X pp. 236-237: fire in the wood ('blazing away in the very faces of their opponents'), a fire fight from the hedge; no escalade; estimate"
+grade = "B"
+quote = "pages: the cited passages are on pp. 234-238 of the 3rd ed. (https://archive.org/details/HistoryOfTheWarInFranceAndBelgiumIn1815_3rdEdition), not 375-379"
+why = "source string only: page numbers (the quotations themselves check)"
+
+[[band]]
+pack = "napoleonic"
+scenario = "hougoumont-1815-wall"
+metric = "attacker_wins"
+label = "French get into the garden (share of runs)"
+old_lo = 0.0
+old_hi = 0.10
+lo = 0.0
+hi = 0.10
+source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 237: stopped by the fire from the loop-holes and platforms; 'Not venturing upon an escalade'"
+grade = "B"
+quote = "pages: the cited passages are on pp. 234-238 of the 3rd ed. (https://archive.org/details/HistoryOfTheWarInFranceAndBelgiumIn1815_3rdEdition), not 375-379"
+why = "source string only: page numbers (the quotations themselves check)"
+
+[[band]]
+pack = "napoleonic"
+scenario = "hougoumont-1815-wall"
+metric = "melee_share"
+label = "sustained melee (share of runs)"
+old_lo = 0.0
+old_hi = 0.20
+lo = 0.0
+hi = 0.20
+source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 237: no escalade; a fire fight from the hedge and trees, the wall 'about 30 yards distant from' the hedge"
+grade = "B"
+quote = "pages: the cited passages are on pp. 234-238 of the 3rd ed. (https://archive.org/details/HistoryOfTheWarInFranceAndBelgiumIn1815_3rdEdition), not 375-379"
+why = "source string only: page numbers (the quotations themselves check)"
+
+# The two Hougoumont loss bands of each scenario (kw_loss_ratio, attacker_kw_share) keep their
+# ranges; their source strings take the same page correction (p. 378 -> p. 237). Not repeated.
+
+# ------------------------------------------------------------------------------------- 1973
+
+[[band]]
+pack = "1973"
+scenario = "valley-of-tears"
+metric = "defender_kill_range_p50"
+label = "Valley of Tears: median Israeli gun perforation range (m)"
+old_lo = 300.0
+old_hi = 1500.0
+lo = 300.0
+hi = 915.0
+source = "Rabinovich, The Yom Kippur War (2004), the 9th: the Syrian tanks 50-1,000 yards off (46-914 m) when the Israelis opened fire; tanks hit at 40-50 yd; a median above 914 m would put half the kills beyond the furthest tank. Herzog p. 111 (250-500 yd from the ramps) not reached; the 1.8 km of p. 79 is 6 October"
+grade = "C"
+quote = "\"The Kuneitra Gap was dark with armor... scores of tanks were moving doggedly forward. The furthest were a thousand yards distant, the closest only fifty.\" (Rabinovich 2004; page not checked, cited as pp. 300-301)"
+why = "the top of 1500 m is beyond any range the source gives for the 9th"
+

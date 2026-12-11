@@ -252,3 +252,197 @@ minutes"; enemy in front of the 20th Maine: "One hundred and fifty ... killed an
 the enemy's dead" buried; "300 stand of arms" taken; after the charge the regiment "deployed at
 intervals of 5 paces" (Barnes); Oates's skirmish fire "two or three rounds" before his first charge.
 
+## 4. The 1916 pack
+
+### 4.1 The raid (`raid-1916`, an exercise on the Petite Douve pattern)
+
+Sources reached: Nicholson, *Canadian Expeditionary Force 1914-1919* (official history, 1962),
+reprint text https://archive.org/details/micro_IA40243314_3141, pp. 107-109 of the reprint (the
+original's index: "model raid, 122-5"; the band's "p. 132" is neither); an RCR officer's diary
+(https://regimentalrogue.com/rcr_great_war/rcr_offr_diary_1915_11.html); the 7th Bn's Operation
+Order No. 59 only through a blog summary ("If Ye Break Faith", as cited, not verified). The 7th Bn
+*Short History* was not re-read.
+
+Nicholson: "five officers and 85 volunteers from the 7th Battalion (including 23 men to be in
+reserve)"; the wire shelled from 9 a.m. on the 16th, and at night "another group completed
+cutting the wire by hand where the guns had failed in their task"; "At the end of twenty minutes
+the raiders withdrew, having killed or wounded an estimated thirty Germans ... they escorted with
+them twelve prisoners"; "The 7th Battalion's only casualties had been one man accidentally shot
+and killed and another slightly wounded." The same night the 5th Battalion's half of the double
+raid failed: caught in wire in a water-filled moat, it withdrew "shortly before three" without
+prisoners and without casualties. RCR diary: "killing about 40 of the enemy, it retired with 12
+German prisoners. This was done with one casualty and that one accidental." Raids at large,
+Nicholson p. 115 (reprint): "Between the middle of December 1915 and the end of May 1916, British
+(including Canadian) forces carried out 63 raids in strengths of 10 to 200 men, of which 47
+succeeded; of 33 German raids on the British front, 20 were successful."
+
+| Band | Range | Source as cited | What the source says | Grade | Verdict |
+|---|---|---|---|---|---|
+| raid ends with the party back out | 0.5-1.0 | raid practice, withdrawal on the signal after 10-20 min (D) | both halves of the Petite Douve raid came back (the 7th after twenty minutes; the 5th "shortly before three" having failed at the wire). | B | **sound**; grade can rise to B (Nicholson). |
+| prisoners taken per raid (mean) | 1-15 | 12 (7th Bn); failures took none | 12 and 0 on the same night; 47 of 63 British raids "succeeded" in Dec 1915-May 1916 (success not defined as a prisoner). | B | **sound, wide**. The "a third to a half taking no prisoner" of the validation comment is not supported: the one rate found is a quarter failing (16 of 63), and "failing" is not "no prisoner". |
+| raiders incapacitated or taken (mean share) | 0-0.25 | 1-2 of ~65; heavier losses common (D) | 2 of 85 (7th), 0 (5th). No source found for raiders' losses in general (Ashworth, SS 107 not reached). | B for the two raids; D for the top | **sound at the bottom, unsourced at the top**. The source string's "~65" is the blog's "less than seventy" in no man's land; Nicholson's 85 includes the reserve. |
+
+Unused sourced quantities: the guns cut the wire only in part and hand-cutters finished it (a
+check for the wire drill: shelling alone not enough); the German counter-attack "forty minutes
+later", met by artillery; the 5th Bn's failure at a moat (an obstacle check). Note: Nicholson's
+"thirty" Germans are killed *or wounded*; "about 40 killed" is the RCR diary's, not the 7th's.
+
+### 4.2 Flers, D1 at Hop Alley, 15 September 1916 (`flers-d1-1916`)
+
+Sources reached: the Landships narrative after Pidgeon (1995)
+(https://sites.google.com/site/landships/home/narratives/1916/15-september-1916-supporting-14th-division);
+the Tank Museum (https://tankmuseum.org/article/first-tank-action). Pidgeon, Miles (1938) and the
+KOYLI war diary: not reached (docs/33 keeps them back to test the result).
+
+Landships: "765 started five minutes late at 5:15am, and advanced on Delville Wood with the KOYLI
+advancing down a communication trench behind it. The tank reached Hop Trench, the Germans fled at
+its approach and were shot down by the tank's MGs. The tank then advanced on Ale Alley and cleared
+it too. When the main attack started at zero the tank set off with the infantry but after 300 yds
+... was hit by a shell which broke the left track." The Tank Museum's own text: "hit by artillery
+fire and knocked out"; "own artillery" is the family's account (Mortimore's daughter).
+
+| Band | Range | Source as cited | Finding | Grade | Verdict |
+|---|---|---|---|---|---|
+| Hop Alley taken | 0.5-1.0 | Landships after Pidgeon | as quoted. | C | **sound**. |
+| German garrison hit, broken or taken (of 31) | 5-31 | "fled and were shot down"; numbers not given (D) | no count in any text reached. | D | **unsourced** in number (qualitatively: most of the garrison gone). |
+| KOYLI bombers hit or broken (of 41) | 0-15 | no figure found | none found. | D | **unsourced**. |
+| D1 knocked out by the garrison | 0-0.25 | armour proof against ball; stopped by a shell later | as quoted: the shell came 300 yd into the main attack, after Hop Alley. | C | **sound**. |
+
+Unused: planned start 5:10, Hop Alley at 5:30, zero 6:20 (Landships): about 15-20 min for the tank to
+reach and clear the pocket, a timing check.
+
+### 4.3 The wire drill (`drill-wire-shelling-1916`)
+
+The band cites SS 98/5 (June 1916), not reached. The nearest text reached is the artillery notes in
+Monash's files for June 1916 (AWM, https://transcribe.awm.gov.au/transcription/item/rcdig0000613-5):
+"It is now generally agreed that 18-pdr. shrapnel is the most effective projectile"; "The best
+ranges have been found to be from 1800 yards to 2400 yards"; "5 or 6 rounds per yard are then
+required for an entanglement 10 yards deep"; and "Experiments with H.E., whether burst on graze or
+with No. 100 delay action fuse, have given practically no effect"; "N.B. These notes are not
+official."
+
+| Band | Range | Source as cited | Finding | Grade | Verdict |
+|---|---|---|---|---|---|
+| lanes cut in 100 m of belt by 600 rounds of 18-pdr HE | 15-60 | SS 98/5: ~6 rounds a yard at 1800 yd cut a belt | the rate (5-6 a yard at 1800-2400 yd, belt 10 yd deep) is for **shrapnel**; HE "practically no effect". | C (unofficial notes of the time; SS 98/5 itself not reached) | **wrong for the munition**: the band applies a shrapnel rate to HE. Either the drill fires shrapnel and the band stays, or the band for HE is near nothing (proposed: 0-10, with the alternative stated). |
+
+## 5. The napoleonic pack
+
+### 5.1 Maida, 4 July 1806 (`maida-1806`)
+
+Sources reached: Oman, *Studies in the Napoleonic Wars* (1929), "The Battle of Maida", pp. 37-69,
+tables pp. 70-72 (https://archive.org/details/studiesinnapoleo0000unse_b4q8; the p. 70 table read
+on the page image); Fortescue, *History of the British Army* vol. V (https://archive.org/details/bwb_KV-186-310),
+pp. 346-354; Bunbury, *Narratives of Some Passages in the Great War with France* (1854)
+(https://archive.org/details/cu31924024332912), pp. 244-245; Guthrie, *Commentaries on the Surgery
+of the War* (6th ed. 1855) §23 (https://www.gutenberg.org/ebooks/65622). Hopton (2002): only as
+cited by J. R. Arnold (Napoleon Series), not verified.
+
+Oman p. 54: "The French received three volleys, at 150 yards, 80 yards, and 20 yards. The first
+laid low almost the whole first line, but the mass still came on. The second tore well into the
+heart of the disordered crowd... The third turned the whole to flight." Fortescue p. 347: "At a
+range of one hundred and fifteen yards Kempt poured in his first volley ... at eighty yards' range
+the British delivered their second volley... Biding his time until the French were within thirty
+yards, Kempt gave the word to fire, and a third volley sent almost every Frenchman flying back."
+Reynier's dispatch (Oman p. 54): "when the columns were only fifteen paces from the hostile line
+and could have broken it by one more thrust, the soldiers of the 1st turned their backs and ran to
+the rear all together." Oman p. 57: "of 1,810 present at Maida only 953 were under arms when the
+next regimental muster was taken a month later. Four hundred and thirty were prisoners, four
+hundred and twenty-seven were killed or wounded there—176 of the former, 254 of the latter
+apparently" (176 + 254 = 430: Oman's own arithmetic slips); the 1,810 is the p. 71 table ("Total at
+Maida 1,810"), not p. 72. Oman p. 70 table: the light battalion (25 officers, 510 men) and the
+flankers of the 1/35th (8, 151): 694; killed 1 + 7, wounded 1 + 42: 51. Fortescue p. 348: the 1st
+Light "had lost nearly nine hundred men in killed, wounded, and prisoners". Guthrie §23: Kempt "has
+assured me that no charge with the bayonet took place, the French being killed in line by the fire
+of musketry." Bunbury p. 245: "the rest of the enemy's brigade broke before their bayonets
+crossed." Oman p. 57: "a few desperate men staggered on to cross bayonets ... There is said to
+have occurred in this quarter a little of that rarest of things in the Napoleonic Wars—bayonet
+fighting."
+
+| Band | Range | Source as cited | Finding | Grade | Verdict |
+|---|---|---|---|---|---|
+| attacker breaks | 0.6-1.0 | one case; Muir | every account: the 1er Léger broke. | B (Oman, Fortescue), A (Bunbury, eyewitness) | **sound**. |
+| sustained melee | 0-0.2 | Bunbury p. 245, Oman p. 57, Fortescue p. 347; Guthrie | as quoted: at most a few men crossed bayonets at one end; Fortescue pp. 353-354 calls the crossing of bayonets "at best doubtful". | A/B | **sound**. |
+| volleys before the break | 2-4 | three (Oman p. 54, Fortescue p. 347) | three in both. | B | **sound**. |
+| range of the first volley | 90-150 m | 115-150 yd | Fortescue 115 yd (105 m), Oman 150 yd (137 m). | B | **sound**; the two authors disagree and the band spans both (say so in the source). |
+| gap at the break | 10-35 m | 20-30 yd; Reynier's 15 paces | third volley at 20 yd (Oman, 18 m) or 30 yd (Fortescue, 27 m); Reynier's 15 paces (~11 m). | B, A (Reynier) | **sound**. |
+| defender killed and wounded, share | 0.03-0.15 | 51 of ~694 (Oman p. 70) | 51 of 694 = 0.073 (table read on the page image). Oman p. 64: "fifty-nine killed and wounded, including the Corsicans"; Fortescue p. 348: "hardly lost fifty". | B | **sound**. |
+| attacker killed and wounded, share | 0.15-0.35 | ~427 of 1,810, Oman pp. 57-62, table p. 72 | 427 of 1,810 = 0.24, from a muster a month later (stragglers, and men hit in the pursuit, included); Fortescue's "nearly nine hundred" includes prisoners. | B | **sound**; the time span (battle plus a pursuit "for a mile or more") is wider than the firefight, which the band's width allows. Cite p. 71 for 1,810 (proposed). |
+| loss ratio, K+W | 4-20 | ~427 : 51 | 8.4. | B | **sound**. |
+
+The formation (not a band, but it decides the scenario): Oman p. 53, "two heavy columns of 800 men
+each, drawn up in column of companies ... The front of each was not more than sixty yards", and
+Fortescue p. 347, "in columns of companies three ranks deep", against Bunbury p. 244, an
+eyewitness on the staff: "Their 1st Légère (three battalions) led on by General Compère...
+advanced in line upon the brigade of British Light Infantry", and Hopton (as cited): "General
+Compère's brigade formed into line to attack Kempt's Light Battalion." Oman himself, in "Column and
+Line in the Peninsular War", writes "column of divisions". Both formations are attested by sources
+of standing; a scenario that fixes one should say so, and the bands above hold either way.
+
+Unused sourced quantities: Acland's brigade against the 42nd opened at 300 yd, two volleys (Oman
+p. 58, Fortescue p. 348); Cole came into action 20 minutes after Kempt (Oman p. 59); the 78th's
+close fight lasted "ten minutes" (Oman p. 59); prisoners 430 of 1,810 (0.24), taken in the pursuit;
+Oman's "only 240 French could fire" from the column front (p. 53).
+
+### 5.2 Hougoumont, 18 June 1815 (`hougoumont-1815`, `hougoumont-1815-wall`)
+
+Source reached: Siborne, *History of the War in France and Belgium in 1815*, 3rd ed. (1848), ch. X
+(https://archive.org/details/HistoryOfTheWarInFranceAndBelgiumIn1815_3rdEdition). The passages
+are on **pp. 234-238**, not 375-379 as every band cites (the 2nd ed. 1844 vol. I has them at
+pp. 384-389). All six quotations of the bands are in the text, word for word:
+p. 236 "they soon drove the Nassau battalion and Hanoverian riflemen before them"; p. 236 the
+Guards light companies "blazing away in the very faces of their opponents, whose further advance
+they completely checked"; p. 237 "Retiring from tree to tree, and frequently hazarding a bold and
+obstinate stand, by which they suffered most severely, they at length withdrew"; p. 237 "A deadly
+fire bursting forth from the loop-holes and platforms along the garden-wall, which was parallel
+to, and about 30 yards distant from, the hedge, laid prostrate the leading files"; p. 237 "Not
+venturing upon an escalade, they were forced to take advantage of such cover as was afforded by
+the hedge and trees, whence they kept up a popping fire, though at fearful odds with opponents so
+well concealed by the wall". The time: "about half-past eleven o'clock" (p. 234). The garrison
+(p. 210): the four light companies of Cooke's division, "the 1st battalion of the 2nd regiment of
+Nassau, a company of Hanoverian field-riflemen, and a detachment of a hundred men from the
+field-battalion Lüneburg". No strengths by unit and no losses for the episode in Siborne; none
+found in Glover's *Waterloo Archive* either.
+
+| Band | Range | Source as cited | Finding | Grade | Verdict |
+|---|---|---|---|---|---|
+| hougoumont-1815: French get into the garden | 0-0.1 | p. 378 | p. 237 as quoted. | B (Siborne: built on officers' letters) | **sound**; page wrong. |
+| hougoumont-1815: the wood garrison breaks | 0.5-1.0 | p. 376 | p. 236 as quoted. | B | **sound**; page wrong. |
+| hougoumont-1815: sustained melee | 0-0.2 | pp. 376-378; estimate | fire only in the text; no melee. | B | **sound**. |
+| hougoumont-1815: K+W ratio | 1.5-20 | p. 378; no figures | no figures. | D | **unsourced; too wide** to test anything. |
+| hougoumont-1815: attacker K+W share (30 min) | 0.05-0.40 | no figure; Maida's 24 % as a scale | no figures. | D | **unsourced; too wide**. |
+| hougoumont-1815-wall: French get into the garden | 0-0.1 | p. 378 | p. 237. | B | **sound**; page wrong. |
+| hougoumont-1815-wall: sustained melee | 0-0.2 | p. 378 | p. 237: "Not venturing upon an escalade". | B | **sound**; page wrong. |
+| hougoumont-1815-wall: attacker K+W share (20 min) | 0.05-0.40 | no figure | "laid prostrate the leading files": no figure. | D | **unsourced; too wide**. |
+| hougoumont-1815-wall: K+W ratio | 2-30 | "at fearful odds" | no figure. | D | **unsourced; too wide**. |
+
+Unused sourced quantities: the wall "about 30 yards distant from" the hedge (p. 237): a fixed
+range for the wall fight, which the scenario's ground should match; the time ~11:30.
+
+## 6. The 1973 pack: the Valley of Tears, 9 October 1973 (`valley-of-tears`, a 12-min slice)
+
+Sources: Herzog, *The War of Atonement* (1975) pp. 111-113 and Kahalani, *The Heights of Courage*:
+**not reached** (archive.org lending copies only; search-inside refused). Rabinovich, *The Yom
+Kippur War* (2004): reached in a text without page numbers, so pp. 296-301 could not be checked.
+
+Rabinovich: "The Kuneitra Gap was dark with armor... scores of tanks were moving doggedly forward.
+The furthest were a thousand yards distant, the closest only fifty"; Ben-Hanan "saw a T-55 heading
+towards him just fifty yards away"; a tank set ablaze "just forty yards" off. The Syrian force that
+morning: "Syrian tanks in this sector now numbered 160, four times Ben-Gal's strength" (elements of
+the 7th and 9th Divisions, a brigade of the 3rd Armored, "seventy tanks from the Presidential
+Guard"). Afterwards: "In the valley lay 260 Syrian tanks as well as numerous armored personnel
+carriers... which his brigade, and Nafshi's tanks, had stopped during the past four days." Israeli
+counts: Rattes had "only seven of his thirty-five tanks remaining"; Kahalani could see "ten tanks"
+behind the ramp; Zamir was down to "three tanks", then "two". The crisis has no clock time
+("Hang on five minutes more"; "Just fifteen minutes"; over before "Close to noon").
+
+| Band | Range | Source as cited | Finding | Grade | Verdict |
+|---|---|---|---|---|---|
+| Israeli defence holds | 0.75-1.0 | Herzog pp. 112-113; Bar-Joseph | held (Rabinovich). | C | **sound**. |
+| Israeli tanks knocked out | 5-15 | Herzog pp. 111, 113: ~15 at the crisis, 7 left at the end | Herzog not reached. Rabinovich's "seven of his thirty-five" is Rattes's battalion, not the brigade: the band's "7 left" may be a misreading (not settled without Herzog). Losses in the 12-min slice: no source. | D | **not reached**; the mapping onto the slice is an estimate (D), as the band says. |
+| Syrian tanks knocked out (of 60) | 20-45 | Herzog p. 113: ~30 by Ben-Hanan; 260 in the valley | Herzog not reached; 260 is the four days' total (Rabinovich). The scenario has 60 of the morning's 160. And (ledger S7) the scenario's end rule fires on 30 Syrian tanks out: the run stops at about the count the band measures. | D | **not a test while the end rule shares its count** (S7): the band cannot fail low and barely high. The end rule must come from the attacker's nerve (ledger S7) before this band means anything. |
+| Syrian per Israeli tank lost | 2-6 | Herzog pp. 111-113; ~260 against 60-80 | 260 over four days (Rabinovich); 60-80 Israeli hit not reached. | D | **sound as an estimate**, same S7 caveat on the numerator. |
+| median Israeli gun perforation range | 300-1500 m | Rabinovich pp. 300-301: 50-910 m; Herzog p. 111: 250-500 yd; p. 79: 1.8 km on 6 Oct. | Rabinovich in yards: 50-1,000 yd (46-914 m) for the whole Syrian mass when the Israelis opened fire on the 9th. A median above 914 m would put half the kills beyond the furthest Syrian tank. The 1.8 km of 6 October is another day. | C (Rabinovich), D (Herzog not reached) | **too wide at the top**: proposed 300-915 m. |
+
+Unused: the Syrian strength of 160 tanks that morning (four times the brigade); the closest
+engagements at 40-50 yd (Rabinovich): a check of the close fight from the ramps.
+
