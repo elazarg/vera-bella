@@ -1102,7 +1102,7 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   on the timeline from T2's record and the unit states; the three big replays under
   10 MB; the plan and cost of the final gallery. Eleven agents in flight: B4, D3, E9,
   E11, I5, J1, K4, N2, O1, T3, V5.
-- **23:58, B4 done in 24 minutes** (sheets `e9499fa`, `c6c6c42`, `4e02f15`, `6fdb1e8`,
+- **23:55, B4 done in 24 minutes** (sheets `e9499fa`, `c6c6c42`, `4e02f15`, `6fdb1e8`,
   `32de8e4`; dossiers `59dee22`, `e8b4f6b`, `c833838`, `d06b2e5`, `ddca73b`, ranking
   `cbd658e`; ten reading sub-agents; docs/42 §19-§23, docs/43 §8-§13; 81 new proposed
   bands, 158 in all). **Sheets**: §19 suppression by fire that does not hit: the field
