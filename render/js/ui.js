@@ -15,6 +15,8 @@ const $ = id => document.getElementById(id);
 const ov = $('ov'), og = ov.getContext('2d');
 const mm = $('mm'), mg = mm.getContext('2d'); let mmBase = null, mmScale = 1;
 const tl = $('tl'), tg = tl.getContext('2d');
+const TIMELINE_INSET = 8;
+const TIME_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
 let tallyCache = '', lastTickerKey = '', inspectKey = '', inspectTab = 'state';
 // Forget the HUD caches and the minimap base (a new replay is loading).
 function resetHUD() { tallyCache = ''; lastTickerKey = ''; inspectKey = ''; inspectTab = 'state'; mmBase = null; }
@@ -28,7 +30,8 @@ function setKicker(status = M?.meta.status) {
   const txt = `${$('place')?.textContent || ''} ${$('sub')?.textContent || ''} ${M?.summary || ''}`.toLowerCase();
   const m = txt.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b(?=[^.]*\b1[5-9]\d\d\b)/);
   const season = m ? MONTH_SEASON[m[1]] : BIO.season;
-  $('kick').textContent = ['After-action replay', LOOK.E.label, season, status === 'wip' ? 'Work in progress' : ''].filter(Boolean).join(' · ');
+  const era = [LOOK.E.label, season].filter(Boolean).join(' · ');
+  $('kick').innerHTML = `<span class="replay-kicker">After-action replay · </span>${esc(era)}${status === 'wip' ? ' · Work in progress' : ''}`;
 }
 function setupUI() {
   $('title').textContent = M.scenario.charAt(0).toUpperCase() + M.scenario.slice(1); // browser.js describeCurrent names it properly
@@ -56,16 +59,25 @@ function setupUI() {
   // timeline ticks
   M.tlMarks = [];
   for (const e of M.events) if (e.kind === 'died' || e.kind === 'down') M.tlMarks.push({ t: e.t, side: M.persons[e.a]?.side ?? 0, died: e.kind === 'died' });
+  tl.setAttribute('aria-valuemax', String(M.duration));
   $('outcome').textContent = '';
 }
 
 function drawTimeline() {
   const dpr = Math.min(2, devicePixelRatio || 1), W = tl.clientWidth, H = tl.clientHeight;
-  if (tl.width !== Math.round(W * dpr)) { tl.width = Math.round(W * dpr); tl.height = Math.round(H * dpr); }
+  if (W <= 2 * TIMELINE_INSET || H < 25) return;
+  const pixelWidth = Math.round(W * dpr), pixelHeight = Math.round(H * dpr);
+  if (tl.width !== pixelWidth || tl.height !== pixelHeight) { tl.width = pixelWidth; tl.height = pixelHeight; }
   tg.setTransform(dpr, 0, 0, dpr, 0, 0); tg.clearRect(0, 0, W, H);
-  const D = M.duration, X = t => 6 + (W - 12) * t / D;
+  const D = Math.max(M.duration, 0.01), pad = TIMELINE_INSET, span = W - 2 * pad;
+  const X = t => pad + span * clamp(t / D, 0, 1), rail = H - 12;
+  const clock = Math.floor(clamp(tNow, 0, M.duration)), time = String(clock);
+  if (tl.getAttribute('aria-valuenow') !== time) {
+    tl.setAttribute('aria-valuenow', time);
+    tl.setAttribute('aria-valuetext', fmtT(clock));
+  }
   // fire intensity histogram
-  const bins = Math.max(10, Math.floor((W - 12) / 3));
+  const bins = Math.max(10, Math.floor(span / 3));
   if (!M.hist || M.hist.length !== bins) {
     M.hist = new Float32Array(bins);
     const binAt = t => Math.min(bins - 1, Math.floor(t / D * bins));
@@ -74,17 +86,28 @@ function drawTimeline() {
   }
   const hist = M.hist; let hm = 1; for (const v of hist) hm = Math.max(hm, v);
   tg.fillStyle = 'rgba(201,168,90,0.35)';
-  for (let b = 0; b < bins; b++) { const h = Math.sqrt(hist[b] / hm) * 16; tg.fillRect(6 + b * (W - 12) / bins, 26 - h, Math.max(1, (W - 12) / bins - 0.5), h); }
-  tg.fillStyle = '#3a3528'; tg.fillRect(6, 27, W - 12, 3);
-  tg.fillStyle = '#c9a85a'; tg.fillRect(6, 27, X(tNow) - 6, 3);
-  for (const m of M.tlMarks) { const c = SIDES[m.side].marker; tg.fillStyle = rgb(c, m.died ? 1 : 0.7); tg.fillRect(X(m.t) - 0.5, m.side ? 33 : 31, 1.5, m.died ? 8 : 5); }
-  // minute ticks
-  tg.fillStyle = '#6f6858'; tg.font = '9px "Courier New", monospace';
-  const step = D > 1200 ? 300 : D > 400 ? 120 : 60;
-  for (let s = 0; s <= D; s += step) { tg.fillRect(X(s), 22, 1, 4); tg.fillText(fmtT(s), X(s) + 2, 9); }
-  // head
-  tg.fillStyle = '#ece3cc'; tg.beginPath(); tg.moveTo(X(tNow) - 5, 18); tg.lineTo(X(tNow) + 5, 18); tg.lineTo(X(tNow), 26); tg.fill();
-  tg.fillRect(X(tNow) - 0.5, 18, 1, 24);
+  for (let b = 0; b < bins; b++) { const h = Math.sqrt(hist[b] / hm) * (rail - 12); tg.fillRect(pad + b * span / bins, rail - h, Math.max(1, span / bins - 0.5), h); }
+  tg.fillStyle = '#4d4434'; tg.fillRect(pad, rail, span, 3);
+  tg.fillStyle = '#c9a85a'; tg.fillRect(pad, rail, X(tNow) - pad, 3);
+  for (const m of M.tlMarks) {
+    tg.fillStyle = rgb(SIDES[m.side].marker, 1, m.died ? 1 : 0.7);
+    tg.fillRect(X(m.t) - 0.5, rail + (m.side ? 6 : 4), 1.5, m.died ? 5 : 3);
+  }
+  // Choose ticks by available label width and always show the end time.
+  tg.font = '10px "Courier New", monospace';
+  tg.fillStyle = '#a69d86';
+  const end = fmtT(M.duration), labelWidth = tg.measureText(end).width + 15;
+  const minStep = D / Math.max(1, Math.floor(span / labelWidth));
+  const step = TIME_STEPS.find(s => s >= minStep) ?? Math.ceil(minStep / 3600) * 3600;
+  tg.textAlign = 'left';
+  for (let s = 0; s < D && X(D) - X(s) >= labelWidth; s += step) {
+    tg.fillText(fmtT(s), X(s), 9);
+    tg.fillRect(X(s), rail - 3, 1, 3);
+  }
+  tg.textAlign = 'right'; tg.fillText(end, X(D), 9);
+  const head = X(tNow);
+  tg.fillStyle = '#ece3cc'; tg.beginPath(); tg.moveTo(head - 4, rail - 9); tg.lineTo(head + 4, rail - 9); tg.lineTo(head, rail - 3); tg.fill();
+  tg.fillRect(head - 0.5, rail - 4, 1, 15);
 }
 
 function drawMinimap() {
@@ -124,8 +147,8 @@ function updateHUD() {
   const html = c.map(([total, active, down, dead, wounded, pinned, fallingBack, routed], s) => {
     const color = rgb(SIDES[s].marker), side = esc(M.meta.sides?.[s] || SIDES[s].name);
     const [fielded, lost] = vehicles[s];
-    const armour = fielded ? `<br><b>${lost}</b>/${fielded} vehicles knocked out` : '';
-    return `<div class="side" style="color:${color}"><i style="background:${color}"></i>${side}</div><div class="n"><b>${active}</b>/${total} in action · ${wounded} wnd · <b>${down}</b> down · <b>${dead}</b> dead<br>${pinned} pinned+ · ${fallingBack} falling back · ${routed} routed${armour}</div>`;
+    const armour = fielded ? `<div class="vehicle-count"><b>${lost}</b>/${fielded} vehicles knocked out</div>` : '';
+    return `<div class="force"><div class="side" style="color:${color}"><i style="background:${color}"></i>${side}</div><div class="n">${armour}<div class="metrics"><span><b>${active}</b>/${total} in action</span><span>${wounded} wnd</span><span><b>${down}</b> down</span><span><b>${dead}</b> dead</span></div><div class="metrics"><span>${pinned} pinned+</span><span>${fallingBack} falling back</span><span>${routed} routed</span></div></div></div>`;
   }).join('');
   if (html !== tallyCache) { $('tally').innerHTML = html; tallyCache = html; }
   // ticker: last events before now
@@ -156,7 +179,7 @@ function secHTML({ id, title, note = '', rows = [], html = '' }) {
 // Fill the panel; keeps the body's scroll position across rebuilds.
 function fillInspect(el, subj, head, body, onClose) {
   const old = el.querySelector('.ibody'), top = old && el._subj === subj ? old.scrollTop : 0; el._subj = subj;
-  el.innerHTML = `<div class="ihd"><span class="x" id="ix" title="close (Esc)">✕</span>${head}</div><div class="ibody">${body}</div>`;
+  el.innerHTML = `<div class="ihd"><button class="x" id="ix" aria-label="Close inspector" title="Close inspector (Esc)">✕</button>${head}</div><div class="ibody">${body}</div>`;
   el.querySelector('.ibody').scrollTop = top;
   for (const d of el.querySelectorAll('details.isec')) d.addEventListener('toggle', () => SEC_OPEN.set(d.dataset.sec, d.open));
   $('ix').onclick = onClose;
@@ -167,8 +190,12 @@ function fillInspect(el, subj, head, body, onClose) {
 function placeInspect(el) {
   const ta = $('tally').getBoundingClientRect(), mmEl = $('minimap'), bar = $('bar').getBoundingClientRect();
   const lim = mmEl && mmEl.offsetParent ? mmEl.getBoundingClientRect().top : bar.top;
-  const top = Math.round(ta.bottom + 8), mh = Math.max(180, Math.round(lim - 8 - top));
-  if (el._top !== top || el._mh !== mh) { el.style.top = top + 'px'; el.style.maxHeight = mh + 'px'; el._top = top; el._mh = mh; }
+  const top = Math.round(ta.bottom + 8), mh = Math.max(0, Math.round(lim - 8 - top));
+  if (el._top !== top || el._mh !== mh) {
+    el.style.setProperty('--inspect-top', top + 'px');
+    el.style.setProperty('--inspect-room', mh + 'px');
+    el._top = top; el._mh = mh;
+  }
 }
 const WCLASS = { Rifle: 'Rifle', Carbine: 'Carbine', Smg: 'Submachine gun', Lmg: 'Light machine gun', Gpmg: 'Machine gun', Pistol: 'Pistol', Grenade: 'Grenades', None: 'None' };
 const spaced = s => s.replace(/([a-z])([A-Z])/g, '$1 $2');
@@ -176,7 +203,7 @@ const spaced = s => s.replace(/([a-z])([A-Z])/g, '$1 $2');
 function updateInspect(s0, s1, fr) {
   const el = $('inspect'), i = Selection.id;
   if (i < 0 && Selection.veh >= 0 && M.platforms?.[Selection.veh]) { inspectVehicle(el, Selection.veh); return; }
-  if (i < 0) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+  if (i < 0) { el.classList.remove('open'); return; }
   const P = M.persons[i], st = personAt(M, i, s0, s1, fr, { ...PS });
   const unit = M.units[P.unit]?.name || '';
   let leads = false;
@@ -201,7 +228,7 @@ function updateInspect(s0, s1, fr) {
   const vk = (M.platforms || []).findIndex(v => v.crew.some(c => c[1] === i));
   const V = vk >= 0 ? vehicleInfo(vk, tNow) : null;
   const key = i + '|' + tab + '|' + (V ? V.state + V.hits : '') + '|' + (tab === 'state' ? rows.map(r => r[1]).join('|') + wounds.length + '|' + (hist.at(-1)?.t ?? '') : trace.key);
-  if (key === inspectKey && el.style.display === 'flex') { placeInspect(el); return; }
+  if (key === inspectKey && el.classList.contains('open')) { placeInspect(el); return; }
   inspectKey = key;
   const tabs = trace.html ? `<div class="tabs"><span id="itS" class="${tab === 'state' ? 'on' : ''}">State</span><span id="itT" class="${tab === 'trace' ? 'on' : ''}">Order trace</span></div>` : '';
   const head = `<div class="kicker" title="${escA(`#${i} · ${unit}`)}">Inspect · #${i} · ${esc(unit)}</div><h2 title="${escA(P.name)}">${esc(P.name)}</h2>` + tabs;
@@ -213,7 +240,7 @@ function updateInspect(s0, s1, fr) {
       rows: wounds.map(w => [fmtT(w.t), `${REGIONS[w.region] || '?'} · AIS ${w.ais}`, w.ais >= 3 ? 'bad' : 'warn']) }) +
     secHTML({ id: 'pevents', title: 'Events', note: hist.length ? `last ${hist.length}` : 'none', rows: [],
       html: `<div class="hist">${hist.map(e => { const tx = prettyEvent(e.text); return `<div class="past" title="${escA(tx)}"><span class="t">${fmtT(e.t)}</span>${esc(tx)}</div>`; }).join('')}</div>` });
-  el.style.display = 'flex';
+  el.classList.add('open');
   fillInspect(el, 'p' + i + tab, head, body, () => { Selection.id = -1; cam.follow = -1; });
   if (tabs) { $('itS').onclick = () => { inspectTab = 'state'; inspectKey = ''; }; $('itT').onclick = () => { inspectTab = 'trace'; inspectKey = ''; }; }
 }
@@ -225,9 +252,9 @@ function wireLinks(el) {
 // The vehicle panel (js/vehicles.js vehicleInspect): type and model, state, crew by seat, parts, ammunition, hits.
 function inspectVehicle(el, k) {
   const V = vehicleInspect(k, tNow), key = 'v' + V.key;
-  if (key === inspectKey && el.style.display === 'flex') { placeInspect(el); return; }
+  if (key === inspectKey && el.classList.contains('open')) { placeInspect(el); return; }
   inspectKey = key;
-  el.style.display = 'flex';
+  el.classList.add('open');
   fillInspect(el, 'v' + k, `<div class="kicker">${esc(V.kicker)}</div><h2 title="${escA(V.title)}">${esc(V.title)}</h2>`,
     secHTML({ id: 'vstate', title: 'State', rows: V.rows }) + V.sections.map(secHTML).join(''),
     () => { Selection.veh = -1; cam.followVeh = -1; });
@@ -342,4 +369,4 @@ function pick(px, py) { // nearest figure to a screen point → person index or 
   return best;
 }
 
-export { $, drawMinimap, drawOverlay, drawTimeline, esc, mm, mmScale, pick, resetHUD, setInspectTab, setKicker, setupUI, tl, updateHUD };
+export { $, TIMELINE_INSET, drawMinimap, drawOverlay, drawTimeline, esc, mm, pick, resetHUD, setInspectTab, setKicker, setupUI, tl, updateHUD };

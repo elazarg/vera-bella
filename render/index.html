@@ -7,13 +7,15 @@
 <link rel="stylesheet" href="css/viewer.css">
 </head>
 <body>
-<canvas id="gl"></canvas>
+<canvas id="gl" tabindex="0" aria-label="Battlefield"></canvas>
 <canvas id="ov"></canvas>
 <div id="vig"></div>
 
-<div id="brief" class="plate"><div class="kicker" id="kick">Observer · after-action replay</div><h1 id="title">—</h1><div class="place" id="place"></div><div class="sub" id="sub"></div><div id="runnav"></div></div>
-<div id="clockbox" class="plate"><div id="clock">0:00</div><div id="outcome"></div></div>
-<div id="tally" class="plate"></div>
+<header id="hud">
+  <div id="brief" class="plate"><div class="kicker" id="kick">After-action replay</div><h1 id="title">—</h1><div class="place" id="place"></div><div class="sub" id="sub"></div><div id="runnav"></div></div>
+  <div id="clockbox" class="plate"><div id="clock">0:00</div><div id="outcome"></div></div>
+  <div id="tally" class="plate" role="group" aria-label="Force status"></div>
+</header>
 <div id="ticker"></div>
 <div id="inspect" class="plate"></div>
 <div id="status" class="plate"></div>
@@ -21,26 +23,32 @@
   <div id="galNav"><button id="galPrev" title="previous scenario in this list ([)">◀ Previous scenario</button><span id="galPos"></span><button id="galNext" title="next scenario in this list (])">Next scenario ▶</button></div>
   <div id="galTools"><input id="galSearch" type="search" placeholder="Search replays (name, place, weapon, outcome)…" autocomplete="off"><div id="galEras"></div></div>
   <div id="galList"></div><div id="galFoot"></div></div>
-<div id="minimap" class="plate"><div class="kicker">Map</div><canvas id="mm"></canvas></div>
+<div id="minimap" class="plate">
+  <div class="map-heading"><span class="kicker">Map</span><div id="map-zoom" role="group" aria-label="Map zoom"><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button></div></div>
+  <canvas id="mm" title="Click or drag to move the view"></canvas>
+</div>
 <div id="bar" class="plate">
-  <div class="grp">
-    <button id="gal" class="accent" title="browse replays (G)">☰ Replays</button>
+  <div class="grp playback" role="group" aria-label="Playback">
+    <button id="gal" class="accent" aria-label="Browse replays" title="Browse replays (G)">☰<span class="control-text"> Replays</span></button>
     <button id="play">▶ Play</button>
-    <button data-speed="1">1×</button><button data-speed="4" class="on">4×</button><button data-speed="16">16×</button><button data-speed="64">64×</button>
+    <div id="speed-presets" role="group" aria-label="Playback speed">
+      <button data-speed="1" aria-pressed="false">1×</button><button data-speed="4" class="on" aria-pressed="true">4×</button><button data-speed="16" aria-pressed="false">16×</button><button data-speed="64" aria-pressed="false">64×</button>
+    </div>
+    <select id="speed-menu" aria-label="Playback speed"><option value="1">1×</option><option value="4" selected>4×</option><option value="16">16×</option><option value="64">64×</option></select>
   </div>
-  <canvas id="tl"></canvas>
-  <div class="grp">
-    <button id="rotl" title="rotate view (Q)">⟲</button><button id="rotr" title="rotate view (E)">⟳</button>
-    <button id="mk" class="on" title="side markers (M)">Markers</button>
-    <span class="btn file">Open…<input type="file" id="file" accept=".json,.gz,application/json,application/gzip"></span>
-    <button id="keysBtn" title="keyboard and mouse (?)">?</button>
+  <canvas id="tl" tabindex="0" role="slider" aria-label="Replay time" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+  <div class="grp view-controls" role="group" aria-label="Battlefield view">
+    <button id="rotl" aria-label="Rotate left" title="Rotate left (Q)">⟲</button><button id="rotr" aria-label="Rotate right" title="Rotate right (E)">⟳</button>
+    <button id="mk" class="on" aria-label="Side markers" aria-pressed="true" title="Side markers (M)"><span class="control-text">Markers</span><span class="compact-icon" aria-hidden="true">◎</span></button>
+    <span class="btn file" title="Open a replay file"><span class="control-text">Open…</span><span class="compact-icon" aria-hidden="true">↥</span><input type="file" id="file" aria-label="Open a replay file" accept=".json,.gz,application/json,application/gzip"></span>
+    <button id="keysBtn" aria-label="Viewer controls" title="Viewer controls (?)">?</button>
   </div>
 </div>
-<div id="keys" class="plate"><div class="hd"><span class="kicker">Keyboard and mouse</span><button id="keysClose" title="close (? or Esc)">✕</button></div>
+<div id="keys" class="plate"><div class="hd"><span class="kicker">Viewer controls</span><button id="keysClose" title="close (? or Esc)">✕</button></div>
   <table>
     <tr><th>View</th><td><kbd>drag</kbd> pan · <kbd>wheel</kbd> zoom · <kbd>W A S D</kbd> pan · <kbd>+ −</kbd> zoom · <kbd>Q</kbd> <kbd>E</kbd> rotate</td></tr>
     <tr><th>Time</th><td><kbd>space</kbd> play / pause · <kbd>← →</kbd> 10 s back / on · <kbd>1–4</kbd> speed 1× 4× 16× 64×</td></tr>
-    <tr><th>Men</th><td><kbd>click</kbd> inspect · <kbd>F</kbd> follow · <kbd>Esc</kbd> let go · <kbd>Tab</kbd> next vehicle</td></tr>
+    <tr><th>Inspect</th><td><kbd>click</kbd> inspect · <kbd>F</kbd> follow · <kbd>Tab</kbd> cycle selected vehicles · <kbd>Esc</kbd> clear selection</td></tr>
     <tr><th>Show</th><td><kbd>M</kbd> side markers · <kbd>T</kbd> true scale / enlarged figures · <kbd>V</kbd> trees: cut away / trunks only / see-through / full · <kbd>X</kbd> outline men hidden by trees, walls or smoke</td></tr>
     <tr class="galk"><th>Replays</th><td><kbd>G</kbd> list · <kbd>[ ]</kbd> previous / next scenario · <kbd>, .</kbd> previous / next run (seed) of this one</td></tr>
   </table></div>

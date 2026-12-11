@@ -166,7 +166,7 @@ function describeCurrent() {
   if (runs.length > 1) {
     nav.innerHTML = `<button data-run="-1" title="previous run of this scenario (,)">◀</button><span>Run ${k + 1} of ${runs.length} · seed ${esc(String(seed ?? e.seed ?? '?'))}</span><button data-run="1" title="next run of this scenario (.)">▶</button>`;
     nav.title = 'The same scenario run again with another random seed';
-  } else { nav.innerHTML = seed !== undefined ? `<span>Seed ${esc(String(seed))}${e ? ' · the only run in the gallery' : ''}</span>` : ''; nav.title = ''; }
+  } else { nav.innerHTML = seed !== undefined ? `<span>Seed ${esc(String(seed))}</span>` : ''; nav.title = ''; }
   nav.style.display = nav.innerHTML ? '' : 'none';
 }
 function toggleGallery(on = !GAL.open) {

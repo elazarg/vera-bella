@@ -5,7 +5,7 @@
 // leaves the current one in place. The first load uses the full-screen loading plate.
 // Each open takes a new load token and aborts the download of the one before (URL or file
 // alike); a superseded load stops at its next step: no progress, no parse, no scene, no history.
-import { M, SCENE, Selection, TER, loadToken, set, showMarkers, tNow } from './state.js';
+import { M, SCENE, Selection, TER, loadToken, set, tNow } from './state.js';
 import { lerp } from './math.js';
 import { decode } from './decode.js';
 import { PS, personAt, sampleAt } from './query.js';
@@ -14,7 +14,7 @@ import { glc } from './gl.js';
 import { buildScene, disposeScene, groundZ } from './scene.js';
 import { TUNE } from './config.js';
 import { $, resetHUD, setInspectTab, setupUI } from './ui.js';
-import { setSpeed, togglePlay } from './input.js';
+import { setMarkers, setSpeed, togglePlay } from './input.js';
 import { GAL, renderGallery } from './browser.js';
 import { vehiclePos } from './vehicles.js';
 
@@ -26,7 +26,7 @@ function resetView() {
   set({ playing: false }); $('play').textContent = '▶ Play'; set({ tNow: 0 });
   Selection.id = -1; Selection.hover = -1; Selection.veh = -1; Selection.vhover = -1; cam.follow = -1; cam.followVeh = -1; cam.rot = 0; set({ drag: null });
   resetHUD();
-  $('ticker').innerHTML = ''; $('inspect').style.display = 'none'; $('inspect').innerHTML = '';
+  $('ticker').innerHTML = ''; $('inspect').classList.remove('open'); $('inspect').innerHTML = '';
 }
 async function loadJSON(obj, initial, token = loadToken) {
   status('Building terrain and figures…');
@@ -72,7 +72,7 @@ function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel
   if (q.has('follow')) { cam.follow = +q.get('follow'); Selection.id = cam.follow; const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); cam.tx = st.x; cam.ty = st.y; }
   if (q.has('veh')) { const k = +q.get('veh'), p = vehiclePos(k, tNow); if (p) { Selection.veh = k; if (!q.has('x')) { const f = (groundZ(p[0], p[1]) - cam.tz) / Math.tan(TUNE.pitch); cam.tx = p[0] - Math.sin(cam.yaw) * f; cam.ty = p[1] + Math.cos(cam.yaw) * f; } } }
   if (q.has('speed')) setSpeed(+q.get('speed'));
-  if (q.has('markers')) { set({ showMarkers: q.get('markers') !== '0' }); $('mk').classList.toggle('on', showMarkers); }
+  if (q.has('markers')) setMarkers(q.get('markers') !== '0');
   if (q.get('play') === '1') togglePlay();
   document.body.classList.toggle('noui', q.get('ui') === '0');
 }
