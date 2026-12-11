@@ -318,3 +318,28 @@ they show in two places a counter can read:
 The cleanest counters for rb-sim `stats` (T2's file): on a `say` of `forward` by an officer with
 no superior while his body stands, `attacks += 1`; on `charge`, record t and the distance from
 the speaker to the nearest enemy up (Chamberlain's "not 30 yards").
+
+## 8. Two Goose Green findings (E8, docs/44: tests, not targets)
+
+**(a) The machine-gunner who fought through 16 wounds; a man hit in both arms who goes on
+firing.** With `WOUND_WILL` off (everywhere) nothing in a wound but an arm row, the torso cap and
+blood loss touches his fire, and the 1944-pattern controllers keep a man who can run in the
+fight. With it on, every new wound that leaves him on his feet draws `leave_p` again (0.5 for
+AIS 1): sixteen wounds leave a man in the fight with odds below 1 in 60 000, which is what the
+record calls exceptional. Both arms: `inflict` cuts each arm by its own row, and the weapon's
+handling reads the arms (rb-core `Capacities::weapon_handling`); whether a two-handed weapon takes
+the lesser arm or the product is the open question K&S 1965 Table III answers (both arms weak:
+75 % disability in assault, 50 % in defence; one arm lost: 75 %): the A-graded table to set
+those cells from (docs/42 §5), not done here.
+
+**(b) Men surrender one by one, never as a body.** The rules here act on formed bodies only:
+`culminate` reads a company's roll and frame, and the rout of a close-order body is each man's
+nerve with the flight contagion (`CO_FLIGHT_RATE`) among neighbours. Nothing carries over to men
+in open order or a trench as a group state. What would: the same judgment as the commander's
+(`Commander::judge`: his men he sees down, the enemy he sees on his flank or behind him,
+repeated failure) made by the leader of a position (a squad or a trench bay) for his group: when
+the enemy is in the position or behind it, the men near him who are up and not down are few
+against those he sees, and his neighbouring positions have given up or gone, he gives up and
+the group with him (one decision, his word, the men who hear it follow unless they can run).
+That is a rule of rb-doctrine `squad` / `individual` (I3's files) with the surrender itself in
+the kernel; the inputs exist in every man's belief. Not built here.
