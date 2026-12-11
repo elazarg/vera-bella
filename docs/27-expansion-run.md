@@ -779,3 +779,27 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   fields `Stats` lacks, cut from the fingerprint digest; roles for the 85 unstated bands
   from the commit history; the panel's report by mechanism. Twelve agents in flight: A3,
   D2, E8, E9, E10, I4, N1, O1, P2, R1, T2, V4.
+- **22:25, P2 done in 4 h 25** (`ccb3175`, `0b337e7`, `2a44a5e`; docs/33 §8; ledger V1-V9).
+  Vehicles as data, every key absent = behaviour as it was: a hull mount's arc centre and
+  named seats (the commander directs one gun; every other manned gun fights what is in its
+  own arc; a hull gun laid beyond its arc turns the hull, on any vehicle: both of the Mark
+  I's sponson guns now fire; a scratch M3 Lee fights its hull 75 and turret 37 with no
+  Rust); `trench_m` and `step_m` (a cut wider than the span stops the hull at the lip and
+  the route goes round); `wire_lane_m` and `track_gauge_m` (driving through wire opens
+  lanes under the tracks); `mtbf_km` (breakdown per metre driven); every tank-doctrine key
+  optional, with cooperation keys (`with_infantry` 0 for 1916). B2's sourced figures
+  applied for the Mark I and for trench widths. Identity: 60 of 60 runs on 20 scenarios,
+  8 of 8 at full length on the four armour battles, 73 Easting, Maida, Quatre Bras. Flers:
+  British hit by British fire 4.6 -> 0.1-0.6 a run; Hop Alley still not taken (the tank
+  stops at the same place in every run: the route and orders). Panel 28 of 38 before and
+  after. Not applied: the StuG, T-55 and T-62 elevation corrections (to A4). Still Rust:
+  the order in which the commander directs guns, round choice by the target's armour,
+  guided flight, ditching, crew roles as an enum. Requests: a map trench's width and depth
+  (the Golan ditch is off the map until then), the infantry side of cooperation (patch
+  left for I4), `step_m` and `mtbf_km` generalised (to A4).
+- **Started 22:32: A4** armour gunnery and the duel: read the Kommerscheidt, Valley and
+  crisis traces first; ranging and the first round by fire-control generation as data (eye
+  error 0.21-0.25, stadia, coincidence, laser; battlesight; stabilisers; sensing a miss),
+  identical with today's numbers and then the sourced rows; crew quality as data; going to
+  a fire position under fire (`position_first_m`); the elevation corrections. Twelve agents
+  in flight: A3, A4, D2, E8, E9, E10, I4, N1, O1, R1, T2, V4.
