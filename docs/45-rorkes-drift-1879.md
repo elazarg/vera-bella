@@ -102,7 +102,16 @@ e9d0b1d5a71565539c75e5c57abfb4555c9c2146a34322c7f178db17907f167b  scenarios/rork
 
 ## 4. The first result
 
-(to come)
+**The first run** (rbq 5220, seed 1, `--limit 900`, after the record 8ed4dba; pack bytes as
+frozen, committed as b361143): the post held to 900 s; **first shot at 561 s at 149 m** (band
+320-550 m: the volley at 549 m never came); British 645 rounds, 18.4 rounds per Zulu hit;
+Zulu 11 incapacitated (33 hit) of 1,100, British 1 incapacitated (3 hit), all by the men with
+guns; no man of either side shaken, falling back or routed; 1,784 shots refused for a friend in
+the line of fire. Cost: 1,193 men, 1.42 simulated s per wall s on one core of the pool (10.8
+min for 900 s), peak 960 MB: the full 5400 s slice costs about 63 CPU-minutes a run, so the
+eight seeds were run to 1500 s (the first rush and the first push), 141 CPU-minutes in two
+jobs of four (§7).
+
 
 ## 5. The fight in the model against the record
 
@@ -110,8 +119,84 @@ e9d0b1d5a71565539c75e5c57abfb4555c9c2146a34322c7f178db17907f167b  scenarios/rork
 
 ## 6. What the data could and could not say: the missing general mechanisms
 
-(to come)
+Ranked by how much of this encounter turns on them, each with where it would live and which
+other encounters want it.
+
+1. **Loopholes and men inside a building who fire out.** The hospital and the store were
+   loopholed and their garrisons' cross-fire checked the first rush ([C79]: "cross fire from
+   the store"); in the model both are sealed blocks and their ~14 fit men and the patients are
+   left out. Lives in rb-core `terrain` (a wall piece that passes sight and fire above a sill but
+   not a man: W1's `[map.openings]` plus a "not passable" flag, docs/36 §5) and the scenario
+   format (men placed inside a ring). Wanted by Hougoumont (the loopholed garden wall and the
+   farm), Kommerscheidt and Schmidt (houses), every town fight; docs/43 §7 ranks it with this
+   encounter.
+2. **A body held at a wall from the other side: climbing a held barricade.** Today a wall is
+   climbed by time alone (`Wall::climb_s`), whoever stands on the far side; reach is measured in
+   plan, so a spear passes over a 1.2 m wall and the thrust of a man climbing it is as good as
+   one from the ground. Needs: a man on a wall's footprint is upright, slow and cannot strike
+   (or strikes at a penalty), a defender at the wall strikes him with advantage; height in the
+   strike geometry (the rock step plus the bags: "impossible for the Zulus to climb it without
+   exposing themselves to a bayonet thrust from above", [PEE]). Lives in rb-sim kernel `walls`
+   and `musket::strike`. Wanted by Hougoumont (the escalade not ventured), Agincourt (stakes,
+   the heaps), trench raids (1916), Darwin Hill (the trench lip).
+3. **Orders at a time for formed bodies; arrival at a time.** A formed body's order takes effect
+   at once (`no at_s, on_code`): the main body could not be held back to 16:45 and starts at the
+   map edge instead. Lives in rb-data `scenario` and rb-sim `scenario_formed`. Wanted by every
+   battle with a second wave (Quatre Bras, Hougoumont's later attacks, Agincourt's second
+   division); docs/43 §7 names "arrival at a set time" for two of six dossiers.
+4. **Per-army equipment: shields and armour.** `[protection]` is worn by every man of the pack
+   (rb-sim kernel `protection`): the Zulu shield would be worn by the British. Needs the item
+   per army or per role (rb-data org, rb-core `Body::cover` set per person). Wanted by Agincourt
+   (archers without plate against men-at-arms in it), the Napoleonic cuirassier, any army
+   against an unarmoured one.
+5. **More than one weapon a man in a formed table.** The Zulu carried an iklwa, throwing spears
+   and sometimes a gun; the British officer a revolver; a formed table names one weapon. Needs a
+   kit list per formed table and a rule for which to use (throw at 20-30 m, then close).
+   Wanted by Agincourt (bow and maul), cavalry (carbine and sabre), Napoleonic grenadiers.
+6. **Start state of a force: march, hunger, fatigue.** The uNdi corps had run some 20 miles
+   and, by later accounts, not eaten; physique is per pack and nothing sets a force's W' or
+   energy at t = 0. Lives in rb-sim `physique` and the scenario's force keys. Wanted by
+   Little Round Top (the Alabamians' 25-mile march and no water), the Haukila road cut (cold),
+   Goose Green (a night march before the attack).
+7. **Opening fire by the target's density.** The 1884 Field Exercise opens fire at 500 yd on
+   skirmishers, 600 on a thicker line, 800 on a company at open files, up to 1,400 on columns;
+   the doctrine has one `first_volley_m`. A rule from the target's men per metre of front would
+   serve every musket- and rifle-era army and the 1916 and 1944 fire orders.
+8. **The commander's withdrawal to an inner line.** Chard's two retirements (to the biscuit
+   boxes, to the kraal's inner wall) were ordered when the line was enfiladed and men fell
+   (Smith: "Five of our men were here shot dead in a very short space of time, so at 6 p.m. the
+   order was given"). The defender has no culmination of its own: a defending formed body holds
+   or breaks. A defender's counterpart of N1's culmination (fall back in order to a named
+   position on what the commander sees) would serve Hougoumont, Lanzerath, the Valley of Tears'
+   "back to resupply, then reoccupy", and the night half of this encounter.
+9. **Ammunition carried within the post.** The reserve in the store and its carriers (Dalton,
+   Dunne, Smith with his bag of cartridges) cannot be said; the 1863 regiment's cartridge calls
+   go up the chain but nobody brings any. Wanted by Little Round Top, St Privat, Isandlwana.
+10. **A hot rifle.** The heat rule is the machine-gun's (stoppages x10); for a single-loader the
+    sources say the barrel cannot be held after 3-4 minutes of rapid fire and the rate falls
+    (Mayne pp. 99-101). A heat-limited rate per weapon class in rb-sim kernel `barrel`.
+11. **Black-powder smoke hiding the target at a rapid-firing front** exists for muskets (the
+    napoleonic smoke); not checked here.
 
 ## 7. Cost: lines stated against inherited, minutes per step
 
-(to come)
+**Stated against inherited** (`rb check-pack`): the pack states 13 entries with 97 numbers and
+takes 54 entries with 1,038 numbers from 1863 and napoleonic (doctrine 2 + 7, load 0 + 1, params
+0 + 7, physique 0 + 3, weapon defaults 0 + 20, roles 0 + 16). In lines: 314 in the pack's own
+files (184 not comments), of which 96 the band file and 131 the four weapons (the trade musket's
+13 value lines are the napoleonic Brown Bess's sourced values restated, since 1863 takes no
+napoleonic weapon); the British doctrine is 4 keys and a sight range, the Zulu's 2 keys. No
+model parameter and no physique is stated. The scenario (473 lines) is generated by 213 lines of
+`gen.py` and a 48-line header.
+
+**Minutes of hand-work per step** (E9; queue waits apart):
+
+| step | minutes | note |
+|---|---|---|
+| reading the brief, dossier, sheets, the 1863/napoleonic/classical packs, the walls and contact docs | 30 | |
+| the pack (`tools/new-pack`, then weapons, doctrines, org) | 30 | one web search for the British opening range (the 1884 Field Exercise via Knight) |
+| the ground (`tools/real-ground`, 11 s) and finding the post and the terrace on it | 10 | K3's ground notes agreed (terrace on the magnetic south, 153 deg) |
+| the post from Chard's plan, the cover, forces and orders (`gen.py`) | 35 | the format: formed bodies take no timed order; `scrub` is `brush` |
+| bands and the claim record | 15 | |
+| waiting on the queue and the commit lock | about 100 | the commit lock was an hour deep: the record went in first as docs with the pack files' SHA-256 |
+
