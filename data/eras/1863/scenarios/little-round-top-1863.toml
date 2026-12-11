@@ -140,7 +140,144 @@ able_below = { side = "defender", share = 0.25 }
 result = "time_limit"
 time_up = true
 
-# Boulders and ledges (generated, seed 1863: scratch script boulders.py, docs/25 §2.5).
+# The ledge along the 20th Maine's line: broken rocks 2.5 m long with ~1 m gaps, ~0.8 m high, 2 m in
+# front of each wing's front rank (the regiment's line followed the rocks of the spur: Chamberlain's
+# report, Desjardin 1995, memory; the layout is an estimate, D).
+
+[[map.wall]]
+from = [211.0, 298.0]
+to = [213.5, 298.0]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [214.5, 298.0]
+to = [217.0, 298.0]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [218.0, 298.0]
+to = [220.5, 298.0]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [221.5, 298.0]
+to = [224.0, 298.0]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [225.0, 298.0]
+to = [227.5, 298.0]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [228.5, 298.0]
+to = [231.0, 298.0]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [232.0, 298.0]
+to = [234.5, 298.0]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [235.5, 298.0]
+to = [238.0, 298.0]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [239.0, 298.0]
+to = [241.5, 298.0]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [242.5, 298.0]
+to = [245.0, 298.0]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [246.0, 298.0]
+to = [248.5, 298.0]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [249.7, 297.9]
+to = [251.0, 300.0]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [251.5, 300.9]
+to = [252.7, 303.1]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [253.2, 303.9]
+to = [254.5, 306.1]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [255.0, 307.0]
+to = [256.2, 309.1]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [256.7, 310.0]
+to = [258.0, 312.2]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [258.5, 313.0]
+to = [259.7, 315.2]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [260.2, 316.1]
+to = [261.5, 318.2]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+[[map.wall]]
+from = [262.0, 319.1]
+to = [263.2, 321.3]
+height_m = 0.8
+thickness_m = 1.0
+material = "stone"
+
+# Boulders (generated, seed 1863: scratch script boulders.py, docs/25 §2.5).
 [[map.wall]]
 from = [265.0, 337.1]
 to = [263.8, 338.0]

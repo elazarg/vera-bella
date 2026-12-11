@@ -26,6 +26,12 @@ sides = ["union", "confederate"]
 # As the napoleonic pack (docs/10 §4): formed bodies break as a body at a lower stress, and men out
 # of the ranks behind cover appraise being pinned themselves.
 ROUT_ON = { value = 0.9, unit = "1", grade = "T", source = "the napoleonic pack's value (tuned to the Maida bands, docs/07 §7 N1), kept unchanged for the 1863 pack" }
+# A man out of the ranks under fire falls back at a higher stress than the 1944 infantryman (0.8,
+# 0.68): the regiments of 1863 held positions in the woods under an hour or more of fire at
+# 40-100 m. Tuned on Little Round Top (seed 1, docs/25 §6: with the 1944 values the 20th Maine
+# fell back company by company after 10 min with 12 % down); not yet tested on a second action.
+FALLBACK_ON = { value = 0.9, unit = "1", grade = "T", source = "docs/25 §6, tuned on little-round-top-1863 (fitting seeds); 1944 value 0.8" }
+FALLBACK_OFF = { value = 0.75, unit = "1", grade = "T", source = "docs/25 §6, with FALLBACK_ON; 1944 value 0.68" }
 PIN_FINE = { value = 1.0, unit = "1", grade = "T", source = "fidelity switch on, as the napoleonic pack (docs/10 §6)" }
 
 # Physique (rb-sim `physique`, docs/19). Union volunteers of 1861-65: mean stature ~171 cm (Gould

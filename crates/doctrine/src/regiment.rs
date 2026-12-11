@@ -55,16 +55,18 @@ pub struct Rules {
     /// when he has seen `stall_losses` of his men fall since it began.
     pub halt_m: f64,
     pub stall_losses: f64,
+    /// ... and, on a renewed push, when the enemy is within `push_halt_m` of him, m.
+    pub push_halt_m: f64,
 }
 
 impl Rules {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<Rules> {
         use rb_data::read;
-        read::only(t, &["call_rounds", "report_s", "charge_ammo", "charge_m", "waver_frac", "form_s", "renew_s", "give_up", "halt_m", "stall_losses"], ctx)?;
+        read::only(t, &["call_rounds", "report_s", "charge_ammo", "charge_m", "waver_frac", "form_s", "renew_s", "give_up", "halt_m", "stall_losses", "push_halt_m"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         Ok(Rules { call_rounds: f("call_rounds")?, report_s: f("report_s")?, charge_ammo: f("charge_ammo")?, charge_m: f("charge_m")?, waver_frac: f("waver_frac")?,
-            form_s: f("form_s")?, renew_s: f("renew_s")?, give_up: f("give_up")?, halt_m: f("halt_m")?, stall_losses: f("stall_losses")? })
+            form_s: f("form_s")?, renew_s: f("renew_s")?, give_up: f("give_up")?, halt_m: f("halt_m")?, stall_losses: f("stall_losses")?, push_halt_m: f("push_halt_m")? })
     }
 }
 
@@ -114,6 +116,8 @@ pub struct Regimental {
     fallen_now: usize,
     /// He has given the word to halt to his own unit (and not yet heard forward).
     halted: bool,
+    /// The advance under way is a renewed push (not the first approach).
+    pushed: bool,
     /// Where he was placed (a defending colonel's post).
     post: Option<V2>,
     /// Range of the nearest enemy over the last seconds; centre of his men over the last half
@@ -127,7 +131,7 @@ pub struct Regimental {
 impl Regimental {
     pub fn new(role: Billet, doc: Arc<DoctrineParams>) -> Regimental {
         Regimental { inner: Formed::new(role, doc.clone()), doc, role, start_rounds: None, called: 0, men: vec![], subs: vec![], reported: (-1e9, 1.0),
-            words: vec![], charged: false, gave_up: false, last_push: 0.0, advancing: true, push_fallen: 0, fallen_now: 0, halted: false, post: None, seen: vec![], centre: vec![], enemy_at: -1e9, reason: "" }
+            words: vec![], charged: false, gave_up: false, last_push: 0.0, advancing: true, push_fallen: 0, fallen_now: 0, halted: false, pushed: false, post: None, seen: vec![], centre: vec![], enemy_at: -1e9, reason: "" }
     }
 
     fn rules(&self) -> &Rules { self.doc.regiment.as_ref().expect("regiment rules") }
@@ -143,6 +147,7 @@ impl Regimental {
                 if Some(c) == forward && Some(r.msg.sender) == obs.billet.superior && obs.billet.is_leader {
                     self.advancing = true;
                     self.halted = false;
+                    self.pushed = true;
                     self.push_fallen = self.fallen_now;
                 }
                 continue;
@@ -255,7 +260,7 @@ impl Regimental {
                 if self.gave_up { return }
                 if n > 0 && fallen as f64 >= r.give_up * n as f64 { self.gave_up = true; self.reason = "regiment: gives up the assault"; return }
                 // The advance halts to fire: the enemy close, or the men falling round him.
-                if !over_wings && self.advancing && self.words.is_empty() && (near <= r.halt_m || (fallen.saturating_sub(self.push_fallen)) as f64 >= r.stall_losses * n.max(1) as f64) {
+                if !over_wings && self.advancing && self.words.is_empty() && (near <= if self.pushed { r.push_halt_m } else { r.halt_m } || (fallen.saturating_sub(self.push_fallen)) as f64 >= r.stall_losses * n.max(1) as f64) {
                     self.advancing = false;
                     self.words.push((t, obs.billet.unit, halt));
                     self.halted = true;
