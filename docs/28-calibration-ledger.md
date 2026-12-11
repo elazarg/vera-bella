@@ -30,12 +30,12 @@ no code is keyed on a scenario's name.)
 |---|---:|
 | general | 49 |
 | sourced | 67 |
-| queued | 47 |
+| queued | 51 |
 | suspect | 30 |
-| **total** | **193** |
+| **total** | **197** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 77 of 193.)
+Queued and suspect together: 81 of 197.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -181,6 +181,10 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | I21 | `squad::LEAD_GAP_M` 36 m: in fire and movement the leader does not rush while the middle of his riflemen is more than this behind him | all open-order packs | C (rule) / D (36 m: two rushes of BOUND_M) | FM 7-10 (1944), FM 21-100 (1941): rushes under the leader's control from fire position to fire position; H.Dv. 130/2a | lanzerath-real seed 1 (docs/31 §7.3): the Gruppenführer 40-80 m ahead of his men, shot alone | on everywhere | general (panel docs/31 §7.6) |
 | I22 | company commander judges the attack from the first attacking platoon's report that its assault goes in (`Report::InPosition` on release, platoon.rs), else after `first_look_s` + 2 `stall_s` (no new number) | every pack with a company plan | C | H.Dv. 300, FM 7-10 (1944): the attack is launched from the line of departure | lanzerath-real seed 1 (docs/31 §7.3): the company pulled back at 295 s, 55 s after the first assault went in | on everywhere | general (panel docs/31 §7.6) |
 | I23 | rifle `open_range_m` [attacking, defending]: tried US [300, 457] and German [300, 457] (from [300, 300] and [200, 200]); **not set, old values kept** (data/eras/1944/doctrine us.toml, german.toml) | 1944 | B (the sourced values) / D (the kept ones) | FM 7-10 (1942) para 76a: defence opens "within effective rifle range (500 yards)"; H.Dv. 130/2a para 282: fire opens on the Gruppenfuehrer's order, examples at Visier 400-450 (B2, docs/42 §10); no source for the German 200 m | validate seeds 1-4 at 01123f7, without -> with (docs/31 §7.9): lanzerath frontal assaults fail 1.00 -> 0.75 (band 0.8-1, LOST: one attack took the position), ratio 3.3 -> 4.6; omaha-dog-white platoon incapacitated 13.75 -> 5.0 (band 0-6, gained), half at bluff 766 -> 1049 s; hedgerow, bocage, la-fiere, kommerscheidt no band moved | old values on | suspect (sourced values exist; kept because lanzerath's band is lost: the defenders opening at 457 m on the Fallschirmjaeger in the open should not let them take the position; the cause is the next question) |
+| I24 | the checked section: `squad::CHECK_GAIN_M` 6 m, `squad::CHECK_CYCLES` 2 (a cycle = two bounds); failed cycle = under fire and a man hit, or < 6 m gained with half the squad pinned | all packs | C (rule) / D (numbers) | FM 7-10 (1944) rifle squad in the attack; H.Dv. 130/2a; HERO 1988, Clark 1954 via docs/42 §6 | lanzerath, lanzerath-real seed 1 (docs/31 §8.1) | on | queued: the panel at 847f256 against 1df0920 decides general (docs/31 §8.4) |
+| I25 | platoon answer to a checked squad: `platoon::ANSWER_FIRE_S` 60 s (base of fire on, then Advance), `platoon::CHECKED_MEMORY_S` 300 s (all assault squads checked within it: Unable to the company) | all packs | C / D | FM 7-10 (1944); H.Dv. 130/2a | lanzerath seeds (docs/31 §8.1) | on | queued: the panel at 847f256 against 1df0920 decides general (docs/31 §8.4) |
+| I26 | gun's area traverse passes over a part of the target with no line of fire (no number) | all packs | C | FM 23-55 (1942), distribution of fire | brecourt-real seed 1 (docs/31 §8.2) | on | queued: the panel at 847f256 against 1df0920 decides general (docs/31 §8.4) |
+| I27 | keeping touch: a man with no order follows the man he dresses on when he has moved 10 m (`leader_moved`'s 10 m reused); a man lost for `TOUCH_WAIT_S` goes on by the route (no new number) | all packs | C | FM 21-75 (1944), night movement | drill-dawn-patrol seed 1 (docs/31 §8.3) | on | queued: the panel at 847f256 against 1df0920 decides general (docs/31 §8.4) |
 
 ## 7. Close order and melee
 

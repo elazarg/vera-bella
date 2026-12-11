@@ -603,3 +603,153 @@ their fire on men going to ground at long range and are short of it when the ass
 a replay before the values are set. Note also lanzerath's ratio 3.3 at 01123f7 on seeds 1-4 (with
 §7.1-7.3's rules): under the band's floor 4, where 8 runs gave 5.4 (§7.3); the panel (§7.6) says
 more.
+
+## 8. Round four (agent I4): the checked section, the base of fire, keeping touch
+
+Code: 847f256 (`squad.rs`, `platoon.rs`, `company.rs`, `individual.rs`); tests 7560d29.
+
+### 8.0 The three failing clearing-drill tests
+
+`clearing_drill_*` in `tests.rs` failed since af929be (12-10, "Brécourt trench clearing ... ASL last
+in the roster"): `clear_roster` now puts the assistant squad leader last, so persons 11/12/13 of the
+tests' squad were no longer the lead pair and the first of the file. The code is right (the ASL
+brings up the rear, FM 7-10); the tests were stale. Fixed in the tests (persons 12, 13, 14).
+
+### 8.1 A section that cannot advance says so (the "checked" rule)
+
+Rule (grade C; FM 7-10 (1944) on the rifle squad in the attack: the leader who cannot advance
+reports it and builds up fire; H.Dv. 130/2a: "Liegenbleiben" under fire is reported and fire won
+before the next bound; HERO 1988 and Clark 1954 via docs/42 §6: an attack under effective fire
+stops in place within a few rushes, it does not go on by inches):
+
+1. The squad leader judges his rushes a cycle (two bounds, `2 x BOUND_S`) at a time, from what he
+   perceives: the squad's front (median distance to the objective of himself and the men he
+   places), the men he knows were hit, the men he sees pinned.
+2. A cycle under fire fails if it cost a man, or gained less than `CHECK_GAIN_M` (6 m, D) with half
+   the squad pinned. `CHECK_CYCLES` (2, D) failed cycles in a row: the section is **checked**
+   (`Phase::Checked`): down, returning fire, the advance stopped; `Report::Unable(order id)` to the
+   platoon leader by voice if he is in reach (squad.rs `check`).
+3. The platoon leader answers by means (platoon.rs `on_unable`): another covered route to the
+   objective if the ground offers one (once per squad); else the base of fire onto the nearest
+   enemy to the squad and `Advance` to it after `ANSWER_FIRE_S` (60 s, D), the other assault squads
+   pushed on. Every assault squad checked within `CHECKED_MEMORY_S` (300 s, D): `Unable` to the
+   company.
+4. The company counts every attacking platoon unable as the stall (reorganise, then renew by
+   another axis or hold: the existing judge, H.Dv. 300).
+5. Renewal only on a change: a checked squad goes again on its superior's `Advance` given after the
+   check, or when the fire on it has stopped (30 s quiet). Not per pack: the numbers are the same
+   for every army (no manual read gives them army by army; a pack may override when one does).
+
+What a checked section reads: fire received (`sit.under_fire`, `fire_recent`), its own hit and
+pinned men. A heard-only contact (S1's `Percept::HeardMove`, docs/37 §4) does not check a section
+and does not renew one; S1's hearing-on Lanzerath change (defenders 3.2 -> 10.2) is not touched by
+this rule either way.
+
+**Events for counting (T2).** No new event kind: a checked section's report is a message, logged
+as `MsgReceived` with `reply = unable` from a squad leader (the `SAY ... Report Unable` line of
+`run --log`), and the trace reason "checked: down, returning fire, the advance stopped"; going on
+is the squad leader's `Advance` shout (reason "advance"). A count of `reply = unable` by echelon
+and the time from it to the next `Advance` would give "time halted short and the gap at the halt".
+
+**Kernel/core side.** Nothing is required: `Report::Unable(MsgId)` with the order's id is already a
+reply (core c2.rs, `Content`'s reply id, l.185) and is logged. Two requests, not blocking: (a) a
+squad leader's report goes up only by voice in reach (beyond it the platoon leader learns of the
+check only by what he sees); a runner from squad to platoon would be doctrine, not kernel (not
+built); (b) `Pace::Careful` is not wanted by this rule.
+
+Results (8 seeds, `validate --runs 8`, HEAD 1df0920 -> with the rule; v2, before the traverse fix):
+
+| scenario | band | HEAD | with |
+|---|---|---|---|
+| lanzerath | frontal assaults fail (0.8-1) | 1.00 | 1.00 |
+| lanzerath | attacker/defender losses (4-100) | 5.39 | 7.78 |
+| lanzerath | US incap in the frontal phase (0-1, held out) | 6.12 MISS | 4.00 MISS |
+| lanzerath-real | frontal assaults fail | 1.00 | 1.00 |
+| lanzerath-real | losses ratio | 7.95 | 6.45 |
+| lanzerath-real | US incap frontal (held out) | 2.62 MISS | 4.12 MISS |
+
+The held-out frontal-phase loss stays missed on both: the US riflemen at Lanzerath were in dug
+holes and lost one man before dusk; here the checked sections lie out returning fire, and that
+fire hits the defenders (2.6 -> 4.1 on lanzerath-real, 6.1 -> 4.0 on lanzerath: the two move
+opposite ways on 8 seeds, so the rule is not what sets it). The likely reason, named: the
+defenders' exposure when firing from their holes (kernel/effects), not the attack's persistence.
+
+### 8.2 The base of fire that does not suppress (brecourt-real)
+
+Seed 1 at HEAD: the "MG teams" (two M1919A4, ordered `support_by_fire` at (324.5, 432.7) on the
+trench's west end) fired 7 rifle rounds in the first two minutes and nothing from the guns; gunner
+1 began at 145 s, gunner 3 fired 2 shots in 15 min. Both are behind the north hedgerow's corner
+(a 1 m bank under a 2.8 m hedge); `fighting_spot` puts them prone behind the bank, and their area
+traverse (`area_target`) began on a part of the work they had no line of fire to: `weapon()` then
+did nothing, silently, and the traverse stepped on only after a burst, so it never stepped.
+
+Fix (individual.rs, `area_target`; FM 23-55 (1942): the gunner distributes fire over the part of
+the target he can engage; grade C): a part with no line of fire is passed over like a part with
+friends in it. Tried first and dropped: moving the gun along the line to a place with a line of
+fire (`fire_position`, up to 20 m): the gunner fired from 120 s instead of 145 s, no more.
+
+After (seed 1): both guns and both assistants fire from the shift at 180 s, ~160 rounds per 30 s
+(HEAD: gunner 1 alone, ~70); before the shift still nothing: no part of the west end is in their
+line of fire from the ordered place, so the fault before 180 s is the scenario's support position
+(R1's file: the position or the target must be moved, or a position given from which the target
+can be seen). Suppression of the watched gun crews stays near 0: the shifted fire falls ~30 m from
+them (gun 3's trench), and suppression in the effects comes from near misses within a few metres.
+8 seeds (`validate --runs 8`, HEAD -> with all of 847f256): German incapacitated 14.1 (MISS) ->
+16.1 (15-40, gained), defender/attacker losses 1.71 (MISS) -> 2.08 (2-15, gained, at the edge),
+prisoners 3.9 -> 6.8 (ok both), US incapacitated 8.25 -> 7.75 (1-5, MISS both), guns destroyed 0
+-> 0 (MISS both).
+
+Rear-arm troops' will to fight (not built, as asked): its doctrine side would be a gun crew's
+`fire_perm` held by its own NCO, not by the infantry leader it supports, and a crew that has not
+been fired on keeps serving its gun (H.Dv. 130/2a's Bedienung under fire); a crew fired on from a
+flank it cannot answer leaves the gun (individual.rs `weapon` would read the crew's own threat, the
+nerve model the rest).
+
+### 8.3 Keeping touch: drill-dawn-patrol (§7.6's open question)
+
+Seed 1 at HEAD, friend-track every 60 s: the last two men (#10, #11), 100-110 m behind the
+leader at the briefing, received it garbled ("no orders: holding my place") and never moved; #9
+and #8 then halted for the man behind (`rear_lost`), up to TOUCH_WAIT_S each, and fell further
+back each time (at 5 min #9 168 m, #8 275 m behind the head). Two rules (individual.rs), grade C,
+no new number:
+
+- a man with no order moves off when the man he dresses on, perceived, has moved 10 m (the cue
+  observed, as `leader_moved` already did for the leader; FM 21-75 (1944): each man follows the
+  man ahead);
+- a man lost from the man ahead for `TOUCH_WAIT_S` at the place he last perceived him goes on by
+  the order's route (FM 21-75, 1944: a man who has lost touch goes on along the route).
+
+Seed 1, groups (chain 20 m) at 1/3/5 min: HEAD [6,3,2,1] / [4,2,2,1,1,1,1] / [3,2,2,1,1,1,1,1],
+length 193 / 352 / 507 m -> with [8,3,1] / [8,2,1,1] / [8,2,1,1], length 162 / 166 / 138 m; at 5 min
+every man has every other fresh (11 of 11, HEAD 5.2). The file is still in four pieces by the 20 m
+chain (the interval kept in the dark is wider than 20 m for the last three), but it moves as one.
+
+### 8.5 How far the checked rule goes (for the next infantry agent, I5)
+
+Built: the section judges its own rushes and stops (§8.1); its report goes up; the platoon answers
+once by another covered route, else by the base of fire on the nearest enemy and "go again" after
+60 s; the company counts all platoons unable as the stall. Not built, and what Darwin Hill (docs/44,
+held out: not looked at by I4), Lanzerath and Omaha would test:
+
+- **Fire superiority won, then forward on that one position.** The checked section goes on when
+  the superior says so or when fire on it stops; it does not judge that its own fire has won over
+  the single trench holding it and then work forward on that trench alone (a few men, a GPMG, a
+  rocket; one position at a time). That is the counterpart rule and belongs in `squad.rs`'s
+  `Phase::Checked` arm: the enemy position perceived, its fire on the section ceased or suppressed
+  (the section's own `sit.threat` quiet for N s while it is firing), then a bound by a part of the
+  section toward that position only.
+- **The plan dies with the commander** (Darwin Hill seed 1: the second-in-command "awaiting
+  orders" for hours): `company.rs`'s Commander keeps its waves and judgment per person; leader
+  succession (core/sim `succession`) hands over the unit but not the plan. A doctrine fix: the
+  successor's Commander adopts the last order of the company and the waves' state (needs the plan
+  readable from the unit, not from the dead man's controller: a kernel/core hand-over hook).
+- **Renewal after a long stall.** Nothing renews an attack after the company holds; the record has
+  the attack go on piecemeal for two hours. Not built.
+- **Light anti-tank launchers on works** (M72, bazooka at a pillbox, RPG): rb-doctrine `tank.rs`
+  (`TankHunt`, `anti_tank.at_fire_m`) fires them only at vehicles; a general rule (a shaped-charge
+  or HE launcher used on a field work or building in range) is a `tank.rs`/`individual.rs` weapon
+  choice, not built. La Fière's first round at 181 m against `at_fire_m` 90: some path other than
+  `TankHunt` (line 1100) fires the bazooka beyond its cap; to trace (not done).
+- **Fratricide from a base of fire on its own closing section**: §8.2's traverse rule passes over a
+  part with friends in it (`clearing::endangers`), but only for friends the gunner believes are
+  there; the 12 m case is a belief or a check-order fault, to trace.
