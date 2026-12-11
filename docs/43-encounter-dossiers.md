@@ -569,6 +569,260 @@ ice thickness; road width; forest density; per-company SMG/LMG counts; rounds fi
 
 (Being written.)
 
-## 6. An action decided by an observer directing indirect fire
+## 6. Long Tan, 18 August 1966 (D Company 6 RAR and the guns of 1st Field Regiment under a New Zealand forward observer)
 
-(Being written.)
+Written 2026-12-11 by B3's sub-agent "observer", blind to the model (no runs, no panel files). Local
+time is "H" (UTC+8), as in the 1966 documents.
+
+**Choice of encounter (3 lines).** Long Tan wins because its core record was reached as page images,
+grade A: the 1 ATF Combat Operations After Action Report with the task force log at minute scale
+(every fire mission with time and grid) and Maj Smith's D Company report (strength, ammunition by
+type, casualties by cause, "50%" of enemy dead to artillery), plus the official history as cited. Runners-up:
+Hill 314 at Mortain (rich, but the 230th FA journal and Weiss's book were not reachable online and the
+fire is spread over six days, so one attack's call-to-round times would come from memoir); Elsenborn /
+Dom Bütgenbach (fire plans known, but FO logs not online); Chipyong-ni, Tumbledown, Coral-Balmoral
+(official narratives, no minute log reached); the 1916 Petite Douve raid (a timed barrage, not an observer
+adjusting). Long Tan is the one where an observer's adjusted fire, its timing and its effect are all on record.
+
+### 6.1 Why this encounter, and the slice
+
+The held-out test is **observed, adjusted indirect fire in close support of a company in the open**:
+a forward observer (Capt Maurice Stanley RNZA, with Bdr Walker and Bdr Broomhall) with D/6 RAR
+calling 105 mm fire from 18 guns at Nui Dat 4.6-5.6 km away, plus a US 155 mm battery, onto infantry
+assaulting a dispersed company in a rubber plantation, in monsoon rain and failing light, the fire
+walked in to 50-100 m of own troops. The simulator has never met fire whose falling point is set by
+a man on the ground who must see (or hear) the burst, a radio link that fails, an adjustment loop,
+and a regiment massing on one grid. **Slice:** 18 Aug 1966, 15:40-19:10 H (contact to the APC
+relief's arrival), a window about 2.0 x 2.0 km centred on the 11 Platoon position, D/6 RAR (108)
+against the attacking elements of 275 Regiment and D445 Battalion (some 700 to 2,500, disputed), the
+guns at Nui Dat off-map. The APC relief (3 Tp 1 APC Sqn with A/6 RAR) arriving 18:50-19:10 is a
+reinforcement at a time, which the map format lacks: the slice for scoring should end at 18:50.
+
+### 6.2 Sources and grades
+
+| key | source | reached? | grade |
+|---|---|---|---|
+| [ATF] | HQ 1st Australian Task Force, "Combat Operations After Action Report, Operation SMITHFIELD", R723-1-5, December 1966 (Brig O.D. Jackson; to CG II Field Force Vietnam). AWM95 1/4/26, RCDIG1028408, https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1028408/bundled/RCDIG1028408.pdf (catalogue https://www.awm.gov.au/collection/C1373496). Typed pages 1-16 incl. the log (para 12b, serials 1-124) | page image (scans read page by page; PDF pages 2-19) | A |
+| [DCOY] | Maj H.A. Smith, "D Coy After Action Report: Operation 'Smithfield'", enclosure to [ATF] (typed pp. 1-8, sketches 1-12), with Lt Col C.M. Townsend's "CO's Comments" | page image (PDF pages 21-32) | A |
+| [CUBIS] | Lt Col R.M.C. Cubis (CO 1 Fd Regt 1966), interview by David Chinn, 21 Sep 1989, AWM Sound S00635, transcript https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/S00635/document/9163067.PDF | text | D (participant, 23 years on) |
+| [SMITH00] | Harry Smith interviewed 30 Apr 2000, Australians at War Film Archive, https://australiansatwarfilmarchive.unsw.edu.au/archive/htmlTranscript/2571 | text (via fetch tool; short quotes) | D |
+| [EKINS] | Ashley Ekins, "A very close thing indeed", Wartime 55, AWM, https://www.awm.gov.au/wartime/55/long-tan | text | B |
+| [McN] | Ian McNeill, *To Long Tan: The Australian Army and the Vietnam War 1950-1966* (Official History vol. II), Allen & Unwin 1993 | as cited only (by Wikipedia "Battle of Long Tan", https://en.wikipedia.org/wiki/Battle_of_Long_Tan, page keys e.g. McNeill1993 p.320, 323, 351) | B (as cited, not verified) |
+| [McG] | Ian McGibbon, *New Zealand's Vietnam War*, Exisle 2010, pp. 150-155 | as cited only (Wikipedia) | B (not verified) |
+| [McA] | Lex McAulay, *The Battle of Long Tan*, Arrow 1986, pp. 30, 52, 56-57, 115-116 | as cited only (Wikipedia) | C (not verified) |
+| [VV] | Bindley, Griggs et al., *Vietnam Vanguard*, ANU Press, ch. 12 "Fire Support: 103 Field Battery", https://press-files.anu.edu.au/downloads/press/n6124/html/ch12.xhtml | text | C/D (memoir chapter) |
+| [TL] | "Timeline - Battle of Long Tan", https://battleoflongtan.com/timeline/ (no references) | text (paraphrased by the fetch tool) | C/D |
+| [OSM] | OpenStreetMap Nominatim, node 5437425449 "Long Tan Cross"; node 5522545751 "Núi Đất" (peak), retrieved 2026-12-11 | data | B for present features |
+| — | Stanley's own fire-mission log or report; 1 Fd Regt and 161 Bty war diaries (AWM95 3/6); the 1 ATF radio log in full; Grandin *As told by the commanders* (2004); NZ site vietnamwar.govt.nz (HTTP 403) | **not reached** | — |
+
+### 6.3 The ground
+
+Grid references in [ATF]/[DCOY] are on the 1:50,000 Sheet 6442 I / 1:25,000 6430 IIS (Indian 1960
+datum, Everest ellipsoid, MGRS 48P YS). Converted here: UTM inverse on Everest 1830, then the NIMA
+three-parameter shift Indian 1960 (Vietnam, near 16°N) to WGS84 (dX +198, dY +881, dZ +317 m).
+**Check:** the Long Tan Cross (OSM, placed in 1969 "on the site of 11 Platoon's last stand", AWM
+https://www.awm.gov.au/wartime/55/long-tan-cross) converts back to YS 4833 6711; [DCOY] Sketch 2 puts
+11 Platoon at "YS484671": 70 m apart. Conversion error is put at ±100 m plus the 100 m resolution of a
+6-figure grid.
+
+| point | WGS84 lat, lon | how fixed | likely error (m) |
+|---|---|---|---|
+| Long Tan Cross (11 Platoon's last stand) | 10.55301, 107.26545 | OSM node 5437425449 (memorial; the present cross is a replica on the 1969 site) | 30-100 |
+| 11 Pl position at the main contact, YS484671 | 10.55318, 107.26654 | [DCOY] Sketch 2, converted | 150 |
+| 10 Pl when 11 Pl was hit, YS484673 | 10.55498, 107.26655 | [DCOY] Sketch 2 | 150 |
+| Coy HQ / 12 Pl at the mortaring, YS480674 | 10.55591, 107.26290 | [DCOY] p.2, [ATF] serial 9 | 150 |
+| Coy HQ moved to, GR482674 | 10.55590, 107.26473 | [DCOY] p.2 | 150 |
+| 12 Pl reached, YS483673 ("about 150 metres behind 11 Pl") | 10.55499, 107.26564 | [DCOY] p.2 | 150 |
+| house cleared 16:00, YS481672 | 10.55410, 107.26380 | [DCOY] p.1 | 150 |
+| final company position / LOCSTAT 19 Aug, YS480672 | 10.55410, 107.26289 | [ATF] serial 88; Coy HQ engaged enemy "in area YS480673" | 150 |
+| enemy fire base holding 11 Pl, GR475672 (as typed; see 6.7) | 10.55414, 107.25832 | [DCOY] para 10 | 150 (grid doubtful) |
+| enemy HMG/MMG firing into Coy area, YS485674 | 10.55588, 107.26747 | [DCOY] p.2 | 150 |
+| spur the enemy came down, GR485675 | 10.55678, 107.26748 | [DCOY] para 12 | 150 |
+| 11 Pl's first fire-mission target, YS487674 | 10.55587, 107.26930 | [ATF] serials 7-8 | 150 |
+| fire came from, YS485669 (11 Pl's left front) | 10.55136, 107.26744 | [ATF] serial 6 | 150 |
+| enemy mortar location (airstrike target), YS488661 | 10.54411, 107.27012 | [ATF] serial 21 | 150 |
+| D Coy start point (track fork), YS475675 | 10.55685, 107.25834 | [DCOY] p.1 | 150 |
+| first contact, YS478673 | 10.55502, 107.26107 | [ATF] serial 2 | 150 |
+| casualty LZ (circle of 9 APCs), YS473675 | 10.55686, 107.25652 | [DCOY] p.3 | 150 |
+| Nui Dat (the 1 ATF base hill) | 10.55611, 107.22044 | OSM node 5522545751 (peak) | 50 |
+| guns (1 Fd Regt: 103, 105, 161 Btys; A/2/35 Arty 155 mm) | within the 1 ATF base around Nui Dat, positions **not located** | gun-area grids not reached | 1,000 |
+
+Note: "NUI DAT feature YS 4868" in [ATF] is the hill north-east of the plantation (10.565, 107.267;
+"Nui Dat 2"), not the base hill.
+
+**Range guns to target**, computed from the base hill: 4.6-5.6 km on a bearing of about 090-095°
+(11 Pl 5.05 km at 094°; final position 4.65 km at 093°). [McN] p.323 as cited: "5,000 to 6,000 metres";
+[SMITH00]: "the guns which were four thousand metres behind us".
+
+**Window:** 2,000 m (E-W) x 2,000 m (N-S), centre 10.5535 N, 107.2650 E; the main enemy axis from the
+SE and E toward the company (attack bearing about 300-315°). It holds the start point (W), the final
+position, 11 Pl's stand, the HMG spur, the mortar site (S edge). **Map must show:** the rubber
+plantation ("five year old rubber plantation containing mostly clean rubber with some undergrowth in
+places", [ATF] p.4) in rows (Carl Gustav "along rows of rubber trees" [DCOY] p.7) as open ground with
+light canopy, no walls; the house at YS481672; "thick scrubby timber with virtually impenetrable spiky
+bamboo thickets" outside the rubber and "thick scrub" to the north ([ATF] p.4; [DCOY] p.3); a "gradual
+slope, the final position being a reverse slope position facing SE" ([ATF] p.4); the swollen creek the
+APCs crossed (Suoi Da Bang to the east; water not representable). Modern: the plantation has been
+replanted and the cross site cleared; roads DT 996 and houses are modern and must be removed; the
+1966 rubber was 5 years old (short trees, open canopy) and must be laid as such, not as today's.
+
+**Light and weather.** Computed here (NOAA algorithm, 10.553 N 107.265 E, UTC+8): sunrise 06:41,
+sunset 19:08, civil dusk 19:30, nautical dusk 19:55. Moon about 1.8 days old (computed from the mean
+synodic month): a thin crescent setting about 1.5 h after the sun, no useful light. [ATF] p.15: "There was
+no moonlight at all and it was literally pich dark"; [DCOY] CO's comments: "The night was pitch black
+with NIL visibility at ground level". Weather: [ATF] p.4 "The battle was fought in a heavy monsoonal rain
+storm which reduced visibility to thirty metres or less during the late afternoon and early evening";
+[ATF] p.2 "Low cloud and torrential monsoonal rain prevented recognition of the target or of own troops"
+(the airstrike). [DCOY] p.3: "Visibility was about 150 metres but fell to 100 metres when the heavy rain
+started about 1730 hrs."
+
+### 6.4 Forces
+
+| side | sub-unit | men | weapons and counts | ammunition | state | source |
+|---|---|---|---|---|---|---|
+| AUS/NZ | D Coy 6 RAR (Maj H. Smith): Coy HQ, 10, 11, 12 Pl | 108 all ranks (incl. FO party) | L1A1 SLR (the main rifle), M60 MG, M16 (some), 9 mm Owen (OMC), M79; Claymores and M26 grenades "carried but NOT used" | rifle: 3 magazines (60 rds) on the man ("60 rounds in magazines is not sufficient ... scale of magazines be increased from 3 to 8"); expended ~3,500 SLR, 5,000 MG link, 1,500 M16, 300 9 mm, 10 x 40 mm (approx.) | trained regulars and national servicemen, 3 months in country; had patrolled since 11:00 | [DCOY] pp.1, 5-6; [ATF] serial 1 |
+| AUS/NZ | 11 Pl (2Lt Sharp, killed; then Sgt Buick) | 28 present; ~10 able at the peak | as above | | | [McN] pp.319-320 as cited |
+| AUS/NZ | 12 Pl (sent to 11 Pl 17:15) | about 20 | | | | [TL] (C) |
+| AUS/NZ | FO party 161 Bty RNZA: Capt M. Stanley, Bdr W. Walker, Bdr M. Broomhall | 3 | radio on the artillery net (set type not reached) | | | [McN] p.314, [McG] p.150 as cited; [TL] |
+| AUS/NZ | 1 Fd Regt RAA: 103 Fd Bty, 105 Fd Bty (RAA), 161 Fd Bty (RNZA, in direct support) | 18 x 105 mm L5 pack howitzer (6 per battery) | 105 mm HE | holdings at 19:26 after the battle: 105 Bty 2,400, 103 Bty 1,300, 161 Bty 1,800 rounds | at Nui Dat, under Maj Honnor (fire control) | [ATF] pp.2, 8; [VV]; [McN] p.323 as cited |
+| US | A Bty 2/35 Arty | 6 x 155 mm M109 SP | 155 mm HE | 155-242 (500 approx. per Smith) rounds fired | counter-battery and depth | [ATF] serial 30; [McN] p.351 as cited |
+| AUS | relief: A/6 RAR in 3 Tp 1 APC Sqn (later 9-10 M113), B(-)/6 RAR on foot (28 men) | ~100 + crews | .50 cal MGs on M113 | | arrive 18:50-19:10 | [ATF] serials 39-42; [McN] pp.330-338 as cited |
+| VC/NVA | 275 Regt (two battalions engaged, third in depth), D445 Provincial Mobile Bn, at least one NVA bn integrated (45 Regt NVA per PW) | 1,500-2,500 estimated in total, ~1,000 engaging D Coy ([McN] p.351 as cited); "700" (Vietnamese participant, as cited); "6 groups of 20-25" around 11 Pl ([DCOY] para 10) | "Almost every man carried an automatic AK or SKS rifle"; RPD LMG, SGM HMG on wheels, 12.7 mm HMG, MG-34, 57 mm RCL, 75 mm RCL, RPG-2, 60 mm and 82 mm mortars | "Personal ammunition was up to 250 rounds, mainly in magazines"; "grenadiers" with 10-12 grenades; all had 2-3 grenades | well equipped, rehearsed fire and movement "without voice or obvious signals" | [ATF] pp.4, 11; [DCOY] paras 10-18 |
+
+### 6.5 The sequence (H = UTC+8)
+
+| time | event | source with quotation |
+|---|---|---|
+| 15:00 | D Coy advances NE then E from YS475675, two up | [DCOY] p.1: "The Coy covered a frontage of 400 metres and a similar distance in depth." |
+| 15:40 | first contact, 6-8 VC at YS478673 | [ATF] serial 2: "1540 hours: D/6 RAR contacted 6 to 8 enemy believed to be local guerillas dressed in khaki at YS 478673" |
+| 15:42 | first fire mission logged (on YS458665, 2.5 km W: purpose unclear) | [ATF] serial 3: "1542 hours: Artillery fire mission on YS458665." |
+| 16:08 | 11 Pl under heavy fire from its left front | [ATF] serial 6: "1608 hours: 11 Platoon D/6 RAR came under heavy small arms fire from YS 485669" |
+| 16:10 | 11 Pl calls for fire on YS487674 | [ATF] serial 7: "11 Platoon D/6 RAR estimated that an enemy platoon was located at YS 487674 and called for artillery fire on YS487674." |
+| 16:11-16:12 | Stanley's call; 161 Bty firing | [TL] (paraphrased, C): Stanley calls the mission 4.11pm; 161 Battery "begins firing" 4.12pm |
+| 16:16 | fire mission on the called grid | [ATF] serial 8: "1616 hours: Artillery fire mission on YS 487674." |
+| 16:19-16:22 | regimental mission requested and fired (all guns) | [McA] pp.56-57 as cited by Wikipedia (not verified): 16:19 request "using all 24 guns"; 16:22 another, adjusting "over an area of 200 metres" by map; [TL]: 4:19 request "initially refused", 4:22 "First Fire Mission Regiment (18 guns)" |
+| ~16:26 | ~20 x 82 mm bombs on Coy HQ; CB by 155 mm | [DCOY] p.2: "Approx 20 rounds 82mm mortar fell on the RIGHT flank of Coy HQ Area ... The MFC gave a Mortrep bearing of 2300 mils and the info was passed back by the FO. The mortar ceased to fire after CB, but fired again" |
+| 16:30, 16:38 | fire missions YS490672, YS485660 | [ATF] serials 10b, 12 |
+| ~16:50 | 11 Pl nearly surrounded; FO talks to the platoon sergeant | [ATF] serial 15 = [DCOY] p.2: "Artillery fire continued to support them, with the FO talking to the Pl Sgt after the Pl Comd was killed. Regrettably, there was some confusion as to exact location of enemy and own troops, and initially fire support was not close, but in fact did untold damage to the enemy in depth." |
+| ~17:00 | fire mission YS487669; 17:02 airstrike requested | [ATF] serials 17d, 18 |
+| 17:05-17:07 | enemy attacks Coy HQ from E; mission YS480467 80 (8-fig: 4804 6780) | [ATF] serials 19-20 |
+| 17:20, 17:24, 17:26, 17:36 | missions YS481669, YS481664, regimental YS486678, YS485669 | [ATF] serials 23-25, 28: "1726 hours: TF Artillery fired regimental fire mission on YS 486678." |
+| ~17:25 | ~200 enemy in front of D Coy; artillery within 100 m | [TL] (C) |
+| 17:40 | airstrike cannot see the target, bombs dropped elsewhere | [ATF] serial 29a: "Aircraft unable to strike primary target due to low cloud cover and heavy monsoonal rain." |
+| 17:45 | regimental mission YS477668; A/2/35 engages the mortar | [ATF] serial 30a: "Artillery engaged YS 477668. Regimental mission, Bty A, 2/35 Arty engaged mortar location." |
+| ~17:50-18:15 | fire halted for the helicopters ([EKINS]); 18:00 ammunition dropped | [ATF] serial 33: "1800 hours: 9 Sqn RAAF dropped ammunition to D Company headquarters in a small clearing indicated by coloured smoke."; [EKINS]: "The artillery briefly halted fire while RAAF helicopter crews flew a daring resupply mission." |
+| 18:10-18:15 | company concentrated, 11 Pl survivors in | [ATF] serial 34a: "D/6 RAR were concentrated with the exception of 15 dead and missing from 11 Platoon."; [DCOY] p.2 "The time was about 1815 hrs" |
+| 18:20-19:10 | repeated assaults, mainly from the SE | [ATF] serial 36: "1820 to 1910 hours: Enemy launched repeated assaults, mainly from the SE, but also from the EAST, NE and SOUTH." |
+| 18:32, 18:37, 18:58 | regimental mission YS482671; missions YS485654, YS434675 | [ATF] serials 37, 38, 40: "1832 hours: Artillery regimental fire mission was fired at YS 482671." (YS482671 is about 100-200 m S/SE of the final company position YS480672) |
+| 18:32 (C) | Stanley asks fire at 30-50 m; refused at first | [TL] (C); [SMITH00]: "Drop another fifty and back over." / "We consider that is too dangerous." |
+| 18:50 | APC troop hits two companies moving to D Coy's rear | [ATF] serial 39: "A cavalry assault caused heavy casualties amongst the enemy who broke contact and withdrew EAST." |
+| 19:00-19:10 | B(-) Coy, then CO, A Coy and APCs arrive; enemy breaks contact | [ATF] serial 42: "Enemy broke contact and withdrew Eastward." |
+| 19:15-19:35 | missions on the withdrawal route YS493671 | [ATF] serials 43b, 44, 46 |
+| 19:26 | gun ammunition state | [ATF] serial 45: "Artillery ammunition state - 105 Fd Bty RAA 2400 rounds, 103 Fd Bty RAA 1300 rounds, 161 Fd Bty RNZA 1800 rounds." |
+| 24:00 | day's expenditure | [ATF] serial 64a: "Artillery sitrep advised that 2638 rounds of 105mm ammunition and 155 rounds of 155mm ammunition had been expended between 180001 and 182400 hours." |
+| 19 Aug 11:05 | bodies collected | [ATF] serial 88: "Enemy. 113 bodies and 2 WIA collected at this time. ... 13 bodies recovered which accounts for all MIA." |
+
+### 6.6 The quantities
+
+| quantity | value (range) | source | quotation | grade |
+|---|---|---|---|---|
+| D Coy strength | 108 | [DCOY] p.1 | "D Coy 6 RAR; strength 108 All Ranks." | A |
+| duration of action | 15:40-19:10, 3.5 h | [DCOY] p.1 | "1540 - 1910 hrs 18 Aug 66. Duration: 3½ hours." | A |
+| call to logged fire mission (11 Pl's first call) | 6 min (16:10 to 16:16); 1 min per [TL] (16:11 to 16:12) | [ATF] serials 7-8; [TL] | see 6.5 | A (log times, the log is HQ 1 ATF's, not the gun line's) / C |
+| request to regimental mission | 3 min (16:19 to 16:22) | [McA] as cited | "At 16:19 ... requested a regimental fire mission"; "At 16:22 ..." (paraphrase from Wikipedia) | C, not verified |
+| fire missions logged at HQ 1 ATF, 15:42-19:35 | 18 (incl. 5 regimental) | [ATF] serials 3-46 | counted here | A (lower bound: the artillery net carried more) |
+| 105 mm rounds fired 18 Aug | 2,638 (day); 2,500 approx. (Smith); 3,198 (McNeill, probably to 19 Aug) | [ATF] serial 64a; [DCOY] para 24; [McN] p.351 as cited | "2638 rounds of 105mm"; "Artillery 2500 rds 105 How 500 rds 155 How" | A / A / B |
+| 155 mm rounds | 155 (day); 242 ([McN]); 500 approx. (Smith) | same | | A / B / A(approx.) |
+| peak rate, 18 guns | "over 100 rounds per minute" (≈ 5.5+ rds/gun/min) | [EKINS] | "At times, the fire of all 18 guns totalled over 100 rounds per minute." | B |
+| mean rate over 16:16-19:15 | ≈ 0.8 rds/gun/min (2,638 / 18 / 180) | computed here from [ATF] | | derived |
+| closest fire to own troops | 50-100 m in front of 11 Pl; asked 30-50 m (18:32) | [McN] p.320, [McG] p.155 as cited; [TL] | "50 to 100 metres ... in front of 11 Platoon's position" (Wikipedia paraphrase) | B (not verified) / C |
+| first rounds placed | away from 11 Pl, then walked in to 200-300 m | [McG] p.150 as cited | "walking" the fire in "to between 200 and 300 metres" (Wikipedia) | B (not verified) |
+| own casualties by own artillery | 1 WIA | [DCOY] paras 23, p.3 | "One WIA was caused by own artillety called in close by Coy Comd."; "at times some rounds fell in the Coy area (but only one WIA from Arty)" | A |
+| D Coy losses | 17 KIA, 19 WIA (+3 shock cases); force: 17 KIA, 21 WIA, 1 DOW | [DCOY] paras 21-23; [ATF] para 13 | "17 KIA 19 WIA"; "KIA: 17 WIA: 21 MIA: None DOW: 1" | A |
+| cause of own KIA | small arms, mainly head wounds | [DCOY] para 23 | "Own KIA were caused by small arms fire, mainly head wounds; death instantaneous. WIA were caused mainly by SA fire, and by mortar shrapnel." | A |
+| 11 Pl | 28 present, ~10 able at the peak; 13 dead found in position next day | [McN] pp.319-320, 345 as cited; [ATF] serial 88 | | B / A |
+| enemy dead counted | 245 (body count, by 20-21 Aug); 113 by 11:05 on 19 Aug | [ATF] para 13; [DCOY] para 19; serial 88 | "KIA (BC): 245"; "(It is estimated that the enemy evacuated at least 350 casualties)" | A (count); disputed, see 6.7 |
+| enemy losses, other side's figure | 47 killed, 100 wounded | Vietnamese official history as cited by Wikipedia | | C, not verified |
+| share of enemy dead near the company to artillery | 50% (and 50% small arms) | [DCOY] para 20 and p.7 | "Enemy casualties in the immediate Coy area were caused by small arms fire (50%) and Artillery fire (50%)."; "there is no doubt that 50% of the dead around the Coy area were killed by SA fire" | A (a commander's estimate) |
+| artillery effect in depth | "untold damage to the enemy in depth" | [DCOY] p.2 | see 6.5 | A (qualitative) |
+| enemy mortar bombs on D Coy | ~20 x 82 mm at ~16:26 | [DCOY] p.2 | "Approx 20 rounds 82mm mortar" | A |
+| small arms expended, D Coy | ~10,300 rounds (≈95 per man) | [DCOY] para 24 | "3500 rds 7.62mm (SLR) / 5000 rds 7.62mm link (MG) / 1500 rds 5.56mm (M16) / 300 rds 9mm (OMC)" | A (approx.) |
+| ammunition resupply | 2 UH-1B, 18:00, free drop through the canopy | [ATF] serial 33; [DCOY] p.2 | "dropped the ammunition through the trees 'right into the CSM's lap'" | A |
+| visibility | 30 m or less (1 ATF); 150 m falling to 100 m (Smith); 50 m ([McN] p.318 as cited) | [ATF] p.4; [DCOY] p.3 | see 6.3 | A / A / B |
+| artillery resupply | 1,000 rounds requested 19:30 (as cited); by Chinook; complete 03:20 | [McA] pp.115-116 as cited; [ATF] serials 53, 71 | "0320 hours: Resupply of gun ammunition completed." | C / A |
+
+### 6.7 What is disputed
+
+- **Number of guns.** 18 x 105 mm ([EKINS] "all 18 guns"; [TL]; Walker as quoted in the press) vs "all 24 guns" ([McA] as cited, i.e. counting the six US 155 mm). Both: 18 x 105 mm plus 6 x 155 mm.
+- **Rounds.** 105 mm: 2,500 (Smith, approx.), 2,638 (1 ATF, calendar day 18 Aug), 3,198 ([McN], probably the whole operation to 19 Aug); Smith in 2000: "over three and a half thousand rounds that afternoon". 155 mm: 155 / 242 / 500.
+- **Call to first round.** 6 min in the 1 ATF log (16:10 call reported by 11 Pl to 16:16 mission logged at task force HQ: each time is when HQ heard it, so the true delay may be shorter) vs about 1 min in [TL] (16:11 to 16:12, no source). The 15:42 mission on YS458665 is 2.5 km west of the fight, at B Coy's stop point: its purpose is not explained.
+- **Enemy losses.** 245 bodies (1 ATF, A) against "no more than 50" (Burstall 1990 as cited) and 47 killed / 100 wounded (Vietnamese history as cited). 245 is a count of bodies over three days in an area shelled also by airstrikes and 155 mm in depth: take killed 47-245.
+- **Enemy strength.** 1 ATF: two battalions of 275 Regt plus D445, an NVA battalion integrated; [McN] 1,500-2,500, ~1,000 engaging; Vietnamese participant 700.
+- **Visibility.** 30 m (1 ATF), 50 m ([McN]), 100-150 m (Smith).
+- **Grid "GR475672"** for the enemy fire base ([DCOY] para 10) lies west of the first contact, behind the company: probably a typing error (an easting of 485 or 487 fits the narrative). "YS 478570" for the APC contact ([ATF] serial 39) is 10 km south: read 478670.
+
+### 6.8 What this encounter tests
+
+Existing mechanisms: rifles/MGs with probability of hit, suppression, morale and breaking (D Coy did not break; 11 Pl held to ~10 able men), culmination of the attack (the assaults of 18:20-19:10 broke), artillery with ballistics (105 mm HE at 4.6-5.6 km), senses (rain, dusk, the canopy that stops smoke), ammunition counts per man (60 rounds on the rifleman; resupply).
+Needs that do not exist (one line each, sheet named):
+- **An observer who adjusts fire**: target located by the observer's belief (map error, own-position error), first round placed away from own troops then walked in by bounds of 50-200 m; corrections need the burst seen or heard (rain, canopy, dusk). Sheet: indirect fire (call for fire).
+- **Call-for-fire delay** by channel: platoon to FO to gun line, battery vs regiment (minutes); a fire mission regiment massing 18 guns on one grid. Sheet: indirect fire.
+- **A radio link that can be shot away or lost** (11 Pl antenna, 10 Pl operator hit) and relayed through another man (FO talking to the platoon sergeant). Sheet: communications.
+- **Dispersion of 105 mm at 5 km** (range and line probable error) and a danger-close rule (rounds in the company area: 1 WIA). Sheet: indirect fire.
+- **Lethality of HE on men standing/advancing in the open vs prone** in a plantation (no cover except trees). Sheet: indirect fire / fragmentation.
+- **Gun ammunition at the battery** (holdings, resupply by helicopter) and a cease-fire for aircraft: fire halted ~17:50-18:15. Sheet: indirect fire / logistics.
+- **Counter-battery on an enemy mortar** located by a mortar report (bearing 2300 mils). Sheet: indirect fire.
+- **Reinforcement at a time** (APC troop at 18:50-19:10) and **water** (the swollen creek): not in the map format; end the scored slice at 18:50.
+- **Darkness without moon** after 19:30 and a monsoon sky: light model from cloud and rain. Sheet: senses.
+
+### 6.9 Proposed bands
+
+Pack proposal: **"1966" standing on "1973"** (1973 already has the AKM, FN FAL ≈ L1A1 SLR, FN MAG, M26 and 155 mm M107 HE; 1966 adds the L5 105 mm with M1 HE, M60, M16, RPD, SGM, RPG-2, 57/75 mm RCL, 60/82 mm mortars, rubber plantation ground). Scenario `long-tan-real`; attacker = 275 Regt/D445; defender = D/6 RAR with the guns; scored to 18:50 unless the relief can be added.
+
+| metric | lo | hi | grade | basis |
+|---|---|---|---|---|
+| defender_holds | 0.7 | 1.0 | A | D Coy held its final position to the relief |
+| defender_breaks | 0.0 | 0.2 | A | the company never broke |
+| defender_kw_share | 0.25 | 0.40 | A | 36 KW of 108 (D Coy) |
+| attacker_incapacitated | 140 | 600 | B | 47+100 (Vietnamese) to 245 counted + 350 estimated evacuated |
+| attacker_defender_losses | 4 | 17 | B | ratio of the above to 36 |
+| share_attacker_incap_by_indirect (new) | 0.3 | 0.7 | A/D | Smith: 50% near the company |
+| call_to_first_round_s (new) | 60 | 420 | A/C | 16:10 to 16:16 (log); 16:11 to 16:12 ([TL]) |
+| indirect_rounds_fired (new; 105 mm, slice) | 2,000 | 3,300 | A/B | 2,500-2,638 on the day; 3,198 to 19 Aug |
+| indirect_closest_own_m (new) | 30 | 150 | B/C | 50-100 m cited; 30-50 m asked |
+| defender_incapacitated_by_own_indirect (new) | 0 | 3 | A | 1 WIA |
+| indirect_peak_rounds_per_min (new) | 70 | 145 | B | "over 100" from 18 guns |
+| defender_rounds_per_man | 60 | 130 | A | ~10,300 rds / 108, incl. the 18:00 resupply |
+| attacker_withdrew | 0.6 | 1.0 | A | broke contact and withdrew east 19:10 (with the APCs) |
+
+### 6.10 Notes for the data sheets: call for fire
+
+Numbers met on call-to-first-round times, adjustment, fire-for-effect volumes and danger-close
+distances, Australian/New Zealand field artillery, South Vietnam 1966 (for the indirect-fire sheet).
+
+| quantity | value | conditions | grade | source |
+|---|---|---|---|---|
+| call (platoon to FO) to fire mission logged at task force HQ | 6 min (16:10 to 16:16) | company in contact, FO with the company, battery in direct support at 5 km, times as logged at HQ 1 ATF | A | [ATF] serials 7-8 (AWM95 1/4/26) |
+| call to first rounds, 161 Bty | ~1 min (16:11 to 16:12) | same, unreferenced timeline | C/D | [TL] |
+| regimental mission request to fire | ~3 min (16:19 to 16:22) | request "initially refused" by higher HQ | C | [McA] pp.56-57 as cited by Wikipedia; [TL] |
+| first round of any shoot | at least 1,000 m from where the observer thought he was; then brought in; a battalion CO could authorise 500 m (interviewer's recollection) | 1 Fd Regt rule, 1966, jungle, map-reading doubt | D | [CUBIS] PDF p.8: "the first round of any shoot had to be delivered at least a thousand metres away from where the observer thought he was"; the interviewer (himself ops officer 1 RAR then): "the CO had authority I think to ... his judgment to bring it to 500 metres" |
+| walking in | first rounds away from 11 Pl, walked in to 200-300 m; then 50-100 m in front | | B (not verified) | [McG] p.150, [McN] p.320 as cited |
+| adjustment bound | "Drop another fifty and back over." | Smith asking the FO, close fire | D | [SMITH00] |
+| adjustment by map | over an area of 200 m using just a map | regimental mission, 16:22 | C (not verified) | [McA] pp.56-57 as cited |
+| opening with WP | not used: US WP "ranged about 200 yards differently from HE rounds"; shoots opened with HE | 1966 | D | [CUBIS] PDF p.8 |
+| danger close in practice | rounds in the company area: 1 WIA in ~2,500 rounds | 18 Aug 1966 | A | [DCOY] para 23, p.3 |
+| closest asked | 30-50 m (refused at first by the fire support coordination centre) | 18:32 | C | [TL] |
+| regimental mission (FFE) | 18 x 105 mm (+6 x 155 mm); "Fire Mission Regiment"; 10 rounds per gun = 240 rounds in the 17 Aug counter-bombardment | | B/C | [ATF]; [McA] p.30 as cited ("240 rounds") |
+| "Bombard" application | 108 rounds of 105 mm HE per suspect location (18 guns x 6) | night 17/18 Aug, whole regiment | C | [VV] (Griggs): "Each application delivered 108 rounds of HE (high explosive) 105 mm artillery shells onto each suspect location." |
+| peak rate of a regiment | over 100 rounds/min from 18 guns | rain, men from the base carrying ammunition | B | [EKINS] |
+| day's expenditure | 2,638 x 105 mm + 155 x 155 mm (18 Aug); 3,198 + 242 (operation, as cited) | one company action, ~3 h of close support | A / B | [ATF] serial 64a; [McN] p.351 as cited |
+| holdings after the battle | 2,400 / 1,300 / 1,800 rounds per battery (6 guns each) | 19:26 | A | [ATF] serial 45 |
+| replenishment | 1,000 rounds asked at 19:30; Chinook; complete 03:20 | | C / A | [McA] as cited; [ATF] serial 71 |
+| counter-battery | 155 mm "silenced the enemy 82mm mortars"; mortar located by an MFC mortar report "bearing of 2300 mils" | | A | [ATF] p.2; [DCOY] p.2 |
+| range guns-target | 4.6-5.6 km (computed); "5,000 to 6,000 metres" ([McN] p.323 as cited) | L5 105 mm pack howitzer, max range ~10.5 km (not sourced here) | A(computed) / B | |
+| first-round rule's reason | "the infantry might not be where they think they are and when you're in the jungle, that's bloody dicey" | | D | [CUBIS] PDF p.8 |
+
+Not reached: Stanley's own log of fire missions (mission numbers, adjustments, rounds per mission);
+the 161 Bty and 1 Fd Regt war diaries (AWM95 3/6) for August 1966; the full 1 ATF radio log; McNeill
+pp.314-351 in text. These would give rounds per mission and the true gun-line times; the AWM95 3/6
+August 1966 diaries are the next thing to fetch (digitised AWM PDFs, scans: read as page images).

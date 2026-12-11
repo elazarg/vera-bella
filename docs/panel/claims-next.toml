@@ -330,3 +330,176 @@ source = "Chew, Leavenworth Papers No. 5 (1981), p. 28"
 grade = "B"
 quote = "The fourth, Captain Lassila's battalion, which had been holding its stretch of the road since 2 January, lost ninety-six men that day as the Russians desperately attempted to break through to the east. (p. 28)"
 why = "96 men (K+W+M, cause unstated) in one day (5 Jan) for the ~1,000-man battalion holding the block; count per run over a 24 h scenario, widened +-45%. Only if a day-long scenario is built."
+
+# -------------------------------------------------------------------------------- docs/43 §6: An action decided by an observer directing indirect fire
+
+# Long Tan, 18 Aug 1966 (B3 sub-agent "observer"; docs/43 section 6).
+# Pack proposal: "1966" standing on "1973" (1973 has AKM, FN FAL ~ L1A1 SLR, FN MAG, M26, 155 mm HE;
+# 1966 adds L5 105 mm M1 HE, M60, M16, RPD, SGM, RPG-2, 57/75 mm RCL, 60/82 mm mortars, rubber plantation).
+# attacker = 275 Regt / D445 (VC/NVA); defender = D/6 RAR with its FO and the guns at Nui Dat.
+# Scored slice 15:40-18:50 H (before the APC relief), unless reinforcement-at-a-time is added.
+# [ATF] = HQ 1 ATF Combat Operations After Action Report Op SMITHFIELD, Dec 1966, AWM95 1/4/26,
+#   https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1028408/bundled/RCDIG1028408.pdf
+# [DCOY] = Maj H.A. Smith, D Coy After Action Report, enclosure to [ATF] (same PDF).
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "defender_holds"
+label = "D Coy holds its position"
+lo = 0.7
+hi = 1.0
+source = "[ATF] para 12b serials 34-42 (typed pp. 8); [DCOY] p.3"
+grade = "A"
+quote = "[ATF] serial 36: '1820 to 1910 hours: Enemy launched repeated assaults, mainly from the SE, but also from the EAST, NE and SOUTH.'; serial 42: 'Enemy broke contact and withdrew Eastward.' (page image, URL above)"
+why = "The company held its final position from ~18:10 to the relief at 19:10; share of runs; wide because the relief (not modelled) arrived at the end."
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "defender_breaks"
+label = "D Coy does not break"
+lo = 0.0
+hi = 0.2
+source = "[DCOY] pp.2-3; [ATF] serials 34-42"
+grade = "A"
+quote = "[DCOY] p.3: 'The enemy attacks continued until the APC Tp with A Coy arrived at 1910 hrs'; Townsend, CO's comments: 'a very fine company action ... with calmness, determination'"
+why = "No sub-unit of D Coy broke (11 Pl fought to ~10 able men and withdrew under orders); share of runs in which the defender breaks."
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "defender_kw_share"
+label = "D Coy killed+wounded share"
+lo = 0.25
+hi = 0.40
+source = "[DCOY] paras 3, 21; [ATF] para 13a"
+grade = "A"
+quote = "[DCOY]: 'D Coy 6 RAR; strength 108 All Ranks.'; 'D Coy casualties were: 17 KIA 19 WIA'; [ATF]: 'KIA: 17 WIA: 21 MIA: None DOW: 1'"
+why = "36 of 108 = 0.33 over the whole action 15:40-19:10; range allows the 3 shock cases and slice end at 18:50."
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "attacker_incapacitated"
+label = "enemy put out of action"
+lo = 140
+hi = 600
+source = "[ATF] para 13a; [DCOY] para 19; Vietnamese official history as cited by Wikipedia 'Battle of Long Tan'"
+grade = "B"
+quote = "[ATF]: 'KIA (BC): 245 ... (It is estimated that the enemy evacuated at least 350 casualties)'; [DCOY]: '245 KIA (BC) 150 KIA (Poss) 500 WIA (Poss)'; 47 killed and 100 wounded (Vietnamese history, as cited by Wikipedia, not verified)"
+why = "Low end 47+100 (the other side's figure), high end 245 counted + 350 estimated evacuated; mean count of men per run over the slice."
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "attacker_defender_losses"
+label = "enemy/own loss ratio"
+lo = 4
+hi = 17
+source = "as for attacker_incapacitated and defender_kw_share"
+grade = "B"
+quote = "see the two bands above ([ATF] para 13a; [DCOY] paras 19, 21)"
+why = "147/36 = 4.1 to 595/36 = 16.5; ratio of mean attacker losses to mean defender losses."
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "share_attacker_incap_by_indirect"
+new_metric = true
+label = "share of enemy losses to artillery"
+lo = 0.3
+hi = 0.7
+source = "[DCOY] para 20 (typed p.4) and para 27e (p.7)"
+grade = "A"
+quote = "'Enemy casualties in the immediate Coy area were caused by small arms fire (50%) and Artillery fire (50%).'; 'there is no doubt that 50% of the dead around the Coy area were killed by SA fire'"
+why = "The company commander's estimate (an A document, but an estimate) of the split near the company; widened +-0.2; artillery in depth not counted."
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "call_to_first_round_s"
+new_metric = true
+label = "call for fire to first rounds"
+lo = 60
+hi = 420
+source = "[ATF] serials 7-8; battleoflongtan.com timeline"
+grade = "A"
+quote = "[ATF]: '1610 hours: 11 Platoon ... called for artillery fire on YS487674.'; '1616 hours: Artillery fire mission on YS 487674.'; timeline (C, paraphrased): Stanley calls the mission 4.11pm, 161 Battery begins firing 4.12pm"
+why = "First call by a platoon in contact to first rounds from the direct-support battery, seconds; 6 min per the HQ log (times when HQ heard), ~1 min per the unreferenced timeline."
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "indirect_rounds_fired"
+new_metric = true
+label = "105 mm rounds fired in support"
+lo = 2000
+hi = 3300
+source = "[ATF] serial 64a; [DCOY] para 24a; McNeill, To Long Tan (1993) p.351 as cited by Wikipedia"
+grade = "A"
+quote = "[ATF]: '2638 rounds of 105mm ammunition and 155 rounds of 155mm ammunition had been expended between 180001 and 182400 hours.'; [DCOY]: 'Artillery 2500 rds 105 How 500 rds 155 How'; McNeill: 3,198 rounds of 105 mm (as cited, not verified)"
+why = "Count of 105 mm rounds fired by the 18 guns for D Coy in the slice; 2,500-2,638 on the day, 3,198 for the operation; low end allows the slice ending at 18:50."
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "indirect_closest_own_m"
+new_metric = true
+label = "closest fall of shot to own troops"
+lo = 30
+hi = 150
+source = "McNeill (1993) p.320 and McGibbon (2010) p.155 as cited by Wikipedia; battleoflongtan.com timeline; [DCOY] p.3"
+grade = "B"
+quote = "rounds landed 50 to 100 metres in front of 11 Platoon's position (Wikipedia paraphrase of McNeill/McGibbon, not verified); timeline: 6.32pm Stanley calls artillery to 30-50 metres (C); [DCOY]: 'at times some rounds fell in the Coy area'"
+why = "Distance in m from the nearest friendly man to the planned/adjusted aim point of the close missions; 50-100 m cited, 30-50 m asked."
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "defender_incapacitated_by_own_indirect"
+new_metric = true
+label = "own men hit by own artillery"
+lo = 0
+hi = 3
+source = "[DCOY] para 23 and p.3"
+grade = "A"
+quote = "'One WIA was caused by own artillety called in close by Coy Comd.'; 'at times some rounds fell in the Coy area (but only one WIA from Arty)'"
+why = "Mean count per run of D Coy men put out of action by friendly indirect fire over the slice; 1 recorded."
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "indirect_peak_rounds_per_min"
+new_metric = true
+label = "peak rate, 18 guns"
+lo = 70
+hi = 145
+source = "A. Ekins, 'A very close thing indeed', Wartime 55, AWM, https://www.awm.gov.au/wartime/55/long-tan"
+grade = "B"
+quote = "'At times, the fire of all 18 guns totalled over 100 rounds per minute.'"
+why = "Highest one-minute count of 105 mm rounds arriving; 'over 100' from 18 guns; top bounded by ~8 rds/gun/min burst."
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "defender_rounds_per_man"
+label = "D Coy small-arms rounds per man"
+lo = 60
+hi = 130
+source = "[DCOY] paras 3, 24b"
+grade = "A"
+quote = "'AMMUNITION EXPENDITURE (APPROXIMATE) ... Infantry 3500 rds 7.63mm (SLR) 5000 rds 7.62mm link (MG) 1500 rds 5.56mm (M16) 300 rds 9mm (OMC) 10 rds 40mm (M79)'; 'strength 108'"
+why = "~10,300 rounds / 108 men = 95 over 15:40-19:10, including the 18:00 helicopter resupply; approximate per the report."
+
+[[band]]
+pack = "1966"
+scenario = "long-tan-real"
+metric = "attacker_withdrew"
+label = "enemy breaks off and withdraws"
+lo = 0.6
+hi = 1.0
+source = "[ATF] serials 39, 42; [DCOY] p.3"
+grade = "A"
+quote = "[ATF]: 'A cavalry assault caused heavy casualties amongst the enemy who broke contact and withdrew EAST.'; 'Enemy broke contact and withdrew Eastward.'; [DCOY]: 'they soon disengaged and withdrew EAST.'"
+why = "Share of runs in which the attacker withdraws by the end of the slice; the actual withdrawal came with the APC relief (19:10), so the band is wide if the slice ends at 18:50."
