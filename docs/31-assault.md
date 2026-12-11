@@ -551,3 +551,24 @@ no metric exists and none is an hour's work in my files):
 - The rest of the open field: the defenders' fire is what stops the Germans now; whether the men's
   fear stops them where the sources have them fall (within ~100 yd) is the next question, read
   through the US losses band that does not exist.
+
+### 7.9 Rifle opening ranges from the sources (B2, docs/42 §10): tried, not set
+
+B2 found no source for the German riflemen's 200 m; H.Dv. 130/2a para 282 has fire open on the
+Gruppenführer's order, its examples at Visier 400-450; FM 7-10 (1942) para 76a has the defence
+open "within effective rifle range (500 yards)". Tried `open_range_m.rifle` = [300, 457] for both
+sides of 1944 (attacking kept at 300 m: no source read for it). `validate --runs 4` seeds 1-4 at
+01123f7, without -> with:
+
+| scenario | band moved | other |
+|---|---|---|
+| lanzerath | frontal assaults fail 1.00 -> **0.75 (0.8-1: lost)**; ratio 3.3 (miss) -> 4.6 (ok) | German incap 30.8 -> 35.8, US 9.2 -> 7.8 |
+| omaha-dog-white | platoon incapacitated wall to crest 13.75 (miss) -> **5.0 (0-6: gained)** | half at the bluff foot 766 -> 1049 s; attacker success 0.25 -> 0.75 |
+| hedgerow, bocage, la-fiere, kommerscheidt | none | hedgerow US incap 10.5 -> 7.8 |
+
+A band is lost, so the old values stay (ledger I23, suspect). That a longer defending range lets
+one attack in four take Lanzerath is itself the finding: the defenders opening earlier spend
+their fire on men going to ground at long range and are short of it when the assault comes; worth
+a replay before the values are set. Note also lanzerath's ratio 3.3 at 01123f7 on seeds 1-4 (with
+§7.1-7.3's rules): under the band's floor 4, where 8 runs gave 5.4 (§7.3); the panel (§7.6) says
+more.
