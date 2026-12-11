@@ -130,5 +130,19 @@ const CLASSICAL: PackFiles = &[
     ("scenarios/ridge-outcrop.toml", include_str!("../../../data/eras/classical/scenarios/ridge-outcrop.toml")),
 ];
 
+const P1943_PACIFIC: PackFiles = &[
+    ("pack.toml", include_str!("../../../data/eras/1943-pacific/pack.toml")),
+    ("weapons.toml", include_str!("../../../data/eras/1943-pacific/weapons.toml")),
+    ("doctrine/us.toml", include_str!("../../../data/eras/1943-pacific/doctrine/us.toml")),
+    ("doctrine/japanese.toml", include_str!("../../../data/eras/1943-pacific/doctrine/japanese.toml")),
+    ("org/roles.toml", include_str!("../../../data/eras/1943-pacific/org/roles.toml")),
+    ("org/us.toml", include_str!("../../../data/eras/1943-pacific/org/us.toml")),
+    ("org/japanese.toml", include_str!("../../../data/eras/1943-pacific/org/japanese.toml")),
+    ("validation.toml", include_str!("../../../data/eras/1943-pacific/validation.toml")),
+    ("scenarios/jungle-patrol-day.toml", include_str!("../../../data/eras/1943-pacific/scenarios/jungle-patrol-day.toml")),
+    ("scenarios/jungle-patrol-dusk.toml", include_str!("../../../data/eras/1943-pacific/scenarios/jungle-patrol-dusk.toml")),
+    ("scenarios/jungle-patrol-night.toml", include_str!("../../../data/eras/1943-pacific/scenarios/jungle-patrol-night.toml")),
+];
+
 /// Every built-in pack (rb-data `BUILTIN`), by id.
-pub const BUILTIN: &[(&str, PackFiles)] = &[("1944", P1944), ("1916", P1916), ("napoleonic", NAPOLEONIC), ("1973", P1973), ("1863", P1863), ("classical", CLASSICAL)];
+pub const BUILTIN: &[(&str, PackFiles)] = &[("1944", P1944), ("1916", P1916), ("napoleonic", NAPOLEONIC), ("1973", P1973), ("1863", P1863), ("classical", CLASSICAL), ("1943-pacific", P1943_PACIFIC)];
