@@ -6,6 +6,57 @@ its pack, `data/eras/<pack>/scenarios/<name>.toml`. You don't write Rust and you
 list. The Rust scenarios (`crates/sim/src/scenarios/<era>/*.rs`) are still there for anything
 that needs code (§6), and both kinds appear in the same lists (`scenario::all`).
 
+## 0. Adding an encounter (the steps, with the kit)
+
+An encounter is a held-out test of the rules (docs/27 §1): author it from sources, record the
+first result before changing anything, and close a gap only with a general mechanism. Tried on
+Little Round Top and Kommerscheidt (docs/27 §7, 2026-12-11): real ground, land cover, carried
+positions and a first run took 10-15 minutes of tool work each; the sources and the review of the
+land cover are the rest of the hour. Every tool is `python3 -I tools/NAME --help`; scratch work
+goes in `~/.cache/rb-agents/<you>/`.
+
+1. **Sources (before anything else).** Two or three, graded (docs/12 §3), one kept back to test
+   the result (docs/18 §4). Write down place (lat, lon of two or three named points), date, local
+   clock, strengths, positions as the sources give them, and the outcome.
+2. **Skeleton.** `tools/new-scenario data/eras/<pack> <name> --lat .. --lon .. --date .. --time ..
+   --utc-offset .. [--terrain terrain/<name>.toml]` writes the scenario (status wip, header
+   sections, `sun`, `[map]`, one force per side from the pack's tables, `[outcome]`), a band stub
+   and a write-up stub (claims table and claim record, docs/18 §4 and §7). It passes
+   `rb check-pack` as written; fill the TODOs one by one.
+3. **Real ground.** `tools/dem-crop --fetch --lat .. --lon .. --width-m W --depth-m D --out
+   data/eras/<pack>/terrain/<name>.toml --png relief.png` (SRTM 1", 30 m; downloads the tiles,
+   one to four; ~1 s). Use a rotation only if the action's axis needs one (then compass facings
+   are map directions, not true ones). Read the header it writes: in the United States the
+   bucket appears to hold bare-earth heights (USGS NED: wooded Big Round Top comes out 5 m under
+   its surveyed summit, not 15 m over it); elsewhere SRTM is the radar surface, which sits part
+   of the way up woods and on roofs (a gorge in forest looks shallower, a wood edge can look like
+   a step; grade the ground accordingly). List the file in `crates/harness/src/packs.rs`.
+4. **Land cover.** `tools/osm-crop` with the same window (`--clip W,D` if the map is smaller,
+   `--only` to pick kinds, `--merge` for large maps) writes `[[map.vegetation]]` and
+   `[[map.wall]]` entries: woods, scrub, orchards, roads, tracks, buildings, hedges, stone walls,
+   water. It is modern land cover, grade D: check every entry against a period map; delete
+   modern roads and buildings, restore woods and fields of the date. What the format cannot
+   hold is listed in §6.
+5. **Positions on the ground.** Put each unit where the sources put it (convert named points to
+   map metres; dem-crop's header gives the corners), then look: `tools/site T.toml sees X,Y
+   --toward B` (what a position sees), `profile` (the slope between two places), `crest` (the
+   rearmost spot along a line that still sees the ground ahead: firing positions),
+   `dead-ground` (where a tank backs to, the doctrine's own rule). An existing abstract layout is
+   carried in one rigid map with `tools/site carry OLD NEW --from-frame .. --to-frame ..
+   [--mirror]`; read its `check:` lines (compass facings, `to_x`/`to_y`, zig-zags, map size).
+   Authored additions (berms, ledges, ramps the 30 m data cannot show) go in `height` on top of
+   `height_file`, or as walls, each with its grade.
+6. **Bands and the claim record, then the first run.** Fill the band stub from the sources
+   (wide, several signs: outcome, losses each side, duration or a behaviour rate; never fitted
+   to the model, docs/27 §1.5) and the claims table; freeze them in a commit. Then
+   `tools/rbq run --with <files> -- check-pack data/eras/<pack>`, a few seeds of `run` and a
+   replay, and `validate --era <pack> --only <name> --runs 4`. Record that first result in the
+   claim record and keep it, whatever follows.
+7. **After the first result.** A gap is closed by a general mechanism (what any soldier or crew
+   would do differently), off by default for other packs and listed in the ledger (docs/28), or
+   not at all; a number moved for this battle alone is overfit. The scenario is "ready for the
+   viewer" or `status = "wip"`, never finished.
+
 Converted so far, each producing exactly the same runs as the Rust version it replaced
 (`rb fingerprint --vs`, seeds 1-3, IDENTICAL):
 
@@ -430,8 +481,11 @@ heights = [          # nx * ny values, row-major from the south-west corner
 The samples must cover the whole map (`origin` at or west/south of [0, 0], the far corner at
 or beyond `size_m`; outside them the edge value is used for the few nodes past `size_m`).
 Sizes, numbers and coverage are checked when the pack loads, with the file and row named.
-`tools/dem-crop` cuts such a file from an SRTM tile (`.hgt`/`.hgt.gz`, 1 or 3 arc-seconds) at a
-centre latitude/longitude, size, rotation and spacing; `python3 -I tools/dem-crop --help`.
+`tools/dem-crop` cuts such a file from SRTM tiles (`.hgt`/`.hgt.gz`, 1 or 3 arc-seconds; `--fetch`
+downloads the ones the window needs) at a centre latitude/longitude, size, rotation and spacing;
+`python3 -I tools/dem-crop --help`. `tools/site` reads the same file (sight, crest, dead ground,
+profiles; carrying a layout into its frame), and `tools/osm-crop` writes land cover for the
+same window (§0).
 A new file must also be listed in `crates/harness/src/packs.rs` (the embedded copy).
 
 ## 4. End conditions
@@ -511,8 +565,20 @@ FAIL scenario file: scenarios/my-fight.toml: scenario: unknown key sumary
   new triggers in rb-core and the doctrine that checks them; phase lines and rally points as
   such have nothing to act on until then (a rally point is a `rally` order's place).
 - **Ground generated by code.** The march terrain's road network and cells set from data
-  tables can't be written. Roads, rivers, water and buildings have no terrain model to
-  describe yet. Walls blocking movement is a rule of the terrain work, not of the file.
+  tables can't be written. Walls blocking movement is a rule of the terrain work, not of the file.
+- **Land cover from a map (tools/osm-crop, 2026-12-11).** What the format takes: areas as
+  formulas (`where`), so a wood or a field is a point-in-polygon formula (exact, but every
+  entry is evaluated at every grid node: 612 OpenStreetMap features on a 3 x 2.6 km map at 4 m
+  made `check-pack` take 38 s, 15 s merged into one bounding-box tree per kind); roads and
+  tracks as going (`kind = "road"`/`"track"`) on corridor formulas; buildings only as walls round
+  the outline (no roof, no floors, no inside, no cellars); hedges and stone walls as walls.
+  Missing: water (no model: a river or pond is written as open ground with `ground = 0.05`, as
+  la-fiere's Merderet; it does not stop sight or fire, has no depth, no ford, no bridge);
+  streams and ditches under a cell wide (left as comments); fences (no see-through barrier
+  material: a split-rail or wire fence neither hides nor stops a man here; comments); field
+  use by season (crops are authored, the map only says farmland). Wanted: a polygon key for
+  areas (`[[map.vegetation]] polygon = [[x, y], ...]`, or a land-cover raster beside
+  `height_file`) to make large maps cheap, a water kind, and a fence material.
 - **Vehicles and guns.** No organisation table or person has them yet.
 - **Results beyond the six above.** There is no "draw" or "attacker repulsed": rb-sim
   `stats::Outcome` would need them (none of the converted scenarios needs one).
