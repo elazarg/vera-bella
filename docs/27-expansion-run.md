@@ -319,3 +319,60 @@ material).
   points, cutting from an old frame, carrying every coordinate, the canopy in radar elevation,
   creek widths, one command for the common case). Eleven agents in flight: A2, B1, D1, E7,
   I2, K2, M1, R1, S1, V2, W1.
+- **17:45, B1 done in 20 minutes** (`588049d` .. `09bf320`; docs/38, docs/39,
+  docs/panel/bands-proposed.toml). Every band of five packs against its source, by an agent
+  that was not allowed to see a run: 88 bands, 57 sound, 7 too wide, 2 wrong, 6 measuring
+  something the scenario does not model, 13 unsourced, 2 not reached, 1 no test (the Valley of
+  Tears end rule stops the run at the count its band measures, S7). The 13 bands in the
+  Napoleonic cavalry.toml were not in the audit. Brécourt laid out from the sources: the
+  scenario has the base of fire and the field on the wrong side, lacks a second MG 42, and asks
+  for three guns in 30 minutes where the record of the time has two.
+- **17:59, the audit's changes applied** (`31c4a87`): seven ranges, none widened (Kommerscheidt
+  US tanks lost 0-3 -> 0-1, German 1-6 -> 1-5; Singling crewmen per tank 0.4-2.0 -> 1.5-3.5
+  and mediums lost in the first hour 1-4 -> 0-2; Brécourt US incapacitated 2-8 -> 1-5; the
+  1916 wire drill 15-60 -> 0-10 lanes for HE; Valley of Tears median kill range 300-1500 ->
+  300-915 m), and 18 source strings. The c7f1270 values under the audited ranges: **46 of 63**
+  (was 49; `docs/panel/baseline-c7f1270-audited.json`, made by `tools/panel rescore`). The
+  new misses name things: tanks lost too fast at Singling and Kommerscheidt, a wire rule that
+  takes no account of shell and fuze, a Golan slice that opens too far out. `panel diff` marks
+  an edited band, so a band's change is not read as the model's.
+- **17:51, A2 done in 2 h 10** (`9e7a77e`, `f043bf3`, `6b76e9c`; docs/24 §9). Singling's
+  regression explained: before "lay on what shows", US gunners laid on hulls hidden behind
+  garden walls and house fronts and the shot went through, because the wall rule is linear in
+  energy (a 75 mm shot passes about 110 m of stone): hull perforations 21 -> 14, turret hits
+  5 -> 35 of which 34 stopped. The rule stays; the wall physics is the defect (A3). The
+  line-of-fire rule had two faults (stale beliefs held the gun; a masked tank halted and fired
+  nothing): fixed, and extended to men on foot and every mount (Flers: British bullets on
+  their own tank's infantry 26 -> 0 in a scratch test). Built and measured: fire and shift
+  (on in 1973; off in 1944, where one Singling band leaves), deployment from column (Syria,
+  sourced distance), 1944 gun elevation limits (on), detection by the area a vehicle shows
+  (off: it helps the Golan and moves a Singling band; needs 16 seeds). Held-out
+  kommerscheidt-real: unchanged by A2's rules (1.00 / 1.12 / 1.25).
+- **17:57, K2 done in 30 minutes** (`e3c9fad` .. `4ba250b`). The kit's second pass: `site
+  locate` (named points), `dem-crop --frame` (cut from an old layout), `site carry` carries
+  every coordinate and reports what it did not, `crest` along a polyline (Valley of Tears
+  ramps: 361 m off -> 100 m), `sees-line`, `covered-route`, `osm-crop --along` (walls along a
+  way), `dem-crop --canopy` (the radar surface under woods lowered 8 m: checked against the
+  NRW bare-earth model: +7.8 m -> +0.4 m where fitted, +9.1 -> +2.0 m held out at Germeter),
+  water at its mapped width with bridges listed, `site report`, and `tools/real-ground`: one
+  command, 11 s, for elevation, land cover and a scenario skeleton. Hand work for an encounter
+  on real ground: about an hour -> a few minutes, apart from the period-map review and the
+  registry. The format still has no water, no fence, no building but walls, no polygons.
+- **17:56, the queue.** Seventeen builds waiting, the remote workers idle, four commits each
+  rebuilding whenever another landed (one waiting 16 minutes). Two changes (`4d68595`): a
+  binary is keyed by the newest commit that changed `crates/`, `data/` or `Cargo.*`, not by
+  the commit asked for (five docs commits in a row had each cost everyone a build and their
+  cached results); and commits that need a build take a lock and go one at a time, each built
+  once, ahead of experiments. The first commit under it landed in 80 seconds.
+  *Coordinator's error, 17:57:* a here-document in my shell ended early and ran part of the
+  commit test in the repository: two stray files (`crates/a.rs`, `crates/b.rs`, 18 and 14
+  bytes, untracked, in no crate) existed for about a minute and were removed; nothing was
+  committed or built from them.
+- **Started 17:53-18:05: A3** one sourced rule for any round through any cover (Young's and
+  the protective-design equations; residual velocity; the manuals' small-arms tables as the
+  check), then the two decisions A2 left open on 16 seeds; **P2** vehicles as data (each mount
+  with its own arc and crew, every gun fought, gap crossing and ditching, wire crushed,
+  breakdown, a 1916 tank table, cooperation as pack doctrine); **G3** Brécourt and the Valley
+  of Tears crisis laid out as their sources have them, as new wip scenarios beside the present
+  ones, claim record first, with K2's kit (its first user). Eleven agents in flight: A3, D1,
+  E7, G3, I2, M1, P2, R1, S1, V2, W1.
