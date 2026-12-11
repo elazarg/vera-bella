@@ -1,0 +1,93 @@
+# counterattack: a German platoon counterattacks a US platoon holding a crest line with a farm
+# wall. The crest valley is the ground of `meeting` too.
+# (Moved from crates/sim/src/scenarios/1944/counterattack.rs; same runs bit for bit.)
+# Format: docs/11-scenario-authoring.md.
+order = 30
+title = "Counterattack on a crest"
+subtitle = "German platoon v US platoon behind a farm wall"
+section = "battle"
+biome = "late"
+summary = "German platoon counterattacks a US platoon holding a crest line with a farm wall"
+
+[points]
+crest = [300, 455]
+
+# A broad valley 600 × 1600 m: a crest at y ≈ 450 with a farm wall, copses, scattered walls and
+# a wood at the north end.
+[map]
+size_m = [600, 1600]
+cell_m = 4
+relief = "open_field"    # farmland micro-relief (grade D)
+walls_block = true       # men route to gaps or climb (docs/09 WP 3.2)
+# the crest at y = 450, a swell at y = 1000 and rolling ground
+height = "9 * exp(-((y - 450) / 120)^2) + 4 * exp(-((y - 1000) / 150)^2) + 1.2 * sin(x / 80) * sin(y / 170)"
+
+[[map.vegetation]]
+label = "copses"
+where = "hypot(x - 140, y - 700) < 45 || hypot(x - 470, y - 860) < 55 || hypot(x - 250, y - 1180) < 40"
+height_m = 8.0
+extinction = 0.14
+
+[[map.vegetation]]
+label = "wood at the north end"
+where = "y > 1450"
+height_m = 15.0
+extinction = 0.12
+
+[[map.vegetation]]
+label = "standing crop"
+where = "900 <= y && y < 1050 && x > 300"
+height_m = 0.9
+extinction = 0.04
+
+[[map.wall]]
+label = "farm wall on the crest"
+from = [150, 455]
+to = [450, 455]
+height_m = 1.0
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+from = [80, 820]
+to = [220, 830]
+height_m = 1.1
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+from = [330, 640]
+to = [420, 650]
+height_m = 1.0
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+label = "hedgerow on the east flank"
+from = [560, 300]
+to = [560, 1300]
+height_m = 2.5
+thickness_m = 1.5
+material = "hedge"
+
+[[force]]
+label = "US platoon on the crest"
+unit = "us_platoon"
+at = [300, 452]
+facing = "north"
+posture = "kneeling"
+y_max = 451              # every man on the near side of the farm wall
+order = { task = "defend" }    # where it stands, facing its front
+
+[[force]]
+label = "German platoon"
+unit = "german_platoon"
+at = [300, 1420]
+facing = "south"
+frontage_m = 200
+order = { task = "assault", obj = "crest" }
+
+[outcome]
+kind = "attack"
+attacker = "german"
+objective = "crest"

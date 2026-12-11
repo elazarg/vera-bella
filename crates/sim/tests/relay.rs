@@ -20,9 +20,13 @@ use rb_core::org::{Billet, Echelon, Formation};
 use rb_core::person::Pace;
 use rb_core::{MsgId, PersonId, Side, UnitId, V2};
 use rb_sim::scenario::{self, Builder, Quality, ScenarioConfig};
-use rb_sim::scenarios::era1944::relay::RELAY_POINT;
 use rb_sim::Sim;
 use std::sync::{Arc, Mutex};
+
+/// Where the relay drills send the rifleman (data/eras/1944/scenarios/relay.toml `point`).
+const RELAY_POINT: V2 = V2 { x: 230.0, y: 300.0 };
+/// The relay drills' ground: flat, open, quiet, 400 × 400 m.
+fn relay_terrain() -> rb_core::terrain::Terrain { (scenario::find("relay").unwrap().terrain)() }
 
 fn sim_of(name: &str, seed: u64) -> Sim {
     let sc = scenario::find(name).unwrap();
@@ -183,7 +187,7 @@ fn order_to(u: UnitId, issuer: PersonId) -> Content {
 /// is refused, and the messenger's own observation in that step shows him not yet tasked.
 /// Returns (winner billet, winner's x, loser refused, messenger saw carrying at t=0, at t=0.5).
 fn messenger_claim(reversed: bool, billets: (Billet, Billet), seed: u64) -> (Billet, i64, bool, bool, bool) {
-    let mut w = scenario::empty_world(seed, rb_sim::scenarios::era1944::relay::relay_terrain(), rb_sim::pack::catalogue());
+    let mut w = scenario::empty_world(seed, relay_terrain(), rb_sim::pack::catalogue());
     let q = Quality::TRAINED;
     let (hq, sq);
     let (mut a, mut b, mut m, mut target) = (PersonId(0), PersonId(0), PersonId(0), PersonId(0));
@@ -253,7 +257,7 @@ fn messenger_claims_do_not_depend_on_roster_order() {
 /// so far (garbled: under half of it was said), does not adopt it, and gets the command.
 #[test]
 fn interrupted_order_is_truncated() {
-    let mut w = scenario::empty_world(5, rb_sim::scenarios::era1944::relay::relay_terrain(), rb_sim::pack::catalogue());
+    let mut w = scenario::empty_world(5, relay_terrain(), rb_sim::pack::catalogue());
     let q = Quality::TRAINED;
     let (sec, team);
     {

@@ -1,0 +1,51 @@
+# march: company road march out of contact (P9 Element tests): three US rifle platoons in
+# wedges walk 3.25 km north over rolling farmland, each to a point straight ahead at the far end
+# of the map; arrival times coarse against fine. No enemy.
+# (Moved from crates/sim/src/scenarios/1944/march.rs; same runs bit for bit. The synthetic
+# march of `rb scale`, any number of platoons, is still built in Rust by `march_world`, whose
+# layout this file writes out for three: platoons abreast 250 m apart, the map 400 m wider than
+# the march front and 450 m longer than the march.)
+# Format: docs/11-scenario-authoring.md.
+order = 100
+title = "Company road march"
+subtitle = "Three platoons, 3.25 km, no enemy"
+section = "other"
+summary = "Company road march: three platoons in wedges walk 3.25 km over rolling farmland; no enemy"
+
+[gallery]
+limit_s = 3000
+seeds = 1
+
+# Rolling farmland without cover or crops, 900 × 3700 m: gentle hills of a few metres (slopes
+# up to ~3 %), so the march speed law sees slope but no vegetation.
+[map]
+size_m = [900, 3700]
+cell_m = 4
+relief = "open_field"    # farmland micro-relief (grade D)
+height = "6 * sin(y / 450) * cos(x / 700) + 0.002 * y"
+
+[[force]]
+label = "1st platoon"
+unit = "us_platoon"
+at = [200, 150]
+facing = "north"
+order = { task = "move", to = [200, 3400], formation = "wedge", pace = "walk" }
+
+[[force]]
+label = "2nd platoon"
+unit = "us_platoon"
+at = [450, 150]
+facing = "north"
+order = { task = "move", to = [450, 3400], formation = "wedge", pace = "walk" }
+
+[[force]]
+label = "3rd platoon"
+unit = "us_platoon"
+at = [700, 150]
+facing = "north"
+order = { task = "move", to = [700, 3400], formation = "wedge", pace = "walk" }
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = [450, 3400]

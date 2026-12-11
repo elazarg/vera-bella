@@ -1,0 +1,70 @@
+# relay2: the order-trace drill of `relay` with two riflemen and two orders in turn.
+# (Moved from crates/sim/src/scenarios/1944/relay2.rs; same runs bit for bit.)
+# Format: docs/11-scenario-authoring.md.
+#
+# One US section: the leader (a platoon-echelon leader) and one rifleman 30 m east of him, who
+# forms a one-man team under him. Orders in this model address units, so "send the rifleman" is
+# an order to the team. The leader holds a move order for the section to the point 200 m north
+# of the rifleman and must pass it on by voice. No enemy. When the order is received, adopted,
+# acknowledged and acted on is fixed in advance by the test `relay_order_trace`
+# (crates/sim/tests/relay.rs). Here a second rifleman stands 30 m north-east of the leader, a
+# one-man team of his own: the leader's plan spreads the two teams 40 m apart across the
+# direction of march (doctrine `PassOn`), an order for each, and he can say only one at a time.
+order = 80
+title = "Two orders in turn"
+subtitle = "One leader, two riflemen"
+section = "other"
+group = "Order relay"
+summary = "Order trace drill: one leader, two riflemen 30 m away, two orders in turn (one utterance at a time); no enemy"
+
+[gallery]
+seeds = 1
+
+[points]
+point = [230, 300]    # where the rifleman is sent: 200 m north of his start
+
+# Flat, open, quiet ground 400 × 400 m (the default ambient 40 dB): nothing between the men.
+[map]
+size_m = [400, 400]
+cell_m = 4
+
+[[force]]
+label = "Section"
+side = "us"
+name = "Section"
+echelon = "platoon"
+at = [200, 100]
+facing = "north"
+order = { task = "move", to = "point", formation = "wedge", pace = "walk" }
+
+[[force.man]]
+role = "PlatoonLeader"
+weapon = "M1 carbine"
+spare = 45
+grenades = 2
+at = [200, 100]
+
+[[force.subunit]]
+name = "Team 1"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [230, 100]
+
+[[force.subunit]]
+name = "Team 2"
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "M1 rifle"
+spare = 88
+grenades = 2
+at = [221.2, 121.2]
+
+[outcome]
+kind = "exercise"
+attacker = "us"
+objective = "point"

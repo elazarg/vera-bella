@@ -46,6 +46,12 @@ const P1944: PackFiles = &[
     ("scenarios/drill-mg-sustained.toml", include_str!("../../../data/eras/1944/scenarios/drill-mg-sustained.toml")),
     ("scenarios/drill-dawn-patrol.toml", include_str!("../../../data/eras/1944/scenarios/drill-dawn-patrol.toml")),
     ("scenarios/drill-tank-dust.toml", include_str!("../../../data/eras/1944/scenarios/drill-tank-dust.toml")),
+    ("scenarios/relay.toml", include_str!("../../../data/eras/1944/scenarios/relay.toml")),
+    ("scenarios/relay2.toml", include_str!("../../../data/eras/1944/scenarios/relay2.toml")),
+    ("scenarios/march.toml", include_str!("../../../data/eras/1944/scenarios/march.toml")),
+    ("scenarios/approach.toml", include_str!("../../../data/eras/1944/scenarios/approach.toml")),
+    ("scenarios/meeting.toml", include_str!("../../../data/eras/1944/scenarios/meeting.toml")),
+    ("scenarios/counterattack.toml", include_str!("../../../data/eras/1944/scenarios/counterattack.toml")),
 ];
 const P1916: PackFiles = &[
     ("pack.toml", include_str!("../../../data/eras/1916/pack.toml")),

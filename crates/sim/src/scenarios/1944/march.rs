@@ -1,18 +1,7 @@
-//! march: company road march out of contact (P9 Element tests); `march_world` is also the
-//! synthetic march of `rb scale`.
+//! The synthetic road march of `rb scale` (P9 Element tests): any number of US rifle platoons
+//! on rolling farmland. The company march of three is a data file
+//! (data/eras/1944/scenarios/march.toml), which writes out this layout.
 use crate::scenario::prelude::*;
-use super::sides::US;
-
-pub fn scenario() -> Scenario {
-    Scenario {
-        name: "march", order: 100, status: Status::Ready,
-        title: "Company road march", subtitle: "Three platoons, 3.25 km, no enemy",
-        section: Section::Other, group: "", biome: None,
-        summary: "Company road march: three platoons in wedges walk 3.25 km over rolling farmland; no enemy",
-        terrain: Arc::new(march_terrain), build: Arc::new(march), kind: Kind::Exercise, ends: None, attacker: US, objective: MARCH_OBJ, pack: "1944",
-        gallery_limit_s: 3000.0, gallery_hz: None, gallery_seeds: Some(1),
-    }
-}
 
 // ------------------------------------------------------------------ marches (P9 Element tests)
 
@@ -63,8 +52,3 @@ pub fn march_world(cfg: &ScenarioConfig, terrain: &Terrain, platoons: usize) -> 
     }
     w
 }
-
-/// Company road march (3 platoons, 3.25 km), no enemy: arrival times coarse against fine.
-pub fn march_terrain() -> Terrain { let (x, y) = march_extent(3, 3250.0); march_terrain_sized(x, y, 4.0) }
-pub fn march(cfg: &ScenarioConfig, terrain: &Terrain) -> World { march_world(cfg, terrain, 3) }
-pub const MARCH_OBJ: V2 = V2 { x: 450.0, y: 3400.0 };

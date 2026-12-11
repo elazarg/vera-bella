@@ -1,0 +1,80 @@
+# approach: a long movement to contact. A US platoon walks 3.2 km over rolling farmland onto the
+# hedgerow position (a German platoon behind a stone wall at a wood edge); it is an Element for
+# the first ~1.8 km, beyond the detection bound (`FidelityPolicy::refine_m`).
+# (Moved from crates/sim/src/scenarios/1944/approach.rs; same runs bit for bit.)
+# Format: docs/11-scenario-authoring.md.
+order = 90
+title = "Long approach to contact"
+subtitle = "3.2 km at the walk onto the walled position"
+section = "battle"
+summary = "Long approach: a US platoon moves to contact at the walk, 3.2 km onto the hedgerow position (Element tier on the march; run with --limit 3600)"
+
+[gallery]
+limit_s = 3600
+seeds = 1
+
+[points]
+wall = [300, 3300]
+
+# Rolling farmland 600 × 3600 m (the ground of `march`), the hedgerow position at its far end.
+[map]
+size_m = [600, 3600]
+cell_m = 4
+relief = "open_field"    # farmland micro-relief (grade D)
+height = "6 * sin(y / 450) * cos(x / 700) + 0.002 * y"
+
+[[map.vegetation]]
+label = "standing wheat"
+where = "2820 <= y && y < 3020"
+height_m = 0.9
+extinction = 0.04
+
+[[map.vegetation]]
+label = "wood behind the German line"
+where = "y > 3315"
+height_m = 15.0
+extinction = 0.12
+
+[[map.vegetation]]
+label = "copse"
+where = "80 <= x && x < 160 && 3080 <= y && y < 3160"
+height_m = 6.0
+extinction = 0.15
+
+[[map.wall]]
+label = "German line: low stone wall at the wood edge"
+from = [60, 3300]
+to = [540, 3300]
+height_m = 0.8
+thickness_m = 0.5
+material = "stone"
+
+[[map.wall]]
+label = "field wall"
+from = [200, 2960]
+to = [330, 2960]
+height_m = 1.0
+thickness_m = 0.5
+material = "stone"
+
+# A movement to contact at the walk (FM 7-10, 1942: the approach march), onto the position.
+[[force]]
+label = "US rifle platoon"
+unit = "us_platoon"
+at = [300, 120]
+facing = "north"
+order = { task = "move", to = "wall", formation = "wedge", pace = "walk" }
+
+[[force]]
+label = "German platoon on the wall"
+unit = "german_platoon"
+at = [300, 3306]
+facing = "south"
+frontage_m = 360
+posture = "kneeling"
+order = { task = "defend" }    # where it stands, facing its front
+
+[outcome]
+kind = "attack"
+attacker = "us"
+objective = "wall"
