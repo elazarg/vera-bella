@@ -828,7 +828,10 @@ impl Formed {
                 }
             }
         }
-        if me.posture != want { acts.push(Act::Posture(want)); }
+        // (Only when free: a posture change while he loads or changes posture would undo it, and
+        // a man with no cover who knelt to fire went flat again before he could: docs/07 §11.9,
+        // the screen that hardly fired.)
+        if me.posture != want && matches!(me.busy, Busy::Free) { acts.push(Act::Posture(want)); }
     }
 
     /// A word of the volley, its latency run: present (aim at his mark) and fire.
