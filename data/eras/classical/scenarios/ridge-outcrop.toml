@@ -4,7 +4,7 @@
 # sizes are authored. The outcrop half of a pair: ridge-open is the same ground, men, orders and
 # seed without the rock. The outcrop (authored): 1.6 m across and 3 m deep, 2.5 m high, just over
 # the crest, square in the path of the two centre files of the advancing body (files at 0.9 m:
-# it divides them, and the files beside them pass it clear by ~0.15 m). The paired check
+# it divides them, and the files beside them pass it clear by ~0.25 m). The paired check
 # (docs/26): gaps between neighbours in the front rank over time, when the last file regains
 # contact, whether the front arrives in pieces, pauses to dress, or gives ground; then a short
 # contact.
@@ -29,34 +29,17 @@ cell_m = 2
 height = "4 * exp(-((y - 100) / 30)^2)"
 walls_block = true
 
-# The outcrop: a closed outline of rock faces too high to climb (rb-core `Wall::climb_s`: stone
-# over 2.2 m), thin so its footprint is the rock's own.
+# The outcrop: one rock 1.6 m across the advance (the wall's length) and 3 m deep (its thickness),
+# 2.5 m high, too high to climb (rb-core `Wall::climb_s`: stone over 2.2 m). A wall is a line
+# with a footprint: movement and routes test crossings of the line, so the rock's line runs
+# across the advance. (First drawn as a closed outline of four thin faces, men stuck at its
+# corners; then as one segment along the advance, which the files met end-on and stuck at:
+# docs/29 §6.)
 [[map.wall]]
-from = [99.2, 112]
-to = [100.8, 112]
+from = [99.2, 113.5]
+to = [100.8, 113.5]
 height_m = 2.5
-thickness_m = 0.2
-material = "stone"
-
-[[map.wall]]
-from = [100.8, 112]
-to = [100.8, 115]
-height_m = 2.5
-thickness_m = 0.2
-material = "stone"
-
-[[map.wall]]
-from = [100.8, 115]
-to = [99.2, 115]
-height_m = 2.5
-thickness_m = 0.2
-material = "stone"
-
-[[map.wall]]
-from = [99.2, 115]
-to = [99.2, 112]
-height_m = 2.5
-thickness_m = 0.2
+thickness_m = 3.0
 material = "stone"
 
 [[force]]

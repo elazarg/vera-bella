@@ -99,6 +99,14 @@ pub struct CloseOrder {
     pub cover_losses: f64,
     pub loose_k: f64,
     pub reform_quiet_s: f64,
+    /// Passing an obstacle by files (docs/29 §5; off when 0, today's behaviour: a man whose
+    /// place lies across an obstacle he cannot cross walks round it to his place, through the
+    /// files beside it). On: a man of the ranks on the march who sees such an obstacle within
+    /// `pass_m` ahead of his place in the frame falls in behind the nearest file whose way is
+    /// clear (to the side his file stands from the centre), and moves up into his own place
+    /// again once the way ahead of it is clear: the drill of close-order infantry passing an
+    /// obstacle, the files obstructed doubling behind those beside them.
+    pub pass_m: f64,
     pub words: Words,
     /// The skirmish drill (`skirmish` sub-table; docs/07 §11.8): None, no screens or supports.
     pub skirmish: Option<SkirmishDrill>,
@@ -111,7 +119,7 @@ impl CloseOrder {
     pub fn from_table(t: &'static rb_data::Table, ctx: &str) -> rb_data::Result<CloseOrder> {
         use rb_data::{read, Error};
         read::only(t, &["file_m", "rank_m", "line_ranks", "column_ranks", "firing_ranks", "closer_m", "company_gap_m", "column_gap_m", "ordinary_m_s", "quick_m_s", "charge_m_s",
-            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "words", "skirmish", "square"], ctx)?;
+            "word_s", "fire_control", "first_volley_m", "volley_wait_s", "fire_at_will_m", "close_fire_m", "charge_m", "waver_frac", "pursue_m", "surrender_m", "charge_pace_m", "cover_m", "cover_losses", "loose_k", "reform_quiet_s", "pass_m", "words", "skirmish", "square"], ctx)?;
         let none = |_: &str| None;
         let f = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
         let n = |k: &str| -> rb_data::Result<usize> {
@@ -137,6 +145,7 @@ impl CloseOrder {
             first_volley_m: f("first_volley_m")?, volley_wait_s: f("volley_wait_s")?, fire_at_will_m: f("fire_at_will_m")?, close_fire_m: f("close_fire_m")?,
             charge_m: f("charge_m")?, waver_frac: f("waver_frac")?, pursue_m: f("pursue_m")?, surrender_m: f("surrender_m")?, charge_pace_m: f("charge_pace_m")?,
             cover_m: f("cover_m")?, cover_losses: f("cover_losses")?, loose_k: f("loose_k")?, reform_quiet_s: f("reform_quiet_s")?,
+            pass_m: if t.get("pass_m").is_some() { f("pass_m")? } else { 0.0 },
             words: Words { make_ready: w("make_ready")?, present: w("present")?, fire: w("fire")?, charge: w("charge")?, halt: w("halt")?, forward: w("forward")?, fire_at_will: w("fire_at_will")?, cover: w("cover")?, form: w("form")? },
             skirmish: if t.get("skirmish").is_some() { Some(SkirmishDrill::from_table(read::table(t, "skirmish", ctx)?, &format!("{ctx}.skirmish"))?) } else { None },
             square: if t.get("square").is_some() { Some(SquareDrill::from_table(read::table(t, "square", ctx)?, &format!("{ctx}.square"))?) } else { None },
@@ -668,7 +677,10 @@ impl Controller for Formed {
         let lead_s = if fr.speed > 0.0 { fr.speed * 1.5 } else { 0.0 };
         let mut s = fr.s + lead_s;
         if let Some(g) = fr.goal { s = s.min(g); }
-        let slot = fr.anchor0 + fwd * s + off.rotate(fr.facing);
+        let mut slot = fr.anchor0 + fwd * s + off.rotate(fr.facing);
+        if co.pass_m > 0.0 && fr.speed > 0.0 {
+            if let Some(p) = self.pass_by_files(obs, &fr, off, slot - fwd * lead_s) { slot = p + fwd * lead_s; }
+        }
         let gap = slot.dist(me.pos);
 
         // In the charge: thrust at an enemy within reach, close with one just beyond.
@@ -724,6 +736,44 @@ impl Controller for Formed {
         if self.reason.is_empty() { self.reason = "keeps his place"; }
         acts
     }
+}
+
+impl Formed {
+    /// Passing an obstacle by files (`CloseOrder::pass_m`): his place while the way ahead of his
+    /// own place `own` (in the frame now) is barred within `pass_m`, None when it is clear. He
+    /// falls in behind the nearest file whose way is clear, on the side his own file stands
+    /// from the centre (the centre files part to either side), one body's depth further back
+    /// for each file he moves across (the files obstructed double behind those beside them).
+    fn pass_by_files(&self, obs: &Observation, fr: &Frame, off: V2, own: V2) -> Option<V2> {
+        let co = self.co();
+        let fwd = V2::from_angle(fr.facing);
+        let ahead = fwd * co.pass_m;
+        if !obs.map.rules.walls_block { return None }
+        let half = 0.5 * co.file_m;
+        // He moves up into his place only when the way to it from where he stands is clear too.
+        if clear(obs.map, own - fwd * co.rank_m, own + ahead, half) && clear(obs.map, obs.me.pos, own, half) { return None }
+        let left = fwd.perp();
+        let ranks = co.ranks(obs.billet.formation) as f64;
+        let side = if off.y >= 0.0 { 1.0 } else { -1.0 };
+        for j in 1..=8 {
+            for dir in [side, -side] {
+                let lat = dir * j as f64 * co.file_m;
+                let p = own + left * lat;
+                if !clear(obs.map, p - fwd * co.rank_m, p + ahead, half) { continue }
+                return Some(p - fwd * (ranks * co.rank_m * j as f64));
+            }
+        }
+        None
+    }
+}
+
+/// Is the way from `a` to `b` clear for a man `half` m wide each side (no wall he cannot climb
+/// across it, nor across the lines `half` either side of it)?
+fn clear(map: &rb_core::terrain::Terrain, a: V2, b: V2, half: f64) -> bool {
+    let d = b - a;
+    if d.len() < 1e-9 { return true }
+    let l = d.norm().perp() * half;
+    !barred(map, a, b) && !barred(map, a + l, b + l) && !barred(map, a - l, b - l)
 }
 
 /// Is the way from `a` to `b` barred by a wall a man cannot climb (`Wall::climb_s`)? An officer

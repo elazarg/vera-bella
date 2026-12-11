@@ -72,12 +72,15 @@ const TORSO = [[0, -0.12, 0.0, 0.0, 0.0], [0, -0.1, 0.12, 0.08, 0.01], [0, -0.05
 const torsoAt = t => { for (let i = 3; i + 1 < TORSO.length; i++) { const a = TORSO[i], b = TORSO[i + 1]; if (t <= b[0] || i + 2 === TORSO.length) { const f = clamp((t - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1); return [a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f]; } } return [0.16, 0.1]; };
 
 // S: side style (config.js sideStyles: jacket, trousers, lower, boots, helmet, helm, kit, pack, cross,
-// cuff, plume, roll, skin), W: weapon {kind, len, bay, carry}, era: 'napoleonic' | '1916' | '1944'.
+// cuff, plume, roll, skin, shield), W: weapon {kind, len, bay, carry}, era: 'classical' | 'napoleonic' |
+// '1916' | '1944'. Classical (hoplites): a spear for the long arm, a round shield on the left side
+// before the body (S.shield, its face colour; bronze rim), a bronze helmet (helm 'corinthian'), bare
+// thighs (trousers in skin colour) and greaves (lower); no pack or crossbelts.
 function buildFigure(S, W, era, crew = false) {
   const B = new FigBuilder();
   const jac = c255(S.jacket), tro = c255(S.trousers), low = c255(S.lower || S.trousers), boot = c255(S.boots), skin = c255(S.skin || [196, 152, 120]);
   const kit = c255(S.kit), pack = c255(S.pack || S.kit), helm = c255(S.helmet), steel = [0.13, 0.13, 0.14], wood = c255(S.stock || [112, 74, 44]);
-  const napo = era === 'napoleonic', ger = S.helm === 'm35' || S.helm === 'stahl', us = S.helm === 'm1' && !napo;
+  const hop = era === 'classical', napo = era === 'napoleonic', ger = S.helm === 'm35' || S.helm === 'stahl', us = S.helm === 'm1' && !napo;
   // torso: trousers at the seat, jacket above; collar
   B.tube(J.pelvis, J.chest, 0.5, TORSO.map(([t, s, ru, rw, cw], i) => [t, s, ru, rw, 0, cw, i < 3 ? tro : jac]), 9, jac, 7);
   if (napo) B.tube(J.pelvis, J.chest, 0.5, [[0, -0.2, 0.13, 0.03, 0, 0.09], [0, -0.04, 0.15, 0.04, 0, 0.1], [0.3, 0, 0.15, 0.04, 0, 0.1]], 6, shade(jac, 0.9), 7); // coat tails
@@ -95,10 +98,10 @@ function buildFigure(S, W, era, crew = false) {
   } else {
     belt(0.06, 0.16, us ? 0.022 : 0.012, us ? kit : shade(kit, 0.8));
     if (ger) for (const sd of [1, -1]) B.box(J.pelvis, J.chest, 0.5, [0.08, 0], [0.24, 0], sd * 0.04, sd * 0.13, -0.125, -0.085, shade(kit, 0.9), 9); // ammo pouches
-    if (!napo) for (const sd of [1, -1]) { strap([[0.12, 0, -Math.PI / 2 + sd * 0.55], [0.75, 0, -Math.PI / 2 + sd * 0.75], [1.0, 0.07, sd * 1.2], [0.85, 0.02, Math.PI / 2 - sd * 0.5], [0.3, 0, Math.PI / 2 - sd * 0.3]], 0.04, shade(kit, 0.85)); }
+    if (!napo && !hop) for (const sd of [1, -1]) { strap([[0.12, 0, -Math.PI / 2 + sd * 0.55], [0.75, 0, -Math.PI / 2 + sd * 0.75], [1.0, 0.07, sd * 1.2], [0.85, 0.02, Math.PI / 2 - sd * 0.5], [0.3, 0, Math.PI / 2 - sd * 0.3]], 0.04, shade(kit, 0.85)); }
   }
   // pack, rolls, canteen, gas-mask can
-  const pk = crew ? -1 : G_PACK;
+  const pk = crew || hop ? -1 : G_PACK;
   if (pk > 0) {
     if (napo) {
       B.box(J.pelvis, J.chest, 0.5, [0.42, 0], [0.98, 0], -0.17, 0.17, 0.1, 0.24, pack, 6, G_PACK);
@@ -118,6 +121,9 @@ function buildFigure(S, W, era, crew = false) {
   if (crew) {
     if (H === 'm1' || us) B.tube(J.head, J.crown, 0.12, [[0, -0.07, 0.09, 0.105, 0, 0.0], [0, -0.0, 0.1, 0.115], [0, 0.07, 0.085, 0.1], [0, 0.11, 0.05, 0.06], [0, 0.13, 0, 0]], 8, helm, 9); // tanker's helmet
     else B.tube(J.head, J.crown, 0.12, [[0, 0.03, 0.095, 0.11, 0, 0.0], [0, 0.07, 0.1, 0.115], [0, 0.11, 0.08, 0.1, 0, 0.0, null, 0.02], [0, 0.12, 0, 0]], 8, helm, 7); // side cap
+  } else if (H === 'corinthian') { // bronze helmet to the chin, cheek pieces, a crest front to back
+    B.tube(J.head, J.crown, 0.12, [[0, -0.2, 0, 0], [0, -0.19, 0.09, 0.1], [0, -0.08, 0.098, 0.108], [0, 0.03, 0.1, 0.11], [0, 0.1, 0.085, 0.095], [0, 0.15, 0, 0]], 10, helm, 9);
+    if (S.plume) B.box(J.head, J.crown, 0.12, [0, 0.13], [0, 0.26], -0.015, 0.015, -0.1, 0.16, c255(S.plume), 7);
   } else if (H === 'shako') {
     B.tube(J.head, J.crown, 0.12, [[0, 0.02, 0.0, 0.0], [0, 0.02, 0.1, 0.11], [0, 0.27, 0.12, 0.13], [0, 0.27, 0, 0]], 10, helm, 9);
     B.box(J.head, J.crown, 0.12, [0, 0.02], [0, 0.04], -0.09, 0.09, -0.19, -0.05, shade(helm, 0.8), 9); // peak
@@ -153,7 +159,11 @@ function buildFigure(S, W, era, crew = false) {
   // weapon along gun0 -> gun1 (e2 is up for a level weapon)
   const L = W.kind === 1 ? 1.0 : W.kind === 2 ? 0.7 : W.len;
   const g0 = J.gun0, g1 = J.gun1;
-  if (W.kind === 0) { // rifle or musket: butt, wrist, fore-end in wood, the barrel over, lock or receiver
+  if (W.kind === 0 && hop) { // spear: ash shaft, bronze butt-spike, iron head (W.len overall)
+    B.tube(g0, g1, L, [[0, -0.05, 0, 0], [0, -0.04, 0.012, 0.012], [0.12, 0, 0.014, 0.014], [0.12, 0.0, 0.0, 0.0]], 5, [0.6, 0.45, 0.22], 1, G_WPN);
+    B.tube(g0, g1, L, [[0.12, 0, 0.014, 0.014], [0.86, 0, 0.014, 0.014], [0.86, 0.0, 0.0, 0.0]], 5, wood, 6, G_WPN);
+    B.tube(g0, g1, L, [[0.86, 0, 0.016, 0.016], [0.9, 0, 0.03, 0.008], [1, 0, 0.0, 0.0]], 4, [0.55, 0.55, 0.58], 1, G_WPN);
+  } else if (W.kind === 0) { // rifle or musket: butt, wrist, fore-end in wood, the barrel over, lock or receiver
     B.tube(g0, g1, L, [[0, 0, 0, 0, 0, -0.045], [0, 0.005, 0.02, 0.06, 0, -0.045], [0.04, 0, 0.022, 0.058, 0, -0.04], [0.24, 0, 0.018, 0.025, 0, -0.015], [0.3, 0, 0.02, 0.03, 0, -0.01], [napo ? 0.9 : 0.78, 0, 0.018, 0.022, 0, -0.008], [napo ? 0.92 : 0.8, 0, 0, 0, 0, -0.008]], 6, wood, 6, G_WPN);
     B.tube(g0, g1, L, [[0.28, 0, 0, 0, 0, 0.008], [0.28, 0.003, 0.013, 0.013, 0, 0.008], [1, 0, 0.0095, 0.0095, 0, 0.008], [1, 0.002, 0, 0, 0, 0.008]], 6, napo ? [0.42, 0.42, 0.44] : steel, 1, G_WPN);
     B.box(g0, g1, L, [0.26, 0], [0.38, 0], -0.016, 0.016, -0.01, 0.024, napo ? [0.42, 0.42, 0.44] : steel, 1, G_WPN);
@@ -174,6 +184,11 @@ function buildFigure(S, W, era, crew = false) {
     B.tube(g0, g1, L, [[0.6, 0, 0.016, 0.016, 0, 0.005], [1, 0, 0.012, 0.012, 0, 0.005], [1, 0.003, 0, 0, 0, 0.005]], 6, steel, 1, G_WPN);
     B.box(g0, g1, L, [0.48, 0], [0.56, 0], -0.012, 0.012, ger ? -0.25 : -0.17, -0.03, steel, 1, G_WPN);
     if (tommy) B.box(g0, g1, L, [0.68, 0], [0.8, 0], -0.015, 0.015, -0.08, -0.015, wood, 6, G_WPN);
+  }
+  if (hop && S.shield && !crew) { // the aspis: ~0.9 m across, carried before the left of the body
+    const face = c255(S.shield), rim = [0.6, 0.45, 0.22], R = 0.45, rings = [];
+    for (let k = 0; k <= 8; k++) { const s = -R + 2 * R * k / 8, r = Math.sqrt(Math.max(0, R * R - s * s)); rings.push([0.55, s, r, 0.025, 0.12, -0.3, k === 0 || k === 8 ? rim : face]); }
+    B.tube(J.pelvis, J.chest, 0.5, rings, 12, face, 7);
   }
   // grenade in the throwing hand (aux0), field dressing on the wound (aux0)
   if (ger) { B.tube(J.aux0, J.aux1, 0.3, [[0, -0.02, 0, 0], [0, -0.015, 0.014, 0.014], [0, 0.22, 0.014, 0.014], [0, 0.22, 0.035, 0.035], [0, 0.29, 0.035, 0.035], [0, 0.3, 0, 0]], 6, [0.32, 0.34, 0.28], 9, G_NADE); }
