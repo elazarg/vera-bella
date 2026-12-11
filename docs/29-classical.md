@@ -330,3 +330,41 @@ rout starts in the front rank, where the men fall and the fear is, not from a wi
 the Spartan left at Mantinea); the press (rear ranks closing up to 0.45 m) happens on the
 advancing side only, because only its frame goes on forward; the literal push (othismos) needs
 force between bodies, not modelled.
+
+### 9.6 Frame on a grade, and what I2's trench fights ask of the contact rule
+
+**frame_slope** (C12, G2's finding on C1): built, off everywhere. Tried with it on in napoleonic
+and 1863 and the Confederate ordinary pace back to Hardee's 1.07 m/s (validate --runs 4):
+
+| Scenario | HEAD | frame_slope on, C1 at 1.07 |
+|---|---|---|
+| maida-1806 | 6/8 (baseline c7f1270) | 8/8 |
+| quatre-bras-1815 | 3/3 | 3/3 |
+| hougoumont-1815-wall | 3/4 | 3/4 |
+| little-round-top-1863 | 2/6 (breaks 0.75, charges 0.75) | 1/6 (breaks 0.75, never charges) |
+| little-round-top-1863-real | 1/6 (breaks 0.50) | 2/6 (breaks 0.00, losses 0.59) |
+
+The slope rule alone does not give back C1: at the drill pace the Alabamians close faster and the
+20th Maine breaks on the authored hill as often as before. C1 stays as it is; frame_slope stays off.
+(Maida's 6 -> 8 is on flat ground, so it comes from the run-to-run spread, not from the rule.)
+
+**I2's trench evidence** (docs/31 §6.6-6.8) for the contact rule, as it stands:
+1. The defender in a bay feels the enemy at the lip or in the next bay: T = E/(1+F) counts every
+   enemy within 30 m seen or placed by fire, so a lip 2-8 m off weighs ~0.5-0.9 each against the
+   one or two friends in his bay. A grenade burst in his own bay comes through suppression and
+   CO_DOWN_SHOCK, not through T.
+2. The attacker at the lip feels it less: his team is beside him (F) and the defenders are not
+   coming on at him, so the assault-evidence term (weighted by enemies seen coming) is near zero
+   for him. This is the asymmetry I2 found necessary, given by the rule, not by a side flag.
+3. Surrender when bombed in the bay is untouched (the rule changes only the stress rise; the
+   surrender decision is the same code).
+4. The rule is off in 1944 and 1916: Brécourt and the raid are unchanged (identity runs).
+
+**A wound's effect on a man's fire** (asked by I2): today only an arm wound changes it
+(`Capacities::weapon_handling`: slower reload, wider aim by `ARM_FACTOR`, shorter range, none
+below 0.2). A torso or leg wound that leaves him conscious changes neither rate nor aim; his
+will rises by `STRESS_WOUND_RATE` only. The medical histories (the British Official History,
+Medical Services, Casualties and Medical Statistics 1931; Beebe and DeBakey 1952) give
+incapacitation by region and the time to it (shock and blood loss over minutes for torso wounds),
+not rates of fire; to model it: bleeding to a slowing of hand and aim as blood volume falls
+(the body model already tracks it), and a torso wound's pain as a cut in rate. Not built.
