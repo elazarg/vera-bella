@@ -277,22 +277,45 @@ def build_sha(sha):
         return sha
 
 
+def store_bin(p):
+    """Copy an executable into the source store under its content hash; (key, stored path)."""
+    import hashlib
+    with open(p, "rb") as f:
+        data = f.read()
+    key = "bin-" + hashlib.sha256(data).hexdigest()[:16]
+    d = os.path.join(SRCS, key)
+    if not os.path.exists(os.path.join(d, "rb")):
+        os.makedirs(d, exist_ok=True)
+        tmp = os.path.join(d, f"rb.tmp{os.getpid()}")
+        shutil.copy2(p, tmp)
+        os.replace(tmp, os.path.join(d, "rb"))
+    return key, os.path.join(d, "rb")
+
+
+def keep_vs(args):
+    """A `--vs BIN` reference binary is copied into the source store at submit, as --bin is, and
+    the argument rewritten to the copy: the reference cache keeps only its newest builds, and a
+    job can wait in the queue longer than a build lives there."""
+    out = list(args)
+    for i, a in enumerate(out):
+        if a == "--vs" and i + 1 < len(out):
+            p = os.path.abspath(out[i + 1])
+            if os.path.isfile(p) and os.access(p, os.X_OK) and not p.startswith(SRCS + os.sep):
+                out[i + 1] = store_bin(p)[1]
+        elif a.startswith("--vs="):
+            p = os.path.abspath(a[5:])
+            if os.path.isfile(p) and os.access(p, os.X_OK) and not p.startswith(SRCS + os.sep):
+                out[i] = "--vs=" + store_bin(p)[1]
+    return out
+
+
 def make_source(opts):
     if opts.get("bin"):
         p = os.path.abspath(opts["bin"])
         if not os.access(p, os.X_OK):
             die(f"--bin {p}: not an executable")
-        import hashlib
-        with open(p, "rb") as f:
-            data = f.read()
-        key = "bin-" + hashlib.sha256(data).hexdigest()[:16]
-        d = os.path.join(SRCS, key)
-        if not os.path.exists(os.path.join(d, "rb")):
-            os.makedirs(d, exist_ok=True)
-            tmp = os.path.join(d, f"rb.tmp{os.getpid()}")
-            shutil.copy2(p, tmp)
-            os.replace(tmp, os.path.join(d, "rb"))
-        return {"type": "bin", "key": key, "label": f"bin {p}", "bin": os.path.join(d, "rb")}
+        key, stored = store_bin(p)
+        return {"type": "bin", "key": key, "label": f"bin {p}", "bin": stored}
     rev = opts.get("rev") or "HEAD"
     try:
         sha = git("rev-parse", "--verify", f"{rev}^{{commit}}")
@@ -382,6 +405,8 @@ def submit(kind, opts, args):
     src = make_source(opts)
     if kind == "test" and src["type"] == "bin":
         die("rbq test needs a commit or --with files, not --bin")
+    if kind == "rb":
+        args = keep_vs(args)
     jid = next_id()
     cpus = opts.get("cpus") or default_cpus(kind, args)
     job = {
