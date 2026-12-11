@@ -110,6 +110,14 @@ button:focus-visible, select:focus-visible, #tl:focus-visible, .file:focus-withi
 #keys .galk { display:none; }
 #keys kbd { font:inherit; color:var(--ink); background:rgba(255,240,200,.07); border:1px solid var(--rule); border-radius:2px; padding:0 4px; }
 #keysBtn { font-weight:600; width:26px; padding:4px 0; }
+#quality { right:var(--edge); bottom:var(--above-bar); width:min(420px, calc(100% - 2 * var(--edge))); padding:9px 12px 10px; display:none; z-index:12; }
+#quality.open { display:block; }
+#quality .hd { display:flex; align-items:center; margin-bottom:6px; } #quality .hd .kicker { flex:1; } #quality .hd button { padding:1px 7px; }
+#quality table { border-collapse:collapse; font-size:11px; color:var(--dim); line-height:2; }
+#quality th { text-align:left; font-weight:normal; color:var(--brass); padding-right:12px; font-size:10px; letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; }
+#quality select { padding:2px 4px; font-size:11px; }
+#quality .note { font-size:10px; color:var(--dim); margin-top:4px; }
+#qualityBtn { width:28px; padding:4px 0; }
 #loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px; background:#1b1a16; z-index:10; }
 #loading .msg { font:15px var(--serif); color:var(--dim); }
 .file { position:relative; overflow:hidden; display:inline-block; }

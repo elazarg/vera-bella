@@ -22,6 +22,7 @@
 // =====================================================================================
 import { M, SCENE, playing, set, speed, tNow } from './state.js';
 import { SHM } from './shadow.js';
+import './quality.js'; // the Quality plate: fidelity settings from localStorage (before the first frame)
 import { lerp } from './math.js';
 import { PS, personAt, sampleAt } from './query.js';
 import { cam, unproject, updateCamera } from './camera.js';

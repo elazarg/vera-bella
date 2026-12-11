@@ -610,6 +610,7 @@ function vegPreFrame() {
     const L = V.tiles[ty * V.tw + tx];
     for (let m = 0; m < L.length; m++) {
       const q = L[m], v = V.variants[A.v[q]], hgt = v.H * A.s[q] * A.sz[q];
+      if (v.imp && TUNE.vegDensity < 1 && fract(A.seed[q] * 13.7) > TUNE.vegDensity) continue; // fewer trees (Quality plate); hedges whole
       const [sx, sy] = project(A.x[q], A.y[q], A.z[q]);
       const top = sy - hgt * cp * z;
       if (sx < -marg - hgt * 0.4 * z || sx > W + marg + hgt * 0.4 * z || top > H + marg || sy < -marg) continue;

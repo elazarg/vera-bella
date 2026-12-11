@@ -24,13 +24,13 @@ function ensure() {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
 // Light matrix for this frame: an orthographic box along the sun over the ground in view.
-// Returns whether shadows are on (zoomed in far enough, and not turned off with ?shadows=0).
-const OFF = new URLSearchParams(location.search).get('shadows') === '0';
+// Returns whether shadows are on (zoomed in far enough, and not turned off: the Quality plate or
+// ?shadows=0, js/quality.js).
 function updateShadow() {
   ensure();
   const viewW = cam.W / cam.zoom, viewD = cam.H / cam.zoom / Math.sin(TUNE.pitch);
   const R = 0.5 * Math.hypot(viewW, viewD) + 6;
-  SHM.on = !OFF && !SHM.broken && R < TUNE.shadowMaxM;
+  SHM.on = TUNE.shadows !== false && !SHM.broken && R < TUNE.shadowMaxM;
   if (!SHM.on) { for (const f of SHM.pre) f(); return false; }
   const f = [-sunDir[0], -sunDir[1], -sunDir[2]];
   let r = [f[1], -f[0], 0]; const rl = Math.hypot(r[0], r[1]) || 1; r = [r[0] / rl, r[1] / rl, 0];

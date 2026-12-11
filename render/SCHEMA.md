@@ -424,3 +424,9 @@ Present only when the world has horses (additive; older readers ignore them).
 - The sun stays where `meta.sun` puts it at t = 0. Moving it with the clock would need the
   scenario's `lat`, `lon`, date, time and UTC offset in `meta.sun` (the scenario has them,
   docs/11 `sun`; the replay does not carry them).
+- Quality plate (the bar's ⚙ button, `js/quality.js`; `?quality=1` opens it): 3D men from 8 / 14
+  (default) / 24 px tall or never, at most 100 / 200 / 400 (default) / 800; tank detail (low,
+  balanced, high); sun shadows close up on (default) or off (soft blobs); trees: all (default),
+  60% or 30% of the woods' trees (hedges whole). Kept in localStorage (`rb.fig3d`, `rb.fig3dMax`,
+  `rb.tankDetail`, `rb.shadows`, `rb.trees`); URL parameters `fig3d`, `fig3dmax`, `tanks`,
+  `shadows`, `trees` override for the page.
