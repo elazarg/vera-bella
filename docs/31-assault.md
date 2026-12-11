@@ -526,7 +526,38 @@ no metric exists and none is an hour's work in my files):
 
 ### 7.6 Panel
 
-(see below)
+`tools/panel run --rev 6d4793b --only-pack 1944,1916,1973 --runs 4` (6d4793b = these rules; base
+73fb4a4, the same packs; between them only these files and other agents' export and inheritance
+code). The fingerprint first: maida-1806 and quatre-bras-1815 seed 1 with and without the rules
+IDENTICAL (2 of 2), so the Napoleonic pack was left out. Bands met 28 -> 27 of 38 (the same
+against docs/panel/baseline-223d1aa-no-napoleonic.json):
+
+| scenario | band change | other moves |
+|---|---|---|
+| lanzerath | **attacker/defender losses 8.85 -> 3.32, band 4-100: lost** | US incapacitated 3.2 -> 9.2 of 18; German 28.8 -> 30.8 |
+| drill-mine-lane | success 0.50 -> 1.00 (band 2/2 both) | |
+| raid-1916 | party back out 0.50 -> 1.00 (band edge 0.5 now cleared) | raiders hurt 0.38 -> 0.54 (band 0-0.25, missed before too); prisoners 8.25 -> 4.75 |
+| omaha-dog-white | none | platoon incapacitated 10.75 -> 13.75 (band 0-6, missed before too); half at the bluff 989 -> 766 s |
+| la-fiere, brecourt, singling, kommerscheidt, counterattack, bocage, hedgerow, meeting | none | small moves (la-fiere German incap 7 -> 12) |
+
+The lost band is the one to read: on the original Lanzerath ground the German assault now presses
+home (the company no longer pulls back while its platoons are still moving up, and the
+Gruppenführer stays with his men), and the US platoon loses about half its men in 4 runs (8 runs
+at bdd242c gave 6.1 and a ratio of 5.4, §7.3 table: the seeds 1-4 are the worse half). MIPB has
+one man wounded before the dusk flank move. What the sources say stopped the assaults (the
+Fallschirmjäger going to ground in the open under the platoon's fire, docs/38 §3.3) is not what
+stops them here; it needs the section that cannot advance and says so (docs/42 §6: triggers, not
+a loss share) before the company renews. Until then the band is lost with these rules: the
+coordinator's call whether to keep the rules (drill-mine-lane and raid-1916 gain, the patrol keeps
+together) or to take back the company rule (I22) alone, which is what presses the attack on.
+
+The two drill friend-tracks (seed 1, base 73fb4a4 -> with): **march and approach identical**
+through 30 min (the leader in sight throughout, as intended). **drill-dawn-patrol** (a squad in
+file at the end of a dark night, the light coming up over 15 min) moves, and not for the better:
+groups at 5 min [5, 3, 2, 1, 1] -> [3, 2, 2, 1, 1, 1, 1, 1], length 498 -> 507 m (the squad was
+strung over 500 m before too). The halt for the man behind and the close-up to a stale mark break
+a file whose men see each other only at a few metres into pieces that each wait. Not explained
+yet; the first thing to look at next (a replay of seed 1 at 1-5 min).
 
 ### 7.7 Tasks not done
 
