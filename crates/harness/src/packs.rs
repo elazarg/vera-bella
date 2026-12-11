@@ -90,6 +90,7 @@ const P1973: PackFiles = &[
     ("org/syria.toml", include_str!("../../../data/eras/1973/org/syria.toml")),
     ("validation.toml", include_str!("../../../data/eras/1973/validation.toml")),
     ("scenarios/valley-of-tears.toml", include_str!("../../../data/eras/1973/scenarios/valley-of-tears.toml")),
+    ("terrain/valley-of-tears.toml", include_str!("../../../data/eras/1973/terrain/valley-of-tears.toml")),
 ];
 
 const P1863: PackFiles = &[

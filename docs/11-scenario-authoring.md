@@ -88,6 +88,7 @@ relief = "open_field"        # micro-relief: "open_field" (rb-core RELIEF_OPEN_F
 walls_block = true           # walls block movement: men route to gaps or climb (docs/09 WP 3.2); default false
 hedge = "bocage"             # the wood in the hedges, which stops or turns rounds: trimmed | field | bocage (rb-core HedgeWood), or { kind = "field", stems_per_m2 = 12, stem_diam_m = 0.04, trunks_per_m2 = 0.03, trunk_diam_m = 0.3 }; default field
 height = "0.004 * y + 0.8 * sin(x / 90) * cos(y / 130)"     # ground height formula, m; default level
+# height_file = "terrain/valley-of-tears.toml"  # real elevation from a pack file (§3.1); `height`, if given, is added on top
 
 [[map.vegetation]]           # later entries win where they overlap
 label = "wood"
@@ -286,6 +287,8 @@ word or whistle signal heard by the unit. A leader holding a timetabled `withdra
 ```toml
 light = "dark_night"         # day | moon | dark_night (rb-senses LIGHT_*) or a level in [0, 1]
 # ambient_db = 40            # ambient noise, dB
+sun = { lat = 33.16, lon = 35.79, date = "1973-10-09", time = "13:00", utc_offset_h = 2, north_deg = 0 }
+                             # top-level: the sun of the place and day (see below); absent: none
 
 [light_change]               # dawn or dusk (docs/23): from `light` to `to`, log-linearly
 to = "day"                   # day | moon | dark_night or a level in [0, 1]
@@ -328,6 +331,19 @@ until_s = 340
 radius_m = 120
 level = 0.2
 ```
+
+`sun` places the sun (rb-core `sun::Sun`, the NOAA solar position algorithm): `lat` and `lon` in
+degrees (north and east positive), `date` as `"YYYY-MM-DD"`, `time` the local clock time at the
+scenario's t = 0 (`"HH:MM"` or `"HH:MM:SS"`), `utc_offset_h` the clock's offset from UT in hours
+(the zone in force that day, summer time included; default 0), and `north_deg` the map bearing of
+true north, degrees clockwise from map +y (default 0: +y is north, +x east). The sun then moves
+with the clock through the run. It gives glare: a man or a crew looking toward a low sun finds a
+target within ~10-20° of it much less readily (up to 70 % less with the naked eye, 50 % through
+sights and periscopes buttoned up; rb-senses `SUN_GLARE_*`), and a little more readily (up to
++15 %, `SUN_FRONT_LIT`) with the low sun behind him lighting the target; a sun high in the sky or
+below the horizon changes nothing. It does not set the light level: `light` and `light_change`
+still do (a dawn or dusk attack sets both). The replay carries it (`meta.sun`) and the viewer
+lights the scene from it.
 
 Dug positions (`trench`, `foxhole`, `mg_pit`, `gun_pit`) are dug in the order their keys
 first appear in the file; a pit can sit on a trench (`on_trench = "label"`, as `at`'s y).
@@ -387,6 +403,36 @@ a Rust builder with the same grouping therefore gives the same bits, which is ho
 hedgerow was proved identical. Grouping matters to the last bit: `1.5 * (a * b)` and
 `1.5 * a * b` round differently. Vegetation numbers are rounded once, straight to `f32`, the same
 way a Rust `f32` literal is.
+
+### 3.1 Real elevation: `height_file`
+
+`[map] height_file = "terrain/<name>.toml"` names an elevation file of the pack (a path
+relative to the pack directory, under `terrain/`). Each grid node takes the file's height there,
+interpolated bilinearly between the four samples around it; a `height` formula, if the map also
+has one, is added on top, so authored berms, ditches or tank ramps can be layered on the real
+ground. The file is TOML (text, embedded in `rb` like every pack file and part of the pack's
+hash, but not merged into the pack's tables):
+
+```toml
+# source, crop and projection notes as comments
+origin = [0, 0]      # m, map frame (x east, y north): where sample (0, 0) lies
+cell_m = 30          # sample spacing, m
+nx = 235             # samples per row, west to east
+ny = 235             # rows, south to north
+z0 = 0               # m added to every sample (optional)
+z_ref_m = 912.0      # provenance only: what was subtracted from the source heights
+heights = [          # nx * ny values, row-major from the south-west corner
+  12.3, 12.9, ...,   # row 0 (southmost)
+  ...
+]
+```
+
+The samples must cover the whole map (`origin` at or west/south of [0, 0], the far corner at
+or beyond `size_m`; outside them the edge value is used for the few nodes past `size_m`).
+Sizes, numbers and coverage are checked when the pack loads, with the file and row named.
+`tools/dem-crop` cuts such a file from an SRTM tile (`.hgt`/`.hgt.gz`, 1 or 3 arc-seconds) at a
+centre latitude/longitude, size, rotation and spacing; `python3 -I tools/dem-crop --help`.
+A new file must also be listed in `crates/harness/src/packs.rs` (the embedded copy).
 
 ## 4. End conditions
 

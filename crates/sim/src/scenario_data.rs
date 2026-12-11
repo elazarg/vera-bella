@@ -110,7 +110,7 @@ pub fn scenario(def: &'static ScenarioDef, pack: &'static Pack) -> Scenario {
     }
 }
 
-/// The ground of a `[map]`: level ground of its size, the height formula and the vegetation at
+/// The ground of a `[map]`: level ground of its size, the height file plus the height formula and the vegetation at
 /// every grid node (later entries over earlier), then walls, dug positions, wire, and gaps.
 pub fn terrain(m: &MapDef) -> Terrain {
     let mut t = Terrain::flat(m.width_m, m.depth_m, m.cell_m);
@@ -118,11 +118,16 @@ pub fn terrain(m: &MapDef) -> Terrain {
     t.rules.walls_block = m.walls_block;
     t.rules.walls_damage = m.walls_damage;
     t.hedge = m.hedge;
-    if m.height.is_some() || !m.vegetation.is_empty() {
+    if m.height.is_some() || m.height_file.is_some() || !m.vegetation.is_empty() {
         for j in 0..t.ny { for i in 0..t.nx {
             let (x, y) = (i as f64 * t.cell_m, j as f64 * t.cell_m);
             let k = j * t.nx + i;
-            if let Some(h) = &m.height { t.height_m[k] = h.eval(x, y) as f32; }
+            match (&m.height_file, &m.height) {
+                (None, Some(h)) => t.height_m[k] = h.eval(x, y) as f32,
+                // Real elevation, the formula (berms, ditches) added on top.
+                (Some(g), h) => t.height_m[k] = (g.at(x, y) + h.as_ref().map_or(0.0, |h| h.eval(x, y))) as f32,
+                (None, None) => {}
+            }
             for v in &m.vegetation {
                 if !v.area.holds(x, y) { continue }
                 if let Some((h, e)) = v.optics { t.veg_height_m[k] = h; t.veg_extinction[k] = e; }
@@ -367,6 +372,11 @@ pub fn world(def: &ScenarioDef, cfg: &ScenarioConfig, terrain: &Terrain) -> Worl
             LightDef::Named(_) => rb_senses::params::LIGHT_DAY.v(),
         };
         w.light.change = Some(rb_core::world::LightChange { from: w.light.ambient, to, from_s: lc.from_s, to_s: lc.to_s });
+    }
+    // The sun (docs/11 `sun`): its direction at any time, for glare (rb-senses `sun_factor`).
+    // The light level stays as `light` sets it.
+    if let Some(s) = def.sun {
+        w.light.sun = Some(rb_core::sun::Sun::new(s.lat_deg, s.lon_deg, s.year, s.month, s.day, s.local_h, s.utc_offset_h, s.north_deg));
     }
     if let Some(wd) = def.weather {
         use rb_core::world::Ground;

@@ -19,6 +19,7 @@ pub mod catalogue;
 pub mod engineering;
 pub mod expr;
 pub mod formed;
+pub mod heightmap;
 pub mod mounted;
 pub mod org;
 pub mod platform;
@@ -40,7 +41,7 @@ pub(crate) fn err<T>(msg: impl Into<String>) -> Result<T> { Err(Error(msg.into()
 /// An era pack, parsed: every file's top-level keys merged into one root table (files only
 /// organise the data; a key may not be defined in two files, arrays of tables append in file
 /// order), except the scenario files (`scenarios/*.toml`, one scenario each: [`scenario`]),
-/// kept apart.
+/// kept apart, and the elevation data files (`terrain/*.toml`: [`heightmap`]), also kept apart.
 #[derive(Debug)]
 pub struct Pack {
     /// `id` of `pack.toml`.
@@ -55,6 +56,9 @@ pub struct Pack {
     /// The scenario files (`scenarios/<name>.toml`): (path, table), in path order. Hashed with
     /// the rest, not merged into `root`.
     pub scenarios: Vec<(String, Table)>,
+    /// The elevation data files (`terrain/<name>.toml`, read by a scenario's `[map]
+    /// height_file`): (path, table), in path order. Hashed with the rest, not merged.
+    pub terrain: Vec<(String, Table)>,
     /// `[doctrine.<id>]` tables with their `parent` chains resolved (see [`Pack::doctrine`]).
     doctrines: Vec<(String, Table)>,
 }
@@ -67,6 +71,7 @@ impl Pack {
         let mut h = Fnv::new();
         let mut root = Table::default();
         let mut scenarios = vec![];
+        let mut terrain = vec![];
         for (path, src) in &files {
             h.write(path.as_bytes());
             h.write(&[0]);
@@ -74,6 +79,7 @@ impl Pack {
             h.write(src.as_bytes());
             let t = toml::parse(src).map_err(|e| Error(format!("{path}: {e}")))?;
             if path.starts_with("scenarios/") { scenarios.push((path.to_string(), t)); continue }
+            if path.starts_with("terrain/") { terrain.push((path.to_string(), t)); continue }
             root.absorb(t).map_err(|e| Error(format!("{path}: {e}")))?;
         }
         if !files.iter().any(|f| f.0 == "pack.toml") { return err("pack.toml missing") }
@@ -84,7 +90,7 @@ impl Pack {
             let t = resolve_doctrine(&root, &k)?;
             doctrines.push((k, t));
         }
-        Ok(Pack { id, title, hash: h.0, files: files.iter().map(|f| f.0.to_string()).collect(), root, scenarios, doctrines })
+        Ok(Pack { id, title, hash: h.0, files: files.iter().map(|f| f.0.to_string()).collect(), root, scenarios, terrain, doctrines })
     }
 
     /// The hash as 16 hex digits.
@@ -329,5 +335,15 @@ d = { value = 3.0, unit = "s", grade = "D", source = "default" }
         let b = Pack::from_files(&[("pack.toml", "id = \"x\"\ntitle = \"t\" \n")]).unwrap();
         assert_ne!(a.hash, b.hash);
         assert_eq!(a.stamp(), format!("x {:016x}", a.hash));
+    }
+
+    #[test]
+    fn terrain_files_kept_apart_and_hashed() {
+        let t = "origin = [0, 0]\ncell_m = 10\nnx = 2\nny = 2\nheights = [0, 1, 2, 3]\n";
+        let p = Pack::from_files(&[("pack.toml", "id = \"x\"\ntitle = \"t\"\n"), ("terrain/a.toml", t), ("terrain/b.toml", t)]).unwrap();
+        assert_eq!(p.terrain.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["terrain/a.toml", "terrain/b.toml"], "two files with the same keys: not merged");
+        assert!(p.root.get("heights").is_none());
+        let q = Pack::from_files(&[("pack.toml", "id = \"x\"\ntitle = \"t\"\n"), ("terrain/a.toml", t)]).unwrap();
+        assert_ne!(p.hash, q.hash);
     }
 }

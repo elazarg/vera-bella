@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""tools/dem-crop: cut a scenario elevation file (docs/11 §3.1, `[map] height_file`) from an SRTM tile.
+
+    python3 -I tools/dem-crop TILE.hgt[.gz] --lat 33.155 --lon 35.795 --width-m 7000 --depth-m 7000 \\
+        [--spacing-m 30] [--rotation-deg 0] [--out data/eras/1973/terrain/x.toml] [--png relief.png] [--quiet]
+
+TILE: an SRTM .hgt or .hgt.gz tile, 1 arc-second (3601 x 3601) or 3 arc-seconds (1201 x 1201),
+big-endian int16 metres, named like N33E035 (its south-west corner; the name gives the place).
+Public tiles: https://s3.amazonaws.com/elevation-tiles-prod/skadi/N33/N33E035.hgt.gz
+The tile is untrusted data: run this with `python3 -I`, the tile in a directory of its own.
+
+The window is width (map x) by depth (map y) metres centred on (lat, lon). --rotation-deg is the
+bearing of map +y, degrees clockwise from true north (default 0: +y north, +x east). Samples are
+spacing metres apart from the window's south-west corner (map [0, 0]), ceil(size / spacing) + 1
+of them each way, so they cover the map. Each is bilinear in the tile; voids (-32768) are an
+error. Heights are written relative to the window's minimum, rounded to 0.1 m; the subtracted
+value is `z_ref_m`.
+
+Projection: a local tangent plane, equirectangular about the centre with the WGS84 meridional
+and prime-vertical radii at the centre latitude. The script prints its worst-case position
+error over the window (about 1-2 m for a 7 km window at 33 N: well under one 30 m sample).
+SRTM itself: ~30 m posting, absolute vertical error ~5-10 m (90%), heights of the radar-
+reflecting surface (tree tops, roofs), referred to the EGM96 geoid.
+
+Prints an ASCII shaded relief and two profiles through the centre for a sanity check.
+"""
+import argparse
+import gzip
+import math
+import os
+import re
+import struct
+import sys
+import zlib
+
+A, F = 6378137.0, 1 / 298.257223563
+E2 = F * (2 - F)
+
+
+def radii(lat):
+    s = math.sin(math.radians(lat))
+    w = 1 - E2 * s * s
+    return A * (1 - E2) / w ** 1.5, A / math.sqrt(w)  # meridional, prime vertical
+
+
+def read_tile(path):
+    name = os.path.basename(path)
+    m = re.match(r"([NS])(\d{2})([EW])(\d{3})", name)
+    if not m:
+        sys.exit(f"dem-crop: {name}: expected an SRTM tile name like N33E035.hgt(.gz)")
+    lat0 = int(m.group(2)) * (1 if m.group(1) == "N" else -1)
+    lon0 = int(m.group(4)) * (1 if m.group(3) == "E" else -1)
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rb") as f:
+        data = f.read(3601 * 3601 * 2 + 1)
+    n = {3601 * 3601 * 2: 3601, 1201 * 1201 * 2: 1201}.get(len(data))
+    if n is None:
+        sys.exit(f"dem-crop: {name}: {len(data)} bytes, neither a 1 (3601^2 x 2) nor a 3 arc-second (1201^2 x 2) tile")
+    z = struct.unpack(f">{n * n}h", data)
+    return lat0, lon0, n, z
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("tile")
+    ap.add_argument("--lat", type=float, required=True, help="centre latitude, degrees")
+    ap.add_argument("--lon", type=float, required=True, help="centre longitude, degrees")
+    ap.add_argument("--width-m", type=float, required=True, help="map x extent (east at rotation 0), m")
+    ap.add_argument("--depth-m", type=float, required=True, help="map y extent (north at rotation 0), m")
+    ap.add_argument("--spacing-m", type=float, default=30.0)
+    ap.add_argument("--rotation-deg", type=float, default=0.0, help="bearing of map +y, clockwise from north")
+    ap.add_argument("--out", help="TOML file to write (default: print stats only)")
+    ap.add_argument("--png", help="hillshade PNG to write")
+    ap.add_argument("--quiet", action="store_true", help="no ASCII relief or profiles")
+    a = ap.parse_args()
+    if a.spacing_m <= 0 or a.width_m <= 0 or a.depth_m <= 0:
+        sys.exit("dem-crop: sizes and spacing must be > 0")
+
+    tlat, tlon, n, z = read_tile(a.tile)
+    step = 1.0 / (n - 1)  # degrees between posts
+    rm, rn = radii(a.lat)
+    rp = rn * math.cos(math.radians(a.lat))
+    th = math.radians(a.rotation_deg)
+    ct, st = math.cos(th), math.sin(th)
+    nx = math.ceil(a.width_m / a.spacing_m - 1e-9) + 1
+    ny = math.ceil(a.depth_m / a.spacing_m - 1e-9) + 1
+    cx, cy = a.width_m / 2, a.depth_m / 2
+
+    def geo(x, y):
+        dx, dy = x - cx, y - cy
+        e = dx * ct + dy * st
+        nn = -dx * st + dy * ct
+        return a.lat + math.degrees(nn / rm), a.lon + math.degrees(e / rp)
+
+    def sample(lat, lon):
+        r = (tlat + 1 - lat) / step  # row 0 is the north edge
+        c = (lon - tlon) / step
+        if not (0 <= r <= n - 1 and 0 <= c <= n - 1):
+            sys.exit(f"dem-crop: ({lat:.5f}, {lon:.5f}) is off the tile {os.path.basename(a.tile)}: crop within one tile")
+        i, j = min(int(r), n - 2), min(int(c), n - 2)
+        fr, fc = r - i, c - j
+        q = [z[(i + di) * n + j + dj] for di in (0, 1) for dj in (0, 1)]
+        if -32768 in q:
+            sys.exit(f"dem-crop: void in the tile near ({lat:.5f}, {lon:.5f})")
+        return (q[0] * (1 - fc) + q[1] * fc) * (1 - fr) + (q[2] * (1 - fc) + q[3] * fc) * fr
+
+    raw = [[sample(*geo(i * a.spacing_m, j * a.spacing_m)) for i in range(nx)] for j in range(ny)]
+    zref = math.floor(min(min(r) for r in raw) * 10) / 10
+    rows = [[round(v - zref, 1) for v in r] for r in raw]
+    zmax = max(max(r) for r in rows)
+
+    # Position error of the plane against the ellipsoid, from the second-order terms of the
+    # equirectangular map: the parallels' scale changes by tan(lat) * dN / R across the window
+    # (an east offset dE is off by dE * dN * tan(lat) / R), and a parallel curves away from the
+    # tangent plane's east line by dE^2 * tan(lat) / 2R.
+    half_e = max(abs(geo(x, y)[1] - a.lon) for x in (0, nx * a.spacing_m) for y in (0, ny * a.spacing_m)) * math.pi / 180 * rp
+    half_n = max(abs(geo(x, y)[0] - a.lat) for x in (0, nx * a.spacing_m) for y in (0, ny * a.spacing_m)) * math.pi / 180 * rm
+    tl = math.tan(math.radians(a.lat))
+    err_m = half_e * half_n * tl / rn + half_e * half_e * tl / (2 * rn)
+
+    sw, ne = geo(0, 0), geo((nx - 1) * a.spacing_m, (ny - 1) * a.spacing_m)
+    tile = os.path.basename(a.tile)
+    arc = "1" if n == 3601 else "3"
+    print(f"tile {tile} ({arc} arc-second), window {a.width_m:g} x {a.depth_m:g} m at ({a.lat}, {a.lon}), rotation {a.rotation_deg:g} deg")
+    print(f"samples {nx} x {ny} at {a.spacing_m:g} m; SW corner ({sw[0]:.5f}, {sw[1]:.5f}), NE corner ({ne[0]:.5f}, {ne[1]:.5f})")
+    print(f"z_ref (window minimum) {zref:.1f} m; relative heights 0 .. {zmax:.1f} m; projection error <= {err_m:.1f} m")
+
+    if not a.quiet:
+        ascii_relief(rows, nx, ny, a.spacing_m)
+        profile("W-E through the centre (y = %.0f m)" % ((ny // 2) * a.spacing_m), rows[ny // 2], a.spacing_m)
+        profile("S-N through the centre (x = %.0f m)" % ((nx // 2) * a.spacing_m), [r[nx // 2] for r in rows], a.spacing_m)
+
+    if a.out:
+        def fmt(v):
+            return str(int(v)) if v == int(v) else f"{v:.1f}"
+        with open(a.out, "w") as f:
+            f.write(f"# Elevation for a scenario map ([map] height_file; docs/11 §3.1), cut by tools/dem-crop.\n")
+            f.write(f"# Source: SRTM {arc} arc-second tile {tile.split('.')[0]} (NASA/USGS, public domain; via the AWS terrain tiles),\n")
+            f.write(f"#   ~5-10 m vertical error (90%), surface heights (trees, roofs), EGM96 geoid.\n")
+            f.write(f"# Crop: python3 -I tools/dem-crop {tile} --lat {a.lat} --lon {a.lon} --width-m {a.width_m:g} --depth-m {a.depth_m:g} --spacing-m {a.spacing_m:g} --rotation-deg {a.rotation_deg:g}\n")
+            f.write(f"# Map [0, 0] (SW corner) = ({sw[0]:.5f} N, {sw[1]:.5f} E); far corner = ({ne[0]:.5f} N, {ne[1]:.5f} E).\n")
+            f.write(f"# Projection: equirectangular tangent plane about the centre (WGS84 radii there), error <= {err_m:.1f} m.\n")
+            f.write(f"# Sampled bilinearly, rounded to 0.1 m; {zref:.1f} m (the window's minimum, above the geoid) subtracted: z_ref_m.\n")
+            f.write(f'source = "SRTM {arc}\\" {tile.split(".")[0]}"\n')
+            f.write(f"centre = [{a.lat}, {a.lon}]\nrotation_deg = {a.rotation_deg:g}\nz_ref_m = {zref:.1f}\n")
+            f.write(f"origin = [0, 0]\ncell_m = {a.spacing_m:g}\nnx = {nx}\nny = {ny}\nz0 = 0\n")
+            f.write("heights = [  # row-major from the south-west corner: each line one row, west to east; rows south to north\n")
+            for r in rows:
+                f.write(",".join(fmt(v) for v in r) + ",\n")
+            f.write("]\n")
+        print(f"wrote {a.out} ({os.path.getsize(a.out)} bytes)")
+    if a.png:
+        write_png(a.png, hillshade(rows, nx, ny, a.spacing_m, zmax), nx, ny)
+        print(f"wrote {a.png}")
+
+
+def shade(rows, nx, ny, s, ex=1.0):
+    """Lambert shading, light from the north-west at 45 deg, heights exaggerated ex times: 0..1 per sample."""
+    lx, ly, lz = -math.sqrt(0.5) * math.cos(math.radians(45)), math.sqrt(0.5) * math.cos(math.radians(45)), math.sin(math.radians(45))
+    out = []
+    for j in range(ny):
+        row = []
+        for i in range(nx):
+            dzdx = (rows[j][min(i + 1, nx - 1)] - rows[j][max(i - 1, 0)]) / (s * (min(i + 1, nx - 1) - max(i - 1, 0)))
+            dzdy = (rows[min(j + 1, ny - 1)][i] - rows[max(j - 1, 0)][i]) / (s * (min(j + 1, ny - 1) - max(j - 1, 0)))
+            dzdx, dzdy = dzdx * ex, dzdy * ex
+            nl = math.sqrt(dzdx * dzdx + dzdy * dzdy + 1)
+            row.append(max(0.0, (-dzdx * lx - dzdy * ly + lz) / nl))
+        out.append(row)
+    return out
+
+
+def ascii_relief(rows, nx, ny, s, cols=78):
+    sh = shade(rows, nx, ny, s)
+    zmax = max(max(r) for r in rows) or 1
+    bx = max(1, math.ceil(nx / cols))
+    by = bx * 2  # characters are about twice as tall as wide
+    ramp = " .:-=+*#%@"
+    print(f"\nASCII relief (north up; height ramp '{ramp}' 0..{zmax:.0f} m; 'v' = slopes facing away from a north-west light). One char = {bx * s:.0f} x {by * s:.0f} m")
+    for j in range(ny - 1, -1, -by):
+        line = []
+        for i in range(0, nx, bx):
+            h = rows[j][i] / zmax
+            c = ramp[min(len(ramp) - 1, int(h * len(ramp)))]
+            if sh[j][i] < 0.55:
+                c = "v"
+            line.append(c)
+        print("".join(line))
+
+
+def profile(title, vals, s, width=60):
+    print(f"\nProfile {title}: every {s * max(1, len(vals) // 24):.0f} m")
+    zmax = max(vals) or 1
+    k = max(1, len(vals) // 24)
+    for i in range(0, len(vals), k):
+        print(f"{i * s:7.0f} m {vals[i]:7.1f} " + "#" * int(vals[i] / zmax * width))
+
+
+def hillshade(rows, nx, ny, s, zmax):
+    sh = shade(rows, nx, ny, s, ex=3.0)
+    px = []
+    for j in range(ny - 1, -1, -1):  # PNG rows top (north) down
+        row = []
+        for i in range(nx):
+            t = rows[j][i] / (zmax or 1)
+            base = (90 + 110 * t, 120 + 60 * t, 70 + 40 * t)  # green lowland to tan heights
+            k = 0.15 + 0.85 * sh[j][i]
+            row.append(tuple(max(0, min(255, int(c * k * 1.4))) for c in base))
+        px.append(row)
+    return px
+
+
+def write_png(path, px, w, h, scale=3):
+    raw = bytearray()
+    for row in px:
+        line = bytearray([0])
+        for p in row:
+            line += bytes(p) * scale
+        raw += bytes(line) * scale
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w * scale, h * scale, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
+    with open(path, "wb") as f:
+        f.write(png)
+
+
+if __name__ == "__main__":
+    main()

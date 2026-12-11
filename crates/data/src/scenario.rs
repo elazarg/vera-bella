@@ -56,6 +56,9 @@ pub struct ScenarioDef {
     pub light_change: Option<LightChangeDef>,
     /// Rain and ground (`[weather]`, docs/23). `None`: dry, normal ground.
     pub weather: Option<WeatherDef>,
+    /// The sun: place, date and local time at t = 0, map bearing of north (`sun`, docs/11).
+    /// `None`: no sun is modelled.
+    pub sun: Option<SunDef>,
     pub forces: Vec<ForceDef>,
     /// Area fire to a timetable (barrages, box barrages and their lifts).
     pub fires: Vec<FireDef>,
@@ -122,14 +125,57 @@ pub const GROUNDS: &[&str] = &["normal", "dusty", "wet", "mud"];
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WeatherDef { pub rain_mm_h: f64, pub ground: &'static str }
 
+/// `sun = { lat, lon, date = "YYYY-MM-DD", time = "HH:MM", utc_offset_h, north_deg }`: the
+/// place (degrees, north and east positive), the date and the local clock time at t = 0, the
+/// clock's offset from UT (hours), and the map bearing of true north (degrees clockwise from
+/// map +y; default 0: +y north, +x east). rb-core `sun::Sun`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SunDef { pub lat_deg: f64, pub lon_deg: f64, pub year: i32, pub month: u32, pub day: u32, pub local_h: f64, pub utc_offset_h: f64, pub north_deg: f64 }
+
+/// Parse the `sun` table (see `SunDef`).
+fn sun_def(t: &Table) -> Result<SunDef> {
+    let ctx = "sun";
+    for k in t.entries.iter().map(|e| e.0.as_str()) {
+        if !["lat", "lon", "date", "time", "utc_offset_h", "north_deg"].contains(&k) { return err(format!("sun.{k}: unknown key (lat, lon, date, time, utc_offset_h, north_deg)")) }
+    }
+    let lat_deg = read::num(t, "lat", ctx)?;
+    let lon_deg = read::num(t, "lon", ctx)?;
+    if !(-90.0..=90.0).contains(&lat_deg) { return err("sun.lat: degrees in [-90, 90] (north positive)") }
+    if !(-180.0..=180.0).contains(&lon_deg) { return err("sun.lon: degrees in [-180, 180] (east positive)") }
+    let date = read::string(t, "date", ctx)?;
+    let dp: Vec<&str> = date.split('-').collect();
+    let (year, month, day) = match dp.as_slice() {
+        [y, m, d] if y.len() == 4 && m.len() == 2 && d.len() == 2 => match (y.parse::<i32>(), m.parse::<u32>(), d.parse::<u32>()) {
+            (Ok(y), Ok(m), Ok(d)) if (1..=12).contains(&m) && (1..=31).contains(&d) => (y, m, d),
+            _ => return err(format!("sun.date {date:?}: \"YYYY-MM-DD\"")),
+        },
+        _ => return err(format!("sun.date {date:?}: \"YYYY-MM-DD\"")),
+    };
+    let time = read::string(t, "time", ctx)?;
+    let tp: Vec<Option<u32>> = time.split(':').map(|x| if x.len() == 2 { x.parse().ok() } else { None }).collect();
+    let local_h = match tp.as_slice() {
+        [Some(h), Some(m)] if *h < 24 && *m < 60 => *h as f64 + *m as f64 / 60.0,
+        [Some(h), Some(m), Some(s)] if *h < 24 && *m < 60 && *s < 60 => *h as f64 + *m as f64 / 60.0 + *s as f64 / 3600.0,
+        _ => return err(format!("sun.time {time:?}: local clock time \"HH:MM\" or \"HH:MM:SS\"")),
+    };
+    let utc_offset_h = opt_num(t, "utc_offset_h", ctx)?.unwrap_or(0.0);
+    if !(-14.0..=14.0).contains(&utc_offset_h) { return err("sun.utc_offset_h: hours in [-14, 14]") }
+    let north_deg = opt_num(t, "north_deg", ctx)?.unwrap_or(0.0);
+    if !north_deg.is_finite() { return err("sun.north_deg: a number of degrees") }
+    Ok(SunDef { lat_deg, lon_deg, year, month, day, local_h, utc_offset_h, north_deg })
+}
+
 #[derive(Clone, Debug)]
 pub struct MapDef {
     pub width_m: f64,
     pub depth_m: f64,
     pub cell_m: f64,
     pub relief: Relief,
-    /// Ground height, m, at each grid node (`None`: level at 0).
+    /// Ground height, m, at each grid node (`None`: level at 0); with `height_file`, added to it.
     pub height: Option<Expr>,
+    /// `height_file = "terrain/<name>.toml"`: real elevation, sampled bilinearly at each grid
+    /// node (rb-data `heightmap`), checked to cover the map.
+    pub height_file: Option<crate::heightmap::HeightGrid>,
     /// In file order: where several cover a cell, the last wins.
     pub vegetation: Vec<Vegetation>,
     pub walls: Vec<Wall>,
@@ -605,9 +651,21 @@ fn quality(v: &'static Value, ctx: &str) -> Result<QualityDef> {
 }
 fn opt_quality(t: &'static Table, ctx: &str) -> Result<Option<QualityDef>> { t.get("quality").map(|v| quality(v, &format!("{ctx}.quality"))).transpose() }
 
+/// `[map] height_file`: a `terrain/*.toml` file of the pack, read and checked against the map.
+fn height_file(pack: &Pack, t: &Table, width_m: f64, depth_m: f64) -> Result<crate::heightmap::HeightGrid> {
+    let f = read::string(t, "height_file", "map")?;
+    let Some((_, ft)) = pack.terrain.iter().find(|p| p.0 == f) else {
+        let have: Vec<&str> = pack.terrain.iter().map(|p| p.0.as_str()).collect();
+        return err(format!("map.height_file {f:?}: no such file in pack {} (a path relative to the pack directory, under terrain/; the pack has: {})", pack.id, if have.is_empty() { "none".to_string() } else { have.join(", ") }));
+    };
+    let g = crate::heightmap::HeightGrid::parse(ft, &format!("map.height_file {f}"))?;
+    g.covers(width_m, depth_m, &format!("map.height_file {f}"))?;
+    Ok(g)
+}
+
 fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     let ctx = "map";
-    c.only(t, &["size_m", "cell_m", "relief", "height", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block", "walls_damage", "hedge", "believed_maps"], ctx);
+    c.only(t, &["size_m", "cell_m", "relief", "height", "height_file", "vegetation", "wall", "trench", "foxhole", "mg_pit", "gun_pit", "wire", "gap", "walls_block", "walls_damage", "hedge", "believed_maps"], ctx);
     let (width_m, depth_m) = read::pair(read::get(t, "size_m", ctx)?, "map.size_m")?;
     if width_m <= 0.0 || depth_m <= 0.0 || width_m > 20_000.0 || depth_m > 20_000.0 { return err("map.size_m: each side must be in (0, 20000] m") }
     (c.width, c.depth) = (width_m, depth_m);
@@ -619,6 +677,7 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
         Some(_) => err("map.relief: \"open_field\" or a number of metres"),
     }).unwrap_or(Relief::None);
     let height = t.get("height").and_then(|_| c.ok(expr(t, "height", ctx)));
+    let height_file = t.get("height_file").and_then(|_| c.ok(height_file(c.pack, t, width_m, depth_m)));
     let mut vegetation = vec![];
     for (vc, v) in c.ok(tables(t, "vegetation", ctx)).unwrap_or_default() {
         c.only(v, &["label", "where", "height_m", "extinction", "kind", "stem_spacing_m", "stem_diam_m", "brush", "ground", "way"], &vc);
@@ -675,7 +734,7 @@ fn map(c: &mut Ctx, t: &Table) -> Result<MapDef> {
     let walls_damage = c.ok(read::opt_bool(t, "walls_damage", ctx)).unwrap_or(false);
     let believed_maps = c.ok(read::opt_bool(t, "believed_maps", ctx)).unwrap_or(false);
     let hedge = match t.get("hedge") { None => HedgeWood::FIELD, Some(v) => c.ok(hedge_wood(v, "map.hedge")).unwrap_or(HedgeWood::FIELD) };
-    Ok(MapDef { width_m, depth_m, cell_m, relief, height, vegetation, walls, excavations, obstacles, wire_kinds, believed_maps, gaps, late_gaps, walls_block, walls_damage, hedge })
+    Ok(MapDef { width_m, depth_m, cell_m, relief, height, height_file, vegetation, walls, excavations, obstacles, wire_kinds, believed_maps, gaps, late_gaps, walls_block, walls_damage, hedge })
 }
 
 /// `[map] hedge`: a kind's name (`HEDGE_KINDS`), or a table with an optional `kind` (default
@@ -1268,7 +1327,7 @@ pub fn parse(pack: &'static Pack, path: &'static str, t: &'static Table) -> Resu
     let ctx = "scenario";
     let sides: Vec<&'static str> = crate::org::sides(pack)?.iter().map(|a| a.id).collect();
     let mut c = Ctx { pack, width: 0.0, depth: 0.0, sides: &sides, points: vec![], trenches: vec![], labels: vec![], errs: RefCell::new(vec![]) };
-    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing"], ctx);
+    c.only(t, &["name", "order", "status", "title", "subtitle", "section", "group", "biome", "summary", "gallery", "wind", "blank_fire", "light", "light_change", "weather", "sun", "ambient_db", "points", "map", "force", "fire", "smoke", "flare", "platform", "outcome", "minefield", "crossing"], ctx);
     let r = parse_in(&mut c, path, t);
     let mut errs = c.errs.into_inner();
     match r {
@@ -1325,6 +1384,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         let ground = c.ok(opt_str(wt, "ground", "weather").and_then(|g| { let g = g.unwrap_or("normal"); GROUNDS.iter().find(|x| **x == g).copied().ok_or_else(|| Error(format!("weather.ground {g:?}: one of {}", GROUNDS.join(", ")))) }))?;
         Some(WeatherDef { rain_mm_h, ground })
     });
+    let sun = t.get("sun").and_then(|v| c.ok(v.as_table().ok_or_else(|| Error("sun: expected a table".into())).and_then(sun_def)));
     let fires = fires(c, t);
     let smoke = smoke(c, t);
     let flares = flares(c, t);
@@ -1347,7 +1407,7 @@ fn parse_in(c: &mut Ctx, path: &'static str, t: &'static Table) -> Result<Scenar
         biome: c.ok(opt_str(t, "biome", ctx)).flatten(),
         summary,
         gallery_limit_s: gl, gallery_hz: gh, gallery_seeds: gs,
-        map, wind, blank_fire, light, ambient_db, light_change, weather, forces, fires, smoke, flares, platforms, outcome, eng,
+        map, wind, blank_fire, light, ambient_db, light_change, weather, sun, forces, fires, smoke, flares, platforms, outcome, eng,
     })
 }
 
