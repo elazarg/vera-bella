@@ -1,0 +1,1123 @@
+#!/usr/bin/env python3
+"""tools/place: what is on the ground near a point, and scenario positions laid along it (docs/11 §0).
+
+    python3 -I tools/place near POINT [--radius 300] [--kind hedge,ditch] [--then BEARING,DIST]
+        (--osm EXTRACT.osm --terrain T.toml | --scenario S.toml [--osm ...])
+    python3 -I tools/place line (--way ID[,ID..] | --nearest KIND --point POINT | --line P0 P1 [P2 ..])
+        [--from start|end|POINT] [--dir +|-|X,Y] [--start S] [--spacing D] [--count N] [--centre]
+        [--offset O --side left|right|north|south|east|west|X,Y] [--facing out|across|along|back|toward:P|B]
+        [--as points|man|subunit-man|platform|gun_pit|mg_pit|foxhole|at|trace|wall] [--label 'Gun {i}'] [--set K=V ..]
+        [--jitter SD --seed N]
+    python3 -I tools/place block --at POINT --facing toward:P|B --count N [--form line|column|wedge|vee|
+        echelon-left|echelon-right|grid] [--interval D] [--cols C --row-gap D] [--jitter SD --seed N] [--as ...]
+    python3 -I tools/place offset (--anchors P [P ..] | --scenario S --select 'platform:side=syria,label=T-55*')
+        [--anchor-key at|order.pos|order.obj] (--back | --ahead | --bearing B | --toward P) --distance D|LO..HI
+        [--abreast M] [--facing keep|toward-anchor|...] [--set K=V ..]
+
+POINT: map X,Y (metres; +y map north), @LAT,LON (WGS84, needs the terrain's frame), a name of
+the scenario's [points] (--scenario), or a way's start, end, middle or vertex N: wID:start, wID:end,
+wID:mid, wID:vN (N from 0; -1 the last; `near --vertices` lists them). A map BEARING is degrees clockwise from map +y (true north
+at rotation 0); scenario `facing` is degrees counter-clockwise from east (90 - bearing), which is
+what is written; the bearing is in the comment.
+
+near     every OSM feature of the extract (ways, multipolygon relations, and tagged point features)
+         within --radius of POINT, nearest first: kind, OSM id, distance and map bearing from the point
+         to its nearest part (0 inside an area), length or area, its orientation (the axis of a line
+         end to end, of an area its long axis; "straight" when the line is within 5 % of its chord),
+         the ends of a line in map x, y, and the tags that matter (name, width, height, surface,
+         layer, bridge). --kind filters (hedge, treeline, wall, fence, ditch, stream, river, water,
+         track, road, path, railway, building, wood, scrub, orchard, vineyard, field, bank, cliff,
+         point, other). --then B,D moves the point D m on map bearing B first ("the hedge 300 m north
+         of the manor": near manor --then 0,300 --kind hedge,treeline).
+line     positions along a line: an OSM way (several ids are joined end to end at shared nodes), the
+         nearest way of a kind to a point, or a polyline given as points (a line not in OSM: two
+         points make a ray, extended past either end). Stations are measured along the line (arc
+         length) from --from (its start, its end, or the foot of a POINT on it) in direction --dir
+         (+ the way's drawing direction, - against it, or X,Y: whichever way leads toward that point):
+         --start S, then every --spacing D, --count N of them (--centre: centred on --from). Past an
+         end a station continues straight along the last segment (flagged). Each is moved --offset m
+         to --side (left or right of --dir, a compass side of the line, or the side facing X,Y), and
+         faces --facing: out (away from the line, toward the offset side), across (over the line, from
+         the offset side), along (the --dir), back, toward:POINT, or a map bearing. --as says what is
+         written: [points] lines, [[force.man]] / [[force.subunit.man]] / [[platform]] blocks, map
+         pits and foxholes, an `at = [[x, y], ..]` list (map.gap, `place`), the offset line from the
+         first station to the last as a `trace` ([[map.trench]]: a trench or ditch along a hedge) or
+         as [[map.wall]] segments. --set KEY=VALUE adds a line to every block, verbatim TOML (strings
+         quoted: --set 'type="10.5 cm leFH 18"'); {i} (1-based), {n}, {x}, {y}, {s} (station) are
+         replaced in --label and --set values.
+block    N positions in a formation about a point: line (abreast), column (one behind another), wedge
+         and vee (the leader at the point or the rear), echelons, or a grid of --cols columns; the
+         front faces --facing; --interval between neighbours, --row-gap between rows (default the
+         interval).
+offset   each anchor moved a distance on a bearing: anchors given, or read from a scenario's
+         entries (--select KIND:key=glob,..: platform, force or point; --anchor-key which place of
+         each is the anchor: at, order.pos, order.obj, orders.-1.obj). --back / --ahead: against or
+         along each entry's own facing; --distance LO..HI spreads the distances evenly over the
+         anchors in file order ((k + 0.5) / n); --abreast M puts entries sharing an anchor M m apart
+         across the bearing (0, +M, -M, +2M ..). With --scenario each selected entry is written again
+         with every key kept and `at` (and --facing, --set) replaced: paste over the old blocks.
+
+--jitter SD --seed N: a reproducible offset per position (normal, SD m per axis, Python's
+random.Random(N) in position order), stated in the output's comment: no hidden randomness (the
+scenario's own `jitter_m` draws per run from the setup stream; this is fixed in the file).
+The frame is that of tools/dem-crop (the terrain file's `centre`, `rotation_deg` and crop size);
+--terrain or the scenario's `height_file` gives it. Ground heights (with --terrain) are shown.
+Data (c) OpenStreetMap contributors, ODbL 1.0. Extracts are untrusted: run with python3 -I.
+"""
+import argparse
+import fnmatch
+import math
+import os
+import random
+import re
+import sys
+import tomllib
+
+NUM = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+A_WGS, F_WGS = 6378137.0, 1 / 298.257223563
+E2_WGS = F_WGS * (2 - F_WGS)
+
+
+def die(msg):
+    sys.exit(f"place: {msg}")
+
+
+# ---------------------------------------------------------------------------------------------
+# frame and ground
+
+
+def radii(lat):
+    s = math.sin(math.radians(lat))
+    w = 1 - E2_WGS * s * s
+    return A_WGS * (1 - E2_WGS) / w ** 1.5, A_WGS / math.sqrt(w)
+
+
+class GeoFrame:
+    """tools/dem-crop's projection: equirectangular about the window's centre = map (w/2, d/2)."""
+
+    def __init__(self, lat, lon, w, d, rot):
+        self.lat, self.lon, self.w, self.d, self.rot = lat, lon, w, d, rot
+        rm, rn = radii(lat)
+        self.rm, self.rp = rm, rn * math.cos(math.radians(lat))
+        th = math.radians(rot)
+        self.ct, self.st = math.cos(th), math.sin(th)
+
+    def geo(self, x, y):
+        dx, dy = x - self.w / 2, y - self.d / 2
+        e, n = dx * self.ct + dy * self.st, -dx * self.st + dy * self.ct
+        return self.lat + math.degrees(n / self.rm), self.lon + math.degrees(e / self.rp)
+
+    def xy(self, lat, lon):
+        n, e = math.radians(lat - self.lat) * self.rm, math.radians(lon - self.lon) * self.rp
+        return self.w / 2 + e * self.ct - n * self.st, self.d / 2 + e * self.st + n * self.ct
+
+
+class Terrain:
+    def __init__(self, path):
+        try:
+            text = open(path, encoding="utf-8").read()
+            d = tomllib.loads(text)
+        except (OSError, tomllib.TOMLDecodeError) as e:
+            die(f"{path}: {e}")
+        self.path = path
+        self.ox, self.oy = float(d["origin"][0]), float(d["origin"][1])
+        self.cell, self.nx, self.ny = float(d["cell_m"]), int(d["nx"]), int(d["ny"])
+        z0 = float(d.get("z0", 0))
+        self.h = [float(v) + z0 for v in d["heights"]]
+        self.frame = None
+        if "centre" in d:
+            w = re.search(r"(?m)^#.*--width-m\s+(" + NUM + r")", text)
+            dd = re.search(r"(?m)^#.*--depth-m\s+(" + NUM + r")", text)
+            W = float(w.group(1)) if w else (self.nx - 1) * self.cell
+            D = float(dd.group(1)) if dd else (self.ny - 1) * self.cell
+            self.frame = GeoFrame(float(d["centre"][0]), float(d["centre"][1]), W, D, float(d.get("rotation_deg", 0.0)))
+
+    def z(self, x, y):
+        fx = min(max((x - self.ox) / self.cell, 0.0), self.nx - 1.0)
+        fy = min(max((y - self.oy) / self.cell, 0.0), self.ny - 1.0)
+        i, j = min(int(fx), self.nx - 2), min(int(fy), self.ny - 2)
+        tx, ty = fx - i, fy - j
+        h, n = self.h, self.nx
+        a = h[j * n + i] * (1 - tx) + h[j * n + i + 1] * tx
+        b = h[(j + 1) * n + i] * (1 - tx) + h[(j + 1) * n + i + 1] * tx
+        return a * (1 - ty) + b * ty
+
+
+class Ctx:
+    """What the arguments give: a terrain (frame, heights), a scenario (points, size), an extract."""
+
+    def __init__(self, a):
+        self.terrain = self.scen = None
+        self.points, self.size = {}, None
+        if getattr(a, "scenario", None):
+            try:
+                self.scen = tomllib.load(open(a.scenario, "rb"))
+            except (OSError, tomllib.TOMLDecodeError) as e:
+                die(f"{a.scenario}: {e}")
+            self.points = {k: v for k, v in self.scen.get("points", {}).items() if isinstance(v, list) and len(v) == 2}
+            m = self.scen.get("map", {})
+            if isinstance(m.get("size_m"), list):
+                self.size = tuple(float(v) for v in m["size_m"])
+            hf = m.get("height_file")
+            if hf and not getattr(a, "terrain", None):
+                a.terrain = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a.scenario))), hf)
+        if getattr(a, "terrain", None):
+            self.terrain = Terrain(a.terrain)
+            if not self.size and self.terrain.frame:
+                self.size = (self.terrain.frame.w, self.terrain.frame.d)
+        self.frame = self.terrain.frame if self.terrain else None
+        self.osm = None
+        if getattr(a, "osm", None):
+            self.osm = Osm(a.osm, self.frame)
+
+    def point(self, s, what="POINT"):
+        s = s.strip()
+        if s.startswith("@"):
+            m = re.fullmatch(r"@\s*(" + NUM + r")\s*,\s*(" + NUM + r")\s*", s)
+            if not m:
+                die(f"{what} {s!r}: @LAT,LON")
+            if not self.frame:
+                die(f"{what} {s!r}: a geographic point needs --terrain (or a scenario with height_file)")
+            return self.frame.xy(float(m.group(1)), float(m.group(2)))
+        m = re.fullmatch(r"(" + NUM + r")\s*,\s*(" + NUM + r")", s)
+        if m:
+            return float(m.group(1)), float(m.group(2))
+        if s in self.points:
+            return float(self.points[s][0]), float(self.points[s][1])
+        m = re.fullmatch(r"w(?:ay/?)?(\d+):(start|end|mid|v-?\d+)", s)
+        if m:
+            if not self.osm:
+                die(f"{what} {s!r}: a way's end needs --osm")
+            if m.group(1) not in self.osm.ways:
+                die(f"{what} {s!r}: no way {m.group(1)} in the extract")
+            line = self.osm.line(self.osm.ways[m.group(1)][0])
+            k = m.group(2)
+            if k.startswith("v"):
+                try:
+                    return line[int(k[1:])]
+                except IndexError:
+                    die(f"{what} {s!r}: the way has {len(line)} vertices (0..{len(line) - 1})")
+            return line[0] if k == "start" else line[-1] if k == "end" else Poly(line).at(Poly(line).L / 2)
+        die(f"{what} {s!r}: X,Y (map m), @LAT,LON, wID:start|end|mid|vN, or a name in the scenario's [points]"
+            + (f" ({', '.join(self.points)})" if self.points else " (give --scenario)"))
+
+    def on_map(self, x, y):
+        return self.size is None or (0 <= x <= self.size[0] and 0 <= y <= self.size[1])
+
+
+# ---------------------------------------------------------------------------------------------
+# OpenStreetMap
+
+
+def stitch(segs):
+    """Join lists of node ids end to end: closed rings first, open chains as they come."""
+    segs = [list(s) for s in segs if len(s) > 1]
+    out = []
+    while segs:
+        cur = segs.pop(0)
+        changed = True
+        while cur[0] != cur[-1] and changed:
+            changed = False
+            for k, s in enumerate(segs):
+                if s[0] == cur[-1]:
+                    cur += s[1:]
+                elif s[-1] == cur[-1]:
+                    cur += s[::-1][1:]
+                elif s[-1] == cur[0]:
+                    cur = s + cur[1:]
+                elif s[0] == cur[0]:
+                    cur = s[::-1] + cur[1:]
+                else:
+                    continue
+                segs.pop(k)
+                changed = True
+                break
+        out.append(cur)
+    return out
+
+
+AREA_KINDS = {"wood", "scrub", "orchard", "vineyard", "field", "water", "building"}
+KINDS = ("hedge", "treeline", "wall", "fence", "ditch", "stream", "river", "water", "track", "road", "path", "railway",
+         "building", "wood", "scrub", "orchard", "vineyard", "field", "bank", "cliff", "point", "other")
+SHOW_TAGS = ("name", "old_name", "ref", "width", "height", "est_width", "surface", "tracktype", "layer", "bridge", "tunnel",
+             "ford", "intermittent", "leaf_type", "fence_type", "material", "wall", "building:levels", "embankment", "cutting",
+             "historic", "memorial", "man_made", "amenity", "denotation", "start_date")
+
+
+def kind_of(tags):
+    g = tags.get
+    if g("barrier") == "hedge":
+        return "hedge"
+    if g("natural") == "tree_row":
+        return "treeline"
+    if g("barrier") in ("wall", "retaining_wall", "city_wall") or g("fence_type") in ("dry_stone", "drystone_wall", "stone"):
+        return "wall"
+    if g("barrier") == "fence":
+        return "fence"
+    if g("waterway") in ("ditch", "drain"):
+        return "ditch"
+    if g("waterway") in ("stream", "brook"):
+        return "stream"
+    if g("waterway") in ("river", "canal"):
+        return "river"
+    if g("natural") == "water" or g("water") or g("landuse") in ("reservoir", "basin") or g("waterway") == "riverbank":
+        return "water"
+    if g("highway") == "track":
+        return "track"
+    if g("highway") in ("path", "footway", "bridleway", "cycleway", "steps"):
+        return "path"
+    if g("highway"):
+        return "road"
+    if g("railway"):
+        return "railway"
+    if g("building"):
+        return "building"
+    if g("natural") == "wood" or g("landuse") == "forest":
+        return "wood"
+    if g("natural") in ("scrub", "heath"):
+        return "scrub"
+    if g("landuse") == "orchard":
+        return "orchard"
+    if g("landuse") == "vineyard":
+        return "vineyard"
+    if g("landuse") in ("farmland", "meadow", "grass") or g("natural") == "grassland":
+        return "field"
+    if g("man_made") in ("embankment", "dyke") or g("embankment") == "yes" or g("barrier") == "ditch":
+        return "bank"
+    if g("natural") in ("cliff", "ridge", "arete", "earth_bank"):
+        return "cliff"
+    return None
+
+
+POINT_KEYS = ("natural", "historic", "memorial", "man_made", "place", "amenity", "military", "barrier", "tourism", "building")
+
+
+class Feature:
+    def __init__(self, kind, oid, tags, parts, area):
+        self.kind, self.oid, self.tags, self.parts, self.is_area = kind, oid, tags, parts, area
+
+
+class Osm:
+    """An OSM XML extract in map metres: ways (with their node ids), multipolygons, tagged nodes."""
+
+    def __init__(self, paths, frame):
+        import xml.etree.ElementTree as ET
+        if not frame:
+            die("an OSM extract needs the map's frame: --terrain T.toml (cut by dem-crop) or a scenario with height_file")
+        self.frame = frame
+        self.nodes, self.ways, self.rels, self.node_tags = {}, {}, {}, {}
+        for path in paths:
+            try:
+                root = ET.parse(path).getroot()
+            except (OSError, ET.ParseError) as e:
+                die(f"{path}: {e}")
+            for el in root:
+                tags = {t.get("k"): t.get("v") or "" for t in el.findall("tag")}
+                try:
+                    if el.tag == "node":
+                        self.nodes[el.get("id")] = frame.xy(float(el.get("lat")), float(el.get("lon")))
+                        if tags:
+                            self.node_tags[el.get("id")] = tags
+                    elif el.tag == "way":
+                        self.ways[el.get("id")] = ([nd.get("ref") for nd in el.findall("nd")], tags)
+                    elif el.tag == "relation":
+                        self.rels[el.get("id")] = ([(m.get("type"), m.get("ref"), m.get("role")) for m in el.findall("member")], tags)
+                except (TypeError, ValueError):
+                    continue
+
+    def line(self, ids):
+        return [self.nodes[i] for i in ids if i in self.nodes]
+
+    def features(self, want_other=False):
+        out, in_rel = [], set()
+        for rid, (members, tags) in self.rels.items():
+            if tags.get("type") != "multipolygon":
+                continue
+            k = kind_of(tags)
+            if not k:
+                continue
+            outer = [self.ways[r][0] for t, r, role in members if t == "way" and r in self.ways and role in ("outer", "")]
+            inner = [self.ways[r][0] for t, r, role in members if t == "way" and r in self.ways and role == "inner"]
+            for t, r, role in members:
+                if t == "way" and r in self.ways and not kind_of(self.ways[r][1]):
+                    in_rel.add(r)
+            rings = [self.line(r) for r in stitch(outer) + stitch(inner)]
+            rings = [r for r in rings if len(r) >= 3]
+            if rings:
+                out.append(Feature(k, "r" + rid, tags, rings, True))
+        for wid, (ids, tags) in self.ways.items():
+            if wid in in_rel:
+                continue
+            k = kind_of(tags)
+            if not k:
+                if not want_other or not tags:
+                    continue
+                k = "other"
+            pts = self.line(ids)
+            if len(pts) < 2:
+                continue
+            closed = len(ids) > 3 and ids[0] == ids[-1]
+            out.append(Feature(k, "w" + wid, tags, [pts], closed and k in AREA_KINDS))
+        for nid, tags in self.node_tags.items():
+            if any(k in tags for k in POINT_KEYS) and nid in self.nodes:
+                out.append(Feature("point", "n" + nid, tags, [[self.nodes[nid]]], False))
+        return out
+
+    def way_line(self, spec):
+        """--way: ids (w123, 123, way/123), joined end to end at shared nodes in the order given."""
+        ids = [re.sub(r"^(w|way/?)", "", s.strip()) for s in spec.split(",") if s.strip()]
+        missing = [i for i in ids if i not in self.ways]
+        if missing:
+            die(f"--way: no way {', '.join(missing)} in the extract")
+        chain = list(self.ways[ids[0]][0])
+        for i in ids[1:]:
+            s = self.ways[i][0]
+            if s[0] == chain[-1]:
+                chain += s[1:]
+            elif s[-1] == chain[-1]:
+                chain += s[::-1][1:]
+            elif s[-1] == chain[0]:
+                chain = s + chain[1:]
+            elif s[0] == chain[0]:
+                chain = s[::-1] + chain[1:]
+            else:
+                die(f"--way: way {i} shares no end node with the ways before it")
+        tags = self.ways[ids[0]][1]
+        return self.line(chain), "OSM way " + "+".join(ids), tags
+
+
+# ---------------------------------------------------------------------------------------------
+# geometry
+
+
+def bearing_of(dx, dy):
+    return math.degrees(math.atan2(dx, dy)) % 360
+
+
+def compass(b):
+    return ("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")[int((b % 360) / 22.5 + 0.5) % 16]
+
+
+def seg_near(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    L2 = dx * dx + dy * dy
+    t = 0.0 if L2 == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2))
+    q = (a[0] + dx * t, a[1] + dy * t)
+    return math.dist(p, q), q, t
+
+
+def inside(p, rings):
+    c = 0
+    for r in rings:
+        for k in range(len(r)):
+            (x0, y0), (x1, y1) = r[k - 1], r[k]
+            if (y0 <= p[1]) != (y1 <= p[1]) and p[0] < x0 + (p[1] - y0) * (x1 - x0) / (y1 - y0):
+                c += 1
+    return c % 2 == 1
+
+
+def ring_area(r):
+    return abs(sum(r[k - 1][0] * r[k][1] - r[k][0] * r[k - 1][1] for k in range(len(r)))) / 2
+
+
+def length(line):
+    return sum(math.dist(p, q) for p, q in zip(line, line[1:]))
+
+
+def axis(pts):
+    """Long axis of a point set: (bearing 0-180, long extent, short extent)."""
+    n = len(pts)
+    mx, my = sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n
+    sxx = sum((p[0] - mx) ** 2 for p in pts)
+    syy = sum((p[1] - my) ** 2 for p in pts)
+    sxy = sum((p[0] - mx) * (p[1] - my) for p in pts)
+    th = 0.5 * math.atan2(2 * sxy, sxx - syy)
+    ux, uy = math.cos(th), math.sin(th)
+    along = [(p[0] - mx) * ux + (p[1] - my) * uy for p in pts]
+    across = [-(p[0] - mx) * uy + (p[1] - my) * ux for p in pts]
+    return bearing_of(ux, uy) % 180, max(along) - min(along), max(across) - min(across)
+
+
+class Poly:
+    """A polyline stationed by arc length; stations past either end continue straight."""
+
+    def __init__(self, pts):
+        self.p = [pts[0]] + [q for k, q in enumerate(pts[1:]) if math.dist(q, pts[k]) > 1e-9]
+        if len(self.p) < 2:
+            die("a line needs two distinct points")
+        self.cum = [0.0]
+        for a, b in zip(self.p, self.p[1:]):
+            self.cum.append(self.cum[-1] + math.dist(a, b))
+        self.L = self.cum[-1]
+
+    def seg(self, s):
+        k = 0
+        while k < len(self.p) - 2 and s > self.cum[k + 1]:
+            k += 1
+        return k
+
+    def at(self, s):
+        k = self.seg(s)
+        a, b = self.p[k], self.p[k + 1]
+        L = self.cum[k + 1] - self.cum[k]
+        t = (s - self.cum[k]) / L
+        return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+    def tangent(self, s):
+        k = self.seg(s)
+        a, b = self.p[k], self.p[k + 1]
+        L = math.dist(a, b)
+        return (b[0] - a[0]) / L, (b[1] - a[1]) / L
+
+    def project(self, q):
+        best = None
+        for k, (a, b) in enumerate(zip(self.p, self.p[1:])):
+            d, _, t = seg_near(q, a, b)
+            if best is None or d < best[0]:
+                best = (d, self.cum[k] + t * (self.cum[k + 1] - self.cum[k]))
+        # a ray: the foot may lie past an end
+        for k, s0 in ((0, 0.0), (len(self.p) - 2, self.L)):
+            a, b = self.p[k], self.p[k + 1]
+            ux, uy = (b[0] - a[0]), (b[1] - a[1])
+            L = math.hypot(ux, uy)
+            ux, uy = ux / L, uy / L
+            t = (q[0] - a[0]) * ux + (q[1] - a[1]) * uy
+            s = self.cum[k] + t
+            if (k == 0 and s < 0) or (k == len(self.p) - 2 and s > self.L):
+                d = abs(-(q[0] - a[0]) * uy + (q[1] - a[1]) * ux)
+                if d < best[0] - 1e-9:
+                    best = (d, s)
+        return best[1], best[0]
+
+    def between(self, s0, s1):
+        """The polyline from station s0 to s1 (s0 < s1), with the vertices between."""
+        pts = [self.at(s0)] + [self.p[k] for k in range(len(self.p)) if s0 < self.cum[k] < s1] + [self.at(s1)]
+        return pts
+
+
+# ---------------------------------------------------------------------------------------------
+# near
+
+
+def summary_tags(tags):
+    out = []
+    for k in SHOW_TAGS:
+        if k in tags and tags[k]:
+            v = tags[k]
+            out.append(f"{k}={v}" if k != "name" else f'"{v}"')
+    main = next((f"{k}={tags[k]}" for k in ("barrier", "natural", "waterway", "highway", "railway", "landuse", "building",
+                                             "man_made", "historic", "place", "amenity", "military") if k in tags), "")
+    return main, " ".join(out)
+
+
+def cmd_near(a):
+    c = Ctx(a)
+    if not c.osm:
+        die("near: give --osm EXTRACT.osm (tools/real-ground saves one: ~/.cache/rb-real-ground/NAME/NAME.osm)")
+    p = c.point(a.point)
+    if a.then:
+        b, dist = a.then
+        p = (p[0] + dist * math.sin(math.radians(b)), p[1] + dist * math.cos(math.radians(b)))
+    kinds = None
+    if a.kind:
+        kinds = {k.strip() for k in a.kind.split(",") if k.strip()}
+        bad = kinds - set(KINDS)
+        if bad:
+            die(f"--kind {', '.join(sorted(bad))}: one of {', '.join(KINDS)}")
+    rows = []
+    for f in c.osm.features(want_other=bool(kinds and "other" in kinds)):
+        if kinds and f.kind not in kinds:
+            continue
+        if f.is_area and inside(p, f.parts):
+            d, q = 0.0, p
+        else:
+            d, q, leg = 1e18, None, None
+            for part in f.parts:
+                ring = part + [part[0]] if f.is_area else part
+                if len(ring) == 1:
+                    dd = math.dist(p, ring[0])
+                    if dd < d:
+                        d, q = dd, ring[0]
+                for u, v in zip(ring, ring[1:]):
+                    dd, qq, _ = seg_near(p, u, v)
+                    if dd < d:
+                        d, q, leg = dd, qq, bearing_of(v[0] - u[0], v[1] - u[1])
+            f.leg = leg
+        if d <= a.radius:
+            rows.append((d, q, f))
+    rows.sort(key=lambda r: (r[0], r[2].oid))
+    where = f"[{p[0]:.0f}, {p[1]:.0f}]"
+    if c.frame:
+        la, lo = c.frame.geo(*p)
+        where += f" ({la:.5f}, {lo:.5f})"
+    if c.terrain:
+        where += f", ground {c.terrain.z(*p):.1f} m"
+    print(f"features within {a.radius:g} m of {a.point}{' then ' + str(a.then[1]) + ' m on ' + format(a.then[0], 'g') if a.then else ''} = {where}"
+          + (f"; kinds {', '.join(sorted(kinds))}" if kinds else "") + f": {len(rows)}")
+    if not rows:
+        return
+    print(f"{'dist':>6} {'brg':>7}  {'kind':<9} {'osm':<12} {'size':<16} {'axis':<16} {'ends / centre (map x, y)':<28} tags")
+    for d, q, f in rows[:a.limit]:
+        b = bearing_of(q[0] - p[0], q[1] - p[1]) if d > 0.5 else None
+        brg = f"{b:03.0f} {compass(b):<3}" if b is not None else "  on"
+        pts = [pt for part in f.parts for pt in part]
+        if f.kind == "point":
+            size, ax, ends = "", "", f"[{pts[0][0]:.0f}, {pts[0][1]:.0f}]"
+        elif f.is_area:
+            ar = sum(ring_area(r) for r in f.parts[:1]) - sum(ring_area(r) for r in f.parts[1:]) if f.oid[0] == "w" else sum(ring_area(r) for r in f.parts)
+            bb, lng, sht = axis(pts)
+            size = f"{ar / 1e4:.2f} ha" if ar >= 5000 else f"{ar:.0f} m2"
+            ax = f"{bb:03.0f}/{(bb + 180) % 360:03.0f} {lng:.0f}x{sht:.0f}"
+            cx, cy = sum(t[0] for t in pts) / len(pts), sum(t[1] for t in pts) / len(pts)
+            ends = f"centre [{cx:.0f}, {cy:.0f}]"
+        else:
+            line = f.parts[0]
+            L = length(line)
+            chord = math.dist(line[0], line[-1])
+            bb = bearing_of(line[-1][0] - line[0][0], line[-1][1] - line[0][1])
+            size = f"{L:.0f} m" + (f" {len(line) - 1} legs" if len(line) > 2 else "")
+            ax = f"{bb:03.0f}" + (" straight" if chord > 0.95 * L else f" bent, {getattr(f, 'leg', 0) or 0:03.0f} here")
+            ends = f"[{line[0][0]:.0f}, {line[0][1]:.0f}]->[{line[-1][0]:.0f}, {line[-1][1]:.0f}]"
+        main, tg = summary_tags(f.tags)
+        off = "" if c.on_map(*q) else " (off map)"
+        print(f"{d:6.0f} {brg:>7}  {f.kind:<9} {f.oid:<12} {size:<16} {ax:<16} {ends:<28} {main} {tg}{off}")
+        if a.vertices and f.kind != "point":
+            line = f.parts[0]
+            print("        vertices: " + " ".join(f"v{k}[{q[0]:.0f}, {q[1]:.0f}]" for k, q in enumerate(line))
+                  + ("" if f.oid[0] == "w" else " (outer ring)"))
+    if len(rows) > a.limit:
+        print(f"... {len(rows) - a.limit} more (--limit)")
+    print("dist, brg: from the point to the feature's nearest part (map bearing); axis: a line's first-to-last bearing, an area's long axis and extent."
+          " 'here': the bearing of the line's leg nearest the point. Use an id with `place line --way ID`. Data (c) OpenStreetMap contributors, ODbL 1.0.")
+
+
+# ---------------------------------------------------------------------------------------------
+# output
+
+
+def fmt(v):
+    r = round(v, 1)
+    return str(int(r)) if r == int(r) else f"{r:.1f}"
+
+
+def P(p):
+    return f"[{fmt(p[0])}, {fmt(p[1])}]"
+
+
+def facing_text(spec, pos, bearing):
+    """(TOML value, comment) for a facing: a map bearing, or toward a point."""
+    if isinstance(spec, tuple):
+        b = bearing_of(spec[0] - pos[0], spec[1] - pos[1])
+        return f"{{ toward = {P(spec)} }}", f"map bearing {b:03.0f}"
+    deg = (90.0 - bearing) % 360
+    if deg > 180:
+        deg -= 360
+    return fmt(deg), f"map bearing {bearing % 360:03.0f}"
+
+
+def sub(text, i, n, x, y, s):
+    return text.replace("{i}", str(i)).replace("{n}", str(n)).replace("{x}", fmt(x)).replace("{y}", fmt(y)).replace("{s}", fmt(s))
+
+
+TABLE = {"man": "force.man", "subunit-man": "force.subunit.man", "platform": "platform", "gun_pit": "map.gun_pit",
+         "mg_pit": "map.mg_pit", "foxhole": "map.foxhole"}
+
+
+def emit(a, c, places, head):
+    """places: [(x, y, facing_spec, bearing, station, note)]. Prints the TOML."""
+    print("# " + head)
+    if a.jitter:
+        print(f"# jitter: normal, sd {a.jitter:g} m per axis, random.Random({a.seed}) in position order (fixed in the file; not the run's jitter_m)")
+    print("# written by: python3 -I tools/place " + " ".join(sys.argv[1:]))
+    rng = random.Random(a.seed)
+    out = []
+    for k, (x, y, fs, b, s, note) in enumerate(places):
+        if a.jitter:
+            x, y = x + rng.gauss(0, a.jitter), y + rng.gauss(0, a.jitter)
+        out.append((x, y, fs, b, s, note))
+    n = len(out)
+    warn = [k + 1 for k, (x, y, *_) in enumerate(out) if not c.on_map(x, y)]
+    if a.as_ == "points":
+        for k, (x, y, fs, b, s, note) in enumerate(out):
+            name = sub(a.label or "p{i}", k + 1, n, x, y, s)
+            print(f"{name} = {P((x, y))}   # {note}")
+    elif a.as_ == "at":
+        print("at = [" + ", ".join(P((x, y)) for x, y, *_ in out) + "]")
+    elif a.as_ in ("trace", "wall"):
+        pass  # written by the caller (needs the line)
+    else:
+        tbl = TABLE[a.as_]
+        for k, (x, y, fs, b, s, note) in enumerate(out):
+            print(f"[[{tbl}]]")
+            if a.label:
+                print(f'label = "{sub(a.label, k + 1, n, x, y, s)}"')
+            z = f", ground {c.terrain.z(x, y):.1f} m" if c.terrain else ""
+            print(f"at = {P((x, y))}   # {note}{z}")
+            if not a.as_.endswith("pit") and a.as_ != "foxhole" and (fs is not None or b is not None):
+                v, cm = facing_text(fs, (x, y), b)
+                print(f"facing = {v}   # {cm}")
+            for kv in a.set or []:
+                print(sub(kv, k + 1, n, x, y, s))
+            print()
+    if warn:
+        print(f"# WARNING: position(s) {', '.join(map(str, warn))} off the map {c.size[0]:g} x {c.size[1]:g} m")
+
+
+def parse_facing(c, s):
+    """out | across | along | back | toward:POINT | a map bearing."""
+    if s in ("out", "across", "along", "back", "keep", "toward-anchor"):
+        return s
+    if s.startswith("toward:"):
+        return ("pt", c.point(s[7:], "--facing toward:"))
+    try:
+        return ("brg", float(s))
+    except ValueError:
+        die(f"--facing {s!r}: out, across, along, back, toward:POINT or a map bearing")
+
+
+# ---------------------------------------------------------------------------------------------
+# line
+
+
+def cmd_line(a):
+    c = Ctx(a)
+    tags = {}
+    if a.way:
+        if not c.osm:
+            die("--way needs --osm EXTRACT.osm (and the frame: --terrain or --scenario)")
+        pts, what, tags = c.osm.way_line(a.way)
+    elif a.nearest:
+        if not (c.osm and a.point):
+            die("--nearest KIND needs --point POINT and --osm")
+        p = c.point(a.point)
+        best = None
+        for f in c.osm.features():
+            if f.kind != a.nearest or f.is_area or f.kind == "point":
+                continue
+            for u, v in zip(f.parts[0], f.parts[0][1:]):
+                d = seg_near(p, u, v)[0]
+                if best is None or d < best[0]:
+                    best = (d, f)
+        if not best:
+            die(f"--nearest {a.nearest}: no line of that kind in the extract")
+        f = best[1]
+        pts, what, tags = f.parts[0], f"OSM {'way' if f.oid[0] == 'w' else 'relation'} {f.oid[1:]} ({f.kind}, {best[0]:.0f} m from {a.point})", f.tags
+    elif a.line:
+        pts = [c.point(s, "--line") for s in a.line]
+        what = "the line " + " ".join(P(q) for q in pts)
+    else:
+        die("line: --way ID, --nearest KIND --point P, or --line P0 P1 [..]")
+    line = Poly(pts)
+    # origin and direction
+    if a.from_ in ("start", None):
+        s0, sgn = 0.0, 1
+    elif a.from_ == "end":
+        s0, sgn = line.L, -1
+    else:
+        q = c.point(a.from_, "--from")
+        s0, off0 = line.project(q)
+        sgn = 1
+        if off0 > 25:
+            print(f"# note: --from {a.from_} is {off0:.0f} m off the line; its foot on the line is the origin")
+    if a.dir == "+":
+        sgn = 1
+    elif a.dir == "-":
+        sgn = -1
+    elif a.dir:
+        q = c.point(a.dir, "--dir")
+        sq, _ = line.project(q)
+        sgn = 1 if sq >= s0 else -1
+    n = a.count
+    if a.centre:
+        stations = [(k - (n - 1) / 2) * a.spacing for k in range(n)]
+    else:
+        stations = [a.start + k * a.spacing for k in range(n)]
+    # side
+    side_sign = 0
+    if a.offset:
+        if a.side in ("left", "right"):
+            side_sign = 1 if a.side == "left" else -1
+        elif a.side in ("north", "south", "east", "west"):
+            want = {"north": (0, 1), "south": (0, -1), "east": (1, 0), "west": (-1, 0)}[a.side]
+            side_sign = None  # per station
+        else:
+            want = c.point(a.side, "--side")
+            side_sign = None
+    places, flags = [], []
+    fac = parse_facing(c, a.facing) if a.facing else "across"
+    for k, st in enumerate(stations):
+        s = s0 + sgn * st
+        x, y = line.at(s)
+        tx, ty = line.tangent(s)
+        tx, ty = tx * sgn, ty * sgn
+        lx, ly = -ty, tx  # left of the direction of the stations
+        sd = side_sign
+        if a.offset and sd is None:
+            if a.side in ("north", "south", "east", "west"):
+                dot = lx * want[0] + ly * want[1]
+            else:
+                dot = lx * (want[0] - x) + ly * (want[1] - y)
+            sd = 1 if dot >= 0 else -1
+        ox, oy = (lx * sd, ly * sd) if a.offset else (lx, ly)
+        px, py = x + ox * a.offset, y + oy * a.offset
+        dirb = bearing_of(tx, ty)
+        if fac == "out":
+            fs, b = None, bearing_of(ox, oy)
+        elif fac == "across":
+            fs, b = None, bearing_of(-ox, -oy)
+        elif fac == "along":
+            fs, b = None, dirb
+        elif fac == "back":
+            fs, b = None, (dirb + 180) % 360
+        elif fac[0] == "pt":
+            fs, b = fac[1], None
+        else:
+            fs, b = None, fac[1]
+        past = s < -1e-6 or s > line.L + 1e-6
+        if past:
+            flags.append(k + 1)
+        side_txt = f", {a.offset:g} m to the {'left' if sd == 1 else 'right'} ({compass(bearing_of(ox, oy))})" if a.offset else ""
+        note = f"{st:g} m along{side_txt}" + (" (past the end)" if past else "")
+        places.append((px, py, fs, b, s, note))
+    head = (f"{n} along {what}: {line.L:.0f} m, {len(line.p) - 1} legs; from {a.from_ or 'start'} (station {s0:.1f}), "
+            f"{'with' if sgn > 0 else 'against'} its drawing direction; " + (f"centred, {a.spacing:g} m apart" if a.centre else f"from {a.start:g} m every {a.spacing:g} m"))
+    if tags:
+        main, tg = summary_tags(tags)
+        head += f" [{main} {tg}]".rstrip()
+    if a.as_ in ("trace", "wall"):
+        lo, hi = min(p[4] for p in places), max(p[4] for p in places)
+        base = Poly(line.between(lo, hi) if lo < hi else [line.at(lo), line.at(hi)])
+        if a.offset:
+            # every vertex of the base moved to the side of the first station (base runs with the line's drawing direction)
+            q0 = line.at(places[0][4])
+            dx, dy = places[0][0] - q0[0], places[0][1] - q0[1]
+            tx, ty = line.tangent(places[0][4])
+            sign = 1 if -ty * dx + tx * dy >= 0 else -1
+            pts2 = offset_poly(base.p, sign * a.offset)
+        else:
+            pts2 = base.p
+        print("# " + head)
+        print("# written by: python3 -I tools/place " + " ".join(sys.argv[1:]))
+        if a.as_ == "trace":
+            print("[[map.trench]]")
+            print(f'label = "{a.label or "trench"}"')
+            print(f"trace = [{', '.join(P(q) for q in pts2)}]   # {length(pts2):.0f} m")
+            for kv in a.set or []:
+                print(kv)
+        else:
+            for q0, q1 in zip(pts2, pts2[1:]):
+                print("[[map.wall]]")
+                print(f'label = "{a.label or "wall"}"')
+                print(f"from = {P(q0)}\nto = {P(q1)}")
+                for kv in a.set or []:
+                    print(kv)
+                print()
+        return
+    if flags:
+        head += f"; position(s) {', '.join(map(str, flags))} past an end (the last leg continued straight)"
+    emit(a, c, places, head)
+
+
+def offset_poly(pts, off):
+    """The polyline moved `off` m to its left (negative: right), mitred at the vertices."""
+    norms = []
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        L = math.hypot(xb - xa, yb - ya) or 1.0
+        norms.append((-(yb - ya) / L, (xb - xa) / L))
+    out = []
+    for k, (x, y) in enumerate(pts):
+        n0, n1 = norms[max(0, k - 1)], norms[min(len(norms) - 1, k)]
+        mx, my = n0[0] + n1[0], n0[1] + n1[1]
+        ml = math.hypot(mx, my)
+        if ml < 1e-6:
+            mx, my, sc = n1[0], n1[1], 1.0
+        else:
+            mx, my = mx / ml, my / ml
+            sc = min(3.0, 1.0 / max(1e-6, mx * n1[0] + my * n1[1]))
+        out.append((x + mx * off * sc, y + my * off * sc))
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
+# block
+
+
+def cmd_block(a):
+    c = Ctx(a)
+    p = c.point(a.at)
+    fac = parse_facing(c, a.facing)
+    if fac in ("out", "across", "along", "back", "keep", "toward-anchor"):
+        die("block: --facing toward:POINT or a map bearing")
+    front = bearing_of(fac[1][0] - p[0], fac[1][1] - p[1]) if fac[0] == "pt" else fac[1]
+    fx, fy = math.sin(math.radians(front)), math.cos(math.radians(front))
+    rx, ry = fy, -fx  # right of the front
+    n, d = a.count, a.interval
+    gap = a.row_gap or d
+    off = []  # (right, forward)
+    if a.form == "line":
+        off = [((k - (n - 1) / 2) * d, 0.0) for k in range(n)]
+    elif a.form == "column":
+        off = [(0.0, -k * gap) for k in range(n)]
+    elif a.form in ("wedge", "vee"):
+        sgn = -1 if a.form == "wedge" else 1
+        off = [(0.0, 0.0)]
+        for k in range(1, n):
+            r = (k + 1) // 2
+            off.append(((1 if k % 2 else -1) * r * d, sgn * r * gap))
+    elif a.form in ("echelon-left", "echelon-right"):
+        s = 1 if a.form == "echelon-right" else -1
+        off = [(s * k * d, -k * gap) for k in range(n)]
+    elif a.form == "grid":
+        cols = a.cols or math.ceil(math.sqrt(n))
+        rows = math.ceil(n / cols)
+        off = [((k % cols - (cols - 1) / 2) * d, -(k // cols - (rows - 1) / 2) * gap) for k in range(n)]
+    places = []
+    for k, (r, f) in enumerate(off):
+        x, y = p[0] + rx * r + fx * f, p[1] + ry * r + fy * f
+        fs = fac[1] if fac[0] == "pt" else None
+        places.append((x, y, fs, front, k, f"{a.form} {k + 1}: {r:+.0f} m right, {f:+.0f} m ahead"))
+    emit(a, c, places, f"{n} in {a.form} about {a.at} = {P(p)}, front on map bearing {front:03.0f}, {d:g} m interval" + (f", {gap:g} m between rows" if a.form != "line" else ""))
+
+
+# ---------------------------------------------------------------------------------------------
+# offset
+
+
+def toml_value(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return fmt(v) if isinstance(v, float) else str(v)
+    if isinstance(v, str):
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    if isinstance(v, list):
+        return "[" + ", ".join(toml_value(x) for x in v) + "]"
+    if isinstance(v, dict):
+        return "{ " + ", ".join(f"{k} = {toml_value(x)}" for k, x in v.items()) + " }"
+    return str(v)
+
+
+def dig(entry, key):
+    cur = entry
+    for part in key.split("."):
+        if isinstance(cur, list):
+            try:
+                cur = cur[int(part)]
+            except (ValueError, IndexError):
+                return None
+        elif isinstance(cur, dict):
+            cur = cur.get(part)
+        else:
+            return None
+    return cur
+
+
+def cmd_offset(a):
+    c = Ctx(a)
+    entries = []  # (anchor (x, y), entry dict or None, table, own facing bearing or None)
+    table = None
+    if a.anchors:
+        entries = [(c.point(s, "--anchors"), None, None) for s in a.anchors]
+    elif c.scen and a.select:
+        kind, _, conds = a.select.partition(":")
+        table = {"platform": "platform", "force": "force", "point": "points"}.get(kind)
+        if not table:
+            die("--select platform|force|point[:key=glob,...]")
+        pairs = [cc.split("=", 1) for cc in conds.split(",") if cc] if conds else []
+        if table == "points":
+            items = [{"label": k, "at": v} for k, v in c.points.items()]
+        else:
+            items = c.scen.get(table, [])
+        for e in items:
+            if all(fnmatch.fnmatchcase(str(e.get(k, "")), v) for k, v in pairs):
+                anc = next((v for v in (dig(e, k) for k in a.anchor_key.split("|")) if v is not None), None)
+                if isinstance(anc, str):
+                    anc = c.points.get(anc)
+                if not (isinstance(anc, list) and len(anc) == 2):
+                    die(f"{e.get('label', '?')}: no point at {a.anchor_key}")
+                entries.append(((float(anc[0]), float(anc[1])), e, None))
+        if not entries:
+            die(f"--select {a.select}: nothing matches")
+    else:
+        die("offset: --anchors P .. or --scenario S --select KIND:key=glob")
+
+    def own_bearing(e, anc):
+        f = e.get("facing") if e else None
+        at = e.get("at") if e else None
+        at = c.points.get(at) if isinstance(at, str) else at
+        if isinstance(f, dict) and "toward" in f:
+            t = f["toward"]
+            t = c.points.get(t) if isinstance(t, str) else t
+            return bearing_of(t[0] - at[0], t[1] - at[1])
+        if isinstance(f, (int, float)):
+            return (90 - f) % 360
+        if isinstance(f, str):
+            return {"north": 0, "east": 90, "south": 180, "west": 270}.get(f)
+        if isinstance(f, dict) and "rad" in f:
+            return (90 - math.degrees(f["rad"])) % 360
+        return None
+
+    m = re.fullmatch(r"(" + NUM + r")(?:\.\.(" + NUM + r"))?", a.distance)
+    if not m:
+        die("--distance D or LO..HI")
+    lo = float(m.group(1))
+    hi = float(m.group(2)) if m.group(2) else lo
+    n = len(entries)
+    seen = {}
+    fac = parse_facing(c, a.facing) if a.facing else "keep"
+    places = []
+    for k, (anc, e, _) in enumerate(entries):
+        dist = lo + (hi - lo) * (k + 0.5) / n if hi != lo else lo
+        if a.back or a.ahead:
+            ob = own_bearing(e, anc)
+            if ob is None:
+                die(f"{(e or {}).get('label', 'anchor')}: no facing to go back or ahead from")
+            b = (ob + 180) % 360 if a.back else ob
+        elif a.toward:
+            t = c.point(a.toward, "--toward")
+            b = bearing_of(t[0] - anc[0], t[1] - anc[1])
+        else:
+            b = a.bearing
+        ux, uy = math.sin(math.radians(b)), math.cos(math.radians(b))
+        lat = 0.0
+        if a.abreast:
+            j = seen.get(anc, 0)
+            seen[anc] = j + 1
+            lat = ((j + 1) // 2) * a.abreast * (1 if j % 2 else -1) if j else 0.0
+        x, y = anc[0] + ux * dist + uy * lat, anc[1] + uy * dist - ux * lat
+        places.append((x, y, e, anc, b, dist, lat))
+    print(f"# {n} placed {lo:g}{'..' + format(hi, 'g') if hi != lo else ''} m from their anchors ({a.anchor_key if a.select else 'given'})"
+          + (" against their own facing" if a.back else " along their own facing" if a.ahead else f" toward {a.toward}" if a.toward else f" on map bearing {a.bearing:03.0f}")
+          + (f", {a.abreast:g} m apart across where they share an anchor" if a.abreast else ""))
+    if a.jitter:
+        print(f"# jitter: normal, sd {a.jitter:g} m per axis, random.Random({a.seed}) in position order (fixed in the file)")
+    print("# written by: python3 -I tools/place " + " ".join(sys.argv[1:]))
+    rng = random.Random(a.seed)
+    for k, (x, y, e, anc, b, dist, lat) in enumerate(places):
+        if a.jitter:
+            x, y = x + rng.gauss(0, a.jitter), y + rng.gauss(0, a.jitter)
+        note = f"{dist:.0f} m on {b:03.0f} from {P(anc)}" + (f", {lat:+.0f} m across" if lat else "")
+        if fac == "keep":
+            fv = toml_value(e["facing"]) if e and "facing" in e else None
+        elif fac == "toward-anchor":
+            fv = f"{{ toward = {P(anc)} }}"
+        elif fac == "back" or fac == "along" or fac in ("out", "across"):
+            die("offset: --facing keep, toward-anchor, toward:POINT or a map bearing")
+        elif fac[0] == "pt":
+            fv = f"{{ toward = {P(fac[1])} }}"
+        else:
+            fv = fmt(((90 - fac[1]) % 360 + 180) % 360 - 180)
+        if e is None or table == "points":
+            tbl = TABLE.get(a.as_, None) if a.as_ not in ("points", "at") else None
+            if a.as_ == "points" or table == "points":
+                name = (e or {}).get("label") if table == "points" else None
+                print(f"{sub(a.label or name or 'p{i}', k + 1, n, x, y, dist)} = {P((x, y))}   # {note}")
+                continue
+            print(f"[[{tbl or 'platform'}]]")
+            if a.label:
+                print(f'label = "{sub(a.label, k + 1, n, x, y, dist)}"')
+            print(f"at = {P((x, y))}   # {note}")
+            if fv:
+                print(f"facing = {fv}")
+            for kv in a.set or []:
+                print(sub(kv, k + 1, n, x, y, dist).replace("{ax}", fmt(anc[0])).replace("{ay}", fmt(anc[1])))
+            print()
+            continue
+        sets = {}
+        for kv in a.set or []:
+            kk, _, vv = kv.partition("=")
+            sets[kk.strip()] = sub(vv.strip(), k + 1, n, x, y, dist).replace("{ax}", fmt(anc[0])).replace("{ay}", fmt(anc[1]))
+        print(f"[[{table}]]")
+        subtables = []
+        for kk, vv in e.items():
+            if kk in sets:
+                continue
+            if kk == "at":
+                print(f"at = {P((x, y))}   # {note}")
+            elif kk == "facing" and fv is not None:
+                print(f"facing = {fv}")
+            elif isinstance(vv, list) and vv and all(isinstance(t, dict) for t in vv):
+                subtables.append((kk, vv))
+            else:
+                print(f"{kk} = {toml_value(vv)}")
+        if "facing" not in e and fv is not None:
+            print(f"facing = {fv}")
+        for kk, vv in sets.items():
+            print(f"{kk} = {vv}")
+        print()
+        for kk, vv in subtables:
+            for t in vv:
+                print(f"[[{table}.{kk}]]")
+                for k2, v2 in t.items():
+                    print(f"{k2} = {toml_value(v2)}")
+                print()
+
+
+# ---------------------------------------------------------------------------------------------
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="place", description=__doc__.split("\n")[0], epilog=__doc__.split("\n", 2)[2],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--osm", action="append", help="saved OSM XML extract (osm-crop --save, real-ground's NAME.osm); repeatable")
+    common.add_argument("--terrain", help="elevation TOML cut by dem-crop: the frame (and ground heights)")
+    common.add_argument("--scenario", help="a scenario file: its [points], map size and height_file")
+    out = argparse.ArgumentParser(add_help=False)
+    out.add_argument("--as", dest="as_", default="points", choices=("points", "man", "subunit-man", "platform", "gun_pit", "mg_pit", "foxhole", "at", "trace", "wall"))
+    out.add_argument("--label", help="label (or [points] name) template: {i} {n} {x} {y} {s}")
+    out.add_argument("--set", action="append", help="KEY = VALUE line added to each block (verbatim TOML; {i} etc. replaced); repeatable")
+    out.add_argument("--jitter", type=float, default=0.0, help="sd of a fixed random offset per position, m")
+    out.add_argument("--seed", type=int, default=1, help="the jitter's seed (stated in the output)")
+
+    p = sp.add_parser("near", parents=[common], help="OSM features near a point")
+    p.add_argument("point")
+    p.add_argument("--radius", type=float, default=300.0)
+    p.add_argument("--kind", help="comma-separated: " + ", ".join(KINDS))
+    p.add_argument("--then", type=lambda s: tuple(float(v) for v in s.split(",")), help="BEARING,DIST: move the point first")
+    p.add_argument("--limit", type=int, default=40)
+    p.add_argument("--vertices", action="store_true", help="list each line's vertices (v0, v1 ..: a POINT as wID:vN)")
+
+    p = sp.add_parser("line", parents=[common, out], help="positions along a way or line")
+    p.add_argument("--way", help="OSM way id(s), joined at shared nodes: 856066314 or w1,w2")
+    p.add_argument("--nearest", choices=[k for k in KINDS if k not in ("point",)], help="the nearest way of this kind to --point")
+    p.add_argument("--point", help="with --nearest")
+    p.add_argument("--line", nargs="+", metavar="P", help="a polyline of points (map X,Y, @LAT,LON or [points] names)")
+    p.add_argument("--from", dest="from_", help="start | end | POINT (its foot on the line): station 0")
+    p.add_argument("--dir", help="+ (drawing direction), - (against it) or POINT (toward it)")
+    p.add_argument("--start", type=float, default=0.0, help="first station, m from --from along --dir (may be negative)")
+    p.add_argument("--spacing", type=float, default=10.0)
+    p.add_argument("--count", type=int, default=1)
+    p.add_argument("--centre", action="store_true", help="stations centred on --from")
+    p.add_argument("--offset", type=float, default=0.0, help="m to --side of the line")
+    p.add_argument("--side", default="left", help="left | right (of --dir) | north | south | east | west | POINT (the side facing it)")
+    p.add_argument("--facing", help="out | across (default) | along | back | toward:POINT | a map bearing")
+
+    p = sp.add_parser("block", parents=[common, out], help="a formation about a point")
+    p.add_argument("--at", required=True)
+    p.add_argument("--facing", required=True, help="toward:POINT or a map bearing")
+    p.add_argument("--count", type=int, required=True)
+    p.add_argument("--form", default="line", choices=("line", "column", "wedge", "vee", "echelon-left", "echelon-right", "grid"))
+    p.add_argument("--interval", type=float, default=50.0)
+    p.add_argument("--row-gap", type=float)
+    p.add_argument("--cols", type=int)
+
+    p = sp.add_parser("offset", parents=[common, out], help="anchors moved a distance on a bearing")
+    p.add_argument("--anchors", nargs="+", metavar="P")
+    p.add_argument("--select", help="KIND:key=glob,.. (KIND platform | force | point)")
+    p.add_argument("--anchor-key", default="at", help="at | order.pos | order.obj | orders.-1.obj; alternatives with | (the first present)")
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--back", action="store_true", help="against each entry's own facing")
+    g.add_argument("--ahead", action="store_true", help="along each entry's own facing")
+    g.add_argument("--bearing", type=float, help="a map bearing")
+    g.add_argument("--toward", help="toward a POINT")
+    p.add_argument("--distance", required=True, help="D or LO..HI (spread evenly in file order)")
+    p.add_argument("--abreast", type=float, help="m apart across, for entries sharing an anchor")
+    p.add_argument("--facing", help="keep (default) | toward-anchor | toward:POINT | a map bearing")
+    a = ap.parse_args()
+    {"near": cmd_near, "line": cmd_line, "block": cmd_block, "offset": cmd_offset}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
