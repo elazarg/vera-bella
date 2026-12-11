@@ -20,20 +20,22 @@ Audited at `6ec2661` (doctrine tables resolved through their `parent` chain and 
 key; pack `[params]`; scenario files; platform `gunnery`; the T-graded tunables of rb-senses).
 Not audited: the `classical` pack (E1, not committed at the audit; E1 appends its rows), the
 Rust-built scenarios of the 1944 pack (hedgerow, bocage, meeting, counterattack, relay, relay2,
-approach, march), weapon and platform tables beyond gunnery (equipment data).
+approach, march), weapon and platform tables beyond gunnery (equipment data). (R1, 2026-12-11:
+all of those scenarios but four mixed-field drills are now data files, their knobs in S13-S16;
+no code is keyed on a scenario's name.)
 
 ## 1. Counts and the ten most likely overfits
 
 | State | Rows |
 |---|---:|
-| general | 43 |
+| general | 47 |
 | sourced | 38 |
-| queued | 42 |
-| suspect | 29 |
-| **total** | **152** |
+| queued | 43 |
+| suspect | 30 |
+| **total** | **158** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 71 of 152.)
+Queued and suspect together: 73 of 158.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -211,6 +213,10 @@ Kommerscheidt and Omaha seed 1 (commit 6aceb86), not measured with the rules on.
 | S10 | `rb-senses RALLY_GLIMPSE_DB` 52, comms calibration | one value | T | "tuned so the comms calibration firefight leaves ~18 m of shouting range" | comms calibration test | everywhere | general |
 | S11 | wound tables, killed/hit bands (rb-effects) | one table | B / C | Beebe & DeBakey 1952, Reister | sources | everywhere | sourced |
 | S12 | 1916 `map.wire[].pass_speed_mps`, `gaps` (raid-1916) | — | D | scenario | raid-1916 | that scenario | sourced (scenario fact) |
+| S13 | `map.walls_block = true` in the scenarios moved from Rust (R1, 2026-12-11): `counterattack` and `meeting` (one Rust ground, so `meeting` had it silently), and (block) not in S5's list: `hedgerow`, `hedgerow-company`, `brecourt`, `lanzerath`, `drill-mg-sustained`, `kommerscheidt`, `singling`, `singling-lite`, `valley-of-tears`, `hougoumont-1815`, `ridge-outcrop` (grep at 2026-12-11) | true there; false in `approach`, `march`, the drills and CQB beds | — | "men route to gaps or climb (docs/09 WP 3.2)" | per scenario (WP 3.2 calibration, commit b2c6ed5) | per-scenario switch | queued (as S5: a rule switched per scenario) |
+| S14 | the CQB beds' fixed troop quality (`quality = "trained"` on every force of the nine `cqb-*` files; in Rust `exercises::Q`) | trained preset whatever `--quality` | — | "so that a difference between the sides comes from the situation, not the men" (exercises.rs) | design of the test beds (docs/03 §6) | cqb-* only | general (a test-bed convention, not a fit; listed because it overrides the run's flag) |
+| S15 | the CQB beds' `alert_toward` (fire heard 5 s before the start: `under_fire_at = -5`, threat bearing) on every man | — | — | exercises.rs module doc | design of the test beds | where written | general (situation; the -5 s is a code constant of `scenario_data`) |
+| S16 | drills built by code still (`drills::lone_squad`, `drills::field_mixed`): the squad drills ignore `--no-whistles` and the variant flags (`no_bar`, `no_mg`) that every file scenario honours | — | — | none | drill-squad-*-mixed, drill-attack-* | those four drills | suspect (a difference by construction, not by source; goes when they become files) |
 | J1 | `1943-pacific` `jungle-patrol-*` `map.vegetation` primary rainforest: extinction 0.26 /m (2 % transmittance at 15 m), height 30 m; the track 0.13 /m, 3 m wide, winding | one value (scenario) | D | sight 5-20 m in primary jungle by day (brief; Bergerud); [Miller] "most targets lay less than fifty yards"; derived ln(50)/15 | sources, before the first run (docs/32 §3) | those scenarios | sourced (scenario fact) |
 | J2 | `jungle-patrol-night` `light = 0.003` (a standing man seen to ~4 m): the light under a closed canopy on a moonless night; `jungle-patrol-dusk` day to 0.003 in 900 s (log-linear) | — | D | "by touch and sound, an arm's length to a few metres" (FM 21-75, 1944; Bergerud); stands in for the missing canopy-light mechanism (docs/32 §6.2) | sources, before the first run | that scenario | queued (replace by canopy light per cell when built) |
 | J3 | `jungle-patrol-*` `ambient_db` 45 by day, 50 at dusk, 55 at night | — | D | rainforest insects and frogs, estimate; [Miller] men firing at night noises | sources | those scenarios | sourced (scenario fact, weak) |
@@ -331,6 +337,67 @@ has more than one gun or a hull gun beside a turret (none in 1944, 1973 or 1991)
 | V7 | `[doctrine.british.tank]` `with_infantry` 0 (the tank keeps its own timetable: no waiting for or leading infantry, no targets taken from them); `coop_range_m`, `urged_s`, `hold_s`, `indicated_s` now keys (500, 45, 45, 45) | 1916: 0 · all others 1 and the 1944 figures | C (practice) / T (the times) | [Landships] after Pidgeon (1995); SS 164 (1917) for the first drill | flers-d1-1916 | 1916 British | sourced (replaces part of MK7) |
 | V8 | `[doctrine.british.tank]` `line_of_fire_m` 6 | 1916 = 1944 = 1973 | D | FM 17-12 (1943) margin; the rule of any gunner | A2's scratch test (British fratricide hits 26 -> 0); docs/33 §8.3 | 1916 British | general |
 | V9 | `doctrine_table!` `optional { }` block: a key left out of a pack's table takes the code's default; every TankDoctrine key optional | no number | — | docs/28 §8 (a) (pack defaults) | 1916 British table (two keys) | TankDoctrine only (anti_tank, coop, gun_drill still require every key) | general |
+
+### 8d. General defaults (D2, docs/06 §3.11)
+
+A key in `crates/data/src/defaults.rs` `KEYS` is filled in by the loader into every table at its
+path that does not state it; `rb check-pack --origins` shows it from `default`. Each is a claim
+about every pack that does not say otherwise.
+
+| ID | Where | Values | Grade | Source (as given) | Built / fitted on | On / off | State |
+|---|---|---|---|---|---|---|---|
+| F1 | `[defaults.frag]` `throw_s` 1.5 s, `land_db` 70 dB SPL @1m (rb-data `defaults.rs`) | one value; 1916, 1944, 1973 stated the same (1916 "as the 1944 pack"); 1943-pacific and 1991 by their bases | D | "time to take, arm and throw a hand grenade, estimate"; "impact of a 0.5-0.8 kg grenade or canister on hard ground, estimate" | none (estimates; land_db for hearing a grenade land, rb-senses) | every pack with a `[defaults.frag]` table | general (an exact refactor: the packs' dumps and fingerprints unchanged) |
+| F2 | `[defaults.smoke]` `throw_s` 1.5 s, `fuse_s` 0 s, `burst_db` 0, `danger_radius_m` 0 m, `land_db` 70 dB | one value; 1916, 1944, 1973 stated the same | D | "no burst: a smoke grenade has no bursting charge"; "the smoke source starts where the grenade lands (no fuse delay modelled)"; throw and landing as F1 | none (definitions and estimates) | every pack with a `[defaults.smoke]` table | general (as F1) |
+
+### 8e. pack-lint findings (D2, 2026-12-11; `tools/pack-lint`, docs/06 §3.12)
+
+At HEAD with F1-F2, eight packs. No value was changed: each line is for the owner of the
+table to settle (a source for the difference, or one value).
+
+- **(a) the same entry, two numbers, in packs not on one another: 194 pairs** (167 more stated
+  alike: copies). By kind: `[defaults.weapon]` fields 133 (80 differ only in grade: the same
+  field, e.g. `bullet_kg`, graded A in one pack and B or D in another; 23 in grade and value),
+  physique 23 (populations: sourced), loads 22, roles 6, doctrines 4, grenade defaults 4,
+  one tool, one weapon. The ones without a source for the difference:
+  - `weapon M1919A4`, 1944 against 1973: 1944 has `barrel_hot_rounds` 250 and `barrel_cool_s`
+    400 (D), 1973 none (its barrel never heats); 1973 has `calibre_mm` 7.62, 1944 none.
+  - `[defaults.smoke] max_range_standing_m`: 1916 25 m, 1944 and 1973 30 m, all D "estimate".
+  - `load.role MgAssistant` / `MgAmmo` `crew_ammo_share`: 1916 0.35 (MG 08, "estimate"), 1944
+    and 1973 0.4 (MG 42 crew); `AsstAutoRifleman` / `AmmoBearer` `kg` 6 (Lewis pans) against 4
+    (BAR magazines): sourced each, keep.
+  - `load equipment_kg`: 9 (1863 light marching order; 1916 raiders), 12 (classical), 15 (1944,
+    1973), 19 (napoleonic), all D with a description of the kit: sourced as descriptions, keep.
+  - `role SquadLeader rank`: 7 in 1916, 1944, 1973; 6 in napoleonic and classical (no source;
+    who succeeds whom).
+  - `doctrine german`, 1916 against 1944: 19 keys (open ranges 100 against 200 m for rifles, 300
+    against 400 m for the LMG; bursts; fire intervals; the whistle signals; frontage 50 against
+    70 m; leader behind against ahead): the 1916 values' sources are listed by (c) partly as
+    "as the 1944 pack".
+  - `doctrine us`, 1944 against 1991: 1991's own keys only (tank ranges, assault_bound_s 900,
+    face_armour_rad 0.6 ...): sourced (rows Y6, Y7).
+- **(b) dead restatements: 9**, all in 1863 over napoleonic `[defaults.weapon]` (`cyclic_rpm`,
+  `min_interval_s`, `report_db`, `tracer_ratio`, `rounds_per_stoppage`, `smoke_kg`, three
+  `bayonet_*`): the same value, unit and grade, 7 with their own source text. They can go
+  (an exact refactor) unless the 1863 source is a statement of its own.
+- **(c) carried fits: 262** (1973 102, 1863 86, 1916 31, classical 17, 1944 14, 1991 7,
+  napoleonic 4, 1943-pacific 1). By phrase: 1973 "carried over" 98 (its doctrines from 1944 US:
+  §3.10's recipe makes them 1944's own); 1863 "as the napoleonic ..." 80 (the cavalry doctrine,
+  horses, sabre, bayonet); 1916 "as the 1944 pack" 27; classical "as the napoleonic pack" 14;
+  and the fits proper:
+  - 1944 `gunnery` of every gun platform (12): "range error fitted on drill-tank-gunnery", and
+    1916 Mark I `gunnery` "the 1944 tanks' table ... carried to 1916 unchanged" (row MK1); B2's
+    sources (docs/42) replace it with a law per rangefinder type.
+  - `params ROUT_ON` 0.9: napoleonic "tuned to the Maida bands", classical "the napoleonic
+    pack's value ... carried unchanged" (a fit to one battle carried to another era).
+  - 1863 `params FALLBACK_ON` 0.9 "tuned on little-round-top-1863 (fitting seeds); 1944 value
+    0.8" (row S1's neighbour: a fit on the battle that judges it).
+  - 1863 `horse.union_troop.recovery_k` 15 "as the napoleonic horses (tuned there to ~3 min)".
+  - napoleonic `weapon Baker rifle.dispersion_mrad` 2.5 "fitted to Scharnhorst's rifle panel"
+    (a fit to a trial, not a battle: acceptable, T).
+- **(d) weak numbers, each pack's own: 1,454** (1944 391, 1863 293, 1973 277, napoleonic 265,
+  1916 112, classical 79, 1991 25, 1943-pacific 12), most of them doctrine keys (118, 232, 193,
+  199, 35, 43, 15); then 1944's munitions (101) and weapons (47); and the 7 general defaults
+  (F1-F2), all D.
 
 ## 9. Baseline (6ec2661, `docs/panel/baseline-6ec2661.json`)
 

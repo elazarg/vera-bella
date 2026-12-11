@@ -763,6 +763,112 @@ default of each key (design (a), docs/28 §8), not inheritance. Until then a key
 adds goes into the root packs (1944, 1916, napoleonic and whatever stands alone) and the packs on
 them follow.
 
+### 3.11 General defaults: a key no pack need state (as built, 2026-12-11, D2)
+
+The other half of §3.10 (design (a) of docs/28 §8, built in the loader instead of in each
+reader). A reader of a pack table (`read::param` in the catalogue, the doctrine tables, the
+platforms, the physique) requires every key it reads, so a key added to a table had to be
+written into every pack that has the table, as the six tank keys were mid-build of 1991, and
+the close-order and Napoleonic packs restate the open-order keys as 0 "not used".
+
+**The mechanism.** `crates/data/src/defaults.rs`, `KEYS`: one line per key, the table's path,
+the key, and the record a pack would write (value as written, unit, grade, source). The loader
+(`Pack::from_files_in`) fills each one, after inheritance and doctrine resolution and before any
+reader sees the pack, into every table at that path that does not state the key:
+
+- a pack (or its base) that states the key keeps its own value: nothing changes for it;
+- a pack that leaves it out loads with the default; `rb check-pack DIR --origins` lists it with
+  `default` as the pack that states it (`defaults.smoke  burst_db  default  taken  1 numbers`),
+  and `--dump` shows the default's value, unit, grade and source like any other line;
+- a key not in `KEYS` stays required, as before;
+- a default fills only a table that exists: it never creates one (a pack with no
+  `[defaults.smoke]` fields no smoke grenade);
+- paths: `defaults.smoke`; `doctrine.*.tank` (the tank table of every doctrine that has one,
+  as resolved through its `parent`); `platform` (each entry of the `[[platform]]` list).
+
+A general default is a claim about every pack that does not say otherwise, so its source says why
+it holds in general, and it is a ledger row (docs/28 §8, rows F1-F2). The pack hash is still
+the hash of the files: a default that changes changes no pack hash, but every result: prove it as
+any change of the code.
+
+**Applied (an exact refactor).** Seven keys of the grenade tables, restated with the same value,
+unit and grade in the three packs that field grenades (1916, 1944, 1973; 1943-pacific and 1991
+take them from their bases): `[defaults.frag]` `throw_s` 1.5 s and `land_db` 70 dB;
+`[defaults.smoke]` `throw_s` 1.5 s, `fuse_s` 0 s, `burst_db` 0 dB, `danger_radius_m` 0 m,
+`land_db` 70 dB (all D). 21 lines go. Proof: `rb check-pack --dump` of every built-in pack before
+and after, sorted: identical but for the `source` text of those 21 records (now the general
+default's, which says which packs stated it) and their place in the table (a default is
+appended at the end; the readers read by key); `rb fingerprint` (see docs/27 §7, D2).
+
+**Waiting, as recipes** (the tables are being edited today; each recipe is: add the lines to
+`KEYS`, delete the restatements equal in value, unit and grade, prove with the sorted dump and
+`rb fingerprint`):
+
+- **Tank doctrine** (`doctrine.*.tank`, A3 and P2 in `tank.rs` and the platforms). P2's
+  `optional { }` block of `doctrine_table!` (ledger row V9) gives a key left out the code's
+  value, without grade or source: put each such value in `KEYS` instead (with its grade and
+  source; the 1944 figures are the macro's defaults), and the block goes. Then the keys of a
+  rule that is off unless a pack turns it on, each restated in every doctrine with a tank
+  table: `shift_rounds` 0, `deploy_m` 0, `assault_bound_s` 0, `shelled_back_m` 0,
+  `face_armour_rad` 0, `shelled_dead_ground` 0, `unseen_advance_mps` 0 (a default of 0 is "the
+  rule is off"); and the keys "not read while ... is 0" with one value in every pack:
+  `shift_m` 50, `shift_back_m` 100, `shift_close_m` 500 m (docs/24 §9), `column_interval_m` 50 m
+  (Syria states 35: it keeps it). 1944 restates 10 such keys per doctrine (us, german), 1973 and
+  1991 two to four. Check the grades first: 1944's are T, 1973's D (the copy was regraded); only
+  equal grades go.
+- **Infantry doctrine top-level keys** (I3): the close-order packs (napoleonic, 1863,
+  classical) restate the open-order keys (`fire_interval_s`, `open_range_m`, `max_range_m`,
+  `support_standoff_m`, ...) as 0 "not used". A default of 0 for those keys would serve only
+  packs without firearms: better, as docs/28 §8 says, a rule in `DoctrineParams` that the
+  open-order keys are not required when `close_order` is present (a reader change, I3's file).
+- **Close order** (`doctrine.*.close_order`, N1): the "not used" keys of the Napoleonic, 1863
+  and classical tables (4, 2 and 4 per doctrine).
+- **Platforms** (`platform`, P2): `crates/data/src/platform.rs` already gives some keys a
+  default in code without a grade or source (`opt(.., dflt)`); move each into `KEYS` with
+  its grade and source, then the reader's `dflt` goes.
+
+### 3.12 `tools/pack-lint`: the same thing stated twice (as built, 2026-12-11, D2)
+
+`python3 -I tools/pack-lint [--eras DIR] [--rb PATH] [--json] [--top N] [--pack ID,...]` reads
+every pack resolved, as the loader sees it (`rb check-pack DIR --dump` and `--origins`, `rb
+doctrine-diff DIR --tsv` for which pack states each doctrine key), changes nothing, and lists:
+
+- **(a) twins**: an entry of the same kind and name stated by two packs neither of which stands
+  on the other, with the numbers that differ side by side (keys only one of them has are not a
+  difference, but for equipment, where they are: the M1919A4 with and without its barrel). The
+  same rifle or tank with two numbers is a calibration fault or an undocumented choice; twins
+  stated alike are copies a base or a general default would state once.
+- **(b) dead restatements**: an entry a pack on a base states again with the base's values,
+  units and grades.
+- **(c) carried fits**: a number whose source says it was taken from another pack or fitted on
+  a battle ("as the 1944 pack", "carried over", "fitted on", "tuned to").
+- **(d) weak numbers**: grade D or "estimate" / "verify" / "suspect" in the source, each pack's
+  own, by pack and kind; and the general defaults (§3.11), which no pack states.
+
+Two seconds for the eight packs. The findings are the ledger's: docs/28 §8e.
+
+**Recipes for the stand-alone packs** (§3.10 has 1973 on 1944; counted with pack-lint at
+2026-12-11; each conversion is proven as §3.10's, its owner converts it):
+
+- **1916 on 1944** (the 1916 platforms are P2's today). Identical twins: 15 roles, 9
+  `[defaults.weapon]` fields, 5 `[defaults.frag]` and 7 `[defaults.smoke]` fields before §3.11
+  (now 3 and 2) and one tool: about 30 entries. The German doctrine:
+  19 keys differ from 1944's German (open ranges, bursts, fire intervals, whistle signals,
+  frontage, leader's place) and 84 keys are 1944's only (`anti_tank`, `company`, `coop`,
+  `gun_drill`, `tank`): `parent = "1944:german"`, the 19 keys, `drop = ["anti_tank", "company",
+  "coop", "gun_drill", "tank"]` (check against `rb doctrine-diff`). The British doctrine, the
+  physique, the loads (light order for a raid: 9 kg, the Lewis and MG 08 loads), the munitions,
+  wire, tools and platforms stay. `[take]` every named list in the 1916 order (the type id);
+  `[drop] unit` and `doctrine = ["us"]`. Gain: small (about 150 lines of 1,200), most of it the
+  role table; the doctrine is the useful part (what 1916 Germans did differently, said as 19
+  keys).
+- **classical on napoleonic** (N1 is in classical): 15 identical twins (4 weapon-field
+  defaults, 5 `[params]`, 6 roles); its physique, loads, protection, formed bodies and the
+  hoplite doctrine are its own, and it fields no firearm. Not worth a base: the roles would be
+  better as a general role table (a default kind), the 5 parameters are the napoleonic fits
+  (`ROUT_ON` "tuned to the Maida bands ... carried unchanged") that (c) lists as carried fits.
+- **napoleonic, 1944**: roots; nothing to stand on.
+
 ## 4. Migration plan
 
 Each step must leave `rb batch --scenario all --runs 8` identical (apart from the build hash, timing and thread ids) and all tests passing, unless the step says otherwise. Steps 0–6 are pure refactors; 7–9 change interfaces with 1944 weights equal to today's; 10–12 add mechanisms.
