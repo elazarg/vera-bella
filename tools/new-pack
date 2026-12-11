@@ -54,23 +54,32 @@ def armies_of(d):
     return out
 
 
-def base_units(d):
-    """Organisation tables a pack takes from its base chain and writes itself: {unit: army}."""
+def base_keyed(d, kind):
+    """Entries of keyed kind `kind` a pack takes from its base chain and writes itself, with
+    the army each belongs to: {key: army}. `unit` and `formed` name their army; a `mounted`
+    entry is keyed by its formed body and belongs to that body's army."""
     out = {}
     p = load(os.path.join(d, "pack.toml"))
     if p.get("base"):
-        dropped = set(p.get("drop", {}).get("unit", []))
-        taken = p.get("take", {}).get("unit")
-        for k, v in base_units(base_dir(d, p["base"])).items():
+        dropped = set(p.get("drop", {}).get(kind, []))
+        taken = p.get("take", {}).get(kind)
+        for k, v in base_keyed(base_dir(d, p["base"]), kind).items():
             if k not in dropped and (taken is None or k in taken):
                 out[k] = v
+    formed = base_keyed(d, "formed") if kind == "mounted" else {}
     for root, _, files in os.walk(d):
         if os.path.relpath(root, d).split(os.sep)[0] in ("scenarios", "terrain", "drafts"):
             continue
         for f in files:
             if f.endswith(".toml"):
-                out.update({k: v.get("army") for k, v in load(os.path.join(root, f)).get("unit", {}).items()})
+                for k, v in load(os.path.join(root, f)).get(kind, {}).items():
+                    out[k] = formed.get(k) if kind == "mounted" else v.get("army")
     return out
+
+
+# Keyed kinds whose entries belong to one army: a new pack drops the base's entries of armies
+# it does not field (an army is never inherited, so they could not load).
+ARMY_KINDS = ("unit", "formed", "mounted")
 
 
 def main():
@@ -98,13 +107,15 @@ def main():
         sys.exit("new-pack: two sides at least (--sides A,B)")
     barmies = armies_of(bd)
     title = a.title or f"TODO: armies, theatre and years of pack {pid}"
-    # the base's organisation tables of armies this pack does not field cannot load here
-    foreign = sorted(k for k, army in base_units(bd).items() if army not in sides)
+    # the base's organisation tables, formed bodies and mounted bodies of armies this pack does
+    # not field cannot load here
+    foreign = {kind: sorted(k for k, army in base_keyed(bd, kind).items() if army not in sides) for kind in ARMY_KINDS}
+    drop = "".join(f'{kind} = [{", ".join(f"{chr(34)}{u}{chr(34)}" for u in keys)}]\n' for kind, keys in foreign.items() if keys)
     drop = f"""
-# The base's organisation tables of armies this pack does not field (an army is never inherited).
+# The base's organisation tables, formed and mounted bodies of armies this pack does not field
+# (an army is never inherited).
 [drop]
-unit = [{", ".join(f'"{u}"' for u in foreign)}]
-""" if foreign else ""
+{drop}""" if drop else ""
 
     os.makedirs(os.path.join(d, "org"), exist_ok=True)
     os.makedirs(os.path.join(d, "doctrine"), exist_ok=True)
