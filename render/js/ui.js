@@ -8,7 +8,7 @@ import { PS, personAt, sampleAt } from './query.js';
 import { cam, project, unproject } from './camera.js';
 import { groundH, groundZ } from './scene.js';
 import { figureScale } from './frame.js';
-import { horseRows } from './horses.js';
+import { horseRows, uformAt } from './horses.js';
 import { engPersonRows } from './engineering.js';
 import { courierRows, drawCouriers, drawRiderGlyphs, prettyRunner } from './messages.js';
 import { beliefRows, drawBeliefOverlay } from './beliefs.js';
@@ -139,8 +139,19 @@ function drawMinimap() {
   cs.forEach(([x, y], i) => { const px = x * mmScale, py = (t.h - y) * mmScale; i ? mg.lineTo(px, py) : mg.moveTo(px, py); }); mg.closePath(); mg.fill(); mg.stroke();
 }
 
+// The hour of day at the place (meta.sun: jd0 is UT at t = 0): the scenario's zone time when the
+// replay gives its offset (meta.sun.utc_offset_h, not yet exported: rb-core `Sun` keeps no
+// offset), else local mean time from the longitude (UT + lon/15 h). '' without a dated sun.
+function hourOfDay(t) {
+  const s = M.meta.sun; if (!s || !(s.jd0 > 0) || !Number.isFinite(s.lon)) return '';
+  const zoned = Number.isFinite(s.utc_offset_h), off = zoned ? s.utc_offset_h : s.lon / 15;
+  const m = Math.floor(((((s.jd0 + 0.5 + t / 86400) % 1) * 24 + off) % 24 + 24) % 24 * 60);
+  const hm = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  return zoned ? `${hm} UT${off >= 0 ? '+' : '−'}${Math.abs(off)}` : `${hm} local mean`;
+}
 function updateHUD() {
   $('clock').textContent = fmtT(tNow);
+  const tod = hourOfDay(tNow), te = $('tod'); if (te) { te.textContent = tod; te.title = tod ? 'Time of day at the place (from the replay\'s sun: longitude, date and UT)' : ''; }
   $('outcome').textContent = tNow >= M.duration - 0.5 ? M.outcome.replace(/([a-z])([A-Z])/g, '$1 $2') : (playing ? `▶ ${speed}×` : '❚❚ paused');
   const [s0, s1, fr] = sampleAt(M, tNow), st = { ...PS };
   const c = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]];
@@ -205,13 +216,17 @@ function placeInspect(el) {
 }
 const WCLASS = { Rifle: 'Rifle', Carbine: 'Carbine', Smg: 'Submachine gun', Lmg: 'Light machine gun', Gpmg: 'Machine gun', Pistol: 'Pistol', Grenade: 'Grenades', None: 'None' };
 const spaced = s => s.replace(/([a-z])([A-Z])/g, '$1 $2');
+// A unit's state as its leader reports it (replay `uform`: a body's halt, recoil, rally, square;
+// a squadron's gait), in words; '' none.
+const UNIT_STATE = { square_forming: 'forming square', square: 'in square', halted: 'halted', halt: 'halted', recoil: 'falling back', recoiling: 'falling back', rally: 'rallying', rallying: 'rallying', checked: 'checked', retire: 'retiring', retiring: 'retiring' };
+const unitState = (u, t) => { const s = uformAt(u, t); return s ? UNIT_STATE[s] || s.replace(/_/g, ' ') : ''; };
 
 function updateInspect(s0, s1, fr) {
   const el = $('inspect'), i = Selection.id;
   if (i < 0 && Selection.veh >= 0 && M.platforms?.[Selection.veh]) { inspectVehicle(el, Selection.veh); return; }
   if (i < 0) { el.classList.remove('open'); return; }
   const P = M.persons[i], st = personAt(M, i, s0, s1, fr, { ...PS });
-  const unit = M.units[P.unit]?.name || '';
+  const unit = (M.units[P.unit]?.name || '') + (unitState(P.unit, tNow) ? ` · ${unitState(P.unit, tNow)}` : '');
   let leads = false;
   if (M.leaders.length) { let cur = -1; for (const l of M.leaders) { if (l.t > tNow) break; if (l.unit === P.unit) cur = l.who; } leads = cur === i; }
   const wounds = M.woundsBy[i].filter(w => w.t <= tNow);
@@ -332,7 +347,7 @@ function drawOverlay() {
   for (const i of [Selection.id, Selection.hover]) {
     if (i < 0 || !M.screen) continue;
     const x = M.screen[i * 3], y = M.screen[i * 3 + 1] - 1.9 * Math.cos(TUNE.pitch) * cam.zoom * figureScale() - 8;
-    const P = M.persons[i], txt = `${P.name} · ${M.units[P.unit]?.name || ''}`;
+    const P = M.persons[i], us = unitState(P.unit, tNow), txt = `${P.name} · ${M.units[P.unit]?.name || ''}${us ? ` (${us})` : ''}`;
     og.font = '11px "Courier New", monospace'; const w = og.measureText(txt).width + 10;
     og.fillStyle = 'rgba(24,22,17,.82)'; og.fillRect(x - w / 2, y - 14, w, 16);
     og.strokeStyle = rgb(SIDES[P.side].marker, 1, 0.8); og.strokeRect(x - w / 2 + 0.5, y - 13.5, w - 1, 15);

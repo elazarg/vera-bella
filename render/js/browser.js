@@ -170,6 +170,7 @@ function renderPeek() {
     `<h3>${esc(e.cat.title)}${e.variant ? ` <i>· ${esc(e.variant)}</i>` : ''}</h3>` +
     (e.cat.place ? `<div class="pl">${esc(e.cat.place)}</div>` : '') +
     `<p>${esc(blurbOf(e))}</p>` +
+    (e.look_for ? `<p class="look"><b>What to look for:</b> ${esc(e.look_for)}</p>` : '') + // the scenario's own line, when the manifest carries it
     `<div class="runs">${runs.map(i => { const r = GAL.entries[i], [oc, cls] = outcomeOf(r, r.cat.sec); return `<button class="run${i === GAL.cur ? ' cur' : ''}" data-i="${i}"><span class="hd"><span class="dot ${cls}"></span><b>Seed ${esc(String(r.seed ?? '?'))}</b> ${esc(oc)}${r.duration_s !== undefined ? ` · ${fmtT(r.duration_s)}` : ''}${i === GAL.cur ? ' · <em>showing</em>' : ''}</span>` +
       ((r.sides || []).length ? `<table><tr><th></th><th>people down</th><th>vehicles out</th></tr>${side(r)}</table>` : '') + `</button>`; }).join('')}</div>` +
     `<div class="hint">Click a run to watch it · ↑↓ move · Enter opens</div>`;
