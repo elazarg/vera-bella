@@ -23,25 +23,42 @@ goes in `~/.cache/rb-agents/<you>/`.
    sections, `sun`, `[map]`, one force per side from the pack's tables, `[outcome]`), a band stub
    and a write-up stub (claims table and claim record, docs/18 §4 and §7). It passes
    `rb check-pack` as written; fill the TODOs one by one.
-3. **Real ground.** `tools/dem-crop --fetch --lat .. --lon .. --width-m W --depth-m D --out
-   data/eras/<pack>/terrain/<name>.toml --png relief.png` (SRTM 1", 30 m; downloads the tiles,
-   one to four; ~1 s). Use a rotation only if the action's axis needs one (then compass facings
-   are map directions, not true ones). Read the header it writes: in the United States the
-   bucket appears to hold bare-earth heights (USGS NED: wooded Big Round Top comes out 5 m under
-   its surveyed summit, not 15 m over it); elsewhere SRTM is the radar surface, which sits part
-   of the way up woods and on roofs (a gorge in forest looks shallower, a wood edge can look like
-   a step; grade the ground accordingly). List the file in `crates/harness/src/packs.rs`.
+3. **Real ground.** The common case in one command: `tools/real-ground data/eras/<pack> <name>
+   --lat .. --lon .. --width-m W --depth-m D [--rotation-deg B] --date .. --time .. --utc-offset ..`
+   saves the OSM extract of the window, cuts the elevation (with the canopy correction outside the
+   US), writes the land cover, runs `new-scenario` (with `north_deg`) and pastes the cover under
+   `[map]` between marker comments (Singling, 3 x 2 km: 11 s). By hand: `tools/dem-crop --fetch
+   --lat .. --lon .. --width-m W --depth-m D --out data/eras/<pack>/terrain/<name>.toml --png
+   relief.png` (SRTM 1", 30 m; downloads the tiles, one to four; ~1 s). To cut an existing
+   scenario's map, `--frame X,Y=LAT,LON` places its point [X, Y] on the earth (with
+   `--rotation-deg` the true bearing of its +y) and computes the centre; `north_deg` for `sun` is
+   printed. Use a rotation only if the action's axis needs one (then compass facings are map
+   directions, not true ones). Read the header it writes: in the United States the bucket holds
+   bare-earth heights (USGS NED: wooded Big Round Top comes out 5 m under its surveyed summit, not
+   15 m over it); elsewhere SRTM is the radar surface, ~8 m over the ground under woods (measured,
+   §3.1) and on roofs: `--canopy EXTRACT.osm` lowers it under the mapped woods (§3.1). List the
+   file in `crates/harness/src/packs.rs`.
 4. **Land cover.** `tools/osm-crop` with the same window (`--clip W,D` if the map is smaller,
    `--only` to pick kinds, `--merge` for large maps) writes `[[map.vegetation]]` and
    `[[map.wall]]` entries: woods, scrub, orchards, roads, tracks, buildings, hedges, stone walls,
    water. It is modern land cover, grade D: check every entry against a period map; delete
-   modern roads and buildings, restore woods and fields of the date. What the format cannot
-   hold is listed in §6.
-5. **Positions on the ground.** Put each unit where the sources put it (convert named points to
-   map metres; dem-crop's header gives the corners), then look: `tools/site T.toml sees X,Y
-   --toward B` (what a position sees), `profile` (the slope between two places), `crest` (the
-   rearmost spot along a line that still sees the ground ahead: firing positions),
-   `dead-ground` (where a tank backs to, the doctrine's own rule). An existing abstract layout is
+   modern roads and buildings, restore woods and fields of the date. Rivers and streams take
+   OSM's `width` or a default per kind (in each label; implausible tags are replaced or marked
+   CHECK); a road over water wins, so crossings stay passable; bridges and fords are listed as
+   comments. A ditch, bank or hedge along a road: `osm-crop --along ref=N626 --as-wall
+   earth,0.45,1.0 --offset 4.5 --side X,Y` (the side facing X,Y). What the format cannot hold is
+   listed in §6.
+5. **Positions on the ground.** Put each unit where the sources put it: `tools/site locate NAME
+   --osm EXTRACT --terrain T.toml` gives a named place's lat, lon and map x, y (the extract, then
+   the OSM API, then Nominatim; `locate LAT,LON --terrain T` converts a point). Then look:
+   `tools/site T.toml sees X,Y --toward B` (what a position sees), `sees-line X,Y --to A,B ..`
+   (does it see a line of positions, and from what eye height: a base of fire, an observation
+   post), `covered-route A B --from-enemy X,Y ..` (the least-exposed approach, as a `via` list),
+   `profile` (the slope between two places), `crest` (the rearmost spot along a line, or a
+   polyline traced along a bent ridge, that still sees the ground ahead: firing positions),
+   `dead-ground` (where a tank backs to, the doctrine's own rule), and `tools/site report T.toml
+   SCENARIO.toml` (every unit: its height, which enemy start positions it sees and is seen by,
+   the objective). An existing abstract layout is
    carried in one rigid map with `tools/site carry OLD NEW --from-frame .. --to-frame ..
    [--mirror]`; read its `check:` lines (compass facings, `to_x`/`to_y`, zig-zags, map size).
    Authored additions (berms, ledges, ramps the 30 m data cannot show) go in `height` on top of
@@ -56,6 +73,27 @@ goes in `~/.cache/rb-agents/<you>/`.
    would do differently), off by default for other packs and listed in the ledger (docs/28), or
    not at all; a number moved for this battle alone is overfit. The scenario is "ready for the
    viewer" or `status = "wip"`, never finished.
+
+**Hand work left, before and after the kit's second pass (K2, 2026-12-11).** Before: G2's
+minutes on three battles (docs/34 §7). After: Singling (4th Armored Division, 6 December 1944;
+a battle G2 did not do), a 3 x 2 km window on a scratch copy of the 1944 pack, each step timed;
+the frame and the ditch were redone on Lanzerath, where G2 had done them by hand.
+
+| step | before (G2) | after (K2) | by |
+|---|---|---|---|
+| locating named points | 10-20 min | 1 min: `site locate Singling` (Nominatim, 6 s; it also showed the brief's 7.33 E to be 8 km off: 7.2227 E), then places by name from the saved extract with map x, y (9 s) | `site locate` |
+| the frame | 5-15 min (a script for the centre; carry, then hand work) | 0 for a new map; for an old layout one flag: `--frame 228,380=LAT,LON` gives G2's Lanzerath centre to 0.4 m; carry now moves `rally`, `phase_line`, `shift`, `via`, `on_line` and reports any pair it did not | `dem-crop --frame`, `site carry` |
+| elevation, land cover, skeleton | 10-15 min of tool work (K1, G2) | 11 s, one command | `real-ground` |
+| woods in the elevation | not done (counted twice) | in the same command: 8 m off the radar surface under mapped woods (none mapped at Singling; Lanzerath 2 woods) | `dem-crop --canopy` |
+| water | 40 m creek mended by hand (docs/30) | widths and bridges in the fragment; OSM's own 40 m width tag found and replaced | `osm-crop` |
+| authored features | 0-10 min (the road ditch, by script) | one command, within 1-2 m of G2's ditch | `osm-crop --along` |
+| fire positions | 10 min (a sight scan) | under a minute: `site report` (the table), `sees-line` (eye needed), `crest` along a polyline | `site` |
+| land cover review | 5-10 min | unchanged: by hand against a period map (Singling: 2,996 entries, almost all building walls) | (a review sheet: not built) |
+| check-pack | | ok in 0.6 s on the scratch pack (the files parse; the 2,996 entries are built by the first run: not timed here) | `tools/rbq` |
+| committing | 20 min (packs.rs shared) | unchanged (not the kit's) | (the registry from the directory) |
+
+What is still by hand: the sources and bands (the hour's real work), the land cover's review
+against the date, the positions themselves, and registering the files.
 
 Converted so far, each producing exactly the same runs as the Rust version it replaced
 (`rb fingerprint --vs`, seeds 1-3, IDENTICAL):
@@ -486,6 +524,24 @@ downloads the ones the window needs) at a centre latitude/longitude, size, rotat
 `python3 -I tools/dem-crop --help`. `tools/site` reads the same file (sight, crest, dead ground,
 profiles; carrying a layout into its frame), and `tools/osm-crop` writes land cover for the
 same window (§0).
+**Woods counted twice: `dem-crop --canopy`.** Outside the United States the tiles are SRTM, the
+C-band radar surface, which stops part of the way into a canopy; the map's woods then add their
+own `height_m` on top. Measured against a bare-earth model (the NRW DGM1, dl-de/zero, through its
+WCS; `tools/canopy-check` reproduces it): under the mapped woods of a 2 x 2.4 km window at
+Kommerscheidt the surface stands +7.8 m (median, rms 9.6) above the ground, at Germeter in the
+Hürtgen forest (2 x 2 km, held out) +9.1 m; open ground agrees to 1.3-1.7 m rms. `--canopy
+EXTRACT.osm` lowers every sample under a wood of the extract (natural=wood, landuse=forest) by
+8 m (fitted at Kommerscheidt; `--canopy-height` for a source's figure: the Mark I's wood,
+docs/33, 12-17 m), ramped from half at the edge to the whole 30 m in: after it the error under
+woods is +0.4 m (rms 5.3) at Kommerscheidt and +2.0 m (rms 5.2) at Germeter. A wood's own edge
+step (`--canopy-method edge`) came out 0.7-6.8 m and interpolation from the open ground (`fill`)
+fails in wooded valleys (rms 15-29 m in the Kall gorge). The header names the woods and samples
+corrected, grade D; `--canopy-png` draws before, after and the difference. Not corrected:
+unmapped woods, hedgerows, buildings, and woods that were not there at the date. The AWS bucket
+offers no SRTM for the US to compare (its US tiles are NED). A bare-earth model is better where
+one exists: national DTMs (NRW, IGN RGE ALTI: open licences) or FABDEM (global, but CC BY-NC-SA,
+non-commercial: not used here; the user's call).
+
 A new file must also be listed in `crates/harness/src/packs.rs` (the embedded copy).
 
 ## 4. End conditions
