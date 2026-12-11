@@ -18,6 +18,17 @@ ERA_DIR is a pack directory (data/eras/1863, or a scratch copy). Writes:
                                 generic outcome and loss metrics, wide, with what a band needs.
   NAME.writeup.md (--writeup-out) the write-up: sources, claims table (docs/18 §4), claim record
                                 (docs/18 §7), first result, changes after it.
+With a dossier's points (--points FILE [--section TEXT], --point NAME=LAT,LON[,ERROR_M] ...): each
+named point goes into [points] in map x, y (the terrain file's frame: --terrain is needed), with its
+lat, lon, how it was fixed and its likely error as a comment, and flagged when it falls off the map;
+--objective NAME makes one the outcome's objective (default the first). FILE is a markdown file
+holding the dossier's table (rows `| name | LAT, LON | how fixed | error m |`, the first table after
+a heading containing --section, e.g. "1.3"; "about" and "=" in the cells are read: "museum = hospital"
+names the point "hospital"), or TOML with [[point]] name, lat, lon, error_m, how. With --osm EXTRACT
+the OpenStreetMap features within --near-m (default 120) of each point are listed as comments above
+[points] (tools/place near): what is there today, to be checked against the date.
+The band stub's bands carry role = "held_out" when a pack's validation.toml already uses the key
+(set from the sources before any run: a new encounter is a held-out test, docs/27 §1).
 The steps around it are docs/11 "Adding an encounter".
 """
 import argparse
@@ -108,6 +119,117 @@ def pack_facts(era):
     return pack, sides, armies, units, formed, roles, weapons, orders
 
 
+A_WGS, F_WGS = 6378137.0, 1 / 298.257223563
+E2_WGS = F_WGS * (2 - F_WGS)
+
+
+def radii(lat):
+    s = math.sin(math.radians(lat))
+    w = 1 - E2_WGS * s * s
+    return A_WGS * (1 - E2_WGS) / w ** 1.5, A_WGS / math.sqrt(w)
+
+
+def terrain_xy(path):
+    """map (x, y) of a (lat, lon) in the frame of an elevation file dem-crop cut, and its size."""
+    text = open(path, encoding="utf-8").read()
+    d = tomllib.loads(text)
+    if "centre" not in d:
+        return None
+    lat0, lon0 = float(d["centre"][0]), float(d["centre"][1])
+    num = r"([-+]?\d+\.?\d*)"
+    w = re.search(r"(?m)^#.*--width-m\s+" + num, text)
+    dd = re.search(r"(?m)^#.*--depth-m\s+" + num, text)
+    W = float(w.group(1)) if w else (int(d["nx"]) - 1) * float(d["cell_m"])
+    D = float(dd.group(1)) if dd else (int(d["ny"]) - 1) * float(d["cell_m"])
+    rm, rn = radii(lat0)
+    rp = rn * math.cos(math.radians(lat0))
+    th = math.radians(float(d.get("rotation_deg", 0.0)))
+    ct, st = math.cos(th), math.sin(th)
+    def xy(la, lo):
+        n, e = math.radians(la - lat0) * rm, math.radians(lo - lon0) * rp
+        return W / 2 + e * ct - n * st, D / 2 + e * st + n * ct
+    return xy, W, D
+
+
+def point_key(name):
+    """A [points] key from a dossier's point name: 'X = hospital' -> hospital; else the first words."""
+    m = re.search(r"=\s*([^=()]+)$", name)
+    if m:
+        name = m.group(1)
+    name = re.sub(r"\([^)]*\)", " ", name).replace("'", "").replace("\u2019", "")
+    words = re.findall(r"[A-Za-z0-9]+", name.lower())
+    stop = {"the", "of", "a", "an", "and", "site", "about", "on"}
+    words = [w for w in words if w not in stop][:3] or ["point"]
+    return "_".join(words)
+
+
+def read_points(path, section):
+    """[(key, name, lat, lon, error_m or None, how)] from a dossier table (markdown) or TOML."""
+    text = open(path, encoding="utf-8").read()
+    out = []
+    if path.endswith(".toml"):
+        for p in tomllib.loads(text).get("point", []):
+            out.append((p.get("key") or point_key(p["name"]), p["name"], float(p["lat"]), float(p["lon"]),
+                        p.get("error_m"), p.get("how", "")))
+        return out
+    lines = text.split("\n")
+    k0 = 0
+    if section:
+        k0 = next((k for k, l in enumerate(lines) if l.startswith("#") and section in l), None)
+        if k0 is None:
+            sys.exit(f"new-scenario: --section {section!r}: no heading holds it in {path}")
+    started = False
+    for l in lines[k0 + 1:]:
+        if l.startswith("#") and started:
+            break
+        if not l.startswith("|"):
+            if started and l.strip() == "":
+                break
+            continue
+        cells = [c.strip() for c in l.strip().strip("|").split("|")]
+        m = re.search(r"(-?\d+\.\d+)\s*[,;]\s*(-?\d+\.\d+)", cells[1] if len(cells) > 1 else "")
+        if not m:
+            continue
+        started = True
+        err = re.search(r"(\d+(?:\.\d+)?)", cells[-1]) if len(cells) > 3 else None
+        approx = "about" in cells[1].lower()
+        how = (cells[2] if len(cells) > 2 else "") + (" (approximate)" if approx else "")
+        out.append((point_key(cells[0]), cells[0], float(m.group(1)), float(m.group(2)), float(err.group(1)) if err else None, how))
+    if not out:
+        sys.exit(f"new-scenario: no table of points (| name | LAT, LON | how | error |) in {path}" + (f" after {section!r}" if section else ""))
+    seen = {}
+    for k, p in enumerate(out):  # unique keys
+        n = seen.get(p[0], 0)
+        seen[p[0]] = n + 1
+        if n:
+            out[k] = (f"{p[0]}_{n + 1}",) + p[1:]
+    return out
+
+
+def points_block(pts, xy, W, D, osm, terrain_path, near_m):
+    """[points] lines with their provenance, and the OSM features near each (tools/place near)."""
+    lines, feats = [], []
+    for key, name, la, lo, err, how in pts:
+        x, y = xy(la, lo)
+        on = 0 <= x <= W and 0 <= y <= D
+        e = f", +-{err:g} m" if err is not None else ""
+        how1 = re.sub(r"\s+", " ", how)[:150]
+        lines.append(f"# {name[:110]}: {la}, {lo}{e}; {how1}")
+        if on:
+            lines.append(f"{key} = [{x:.0f}, {y:.0f}]")
+        else:
+            lines.append(f"# {key} = [{x:.0f}, {y:.0f}]   # OFF THE MAP ({W:g} x {D:g} m): not usable as a place here")
+        if osm and on:
+            import subprocess
+            here = os.path.dirname(os.path.abspath(__file__))
+            r = subprocess.run([sys.executable, "-I", os.path.join(here, "place"), "near", f"{x:.1f},{y:.1f}", "--osm", osm,
+                                "--terrain", terrain_path, "--radius", f"{near_m:g}", "--limit", "10"], capture_output=True, text=True)
+            rows = [l for l in r.stdout.splitlines()[1:] if l and not l.startswith("dist,")]
+            feats.append(f"# near {key} [{x:.0f}, {y:.0f}] (within {near_m:g} m; modern, OSM):")
+            feats += ["#   " + l.rstrip() for l in rows] or ["#   nothing mapped"]
+    return lines, feats
+
+
 def force_for(side, armies, units, formed, roles, weapons, at, facing, toward, label):
     side_of = lambda army: armies.get(army, army)
     u = [x for x in units if side_of(x[1]) == side]
@@ -159,6 +281,12 @@ def main():
     ap.add_argument("--bands-out", help="band stub file (default NAME.bands.toml here)")
     ap.add_argument("--writeup-out", help="write-up stub (default NAME.writeup.md here)")
     ap.add_argument("--force", action="store_true", help="overwrite existing files")
+    ap.add_argument("--points", help="the dossier's named points: a markdown file with its table, or TOML [[point]]")
+    ap.add_argument("--section", help="with a markdown --points: the heading the table follows (e.g. '1.3')")
+    ap.add_argument("--point", action="append", default=[], help="NAME=LAT,LON[,ERROR_M]: a named point (repeatable)")
+    ap.add_argument("--objective", help="the point that is the outcome's objective (default the first)")
+    ap.add_argument("--osm", help="saved OSM extract: list the features near each point as comments")
+    ap.add_argument("--near-m", type=float, default=120.0, help="radius of that listing, m")
     a = ap.parse_args()
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a.name):
         sys.exit("new-scenario: NAME: lower-case letters and digits, words joined by hyphens")
@@ -193,6 +321,24 @@ def main():
         except ValueError:
             sys.exit("new-scenario: --size W,D")
     title = a.title or a.name.replace("-", " ").capitalize()
+    pts = read_points(a.points, a.section) if a.points else []
+    for spec in a.point:
+        m = re.fullmatch(r"\s*([A-Za-z_][\w]*)\s*=\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*(?:,\s*([\d.]+))?\s*", spec)
+        if not m:
+            sys.exit(f"new-scenario: --point {spec!r}: NAME=LAT,LON[,ERROR_M]")
+        pts.append((m.group(1), m.group(1), float(m.group(2)), float(m.group(3)), float(m.group(4)) if m.group(4) else None, "given (--point)"))
+    pts_lines, feat_lines = [], []
+    if pts:
+        fr = terrain_xy(os.path.join(era, a.terrain)) if a.terrain else None
+        if not fr:
+            sys.exit("new-scenario: --points/--point need --terrain (a file cut by dem-crop: its frame places them)")
+        pts_lines, feat_lines = points_block(pts, fr[0], w, d, a.osm, os.path.join(era, a.terrain), a.near_m)
+        keys = [p[0] for p in pts if any(l.startswith(p[0] + " = ") for l in pts_lines)]
+        obj_key = a.objective or (keys[0] if keys else None)
+        if a.objective and a.objective not in keys:
+            sys.exit(f"new-scenario: --objective {a.objective}: not an on-map point ({', '.join(keys)})")
+    held_out = any(re.search(r'(?m)^role\s*=\s*"held_out"', open(v, encoding="utf-8").read())
+                   for v in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "eras", "*", "validation.toml")))
     order = max(orders or [0]) + 10
     s0, s1 = sides[0], sides[1]
     if all(v is not None for v in (a.lat, a.lon, a.date, a.time)):
@@ -246,9 +392,8 @@ relief = "open_field"
 # TODO: land cover. tools/osm-crop writes [[map.vegetation]] and [[map.wall]] entries for the same
 # window (modern cover, grade D: review each against period maps), or write them by hand (docs/11 §2).
 
-[points]
-objective = [{defend[0]:g}, {defend[1]:g}]   # TODO
-
+{chr(10).join(feat_lines) + chr(10) + chr(10) if feat_lines else ""}[points]
+{chr(10).join(pts_lines) + chr(10) if pts_lines else ""}{f"objective = [{defend[0]:g}, {defend[1]:g}]   # TODO" + chr(10) if not pts_lines else ""}
 # Positions: put them from the sources, then check them on the ground with tools/site (sees,
 # crest, dead-ground, profile). Facing: "north" etc. are map directions (true only at rotation 0),
 # or degrees counter-clockwise from east, or {{ toward = [x, y] }}.
@@ -257,7 +402,7 @@ objective = [{defend[0]:g}, {defend[1]:g}]   # TODO
 [outcome]
 kind = "attack"              # attack | meeting | exercise | raid (docs/11 §4)
 attacker = "{s0}"            # TODO
-objective = "objective"
+objective = "{obj_key if pts_lines else 'objective'}"{'   # TODO: the place the sources make the objective' if pts_lines else ''}
 """
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
@@ -278,7 +423,7 @@ lo = 0.0                     # TODO from the sources: e.g. 0.5-1.0 if he held; l
 hi = 1.0
 source = "TODO: who says so, where; how sure"
 grade = "D"
-
+{{ROLE}}
 [[band]]
 metric = "attacker_incapacitated"
 scenario = "{a.name}"
@@ -287,7 +432,7 @@ lo = 0.0                     # TODO: the sources' losses at the model's scale, w
 hi = 1000.0
 source = "TODO"
 grade = "D"
-
+{{ROLE}}
 [[band]]
 metric = "defender_incapacitated"
 scenario = "{a.name}"
@@ -296,7 +441,10 @@ lo = 0.0                     # TODO
 hi = 1000.0
 source = "TODO"
 grade = "D"
-"""
+{{ROLE}}"""
+    role = ('role = "held_out"           # set blind from the sources before any run (docs/27 §1, T1)\n' if held_out else
+            '# role = "held_out"         # (no pack uses the key yet)\n')
+    bands = bands.replace("{ROLE}\n", role).replace("{ROLE}", role)
     with open(bands_out, "w", encoding="utf-8") as f:
         f.write(bands)
     print(f"wrote {bands_out}")

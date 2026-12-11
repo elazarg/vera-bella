@@ -5,6 +5,8 @@
         [--rotation-deg B] [--frame X,Y=LAT,LON instead of --lat/--lon] [--spacing-m 10..30]
         [--date YYYY-MM-DD --time HH:MM --utc-offset H] [--title T] [--work DIR]
         [--osm SAVED.osm] [--no-canopy] [--no-cover] [--force]
+        [--points DOSSIER.md --section 1.3 | --point NAME=LAT,LON[,ERR] ..] [--objective NAME] [--margin-m 250]
+        [--frame-points NAME,NAME] [--drop w123,r456] [--hedge-as-bank [SPEC]]
 
 Runs, in order, and prints each command it ran:
   1. the OSM extract of the window (the OSM API's /map, saved in --work; or --osm a saved one),
@@ -16,7 +18,15 @@ Runs, in order, and prints each command it ran:
      rotation), then the fragment's entries pasted under the scenario's [map] (between a pair of
      marker comments: delete the block to take it out again);
 then the next steps: the band and write-up stubs, sources, named points (`site locate`), the
-positions, `site report`, packs.rs, check-pack. Spacing defaults to 10 m for windows up to 1.5 km,
+positions, `site report`, packs.rs, check-pack.
+With a dossier's points (--points FILE [--section TEXT] or --point NAME=LAT,LON[,ERR], read as
+tools/new-scenario reads them): without --lat/--lon the window is centred on the points' box
+(--frame-points to frame on some of them: a far point fixed to 300 m need not set the window) and,
+without --width-m/--depth-m, sized to that box plus --margin-m (default 250) each side, rounded up to
+50 m; the skeleton gets them as [points] with their provenance, and the OSM features near each.
+--drop (osm-crop --drop: a modern wood or road left out of the cover; its tree tops are still taken
+out of the elevation by --canopy, as every mapped wood's are) and --hedge-as-bank (osm-crop) pass on.
+Spacing defaults to 10 m for windows up to 1.5 km,
 20 m to 4 km, else 30 m. --work defaults to ~/.cache/rb-real-ground/NAME. Nothing is
 overwritten without --force. Downloaded data is untrusted: python3 -I, never executed.
 """
@@ -41,6 +51,18 @@ def run(cmd, quiet_lines=12):
     return p.stdout
 
 
+def load_new_scenario():
+    """tools/new-scenario as a module (its point reader), loaded by path: no import path is used."""
+    import importlib.util
+    from importlib.machinery import SourceFileLoader
+    path = os.path.join(HERE, "new-scenario")
+    loader = SourceFileLoader("rb_new_scenario", path)
+    spec = importlib.util.spec_from_loader("rb_new_scenario", loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
 def main():
     ap = argparse.ArgumentParser(prog="real-ground", description=__doc__.split("\n")[0], epilog=__doc__.split("\n", 2)[2],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -49,8 +71,8 @@ def main():
     ap.add_argument("--lat", type=float)
     ap.add_argument("--lon", type=float)
     ap.add_argument("--frame", help="X,Y=LAT,LON (dem-crop --frame): an old map's point placed on the earth")
-    ap.add_argument("--width-m", type=float, required=True)
-    ap.add_argument("--depth-m", type=float, required=True)
+    ap.add_argument("--width-m", type=float)
+    ap.add_argument("--depth-m", type=float)
     ap.add_argument("--rotation-deg", type=float, default=0.0)
     ap.add_argument("--spacing-m", type=float)
     ap.add_argument("--date")
@@ -62,13 +84,56 @@ def main():
     ap.add_argument("--no-canopy", action="store_true")
     ap.add_argument("--no-cover", action="store_true", help="no land cover in the scenario")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--points", help="the dossier's points (markdown table or TOML; see tools/new-scenario)")
+    ap.add_argument("--section", help="with --points: the heading the table follows")
+    ap.add_argument("--point", action="append", default=[], help="NAME=LAT,LON[,ERROR_M] (repeatable)")
+    ap.add_argument("--objective", help="the point that is the objective")
+    ap.add_argument("--frame-points", help="frame the window on these points only (keys, comma-separated)")
+    ap.add_argument("--margin-m", type=float, default=250.0, help="window margin round the points, m")
+    ap.add_argument("--drop", help="osm-crop --drop: features left out of the cover (w123,r456)")
+    ap.add_argument("--hedge-as-bank", nargs="?", const="", help="osm-crop --hedge-as-bank [SPEC]: hedges as bocage banks")
     a = ap.parse_args()
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a.name):
         sys.exit("real-ground: NAME is lower-case words joined by hyphens")
     if not os.path.isfile(os.path.join(a.pack, "pack.toml")):
         sys.exit(f"real-ground: {a.pack} is not a pack directory (no pack.toml)")
+    pts = []
+    if a.points or a.point:
+        ns_mod = load_new_scenario()
+        pts = ns_mod.read_points(a.points, a.section) if a.points else []
+        for spec in a.point:
+            m = re.fullmatch(r"\s*([A-Za-z_]\w*)\s*=\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*(?:,\s*([\d.]+))?\s*", spec)
+            if not m:
+                sys.exit(f"real-ground: --point {spec!r}: NAME=LAT,LON[,ERROR_M]")
+            pts.append((m.group(1), m.group(1), float(m.group(2)), float(m.group(3)), None, ""))
+        print("points:")
+        for p in pts:
+            print(f"    {p[0]:<24} {p[2]:.5f}, {p[3]:.5f}" + (f"  +-{p[4]:g} m" if p[4] is not None else ""))
+        fp = pts
+        if a.frame_points:
+            want = [k.strip() for k in a.frame_points.split(",")]
+            fp = [p for p in pts if p[0] in want]
+            if len(fp) != len(want):
+                sys.exit(f"real-ground: --frame-points: not all of {', '.join(want)} among {', '.join(p[0] for p in pts)}")
+        la0 = sum(p[2] for p in fp) / len(fp)
+        rm, rn = ns_mod.radii(la0)
+        rp = rn * math.cos(math.radians(la0))
+        lats, lons = [p[2] for p in fp], [p[3] for p in fp]
+        if a.lat is None and not a.frame:
+            a.lat, a.lon = (min(lats) + max(lats)) / 2, (min(lons) + max(lons)) / 2
+            a.lat, a.lon = round(a.lat, 6), round(a.lon, 6)
+            print(f"    window centred on the {'framing ' if a.frame_points else ''}points' box: {a.lat}, {a.lon}")
+        if a.width_m is None:
+            ext = max(abs(math.radians(lo - a.lon)) * rp for lo in lons) * 2
+            a.width_m = math.ceil((ext + 2 * a.margin_m) / 50) * 50
+        if a.depth_m is None:
+            ext = max(abs(math.radians(la - a.lat)) * rm for la in lats) * 2
+            a.depth_m = math.ceil((ext + 2 * a.margin_m) / 50) * 50
+        print(f"    window {a.width_m:g} x {a.depth_m:g} m (margin {a.margin_m:g} m)")
+    if a.width_m is None or a.depth_m is None:
+        sys.exit("real-ground: --width-m and --depth-m (or --points to size the window on them)")
     if bool(a.frame) == (a.lat is not None):
-        sys.exit("real-ground: give --lat/--lon (the window's centre) or --frame, one of them")
+        sys.exit("real-ground: give --lat/--lon (the window's centre), --frame, or --points, one of them")
     work = a.work or os.path.expanduser(f"~/.cache/rb-real-ground/{a.name}")
     os.makedirs(work, exist_ok=True)
     os.makedirs(os.path.join(a.pack, "terrain"), exist_ok=True)
@@ -109,8 +174,9 @@ def main():
     cover = os.path.join(work, "cover.toml")
     if not a.no_cover:
         print("\n3. the land cover")
+        extra = (["--drop", a.drop] if a.drop else []) + (["--hedge-as-bank"] + ([a.hedge_as_bank] if a.hedge_as_bank else []) if a.hedge_as_bank is not None else [])
         run(py + [os.path.join(HERE, "osm-crop")] + centre + win + ["--input", osm, "--merge", "--out", cover,
-                  "--png", os.path.join(work, "cover.png"), "--terrain", terrain, "--png-m", f"{max(1.0, big / 1200):g}"], 3)
+                  "--png", os.path.join(work, "cover.png"), "--terrain", terrain, "--png-m", f"{max(1.0, big / 1200):g}"] + extra, 3)
 
     print("\n4. the skeleton")
     ns = py + [os.path.join(HERE, "new-scenario"), a.pack, a.name, "--terrain", f"terrain/{a.name}.toml",
@@ -122,6 +188,12 @@ def main():
             ns += ["--" + k.replace("_", "-"), f"{v:g}" if isinstance(v, float) else v]
     if a.force:
         ns.append("--force")
+    if a.points:
+        ns += ["--points", a.points] + (["--section", a.section] if a.section else [])
+    for spec in a.point:
+        ns += ["--point", spec]
+    if pts:
+        ns += ["--osm", osm] + (["--objective", a.objective] if a.objective else [])
     run(ns, 4)
     if not a.no_cover:
         text = open(scen, encoding="utf-8").read()
