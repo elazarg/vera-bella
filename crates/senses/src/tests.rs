@@ -1327,12 +1327,12 @@ fn sun_factor_shape() {
 }
 
 /// A walking man at 300 m east of the observer, a low evening sun (Golan, 9 October 1973,
-/// 17:00, ~7° up) turned on the map to stand east (into the observer's eyes) or west (behind
+/// 16:30, ~8° up) turned on the map to stand east (into the observer's eyes) or west (behind
 /// him): found later into the sun, a little sooner with it behind; no sun is as before.
 /// Common random numbers per pair: each seed's time is monotone in the hazard.
 #[test]
 fn low_sun_glare_delays_detection() {
-    let base = rb_core::sun::Sun::new(33.16, 35.79, 1973, 10, 9, 17.0, 2.0, 0.0);
+    let base = rb_core::sun::Sun::new(33.16, 35.79, 1973, 10, 9, 16.5, 2.0, 0.0);
     let az = base.at(0.0).az_deg;
     let el = base.at(0.0).el_deg;
     assert!(el > 3.0 && el < 12.0, "{el}");
