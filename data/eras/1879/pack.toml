@@ -1,0 +1,37 @@
+# Era pack 1879: British infantry and the Zulu, Anglo-Zulu War, January 1879 (docs/45; the
+# dossier docs/43 §1; source sheets docs/42 §12 and §17). The first pack of the single-shot
+# metallic-cartridge breech-loader (Martini-Henry) and the first with a shock infantry of spear
+# and shield against firearms. Built by agent E9 on 2026-12-11 as a held-out test of the contact,
+# wall and culmination rules made on Napoleonic, 1863, classical and 1944 battles: nothing here
+# is fitted to this pack's scenario.
+#
+# Stands on the 1863 pack (docs/06 §3.10), which stands on napoleonic: every role, load,
+# physique, default, model parameter and doctrine key not stated in this pack's files is
+# theirs, with their grades and sources (the contact rules BODY_SPACE, MELEE_REACH and
+# CONTACT_FEAR, ROUT_ON and PIN_FINE from napoleonic; FALLBACK_ON/OFF, the physique and the
+# carried load from 1863). Why 1863: the British side (rifled black-powder arm, close-order
+# drill of two ranks, cartridges counted by the man, the regimental commander's rules) is
+# nearest the ACW regiments; the Zulu rush goes to the core contact rules on any base.
+#
+# Files: weapons.toml (Martini-Henry, revolver, iklwa, trade musket), doctrine/britain.toml
+# (parent 1863:union), doctrine/zulu.toml (parent 1863:confederate), org/ (armies and the
+# formed bodies of Rorke's Drift), validation.toml (bands, held out), scenarios/, terrain/.
+# Grades (docs/01 §14): A engineering, B trials and regulations read, C combat records or a
+# source as cited, D estimate, T tuned (none here).
+
+id = "1879"
+title = "British infantry and the Zulu, 1879"
+version = 1
+base = "1863"
+
+# Side 0 the British garrison, side 1 the Zulu.
+sides = ["britain", "zulu"]
+
+# Base entries taken: none of the 1863 weapons, formed bodies, horses, blades or mounted
+# bodies (their armies are not fielded); this pack fields its own (weapons.toml, org/).
+[take]
+weapon = []
+formed = []
+horse = []
+blade = []
+mounted = []

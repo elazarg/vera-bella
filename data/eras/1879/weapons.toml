@@ -1,0 +1,131 @@
+# Weapons of the 1879 pack (rb-core `WeaponType` with `WeaponExtra`): the British Martini-Henry
+# with its bayonet, the officers' revolver, the Zulu stabbing spear and the Zulu firearms. Each
+# entry here replaces nothing of the base: `[take] weapon` in pack.toml fields only these, in
+# this order (the 1863 rifle muskets are not taken). Field units, grades and sources not stated
+# here are the 1863 pack's `[defaults.weapon]` (base).
+#
+# Sources (docs/42 §12 and §17, docs/43 §1.2, with page and URL there):
+#   [TA77] Treatise on Ammunition (War Office, 1877) pp. 8, 81, 253-255 (A);
+#   [MAY] F. N. Maude/Mayne, Infantry Fire Tactics, 2nd ed. 1888, pp. 36, 99-101, 499 (A/B);
+#   [WTF] Text Book of Fortification and Military Engineering, RMA Woolwich 1877, p. 47 (A);
+#   [SPB] Wolseley, Soldier's Pocket-Book, 1886 ed. (A/B);
+#   [SCOTT] D. Scott, Uncovering History, NPS MWAC Tech. Rept. 124 (2010) pp. 101-102 (B);
+#   [HEP] Heptinstall 2016 (MA thesis, Huddersfield), citing the 1868-70 trial reports (C);
+#   [MAC] Machanik, Military History Journal 4/6 (1979) (C); [PEE] Peers, MHM 124 (C);
+#   [SM] Rev. G. Smith's account (A); [NFO] Narrative of the Field Operations (1881) (A/B).
+#
+# What the format cannot say (docs/45 §6): a man carries one weapon (the Zulu's throwing spears
+# and knobkerrie beside the iklwa, the officer's revolver beside a rifle); a shield is a
+# `[protection]` item worn by every man of the pack, the British too (rb-sim kernel
+# `protection`), so the cowhide shield is not stated; the barrel's heat makes stoppages more
+# likely (kernel `barrel`, the machine-gun rule) but does not stop a man holding the rifle or
+# slow his rate.
+
+# Martini-Henry rifle Mk II with the Mk III Boxer-Henry cartridge and the socket bayonet (the
+# "lunger", 22 in blade; sergeants a sword bayonet, not stated).
+[[weapon]]
+name = "Martini-Henry Mk II"
+class = "rifle"
+capacity = 1
+automatic = false
+bipod = false
+bullet_kg = { value = 0.0311, unit = "kg", grade = "A", source = "[TA77] p. 253: 'the bullet is made of lead hardened with tin, 1\".27 long, weight 480 grains' (31.1 g)" }
+muzzle_v = { value = 401.0, unit = "m/s", grade = "A", source = "[TA77] p. 8: 'a velocity of 1,315 ft. +- 25 ft.' (401 m/s); [MAY] p. 36: 1,323 ft/s April-September, 1,300 October-March" }
+bc_g1 = { value = 0.21, unit = "lb/in2", grade = "D", source = "derived as the 1863 pack does: sectional density 480 gr / 7000 / 0.45 in^2 = 0.339 lb/in2 over a form factor ~1.6 for a round-nosed paper-patched lead bullet (estimate)" }
+dispersion_mrad = { value = 0.42, unit = "mrad", grade = "C", source = "[TA77] p. 255: figure of merit 9-10 in averaged over a year in all weathers, from a rest, taken at 500 yd (p. 310 proof range): 9.5 in at 457 m = 0.53 mrad mean radial deviation = 1.25 sd per axis (Rayleigh) -> 0.42 mrad; the conversion is ours (C)" }
+reload_s = { value = 2.4, unit = "s", grade = "A", source = "[WTF] p. 47: '12 aimed or 25 unaimed per minute': 25 unaimed rounds a minute is 2.4 s to open, extract, load and close; the man's aim is added by the model. [SPB]: '8 rounds per minute is a fair average at fixed target'; [HEP] 17-18 a minute in the 1870 trials (C)" }
+mass_kg = { value = 4.5, unit = "kg", grade = "D", source = "rifle ~8 lb 10 oz (3.9 kg) and socket bayonet with scabbard ~0.6 kg (commonly quoted, not read)" }
+rounds_per_stoppage = { value = 50.0, unit = "rounds", grade = "C", source = "extraction failure of a black-powder single-loader with a soft case: ~2 % of the cases recovered at the Little Bighorn (Springfield M1873, copper case) [SCOTT] pp. 101-102 (B for the Springfield, C as the Martini's analogue: its rolled brass case 'requires' a weaker extractor than drawn brass, [MAY] p. 499)" }
+cartridge_kg = { value = 0.050, unit = "kg", grade = "D", source = "[TA77] p. 81: a box of Martini-Henry cartridges 'weighs about 78 lbs', 600 rounds a box (inferred from Chard's 'a box and a half', docs/43 §1.6); less ~11 lb for the box: ~51 g a round (estimate)" }
+smoke_kg = { value = 0.0031, unit = "kg", grade = "A", source = "[TA77] p. 253: charge 85 gr R.F.G.2 (5.5 g); solid products ~56 % (chemistry, as the 1863 pack)" }
+battle_zero_m = { value = 91.0, unit = "m", grade = "D", source = "the fixed backsight at 100 yd (estimate: the leaf graduated to 1,400 yd, [MAY] notice to the 2nd ed.); as the 1863 pack" }
+muzzle_ahead_m = { value = 1.1, unit = "m", grade = "D", source = "barrel 33.2 in (0.84 m) plus the action ahead of the eye (commonly quoted, not read)" }
+misfire = false
+fouling_per_round = { value = 0.015, unit = "1/round", grade = "D", source = "black powder fouls the bore and breech ([MAY] p. 499 of the needle guns; [MAC]: 'the barrels overheated and the cartridge cases frequently jammed', C); the 1863 pack's rate, as for any black-powder rifle (estimate)" }
+barrel_hot_rounds = { value = 32.0, unit = "rounds", grade = "B", source = "[MAY] pp. 99-101 (Belgian Albini single-loader trial, the sheet's analogue for every single-loader): 9 aimed shots a minute; 'at the end of three minutes, the barrel, though hot, could be held, but not so at the end of four minutes': ~3.5 min x 9 = 32 rounds of continuous fire" }
+barrel_cool_s = { value = 300.0, unit = "s", grade = "D", source = "time constant of a rifle barrel cooling in air: no source reached; estimate (the machine-gun barrels of the 1944 pack are heavier)" }
+bayonet_reach_m = { value = 1.9, unit = "m", grade = "C", source = "rifle 49.5 in (1.26 m) with the 22 in socket bayonet: 1.8 m of steel and wood, lunging ~1.9 m from the hand ([PEE]: rifle and bayonet 'a reach of around six feet', C); as the 1863 pack's" }
+bayonet_interval_s = { value = 2.0, unit = "s", grade = "D", source = "as the 1863 pack (a thrust and its recovery)" }
+bayonet_p_wound = { value = 0.08, unit = "1", grade = "D", source = "as the 1863 and napoleonic packs: chance a thrust wounds a man facing it on guard; the Zulu shield that turned some thrusts cannot be stated (see the header)" }
+bayonet_energy_j = { value = 60.0, unit = "J", grade = "D", source = "as the 1863 and napoleonic packs (estimate)" }
+
+# Officers' revolver: the .450 Adams (Mk II/III) or a private pattern; Chard and Bromhead
+# carried revolvers (docs/43 §1.4). Not fielded in rorke-first-assaults: a formed table arms
+# every man of a body with one weapon (docs/45 §6).
+[[weapon]]
+name = "Adams .450 revolver"
+class = "pistol"
+capacity = 6
+automatic = false
+bipod = false
+bullet_kg = { value = 0.0146, unit = "kg", grade = "D", source = ".450 Boxer revolver cartridge, 225 gr bullet (commonly quoted, not read)" }
+muzzle_v = { value = 200.0, unit = "m/s", grade = "D", source = "~650 ft/s for the .450 revolver load (commonly quoted, not read)" }
+bc_g1 = { value = 0.10, unit = "lb/in2", grade = "D", source = "short round-nosed lead bullet (estimate)" }
+dispersion_mrad = { value = 2.0, unit = "mrad", grade = "D", source = "service revolver from a rest (estimate)" }
+cyclic_rpm = { value = 0.0, unit = "rounds/min", grade = "A", source = "not automatic" }
+min_interval_s = { value = 0.6, unit = "s", grade = "D", source = "double-action pull between shots (estimate)" }
+reload_s = { value = 25.0, unit = "s", grade = "D", source = "the Adams loads one chamber at a time through a gate, ejecting each case with the rod (estimate)" }
+mass_kg = { value = 1.1, unit = "kg", grade = "D", source = "commonly quoted, not read" }
+report_db = { value = 150.0, unit = "dB SPL @1m", grade = "D", source = "as the 1916 pack's Webley (estimate)" }
+battle_zero_m = { value = 25.0, unit = "m", grade = "D", source = "fixed sights (estimate)" }
+rounds_per_stoppage = { value = 500.0, unit = "rounds", grade = "D", source = "estimate" }
+cartridge_kg = { value = 0.020, unit = "kg", grade = "D", source = "estimate" }
+misfire = false
+
+# The iklwa, the Zulu short stabbing spear: a broad blade ~30-45 cm on a shaft of ~60-75 cm,
+# used underarm with the shield ([PEE]: 'a 30-in. shaft' against the rifle and bayonet's six
+# feet; docs/43 §1.8). Read through the strike fields as the classical pack reads the dory:
+# not a missile weapon, capacity 0, no rounds carried.
+[[weapon]]
+name = "Iklwa"
+class = "rifle"
+capacity = 0
+automatic = false
+bipod = false
+bullet_kg = { value = 0.0, unit = "kg", grade = "A", source = "not a missile weapon" }
+muzzle_v = { value = 0.0, unit = "m/s", grade = "A", source = "not a missile weapon" }
+bc_g1 = { value = 0.0, unit = "lb/in2", grade = "A", source = "not a missile weapon" }
+dispersion_mrad = { value = 0.0, unit = "mrad", grade = "A", source = "not a missile weapon" }
+cyclic_rpm = { value = 0.0, unit = "rounds/min", grade = "A", source = "not a missile weapon" }
+min_interval_s = { value = 0.0, unit = "s", grade = "A", source = "not a missile weapon" }
+reload_s = { value = 0.0, unit = "s", grade = "A", source = "not a missile weapon" }
+report_db = { value = 0.0, unit = "dB SPL @1m", grade = "A", source = "not a missile weapon" }
+battle_zero_m = { value = 0.0, unit = "m", grade = "A", source = "not a missile weapon" }
+tracer_ratio = { value = 0.0, unit = "fraction", grade = "A", source = "none" }
+rounds_per_stoppage = { value = 1e9, unit = "rounds", grade = "A", source = "not a missile weapon" }
+cartridge_kg = { value = 0.0, unit = "kg", grade = "A", source = "not a missile weapon" }
+smoke_kg = { value = 0.0, unit = "kg", grade = "A", source = "not a missile weapon" }
+fouling_per_round = { value = 0.0, unit = "1/round", grade = "A", source = "not a missile weapon" }
+mass_kg = { value = 3.5, unit = "kg", grade = "D", source = "iklwa ~1 kg and the war shield (isihlangu, cowhide ~1.3 x 0.6 m) ~2.5 kg (estimate; the shield as mass only: it cannot be worn as protection, see the header)" }
+bayonet_reach_m = { value = 1.3, unit = "m", grade = "C", source = "from the striker's place to his target's: ~0.8 m of spear ahead of the hand ([PEE]: '30-in. shaft' with its blade) and the arm's underarm stab ~0.5 m ahead of the shoulder; derived as the classical pack derives the dory's 2.2 m" }
+bayonet_interval_s = { value = 1.5, unit = "s", grade = "D", source = "a short underarm stab recovers faster than a long thrust (the bayonet and dory take 2.0 s; estimate)" }
+bayonet_p_wound = { value = 0.08, unit = "1", grade = "D", source = "the bayonet's and the dory's figure, carried unchanged (no source gives the iklwa's chance at a man on guard)" }
+bayonet_energy_j = { value = 100.0, unit = "J", grade = "D", source = "as the classical pack's spear thrust (~100 J, docs/06 §2.3; estimate): a broad blade driven with the body" }
+
+# Zulu firearms: trade muskets of Tower or Brown Bess pattern, flint and percussion, and some
+# captured Martini-Henrys ([NFO] Zulu statement; debated: [PEE], no .45 wounds among the
+# garrison's). About one hundred 'rifles and guns' were picked up at dawn ([SM], A) from some
+# 3,000-4,000 men. Taken as the Brown Bess pattern: the napoleonic pack's sourced India Pattern
+# values (its ball, velocity and dispersion, docs/07 §1.1-1.2), with the war-time state of a
+# trade gun (docs/42 §12: 'Zulu trade guns ... ~.75 in, ~30-35 g, ~300 m/s (D), misfires').
+[[weapon]]
+name = "Trade musket"
+class = "rifle"
+capacity = 1
+automatic = false
+bipod = false
+drag = "sphere"
+bullet_kg = { value = 0.0312, unit = "kg", grade = "A", source = "the napoleonic pack's Brown Bess ball (Scharnhorst 1813, docs/07 §1.1); docs/42 §12: ~30-35 g (D)" }
+ball_diameter_m = { value = 0.0174, unit = "m", grade = "A", source = "as the napoleonic pack's Brown Bess (lead sphere of that mass)" }
+muzzle_v = { value = 300.0, unit = "m/s", grade = "D", source = "docs/42 §12: ~300 m/s (D): short and poor powder in trade guns (the Graz originals give 450 with the full service charge)" }
+bc_g1 = { value = 0.0, unit = "lb/in2", grade = "A", source = "not used: round ball" }
+dispersion_mrad = { value = 8.5, unit = "mrad", grade = "T", source = "the napoleonic pack's Brown Bess, fitted to Scharnhorst's wall trials (docs/07 §1.2); a worn trade gun is no better" }
+reload_s = { value = 20.0, unit = "s", grade = "D", source = "docs/42 §12: 1-2 rounds a minute (D); loading a muzzle-loader lying among rocks" }
+mass_kg = { value = 5.0, unit = "kg", grade = "D", source = "as a Brown Bess without bayonet (estimate)" }
+rounds_per_stoppage = { value = 6.5, unit = "rounds", grade = "D", source = "the napoleonic pack's flint misfire, 1 in 6.5 (docs/07 §1.5); docs/42 §12: 'misfires (D)'" }
+cartridge_kg = { value = 0.044, unit = "kg", grade = "D", source = "as the Brown Bess cartridge (ball, charge, paper)" }
+smoke_kg = { value = 0.0067, unit = "kg", grade = "A", source = "as the Brown Bess" }
+battle_zero_m = { value = 70.0, unit = "m", grade = "D", source = "no rear sight, as the napoleonic pack's musket" }
+muzzle_ahead_m = { value = 1.3, unit = "m", grade = "D", source = "as the Brown Bess" }
+misfire = true
+fouling_per_round = { value = 0.01, unit = "1/round", grade = "D", source = "as the Brown Bess" }

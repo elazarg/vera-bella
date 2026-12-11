@@ -1,0 +1,38 @@
+# The British army record of the 1879 pack and the garrison of Rorke's Drift on 22 January 1879
+# (docs/43 §1.4): B Company 2/24th (Lt Bromhead), "about 80 strong" fit ([NFO] p. 45), with Lt
+# Chard RE and about 25-30 commissariat, medical, artillery, police, NNC NCOs and others
+# ([ROLL]; [CHA]): 139 in all of whom 35 sick ([NFO] p. 45; [COL]), so ~104 fit.
+#
+# The scenario puts the fit men on the barricades as sections of a formed body each (one
+# section per stretch of wall): the formed-body schema needs a commanding officer over each body
+# (staff) and an officer to each company, so each section is led by two men who do not fire
+# (here a sergeant and a corporal); the garrison had 4 officers who fought and about 9 NCOs
+# (D). Every man of a body carries one weapon (docs/45 §6): officers' revolvers not fielded.
+# The men at the loopholes of the hospital and the store are not modelled (no loopholes in the
+# map format: docs/36 §5): about 14 fit men (estimate) and the patients.
+
+[army.britain]
+name = "British garrison, Rorke's Drift"
+doctrine = "britain"
+grenade = ""
+smoke = ""
+
+# A section on the barricade: 8 rank and file in two ranks, a corporal as its officer and a
+# sergeant over it (schema). Spare: 70 rounds a man in the pouches ("the usual 70 rounds in
+# their pouches", [NFO] p. 70, A/B), less the one loaded. The commissariat reserve inside the
+# post (about 20,000 rounds by a 1979 estimate, [MAC], C; 900 left at dawn, Chard 1880, A) and
+# its carriers cannot be stated (docs/45 §6: ammunition supply).
+[formed.b_coy_section]
+army = "britain"
+name = "B Coy 2/24th, a section on the barricade"
+source = "[NFO] p. 45 (strength); split into sections along the walls an estimate"
+weapon = "Martini-Henry Mk II"
+spare = 69
+staff = ["PlatoonLeader"]
+companies = ["Section"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 8
+names = { PlatoonLeader = "Corporal", Rifleman = "Private" }
+staff_names = { PlatoonLeader = "Sergeant" }

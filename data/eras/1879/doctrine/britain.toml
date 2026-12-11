@@ -1,0 +1,21 @@
+# Doctrine of the British infantry of 1879: the 1863 pack's `union` doctrine (parent: Hardee's
+# two-rank drill, the regimental commander's rules, and through it napoleonic's open-order
+# fields and the culmination table), with only what a source gives for the British of 1879.
+# Not reached: the Field Exercise and Evolutions of Infantry (1877) and the Musketry
+# Instruction (1879) themselves; the 1884 Field Exercise is read through I. Knight, "Old
+# Steady Shots", https://www.1879zuluwar.com/t4846-old-steady-shot-firepower (grade C).
+
+[doctrine.britain]
+parent = "1863:union"
+name = "British infantry 1879 (Field Exercise 1877)"
+
+[doctrine.britain.max_range_m]
+source = "the Martini-Henry's backsight 'only graduated up to 1,400 yards' (Mayne 1888, notice to the 2nd ed., A/B); the 1884 Field Exercise: dense targets 'up to 1,400 yards' (as quoted by Knight, C)"
+rifle = 1280.0
+
+[doctrine.britain.close_order]
+# Two forms of fire, volley and independent (Field Exercise 1877, as described by Knight, C).
+fire_control = "volley"
+first_volley_m = { value = 549.0, unit = "m", grade = "C", source = "Field Exercise 1884 (as quoted by Knight, C): 'At 600 yards [fire may be opened] on a thicker line with 3 paces intervals' (800 yd on a company at open files, 500 yd on skirmishers at 5 paces); the Zulu came on 'in their usual loose order' (Narrative 1881 p. 116, of Ulundi, A/B). A doctrine of the army, not the vignette's own range" }
+volley_wait_s = { value = 20.0, unit = "s", grade = "C", source = "volleys at long range 'no better than 2-3 rounds' a minute against a moving target (Knight, from the 1887 Musketry Instruction's 'one minute will be allowed for each of five volleys', C)" }
+close_fire_m = { value = 274.0, unit = "m", grade = "C", source = "independent fire at close range, 100-300 yd, at 9-10 rounds a minute (Knight, C): within 300 yd a man fires on his own at an enemy he sees" }

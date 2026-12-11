@@ -1,0 +1,96 @@
+# Bands of the 1879 pack (docs/45 §3, the claim record): copied unchanged from
+# docs/panel/claims-next.toml (agent B3, written blind from the sources, docs/43 §1.9) by agent E9
+# on 2026-12-11 BEFORE the first run of rorke-first-assaults, and marked role = "held_out": nothing
+# in the pack was chosen with them in view. The three proposed with `new_metric = true` have no
+# metric yet (crates/harness/src/validate/*.rs; docs/38 §12: none of T1's general metrics reads
+# them) and are kept below as comments. The whole-night bands of `rorke-defence` are for a later
+# scenario (docs/45 §3) and are not copied here.
+
+[[run_limit]]
+scenario = "rorke-first-assaults"
+limit_s = 5400
+source = "16:30 (Chard 1879: first appearance) to about 18:00 (the retirement behind the biscuit boxes, Chard 1879; Smith): the slice ends before the hospital fight, which the map cannot hold (docs/45 §2)"
+
+[[band]]
+scenario = "rorke-first-assaults"
+metric = "defender_holds"
+label = "post held through the first assaults (outer line lost, inner line held)"
+lo = 0.7
+hi = 1.0
+source = "Chard, official report 25 Jan 1879 (SAMHS transcription); NFO 1881 pp. 45-47"
+grade = "A"
+# quote = "\"about 6 p.m. were forced to retire behind the retrenchment of biscuit boxes\" ... \"The position we then had we retained throughout.\" https://samilitaryhistory.org/misc/rorke.html"
+# why = "the post held in the one historical run; the band allows the outer wall to be lost so long as the inner line holds; share of runs, 16:30-19:00"
+role = "held_out"
+
+[[band]]
+scenario = "rorke-first-assaults"
+metric = "first_volley_m"
+label = "range at which the garrison opened fire"
+lo = 320
+hi = 550
+source = "Chard, account for the Queen, Jan 1880; Surgeon Reynolds, A.M.D. report; Lugg as cited by J. Young"
+grade = "A"
+# quote = "Chard 1880: \"We opened fire on them, between five and six hundred yards\" (http://web.archive.org/web/20240223210743/https://rorkesdriftvc.com/vc/chard_account.htm); Reynolds: \"We opened fire on them from the hospital at 600 yards\"; Lugg: \"the first man I fired at roll over at 350\" (as cited by Young, not verified)"
+# why = "500-600 yd = 457-549 m (A); lower end widened to 350 yd = 320 m for Lugg's first hit; metres, first fire of the first rush"
+role = "held_out"
+
+# new_metric (no metric yet): held out, to be read when it exists
+# [[band]]
+# scenario = "rorke-first-assaults"
+# metric = "first_rush_check_m"
+# label = "gap at which the first rush on the south wall was checked and went to cover"
+# lo = 30
+# hi = 60
+# source = "Chard, official report 25 Jan 1879; Hook, Royal Magazine 1905"
+# grade = "A"
+# # quote = "Chard: \"continued the advance to within 50 yards of the wall, when they met with such a heavy fire from the wall, and cross fire from the store, that they were checked, but taking advantage of the cover afforded by the cook house, ovens &c kept up a heavy fire\" (https://samilitaryhistory.org/misc/rorke.html); Hook: \"they got to within about fifty yards of our south wall\""
+# # why = "50 yd = 46 m, widened for estimation; metres between the head of the first rush and the south wall when it halted (not a rout: they went to cover)"
+
+# new_metric (no metric yet): held out, to be read when it exists
+# [[band]]
+# scenario = "rorke-first-assaults"
+# metric = "outer_line_held_s"
+# label = "time the first (outer) line was held before the order to retire to the biscuit boxes"
+# lo = 4500
+# hi = 7200
+# source = "Chard, official report 25 Jan 1879; Rev. G. Smith's account; Hook 1905"
+# grade = "A"
+# # quote = "Chard: \"about 4.30 p.m. 500 or 600 of the enemy came in sight\" ... \"about 6 p.m. were forced to retire behind the retrenchment of biscuit boxes\"; Smith: \"Five of our men were here shot dead in a very short space of time, so at 6 p.m. the order was given\"; Hook: \"about six o'clock in the evening, nearly two hours after the opening shot\""
+# # why = "16:30 to about 18:00 (90 min), times approximate to a quarter hour: 75-120 min; seconds from first contact to the withdrawal"
+
+# new_metric (no metric yet): held out, to be read when it exists
+# [[band]]
+# scenario = "rorke-first-assaults"
+# metric = "hospital_lost_share"
+# label = "hospital entered and abandoned by the defenders"
+# lo = 0.6
+# hi = 1.0
+# source = "Chard, official report 25 Jan 1879; Surgeon Reynolds"
+# grade = "A"
+# # quote = "Chard: \"The garrison of the hospital defended it room by room, bringing out all the sick who could be moved before they retired\"; Reynolds: \"having occupied the verandah in larger numbers than before, pushed their way right into the hospital\""
+# # why = "the hospital fell in the one run; share of runs in which the attackers enter it and its garrison leaves it before about 19:00"
+
+[[band]]
+scenario = "rorke-first-assaults"
+metric = "defender_breaks"
+label = "garrison does not break (withdrawals are ordered)"
+lo = 0.0
+hi = 0.1
+source = "Chard, official report 25 Jan 1879 and 1880 account"
+grade = "A"
+# quote = "Chard 1879: \"Of the steadiness and gallant behaviour of the whole garrison I cannot speak too highly\"; 1880: \"I called all the men inside our retrenchment and the eneny [sic] immediately occupied the wall we had abandoned\""
+# why = "no rout; both retirements (to the biscuit boxes, to the inner kraal wall) were ordered; share of runs"
+role = "held_out"
+
+[[band]]
+scenario = "rorke-first-assaults"
+metric = "attacker_breaks"
+label = "the Zulu rushes recoil and rally, the attack does not rout"
+lo = 0.0
+hi = 0.3
+source = "Chard, account for the Queen, Jan 1880"
+grade = "A"
+# quote = "\"Each time as the attack was repulsed by us, the Zulus close to us seemed to vanish in the bush, those some little distance off keeping up a fire all the time. Then, as if moved by a single impulse, they rose up in the bush as thick as possible rushing madly up to the wall\" ... \"A brief interval and the attack would be again made, and repulsed in the same manner. Over and over again this happened\""
+# why = "repeated recoil into cover and renewed rushes, no rout of the attacking force in the slice; share of runs in which the attacker breaks"
+role = "held_out"

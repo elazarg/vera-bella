@@ -1,0 +1,73 @@
+# The Zulu army record of the 1879 pack and the amabutho that attacked Rorke's Drift between
+# about 16:30 and 18:00 on 22 January 1879 (docs/43 §1.4): the uNdi corps under Prince
+# Dabulamanzi kaMpande, the reserve at Isandlwana that had not fought there ([MIT] p. 92).
+# The iNdluyengwe (young men, late twenties) first, "500 or 600" ([C79], A; 500-700 Knight as
+# cited by [WP]), then the uThulwana, iNdlondlo and uDloko (married men, thirties to forties),
+# "about 1 500" and "some 2 000" ([CHA], B/C), c. 3,000 for the three (Knight, as cited); in
+# all "about 3,000" ([C79]) to "at least 4,000" ([C80]).
+# State: about 20 mi marched and run since about 08:00 (as cited by [WP], not verified); unfed
+# since the day before: not found in any text read. Neither can be stated: no fatigue, hunger or
+# start state per force exists (physique is per pack; docs/45 §6).
+# Weapons: the iklwa and the war shield; "about one hundred rifles and guns and some four
+# hundred assegais" picked up at dawn ([SM], A). Throwing spears and knobkerries not fielded
+# (one weapon a man).
+# Organisation inside an ibutho: amaviyo (companies) of some 40-70 men (estimate: Knight's
+# books, the source, not reached): companies of 50 taken.
+
+[army.zulu]
+name = "Zulu (uNdi corps)"
+doctrine = "zulu"
+grenade = ""
+smoke = ""
+
+# The iNdluyengwe ibutho: 600 ([C79] "500 or 600"), twelve amaviyo of 50.
+[formed.indluyengwe]
+army = "zulu"
+name = "iNdluyengwe"
+source = "[C79] '500 or 600 of the enemy came in sight'; companies of 50 an estimate"
+weapon = "Iklwa"
+spare = 0
+staff = ["PlatoonLeader"]
+companies = ["iviyo 1", "iviyo 2", "iviyo 3", "iviyo 4", "iviyo 5", "iviyo 6", "iviyo 7", "iviyo 8", "iviyo 9", "iviyo 10", "iviyo 11", "iviyo 12"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 49
+names = { PlatoonLeader = "induna of the iviyo", Rifleman = "warrior" }
+staff_names = { PlatoonLeader = "induna" }
+
+# A body of the uThulwana and uDloko that rushed the north wall from the bush and garden (the
+# scenario's cut: docs/45 §2): eight amaviyo of 50.
+[formed.uthulwana]
+army = "zulu"
+name = "uThulwana and uDloko (part)"
+source = "[CHA] uThulwana 'about 1 500', uDloko 'some 2 000'; the part that rushed the wall in one push an estimate"
+weapon = "Iklwa"
+spare = 0
+staff = ["PlatoonLeader"]
+companies = ["iviyo 1", "iviyo 2", "iviyo 3", "iviyo 4", "iviyo 5", "iviyo 6", "iviyo 7", "iviyo 8"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 49
+names = { PlatoonLeader = "induna of the iviyo", Rifleman = "warrior" }
+staff_names = { PlatoonLeader = "induna" }
+
+# The men with firearms who lined the ledge and caves on the Shiyane (Oskarberg) "about 400
+# yards to our south" ([C79], A) and kept up "a constant fire": about one hundred guns were
+# picked up at dawn ([SM], A); 100 men, two amaviyo, with trade muskets. Rounds carried: not in
+# any source read; 20 (estimate).
+[formed.marksmen]
+army = "zulu"
+name = "Riflemen on the ledge"
+source = "[C79]; [SM] (about 100 guns); the number with guns on the ledge an estimate"
+weapon = "Trade musket"
+spare = 19
+staff = ["PlatoonLeader"]
+companies = ["ledge west", "ledge east"]
+officers = ["PlatoonLeader"]
+sergeants = 0
+drummers = 0
+rank_and_file = 49
+names = { PlatoonLeader = "induna of the iviyo", Rifleman = "warrior" }
+staff_names = { PlatoonLeader = "induna" }

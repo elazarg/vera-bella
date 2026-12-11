@@ -1,0 +1,13 @@
+# Doctrine of the Zulu amabutho of 1879: the 1863 pack's `confederate` doctrine (parent: the
+# assault of a formed body, the colonel's renewed pushes, the culmination table of napoleonic),
+# with only what a source gives for the Zulu. What the parent's drill says that is not Zulu
+# (two ranks at elbow touch, a halt to open fire at 80 m: `regiment.halt_m`) stays the
+# parent's: no source reached gives the Zulu's own (docs/45 §6).
+
+[doctrine.zulu]
+parent = "1863:confederate"
+name = "Zulu amabutho 1879"
+
+[doctrine.zulu.close_order]
+charge_pace_m = { value = 600.0, unit = "m", grade = "A", source = "Chard 1879: '500 or 600 of the enemy came in sight around the hill to our south ... advanced at a run against our south wall' (https://samilitaryhistory.org/misc/rorke.html): they ran from where they came in sight, at 500-600 yd" }
+fire_at_will_m = { value = 366.0, unit = "m", grade = "A", source = "the men with guns fired from the ledge 'about 400 yards to our south from where they kept up a constant fire' (Chard 1879) and from the garden and bush at close range: fire at will within 400 yd (no fire discipline: Narrative 1881 p. 116, 'firing wildly')" }
