@@ -306,6 +306,14 @@ impl RegionalBody {
 /// `Body::cover`), or None when the blow or missile is stopped. `from`: where it came from.
 /// With nothing worn this is `energy_j` and draws nothing from `rng`.
 pub fn through_cover(p: &rb_core::person::Person, region: Region, mechanism: Mechanism, energy_j: f64, from: rb_core::V2, rng: &mut Rng) -> Option<f64> {
+    through_cover_at(p, region, mechanism, energy_j, from, 0.0, rng)
+}
+
+/// As [`through_cover`], for a missile arriving at `obliquity` rad from the normal of the
+/// surfaces of the region (docs/49 §4): a rigid item meets it with the share cos(obliquity) of
+/// its energy and turns it aside with the chance `missile::glance_p` (stopped, nothing through).
+/// At 0 this is `through_cover` draw for draw.
+pub fn through_cover_at(p: &rb_core::person::Person, region: Region, mechanism: Mechanism, energy_j: f64, from: rb_core::V2, obliquity: f64, rng: &mut Rng) -> Option<f64> {
     if p.body.cover.is_empty() { return Some(energy_j) }
     let bit = 1u16 << Region::ALL.iter().position(|r| *r == region).unwrap_or(0);
     let bearing = (from - p.pos).angle();
@@ -314,7 +322,9 @@ pub fn through_cover(p: &rb_core::person::Person, region: Region, mechanism: Mec
     for c in &p.body.cover {
         if c.regions & bit == 0 || off > c.arc_rad || !rng.chance(c.coverage) { continue }
         let stop = match mechanism { Mechanism::Blade | Mechanism::Blunt => c.stop_blade_j, _ => c.stop_missile_j };
-        let blow = e * (0.5 + rng.f64());
+        let oblique = c.rigid && obliquity > 0.0;
+        if oblique && rng.chance(crate::missile::glance_p(obliquity)) { return None }
+        let blow = e * (0.5 + rng.f64()) * if oblique { obliquity.cos() } else { 1.0 };
         if blow <= stop { return None }
         e = blow - stop;
     }
@@ -329,8 +339,19 @@ impl BodyModel for RegionalBody {
         // weighed in the kernel's strike, before the hit is counted.)
         let mut energy_j = hit.energy_j;
         if !p.body.cover.is_empty() && !matches!(hit.mechanism, Mechanism::Blade) {
-            let from = w.persons.get(hit.shooter.0 as usize).map_or(p.pos, |s| s.pos);
-            match through_cover(p, hit.region, hit.mechanism, hit.energy_j, from, rng) { Some(e) => energy_j = e, None => return }
+            let shooter = w.persons.get(hit.shooter.0 as usize);
+            let from = shooter.map_or(p.pos, |s| s.pos);
+            // A missile on a high arc (a weapon aimed by elevation, docs/49 §4) comes down on the
+            // upright faces of the trunk and limbs at its angle of descent at that range; the
+            // helm's curve gives every angle whatever the arrival (the draw of how square it
+            // lands). A flat-shooting weapon's descent (under ~2 deg within its ranges) is not
+            // weighed.
+            let wt = shooter.and_then(|s| s.kit.weapon.as_ref()).map(|ws| w.catalogue.weapon(ws.ty));
+            let obliquity = match wt {
+                Some(wt) if hit.mechanism == Mechanism::Bullet && crate::missile::by_elevation(wt) && hit.region != Region::Head => crate::missile::arc_table(wt).descent(hit.range_m),
+                _ => 0.0,
+            };
+            match through_cover_at(p, hit.region, hit.mechanism, hit.energy_j, from, obliquity, rng) { Some(e) => energy_j = e, None => return }
         }
         let ais = self.severity(hit.region, hit.mechanism, energy_j, rng);
         self.inflict(w, hit, ais, rng);

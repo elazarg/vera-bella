@@ -3,7 +3,7 @@
 //! `[defaults.smoke]` giving the unit, grade and source of each field, and shared values.
 use crate::read::{self, param};
 use crate::{err, Error, Pack, Result, Table, Value};
-use rb_core::data::{Catalogue, Drag, FragSpec, Munition, Param, Strike, ThrowableKind, ThrowableType, WeaponClass, WeaponExtra, WeaponType};
+use rb_core::data::{Aim, Catalogue, Drag, FragSpec, Munition, Param, Strike, ThrowableKind, ThrowableType, WeaponClass, WeaponExtra, WeaponType};
 use rb_core::world::SmokeKind;
 
 pub fn weapon_class(s: &str, ctx: &str) -> Result<WeaponClass> {
@@ -33,7 +33,20 @@ fn extra(t: &'static Table, wd: Option<&'static Table>, p: &dyn Fn(&str) -> Resu
     let drag = match t.get("drag").map(|_| read::string(t, "drag", ctx)).transpose()? {
         None | Some("g1") => { if given("ball_diameter_m") { return err(format!("{ctx}: ball_diameter_m needs drag = \"sphere\"")) } Drag::G1 }
         Some("sphere") => Drag::Sphere { diameter_m: p("ball_diameter_m")?.value },
-        Some(d) => return err(format!("{ctx}.drag: {d:?} is not g1 or sphere")),
+        // A slow missile: a constant coefficient on the frontal area of `calibre_mm` (docs/49 §2).
+        Some("form") => {
+            let cd = p("drag_cd")?;
+            if cd.unit != "1" || cd.value <= 0.0 { return err(format!("{ctx}.drag_cd: a positive coefficient, unit \"1\"")) }
+            let d = opt("calibre_mm")?.ok_or_else(|| Error(format!("{ctx}: drag = \"form\" needs calibre_mm (the frontal diameter)")))?;
+            Drag::Form { cd: cd.value, diameter_m: d.value / 1000.0 }
+        }
+        Some(d) => return err(format!("{ctx}.drag: {d:?} is not g1, sphere or form")),
+    };
+    if !matches!(drag, Drag::Form { .. }) && t.get("drag_cd").is_some() { return err(format!("{ctx}: drag_cd needs drag = \"form\"")) }
+    let aim = match t.get("aim").map(|_| read::string(t, "aim", ctx)).transpose()? {
+        None | Some("sight") => Aim::Sight,
+        Some("elevation") => Aim::Elevation,
+        Some(a) => return err(format!("{ctx}.aim: {a:?} is not sight or elevation")),
     };
     let bayonet = match (opt("bayonet_reach_m")?, opt("bayonet_interval_s")?, opt("bayonet_p_wound")?, opt("bayonet_energy_j")?) {
         (None, None, None, None) => None,
@@ -41,7 +54,7 @@ fn extra(t: &'static Table, wd: Option<&'static Table>, p: &dyn Fn(&str) -> Resu
         _ => return err(format!("{ctx}: a bayonet needs bayonet_reach_m, bayonet_interval_s, bayonet_p_wound and bayonet_energy_j")),
     };
     Ok(WeaponExtra { drag, muzzle_ahead_m: opt("muzzle_ahead_m")?, smoke_kg: opt("smoke_kg")?, misfire: read::opt_bool(t, "misfire", ctx)?, fouling_per_round: opt("fouling_per_round")?, bayonet,
-        barrel_hot_rounds: opt("barrel_hot_rounds")?, barrel_cool_s: opt("barrel_cool_s")?, barrel_change_s: opt("barrel_change_s")?, calibre_mm: opt("calibre_mm")? })
+        barrel_hot_rounds: opt("barrel_hot_rounds")?, barrel_cool_s: opt("barrel_cool_s")?, barrel_change_s: opt("barrel_change_s")?, calibre_mm: opt("calibre_mm")?, aim })
 }
 
 /// The catalogue of `pack`. `resolve` looks up model parameters named in the pack
@@ -53,7 +66,7 @@ pub fn catalogue(pack: &'static Pack, resolve: &dyn Fn(&str) -> Option<Param>) -
         let name = read::string(t, "name", "weapon")?;
         let ctx = format!("weapon {name:?}");
         read::only(t, &["name", "class", "bullet_kg", "muzzle_v", "bc_g1", "dispersion_mrad", "capacity", "cyclic_rpm", "min_interval_s", "reload_s", "mass_kg", "automatic", "bipod", "report_db", "battle_zero_m", "tracer_ratio", "rounds_per_stoppage", "cartridge_kg",
-            "drag", "ball_diameter_m", "muzzle_ahead_m", "smoke_kg", "misfire", "fouling_per_round", "bayonet_reach_m", "bayonet_interval_s", "bayonet_p_wound", "bayonet_energy_j", "barrel_hot_rounds", "barrel_cool_s", "barrel_change_s", "calibre_mm"], &ctx)?;
+            "drag", "ball_diameter_m", "muzzle_ahead_m", "smoke_kg", "misfire", "fouling_per_round", "bayonet_reach_m", "bayonet_interval_s", "bayonet_p_wound", "bayonet_energy_j", "barrel_hot_rounds", "barrel_cool_s", "barrel_change_s", "calibre_mm", "drag_cd", "aim"], &ctx)?;
         let p = |k: &str| param(t, k, wd, resolve, &ctx);
         // Stored as rounds per stoppage, used as its inverse (computed as in Rust: 1.0 / x).
         let rps = p("rounds_per_stoppage")?;

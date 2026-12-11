@@ -42,11 +42,19 @@ formed = ["hoplites_plain", "hoplites_ridge"]
 weapon = ["Dory and aspis"]
 protection = ["aspis", "aspis_lower", "corslet", "helmet", "greaves"]
 
-# What a man-at-arms of 1415 wears, worn by EVERY man of the pack (rb-sim kernel `protection`:
-# the table is pack-wide, not per army, body or role; docs/29 §9.4 "per army or role: not yet").
-# So the English archers wear it too, which they did not ("in their doublets ... some
-# barefooted", [Waurin] p. 211): a defect of the format, stated in docs/46 §5 and not corrected
-# here. Each item meets its coverage share of the blows reaching its regions within its arc and
+# Model switches stated here (docs/49, agent J1): a projectile is spent when its energy over its
+# frontal area no longer perforates skin, not below a rifle bullet's 90 m/s (the arrow, 43-62 m/s,
+# was spent at the bow: docs/46 §5.1).
+[params]
+SPENT_BY_ENERGY = { value = 1.0, unit = "1", grade = "T", source = "switch on: spent by energy density, SKIN_ENERGY_DENSITY 0.1 J/mm^2 (rb-effects missile, docs/49 §1); built for this pack's arrow, queued for the firearm packs (docs/49 §7)" }
+
+# What a man-at-arms of 1415 wears, worn by the men-at-arms of both sides (`armies`, rb-sim kernel
+# `protection`, docs/49 §5): not by the archers, who fought "in their doublets ... some barefooted"
+# ([Waurin] p. 211, docs/43 §2.4). Before docs/49 the table was pack-wide and the archers wore it
+# too (docs/46 §5.4). Each item's `mass_kg` goes onto its wearer's load: the harness 25 kg in all,
+# with the 5 kg of `[load]` the 30 kg E10 took from Askew 2011 (30-50 kg); the split by piece is an
+# estimate (D). `rigid`: plate, which a plunging arrow meets at its angle of descent and may glance
+# off (docs/49 §4); mail and padding are not. Each item meets its coverage share of the blows reaching its regions within its arc and
 # takes its stop energy out of what goes on (a blow of E lands with E x U(0.5, 1.5) at each item;
 # the stops of two items in a region add, so their order hardly matters).
 #
@@ -59,6 +67,9 @@ protection = ["aspis", "aspis_lower", "corslet", "helmet", "greaves"]
 # be said (docs/46 §5). A blade or point in the hand is given the same stop as an arrow's point:
 # no source reached gives a sword's or poleaxe's energy against plate (D).
 [protection.plate_breast]
+armies = ["england", "france"]
+rigid = true
+mass_kg = { value = 8.0, unit = "kg", grade = "D", source = "breastplate, backplate and fauld: estimate (harnesses of c. 1450 weigh 25-30 kg in all; the trunk's plate the heaviest part); the sum 25 kg with [load] 5 kg is E10's 30 kg (Askew 2011: 30-50 kg)" }
 regions = ["thorax", "abdomen"]
 coverage = { value = 0.9, unit = "1", grade = "D", source = "breastplate and backplate with a fauld: the trunk all round but the armpits and the joint at the waist (estimate; Waurin p. 210 'plate armour'; the gaps of docs/42 §11 'the visor slits, the armpits')" }
 arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "breast and back: all round" }
@@ -66,6 +77,9 @@ stop_blade_j = { value = 175.0, unit = "J", grade = "D", source = "as stop_missi
 stop_missile_j = { value = 175.0, unit = "J", grade = "B", source = "2 mm of mild steel struck normally by a bodkin: 175 J (WIL p. 172, docs/42 §11.2); the 15th-century maximum thickness ~2 mm (WIL p. 172); better steel more (190-250 J, D), thinner places less (110 J at 1.5 mm)" }
 
 [protection.plate_helm]
+armies = ["england", "france"]
+rigid = true
+mass_kg = { value = 3.5, unit = "kg", grade = "D", source = "a visored bascinet: estimate (2.5-4 kg); the sum 25 kg with [load] 5 kg is E10's 30 kg (Askew 2011: 30-50 kg)" }
 regions = ["head"]
 coverage = { value = 0.9, unit = "1", grade = "D", source = "the bascinet with its visor down: all of the head but the sights and breaths, and the visor raised at times to breathe and see (WIL p. 172, paraphrase: many missile wounds to the face when visors were lifted; Gesta p. 53 'umbracula cassidum', the arrows got at them through the visors): 0.1 open, estimate" }
 arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "all round" }
@@ -73,6 +87,9 @@ stop_blade_j = { value = 175.0, unit = "J", grade = "D", source = "as stop_missi
 stop_missile_j = { value = 175.0, unit = "J", grade = "B", source = "a helm of about 2 mm: as the breastplate (WIL p. 172; the brief's '1.5-2 mm and more on the breast and helm')" }
 
 [protection.plate_limbs]
+armies = ["england", "france"]
+rigid = true
+mass_kg = { value = 9.0, unit = "kg", grade = "D", source = "arm and leg harness: estimate; the sum 25 kg with [load] 5 kg is E10's 30 kg (Askew 2011: 30-50 kg)" }
 regions = ["arm_l", "arm_r", "leg_l", "leg_r"]
 coverage = { value = 0.8, unit = "1", grade = "D", source = "vambraces, rerebraces, cuisses, greaves: the limbs but the inside of the elbow and knee, the armpit and the back of the thigh (Waurin p. 210 'leg harness'; estimate)" }
 arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "the greaves and arm defences close all round; the cuisse covers the front and sides only (estimate; one arc for all)" }
@@ -80,14 +97,16 @@ stop_blade_j = { value = 55.0, unit = "J", grade = "D", source = "as stop_missil
 stop_missile_j = { value = 55.0, unit = "J", grade = "B", source = "1 mm of mild steel: 55 J (WIL p. 172); 'the limbs would have been protected with thinner armour' (WIL p. 172), 'two times thinner' in places (MAG p. 79): 1 mm taken" }
 
 [protection.mail_padding]
+armies = ["england", "france"]
+mass_kg = { value = 4.5, unit = "kg", grade = "D", source = "the arming doublet and the mail at the gaps (aventail, voiders, a skirt): estimate; the sum 25 kg with [load] 5 kg is E10's 30 kg (Askew 2011: 30-50 kg)" }
 regions = ["neck", "thorax", "abdomen", "pelvis", "arm_l", "arm_r"]
 coverage = { value = 0.9, unit = "1", grade = "D", source = "the arming doublet with mail at the gaps (aventail at the neck, voiders at the armpits, a mail skirt to the knees: Waurin p. 210 'long coats of steel reaching to the knees or lower'); estimate" }
 arc_deg = { value = 180.0, unit = "deg", grade = "D", source = "all round" }
 stop_blade_j = { value = 120.0, unit = "J", grade = "D", source = "as stop_missile_j: mail and padding against a point (estimate)" }
 stop_missile_j = { value = 120.0, unit = "J", grade = "C", source = "'would only need to deliver 120 Joules to pierce the mail and padding underneath' (Williams as cited by Bane 2006, docs/42 §11.2, C); riveted mail alone perforated at 37 J, 15 mm of linen beneath kept depth <= 10 mm at 65 lbf (JHD, B)" }
 
-# The carried load: pack-wide too (rb-sim `physique`: `[load] equipment_kg` for every man; per
-# role only by `[load.role]`, and men-at-arms and archers are both the rank and file): the plate
-# harness for everyone, the archers included (they wore a jack or nothing: a defect, docs/46 §5).
+# The carried load of every man: clothing, belt, dagger or knife, purse; the harness is carried by
+# its wearers through the items' mass_kg (above, docs/49 §5). E10's 30 kg (C, below) is the
+# men-at-arms' total. The archers' stake (6 ft, Gesta p. 42) was planted before the action.
 [load]
-equipment_kg = { value = 30.0, unit = "kg", grade = "C", source = "armour of 30-50 kg in Askew et al. 2011 (press release, ScienceDaily 19 July 2011: 'typically weighing 30-50kg'), its lower end for a field harness of 1415 with sword and dagger; the weapon in the hand is weapons.toml's mass. The extra cost of armour over a carried load (limbs loaded, breathing restricted: 'more than twice the energy' walking, Askew) is not expressible: the gait cost is Pandolf's for a load on the trunk" }
+equipment_kg = { value = 5.0, unit = "kg", grade = "D", source = "clothing, belt, dagger, purse: estimate; with the harness's 25 kg (items' mass_kg) the men-at-arms carry E10's 30 kg: armour of 30-50 kg in Askew et al. 2011 (press release, ScienceDaily 19 July 2011: 'typically weighing 30-50kg'), its lower end for a field harness of 1415 with sword and dagger; the weapon in the hand is weapons.toml's mass. The extra cost of armour over a carried load (limbs loaded, breathing restricted: 'more than twice the energy' walking, Askew) is not expressible: the gait cost is Pandolf's for a load on the trunk" }

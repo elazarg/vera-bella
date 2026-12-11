@@ -54,6 +54,7 @@ pub mod armour;
 pub mod ballistics;
 pub mod cover;
 pub mod body;
+pub mod missile;
 pub mod params;
 pub mod powder;
 pub mod smoke;
@@ -70,3 +71,5 @@ pub fn params() -> Vec<(&'static str, rb_core::data::Param)> { params::all() }
 mod tests;
 #[cfg(test)]
 mod smoke_tests;
+#[cfg(test)]
+mod missile_tests;

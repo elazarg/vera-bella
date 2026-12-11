@@ -118,6 +118,10 @@ pub struct Cover {
     pub arc_rad: f64,
     pub stop_blade_j: f64,
     pub stop_missile_j: f64,
+    /// A rigid surface (plate, a helm, a shield's face): a missile arriving obliquely meets it
+    /// with the share cos(obliquity) of its energy and may glance off (rb-effects `missile`,
+    /// docs/49 §4). False (mail, padding, cloth): the angle of arrival is not weighed.
+    pub rigid: bool,
 }
 impl Body {
     pub fn blood_loss_fraction(&self) -> f64 { 1.0 - self.blood_ml / self.blood_volume_ml }

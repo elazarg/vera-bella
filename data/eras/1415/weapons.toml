@@ -4,12 +4,13 @@
 # side (one strike for all three); the archers the longbow, and the sword, axe or maul they fight
 # with once the French are on them (the bow's strike fields: `bayonet_*`, rb-core `Strike`).
 #
-# The bow is stated as a firearm because the catalogue has no other missile weapon (docs/06 §1.1):
-# a projectile of mass and launch speed flown with a drag law, one loaded at a time, a reload time,
-# rounds carried counted by the man (`spare` in org/). What it cannot say is in docs/46 §5: above
-# all, the kernel treats every round below `SPENT_SPEED` (90 m/s, rb-effects params) as spent, so
-# an arrow launched at 43-62 m/s is spent at the bow; and the sight is a firearm's battle sight
-# (one elevation within 350 m), not an archer's elevation by the range.
+# The bow is stated in the catalogue's missile schema (docs/06 §1.1): a projectile of mass and
+# launch speed flown with a drag law, one loaded at a time, a reload time, rounds carried counted by
+# the man (`spare` in org/). Since docs/49 (agent J1): a constant drag coefficient on the arrow's
+# frontal area (`drag = "form"`), aimed by elevation for the range the archer judges (`aim =
+# "elevation"`: no battle sight), spent by energy over frontal area (pack.toml `[params]
+# SPENT_BY_ENERGY`), and a plunging arrow meets rigid plate at its angle of descent (docs/49 §4).
+# E10's first statement (docs/46 §1: G1 bc 0.20, battle sight 100 m) is kept in the git history.
 
 # The English war bow and its arrow (docs/42 §11.1). Yew longbow of the 15th century: draw weights
 # 60-100 lbf for the 13th-century military bow (JHD, B), 100-185 lbf for the Mary Rose's (1545;
@@ -22,14 +23,17 @@ automatic = false
 bipod = false
 bullet_kg = { value = 0.080, unit = "kg", grade = "B", source = "war arrows 50-100 g (53.6, 64, 95.9, 102, 124.7 g in tests: docs/42 §11.1 MAG, WIKI, SOAR); WIL p. 171: 50 g field arrow, 90 g broadhead; the middle of the range" }
 muzzle_v = { value = 50.0, unit = "m/s", grade = "B", source = "43-62 m/s, typical 47-53 (WIL p. 171 after Bergman et al. 1988: 80 lbf, 53 m/s with 50 g, 43 with 90 g; MAG p. 74: 150 lbf, 53 m/s with 96 g): 50 m/s with 80 g gives 100 J, inside the sheet's 70-135 J for war bows" }
-bc_g1 = { value = 0.20, unit = "lb/in2", grade = "C", source = "derived here from MAG's point-mass model (Table 1, docs/42 §11.2: 21 % of the energy lost over the flight to 250 m at 43 deg, Cd 1.1): k = rho Cd A / m = 7.9e-4 per m over ~300 m of path; with G1's Cd ~0.24 at Mach 0.15, bc = rho pi Cd_G1 / (8 k) = 144 kg/m2 = 0.20 lb/in2. MAG's drag is itself fitted to an assumed 250 m maximum range (docs/42 §11 caveats)" }
+drag = "form"
+drag_cd = { value = 1.1, unit = "1", grade = "B", source = "MAG p. 74 (docs/42 §11.2): 'The required maximal range was achieved for the shooting elevation of 43 deg and drag coefficient 1.1' for a 96 g arrow at 53 m/s; on this arrow's 12 mm frontal area (calibre_mm) the law gives MAG's Table 1 within 3 % of energy and 1 deg of descent at 25-200 m and a greatest range of 245 m (rb-effects missile_tests; the sheet's war-arrow range 210-270 m). Karger's light hunting arrows lose 2-4 times more speed per metre near the bow (KAR, B): the sheet's open disagreement (docs/42 §11 caveats)" }
+aim = "elevation"
+bc_g1 = { value = 0.20, unit = "lb/in2", grade = "C", source = "not used with drag = form (docs/49); E10's first figure, derived from MAG's point-mass model (Table 1, docs/42 §11.2: 21 % of the energy lost over the flight to 250 m at 43 deg, Cd 1.1): k = rho Cd A / m = 7.9e-4 per m over ~300 m of path; with G1's Cd ~0.24 at Mach 0.15, bc = rho pi Cd_G1 / (8 k) = 144 kg/m2 = 0.20 lb/in2. MAG's drag is itself fitted to an assumed 250 m maximum range (docs/42 §11 caveats)" }
 dispersion_mrad = { value = 10.0, unit = "mrad", grade = "D", source = "no grouping trial of a war bow reached: about 1 m at 100 m for a trained archer (estimate)" }
 cyclic_rpm = { value = 0.0, unit = "rounds/min", grade = "A", source = "not automatic" }
 min_interval_s = { value = 0.0, unit = "s", grade = "A", source = "one arrow nocked at a time: the reload is the interval" }
 reload_s = { value = 10.0, unit = "s", grade = "B", source = "5-6 a minute sustained with a heavy bow (MAG p. 70: 'up to 5-6 arrows per minute'; Strickland & Hardy as cited: not more than ~6; ~7 s to draw, aim and loose a heavy arrow, Soar as cited); the 10-12 a minute of popular works is a burst at most (PG; docs/42 §11.1 C/D)" }
 mass_kg = { value = 2.5, unit = "kg", grade = "D", source = "the bow (~0.8-1 kg), the arrows in hand, and the sword or axe at the side: estimate" }
 report_db = { value = 60.0, unit = "dB SPL @1m", grade = "D", source = "the bowstring's slap: estimate (no measurement reached)" }
-battle_zero_m = { value = 100.0, unit = "m", grade = "D", source = "an archer has no sight: he gives the arrow its elevation by eye for each range. The format's battle sight holds one elevation within 350 m (rb-effects ballistics `BATTLE_SIGHT_MAX`): 100 m taken, the middle of the shooting ranges of the slice's close part (estimate; docs/46 §5)" }
+battle_zero_m = { value = 100.0, unit = "m", grade = "D", source = "not used with aim = elevation: an archer has no sight, he gives the arrow its elevation by eye for the range he judges (rb-effects missile, docs/49 §3); E10's first figure (docs/46 §5)" }
 tracer_ratio = { value = 0.0, unit = "fraction", grade = "A", source = "none: but an arrow in flight is seen (not expressible)" }
 rounds_per_stoppage = { value = 1e9, unit = "rounds", grade = "D", source = "a broken string or a cracked bow: rare, spare strings carried (estimate)" }
 cartridge_kg = { value = 0.080, unit = "kg", grade = "B", source = "the arrow, as bullet_kg" }

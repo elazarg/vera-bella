@@ -28,14 +28,14 @@ no code is keyed on a scenario's name.)
 
 | State | Rows |
 |---|---:|
-| general | 53 |
-| sourced | 68 |
-| queued | 47 |
+| general | 56 |
+| sourced | 72 |
+| queued | 48 |
 | suspect | 29 |
-| **total** | **197** |
+| **total** | **205** |
 
 (A row counts under the first state in its last column; G7, G8 and T1 are partly another state.
-Queued and suspect together: 76 of 197.)
+Queued and suspect together: 77 of 205.)
 
 The ten rows most likely to be overfit (ID links to the row below):
 
@@ -125,6 +125,12 @@ The ten rows most likely to be overfit (ID links to the row below):
 | G18 | rb-effects `cover::medium` S (perforation penetrability): earth 6.5, timber 4.3, brick 2.7, stone 1.9 | one value | B | FM 5-15 (1944) Table XXIII, median over its single-round columns (spread by column: loam 4.5-6.6, wood 3.4-5.2, brick 2.2-3.3, stone masonry 1.7-3.2, plain concrete 1.6-2.6); Young's concrete S 0.9 x Petry's perforation 2 = 1.8 | FM 5-15 Table XXIII (a source, not a battle) | with G17 | sourced |
 | G19 | rb-effects `cover::Penetrator::of`: N 1.03 bullet, 0.65 ball, 0.78 AP shot, 0.81 rod; APCR core 0.25 of the mass and 0.42 of the calibre; a rod (kind apcr, muzzle >= 1,300 m/s) 15,000 kg/m^3, L/d 10; a bullet with no calibre a lead cylinder of L/d 2.5 | one value | B N formula (Young); D shapes, shares, rod | Young 1997 (N); Hunnicutt, Jentz (cores, as recalled) | sources | with G17 | sourced (D: round data `rod_diam_mm` etc. would replace) |
 | G20 | rb-effects armour reads the striking speed: penetration x (v / v_clean)^1.43 (De Marre) for a kinetic round slowed by cover (`ballistics::round_speed_at`, docs/40 §5) | not built (scratch only: armour.rs is not A3's) | B (De Marre) | De Marre (as docs/13) | Singling 8 seeds: of 44 US 75 mm strikes 7 came through a wall, none perforated with it (vs perforating at the table's range without it) | off (not in code) | queued (request to the armour.rs owner) |
+| G21 | rb-effects `missile` (`[params] SPENT_BY_ENERGY`): a projectile is spent when E / frontal area < `SKIN_ENERGY_DENSITY` 0.1 J/mm^2 (rifle bullet 32 m/s, musket ball 39 m/s, war arrow 17 m/s); a vehicle's or AT round keeps a third of its muzzle velocity (docs/49 §1) | 1415: 1 · every other pack: 0 (the 90 m/s floor, `SPENT_SPEED`, D, no source) | B (as recalled: verify the page) | Sellier & Kneubuehl; Kneubuehl et al., Wound Ballistics (skin threshold as energy density) | no battle: a wound-ballistic threshold; measured: see docs/49 §7 (fingerprints with it on) | on in 1415 only | queued (docs/49 §7 says what moves in the firearm and musket packs) |
+| G22 | rb-core `Drag::Form` (`drag = "form"`, `drag_cd`): constant Cd on the frontal area of `calibre_mm` for missiles below Mach 0.3 | 1415 bow Cd 1.1 on 12 mm | B | MAG p. 74 (Cd 1.1, fitted by Magier to 250 m at 43 deg) | checked against MAG Table 1 at 25-200 m (energy within 3 %, descent within 1 deg; missile_tests); not against a battle | weapons with `drag = "form"` (1415 bow) | sourced |
+| G23 | rb-effects `missile::ArcTable` / `aim = "elevation"`: launch angle for the range judged (the existing range-estimation error, no new number), the arc's time of flight and descent, greatest range in free air | one rule, no number | B law (point mass); D the archer's range error (a rifleman's: no practice record reached) | docs/42 §11 (MAG Table 1) | missile_tests (lands at its range within 2 %; butts: error along the line larger than across) | weapons with `aim = "elevation"` (1415 bow) | general |
+| G24 | rb-sim kernel "friend in line of fire" for a weapon aimed by elevation: blocked only where the arc passes less than 0.15 m + 30 mrad x distance over a comrade's top (lying or upright; friend marks beyond 40 m at 1.75 m) | one rule (margins as the lying-body and cone margins, D) | D | the kernel's own margins | docs/49 §6 drills (every rank shoots) | weapons with `aim = "elevation"` | general |
+| G25 | rb-effects `body::through_cover_at` / `missile::glance_p`: a missile from a weapon aimed by elevation meets a `rigid` item on the trunk and limbs with E cos(descent) and glances off with chance 0 below 35 deg, 1 beyond 50 deg, linear between (`GLANCE_ONSET_DEG`, `GLANCE_FULL_DEG`); the head takes no descent | one rule | C (cut-offs) / D (linear) | docs/42 §11.1 rule (35-50 deg), MAG pp. 81-82 (52.6 deg ricochet, model B), Stretton as cited (40 deg, C) | missile_tests (2 mm never through at 200 m; the sheet's key result) | items with `rigid = true` (1415 plate) | sourced |
+| G26 | rb-sim kernel `protection`: `[protection.<item>] armies = [...]` (who wears it; absent: every man), `mass_kg` (onto the wearer's load; absent: nothing), `rigid` | one rule; identity for every pack that states none of the three (classical) | — | docs/49 §5 | no battle | 1415 (the men-at-arms' harness on england and france only) | general |
 
 ## 5. Tank doctrine (`[doctrine.<id>.tank]`, rb-doctrine `tank`)
 
@@ -428,6 +434,8 @@ Pack `1415` on `classical`; every value set from sources before the first run, n
 | Q5 | `1415` "Lance cut down, poleaxe and sword" reach 2.5 m, 100 J, p_wound 0.08; archers' hand weapon reach 1.2 m, 100 J | dory 2.2 m, 100 J | D | Waurin p. 210 (shortened), Gesta p. 53; energies the pack's thrust carried | none | 1415 | sourced (D) |
 | Q6 | `1415` doctrine england line_ranks 4; english_archers line_ranks 4 (two companies: 8 deep), firing_ranks 4, at_will, fire_at_will_m 220 | hoplite 8, firing 1 | D / B / C | [WP] uncited "four deep"; dossier densities (derived); MAG impact angles; PG 230-250 yd | sources | 1415 | sourced (D for depths) |
 | Q7 | `agincourt-centre` slice 26 m wide, side walls for the neighbours, French start 250 m, stakes as a wire belt 2 m at 0.3 m/s, ground mud | scenario knobs | D | dossier densities; "within bowshot" ~300 yd as cited; Gesta p. 42 (stakes); RSD p. 558 (mud) | none | that scenario | sourced (D: authored geometry) |
+| Q8 | `1415` "English war bow" `drag = "form"`, `drag_cd` 1.1 on `calibre_mm` 12, `aim = "elevation"` (bc_g1 0.20 and battle_zero_m 100 kept, unused); `[params] SPENT_BY_ENERGY` 1 | replaces Q1's bc and Q2's zero | B (Cd, MAG) | MAG p. 74; docs/49 §2-3 | MAG Table 1 (missile_tests); greatest range of this 80 g / 50 m/s arrow 216 m, under the doctrine's 220 m opening (Q6) | 1415 | sourced |
+| Q9 | `1415` `[protection.*] armies = ["england", "france"]` (the archers wear none: Waurin p. 211 "in their doublets"), `rigid` on the three plate items, `mass_kg` breast 8, helm 3.5, limbs 9, mail and padding 4.5 (25 kg); `[load] equipment_kg` 30 -> 5 kg | replaces Q3's "every man" and Q4 | A (archers unarmoured, Waurin) / D (the split by piece; the total E10's 30 kg, Askew 30-50 kg C) | Waurin p. 211; Askew 2011 | sources | 1415 | sourced (split D) |
 
 ### 8g. Darwin Hill, Goose Green 1982 (E8, docs/44)
 

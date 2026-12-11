@@ -78,35 +78,35 @@ pub fn sphere_cd(mach: f64) -> f64 {
     c0 + (c1 - c0) * (mach - m0) / (m1 - m0)
 }
 
-/// Width of a jacketed bullet striking a stem in a hedge, m, when its weapon gives no
-/// `calibre_mm` (rifle and pistol calibres are 6.5-9 mm; the 1944 and 1916 packs give 8 mm
-/// for all in `[defaults.weapon]`: it is a few per cent of a stem's width).
-const BULLET_CALIBRE_M: f64 = 0.008;
+// (The width a bullet strikes a stem in a hedge with: rb-effects `missile::frontal_diameter_m`.)
 
-/// Projectile constants for integration. `sphere`: pi d^2 / (8 m) of a round ball, 1/m (0: the
-/// G1 law with `bc_si`).
+/// Projectile constants for integration. `sphere`: pi d^2 / (8 m) of a round ball or a form-drag
+/// missile, 1/m (0: the G1 law with `bc_si`); `cd`: the form-drag missile's constant coefficient
+/// (0: the sphere's against Mach).
 #[derive(Clone, Copy)]
-struct Proj { bc_si: f64, mass: f64, sphere: f64 }
+pub(crate) struct Proj { bc_si: f64, mass: f64, sphere: f64, cd: f64 }
 impl Proj {
-    fn of(w: &WeaponType) -> Proj {
+    pub(crate) fn of(w: &WeaponType) -> Proj {
         match w.extra.drag {
-            Drag::G1 => Proj { bc_si: w.bc_g1.v().max(0.01) * P::BC_LB_IN2_TO_KG_M2.v(), mass: w.bullet_kg.v(), sphere: 0.0 },
-            Drag::Sphere { diameter_m: d } => Proj { bc_si: 1.0, mass: w.bullet_kg.v(), sphere: std::f64::consts::PI * d * d / (8.0 * w.bullet_kg.v()) },
+            Drag::G1 => Proj { bc_si: w.bc_g1.v().max(0.01) * P::BC_LB_IN2_TO_KG_M2.v(), mass: w.bullet_kg.v(), sphere: 0.0, cd: 0.0 },
+            Drag::Sphere { diameter_m: d } => Proj { bc_si: 1.0, mass: w.bullet_kg.v(), sphere: std::f64::consts::PI * d * d / (8.0 * w.bullet_kg.v()), cd: 0.0 },
+            Drag::Form { cd, diameter_m: d } => Proj { bc_si: 1.0, mass: w.bullet_kg.v(), sphere: std::f64::consts::PI * d * d / (8.0 * w.bullet_kg.v()), cd },
         }
     }
     /// Acceleration (drag + gravity) at velocity v. Drag: a = rho pi Cd(M) / (8 BC) |v| v,
     /// BC in kg/m^2 (the G1 reference projectile has sectional density 1 lb/in^2, d = 1 in);
-    /// for a sphere a = rho Cd_sphere(M) pi d^2 / (8 m) |v| v.
+    /// for a sphere a = rho Cd_sphere(M) pi d^2 / (8 m) |v| v; for a form-drag missile the same
+    /// with its constant Cd (docs/49 §2).
     #[inline]
     fn acc(&self, v: V3) -> V3 {
         let s = v.len();
-        let k = if self.sphere > 0.0 { P::AIR_DENSITY.v() * self.sphere * sphere_cd(s / P::SOUND_SPEED.v()) * s } else {
+        let k = if self.cd > 0.0 { P::AIR_DENSITY.v() * self.sphere * self.cd * s } else if self.sphere > 0.0 { P::AIR_DENSITY.v() * self.sphere * sphere_cd(s / P::SOUND_SPEED.v()) * s } else {
             P::AIR_DENSITY.v() * std::f64::consts::PI * cd_fast(s / P::SOUND_SPEED.v()) / (8.0 * self.bc_si) * s };
         V3::new(-k * v.x, -k * v.y, -k * v.z - P::GRAVITY.v())
     }
     /// One RK2 (midpoint) step of length dt.
     #[inline]
-    fn step(&self, p: V3, v: V3, dt: f64) -> (V3, V3) {
+    pub(crate) fn step(&self, p: V3, v: V3, dt: f64) -> (V3, V3) {
         let a1 = self.acc(v);
         let vm = v + a1 * (0.5 * dt);
         let a2 = self.acc(vm);
@@ -152,7 +152,7 @@ pub fn flat_fire_step(w: &WeaponType, range_m: f64, step_m: f64) -> FlightPoint 
 /// (rb-effects `cover`, docs/40 §5): the ratio of its striking speed to this is what the cover
 /// took from it.
 pub fn round_speed_at(r: &rb_core::platform::RoundType, range_m: f64) -> f64 {
-    let pr = Proj { bc_si: r.bc_g1.v().max(0.01) * P::BC_LB_IN2_TO_KG_M2.v(), mass: r.mass_kg.v(), sphere: 0.0 };
+    let pr = Proj { bc_si: r.bc_g1.v().max(0.01) * P::BC_LB_IN2_TO_KG_M2.v(), mass: r.mass_kg.v(), sphere: 0.0, cd: 0.0 };
     let (mut x, mut v) = (0.0, r.muzzle_v.v());
     while x < range_m && v > 1.0 {
         let step = P::FLIGHT_STEP.v().min(range_m - x).max(0.01);
@@ -597,7 +597,7 @@ impl PointMassBallistics {
                 if let Some((n, dm, h)) = w.terrain.stems_at(mid.xy()) {
                     let above = mid.z - w.ground_at(mid.xy());
                     if above > 0.0 && above < h {
-                        let calibre = match wt.extra.drag { Drag::Sphere { diameter_m } => diameter_m, Drag::G1 => wt.extra.calibre_mm.map_or(BULLET_CALIBRE_M, |c| c.v() / 1000.0) };
+                        let calibre = crate::missile::frontal_diameter_m(wt);
                         let field = rb_core::terrain::HedgeWood { stems_per_m2: n, stem_diam_m: dm, trunks_per_m2: 0.0, trunk_diam_m: 0.0 };
                         let (wood, strikes) = field.draw(ds, calibre, rng);
                         if strikes > 0 {
@@ -737,7 +737,7 @@ impl PointMassBallistics {
                         // (rb-core `HedgeWood`), each costing it the wood it goes through and
                         // turning it.
                         if material == Material::Hedge && lost < 1.0 && !sc.impact_fuze {
-                            let calibre = match wt.extra.drag { Drag::Sphere { diameter_m } => diameter_m, Drag::G1 => wt.extra.calibre_mm.map_or(BULLET_CALIBRE_M, |c| c.v() / 1000.0) };
+                            let calibre = crate::missile::frontal_diameter_m(wt);
                             let (wood, strikes) = w.terrain.hedge.draw(path_thickness_m, calibre, rng);
                             if strikes > 0 {
                                 lost += wood / (Material::Timber.stop_thickness_m() * e / P::STOP_REF_ENERGY.v());
@@ -1063,10 +1063,10 @@ pub fn throw_landing(w: &World, thrower: PersonId, at: V2, rng: &mut Rng) -> V2 
 }
 
 /// Speed below which a round of this weapon is spent: `P::SPENT_SPEED`, or for a slow
-/// anti-tank projectile (a rocket, a recoilless bomb) a third of its muzzle velocity (docs/14).
-fn spent_speed(wt: &WeaponType) -> f64 {
-    if wt.class == rb_core::data::WeaponClass::AntiTank || wt.class == rb_core::data::WeaponClass::Cannon { (wt.muzzle_v.v() / 3.0).min(P::SPENT_SPEED.v()) } else { P::SPENT_SPEED.v() }
-}
+/// anti-tank projectile (a rocket, a recoilless bomb) a third of its muzzle velocity (docs/14);
+/// with the pack switch `SPENT_BY_ENERGY`, by energy over frontal area (rb-effects `missile`,
+/// docs/49 §1).
+fn spent_speed(wt: &WeaponType) -> f64 { crate::missile::spent_speed(wt) }
 
 /// The round with terminal data a weapon fires (a gun's round is found by its synthetic id).
 fn sc_round(w: &World, wt: &WeaponType) -> Option<rb_core::platform::RoundTypeId> {
@@ -1135,7 +1135,10 @@ impl BallisticsModel for PointMassBallistics {
         // drift = crosswind x (time of flight - range / muzzle velocity); grade A). The shooter
         // makes no allowance: battle sight is held on the target in the fire fight (grade D).
         // Taken at the aim range, as a turn of the whole path.
-        let lag = (zt.tof(range) - range / wt.muzzle_v.v().max(1.0)).max(0.0);
+        // A weapon aimed by elevation flies the arc of its launch angle (rb-effects `missile`).
+        let arc = crate::missile::by_elevation(wt).then(|| crate::missile::arc_table(wt));
+        let tof = |r: f64| arc.as_ref().map_or_else(|| zt.tof(r), |a| a.tof(r));
+        let lag = (tof(range) - range / wt.muzzle_v.v().max(1.0)).max(0.0);
         let az0 = dxy.y.atan2(dxy.x) + w.wind.dot(V2::from_angle(dxy.y.atan2(dxy.x)).perp()) * lag / range;
         let el_los = (req.aim.z - muzzle.z).atan2(range);
         // In a fight (under fire, or knowing of an enemy; P::COMBAT_UNAIMED): never range-standard aimed fire.
@@ -1148,7 +1151,10 @@ impl BallisticsModel for PointMassBallistics {
         let r_est = range * rng.gauss(0.0, sd_re).exp();
         let zero = battle_zero_m(wt);
         let keep_battle_sight = r_est <= P::BATTLE_SIGHT_MAX.v().max(zero + P::BATTLE_SIGHT_MARGIN.v());
-        let sight_el = if !keep_battle_sight && u < 0.5 { zt.el(r_est) } else { zt.el(zero) };
+        // By elevation: the launch angle for the range he judges, whatever his state (he has no
+        // battle sight to hold); the error of his judgment puts the missile short or over, along
+        // the line of fire, by the arc's own geometry (docs/49 §3).
+        let sight_el = if let Some(a) = &arc { a.el(r_est) } else if !keep_battle_sight && u < 0.5 { zt.el(r_est) } else { zt.el(zero) };
 
         // Lead error against a moving target near the aim point.
         let mut sd_lead = 0.0;
@@ -1158,7 +1164,7 @@ impl BallisticsModel for PointMassBallistics {
                 .min_by(|a, b| a.1.pos.dist(req.aim.xy()).total_cmp(&b.1.pos.dist(req.aim.xy())));
             if let Some((_, t)) = tgt {
                 let v_perp = dxy.norm().cross(t.vel).abs();
-                sd_lead = P::LEAD_ERROR_FRAC.v() * v_perp * (zt.tof(range) + P::VISUOMOTOR_DELAY_S.v()) / range;
+                sd_lead = P::LEAD_ERROR_FRAC.v() * v_perp * (tof(range) + P::VISUOMOTOR_DELAY_S.v()) / range;
             }
         }
         let sd_w = wt.dispersion_mrad.v() * 1e-3;

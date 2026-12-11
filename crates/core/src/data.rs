@@ -118,6 +118,23 @@ pub enum Drag {
     G1,
     /// A sphere (round ball) of this diameter, m, with the sphere's drag coefficient against Mach.
     Sphere { diameter_m: f64 },
+    /// A constant drag coefficient `cd` on the frontal area of this diameter, m: a slow missile
+    /// (an arrow, a bolt, a javelin, a sling bullet: Mach < 0.3, where the coefficient of a
+    /// shape does not change with speed; docs/49 §2).
+    Form { cd: f64, diameter_m: f64 },
+}
+
+/// How a man gives his weapon its elevation (docs/49 §3).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Aim {
+    /// A sight on a flat-shooting weapon: battle sight within its zero, or the sight set for
+    /// the range he estimates beyond (rb-effects `ballistics`; every firearm before docs/49).
+    #[default]
+    Sight,
+    /// Elevation given by eye for the range he judges, on a high arc (a bow, a sling, a thrown
+    /// javelin; a rifle's volley sight, a grenade launcher): the launch angle that carries the
+    /// missile to his estimate of the range (rb-effects `missile::ArcTable`).
+    Elevation,
 }
 
 /// A melee strike with a weapon (a bayonet on a musket; later a sword or a pike): the generic
@@ -162,6 +179,8 @@ pub struct WeaponExtra {
     /// Bullet diameter, mm: the width it strikes a stem in a hedge with (None: 8 mm, the
     /// 1944 figure for every bullet; docs/12 §7a).
     pub calibre_mm: Option<Param>,
+    /// How it is aimed (docs/49 §3): a sight (default) or by elevation for the range judged.
+    pub aim: Aim,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

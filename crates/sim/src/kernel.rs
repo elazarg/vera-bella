@@ -1060,7 +1060,13 @@ impl Sim {
             // for minutes (Brécourt).
             let mz = self.w.body_base(p) + p.posture.eye_height_m();
             let az = ground + h;
-            let lying_blocks = |c: V2, top: f64| { let s = ((c - p.pos).dot(dir) / range.max(0.1)).clamp(0.0, 1.0); mz + (az - mz) * s < top + 0.15 };
+            // A missile aimed by elevation (an arrow, docs/49 §3) goes on its arc, not the straight
+            // line: a comrade in front blocks only where the arc passes less than the margin over his
+            // top (0.15 m, as over a lying body, widening by the cone's 30 mrad: grade D). Short
+            // shooting stays as flat as the line, and refused.
+            let arc_el = rb_effects::missile::by_elevation(&wt).then(|| rb_effects::missile::launch_el(&wt, range, az - mz));
+            let over = |along: f64, top: f64| arc_el.is_some_and(|el| mz + rb_effects::missile::height_at(&wt, el, (along - muzzle).max(0.0)) > top + 0.15 + 0.03 * along.max(0.0));
+            let lying_blocks = |c: V2, top: f64| { if arc_el.is_some() { return !over((c - p.pos).dot(dir), top) } let s = ((c - p.pos).dot(dir) / range.max(0.1)).clamp(0.0, 1.0); mz + (az - mz) * s < top + 0.15 };
             let blocked = self.w.persons.iter().any(|q| {
                 // A comrade who gave himself up (`out_of_action`) is still a comrade in front of the
                 // muzzle, kneeling with his hands up: he blocks as an upright man. (Before, he was
@@ -1072,13 +1078,14 @@ impl Sim {
                     let ax = V2::from_angle(q.facing) * 0.85;
                     let top = self.w.body_span(q).1;
                     (0..=4).any(|i| { let c = q.pos + ax * (i as f64 / 2.0 - 1.0); in_cone(c) && lying_blocks(c, top) })
-                } else { in_cone(q.pos) }
+                } else { in_cone(q.pos) && !over((q.pos - p.pos).dot(dir), self.w.body_span(q).1) }
             });
             // Farther out he goes by where he believes his comrades are (friend marks), with a wider margin.
             let believed = p.belief.friends.iter().any(|f| {
                 let d = f.pos - p.pos;
                 let along = d.dot(dir);
                 along > 40.0 && along < range + 10.0 && d.cross(dir).abs() < 1.5 + 0.01 * along && f.status != FriendStatus::Down
+                    && !over(along, self.w.ground_at(f.pos) + Posture::Standing.top_m())
             });
             if blocked || believed { return self.refuse(who, "friend in line of fire") }
         }
