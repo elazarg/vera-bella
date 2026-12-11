@@ -1,0 +1,10 @@
+# Argentine infantry doctrine, 1982, on the 1973 pack's Israeli doctrine (`parent = "1973:israel"`:
+# the 1944 US infantry drill tables, grade D). The Argentine army's infantry manuals of the 1970s
+# followed US models (as commonly stated; D: no Argentine manual reached), and the men on Darwin
+# Hill fought from their trenches: what the slice reads of a defender is the open and longest
+# ranges, the rates and the bursts, which are the parent's. Not 1973's Syrian doctrine: its
+# differences are the Soviet tank keys and a whistle plan. Stated here: the name.
+
+[doctrine.argentina]
+parent = "1973:israel"
+name = "Argentine Army 1982"

@@ -1,0 +1,1263 @@
+# goose-green-darwin-hill: A Company 2 Para's dawn attack on the Argentine positions on Darwin Hill and the gorse
+# gully, Goose Green, East Falkland, 28 May 1982 (docs/44; dossier docs/43 §5). Written by
+# tools/gen/1982-darwin-hill/gen.py: edit the generator, not this file.
+#
+# What and when: from 06:30 FKT (UTC-4), "first light", when the CO ordered A Company from
+# Coronation Point on to Darwin Hill, to 10:30. A Company (99 men as built) and Tac HQ (11) against
+# 92 Argentines in some twenty positions. The record: the leading platoons were caught in the open
+# ~500 m from the hill and went to ground in the gully, after taking six or seven trenches at its
+# base; the attack stalled for 1-3 h; Dent's group and then Jones charged and were killed; LAWs
+# and GPMGs on the key trenches restarted it and the position surrendered within ~20 min (docs/43
+# §5.5). A held-out test: nothing in the pack or here was set with the model's result in view;
+# the stall and the restart are NOT scripted (docs/27 §1).
+#
+# Sources (grades): [BRA] Bradbeer 2019 (B/C); [FH] Farrar-Hockley 2025 (D); [VC] [MC] [DSO] [DCM]
+# London Gazette 11 Oct 1982 (A); [BAL] Balza 2021 (C); [BOTE] RI 25 blog (C/D); [AST] the sun and
+# moon computed (B); SRTM 1" (B, +-10 m); OSM (B, present features). Kept back to test the result:
+# Farrar-Hockley's counts (losses, prisoners) were used only to write the bands.
+#
+# Ground: SRTM 1" tile S52W059 at 10 m spacing (tools/real-ground), 1,600 x 1,300 m centred
+# -51.8050, -58.9630, north up; map [0, 0] = (-51.81084, -58.97460). The gully (a re-entrant ~10 m
+# deep, 100-150 m across) shows in 30 m data as a broad fold; its banks, the peat hags and the bank
+# by the inlet do not. OSM land cover dropped: Darwin settlement (108 buildings, 15 walls) lies
+# 700 m east of the fight, and the roads are modern. Water and gorse below.
+#
+# Abstracted (each D unless said): the indirect fire of both sides (British 2 x 81 mm and 3 x 105 mm;
+# Argentine 105 mm and mortars) is left out: only a timetable of area fire exists and no source
+# gives its rates (docs/44 §4); the 2-inch mortars, WP grenades and smoke; the burning of the
+# gorse; the fog; B, C and D Companies and Boca House; Estevez's counter-attack (his platoon is in
+# position); the resupply with Keeble ~1 h after the restart.
+name = "goose-green-darwin-hill"
+order = 10
+status = "wip"
+title = "Darwin Hill"
+subtitle = "Goose Green, East Falkland · 28 May 1982"
+section = "history"
+group = ""
+summary = "A Company 2 Para's dawn attack on the Darwin Hill trenches; the stall in the gorse gully"
+# Wind: "incessant wind" ([FH]); "the wind began dispersing the smoke screen" ([BRA] p. 52); no
+# speed or direction reached. Westerly, 7 m/s: the mean wind of the Falklands (Stanley, as
+# commonly published; C for the climate, D for the morning).
+wind = [7, 0]
+sun = { lat = -51.805, lon = -58.963, date = "1982-05-28", time = "06:30", utc_offset_h = -4, north_deg = 0 }
+
+# Light ([AST] docs/43 §5.3, computed for 51.807 S 58.959 W, 28 May 1982, FKT = UTC-4): nautical
+# twilight from 06:25, civil twilight 07:08, sunrise 07:47; the moon set at 20:57 the evening
+# before: moonless. t = 0 is 06:30, "first light (0630)" ([BRA] p. 48). Dark to day by sunrise
+# (4,620 s), log-linearly (docs/23).
+light = "dark_night"
+
+[light_change]
+to = "day"
+from_s = 0
+to_s = 4620
+
+
+# Peat moorland after the evening's rain ("as rain began to fall", [BRA] p. 47): wet going (foot
+# x 0.9, docs/23; grade D for peat as "wet").
+[weather]
+ground = "wet"
+
+[gallery]
+limit_s = 14400
+seeds = 1
+
+[points]
+objective = [375, 750]      # the middle of the Argentine line on the north face of Darwin Hill (docs/44 §3)
+inlet_head = [745, 1150]    # A Company's way round the head of the inlet ([FH], [BRA] p. 51)
+gully_mouth = [640, 945]
+inlet_bank = [715, 1010]    # Tac HQ "into the inlet and ... the protection of a bank" ([BRA] p. 49)
+
+[map]
+size_m = [1600, 1300]
+cell_m = 4
+relief = "open_field"       # peat and white grass, tussocks: the general open-field micro-relief (rb-core)
+height_file = "terrain/goose-green-darwin-hill.toml"   # SRTM 1" S52W059 (docs/44 §3)
+
+[[map.vegetation]]
+label = "the inlet and Darwin Harbour (water: SRTM <= 2 m above the sea, east of x = 700)"
+where = "(1160 <= x && x < 1320 && 0 <= y && y < 20) || (1360 <= x && x < 1600 && 0 <= y && y < 20) || (1160 <= x && x < 1320 && 20 <= y && y < 40) || (1360 <= x && x < 1600 && 20 <= y && y < 40) || (1160 <= x && x < 1320 && 40 <= y && y < 60) || (1360 <= x && x < 1600 && 40 <= y && y < 60) || (1140 <= x && x < 1320 && 60 <= y && y < 80) || (1360 <= x && x < 1600 && 60 <= y && y < 80) || (1140 <= x && x < 1320 && 80 <= y && y < 100) || (1360 <= x && x < 1600 && 80 <= y && y < 100) || (1140 <= x && x < 1320 && 100 <= y && y < 120) || (1360 <= x && x < 1600 && 100 <= y && y < 120) || (1140 <= x && x < 1320 && 120 <= y && y < 140) || (1360 <= x && x < 1600 && 120 <= y && y < 140) || (1140 <= x && x < 1320 && 140 <= y && y < 160) || (1360 <= x && x < 1600 && 140 <= y && y < 160) || (1160 <= x && x < 1320 && 160 <= y && y < 180) || (1360 <= x && x < 1600 && 160 <= y && y < 180) || (1360 <= x && x < 1600 && 180 <= y && y < 200) || (1360 <= x && x < 1600 && 200 <= y && y < 220) || (1360 <= x && x < 1600 && 220 <= y && y < 240) || (1360 <= x && x < 1600 && 240 <= y && y < 260) || (1360 <= x && x < 1600 && 260 <= y && y < 280) || (1360 <= x && x < 1600 && 280 <= y && y < 300) || (1360 <= x && x < 1600 && 300 <= y && y < 320) || (1360 <= x && x < 1600 && 320 <= y && y < 340) || (1360 <= x && x < 1600 && 340 <= y && y < 360) || (1360 <= x && x < 1600 && 360 <= y && y < 380) || (1360 <= x && x < 1600 && 380 <= y && y < 400) || (1360 <= x && x < 1600 && 400 <= y && y < 420) || (1360 <= x && x < 1600 && 420 <= y && y < 440) || (1360 <= x && x < 1600 && 440 <= y && y < 460) || (1360 <= x && x < 1600 && 460 <= y && y < 480) || (1360 <= x && x < 1600 && 480 <= y && y < 500) || (1360 <= x && x < 1600 && 500 <= y && y < 520) || (1360 <= x && x < 1600 && 520 <= y && y < 540) || (920 <= x && x < 940 && 540 <= y && y < 560) || (1360 <= x && x < 1600 && 540 <= y && y < 560) || (1220 <= x && x < 1320 && 560 <= y && y < 580) || (1360 <= x && x < 1600 && 560 <= y && y < 580) || (1060 <= x && x < 1140 && 580 <= y && y < 600) || (1220 <= x && x < 1320 && 580 <= y && y < 600) || (1340 <= x && x < 1600 && 580 <= y && y < 600) || (1040 <= x && x < 1600 && 600 <= y && y < 620) || (1040 <= x && x < 1600 && 620 <= y && y < 640) || (1020 <= x && x < 1600 && 640 <= y && y < 660) || (1020 <= x && x < 1600 && 660 <= y && y < 680) || (1000 <= x && x < 1600 && 680 <= y && y < 700) || (1000 <= x && x < 1600 && 700 <= y && y < 720) || (980 <= x && x < 1140 && 720 <= y && y < 740) || (1220 <= x && x < 1600 && 720 <= y && y < 740) || (920 <= x && x < 1120 && 740 <= y && y < 760) || (1240 <= x && x < 1600 && 740 <= y && y < 760) || (920 <= x && x < 1120 && 760 <= y && y < 780) || (1240 <= x && x < 1600 && 760 <= y && y < 780) || (880 <= x && x < 1080 && 780 <= y && y < 800) || (1260 <= x && x < 1600 && 780 <= y && y < 800) || (860 <= x && x < 1080 && 800 <= y && y < 820) || (1260 <= x && x < 1600 && 800 <= y && y < 820) || (860 <= x && x < 1080 && 820 <= y && y < 840) || (1260 <= x && x < 1600 && 820 <= y && y < 840) || (780 <= x && x < 1060 && 840 <= y && y < 860) || (1300 <= x && x < 1600 && 840 <= y && y < 860) || (740 <= x && x < 1060 && 860 <= y && y < 880) || (1300 <= x && x < 1600 && 860 <= y && y < 880) || (740 <= x && x < 1060 && 880 <= y && y < 900) || (1320 <= x && x < 1600 && 880 <= y && y < 900) || (740 <= x && x < 1020 && 900 <= y && y < 920) || (1320 <= x && x < 1600 && 900 <= y && y < 920) || (740 <= x && x < 1000 && 920 <= y && y < 940) || (1460 <= x && x < 1600 && 920 <= y && y < 940) || (740 <= x && x < 980 && 940 <= y && y < 960) || (1480 <= x && x < 1600 && 940 <= y && y < 960) || (740 <= x && x < 960 && 960 <= y && y < 980) || (1480 <= x && x < 1600 && 960 <= y && y < 980) || (740 <= x && x < 960 && 980 <= y && y < 1000) || (1480 <= x && x < 1600 && 980 <= y && y < 1000) || (740 <= x && x < 940 && 1000 <= y && y < 1020) || (1480 <= x && x < 1600 && 1000 <= y && y < 1020) || (720 <= x && x < 920 && 1020 <= y && y < 1040) || (1480 <= x && x < 1600 && 1020 <= y && y < 1040) || (720 <= x && x < 920 && 1040 <= y && y < 1060) || (1480 <= x && x < 1600 && 1040 <= y && y < 1060) || (720 <= x && x < 900 && 1060 <= y && y < 1080) || (1520 <= x && x < 1600 && 1060 <= y && y < 1080) || (740 <= x && x < 820 && 1080 <= y && y < 1100) || (1540 <= x && x < 1600 && 1080 <= y && y < 1100) || (740 <= x && x < 820 && 1100 <= y && y < 1120) || (1540 <= x && x < 1600 && 1100 <= y && y < 1120) || (1540 <= x && x < 1600 && 1120 <= y && y < 1140) || (1540 <= x && x < 1600 && 1140 <= y && y < 1160) || (1540 <= x && x < 1600 && 1160 <= y && y < 1180) || (1540 <= x && x < 1600 && 1180 <= y && y < 1200) || (1540 <= x && x < 1600 && 1200 <= y && y < 1220) || (1540 <= x && x < 1600 && 1220 <= y && y < 1240) || (1540 <= x && x < 1600 && 1240 <= y && y < 1260) || (1540 <= x && x < 1600 && 1260 <= y && y < 1280) || (1540 <= x && x < 1600 && 1280 <= y && y < 1300)"
+kind = "open"
+ground = 0.05
+
+[[map.vegetation]]
+label = "gorse along the gully floor"
+where = "hypot(x - (660 + -80 * max(0, min(1, ((x - 660) * -80 + (y - 930) * -35) / 7625))), y - (930 + -35 * max(0, min(1, ((x - 660) * -80 + (y - 930) * -35) / 7625)))) < 12.5 || hypot(x - (580 + -80 * max(0, min(1, ((x - 580) * -80 + (y - 895) * -33) / 7489))), y - (895 + -33 * max(0, min(1, ((x - 580) * -80 + (y - 895) * -33) / 7489)))) < 12.5 || hypot(x - (500 + -100 * max(0, min(1, ((x - 500) * -100 + (y - 862) * -34) / 11156))), y - (862 + -34 * max(0, min(1, ((x - 500) * -100 + (y - 862) * -34) / 11156)))) < 12.5 || hypot(x - (400 + -80 * max(0, min(1, ((x - 400) * -80 + (y - 828) * 17) / 6689))), y - (828 + 17 * max(0, min(1, ((x - 400) * -80 + (y - 828) * 17) / 6689)))) < 12.5"
+height_m = 1.5
+extinction = 0.3
+
+# ---- The Darwin Hill positions: 92 men in 22 positions ("some twenty well sited strong points", [MC],
+# A; "at least eleven trenches", [VC], A; 92 men, [FH], D). Each man in his own hole (a one-man
+# foxhole: rb-core `Excavation::foxhole`), open: no source reached gives overhead cover on Darwin Hill.
+# Where each position lay is inferred (D, docs/44 §3): six or seven trenches at the base of the
+# gully, taken in the first rush ([FH]); the line on the crest of the convex north face above the
+# gully, its nearest trenches 90-100 m from the men in the gully ([FH]) and the trench Jones
+# charged a few feet from where he fell (the memorial, OSM node 12360038344, map [309, 735]; [VC]);
+# a position on the spur west of the gully, on the line "along the gorse hedge from Darwin Hill to
+# Boca House" (WP-en after Van der Bijl p. 116, as cited) and on A Company's right as it faced the
+# hill, whence Jones was hit "from an enemy machine gunner located several hundred meters to the
+# right" ([BRA] p. 52); Estevez's platoon of RI 25, sent forward at dawn ([BOTE]), on the ridge to
+# the west (its counter-attack is not modelled: no order can say "counter-attack when").
+# Quality: RI 12, conscripts of the class of 1963 called up early in 1982 and worn out ([BAL]:
+# "con su personal agotado"): "green" (3 months' training); RI 25, the better-trained regiment
+# ([BOTE]; WP-es as index): "trained". Kit: FAL, one FAP (FAL 50.41) or MAG to most positions (D);
+# 100 rounds a rifle, 200 a FAP, 500 a MAG (D: ammunition was short, [BOTE], and nearly all spent by
+# the end, [BAL] quoting Peluffo). Two grenades a man (D).
+[[force]]
+label = "Darwin Hill"
+side = "argentina"
+name = "Darwin Hill positions"
+echelon = "company"
+at = [330, 700]
+facing = { toward = [640, 960] }
+quality = "green"
+briefed = true
+order = { task = "defend", facing = { toward = [640, 960] } }
+
+[[force.man]]
+role = "PlatoonLeader"      # Tte 1 Manresa (A/RI 12): the senior officer on the hill (WP-es, as cited)
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [330, 700]
+foxhole_cover_m = 0.0
+
+[[force.man]]
+role = "Messenger"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [334, 700]
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Forward position at the gully base (A/RI 12 remnants)"
+echelon = "platoon"
+formation = "line"
+at = [581, 897]
+facing = { toward = [720, 1060] }
+quality = "green"
+briefed = true
+order = { task = "defend", pos = [581, 897], facing = { toward = [720, 1060] } }
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [546.1, 883.9]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [543.9, 886.1]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "FN FAP"
+spare = 200
+grenades = 2
+at = [566.1, 899.0]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [563.9, 901.0]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "FN MAG"
+spare = 500
+grenades = 2
+at = [586.1, 911.0]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [583.9, 913.0]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [606.1, 924.0]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [603.9, 926.0]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [561.1, 869.0]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [558.9, 871.0]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [586.2, 884.1]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [583.8, 885.9]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [621.3, 904.2]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [618.7, 905.8]
+facing = { toward = [720, 1060] }
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "North face of Darwin Hill (RI 12, Peluffo)"
+echelon = "platoon"
+formation = "line"
+at = [380, 748]
+facing = { toward = [640, 960] }
+quality = "green"
+briefed = true
+order = { task = "defend", pos = [380, 748], facing = { toward = [640, 960] } }
+
+[[force.subunit.man]]
+role = "PlatoonLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [283.1, 736.9]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [281.6, 739.4]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [280.0, 742.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [278.4, 744.6]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [276.9, 747.1]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [323.3, 743.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "FN MAG"
+spare = 500
+grenades = 2
+at = [321.7, 745.5]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [320.0, 748.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [318.3, 750.5]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [316.7, 753.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "FN FAP"
+spare = 200
+grenades = 2
+at = [363.6, 747.2]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [361.8, 749.6]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [360.0, 752.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [358.2, 754.4]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [356.4, 756.8]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [403.9, 750.4]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "FN MAG"
+spare = 500
+grenades = 2
+at = [401.9, 752.7]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [400.0, 755.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [398.1, 757.3]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [396.1, 759.6]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "FN FAP"
+spare = 200
+grenades = 2
+at = [444.3, 747.8]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [442.2, 749.9]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [440.0, 752.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [437.8, 754.1]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [435.7, 756.2]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [484.8, 738.4]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [482.4, 740.2]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [480.0, 742.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [477.6, 743.8]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [475.2, 745.6]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "Spur west of the gully (A/RI 12, Manresa)"
+echelon = "platoon"
+formation = "line"
+at = [223, 942]
+facing = { toward = [640, 960] }
+quality = "green"
+briefed = true
+order = { task = "defend", pos = [223, 942], facing = { toward = [640, 960] } }
+
+[[force.subunit.man]]
+role = "PlatoonLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [185.7, 899.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "FN MAG"
+spare = 500
+grenades = 2
+at = [185.4, 902.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [185.0, 905.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [184.6, 908.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [184.3, 911.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [215.5, 919.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [215.2, 922.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [215.0, 925.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [214.8, 928.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [214.5, 931.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [245.2, 939.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "FN MAG"
+spare = 500
+grenades = 2
+at = [245.1, 942.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [245.0, 945.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [244.9, 948.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [244.8, 951.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "FN FAP"
+spare = 200
+grenades = 2
+at = [200.0, 954.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [200.0, 957.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [200.0, 960.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [200.0, 963.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [200.0, 966.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [269.8, 969.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [269.9, 972.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [270.0, 975.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [270.1, 978.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [270.2, 981.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit]]
+name = "1st Platoon C/RI 25 (Estevez), west on the ridge"
+echelon = "platoon"
+formation = "line"
+at = [189, 778]
+facing = { toward = [640, 960] }
+quality = "trained"
+briefed = true
+order = { task = "defend", pos = [189, 778], facing = { toward = [640, 960] } }
+
+[[force.subunit.man]]
+role = "PlatoonLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [143.0, 738.1]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "MgGunner"
+weapon = "FN MAG"
+spare = 500
+grenades = 2
+at = [141.8, 740.9]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "MgAssistant"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [140.6, 743.6]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [139.4, 746.4]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [138.2, 749.1]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [137.0, 751.9]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [177.8, 763.1]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "FN FAP"
+spare = 200
+grenades = 2
+at = [176.7, 765.8]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [175.6, 768.6]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [174.4, 771.4]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [173.3, 774.2]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [172.2, 776.9]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [207.7, 783.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "FN FAP"
+spare = 200
+grenades = 2
+at = [206.6, 785.8]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [205.5, 788.6]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [204.5, 791.4]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [203.4, 794.2]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [202.3, 797.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "SquadLeader"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [237.1, 799.4]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "AutoRifleman"
+weapon = "FN FAP"
+spare = 200
+grenades = 2
+at = [236.1, 802.2]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [235.0, 805.0]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [233.9, 807.8]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+[[force.subunit.man]]
+role = "Rifleman"
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [232.9, 810.6]
+facing = { toward = [640, 960] }
+foxhole_cover_m = 0.0
+
+# ---- A Company 2 Para (Maj Farrar-Hockley) and the CO's Tac HQ.
+# At first light (06:30) A Company had occupied Coronation Point, off the map to the north-east, when
+# Jones "directed Farrar-Hockley to begin the assault on Darwin" ([BRA] p. 48); it went round the
+# head of the inlet into the gully ([FH]; docs/43 §5.3), and its leading platoons were "crossing
+# open ground approximately 500 meters from Darwin Hill when they were caught in the open" ([BRA]
+# p. 48). The company starts at the head of the inlet, 550-650 m from the line on the hill (the
+# 700 m from Coronation Point compressed: a plan task takes no route, docs/44 §6). "Each having two platoons forward and one
+# behind" ([BRA] p. 47, B/C). Strength: 112 ([FH], D); the war establishment of three platoons of
+# 29 (org/uk.toml) and a headquarters of 12 give 99: the rest (attached men the sources reached do
+# not place) are left out (D). Quality "veteran": regular parachute soldiers, many with Northern
+# Ireland service, "trained and fit regulars" (docs/43 §5.4; D for the preset), after a 14-mile
+# approach and a night fight (not modelled: no sleep or night-march fatigue carried in).
+# Which two platoons led is not reached: 1 and 2 here, 3 behind (D).
+[[force]]
+label = "A Company"
+side = "uk"
+name = "A Coy 2 PARA"
+echelon = "company"
+at = [760, 1215]
+facing = { toward = "objective" }
+quality = "veteran"
+
+[[force.man]]
+role = "PlatoonLeader"      # the OC
+weapon = "FN FAL"
+spare = 100
+grenades = 2
+at = [760, 1215]
+radio = "infantry"
+
+[[force.man]]
+role = "PlatoonSergeant"    # Capt Dent, the second-in-command
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [766, 1220]
+
+[[force.man]]
+role = "Guide"              # CSM Price
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [754, 1220]
+second = "M72 LAW"
+
+[[force.man]]
+role = "Messenger"          # signaller
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [748, 1208]
+
+[[force.man]]
+role = "Messenger"          # signaller
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [752, 1204]
+
+[[force.man]]
+role = "Messenger"          # runner
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [756, 1208]
+
+[[force.man]]
+role = "Rifleman"          # FOO party
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [760, 1204]
+
+[[force.man]]
+role = "Rifleman"          # FOO party
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [764, 1208]
+
+[[force.man]]
+role = "Rifleman"          # FOO party
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [768, 1204]
+
+[[force.man]]
+role = "Rifleman"          # MFC
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [772, 1208]
+
+[[force.man]]
+role = "Rifleman"          # MFC
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [776, 1204]
+
+[[force.man]]
+role = "Medic"          # medic
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [780, 1208]
+
+[[force.subunit]]
+label = "1 Platoon"
+unit = "uk_para_platoon"
+name = "1 Platoon"
+squad_prefix = "1/"
+at = [700, 1160]
+facing = { toward = "objective" }
+frontage_m = 120
+
+[[force.subunit]]
+label = "2 Platoon"
+unit = "uk_para_platoon"
+name = "2 Platoon"
+squad_prefix = "2/"
+at = [810, 1185]
+facing = { toward = "objective" }
+frontage_m = 120
+
+[[force.subunit]]
+label = "3 Platoon"
+unit = "uk_para_platoon"
+name = "3 Platoon"
+squad_prefix = "3/"
+at = [840, 1255]
+facing = { toward = "objective" }
+frontage_m = 120
+
+# The company plan (docs/16): the two leading platoons assault the line on the hill (straight on
+# from the inlet head, which leads through the gully (the way A Company went: [FH]; [BRA] pp. 48-49); 3 Platoon follows
+# as the reserve, giving fire from the gully mouth. The company commander judges a stall, rallies
+# at the inlet bank and renews the attack by his doctrine (1973 `company`: three attempts, a
+# flank sought if covered); nothing here says when or whether it stalls or restarts.
+[force.plan]
+rally = "inlet_bank"
+briefed = true
+
+[[force.plan.task]]
+unit = "1 Platoon"
+role = "assault"
+obj = [330, 745]
+main_effort = true
+
+[[force.plan.task]]
+unit = "2 Platoon"
+role = "assault"
+obj = [430, 752]
+
+[[force.plan.task]]
+unit = "3 Platoon"
+role = "reserve"
+pos = "gully_mouth"
+target = "objective"
+
+# Battalion Tac HQ ("TAC 1"): "three officers and eight soldiers" ([BRA] p. 49 n. 31: Jones, Wood,
+# Rice, Worsley-Tonks, Norman, Beresford, Blackburn "and four other enlisted radio men"). It went
+# "into the inlet and ... the protection of a bank" ([BRA] pp. 49-51) and spent "most of an hour"
+# there. Ordered to that bank; what it does after is the model's. Jones's own charge is not an
+# order: the model has no rule for a commander leading a charge himself (docs/44 §6).
+[[force]]
+label = "Tac HQ"
+side = "uk"
+name = "Tac 1 (2 PARA)"
+echelon = "platoon"
+at = [850, 1240]
+facing = { toward = "objective" }
+quality = "veteran"
+briefed = true
+order = { task = "move", to = "inlet_bank", formation = "file", pace = "walk" }
+
+[[force.man]]
+role = "PlatoonLeader"      # Lt Col H. Jones: "seized a sub-machine gun" ([VC])
+weapon = "L2A3 Sterling"
+spare = 136
+grenades = 2
+at = [850, 1240]
+radio = "infantry"
+
+[[force.man]]
+role = "PlatoonSergeant"   # Capt Wood (Adjt)
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [856, 1244]
+
+[[force.man]]
+role = "Messenger"   # Maj Rice (BC)
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [860, 1244]
+
+[[force.man]]
+role = "Messenger"   # Capt Worsley-Tonks
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [864, 1244]
+
+[[force.man]]
+role = "Messenger"   # Sgt Norman
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [868, 1244]
+
+[[force.man]]
+role = "Messenger"   # L/Cpl Beresford
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [872, 1244]
+
+[[force.man]]
+role = "Messenger"   # Blackburn
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [856, 1248]
+
+[[force.man]]
+role = "Messenger"   # radio operator
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [860, 1248]
+
+[[force.man]]
+role = "Messenger"   # radio operator
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [864, 1248]
+
+[[force.man]]
+role = "Messenger"   # radio operator
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [868, 1248]
+
+[[force.man]]
+role = "Messenger"   # radio operator
+weapon = "FN FAL"
+spare = 140
+grenades = 2
+at = [872, 1248]
+
+[outcome]
+kind = "attack"
+attacker = "uk"
+objective = "objective"
+# The built-in attack rules (docs/11 §4): the position taken (4 able British within 60 m of the
+# objective, no able Argentine within 120 m), a side broken (fewer than 1 in 4 able), or the time
+# limit (14,400 s: 06:30 to 10:30, docs/43 §5.9; the A Company position surrendered 09:10-10:50 FKT
+# by the readings of docs/43 §5.7).

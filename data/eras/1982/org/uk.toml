@@ -1,0 +1,59 @@
+# British Army, 1982: the army record and the parachute rifle platoon (docs/44 §3).
+
+[army.uk]
+name = "UK"
+doctrine = "uk"
+# The L2 grenade is a copy of the US M26 ([HW], C); smoke as the M18 (the No. 80 WP grenades A
+# Company used, [BRA] p. 51, are not modelled as such: docs/44 §6).
+grenade = "M26"
+smoke = "M18 smoke"
+
+# A parachute rifle platoon, 1982: a headquarters (platoon commander, platoon sergeant, signaller
+# with the platoon set, the 2-inch mortar man, a runner) and three sections of eight: corporal,
+# lance-corporal, the GPMG (L7A2) gunner and his No. 2, four riflemen (L1A1). As commonly described
+# of the British section and platoon of 1982 (C; A Company's own state that morning was not
+# reached: [FH] gives the company 112, D). Two 66 mm LAWs per section, carried by riflemen
+# (the LAW was "carried in numbers": docs/43 §5.4, D for the count). The 2-inch mortar (smoke and
+# illumination) has no model: its man carries his rifle. First-line ammunition: L1A1 seven
+# 20-round magazines and the loaded one (140 spare); the GPMG 600 spare in belts with the gunner,
+# more with his No. 2 by the roles' `crew_ammo_share` (1973 roles); D: "we were fighting with
+# what we stood up in" ([FH], of a later operation), and resupply came ~1 h after the restart
+# ([FH]). Two grenades a man (D).
+[unit.uk_para_platoon]
+army = "uk"
+name = "Platoon"
+echelon = "platoon"
+source = "British parachute rifle platoon 1982 as commonly described (C); counts of LAW and rounds D (docs/44 §3)"
+
+[unit.uk_para_platoon.hq]
+behind_m = 30.0
+first_m = -8.0
+step_m = 4.0
+jitter_m = 1.0
+grenades = 2
+members = [
+    { role = "PlatoonLeader", weapon = "FN FAL", spare = 100, radio = "infantry" },
+    { role = "PlatoonSergeant", weapon = "FN FAL", spare = 140 },
+    { role = "Messenger", weapon = "FN FAL", spare = 140 },
+    { role = "Messenger", weapon = "FN FAL", spare = 140 },
+    { role = "Rifleman", weapon = "FN FAL", spare = 140 },
+]
+
+[unit.uk_para_platoon.squads]
+names = ["1 Section", "2 Section", "3 Section"]
+echelon = "squad"
+spacing_m = 60.0
+formation = "wedge"
+place_interval_m = 10.0
+jitter_m = 1.0
+grenades = 2
+members = [
+    { role = "SquadLeader", weapon = "FN FAL", spare = 140 },
+    { role = "AsstSquadLeader", weapon = "FN FAL", spare = 140 },
+    { role = "MgGunner", weapon = "FN MAG", spare = 600 },
+    { role = "MgAssistant", weapon = "FN FAL", spare = 140 },
+    { role = "Rifleman", weapon = "FN FAL", spare = 140, second = "M72 LAW", second_spare = 0 },
+    { role = "Rifleman", weapon = "FN FAL", spare = 140, second = "M72 LAW", second_spare = 0 },
+    { role = "Rifleman", weapon = "FN FAL", spare = 140 },
+    { role = "Rifleman", weapon = "FN FAL", spare = 140 },
+]

@@ -1,0 +1,46 @@
+# Era pack 1982: British and Argentine infantry, Falklands, May-June 1982 (docs/44-goose-green-1982.md).
+# A Company 2 Para against the Darwin Hill positions at Goose Green, 28 May 1982: the first modern
+# (7.62 mm NATO) infantry fight in the simulator, and a held-out test of the infantry rules built on
+# 1944 and 1916 battles (docs/27 §1.1; dossier docs/43 §5). Built from data only: no Rust changed.
+#
+# Main sources (grades in the entries; docs/43 §5.2 has the full list):
+#   [BRA] T. G. Bradbeer, "2 Para and the Battle of Darwin-Goose Green", in P. E. Berg (ed.), The
+#     Last 100 Yards (Army University Press, 2019), pp. 35-60 (B/C; footnotes Adkin, Frost,
+#     Fitz-Gibbon by page).
+#   [FH] D. Farrar-Hockley (OC A Company), reflections on Darwin Hill, Paradata 2025 (D).
+#   [VC] [MC] [DSO] [DCM] London Gazette Suppl. 49134, 11 Oct 1982 (A).
+#   [BAL] M. Balza, Infobae 12 Jun 2021, quoting Peluffo (C). [BOTE] RI 25 regimental blog (C/D).
+#   [HW] I. Hogg and J. Weeks, Military Small Arms of the 20th Century, 7th ed. (2000), and Jane's
+#     Infantry Weapons, as commonly published (C for engineering figures).
+#
+# Standing on the 1973 pack (docs/06 §3.10): the physique, the 22 roles and the loads, the field
+# defaults of weapons and grenades, the FN FAL (the British L1A1 SLR and the Argentine FAL 50.00 are
+# the same 7.62 x 51 mm rifle: [HW]), the FN MAG (the British L7A2 GPMG is the MAG made under
+# licence: [HW]), the M26 grenade (the British L2 is a copy of it: [HW]) and the infantry drill
+# tables (1944 US, carried in 1973's Israeli doctrine) are 1973's entries with their grades and
+# sources. Stated here: three weapons and one round the base lacks, the two armies, two doctrine
+# names with the keys a source gives, the organisation tables.
+#
+# NOT REGISTERED as a built-in pack (crates/harness/src/packs.rs, BUILTIN): run it with
+# `--pack data/eras/1982`.
+
+id = "1982"
+title = "British and Argentine infantry, Falklands 1982"
+version = 1
+base = "1973"
+
+# Side 0 the attacker (the British), side 1 the defender.
+sides = ["uk", "argentina"]
+
+# The catalogues in type-id order: 1973's rifle and machine gun, then this pack's own. None of
+# 1973's tank guns, vehicles, rounds, missiles or artillery munitions (no vehicle in the slice; the
+# indirect fire of both sides is not on the map, docs/44 §4).
+[take]
+weapon = ["FN FAL", "FN MAG", "L2A3 Sterling", "FN FAP", "M72 LAW"]
+throwable = ["M26", "M18 smoke"]
+round = ["66 mm HEAT M72A2"]
+platform = []
+munition = []
+
+[drop]
+doctrine = ["israel", "syria"]

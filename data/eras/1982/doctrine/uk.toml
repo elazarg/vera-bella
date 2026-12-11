@@ -1,0 +1,17 @@
+# British infantry doctrine, 1982 (rb-doctrine `DoctrineParams`), on the 1973 pack's Israeli
+# doctrine (`parent = "1973:israel"`), which carries the 1944 US infantry drill tables (grade D,
+# "carried over"). The British section battle drill of 1982 descends from the same Second World
+# War fire-and-manoeuvre drill (a fire group round the section's machine gun, a rifle group that
+# moves; the platoon attacks with a section as fire support; the company "two up and one back",
+# [BRA] p. 47: "each having two platoons forward and one behind", B/C), so the parent's numbers
+# stand until a British manual of the time is read (not reached: Infantry Training Vol. IV,
+# Section and Platoon Tactics; docs/44 §6). Stated here: only what a source gives.
+
+[doctrine.uk]
+parent = "1973:israel"
+name = "British Army 1982"
+# The British rifle section had no scouts ahead of it and no scout team: a gun group (the GPMG,
+# its No. 2 and the second-in-command) and a rifle group under the section commander (the
+# section of eight; as commonly described of the British section 1960s-1980s, C).
+scouts_lead = false
+scout_team = false

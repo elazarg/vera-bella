@@ -1,0 +1,10 @@
+# Argentine Army, 1982: the army record. The Darwin Hill platoons are written out in the scenario
+# position by position (docs/44 §3): no source reached gives their organisation man by man.
+
+[army.argentina]
+name = "Argentina"
+doctrine = "argentina"
+# The FMK-2 fragmentation grenade (Argentine, ~0.5 kg, as commonly published: D) is taken as the
+# 1973 pack's M26 class of ~0.45-0.6 kg defensive grenade; smoke as the M18.
+grenade = "M26"
+smoke = "M18 smoke"

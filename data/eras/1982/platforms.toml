@@ -1,0 +1,17 @@
+# Rounds of the 1982 pack (docs/44). No vehicle fights in the Darwin Hill slice; the 66 mm LAW's
+# rocket is here because the catalogue joins an anti-tank weapon to its round.
+
+[[round]]
+name = "66 mm HEAT M72A2"
+kind = "heat"
+calibre_mm = 66
+mass_kg = 1.0
+muzzle_v = 145.0
+bc_g1 = 0.3
+pen_mm = [[0, 300]]
+filler_kg = 0.3
+weapon = "M72 LAW"
+report_db = 165
+frag = { count = 50, mass_median_kg = 0.002, mass_logsd = 1.0, v0_mps = 1200, decay_m = 20, e_max_j = 1000, burst_height_m = 0.2, radius_m = 12 }
+grade = "C"
+source = "M72A2: 66 mm HEAT rocket ~1.0 kg at ~145 m/s, ~300 mm RHA, filling ~0.3 kg octol (as commonly published: Jane's Infantry Weapons; [HW]); fragments D, scaled from the PG-7V (1973)"

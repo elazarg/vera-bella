@@ -1,0 +1,85 @@
+# Weapons of the 1982 pack (Falklands; docs/44), in catalogue order (pack.toml `take`).
+#
+# Taken from 1973 (data/eras/1973/weapons.toml), with their grades and sources: the field defaults
+# ([defaults.weapon], .frag, .smoke), the FN FAL (here also the British L1A1 SLR: the inch-pattern
+# FAL, semi-automatic only, 7.62 x 51 mm, 20-round magazine [HW], C), the FN MAG (here also the
+# British L7A2 GPMG: the MAG made under licence [HW], C), the M26 grenade (here also the British
+# L2, a copy of the M26 [HW], C, and the Argentine FMK-2 of the same class, D) and the M18 smoke
+# grenade (any coloured or WP smoke grenade, D).
+#
+# Stated here, engineering figures grade C ([HW], as commonly published), dispersion, intervals,
+# reloads and reports D as in the 1944 and 1973 packs.
+#
+# Left out, and why (docs/44 §6): the L4 Bren, the 84 mm Carl Gustav and the .50 Browning (no
+# source reached puts one in the Darwin Hill fight), MILAN (used at Boca House, outside the slice),
+# the 81 mm and 105 mm (indirect fire: only a scripted timetable exists, docs/11 §2.3, and no
+# source gives the rates; docs/44 §4).
+
+# L2A3 Sterling sub-machine gun: officers and signallers (Jones "seized a sub-machine gun", VC
+# citation, A). 9 x 19 mm, 7.45 g at ~390 m/s, 34-round magazine, ~550 rounds/min, 2.7 kg empty,
+# 3.5 kg loaded [HW].
+[[weapon]]
+name = "L2A3 Sterling"
+class = "smg"
+bullet_kg = 0.00745
+muzzle_v = 390.0
+bc_g1 = 0.15
+dispersion_mrad = 1.20
+capacity = 34
+cyclic_rpm = 550.0
+min_interval_s = 0.25
+reload_s = 3.0
+mass_kg = 3.5
+automatic = true
+bipod = false
+report_db = 150.0
+battle_zero_m = 100.0
+calibre_mm = 9.0
+cartridge_kg = { value = 0.0119, unit = "kg", grade = "C", source = "9 x 19 mm cartridge ~11.9 g (as commonly published)" }
+
+# FN FAL 50.41 "FAP" (fusil automatico pesado): the heavy-barrelled FAL with a bipod, the
+# Argentine rifle group's automatic weapon. 7.62 x 51 mm, 30-round magazine, ~650-700 rounds/min,
+# ~6 kg empty [HW], C; one to each rifle group of the Argentine platoon (as commonly published
+# of the Argentine infantry of 1982; D: no source on Darwin Hill names it).
+[[weapon]]
+name = "FN FAP"
+class = "lmg"
+bullet_kg = 0.0095
+muzzle_v = 850.0
+bc_g1 = 0.40
+dispersion_mrad = 0.50
+capacity = 30
+cyclic_rpm = 675.0
+min_interval_s = 0.3
+reload_s = 4.0
+mass_kg = 6.9
+automatic = true
+bipod = true
+report_db = 160.0
+battle_zero_m = 300.0
+calibre_mm = 7.62
+cartridge_kg = { value = 0.0245, unit = "kg", grade = "C", source = "7.62 x 51 mm NATO ball cartridge ~24.5 g" }
+
+# M72A2 LAW (the British "66"): a disposable launcher with one 66 mm HEAT rocket; its terminal
+# data in platforms.toml. Rocket ~1.0 kg at ~145 m/s, launcher with rocket ~2.3 kg, effective
+# ~200 m against a stationary target ([HW], C). The model fires an anti-tank weapon only at
+# vehicles (rb-doctrine `tank`, `demolition`): against trenches, the use that restarted the
+# attack at Darwin ([BRA] pp. 52-53; [DCM]), it is carried and never fired (docs/44 §6, the first
+# missing mechanism).
+[[weapon]]
+name = "M72 LAW"
+class = "anti_tank"
+bullet_kg = 1.0
+muzzle_v = 145.0
+bc_g1 = { value = 0.3, unit = "lb/in2", grade = "D", source = "estimate from the rocket's sectional density (66 mm, ~1 kg) and fins" }
+dispersion_mrad = { value = 3.0, unit = "mrad", grade = "D", source = "estimate: as the RPG-7's (1973), a shoulder launcher with a simple optical sight" }
+capacity = 1
+cyclic_rpm = 0.0
+min_interval_s = 1.0
+reload_s = { value = 0.0, unit = "s", grade = "C", source = "disposable: one round per launcher, no reload ([HW])" }
+mass_kg = { value = 2.3, unit = "kg", grade = "C", source = "M72A2 launcher with its rocket ~2.3 kg (as commonly published)" }
+automatic = false
+bipod = false
+report_db = { value = 165.0, unit = "dB SPL @1m", grade = "D", source = "rocket motor and backblast, estimate" }
+battle_zero_m = { value = 200.0, unit = "m", grade = "C", source = "effective range against a stationary target ~200 m (as commonly published)" }
+cartridge_kg = { value = 0.0, unit = "kg", grade = "C", source = "no spare rocket: the launcher is the round" }

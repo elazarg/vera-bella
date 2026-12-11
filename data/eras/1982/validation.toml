@@ -1,0 +1,177 @@
+# Validation bands of the 1982 pack (docs/44), read by `rb validate --pack data/eras/1982`.
+# Copied unchanged from docs/panel/claims-next.toml (agent B3, written blind to the model from the
+# dossier docs/43 §5) and frozen with the claim record before the first run (docs/27 §1.1): every
+# band is held out (`role = "held_out"`): nothing in the pack was set with it in view. Bands whose
+# quantity no metric yet measures (`new_metric` there) are kept as comments with what each needs
+# (docs/44 §6); they are read by hand from the seed-1 log in docs/44 §5.
+
+[[run_limit]]
+scenario = "goose-green-darwin-hill"
+limit_s = 14400
+source = "06:30 to 10:30 FKT (docs/43 §5.9): first light to the latest reading of the surrender of the A Company position (09:10-10:50, docs/43 §5.7)"
+
+[[band]]
+scenario = "goose-green-darwin-hill"
+metric = "attacker_wins"
+label = "Darwin Hill taken the same morning"
+lo = 0.6
+hi = 1.0
+source = "London Gazette Suppl. 49134 (11 Oct 1982) p. 12831 (VC, H. Jones), p. 12848 (DCM, Abols); Farrar-Hockley, Paradata 2025"
+grade = "A"
+quote = "VC p. 12831: 'A short time later a company of the Battalion attacked the enemy, who quickly surrendered.' DCM p. 12848: 'he destroyed an enemy position which resulted in effective enemy resistance being ended in that area.' (https://www.thegazette.co.uk/London/issue/49134/supplement/12831/data.pdf ; .../12848/data.pdf)"
+why = "The position fell to A Company within the morning; the range is wide because it fell only after the stall and the deaths of the CO and the 2IC A Coy."
+role = "held_out"
+
+# NOTE (E8): `attacker_breaks` reads the close-order line log (rb-sim linefight): in an
+# open-order fight it is 0 in every run whatever happens, so this band cannot fail here. A general
+# outcome-share metric (share of runs ending `attacker_broken`) would read it (docs/44 §6).
+[[band]]
+scenario = "goose-green-darwin-hill"
+metric = "attacker_breaks"
+label = "A Coy goes to ground but does not break"
+lo = 0.0
+hi = 0.2
+source = "VC citation p. 12831; Bradbeer, The Last 100 Yards (2019) pp. 48-49; MC citation p. 12846"
+grade = "B"
+quote = "VC: 'the Battalion advance, which, by now held up for over an hour and under increasingly heavy artillery fire, was in danger of faltering.' Bradbeer p. 48: 'The lead platoons, as well as company headquarters, were forced to seek cover in a re-entrant (draw)'. (https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/the-last-100-yards-lsco-volume-9.pdf)"
+why = "The company stalled in the gully under fire but held it as a firm base; it never ran. Share of runs in which A Coy breaks."
+role = "held_out"
+
+# new_metric: no metric measures this yet (docs/44 §6)
+# [[band]]
+# scenario = "goose-green-darwin-hill"
+# metric = "attack_stall_s"
+# label = "time pinned in the gully before the restart"
+# lo = 3600
+# hi = 10800
+# source = "VC citation p. 12831; Bradbeer (2019) pp. 52-53; Farrar-Hockley, Paradata 2025"
+# grade = "B"
+# quote = "VC: 'held up for over an hour'. Bradbeer p. 52: 'Eager to break the deadlock between the two forces which had now lasted more than two and a half hours'. Bradbeer p. 53 (Keeble's view): 'A Company had been stopped and pinned down for more than ninety minutes'. Farrar-Hockley: 'after something approaching three hours fighting' (https://paradata.org.uk/content/4664385)."
+# why = "Seconds from the lead platoons going to ground (~first light) to the restart (Jones's charge and the LAWs): sources give 1 h to ~3 h. Later readings of 5-6 h (WP 13:13 if local) are excluded as clock confusion (see docs §5.7)."
+# role = "held_out"
+
+# new_metric: no metric measures this yet (docs/44 §6)
+# [[band]]
+# scenario = "goose-green-darwin-hill"
+# metric = "halt_gap_m"
+# label = "gap to the defending trenches while pinned"
+# lo = 90
+# hi = 500
+# source = "Bradbeer (2019) p. 48; Farrar-Hockley, Paradata 2025"
+# grade = "C"
+# quote = "Bradbeer p. 48: 'His lead two platoons were crossing open ground approximately 500 meters from Darwin Hill when they were caught in the open by heavy machine-gun, mortar, and artillery fire'. Farrar-Hockley: 'we quickly came under withering fire from the nearest trenches 90 to 100 metres away.'"
+# why = "Metres between the lead attackers and the nearest occupied trench during the stall: ~500 m when first caught, 90-100 m late in the stall near the crest."
+# role = "held_out"
+
+# new_metric: no metric measures this yet (docs/44 §6)
+# [[band]]
+# scenario = "goose-green-darwin-hill"
+# metric = "restart_to_surrender_s"
+# label = "from the restart to the white flags"
+# lo = 300
+# hi = 1800
+# source = "Farrar-Hockley, Paradata 2025; Bradbeer (2019) pp. 52-53; VC citation p. 12831"
+# grade = "C"
+# quote = "Farrar-Hockley: 'Within twenty minutes, white flags appeared, a combination of hand-held light anti-tank weapons and machine guns finally proving decisive.' Bradbeer p. 53: 'Abols scored two direct hits; moments later, a number of Argentinian soldiers emerged from the trenches with their hands in the air.' VC: 'A short time later a company of the Battalion attacked the enemy, who quickly surrendered.'"
+# why = "Seconds from the restart (close assault with LAWs and GPMGs on the key trenches) to the first surrender of the position: 'moments' to ~20 min."
+# role = "held_out"
+
+[[band]]
+scenario = "goose-green-darwin-hill"
+metric = "defender_incapacitated"
+label = "Argentine killed + wounded on Darwin Hill"
+lo = 25
+hi = 60
+source = "Farrar-Hockley, Paradata 2025"
+grade = "D"
+quote = "'we had inflicted more than 60% casualties upon the enemy: 18 dead and 39 wounded.' (https://paradata.org.uk/content/4664385)"
+why = "Mean defenders killed or wounded: FH gives 57 (participant, 43 years on, not checked against Adkin); the low end allows his count to include men hit outside the slice (night positions, the later ridge fight)."
+role = "held_out"
+
+[[band]]
+scenario = "goose-green-darwin-hill"
+metric = "defender_kw_share"
+label = "killed+wounded share of the Darwin Hill defenders"
+lo = 0.35
+hi = 0.65
+source = "Farrar-Hockley, Paradata 2025"
+grade = "D"
+quote = "'Just over 200 men had fought against one another: 112 from A Coy and 92 Argentine soldiers' (truncated by the fetch tool); 'we had inflicted more than 60% casualties upon the enemy: 18 dead and 39 wounded.'"
+why = "57 of 92 = 0.62; the range widens downward for uncertainty in both counts."
+role = "held_out"
+
+[[band]]
+scenario = "goose-green-darwin-hill"
+metric = "attacker_incapacitated"
+label = "A Coy + Tac HQ killed and wounded"
+lo = 12
+hi = 24
+source = "Farrar-Hockley, Paradata 2025; Bradbeer (2019) pp. 52-53"
+grade = "D"
+quote = "Farrar-Hockley: 'A Coy had suffered fifteen casualties' (truncated). Bradbeer p. 52: 'Capt. Chris Dent, second-in-command of A Company; Cpl. David Hardman; and Captain Wood, the battalion adjutant, were all killed within seconds of one another.' VC: 'fell dying only a few feet from the enemy he had assaulted.'"
+why = "A Coy 15 (incl. Dent, Hardman) plus Tac HQ (Jones, Wood, and others hit: Nunn's DFC citation says 'the Commanding Officer and others in Battalion Tactical Headquarters forward had been severely wounded'). Mean men out of action."
+role = "held_out"
+
+[[band]]
+scenario = "goose-green-darwin-hill"
+metric = "attacker_loss_share"
+label = "share of A Coy + Tac HQ put out of action"
+lo = 0.08
+hi = 0.22
+source = "Farrar-Hockley, Paradata 2025; Bradbeer (2019) p. 49 n. 31"
+grade = "D"
+quote = "Farrar-Hockley: '112 from A Coy'; 'A Coy had suffered fifteen casualties'. Bradbeer p. 49: Tac 1 'consisting of three officers and eight soldiers'."
+why = "15-24 out of ~112-123 men = 0.12-0.20; widened."
+role = "held_out"
+
+[[band]]
+scenario = "goose-green-darwin-hill"
+metric = "attacker_defender_losses"
+label = "attacker losses / defender losses"
+lo = 0.15
+hi = 0.6
+source = "Farrar-Hockley, Paradata 2025"
+grade = "D"
+quote = "'A Coy had suffered fifteen casualties' (truncated); '18 dead and 39 wounded.'"
+why = "Ratio of means: ~15-19 attacker / ~57 defender = 0.26-0.33; widened both ways for counts from one memoir."
+role = "held_out"
+
+[[band]]
+scenario = "goose-green-darwin-hill"
+metric = "prisoners_taken"
+label = "Darwin Hill defenders who surrendered"
+lo = 30
+hi = 74
+source = "Farrar-Hockley, Paradata 2025 (derived); Bradbeer (2019) p. 53"
+grade = "D"
+quote = "Farrar-Hockley: '92 Argentine soldiers'; '18 dead'; 'The enemy were surrendering.' Bradbeer p. 53: 'a number of Argentinian soldiers emerged from the trenches with their hands in the air.' No count of prisoners from the hill was reached."
+why = "Upper bound 92 - 18 = 74 (FH's own numbers); lower bound allows withdrawals to the second line (WP-es: Manresa ordered a withdrawal, not verified). The brief's ~76 is unverified."
+role = "held_out"
+
+# new_metric: no metric measures this yet (docs/44 §6)
+# [[band]]
+# scenario = "goose-green-darwin-hill"
+# metric = "lead_rush_trenches_taken"
+# label = "trenches taken in the first rush at the gully base"
+# lo = 4
+# hi = 9
+# source = "Farrar-Hockley, Paradata 2025; Bradbeer (2019) p. 51"
+# grade = "D"
+# quote = "Farrar-Hockley: 'The immediate action of the leading sections had been to take six or seven trenches at the base of the gully in short order.' Bradbeer p. 51 (quoting Bilton and Kosminsky): 'A Company's attack started floundering after they cleared up the Argentine first platoon position.'"
+# why = "Count of defending trenches cleared before the stall set in (of 11-20 on the hill: VC 'at least eleven trenches', MC 'some twenty well sited strong points')."
+# role = "held_out"
+
+# new_metric: no metric measures this yet (docs/44 §6)
+# NOTE (E8): the 81 mm are not on the map (only a timetable of area fire exists, so running
+# dry would be the timetable itself: the band would test the input, docs/44 §4).
+# [[band]]
+# scenario = "goose-green-darwin-hill"
+# metric = "attacker_mortar_dry_share"
+# label = "the 2 x 81 mm run out of bombs before the restart"
+# lo = 0.5
+# hi = 1.0
+# source = "Bradbeer (2019) pp. 48, 52; DSO citation (Keeble) p. 12844"
+# grade = "C"
+# quote = "Bradbeer p. 48: 'His own mortars were running very low on ammunition'. Bradbeer p. 52: 'After a brief smokescreen was established, the mortars ran out of ammunition.' DSO p. 12844: 'Supporting fire from the two 81 mm Mortars and three 105 mm Guns, which was all that was available, was insufficient to neutralise enemy positions.'"
+# why = "Share of runs in which the attacker's mortar ammunition (as loaded: first-line bombs only) is exhausted before the restart; tests the ammunition counts, not a fitted rate."
+# role = "held_out"
