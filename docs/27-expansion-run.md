@@ -277,3 +277,22 @@ material).
   observer, after R1 and M1; no hand-kept registries, after R1; land cover as a raster with
   water and fences; BMP-1 dismounts and Sagger teams; archers and men-at-arms; a commander
   who acts on a report (E2); doctrine defaults in code (docs/28 §8 (a)), after A2 and I2.
+- **17:10, E6 done in 95 minutes** (`05b9b9e`, `d710c02`, `06691df`, `93caddf`; docs/32). A new
+  pack `1943-pacific` from data only (registered `1ba0513`): a US patrol of 16 in file on a
+  jungle trail against six Japanese lying beside it, by day, at dusk and at night; `rb
+  friend-track` measures who holds a fresh mark of whom. Result: by day contact by sight at
+  12-20 m; at night the head walks past six men 5-9 m off the track in 4 runs of 4 and nobody
+  ever knows. How many comrades a man has a fresh mark of is the same by day and at night
+  (about 5 of 15), because a flat 20 m "friend heard" constant sets it, not sight; an enemy
+  man is never heard at all. The patrol loses its main body in the first minute in every
+  light: each man keeps station on the leader's believed position, not on the man ahead.
+  Bearers and signaller did nothing a rifleman would not. Copied rather than stated as a
+  difference: 4 weapons, about 130 lines of doctrine, 133 lines of roles, the physique tables.
+- **Started 17:15: S1** hearing as physics (the sound of a man moving, friend or foe, by
+  pace, ground, vegetation and ambient noise; the other side's voices; light under a canopy),
+  each behind a pack switch, on in the Pacific pack, measured on the panel with the switches
+  on everywhere; and the design of keeping touch in a file for the infantry agent. Eleven
+  agents in flight: A2, D1, E7, G2, I2, M1, R1, S1, V2, W1.
+- **Queue, added:** keeping touch in a file and pace by light (doctrine, after I2); a
+  casualty carried by bearers and a signaller's set (roles); per-army physique; scenario
+  variants in one file.
