@@ -126,3 +126,19 @@ material).
   nerve and morale across eras (ROUT_ON, FALLBACK_ON/OFF, CO_DOWN_SHOCK: fitted on Maida and
   Little Round Top), after E1 leaves the close-order code; Mark I on the Somme (after A1
   leaves the platform code); indirect fire with an observer; a village on real ground.
+- **15:32, K1 done in 35 minutes** (`6ec2661`, `06b812f`, `64e1108`, `901a109`, `098fba3`,
+  `576ae5a`): `tools/dem-crop --fetch`, `tools/site` (profile, sees, crest, dead-ground, carry),
+  `tools/osm-crop`, `tools/new-scenario`, docs/11 §0 "Adding an encounter". Two proofs, about
+  10 minutes of tool work each, and both found the authored ground wrong in ways that matter:
+  at Little Round Top the 30 m data has the Alabamians starting 3-4 m above the Maine line
+  (the scenario has them climbing 18 m); at Kommerscheidt the 160 m Kall gorge is missing and
+  prone infantry see 11 % of the "900 m of open slope". Requests: a polygon or raster key for
+  land cover (area formulas at every grid node are slow: 612 entries, 38 s to load), a water
+  kind, a see-through fence material, `crest` along a polyline.
+- **Started 15:35: V1** the viewer (the real-ground replay, large maps, relief and contours,
+  the new eras' figures, a quality menu) and **E6** a jungle patrol by day and at night,
+  data-first (a held-out test of the senses and of beliefs about friends, and of what a new
+  theatre costs to stand up). Seven agents in flight: A1, E1, E2, I1, R1, V1, E6.
+- **Added to the queue:** the existing battles onto real ground with the kit, as a held-out
+  test of what their authored ground was hiding (Little Round Top, Kommerscheidt first);
+  land cover as a raster with water and fences (after R1 leaves the scenario format).
