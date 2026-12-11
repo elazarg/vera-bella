@@ -742,3 +742,8 @@ Jobs go in at the default priority. Baselines: `docs/panel/baseline-c7f1270.json
   docs/42 §1), identical where nothing obscures; 73 Easting laid out again from the
   primary reports and run with the storm and the sights as the sources give them.
   Twelve agents in flight: A3, D2, E8, E9, E10, I4, N1, O1, P2, R1, T1, V4.
+- **21:26, W1's identity check, run by the coordinator** (jobs 4978, 4979 on the pool):
+  hedgerow, raid-1916 and maida-1806, seed 1 to 300 s, at 223d1aa and at W1's scratch commit
+  d46c2e68 (its wall files on that base): the three hashes are identical (total
+  `5260e6953ae7a6c92c5add15796ea6fb` both). The wall-routing change does not touch a battle
+  without walls nobody can climb, as W1 expected.
