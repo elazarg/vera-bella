@@ -718,7 +718,7 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, terrain:
     // The fear of an enemy close: one rule for both sides (CONTACT_FEAR, docs/29 §9.1), or the
     // defender's (N8).
     let contact_fear = k::CONTACT_FEAR.v() >= 0.5;
-    let enemy_close_k = if contact_fear { contact_threat(p, ps, t) } else { enemy_close(p, t) };
+    let (enemy_close_k, coming_k) = if contact_fear { contact_threat(p, ps, t) } else { (enemy_close(p, t), 1.0) };
     // Rallying by a leader present and heard (section 3.5): men get their heads up sooner.
     let rally = ctx.leader_near.unwrap_or(0.0);
     let tau = k::SUPP_TAU_S.v() / (1.0 + k::RALLY_SUPP_DECAY_K.v() * rally);
@@ -745,7 +745,7 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, terrain:
     });
     let assaulted = if close { p.belief.situation.enemy_assaulting.above(k::EV_PRIOR.v(), k::EV_SAT.v()) } else { 0.0 };
     let cover = if ctx.protected && assaulted <= 0.0 { k::PROTECTED_STRESS_K.v() } else { 1.0 };
-    let assaulted_k = if contact_fear { enemy_close_k.min(1.0) } else { 1.0 };
+    let assaulted_k = if contact_fear { coming_k.min(1.0) } else { 1.0 };
     let mut rise = k::STRESS_SUPP_RATE.v() * n.suppression * cover + k::STRESS_ASSAULTED_RATE.v() * assaulted * assaulted_k;
     // An enemy at grenade range (docs/23 §2): seen, or placed by his fire, within
     // CLOSE_ASSAULT_M; the nearer the worse, and no parapet lessens it (STRESS_ENEMY_CLOSE_RATE).
@@ -851,18 +851,25 @@ fn fine_pin(p: &Person, ps: &[Percept], ctx: &Ctx, terrain: &rb_core::terrain::T
 /// CLOSE_ASSAULT_M (seen in the last 10 s, or placed by their fire), not down, not on a horse,
 /// not seen fleeing this step; F: the friends up (not down or wounded) he has seen there in the
 /// last 10 s, not seen fleeing this step; each weighted (1 - d / CLOSE_ASSAULT_M)². Felt
-/// whatever his order. His beliefs and this step's percepts only.
-fn contact_threat(p: &Person, ps: &[Percept], t: Time) -> f64 {
+/// whatever his order. His beliefs and this step's percepts only. Second: the same balance over
+/// the enemies he sees coming on at him this step (walking or rushing toward him): what weighs
+/// the evidence of being assaulted (an enemy held at the front, or standing, is no assault).
+fn contact_threat(p: &Person, ps: &[Percept], t: Time) -> (f64, f64) {
     let r = k::CLOSE_ASSAULT_M.v();
     let w = |d: f64| (1.0 - d / r).max(0.0).powi(2);
     let near = |c: &Contact| c.side.is_some_and(|s| s != p.side) && !c.down && !c.mounted && c.pos.dist_le(p.pos, r)
         && ((!c.heard_only && t - c.last_seen <= 10.0) || (t - c.last_fired <= 10.0 && c.err_m <= k::CLOSE_HEARD_ERR_M.v()));
-    if !p.belief.contacts.iter().any(near) { return 0.0 }
+    if !p.belief.contacts.iter().any(near) { return (0.0, 0.0) }
     let fleeing = rb_core::ports::Display::Fleeing;
     let mut fled_e: Vec<u32> = vec![];
     let mut fled_f: Vec<u32> = vec![];
+    let mut coming = 0.0;
     for x in ps {
         match x {
+            Percept::Saw { pos, side, down: false, cues, .. } if side.is_some_and(|s| s != p.side) && !cues.mounted && pos.dist_le(p.pos, r)
+                && cues.motion.is_some_and(|m| m.dir == rb_core::ports::RelDir::Toward && matches!(m.gait, rb_core::ports::Gait::Walk | rb_core::ports::Gait::Rush)) => {
+                coming += w(pos.dist(p.pos));
+            }
             Percept::Saw { key, cues, .. } if cues.display == fleeing => fled_e.push(key.0),
             Percept::SawFriend { who, cues, .. } if cues.display == fleeing => fled_f.push(who.0),
             _ => {}
@@ -871,11 +878,12 @@ fn contact_threat(p: &Person, ps: &[Percept], t: Time) -> f64 {
     fled_e.sort_unstable();
     fled_f.sort_unstable();
     let e: f64 = p.belief.contacts.iter().filter(|c| near(c) && fled_e.binary_search(&c.key.0).is_err()).map(|c| w(c.pos.dist(p.pos))).sum();
-    if e <= 0.0 { return 0.0 }
+    if e <= 0.0 { return (0.0, 0.0) }
     let f: f64 = p.belief.friends.iter()
         .filter(|f| f.who != p.id && matches!(f.status, FriendStatus::Ok | FriendStatus::Pinned) && t - f.at <= 10.0 && f.pos.dist_le(p.pos, r) && fled_f.binary_search(&f.who.0).is_err())
         .map(|f| w(f.pos.dist(p.pos))).sum();
-    (e / (1.0 + f)).min(k::CONTACT_T_MAX.v())
+    let cap = k::CONTACT_T_MAX.v();
+    ((e / (1.0 + f)).min(cap), (coming / (1.0 + f)).min(cap))
 }
 
 /// How close the nearest enemy he knows of at grenade range is, 0..1: (1 - d / CLOSE_ASSAULT_M)²
