@@ -1,6 +1,6 @@
 # 30. Scouting and the courier, 1863: Marsh Creek
 
-Status: work in progress (December 2026, expansion run wave 2, agent E2). The encounter of
+Status: work in progress (December 2026, expansion run wave 2, agent E2); scenarios `wip` (the replay not yet checked in the viewer). The encounter of
 docs/26 "Pennsylvania farm roads, 1863", a held-out test of the information side of the model:
 who knows what, when, and what a report actually contains. Its question: does a commander
 learn something in time?
@@ -105,7 +105,54 @@ report variant and its word count), rb-senses `integrate.rs` (6 lines: the recei
 
 ## 5. The pair's measures
 
-*(filled from `rb belief-track`, 4 seeds, below)*
+Commit 39a95e9 (r5), seeds 1-4, 2,400 s each (~80-120 s of CPU a run, one core; 67 MB):
+
+```
+rb belief-track --pack data/eras/1863 --scenario vedette-marsh-creek-1863      --seed N --limit 2400 --every 60
+rb belief-track --pack data/eras/1863 --scenario vedette-marsh-creek-1863-hold --seed N --limit 2400 --every 60
+```
+
+The truth in every run: 290 men, none mounted, marching along the pike (map heading 91°, i.e.
+along +x: true bearing ~120°, ESE) at 1.07 m/s, slowed to ~0.6 m/s for ~5 min at the bridge;
+the column's middle is at x 1,043 at 10 min, 1,236-1,262 at 15, 1,417 at 20, ~1,750 at 25,
+~2,100 at 30 min. Headings in the table are map compass degrees (91° = east along the pike).
+"Gamble believes" is the count and heading of his one believed sighting (one witness) at that
+clock time; "nothing" = no report yet.
+
+| seed | branch | first sighting | report 1 sent → received (count, heading, seen to) | report 2 sent → received (count, heading, seen to) | Gamble believes at 10 / 15 / 20 / 25 / 30 min | post: men with the column in sight / enemy men in sight, at 10 and 12 min |
+|---|---|---|---|---|---|---|
+| 1 | at once | 0:36.5 | 1:06 → 11:12 (1, -°, 0:38.0) | 12:54 → 22:06 (327, 91°, 12:54.0) | nothing / 1@- / 1@- / 327@91 / 327@91 | 5/268 · 5/151 |
+| 1 | hold | 0:36.5 | 12:54 → 22:04 (327, 91°, 12:54.0) | none | nothing / nothing / nothing / 327@91 / 327@91 | 6/269 · 6/151 |
+| 2 | at once | 0:38.5 | 1:08 → 11:14 (4, -°, 0:57.0) | 11:38 → 20:48 (258, 91°, 11:38.5) | nothing / 4@- / 4@- / 258@91 / 258@91 | 5/271 · 5/157 |
+| 2 | hold | 0:38.5 | 11:38 → 20:48 (258, 91°, 11:38.5) | none | nothing / nothing / nothing / 258@91 / 258@91 | 6/272 · 6/159 |
+| 3 | at once | 2:23.5 | 2:37 → 12:43 (14, 101°, 2:37.5) | 11:21 → 20:43 (265, 91°, 11:21.5) | nothing / 14@101 / 14@101 / 265@91 / 265@91 | 5/266 · 5/152 |
+| 3 | hold | 2:23.5 | 11:21 → 20:43 (265, 91°, 11:21.5) | none | nothing / nothing / nothing / 265@91 / 265@91 | 6/269 · 6/152 |
+| 4 | at once | 0:37.5 | 1:07 → 11:13 (2, -°, 0:58.0) | 11:22 → 20:42 (269, 91°, 11:22.5) | nothing / 2@- / 2@- / 269@91 / 269@91 | 5/269 · 4/151 |
+| 4 | hold | 0:37.5 | 11:22 → 20:45 (269, 91°, 11:22.5) | none | nothing / nothing / nothing / 269@91 / 269@91 | 6/270 · 6/153 |
+
+What the pair says:
+
+- **The first sighting** came at 0:37-2:23 (one to fourteen men glimpsed where the pike comes
+  over the rise west of the creek, then lost in the creek's fold for ~3 min).
+- **At once:** the first courier left 30 s later (`first_look_s`; at 2:37 in seed 3 with a
+  heading) carrying what the corporal had: 1, 4, 14 and 2 men, heading unknown in three seeds of
+  four, seen at 0:38-2:37. It reached Gamble at 11:12-12:43 (606 s on the way, 3.2 km). From
+  then until ~21 min **Gamble knows an enemy is on the pike, but believes it is a handful of men**.
+  The second courier, with the full count, left at 11:21-12:54 and arrived at 20:42-22:06.
+- **Hold:** one courier, leaving at exactly the time the at-once branch's second courier left
+  (the same corporal, the same eyes, the same rule for the column's end), arriving within 3 s of
+  it. Until ~21 min **Gamble knows nothing.**
+- **The full report is the same in both branches** (258-327 men against 290 true: the corporal's
+  eye bias, +13 % to -11 %; heading east; seen to 11:21-12:54, so 9-9.5 min old on arrival, when
+  the column's middle is ~400 m farther east than reported). Sending the first rider cost the
+  count nothing here, because the corporal counts with his own eyes (§6.1); it cost the post one
+  pair of eyes (5 men with the column in sight against 6 at 10 and 12 min).
+- **Did the commander learn in time?** With the post 3.2 km out and a galloping courier, the news
+  of the column's existence reached him ~10 min after it was seen; its strength ~20 min after the
+  first sighting, ~9 min after the count was complete. Over the same 20 min the column covered
+  ~1 km. Every fact in Gamble's belief carries the time it was seen and the courier that brought
+  it (`MsgReceived` in the trace).
+
 
 ## 6. What the model cannot yet express
 
@@ -145,3 +192,12 @@ report variant and its word count), rb-senses `integrate.rs` (6 lines: the recei
 - The decision when to send is a trade the receiver's need sets: the post should know what its
   superior wants (an order's content: "report at once" vs "find out how many"). Today it is the
   doctrine's standing rule; an order field would carry it.
+
+## 8. Not yet committed (shared files holding other agents' hunks)
+
+- `crates/harness/src/packs.rs`: the five embedding lines for `cavalry.toml`,
+  `terrain/marsh-creek.toml` and the three scenarios (in the working tree, under `P1863`). Until
+  they are committed the built-in `rb` does not know the new files: run with
+  `--pack data/eras/1863`, and the test `embedded_tables_match_the_tree` fails.
+- `crates/harness/src/main.rs`: the line `&cmd::belief_track::CMD,` (in the working tree, next to
+  another agent's `friend_track` line).
