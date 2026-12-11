@@ -295,7 +295,10 @@ impl Controller for Regimental {
         let mut acts = self.inner.step(obs);
         self.reason = "";
         let me = obs.me;
-        if me.nerve == NerveState::Broken || me.wounded || !me.capacities.can_walk() { return acts }
+        // Routed, he does nothing more; wounded, he still hears, reports and gives words from
+        // where he lies (an officer kept command of his men though hit), but does not move.
+        if me.nerve == NerveState::Broken { return acts }
+        let can_move = !me.wounded && me.capacities.can_walk();
         self.listen(obs);
         let top = obs.billet.is_leader && obs.billet.superior.is_none() && !obs.billet.subordinates.is_empty();
         let over_wings = top && obs.billet.subordinate_roles.iter().all(|(_, r)| !r.contains(&Billet::Rifleman));
@@ -315,7 +318,7 @@ impl Controller for Regimental {
             let (_, u, code) = self.words[0];
             let officer = obs.billet.subordinates.iter().find(|x| x.0 == u).and_then(|x| x.1)
                 .and_then(|p| obs.belief.friends.iter().find(|f| f.who == p && !matches!(f.status, FriendStatus::Down)).map(|f| f.pos));
-            if over_wings && officer.is_some_and(|q| q.dist(me.pos) > WORD_M) {
+            if over_wings && can_move && officer.is_some_and(|q| q.dist(me.pos) > WORD_M) {
                 acts.push(Act::Move { to: officer.unwrap(), pace: Pace::Quick });
                 self.reason = "regiment: goes to the wing's officer";
                 return acts;
@@ -325,7 +328,7 @@ impl Controller for Regimental {
             if self.reason.is_empty() { self.reason = "regiment: gives the word"; }
             return acts;
         }
-        if over_wings {
+        if over_wings && can_move {
             let post = *self.post.get_or_insert(me.pos);
             let goal = match obs.belief.orders.iter().rev().find(|o| o.to == obs.billet.unit).map(|o| &o.task) {
                 Some(Task::Assault { obj }) => {

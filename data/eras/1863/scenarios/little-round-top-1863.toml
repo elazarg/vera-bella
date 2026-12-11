@@ -22,7 +22,7 @@
 # left only meet the 20th's right.
 #
 # Scale: half (scenario convention, as Maida; P9 cost): 171 of the 20th Maine's 342 in the nine
-# companies of the line, 286 of ~575 Alabamians, every company at half strength and half front. The fight lasted about an hour and a half: limit 5400 s.
+# companies of the line, 286 of ~575 Alabamians, every company at half strength and half front. The fight lasted about an hour and a half: limit 4800 s (80 min; P9 cost).
 name = "little-round-top-1863"
 order = 140
 status = "wip"
@@ -35,7 +35,7 @@ summary = "Little Round Top, 2 Jul 1863 (docs/25): the 20th Maine's refused line
 wind = [1, 0]
 
 [gallery]
-limit_s = 5400
+limit_s = 4800
 seeds = 1
 
 [map]
