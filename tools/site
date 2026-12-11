@@ -7,7 +7,9 @@
     python3 -I tools/site TERRAIN.toml sees-line X,Y --to A,B [C,D ...] [--eye 2.5] [--target 1.5] [--every 10] [--png P]
     python3 -I tools/site TERRAIN.toml covered-route A_X,A_Y B_X,B_Y --from-enemy X,Y [X,Y ...] [--cost 10] [--range 2000] [--png P]
     python3 -I tools/site TERRAIN.toml dead-ground X,Y --facing BEARING [--max 450] [--target 3.0] [--png P]
-    python3 -I tools/site report TERRAIN.toml SCENARIO.toml [--eye-men 1.6] [--eye-vehicle 2.5] [--target 1.0]
+    python3 -I tools/site report TERRAIN.toml SCENARIO.toml [--eye-men 1.6] [--eye-vehicle 2.5] [--target 1.0] [--men]
+    python3 -I tools/site near POINT --osm X.osm --terrain T.toml [--kind hedge] ...  (= tools/place near)
+    python3 -I tools/site place line|block|offset ...                                 (= tools/place)
     python3 -I tools/site locate NAME [--osm EXTRACT.osm ...] [--terrain T.toml] [--near LAT,LON --within KM] [--save X.osm]
     python3 -I tools/site locate LAT,LON --terrain T.toml        (or X,Y --map: the other way)
     python3 -I tools/site carry OLD.toml NEW.toml --from-frame X0,Y0,X1,Y1 --to-frame X0,Y0,X1,Y1 [--mirror] [--facings-to-degrees]
@@ -57,10 +59,15 @@ Subcommands:
                tank doctrine's `dead_ground_back` (crates/doctrine/src/tank.rs): keep the two
                consistent; rb samples sight on the scenario's finer map grid, so a few metres'
                difference is expected.
-  report       for every unit of a scenario (forces, their subunits with their own `at`, and
-               platforms): its height, how many enemy start positions it sees, whether it sees the
-               outcome's objective (and the range), and how many and which enemy units see it.
-               One table, ground only, from the scenario's start positions ([points] names read).
+  report       for every unit of a scenario (forces and their subunits at any depth, each at its
+               own `at` or else at the mean of its men's; platforms; with --men every man too):
+               its height, how many enemy start positions it sees, whether it sees the outcome's
+               objective (and the range), and how many and which enemy units see it. One table,
+               ground only, from the scenario's start positions ([points] names read). Then the
+               sun (the scenario's `sun`, NOAA as rb-core and the viewer) at t = 0 and at the
+               gallery's limit_s: its map bearing and height, and for each side whether it looks
+               into it (the enemy's mean position within 25 deg of a sun under 25 deg up) or has
+               it behind him.
   locate       named places: every OSM element whose name (name, name:xx, old_name, alt_name,
                official_name, historic:name, memorial:name, inscription; accents and case
                ignored) holds the words of NAME, from saved extracts (--osm, e.g. osm-crop --save),
@@ -755,9 +762,9 @@ def simplify_pts(pts, tol):
 # report
 
 
-def scenario_units(path):
-    """(label, side, x, y, kind) of every force, subunit with its own `at`, and platform; the
-    objective; the [points] table."""
+def scenario_units(path, men=False):
+    """(label, side, x, y, kind) of every force and subunit (at its own `at`, else the mean of its
+    men's: kind "men*"), every man with --men, and every platform; the objective."""
     try:
         d = tomllib.load(open(path, "rb"))
     except (OSError, tomllib.TOMLDecodeError) as e:
@@ -770,11 +777,31 @@ def scenario_units(path):
             return float(v[0]), float(v[1])
         return None
     units = []
+    def men_of(f):
+        out = [P(m.get("at")) for m in f.get("man", [])]
+        return [q for q in out if q]
     def walk(f, side, depth):
         p = P(f.get("at"))
+        own = men_of(f)
+        allm = list(own)
+        def deep(g):
+            for s_ in g.get("subunit", []):
+                allm.extend(men_of(s_))
+                deep(s_)
+        deep(f)
+        lab = "  " * depth + str(f.get("label", f.get("name", "?")))
+        nmen = len(own)
         if p:
-            units.append(("  " * depth + str(f.get("label", f.get("name", "?"))), side, p[0], p[1], "men"))
-        for s in f.get("subunit", []) if depth < 2 else []:
+            units.append((lab + (f" ({nmen} {'man' if nmen == 1 else 'men'})" if nmen else ""), side, p[0], p[1], "men"))
+        elif allm:
+            mx, my = sum(q[0] for q in allm) / len(allm), sum(q[1] for q in allm) / len(allm)
+            units.append((lab + f" (mean of {len(allm)} men)", side, mx, my, "men*"))
+        if men:
+            for k, m in enumerate(f.get("man", [])):
+                q = P(m.get("at"))
+                if q:
+                    units.append(("  " * (depth + 1) + f"- {m.get('role', '?')} {k + 1}", side, q[0], q[1], "man"))
+        for s in f.get("subunit", []):
             walk(s, side, depth + 1)
     sides = []
     try:  # the pack's sides, to read a table force's side from its unit's name (german_platoon)
@@ -796,11 +823,118 @@ def scenario_units(path):
     return units, obj
 
 
+# The sun: the NOAA solar position algorithm, as rb-core sun.rs and render/js/sun.js (after Meeus
+# 1991; ~0.01 degree), from the scenario's `sun` key.
+
+def julian_day(date, time, utc_offset_h):
+    y, m, dd = (int(v) for v in date.split("-"))
+    hms = [float(v) for v in time.split(":")] + [0.0, 0.0]
+    if m <= 2:
+        y, m = y - 1, m + 12
+    A = y // 100
+    B = 2 - A + A // 4
+    jd0 = math.floor(365.25 * (y + 4716)) + math.floor(30.6001 * (m + 1)) + dd + B - 1524.5
+    return jd0 + (hms[0] + hms[1] / 60 + hms[2] / 3600 - utc_offset_h) / 24
+
+
+def solar_position(jd, lat, lon):
+    """(azimuth degrees clockwise from true north, elevation with refraction, degrees)."""
+    R = math.pi / 180
+    mod = lambda a, n: ((a % n) + n) % n
+    jc = (jd - 2451545) / 36525
+    l0 = mod(280.46646 + jc * (36000.76983 + jc * 0.0003032), 360)
+    m = 357.52911 + jc * (35999.05029 - 0.0001537 * jc)
+    e = 0.016708634 - jc * (0.000042037 + 0.0000001267 * jc)
+    mr = m * R
+    c = math.sin(mr) * (1.914602 - jc * (0.004817 + 0.000014 * jc)) + math.sin(2 * mr) * (0.019993 - 0.000101 * jc) + math.sin(3 * mr) * 0.000289
+    omega = (125.04 - 1934.136 * jc) * R
+    app = l0 + c - 0.00569 - 0.00478 * math.sin(omega)
+    mean = 23 + (26 + (21.448 - jc * (46.815 + jc * (0.00059 - jc * 0.001813))) / 60) / 60
+    obliq = (mean + 0.00256 * math.cos(omega)) * R
+    decl = math.asin(math.sin(obliq) * math.sin(app * R)) / R
+    yy = math.tan(obliq / 2) ** 2
+    l0r = l0 * R
+    eqt = 4 * (yy * math.sin(2 * l0r) - 2 * e * math.sin(mr) + 4 * e * yy * math.sin(mr) * math.cos(2 * l0r)
+               - 0.5 * yy * yy * math.sin(4 * l0r) - 1.25 * e * e * math.sin(2 * mr)) / R
+    ut = mod(jd + 0.5, 1) * 1440
+    tst = mod(ut + eqt + 4 * lon, 1440)
+    ha = tst / 4 + 180 if tst / 4 < 0 else tst / 4 - 180
+    la, de, h = lat * R, decl * R, ha * R
+    cz = max(-1.0, min(1.0, math.sin(la) * math.sin(de) + math.cos(la) * math.cos(de) * math.cos(h)))
+    zen = math.acos(cz)
+    el = 90 - zen / R
+    refr = 0.0
+    if el <= 85:
+        te = math.tan(el * R)
+        refr = (58.1 / te - 0.07 / te ** 3 + 0.000086 / te ** 5 if el > 5 else
+                1735 + el * (-518.2 + el * (103.4 + el * (-12.79 + el * 0.711))) if el > -0.575 else -20.772 / te) / 3600
+    den = math.cos(la) * math.sin(zen)
+    if abs(den) < 1e-12:
+        az = 180.0 if lat >= 0 else 0.0
+    else:
+        aa = math.acos(max(-1.0, min(1.0, (math.sin(la) * cz - math.sin(de)) / den))) / R
+        az = mod(aa + 180, 360) if ha > 0 else mod(540 - aa, 360)
+    return az, el + refr
+
+
+def sun_lines(path, units, limit_s=None):
+    """What the sun does to each side: where it stands (map bearing) at t = 0 and at the end, and
+    which side looks toward it (the enemy's mean position within 25 deg of a sun under 25 deg up:
+    the glare of rb-senses SUN_GLARE_*, strongest within ~10-20 deg)."""
+    try:
+        d = tomllib.load(open(path, "rb"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return []
+    sun = d.get("sun")
+    if not isinstance(sun, dict):
+        return ["sun: none in the scenario (no glare; `sun = { lat, lon, date, time, utc_offset_h, north_deg }`, docs/11 §2.3)"]
+    try:
+        jd = julian_day(sun["date"], sun["time"], float(sun.get("utc_offset_h", 0)))
+        lat, lon, north = float(sun["lat"]), float(sun["lon"]), float(sun.get("north_deg", 0))
+    except (KeyError, ValueError, TypeError) as e:
+        return [f"sun: unreadable ({e})"]
+    T = limit_s or d.get("gallery", {}).get("limit_s") or 1800
+    out = []
+    sides = sorted({u[1] for u in units})
+    cen = {}
+    for sd in sides:
+        us = [u for u in units if u[1] == sd and u[4] != "man"]
+        if us:
+            cen[sd] = (sum(u[2] for u in us) / len(us), sum(u[3] for u in us) / len(us))
+    for t in (0, T):
+        az, el = solar_position(jd + t / 86400, lat, lon)
+        b = (az + north) % 360
+        clock = sun["time"] if t == 0 else f"+{t / 60:.0f} min"
+        line = f"sun at {clock}: azimuth {az:.0f} (map bearing {b:.0f}), {el:.1f} deg up"
+        if el < -0.833:
+            line += ": below the horizon (no glare; the light is `light` / `light_change`)"
+        elif el > 25:
+            line += ": high, in nobody's eyes"
+        else:
+            notes = []
+            for sd in cen:
+                foes = [cen[o] for o in cen if o != sd]
+                if not foes:
+                    continue
+                fx, fy = sum(f[0] for f in foes) / len(foes), sum(f[1] for f in foes) / len(foes)
+                tb = bearing_of(fx - cen[sd][0], fy - cen[sd][1])
+                off = abs((tb - b + 180) % 360 - 180)
+                if off <= 25:
+                    notes.append(f"IN THE EYES of {sd} looking at the enemy (bearing {tb:.0f}, {off:.0f} deg off the sun)")
+                elif off >= 155:
+                    notes.append(f"behind {sd} (the enemy front-lit for him: bearing {tb:.0f})")
+                else:
+                    notes.append(f"{off:.0f} deg off {sd}'s line of sight to the enemy")
+            line += ": low; " + "; ".join(notes)
+        out.append(line)
+    return out
+
+
 def cmd_report(g, a):
-    units, obj = scenario_units(a.scenario)
+    units, obj = scenario_units(a.scenario, getattr(a, "men", False))
     if not units:
         sys.exit("site: no unit with a position in the scenario")
-    eye = {"men": a.eye_men, "vehicle": a.eye_vehicle}
+    eye = {"men": a.eye_men, "men*": a.eye_men, "man": a.eye_men, "vehicle": a.eye_vehicle}
     sides = sorted({u[1] for u in units})
     print(f"{a.scenario} on {a.terrain}: {len(units)} units ({', '.join(f'{s} {sum(1 for u in units if u[1] == s)}' for s in sides)}); "
           f"eyes {a.eye_men:g} m (men), {a.eye_vehicle:g} m (vehicles); targets {a.target:g} m up; objective "
@@ -812,17 +946,21 @@ def cmd_report(g, a):
             off += 1
             print(f"{lab[:34]:<34} {side[:8]:<8} {x:6.0f} {y:6.0f}  (off the elevation file)")
             continue
-        foes = [u for u in units if u[1] != side and g.inside(u[2], u[3])]
+        foes = [u for u in units if u[1] != side and g.inside(u[2], u[3]) and u[4] != "man"]
         sees = sum(1 for f in foes if g.sees(x, y, eye[kind], f[2], f[3], a.target))
         seenby = [f for f in foes if g.sees(f[2], f[3], eye[f[4]], x, y, a.target)]
         o = ""
         if obj and g.inside(*obj):
             r = math.hypot(obj[0] - x, obj[1] - y)
             o = f"{'yes' if g.sees(x, y, eye[kind], obj[0], obj[1], a.target) else 'no'} {r:6.0f} m"
-        names = ", ".join(f[0].strip() for f in seenby[:3]) + (f" +{len(seenby) - 3}" if len(seenby) > 3 else "")
+        names = ", ".join(re.sub(r" \((mean of )?\d+ m[ae]n\)$", "", f[0].strip()) for f in seenby[:3]) + (f" +{len(seenby) - 3}" if len(seenby) > 3 else "")
         print(f"{lab[:34]:<34} {side[:8]:<8} {x:6.0f} {y:6.0f} {g.z(x, y):6.1f}  {sees:>4} / {len(foes):<3}  {o:>13}  {len(seenby):>3} / {len(foes):<3} {names}")
     if off:
         print(f"{off} unit(s) off the elevation file")
+    print("units without an `at` of their own stand at the mean of their men (marked 'mean of N men'); --men lists each man"
+          " (his sight of the enemy units; a man does not count as an enemy unit)")
+    for line in sun_lines(a.scenario, units):
+        print(line)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1402,6 +1540,10 @@ def main():
     ap.add_argument("terrain", help="elevation TOML (docs/11 §3.1), or `carry` / `locate` / `report` (no terrain first)")
     ap.add_argument("rest", nargs=argparse.REMAINDER)
     a0 = ap.parse_args()
+    if a0.terrain in ("near", "place"):  # OSM features near a point, positions along them: tools/place
+        tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "place")
+        rest = a0.rest if a0.terrain == "place" else ["near"] + a0.rest
+        os.execv(sys.executable, [sys.executable, "-I", tool] + rest)
     if a0.terrain == "carry":
         sp = argparse.ArgumentParser(prog="site carry")
         sp.add_argument("old")
@@ -1419,6 +1561,7 @@ def main():
         sp.add_argument("--eye-men", type=float, default=1.6, help="men's eye height, m (standing; 1.0 kneeling, 0.5 prone)")
         sp.add_argument("--eye-vehicle", type=float, default=2.5, help="a vehicle's eye (a commander in the hatch), m")
         sp.add_argument("--target", type=float, default=1.0, help="height of what is seen, m")
+        sp.add_argument("--men", action="store_true", help="a row for every man written out (his own sight)")
         a = sp.parse_args(a0.rest)
         a.terrain = a.terrain_file
         cmd_report(Ground(a.terrain_file), a)
