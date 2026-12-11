@@ -34,6 +34,16 @@ what the pack has now, and the sheet says what source would settle it.
 8. Gunnery by fire-control generation
 9. The sound of movement and voices by night (docs/37)
 10. The ledger sweep
+11. Bows against armour (agent B3)
+12. Single-shot breech-loaders and early repeaters, 1866-1880 (agent B3)
+13. Movement on snow; cold (agent B3)
+14. Small boats and opposed river crossings (agent B3)
+15. Indirect fire at small scale (agent B3)
+16. Trenches, dugouts and overhead cover (agent B3)
+17. Barricades and improvised cover (agent B3)
+
+Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
+blindness to the model. A sheet listed here and not yet below is still being written.
 
 
 ## 1. Seeing through obscurants, by sensor
@@ -723,3 +733,128 @@ no source: one value, from FM 7-10 and H.Dv. 130/2a, ~400-460 m, and still "on t
 G1/MK1 (eye range error 0.11 -> 0.21-0.25, the largest single change in this sweep; it moves
 every 1944 tank fight), C1 (quick time 1.30 m/s is the drill-book field pace: C1's slope workaround
 should be measured against 1.30, not 1.07), O5, MK2, the Mark I mobility (§7.3).
+
+## 11. Bows against armour
+
+**For the mechanism.** This sheet covers a missile that is slow and heavy: 45-55 m/s, 50-100 g, and several seconds of flight at long range. It loses little speed but drops steeply, so at long range it arrives plunging. Archers shoot it at a rate limited by fatigue and by the arrows they carry, at men in plate, mail, padded textile or no armour. The simulator's generic weapon model (muzzle energy, drag, probability of hit) and its protection by body region (built for hoplites) would use these numbers as follows:
+- (i) launch speed, arrow mass and a drag fitted to the known maximum range;
+- (ii) the impact angle, which grows fast beyond ~150 m and decides between ricochet and bite on plate;
+- (iii) a perforation threshold in joules for each armour type, thickness and metal quality;
+- (iv) the residual depth beyond the last layer as the wound criterion, because padding under mail turns a perforation into a bruise;
+- (v) a rate of shooting with a burst and a sustained value, against a finite stock per archer.
+
+**Key result.** Plate of 1.5-2 mm in good steel stopped war arrows except at short range on near-normal hits. The kill came from hits on unarmoured or thinner parts: limbs, face, joints, horses. Mail alone was defeated at short range. Mail over thick padding mostly was not.
+
+### 11.1 The engineer's table
+
+| quantity | value (range) | conditions | grade | key |
+|---|---|---|---|---|
+| draw weight, war longbow (16th c.) | 100-185 lbf (445-820 N); peak ~110 lbf (Mary Rose Trust) or 150-160 lbf (Hardy) | Mary Rose bows, estimated by modelling and from replicas; dissenters say 80-90 lbf | B (as cited) / C | MRT, SH, JHD |
+| draw weight, 13th-c. military bow | 60-100 lbf (270-445 N) | from arrow socket diameters and the Waterford bow | B | JHD |
+| war arrow mass | 50-100 g (53.6, 64, 95.9, 102, 124.7 g in tests) | heavy bodkin or broadhead, 11-13 mm shaft | B / C | MAG, WIKI, SOAR |
+| launch speed | 43-62 m/s; typical 47-53 | 80 lbf: 53 m/s (50 g), 43 m/s (90 g). 144-150 lbf: 47-53 m/s with 96-102 g | B | WIL, MAG |
+| launch energy | 70-135 J for war bows. Low end 37 J (72 lbf, measured). 80 lbf bow: 70-83 J | 150 lbf, 96 g: 135 J. 144 lbf, 102 g: 114 J | B | WIL, MAG, JHD |
+| energy and speed at range (96 g, 150 lbf, Cd 1.1, model) | 25 m: 130 J, 52.1 m/s. 100 m: 118 J, 49.6. 150 m: 111 J, 48.1. 200 m: 106 J, 46.9. 250 m: 103 J, 46.4 | point-mass model fitted to 250 m maximum range at 43° elevation | B (model) | MAG |
+| flight time | 25 m: 0.5 s; 100 m: 2.0 s; 150 m: 3.1 s; 200 m: 4.5 s; 250 m: 7.1 s | same model. Pope measured 2.2 s at 100 yd (light arrow, 65 lbf) | B / C | MAG, POPE |
+| impact angle below horizontal | 25 m: 2.6°. 100 m: 11°. 150 m: 18°. 200 m: 27°. 225 m: 33°. 250 m: 52° | same model | B | MAG |
+| speed loss near the bow | 0.10-0.18 m/s per m (light hunting arrows). Heavy war arrow in MAG's model ~0.04 m/s per m in the first 25 m | the two disagree. MAG's drag is fitted to range, KAR's is measured at 3-16 m | B | KAR, MAG |
+| maximum range, war arrow | 210-270 m (230-250 yd PG; 250 m for 96 g; 267 m for 64 g from 170 lbf) | heavy arrows. Light 54 g arrow: 328 m from a 150 lbf replica | B / C | PG, MAG, WIKI |
+| crossbow, steel prod | ~1,200 lbf over a 7 in draw. 85 g (3 oz) bolt to 460 yd (421 m). Military 15th-c. 370-380 yd (338-347 m) at 45°. "Point-blank" 65-70 yd | Payne-Gallwey's tests of originals | C (experimenter, 1903) | PG |
+| crossbow bolt energy | ~190-200 J (90 lbf target crossbow 62 m/s, 100 g bolt: 192 J by calculation; a steel-prod replica 81 g at 69 m/s ~195 J) | short power stroke, so energy far below what the draw weight suggests | B (calc) / D (forum) | WIL, FOR |
+| crossbow rate | 1 per min (windlass); 2 per 3 min (cranequin); drawing alone 12 s with a windlass | Payne-Gallwey's trials | C | PG |
+| composite bow (Turkish) | 1-oz (28 g) iron-tipped war arrow to 280 yd (256 m) from bows "of only moderate power"; flight arrows 400-480 yd; heavy-arrowed Chinese/Tartar bows 250-260 yd | fast with light arrows ("velocity but not momentum": Pope) | C | PG, POPE |
+| rate of shooting, sustained | 5-6 per min (heavy bow); 6-8 aimed | fatigue-limited; ~7 s for a heavy aimed shot (replica test) | B (as cited) / C | MAG, SH, SOAR |
+| rate of shooting, burst | 10-12 per min often claimed. Up to 15 claimed in popular works | not sustainable beyond a minute or so | C / D | PG, SUD |
+| arrows carried | sheaf = 24. 60-72 per archer in the battle line. 2 sheaves (48) at Agincourt | resupply from carts and by recovering enemy arrows (Towton) | B / C (as cited) | SH, RILEY |
+| arrows allocated per campaign | 20 sheaves (480) per archer, 1415 (Mortimer). 51,350 sheaves bought 1341-1359 | stock in the train, not on the man | C (as cited) | RILEY, WADGE |
+| plate perforation energy (normal hit, 64 g bodkin-type) | mild steel: 1 mm 55 J; 1.5 mm 110 J; 2 mm 175 J. Medium-carbon steel at 100 J: tip only 9 mm deep | lab tests on flat modern plate, normal impact | B | WIL |
+| scaling with thickness | E ∝ t^1.6: doubling the thickness ~trebles the energy | Wierzbicki, via Atkins & Blyth | B | WIL |
+| by metal quality (2 mm, normal) | wrought iron ~90 J; better iron/steel ~130 J; modern mild steel ~175 J; Milanese/Greenwich steel ~190 J; hardened (tempered martensite) 1.6 mm ~190 J, 2 mm >250 J (extrapolated) | derived tables attributed to Williams 2003 | D (forum, as cited, not verified; agrees with WIL at 1-2 mm mild steel) | FOR |
+| breastplate thickness | 1.5-3 mm. Maximum ~2 mm in the 15th c., ~6 mm by the late 16th. Limb defences thinner. Plate could be half as thick in places | museum measurements | B | WIL, MAG |
+| 2 mm medium-carbon steel plate vs 150 lbf heavy bodkin (model) | perforated out to 225 m at impact angles up to ~33°. Residual depth beyond the plate 14 mm (25 m) to 5 mm (225 m). At 52° (250 m) ricochet, no perforation. Needle bodkin: not perforated even at 25 m (the head folds) | ANSYS Autodyn simulation, Johnson-Cook model, normal plate | B (model) | MAG |
+| plate vs 160 lbf longbow (physical test) | no perforation of a 15th-c.-type breastplate by wrought-iron or case-hardened bodkins; arrows striking below the plate went through the protection there | range given variously as ~10, 15 or 25 m | C (as cited) | TOD |
+| thin plate (1.2 mm) vs ~75 lbf at 10 yd | bodkin shallow perforation; other heads none | steel heads | C (as cited) | BANE |
+| riveted mail alone, ~70 lbf, 9 m (37 J) | perforated at "almost every shot". Depth >40 mm, "potentially lethal" | mild-steel riveted mail, M8 long bodkin | B | JHD |
+| mail over linen, same bow (mean depth beyond the last layer) | 3 layers 45 mm; 5 layers 36 mm (45 mm waxed); 8 layers 25 mm (45 mm waxed); 24 layers waxed 5.6 mm (2 of 10 shots reached 12 mm) | 10 shots each. Criterion: >9 mm is a failure | B | JHD |
+| padding needed under mail | 15 mm of compressed woven linen to keep depth ≤10 mm | 65 lbf bow | B | JHD |
+| mail over 24 linen layers, 140 lbf, 10 yd | most bodkins through the mail, none through the linen | Loades | C (as cited) | WIKI |
+| gambeson alone / riveted mail / coat of plates (~75 lbf, 10 yd) | >89 mm / 71 mm / bodkin 7.6 mm, broadhead none | Bane | C (as cited) | BANE |
+| unarmoured flesh | soft-tissue penetration 17-60 cm; ribs always perforated; "every arrow wound carries a lethal potential" | 52 lbf longbow, pig carcasses, 8 m | B | KAR |
+
+**Rule for the model.** Perforation if the arrow's energy, times cos(impact angle) or a ricochet cut-off near 35-50°, exceeds E0(material)·(t/1 mm)^1.6:
+- E0 ≈ 30-40 J for wrought iron;
+- E0 ≈ 55 J for mild steel or munition plate;
+- E0 ≈ 60-80 J for good or hardened steel.
+
+Then the residual depth beyond the plate and the padding decides the wound. Mail is a weak plate (perforated by 37 J). Its protection comes from the padding under it.
+
+### 11.2 Sources and quotations
+
+| quantity | value | source with page and URL | quotation | grade |
+|---|---|---|---|---|
+| Mary Rose draw weights, arrows | 65-175 lb, peak 110 | Mary Rose Trust, "Longbows and arrows", https://maryrose.org/discover/collections/the-weaponry-of-the-mary-rose/longbows-and-arrows/ | "There are 172 longbows (of 250 listed for the ship), over 2,000 complete arrows and about 7,000 fragments." "Draw-weights suggested are between 65 and 175 pounds, with a peak at 110 pounds." | B (museum) |
+| Mary Rose draw weight (Hardy) | 150-160, range 100-185 lbf | Strickland & Hardy 2005, p. 17, as cited by Wikipedia "English longbow" | as cited, not verified | B (as cited) |
+| Mary Rose median draw weight, arrow diameter | >100 lb median, some ≥160 lb; arrows 12-13 mm | Jones & Herbert-Davies, "Evaluation of Mail Horse-Armour", EXARC Journal 2022/1, https://exarc.net/ark:/88735/10624 (citing Hildred et al. 2011, pp. 616-618, 682) | "with general agreement that the median draw-weight was in excess of 100 lb and with some bows of 160 lb (712 N) or more" | B |
+| 13th-c. bows | 60-100 lb | same | "military bows of the thirteenth century were perhaps in the range of 60 to 100 lb (270 to 445 N) draw-weight." | B |
+| velocities, 80 lb yew (Bergman, McEwen & Miller 1988, Antiquity 62: 658-70) | 53 m/s (50 g), 43 m/s (90 g) | A. Williams, "What can scientific analysis tell us about the effectiveness of medieval arms and armour?", Wratislavia Antiqua, p. 171, https://wratislavia.antiqua.uwr.edu.pl/wp-content/uploads/sites/573/2025/02/10-What-can-scientific-analysis-tell-us-about-the-effectiveness-of-medieval-arms-and-armour.pdf | "from a yew longbow of 36 kg (80 lb) draw-weight, a 50g field arrow might travel at 53 m/sec, and a 90 g broadhead arrow at 43 m/sec. So these would have had an initial energy of 70 and 83 J respectively." | B (Bergman as cited by Williams) |
+| crossbow (modern target) | 62 m/s, 192 J | same, p. 171 | "the velocity of a modern target bolt (62 m/sec) shot from a crossbow of 41 kg (90 lb) draw weight, so the initial energy of a 100 g bolt would have been 192 J." | B |
+| upper launch energy | up to 200 J | same, p. 171 | "archers with powerful bows were able to shoot arrows at their opponents delivering as much as 200 J initially" | B (assertion) |
+| plate perforation energy | 55/110/175 J at 1/1.5/2 mm | same, p. 172 | "an arrow would have needed 55 J to defeat 1 mm of mild steel plate (110 J to defeat 1.5 mm and 175 J to defeat 2 mm). This was an attack on flat plates struck normally, so that an addition has to be made for arrows striking a glancing blow." | B |
+| medium-carbon plate | 9 mm tip penetration at 100 J | same, p. 172 | "Replacing the mild steel with a medium-carbon steel ... showed that an arrowhead with 100 J behind it would only penetrate by 9 mm." "Armour of quality was sold by Milanese armourers as 'proof against the crossbow' with good reason." | B |
+| thickness law | t^1.6 | same, p. 172 | "Wierzbicki's equation relates the energy needed to pierce a metal plate with the thickness of the plate raised to the power of 1.6. In other words doubling the thickness of a plate trebles the work needed to pierce it (Atkins & Blyth, 2001)." | B |
+| breastplate thickness | 1.5-3 mm; max 2 mm (15th c.) to 6 mm (late 16th) | same, p. 172 | "Breastplate thickness between 1.5 and 3 mm corresponds of course to an armour of comfortable weight. The limbs would have been protected with thinner armour. But there is a steady rise in the maximum thickness, from around 2 mm in the 15th to around 6 mm which is regularly found by the late 16th century." | B |
+| plate tables by quality | see 11.1 | forum post attributing tables to Williams 2003 and Stretton, https://physicsforums.com/threads/arrows-vs-plate-armor-kinetic-energy-momentum-test-results.856971 | wrought iron "2mm = 87.5 J"; modern mild steel "1mm = 55 J ... 2mm = 175 J"; hardened "1mm = 82,5 J ... 1.6mm = 190 J". Stretton "penetrated a 1.6-1.8 mm modern plate with around 0.5 % carbon with a 124.74 gram arrow" "at 40.843 m/s,104.08 joule" | D (as cited, not verified) |
+| ballistic table, 150 lbf, 96 g | Table 1 | Magier, Nowak, Merda, Żochowski, "Numerical Analysis of English Bows Used in Battle of Crécy", Problemy Techniki Uzbrojenia 142 (2/2017) pp. 69-85, p. 74-75, https://yadda.icm.edu.pl/baztech/element/bwmeta1.element.baztech-ebf88139-0751-4044-aac3-36d04a644b32/c/Analiza_numeryczna_Magier.pdf | "For the longbow with the pulling force of 150 lbf (667 N) the arrow gets a velocity of 174 fps (53 m/s) and the range of 250 m." "The required maximal range was achieved for the shooting elevation of 43° and drag coefficient 1.1." "kinetic energy at flying on the maximal range is lower by 21% than for the shot delivered at 25 m distance." Table 1 rows: "25 2,6 0,5 52,1 130,4 2,6" ... "250 43 7,1 46,4 103,4 52,1" (distance, elevation, time, speed, energy, impact angle) | B (model) |
+| plate armour assumed | 2 mm, Re 200-300 MPa | same, p. 79 | "The thickness of armour in all analyses has to correspond to a specific value of the thickest breast plates used in the analysed period of time i.e. 2 mm. In reality some parts of the breast plates could be even two times thinner" | B |
+| perforation by range | to 225 m; residual 14-5 mm | same, pp. 81-82 | "The Heavy War Bodkin head at the same conditions penetrates the armour and is stopped at the depth of ca. 24 mm"; "For impact angles of 52.6° (250 m range) the armour is not destroyed by any type of the head"; "the arrow heads ricochet from the armour surface"; "the depth of arrow head penetration is still low and falls between 14 mm for 25m and 5 mm for 225m distance." | B (model) |
+| needle bodkin | no perforation | same, p. 81 | "In the case of Needle Bodkin head the armour is not pierced but only deformed plastically in the area of direct contact." | B (model) |
+| rate | 5-6 per min; crossbow 2 | same, p. 70 | "a well trained English bowman ... shot up to 5-6 arrows per minute whereas a crossbowman could deliver at least two shots." | B (secondary statement) |
+| draw weight | 300-500 N, max 800 N; range 320 m | same, p. 71 | "the force of pulling for the bow was averagely within the range of 300-500 N (maximally to 800 N)"; "range of a shot arrow could reach even 350 yards (320 m)" | B (secondary statement) |
+| mail and padding, ~70 lb | >40 mm at almost every shot | Jones & Herbert-Davies 2022 (EXARC), citing D. Jones 2020 p. 169 | "When shot from a bow of moderate strength (about 70 lb, 311 N) an arrow with this head is capable of penetrating mail armour to a potentially lethal depth, exceeding 40 mm at almost every shot, unless there is a substantial thickness of padding beneath the mail." "with a bow of 65 lb (289 N) draw weight, a15 mm thickness of compressed woven linen under the mail was needed to prevent penetration exceeding 10 mm" | B |
+| test energy | 37 J from 72 lb | same | "longbow of Pacific yew ... of 72 lb draw-weight at 27 inches ... This archer, bow and arrow combination delivers a kinetic energy of 37 J (Jones 2020, p. 160)." | B |
+| mail + linen results | Table 3 | same, Table 3 | "3 No 10 10 9 5 4 2 0 45.2 62.2"; "8 No 10 10 1 0 0 0 0 24.8 25.5"; "24 Yes 2 0 0 0 0 0 0 5.6 5.75"; "With 24 layers of linen under the mail, the waxed arrowhead pierced the final layer on eight out of ten shots, with two shots reaching 12 mm." | B |
+| bodkin metallurgy (Jones 1992) | iron, unhardened steel, hardened steel | same | "medieval bodkin points were made in iron, unhardened steel (Starley 2005) and also in fine-grained hardened steel (Jones 1992)." | B (Jones 1992 as cited) |
+| textile and mail (abstract) | mail alone inadequate | D. Jones, "Experimental Tests of Arrows against Mail and Padding", Journal of Medieval Military History XVIII (2020) pp. 143-172, https://www.cambridge.org/core/books/abs/journal-of-medieval-military-history/experimental-tests-of-arrows-against-mail-and-padding/BEBF228DC18DB9A7F8CACE58AFAEA4C3 | "Penetration to a potentially lethal depth occurred at almost every shot" (abstract). Also (paraphrase): linen with cotton wadding best against bodkins; padding without mail poor against sharp-edged heads | B |
+| Pope's mail test | through mail and 1 in of wood at 7 yd | S. T. Pope, Hunting with the Bow and Arrow (1923), ch. IV, https://www.gutenberg.org/ebooks/8084 (no page numbers in this edition) | "Indoors at a distance of seven yards, I discharged an arrow at it with such force that sparks flew from the links of steel as from a forge. The bodkin point and shaft went through the thickest portion of the back, penetrated an inch of wood and bulged out the opposite side of the armor shirt." Mail: "It weighed twenty-five pounds"; box "padded with burlap" | C |
+| Pope, ballistics | 150 ft/s; 2.2 s at 100 yd; 25 ft-lb | same, ch. IV | "A light arrow from a heavy bow, say a sixty-five pound yew bow, travels at an initial velocity of one hundred and fifty feet per second, as determined by a stopwatch." "Shooting at one hundred yards, such an arrow is discharged at an angle of eight degrees ... Its time in transit is of approximately two and one-fifth seconds." "The striking force of a one-ounce arrow shot from a seventy-five pound bow at ten yards, is twenty-five foot pounds." | C |
+| Pope, Turkish bow | velocity not momentum | same, ch. IV | "they are incapable of projecting heavier shafts to the extent of the yew long bow, that is, they can transmit velocity but not momentum" | C |
+| crossbow draw and range | 1,200 lb, 460 yd | R. Payne-Gallwey, The Crossbow (1903), https://archive.org/details/TheCrossbowMediaevalAndModern (djvu text; page numbers not legible in the text layer) | "Shooting this crossbow from the shoulder, with a bolt 3 oz. in weight and 14 in. in length, I have attained a range of 460 yards"; "The total weight required to draw the string of its bow 7 in. ... is 1,200 lbs. or over half a ton!" "The ordinary military crossbow of the fifteenth century, with a thick steel bow, was able, if elevated to 45°, to propel its bolt from 370 to 380 yards. The so-called point-blank range of a weapon of this description, was from 65 to 70 yards." | C |
+| crossbow rate; claim of 10-12 | 1 per min | same | "Various writers on archery and mediaeval warfare, have asserted that the longbowman was able to discharge ten to twelve arrows in the time taken by the crossbowman to shoot off one bolt. But the crossbow was not nearly so slow as alleged ... A military crossbow of the fifteenth century, 15 lb. in weight, can be discharged at a mark once in a minute." "bolts can be discharged from a windlass crossbow at the rate of one a minute, whilst with a cranequin crossbow, the rate of discharge is two bolts in three minutes." | C |
+| longbow war range; composite | 230-250 yd; Turkish 280 yd | Payne-Gallwey, treatise on Turkish bows (appendix to Projectile-throwing Engines, 1907), https://archive.org/details/cu31924102030891 | "It is not probable that the English bowmen of mediaeval days were able to shoot the arrows they used in warfare farther than from 230 to 250 yards." "those of only moderate power are capable of sending an iron-shod arrow weighing 5s., or one ounce, to a distance of 280 yards." | C |
+| ranges, replicas; rate; stock | 328 m / 250 m; 6 per min; 60-72 arrows; 7 s per shot | Wikipedia "English longbow", citing Strickland & Hardy 2005 pp. 18, 31 and Appendix; Loades 2013 p. 65; Soar et al. 2010 pp. 127-151; Wadge 2007 pp. 160-161 | as cited, not verified: 150 lbf replica, 53.6 g arrow 328 m, 95.9 g arrow 249.9 m. Gibbs, 64 g, 170 lbf: 267 m. Heavy bows not more than ~6 a minute. 60-72 arrows per archer. ~7 s to draw, aim and loose a heavy arrow. Stretton 102 g at 47.23 m/s, 113.76 J, brigandine perforated up to 40° from normal. Sheaves of 24; 51,350 sheaves 1341-1359 | B (as cited) |
+| Loades, mail + linen | through mail, not linen | Loades 2013 pp. 72-73, as cited by Wikipedia "English longbow" | as cited, not verified: 140 lbf at 10 yd; most bodkins through riveted mail, none fully through 24 linen layers | C (as cited) |
+| Bane tests | see 11.1 | M. Bane, "English Longbow Testing against various armor circa 1400" (2006), https://www.medievalists.net/2011/12/english-longbow-testing-against-various-armor-circa-1400/ and Wikipedia | figures as cited by Wikipedia, not verified. Bane cites Channel 4: "would dent the armour at 260ft, puncture it at 98ft" and "penetrate right through plate and underlying doublet coat to the flesh at 65ft"; Williams: "would only need to deliver 120 Joules to pierce the mail and padding underneath" | C |
+| Tod's Workshop 2019 | no perforation of breastplate | Wikipedia "Bodkin point" (citing the video "Arrows vs Armour – Agincourt myth busting", 2019) | "Both wrought iron and case hardened arrows were shot at the target from a distance of 25 meters." "neither arrow type successfully penetrated the breastplate." (Wikipedia text, as cited, not verified; the blog https://todsworkshop.com/blogs/blog/arrows-v-s-armour-agincourt-myth-busting refused the fetch) | C (as cited) |
+| wound ballistics | 45 m/s; 0.10-0.18 m/s per m; 17-60 cm | H. Sudhues, Wundballistik bei Pfeilverletzungen, Diss. Münster 2004, English abstract (same work as Karger, Sudhues, Kneubuehl, Brinkmann, J Trauma 45 (1998) 495-501), https://repositorium.uni-muenster.de/document/miami/d2b89d5d-7135-4e3c-a251-1f1b2fc5023b/SUDHUES.PDF | "The mean velocities recorded ranged from 45 m/s (longbow) to 67 m/s (compound bow). The excellent exterior ballistics of arrows results in only a small initial decrease in velocity of 0.10 to 0.18 m / s per meter." "In nonbone tissue, the penetration depth was substantial (17-60 cm)" "Flat bones such as ribs were always perforated." Longbow: "maximales Zuggewicht von 23,6 kg"; arrows 15-46 g | B |
+| medieval text: penetration | oak door 4 fingers; thigh, armour, saddle, horse | Gerald of Wales, Itinerary through Wales (1188; tr. Hoare), Bk I ch. IV, https://www.gutenberg.org/ebooks/1148 | "the Welsh ... penetrated with their arrows the oaken portal of the tower, which was four fingers thick"; "wounded by an arrow, which passed through his thigh and the armour with which it was cased on both sides, and, through that part of the saddle which is called the alva, mortally wounded the horse." Bows "of wild elm ... not calculated to shoot an arrow to a great distance, but to inflict very severe wounds in close fight." | A (anecdote, close range) |
+| Agincourt stock | 2 sheaves; 20 sheaves allocated | Country Life; Riley essay (core.ac.uk 41241324) citing Mortimer, via search snippets | as cited, not verified: "the archers planted their two sheaves of 24 arrows"; "twenty sheaves of twenty-four arrows per archer"; "up to six arrows per minute" sustained | C (as cited) |
+| Towton (1461) | 28 skulls, 27 with perimortem injury; few projectile | Medievalists.net (2015) summarising Novak in Fiorato, Boylston & Knüsel (eds.), Blood Red Roses (2000; 2nd ed. 2007), https://www.medievalists.net/2015/02/23/week-medieval-manuscript-images-21/medieval-battle/ | "28 skulls were analyzed and 27 of them had injuries from the time of the battle." "13 individuals had wounds to the body." Search snippets (not verified): Novak 2007 found "only two of 12 puncture wounds" were projectile trauma; Holst & Sutherland (2014) reportedly none | C (as cited) |
+| Visby (1361) | 1,185 individuals; 456 cutting, 126 arrow/bolt | same page, summarising Ingelmark in Thordeman, Armour from the Battle of Wisby (1939) | "1185 individual remains were uncovered"; "there were 456 cases of wounds caused by cutting weapons such as swords and axes, with another 126 cases of injuries from arrows or crossbow bolts." "Most of these injuries happened in the lower half of the body." | C (as cited) |
+
+### What hit where
+
+The two mass graves contradict any image of arrows as the main killer of armoured men in close battle:
+- **Towton:** skulls dominated by blade and blunt trauma, and almost no positively identified arrow wounds. This is a selected grave of men probably killed in the rout, and arrows leave soft-tissue wounds that do not show on bone.
+- **Visby:** arrow and bolt wounds are ~22 % of recorded weapon wounds (126 of 582 counted). The defenders were peasant militia in mail and coats of plates with little head protection, and crossbows were present.
+
+Williams (p. 172) notes the many missile wounds to the face recorded when knights lifted their visors (paraphrase; Strickland & Hardy). For the model:
+- Arrows against plate-armoured men work through the unarmoured share of the body, the face and visor, the horse, and suppression and fatigue. Perforation is not the main route.
+- Against mail or padded men, arrows work by perforation at short range.
+
+### Caveats
+- **Disagreement.** Magier (a model) has a heavy bodkin perforating 2 mm plate out to 225 m with ≤14 mm residual depth. Williams (lab plates) puts the requirement at 175 J for 2 mm mild steel, more for good steel: no war arrow perforates beyond close range. Tod/Capwell/Gibbs (physical, 160 lbf) found no perforation of a period-type breastplate even at 10-25 m. Magier's plate is a soft steel (Re 200-300 MPa) and gives a small residual depth. The two can agree if "perforated" means a 5-14 mm tip behind the plate, stopped by the padding beneath. Treat Magier as the upper bound.
+- **Launch energy spread.** Measured energies span 37 J (72 lbf; Jones) to ~135 J (150 lbf, 96 g; model) and are claimed up to 200 J (Williams; 160 J at point blank in an amateur test). Draw weight is the main uncertainty: the Mary Rose estimates themselves run 65-185 lbf.
+- **Pope's conversion.** Williams' paper converts Pope's "20 ft. lbs" and "25 ft. lbs" to "~170 J" and "~212 J". This is an error: 25 ft·lbf ≈ 34 J. Pope's paraffin method is crude in any case. Do not use either figure.
+- **Drag.** Karger's speed loss is for light hunting arrows close to the bow. Magier's drag is fitted to give 250 m, so his energy loss over the flight (21 %) rests on an assumed maximum range. The impact angle at long range, not the energy, is what defeats the arrow against plate.
+- **Rates.** "10-12 a minute" traces to later writers (Payne-Gallwey already called it an assertion). Sustained rates in modern heavy-bow trials are 5-8 a minute. No medieval text giving a rate was reached, so no grade-A rate.
+- **Medieval armour quality.** Medieval plate is heterogeneous (slag, delamination). Williams' modern-steel plates overstate the toughness of iron armour and may understate hardened Italian work.
+
+### Not reached
+- P. N. Jones, Materials Characterization 29 (1992) 111-117: bibliographic record only. Its finding is known only through Jones & Herbert-Davies 2022 (bodkins in iron, unhardened and hardened steel). No numbers.
+- A. Williams, The Knight and the Blast Furnace (2003) §9: the per-quality tables were seen only in a forum transcription (D). The 1/1.5/2 mm mild-steel figures are verified in his later paper.
+- Strickland & Hardy, The Great Warbow (2005), its appendix and the Pratt tests; Hildred (ed.), Weapons of Warre (2011): seen only as cited.
+- Bergman, McEwen & Miller 1988 (Antiquity): only as cited by Williams and tDAR.
+- The Tod/Capwell/Gibbs video and the Tod blog (blog refused the fetch). No peer-reviewed "Arms & Armour 2019" paper on that test was found; the test appears to be published only as video.
+- Loades, Warbow / The Longbow (2013) and his TV tests; Selby's tests; the Rees/Liston gelatine work.
+- Novak's chapter in Blood Red Roses (Towton counts only via a popular summary); Thordeman/Ingelmark 1939 (not on archive.org).
+- A. Parkes' Southampton thesis on the Mary Rose bows (2025, eprints 500151): 403.
