@@ -191,3 +191,19 @@ material).
   candidate when HEAD moved only in files outside the build (`a6317e8`: E1 had four candidates
   overtaken by notes commits); `tools/ledger --write` recounts docs/28 §1, and the ledger may
   be committed with other agents' rows in it (rows A1 G14, T9b, T3b and E1 C7, C8 are in).
+- **16:15, Valley of Tears, 16 seeds it was not developed on** (101-116, at `c7f1270`): all
+  five bands met: holds 1.00, Israeli tanks knocked out 13.8 (5-15), Syrian 30.0 (20-45),
+  exchange 2.17 (2-6), median Israeli perforation range 1,280 m (300-1,500). Ready stays.
+- **16:25, M1 started** in E1's place (the only agent in `kernel.rs`): close combat between
+  formed bodies as general mechanisms: body space, strike distance from the weapon's reach,
+  one rule for the fear of an enemy in contact (replacing the trench-assault constant N8 where
+  it serves two cases), protection by body region; measured on every close-order battle, the
+  classical scenarios kept as the held-out test.
+- **16:30, V1 done in 50 minutes** (`60d0c3f`, `75d532a`, `68162ed`). The viewer on large real
+  ground: terrain in chunks at four levels of detail (Valley of Tears frame time 9.3 s -> 3.5 s
+  in software GL), shadow map centred on the ground in view, the opening view frames the
+  forces, hillshade at overview zoom, contours (`C`; 10 m, heavy at 50 m), true-north arrow,
+  scale bar; a Quality plate (3D figures, tanks, shadows, trees; kept between visits); the
+  1863 era's look (it was drawn as Napoleonic) and hoplite sprites. Not possible yet: the sun
+  moving through a replay (the export gives its direction at t = 0 only; `meta.sun` needs the
+  scenario's lat, lon, date, time, utc offset, north).
