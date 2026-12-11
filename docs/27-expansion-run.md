@@ -254,3 +254,26 @@ material).
   against optical sights in a sandstorm, stabilised guns firing on the move, long-rod rounds
   through sand berms, with Biddle's sourced counterfactuals as pairs. Nine agents in flight:
   A2, E3, E6, E7, G2, I2, M1, R1.
+- **17:00, E3 done in 75 minutes** (`9a999ee`, `baf6484`; docs/33). A Mark I male, D1 at Hop
+  Alley, 15 September 1916, from data only, with its no-tank twin. First result, frozen: the
+  tank reaches the trench at 05:25-05:26 (the plan said about 05:30; the speed was not set
+  from that) untouched by 6-50 bullets a run, and the Germans are shaken at 190-220 s instead
+  of 720 s or never; but Hop Alley is never taken in 4 seeds (band 0.5-1), 16-20 of 31
+  Germans stay, and the KOYLI lose as many with the tank as without (15-27 of 41). Not
+  expressible: sponson arcs (every hull mount's arc is centred on the bow, so the starboard
+  6-pounder never fires), two gunners in one role, ditching, breakdown, hulls crushing wire,
+  bullet splash, the terror of a weapon never seen. Found on the way: a vehicle's machine
+  guns have no friend check (95 hits on the infantry beside it in one run; sent to A2), and
+  the 1944 tank-infantry drill is applied to 1916 Germans because it is code, not pack data.
+- **Started 17:05: D1** a pack stands on a base pack and states only its differences (the
+  loader side; three packs copied tables today); **W1** routing round walls for men on foot
+  and `walls_block` as the measured default (E1's findings; the kit now writes real buildings
+  as walls); **V2** the viewer for the new encounters (a report's journey, the Mark I, jungle
+  and night), and whether each is ready to be seen. Ten agents in flight: A2, D1, E6, E7, G2,
+  I2, M1, R1, V2, W1.
+- **Queue:** platform generality (mount arcs with their own azimuth, every gun fought, gap
+  crossing and ditching, wire crushing, splash, tank-infantry cooperation as pack doctrine),
+  after A2; fear of the unfamiliar weapon with M1's contact rule; indirect fire with an
+  observer, after R1 and M1; no hand-kept registries, after R1; land cover as a raster with
+  water and fences; BMP-1 dismounts and Sagger teams; archers and men-at-arms; a commander
+  who acts on a report (E2); doctrine defaults in code (docs/28 §8 (a)), after A2 and I2.
