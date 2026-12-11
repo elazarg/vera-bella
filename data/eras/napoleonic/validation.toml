@@ -39,8 +39,8 @@ scenario = "maida-1806"
 label = "range of the first volley, m (mean)"
 lo = 90.0
 hi = 150.0
-source = "115-150 yd (Fortescue p. 347; Oman p. 54)"
-grade = "C"
+source = "Fortescue vol. V p. 347: 115 yd (105 m); Oman, Studies (1929) p. 54: 150 yd (137 m); the band spans both"
+grade = "B"
 
 [[band]]
 metric = "break_gap_m"
@@ -66,8 +66,8 @@ scenario = "maida-1806"
 label = "attacker killed and wounded, share"
 lo = 0.15
 hi = 0.35
-source = "~427 of 1,810 (24%), Oman pp. 57-62, table p. 72 (later muster)"
-grade = "C"
+source = "Oman, Studies (1929) p. 57: 427 killed or wounded of 1,810 (strength: table p. 71, not p. 72), counted at a muster a month later, pursuit included"
+grade = "B"
 
 [[band]]
 metric = "kw_loss_ratio"
@@ -93,8 +93,8 @@ scenario = "hougoumont-1815"
 label = "French get into the garden (share of runs)"
 lo = 0.0
 hi = 0.10
-source = "Siborne ch. X p. 378: stopped by the fire from the loopholes and platforms, 'not venturing upon an escalade'; the garden was held all day"
-grade = "C"
+source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 237: stopped by the fire from the loop-holes and platforms, 'Not venturing upon an escalade'; the garden was held all day"
+grade = "B"
 
 [[band]]
 metric = "defender_breaks"
@@ -102,8 +102,8 @@ scenario = "hougoumont-1815"
 label = "wood garrison driven out: defender breaks (share of runs)"
 lo = 0.50
 hi = 1.00
-source = "Siborne ch. X p. 376: the skirmishers and supports 'soon drove the Nassau Battalion and Hanoverian Riflemen before them' (the Nassauers are 61% of the scenario's defenders: the band asks that most of them break)"
-grade = "C"
+source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 236: the skirmishers and supports 'soon drove the Nassau battalion and Hanoverian riflemen before them'"
+grade = "B"
 
 [[band]]
 metric = "melee_share"
@@ -111,8 +111,8 @@ scenario = "hougoumont-1815"
 label = "sustained melee (share of runs)"
 lo = 0.0
 hi = 0.20
-source = "Siborne ch. X pp. 376-378: fire in the wood ('blazing away in the very faces of their opponents'), a fire fight from the hedge; no escalade; estimate"
-grade = "D"
+source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X pp. 236-237: fire in the wood ('blazing away in the very faces of their opponents'), a fire fight from the hedge; no escalade; estimate"
+grade = "B"
 
 [[band]]
 metric = "kw_loss_ratio"
@@ -141,8 +141,8 @@ scenario = "hougoumont-1815-wall"
 label = "French get into the garden (share of runs)"
 lo = 0.0
 hi = 0.10
-source = "Siborne ch. X p. 378: stopped by the fire from the loopholes and platforms; 'not venturing upon an escalade'"
-grade = "C"
+source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 237: stopped by the fire from the loop-holes and platforms; 'Not venturing upon an escalade'"
+grade = "B"
 
 [[band]]
 metric = "melee_share"
@@ -150,8 +150,8 @@ scenario = "hougoumont-1815-wall"
 label = "sustained melee (share of runs)"
 lo = 0.0
 hi = 0.20
-source = "Siborne ch. X p. 378: no escalade; a fire fight from the hedge and trees"
-grade = "C"
+source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 237: no escalade; a fire fight from the hedge and trees, the wall 'about 30 yards distant from' the hedge"
+grade = "B"
 
 [[band]]
 metric = "attacker_kw_share"

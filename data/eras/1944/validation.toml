@@ -186,9 +186,9 @@ grade = "C"
 scenario = "brecourt"
 metric = "attacker_incapacitated"
 label = "brecourt: US incapacitated (of 13)"
-lo = 2.0
-hi = 8.0
-source = "docs/03 V2: 4 killed, 2 wounded of 13-18"
+lo = 1.0
+hi = 5.0
+source = "docs/39 §5: Winters' group (the scenario leaves Speirs' party out): Halls and Hill killed, Wynn wounded (battlefieldtravels; Wikipedia after Ambrose and Alexander); Winters 2004: 'the loss of only one man'. The old 4 killed, 2 wounded include Speirs' three at gun 4 (Houck, a D Co man killed, a D Co man wounded)"
 grade = "C"
 
 [[band]]
@@ -235,10 +235,10 @@ grade = "C"
 scenario = "singling"
 metric = "attacker_vehicles_lost"
 label = "singling: US mediums lost (of 7)"
-lo = 1.0
-hi = 4.0
-source = "docs/13 §6.1: 2-8 of 14 (5 lost historically, 4 of Team B), halved"
-grade = "C"
+lo = 0.0
+hi = 2.0
+source = "Small Unit Actions (1946), Singling: of the five tanks lost over the day only Farese's (p. 187) fell soon after entry; Hauptman's and Hayward's around noon to early afternoon (pp. 201-202, 208), Goble's later, Gray's after 1400 (pp. 205-207); first hour 1 of 14, half scale 0.5. ALTERNATIVE: keep 1-4 and run the scenario over the day"
+grade = "B"
 
 [[band]]
 scenario = "singling"
@@ -271,10 +271,10 @@ grade = "C"
 scenario = "singling"
 metric = "crew_hit_per_vehicle_lost"
 label = "singling: crewmen hit per vehicle lost"
-lo = 0.4
-hi = 2.0
-source = "docs/13 §4.2, §6.1: about one crewman per tank lost"
-grade = "C"
+lo = 1.5
+hi = 3.5
+source = "Small Unit Actions (1946), Singling, pp. 187, 201-202, 205-207: crewmen killed or wounded in the five tanks lost: 3, 1, 4, 2, 2 (12 in 5 tanks, 2.4 a tank); every US killed was a tank crewman"
+grade = "B"
 
 [[band]]
 scenario = "singling"
@@ -308,18 +308,18 @@ scenario = "kommerscheidt"
 metric = "attacker_vehicles_lost"
 label = "kommerscheidt: German tanks lost (of 5)"
 lo = 1.0
-hi = 6.0
-source = "docs/13 §6.2: >= 5 knocked out (claims, some by air and artillery, which are left out)"
-grade = "C"
+hi = 5.0
+source = "Three Battles pp. 307-309: 'at least five' attacked; five claimed: three by the Shermans from the rise (claims), Fleig's Panther at 200-300 yd, one bombed by a P-47 and finished by a bazooka (the air is left out); none by artillery"
+grade = "B"
 
 [[band]]
 scenario = "kommerscheidt"
 metric = "defender_vehicles_lost"
 label = "kommerscheidt: US tanks lost (of 3)"
 lo = 0.0
-hi = 3.0
-source = "docs/13 §6.2: none of the three lost that afternoon"
-grade = "C"
+hi = 1.0
+source = "MacDonald & Mathews, Three Battles (CMH 1952) p. 309: at least five German tanks knocked out 'without losing one of their own three'; one loss allowed for a single case"
+grade = "B"
 
 # Kommerscheidt on the real ground (G2, docs/34 §3): the same forces on the SRTM ground; the
 # original's run limit and bands, copied (the sources do not change with the ground).
@@ -342,18 +342,18 @@ scenario = "kommerscheidt-real"
 metric = "attacker_vehicles_lost"
 label = "kommerscheidt-real: German tanks lost (of 5)"
 lo = 1.0
-hi = 6.0
-source = "docs/13 §6.2: >= 5 knocked out (claims, some by air and artillery, which are left out)"
-grade = "C"
+hi = 5.0
+source = "as kommerscheidt"
+grade = "B"
 
 [[band]]
 scenario = "kommerscheidt-real"
 metric = "defender_vehicles_lost"
 label = "kommerscheidt-real: US tanks lost (of 3)"
 lo = 0.0
-hi = 3.0
-source = "docs/13 §6.2: none of the three lost that afternoon"
-grade = "C"
+hi = 1.0
+source = "as kommerscheidt (Three Battles p. 309)"
+grade = "B"
 
 # La Fière, 6 June 1944 evening (docs/21 §6): the bridge held; all three tanks knocked out.
 [[run_limit]]
@@ -376,8 +376,8 @@ metric = "attacker_vehicles_lost"
 label = "la-fiere: French tanks lost (of 3)"
 lo = 1.5
 hi = 3.0
-source = "docs/21 §6: Dolan: all three knocked out (two by bazookas, the rest by the 57 mm; accounts differ, S)"
-grade = "C"
+source = "Dolan to Gavin, 23 Mar 1959 (Ryan papers, Ohio Univ., box 7 f. 52): three tanks, two burned by the bazookas, the last by the 57 mm; Ruppenthal, Utah Beach to Cherbourg (CMH 1947) p. 39: two tanks, both destroyed by the bazooka-covered road block. The band spans both"
+grade = "A"
 
 # Field engineering (docs/20 §6-7): the training-field breaches and Omaha, Dog White.
 [[run_limit]]
@@ -454,8 +454,8 @@ metric = "mine_casualties"
 label = "omaha-dog-white: men hurt by mines"
 lo = 0.0
 hi = 0.5
-source = "Omaha Beachhead pp. 99-103 and the C/116th interview: the signed fields were bypassed, no mine casualties"
-grade = "C"
+source = "Omaha Beachhead (CMH 1945) p. 61: progress 'slowed by fear of mines', no mine casualty mentioned for Company C (the signed field of pp. 99-103 was the Rangers': 'German warning signs enabled the Rangers to avoid a minefield')"
+grade = "B"
 
 [[band]]
 scenario = "omaha-dog-white"
@@ -472,5 +472,5 @@ metric = "attacker_incapacitated"
 label = "omaha-dog-white: platoon incapacitated (of ~44), wall to crest"
 lo = 0.0
 hi = 6.0
-source = "C/116th interview: ~5-6 lost wall to crest of ~180 (two killed crossing the road, two wounded in the marsh); a platoon's share ~1-2, widened for the simplified defence"
-grade = "C"
+source = "Omaha Beachhead p. 62: 'Company C had taken only half-a-dozen casualties after leaving the sea wall' (the company, ~180); p. 61: Lambert killed at the wire, the first man through the gap shot down; a platoon's share ~1-2. The road/marsh split is the C/116th interview's, not the book's"
+grade = "B"

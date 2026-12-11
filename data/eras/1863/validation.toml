@@ -11,8 +11,8 @@ scenario = "little-round-top-1863"
 label = "the 20th Maine breaks (share of runs)"
 lo = 0.0
 hi = 0.25
-source = "the 20th Maine held its ground (Chamberlain's report; Oates 1905; Pfanz 1987: memory). A single case: the band allows the occasional loss"
-grade = "D"
+source = "OR I/27/1 p. 624 (Chamberlain): driven from its position locally and recovered it ('Forced from our position, we desperately recovered it'); Rice pp. 616-619: 'repulsed the enemy at every point'. A single case: the band allows the occasional loss"
+grade = "A"
 
 [[band]]
 metric = "defender_kw_share"
@@ -20,8 +20,8 @@ scenario = "little-round-top-1863"
 label = "20th Maine killed and wounded, share"
 lo = 0.18
 hi = 0.42
-source = "~125 killed, wounded and missing of 386 (~32 %), nearly all killed and wounded (Desjardin 1995; Chamberlain's report gives 136; memory)"
-grade = "D"
+source = "OR I/27/1 p. 626 (Chamberlain): 386 all told, 358 guns; loss 136, 30 killed; return p. 179 (1-3 July): 29 killed, 91 wounded, 5 missing: K+W 120/386 = 0.31, 136/386 = 0.35"
+grade = "A"
 
 [[band]]
 metric = "attacker_kwc_share"
@@ -29,8 +29,8 @@ scenario = "little-round-top-1863"
 label = "Alabamians killed, wounded and captured, share"
 lo = 0.20
 hi = 0.50
-source = "15th Alabama ~170 killed, wounded and captured of ~450 at the spur (Oates's return ~161; Desjardin 1995; memory); the 47th's companies lost fewer: ~0.25-0.35 over the force"
-grade = "D"
+source = "Oates's report, OR I/27/2 p. 393: 15th Alabama killed 17, wounded 54, missing 90, total 161, of 'less than four hundred' to 'about five hundred' (Oates 1905): 0.32-0.40; 47th, seven companies, 154 men, ~25-34 lost (Oates 1905) or 'about one-third' K+W (Campbell, p. 395); together ~0.29-0.36"
+grade = "A"
 
 [[band]]
 metric = "attacker_prisoner_share"
@@ -38,8 +38,8 @@ scenario = "little-round-top-1863"
 label = "Alabamians taken prisoner, share"
 lo = 0.05
 hi = 0.30
-source = "~85-100 of the 15th Alabama captured, most in the charge (Oates's 'missing'; Chamberlain claims more; memory): ~0.15 of the modelled force"
-grade = "D"
+source = "Oates 1905: 84 of the 15th captured unwounded (muster rolls); report's 90 missing include wounded left; of ~550-650 in the fight: 0.13-0.18. Chamberlain (OR I/27/1 p. 625) claims 400, Barnes 368, from several regiments including Texans and the wounded"
+grade = "A"
 
 [[band]]
 metric = "defender_rounds_per_man"
@@ -47,7 +47,7 @@ scenario = "little-round-top-1863"
 label = "rounds fired by the 20th Maine, per man"
 lo = 30.0
 hi = 65.0
-source = "60 rounds carried, 'utterly exhausted' at the charge, some taken from the fallen (Chamberlain's report; Desjardin 1995; memory)"
+source = "OR I/27/1 p. 624 (Chamberlain): ammunition gathered 'from the cartridge-boxes of disabled friend or foe', then 'soon exhausted ... firing their last shot'; Barnes: 'even this resource soon failed them'. The load carried is not in the reports ('sixty rounds' and 'utterly exhausted' are not in the OR text): range unsourced (D)"
 grade = "D"
 
 [[band]]
@@ -68,8 +68,8 @@ scenario = "little-round-top-1863-real"
 label = "the 20th Maine breaks (share of runs)"
 lo = 0.0
 hi = 0.25
-source = "the 20th Maine held its ground (Chamberlain's report; Oates 1905; Pfanz 1987: memory). A single case: the band allows the occasional loss"
-grade = "D"
+source = "as little-round-top-1863: OR I/27/1 p. 624 (Chamberlain): driven from its position locally and recovered it ('Forced from our position, we desperately recovered it'); Rice pp. 616-619: 'repulsed the enemy at every point'. A single case: the band allows the occasional loss"
+grade = "A"
 
 [[band]]
 metric = "defender_kw_share"
@@ -77,8 +77,8 @@ scenario = "little-round-top-1863-real"
 label = "20th Maine killed and wounded, share"
 lo = 0.18
 hi = 0.42
-source = "~125 killed, wounded and missing of 386 (~32 %), nearly all killed and wounded (Desjardin 1995; Chamberlain's report gives 136; memory)"
-grade = "D"
+source = "as little-round-top-1863: OR I/27/1 p. 626 (Chamberlain): 386 all told, 358 guns; loss 136, 30 killed; return p. 179 (1-3 July): 29 killed, 91 wounded, 5 missing: K+W 120/386 = 0.31, 136/386 = 0.35"
+grade = "A"
 
 [[band]]
 metric = "attacker_kwc_share"
@@ -86,8 +86,8 @@ scenario = "little-round-top-1863-real"
 label = "Alabamians killed, wounded and captured, share"
 lo = 0.20
 hi = 0.50
-source = "15th Alabama ~170 killed, wounded and captured of ~450 at the spur (Oates's return ~161; Desjardin 1995; memory); the 47th's companies lost fewer: ~0.25-0.35 over the force"
-grade = "D"
+source = "as little-round-top-1863: Oates's report, OR I/27/2 p. 393: 15th Alabama killed 17, wounded 54, missing 90, total 161, of 'less than four hundred' to 'about five hundred' (Oates 1905): 0.32-0.40; 47th, seven companies, 154 men, ~25-34 lost (Oates 1905) or 'about one-third' K+W (Campbell, p. 395); together ~0.29-0.36"
+grade = "A"
 
 [[band]]
 metric = "attacker_prisoner_share"
@@ -95,8 +95,8 @@ scenario = "little-round-top-1863-real"
 label = "Alabamians taken prisoner, share"
 lo = 0.05
 hi = 0.30
-source = "~85-100 of the 15th Alabama captured, most in the charge (Oates's 'missing'; Chamberlain claims more; memory): ~0.15 of the modelled force"
-grade = "D"
+source = "as little-round-top-1863: Oates 1905: 84 of the 15th captured unwounded (muster rolls); report's 90 missing include wounded left; of ~550-650 in the fight: 0.13-0.18. Chamberlain (OR I/27/1 p. 625) claims 400, Barnes 368, from several regiments including Texans and the wounded"
+grade = "A"
 
 [[band]]
 metric = "defender_rounds_per_man"
@@ -104,7 +104,7 @@ scenario = "little-round-top-1863-real"
 label = "rounds fired by the 20th Maine, per man"
 lo = 30.0
 hi = 65.0
-source = "60 rounds carried, 'utterly exhausted' at the charge, some taken from the fallen (Chamberlain's report; Desjardin 1995; memory)"
+source = "as little-round-top-1863: OR I/27/1 p. 624 (Chamberlain): ammunition gathered 'from the cartridge-boxes of disabled friend or foe', then 'soon exhausted ... firing their last shot'; Barnes: 'even this resource soon failed them'. The load carried is not in the reports ('sixty rounds' and 'utterly exhausted' are not in the OR text): range unsourced (D)"
 grade = "D"
 
 [[band]]

@@ -17,8 +17,8 @@ metric = "attacker_withdrew"
 label = "raid ends with the party back out (share of runs)"
 lo = 0.5
 hi = 1.0
-source = "raid practice: withdrawal on the signal after 10-20 min (Petite Douve: 20 min); D"
-grade = "D"
+source = "Nicholson, CEF 1914-1919 (1962), original pp. 122-125: the 7th Bn withdrew 'At the end of twenty minutes'; the 5th Bn's half failed at the wire and withdrew the same night"
+grade = "B"
 
 [[band]]
 scenario = "raid-1916"
@@ -26,8 +26,8 @@ metric = "prisoners_taken"
 label = "prisoners taken per raid (mean)"
 lo = 1.0
 hi = 15.0
-source = "Petite Douve 1915: 12 prisoners (7th Bn Short History, verified); failures took none"
-grade = "C"
+source = "Nicholson: 12 prisoners (7th Bn), 0 (5th Bn, the same night); 47 of 63 British raids 'succeeded', Dec 1915-May 1916"
+grade = "B"
 
 [[band]]
 scenario = "raid-1916"
@@ -43,9 +43,9 @@ grade = "D"
 scenario = "drill-wire-shelling-1916"
 metric = "gaps_shelled"
 label = "drill-wire-shelling-1916: lanes cut in 100 m of belt by 600 rounds of 18-pdr HE"
-lo = 15.0
-hi = 60.0
-source = "SS 98/5 (June 1916): ~6 rounds a yard of front at 1800 yd cut a belt; 600 rounds on ~110 yd should leave most of the front cut: tens of 2-m lanes, overlapping (docs/20 §2)"
+lo = 0.0
+hi = 10.0
+source = "Monash files, artillery notes, June 1916 (AWM rcdig0000613-5; unofficial): HE 'practically no effect' on wire; 5-6 rounds a yard at 1800-2400 yd for a 10-yd belt is the SHRAPNEL rate. ALTERNATIVE: fire shrapnel in the drill and keep 15-60"
 grade = "C"
 
 [[band]]
