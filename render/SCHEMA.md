@@ -288,7 +288,10 @@ enemy body (rb-core `Belief::sightings`: one per witness, the latest observed; t
 sighting too, with `sender` = `h`). `report` as `msgs[k].report` of kind `sighting`. A reader
 holds, for each witness, the latest row at or before t.
 
-Sizes (seed 1, `--no-legacy`, hz 2): see docs/27 §7 (V3).
+Sizes (seed 1, `RB_WIP=1`, `--no-legacy`; fbel + ebel + sightings + reports, of the file):
+gallery settings (hz 1, thin 6): vedette-marsh-creek-1863 1.20 of 4.57 MB, drill-vedette 0.42 of
+2.93, lanzerath 2.24 of 7.66, hedgerow 1.23 of 4.20; hz 2 unthinned: jungle-patrol-day 13 kB of
+354 kB, vedette-marsh-creek-1863 6.5 of 24.4 MB (fbel 5.85: every man's marks of his column).
 
 Not exported (yet): beliefs about vehicles (`Belief::vehicles`), friendly units seen as groups
 (`elements`), group impressions (`formations`), mines and lanes believed (`mines`, `lanes`),
