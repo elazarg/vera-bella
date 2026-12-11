@@ -441,7 +441,8 @@ impl Formed {
     }
 
     /// The commanding officer after the supports went in: when no enemy has been seen or heard
-    /// in front of him within `fire_m + screen_m` (he stands behind his columns) for `clear_s`, nor a round come near him, the position is
+    /// in front of him within `fire_m + screen_m` (he stands behind his columns) for `clear_s`,
+    /// nor heard fire in front (his screen's fight goes on), nor a round come near him, the position is
     /// carried: he gives `rally` (halt, fall in; the screen goes out ahead again). True when he
     /// gave the word.
     pub(super) fn rally(&mut self, obs: &Observation, acts: &mut Vec<Act>) -> bool {
@@ -454,7 +455,8 @@ impl Formed {
             if rb_core::geom::angle_diff((c.pos - me.pos).angle(), facing).abs() > 1.22 { continue }
             self.sk.foe_at = self.sk.foe_at.max(c.last_seen.max(c.last_fired));
         }
-        if !self.sk.committed || self.sk.commit_at <= self.sk.rally_at || obs.t - self.sk.commit_at < d.clear_s || obs.t - self.sk.foe_at < d.clear_s || obs.t - self.last_fire < d.clear_s { return false }
+        if let Some(fr) = self.frame { self.hear_front(obs, &fr); }
+        if !self.sk.committed || self.sk.commit_at <= self.sk.rally_at || obs.t - self.sk.front_fire_at < d.clear_s || obs.t - self.sk.commit_at < d.clear_s || obs.t - self.sk.foe_at < d.clear_s || obs.t - self.last_fire < d.clear_s { return false }
         acts.push(self.say(d.rally, obs));
         self.sk.rally_at = obs.t;
         self.on_rally(acts);
