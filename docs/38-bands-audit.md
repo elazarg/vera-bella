@@ -709,3 +709,93 @@ shrapnel at 1.4 m2 a round the same 600 rounds clear ~840 m2, ~92 m of a 10 yd b
 Muir, Nosworthy and the 1791 Règlement (no source for the square-forming time); Hamilton-Williams,
 Adkin, Robinson, Anton (the 589, 533, 412, 425); the London Gazette return of 8 July 1815; Herzog and
 Asher and Hammel in text; Jones's own account of Marsh Creek, the Bachelder papers, Busey and Martin.
+
+## 12. Held-out measures: the quantities no band read, measured (agent T1, 2026-12-11)
+
+A battle judged on three numbers can be fitted; one judged on many sourced numbers, most of which
+nobody tuned against, cannot. This section writes the measures for the quantities of §8 and §11
+(and the four `new_metric` proposals of `docs/panel/bands-proposed-2.toml`) that a run already
+records, adds them as bands marked held-out, and reports how the model does on them.
+
+### 12.1 Held-out and fitted, told apart
+
+A band may now say how it has been used: `role = "held_out"` (set blind from a source; nothing
+has been tuned against it) or `role = "fitted"` (a parameter was chosen with this band's value in
+view); absent, not stated (legacy). rb-data `bands::Band::role` (`crates/data/src/bands.rs`, the one
+reading function; any other value is an error at `rb check-pack`); `rb validate` prints the role
+between the status and the source (`ok    held-out  [...]`); `tools/panel` prints beside "bands
+met: n of m" the split `held-out a of b, fitted c of d, unstated e of f`, and `panel diff` prints
+the same split for A and B; `panel rescore` takes the roles of the files as they stand (an old
+panel file shows every band unstated until rescored).
+
+Marked `fitted`, only where the ledger or the band's comment plainly says so: the eight
+`maida-1806` bands (docs/28 N1, N4, N5: ROUT_ON, CO_DOWN_SHOCK, CO_PIN_K "tuned to the Maida
+bands"), the five `valley-of-tears` bands (docs/24 §5-6: ap_min_p, range_err_sd and the shelling
+keys moved "each against the bands in validation.toml"; docs/28 T1, G3, T6), the six
+`little-round-top-1863` bands (docs/25 §6, docs/28 N3: FALLBACK_ON/OFF tuned on its fitting
+seeds). The `-real` copies of Little Round Top were not fitted on and are left unstated, like every
+other old band: 85 bands carry no role (1944 45, 1916 9, napoleonic 22, 1863 6, 1991 3). Several of
+them were probably in view during the 1944 calibration (docs/28 I1-I6 "the 1944 battles were
+calibrated with them"), but no text says which band, so none is marked.
+
+### 12.2 The general metrics (`crates/harness/src/validate/general.rs`)
+
+Each takes from the band what it reads, so one metric serves any battle; all are pooled so that
+chunks of seeds give the full value (`rb validate-quick`).
+
+| Metric | Arguments | Value |
+|---|---|---|
+| `side_count` | `side`, `what` (killed, wounded, kw, incapacitated, surrendered, kwc), `share` (opt.) | mean per run of the side's count; with `share`, per man of its strength |
+| `vehicle_kill_range_q` | `side`, `q` | quantile `q` (0 nearest, 1 farthest) of the ranges of the side's rounds through enemy armour, m (generalises `defender_kill_range_pNN`) |
+| `first_vehicle_kill_range_m` | `side` | range of the side's first round through enemy armour, mean over the runs with one |
+| `first_vehicle_hit_range_m` | `side` | the same for the side's first round to strike an enemy vehicle |
+| `vehicle_gun_rounds` | `side` | rounds of the side's vehicle and towed guns, mean per run |
+| `side_crew_hit_per_vehicle_lost` | `side` | the side's crewmen incapacitated per vehicle of the side knocked out |
+| `hit_range_q` | `q` | quantile `q` of the ranges of hits on men, both sides, m (one scenario; `share_hits_under` is pack-wide) |
+
+### 12.3 The bands added (all `role = "held_out"`, ranges set from the quotations before any run)
+
+| Pack | Scenario | Quantity (metric) | Band | Grade | From |
+|---|---|---|---|---|---|
+| 1944 | la-fiere | range of the first US round to strike a tank (`first_vehicle_hit_range_m`, defender) | 25-60 m | A | Dolan 1959: bazookas rose at 40-50 yd from the bridge (§3.7) |
+| 1944 | kommerscheidt, -real | median range of US rounds through German armour (`vehicle_kill_range_q` 0.5) | 183-274 m | C | Fleig's Panther "at a range of 200 to 300 yards" (§3.6) |
+| 1944 | brecourt | Germans who gave themselves up (`prisoners_taken`) | 3-12 | D | 12 for the whole action, Speirs included (§3.4, §11.2) |
+| 1944 | lanzerath, -real | US incapacitated in the frontal phase (`defender_incapacitated`) | 0-1 | C | MIPB: "Only one soldier had been wounded" (§3.3) |
+| 1944 | singling | US crewmen hit per US tank lost (`side_crew_hit_per_vehicle_lost`) | 1.5-3.5 | B | 3, 1, 4, 2, 2 in five tanks (§3.5) |
+| 1973 | valley-of-tears | nearest Israeli kill (`vehicle_kill_range_q` 0) | 0-46 m | C | Rabinovich: 40 and 50 yd (§6) |
+| 1863 | little-round-top-1863, -real | Alabamians killed (`side_count` killed) | 21-50 | B | Oates's report 17 + the 47th 4-5; Chamberlain 50 buried (§7) |
+| 1863 | little-round-top-1863, -real | Alabamians killed and wounded (`side_count` kw) | 96-150 | B | Oates ~96; Chamberlain 150 in front (§7) |
+| 1863 | little-round-top-1863, -real | median range of hits on men (`hit_range_q` 0.5) | 0-38 m | A | "a dozen yards", "10 paces"; first seen at 40-50 steps (§7) |
+| 1991 | eagle-troop-73-easting | range of Eagle's first round through Iraqi armour (`first_vehicle_kill_range_m`, attacker) | 1,000-2,000 m | A | McMaster: lased 1,420 m (bands-proposed-2) |
+| 1991 | eagle-troop-73-easting | Iraqi vehicle-gun rounds (`vehicle_gun_rounds`, defender) | 2-15 | A | McMaster: 5 rounds seen (bands-proposed-2); counts the BMP-1's 73 mm too |
+| napoleonic | drill-cavalry-line | battalion taken prisoner, share (`side_count` surrendered, share) | 0-0.25 | B | the Buffs 179 of 755 at Albuera; the 69th none (§11.1) |
+| napoleonic | quatre-bras-1815, -69th | the regiment taken prisoner, share | 0-0.01 | B | Siborne's return: none missing (§11.1) |
+
+Two proxies, said in the band's source: the 73 Easting first kill counts any US round (the
+text's is the tank's), and the Iraqi rounds count the BMP-1's 73 mm with the T-72's 125 mm.
+
+### 12.5 What could not be measured, and what each needs
+
+A run's summary (`rb_sim::stats::RunSummary`) is all a metric sees; nothing below was added to it
+(the owners decide). Every emit point but the last three reads the event log the kernel already
+writes, in `crates/sim/src/stats.rs` `summarise`.
+
+| Battle | Quantity (source) | What is missing | Where it would be emitted |
+|---|---|---|---|
+| 73 Easting | US tank main-gun rounds per Iraqi vehicle knocked out, 0.8-2.5 (IDA P-2770 p. 14: 125 rounds) | rounds by gun: `gun_rounds` lumps the M1A1's 120 mm with the M3's 25 mm | `summarise`, the `Event::PlatformShot` arm: count by `round` (or by the round's calibre/kind), e.g. `VehicleSummary::gun_rounds_by_round` |
+| 73 Easting | Iraqi tank rounds only (the band now counts the BMP-1's 73 mm too) | as above | as above |
+| Singling | the bazooka: 5 rounds for 1 hit on the SP | infantry anti-tank rounds are counted with grenades and guns in class 6 (`class_ix`) | `stats.rs` `class_ix` / `Stats::on_shot`, `on_hit`: a class of its own for `WeaponClass::AntiTank` (changes `Stats`' shape: the fingerprint digest) |
+| Singling, Kommerscheidt | hits to knock out a tank: Farese 3, Hayward 4 (Small Unit Actions pp. 187, 201); Fleig's Panther 2 HE + 4 AP (Three Battles p. 308) | `strikes` counts hits on every vehicle, survivors too | `summarise`, the `for pl in &w.platforms` loop after `if !pl.knocked_out { continue }`: `ko_strikes[k] += pl.hits.len()` (and the perforating ones) |
+| La Fière | the second tank on fire "within about 30 seconds" of the first; the order of the kills (bazookas, then the 57 mm) | the time a vehicle was knocked out, and by what | `summarise`: the `Event::PlatformState { what: "knocked out" }` times (pushed in `crates/sim/src/kernel/platform.rs` ~l. 710) with the last perforating hit's round |
+| Kommerscheidt | German tanks firing from "out of effective bazooka range" | the range of each gun round by side (only the first gun shot's range is kept, either side) | `summarise`, the `PlatformShot` arm: push `from.dist(*aim)` per side |
+| Marsh Creek | word of the column at Gamble 1,200-3,600 s after the first shot (bands-proposed-2) | (1) the first shot: the scenario abstracts Jones's reserve and the skirmish at the post, so the zero of the band is not in the run; (2) the time a report reaches a named commander | (2) `summarise`: the first `Event::MsgReceived` whose receiver leads the side's top unit (or a unit the band names) after the side's first `Event::Detected`; (1) is the scenario's (owner of the Marsh Creek files) |
+| Marsh Creek | the first shot at ~600-700 yd (Petruzzi, C) | as (1): no shot in the scenario | the scenario |
+| Little Round Top | the charge launched at "not 30 yards" | the time (and gap) of the defender's first bayonet strike: `LineLog::strikes` is a count | where `strikes` is incremented (rb-sim `linefight` / the close-order kernel, agent N1's), a time beside the count; the gap then comes from `LineLog::samples` |
+| Little Round Top | four or five Alabamian attacks | no event marks an attack wave | close-order doctrine (N1): an event when a body is ordered forward |
+| Quatre Bras | the lancers taken for Brunswickers until McEween saw them | the time a man first knew an enemy as enemy (not only `Detected`) | rb-senses (S1): an identification event |
+| Wounds | bullet head hits 29 % rifle, 39 % MG (B&D p. 168) | the weapon class of a survivor's wound | `rb_core::body::Wound` (effects, A3) carries the mechanism only |
+| Omaha | the 5-10 min halt at the gap after the first man through was shot | the time the first man passed through a gap | rb-core engineering `EngSummary` (I3's files): time of the first crossing of a gap |
+| Petite Douve (raid-1916) | withdrawal at twenty minutes | none: the scenario's withdrawal is scripted at ZERO + 15 min, so it would test the input | — |
+| Maida | Acland's 300 yd, the 78th's ten minutes, 430 prisoners in the pursuit | not in the scenario (Kempt's fight only; no pursuit) | — |
+| Brécourt-real (G3) | guns destroyed, and by a time: "two or more guns" (DSC citation) | the guns are platforms with `target = true`; `summarise` skips them for `fielded` / `knocked_out` (only `strikes` / `perforations` count them, mixed with vehicles), and no knock-out time is kept | `summarise`, the `for pl in &w.platforms` loop before `if pl.target { continue }`: count knocked-out targets per side (and per platform type, from the platform's catalogue name), with the time of their `PlatformState` "knocked out (range target perforated)" event (`kernel/platform.rs` ~l. 644). Then one general metric `platforms_knocked_out` (`side`, optional `kind` = vehicle/target or a type name, optional `by_s`) would carry brecourt-real's "two or more guns destroyed" (now read by the `attacker_wins` stand-in) and could replace `attacker_vehicles_lost` / `defender_vehicles_lost` (`kind = "vehicle"`) |
+| Valley crisis | "ranges never exceeded 500m" (Dunstan p. 55), Ben-Hanan's ~30 | `valley-of-tears-crisis` is not in `packs.rs`, so no band of it can be read | its owner's registration (G3) |
