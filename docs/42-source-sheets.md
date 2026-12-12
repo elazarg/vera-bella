@@ -47,6 +47,7 @@ what the pack has now, and the sheet says what source would settle it.
 21. Command passing on in action (agent B4)
 22. Fire past and over one's own troops (agent B4)
 23. Pursuit and the losses of a broken body (agent B4)
+24. The care and evacuation of casualties at company scale and below (agent B5)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
 blindness to the model.
@@ -2910,6 +2911,237 @@ Already covered elsewhere: gaits of horse (docs/42 §10 row O5, Cooke: walk 1.68
   without a verified denominator.
 - Thucydides 4.101.2 (Delium totals) not read directly; Krentz's reading used.
 
+
+## 24. The care and evacuation of casualties at company scale and below (agent B5)
+
+Research sub-agent "care" of B5, 2026-12-12, same method; B5 re-found in the archive.org texts Hammond's letter as
+quoted by Longmore, the 1861 regulation, Longmore's dhooly-bearer rate and Knapik's carry times. No model result read.
+
+**For the mechanism.** What the model has: docs/42 §5 (what a wound leaves a man able to do; the 30 % walking, 70 %
+sitting or lying planning split, M&S p. 44; times to first care: Korea median about 1.5 h, Rapido 5 h 55 min) and
+docs/17 §7 (a man who cannot walk crawls to cover or lies still; walking wounded give themselves aid and walk 200 m
+back). In the doctrine, buddy aid reaches 5 m (2 m when pinned) and treats for up to 60 s; a medic reaches 80 m and
+treats for up to 180 s. Nobody carries a casualty; there are no litter bearers and no aid post. What the sources say:
+- **Who goes to a wounded man.** From the 1790s to 1945 every army's orders were the same: the fighting man gives first
+  aid only if his duty allows, he does not leave the ranks to carry the wounded, and trained bearers collect them
+  (Percy's *brancardiers*, Letterman's ambulance corps 1862-63, the German company *Krankenträger* 1914-18, US aid men
+  and litter squads 1942, British regimental stretcher-bearers 1940).
+- **What men did.** Where no bearers were organised, unwounded men left the line with the wounded and "seldom return"
+  (Hammond 1862); Percy said the soldier "too often" seized the chance; Crimean orders had to forbid it; in siege
+  trenches comrades did not wait for the bearers (Wasserfuhr 1857).
+- **No study measured the share of unwounded men who leave the line with a casualty.** Marshall cannot be used for it:
+  Spiller (1988) found his "systematic collection of data" "appears to have been an invention".
+- **Carrying is slow and costs many men.** On firm ground 4 bearers to a litter; a 500-yard carry takes at least 20 min
+  for the round trip and a squad makes no more than two trips an hour; in mud and mountains 6-8 bearers, relays every
+  300-400 yd, carries of 5-15 hours.
+
+**The answer: a non-walking casualty in the attack is left where he lies, after first aid if a comrade is beside him,
+for bearers who come at a lull or after dark. Comrades carry him off only where no bearers are organised, or in a
+static position, and the men who take him back are mostly lost to the line. Litter speed depends on the ground and the
+number of bearers.**
+
+### 24.1 The engineer's table
+
+| quantity | value (range) | unit | conditions | grade | key |
+|---|---|---|---|---|---|
+| Orders: unwounded men leave the ranks to help the wounded | forbidden "unless by express permission ... after the action is decided" | — | US Army Regulations 1861 ¶734 | A | USREG |
+| Orders: the fighting man's first aid | only "without interfering with his combat duties"; put the man in cover and mark the spot | — | US 1943 | A | FM2111 |
+| Who may take wounded to the rear | only medical officers and the ambulance corps | — | Army of the Potomac, GO 85, 24 Aug 1863 ¶12 | A | LETT |
+| Share of unwounded men who leave with a casualty | **not measured**; "seldom return"; "as many as six ... assisting one slightly wounded man" | men per casualty | ACW 1862; Russo-Japanese War (a story) | A (claim) / C (story) | LONG, DUNCAN |
+| Comrades carry at once when no bearer is at hand | qualitative | — | Sevastopol siege trenches, 1854-55 | B (second-hand) | WASS |
+| Aid men per company | 2 (1-3) | men | US 1942 | A | FM810 |
+| Company bearers | 4 *Krankenträger* + 1 medical NCO; bandsmen as auxiliaries | men | German infantry company, 1914-18 | B | HOFF |
+| Bearers per litter, firm ground | 4 ("fewer being unable, except in very short carries") | men | US 1942 | A | FM810 |
+| Bearers per litter, mud or steep ground | 6 (6-8); relays of 18 over 3 miles; 50 bearers in relays on one 9-h carry | men | NZ Division 1916-17; Sicily 1943; Attu 1943 | B | NZ, WILT, JAPAN |
+| Loaded round trip, firm ground, 500 yd each way | ≥ 20 min ("under best conditions"); ≤ 2 trips/h sustained | — | US 1942 | A | FM810 |
+| Same, as a mean speed | ≤ 0.76 (with loading); ~0.51 sustained | m/s | derived | A (derived) | FM810 |
+| Trained bearers, sustained | 2½ mph = 1.12 m/s including halts, for 5-6 h | m/s | Indian dhooly-bearers, 4 men | B | LONG |
+| Two-man hand carry, 80 kg, 4.8 km/h | 2.7 ± 1.4 min to fatigue (about 215 m) | min | 11 soldiers, treadmill | A | KNAP |
+| Same, with a harness | 14.5-25.4 min | min | same | A | KNAP |
+| Litter carry in deep mud | 3,700 yd in 6-7 h with 6 bearers = 0.13-0.16 m/s; 2 miles in 3 h = 0.30 m/s | m/s | Passchendaele, Oct 1917 | B | NZ |
+| Mountain carries | 5-7 h (one 9 h); 12-15 h with 6-man squads in relays; up to 12 miles with 14 relay posts | h | Sicily 1943; Mt Pantano 1944; Fondi-Priverno 1944 | B | WILT |
+| Relay interval | 300-400 yd (275-365 m); a relay post when the carry is ≥ 1,000 yd | m | Sicily 1943; US 1942 | B / A | WILT, FM810 |
+| Bearer endurance | 20-24 h at first, then relieved every 12 h; a long mud carry needs "several hours rest" | h | US 1942; NZ 1917 | A / B | FM810, NZ |
+| Aid station behind the line | 300-800 yd (275-730 m); 400-800 yd at Troina | m | US 1942; Sicily 1943 | A / B | FM810, WILT |
+| First aid after wounding | "within a few minutes", by an aid man or a fellow soldier | min | Rapido, Jan 1944 | B | WB |
+| Wound to aid station | before Larrey: ambulances "never ... in less than twenty-four or thirty-six hours"; Rapido 1944: mean 5 h 55 min; Vietnam: serious cases to hospital in 1-2 h | h | as stated | A / B / B | LARREY, WB, NEEL |
+| Walking wounded, ACW planning claim | "fifty per cent ... may possibly escape from the field unaided" | fraction | ACW commentary, about 1912 | C | DUNCAN |
+| Effect of aid on willingness to go forward | **not measured**; claims of "marked supportive value" and "universal source of reassurance" | — | 1912; 1949 | C / B | DUNCAN, STOUF |
+
+**Middle values an engineer would start from:** in the attack 0 escorts per casualty; in a static position 1-2; with no
+organised bearers 2. First aid after 1-3 min if a comrade is within reach and halted. Litter: 4 bearers on firm ground
+at about 1 m/s moving and about 0.5 m/s over a shift; 6 bearers in mud or on slopes at 0.15-0.3 m/s. Aid post about
+500 m back.
+
+### 24.2 Sources and quotations
+
+**Keys** (archive.org full texts unless stated; OCR rejoined across line breaks)
+
+- USREG = *Revised Regulations for the Army of the United States* (1861), ¶734, as printed in D. Butterfield, *Camp and
+  Outpost Duty for Infantry* (1863) p. 100, https://archive.org/details/101089097.nlm.nih.gov . A.
+- LETT = J. Letterman, *Medical Recollections of the Army of the Potomac* (1866), https://archive.org/details/medicalrecollect00lettuoft . A for the orders printed in full; B otherwise.
+- LONG = T. Longmore, *A Treatise on the Transport of Sick and Wounded Troops* (1869), https://archive.org/details/treatiseontransp00longuoft . B; quotes A documents (Hammond's 1862 letter, the War Office committee, Percy).
+- HERM = Hermant, *Aide-mémoire du médecin militaire* (1876), pp. 214-216, https://archive.org/details/aidemmoiredumde00hermgoog . B; C for the Percy story.
+- WASS = A. F. Wasserfuhr, *Beiträge für die Militär-Heilpflege im Kriege und im Frieden* (Erlangen 1857), pp. 250-251, https://archive.org/details/11739353bsb . B (the Sevastopol remark second-hand).
+- DUNCAN = L. C. Duncan, *The Medical Department of the United States Army in the Civil War* (about 1912-14), ch. I "Comments", https://archive.org/details/cu31924030749588 . C.
+- NAP = W. F. P. Napier, *History of the War in the Peninsula* vol. V pp. 249-250, https://archive.org/details/dli.ministry.02932 . B.
+- LARREY = D. J. Larrey, *Memoirs of Military Surgery*, tr. Hall (1814), vol. I p. 23, https://archive.org/details/2561003RX1.nlm.nih.gov . A.
+- NZ = A. D. Carbery, *The New Zealand Medical Service in the Great War 1914-1918* (1924), https://archive.org/details/new-zealand-medical-service-in-the-great-war . B.
+- HOFF = W. Hoffmann (ed.), *Die deutschen Ärzte im Weltkriege* (1920), p. 261, https://archive.org/details/unknown0000vari_g8z0 . B.
+- FM810 = FM 8-10, *Medical Service of Field Units* (1942), https://archive.org/details/FM_8_10_M_F_M_M_S_F_U_1942 . A.
+- FM835 = FM 8-35, *Transportation of the Sick and Wounded* (1945), https://archive.org/details/FM_8_35_T_S_W_1945 . A (carries; no speeds).
+- FM2111 = FM 21-11, *First Aid for Soldiers* (1943), https://archive.org/details/Fm21-11 ; 1989 ed. https://archive.org/details/fm-21-11-first-aid-for-soldier-1989 . A.
+- CTFO = *Corporal to Field Officer*, 4th ed. (1940), ch. I sec. 7 p. 30, https://archive.org/details/CorporalToFieldOfficer . B (a handbook, not an official manual).
+- WILT = C. M. Wiltse, *Medical Service in the Mediterranean and Minor Theaters* (1965), https://archive.org/details/DTIC_ADA293126 . B.
+- JAPAN = Condon-Rall and Cowdrey, *Medical Service in the War Against Japan* (1998), https://archive.org/details/MedicalServiceInTheWarAgainstJapan . B.
+- WB = Beyer (ed.), *Wound Ballistics* (1962), p. 539, https://archive.org/details/DTIC_ADA291697 . B.
+- NEEL = S. Neel, *Medical Support of the U.S. Army in Vietnam 1965-1970* (1973), p. 70, https://archive.org/details/DTIC_ADA291701 . B.
+- KNAP = J. J. Knapik et al., *Standard and Alternate Methods of Stretcher Carriage*, ARL-TR-1596 (1998), https://archive.org/details/DTIC_ADA339585 . A (a trial report).
+- STOUF = S. A. Stouffer et al., *The American Soldier* vol. II (1949), pp. 144-145, https://archive.org/details/studies-in-social-psychology-in-world-war-ii-2-the-american-soldier-combat-and-its-aftermath . B.
+- SPILLER = R. J. Spiller, "S.L.A. Marshall and the Ratio of Fire", *RUSI Journal* 133:4 (1988), p. 67. B.
+
+| quantity | value | source with page | quotation | grade |
+|---|---|---|---|---|
+| ACW regulation | leaving the ranks forbidden | USREG ¶734 (OCR "784"), Butterfield p. 100 | "Soldiers must not be permitted to leave the ranks to strip or rob the dead, nor even to assist the wounded unless by express permission, which is only to be given after the action is decided." | A |
+| ACW practice, 1862 | men leave and do not come back | LONG p. 16 (Hammond to the Secretary of War, 21 Aug 1862) | "men under the pretence of carrying them off the field leave the ranks, and seldom return to their proper duties." | A (quoted letter) |
+| AoP ambulance corps, 1862 | 2 men and a driver an ambulance; 3 ambulances a regiment | LETT p. 24, SO 147, 2 Aug 1862 | "The privates of the ambulance corps will consist of two men and a driver to each ambulance" | A |
+| AoP, 1863 | only the corps may carry the wounded back | LETT p. 170, GO 85 ¶12 | "No person except the proper Medical officers, or the officers, non-commissioned officers, and privates of this corps, will be permitted to take or accompany sick or wounded to the rear, either on the march or upon the field of battle." | A |
+| Stretcher men a regiment, 1863 | 6 | LETT p. 117 | "followed by six men from the Ambulance Corps with stretchers." | A |
+| British practice, 1867-69 | soldiers carry the wounded | LONG p. 63 (committee report) | "the practice of soldiers leaving the ranks to carry away wounded affects the efficiency of a regiment, and is open to abuses." | A (quoted) |
+| Percy's reason for bearers, ~1800 | soldiers use the wounded as a pretext | LONG p. ~111 (Percy, translated) | "men specially destined to carry off the wounded instead of leaving them to the care of soldiers who too often seized this opportunity for leaving the ranks" | B (OCR damaged, words restored) |
+| Crimea | orders needed | HERM p. 215 | "on fut forcé de donner des ordres sévères pour empêcher les soldats de quitter les rangs pour porter secours à leurs camarades blessés, à cause des désordres graves auxquels cela donnait lieu." | B |
+| Siege trenches | comrades carry at once | WASS p. 251 | "warten die Kameraden eines Verwundeten nicht auf jene Krankenträger, sondern sorgen sogleich selbst für den Schwerverwundeten und tragen ihn sofort zurück" | B |
+| Escort numbers | up to 6 (a story) | DUNCAN ch. I | "if aid is not at hand, many able-bodied men will leave the field under the pretext of assisting the wounded. During the recent war as many as six burly Russians were often seen assisting one slightly wounded man to the rear." | C |
+| Peninsula, British | no corps of bearers | NAP V pp. 249-250 | "in the British army, the carrying off the wounded, depended, partly upon the casual assistance of a weak waggon train" | B |
+| Before Larrey | 24-36 h | LARREY I p. 23 | "they never arrived in less than twenty-four or thirty-six hours, so that most of the wounded died for want of assistance." | A |
+| German company, 1914-18 | 4 bearers | HOFF p. 261 | "Jede Kompagnie der Infanterie, Jäger und Schützen verfügte über 4 Krankenträger." | B |
+| US doctrine, 1943 | first aid only if duty allows | FM2111 (1943) par. 5, p. 2 | "The combat soldier will administer first aid only when he can do so without interfering with his combat duties." | A |
+| Tourniquet, 1943 | loosen every 20-30 min | FM2111 (1943) par. 8e | "It should be loosened every 20 or 30 minutes, and then tightened again after 10 or 15 seconds." | A |
+| British, 1940 | a dressing on every man; bearers carry to the RAP | CTFO p. 30 | "Every officer and man carries two identity discs and a first field dressing. All are trained in the use of the first field dressing." / "Regt. Stretcher Bearers do not carry wounded further back than R.A.P." | B |
+| US, 1989 | one combat lifesaver a squad | FM2111 (1989), preface | "Normally, each squad, team, or crew will have one member who is a combat lifesaver." | A |
+| Litter squad | 4 | FM810 par. 32a, p. 45 | "Litter squads consist ordinarily of four bearers each, fewer being unable, except in very short carries, to withstand the fatigue." | A |
+| Litter rate | ≥ 20 min for 500 yd each way | FM810 par. 32c, p. 45 | "a round trip of 500 yards in each direction requiring, under best conditions, at least twenty minutes; and, at such a distance, a squad cannot be expected to maintain an average greater than two trips per hour." | A |
+| Aid men | 2 a company | FM810 par. 33b, p. 46 | "The average allotment is two aid men per company or comparable unit" | A |
+| Aid station site | 300-800 yd | FM810 par. 31, p. 44 | "from 3[00] to 800 yards in rear of the front line" (OCR prints "3 to 800"; read the page image before use) | A |
+| Relay post | at ≥ 1,000 yd | FM810 par. 47 | "If the litter carry is 1,000 yards or more, a litter relay post is established" | A |
+| Bearer endurance | 20-24 h, then 12-h reliefs | FM810 par. 47b(8) | "fresh litter bearers can be expected to work the first twenty to twenty-four hours with but little rest. Thereafter they should be relieved and rested every twelve hours." | A |
+| Sight of the wounded | cleared quickly | FM810 par. 47 | "it is essential that the wounded be removed from the sight of the combatant troops." | A |
+| Abandonment | morale | FM810 par. 11h, p. 12 | "Abandonment of living casualties to the enemy is always destructive of morale even when it is not inhumane." | A |
+| Two-man carries | farther than one-man | FM835 sec. I | "Two-man carries are more comfortable for the victim, will enable you to carry him farther" | A |
+| Trained bearers | 2½ mph for 5-6 h | LONG p. 181 | "for five or six hours continuously, at the rate of 2½ miles an hour, including halts" | B |
+| Somme, Sept 1916 | 6 bearers; 5-h return trip | NZ p. 211 | "six bearers were required to each stretcher, the time taken for the return trip, five hours" | B |
+| Passchendaele, Oct 1917 | 3,700 yd in 6-7 h | NZ p. 346 (running head "Sept."; the text is the 12 Oct attack) | "It required six bearers working for six to seven hours to bring one stretcher case the 3,700 yards from the R.A.P.'s to Spree Farm, and when the squad arrived it was so fatigued as to require several hours rest." | B |
+| Same | 2 miles in 3 h; relays of 18 | NZ p. 339 | "there was two miles of hand carriage which cost three hours of hard trudging ... consumed four hours and required relays of 18 men to one stretcher." | B |
+| Same | bearers needed | NZ p. 352 | "at least 600 fresh bearers are required on each divisional front every 12 hours" | B |
+| Sicily, 1943 | relays every 300-400 yd | WILT p. 161 | "Litter squads were stationed at intervals of 300 to 400 yards to relay casualties back to the stations." | B |
+| Sicily, 1943 | 5-7 h; carries stopped | WILT p. 162 | "litter carries took from 5 to 7 hours. One patient was carried for 9 hours by 50 bearers in relays." ... "the wounded suffered more from the journey than they would have by waiting." | B |
+| Mt Pantano, 1944 | 12-15 h | WILT pp. 240-241 | "Litter carries ran as long as 12 to 15 hours, with 6-man squads working in relays." | B |
+| Fondi-Priverno, 1944 | 12 miles | WILT p. 295 | "litter carries were up to twelve miles from the moving front back to Fondi, with as many as fourteen relay posts along a single trail." | B |
+| Attu, 1943 | 6-8 bearers | JAPAN pp. 164-166 | "forcing medical officers to augment the squads from the customary four to six or even eight men." | B |
+| Two-man hand carry | 2.7 min | KNAP p. ii | "Average (SD) carriage times (in minutes) were 2.7 ±1.4, 14.5 ±8.3, 25.4 ±8.1, and 21.7 ±9.9 with the hand, cross-shoulder, hip-shoulder, and LCE-integrated systems" | A |
+| Same, earlier trial | 4 min by hand, 26 min with a harness (82 kg) | KNAP p. 10, citing Rice et al. 1996b | "Two-man carriage times to exhaustion were 4 minutes for hand carriage and 26 minutes with the harness." | as cited, not verified |
+| Rapido, 1944 | first aid within minutes | WB p. 539 | "Within a few minutes after they were wounded, men who could not help themselves were given first aid either by a medical aidman or by one of their fellow soldiers." | B |
+| Vietnam | 1-2 h to hospital | NEEL p. 70 | "The more seriously wounded usually reached a hospital within 1 to 2 hours after they were injured." | B |
+| Aid and morale | reassurance (an attitude) | STOUF pp. 144-145 | "The presence of medical aid men with each combat company was a universal source of reassurance" | B |
+| Patrols | bring back their wounded | STOUF p. 144 | "every attempt would be made by a patrol to bring back all its wounded personnel." | B |
+| Marshall's data | not usable | SPILLER p. 67 | "The 'systematic collection of data' that made Marshall's ratio of fire so authoritative appears to have been an invention." | B |
+
+### 24.3 What is disputed
+
+1. **Shirking or caring.** Hammond, Letterman, Percy and the 1869 committee saw men who carry the wounded back as
+   shirkers who do not return; Wasserfuhr, Stouffer and the Rapido report describe comrades who give aid within minutes
+   or carry a man to safety at once. Both are true, under different conditions: shirking where nothing is organised and
+   the line is moving, care in a static position or on a patrol. Nobody counted either.
+2. **Marshall** (*Men Against Fire*) would be the obvious WWII source; Spiller shows its numbers lack a data trail, so
+   none is used. The book was not reached.
+3. **Speed: trials against the field.** The treadmill (1.33 m/s) and the dhooly-bearers (1.12 m/s) are moving speeds of
+   fresh or trained men; FM 8-10's ≤ 2 round trips an hour of 500 yd includes finding, loading, rests and cover (about
+   0.5 m/s). Mud and mountains cut speed to 0.13-0.3 m/s with 6 bearers. Speed should come from the ground and the
+   number of bearers, with a separate loading time and rests.
+4. **Two bearers or four.** Letterman put 2 men with each ambulance's stretchers; FM 8-10 says 4, with 2 only for very
+   short carries; the trials agree (two men carrying 80 kg by hand tire in 2-4 min).
+5. **Carry now or wait.** In Sicily long carries were stopped as worse for the wounded than waiting; in WWI bearers
+   waited for night. A rule that always carries at once is wrong.
+6. **Tourniquet.** 1943: loosen every 20-30 min; later doctrine (TCCC, not reached) says do not loosen in the field.
+   This matters for bleeding deaths, not for movement.
+
+### 24.4 The rule, stated generally, with data keys
+
+1. **First aid.** A comrade within reach gives first aid when his task allows (in defence; in the attack only when
+   halted in cover), after `buddy_aid_delay_s`. A man who can use his hands gives himself aid first. (The model does
+   most of this already.)
+2. **Nobody carries in the attack where bearers exist.** The casualty is put in cover, marked and left (1861 regulation;
+   FM 21-11 1943; British 1940).
+3. **Carrying by comrades** happens where no bearers are organised (French before Percy, British before the 1870s, ACW
+   1861-62), in a static position or trench (Wasserfuhr), or on a patrol (Stouffer): each non-walking casualty is
+   carried off with probability `care_carry_p` by `care_carry_escorts` men, each of whom comes back to the line with
+   probability `care_escort_return_p` within the action.
+4. **Bearers** (aid men, stretcher-bearers, the ambulance corps; numbers by era) reach the casualty, treat him and
+   carry him to the aid post: `bearers_per_litter` by ground (a squad short of men waits for more); moving speed
+   `litter_speed_m_s` by ground; a two-man hand carry rests after `litter_two_man_endurance_s`; relays every
+   `litter_relay_m` on long carries; the squad rests after a long carry; under fire, carrying waits for a lull or dark.
+5. **The aid post** stands `aid_post_distance_m` behind the line; walking wounded walk there (replacing docs/17's fixed
+   200 m).
+6. **Morale.** Nothing measured the effect of aid on going forward. Add no term until a source measures one; the sight of
+   uncollected wounded is already an input of the existing "sight of casualties" nerve terms.
+
+| key | unit | default | range | grade | note |
+|---|---|---|---|---|---|
+| `care_carry_p` | probability per non-walking casualty | attack with bearers 0.05; static or trench 0.5; no organised bearers 0.7 | 0-0.9 | D | USREG, LONG, WASS, STOUF (qualitative) |
+| `care_carry_escorts` | men | 2 | 1-6 | D | FM835 two-man carries; DUNCAN's 6 is a story |
+| `care_escort_return_p` | probability during the action | 0.3 | 0.1-0.7 | D | Hammond: "seldom return" |
+| `buddy_aid_delay_s` | s | 120 | 30-300 | D from B | WB "within a few minutes" |
+| `aid_men_per_company` | men | before 1792 0; Percy / ACW 1862-65 about 0.6 (6 stretcher men a regiment); German 1914-18 4 + 1 NCO; US 1942 2; 1989 one combat lifesaver a squad | — | A/B | LETT, HOFF, FM810, FM2111 |
+| `bearers_per_litter` | men | firm 4; short carry (< 200 m) 2; mud, steep slope or snow 6 | 2-8 | A/B | FM810; NZ; WILT; JAPAN |
+| `litter_speed_m_s` | m/s, moving loaded | firm 1.1; mud 0.2; steep slope 0.2 | firm 0.8-1.33; mud 0.13-0.30; slope 0.1-0.3 | A/B, D for slopes | KNAP, LONG; NZ; WILT |
+| `litter_load_s` | s to reach, lift and secure | 120 | 60-300 | D | sets FM810's ≥ 20 min a 914 m round trip |
+| `litter_sustained_trips_per_h` (a test) | trips | 2 at 457 m each way | ≤ 2 | A | FM810 |
+| `litter_two_man_endurance_s` | s, hand carry of 80 kg | 160 | 80-240 | A | KNAP; Rice 1996b as cited |
+| `litter_relay_m` | m | 330 | 275-365; a relay post when the carry ≥ 914 m | B/A | WILT; FM810 |
+| `bearer_rest_after_carry_s` | s | firm 0; mud or slope carry > 2 km: 10,800 | 0-14,400 | B (qualitative) / D | NZ "several hours rest" |
+| `bearer_shift_h` | h | 12 | 12-24 | A | FM810 |
+| `aid_post_distance_m` | m | 500 | 275-730 | A/B | FM810; WILT |
+| `carry_wait_under_fire` | flag | true | — | B | NZ, WILT |
+| `wound_to_aid_post_h` (a test) | h | Napoleonic before 1792 24-36 (to the ambulance); WWI mud 5-7 a carry RAP to ADS; WWII Rapido mean 5.9; Korea median ~1.5 (first care, §5); Vietnam 1-2 (to hospital) | — | A/B | LARREY, NZ, WB, NEEL |
+
+### 24.5 What would test it
+
+- **Drill, "litter carry" (no enemy; 1944 and 1916 packs).** A 4-man squad carries an 80 kg casualty 457 m to the aid
+  post and back on firm ground; then 6 bearers on mud and on a steep slope; a 2-man hand carry as a variant. Bands:
+  firm ground round trip ≥ 1,200 s and no more than 2 trips an hour over 2 h; mud 0.13-0.30 m/s one way with 6
+  bearers; the two-man hand carry stops within 80-240 s.
+- **Drill, "man down in the attack" (1944; an 1863 variant).** A section advances; one man is made a non-walking
+  casualty at a set time. 1944: first aid starts within 30-300 s only if a comrade is halted in cover within reach;
+  ≤ 0.1 unwounded men leave the line per casualty while the attack goes on; the man is collected by an aid man or
+  bearers, not by riflemen. 1863 (Army of the Potomac under SO 147): the same, with ambulance-corps stretcher men behind
+  the regiment. An 1861-62 variant with no ambulance corps: 1-3 escorts per casualty, most not back within 30 min (D).
+- **Drill, "static line" (1916 trench).** A man falls in a fire trench with no bearers near: carried along the trench
+  within 5 min by 2 men, who return within 15 min (D).
+- **Flers (1916, in the repo)**, from NZ p. 211: stretcher cases need 6 bearers; a return trip from the RAP takes
+  hours; no stretcher case reaches the dressing station within a scenario shorter than about 2 h unless the carry is
+  under about 1 km.
+- **A Rapido-like 1944 river attack** (held out, not built): mean time to the aid station 4-8 h for men wounded beyond
+  the river; first aid within minutes.
+- **Rorke's Drift (1879, in the repo), qualitative:** moving non-walking patients ties up 2 men per patient, who cannot
+  fire while carrying.
+- **La Haye Sainte (docs/43 §16):** no evacuation; lightly wounded men fight on; wounded left in the house are lost
+  with it.
+
+### Not reached
+
+- Marshall, *Men Against Fire* (lending only); Chambers 2003 on fire ratios.
+- Hess on ACW men leaving the line with the wounded; the *Official Records* passages on it (not searched).
+- Beebe and DeBakey (1952), time-lag tables (the PDF host refused the request; no archive.org copy found).
+- Macpherson, *Medical Services General History* (British official, WWI); Butler (Australian official) on bearers.
+- H.Dv. 21 / *Kriegs-Sanitätsordnung* (1907); the Wehrmacht's company bearers.
+- The French Règlement of 1791/1792 on the wounded and the ranks; Wellington's General Orders on bandsmen.
+- British *Infantry Training* (1914, 1937) on falling out for the wounded; a memoir (Lynch, *Somme Mud*: "orders are that
+  no man is to fall out to attend the wounded", archive.org snippet only, D).
+- FM 8-35 (1945, 1941) give carries but no speeds or distances.
+- Korea: Cowdrey, *The Medics' War*; Falklands 1982 (not searched).
+- First-field-dressing issue dates by army, apart from the 1876 French doubt (HERM p. 216), the British 1940 issue and
+  the US 1943 packet; Rice et al. (1996a, b, USARIEM), only as cited by KNAP.
+
 ## Notes
 
 - **Item 1.** This is the document the [Janus] and Biddle papers cite as "Krause, p. 16"; the Wayback PDF has 142 pdf
@@ -2945,3 +3177,4 @@ Already covered elsewhere: gaits of horse (docs/42 §10 row O5, Cooke: walk 1.68
 - **§21 (agent B4).** No study reached measures the time a successor takes to act: the pauses are single cases (*Infantry in Battle*, 1934; Bradbeer 2019 on Keeble; Chamberlain), so the pause is given as time to learn of the fall plus time to reach a place to command from. The manuals' succession and briefing duties are A (FM 7-10 1942 and 1944, MTP 37 1940, the 1980 platoon pamphlet, AHM 1934, H.Dv. 487, Casey 1862, Reide 1795). Officer loss ratios from Clark ORO-T-289 and Fox. *Infantry Section Leading* 1938 (89 MB scan, no OCR), H.Dv. 130/2a, *Truppenführung*, the 1791 Règlement, the ORO/HumRRO leader studies and Marshall not reached.
 - **§20 (agent B4).** Rowland's 2:1 (taken to killed once a position is entered, 'not sensitive ... to anything except to being totally surrounded') is from his own MORIMOC II paper (ADA227842 p. 589); *The Stress of Battle* itself, the RUSI article and his JORS urban paper were not reached (a 3:1 and a 20/60/20 split are seen only as cited, D). Tobruk 1941 from the Australian official history ch. 6 (posts by name, Fell's account). Shils and Janowitz 1948 read as page images. Mercer's journal for the gunners' order. Not reached: Ferguson 2004, ORO-T-40, Dupuy's books, Kellett, Marshall's text, Watson. The sheet's sub-agent opened docs/39 for Brécourt's historical record; no model result is used in the sheet.
 - **§22 (agent B4).** Overhead and flanking limits read in FM 23-55 (1945) §185c, FM 23-45 (1943), SS 192 (1918) Sec. 12, Small Arms Training Pam. 7 Pt. III (1939) Lesson 126, FM 23-67 (1984), MCWP 3-15.1 (1996), FM 7-8 (1992), TC 7-9 (1993; a peacetime range rule), the 1917 barrage pamphlet, the 1791 Règlement and Vegetius III.14. Not reached: H.Dv. 73 and 130/2a (MG 34 manual snippets only, ~4 m clearance, page not seen), FM 17-12 (the source of ledger V8's 6 m), WWII FM 23-90, SS 135, FM 6-20, Arrian, Dundas; FM 23-55 Table II is garbled in the scan.
+- **§24 (agent B5).** No source reached measures the share of unwounded men who leave the line with a casualty: orders (US 1861 ¶734, Letterman's GO 85 1863, FM 21-11 1943, *Corporal to Field Officer* 1940) and complaints (Hammond 1862 via Longmore, Percy, the Crimea via Hermant) are A/B but qualitative, so `care_carry_p` and `care_escort_return_p` are D. Litter rates from FM 8-10 (1942), Longmore, Knapik ARL-TR-1596, the NZ medical history and Wiltse. B5 re-found Hammond's letter, the 1861 regulation, Longmore's 2½ mph and Knapik's 2.7 ± 1.4 min in the archive.org texts; the other quotations were checked by the sub-agent only. FM 8-10's '300 to 800 yards' is OCR '3 to 800': read the page image. Not reached: Marshall, Beebe and DeBakey, Macpherson, the Kriegs-Sanitätsordnung, the 1791 Règlement.
