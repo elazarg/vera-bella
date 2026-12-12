@@ -24,5 +24,9 @@ name = "English archers, 1415"
 [doctrine.english_archers.close_order]
 line_ranks = { value = 4, unit = "ranks", grade = "D", source = "a wedge of 8-14 deep (400-700 on 50 m, docs/43 §2.4, derived D) dressed as two companies of four (org/armies.toml)" }
 firing_ranks = { value = 4, unit = "ranks", grade = "B", source = "every rank of a company shoots over the men in front (the arc: MAG Table 1 impact angles, B)" }
+# The archers' rank interval (N2, at J1's request, docs/49): an archer drawing a longbow needs the
+# room of his draw and stance behind the man in front, not the 0.9 m of a phalanx's ranks (with
+# it only the front rank could loose: the second rank's bow was 0.2 m from the head before it).
+rank_m = { value = 2.0, unit = "m", grade = "D", source = "draw length ~0.75 m (30 in: Mary Rose arrows ~0.75-0.8 m, memory) plus the bow arm extended (~0.7 m) and the stance a pace deep: ~1.8-2 m from rank to rank to loose without striking the man in front; no period text gives the interval (estimate, D); J1's drill: at 2 m 20 of 32 archers loose, at 0.9 m only the front rank (docs/49)" }
 fire_control = "at_will"
 fire_at_will_m = { value = 220.0, unit = "m", grade = "C", source = "'not farther than from 230 to 250 yards' with war arrows (Payne-Gallwey 1907, C); 250 m for a 96 g arrow from 150 lbf (MAG p. 74, B); Waurin p. 211 'near enough': 220 m (240 yd)" }
