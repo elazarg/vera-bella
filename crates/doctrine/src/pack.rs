@@ -34,8 +34,10 @@ fn levels<T: Copy + Default>(t: &'static Table, key: &str, ctx: &str, f: impl Fn
 /// `[doctrine.<id>.company]`: the commander's judgement above platoon (rb-doctrine `company`,
 /// docs/16 §3); every key is needed (a child doctrine inherits its parent's table key by key).
 fn company(t: &'static Table, ctx: &str) -> Result<CompanyDoctrine> {
-    const KEYS: [&str; 16] = ["update_s", "first_look_s", "stall_s", "pinned_share", "fallen_back_share", "losses_share", "break_in_m", "assault_zone_m", "shift_m",
-        "reorganise_min_s", "reorganise_max_s", "rally_radius_m", "attempts", "reserve_fires", "reserve_to_stalled", "flank_gain"];
+    const KEYS: [&str; 20] = ["update_s", "first_look_s", "stall_s", "pinned_share", "fallen_back_share", "losses_share", "break_in_m", "assault_zone_m", "shift_m",
+        "reorganise_min_s", "reorganise_max_s", "rally_radius_m", "attempts", "reserve_fires", "reserve_to_stalled", "flank_gain",
+        // optional (docs/31 §9.2): the defaults of `CompanyDoctrine` where a pack does not state them
+        "fire_answer_s", "withdraw_flank_m", "withdraw_flank_n", "withdraw_spent"];
     read::only(t, &KEYS, ctx)?;
     let none = |_: &str| None;
     let v = |k: &str| read::param(t, k, None, &none, ctx).map(|p| p.value);
@@ -57,7 +59,14 @@ fn company(t: &'static Table, ctx: &str) -> Result<CompanyDoctrine> {
         reserve_fires: read::boolean(t, "reserve_fires", ctx)?,
         reserve_to_stalled: read::boolean(t, "reserve_to_stalled", ctx)?,
         flank_gain: v("flank_gain")?,
+        ..CompanyDoctrine::default()
     };
+    let mut c = c;
+    let opt = |k: &str, d: f64| if t.get(k).is_some() { v(k) } else { Ok(d) };
+    c.fire_answer_s = opt("fire_answer_s", c.fire_answer_s)?;
+    c.withdraw_flank_m = opt("withdraw_flank_m", c.withdraw_flank_m)?;
+    c.withdraw_flank_n = opt("withdraw_flank_n", c.withdraw_flank_n)?;
+    c.withdraw_spent = opt("withdraw_spent", c.withdraw_spent)?;
     if c.update_s <= 0.0 || c.reorganise_s.0 > c.reorganise_s.1 { return Err(Error(format!("{ctx}: update_s > 0 and reorganise_min_s <= reorganise_max_s"))) }
     Ok(c)
 }

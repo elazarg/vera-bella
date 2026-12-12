@@ -60,6 +60,27 @@ const DESIGNATE_CHANGE_RAD: f64 = 0.26;
 /// checked on the page; the numbers grade D: a third of a rush, two cycles).
 const CHECK_GAIN_M: f64 = 6.0;
 const CHECK_CYCLES: u32 = 2;
+/// Fire superiority won after a check (docs/31 §9.2): the general rule of fire and movement
+/// (FM 7-10, 1944, and FM 21-100, 1941: the squad that has gained fire superiority over the
+/// resistance holding it advances on it by rushes, the base of fire keeping it down, grenades at
+/// the last; H.Dv. 130/2a: the Gruppe that has won the fire fight goes forward by bounds;
+/// grade C for the rule) applied to the one position that holds a checked section: the
+/// nearest enemy the leader places within HOLDER_M, silent (by his belief: not seen or heard
+/// firing) for SILENT_S while no man of his has been hit, after at least FIGHT_S of the fire
+/// fight. The section goes on at that position alone (a new assault order to its own men, by
+/// voice), and on to its objective again once it has it. Numbers grade D: HOLDER_M the reach
+/// of two or three cycles of rushes (BOUND_M x 2 a cycle) from a check that comes short of the
+/// assault position; SILENT_S the 30 s of `fire_recent` (the same reading of "the fire on him
+/// has stopped"); FIGHT_S a minute of fire.
+const HOLDER_M: f64 = 200.0;
+const SILENT_S: f64 = 30.0;
+const FIGHT_S: f64 = 60.0;
+/// A position already gone on at (within this, m) is not gone on at again.
+const WENT_ON_SAME_M: f64 = 20.0;
+/// The position he went on at is the objective itself when within this of it, m.
+const HOLDER_AT_OBJ_M: f64 = 30.0;
+/// He consolidates on a position he took on the way this long before going on, s (grade D).
+const TAKEN_PAUSE_S: f64 = 30.0;
 /// Error radius a leader gives a contact report he can place by bearing only ("fire from over
 /// there"), m: three quarters of the 200 m at which the point is put (grade D).
 const UNPLACED_REPORT_ERR_M: f64 = 150.0;
@@ -155,6 +176,14 @@ pub struct SquadLeaderDrill {
     failed_cycles: u32,
     pub(crate) checked_at: Option<Time>,
     sup_advance_at: Time,
+    /// Going on at the one position that holds the checked section (HOLDER_M): the positions
+    /// gone on at, the order to resume once it is taken (the order in force before), orders of
+    /// his own given, and the men known hit and when that count last grew.
+    went_on: Vec<V2>,
+    resume: Option<Order>,
+    own_seq: u32,
+    urgent_relay: bool,
+    hits_seen: (u32, Time),
 }
 
 impl SquadLeaderDrill {
@@ -205,6 +234,11 @@ impl SquadLeaderDrill {
             failed_cycles: 0,
             checked_at: None,
             sup_advance_at: f64::NEG_INFINITY,
+            went_on: Vec::new(),
+            resume: None,
+            own_seq: 0,
+            urgent_relay: false,
+            hits_seen: (0, f64::NEG_INFINITY),
         }
     }
 
@@ -273,6 +307,12 @@ impl SquadLeaderDrill {
             self.rush = None;
             self.failed_cycles = 0;
             self.checked_at = None;
+            // a new order from above ends going on at positions on the way (docs/31 §9.2)
+            if order.as_ref().is_none_or(|o| o.issuer != me.id) {
+                self.resume = None;
+                self.went_on.clear();
+                self.urgent_relay = false;
+            }
             // A change of formation, a halt or the resumption of the same movement is passed by
             // arm signal and word of command, not by a new briefing (FM 21-100, 1941, and FM 22-5:
             // arm-and-hand signals for the squad formations, "halt", "forward"; H.Dv. 130/2a:
@@ -346,7 +386,7 @@ impl SquadLeaderDrill {
                 } else {
                     self.run_task(obs, sit, ind, plan, &o);
                 }
-                if !self.relayed && (!sit.fire_recent || self.displacing) && obs.billet.unit_members.len() > 1 && can_say(obs) && self.shouts.is_empty() {
+                if !self.relayed && (!sit.fire_recent || self.displacing || self.urgent_relay) && obs.billet.unit_members.len() > 1 && can_say(obs) && self.shouts.is_empty() {
                     let mut relay = o.clone();
                     relay.to = obs.billet.unit;
                     // raise the voice if some of the men are beyond normal speech
@@ -354,6 +394,7 @@ impl SquadLeaderDrill {
                     let act = Act::Say { channel: Channel::Voice { shout: far }, to: Addressee::Unit(obs.billet.unit), content: Content::Order(relay) };
                     if plan.say(act) {
                         self.relayed = true;
+                        self.urgent_relay = false;
                         self.brief_at = Some(t);
                         plan.note(39, "briefing the squad on the order");
                     }
@@ -522,6 +563,50 @@ impl SquadLeaderDrill {
             }
         }
         self.failed_cycles >= CHECK_CYCLES
+    }
+
+    /// Fire superiority won over the one position holding the checked section (HOLDER_M,
+    /// SILENT_S, FIGHT_S): its place, if so. By his belief only: the nearest enemy he places
+    /// (seen, not only heard) within HOLDER_M, and no enemy within HOLDER_M seen or heard
+    /// firing for SILENT_S, while no man of his has been hit in that time.
+    fn fire_fight_won(&mut self, obs: &Observation) -> Option<V2> {
+        let t = obs.t;
+        let hit = Self::known_hit(obs);
+        if hit != self.hits_seen.0 {
+            self.hits_seen = (hit, t);
+        }
+        if self.checked_at.is_none_or(|c| t - c < FIGHT_S) || t - self.hits_seen.1 < SILENT_S {
+            return None;
+        }
+        let me = obs.me.pos;
+        let near: Vec<&rb_core::belief::Contact> = obs.belief.hostiles(obs.me.side).filter(|c| !c.heard_only && t - c.last_seen <= 120.0 && c.pos.dist(me) <= HOLDER_M).collect();
+        if near.iter().any(|c| t - c.last_fired < SILENT_S) {
+            return None;
+        }
+        let at = near.iter().filter(|c| !self.went_on.iter().any(|w| w.dist(c.pos) <= WENT_ON_SAME_M)).min_by(|a, b| a.pos.dist(me).total_cmp(&b.pos.dist(me)))?.pos;
+        Some(at)
+    }
+
+    /// An order of his own to his squad (an id of his, issued now).
+    fn own_order(&mut self, obs: &Observation, task: Task, fire_at_will: bool) -> Order {
+        self.own_seq += 1;
+        Order { id: ((obs.me.id.0 as u64) << 32) | (1 << 30) | self.own_seq as u64, issuer: obs.me.id, to: obs.billet.unit, task, trigger: rb_core::c2::Trigger::Now, fire_at_will, issued_at: obs.t }
+    }
+
+    /// Go on at the position that held the section: "Advance!" and an assault order on it to
+    /// his own men, by voice under fire too (a fire command, not a briefing); the order in force
+    /// is resumed once the position is taken, unless the position is the objective's own.
+    fn go_on_at(&mut self, obs: &Observation, ind: &mut Individual, at: V2, obj: V2) {
+        self.went_on.push(at);
+        let Some(cur) = obs.belief.orders.iter().chain(ind.held.iter()).find(|o| Some(o.id) == self.order_id).cloned() else { return };
+        if at.dist(obj) > HOLDER_AT_OBJ_M && self.resume.is_none() {
+            self.resume = Some(cur.clone());
+        }
+        let o = self.own_order(obs, Task::Assault { obj: at }, cur.fire_at_will);
+        ind.held.push(o);
+        self.urgent_relay = true;
+        self.shout(Command::Advance);
+        self.last_advance = obs.t;
     }
 
     /// The squad is checked: down where it is, fighting; "unable" reported up (the reply of the
@@ -913,6 +998,10 @@ impl SquadLeaderDrill {
                     self.last_advance = t;
                     self.bound_dest = None;
                     self.set_phase(Phase::Bounding, t);
+                } else if me.nerve == NerveState::Steady {
+                    if let Some(at) = self.fire_fight_won(obs) {
+                        self.go_on_at(obs, ind, at, obj);
+                    }
                 }
             }
             Phase::Final => {
@@ -958,6 +1047,15 @@ impl SquadLeaderDrill {
                 }
             }
             Phase::Clearing => self.clearing(obs, sit, ind, plan, obj),
+            // the position that held it taken on the way: on to the objective again
+            Phase::Consolidate if self.resume.is_some() && t - self.since >= TAKEN_PAUSE_S && can_say(obs) => {
+                if let Some(r) = self.resume.take() {
+                    let o = self.own_order(obs, r.task.clone(), r.fire_at_will);
+                    ind.held.push(o);
+                    self.urgent_relay = true;
+                }
+                plan.stay(40, "position taken: on to the objective");
+            }
             _ => {
                 // enemy found along the work the objective lies on: clear it
                 if ind.clear_frame(obs, me.pos, obj).is_some() {

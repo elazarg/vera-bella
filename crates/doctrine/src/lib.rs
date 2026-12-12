@@ -327,6 +327,21 @@ impl Controller for Soldier {
             if let Some(acts) = self.hunt.step(obs, order.as_ref(), &self.doc) { self.log.note(obs.t, self.hunt.why); return acts; }
         }
         let sit = self.individual.assess(obs);
+        // the leader of a post gives it up as a body: the word to his men, then his own hands up
+        // (Individual::post_gives_up, docs/31 §9.4)
+        if self.individual.gave_post_word {
+            self.log.note(obs.t, "post: giving himself up with his post");
+            return vec![Act::Surrender];
+        }
+        if let Some(o) = self.individual.post_gives_up(obs, &sit) {
+            self.individual.gave_post_word = true;
+            self.log.note(obs.t, "post: the leader gives the post up");
+            if util::can_say(obs) {
+                let to = rb_core::c2::Addressee::Unit(o.to);
+                return vec![Act::Say { channel: rb_core::c2::Channel::Voice { shout: true }, to, content: rb_core::c2::Content::Order(o) }];
+            }
+            return vec![Act::Surrender];
+        }
         // the enemy on him, his nerve gone and no way out: he gives himself up (Individual::give_up)
         if self.individual.give_up(obs, &sit) {
             self.log.note(obs.t, "close assault: giving up");
@@ -335,7 +350,7 @@ impl Controller for Soldier {
         let mut plan = util::Plan::default();
         self.individual.acknowledge(obs, &sit, &mut plan);
         let b = obs.billet;
-        if company::holds_plan(obs) {
+        if company::holds_plan(obs, &self.individual) {
             self.command.step(obs, &sit, &mut self.individual, &mut plan);
         } else if b.is_leader && matches!(b.echelon, Echelon::Platoon | Echelon::Company) {
             self.platoon.step(obs, &sit, &mut self.individual, &mut plan);

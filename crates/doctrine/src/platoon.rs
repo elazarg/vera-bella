@@ -291,6 +291,16 @@ impl PlatoonLeaderPlan {
             }
         }
 
+        // A successor does not give again an order he heard his fallen leader give a squad (the
+        // squad holds it already, and a new one would start it over): docs/31 §9.1.
+        if obs.billet.is_leader && obs.billet.unit_members.first() != Some(&obs.me.id) {
+            for i in self.issues.iter_mut().filter(|i| i.sent_to.is_none()) {
+                if ind.noted.iter().any(|o| o.to == i.unit && o.task == i.order.task) {
+                    i.sent_to = Self::leader_of(obs, i.unit);
+                }
+            }
+        }
+
         // reports from the squads
         for r in ind.reports_in.clone() {
             // a runner back with an order he could not deliver: it goes again (docs/16 §3.3)

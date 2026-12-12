@@ -75,16 +75,32 @@ pub(crate) fn current_order(obs: &Observation, sources: &[&[Order]], codes: &[(u
                 continue;
             }
             let active = trigger_met(o, obs, codes);
+            // An order held for a time or a signal counts from when it came into force, not from
+            // when it was given: the raid's withdrawal at its time, or on the whistle, replaces
+            // an order given after it was pre-loaded (a squad's new route, its own going on at a
+            // position; docs/31 §9.6). Before, a later order kept a timetabled withdrawal from
+            // ever taking effect.
+            let at = if active { o.issued_at.max(fired_at(o, codes)) } else { o.issued_at };
             let better = match best {
                 None => true,
-                Some((a, p, ti, i, _)) => (active && !a) || (active == a && (prio > p || (prio == p && (o.issued_at > ti || (o.issued_at == ti && o.id > i))))),
+                Some((a, p, ti, i, _)) => (active && !a) || (active == a && (prio > p || (prio == p && (at > ti || (at == ti && o.id > i))))),
             };
             if better {
-                best = Some((active, prio, o.issued_at, o.id, o));
+                best = Some((active, prio, at, o.id, o));
             }
         }
     }
     best.map(|b| b.4.clone())
+}
+
+/// When an active order's trigger fired, as far as he knows: its time, or the first hearing of
+/// its signal; an order in force at once (or on a phase line) from when it was given.
+fn fired_at(o: &Order, codes: &[(u8, Time)]) -> Time {
+    match o.trigger {
+        Trigger::AtTime(at) => at,
+        Trigger::OnCode(c) => codes.iter().filter(|&&(k, _)| k == c).map(|&(_, t)| t).fold(f64::INFINITY, f64::min).min(1e12),
+        Trigger::Now | Trigger::OnLine { .. } => o.issued_at,
+    }
 }
 
 /// Has the order's trigger fired, given the whistle codes heard and what I believe of where my

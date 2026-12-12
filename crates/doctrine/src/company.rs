@@ -98,6 +98,18 @@ pub struct CompanyDoctrine {
     /// A covered approach for the reserve counts if it is seen from the objective at most this
     /// share as much as the straight one.
     pub flank_gain: f64,
+    /// Every attacking platoon unable (docs/31 §9.2): first more fire on what holds them (the
+    /// base of fire and the reserve's covering fire shifted onto the enemy nearest his checked
+    /// platoons), and this long for it to work before he breaks the attack off, s.
+    pub fire_answer_s: f64,
+    /// He withdraws the company (not only holds) on the triggers of docs/42 §6, as the
+    /// close-order commander does (N1, docs/41 §6): `withdraw_flank_n` enemies seen up within
+    /// `withdraw_flank_m` of his men's centre, level with it or behind it; or, his attack
+    /// thrown back once at least, the losses he has seen reaching `withdraw_spent` of its
+    /// strength. Repulses: `attempts` (H.Dv. 300's three). 0 for `withdraw_flank_n`: never.
+    pub withdraw_flank_m: f64,
+    pub withdraw_flank_n: f64,
+    pub withdraw_spent: f64,
 }
 
 impl Default for CompanyDoctrine {
@@ -118,15 +130,46 @@ impl Default for CompanyDoctrine {
             reserve_fires: true,
             reserve_to_stalled: false,
             flank_gain: 0.5,
+            // grade D: two answers of the platoon's (`platoon::ANSWER_FIRE_S`, 60 s)
+            fire_answer_s: 120.0,
+            // N1's values, with their sources (data/eras/napoleonic/doctrine/british.toml
+            // `close_order.culminate`): Oates, OR I/27/2 p. 393 "not 200 yards" (C); flank_n
+            // 3 (D, more than a stray man); Clark via HERO 1988 p. C-2, 0.26 (B)
+            withdraw_flank_m: 180.0,
+            withdraw_flank_n: 3.0,
+            withdraw_spent: 0.26,
         }
     }
 }
 
 /// Does `obs`'s leader hold a plan for his sub-units (an order to one of them in his belief)?
 /// Only then does this layer run (it is inert in every scenario without a plan).
-pub(crate) fn holds_plan(obs: &Observation) -> bool {
-    obs.billet.is_leader && !obs.billet.subordinates.is_empty() && obs.belief.orders.iter().any(|o| obs.billet.subordinates.iter().any(|s| s.0 == o.to))
+///
+/// What he holds is his belief's orders and, for a man who has succeeded to the command, the
+/// orders he heard given (`Individual::noted`): the plan passes with the command as far as the
+/// successor knows it (docs/31 §9.1).
+pub(crate) fn holds_plan(obs: &Observation, ind: &Individual) -> bool {
+    let b = obs.billet;
+    b.is_leader && !b.subordinates.is_empty() && known_orders(obs, ind).iter().any(|o| b.subordinates.iter().any(|s| s.0 == o.to) && !matches!(o.task, Task::Signal { .. } | Task::Word { .. }))
 }
+
+/// The orders a leader knows: his belief's, those he holds, those he overheard; one per id.
+fn known_orders(obs: &Observation, ind: &Individual) -> Vec<Order> {
+    let mut v: Vec<Order> = Vec::new();
+    for o in obs.belief.orders.iter().chain(ind.held.iter()).chain(ind.noted.iter()) {
+        if !v.iter().any(|x| x.id == o.id) {
+            v.push(o.clone());
+        }
+    }
+    v
+}
+
+/// Has `obs`'s man come to lead his unit by succession (he is not its first man, the leader it
+/// was formed under)?
+fn successor(obs: &Observation) -> bool { obs.billet.unit_members.first() != Some(&obs.me.id) }
+
+/// Rally orders given at one time (within this of each other) are one break-off, s.
+const RALLY_SAME_S: f64 = 60.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Role { Base, Assault, Reserve }
@@ -185,6 +228,8 @@ enum Phase {
     /// Rallying: since, most men seen gathered, and when that count last grew.
     Reorganise { since: Time, most: usize, most_at: Time },
     Hold,
+    /// The attack given up and the company withdrawn (docs/31 §9.2).
+    Withdrawn,
 }
 
 /// What he makes of one attack, kept from its start.
@@ -208,6 +253,8 @@ struct Wave {
     /// Attacking sub-units (bit k: `subs[k]`) whose leaders have reported "unable" in this
     /// attack (docs/31 §8).
     unable: u64,
+    /// When he answered "every platoon unable" with more fire (docs/31 §9.2).
+    fire_answer: Option<Time>,
 }
 
 /// What he sees of his company at one look.
@@ -259,6 +306,21 @@ pub struct Commander {
     /// objective), for reports.
     pub lifts: Vec<(Time, &'static str)>,
     pub flanks: Vec<(Time, V2)>,
+    /// When he took the company's plan over from a fallen commander (docs/31 §9.1).
+    pub took_over_at: Option<Time>,
+    /// Withdrawals ordered (time, why), for reports.
+    pub withdrawals: Vec<(Time, &'static str)>,
+}
+
+/// The enemy he believes nearest his own position: the seen contacts (not heard only) of the
+/// last 10 minutes within 150 m of the nearest of them, their centre.
+fn enemy_centre(obs: &Observation) -> Option<V2> {
+    let t = obs.t;
+    let seen: Vec<V2> = obs.belief.hostiles(obs.me.side).filter(|c| !c.heard_only && t - c.last_seen <= 600.0).map(|c| c.pos).collect();
+    let near = seen.iter().copied().min_by(|a, b| a.dist(obs.me.pos).total_cmp(&b.dist(obs.me.pos)))?;
+    let group: Vec<V2> = seen.into_iter().filter(|p| p.dist(near) <= 150.0).collect();
+    let n = group.len() as f64;
+    Some(group.into_iter().fold(V2::ZERO, |a, p| a + p) * (1.0 / n))
 }
 
 impl Commander {
@@ -277,13 +339,15 @@ impl Commander {
             staging: Vec::new(),
             phase: Phase::Opening,
             wave: 0,
-            w: Wave { since: 0.0, down0: 0, peak_forward: 0, best_front: f64::INFINITY, improved_at: 0.0, pinned_reports: 0, gone_in: false, shifted: false, lifted: None, strength: 0.0, unable: 0 },
+            w: Wave { since: 0.0, down0: 0, peak_forward: 0, best_front: f64::INFINITY, improved_at: 0.0, pinned_reports: 0, gone_in: false, shifted: false, lifted: None, strength: 0.0, unable: 0, fire_answer: None },
             next_look: 0.0,
             seen: Vec::new(),
             going_back: Vec::new(),
             attacks: Vec::new(),
             lifts: Vec::new(),
             flanks: Vec::new(),
+            took_over_at: None,
+            withdrawals: Vec::new(),
         }
     }
 
@@ -321,26 +385,33 @@ impl Commander {
     fn leader_of(obs: &Observation, u: UnitId) -> Option<PersonId> { obs.billet.subordinates.iter().find(|s| s.0 == u).and_then(|s| s.1) }
 
     /// Read the plan from his belief (once, when he first runs).
-    fn start(&mut self, obs: &Observation, sit: &Sit) {
+    fn start(&mut self, obs: &Observation, sit: &Sit, known: &[Order]) {
         self.started = true;
         self.home = obs.me.pos;
         self.post = obs.me.pos;
         let me_unit = obs.billet.unit;
-        self.obj = sit.order.as_ref().and_then(|o| task_point(&o.task)).unwrap_or(obs.me.pos);
-        self.rally = obs
-            .belief
-            .orders
+        let took_over = successor(obs);
+        // A successor who never heard the mission takes the objective his platoons were last
+        // sent against, else the enemy he believes nearest his men (docs/31 §9.1).
+        let heard_obj = || known.iter().filter(|o| obs.billet.subordinates.iter().any(|s| s.0 == o.to)).filter_map(|o| if let Task::Assault { obj } = o.task { Some((o.issued_at, obj)) } else { None }).max_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.1);
+        self.obj = sit.order.as_ref().and_then(|o| task_point(&o.task)).or_else(|| took_over.then(heard_obj).flatten()).or_else(|| took_over.then(|| enemy_centre(obs)).flatten()).unwrap_or(obs.me.pos);
+        self.rally = known
             .iter()
             .filter(|o| o.to == me_unit && o.trigger == Trigger::OnCode(ON_ORDER))
             .find_map(|o| if let Task::Rally { at } = o.task { Some(at) } else { None })
+            // a successor: the rally point he heard given to the platoons
+            .or_else(|| known.iter().filter(|o| took_over && o.to != me_unit).filter_map(|o| if let Task::Rally { at } = o.task { Some((o.issued_at, at)) } else { None }).max_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.1))
             .unwrap_or(obs.me.pos);
         for &(u, _) in &obs.billet.subordinates {
-            let mine: Vec<&Order> = obs.belief.orders.iter().filter(|o| o.to == u).collect();
+            let mine: Vec<&Order> = known.iter().filter(|o| o.to == u).collect();
             if mine.is_empty() {
                 continue;
             }
             let signal = |o: &&&Order| matches!(o.task, Task::Signal { .. });
-            let first = mine.iter().filter(|o| o.trigger == Trigger::Now && !signal(o)).max_by(|a, b| a.issued_at.total_cmp(&b.issued_at).then(a.id.cmp(&b.id))).map(|o| (*o).clone());
+            let latest = |f: &dyn Fn(&Task) -> bool| mine.iter().filter(|o| o.trigger == Trigger::Now && !signal(o) && f(&o.task)).max_by(|a, b| a.issued_at.total_cmp(&b.issued_at).then(a.id.cmp(&b.id))).map(|o| (*o).clone());
+            // (a successor's latest known orders may be a rally or a hold: its task in the
+            // attack is the last assault or fire task he knows it was given)
+            let first = if took_over { latest(&|t| matches!(t, Task::Assault { .. } | Task::SupportByFire { .. } | Task::Suppress { .. })).or_else(|| latest(&|_| true)) } else { latest(&|_| true) };
             let mut held: Vec<Order> = mine.iter().filter(|o| o.trigger == Trigger::OnCode(ON_ORDER)).map(|o| (*o).clone()).collect();
             held.sort_by_key(|o| o.id);
             // the lift held for a flare or a time, and the phase line of an assault (§2.3)
@@ -361,12 +432,51 @@ impl Commander {
             };
             self.subs.push(Sub { unit: u, role, first, held, obj, committed: false, attacking: role == Role::Assault, at: None, best: f64::INFINITY, cas: 0, cas0: 0, lift, lift_at, phase });
         }
+        if took_over {
+            self.take_over(obs, known);
+        }
+    }
+
+    /// A successor goes on from the phase he knows the attack reached (docs/31 §9.1): the last
+    /// orders he knows the attacking platoons were given say it. A rally: the company is
+    /// reorganising since then, and each break-off he knows of was an attack spent; a hold: he
+    /// holds; else the attack is going on, judged from now. Orders he knows were given are not
+    /// given again (the opening is skipped).
+    fn take_over(&mut self, obs: &Observation, known: &[Order]) {
+        let mut rallies: Vec<Time> = known.iter().filter(|o| matches!(o.task, Task::Rally { .. }) && self.subs.iter().any(|s| s.unit == o.to)).map(|o| o.issued_at).collect();
+        rallies.sort_by(f64::total_cmp);
+        let mut breaks: Vec<Time> = Vec::new();
+        for r in rallies {
+            if breaks.last().is_none_or(|&l| r - l > RALLY_SAME_S) {
+                breaks.push(r);
+            }
+        }
+        let last_of = |u: UnitId| known.iter().filter(|o| o.to == u && o.trigger == Trigger::Now && !matches!(o.task, Task::Signal { .. } | Task::Word { .. })).max_by(|a, b| a.issued_at.total_cmp(&b.issued_at).then(a.id.cmp(&b.id))).map(|o| o.task.clone());
+        let lasts: Vec<Option<Task>> = self.subs.iter().filter(|s| s.attacking).map(|s| last_of(s.unit)).collect();
+        let rallying = lasts.iter().any(|t| matches!(t, Some(Task::Rally { .. })));
+        let holding = !lasts.is_empty() && lasts.iter().all(|t| matches!(t, Some(Task::Defend { .. })));
+        self.wave = breaks.len() as u32;
+        if holding {
+            for s in self.subs.iter_mut() {
+                s.attacking = false;
+            }
+            self.phase = Phase::Hold;
+        } else if rallying {
+            let since = breaks.last().copied().unwrap_or(obs.t).min(obs.t);
+            self.phase = Phase::Reorganise { since, most: 0, most_at: obs.t };
+        } else {
+            self.phase = Phase::Attack;
+            self.begin_wave(obs, 0);
+            self.w.gone_in = true;
+        }
+        self.took_over_at = Some(obs.t);
     }
 
     pub(crate) fn step(&mut self, obs: &Observation, sit: &Sit, ind: &mut Individual, plan: &mut Plan) {
         let t = obs.t;
         if !self.started {
-            self.start(obs, sit);
+            let known = known_orders(obs, ind);
+            self.start(obs, sit, &known);
         }
         let cd = self.cd();
         if self.phase == Phase::Opening {
@@ -485,7 +595,7 @@ impl Commander {
         self.wave += 1;
         self.attacks.push((obs.t, self.wave));
         let strength = self.up_share(obs) * self.subs.iter().filter(|s| s.attacking).count() as f64;
-        self.w = Wave { since: obs.t, down0: down, peak_forward: 0, best_front: f64::INFINITY, improved_at: obs.t, pinned_reports: 0, gone_in: false, shifted: false, lifted: None, strength: 0.0, unable: 0 };
+        self.w = Wave { since: obs.t, down0: down, peak_forward: 0, best_front: f64::INFINITY, improved_at: obs.t, pinned_reports: 0, gone_in: false, shifted: false, lifted: None, strength: 0.0, unable: 0, fire_answer: None };
         self.going_back.clear();
         self.w.strength = strength;
         for s in self.subs.iter_mut() {
@@ -578,8 +688,14 @@ impl Commander {
     fn judge(&mut self, obs: &Observation, cd: &CompanyDoctrine, l: &Look, codes: &[(u8, Time)]) {
         let t = obs.t;
         match self.phase {
-            Phase::Opening | Phase::Hold => {}
+            Phase::Opening | Phase::Withdrawn => {}
+            Phase::Hold => {
+                self.withdraw_if(obs, cd, l);
+            }
             Phase::Attack => {
+                if self.withdraw_if(obs, cd, l) {
+                    return;
+                }
                 if l.front < self.w.best_front - 10.0 {
                     self.w.best_front = l.front;
                     self.w.improved_at = t;
@@ -652,11 +768,25 @@ impl Commander {
                 // he does not wait out the stall clock to say so (docs/31 §8; H.Dv. 300: a
                 // failed attack is renewed only after reorganising and fresh fire preparation).
                 let all_unable = n_att > 0 && self.subs.iter().enumerate().filter(|(_, s)| s.attacking).all(|(k, _)| k < 64 && self.w.unable & (1 << k) != 0);
-                if fell_back || bled || overdue || all_unable || (stalled && t - self.w.improved_at >= 2.0 * cd.stall_s) {
+                // Every platoon unable: first more fire on what holds them (FM 7-10, 1944: the
+                // company commander supports the attack with the fire of his weapons and asks
+                // for more from above; H.Dv. 300: a stalled attack is helped forward by fire,
+                // renewed only after fresh fire preparation; grade C), given its time to work;
+                // only then is the attack broken off (docs/31 §9.2).
+                if all_unable && !fell_back && !bled && self.w.fire_answer.is_none() {
+                    self.w.fire_answer = Some(t);
+                    self.fire_on_holders(obs, cd);
+                    return;
+                }
+                let answer_due = self.w.fire_answer.is_none_or(|a| t - a >= cd.fire_answer_s);
+                if fell_back || bled || overdue || (all_unable && answer_due) || (stalled && answer_due && t - self.w.improved_at >= 2.0 * cd.stall_s) {
                     self.reorganise(obs);
                 }
             }
             Phase::Reorganise { since, most, most_at } => {
+                if self.withdraw_if(obs, cd, l) {
+                    return;
+                }
                 let (most, most_at) = if l.at_rally > most { (l.at_rally, t) } else { (most, most_at) };
                 self.phase = Phase::Reorganise { since, most, most_at };
                 let age = t - since;
@@ -669,6 +799,63 @@ impl Commander {
                     }
                 }
             }
+        }
+    }
+
+    /// The triggers of a withdrawal (docs/42 §6; N1's, docs/41 §6): an enemy seen on the flank
+    /// or behind his men, or the losses he has seen after a repulse. Repeated repulse ends in a
+    /// hold (`attempts`), not a withdrawal: the company holds what it has and reports. True if
+    /// he ordered it.
+    fn withdraw_if(&mut self, obs: &Observation, cd: &CompanyDoctrine, l: &Look) -> bool {
+        if cd.withdraw_flank_n <= 0.0 || self.subs.is_empty() {
+            return false;
+        }
+        let t = obs.t;
+        let ours: Vec<V2> = obs.belief.friends.iter().filter(|f| t - f.at <= 60.0 && !matches!(f.status, FriendStatus::Down | FriendStatus::Wounded)).map(|f| f.pos).collect();
+        if ours.is_empty() {
+            return false;
+        }
+        let cen = ours.iter().fold(V2::ZERO, |a, p| a + *p) * (1.0 / ours.len() as f64);
+        let fwd = (self.obj - self.rally).norm();
+        let flank = obs.belief.hostiles(obs.me.side).filter(|e| !e.down && !e.heard_only && t - e.last_seen <= 10.0 && e.pos.dist(cen) <= cd.withdraw_flank_m && (e.pos - cen).dot(fwd) <= 0.0).count();
+        let repulsed = self.wave >= 2 || matches!(self.phase, Phase::Reorganise { .. } | Phase::Hold);
+        // the losses he has seen: his men he believes down or wounded, of all he knows of
+        let known = obs.belief.friends.iter().filter(|f| f.who != obs.me.id).count().max(1);
+        let spent = repulsed && l.down as f64 >= cd.withdraw_spent * known as f64;
+        if flank as f64 >= cd.withdraw_flank_n || spent {
+            let to = self.home;
+            for k in 0..self.subs.len() {
+                let u = self.subs[k].unit;
+                self.order(obs, u, Task::Withdraw { to });
+                self.subs[k].attacking = false;
+            }
+            self.staging.clear();
+            self.phase = Phase::Withdrawn;
+            self.withdrawals.push((t, if spent { "spent after a repulse" } else { "enemy on the flank or behind" }));
+            return true;
+        }
+        false
+    }
+
+    /// More fire on what holds the checked platoons: the base of fire and a reserve not
+    /// committed shift onto the enemy he believes nearest those platoons' leaders.
+    fn fire_on_holders(&mut self, obs: &Observation, cd: &CompanyDoctrine) {
+        let t = obs.t;
+        let line = self.enemy_line(obs, cd);
+        let near: Vec<V2> = obs.belief.hostiles(obs.me.side).filter(|c| !c.heard_only && t - c.last_seen <= 300.0).map(|c| c.pos).collect();
+        let pool = if line.is_empty() { near } else { line };
+        let leaders: Vec<V2> = self.subs.iter().filter(|s| s.attacking).filter_map(|s| s.at.map(|a| a.0)).collect();
+        let Some(at) = pool.iter().copied().min_by(|a, b| {
+            let da = leaders.iter().map(|l| l.dist(*a)).fold(f64::INFINITY, f64::min);
+            let db = leaders.iter().map(|l| l.dist(*b)).fold(f64::INFINITY, f64::min);
+            da.total_cmp(&db)
+        }) else { return };
+        for k in 0..self.subs.len() {
+            let sub = &self.subs[k];
+            let firing = sub.role == Role::Base || (sub.role == Role::Reserve && !sub.committed);
+            let Some(Task::SupportByFire { pos, .. }) = sub.first.as_ref().map(|o| o.task.clone()).filter(|_| firing) else { continue };
+            let u = sub.unit;
+            self.order(obs, u, Task::SupportByFire { pos, target: at });
         }
     }
 
@@ -934,6 +1121,7 @@ impl Commander {
         let me = obs.me;
         let spot = match self.phase {
             Phase::Reorganise { .. } | Phase::Hold => self.rally,
+            Phase::Withdrawn => self.home,
             _ => self.post,
         };
         let spot = obs.map.clamp(spot);

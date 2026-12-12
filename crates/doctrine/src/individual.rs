@@ -139,6 +139,22 @@ const WITHDRAW_MIN_M: f64 = 5.0;
 const FRIEND_LINE_LAT_BASE_M: f64 = 1.0;
 const FRIEND_LINE_LAT_PER_M: f64 = 0.08;
 const FRIEND_LINE_RADIAL_PER_M: f64 = 0.25;
+/// Flanking fire past one's own men (docs/42 §22, SAT7-39 Lesson 126, British 1939, grade A):
+/// a machine gun stops when a friend comes within 3 degrees of its line of fire, and the limit
+/// runs on to 300 yd (275 m) beyond the fall of the top bullet: fire on a trench lifts while the
+/// section closing on it is at it or beyond it, not only while it is short of it. For the
+/// automatic weapons (LMG, GPMG) the 3 degrees, plus a man's width, is applied from the target
+/// out to SAFETY_BEYOND_M past it, to every friend he has seen there in the last
+/// SAFETY_FRESH_S (the assault is where he last saw it going in; grade D for the age).
+/// The word a post's leader gives when he gives the post up (`post_gives_up`).
+pub(crate) const POST_SURRENDER_WORD: &str = "surrender";
+/// An enemy this close to the post (to him or a man of his he sees up) is on it: hand-grenade
+/// range (docs/42 §20: "the enemy at grenade range or firing into the pits"; the 1944 pack's
+/// standing throw is 30-35 m; grade C for the trigger, D for the number).
+const POST_ENEMY_M: f64 = 30.0;
+const SAFETY_ANGLE_RAD: f64 = 3.0 * std::f64::consts::PI / 180.0;
+const SAFETY_BEYOND_M: f64 = 275.0;
+const SAFETY_FRESH_S: f64 = 120.0;
 /// Under "hold fire" the men still open on an enemy this close, m.
 pub(crate) const CLOSE_RANGE_M: f64 = 150.0;
 const INF: f64 = f64::INFINITY;
@@ -290,6 +306,12 @@ pub struct Individual {
     pub(crate) doc: Arc<DoctrineParams>,
     /// Orders heard (e.g. relayed by the squad leader).
     pub(crate) held: Vec<Order>,
+    /// Orders overheard, not meant for him, that concern his unit or the units under it: his
+    /// leader's orders to the sub-units, his superior's to his leader (docs/31 §9.1). What a
+    /// second-in-command knows of the plan beyond his own briefing; adopted when he succeeds.
+    pub(crate) noted: Vec<Order>,
+    /// He has given his post the word to give itself up (`post_gives_up`).
+    pub(crate) gave_post_word: bool,
     order_task: Option<Task>,
     /// Whistle codes heard, with time.
     pub(crate) codes: Vec<(u8, Time)>,
@@ -425,6 +447,8 @@ impl Individual {
             role,
             doc,
             held: Vec::new(),
+            noted: Vec::new(),
+            gave_post_word: false,
             order_task: None,
             codes: Vec::new(),
             seen: VecDeque::new(),
@@ -653,7 +677,19 @@ impl Individual {
                         self.acks.push_back((m.id, m.sender, m.origin, false, t));
                     }
                 }
-                Content::Order(_) if !addressed => {}
+                // Overheard, not his: noted if it concerns his unit or a unit under it (the
+                // second-in-command keeps himself informed so that he can take command at any
+                // time: FM 7-10 (1944) on the company executive and the platoon sergeant; H.Dv.
+                // 300 (1933) §§36-37: every leader acts within the intent above him; docs/31 §9.1).
+                Content::Order(o) if !addressed => {
+                    let mine = o.to == bv.unit || bv.subordinates.iter().any(|s| s.0 == o.to);
+                    if mine && !self.noted.iter().any(|h| h.id == o.id) {
+                        self.noted.push(o.clone());
+                        if self.noted.len() > 32 {
+                            self.noted.remove(0);
+                        }
+                    }
+                }
                 Content::Order(o) => {
                     if (o.to == bv.unit || Some(o.to) == bv.parent_unit) && !self.held.iter().any(|h| h.id == o.id) {
                         self.held.push(o.clone());
@@ -672,6 +708,20 @@ impl Individual {
         self.grenade_load = self.grenade_load.max(me.grenades);
         if self.held.len() > 16 {
             self.held.remove(0);
+        }
+        // An order in execution passes with the command (docs/31 §9.1): a man who has come to
+        // lead his unit and holds no order for it takes the orders he heard given to it (to his
+        // fallen leader) as his own, and goes on with them.
+        if bv.is_leader {
+            let task_order = |o: &&Order| o.to == bv.unit && !matches!(o.task, Task::Signal { .. } | Task::Word { .. });
+            if !b.orders.iter().chain(self.held.iter()).any(|o| task_order(&o)) {
+                let take: Vec<Order> = self.noted.iter().filter(task_order).cloned().collect();
+                for o in take {
+                    if !self.held.iter().any(|h| h.id == o.id) {
+                        self.held.push(o);
+                    }
+                }
+            }
         }
 
         let order = current_order(obs, &[&b.orders, &self.held], &self.codes);
@@ -2662,6 +2712,19 @@ impl Individual {
     /// outcome, checked against the Brécourt band, not fitted to it.
     pub(crate) fn give_up(&mut self, obs: &Observation, sit: &Sit) -> bool {
         let me = obs.me;
+        // His post's leader has given it up (`post_gives_up`): he follows the word unless he can
+        // get away along the work (docs/31 §9.4; docs/42 §20: the surrender of a post is decided
+        // in the group and given by its NCO).
+        // (the word replaces his Defend order in his belief: it is the word, not the order, that
+        // says he was holding the post)
+        if self.post_word(obs) {
+            let enemy = obs.belief.hostiles(me.side).filter(|c| !c.down && !c.heard_only).map(|c| c.pos).min_by(|a, b| a.dist(me.pos).total_cmp(&b.dist(me.pos)));
+            if let Some(e) = enemy {
+                if !me.capacities.can_walk() || !in_cut(obs.map, me.pos) || self.withdraw_route(obs, e).is_none() {
+                    return true;
+                }
+            }
+        }
         // A man with nothing left to fight with (no round for either weapon, no grenade) has
         // no choice to make when the enemy is on him, whatever his nerve: he gives himself up
         // if he cannot get away along the work. Before, a German rifleman who had fired his
@@ -2682,6 +2745,45 @@ impl Individual {
         }
         let Some(enemy) = self.enemy_on_me(obs).or_else(|| Self::tank_on_me(obs)) else { return false };
         !me.capacities.can_walk() || !in_cut(obs.map, me.pos) || self.withdraw_route(obs, enemy).is_none()
+    }
+
+    /// Has his post's leader given the word to give the post up (a `Task::Word` "surrender" to
+    /// his unit, from its leader)?
+    fn post_word(&self, obs: &Observation) -> bool {
+        let bv = obs.billet;
+        obs.belief.orders.iter().chain(self.held.iter()).any(|o| o.to == bv.unit && o.task == Task::Word { word: POST_SURRENDER_WORD } && Some(o.issuer) != Some(obs.me.id))
+    }
+
+    /// The leader of a post holding a position decides for it (docs/31 §9.4; docs/42 §20, the
+    /// engineer's table: the decision belongs to the post, not the man; it comes when the enemy
+    /// is at grenade range of the post or firing into its pits, there is no way back, and its
+    /// means of resistance are going: Shils & Janowitz 1948, Rowland 1989, the Tobruk posts
+    /// (AOH pp. 209-214: 11 of 13 posts entered gave up); losses are a weak and late term).
+    /// By his belief: an enemy within POST_ENEMY_M of him or of a man of his he sees up; no way
+    /// back for himself (out of a work, or no route along it); and one of: half or more of his
+    /// post believed hit, he himself shaken or broken, or nothing left to fight with. True: he
+    /// gives the word now (`Some(order)`, said to his unit) and gives himself up after it.
+    pub(crate) fn post_gives_up(&mut self, obs: &Observation, sit: &Sit) -> Option<Order> {
+        let me = obs.me;
+        let bv = obs.billet;
+        if !bv.is_leader || bv.unit_members.len() < 2 || !matches!(sit.order.as_ref().map(|o| &o.task), Some(Task::Defend { .. })) {
+            return None;
+        }
+        let t = obs.t;
+        let mine_up: Vec<V2> = bv.unit_members.iter().filter(|&&m| m != me.id).filter_map(|&m| obs.belief.friend(m)).filter(|f| t - f.at <= 30.0 && !matches!(f.status, FriendStatus::Down | FriendStatus::Wounded)).map(|f| f.pos).chain(std::iter::once(me.pos)).collect();
+        let enemy = obs.belief.hostiles(me.side).filter(|c| !c.down && !c.heard_only && t - c.last_seen <= 10.0).map(|c| c.pos).filter(|p| mine_up.iter().any(|q| q.dist(*p) <= POST_ENEMY_M)).min_by(|a, b| a.dist(me.pos).total_cmp(&b.dist(me.pos)))?;
+        let hit = bv.unit_members.iter().filter(|&&m| m != me.id).filter(|&&m| obs.belief.friend(m).is_some_and(|f| matches!(f.status, FriendStatus::Down | FriendStatus::Wounded))).count();
+        let n = bv.unit_members.len();
+        let disarmed = me.loaded + me.spare + me.second_rounds == 0 && me.grenades == 0;
+        let going = 2 * hit >= n || me.nerve.stressed() || disarmed;
+        if !going {
+            return None;
+        }
+        let no_way = !me.capacities.can_walk() || !in_cut(obs.map, me.pos) || self.withdraw_route(obs, enemy).is_none();
+        if !no_way {
+            return None;
+        }
+        Some(Order { id: ((me.id.0 as u64) << 32) | (1 << 29), issuer: me.id, to: bv.unit, task: Task::Word { word: POST_SURRENDER_WORD }, trigger: rb_core::c2::Trigger::Now, fire_at_will: false, issued_at: t })
     }
 
     /// An enemy fighting vehicle (tank, assault gun; not knocked out) seen in the last
@@ -2955,12 +3057,14 @@ impl Individual {
         let lat_max = (FRIEND_LINE_LAT_BASE_M + FRIEND_LINE_LAT_PER_M * dist).min(3.0);
         let radial = (FRIEND_LINE_LAT_BASE_M + FRIEND_LINE_RADIAL_PER_M * dist).min(5.0);
         let low = me.posture == Posture::Prone;
+        let auto = matches!(me.weapon, Some(WeaponClass::Lmg | WeaponClass::Gpmg));
         obs.belief.friends.iter().filter(|f| f.who != me.id && (obs.t - f.at <= 60.0 || f.status != FriendStatus::Down)).filter(|f| low || f.status != FriendStatus::Down || f.pos.dist(me.pos) > 40.0).any(|f| {
             let rel = f.pos - me.pos;
             let along = rel.dot(dir);
             let lat = rel.cross(dir).abs();
             let fresh = obs.t - f.at <= 60.0;
             (fresh && ((along > 1.0 && along < dist + 5.0 && lat < lat_max) || f.pos.dist(p) < radial)) || (along > 40.0 && along < dist + 10.0 && lat < 1.5 + 0.01 * along)
+                || (auto && obs.t - f.at <= SAFETY_FRESH_S && f.status != FriendStatus::Down && along >= dist && along < dist + SAFETY_BEYOND_M && lat < 0.5 + SAFETY_ANGLE_RAD.tan() * along)
         }) || self.friend_vehicle_in_line(obs, p) || self.overhead_danger(obs, p)
     }
 

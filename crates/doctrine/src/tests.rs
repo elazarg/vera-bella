@@ -666,20 +666,32 @@ fn controllers_are_deterministic() {
 }
 
 #[test]
-fn german_rifleman_holds_fire_beyond_200m_unless_fired_on() {
+fn rifleman_holds_fire_beyond_his_opening_range_unless_fired_on() {
+    // The rule, not a number: each army's rifleman opens on his own initiative just inside the
+    // opening range its doctrine data gives (no order: the attacking value), holds his fire just
+    // beyond it, and fires there too once he is fired on (docs/31 §8.4; data/eras/1944/doctrine).
     let fx = Fx::new();
     let billet = squad_billet(Billet::Rifleman, false);
-    let mut belief = Belief::default();
-    belief.contacts.push(enemy(7, V2::new(500.0, 550.0), 10.0, true, false));
-    let fires = |era: Arc<DoctrineParams>| {
+    let fires = |era: Arc<DoctrineParams>, range: f64, fired_on: bool| {
+        let mut belief = Belief::default();
+        belief.contacts.push(enemy(7, V2::new(500.0, 300.0 + range), 10.0, true, false));
+        if fired_on {
+            belief.under_fire_at = Some(10.0);
+            belief.threat_bearing = Some(crate::util::bearing(V2::new(500.0, 300.0), V2::new(500.0, 300.0 + range)));
+        }
         let mut c = controller_for(Billet::Rifleman, era);
         let mut me = me_at(12, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
         me.posture = Posture::Prone;
         let acts = fx.step(c.as_mut(), 10.0, &me, &[], &[], &belief, &billet);
         acts.iter().any(|a| matches!(a, Act::Aim(_) | Act::Fire { .. }))
     };
-    assert!(fires(us()), "US rifleman opens at 250 m");
-    assert!(!fires(german()), "German rifleman lets the MG lead");
+    for (name, era) in [("US", us()), ("German", german())] {
+        let open = era.open_range_m(WeaponClass::Rifle, false);
+        assert!(open + 40.0 < era.max_range_m(WeaponClass::Rifle), "{name}: the test needs room beyond the opening range");
+        assert!(fires(era.clone(), open - 20.0, false), "{name} rifleman opens just inside {open} m");
+        assert!(!fires(era.clone(), open + 40.0, false), "{name} rifleman holds his fire beyond {open} m");
+        assert!(fires(era.clone(), open + 40.0, true), "{name} rifleman fired on returns fire beyond {open} m");
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1628,4 +1640,188 @@ fn enemy_grenade_in_the_bay_he_gets_round_the_traverse_or_lies_flat() {
     let mut c = controller_for(Billet::Rifleman, us());
     let acts = react(c.as_mut(), &me, V2::new(411.5, 500.0));
     assert!(acts.contains(&Act::Posture(Posture::Prone)) && moves(&acts).is_empty(), "{acts:?}");
+}
+
+// ---------------------------------------------------------------------------------------------
+// An order in execution passes with the command (docs/31 §9.1)
+
+#[test]
+fn successor_takes_up_the_order_he_heard_given_to_his_fallen_leader() {
+    // The assistant squad leader overhears the platoon leader's order to his squad leader; when
+    // he comes to lead the squad he holds it as his own. Without having heard it he holds none.
+    let fx = Fx::new();
+    let me = me_at(11, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
+    let run = |hear: bool| {
+        let mut c = controller_for(Billet::AsstSquadLeader, us());
+        let mut billet = squad_billet(Billet::AsstSquadLeader, false);
+        let mut belief = Belief::default();
+        belief.friends.push(friend(10, V2::new(505.0, 300.0), 1.0, FriendStatus::Ok));
+        let mut o = heard(80, 1, 1.0, Content::Order(order(42, 1, Task::Assault { obj: V2::new(500.0, 600.0) }, Trigger::Now)));
+        o.msg.to = Addressee::Person(PersonId(10));
+        fx.step(c.as_mut(), 1.0, &me, &[], if hear { std::slice::from_ref(&o) } else { &[] }, &belief, &billet);
+        assert_eq!(c.active_order(), None, "not his while his leader leads");
+        billet.is_leader = true;
+        billet.unit_leader = Some(PersonId(11));
+        belief.friends[0].status = FriendStatus::Down;
+        fx.step(c.as_mut(), 5.0, &me, &[], &[], &belief, &billet);
+        c.active_order()
+    };
+    assert_eq!(run(true), Some(42));
+    assert_eq!(run(false), None);
+}
+
+/// Company HQ (unit 0): commander 1, second-in-command 2; platoons 1 and 2 (leaders 10, 30).
+fn company_billet(me: Billet, leader: bool) -> BilletView {
+    let mut b = platoon_billet();
+    b.echelon = Echelon::Company;
+    b.role = me;
+    b.is_leader = leader;
+    b.unit_leader = Some(PersonId(if leader { 2 } else { 1 }));
+    b.subordinates = vec![(UnitId(1), Some(PersonId(10))), (UnitId(2), Some(PersonId(30)))];
+    b.subordinate_roles = vec![(UnitId(1), us_squad_billets()), (UnitId(2), us_squad_billets())];
+    b
+}
+
+#[test]
+fn second_in_command_goes_on_with_the_company_plan_from_the_rally() {
+    // He heard the commander send both platoons in (t = 10) and call them back to the rally
+    // (t = 200). The commander falls; he takes over at 300: he gives no order again at once
+    // (they were given), reorganises at the rally point, and renews the attack (the company's
+    // second of its three) once the reorganising time is up: he does not "await orders".
+    let fx = Fx::new();
+    let obj = V2::new(500.0, 800.0);
+    let rally = V2::new(500.0, 200.0);
+    let mut c = explaining_controller_for(Billet::PlatoonSergeant, us());
+    let me = me_at(2, V2::new(505.0, 205.0), Some(WeaponClass::Rifle));
+    let mut belief = Belief::default();
+    for (who, x) in [(10u32, 490.0), (30, 520.0), (1, 500.0)] {
+        belief.friends.push(friend(who, V2::new(x, 210.0), 0.0, FriendStatus::Ok));
+    }
+    // the men of the platoons he sees at the rally (his losses seen: the commander, 1 of 23)
+    for k in 0..20u32 {
+        belief.friends.push(friend(11 + k, V2::new(480.0 + 3.0 * k as f64, 215.0), 0.0, FriendStatus::Ok));
+    }
+    let say = |id: u64, t: f64, to: u32, leader: u32, task: Task| {
+        let mut o = order(id, to, task, Trigger::Now);
+        o.issued_at = t - 1.0;
+        let mut r = heard(id, 1, t, Content::Order(o));
+        r.msg.to = Addressee::Person(PersonId(leader));
+        r
+    };
+    let billet = company_billet(Billet::PlatoonSergeant, false);
+    let heard_all = [
+        say(501, 10.0, 1, 10, Task::Assault { obj }),
+        say(502, 10.0, 2, 30, Task::Assault { obj: obj + V2::new(80.0, 0.0) }),
+        say(503, 200.0, 1, 10, Task::Rally { at: rally }),
+        say(504, 201.0, 2, 30, Task::Rally { at: rally }),
+    ];
+    for r in &heard_all {
+        fx.step(c.as_mut(), r.at, &me, &[], std::slice::from_ref(r), &belief, &billet);
+    }
+    let billet = company_billet(Billet::PlatoonSergeant, true);
+    belief.friends[2].status = FriendStatus::Down;
+    let mut orders: Vec<(f64, Task)> = vec![];
+    let mut t = 300.0;
+    while t < 900.0 {
+        for f in belief.friends.iter_mut() {
+            f.at = t;
+        }
+        for a in fx.step(c.as_mut(), t, &me, &[], &[], &belief, &billet) {
+            if let Act::Say { content: Content::Order(o), .. } = a {
+                orders.push((t, o.task));
+            }
+        }
+        assert_ne!(c.reason(), "platoon leader: awaiting orders", "t = {t}");
+        t += 1.0;
+    }
+    let first = orders.first().expect("he renews the attack");
+    assert!(first.0 >= 500.0, "not before the reorganising time from the rally at 200 s: {orders:?}");
+    assert!(orders.iter().all(|(_, task)| matches!(task, Task::Assault { .. })), "{orders:?}");
+    assert!(orders.iter().any(|(_, task)| *task == Task::Assault { obj }), "{orders:?}");
+}
+
+// ---------------------------------------------------------------------------------------------
+// After a check: fire superiority won over the one position holding the section (docs/31 §9.2)
+
+#[test]
+fn checked_squad_goes_on_at_the_position_it_has_silenced() {
+    let fx = Fx::new();
+    let obj = V2::new(500.0, 700.0);
+    let holder = V2::new(500.0, 420.0);
+    let run = |silent_s: f64| {
+        let mut c = crate::Soldier::new(Billet::SquadLeader, us());
+        let me = me_at(10, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
+        let billet = squad_billet(Billet::SquadLeader, true);
+        let mut belief = Belief::default();
+        belief.orders.push(order(5, 1, Task::Assault { obj }, Trigger::Now));
+        for who in 11..22 {
+            belief.friends.push(friend(who, V2::new(480.0 + 4.0 * (who - 11) as f64, 295.0), 0.0, FriendStatus::Ok));
+        }
+        fx.step(&mut c, 1.0, &me, &[], &[], &belief, &billet);
+        c.squad.phase = crate::squad::Phase::Checked;
+        c.squad.checked_at = Some(2.0);
+        let mut said = vec![];
+        let mut t = 100.0;
+        while t < 130.0 {
+            for f in belief.friends.iter_mut() {
+                f.at = t;
+            }
+            belief.under_fire_at = Some(t - 5.0); // far fire still comes in (fire_recent)
+            let mut e = enemy(7, holder, t, true, false);
+            e.last_fired = t - silent_s;
+            belief.contacts = vec![e];
+            for a in fx.step(&mut c, t, &me, &[], &[], &belief, &billet) {
+                if let Act::Say { content: Content::Order(o), to, .. } = a {
+                    said.push((o.task, to));
+                }
+            }
+            t += 1.0;
+        }
+        said
+    };
+    let gone = run(45.0);
+    assert!(gone.iter().any(|(task, to)| *task == Task::Assault { obj: holder } && *to == Addressee::Unit(UnitId(1))), "{gone:?}");
+    let firing = run(5.0);
+    assert!(!firing.iter().any(|(task, _)| *task == Task::Assault { obj: holder }), "the position still fires: {firing:?}");
+}
+
+// ---------------------------------------------------------------------------------------------
+// A post gives itself up as a body (docs/31 §9.4)
+
+#[test]
+fn post_leader_gives_the_post_up_and_his_men_follow_the_word() {
+    let fx = Fx::new();
+    let defend = order(5, 1, Task::Defend { pos: V2::new(500.0, 300.0), facing: std::f64::consts::FRAC_PI_2 }, Trigger::Now);
+    let run = |enemy_m: f64, hit: usize| {
+        let mut c = controller_for(Billet::SquadLeader, us());
+        let mut me = me_at(10, V2::new(500.0, 300.0), Some(WeaponClass::Rifle));
+        me.posture = Posture::Prone;
+        let billet = squad_billet(Billet::SquadLeader, true);
+        let mut belief = Belief::default();
+        belief.orders.push(defend.clone());
+        for (k, who) in (11..22).enumerate() {
+            let st = if k < hit { FriendStatus::Down } else { FriendStatus::Ok };
+            belief.friends.push(friend(who, V2::new(490.0 + 2.0 * k as f64, 300.0), 10.0, st));
+        }
+        belief.contacts.push(enemy(7, V2::new(500.0, 300.0 + enemy_m), 10.0, true, true));
+        let a1 = fx.step(c.as_mut(), 10.0, &me, &[], &[], &belief, &billet);
+        let a2 = fx.step(c.as_mut(), 10.5, &me, &[], &[], &belief, &billet);
+        let word = a1.iter().any(|a| matches!(a, Act::Say { content: Content::Order(o), .. } if o.task == Task::Word { word: "surrender" }));
+        (word, a2.contains(&Act::Surrender))
+    };
+    assert_eq!(run(20.0, 6), (true, true), "enemy on the post, half of it hit, no way back");
+    assert_eq!(run(80.0, 6), (false, false), "the enemy is not on the post");
+    assert_eq!(run(20.0, 1), (false, false), "the post can still fight");
+    // a man of the post who hears the word gives himself up (no way along a work)
+    let mut c = controller_for(Billet::Rifleman, us());
+    let me = me_at(12, V2::new(495.0, 300.0), Some(WeaponClass::Rifle));
+    let billet = squad_billet(Billet::Rifleman, false);
+    let mut belief = Belief::default();
+    belief.orders.push(defend);
+    let mut w = order(6, 1, Task::Word { word: "surrender" }, Trigger::Now);
+    w.issuer = PersonId(10);
+    belief.orders.push(w);
+    belief.contacts.push(enemy(7, V2::new(500.0, 340.0), 10.0, true, true));
+    let acts = fx.step(c.as_mut(), 10.0, &me, &[], &[], &belief, &billet);
+    assert!(acts.contains(&Act::Surrender), "{acts:?}");
 }
