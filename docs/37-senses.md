@@ -303,3 +303,282 @@ of the 1944, 1916 and 1973 packs (43 CPU-min) would show it. Napoleonic: fingerp
   plume as a smoke-like emitter that is seen from far before the men are (a column's dust read
   as "a column"). (4) Hearing in a sandstorm: the wind masker above; engines (`HeardPlatform`) are
   A2's and should use the same `sound::level_at` and masker.
+
+
+## 8. Hearing made general and seeing through the air by channel (agent O1, 2026-12-11)
+
+### 8.1 Two faults of the hearing mechanism, fixed in the mechanism
+
+The three 1944 bands that went to MISS with the switches on (§6) were traced (seed 1 single runs,
+the base against `HEAR_MOVE` alone, and a scratch build printing every heard movement, every
+heard-only contact made and every friend reading where the physics and the flat 20 m disagree:
+the table below). Lanzerath: no enemy movement heard at all (0 heard moves, 0 heard-only
+contacts); the band moved because friend readings vanished where the flat 20 m had said "heard"
+and the physics did not (US 63,523, Germans 1,701,370 readings in the run). Singling: 651 heard
+moves (12 by US crew aboard, mean range 35 m), 4 heard-only contacts, friend readings lost
+271,564 / 718,617. Kommerscheidt: 1,754 heard moves (42 by German crew aboard, mean range 9 m),
+23 heard-only contacts, friend readings lost 706,315 / 320,797.
+
+| seed 1, 30 min | base | `HEAR_MOVE` alone |
+|---|---|---|
+| Lanzerath US incapacitated / German incapacitated | 10 / 32 | 5 / 27 |
+| Lanzerath Germans pinned (share of man-time) | 64 % | 86 % |
+| Singling German incapacitated / gave up | 61 / 5 | 35 / 5 |
+| Kommerscheidt US gave up / German incapacitated / German vehicles lost | 3 / 5 / 0 | 10 / 12 / 1 |
+
+Fingerprints (seed 1, 300 s): `HEAR_MOVE` alone differs on all 13 of the 1944, 1916, 1973 and
+drill battles; `HEAR_FOE_VOICE` alone on 9 of 13 (Lanzerath, hedgerow, Valley of Tears and the
+dawn patrol identical); `CANOPY_LIGHT` is inert by day (its light factor is 1 above 1 % light)). Two faults, both of the mechanism, not of any pack:
+
+1. **A crewman in a running vehicle heard men walking outside.** `sound::source_db` silenced a
+   man aboard as a *source*, but as a *listener* he had only the ambient and the din as masker, so
+   a tank crew "heard" footfalls at 10-40 m over their own engine (the vehicle side,
+   rb-sim `platform_senses`, already says "not inside a vehicle: its own engine drowns the rest").
+   Now every running vehicle (someone able aboard, not knocked out or destroyed: the rule of the
+   fuel law) is a source of its type's `idle_db` / `moving_db` at 1 m in every listener's masker
+   (`sound::running_vehicles`, `vehicles_at`), the crew at ~1 m from it. Inside a tank the crew
+   hear 93 dB(A) at idle and 108-117 moving (Abrams; Bradley 101-115; M113 106-118: US Army
+   Hearing Program, Fort Campbell, "Common noise levels", B), which the platform data's 95 / 112
+   match; a man on foot beside a running tank is deafened to footfalls the same way. Cost: one
+   pass over the platforms a step and one sum per listener over the running vehicles.
+2. **A comrade firing was not "heard".** The flat 20 m stood for every sound a comrade makes; the
+   physics replaced it by his footfalls only, so a comrade firing from the next hole, unseen, was
+   no longer perceived and his mark went stale (the contact-fear balance `contact_threat` counts
+   friends perceived in the last 10 s; I2's keeping touch, the pinned appraisal's comrades). A
+   report is located by ear at any range the friend pass reaches: now a comrade firing (his
+   signature window) is heard (`friend_look`).
+
+What is left of the flat 20 m: a comrade still and silent, unseen, is not perceived. That is the
+physics; what a man *believes* of a neighbour he cannot see or hear is a question of memory and
+of voice contact (men in holes call to each other; noise discipline forbids it), not of the ear.
+
+### 8.2 Seeing through the air: the law as built (rb-senses `optics`)
+
+One path, every observer, every obscurant (docs/42 §1.2):
+
+- **Extinction per channel** (visible, near-IR, thermal): sigma_c = sigma_vis x ratio_c of what
+  makes it (`Obscurant`: haze, fog, dense fog, rain, snow, dust, smoke: the engineer's table, each
+  ratio a test against the sheet); sigma_vis from a visibility by Koschmieder (3.912 / V; MOR
+  2.996 / sigma, WMO, A). Only the **excess over clear air** (23 km, 0.17 /km) is applied: every
+  calibrated battle is a clear day, so clear air is the calibrated case, not a new loss.
+- **Apparent contrast**: visible and near-IR C(R) = C0 / [1 + SGR (e^(sigma R) - 1)] (V&J 2004
+  eq. 8.41; SGR from the scenario: desert 1.4, typical 3); thermal dT(R) = dT0 e^(-sigma R); an
+  active-IR lamp's light goes out and back (2 sigma R) and ends at its reach. Smoke on the line
+  (World::smoke) multiplies C by its transmittance (the person rule SMOKE_MAN_CONTRAST is this
+  with SGR 1), opaque under SMOKE_OPAQUE in the visible; thermal sees through it at T^0.05 (FM
+  3-50: fog oil "Attenuation Only", the smoke row's 0.01-0.1).
+- **What the sensor resolves**: f*(C) = f0 ln(C / thr0) cycles/mrad (an exponential minimum
+  resolvable contrast or temperature curve), capped, 0 at or under threshold. The eye: thr0 the
+  model's field threshold 0.01 (Blackwell x field factor, SMOKE_CONTRAST_INF), 1.72 cycles/mrad at
+  full contrast (20/20: 30 c/deg), so f0 = 0.373; an optical sight multiplies both by its
+  magnification. First-generation FLIR: f0 0.84 c/mrad, thr0 0.0033 K, fitted through Howe's two
+  calibration points (an M60's front recognised at 3.8 km in 0.16 /km and 3.1 km in 0.51 /km: a
+  unit test fails if either moves).
+- **Into the search**: cycles on target N = f* H / R (Johnson). The search law already in the
+  model (LAMBDA0, SIZE50_MRAD, SIZE_EXP; `size_response`) is Johnson's curve in apparent size for
+  the unaided eye in clear daylight, so a sensor and an atmosphere enter as a **gain on range**:
+  R_eff = R x f*_eye,clear / f*_sensor(C(R)) (`optics::view` -> `gain`), which is exactly the
+  magnification for an optical sight in clear air (the old `rl / pmag`, the old `DETECT_R0_M x mag
+  x sqrt(light)`); below threshold nothing is found however long the search (the hard edge E7's
+  light proxy lacked). The light law (`lit_ranges`) stays for the eye; an intensifier multiplies
+  the illuminance by its gain; a thermal imager needs none; an active-IR sight lights its own
+  targets within its lamp's reach.
+- **Target contrast**: visible 0.4 (man and vehicle; the Soviet night-sight rating "not less than
+  0.4", C); thermal: a vehicle running 10 K (D; Lute: "Virtually all of them showed hot"), at
+  rest 1.25 K (Howe's M60, B), a man 5 K (D).
+
+### 8.3 The sensor table (`optics::SENSORS`, by name)
+
+| name | channel | mag | what limits it | source, grade |
+|---|---|---|---|---|
+| eye | visible | 1 | light law; f* eye curve | Koschmieder/WMO (A), 20/20 acuity, field threshold 0.01 (D) |
+| binocular-6x, periscope-1x, sight-3x/5x/7x/8x/10x/12x | visible | as named | eye curve x mag | M1A1 GPS 3x/10x (ARI TR 778, B-), TKN-3 5x, TSh2B-32P 7x, TPD-K1 8x, ISU 12x (C) |
+| tis-flir1-10x | thermal | 10 | FLIR1 curve (f0 0.84, 0.0033 K, cap 6 c/mrad) | Howe 1993 §2.5 (B, fitted to his two points); M1A1 TIS 10x (C) |
+| isu-flir1-12x | thermal | 12 | FLIR1 curve | Bradley ISU 4x/12x (C); same family (D) |
+| ir-tpn1-l2 | near-IR active | 5.5 | lamp 800 m (out and back), lamp seen ~2 km | FM 100-2-3 1991: "visibility decreases to 800 meters when the night sight is used" (A); TPN-1 5.5x (C); seen-at D |
+| ir-tkn1-ou3 | near-IR active | 5 | lamp 350 m, seen ~1 km | TKN-1/TKN-3 300-400 m (Army-Guide; T-62 manual, C); AN/VSS-1 glow 800-1,000 m (TM 11-5855-250, A, scale) |
+| ir-1pn22-ou3 | near-IR active | 6.7 | lamp 400 m | BMP-1 1PN22M1, OU-3GA2 ~400 m (C) |
+| ii-gen2-4x | near-IR passive | 4 | illuminance x 1,000 | AN/PVS-4: a man at 400-600 m in starlight and moonlight (TC 23-11, B-C); gain D |
+| ii-tpn1m-passive | near-IR passive | 5.2 | illuminance x 300 | TPN-1M-49-23: a tank >= 1,300 m at 5e-3-5 lux (Army-Guide, C, modernised); gain D |
+
+Unit tests pin the law against the sheet: Koschmieder and MOR; the table's ratios (rain and
+advection fog neutral, radiation fog 2.7/8.7, haze 0.51/0.78, smoke 0.01-0.1, dust 0.4-0.7);
+clear air = the old factor for every optical row (exactly); Howe's FLIR points (3.6-4.0 km good,
+2.9-3.3 km poor, detection beyond 6 km); the 1991 storm (V 500 m dust, SGR 1.4: a 10x day sight
+finds a tank to 0.35-0.65 km, the eye less, the FLIR 1.1-2.5 km); the active-IR lamps end at
+their reach; the eye curve's 1.72 c/mrad at full contrast.
+
+### 8.4 The platform side (done by O1 after P2 landed)
+
+1. rb-core `platform.rs`: `ViewPort` gets `sight: &'static str` (a row of `optics::SENSORS`; ""
+   = an optical sight of the port's magnification); `view_sights` returns (bearing, half width,
+   magnification, sight) per port, as `view_ports` does for the first three.
+2. rb-data `platform.rs`: a port may have a fourth element, the sight's name
+   (`ports = [[0, 3.3, 10.0, "tis-flir1-10x"]]`); rb-senses' test
+   `every_sight_named_in_a_pack_is_a_row` checks every name in every pack against the table
+   (rb-data cannot depend on rb-senses).
+3. rb-sim `kernel/platform_senses.rs`: `r0 = DETECT_R0_M * scale * ...`, with scale the best
+   `optics::vehicle_scale` of the sights that hold the bearing (the atmosphere once a step;
+   dT0 10 K for a vehicle with someone able aboard and not knocked out, else 1.25 K; the smoke
+   transmittance of the sight line when there is smoke). `vehicle_scale` is exactly
+   `mag * sqrt(light)` for an optical sight in clear air without smoke (unit test
+   `vehicle_scale_is_the_old_factor_in_clear_air`); under the threshold of every sight the
+   scale is 0 and the vehicle is not found.
+4. 1991 `platforms.toml`: the M1A1 gunner's and commander's narrow field also as
+   `tis-flir1-10x`, the M3A2's as `isu-flir1-12x`. No other pack names a sight yet.
+5. Not done: `NightKit` (viewer_mag, searchlight_m) still holds the night sights of 1973; giving
+   the T-55 and T-62 ports `ir-tpn1-l2` / `ir-tkn1-ou3` is the next step (§8.7). Vehicle smoke
+   is new: before, a vehicle behind a smoke cloud was found as if the air were clear.
+
+**What A4's gunnery should read from this path.** A gunner who cannot resolve the target cannot
+lay on it. The same `vehicle_scale` (or `optics::view` for a man) at the gun's sight gives the
+sight's apparent range gain on that line; laying and ranging should read (a) whether the sight
+resolves the target at all (`None`: no aimed fire, only at the last known position), and (b) the
+cycles on target, N = f*(C_app) H / R (`Sensor::f_star`), against Johnson's 1 (detect), 4
+(recognise), 6.4 (identify): a gunner should lay a deliberate shot only from recognition, and
+his range estimate (by stadia or by eye) should degrade as N falls, while a laser range finder
+does not (it needs only the return, which the same transmittance two-way bounds). The obscurant
+is in `Atmosphere::current()`, the smoke in `w.smoke_transmittance`; no gunnery code should
+read visibility any other way.
+
+### 8.5 The scenario keys wanted (for K4, who adds them to the reader: exact)
+
+`[weather]`, three keys, each optional:
+
+| key | unit, range | absent | meaning |
+|---|---|---|---|
+| `visibility_m` | m, > 0 | clear air (no excess extinction) | the meteorological visibility V (Koschmieder, 2 %); the excess extinction 3.912 / V - 0.17 /km is what the path applies |
+| `obscurant` | one of `haze`, `fog`, `dense_fog`, `rain`, `snow`, `dust`, `smoke` | `haze` | what limits V: sets the near-IR and thermal extinction as ratios of the visible (`optics::Obscurant::ratio`) |
+| `sgr` | > 0 | 3.0 | sky-to-ground ratio of the scene (V&J 2004 Table 8.1: desert clear sky 1.4, forest 5-25) |
+
+rb-core `world::Weather` gains `visibility_m: f64` (0 = clear), `obscurant: u8` (the order
+above, 0-6, `Obscurant::from_code`), `sgr: f64`; the scenario reader copies them. Then
+`optics::Atmosphere::current()` takes them from the world (one line: it becomes
+`Atmosphere::of_visibility(w.weather.visibility_m, Obscurant::from_code(w.weather.obscurant), w.weather.sgr)`,
+O1 or whoever holds rb-senses), and the interim pack keys `WEATHER_VIS_M`, `WEATHER_OBSCURANT`,
+`WEATHER_SGR` go. Ambient noise needs no new key: the scenario's `ambient_db` is read already
+(`scenario_data.rs`, `w.noise.ambient_db`, with rain added); the 1991 storm's wind is the one
+case that would want it raised (no source for a level yet).
+
+### 8.7 Where else the path is needed (checks, not fits)
+
+- **The Valley of Tears at night** (not built): the 1973 pack's T-55 and T-62 crews would carry
+  `ir-tpn1-l2` (gunner: TPN-1-22-11 / TPN1-41-11 with the L-2G, 800 m out and back, 5.5x; the lamp
+  seen by any IR or intensifier viewer to ~2 km) and `ir-tkn1-ou3` (commander: TKN-1 with the
+  OU-3K, 350 m); the Israeli Centurions none (the pack's own comment: no night sight in 1973;
+  crews found the Syrians by noise, flares and the Syrians' own IR lamps). With the law, an
+  IR-equipped T-55 sees a Centurion at 800 m on a dark night and the Centurion sees nothing but
+  the beam, which a viewer-equipped Israeli would see at 2 km: the asymmetry of the night battles
+  comes out of the rows, not out of a light level. Today's `NightKit` (viewer_mag, searchlight_m)
+  holds the same facts and is not read (P2: name the row instead, §8.4).
+- **Flers-Courcelette at dawn** (1916): the scenario gives the light (moon to day by sunrise);
+  the mist and the smoke of the barrage are not stated. With `[weather] visibility_m` and
+  `obscurant = "fog"` (§8.5) the mist is one line; its value needs a source (none in the
+  scenario's sources), so nothing is set.
+- **The jungle patrol** (canopy): no atmosphere is set, so `optics` is inert there: identical by
+  construction (the canopy is `CANOPY_LIGHT`'s, already on in that pack).
+- **Smoke for vehicles**: placed smoke clouds are in one battle only, Omaha (grass fires), which
+  has no vehicle. Smoke grenades thrown by infantry (`util::smoke_point`) and the smoke of bursts
+  can occur in the eight 1944 battles and drills with vehicles (Singling, Kommerscheidt, La
+  Fière, Brécourt and the tank and gun drills); a vehicle behind smoke is hidden from a gun only
+  when §8.4 (2) passes `smoke_t`: fingerprint those when P2 lands it.
+
+### 8.6 73 Easting laid out again and run (docs/35 §10; scenario and bands at 495f7fb)
+
+The layout and the held-out bands were committed (495f7fb) before any run of it. Four runs
+(seeds 1-4) per case, `RB_WIP=1`, `validate --runs 4`. Cases:
+
+| case | binary | pack state | COVER_PEN |
+|---|---|---|---|
+| base (today's senses) | 495f7fb (switches off, no optics) | 495f7fb | off (before 809d16b) |
+| head | 794103 (HEAD's crates, switches off) | HEAD 809d16b+ archive | on (1991 inherits 1973's) |
+| clear | HEAD + O1 (switches on, sights, optics) | HEAD archive + O1 platforms | on |
+| clear, cover off | same | same + `COVER_PEN = 0` | off |
+| storm | same | + `WEATHER_VIS_M 500`, dust, SGR 1.4 | on |
+| storm, cover off | same | same + `COVER_PEN = 0` | off |
+| storm, no thermal | same | storm, the TIS / ISU ports removed | on |
+
+| case (job) | US vehicles lost (0-1) | Iraqi armour lost (40-61, held out) | through (0.75-1) | first round through armour, m (1,000-2,000, held out) | Iraqi vehicle-gun rounds (2-15, held out) | men hit US / Iraqi |
+|---|---|---|---|---|---|---|
+| base (5253) | 20.5 | 31.0 | 0 | 3,025 | 349 | 19.0 / 27.2 |
+| head (5296) | 20.0 | 33.25 | 0 | 3,025 | 359 | 21.2 / 26.8 |
+| clear (5290) | 20.5 | 32.5 | 0 | 3,025 | 363 | 19.2 / 32.0 |
+| clear, cover off (5291) | 20.25 | 30.0 | 0 | 3,025 | 365 | 16.5 / 29.5 |
+| storm (5292) | 19.75 | 34.75 | 0 | 315 | 87 | 7.8 / 36.2 |
+| storm, cover off (5293) | 20.75 | 28.0 | 0 | 315 | 75.5 | 10.0 / 22.5 |
+| storm, no thermal (5294) | 19.5 | 19.5 | 0 | 269 | 91 | 14.2 / 17.8 |
+
+Every band misses in every case (21 US vehicles fielded: the troop is lost).
+An earlier storm pair on a scratch build (thermal chosen by type name, 495f7fb packs, cover off)
+gave the same picture: Iraqi armour 36.0 with thermal against 25.75 without.
+
+What the runs show. In clear air every case looks alike: the first US round flies at 3,025 m
+(the same event on every binary: a contact on the open reserve or the BMPs), the Iraqis fire
+350-375 rounds, the US loses 20 of 21 vehicles, about 31 Iraqi armoured vehicles fall, the troop
+never goes through. The storm moves what it should move by channel: Iraqi vehicle-gun rounds
+350-375 → 75-107, the first US round 3,025 m → 315 m, attacker men hit 19 → 8-11. Thermal against
+no thermal in the storm (the Janus counterfactual): Iraqi armour knocked out 19.5 → 34.75 and
+Iraqi men hit 17.8 → 36.2; it does not move the US losses. Clear weather against the storm (the
+"about 1:1" counterfactual): US men hit 19 against 8, Iraqi 32 against 36, so the clear day is
+the closer to even, as Biddle has it, but for the wrong reason (both are a lost troop).
+
+Why the US still loses its troop (traced, storm, seed 1): the first US contact is at 4:18, at
+~300 m, and the fight is at 200-300 m. The berms are 2.2 m high (generator, grade D: "too high to
+fire over", against a T-72 of 2.23 m): the tank is hidden whole, so no channel can find it until
+the troop is on the open sides of the U at a few hundred metres, where the T-72s shoot first
+(3BM9 at 250 m perforates a Bradley's turret and an M1A1's hull side). The primary reports have
+US gunners seeing the turrets over the berms by their heat at 1,400-1,500 m and firing sabot
+through the earth (the cover law, A3, lets the rod through; it cannot help a gunner who has no
+target). That is a layout question (berm height against the turret: the sources say the hulls
+were in the berms, the turrets above), not a sense one: it is the next change and it needs its
+own claim record, since the bands are held out and the scenario was frozen with 2.2 m. Second:
+the Iraqi crews were mostly out of their vehicles at first (Lute, IDA D-1110); every Iraqi crew
+in the scenario is aboard and alert. Both are the scenario's, neither is tuned here.
+
+COVER_PEN (A3) for 1991: on against off, clear air: Iraqi armour knocked out 30.0 → 32.5, US
+lost 20.25 → 20.5, the rest unchanged; storm: Iraqi armour 28.0 → 34.75, Iraqi rounds 75.5 → 87,
+US lost 20.75 → 19.75. It moves toward the sources (sabot through the berms) and nothing leaves a
+band it was in: 1991 should keep it on (it already inherits it from 1973 since 809d16b).
+
+### 8.8 The identity proof (seeing through the air)
+
+A build of HEAD with every O1 change but the three switches off (`HEAR_MOVE`, `HEAR_FOE_VOICE`,
+`CANOPY_LIGHT` = 0), against HEAD (job 5285; `fingerprint --scenario all --runs 1 --limit 300`,
+state mode): 57 of 61 identical. The four that differ, La Fière, Brécourt, the Valley of Tears and
+`drill-tank-he`, are battles with vehicles in which clouds appear (burst smoke, burning wrecks,
+the dust of tracks: `kernel.rs`, `effects::smoke`, `kernel/weather.rs`): a vehicle behind a cloud
+is now found through its transmittance (`vehicle_scale(.., smoke_t)`), where before vehicles read
+no smoke at all. That is the obscurant path doing what it is for, not a drift of the clear-air law:
+the other 57 (every non-wip scenario the binary knows, vehicle battles such as Singling,
+Kommerscheidt and the tank drills among them) are bit-identical, so `DETECT_R0_M * vehicle_scale(..)` equals the old
+`DETECT_R0_M * mag * light.sqrt()` there. The clear-air person law is untouched (`look` takes the
+through-the-air branch only when `Atmosphere::active()`).
+
+### 8.9 The switches on by default: the panel
+
+`HEAR_MOVE`, `HEAR_FOE_VOICE` and `CANOPY_LIGHT` are on in the working tree and the panel of the
+1944, 1916, 1973 and 1943-pacific packs (4 runs) runs for HEAD with them on against HEAD (O1's
+commit leaves them off).
+
+Status at this writing: the base panel (HEAD 63ba382) is done; the panel with the switches on
+(HEAD + O1's files, the switches at 1) was still in the queue when O1 stopped (the queue was
+held for an hour by one 6.3 GB estimate). The switches therefore stay off in the compiled-in
+calibration, as before O1; the fixes of §8.1 are in and take effect wherever a pack turns
+`HEAR_MOVE` on (1943-pacific today). Turning them on is one commit of three defaults in
+rb-senses `params.rs` once `tools/panel diff` of the two panels shows no band leaving for a
+reason other than §8.10's first item; what leans on the flat 20 m (contact_threat's 10-s
+freshness: rb-senses, O1's successor; keeping touch: I3/I4) is named there.
+
+### 8.10 What remains
+
+- A comrade still and silent behind cover is not perceived (physics); what a man believes of a
+  neighbour he cannot see or hear is memory and voice contact (I3/I4's keeping touch; the 10 s
+  freshness of `contact_threat` in rb-senses `integrate.rs`). A fall is not a sound source yet.
+- The scenario's `[weather] visibility_m / obscurant / sgr` (R1, §8.5); the interim `WEATHER_*`
+  pack keys until then.
+- 1973: the T-55 / T-62 ports `ir-tpn1-l2` / `ir-tkn1-ou3`, the lamp seen by passive viewers (the
+  row has `lamp_seen_m`; nothing reads it yet: a lamp on is a signature, like a muzzle flash).
+- A4's gunnery reading the path (§8.4).
+- 73 Easting: the berm height against the turret, and the crews out of their vehicles (§8.6); both
+  the scenario's, each with its own claim record.
+- Tank main-gun rounds per kill needs rounds counted by round type (`stats.rs`, T2's).
