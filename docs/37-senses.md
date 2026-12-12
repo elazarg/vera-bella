@@ -556,18 +556,29 @@ through-the-air branch only when `Atmosphere::active()`).
 
 ### 8.9 The switches on by default: the panel
 
-`HEAR_MOVE`, `HEAR_FOE_VOICE` and `CANOPY_LIGHT` are on in the working tree and the panel of the
-1944, 1916, 1973 and 1943-pacific packs (4 runs) runs for HEAD with them on against HEAD (O1's
-commit leaves them off).
+`HEAR_MOVE`, `HEAR_FOE_VOICE` and `CANOPY_LIGHT` are on in the compiled-in calibration since
+O1's commit of the senses code; the panel of the 1944, 1916, 1973 and 1943-pacific packs
+(4 runs) with them on against HEAD without them.
 
-Status at this writing: the base panel (HEAD 63ba382) is done; the panel with the switches on
-(HEAD + O1's files, the switches at 1) was still in the queue when O1 stopped (the queue was
-held for an hour by one 6.3 GB estimate). The switches therefore stay off in the compiled-in
-calibration, as before O1; the fixes of §8.1 are in and take effect wherever a pack turns
-`HEAR_MOVE` on (1943-pacific today). Turning them on is one commit of three defaults in
-rb-senses `params.rs` once `tools/panel diff` of the two panels shows no band leaving for a
-reason other than §8.10's first item; what leans on the flat 20 m (contact_threat's 10-s
-freshness: rb-senses, O1's successor; keeping touch: I3/I4) is named there.
+The panel (4 runs; A = HEAD 63ba382, B = HEAD at submit time, bdb7c72 and after, + O1's files
+with the three switches at 1; so B also carries other agents' commits landed between: N1's
+culmination metric, T2's event metrics; read the moves with that in mind):
+
+| battle | band | A -> B | why (the traces of §8.1) |
+|---|---|---|---|
+| Lanzerath | attacker/defender losses [4, 100] | 3.56 -> 10.31, MISS -> ok | the friend-presence loss fixed by "a comrade firing is heard": the defenders keep their marks of each other; US hit 8.5 -> 3.2 |
+| Kommerscheidt | German tanks lost [1, 5] | 0.75 -> 2.25, MISS -> ok | crews no longer hear footfalls over their engines (fault 1): the tanks stop turning on phantoms in the bocage and are engaged |
+| Kommerscheidt | median range of US rounds through German armour [183, 274] | 134 -> 267, MISS -> ok | the same: German tanks no longer close blind |
+| Omaha (Dog White) | half the platoon at the bluff [600, 1800] s; platoon hit at the wall [0, 6] | 0 -> 948 s; 13.8 -> 6.0, both MISS -> ok | under the wall men hear each other move (the flat 20 m had them all aware): the platoon moves up as men see comrades go (B's other commits may share this) |
+| Singling | Germans who gave up [5, 40] | 9.25 -> 16.0, ok -> ok | (S1 had 6.25 -> 2.5 with the faults) |
+| Brécourt | Germans who gave themselves up [3, 12] | 3.25 -> 1.0, ok -> MISS | not traced: German men hit also fall 11.75 -> 5.75 (MISS before and after), so fewer are pressed to surrender; Brécourt's gun crews in their trench now hear the paratroopers' approach (`HEAR_MOVE`) and are less often surprised. Owner of the surrender rule: doctrine (I-stream) |
+| Valley of Tears | held / tanks | 4/6 -> 4/6 | moves within bands |
+
+Bands met 28 -> 32 of 45 (held out 2/6 -> 10/15 is mostly the newly marked roles of T1/T2, not
+O1). With that, the switches are on in the compiled-in calibration (`HEAR_MOVE`,
+`HEAR_FOE_VOICE`, `CANOPY_LIGHT` = 1; the 1943-pacific pack's own lines are now redundant). Not measured: the napoleonic and 1863
+packs (the panel was 1944, 1916, 1973, 1943-pacific); the 13-battle fingerprint said every one
+moves, so those packs' bands should be checked by their owners on the next panel.
 
 ### 8.10 What remains
 

@@ -737,6 +737,11 @@ pub static CROWD_FALL_RATE: Tunable = Tunable::new("CROWD_FALL_RATE", 0.1, "1/s"
 /// first; the front 'makes an about and gets the bayonet in the back').
 pub static CO_CONTACT_HOLD: Tunable = Tunable::new("CO_CONTACT_HOLD", 0.0, "1", Grade::T, "switch (docs/41 §12); off in the compiled-in calibration");
 pub static CO_HOLD_M: Tunable = Tunable::new("CO_HOLD_M", 2.5, "m", Grade::D, "an enemy within the reach of his weapon and a step: the spear's 2.2 m (docs/29 §9.3) and a little; estimate");
+/// Only the enemies who can come at him (switch). On (with CONTACT_FEAR): the fear of an enemy
+/// close (E) and the evidence of being rushed count only the enemies not screened from him by a
+/// nearer enemy (within the nearer man's half-width, BODY_W_M / 2, of the line to him): the
+/// ranks behind the enemy's front cannot reach him until the men in front of them have gone.
+pub static CONTACT_SCREEN: Tunable = Tunable::new("CONTACT_SCREEN", 0.0, "1", Grade::T, "switch (docs/41 §12.1); off in the compiled-in calibration");
 pub static CO_HOLD_BEHIND_M: Tunable = Tunable::new("CO_HOLD_BEHIND_M", 1.5, "m", Grade::D, "the next rank behind him: rank to rank 0.65-0.9 m (Reglement 1791, Asclepiodotus 4.1) and the press closer; within a rank and a half");
 /// Horse against a closed square (switch). On: a man in a square (`Nerve::in_square`) who sees
 /// at least CAV_ORDER_N friends up within CAV_ORDER_R_M (his face closed round him) feels no fear
@@ -802,14 +807,29 @@ pub static PIN_G_MAX: Tunable = Tunable::new("PIN_G_MAX", 3.0, "1", Grade::D, "a
 /// heard comrade is perceived where the ear puts him (bearing and range errors); a heard enemy
 /// becomes a heard-only contact (`Percept::HeardMove`). Replaces the flat FRIEND_HEAR_M for
 /// individuals. Off: FRIEND_HEAR_M, and no enemy is heard moving.
-pub static HEAR_MOVE: Tunable = Tunable::new("HEAR_MOVE", 0.0, "1", Grade::T, "switch (docs/37 §1); off in the compiled-in calibration");
+pub static HEAR_MOVE: Tunable = Tunable::new("HEAR_MOVE", 1.0, "1", Grade::T, "switch (docs/37 §1, §8): on in the compiled-in calibration since O1 (panel docs/37 §8.9)");
 /// A voice or whistle of the other side heard is a heard contact (bearing, rough range; the side
 /// told when the words are made out as foreign, comms `Reception::Partial`). Off: dropped unheard.
-pub static HEAR_FOE_VOICE: Tunable = Tunable::new("HEAR_FOE_VOICE", 0.0, "1", Grade::T, "switch (docs/37 §2); off in the compiled-in calibration");
+pub static HEAR_FOE_VOICE: Tunable = Tunable::new("HEAR_FOE_VOICE", 1.0, "1", Grade::T, "switch (docs/37 §2, §8): on in the compiled-in calibration since O1 (panel docs/37 §8.9)");
 /// Light under a canopy (docs/37 §3; rb-senses `canopy`): the light on a man is the sky's (or a
 /// flare's) times what the vegetation above him lets through, mapped through the eye's response
 /// (CANOPY_* and LIGHT_ANCHORS). Off: the sky's light everywhere.
-pub static CANOPY_LIGHT: Tunable = Tunable::new("CANOPY_LIGHT", 0.0, "1", Grade::T, "switch (docs/37 §3); off in the compiled-in calibration");
+pub static CANOPY_LIGHT: Tunable = Tunable::new("CANOPY_LIGHT", 1.0, "1", Grade::T, "switch (docs/37 §3, §8): on in the compiled-in calibration since O1 (panel docs/37 §8.9)");
+
+// ---------------------------------------------------------------- seeing through the air (docs/37 §8)
+
+/// Thermal (8-12 um) over visible extinction of wind-raised dust and sand (rb-senses `optics`).
+/// Laboratory heavy dust is neutral (ARL-MR-35 after Shirkey et al. 1987, B); on dry soils "dust
+/// generally has less effect on IR sensors than on visual sensors" (FM 3-50, 1990, A
+/// qualitative); docs/42 §1.1 gives 0.4-0.7 for dry-soil dust (D): the middle.
+pub static DUST_THERMAL_RATIO: Tunable = Tunable::new("DUST_THERMAL_RATIO", 0.5, "1", Grade::D, "docs/42 §1.1: 0.4-0.7 for dry-soil dust (FM 3-50 qualitative A; ARL-MR-35 neutral B); the middle");
+/// The run's visibility (Koschmieder, m; 0 = clear air, the calibrated case), what makes it
+/// (`optics::Obscurant` code: 0 haze, 1 fog, 2 dense fog, 3 rain, 4 snow, 5 dust, 6 smoke) and the
+/// sky-to-ground ratio (V&J 2004 Table 8.1: desert 1.4 clear, 7 overcast; forest 5 / 25; typical
+/// 3; B). Interim: a pack states them until the scenario's `[weather]` carries them (docs/37 §8.5).
+pub static WEATHER_VIS_M: Tunable = Tunable::new("WEATHER_VIS_M", 0.0, "m", Grade::T, "interim: the scenario's visibility; 0 = clear air (docs/37 §8.5)");
+pub static WEATHER_OBSCURANT: Tunable = Tunable::new("WEATHER_OBSCURANT", 0.0, "1", Grade::T, "interim: optics::Obscurant code (docs/37 §8.5)");
+pub static WEATHER_SGR: Tunable = Tunable::new("WEATHER_SGR", 3.0, "1", Grade::B, "sky-to-ground ratio; V&J 2004 Table 8.1 'typical' 3");
 
 /// Level at 1 m of a man walking at MOVE_WALK_MPS on clear, soft ground (footfalls, kit,
 /// clothing), dB SPL. Grade D: footfall noise of a walker is ~50-65 dB(A) at 1 m on floors and
@@ -887,8 +907,9 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &PIN_TASK_K, &PIN_COMRADES_K, &PIN_FATIGUE_K, &PIN_STRESS_K, &PIN_G_MIN, &PIN_G_MAX,
         &STRESS_ENEMY_CLOSE_RATE, &CONTACT_FEAR, &CONTACT_T_MAX, &BODY_SPACE, &BODY_W_M, &BODY_D_M, &SQUEEZE_M_S, &MELEE_REACH, &WOUND_WILL,
         &BODY_UNDERFOOT, &UNDERFOOT_R_M, &UNDERFOOT_PACE_K, &UNDERFOOT_TRIP_RATE, &CROWD_PRESS, &CROWD_PUSH_N, &CROWD_FALL_RATE,
-        &CO_CONTACT_HOLD, &CO_HOLD_M, &CO_HOLD_BEHIND_M, &CAV_SQUARE_ORDER, &CAV_ORDER_R_M, &CAV_ORDER_N,
+        &CO_CONTACT_HOLD, &CO_HOLD_M, &CO_HOLD_BEHIND_M, &CONTACT_SCREEN, &CAV_SQUARE_ORDER, &CAV_ORDER_R_M, &CAV_ORDER_N,
         &SUN_GLARE_EYE, &SUN_GLARE_BUTTONED, &SUN_GLARE_DEG, &SUN_FRONT_LIT,
         &HEAR_MOVE, &HEAR_FOE_VOICE, &CANOPY_LIGHT,
+        &DUST_THERMAL_RATIO, &WEATHER_VIS_M, &WEATHER_OBSCURANT, &WEATHER_SGR,
     ]
 }

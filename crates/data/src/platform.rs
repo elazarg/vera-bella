@@ -189,8 +189,9 @@ pub fn load(pack: &'static Pack, cat: &mut Catalogue) -> Result<()> {
             if let Some(v) = s.get("ports") {
                 for (j, e) in v.as_array().ok_or_else(|| Error(format!("{sc}.ports: [[az_deg, half_width_deg, magnification], ...]")))?.iter().enumerate() {
                     let pc = format!("{sc}.ports[{j}]");
-                    let a = e.as_array().filter(|a| a.len() == 3).ok_or_else(|| Error(format!("{pc}: [az_deg, half_width_deg, magnification]")))?;
-                    ports.push(ViewPort { az: read::num_of(&a[0], &pc)?.to_radians(), half_width: read::num_of(&a[1], &pc)?.to_radians(), mag: read::num_of(&a[2], &pc)? });
+                    let a = e.as_array().filter(|a| a.len() == 3 || a.len() == 4).ok_or_else(|| Error(format!("{pc}: [az_deg, half_width_deg, magnification] or [.., \"sight\"] (docs/37 §8.4)")))?;
+                    let sight = match a.get(3) { Some(x) => x.as_str().ok_or_else(|| Error(format!("{pc}: the fourth element is a sight's name (rb-senses optics::SENSORS)")))?, None => "" };
+                    ports.push(ViewPort { az: read::num_of(&a[0], &pc)?.to_radians(), half_width: read::num_of(&a[1], &pc)?.to_radians(), mag: read::num_of(&a[2], &pc)?, sight });
                 }
             }
             slots.push(SlotType { role, part: part(read::string(s, "part", &sc)?, &sc)?, seat: v3(read::get(s, "seat", &sc)?, &format!("{sc}.seat"))?, eye: v3(read::get(s, "eye", &sc)?, &format!("{sc}.eye"))?,

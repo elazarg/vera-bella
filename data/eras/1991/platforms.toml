@@ -2,7 +2,16 @@
 # Layout and frames as data/eras/1944/platforms.toml (docs/14 §1): hull x forward, y left, z up
 # from the ground; turret frame at the ring on the hull roof; plates one per face or split by
 # height `z`; components as spheres; seats with eyes and vision ports [az_deg, half_width_deg,
-# magnification]; mounts with their operator and loader seats.
+# magnification] or [.., "sight"] naming a row of rb-senses optics::SENSORS (docs/37 §8.3-8.4: a
+# thermal imager sees a running engine through dust at night; a port without a name is an optical
+# sight of its magnification); mounts with their operator and loader seats.
+# Sights (agent O1): the M1A1 gunner's primary sight's thermal channel (TIS, 3x/10x: the narrow
+# field as `tis-flir1-10x`, first-generation common-module FLIR, Howe 1993 B for the family's
+# calibration, C for the M1A1's) beside the day channel of the same port; the M3A2's ISU thermal
+# (4x/12x: `isu-flir1-12x`, army-technology C). The commander sees the gunner's thermal picture
+# (the GPS extension, C). Iraqi T-72M1 and BMP-1: optical by day; their active-IR night sights
+# (TPN-3-49 with the L-4, 1PN22M1 with the OU-3GA2) are rows `ir-tpn1-l2` / `ir-1pn22-ou3` not yet
+# given (the battle is by day).
 #
 # Sources (grades per entry; "as commonly published" = read in a secondary work or reference
 # that cites the primary source, not in the primary itself): pack.toml lists them ([Zaloga] the
@@ -183,8 +192,8 @@ components = [
   { name = "gunner_sight", kind = "optics", part = "turret", at = [0.9, -0.8, 0.9], radius_m = 0.15, p_kill = 0.5, external = true },
 ]
 slots = [
-  { role = "commander", part = "turret", seat = [-0.5, -0.8, -0.30], eye = [-0.5, -0.8, 0.90], hatch = true, eye_open_z = 3.2, exit_s = 6, ports = [[0, 180, 1.0], [0, 9.0, 3.0], [0, 3.3, 10.0]] },
-  { role = "gunner", part = "turret", seat = [0.3, -0.8, -0.40], eye = [0.5, -0.8, 0.60], exit_s = 10, ports = [[0, 9.0, 3.0], [0, 3.3, 10.0]] },
+  { role = "commander", part = "turret", seat = [-0.5, -0.8, -0.30], eye = [-0.5, -0.8, 0.90], hatch = true, eye_open_z = 3.2, exit_s = 6, ports = [[0, 180, 1.0], [0, 9.0, 3.0], [0, 3.3, 10.0], [0, 3.3, 10.0, "tis-flir1-10x"]] },
+  { role = "gunner", part = "turret", seat = [0.3, -0.8, -0.40], eye = [0.5, -0.8, 0.60], exit_s = 10, ports = [[0, 9.0, 3.0], [0, 3.3, 10.0], [0, 3.3, 10.0, "tis-flir1-10x"]] },
   { role = "loader", part = "turret", seat = [-0.3, 0.8, -0.40], eye = [-0.3, 0.8, 0.90], hatch = true, eye_open_z = 3.2, exit_s = 6, ports = [[0, 30, 1.0]] },
   { role = "driver", part = "hull", seat = [2.9, 0.0, 0.85], eye = [3.1, 0.0, 1.60], hatch = true, eye_open_z = 2.3, exit_s = 7, ports = [[0, 60, 1.0]] },
 ]
@@ -239,8 +248,8 @@ components = [
   { name = "gunner_sight", kind = "optics", part = "turret", at = [0.5, -0.5, 0.65], radius_m = 0.15, p_kill = 0.5, external = true },
 ]
 slots = [
-  { role = "commander", part = "turret", seat = [-0.2, -0.5, -0.3], eye = [-0.2, -0.5, 0.65], hatch = true, eye_open_z = 3.1, exit_s = 6, ports = [[0, 180, 1.0], [0, 9.0, 4.0], [0, 3.0, 12.0]] },
-  { role = "gunner", part = "turret", seat = [-0.2, 0.5, -0.4], eye = [0.0, 0.5, 0.5], exit_s = 8, ports = [[0, 9.0, 4.0], [0, 3.0, 12.0]] },
+  { role = "commander", part = "turret", seat = [-0.2, -0.5, -0.3], eye = [-0.2, -0.5, 0.65], hatch = true, eye_open_z = 3.1, exit_s = 6, ports = [[0, 180, 1.0], [0, 9.0, 4.0], [0, 3.0, 12.0], [0, 3.0, 12.0, "isu-flir1-12x"]] },
+  { role = "gunner", part = "turret", seat = [-0.2, 0.5, -0.4], eye = [0.0, 0.5, 0.5], exit_s = 8, ports = [[0, 9.0, 4.0], [0, 3.0, 12.0], [0, 3.0, 12.0, "isu-flir1-12x"]] },
   { role = "driver", part = "hull", seat = [2.0, 0.8, 0.9], eye = [2.2, 0.8, 1.85], hatch = true, eye_open_z = 2.5, exit_s = 6, ports = [[0, 45, 1.0]] },
 ]
 mounts = [

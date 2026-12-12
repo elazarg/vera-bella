@@ -15,6 +15,7 @@ mod thrown;
 mod formations;
 mod canopy;
 mod sound;
+pub mod optics;
 
 #[cfg(test)]
 mod fixtures;
@@ -788,6 +789,7 @@ impl HumanSenses {
             opaque_depth: self.opaque_depth, smoke_born: self.smoke_born, calls: self.calls,
             light,
             sun: sun_now(w),
+            atm: optics::Atmosphere::current(),
             // No cue on a man is read beyond this range (posture, rush: 400 m; an MG firing: 350 m).
             cue_max: k::CUE_POSTURE_M.v().max(k::CUE_RUSH_M.v()).max(k::CUE_FIRE_MG_M.v()) * light,
             max_r, max2: max_r.powi(2),
@@ -826,6 +828,8 @@ struct Look<'a> {
     light: f64,
     /// The sun's direction this step (`sun_now`), for glare; None without a sun.
     sun: Option<V3>,
+    /// The air this step (docs/37 §8): clear (the calibrated case) or an obscurant by channel.
+    atm: optics::Atmosphere,
     cue_max: f64,
     max_r: f64,
     max2: f64,
@@ -940,6 +944,15 @@ impl Look<'_> {
                     None => { if let Some(i) = ix { row.trk[i] = None; } continue }
                 },
             };
+            // Through the air (docs/37 §8): in an obscurant the sight's resolving power at this
+            // range replaces its magnification (R_eff = R / gain); below its threshold nothing
+            // is found. Clear air: untouched (the calibrated case).
+            let pmag = if self.atm.active() {
+                match optics::view(&optics::optical("port", pmag, ""), &self.atm, 1.0, r, 0.0) {
+                    Some(v) => v.gain,
+                    None => { if let Some(i) = ix { row.trk[i] = None; } continue }
+                }
+            } else { pmag };
             // Upper bound of the hazard (transmittance 1): if the draw fails even that,
             // no sight line is needed. Exact, since transmittance <= 1.
             let lam_max = if tracked { 0.0 } else {
@@ -1184,11 +1197,14 @@ impl Look<'_> {
     #[allow(clippy::too_many_arguments)]
     fn friend_look(&self, o: usize, tgt: &Tgt, att: f64, row: &mut rows::Row, t: usize, r: f64, eye: V3, qk_o: [(i32, i32); 3], po: u8, toward: V2, key_f: u64, los: &mut u64, element_eye: bool) -> (u8, PersonCues) {
         let (w, light) = (self.w, self.light);
-        let heard = match self.snd { Some(s) => s.heard(o, t, r).is_some(), None => r <= k::FRIEND_HEAR_M.v() };
+        // With the physics (docs/37 §1, §8.1): his footfalls heard, or his shots (a report is
+        // located by ear at any range the friend pass reaches).
+        let heard = match self.snd { Some(s) => tgt.firing || s.heard(o, t, r).is_some(), None => r <= k::FRIEND_HEAR_M.v() };
         let unseen = |row: &mut rows::Row| { let i = row.slot(t); row.fdwell[i] = f64::NAN; (heard as u8, PersonCues::default()) };
         // (within arm's reach he is felt and seen whatever the trace says)
         if r > FRIEND_TOUCH_M {
             if lit_ranges(r, tgt.light).2 == 0.0 { return unseen(row) }
+            if self.atm.active() && optics::view(optics::eye(), &self.atm, 1.0, r, 0.0).is_none() { return unseen(row) }
             let qlev: u8 = if r < 200.0 { 0 } else { 1 };
             let key = SightKey { o: qk_o[qlev as usize], t: tgt.qk[qlev as usize], po, pt: tgt.pc, q: qlev };
             let calls = self.calls;

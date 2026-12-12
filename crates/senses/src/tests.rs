@@ -790,9 +790,9 @@ fn smoke_blocks_friend_cues_and_what_they_tell() {
     w.smoke.push(cloud(V2::new(115.0, 500.0), 8.0));
     advance(&mut w);
     s.perceive(&w, &[], STEP, &mut out);
-    // 30 m off, beyond earshot (FRIEND_HEAR_M) and screened: no percept of him at all (his
-    // friend mark keeps where he was last seen).
-    assert!(friend_cues(&out, 0, 1).is_none(), "screened beyond earshot: not perceived");
+    // 30 m off and screened: a man rushing is heard (`HEAR_MOVE`, docs/37 §1), so perceived, but
+    // no cues of what he does.
+    assert!(friend_cues(&out, 0, 1).map_or(true, |c| c.motion.is_none()), "screened: no cues");
     // Situation: a screened rush tells the rear man nothing.
     let mut s2 = HumanSenses::new();
     for _ in 0..10 { step_world(&mut w); w.smoke[0].pos = (w.persons[0].pos + w.persons[1].pos) * 0.5; s2.perceive(&w, &[], STEP, &mut out); s2.integrate(&mut w, &out, &[], STEP); }
@@ -1264,12 +1264,16 @@ fn tunable_names_are_unique() {
     }
 }
 
-/// docs/23 §1 (the senses leak, docs/09 §5): a comrade behind a bank or wall beyond earshot is
-/// not perceived (no position, no fall); within FRIEND_HEAR_M he is heard (presence and fall,
-/// no cues); in sight he is seen.
+/// docs/23 §1 (the senses leak, docs/09 §5): a comrade behind a bank or wall out of earshot is
+/// not perceived (no position, no fall); one heard (his footfalls, `HEAR_MOVE`, docs/37 §1, §8)
+/// is perceived without cues; in sight he is seen. A still man behind the wall makes no sound and
+/// his fall is not heard (a fall is not a sound source yet, docs/37 §8.1).
 #[test]
 fn comrades_are_perceived_by_sight_or_hearing_only() {
     let mut w = blue_squad(&[(100.0, 500.0), (140.0, 500.0), (112.0, 500.0)], 0);
+    // The near man walks along the wall: his footfalls are heard at 12 m.
+    w.persons[2].vel = V2::new(0.0, 1.4);
+    w.persons[2].pace = Pace::Walk;
     w.terrain.walls.push(Wall { a: V2::new(106.0, 400.0), b: V2::new(106.0, 600.0), height_m: 3.0, thickness_m: 0.5, material: Material::Brick });
     let mut s = HumanSenses::new();
     let mut out = Vec::new();
@@ -1279,9 +1283,12 @@ fn comrades_are_perceived_by_sight_or_hearing_only() {
     assert_eq!(c, PersonCues::default(), "heard only: no cues");
     // He falls behind the wall: the far one's fall is not known, the near one's is.
     w.persons[1].body.dead = true; w.persons[2].body.dead = true;
+    w.persons[2].vel = V2::new(0.0, 0.0);
     for _ in 0..4 { s.perceive(&w, &[], STEP, &mut out); advance(&mut w); }
     assert!(!out[0].iter().any(|p| matches!(p, Percept::SawFriend { who: PersonId(1), .. })));
-    assert!(out[0].iter().any(|p| matches!(p, Percept::SawFriend { who: PersonId(2), down: true, .. })));
+    // The flat law (`HEAR_MOVE` off: FRIEND_HEAR_M) hears his fall; the physics does not.
+    let fall = out[0].iter().any(|p| matches!(p, Percept::SawFriend { who: PersonId(2), down: true, .. }));
+    assert_eq!(fall, crate::params::HEAR_MOVE.v() == 0.0, "a fall behind the wall");
     // Wall gone: the far man is seen.
     w.persons[1].body.dead = false;
     w.terrain.walls.clear();

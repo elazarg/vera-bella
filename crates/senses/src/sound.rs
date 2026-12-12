@@ -28,6 +28,8 @@ pub(crate) struct MoveSounds {
     pub mask: Vec<f64>,
     own: Vec<f64>,
     cells: Vec<(i64, u32)>,
+    /// Running vehicles this step: (position, level at 1 m, dB).
+    veh: Vec<(V2, f64)>,
     imp: Vec<f64>,
     imp_call: u64,
 }
@@ -73,6 +75,34 @@ pub(crate) fn foliage_db(df: f64) -> f64 {
 pub(crate) fn level_at(l1: f64, r: f64, f: f64) -> f64 {
     let r = r.max(1.0);
     l1 - 20.0 * r.log10() - k::ATM_DB_PER_M.v() * r - foliage_db(r * f)
+}
+
+/// Engines and tracks of the running vehicles at `p`, dB (power sum; NEG_INFINITY none). A
+/// vehicle's engine runs while someone able is aboard and it is not knocked out or destroyed
+/// (as rb-sim's fuel law); its level is its type's `idle_db` or, moving, `moving_db` at 1 m. A
+/// man aboard is at about 1 m from it: inside a tank the crew hear 93 dB(A) at idle and
+/// 108-117 moving (Abrams; Bradley 101-115; M113 106-118: US Army Hearing Program, Fort
+/// Campbell, "Common noise levels", B), which the 1-m levels of the platform data (95 / 112)
+/// match. A man beside a running tank is deafened to footfalls the same way (docs/37 §8.1).
+pub(crate) fn vehicles_at(veh: &[(V2, f64)], p: V2) -> f64 {
+    let mut m = f64::NEG_INFINITY;
+    for &(q, l1) in veh {
+        let l = level_at(l1, q.dist(p), 0.0);
+        if l > 0.0 { m = psum(m, l); }
+    }
+    m
+}
+
+/// The running vehicles of the world now: (position, dB at 1 m).
+pub(crate) fn running_vehicles(w: &World, out: &mut Vec<(V2, f64)>) {
+    out.clear();
+    for pl in &w.platforms {
+        if pl.destroyed || pl.knocked_out || pl.target { continue }
+        if !pl.crew.iter().flatten().any(|&c| { let p = w.person(c); p.can_act() && w.aboard_of(c).is_some() }) { continue }
+        let m = &w.catalogue.platform(pl.ty).mobility;
+        let l = if pl.speed.abs() > 0.3 { m.moving_db.v() } else { m.idle_db.v() };
+        if l > 0.0 { out.push((pl.pos, l)); }
+    }
 }
 
 /// Masker at a listener, dB: ambient, rain, the din between reports (`imp`, the impulsive 1-s
@@ -131,8 +161,10 @@ impl MoveSounds {
         }
         self.need.clear(); self.reach2.clear(); self.mask.clear();
         let hmax = k::HEAR_MAX_M.v();
+        running_vehicles(w, &mut self.veh);
         for (i, p) in w.persons.iter().enumerate() {
-            let m = masker_db(w.noise.ambient_db, w.weather.rain_mm_h, self.imp[i], self.own[i]);
+            let mut m = masker_db(w.noise.ambient_db, w.weather.rain_mm_h, self.imp[i], self.own[i]);
+            if !self.veh.is_empty() { m = psum(m, vehicles_at(&self.veh, p.pos)); }
             let thr = if self.own[i] > f64::NEG_INFINITY { k::HEAR_SNR_MOVING_DB.v() } else { k::HEAR_SNR_STILL_DB.v() };
             let floor = k::HEAR_ABS_DB.v() + rise(i);
             let m = m.max(floor);

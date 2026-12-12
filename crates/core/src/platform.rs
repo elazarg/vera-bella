@@ -103,7 +103,10 @@ impl SlotRole {
 /// What a man in a slot sees through, buttoned up: a vision port, periscope or sight, centred
 /// on `az` (rad, relative to the part's x axis), `half_width` rad either side, magnifying `mag`.
 #[derive(Clone, Copy, Debug)]
-pub struct ViewPort { pub az: f64, pub half_width: f64, pub mag: f64 }
+pub struct ViewPort { pub az: f64, pub half_width: f64, pub mag: f64,
+    /// Its sight: a row of rb-senses `optics::SENSORS` by name (a thermal imager, an active-IR or
+    /// intensifier sight); "" = an optical sight or vision block of `mag` (docs/37 §8.4).
+    pub sight: &'static str }
 
 /// A seat. `seat`: centre of the man's torso, frame of `part`; `eye`: his eye buttoned up;
 /// `eye_open_z`: height of his eye above the ground with his hatch open, head out (a commander
@@ -677,6 +680,17 @@ pub fn view_ports(w: &crate::world::World, p: &crate::person::Person) -> Option<
     let sl = &ty.slots[a.slot as usize];
     let base = if sl.part == Part::Turret { pl.turret_bearing() } else { pl.heading };
     Some(sl.ports.iter().map(|v| (base + v.az, v.half_width, v.mag)).collect())
+}
+
+/// The sights of a man aboard, buttoned up: (world bearing, half width, magnification, sight
+/// name; "" optical) per port, as `view_ports`; None when he is not aboard or has his head out.
+pub fn view_sights(w: &crate::world::World, p: &crate::person::Person) -> Option<Vec<(f64, f64, f64, &'static str)>> {
+    let a = w.aboard_of(p.id)?;
+    if w.head_out(p, a) { return None }
+    let pl = w.platform(a.platform);
+    let sl = &w.catalogue.platform(pl.ty).slots[a.slot as usize];
+    let base = if sl.part == Part::Turret { pl.turret_bearing() } else { pl.heading };
+    Some(sl.ports.iter().map(|v| (base + v.az, v.half_width, v.mag, v.sight)).collect())
 }
 
 /// The best magnification of the ports that hold `bearing` (None: outside every port).
