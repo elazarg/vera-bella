@@ -10,7 +10,16 @@ measured before and after on every battle with `panel diff`.
   tools/panel show FILE.json [--all]       print the matrix of a saved panel (--all: every band)
   tools/panel diff A.json B.json [--all]   what moved from A to B (values, band status, rates;
                                            a band whose range was edited is marked BAND)
-  tools/panel rescore FILE.json [--out N]  a saved panel's values against the band ranges (and roles) as they stand now
+  tools/panel rescore FILE.json [--out N] [--rev REV] [--drop-gone]
+                                           a saved panel's values against the band ranges (and roles) as they stand now
+                                           (--rev: as they stood at REV; --drop-gone: leave out bands no file has now)
+  tools/panel heldout [SOURCE] [--runs N] [--seed0 S] [--packs P,..] [--plan] [--force] [--max-job-min M] [--out FILE]
+                                           the held-out score of every pack (docs/38 §14.4): every scenario that
+                                           carries a band with role = "held_out", wip ones included (RB_WIP=1), packs
+                                           not built in run from their directory at the revision (--pack); the score
+                                           by pack and by points_at; stored as docs/panel/heldout-REV.json.
+                                           --plan prints the scenarios and the CPU estimate (N runs and 2 runs) and
+                                           runs nothing.
 
 Roles (docs/38 §12): "bands met" is also split by each band's `role` in validation.toml:
 held-out (set blind from a source; nothing tuned against it), fitted (a parameter was chosen with
@@ -126,8 +135,9 @@ def rbq_run_q(opts, args):
     return r.stdout
 
 
-def rbq_submit(opts, args, cpus, name):
-    r = subprocess.run([RBQ, "submit"] + source_args(opts) + ["--cpus", str(cpus), "--name", name, "--"] + args, capture_output=True, text=True)
+def rbq_submit(opts, args, cpus, name, env=None):
+    r = subprocess.run([RBQ, "submit"] + source_args(opts) + ["--cpus", str(cpus), "--name", name, "--"] + args, capture_output=True, text=True,
+                       env=dict(os.environ, **env) if env else None)
     if r.returncode != 0:
         die(f"rbq submit {' '.join(args)} failed:\n{r.stderr[-2000:]}")
     return int(r.stdout.strip().split()[-1])
@@ -159,8 +169,6 @@ def history():
         a = j.get("args") or []
         if j.get("kind") != "rb" or j.get("state") != "done" or j.get("cached") or not a or not j.get("wall"):
             continue
-        if "--pack" in a or "--limit" in a:
-            continue
         def val(flag, default=None):
             return a[a.index(flag) + 1] if flag in a and a.index(flag) + 1 < len(a) else default
         if a[0] == "validate":
@@ -182,17 +190,45 @@ def history():
             cpu = j.get("cpu_s") or 0.0
         if cpu < 0.5:
             continue
-        h.setdefault(sc, []).append((j.get("id", 0), rank, cpu / runs))
+        lim = val("--limit")
+        h.setdefault(sc, []).append((j.get("id", 0), rank if lim is None else 3, cpu / runs, float(lim) if lim else None))
     return h
 
 
-def per_run_cpu(h, name):
-    xs = h.get(name)
+def per_run_cpu(h, name, limit_s=None):
+    """Median CPU s a run of `name` from its latest jobs of the best kind (validate, batch/run,
+    replay); jobs run with --limit L only when there is nothing else, scaled to the scenario's own
+    run length `limit_s` (L / limit_s: an upper bound, runs may end before their limit)."""
+    xs = [x for x in h.get(name) or [] if x[1] < 3 or limit_s]
     if not xs:
         return None, "none"
     best = min(x[1] for x in xs)
     xs = sorted([x for x in xs if x[1] == best], key=lambda x: -x[0])[:5]
+    if best == 3:
+        return statistics.median(x[2] * limit_s / x[3] for x in xs), f"--limit jobs x{len(xs)} scaled to {limit_s:.0f} s"
     return statistics.median(x[2] for x in xs), ("validate", "batch/run", "replay")[best] + f" x{len(xs)}"
+
+
+def run_limits(files, rev):
+    """{scenario: run length, s} at `rev`: a pack's [[run_limit]], else the scenario file's limit_s."""
+    import tomllib
+    out = {}
+    for path, d in files:
+        for r in d.get("run_limit") or []:
+            if isinstance(r, dict) and "scenario" in r and "limit_s" in r:
+                out[r["scenario"]] = float(r["limit_s"])
+    ls = subprocess.run(["git", "-C", REPO, "ls-tree", "-r", "--name-only", rev, "data/eras"], capture_output=True, text=True).stdout.split()
+    for f in ls:
+        if "/scenarios/" not in f or not f.endswith(".toml"):
+            continue
+        name = os.path.basename(f)[:-5]
+        if name in out:
+            continue
+        txt = subprocess.run(["git", "-C", REPO, "show", f"{rev}:{f}"], capture_output=True, text=True).stdout
+        m = re.search(r"^limit_s\s*=\s*([0-9.]+)", txt, re.M)
+        if m:
+            out[name] = float(m.group(1))
+    return out
 
 
 # ---------------------------------------------------------------- run
@@ -335,7 +371,7 @@ def cmd_run(argv):
     pending = (o["out"] or os.path.join(os.path.expanduser("~/.cache/rb-agents"), f"panel-{int(t0)}.json")) + ".pending"
     os.makedirs(os.path.dirname(os.path.abspath(pending)), exist_ok=True)
     with open(pending, "w") as f:
-        json.dump({"opts": o, "jobs": jobs, "skipped": skipped, "t0": t0}, f, indent=1)
+        json.dump({"opts": o, "jobs": jobs, "skipped": skipped, "t0": t0, **({"heldout": o["heldout"]} if o.get("heldout") else {})}, f, indent=1)
     print(f"panel: submitted jobs {' '.join(str(j['job']) for j in jobs)}; waiting (if this is interrupted, the jobs keep "
           f"running: tools/panel collect {pending})", flush=True)
     return collect(pending)
@@ -367,6 +403,9 @@ def collect(pending):
             res["scenarios"].append({"pack": j["pack"], "scenario": name, "runs": parsed["runs"] or j["runs"], "summary": blk["summary"], "bands": blk["bands"], **meta})
     res["wall_s"] = last - t0
     show(res)
+    if st.get("heldout"):
+        res["heldout"] = st["heldout"]
+        heldout_score(res)
     out = o["out"] or pending[: -len(".pending")]
     with open(out, "w") as f:
         json.dump(res, f, indent=1)
@@ -544,50 +583,229 @@ def cmd_diff(argv):
     held_out_missed([(s["scenario"], s["bands"]) for s in B["scenarios"]] + [(None, bs) for bs in (B.get("pack_wide") or {}).values()])
 
 
-def cmd_rescore(argv):
-    """Stored values against the ranges in the packs' validation.toml as they stand now."""
+def band_files(rev=None):
+    """[(path, parsed TOML)] of every pack file with bands (validation.toml, cavalry.toml, ...):
+    the working tree's, or those of commit `rev`."""
     import tomllib
+    out = []
+    if rev is None:
+        for f in sorted(glob.glob(os.path.join(REPO, "data/eras/*/*.toml"))):
+            out.append((os.path.relpath(f, REPO), tomllib.load(open(f, "rb"))))
+        return out
+    names = subprocess.run(["git", "-C", REPO, "ls-tree", "--name-only", f"{rev}:data/eras/"], capture_output=True, text=True)
+    if names.returncode:
+        die(f"no commit {rev} with data/eras")
+    for d in sorted(names.stdout.split()):
+        ls = subprocess.run(["git", "-C", REPO, "ls-tree", "--name-only", f"{rev}:data/eras/{d}"], capture_output=True, text=True).stdout.split()
+        for f in sorted(x for x in ls if x.endswith(".toml")):
+            txt = subprocess.run(["git", "-C", REPO, "show", f"{rev}:data/eras/{d}/{f}"], capture_output=True, text=True).stdout
+            try:
+                out.append((f"data/eras/{d}/{f}", tomllib.loads(txt)))
+            except tomllib.TOMLDecodeError as e:
+                print(f"panel: {rev[:12]}:data/eras/{d}/{f} does not parse ({e}): left out", file=sys.stderr)
+    return out
+
+
+def bands_of(files):
+    """[(pack id, band dict)] of parsed pack files (bands with a label and a range)."""
+    return [(path.split("/")[2], b) for path, d in files for b in (d.get("band") or []) if isinstance(b, dict) and "label" in b and "lo" in b]
+
+
+def cmd_rescore(argv):
+    """Stored values against the ranges in the packs' validation.toml as they stand now (or at --rev)."""
     files = [a for a in argv if not a.startswith("--")]
     out = argv[argv.index("--out") + 1] if "--out" in argv else None
-    if out in files:
-        files.remove(out)
+    rev = argv[argv.index("--rev") + 1] if "--rev" in argv else None
+    drop = "--drop-gone" in argv
+    for x in (out, rev):
+        if x in files:
+            files.remove(x)
     if len(files) != 1:
-        die("panel rescore FILE.json [--out NEW.json]")
+        die("panel rescore FILE.json [--out NEW.json] [--rev REV] [--drop-gone]")
     P = json.load(open(files[0]))
     now, roles = {}, {}
-    for f in sorted(glob.glob(os.path.join(REPO, "data/eras/*/*.toml"))):  # validation.toml and e.g. cavalry.toml
-        for b in tomllib.load(open(f, "rb")).get("band", []):
-            if not isinstance(b, dict) or "label" not in b or "lo" not in b:
-                continue
-            now[(b.get("scenario"), b["label"])] = (float(b["lo"]), float(b["hi"]))
-            roles[(b.get("scenario"), b["label"])] = b.get("role")
-    changed = 0
+    for _, b in bands_of(band_files(rev)):
+        now[(b.get("scenario"), b["label"])] = (float(b["lo"]), float(b["hi"]))
+        roles[(b.get("scenario"), b["label"])] = b.get("role")
+    changed = gone = 0
     groups = [(s["scenario"], s["bands"]) for s in P["scenarios"]] + [(None, bs) for bs in (P.get("pack_wide") or {}).values()]
     for name, bs in groups:
+        keep = []
         for b in bs:
             r = now.get((name, b["label"]))  # labels repeat across scenarios
             if r is not None:
                 b["role"] = roles.get((name, b["label"]))
-            name = name or "(pack-wide)"
+            nm = name or "(pack-wide)"
             if r is None:
-                print(f"  {name:<26} {b['label'][:60]:<60} no band of this label now: kept")
+                print(f"  {nm:<26} {b['label'][:60]:<60} no band of this label now: {'left out' if drop else 'kept'}")
+                gone += 1
+                if not drop:
+                    keep.append(b)
                 continue
+            keep.append(b)
+            name_ = nm
             if r == (b["lo"], b["hi"]):
                 continue
             ok = b["value"] is not None and r[0] <= b["value"] <= r[1]
             st = "" if ok == b["ok"] else (" MISS -> ok" if ok else " ok -> MISS")
-            print(f"  {name:<26} {short(b['label'], name)[:56]:<56} {fmt(b['value'], 8)}  [{b['lo']:g}, {b['hi']:g}] -> [{r[0]:g}, {r[1]:g}]{st}")
+            print(f"  {name_:<26} {short(b['label'], name_)[:56]:<56} {fmt(b['value'], 8)}  [{b['lo']:g}, {b['hi']:g}] -> [{r[0]:g}, {r[1]:g}]{st}")
             b["lo"], b["hi"], b["ok"] = r[0], r[1], ok
             changed += 1
+        bs[:] = keep
     tot = sum(len(bs) for _, bs in groups)
     okn = sum(b["ok"] for _, bs in groups for b in bs)
-    print(f"  {changed} band ranges differ; under the present ranges: {okn} of {tot} bands met   ({split([b for _, bs in groups for b in bs])}; roles as the files state them now)")
+    at = f"at {rev}" if rev else "now"
+    print(f"  {changed} band ranges differ, {gone} bands gone{' (left out)' if drop else ''}; under the ranges {at}: {okn} of {tot} bands met   ({split([b for _, bs in groups for b in bs])}; roles as the files state them {at})")
     held_out_missed(groups)
     if out:
-        P["rescored"] = "values of this file against the band ranges of the working tree at rescoring"
+        P["rescored"] = f"values of this file against the band ranges of {('commit ' + rev) if rev else 'the working tree at rescoring'}" + (", bands gone left out" if drop else "")
         json.dump(P, open(out, "w"), indent=1)
         print(f"  written {out}")
     return 0
+
+
+# ---------------------------------------------------------------- heldout: the held-out score of every pack
+
+def heldout_scenarios(o):
+    """{pack id: {scenario: n held-out bands}} at the panel's source, the built-in packs, and the
+    scenarios' run lengths."""
+    rev = "HEAD" if o.get("with") else o["rev"]
+    files = band_files(rev)
+    if o.get("with"):  # the working tree's copy of a --with pack file
+        import tomllib
+        files = [(p, tomllib.load(open(os.path.join(REPO, p), "rb")) if p in o["with"] else d) for p, d in files]
+    out = {}
+    for pack, b in bands_of(files):
+        if b.get("role") == "held_out":
+            sc = b.get("scenario") or "(pack-wide)"
+            out.setdefault(pack, {}).setdefault(sc, 0)
+            out[pack][sc] += 1
+    return out, builtin_packs(o), run_limits(files, rev)
+
+
+def export_packs(o):
+    """data/eras at the panel's source, in a directory of its own (a pack not built in runs from
+    there with --pack, its base packs beside it, as rb-data reads them): the revision's files,
+    never the working tree's (other agents' edits), but the --with files."""
+    rev = "HEAD" if o.get("with") else o["rev"]
+    sha = subprocess.run(["git", "-C", REPO, "rev-parse", rev], capture_output=True, text=True).stdout.strip()
+    tag = sha[:12] + ("+with" if o.get("with") else "")
+    root = os.path.join(os.path.expanduser("~/.cache/rb-agents/panel-heldout"), tag)
+    if o.get("with") or not os.path.isdir(os.path.join(root, "data/eras")):
+        import shutil, tarfile, io
+        shutil.rmtree(root, ignore_errors=True)
+        os.makedirs(root)
+        tar = subprocess.run(["git", "-C", REPO, "archive", sha, "data/eras"], capture_output=True).stdout
+        tarfile.open(fileobj=io.BytesIO(tar)).extractall(root)
+        for f in o.get("with") or []:
+            if f.startswith("data/eras/"):
+                os.makedirs(os.path.dirname(os.path.join(root, f)), exist_ok=True)
+                shutil.copy(os.path.join(REPO, f), os.path.join(root, f))
+    return os.path.join(root, "data/eras")
+
+
+def heldout_plan(o):
+    sc, builtin, limits = heldout_scenarios(o)
+    packs = o["packs"] or [p for p in builtin if p in sc] + sorted(p for p in sc if p not in builtin)
+    h = history()
+    jobs, skipped, notes = [], [], []
+    limit_s = o["max_job_min"] * 60
+    for p in packs:
+        for name, n in sorted((sc.get(p) or {}).items()):
+            if name == "(pack-wide)":
+                notes.append(f"  {p}: {n} pack-wide held-out band(s): only a full validate of the pack reads them (not run here)")
+                continue
+            c, frm = per_run_cpu(h, name, limits.get(name))
+            j = {"pack": p, "scenario": name, "held_out": n, "builtin": p in builtin, "per_run": c if c is not None else DEFAULT_RUN_S,
+                 "est_from": frm if c is not None else f"unknown, {DEFAULT_RUN_S:.0f} s assumed", "runs": o["runs"], "note": ""}
+            # (no fewer runs for a long scenario, as `run` gives it: a score is over the same seeds;
+            # a job whose wall would pass the cap is left out unless --force)
+            if math.ceil(j["runs"] / min(j["runs"], 4)) * j["per_run"] > limit_s and not o["force"]:
+                j["note"] = f"SKIPPED: ~{math.ceil(j['runs'] / min(j['runs'], 4)) * j['per_run'] / 60:.0f} min wall, over the {o['max_job_min']:.0f}-min job cap (--force runs it)"
+                skipped.append(j)
+                continue
+            jobs.append(j)
+    for j in jobs + skipped:
+        j["cpus"] = min(j["runs"], 4)
+        j["est_cpu_s"] = j["per_run"] * j["runs"]
+        j["est_wall_s"] = math.ceil(j["runs"] / j["cpus"]) * j["per_run"]
+    return packs, jobs, skipped, notes
+
+
+def heldout_print_plan(o, packs, jobs, skipped, notes):
+    src = f"--with {' '.join(o['with'])}" if o["with"] else f"--rev {o['rev'][:12]}"
+    allj = jobs + skipped
+    print(f"heldout plan: {len(jobs)} scenarios ({len(skipped)} skipped), {src}, runs {o['runs']}, seed0 {o['seed0']}, RB_WIP=1")
+    print(f"  {'pack':<10} {'scenario':<30} {'held-out':>8}  {'s/run':>6}  {'CPU-min':>7} {'at 2':>6}  from")
+    for p in packs:
+        for j in [x for x in allj if x["pack"] == p]:
+            print(f"  {p:<10} {j['scenario']:<30} {j['held_out']:>8}  {j['per_run']:6.0f}  {j['per_run'] * j['runs'] / 60:7.1f} {j['per_run'] * 2 / 60:6.1f}  "
+                  f"{j['est_from']}{'' if j['builtin'] else ' [--pack]'} {j['note']}")
+    print(f"  {'pack':<10} {'scenarios':>9} {'held-out':>8}  {'CPU-min, ' + str(o['runs']) + ' runs':>16} {'2 runs':>7}")
+    for p in packs:
+        js = [x for x in allj if x["pack"] == p]
+        run = sum(x["per_run"] * x["runs"] for x in js if x in jobs)
+        print(f"  {p:<10} {len(js):>9} {sum(x['held_out'] for x in js):>8}  {run / 60:16.1f} {sum(x['per_run'] * 2 for x in js) / 60:7.1f}"
+              + (f"   (+{sum(x['per_run'] * o['runs'] for x in js if x in skipped) / 60:.0f} skipped)" if any(x in skipped for x in js) else ""))
+    cpu = lambda js, n: sum(j["per_run"] * n for j in js) / 60
+    print(f"  planned: ~{cpu(jobs, o['runs']):.0f} CPU-min at {o['runs']} runs (~{cpu(jobs, 2):.0f} at 2), {sum(j['held_out'] for j in jobs)} held-out bands; "
+          f"longest job ~{max([j['est_wall_s'] for j in jobs] or [0]) / 60:.1f} min wall")
+    if skipped:
+        print(f"  with the skipped (--force): ~{cpu(allj, o['runs']):.0f} CPU-min at {o['runs']} runs (~{cpu(allj, 2):.0f} at 2), "
+              f"{sum(j['held_out'] for j in allj)} held-out bands; longest job ~{max(j['est_wall_s'] for j in allj) / 60:.0f} min wall")
+    print("  (costs: the median CPU s a run of the scenario's latest queue jobs; '--limit jobs' scaled to the run length are upper bounds)")
+    for n in notes:
+        print(n)
+
+
+def cmd_heldout(argv):
+    packs = None
+    if "--packs" in argv:
+        i = argv.index("--packs")
+        packs = [x for x in argv[i + 1].split(",") if x]
+        del argv[i:i + 2]
+    plan_only = "--plan" in argv
+    argv = [a for a in argv if a != "--plan"]
+    o = parse_opts(argv)
+    o["packs"] = packs
+    packs, jobs, skipped, notes = heldout_plan(o)
+    heldout_print_plan(o, packs, jobs, skipped, notes)
+    if plan_only or o["dry"]:
+        return 0
+    t0 = time.time()
+    eras = None
+    for j in sorted(jobs, key=lambda j: -j["est_wall_s"]):
+        if j["builtin"]:
+            sel = ["--era", j["pack"]]
+        else:
+            eras = eras or export_packs(o)
+            sel = ["--pack", os.path.join(eras, j["pack"])]
+        j["args"] = ["validate"] + sel + ["--only", j["scenario"], "--runs", str(j["runs"]), "--seed0", str(o["seed0"])]
+        j["job"] = rbq_submit(o, j["args"], j["cpus"], f"heldout {j['pack']} {j['scenario']}", env={"RB_WIP": "1"})
+    rev = (o["rev"] if not o["with"] else subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())[:7]
+    o["out"] = o["out"] or os.path.join(REPO, "docs/panel", f"heldout-{rev}{'-with' if o['with'] else ''}.json")
+    o["heldout"] = {"packs": packs, "plan_cpu_s": sum(j["est_cpu_s"] for j in jobs)}
+    pending = os.path.join(os.path.expanduser("~/.cache/rb-agents"), f"heldout-{int(t0)}.json.pending")
+    with open(pending, "w") as f:
+        json.dump({"opts": o, "jobs": jobs, "skipped": skipped, "t0": t0, "heldout": o["heldout"]}, f, indent=1)
+    print(f"panel heldout: submitted jobs {' '.join(str(j['job']) for j in jobs)}; waiting (if this is interrupted, the jobs keep "
+          f"running: tools/panel collect {pending})", flush=True)
+    return collect(pending)
+
+
+def heldout_score(res):
+    """The held-out score by pack, then the held-out misses by points_at (the same runs' fitted
+    and unstated bands beside it)."""
+    print("\nheld-out score by pack (bands met of bands run; the same runs' other bands beside):")
+    packs = res.get("heldout", {}).get("packs") or sorted({s["pack"] for s in res["scenarios"]})
+    th = tm = 0
+    for p in packs:
+        bs = [b for s in res["scenarios"] if s["pack"] == p for b in s["bands"]]
+        h = [b for b in bs if b.get("role") == "held_out"]
+        sk = [x for x in res.get("skipped") or [] if x["pack"] == p]
+        th, tm = th + len(h), tm + sum(b["ok"] for b in h)
+        print(f"  {p:<10} held-out {sum(b['ok'] for b in h):>2} of {len(h):<3}  ({split(bs)})" + (f"   {len(sk)} scenario(s) skipped" if sk else ""))
+    print(f"  all        held-out {tm} of {th}")
 
 
 def noise_flag(va, vb, n):
@@ -607,6 +825,8 @@ def main():
         return cmd_diff(argv[1:])
     if argv and argv[0] == "rescore":
         return cmd_rescore(argv[1:])
+    if argv and argv[0] == "heldout":
+        return cmd_heldout(argv[1:])
     if argv and argv[0] == "collect":
         return collect(argv[1]) if len(argv) > 1 else die("panel collect FILE.pending")
     if argv and argv[0] == "show":

@@ -1113,3 +1113,323 @@ right after the model gave 0.71: a band moved to the model); Singling crew hit p
 0-10 (B2); the -real copies' bands (Lanzerath, Brécourt) were fitted on their originals, so their
 "unstated" is generous and a "held-out" there would be only in the sense that the copy was frozen
 before its first run.
+
+## 14. Ranges back to their sources, roles, and the held-out score of every pack (agent T3, 2026-12-11)
+
+The user's direction: general rules and calibrations with minimal per-encounter overfit, measured
+by the held-out score. That score is honest only if (i) a band's range is what the sources say, not
+what the model gives; (ii) a band called held out reads no number fitted on its own battle; (iii) it
+can be run for every pack at a known cost. This section does (i) for every band of the built-in
+packs, (ii) for the bands T2 left without a role (D3's report of numbers fitted on their own battle
+has not landed: §14.9), and (iii) as one command.
+
+### 14.1 Ranges that followed the model: the sweep
+
+Method: every revision of every band file of the built-in packs (`git log --follow -p` of 1944,
+1916, napoleonic and cavalry.toml, 1973, 1863, 1991, classical, 1943-pacific), each band followed by
+scenario and label from its first commit; a change of `lo`, `hi`, `metric` or a metric argument after
+the band first existed is a row (the script: a TOML diff per commit; the Rust bands before 568613f,
+12-08, were swept the same way in `crates/harness/src/main.rs`: no range ever changed there, one
+label did). For each row: was the new range stated from a source (commit message, docs/38, the
+dossier), or did it follow a run?
+
+| # | Band | Change | Commit | Stated from | Verdict | Done now |
+|---|---|---|---|---|---|---|
+| 1 | 1944 killed / men hit (all agents, 0.18-0.40) | one band -> two by agent: bullet 0.20-0.35, fragment 0.03-0.30 | c66eb35 (12-08) | B&D 1952 T67, T68, T70; ORO-T-160 p. 7, quoted in the file | sourced (B1 §3.1: sound) | — |
+| 2 | drill-wire-cutters: share of the squad through the wire | lo 0.8 -> 0.6 | 8ea0876 (12-10) | "a file at 10 m is 120 m long: its tail is still short of the wire when its head is at the objective", in the commit that first reports the drill's 0.71 | **followed the model** | **put back to 0.8-1.0**, held out (set in 1d505b8 before any run; nothing tuned to it); `points_at` the drill's end rule (the run ends at the head's arrival; K4's `run_on_s`) |
+| 3 | brecourt: US incapacitated (of 13) | 2-8 -> 1-5 | 31c4a87 (B1) | the audit, written blind to the model (§3.4) | sourced | — |
+| 4 | singling: US mediums lost (of 7) | 1-4 -> 0-2 | 31c4a87 | §3.5: the first hour's loss at half scale | sourced | — |
+| 5 | singling: crewmen hit per vehicle lost | 0.4-2.0 -> 1.5-3.5 | 31c4a87 | §3.5: Small Unit Actions pp. 187-207, 3, 1, 4, 2, 2 in five tanks | sourced, blind; **but the metric pools both sides' crews over both sides' vehicles** while the text counts US crews in US tanks | **kept as a comment**; the source's quantity is T1's band "US crewmen hit per US tank lost" (`side_crew_hit_per_vehicle_lost`, same range, held out). The second look T2 asked for: the range came from the text before any run was read (B1); that it covers the model's 2.4-2.8 is not evidence that it followed it |
+| 6-7 | kommerscheidt, -real: German tanks lost (of 5) | hi 6 -> 5 | 31c4a87 | §3.6 | sourced | — |
+| 8-9 | kommerscheidt, -real: US tanks lost (of 3) | hi 3 -> 1 | 31c4a87 | §3.6 | sourced | — |
+| 10 | 1916 drill-wire-shelling: lanes cut by 600 rounds of 18-pdr HE | 15-60 -> 0-10 | 31c4a87 | §4.3: HE "practically no effect"; 15-60 was the shrapnel rate | sourced, but wider than the text | **0-10 -> 0-1**: docs/42 §4.1 (0-0.2 m2 a round before the No. 106 fuze; 600 rounds clear at most ~120 m2, about one lane through a 10-yd belt; §11.4). Away from the model (29), not toward it; `points_at` the munition's rate (the pack's 1.4 m2 a round is shrapnel's, docs/42 §4) |
+| 11 | Valley of Tears: Israeli defence holds | lo 0.5 -> 0.75 | 13c56a4 (12-11 02:17) | Herzog pp. 112-113, "held in most seeds, not every one (the margin was narrow)" | sourced outcome, the 0.75 a judgement (D); the band is fitted (T1) | — |
+| 12 | Valley of Tears: Israeli tanks knocked out | hi 18 -> 15 | 13c56a4 | Herzog pp. 111, 113: ~15 tanks at the crisis, 7 at the end | sourced (narrowed) | — |
+| 13 | Valley of Tears: Syrian tanks knocked out | lo 18 -> 20 | 13c56a4 | Herzog p. 113: ~30 by Ben-Hanan's force | sourced (narrowed) | — |
+| 14 | Valley of Tears: median range of the Israeli gun kills | label and statistic (perforations; the quantile bug) dd4fa10; hi 1500 -> 915 31c4a87 | dd4fa10, 31c4a87 | Rabinovich pp. 300-301: 50-910 m (§6) | sourced | — |
+| 15 | 73 Easting: US vehicles knocked out | 0-2 -> 0-1 | ac49616 (B2) | McMaster pdf p. 23: Eagle lost nothing | sourced | — |
+| 16 | 73 Easting: Iraqi armoured vehicles knocked out | 30-70 -> 40-61 | 495f7fb | McMaster pdf p. 30, with the scenario re-laid to 61 vehicles before its first run | sourced | — |
+| 17 | 1944 share of hits under 183 m and 274 m (0.65-0.95, 0.80-1.00) | none: the quantity | — | ORO-T-160 pp. 7-8: "about 80 percent of effective rifle and LMG fire takes place at less than 200 yd and 90 percent at less than 300 yd" | **another quantity** (fire, by the firers' estimate, not hits: B1 §3.1) | **the source's quantity written**: "share of rifle and LMG rounds fired under 183 m / 274 m" (`event_count`, `event = "shot"`, `class` = rifle, carbine, lmg, gpmg, `range_max_m`, `weight = "rounds"`, `per` = the same shots), same ranges, fitted (COMBAT_UNAIMED was calibrated with the ORO figures in view, 8fb0b14); the hits bands kept as comments |
+
+Of the sixteen range changes, one followed the model (row 2); the rest came from a source, most of
+them from B1's and B2's audits, which were written without reading a run. T2's four: row 2 (put
+back), row 5 (sourced range, wrong metric: replaced), row 17 (another quantity: replaced), row 10
+(narrowed to the text). Not swept: a metric's Rust changing what an unchanged band reads (one case
+seen, row 14's statistic fix; a sweep of `crates/harness/src/validate*` history against the bands is
+open).
+
+The two Rust additions this needed (rb-harness `validate/events.rs`, `validate.rs`): a selection may
+bound the mark's own range (`range_min_m` <= range < `range_max_m`: a shot's to its aim point, a
+hit's, a sight's), and `event_count` may stand in a band over every scenario of a pack (no `side`,
+since each scenario has its own attacker, and no named point); `validate` looks a band's metric up
+by name and scope (`validate::find_for`). Tests: the range selection on the hand-made run, the
+pack-wide argument checks. The two new 1944 bands are pack-wide: like the bands they replace, they
+are read only by a full `rb validate --era 1944` (or `tools/panel run --whole-packs`), not by a
+per-scenario panel, so no value is given here (§14.8).
+
+Before and after, met or missed on the latest stored values (no new runs but §14.5's proof):
+
+| Band | Before | After | Value (where from) | Status before -> after |
+|---|---|---|---|---|
+| drill-wire-cutters: share through the wire | 0.6-1.0, fitted | 0.8-1.0, held out | 0.71 (every panel since 8ea0876) | ok -> **MISS** |
+| 1916 drill-wire-shelling: lanes cut | 0-10, held out | 0-1, held out | 29.0 (proof 693c8c5) | MISS -> MISS |
+| singling: crewmen hit per vehicle lost (two-sided) | 1.5-3.5, fitted | comment | 2.68 (847f256) | ok -> (gone) |
+| singling: US crewmen hit per US tank lost | 1.5-3.5, held out | unchanged | 2.61 (847f256) | ok -> ok |
+| 1944 share of hits under 183 / 274 m | fitted | comments | pack-wide, not in any stored panel | — |
+| 1944 share of rifle and LMG rounds fired under 183 / 274 m | — | 0.65-0.95 / 0.80-1.00, fitted | not run (pack-wide) | — |
+
+### 14.2 Roles for the 30 bands T2 left unstated
+
+T2 left 30 bands unstated where the battle had rules built on it but no text names the band. The
+rule used here: `held_out` means blind; a band whose battle's rules were built on its runs, or kept
+or dropped by a table of its bands' values, was in view and is `fitted`, whether or not a text names
+the band. All 30 meet that test, so all 30 are now `fitted` (each with the evidence in a comment on
+its `role` line):
+
+| Pack | Bands | Evidence |
+|---|---|---|
+| 1944 | survivor wound shares: lower limbs, upper limbs, head, abdomen | printed by every full 1944 validate since e01d80d (12-07); the wound geometry and AIS rows set with them in view (275c66c "lying-head geometry"; docs/17 §3-4) |
+| 1944 | lanzerath-real: frontal assaults fail; attacker/defender losses | rules I18-I22 and I24 built on its seed 1 (docs/31 §7.3, §8.1) |
+| 1944 | kommerscheidt: the village holds; German tanks lost; US tanks lost | the scenario rewritten and its run 30 -> 60 min after its first runs (§13.7) |
+| 1944 | brecourt-real: all five | rule I26 built on its seed 1 and kept with a table of the bands it gained (docs/31 §8.2, §8.6) |
+| 1916 | raid prisoners per raid | in docs/10 step 3's tuning runs with the other raid bands |
+| napoleonic | hougoumont-1815 five, hougoumont-1815-wall three | docs/07 §11.8-11.10: each mechanism kept by a before/after table of these bands |
+| napoleonic | cavalry.toml: square in time, horses killed, line K+W, the 42nd's three, the 69th's K+W | docs/22 (ll. 223-348): rules kept or dropped by before/after tables of these bands |
+
+No band is left without a role in the built-in packs. Counts at 8fdf1fb: 1944 fitted 39, held out
+18 (the two pack-wide fire bands included; the two hits bands and Singling's two-sided band are now
+comments); 1916 fitted 3, held out 6; napoleonic fitted 30, held out 3; 1863 fitted 6, held out 12;
+1973 fitted 5, held out 7; 1991 held out 5; 1943-pacific fitted 1; classical none.
+
+### 14.3 Classical and 1943-pacific, audited
+
+**Classical** (`ridge-open`, `ridge-outcrop`; docs/29): 0 bands. The encounter is an authored
+formation test (two identical bodies of 96 hoplites, a ridge, a rock), judged by its paired check
+(gaps between files, the time to close up again), not by a historical outcome. The one sourced
+figure in the pack's notes (Krentz 1985: victors ~5 %, vanquished ~14 % killed) is for a whole
+battle with its pursuit, not a few minutes of contact: no band can read it in these scenarios, and
+none was written. The pack's numbers that matter for a band elsewhere are carried fits (ROUT_ON 0.9
+from Maida: pack.toml says so), which is D3's report's business.
+
+**1943-pacific** (`jungle-patrol-day`, `-dusk`, `-night`; docs/32): 0 bands before. Of the twelve
+claims of docs/32 §2, one is a number a run can be held against: claim 1, [Miller] ch. XIII, "most
+targets lay less than fifty yards" (verified by the pack's author). Quantity: the range of fire
+(where the targets were), so the median range of shots: `event_value`, `event = "shot"`, `q = 0.5`,
+band 0-46 m, grade B, on `jungle-patrol-day` (the night scenario has no contact at all, §4.1 of
+docs/32; dusk is the same quantity). Role `fitted`: the vegetation's extinction (0.26 /m, ledger J1)
+was derived from this very sentence (ln(50)/15), so the band reads a number fitted on its own
+source. The other claims are qualitative (friendly fire at night in perimeters, not on a patrol),
+compositions, or the brief's; none gives a held-out number. In numbers: classical 0 bands (none
+possible from its sources), Pacific 1 band (fitted), 0 held out.
+
+### 14.4 One reading of "a side broke"
+
+The fitted bands of 1944, 1916, 1973, 1991 and 1943-pacific that read `attacker_breaks`,
+`defender_breaks` or `def_breaks`: **none**. These packs read the close-order line log nowhere;
+their outcome bands are `attacker_wins`, `attacker_fails`, `defender_holds` (the run's outcome),
+which `side_broke` would not replace. So nothing moved, no value changed and no run was needed.
+The bands that do read them are in the close-order packs (napoleonic: maida's attacker breaks,
+hougoumont's wood garrison; cavalry.toml: the square, the 42nd; 1863: the 20th Maine twice), which
+are N2's: N2's working tree already moves drill-cavalry-square's to `side_broke` (uncommitted at
+this writing); the role lines added here (§14.2) touch none of those keys.
+
+### 14.5 The held-out score as one command: `tools/panel heldout`
+
+```
+tools/panel heldout [--rev REV | --with FILE...] [--runs N] [--seed0 S] [--packs P,..] [--plan] [--force] [--max-job-min M] [--out FILE]
+```
+
+It finds, at the revision (its committed files, never the working tree), every scenario that carries
+at least one band with `role = "held_out"`, in every pack directory under data/eras, built in or
+not; runs `validate --only SCENARIO --runs N` for each with `RB_WIP=1` (wip scenarios included), a
+built-in pack by `--era`, a pack not built in by `--pack DIR` from a copy of the revision's data/eras
+(`git archive`, so other agents' edits never enter, and the base packs stand beside it as rb-data
+reads them); prints the matrix, the held-out score by pack (with the same runs' fitted and unstated
+bands beside it) and the held-out misses by `points_at`; stores docs/panel/heldout-REV.json.
+`--plan` prints the scenarios, the held-out bands each carries, the CPU estimate per scenario and per
+pack at N runs and at 2 runs, and runs nothing. A job whose wall would pass the job cap (10 min) is
+left out and listed unless `--force` (the score is over the same seeds everywhere: no scenario gets
+fewer runs, as `tools/panel run` gives a long one). Costs come from the queue's past jobs of the
+scenario (median CPU s a run of the latest five of the best kind: validate, then batch/run); for a
+scenario only ever run with `--limit L`, those jobs scaled to its own run length (an upper bound).
+Also new: `tools/panel rescore FILE --rev REV` (the ranges and roles of a revision) and
+`--drop-gone` (bands no file has any more are left out), for §14.6.
+
+The plan at 8fdf1fb (4 runs):
+
+```
+heldout plan: 21 scenarios (5 skipped), --rev 8fdf1fbdf324, runs 4, seed0 1, RB_WIP=1
+  pack       scenario                       held-out   s/run  CPU-min   at 2  from
+  1944       brecourt                              1      14      0.9    0.5  validate x5 
+  1944       drill-mine-blunder                    1       5      0.4    0.2  validate x5 
+  1944       drill-mine-lane                       1       5      0.4    0.2  validate x5 
+  1944       drill-wire-bangalore                  1       5      0.4    0.2  validate x5 
+  1944       drill-wire-cutters                    2       5      0.4    0.2  validate x5 
+  1944       kommerscheidt                         1     140      9.3    4.7  validate x5 
+  1944       kommerscheidt-real                    4     111      7.4    3.7  validate x5 
+  1944       la-fiere                              2      62      4.2    2.1  validate x5 
+  1944       lanzerath                             1      45      3.0    1.5  validate x5 
+  1944       lanzerath-real                        1      46      3.1    1.5  validate x5 
+  1944       omaha-dog-white                       2      15      1.0    0.5  validate x5 
+  1944       singling                              1     117      7.8    3.9  validate x5 
+  1916       drill-wire-shelling-1916              2       5      0.3    0.2  validate x5 
+  1916       flers-d1-1916                         4       9      0.6    0.3  validate x5 
+  napoleonic drill-cavalry-line                    1     194     12.9    6.5  validate x5 
+  napoleonic quatre-bras-1815                      1     720     48.0   24.0  validate x5 SKIPPED: ~12 min wall, over the 10-min job cap (--force runs it)
+  napoleonic quatre-bras-1815-69th                 1     675     45.0   22.5  validate x5 SKIPPED: ~11 min wall, over the 10-min job cap (--force runs it)
+  1973       valley-of-tears                       1     221     14.7    7.4  validate x5 
+  1973       valley-of-tears-crisis                6      36      2.4    1.2  validate x5 
+  1863       little-round-top-1863                 3     761     50.7   25.4  validate x5 SKIPPED: ~13 min wall, over the 10-min job cap (--force runs it)
+  1863       little-round-top-1863-real            9     681     45.4   22.7  validate x5 SKIPPED: ~11 min wall, over the 10-min job cap (--force runs it)
+  1991       eagle-troop-73-easting                5     198     13.2    6.6  validate x1 
+  1415       agincourt-centre                     11     261     17.4    8.7  --limit jobs x5 scaled to 2400 s [--pack] 
+  1879       rorke-first-assaults                  7    4260    284.0  142.0  --limit jobs x5 scaled to 5400 s [--pack] SKIPPED: ~71 min wall, over the 10-min job cap (--force runs it)
+  1940       haukila-night-cut                     6      43      2.8    1.4  batch/run x1 [--pack] 
+  1982       goose-green-darwin-hill              12     456     30.4   15.2  --limit jobs x5 scaled to 14400 s [--pack] 
+  pack       scenarios held-out   CPU-min, 4 runs  2 runs
+  1944              12       18              38.1    19.1
+  1916               2        6               0.9     0.5
+  napoleonic         3        3              12.9    53.0   (+93 skipped)
+  1973               2        7              17.1     8.6
+  1863               2       12               0.0    48.1   (+96 skipped)
+  1991               1        5              13.2     6.6
+  1415               1       11              17.4     8.7
+  1879               1        7               0.0   142.0   (+284 skipped)
+  1940               1        6               2.8     1.4
+  1982               1       12              30.4    15.2
+  planned: ~133 CPU-min at 4 runs (~66 at 2), 66 held-out bands; longest job ~7.6 min wall
+  with the skipped (--force): ~606 CPU-min at 4 runs (~303 at 2), 87 held-out bands; longest job ~71 min wall
+  (costs: the median CPU s a run of the scenario's latest queue jobs; '--limit jobs' scaled to the run length are upper bounds)
+```
+
+The proof, on the three cheapest packs (1415's validation file loads at the revision):
+
+```
+tools/panel heldout --rev 693c8c5 --packs 1916,1415,1973 --runs 4 --out docs/panel/heldout-693c8c5-proof.json
+  pack       scenario                   runs  bands  att.win att.inc def.inc  missed (value / band)
+  1916       drill-wire-shelling-1916      4  1/2       1.00     0.0     0.0  lanes cut ... 29.00 [0-1]
+  1916       flers-d1-1916                 4  2/4       0.00    19.2     9.5  Hop Alley taken 0.00 [0.5-1]; KOYLI bombers hit or broken 19.25 [0-15]
+  1415       agincourt-centre              4  2/11      1.00    17.5    90.2  (nine missed: §14.7)
+  1973       valley-of-tears               4  4/6       0.00    28.2     5.5  median perforation range 1409.88 [300-915]; nearest 204.15 [0-46]
+  1973       valley-of-tears-crisis        4  2/6       1.00    14.5     9.8  holds 0.00 [0.75-1]; Syrian KO 13.25 [20-45]; ratio 0.91 [2-6]; p10 311.98 [0-300]
+  bands met: 11 of 29   (held-out 7 of 24, fitted 4 of 5, unstated 0 of 0)
+held-out score by pack: 1916 3 of 6; 1415 2 of 11; 1973 2 of 7; all 7 of 24
+```
+
+28.3 CPU-min and 20.5 min of wall in a loaded queue (the plan said ~33: Agincourt's upper bound
+from `--limit` jobs was high by ~5); five jobs, four of them on the pool, 1415 run with `--pack`
+from the revision's own copy of data/eras (`check-pack` of that copy first: ok, 361 ms). 693c8c5 is
+8fdf1fb's tree on an older parent (the commits between touch docs and the 1879 pack only).
+
+### 14.6 The score as a history, in one currency
+
+Every stored panel, rescored from its file (no new runs) by `tools/panel rescore FILE --rev REV
+--drop-gone`: "old" = the ranges and roles at bdb7c72 (T2's last commit, before §14.1-14.2), "new"
+= at 8fdf1fb (after them). Each cell: held-out met/total · fitted met/total · unstated met/total;
+all met/total.
+
+| revision (file) | runs | old: ranges and roles at bdb7c72 | new: at 8fdf1fb |
+|---|---:|---|---|
+| 6ec2661 baseline (G1) (`baseline-6ec2661.json`) | 4 | 8/9 · 25/40 · 12/14; 45/63 | 8/10 · 35/52 · 0/0; 43/62 |
+| c7f1270 baseline, all packs (`baseline-c7f1270.json`) | 4 | 8/9 · 25/40 · 13/14; 46/63 | 8/10 · 36/52 · 0/0; 44/62 |
+| 223d1aa (A2, I2), no napoleonic (`baseline-223d1aa-no-napoleonic.json`) | 4 | 8/9 · 17/25 · 3/4; 28/38 | 8/10 · 18/27 · 0/0; 26/37 |
+| b83a5ee napoleonic (M1 contact rules) (`napoleonic-b83a5ee-contact-rules.json`) | 4 | 0/0 · 12/13 · 9/9; 21/22 | 0/0 · 21/22 · 0/0; 21/22 |
+| 94424fa T1's held-out panel (`t1-heldout-94424fa.json`) | 4 | 3/7 · 12/19 · 2/3; 17/29 | 3/7 · 13/21 · 0/0; 16/28 |
+| 1df0920 baseline (I4 before) (`baseline-1df0920.json`) | 4 | 10/15 · 16/25 · 3/4; 29/44 | 10/16 · 17/27 · 0/0; 27/43 |
+| 847f256 I4 checked section (`i4-checked-847f256.json`) | 4 | 10/15 · 16/25 · 3/4; 29/44 | 10/16 · 17/27 · 0/0; 27/43 |
+| ca868e6 N1 final (Maida, LRT-real) (`n1-final-ca868e6.json`) | 4 | 4/9 · 8/8 · 0/0; 12/17 | 4/9 · 8/8 · 0/0; 12/17 |
+| 693c8c5 T3's proof: 1916, 1415, 1973, wip included (`heldout-693c8c5-proof.json`) | 4 | 7/22 · 4/5 · 0/0; 11/27 | 7/24 · 4/5 · 0/0; 11/29 |
+
+T2's rescoring (§13: held out 8 of 9, fitted 29 of 38, unstated 12 of 13) is the 223d1aa and b83a5ee
+rows together in the old currency; in the new currency the same files give held out 8 of 10, fitted
+39 of 49, unstated 0 of 0. Read: the unstated bands have all become fitted (§14.2) and meet as the
+fitted ones do; the held-out count per panel rises by one (the wire-cutters band, now held out and
+missed). The held-out rate in the per-scenario panels stays at about 2 in 3 because those panels
+reach the easy held-out bands (drills, outcomes); T1's hard set stays 3 of 7 (3 of 11 with T1's wip
+runs of 73 Easting and Little Round Top, which are in no stored file). The proof row (693c8c5) is the first score with a new pack (1415) run from its directory and wip
+scenarios included: held out 7 of 24; the old currency there counts 22, since J1 added two
+Agincourt bands after bdb7c72.
+
+The score as it stands, over every held-out band with a value in a stored file or in T1's runs
+(§14.7): **21 of 51 met** (0.41); fitted bands in the panels of the new currency meet about 4 in 5
+(223d1aa + b83a5ee: 39 of 49). The gap between the two is the measure of overfit this section was
+asked to make honest.
+
+### 14.7 The held-out misses by `points_at`, as they stand
+
+The latest stored value of every held-out band (the proof of §14.5 for 1916, 1973 and 1415; I4's
+847f256 panel for 1944; N1's final panel for Little Round Top on the real ground; T1's §12.4 runs
+for Little Round Top and 73 Easting), grouped by the
+mechanism each miss points at, with the agent working on it today (docs/27 §7):
+
+| `points_at` | Battle: band | Value | Band | Where from | Who works on it today |
+|---|---|---:|---|---|---|
+| tank-duel-acquisition (6) | valley-of-tears: nearest Israeli perforation | 204 m | 0-46 | proof 693c8c5 | **nobody**: A4 stopped at 23:49 (safeguards), the armour stream set aside until the user decides |
+| | valley-of-tears-crisis: defence holds; Syrian tanks KO; exchange ratio; p10 range | 0.00; 13.25; 0.91; 312 m | 0.75-1; 20-45; 2-6; 0-300 | proof 693c8c5 | as above |
+| | kommerscheidt: median range of US rounds through German armour | 283 m | 183-274 | 847f256 (I4) | as above |
+| close-order-contact (5) | agincourt-centre: vanguard fails to break; centre holds; French division collapses; time to collapse; English recoil | 0; 0; 0; none; 0 m | 0.9-1; 0.9-1; 0.8-1; 1800-10800 s; 1.5-4.5 m | proof 693c8c5 | N2 (bodies in contact; its rules are switches, off in every pack at e4b2aa9) |
+| missile-volume (4) | agincourt-centre: archers' opening range; arrows per archer; French K+W share; loss ratio | none; 1.52; 0.07; 0.19 | 180-280 m; 24-100; 0.35-0.85; 4-100 | proof 693c8c5 | nobody since J1 (done 00:14: "only the front rank shoots", docs/49) |
+| attack-culmination (4) | lanzerath: US incapacitated in the frontal phase | 8.5 | 0-1 | 847f256 | I5 (open order: an attack that stops and renews); U1 (suppression) moves it too |
+| | little-round-top-1863-real: Alabamians K+W; K+W+C share | 187.5; 0.67 | 96-150; 0.2-0.5 | n1-final ca868e6 | N2 |
+| | little-round-top-1863: Alabamians K+W | 222 | 96-150 | T1 §12.4 (94424fa, no stored file) | N2 |
+| wound-lethality (2) | little-round-top-1863-real: Alabamians killed; -1863 the same | 66; 96 | 21-50 | n1-final; T1 §12.4 | **nobody** (docs/42 §5 sheet; N1's WOUND_WILL is off) |
+| tank-infantry-cooperation (2) | flers-d1-1916: Hop Alley taken; KOYLI bombers hit | 0.00; 19.25 | 0.5-1; 0-15 | proof 693c8c5 | **nobody** (P2 done; the infantry side of cooperation was left for I4, then I5) |
+| infantry-at-fire-discipline (1) | la-fiere: range of the first US round to strike a tank | 181 m | 25-60 | 847f256 | **nobody** (nearest: I5's launchers) |
+| obscurants-by-sensor (1) | eagle-troop-73-easting: first kill range | 2,520 m | 1,000-2,000 | T1 §12.4 | O1 (senses) |
+| crews-away-return-fire (1) | eagle-troop-73-easting: Iraqi vehicle-gun rounds | 208 | 2-15 | T1 §12.4 | O1 (crews away is docs/42 §3; nobody else) |
+| surrender-as-a-body (1) | little-round-top-1863-real: Alabamians taken prisoner, share | 0.02 | 0.05-0.3 | n1-final | I5 (a position giving itself up; docs/42 §20) and N2 |
+| rate-of-fire-in-line (1) | little-round-top-1863-real: rounds per man of the 20th Maine | 27.2 | 30-65 | n1-final | nobody (not investigated) |
+| wire-cutting-by-munition (1) | drill-wire-shelling-1916: lanes by 600 rounds of 18-pdr HE | 29 | 0-1 | proof 693c8c5 | nobody: the pack's 1.4 m2 a round is the shrapnel rate (docs/42 §4); D3's lint is the place a pack number is reconciled |
+| drill end rule (1) | drill-wire-cutters: share of the squad through the wire | 0.71 | 0.8-1.0 | 847f256 | K4 (`run_on_s`, the end rule) |
+
+That is 30 held-out misses of the 51 held-out bands with a value as they stand (21 met; 87
+held-out bands at 8fdf1fb). With no value in any stored file or in T1's runs, so not scored: Goose
+Green 12 (E8's first result was 2 met of 13, docs/27 §7; I5 works on it), Rorke's Drift 7 (E9),
+Haukila 6 (E11), Kommerscheidt-real 4, 73 Easting's other 3, Lanzerath-real 1, the three
+Napoleonic prisoner bands. The final run of §14.8 scores all of them.
+
+### 14.8 The final integration run
+
+At the end of the 24 hours, on the final commit FINAL (one command; nothing else is needed for the
+held-out score of every pack):
+
+```
+tools/panel heldout --rev FINAL --runs 4 --force
+```
+
+It runs 26 scenarios (87 held-out bands at 8fdf1fb; more as the builders add bands), every pack, wip
+included, the four packs not built in from FINAL's own files, and writes
+docs/panel/heldout-FINAL.json. Cost at 8fdf1fb's plan: **~606 CPU-min at 4 runs** (~303 at 2), of
+which Rorke's Drift is ~284 (an upper bound: its only jobs ran with `--limit 1500` and are scaled to
+its 5,400 s), Little Round Top and -real ~96, Quatre Bras and the 69th ~93, Goose Green ~30,
+Agincourt ~27, the 1944 battles and drills ~38, the Valley ~17, 73 Easting ~13. The longest job is
+Rorke's (~71 min wall at 4 cpus); every other is under 13 min wall. Run `--plan` first: the costs are
+re-learned from every job since. Without Rorke's (`--packs 1944,1916,napoleonic,1973,1863,1991,1415,1940,1982`): ~322 CPU-min. On the
+pool (10 cpus) the whole is about an hour of wall.
+
+Besides, once: the two pack-wide 1944 fire bands (§14.1) are read only by a full validate of the
+pack: `tools/panel run --rev FINAL --only-pack 1944 --whole-packs` (~40 CPU-min at 4 runs).
+
+### 14.9 What remains
+
+- **D3's report** (task 6) had not landed when this was written: no band was marked from it. When
+  it lands, a held-out band that reads a number fitted on its own battle becomes `fitted`, the
+  number named in the comment (the Pacific band of §14.3 is such a case, marked by hand).
+- **Events from I5 and N2** (task 7): neither had committed an event of its own by 00:30 (N2's
+  e4b2aa9 adds rules, no event; I5 nothing yet). For the next measures agent, each about five
+  lines in `crates/sim/src/stats/record.rs` (a `Kind`, its arm in `record`, the selection name in
+  `validate/events.rs` `Sel::parse` and `EVENTS`) and a line in `record::tests`: I5's checked,
+  unable, renewed, a successor taking over the order, a position giving itself up (if they come
+  as `Event::Note` texts always logged, `event = "note"`, `text = ...` reads them today with no
+  code); N2's halt, recoil, rally, retreat, renewed assault (`Controller::formation_state` shows
+  them in the viewer but logs no event; one `Event::Note` per change of state would do).
+  stats.rs and record.rs hold other agents' uncommitted hunks (K4's end rule): commit through a
+  private index.
+- The two 1944 fire bands (§14.1) have no value yet: a full 1944 validate (§14.8).
+- A sweep of the metrics' Rust history against the bands (a metric whose code changed what an
+  unchanged band reads): one case seen (§14.1 row 14), the rest not swept.
+- Haukila's cost in the plan (43 s a run, from one batch job) looks low for a 10,800 s run: the
+  plan re-learns it from the first heldout job.
+- The held-out bands of the -real copies (Lanzerath-real, Kommerscheidt-real) are held out only in
+  the sense that the copy was frozen before its first run: their originals were fitted (§13.7);
+  D3's report should say whether they read numbers fitted on the original.

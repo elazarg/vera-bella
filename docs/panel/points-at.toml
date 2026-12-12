@@ -65,3 +65,98 @@ points_at = "obscurants-by-sensor"          # the duel opens beyond eye and ther
 scenario = "eagle-troop-73-easting"
 label = "73 Easting: Iraqi vehicle-gun rounds fired (T-72 125 mm and BMP-1 73 mm, mean)"
 points_at = "crews-away-return-fire"        # every crew aboard and firing back; 18 min to first return fire in the record
+
+# T3 (docs/38 §14.7): the held-out misses of the proof run (heldout-693c8c5-proof.json) and of N1's
+# final panel (n1-final-ca868e6.json) that had no key, from what the builders' docs say of each
+# battle (not investigated further). Bands of 1916 and 1973 are keyed here too, to keep the keys of
+# one run in one place.
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+label = "Valley crisis: Israeli defence holds"
+points_at = "tank-duel-acquisition"         # the ramps lost in every run: the Israelis kill from far, not at the ramps (docs/34 §9.2)
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+label = "Valley crisis: Syrian tanks knocked out (of 60)"
+points_at = "tank-duel-acquisition"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+label = "Valley crisis: Syrian tanks lost per Israeli tank lost"
+points_at = "tank-duel-acquisition"
+
+[[band]]
+scenario = "valley-of-tears-crisis"
+label = "Valley crisis: 10th percentile of Israeli perforation ranges (m)"
+points_at = "tank-duel-acquisition"
+
+[[band]]
+scenario = "flers-d1-1916"
+label = "Hop Alley taken (share of runs)"
+points_at = "tank-infantry-cooperation"     # the tank stops at the same place in every run (route and orders); the bombers go in alone (docs/27 §7, P2)
+
+[[band]]
+scenario = "flers-d1-1916"
+label = "KOYLI bombers hit or broken, mean per run (of 41)"
+points_at = "tank-infantry-cooperation"
+
+[[band]]
+scenario = "agincourt-centre"
+label = "French vanguard fails to break the English centre"
+points_at = "close-order-contact"           # bodies in contact: depth and fear decide, no push or crowd (docs/46; N2's rules off by default)
+
+[[band]]
+scenario = "agincourt-centre"
+label = "English centre holds after the first recoil"
+points_at = "close-order-contact"
+
+[[band]]
+scenario = "agincourt-centre"
+label = "French first division collapses"
+points_at = "close-order-contact"
+
+[[band]]
+scenario = "agincourt-centre"
+label = "time from contact to the first division's collapse"
+points_at = "close-order-contact"
+
+[[band]]
+scenario = "agincourt-centre"
+label = "English centre's recoil at the first clash"
+points_at = "close-order-contact"
+
+[[band]]
+scenario = "agincourt-centre"
+label = "French killed+wounded share in the slice"
+points_at = "missile-volume"                # 1.5 arrows an archer for 24-100: only the front rank shoots (docs/49)
+
+[[band]]
+scenario = "agincourt-centre"
+label = "ratio of French to English losses"
+points_at = "missile-volume"
+
+[[band]]
+scenario = "agincourt-centre"
+label = "arrows shot per archer in the slice"
+points_at = "missile-volume"
+
+[[band]]
+scenario = "agincourt-centre"
+label = "range at which the English archers opened on the French"
+points_at = "missile-volume"
+
+[[band]]
+scenario = "little-round-top-1863-real"
+label = "Alabamians killed, wounded and captured, share"
+points_at = "attack-culmination"            # the attackers stay in the fire (docs/41: 0.67 for 0.2-0.5)
+
+[[band]]
+scenario = "little-round-top-1863-real"
+label = "Alabamians taken prisoner, share"
+points_at = "surrender-as-a-body"           # 0.02 for 0.05-0.3: men in the fire do not give themselves up (docs/42 §20)
+
+[[band]]
+scenario = "little-round-top-1863-real"
+label = "rounds fired by the 20th Maine, per man"
+points_at = "rate-of-fire-in-line"          # 27 for 30-65 (not investigated)

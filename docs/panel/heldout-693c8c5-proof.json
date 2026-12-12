@@ -1,0 +1,403 @@
+{
+ "rev": "693c8c5022f78b472d2466b5cd9fe4f353d483f9",
+ "with": null,
+ "runs": 4,
+ "seed0": 1,
+ "limit": null,
+ "created": "2026-12-12 00:28:06",
+ "skipped": [],
+ "wall_s": 1229.761441230774,
+ "cpu_s": 1697.0,
+ "scenarios": [
+  {
+   "pack": "1916",
+   "scenario": "drill-wire-shelling-1916",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 0.0,
+    "defender_incap": 0.0,
+    "ratio": 0.0,
+    "hits_lt183m": 0.0,
+    "hits": 0,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "drill-wire-shelling-1916: lanes cut in 100 m of belt by 600 rounds of 18-pdr HE",
+     "value": 29.0,
+     "lo": 0.0,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Monash files, artillery notes, June 1916 (AWM rcdig0000613-5; unofficial): HE 'practically no effect' on wire; docs/42 \u00a74.1: 18-pdr HE before the No. 106 fuze 0-0.2 m2 a round, so 600 rounds clear at most ~120 m2, about one lane through a 10-yd belt (docs/38 \u00a711.4). 5-6 rounds a yard is the SHRAPNEL rate. ALTERNATIVE: fire shrapnel in the drill and band it from that rate"
+    },
+    {
+     "label": "drill-wire-shelling-1916: share of the section through the belt",
+     "value": 1.0,
+     "lo": 0.75,
+     "hi": 1.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "a drill without enemy: lanes are cut and found"
+    }
+   ],
+   "job": 5714,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 8.34,
+   "cpu_s": 33.36,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1916",
+   "scenario": "flers-d1-1916",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 19.2,
+    "defender_incap": 9.5,
+    "ratio": 2.0,
+    "hits_lt183m": 0.99,
+    "hits": 298,
+    "rounds_per_hit": 25.0
+   },
+   "bands": [
+    {
+     "label": "Hop Alley taken (share of runs)",
+     "value": 0.0,
+     "lo": 0.5,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "[Landships] after Pidgeon (1995): D1 cleared Hop Trench and Ale Alley with the KOYLI behind it; one action, so not 1.0"
+    },
+    {
+     "label": "German garrison hit, broken or taken, mean per run (of 31)",
+     "value": 9.5,
+     "lo": 5.0,
+     "hi": 31.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "[TM] the Germans 'take one look at the tank and run'; [Landships] 'fled and were shot down by its machine guns'; how many: not given (D for the numbers)"
+    },
+    {
+     "label": "KOYLI bombers hit or broken, mean per run (of 41)",
+     "value": 19.25,
+     "lo": 0.0,
+     "hi": 15.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "no figure found for this action; the pocket was taken behind the tank (D)"
+    },
+    {
+     "label": "D1 knocked out by the garrison (mean per run)",
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.25,
+     "ok": true,
+     "role": "held_out",
+     "source": "[WP-MkI] armour proof against ball; K bullet mid-1917; D1 was stopped by a shell after the action (TM: its own artillery), not by the pocket's rifles or MG (C)"
+    }
+   ],
+   "job": 5713,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 17.12,
+   "cpu_s": 68.48,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1415",
+   "scenario": "agincourt-centre",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 17.5,
+    "defender_incap": 90.2,
+    "ratio": 0.2,
+    "hits_lt183m": 1.0,
+    "hits": 374,
+    "rounds_per_hit": 2.0
+   },
+   "bands": [
+    {
+     "label": "French vanguard fails to break the English centre",
+     "value": 0.0,
+     "lo": 0.9,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Gesta Henrici Quinti, ed. Williams 1850, p. 53; Waurin, trans. Hardy 1887, vol. 2 p. 212"
+    },
+    {
+     "label": "English centre holds after the first recoil",
+     "value": 0.0,
+     "lo": 0.9,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Gesta, ed. Williams, p. 53"
+    },
+    {
+     "label": "French first division collapses",
+     "value": 0.0,
+     "lo": 0.8,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Gesta, ed. Williams, p. 55; Waurin, trans. Hardy, p. 212"
+    },
+    {
+     "label": "time from contact to the first division's collapse",
+     "value": null,
+     "lo": 1800.0,
+     "hi": 10800.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Religieux de Saint-Denys, ed. Bellaguet 1844, vol. 5 p. 560; Gesta, ed. Williams, p. 55"
+    },
+    {
+     "label": "English centre's recoil at the first clash",
+     "value": 0.0,
+     "lo": 1.5,
+     "hi": 4.5,
+     "ok": false,
+     "role": "held_out",
+     "source": "Gesta, ed. Williams, p. 53"
+    },
+    {
+     "label": "range at which the English archers opened on the French",
+     "value": null,
+     "lo": 180.0,
+     "hi": 280.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Mortimer, 1415 (2009) pp. 436-439, as cited by Wikipedia 'Battle of Agincourt'; Waurin, trans. Hardy, p. 211"
+    },
+    {
+     "label": "arrows shot per archer in the slice",
+     "value": 1.52,
+     "lo": 24.0,
+     "hi": 100.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Gesta, ed. Williams, p. 53; arrows carried 60-72 (commonly cited, source not reached)"
+    },
+    {
+     "label": "French killed+wounded share in the slice",
+     "value": 0.07,
+     "lo": 0.35,
+     "hi": 0.85,
+     "ok": false,
+     "role": "held_out",
+     "source": "Gesta, ed. Williams, pp. 57-58; Waurin, trans. Hardy, p. 224; Curry and Sumption as cited by Wikipedia"
+    },
+    {
+     "label": "English killed+wounded share in the slice",
+     "value": 0.11,
+     "lo": 0.01,
+     "hi": 0.15,
+     "ok": true,
+     "role": "held_out",
+     "source": "Gesta, ed. Williams, p. 58; Waurin, trans. Hardy, p. 214; Barker as cited by Wikipedia"
+    },
+    {
+     "label": "ratio of French to English losses",
+     "value": 0.19,
+     "lo": 4.0,
+     "hi": 100.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Gesta pp. 57-58; Waurin pp. 214, 224; Barker and Curry as cited by Wikipedia"
+    },
+    {
+     "label": "French taken prisoner in the slice",
+     "value": 0.03,
+     "lo": 0.03,
+     "hi": 0.3,
+     "ok": true,
+     "role": "held_out",
+     "source": "Waurin, trans. Hardy, p. 224; Barker (2015) pp. 337, 367-368 as cited by Wikipedia"
+    }
+   ],
+   "job": 5710,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 125.05,
+   "cpu_s": 500.2,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1973",
+   "scenario": "valley-of-tears",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 0.0,
+    "attacker_incap": 28.2,
+    "defender_incap": 5.5,
+    "ratio": 5.1,
+    "hits_lt183m": 0.46,
+    "hits": 13,
+    "rounds_per_hit": 20.0
+   },
+   "bands": [
+    {
+     "label": "Valley of Tears: Israeli defence holds",
+     "value": 0.75,
+     "lo": 0.75,
+     "hi": 1.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "Herzog, The War of Atonement (1975), pp. 112-113: the Syrians withdrew after the arrival of Ben-Hanan's force; Bar-Joseph, The 1973 Yom Kippur War, The Second Stage; held in most seeds, not every one (the margin was narrow)"
+    },
+    {
+     "label": "Valley of Tears: Israeli tanks knocked out",
+     "value": 14.5,
+     "lo": 5.0,
+     "hi": 15.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "Herzog (1975) pp. 111, 113: ~15 tanks under Kahalani at the crisis, 7 left at the end; Rabinovich, The Yom Kippur War (2004) pp. 296-301; mapped onto the slice's 28 Centurions (D)"
+    },
+    {
+     "label": "Valley of Tears: Syrian tanks knocked out",
+     "value": 29.5,
+     "lo": 20.0,
+     "hi": 45.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "Herzog (1975) p. 113: some 30 Syrian tanks destroyed by Ben-Hanan's force, ~260 tanks in the valley after the battle; Asher with Hammel, Duel for the Golan (1987) pp. 232-234; of the slice's 60 (D)"
+    },
+    {
+     "label": "Valley of Tears: Syrian tanks lost per Israeli tank lost",
+     "value": 2.03,
+     "lo": 2.0,
+     "hi": 6.0,
+     "ok": true,
+     "role": "fitted",
+     "source": "Herzog (1975) pp. 111-113 (the 9th: ~15 to 7 Israeli tanks, ~30 Syrian by Ben-Hanan alone); Rabinovich (2004) pp. 296-301; the battle of 6-9 Oct. ~260 Syrian tanks against 60-80 Israeli hit (Herzog p. 113, as commonly summarised); D"
+    },
+    {
+     "label": "Valley of Tears: median Israeli gun perforation range (m)",
+     "value": 1409.88,
+     "lo": 300.0,
+     "hi": 915.0,
+     "ok": false,
+     "role": "fitted",
+     "source": "Rabinovich, The Yom Kippur War (2004), the 9th: the Syrian tanks 50-1,000 yards off (46-914 m) when the Israelis opened fire; tanks hit at 40-50 yd; a median above 914 m would put half the kills beyond the furthest tank. Herzog p. 111 (250-500 yd from the ramps) not reached; the 1.8 km of p. 79 is 6 October"
+    },
+    {
+     "label": "Valley of Tears: nearest Israeli gun perforation range (m)",
+     "value": 204.15,
+     "lo": 0.0,
+     "hi": 46.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Rabinovich, The Yom Kippur War (2004), the 9th: Ben-Hanan 'saw a T-55 heading towards him just fifty yards away'; a tank set ablaze 'just forty yards' off: the nearest kill at 50 yd (46 m) or less (docs/38 \u00a76)"
+    }
+   ],
+   "job": 5711,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 237.43,
+   "cpu_s": 949.72,
+   "remote": "worker-2",
+   "note": ""
+  },
+  {
+   "pack": "1973",
+   "scenario": "valley-of-tears-crisis",
+   "runs": 4,
+   "summary": {
+    "attacker_success": 1.0,
+    "attacker_incap": 14.5,
+    "defender_incap": 9.8,
+    "ratio": 1.5,
+    "hits_lt183m": 1.0,
+    "hits": 4,
+    "rounds_per_hit": 0.0
+   },
+   "bands": [
+    {
+     "label": "Valley crisis: Israeli defence holds",
+     "value": 0.0,
+     "lo": 0.75,
+     "hi": 1.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "as valley-of-tears: Herzog (1975) pp. 112-113; Bar-Joseph; held (Rabinovich)"
+    },
+    {
+     "label": "Valley crisis: Israeli tanks knocked out",
+     "value": 14.5,
+     "lo": 5.0,
+     "hi": 15.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "Kahalani (1984) p. 95: his force seven with his own tank, Yos's 'no more than fifteen'; Asher (ed.), Inside Israel's Northern Command (2016) p. 305: brigade 50-54 usable that morning, the 77th 7-8; Asher and Hammel (1987): 'just twenty operational tanks' at the end of the 9th (as cited); no 9 Oct loss total found; '7 left' is Ben-Gal's radio claim (Dunstan p. 55) (band audit B2, docs/38 \u00a711, docs/panel/bands-proposed-2.toml, applied after the first result: source string only)"
+    },
+    {
+     "label": "Valley crisis: Syrian tanks knocked out (of 60)",
+     "value": 13.25,
+     "lo": 20.0,
+     "hi": 45.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Ben-Hanan's 11-13 tanks credited with ~30 Syrian tanks (Dunstan 2003 p. 59; Blum 2003 p. 248); no total for 9 Oct in any source reached; mapping onto the slice's 60 (D); Herzog not reached; no end rule counts them here (ledger S7) (band audit B2, docs/38 \u00a711, docs/panel/bands-proposed-2.toml, applied after the first result: source string only)"
+    },
+    {
+     "label": "Valley crisis: Syrian tanks lost per Israeli tank lost",
+     "value": 0.91,
+     "lo": 2.0,
+     "hi": 6.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "as valley-of-tears (Herzog pp. 111-113; Rabinovich; D)"
+    },
+    {
+     "label": "Valley crisis: median Israeli gun perforation range (m)",
+     "value": 465.7,
+     "lo": 100.0,
+     "hi": 915.0,
+     "ok": true,
+     "role": "held_out",
+     "source": "Rabinovich (2004): Syrian tanks at 50-1,000 yd when fire opened, kills at 20, 40, 50 yd; Kahalani, The Heights of Courage (1984) p. 111; Dunstan, Osprey Golan Heights (2003) p. 55: ranges 'never exceeded 500m'; Herzog 250-500 yd from the ramps (as cited, not verified) (band audit B2, docs/38 \u00a711, docs/panel/bands-proposed-2.toml, applied after the first result: 300 -> 100: no source puts a 300 m floor under the crisis's median)"
+    },
+    {
+     "label": "Valley crisis: 10th percentile of Israeli perforation ranges (m)",
+     "value": 311.98,
+     "lo": 0.0,
+     "hi": 300.0,
+     "ok": false,
+     "role": "held_out",
+     "source": "Rabinovich (2004): the closest Syrian tanks fifty yards off; Ben-Hanan's T-55 at fifty yards, a tank set ablaze at forty: kills inside 300 m (a tenth of them at least; the share is D)"
+    }
+   ],
+   "job": 5712,
+   "state": "done",
+   "exit": 0,
+   "cached": false,
+   "wall_s": 36.31,
+   "cpu_s": 145.24,
+   "remote": "worker-2",
+   "note": ""
+  }
+ ],
+ "pack_wide": {},
+ "heldout": {
+  "packs": [
+   "1916",
+   "1415",
+   "1973"
+  ],
+  "plan_cpu_s": 1988.2
+ }
+}
