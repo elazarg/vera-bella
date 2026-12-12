@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Rebuild the offline support replay and run paired input checks with one queue slot."""
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def render(ledger):
+    template = (ROOT / "tools/aid-view.html").read_text()
+    if template.count("__AID_DATA__") != 1:
+        raise ValueError("expected one ledger placeholder")
+    embedded = json.dumps(ledger, ensure_ascii=True, allow_nan=False).replace("<", r"\u003c")
+    return template.replace("__AID_DATA__", embedded)
+
+
+def run(revision, path):
+    output = subprocess.check_output(
+        ["tools/rbq", "run", "-q", "--cpus", "1", "--rev", revision, "--", "aid-station", str(path)],
+        cwd=ROOT, env=dict(os.environ, RBQ_REMOTE="none"))
+    return json.loads(output)
+
+
+def handover_time(replay):
+    """Accept one completed, witnessed, two-person setdown from a training replay."""
+    if replay["schema_version"] != 3 or replay["outcome"] != "AttackerTookObjective":
+        raise ValueError("expected a successful schema 3 transfer exercise")
+    care = replay["care"]
+    if len(care) != 2 or not all(c.get("litter") for c in care):
+        raise ValueError("expected a pair of litter intervals")
+    if len({(c["patient"], c["pickup_s"], c.get("release_s")) for c in care}) != 1:
+        raise ValueError("the two carries disagree")
+    patient = care[0]["patient"]
+    ids = {patient, *(c["carrier"] for c in care)}
+    end = care[0].get("release_s")
+    if (len(ids) != 3 or not all(type(i) is int and i >= 0 for i in ids)
+            or end is None or not 0 <= care[0]["pickup_s"] < end <= replay["duration"]):
+        raise ValueError("missing or invalid joint release")
+    frame = next((f for f in replay["frames"] if f["t"] == end), None)
+    # The fixture records a frame at release. Decline an ambiguous setdown.
+    if frame is None or max(ids) >= len(frame["p"]) or any(
+            not math.dist(frame["p"][i][:2], replay["meta"]["objective"]) <= 1 for i in ids):
+        raise ValueError("no release frame within one metre of the aid post")
+    return math.ceil(end)
+
+
+def check_handover(rev, fixture, tmp, out):
+    training = subprocess.check_output(["git", "show", rev+":docs/research/team-transfer.json"], cwd=ROOT)
+    handover = handover_time(json.loads(training))
+    config = tomllib.loads(fixture) | dict(title="Team transfer · Intake check", arrivals=[],
+                                          handovers=[handover], phone_down=[0, 0], passage_closed=[0, 0])
+    model = evaluate(rev, tmp, "transfer", config)
+    case, = model["cases"]
+    if case["channel"] != "handover" or case["post"] != handover or case["team"] != 0:
+        raise ValueError("transfer was not admitted directly")
+    (out / "transfer.json").write_text(json.dumps(model, indent=2)+"\n")
+
+
+def evaluate(rev, tmp, key, config):
+    path = Path(tmp).resolve() / (key + ".toml")
+    path.write_text("".join(f"{k} = {json.dumps(v, ensure_ascii=False)}\n"
+                            for k, v in config.items()))
+    return run(rev, path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rev", default="c36dcca")
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    args.out.mkdir(exist_ok=True, parents=True)
+    rev = subprocess.check_output(["git", "rev-parse", "--verify", args.rev+"^{commit}"],
+                                  text=True, cwd=ROOT).strip()
+    fixture = subprocess.check_output(["git", "show", rev+":data/support/ward-1916.toml"],
+                                      text=True, cwd=ROOT)
+    cases = {
+        "base": {},
+        "dry": {"mud": False},
+        "phone_available": {"phone_down": [0, 0]},
+        "passage_open": {"passage_closed": [0, 0]},
+        "no_shelter": {"shelter_places": 0},
+        "extra_bay": {"bays": 3},
+        "volume_check": {"arrivals": [0] * 10000},
+    }
+    results, variants = {}, {}
+    with tempfile.TemporaryDirectory() as tmp:
+        check_handover(rev, fixture, tmp, args.out)
+        for key, change in cases.items():
+            config = tomllib.loads(fixture) | change
+            model = evaluate(rev, tmp, key, config)
+            rows, s = model["cases"], model["summary"]
+            if [row["arrive"] for row in rows] != config["arrivals"]:
+                raise ValueError("arrival ledger mismatch")
+            if sum(s[k] for k in ["departed", "at_station", "in_transit", "waiting_pickup"]) != len(rows):
+                raise ValueError("missing cases at cutoff")
+            observed = sum(min(row["pickup"], model["duration"]) - row["arrive"] for row in rows)
+            if s["outside_seconds"] + s["sheltered_seconds"] != observed:
+                raise ValueError("waiting-time mismatch")
+            if key == "base":
+                baseline = rows
+                (args.out / "shift.json").write_text(json.dumps(model, indent=2)+"\n")
+                base = model
+            elif key != "volume_check":
+                variants[key] = model
+            if key == "no_shelter" and rows != baseline:
+                raise ValueError("shelter changed service schedule")
+            results[key] = dict(s, arrivals=len(rows), wait_seconds=observed)
+    (args.out / "replay.html").write_text(render(dict(base, variants=variants)))
+    (args.out / "comparison.json").write_text(json.dumps(
+        dict(revision=rev, runs=results), indent=2)+"\n")
+
+
+if __name__ == "__main__":
+    main()

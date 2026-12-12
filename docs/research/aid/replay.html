@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dressing station replay</title>
+<style>
+:root{color-scheme:light;--paper:#f5eedc;--ground:#e4d7b7;--ink:#202d27;--mute:#586158;--line:#c9bda3;--green:#35594e;--red:#973f35;--hi:#fcf7e9;--serif:Georgia,"Times New Roman",serif;--sans:system-ui,sans-serif;--mono:ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:#e7ddc5;color:var(--ink);font:14px/1.5 var(--sans)}button,input,select{font:inherit}.shell{width:min(1520px,100%);margin:auto;padding:clamp(14px,3vw,43px)}.mast{display:flex;justify-content:space-between;gap:20px;align-items:end;margin:0 0 22px;padding-bottom:18px;border-bottom:1px solid var(--line)}h1,h2,p{margin:0}h1{font:700 clamp(31px,4.4vw,61px)/1.05 var(--serif);letter-spacing:-.04em}.subtitle{color:var(--mute);margin-top:8px}.caption{font:12px var(--mono);color:var(--green);letter-spacing:.065em;text-transform:uppercase}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,300px);gap:18px;align-items:start}.stage,.side{background:var(--paper);border:1px solid var(--line);box-shadow:0 8px 24px #5c4b2c15}.stage{min-width:0}.scenario-switch{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}.scenario-switch[hidden]{display:none}.scenario-switch label{font-weight:700}.scenario-switch select{background:var(--hi);color:var(--ink);padding:7px 25px 7px 8px;border:1px solid var(--line);border-radius:4px;min-height:40px}.cutoff{border-top:1px solid var(--line);padding-top:10px;margin:10px 0 18px}.cutoff[hidden]{display:none}.cutoff h2{font-size:19px;margin-bottom:5px}.cutoff dl{margin:0}.cutoff dl div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.cutoff dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}.cutoff dt{color:var(--mute)}.planwrap{position:relative;background:#b9aa83;overflow:hidden}.plan{display:block;width:100%;height:auto;aspect-ratio:1000/600}.run{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px 11px}.run button{cursor:pointer;color:var(--ink);border:1px solid var(--line);background:var(--hi);border-radius:4px;padding:6px 10px;min-height:40px}.speeds{display:flex;gap:3px}.run button[aria-pressed="true"],#play{background:var(--green);color:var(--hi);border-color:var(--green)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:3px}.clock{font:700 13px var(--mono);margin-left:auto;white-space:nowrap}.rail{width:100%;display:block;accent-color:var(--green);margin:2px 0 0;cursor:pointer}.ticks{width:100%;display:flex;justify-content:space-between;color:var(--mute);font:11px var(--mono)}.side{padding:15px 13px}.side h2{font:700 24px/1.1 var(--serif);margin:1px 0 13px}.counts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:19px}.count{padding:7px 8px;border:1px solid var(--line);background:var(--hi);min-width:0}.count span{display:block;color:var(--mute);font-size:11px}.count strong{font:700 24px var(--serif);font-variant-numeric:tabular-nums}.counts[hidden]{display:none}.events{position:relative;padding:0;margin:0;list-style:none;max-height:370px;overflow:auto;scrollbar-width:thin}.events:empty::before{content:"No recorded events available.";color:var(--mute);display:block}.events button{width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);padding:10px 5px;cursor:pointer}.events button:hover{background:#e9e1cb}.events button[aria-current="true"]{box-shadow:inset 3px 0 var(--red);background:#ece1c8;padding-left:9px}.eventTime{color:var(--red);font:700 11px var(--mono);display:block;margin-bottom:3px}.foot{color:var(--mute);font-size:12px;padding:10px 3px}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.mapText{font:700 15px var(--serif);fill:#232b20;paint-order:stroke;stroke:#eee0b9;stroke-width:3;stroke-linejoin:round}.mapSub{font:11px var(--sans);fill:#293122;paint-order:stroke;stroke:#eee0b9;stroke-width:2.5}.actorName{fill:#fff6dd;stroke:#26322a;stroke-width:3;paint-order:stroke;font:700 10px var(--sans);text-anchor:middle}.frameNote{color:var(--mute);font-size:12px;padding:0 14px 10px}.conditions{color:var(--red);font-weight:700;font-size:12px;padding:0 14px 9px}.conditions:empty{display:none}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1.2fr;gap:10px}.events{max-height:250px}.counts{margin-bottom:0}}
+@media(max-width:540px){.shell{padding:10px}.mast{padding:4px 2px 11px;margin-bottom:9px}.mast>.caption{display:none}.subtitle{font-size:12px}.side{display:block}.counts{grid-template-columns:repeat(3,1fr);margin-bottom:12px}.plan{aspect-ratio:1000/660}.run{gap:5px;padding:7px 8px}.run button{min-height:44px;padding:5px 8px}.clock{font-size:11px}.mapText{font-size:20px}.mapSub,.actorName{display:none}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="mast"><div><h1>Dressing station · 1916</h1><p class="subtitle">Recorded unarmed First World War aid-station exercise</p></div><p class="caption">Replay · station plan</p></header>
+  <div class="layout">
+    <section class="stage" aria-label="Exercise replay">
+      <div class="scenario-switch" id="scenario-switch" hidden>
+        <label for="scenario">Exercise condition</label><select id="scenario"></select>
+      </div>
+      <div class="planwrap">
+        <svg id="plan" class="plan" viewBox="0 0 1000 600" role="img" aria-labelledby="plan-title plan-desc">
+          <title id="plan-title">Dressing-station plan</title><desc id="plan-desc">A waiting shelter, muddy boardwalk, dispatch desk, dugout aid post and ambulance departure lane.</desc>
+          <defs>
+            <linearGradient id="earth" x1="0" x2="1" y2="1"><stop stop-color="#bdae85"/><stop offset="1" stop-color="#8e8665"/></linearGradient>
+            <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M-2 7 7-2m-2 11 8-8" stroke="#302c21" opacity=".25" stroke-width=".8"/></pattern>
+            <pattern id="boards" width="10" height="9" patternUnits="userSpaceOnUse"><path d="M0 0V9" stroke="#4d4534" stroke-width="1.2"/><path d="M3 3h5m-4 4h4" stroke="#746550" opacity=".6" stroke-width=".6"/></pattern>
+            <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="1" dy="3" stdDeviation="2" flood-color="#271f0f" flood-opacity=".36"/></filter>
+            <g id="tree"><path d="M0 11v8m-5 0h9" fill="none" stroke="#4f4934" stroke-width="2"/><path d="M-13 2Q-17-6-8-10Q-8-17 0-15Q8-19 13-9Q19-6 14 3Q13 11 4 10Q-8 13-13 2z" fill="#6e7652" stroke="#474b34" stroke-width="1.5"/><path d="M-8-3Q0-10 8-5M-8 4q8-5 15 0" stroke="#989574" fill="none"/></g>
+            <g id="crate"><rect x="-7" y="-6" width="14" height="12" rx="1" fill="#887558" stroke="#493c2d"/><path d="m-7 6 14-12m-13 0 12 12" stroke="#c3ad7f" stroke-width=".7"/></g>
+            <g id="desk"><rect width="42" height="16" rx="2" fill="#7f6548" stroke="#493b2d"/><path d="M3 16v6m35-6v6" stroke="#493b2d" stroke-width="3"/><path d="M8 3h12v8H8zm16 2h10v6H24z" fill="#e9d8ad"/><path d="M10 5h8m-8 2h6m10 0h6" stroke="#746651" stroke-width=".7"/></g>
+            <g id="medmark"><rect x="-12" y="-11" width="24" height="22" rx="2" fill="#eee1bf" stroke="#786b4c"/><path d="M-2-7h4v5h5v4H2v5h-4V2h-5v-4h5z" fill="#973f35"/></g>
+            <g id="person"><ellipse cy="6" rx="7.5" ry="5" fill="#251f16" opacity=".22"/><path d="M-3 4-4 10m7-6 1 6" stroke="#302b23" stroke-width="2.8" stroke-linecap="round"/><path d="M-5-1Q0-5 5-1L4 5H-4z" fill="currentColor" stroke="#34392e" stroke-width=".8"/><circle cy="-4" r="3.4" fill="#d3ae80" stroke="#493f2c" stroke-width=".6"/><path d="M-4-5q1-5 6-3l2 3z" fill="#706348" stroke="#4d4534" stroke-width=".6"/></g>
+            <g id="patient"><rect x="-8" y="-3" width="16" height="6" rx="2" fill="#b28a62" stroke="#534735"/><path d="M-11-4h22m-22 8h22" stroke="#544735" stroke-width="1.3"/><circle cx="-5" r="2" fill="#d5ad82"/></g>
+            <g id="ambulance"><ellipse cy="12" rx="30" ry="12" fill="#383629" opacity=".29"/><path d="M-20-10h28l13 4v19h-45v-20z" fill="#67664b" stroke="#3b3e31" stroke-width="1.6"/><path d="M-18-13H8l7 6H-22z" fill="#9c9971" stroke="#434632"/><path d="M12-5h7v8h-7z" fill="#b1b4a1"/><use href="#medmark" transform="translate(-7 2) scale(.6)"/><circle cx="-15" cy="12" r="6" fill="#373831" stroke="#94866b" stroke-width="2"/><circle cx="14" cy="12" r="6" fill="#373831" stroke="#94866b" stroke-width="2"/></g>
+          </defs>
+          <rect id="ground-paper" width="1000" height="600" fill="url(#earth)"/>
+          <g id="texture" opacity=".75"></g>
+          <path d="M-20 105Q116 54 240 89T481 89Q622 80 742 35t287 31v33Q876 79 746 124T468 133Q348 143 237 130T-10 157z" fill="#968561" stroke="#746747" stroke-width="2"/>
+          <path d="M-20 106Q118 66 238 100t243 3q121 1 263-53t270 19M-10 147q137-66 249-30t242 7q123 1 267-49t265 16" fill="none" stroke="#d4c295" stroke-width="2" opacity=".72"/>
+          <path d="M-10 142q137-64 249-27t242 7q123 1 267-49t265 16" fill="none" stroke="url(#hatch)" stroke-width="19"/>
+          <path d="M22 133Q134 94 237 113T475 118q128-9 265-50t260 12" fill="none" stroke="#786c52" stroke-width="9" opacity=".67"/>
+          <path d="M22 135Q134 96 237 115T475 120q128-9 265-50t260 12" fill="none" stroke="#c1ae85" stroke-width="1.3" stroke-dasharray="18 4 3 7" opacity=".72"/>
+          <path d="M35 439q116 27 229 40t180-14q86-36 193-24t173-16q67-32 215-1" stroke="#514b38" opacity=".35" stroke-width="41" fill="none"/>
+          <path d="M27 440q128 32 251 38t173-15q87-33 186-22t173-16q70-31 220-1" stroke="#a89771" stroke-width="30" fill="none"/>
+          <path d="M34 434q128 32 255 37t163-16q79-30 185-22t187-20q53-24 190-1M36 447q127 32 258 39t165-16q80-32 183-21t184-21q71-22 191-4" stroke="#766e51" stroke-width="1" fill="none" opacity=".7"/>
+          <path d="M214 333Q269 365 326 355l80-17 63 18 100-20 87 19" stroke="#6e614c" stroke-width="29" fill="none" opacity=".6"/>
+          <path d="M207 329Q268 358 324 349l83-18 63 18 100-23 87 19" stroke="#b9a67e" stroke-width="17" stroke-linejoin="round" fill="none"/>
+          <path d="M207 329Q268 358 324 349l83-18 63 18 100-23 87 19" stroke="url(#boards)" stroke-width="15" stroke-linejoin="round" fill="none"/>
+          <g id="shelter-art" transform="translate(115 260)" filter="url(#shadow)"><path d="M-25 55v-52l55-35 74 20v67z" fill="#9a8b60" stroke="#534a37" stroke-width="2"/><path d="M-33 4 22-38 104-15l15 22-80-13z" fill="#b5a575" stroke="#5b5139" stroke-width="2"/><path d="m22-38 17 32m-48 2 28-22m34 12 42 14" fill="none" stroke="#e2d1a1" opacity=".7"/><path d="M-9 11h81v43H-9z" fill="#7c7356"/><path d="M0 20h59m-60 11h64m-62 12h59" stroke="#ad9e75" opacity=".75"/><use href="#crate" x="90" y="39"/><use href="#crate" x="89" y="52"/></g>
+          <g id="open-waiting-art" visibility="hidden" transform="translate(115 260)">
+            <path d="M-22 5Q28-11 94 2v53H-22z" fill="#a99570" opacity=".75" stroke="#746347" stroke-dasharray="3 4"/>
+            <path d="M-6 36h65m-61 4v6m57-6v6" stroke="#6e6047" stroke-width="2" opacity=".8"/>
+            <use href="#crate" x="83" y="39"/><use href="#crate" x="94" y="48"/>
+          </g>
+          <g transform="translate(425 215)" filter="url(#shadow)"><path d="M-60 38v-53L0-41l63 24v55z" fill="#8d8963" stroke="#504b36" stroke-width="2"/><path d="M-69-13 0-47l70 28-14 15-62-14z" fill="#b2aa7b" stroke="#575139" stroke-width="2"/><path d="m-2-44-5 26m-42 1 35-20m27 2 36 15" stroke="#e4d6a4" opacity=".55" fill="none"/><rect x="-48" y="-4" width="93" height="42" fill="#7f7558"/><use href="#desk" x="-21" y="4"/><use href="#crate" x="37" y="29"/></g>
+          <g transform="translate(710 319)" filter="url(#shadow)"><path d="M-73 24-78-30-62-62-20-76l56 5 51 25 12 37-17 34z" fill="#867a58" stroke="#5f563d" stroke-width="2"/><path d="M-74-28-57-53-16-62l52 7 46 19 16 29-21 20-54-22-70 7z" fill="url(#hatch)" opacity=".8"/><path d="M-49 28V-11h112v38z" fill="#756345" stroke="#453929" stroke-width="2"/><path d="M-44-7h101m-99 8h101m-101 9h101" stroke="#b4a072" opacity=".63"/><path d="M-15 28V0h36v27" fill="#40392c" stroke="#a89a70" stroke-width="2"/><path d="M-65-12 55-26l20 19-120 10z" fill="#9e9069" stroke="#604f36" stroke-width="2"/><use href="#medmark" x="33" y="-12"/><use href="#crate" x="70" y="25"/></g>
+          <path d="M807 396q34-19 72-11t91 1l39 20" fill="none" stroke="#b6a67c" stroke-width="29"/>
+          <g id="trees"></g>
+          <g id="maplabels">
+            <text id="shelter-label" x="107" y="217" class="mapText">Waiting shelter</text>
+            <text x="372" y="146" class="mapText">Dispatch desk</text>
+            <text x="377" y="164" class="mapSub">Orders clerk</text>
+            <text id="boardwalk-label" x="380" y="393" class="mapText">Muddy boardwalk</text>
+            <text x="648" y="224" class="mapText">Dugout aid post</text>
+            <text x="654" y="242" class="mapSub">Registration and handover</text>
+            <text x="811" y="346" class="mapText">Ambulance lane</text>
+          </g>
+          <g id="actors" aria-hidden="true"></g>
+          <g opacity=".46"><path d="M38 546h67m-67-4v8m34-8v8m33-8v8" stroke="#443c2b"/><text x="38" y="570" class="mapSub">Schematic plan</text></g>
+        </svg>
+      </div>
+      <div class="run" aria-label="Replay controls">
+        <button id="play" type="button">Play</button>
+        <button id="restart" type="button" aria-label="Return to start">Restart</button>
+        <div class="speeds" role="group" aria-label="Playback speed">
+          <button type="button" data-speed="1" aria-pressed="true">1×</button><button type="button" data-speed="4" aria-pressed="false">4×</button><button type="button" data-speed="12" aria-pressed="false">12×</button>
+        </div>
+        <output class="clock" id="clock" aria-label="Elapsed and total time">0:00 / 0:00</output>
+        <label class="sr" for="time">Replay time</label><input class="rail" id="time" type="range" min="0" max="1" step=".1" value="0">
+        <div class="ticks" aria-hidden="true"><span>Start</span><span id="durationLabel">End</span></div>
+      </div>
+      <p class="conditions" id="conditions"></p><p class="frameNote" id="status" role="status">Paused at the start.</p>
+    </section>
+    <aside class="side" aria-label="Recorded exercise evidence">
+      <section><h2>Patient queue</h2><div class="counts" id="counts"></div>
+        <section class="cutoff" id="cutoff" hidden><h2 id="cutoff-title">At cutoff</h2><dl id="cutoff-values"></dl></section>
+      </section>
+      <section><h2>Exercise ledger</h2><ol class="events" id="events" aria-label="Recorded events"></ol></section>
+    </aside>
+  </div>
+  <p class="foot">The plan is schematic. The exercise ledger records the run.</p>
+</main>
+<script>
+const data = {"schema": 1, "title": "1916 \u00b7 The dressing station", "duration": 900, "config": {"teams": 2, "runners": 1, "clerks": 1, "orderlies": 1, "bays": 2, "ambulance_interval": 120, "ambulance_seats": 3, "phone_down": [100, 350], "passage_closed": [210, 320], "mud": true, "shelter_places": 3, "phone_seconds": 6, "runner_seconds": 22, "outbound_seconds": 24, "loaded_seconds": 45, "mud_delay_seconds": 15, "register_seconds": 20, "service_seconds": 42}, "summary": {"departed": 12, "waiting_pickup": 0, "in_transit": 0, "at_station": 4, "sheltered_seconds": 1621, "outside_seconds": 423, "entrance_delay_seconds": 109}, "cases": [{"id": 1, "arrive": 0, "report": 0, "notified": 6, "channel": "phone", "messenger": 0, "assign": 6, "team": 1, "pickup": 30, "door": 90, "post": 90, "register": 90, "clerk": 1, "registered": 110, "admit": 110, "bay": 1, "orderly": 1, "ready": 152, "depart": 240}, {"id": 2, "arrive": 15, "report": 15, "notified": 21, "channel": "phone", "messenger": 0, "assign": 21, "team": 2, "pickup": 45, "door": 105, "post": 105, "register": 110, "clerk": 1, "registered": 130, "admit": 152, "bay": 2, "orderly": 1, "ready": 194, "depart": 240}, {"id": 3, "arrive": 38, "report": 38, "notified": 44, "channel": "phone", "messenger": 0, "assign": 90, "team": 1, "pickup": 114, "door": 174, "post": 174, "register": 174, "clerk": 1, "registered": 194, "admit": 240, "bay": 1, "orderly": 1, "ready": 282, "depart": 360}, {"id": 4, "arrive": 65, "report": 65, "notified": 71, "channel": "phone", "messenger": 0, "assign": 105, "team": 2, "pickup": 129, "door": 189, "post": 189, "register": 194, "clerk": 1, "registered": 214, "admit": 282, "bay": 2, "orderly": 1, "ready": 324, "depart": 360}, {"id": 5, "arrive": 109, "report": 109, "notified": 131, "channel": "runner", "messenger": 1, "assign": 174, "team": 1, "pickup": 198, "door": 258, "post": 320, "register": 320, "clerk": 1, "registered": 340, "admit": 360, "bay": 1, "orderly": 1, "ready": 402, "depart": 480}, {"id": 6, "arrive": 110, "report": 153, "notified": 175, "channel": "runner", "messenger": 1, "assign": 189, "team": 2, "pickup": 213, "door": 273, "post": 320, "register": 340, "clerk": 1, "registered": 360, "admit": 402, "bay": 2, "orderly": 1, "ready": 444, "depart": 480}, {"id": 7, "arrive": 118, "report": 197, "notified": 219, "channel": "runner", "messenger": 1, "assign": 320, "team": 1, "pickup": 344, "door": 404, "post": 404, "register": 404, "clerk": 1, "registered": 424, "admit": 480, "bay": 1, "orderly": 1, "ready": 522, "depart": 600}, {"id": 8, "arrive": 144, "report": 241, "notified": 263, "channel": "runner", "messenger": 1, "assign": 320, "team": 2, "pickup": 344, "door": 404, "post": 404, "register": 424, "clerk": 1, "registered": 444, "admit": 522, "bay": 2, "orderly": 1, "ready": 564, "depart": 600}, {"id": 9, "arrive": 176, "report": 285, "notified": 307, "channel": "runner", "messenger": 1, "assign": 404, "team": 1, "pickup": 428, "door": 488, "post": 488, "register": 488, "clerk": 1, "registered": 508, "admit": 600, "bay": 1, "orderly": 1, "ready": 642, "depart": 720}, {"id": 10, "arrive": 227, "report": 329, "notified": 351, "channel": "runner", "messenger": 1, "assign": 404, "team": 2, "pickup": 428, "door": 488, "post": 488, "register": 508, "clerk": 1, "registered": 528, "admit": 642, "bay": 2, "orderly": 1, "ready": 684, "depart": 720}, {"id": 11, "arrive": 274, "report": 373, "notified": 395, "channel": "runner", "messenger": 1, "assign": 488, "team": 1, "pickup": 512, "door": 572, "post": 572, "register": 572, "clerk": 1, "registered": 592, "admit": 720, "bay": 1, "orderly": 1, "ready": 762, "depart": 840}, {"id": 12, "arrive": 337, "report": 417, "notified": 439, "channel": "runner", "messenger": 1, "assign": 572, "team": 1, "pickup": 596, "door": 656, "post": 656, "register": 656, "clerk": 1, "registered": 676, "admit": 840, "bay": 1, "orderly": 1, "ready": 882, "depart": 960}, {"id": 13, "arrive": 394, "report": 394, "notified": 400, "channel": "phone", "messenger": 0, "assign": 488, "team": 2, "pickup": 512, "door": 572, "post": 572, "register": 592, "clerk": 1, "registered": 612, "admit": 762, "bay": 2, "orderly": 1, "ready": 804, "depart": 840}, {"id": 14, "arrive": 507, "report": 507, "notified": 513, "channel": "phone", "messenger": 0, "assign": 572, "team": 2, "pickup": 596, "door": 656, "post": 656, "register": 676, "clerk": 1, "registered": 696, "admit": 882, "bay": 2, "orderly": 1, "ready": 924, "depart": 960}, {"id": 15, "arrive": 641, "report": 641, "notified": 647, "channel": "phone", "messenger": 0, "assign": 656, "team": 1, "pickup": 680, "door": 740, "post": 740, "register": 740, "clerk": 1, "registered": 760, "admit": 960, "bay": 1, "orderly": 1, "ready": 1002, "depart": 1080}, {"id": 16, "arrive": 787, "report": 787, "notified": 793, "channel": "phone", "messenger": 0, "assign": 793, "team": 2, "pickup": 817, "door": 877, "post": 877, "register": 877, "clerk": 1, "registered": 897, "admit": 1002, "bay": 2, "orderly": 1, "ready": 1044, "depart": 1080}], "variants": {"dry": {"schema": 1, "title": "1916 \u00b7 The dressing station", "duration": 900, "config": {"teams": 2, "runners": 1, "clerks": 1, "orderlies": 1, "bays": 2, "ambulance_interval": 120, "ambulance_seats": 3, "phone_down": [100, 350], "passage_closed": [210, 320], "mud": false, "shelter_places": 3, "phone_seconds": 6, "runner_seconds": 22, "outbound_seconds": 24, "loaded_seconds": 45, "mud_delay_seconds": 15, "register_seconds": 20, "service_seconds": 42}, "summary": {"departed": 12, "waiting_pickup": 0, "in_transit": 0, "at_station": 4, "sheltered_seconds": 1452, "outside_seconds": 329, "entrance_delay_seconds": 183}, "cases": [{"id": 1, "arrive": 0, "report": 0, "notified": 6, "channel": "phone", "messenger": 0, "assign": 6, "team": 1, "pickup": 30, "door": 75, "post": 75, "register": 75, "clerk": 1, "registered": 95, "admit": 95, "bay": 1, "orderly": 1, "ready": 137, "depart": 240}, {"id": 2, "arrive": 15, "report": 15, "notified": 21, "channel": "phone", "messenger": 0, "assign": 21, "team": 2, "pickup": 45, "door": 90, "post": 90, "register": 95, "clerk": 1, "registered": 115, "admit": 137, "bay": 2, "orderly": 1, "ready": 179, "depart": 240}, {"id": 3, "arrive": 38, "report": 38, "notified": 44, "channel": "phone", "messenger": 0, "assign": 75, "team": 1, "pickup": 99, "door": 144, "post": 144, "register": 144, "clerk": 1, "registered": 164, "admit": 240, "bay": 1, "orderly": 1, "ready": 282, "depart": 360}, {"id": 4, "arrive": 65, "report": 65, "notified": 71, "channel": "phone", "messenger": 0, "assign": 90, "team": 2, "pickup": 114, "door": 159, "post": 159, "register": 164, "clerk": 1, "registered": 184, "admit": 282, "bay": 2, "orderly": 1, "ready": 324, "depart": 360}, {"id": 5, "arrive": 109, "report": 109, "notified": 131, "channel": "runner", "messenger": 1, "assign": 144, "team": 1, "pickup": 168, "door": 213, "post": 320, "register": 320, "clerk": 1, "registered": 340, "admit": 360, "bay": 1, "orderly": 1, "ready": 402, "depart": 480}, {"id": 6, "arrive": 110, "report": 153, "notified": 175, "channel": "runner", "messenger": 1, "assign": 175, "team": 2, "pickup": 199, "door": 244, "post": 320, "register": 340, "clerk": 1, "registered": 360, "admit": 402, "bay": 2, "orderly": 1, "ready": 444, "depart": 480}, {"id": 7, "arrive": 118, "report": 197, "notified": 219, "channel": "runner", "messenger": 1, "assign": 320, "team": 1, "pickup": 344, "door": 389, "post": 389, "register": 389, "clerk": 1, "registered": 409, "admit": 480, "bay": 1, "orderly": 1, "ready": 522, "depart": 600}, {"id": 8, "arrive": 144, "report": 241, "notified": 263, "channel": "runner", "messenger": 1, "assign": 320, "team": 2, "pickup": 344, "door": 389, "post": 389, "register": 409, "clerk": 1, "registered": 429, "admit": 522, "bay": 2, "orderly": 1, "ready": 564, "depart": 600}, {"id": 9, "arrive": 176, "report": 285, "notified": 307, "channel": "runner", "messenger": 1, "assign": 389, "team": 1, "pickup": 413, "door": 458, "post": 458, "register": 458, "clerk": 1, "registered": 478, "admit": 600, "bay": 1, "orderly": 1, "ready": 642, "depart": 720}, {"id": 10, "arrive": 227, "report": 329, "notified": 351, "channel": "runner", "messenger": 1, "assign": 389, "team": 2, "pickup": 413, "door": 458, "post": 458, "register": 478, "clerk": 1, "registered": 498, "admit": 642, "bay": 2, "orderly": 1, "ready": 684, "depart": 720}, {"id": 11, "arrive": 274, "report": 373, "notified": 395, "channel": "runner", "messenger": 1, "assign": 458, "team": 1, "pickup": 482, "door": 527, "post": 527, "register": 527, "clerk": 1, "registered": 547, "admit": 720, "bay": 1, "orderly": 1, "ready": 762, "depart": 840}, {"id": 12, "arrive": 337, "report": 417, "notified": 439, "channel": "runner", "messenger": 1, "assign": 527, "team": 1, "pickup": 551, "door": 596, "post": 596, "register": 596, "clerk": 1, "registered": 616, "admit": 840, "bay": 1, "orderly": 1, "ready": 882, "depart": 960}, {"id": 13, "arrive": 394, "report": 394, "notified": 400, "channel": "phone", "messenger": 0, "assign": 458, "team": 2, "pickup": 482, "door": 527, "post": 527, "register": 547, "clerk": 1, "registered": 567, "admit": 762, "bay": 2, "orderly": 1, "ready": 804, "depart": 840}, {"id": 14, "arrive": 507, "report": 507, "notified": 513, "channel": "phone", "messenger": 0, "assign": 527, "team": 2, "pickup": 551, "door": 596, "post": 596, "register": 616, "clerk": 1, "registered": 636, "admit": 882, "bay": 2, "orderly": 1, "ready": 924, "depart": 960}, {"id": 15, "arrive": 641, "report": 641, "notified": 647, "channel": "phone", "messenger": 0, "assign": 647, "team": 1, "pickup": 671, "door": 716, "post": 716, "register": 716, "clerk": 1, "registered": 736, "admit": 960, "bay": 1, "orderly": 1, "ready": 1002, "depart": 1080}, {"id": 16, "arrive": 787, "report": 787, "notified": 793, "channel": "phone", "messenger": 0, "assign": 793, "team": 2, "pickup": 817, "door": 862, "post": 862, "register": 862, "clerk": 1, "registered": 882, "admit": 1002, "bay": 2, "orderly": 1, "ready": 1044, "depart": 1080}]}, "phone_available": {"schema": 1, "title": "1916 \u00b7 The dressing station", "duration": 900, "config": {"teams": 2, "runners": 1, "clerks": 1, "orderlies": 1, "bays": 2, "ambulance_interval": 120, "ambulance_seats": 3, "phone_down": [0, 0], "passage_closed": [210, 320], "mud": true, "shelter_places": 3, "phone_seconds": 6, "runner_seconds": 22, "outbound_seconds": 24, "loaded_seconds": 45, "mud_delay_seconds": 15, "register_seconds": 20, "service_seconds": 42}, "summary": {"departed": 12, "waiting_pickup": 0, "in_transit": 0, "at_station": 4, "sheltered_seconds": 1621, "outside_seconds": 423, "entrance_delay_seconds": 109}, "cases": [{"id": 1, "arrive": 0, "report": 0, "notified": 6, "channel": "phone", "messenger": 0, "assign": 6, "team": 1, "pickup": 30, "door": 90, "post": 90, "register": 90, "clerk": 1, "registered": 110, "admit": 110, "bay": 1, "orderly": 1, "ready": 152, "depart": 240}, {"id": 2, "arrive": 15, "report": 15, "notified": 21, "channel": "phone", "messenger": 0, "assign": 21, "team": 2, "pickup": 45, "door": 105, "post": 105, "register": 110, "clerk": 1, "registered": 130, "admit": 152, "bay": 2, "orderly": 1, "ready": 194, "depart": 240}, {"id": 3, "arrive": 38, "report": 38, "notified": 44, "channel": "phone", "messenger": 0, "assign": 90, "team": 1, "pickup": 114, "door": 174, "post": 174, "register": 174, "clerk": 1, "registered": 194, "admit": 240, "bay": 1, "orderly": 1, "ready": 282, "depart": 360}, {"id": 4, "arrive": 65, "report": 65, "notified": 71, "channel": "phone", "messenger": 0, "assign": 105, "team": 2, "pickup": 129, "door": 189, "post": 189, "register": 194, "clerk": 1, "registered": 214, "admit": 282, "bay": 2, "orderly": 1, "ready": 324, "depart": 360}, {"id": 5, "arrive": 109, "report": 109, "notified": 115, "channel": "phone", "messenger": 0, "assign": 174, "team": 1, "pickup": 198, "door": 258, "post": 320, "register": 320, "clerk": 1, "registered": 340, "admit": 360, "bay": 1, "orderly": 1, "ready": 402, "depart": 480}, {"id": 6, "arrive": 110, "report": 115, "notified": 121, "channel": "phone", "messenger": 0, "assign": 189, "team": 2, "pickup": 213, "door": 273, "post": 320, "register": 340, "clerk": 1, "registered": 360, "admit": 402, "bay": 2, "orderly": 1, "ready": 444, "depart": 480}, {"id": 7, "arrive": 118, "report": 121, "notified": 127, "channel": "phone", "messenger": 0, "assign": 320, "team": 1, "pickup": 344, "door": 404, "post": 404, "register": 404, "clerk": 1, "registered": 424, "admit": 480, "bay": 1, "orderly": 1, "ready": 522, "depart": 600}, {"id": 8, "arrive": 144, "report": 144, "notified": 150, "channel": "phone", "messenger": 0, "assign": 320, "team": 2, "pickup": 344, "door": 404, "post": 404, "register": 424, "clerk": 1, "registered": 444, "admit": 522, "bay": 2, "orderly": 1, "ready": 564, "depart": 600}, {"id": 9, "arrive": 176, "report": 176, "notified": 182, "channel": "phone", "messenger": 0, "assign": 404, "team": 1, "pickup": 428, "door": 488, "post": 488, "register": 488, "clerk": 1, "registered": 508, "admit": 600, "bay": 1, "orderly": 1, "ready": 642, "depart": 720}, {"id": 10, "arrive": 227, "report": 227, "notified": 233, "channel": "phone", "messenger": 0, "assign": 404, "team": 2, "pickup": 428, "door": 488, "post": 488, "register": 508, "clerk": 1, "registered": 528, "admit": 642, "bay": 2, "orderly": 1, "ready": 684, "depart": 720}, {"id": 11, "arrive": 274, "report": 274, "notified": 280, "channel": "phone", "messenger": 0, "assign": 488, "team": 1, "pickup": 512, "door": 572, "post": 572, "register": 572, "clerk": 1, "registered": 592, "admit": 720, "bay": 1, "orderly": 1, "ready": 762, "depart": 840}, {"id": 12, "arrive": 337, "report": 337, "notified": 343, "channel": "phone", "messenger": 0, "assign": 488, "team": 2, "pickup": 512, "door": 572, "post": 572, "register": 592, "clerk": 1, "registered": 612, "admit": 762, "bay": 2, "orderly": 1, "ready": 804, "depart": 840}, {"id": 13, "arrive": 394, "report": 394, "notified": 400, "channel": "phone", "messenger": 0, "assign": 572, "team": 1, "pickup": 596, "door": 656, "post": 656, "register": 656, "clerk": 1, "registered": 676, "admit": 840, "bay": 1, "orderly": 1, "ready": 882, "depart": 960}, {"id": 14, "arrive": 507, "report": 507, "notified": 513, "channel": "phone", "messenger": 0, "assign": 572, "team": 2, "pickup": 596, "door": 656, "post": 656, "register": 676, "clerk": 1, "registered": 696, "admit": 882, "bay": 2, "orderly": 1, "ready": 924, "depart": 960}, {"id": 15, "arrive": 641, "report": 641, "notified": 647, "channel": "phone", "messenger": 0, "assign": 656, "team": 1, "pickup": 680, "door": 740, "post": 740, "register": 740, "clerk": 1, "registered": 760, "admit": 960, "bay": 1, "orderly": 1, "ready": 1002, "depart": 1080}, {"id": 16, "arrive": 787, "report": 787, "notified": 793, "channel": "phone", "messenger": 0, "assign": 793, "team": 2, "pickup": 817, "door": 877, "post": 877, "register": 877, "clerk": 1, "registered": 897, "admit": 1002, "bay": 2, "orderly": 1, "ready": 1044, "depart": 1080}]}, "passage_open": {"schema": 1, "title": "1916 \u00b7 The dressing station", "duration": 900, "config": {"teams": 2, "runners": 1, "clerks": 1, "orderlies": 1, "bays": 2, "ambulance_interval": 120, "ambulance_seats": 3, "phone_down": [100, 350], "passage_closed": [0, 0], "mud": true, "shelter_places": 3, "phone_seconds": 6, "runner_seconds": 22, "outbound_seconds": 24, "loaded_seconds": 45, "mud_delay_seconds": 15, "register_seconds": 20, "service_seconds": 42}, "summary": {"departed": 12, "waiting_pickup": 0, "in_transit": 0, "at_station": 4, "sheltered_seconds": 1386, "outside_seconds": 213, "entrance_delay_seconds": 0}, "cases": [{"id": 1, "arrive": 0, "report": 0, "notified": 6, "channel": "phone", "messenger": 0, "assign": 6, "team": 1, "pickup": 30, "door": 90, "post": 90, "register": 90, "clerk": 1, "registered": 110, "admit": 110, "bay": 1, "orderly": 1, "ready": 152, "depart": 240}, {"id": 2, "arrive": 15, "report": 15, "notified": 21, "channel": "phone", "messenger": 0, "assign": 21, "team": 2, "pickup": 45, "door": 105, "post": 105, "register": 110, "clerk": 1, "registered": 130, "admit": 152, "bay": 2, "orderly": 1, "ready": 194, "depart": 240}, {"id": 3, "arrive": 38, "report": 38, "notified": 44, "channel": "phone", "messenger": 0, "assign": 90, "team": 1, "pickup": 114, "door": 174, "post": 174, "register": 174, "clerk": 1, "registered": 194, "admit": 240, "bay": 1, "orderly": 1, "ready": 282, "depart": 360}, {"id": 4, "arrive": 65, "report": 65, "notified": 71, "channel": "phone", "messenger": 0, "assign": 105, "team": 2, "pickup": 129, "door": 189, "post": 189, "register": 194, "clerk": 1, "registered": 214, "admit": 282, "bay": 2, "orderly": 1, "ready": 324, "depart": 360}, {"id": 5, "arrive": 109, "report": 109, "notified": 131, "channel": "runner", "messenger": 1, "assign": 174, "team": 1, "pickup": 198, "door": 258, "post": 258, "register": 258, "clerk": 1, "registered": 278, "admit": 360, "bay": 1, "orderly": 1, "ready": 402, "depart": 480}, {"id": 6, "arrive": 110, "report": 153, "notified": 175, "channel": "runner", "messenger": 1, "assign": 189, "team": 2, "pickup": 213, "door": 273, "post": 273, "register": 278, "clerk": 1, "registered": 298, "admit": 402, "bay": 2, "orderly": 1, "ready": 444, "depart": 480}, {"id": 7, "arrive": 118, "report": 197, "notified": 219, "channel": "runner", "messenger": 1, "assign": 258, "team": 1, "pickup": 282, "door": 342, "post": 342, "register": 342, "clerk": 1, "registered": 362, "admit": 480, "bay": 1, "orderly": 1, "ready": 522, "depart": 600}, {"id": 8, "arrive": 144, "report": 241, "notified": 263, "channel": "runner", "messenger": 1, "assign": 273, "team": 2, "pickup": 297, "door": 357, "post": 357, "register": 362, "clerk": 1, "registered": 382, "admit": 522, "bay": 2, "orderly": 1, "ready": 564, "depart": 600}, {"id": 9, "arrive": 176, "report": 285, "notified": 307, "channel": "runner", "messenger": 1, "assign": 342, "team": 1, "pickup": 366, "door": 426, "post": 426, "register": 426, "clerk": 1, "registered": 446, "admit": 600, "bay": 1, "orderly": 1, "ready": 642, "depart": 720}, {"id": 10, "arrive": 227, "report": 329, "notified": 351, "channel": "runner", "messenger": 1, "assign": 357, "team": 2, "pickup": 381, "door": 441, "post": 441, "register": 446, "clerk": 1, "registered": 466, "admit": 642, "bay": 2, "orderly": 1, "ready": 684, "depart": 720}, {"id": 11, "arrive": 274, "report": 373, "notified": 395, "channel": "runner", "messenger": 1, "assign": 426, "team": 1, "pickup": 450, "door": 510, "post": 510, "register": 510, "clerk": 1, "registered": 530, "admit": 720, "bay": 1, "orderly": 1, "ready": 762, "depart": 840}, {"id": 12, "arrive": 337, "report": 417, "notified": 439, "channel": "runner", "messenger": 1, "assign": 510, "team": 1, "pickup": 534, "door": 594, "post": 594, "register": 594, "clerk": 1, "registered": 614, "admit": 840, "bay": 1, "orderly": 1, "ready": 882, "depart": 960}, {"id": 13, "arrive": 394, "report": 394, "notified": 400, "channel": "phone", "messenger": 0, "assign": 441, "team": 2, "pickup": 465, "door": 525, "post": 525, "register": 530, "clerk": 1, "registered": 550, "admit": 762, "bay": 2, "orderly": 1, "ready": 804, "depart": 840}, {"id": 14, "arrive": 507, "report": 507, "notified": 513, "channel": "phone", "messenger": 0, "assign": 525, "team": 2, "pickup": 549, "door": 609, "post": 609, "register": 614, "clerk": 1, "registered": 634, "admit": 882, "bay": 2, "orderly": 1, "ready": 924, "depart": 960}, {"id": 15, "arrive": 641, "report": 641, "notified": 647, "channel": "phone", "messenger": 0, "assign": 647, "team": 1, "pickup": 671, "door": 731, "post": 731, "register": 731, "clerk": 1, "registered": 751, "admit": 960, "bay": 1, "orderly": 1, "ready": 1002, "depart": 1080}, {"id": 16, "arrive": 787, "report": 787, "notified": 793, "channel": "phone", "messenger": 0, "assign": 793, "team": 2, "pickup": 817, "door": 877, "post": 877, "register": 877, "clerk": 1, "registered": 897, "admit": 1002, "bay": 2, "orderly": 1, "ready": 1044, "depart": 1080}]}, "no_shelter": {"schema": 1, "title": "1916 \u00b7 The dressing station", "duration": 900, "config": {"teams": 2, "runners": 1, "clerks": 1, "orderlies": 1, "bays": 2, "ambulance_interval": 120, "ambulance_seats": 3, "phone_down": [100, 350], "passage_closed": [210, 320], "mud": true, "shelter_places": 0, "phone_seconds": 6, "runner_seconds": 22, "outbound_seconds": 24, "loaded_seconds": 45, "mud_delay_seconds": 15, "register_seconds": 20, "service_seconds": 42}, "summary": {"departed": 12, "waiting_pickup": 0, "in_transit": 0, "at_station": 4, "sheltered_seconds": 0, "outside_seconds": 2044, "entrance_delay_seconds": 109}, "cases": [{"id": 1, "arrive": 0, "report": 0, "notified": 6, "channel": "phone", "messenger": 0, "assign": 6, "team": 1, "pickup": 30, "door": 90, "post": 90, "register": 90, "clerk": 1, "registered": 110, "admit": 110, "bay": 1, "orderly": 1, "ready": 152, "depart": 240}, {"id": 2, "arrive": 15, "report": 15, "notified": 21, "channel": "phone", "messenger": 0, "assign": 21, "team": 2, "pickup": 45, "door": 105, "post": 105, "register": 110, "clerk": 1, "registered": 130, "admit": 152, "bay": 2, "orderly": 1, "ready": 194, "depart": 240}, {"id": 3, "arrive": 38, "report": 38, "notified": 44, "channel": "phone", "messenger": 0, "assign": 90, "team": 1, "pickup": 114, "door": 174, "post": 174, "register": 174, "clerk": 1, "registered": 194, "admit": 240, "bay": 1, "orderly": 1, "ready": 282, "depart": 360}, {"id": 4, "arrive": 65, "report": 65, "notified": 71, "channel": "phone", "messenger": 0, "assign": 105, "team": 2, "pickup": 129, "door": 189, "post": 189, "register": 194, "clerk": 1, "registered": 214, "admit": 282, "bay": 2, "orderly": 1, "ready": 324, "depart": 360}, {"id": 5, "arrive": 109, "report": 109, "notified": 131, "channel": "runner", "messenger": 1, "assign": 174, "team": 1, "pickup": 198, "door": 258, "post": 320, "register": 320, "clerk": 1, "registered": 340, "admit": 360, "bay": 1, "orderly": 1, "ready": 402, "depart": 480}, {"id": 6, "arrive": 110, "report": 153, "notified": 175, "channel": "runner", "messenger": 1, "assign": 189, "team": 2, "pickup": 213, "door": 273, "post": 320, "register": 340, "clerk": 1, "registered": 360, "admit": 402, "bay": 2, "orderly": 1, "ready": 444, "depart": 480}, {"id": 7, "arrive": 118, "report": 197, "notified": 219, "channel": "runner", "messenger": 1, "assign": 320, "team": 1, "pickup": 344, "door": 404, "post": 404, "register": 404, "clerk": 1, "registered": 424, "admit": 480, "bay": 1, "orderly": 1, "ready": 522, "depart": 600}, {"id": 8, "arrive": 144, "report": 241, "notified": 263, "channel": "runner", "messenger": 1, "assign": 320, "team": 2, "pickup": 344, "door": 404, "post": 404, "register": 424, "clerk": 1, "registered": 444, "admit": 522, "bay": 2, "orderly": 1, "ready": 564, "depart": 600}, {"id": 9, "arrive": 176, "report": 285, "notified": 307, "channel": "runner", "messenger": 1, "assign": 404, "team": 1, "pickup": 428, "door": 488, "post": 488, "register": 488, "clerk": 1, "registered": 508, "admit": 600, "bay": 1, "orderly": 1, "ready": 642, "depart": 720}, {"id": 10, "arrive": 227, "report": 329, "notified": 351, "channel": "runner", "messenger": 1, "assign": 404, "team": 2, "pickup": 428, "door": 488, "post": 488, "register": 508, "clerk": 1, "registered": 528, "admit": 642, "bay": 2, "orderly": 1, "ready": 684, "depart": 720}, {"id": 11, "arrive": 274, "report": 373, "notified": 395, "channel": "runner", "messenger": 1, "assign": 488, "team": 1, "pickup": 512, "door": 572, "post": 572, "register": 572, "clerk": 1, "registered": 592, "admit": 720, "bay": 1, "orderly": 1, "ready": 762, "depart": 840}, {"id": 12, "arrive": 337, "report": 417, "notified": 439, "channel": "runner", "messenger": 1, "assign": 572, "team": 1, "pickup": 596, "door": 656, "post": 656, "register": 656, "clerk": 1, "registered": 676, "admit": 840, "bay": 1, "orderly": 1, "ready": 882, "depart": 960}, {"id": 13, "arrive": 394, "report": 394, "notified": 400, "channel": "phone", "messenger": 0, "assign": 488, "team": 2, "pickup": 512, "door": 572, "post": 572, "register": 592, "clerk": 1, "registered": 612, "admit": 762, "bay": 2, "orderly": 1, "ready": 804, "depart": 840}, {"id": 14, "arrive": 507, "report": 507, "notified": 513, "channel": "phone", "messenger": 0, "assign": 572, "team": 2, "pickup": 596, "door": 656, "post": 656, "register": 676, "clerk": 1, "registered": 696, "admit": 882, "bay": 2, "orderly": 1, "ready": 924, "depart": 960}, {"id": 15, "arrive": 641, "report": 641, "notified": 647, "channel": "phone", "messenger": 0, "assign": 656, "team": 1, "pickup": 680, "door": 740, "post": 740, "register": 740, "clerk": 1, "registered": 760, "admit": 960, "bay": 1, "orderly": 1, "ready": 1002, "depart": 1080}, {"id": 16, "arrive": 787, "report": 787, "notified": 793, "channel": "phone", "messenger": 0, "assign": 793, "team": 2, "pickup": 817, "door": 877, "post": 877, "register": 877, "clerk": 1, "registered": 897, "admit": 1002, "bay": 2, "orderly": 1, "ready": 1044, "depart": 1080}]}, "extra_bay": {"schema": 1, "title": "1916 \u00b7 The dressing station", "duration": 900, "config": {"teams": 2, "runners": 1, "clerks": 1, "orderlies": 1, "bays": 3, "ambulance_interval": 120, "ambulance_seats": 3, "phone_down": [100, 350], "passage_closed": [210, 320], "mud": true, "shelter_places": 3, "phone_seconds": 6, "runner_seconds": 22, "outbound_seconds": 24, "loaded_seconds": 45, "mud_delay_seconds": 15, "register_seconds": 20, "service_seconds": 42}, "summary": {"departed": 14, "waiting_pickup": 0, "in_transit": 0, "at_station": 2, "sheltered_seconds": 1621, "outside_seconds": 423, "entrance_delay_seconds": 109}, "cases": [{"id": 1, "arrive": 0, "report": 0, "notified": 6, "channel": "phone", "messenger": 0, "assign": 6, "team": 1, "pickup": 30, "door": 90, "post": 90, "register": 90, "clerk": 1, "registered": 110, "admit": 110, "bay": 1, "orderly": 1, "ready": 152, "depart": 240}, {"id": 2, "arrive": 15, "report": 15, "notified": 21, "channel": "phone", "messenger": 0, "assign": 21, "team": 2, "pickup": 45, "door": 105, "post": 105, "register": 110, "clerk": 1, "registered": 130, "admit": 152, "bay": 2, "orderly": 1, "ready": 194, "depart": 240}, {"id": 3, "arrive": 38, "report": 38, "notified": 44, "channel": "phone", "messenger": 0, "assign": 90, "team": 1, "pickup": 114, "door": 174, "post": 174, "register": 174, "clerk": 1, "registered": 194, "admit": 194, "bay": 3, "orderly": 1, "ready": 236, "depart": 240}, {"id": 4, "arrive": 65, "report": 65, "notified": 71, "channel": "phone", "messenger": 0, "assign": 105, "team": 2, "pickup": 129, "door": 189, "post": 189, "register": 194, "clerk": 1, "registered": 214, "admit": 240, "bay": 1, "orderly": 1, "ready": 282, "depart": 360}, {"id": 5, "arrive": 109, "report": 109, "notified": 131, "channel": "runner", "messenger": 1, "assign": 174, "team": 1, "pickup": 198, "door": 258, "post": 320, "register": 320, "clerk": 1, "registered": 340, "admit": 340, "bay": 2, "orderly": 1, "ready": 382, "depart": 480}, {"id": 6, "arrive": 110, "report": 153, "notified": 175, "channel": "runner", "messenger": 1, "assign": 189, "team": 2, "pickup": 213, "door": 273, "post": 320, "register": 340, "clerk": 1, "registered": 360, "admit": 382, "bay": 3, "orderly": 1, "ready": 424, "depart": 480}, {"id": 7, "arrive": 118, "report": 197, "notified": 219, "channel": "runner", "messenger": 1, "assign": 320, "team": 1, "pickup": 344, "door": 404, "post": 404, "register": 404, "clerk": 1, "registered": 424, "admit": 424, "bay": 1, "orderly": 1, "ready": 466, "depart": 480}, {"id": 8, "arrive": 144, "report": 241, "notified": 263, "channel": "runner", "messenger": 1, "assign": 320, "team": 2, "pickup": 344, "door": 404, "post": 404, "register": 424, "clerk": 1, "registered": 444, "admit": 480, "bay": 1, "orderly": 1, "ready": 522, "depart": 600}, {"id": 9, "arrive": 176, "report": 285, "notified": 307, "channel": "runner", "messenger": 1, "assign": 404, "team": 1, "pickup": 428, "door": 488, "post": 488, "register": 488, "clerk": 1, "registered": 508, "admit": 522, "bay": 2, "orderly": 1, "ready": 564, "depart": 600}, {"id": 10, "arrive": 227, "report": 329, "notified": 351, "channel": "runner", "messenger": 1, "assign": 404, "team": 2, "pickup": 428, "door": 488, "post": 488, "register": 508, "clerk": 1, "registered": 528, "admit": 564, "bay": 3, "orderly": 1, "ready": 606, "depart": 720}, {"id": 11, "arrive": 274, "report": 373, "notified": 395, "channel": "runner", "messenger": 1, "assign": 488, "team": 1, "pickup": 512, "door": 572, "post": 572, "register": 572, "clerk": 1, "registered": 592, "admit": 606, "bay": 1, "orderly": 1, "ready": 648, "depart": 720}, {"id": 12, "arrive": 337, "report": 417, "notified": 439, "channel": "runner", "messenger": 1, "assign": 572, "team": 1, "pickup": 596, "door": 656, "post": 656, "register": 656, "clerk": 1, "registered": 676, "admit": 720, "bay": 1, "orderly": 1, "ready": 762, "depart": 840}, {"id": 13, "arrive": 394, "report": 394, "notified": 400, "channel": "phone", "messenger": 0, "assign": 488, "team": 2, "pickup": 512, "door": 572, "post": 572, "register": 592, "clerk": 1, "registered": 612, "admit": 648, "bay": 2, "orderly": 1, "ready": 690, "depart": 720}, {"id": 14, "arrive": 507, "report": 507, "notified": 513, "channel": "phone", "messenger": 0, "assign": 572, "team": 2, "pickup": 596, "door": 656, "post": 656, "register": 676, "clerk": 1, "registered": 696, "admit": 762, "bay": 2, "orderly": 1, "ready": 804, "depart": 840}, {"id": 15, "arrive": 641, "report": 641, "notified": 647, "channel": "phone", "messenger": 0, "assign": 656, "team": 1, "pickup": 680, "door": 740, "post": 740, "register": 740, "clerk": 1, "registered": 760, "admit": 804, "bay": 3, "orderly": 1, "ready": 846, "depart": 960}, {"id": 16, "arrive": 787, "report": 787, "notified": 793, "channel": "phone", "messenger": 0, "assign": 793, "team": 2, "pickup": 817, "door": 877, "post": 877, "register": 877, "clerk": 1, "registered": 897, "admit": 897, "bay": 1, "orderly": 1, "ready": 939, "depart": 960}]}}};
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function mountLedger(data, initialTime=0, initialSpeed=1) {
+  const duration = Math.max(0, Number(data.duration) || 0);
+  const config = data.config || {};
+  const cases = [...(data.cases || [])].sort((a,b) => a.arrive - b.arrive || a.id - b.id);
+  const counts = $("counts"), ledger = $("events"), slider = $("time");
+  for (const id of ["texture","trees","actors","counts","events","cutoff-values"]) $(id).replaceChildren();
+  ledger.scrollTop=0;
+  const roof=(Number(config.shelter_places)||0)>0;
+  $("shelter-art").setAttribute("visibility",roof?"visible":"hidden");
+  $("open-waiting-art").setAttribute("visibility",roof?"hidden":"visible");
+  $("shelter-label").textContent=roof?"Waiting shelter":"Open waiting area";
+  $("boardwalk-label").textContent=config.mud?"Muddy boardwalk":"Dry boardwalk";
+  $("ground-paper").setAttribute("fill",config.mud?"url(#earth)":"#c6b58b");
+  $("plan-desc").textContent=(roof?"A waiting shelter":"An open waiting area")+
+    ", "+(config.mud?"muddy":"dry")+" boardwalk, dispatch desk, dugout aid post and ambulance departure lane.";
+  const SVG = (name, attrs, parent) => {
+    const node = document.createElementNS(NS, name);
+    for (const [key,value] of Object.entries(attrs)) node.setAttribute(key, value);
+    parent?.append(node);
+    return node;
+  };
+  const rounded = (n, cap=1) => Math.max(0, Math.min(cap, n));
+  const format = t => {
+    const value = Math.max(0, Math.floor(t));
+    return Math.floor(value/60) + ":" + String(value%60).padStart(2,"0");
+  };
+  const has = n => typeof n === "number" && Number.isFinite(n);
+  const since = (now,start) => has(start) && start <= now;
+  const interval = (now,start,end) => since(now,start) && (!has(end) || now < end);
+  const notEmpty = span => Array.isArray(span) && has(span[0]) && has(span[1]) && span[1]>span[0];
+  const windowAt = (now, span) => notEmpty(span) && interval(now,span[0],span[1]);
+  const summaryFields=[
+    ["departed","Departed",""],["outside_seconds","Outside patient time"," s"],["entrance_delay_seconds","Entrance delay"," s"]
+  ];
+  const recorded=summaryFields.filter(([key])=>has(data.summary?.[key]));
+  $("cutoff").hidden=!recorded.length;
+  $("cutoff-title").textContent="At cutoff · "+format(duration);
+  for (const [key,label,suffix] of recorded) {
+    const row=document.createElement("div"), name=document.createElement("dt"), value=document.createElement("dd");
+    name.textContent=label;value.textContent=data.summary[key]+suffix;
+    row.append(name,value);$("cutoff-values").append(row);
+  }
+  if (typeof data.title === "string" && data.title) {
+    document.querySelector("h1").textContent = data.title;
+    document.title = data.title + " · Exercise replay";
+  }
+  slider.max = duration || 1;
+  $("durationLabel").textContent = format(duration);
+  $("play").disabled = !duration;
+
+  let seed=7319;
+  const random = () => {
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return seed/4294967296;
+  };
+  for (let i=0;i<490;i++) {
+    const x=random()*1000,y=random()*600,r=random();
+    const hue = r>.56 ? "#d2c294" : "#605e43";
+    if (i%7===0) SVG("ellipse",{cx:x,cy:y,rx:2+r*6,ry:1+r*2,fill:hue,opacity:.29},$("texture"));
+    else SVG("path",{d:`M${x} ${y}q2 -2 ${3+r*6} -1`,fill:"none",stroke:hue,"stroke-width":.55,opacity:.48},$("texture"));
+  }
+  for (const [x,y,z] of [[45,192,1],[67,204,.85],[51,233,.65],[929,211,1.15],[956,196,.86],[918,187,.65],[896,235,.83],[976,267,1.09],[174,510,1],[201,523,.86],[225,540,.7],[775,513,.9],[801,536,1.07],[828,521,.73],[960,500,.86]]) {
+    SVG("use",{href:"#tree",transform:`translate(${x} ${y}) scale(${z})`},$("trees"));
+  }
+  if (config.mud) for (const [x,y,w,h] of [[260,326,21,7],[336,367,25,8],[491,371,21,6],[556,307,26,9],[613,365,19,7],[755,392,24,7],[847,414,29,6]]) {
+    SVG("ellipse",{cx:x,cy:y,rx:w,ry:h,fill:"#737767",stroke:"#5f604f",opacity:.65},$("texture"));
+    SVG("path",{d:`M${x-w/2} ${y}q${w/2} -2 ${w} 0`,stroke:"#c9c9ad","stroke-width":.8,fill:"none",opacity:.7},$("texture"));
+  }
+
+  const place = {
+    shelter:[198,324], post:[683,351], door:[654,345], desk:[429,237],
+    registration:[716,345], bay:[757,332], road:[829,392]
+  };
+  const boardwalk = [place.shelter,[263,350],[326,351],[408,331],[469,347],[569,327],place.door];
+  const runnerWay = [place.shelter,[252,292],[323,278],[397,266],[475,266],[548,282],[616,311],place.post];
+  const actorLayer = $("actors");
+  const actor = (symbol,label,colour="#67704a") => {
+    const group=SVG("g",{visibility:"hidden",color:colour},actorLayer);
+    const figure=SVG("g",{},group);
+    SVG("use",{href:"#"+symbol},figure);
+    const text=SVG("text",{class:"actorName",x:0,y:-15},group);
+    text.textContent=label;
+    return {group,figure,text};
+  };
+  const show = (a,point,beat=0,angle=0) => {
+    a.group.setAttribute("visibility",point ? "visible" : "hidden");
+    if (!point) return;
+    a.group.setAttribute("transform",`translate(${point[0].toFixed(2)} ${point[1].toFixed(2)})`);
+    a.figure.setAttribute("transform",`translate(0 ${beat.toFixed(2)}) rotate(${angle.toFixed(2)}) scale(1.2)`);
+  };
+  const idCount = (key, field) => Math.max(Number(config[key]) || 0,...cases.map(c=>Number(c[field])||0));
+  const patients = new Map(cases.map(c=>[c.id,actor("patient","P"+c.id)]));
+  const runners = Array.from({length:idCount("runners","messenger")},(_,i)=>actor("person","Runner "+(i+1),"#697e60"));
+  const teams = Array.from({length:idCount("teams","team")},(_,i)=>{
+    const first=actor("person","Team "+(i+1),"#6d7453");
+    first.text.setAttribute("y",23);
+    return [first,actor("person","","#6d7453")];
+  });
+  const clerks = Array.from({length:idCount("clerks","clerk")},(_,i)=>actor("person",i===0?"Orders clerk":"Clerk "+(i+1),"#8b7354"));
+  const orderlies = Array.from({length:idCount("orderlies","orderly")},(_,i)=>actor("person","Orderly "+(i+1),"#667b70"));
+  const ambulance = actor("ambulance","Ambulance");
+  const gates = SVG("g",{"aria-hidden":"true",visibility:"hidden"},actorLayer);
+  SVG("path",{d:"M644 355l20-20m-20 0 20 20",stroke:"#8c4038","stroke-width":3,fill:"none"},gates);
+  const wire = SVG("path",{d:"M199 319Q400 234 570 281 647 302 686 325",fill:"none",stroke:"#426158","stroke-width":2,"stroke-dasharray":"5 6",visibility:"hidden"},actorLayer);
+
+  function pathAt(path,fraction) {
+    if (path.length<2) return path[0];
+    const segments=path.slice(1).map((p,i)=>Math.hypot(p[0]-path[i][0],p[1]-path[i][1]));
+    let distance=rounded(fraction)*segments.reduce((a,b)=>a+b,0);
+    for (let i=0;i<segments.length;i++) {
+      if (distance>segments[i] && i+1<segments.length) {distance-=segments[i];continue}
+      const a=path[i],b=path[i+1],f=segments[i] ? distance/segments[i] : 0;
+      return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+    }
+    return path[path.length-1];
+  }
+  const fraction = (t,a,b) => b>a ? rounded((t-a)/(b-a)) : 1;
+  const journey = (path,t,a,b) => pathAt(path,fraction(t,a,b));
+  const routeToShelter = [place.post,...[...boardwalk].reverse()];
+  const gateArrival = c => has(c.door) ? c.door : c.post;
+  const teamPoint = (t,c) => {
+    if (interval(t,c.assign,c.pickup)) return journey(routeToShelter,t,c.assign,c.pickup);
+    if (interval(t,c.pickup,gateArrival(c))) return journey(boardwalk,t,c.pickup,gateArrival(c));
+    if (interval(t,gateArrival(c),c.post)) return place.door;
+    return place.post;
+  };
+
+  const sceneStates = [
+    ["Shelter","Under roof"],["Overflow","Outside shelter"],["Transit","On the boardwalk"],["Entrance","Waiting at entry"],
+    ["Intake","At registration"],["BayWait","Waiting for a bay"],["Care","In sheltered bays"],
+    ["Transport","Ready to depart"],["Departed","Departed"]
+  ];
+  const countNumbers = new Map(sceneStates.map(([key,label])=>{
+    const cell=document.createElement("div");cell.className="count";
+    const title=document.createElement("span"), number=document.createElement("strong");
+    title.textContent=label;number.textContent="0";cell.append(title,number);counts.append(cell);
+    return [key,number];
+  }));
+  const pending = [];
+  function add(t,label,detail,rank) {
+    if (has(t) && t>=0 && t<=duration) pending.push({t,label,detail,rank});
+  }
+  const departures = new Map();
+  const waitText = (end,start) => has(end) && has(start) && end-start>=1
+    ? " · Wait "+format(end-start) : "";
+  for (const c of cases) {
+    const name="Patient "+c.id;
+    add(c.arrive,name+" arrives",roof?"Waiting shelter":"Open waiting area",0);
+    add(c.report,name+" reported",c.channel==="runner"?"Runner "+c.messenger+" leaves":"Telephone report",1);
+    add(c.notified,name+" reported to the post",c.channel==="runner"?"Runner delivers the report":"Telephone report received",2);
+    add(c.assign,"Team "+c.team+" dispatched",name,3);
+    add(c.pickup,name+" picked up","Team "+c.team+waitText(c.pickup,c.arrive),4);
+    if (has(c.door) && c.door<c.post) add(c.door,name+" waits at the entrance","Passage closed",5);
+    add(c.post,name+" reaches the aid post","Dugout intake"+waitText(c.post,c.door),6);
+    add(c.register,"Registration begins",name+" · Clerk "+c.clerk+waitText(c.register,c.post),7);
+    add(c.registered,"Registration completed",name,8);
+    add(c.admit,name+" enters a sheltered bay","Bay "+c.bay+" · Orderly "+c.orderly+waitText(c.admit,c.registered),9);
+    add(c.ready,name+" ready for transport","Departure queue",10);
+    if (has(c.depart) && c.depart<=duration) {
+      if (!departures.has(c.depart)) departures.set(c.depart,[]);
+      departures.get(c.depart).push(c.id);
+    }
+  }
+  for (const [t,ids] of departures)
+    add(t,"Ambulance departs",ids.length===1 ? "Patient "+ids[0] : "Patients "+ids.join(", "),11);
+  for (const [span,from,to] of [[config.phone_down,"Telephone unavailable","Telephone restored"],[config.passage_closed,"Passage closed","Passage reopened"]]) {
+    if (!notEmpty(span)) continue;
+    add(span[0],from,"Station condition",12);
+    add(span[1],to,"Station condition",12);
+  }
+  pending.sort((a,b)=>a.t-b.t||a.rank-b.rank);
+  const eventButtons = [];
+  for (const event of pending) {
+    const li=document.createElement("li"), button=document.createElement("button");
+    const stamp=document.createElement("time"), heading=document.createElement("strong"), detail=document.createElement("div");
+    stamp.className="eventTime";stamp.textContent=format(event.t);
+    heading.textContent=event.label;detail.textContent=event.detail;button.type="button";
+    button.append(stamp,heading,detail);li.append(button);ledger.append(li);
+    button.onclick=()=>{pause();seek(event.t);$("status").textContent=event.label+" · "+format(event.t)};
+    eventButtons.push(button);
+  }
+
+  let now=0, speed=initialSpeed, playing=false, lastTick=0, frame=0, active=-1;
+  const addPoint=(p,x,y)=>[p[0]+x,p[1]+y];
+  function draw(t) {
+    const stats=Object.fromEntries(sceneStates.map(([key])=>[key,0]));
+    const waiting=cases.filter(c=>interval(t,c.arrive,c.pickup));
+    const entrance=cases.filter(c=>interval(t,gateArrival(c),c.post))
+      .sort((a,b)=>gateArrival(a)-gateArrival(b)||a.id-b.id);
+    const queueOffset=c=>-29*Math.max(0,entrance.indexOf(c));
+    const shelterPlaces=Math.max(0,Number(config.shelter_places)||0);
+    for (const c of cases) {
+      let point=null, key=null;
+      if (since(t,c.depart)) key="Departed";
+      else if (since(t,c.ready)) {key="Transport";point=[798+(stats.Transport%4)*12,367+Math.floor(stats.Transport/4)*11]}
+      else if (since(t,c.admit)) {key="Care";point=addPoint(place.bay,((c.bay||1)-1)%3*13,Math.floor(((c.bay||1)-1)/3)*12)}
+      else if (since(t,c.registered)) {key="BayWait";point=[754+(stats.BayWait%3)*11,358+Math.floor(stats.BayWait/3)*13]}
+      else if (since(t,c.post)) {
+        key="Intake";
+        point=since(t,c.register) ? addPoint(place.registration,(c.clerk-1)*11,0) : [690+(stats.Intake%2)*12,369+Math.floor(stats.Intake/2)*10];
+      }
+      else if (since(t,c.pickup)) {
+        key=since(t,gateArrival(c)) ? "Entrance" : "Transit";
+        point=addPoint(teamPoint(t,c),queueOffset(c),-2);
+      }
+      else if (since(t,c.arrive)) {
+        const i=waiting.indexOf(c);
+        if (i<shelterPlaces) {key="Shelter";point=[128+i%4*20,287+Math.floor(i/4)*13]}
+        else {const j=i-shelterPlaces;key="Overflow";point=[210+j%4*21,306-Math.floor(j/4)*13]}
+      }
+      if (key) stats[key]++;
+      show(patients.get(c.id),point);
+    }
+    for (let i=0;i<teams.length;i++) {
+      const c=cases.find(c=>c.team===i+1&&interval(t,c.assign,c.post));
+      const p=c?addPoint(teamPoint(t,c),queueOffset(c),0):[657+i*11,378];
+      const walking=c&&!(since(t,gateArrival(c)));
+      const beat=walking?Math.sin(t*5.2)*1.2:0;
+      const label=teams[i][0].text;
+      label.setAttribute("x",10);
+      label.setAttribute("y",i%2===0?24:38);
+      show(teams[i][0],addPoint(p,-10,4),beat);
+      show(teams[i][1],addPoint(p,10,4),-beat);
+    }
+    for (let i=0;i<runners.length;i++) {
+      const c=cases.find(c=>c.messenger===i+1&&c.channel==="runner"&&has(c.notified)&&interval(t,c.report,2*c.notified-c.report));
+      const returning=c&&since(t,c.notified);
+      const p=c ? returning ? journey([...runnerWay].reverse(),t,c.notified,2*c.notified-c.report)
+                           : journey(runnerWay,t,c.report,c.notified) : [201+i*12,278];
+      show(runners[i],p,c?Math.sin(t*6)*1.5:0);
+    }
+    for (let i=0;i<clerks.length;i++) {
+      const atRegister=cases.some(c=>c.clerk===i+1&&interval(t,c.register,c.registered));
+      show(clerks[i],atRegister?addPoint(place.registration,i*11,-12):addPoint(place.desk,i*12,4));
+    }
+    for (let i=0;i<orderlies.length;i++) {
+      const c=cases.find(c=>c.orderly===i+1&&interval(t,c.admit,c.ready));
+      show(orderlies[i],c?addPoint(place.bay,((c.bay||1)-1)%3*13,-11):[780+i*12,321]);
+    }
+    wire.setAttribute("visibility",cases.some(c=>c.channel==="phone"&&interval(t,c.report,c.notified))?"visible":"hidden");
+    gates.setAttribute("visibility",windowAt(t,config.passage_closed)?"visible":"hidden");
+    const leave=[...departures.keys()].find(s=>interval(t,s,s+10));
+    show(ambulance,has(leave)?journey([place.road,[897,389],[967,388],[1025,403]],t,leave,leave+10):place.road);
+
+    for (const [key,element] of countNumbers) {
+      const value=String(stats[key]);
+      if (element.textContent!==value) element.textContent=value;
+    }
+    const clock=format(t)+" / "+format(duration);
+    if ($("clock").textContent!==clock) $("clock").textContent=clock;
+    slider.value=t;
+    slider.setAttribute("aria-valuetext",format(t)+" of "+format(duration));
+    const conditions=[windowAt(t,config.phone_down)&&"Telephone unavailable",windowAt(t,config.passage_closed)&&"Passage closed"].filter(Boolean).join(" · ");
+    if ($("conditions").textContent!==conditions) $("conditions").textContent=conditions;
+    let latest=0, high=pending.length;
+    while (latest<high) {
+      const mid=(latest+high)>>1;
+      if (pending[mid].t<=t) latest=mid+1; else high=mid;
+    }
+    if (latest-1!==active) {
+      eventButtons[active]?.removeAttribute("aria-current");
+      active=latest-1;
+      eventButtons[active]?.setAttribute("aria-current","true");
+      if (active>=0) {
+        const row=eventButtons[active].parentElement;
+        if (row.offsetTop<ledger.scrollTop || row.offsetTop+row.offsetHeight>ledger.scrollTop+ledger.clientHeight)
+          ledger.scrollTop=Math.max(0,row.offsetTop-38);
+      }
+    }
+  }
+  function seek(t) {now=rounded(Number(t)||0,duration);draw(now)}
+  function pause() {
+    playing=false;cancelAnimationFrame(frame);$("play").textContent="Play";
+  }
+  function tick(stamp) {
+    if (!playing) return;
+    if (lastTick) seek(now+Math.min(stamp-lastTick,200)/1000*speed);
+    lastTick=stamp;
+    if (now>=duration) {
+      pause();$("status").textContent="End of the observation window.";
+    } else frame=requestAnimationFrame(tick);
+  }
+  $("play").onclick=()=>{
+    if (playing) {pause();$("status").textContent="Paused at "+format(now)+".";return}
+    if (now>=duration) seek(0);
+    playing=true;lastTick=0;$("play").textContent="Pause";
+    $("status").textContent="Replay playing.";frame=requestAnimationFrame(tick);
+  };
+  $("restart").onclick=()=>{pause();seek(0);ledger.scrollTop=0;$("status").textContent="Paused at the start."};
+  slider.oninput=()=>{pause();seek(slider.value);$("status").textContent="Paused at "+format(now)+"."};
+  for (const button of document.querySelectorAll("[data-speed]")) {
+    button.setAttribute("aria-pressed",String(Number(button.dataset.speed)===speed));
+    button.onclick=()=>{
+      speed=Number(button.dataset.speed);
+      for (const item of document.querySelectorAll("[data-speed]")) item.setAttribute("aria-pressed",String(item===button));
+      $("status").textContent="Playback speed "+speed+" times.";
+    };
+  }
+  seek(initialTime);
+  $("status").textContent=now?"Paused at "+format(now)+".":"Paused at the start.";
+  return {pause,time:()=>now,speed:()=>speed};
+}
+
+const ledgers = {base:data,...data.variants};
+const catalog = [
+  ["base","Recorded conditions"],["dry","Dry boardwalk"],["phone_available","Telephone available"],
+  ["passage_open","Passage open"],["no_shelter","No waiting shelter"],["extra_bay","One more sheltered bay"]
+];
+const selector = $("scenario");
+for (const [key,label] of catalog) if (Object.hasOwn(ledgers,key)) {
+  const option=document.createElement("option");option.value=key;option.textContent=label;
+  selector.append(option);
+}
+let replay=mountLedger(data);
+$("scenario-switch").hidden=selector.options.length<2;
+selector.onchange=()=>{
+  const t=replay.time(), speed=replay.speed();
+  replay.pause();
+  replay=mountLedger(ledgers[selector.value],t,speed);
+};
+</script>
+</body>
+</html>

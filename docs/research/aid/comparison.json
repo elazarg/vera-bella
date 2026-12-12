@@ -1,0 +1,82 @@
+{
+  "revision": "c36dccafa932fec3f4b9784cb87f838350406290",
+  "runs": {
+    "base": {
+      "departed": 12,
+      "waiting_pickup": 0,
+      "in_transit": 0,
+      "at_station": 4,
+      "sheltered_seconds": 1621,
+      "outside_seconds": 423,
+      "entrance_delay_seconds": 109,
+      "arrivals": 16,
+      "wait_seconds": 2044
+    },
+    "dry": {
+      "departed": 12,
+      "waiting_pickup": 0,
+      "in_transit": 0,
+      "at_station": 4,
+      "sheltered_seconds": 1452,
+      "outside_seconds": 329,
+      "entrance_delay_seconds": 183,
+      "arrivals": 16,
+      "wait_seconds": 1781
+    },
+    "phone_available": {
+      "departed": 12,
+      "waiting_pickup": 0,
+      "in_transit": 0,
+      "at_station": 4,
+      "sheltered_seconds": 1621,
+      "outside_seconds": 423,
+      "entrance_delay_seconds": 109,
+      "arrivals": 16,
+      "wait_seconds": 2044
+    },
+    "passage_open": {
+      "departed": 12,
+      "waiting_pickup": 0,
+      "in_transit": 0,
+      "at_station": 4,
+      "sheltered_seconds": 1386,
+      "outside_seconds": 213,
+      "entrance_delay_seconds": 0,
+      "arrivals": 16,
+      "wait_seconds": 1599
+    },
+    "no_shelter": {
+      "departed": 12,
+      "waiting_pickup": 0,
+      "in_transit": 0,
+      "at_station": 4,
+      "sheltered_seconds": 0,
+      "outside_seconds": 2044,
+      "entrance_delay_seconds": 109,
+      "arrivals": 16,
+      "wait_seconds": 2044
+    },
+    "extra_bay": {
+      "departed": 14,
+      "waiting_pickup": 0,
+      "in_transit": 0,
+      "at_station": 2,
+      "sheltered_seconds": 1621,
+      "outside_seconds": 423,
+      "entrance_delay_seconds": 109,
+      "arrivals": 16,
+      "wait_seconds": 2044
+    },
+    "volume_check": {
+      "departed": 12,
+      "waiting_pickup": 9980,
+      "in_transit": 2,
+      "at_station": 6,
+      "sheltered_seconds": 2700,
+      "outside_seconds": 8988346,
+      "entrance_delay_seconds": 118,
+      "arrivals": 10000,
+      "wait_seconds": 8991046
+    }
+  }
+}

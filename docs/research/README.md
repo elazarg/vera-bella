@@ -2,6 +2,14 @@
 
 ## New evidence
 
+* [Dressing station replay](aid/replay.html) and [six paired conditions](aid/README.md).
+  Opening the flooded entrance cut waiting outside from 423 to 213
+  patient-seconds with the same 12 departures. [Source review](wwi-sources.md).
+* [External test at two London hospitals](replicate/README.md).
+  The Belfast batch-size rule improved on the original pooled forecast
+  but lost to a constant with the same mean forecast at both London sites.
+  The stricter comparison was frozen before scoring St Bartholomew’s.
+
 * [Belfast register study](rvh/README.md) and [interactive results](rvh/report.html).
   Forecasts were frozen before revealing 430 later discharge records. A gain
   that looked large per admission day almost vanished per register entry.

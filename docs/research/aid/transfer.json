@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "title": "Team transfer \u00b7 Intake check",
+  "duration": 900,
+  "config": {
+    "teams": 2,
+    "runners": 1,
+    "clerks": 1,
+    "orderlies": 1,
+    "bays": 2,
+    "ambulance_interval": 120,
+    "ambulance_seats": 3,
+    "phone_down": [
+      0,
+      0
+    ],
+    "passage_closed": [
+      0,
+      0
+    ],
+    "mud": true,
+    "shelter_places": 3,
+    "phone_seconds": 6,
+    "runner_seconds": 22,
+    "outbound_seconds": 24,
+    "loaded_seconds": 45,
+    "mud_delay_seconds": 15,
+    "register_seconds": 20,
+    "service_seconds": 42
+  },
+  "summary": {
+    "departed": 1,
+    "waiting_pickup": 0,
+    "in_transit": 0,
+    "at_station": 0,
+    "sheltered_seconds": 0,
+    "outside_seconds": 0,
+    "entrance_delay_seconds": 0
+  },
+  "cases": [
+    {
+      "id": 1,
+      "arrive": 28,
+      "report": 28,
+      "notified": 28,
+      "channel": "handover",
+      "messenger": 0,
+      "assign": 28,
+      "team": 0,
+      "pickup": 28,
+      "door": 28,
+      "post": 28,
+      "register": 28,
+      "clerk": 1,
+      "registered": 48,
+      "admit": 48,
+      "bay": 1,
+      "orderly": 1,
+      "ready": 90,
+      "depart": 120
+    }
+  ]
+}
