@@ -18,16 +18,47 @@ struct Carry {
     load_kg: f64,
 }
 
+#[derive(Clone, Debug)]
+struct TransferExercise {
+    bearer: PersonId,
+    patient: PersonId,
+    aid_post: V2,
+    delivered: bool,
+}
+
 #[derive(Clone, Debug, Default)]
 pub(super) struct CareState {
     carries: Vec<Carry>,
+    exercise: Option<TransferExercise>,
 }
 
 impl Sim {
+    pub(crate) fn assign_casualty_transfer(&mut self, bearer: PersonId, patient: PersonId, aid_post: V2) {
+        self.care.exercise = Some(TransferExercise { bearer, patient, aid_post, delivered: false });
+    }
+
+    pub(crate) fn casualty_transfer_delivered(&self) -> bool {
+        self.care.exercise.as_ref().is_some_and(|exercise| {
+            let patient = self.w.person(exercise.patient);
+            exercise.delivered && !patient.body.dead && !self.is_being_carried(patient.id)
+                && patient.pos.dist_le(exercise.aid_post, crate::drills::care::ARRIVAL_M)
+        })
+    }
+
     pub(super) fn carry(&mut self, carrier: PersonId, patient: Option<PersonId>) {
         let Some(patient) = patient else {
-            if !self.leave_carry(carrier) {
-                self.refuse(carrier, "carrying nobody");
+            let Some(patient) = self.leave_carry(carrier) else {
+                return self.refuse(carrier, "carrying nobody");
+            };
+            if let Some(exercise) = &mut self.care.exercise {
+                let p = self.w.person(patient);
+                if exercise.bearer == carrier && exercise.patient == patient && !p.body.dead
+                    && p.pos.dist_le(exercise.aid_post, crate::drills::care::ARRIVAL_M)
+                    && self.w.person(carrier).pos.dist_le(exercise.aid_post, crate::drills::care::ARRIVAL_M)
+                    && !self.care.carries.iter().any(|c| c.patient == patient)
+                {
+                    exercise.delivered = true;
+                }
             }
             return;
         };
@@ -85,10 +116,8 @@ impl Sim {
         !p.body.dead && !p.out_of_action && p.is_casualty() && self.on_foot(p)
     }
 
-    fn leave_carry(&mut self, carrier: PersonId) -> bool {
-        let Some(i) = self.care.carries.iter().position(|c| c.carrier == carrier) else {
-            return false;
-        };
+    fn leave_carry(&mut self, carrier: PersonId) -> Option<PersonId> {
+        let i = self.care.carries.iter().position(|c| c.carrier == carrier)?;
         let carry = self.care.carries.remove(i);
         self.w.person_mut(carrier).kit.carried_kg -= carry.load_kg;
         if self.is_being_carried(carry.patient) {
@@ -100,7 +129,7 @@ impl Sim {
         self.w.log.push(Event::Note {
             t: self.w.t, who: Some(carrier), text: format!("casualty put down: #{}", carry.patient.0),
         });
-        true
+        Some(carry.patient)
     }
 
     fn share_carry_load(&mut self, patient: PersonId) {

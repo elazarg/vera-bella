@@ -2,7 +2,9 @@ use rb_core::body::Gait;
 use rb_core::control::{Act, Controller, Observation};
 use rb_core::person::Pace;
 use rb_core::{PersonId, V2};
+use rb_sim::experiment::Experiment;
 use rb_sim::scenario::{find, ScenarioConfig};
+use rb_sim::stats::Outcome;
 use rb_sim::Sim;
 
 #[derive(Default)]
@@ -69,4 +71,65 @@ fn explicit_carry_shares_load_and_moves_patient() {
     sim.step();
     assert_load(&sim, second, second_load);
     assert_eq!(sim.w.person(patient).vel, V2::ZERO);
+}
+
+fn transfer_exercise() -> (Experiment, Sim) {
+    let sc = find("drill-casualty-transfer").unwrap();
+    let cfg = ScenarioConfig { seed: 1, time_limit_s: 90.0, ..Default::default() };
+    let exercise = Experiment::resolve(&sc, &cfg, false, &Default::default());
+    let sim = exercise.sim(&(sc.terrain)(), false);
+    (exercise, sim)
+}
+
+fn finish_transfer(exercise: &Experiment, sim: &mut Sim) -> Outcome {
+    loop {
+        exercise.step(sim);
+        sim.w.log.events.clear();
+        if Experiment::end_check_due(sim) {
+            if let Some(outcome) = rb_sim::end(sim, &exercise.sc, exercise.cfg.time_limit_s) {
+                return outcome;
+            }
+        }
+    }
+}
+
+#[test]
+fn transfer_succeeds_when_bearer_sets_patient_down_at_post() {
+    let (exercise, mut sim) = transfer_exercise();
+    assert_eq!(finish_transfer(&exercise, &mut sim), Outcome::AttackerTookObjective);
+    assert_eq!(sim.end_met.as_ref().unwrap().label, "Aid Post arrival");
+    assert!(sim.w.person(PersonId(1)).pos.dist_le(exercise.sc.objective, 0.5));
+}
+
+#[test]
+fn refused_pickup_does_not_count_as_delivery() {
+    let (exercise, mut sim) = transfer_exercise();
+    let patient = V2::new(16.0, 26.0);
+    sim.w.person_mut(PersonId(1)).pos = patient;
+    assert_eq!(finish_transfer(&exercise, &mut sim), Outcome::TimeLimit);
+    assert!(sim.w.person(PersonId(0)).pos.dist_le(exercise.sc.objective, 0.5));
+    assert_eq!(sim.w.person(PersonId(1)).pos, patient);
+    assert_eq!(sim.end_met.as_ref().unwrap().label, "transfer incomplete");
+}
+
+#[test]
+fn a_pickup_and_early_release_do_not_count_as_delivery() {
+    let (exercise, mut sim) = transfer_exercise();
+    while sim.w.t < 4.0 { exercise.step(&mut sim); }
+    sim.apply(PersonId(0), Act::Carry(None));
+    let dropped_at = sim.w.person(PersonId(1)).pos;
+    assert_eq!(finish_transfer(&exercise, &mut sim), Outcome::TimeLimit);
+    assert!(sim.w.person(PersonId(0)).pos.dist_le(exercise.sc.objective, 0.5));
+    assert_eq!(sim.w.person(PersonId(1)).pos, dropped_at);
+}
+
+#[test]
+fn proximity_to_aid_post_alone_does_not_satisfy_default_outcome() {
+    let (mut exercise, mut sim) = transfer_exercise();
+    exercise.sc.ends = None;
+    for person in &mut sim.w.persons {
+        person.pos = exercise.sc.objective;
+    }
+    // End checks cannot infer a pickup from either participant's position.
+    assert_eq!(rb_sim::outcome(&sim, &exercise.sc, 0.0), Some(Outcome::TimeLimit));
 }

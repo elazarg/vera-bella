@@ -641,7 +641,12 @@ pub fn end_rule(sim: &Sim, sc: &Scenario, ends: &[End], limit: f64) -> Option<us
             w.t >= after_s && !scheduled && !w.persons.iter().any(|p| p.side == s && p.can_act() && (p.moving() || p.move_to.is_some() || matches!(p.busy, Busy::Speaking { .. })))
         }
     };
-    ends.iter().position(|e| e.when.iter().all(&holds))
+    ends.iter().position(|e| {
+        if sc.casualty_transfer.is_some() && e.result == "attacker_took_objective" && !sim.casualty_transfer_delivered() {
+            return false;
+        }
+        e.when.iter().all(&holds)
+    })
 }
 
 /// Checks of a pack's scenario files that need the pack loaded (`rb check-pack`): parse errors,

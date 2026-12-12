@@ -5,7 +5,7 @@ use rb_core::{PersonId, Side, V2};
 use rb_data::scenario::CasualtyTransfer;
 use crate::Sim;
 
-const ARRIVAL_M: f64 = 0.5;
+pub(crate) const ARRIVAL_M: f64 = 0.5;
 
 struct Patient;
 impl Controller for Patient {
@@ -54,6 +54,7 @@ pub(crate) fn setup(sim: &mut Sim, side: Side, aid_post: V2, transfer: CasualtyT
         });
         return;
     };
+    sim.assign_casualty_transfer(bearer, patient, aid_post);
     let p = sim.w.person_mut(patient);
     // The exercise starts with a live simulated patient who cannot walk.
     p.body.capacities.gait = Gait::Immobile;

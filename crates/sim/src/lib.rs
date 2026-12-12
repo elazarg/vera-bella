@@ -48,6 +48,10 @@ pub fn default_controllers(w: &World) -> Vec<Box<dyn Controller>> {
 pub fn outcome(sim: &Sim, sc: &scenario::Scenario, limit: f64) -> Option<Outcome> {
     // (a scenario file's named end conditions replace these rules)
     if let Some(ends) = &sc.ends { return scenario_data::outcome(sim, sc, ends, limit) }
+    if sc.casualty_transfer.is_some() {
+        if sim.casualty_transfer_delivered() { return Some(Outcome::AttackerTookObjective) }
+        return (sim.w.t >= limit).then_some(Outcome::TimeLimit);
+    }
     let w = &sim.w;
     // (two sides: the defender is the other one)
     let att = sc.attacker; let def = if att == Side(0) { Side(1) } else { Side(0) };
