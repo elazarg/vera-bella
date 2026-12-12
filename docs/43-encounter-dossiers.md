@@ -3698,7 +3698,7 @@ orderlies. No mine detectors - One Coy Comd missing."
 ### 14.8 What this encounter tests and what it needs that the model lacks
 
 **Tests:** a path through mines by hand with no detector at night (docs/20 §4 `Probe`, rate and find chance, grade D;
-docs/42 §26 for the rates); a lane known only to those shown it; Bangalores placed under MG fire, with misfire; men
+docs/42 §29 for the rates); a lane known only to those shown it; Bangalores placed under MG fire, with misfire; men
 keeping to an untaped path in twilight and strays onto mines; flank MGs suppressed by one MMG and a small party
 (docs/42 §19); the garrison's surrender in the casemates (docs/42 §20); the assault's loss share.
 
@@ -3750,3 +3750,240 @@ lower bound allows up to about half to have fallen before 04:00).
 and the sections used; the time from the gaps to success; the British losses and the mine casualties; the prisoners;
 whether the flank MGs are silenced. The German losses (#13) are D: recorded so that a model which annihilates the
 garrison, or leaves it intact, is seen, not to be fitted.
+
+## 15. Ostend, 7 January 1602: the storm of Sand-hill and the old-town curtain (the west side of the general assault) (agent B5)
+
+Written blind to the model (no runs, no panel files, no render output) by research sub-agent "pikeshot" of B5,
+2026-12-12. B5 re-found the main Hexham quotations in the archive.org text of Vere's *Commentaries* (long s and OCR
+errors normalised, as below); the Grimeston quotations are the sub-agent's normalised readings of a poor OCR and were
+only partly re-found (the "repulsed three times" passage is there); the Dutch pamphlet was read by the sub-agent from
+page images and **was not re-checked by B5**.
+
+**Why Ostend.** It has a participant account with numbers (Hexham, Vere's page; Ogle for the garrison's strength), a
+town-side pamphlet printed within weeks with its own loss figures (from a deserter and an enemy drummer), a daily
+journal of the time, and a besieger-side historian with a much lower loss figure: the record and its dispute are both
+visible. Weighed and not chosen (from the brief and memory, not read in this pass): Nieuwpoort 1600 (a field battle,
+hard to bound), Cerignola 1503 and Bicocca 1522 (chroniclers whose numbers vary widely, no count at the ditch), Lathom
+House 1644 (an excellent journal, but many small sallies), Bristol and Basing 1645 (Sprigge, A: good second choices),
+the Irish ambushes (thin numbers on the Irish side).
+
+**The weak point first.**
+- Hexham's order of battle, loss figures and list of the named dead follow, almost word for word, the anonymous
+  French daily journal of the siege (read in Grimeston's translation, 1604); Dillingham himself cites "the French
+  diary" (p. 175). **For numbers Hexham and Grimeston are one witness.** Hexham's eyewitness details stand alone: the
+  sentinel, the men falling flat, the order to open the sluice.
+- The two accounts independent of that witness are the Middelburg pamphlet *Cort verhael* (1602; its blackletter OCR
+  is unusable: transcribed from the page images by the sub-agent) and Bentivoglio, *Della guerra di Fiandra*
+  (1630s; his brother was in the assault). **They disagree on the besiegers' losses by a factor of about 3**; the
+  bands are wide to cover it.
+- **Not reached:** Philips Fleming's diary (Leiden 1621; the garrison's auditor, a participant); van Haestens (1613;
+  OCR garbled, the 7 January entry not found); Vere's letters to Cecil (SP 84, only as cited by Markham); the French
+  original of 1604; any Spanish relation (Carnero 1625, CODOIN); Simoni, *The Ostend Story* (2003).
+- **The works of 1602 are not georeferenced** (§15.3).
+
+### 15.1 Why this encounter, and the slice
+
+**What is new to the simulator:** matchlock muskets in close defence of a rampart; "double arms" (one man given a
+pike and a musket); pike, sword and clubbed musket at the crest of a breach; hand grenades and thrown obstacles
+(ashes, caltrops, stones, fire-hoops); case and chain shot from flanking bastions; an assault timed by the tide,
+wading a channel at low water; a sluice released into the retreat; dusk under a full moon with fires lit on the
+walls; a deliberate "fall flat" order against the attackers' volley. The numbers for the weapons are docs/42 §24.
+
+**Slice in space.** The west front of the old town: Sand-hill bulwark and the breach under it, with the abandoned
+false-bray at its foot; the old-town curtain from Sand-hill to the Schottenburch redoubt; the flanking works
+(Helmont, the Porc-espic, the West bulwark and the West ravelin); the old (West) haven, which the attackers waded.
+The east side (Bucquoy's force, the Spanish half-moon) is context only; its losses are subtracted where the sources
+allow.
+
+**Slice in time.** From Farnese's troops wading the old haven at dusk (about 17:00-18:00 local) to the west-side
+retreat and the opening of the West sluice: about 1 to 2 hours.
+
+**Forces.** Attackers about 6,000 on the west (Grimeston and *Cort verhael* list 2,000 + 2,000 + 500 + 500 + 1,000),
+the core Farnese's 2,000 Italians and Spaniards against Sand-hill and the curtain. Defenders about 1,200 able men in
+the whole town (Hexham): about 20 "weak" companies plus 300 Zeelanders on the breach sector, 10 weak companies on
+Helmont as the reserve.
+
+### 15.2 Sources and grades
+
+| Key | What | How read | Grade |
+|---|---|---|---|
+| [HEX] | Henry Hexham, account of the assault, in *The Commentaries of Sr. Francis Vere*, ed. W. Dillingham, Cambridge 1657, "A Continuation of the siege of Ostend", pp. 165-177, https://archive.org/details/commentariesofsr00vere (text: .../commentariesofsr00vere_djvu.txt) | djvu text; long s and OCR errors normalised in the quotations | A for what he saw (participant, page to Vere); B for numbers, which follow [GRIM] |
+| [OGLE] | Sir John Ogle, "Sir Francis Vere his parlie at Ostend", same volume pp. 143-160 | djvu text | A (participant) |
+| [DIL] | Dillingham's editorial links, same volume pp. 164-165, 175 | djvu text | B |
+| [GRIM] | *A True Historie of the Memorable Siege of Ostend*, tr. out of French by Edward Grimeston, London 1604, pp. 99-110, https://archive.org/details/bim_early-english-books-1475-1640_a-true-historie-of-the-m_ostend_1604 | djvu text (poor OCR) | B (a day-by-day journal of the time; anonymous; translated) |
+| [CORT] | *Cort verhael van sulcx alsser ghepasseert is so binnen als buyten Oostende, sedert den vij. Januarij 1602*, Middelburg (Symon Moulert) 1602, https://archive.org/details/ned-kbn-all-00014696-001 | page images, PDF pp. 7-13, transcribed by the sub-agent; not re-checked by B5 | A (town-side report of the time; anonymous; figures partly "men acht" (it is reckoned), partly from a deserter and a drummer) |
+| [BEN] | G. Bentivoglio, *Della guerra di Fiandra*, parte III libro VI, Milan 1831, pp. 1441-1444, https://archive.org/details/bub_gb_9vjs8x39MoEC | djvu text | B (besieger-side historian of the 1630s; his brother present) |
+| [MAR] | C. R. Markham, *"The Fighting Veres"*, Boston 1888, pp. 309-329, https://archive.org/details/thefightingveres00markiala | djvu text | C (synthesis; layout only) |
+| [FLEM], [HAE], [SP], [ESP] | Fleming 1621; van Haestens 1613; Vere to Cecil; Spanish relations | **not reached** | — |
+
+### 15.3 The ground
+
+Ostend of 1602 lay under the centre of today's town, west of the present harbour channel; the "Geule", the new gullet
+on the east, became the present harbour ([MAR] p. 310, C). The coastline and every work of 1602 are gone.
+
+**Modern anchors** (Nominatim on OpenStreetMap, 2026-12-12):
+
+| Anchor | OSM id | Position |
+|---|---|---|
+| Wapenplein | way 34345271 | 51.23208 N, 2.91768 E |
+| Kursaal | node 1597357628 | 51.23177 N, 2.91206 E |
+| Sint-Pieterstoren (Peperbus) | way 111499152 | 51.22967 N, 2.92036 E |
+| Vuurtorendok, east of the harbour channel | way 725097883 | 51.23605 N, 2.93112 E |
+
+**The siege works are not fixed.** A builder must georeference a contemporary plan: [GRIM] has "the portrait of the
+Towne" with a legend of 49 works (1 Sand-hill, 2 False-bray, 3 Schottenbruch, 4 the old-town church site, 39 West
+bulwark, 40 West ravelin, 41 Porke-espike, 42 Helmont, 43 the West haven with the trenches, 45 the old sluice); the
+engraved siege plans also exist. Every distance below is from the texts or is marked D.
+
+- **The old (West) haven**: a tidal channel waded at low water: Farnese crossed "wading and putting over the old-haven
+  above their pile-battery" ([HEX] p. 171). Width at low water not reached; the sluice release later carried men
+  "into the sea" ([HEX] p. 174).
+- **The strand**: "the bare strand", where the attackers formed in "battalions and divisions" ([HEX] pp. 171-172):
+  open sand under the flanking guns.
+- **Sand-hill and its breach**: battered all day, "above two and twenty hundred Cannon-shot" on Sand-hill and the
+  curtain ([HEX] p. 166; [CORT] "meer als derthien hondert schoten" from early morning to midday); "very mountable"
+  ([HEX] p. 170); "all the breast-work and parapet was beaten down flat to the rampier that day" ([HEX] p. 172). At
+  dusk "some fiftie stout workmen, who had a rose-noble apiece for a quarter of an houres work" threw up a small
+  breastwork and palisades on it ([HEX] p. 170). The attackers carried scaling ladders and "light Bridges for an
+  assault" ([GRIM] p. 106).
+- **The false-bray** at the foot of Sand-hill: abandoned by order, its guns dismounted ([OGLE] p. 152).
+- **Piles** "strook under the wall" at the foot of the curtain ([HEX] p. 172).
+- **Flanking works**: Helmont "flanked directly the breach and Sand-hil" ([HEX] p. 168); the West bulwark's casemate
+  guns swept the old haven ([HEX] p. 169).
+- **Light** (the sub-agent's low-precision computation, about 1°, D until checked; 51.232 N, 2.915 E, 7 January 1602
+  Gregorian): sunset about 16:08 local mean time; sun at −6° about 16:40, −12° about 17:30; **full moon** rising at
+  sunset, about 21° up by 18:10. The defenders lit "molti lumi da varie parti" ([BEN] p. 1443); "Now were the walls
+  of Ostend all on a light fire" ([HEX] p. 174); wind south that night ([HEX] p. 173). [CORT] (Zeeland, Gregorian)
+  gives the same 7 January, so New Style is assumed.
+
+### 15.4 Forces by sub-unit
+
+| Side | Sub-unit | Men | Weapons and armour | State | Source |
+|---|---|---|---|---|---|
+| Besieger | Count Farnese ([CORT]: "Graue van Trustie", perhaps Trivulzio), Italians and Spaniards, against Sand-hill, the breach and the curtain | 2,000 | ladders, light bridges, hand grenades, spades; muskets (they volleyed); "buff-jerkins", "targets", "Spanish pistols", "blades" taken as spoil ([HEX] p. 174); armour of the pikes not stated | waded the haven at low water at dusk; "two or three dayes victuals" in sacks to entrench ([DIL] p. 175; [CORT] p. 13) | [HEX] p. 166; [GRIM] p. 110; [CORT] p. 8 |
+| Besieger | Governor of Dixmude, against the Porc-espic and Helmont | 2,000 | as above | — | same |
+| Besieger | a captain, against the West ravelin | 500 | — | — | same |
+| Besieger | a captain, against the South quarters | 500 | — | — | same |
+| Besieger | the sergeant-major (the late hostage), against the West quarter | 1,000 ([GRIM], [CORT]); no number in [HEX] | — | — | [GRIM] p. 110; [CORT] p. 9 |
+| Besieger | Count Bucquoy, east side (outside the slice) | 2,000 | — | about two hours late because of the tide | [GRIM] pp. 106, 110 |
+| Garrison | Sir Horace Vere and Sir Charles Fairfax on Sand-hill and the breach | 12 weak companies, "whereof some were not above ten or twelve men strong" (D: about 120-250) | "double arms, a pike and a musket, and good store of ammunition" | — | [HEX] p. 167 |
+| Garrison | Sir Francis Vere and Capt. Zeglin, curtain from Sand-hill to Schottenburch | 6 weak companies | — | — | [HEX] p. 167 |
+| Garrison | Utenhoven and Haughton, Schottenburch redoubt | 2 companies | — | — | [HEX] p. 167 |
+| Garrison | Col. Loon, curtain from Schottenburch to the old church | 300 Zeelanders | — | arrived 25 Dec ([GRIM] p. 99) | [HEX] p. 167 |
+| Garrison | Zithan, from the old church north | 6 weak companies | — | — | [HEX] p. 168 |
+| Garrison | Porc-espic | "four of the strongest companies that could be found in the town" | — | — | [HEX] p. 168 |
+| Garrison | Helmont, the reserve (Meetkerk, Sgt-maj. Carpenter) | 10 weak companies | "nine brass and yron pieces, laden with chained-bullets, boxes with musket-bullets, and cartridge-shot" | — | [HEX] pp. 168-169 |
+| Garrison | West bulwark casemate | gunners | "two whole and two half Cannons … charged with musket-bullets, chained-bullets, and yron-bullets" | sweeping the old haven | [HEX] p. 169 |
+| Garrison | West ravelin | 2 companies | 1 whole and 2 half cannon | — | [HEX] p. 168 |
+| Garrison | stores on the breach | — | firkins of ashes, barrels of caltrops, stones and brick-bats, pitch ropes, fire-hoops, hand grenades, "Hercules-clubs" | women brought powder "with their laps full" | [HEX] pp. 170, 173 |
+| Garrison | whole town | "could not make above twelve hundred able fighting-men" ([HEX] p. 169); "Two thousand and an hundred men was our strength" before Christmas, unfit included ([OGLE] p. 148) | — | tired, ill ("poor snakes and sick souldiers", [HEX] p. 173) | as cited |
+
+### 15.5 The sequence with times (clocks of 1602: local, about UTC+0:11)
+
+| Time | Event | Source |
+|---|---|---|
+| 7 Jan, morning to evening | 18 cannon and half-cannon batter Sand-hill, the Porc-espic and Helmont | [HEX] pp. 165-166; [GRIM] p. 105; [CORT] p. 7 |
+| day | Vere has houses pulled down for palisades and shuts the West sluice at high water to hold the water | [HEX] p. 167 |
+| dusk, "a little before low-water" | the besiegers' guns pause; 50 workmen build a breastwork on the breach in about 15 min | [HEX] p. 170 |
+| twilight | a sentinel perdu sees Farnese wading the old haven and forming up | [HEX] p. 171 |
+| about 18:00 ("about sixe of the clocke at night the tide being spent", [GRIM] as read by the sub-agent) | general assault on the west; [BEN]: "all'imbrunir della notte nell'ore della bassa marea"; a signal gun to Bucquoy | [GRIM] p. 105; [BEN] p. 1442; [HEX] p. 172 |
+| +0 | Vere's held fire opens, "raking through their battalions, and making lanes amongst them upon the bare strand"; the attackers waver, then rally "tumbling over their dead bodies" to the foot of the wall | [HEX] p. 172 |
+| +minutes | at the piles they "make ready to send us a volley"; Vere "commanded all the souldiers to fall flat down upon the ground, while the enemies shot flew like a shower of hail over their heads" | [HEX] p. 172 |
+| +minutes to 1 h | climbing the breach and the curtain; ashes, caltrops and stones thrown down; at the crest "knocked on the head with the stocks of our muskets, our Hercules-clubs, or run through with our pikes and swords. Twice or thrice when they strived to enter, they were beaten off" | [HEX] p. 173; [GRIM] p. 106 ("repulsed three times") |
+| to about +1 h | "The fight upon the breach and the old town continued hotter and hotter for the space of above an houre" | [HEX] p. 173 |
+| about +2 h (east) | Bucquoy attacks "about two houres too late", takes the half-moon, is driven out; 300 dead there | [GRIM] pp. 106, 109; [HEX] pp. 175-176 |
+| end | the west retreats; the West sluice is opened into the haven; the defenders follow down the walls, kill, plunder and take prisoners | [HEX] p. 174; [BEN] p. 1444 |
+| whole assault | "continued above two houres" | [HEX] p. 176; [GRIM] p. 109 |
+| 8 Jan | a trumpet asks leave to collect the dead; four hours granted | [GRIM] p. 110 |
+
+### 15.6 The quantities
+
+| Quantity | Value (range) | Source | Quotation | Grade |
+|---|---|---|---|---|
+| Garrison able men, whole town | about 1,200 (2,100 on the rolls before Christmas) | [HEX] p. 169; [GRIM] p. 103; [OGLE] p. 148 | "could not make above twelve hundred able fighting-men, to resist an armie of ten thousand men" | A |
+| Company strength on Sand-hill | some 10-12 men | [HEX] p. 167 | "twelve weak companies, whereof some were not above ten or twelve men strong" | A |
+| Besiegers, west side | 6,000 (list); [HEX] "eight thousand" | [GRIM] p. 110; [CORT] pp. 8-9; [HEX] p. 166 | "making in all eight thousand men to assault the West-side" | B |
+| First wave on Sand-hill | 2,000 | [HEX]; [GRIM]; [CORT] | "Chef ouer twee duysent Italianen, is op het Zand-hil aengeuallen" | A/B |
+| Breach fight | more than 1 h | [HEX] p. 173 | "for the space of above an houre" | A |
+| Whole assault | more than 2 h | [HEX] p. 176 | "which on both sides of the town continued above two houres" | A/B |
+| Repulses at the breach | 2-3 | [HEX] p. 173; [GRIM] p. 106 | "Twice or thrice when they strived to enter, they were beaten off" | A/B |
+| Garrison killed | 30-40; [CORT] not over 30 | [HEX] p. 177; [CORT] p. 9 | "On our side there were slain between thirty and fourty souldiers, and about an hundred hurt"; "hebbender ouer de dertich mannen niet gelaten" | A |
+| Garrison wounded | about 100 | [HEX] p. 177 | as above | A/B |
+| Besiegers' loss, whole assault | "above two thousand" ([HEX], [GRIM]); more than 1,000 dead besides the wounded ([CORT], estimate); 1,200 dead and 1,000 wounded besides the drowned ([CORT], a drummer); about 1,200 ([CORT], a deserter); more than 600 killed and wounded plus "un buon numero" drowned ([BEN]) | as cited | [CORT] p. 13: "datter twaelff hondert mannen gebleuen ende duysent ghequetst zijn, sonder die met waghenen wech ghevoert, ende vant water vander Sluys inde Zee gejaecht ende verdroncken zijn"; [BEN] p. 1443: "ne rimasero più di seicento parte morti e parte feriti" | A/B, disputed |
+| East-side dead (half-moon) | 300 | [HEX] p. 176; [GRIM] p. 109 | "the next day they told three hundred men slain in the half-moon" | A/B |
+| Senior besieger officers killed | 6 named ([HEX], [CORT]); [BEN]: Gambaloita killed, Durango "gravemente ferito" | [HEX] pp. 176-177; [CORT] p. 12; [BEN] pp. 1443-1444 | — | A/B |
+| Bodies on the west front | "fourty or fifty upon a heap" | [HEX] p. 174 | "lay whole heaps of dead carcases, fourty or fifty upon a heap" | A |
+| Workmen and time for the breach breastwork | 50 men, about 15 min | [HEX] p. 170 | "a rose-noble apiece for a quarter of an houres work" | A |
+| Attackers' volley range | from the foot of the wall (D: 5-40 m) | [HEX] p. 172 | "to the very piles that were strook under the wall, where they began to make ready to send us a volley" | A (place); D (metres) |
+| Defenders' loss in that volley | few; the men lay flat | [HEX] p. 172 | as §15.5 | A |
+
+### 15.7 What is disputed
+
+- **The besiegers' loss**, the main dispute: town side 2,000+ ([HEX]/[GRIM]) or 1,200 killed plus 1,000 wounded
+  ([CORT], the drummer); [CORT]'s own reckoning more than 1,000 dead; [BEN] more than 600 killed and wounded plus
+  drowned (the Archdukes' side, but his brother was there). The bands take the west-side killed at 300-1,800 and all
+  losses at 500-2,500.
+- **Who led the Sand-hill column**: "Count Farnese" ([HEX], [GRIM]); "Graue van Trustie, Italiaen" ([CORT]); [BEN]
+  puts Durango (Spaniards) at the sea bulwark and Gambaloita (Italians) beside him. Durango killed ([HEX], [CORT]) or
+  badly wounded ([BEN]).
+- **How many real attacks**: "at one instant in all places" ([HEX]/[GRIM]); [BEN]: the defenders soon saw "che il
+  vero assalto si riduceva in un luogo solo" and that the rest were false alarms.
+- **The west-side total**: [HEX] 8,000, but the list sums to 6,000.
+- **Who ordered the sluice**: Vere ([HEX]) or Fleming (as cited by [MAR] p. 328 from Motley, not verified).
+- **Dependence**: [HEX] and [GRIM] are one witness for numbers.
+
+### 15.8 What this encounter tests, and what it needs
+
+**Tests** (mechanisms built elsewhere): an assault in close order on a rampart; a held fire opened at short range on a
+formed column; flank fire with case shot; a rally after the first shock (they "were at a non-plus … yet at last taking
+courage"); repeated waves beaten off; a defender outnumbered 5:1 holding by position; losses in the retreat (docs/42
+§23); officer losses in a storm (docs/42 §21).
+
+**Needs (one line each):**
+- a matchlock musket and caliver row (rate, misfire, match at night) for both sides (docs/42 §24);
+- pike-and-shot drill, and one man carrying pike and musket ("double arms");
+- fighting at the crest of a breach: slope, height and the advantage of standing above;
+- thrown obstacles: ashes (blinding), caltrops, stones, fire-hoops, grenades;
+- a tide clock: water depth in the haven against time, the ford closing, the east column made late;
+- a sluice release as a timed flood in a channel;
+- a "fall flat" order that cuts exposure to a volley;
+- a lit perimeter and full moonlight (the night rules of docs/37);
+- case and chain shot from flanking guns;
+- a breastwork thrown up in 15 minutes (docs/42 §29 for rates);
+- a georeferenced 1602 plan (the ground is missing).
+
+### 15.9 Proposed bands (pack "1600" on "napoleonic", scenario `ostend-west-storm`)
+
+| # | Metric | Label | lo | hi | Grade | Source |
+|---|---|---|---|---|---|---|
+| 1 | defender_holds | garrison holds Sand-hill and the curtain to the end of the slice | 0.85 | 1.0 | A | [HEX], [GRIM], [CORT], [BEN] |
+| 2 | storm_fight_s (new) | from the attackers at the foot of the wall to the west-side retreat | 3000 | 7200 | A/B | [HEX] pp. 173, 176 |
+| 3 | attacker_waves_repulsed (new) | attacks on the breach beaten off before the retreat | 2 | 4 | A/B | [HEX] p. 173; [GRIM] p. 106 |
+| 4 | breach_crest_contact (new) | share of runs in which the attackers reach the crest and fight hand to hand | 0.7 | 1.0 | A | [HEX] p. 173 |
+| 5 | side_count (defender, killed) | garrison killed | 15 | 45 | A | [HEX] p. 177; [CORT] p. 9 |
+| 6 | side_count (defender, incapacitated) | garrison killed and wounded | 70 | 170 | A/B | [HEX] p. 177 |
+| 7 | side_count (defender, incapacitated, share) | the same over the about 1,200-1,500 able | 0.05 | 0.14 | A/B | [HEX] pp. 169, 177 |
+| 8 | side_count (attacker, killed) | besiegers killed on the west, drowned included | 300 | 1800 | C (disputed) | [CORT] pp. 9, 13; [HEX] p. 176; [BEN] p. 1443 |
+| 9 | attacker_incapacitated (new) | besiegers killed, wounded and drowned on the west | 500 | 2500 | C | as #8 |
+| 10 | attacker_loss_share (new) | the same over the about 6,000 committed on the west | 0.08 | 0.40 | C | as #8; [GRIM] p. 110 |
+| 11 | killed_ratio_attacker_per_defender (new) | besieger dead per garrison dead | 8 | 60 | C | as #5, #8 |
+| 12 | first_volley_m (side attacker) | range of the besiegers' first formed volley at the wall | 5 | 40 | D (A qualitative) | [HEX] p. 172 |
+| 13 | melee_share (new) | share of besieger casualties caused by pike, sword, club or musket-butt | 0.05 | 0.35 | D | [HEX] pp. 172-173 |
+| 14 | rout_loss_share (new) | share of besieger casualties after the attack breaks (pursuit, sluice) | 0.15 | 0.6 | D | [HEX] p. 174; [BEN] p. 1444 |
+| 15 | senior_officers_killed (new; side attacker) | colonels and above killed | 2 | 7 | A/B | [HEX] pp. 176-177; [CORT] p. 12; [BEN] |
+| 16 | prisoners_taken (side defender) | besiegers taken | 3 | 80 | D | [HEX] p. 174; [CORT] p. 9 |
+
+**What a builder may read before building:**
+- **Ground:** §15.3, with the [GRIM] plan georeferenced: Sand-hill, the false-bray, the curtain to Schottenburch,
+  Helmont, the Porc-espic, the West bulwark and ravelin, the West haven; the breach "mountable", the parapet flat, a
+  small breastwork and palisades at its crest.
+- **Forces:** §15.4, by sub-unit.
+- **Orders:** Vere: hold all fire until his signal, then fire as fast as possible; men lie flat against a volley; the
+  false-bray abandoned; the sluice shut, and opened on the retreat. Besiegers: wade at low water at dusk and storm in
+  several columns at once.
+- **Start state:** dusk, full moon low in the east, walls lit, wind south; the attackers formed on the strand after
+  wading; the garrison tired and under strength.
+
+**Held out.** Every band; in particular the duration, the number of repulses, either side's losses and their ratio,
+the melee and rout shares, the officers killed. Bands 8-11 are disputed by a factor of about 3: they are there to
+catch a model far outside the record, not to be fitted.

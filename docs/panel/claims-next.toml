@@ -2379,3 +2379,239 @@ grade = "A"
 quote = "\"The CO then despatched his one MG to silence the MGs on the left flank - it did. He sent the Diversionary Party ... via the right flank enroute - they did.\" Appx 'A', https://pegasusarchive.org/normandy/war_9thBatt.htm"
 why = "both flanks dealt with; count of the six positions not firing when the gaps are blown"
 role = "held_out"
+
+# -------------------------------------------------------------------------------- docs/43 §15: Ostend, 7 January 1602 (agent B5)
+
+# Ostend, the west side of the general assault (docs/43 §15). Sub-agent "pikeshot" for B5. Pack proposal: "1600" on
+# "napoleonic" (black powder, close order, guns; the matchlock and pike as data, docs/42 §24). Hexham and Grimeston are
+# one witness for numbers; Cort verhael (read from page images by the sub-agent, not re-checked by B5) and Bentivoglio
+# are independent. The besiegers' losses are disputed by about 3x: bands 8-11 are wide on purpose. Written blind.
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "defender_holds"
+label = "garrison holds Sand-hill and the old-town curtain to the end of the west-side storm"
+lo = 0.85
+hi = 1.0
+source = "Hexham in Vere, Commentaries 1657 pp. 173-174; Grimeston 1604 p. 106; Cort verhael 1602 p. 8; Bentivoglio 1831 p. 1443"
+grade = "A"
+quote = "\"they were either knocked on the head with the stocks of our muskets, our Hercules-clubs, or run through with our pikes and swords\" p. 173, https://archive.org/details/commentariesofsr00vere"
+why = "all four accounts, both sides, agree the storm failed everywhere on the west; share of runs"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "storm_fight_s"
+new_metric = true
+label = "seconds from the attackers at the foot of the wall to the west-side retreat"
+lo = 3000
+hi = 7200
+source = "Hexham in Vere, Commentaries 1657 pp. 173, 176; Grimeston 1604 p. 109"
+grade = "A"
+quote = "\"The fight upon the breach and the old town continued hotter and hotter for the space of above an houre\" p. 173; \"In this generall assault, which on both sides of the town continued above two houres\" p. 176, https://archive.org/details/commentariesofsr00vere"
+why = "breach fight more than 1 h; whole assault (the east began late) more than 2 h; lo widened for the clocks of 1602"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "attacker_waves_repulsed"
+new_metric = true
+label = "attacks on the Sand-hill breach and curtain beaten off before the retreat"
+lo = 2
+hi = 4
+source = "Hexham in Vere, Commentaries 1657 p. 173; Grimeston 1604 p. 106"
+grade = "A"
+quote = "\"Twice or thrice when they strived to enter, they were beaten off\" p. 173, https://archive.org/details/commentariesofsr00vere; Grimeston: \"repulsed three times\" p. 106"
+why = "2-3 in the sources, widened by one; count of distinct attacks reaching the wall, mean per run"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "breach_crest_contact"
+new_metric = true
+label = "share of runs in which the attackers reach the crest of the breach or curtain and fight hand to hand"
+lo = 0.7
+hi = 1.0
+source = "Hexham in Vere, Commentaries 1657 p. 173; Grimeston 1604 p. 106"
+grade = "A"
+quote = "\"they could no sooner come up to the top of the breach to enter it, or peep up between Sand-hil and Schottenburch, but they were either knocked on the head\" p. 173, https://archive.org/details/commentariesofsr00vere"
+why = "the column was not stopped by fire on the strand; it reached the crest repeatedly; share of runs"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "side_count"
+side = "defender"
+what = "killed"
+label = "garrison killed in the storm (mean)"
+lo = 15
+hi = 45
+source = "Hexham in Vere, Commentaries 1657 p. 177; Grimeston 1604 p. 110; Cort verhael 1602 p. 9"
+grade = "A"
+quote = "\"On our side there were slain between thirty and fourty souldiers, and about an hundred hurt\" p. 177, https://archive.org/details/commentariesofsr00vere; Cort verhael: \"Belanghende die vande stadt hebbender ouer de dertich mannen niet gelaten\" (page image p. 9), https://archive.org/details/ned-kbn-all-00014696-001"
+why = "30-40 (whole assault, almost all on the west), not over 30 in the Dutch account; widened"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "side_count"
+side = "defender"
+what = "incapacitated"
+label = "garrison killed and wounded in the storm (mean)"
+lo = 70
+hi = 170
+source = "Hexham in Vere, Commentaries 1657 p. 177; Grimeston 1604 p. 110"
+grade = "A"
+quote = "\"between thirty and fourty souldiers, and about an hundred hurt\" p. 177, https://archive.org/details/commentariesofsr00vere"
+why = "about 130-140 for the whole assault; widened both ways, the east side's share unknown"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "side_count"
+side = "defender"
+what = "incapacitated"
+share = true
+label = "garrison killed and wounded per man of the about 1,200-1,500 able"
+lo = 0.05
+hi = 0.14
+source = "Hexham in Vere, Commentaries 1657 pp. 169, 177"
+grade = "A"
+quote = "\"which in all could not make above twelve hundred able fighting-men\" p. 169, https://archive.org/details/commentariesofsr00vere"
+why = "130-140 over 1,200-1,500 gives 0.09-0.12, widened"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "side_count"
+side = "attacker"
+what = "killed"
+label = "besiegers killed on the west side, drowned included (mean)"
+lo = 300
+hi = 1800
+source = "Cort verhael 1602 pp. 9, 13; Hexham in Vere, Commentaries 1657 p. 176; Bentivoglio 1831 p. 1443"
+grade = "C"
+quote = "Cort verhael p. 13 (page image): \"datter twaelff hondert mannen gebleuen ende duysent ghequetst zijn, sonder die met waghenen wech ghevoert, ende vant water vander Sluys inde Zee gejaecht ende verdroncken zijn\", https://archive.org/details/ned-kbn-all-00014696-001; Bentivoglio p. 1443: \"ne rimasero più di seicento parte morti e parte feriti\", https://archive.org/details/bub_gb_9vjs8x39MoEC"
+why = "whole-assault dead 1,000-2,000 (town side) less 300 at the east half-moon gives 700-1,700; Bentivoglio's 600+ killed and wounded implies some 300 dead plus drowned; disputed by about 3x, so wide"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "attacker_incapacitated"
+new_metric = true
+label = "besiegers killed, wounded and drowned on the west side (mean)"
+lo = 500
+hi = 2500
+source = "Cort verhael 1602 p. 13; Hexham in Vere, Commentaries 1657 p. 176; Grimeston 1604 p. 109; Bentivoglio 1831 pp. 1443-1444"
+grade = "C"
+quote = "Hexham: \"the Archduke (besides some that were carried into the sea) lost above two thousand men\" p. 176, https://archive.org/details/commentariesofsr00vere; Bentivoglio: \"un buon numero di loro vi restò infelicemente sommerso\" p. 1444"
+why = "the drummer's 2,200 killed and wounded plus drowned, less the east side (300+ dead); Bentivoglio 600+ plus drowned; range over both"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "attacker_loss_share"
+new_metric = true
+label = "besiegers killed, wounded and drowned per man committed on the west (about 6,000)"
+lo = 0.08
+hi = 0.40
+source = "Grimeston 1604 p. 110; Cort verhael 1602 pp. 8-9, 13; Bentivoglio 1831 p. 1443"
+grade = "C"
+quote = "Grimeston: \"Cont Farnese an Italian with 2000. men of his Nation against Sand-hill … The Gouernor of Dixmude with 2000. men against the Porke-espike\" p. 110, https://archive.org/details/bim_early-english-books-1475-1640_a-true-historie-of-the-m_ostend_1604"
+why = "500-2,500 over 6,000 (the list) or 8,000 (Hexham); share of the men committed"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "killed_ratio_attacker_per_defender"
+new_metric = true
+label = "besieger dead per garrison dead"
+lo = 8
+hi = 60
+source = "as the killed bands"
+grade = "C"
+quote = "\"On our side there were slain between thirty and fourty souldiers\" p. 177, https://archive.org/details/commentariesofsr00vere"
+why = "about 300/40 = 8 (Bentivoglio's low reading) to 1,700/30 = 57 (town side); ratio of mean killed counts over the slice"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "first_volley_m"
+side = "attacker"
+label = "range of the besiegers' first formed volley, from the foot of the wall"
+lo = 5
+hi = 40
+source = "Hexham in Vere, Commentaries 1657 p. 172"
+grade = "D"
+quote = "\"came under the foot of Sand-hil, and along the foot of the curtain of the old town, to the very piles that were strook under the wall, where they began to make ready to send us a volley\" p. 172, https://archive.org/details/commentariesofsr00vere"
+why = "the place is A (the piles at the wall foot); the metres are an estimate of wall-foot to crest, D"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "melee_share"
+new_metric = true
+label = "share of besieger casualties caused by pike, sword, club or musket-butt"
+lo = 0.05
+hi = 0.35
+source = "Hexham in Vere, Commentaries 1657 pp. 172-173"
+grade = "D"
+quote = "\"he powred a volley of cannon and musket-shot upon them, raking through their battalions, and making lanes amongst them upon the bare strand\" p. 172, https://archive.org/details/commentariesofsr00vere"
+why = "most loss described as from guns and shot on the strand and in the retreat; hand strokes only at the crest; no count in any source"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "rout_loss_share"
+new_metric = true
+label = "share of besieger casualties after the attack breaks (pursuit down the walls, sluice)"
+lo = 0.15
+hi = 0.6
+source = "Hexham in Vere, Commentaries 1657 p. 174; Bentivoglio 1831 p. 1444; Cort verhael 1602 p. 9"
+grade = "D"
+quote = "\"upon their retreat it carried away many of their sound and hurt men into the sea, and besides, our men fell down our walls after them, slew a great many of their men as they retreated\" p. 174, https://archive.org/details/commentariesofsr00vere"
+why = "the retreat loss is stressed by both sides; no split given; cf. docs/42 §23 (0.4-0.8 for a broken body in the open: here the pursuit was short, from the walls)"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "senior_officers_killed"
+new_metric = true
+side = "attacker"
+label = "besieger colonels (maestres de campo) and above killed"
+lo = 2
+hi = 7
+source = "Hexham in Vere, Commentaries 1657 pp. 176-177; Cort verhael 1602 p. 12; Bentivoglio 1831 pp. 1443-1444"
+grade = "B"
+quote = "Cort verhael p. 12 (page image): \"Namen der gener die doot gebleuen zijn. Simon Antony Mr. del Campo. Don Aluares Schuares … Den Graue van Imbeeck … Sergiant Maior Generael … Durago Mr. del Campo. Den Luytenant vanden Gouverneur van Antvverpen\", https://archive.org/details/ned-kbn-all-00014696-001"
+why = "6 named in the town-side lists; Bentivoglio names one killed (Gambaloita) and Durango wounded; mean count per run"
+role = "held_out"
+
+[[band]]
+pack = "1600"
+scenario = "ostend-west-storm"
+metric = "prisoners_taken"
+side = "defender"
+label = "besiegers taken prisoner by the garrison"
+lo = 3
+hi = 80
+source = "Hexham in Vere, Commentaries 1657 p. 174; Cort verhael 1602 p. 9"
+grade = "D"
+quote = "Cort verhael: \"zijnder diueersche ghevanghenen inde stadt in verscheyden plaetsen gheuangen ghelept\" (page image p. 9), https://archive.org/details/ned-kbn-all-00014696-001"
+why = "'some' and 'diverse' prisoners, no count; wide"
+role = "held_out"
