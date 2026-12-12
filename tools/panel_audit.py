@@ -196,6 +196,34 @@ def summarize(rows):
                 complete=complete, family_mean=statistics.mean(complete.values()) if complete else None)
 
 
+def family_coverage(rows):
+    """Count opportunities for transfer, without assuming that any were blind.
+
+    Exclude drills and unknown membership. A family can span packs. Count it
+    once globally, and require complete observations across *all* siblings
+    before calling its held-out checks measured in any one pack.
+    """
+    history = [r for r in rows if r["selection"] in ("unknown", "purposeful")]
+    fitted = {r["family"] for r in history if r["family_fit"] or r["role"] == "fitted"}
+    held = [r for r in history if r["role"] == "held_out"]
+    incomplete = {r["family"] for r in held if r["status"] not in ("met", "miss")}
+
+    def counts(subset):
+        families = {r["family"] for r in subset}
+        targets = families - fitted
+        return dict(checks=len(subset), families=sorted(families),
+                    with_fit=sorted(families & fitted), without_recorded_fit=sorted(targets),
+                    fully_measured_without_recorded_fit=sorted(targets - incomplete))
+
+    packs = {}
+    for r in history:
+        pack = r["case"].split("/", 1)[0]
+        packs.setdefault(pack, [])
+        if r["role"] == "held_out":
+            packs[pack].append(r)
+    return dict(overall=counts(held), packs={k: counts(v) for k, v in sorted(packs.items())})
+
+
 def report(rows):
     held = [r for r in rows if r["role"] == "held_out"]
     groups = {"held_out": held, "fitted": [r for r in rows if r["role"] == "fitted"]}
@@ -234,7 +262,14 @@ def report(rows):
     repeated = {metric: sorted(cases) for metric, cases in misses.items() if len(set(cases.values())) > 1}
     if repeated:
         print("Numerical misses across packs, by metric:", repeated)
-    return dict(groups=stats, paired_families=shared, paired_gap=gap, recurring_misses=repeated)
+    coverage = family_coverage(rows)
+    overlap_only = [pack for pack, info in coverage["packs"].items()
+                    if info["checks"] and not info["without_recorded_fit"]]
+    if overlap_only:
+        print("Packs whose registered historical held-out checks all share a fitted family:",
+              ", ".join(overlap_only))
+    return dict(groups=stats, paired_families=shared, paired_gap=gap, recurring_misses=repeated,
+                family_coverage=coverage)
 
 
 def main(argv, bands_of):

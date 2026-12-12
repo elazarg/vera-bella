@@ -16,6 +16,27 @@ REG = audit.tomllib.loads(audit.REGISTRY.read_text())["family"]
 
 
 class AuditTests(unittest.TestCase):
+    def test_scope_counts_complete_families_across_packs(self):
+        def row(pack, family, status="met", role="held_out", selection="unknown"):
+            return dict(case=f"{pack}/x", family=family, role=role, status=status,
+                        selection=selection, family_fit=False)
+        rows = [row("a", "x"), row("b", "x", role="fitted"),
+                row("a", "y"), row("b", "y", "undefined"), row("a", "z", "miss"),
+                row("a", "z", "met"), row("a", "u", selection="unregistered"),
+                row("a", "d", selection="drill")]
+        counts = audit.family_coverage(rows)
+        self.assertEqual(counts["overall"]["families"], ["x", "y", "z"])
+        self.assertEqual(counts["overall"]["checks"], 5)
+        self.assertEqual(counts["packs"]["a"]["with_fit"], ["x"])
+        self.assertEqual(counts["packs"]["a"]["without_recorded_fit"], ["y", "z"])
+        self.assertEqual(counts["packs"]["a"]["fully_measured_without_recorded_fit"], ["z"])
+        self.assertEqual(counts["packs"]["b"]["fully_measured_without_recorded_fit"], [])
+
+    def test_1973_retrospective_aliases(self):
+        families = audit.members(REG)
+        self.assertEqual(families["1973/hamutal-talisman"], families["1973/wadi-mabouk"])
+        self.assertNotEqual(families["1973/nafakh"], families["1973/hamutal-talisman"])
+
     def test_proposed_cases_are_already_disclosed(self):
         claims = audit.tomllib.loads((audit.REGISTRY.parent / "claims-next.toml").read_text())
         proposed = {r["pack"] + "/" + r["scenario"] for r in claims["band"]}
