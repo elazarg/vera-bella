@@ -1,0 +1,215 @@
+{
+  "model": "eb9a57d1a7f25383c90f386117051a98865a92ec",
+  "protocol_commit": "a0ef50c878f021d7c22ffab195a9834347e2e6c6",
+  "registry_sha256": "5dae9bca12a234738a56f5eff38592f06975e9d63cdee00dc05638e44196cc00",
+  "scenarios": {
+    "1973/valley-of-tears-crisis": {
+      "gallery_seconds": 1800,
+      "wip": true
+    },
+    "1973/valley-of-tears": {
+      "gallery_seconds": 720,
+      "wip": false
+    }
+  },
+  "sides": [
+    "israel",
+    "syria"
+  ],
+  "definition_counts": {
+    "1973/valley-of-tears": {
+      "fitted": {
+        "checks": 5,
+        "met": 0,
+        "miss": 0,
+        "undefined": 0,
+        "absent": 5
+      },
+      "held_out": {
+        "checks": 1,
+        "met": 0,
+        "miss": 0,
+        "undefined": 0,
+        "absent": 1
+      }
+    },
+    "1973/valley-of-tears-crisis": {
+      "fitted": {
+        "checks": 0,
+        "met": 0,
+        "miss": 0,
+        "undefined": 0,
+        "absent": 0
+      },
+      "held_out": {
+        "checks": 6,
+        "met": 0,
+        "miss": 0,
+        "undefined": 0,
+        "absent": 6
+      }
+    }
+  },
+  "historical_held_out": {
+    "checks": 7,
+    "families": [
+      "valley"
+    ],
+    "with_fit": [
+      "valley"
+    ],
+    "without_recorded_fit": [],
+    "fully_measured_without_recorded_fit": []
+  },
+  "shared_fit_only_packs": [
+    "1863",
+    "1944",
+    "1973",
+    "napoleonic"
+  ],
+  "archived": {
+    "revision": "693c8c5022f78b472d2466b5cd9fe4f353d483f9",
+    "sha256": "d81a6fa0ff3b205f0cf9188c7f874c32666dc39680be0441ee895b459c6bcd86",
+    "seeds": 4,
+    "seed0": 1,
+    "results": {
+      "1973/valley-of-tears": {
+        "fitted": {
+          "checks": 5,
+          "met": 4,
+          "miss": 1,
+          "undefined": 0,
+          "absent": 0
+        },
+        "held_out": {
+          "checks": 1,
+          "met": 0,
+          "miss": 1,
+          "undefined": 0,
+          "absent": 0
+        }
+      },
+      "1973/valley-of-tears-crisis": {
+        "fitted": {
+          "checks": 0,
+          "met": 0,
+          "miss": 0,
+          "undefined": 0,
+          "absent": 0
+        },
+        "held_out": {
+          "checks": 6,
+          "met": 2,
+          "miss": 4,
+          "undefined": 0,
+          "absent": 0
+        }
+      }
+    },
+    "historical_held_out": {
+      "checks": 7,
+      "families": [
+        "valley"
+      ],
+      "with_fit": [
+        "valley"
+      ],
+      "without_recorded_fit": [],
+      "fully_measured_without_recorded_fit": []
+    }
+  },
+  "journals": {
+    "date": "1973-10-14",
+    "start": "06:15",
+    "stop_exclusive": "16:00",
+    "interval_count": 20,
+    "clock_agreements": 27,
+    "both_blank": 1,
+    "review_pages": [
+      3,
+      6,
+      20,
+      22,
+      25,
+      33
+    ],
+    "radio": {
+      "pages_reviewed": 34,
+      "undated": 0,
+      "dated_target": 34,
+      "dated_without_clock": 4,
+      "dated_in_window": 26,
+      "dated_outside_window": 4,
+      "intervals": 14,
+      "interval_starts": [
+        "06:45",
+        "07:15",
+        "07:45",
+        "08:15",
+        "08:45",
+        "09:45",
+        "10:45",
+        "11:15",
+        "11:45",
+        "12:15",
+        "14:15",
+        "14:45",
+        "15:15",
+        "15:45"
+      ]
+    },
+    "operations": {
+      "pages_reviewed": 10,
+      "undated": 4,
+      "dated_target": 4,
+      "dated_without_clock": 4,
+      "dated_in_window": 0,
+      "dated_outside_window": 0,
+      "intervals": 0,
+      "interval_starts": []
+    },
+    "union": {
+      "pages_reviewed": 44,
+      "undated": 4,
+      "dated_target": 38,
+      "dated_without_clock": 8,
+      "dated_in_window": 26,
+      "dated_outside_window": 4,
+      "intervals": 14,
+      "interval_starts": [
+        "06:45",
+        "07:15",
+        "07:45",
+        "08:15",
+        "08:45",
+        "09:45",
+        "10:45",
+        "11:15",
+        "11:45",
+        "12:15",
+        "14:15",
+        "14:45",
+        "15:15",
+        "15:45"
+      ]
+    },
+    "agreements_only_intervals": 14,
+    "all_first_readings_intervals": 15,
+    "all_second_readings_intervals": 14
+  },
+  "scan_sha256": {
+    "14.10.73.pdf": "c6e51c811f8e8e2a23dc5ffd7f56588dc1e8f477a9c61bcb92a0fc49d362b823",
+    "12-23.10.73.pdf": "8cfe13f1ed91a969224183cc2f88504b9eba3fa3ccec49cc5eb058892f1ba590"
+  },
+  "comparison": {
+    "target": "1973/hamutal-talisman",
+    "scenario_present": false,
+    "missing_parties": [
+      "egypt"
+    ],
+    "clock_mapping": "unverified",
+    "independent_brigade_endpoint": "unavailable",
+    "denominator_match": "unverified",
+    "transfer_score": null
+  }
+}

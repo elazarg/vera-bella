@@ -1,0 +1,11 @@
+page,date,time,note
+2,1973-10-13,,Explicit date at preceding boundary. Printed distribution time column blank.
+3,1973-10-14,,Explicit date header. Printed distribution time column blank.
+4,1973-10-14,,Explicit date header. Printed distribution time column blank.
+5,1973-10-14,,Explicit date header. Printed distribution time column blank.
+6,1973-10-14,,Explicit date header. Printed distribution time column blank.
+7,,,Blank date header between explicit 14 and 15 October headers. Printed distribution time column blank.
+8,,,Blank date header between explicit 14 and 15 October headers. Printed distribution time column blank.
+9,,,Blank date header between explicit 14 and 15 October headers. Printed distribution time column blank.
+10,,,Blank date header between explicit 14 and 15 October headers. Printed distribution time column blank.
+11,1973-10-15,,Explicit date at following boundary. Printed distribution time column blank.

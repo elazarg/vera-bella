@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>From the Golan to Sinai · Evidence review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f4ec;color:#172d31;font:16px/1.52 system-ui,sans-serif}
+main{max-width:980px;padding:30px 26px;margin:auto}
+h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.1;margin:.3em 0}
+h1{font-size:clamp(2.2rem,5vw,3.7rem);letter-spacing:-.035em}
+h2{font-size:1.65rem}
+header{padding-bottom:10px}
+aside{background:#103d40;color:#fffdf1;padding:18px 22px;border-radius:5px}
+aside strong{color:#f6d998}
+p{margin:10px 0}
+section{padding:19px 0;border-bottom:1px solid #bdc5bf}
+small,footer{color:#445b5c;font-size:.9rem}
+.kicker{color:#8e4226;font:600 .78rem/1.4 system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase}
+.flex{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.card{flex:1 1 220px;margin-top:7px;padding:10px 12px;background:#e9ece4;border-radius:4px}
+b{font-size:1.45rem;font-weight:600;font-variant-numeric:tabular-nums}
+label,select{font:inherit;font-size:.91rem}select{border:1px solid #a5b2a7;padding:.4em;border-radius:4px;background:#fff;color:#153e42}
+ol{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;list-style:none;padding:0;margin:13px 0 8px}
+li{font: .82rem/1.4 system-ui,sans-serif;letter-spacing:.01em;text-align:center;padding:8px 0;color:#3f5651;border:1px dashed #95a59b;font-variant-numeric:tabular-nums;border-radius:4px}
+li.mark{border:1px solid #145759;background:#145759;color:white}
+li span{display:block;font-size:.76rem}
+footer{margin-top:16px}a{color:#145759}
+@media(max-width:690px){ol{grid-template-columns:repeat(5,1fr)}main{padding:20px 15px}.card{flex-basis:135px}}
+</style>
+<main>
+<header><div class="kicker">1973 &nbsp; / &nbsp; Historical validation &nbsp; / &nbsp; 01</div>
+<h1>From the Golan to Sinai</h1>
+<p>Does the Valley of Tears reconstruction carry over to Hamutal–Talisman on 14 October?</p></header>
+<aside><strong>Transfer remains untested.</strong> The frozen simulator contains two versions of one Golan engagement. It lacks an Egyptian side, a Sinai case and a verified link between simulated time and the historical clock.</aside>
+<section><div class="kicker">01 &nbsp; / &nbsp; Saved simulation results</div>
+<h2>What did the earlier run reproduce?</h2>
+<div class="flex">
+<div class="card"><b>4 of 5</b><br>Fitted checks met</div>
+<div class="card"><b>2 of 7</b><br>Held-out checks met</div>
+<div class="card"><b>0</b><br>External families tested</div>
+</div>
+<p>The original Valley case missed its one held-out check. The crisis variant met two of six. Both share the same historical event and calibration history. The checks measure different things, so the two fractions cannot estimate a transfer penalty.</p>
+<small>Four seeds per case, saved revision 693c8c5. Scenario inventory at eb9a57d. No new engagement was run.</small>
+</section>
+<section><div class="kicker">02 &nbsp; / &nbsp; Division 143 archives</div>
+<h2>How much of the clock can we document?</h2>
+<p>Each cell starts a 30-minute interval. Green means at least one journal page has its first readable time in that interval. Blank intervals may contain other entries. The final interval lasts 15 minutes.</p>
+<div class="flex"><label>Reading &nbsp;<select id="method">
+<option value="time">Reviewed radio pages</option><option value="agree">Both readers agree</option>
+<option value="first">Radio, first reading</option><option value="second">Radio, second reading</option>
+<option value="ops">Operations, printed time field</option></select></label><strong id="count" aria-live="polite"></strong></div>
+<ol id="bars" aria-label="Page timestamps by interval"></ol>
+<small id="note"></small>
+<p>The archive covers the division. A page timestamp alone cannot establish a brigade’s participation or the timing of a particular event. The published history also cites both journals.</p>
+</section>
+<footer>Read the <a href="https://kippur-center.org/document-archive/division-143/">journal catalogue</a> or
+<a href="https://www.idf.il/media/b5zhh4my/ספר-חזרנו-לעצמנו_1803.pdf#page=50">Megiddo’s sector history</a>. This file works offline. Following source links requires a connection.</footer>
+</main>
+<script id="readings" type="application/json">{"radio":[{"page":"1","date":"1973-10-14","first":"06:48","second":"06:48","time":"06:48"},{"page":"2","date":"1973-10-14","first":"06:50","second":"06:50","time":"06:50"},{"page":"3","date":"1973-10-14","first":"07:00","second":"07:07","time":"07:07"},{"page":"4","date":"1973-10-14","first":"07:14","second":"07:14","time":"07:14"},{"page":"5","date":"1973-10-14","first":"07:20","second":"07:20","time":"07:20"},{"page":"6","date":"1973-10-14","first":"07:40","second":"","time":""},{"page":"7","date":"1973-10-14","first":"07:54","second":"07:54","time":"07:54"},{"page":"8","date":"1973-10-14","first":"08:05","second":"08:05","time":"08:05"},{"page":"9","date":"1973-10-14","first":"08:07","second":"08:07","time":"08:07"},{"page":"10","date":"1973-10-14","first":"08:30","second":"08:30","time":"08:30"},{"page":"11","date":"1973-10-14","first":"","second":"","time":""},{"page":"12","date":"1973-10-14","first":"08:44","second":"08:44","time":"08:44"},{"page":"13","date":"1973-10-14","first":"08:49","second":"08:49","time":"08:49"},{"page":"14","date":"1973-10-14","first":"08:55","second":"08:55","time":"08:55"},{"page":"15","date":"1973-10-14","first":"09:00","second":"09:00","time":"09:00"},{"page":"16","date":"1973-10-14","first":"10:10","second":"10:10","time":"10:10"},{"page":"17","date":"1973-10-14","first":"10:45","second":"10:45","time":"10:45"},{"page":"18","date":"1973-10-14","first":"11:17","second":"11:17","time":"11:17"},{"page":"19","date":"1973-10-14","first":"11:54","second":"11:54","time":"11:54"},{"page":"20","date":"1973-10-14","first":"12:30","second":"","time":"12:30"},{"page":"21","date":"1973-10-14","first":"12:23","second":"12:23","time":"12:23"},{"page":"22","date":"1973-10-14","first":"13:34","second":"","time":""},{"page":"23","date":"1973-10-14","first":"14:20","second":"14:20","time":"14:20"},{"page":"24","date":"1973-10-14","first":"14:55","second":"14:55","time":"14:55"},{"page":"25","date":"1973-10-14","first":"15:06","second":"","time":""},{"page":"26","date":"1973-10-14","first":"15:08","second":"15:08","time":"15:08"},{"page":"27","date":"1973-10-14","first":"15:25","second":"15:25","time":"15:25"},{"page":"28","date":"1973-10-14","first":"15:33","second":"15:33","time":"15:33"},{"page":"29","date":"1973-10-14","first":"15:43","second":"15:43","time":"15:43"},{"page":"30","date":"1973-10-14","first":"15:50","second":"15:50","time":"15:50"},{"page":"31","date":"1973-10-14","first":"16:05","second":"16:05","time":"16:05"},{"page":"32","date":"1973-10-14","first":"16:26","second":"16:26","time":"16:26"},{"page":"33","date":"1973-10-14","first":"17:09","second":"","time":"17:03"},{"page":"34","date":"1973-10-14","first":"17:54","second":"17:54","time":"17:54"}],"operations":[{"page":"2","date":"1973-10-13","time":""},{"page":"3","date":"1973-10-14","time":""},{"page":"4","date":"1973-10-14","time":""},{"page":"5","date":"1973-10-14","time":""},{"page":"6","date":"1973-10-14","time":""},{"page":"7","date":"","time":""},{"page":"8","date":"","time":""},{"page":"9","date":"","time":""},{"page":"10","date":"","time":""},{"page":"11","date":"1973-10-15","time":""}]}</script>
+<script>
+const source=JSON.parse(document.querySelector("#readings").textContent);
+const method=document.querySelector("#method");
+function clock(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+function draw(){
+ const field=method.value, slots=Array.from({length:20},()=>[]);
+ for (const r of field==='ops'?source.operations:source.radio){
+  if(r.date!=='1973-10-14') continue;
+  let label = field==='agree' ? (r.first===r.second?r.first:null) : field==='ops'?r.time:r[field];
+  if(!label) continue;
+  const [h,m]=label.split(':').map(Number), t=h*60+m;
+  if(t>=375 && t<960)slots[Math.floor((t-375)/30)].push(r.page);
+ }
+ let items=slots.map((pages,i)=>{
+  let li=document.createElement('li'), value=document.createElement('span');
+  li.textContent=clock(375+i*30);
+  value.textContent=pages.length?(pages.length===1?'1 page':pages.length+' pages'):'—';
+  if(pages.length){li.className='mark';li.title='PDF pages '+pages.join(', ')}
+  li.append(value);return li;
+ });
+ document.querySelector('#bars').replaceChildren(...items);
+ document.querySelector('#count').textContent=slots.filter(a=>a.length).length+' of 20 intervals';
+ document.querySelector('#note').textContent=field==='ops'?'Four pages explicitly dated 14 October had blank printed time fields. Four more had blank dates.':slots.flat().length+' page readings in the window. The scan has 34 pages. Each page contributes at most once.';
+}
+method.onchange=draw;draw();
+</script></html>

@@ -2,6 +2,11 @@
 
 ## New evidence
 
+* [Golan to Sinai review](sinai/README.md) and [interactive journal coverage](sinai/report.html).
+  Both 1973 variants belong to a single fitted historical family. The
+  archived four-seed run met two of seven held-out checks. The frozen
+  model has no Sinai case, so external transfer remains untested.
+
 * [Dressing station replay](aid/replay.html) and [six paired conditions](aid/README.md).
   Opening the flooded entrance cut waiting outside from 423 to 213
   patient-seconds with the same 12 departures. [Source review](wwi-sources.md).
