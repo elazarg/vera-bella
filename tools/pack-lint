@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """tools/pack-lint: the same thing stated twice, and the numbers a pack does not stand behind
 (docs/06 §3.12). Reads every pack resolved, as the loader sees it (`rb check-pack DIR --dump` and
-`--origins`: inheritance and general defaults applied), and changes nothing.
+`--origins`: inheritance and general defaults applied), and changes nothing. Viewer appearance
+from `[look]` is outside the audit.
 
     python3 -I tools/pack-lint [--eras DIR] [--rb PATH] [--json] [--top N] [--pack ID,...]
 
@@ -82,6 +83,8 @@ class Pack:
         self.lines = {}
         for line in run(rb, d, "--dump").splitlines():
             k, _, v = line.partition(" = ")
+            if k == "look" or k.startswith("look."):
+                continue
             self.lines[k] = v
         # (kind, entry) -> from; the dump prefix of each entry
         self.origins = []
@@ -89,7 +92,7 @@ class Pack:
             f = line.split("\t")
             if len(f) < 4 or "(keys of" in f[1]:
                 continue
-            if f[0] == "fit_on":
+            if f[0] in ("fit_on", "look"):
                 continue
             num = int(f[4].split()[0]) if len(f) > 4 and f[4].split() and f[4].split()[0].isdigit() else 0
             self.origins.append({"kind": f[0], "entry": f[1], "from": f[2], "what": f[3], "numbers": num})
