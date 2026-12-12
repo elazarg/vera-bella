@@ -103,6 +103,7 @@ lo = 0.0
 hi = 0.10
 source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 237: stopped by the fire from the loop-holes and platforms, 'Not venturing upon an escalade'; the garden was held all day"
 grade = "B"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): mechanisms of docs/07 §11.8-11.10 built on Hougoumont and kept by before/after tables of these bands
 
 [[band]]
 metric = "defender_breaks"
@@ -112,6 +113,7 @@ lo = 0.50
 hi = 1.00
 source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 236: the skirmishers and supports 'soon drove the Nassau battalion and Hanoverian riflemen before them'"
 grade = "B"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): mechanisms of docs/07 §11.8-11.10 built on Hougoumont and kept by before/after tables of these bands
 
 [[band]]
 metric = "melee_share"
@@ -121,6 +123,7 @@ lo = 0.0
 hi = 0.20
 source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X pp. 236-237: fire in the wood ('blazing away in the very faces of their opponents'), a fire fight from the hedge; no escalade; estimate"
 grade = "B"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): mechanisms of docs/07 §11.8-11.10 built on Hougoumont and kept by before/after tables of these bands
 
 [[band]]
 metric = "kw_loss_ratio"
@@ -130,6 +133,7 @@ lo = 1.5
 hi = 20.0
 source = "Siborne ch. X p. 378: the French fired from the hedge 'at fearful odds' against men concealed by the wall; the wood garrison 'suffered most severely' (p. 378, of the Guards light companies); no figures: estimate"
 grade = "D"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): mechanisms of docs/07 §11.8-11.10 built on Hougoumont and kept by before/after tables of these bands
 
 [[band]]
 metric = "attacker_kw_share"
@@ -139,6 +143,7 @@ lo = 0.05
 hi = 0.40
 source = "no figure for the episode; Siborne p. 378: 'laid prostrate the leading Files'; Maida's 24% for a repulsed column as a scale; estimate"
 grade = "D"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): mechanisms of docs/07 §11.8-11.10 built on Hougoumont and kept by before/after tables of these bands
 
 # Hougoumont, the garden wall (hougoumont-1815-wall): one French battalion out of the wood,
 # across the hedge, against the two companies on the garden wall's platforms. Held out as above.
@@ -151,6 +156,7 @@ lo = 0.0
 hi = 0.10
 source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 237: stopped by the fire from the loop-holes and platforms; 'Not venturing upon an escalade'"
 grade = "B"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): mechanisms of docs/07 §11.8-11.10 built on Hougoumont and kept by before/after tables of these bands
 
 [[band]]
 metric = "melee_share"
@@ -160,6 +166,7 @@ lo = 0.0
 hi = 0.20
 source = "Siborne, History of the War in France and Belgium in 1815, 3rd ed. (1848) ch. X p. 237: no escalade; a fire fight from the hedge and trees, the wall 'about 30 yards distant from' the hedge"
 grade = "B"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): mechanisms of docs/07 §11.8-11.10 built on Hougoumont and kept by before/after tables of these bands
 
 [[band]]
 metric = "attacker_kw_share"
@@ -179,3 +186,4 @@ lo = 2.0
 hi = 30.0
 source = "Siborne ch. X p. 378: the French fired 'at fearful odds, with opponents so well concealed by the wall'; no figure; estimate"
 grade = "D"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): mechanisms of docs/07 §11.8-11.10 built on Hougoumont and kept by before/after tables of these bands

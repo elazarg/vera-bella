@@ -229,6 +229,7 @@ lo = 0.6
 hi = 1.0
 source = "the battalion forms square with 300 m of warning (docs/22 §4); the officers and drummers inside are not counted, ~0.15 of strength"
 grade = "D"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): rules of docs/22 §5-§8 kept or dropped by before/after tables of these bands (docs/22 ll. 223-348)
 
 [[band]]
 metric = "defender_breaks"
@@ -258,6 +259,7 @@ lo = 0.02
 hi = 0.4
 source = "Beamish, History of the KGL II p. 85: Garcia Hernandez 67 horses killed, 46 wounded, of ~770 present (Oman V p. 481): 0.09 killed, against squares two of which broke; fire at 80 and 20 yd (Oman V p. 477). Waterloo returns not checked"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): rules of docs/22 §5-§8 kept or dropped by before/after tables of these bands (docs/22 ll. 223-348)
 
 # drill-cavalry-line: the same battalion, the horse hidden until ~80 m.
 [[band]]
@@ -278,6 +280,7 @@ lo = 0.05
 hi = 0.6
 source = "Oman, History of the Peninsular War IV (1911), Albuera appendix: the Buffs 464 K+W of 755 (0.61), 179 missing; Colborne's three broken battalions 779 K+W of 1,648 (0.47); the 69th at Quatre Bras 152 of 516-533 (0.28-0.29; Siborne 3rd ed. p. 555)"
 grade = "B"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): rules of docs/22 §5-§8 kept or dropped by before/after tables of these bands (docs/22 ll. 223-348)
 
 # Quatre Bras: the 42nd held (C).
 [[band]]
@@ -288,6 +291,7 @@ lo = 0.0
 hi = 0.4
 source = "the 42nd formed its rallying square and held (Siborne 1894 pp. 159-161; Anton pp. 191-195); one case"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): rules of docs/22 §5-§8 kept or dropped by before/after tables of these bands (docs/22 ll. 223-348)
 
 [[band]]
 metric = "defender_kw_share"
@@ -297,6 +301,7 @@ lo = 0.03
 hi = 0.4
 source = "Siborne 3rd ed. (1848) App. XXIII p. 555: 42nd 288 killed and wounded for the whole day (0.49 of 589, 0.55 of App. VI's 526); no source splits the lancers' onset from the later artillery, skirmishers and cuirassiers (pp. 80-84); the slice's share is an estimate"
 grade = "D"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): rules of docs/22 §5-§8 kept or dropped by before/after tables of these bands (docs/22 ll. 223-348)
 
 [[band]]
 metric = "colour_taken"
@@ -306,6 +311,7 @@ lo = 0.0
 hi = 0.4
 source = "the 42nd kept its colours (Siborne)"
 grade = "C"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): rules of docs/22 §5-§8 kept or dropped by before/after tables of these bands (docs/22 ll. 223-348)
 
 # Quatre Bras: the 69th caught in line, a colour taken (C).
 [[band]]
@@ -336,6 +342,7 @@ lo = 0.05
 hi = 0.5
 source = "Siborne, History of the War in France and Belgium in 1815 (3rd ed. 1848) App. XXIII p. 555: 2/69th killed 1 officer, 4 serjeants, 33 rank and file; wounded 4 officers, 6 serjeants, 1 drummer, 103 rank and file: 152, none missing (the 4th ed. omits the return). Of 533 (scenario; App. VI gives 516 'Men'): 0.28-0.29 for the day; the share in the charge not given"
 grade = "B"
+role = "fitted"  # fitted (in view, T3 docs/38 §14.2): rules of docs/22 §5-§8 kept or dropped by before/after tables of these bands (docs/22 ll. 223-348)
 
 # Held-out measures (agent T1, docs/38 §12): the prisoners the returns give (docs/38 §11.1), set
 # blind from the texts before any run of the measure (`role = "held_out"`).

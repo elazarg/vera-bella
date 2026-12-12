@@ -16,7 +16,9 @@
 //! false: vehicles only), `lost` (a vehicle hit on a vehicle knocked out then or later),
 //! `infantry` (a round fired by an infantry weapon), `unit` (a unit's name and everything
 //! under it; a trailing `*` matches a prefix), a place (`near` = a point and `within_m`, or
-//! `area` = [x0, y0, x1, y1]), and a window (`after`, `before`: times). A *point* is [x, y] in
+//! `area` = [x0, y0, x1, y1]), a range (`range_min_m` <= the mark's own range < `range_max_m`:
+//! a shot's to its aim point, a hit's, a sight's; marks without one are left out when either is
+//! given), and a window (`after`, `before`: times). A *point* is [x, y] in
 //! map metres, the name of a `[points]` entry of the scenario, or "objective". A *time* is a
 //! number of seconds, "start", "end", or a selection with `n` (the n-th mark, default 1) or
 //! `which = "last"`, or one of the derived times below.
@@ -37,7 +39,9 @@
 //! - `event_count` (selection, `distinct` (count men, not marks), `weight = "rounds"`, `per` =
 //!   "run" (default), "man" (per man of the side's strength) or a selection (the ratio of the
 //!   two counts, pooled), `peak_window_s` (the highest count in any window that long, per run)):
-//!   mean.
+//!   mean. Also over every scenario of a pack (a band without `scenario`: the pack's battles and
+//!   vignettes pooled, drills left out), with no `side` (the attacker differs between
+//!   scenarios) and no named point: e.g. the share of rifle and LMG rounds fired under 183 m.
 //! - `event_value` (selection, `value` = "range" (default: the mark's own range), "gap_enemy" or
 //!   "gap_own" (from the mark's place to the nearest able man of the other or the same side at
 //!   that time), "time"; `stat` = "q" with `q` (pooled), "first" (the run's first), "mean"
@@ -85,25 +89,9 @@ pub const METRICS: &[Metric] = &[
         let k = c.runs.iter().filter(|r| { let e = Env::new(c, b, r); e.time(&ts).is_some() && since.as_ref().is_none_or(|s| e.time(s).is_some()) }).count();
         Stat::new(Fin::Mean, vec![k as f64, c.runs.len() as f64])
     } },
-    Metric { name: "event_count", scope: Scope::Scenario, oro_ph: false, args: Some(|b| check(b, count_args(b.args))), value: |c, b| {
-        let sel = Sel::parse(b.args).unwrap_or_else(|e| super::fail(e));
-        let distinct = flag(b.args, "distinct");
-        let rounds = b.args.get("weight").and_then(Value::as_str) == Some("rounds");
-        if let Some(w) = num(b.args, "peak_window_s") {
-            return mean(c.runs.iter().map(|r| { let e = Env::new(c, b, r); peak(&e.select(&sel), w) }).collect())
-        }
-        let (mut num, mut den) = (0.0, 0.0);
-        for r in c.runs {
-            let e = Env::new(c, b, r);
-            num += count(&e.select(&sel), distinct, rounds);
-            den += match b.args.get("per") {
-                Some(Value::Table(t)) => { let s2 = Sel::parse(t).unwrap_or_else(|e| super::fail(e)); count(&e.select(&s2), flag(t, "distinct"), t.get("weight").and_then(Value::as_str) == Some("rounds")) }
-                Some(Value::Str(s)) if s == "man" => e.strength(&sel.side, sel.unit.as_deref()) as f64,
-                _ => 1.0,
-            };
-        }
-        Stat::new(Fin::Mean, vec![num, den])
-    } },
+    Metric { name: "event_count", scope: Scope::Scenario, oro_ph: false, args: Some(|b| check(b, count_args(b.args))), value: event_count },
+    // (the same over every scenario of the pack: no side, no named point, docs/38 §14)
+    Metric { name: "event_count", scope: Scope::All, oro_ph: false, args: Some(|b| check(b, count_args(b.args).and_then(|_| pack_wide(b.args)))), value: event_count },
     Metric { name: "event_value", scope: Scope::Scenario, oro_ph: false, args: Some(|b| check(b, value_args(b.args))), value: |c, b| {
         let sel = Sel::parse(b.args).unwrap_or_else(|e| super::fail(e));
         let what = b.args.get("value").and_then(Value::as_str).unwrap_or("range");
@@ -182,6 +170,40 @@ pub const METRICS: &[Metric] = &[
 /// The run outcomes `outcome_share` names (rb-sim `stats::Outcome`).
 const OUTCOMES: &[(&str, rb_sim::stats::Outcome)] = &[("attacker_took_objective", rb_sim::stats::Outcome::AttackerTookObjective), ("defender_held", rb_sim::stats::Outcome::DefenderHeld),
     ("attacker_broken", rb_sim::stats::Outcome::AttackerBroken), ("defender_broken", rb_sim::stats::Outcome::DefenderBroken), ("time_limit", rb_sim::stats::Outcome::TimeLimit), ("withdrew", rb_sim::stats::Outcome::Withdrew)];
+
+/// `event_count` (see the module's doc): over one scenario's runs, or every scenario's.
+fn event_count(c: &Ctx, b: &Band) -> Stat {
+    let sel = Sel::parse(b.args).unwrap_or_else(|e| super::fail(e));
+    let distinct = flag(b.args, "distinct");
+    let rounds = b.args.get("weight").and_then(Value::as_str) == Some("rounds");
+    if let Some(w) = num(b.args, "peak_window_s") {
+        return mean(c.runs.iter().map(|r| { let e = Env::new(c, b, r); peak(&e.select(&sel), w) }).collect())
+    }
+    let (mut num, mut den) = (0.0, 0.0);
+    for r in c.runs {
+        let e = Env::new(c, b, r);
+        num += count(&e.select(&sel), distinct, rounds);
+        den += match b.args.get("per") {
+            Some(Value::Table(t)) => { let s2 = Sel::parse(t).unwrap_or_else(|e| super::fail(e)); count(&e.select(&s2), flag(t, "distinct"), t.get("weight").and_then(Value::as_str) == Some("rounds")) }
+            Some(Value::Str(s)) if s == "man" => e.strength(&sel.side, sel.unit.as_deref()) as f64,
+            _ => 1.0,
+        };
+    }
+    Stat::new(Fin::Mean, vec![num, den])
+}
+
+/// A pack-wide band's selection: no side (each scenario has its own attacker) and no point by
+/// name (each scenario has its own `[points]`), in the band and in its `per`.
+fn pack_wide(t: &Table) -> Result<(), String> {
+    let one = |t: &Table| -> Result<(), String> {
+        if side_of(t)? != SideSel::Any { return Err("over every scenario a band cannot name a side (the attacker differs between scenarios): give a scenario".into()) }
+        if matches!(t.get("near"), Some(Value::Str(_))) { return Err("over every scenario a point must be [x, y], not a name".into()) }
+        Ok(())
+    };
+    one(t)?;
+    if let Some(Value::Table(p)) = t.get("per") { one(p)?; }
+    Ok(())
+}
 
 fn outcomes(t: &Table) -> Result<Vec<String>, String> {
     let v = strings(t, "outcome")?;
@@ -319,6 +341,8 @@ struct Sel {
     /// For notes: any of these texts as a part of the note.
     text: Vec<String>,
     place: Option<Place>,
+    /// The mark's own range, m: at least the first, under the second.
+    range: Option<(f64, f64)>,
     after: Option<Box<TimeRef>>,
     before: Option<Box<TimeRef>>,
 }
@@ -350,6 +374,13 @@ impl Sel {
             unit: t.get("unit").map(|v| v.as_str().map(str::to_string).ok_or("unit: a unit's name")).transpose()?,
             text: strings(t, "text")?,
             place: place(t)?,
+            range: match (t.get("range_min_m"), t.get("range_max_m")) {
+                (None, None) => None,
+                (lo, hi) => {
+                    let f = |v: Option<&Value>, k: &str, d: f64| v.map_or(Ok(d), |v| v.f64().ok_or(format!("{k}: metres")));
+                    Some((f(lo, "range_min_m", f64::NEG_INFINITY)?, f(hi, "range_max_m", f64::INFINITY)?))
+                }
+            },
             after: t.get("after").map(TimeRef::parse).transpose()?.map(Box::new),
             before: t.get("before").map(TimeRef::parse).transpose()?.map(Box::new),
         })
@@ -487,6 +518,7 @@ impl<'a> Env<'a> {
                 if !us.iter().any(|&top| rec.under(u, top)) { return false }
             }
             if let Some(p) = &s.place { if !self.place_of(m).is_some_and(|x| self.inside(p, x)) { return false } }
+            if let Some((lo, hi)) = s.range { let v = m.v as f64; if !(v.is_finite() && v >= lo && v < hi) { return false } }
             true
         }).copied().collect()
     }
@@ -781,6 +813,25 @@ mod tests {
         close("metric = \"event_value\"\nevent = \"shot\"\nside = \"defender\"\nstat = \"first\"", 200.0);
         close("metric = \"event_value\"\nevent = \"shot\"\nq = 0.0", 150.0);
         close("metric = \"event_value\"\nevent = \"hit\"\nvalue = \"gap_enemy\"\nstat = \"first\"", 100.0);
+        // a range: the shots at 150 and 200 m; under 183 m, and from 183 m
+        close("metric = \"event_count\"\nevent = \"shot\"\nrange_max_m = 183\nweight = \"rounds\"\nper = { event = \"shot\", weight = \"rounds\" }", 1.0 / 6.0);
+        close("metric = \"event_count\"\nevent = \"shot\"\nrange_min_m = 183", 1.0);
+        close("metric = \"event_count\"\nevent = \"shot\"\nrange_min_m = 150\nrange_max_m = 200", 1.0);
+    }
+
+    /// The pack-wide form of `event_count` takes no side and no named point.
+    #[test]
+    fn pack_wide_count() {
+        let m = super::super::metrics().find(|m| m.name == "event_count" && m.scope == Scope::All).unwrap();
+        let band = |extra: &str| {
+            let src = format!("[[band]]\nlabel = \"x\"\nlo = 0.0\nhi = 1.0\nsource = \"test\"\ngrade = \"T\"\nmetric = \"event_count\"\nevent = \"shot\"\n{extra}\n");
+            let pack: &'static rb_data::Pack = Box::leak(Box::new(rb_data::Pack::from_files(&[("pack.toml", "id = \"t\"\ntitle = \"t\"\n"), ("validation.toml", Box::leak(src.into_boxed_str()))]).unwrap()));
+            rb_data::bands::bands(pack).unwrap().remove(0)
+        };
+        assert!(m.args.unwrap()(&band("class = [\"rifle\", \"lmg\"]\nrange_max_m = 183\nper = { event = \"shot\", class = [\"rifle\", \"lmg\"] }")).is_ok());
+        assert!(m.args.unwrap()(&band("side = \"attacker\"")).is_err());
+        assert!(m.args.unwrap()(&band("per = { event = \"shot\", side = \"defender\" }")).is_err());
+        assert!(m.args.unwrap()(&band("near = \"objective\"\nwithin_m = 10")).is_err());
     }
 
     #[test]
