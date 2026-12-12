@@ -4224,3 +4224,34 @@ that the pioneers and tools are absent.
 **Held out (not to be tuned to):** the time the farm falls; the number of assaults; rounds left at any point (half after
 the second, 3-4 at the count); the number of requests; the barn fires and whether they are put out; the dead at the
 barn door; where the French get in; the KGL losses and the men left under command; the slackening of the fire.
+
+## 17. Ranking, third pass (agent B5)
+
+Same measure as §13: what a builder can make with the packs as they stand, against what the encounter tests that no
+other one does. §6 (Long Tan) and the built encounters are left out. At the time of writing a `1944-british` pack with
+`benouville-canal-bridge` is being built (uncommitted in the working tree), so §10 is no longer ranked; it is noted
+because §14 shares its British side. The sheets of docs/42 §24-§29 (this pass) supply numbers that some earlier
+dossiers lacked; where one does, the "needs first" column says so.
+
+| rank | encounter | pack (base) | bands | builds today with | needs first | record | what it tests that nothing else does |
+|---|---|---|---|---|---|---|---|
+| 1 | §16 La Haye Sainte, 18 June 1815, 13:30-18:30 | napoleonic (itself) | 14 | the napoleonic foot, horse and guns; Hougoumont's walled farm (walls, gates, loopholes) | ammunition as a stock per man spent per shot, with redistribution and a resupply that can fail (docs/42 §25 keys); a commander's request as an event; a building that burns and is put out; entry over roofs | A (Baring's own account, two versions) and B (Siborne, Schwertfeger) | the fall of a post for want of ammunition rather than for want of men: the stock, the slackening fire and the decision to leave, on a counted record (3-4 rounds a man) |
+| 2 | §14 Merville Battery, 6 June 1944 | 1944 (with the British side of `1944-british`) | 14 | the German 1944 side; mines and wire (docs/20); Bangalores; the night senses (docs/37) | the British side shared with §10; a lane made by hand without a detector at a sourced rate (docs/42 §26: a party's rate, 7-20x slower than docs/20's probe); trip-wire mines; casemates with steel doors; the guns as objects to disable | A (war diary, the CO's and Parry's reports, the operation order) | a minefield crossed by hand under a clock: the path party's rate, strays off the path, and a Bangalore breach under fire, with an A clock for each step |
+| 3 | §8 Lechaeum, 390 BC | 390bc (classical) | 12 | hoplite, close order, culmination (N1), J1's missiles | a peltast javelin as data: now B for range and mass (docs/42 §28: ~0.35 kg, 17 m/s by hand, 22 m/s with the loop, Cd 1.3), the aspis's stop energy still D; a peltast doctrine | as §13 | as §13; the javelin is no longer the one D that would make it a fit |
+| 4 | §11 Beersheba, the 4th Light Horse Brigade | 1917-palestine (1916) | 18 | as §13 | a sight setting that persists per rifleman, set by order (docs/42 §29 keys `sight_reset_p`, `no_reset_doctrine_m`, the Gew 98 table) | as §13 | as §13 |
+| 5 | §9 Outpost Snipe, 27 October 1942 | 1942 (1944) | 20 | as §13 | as §13; ammunition running low at the guns (docs/42 §25) can now be a sourced input | as §13 | as §13 |
+| 6 | §12 Ortona, the Corso | 1943-italy (1944) | 16 | as §13 | as §13; the charge law and placing times for mouse-holes (docs/42 §26) | as §13 | as §13 |
+| 7 | §15 Ostend, the storm of 7 January 1602 | "1600" on napoleonic (new) | 16 | the napoleonic close-order foot, the culmination rule, case shot | a whole 1600 pack: matchlock musket and caliver rows (docs/42 §27), pike and shot, "double arms"; a tide clock and a sluice; thrown obstacles; a georeferenced 1602 plan | A (Hexham and Ogle, participants; the Dutch *Cort verhael*), the losses disputed threefold | an early-firearms storm of a rampart by night: held fire at short range, flank case shot, the attack by waves, against a defender outnumbered 5:1 |
+| — | §4 the Waal (B3) | 1944 | 12 | as §7 | water and boats in the map format (docs/42 §14) | B | as §7 |
+
+**Dropped and why.** No new encounter was dropped. *A pike-and-shot action at company scale with numbers* (§13's
+open question) is answered by §15 at the scale of a storm rather than a field fight; a field fight of 1600 with counts
+by company was not looked for. *Hougoumont* is built; La Haye Sainte is ranked first in part because it reuses it.
+
+**Recommendation.** Build §16 first: it stands on the napoleonic pack and Hougoumont's walls, and its new piece,
+ammunition as a stock with a resupply that fails, serves every later defence (Rorke's Drift, Snipe, the Imjin). Its
+hard bands are the rounds left (A, but two new metrics), the time of the fall and the point of entry (disputed: the
+road gate or the west side). §14 next, once the British side from §10 is committed: it is the held-out test of the
+engineers' rates (docs/42 §26) and the first minefield crossed by hand; its path-making time (C) and the charges per
+breach are the weak bands. §8 and §11 are now cheaper (the javelin and the sight state have sourced numbers). §15 is
+last: it needs a pack of its own, and its ground has not been found.
