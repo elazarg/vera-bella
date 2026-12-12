@@ -238,10 +238,12 @@ at every sample, decoded as js/decode.js does; load and heap from tools/shot.sh,
 | eagle-troop-73-easting | 19.55 MB | 14.38 MB | | 0.300 m | 0.5 step | exact | |
 | lanzerath | 6.99 MB | 6.00 MB | | 0.300 m | 0.5 step | exact | |
 
-Neither large file is under 10 MB yet. What is left: Hougoumont's person keys are mostly state
+Neither raw large file is under 10 MB. Hougoumont's person keys are mostly state
 changes (suppression alone changes 183k times; it shows only as an inspector number), its near
 misses within 6 m (4.9 MB) and the order trace (3.1 MB); Valley of Tears' dust clouds (5.6 MB
 keyed), `pstat` (3.0), `trace` (3.1), `terrain2` (1.9), `ptrack` (1.8).
+Viewer staging gzip-compresses large payloads for transfer. The viewer recovers the original JSON
+bytes before decoding, with the same replay fields and track precision.
 
 ### Order trace (v3)
 
@@ -520,8 +522,8 @@ older grouping, kept for viewers that predate `section`.
 
 | entry key | meaning |
 |---|---|
-| `file` | replay file name, relative to the manifest |
-| `parts` | optional: the replay's bytes split over these files (relative to the manifest, in order), for hosts that cap a file's size; a reader fetches and joins them instead of `file` |
+| `file` | replay URL relative to the manifest. The file holds the payload when `parts` is absent |
+| `parts` | optional: ordered payload files relative to the manifest, fetched instead of `file`. Join the bytes, then inflate them if they begin with the gzip signature `1f 8b`. The list can contain a single `.json.gz` file |
 | `scenario`, `description` | scenario name and its one-line summary from the registry |
 | `status` | `"wip"` for a work-in-progress scenario. Such a replay also carries `status`, `title`, `subtitle` and, when specified, `biome` in its `meta` object for standalone viewing |
 | `kind` | one of `kinds` |
@@ -534,7 +536,8 @@ older grouping, kept for viewers that predate `section`.
 | `flags` | the variant flags that differ from the defaults, as `rb replay` takes them (e.g. `--limit 3600`, `--umpire-casualties 1/120s`) |
 | `outcome`, `duration_s` | end of the run, as in the replay |
 | `sides[k]` | `{name, strength, killed, wounded, incapacitated, broken}` at the end. `wounded` is wounded and alive. `incapacitated` includes the killed. `broken` counts the people routed at the end. If a side fielded vehicles, the entry also includes `vehicles_fielded` and `vehicles_knocked_out`, excluding range targets |
-| `bytes` | size of the replay file |
+| `bytes` | size of the original JSON file |
+| `transfer_bytes` | optional: total size of the gzip payload across `parts`, for download progress |
 | `build`, `pack` | build id and era pack (`{id, hash}`) that wrote it, as `meta.build`, `meta.pack`, `meta.pack_hash` |
 | `options` | the replay's `meta.options` |
 | `held_out` | additive (V5): the number of the scenario's validation bands kept back to test the model (`role = "held_out"`); the browser marks the scenario as a test. Absent: none |

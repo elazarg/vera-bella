@@ -114,16 +114,17 @@ function applyParams() { // URL parameters for scripted views: moments (1: the l
 let inflight = null;
 class Superseded extends Error {}
 const current = token => { if (token !== loadToken) throw new Superseded('superseded'); };
-// A gallery entry may list `parts` (render/SCHEMA.md, "Gallery manifest"): the replay's bytes in
-// several files next to the manifest, for hosts that cap a file's size; they are fetched in order
-// and joined.
+// A gallery entry may list `parts` (render/SCHEMA.md, "Gallery manifest"): one compressed file or
+// several fragments next to the manifest, for hosts that cap file size. Join before decompressing.
 async function fetchReplay(url, label, token, signal) {
-  const e = GAL.entries.find(x => sameURL(x.src, url)), dir = url.slice(0, url.lastIndexOf('/') + 1);
-  const urls = Array.isArray(e?.parts) && e.parts.length ? e.parts.map(p => dir + p) : [url];
+  const e = GAL.entries.find(x => sameURL(x.src, url));
+  const urls = e?.parts?.length ? e.parts : [url];
   const parts = []; let got = 0;
   for (const u of urls) {
     const r = await fetch(u, { signal }); current(token); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`);
-    const total = urls.length > 1 ? e.bytes || 0 : +r.headers.get('content-length') || 0, rd = r.body.getReader();
+    // The response body has already been decoded when HTTP supplies a Content-Encoding header.
+    const total = urls.length > 1 ? e.transfer_bytes || e.bytes || 0 : r.headers.get('content-encoding') ? 0 : +r.headers.get('content-length') || 0;
+    const rd = r.body.getReader();
     for (;;) {
       const { done, value } = await rd.read();
       if (token !== loadToken) { rd.cancel().catch(() => {}); throw new Superseded('superseded'); }

@@ -4,9 +4,10 @@ gallery for publishing as the "Real Bellum — battle view" artifact (docs/08-de
 
 Copies the viewer (render/index.html, css/, js/, catalogue/, textures/*.png) and the gallery
 (render/gallery/index.json and the replays it lists) into DIR (default
-~/.cache/rb-viewer-stage). A replay over --max-mb is split into parts `STEM.p1.json`,
-`STEM.p2.json`, ..., and its manifest entry gets `parts` (the artifact host takes at most 32 MB a
-file; the viewer joins the parts, render/js/loading.js). Writes DIR/batches.json: lists of
+~/.cache/rb-viewer-stage). Replays over 10 MB or the file cap are compressed with gzip when it
+saves space. Their manifest entries keep the original `file` and identify the staged payload via
+`parts`. A payload still over --max-mb is split (the artifact host takes at most 32 MB a file;
+the viewer joins and decompresses the parts, render/js/loading.js). Writes DIR/batches.json: lists of
 {"as", "path"} of at most --batch-mb each (the host takes 64 MB a call). Replays come first and
 the viewer and gallery/index.json last, so a page never sees an index whose files are missing.
 DIR/served.json lists every path the published artifact should hold, so that stale paths can be
@@ -14,12 +15,14 @@ removed.
 """
 import argparse
 import glob
+import gzip
 import json
 import os
 import shutil
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "render")
+GZIP_THRESHOLD = 10_000_000
 
 
 def main():
@@ -29,27 +32,42 @@ def main():
     ap.add_argument("--batch-mb", type=float, default=60)
     a = ap.parse_args()
     out, cap, batch = a.out, int(a.max_mb * 2**20), int(a.batch_mb * 2**20)
+    if cap <= 0 or batch <= 0:
+        ap.error("the file and batch caps must be positive")
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(os.path.join(out, "gallery"))
     man = json.load(open(os.path.join(ROOT, "gallery", "index.json")))
     replays = []
     for e in man["entries"]:
-        src = os.path.join(ROOT, "gallery", e["file"])
-        data = open(src, "rb").read()
+        name = e["file"]
+        with open(os.path.join(ROOT, "gallery", name), "rb") as src:
+            data = src.read()
+        encoded = False
+        e.pop("transfer_bytes", None)
+        if len(data) > min(cap, GZIP_THRESHOLD):
+            compressed = gzip.compress(data, compresslevel=6, mtime=0)
+            if len(compressed) < len(data):
+                data = compressed
+                encoded = True
+                e["transfer_bytes"] = len(data)
         if len(data) <= cap:
-            dst = os.path.join(out, "gallery", e["file"])
-            open(dst, "wb").write(data)
-            replays.append(("gallery/" + e["file"], dst))
-            e.pop("parts", None)
-            continue
-        stem, parts = e["file"][:-len(".json")], []
-        for k in range(0, len(data), cap):
-            name = f"{stem}.p{k // cap + 1}.json"
+            parts = [name + ".gz" if encoded else name]
+        elif encoded:
+            # Fragment names do not end in .gz. Each is only part of one gzip stream.
+            parts = [f"{name}.gz.part{k + 1}" for k in range((len(data) + cap - 1) // cap)]
+        else:
+            stem = name.removesuffix(".json")
+            parts = [f"{stem}.p{k + 1}.json" for k in range((len(data) + cap - 1) // cap)]
+        for k, name in enumerate(parts):
             dst = os.path.join(out, "gallery", name)
-            open(dst, "wb").write(data[k:k + cap])
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst, "wb") as f:
+                f.write(data[k * cap:(k + 1) * cap])
             replays.append(("gallery/" + name, dst))
-            parts.append(name)
-        e["parts"] = parts
+        if encoded or len(parts) > 1:
+            e["parts"] = parts
+        else:
+            e.pop("parts", None)
     idx = os.path.join(out, "gallery", "index.json")
     json.dump(man, open(idx, "w"))
     viewer = [("index.html", os.path.join(ROOT, "index.html"))]
