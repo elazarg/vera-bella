@@ -120,7 +120,7 @@ wall((-60, 45), (60, 45), 1.2, 0.5, "stone", "garden wall")
 w("")
 
 w("[points]")
-P = {"post": m(25, 5), "south_wall": m(24, -6), "north_wall": m(45, 25), "yard": m(46, 15),
+P = {"post": m(25, 5), "hospital": m(0, 0), "south_wall": m(24, -6), "north_wall": m(45, 25), "yard": m(46, 15),
      "ledge": None}
 cx, cy = m(25, 0)
 def polar(b, d, frm=(cx, cy)):

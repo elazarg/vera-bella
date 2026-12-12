@@ -1,10 +1,18 @@
 # Bands of the 1879 pack (docs/45 §3, the claim record): copied unchanged from
 # docs/panel/claims-next.toml (agent B3, written blind from the sources, docs/43 §1.9) by agent E9
 # on 2026-12-11 BEFORE the first run of rorke-first-assaults, and marked role = "held_out": nothing
-# in the pack was chosen with them in view. The three proposed with `new_metric = true` have no
-# metric yet (crates/harness/src/validate/*.rs; docs/38 §12: none of T1's general metrics reads
-# them) and are kept below as comments. The whole-night bands of `rorke-defence` are for a later
-# scenario (docs/45 §3) and are not copied here.
+# in the pack was chosen with them in view. The three proposed with `new_metric = true` were
+# kept as comments until T2's general event metrics (1900b7e, docs/38 §13.4 rows 1-3); they are
+# read now with T2's keys, ranges as copied. The two break bands read `side_broke` in place of
+# attacker_breaks/defender_breaks (docs/38 §13, at the coordinator's request; ranges as copied).
+# The first eight seeds (docs/45 §4) were run before these changes, on the frozen file.
+# The whole-night bands of `rorke-defence` are for a later scenario (docs/45 §3), not built; with
+# T2's keys (docs/38 §13.4 rows 4-6) they will read:
+#   attacker_killed 350-600: metric = "side_count", side = "attacker", what = "killed"
+#   killed_ratio_attacker_per_defender 15-40: metric = "event_count", event = "killed",
+#     side = "attacker", per = { event = "killed", side = "defender" }
+#   defender_kw_share_bullet 0.4-0.75: metric = "event_count", event = "wounded",
+#     side = "defender", cause = "bullet", per = { event = "wounded", side = "defender" }
 
 [[run_limit]]
 scenario = "rorke-first-assaults"
@@ -35,45 +43,73 @@ grade = "A"
 # why = "500-600 yd = 457-549 m (A); lower end widened to 350 yd = 320 m for Lugg's first hit; metres, first fire of the first rush"
 role = "held_out"
 
-# new_metric (no metric yet): held out, to be read when it exists
-# [[band]]
-# scenario = "rorke-first-assaults"
-# metric = "first_rush_check_m"
-# label = "gap at which the first rush on the south wall was checked and went to cover"
-# lo = 30
-# hi = 60
-# source = "Chard, official report 25 Jan 1879; Hook, Royal Magazine 1905"
-# grade = "A"
-# # quote = "Chard: \"continued the advance to within 50 yards of the wall, when they met with such a heavy fire from the wall, and cross fire from the store, that they were checked, but taking advantage of the cover afforded by the cook house, ovens &c kept up a heavy fire\" (https://samilitaryhistory.org/misc/rorke.html); Hook: \"they got to within about fifty yards of our south wall\""
-# # why = "50 yd = 46 m, widened for estimation; metres between the head of the first rush and the south wall when it halted (not a rout: they went to cover)"
+# new_metric in claims-next; read since T2 (1900b7e) by the general metric of docs/38 §13.4 row 1,
+# the proposed metric name kept in the comment below; range, source, grade as copied.
+[[band]]
+scenario = "rorke-first-assaults"
+# proposed: metric = "first_rush_check_m"
+metric = "distance_m"
+side = "attacker"
+to = "south_wall"
+at = { event = "stall_start", side = "attacker", to = "south_wall", stall = "first", min_s = 60, advance_m = 10 }
+label = "gap at which the first rush on the south wall was checked and went to cover"
+lo = 30
+hi = 60
+source = "Chard, official report 25 Jan 1879; Hook, Royal Magazine 1905"
+grade = "A"
+role = "held_out"
+# quote = "Chard: \"continued the advance to within 50 yards of the wall, when they met with such a heavy fire from the wall, and cross fire from the store, that they were checked, but taking advantage of the cover afforded by the cook house, ovens &c kept up a heavy fire\" (https://samilitaryhistory.org/misc/rorke.html); Hook: \"they got to within about fifty yards of our south wall\""
+# why = "50 yd = 46 m, widened for estimation; metres between the head of the first rush and the south wall when it halted (not a rout: they went to cover)"
 
-# new_metric (no metric yet): held out, to be read when it exists
-# [[band]]
-# scenario = "rorke-first-assaults"
-# metric = "outer_line_held_s"
-# label = "time the first (outer) line was held before the order to retire to the biscuit boxes"
-# lo = 4500
-# hi = 7200
-# source = "Chard, official report 25 Jan 1879; Rev. G. Smith's account; Hook 1905"
-# grade = "A"
-# # quote = "Chard: \"about 4.30 p.m. 500 or 600 of the enemy came in sight\" ... \"about 6 p.m. were forced to retire behind the retrenchment of biscuit boxes\"; Smith: \"Five of our men were here shot dead in a very short space of time, so at 6 p.m. the order was given\"; Hook: \"about six o'clock in the evening, nearly two hours after the opening shot\""
-# # why = "16:30 to about 18:00 (90 min), times approximate to a quarter hour: 75-120 min; seconds from first contact to the withdrawal"
+# new_metric in claims-next; read since T2 (1900b7e) by the general metric of docs/38 §13.4 row 2,
+# the proposed metric name kept in the comment below; range, source, grade as copied.
+[[band]]
+scenario = "rorke-first-assaults"
+# proposed: metric = "outer_line_held_s"
+metric = "event_time"
+event = "condition"
+side = "defender"
+near = "north_wall"
+within_m = 10
+count_at_most = 0
+since = { event = "shot", side = "defender" }
+label = "time the first (outer) line was held before the order to retire to the biscuit boxes"
+lo = 4500
+hi = 7200
+source = "Chard, official report 25 Jan 1879; Rev. G. Smith's account; Hook 1905"
+grade = "A"
+role = "held_out"
+# quote = "Chard: \"about 4.30 p.m. 500 or 600 of the enemy came in sight\" ... \"about 6 p.m. were forced to retire behind the retrenchment of biscuit boxes\"; Smith: \"Five of our men were here shot dead in a very short space of time, so at 6 p.m. the order was given\"; Hook: \"about six o'clock in the evening, nearly two hours after the opening shot\""
+# why = "16:30 to about 18:00 (90 min), times approximate to a quarter hour: 75-120 min; seconds from first contact to the withdrawal"
 
-# new_metric (no metric yet): held out, to be read when it exists
-# [[band]]
-# scenario = "rorke-first-assaults"
-# metric = "hospital_lost_share"
-# label = "hospital entered and abandoned by the defenders"
-# lo = 0.6
-# hi = 1.0
-# source = "Chard, official report 25 Jan 1879; Surgeon Reynolds"
-# grade = "A"
-# # quote = "Chard: \"The garrison of the hospital defended it room by room, bringing out all the sick who could be moved before they retired\"; Reynolds: \"having occupied the verandah in larger numbers than before, pushed their way right into the hospital\""
-# # why = "the hospital fell in the one run; share of runs in which the attackers enter it and its garrison leaves it before about 19:00"
+# new_metric in claims-next; read since T2 (1900b7e) by the general metric of docs/38 §13.4 row 3,
+# the proposed metric name kept in the comment below; range, source, grade as copied.
+[[band]]
+scenario = "rorke-first-assaults"
+# proposed: metric = "hospital_lost_share"
+metric = "event_share"
+event = "condition"
+side = "defender"
+near = "hospital"
+within_m = 10
+state = "able"
+count_at_most = 0
+after = 60
+before = 9000
+label = "hospital entered and abandoned by the defenders"
+lo = 0.6
+hi = 1.0
+source = "Chard, official report 25 Jan 1879; Surgeon Reynolds"
+grade = "A"
+role = "held_out"
+# quote = "Chard: \"The garrison of the hospital defended it room by room, bringing out all the sick who could be moved before they retired\"; Reynolds: \"having occupied the verandah in larger numbers than before, pushed their way right into the hospital\""
+# why = "the hospital fell in the one run; share of runs in which the attackers enter it and its garrison leaves it before about 19:00"
 
 [[band]]
 scenario = "rorke-first-assaults"
-metric = "defender_breaks"
+# was: metric = "defender_breaks" (side_broke replaces it, docs/38 §13: the old reading misses a broken close-order body)
+metric = "side_broke"
+side = "defender"
 label = "garrison does not break (withdrawals are ordered)"
 lo = 0.0
 hi = 0.1
@@ -85,7 +121,9 @@ role = "held_out"
 
 [[band]]
 scenario = "rorke-first-assaults"
-metric = "attacker_breaks"
+# was: metric = "attacker_breaks" (as above)
+metric = "side_broke"
+side = "attacker"
 label = "the Zulu rushes recoil and rally, the attack does not rout"
 lo = 0.0
 hi = 0.3

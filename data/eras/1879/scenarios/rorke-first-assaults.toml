@@ -333,6 +333,7 @@ material = "stone"
 
 [points]
 post = [471.2, 700.7]
+hospital = [446.0, 697.0]
 south_wall = [469.7, 689.8]
 north_wall = [492.2, 719.6]
 yard = [492.7, 709.6]

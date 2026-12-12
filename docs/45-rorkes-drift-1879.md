@@ -130,6 +130,35 @@ Over the eight: Zulu incapacitated 98.5 and 105.2 a run (of 1,100), British 2.8 
 8 and 9 rounds a hit; 91 % and 87 % of hits inside 183 m (200 yd); killed per man hit 0.16-0.19.
 
 
+**Counterfactual pairs** (scratch copies of the pack outside the tree, deleted after; 2 seeds each
+to 1500 s, rbq 5386 and 5387, build 89ddc30b4e75, which is not the build of the eight seeds
+above, so the pairs are against each other and only loosely against the baseline):
+
+| variant | opening range | Zulu incap | British incap | rounds a hit | Zulu broke |
+|---|---|---|---|---|---|
+| as built, seeds 1-4 (build c9fc250) | 225 m | 98.5 | 2.8 | 8 | 0.00 |
+| no barricade (no mealie walls, biscuit boxes, kraal walls; buildings kept) | 349 m | 106.0 | 1.0 | 5 | 1.00 |
+| half the rifles (4 of the 9 sections removed: 50 men) | 148 m | 129.5 | 9.5 | 4 | 1.00 |
+
+Two readings, both to be checked on one build before anything is made of them. (a) Without the
+barricade the garrison opened fire at 349 m, inside the band: **the 1.2 m wall in front of the
+sections seems to hide the enemy from them** until he is close (a man kneeling or standing 0.8 m
+behind a 1.2 m wall, his eye about level with its top, the ground falling away beyond it): the
+opening-range miss may be the wall and the sight rule, not the doctrine. (b) The barricade did
+not lower British losses in two seeds (1.0 without against 2.8 with): men at the wall are killed
+by the iklwa across it, and without it the Zulu broke before they closed (both seeds). Half the
+rifles: more British down (9.5), the Zulu still broke and the post held: the model does not need
+the whole garrison to hold the first rush.
+
+**After the record: T2's event metrics** (796f40c, at the coordinator's request). The three
+`new_metric` bands are read now with T2's keys (docs/38 §13.4 rows 1-3, ranges as copied), the two
+break bands read `side_broke`, and a `hospital` point (the hospital's centre) was added to the
+scenario for row 3, the only change to the scenario. Note on row 3: no man is placed in the
+hospital (no loopholes, §6 item 1), so "no able defender within 10 m of its centre" is true from
+the start and the band reads 1.0 whatever happens: met vacuously, not evidence. Row 2 (the outer
+line held 4,500-7,200 s) cannot be met by a run cut at 1,500 s. The whole-night rows 4-6 are for
+`rorke-defence` and stay comments with T2's keys.
+
 ## 5. The fight in the model against the record
 
 Seed 1 to 1500 s with the event log (rbq 5284), against the dossier's sequence:
