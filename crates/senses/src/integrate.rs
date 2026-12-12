@@ -8,6 +8,8 @@ use rb_core::person::{NerveState, Person};
 use rb_core::ports::Percept;
 use rb_core::{PersonId, Time, World, V2};
 use crate::situation::Noticed;
+#[path = "close_nerve.rs"]
+pub(crate) mod close_nerve;
 
 /// What the belief step tells the nerve step.
 #[derive(Default)]
@@ -746,7 +748,11 @@ fn cavalry_fear(p: &Person, ctx: &Ctx, t: Time) -> f64 {
     let n: f64 = p.belief.contacts.iter()
         .filter(|c| c.mounted && c.side.is_some_and(|s| s != p.side) && !c.down && t - c.last_seen <= k::CAV_SEEN_S.v() && c.pos.dist_le(p.pos, r))
         .map(|c| (1.0 - c.pos.dist(p.pos) / r).powi(2)).sum();
-    let exposure = if p.nerve.in_square { k::CAV_SQUARE_K.v() } else if !ctx.close_order { k::CAV_LOOSE_K.v() } else { 1.0 };
+    // (CAV_SQUARE_ORDER, docs/41 §13: in square by what he sees of his face: closed round him,
+    // nothing; opened, as a man in line)
+    let exposure = if p.nerve.in_square && k::CAV_SQUARE_ORDER.v() >= 0.5 {
+        if close_nerve::face_closed(&p.belief, p.id, p.pos, t, k::CAV_ORDER_R_M.v(), k::CAV_ORDER_N.v()) { 0.0 } else { 1.0 }
+    } else if p.nerve.in_square { k::CAV_SQUARE_K.v() } else if !ctx.close_order { k::CAV_LOOSE_K.v() } else { 1.0 };
     k::CAV_FEAR_RATE.v() * (n / k::CAV_FEAR_N.v()).min(1.0) * exposure
 }
 
@@ -864,6 +870,10 @@ fn update_nerve(p: &mut Person, ps: &[Percept], cues: &Cues, ctx: &Ctx, terrain:
         + k::ROUT_K_GREEN.v() * (1.0 - ctx.cohesion).clamp(0.0, 1.0)
         + if ctx.close_order { k::ROUT_K_CLOSE.v() } else { 0.0 };
     let rout = n.stress > k::ROUT_ON.v() + 0.05 * lead && drive >= k::ROUT_DRIVE_MIN.v();
+    // A man in contact cannot turn (CO_CONTACT_HOLD, docs/41 §12): in the ranks, an enemy at his
+    // face and the next rank at his back, he does not break; he stays, shaken.
+    let rout = rout && !(ctx.close_order && from != NerveState::Broken && k::CO_CONTACT_HOLD.v() >= 0.5
+        && close_nerve::held_in_contact(&p.belief, p.id, p.side, p.pos, t, k::CO_HOLD_M.v(), k::CO_HOLD_BEHIND_M.v()));
     let rout_off = k::ROUT_OFF.v() + k::RALLY_SHAKEN_OFF.v() * rally;
     let to = if from == NerveState::Broken && n.stress >= rout_off {
         NerveState::Broken

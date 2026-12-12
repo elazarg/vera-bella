@@ -1,0 +1,86 @@
+//! The nerve of a man in a formed body in contact (docs/41 §12-§13, agent N2): what his place
+//! in the body lets him do when he would break, and what he sees of his body's order when
+//! horsemen come. His beliefs only (P3). Called from `integrate::update_nerve` and
+//! `integrate::cavalry_fear` behind the switches CO_CONTACT_HOLD and CAV_SQUARE_ORDER.
+use rb_core::belief::{Belief, FriendStatus};
+use rb_core::{PersonId, Side, Time, V2};
+
+/// How recent a sighting must be to hold him (s): what he sees now, not what he saw.
+const RECENT_S: f64 = 2.0;
+
+/// A man in contact cannot turn (CO_CONTACT_HOLD): he believes an enemy on foot, up, seen in
+/// the last RECENT_S, within `hold_m` of him, and a friend up (not down or wounded), seen in the
+/// last RECENT_S, within `behind_m` of him on the side away from that enemy (further from the
+/// enemy than he is by more than a fifth of a metre: the next rank, not the man at his
+/// shoulder). Such a man is held between the enemy at his face and the rank at his back.
+pub fn held_in_contact(b: &Belief, me: PersonId, side: Side, pos: V2, t: Time, hold_m: f64, behind_m: f64) -> bool {
+    let enemy = b.contacts.iter()
+        .filter(|c| c.side.is_some_and(|s| s != side) && !c.down && !c.mounted && !c.heard_only && t - c.last_seen <= RECENT_S && c.pos.dist_le(pos, hold_m))
+        .min_by(|a, c| a.pos.dist(pos).total_cmp(&c.pos.dist(pos)));
+    let Some(e) = enemy else { return false };
+    let u = (e.pos - pos).norm();
+    b.friends.iter().any(|f| f.who != me && matches!(f.status, FriendStatus::Ok | FriendStatus::Pinned) && t - f.at <= RECENT_S
+        && f.pos.dist_le(pos, behind_m) && (f.pos - pos).dot(u) < -0.2)
+}
+
+/// His face closed round him (CAV_SQUARE_ORDER): at least `n` friends up (not down or
+/// wounded), seen in the last 10 s, within `r_m` of him.
+pub fn face_closed(b: &Belief, me: PersonId, pos: V2, t: Time, r_m: f64, n: f64) -> bool {
+    let k = b.friends.iter().filter(|f| f.who != me && matches!(f.status, FriendStatus::Ok | FriendStatus::Pinned) && t - f.at <= 10.0 && f.pos.dist_le(pos, r_m)).count();
+    k as f64 >= n
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rb_core::belief::{Contact, ContactKey, ContactSource, FriendMark};
+
+    fn enemy(key: u32, pos: V2, t: Time) -> Contact {
+        Contact { key: ContactKey(key), pos, err_m: 0.5, last_seen: t, visible: true, side: Some(Side(1)), class: None, last_fired: -1e9, down: false, heard_only: false, source: ContactSource::Seen, mounted: false }
+    }
+    fn friend(id: u32, pos: V2, t: Time, status: FriendStatus) -> FriendMark { FriendMark { who: PersonId(id), pos, at: t, status } }
+
+    #[test]
+    fn front_rank_with_a_rank_behind_is_held() {
+        let me = PersonId(0);
+        let mut b = Belief::default();
+        b.contacts.push(enemy(9, V2::new(1.0, 0.0), 10.0));
+        b.friends.push(friend(1, V2::new(-0.9, 0.0), 10.0, FriendStatus::Ok));
+        assert!(held_in_contact(&b, me, Side(0), V2::ZERO, 10.0, 2.5, 1.5));
+        // the man at his shoulder does not hold him
+        b.friends[0].pos = V2::new(0.0, 0.6);
+        assert!(!held_in_contact(&b, me, Side(0), V2::ZERO, 10.0, 2.5, 1.5));
+        // the rank behind has gone (down, or out of reach)
+        b.friends[0] = friend(1, V2::new(-0.9, 0.0), 10.0, FriendStatus::Down);
+        assert!(!held_in_contact(&b, me, Side(0), V2::ZERO, 10.0, 2.5, 1.5));
+        b.friends[0] = friend(1, V2::new(-3.0, 0.0), 10.0, FriendStatus::Ok);
+        assert!(!held_in_contact(&b, me, Side(0), V2::ZERO, 10.0, 2.5, 1.5));
+    }
+
+    #[test]
+    fn no_enemy_at_his_face_no_hold() {
+        let me = PersonId(0);
+        let mut b = Belief::default();
+        b.friends.push(friend(1, V2::new(-0.9, 0.0), 10.0, FriendStatus::Ok));
+        b.contacts.push(enemy(9, V2::new(4.0, 0.0), 10.0));
+        assert!(!held_in_contact(&b, me, Side(0), V2::ZERO, 10.0, 2.5, 1.5), "enemy beyond reach");
+        b.contacts[0].pos = V2::new(1.0, 0.0);
+        b.contacts[0].last_seen = 5.0;
+        assert!(!held_in_contact(&b, me, Side(0), V2::ZERO, 10.0, 2.5, 1.5), "an old sighting");
+        b.contacts[0].last_seen = 10.0;
+        b.contacts[0].mounted = true;
+        assert!(!held_in_contact(&b, me, Side(0), V2::ZERO, 10.0, 2.5, 1.5), "horse is the cavalry rule");
+    }
+
+    #[test]
+    fn a_closed_face_and_an_open_one() {
+        let me = PersonId(0);
+        let mut b = Belief::default();
+        for (i, p) in [(0.6, 0.0), (-0.6, 0.0), (0.0, -0.65), (0.6, -0.65)].iter().enumerate() {
+            b.friends.push(friend(i as u32 + 1, V2::new(p.0, p.1), 100.0, FriendStatus::Ok));
+        }
+        assert!(face_closed(&b, me, V2::ZERO, 100.0, 2.0, 4.0));
+        b.friends[3].status = FriendStatus::Down;
+        assert!(!face_closed(&b, me, V2::ZERO, 100.0, 2.0, 4.0));
+    }
+}

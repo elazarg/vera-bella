@@ -709,6 +709,44 @@ pub static MELEE_REACH: Tunable = Tunable::new("MELEE_REACH", 0.0, "1", Grade::T
 /// the fight with `body::leave_p` (his gait capped at a walk: the walking wounded).
 pub static WOUND_WILL: Tunable = Tunable::new("WOUND_WILL", 0.0, "1", Grade::T, "switch (docs/41 §4); off in the compiled-in calibration");
 
+// Bodies in contact, the second part (docs/41 §10-§13, agent N2; read by the rb-sim kernel
+// `bodyspace` and `musket` and by rb-senses `close_nerve`). Each switch 0 = off: the rules of
+// docs/29 §9 bit for bit.
+/// Fallen men take up ground (switch). On (with BODY_SPACE): a man down, or lying (prone, a man
+/// knocked over in the press), lies on a disc of UNDERFOOT_R_M; a man on foot whose step ends
+/// on n of them goes at UNDERFOOT_PACE_K^n of his pace (stepping over, onto a heap) and falls
+/// with UNDERFOOT_TRIP_RATE x n per second of such going (knocked over: lying, he must get up).
+pub static BODY_UNDERFOOT: Tunable = Tunable::new("BODY_UNDERFOOT", 0.0, "1", Grade::T, "switch (docs/41 §10); off in the compiled-in calibration");
+pub static UNDERFOOT_R_M: Tunable = Tunable::new("UNDERFOOT_R_M", 0.5, "m", Grade::C, "a man lying takes ~1.7 x 0.45 m (stature and shoulder breadth, ANSUR-type surveys, memory): ~0.77 m2, a disc of 0.5 m radius");
+pub static UNDERFOOT_PACE_K: Tunable = Tunable::new("UNDERFOOT_PACE_K", 0.5, "1", Grade::D, "stepping over or onto a body ~0.25 m high is a high step on a soft, rolling surface, done at about half pace (obstacle-crossing gait studies slow walking by ~20-40 % for a 0.2-0.3 m bar on firm ground, memory; a body is worse footing); estimate. Two bodies (a heap) 0.25");
+pub static UNDERFOOT_TRIP_RATE: Tunable = Tunable::new("UNDERFOOT_TRIP_RATE", 0.05, "1/s", Grade::D, "estimate: a man stepping over a body for about a second stumbles one time in twenty; the chronicles of Agincourt have men falling over the fallen and unable to rise (Gesta ch. 13; Waurin; docs/43 §2.7, disputed in scale)");
+/// The press (switch). On (with BODY_SPACE): a man of the ranks whose step is held by a pressed
+/// friend in front pushes him: the friend carries 1 + the push the pusher carries (one tick
+/// later, split among the men holding him), so the weight of the rear ranks reaches the front
+/// only when they actually close up behind it. A man pressed by CROWD_PUSH_N men's weight cannot
+/// lift his arms: his blows go in at (1 - push / CROWD_PUSH_N) of their chance; at that weight or
+/// more he is knocked off his feet at CROWD_FALL_RATE a second while he is held in front. Only
+/// one's own side presses (the man in front of an enemy push has room behind him to yield).
+pub static CROWD_PRESS: Tunable = Tunable::new("CROWD_PRESS", 0.0, "1", Grade::T, "switch (docs/41 §11); off in the compiled-in calibration");
+pub static CROWD_PUSH_N: Tunable = Tunable::new("CROWD_PUSH_N", 6.0, "men", Grade::C, "Fruin 1993 (The causes and prevention of crowd disasters): forces of 4,500 N, enough to bend steel rails and to kill by compressive asphyxia, from 'only six or seven people pushing'; Still 2000: above ~6 persons/m2 a crowd moves as a fluid and people are pushed off their feet (memory); the low end taken");
+pub static CROWD_FALL_RATE: Tunable = Tunable::new("CROWD_FALL_RATE", 0.1, "1/s", Grade::D, "estimate: in a crush men are knocked off their feet within seconds (Still 2000, crowd shockwaves, memory); one man in ten a second while the full weight is on him");
+/// A man in contact cannot turn (switch). On: a man of a close-order body who believes an enemy
+/// on foot within CO_HOLD_M in front of him and a friend up within CO_HOLD_BEHIND_M behind him
+/// does not break: he stays (shaken) where he is, as the enemy at his face and the rank at his
+/// back hold him; he goes when the men behind him have gone (du Picq: the rear and the wings go
+/// first; the front 'makes an about and gets the bayonet in the back').
+pub static CO_CONTACT_HOLD: Tunable = Tunable::new("CO_CONTACT_HOLD", 0.0, "1", Grade::T, "switch (docs/41 §12); off in the compiled-in calibration");
+pub static CO_HOLD_M: Tunable = Tunable::new("CO_HOLD_M", 2.5, "m", Grade::D, "an enemy within the reach of his weapon and a step: the spear's 2.2 m (docs/29 §9.3) and a little; estimate");
+pub static CO_HOLD_BEHIND_M: Tunable = Tunable::new("CO_HOLD_BEHIND_M", 1.5, "m", Grade::D, "the next rank behind him: rank to rank 0.65-0.9 m (Reglement 1791, Asclepiodotus 4.1) and the press closer; within a rank and a half");
+/// Horse against a closed square (switch). On: a man in a square (`Nerve::in_square`) who sees
+/// at least CAV_ORDER_N friends up within CAV_ORDER_R_M (his face closed round him) feels no fear
+/// of the horsemen (they cannot reach him through the bayonets: the hits, the friends falling and
+/// the flight of others are their own rules); a man whose face has opened feels them as a man in
+/// line (exposure 1, not CAV_SQUARE_K).
+pub static CAV_SQUARE_ORDER: Tunable = Tunable::new("CAV_SQUARE_ORDER", 0.0, "1", Grade::T, "switch (docs/41 §13); off in the compiled-in calibration");
+pub static CAV_ORDER_R_M: Tunable = Tunable::new("CAV_ORDER_R_M", 2.0, "m", Grade::D, "his file neighbours and the ranks before and behind him: files 0.55-0.6 m, ranks 0.65 m (Dundas 1798; Reglement 1791); estimate");
+pub static CAV_ORDER_N: Tunable = Tunable::new("CAV_ORDER_N", 4.0, "men", Grade::D, "a man of a four-deep face has 6-10 friends within 2 m: four of them up means his file and his neighbours stand; estimate");
+
 // Pinned as the man's own appraisal (docs/10 §6; `appraisal`): the fine model of the Pinned
 // state. The coarse model compares his suppression S with PIN_ON / PIN_OFF; the fine one compares
 // S x g, g the product of the factors below, each 1 in the reference situation (in the open, no
@@ -848,6 +886,8 @@ pub fn tunables() -> Vec<&'static Tunable> {
         &PIN_FINE, &PIN_FINE_R_M, &AIMED_MISS_M, &PIN_AIM_K, &PIN_RUSH_M, &PIN_CRAWL_M, &PIN_T0_S, &PIN_RISE_S, &PIN_RUSH_MPS, &PIN_COVER_GMIN,
         &PIN_TASK_K, &PIN_COMRADES_K, &PIN_FATIGUE_K, &PIN_STRESS_K, &PIN_G_MIN, &PIN_G_MAX,
         &STRESS_ENEMY_CLOSE_RATE, &CONTACT_FEAR, &CONTACT_T_MAX, &BODY_SPACE, &BODY_W_M, &BODY_D_M, &SQUEEZE_M_S, &MELEE_REACH, &WOUND_WILL,
+        &BODY_UNDERFOOT, &UNDERFOOT_R_M, &UNDERFOOT_PACE_K, &UNDERFOOT_TRIP_RATE, &CROWD_PRESS, &CROWD_PUSH_N, &CROWD_FALL_RATE,
+        &CO_CONTACT_HOLD, &CO_HOLD_M, &CO_HOLD_BEHIND_M, &CAV_SQUARE_ORDER, &CAV_ORDER_R_M, &CAV_ORDER_N,
         &SUN_GLARE_EYE, &SUN_GLARE_BUTTONED, &SUN_GLARE_DEG, &SUN_FRONT_LIT,
         &HEAR_MOVE, &HEAR_FOE_VOICE, &CANOPY_LIGHT,
     ]

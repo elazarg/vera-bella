@@ -182,7 +182,9 @@ impl Sim {
         let to_striker = (p.pos - q.pos).angle();
         let facing = rb_core::geom::angle_diff(q.facing, to_striker).abs() < std::f64::consts::FRAC_PI_2;
         let guarded = facing && q.can_act() && !q.is_casualty() && q.nerve.state != NerveState::Broken && q.kit.weapon.is_some();
-        let striker = p.body.capacities.weapon_handling() * if matches!(p.nerve.state, NerveState::Shaken | NerveState::FallingBack) { 0.6 } else { 1.0 };
+        // In the press he cannot lift his arms (`CROWD_PRESS`, kernel `bodyspace::press_room`).
+        let room = self.press_room(who.0 as usize);
+        let striker = p.body.capacities.weapon_handling() * if matches!(p.nerve.state, NerveState::Shaken | NerveState::FallingBack) { 0.6 } else { 1.0 } * room;
         let pw = (b.p_wound.v() * striker * if guarded { 1.0 } else { 2.5 }).clamp(0.0, 0.95);
         let (side, vside, victim) = (p.side, q.side, q.id);
         self.close.last_strike[who.0 as usize] = t;
