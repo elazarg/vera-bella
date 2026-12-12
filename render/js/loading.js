@@ -18,6 +18,7 @@ import { $, resetHUD, setInspectTab, setupUI } from './ui.js';
 import { setMarkers, setSpeed, togglePlay } from './input.js';
 import { GAL, renderGallery } from './browser.js';
 import { vehiclePos } from './vehicles.js';
+import { jumpTo, toggleMoments } from './moments.js';
 
 function status(msg) {
   if (!M) { $('lmsg').textContent = msg; return; }
@@ -91,7 +92,7 @@ function forcesBox(s0) {
   const m = Math.max(150, 0.08 * Math.max(x1 - x0, y1 - y0));
   return [Math.max(0, x0 - m), Math.max(0, y0 - m), Math.min(TER.w, x1 + m), Math.min(TER.h, y1 + m)];
 }
-function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel, follow, veh (select a vehicle and centre on it), x, y, play, speed, markers, tab (state|trace), ui (0: hide the plates)
+function applyParams() { // URL parameters for scripted views: moments (1: the list open), moment (k: go to the k-th), t, zoom, rot, sel, follow, veh (select a vehicle and centre on it), x, y, play, speed, markers, tab (state|trace), ui (0: hide the plates)
   const q = new URLSearchParams(location.search);
   if (q.has('t')) set({ tNow: +q.get('t') });
   if (q.has('rot')) { const r = +q.get('rot'); cam.rot = r; cam.yaw = cam.yawTarget = cam.yaw0 + r * Math.PI / 2; }
@@ -102,6 +103,8 @@ function applyParams() { // URL parameters for scripted views: t, zoom, rot, sel
   if (q.has('tab')) setInspectTab(q.get('tab') === 'trace' ? 'trace' : 'state');
   if (q.has('follow')) { cam.follow = +q.get('follow'); Selection.id = cam.follow; const [s0, s1, fr] = sampleAt(M, tNow), st = personAt(M, cam.follow, s0, s1, fr, { ...PS }); cam.tx = st.x; cam.ty = st.y; }
   if (q.has('veh')) { const k = +q.get('veh'), p = vehiclePos(k, tNow); if (p) { Selection.veh = k; if (!q.has('x')) { const f = (groundZ(p[0], p[1]) - cam.tz) / Math.tan(TUNE.pitch); cam.tx = p[0] - Math.sin(cam.yaw) * f; cam.ty = p[1] + Math.cos(cam.yaw) * f; } } }
+  if (q.has('moments')) toggleMoments(q.get('moments') !== '0'); // the list of what happened (js/moments.js)
+  if (q.has('moment') && M.moments?.[+q.get('moment')]) jumpTo(M.moments[+q.get('moment')]);
   if (q.has('speed')) setSpeed(+q.get('speed'));
   if (q.has('markers')) setMarkers(q.get('markers') !== '0');
   if (q.get('play') === '1') togglePlay();
