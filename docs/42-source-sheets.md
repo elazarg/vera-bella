@@ -52,6 +52,7 @@ what the pack has now, and the sheet says what source would settle it.
 26. Engineers' tasks as times and rates (agent B5)
 27. Early firearms and their contemporaries, 1500-1700 (agent B5)
 28. Hand-thrown missiles and the sling (agent B5)
+29. Sights and ranging by riflemen under stress (agent B5)
 
 Sheets 11-17 (agent B3, 2026-12-11) serve the encounters of docs/43; same method, same
 blindness to the model.
@@ -3875,6 +3876,200 @@ Slingers against the same mark at 100 and 180 m: the range should be reached (VE
 - No archer's range error at the butts, and no archers' rank interval.
 - Klejnowski's Table 1 (penetration depths) is an image, not reached.
 
+
+## 29. Sights and ranging by riflemen under stress
+
+**For the mechanism** (docs/43 §11 Beersheba; docs/43 line ~2975; docs/49 §3 line ~80). Today the model draws a range estimate with a lognormal error (`RANGE_EST_BASE` 0.30 log-sd, `RANGE_EST_SKILL` 0.15 per unit of fieldcraft, both grade D; crates/effects/src/params.rs:83-84). Inside `BATTLE_SIGHT_MAX` (350 m, D) the man goes back to his weapon's `battle_zero_m`; beyond it, half the time he sets the range he judged (docs/43 line 2975-2979). The man has no sight that stays set. Grant's report says the Ottoman sights "were never lowered below 800 metres" (docs/43 line 2915, A). The sources below say:
+
+(a) **The sight is a state, and the leader sets it.** In all three armies read, the leader sets the sight for fire beyond close range. The men set it on his order, and it stays set until a new order (MR 1909 paras 281-283; Schv 1909 §§147-150; FM 23-5 §82).
+
+(b) **The drill expects men not to re-set it against a fast closing target, and that is safe only from a low setting.** All three drill books say the same thing. The British (Mk VII) say no change is needed within 700 yd against cavalry. The Germans say the same within 700 m. The US says hold the 300 yd battle sight against moving targets out to 600 yd. The trajectory tables show why: from a setting of 700 m or less, the bullet never rises above a rider. From 800 m or more it passes over him over most of the last 700 m.
+
+(c) **A sight left high is reported again and again.** The men fail to lower it in the excitement: Boxers 1900, a US troop in peacetime field firing 1909, Mexican border 1915, Italians 1940, Germans at St Nazaire 1942, Ottomans at Beersheba 1917. The counter-case is men in a static defence "altering their sights" coolly (Nicholson's Nek 1899).
+
+(d) **Range errors.** Untrained men judge range with a median error of about 20 % (log-sd about 0.30). Trained leaders get to 10-15 % (log-sd 0.12-0.18). The fractional error does not grow with range up to 1,300 yd. Today's 0.30 base value is supported.
+
+The change proposed is in §29.4: a sight that stays set, with a reset that needs an order. The automatic return to the battle sight inside 350 m goes.
+
+### 29.1 The engineer's table
+
+| quantity | value (range) | unit | conditions | grade | key |
+|---|---|---|---|---|---|
+| Error of untrained men, by eye | mean 26.6 %, median 20 %; <1/3 within 10 %; 1/6 beyond 40 % | % of range | 4,472 estimates, 32 targets, 117-1,880 yd, US armour trainees c. 1943 | A | AMRL |
+| Same, as log-sd | ~0.30 (0.28-0.33) (c) | ln units | median abs. 20 % / 0.674; mean 26.6 % / 0.80 | D from A | AMRL |
+| Best 10 of 66 men | median error ≤13 % (best 6 %) | % | same | A | AMRL |
+| Gain from the usual practice | none found over successive exercises | — | same | A | AMRL |
+| Bias by target | sharp outlines (vehicles, conifers) under-estimated; half-hidden or low-contrast targets over-estimated; no effect of distance up to 1,300 yd | — | same | A | AMRL |
+| British standard, privates | mean error ≤100 yd within 800 yd | yd | peacetime test, 4 objects 200-800 yd, 30 s each | A | MR1909 paras 304, 323-325 |
+| British officers/NCOs | "about 20 per cent" falling to "about 10 per cent" with constant practice | % | same | A | MR1909 para 305 |
+| US untrained (manual's claim) | average 15 % | % | by eye | A (claim, no data shown) | FM235 §124 |
+| US field firing, squad and platoon leaders | mean abs. 13.9 %, median 11.9 %, log-sd 0.18, bias -4 % (c) | % | 28 estimates, 300-775 yd, one troop, 1909 (I computed these from his listed estimates) | A (participant report) | GLEAVES |
+| US standards 1903 / 1981 | 1903: 10/15/20/25 % by marksmanship class (500-1,000 yd); 1981: ±20 % (50-3,000 m); USMC sniper 10 % | % | as cited | B | ARI |
+| Who sets the sight | platoon leader (German) or fire-unit commander (British) chooses it; men set it on the order | — | collective fire beyond ~400 m / ~600 yd | A | SCHV §147-148; MR1909 paras 281-283 |
+| Sight change on no effect | +/-200 m if no effect, 100 m if poor, 50 m to fine-tune | m | German collective fire | A | SCHV §150 |
+| When in doubt | take the shorter sight: overshooting "must be avoided at all costs" | — | German | A | SCHV §148 |
+| Time to judge and set, in peacetime test | 30 | s | British test standard | A | MR1909 para 325 iii |
+| No sight change needed vs cavalry | within 700 | m | German, S cartridge | A | SCHV §152 |
+| Same, British | Mk VII: 600 yd (man on foot), 700 yd (mounted), aim at the ground line | yd | sight set at that range | A | MR1909 para 161 |
+| US battle sight | 300 yd (274 m); used 0-600 yd and on moving targets | yd | M1 rifle 1940 | A | FM235 §§82, 157e |
+| US .30 danger space | continuous to 700 yd (path ≤68 in) | — | M1, 2,700 ft/s | A | FM235 §132 |
+| German lowest sight setting | Visier 400 (setting used for the 150 m practice; the trajectory table begins at 400) | m | Gew 98, S cartridge | A (inferred from two passages) | SCHV §23, §262 |
+| Path height, sights 400-700 m | §29.2 table T1 | m | Gew 98, S, 900 m/s | A | SCHV §23 |
+| Path height, sights 800-1,000 m | §29.2 table T1 (c) | m | drag law fitted to the §23 table | D from A | SCHV §23 |
+| Path height, .303 Mk VII | §29.2 table T2 | in / m | Hythe range table, TSA's ordinate formula | A (with (c) values) | TSA |
+| Ottoman 7.65 mm M1903 trajectory | not reached | — | — | — | — |
+
+### 29.2 Sources and quotations
+
+**Keys**
+
+- MR1909 = War Office, *Musketry Regulations, Part I, 1909* (reprinted with amendments 1914). Full text: https://archive.org/download/musketry-regulations-part-1-1909-reprinted-1914/Musketry%20Regulations%20Part%201%20-%201909%20Reprinted%201914_djvu.txt (item `musketry-regulations-part-1-1909-reprinted-1914`). Used: paras 161 (pp. 63-64), 164-167 (pp. 64-65), 281-283 (p. 110), 301-325 (pp. 122-128). A.
+- SCHV = *Schießvorschrift für die Infanterie* (21 Oct 1909), https://archive.org/details/schiessvorschrif00prus . The text is Fraktur and the OCR is badly garbled. I read §§22-24 from the page images (PDF pp. 26-28 = printed pp. 12-14). Printed page + 14 = PDF page, so §§147-152 (pp. 60-63) are PDF pp. 74-77. A.
+- TSA = War Office, *Textbook of Small Arms 1929*, https://archive.org/download/textbooksmallarms1929/TextbookSmallArms1929_djvu.txt . Used: "Table for negative angle for ·303 Mk. VII" (about pp. 316-317) and Appendix I, "Range table of ·303 Mk. VII from Hythe firings" (pp. 371-372). A.
+- FM235 = War Department, *FM 23-5, U.S. Rifle, Caliber .30, M1* (1940), https://archive.org/download/FM23-51940-nsia/FM23-51940_djvu.txt . Used: §82 (p. 136), §84 (p. 137), §86 (p. 138), §124 (p. 175), §132 (p. 186), §157e (p. 205). A.
+- AMRL = Armored Medical Research Laboratory, Fort Knox, Project No. 6-1, "Study of Errors in Range Estimation with the Unaided Eye". Signed by Capt. A. Freedman; authority letter dated 24 Sep 1942; DTIC dates it 1945. DTIC AD0658582, https://archive.org/download/DTIC_AD0658582/DTIC_AD0658582_djvu.txt . Used: para 3 (Conclusions) and Appendix I. A (trial report of the time).
+- ARI = T. J. Thompson, *Range Estimation Training and Practice: A State of the Art Review*, ARI Research Report 1333 (July 1982), DTIC ADA132616, https://archive.org/download/DTIC_ADA132616/DTIC_ADA132616_djvu.txt . B. Its sources (Bell 1903, Schmidt 1956, FM 21-2) were not read.
+- GLEAVES = 1st Lt S. R. Gleaves, "Field Firing for Company and Troop", *Journal of the U.S. Cavalry Association* 20 (Sept 1909) pp. 265-274, https://archive.org/details/sim_armor_1909-09_20_74 . Troop C, 1st Cavalry, Camp Stotsenburg, 4 Apr 1909. A (the officer's own report of the exercise).
+- GRANT, GUL = as in docs/43 §11 (Grant's report AWM4 10/4/10, PDF pp. 45-47, A; Gullett, *Official History* vol. VII p. 397, B).
+- LANDOR = A. H. S. Landor, *China and the Allies* vol. I (1901) pp. 97-98, https://archive.org/details/chinaallies0001ahen . C (correspondent; the passage reads as hearsay).
+- TIGER = *The Tiger Strikes* (Government of India, 1942) pp. 27-28, Nibeiwa, Dec 1940, https://archive.org/details/in.ernet.dli.2015.127324 . B/C (official popular account; the cause is a guess: "probably").
+- STNAZ = Admiralty, *Battle Summary No. 12: The Attack on St. Nazaire* (1948) p. 15 n., https://archive.org/details/battlesummaryno12royalnavy . B for the summary; the claim is Newman's belief (D).
+- MILCORR = *Military Correspondence, Reports and Orders* (1921) pp. 58-59, https://archive.org/details/militarycorresp00tenngoog . A teaching problem set on named border fights of 1915. C (whether the details are real is not shown).
+- STEEVENS = G. W. Steevens, *From Capetown to Ladysmith* (1900) pp. 86-87, https://archive.org/details/fromcapetowntola00stee . C (correspondent in Ladysmith, not at Nicholson's Nek).
+- BOGUS = A. von Boguslawski, *Tactical Deductions from the War of 1870-71* (tr. 1872) pp. 52-53, https://archive.org/details/tacticaldeducti00bogugoog . C (an illustrative case, not a reported fight).
+- CAMPBELL = G. Campbell, *Verdun to the Vosges* (1916), https://archive.org/details/verduntovosgesim00campuoft , page not pinned. D (the writer's inference about Uhlans firing at his car, 1914).
+
+**Table T1. Gew 98, S cartridge: mean height of the path above (−: below) the horizontal line of sight, metres.** Rows 400-700 are copied from SCHV §23 (p. 13; read from the page image; the table gives every 50 m, shown here every 100 m).
+
+Rows 800-1,000 are marked (c). I computed them with a point-mass model, drag a = k·v², v0 = 900 m/s (SCHV §22). I fitted k to all 46 entries of the §23 table: k = 0.00115 /m, RMS misfit 0.02 m, worst 0.05 m. These rows are an extrapolation beyond the table, so D.
+
+| sight | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 m | max |
+|---|---|---|---|---|---|---|---|---|---|
+| 400 | 0.25 | 0.35 | 0.30 | 0 | (−0.6 c) | | | | 0.35 |
+| 500 | 0.40 | 0.65 | 0.70 | 0.50 | 0 | | | | 0.70 |
+| 600 | 0.50 | 0.90 | 1.10 | 1.10 | 0.70 | 0 | | | 1.15 |
+| 700 | 0.70 | 1.25 | 1.65 | 1.75 | 1.55 | 1.00 | 0 | | 1.75 |
+| 800 (c) | 0.92 | 1.70 | 2.27 | 2.61 | 2.64 | 2.29 | 1.45 | 0 | 2.67 |
+| 900 (c) | 1.17 | 2.19 | 3.01 | 3.60 | 3.87 | 3.76 | 3.17 | 1.97 | 3.88 |
+| 1000 (c) | 1.46 | 2.78 | 3.89 | 4.77 | 5.34 | 5.52 | 5.23 | 4.32 | 5.53 |
+
+Danger space against a rider 2.4 m high, from the T1 model (c):
+- Sight 700, aim at the ground line: the bullet never passes over him. This matches SCHV §152.
+- Sight 700, aim at 1.2 m (the horse's chest): it passes over from 190 to 570 m.
+- **Sight 800, aim at 1.2 m: it passes over from about 140 to about 720 m.**
+- Sight 800, aim at the ground line: it passes over from 330 to 570 m.
+- Sight 900, aim at 1.2 m: it passes over from 110 to 840 m.
+
+**Table T2. .303 Mk VII: height above the line of sight, inches (metres).** The method is TSA's own ordinate formula, h(x) = x·(E_s − E_x)/95.5 in inches, with x in yards and E in minutes. The elevations E come from TSA App. I: 100 yd 3′, 200 7′, 300 11′, 400 15′, 500 19′, 600 25′, 700 32′, 800 40′, 900 49′, 1,000 60′.
+- Values TSA prints itself are marked p. Its table shows the sight-1,000 column 187/214/220/205, sight-800 105 at 400 yd and 95 at 600 yd, sight-600 38/44/42, and sight-400 13/17.
+- All other values are (c). TSA's own note says the formula takes the line of sight as the bore axis.
+
+| sight (yd) | 100 | 200 | 300 | 400 | 500 | 600 | 700 yd |
+|---|---|---|---|---|---|---|---|
+| 400 | 13p (0.33) | 17p (0.43) | 13 (0.33) | 0 | −21 | −63 | −125 |
+| 600 | 23 (0.58) | 38p (0.97) | 44p (1.12) | 42p (1.07) | 31 (0.79) | 0 | −51 |
+| 800 | 39 (0.99) | 69 (1.75) | 91 (2.31) | 105p (2.67) | 110 (2.79) | 94/95p (2.39) | 59 (1.50) |
+| 900 | 48 (1.22) | 88 (2.24) | 119 (3.02) | 142 (3.61) | 157 (3.99) | 151 (3.84) | 125 (3.17) |
+| 1000 | 60 (1.52) | 111 (2.82) | 154 (3.91) | 187p (4.78) | 214p (5.46) | 220p (5.59) | 205p (5.21) |
+
+**US .30 (M1, 2,700 ft/s).** Only one figure was read: the 700 yd path stays under 68 in (FM235 §132, A). A drag law fitted to that single point (c, D) gives these heights at 100-700 yd:
+- 300 yd battle sight: 0.16 / 0.18 / 0 / −0.42 / −1.13 / −2.21 / −3.76 m.
+- 800 yd sight: 0.90 / 1.65 / 2.21 / 2.53 / 2.55 / 2.20 / 1.39 m.
+
+TM 9-1990 and the M2 ball range table were not reached.
+
+**Quotations**
+
+| quantity | value | source (page) | quotation (verbatim from the OCR; [ ] = my correction of an OCR error) | grade |
+|---|---|---|---|---|
+| no sight change vs a rush or cavalry | Mk VII: 600 / 700 yd | MR1909 para 161, p. 64 | "with Mark V[I]I ammunition the ranges are 600 and 700 yards respectively. It is therefore evident that against a rush of [s]avages or a charge of cavalry, effective fire can be maintained within these ranges without alteration of the backsight provided that the aim is taken at the ground line." | A |
+| errors even at close range | >100 yd | MR1909 para 302, p. 122 | "Errors in sighting cause a greater loss of fire effect than personal errors in shooting, except at close range, but even within close range mistakes of more than 100 yards are not infrequently made in judging distance." | A |
+| standard, privates | ≤100 yd | MR1909 para 304, p. 123 | "The mean error of private soldiers in judging distances within 800 yards range should not exceed 100 yards." | A |
+| officers/NCOs | 20 % → 10 % | MR1909 para 305, p. 123 | "by constant practice, will reduce their mean error in judging distance from about 20 per cent. of the correct distance to about 10 per cent., but much depends on the local conditions" | A |
+| sights set before the target appears | — | MR1909 para 281, p. 110 | "It will often be best to give orders for adjusting the sights first, so that there may be no necessity for the firers to remove their [e]yes from the target" | A |
+| German: fast closing targets; cavalry | 700 m | SCHV §152, p. 63 | "Vor- und zurückgehende Ziele erfordern bei Bewegungen, die den vom Visier beherrschten Raum überschreiten, Visierwechsel. ... Sehr schnell sich vor- oder zurückbewegende Ziele bedingen weitgreifende Änderungen. Innerhalb 700 m ist gegen Reiterziele Visierwechsel nicht mehr erforderlich." (restored from Fraktur OCR; check against PDF p. 77) | A |
+| German: shorter sight when in doubt | — | SCHV §148, p. 61 | "so ist es zweckmäßig, bei der Feuereröffnung das kürzere Visier zu wählen, damit ein Überschießen des Ziels, das unbedingt vermieden werden muß, nicht eintreten kann." (restored) | A |
+| German: who judges | platoon leader + 2 estimators | SCHV §147, pp. 60-61 | "Am Schätzen beteiligt der Zugführer seine hierin zuverlässigsten Gruppenführer; außerdem hält er zwei Schätzer in seiner unmittelbaren Nähe" (restored) | A |
+| US: battle sight vs movers | 300 yd | FM235 §82b, p. 136 | "Accurate correction of sight setting is often impracticable, therefore instruction in technique should favor the use of the battle sight setting of 300 yards. Corrections for [r]ange are made by adjustment of the aiming point on the target." | A |
+| US: battle sight defined | 0-600 yd | FM235 §157e, p. 205 | "The battle sight is a sight setting of 300 yards. It is used on targets from 0 to 600 yards when time is lacking for setting the sight or in firing at moving targets." | A |
+| US: untrained error | 15 % | FM235 §124a, p. 175 | "Untrained men make an average error of 15 percent of the range when estimating by eye." | A (claim) |
+| measured error | 26.6 % / 20 % | AMRL para 3a | "The mean error for all 4472 estimates was 26.6%. This was considerably higher than the median error of 20% for the reason that one-sixth of all estimates were in error by more than 40%." (OCR "26,6%, ... 2Q£ ... 4C£" corrected) | A |
+| no gain from practice | — | AMRL para 3c | "The failure of the group as a whole to improve in successive exercises suggests that the technique and extent of instruction does not substantially increase the range estimation proficiency of trainees." (OCR corrected) | A |
+| failure to lower sights, peacetime | "many men" | GLEAVES p. 274 | "when occasion arose for "rapid fire" many men in the second platoon failed to lower their sights as instructed; this error was not possible in the first platoon since the "battle sight" only had been in use since leaving the first firing position." | A |
+| leader orders battle sight at 600 yd | — | GLEAVES p. 272 | "Estimates of Chiefs of Squads, 500, 600. Chief of Platoon orders "Battle Sight." True range about 600 yards." | A |
+| Ottomans, Beersheba | ≥800 m | GRANT-2 p. 2 (docs/43 line 2915) | "it was afterwards found that the sights of their rifles were never lowered below 800 metres" | A |
+| Boxers 1900 | — | LANDOR vol. I pp. 97-98 | "They all fired too high, evidently unaccustomed to the use of our sights when elevated, and when they drew nearer forgot to lower their sights, firing consequently much too high to inflict serious damage on the Allies." | C |
+| Nibeiwa 1940 | lorries to 150 yd, no man hit | TIGER pp. 27-28 | "Although there was considerable rifle and machine gun fire no man was hit in the lorries, probably because in the excitement the Italians forgot to lower their sights" (OCR corrected) | B/C |
+| St Nazaire 1942 | — | STNAZ p. 15 n. | "Colonel Newman believed that the Germans in their excitement had forgotten to lower their sights." | B (belief, D) |
+| border 1915, battle sight high | strikes 7-12 ft up on trees; 400 rds, no hits | MILCORR pp. 58-59 | "the members of your platoon used the battle sight of the Springfield rifle and that, in the excitement of action, they neglected to make the necessary allowance for the curved trajectory, and hence fired high." | C |
+| counter-case: men re-set sights | — | STEEVENS p. 87 | "they were sitting up well behind their breastworks, altering their sights, aiming coolly by the half-minute together." | C |
+| 1870-71, militia fire high | — | BOGUS pp. 52-53 | "the fire of the militia, begun too soon, goes mostly over the enemies' heads, because the men have in the hurry of the moment neglected to alter their sights." | C (illustration) |
+
+Snippets only (pages not seen; C, pointers): Sheldon, *The German Army on the Somme* (2005), German MGs on 1 July 1916 "engaged the assaulting British infantry with sights set at 1,400 metres (too long), then at 1,000 metres". This is a controlled, stepwise re-setting by crews. Also *Tanks & Weapons of World War I* (1973): "In their panic, the Germans forgot to lower their sights as the Australians with fixed bayonets ...". Also *Other Banners* (1971 anthology): "They had forgotten to lower their sights! The bullets were whistling harm-lessly ...".
+
+### 29.3 What is disputed
+
+- **Grant's "afterwards found".** He saw the sights after the fight, perhaps on rifles that had been dropped. A sight can be knocked, or left raised by the man who dropped the rifle. Gullett follows Grant, so he is not independent. The other evidence is independent and has the same form: Landor, Gleaves, MILCORR, TIGER, STNAZ, and the doctrine itself. That makes "not lowered against a fast closer" a regular event, not a single report. But every combat case except Gleaves is an *inference from misses* ("probably", "believed"). No source counts rifles found at each setting.
+- **The doctrine works only from a low setting.** British, German and US drill books all tell the man *not* to change his sight against a rush, but each from ≤700 m (≤700 yd). From there the path stays under a rider's height (T1, T2). Above about 750 m the same "don't change" becomes the Beersheba failure. **So the model should not snap to a battle sight. It should keep whatever sight was set and let the trajectory decide.**
+- **Range error size.** FM 23-5's "15 %" for untrained men is half the AMRL measurement (26.6 % mean). The manual gives no data and AMRL does, so use AMRL for untrained men. MR 1909's 10-20 % for leaders agrees with Gleaves's leaders (median 12 %). The ARI review says the ±20 % standard is reached by "most soldiers" only "when proper and complete training was provided".
+- **Range dependence.** AMRL found no effect of distance on the *percentage* error up to 1,300 yd. MR 1909 para 302 reads as absolute errors ">100 yards" even close in. A constant fraction (lognormal) is the reading the data supports.
+- **Stress.** No source measures range error or sight handling under fire against the same men without fire. Gleaves (no enemy) already shows failures to re-set under the "rapid fire" order. This is the training-field baseline: the reset failure exists without live fire, and fear can only add to it.
+- **Marshall** (*Men Against Fire*): his ratio-of-fire claims are contested (Spiller, RUSI J. 1988; not re-read here). He says nothing on sights that was reached, so he is not used. **Korea** (fire over heads at night): ORO-R-13 (https://archive.org/details/commentary_on_infantry_weapons_korea_1950_51) was searched. It has night-sight complaints for the 3.5 in launcher (p. 92) but no statement that rifle fire went high, so it is not reached for this point.
+- **The Ottoman rifle.** The trajectory of the 7.65 mm M1903 was not reached. Using the German S cartridge for it is a guess (D). TSA (about p. 12, Mauser list) notes the Turks "were provided with Mausers of different patterns from their standard patterns 1890 and 1903". A slower, round-nosed load would have a higher path and a wider gap.
+
+### 29.4 The rule, stated generally, with data keys
+
+1. **A sight setting is a state of each rifle** (`sight_m`). It is set when fire is opened and stays set until a reset event. There is no automatic return to the battle sight.
+2. **Who sets it.** Beyond `individual_fire_max_m`, the fire-unit leader estimates the range, with his own estimate error, and orders the setting. The men copy it. Inside that range each man sets his own, or keeps the battle sight where his army has one. When in doubt the German leader takes the shorter setting (SCHV §148).
+3. **Re-setting.** A reset is ordered when the leader sees no effect (Δ = 200 m for no effect, 100 m for poor effect; SCHV §150), or when the target has moved past the space his sight covers. Each man carries out an ordered reset with `sight_reset_p` after `sight_reset_delay_s`. A man without an order re-sets on his own with `sight_self_reset_p`. Both fall under surprise, a fast closer (closing speed above `fast_closer_mps`), or a broken chain of command.
+4. **Effect.** The shot's mean point follows the cartridge's path for the sight in use (T1, T2), measured from the aim point (the target's centre, or the ground line if trained to aim there). A target lies in the danger space when the path at its range is between 0 and its height above the aim point. Overshoot of a closing target then comes out of the table; no extra rule is needed.
+5. **Range estimate.** ln(est/true) ~ N(bias, sd). sd falls with training; it does not depend on range. Bias is negative for large or sharp targets (horses, vehicles) and positive for half-hidden or low-contrast targets and in failing light (MR1909 para 315; SCHV §211; AMRL).
+
+| key | unit | default | range | grade | note |
+|---|---|---|---|---|---|
+| `range_est_logsd` untrained | ln | 0.30 | 0.25-0.35 | B (c from A) | AMRL median 20 %, mean 26.6 %; agrees with today's `RANGE_EST_BASE` |
+| `range_est_logsd` trained leader | ln | 0.15 | 0.12-0.20 | B (c from A) | MR1909 para 305 (10 %); GLEAVES (0.18) |
+| `range_est_bias` sharp/large target | ln | −0.10 | −0.2-0 | D (direction A) | AMRL para 3e; MR1909 para 315 ("When the object is large") |
+| `range_est_bias` half-hidden / dusk | ln | +0.10 | 0-+0.2 | D (direction A) | same; SCHV §211 |
+| `individual_fire_max_m` | m | GB 549 (600 yd); GER 400; US 549 | 400-700 | A | MR1909 para 314 (600 yd); SCHV §132 ("bis 400 m"); FM235 §82a |
+| `battle_sight_m` | m | US M1 1940: 274; GER Gew 98: 400 (lowest setting); GB SMLE: none (lowest leaf 200 yd, today's 183 m) | — | A (US), A-inferred (GER), D (GB leaf) | FM235 §157e; SCHV §23/§262 |
+| `no_reset_doctrine_m` (vs cavalry) | m | GER 700; GB 640 (700 yd, Mk VII) | — | A | SCHV §152; MR1909 para 161 |
+| `sight_reset_p` (ordered, controlled, trained) | p per order | 0.8 | 0.5-0.95 | D | GLEAVES "many men ... failed" under rapid fire |
+| `sight_reset_p` (surprise, fast closer, or no order) | p | 0.1 | 0-0.3 | D | GRANT; LANDOR; TIGER; STNAZ |
+| `sight_self_reset_p` | p per 30 s | 0.05 | 0-0.2 | D | STEEVENS (static defence) as the upper case |
+| `sight_reset_delay_s` | s | 10 | 5-30 | D (30 s test from A) | MR1909 para 325 iii; para 219 drills it |
+| `fast_closer_mps` | m/s | 4 | 3-6 | D | a trot or gallop (docs/42 §23: trot 3.35, gallop 4.47 m/s) |
+| trajectory per cartridge (`traj_table`) | m vs sight × range | T1 (Gew 98 S), T2 (.303 Mk VII) | — | A (rows read), D (c rows) | SCHV §23; TSA App. I |
+
+### 29.5 What would test it
+
+- **Drill (no enemy), "rider at the gallop":** 20 riflemen in a trench, Gew 98 S, sights set by their leader at 800 m when the target is first seen at 1,500 m. Ten riders close at the gallop (≈4.5 m/s) to 100 m. Run it twice:
+  - (a) no reset order;
+  - (b) the leader orders "Visier 400" when he judges the range at 600 m.
+
+  Bands:
+  - (a) hits from 720 m to 140 m should be ≤10 % of all hits (T1, aim at 1.2 m).
+  - (a) hits per 100 m inside 140 m should be ≥5× those between 300 and 600 m.
+  - (b) hits from 600 m inwards should be at least 3× those of (a).
+
+  This is the training-field baseline for the reset rule; there is no fear in it.
+- **Drill, "Gleaves 1909":** a troop advances by rushes against figures at 300-775 yd. Leaders estimate the range, and "rapid fire" is ordered after a change of range. Bands: leaders' log-sd 0.12-0.22, and a reset carried out by 50-95 % of men on order.
+- **Drill, "judging distance test":** 4 objects, 200-800 yd, 30 s each. Band: privates' mean error ≤100 yd (MR1909 para 304); untrained median 15-25 % (AMRL).
+- **Beersheba** (docs/43 §11): bands #8 and #10 there. Held out, not tuned to.
+- **Held-out elsewhere:** Nibeiwa 1940 (lorries closing to 150 yd, no man hit, TIGER). The 1915 border fights (strikes 7-12 ft up, MILCORR) as a C-grade check of the US battle sight at short range.
+
+### Not reached
+
+- Elgin Commission (*Royal Commission on the War in South Africa*, Minutes of Evidence, 1903) on musketry and sights: not found in full text in the time.
+- *Small Arms Training* 1924 / 1937: not searched for want of time.
+- *Schießvorschrift* 1921 (Entfernungsschätzen errors): not found. The 1909 edition gives no percentage tolerance in §§207-225.
+- HumRRO rifle range-estimation studies (Trainfire era) and the Infantry Board: only the ARI 1982 review was read. DTIC AD0669963 (1968) is about aircraft observers and was not used.
+- TM 9-1990 / FM 23-5 1943 range table for .30 M2: not reached. The US heights above are D.
+- Ottoman 7.65 mm M1903 range table or sight graduations: not reached.
+- Mons 1914, German fire high: no source reached that says so.
+- Korea, fire over heads at night: not found in ORO-R-13.
+- Sheldon (Somme) and the two WWI "forgot to lower" snippets: page not seen.
+
 ## Notes
 
 - **Item 1.** This is the document the [Janus] and Biddle papers cite as "Krause, p. 16"; the Wayback PDF has 142 pdf
@@ -3915,3 +4110,4 @@ Slingers against the same mark at 100 and 180 m: the range should be reached (VE
 - **§26 (agent B5).** Rates from FM 5-35 (1941) Table XCI, FM 5-34 (1962) Table 19, FM 5-31 (1943), FM 21-45 (1942), *Pionierdienst aller Waffen* (1936) and the 1959 expedient Bangalore. B5 re-found FM 5-31's 'two and one-half sections each hour' and FM 21-45's 'fair protection in about 10 minutes' and 'about an hour and a half'; Table XCI, Table 19 and the *Pionierdienst* figures were checked by the sub-agent only. It replaces the docs/20 §4-§6 D values for probe and detector (7-20x too fast against a party's rate) and the Bangalore placing time where a source gives one. No hand wire-cutting rate and no hedgerow-gap time were found. Not reached: the British *Manual of Field Engineering* 1911 and 1933 (image-only scans), MTP 30, FM 5-25 (1945).
 - **§27 (agent B5).** The ballistics stand on the Graz trials of original arms (Krenn, *Military Consultant Review* / MCR, the open translation); B5 re-found the 454 m/s mean, the ~2.5 m/s per metre deceleration and the Augsburg breastplate (907 J, 'only with bruises'); the table values (Tables 1-2) and the drill and order books (de Gheyn 1607, Barriffe, Turner 1683, Orrery 1677, Smythe and Barwick 1590-94, Barret 1598, Lee's 1590 proof) were checked by the sub-agent only. The meaning of Krenn's 'PS' column (perforation or indent) is unsettled; `E1_ball_mild_j` and `n_ball` are D from it. No period count of misfires and no period timing of the loading drill was found; `reload_s` 60 s rests on Eltis as cited (B). Not reached: Kalaus 1989 (the Graz report itself), Hall 1997, Williams 2003, the 1594 letter, Elton, Venn.
 - **§28 (agent B5).** Klejnowski's range series (31.7 m by hand, 49.22 m with the loop, and his 'highly questionable' on Reffye's gain) re-found by B5; Junkelmann (*Die Legionen des Augustus*), Milks et al. 2019, Seo et al. (Cd), Chow et al. (release speeds), Polybius, Xenophon and DiMaio were checked by the sub-agent only. Launch speeds from ranges and the drag share of range are the sub-agent's point-mass calculation (D). §28.6 answers J1's docs/49 §10 list item by item, as the coordinator asked: crossbow bolt speed, the archer's range error, the archers' and slingers' rank interval and Sellier and Kneubuehl's page are not reached. Not reached besides: Bertosa 2014, Pritchett *GSW* V, Connolly 1997, Murray et al. 2010-11 (as cited only), Richardson 1998, Skov 2013, Korfmann 1973, Olynthus X, Klejnowski's Table 1 (an image).
+- **§29 (agent B5).** B5 re-found the AMRL study's 4,472 estimates (mean error 26.6 %, median 20 %; DTIC AD0658582) and MR 1909's 'without alteration of the backsight', 'should not exceed 100 yards' and 'about 10 per cent'; the *Schießvorschrift* 1909 (§152, the §23 Flughöhen table), FM 23-5, Gleaves 1909 and the trajectory tables (T1 Gew 98, T2 .303) were checked by the sub-agent only, and the US heights are D. Sight left high: six reports across 1900-1942 (B/C), one counter-case. Not reached: the Elgin Commission evidence, *Small Arms Training* 1924/1937, *Schießvorschrift* 1921, the HumRRO studies, TM 9-1990, the Ottoman 7.65 mm table.
